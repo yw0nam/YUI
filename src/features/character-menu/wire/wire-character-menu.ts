@@ -1,6 +1,7 @@
 /** Wires the Character menu into the pet window: a right-click on her opens it in the Character menu window, which sends her picks back here. */
 
 import type { HitTestKnobs } from "../../../config/validators/avatar/types";
+import type { ResistibleAction } from "../../../contract/types";
 import type { MenuKind, MenuState, SettingsBridge } from "../../../io/bridge/settings-bridge";
 import { focusCurrentWindow } from "../../../io/window/current-window";
 import type { ScreenMonitor, ScreenWindow } from "../../../io/window/geometry/screen-geometry";
@@ -33,8 +34,14 @@ export function wireCharacterMenu(deps: {
   ports: { read(): MenuState; actions: MenuActions };
   subscribeRest(cb: () => void): () => void;
   subscribeAttitude(cb: () => void): () => void;
+  /** The Quit take's changes, which redraw a shown menu without a click. */
+  subscribeHold?(cb: () => void): () => void;
   /** Whether the Character menu window exists: without Tauri a right-click opens nothing. */
   isTauri: () => boolean;
+  /** The menu's first pick on a resisted action; the session names the open. */
+  onResisted?: (sessionId: string, action: ResistibleAction) => void;
+  /** The menu closes, so any running Quit take lets go. */
+  onClosed?: () => void;
 }): () => void {
   const opener = createPetMenuOpener({
     label: deps.label,
@@ -48,8 +55,11 @@ export function wireCharacterMenu(deps: {
     ports: deps.ports,
     subscribeRest: deps.subscribeRest,
     subscribeAttitude: deps.subscribeAttitude,
+    subscribeHold: deps.subscribeHold,
     emit: deps.bridge.emitCharacterMenu,
     focusWindow: focusCurrentWindow,
+    onResisted: deps.onResisted,
+    onClosed: deps.onClosed,
   });
   function onContextMenu(e: MouseEvent): void {
     e.preventDefault();

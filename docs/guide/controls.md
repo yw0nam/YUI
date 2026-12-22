@@ -24,7 +24,7 @@ Every key, click, and menu that moves her.
 | Wheel | Zooms in and out, except while she is on the settings stage |
 | `Ctrl` + wheel | Resizes her, feet in place, except while she is on the settings stage |
 | `Shift` + drag | Orbits the camera, except while she is on the settings stage |
-| Right-click | Opens the Character menu around her: Talk, Rest (Do not disturb), Step aside, Click-through, Listen, Settings, Body, Voice, Pace, and More (Threads, Unified chat, Terminal, Reset chat, Turn off for another character) |
+| Right-click | Opens the Character menu around her: Talk, Rest (Do not disturb), Step aside, Click-through, Listen, Settings, Body, Voice, Pace, and More (Threads, Unified chat, Terminal, Reset chat, then Quit on the main character or Turn off on another character) |
 
 ## Text input
 
@@ -60,6 +60,7 @@ Every key, click, and menu that moves her.
 | Action | What happens |
 | --- | --- |
 | Listen | Listen in her Character menu, main window only, or **Voice input** on Listening and bubble |
+| Push to talk | Hold your shortcut in any app, speak, and let go to send; set it under **Push to talk** on Listening and bubble ([how](voice.md#push-to-talk)) |
 | Barge-in | On by default; speaking while she talks cuts her off |
 | Pronunciation list | Changes only the text sent to the voice, never the bubble |
 

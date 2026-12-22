@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { InputContext } from "../../contract";
+import type { InputContext, StateCore } from "../../contract";
 import type { BusEnvelope } from "../core/event-bus";
 import { renderClientContext } from "./client-context-text";
 import { buildClientContext, buildContext } from "./context-builder";
@@ -11,6 +11,36 @@ const ENV: BusEnvelope = {
   ts: 1_717_000_000_000,
   payload: { text: "hello" },
 };
+
+const CORE: StateCore = {
+  time: "2026-08-18T10:17:05+09:00",
+  timezone: "Asia/Seoul",
+  body: {
+    posture: { state: "standing" },
+    since: 1_716_999_000_000,
+    for_min: 0,
+    place: "desktop",
+    holding: null,
+    mouth: null,
+    away: null,
+  },
+  output: { voice: "on", bubble: "always" },
+  mood: null,
+  relations: [],
+  together: null,
+  last_together: null,
+  characters: [],
+};
+
+/** A StateReader whose core() states this fixture. */
+function readerOf(over: Partial<StateCore> = {}) {
+  return {
+    core: () => ({ ...CORE, ...over }),
+    read: async () => {
+      throw new Error("unused");
+    },
+  };
+}
 
 describe("context builder", () => {
   it("builds env.timestamp/timezone and strips screenshot data from the wire shape", async () => {
@@ -67,12 +97,27 @@ describe("context builder", () => {
     expect(built.clientContext.env).not.toHaveProperty("recent_apps");
   });
 
-  it("carries env.frontmost from the provider", async () => {
+  it("uses the core's time and timezone for the turn env", async () => {
+    const built = await buildContext(ENV, { reader: readerOf() });
+
+    expect(built.ctx.env).toEqual({
+      timestamp: "2026-08-18T10:17:05+09:00",
+      timezone: "Asia/Seoul",
+    });
+    expect(built.clientContext.env).toEqual({
+      timestamp: "2026-08-18T10:17:05+09:00",
+      timezone: "Asia/Seoul",
+    });
+  });
+
+  it("carries env.frontmost from the core reader", async () => {
     const built = await buildContext(ENV, {
-      getFrontmost: () => ({
-        app: "Cursor",
-        window_title: "contract.md",
-        since: 1_716_999_500_000,
+      reader: readerOf({
+        frontmost: {
+          app: "Cursor",
+          window_title: "contract.md",
+          since: 1_716_999_500_000,
+        },
       }),
     });
 
@@ -84,34 +129,51 @@ describe("context builder", () => {
   });
 
   it("omits env.frontmost when the provider is absent or returns undefined", async () => {
+    expect((await buildContext(ENV, { reader: readerOf() })).clientContext.env).not.toHaveProperty(
+      "frontmost",
+    );
     expect((await buildContext(ENV, {})).clientContext.env).not.toHaveProperty("frontmost");
-    expect(
-      (await buildContext(ENV, { getFrontmost: () => undefined })).clientContext.env,
-    ).not.toHaveProperty("frontmost");
   });
 
-  it("carries the held body state from the provider", async () => {
-    const built = await buildContext(ENV, {
-      getBodyState: () => ({
-        posture: { state: "sitting", perched_on: { app: "Notes" } },
-        since: 1_716_999_000_000,
-      }),
-    });
-
-    expect(built.clientContext.body_state).toEqual({
-      posture: { state: "sitting", perched_on: { app: "Notes" } },
+  it("carries the body state from the core reader", async () => {
+    const body = {
+      posture: { state: "sitting" as const, perched_on: { app: "Notes", edge: "top" as const } },
       since: 1_716_999_000_000,
-    });
-  });
+      for_min: 16,
+      place: "desktop" as const,
+      holding: "quit_pill" as const,
+      mouth: null,
+      away: null,
+    };
+    const built = await buildContext(ENV, { reader: readerOf({ body }) });
 
-  it("omits body_state when the provider reports no posture", async () => {
-    const built = await buildContext(ENV, { getBodyState: () => undefined });
-    expect(built.clientContext).not.toHaveProperty("body_state");
+    expect(built.clientContext.body_state).toEqual(body);
   });
 
   it("omits body_state when the provider is absent", async () => {
     const built = await buildContext(ENV, {});
     expect(built.clientContext).not.toHaveProperty("body_state");
+  });
+
+  it("carries the core's output, mood and together facts", async () => {
+    const mood = {
+      emotion_id: "happy" as const,
+      intensity: "low" as const,
+      reason: "the walk",
+      updated_at: 1_716_998_000_000,
+    };
+    const together = { first_met_on: "2026-11-02", day: 38 };
+    const built = await buildContext(ENV, {
+      reader: readerOf({
+        output: { voice: "off", bubble: "voice_only" },
+        mood,
+        together,
+      }),
+    });
+
+    expect(built.clientContext.output).toEqual({ voice: "off", bubble: "voice_only" });
+    expect(built.clientContext.mood).toEqual(mood);
+    expect(built.clientContext.together).toEqual(together);
   });
 });
 
@@ -138,16 +200,16 @@ describe("context builder — tool switches", () => {
 });
 
 describe("context builder — relations", () => {
-  it("carries the relation entries from the provider, and omits the field when there are none", async () => {
+  it("carries the core reader's relation entries, and omits the field when there are none", async () => {
     const relations = [
       { target: "user", attitude: "warm" as const, delta: 1, why: "stayed up", at: 7 },
       { target: "perlica", attitude: "cold" as const, delta: -2, why: "took the chair", at: 8 },
     ];
 
-    const rated = await buildContext(ENV, { getRelations: () => relations });
+    const rated = await buildContext(ENV, { reader: readerOf({ relations }) });
     expect(rated.clientContext.relations).toEqual(relations);
 
-    const none = await buildContext(ENV, { getRelations: () => [] });
+    const none = await buildContext(ENV, { reader: readerOf({ relations: [] }) });
     expect("relations" in none.clientContext).toBe(false);
   });
 });
@@ -166,18 +228,18 @@ describe("context builder — threads waiting", () => {
     expect(built.clientContext.threads_waiting).toEqual(WAITING);
   });
 
-  it("omits threads_waiting on a proactive or signals turn", async () => {
+  it("carries threads_waiting on a proactive or signals turn as well", async () => {
     const proactive = await buildContext(
       { ...ENV, event_name: "proactive.idle" },
       { getThreadsWaiting: () => WAITING },
     );
-    expect("threads_waiting" in proactive.clientContext).toBe(false);
+    expect(proactive.clientContext.threads_waiting).toEqual(WAITING);
 
     const signals = await buildContext(
       { ...ENV, event_name: "signals.batch" },
       { getThreadsWaiting: () => WAITING },
     );
-    expect("threads_waiting" in signals.clientContext).toBe(false);
+    expect(signals.clientContext.threads_waiting).toEqual(WAITING);
   });
 
   it("omits threads_waiting when nothing waits or the provider is absent", async () => {
@@ -212,20 +274,23 @@ describe("context builder — threads attached", () => {
 });
 
 describe("context builder — open characters", () => {
-  it("carries the names the provider returns, read again every turn", async () => {
-    let open = ["alice"];
-    const read = () => open;
+  it("carries the other open characters from the core reader's characters, read again every turn", async () => {
+    let characters = [{ name: "alice", open: true, me: false }];
 
-    const first = await buildContext(ENV, { getOpenCharacters: read });
+    const first = await buildContext(ENV, { reader: readerOf({ characters }) });
     expect(first.clientContext.open_characters).toEqual(["alice"]);
 
-    open = ["alice", "bob"];
-    const second = await buildContext(ENV, { getOpenCharacters: read });
+    characters = [
+      { name: "alice", open: true, me: false },
+      { name: "me", open: true, me: true },
+      { name: "bob", open: true, me: false },
+    ];
+    const second = await buildContext(ENV, { reader: readerOf({ characters }) });
     expect(second.clientContext.open_characters).toEqual(["alice", "bob"]);
   });
 
   it("omits the field when the provider returns none or is absent", async () => {
-    const none = await buildContext(ENV, { getOpenCharacters: () => [] });
+    const none = await buildContext(ENV, { reader: readerOf({ characters: [] }) });
     expect("open_characters" in none.clientContext).toBe(false);
 
     const absent = await buildContext(ENV, {});
@@ -237,21 +302,13 @@ describe("context builder — do not disturb", () => {
   const local = (h: number, m: number) => new Date(2026, 10, 27, h, m).getTime();
 
   it.each([
-    [
-      "a Rest",
-      { kind: "rest", choice: "morning", startedAt: local(21, 10), endsAt: local(8, 0) },
-      { kind: "rest", since: local(21, 10), ends_local: "08:00" },
-    ],
-    ["a Rest with no recorded start", { kind: "rest", choice: "until_off" }, { kind: "rest" }],
-    [
-      "an off span",
-      { kind: "quiet", endsAt: local(12, 0) },
-      { kind: "off_span", ends_local: "12:00" },
-    ],
-  ] as const)("projects %s from the provider, read every turn", async (_name, rest, projected) => {
-    const built = await buildContext(ENV, { getRest: () => rest });
+    ["a Rest", { kind: "rest" as const, since: local(21, 10), ends_local: "08:00" }],
+    ["a Rest with no recorded start", { kind: "rest" as const }],
+    ["an off span", { kind: "off_span" as const, ends_local: "12:00" }],
+  ] as const)("carries %s from the core reader, read every turn", async (_name, dnd) => {
+    const built = await buildContext(ENV, { reader: readerOf({ do_not_disturb: dnd }) });
 
-    expect(built.clientContext.do_not_disturb).toEqual(projected);
+    expect(built.clientContext.do_not_disturb).toEqual(dnd);
   });
 });
 
@@ -372,15 +429,45 @@ describe("buildClientContext — cue forwarding", () => {
     expect("context" in client.trigger.cue!).toBe(false);
   });
 
-  it("never exposes internal by_user on proactive.dropped trigger meta", () => {
-    const client = buildClientContext(CTX, {
-      ...cueEnv({ cue_id: "dropped", label: "dropped from mid-air", by_user: false }),
+  it("projects a drop as a fell trigger with its height, landing and who dropped her", () => {
+    const selfFall = buildClientContext(CTX, {
+      ...cueEnv({
+        cue_id: "dropped",
+        label: "dropped from mid-air",
+        by_user: false,
+        height_px: 320,
+        landed_on: "floor",
+      }),
       event_name: "proactive.dropped",
     });
 
-    expect(client.trigger).toEqual({
-      kind: "proactive",
+    expect(selfFall.trigger).toEqual({
+      kind: "fell",
       cue: { label: "dropped from mid-air" },
+      height_px: 320,
+      landing: { surface: "floor" },
+      by_user: false,
+    });
+
+    const userDrop = buildClientContext(CTX, {
+      ...cueEnv({
+        cue_id: "dropped",
+        label: "dropped from mid-air",
+        by_user: true,
+        height_px: 640,
+        landed_on: "window",
+        app: "Messages",
+        window_title: "Chat",
+      }),
+      event_name: "proactive.dropped",
+    });
+
+    expect(userDrop.trigger).toEqual({
+      kind: "fell",
+      cue: { label: "dropped from mid-air" },
+      height_px: 640,
+      landing: { surface: "window", app: "Messages", window_title: "Chat" },
+      by_user: true,
     });
   });
 
@@ -643,13 +730,124 @@ describe("buildClientContext — waited members", () => {
         },
       },
       { kind: "addressed", at: 4, addressed: { from: "alice", text: "hi", ts: 4 } },
-      { kind: "proactive", at: 5, cue: { label: "face poked" }, idle_elapsed_min: 15 },
+      { kind: "touch", at: 5, cue: { label: "face poked" }, idle_elapsed_min: 15 },
       {
         kind: "relation",
         at: 6,
         relation: { from: "neutral", to: "warm", direction: "rose" },
       },
     ]);
+  });
+
+  it("preserves playful UI fields on waited members", () => {
+    const resisted: BusEnvelope = {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_resisted",
+      ts: 7,
+      payload: { action: "quit" },
+    };
+    const changed: BusEnvelope = {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_control_changed",
+      ts: 8,
+      payload: { control: "voice_muted", value: "muted" },
+    };
+    const quitCancelled: BusEnvelope = {
+      source: "os_event_watcher",
+      event_name: "proactive.ui_quit_cancelled",
+      ts: 9,
+      payload: {},
+    };
+
+    const client = buildClientContext(CTX, bundleEnv([resisted, changed, quitCancelled]));
+
+    expect(client.trigger.waited).toEqual([
+      { kind: "menu", at: 7, ui_resisted: { action: "quit" } },
+      { kind: "control", at: 8, ui_control_changed: { control: "voice_muted", value: "muted" } },
+      { kind: "menu", at: 9, ui_quit_cancelled: true },
+    ]);
+  });
+
+  it("projects focus into a waited member", () => {
+    const focus: BusEnvelope = {
+      source: "focus_source",
+      event_name: "focus.ended",
+      ts: 10,
+      payload: { planned_min: 25, elapsed_min: 18, ended_early: true },
+    };
+
+    const client = buildClientContext(CTX, bundleEnv([focus]));
+
+    expect(client.trigger.waited).toEqual([
+      {
+        kind: "focus",
+        at: 10,
+        focus: { planned_min: 25, elapsed_min: 18, ended_early: true },
+      },
+    ]);
+  });
+
+  it("projects signals, urgency and held-until-now onto a waited signals member", () => {
+    const groups = [
+      {
+        envelope: {
+          source: "n8n",
+          event_type: "ping",
+          delivery: "urgent" as const,
+          event_id: "f1",
+          occurred_at: 1,
+        },
+        items: [{ a: 1 }],
+      },
+      {
+        envelope: {
+          source: "n8n",
+          event_type: "ping",
+          delivery: "urgent" as const,
+          event_id: "f2",
+          occurred_at: 2,
+        },
+        items: [{ b: 2 }],
+      },
+    ];
+    const signals: BusEnvelope = {
+      source: "urgent_signal_source",
+      event_name: "signals.urgent_catchup",
+      ts: 12,
+      payload: { signals: groups },
+    };
+
+    const client = buildClientContext(CTX, bundleEnv([signals]));
+
+    expect(client.trigger.waited?.[0]).toEqual({
+      kind: "signals",
+      at: 12,
+      signals: groups,
+      urgent: true,
+      held_until_now: true,
+    });
+  });
+
+  it("keeps the realized reaction on a waited gesture member", () => {
+    const touch: BusEnvelope = {
+      source: "os_event_watcher",
+      event_name: "proactive.touch_chest",
+      ts: 11,
+      payload: {
+        cue_id: "touch_chest",
+        label: "chest poked",
+        reacted: { face: "embarrassed", motion: "shy" },
+      },
+    };
+
+    const client = buildClientContext(CTX, bundleEnv([touch]));
+
+    expect(client.trigger.waited?.[0]).toEqual({
+      kind: "touch",
+      at: 11,
+      cue: { label: "chest poked" },
+      reacted: { face: "embarrassed", motion: "shy" },
+    });
   });
 
   it("keeps an empty waited list, and omits both fields without one", () => {
@@ -868,6 +1066,139 @@ describe("buildClientContext — focus forwarding", () => {
   });
 });
 
+describe("buildClientContext — playful UI forwarding", () => {
+  const CTX: InputContext = { env: { timestamp: "2026-12-17T20:00:00+09:00", timezone: "UTC" } };
+
+  function playfulEnv(eventName: string, payload: Record<string, unknown>): BusEnvelope {
+    return {
+      seq_id: 21,
+      source: "os_event_watcher",
+      event_name: eventName,
+      ts: 1_717_000_000_000,
+      payload,
+    };
+  }
+
+  it("projects a resisted control's human label and omits the field when the action is not text", () => {
+    const valid = buildClientContext(CTX, playfulEnv("proactive.ui_resisted", { action: "Rest" }));
+    expect(valid.trigger.kind).toBe("menu");
+    expect(valid.trigger.ui_resisted).toEqual({ action: "Rest" });
+
+    for (const payload of [{}, { action: { id: "Rest" } }, { action: "  " }]) {
+      const client = buildClientContext(CTX, playfulEnv("proactive.ui_resisted", payload));
+      expect(client.trigger.kind).toBe("menu");
+      expect("ui_resisted" in client.trigger).toBe(false);
+    }
+  });
+
+  it("projects the Quit cancel as a menu turn with the spoken aside and faces shown", () => {
+    const client = buildClientContext(
+      CTX,
+      playfulEnv("proactive.ui_quit_cancelled", {
+        reacted: { face: "happy", said: "Wait, really?" },
+      }),
+    );
+    expect(client.trigger.kind).toBe("menu");
+    expect(client.trigger.ui_quit_cancelled).toBe(true);
+    expect(client.trigger.reacted).toEqual({ face: "happy", said: "Wait, really?" });
+
+    const quiet = buildClientContext(
+      CTX,
+      playfulEnv("proactive.ui_quit_cancelled", { reacted: { face: "happy" } }),
+    );
+    expect(quiet.trigger.reacted).toEqual({ face: "happy" });
+  });
+
+  it("projects a changed control's kind and value and omits the field when either is not text or not a known kind", () => {
+    const valid = buildClientContext(
+      CTX,
+      playfulEnv("proactive.ui_control_changed", { control: "voice_muted", value: "muted" }),
+    );
+    expect(valid.trigger.kind).toBe("control");
+    expect(valid.trigger.ui_control_changed).toEqual({ control: "voice_muted", value: "muted" });
+
+    for (const payload of [
+      {},
+      { control: "voice_muted" },
+      { control: ["voice"], value: "muted" },
+      { control: "voice_muted", value: "  " },
+      { control: "unknown_control", value: "on" },
+    ]) {
+      const client = buildClientContext(CTX, playfulEnv("proactive.ui_control_changed", payload));
+      expect(client.trigger.kind).toBe("control");
+      expect("ui_control_changed" in client.trigger).toBe(false);
+    }
+  });
+
+  it("projects the realized reaction stamped on a gesture envelope and the hidden hold duration", () => {
+    const client = buildClientContext(CTX, {
+      ...playfulEnv("proactive.head_pat", {
+        cue_id: "head_pat",
+        label: "head patted",
+        duration_s: 2,
+        reacted: { face: "relaxed", motion: "head_pat" },
+      }),
+    });
+    expect(client.trigger.kind).toBe("touch");
+    expect(client.trigger.duration_s).toBe(2);
+    expect(client.trigger.reacted).toEqual({ face: "relaxed", motion: "head_pat" });
+  });
+
+  it("marks an urgent and a catch-up signals turn", () => {
+    const groups = [
+      {
+        envelope: {
+          source: "n8n",
+          event_type: "ping",
+          delivery: "urgent" as const,
+          event_id: "f1",
+          occurred_at: 1_717_000_000_000,
+        },
+        items: [{ ok: true }],
+      },
+    ];
+    const urgent = buildClientContext(CTX, {
+      source: "urgent_signal_source",
+      event_name: "signals.urgent",
+      ts: 1_717_000_000_000,
+      payload: { signals: groups },
+    });
+    expect(urgent.trigger.urgent).toBe(true);
+    expect(urgent.trigger.held_until_now).toBeUndefined();
+
+    const catchup = buildClientContext(CTX, {
+      source: "timer_scheduler",
+      event_name: "signals.catchup",
+      ts: 1_717_000_000_000,
+      payload: {
+        signals: [{ ...groups[0], envelope: { ...groups[0].envelope, delivery: "batched" } }],
+      },
+    });
+    expect(catchup.trigger.urgent).toBeUndefined();
+    expect(catchup.trigger.held_until_now).toBe(true);
+  });
+
+  it.each([
+    [
+      "a resisted control",
+      "proactive.ui_resisted",
+      { action: 42 },
+      "ui_resisted",
+      { action: "42" },
+    ],
+    [
+      "a changed control",
+      "proactive.ui_control_changed",
+      { control: "click_through", value: true },
+      "ui_control_changed",
+      { control: "click_through", value: "true" },
+    ],
+  ] as const)("coerces %s scalar payload values to text", (_label, eventName, payload, field, expected) => {
+    const client = buildClientContext(CTX, playfulEnv(eventName, payload));
+    expect(client.trigger[field]).toEqual(expected);
+  });
+});
+
 describe("context builder — previous turn", () => {
   it("carries a previous turn that ended interrupted", async () => {
     const previous = {
@@ -918,13 +1249,21 @@ describe("cue turn — complete client_context text at a fixed clock", () => {
     screenshot: { enabled: true, source: { kind: "monitor", index: 0 }, data_url: "data:x" },
   };
   const BODY = {
-    posture: { state: "sitting", perched_on: { app: "Cursor" } },
+    posture: { state: "sitting" as const, perched_on: { app: "Cursor" } },
     since: NOW - 720_000,
-  } as const;
+    for_min: 12,
+    place: "desktop" as const,
+    holding: null,
+    mouth: null,
+    away: null,
+  };
   const FRONTMOST = { app: "Google Chrome", window_title: "Inbox", since: NOW - 240_000 };
 
   function text(env: BusEnvelope): string {
-    return renderClientContext(buildClientContext(CTX, env, BODY, FRONTMOST), NOW);
+    return renderClientContext(
+      buildClientContext(CTX, env, { body: BODY, frontmost: FRONTMOST }),
+      NOW,
+    );
   }
 
   it("renders a schedule cue and a proactive cue", () => {
@@ -943,9 +1282,9 @@ describe("cue turn — complete client_context text at a fixed clock", () => {
         "time: 2026-07-31T09:30:00+09:00 (Asia/Seoul)",
         'frontmost: Google Chrome — "Inbox" (for 4min)',
         "screenshot source: monitor 0",
-        "body: sitting on Cursor (for 12min)",
+        "body: sitting on the top edge of Cursor (for 12min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
         'trigger: schedule cue "morning call"',
-        "cue note (the user's own intent for this cue): say good morning",
+        "cue note (written by the user): say good morning",
       ].join("\n"),
     );
 
@@ -965,9 +1304,9 @@ describe("cue turn — complete client_context text at a fixed clock", () => {
         "time: 2026-07-31T09:30:00+09:00 (Asia/Seoul)",
         'frontmost: Google Chrome — "Inbox" (for 4min)',
         "screenshot source: monitor 0",
-        "body: sitting on Cursor (for 12min)",
+        "body: sitting on the top edge of Cursor (for 12min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
         'trigger: proactive cue "check in" (the user has been idle for 21min)',
-        "cue note (the user's own intent for this cue): ask how it is going",
+        "cue note (written by the user): ask how it is going",
       ].join("\n"),
     );
   });

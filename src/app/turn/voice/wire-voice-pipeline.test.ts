@@ -76,6 +76,7 @@ import {
   type SpeakerOption,
 } from "../../../io/voice/voices/speaker-selection";
 import { createVoiceImportFlow } from "../../../io/voice/voices/voice-import-flow";
+import type { VoiceInputStatusSnapshot } from "../../../ui/chips/voice-input-status";
 import { type VoicePipeline, wireVoicePipeline } from "./wire-voice-pipeline";
 
 const IDENTITY: UtteranceIdentity = { turn_id: "7", event_name: "user.text_submitted" };
@@ -108,6 +109,7 @@ function fillerPool(overrides: Partial<FillerPool> = {}): FillerPool {
     ask_allow_interject: [],
     ask_choose_interject: [],
     resume: [],
+    quit_confirm: [],
     ...overrides,
   };
 }
@@ -192,8 +194,11 @@ function setup(over: SetupOptions = {}) {
     setMouthOpen: vi.fn(),
     stopMouth: vi.fn(),
     showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+    showFaceBeneath: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
     playMotion: vi.fn(() => null),
     endStateMotion: vi.fn(),
+    setAttentionPhase: vi.fn(),
+    showReactionMark: vi.fn(),
   };
   const surfaces = {
     beginSpeech: vi.fn(),
@@ -209,7 +214,22 @@ function setup(over: SetupOptions = {}) {
   const onUtteranceEnd = vi.fn();
   const onBargeIn = vi.fn();
   const onSpeechActive = vi.fn();
-  const voiceInputStatus = { set: vi.fn() };
+  const voiceStatus = {
+    state: "idle" as VoiceInputStatusSnapshot["state"],
+    detail: "",
+    visible: false,
+  };
+  let voiceStatusListener: ((snapshot: VoiceInputStatusSnapshot) => void) | null = null;
+  const voiceInputStatus = {
+    set: vi.fn(),
+    get: () => ({ ...voiceStatus }),
+    subscribe: vi.fn((cb: (snapshot: VoiceInputStatusSnapshot) => void) => {
+      voiceStatusListener = cb;
+      return () => {
+        voiceStatusListener = null;
+      };
+    }),
+  };
 
   const voice = wireVoicePipeline({
     renderer,
@@ -227,6 +247,7 @@ function setup(over: SetupOptions = {}) {
     ttsParamsSettings: { get: over.ttsParams ?? (() => ({})) },
     vadSettings: { get: () => ({ silenceMs, bargeIn }) },
     speakerSelection: { getActive: over.getActive ?? (() => activeSpeaker) },
+    getServerVoiceSchema: () => undefined,
     refreshVoiceList: async () => ({ kind: "skipped" }),
     checkTtsServer: async () => null,
     voiceInputStatus,
@@ -251,6 +272,14 @@ function setup(over: SetupOptions = {}) {
     onBargeIn,
     onSpeechActive,
     voiceInputStatus,
+    setVoiceStatus: (next: VoiceInputStatusSnapshot["state"]) => {
+      voiceStatus.state = next;
+      voiceStatusListener?.({
+        state: next,
+        detail: "",
+        visible: next !== "idle",
+      });
+    },
     setEndpoints: (next: EndpointsConfig) => {
       currentEndpoints = next;
     },
@@ -343,6 +372,50 @@ describe("wireVoicePipeline", () => {
     mocks.fetchImpl.mockImplementation(async () => okResponse());
     expect(await state.voice.reconnectTts()).toBe(true);
     expect(state.voice.voiceAvailable()).toBe(true);
+  });
+
+  it("reports voiceStatus as on, off, or unreachable", async () => {
+    const state = setup();
+    expect(state.voice.voiceStatus?.()).toBe("on");
+
+    state.setTtsEnabled(false);
+    expect(state.voice.voiceStatus?.()).toBe("off");
+    state.setTtsEnabled(true);
+
+    state.setEndpoints(endpoints({ tts_base_url: "" }));
+    expect(state.voice.voiceStatus?.()).toBe("off");
+    state.setEndpoints(endpoints());
+    expect(state.voice.voiceStatus?.()).toBe("on");
+
+    mocks.fetchImpl.mockImplementation(async () => {
+      throw new TypeError("fetch failed");
+    });
+    await state.voice.speechPlayback.speakAsideAndWait("Are you there?");
+    expect(state.voice.voiceStatus?.()).toBe("unreachable");
+  });
+
+  it("reports voice off once a sentence found no voice for her", async () => {
+    const state = setup();
+    state.setActiveSpeaker({ id: "", ref_url: "" });
+    // Nothing has looked for her voice yet: the list may still be on its way.
+    expect(state.voice.voiceStatus?.()).toBe("on");
+
+    await state.voice.speechPlayback.speakAsideAndWait("Hello?");
+
+    expect(state.voice.voiceStatus?.()).toBe("off");
+    expect(state.voice.voiceAvailable()).toBe(false);
+  });
+
+  it("keeps voice unreachable while the server is down and no voice was found", async () => {
+    const state = setup();
+    mocks.fetchImpl.mockImplementation(async () => {
+      throw new TypeError("fetch failed");
+    });
+    await state.voice.speechPlayback.speakAsideAndWait("Are you there?");
+    state.setActiveSpeaker({ id: "", ref_url: "" });
+    await state.voice.speechPlayback.speakAsideAndWait("Still there?");
+
+    expect(state.voice.voiceStatus?.()).toBe("unreachable");
   });
 
   // A skip is silent by contract: reaching the listener here would surface a synth-failure notice
@@ -816,6 +889,21 @@ describe("wireVoicePipeline", () => {
     expect(state.voice.turnOutput.hasFiller()).toBe(true);
   });
 
+  it("holds the listening attention phase only while push-to-talk is held", () => {
+    const state = setup();
+
+    state.setVoiceStatus("listening");
+    state.setVoiceStatus("idle");
+    state.voice.setPushToTalkHeld(true);
+    state.voice.setPushToTalkHeld(false);
+    state.setVoiceStatus("listening");
+
+    expect(state.renderer.setAttentionPhase.mock.calls).toEqual([
+      ["listening", true],
+      ["listening", false],
+    ]);
+  });
+
   it("silences the sink when the pipeline is disposed", async () => {
     const { voice } = setup();
     voice.turnOutput.thinkingStart(1);
@@ -824,5 +912,59 @@ describe("wireVoicePipeline", () => {
     voice.dispose();
 
     expect(mocks.sink.stop).toHaveBeenCalledOnce();
+  });
+
+  it("drives the speaking attention phase from reportAudioOwed", async () => {
+    const state = setup();
+    state.voice.turnOutput.speak("hello.", IDENTITY);
+    await vi.waitFor(() => expect(state.surfaces.finishSpeech).toHaveBeenCalled());
+
+    expect(state.renderer.setAttentionPhase.mock.calls).toEqual([
+      ["speaking", false],
+      ["speaking", true],
+      ["speaking", false],
+      ["speaking", false],
+    ]);
+  });
+
+  it("drives the listening attention phase from the STT engine's user speech", async () => {
+    const state = setup();
+    await state.voice.createSttEngine();
+    const options = mocks.captured.sttVad!;
+    expect(typeof options.onUserSpeech).toBe("function");
+
+    options.onUserSpeech!(true);
+    options.onUserSpeech!(false);
+
+    expect(state.renderer.setAttentionPhase.mock.calls).toEqual([
+      ["listening", true],
+      ["listening", false],
+    ]);
+  });
+
+  it("keeps listening attention held while VAD speech or push-to-talk is active", async () => {
+    const state = setup();
+    await state.voice.createSttEngine();
+    const options = mocks.captured.sttVad!;
+
+    options.onUserSpeech!(true);
+    state.voice.setPushToTalkHeld(true);
+    options.onUserSpeech!(false);
+    state.voice.setPushToTalkHeld(false);
+    expect(state.renderer.setAttentionPhase.mock.calls).toEqual([
+      ["listening", true],
+      ["listening", false],
+    ]);
+
+    state.voice.setPushToTalkHeld(true);
+    options.onUserSpeech!(true);
+    state.voice.setPushToTalkHeld(false);
+    state.voice.dispose();
+    expect(state.renderer.setAttentionPhase.mock.calls).toEqual([
+      ["listening", true],
+      ["listening", false],
+      ["listening", true],
+      ["listening", false],
+    ]);
   });
 });

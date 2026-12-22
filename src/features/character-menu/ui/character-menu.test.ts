@@ -21,8 +21,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function build(over: Partial<MenuState> = {}) {
-  const state: MenuState = {
+type Resistible = "step_aside" | "turn-off" | "rest" | "reset";
+type TestState = MenuState & { resistibleActions?: readonly Resistible[] };
+
+function build(over: Partial<TestState> = {}, opts: { fold?: "none" | "left" | "right" } = {}) {
+  const state: TestState = {
     talk: false,
     rest: null,
     clickThrough: false,
@@ -56,32 +59,48 @@ function build(over: Partial<MenuState> = {}) {
     unified: vi.fn(),
     reset: vi.fn(),
     turnOff: vi.fn(),
+    quit: vi.fn(() => void order.push("quit")),
+    take: vi.fn(),
+    putBack: vi.fn(),
+    hover: vi.fn(),
+    resisted: vi.fn(),
   };
   const restore = vi.fn(async () => void order.push("restore"));
   let kind: "main" | "bound" = "main";
-  const menu = createCharacterMenu({
+  let now = 1_000_000;
+  let reduced = false;
+  const deps = {
     mount,
     kind: () => kind,
     name: () => "Yui",
     read: () => state,
     place: vi.fn(async () => ({
-      fold: "none" as const,
+      fold: opts.fold ?? ("none" as const),
       top: 200,
       chest: { x: 200, y: 260 },
       head: 90,
     })),
     restore,
     actions,
-    onBlur: (cb) => {
+    onBlur: (cb: () => void) => {
       blur = cb;
       return () => {};
     },
-  });
+    now: () => now,
+    reducedMotion: () => reduced,
+  };
+  const menu = createCharacterMenu(deps);
   menus.push(menu);
   const setKind = (next: "main" | "bound") => {
     kind = next;
   };
-  return { menu, actions, restore, order, state, blur: () => blur(), setKind };
+  const setReduced = (next: boolean) => {
+    reduced = next;
+  };
+  const advance = (ms: number) => {
+    now += ms;
+  };
+  return { menu, actions, restore, order, state, blur: () => blur(), setKind, setReduced, advance };
 }
 
 const labels = (side: "left" | "right") =>
@@ -598,4 +617,732 @@ it("sets clickThrough and closes the menu when Click-through is picked", async (
   expect(menuRoot().hidden).toBe(true);
   await vi.waitFor(() => expect(restore).toHaveBeenCalledOnce());
   expect(menu.isOpen()).toBe(false);
+});
+
+const statusRegion = () => mount.querySelector(".yui-cmenu__sr-status");
+const sure = () => mount.querySelector(".yui-cmenu__sure");
+
+it("opens Sure?/Cancel on a pointer pick on Quit without resisting, and quits on Sure?", async () => {
+  const { menu, actions, order, state } = build();
+  await menu.open();
+  click("more");
+
+  tap("quit");
+  expect(actions.resisted).not.toHaveBeenCalled();
+  expect(actions.take).toHaveBeenCalledExactlyOnceWith("left");
+  expect(sure()).toBeNull();
+  state.hold = { phase: "in_place" };
+  menu.refresh();
+  expect(sure()?.textContent).toBe("Sure?");
+  expect([menu.isOpen(), actions.quit.mock.calls.length]).toEqual([true, 0]);
+
+  mount.querySelector<HTMLButtonElement>(".yui-cmenu__sure")?.click();
+  await vi.waitFor(() => expect(order).toEqual(["restore", "quit"]));
+  expect(actions.quit).toHaveBeenCalledOnce();
+  expect(sure()).toBeNull();
+});
+
+it("opens Sure?/Cancel on a keyboard pick on Quit without resisting, with focus on Cancel", async () => {
+  const { menu, actions, state } = build();
+  await menu.open();
+  click("more");
+  pill("quit")?.focus();
+
+  // Programmatic activation has no click count, like Enter and Space.
+  click("quit");
+  expect(actions.resisted).not.toHaveBeenCalled();
+  expect(actions.take).toHaveBeenCalledExactlyOnceWith("left");
+  expect(sure()).toBeNull();
+  state.hold = { phase: "in_place" };
+  menu.refresh();
+
+  expect(focused()).toBe("quit");
+  expect(document.activeElement?.textContent).toBe("Cancel");
+  expect(statusRegion()?.textContent).toBe("");
+  expect(sure()?.textContent).toBe("Sure?");
+  expect(actions.quit).not.toHaveBeenCalled();
+});
+
+it("resists a pointer pick on Reset chat once, springs the pill, and executes on the second click after the guard", async () => {
+  const { menu, actions, advance } = build({ resistibleActions: ["reset"] });
+  await menu.open();
+  click("more");
+
+  tap("reset");
+  expect(actions.resisted).toHaveBeenCalledExactlyOnceWith("reset");
+  expect(pill("reset")?.classList.contains("is-resisted")).toBe(true);
+  expect([menu.isOpen(), actions.reset.mock.calls.length]).toEqual([true, 0]);
+  expect(sure()).toBeNull();
+
+  // A second click inside the 320 ms spring is ignored.
+  tap("reset");
+  expect(actions.reset).not.toHaveBeenCalled();
+
+  advance(320);
+  tap("reset");
+  expect(actions.reset).toHaveBeenCalledOnce();
+  expect(sure()).toBeNull();
+});
+
+it("resists a keyboard pick on Reset chat without moving the pill, pins focus and announces through the live status region", async () => {
+  const { menu, actions, advance } = build({ resistibleActions: ["reset"] });
+  await menu.open();
+  click("more");
+  pill("reset")?.focus();
+
+  // Programmatic activation has no click count, like Enter and Space.
+  click("reset");
+
+  expect(actions.resisted).toHaveBeenCalledExactlyOnceWith("reset");
+  expect(pill("reset")?.classList.contains("is-resisted")).toBe(false);
+  expect(focused()).toBe("reset");
+  const region = statusRegion();
+  expect(region?.getAttribute("role")).toBe("status");
+  expect(region?.textContent).toBe(
+    "Yui playfully pushed back on Reset chat. Activate again to continue.",
+  );
+  expect(menuRoot().contains(region)).toBe(false);
+  expect(actions.reset).not.toHaveBeenCalled();
+
+  advance(320);
+  click("reset");
+  expect(actions.reset).toHaveBeenCalledOnce();
+  expect(sure()).toBeNull();
+});
+
+it.each([
+  ["reduced motion is on", true, ["reset"] as readonly Resistible[], "reset"],
+])("opens Sure?/Cancel with focus on Cancel when %s", async (_name, reducedMotion, resistibleActions, action) => {
+  const { menu, actions, setReduced } = build({ resistibleActions });
+  setReduced(reducedMotion);
+  await menu.open();
+  click("more");
+
+  tap(action);
+
+  expect(actions.resisted).not.toHaveBeenCalled();
+  expect(document.activeElement?.textContent).toBe("Cancel");
+  expect(sure()?.textContent).toBe("Sure?");
+  mount.querySelector<HTMLButtonElement>(".yui-cmenu__sure")?.click();
+  expect(actions.reset).toHaveBeenCalledOnce();
+  expect(sure()).toBeNull();
+});
+
+it("bypasses Sure? for a resisted Reset chat on the second click and keeps More open", async () => {
+  const { menu, actions, advance } = build({ resistibleActions: ["reset"] });
+  await menu.open();
+  click("more");
+
+  tap("reset");
+  expect(actions.resisted).toHaveBeenCalledExactlyOnceWith("reset");
+  expect(sure()).toBeNull();
+  advance(320);
+  tap("reset");
+
+  expect(actions.reset).toHaveBeenCalledOnce();
+  expect(sure()).toBeNull();
+  expect(menu.isOpen()).toBe(true);
+  expect(focused()).toBe("reset");
+});
+
+it("bypasses Sure? for a resisted Turn off on the second click and closes the window", async () => {
+  const { menu, actions, advance, setKind } = build({ resistibleActions: ["turn-off"] });
+  setKind("bound");
+  await menu.open();
+  click("more");
+
+  tap("turn-off");
+  expect(actions.resisted).toHaveBeenCalledExactlyOnceWith("turn-off");
+  expect(sure()).toBeNull();
+  advance(320);
+  tap("turn-off");
+
+  await vi.waitFor(() => expect(actions.turnOff).toHaveBeenCalledOnce());
+  expect(sure()).toBeNull();
+  expect(menu.isOpen()).toBe(false);
+});
+
+it("runs a resisted Step aside directly on the second click", async () => {
+  const { menu, actions, restore, order, advance } = build({ resistibleActions: ["step_aside"] });
+  await menu.open();
+
+  tap("step_aside");
+  expect(actions.resisted).toHaveBeenCalledExactlyOnceWith("step_aside");
+  expect(actions.stepAside).not.toHaveBeenCalled();
+  advance(320);
+  tap("step_aside");
+
+  await vi.waitFor(() => expect(order).toEqual(["restore", "stepAside"]));
+  expect(restore).toHaveBeenCalledExactlyOnceWith({ refocus: false });
+  expect(menu.isOpen()).toBe(false);
+});
+
+it("opens Rest's list on the second resisted click", async () => {
+  const { menu, actions, advance } = build({ resistibleActions: ["rest"] });
+  await menu.open();
+
+  tap("rest");
+  expect(actions.resisted).toHaveBeenCalledExactlyOnceWith("rest");
+  expect(pill("back")).toBeNull();
+  advance(320);
+  tap("rest");
+
+  expect(pill("back")).not.toBeNull();
+  expect(actions.resisted).toHaveBeenCalledOnce();
+  expect(menu.isOpen()).toBe(true);
+});
+
+it("resists once on each open", async () => {
+  const { menu, actions } = build({ resistibleActions: ["reset"] });
+  await menu.open();
+  click("more");
+  tap("reset");
+  expect(actions.resisted).toHaveBeenCalledTimes(1);
+
+  await menu.close();
+  await menu.open();
+  click("more");
+  tap("reset");
+
+  expect(actions.resisted).toHaveBeenCalledTimes(2);
+});
+
+it("morphs Reset chat into Sure?/Cancel on a third click after the direct second click", async () => {
+  const { menu, actions, advance } = build({ resistibleActions: ["reset"] });
+  await menu.open();
+  click("more");
+
+  tap("reset");
+  advance(320);
+  tap("reset");
+  expect(actions.reset).toHaveBeenCalledOnce();
+  expect(sure()).toBeNull();
+
+  advance(320);
+  tap("reset");
+  expect(actions.reset).toHaveBeenCalledOnce();
+  expect(sure()?.textContent).toBe("Sure?");
+  expect(document.activeElement?.textContent).toBe("Cancel");
+
+  mount.querySelector<HTMLButtonElement>(".yui-cmenu__sure")?.click();
+  expect(actions.reset).toHaveBeenCalledTimes(2);
+});
+
+it("clears an open Quit confirm when a resisted Reset chat executes directly", async () => {
+  const { menu, actions, advance, state } = build({ resistibleActions: ["reset"] });
+  await menu.open();
+  click("more");
+  tap("quit");
+  state.hold = { phase: "in_place" };
+  menu.refresh();
+  expect(sure()?.textContent).toBe("Sure?");
+
+  tap("reset");
+  advance(320);
+  tap("reset");
+
+  expect(actions.reset).toHaveBeenCalledOnce();
+  expect(sure()).toBeNull();
+  expect(actions.quit).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["Cancel", () => mount.querySelector<HTMLButtonElement>(".yui-cmenu__cancel")?.click()],
+  ["Escape", () => press("Escape")],
+])("restores the Quit pill on %s while confirming without quitting", async (_name, dismiss) => {
+  const { menu, actions, state } = build();
+  await menu.open();
+  click("more");
+  tap("quit");
+  state.hold = { phase: "in_place" };
+  menu.refresh();
+  expect(sure()?.textContent).toBe("Sure?");
+
+  dismiss();
+
+  expect(sure()).toBeNull();
+  expect(pill("quit")?.classList.contains("is-danger")).toBe(true);
+  expect(menu.isOpen()).toBe(true);
+  expect(focused()).toBe("quit");
+  expect(actions.quit).not.toHaveBeenCalled();
+});
+
+it("ignores repeated Enter and Space keydowns so a held key cannot auto-quit", async () => {
+  const { menu, actions, state } = build();
+  await menu.open();
+  click("more");
+  pill("quit")?.focus();
+  click("quit");
+  state.hold = { phase: "in_place" };
+  menu.refresh();
+
+  for (const key of ["Enter", " "]) {
+    const event = new KeyboardEvent("keydown", {
+      key,
+      repeat: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.activeElement?.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  }
+
+  expect(actions.quit).not.toHaveBeenCalled();
+  expect(menu.isOpen()).toBe(true);
+});
+
+const heldButton = () => mount.querySelector<HTMLButtonElement>(".yui-cmenu__held");
+const flyingPill = () => mount.querySelector<HTMLElement>(".yui-cmenu__flying");
+const ended = (el: Element, propertyName: "transform" | "opacity") =>
+  el.dispatchEvent(Object.assign(new Event("transitionend"), { propertyName }));
+const pointer = (el: Element, type: "pointerenter" | "pointerleave", pointerType: string) =>
+  el.dispatchEvent(
+    Object.assign(new Event(type, { bubbles: false }), { pointerType }) as PointerEvent,
+  );
+
+it.each([
+  ["none", "left"],
+  ["right", "right"],
+] as const)("asks to take Quit with the column side when fold is %s and ignores repeats while asking or reaching", async (fold, side) => {
+  const { menu, actions, state } = build({}, { fold });
+  await menu.open();
+  click("more");
+
+  tap("quit");
+  tap("quit");
+  expect(actions.take.mock.calls).toEqual([[side]]);
+  expect(sure()).toBeNull();
+  expect(pill("quit")?.classList.contains("is-slot")).toBe(false);
+
+  state.hold = { phase: "reach" };
+  menu.refresh();
+  tap("quit");
+  expect(actions.take.mock.calls).toEqual([[side]]);
+  expect(actions.putBack).not.toHaveBeenCalled();
+});
+
+it("opens Sure?/Cancel on in_place only when asked, and keeps it when hold clears", async () => {
+  const { menu, state } = build();
+  await menu.open();
+  click("more");
+
+  state.hold = { phase: "in_place" };
+  menu.refresh();
+  expect(sure()).toBeNull();
+
+  state.hold = undefined;
+  menu.refresh();
+  tap("quit");
+  expect(sure()).toBeNull();
+
+  state.hold = { phase: "in_place" };
+  menu.refresh();
+  expect(sure()?.textContent).toBe("Sure?");
+  expect(document.activeElement?.textContent).toBe("Cancel");
+
+  state.hold = undefined;
+  menu.refresh();
+  expect(sure()?.textContent).toBe("Sure?");
+});
+
+it("turns Quit into the Put it back slot on carry with focus kept, dims other pills inert, announces status and flies the pill", async () => {
+  const { menu, state } = build();
+  await menu.open();
+  click("more");
+  const quitBefore = pill("quit")!;
+  quitBefore.focus();
+  click("quit");
+
+  state.hold = { phase: "carry", rect: { x: 180, y: 240, width: 80, height: 36 } };
+  menu.refresh();
+
+  const slot = pill("quit")!;
+  expect(slot).toBe(quitBefore);
+  expect(slot.classList.contains("is-slot")).toBe(true);
+  expect(slot.classList.contains("is-danger")).toBe(false);
+  expect(slot.textContent).toBe("Put it back");
+  expect(slot.getAttribute("aria-label")).toBe("Put it back");
+  expect(slot.querySelector("svg")).toBeNull();
+  expect(document.activeElement).toBe(quitBefore);
+
+  const others = [...mount.querySelectorAll<HTMLButtonElement>(".yui-cmenu__col button")].filter(
+    (b) => b.dataset.id !== "quit",
+  );
+  expect(others.length).toBeGreaterThan(0);
+  expect(
+    others.every(
+      (b) =>
+        b.hasAttribute("inert") &&
+        b.classList.contains("is-dim") &&
+        !b.hasAttribute("aria-disabled"),
+    ),
+  ).toBe(true);
+  expect(statusRegion()?.textContent).toBe("Yui is holding Quit. Put it back, or Quit?");
+
+  const flying = flyingPill();
+  expect(flying).not.toBeNull();
+  expect(menuRoot().contains(flying)).toBe(true);
+  expect(flying?.closest(".yui-cmenu__col")).toBeNull();
+  expect(flying?.classList.contains("is-danger")).toBe(true);
+  expect(flying?.textContent).toBe("Quit");
+  expect(flying?.getAttribute("aria-hidden")).toBe("true");
+
+  ended(flying!, "transform");
+  expect(flyingPill()?.style.opacity).toBe("0");
+  ended(flying!, "opacity");
+  expect(flyingPill()).toBeNull();
+});
+
+it("places the Quit? target on held grown to at least 44x36 about its centre and quits after closing", async () => {
+  const { menu, order, state } = build();
+  await menu.open();
+  click("more");
+  tap("quit");
+
+  state.hold = { phase: "held", rect: { x: 190, y: 240, width: 20, height: 20 } };
+  menu.refresh();
+
+  const held = heldButton();
+  expect(held).not.toBeNull();
+  expect(held?.dataset.act).toBe("held");
+  expect(held?.getAttribute("aria-label")).toBe("Quit?");
+  expect(held?.closest(".yui-cmenu__col")).toBeNull();
+  expect(
+    Boolean(pill("quit")!.compareDocumentPosition(held!) & Node.DOCUMENT_POSITION_FOLLOWING),
+  ).toBe(true);
+  expect([held?.style.left, held?.style.top, held?.style.width, held?.style.height]).toEqual([
+    "178px",
+    "232px",
+    "44px",
+    "36px",
+  ]);
+
+  state.hold = { phase: "held", rect: { x: 200, y: 250, width: 0, height: -4 } };
+  menu.refresh();
+  expect([held?.style.left, held?.style.top, held?.style.width, held?.style.height]).toEqual([
+    "178px",
+    "230px",
+    "44px",
+    "36px",
+  ]);
+
+  held!.click();
+  await vi.waitFor(() => expect(order).toEqual(["restore", "quit"]));
+  expect(menu.isOpen()).toBe(false);
+});
+
+it("cycles focus between the slot and Quit? on Tab and arrows, swallows other keys and sends putBack on Esc", async () => {
+  const { menu, actions, state } = build();
+  await menu.open();
+  click("more");
+  pill("quit")?.focus();
+  click("quit");
+
+  state.hold = { phase: "carry", rect: { x: 180, y: 240, width: 80, height: 36 } };
+  menu.refresh();
+  press("Tab");
+  expect(focused()).toBe("quit");
+  const home = new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true });
+  document.activeElement!.dispatchEvent(home);
+  expect(home.defaultPrevented).toBe(true);
+  const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+  document.activeElement!.dispatchEvent(enter);
+  expect(enter.defaultPrevented).toBe(false);
+
+  state.hold = { phase: "held", rect: { x: 160, y: 230, width: 80, height: 36 } };
+  menu.refresh();
+  const activeTag = () =>
+    document.activeElement?.classList.contains("yui-cmenu__held") ? "held" : focused();
+  const visited: (string | null)[] = [];
+  for (const [key, shiftKey] of [
+    ["Tab", false],
+    ["Tab", true],
+    ["ArrowRight", false],
+    ["ArrowDown", false],
+    ["ArrowLeft", false],
+    ["ArrowUp", false],
+  ] as const) {
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent("keydown", { key, shiftKey, bubbles: true, cancelable: true }),
+    );
+    visited.push(activeTag());
+  }
+  expect(visited).toEqual(["held", "quit", "held", "quit", "held", "quit"]);
+
+  press("Tab");
+  expect(activeTag()).toBe("held");
+  press("Escape");
+  press("Escape");
+  expect(actions.putBack).toHaveBeenCalledOnce();
+  expect(heldButton()).toBeNull();
+  expect(focused()).toBe("quit");
+});
+
+it("sends putBack once from the slot, reports mouse hover while held, and flies back on return", async () => {
+  const { menu, actions, state } = build();
+  await menu.open();
+  click("more");
+  pill("quit")?.focus();
+  click("quit");
+  state.hold = { phase: "carry", rect: { x: 180, y: 240, width: 80, height: 36 } };
+  menu.refresh();
+  pointer(pill("quit")!, "pointerenter", "mouse");
+
+  state.hold = { phase: "held", rect: { x: 160, y: 230, width: 80, height: 36 } };
+  menu.refresh();
+  const held = heldButton();
+  expect(held).not.toBeNull();
+  pointer(pill("quit")!, "pointerenter", "touch");
+  pointer(pill("quit")!, "pointerenter", "mouse");
+  pointer(pill("quit")!, "pointerleave", "mouse");
+  pointer(held!, "pointerenter", "mouse");
+  pointer(held!, "pointerleave", "mouse");
+  expect(actions.hover.mock.calls).toEqual([["slot"], [null], ["held"], [null]]);
+
+  tap("quit");
+  tap("quit");
+  pointer(pill("quit")!, "pointerenter", "mouse");
+  expect(actions.putBack).toHaveBeenCalledOnce();
+  expect(heldButton()).toBeNull();
+  expect(actions.hover.mock.calls).toHaveLength(4);
+
+  state.hold = { phase: "return", rect: { x: 160, y: 230, width: 80, height: 36 } };
+  menu.refresh();
+  expect(pill("quit")?.classList.contains("is-slot")).toBe(false);
+  expect(pill("quit")?.classList.contains("is-danger")).toBe(true);
+  expect(mount.querySelector(".yui-cmenu__pill.is-dim")).toBeNull();
+  expect(mount.querySelector(".yui-cmenu__pill[inert]")).toBeNull();
+  expect(statusRegion()?.textContent).toBe("");
+  expect(focused()).toBe("quit");
+
+  const flying = flyingPill();
+  expect(flying).not.toBeNull();
+  ended(flying!, "opacity");
+  ended(flying!, "transform");
+  expect(flyingPill()).toBeNull();
+});
+
+it("restores the normal menu at once without flight when hold drops while taken", async () => {
+  const { menu, state } = build();
+  await menu.open();
+  click("more");
+  tap("quit");
+  state.hold = { phase: "held", rect: { x: 160, y: 230, width: 80, height: 36 } };
+  menu.refresh();
+  const held = heldButton();
+  expect(held).not.toBeNull();
+  held!.focus();
+
+  state.hold = undefined;
+  menu.refresh();
+
+  expect(heldButton()).toBeNull();
+  expect(flyingPill()).toBeNull();
+  expect(pill("quit")?.classList.contains("is-slot")).toBe(false);
+  expect(pill("quit")?.classList.contains("is-danger")).toBe(true);
+  expect(mount.querySelector(".yui-cmenu__pill.is-dim")).toBeNull();
+  expect(statusRegion()?.textContent).toBe("");
+  expect(focused()).toBe("quit");
+});
+
+const rectOf = (x: number, y: number, width: number, height: number): DOMRect =>
+  ({
+    x,
+    y,
+    left: x,
+    top: y,
+    right: x + width,
+    bottom: y + height,
+    width,
+    height,
+    toJSON: () => ({}),
+  }) as DOMRect;
+
+it("shows More with no transition on carry if the user left it, starts the flight on the slot, and lets Tab reach Quit?", async () => {
+  const { menu, state } = build();
+  await menu.open();
+  click("more");
+  const originalRect = HTMLElement.prototype.getBoundingClientRect;
+  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+    if (this === mount) return rectOf(0, 0, 400, 600);
+    if (this.dataset?.id === "quit") return rectOf(20, 100, 112, 36);
+    return originalRect.call(this);
+  };
+  try {
+    tap("quit");
+    click("back");
+    state.hold = { phase: "reach" };
+    menu.refresh();
+    state.hold = { phase: "carry", rect: { x: 160, y: 230, width: 80, height: 36 } };
+    menu.refresh();
+
+    const slot = mount.querySelector<HTMLButtonElement>(
+      '.yui-cmenu__col:not(.is-leaving) [data-id="quit"]',
+    );
+    expect(slot).not.toBeNull();
+    expect(slot?.classList.contains("is-slot")).toBe(true);
+    expect(leaving()).toEqual([]);
+    const flying = flyingPill();
+    expect([flying?.style.left, flying?.style.top]).toEqual(["76px", "118px"]);
+
+    state.hold = { phase: "held", rect: { x: 160, y: 230, width: 80, height: 36 } };
+    menu.refresh();
+    press("Tab");
+    expect(document.activeElement).toBe(heldButton());
+  } finally {
+    HTMLElement.prototype.getBoundingClientRect = originalRect;
+  }
+});
+
+it("keeps puttingBack across a late held update so Quit? stays hidden and putBack is sent only once", async () => {
+  const { menu, actions, state } = build();
+  await menu.open();
+  click("more");
+  tap("quit");
+  state.hold = { phase: "carry", rect: { x: 180, y: 240, width: 80, height: 36 } };
+  menu.refresh();
+
+  tap("quit");
+  state.hold = { phase: "held", rect: { x: 160, y: 230, width: 80, height: 36 } };
+  menu.refresh();
+
+  expect(heldButton()).toBeNull();
+  tap("quit");
+  press("Escape");
+  pointer(pill("quit")!, "pointerenter", "mouse");
+  expect(actions.putBack).toHaveBeenCalledOnce();
+  expect(actions.hover).not.toHaveBeenCalled();
+});
+
+it("reports slot hover once at held when a mouse pointer rested on Quit through the take", async () => {
+  const { menu, actions, state } = build();
+  await menu.open();
+  click("more");
+
+  pointer(pill("quit")!, "pointerenter", "mouse");
+  tap("quit");
+  state.hold = { phase: "reach" };
+  menu.refresh();
+  state.hold = { phase: "carry", rect: { x: 180, y: 240, width: 80, height: 36 } };
+  menu.refresh();
+  expect(actions.hover).not.toHaveBeenCalled();
+
+  state.hold = { phase: "held", rect: { x: 160, y: 230, width: 80, height: 36 } };
+  menu.refresh();
+  menu.refresh();
+  expect(actions.hover.mock.calls).toEqual([["slot"]]);
+});
+
+it("moves focus to the slot on carry when focus sat on another pill", async () => {
+  const { menu, state } = build();
+  await menu.open();
+  click("more");
+  pill("talk")?.focus();
+
+  tap("quit");
+  state.hold = { phase: "reach" };
+  menu.refresh();
+  state.hold = { phase: "carry", rect: { x: 180, y: 240, width: 80, height: 36 } };
+  menu.refresh();
+
+  expect(document.activeElement).toBe(pill("quit"));
+});
+
+it("sets the flying pill's start and end transforms from slot centre to carry rect and clamps zero height", async () => {
+  const { menu, state } = build();
+  await menu.open();
+  click("more");
+  const originalRect = HTMLElement.prototype.getBoundingClientRect;
+  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+    if (this === mount) return rectOf(0, 0, 400, 600);
+    if (this.dataset?.id === "quit") return rectOf(20, 100, 112, 36);
+    return originalRect.call(this);
+  };
+  let startStyle = "";
+  const observer = new MutationObserver((records) => {
+    for (const r of records) {
+      if (
+        r.target instanceof Element &&
+        r.target.classList.contains("yui-cmenu__flying") &&
+        r.oldValue &&
+        !startStyle
+      ) {
+        startStyle = r.oldValue;
+      }
+    }
+  });
+  observer.observe(menuRoot(), {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["style"],
+    attributeOldValue: true,
+  });
+  try {
+    tap("quit");
+    state.hold = { phase: "carry", rect: { x: 160, y: 230, width: 40, height: 18 } };
+    menu.refresh();
+    await Promise.resolve();
+
+    expect(startStyle).toContain("transform: translate(0px, 0px) translate(-50%, -50%) scale(1);");
+    expect(flyingPill()?.style.transform).toBe(
+      "translate(104px, 121px) translate(-50%, -50%) scale(0.5)",
+    );
+
+    state.hold = undefined;
+    menu.refresh();
+    tap("quit");
+    state.hold = { phase: "carry", rect: { x: 160, y: 230, width: 0, height: 0 } };
+    menu.refresh();
+    expect(flyingPill()?.style.transform).toBe(
+      "translate(84px, 112px) translate(-50%, -50%) scale(1)",
+    );
+  } finally {
+    observer.disconnect();
+    HTMLElement.prototype.getBoundingClientRect = originalRect;
+  }
+});
+
+it("sends putBack once on Esc during reach and leaves Quit pickable again when reach drops", async () => {
+  const { menu, actions, state } = build();
+  await menu.open();
+  click("more");
+  tap("quit");
+  state.hold = { phase: "reach" };
+  menu.refresh();
+
+  press("Escape");
+  press("Escape");
+  expect(actions.putBack).toHaveBeenCalledOnce();
+  expect(menu.isOpen()).toBe(true);
+
+  state.hold = undefined;
+  menu.refresh();
+  expect(pill("quit")?.classList.contains("is-slot")).toBe(false);
+  expect(pill("quit")?.classList.contains("is-danger")).toBe(true);
+  expect(mount.querySelector(".yui-cmenu__pill.is-dim")).toBeNull();
+
+  tap("quit");
+  expect(actions.take.mock.calls).toEqual([["left"], ["left"]]);
+});
+
+it("takes from the folded side and draws the Put it back slot inside the single folded column on carry", async () => {
+  const { menu, actions, state } = build({}, { fold: "right" });
+  await menu.open();
+  click("more");
+
+  tap("quit");
+  expect(actions.take.mock.calls).toEqual([["right"]]);
+
+  state.hold = { phase: "carry", rect: { x: 160, y: 230, width: 80, height: 36 } };
+  menu.refresh();
+
+  const cols = [...mount.querySelectorAll<HTMLElement>(".yui-cmenu__col:not(.is-leaving)")];
+  expect(cols).toHaveLength(1);
+  expect(cols[0]?.classList.contains("yui-cmenu__col--right")).toBe(true);
+  const slot = cols[0]?.querySelector<HTMLButtonElement>('[data-id="quit"]');
+  expect([slot?.classList.contains("is-slot"), slot?.textContent]).toEqual([true, "Put it back"]);
+  const others = [...cols[0]!.querySelectorAll<HTMLButtonElement>("button")].filter(
+    (b) => b.dataset.id !== "quit",
+  );
+  expect(others.every((b) => b.hasAttribute("inert") && b.classList.contains("is-dim"))).toBe(true);
 });

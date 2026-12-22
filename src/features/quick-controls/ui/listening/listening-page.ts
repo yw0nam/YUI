@@ -1,6 +1,6 @@
 /** The Listening page: its view, the entry, and the STT drafts it commits on close and teardown. */
 
-import { createElement, createRef } from "react";
+import { createElement, createRef, type ReactNode } from "react";
 import type { Logger } from "../../../../logger";
 import type { BubbleDisplaySettingsStore } from "../../../../settings/appearance/bubble-display-settings";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
@@ -41,6 +41,8 @@ function switchStores(voiceStatus: VoiceInputStatus, vad: VadSettingsStore) {
 export function createListeningPage(
   deps: Omit<SttServerDeps, "sttKeySettings"> & {
     showVoiceInput: boolean;
+    /** Optional Push to talk row rendered under Voice input. */
+    pushToTalkRow?: (goToSttUrl: () => void) => ReactNode;
     voiceStatus: VoiceInputStatus;
     vad: VadSettingsStore;
     sttKeySettings: ApiKeySettingsStore;

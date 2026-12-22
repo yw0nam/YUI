@@ -156,7 +156,7 @@ The `tts-1` and `tts-1-hd` models ignore `instructions` and speak only `alloy`, 
 
 Choose `style-bert-vits2` for the [Style-Bert-VITS2 FastAPI server](https://github.com/litagin02/Style-Bert-VITS2/blob/2.7.0/server_fastapi.py). Set `tts_base_url` to the server root (default `http://localhost:5000`) and `tts_model` to a model folder name (default `jvnv-F1-jp`).
 
-The Voice page lists the model's speakers from `GET /models/info`. Choose one there or set `tts_speaker` to its exact name. YUI sends `text`, `model_name`, `speaker_name`, `style_weight` and `length` as query parameters on `POST /voice`. The server supplies the language and the `Neutral` style.
+The Voice page lists the model's speakers from `GET /models/info`. Choose one there or set `tts_speaker` to its exact name. YUI sends `text`, `model_name`, `speaker_name`, `style_weight` and `length` as query parameters on `POST /voice`, and `style` when the cue's voice carries one (a `style2id` name). Without it, the server uses its default `Neutral` style.
 
 For sentences longer than the default 100 characters, set `server.limit` to `-1` in the server's `config.yml` and restart the server.
 
@@ -255,13 +255,16 @@ Then set `vrm_url` to `/vrms/<file>.vrm` and add a matching `available` entry.
 
 ## Hotkeys
 
-`configs/hotkeys.json` holds one key.
+`configs/hotkeys.json` holds the global shortcut accelerators.
 
 | Key | Shipped default | Purpose |
 | --- | --- | --- |
 | `summon_global` | `CmdOrCtrl+Shift+Y` | OS-wide: brings the window forward and opens the text input from any app |
+| `push_to_talk` | `""` (off) | OS-wide, requires `stt_base_url`: hold to record speech, release to submit; holds under 200 ms are ignored and a 60 s hold auto-submits |
 
-An empty string disables the shortcut. If another app holds the shortcut, registration fails and a notice names the accelerator.
+An empty string disables a shortcut. If the system refuses a shortcut, registration fails and a notice names it.
+
+A Push to talk shortcut set or cleared on **Listening and bubble** wins over `push_to_talk`. A cleared one stays off.
 
 ## Filler
 
@@ -272,6 +275,7 @@ An empty string disables the shortcut. If another app holds the shortcut, regist
 - `long_wait_ms` (`40000`) is the silence before that long-wait line.
 - `pools` holds the default lines for each language (`ja`, `en`, `ko`): a first line, repeat lines, a long-wait line, per-tool lines with a `_default`, a timeout line, an unreachable line, the Threads lines `threads_open` and `threads_raise`, and the Ask lines `ask_allow` and `ask_choose`.
 - The break-off lines sit in the same pools: `ask_allow_interject` and `ask_choose_interject` for an Ask card that arrives while she speaks, and `resume` for the line she picks her speech up with.
+- The quit-confirm line sits in the same pools: `quit_confirm` is the line she says while she holds the Quit pill and asks before YUI quits.
 
 The **Thinking interjections** section of the **Voice** page edits these lists per language. An empty list uses the default from this file. A character's agent can rewrite the same lists, except the per-tool lines, for her current filler language through `yui_run` (`voice.filler.phrases.<tier>`, at most 10 lines of 80 characters each).
 

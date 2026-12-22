@@ -89,6 +89,8 @@ function fakeRenderer() {
     events: [] as string[],
     released: [] as string[],
     held: [] as string[],
+    faces: [] as Array<{ id: string; strength?: string }>,
+    marks: [] as string[],
   };
   const faceOf = (id: string): FaceLease => ({
     release: () => {
@@ -100,9 +102,10 @@ function fakeRenderer() {
       state.events.push(`hold:${id}`);
     },
   });
-  const show = (id: string): FaceLease => {
-    state.events.push(`show:${id}`);
-    return faceOf(id);
+  const show = (signal: { id: string; strength?: string }): FaceLease => {
+    state.faces.push(signal);
+    state.events.push(`show:${signal.id}`);
+    return faceOf(signal.id);
   };
   const move = (id: string | null): void => {
     state.motion = id ?? "idle";
@@ -124,7 +127,10 @@ function fakeRenderer() {
       stopMouth: () => {
         state.mouthOpen = 0;
       },
-      showFace: (signal: { id: string }) => show(signal.id),
+      showFace: (signal: { id: string; strength?: string }) => show(signal),
+      showReactionMark: (mark: string) => {
+        state.marks.push(mark);
+      },
       playMotion: (motion: { id: string } | null): MotionClaim | null => {
         move(motion?.id ?? null);
         if (!motion) {
@@ -861,6 +867,41 @@ describe("createSpeechPlayback — cues", () => {
     expect(h.renderer.released).toEqual(released);
   });
 
+  it("shows a voiced cue's strength beside its emotion id", async () => {
+    const h = setup();
+    h.sp.setCue({ emotion_id: "happy", strength: "low" });
+    h.sp.onSpeech("Hello.", ID);
+    await h.startClip();
+
+    expect(h.renderer.faces).toEqual([{ id: "happy", strength: "low" }]);
+  });
+
+  it.each<[string, (sp: SpeechPlayback) => void]>([
+    [
+      "unheld",
+      (sp) => {
+        sp.setCue({ emotion_id: "happy" });
+        sp.setCue({ strength: "low" });
+      },
+    ],
+    [
+      "while a motion is held",
+      (sp) => {
+        sp.holdMotion(true);
+        sp.setCue({ emotion_id: "happy" });
+        sp.setCue({ strength: "low" });
+        sp.holdMotion(false);
+      },
+    ],
+  ])("a strength-only cue leaves the pending emotion as it is (%s)", async (_label, steps) => {
+    const h = setup();
+    steps(h.sp);
+    h.sp.onSpeech("Hello.", ID);
+    await h.startClip();
+
+    expect(h.renderer.faces).toEqual([{ id: "happy" }]);
+  });
+
   it("merges a cue placed before a block with the next cue on the sentence after it", async () => {
     const h = setup();
     h.sp.setCue({ motion_id: "wave" });
@@ -1039,6 +1080,13 @@ describe("createSpeechPlayback — holdMotion parks cues", () => {
 });
 
 describe("createSpeechPlayback — a cue with no speech behind it", () => {
+  it("shows a silent cue's strength beside its emotion id", () => {
+    const h = setup();
+    h.sp.silentCue({ emotion_id: "happy", strength: "low" });
+
+    expect(h.renderer.faces).toEqual([{ id: "happy", strength: "low" }]);
+  });
+
   it("renders at once when no motion is held, gives its face back after the hold, and stays out of the next sentence", async () => {
     const h = setup();
     h.sp.silentCue({ emotion_id: "sad", motion_id: "sit" });
@@ -2155,5 +2203,71 @@ describe("createSpeechPlayback — a cue-less sentence returns only its own clip
     await h.startClip();
 
     expect(h.renderer.events).toEqual(["motion:wave", "motion:happy"]);
+  });
+});
+
+describe("createSpeechPlayback — reaction marks", () => {
+  it("shows marks on emotion changes, resets on cue-less sentences, and skips duplicates and unmapped emotions", async () => {
+    const h = setup({ maxInflight: 1 });
+    h.sp.setCue({ emotion_id: "curious" });
+    h.sp.onSpeech("First.", ID);
+    await h.playClip();
+
+    h.sp.setCue({ emotion_id: "curious" });
+    h.sp.onSpeech("Second.", ID);
+    await h.playClip();
+
+    h.sp.setCue({ emotion_id: "happy" });
+    h.sp.onSpeech("Third.", ID);
+    await h.playClip();
+
+    h.sp.setCue({ emotion_id: "curious" });
+    h.sp.onSpeech("Fourth.", ID);
+    await h.playClip();
+
+    h.sp.setCue(null);
+    h.sp.onSpeech("Fifth.", ID);
+    await h.playClip();
+
+    h.sp.setCue({ emotion_id: "curious" });
+    h.sp.onSpeech("Sixth.", ID);
+    await h.playClip();
+
+    expect(h.renderer.marks).toEqual(["question", "question", "question"]);
+  });
+
+  it("shows sweat for sheepish motion only when the sentence has no emotion mark", async () => {
+    const h = setup({ maxInflight: 1 });
+    h.sp.setCue({ motion_id: "sheepish" });
+    h.sp.onSpeech("Oops.", ID);
+    await h.playClip();
+
+    h.sp.setCue({ emotion_id: "embarrassed", motion_id: "sheepish" });
+    h.sp.onSpeech("Sorry.", ID);
+    await h.playClip();
+
+    h.sp.setCue({ emotion_id: "happy", motion_id: "sheepish" });
+    h.sp.onSpeech("All good.", ID);
+    await h.playClip();
+
+    // Untracked aside speech never emits marks.
+    h.sp.setCue({ emotion_id: "angry" });
+    h.sp.speakAside("Thinking...");
+    await h.playClip();
+
+    expect(h.renderer.marks).toEqual(["sweat", "blush", "sweat"]);
+  });
+
+  it("resets reaction mark dedup at each playback boundary for queued replies", async () => {
+    const h = setup({ maxInflight: 2 });
+    h.sp.setCue({ emotion_id: "curious" });
+    h.sp.onSpeech("Reply one.", { turn_id: "1", event_name: "user.text_submitted" });
+    h.sp.setCue({ emotion_id: "curious" });
+    h.sp.onSpeech("Reply two.", { turn_id: "2", event_name: "user.text_submitted" });
+
+    await h.playClip();
+    await h.playClip();
+
+    expect(h.renderer.marks).toEqual(["question", "question"]);
   });
 });

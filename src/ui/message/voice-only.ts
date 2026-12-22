@@ -2,13 +2,7 @@
 
 import type { PlaybackOutcome } from "../../contract";
 import type { BubbleDisplay } from "../../settings/appearance/bubble-display-settings";
-
-export interface LineProgress {
-  streaming: boolean;
-  deferred: boolean;
-  turnHeld: boolean;
-  revealHeld: boolean;
-}
+import { isInProgress, type LineProgress } from "./speech-line";
 
 export interface VoiceOnlyContext {
   mode: BubbleDisplay;
@@ -42,9 +36,6 @@ export interface VoiceOnlyVisibility {
   /** Clears all per-line visibility state when the bubble hides or finishes receding. */
   reset(): void;
 }
-
-const isInProgress = (p: LineProgress): boolean =>
-  p.streaming || p.deferred || p.turnHeld || p.revealHeld;
 
 const shouldSuppress = (ctx: VoiceOnlyContext): boolean =>
   ctx.mode === "voice_only" && ctx.voiceAvailable;

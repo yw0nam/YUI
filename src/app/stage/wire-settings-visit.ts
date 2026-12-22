@@ -3,8 +3,10 @@
 import type { CharacterAvailability } from "../../ambient/availability/character-availability";
 import { prefersReducedMotion } from "../../ambient/liveliness/tier1";
 import type { StageConfig } from "../../config/validators/avatar/types";
+import type { Place } from "../../contract";
 import { createSettingsVisit } from "../../features/settings-visit";
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
+import { readCharacterAnchor } from "../../io/window/geometry/footprint";
 import { placeFrameAtScale } from "../../io/window/geometry/tauri-frame-window";
 import type { HitTestController } from "../../io/window/pet/hit-test";
 import { waitRefit } from "../../io/window/pet/page-refit";
@@ -53,8 +55,8 @@ export function wireSettingsVisit(deps: {
   createSettingsVisit?: typeof createSettingsVisit;
   /** Test injection for the native close listener on the settings window. */
   onSettingsStageEnded?: typeof onSettingsStageEnded;
-}): void {
-  if (!isTauri()) return;
+}): { place(): Place } {
+  if (!isTauri()) return { place: () => "desktop" };
   const { boundId, locomotion, register } = deps;
   const settingsLabel = boundId === null ? "settings" : windowLabel("settings", boundId);
   const settingsVisit = (deps.createSettingsVisit ?? createSettingsVisit)({
@@ -65,6 +67,7 @@ export function wireSettingsVisit(deps: {
     locomotion,
     renderer: deps.renderer,
     hitTest: deps.hitTest,
+    characterAnchor: () => readCharacterAnchor(deps.renderer),
     dock: { attach: attachDock, detach: detachDock },
     ...(isWindows() && { placeAtScale: placeFrameAtScale }),
     refitTo: waitRefit,
@@ -95,4 +98,5 @@ export function wireSettingsVisit(deps: {
     await deps.bridgeListening();
     deps.emitSettingsStageAsk();
   })().catch(failed);
+  return { place: () => settingsVisit.placeOf() };
 }

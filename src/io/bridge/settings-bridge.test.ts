@@ -178,6 +178,12 @@ const rows: Record<keyof typeof channels, Row> = {
   DelegationsAsk: { name: "yui://delegations-ask", scope: "preset", ...none },
   Reasoning: { name: "yui://reasoning", scope: "preset", ...same({ text: "x", live: true }) },
   ReasoningAsk: { name: "yui://reasoning-ask", scope: "preset", ...none },
+  PushToTalkRefused: {
+    name: "yui://push-to-talk-refused",
+    scope: "shared",
+    ...same(null),
+  },
+  PushToTalkRefusedAsk: { name: "yui://push-to-talk-refused-ask", scope: "shared", ...none },
   HelpGuide: {
     name: "yui://help-guide",
     scope: "preset",
@@ -304,6 +310,8 @@ describe("every channel", () => {
     ["VoiceSet", undefined, [[false]]],
     ["Delegations", "garbage", [[[]]]],
     ["Reasoning", null, []],
+    ["PushToTalkRefused", "Ctrl+Shift+K", [["Ctrl+Shift+K"]]],
+    ["PushToTalkRefused", 42, []],
     [
       "ThreadsAttachRequest",
       { op: "remove", thread: { ...THREAD, extra: 1 } },
@@ -893,6 +901,27 @@ describe("speech stream", () => {
   });
 });
 
+it("carries a unified composing control and rejects a malformed one", () => {
+  const transport = createFakeTransport();
+  const pet = createSettingsBridge(transport, { windowKind: "pet" });
+  const unified = createSettingsBridge(transport, { windowKind: "unified" });
+  const control = vi.fn();
+  pet.onSpeechStreamControl(control);
+  unified.emitSpeechStreamControl({ preset: "yui", op: { op: "composing", composing: true } });
+  unified.emitSpeechStreamControl({ preset: "yui", op: { op: "composing", composing: false } });
+  unified.emitSpeechStreamControl({
+    preset: "yui",
+    op: { op: "composing", composing: 1 },
+  } as never);
+  unified.emitSpeechStreamControl({ preset: "yui", op: { op: "composing" } } as never);
+  expect(control.mock.calls).toEqual([
+    [{ preset: "yui", op: { op: "composing", composing: true } }],
+    [{ preset: "yui", op: { op: "composing", composing: false } }],
+  ]);
+  pet.dispose();
+  unified.dispose();
+});
+
 it.each([
   { op: "command", name: "status", args: "" },
   { op: "command-reply-close" },
@@ -946,6 +975,42 @@ describe("Character menu channel", () => {
     { type: "action", id: "main#1", action: "settings" },
     { type: "action", id: "main#1", action: "threads", value: "terminal" },
     { type: "action", id: "main#1", action: "turnOff" },
+    { type: "action", id: "main#1", action: "take", value: "left" },
+    { type: "action", id: "main#1", action: "take", value: "right" },
+    { type: "action", id: "main#1", action: "putBack" },
+    { type: "action", id: "main#1", action: "hover", value: "slot" },
+    { type: "action", id: "main#1", action: "hover", value: "held" },
+    { type: "action", id: "main#1", action: "hover", value: null },
+    {
+      type: "state",
+      id: "main#1",
+      state: { ...MENU_STATE, hold: { phase: "in_place" } },
+    },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, hold: { phase: "reach" } } },
+    {
+      type: "state",
+      id: "main#1",
+      state: {
+        ...MENU_STATE,
+        hold: { phase: "carry", rect: { x: 10, y: 20, width: 30, height: 40 } },
+      },
+    },
+    {
+      type: "state",
+      id: "main#1",
+      state: {
+        ...MENU_STATE,
+        hold: { phase: "held", rect: { x: 10, y: 20, width: 30, height: 40 } },
+      },
+    },
+    {
+      type: "state",
+      id: "main#1",
+      state: {
+        ...MENU_STATE,
+        hold: { phase: "return", rect: { x: 10, y: 20, width: 30, height: 40 } },
+      },
+    },
     { type: "closed", id: "main#1", refocus: true },
   ])("delivers the message %j", (message) => {
     const { pet, received } = pair();
@@ -953,6 +1018,74 @@ describe("Character menu channel", () => {
     pet.emitCharacterMenu(message as never);
 
     expect(received.mock.calls).toEqual([[message]]);
+  });
+
+  it("delivers Quit and a resisted report for every resistible action, dropping values and non-resistible actions", () => {
+    const { pet, received } = pair();
+
+    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "quit" } as never);
+    pet.emitCharacterMenu({
+      type: "action",
+      id: "main#1",
+      action: "quit",
+      value: true,
+    } as never);
+    for (const action of ["step_aside", "turn-off", "rest", "reset"]) {
+      pet.emitCharacterMenu({ type: "resisted", id: "main#1", action } as never);
+    }
+    pet.emitCharacterMenu({
+      type: "resisted",
+      id: "main#1",
+      action: "click_through",
+    } as never);
+
+    expect(received.mock.calls).toEqual([
+      [{ type: "action", id: "main#1", action: "quit" }],
+      ...["step_aside", "turn-off", "rest", "reset"].map((action) => [
+        { type: "resisted", id: "main#1", action },
+      ]),
+    ]);
+  });
+
+  it("drops take, putBack and hover actions with a value outside the contract", () => {
+    const { pet, received } = pair();
+
+    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "take", value: "up" } as never);
+    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "take" } as never);
+    pet.emitCharacterMenu({
+      type: "action",
+      id: "main#1",
+      action: "putBack",
+      value: true,
+    } as never);
+    pet.emitCharacterMenu({
+      type: "action",
+      id: "main#1",
+      action: "hover",
+      value: "other",
+    } as never);
+    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "hover" } as never);
+
+    expect(received).not.toHaveBeenCalled();
+  });
+
+  it("carries resistibleActions in the menu state and drops one with an action outside the contract", () => {
+    const { pet, received } = pair();
+    const state = { ...MENU_STATE, resistibleActions: ["rest", "reset"] };
+
+    pet.emitCharacterMenu({ type: "state", id: "main#1", state } as never);
+    pet.emitCharacterMenu({
+      type: "state",
+      id: "main#1",
+      state: { ...MENU_STATE, resistibleActions: ["rest", "nope"] },
+    } as never);
+    pet.emitCharacterMenu({
+      type: "state",
+      id: "main#1",
+      state: { ...MENU_STATE, resistibleActions: "quit" },
+    } as never);
+
+    expect(received.mock.calls).toEqual([[{ type: "state", id: "main#1", state }]]);
   });
 
   it.each([
@@ -989,6 +1122,24 @@ describe("Character menu channel", () => {
     { type: "state", id: "main#1", state: { ...MENU_STATE, rest: "yes" } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, rest: true } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, clickThrough: "yes" } },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, hold: null } },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, hold: { phase: "carry" } } },
+    {
+      type: "state",
+      id: "main#1",
+      state: { ...MENU_STATE, hold: { phase: "carry", rect: { x: 1, y: 2, width: 3 } } },
+    },
+    {
+      type: "state",
+      id: "main#1",
+      state: {
+        ...MENU_STATE,
+        hold: { phase: "held", rect: { x: Number.NaN, y: 2, width: 3, height: 4 } },
+      },
+    },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, hold: { phase: "orbit" } } },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, resistibleActions: ["quit"] } },
+    { type: "resisted", id: "main#1", action: "quit" },
     { type: "action", id: "main#1", action: "stepAside", value: true },
     { type: "action", id: "main#1", action: "clickThrough", value: "yes" },
     { type: "action", id: "main#1", action: "rest", value: true },

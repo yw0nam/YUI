@@ -1,8 +1,17 @@
 /** Pure tier-1 control directive for sit, drop, peek and pat events. */
-import type { ControlEnvelope, EmotionId, Posture } from "../../contract";
+import {
+  type ControlEnvelope,
+  type EmotionId,
+  type Posture,
+  REACTION_MARK_IDS,
+  type ReactionMarkId,
+} from "../../contract";
 import { PERCH_MOTION_ID } from "../../io/window/geometry/perch";
 import type { Logger } from "../../logger";
 import type { BusEnvelope } from "../core/event-bus";
+
+const isReactionMarkId = (value: unknown): value is ReactionMarkId =>
+  typeof value === "string" && (REACTION_MARK_IDS as readonly string[]).includes(value);
 
 /** A sit that pins the perch target: the drag drop and the ambient climb's ledge sit. */
 export function isSitDrop(eventName: string): boolean {
@@ -18,7 +27,8 @@ export function samePosture(a: Posture, b: Posture): boolean {
   return (
     a.state === b.state &&
     a.perched_on?.app === b.perched_on?.app &&
-    a.perched_on?.window_title === b.perched_on?.window_title
+    a.perched_on?.window_title === b.perched_on?.window_title &&
+    a.perched_on?.edge === b.perched_on?.edge
   );
 }
 
@@ -30,7 +40,7 @@ export function samePosture(a: Posture, b: Posture): boolean {
  *  - avatar.walk_* → no render; the ambient walker owns the walk clip and only the posture moves.
  *  - avatar.climb_* → no render; the climber owns the climb clips and only the posture moves.
  *  - avatar.window_sit → the sit the climber reached on its own, rendered like a drop.
- *  - user.fall_land → no render; the faller owns the falling/landing clips and the posture is unchanged.
+ *  - user.fall_land, avatar.fall_start, avatar.fall_end → no render; the faller owns the clips and the posture moves.
  *  - avatar.jump → no render; the jumper owns the jump clip and the posture stays walking.
  * Returning null means no render.
  */
@@ -53,12 +63,18 @@ export function tier1Directive(env: BusEnvelope, log: Logger): ControlEnvelope |
       return { speech_text: "", motion: null };
     case "user.tap":
     case "user.fall_land":
+    case "avatar.fall_start":
+    case "avatar.fall_end":
     case "avatar.jump":
     case "avatar.climb_start":
     case "avatar.climb_end":
       return null;
     case "user.pat_end":
       return { speech_text: "", motion: null };
+    case "user.tap_spam": {
+      const rawMark = env.payload?.mark;
+      return isReactionMarkId(rawMark) ? { speech_text: "", mark: rawMark } : null;
+    }
     case "user.tap_region":
     case "user.pat_start": {
       const motionId = env.payload?.motion_id;
@@ -68,12 +84,16 @@ export function tier1Directive(env: BusEnvelope, log: Logger): ControlEnvelope |
       }
       // emotion is enrichment, motion is primary — a malformed emotion_id degrades to motion-only.
       const emotionId = env.payload?.emotion_id;
+      // mark is enrichment too — an unknown mark id degrades to no mark.
+      const rawMark = env.payload?.mark;
+      const mark = isReactionMarkId(rawMark) ? rawMark : undefined;
       return {
         speech_text: "",
         motion: { id: motionId },
         ...(typeof emotionId === "string" && emotionId.length > 0
           ? { emotion: { id: emotionId as EmotionId } }
           : {}),
+        ...(mark !== undefined ? { mark } : {}),
       };
     }
     default:

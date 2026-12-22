@@ -1,5 +1,6 @@
 /** The one hold a pet window reads: Rest, Step aside, presentation and the OS screen lock. */
 
+import type { AwayKind } from "../../../contract";
 import { isStepAsideAway } from "../io/step-aside-client";
 
 export interface HoldSource<T> {
@@ -19,8 +20,17 @@ export interface EffectiveHold {
   suspended(): boolean;
   /** Step aside or presentation: the window is hidden. */
   away(): boolean;
+  /** Which away kind holds her: manual Step aside, a presentation, or the OS screen lock. */
+  awayKind(): AwayKind;
   /** Calls `cb` when held, suspended or away changes; an input change that changes none of them stays quiet. */
   subscribe(cb: () => void): () => void;
+}
+
+/** The away kind in precedence order: manual Step aside, presentation, then the screen lock. */
+export function awayKindOf(away: AwayState, locked: boolean): AwayKind {
+  if (away.manual) return "stepped_aside";
+  if (away.presentation) return "presenting";
+  return locked ? "screen_locked" : null;
 }
 
 export function createEffectiveHold(deps: {
@@ -54,6 +64,7 @@ export function createEffectiveHold(deps: {
     held,
     suspended,
     away,
+    awayKind: () => awayKindOf(deps.away.get(), deps.lock.get()),
     subscribe(cb) {
       listeners.add(cb);
       return () => listeners.delete(cb);

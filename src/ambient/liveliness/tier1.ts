@@ -2,16 +2,18 @@
  * Tier 1 ambient engine — local liveliness such as blink / idle sway / breath / look-around.
  *
  * Always on, **backend-independent** (no network). It uses renderer hooks: `onTick`, before the mixer,
- * sets the blink expression (a clip's expression track then wins over it); `onBoneOffsets`, after the mixer,
- * adds bone (head/spine/chest) rotations on top of what the motion wrote; `onGazeShift` starts a blink.
- * The frame hooks run just before vrm.update.
+ * sets the ambient blink pulse on the renderer (face-blink writes the lids, and a clip's expression
+ * track then wins over it); `onBoneOffsets`, after the mixer, adds bone (head/spine/chest) rotations
+ * on top of what the motion wrote; `onGazeShift` starts a blink; `onAttentionNod` queues a listening
+ * nod. The frame hooks run just before vrm.update.
  *
  * Cue table:
  *  - blink         : skewed 1.2~7s (median 2.7s), 80/40/130ms, double blink, gaze-shift blink
  *  - idle_sway     : always, head/spine multi-frequency sine incl. spine roll
  *  - breath        : 4s period, chest/spine sine
- *  - look_around   : 15~40s wait, 2~4s target hold, then back to centre
+ *  - look_around   : 15~40s wait, 2~4s target hold, then back to centre; yields while attention is active
  *  - sentence_start: one-shot nod or tilt on each sentence start (600ms cooldown)
+ *  - listening_nod : one-shot pitch nod signal from attention, outside the sentence cooldown
  *  - idle_returned : one slight upward gaze ~900ms
  *  - clip          : sway, look-around, accent and idle_return fade out under a oneshot/reactive clip
  *
@@ -57,8 +59,6 @@ interface Caps {
   pitchSign: 1 | -1;
   spine: Object3D | null;
   chest: Object3D | null;
-  /** Blink expression names to use (single 'blink', or blinkLeft/Right). */
-  blinkNames: string[];
 }
 
 interface OneShot {
@@ -81,6 +81,7 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
   let unsubTick: (() => void) | null = null;
   let unsubBones: (() => void) | null = null;
   let unsubGazeShift: (() => void) | null = null;
+  let unsubAttentionNod: (() => void) | null = null;
   let started = false;
   // Absent until setConfig: no blink and no bone offsets before the avatar config arrives.
   let knobs: LivelinessKnobs | null = null;
@@ -106,8 +107,9 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
   let lookYaw = 0;
   let lookPitch = 0;
 
-  // sentence-start accent
+  // sentence-start accent and the attention listening nod
   let accentPending = false;
+  let nodPending = false;
   let lastAccentAtMs: number | null = null;
   let accent: {
     startMs: number;
@@ -123,6 +125,15 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
   // one-shot cues
   const oneShots: OneShot[] = [];
 
+  /** Starts a nod accent with the accent knobs, stamping the sentence-accent cooldown. */
+  const startNod = (tMs: number, durationMs?: number): void => {
+    if (!knobs) return;
+    const duration = durationMs ?? cues.randRange(knobs.accent_min_ms, knobs.accent_max_ms, rng);
+    const amp = cues.randRange(knobs.accent_nod_min_deg, knobs.accent_nod_max_deg, rng) * DEG;
+    accent = { startMs: tMs, durationMs: duration, pitch: amp, roll: 0 };
+    lastAccentAtMs = tMs;
+  };
+
   // scratch for the rotation turned into a delta each frame
   const euler = new Euler();
   const quat = new Quaternion();
@@ -137,6 +148,10 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
   const onGazeShift = (): void => {
     gazeBlinkPending = true;
   };
+  const onAttentionNod = (): void => {
+    // A nod queued while its bone tick is skipped would otherwise play when motion returns.
+    if (!reduce && knobs) nodPending = true;
+  };
 
   function resolveCaps(vrm: VRM): Caps {
     const h = vrm.humanoid;
@@ -146,19 +161,7 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
       h?.getNormalizedBoneNode("upperChest") ?? h?.getNormalizedBoneNode("chest") ?? null;
     const spine = h?.getNormalizedBoneNode("spine") ?? null;
 
-    const em = vrm.expressionManager;
-    let blinkNames: string[] = [];
-    if (em) {
-      if (em.getExpression("blink")) {
-        blinkNames = ["blink"];
-      } else {
-        const pair: string[] = [];
-        if (em.getExpression("blinkLeft")) pair.push("blinkLeft");
-        if (em.getExpression("blinkRight")) pair.push("blinkRight");
-        blinkNames = pair;
-      }
-    }
-    return { head, pitchSign: downPitchSign(vrm), spine, chest, blinkNames };
+    return { head, pitchSign: downPitchSign(vrm), spine, chest };
   }
 
   /** The live VRM's caps, re-resolved only when the model is hot-swapped. */
@@ -170,13 +173,11 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
     return caps!;
   }
 
-  /** Pre-mixer: the blink expression, so a clip's own expression track still wins over it. */
+  /** Pre-mixer: the ambient blink pulse, so a clip's own expression track still wins over it. */
   const blinkTick: TickFn = (ctx) => {
     if (!knobs) return;
     const k = knobs;
-    const { vrm } = ctx;
     const tMs = ctx.elapsed * 1000;
-    const c = capsFor(vrm);
 
     // Gaze-shift blink starts on the tick after the shift, past its cooldown.
     if (gazeBlinkPending) {
@@ -215,9 +216,7 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
         }
       }
     }
-    if (vrm.expressionManager) {
-      for (const name of c.blinkNames) vrm.expressionManager.setValue(name, blinkW);
-    }
+    renderer.setAmbientBlink(blinkW);
   };
 
   /** Post-mixer: ambient bone turns on top of what the motion wrote. */
@@ -245,20 +244,27 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
     const breath = cues.breathOffset(elapsed, k) * k.breath_deg * DEG * breathWeight;
 
     // ── look_around ── wait → hold the target → back to centre, damped every frame
-    nextLookAtMs ??= tMs + cues.nextLookDelay(k, rng);
-    if (tMs >= nextLookAtMs) {
-      if (lookPhase === "wait") {
-        const t = cues.nextLookTarget(k, rng);
-        lookTargetYaw = t.yaw;
-        lookTargetPitch = t.pitch;
-        lookPhase = "hold";
-        nextLookAtMs =
-          tMs + cues.randRange(k.look_hold_min_s * 1000, k.look_hold_max_s * 1000, rng);
-      } else {
-        lookTargetYaw = 0;
-        lookTargetPitch = 0;
-        lookPhase = "wait";
-        nextLookAtMs = tMs + cues.nextLookDelay(k, rng);
+    if (renderer.isAttentionActive()) {
+      lookPhase = "wait";
+      lookTargetYaw = 0;
+      lookTargetPitch = 0;
+      nextLookAtMs = null;
+    } else {
+      nextLookAtMs ??= tMs + cues.nextLookDelay(k, rng);
+      if (tMs >= nextLookAtMs) {
+        if (lookPhase === "wait") {
+          const t = cues.nextLookTarget(k, rng);
+          lookTargetYaw = t.yaw;
+          lookTargetPitch = t.pitch;
+          lookPhase = "hold";
+          nextLookAtMs =
+            tMs + cues.randRange(k.look_hold_min_s * 1000, k.look_hold_max_s * 1000, rng);
+        } else {
+          lookTargetYaw = 0;
+          lookTargetPitch = 0;
+          lookPhase = "wait";
+          nextLookAtMs = tMs + cues.nextLookDelay(k, rng);
+        }
       }
     }
     lookYaw = cues.damp(lookYaw, lookTargetYaw, k.look_smooth, dt);
@@ -270,15 +276,20 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
       if (lastAccentAtMs === null || tMs - lastAccentAtMs >= k.accent_cooldown_ms) {
         const durationMs = cues.randRange(k.accent_min_ms, k.accent_max_ms, rng);
         if (rng() < 0.5) {
-          const amp = cues.randRange(k.accent_nod_min_deg, k.accent_nod_max_deg, rng) * DEG;
-          accent = { startMs: tMs, durationMs, pitch: amp, roll: 0 };
+          startNod(tMs, durationMs);
         } else {
           const amp = cues.randRange(k.accent_tilt_min_deg, k.accent_tilt_max_deg, rng) * DEG;
           const sign = rng() < 0.5 ? 1 : -1;
           accent = { startMs: tMs, durationMs, pitch: 0, roll: sign * amp };
+          lastAccentAtMs = tMs;
         }
-        lastAccentAtMs = tMs;
       }
+    }
+
+    // ── attention listening nod ── one shot on the sentence accent's nod branch
+    if (nodPending) {
+      nodPending = false;
+      if (accent === null) startNod(tMs);
     }
     let accentPitch = 0;
     let accentRoll = 0;
@@ -362,6 +373,7 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
       unsubTick = renderer.onTick(blinkTick);
       unsubBones = renderer.onBoneOffsets(tick);
       unsubGazeShift = renderer.onGazeShift(onGazeShift);
+      unsubAttentionNod = renderer.onAttentionNod(onAttentionNod);
     },
     trigger(cue) {
       // Queue one-shots only (periodic cues are automatic). startMs is fixed on the next tick (-1 sentinel).
@@ -384,11 +396,16 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
         unsubGazeShift();
         unsubGazeShift = null;
       }
+      if (unsubAttentionNod) {
+        unsubAttentionNod();
+        unsubAttentionNod = null;
+      }
       if (mql) {
         mql.removeEventListener("change", onReduceChange);
         mql = null;
       }
       accentPending = false;
+      nodPending = false;
       accent = null;
       lastAccentAtMs = null;
       blinkStartMs = null;
@@ -405,6 +422,7 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
       driftWeight = 1;
       breathWeight = 1;
       oneShots.length = 0;
+      renderer.setAmbientBlink(0);
     },
   };
 }

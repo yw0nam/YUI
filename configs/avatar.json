@@ -23,6 +23,22 @@
       "body_tap": { "closer": "body_tap_closer", "distant": "body_tap_distant" }
     },
     "region_emotions": { "head": "relaxed", "chest": "embarrassed", "hips": "embarrassed" },
+    "closeness_emotions": {
+      "head": { "distant": "angry" },
+      "chest": { "distant": "angry" },
+      "hips": { "distant": "angry" }
+    },
+    "region_marks": {
+      "head": "note",
+      "chest": "blush",
+      "hips": "blush"
+    },
+    "closeness_marks": {
+      "head": { "closer": "heart", "distant": "anger" },
+      "chest": { "distant": "anger" },
+      "hips": { "distant": "anger" }
+    },
+    "spam_mark": "anger",
     "region_cues": {
       "head": { "label": "head patted" },
       "chest": { "label": "chest poked" },
@@ -138,6 +154,10 @@
     "saccadeSmooth": 16,
     "shiftDeg": 30
   },
+  "playful": {
+    "resist_cooldown_ms": 1800000,
+    "control_reaction_cooldown_ms": 1800000
+  },
   "liveliness": {
     "blink_median_s": 2.7,
     "blink_sigma": 0.97,
@@ -176,6 +196,29 @@
     "accent_cooldown_ms": 600,
     "clip_ramp_ms": 250,
     "clip_breath_weight": 0.5
+  },
+  "attention": {
+    "composing_roll_deg": 5,
+    "roll_smooth": 6,
+    "listening_avert_s": 1.1,
+    "listening_avert_gap_s": 7,
+    "listening_nod_min_s": 3,
+    "listening_nod_max_s": 5,
+    "waiting_avert_yaw_min_deg": 12,
+    "waiting_avert_yaw_max_deg": 18,
+    "waiting_avert_pitch_min_deg": 8,
+    "waiting_avert_pitch_max_deg": 12,
+    "waiting_hold_min_s": 2.5,
+    "waiting_hold_max_s": 4.5,
+    "waiting_front_s": 0.5,
+    "speaking_avert_min_s": 1.5,
+    "speaking_avert_max_s": 2.2,
+    "speaking_avert_gap_min_s": 4,
+    "speaking_avert_gap_max_s": 6,
+    "speaking_linger_s": 1,
+    "avert_yaw_min_deg": 10,
+    "avert_yaw_max_deg": 15,
+    "avert_pitch_down_deg": 6
   },
   "available": [
     {

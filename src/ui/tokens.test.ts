@@ -51,6 +51,24 @@ describe("redesign foundation tokens", () => {
     expect(tokensCss).toContain("--yui-radius-composer: 20px;");
   });
 
+  it("declares the paper look tokens in Dawn and Hearth", () => {
+    const [dawn, hearth = ""] = tokensCss.split(':root[data-theme="hearth"]');
+    for (const name of [
+      "--yui-paper:",
+      "--yui-paper-ink:",
+      "--yui-paper-accent:",
+      "--yui-paper-edge:",
+      "--yui-paper-rule:",
+      "--yui-paper-margin:",
+      "--yui-paper-ring:",
+      "--yui-paper-hole:",
+      "--yui-paper-rings:",
+    ]) {
+      expect(dawn).toContain(name);
+      expect(hearth).toContain(name);
+    }
+  });
+
   it("leaves no literal colour outside the theme tokens", () => {
     const offenders = cssFilesUnder("src")
       .filter((path) => path !== join("src", "ui", "tokens.css"))

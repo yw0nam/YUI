@@ -5,7 +5,7 @@ import type { ScreenRect } from "../../../contract";
 import type { CharacterMenu, CharacterMenuAction } from "../../../io/bridge/settings-bridge";
 import { overSelectors } from "../../../io/window/pet/over-selectors";
 import { createLogger } from "../../../logger";
-import { createCharacterMenu, MENU_PILLS, type MenuActions } from "../ui/character-menu";
+import { createCharacterMenu, MENU_HELD, MENU_PILLS, type MenuActions } from "../ui/character-menu";
 import { planMenuWindow } from "../ui/layout";
 
 const log = createLogger("menu-window-session");
@@ -90,10 +90,18 @@ export function createMenuWindowSession(deps: {
     unified: (on) => flip("unified", on),
     reset: () => send("reset"),
     turnOff: () => send("turnOff"),
+    quit: () => send("quit"),
+    take: (side) => send("take", side),
+    putBack: () => send("putBack"),
+    hover: (over) => send("hover", over),
+    resisted: (action) => {
+      if (picksTo) deps.emit({ type: "resisted", id: picksTo.id, action });
+    },
   };
 
   const clickThrough = win.clickThrough({
-    isOverInteractive: (x, y, margin) => overSelectors(mount, [MENU_PILLS], x, y, margin),
+    isOverInteractive: (x, y, margin) =>
+      overSelectors(mount, [MENU_PILLS, MENU_HELD], x, y, margin),
     getConfig: () => picksTo!.hitTest,
   });
 

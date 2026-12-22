@@ -1,9 +1,27 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// wireVoicePipeline is faked so tests can drive the deps wireTurnVoice hands it.
-const { wireVoicePipeline } = vi.hoisted(() => ({ wireVoicePipeline: vi.fn() }));
+const mocks = vi.hoisted(() => {
+  const captured: { sttVad?: import("../../../io/voice/stt-vad").SttVadOptions } = {};
+  const sink = { play: vi.fn(), stop: vi.fn() };
+  const sttVad = {
+    start: vi.fn(async () => undefined),
+    stop: vi.fn(),
+    dispose: vi.fn(async () => undefined),
+  };
+  return {
+    captured,
+    sink,
+    sttVad,
+    createWebAudioSink:
+      vi.fn<typeof import("../../../io/voice/tts/audio-player").createWebAudioSink>(),
+    createSttVad: vi.fn<typeof import("../../../io/voice/stt-vad").createSttVad>(),
+  };
+});
 
-vi.mock("./wire-voice-pipeline", () => ({ wireVoicePipeline }));
+vi.mock("../../../io/voice/tts/audio-player", () => ({
+  createWebAudioSink: mocks.createWebAudioSink,
+}));
+vi.mock("../../../io/voice/stt-vad", () => ({ createSttVad: mocks.createSttVad }));
 
 import { createTtsParamsSettings } from "../../../settings/voice/tts-params/tts-params-settings";
 import { createVoiceInputStatus } from "../../../ui/chips/voice-input-status";
@@ -171,71 +189,101 @@ describe("wireVoiceInput", () => {
 });
 
 describe("wireTurnVoice", () => {
+  const active: Array<() => void> = [];
+
   beforeEach(() => {
-    wireVoicePipeline.mockReset();
+    mocks.captured.sttVad = undefined;
+    mocks.sink.play.mockImplementation(async () => {});
+    mocks.sink.stop.mockImplementation(() => {});
+    mocks.createWebAudioSink.mockImplementation(() => mocks.sink);
+    mocks.createSttVad.mockImplementation((options) => {
+      mocks.captured.sttVad = options;
+      return mocks.sttVad;
+    });
   });
 
-  const setup = () => {
-    wireVoicePipeline.mockImplementation(() => ({ dispose: vi.fn() }));
+  afterEach(() => {
+    for (const dispose of active.splice(0)) dispose();
+  });
+
+  const setup = (over: Partial<Parameters<typeof wireTurnVoice>[0]> = {}) => {
+    const voiceInputStatus = createVoiceInputStatus();
     const submitVoice = vi.fn();
+    const teardowns: Array<() => void> = [];
     const surfaces = {
+      beginSpeech: vi.fn(),
+      pushSpeech: vi.fn(),
+      endSpeech: vi.fn(),
+      finishSpeech: vi.fn(),
+      restoreSpeech: vi.fn(),
+      speechPlayback: vi.fn(),
       quoteUser: vi.fn(),
       quoteSignals: vi.fn(),
+      quoteTrigger: vi.fn(),
       settleQuote: vi.fn(),
       clearQuote: vi.fn(),
       restoreInput: vi.fn(),
     };
+    const renderer = {
+      setMouthOpen: vi.fn(),
+      stopMouth: vi.fn(),
+      showFace: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      showFaceBeneath: vi.fn(() => ({ release: vi.fn(), releaseAfterHold: vi.fn() })),
+      playMotion: vi.fn(() => null),
+      endStateMotion: vi.fn(),
+      setAttentionPhase: vi.fn(),
+    };
     const handle = wireTurnVoice({
-      renderer: {} as never,
+      renderer: renderer as never,
       surfaces: surfaces as never,
-      voiceInputStatus: createVoiceInputStatus(),
-      ttsSettings: { get: () => ({ enabled: true }) } as never,
+      voiceInputStatus,
+      ttsSettings: { get: () => ({ enabled: false }) },
       oneVoiceSettings: { get: () => ({ enabled: false }) },
-      lipsyncSettings: { get: () => ({ gain: 1 }) } as never,
-      fillerSettings: { get: () => ({}) } as never,
+      lipsyncSettings: { get: () => ({ gain: 1 }) },
+      fillerSettings: {
+        get: () => ({ enabled: false, language: "ja", customPools: {} }),
+      } as never,
       readingsSettings: { get: () => ({ text: "" }) } as never,
       ttsParamsSettings: createTtsParamsSettings(),
-      vadSettings: { get: () => ({ silenceMs: 500, bargeIn: true }) } as never,
-      speakerSelection: { getActive: () => ({ id: "voice" }) } as never,
+      vadSettings: { get: () => ({ silenceMs: 500, bargeIn: false }) } as never,
+      speakerSelection: { getActive: () => ({ id: "voice", ref_url: "" }) } as never,
+      getServerVoiceSchema: () => undefined,
       refreshVoiceList: async () => ({ kind: "skipped" }),
       checkTtsServer: async () => null,
       getEndpoints: () => ({}) as never,
-      getConfig: () => ({}) as never,
+      getConfig: () =>
+        ({
+          filler: {
+            gap_ms: 0,
+            gap_jitter_ms: 0,
+            max_repeats: 0,
+            gap_growth: 1,
+            long_wait_ms: 0,
+            pools: {},
+          },
+        }) as never,
       getSecret: () => Promise.resolve(undefined),
       submitVoice,
-      register: vi.fn(),
+      register: (teardown) => {
+        teardowns.push(teardown);
+      },
+      ...over,
     });
-    return { handle, deps: wireVoicePipeline.mock.calls[0][0], submitVoice, surfaces };
+    active.push(() => {
+      for (const teardown of teardowns) teardown();
+    });
+    return { handle, voiceInputStatus, submitVoice, surfaces, renderer };
   };
 
   it("hands the voice host to the error dwell so a revert follows wanted()", () => {
     vi.useFakeTimers();
     try {
-      wireVoicePipeline.mockImplementation(() => ({ dispose: vi.fn() }));
-      const voiceInputStatus = createVoiceInputStatus();
-      const handle = wireTurnVoice({
-        renderer: {} as never,
-        surfaces: {} as never,
-        voiceInputStatus,
+      const { handle, voiceInputStatus } = setup({
         voiceHost: { wanted: () => false, onCaptureStarted: vi.fn(), onCaptureFailed: vi.fn() },
-        ttsSettings: { get: () => ({ enabled: true }) } as never,
-        oneVoiceSettings: { get: () => ({ enabled: false }) },
-        lipsyncSettings: { get: () => ({ gain: 1 }) } as never,
-        fillerSettings: { get: () => ({}) } as never,
-        readingsSettings: { get: () => ({ text: "" }) } as never,
-        ttsParamsSettings: createTtsParamsSettings(),
-        vadSettings: { get: () => ({ silenceMs: 500, bargeIn: true }) } as never,
-        speakerSelection: { getActive: () => ({ id: "voice" }) } as never,
-        refreshVoiceList: async () => ({ kind: "skipped" }),
-        checkTtsServer: async () => null,
-        getEndpoints: () => ({}) as never,
-        getConfig: () => ({}) as never,
-        getSecret: () => Promise.resolve(undefined),
-        submitVoice: vi.fn(),
-        register: vi.fn(),
       });
-
       handle.voiceErrorDwell.show("network_drop");
+      expect(voiceInputStatus.get().state).toBe("error");
+
       vi.advanceTimersByTime(60_000);
 
       expect(voiceInputStatus.get().state).toBe("idle");
@@ -245,58 +293,72 @@ describe("wireTurnVoice", () => {
   });
 
   it("setStrolling reaches the pipeline's stroll query", () => {
-    const s = setup();
+    const { handle, renderer } = setup();
 
-    expect(s.deps.isStrolling()).toBe(false);
+    handle.voice.turnOutput.thinkingStart(1);
+    expect(renderer.playMotion).toHaveBeenCalledWith({ id: "thinking", loop: true });
+    handle.voice.turnOutput.thinkingEnd(1);
 
-    s.handle.setStrolling({ isStrolling: () => true });
-    expect(s.deps.isStrolling()).toBe(true);
+    renderer.playMotion.mockClear();
+    handle.setStrolling({ isStrolling: () => true });
+    handle.voice.turnOutput.thinkingStart(2);
+    expect(renderer.playMotion).not.toHaveBeenCalled();
   });
 
-  it("an utterance end reaches the previous-turn slot, then each listener until it unsubscribes", () => {
-    const s = setup();
+  it("an utterance end reaches the previous-turn slot, then each listener until it unsubscribes", async () => {
+    const { handle } = setup();
     const identity = { turn_id: "greeting:1", event_name: "greeting" };
     const seen: string[] = [];
-    s.handle.previousTurn.subscribe(() => seen.push("slot"));
-    const off = s.handle.voice.onUtteranceEnd((ended) => seen.push(`listener:${ended.turn_id}`));
+    handle.previousTurn.subscribe(() => seen.push("slot"));
+    const off = handle.voice.onUtteranceEnd((ended) => seen.push(`listener:${ended.turn_id}`));
 
-    s.deps.onUtteranceEnd("interrupted", undefined, identity);
+    handle.voice.turnOutput.delta("hi", identity);
+    handle.voice.turnOutput.interrupt();
+    expect(seen).toEqual(["slot", "listener:greeting:1"]);
+
     off();
-    s.deps.onUtteranceEnd("complete", undefined, identity);
-
-    expect(seen).toEqual(["slot", "listener:greeting:1", "slot"]);
+    handle.voice.turnOutput.speak("hi", identity);
+    await vi.waitFor(() => expect(seen).toEqual(["slot", "listener:greeting:1", "slot"]));
   });
 
-  it("an utterance start reaches the previous-turn slot and the quoted turn", () => {
-    const s = setup();
-    const turn = s.handle.turnLog.begin({
+  it("an utterance start reaches the previous-turn slot and the quoted turn", async () => {
+    const { handle, surfaces } = setup();
+    const turn = handle.turnLog.begin({
       source: "user_input_source",
       event_name: "user.text_submitted",
       ts: 0,
       payload: { text: "hi" },
     });
-    s.handle.quotedTurn.admitted(turn);
+    handle.quotedTurn.admitted(turn);
 
     const identity = { turn_id: String(turn.id), event_name: turn.trigger.event_name };
-    s.deps.onUtteranceStart(identity);
-    s.deps.onUtteranceEnd("complete", undefined, identity);
-    expect(s.handle.previousTurn.get()).toMatchObject({ ...identity, ended: "complete" });
-    s.handle.quotedTurn.failed(turn);
+    handle.voice.turnOutput.speak("hi", identity);
+    await vi.waitFor(() =>
+      expect(handle.previousTurn.get()).toMatchObject({ ...identity, ended: "complete" }),
+    );
+    expect(surfaces.quoteUser).toHaveBeenCalledTimes(1);
 
-    expect(s.surfaces.settleQuote).toHaveBeenCalledTimes(1);
-    expect(s.surfaces.restoreInput).not.toHaveBeenCalled();
+    // The utterance start recorded this turn as client-started, so a later call failure leaves the record.
+    handle.previousTurn.callFailed(turn, "network_drop");
+    expect(handle.previousTurn.get()).toMatchObject({ ...identity, ended: "complete" });
+
+    handle.quotedTurn.failed(turn);
+    expect(surfaces.settleQuote).toHaveBeenCalledTimes(1);
+    expect(surfaces.restoreInput).not.toHaveBeenCalled();
   });
 
-  it("onVoiceSegment submits the text and notes the interaction once the source is set", () => {
-    const s = setup();
+  it("onVoiceSegment submits the text and notes the interaction once the source is set", async () => {
+    const { handle, submitVoice } = setup();
     const noteInteraction = vi.fn();
 
-    s.deps.onVoiceSegment("hello");
-    expect(s.submitVoice).toHaveBeenCalledWith("hello");
+    await handle.voice.createSttEngine();
+    const sttOptions = mocks.captured.sttVad!;
+    sttOptions.onVoiceSegment("hello");
+    expect(submitVoice).toHaveBeenCalledWith("hello");
 
-    s.handle.setProactiveSource({ noteInteraction });
-    s.deps.onVoiceSegment("again");
-    expect(s.submitVoice).toHaveBeenLastCalledWith("again");
+    handle.setProactiveSource({ noteInteraction });
+    sttOptions.onVoiceSegment("again");
+    expect(submitVoice).toHaveBeenLastCalledWith("again");
     expect(noteInteraction).toHaveBeenCalledTimes(1);
   });
 });

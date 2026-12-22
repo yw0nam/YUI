@@ -39,6 +39,7 @@ import {
   toolStatusEvent,
   touchEnv,
   turnOf,
+  uiQuitCancelledEnv,
   usageEvent,
   userEnv,
   windowSitEnv,
@@ -72,10 +73,13 @@ type OutEvent =
     the trigger a supersede scenario needs to abort the external signal as a delta lands. */
 function makeRecordingTurnOutput(hooks: { delta?: () => void } = {}) {
   const output: OutEvent[] = [];
+  const waiting: Array<{ kind: "waitingStart" | "waitingEnd"; turnId: number }> = [];
   let fillerActive = false;
   const fake: TurnOutput = {
     interrupt: () => output.push({ kind: "interrupt" }),
     hasFiller: () => fillerActive,
+    waitingStart: (turnId) => waiting.push({ kind: "waitingStart", turnId }),
+    waitingEnd: (turnId) => waiting.push({ kind: "waitingEnd", turnId }),
     thinkingStart: (turnId) => output.push({ kind: "thinkingStart", turnId }),
     thinkingEnd: (turnId) => output.push({ kind: "thinkingEnd", turnId }),
     delta: (text, identity) => {
@@ -95,7 +99,7 @@ function makeRecordingTurnOutput(hooks: { delta?: () => void } = {}) {
     hasOutstandingSpeech: () => false,
     onQueueDrained: () => {},
   };
-  return { fake, output, setFiller: (active: boolean) => (fillerActive = active) };
+  return { fake, output, waiting, setFiller: (active: boolean) => (fillerActive = active) };
 }
 
 const kindsOf = (output: OutEvent[]) => output.map((e) => e.kind);
@@ -726,9 +730,9 @@ describe("backend_caller — reasoning store feed", () => {
 
 // ── TTFT thinking lifecycle (filler) ──────────────────────────────────────────
 // First line is immediate (no threshold): startThinking() runs synchronously at
-// call entry when filler is active. Thinking ends only when real response speech
-// begins (first speech_delta) — it persists through usage/express/tool_status that
-// precede speech. Silent/error/abort turns still end thinking via finally.
+// call entry when filler is active. Thinking ends when the first response output
+// lands — speech_delta, express cue or WebSocket render — and persists through
+// usage and tool_status before it. Silent/error/abort turns still end via finally.
 
 describe("backend_caller — TTFT thinking lifecycle", () => {
   function makeCaller(fillerActive = true): BackendCaller {
@@ -744,11 +748,35 @@ describe("backend_caller — TTFT thinking lifecycle", () => {
     { name: "an instant reply (proactive.peek)", filler: true, env: peekEnv },
     { name: "an instant reply (proactive.head_pat)", filler: true, env: headPatEnv },
     { name: "an instant reply (proactive.dropped)", filler: true, env: droppedEnv },
+    {
+      name: "an instant reply (proactive.ui_quit_cancelled)",
+      filler: true,
+      env: uiQuitCancelledEnv,
+    },
   ])("$name never starts thinking", async ({ filler, env }) => {
     caller = makeCaller(filler);
     script.events = [deltaEvent("꺅"), completedEvent({ speech_text: "꺅" })];
     const res = await caller.call(turnOf(env()));
     expect(res).toBe("ok");
+    expect(kindsOf(turnOutput.output)).toEqual(["interrupt", "delta", "end"]);
+  });
+
+  it.each([
+    { name: "an inactive filler", filler: false, env: userEnv },
+    {
+      name: "an instant reply (proactive.ui_quit_cancelled)",
+      filler: true,
+      env: uiQuitCancelledEnv,
+    },
+  ])("$name still holds the reply wait while no thinking bridge runs", async ({ filler, env }) => {
+    caller = makeCaller(filler);
+    script.events = [deltaEvent("꺅"), completedEvent({ speech_text: "꺅" })];
+    const res = await caller.call(turnOf(env(), 9));
+    expect(res).toBe("ok");
+    expect(turnOutput.waiting).toEqual([
+      { kind: "waitingStart", turnId: 9 },
+      { kind: "waitingEnd", turnId: 9 },
+    ]);
     expect(kindsOf(turnOutput.output)).toEqual(["interrupt", "delta", "end"]);
   });
 
@@ -761,6 +789,10 @@ describe("backend_caller — TTFT thinking lifecycle", () => {
     ).toEqual([
       { kind: "thinkingStart", turnId: 42 },
       { kind: "thinkingEnd", turnId: 42 },
+    ]);
+    expect(turnOutput.waiting).toEqual([
+      { kind: "waitingStart", turnId: 42 },
+      { kind: "waitingEnd", turnId: 42 },
     ]);
   });
 
@@ -815,9 +847,9 @@ describe("backend_caller — TTFT thinking lifecycle", () => {
         completedEvent({ speech_text: "hi" }),
       ],
       recordUsage: false,
-      kinds: ["thinkingStart", "cue", "activity", "thinkingEnd", "delta", "end"],
+      kinds: ["thinkingStart", "thinkingEnd", "cue", "activity", "delta", "end"],
     },
-  ])("$name before any speech_delta does not end thinking — the first delta does", async ({
+  ])("$name before any speech_delta is forwarded in order", async ({
     events,
     recordUsage,
     kinds,
@@ -829,6 +861,51 @@ describe("backend_caller — TTFT thinking lifecycle", () => {
     script.events = events;
     await caller.call(turnOf(userEnv()));
     expect(kindsOf(turnOutput.output)).toEqual(["interrupt", ...kinds]);
+  });
+
+  it("an express cue ends thinking and the reply wait before the cue lands, even with no speech", async () => {
+    const steps: string[] = [];
+    const base = turnOutput.fake;
+    const timed: TurnOutput = {
+      ...base,
+      waitingStart: (turnId) => {
+        steps.push("waitingStart");
+        base.waitingStart(turnId);
+      },
+      waitingEnd: (turnId) => {
+        steps.push("waitingEnd");
+        base.waitingEnd(turnId);
+      },
+      thinkingStart: (turnId) => {
+        steps.push("thinkingStart");
+        base.thinkingStart(turnId);
+      },
+      thinkingEnd: (turnId) => {
+        steps.push("thinkingEnd");
+        base.thinkingEnd(turnId);
+      },
+      cue: (args) => {
+        steps.push("cue");
+        base.cue(args);
+      },
+      activity: (turnId) => {
+        steps.push("activity");
+        base.activity(turnId);
+      },
+    };
+    turnOutput.setFiller(true);
+    caller = createCaller({ turnOutput: timed });
+    script.events = [expressEvent({ emotion_id: "happy" }), completedEvent({ speech_text: "" })];
+
+    expect(await caller.call(turnOf(userEnv(), 7))).toBe("ok");
+    expect(steps).toEqual([
+      "waitingStart",
+      "thinkingStart",
+      "thinkingEnd",
+      "waitingEnd",
+      "cue",
+      "activity",
+    ]);
   });
 
   it.each([

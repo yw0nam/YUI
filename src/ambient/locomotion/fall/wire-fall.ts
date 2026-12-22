@@ -8,7 +8,7 @@ import type { Logger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
 import { isTauri } from "../../../tauri-env";
 import type { TravelFrameHandle } from "../travel/wire-travel-frame";
-import { createFaller, type DropOptions, type Faller } from "./faller";
+import { createFaller, type DropOptions, type Faller, type LandingSurface } from "./faller";
 
 /**
  * Falling. Tauri-only — a fall moves the OS window, so in a plain browser (Vite dev) this is
@@ -55,8 +55,22 @@ export function wireFaller(deps: {
           listWindows: () => invoke("list_windows") as Promise<WindowRect[]>,
           getConfig: deps.getFallConfig,
           getFloorTolerancePx: deps.getFloorTolerancePx,
-          onStart: () => deps.setHitTestMoving(true),
-          onEnd: () => deps.setHitTestMoving(false),
+          onStart: () => {
+            deps.setHitTestMoving(true);
+            bus.push({
+              source: "os_event_watcher",
+              event_name: "avatar.fall_start",
+              ts: Date.now(),
+            });
+          },
+          onEnd: () => {
+            deps.setHitTestMoving(false);
+            bus.push({
+              source: "os_event_watcher",
+              event_name: "avatar.fall_end",
+              ts: Date.now(),
+            });
+          },
           onLand: ({ heightPx, surface, fell }) => {
             const target = surface.kind === "window" ? surface.target : null;
             // A snap is a placement rather than a fall: it hands the seat over and says nothing.
@@ -75,8 +89,9 @@ export function wireFaller(deps: {
             }
             if (target) deps.onWindowLand(target);
           },
-          onCue: (heightPx: number, byUser: boolean) => {
+          onCue: (heightPx: number, byUser: boolean, surface: LandingSurface) => {
             const cue = deps.getGestureCues().dropped;
+            const target = surface.kind === "window" ? surface.target : null;
             bus.push({
               source: "os_event_watcher",
               event_name: "proactive.dropped",
@@ -87,6 +102,9 @@ export function wireFaller(deps: {
                 ...(cue.context !== undefined ? { context: cue.context } : {}),
                 height_px: Math.round(heightPx),
                 by_user: byUser,
+                landed_on: surface.kind,
+                app: target?.ownerName ?? null,
+                window_title: target?.name ?? null,
               },
             });
           },

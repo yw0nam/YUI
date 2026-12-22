@@ -97,6 +97,12 @@ describe("TurnOutput — backend-caller → tts-pipeline ordering", () => {
         order.push("hasFiller");
         return true;
       },
+      waitingStart: () => {
+        order.push("waitingStart");
+      },
+      waitingEnd: () => {
+        order.push("waitingEnd");
+      },
       thinkingStart: () => {
         order.push("thinkingStart");
       },

@@ -13,6 +13,7 @@ import { mergeEndpoints } from "../../settings/backend/endpoints-settings";
 import { mergeGuardrails } from "../../settings/backend/guardrails-settings";
 import { mergeSttServer } from "../../settings/backend/stt-server-settings";
 import type { SettingsStores } from "../../settings/settings-stores";
+import { mergePushToTalk } from "../../settings/voice/push-to-talk-settings";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
 import type { ConfiguredBootstrapHandles } from "../bootstrap-configured";
 import { devKeyFallback } from "./dev-key-fallback";
@@ -25,12 +26,14 @@ export function createPetConfig(deps: {
   chatKeySettings: Pick<SettingsStores["chatKeySettings"], "get">;
   sttKeySettings: Pick<SettingsStores["sttKeySettings"], "get">;
   ttsKeySettings: Pick<SettingsStores["ttsKeySettings"], "get">;
+  pushToTalkSettings: Pick<SettingsStores["pushToTalkSettings"], "get">;
   log: Pick<Logger, "warn">;
   createStore?: typeof createConfigStore;
 }): {
   config: ReturnType<typeof createConfigStore>;
   getEndpoints(): EndpointsConfig;
   getGuardrails(): GuardrailsConfig;
+  getPushToTalk(): string;
 } {
   const devKeys = devKeyFallback();
   const config = (deps.createStore ?? createConfigStore)({
@@ -63,6 +66,9 @@ export function createPetConfig(deps: {
       ),
     // Effective guardrails with the edited caps layered on config.guardrails. Evaluated at call time.
     getGuardrails: () => mergeGuardrails(config.get().guardrails, deps.guardrailsSettings.get()),
+    // Effective push-to-talk shortcut: a stored value overrides the bundled hotkeys.push_to_talk.
+    getPushToTalk: () =>
+      mergePushToTalk(config.get().hotkeys.push_to_talk, deps.pushToTalkSettings.get()),
   };
 }
 
@@ -75,14 +81,21 @@ export function wireConfigReload(deps: {
   config: Pick<ConfigStore, "subscribe">;
   renderer: Pick<
     Renderer,
-    "setEmotionRegistry" | "setFaceHoldMs" | "setFraming" | "setGaze" | "setHitTestThreshold"
+    | "setEmotionRegistry"
+    | "setFaceHoldMs"
+    | "setFraming"
+    | "setGaze"
+    | "setAttention"
+    | "setHitTestThreshold"
   >;
   surfaces: Pick<Surfaces, "setAttachmentLimits">;
   ambient: Pick<Tier1Engine, "setConfig">;
   getGuardrails: () => GuardrailsConfig;
+  getPushToTalk: () => string;
   configured: {
     guardrails: Pick<ConfiguredBootstrapHandles["guardrails"], "setConfig">;
     summonHotkey: Pick<ConfiguredBootstrapHandles["summonHotkey"], "apply">;
+    pushToTalk: Pick<ConfiguredBootstrapHandles["pushToTalk"], "apply">;
     vocabulary: Pick<ConfiguredBootstrapHandles["vocabulary"], "onConfigChange">;
   };
   vrm: Pick<ReturnType<typeof wireVrmSelection>, "vrmSelection" | "loadVrmSerialized">;
@@ -94,12 +107,16 @@ export function wireConfigReload(deps: {
       deps.configured.guardrails.setConfig(deps.getGuardrails());
       deps.surfaces.setAttachmentLimits(cfg.guardrails.attachments);
     }
-    if (changed.has("hotkeys")) void deps.configured.summonHotkey.apply(cfg.hotkeys.summon_global);
+    if (changed.has("hotkeys")) {
+      void deps.configured.summonHotkey.apply(cfg.hotkeys.summon_global);
+      void deps.configured.pushToTalk.apply(deps.getPushToTalk());
+    }
     deps.configured.vocabulary.onConfigChange();
     if (!changed.has("avatar")) return;
     deps.renderer.setFaceHoldMs(cfg.avatar.tap.touch_emotion_hold_ms);
     deps.renderer.setFraming(cfg.avatar.framing);
     deps.renderer.setGaze(cfg.avatar.gaze);
+    deps.renderer.setAttention(cfg.avatar.attention);
     deps.ambient.setConfig(cfg.avatar.liveliness);
     deps.renderer.setHitTestThreshold(cfg.avatar.hit_test.alpha_threshold);
     deps.vrm.vrmSelection.setManifest({

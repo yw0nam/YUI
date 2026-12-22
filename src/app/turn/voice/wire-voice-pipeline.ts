@@ -1,6 +1,6 @@
 /** Wires filler, TTS, and speech playback to the turn lifecycle. */
 import type { AppConfig } from "../../../config/load";
-import type { EndpointsConfig, UtteranceIdentity } from "../../../contract";
+import type { EndpointsConfig, OutputState, UtteranceIdentity } from "../../../contract";
 import type { TurnFailure } from "../../../dispatcher/backend/backend-caller";
 import type { TurnLog } from "../../../dispatcher/turn/turn";
 import type { TurnOutput } from "../../../dispatcher/turn/turn-output";
@@ -18,10 +18,10 @@ import { createWebAudioSink } from "../../../io/voice/tts/audio-player";
 import { createReadings } from "../../../io/voice/tts/readings";
 import { createSpeechPlayback, type SpeechPlayback } from "../../../io/voice/tts/speech-playback";
 import { type SpokenSplit, TTS_SKIP } from "../../../io/voice/tts/tts-pipeline";
-import { createTtsProvider } from "../../../io/voice/tts/tts-synth";
+import { createTtsProvider, type ServerVoiceSchemaReader } from "../../../io/voice/tts/tts-synth";
 import { createVoiceGate } from "../../../io/voice/tts/voice-gate";
 import type { TtsSynthCallOptions } from "../../../io/voice/tts-providers/tts-provider-adapter";
-import type { SpeakerOption } from "../../../io/voice/voices/speaker-selection";
+import { isNoVoice, type SpeakerOption } from "../../../io/voice/voices/speaker-selection";
 import type { VoiceListOutcome } from "../../../io/voice/voices/voice-list-refresh";
 import type { Renderer } from "../../../renderer";
 import type { FillerSettings } from "../../../settings/voice/filler-settings";
@@ -30,11 +30,18 @@ import type { TtsParamsSettings } from "../../../settings/voice/tts-params/tts-p
 import type { VoiceInputStatus } from "../../../ui/chips/voice-input-status";
 import type { Surfaces } from "../../../ui/surfaces/surfaces";
 import { createSpeakTurn } from "./speak-turn";
-import { createTtsReach, type TtsReach } from "./tts-reach";
+import { createTtsReach, type TtsReach, voiceOutputOf } from "./tts-reach";
 
 type VoiceRenderer = Pick<
   Renderer,
-  "setMouthOpen" | "stopMouth" | "showFace" | "playMotion" | "endStateMotion"
+  | "setMouthOpen"
+  | "stopMouth"
+  | "showFace"
+  | "showFaceBeneath"
+  | "showReactionMark"
+  | "playMotion"
+  | "endStateMotion"
+  | "setAttentionPhase"
 >;
 
 type VoiceSurfaces = Pick<
@@ -65,9 +72,11 @@ interface VoicePipelineDeps {
   ttsParamsSettings: { get(): TtsParamsSettings };
   vadSettings: { get(): { silenceMs: number; bargeIn: boolean } };
   speakerSelection: { getActive(): SpeakerOption };
+  /** The window's server-discovered voice schema for the live provider and model. */
+  getServerVoiceSchema: ServerVoiceSchemaReader;
   refreshVoiceList: () => Promise<VoiceListOutcome>;
   checkTtsServer: () => Promise<ServerCheck | null>;
-  voiceInputStatus: Pick<VoiceInputStatus, "set">;
+  voiceInputStatus: Pick<VoiceInputStatus, "set" | "get" | "subscribe">;
   onVoiceSegment: (text: string) => void;
   /** A backend utterance opened. */
   onUtteranceStart: (identity: UtteranceIdentity) => void;
@@ -102,12 +111,18 @@ export interface VoicePipeline {
   onTtsReach(cb: (reach: TtsReach) => void): () => void;
   /** Checks the TTS server again; resolves whether it answered. */
   reconnectTts(): Promise<boolean>;
-  /** True when TTS is on, a TTS URL is configured, and the server is not marked unreachable. */
+  /** True when TTS is on, a TTS URL is configured, the server is not marked unreachable and her voice was found. */
   voiceAvailable(): boolean;
+  /** Whether the voice can speak: off, on, or unreachable. */
+  voiceStatus(): OutputState["voice"];
   /** A stroll ended while a turn is still thinking — the thinking loop takes the body back. */
   resumeThinking: () => void;
   /** The thinking filler's pause while her Ask performance plays, and its resume. */
   filler: Pick<FillerLoop, "pause" | "resume">;
+  /** Ungated barge-in: interrupts speech and cuts the active reply. */
+  bargeIn: () => void;
+  /** Push-to-talk holds the listening attention phase while the shortcut is held. */
+  setPushToTalkHeld: (held: boolean) => void;
   createSttEngine: () => Promise<SttVad>;
   dispose: () => void;
 }
@@ -125,6 +140,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     getTtsParams: () => deps.ttsParamsSettings.get(),
     getApiKey: deps.getTtsApiKey,
     selectFetch,
+    getServerVoiceSchema: deps.getServerVoiceSchema,
   });
 
   const effectiveFiller = () =>
@@ -133,6 +149,13 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
   const readings = createReadings(() => deps.readingsSettings.get().text);
   const reach = createTtsReach(deps);
   const hasTtsUrl = (): boolean => Boolean(deps.getEndpoints().tts_base_url);
+  const voiceStatus = () =>
+    voiceOutputOf({
+      enabled: deps.ttsSettings.get().enabled,
+      hasUrl: hasTtsUrl(),
+      reachable: reach.isReachable(),
+      noVoice: reach.isVoiceMissing() && isNoVoice(deps.speakerSelection.getActive().id),
+    });
 
   const fillerCache = createFillerAudioCache({
     synth: async (input, signal, opts) => {
@@ -224,6 +247,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
       for (const cb of [...sentenceStartListeners]) cb();
     },
     reportAudioOwed: (owed) => {
+      deps.renderer.setAttentionPhase("speaking", owed);
       deps.turnLog.setAudioOwed(owed);
       deps.onAudioOwed?.(owed);
     },
@@ -274,7 +298,20 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     onBargeIn: deps.onBargeIn,
     onSpeechActive: deps.onSpeechActive,
     endStateMotion: (id) => deps.renderer.endStateMotion(id),
+    showFaceBeneath: (signal) => deps.renderer.showFaceBeneath(signal),
+    setAttentionPhase: (phase, held) => deps.renderer.setAttentionPhase(phase, held),
   });
+
+  // One owner for the listening attention phase: VAD speech or a push-to-talk hold keeps it on.
+  let vadUserSpeech = false;
+  let pttHeld = false;
+  let listeningHeld = false;
+  const applyListeningAttention = (): void => {
+    const held = vadUserSpeech || pttHeld;
+    if (held === listeningHeld) return;
+    listeningHeld = held;
+    deps.renderer.setAttentionPhase("listening", held);
+  };
 
   async function createSttEngine(): Promise<SttVad> {
     const { createSttVad } = await import("../../../io/voice/stt-vad");
@@ -286,6 +323,10 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
       onVoiceSegment: deps.onVoiceSegment,
       onState: (state, detail) => deps.voiceInputStatus.set(state, detail),
       onSpeechActive: speakTurn.onSpeechActive,
+      onUserSpeech: (active) => {
+        vadUserSpeech = active;
+        applyListeningAttention();
+      },
     });
   }
 
@@ -295,6 +336,11 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     speakFailure: speakTurn.speakFailure,
     resumeThinking: speakTurn.resumeThinking,
     filler: { pause: fillerLoop.pause, resume: fillerLoop.resume },
+    bargeIn: speakTurn.bargeIn,
+    setPushToTalkHeld(held) {
+      pttHeld = held;
+      applyListeningAttention();
+    },
     createSttEngine,
     onSynthFailure(cb) {
       synthFailureListeners.add(cb);
@@ -306,8 +352,12 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     },
     onTtsReach: reach.onReach,
     reconnectTts: reach.reconnect,
-    voiceAvailable: () => deps.ttsSettings.get().enabled && hasTtsUrl() && reach.isReachable(),
+    voiceAvailable: () => voiceStatus() === "on",
+    voiceStatus,
     dispose() {
+      vadUserSpeech = false;
+      pttHeld = false;
+      applyListeningAttention();
       fillerLoop?.stop();
       speechPlayback.dispose();
       unsubscribeFillerSettings?.();

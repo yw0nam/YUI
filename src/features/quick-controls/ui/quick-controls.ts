@@ -72,6 +72,7 @@ import type { createUserNameSettings } from "../../../settings/identity/user-nam
 import type { MessageWindowSettingsStore } from "../../../settings/panels/message-window-settings";
 import type { PageRequest, SettingsPage } from "../../../settings/panels/settings-pages";
 import type { ClampedIntSettingsStore, FlagSettingsStore } from "../../../settings/persisted-store";
+import type { ExcludedAppsSettings } from "../../../settings/playful/excluded-apps-settings";
 import { presetIdForWindow } from "../../../settings/preset/active-preset";
 import type { PetWindows } from "../../../settings/preset/pet-windows";
 import type { PresetRegistry } from "../../../settings/preset/preset-registry";
@@ -153,6 +154,14 @@ interface QuickControlsOptions {
   idleThrottleSettings: FlagSettingsStore;
   /** Step aside in presentations on/off store, Windows only. */
   stepAsidePresentationsSettings: FlagSettingsStore;
+  /** Device-wide Playful reactions switch (menu resistance and control reactions). */
+  playfulReactionsSettings: FlagSettingsStore;
+  /** Device-wide Mouth tape switch. */
+  mouthTapeSettings: FlagSettingsStore;
+  /** Device-wide excluded apps where playful reactions pause while frontmost. */
+  excludedAppsSettings: ExcludedAppsSettings;
+  /** Lists currently open app names for the excluded-apps quick picks; absent lists none. */
+  listOpenApps?: () => Promise<readonly string[]>;
   /** The presentation signal exists on Windows only. */
   windows: boolean;
   /** Proactive speech on/off + cue list store. */
@@ -274,6 +283,8 @@ interface QuickControlsOptions {
   gazeSettings?: FlagSettingsStore;
   /** Tool panels on/off store. If absent, that toggle row won't render. */
   toolPanelsSettings?: FlagSettingsStore;
+  /** Reaction marks on/off store. If absent, that toggle row won't render. */
+  reactionMarksSettings?: FlagSettingsStore;
   /** The hand she works tool panels with. If absent, the Body page's dominant hand row won't render. */
   dominantHandSettings?: DominantHandSettingsStore;
   /** Ambient window-climbing on/off store. If absent, that toggle row won't render. */
@@ -351,6 +362,8 @@ interface QuickControlsOptions {
   localAccessSection?: () => ReactNode;
   /** Optional Motions section rendered under VRM on the Body page. */
   motionsSection?: () => ReactNode;
+  /** Optional Push to talk row rendered under Voice input on the Listening page. */
+  pushToTalkRow?: (goToSttUrl: () => void) => ReactNode;
   /** Clears the edited preset's folder access on Start fresh. */
   clearLocalAccess?: () => Promise<void> | void;
 }
@@ -369,6 +382,10 @@ export function createQuickControls({
   settings,
   idleThrottleSettings,
   stepAsidePresentationsSettings,
+  playfulReactionsSettings,
+  mouthTapeSettings,
+  excludedAppsSettings,
+  listOpenApps,
   windows,
   proactiveSettings,
   scheduleSettings,
@@ -432,6 +449,7 @@ export function createQuickControls({
   oneVoiceSettings,
   gazeSettings,
   toolPanelsSettings,
+  reactionMarksSettings,
   dominantHandSettings,
   climbSettings,
   fallSettings,
@@ -475,6 +493,7 @@ export function createQuickControls({
   onReplayFirstConversation,
   localAccessSection,
   motionsSection,
+  pushToTalkRow,
   clearLocalAccess,
 }: QuickControlsOptions): QuickControls {
   const log = createLogger("quick-controls");
@@ -586,15 +605,20 @@ export function createQuickControls({
         : undefined,
   });
 
-  // ── Motion page (mouth gain · motion switch rows) ──
+  // ── Motion page (mouth gain · motion switch rows · Playful reactions · excluded apps) ──
   const motionPage = createMotionPage({
     gazeSettings,
     toolPanelsSettings,
+    reactionMarksSettings,
     climbSettings,
     fallSettings,
     entranceSettings,
     idleThrottleSettings,
     stepAsidePresentationsSettings,
+    playfulReactionsSettings,
+    mouthTapeSettings,
+    excludedAppsSettings,
+    listOpenApps,
     windows,
     lipsync,
     onPreview: onGainPreview,
@@ -680,6 +704,7 @@ export function createQuickControls({
   // ── Listening page (voice switch · STT server · STT key · silence threshold · barge-in · bubble · readings) ──
   const listeningPage = createListeningPage({
     showVoiceInput,
+    pushToTalkRow,
     voiceStatus,
     vad,
     sttKeySettings,

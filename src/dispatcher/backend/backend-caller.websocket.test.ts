@@ -11,13 +11,12 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
-import type { EndpointsConfig, InputContext } from "../../contract";
+import type { EndpointsConfig, InputContext, StateCore } from "../../contract";
 import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
 import type { fitTurnImages } from "../../io/chat/websocket/fit-turn-images";
 import type { WebSocketTurnFrame } from "../../io/chat/websocket/websocket-frames";
 import { buildScreenshotBlock } from "../../io/window/capture/screenshot-context";
 import type { Logger } from "../../logger";
-import type { RestState } from "../../settings/rest/rest-choices";
 import type { BusEnvelope } from "../core/event-bus";
 import {
   CONFIG,
@@ -91,13 +90,33 @@ function fakeSocketState() {
   };
 }
 
+const STATE_CORE: StateCore = {
+  time: "2026-07-31T09:30:00+09:00",
+  timezone: "Asia/Seoul",
+  body: {
+    posture: { state: "standing" },
+    since: 0,
+    for_min: 0,
+    place: "desktop",
+    holding: null,
+    mouth: null,
+    away: null,
+  },
+  output: { voice: "on", bubble: "always" },
+  mood: null,
+  relations: [],
+  together: null,
+  last_together: null,
+  characters: [],
+};
+
 function callerWith(
   accepted: boolean,
   config: EndpointsConfig = WEBSOCKET_CONFIG,
   getScreenshot?: () => Promise<InputContext["screenshot"] | undefined>,
   webSocketImageRoom?: (frame: WebSocketTurnFrame) => number | undefined,
   getToolSwitches?: () => Array<{ id: string; on: boolean }>,
-  getRest?: () => RestState | null,
+  doNotDisturb?: NonNullable<StateCore["do_not_disturb"]>,
   webSocketTurnSize?: (frame: WebSocketTurnFrame) => { bytes: number; cap: number },
 ) {
   sent = [];
@@ -138,7 +157,14 @@ function callerWith(
     contextProviders: {
       ...(getScreenshot ? { getScreenshot } : {}),
       ...(getToolSwitches ? { getToolSwitches } : {}),
-      ...(getRest ? { getRest } : {}),
+      ...(doNotDisturb
+        ? {
+            reader: {
+              core: () => ({ ...STATE_CORE, do_not_disturb: doNotDisturb }),
+              read: async () => ({}) as never,
+            },
+          }
+        : {}),
       getPrevious: () => {
         order.push("context");
         onContextBuilt?.();
@@ -198,16 +224,17 @@ beforeEach(() => {
 });
 
 describe("backend_caller — WebSocket transport", () => {
-  it("sends one turn frame carrying the client_context block and the utterance", async () => {
+  it("sends one turn frame carrying the bare observation block and the utterance", async () => {
     const outcome = await callerWith(true).call(turnOf(userEnv("안녕"), 7));
 
     expect(outcome).toBe("ok");
     expect(sent).toHaveLength(1);
     expect(sent[0]!.turn_id).toBe("7");
     expect(sent[0]!.text).toBe("안녕");
-    expect(sent[0]!.client_context).toMatch(/^<client_context>\n/);
-    expect(sent[0]!.client_context).toMatch(/<\/client_context>$/);
+    expect(sent[0]!.client_context).toMatch(/^<observation>\n/);
+    expect(sent[0]!.client_context).toMatch(/<\/observation>$/);
     expect(sent[0]!.client_context).toContain("trigger: user message");
+    expect(sent[0]!.client_context).not.toContain("Client-injected");
   });
 
   it("carries the tools line in the frame's client_context", async () => {
@@ -221,11 +248,10 @@ describe("backend_caller — WebSocket transport", () => {
   });
 
   it("carries the do not disturb line in the frame's client_context", async () => {
-    const caller = callerWith(true, WEBSOCKET_CONFIG, undefined, undefined, undefined, () => ({
+    const caller = callerWith(true, WEBSOCKET_CONFIG, undefined, undefined, undefined, {
       kind: "focus",
-      choice: "focus_25",
-      startedAt: Date.now() - 420_000,
-    }));
+      since: Date.now() - 420_000,
+    });
 
     await caller.call(turnOf(userEnv("hi"), 7));
 

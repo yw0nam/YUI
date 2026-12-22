@@ -14,6 +14,7 @@ import { createReadingsSettings } from "../../../../../settings/voice/readings-s
 import { createVadSettings } from "../../../../../settings/voice/vad-settings";
 import { createVoiceInputStatus } from "../../../../../ui/chips/voice-input-status";
 import { setLocale } from "../../../../../ui/i18n";
+import { bindSettingsSearch } from "../../search/settings-search";
 import { inMemoryApiKeyStorage, renderPage } from "../../test-helpers";
 import { createListeningPage } from "../listening-page";
 
@@ -92,6 +93,51 @@ describe("ReadingsSection", () => {
     type("a=b\nc=d");
     expect(entry.classList.contains("is-invalid")).toBe(false);
     expect(message.textContent).toBe("");
+  });
+
+  it("keeps search's is-match and its invalid state apart while the query is set", () => {
+    const { page, entry, type } = setup("a=b\nnoequals");
+    const host = page.el.parentElement!;
+    const searchInput = document.createElement("input");
+    searchInput.className = "yui-search__input";
+    const tab = document.createElement("button");
+    tab.className = "yui-tab";
+    tab.setAttribute("aria-controls", "yui-panel-listening");
+    page.el.id = "yui-panel-listening";
+    host.append(searchInput, tab);
+    const unbind = bindSettingsSearch(host);
+    const entryClasses = entry.classList;
+    const listWrites = [
+      vi.spyOn(DOMTokenList.prototype, "add"),
+      vi.spyOn(DOMTokenList.prototype, "remove"),
+      vi.spyOn(DOMTokenList.prototype, "toggle"),
+    ];
+    const search = (q: string) => {
+      act(() => {
+        searchInput.value = q;
+        searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    };
+
+    search("one per line");
+    expect(entry.classList.contains("is-match")).toBe(true);
+    expect(entry.classList.contains("is-invalid")).toBe(true);
+
+    type("a=b\nc=d");
+    expect(entry.classList.contains("is-invalid")).toBe(false);
+    expect(entry.classList.contains("is-match")).toBe(true);
+
+    type("a=b\nnoequals");
+    expect(entry.classList.contains("is-invalid")).toBe(true);
+    expect(entry.classList.contains("is-match")).toBe(true);
+
+    search("");
+    expect(entry.classList.contains("is-match")).toBe(false);
+    expect(entry.classList.contains("is-invalid")).toBe(true);
+    expect(
+      listWrites.some((spy) => spy.mock.contexts.some((context) => context === entryClasses)),
+    ).toBe(false);
+    unbind();
   });
 
   it("lists several skipped lines", () => {

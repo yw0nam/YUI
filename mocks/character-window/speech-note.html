@@ -1,0 +1,2963 @@
+<!doctype html>
+<html lang="en" data-theme="dawn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Speech Note Mock (#2713)</title>
+<!-- Round-3 approval mock for YUI GitHub issue #2713 (Speech note).
+     Links the app's real tokens and component stylesheets from ../../src/... by relative path;
+     every mock-local class is prefixed mock- so the shipped .yui-* classes stay pixel-true.
+     Uses real 2x transparent VRM captures in ./speech-note-assets/. Open straight from disk. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
+<link rel="stylesheet" href="../../src/ui/message/message-plate.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
+<link rel="stylesheet" href="../../src/features/threads/ui/chip/threads-chip.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* ============================================================================
+   1. Proposed paper tokens (OKLCH, warm amber hue anchor, Dawn and Hearth)
+      100% opaque paper fill in both themes so her legs never ghost behind text.
+      Hearth uses a warm dim lamplight sheet (lighter than the dark scrim
+      surfaces, noticeably dimmer than Dawn paper) with dark warm ink holding
+      >= 4.5:1 body text contrast (measured live in the legend).
+   ============================================================================ */
+:root {
+  --yui-paper: oklch(0.985 0.013 84);
+  --yui-paper-solid: oklch(0.985 0.013 84);
+  --yui-paper-ink: var(--yui-text);
+  --yui-paper-ink-dim: var(--yui-text-dim);
+  --yui-paper-ink-mute: var(--yui-text-mute);
+  --yui-paper-caret: var(--yui-accent-ink);
+  --yui-paper-edge: oklch(0.42 0.032 64 / 0.34);
+  --yui-paper-rule: oklch(0.5 0.03 68 / 0.18);
+  --yui-paper-margin: oklch(0.58 0.1 34 / 0.3);
+  --yui-paper-ring: oklch(0.38 0.025 60);
+  --yui-paper-hole: oklch(0.84 0.018 78);
+  --yui-paper-scribble: oklch(0.38 0.024 62 / 0.72);
+}
+
+:root[data-theme="hearth"] {
+  --yui-paper: oklch(0.825 0.022 80);
+  --yui-paper-solid: oklch(0.825 0.022 80);
+  --yui-paper-ink: oklch(0.24 0.02 60);
+  --yui-paper-ink-dim: oklch(0.36 0.022 60);
+  --yui-paper-ink-mute: oklch(0.41 0.022 60);
+  --yui-paper-caret: oklch(0.42 0.12 58);
+  --yui-paper-edge: oklch(0.44 0.03 64 / 0.42);
+  --yui-paper-rule: oklch(0.44 0.03 66 / 0.22);
+  --yui-paper-margin: oklch(0.5 0.11 32 / 0.36);
+  --yui-paper-ring: oklch(0.34 0.025 60);
+  --yui-paper-hole: oklch(0.66 0.02 74);
+  --yui-paper-scribble: oklch(0.32 0.024 62 / 0.76);
+}
+
+/* ============================================================================
+   2. Paper looks layered onto the shipped speech bubble (mock- prefixed only;
+      never changes text box width, padding, line height, or page capacity)
+   ============================================================================ */
+
+/* Paper ink & clean non-shadowed rendering inside every paper bubble */
+.mock-paper-a .yui-bubble__box,
+.mock-paper-b .yui-bubble__box,
+.mock-paper-c .yui-bubble__box {
+  color: var(--yui-paper-ink);
+  text-shadow: none;
+}
+
+.mock-paper-a .yui-bubble__quote,
+.mock-paper-b .yui-bubble__quote,
+.mock-paper-c .yui-bubble__quote,
+.mock-paper-a .yui-bubble__quote-who,
+.mock-paper-b .yui-bubble__quote-who,
+.mock-paper-c .yui-bubble__quote-who {
+  color: var(--yui-paper-ink-dim);
+}
+
+.mock-paper-a .yui-bubble__more,
+.mock-paper-b .yui-bubble__more,
+.mock-paper-c .yui-bubble__more,
+.mock-paper-a .mock-more-wrap,
+.mock-paper-b .mock-more-wrap,
+.mock-paper-c .mock-more-wrap {
+  color: var(--yui-paper-ink-mute);
+}
+
+.mock-paper-a .yui-bubble__caret,
+.mock-paper-b .yui-bubble__caret,
+.mock-paper-c .yui-bubble__caret {
+  color: var(--yui-paper-caret);
+}
+
+/* Shared ruled lines aligned strictly to 1.75em (26.6 px at 100%, 37.24 px at 140%) */
+.mock-paper-a .yui-bubble__text,
+.mock-paper-b .yui-bubble__text,
+.mock-paper-c .yui-bubble__text {
+  display: block;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(1.75em - 1px),
+    var(--yui-paper-rule) calc(1.75em - 1px),
+    var(--yui-paper-rule) 1.75em
+  );
+  background-position: 0 -0.14em;
+}
+
+@media (forced-colors: active) {
+  .mock-paper-a .yui-bubble__text,
+  .mock-paper-b .yui-bubble__text,
+  .mock-paper-c .yui-bubble__text {
+    background-image: none;
+  }
+
+  .mock-margin-rule {
+    display: none;
+  }
+}
+
+/* ---- Look A: Left-bound ruled notebook sheet (top edge completely clear of binding) ---- */
+.mock-paper-a .yui-cloud,
+.mock-paper-a .yui-cloud-glow {
+  display: none;
+}
+
+.mock-paper-a .yui-bubble__box {
+  background: var(--yui-paper);
+  border: 0;
+  border-radius: var(--yui-radius-link) var(--yui-radius-control) var(--yui-radius-control) var(--yui-radius-link);
+  box-shadow: inset 0 0 0 1px var(--yui-paper-edge), var(--yui-float);
+}
+
+.mock-paper-a.is-typing .yui-bubble__box {
+  box-shadow: inset 0 0 0 1px var(--yui-accent-soft), var(--yui-float);
+}
+
+.mock-paper-a .yui-bubble__frame > .yui-plate,
+.mock-paper-a .yui-bubble__tools {
+  z-index: 3;
+}
+
+.mock-receding-snap {
+  opacity: 0.38 !important;
+  transform: translate(-50%, 4px) !important;
+  transition: none !important;
+}
+
+/* ---- Look B: Torn memo (perforated/torn top edge above the box, no spiral) ---- */
+.mock-paper-b .yui-cloud,
+.mock-paper-b .yui-cloud-glow {
+  display: none;
+}
+
+.mock-paper-b .yui-bubble__box {
+  background: var(--yui-paper);
+  border: 0;
+  border-radius: 0 0 var(--yui-radius-control) var(--yui-radius-control);
+  box-shadow:
+    inset 1px 0 0 var(--yui-paper-edge),
+    inset -1px 0 0 var(--yui-paper-edge),
+    inset 0 -1px 0 var(--yui-paper-edge);
+  filter: var(--yui-cloud-shadow);
+}
+
+.mock-paper-b.is-typing .yui-bubble__box {
+  box-shadow:
+    inset 1px 0 0 var(--yui-accent-soft),
+    inset -1px 0 0 var(--yui-accent-soft),
+    inset 0 -1px 0 var(--yui-accent-soft);
+}
+
+.mock-paper-b .yui-bubble__frame > .yui-plate,
+.mock-paper-b .yui-bubble__tools {
+  z-index: 3;
+}
+
+/* ---- Look C: Paper cloud (keeps shipped cloud outline and tail puffs; opaque paper fill + rules) ---- */
+.mock-pet-win .yui-ui .yui-bubble.mock-paper-c .yui-cloud__shape {
+  fill: var(--yui-paper);
+}
+
+.mock-pet-win .yui-ui .yui-bubble.mock-paper-c .yui-cloud__puff {
+  fill: var(--yui-paper-solid);
+}
+
+/* Decorative chrome mounted strictly OUTSIDE the 272 px text column */
+.mock-binding-svg {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+  display: none;
+}
+
+.mock-binding-svg--left {
+  left: -7px;
+  top: 0;
+  width: 24px;
+  height: 100%;
+}
+
+.mock-paper-a .mock-binding-svg--left {
+  display: block;
+}
+
+.mock-binding-svg--torn {
+  left: 0;
+  top: -10px;
+  width: 100%;
+  height: 11px;
+}
+
+.mock-paper-b .mock-binding-svg--torn {
+  display: block;
+}
+
+/* Visually hidden polite status region for single-shot line announcements */
+.mock-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Compact "1/3" + chevron inside the shipped .yui-bubble__more slot */
+.mock-more-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--yui-fs-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--yui-text-mute);
+}
+
+.mock-more-wrap svg {
+  width: 12px;
+  height: 12px;
+  display: block;
+}
+
+/* ============================================================================
+   3. Real VRM capture layer + Handheld notepad prop SVG (400 x 600 px)
+   ============================================================================ */
+.mock-capture-stack {
+  position: absolute;
+  inset: 0;
+  width: 400px;
+  height: 600px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.mock-capture-img {
+  position: absolute;
+  inset: 0;
+  width: 400px;
+  height: 600px;
+  display: block;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.mock-capture-img.is-active {
+  opacity: 1;
+}
+
+/* Handheld notepad prop: opacity-only fade over --yui-dur-fast (140 ms) on --yui-ease.
+   Single ambient shadow token from tokens.css (no hard-coded drop-shadow). */
+.mock-prop-layer {
+  position: absolute;
+  inset: 0;
+  width: 400px;
+  height: 600px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.mock-prop-pad {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  transform-origin: center center;
+  pointer-events: none;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+  filter: var(--yui-cloud-shadow);
+}
+
+.mock-prop-pad svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Text-only placeholder for Frames 8 & 9 (no capture without Mouth tape exists) */
+.mock-textonly-card {
+  position: absolute;
+  left: 50%;
+  top: 256px;
+  transform: translateX(-50%);
+  width: 288px;
+  padding: 14px 16px;
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-scrim-strong);
+  border: 1px dashed var(--yui-edge-strong);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.5;
+  text-align: center;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.mock-textonly-card[hidden] {
+  display: none;
+}
+
+.mock-textonly-card strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--yui-text);
+  font-size: var(--yui-fs-body);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mock-capture-img,
+  .mock-prop-pad {
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ============================================================================
+   4. Mock-only staging chrome & readable desktop backdrops (OKLCH warm neutrals)
+   ============================================================================ */
+:root {
+  --mock-page: var(--yui-panel-bg);
+  --mock-raised: oklch(0.99 0.005 84);
+  --mock-win-edge: oklch(0.34 0.025 60 / 0.36);
+
+  /* Busy desktop backdrops (light and dark) */
+  --mock-desk-light: oklch(0.93 0.008 82);
+  --mock-desk-light-card: oklch(0.978 0.005 84);
+  --mock-desk-light-bar: oklch(0.905 0.01 78);
+  --mock-desk-light-ink: oklch(0.36 0.02 64 / 0.58);
+  --mock-desk-light-ink-hi: oklch(0.26 0.02 60 / 0.82);
+  --mock-desk-light-line: oklch(0.35 0.02 62 / 0.14);
+
+  --mock-desk-dark: oklch(0.19 0.014 252);
+  --mock-desk-dark-card: oklch(0.235 0.014 252);
+  --mock-desk-dark-bar: oklch(0.175 0.014 252);
+  --mock-desk-dark-ink: oklch(0.76 0.014 240 / 0.62);
+  --mock-desk-dark-ink-hi: oklch(0.9 0.012 80 / 0.86);
+  --mock-desk-dark-line: oklch(0.88 0.01 240 / 0.14);
+
+  --mock-desk-icon-a: oklch(0.62 0.11 235);
+  --mock-desk-icon-b: oklch(0.64 0.13 148);
+  --mock-desk-icon-c: oklch(0.68 0.13 55);
+  --mock-desk-icon-d: oklch(0.58 0.14 24);
+}
+
+:root[data-theme="hearth"] {
+  --mock-raised: oklch(0.205 0.014 70);
+  --mock-win-edge: oklch(0.92 0.012 80 / 0.34);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--mock-page);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mock-page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 14px clamp(14px, 2vw, 24px) 44px;
+  display: grid;
+  gap: 10px;
+}
+
+.mock-head {
+  display: grid;
+  gap: 3px;
+}
+
+.mock-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.mock-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.mock-lede {
+  margin: 0;
+  max-width: 96ch;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+}
+
+.mock-page code {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-inline-code);
+  padding: 1px 4px;
+  border-radius: var(--yui-radius-link);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+}
+
+/* Recommendation / What to pick box */
+.mock-pick-box {
+  padding: 10px 14px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-group);
+  background: var(--mock-raised);
+  display: grid;
+  gap: 6px;
+}
+
+.mock-pick-box__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.mock-pick-box__title {
+  margin: 0;
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+  color: var(--yui-text);
+}
+
+.mock-pick-box__sub {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+}
+
+.mock-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 6px 16px;
+  font-size: var(--yui-fs-caption);
+}
+
+.mock-pick-item {
+  display: grid;
+  gap: 2px;
+  padding-top: 5px;
+  border-top: 1px solid var(--yui-edge);
+}
+
+.mock-pick-item__top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+}
+
+.mock-pick-item__key {
+  font-weight: 600;
+  color: var(--yui-text);
+}
+
+.mock-pick-item__rec {
+  font-weight: 600;
+  color: var(--yui-accent-ink);
+}
+
+.mock-pick-item__why {
+  color: var(--yui-text-dim);
+  line-height: 1.38;
+}
+
+/* Stepper */
+.mock-stepper {
+  display: grid;
+  gap: 8px;
+  padding: 11px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--mock-raised);
+}
+
+.mock-stepper__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mock-step-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  flex: 1 1 24rem;
+}
+
+.mock-step-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 9px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--mock-page);
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.mock-step-pill:active,
+.mock-seg button:active,
+.mock-btn:active {
+  transform: scale(0.97);
+}
+
+.mock-step-pill[aria-current="step"] {
+  background: var(--yui-selected);
+  border-color: var(--yui-edge-strong);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+
+.mock-step-count {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.mock-caption-dl {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--yui-edge);
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 4px 12px;
+  font-size: var(--yui-fs-sub);
+}
+
+.mock-caption-dl dt {
+  color: var(--yui-text-mute);
+  font-weight: 600;
+}
+
+.mock-caption-dl dd {
+  margin: 0;
+  color: var(--yui-text);
+}
+
+.mock-caption-beats {
+  margin: 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--yui-edge);
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Segmented controls and buttons */
+.mock-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--mock-page);
+}
+
+.mock-seg button {
+  margin: 0;
+  min-height: 27px;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: var(--yui-radius-compact);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.mock-seg button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+
+.mock-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: var(--mock-page);
+  color: var(--yui-text);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.mock-btn--accent {
+  border-color: var(--yui-accent-soft);
+  color: var(--yui-accent-ink);
+}
+
+.mock-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mock-seg button:hover,
+  .mock-btn:hover:not(:disabled),
+  .mock-step-pill:hover {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+  .mock-btn--accent:hover:not(:disabled) {
+    background: var(--yui-accent-faint);
+    border-color: var(--yui-accent);
+    color: var(--yui-accent-ink);
+  }
+}
+
+.mock-seg button:focus-visible,
+.mock-btn:focus-visible,
+.mock-step-pill:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: 2px;
+}
+
+/* Main workspace */
+.mock-workspace {
+  display: grid;
+  grid-template-columns: auto minmax(340px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .mock-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mock-stage-col {
+  display: grid;
+  gap: 9px;
+  justify-items: center;
+  width: 520px;
+  max-width: 100%;
+}
+
+.mock-desk-frame {
+  position: relative;
+  width: 520px;
+  max-width: 100%;
+  height: 656px;
+  border-radius: var(--yui-radius-group);
+  border: 1px solid var(--yui-edge-strong);
+  overflow: hidden;
+  background: var(--mock-desk-light);
+}
+
+.mock-desk-frame[data-desk="dark"] {
+  background: var(--mock-desk-dark);
+}
+
+.mock-desk-wallpaper {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: none;
+}
+
+.mock-desk-frame[data-desk="light"] .mock-desk-wallpaper--light,
+.mock-desk-frame[data-desk="dark"] .mock-desk-wallpaper--dark {
+  display: block;
+}
+
+.mock-desk-win {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  right: 84px;
+  bottom: 20px;
+  border-radius: 10px;
+  background: var(--mock-desk-light-card);
+  border: 1px solid var(--mock-desk-light-line);
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: 26px 1fr;
+}
+
+.mock-desk-wallpaper--dark .mock-desk-win {
+  background: var(--mock-desk-dark-card);
+  border-color: var(--mock-desk-dark-line);
+}
+
+.mock-desk-win__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  background: var(--mock-desk-light-bar);
+  border-bottom: 1px solid var(--mock-desk-light-line);
+  font-size: var(--yui-fs-caption);
+  color: var(--mock-desk-light-ink-hi);
+}
+
+.mock-desk-wallpaper--dark .mock-desk-win__bar {
+  background: var(--mock-desk-dark-bar);
+  border-bottom-color: var(--mock-desk-dark-line);
+  color: var(--mock-desk-dark-ink-hi);
+}
+
+.mock-desk-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+.mock-desk-win__body {
+  padding: 12px 14px;
+  font-family: var(--yui-font-mono);
+  font-size: 11px;
+  line-height: 1.72;
+  color: var(--mock-desk-light-ink);
+  user-select: none;
+}
+
+.mock-desk-wallpaper--dark .mock-desk-win__body {
+  color: var(--mock-desk-dark-ink);
+}
+
+.mock-desk-win__body strong {
+  color: var(--mock-desk-light-ink-hi);
+  font-weight: 600;
+}
+
+.mock-desk-wallpaper--dark .mock-desk-win__body strong {
+  color: var(--mock-desk-dark-ink-hi);
+}
+
+.mock-desk-icons {
+  position: absolute;
+  right: 16px;
+  top: 22px;
+  display: grid;
+  gap: 14px;
+}
+
+.mock-desk-icon {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--mock-desk-light-ink-hi);
+}
+
+.mock-desk-wallpaper--dark .mock-desk-icon {
+  color: var(--mock-desk-dark-ink-hi);
+}
+
+.mock-desk-icon__sq {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  opacity: 0.85;
+}
+
+.mock-desk-icon__sq--a { background: var(--mock-desk-icon-a); }
+.mock-desk-icon__sq--b { background: var(--mock-desk-icon-b); }
+.mock-desk-icon__sq--c { background: var(--mock-desk-icon-c); }
+.mock-desk-icon__sq--d { background: var(--mock-desk-icon-d); }
+
+/* Exact 400 x 600 character window */
+.mock-pet-win {
+  position: absolute;
+  left: 60px;
+  top: 28px;
+  width: 400px;
+  height: 600px;
+  outline: 1px dashed var(--mock-win-edge);
+  outline-offset: -1px;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: normal;
+}
+
+/* Pin 24vh bubble cap to the real 600 px character window height (24% of 600 = 144 px) */
+.mock-pet-win .mock-ui-host {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+}
+
+.mock-pet-win .mock-ui-host > .yui-ui:not(.yui-ui--message) {
+  --yui-bubble-max-h: max(144px, var(--yui-bubble-three-lines));
+}
+
+.mock-plate-face {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: oklch(var(--yui-avatar-l) var(--yui-avatar-c) 44);
+}
+
+.mock-stage-note {
+  width: 100%;
+  margin: 0;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+}
+
+.mock-stage-toast {
+  width: 100%;
+  margin: 0;
+  padding: 7px 11px;
+  border-radius: var(--yui-radius-control);
+  border: 1px solid var(--yui-accent-soft);
+  background: var(--mock-raised);
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text);
+}
+
+.mock-stage-toast[hidden] {
+  display: none;
+}
+
+/* Right column panels */
+.mock-side-col {
+  display: grid;
+  gap: 12px;
+}
+
+.mock-panel {
+  display: grid;
+  gap: 10px;
+  padding: 13px 15px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--mock-raised);
+}
+
+.mock-panel--accent {
+  border-color: var(--yui-accent-soft);
+}
+
+.mock-panel[hidden] {
+  display: none;
+}
+
+.mock-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.mock-panel__title {
+  margin: 0;
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+  color: var(--yui-text);
+}
+
+.mock-panel__sub {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+}
+
+.mock-ctrl-list {
+  display: grid;
+  gap: 0;
+}
+
+.mock-ctrl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--yui-edge);
+}
+
+.mock-ctrl-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.mock-ctrl-row:last-child {
+  padding-bottom: 0;
+}
+
+.mock-ctrl-label {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.mock-ctrl-label strong {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text);
+}
+
+.mock-ctrl-label span {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+}
+
+.mock-hint {
+  margin: 0;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-dim);
+}
+
+.mock-notes-list {
+  margin: 0;
+  padding-left: 1.15em;
+  display: grid;
+  gap: 4px;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-dim);
+}
+
+.mock-notes-list strong {
+  color: var(--yui-text);
+}
+</style>
+</head>
+<body>
+<main class="mock-page">
+  <header class="mock-head">
+    <div class="mock-meta">
+      <span>mocks/character-window/speech-note.html</span>
+      <span>Issue #2713</span>
+      <span>400 &times; 600 character window</span>
+      <span>Real VRM captures + shipped bubble</span>
+    </div>
+    <h1 class="mock-title">Speech note: paper bubble and held notepad</h1>
+    <p class="mock-lede">
+      Approval mock for #2713. While her voice cannot speak and the Mouth tape stays on her mouth, her reply stays in the shipped speech bubble (same size, padding, width, paging, quote, name plate, tools, and Backlog pill) with only the bubble's look switching to notepad paper, while she holds a body-sized scribble notepad prop in both hands during the line. Pick the paper bubble look (A, B, or C) and the notepad prop's scribble variant (1 or 2).
+    </p>
+  </header>
+
+  <!-- What to pick -->
+  <section class="mock-pick-box" aria-labelledby="pickTitle">
+    <div class="mock-pick-box__head">
+      <h2 class="mock-pick-box__title" id="pickTitle">What to pick</h2>
+      <span class="mock-pick-box__sub">Paper look for the bubble (paired with matching notepad prop) + prop scribble variant</span>
+    </div>
+    <div class="mock-pick-grid">
+      <div class="mock-pick-item">
+        <div class="mock-pick-item__top">
+          <span class="mock-pick-item__key">1. Bubble paper look:</span>
+          <span class="mock-pick-item__rec">Recommended: A (Left-bound ruled sheet)</span>
+        </div>
+        <span class="mock-pick-item__why">
+          <strong>For A:</strong> Moving the spiral loops and margin rule onto the left edge keeps the top edge completely clear for the name plate and close/pop-out buttons while preserving the exact 272 px text box.<br>
+          <strong>Against A:</strong> Drops the cloud silhouette and tail puffs, so it departs further from the voiced bubble than C (Paper cloud), while B (Torn memo) avoids wire rings altogether.
+        </span>
+      </div>
+      <div class="mock-pick-item">
+        <div class="mock-pick-item__top">
+          <span class="mock-pick-item__key">2. Notepad prop scribble:</span>
+          <span class="mock-pick-item__rec">Recommended: 1 (Loose script lines)</span>
+        </div>
+        <span class="mock-pick-item__why">
+          <strong>For 1:</strong> Uneven wavy script strokes read cleanly as handwriting at 53–58 px without competing with her face or cardigan details.<br>
+          <strong>Against 1:</strong> Variant 2 (Notes + hand-drawn swirl) adds a personal margin doodle, though small pen loops soften on smaller models.
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11-frame storyboard stepper -->
+  <section class="mock-stepper" aria-label="Storyboard frame stepper">
+    <div class="mock-stepper__row">
+      <button type="button" class="mock-btn" id="btnPrev">&lsaquo; Back</button>
+      <div class="mock-step-pills" id="stepPills" role="navigation" aria-label="Storyboard frames"></div>
+      <button type="button" class="mock-btn" id="btnNext">Next &rsaquo;</button>
+      <span class="mock-step-count" id="stepCount">3 / 11</span>
+      <button type="button" class="mock-btn mock-btn--accent" id="btnReplay">Replay</button>
+    </div>
+    <dl class="mock-caption-dl" aria-live="polite">
+      <dt>User sees</dt><dd id="capSees"></dd>
+      <dt>User does</dt><dd id="capDoes"></dd>
+      <dt>Next</dt><dd id="capNext"></dd>
+    </dl>
+    <p class="mock-caption-beats" id="capBeats"></p>
+  </section>
+
+  <!-- Workspace -->
+  <div class="mock-workspace">
+    <!-- Left: Readable desktop backdrop + exact 400 x 600 character window -->
+    <div class="mock-stage-col">
+      <div class="mock-desk-frame" id="deskFrame" data-desk="light">
+        <!-- Busy light desktop wallpaper (neutral everyday filler) -->
+        <div class="mock-desk-wallpaper mock-desk-wallpaper--light" aria-hidden="true">
+          <div class="mock-desk-win">
+            <div class="mock-desk-win__bar">
+              <span class="mock-desk-dot"></span>
+              <span class="mock-desk-dot"></span>
+              <span class="mock-desk-dot"></span>
+              <span>weekly-notes.md &middot; Workspace</span>
+            </div>
+            <div class="mock-desk-win__body">
+              <div><strong># Tuesday checklist</strong></div>
+              <div>- Review draft schedule for next sprint</div>
+              <div>- Send updated slides to the design folder</div>
+              <div>- Check lunch order before 11:30</div>
+              <div>- Tidy shared bookmarks and release notes</div>
+              <div></div>
+              <div>## Reading queue</div>
+              <div>1. Typography rhythm in compact toolbars</div>
+              <div>2. Color spaces for warm daylight screens</div>
+              <div>3. Keyboard navigation patterns for overlays</div>
+              <div>4. Notes from Friday's café work session</div>
+              <div>5. Pack charger and sketchbook for tomorrow</div>
+            </div>
+          </div>
+          <div class="mock-desk-icons">
+            <div class="mock-desk-icon"><div class="mock-desk-icon__sq mock-desk-icon__sq--a"></div><span>Docs</span></div>
+            <div class="mock-desk-icon"><div class="mock-desk-icon__sq mock-desk-icon__sq--b"></div><span>Notes</span></div>
+            <div class="mock-desk-icon"><div class="mock-desk-icon__sq mock-desk-icon__sq--c"></div><span>Mail</span></div>
+            <div class="mock-desk-icon"><div class="mock-desk-icon__sq mock-desk-icon__sq--d"></div><span>Files</span></div>
+          </div>
+        </div>
+
+        <!-- Busy dark desktop wallpaper (neutral everyday filler) -->
+        <div class="mock-desk-wallpaper mock-desk-wallpaper--dark" aria-hidden="true">
+          <div class="mock-desk-win">
+            <div class="mock-desk-win__bar">
+              <span class="mock-desk-dot"></span>
+              <span class="mock-desk-dot"></span>
+              <span class="mock-desk-dot"></span>
+              <span>calendar-grid.ts &middot; Editor</span>
+            </div>
+            <div class="mock-desk-win__body">
+              <div><strong>export function buildMonthGrid(year, month)</strong></div>
+              <div>const firstDay = new Date(year, month, 1);</div>
+              <div>const startOffset = firstDay.getDay();</div>
+              <div>const daysInMonth = new Date(year, month + 1, 0).getDate();</div>
+              <div>const cells = [];</div>
+              <div>for (let i = 0; i &lt; startOffset; i += 1) {</div>
+              <div>  cells.push({ label: "", inMonth: false });</div>
+              <div>}</div>
+              <div>for (let day = 1; day &lt;= daysInMonth; day += 1) {</div>
+              <div>  cells.push({ label: String(day), inMonth: true });</div>
+              <div>}</div>
+              <div>return cells;</div>
+            </div>
+          </div>
+          <div class="mock-desk-icons">
+            <div class="mock-desk-icon"><div class="mock-desk-icon__sq mock-desk-icon__sq--a"></div><span>Term</span></div>
+            <div class="mock-desk-icon"><div class="mock-desk-icon__sq mock-desk-icon__sq--b"></div><span>Git</span></div>
+            <div class="mock-desk-icon"><div class="mock-desk-icon__sq mock-desk-icon__sq--c"></div><span>Docs</span></div>
+            <div class="mock-desk-icon"><div class="mock-desk-icon__sq mock-desk-icon__sq--d"></div><span>Logs</span></div>
+          </div>
+        </div>
+
+        <!-- Real 400 x 600 character window -->
+        <div class="mock-pet-win" id="petWin">
+          <!-- Real 2x transparent VRM captures (400 x 600 CSS px) -->
+          <div class="mock-capture-stack" id="captureStack">
+            <img class="mock-capture-img" id="capImgIdle" alt="" src="speech-note-assets/sample-a-idle.png">
+            <img class="mock-capture-img" id="capImgRaise" alt="" src="speech-note-assets/sample-a-raise.png">
+            <img class="mock-capture-img" id="capImgHold" alt="" src="speech-note-assets/sample-a-hold.png">
+            <img class="mock-capture-img" id="capImgLower" alt="" src="speech-note-assets/sample-a-lower.png">
+          </div>
+
+          <!-- Handheld scribble notepad prop SVG over the capture -->
+          <div class="mock-prop-layer" id="propLayer" aria-hidden="true">
+            <div class="mock-prop-pad" id="propPad"></div>
+          </div>
+
+          <!-- Text-only notice for Frames 8 and 9 (no capture without tape exists) -->
+          <div class="mock-textonly-card" id="textOnlyCard" hidden>
+            <strong id="textOnlyTitle">Unchanged from today</strong>
+            <span id="textOnlyBody"></span>
+          </div>
+
+          <!-- Real YUI overlay (.yui-ui, .yui-status, .yui-chip-column, .yui-bubble from ../../src/ui/) -->
+          <div class="mock-ui-host">
+            <div class="yui-ui" id="yuiUi">
+              <!-- Shipped Status label -->
+              <div class="yui-status is-visible" id="statusLabel" role="status" aria-label="Status">
+                <span class="yui-status__seg">
+                  <button type="button" class="yui-status__btn" title="Watching screen changes" aria-label="Watching screen changes">
+                    <svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/>
+                      <circle cx="12" cy="12" r="2.6"/>
+                    </svg>
+                  </button>
+                </span>
+
+                <span class="yui-status__sep" id="statusRestSep" hidden></span>
+                <span class="yui-status__seg" id="statusRestSeg" hidden>
+                  <button type="button" class="yui-status__btn yui-status__dnd" title="Resting" aria-label="Resting">
+                    <svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/>
+                    </svg>
+                  </button>
+                </span>
+
+                <span class="yui-status__sep" id="statusFailSep" hidden></span>
+                <span class="yui-status__seg is-open" id="statusFailSeg" hidden>
+                  <button type="button" class="yui-status__btn yui-status__failure" title="Something went wrong" aria-label="Something went wrong">
+                    <svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="8.5"/>
+                      <path d="M12 7.5v5.5M12 16.2v.1"/>
+                    </svg>
+                  </button>
+                  <span class="yui-status__detail">
+                    <span class="yui-status__label" id="statusFailText">Voice server not connected</span>
+                    <button type="button" class="yui-status__action" id="btnStatusReconnect">Reconnect</button>
+                  </span>
+                </span>
+              </div>
+
+              <!-- Shipped Chip column -->
+              <div class="yui-chip-column" id="chipColumn" data-side="right">
+                <button type="button" class="yui-threadchip" aria-label="Threads, 1 waiting">
+                  <span class="yui-threadchip__marks" aria-hidden="true">
+                    <span class="yui-threadchip__mark">P</span>
+                  </span>
+                  <span class="yui-threadchip__label">PR #2713</span>
+                  <span class="yui-threadchip__count">1</span>
+                </button>
+              </div>
+
+              <!-- Dedicated polite live region: announces each line or page once, never per typed character -->
+              <div class="mock-sr-only" id="bubbleLive" role="status" aria-live="polite" aria-atomic="true"></div>
+
+              <!-- Shipped Speech bubble (exact app markup + cloud.css + message-plate.css) -->
+              <div class="yui-bubble" id="speechBubble">
+                <div class="yui-bubble__float">
+                  <div class="yui-bubble__backlog" id="bubbleBacklog" hidden>
+                    <div class="yui-bubble__backlog-title">Earlier in this conversation</div>
+                    <ul class="yui-bubble__backlog-list" id="bubbleBacklogList"></ul>
+                  </div>
+
+                  <div class="yui-bubble__frame">
+                    <div class="yui-bubble__tools" id="bubbleTools">
+                      <button type="button" id="btnBubblePop" aria-label="Move speech to the message window" title="Move speech to the message window">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+                        </svg>
+                      </button>
+                      <button type="button" id="btnBubbleDismiss" aria-label="Dismiss speech bubble" title="Dismiss speech bubble">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M18 6 6 18M6 6l12 12"/>
+                        </svg>
+                      </button>
+                    </div>
+
+                    <div class="yui-plate" id="bubblePlate" data-state="responding">
+                      <span class="mock-plate-face" aria-hidden="true"></span>
+                      <span class="yui-plate__name">Yui</span>
+                      <span class="yui-plate__dot" aria-hidden="true"></span>
+                      <span class="yui-plate__state" id="plateState">Responding</span>
+                    </div>
+
+                    <div class="yui-bubble__box" id="bubbleBox">
+                      <!-- Mock-only paper bindings positioned strictly outside the 272 px text column -->
+                      <svg class="mock-binding-svg mock-binding-svg--left" id="bubbleSpiralSvg" aria-hidden="true"></svg>
+                      <svg class="mock-binding-svg mock-binding-svg--torn" id="bubbleTornSvg" preserveAspectRatio="none" aria-hidden="true"></svg>
+
+                      <div class="yui-bubble__scroll" id="bubbleScroll">
+                        <div class="yui-bubble__quote" id="bubbleQuote" hidden>
+                          <span class="yui-bubble__quote-who">You</span>
+                          <span class="yui-bubble__quote-text" id="bubbleQuoteText"></span>
+                        </div>
+                        <div class="yui-bubble__text" id="bubbleText"></div><span class="yui-bubble__caret" aria-hidden="true">▍</span>
+                      </div>
+
+                      <!-- Hidden measuring clone using the exact shipped surfaces.css rule -->
+                      <div class="yui-bubble__scroll yui-bubble__measure" id="bubbleMeasure" aria-hidden="true">
+                        <div class="yui-bubble__quote" id="measureQuote" hidden>
+                          <span class="yui-bubble__quote-who">You</span>
+                          <span class="yui-bubble__quote-text" id="measureQuoteText"></span>
+                        </div>
+                        <div class="yui-bubble__text" id="measureText"></div>
+                      </div>
+
+                      <span class="yui-bubble__more" id="bubbleMore" aria-hidden="true">
+                        <span class="mock-more-wrap">
+                          <span id="bubbleMoreCount"></span>
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                        </span>
+                      </span>
+                    </div>
+
+                    <button type="button" class="yui-bubble__backlog-toggle" id="btnBacklogToggle" hidden>Backlog</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="mock-stage-note" id="stageNote">
+        In the app the Notepad prop is a 3D plane in her scene so her fingers pass in front of it; this mock draws the SVG above the hold capture and keeps her hands visible at its side edges. In Replay, the four stills cross-fade at the authored clip beats (<code>note_raise</code> 2.33 s, <code>note_hold</code> loop 3.6 s, <code>note_lower</code> 2.83 s).
+      </p>
+      <p class="mock-stage-toast" id="stageToast" hidden role="status" aria-live="polite"></p>
+    </div>
+
+    <!-- Right: Controls & Frame-local strips -->
+    <div class="mock-side-col">
+      <!-- Frame 3 paging strip -->
+      <section class="mock-panel mock-panel--accent" id="f3Bar" hidden aria-label="Frame 3 paging controls">
+        <div class="mock-panel__head">
+          <h2 class="mock-panel__title">Frame 3: Shipped bubble paging</h2>
+          <span class="mock-panel__sub" id="f3PageLabel">Page 1 of 1</span>
+        </div>
+        <div class="mock-stepper__row">
+          <button type="button" class="mock-btn" id="btnPagePrev">&lsaquo; Previous page</button>
+          <button type="button" class="mock-btn mock-btn--accent" id="btnPageNext">Turn page (click bubble) &rsaquo;</button>
+        </div>
+        <p class="mock-hint">Click the speech bubble to advance one page (same whole-sentence paging and <code>1/3</code> chevron as shipped).</p>
+      </section>
+
+      <!-- Frame 4 lowering beat inspector -->
+      <section class="mock-panel mock-panel--accent" id="f4Bar" hidden aria-label="Frame 4 recede and lower beat">
+        <div class="mock-panel__head">
+          <h2 class="mock-panel__title">Frame 4: Recede and lower</h2>
+          <span class="mock-panel__sub">Inspect mid-lower or settled idle</span>
+        </div>
+        <div class="mock-ctrl-row">
+          <div class="mock-ctrl-label">
+            <strong>Beat view</strong>
+            <span>Lower capture (1.4 s in) or settled Backlog</span>
+          </div>
+          <div class="mock-seg" role="group" aria-label="Frame 4 beat view" id="segF4Phase">
+            <button type="button" data-v="lower" aria-pressed="false">Lowering (1.4 s)</button>
+            <button type="button" data-v="settled" aria-pressed="true">Settled (Backlog)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Frame 10 failure path controls -->
+      <section class="mock-panel mock-panel--accent" id="f10Bar" hidden aria-label="Frame 10 failure path controls">
+        <div class="mock-panel__head">
+          <h2 class="mock-panel__title">Frame 10: Voice server outage</h2>
+          <span class="mock-panel__sub">Click Reconnect on status label or Replay</span>
+        </div>
+        <div class="mock-ctrl-list">
+          <div class="mock-ctrl-row">
+            <div class="mock-ctrl-label">
+              <strong>Outage beat</strong>
+              <span>Beat 1 stays cloud; Beat 2 moves to paper + notepad</span>
+            </div>
+            <div class="mock-seg" role="group" aria-label="Outage beat" id="segF10Step">
+              <button type="button" data-v="1" aria-pressed="false">1: Mid-reply cloud</button>
+              <button type="button" data-v="2" aria-pressed="true">2: Next reply paper</button>
+            </div>
+          </div>
+          <div class="mock-ctrl-row">
+            <div class="mock-ctrl-label">
+              <strong>Reconnect outcome</strong>
+              <span>Applied when clicking Reconnect</span>
+            </div>
+            <div class="mock-seg" role="group" aria-label="Reconnect outcome" id="segF10Outcome">
+              <button type="button" data-v="ok" aria-pressed="true">Server answers</button>
+              <button type="button" data-v="fail" aria-pressed="false">Still unreachable</button>
+            </div>
+          </div>
+        </div>
+        <p class="mock-hint" id="f10Hint">Click <strong>Reconnect</strong> on the status label above her head to run the selected outcome.</p>
+      </section>
+
+      <!-- Frame 11 lock-for-line demo -->
+      <section class="mock-panel mock-panel--accent" id="f11Bar" hidden aria-label="Frame 11 line look lock">
+        <div class="mock-panel__head">
+          <h2 class="mock-panel__title">Frame 11: Look changes only between lines</h2>
+          <span class="mock-panel__sub" id="f11Badge">Current line locked to Paper</span>
+        </div>
+        <div class="mock-stepper__row">
+          <button type="button" class="mock-btn" id="btnF11ToggleVoice">Toggle voice mid-line (stays locked)</button>
+          <button type="button" class="mock-btn mock-btn--accent" id="btnF11NextLine">Start next line &rsaquo;</button>
+        </div>
+        <p class="mock-hint" id="f11Hint">Toggling voice output mid-line never swaps the active bubble's look; the new look applies only when the next line starts.</p>
+      </section>
+
+      <!-- Picks -->
+      <section class="mock-panel" aria-labelledby="picksCtrlTitle">
+        <div class="mock-panel__head">
+          <h2 class="mock-panel__title" id="picksCtrlTitle">Paper look &amp; prop picks</h2>
+          <span class="mock-panel__sub">Live on the 400 &times; 600 window</span>
+        </div>
+        <div class="mock-ctrl-list">
+          <div class="mock-ctrl-row">
+            <div class="mock-ctrl-label">
+              <strong>Bubble paper look</strong>
+              <span>Paired with matching notepad prop material</span>
+            </div>
+            <div class="mock-seg" role="group" aria-label="Bubble paper look" id="segLook">
+              <button type="button" data-v="a" aria-pressed="true">A: Ruled sheet</button>
+              <button type="button" data-v="b" aria-pressed="false">B: Torn memo</button>
+              <button type="button" data-v="c" aria-pressed="false">C: Paper cloud</button>
+            </div>
+          </div>
+
+          <div class="mock-ctrl-row">
+            <div class="mock-ctrl-label">
+              <strong>Prop scribble</strong>
+              <span>Illegible handwriting strokes on held pad</span>
+            </div>
+            <div class="mock-seg" role="group" aria-label="Prop scribble variant" id="segScribble">
+              <button type="button" data-v="1" aria-pressed="true">1: Loose script</button>
+              <button type="button" data-v="2" aria-pressed="false">2: Notes + doodle</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Model, theme, desk, text size, language, sample -->
+      <section class="mock-panel" aria-labelledby="envCtrlTitle">
+        <div class="mock-panel__head">
+          <h2 class="mock-panel__title" id="envCtrlTitle">Model, theme &amp; sample</h2>
+          <span class="mock-panel__sub">Prop scales with model, never text size</span>
+        </div>
+        <div class="mock-ctrl-list">
+          <div class="mock-ctrl-row">
+            <div class="mock-ctrl-label">
+              <strong>Model capture</strong>
+              <span>sample-a (265 px/m)</span>
+            </div>
+            <div class="mock-seg" role="group" aria-label="VRM model" id="segModel">
+              <button type="button" data-v="sample-a" aria-pressed="true">sample-a</button>
+            </div>
+          </div>
+
+          <div class="mock-ctrl-row">
+            <div class="mock-ctrl-label">
+              <strong>Theme &amp; desk</strong>
+              <span>Check contrast on both light and dark desks</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <div class="mock-seg" role="group" aria-label="Theme" id="segTheme">
+                <button type="button" data-v="dawn" aria-pressed="true">Dawn</button>
+                <button type="button" data-v="hearth" aria-pressed="false">Hearth</button>
+              </div>
+              <div class="mock-seg" role="group" aria-label="Desk backdrop" id="segDesk">
+                <button type="button" data-v="light" aria-pressed="true">Light</button>
+                <button type="button" data-v="dark" aria-pressed="false">Dark</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="mock-ctrl-row">
+            <div class="mock-ctrl-label">
+              <strong>Text size</strong>
+              <span>Ruled lines stay aligned at 100% and 140%</span>
+            </div>
+            <div class="mock-seg" role="group" aria-label="Text size" id="segScale">
+              <button type="button" data-v="1" aria-pressed="true">100%</button>
+              <button type="button" data-v="1.4" aria-pressed="false">140%</button>
+            </div>
+          </div>
+
+          <div class="mock-ctrl-row">
+            <div class="mock-ctrl-label">
+              <strong>Language &amp; length</strong>
+              <span>Short, ~60 chars, ~200 chars (paged)</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <div class="mock-seg" role="group" aria-label="Language" id="segLang">
+                <button type="button" data-v="ko" aria-pressed="true">KO</button>
+                <button type="button" data-v="ja" aria-pressed="false">JA</button>
+                <button type="button" data-v="en" aria-pressed="false">EN</button>
+              </div>
+              <div class="mock-seg" role="group" aria-label="Sample length" id="segSample">
+                <button type="button" data-v="short" aria-pressed="false">Short</button>
+                <button type="button" data-v="medium" aria-pressed="true">~60</button>
+                <button type="button" data-v="long" aria-pressed="false">~200</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Notes on accessibility & implementation invariants -->
+      <section class="mock-panel" aria-labelledby="invariantsTitle">
+        <div class="mock-panel__head">
+          <h2 class="mock-panel__title" id="invariantsTitle">Invariants &amp; accessibility</h2>
+        </div>
+        <ul class="mock-notes-list">
+          <li><strong>Unchanged bubble geometry:</strong> Every paper look preserves the shipped 312 px width, 22/20/18 px padding, 272 px text box, 15.2 px / 26.6 px line rhythm (37.24 px at 140%), and page capacity; bindings sit outside the text column.</li>
+          <li><strong>Opaque paper &amp; measured contrast:</strong> 100% opaque paper fill in both themes stops leg ghosting. Body text contrast on paper: <span id="legendContrast">Dawn 14.7:1, Hearth 10.6:1</span> (both well above 4.5:1; Hearth uses a warm dim parchment sheet lighter than the dark scrim).</li>
+          <li><strong>Forced colours:</strong> Under <code>@media (forced-colors: active)</code>, decorative ruled lines and margin rules drop cleanly and body text keeps system contrast.</li>
+          <li><strong>Keyboard &amp; screen readers:</strong> Multi-page bubbles take focus (<code>tabindex="0"</code>, Enter/Space to turn pages), and a single polite status region announces each page once instead of every typed character.</li>
+          <li><strong>Reduced motion:</strong> Under <code>prefers-reduced-motion: reduce</code>, Playful reactions is closed and every frame renders the shipped cloud bubble, idle pose, no Mouth tape, and no Notepad prop.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  /* ==========================================================================
+     1. Exact cloudPath() & mountBubbleCloud() from src/ui/cloud/cloud-path.ts
+     ========================================================================== */
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const CLOUD_MARGIN = 24;
+  const RADIUS_JITTER = 0.12;
+  const RADIUS_CHANNEL = 0x5bd1e995;
+  const TAIL = [
+    { dx: 4, dy: -14, r: 7 },
+    { dx: 16, dy: -32, r: 4.5 }
+  ];
+
+  const round1 = (n) => Math.round(n * 10) / 10;
+
+  function jitterFor(seed, index, spread) {
+    let s = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return ((s / 4294967296) * 2 - 1) * spread;
+  }
+
+  function roundedOutline(x, y, width, height, radius) {
+    const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+    const points = [];
+    const line = (x0, y0, x1, y1) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2));
+      for (let i = 0; i < n; i++) {
+        points.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
+      }
+    };
+    const arc = (cx, cy, from) => {
+      const n = Math.max(2, Math.ceil((r * Math.PI) / 4));
+      for (let i = 0; i < n; i++) {
+        const a = from + ((Math.PI / 2) * i) / n;
+        points.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+      }
+    };
+    line(x + r, y, x + width - r, y);
+    arc(x + width - r, y + r, -Math.PI / 2);
+    line(x + width, y + r, x + width, y + height - r);
+    arc(x + width - r, y + height - r, 0);
+    line(x + width - r, y + height, x + r, y + height);
+    arc(x + r, y + height - r, Math.PI / 2);
+    line(x, y + height - r, x, y + r);
+    arc(x + r, y + r, Math.PI);
+    return points;
+  }
+
+  function walker(points) {
+    const cumulative = [0];
+    for (let i = 1; i <= points.length; i++) {
+      const a = points[i % points.length];
+      const b = points[i - 1];
+      cumulative.push(cumulative[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1]));
+    }
+    const length = cumulative[cumulative.length - 1];
+    const at = (distance) => {
+      const s = ((distance % length) + length) % length;
+      let i = 1;
+      while (cumulative[i] < s) i++;
+      const t = (s - cumulative[i - 1]) / (cumulative[i] - cumulative[i - 1] || 1);
+      const a = points[i - 1];
+      const b = points[i % points.length];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    };
+    return { length, at };
+  }
+
+  function cloudPath(width, height, opts = {}) {
+    const { x = 0, y = 0, spacing = 34, lift = 1.08, corner = 46, jitter = 0.3, seed = 7 } = opts;
+    const half = spacing / 2;
+    const radius = half * lift;
+    const inset = Math.min(radius - Math.sqrt(radius * radius - half * half), width / 2 - 1, height / 2 - 1);
+    if (!(inset > 0)) return "";
+    const { length, at } = walker(roundedOutline(x + inset, y + inset, width - 2 * inset, height - 2 * inset, corner));
+    const chords = [];
+    let total = 0;
+    while (total < length - spacing * 0.5) {
+      const chord = spacing * (1 + jitterFor(seed, chords.length, jitter));
+      chords.push(chord);
+      total += chord;
+    }
+    if (chords.length === 0) return "";
+    let walked = 0;
+    const points = chords.map((chord) => {
+      const pt = at(walked);
+      walked += chord;
+      return pt;
+    });
+    let d = `M${round1(points[0][0])} ${round1(points[0][1])}`;
+    points.forEach((a, i) => {
+      const b = points[(i + 1) % points.length];
+      const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const r = Math.max(chord / 2 + 0.01, (chord / 2) * lift * (1 + jitterFor(seed ^ RADIUS_CHANNEL, i, RADIUS_JITTER)));
+      d += `A${round1(r)} ${round1(r)} 0 0 1 ${round1(b[0])} ${round1(b[1])}`;
+    });
+    return `${d}Z`;
+  }
+
+  function drawBubbleChrome() {
+    const host = el.bubbleBox;
+    host.querySelectorAll(":scope > .yui-cloud, :scope > .yui-cloud-glow").forEach((n) => n.remove());
+    const w = host.offsetWidth;
+    const h = host.offsetHeight;
+    if (!w || !h) return;
+
+    // 1) Shipped cloud SVG (hidden by CSS on Look A & B, styled with --yui-paper on Look C)
+    const bw = w + CLOUD_MARGIN * 2;
+    const bh = h + CLOUD_MARGIN * 2;
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.classList.add("yui-cloud");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("viewBox", `0 0 ${bw} ${bh}`);
+    svg.style.left = `${-CLOUD_MARGIN}px`;
+    svg.style.top = `${-CLOUD_MARGIN}px`;
+    svg.style.width = `${bw}px`;
+    svg.style.height = `${bh}px`;
+
+    const d = cloudPath(w, h, { x: CLOUD_MARGIN, y: CLOUD_MARGIN, spacing: 30, corner: 34 });
+    const shape = document.createElementNS(SVG_NS, "path");
+    shape.setAttribute("class", "yui-cloud__shape");
+    shape.setAttribute("d", d);
+    svg.append(shape);
+
+    const tail = document.createElementNS(SVG_NS, "g");
+    tail.setAttribute("class", "yui-cloud__tail");
+    tail.setAttribute("transform", `translate(${round1(CLOUD_MARGIN + w * 0.7)} ${CLOUD_MARGIN})`);
+    for (const { dx, dy, r } of TAIL) {
+      const p = document.createElementNS(SVG_NS, "path");
+      p.setAttribute("class", "yui-cloud__puff");
+      p.setAttribute(
+        "d",
+        cloudPath(r * 2, r * 2, {
+          x: dx - r,
+          y: dy - r,
+          spacing: Math.max(5, r * 0.9),
+          lift: 1.05,
+          corner: r,
+          jitter: 0.2,
+          seed: Math.round(r * 13)
+        })
+      );
+      tail.append(p);
+    }
+    svg.append(tail);
+
+    const glow = document.createElementNS(SVG_NS, "svg");
+    glow.classList.add("yui-cloud-glow");
+    glow.setAttribute("aria-hidden", "true");
+    glow.setAttribute("viewBox", `0 0 ${bw} ${bh}`);
+    glow.style.left = `${-CLOUD_MARGIN}px`;
+    glow.style.top = `${-CLOUD_MARGIN}px`;
+    glow.style.width = `${bw}px`;
+    glow.style.height = `${bh}px`;
+    const line = document.createElementNS(SVG_NS, "path");
+    line.setAttribute("class", "yui-cloud__line");
+    line.setAttribute("d", d);
+    glow.append(line);
+    host.prepend(svg, glow);
+
+    // 2) Look A left-edge spiral rings + vertical margin rule (strictly outside the 272 px text column;
+    //    top edge stays completely free for .yui-plate and .yui-bubble__tools)
+    const topStart = 28;
+    const bottomEnd = Math.max(topStart + 20, h - 14);
+    const span = bottomEnd - topStart;
+    const spiralCount = Math.max(4, Math.round(span / 18) + 1);
+    const step = spiralCount > 1 ? span / (spiralCount - 1) : 0;
+    let rings = `<line class="mock-margin-rule" x1="22.5" y1="6" x2="22.5" y2="${(h - 6).toFixed(1)}" stroke="var(--yui-paper-margin)" stroke-width="1"/>`;
+    for (let i = 0; i < spiralCount; i++) {
+      const cy = topStart + i * step;
+      rings += `
+        <circle cx="14.5" cy="${cy.toFixed(1)}" r="2.1" fill="var(--yui-paper-hole)" stroke="var(--yui-paper-edge)" stroke-width="0.85"/>
+        <path d="M 14.5 ${(cy - 1.8).toFixed(1)} C 1.8 ${(cy - 3.2).toFixed(1)}, 1.8 ${(cy + 3.2).toFixed(1)}, 14.5 ${(cy + 1.8).toFixed(1)}"
+          fill="none" stroke="var(--yui-paper-ring)" stroke-width="1.5" stroke-linecap="round"/>`;
+    }
+    el.bubbleSpiralSvg.setAttribute("viewBox", `0 0 24 ${h}`);
+    el.bubbleSpiralSvg.innerHTML = rings;
+
+    // 3) Look B torn/perforated top edge strip sitting strictly above the box
+    const toothW = 10;
+    const teeth = Math.ceil(w / toothW);
+    let topEdge = `M 0 11 L 0 4`;
+    for (let i = 0; i < teeth; i++) {
+      const x1 = Math.min(w, i * toothW + toothW * 0.48);
+      const x2 = Math.min(w, (i + 1) * toothW);
+      const peak = (i % 3 === 0 ? 1.2 : i % 3 === 1 ? 2.4 : 0.7);
+      const dip = (i % 2 === 0 ? 5.6 : 4.5);
+      topEdge += ` L ${x1.toFixed(1)} ${peak.toFixed(1)} L ${x2.toFixed(1)} ${dip.toFixed(1)}`;
+    }
+    const fillPath = `${topEdge} L ${w} 11 Z`;
+    const strokePath = topEdge.replace(/^M 0 11 L /, "M ");
+    el.bubbleTornSvg.setAttribute("viewBox", `0 0 ${w} 11`);
+    el.bubbleTornSvg.innerHTML = `
+      <path d="${fillPath}" fill="var(--yui-paper)"/>
+      <path d="${strokePath}" fill="none" stroke="var(--yui-paper-edge)" stroke-width="1" stroke-linejoin="round"/>
+      <line x1="8" y1="9.5" x2="${w - 8}" y2="9.5" stroke="var(--yui-paper-edge)" stroke-width="0.9" stroke-dasharray="3 4" opacity="0.65"/>`;
+  }
+
+  /* ==========================================================================
+     2. Model capture coordinates & world-scaled handheld notepad prop
+        (0.22 m x 0.28 m -> 58 x 74 px on sample-a)
+     ========================================================================== */
+  const MODELS = {
+    "sample-a": {
+      name: "sample-a",
+      pxPerM: 265,
+      padW: 58,
+      padH: 74,
+      captures: {
+        idle: "speech-note-assets/sample-a-idle.png",
+        raise: "speech-note-assets/sample-a-raise.png",
+        hold: "speech-note-assets/sample-a-hold.png",
+        lower: "speech-note-assets/sample-a-lower.png"
+      },
+      // Measured in 400 x 600 px; placed so her hands stay visible at the side edges
+      prop: {
+        raise: { cx: 141, cy: 196, rot: -10, opacity: 0.78 },
+        hold: { cx: 198, cy: 215, rot: 0, opacity: 1 },
+        lower: { cx: 126, cy: 205, rot: -15, opacity: 0.45 }
+      }
+    }
+  };
+
+  /* Build handheld scribble notepad prop SVG matched to the active paper look (A / B / C)
+     and scribble variant (1 / 2). Pure illegible scribble strokes, never real text or icons. */
+  function buildPropPadSvg(w, h, look, scribble) {
+    const leftX = look === "a" ? 13 : 7;
+    const rightX = w - 6;
+    const lineW = rightX - leftX;
+    const padRules = [0.28, 0.43, 0.58, 0.73, 0.87]
+      .map((f) => `<line x1="${leftX}" y1="${(h * f).toFixed(1)}" x2="${rightX}" y2="${(h * f).toFixed(1)}" stroke="var(--yui-paper-rule)" stroke-width="0.9"/>`)
+      .join("");
+
+    // Illegible handwriting strokes (organic wavy lines, no letters or icons)
+    const s1x = leftX + 1.5;
+    const scribble1 = `
+      <g fill="none" stroke="var(--yui-paper-scribble)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M ${s1x} ${(h * 0.25).toFixed(1)} q ${(lineW * 0.14).toFixed(1)} -2.2 ${(lineW * 0.28).toFixed(1)} 0 t ${(lineW * 0.28).toFixed(1)} -0.6 t ${(lineW * 0.28).toFixed(1)} 0.4"/>
+        <path d="M ${s1x} ${(h * 0.40).toFixed(1)} q ${(lineW * 0.16).toFixed(1)} 1.8 ${(lineW * 0.30).toFixed(1)} -0.6 t ${(lineW * 0.30).toFixed(1)} 0.5 t ${(lineW * 0.28).toFixed(1)} -0.7"/>
+        <path d="M ${s1x} ${(h * 0.55).toFixed(1)} q ${(lineW * 0.14).toFixed(1)} -1.8 ${(lineW * 0.27).toFixed(1)} 0.4 t ${(lineW * 0.30).toFixed(1)} -0.6 t ${(lineW * 0.20).toFixed(1)} 0.4"/>
+        <path d="M ${s1x} ${(h * 0.70).toFixed(1)} q ${(lineW * 0.15).toFixed(1)} 1.5 ${(lineW * 0.29).toFixed(1)} -0.4 t ${(lineW * 0.31).toFixed(1)} 0.6 t ${(lineW * 0.24).toFixed(1)} -0.5"/>
+        <path d="M ${s1x} ${(h * 0.84).toFixed(1)} q ${(lineW * 0.14).toFixed(1)} -1.4 ${(lineW * 0.28).toFixed(1)} 0.3 t ${(lineW * 0.22).toFixed(1)} -0.4"/>
+      </g>`;
+
+    // Variant 2: shorter notes + irregular hand-drawn spiral loop and wobbly crossed-out mark (not an icon)
+    const sx = w - 14.5;
+    const sy = h * 0.77;
+    const scribble2 = `
+      <g fill="none" stroke="var(--yui-paper-scribble)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M ${s1x} ${(h * 0.25).toFixed(1)} q ${(lineW * 0.14).toFixed(1)} -2 ${(lineW * 0.28).toFixed(1)} 0.2 t ${(lineW * 0.30).toFixed(1)} -0.6 t ${(lineW * 0.26).toFixed(1)} 0.4"/>
+        <path d="M ${s1x} ${(h * 0.40).toFixed(1)} q ${(lineW * 0.16).toFixed(1)} 1.6 ${(lineW * 0.30).toFixed(1)} -0.5 t ${(lineW * 0.30).toFixed(1)} 0.5 t ${(lineW * 0.22).toFixed(1)} -0.5"/>
+        <!-- Small crossed-out word shape on line 3 -->
+        <path d="M ${s1x} ${(h * 0.55).toFixed(1)} c 3 -2.2 6 1.8 9 -1.1 c 3 -1.6 5 1.4 8 -0.4 m -16 1.2 l 16 -2.4" stroke-width="1.2"/>
+        <!-- Irregular hand-drawn spiral + wobbly underline in lower margin -->
+        <path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} c 0.9 -1.6 3.4 -1.4 3.6 0.6 c 0.2 2.4 -2.8 3.8 -5.1 2.5 c -2.6 -1.5 -2.5 -5.4 0.4 -6.9 c 2.8 -1.4 6.4 -0.1 7.2 2.9" stroke-width="1.2"/>
+        <path d="M ${s1x} ${(h * 0.83).toFixed(1)} q 5 -1.4 10.5 0.4 t 9 -0.6" stroke-width="1.15"/>
+      </g>`;
+
+    const strokes = scribble === "2" ? scribble2 : scribble1;
+
+    if (look === "b") {
+      // Torn top edge memo pad matching Look B's torn-memo bubble
+      const teeth = 7;
+      const step = w / teeth;
+      let topD = `M 0 6.5`;
+      for (let i = 0; i < teeth; i++) {
+        const xm = i * step + step * 0.48;
+        const xe = (i + 1) * step;
+        const peak = i % 3 === 0 ? 1.0 : i % 3 === 1 ? 2.6 : 0.7;
+        const dip = i % 2 === 0 ? 6.2 : 4.8;
+        topD += ` L ${xm.toFixed(1)} ${peak.toFixed(1)} L ${xe.toFixed(1)} ${dip.toFixed(1)}`;
+      }
+      return `
+        <svg viewBox="0 0 ${w} ${h}" aria-hidden="true">
+          <path d="${topD} L ${w} ${h - 4} Q ${w} ${h} ${w - 4} ${h} L 4 ${h} Q 0 ${h} 0 ${h - 4} Z"
+            fill="var(--yui-paper-solid)" stroke="var(--yui-paper-edge)" stroke-width="1.2" stroke-linejoin="round"/>
+          <line x1="4" y1="10.2" x2="${w - 4}" y2="10.2" stroke="var(--yui-paper-edge)" stroke-width="0.9" stroke-dasharray="2.4 2.4" opacity="0.72"/>
+          ${padRules}
+          ${strokes}
+        </svg>`;
+    }
+
+    if (look === "c") {
+      // Quiet plain glued memo pad paired with Paper cloud (no amber outline)
+      return `
+        <svg viewBox="0 0 ${w} ${h}" aria-hidden="true">
+          <rect x="0.6" y="0.6" width="${w - 1.2}" height="${h - 1.2}" rx="6.5"
+            fill="var(--yui-paper-solid)" stroke="var(--yui-paper-edge)" stroke-width="1.15"/>
+          <path d="M 4 8 L ${w - 4} 8" stroke="var(--yui-paper-edge)" stroke-width="0.9" opacity="0.65"/>
+          ${padRules}
+          ${strokes}
+        </svg>`;
+    }
+
+    // Look A: Left-bound spiral notebook pad matching Look A's left-bound bubble
+    const count = 5;
+    const topY = 12;
+    const gap = (h - 24) / (count - 1);
+    let spiral = `<line class="mock-margin-rule" x1="10.5" y1="3" x2="10.5" y2="${h - 3}" stroke="var(--yui-paper-margin)" stroke-width="0.9"/>`;
+    for (let i = 0; i < count; i++) {
+      const cy = topY + i * gap;
+      spiral += `
+        <circle cx="5.4" cy="${cy.toFixed(1)}" r="1.4" fill="var(--yui-paper-hole)" stroke="var(--yui-paper-edge)" stroke-width="0.65"/>
+        <path d="M 5.4 ${(cy - 1.2).toFixed(1)} C -2.2 ${(cy - 2.3).toFixed(1)}, -2.2 ${(cy + 2.3).toFixed(1)}, 5.4 ${(cy + 1.2).toFixed(1)}"
+          fill="none" stroke="var(--yui-paper-ring)" stroke-width="1.25" stroke-linecap="round"/>`;
+    }
+    return `
+      <svg viewBox="-3 0 ${w + 3} ${h}" aria-hidden="true">
+        <rect x="0.8" y="0.8" width="${w - 1.4}" height="${h - 1.6}" rx="3.5"
+          fill="var(--yui-paper-solid)" stroke="var(--yui-paper-edge)" stroke-width="1.2"/>
+        ${padRules}
+        ${spiral}
+        ${strokes}
+      </svg>`;
+  }
+
+  /* ==========================================================================
+     3. Sample replies in KO, JA, EN (short, ~60 chars, ~200 chars)
+     ========================================================================== */
+  const SAMPLES = {
+    ko: {
+      quote: "아까 말한 메모 정리 끝났어?",
+      quoteNext: "다른 PR 테스트는 어때?",
+      short: ["잠깐만, 메모에 바로 적어 둘게."],
+      medium: [
+        "오늘 아침 메모는 다 정리해 뒀어.",
+        "빠진 항목이 하나 있어서 옆에 표시해 뒀는데, 지금 같이 볼래?"
+      ],
+      long: [
+        "오늘 아침에 적어 둔 메모는 방금 다 정리해 뒀어.",
+        "빠진 항목이 하나 있어서 옆에 작은 표시를 남겨 뒀어.",
+        "점심 전에 끝내려던 작업은 순서만 조금 바꾸면 훨씬 수월할 것 같아.",
+        "오후 회의 자료도 필요한 부분만 추려서 한 페이지로 묶어 뒀어.",
+        "목소리가 꺼져 있어서 오늘은 이렇게 노트에 적어 두고 있을게.",
+        "지금 바로 확인해 볼래, 아니면 커피 한 잔 마시고 시작할까?"
+      ],
+      nextReply: ["응, 그건 방금 확인했어.", "테스트도 전부 통과했으니까 걱정 안 해도 돼."],
+      reconnectedReply: "다시 연결됐어. 이제 목소리로 바로 들려줄 수 있어."
+    },
+    ja: {
+      quote: "さっきのメモ、もうまとまった？",
+      quoteNext: "もう一つのPRはどうだった？",
+      short: ["ちょっと待って、今メモに書くね。"],
+      medium: [
+        "今朝のメモはもう整理しておいたよ。",
+        "抜けている項目がひとつあったから印をつけておいたんだけど、今見る？"
+      ],
+      long: [
+        "今朝とっておいたメモは、さっききれいに整理しておいたよ。",
+        "抜けている項目がひとつあったから、端に小さな印を残しておいたの。",
+        "お昼前に終わらせる予定だった作業は、順番を少し入れ替えるだけでずっと楽になりそう。",
+        "午後の打ち合わせ資料も、必要なところだけ抜粋して一枚にまとめておいたよ。",
+        "今は声が出せないから、こうやってメモ帳に書いて伝えているんだ。",
+        "すぐ確認してみる、それとも少し休憩してからにする？"
+      ],
+      nextReply: ["うん、それはさっき確認したよ。", "テストも全部通ったから安心してね。"],
+      reconnectedReply: "つながったよ。これからは声でそのまま話せるね。"
+    },
+    en: {
+      quote: "Did you finish sorting those morning notes?",
+      quoteNext: "Wait, what about the other PR?",
+      short: ["Hold on a second, writing it down."],
+      medium: [
+        "I sorted your morning notes.",
+        "Want to check the open item together?"
+      ],
+      long: [
+        "I finished sorting your morning notes a minute ago.",
+        "One item was missing, so I marked it in the margin.",
+        "Swapping two steps makes the noon task much lighter.",
+        "The afternoon brief is trimmed down to one short page too.",
+        "Since my voice is off today, I am writing things down like this.",
+        "Want to look now, or grab coffee first?"
+      ],
+      nextReply: ["Checked that one just now.", "The tests are all green, so we are good to go."],
+      reconnectedReply: "Back online now. The voice server answered on the first try."
+    }
+  };
+
+  /* ==========================================================================
+     4. Exact 11 Storyboard Frames (Round 3 settled direction)
+     ========================================================================== */
+  const FRAMES = [
+    {
+      num: 1,
+      sees: "Voice output is off. She stands idle with the shipped Mouth tape on her mouth. No bubble, no notepad.",
+      does: "Nothing yet.",
+      next: "User sends a message; Frame 2 opens the paper bubble at once.",
+      beats: "Idle capture · Mouth tape stays on the whole time voice is off · no bubble, no notepad"
+    },
+    {
+      num: 2,
+      sees: "The user sends a message; her reply starts. The paper bubble opens at once with the user's line quoted and her words typing at 40 ms/char; at the same moment she starts raising the notepad.",
+      does: "Reads right away; her words do not wait for the raise.",
+      next: "She settles into holding the notepad (Frame 3).",
+      beats: "Raise capture (1.2 s into note_raise 2.33 s) · no floating still pad during raise; pad fades in (opacity only, 140 ms) once hold begins · In the app the Notepad rides her hands through the raise and the lower."
+    },
+    {
+      num: 3,
+      sees: "She holds the notepad while her line shows. A reply longer than one page pages exactly as the shipped bubble does (1/3 chevron, click or Enter/Space to turn).",
+      does: "Reads; clicks the bubble (or presses Enter/Space) to turn to the next page.",
+      next: "After the last page's reading time, bubble recedes and she lowers the notepad (Frame 4).",
+      beats: "Hold capture (note_hold loop 3.6 s) · prop centered between her hands at lower third · shipped bubble width, padding, and paging unchanged"
+    },
+    {
+      num: 4,
+      sees: "The reading time passes: the bubble recedes (700 ms as shipped) and she lowers the notepad, then stands idle. The Backlog pill stays.",
+      does: "Nothing (or clicks Backlog to read earlier lines).",
+      next: "She stands idle with the tape until the next line.",
+      beats: "Settled: idle capture + shipped Backlog pill · Replay fades pad out before lower capture (note_lower 2.83 s) and 700 ms recede -> idle + Backlog · In the app the Notepad rides her hands through the raise and the lower."
+    },
+    {
+      num: 5,
+      sees: "Bubble display is Keep until dismissed: the paper bubble stays at full opacity with its close and pop-out buttons, and she keeps holding the notepad.",
+      does: "Clicks the bubble's close button (×).",
+      next: "The bubble closes and she lowers the notepad.",
+      beats: "Hold capture · shipped .is-held buttons on top-right edge · click × (or Replay) fades pad out before lower capture -> idle · In the app the Notepad rides her hands through the raise and the lower."
+    },
+    {
+      num: 6,
+      sees: "She cannot perform (sitting on a window edge, peeking, climbing, being dragged, walking, a tool panel or the Quit pill in her hands): the paper bubble shows, with no notepad prop.",
+      does: "Reads.",
+      next: "Bubble recedes normally; no lower clip plays.",
+      beats: "Idle capture standing in for busy/hands-occupied states · paper bubble still shows · no notepad prop"
+    },
+    {
+      num: 7,
+      sees: "A second message arrives while she holds: the paper bubble shows the new reply; she keeps holding the notepad with no lower and raise in between.",
+      does: "Sends a follow-up message.",
+      next: "The new reply types on the paper bubble while hold continues.",
+      beats: "Hold capture stays continuous · zero lower/raise clip between consecutive lines"
+    },
+    {
+      num: 8,
+      sees: "Voice is on: the shipped cloud speech bubble shows, with no Mouth tape and no notepad. Unchanged from today.",
+      does: "Listens.",
+      next: "Turn Voice output off in Settings › Voice or the tray to write future lines on paper with the Notepad.",
+      beats: "Idle capture · unchanged from today: shipped cloud.css bubble, no Mouth tape and no Notepad in the app (mock still has tape baked in)"
+    },
+    {
+      num: 9,
+      sees: "The Mouth tape switch is off, or Playful reactions is off or paused (Rest, Step aside, presenting, fullscreen or excluded app, reduced motion): the shipped cloud bubble shows, with no tape and no notepad.",
+      does: "Reads.",
+      next: "Turn Mouth tape or Playful reactions back on, or end Rest from the Character menu, to resume paper notes on the next line.",
+      beats: "Idle capture with Rest moon active · unchanged from today: shipped cloud.css bubble, no Mouth tape and no Notepad in the app (mock still has tape baked in)"
+    },
+    {
+      num: 10,
+      sees: "Failure path. The voice server stops answering during a reply: that reply stays in the cloud bubble with Voice server not connected · Reconnect on the status label, and the tape comes on. Her next reply shows on paper with the held notepad.",
+      does: "Clicks Reconnect on the status label.",
+      next: "Server answers: the tape leaves and the next reply is spoken in a cloud bubble. Still unreachable: the notice stays and replies stay on paper.",
+      beats: "Beat 1: cloud bubble + status failure + tape · Beat 2: paper bubble + held notepad + status failure · click Reconnect to test both outcomes"
+    },
+    {
+      num: 11,
+      sees: "A line keeps the look it started with: toggling voice output mid-line never swaps the active bubble's look; the look changes only between lines.",
+      does: "Toggles voice output mid-line, then starts the next line.",
+      next: "Only the next line switches between paper and cloud.",
+      beats: "Active bubble look is locked at line start · Replay demonstrates voice toggle mid-line (look stays locked) -> next line adopts new look"
+    }
+  ];
+
+  /* ==========================================================================
+     5. State (URL query params supported for deterministic captures)
+     ========================================================================== */
+  const qs = new URLSearchParams(window.location.search);
+  const valid = (v, list, fb) => (list.includes(v) ? v : fb);
+  const initFrame = Math.max(1, Math.min(11, Number(qs.get("frame")) || 3));
+  const initTheme = qs.get("theme") === "hearth" ? "hearth" : "dawn";
+  const initDesk = qs.has("desk")
+    ? (qs.get("desk") === "dark" ? "dark" : "light")
+    : (initTheme === "hearth" ? "dark" : "light");
+
+  const state = {
+    frame: initFrame,
+    look: valid(qs.get("look"), ["a", "b", "c"], "a"),
+    scribble: valid(qs.get("scribble"), ["1", "2"], "1"),
+    model: valid(qs.get("model"), ["sample-a"], "sample-a"),
+    theme: initTheme,
+    desk: initDesk,
+    scale: qs.get("scale") === "1.4" ? "1.4" : "1",
+    lang: valid(qs.get("lang"), ["ko", "ja", "en"], "ko"),
+    sample: valid(qs.get("sample"), ["short", "medium", "long"], initFrame === 3 ? "long" : "medium"),
+    f4Phase: valid(qs.get("phase"), ["lower", "settled"], "settled"),
+    f10Step: valid(qs.get("f10step"), ["1", "2"], "2"),
+    f10Outcome: valid(qs.get("f10outcome"), ["ok", "fail"], "ok"),
+    f11LineLook: "paper",
+    f11PendingVoiceOn: false,
+    pageIndex: Math.max(0, (Number(qs.get("page")) || 1) - 1),
+    backlogOpen: false,
+    userPickedSample: qs.has("sample")
+  };
+
+  let timers = [];
+  let intervals = [];
+  function clearMotion() {
+    for (const id of timers) clearTimeout(id);
+    for (const id of intervals) clearInterval(id);
+    timers = [];
+    intervals = [];
+  }
+  function after(ms, fn) {
+    const id = setTimeout(fn, ms);
+    timers.push(id);
+  }
+  function every(ms, fn) {
+    const id = setInterval(fn, ms);
+    intervals.push(id);
+    return id;
+  }
+  const prefersReduced = () =>
+    Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  const el = {
+    stepPills: document.getElementById("stepPills"),
+    stepCount: document.getElementById("stepCount"),
+    btnPrev: document.getElementById("btnPrev"),
+    btnNext: document.getElementById("btnNext"),
+    btnReplay: document.getElementById("btnReplay"),
+    capSees: document.getElementById("capSees"),
+    capDoes: document.getElementById("capDoes"),
+    capNext: document.getElementById("capNext"),
+    capBeats: document.getElementById("capBeats"),
+    deskFrame: document.getElementById("deskFrame"),
+    capImgIdle: document.getElementById("capImgIdle"),
+    capImgRaise: document.getElementById("capImgRaise"),
+    capImgHold: document.getElementById("capImgHold"),
+    capImgLower: document.getElementById("capImgLower"),
+    propPad: document.getElementById("propPad"),
+    textOnlyCard: document.getElementById("textOnlyCard"),
+    textOnlyTitle: document.getElementById("textOnlyTitle"),
+    textOnlyBody: document.getElementById("textOnlyBody"),
+    statusLabel: document.getElementById("statusLabel"),
+    statusRestSep: document.getElementById("statusRestSep"),
+    statusRestSeg: document.getElementById("statusRestSeg"),
+    statusFailSep: document.getElementById("statusFailSep"),
+    statusFailSeg: document.getElementById("statusFailSeg"),
+    statusFailText: document.getElementById("statusFailText"),
+    btnStatusReconnect: document.getElementById("btnStatusReconnect"),
+    speechBubble: document.getElementById("speechBubble"),
+    bubbleLive: document.getElementById("bubbleLive"),
+    bubbleBox: document.getElementById("bubbleBox"),
+    bubbleSpiralSvg: document.getElementById("bubbleSpiralSvg"),
+    bubbleTornSvg: document.getElementById("bubbleTornSvg"),
+    bubbleScroll: document.getElementById("bubbleScroll"),
+    bubbleQuote: document.getElementById("bubbleQuote"),
+    bubbleQuoteText: document.getElementById("bubbleQuoteText"),
+    bubbleText: document.getElementById("bubbleText"),
+    bubbleMeasure: document.getElementById("bubbleMeasure"),
+    measureQuote: document.getElementById("measureQuote"),
+    measureQuoteText: document.getElementById("measureQuoteText"),
+    measureText: document.getElementById("measureText"),
+    bubbleMore: document.getElementById("bubbleMore"),
+    bubbleMoreCount: document.getElementById("bubbleMoreCount"),
+    bubbleBacklog: document.getElementById("bubbleBacklog"),
+    bubbleBacklogList: document.getElementById("bubbleBacklogList"),
+    btnBacklogToggle: document.getElementById("btnBacklogToggle"),
+    btnBubbleDismiss: document.getElementById("btnBubbleDismiss"),
+    btnBubblePop: document.getElementById("btnBubblePop"),
+    plateState: document.getElementById("plateState"),
+    stageNote: document.getElementById("stageNote"),
+    stageToast: document.getElementById("stageToast"),
+    legendContrast: document.getElementById("legendContrast"),
+    f3Bar: document.getElementById("f3Bar"),
+    f4Bar: document.getElementById("f4Bar"),
+    f3PageLabel: document.getElementById("f3PageLabel"),
+    btnPagePrev: document.getElementById("btnPagePrev"),
+    btnPageNext: document.getElementById("btnPageNext"),
+    f10Bar: document.getElementById("f10Bar"),
+    f10Hint: document.getElementById("f10Hint"),
+    f11Bar: document.getElementById("f11Bar"),
+    f11Badge: document.getElementById("f11Badge"),
+    f11Hint: document.getElementById("f11Hint"),
+    btnF11ToggleVoice: document.getElementById("btnF11ToggleVoice"),
+    btnF11NextLine: document.getElementById("btnF11NextLine")
+  };
+
+  /* ==========================================================================
+     6. Real VRM capture switching & Handheld notepad prop placement
+     ========================================================================== */
+  function syncModelSources() {
+    const m = MODELS[state.model];
+    const imgs = [
+      [el.capImgIdle, m.captures.idle],
+      [el.capImgRaise, m.captures.raise],
+      [el.capImgHold, m.captures.hold],
+      [el.capImgLower, m.captures.lower]
+    ];
+    for (const [img, src] of imgs) {
+      if (img.getAttribute("src") !== src) {
+        img.setAttribute("src", src);
+      }
+    }
+  }
+
+  function setCapturePose(pose) {
+    // pose: "none" | "idle" | "raise" | "hold" | "lower"
+    el.capImgIdle.classList.toggle("is-active", pose === "idle");
+    el.capImgRaise.classList.toggle("is-active", pose === "raise");
+    el.capImgHold.classList.toggle("is-active", pose === "hold");
+    el.capImgLower.classList.toggle("is-active", pose === "lower");
+  }
+
+  function setPropState(propPose) {
+    // Only shown on "hold" (opacity-only fade, zero travel, zero tilt; never floating during raise/lower)
+    const m = MODELS[state.model];
+    const g = m.prop.hold;
+    el.propPad.style.width = `${m.padW}px`;
+    el.propPad.style.height = `${m.padH}px`;
+    el.propPad.style.transform = `translate3d(${round1(g.cx - m.padW / 2)}px, ${round1(g.cy - m.padH / 2)}px, 0)`;
+    if (propPose !== "hold" || prefersReduced()) {
+      el.propPad.style.opacity = "0";
+      return;
+    }
+    el.propPad.innerHTML = buildPropPadSvg(m.padW, m.padH, state.look, state.scribble);
+    el.propPad.style.opacity = "1";
+  }
+
+  /* ==========================================================================
+     7. Shipped whole-sentence bubble paging (uses exact .yui-bubble__measure)
+     ========================================================================== */
+  let activePages = [""];
+
+  function paginateIntoBubble(sentences, quoteStr) {
+    // Match exact width of .yui-bubble__scroll
+    const scrollW = el.bubbleScroll.clientWidth || 272;
+    el.bubbleMeasure.style.width = `${scrollW}px`;
+    el.bubbleMeasure.classList.toggle("is-quote-tight", false);
+
+    // Measure whether everything fits on 1 page first
+    const full = sentences.join(" ");
+    if (quoteStr) {
+      el.measureQuote.hidden = false;
+      el.measureQuoteText.textContent = quoteStr;
+    } else {
+      el.measureQuote.hidden = true;
+      el.measureQuoteText.textContent = "";
+    }
+    el.measureText.innerHTML = `<span><p>${full}</p></span>`;
+    const maxH = parseFloat(getComputedStyle(el.bubbleScroll).maxHeight) || 104;
+    if (el.bubbleMeasure.scrollHeight <= maxH + 1) {
+      return [full];
+    }
+
+    // Multi-page: shipped bubble clamps quote to 1 line on page 1, hides quote on pages 2+
+    el.bubbleMeasure.classList.add("is-quote-tight");
+    const pages = [];
+    let idx = 0;
+    while (idx < sentences.length) {
+      const isFirst = pages.length === 0;
+      el.measureQuote.hidden = !(isFirst && quoteStr);
+      let acc = "";
+      let count = 0;
+      while (idx < sentences.length) {
+        const cand = acc ? `${acc} ${sentences[idx]}` : sentences[idx];
+        el.measureText.innerHTML = `<span><p>${cand}</p></span>`;
+        if (el.bubbleMeasure.scrollHeight <= maxH + 1) {
+          acc = cand;
+          idx += 1;
+          count += 1;
+        } else {
+          break;
+        }
+      }
+      if (count === 0) {
+        // Fallback if a single sentence exceeds box at 140%: include whole sentence cleanly
+        pages.push(sentences[idx]);
+        idx += 1;
+      } else {
+        pages.push(acc);
+      }
+    }
+    el.bubbleMeasure.classList.remove("is-quote-tight");
+    return pages.length ? pages : [""];
+  }
+
+  /* ==========================================================================
+     8. Shipped speech bubble rendering (cloud vs paper look A / B / C)
+     ========================================================================== */
+  function setBubblePaperLook(usePaper) {
+    el.speechBubble.classList.remove("mock-paper-a", "mock-paper-b", "mock-paper-c");
+    if (usePaper) {
+      el.speechBubble.classList.add(`mock-paper-${state.look}`);
+    }
+  }
+
+  let lastAnnouncedLine = "";
+  function announceBubbleLine(lineText) {
+    if (!lineText || lineText === lastAnnouncedLine) return;
+    lastAnnouncedLine = lineText;
+    el.bubbleLive.textContent = lineText;
+  }
+
+  function showBubble({
+    paper = true,
+    quote = "",
+    text = "",
+    announceText = "",
+    pageIdx = 0,
+    totalPages = 1,
+    typing = false,
+    held = false,
+    backlogPillOnly = false
+  }) {
+    const effectivePaper = paper && !prefersReduced();
+    setBubblePaperLook(effectivePaper);
+    el.bubbleBacklog.hidden = !state.backlogOpen;
+    el.btnBacklogToggle.textContent = state.backlogOpen ? "Hide backlog" : "Backlog";
+
+    if (backlogPillOnly) {
+      el.btnBacklogToggle.hidden = false;
+      el.bubbleBox.removeAttribute("tabindex");
+      el.bubbleBox.removeAttribute("role");
+      el.bubbleBox.removeAttribute("aria-label");
+      el.speechBubble.classList.remove("is-visible", "is-typing", "is-held", "is-receding", "is-dismissing", "is-paged");
+      el.speechBubble.classList.add("is-receded");
+      return;
+    }
+
+    const isPaged = totalPages > 1;
+    const hasMore = pageIdx < totalPages - 1;
+
+    el.btnBacklogToggle.hidden = true;
+    el.bubbleBacklog.hidden = true;
+    el.speechBubble.classList.remove("is-receded", "is-receding", "is-dismissing", "mock-receding-snap");
+    el.speechBubble.classList.toggle("is-paged", isPaged);
+    el.speechBubble.classList.toggle("is-quote-tight", isPaged);
+    el.speechBubble.classList.toggle("is-page-no-quote", isPaged && pageIdx > 0);
+    el.speechBubble.classList.toggle("is-typing", typing);
+    el.speechBubble.classList.toggle("is-held", held);
+
+    if (isPaged && hasMore) {
+      el.bubbleBox.setAttribute("tabindex", "0");
+      el.bubbleBox.setAttribute("role", "button");
+      el.bubbleBox.setAttribute("aria-label", `Speech bubble, page ${pageIdx + 1} of ${totalPages}. Press Enter or Space for next page.`);
+    } else {
+      el.bubbleBox.removeAttribute("tabindex");
+      el.bubbleBox.removeAttribute("role");
+      el.bubbleBox.removeAttribute("aria-label");
+    }
+
+    if (quote) {
+      el.bubbleQuote.hidden = false;
+      el.bubbleQuoteText.textContent = quote;
+    } else {
+      el.bubbleQuote.hidden = true;
+      el.bubbleQuoteText.textContent = "";
+    }
+
+    el.bubbleText.innerHTML = `<span><p>${text}</p></span>`;
+    el.bubbleMore.classList.toggle("is-on", isPaged && hasMore);
+    el.bubbleMoreCount.textContent = isPaged ? `${pageIdx + 1}/${totalPages}` : "";
+    el.plateState.textContent = typing ? "Responding" : "";
+
+    if (announceText || text) {
+      announceBubbleLine(announceText || text);
+    }
+
+    el.speechBubble.classList.add("is-visible");
+    drawBubbleChrome();
+    requestAnimationFrame(() => drawBubbleChrome());
+
+    el.f3PageLabel.textContent = `Page ${pageIdx + 1} of ${totalPages}`;
+    el.btnPagePrev.disabled = pageIdx <= 0;
+    el.btnPageNext.disabled = !hasMore;
+  }
+
+  function hideBubble(mode = "instant") {
+    el.speechBubble.classList.remove("is-typing", "is-held", "is-paged", "is-receded", "mock-receding-snap");
+    el.bubbleBox.removeAttribute("tabindex");
+    el.bubbleBox.removeAttribute("role");
+    el.bubbleBox.removeAttribute("aria-label");
+    el.btnBacklogToggle.hidden = true;
+    el.bubbleBacklog.hidden = true;
+    if (mode === "recede") {
+      el.speechBubble.classList.add("is-visible", "is-receding");
+    } else if (mode === "dismiss") {
+      el.speechBubble.classList.remove("is-visible", "is-receding");
+      el.speechBubble.classList.add("is-dismissing");
+    } else {
+      el.speechBubble.classList.remove("is-visible", "is-receding", "is-dismissing");
+    }
+  }
+
+  function typeIntoBubble(fullText, { onDone } = {}) {
+    // Announce the whole line once in the polite status region before visual typing starts
+    announceBubbleLine(fullText);
+    if (prefersReduced()) {
+      el.bubbleText.innerHTML = `<span><p>${fullText}</p></span>`;
+      el.speechBubble.classList.remove("is-typing");
+      el.plateState.textContent = "";
+      drawBubbleChrome();
+      if (onDone) onDone();
+      return;
+    }
+    el.bubbleText.innerHTML = "<span><p></p></span>";
+    el.speechBubble.classList.add("is-typing");
+    el.plateState.textContent = "Responding";
+    const p = el.bubbleText.querySelector("p");
+    let i = 0;
+    const id = every(40, () => {
+      i += 1;
+      p.textContent = fullText.slice(0, i);
+      if (i % 6 === 0 || i === fullText.length) drawBubbleChrome();
+      if (i >= fullText.length) {
+        clearInterval(id);
+        el.speechBubble.classList.remove("is-typing");
+        el.plateState.textContent = "";
+        drawBubbleChrome();
+        if (onDone) onDone();
+      }
+    });
+  }
+
+  function setStatusFailure(show, { message = "Voice server not connected", busy = false, hideBtn = false } = {}) {
+    el.statusFailSep.hidden = !show;
+    el.statusFailSeg.hidden = !show;
+    el.statusLabel.classList.toggle("has-failure", show);
+    if (show) {
+      el.statusLabel.setAttribute("data-wrap", "");
+      el.statusFailText.textContent = message;
+      el.btnStatusReconnect.hidden = hideBtn;
+      el.btnStatusReconnect.disabled = busy;
+      el.btnStatusReconnect.textContent = busy ? "Connecting…" : "Reconnect";
+    } else {
+      el.statusLabel.removeAttribute("data-wrap");
+    }
+  }
+
+  function setTextOnlyNotice(show, title = "", body = "") {
+    el.textOnlyCard.hidden = !show;
+    if (show) {
+      el.textOnlyTitle.textContent = title;
+      el.textOnlyBody.textContent = body;
+    }
+  }
+
+  function setToast(msg) {
+    el.stageToast.hidden = !msg;
+    el.stageToast.textContent = msg || "";
+  }
+
+  /* ==========================================================================
+     9. Frame 10 Reconnect & Frame 11 Lock-for-line handlers
+     ========================================================================== */
+  function runFrame10Reconnect() {
+    clearMotion();
+    setToast("");
+    const s = SAMPLES[state.lang];
+    setStatusFailure(true, { message: "Voice server not connected", busy: true, hideBtn: false });
+    after(600, () => {
+      if (state.f10Outcome === "ok") {
+        setStatusFailure(false);
+        setCapturePose("idle");
+        setPropState("hidden");
+        showBubble({ paper: false, quote: s.quoteNext, text: "", announceText: s.reconnectedReply, typing: true });
+        typeIntoBubble(s.reconnectedReply);
+        el.f10Hint.innerHTML = "<strong>Outcome:</strong> Server answered. In the app the tape leaves and the next reply speaks in the shipped cloud bubble.";
+      } else {
+        setStatusFailure(true, { message: "Still not connected", busy: false, hideBtn: false });
+        el.f10Hint.innerHTML = "<strong>Outcome:</strong> Still unreachable. Reconnect stays visible so you can retry; replies stay on paper with the notepad.";
+        after(1500, () => {
+          setStatusFailure(true, { message: "Voice server not connected", busy: false, hideBtn: false });
+        });
+      }
+    });
+  }
+
+  /* ==========================================================================
+     10. Global sync & Frame Renderer
+     ========================================================================== */
+  function syncSeg(id, val) {
+    const g = document.getElementById(id);
+    if (!g) return;
+    g.querySelectorAll("button").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.v === val));
+    });
+  }
+
+  function applyGlobalStyling() {
+    const root = document.documentElement;
+    root.dataset.theme = state.theme;
+    root.style.setProperty("--yui-text-scale", state.scale);
+    el.deskFrame.dataset.desk = state.desk;
+    syncModelSources();
+
+    syncSeg("segLook", state.look);
+    syncSeg("segScribble", state.scribble);
+    syncSeg("segModel", state.model);
+    syncSeg("segTheme", state.theme);
+    syncSeg("segDesk", state.desk);
+    syncSeg("segScale", state.scale);
+    syncSeg("segLang", state.lang);
+    syncSeg("segSample", state.sample);
+    syncSeg("segF4Phase", state.f4Phase);
+    syncSeg("segF10Step", state.f10Step);
+    syncSeg("segF10Outcome", state.f10Outcome);
+  }
+
+  function renderFrame({ animate = false } = {}) {
+    clearMotion();
+    applyGlobalStyling();
+    setToast("");
+    setTextOnlyNotice(false);
+
+    const f = FRAMES[state.frame - 1];
+    el.stepCount.textContent = `${f.num} / ${FRAMES.length}`;
+    el.capSees.textContent = f.sees;
+    el.capDoes.textContent = f.does;
+    el.capNext.textContent = f.next;
+    el.capBeats.textContent = f.beats;
+    el.btnPrev.disabled = state.frame <= 1;
+    el.btnNext.disabled = state.frame >= FRAMES.length;
+
+    el.stepPills.querySelectorAll(".mock-step-pill").forEach((btn) => {
+      btn.setAttribute("aria-current", btn.dataset.frame === String(state.frame) ? "step" : "false");
+    });
+
+    el.f3Bar.hidden = state.frame !== 3;
+    el.f4Bar.hidden = state.frame !== 4;
+    el.f10Bar.hidden = state.frame !== 10;
+    el.f11Bar.hidden = state.frame !== 11;
+    el.statusRestSep.hidden = state.frame !== 9;
+    el.statusRestSeg.hidden = state.frame !== 9;
+    setStatusFailure(false);
+
+    const s = SAMPLES[state.lang];
+    const currentSentences = s[state.sample];
+    el.bubbleBacklogList.innerHTML = `
+      <li><span class="yui-bubble__backlog-who">You</span><span class="yui-bubble__backlog-text"><p>${s.quote}</p></span></li>
+      <li><span class="yui-bubble__backlog-who">Yui</span><span class="yui-bubble__backlog-text"><p>${currentSentences.join(" ")}</p></span></li>`;
+
+    // Measure pages using shipped bubble box
+    showBubble({ paper: true, quote: s.quote, text: currentSentences[0] });
+    activePages = paginateIntoBubble(currentSentences, s.quote);
+    if (state.pageIndex >= activePages.length) state.pageIndex = 0;
+
+    // Default stage note (augmented on raise/lower/dismiss beats and reduced motion)
+    const baseStageNote =
+      "In the app the Notepad prop is a 3D plane in her scene so her fingers pass in front of it; this mock draws the SVG above the hold capture and keeps her hands visible at its side edges.";
+    const rideNote = "In the app the Notepad rides her hands through the raise and the lower.";
+    if (prefersReduced()) {
+      el.stageNote.textContent =
+        "Reduced motion is active: Playful reactions is closed, so every frame shows the shipped cloud bubble, idle capture, no Mouth tape, and no Notepad prop (mock VRM stills have tape baked in).";
+      el.capBeats.textContent =
+        "Reduced motion active · Playful reactions closed · shipped cloud bubble, idle pose, no Mouth tape, no Notepad prop";
+    } else if (state.frame === 2 || state.frame === 4 || state.frame === 5) {
+      el.stageNote.textContent = `${rideNote} ${baseStageNote}`;
+    } else {
+      el.stageNote.textContent = `${baseStageNote} In Replay, the four stills cross-fade at the authored clip beats (note_raise 2.33 s, note_hold loop 3.6 s, note_lower 2.83 s).`;
+    }
+
+    // Under prefers-reduced-motion: reduce, Playful reactions is closed across every frame:
+    // show shipped cloud bubble, idle capture, no tape mark, and no pad.
+    if (prefersReduced()) {
+      setCapturePose("idle");
+      setPropState("hidden");
+      if (state.frame === 1) {
+        hideBubble("instant");
+      } else if (state.frame === 4) {
+        showBubble({ paper: false, backlogPillOnly: true });
+      } else if (state.frame === 10) {
+        setStatusFailure(true, { message: "Voice server not connected", busy: false, hideBtn: false });
+        showBubble({ paper: false, quote: s.quote, text: activePages[0], pageIdx: 0, totalPages: activePages.length });
+      } else {
+        showBubble({
+          paper: false,
+          quote: s.quote,
+          text: activePages[state.pageIndex],
+          pageIdx: state.pageIndex,
+          totalPages: activePages.length,
+          held: state.frame === 5
+        });
+      }
+      return;
+    }
+
+    switch (state.frame) {
+      case 1: {
+        hideBubble("instant");
+        setCapturePose("idle");
+        setPropState("hidden");
+        break;
+      }
+
+      case 2: {
+        // Paper bubble opens immediately with quoted user line + typing; no floating pad during raise capture.
+        if (animate) {
+          setCapturePose("idle");
+          setPropState("hidden");
+          hideBubble("instant");
+          after(180, () => {
+            showBubble({
+              paper: true,
+              quote: s.quote,
+              text: "",
+              announceText: activePages[0],
+              pageIdx: 0,
+              totalPages: activePages.length,
+              typing: true
+            });
+            typeIntoBubble(activePages[0]);
+            // Raise capture shows with no floating still pad; fade pad in (opacity only) once hold begins
+            setCapturePose("raise");
+            setPropState("hidden");
+            after(2330, () => {
+              setCapturePose("hold");
+              setPropState("hold");
+            });
+          });
+        } else {
+          setCapturePose("raise");
+          setPropState("hidden");
+          showBubble({
+            paper: true,
+            quote: s.quote,
+            text: activePages[0].slice(0, Math.min(activePages[0].length, 24)),
+            announceText: activePages[0],
+            pageIdx: 0,
+            totalPages: activePages.length,
+            typing: true
+          });
+        }
+        break;
+      }
+
+      case 3: {
+        setCapturePose("hold");
+        setPropState("hold");
+        if (animate) {
+          state.pageIndex = 0;
+          showBubble({
+            paper: true,
+            quote: s.quote,
+            text: "",
+            announceText: activePages[0],
+            pageIdx: 0,
+            totalPages: activePages.length,
+            typing: true
+          });
+          typeIntoBubble(activePages[0], {
+            onDone: () => {
+              if (activePages.length > 1) {
+                after(1250, () => {
+                  state.pageIndex = 1;
+                  showBubble({
+                    paper: true,
+                    quote: s.quote,
+                    text: "",
+                    announceText: activePages[1],
+                    pageIdx: 1,
+                    totalPages: activePages.length,
+                    typing: true
+                  });
+                  typeIntoBubble(activePages[1]);
+                });
+              }
+            }
+          });
+        } else {
+          showBubble({
+            paper: true,
+            quote: s.quote,
+            text: activePages[state.pageIndex],
+            pageIdx: state.pageIndex,
+            totalPages: activePages.length
+          });
+        }
+        break;
+      }
+
+      case 4: {
+        if (animate) {
+          state.backlogOpen = false;
+          setCapturePose("hold");
+          setPropState("hold");
+          showBubble({
+            paper: true,
+            quote: s.quote,
+            text: activePages[activePages.length - 1],
+            pageIdx: activePages.length - 1,
+            totalPages: activePages.length
+          });
+          // Fade pad out BEFORE lower capture shows (opacity only, no floating still pad)
+          after(1100, () => setPropState("hidden"));
+          after(1260, () => {
+            hideBubble("recede");
+            setCapturePose("lower");
+            after(720, () => {
+              showBubble({ paper: true, backlogPillOnly: true });
+            });
+            after(2830, () => setCapturePose("idle"));
+          });
+        } else if (state.f4Phase === "lower") {
+          setCapturePose("lower");
+          setPropState("hidden");
+          showBubble({
+            paper: true,
+            quote: s.quote,
+            text: activePages[activePages.length - 1],
+            pageIdx: activePages.length - 1,
+            totalPages: activePages.length
+          });
+          el.speechBubble.classList.add("mock-receding-snap");
+        } else {
+          setCapturePose("idle");
+          setPropState("hidden");
+          showBubble({ paper: true, backlogPillOnly: true });
+        }
+        break;
+      }
+
+      case 5: {
+        setCapturePose("hold");
+        setPropState("hold");
+        showBubble({
+          paper: true,
+          quote: s.quote,
+          text: activePages[activePages.length - 1],
+          pageIdx: activePages.length - 1,
+          totalPages: activePages.length,
+          held: true
+        });
+        if (animate) {
+          after(900, () => dismissActiveBubble());
+        }
+        break;
+      }
+
+      case 6: {
+        // Cannot perform (window edge, peeking, climbing, dragged, walking, tool panel, Quit pill): paper bubble, no prop
+        setCapturePose("idle");
+        setPropState("hidden");
+        showBubble({
+          paper: true,
+          quote: s.quote,
+          text: activePages[0],
+          pageIdx: 0,
+          totalPages: activePages.length
+        });
+        break;
+      }
+
+      case 7: {
+        // Second message arrives while holding: keeps holding, no lower/raise in between
+        setCapturePose("hold");
+        setPropState("hold");
+        const nextFull = s.nextReply.join(" ");
+        if (animate) {
+          showBubble({ paper: true, quote: s.quote, text: activePages[0] });
+          after(850, () => {
+            showBubble({ paper: true, quote: s.quoteNext, text: "", announceText: nextFull, typing: true });
+            typeIntoBubble(nextFull);
+          });
+        } else {
+          showBubble({ paper: true, quote: s.quoteNext, text: nextFull });
+        }
+        break;
+      }
+
+      case 8: {
+        // Voice is ON: real idle capture + shipped cloud bubble, unchanged from today
+        setCapturePose("idle");
+        setPropState("hidden");
+        showBubble({ paper: false, quote: s.quote, text: activePages[0], pageIdx: 0, totalPages: activePages.length });
+        break;
+      }
+
+      case 9: {
+        // Mouth tape switch off or Playful reactions off/paused: real idle capture + Rest moon + shipped cloud bubble
+        setCapturePose("idle");
+        setPropState("hidden");
+        showBubble({ paper: false, quote: s.quote, text: activePages[0], pageIdx: 0, totalPages: activePages.length });
+        break;
+      }
+
+      case 10: {
+        el.f10Hint.innerHTML = "Click <strong>Reconnect</strong> on the status label above her head to run the selected outcome.";
+        setStatusFailure(true, { message: "Voice server not connected", busy: false, hideBtn: false });
+        if (animate) {
+          // Beat 1: cloud bubble stays with tape on -> Beat 2: next reply on paper + notepad -> Reconnect
+          setCapturePose("idle");
+          setPropState("hidden");
+          showBubble({ paper: false, quote: s.quote, text: activePages[0] });
+          after(1200, () => {
+            setCapturePose("hold");
+            setPropState("hold");
+            showBubble({ paper: true, quote: s.quoteNext, text: s.nextReply.join(" ") });
+            after(1000, () => runFrame10Reconnect());
+          });
+        } else if (state.f10Step === "1") {
+          setCapturePose("idle");
+          setPropState("hidden");
+          showBubble({ paper: false, quote: s.quote, text: activePages[0] });
+        } else {
+          setCapturePose("hold");
+          setPropState("hold");
+          showBubble({ paper: true, quote: s.quoteNext, text: s.nextReply.join(" ") });
+        }
+        break;
+      }
+
+      case 11: {
+        // Line keeps the look it started with; changes only between lines
+        const isPaper = state.f11LineLook === "paper";
+        el.f11Badge.textContent = isPaper
+          ? (state.f11PendingVoiceOn ? "Locked to Paper (Voice ON queued for next line)" : "Current line locked to Paper")
+          : (!state.f11PendingVoiceOn ? "Locked to Cloud (Voice OFF queued for next line)" : "Current line locked to Cloud");
+        if (isPaper) {
+          setCapturePose("hold");
+          setPropState("hold");
+          showBubble({ paper: true, quote: s.quote, text: activePages[0] });
+        } else {
+          setCapturePose("idle");
+          setPropState("hidden");
+          showBubble({ paper: false, quote: s.quoteNext, text: s.nextReply.join(" ") });
+        }
+        if (animate) {
+          state.f11LineLook = "paper";
+          state.f11PendingVoiceOn = false;
+          setCapturePose("hold");
+          setPropState("hold");
+          showBubble({ paper: true, quote: s.quote, text: activePages[0] });
+          el.f11Badge.textContent = "Current line locked to Paper";
+          after(900, () => {
+            state.f11PendingVoiceOn = true;
+            el.f11Badge.textContent = "Voice turned ON mid-line: active bubble stays Paper";
+            after(1100, () => {
+              state.f11LineLook = "cloud";
+              setCapturePose("idle");
+              setPropState("hidden");
+              showBubble({ paper: false, quote: s.quoteNext, text: s.nextReply.join(" ") });
+              el.f11Badge.textContent = "New line started in Cloud";
+            });
+          });
+        }
+        break;
+      }
+    }
+  }
+
+  function dismissActiveBubble() {
+    clearMotion();
+    setPropState("hidden");
+    hideBubble("dismiss");
+    after(160, () => setCapturePose("lower"));
+    after(1560, () => setCapturePose("idle"));
+    setToast("Bubble dismissed: pad fades out before lower capture, then she returns to idle. In the app the Notepad rides her hands through the raise and the lower.");
+  }
+
+  /* ==========================================================================
+     11. Audit helper for headless Chromium verification (exact box & contrast)
+     ========================================================================== */
+  function parseRgb(str) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 1;
+    const ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = str;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+    return [r / 255, g / 255, b / 255, a / 255];
+  }
+  function compositeRgb(fg, bg) {
+    const a = fg[3];
+    return [
+      fg[0] * a + bg[0] * (1 - a),
+      fg[1] * a + bg[1] * (1 - a),
+      fg[2] * a + bg[2] * (1 - a)
+    ];
+  }
+  function relLum([r, g, b]) {
+    const f = (v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  }
+  function contrastRatio(rgb1, rgb2) {
+    const l1 = relLum(rgb1);
+    const l2 = relLum(rgb2);
+    return round1((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05));
+  }
+
+  window.__speechNoteAudit = () => {
+    const root = document.documentElement;
+    const prevTheme = root.dataset.theme;
+    const prevScale = root.style.getPropertyValue("--yui-text-scale");
+    const prevLook = state.look;
+
+    // 1) Measure exact text-box width and line-height for cloud vs A / B / C at 100% and 140%
+    const geometry = {};
+    for (const sc of ["1", "1.4"]) {
+      root.style.setProperty("--yui-text-scale", sc);
+      geometry[sc] = {};
+      for (const mode of ["cloud", "a", "b", "c"]) {
+        if (mode === "cloud") {
+          setBubblePaperLook(false);
+        } else {
+          state.look = mode;
+          setBubblePaperLook(true);
+        }
+        drawBubbleChrome();
+        const cs = getComputedStyle(el.bubbleBox);
+        geometry[sc][mode] = {
+          boxW: round1(el.bubbleBox.offsetWidth),
+          boxH: round1(el.bubbleBox.offsetHeight),
+          textW: round1(el.bubbleScroll.clientWidth),
+          fontPx: round1(parseFloat(cs.fontSize)),
+          linePx: round1(parseFloat(cs.lineHeight))
+        };
+      }
+    }
+
+    // 2) Measure exact WCAG contrast of --yui-paper-ink on opaque --yui-paper over light and dark desks
+    const contrast = {};
+    for (const th of ["dawn", "hearth"]) {
+      root.dataset.theme = th;
+      const cs = getComputedStyle(root);
+      const textRgb = parseRgb(cs.getPropertyValue("--yui-paper-ink").trim());
+      const paperRgb = parseRgb(cs.getPropertyValue("--yui-paper").trim());
+      const deskLight = parseRgb(cs.getPropertyValue("--mock-desk-light-card").trim());
+      const deskDark = parseRgb(cs.getPropertyValue("--mock-desk-dark-card").trim());
+      contrast[th] = {
+        lightDesk: contrastRatio(textRgb, compositeRgb(paperRgb, deskLight)),
+        darkDesk: contrastRatio(textRgb, compositeRgb(paperRgb, deskDark))
+      };
+    }
+
+    root.dataset.theme = prevTheme;
+    root.style.setProperty("--yui-text-scale", prevScale || state.scale);
+    state.look = prevLook;
+    renderFrame({ animate: false });
+    return { geometry, contrast };
+  };
+
+  function updateContrastLegend() {
+    const root = document.documentElement;
+    const prevTheme = root.dataset.theme;
+    const vals = {};
+    for (const th of ["dawn", "hearth"]) {
+      root.dataset.theme = th;
+      const cs = getComputedStyle(root);
+      const textRgb = parseRgb(cs.getPropertyValue("--yui-paper-ink").trim());
+      const paperRgb = parseRgb(cs.getPropertyValue("--yui-paper").trim());
+      vals[th] = contrastRatio(textRgb, [paperRgb[0], paperRgb[1], paperRgb[2]]);
+    }
+    root.dataset.theme = prevTheme;
+    if (el.legendContrast) {
+      el.legendContrast.textContent = `Dawn ${vals.dawn}:1, Hearth ${vals.hearth}:1`;
+    }
+  }
+
+  /* ==========================================================================
+     12. Wire Stepper, Bubble clicks, and Controls
+     ========================================================================== */
+  el.stepPills.innerHTML = FRAMES.map(
+    (f) =>
+      `<button type="button" class="mock-step-pill" data-frame="${f.num}" aria-current="${f.num === state.frame ? "step" : "false"}">F${f.num}</button>`
+  ).join("");
+
+  function goToFrame(num) {
+    state.frame = num;
+    state.pageIndex = 0;
+    state.backlogOpen = false;
+    if (num === 3 && !state.userPickedSample) {
+      state.sample = "long";
+    } else if (num !== 3 && !state.userPickedSample) {
+      state.sample = "medium";
+    }
+    renderFrame({ animate: false });
+  }
+
+  el.stepPills.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-frame]");
+    if (btn) goToFrame(Number(btn.dataset.frame));
+  });
+  el.btnPrev.addEventListener("click", () => { if (state.frame > 1) goToFrame(state.frame - 1); });
+  el.btnNext.addEventListener("click", () => { if (state.frame < FRAMES.length) goToFrame(state.frame + 1); });
+  el.btnReplay.addEventListener("click", () => renderFrame({ animate: true }));
+
+  /* Click or Enter/Space on bubble turns page on multi-page replies */
+  function turnBubblePage() {
+    if (activePages.length > 1 && state.pageIndex < activePages.length - 1) {
+      state.pageIndex += 1;
+      const s = SAMPLES[state.lang];
+      const usePaper = state.frame !== 8 && state.frame !== 9 && !(state.frame === 10 && state.f10Step === "1");
+      showBubble({
+        paper: usePaper,
+        quote: s.quote,
+        text: activePages[state.pageIndex],
+        pageIdx: state.pageIndex,
+        totalPages: activePages.length,
+        held: state.frame === 5
+      });
+    }
+  }
+
+  el.bubbleBox.addEventListener("click", turnBubblePage);
+  el.bubbleBox.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      turnBubblePage();
+    }
+  });
+
+  el.btnPagePrev.addEventListener("click", () => {
+    if (state.pageIndex > 0) {
+      state.pageIndex -= 1;
+      renderFrame({ animate: false });
+    }
+  });
+  el.btnPageNext.addEventListener("click", () => {
+    if (state.pageIndex < activePages.length - 1) {
+      state.pageIndex += 1;
+      renderFrame({ animate: false });
+    }
+  });
+
+  el.btnBubbleDismiss.addEventListener("click", (e) => {
+    e.stopPropagation();
+    dismissActiveBubble();
+  });
+
+  el.btnBubblePop.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setToast("Pop-out button keeps its shipped behavior (moves speech to the message window).");
+  });
+
+  el.btnBacklogToggle.addEventListener("click", () => {
+    state.backlogOpen = !state.backlogOpen;
+    el.bubbleBacklog.hidden = !state.backlogOpen;
+    el.btnBacklogToggle.textContent = state.backlogOpen ? "Hide backlog" : "Backlog";
+  });
+
+  el.btnStatusReconnect.addEventListener("click", () => runFrame10Reconnect());
+
+  el.btnF11ToggleVoice.addEventListener("click", () => {
+    state.f11PendingVoiceOn = !state.f11PendingVoiceOn;
+    renderFrame({ animate: false });
+  });
+  el.btnF11NextLine.addEventListener("click", () => {
+    state.f11LineLook = state.f11PendingVoiceOn ? "cloud" : "paper";
+    renderFrame({ animate: false });
+  });
+
+  function bindSeg(id, key, afterChange) {
+    const g = document.getElementById(id);
+    if (!g) return;
+    g.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-v]");
+      if (!btn) return;
+      state[key] = btn.dataset.v;
+      if (afterChange) afterChange(state[key]);
+      renderFrame({ animate: false });
+    });
+  }
+
+  bindSeg("segLook", "look");
+  bindSeg("segScribble", "scribble");
+  bindSeg("segModel", "model");
+  bindSeg("segTheme", "theme", (v) => { state.desk = v === "hearth" ? "dark" : "light"; });
+  bindSeg("segDesk", "desk");
+  bindSeg("segScale", "scale", () => { state.pageIndex = 0; });
+  bindSeg("segLang", "lang", () => { state.pageIndex = 0; });
+  bindSeg("segSample", "sample", () => { state.userPickedSample = true; state.pageIndex = 0; });
+  bindSeg("segF4Phase", "f4Phase");
+  bindSeg("segF10Step", "f10Step");
+  bindSeg("segF10Outcome", "f10Outcome");
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("button, input, textarea, select, a")) return;
+    if (e.key === "ArrowLeft" && state.frame > 1) goToFrame(state.frame - 1);
+    else if (e.key === "ArrowRight" && state.frame < FRAMES.length) goToFrame(state.frame + 1);
+  });
+
+  if (window.matchMedia) {
+    const rmq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (rmq.addEventListener) rmq.addEventListener("change", () => renderFrame({ animate: false }));
+  }
+
+  new ResizeObserver(() => drawBubbleChrome()).observe(el.bubbleBox);
+  updateContrastLegend();
+  renderFrame({ animate: false });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => renderFrame({ animate: false }));
+  }
+})();
+</script>
+</body>
+</html>

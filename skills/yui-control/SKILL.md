@@ -108,3 +108,20 @@ For a shell the user shares with you in the Threads window, use `yui.terminal`: 
 answers an id, `read(id)` and `write(id, text)` act on it, and `close(id)` ends one this
 character opened. The first read or write on a terminal this character does not own asks the
 user for Allow, 60 s, and the user can press Take back at any time.
+
+## Files and commands
+
+The file tools are `yui_read_file`, `yui_write_file`, `yui_edit_file` and `yui_search_files`; commands run with `yui_exec`. Their schemas state shapes and limits; these are the consent rules.
+
+- A relative path, or a path with a `..` part, is refused.
+- The first read under a folder the preset cannot read asks the user in the Ask window for `Read` in that folder for the session.
+- A write or edit under a folder the preset cannot edit asks for `Read & edit` in that folder.
+- A read grant alone never releases a write.
+- Deny answers `denied`; with no answer in 60 s, the call answers `denied: no answer in 60 s`.
+- A call on a turn the user stopped answers `error: turn stopped`.
+- A command with no allowance asks the user for one of four answers on the command Ask card: Deny, Run once, Allow this command here for this session, or Allow every command until I quit.
+- The command Ask card says the command runs with the user's account permissions.
+- An allowance covers one exact command in one folder; a changed command asks again.
+- A file the user dropped onto a character window and sent with a message is readable from that turn, with no Ask.
+- A write inside a dropped folder still asks.
+- The `files attached:` block lists dropped items as `file` or `folder` rows with their absolute paths.

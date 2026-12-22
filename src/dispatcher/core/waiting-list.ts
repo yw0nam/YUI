@@ -98,7 +98,11 @@ export function createWaitingList(): WaitingList {
         cls,
         expiresAt: expiresAtOf(env, rules.expiry),
         onActivity:
-          cls === "room" || family === "gesture_reaction" || family === "self_fall_dropped",
+          cls === "room" ||
+          family === "touch" ||
+          family === "moved" ||
+          family === "fell" ||
+          family === "self_fall_dropped",
       };
       const evicted = isIdleCue(env)
         ? remove((e) => isIdleCue(e.env) && e.env.payload?.cue_id === env.payload?.cue_id)

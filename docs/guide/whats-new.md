@@ -7,6 +7,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 ### Highlights
 
 - **Custom motions.** Add your own `.vrma` clips from Settings › Body › Motions, preview them on her, and use them in place of her built-in clips, in her idle rotation, or as motions the agent picks in conversation ([Custom motions](motions.md#custom-motions), [#2620](https://github.com/yw0nam/YUI/issues/2620)).
+- **Push to talk.** Hold a shortcut in any app, speak, and let go to send. Set it on Settings › Listening and bubble ([Push to talk](voice.md#push-to-talk), [#2684](https://github.com/yw0nam/YUI/issues/2684)).
 
 ### Breaking changes
 
@@ -19,6 +20,8 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 | The dev server's `/__backend` proxy is removed. Dev builds call the chat backend directly. | Let the backend accept the browser's cross-origin requests when you run `pnpm dev`. |
 | The Idle motion and Expression motion sections leave Settings › Motion and desktop. Their switches are now set per character on Settings › Body › Motions, and switches set before are not kept. | Turn off again, on each character's Body › Motions, any idle clip or agent motion you had turned off. |
 | A Hermes or OpenClaw backend with no key refuses to start, on a loopback address too. | Hermes: run `hermes -p <profile> yui setup`, restart the gateway, and paste the output of `hermes -p <profile> yui key` on the Connection page. OpenClaw: set `channels.yui.key`, restart the gateway, and paste that key. |
+| The Express cue (`generate_express`) takes an optional `strength` (`low`, `medium`, `high`) for its `emotion_id`. | Nothing for the bundled Hermes and OpenClaw adapters beyond updating them with the app. A backend of your own may send the field; a cue without it shows the face as before. |
+| **Quit** in the Character menu makes her take and hold the Quit pill instead of firing `proactive.ui_resisted` for `quit` ([#2674](https://github.com/yw0nam/YUI/issues/2674), [#2681](https://github.com/yw0nam/YUI/pull/2681)). Putting it back fires `proactive.ui_quit_cancelled`. | Update any backend prompt or automation matching `proactive.ui_resisted` with `quit` to handle `proactive.ui_quit_cancelled` instead. |
 
 ## v0.8.1
 

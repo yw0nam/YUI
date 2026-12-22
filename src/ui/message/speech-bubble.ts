@@ -16,7 +16,10 @@ import { mountReactRoot } from "../react-root/mount-react-root";
 import { type BubblePagingSnapshot, createBubblePaging } from "./bubble-paging";
 import { clearBubbleClasses, createBubbleRecede } from "./bubble-recede";
 import { type SpeechBubbleDraw, SpeechBubbleView } from "./speech-bubble-view";
+import { type BubbleLook, createSpeechLine } from "./speech-line";
 import { createVoiceOnlyVisibility } from "./voice-only";
+
+export type { BubbleLook };
 
 export interface SpeechBubble {
   /** Reveal the bubble (empty) + caret ON. Called before streaming starts. */
@@ -56,6 +59,8 @@ export interface SpeechBubble {
   keepOpen(on: boolean): void;
   /** Calls back true when a line begins or other content shows, false on every hide; returns the unsubscribe. */
   onShown(listener: (shown: boolean) => void): () => void;
+  /** Calls back the line's look when one of her lines starts to occupy the bubble or its look changes, null when occupation ends; dispose() sends nothing; returns the unsubscribe. */
+  onLineChange(listener: (line: { look: BubbleLook } | null) => void): () => void;
   /** Lift the bubble above the input by totalOffsetPx (input bottom + input height + gap). */
   liftAboveInput(totalOffsetPx: number): void;
   /** Restore the bubble's default (input-closed) position. */
@@ -99,6 +104,8 @@ interface SpeechBubbleOptions {
   dwellMs?: number;
   /** Bubble display mode ("recede" | "keep" | "voice_only"). Default = "recede". */
   display?: () => BubbleDisplay;
+  /** Bubble look ("cloud" | "paper"). Default = "cloud". */
+  look?: () => BubbleLook;
   /** Subscribes to display mode changes so a change applies at once to the bubble on screen. */
   subscribeDisplay?: (cb: () => void) => () => void;
   /** Whether a working voice is available for Voice only; false reveals the bubble. */
@@ -114,6 +121,7 @@ export function createSpeechBubble(
   {
     dwellMs,
     display,
+    look,
     subscribeDisplay,
     voiceAvailable,
     onAllShown,
@@ -128,29 +136,28 @@ export function createSpeechBubble(
     return !compact && mode === "voice_only" ? "recede" : mode;
   };
   const holdOpen = (): boolean => readDisplay() === "keep";
+  const readLook = (): BubbleLook => look?.() ?? "cloud";
   const isVoiceAvailable = (): boolean => voiceAvailable?.() ?? false;
   const voiceOnly = createVoiceOnlyVisibility();
+  const line = createSpeechLine();
+  bubbleEl.dataset.look = readLook();
   let dwellTimer: ReturnType<typeof setTimeout> | null = null;
-  // Separate line lifecycle from visibility so Voice only keeps quote/text/sr state while hidden.
-  let speechActive = false;
-  let streaming = false;
-  // Whether the fade is being held by endSpeech({ defer:true }) — finishSpeech() releases it.
-  let deferred = false;
-  // Whether at least one clip actually played for this line; voiced lines hold dwell, unvoiced lines hold reading time.
-  let voiced = false;
   // Whether the user is hovering over or focusing inside the bubble.
   let hovering = false;
   let focusInside = false;
   // Whether a dwell debt remains (timer-arming can be held).
   let dwellArmed = false;
-  // Whether the user dismissed this utterance — the rest of its stream stays hidden.
-  let dismissed = false;
-  // Whether revealed content other than speech is still arriving — the previous reply's end arms no dwell meanwhile.
-  let revealHeld = false;
-  // Whether a turn the user started is still running — the bubble arms no dwell meanwhile.
-  let turnHeld = false;
-  // Whether the backlog shows — the bubble arms no dwell meanwhile.
-  let keptOpen = false;
+  // Whether one of her lines occupies the bubble.
+  const lineOccupies = (): boolean => line.look() !== null && !voiceOnly.isHidden();
+  const lineListeners = new Set<(line: { look: BubbleLook } | null) => void>();
+  let reportedLineLook: BubbleLook | null = null;
+  function syncLine(): void {
+    const next = lineOccupies() ? line.look() : null;
+    if (next === reportedLineLook) return;
+    reportedLineLook = next;
+    const value = next === null ? null : { look: next };
+    for (const listener of lineListeners) listener(value);
+  }
   const shownListeners = new Set<(shown: boolean) => void>();
   const notifyShown = (shown: boolean): void => {
     for (const listener of shownListeners) listener(shown);
@@ -165,6 +172,7 @@ export function createSpeechBubble(
     finished: boolean;
     voiced: boolean;
     voiceHidden: boolean;
+    look: BubbleLook | null;
     pager: BubblePagingSnapshot;
   } | null = null;
 
@@ -238,8 +246,18 @@ export function createSpeechBubble(
     }
   }
 
+  function disarmDwell(): void {
+    clearDwell();
+    dwellArmed = false;
+  }
+
+  function cancelPendingFade(): void {
+    cancelFade?.();
+    cancelFade = null;
+  }
+
   function lineDwell(): number {
-    if (!compact || voiced) return dwell;
+    if (!compact || line.isVoiced()) return dwell;
     const chars = (bubbleText.textContent ?? "").length;
     return Math.max(dwell, (chars / READ_CHARS_PER_SEC) * 1000);
   }
@@ -257,52 +275,48 @@ export function createSpeechBubble(
   }
 
   function finishRecede(): void {
-    clearDwell();
-    dwellArmed = false;
-    speechActive = false;
-    streaming = false;
+    disarmDwell();
+    line.reset();
     voiceOnly.reset();
-    deferred = false;
-    turnHeld = false;
-    keptOpen = false;
     notifyShown(false);
     paging.stop();
     cancelShowFrame();
     clearSpeechActions();
-    if (recede?.enterPill()) return;
-    clearBubbleClasses(bubbleEl);
-    bubbleEl.hidden = true;
-    paging.clear();
-    bubbleQuote.hidden = true;
+    line.endLook();
+    if (!recede?.enterPill()) {
+      clearBubbleClasses(bubbleEl);
+      bubbleEl.hidden = true;
+      paging.clear();
+      bubbleQuote.hidden = true;
+    }
+    syncLine();
   }
 
   const hasRenderedLink = (): boolean => bubbleText.querySelector("a[href]") !== null;
   const revealsVoiceOnly = (): boolean => hasRenderedLink() || paging.isScrollMode();
-  const lineProgress = () => ({ streaming, deferred, turnHeld, revealHeld });
 
   // Keeps the wrapper hidden or in the Backlog pill-only state while Voice only suppresses the reply.
   function enterVoiceHiddenSurface(): void {
     cancelShowFrame();
-    cancelFade?.();
-    cancelFade = null;
-    clearDwell();
-    dwellArmed = false;
-    if (keptOpen || recede?.isHeld()) return;
-    if (recede?.enterPill()) return;
-    clearBubbleClasses(bubbleEl);
-    bubbleEl.hidden = true;
+    cancelPendingFade();
+    disarmDwell();
+    if (!line.isKeptOpen() && !recede?.isHeld() && !recede?.enterPill()) {
+      clearBubbleClasses(bubbleEl);
+      bubbleEl.hidden = true;
+    }
+    syncLine();
   }
 
   function revealVoiceHidden(): void {
-    cancelFade?.();
-    cancelFade = null;
+    cancelPendingFade();
     recede?.reset();
     bubbleEl.hidden = false;
-    bubbleEl.classList.toggle("is-streaming", streaming);
+    bubbleEl.classList.toggle("is-streaming", line.isStreaming());
     paging.remeasure();
     bubbleEl.classList.toggle("is-typing", paging.isTyping());
     showNextFrame();
     notifyShown(true);
+    syncLine();
     scrollBubbleToEnd(true);
     settleIntoDwell();
   }
@@ -350,15 +364,24 @@ export function createSpeechBubble(
     if (opts?.parks === "new") {
       parked = paging.hasText()
         ? {
-            deferred,
-            finished: !streaming,
-            voiced,
+            deferred: line.isDeferred(),
+            finished: !line.isStreaming(),
+            voiced: line.isVoiced(),
             voiceHidden: voiceOnly.isHidden(),
+            look: line.look(),
             pager: paging.snapshot(),
           }
         : null;
     } else if (opts?.parks !== "keep") {
       parked = null;
+    }
+    if (identity !== undefined || opts?.aside === true) {
+      const next = readLook();
+      line.setLook(next);
+      bubbleEl.dataset.look = next;
+    } else {
+      line.endLook();
+      bubbleEl.dataset.look = readLook();
     }
     const alwaysShow =
       identity === undefined || opts?.aside === true || identity.event_name === "greeting";
@@ -367,25 +390,18 @@ export function createSpeechBubble(
       mode: readDisplay(),
       voiceAvailable: isVoiceAvailable(),
     });
-    const wasRecededOpen = Boolean(recede?.isReceded() && keptOpen);
+    const wasRecededOpen = Boolean(recede?.isReceded() && line.isKeptOpen());
     clearDwell();
     // An old hide's fade would drop this line when its transitionend lands; drop it instead.
-    cancelFade?.();
-    cancelFade = null;
+    cancelPendingFade();
     recede?.reset();
     if (wasRecededOpen) notifyShown(false);
-    speechActive = true;
-    streaming = true;
-    deferred = false;
-    voiced = false;
-    dismissed = false;
-    revealHeld = false;
-    keptOpen = false;
+    line.begin();
     bubbleEl.classList.remove("is-held");
     bubbleSr.textContent = "";
     clearSpeechActions();
     paging.begin({ suppress, paused: hovering || focusInside });
-    if (!turnHeld) bubbleQuote.hidden = true;
+    if (!line.isTurnHeld()) bubbleQuote.hidden = true;
     if (suppress) {
       enterVoiceHiddenSurface();
       return;
@@ -394,22 +410,23 @@ export function createSpeechBubble(
     bubbleEl.classList.add("is-streaming", "is-typing");
     showNextFrame();
     notifyShown(true);
+    syncLine();
   }
 
   function restoreSpeech(): void {
     if (parked === null) return;
     const snapshot = parked;
     parked = null;
-    clearDwell();
-    dwellArmed = false;
-    cancelFade?.();
-    cancelFade = null;
+    disarmDwell();
+    cancelPendingFade();
     recede?.reset();
-    speechActive = true;
-    streaming = !snapshot.finished;
-    deferred = snapshot.deferred;
-    voiced = snapshot.voiced;
-    dismissed = false;
+    line.restore({
+      finished: snapshot.finished,
+      deferred: snapshot.deferred,
+      voiced: snapshot.voiced,
+    });
+    line.setLook(snapshot.look);
+    if (snapshot.look !== null) bubbleEl.dataset.look = snapshot.look;
     voiceOnly.beginLine({
       alwaysShow: !snapshot.voiceHidden,
       mode: readDisplay(),
@@ -417,7 +434,7 @@ export function createSpeechBubble(
     });
     bubbleEl.classList.remove("is-streaming", "is-typing");
     bubbleSr.textContent = paging.restore(snapshot.pager, {
-      streaming,
+      streaming: line.isStreaming(),
       paused: hovering || focusInside,
     });
     if (voiceOnly.isHidden()) {
@@ -430,29 +447,26 @@ export function createSpeechBubble(
     paging.recut();
     showNextFrame();
     notifyShown(true);
+    syncLine();
     scrollBubbleToEnd(true);
-    if (!deferred) settleIntoDwell();
+    if (!line.isDeferred()) settleIntoDwell();
   }
 
   function reveal(opts?: { clearSpeech?: boolean }): void {
-    clearDwell();
-    dwellArmed = false;
-    revealHeld = true;
+    disarmDwell();
+    line.holdReveal();
     const wasReceding = recede?.reset() ?? false;
     const clearSpeech = Boolean(cancelFade || wasReceding || opts?.clearSpeech);
     if (clearSpeech) {
       // The fade was about to drop this speech; drop it now so it doesn't return beside the new content.
-      cancelFade?.();
-      cancelFade = null;
+      cancelPendingFade();
       paging.stop();
       paging.clear();
-      speechActive = false;
-      streaming = false;
-      voiced = false;
+      line.dropSpeech(lineOccupies());
       clearSpeechActions();
       bubbleEl.classList.remove("is-streaming");
     }
-    if (!turnHeld) bubbleQuote.hidden = true;
+    if (!line.isTurnHeld()) bubbleQuote.hidden = true;
     if (
       voiceOnly.beginReveal({
         clearSpeech,
@@ -460,26 +474,30 @@ export function createSpeechBubble(
         voiceAvailable: isVoiceAvailable(),
       })
     ) {
+      if (clearSpeech) line.endLook();
       enterVoiceHiddenSurface();
       return;
     }
+    if (!lineOccupies()) bubbleEl.dataset.look = readLook();
     bubbleEl.hidden = false;
     showNextFrame();
     notifyShown(true);
+    syncLine();
   }
 
   function release(hasContent: boolean): void {
-    revealHeld = false;
-    if (turnHeld) return;
+    line.releaseReveal();
+    if (line.isTurnHeld()) return;
     if (voiceOnly.isHidden()) {
-      if (!hasContent && !paging.hasText() && !streaming && !deferred) {
+      if (!hasContent && !paging.hasText() && !line.isStreaming() && !line.isDeferred()) {
+        line.endLook();
         voiceOnly.clearHidden();
         if (!recede?.isReceded()) hideSpeech();
       }
       return;
     }
-    if (bubbleEl.hidden || cancelFade || recede?.isReceding() || deferred) return;
-    if (streaming) return;
+    if (bubbleEl.hidden || cancelFade || recede?.isReceding() || line.isDeferred()) return;
+    if (line.isStreaming()) return;
     if (!hasContent && !paging.hasText()) {
       hideSpeech();
       return;
@@ -488,20 +506,21 @@ export function createSpeechBubble(
   }
 
   function pushSpeech(text: string, identity?: UtteranceIdentity, sentence?: number): void {
-    if (dismissed) return;
-    if (!speechActive) beginSpeech(identity);
+    if (line.isDismissed()) return;
+    if (!line.isActive()) beginSpeech(identity);
     paging.push(text, sentence);
   }
 
   function speechPlayback(event: SentencePlayback): void {
-    if (dismissed || !speechActive) return;
+    if (line.isDismissed() || !line.isActive()) return;
     paging.playback(event);
   }
 
   function endSpeech(opts?: { defer?: boolean }): void {
-    if (dismissed || (!speechActive && recede?.isReceded())) return;
-    if (!speechActive && bubbleEl.hidden && !paging.hasText()) return;
-    streaming = false;
+    if (line.isDismissed() || (!line.isActive() && recede?.isReceded())) return;
+    if (!line.isActive() && bubbleEl.hidden && !paging.hasText()) return;
+    // A deferred line holds the fade until playback ends — finishSpeech() arms the dwell.
+    line.endStream(opts?.defer === true);
     const pin = isPinnedToEnd();
     if (!voiceOnly.isHidden()) {
       bubbleEl.hidden = false;
@@ -509,18 +528,15 @@ export function createSpeechBubble(
     }
     bubbleEl.classList.remove("is-streaming");
     clearDwell();
-    // A deferred line holds the fade until playback ends — finishSpeech() arms the dwell.
-    deferred = opts?.defer === true;
-    const announced = paging.end(deferred);
+    const announced = paging.end(line.isDeferred());
     if (bubbleSr.textContent !== announced) bubbleSr.textContent = announced;
     if (!voiceOnly.isHidden()) scrollBubbleToEnd(pin);
     if (paging.isAllTyped()) settleIntoDwell();
   }
 
   function finishSpeech(outcome?: PlaybackOutcome): void {
-    if (!deferred) return;
-    deferred = false;
-    voiced = outcome?.played === true;
+    if (!line.isDeferred()) return;
+    line.finishPlayback(outcome?.played === true);
     paging.finish();
     const decision = voiceOnly.onFinish(outcome);
     if (decision === "reveal") {
@@ -530,6 +546,7 @@ export function createSpeechBubble(
     if (decision === "keep-hidden") {
       if (bubbleEl.classList.contains("is-visible")) {
         voiceOnly.clearHidden();
+        syncLine();
         settleIntoDwell();
         return;
       }
@@ -553,11 +570,8 @@ export function createSpeechBubble(
     if (
       voiceOnly.isHidden() ||
       hold() ||
-      deferred ||
-      revealHeld ||
-      turnHeld ||
-      keptOpen ||
-      streaming ||
+      line.isInProgress() ||
+      line.isKeptOpen() ||
       paging.isTyping() ||
       !paging.isAllTyped()
     ) {
@@ -568,23 +582,20 @@ export function createSpeechBubble(
   }
 
   function hideSpeech(): void {
-    clearDwell();
-    dwellArmed = false;
+    disarmDwell();
     parked = null;
-    speechActive = false;
-    streaming = false;
+    line.reset();
+    line.endLook();
     voiceOnly.reset();
-    deferred = false;
-    turnHeld = false;
-    keptOpen = false;
     recede?.reset();
     notifyShown(false);
+    syncLine();
     paging.stop();
     cancelShowFrame();
     clearBubbleClasses(bubbleEl);
     if (compact) bubbleEl.classList.add("is-dismissing");
     clearSpeechActions();
-    cancelFade?.();
+    cancelPendingFade();
     cancelFade = afterFadeOut(
       bubbleEl,
       () => {
@@ -601,12 +612,12 @@ export function createSpeechBubble(
   }
 
   function holdForTurn(on: boolean): void {
-    turnHeld = on;
+    if (line.holdTurn(on)) syncLine();
   }
 
   function keepOpen(on: boolean): void {
-    if (keptOpen === on) return;
-    keptOpen = on;
+    if (line.isKeptOpen() === on) return;
+    line.keepOpen(on);
     if (!on) {
       const next = recede?.onBacklogClose() ?? "settle";
       if (next === "stay-receded" || next === "return-to-pill") return;
@@ -617,8 +628,7 @@ export function createSpeechBubble(
       settleIntoDwell();
       return;
     }
-    clearDwell();
-    dwellArmed = false;
+    disarmDwell();
     recede?.onBacklogOpen();
   }
 
@@ -631,8 +641,7 @@ export function createSpeechBubble(
   function showSpeechActions(actions: readonly SpeechAction[]): void {
     const wasShown = actionsShown;
     // The actions hold the bubble — a pending dwell must not drop it under the buttons.
-    clearDwell();
-    dwellArmed = false;
+    disarmDwell();
     if (actions.length > 0) {
       actionsShown = true;
       // A new key remounts the buttons, so a replaced list leaves no focus on the old one.
@@ -669,47 +678,47 @@ export function createSpeechBubble(
   // Hovering or focusing catches a recede mid-fade and pauses dwell on an overflowing bubble.
   function onBubbleEnter(): void {
     hovering = true;
-    paging.setPaused(true);
-    if (recede?.catch(!keptOpen && hasRestorableReply())) {
-      dwellArmed = !streaming && !deferred && !turnHeld && !revealHeld && !hold();
-      return;
-    }
-    if (dwellArmed && bubbleEl.classList.contains("is-scrollable")) clearDwell();
+    onInside();
   }
   function onBubbleLeave(): void {
     hovering = false;
     paging.setPaused(focusInside);
     if (focusInside) return;
-    recede?.releasePointer();
-    if (dwellArmed) armDwell();
+    onOutside();
   }
   function onBubbleFocusIn(): void {
     focusInside = true;
-    paging.setPaused(true);
-    if (recede?.catch(!keptOpen && hasRestorableReply())) {
-      dwellArmed = !streaming && !deferred && !turnHeld && !revealHeld && !hold();
-      return;
-    }
-    if (dwellArmed && bubbleEl.classList.contains("is-scrollable")) clearDwell();
+    onInside();
   }
   function onBubbleFocusOut(event: FocusEvent): void {
     if (bubbleEl.contains(event.relatedTarget as Node | null)) return;
     focusInside = false;
     paging.setPaused(hovering);
     if (hovering) return;
+    onOutside();
+  }
+  function onInside(): void {
+    paging.setPaused(true);
+    if (recede?.catch(!line.isKeptOpen() && hasRestorableReply())) {
+      dwellArmed = !line.isInProgress() && !hold();
+      return;
+    }
+    if (dwellArmed && bubbleEl.classList.contains("is-scrollable")) clearDwell();
+  }
+  function onOutside(): void {
     recede?.releasePointer();
     if (dwellArmed) armDwell();
   }
 
   // A click or Enter/Space on the box completes typing on the shown page or turns an unvoiced typed page.
   function onBoxClick(event: MouseEvent): void {
-    if (!speechActive || (event.target as Element).closest("a, button, details")) return;
+    if (!line.isActive() || (event.target as Element).closest("a, button, details")) return;
     paging.activate();
   }
 
   function onBoxKeyDown(event: KeyboardEvent): void {
     if (event.key !== "Enter" && event.key !== " ") return;
-    if (!speechActive || (event.target as Element).closest("a, button, details")) return;
+    if (!line.isActive() || (event.target as Element).closest("a, button, details")) return;
     event.preventDefault();
     paging.activate();
   }
@@ -719,10 +728,10 @@ export function createSpeechBubble(
     const decision = voiceOnly.onModeChange({
       mode,
       voiceAvailable: isVoiceAvailable(),
-      progress: lineProgress(),
+      progress: line.progress(),
       hasActions: actionsShown,
       hasLinkOrBlock: revealsVoiceOnly(),
-      backlogOpen: keptOpen,
+      backlogOpen: line.isKeptOpen(),
     });
     if (decision === "reveal") {
       revealVoiceHidden();
@@ -739,8 +748,7 @@ export function createSpeechBubble(
         bubbleEl.classList.add("is-visible");
       }
       if (!bubbleEl.hidden && !recede?.isReceded()) {
-        clearDwell();
-        dwellArmed = false;
+        disarmDwell();
         hold();
       }
       return;
@@ -763,7 +771,7 @@ export function createSpeechBubble(
 
   // Dismissal outlives the utterance: the rest of a still-streaming reply must not re-open the bubble.
   function onCloseClick(): void {
-    dismissed = true;
+    line.dismiss();
     hideSpeech();
   }
 
@@ -782,8 +790,7 @@ export function createSpeechBubble(
     paging.dispose();
     clearDwell();
     cancelShowFrame();
-    cancelFade?.();
-    cancelFade = null;
+    cancelPendingFade();
     recede?.dispose();
     clearSpeechActions();
     unsubscribeDisplay();
@@ -813,6 +820,10 @@ export function createSpeechBubble(
     onShown(listener) {
       shownListeners.add(listener);
       return () => shownListeners.delete(listener);
+    },
+    onLineChange(listener) {
+      lineListeners.add(listener);
+      return () => lineListeners.delete(listener);
     },
     liftAboveInput,
     resetPosition,

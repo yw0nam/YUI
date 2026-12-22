@@ -1,0 +1,362 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ArtifactOp, ArtifactPayload } from "../bridge/artifact-bridge";
+import { createArtifactWindowController } from "./artifact-window";
+
+const hoisted = vi.hoisted(() => {
+  const state = {
+    tauri: true,
+    windows: new Map<string, FakeWin>(),
+    failCreate: false,
+    created: [] as Array<Record<string, unknown>>,
+    moveListeners: new Set<() => void>(),
+  };
+  interface FakeWin {
+    label: string;
+    shown: boolean;
+    destroyed: boolean;
+    show: ReturnType<typeof vi.fn>;
+    hide: ReturnType<typeof vi.fn>;
+    destroy: ReturnType<typeof vi.fn>;
+    once: ReturnType<typeof vi.fn>;
+    onMoved: ReturnType<typeof vi.fn>;
+    onResized: ReturnType<typeof vi.fn>;
+    outerPosition: ReturnType<typeof vi.fn>;
+    outerSize: ReturnType<typeof vi.fn>;
+    scaleFactor: ReturnType<typeof vi.fn>;
+  }
+  const makeWin = (label: string): FakeWin => {
+    const win: FakeWin = {
+      label,
+      shown: false,
+      destroyed: false,
+      show: vi.fn(async () => {
+        win.shown = true;
+      }),
+      hide: vi.fn(async () => {
+        win.shown = false;
+      }),
+      destroy: vi.fn(async () => {
+        win.destroyed = true;
+        state.windows.delete(label);
+      }),
+      once: vi.fn(async (_event: string, cb: () => void) => {
+        cb();
+        return () => {};
+      }),
+      onMoved: vi.fn(async (cb: () => void) => {
+        state.moveListeners.add(cb);
+        return () => {
+          state.moveListeners.delete(cb);
+        };
+      }),
+      onResized: vi.fn(async () => () => {}),
+      outerPosition: vi.fn(async () => ({ x: 532, y: 100 })),
+      outerSize: vi.fn(async () => ({ width: 436, height: 476 })),
+      scaleFactor: vi.fn(async () => 1),
+    };
+    return win;
+  };
+  return { state, makeWin };
+});
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: vi.fn(async (cmd: string, payload?: { options?: Record<string, unknown> }) => {
+    if (cmd === "create_app_window") {
+      if (hoisted.state.failCreate) throw new Error("os refused");
+      const opts = payload?.options ?? {};
+      hoisted.state.created.push(opts);
+      const label = String(opts.label ?? "");
+      hoisted.state.windows.set(label, hoisted.makeWin(label));
+      return null;
+    }
+    return { x: 532, y: 100, width: 436, height: 476 };
+  }),
+}));
+
+vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: () => hoisted.makeWin("main"),
+}));
+
+vi.mock("@tauri-apps/api/webviewWindow", () => ({
+  WebviewWindow: {
+    getByLabel: vi.fn(async (label: string) => hoisted.state.windows.get(label) ?? null),
+  },
+}));
+
+function makeBridge() {
+  const sent: ArtifactPayload[] = [];
+  const closes: number[] = [];
+  const enters: Array<{ side: "left" | "right" }> = [];
+  const opListeners = new Set<(op: ArtifactOp) => void>();
+  return {
+    sent,
+    closes,
+    enters,
+    emitOp(op: ArtifactOp) {
+      for (const cb of [...opListeners]) cb(op);
+    },
+    bridge: {
+      emitShow: vi.fn((_target: string, payload: ArtifactPayload) => {
+        sent.push(payload);
+      }),
+      emitEnter: vi.fn((_target: string, side: "left" | "right") => {
+        enters.push({ side });
+      }),
+      emitClose: vi.fn((_target: string, generation: number) => {
+        closes.push(generation);
+      }),
+      onOp: (cb: (op: ArtifactOp) => void) => {
+        opListeners.add(cb);
+        return () => opListeners.delete(cb);
+      },
+    },
+  };
+}
+
+describe("createArtifactWindowController", () => {
+  beforeEach(async () => {
+    hoisted.state.tauri = true;
+    hoisted.state.windows.clear();
+    hoisted.state.failCreate = false;
+    hoisted.state.created.length = 0;
+    hoisted.state.moveListeners.clear();
+    vi.stubGlobal("__TAURI_INTERNALS__", {});
+    vi.useFakeTimers();
+    await Promise.all([
+      import("@tauri-apps/api/core"),
+      import("@tauri-apps/api/window"),
+      import("@tauri-apps/api/webviewWindow"),
+    ]);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("opens non-always-on-top, waits for presented ack, and reports shown/updated", async () => {
+    const b = makeBridge();
+    const openUrl = vi.fn(async () => {});
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      rect: async () => ({ x: 532, y: 100, width: 436, height: 476, side: "right" }),
+      bridge: b.bridge,
+      openUrl,
+    });
+
+    const flush = async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    const first = ctrl.show({ title: "Doc", kind: "markdown", content: "# Hi" });
+    await flush();
+    b.emitOp({ op: "ready" });
+    await flush();
+    const p1 = b.sent[0];
+    expect(hoisted.state.created[0]).toMatchObject({
+      label: "artifact",
+      url: "artifact.html",
+      alwaysOnTop: false,
+      focus: false,
+    });
+    expect(p1).toBeDefined();
+    b.emitOp({ op: "presented", generation: p1.generation, version: p1.version });
+    expect(await first).toEqual({ id: p1.id, updated: false });
+
+    const second = ctrl.show({
+      artifact_id: p1.id,
+      title: "Doc v2",
+      kind: "markdown",
+      content: "# Updated",
+    });
+    await flush();
+    const p2 = b.sent[1];
+    expect(p2.updated).toBe(true);
+    expect(p2.version).toBeGreaterThan(p1.version);
+    b.emitOp({ op: "presented", generation: p2.generation, version: p2.version });
+    expect(await second).toEqual({ id: p1.id, updated: true });
+    ctrl.dispose();
+  });
+
+  it("validates open_link strictly against the active generation's https allowlist", async () => {
+    const b = makeBridge();
+    const openUrl = vi.fn(async () => {});
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      rect: async () => ({ x: 532, y: 100, width: 436, height: 476, side: "right" }),
+      bridge: b.bridge,
+      openUrl,
+    });
+
+    const flush = async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    const p = ctrl.show({
+      title: "Links",
+      kind: "markdown",
+      content: "[good](https://example.com/ok) [bad](http://example.com/no)",
+    });
+    await flush();
+    b.emitOp({ op: "ready" });
+    await flush();
+    const shown = b.sent[0];
+    expect(shown).toBeDefined();
+    b.emitOp({ op: "presented", generation: shown.generation, version: shown.version });
+    await p;
+
+    const goodId = shown.links[0]?.id;
+    expect(shown.links).toHaveLength(1);
+    expect(shown.links[0]?.url).toBe("https://example.com/ok");
+
+    b.emitOp({
+      op: "open_link",
+      generation: shown.generation + 9,
+      version: shown.version,
+      linkId: goodId,
+    });
+    b.emitOp({
+      op: "open_link",
+      generation: shown.generation,
+      version: shown.version,
+      linkId: "unknown",
+    });
+    expect(openUrl).not.toHaveBeenCalled();
+
+    b.emitOp({
+      op: "open_link",
+      generation: shown.generation,
+      version: shown.version,
+      linkId: goodId,
+    });
+    expect(openUrl).toHaveBeenCalledExactlyOnceWith("https://example.com/ok");
+    ctrl.dispose();
+  });
+
+  it("returns error on create failure without leaking an open state", async () => {
+    hoisted.state.failCreate = true;
+    const b = makeBridge();
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      rect: async () => ({ x: 0, y: 0, width: 436, height: 476, side: "right" }),
+      bridge: b.bridge,
+      openUrl: vi.fn(),
+    });
+    expect(await ctrl.show({ title: "Fail", kind: "text", content: "oops" })).toEqual({
+      error: "couldn't open artifact window",
+    });
+    expect(ctrl.isOpen()).toBe(false);
+    ctrl.dispose();
+  });
+
+  it("ignores delayed close destruction from an older generation after reopening", async () => {
+    const b = makeBridge();
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      rect: async () => ({ x: 0, y: 0, width: 436, height: 476, side: "right" }),
+      bridge: b.bridge,
+      openUrl: vi.fn(),
+    });
+    const flush = async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    const first = ctrl.show({ title: "First", kind: "text", content: "one" });
+    await flush();
+    b.emitOp({ op: "ready" });
+    await flush();
+    const p1 = b.sent[0];
+    expect(hoisted.state.created[0]).toMatchObject({
+      label: "artifact",
+      url: "artifact.html",
+      alwaysOnTop: false,
+      focus: false,
+    });
+    expect(p1).toBeDefined();
+    b.emitOp({ op: "presented", generation: p1.generation, version: p1.version });
+    await first;
+
+    // Start close exit, then immediately reopen before EXIT_MS passes.
+    b.emitOp({ op: "close", generation: p1.generation });
+    const second = ctrl.reopen();
+    await flush();
+    const p2 = b.sent[1];
+    b.emitOp({ op: "presented", generation: p2.generation, version: p2.version });
+    await second;
+
+    await vi.advanceTimersByTimeAsync(500);
+    expect(ctrl.isOpen()).toBe(true);
+    ctrl.dispose();
+  });
+
+  it("restores a sheet presented while away when step aside resumes", async () => {
+    const b = makeBridge();
+    let hidden = true;
+    const awayListeners = new Set<(h: boolean) => void>();
+    const states: Array<{ last: { id: string; title: string } | null; open: boolean }> = [];
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      rect: async () => ({ x: 0, y: 0, width: 436, height: 476, side: "right" }),
+      bridge: b.bridge,
+      openUrl: vi.fn(),
+      away: {
+        get: () => hidden,
+        subscribe: (cb) => {
+          awayListeners.add(cb);
+          return () => awayListeners.delete(cb);
+        },
+      },
+    });
+    ctrl.onState((s) => states.push(s));
+
+    const p = ctrl.show({ title: "While Away", kind: "text", content: "secret note" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    const payload = b.sent[0];
+    b.emitOp({ op: "presented", generation: payload.generation, version: payload.version });
+    expect(await p).toEqual({ id: payload.id, updated: false });
+    expect(ctrl.isOpen()).toBe(false);
+
+    // Resume from Step aside: native win.show() runs and emits enter.
+    hidden = false;
+    for (const cb of [...awayListeners]) cb(false);
+    await vi.advanceTimersByTimeAsync(0);
+    const win = hoisted.state.windows.get("artifact");
+    expect(win?.show).toHaveBeenCalledTimes(1);
+    expect(b.enters).toHaveLength(1);
+    expect(ctrl.isOpen()).toBe(true);
+    ctrl.dispose();
+  });
+
+  it("preserves an already-open sheet on update timeout and reports supersession clearly", async () => {
+    const b = makeBridge();
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      rect: async () => ({ x: 0, y: 0, width: 436, height: 476, side: "right" }),
+      bridge: b.bridge,
+      openUrl: vi.fn(),
+    });
+    const first = ctrl.show({ title: "One", kind: "text", content: "one" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    const p1 = b.sent[0];
+    b.emitOp({ op: "presented", generation: p1.generation, version: p1.version });
+    await first;
+
+    const slow = ctrl.show({ artifact_id: p1.id, title: "Two", kind: "text", content: "two" });
+    await vi.advanceTimersByTimeAsync(5_001);
+    expect(await slow).toEqual({ error: "artifact update timed out" });
+    expect(ctrl.isOpen()).toBe(true);
+
+    const a = ctrl.show({ artifact_id: p1.id, title: "A", kind: "text", content: "a" });
+    const c = ctrl.show({ artifact_id: p1.id, title: "B", kind: "text", content: "b" });
+    expect(await a).toEqual({ error: "superseded by a newer artifact" });
+    await vi.advanceTimersByTimeAsync(0);
+    const latest = b.sent.at(-1)!;
+    b.emitOp({ op: "presented", generation: latest.generation, version: latest.version });
+    expect(await c).toEqual({ id: p1.id, updated: true });
+
+    ctrl.clearHistory();
+    expect(await ctrl.reopen()).toEqual({ error: "no recent artifact" });
+    ctrl.dispose();
+  });
+});

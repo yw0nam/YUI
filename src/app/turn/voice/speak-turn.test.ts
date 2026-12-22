@@ -3,6 +3,7 @@ import type { FillerPool } from "../../../config/validators/filler";
 import type { FillerLoop } from "../../../io/voice/filler/filler-loop";
 import { fillerPool } from "../../../io/voice/filler/filler-test-helpers";
 import type { SpeechPlayback } from "../../../io/voice/tts/speech-playback";
+import { createFaceLeases } from "../../../renderer/expression/face-leases";
 import { createSpeakTurn } from "./speak-turn";
 
 function createFakes() {
@@ -52,13 +53,20 @@ beforeEach(() => {
   mocks = createFakes();
 });
 
-function setup(over: { isStrolling?: () => boolean } = {}) {
+function setup(
+  over: { isStrolling?: () => boolean; faces?: ReturnType<typeof createFaceLeases> } = {},
+) {
   let pools: FillerPool = fillerPool({ first: ["first"], repeat: ["repeat"] });
   let bargeIn = false;
   const renderer = { playMotion: vi.fn() };
   const endStateMotion = vi.fn();
   const onBargeIn = vi.fn();
   const onSpeechActive = vi.fn();
+  const lease = { release: vi.fn(), releaseAfterHold: vi.fn() };
+  const showFaceBeneath = vi.fn((signal: { id: "thinking" }) =>
+    over.faces ? over.faces.showBeneath(signal) : lease,
+  );
+  const setAttentionPhase = vi.fn();
   const voice = createSpeakTurn({
     ...mocks,
     getPools: () => pools,
@@ -68,6 +76,8 @@ function setup(over: { isStrolling?: () => boolean } = {}) {
     bargeInEnabled: () => bargeIn,
     onBargeIn,
     onSpeechActive,
+    showFaceBeneath,
+    setAttentionPhase,
   });
   return {
     voice,
@@ -75,6 +85,9 @@ function setup(over: { isStrolling?: () => boolean } = {}) {
     endStateMotion,
     onBargeIn,
     onSpeechActive,
+    lease,
+    showFaceBeneath,
+    setAttentionPhase,
     setPools: (next: FillerPool) => {
       pools = next;
     },
@@ -300,6 +313,20 @@ describe("speakTurn", () => {
     expect(mocks.speechPlayback.interrupt).toHaveBeenCalledWith({ muteCurrentTurn: true });
   });
 
+  it("bargeIn() interrupts active playback even when barge-in is disabled", () => {
+    const state = setup();
+    state.voice.turnOutput.delta("여기 있어.", { turn_id: "7", event_name: "user.text_submitted" });
+    state.voice.turnOutput.end();
+    expect(mocks.speechPlayback.hasOutstandingSpeech()).toBe(true);
+
+    state.voice.bargeIn();
+
+    expect(mocks.speechPlayback.interrupt).toHaveBeenCalledWith({ muteCurrentTurn: true });
+    expect(state.onBargeIn).toHaveBeenCalledOnce();
+    expect(mocks.fillerLoop.stop).toHaveBeenCalledOnce();
+    expect(state.onSpeechActive).not.toHaveBeenCalled();
+  });
+
   it("reports the start of a voice turn even with barge-in off", () => {
     const state = setup();
 
@@ -363,5 +390,126 @@ describe("speakTurn", () => {
     ].map((fn) => fn.mock.invocationCallOrder[0]!);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(mocks.speechPlayback.interrupt).toHaveBeenCalledWith({ muteCurrentTurn: true });
+  });
+});
+
+describe("speakTurn — waiting attention and the resting thinking face", () => {
+  function waitOf(voice: ReturnType<typeof setup>["voice"]) {
+    expect(typeof voice.turnOutput.waitingStart).toBe("function");
+    return {
+      start: (turnId: number) => voice.turnOutput.waitingStart(turnId),
+      end: (turnId: number) => voice.turnOutput.waitingEnd(turnId),
+    };
+  }
+
+  it("holds the waiting attention and leases one thinking face for the reply wait, giving both back on end", () => {
+    const { voice, showFaceBeneath, setAttentionPhase, lease } = setup();
+    const wait = waitOf(voice);
+
+    wait.start(1);
+    expect(setAttentionPhase.mock.calls).toEqual([["waiting", true]]);
+    expect(showFaceBeneath).toHaveBeenCalledExactlyOnceWith({ id: "thinking" });
+
+    wait.end(1);
+    expect(setAttentionPhase.mock.calls).toEqual([
+      ["waiting", true],
+      ["waiting", false],
+    ]);
+    expect(lease.release).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the held face when a newer reply wait supersedes the current one", () => {
+    const { voice, showFaceBeneath, lease } = setup();
+    const wait = waitOf(voice);
+
+    wait.start(1);
+    wait.start(2);
+
+    expect(showFaceBeneath).toHaveBeenCalledOnce();
+    wait.end(2);
+    expect(lease.release).toHaveBeenCalledOnce();
+  });
+
+  it("ignores a superseded reply wait's late end, keeping the face and waiting attention", () => {
+    const { voice, showFaceBeneath, setAttentionPhase, lease } = setup();
+    const wait = waitOf(voice);
+
+    wait.start(1);
+    wait.start(2);
+    expect(showFaceBeneath).toHaveBeenCalledOnce();
+    setAttentionPhase.mockClear();
+
+    wait.end(1);
+
+    expect(lease.release).not.toHaveBeenCalled();
+    expect(setAttentionPhase).not.toHaveBeenCalled();
+  });
+
+  it("releases the thinking face after holdMotion(false) when a filler turn ends", () => {
+    const { voice, lease } = setup();
+    const wait = waitOf(voice);
+
+    wait.start(1);
+    voice.turnOutput.thinkingStart(1);
+    voice.turnOutput.thinkingEnd(1);
+    wait.end(1);
+
+    expect(lease.release).toHaveBeenCalledOnce();
+    const unheld =
+      mocks.speechPlayback.holdMotion.mock.invocationCallOrder[
+        mocks.speechPlayback.holdMotion.mock.calls.findIndex((call) => call[0] === false)
+      ]!;
+    expect(unheld).toBeLessThan(lease.release.mock.invocationCallOrder[0]!);
+  });
+
+  it("shows the thinking face for the rest of a wait that started under a held face", () => {
+    const shown: string[] = [];
+    const faces = createFaceLeases({
+      crossfade: {
+        setEmotion: (signal) => {
+          shown.push(signal.id);
+          return "base";
+        },
+        step: () => {},
+        sampleAt: () => ({ nonLid: {}, lids: {}, gate: 1, comp: 0 }),
+        setRegistry: () => {},
+        canResolveEmotion: () => true,
+        onVrmLoaded: () => {},
+        reset: () => {},
+        isFading: () => false,
+      },
+    });
+    const { voice } = setup({ faces });
+    const wait = waitOf(voice);
+    const happy = faces.show({ id: "happy" });
+
+    wait.start(1);
+    expect(shown).toEqual(["happy"]);
+
+    happy.release();
+    expect(shown).toEqual(["happy", "thinking"]);
+
+    wait.end(1);
+    expect(shown).toEqual(["happy", "thinking", "neutral"]);
+  });
+
+  it("holds waiting attention and the face without filler lines or thinking body motion when no filler runs", () => {
+    const { voice, renderer, showFaceBeneath, setAttentionPhase, lease, setPools } = setup();
+    const wait = waitOf(voice);
+    setPools(fillerPool());
+
+    wait.start(1);
+    expect(setAttentionPhase.mock.calls).toEqual([["waiting", true]]);
+    expect(showFaceBeneath).toHaveBeenCalledExactlyOnceWith({ id: "thinking" });
+    expect(mocks.fillerLoop.start).not.toHaveBeenCalled();
+    expect(mocks.speechPlayback.holdMotion).not.toHaveBeenCalled();
+    expect(renderer.playMotion).not.toHaveBeenCalled();
+
+    wait.end(1);
+    expect(lease.release).toHaveBeenCalledOnce();
+    expect(setAttentionPhase.mock.calls).toEqual([
+      ["waiting", true],
+      ["waiting", false],
+    ]);
   });
 });

@@ -59,6 +59,8 @@ describe("createSettingsStores", () => {
       "cameraSettings",
       "gazeSettings",
       "toolPanelsSettings",
+      "reactionMarksSettings",
+      "mouthTapeSettings",
       "dominantHandSettings",
       "climbSettings",
       "fallSettings",
@@ -72,6 +74,9 @@ describe("createSettingsStores", () => {
       "unifiedChatSwitch",
       "lastTogetherSettings",
       "contextWordingSettings",
+      "playfulReactionsSettings",
+      "excludedAppsSettings",
+      "pushToTalkSettings",
     ]);
   });
 
@@ -88,6 +93,8 @@ describe("createSettingsStores", () => {
     ["sttSettings", "yui.stt", false, true],
     ["gazeSettings", "yui.gaze", true, false],
     ["toolPanelsSettings", "yui.tool-panels", true, false],
+    ["reactionMarksSettings", "yui.reaction-marks", true, false],
+    ["mouthTapeSettings", "yui.mouth-tape", true, false],
     ["climbSettings", "yui.climb", true, false],
     ["fallSettings", "yui.fall", true, false],
     ["entranceSettings", "yui.entrance", true, false],
@@ -136,6 +143,43 @@ describe("createSettingsStores", () => {
     expect(localStorage.getItem("yui.step-aside-presentations")).toBe(
       JSON.stringify({ enabled: false }),
     );
+    localStorage.clear();
+  });
+
+  it("binds playfulReactionsSettings to yui.playful-reactions, on by default", () => {
+    localStorage.clear();
+    const store = createSettingsStores().playfulReactionsSettings;
+
+    expect(store.get()).toEqual({ enabled: true });
+    store.setEnabled(false);
+    expect(localStorage.getItem("yui.playful-reactions")).toBe(JSON.stringify({ enabled: false }));
+    localStorage.clear();
+  });
+
+  it("binds excludedAppsSettings to yui.excluded-apps, empty by default", () => {
+    localStorage.clear();
+    const store = createSettingsStores().excludedAppsSettings;
+
+    expect(store.get()).toEqual([]);
+    store.add(" Slack ");
+    expect(store.get()).toEqual(["Slack"]);
+    expect(JSON.parse(localStorage.getItem("yui.excluded-apps") ?? "null")).toEqual(["Slack"]);
+    localStorage.clear();
+  });
+
+  it("broadcasts the playful reactions switch and excluded-apps list across windows", () => {
+    localStorage.clear();
+    const settingsWindow = createSettingsStores();
+    const otherWindow = createSettingsStores();
+    expect(broadcastSyncStores(otherWindow)).toContain(otherWindow.playfulReactionsSettings);
+    expect(broadcastSyncStores(otherWindow)).toContain(otherWindow.excludedAppsSettings);
+
+    otherWindow.playfulReactionsSettings.setEnabled(false);
+    otherWindow.excludedAppsSettings.add("Blender");
+    for (const store of reloadSyncStores(settingsWindow)) store.reloadFromStorage();
+
+    expect(settingsWindow.playfulReactionsSettings.get()).toEqual({ enabled: false });
+    expect(settingsWindow.excludedAppsSettings.get()).toEqual(["Blender"]);
     localStorage.clear();
   });
 

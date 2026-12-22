@@ -52,6 +52,7 @@ import {
   type VoiceSpeakerIo,
   wireAvatarSelection,
   wireSpeakerSelection,
+  wireVrmSelection,
 } from "./wire-avatar";
 
 class TestIrodoriAdapter extends IrodoriAdapter {
@@ -879,6 +880,7 @@ describe("wireSpeakerSelection — openai", () => {
     const provider = createTtsProvider({
       getEndpoints: () => OPENAI,
       getActiveSpeaker: () => speakerSelection.getActive(),
+      getServerVoiceSchema: () => undefined,
       selectFetch: async () => undefined,
     });
     expect(provider.isReady()).toBe(true);
@@ -918,6 +920,7 @@ describe("wireSpeakerSelection — openai", () => {
     const provider = createTtsProvider({
       getEndpoints: () => eps,
       getActiveSpeaker: () => speakerSelection.getActive(),
+      getServerVoiceSchema: () => undefined,
       selectFetch: async () => fetchMock as unknown as typeof fetch,
     });
     await provider.synth("hi");
@@ -1075,6 +1078,7 @@ describe("applyAvatarConfig — face hold", () => {
         tap: { touch_emotion_hold_ms: 4321 },
         framing: {},
         gaze: {},
+        attention: {},
         hit_test: { alpha_threshold: 0.4 },
         available: [],
         vrm_url: "/vrms/x.vrm",
@@ -1088,11 +1092,87 @@ describe("applyAvatarConfig — face hold", () => {
         setFaceHoldMs,
         setFraming: vi.fn(),
         setGaze: vi.fn(),
+        setAttention: vi.fn(),
         setHitTestThreshold: vi.fn(),
       } as never,
       vrmSelection: { setManifest: vi.fn() },
     });
 
     expect(setFaceHoldMs).toHaveBeenCalledExactlyOnceWith(4321);
+  });
+
+  it("sets attention from avatar.attention", () => {
+    const setAttention = vi.fn();
+    const attention = { composing_roll_deg: 5 };
+    const cfg = {
+      emotionRegistry: {},
+      avatar: {
+        tap: { touch_emotion_hold_ms: 4321 },
+        framing: {},
+        gaze: {},
+        attention,
+        hit_test: { alpha_threshold: 0.4 },
+        available: [],
+        vrm_url: "/vrms/x.vrm",
+      },
+    } as unknown as AppConfig;
+
+    applyAvatarConfig({
+      cfg,
+      renderer: {
+        setEmotionRegistry: vi.fn(),
+        setFaceHoldMs: vi.fn(),
+        setFraming: vi.fn(),
+        setGaze: vi.fn(),
+        setAttention,
+        setHitTestThreshold: vi.fn(),
+      } as never,
+      vrmSelection: { setManifest: vi.fn() },
+    });
+
+    expect(setAttention).toHaveBeenCalledExactlyOnceWith(attention);
+  });
+});
+
+describe("wireVrmSelection — onVrmLoaded", () => {
+  it("announces each finished VRM load, and not a failed one", async () => {
+    const loadVRM = vi
+      .fn()
+      .mockResolvedValueOnce({ metaName: null })
+      .mockRejectedValueOnce(new Error("bad vrm"));
+    const wired = wireVrmSelection({
+      renderer: { loadVRM } as never,
+      log: noopLog,
+      broadcastSettings: () => {},
+    });
+    const heard = vi.fn();
+    const subscribe = (wired as unknown as { onVrmLoaded?: (cb: () => void) => void }).onVrmLoaded;
+    subscribe?.(heard);
+
+    await wired.loadVrmSerialized("/vrms/AvatarSample_A.vrm");
+    expect(heard).toHaveBeenCalledTimes(1);
+
+    await expect(wired.loadVrmSerialized("/vrms/broken.vrm")).rejects.toThrow("bad vrm");
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("wireVrmSelection — a throwing onVrmLoaded listener", () => {
+  it("does not reject the load or skip the next listener", async () => {
+    const wired = wireVrmSelection({
+      renderer: { loadVRM: vi.fn(async () => ({ metaName: null })) } as never,
+      log: noopLog,
+      broadcastSettings: () => {},
+    });
+    const second = vi.fn();
+    wired.onVrmLoaded(() => {
+      throw new Error("boom");
+    });
+    wired.onVrmLoaded(second);
+
+    await expect(wired.loadVrmSerialized("/vrms/AvatarSample_A.vrm")).resolves.toEqual({
+      metaName: null,
+    });
+    expect(second).toHaveBeenCalledOnce();
   });
 });

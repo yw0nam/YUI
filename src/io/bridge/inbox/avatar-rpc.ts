@@ -7,7 +7,7 @@
  * it is safe in browser / test environments without the runtime.
  */
 
-import type { Posture } from "../../../contract";
+import type { OutputState, StateBodySnapshot } from "../../../contract";
 import { createLogger } from "../../../logger";
 import { isTauri } from "../../../tauri-env";
 import type { PerchTargets } from "../../window/geometry/perch";
@@ -37,19 +37,10 @@ export interface AvatarRpcRequest {
   params?: unknown;
 }
 
-/** Pet window origin in screen points, plus the monitor holding it. */
-export interface AvatarPosition {
-  x: number;
-  y: number;
-  monitor: number | null;
-}
-
-/** `GET /avatar/state` answer. `position`/`vrm` are null when the client cannot currently tell. */
+/** `GET /avatar/state` answer: the snapshot's body and output only, with private facts left off loopback HTTP. */
 export interface AvatarState {
-  position: AvatarPosition | null;
-  posture: Posture;
-  vrm: { id: string; label: string } | null;
-  moving: boolean;
+  body: StateBodySnapshot;
+  output: OutputState;
 }
 
 /** `GET /avatar/perch-targets` answer. */

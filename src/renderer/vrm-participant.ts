@@ -70,6 +70,14 @@ interface VrmParticipantSubControllers {
   grounding: VrmParticipant;
   /** Places tool panels, applies arm IK bone offsets, and sets the panel gaze target before gaze runs. */
   toolPanels: VrmParticipant;
+  /** Places the single Reaction mark mesh after tool panels issue Puzzled mark intents. */
+  reactionMarks: VrmParticipant;
+  /** Places the held Quit pill mesh and emits its clip beats after tool panels run. */
+  heldPill: VrmParticipant;
+  /** Places the held Notepad mesh, plays its clips, and advances its fade. */
+  heldNotepad: VrmParticipant;
+  /** Shows the Mouth tape mesh on her head bone and advances its fade. */
+  mouthTape: VrmParticipant;
   /** Pins both middle fingers to the canvas bottom while the launch entrance grips. */
   bottomEdgeIk: VrmParticipant;
   gaze: CursorGaze;
@@ -89,7 +97,21 @@ interface VrmParticipantSubControllers {
  * `(v) => pins.onVrmLoaded(v)`) is safe.
  */
 export function buildVrmParticipants(deps: VrmParticipantSubControllers): VrmParticipant[] {
-  const { pins, grounding, toolPanels, bottomEdgeIk, gaze, emotion, faces, mouth, camera } = deps;
+  const {
+    pins,
+    grounding,
+    toolPanels,
+    reactionMarks,
+    heldPill,
+    heldNotepad,
+    mouthTape,
+    bottomEdgeIk,
+    gaze,
+    emotion,
+    faces,
+    mouth,
+    camera,
+  } = deps;
 
   const pinsParticipant: VrmParticipant = {
     onVrmLoaded: pins.onVrmLoaded,
@@ -120,6 +142,10 @@ export function buildVrmParticipants(deps: VrmParticipantSubControllers): VrmPar
     pinsParticipant,
     grounding,
     toolPanels,
+    reactionMarks,
+    heldPill,
+    heldNotepad,
+    mouthTape,
     bottomEdgeIk,
     gazeParticipant,
     emotionParticipant,

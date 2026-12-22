@@ -1,7 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { isInstantReplyTurn, isUserActivity, mentionOf, sendIdOf, waitClassOf } from "./classify";
+import {
+  classify,
+  isInstantReplyTurn,
+  isUserActivity,
+  mentionOf,
+  sendIdOf,
+  waitClassOf,
+} from "./classify";
 
 const env = (payload: Record<string, unknown> | undefined) => ({ payload });
+
+describe("classify", () => {
+  it("routes user.tap_spam to tier 1", () => {
+    expect(classify({ source: "os_event_watcher", event_name: "user.tap_spam", ts: 0 })).toEqual({
+      tier: 1,
+      target: "tier1",
+    });
+  });
+});
 
 describe("sendIdOf", () => {
   it.each([
@@ -65,5 +81,20 @@ describe("isInstantReplyTurn — a dropped fall", () => {
         payload: { by_user: byUser },
       }),
     ).toBe(true);
+  });
+});
+
+describe("isInstantReplyTurn — playful UI", () => {
+  it.each([
+    ["proactive.ui_quit_cancelled", true],
+    ["proactive.ui_resisted", false],
+  ] as const)("reads %s as an instant reply: %s", (eventName, instant) => {
+    expect(
+      isInstantReplyTurn({
+        source: "os_event_watcher",
+        event_name: eventName,
+        payload: {},
+      }),
+    ).toBe(instant);
   });
 });

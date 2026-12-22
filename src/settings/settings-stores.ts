@@ -72,6 +72,10 @@ import {
   localStorageStore,
   type PersistedStorage,
 } from "./persisted-store";
+import {
+  createExcludedAppsSettings,
+  localStorageExcludedAppsStorage,
+} from "./playful/excluded-apps-settings";
 import { createLastTogetherSettings } from "./presence/last-together-settings";
 import { createRelationsSwitch } from "./relations/relations-switch";
 import { createRestSettings, localStorageRestStorage } from "./rest/rest-settings";
@@ -85,6 +89,10 @@ import {
 } from "./threads/thread-turns-settings";
 import { createUnifiedChatSwitch } from "./unified/unified-chat-switch";
 import { createFillerSettings, localStorageFillerStorage } from "./voice/filler-settings";
+import {
+  createPushToTalkSettings,
+  localStoragePushToTalkStorage,
+} from "./voice/push-to-talk-settings";
 import { createReadingsSettings, localStorageReadingsStorage } from "./voice/readings-settings";
 import {
   createTtsParamsSettings,
@@ -235,6 +243,14 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   const toolPanelsSettings = createFlagSettings(true, {
     storage: localStorageStore("yui.tool-panels"),
   });
+  // Reaction marks on/off. Default ON. Device-wide: every pet window follows one switch.
+  const reactionMarksSettings = createFlagSettings(true, {
+    storage: localStorageStore("yui.reaction-marks"),
+  });
+  // Mouth tape on/off. Default ON. Device-wide: every pet window follows one switch.
+  const mouthTapeSettings = createFlagSettings(true, {
+    storage: localStorageStore("yui.mouth-tape"),
+  });
   // Per character: the hand she works tool panels with.
   const dominantHandSettings = createDominantHandSettings({
     storage: localStorageStore("yui.dominant-hand"),
@@ -268,6 +284,18 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   // Device-wide overrides for editable client_context line wording; Developer Tools writes, pet windows read.
   const contextWordingSettings = createContextWordingSettings({
     storage: localStorageContextWordingStorage(),
+  });
+  // Device-wide Playful reactions switch (menu resistance and control reactions). Default ON.
+  const playfulReactionsSettings = createFlagSettings(true, {
+    storage: localStorageStore("yui.playful-reactions"),
+  });
+  // Device-wide excluded apps: playful reactions pause while any of these is frontmost.
+  const excludedAppsSettings = createExcludedAppsSettings({
+    storage: localStorageExcludedAppsStorage(),
+  });
+  // Device-wide push-to-talk shortcut: null = bundled value applies, "" = off.
+  const pushToTalkSettings = createPushToTalkSettings({
+    storage: localStoragePushToTalkStorage(),
   });
 
   return {
@@ -310,6 +338,8 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     cameraSettings,
     gazeSettings,
     toolPanelsSettings,
+    reactionMarksSettings,
+    mouthTapeSettings,
     dominantHandSettings,
     climbSettings,
     fallSettings,
@@ -323,6 +353,9 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     unifiedChatSwitch,
     lastTogetherSettings,
     contextWordingSettings,
+    playfulReactionsSettings,
+    excludedAppsSettings,
+    pushToTalkSettings,
   };
 }
 
@@ -378,6 +411,8 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   cameraSettings: "broadcast",
   gazeSettings: "broadcast",
   toolPanelsSettings: "broadcast",
+  reactionMarksSettings: "broadcast",
+  mouthTapeSettings: "broadcast",
   dominantHandSettings: "broadcast",
   climbSettings: "broadcast",
   fallSettings: "broadcast",
@@ -391,6 +426,9 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   unifiedChatSwitch: "broadcast",
   lastTogetherSettings: "local",
   contextWordingSettings: "broadcast",
+  playfulReactionsSettings: "broadcast",
+  excludedAppsSettings: "broadcast",
+  pushToTalkSettings: "broadcast",
 };
 
 /** Stores that reload on a remote signal — the `storage` event and a bridge settings-changed alike. */

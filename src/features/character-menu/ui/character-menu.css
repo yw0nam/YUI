@@ -6,6 +6,10 @@
 }
 
 .yui-cmenu {
+  --yui-cmenu-resist-dur: 320ms;
+  /* Match the hand-over and crossfade of src/renderer/held-pill/presentation.ts. */
+  --yui-cmenu-flight-dur: 180ms;
+  --yui-cmenu-fade-dur: 80ms;
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -55,7 +59,9 @@
   text-align: left;
   cursor: pointer;
   pointer-events: auto;
-  transition: background-color var(--yui-dur-fast) var(--yui-ease);
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    opacity var(--yui-dur) var(--yui-ease);
 }
 
 /* The hover wash fades over the fill, so the tint never snaps in; it sits behind the pill's text
@@ -119,6 +125,83 @@
 
 .yui-cmenu__pill.is-danger {
   color: var(--yui-danger);
+}
+
+/* Quit's dashed slot while she holds the pill: the same element, keeping the pill's fill so the
+   label reads over any desktop behind the window, with a dashed Amber edge and no shadow. */
+.yui-cmenu__pill.is-slot {
+  justify-content: center;
+  padding: 0 14px;
+  border: 1.5px dashed var(--yui-accent);
+  box-shadow: none;
+  text-align: center;
+}
+
+/* Inactive pills dim to 50% while she holds Quit. */
+.yui-cmenu__pill.is-dim {
+  opacity: 0.5;
+  pointer-events: none;
+  cursor: default;
+}
+
+.yui-cmenu__pill.is-dim::before {
+  display: none;
+}
+
+/* Transparent Quit? target placed over the pill her scene draws. */
+.yui-cmenu__held {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: var(--yui-radius-pill);
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.yui-cmenu__held::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--yui-hover);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-cmenu__held:hover::before {
+    opacity: 1;
+  }
+}
+
+.yui-cmenu__held:focus {
+  outline: none;
+}
+
+.yui-cmenu__held:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: 2px;
+}
+
+/* Label-only Quit pill flying between its slot and her hands on transform and opacity only. */
+.yui-cmenu__flying {
+  position: absolute;
+  padding: 0 14px;
+  pointer-events: none;
+  cursor: default;
+  transform-origin: center;
+  transition:
+    transform var(--yui-cmenu-flight-dur) var(--yui-ease),
+    opacity var(--yui-cmenu-fade-dur) var(--yui-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-cmenu__flying {
+    transition: opacity var(--yui-cmenu-fade-dur) var(--yui-ease);
+  }
 }
 
 .yui-cmenu__on {
@@ -243,8 +326,66 @@
   transition-duration: var(--yui-dur-fast);
 }
 
+@keyframes yui-cmenu-resist-left {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  28% {
+    transform: translate3d(-20px, -2px, 0) rotate(-2.5deg);
+  }
+  58% {
+    transform: translate3d(5px, 0, 0) rotate(0.8deg);
+  }
+  80% {
+    transform: translate3d(-3px, 0, 0) rotate(-0.3deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes yui-cmenu-resist-right {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  28% {
+    transform: translate3d(20px, -2px, 0) rotate(2.5deg);
+  }
+  58% {
+    transform: translate3d(-5px, 0, 0) rotate(-0.8deg);
+  }
+  80% {
+    transform: translate3d(3px, 0, 0) rotate(0.3deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+.yui-cmenu__sr-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Under reduced motion the same states only fade. */
 @media (prefers-reduced-motion: no-preference) {
+  .yui-cmenu__col--left .yui-cmenu__pill.is-resisted {
+    animation: yui-cmenu-resist-left var(--yui-cmenu-resist-dur) cubic-bezier(0.22, 1, 0.36, 1) 1
+      both;
+  }
+
+  .yui-cmenu__col--right .yui-cmenu__pill.is-resisted {
+    animation: yui-cmenu-resist-right var(--yui-cmenu-resist-dur) cubic-bezier(0.22, 1, 0.36, 1) 1
+      both;
+  }
+
   .yui-cmenu__col.is-out {
     transform: scale(0.92);
   }

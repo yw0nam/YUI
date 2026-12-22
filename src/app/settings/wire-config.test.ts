@@ -30,6 +30,7 @@ function emptyStores() {
     chatKeySettings: fakeKeyStore(),
     sttKeySettings: fakeKeyStore(),
     ttsKeySettings: fakeKeyStore(),
+    pushToTalkSettings: { get: () => null },
     createStore: (opts?: { secrets?: unknown }) =>
       ({
         get: () => CFG,
@@ -150,10 +151,11 @@ describe("createPetConfig", () => {
 const RELOAD_CFG = {
   endpoints: { chat_api: "sse", chat_instructions: "hi" },
   guardrails: { attachments: { max_count: 2, max_mb: 8 } },
-  hotkeys: { summon_global: "Alt+Space" },
+  hotkeys: { summon_global: "Alt+Space", push_to_talk: "Alt+Shift+Space" },
   avatar: {
     framing: { zoom: 1 },
     gaze: { on: true },
+    attention: { composing_roll_deg: 5 },
     hit_test: { alpha_threshold: 0.4 },
     available: [],
     vrm_url: "/vrms/x.vrm",
@@ -188,15 +190,18 @@ describe("wireConfigReload", () => {
         setEmotionRegistry: vi.fn(() => void calls.push("setEmotionRegistry")),
         setFraming: vi.fn(() => void calls.push("setFraming")),
         setGaze: vi.fn(() => void calls.push("setGaze")),
+        setAttention: vi.fn(() => void calls.push("setAttention")),
         setHitTestThreshold: vi.fn(() => void calls.push("setHitTestThreshold")),
         setFaceHoldMs: vi.fn(() => void calls.push("setFaceHoldMs")),
       },
       surfaces: { setAttachmentLimits: vi.fn(() => void calls.push("setAttachmentLimits")) },
       ambient: { setConfig: vi.fn((_knobs: unknown) => void calls.push("ambient.setConfig")) },
       getGuardrails: vi.fn(() => ({ tier2_max: 9 })),
+      getPushToTalk: (): string => "Alt+Shift+Space",
       configured: {
         guardrails: { setConfig: vi.fn(() => void calls.push("guardrails.setConfig")) },
         summonHotkey: { apply: vi.fn(() => void calls.push("summonHotkey.apply")) },
+        pushToTalk: { apply: vi.fn(() => void calls.push("pushToTalk.apply")) },
         vocabulary: { onConfigChange: vi.fn(() => void calls.push("vocabulary.onConfigChange")) },
       },
       vrm: {
@@ -226,7 +231,7 @@ describe("wireConfigReload", () => {
       ["emotionRegistry", ["setEmotionRegistry", "vocabulary.onConfigChange"]],
       ["motions", ["vocabulary.onConfigChange"]],
       ["guardrails", ["guardrails.setConfig", "setAttachmentLimits", "vocabulary.onConfigChange"]],
-      ["hotkeys", ["summonHotkey.apply", "vocabulary.onConfigChange"]],
+      ["hotkeys", ["summonHotkey.apply", "pushToTalk.apply", "vocabulary.onConfigChange"]],
       ["endpoints", ["vocabulary.onConfigChange"]],
       [
         "avatar",
@@ -235,6 +240,7 @@ describe("wireConfigReload", () => {
           "setFaceHoldMs",
           "setFraming",
           "setGaze",
+          "setAttention",
           "ambient.setConfig",
           "setHitTestThreshold",
           "setManifest",
@@ -249,8 +255,35 @@ describe("wireConfigReload", () => {
       if (section === "avatar") {
         expect(deps.ambient.setConfig).toHaveBeenCalledOnce();
         expect(deps.ambient.setConfig.mock.calls[0]?.[0]).toBe(RELOAD_CFG.avatar.liveliness);
+        expect(deps.renderer.setAttention).toHaveBeenCalledExactlyOnceWith(
+          RELOAD_CFG.avatar.attention,
+        );
       }
     }
+  });
+
+  it("a hotkeys reload applies the stored push-to-talk shortcut over the bundled one", () => {
+    const cfg = {
+      ...CFG,
+      hotkeys: { summon_global: "Alt+Space", push_to_talk: "Alt+Shift+Space" },
+    } as unknown as AppConfig;
+    const pet = createPetConfig({
+      ...emptyStores(),
+      createStore: (opts?: { secrets?: unknown }) =>
+        ({
+          get: () => cfg,
+          load: async () => cfg,
+          secrets: opts?.secrets,
+        }) as unknown as ConfigStore,
+      pushToTalkSettings: { get: () => "Ctrl+Shift+K" },
+      log: { warn: vi.fn() },
+    });
+    const { deps, listeners } = reloadDeps();
+    deps.getPushToTalk = pet.getPushToTalk;
+
+    listeners[0]!(RELOAD_CFG, new Set(["hotkeys"]));
+
+    expect(deps.configured.pushToTalk.apply).toHaveBeenCalledExactlyOnceWith("Ctrl+Shift+K");
   });
 
   it("sections with no reload wiring reach only the vocabulary", () => {

@@ -1,10 +1,15 @@
-/** The Motion page: the mouth gain, then the motion switch rows. */
+/** The Motion page: the mouth gain, the motion switch rows, then Playful reactions and excluded apps. */
 
+import { clsx } from "clsx";
+import { useSyncExternalStore } from "react";
 import type { Logger } from "../../../../logger";
+import { t } from "../../../../ui/i18n";
+import { SectionHead } from "../sections/section-head/section-head";
 import { StoreSwitchRow } from "../switches/store-switch-row";
 import type { GainPreview } from "./gain/gain-preview";
 import { GainRow } from "./gain/gain-row";
 import type { MotionPorts } from "./motion-ports";
+import { ExcludedAppsGroup } from "./playful/excluded-apps-group";
 
 export interface MotionPageViewProps {
   ports: MotionPorts;
@@ -16,7 +21,11 @@ export interface MotionPageViewProps {
   revision: number;
 }
 
-export function MotionPageView({ ports, preview, log, windows }: MotionPageViewProps) {
+export function MotionPageView({ ports, preview, log, windows, revision }: MotionPageViewProps) {
+  const playfulOn = useSyncExternalStore(
+    ports.playfulReactions.subscribe,
+    () => ports.playfulReactions.get().enabled,
+  );
   return (
     <>
       <GainRow lipsync={ports.lipsync} preview={preview} log={log} />
@@ -41,6 +50,17 @@ export function MotionPageView({ ports, preview, log, windows }: MotionPageViewP
               ariaKey="toolPanels.aria"
               store={ports.toolPanels}
               logKey="tool_panels_toggle"
+              log={log}
+            />
+          ) : null}
+          {ports.reactionMarks ? (
+            <StoreSwitchRow
+              className="yui-reaction-marks-switch"
+              labelKey="reactionMarks.label"
+              subKey="reactionMarks.sub"
+              ariaKey="reactionMarks.aria"
+              store={ports.reactionMarks}
+              logKey="reaction_marks_toggle"
               log={log}
             />
           ) : null}
@@ -98,6 +118,37 @@ export function MotionPageView({ ports, preview, log, windows }: MotionPageViewP
             />
           ) : null}
         </div>
+      </div>
+      <div className="yui-sec">
+        <SectionHead title={t("playful.section")} />
+        <div className="yui-group">
+          <StoreSwitchRow
+            className="yui-playful-switch"
+            labelKey="playful.label"
+            subKey="playful.sub"
+            ariaKey="playful.aria"
+            store={ports.playfulReactions}
+            logKey="playful_reactions_toggle"
+            log={log}
+          />
+        </div>
+        <div className={clsx("yui-group", "yui-mouth-tape-group", !playfulOn && "is-dim")}>
+          <StoreSwitchRow
+            className="yui-mouth-tape-switch"
+            labelKey="mouthTape.label"
+            subKey="mouthTape.sub"
+            ariaKey="mouthTape.aria"
+            store={ports.mouthTape}
+            logKey="mouth_tape_toggle"
+            log={log}
+          />
+        </div>
+        <ExcludedAppsGroup
+          excludedApps={ports.excludedApps}
+          listOpenApps={ports.listOpenApps}
+          revision={revision}
+          dimmed={!playfulOn}
+        />
       </div>
     </>
   );

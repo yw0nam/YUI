@@ -7,12 +7,7 @@
  * upsertVoice: multipart POST /v1/audio/voices, falling back to PUT /v1/audio/voices/{id} on 409.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const { fetchReferenceClip } = vi.hoisted(() => ({
-  fetchReferenceClip: vi.fn<(refUrl: string, opts?: unknown) => Promise<Blob>>(),
-}));
-vi.mock("./reference-clip", () => ({ fetchReferenceClip }));
+import { describe, expect, it, vi } from "vitest";
 
 import {
   deleteVoice,
@@ -23,6 +18,7 @@ import {
 } from "./tts-voices";
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
+type FetchMock = ReturnType<typeof vi.fn<FetchFn>>;
 
 const BASE_URL = "http://localhost:8092";
 const noopLog = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
@@ -42,9 +38,20 @@ function errorResponse(status: number, body?: unknown): Response {
   } as unknown as Response;
 }
 
-beforeEach(() => {
-  fetchReferenceClip.mockReset().mockResolvedValue(new Blob(["clip"]));
-});
+function clipResponse(): Response {
+  return { ok: true, status: 200, blob: async () => new Blob(["clip"]) } as unknown as Response;
+}
+
+/** Serves the reference-clip GET from the clip response and every method call from `respond`. */
+function clipFetch(
+  respond: (url: string, init?: RequestInit) => Response | Promise<Response>,
+): FetchMock {
+  return vi.fn<FetchFn>(async (url, init) => (init?.method ? respond(url, init) : clipResponse()));
+}
+
+function uploadCalls(fetchMock: FetchMock) {
+  return fetchMock.mock.calls.filter(([, init]) => init?.method !== undefined);
+}
 
 describe("listVoices", () => {
   it("GETs {baseUrl}/v1/audio/voices and returns data[].id", async () => {
@@ -178,12 +185,10 @@ describe("listVoices", () => {
 });
 
 describe("upsertVoice", () => {
-  const REF_URL = "asset://localhost/app-data/references/myvoice/clip.wav";
+  const REF_URL = "http://localhost:1420/app-data/references/myvoice/clip.wav";
 
   it("POSTs the clip as multipart file + voice_id", async () => {
-    const fetchMock = vi.fn<FetchFn>(
-      async () => ({ ok: true, status: 201 }) as unknown as Response,
-    );
+    const fetchMock = clipFetch(async () => ({ ok: true, status: 201 }) as unknown as Response);
 
     await upsertVoice({
       baseUrl: BASE_URL,
@@ -192,9 +197,11 @@ describe("upsertVoice", () => {
       fetch: fetchMock as unknown as typeof fetch,
     });
 
-    expect(fetchReferenceClip).toHaveBeenCalledWith(REF_URL, expect.anything());
-    expect(fetchMock).toHaveBeenCalledOnce();
-    const [url, init] = fetchMock.mock.calls[0];
+    expect(fetchMock.mock.calls[0][0]).toBe(REF_URL);
+    expect(fetchMock.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
+    const uploads = uploadCalls(fetchMock);
+    expect(uploads).toHaveLength(1);
+    const [url, init] = uploads[0];
     expect(url).toBe("http://localhost:8092/v1/audio/voices");
     expect(init?.method).toBe("POST");
     const form = init?.body as FormData;
@@ -204,26 +211,27 @@ describe("upsertVoice", () => {
 
   // The server validates the uploaded filename's extension, so it must follow the imported clip.
   it("derives the upload filename extension from the reference clip", async () => {
-    const fetchMock = vi.fn<FetchFn>(
-      async () => ({ ok: true, status: 201 }) as unknown as Response,
-    );
+    const refUrl = "http://localhost:1420/app-data/references/myvoice/clip.flac";
+    const fetchMock = clipFetch(async () => ({ ok: true, status: 201 }) as unknown as Response);
 
     await upsertVoice({
       baseUrl: BASE_URL,
       id: "myvoice",
-      refUrl: "asset://localhost/app-data/references/myvoice/clip.flac",
+      refUrl,
       fetch: fetchMock as unknown as typeof fetch,
     });
 
-    const form = fetchMock.mock.calls[0][1]?.body as FormData;
+    expect(fetchMock.mock.calls[0][0]).toBe(refUrl);
+    const form = uploadCalls(fetchMock)[0][1]?.body as FormData;
     expect((form.get("file") as File).name).toBe("myvoice.flac");
   });
 
   it("falls back to PUT /v1/audio/voices/{id} when the POST reports 409", async () => {
-    const fetchMock = vi
-      .fn<FetchFn>()
-      .mockResolvedValueOnce(errorResponse(409, { error: { message: "voice exists" } }))
-      .mockResolvedValueOnce({ ok: true, status: 200 } as unknown as Response);
+    const fetchMock = clipFetch(async (_url, init) =>
+      init?.method === "POST"
+        ? errorResponse(409, { error: { message: "voice exists" } })
+        : ({ ok: true, status: 200 } as unknown as Response),
+    );
 
     await upsertVoice({
       baseUrl: BASE_URL,
@@ -232,15 +240,16 @@ describe("upsertVoice", () => {
       fetch: fetchMock as unknown as typeof fetch,
     });
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    const [url, init] = fetchMock.mock.calls[1];
+    const uploads = uploadCalls(fetchMock);
+    expect(uploads).toHaveLength(2);
+    const [url, init] = uploads[1];
     expect(url).toBe(`http://localhost:8092/v1/audio/voices/${encodeURIComponent("ナツメ")}`);
     expect(init?.method).toBe("PUT");
     expect((init?.body as FormData).get("file")).toBeInstanceOf(File);
   });
 
   it("throws with the server's error message when the POST fails for another reason", async () => {
-    const fetchMock = vi.fn<FetchFn>(async () =>
+    const fetchMock = clipFetch(async () =>
       errorResponse(415, { error: { message: "unsupported audio type" } }),
     );
 
@@ -252,14 +261,15 @@ describe("upsertVoice", () => {
         fetch: fetchMock as unknown as typeof fetch,
       }),
     ).rejects.toThrow(/415.*unsupported audio type/);
-    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(uploadCalls(fetchMock)).toHaveLength(1);
   });
 
   it("throws when the PUT fallback also fails", async () => {
-    const fetchMock = vi
-      .fn<FetchFn>()
-      .mockResolvedValueOnce(errorResponse(409))
-      .mockResolvedValueOnce(errorResponse(404, { error: { message: "voice not found" } }));
+    const fetchMock = clipFetch(async (_url, init) =>
+      init?.method === "POST"
+        ? errorResponse(409)
+        : errorResponse(404, { error: { message: "voice not found" } }),
+    );
 
     await expect(
       upsertVoice({
@@ -272,7 +282,7 @@ describe("upsertVoice", () => {
   });
 
   it("throws with the status alone when the error body is not JSON", async () => {
-    const fetchMock = vi.fn<FetchFn>(async () => errorResponse(500));
+    const fetchMock = clipFetch(async () => errorResponse(500));
 
     await expect(
       upsertVoice({
@@ -285,10 +295,11 @@ describe("upsertVoice", () => {
   });
 
   it("sends Authorization: Bearer on both the POST and the PUT fallback", async () => {
-    const fetchMock = vi
-      .fn<FetchFn>()
-      .mockResolvedValueOnce(errorResponse(409))
-      .mockResolvedValueOnce({ ok: true, status: 200 } as unknown as Response);
+    const fetchMock = clipFetch(async (_url, init) =>
+      init?.method === "POST"
+        ? errorResponse(409)
+        : ({ ok: true, status: 200 } as unknown as Response),
+    );
 
     await upsertVoice({
       baseUrl: BASE_URL,
@@ -298,7 +309,9 @@ describe("upsertVoice", () => {
       getApiKey: async () => "sk-tts",
     });
 
-    for (const call of fetchMock.mock.calls) {
+    const uploads = uploadCalls(fetchMock);
+    expect(uploads).toHaveLength(2);
+    for (const call of uploads) {
       const headers = call[1]?.headers as Record<string, string>;
       expect(headers.Authorization).toBe("Bearer sk-tts");
     }
@@ -321,7 +334,7 @@ describe("upsertVoice", () => {
   it("rejects with the upload timeout when the server never answers the POST", async () => {
     vi.useFakeTimers();
     try {
-      const fetchMock = vi.fn<FetchFn>(() => new Promise(() => {}));
+      const fetchMock = clipFetch(() => new Promise<Response>(() => {}));
 
       const pending = upsertVoice({
         baseUrl: BASE_URL,
@@ -335,15 +348,18 @@ describe("upsertVoice", () => {
       });
       await vi.advanceTimersByTimeAsync(VOICE_UPLOAD_TIMEOUT_MS + 10);
       await assertion;
-      expect(fetchMock.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
+      const uploads = uploadCalls(fetchMock);
+      expect(uploads).toHaveLength(1);
+      expect(uploads[0][1]?.signal).toBeInstanceOf(AbortSignal);
     } finally {
       vi.useRealTimers();
     }
   });
 
   it("propagates a reference-clip read failure", async () => {
-    fetchReferenceClip.mockRejectedValue(new Error("reference clip fetch failed (HTTP 404)"));
-    const fetchMock = vi.fn<FetchFn>();
+    const fetchMock = vi.fn<FetchFn>(
+      async () => ({ ok: false, status: 404 }) as unknown as Response,
+    );
 
     await expect(
       upsertVoice({
@@ -353,7 +369,7 @@ describe("upsertVoice", () => {
         fetch: fetchMock as unknown as typeof fetch,
       }),
     ).rejects.toThrow(/reference clip fetch failed/);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([REF_URL]);
   });
 });
 

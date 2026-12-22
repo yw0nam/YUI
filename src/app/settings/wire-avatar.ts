@@ -21,6 +21,7 @@ import {
   localStorageSpeakerEndpointStorage,
   localStorageSpeakerStorage,
   localStorageUserSpeakerStorage,
+  NO_VOICE_ID,
   nextRevision,
   type SpeakerOption,
   type UserSpeakerOption,
@@ -44,6 +45,10 @@ import {
   type VoiceListOutcome,
   wireVoiceListAutoRefresh,
 } from "../../io/voice/voices/voice-list-refresh";
+import {
+  createVoiceSchemaStore,
+  type VoiceSchemaStore,
+} from "../../io/voice/voices/voice-schema-store";
 import type { Logger } from "../../logger";
 import type { Renderer, VrmLoadResult } from "../../renderer";
 import { type EndpointOverrides, mergeEndpoints } from "../../settings/backend/endpoints-settings";
@@ -62,6 +67,8 @@ export function wireVrmSelection(deps: {
   loadVrmSerialized: (url: string) => Promise<VrmLoadResult>;
   swapVrm: (option: { id: string; url: string }) => Promise<void>;
   importVrm: () => Promise<void>;
+  /** Subscribes to each finished serialized VRM load; returns an unsubscribe function. */
+  onVrmLoaded: (cb: () => void) => () => void;
 } {
   const { renderer, log, broadcastSettings } = deps;
   // VRM selection store + swap. The pet window is renderer-backed: commit the store
@@ -77,11 +84,21 @@ export function wireVrmSelection(deps: {
   // pass through this chain. loadVRM is not re-entrant safe, so serialize it while
   // still propagating failures to the caller.
   let vrmSwap: Promise<unknown> = Promise.resolve();
+  const vrmLoadedListeners = new Set<() => void>();
   function loadVrmSerialized(url: string): Promise<VrmLoadResult> {
     // Resolve the logical path (/vrms/*.vrm) to a runtime URL — dev passthrough, Tauri bundled-resource absolute URL.
     const next = vrmSwap.then(async () => renderer.loadVRM(await resolveAssetUrl(url)));
     vrmSwap = next.catch(() => {}); // keep the chain alive even on failure,
-    return next; // but propagate the reject only to this caller.
+    return next.then((result) => {
+      for (const listener of [...vrmLoadedListeners]) {
+        try {
+          listener();
+        } catch (err) {
+          log.error("vrm_loaded_listener", { error: String(err) });
+        }
+      }
+      return result;
+    }); // and propagate the reject only to this caller.
   }
   // Commit the store only on load success. On failure the await throws → store not committed (UI shows error + auto-recovers).
   const swapVrm = async (option: { id: string; url: string }): Promise<void> => {
@@ -113,7 +130,16 @@ export function wireVrmSelection(deps: {
   };
   // Announce cross-window so the VRM picked in this window reflects in the settings-window UI (loop guard lives in broadcastSettings).
   vrmSelection.subscribe(broadcastSettings);
-  return { vrmSelection, loadVrmSerialized, swapVrm, importVrm };
+  return {
+    vrmSelection,
+    loadVrmSerialized,
+    swapVrm,
+    importVrm,
+    onVrmLoaded(cb) {
+      vrmLoadedListeners.add(cb);
+      return () => vrmLoadedListeners.delete(cb);
+    },
+  };
 }
 
 /**
@@ -188,6 +214,8 @@ export function wireSpeakerSelection(deps: {
   canPasteVoiceId: () => boolean;
   /** Moves imported voices whose id the TTS server rejects to an ASCII id. */
   migrateVoiceIds: () => Promise<void>;
+  /** This window's snapshot of the selected model's server-discovered voice schema. */
+  voiceSchemaStore: VoiceSchemaStore;
 } {
   const { getEndpoints, getApiKey, log, broadcastSettings } = deps;
   const io = deps.io ?? defaultVoiceIo;
@@ -196,7 +224,7 @@ export function wireSpeakerSelection(deps: {
   // the panel is needed early. After config loads, refreshVoiceList injects the server-reported
   // voice list and default.
   const speakerSelection = createSpeakerSelection({
-    defaultValue: "",
+    defaultValue: NO_VOICE_ID,
     storage: localStorageSpeakerStorage(),
     userStorage: localStorageUserSpeakerStorage(),
     endpointStorage: localStorageSpeakerEndpointStorage(),
@@ -284,6 +312,7 @@ export function wireSpeakerSelection(deps: {
   };
   // Announce cross-window so the speaker picked in this window reflects in the settings-window UI.
   speakerSelection.subscribe(broadcastSettings);
+  const voiceSchemaStore = createVoiceSchemaStore();
   // A fresh server with no voices yields a genuinely empty available[] — expected, not an error
   // (selection-store then has nothing to select).
   const refreshVoiceList = createVoiceListRefresh({
@@ -292,6 +321,7 @@ export function wireSpeakerSelection(deps: {
     speakerSelection,
     reuploadUserVoice: refreshSpeaker,
     adapters,
+    voiceSchemaStore,
     log,
   });
   const checkTtsServer = createTtsServerCheck({
@@ -314,6 +344,7 @@ export function wireSpeakerSelection(deps: {
     canManageVoices,
     canReuploadVoices,
     canPasteVoiceId,
+    voiceSchemaStore,
     migrateVoiceIds: () =>
       migrateUserVoiceIds({
         speakerSelection,
@@ -373,12 +404,17 @@ export function wireAvatarSelection(deps: {
   return { vrm, speaker };
 }
 
-/** Applies the avatar's face, framing, gaze, hit test and VRM manifest; motions live in wire-motion-catalog. */
+/** Applies the avatar's face, framing, gaze, attention, hit test and VRM manifest; motions live in wire-motion-catalog. */
 export function applyAvatarConfig(deps: {
   cfg: AppConfig;
   renderer: Pick<
     Renderer,
-    "setEmotionRegistry" | "setFaceHoldMs" | "setFraming" | "setGaze" | "setHitTestThreshold"
+    | "setEmotionRegistry"
+    | "setFaceHoldMs"
+    | "setFraming"
+    | "setGaze"
+    | "setAttention"
+    | "setHitTestThreshold"
   >;
   vrmSelection: Pick<ReturnType<typeof createVrmSelection>, "setManifest">;
 }): void {
@@ -387,6 +423,7 @@ export function applyAvatarConfig(deps: {
   renderer.setFaceHoldMs(cfg.avatar.tap.touch_emotion_hold_ms);
   renderer.setFraming(cfg.avatar.framing);
   renderer.setGaze(cfg.avatar.gaze);
+  renderer.setAttention(cfg.avatar.attention);
   renderer.setHitTestThreshold(cfg.avatar.hit_test.alpha_threshold);
   vrmSelection.setManifest({
     available: cfg.avatar.available,

@@ -55,15 +55,21 @@ The Voice page's **Voice tuning** section (`src/features/quick-controls/ui/voice
 
 ## 4. Declare the voice schema
 
-`voiceSchema({ model })` returns the `VoiceSchema` the provider and model accept. It returns `null` when they take no per-sentence direction, which is also the default. A provider with no direction leaves this method out.
+`voiceSchema({ model?, serverVoiceSchema? })` returns the `VoiceSchema` the provider and model accept, or `null` when they take no per-sentence direction. The base method returns `serverVoiceSchema`, the schema the voice list refresh stored for the live provider and model, or `null` when none is stored.
+
+A provider whose schema is fixed overrides `voiceSchema`, as Irodori, Fish and OpenAI do. Style-Bert-VITS2 does not override it: its schema comes from the server.
+
+The voice list refresh stores the `voiceSchema` from `listVoices` in `voiceSchemaStore` (`src/io/voice/voices/voice-schema-store.ts`), keyed by `voiceSchemaScopeKey`. Synthesis reads the stored schema for the live scope as `serverVoiceSchema`.
 
 A schema is one object with `properties`, `required` and `additionalProperties: false`. A property is a string with an optional `maxLength` and `enum`, or an array of enum strings with an optional `maxItems`. Each property carries a `description`.
 
-The rules of the subset are in [`client-context.md` § Voice schema](../reference/client-context.md#voice-schema). The base `voiceSpec()` adds the `voice_spec_id`, so the adapter never computes it. The `generate_express` tool definition carries the schema, and the WebSocket `hello` and `vocabulary` frames carry `voice_schema` and `voice_spec_id`.
+The rules of the subset are in [`client-context.md` § Voice schema](../reference/client-context.md#voice-schema). The public `voiceSpec({ model, serverVoiceSchema })` adds the `voice_spec_id`, so the adapter never computes it. The `generate_express` tool definition carries the schema, and the WebSocket `hello` and `vocabulary` frames carry `voice_schema` and `voice_spec_id`.
 
 ## 5. List and change voices
 
-`listVoices` is required. It returns `{ kind: "ok", voices: VoiceEntry[] }`, or a `ServerFailure` from `src/io/http/server-check.ts`. `VoiceEntry`, `VoicesRequestOptions` and `UpsertVoiceOptions` are in `src/io/voice/voices/tts-voices.ts`, beside the vendor HTTP modules the adapters call.
+`listVoices` is required. It returns `{ kind: "ok", voices: VoiceEntry[], voiceSchema?: VoiceSchema }`, or a `ServerFailure` from `src/io/http/server-check.ts`. `VoiceEntry`, `VoicesRequestOptions` and `UpsertVoiceOptions` are in `src/io/voice/voices/tts-voices.ts`, beside the vendor HTTP modules the adapters call.
+
+`voiceSchema` is optional: return it when the server reports the listed model's voice direction. Style-Bert-VITS2 returns its `style2id` enum.
 
 Optional members:
 
@@ -86,9 +92,11 @@ No Tauri capability changes: the app's fetch permission (`cors-fetch:default` in
 
 The tests live in `src/io/voice/tts-providers/tts-provider-adapter.test.ts`. Add a `describe` block for the provider and call `TTS_ADAPTERS.<id>.synthesize` over a fake `fetch`. Assert the URL, the headers and the parsed JSON body, as the Irodori and Fish blocks do.
 
-Add one row to the `voiceSpec` table: the provider, its snapshot, and the schema as a literal object with `expect.any(String)` for each `description`. The row checks the id's hex shape. A provider that declares no schema gets its own case, as OpenAI's `tts-1` does.
+Add one row to the `voiceSpec` table: the provider, its snapshot (`{ model, serverVoiceSchema }`), and the schema as a literal object with `expect.any(String)` for each `description`. The row checks the id's hex shape. A provider that declares no schema gets its own case, as OpenAI's `tts-1` does.
 
-`tts-adapters.test.ts` covers `listVoices` and `checkHealth` over a fake `fetch`. Run these gates before you open the PR:
+The public seams for the schema are `voiceSpec`, `TTS_ADAPTERS.<id>.synthesize` (a `serverVoiceSchema` on the target), `createVoiceSchemaStore()` with `createVoiceListRefresh({ voiceSchemaStore })`, `wireVocabulary({ voiceSchemaStore })`, and `createTtsProvider({ getServerVoiceSchema })`. Test through these, not the internals.
+
+`tts-adapters.test.ts` covers `listVoices`, including its `voiceSchema`, and `checkHealth` over a fake `fetch`. Run these gates before you open the PR:
 
 ```bash
 pnpm vitest run --project unit src/io/voice/tts-providers

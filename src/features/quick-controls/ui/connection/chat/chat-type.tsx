@@ -3,7 +3,8 @@
  * shows the short one, and a description line under the row.
  */
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { clsx } from "clsx";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CHAT_APIS, type ChatApi } from "../../../../../contract";
 import { Select } from "../../../../../ui/controls/select";
 import { t } from "../../../../../ui/i18n";
@@ -16,19 +17,20 @@ export const chatTypeName = (api: ChatApi): string => t(`svc.chat_name_${api}`);
 export function ChatTypeRow({ api, onPick }: { api: ChatApi; onPick(api: ChatApi): void }) {
   const desc = t(`svc.chat_desc_${api}`);
   const descRef = useRef<HTMLParagraphElement>(null);
+  const [swapping, setSwapping] = useState(false);
   const shown = useRef(desc);
 
   // A changed description fades in; the first one does not.
   useLayoutEffect(() => {
     if (shown.current === desc) return;
     shown.current = desc;
-    descRef.current?.classList.add("is-swapping");
+    setSwapping(true);
   }, [desc]);
 
   useEffect(() => {
     const el = descRef.current;
     if (!el) return;
-    const settle = () => el.classList.remove("is-swapping");
+    const settle = () => setSwapping(false);
     el.addEventListener("animationend", settle);
     return () => el.removeEventListener("animationend", settle);
   }, []);
@@ -44,7 +46,11 @@ export function ChatTypeRow({ api, onPick }: { api: ChatApi; onPick(api: ChatApi
         valueLabel={chatTypeName}
         onValueChange={onPick}
       />
-      <p className="yui-chat-type__desc" aria-live="polite" ref={descRef}>
+      <p
+        className={clsx("yui-chat-type__desc", swapping && "is-swapping")}
+        aria-live="polite"
+        ref={descRef}
+      >
         {desc}
       </p>
     </SelectRow>

@@ -28,8 +28,7 @@ describe("loadConfig — happy path", () => {
     // Validation is shape-preserving: what the file declares is what the section holds.
     expect(cfg.avatar).toEqual(avatarFixture());
     expect(cfg.emotionRegistry.happy).toEqual({
-      vrm_expression: "happy",
-      fallback: "neutral",
+      candidates: [{ keys: { happy: 1 }, blink: "allow" }],
     });
     // emotion_tts_prefix is removed — AppConfig must not contain this key.
     expect("emotionTtsPrefix" in cfg).toBe(false);
@@ -364,7 +363,7 @@ describe("loadConfig — validation failures throw ConfigError", () => {
   it("emotion_registry: fails on a key outside the contract enum (a typo fails loud)", async () => {
     await expectConfigError(
       loadWith(CONFIG_FILES.emotionRegistry, {
-        hapy: { vrm_expression: "happy", fallback: "neutral" }, // typo
+        hapy: { candidates: [{ keys: { happy: 1 } }] }, // typo
       }),
       "emotion_registry.json",
     );
@@ -435,6 +434,7 @@ function goodFillerPool(overrides: Record<string, unknown> = {}): Record<string,
     ask_allow_interject: ["あ、これ許可してくれる?"],
     ask_choose_interject: ["あ、どれにする?"],
     resume: ["えっと、続きね。"],
+    quit_confirm: ["もう行っちゃうの?"],
     ...overrides,
   };
 }
@@ -546,6 +546,7 @@ describe("loadConfig — filler (accept)", () => {
           ask_allow_interject: [],
           ask_choose_interject: [],
           resume: [],
+          quit_confirm: [],
         }),
       },
     };
@@ -564,6 +565,7 @@ describe("loadConfig — filler (accept)", () => {
       ask_allow_interject: [],
       ask_choose_interject: [],
       resume: [],
+      quit_confirm: [],
     });
   });
 });

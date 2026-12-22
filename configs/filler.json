@@ -22,7 +22,8 @@
       "ask_choose": ["どれにする?", "一つ選んでくれる?", "どっちがいい?"],
       "ask_allow_interject": ["あ、そうだ、これ許可してくれる?", "ちょっと待って、これだけ見てくれる?", "あ、これ、お願いしていい?"],
       "ask_choose_interject": ["あ、ごめん、これ選んでくれる?", "その前に、これどっちがいい?", "あ、そうだ、一つ選んでくれる?"],
-      "resume": ["えっと、どこまで話したっけ…あ、そうだ!", "それで、続きなんだけど。", "じゃあ、話の続きね。"]
+      "resume": ["えっと、どこまで話したっけ…あ、そうだ!", "それで、続きなんだけど。", "じゃあ、話の続きね。"],
+      "quit_confirm": ["もう行っちゃうの?", "待って、本当に行くの?", "今じゃなきゃだめ?"]
     },
     "en": {
       "first": ["Let me think...", "Hmm..."],
@@ -41,7 +42,8 @@
       "ask_choose": ["Which one do you want?", "Can you pick one?", "Your call. Which one?"],
       "ask_allow_interject": ["Oh, wait, can you allow this first?", "Hold on, this one needs your okay.", "Oh, right, mind if I go ahead?"],
       "ask_choose_interject": ["Oh, hang on, can you pick one?", "Before that, which one do you want?", "Oh, right, your call on this."],
-      "resume": ["Now where was I... ah, right!", "So, back to what I was saying.", "Right, let me pick that up again."]
+      "resume": ["Now where was I... ah, right!", "So, back to what I was saying.", "Right, let me pick that up again."],
+      "quit_confirm": ["You're leaving already?", "Wait, are you really going?", "Do you have to go now?"]
     },
     "ko": {
       "first": ["음…", "그건…"],
@@ -60,7 +62,8 @@
       "ask_choose": ["골라 줄래?", "어느 쪽이 좋아?", "하나만 골라 줘."],
       "ask_allow_interject": ["아 그런데, 이거부터 허락해 줄래?", "잠깐, 이것부터 봐 줘.", "아 맞다, 이거 허락해 줘."],
       "ask_choose_interject": ["아 잠깐, 이것 좀 골라 줄래?", "그 전에, 이거 하나만 골라 줘.", "아 맞다, 어느 쪽으로 할까?"],
-      "resume": ["어디까지 말했더라…? 아, 맞다!", "그래서, 하던 말 마저 할게.", "자, 이제 다시."]
+      "resume": ["어디까지 말했더라…? 아, 맞다!", "그래서, 하던 말 마저 할게.", "자, 이제 다시."],
+      "quit_confirm": ["벌써 가려고?", "잠깐, 정말 갈 거야?", "지금 꼭 가야 해?"]
     }
   }
 }

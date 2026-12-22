@@ -34,6 +34,14 @@ colors:
   cloud-plate: "oklch(0.99 0.006 85 / 0.93)"
   cloud-puff: "oklch(0.993 0.006 85)"
   cloud-line: "oklch(0.68 0.15 62 / 0.6)"
+  paper: "oklch(0.985 0.013 84)"
+  paper-ink: "oklch(0.22 0.01 70)"
+  paper-accent: "oklch(0.42 0.12 58)"
+  paper-edge: "oklch(0.42 0.032 64 / 0.34)"
+  paper-rule: "oklch(0.5 0.03 68 / 0.18)"
+  paper-margin: "oklch(0.58 0.1 34 / 0.3)"
+  paper-ring: "oklch(0.38 0.025 60)"
+  paper-hole: "oklch(0.84 0.018 78)"
   heart-rose: "oklch(0.66 0.18 10)"
   heart-rose-hi: "oklch(0.86 0.08 14)"
   heart-rose-deep: "oklch(0.5 0.17 10)"
@@ -77,6 +85,14 @@ colors_hearth:
   cloud-plate: "oklch(0.18 0.014 70 / 0.93)"
   cloud-puff: "oklch(0.21 0.014 70)"
   cloud-line: "oklch(0.8 0.13 75 / 0.55)"
+  paper: "oklch(0.43 0.035 70)"
+  paper-ink: "oklch(0.95 0.012 80)"
+  paper-accent: "oklch(0.85 0.11 75)"
+  paper-edge: "oklch(0.2 0.02 70 / 0.45)"
+  paper-rule: "oklch(0.92 0.03 75 / 0.16)"
+  paper-margin: "oklch(0.78 0.11 32 / 0.42)"
+  paper-ring: "oklch(0.842 0.027 75)"
+  paper-hole: "oklch(0.27 0.016 67)"
   heart-rose: "oklch(0.72 0.16 10)"
   heart-rose-hi: "oklch(0.88 0.07 14)"
   heart-rose-deep: "oklch(0.56 0.16 10)"
@@ -194,6 +210,14 @@ Components name a colour by its role, never by a value. Each role below has one 
 | Cloud plate | `--yui-cloud-plate` | `oklch(0.99 0.006 85 / 0.93)` | `oklch(0.18 0.014 70 / 0.93)` |
 | Cloud puff | `--yui-cloud-puff` | `oklch(0.993 0.006 85)` | `oklch(0.21 0.014 70)` |
 | Cloud line | `--yui-cloud-line` | `oklch(0.68 0.15 62 / 0.6)` | `oklch(0.8 0.13 75 / 0.55)` |
+| Paper | `--yui-paper` | `oklch(0.985 0.013 84)` | `oklch(0.43 0.035 70)` |
+| Paper ink | `--yui-paper-ink` | `oklch(0.22 0.01 70)` | `oklch(0.95 0.012 80)` |
+| Paper accent | `--yui-paper-accent` | `oklch(0.42 0.12 58)` | `oklch(0.85 0.11 75)` |
+| Paper edge | `--yui-paper-edge` | `oklch(0.42 0.032 64 / 0.34)` | `oklch(0.2 0.02 70 / 0.45)` |
+| Paper rule | `--yui-paper-rule` | `oklch(0.5 0.03 68 / 0.18)` | `oklch(0.92 0.03 75 / 0.16)` |
+| Paper margin | `--yui-paper-margin` | `oklch(0.58 0.1 34 / 0.3)` | `oklch(0.78 0.11 32 / 0.42)` |
+| Paper ring | `--yui-paper-ring` | `oklch(0.38 0.025 60)` | `oklch(0.842 0.027 75)` |
+| Paper hole | `--yui-paper-hole` | `oklch(0.84 0.018 78)` | `oklch(0.27 0.016 67)` |
 
 ### Roles
 
@@ -285,7 +309,7 @@ Each card is a summary; read the Spec file of each component the change touches.
 
 ### Speech bubble
 
-The primary floating surface (`surfaces.css`), with a positioning wrapper that places and fades it, a layer that slides over the Ask chip, a float layer, and a frame that holds the box and what rides its edges. In the character window the box holds only its text: Text at the speech size and line-height 1.75 on the cloud frame filled with Scrim, with no minimum height and 22px of room above, 20px on each side and 18px below.
+The primary floating surface (`surfaces.css`), with a positioning wrapper that places and fades it, a layer that slides over the Ask chip, a float layer, and a frame that holds the box and what rides its edges. In the character window the box holds only its text: Text at the speech size and line-height 1.75 on the cloud frame filled with Scrim, with no minimum height and 22px of room above, 20px on each side and 18px below. While her mouth is taped, the bubble switches to the paper look, whose left rings, margin rule and horizontal rules render that state rather than decoration under the Float Rule (§ 4, one shadow) and the "never decoratively" Do (§ 6).
 
 - **Spec:** [`docs/agent-guide/design/speech-bubble.md`](docs/agent-guide/design/speech-bubble.md)
 - **Surface:** `src/ui/message`
@@ -339,6 +363,29 @@ While a turn uses tools, stylized 3D panels stand for the kinds of work: a web p
 - **Spec:** [`docs/agent-guide/design/tool-panels.md`](docs/agent-guide/design/tool-panels.md)
 - **Surface:** `src/renderer/tool-panels`
 
+### Reaction marks
+
+A single camera-facing canvas mesh beside her head (or cheek height for blush) renders ten manpu-derived symbols (`anger`, `exclamation`, `ellipsis`, `blush`, `sweat`, `zzz`, `note`, `heart`, `question`, `bulb`) on the hit-test-skipped layer. Speech and touch marks enter in 0.2 s, hold 1.2 s, and exit in 0.16 s; Express cues override Puzzled marks.
+
+- **Spec:** [`docs/agent-guide/design/reaction-marks.md`](docs/agent-guide/design/reaction-marks.md)
+- **Surface:** `src/renderer/reaction-marks`
+
+**The Reaction mark exception.** Reaction marks bend the fill, palette, and stroke rules at point scale: filled gradient glyphs with a dark under-stroke, shadow, rim, and glint; anger uses a local red constant, blush and heart use `--yui-heart-rose`, and the rest use the theme accent.
+
+### Mouth tape
+
+An X of two off-white strips with a dark outline on her mouth, drawn on the hit-test-skipped layer as a flat mesh on her head bone, so it follows her head and not her lips. It is the same in both themes.
+
+- **Spec:** [`docs/agent-guide/design/mouth-tape.md`](docs/agent-guide/design/mouth-tape.md)
+- **Surface:** `src/renderer/mouth-tape`
+
+### Notepad
+
+An opaque paper sheet with wire rings along its left edge and a few scribble strokes that read as handwriting and carry no letters, drawn on the hit-test-skipped layer as a flat plane she holds in both hands at her chest. It is 22 cm wide and 28 cm tall, sized to sit between her palms, shows while a reply she began with her mouth taped is on her bubble, her mouth is still taped and no other motion has taken her body, and fades in over 0.14 s from halfway through the raise and out over 0.14 s when it lowers; she takes it up only while standing with her body free.
+
+- **Spec:** [`docs/agent-guide/design/notepad.md`](docs/agent-guide/design/notepad.md)
+- **Surface:** `src/renderer/held-notepad`
+
 ### Boot-failure notice
 
 A dismissible floating notice (`boot-error.css`) shown when config or VRM loading fails and the transparent window would otherwise stay blank. Plate, Text guidance, and a single Float shadow preserve the legible-on-anything doctrine; a Danger uppercase title names the failure, and a quiet dismiss button removes the notice.
@@ -389,6 +436,13 @@ The Motions section of Settings › Body (`features/user-motions/ui/motions-sect
 
 - **Spec:** [`docs/agent-guide/design/motions-section.md`](docs/agent-guide/design/motions-section.md)
 - **Surface:** `src/features/user-motions/ui`
+
+### Push-to-talk row
+
+The Push to talk row in Settings › Listening and bubble (`src/features/push-to-talk/ui/shortcut-row.css`), directly under the Voice input switch: one quiet field that records, shows and clears the global shortcut.
+
+- **Spec:** [`docs/agent-guide/design/push-to-talk-row.md`](docs/agent-guide/design/push-to-talk-row.md)
+- **Surface:** `src/features/push-to-talk/ui`
 
 ### Plugin request card
 
@@ -488,6 +542,13 @@ The pill above a pet window's input while any card waits: 28px tall on Plate wit
 - **Spec:** [`docs/agent-guide/design/ask-chip.md`](docs/agent-guide/design/ask-chip.md)
 - **Surface:** `src/features/ask/ui/chip`
 
+### Artifact window
+
+A frameless, zero-privilege read-only window (`features/artifacts/ui/window/artifact-window.css`) 12px beside her pet window on its roomier side, 420 × 460px inside an 8px shadow margin, with a Compact header, Copy icon swap and no focus steal on open. It is not kept on top, so Ask and other active windows stay above it when they overlap.
+
+- **Spec:** [`docs/agent-guide/design/artifact-window.md`](docs/agent-guide/design/artifact-window.md)
+- **Surface:** `src/features/artifacts/ui/window`
+
 ### Relation icon and relation line
 
 How a character stands toward the user and toward each other character, on the Body › Relations page (`features/quick-controls/ui/body/relations`) and the Character menu's name plate. The relation icon is the heart count, five slots read as a meter: hostile draws one cracked dark heart, cold one pale-blue heart, neutral two pink hearts, warm three pink and a half, and close five glowing pink. A target not rated yet shows five empty outlines at 60%.
@@ -515,15 +576,15 @@ When her attitude toward the user crosses into another attitude, her pet window 
 - **Do** micro-tint every neutral toward amber (chroma ~0.004–0.02) in OKLCH; never `#000`/`#fff`.
 - **Do** keep Amber ≤10% of a surface, ignited only in *moments* (active input, speech onset, hover outside the Character menu, the message window's waiting glow).
 - **Do** give a floating surface its own material, light glass under dark ink in Dawn and dark scrim under light text in Hearth, and only where legibility is needed (the speech bubble), never decoratively.
-- **Do** keep motion Responsive: smooth enter/exit and feedback on an ease-out exponential curve, attenuated under `prefers-reduced-motion`. A pulse that runs on a loop (the status label's dot, the name plate's breath, the input's ember) reverses on every cycle, so it alone runs `ease-in-out`; every enter, exit and feedback curve stays ease-out, except the spring and bounce below. Spring and bounce belong only to the main character and the moments she causes: her landing on a seat, the Threads chip's wiggle when a Thread or a request starts waiting, the Threads window she opens or raises for a Thread reaction. Each plays once per event and never loops; settings and every other UI transition stay ease-out.
+- **Do** keep motion Responsive: smooth enter/exit and feedback on an ease-out exponential curve, attenuated under `prefers-reduced-motion`. A pulse that runs on a loop (the status label's dot, the name plate's breath, the input's ember) reverses on every cycle, so it alone runs `ease-in-out`; every enter, exit and feedback curve stays ease-out, except the spring and bounce below. Spring and bounce belong only to the main character and the moments she causes: her landing on a seat, the Threads chip's wiggle when a Thread or a request starts waiting, the Threads window she opens or raises for a Thread reaction. Each plays once per event and never loops; settings and every other UI transition stay ease-out. The Character menu pill she resists (Turn off, Reset chat, Step aside or Rest, not Quit) plays one 320 ms spring on a pointer click, once per pick; it is skipped under reduced motion and on keyboard activation, where the resistance is announced through a polite status line instead.
 - **Do** keep the tool panels' ring at a steady turn, one revolution in 20 s, and let it keep turning while she holds a panel.
 - **Do** stay flat, adding the single Float shadow only when a surface lifts.
 - **Do** lay the settings panel out as titled sections of borderless groups with Hairline-split rows, and keep its selection neutral. Amber stays on switches, focus and hover.
 - **Do** keep controls off the text: the bubble's buttons ride its top edge, outside the box — the one exception is the speech actions, a row of inline links under the text that wraps with a 14px gap. They sit inside the box but outside its scrolling text, so a long line never scrolls them away.
 - **Do** let Scrim carry the character window's speech bubble's contrast, and Cloud plate and Plate carry the message and unified windows' bubble's, the text input's, the name plate's and the status label's.
-- **Do** finish frequent picks in place in the Character menu, and confirm a destructive pick inline, with focus on Cancel.
-- **Do** keep her travel and reactions short, and keep the window usable while they play.
-- **Do** keep amber for ON states and focus in the Character menu.
+- **Do** finish frequent picks in place in the Character menu, and confirm Reset chat and Turn off inline, with focus on Cancel. A resisted Reset chat or Turn off runs on its immediate second click, with no inline `Sure?` step; that bypass is disarmed once used, and a neutral or reduced-motion pick keeps the inline `Sure?`/`Cancel`. Quit asks her first: she takes the pill when she can, and the inline `Sure?`/`Cancel` row is the fallback.
+- **Do** keep her travel and reactions short, and keep the window usable while they play. The Quit take is paced by its two clips, with the system tray's Quit YUI as the fast path.
+- **Do** keep amber for ON states and focus in the Character menu, and for the dashed edge of the Put it back slot while she holds Quit.
 
 ### Don't:
 - **Don't** look like an **enterprise SaaS chatbot widget** (bordered card, gradient accent, generic widget tone).

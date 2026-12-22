@@ -2,7 +2,12 @@
 import { describe, expect, it, vi } from "vitest";
 
 const { dispatcher, webSocketTurns, speechPlayback } = vi.hoisted(() => ({
-  dispatcher: { cancel: vi.fn(), start: vi.fn() },
+  dispatcher: {
+    cancel: vi.fn(),
+    start: vi.fn(),
+    getPosture: () => ({ state: "standing" as const }),
+    onPosture: () => () => {},
+  },
   webSocketTurns: { cut: vi.fn(() => ["t1"]) },
   speechPlayback: { interrupt: vi.fn() },
 }));
@@ -74,9 +79,11 @@ function wire(over: Partial<TurnCorePhase1> = {}) {
   const teardowns: Array<() => void> = [];
   const phase1 = {
     config: { get: () => ({}) },
+    renderer: { canResolveEmotion: () => true },
     surfaces: {
       onStop: (cb: () => void) => (onStop = cb),
       onSubmit: () => {},
+      onComposingChange: () => {},
       setCommands: () => {},
       onCommand: () => {},
       showCommandReply: () => {},
@@ -92,6 +99,7 @@ function wire(over: Partial<TurnCorePhase1> = {}) {
     vrm: {
       vrmSelection: { getActive: () => ({ url: "/a.vrm" }) },
       loadVrmSerialized: async () => {},
+      onVrmLoaded: () => () => {},
     },
     speaker: {
       migrateVoiceIds: async () => {},
@@ -101,7 +109,9 @@ function wire(over: Partial<TurnCorePhase1> = {}) {
     ...over,
   } as unknown as TurnCorePhase1;
   const core = wireTurnCore({} as never, phase1, {
-    contextProviders: { getFrontmost: () => undefined },
+    contextProviders: {
+      reader: { core: () => ({}) as never, read: async () => ({}) as never },
+    },
     screenCapturer: {} as never,
     openSettings: () => {},
     turnNotice: { show: () => {}, clear: () => {} },
@@ -241,6 +251,7 @@ describe("wireTurnCore", () => {
         surfaces: {
           onStop: () => {},
           onSubmit: (cb: Submit) => submits.push(cb),
+          onComposingChange: () => {},
           setCommands: () => {},
           onCommand: () => {},
           showCommandReply: () => {},

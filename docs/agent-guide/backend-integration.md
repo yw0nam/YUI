@@ -18,14 +18,14 @@ STT and the request chat mode use the **OpenAI-compatible HTTP API**, and TTS fo
 
 **Deadlines.** TTS synthesis, STT transcription and the voices API (list, upload, delete) each settle within a fixed deadline; a request past its deadline rejects as a timeout. In the Tauri app the fetch transport cannot cancel a body read in flight, so the client races the body read against the same deadline and the request settles even when the server stalls mid-body.
 
-**Control signals** arrive as exact `generate_express` tool calls in the Chat Completions stream. The client declares the tool, runs it locally, and answers it. Arguments are flat: `{ emotion_id?, motion_id?, voice? }`. The tool schema carries the renderable emotion and motion vocabulary, and the active provider's voice schema as `voice`; a provider that declares none leaves the property out. Speech arrives separately as streamed text content; function calls are captured during streaming. The cue contract lives in [`client-context.md`](../reference/client-context.md).
+**Control signals** arrive as exact `generate_express` tool calls in the Chat Completions stream. The client declares the tool, runs it locally, and answers it. Arguments are flat: `{ emotion_id?, strength?, motion_id?, voice? }`. The tool schema carries the renderable emotion and motion vocabulary, and the active provider's voice schema as `voice`; a provider that declares none leaves the property out. Speech arrives separately as streamed text content; function calls are captured during streaming. The cue contract lives in [`client-context.md`](../reference/client-context.md).
 
 On Hermes, expression cues arrive on the WebSocket transport only; Chat Completions carries none, because the Hermes API server does not pass a request's tools to its model.
 
 ## What differs by wire
 
 - **History holder.** The client keeps the conversation history on `chat_completions` and resends it, and the backend keeps it on `websocket` ([websocket-transport.md](../reference/websocket-transport.md)).
-- **A turn no user spoke.** The request transports send the background marker where the utterance would be, while WebSocket sends `text: ""` ([websocket-transport.md](../reference/websocket-transport.md)).
+- **A turn no user spoke.** The request transports send the framed `<observation>` block alone in the trailing user message, with no marker, while WebSocket sends `text: ""` ([websocket-transport.md](../reference/websocket-transport.md)).
 - **Images.** The request transports send every image of a turn, while WebSocket sends them only when the backend states image room, fitted to that room, and leaves them out otherwise ([websocket-transport.md](../reference/websocket-transport.md)).
-- **Where `client_context` rides.** It is a system message after the transcript on `chat_completions`, and the `client_context` field on `websocket` ([client-context.md](../reference/client-context.md)).
+- **Where `client_context` rides.** It is the `<observation>` block opening the trailing user message on `chat_completions`, and the `client_context` field on `websocket` ([client-context.md](../reference/client-context.md)).
 - **Tool status timing.** A tool call the client did not register shows `done` alone on `chat_completions`, when the held call is released by a `finish_reason` or the stream end ([client-tools.md](../reference/client-tools.md)).

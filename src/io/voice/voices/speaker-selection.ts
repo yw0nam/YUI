@@ -21,6 +21,14 @@ import {
   type UserOptionStorage,
 } from "../../assets/selection-store";
 
+/** The speaker id that stands for no voice (the Character menu's "None"). */
+export const NO_VOICE_ID = "";
+
+/** Whether this speaker id is the no-voice choice. */
+export function isNoVoice(id: string): boolean {
+  return id === NO_VOICE_ID;
+}
+
 /** A speaker entry — id/ref_url as returned by the TTS server's voice list or a user import. */
 export interface SpeakerOption {
   id: string;

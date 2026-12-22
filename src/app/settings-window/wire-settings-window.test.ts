@@ -5,12 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { createQuickControls as createQuickControlsType } from "../../features/quick-controls/ui/quick-controls";
 import { createSettingsBridge } from "../../io/bridge/settings-bridge";
 import { createEndpointsSettings } from "../../settings/backend/endpoints-settings";
+import { createSttServerSettings } from "../../settings/backend/stt-server-settings";
 import { createProactiveSettings } from "../../settings/cues/proactive-settings";
 import { createScheduleSettings } from "../../settings/cues/schedule-settings";
 import { createMoodStore } from "../../settings/mood/mood-store";
 import { createFlagSettings } from "../../settings/persisted-store";
 import { createPetWindows } from "../../settings/preset/pet-windows";
 import { createPresetRegistry } from "../../settings/preset/preset-registry";
+import { createPushToTalkSettings } from "../../settings/voice/push-to-talk-settings";
 import { setLocale } from "../../ui/i18n";
 import { createDisposers } from "../disposers";
 import { wireWindowSettings as realWireWindowSettings } from "../settings/wire-window-settings";
@@ -39,6 +41,8 @@ async function open(chatUrl: () => string) {
       unifiedChatSwitch: createFlagSettings(false),
       moodSwitch: createFlagSettings(true),
       endpointsSettings: createEndpointsSettings(),
+      sttServerSettings: createSttServerSettings(),
+      pushToTalkSettings: createPushToTalkSettings(),
       proactiveSettings: createProactiveSettings({ locale: "en" }),
       scheduleSettings: createScheduleSettings({ locale: "en" }),
     },
@@ -65,8 +69,9 @@ async function open(chatUrl: () => string) {
 }
 
 describe("wireSettingsWindow", () => {
-  afterEach(() => {
+  afterEach(async () => {
     lifecycle.current.dispose();
+    await settle();
     setLocale("en");
     vi.unstubAllGlobals();
   });
@@ -215,5 +220,47 @@ describe("wireSettingsWindow", () => {
 
     const models = requests.find((r) => r.url === "https://stt.test/v1/models");
     expect(models?.authorization).toBe("Bearer stt-key-1841");
+  });
+
+  it("injects pushToTalkRow only on an unbound Tauri settings window, and asks for the refusal again on focus", async () => {
+    const invoke = vi.fn(async (_command: string, _args?: { event?: string }) => null);
+    vi.stubGlobal("__TAURI_INTERNALS__", {
+      invoke,
+      transformCallback: vi.fn(() => 0),
+      metadata: {
+        currentWindow: { label: "settings" },
+        currentWebview: { label: "settings" },
+      },
+    });
+    vi.stubGlobal("__TAURI_EVENT_PLUGIN_INTERNALS__", { unregisterListener: vi.fn() });
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    history.replaceState(null, "", "/settings.html");
+    await open(() => "http://localhost:8643/v1");
+    expect(typeof createQuickControls.mock.calls[0]![0].pushToTalkRow).toBe("function");
+
+    const asks = () =>
+      invoke.mock.calls.filter(([, args]) => args?.event === "yui://push-to-talk-refused-ask")
+        .length;
+    await vi.waitFor(() => expect(asks()).toBe(1));
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect(asks()).toBe(2));
+
+    lifecycle.current.dispose();
+    history.replaceState(null, "", "/settings.html?preset=b");
+    await open(() => "http://localhost:8643/v1");
+    expect(createQuickControls.mock.calls[0]![0].pushToTalkRow).toBeUndefined();
+
+    lifecycle.current.dispose();
+    await settle();
+    vi.unstubAllGlobals();
+    history.replaceState(null, "", "/settings.html");
+    await open(() => "http://localhost:8643/v1");
+    expect(createQuickControls.mock.calls[0]![0].pushToTalkRow).toBeUndefined();
   });
 });

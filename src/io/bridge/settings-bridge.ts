@@ -7,7 +7,13 @@
 
 import type { HitTestKnobs } from "../../config/validators/avatar/types";
 import type { AttachedThread, GuideKey, ScreenRect, SkillCall } from "../../contract";
-import { type Attitude, isAttitude, type RelationPreview } from "../../contract/types";
+import {
+  type Attitude,
+  isAttitude,
+  isResistibleAction,
+  type RelationPreview,
+  type ResistibleAction,
+} from "../../contract/types";
 import { createLogger } from "../../logger";
 import type { BasePace } from "../../settings/active-hours/base-pace-settings";
 import { PACES } from "../../settings/active-hours/spans";
@@ -146,6 +152,15 @@ export interface ThreadsPresented {
 /** Which pet window a Character menu serves: main's, or a bound character's. */
 export type MenuKind = "main" | "bound";
 
+/** The held pill's rectangle in her window's px. */
+export type MenuHoldRect = { x: number; y: number; width: number; height: number };
+
+/** Where the Quit take is: confirm in place, or the phase of the take with the held pill's rectangle in her window's px. */
+export type MenuHold =
+  | { phase: "in_place" }
+  | { phase: "reach" }
+  | { phase: "carry" | "held" | "return"; rect: MenuHoldRect };
+
 /** What the Character menu shows of her pet window's stores. */
 export interface MenuState {
   talk: boolean;
@@ -163,6 +178,10 @@ export interface MenuState {
   waiting: number;
   /** Her attitude toward the user; null while Relations are off. */
   attitude: Attitude | "none" | null;
+  /** The picks this open may resist; absent when none. */
+  resistibleActions?: readonly ResistibleAction[];
+  /** The Quit take's progress; absent when no take is running. */
+  hold?: MenuHold;
 }
 
 /** A pick in the Character menu window, run by the pet window that opened it. */
@@ -173,7 +192,10 @@ export type CharacterMenuAction =
   | { action: "pace"; value: BasePace }
   | { action: "settings"; value?: "body" | "voice" }
   | { action: "threads"; value: ThreadsTab }
-  | { action: "stepAside" | "reset" | "turnOff"; value?: undefined };
+  | { action: "stepAside" | "reset" | "turnOff" | "quit"; value?: undefined }
+  | { action: "take"; value: "left" | "right" }
+  | { action: "putBack"; value?: undefined }
+  | { action: "hover"; value: "slot" | "held" | null };
 
 /** One exchange between a pet window and the Character menu window; `id` (`<pet label>#<n>`) names the open. */
 export type CharacterMenu =
@@ -199,12 +221,16 @@ export type CharacterMenu =
   | { type: "close"; id: string }
   | { type: "shown"; id: string }
   | ({ type: "action"; id: string } & CharacterMenuAction)
+  | { type: "resisted"; id: string; action: ResistibleAction }
   | { type: "closed"; id: string; refocus: boolean };
 
 /** The unified chat window's error action, Backend command or Command reply close for one preset. */
 export interface SpeechStreamControl {
   preset: string;
-  op: Extract<MessageControlOp, { op: "input-error-action" | "command" | "command-reply-close" }>;
+  op: Extract<
+    MessageControlOp,
+    { op: "input-error-action" | "command" | "command-reply-close" | "composing" }
+  >;
 }
 
 const isString = (v: unknown): v is string => typeof v === "string";
@@ -235,6 +261,15 @@ function menuOptions(v: unknown): { id: string; label: string }[] | undefined {
   return options.every((o) => o !== undefined) ? options : undefined;
 }
 
+/** The Quit take's hold rebuilt from its fields; undefined when malformed. */
+function menuHold(v: unknown): MenuHold | undefined {
+  const { phase, rect } = (v ?? {}) as Record<string, unknown>;
+  if (phase === "in_place" || phase === "reach") return { phase };
+  if (phase !== "carry" && phase !== "held" && phase !== "return") return undefined;
+  const r = screenRect(rect);
+  return r ? { phase, rect: r } : undefined;
+}
+
 /** The Rest state rebuilt from its fields; null while nothing holds her, undefined when malformed. */
 function restState(v: unknown): RestState | null | undefined {
   if (v === null) return null;
@@ -257,10 +292,18 @@ function menuState(v: unknown): MenuState | undefined {
   const voices = menuOptions(s.voices);
   const rest = restState(s.rest);
   const { talk, clickThrough, listen, unified, body, voice, pace, waiting, attitude } = s;
+  const { resistibleActions, hold } = s;
   if (rest === undefined || ![talk, clickThrough, listen, unified].every(isBool)) return undefined;
   if (!bodies || !voices || !isString(body) || !isString(voice)) return undefined;
   if (!isBasePace(pace) || !isFiniteNumber(waiting)) return undefined;
   if (attitude !== null && attitude !== "none" && !isAttitude(attitude)) return undefined;
+  if (
+    resistibleActions !== undefined &&
+    !(Array.isArray(resistibleActions) && resistibleActions.every(isResistibleAction))
+  )
+    return undefined;
+  const parsedHold = hold === undefined ? undefined : menuHold(hold);
+  if (hold !== undefined && parsedHold === undefined) return undefined;
   return {
     talk,
     rest,
@@ -274,6 +317,10 @@ function menuState(v: unknown): MenuState | undefined {
     pace,
     waiting,
     attitude,
+    ...(resistibleActions === undefined
+      ? {}
+      : { resistibleActions: resistibleActions as ResistibleAction[] }),
+    ...(parsedHold === undefined ? {} : { hold: parsedHold }),
   } as MenuState;
 }
 
@@ -307,6 +354,10 @@ const MENU_ACTION_VALUES: Record<CharacterMenuAction["action"], (v: unknown) => 
   threads: isThreadsTab,
   reset: (v) => v === undefined,
   turnOff: (v) => v === undefined,
+  quit: (v) => v === undefined,
+  take: (v) => v === "left" || v === "right",
+  putBack: (v) => v === undefined,
+  hover: (v) => v === "slot" || v === "held" || v === null,
 };
 
 /** The message rebuilt from its fields, or undefined when one is outside the contract. */
@@ -359,6 +410,8 @@ function characterMenu(v: unknown): CharacterMenu | undefined {
         ...(value === undefined ? {} : { value }),
       } as CharacterMenu;
     }
+    case "resisted":
+      return isResistibleAction(m.action) ? { type: "resisted", id, action: m.action } : undefined;
     case "closed":
       return isBool(m.refocus) ? { type: "closed", id, refocus: m.refocus } : undefined;
     default:
@@ -511,6 +564,8 @@ export const channels = {
         deliver({ preset, op: { op: op.op } });
       else if (op.op === "command" && isString(op.name) && isString(op.args))
         deliver({ preset, op: { op: "command", name: op.name, args: op.args } });
+      else if (op.op === "composing" && isBool(op.composing))
+        deliver({ preset, op: { op: "composing", composing: op.composing } });
     },
   },
   /** A pet window asking an open settings window to show its character and page; delivered to every window, receivers filter on `preset`. */
@@ -715,6 +770,17 @@ export const channels = {
   },
   /** A window with no socket of its own asking the owner to send the current reasoning state. */
   ReasoningAsk: { name: "yui://reasoning-ask", scope: "preset" },
+  /** The push-to-talk accelerator the OS refused; main publishes it and the settings window mirrors it. */
+  PushToTalkRefused: {
+    name: "yui://push-to-talk-refused",
+    scope: "shared",
+    read(value, deliver: (value: string | null) => void) {
+      if (value === null || isString(value)) deliver(value);
+    },
+    mirror: { ask: "PushToTalkRefusedAsk" as const, initial: null as string | null },
+  },
+  /** A settings window asking main for the refused push-to-talk accelerator. */
+  PushToTalkRefusedAsk: { name: "yui://push-to-talk-refused-ask", scope: "shared" },
   /** A window with no input source of its own asking the pet window to submit a guide request. */
   HelpGuide: {
     name: "yui://help-guide",

@@ -36,7 +36,7 @@ import { withPlateState } from "../message/plate-state";
 import { createQuoteSlot } from "../message/quote-slot";
 import { createReasoningDisclosure, type ReasoningSource } from "../message/reasoning-disclosure";
 import { createSignalSourceLines } from "../message/signal-source-lines";
-import { createSpeechBubble } from "../message/speech-bubble";
+import { type BubbleLook, createSpeechBubble, type SpeechBubble } from "../message/speech-bubble";
 import { createTriggerLine } from "../message/trigger-line";
 import { createUserQuote } from "../message/user-quote";
 import { anchorWithInputSlots, attachAskChipClearance } from "./input-slots";
@@ -115,6 +115,8 @@ interface SurfacesOptions {
   dwellMs?: number;
   /** Bubble display mode ("recede" | "keep" | "voice_only"). Default = "recede". */
   bubbleDisplay?: () => BubbleDisplay;
+  /** Bubble look ("cloud" | "paper"). Default = "cloud". */
+  look?: () => BubbleLook;
   /** Subscribes to display mode changes so a change applies at once to the bubble on screen. */
   subscribeBubbleDisplay?: (cb: () => void) => () => void;
   /** Whether a working voice is available for Voice only; false reveals the bubble. */
@@ -139,10 +141,14 @@ interface SurfacesOptions {
   quoteLead?: (quote: UserQuote) => string;
   /** Character-window bubble variant: compact cloud arcs, receding dwell, and pill-only receded state. */
   compact?: boolean;
+  /** Prepares a picked image for attachment; defaults to the browser downscale + JPEG encode. */
+  downscaleToJpeg?: (file: File) => Promise<string>;
 }
 
-/** The surfaces' input half plus the draft they can hand over. */
-export type DraftSurfaces = Surfaces & Pick<TextInput, "takeDraft">;
+/** The surfaces' input half plus the draft they can hand over and the bubble's line subscription. */
+export type DraftSurfaces = Surfaces &
+  Pick<TextInput, "takeDraft"> &
+  Pick<SpeechBubble, "onLineChange">;
 
 /** Surfaces asked for a name plate carry it. */
 export function createSurfaces(
@@ -154,6 +160,7 @@ export function createSurfaces({
   tool,
   dwellMs,
   bubbleDisplay,
+  look,
   subscribeBubbleDisplay,
   voiceAvailable,
   onPop,
@@ -166,6 +173,7 @@ export function createSurfaces({
   onShown,
   quoteLead,
   compact = false,
+  downscaleToJpeg,
 }: SurfacesOptions): Surfaces {
   const el = document.createElement("div");
   el.className = "yui-ui";
@@ -190,6 +198,7 @@ export function createSurfaces({
     {
       dwellMs,
       display: bubbleDisplay,
+      look,
       subscribeDisplay: subscribeBubbleDisplay,
       voiceAvailable,
       onAllShown,
@@ -221,7 +230,7 @@ export function createSurfaces({
   const sources = createSignalSourceLines({ slot: quoteSlot, bubble });
   const trigger = createTriggerLine({ slot: quoteSlot, bubble });
   const input = createTextInput(
-    { mount: el, images: true, pop: true },
+    { mount: el, images: true, pop: true, downscaleToJpeg },
     clearance,
     onInputOpenChange,
   );
@@ -271,6 +280,7 @@ export function createSurfaces({
     hideSpeech: bubble.hideSpeech,
     leanTail: cloud.setTail,
     showSpeechActions: bubble.showSpeechActions,
+    onLineChange: bubble.onLineChange,
     quoteUser: quote.show,
     quoteSignals: sources.show,
     quoteTrigger: trigger.show,
@@ -291,6 +301,7 @@ export function createSurfaces({
     onCommandReplyClose: commandReply.onClose,
     showCommandReply: commandReply.show,
     onStop: input.onStop,
+    onComposingChange: input.onComposingChange,
     setBusy: commandInput.setBusy,
     showInputError: input.showInputError,
     setAttachmentLimits: input.setAttachmentLimits,

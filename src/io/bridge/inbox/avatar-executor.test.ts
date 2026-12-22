@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import type { Posture } from "../../../contract";
+import type { StateSnapshot } from "../../../contract";
 import type {
   PerchTargets,
   PlacementOptions,
@@ -40,6 +40,32 @@ const MONITORS = [
 /** Canvas-local logical y of the feet anchor — the window bottom hangs 100px below it. */
 const FEET_OFFSET_PX = 200;
 
+const SNAPSHOT: StateSnapshot = {
+  time: "2026-12-19T12:00:00+09:00",
+  timezone: "Asia/Seoul",
+  body: {
+    posture: { state: "sitting" },
+    since: 1_797_000_000_000,
+    for_min: 0,
+    place: "desktop",
+    holding: null,
+    mouth: null,
+    away: null,
+    position: { x: 520, y: 740, monitor: 0 },
+    moving: false,
+    vrm_id: "carlotta",
+    vrm_label: "Carlotta",
+  },
+  output: { voice: "on", bubble: "always" },
+  mood: null,
+  relations: [],
+  together: null,
+  last_together: null,
+  characters: [],
+  running_since: "2026-12-19T09:00:00+09:00",
+  permissions: { screen_recording: "granted" },
+};
+
 const TARGETS: PerchTargets = {
   windows: [
     { app: "Notes", title: "Shopping", rect: { x: 1000, y: 600, width: 400, height: 300 } },
@@ -56,7 +82,9 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function harness(over: Partial<AvatarExecutorDeps> = {}) {
+function harness(over: Partial<AvatarExecutorDeps> & { snapshot?: StateSnapshot } = {}) {
+  const { snapshot, ...depsOver } = over;
+  const readSnapshot = vi.fn(async () => snapshot ?? SNAPSHOT);
   let handler: ((req: AvatarRpcRequest) => void) | undefined;
   const unsubscribe = vi.fn();
   const responses: Array<{ id: string; result: unknown }> = [];
@@ -70,7 +98,6 @@ function harness(over: Partial<AvatarExecutorDeps> = {}) {
   );
   const release = vi.fn();
   const perchTargets = vi.fn(async () => TARGETS);
-  const posture: Posture = { state: "sitting" };
   const noteAvatarMoved = vi.fn();
   const noteAgentMove = vi.fn();
   const onRelocated = vi.fn(async () => {});
@@ -99,12 +126,11 @@ function harness(over: Partial<AvatarExecutorDeps> = {}) {
       seat: { x: WINDOW_POS.x + WINDOW_SIZE.width / 2, y: WINDOW_POS.y + 100 },
     }),
     floorTolerancePx: () => 24,
-    getPosture: () => posture,
-    getVrm: () => ({ id: "carlotta", label: "Carlotta" }),
+    state: { read: readSnapshot },
     noteAvatarMoved,
     noteAgentMove,
     onRelocated,
-    ...over,
+    ...depsOver,
   };
 
   const executor = createAvatarExecutor(deps);
@@ -144,6 +170,7 @@ function harness(over: Partial<AvatarExecutorDeps> = {}) {
     noteAvatarMoved,
     noteAgentMove,
     onRelocated,
+    readSnapshot,
   };
 }
 
@@ -153,65 +180,63 @@ async function flush(): Promise<void> {
 }
 
 describe("avatar-executor — state", () => {
-  it("answers with window position, monitor, posture, vrm and the idle moving flag", async () => {
-    const h = harness();
+  it.each([
+    ["idle", false],
+    ["moving", true],
+  ] as const)("projects body and output from the reader's StateSnapshot (%s)", async (_name, moving) => {
+    const snapshot: StateSnapshot = {
+      ...SNAPSHOT,
+      body: { ...SNAPSHOT.body, moving },
+      output: { voice: "unreachable", bubble: "voice_only" },
+    };
+    const h = harness({ snapshot });
 
-    expect(await h.call("state")).toEqual({
-      position: { x: 520, y: 740, monitor: 0 },
-      posture: { state: "sitting" },
-      vrm: { id: "carlotta", label: "Carlotta" },
-      moving: false,
-    });
+    expect(await h.call("state")).toEqual({ body: snapshot.body, output: snapshot.output });
+    expect(h.readSnapshot).toHaveBeenCalledOnce();
   });
 
-  it("finds the monitor her feet stand on when macOS left them a point and a half below its floor", async () => {
-    // Monitor 0's floor is y 800; the window origin (-50, 520) is off every monitor (#2423).
-    const h = harness({
+  it("reports isMoving true only while an agent move command is in flight, not during a user drag", async () => {
+    const gate = deferred<void>();
+    let h!: ReturnType<typeof harness>;
+    h = harness({
       getWindow: () => ({
-        frame: async () => ({ x: -50, y: 520, width: 200, height: 300 }),
-        moveTo: vi.fn(),
+        frame: async () => ({ ...WINDOW_POS, ...WINDOW_SIZE }),
+        moveTo: () => gate.promise,
       }),
-      footprint: async () => ({
-        feet: { x: 50, y: 801.7 },
-        box: { x: 0, y: 601.7, width: 100, height: 200 },
-        seat: { x: 50, y: 700 },
-      }),
-      floorTolerancePx: () => 24,
-    });
-
-    expect(await h.call("state")).toMatchObject({ position: { x: -50, y: 520, monitor: 0 } });
-  });
-
-  it("reports standing when the avatar is idle", async () => {
-    const h = harness({ getPosture: () => ({ state: "standing" }) });
-
-    expect(await h.call("state")).toMatchObject({ posture: { state: "standing" } });
-  });
-
-  it("reports a null monitor when no monitor contains the window", async () => {
-    const h = harness({ listMonitors: async () => [] });
-
-    expect(await h.call("state")).toMatchObject({ position: { x: 520, y: 740, monitor: null } });
-  });
-
-  it("reports moving while a command is in flight", async () => {
-    const gate = deferred<PlacementResult>();
-    const h = harness({
-      perch: {
-        placeOn: vi.fn(() => gate.promise),
-        perchTargets: async () => TARGETS,
-        release: vi.fn(),
+      state: {
+        read: async () => ({
+          ...SNAPSHOT,
+          body: { ...SNAPSHOT.body, moving: h.executor.isMoving() ?? false },
+        }),
       },
     });
 
-    h.fire("command", { action: "sit_on_window", app: "Notes" });
+    h.fire("command", { action: "move_to", spot: "center" });
     await flush();
+    expect(h.executor.isMoving()).toBe(true);
+    expect(await h.call("state")).toMatchObject({ body: { moving: true } });
 
-    expect(await h.call("state")).toMatchObject({ moving: true });
-
-    gate.resolve({ ok: true, kind: "sit" });
+    gate.resolve();
     await flush();
-    expect(await h.call("state")).toMatchObject({ moving: false });
+    expect(h.executor.isMoving()).toBe(false);
+    expect(await h.call("state")).toMatchObject({ body: { moving: false } });
+
+    h.executor.noteUserDrag();
+    expect(h.executor.isMoving()).toBe(false);
+    expect(h.executor.isBusy()).toBe(true);
+    expect(await h.call("state")).toMatchObject({ body: { moving: false } });
+    h.executor.noteUserDragEnd();
+  });
+
+  it("omits the private snapshot facts from the HTTP answer", async () => {
+    const h = harness();
+
+    const answer = (await h.call("state")) as Record<string, unknown>;
+
+    expect(Object.keys(answer).sort()).toEqual(["body", "output"]);
+    expect(answer).not.toHaveProperty("frontmost");
+    expect(answer).not.toHaveProperty("mood");
+    expect(answer).not.toHaveProperty("relations");
   });
 });
 
@@ -887,17 +912,14 @@ describe("avatar-executor — malformed input and lifecycle", () => {
     expect(h.placeOn).toHaveBeenCalledWith({ kind: "sit", app: "Notes" }, expect.anything());
   });
 
-  it("still answers state with a null position when the window is unreadable", async () => {
-    const h = harness({
-      getWindow: () => ({
-        frame: async () => {
-          throw new Error("no window");
-        },
-        moveTo: vi.fn(async () => {}),
-      }),
-    });
+  it("reports a null position when the reader's snapshot has none", async () => {
+    const snapshot: StateSnapshot = {
+      ...SNAPSHOT,
+      body: { ...SNAPSHOT.body, position: null },
+    };
+    const h = harness({ snapshot });
 
-    expect(await h.call("state")).toMatchObject({ position: null, moving: false });
+    expect(await h.call("state")).toMatchObject({ body: { position: null } });
   });
 
   it("stop unsubscribes from the channel", () => {

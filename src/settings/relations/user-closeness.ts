@@ -1,7 +1,12 @@
 /** The user's closeness to this window's character, read from its relations store and the Relations switch. */
-import type { Closeness } from "../../contract/types";
+import type { Attitude, Closeness } from "../../contract/types";
 import type { FlagSettingsStore } from "../persisted-store";
 import { attitudeOf, closenessOf, type RelationsStore } from "./relations-store";
+
+type ClosenessSources = {
+  relations: Pick<RelationsStore, "current">;
+  relationsSwitch: Pick<FlagSettingsStore, "get">;
+};
 
 type Stores = {
   relations: Pick<RelationsStore, "current" | "subscribe">;
@@ -9,9 +14,14 @@ type Stores = {
 };
 
 /** Neutral while the Relations switch is off. */
-export function userCloseness({ relations, relationsSwitch }: Stores): Closeness {
+export function userAttitude({ relations, relationsSwitch }: ClosenessSources): Attitude {
   if (!relationsSwitch.get().enabled) return "neutral";
-  return closenessOf(attitudeOf(relations.current().user?.value ?? 0));
+  return attitudeOf(relations.current().user?.value ?? 0);
+}
+
+/** Neutral while the Relations switch is off. */
+export function userCloseness(stores: Stores): Closeness {
+  return closenessOf(userAttitude(stores));
 }
 
 /** Calls `cb` on a relations or switch change; returns the unsubscriber. */

@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "artifact",
+  "description": "Artifact window — a frameless zero-privilege read-only companion window that displays markdown, code, or text from its owning pet window, drags by its head, closes on Escape or native close, and destroys itself once its owner window is gone",
+  "windows": [
+    "artifact",
+    "artifact-*"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:event:allow-emit-to",
+    "core:webview:allow-get-all-webviews",
+    "core:window:allow-get-all-windows",
+    "core:window:allow-destroy",
+    "core:window:allow-start-dragging",
+    "log:default"
+  ]
+}

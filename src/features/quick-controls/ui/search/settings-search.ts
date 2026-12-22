@@ -9,11 +9,24 @@
  * Escape on a set query or an empty field restores everything.
  */
 
+import { flushSync } from "react-dom";
 import "./settings-search.css";
 
 const ROWS = ".yui-row, .yui-stack, .yui-gain, .yui-sec__head, summary";
 const TEXTS =
   ".yui-row__label, .yui-input-row__label, .yui-gain__label, .yui-row__sub, .yui-gain__sub, .yui-sec__title, .yui-sec__head .yui-link-btn";
+
+type MatchListener = (matched: boolean) => void;
+/** React rows that render `.is-match` from state, so the search never writes their class. */
+const matchListeners = new WeakMap<Element, MatchListener>();
+
+/** Registers a React row to receive its match state instead of having `.is-match` written to it. */
+export function registerSearchMatch(el: Element, onMatch: MatchListener): () => void {
+  matchListeners.set(el, onMatch);
+  return () => {
+    if (matchListeners.get(el) === onMatch) matchListeners.delete(el);
+  };
+}
 
 /** Binds the field rendered under `root` to the rail's tabs and their panels. */
 export function bindSettingsSearch(root: HTMLElement): () => void {
@@ -52,11 +65,17 @@ export function bindSettingsSearch(root: HTMLElement): () => void {
     return parts.join(" ").toLocaleLowerCase();
   }
 
+  function setRowMatch(row: Element, matched: boolean): void {
+    const listener = matchListeners.get(row);
+    if (listener) listener(matched);
+    else row.classList.toggle("is-match", matched);
+  }
+
   function apply(): void {
-    for (const row of root.querySelectorAll(".is-match")) row.classList.remove("is-match");
     for (const fold of opened) if (!fold.contains(document.activeElement)) fold.open = false;
     opened.clear();
     const terms = input.value.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    const matched = new Set<Element>();
     for (const tab of tabs) {
       const badge = tab.querySelector<HTMLElement>(".yui-tab__count")!;
       const panel = root.querySelector(`#${tab.getAttribute("aria-controls")}`);
@@ -70,7 +89,7 @@ export function bindSettingsSearch(root: HTMLElement): () => void {
         return text !== "" && terms.every((term) => text.includes(term));
       });
       for (const row of matches) {
-        row.classList.add("is-match");
+        matched.add(row);
         for (
           let fold = row.closest("details");
           fold;
@@ -85,6 +104,15 @@ export function bindSettingsSearch(root: HTMLElement): () => void {
       badge.hidden = false;
       tab.classList.toggle("is-dim", matches.length === 0);
     }
+    const previous = new Set(root.querySelectorAll(".is-match"));
+    const changes: [Element, boolean][] = [];
+    for (const row of previous) if (!matched.has(row)) changes.push([row, false]);
+    for (const row of matched) if (!previous.has(row)) changes.push([row, true]);
+    if (changes.length === 0) return;
+    // React rows render `.is-match` from state; flush so the DOM is current when the event returns.
+    flushSync(() => {
+      for (const [row, isMatch] of changes) setRowMatch(row, isMatch);
+    });
   }
 
   function handleKeydown(e: KeyboardEvent): void {

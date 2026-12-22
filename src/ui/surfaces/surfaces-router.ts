@@ -12,6 +12,7 @@ import { skillCommandName } from "../../io/mcp-host/skill-commands";
 import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
 import type { UnifiedShown } from "../../settings/unified/unified-shown";
 import type { SkillSubmitHandler } from "../commands/command-input";
+import type { BubbleLook } from "../message/speech-bubble";
 import { createSubmitGateRunner, type GatedSubmitHandler, type SubmitGate } from "./submit-gate";
 import type { DraftSurfaces, Surfaces } from "./surfaces";
 
@@ -21,6 +22,8 @@ export interface RoutedSurfaces extends Omit<Surfaces, "onSubmit"> {
   onSubmit(cb: GatedSubmitHandler): void;
   /** Set the send gate that activates the held files before a submit, or drop it. */
   setSubmitGate(gate: SubmitGate | null): void;
+  /** Subscribes to the line occupying the character window's own bubble; returns the unsubscribe. */
+  onLineChange(listener: (line: { look: BubbleLook } | null) => void): () => void;
 }
 
 interface SurfacesRouterOptions {
@@ -99,6 +102,26 @@ export function createSurfacesRouter({
   const routeOf = (chat: boolean): ParkSide =>
     shown.get() && chat ? "stream" : getMode() === "popped" ? "remote" : "local";
 
+  // Composing follows the same route as a chat line: only the live side's state reaches the renderer.
+  let composing = false;
+  const composingHandlers: Array<(composing: boolean) => void> = [];
+  const emitComposing = (next: boolean): void => {
+    if (next === composing) return;
+    composing = next;
+    for (const cb of composingHandlers) cb(next);
+  };
+  const onSideComposing =
+    (side: ParkSide) =>
+    (next: boolean): void => {
+      if (routeOf(true) !== side) return;
+      emitComposing(next);
+    };
+  const stopComposing = [
+    local.onComposingChange(onSideComposing("local")),
+    remote.onComposingChange(onSideComposing("remote")),
+    stream.onComposingChange(onSideComposing("stream")),
+  ];
+
   const submitHandlers: GatedSubmitHandler[] = [];
   const submitGate = createSubmitGateRunner();
   // The side that sent also takes the failure: its error line and its text back.
@@ -140,6 +163,7 @@ export function createSurfacesRouter({
     // A break-off's parked line stays on the side it began on; leaving that side drops the restore.
     parkSide = null;
     lastMode = mode;
+    emitComposing(false);
     // The unified window takes over the input, so nothing is carried across.
     if (shown.get()) return;
     (mode === "popped" ? local : remote).hideSpeech();
@@ -160,6 +184,7 @@ export function createSurfacesRouter({
   const unsubscribeShown = shown.subscribe((on) => {
     // The unified window takes the line over, so a parked pet line has no box to come back to.
     parkSide = null;
+    emitComposing(false);
     if (!on) return;
     // A chat line already under way on the character's bubble shows from its next line, in the unified window.
     if (lineSide === "pet" && chatLine) lineSide = "none";
@@ -199,6 +224,7 @@ export function createSurfacesRouter({
     finishSpeech: (...args) => line().finishSpeech(...args),
     speechPlayback: (event: SentencePlayback) => line().speechPlayback(event),
     hideSpeech: () => line().hideSpeech(),
+    onLineChange: (listener) => local.onLineChange(listener),
     // Her own bubble leans toward her Ask window; the message window has no such neighbour.
     leanTail: local.leanTail,
     showSpeechActions: (actions) => speech().showSpeechActions(actions),
@@ -291,12 +317,21 @@ export function createSurfacesRouter({
       local.onStop(cb);
       remote.onStop(cb);
     },
+    onComposingChange(cb) {
+      composingHandlers.push(cb);
+      return () => {
+        const index = composingHandlers.indexOf(cb);
+        if (index >= 0) composingHandlers.splice(index, 1);
+      };
+    },
 
     setInputAnchor: local.setInputAnchor,
 
     dispose() {
       unsubscribeMode();
       unsubscribeShown();
+      for (const stop of stopComposing) stop();
+      composingHandlers.length = 0;
       remote.dispose();
       local.dispose();
     },

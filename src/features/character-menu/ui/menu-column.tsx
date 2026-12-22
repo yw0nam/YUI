@@ -35,6 +35,9 @@ export function MenuColumn({ column, phase }: MenuColumnProps) {
           key={item.id}
           item={item}
           variant={item.id === column.confirm ? "confirm" : "pill"}
+          resisted={item.id === column.resistedPill}
+          slot={column.taken && item.id === "quit"}
+          dim={column.taken && item.id !== "quit"}
         />
       ))}
     </div>

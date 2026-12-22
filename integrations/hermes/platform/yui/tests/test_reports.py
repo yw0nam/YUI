@@ -46,10 +46,8 @@ def test_the_queue_keeps_the_newest_forty_and_counts_the_rest():
 def test_merged_text_opens_with_the_count_and_keeps_each_report():
     text = reports.merged_text(["first", "second"], 0)
     header, *rest = text.split("\n\n")
-    assert header == (
-        "While the client was disconnected, 2 reports arrived. "
-        "Summarise them for the user in one short reply, most important first."
-    )
+    assert header == ("While the client was disconnected, 2 reports arrived. They follow, oldest first.")
+    assert "Summarise" not in text
     assert rest == ["first", "second"]
 
 

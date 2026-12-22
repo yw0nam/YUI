@@ -40,6 +40,7 @@ import { createProactiveSettings } from "../../../settings/cues/proactive-settin
 import { createScheduleSettings } from "../../../settings/cues/schedule-settings";
 import { createUserNameSettings } from "../../../settings/identity/user-name-settings";
 import { createFlagSettings } from "../../../settings/persisted-store";
+import { createExcludedAppsSettings } from "../../../settings/playful/excluded-apps-settings";
 import { createFillerSettings } from "../../../settings/voice/filler-settings";
 import { createReadingsSettings } from "../../../settings/voice/readings-settings";
 import { createTtsParamsSettings } from "../../../settings/voice/tts-params/tts-params-settings";
@@ -185,6 +186,9 @@ export function defaultQcArgs(mount: HTMLElement) {
     settings: makeSettings(),
     idleThrottleSettings: createFlagSettings(true),
     stepAsidePresentationsSettings: createFlagSettings(true),
+    playfulReactionsSettings: createFlagSettings(true),
+    mouthTapeSettings: createFlagSettings(true),
+    excludedAppsSettings: createExcludedAppsSettings(),
     windows: false,
     relationsSwitch: createFlagSettings(true),
     sourceProvider: makeSourceProvider(),

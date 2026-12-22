@@ -7,6 +7,20 @@ import { columnLeft, gridWidth } from "./layout";
 
 export type MenuAttitude = Attitude | "none" | null;
 
+export interface HeldTarget {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface FlyingDraw {
+  x: number;
+  y: number;
+  transform: string;
+  opacity: 0 | 1;
+}
+
 export interface DrawColumn {
   /** Its side and what it shows: a list swap changes it, so the incoming column never takes the outgoing one's node. */
   key: string;
@@ -21,6 +35,10 @@ export interface DrawColumn {
   items: MenuItem[];
   /** The item drawn as its Sure?/Cancel row. */
   confirm: string | null;
+  /** The item drawn with the one-shot resistance spring. */
+  resistedPill: string | null;
+  /** True while she holds Quit: Quit draws as the slot and every other pill dims inert. */
+  taken: boolean;
 }
 
 export interface MeasureBox {
@@ -44,6 +62,12 @@ export interface MenuDraw {
   outgoing: DrawColumn | null;
   /** The boxes an open measures its column widths in. */
   measuring: MeasureBox[];
+  resistedPill: string | null;
+  statusAnnouncement: string;
+  /** The transparent Quit? target placed over her scene while held. */
+  held: HeldTarget | null;
+  /** The label-only Quit pill flying between its slot and her hands. */
+  flying: FlyingDraw | null;
 }
 
 /** What the menu shows now, as the facade holds it. */
@@ -57,15 +81,24 @@ export interface DrawInput {
   /** The measured width of each column state, by its key. */
   widths: Readonly<Record<string, number>>;
   confirm: string | null;
+  resistedPill: string | null;
+  statusAnnouncement: string;
+  taken: boolean;
+  held: HeldTarget | null;
   /** In keyboard order: each column's side, its column state's key, and its rows. */
   columns: { side: "left" | "right"; key: string; list?: ListId; items: MenuItem[] }[];
 }
 
 /** The plate and the live columns for `input`, placed on the grid beside her. */
-export function drawMenu(input: DrawInput): Pick<MenuDraw, "plate" | "columns"> {
+export function drawMenu(
+  input: DrawInput,
+): Pick<MenuDraw, "plate" | "columns" | "resistedPill" | "statusAnnouncement" | "held"> {
   const { top, chest, head } = input.placement;
   return {
     plate: { name: input.name, attitude: input.attitude, top: head },
+    resistedPill: input.resistedPill,
+    statusAnnouncement: input.statusAnnouncement,
+    held: input.held,
     columns: input.columns.map(({ side, key, list, items }) => {
       const width = gridWidth(input.widths[key] ?? 0);
       const left = columnLeft(side, input.centre, width);
@@ -79,6 +112,8 @@ export function drawMenu(input: DrawInput): Pick<MenuDraw, "plate" | "columns"> 
         origin: `${chest.x - left}px ${chest.y - top}px`,
         items,
         confirm: input.confirm,
+        resistedPill: input.resistedPill,
+        taken: input.taken,
       };
     }),
   };
@@ -95,5 +130,9 @@ export function createMenuDraw(): MenuDrawStore {
     columns: [],
     outgoing: null,
     measuring: [],
+    resistedPill: null,
+    statusAnnouncement: "",
+    held: null,
+    flying: null,
   });
 }

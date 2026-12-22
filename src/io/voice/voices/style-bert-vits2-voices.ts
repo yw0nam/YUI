@@ -20,9 +20,10 @@ export function listStyleBertVits2Voices(opts: VoicesRequestOptions, model: stri
         if (info.config_path.split(/[\\/]/).at(-2) !== model) continue;
         if (!isObject(info.spk2id)) throw new Error("Invalid model speakers");
         const voices = Object.keys(info.spk2id).map((id) => ({ id }));
-        return { kind: "ok" as const, voices };
+        const styles = isObject(info.style2id) ? Object.keys(info.style2id).sort() : [];
+        return { kind: "ok" as const, voices, styles };
       }
-      return { kind: "ok" as const, voices: [] };
+      return { kind: "ok" as const, voices: [], styles: [] };
     },
   );
 }

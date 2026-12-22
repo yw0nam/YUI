@@ -1,4 +1,4 @@
-/** The Voice page's thinking-filler section: the enable switch, the language segment and the thirteen phrase-pool textareas. */
+/** The Voice page's thinking-filler section: the enable switch, the language segment and the fourteen phrase-pool textareas. */
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { FillerLang } from "../../../../../config/validators/filler";
@@ -21,7 +21,7 @@ const LANG_OPTIONS = [
   { value: "ko", label: "한국어" },
 ] as const satisfies readonly { value: FillerLang; label: string }[];
 
-/** The thirteen textareas in the store's pool order: the first two sit in the group, the rest fold. */
+/** The fourteen textareas in the store's pool order: the first two sit in the group, the rest fold. */
 const FIELDS = [
   { key: "first", cls: "first" },
   { key: "repeat", cls: "repeat" },
@@ -35,6 +35,7 @@ const FIELDS = [
   { key: "ask_allow_interject", cls: "ask-allow-interject" },
   { key: "ask_choose_interject", cls: "ask-choose-interject" },
   { key: "resume", cls: "resume" },
+  { key: "quit_confirm", cls: "quit-confirm" },
   { key: "tool", cls: "tool" },
 ] as const;
 
@@ -114,6 +115,7 @@ export function FillerSection({
       ask_allow_interject: parseLines(value("ask_allow_interject")),
       ask_choose_interject: parseLines(value("ask_choose_interject")),
       resume: parseLines(value("resume")),
+      quit_confirm: parseLines(value("quit_confirm")),
       tool: parseToolLines(value("tool")),
     });
   }

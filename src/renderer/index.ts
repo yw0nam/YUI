@@ -24,6 +24,7 @@ import { clampPixelRatio, watchPixelRatio } from "./camera/pixel-ratio";
 import { createCameraRig } from "./camera/rig";
 import type { ViewWindow } from "./camera/view-window";
 import { createEmotionCrossfade, type EmotionCrossfade } from "./expression/emotion-crossfade";
+import { createFaceBlink } from "./expression/face-blink";
 import { createFaceLeases } from "./expression/face-leases";
 import { type CursorGaze, createCursorGaze } from "./expression/gaze/cursor-gaze";
 import {
@@ -36,6 +37,8 @@ import { type AlphaHitTest, createAlphaHitTest } from "./geometry/hit/alpha-hit-
 import { clientToStage } from "./geometry/hit/stage-coords";
 import { SEAT_DROP_DEFAULT } from "./geometry/probe/perch-geometry";
 import { createScreenProbes } from "./geometry/probe/screen-probes";
+import { createHeldNotepad } from "./held-notepad/held-notepad";
+import { createHeldPill } from "./held-pill/held-pill";
 import { createLanding } from "./landing";
 import { createBoneOffsets } from "./motion/bone-offsets/bone-offsets";
 import { createClipLibrary } from "./motion/clip/clip-library";
@@ -43,8 +46,11 @@ import { createGrounding } from "./motion/grounding/grounding";
 import { createBottomEdgeIk } from "./motion/ik/bottom-edge-ik";
 import { createMotionPlayback } from "./motion/playback/motion-playback";
 import { createRootYaw } from "./motion/yaw/root-yaw";
+import { createMouthTape } from "./mouth-tape/mouth-tape";
 import { createPinController, type PinController } from "./pin-controller";
+import { createReactionMarks } from "./reaction-marks/reaction-marks";
 import { TOOL_PANELS_LAYER } from "./tool-panels/presentation";
+import { createDocumentThemeSource } from "./tool-panels/theme";
 import { createToolPanelsParticipant } from "./tool-panels/tool-panels";
 import type { BoneOffsetFn, Renderer, RendererOptions, TickFn, VrmLoadResult } from "./types";
 import { prepareVrm, readVrmMetaName } from "./vrm-loading";
@@ -59,14 +65,19 @@ const log = createLogger("renderer");
 const SEAT_DROP = SEAT_DROP_DEFAULT;
 
 export type { RenderEmotionSignal } from "./expression/emotion-resolver";
+export type { AttentionPhase } from "./expression/gaze/attention";
 export { downPitchSign } from "./expression/gaze/bone-pitch";
 export type { MouthLipsync } from "./expression/mouth-lipsync";
+export { NOTEPAD_CLIP_IDS } from "./held-notepad/presentation";
+export { HELD_PILL_CLIP_IDS } from "./held-pill/presentation";
 export type { RenderMotionSignal } from "./motion/playback/motion-controller";
 export type { MotionChangeEvent, MotionClaim } from "./motion/playback/motion-playback";
 export type { Hand, ToolPanelOutcome, ToolPanelsPresentation } from "./tool-panels/presentation";
 export type {
   BoneOffsetFn,
   FaceLease,
+  HeldPillEvent,
+  HeldPillPresentation,
   Renderer,
   RendererOptions,
   TickContext,
@@ -169,10 +180,12 @@ export function createRenderer(options: RendererOptions): Renderer {
   // ── Cursor gaze (head/eye tracking) ───────────────────────────────────
   // Owns the damped gaze state + head/neck/lookAt apply; steps each frame in the rAF loop.
   const gazeShiftHooks = new Set<() => void>();
+  const attentionNodHooks = new Set<() => void>();
   const gaze: CursorGaze = createCursorGaze({
     camera,
     getVrm: () => currentVrm,
     gaze: options.gaze ?? null,
+    attention: null,
     addRotation: boneOffsets.add,
     log,
     mountWidth: () => mount.clientWidth || 1,
@@ -183,6 +196,15 @@ export function createRenderer(options: RendererOptions): Renderer {
           fn();
         } catch (err) {
           log.error("gaze_shift_hook_error", { error: String(err) });
+        }
+      }
+    },
+    onAttentionNod: () => {
+      for (const fn of attentionNodHooks) {
+        try {
+          fn();
+        } catch (err) {
+          log.error("attention_nod_hook_error", { error: String(err) });
         }
       }
     },
@@ -220,6 +242,12 @@ export function createRenderer(options: RendererOptions): Renderer {
   });
   // Owns which face is held, the rest beneath it, and the face hold; the crossfade blends.
   const faces = createFaceLeases({ crossfade: emotion });
+  // Sole writer of the lid expressions: blends the face's lids with Tier 1's ambient pulse.
+  const faceBlink = createFaceBlink({
+    getVrm: () => currentVrm,
+    getElapsedMs: () => frameLoop.elapsedMs(),
+    sampleFace: (now) => emotion.sampleAt(now),
+  });
 
   // ── VrmParticipant unification ──────────────────────────────────────────
   // pins/grounding/gaze/emotion/mouth share the same per-frame lifecycle (adopt on load,
@@ -234,6 +262,13 @@ export function createRenderer(options: RendererOptions): Renderer {
     perchOffsetY: () => pins.perchOffsetY(),
     log,
   });
+  const theme = createDocumentThemeSource();
+  const reactionMarks = createReactionMarks({
+    scene,
+    theme,
+    mountWidth: () => mount.clientWidth || 1,
+    mountHeight: () => mount.clientHeight || 1,
+  });
   const toolPanels = createToolPanelsParticipant({
     scene,
     camera,
@@ -241,9 +276,22 @@ export function createRenderer(options: RendererOptions): Renderer {
     addRotation: boneOffsets.add,
     setGazeWorldTarget: gaze.setWorldTarget,
     expression: { showIfResting: faces.showIfResting },
+    marks: reactionMarks.forToolPanels(),
+    theme,
     mountWidth: () => mount.clientWidth || 1,
     mountHeight: () => mount.clientHeight || 1,
   });
+  const heldPill = createHeldPill({
+    scene,
+    camera,
+    motion,
+    clips,
+    mountWidth: () => mount.clientWidth || 1,
+    mountHeight: () => mount.clientHeight || 1,
+    log,
+  });
+  const heldNotepad = createHeldNotepad({ scene, motion, clips });
+  const mouthTape = createMouthTape();
   const bottomEdgeIk = createBottomEdgeIk({
     camera,
     addRotation: boneOffsets.add,
@@ -254,6 +302,10 @@ export function createRenderer(options: RendererOptions): Renderer {
     pins,
     grounding,
     toolPanels,
+    reactionMarks: reactionMarks.participant(camera),
+    heldPill,
+    heldNotepad,
+    mouthTape,
     bottomEdgeIk,
     gaze,
     emotion,
@@ -264,6 +316,7 @@ export function createRenderer(options: RendererOptions): Renderer {
 
   const frameLoop: FrameLoop = createFrameLoop({
     participants,
+    faceBlink,
     motion,
     rig,
     rootYaw,
@@ -284,6 +337,7 @@ export function createRenderer(options: RendererOptions): Renderer {
   function disposeCurrent(): void {
     motion.onVrmDisposed();
     clips.onVrmDisposed();
+    faceBlink.reset();
     // Drop each participant's VRM-bound state (reset in-flight fade/bone refs/damped
     // state) so nothing carries to the next VRM or writes to the disposed one.
     notifyVrmDisposed(participants);
@@ -352,6 +406,12 @@ export function createRenderer(options: RendererOptions): Renderer {
         gazeShiftHooks.delete(fn);
       };
     },
+    onAttentionNod(fn) {
+      attentionNodHooks.add(fn);
+      return () => {
+        attentionNodHooks.delete(fn);
+      };
+    },
     onBoneOffsets(fn) {
       offsetHooks.add(fn);
       return () => {
@@ -359,9 +419,14 @@ export function createRenderer(options: RendererOptions): Renderer {
       };
     },
     applyDirective(env) {
-      return routeDirective(env, { showFace: faces.show, playMotion: motion.playMotion });
+      return routeDirective(env, {
+        showFace: faces.show,
+        playMotion: motion.playMotion,
+        showReactionMark: reactionMarks.showCue,
+      });
     },
     showFace: faces.show,
+    showFaceBeneath: faces.showBeneath,
     setRestingEmotion: faces.setRest,
     setFaceHoldMs: faces.setHoldMs,
     setMouthOpen(value) {
@@ -370,6 +435,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     stopMouth() {
       mouth.stop();
     },
+    setAmbientBlink: faceBlink.setAmbient,
     playMotion: motion.playMotion,
     releaseKeptMotion: motion.releaseKept,
     endStateMotion: motion.endStateMotion,
@@ -384,6 +450,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     },
     setIdleVariants: motion.setIdleVariants,
     setEmotionRegistry: faces.setRegistry,
+    canResolveEmotion: emotion.canResolveEmotion,
     setFraming: rig.setFraming,
     setViewWindow,
     setFloorClipY(y) {
@@ -459,6 +526,19 @@ export function createRenderer(options: RendererOptions): Renderer {
     setGaze(next) {
       gaze.setConfig(next);
     },
+    setAttentionPhase(phase, held) {
+      gaze.setAttentionPhase(phase, held);
+    },
+    setAttention(knobs) {
+      gaze.setAttentionConfig(knobs);
+    },
+    setReducedMotion(reduced) {
+      gaze.setReducedMotion(reduced);
+      reactionMarks.setReducedMotion(reduced);
+    },
+    isAttentionActive() {
+      return gaze.isAttentionActive();
+    },
     setGazeEnabled(enabled) {
       gaze.setEnabled(enabled);
     },
@@ -470,6 +550,15 @@ export function createRenderer(options: RendererOptions): Renderer {
     },
     setToolPanels: toolPanels.setPresentation,
     markToolPanelOutcome: toolPanels.markOutcome,
+    showReactionMark: reactionMarks.showCue,
+    setReactionMarksEnabled: reactionMarks.setEnabled,
+    setReactionMarksHand: reactionMarks.setHand,
+    setHeldPill: heldPill.set,
+    onHeldPill: heldPill.on,
+    setMouthTape: mouthTape.set,
+    isMouthTaped: mouthTape.isOn,
+    setNotepad: heldNotepad.set,
+    isNotepadHeld: heldNotepad.isHeld,
     dispose() {
       frameLoop.dispose();
       stopPixelRatio();
@@ -477,6 +566,10 @@ export function createRenderer(options: RendererOptions): Renderer {
       faces.dispose();
       disposeCurrent();
       toolPanels.dispose();
+      reactionMarks.dispose();
+      heldPill.dispose();
+      heldNotepad.dispose();
+      mouthTape.dispose();
       alphaHitTest.dispose();
       renderer.dispose();
       renderer.domElement.remove();

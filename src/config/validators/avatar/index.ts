@@ -1,5 +1,6 @@
 /** Router: the early throws, section calls in order, and the result. */
 import { assertValid, ConfigError, isObject } from "../shared";
+import { validateAttention } from "./attention";
 import { validateAvailable } from "./available";
 import { validateClimb } from "./climb";
 import { validateEntrance } from "./entrance";
@@ -11,9 +12,11 @@ import { validateHitTest } from "./hit-test";
 import { validateJump } from "./jump";
 import { validateLiveliness } from "./liveliness";
 import { validatePeek } from "./peek";
+import { validatePlayful } from "./playful";
 import { validateStage } from "./stage";
 import { validateTap } from "./tap";
 import type {
+  AttentionKnobs,
   AvatarConfig,
   AvatarOption,
   ClimbConfig,
@@ -28,6 +31,7 @@ import type {
   LivelinessKnobs,
   PeekConfig,
   PerchWalkConfig,
+  PlayfulConfig,
   StageConfig,
   TapConfig,
   WalkConfig,
@@ -75,7 +79,9 @@ export function validateAvatar(file: string, raw: unknown): AvatarConfig {
   const drag_hold_ms = validateDragHoldMs(raw, ctx);
   const gesture_cues = validateGestureCues(raw, ctx);
   const gaze = validateGaze(raw, ctx);
+  const playful = validatePlayful(raw, ctx);
   const liveliness = validateLiveliness(raw, ctx);
+  const attention = validateAttention(raw, ctx);
 
   assertValid(file, issues);
   return {
@@ -95,7 +101,9 @@ export function validateAvatar(file: string, raw: unknown): AvatarConfig {
     drag_hold_ms: drag_hold_ms as number,
     gesture_cues: gesture_cues as GestureCuesConfig,
     gaze: gaze as GazeKnobs,
+    playful: playful as PlayfulConfig,
     liveliness: liveliness as LivelinessKnobs,
+    attention: attention as AttentionKnobs,
     ...(available !== undefined ? { available } : {}),
   };
 }

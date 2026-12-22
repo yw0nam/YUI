@@ -29,12 +29,15 @@ export function createSettingsApi(deps: {
   request: RequestSettings;
   /** Rows the io layer owns, alongside the settings-table rows. */
   rows?: readonly PatchRow[];
+  /** Wraps store writes (never the Ask wait) so agent mutations stay distinct from user edits. */
+  runWrite?: <T>(fn: () => Promise<T> | T) => Promise<T>;
 }): SettingsApi {
   const rows: readonly PatchRow[] = deps.rows?.length ? [...ROWS, ...deps.rows] : ROWS;
+  const runWrite = deps.runWrite ?? (async <T>(fn: () => Promise<T> | T) => fn());
   return {
     read: () => readDocument(deps.stores, rows),
     write: async (patch, why, signal) => {
-      const { direct, allow } = await applyPatch(deps.stores, patch, rows);
+      const { direct, allow } = await runWrite(() => applyPatch(deps.stores, patch, rows));
       const results: WriteResults = { ...direct };
       if (allow.length === 0) return results;
       const decision = await deps.request({ changes: allow, why }, signal);
@@ -53,7 +56,7 @@ export function createSettingsApi(deps: {
           results[change.path] = `error: invalid ${change.path}`;
           continue;
         }
-        const written = await writeRow(row, deps.stores, change.to);
+        const written = await runWrite(() => writeRow(row, deps.stores, change.to));
         results[change.path] = written === "ok" && note ? `ok: ${note}` : written;
       }
       return results;

@@ -79,6 +79,29 @@ export function avatarFixture(): AvatarConfig {
       clip_ramp_ms: 250,
       clip_breath_weight: 0.5,
     },
+    attention: {
+      composing_roll_deg: 5,
+      roll_smooth: 6,
+      listening_avert_s: 1.1,
+      listening_avert_gap_s: 7,
+      listening_nod_min_s: 3,
+      listening_nod_max_s: 5,
+      waiting_avert_yaw_min_deg: 12,
+      waiting_avert_yaw_max_deg: 18,
+      waiting_avert_pitch_min_deg: 8,
+      waiting_avert_pitch_max_deg: 12,
+      waiting_hold_min_s: 2.5,
+      waiting_hold_max_s: 4.5,
+      waiting_front_s: 0.5,
+      speaking_avert_min_s: 1.5,
+      speaking_avert_max_s: 2.2,
+      speaking_avert_gap_min_s: 4,
+      speaking_avert_gap_max_s: 6,
+      speaking_linger_s: 1,
+      avert_yaw_min_deg: 10,
+      avert_yaw_max_deg: 15,
+      avert_pitch_down_deg: 6,
+    },
     tap: {
       spam_count: 4,
       spam_window_ms: 3000,
@@ -164,6 +187,10 @@ export function avatarFixture(): AvatarConfig {
       clip_floor_y: 0,
     },
     drag_hold_ms: 5000,
+    playful: {
+      resist_cooldown_ms: 1_800_000,
+      control_reaction_cooldown_ms: 1_800_000,
+    },
     gesture_cues: {
       drag_held: { label: "dragged around" },
       window_sit: { label: "sat on window" },
@@ -248,8 +275,8 @@ export function goodFixture(): Record<string, unknown> {
     },
     "avatar.json": avatarFixture(),
     "emotion_registry.json": {
-      neutral: { vrm_expression: "neutral", fallback: "neutral" },
-      happy: { vrm_expression: "happy", fallback: "neutral" },
+      neutral: { candidates: [{ keys: { neutral: 1 } }] },
+      happy: { candidates: [{ keys: { happy: 1 } }] },
     },
     "motions.json": {
       idle: {
@@ -296,6 +323,7 @@ export function goodFixture(): Record<string, unknown> {
           ask_allow_interject: ["あ、これ許可してくれる?"],
           ask_choose_interject: ["あ、どれにする?"],
           resume: ["えっと、続きね。"],
+          quit_confirm: ["もう行っちゃうの?"],
         },
         en: {
           first: ["Let me think...", "Hmm..."],
@@ -311,6 +339,7 @@ export function goodFixture(): Record<string, unknown> {
           ask_allow_interject: ["Oh, can you allow this first?"],
           ask_choose_interject: ["Oh, which one?"],
           resume: ["Now, where was I..."],
+          quit_confirm: ["You're leaving already?"],
         },
         ko: {
           first: ["음…", "그건…"],
@@ -326,10 +355,11 @@ export function goodFixture(): Record<string, unknown> {
           ask_allow_interject: ["아, 이거 허락해 줄래?"],
           ask_choose_interject: ["아, 어느 쪽이 좋아?"],
           resume: ["어디까지 말했더라…?"],
+          quit_confirm: ["벌써 가려고?"],
         },
       },
     },
-    "hotkeys.json": { summon_global: "CmdOrCtrl+Shift+Y" },
+    "hotkeys.json": { summon_global: "CmdOrCtrl+Shift+Y", push_to_talk: "" },
     "screen.json": {
       prev_dwell_ms: 600000,
       settle_ms: 90000,

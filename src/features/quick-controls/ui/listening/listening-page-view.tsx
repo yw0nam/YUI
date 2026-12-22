@@ -1,6 +1,6 @@
 /** The Listening page: the voice switch, the STT server, the STT key, the silence threshold, barge-in, the bubble row and the pronunciation list. */
 
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import type { Logger } from "../../../../logger";
 import type { BubbleDisplaySettingsStore } from "../../../../settings/appearance/bubble-display-settings";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
@@ -32,6 +32,8 @@ const MIC_ICON = (
 
 export interface ListeningPageViewProps extends Omit<SttServerDeps, "sttKeySettings" | "log"> {
   showVoiceInput: boolean;
+  /** Optional Push to talk row injected by the settings window. */
+  pushToTalkRow?: (goToSttUrl: () => void) => ReactNode;
   /** The voice input status as an on/off row: on is any state but idle. */
   voiceInput: SwitchRowStore;
   /** The VAD's barge-in as an on/off row. */
@@ -45,8 +47,15 @@ export interface ListeningPageViewProps extends Omit<SttServerDeps, "sttKeySetti
   stt: Ref<SttServerHandle>;
 }
 
+function focusSttUrl(): void {
+  const input = document.getElementById("yui-ep-stt_base_url");
+  input?.scrollIntoView?.({ block: "center" });
+  input?.focus({ preventScroll: true });
+}
+
 export function ListeningPageView({
   showVoiceInput,
+  pushToTalkRow,
   voiceInput,
   bargeIn,
   vad,
@@ -73,6 +82,7 @@ export function ListeningPageView({
               logKey="voice_input_toggle"
               log={log}
             />
+            {pushToTalkRow?.(focusSttUrl)}
           </div>
         </div>
       ) : null}

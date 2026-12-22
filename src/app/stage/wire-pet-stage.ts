@@ -1,5 +1,6 @@
 /** The stage's camera wiring — wheel zoom, persisted camera/throttle flow, and the feet-follow input anchor. */
 
+import { readCharacterAnchor } from "../../io/window/geometry/footprint";
 import type { Renderer } from "../../renderer";
 import { nextZoom } from "../../renderer/camera/camera-fit";
 import {
@@ -69,7 +70,7 @@ export function wireInputAnchor(deps: {
   // coordinates, map to an input bottom offset, skip changes below epsilon to reduce var rewrites.
   let lastInputBottom: number | null = null;
   return deps.renderer.onTick(() => {
-    const a = deps.renderer.getCharacterAnchor();
+    const a = readCharacterAnchor(deps.renderer);
     if (!a) {
       if (lastInputBottom !== null) {
         deps.surfaces.setInputAnchor(null);

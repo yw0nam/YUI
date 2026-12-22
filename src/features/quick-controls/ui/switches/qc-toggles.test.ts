@@ -187,6 +187,28 @@ describe("createQuickControls — toggles", () => {
       },
     },
     {
+      name: "reaction-marks",
+      selector: ".yui-reaction-marks-switch",
+      ariaLabel: "반응 표시",
+      initialEnabled: true,
+      gated: true,
+      build: () => {
+        const settings = createFlagSettings(true);
+        return { settings, qc: buildQc({ reactionMarksSettings: settings }) };
+      },
+    },
+    {
+      name: "mouth-tape",
+      selector: ".yui-mouth-tape-switch",
+      ariaLabel: "입 테이프",
+      initialEnabled: true,
+      gated: false,
+      build: () => {
+        const settings = createFlagSettings(true);
+        return { settings, qc: buildQc({ mouthTapeSettings: settings }) };
+      },
+    },
+    {
       name: "agentNotify",
       selector: ".yui-agentnotify-switch",
       ariaLabel: "외부 신호",

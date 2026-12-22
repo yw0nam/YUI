@@ -39,6 +39,214 @@ it.each(["dawn", "hearth"] as const)("paints the speech bubble in %s", async (th
   surfaces.dispose();
 });
 
+it.each(["dawn", "hearth"] as const)("paints the paper speech bubble in %s", async (theme) => {
+  let allShown!: () => void;
+  const shown = new Promise<void>((resolve) => {
+    allShown = resolve;
+  });
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+    look: () => "paper",
+    onAllShown: allShown,
+  });
+  surfaces.beginSpeech();
+  surfaces.pushSpeech(
+    "I kept the **kettle** warm.\nThe report is ready and the rain stops by evening.",
+  );
+  surfaces.endSpeech();
+  await shown;
+  await document.fonts.ready;
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = theme;
+  await expect
+    .element(page.elementLocator(document.querySelector("#app")!))
+    .toMatchScreenshot(`speech-bubble-paper-${theme}`);
+  surfaces.dispose();
+});
+
+const PAPER_LITERAL = {
+  dawn: {
+    sheet: "oklch(0.985 0.013 84)",
+    ink: "oklch(0.22 0.01 70)",
+    outline: "oklch(0.68 0.15 62 / 0.6) 0px 0px 0px 1.5px inset",
+  },
+  hearth: {
+    sheet: "oklch(0.43 0.035 70)",
+    ink: "oklch(0.95 0.012 80)",
+    outline: "oklch(0.8 0.13 75 / 0.55) 0px 0px 0px 1.5px inset",
+  },
+} as const;
+
+it.each([
+  "dawn",
+  "hearth",
+] as const)("renders the paper look in %s as a sheet with the cloud's line, at the cloud box width", async (theme) => {
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = theme;
+  const mount = document.querySelector<HTMLElement>(".yui-root")!;
+
+  let allShown!: () => void;
+  let shown = new Promise<void>((resolve) => {
+    allShown = resolve;
+  });
+  const cloudSurfaces = createSurfaces({
+    mount,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+    look: () => "cloud",
+    onAllShown: () => allShown(),
+  });
+  cloudSurfaces.beginSpeech();
+  cloudSurfaces.pushSpeech("Short paper look check.");
+  cloudSurfaces.endSpeech();
+  await shown;
+  await document.fonts.ready;
+  const cloudWidth = document
+    .querySelector<HTMLElement>(".yui-bubble__box")!
+    .getBoundingClientRect().width;
+  cloudSurfaces.dispose();
+
+  shown = new Promise<void>((resolve) => {
+    allShown = resolve;
+  });
+  const paperSurfaces = createSurfaces({
+    mount,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+    look: () => "paper",
+    onAllShown: () => allShown(),
+  });
+  paperSurfaces.beginSpeech();
+  paperSurfaces.pushSpeech("Short paper look check.");
+  paperSurfaces.endSpeech();
+  await shown;
+  await document.fonts.ready;
+
+  const bubble = document.querySelector<HTMLElement>(".yui-bubble")!;
+  const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+  const cloud = box.querySelector<SVGSVGElement>(".yui-cloud")!;
+  const cloudGlow = box.querySelector<SVGSVGElement>(".yui-cloud-glow")!;
+
+  expect(bubble.dataset.look).toBe("paper");
+  expect(getComputedStyle(cloud).display).toBe("none");
+  expect(getComputedStyle(cloudGlow).display).toBe("none");
+  expect(getComputedStyle(box).backgroundColor).toBe(PAPER_LITERAL[theme].sheet);
+  expect(getComputedStyle(box).boxShadow).toContain(PAPER_LITERAL[theme].outline);
+  expect(getComputedStyle(box.querySelector(".yui-bubble__text")!).color).toBe(
+    PAPER_LITERAL[theme].ink,
+  );
+  expect(box.getBoundingClientRect().width).toBe(cloudWidth);
+
+  paperSurfaces.dispose();
+});
+
+it("rules a settled one-paragraph paper reply, and leaves a typing or multi-block reply on plain paper", async () => {
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = "dawn";
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+    look: () => "paper",
+  });
+  const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+  const text = document.querySelector<HTMLElement>(
+    ".yui-bubble__scroll:not(.yui-bubble__measure) > .yui-bubble__text",
+  )!;
+
+  surfaces.beginSpeech();
+  surfaces.pushSpeech("Line one.\nLine two.");
+  // While she types, the sheet is plain: a second block could still arrive and take the rules away.
+  expect(getComputedStyle(text).backgroundImage).toBe("none");
+  surfaces.endSpeech();
+  box.click();
+  expect(getComputedStyle(text).backgroundImage).not.toBe("none");
+
+  for (const multiBlock of [
+    "First paragraph.\n\nSecond paragraph.",
+    "> a quoted line",
+    "- item one\n- item two",
+  ]) {
+    surfaces.beginSpeech();
+    surfaces.pushSpeech(multiBlock);
+    surfaces.endSpeech();
+    box.click();
+    expect(getComputedStyle(text).backgroundImage).toBe("none");
+  }
+
+  surfaces.dispose();
+});
+
+it.each([
+  "dawn",
+  "hearth",
+] as const)("keeps every text colour at 4.5:1 on the paper sheet and on its inset blocks in %s", (theme) => {
+  document.documentElement.dataset.theme = theme;
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    look: () => "paper",
+  });
+  surfaces.beginSpeech();
+  surfaces.pushSpeech("A line.");
+  const probe = document.createElement("span");
+  document.querySelector(".yui-bubble__box")!.append(probe);
+  const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+  const luminance = (token: string): number => {
+    probe.style.color = `var(${token})`;
+    canvas.fillStyle = getComputedStyle(probe).color;
+    canvas.fillRect(0, 0, 1, 1);
+    const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((byte) => {
+      const c = byte / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+
+  const low: string[] = [];
+  for (const under of ["--yui-paper", "--yui-group-bg"]) {
+    for (const ink of ["text", "text-dim", "text-mute", "accent-ink", "danger"]) {
+      const [dark, light] = [luminance(under), luminance(`--yui-${ink}`)].sort((x, y) => x - y);
+      const ratio = (light + 0.05) / (dark + 0.05);
+      if (ratio < 4.5) low.push(`${ink} on ${under}: ${ratio.toFixed(2)}`);
+    }
+  }
+  expect(low).toEqual([]);
+  surfaces.dispose();
+});
+
+it("lights the paper outline while she types and exposes empty alt text on the paper caret", async () => {
+  await page.viewport(400, 600);
+  document.documentElement.dataset.theme = "hearth";
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    compact: true,
+    bubbleDisplay: () => "keep",
+    look: () => "paper",
+  });
+  const box = document.querySelector<HTMLElement>(".yui-bubble__box")!;
+  const text = document.querySelector<HTMLElement>(
+    ".yui-bubble__scroll:not(.yui-bubble__measure) > .yui-bubble__text",
+  )!;
+
+  surfaces.beginSpeech();
+  surfaces.pushSpeech("Still typing this line.");
+
+  expect(getComputedStyle(box).boxShadow).toContain(
+    "oklch(0.8 0.13 75 / 0.45) 0px 0px 0px 1.5px inset, oklch(0.8 0.13 75 / 0.55) 0px 0px 0px 1.5px inset",
+  );
+  expect(getComputedStyle(text, "::after").content).toBe('"|" / ""');
+
+  surfaces.dispose();
+});
+
 it("measures the compact footprint at 400x600: no 132px floor, 8% anchor, 22/20/18 padding and 24vh cap", async () => {
   await page.viewport(400, 600);
   let allShown!: () => void;

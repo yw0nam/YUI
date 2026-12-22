@@ -1,3 +1,5 @@
+import type { ReactionMarkId } from "../../../contract";
+
 /** A single selectable VRM (model-swap manifest entry). */
 export interface AvatarOption {
   /** Stable key (e.g. "carlotta"). Used to persist selection state. */
@@ -20,6 +22,18 @@ export interface TapConfig {
   bored_cue: { label: string; context?: string };
   /** Emotion applied alongside the region motion. Absent region → motion only. */
   region_emotions?: { head?: string; chest?: string; hips?: string };
+  /** Per region, the emotion to show instead at a non-neutral closeness. */
+  closeness_emotions?: Partial<
+    Record<"head" | "chest" | "hips", { closer?: string; distant?: string }>
+  >;
+  /** Reaction mark shown on a touch of each region. */
+  region_marks?: Partial<Record<"head" | "chest" | "hips", ReactionMarkId>>;
+  /** Per region, the reaction mark to show instead at a non-neutral closeness. */
+  closeness_marks?: Partial<
+    Record<"head" | "chest" | "hips", { closer?: ReactionMarkId; distant?: ReactionMarkId }>
+  >;
+  /** Reaction mark shown when taps trip the spam streak. */
+  spam_mark?: ReactionMarkId;
   /** Touch speech cue handed to the backend on a region tap. Absent region → no candidate. */
   region_cues?: {
     head?: { label: string; context?: string };
@@ -288,6 +302,52 @@ export interface LivelinessKnobs {
   clip_breath_weight: number;
 }
 
+/** Conversation attention gaze angles (degrees), timings (seconds) and roll damping. */
+export interface AttentionKnobs {
+  /** Head roll while the user types, degrees. */
+  composing_roll_deg: number;
+  /** Exponential damping rate (1/s) for the composing head roll. */
+  roll_smooth: number;
+  /** How long a listening aversion lasts, seconds. */
+  listening_avert_s: number;
+  /** Gap between listening aversions, seconds. */
+  listening_avert_gap_s: number;
+  /** Shortest gap between listening nod signals, seconds. */
+  listening_nod_min_s: number;
+  /** Longest gap between listening nod signals, seconds. */
+  listening_nod_max_s: number;
+  /** Smallest waiting aversion yaw magnitude, degrees. */
+  waiting_avert_yaw_min_deg: number;
+  /** Largest waiting aversion yaw magnitude, degrees; a step at or above gaze.shiftDeg starts a gaze-shift blink. */
+  waiting_avert_yaw_max_deg: number;
+  /** Smallest waiting aversion pitch upward, degrees. */
+  waiting_avert_pitch_min_deg: number;
+  /** Largest waiting aversion pitch upward, degrees. */
+  waiting_avert_pitch_max_deg: number;
+  /** Shortest waiting aversion hold, seconds. */
+  waiting_hold_min_s: number;
+  /** Longest waiting aversion hold, seconds. */
+  waiting_hold_max_s: number;
+  /** Length of the pass toward the user between waiting holds, seconds. */
+  waiting_front_s: number;
+  /** Shortest speaking aversion duration, seconds. */
+  speaking_avert_min_s: number;
+  /** Longest speaking aversion duration, seconds. */
+  speaking_avert_max_s: number;
+  /** Shortest gap between speaking aversions, seconds. */
+  speaking_avert_gap_min_s: number;
+  /** Longest gap between speaking aversions, seconds. */
+  speaking_avert_gap_max_s: number;
+  /** How long gaze stays on the user after speech ends, seconds. */
+  speaking_linger_s: number;
+  /** Smallest speaking and listening aversion yaw magnitude, degrees. */
+  avert_yaw_min_deg: number;
+  /** Largest speaking and listening aversion yaw magnitude, degrees. */
+  avert_yaw_max_deg: number;
+  /** Largest downward speaking and listening aversion pitch, degrees. */
+  avert_pitch_down_deg: number;
+}
+
 /** One Entry set: the backend emotions it answers and the entry clips it picks from. */
 export interface EntrySet {
   emotions: string[];
@@ -328,6 +388,14 @@ export interface EntranceConfig {
   clip_floor_y: number;
 }
 
+/** Playful reactions knobs: menu resistance and control reaction cooldowns. */
+export interface PlayfulConfig {
+  /** Cooldown (ms) between menu resistances. */
+  resist_cooldown_ms: number;
+  /** Cooldown (ms) of each control reaction kind. */
+  control_reaction_cooldown_ms: number;
+}
+
 /** configs/avatar.json — VRM to load (renderer input). */
 export interface AvatarConfig {
   /** vite dev static-serving path (`/vrms/*.vrm`) or absolute URL. Default selection. */
@@ -364,6 +432,10 @@ export interface AvatarConfig {
   gesture_cues: GestureCuesConfig;
   /** Cursor gaze-tracking knob. */
   gaze: GazeKnobs;
+  /** Playful menu resistance and control reactions. */
+  playful: PlayfulConfig;
   /** Ambient at-rest liveliness knobs. */
   liveliness: LivelinessKnobs;
+  /** Conversation attention knobs. */
+  attention: AttentionKnobs;
 }

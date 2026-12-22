@@ -1,5 +1,6 @@
 /** yui_run: runs the backend's JavaScript against the yui API in the sandbox and answers its JSON result. */
 
+import type { StateSnapshot } from "../../../../contract";
 import { isPlainObject } from "../../../../settings/persisted-store";
 import type { ClientTool, ClientToolDefinition } from "../client-tools";
 import { bindNamespace } from "./bind-namespace";
@@ -9,11 +10,10 @@ import type { InfoDoc } from "./info-api";
 import type { PluginsNamespace, YuiNamespace } from "./namespace";
 import { runScript, type ScriptHost } from "./sandbox";
 import type { SettingsApi, WriteResults } from "./settings-api";
-import type { StateDoc } from "./state-api";
 
 export interface YuiRunPorts {
   settings: SettingsApi;
-  state(): Promise<StateDoc>;
+  state(): Promise<StateSnapshot>;
   info(): Promise<InfoDoc>;
   /** The help() text, holding the blocks of the namespaces present. */
   help(declarations: readonly string[]): string;

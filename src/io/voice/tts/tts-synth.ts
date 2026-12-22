@@ -1,9 +1,19 @@
 /** Single-sentence input → the provider's TTS endpoint → wav ArrayBuffer. */
 
 import { ttsProviderOf } from "../../../config/tts-provider";
-import type { EndpointsConfig } from "../../../contract";
+import type { EndpointsConfig, VoiceSchema } from "../../../contract";
 import { ttsAdapterOf } from "../tts-providers/tts-adapters";
-import type { TtsSynthCallOptions } from "../tts-providers/tts-provider-adapter";
+import type {
+  TtsProviderAdapter,
+  TtsSynthCallOptions,
+} from "../tts-providers/tts-provider-adapter";
+import { isNoVoice } from "../voices/speaker-selection";
+
+/** Resolves the live provider and model's server-discovered voice schema for one synth. */
+export type ServerVoiceSchemaReader = (
+  eps: EndpointsConfig,
+  adapter: TtsProviderAdapter,
+) => VoiceSchema | undefined;
 
 export type TtsSynth = (
   input: string,
@@ -30,6 +40,8 @@ interface TtsProviderDeps {
   getApiKey?: () => Promise<string | undefined>;
   /** Environment fetch override (Tauri CORS-bypass) — resolved fresh per call. */
   selectFetch: () => Promise<typeof fetch | undefined>;
+  /** The window's server-discovered voice schema for the live provider and model. */
+  getServerVoiceSchema: ServerVoiceSchemaReader;
 }
 
 export function createTtsProvider(deps: TtsProviderDeps): TtsProvider {
@@ -39,6 +51,7 @@ export function createTtsProvider(deps: TtsProviderDeps): TtsProvider {
       const adapter = ttsAdapterOf(eps);
       const params = adapter.effectiveParams(deps.getTtsParams?.()[ttsProviderOf(eps)]);
       const fetchImpl = await deps.selectFetch();
+      const serverVoiceSchema = deps.getServerVoiceSchema(eps, adapter);
       return adapter.synthesize(
         {
           baseUrl: eps.tts_base_url,
@@ -47,6 +60,7 @@ export function createTtsProvider(deps: TtsProviderDeps): TtsProvider {
           voice: deps.getActiveSpeaker().id,
           params,
           getApiKey: deps.getApiKey,
+          serverVoiceSchema,
         },
         input,
         signal,
@@ -67,7 +81,7 @@ export function createTtsProvider(deps: TtsProviderDeps): TtsProvider {
     },
     isReady: () => {
       const eps = deps.getEndpoints();
-      return Boolean(eps.tts_base_url && deps.getActiveSpeaker().id);
+      return Boolean(eps.tts_base_url) && !isNoVoice(deps.getActiveSpeaker().id);
     },
   };
 }

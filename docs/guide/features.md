@@ -33,7 +33,7 @@ The backend can pick all 10 emotions and the motions each character allows (8 sh
 | --- | --- |
 | Speech bubble | Streaming markdown at 40 ms per character, with **Backlog** |
 | Text input | Up to 6 image attachments by paste, drag, or picker |
-| Voice input | Voice detection through any OpenAI-compatible STT endpoint, with barge-in |
+| Voice input | Voice detection through any OpenAI-compatible STT endpoint, with barge-in, or Push to talk: hold a shortcut in any app while you speak |
 | Voice output | Sentence-by-sentence TTS on Irodori, OpenAI, Fish Audio, or Qwen3-TTS ([voice direction](tts-emotion/)) |
 | Pronunciation list | `word=reading` pairs that change the voice, never the bubble |
 | Waiting filler | A thinking motion and short lines while a reply is pending, editable per language |

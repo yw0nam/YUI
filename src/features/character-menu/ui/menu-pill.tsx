@@ -40,9 +40,21 @@ interface MenuPillProps {
   item: MenuItem;
   /** `confirm` draws the item's Sure?/Cancel row; `measure` shows every check and On text. */
   variant?: "pill" | "confirm" | "measure";
+  /** Draws the one-shot resistance spring. */
+  resisted?: boolean;
+  /** Draws Quit's dashed Put it back slot while she holds the pill. */
+  slot?: boolean;
+  /** Dims and makes inactive while she holds Quit. */
+  dim?: boolean;
 }
 
-export function MenuPill({ item, variant = "pill" }: MenuPillProps) {
+export function MenuPill({
+  item,
+  variant = "pill",
+  resisted = false,
+  slot = false,
+  dim = false,
+}: MenuPillProps) {
   if (variant === "confirm") return <ConfirmRow item={item} />;
   if (item.role === "divider")
     return (
@@ -68,9 +80,12 @@ export function MenuPill({ item, variant = "pill" }: MenuPillProps) {
       type="button"
       className={clsx(
         "yui-cmenu__pill",
-        (item.role === "toggle" || item.role === "list") && item.on === true && "is-on",
-        item.role === "back" && "is-back",
-        item.role === "danger" && "is-danger",
+        slot && "is-slot",
+        !slot && (item.role === "toggle" || item.role === "list") && item.on === true && "is-on",
+        !slot && item.role === "back" && "is-back",
+        !slot && item.role === "danger" && "is-danger",
+        !slot && resisted && "is-resisted",
+        dim && "is-dim",
       )}
       data-id={item.id}
       role={
@@ -82,14 +97,15 @@ export function MenuPill({ item, variant = "pill" }: MenuPillProps) {
       }
       aria-checked={checkable ? item.on === true : undefined}
       aria-haspopup={item.role === "list" ? "menu" : undefined}
-      aria-label={item.aria || undefined}
+      aria-label={slot ? t("character_menu.put_back") : item.aria || undefined}
+      inert={dim}
     >
-      {glyph && <Glyph {...glyph} />}
-      <span className="yui-cmenu__label">{item.label}</span>
-      {item.role === "list" && <Glyph {...CHEVRON} />}
-      {item.role === "choice" && (item.on || measuring) && <Glyph {...CHECK} />}
-      {item.badge !== undefined && <span className="yui-cmenu__badge">{item.badge}</span>}
-      {onText && <span className="yui-cmenu__on">{t("character_menu.on")}</span>}
+      {!slot && glyph && <Glyph {...glyph} />}
+      <span className="yui-cmenu__label">{slot ? t("character_menu.put_back") : item.label}</span>
+      {!slot && item.role === "list" && <Glyph {...CHEVRON} />}
+      {!slot && item.role === "choice" && (item.on || measuring) && <Glyph {...CHECK} />}
+      {!slot && item.badge !== undefined && <span className="yui-cmenu__badge">{item.badge}</span>}
+      {!slot && onText && <span className="yui-cmenu__on">{t("character_menu.on")}</span>}
     </button>
   );
 }

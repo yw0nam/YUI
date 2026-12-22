@@ -230,3 +230,17 @@ describe("createRemoteSurfaces — the pet-side adapter", () => {
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
   });
 });
+
+it("delivers a composing control op with a boolean and drops one whose composing is not a boolean", () => {
+  const { pet, message } = pair();
+  const cb = vi.fn();
+  pet.onControl(cb);
+  message.emitControl({ op: "composing", composing: true });
+  message.emitControl({ op: "composing", composing: false, text: "secret" } as never);
+  message.emitControl({ op: "composing", composing: "yes" } as never);
+  message.emitControl({ op: "composing" } as never);
+  expect(cb.mock.calls).toEqual([
+    [{ op: "composing", composing: true }],
+    [{ op: "composing", composing: false }],
+  ]);
+});

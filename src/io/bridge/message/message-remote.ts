@@ -112,6 +112,8 @@ export interface RemoteSurfaces {
   onFileRemove(cb: (token: string) => void): void;
   onSubmit(cb: SubmitCallback): void;
   onStop(cb: () => void): void;
+  /** The message window's composer composing state; returns an unsubscribe function. */
+  onComposingChange(cb: (composing: boolean) => void): () => void;
   /** The dock button on the message window's plate. */
   onDock(cb: () => void): void;
   /** A surface in the message window asking for the settings panel. */
@@ -126,6 +128,7 @@ export function createRemoteSurfaces(
   const log = createLogger("message-remote");
   const submitHandlers: SubmitCallback[] = [];
   const stopHandlers: Array<() => void> = [];
+  const composingHandlers: Array<(composing: boolean) => void> = [];
   const dockHandlers: Array<() => void> = [];
   const openSettingsHandlers: Array<() => void> = [];
   const commandReplyCloseHandlers: Array<() => void> = [];
@@ -159,6 +162,9 @@ export function createRemoteSurfaces(
         break;
       case "file-remove":
         if (typeof op.token === "string") for (const cb of fileRemoveHandlers) cb(op.token);
+        break;
+      case "composing":
+        if (typeof op.composing === "boolean") for (const cb of composingHandlers) cb(op.composing);
         break;
       case "input-open":
         inputOpen = op.open;
@@ -258,6 +264,13 @@ export function createRemoteSurfaces(
     onStop(cb) {
       stopHandlers.push(cb);
     },
+    onComposingChange(cb) {
+      composingHandlers.push(cb);
+      return () => {
+        const index = composingHandlers.indexOf(cb);
+        if (index >= 0) composingHandlers.splice(index, 1);
+      };
+    },
     onDock(cb) {
       dockHandlers.push(cb);
     },
@@ -270,6 +283,7 @@ export function createRemoteSurfaces(
       commandHandlers.length = 0;
       commandReplyCloseHandlers.length = 0;
       stopHandlers.length = 0;
+      composingHandlers.length = 0;
       dockHandlers.length = 0;
       openSettingsHandlers.length = 0;
       pendingErrorAction = null;

@@ -1,44 +1,7 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-// i18n is a side-effecting singleton; stub it so the settings-sync tests stay isolated.
-const { unsubscribeLocale } = vi.hoisted(() => ({ unsubscribeLocale: vi.fn() }));
-
-vi.mock("../../ui/i18n", () => ({
-  subscribe: () => unsubscribeLocale,
-  reloadFromStorage: vi.fn(),
-}));
-
-// Fake bridge for wireCrossWindowSync: captures the onMouthPreview/onVoiceSet callbacks so
-// tests can invoke them directly (a real bridge instance never delivers its own emits to itself).
-const { fakeBridge, createSettingsBridge } = vi.hoisted(() => {
-  const fakeBridge = {
-    emitSettingsChanged: vi.fn(),
-    onSettingsChanged: vi.fn(() => vi.fn()),
-    emitMouthPreview: vi.fn(),
-    onMouthPreview: vi.fn<(_cb: (value: number | null) => void) => void>(),
-    emitVoiceSet: vi.fn(),
-    onVoiceSet: vi.fn(),
-    emitVoiceState: vi.fn(),
-    onVoiceState: vi.fn(),
-    dispose: vi.fn(),
-  };
-  return { fakeBridge, createSettingsBridge: vi.fn(() => fakeBridge) };
-});
-
-vi.mock("../../io/bridge/settings-bridge", () => ({ createSettingsBridge }));
-
-const { wireStorageSyncDispose, wireStorageSync } = vi.hoisted(() => {
-  const wireStorageSyncDispose = vi.fn();
-  // Typed so `.mock.calls[0][0]` is the ReadonlyArray<{ reloadFromStorage() }> wireWindowSync
-  // hands it, not an untyped `[]` — an untyped vi.fn() infers a zero-arity call signature.
-  const wireStorageSync = vi.fn(
-    (_stores: ReadonlyArray<{ reloadFromStorage(): void }>) => wireStorageSyncDispose,
-  );
-  return { wireStorageSyncDispose, wireStorageSync };
-});
-
-vi.mock("../../io/window/openers/settings-window", () => ({ wireStorageSync }));
-
+import type { WindowKind } from "../../io/bridge/core/bridge-core";
+import { createSettingsBridge } from "../../io/bridge/settings-bridge";
 import {
   broadcastSyncStores,
   createSettingsStores,
@@ -46,11 +9,84 @@ import {
   type SyncedStore,
 } from "../../settings/settings-stores";
 import { createVoiceInputStatus } from "../../ui/chips/voice-input-status";
-import { reloadFromStorage as reloadLocaleFromStorage } from "../../ui/i18n";
+import { getLocale, setLocale } from "../../ui/i18n";
 import { createConversationStores } from "../settings/conversation-stores";
 import { wireCrossWindowSync, wireDevtoolsSync, wireSettingsWindowSync } from "./wire-cross-window";
 
 const noopLog = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} } as never;
+
+type TauriEvent = { event: string; id: number; payload: unknown };
+type TauriHandler = (event: TauriEvent) => void;
+
+// The Tauri event bus is the only fake: real bridges, stores, locale and wiring run on top.
+const tauri = vi.hoisted(() => {
+  const frames: Array<{ name: string; payload: unknown }> = [];
+  const listeners = new Map<string, Set<TauriHandler>>();
+  const emit = vi.fn<typeof import("@tauri-apps/api/event").emit>();
+  const listen = vi.fn<typeof import("@tauri-apps/api/event").listen>();
+  return { frames, listeners, emit, listen };
+});
+vi.mock("@tauri-apps/api/event", () => ({ emit: tauri.emit, listen: tauri.listen }));
+
+const cleanups: Array<() => void> = [];
+
+const settle = async (): Promise<void> => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
+
+const framesNamed = (name: string): Array<{ name: string; payload: unknown }> =>
+  tauri.frames.filter((frame) => frame.name === name);
+
+const envelopeOf = (frame: { name: string; payload: unknown }) =>
+  frame.payload as { __preset: string; __src: string; __kind: string; payload: unknown };
+
+const kindsNamed = (name: string): string[] =>
+  framesNamed(name).map((frame) => envelopeOf(frame).__kind);
+
+async function makeBridge(
+  windowKind: WindowKind,
+): Promise<ReturnType<typeof createSettingsBridge>> {
+  const bridge = createSettingsBridge(undefined, { windowKind });
+  cleanups.push(() => bridge.dispose());
+  await bridge.listening();
+  return bridge;
+}
+
+beforeEach(() => {
+  tauri.frames.length = 0;
+  tauri.listeners.clear();
+  tauri.emit.mockImplementation(async (name, payload) => {
+    tauri.frames.push({ name, payload });
+    for (const cb of [...(tauri.listeners.get(name) ?? [])]) {
+      cb({ event: name, id: 0, payload });
+    }
+  });
+  tauri.listen.mockImplementation(async (name, handler) => {
+    let set = tauri.listeners.get(name);
+    if (!set) {
+      set = new Set();
+      tauri.listeners.set(name, set);
+    }
+    const cb = handler as unknown as TauriHandler;
+    set.add(cb);
+    return () => {
+      set!.delete(cb);
+    };
+  });
+  vi.stubGlobal("__TAURI_INTERNALS__", {});
+  localStorage.clear();
+  setLocale("en");
+});
+
+afterEach(async () => {
+  for (const fn of cleanups.splice(0).reverse()) fn();
+  await settle();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  setLocale("en");
+  localStorage.clear();
+  vi.restoreAllMocks();
+});
 
 describe("wireCrossWindowSync", () => {
   const makeDeps = () => {
@@ -59,29 +95,39 @@ describe("wireCrossWindowSync", () => {
     const log = { info: vi.fn(), warn: () => {}, error: () => {}, debug: () => {} };
     const stores = createSettingsStores();
     const conversation = createConversationStores();
+    cleanups.push(() => {
+      for (const store of Object.values(stores)) store.dispose();
+      for (const store of Object.values(conversation)) store.dispose();
+    });
     return { renderer, voiceInputStatus, log, stores, conversation };
-  };
-
-  const teardown = (deps: ReturnType<typeof makeDeps>) => {
-    for (const store of Object.values(deps.stores)) store.dispose();
-    for (const store of Object.values(deps.conversation)) store.dispose();
   };
 
   it.each([
     true,
     false,
-  ])("every pet registers mouth preview while only main registers voice (bound: %s)", (bound) => {
+  ])("every pet opens mouth preview while only main opens voice (bound: %s)", async (bound) => {
     const deps = makeDeps();
     const wired = wireCrossWindowSync({ ...deps, bound });
-    expect(fakeBridge.onMouthPreview).toHaveBeenCalledTimes(1);
-    fakeBridge.onMouthPreview.mock.calls[0]![0](0.5);
+    cleanups.push(wired.dispose);
+    await wired.bridge.listening();
+    const sibling = await makeBridge("settings");
+
+    sibling.emitMouthPreview(0.5);
+    await settle();
     expect(deps.renderer.setMouthOpen).toHaveBeenCalledWith(0.5);
-    fakeBridge.onMouthPreview.mock.calls[0]![0](null);
-    expect(deps.renderer.stopMouth).toHaveBeenCalledTimes(1);
-    expect(fakeBridge.onVoiceSet).toHaveBeenCalledTimes(bound ? 0 : 1);
-    expect(fakeBridge.onSettingsChanged).toHaveBeenCalledTimes(1);
-    wired.dispose();
-    teardown(deps);
+    sibling.emitMouthPreview(null);
+    await settle();
+    expect(deps.renderer.stopMouth).toHaveBeenCalledOnce();
+
+    sibling.emitVoiceSet(true);
+    await settle();
+    expect(deps.voiceInputStatus.get().state).toBe(bound ? "idle" : "listening");
+
+    const reloadSpy = vi.spyOn(deps.stores.climbSettings, "reloadFromStorage");
+    sibling.emitSettingsChanged();
+    await settle();
+    expect(reloadSpy).toHaveBeenCalledOnce();
+    reloadSpy.mockRestore();
   });
 
   it("wires storage sync to reload exactly the stores classified for reload", () => {
@@ -91,11 +137,10 @@ describe("wireCrossWindowSync", () => {
       ...Object.values(deps.conversation),
     ] as SyncedStore[];
     const reloadSpies = allStores.map((store) => vi.spyOn(store, "reloadFromStorage"));
-    wireCrossWindowSync(deps as never);
+    const wired = wireCrossWindowSync(deps as never);
+    cleanups.push(wired.dispose);
 
-    // wireStorageSync is mocked — invoke whatever it was handed the way a real "storage"
-    // event would, and check it reloaded exactly the expected stores (no more, no less).
-    for (const entry of wireStorageSync.mock.calls[0]![0]!) entry.reloadFromStorage();
+    window.dispatchEvent(new Event("storage"));
 
     const reloadedStores = new Set(
       allStores.filter((_store, index) => reloadSpies[index]!.mock.calls.length > 0),
@@ -107,7 +152,6 @@ describe("wireCrossWindowSync", () => {
     expect(reloadedStores.size).toBe(expectedStores.size);
     expect(reloadedStores).toEqual(expectedStores);
     for (const spy of reloadSpies) spy.mockRestore();
-    teardown(deps);
   });
 
   it("subscribes the settings broadcast set plus the conversation transcript, signal history, relations, Mood and Together", () => {
@@ -117,7 +161,8 @@ describe("wireCrossWindowSync", () => {
       ...Object.values(deps.conversation),
     ] as SyncedStore[];
     const subscribeSpies = allStores.map((store) => vi.spyOn(store, "subscribe"));
-    wireCrossWindowSync(deps as never);
+    const wired = wireCrossWindowSync(deps as never);
+    cleanups.push(wired.dispose);
 
     const subscribedStores = new Set(
       allStores.filter((_store, index) => subscribeSpies[index]!.mock.calls.length > 0),
@@ -134,72 +179,120 @@ describe("wireCrossWindowSync", () => {
     expect(subscribedStores).toEqual(expectedStores);
 
     for (const spy of subscribeSpies) spy.mockRestore();
-    teardown(deps);
   });
 
-  it("routes mouth preview to the renderer", () => {
+  it("routes mouth preview to the renderer", async () => {
     const deps = makeDeps();
-    wireCrossWindowSync(deps as never);
-    const onMouthPreview = fakeBridge.onMouthPreview.mock.calls[0][0] as (v: number | null) => void;
-    onMouthPreview(0.5);
+    const wired = wireCrossWindowSync(deps as never);
+    cleanups.push(wired.dispose);
+    await wired.bridge.listening();
+    const sibling = await makeBridge("settings");
+
+    sibling.emitMouthPreview(0.5);
+    await settle();
     expect(deps.renderer.setMouthOpen).toHaveBeenCalledWith(0.5);
-    onMouthPreview(null);
-    expect(deps.renderer.stopMouth).toHaveBeenCalledTimes(1);
-    teardown(deps);
+    sibling.emitMouthPreview(null);
+    await settle();
+    expect(deps.renderer.stopMouth).toHaveBeenCalledOnce();
   });
 
-  it("routes the voice toggle to voiceInputStatus and logs it", () => {
+  it("routes the voice toggle to voiceInputStatus and logs it", async () => {
     const deps = makeDeps();
-    wireCrossWindowSync(deps as never);
-    const onVoiceSet = fakeBridge.onVoiceSet.mock.calls[0][0] as (on: boolean) => void;
-    onVoiceSet(true);
+    const wired = wireCrossWindowSync(deps as never);
+    cleanups.push(wired.dispose);
+    await wired.bridge.listening();
+    const sibling = await makeBridge("settings");
+
+    sibling.emitVoiceSet(true);
+    await settle();
     expect(deps.voiceInputStatus.get().state).toBe("listening");
     expect(deps.log.info).toHaveBeenCalledWith(
       "voice_toggle_received",
       expect.objectContaining({ on: true }),
     );
-    onVoiceSet(false);
+
+    sibling.emitVoiceSet(false);
+    await settle();
     expect(deps.voiceInputStatus.get().state).toBe("idle");
-    teardown(deps);
   });
 
-  it("publishes voice status changes through the bridge", () => {
+  it("publishes voice status changes through the bridge", async () => {
     const deps = makeDeps();
-    wireCrossWindowSync(deps as never);
+    const wired = wireCrossWindowSync(deps as never);
+    cleanups.push(wired.dispose);
+    await wired.bridge.listening();
+    const sibling = await makeBridge("settings");
+    const states: unknown[] = [];
+    sibling.onVoiceState((snapshot) => states.push(snapshot));
+    await sibling.listening();
+    await settle();
+
     deps.voiceInputStatus.set("listening");
-    expect(fakeBridge.emitVoiceState).toHaveBeenCalledWith({ state: "listening" });
-    teardown(deps);
+    await settle();
+
+    expect(states).toEqual([{ state: "listening" }]);
   });
 
-  it("dispose tears down storage sync and the bridge", () => {
+  it("dispose tears down storage sync and the bridge", async () => {
     const deps = makeDeps();
-    const { dispose } = wireCrossWindowSync(deps as never);
-    dispose();
-    expect(wireStorageSyncDispose).toHaveBeenCalledTimes(1);
-    expect(fakeBridge.dispose).toHaveBeenCalledTimes(1);
-    teardown(deps);
+    const wired = wireCrossWindowSync(deps as never);
+    cleanups.push(wired.dispose);
+    await wired.bridge.listening();
+    const sibling = await makeBridge("settings");
+
+    const reloadSpy = vi.spyOn(deps.stores.climbSettings, "reloadFromStorage");
+    window.dispatchEvent(new Event("storage"));
+    expect(reloadSpy).toHaveBeenCalledTimes(1);
+    reloadSpy.mockClear();
+
+    const probe = vi.fn();
+    wired.bridge.onSettingsChanged(probe);
+    await wired.bridge.listening();
+    sibling.emitSettingsChanged();
+    await settle();
+    expect(probe).toHaveBeenCalledTimes(1);
+
+    wired.dispose();
+    reloadSpy.mockClear();
+    window.dispatchEvent(new Event("storage"));
+    expect(reloadSpy).not.toHaveBeenCalled();
+    sibling.emitSettingsChanged();
+    await settle();
+    expect(probe).toHaveBeenCalledTimes(1);
+    expect(reloadSpy).not.toHaveBeenCalled();
+    sibling.emitMouthPreview(0.5);
+    await settle();
+    expect(deps.renderer.setMouthOpen).not.toHaveBeenCalled();
   });
 
-  it("creates the bridge as the pet window", () => {
+  it("creates the bridge as the pet window", async () => {
     const deps = makeDeps();
-    wireCrossWindowSync(deps as never);
-    expect(createSettingsBridge).toHaveBeenCalledWith(undefined, { windowKind: "pet" });
-    teardown(deps);
+    const wired = wireCrossWindowSync(deps as never);
+    cleanups.push(wired.dispose);
+    await wired.bridge.listening();
+
+    deps.voiceInputStatus.set("listening");
+    await settle();
+
+    const frame = framesNamed("yui://voice-state")[0]!;
+    expect(envelopeOf(frame)).toMatchObject({
+      __kind: "pet",
+      payload: { state: "listening" },
+    });
   });
 });
 
 describe("wireSettingsWindowSync", () => {
-  const makeDeps = () => ({
-    stores: createSettingsStores(),
-    conversation: createConversationStores(),
-    vrmSelection: { reloadFromStorage: vi.fn() },
-    speakerSelection: { reloadFromStorage: vi.fn() },
-    log: noopLog,
-  });
-
-  const teardown = (deps: ReturnType<typeof makeDeps>) => {
-    for (const store of Object.values(deps.stores)) store.dispose();
-    for (const store of Object.values(deps.conversation)) store.dispose();
+  const makeDeps = () => {
+    const stores = createSettingsStores();
+    const conversation = createConversationStores();
+    const vrmSelection = { reloadFromStorage: vi.fn() };
+    const speakerSelection = { reloadFromStorage: vi.fn() };
+    cleanups.push(() => {
+      for (const store of Object.values(stores)) store.dispose();
+      for (const store of Object.values(conversation)) store.dispose();
+    });
+    return { stores, conversation, vrmSelection, speakerSelection, log: noopLog };
   };
 
   it("subscribes the settings broadcast set plus the conversation transcript, signal history, relations, Mood and Together", () => {
@@ -211,6 +304,7 @@ describe("wireSettingsWindowSync", () => {
     const subscribeSpies = allStores.map((store) => vi.spyOn(store, "subscribe"));
 
     const sync = wireSettingsWindowSync(deps);
+    cleanups.push(sync.dispose);
 
     const subscribedStores = new Set(
       allStores.filter((_store, index) => subscribeSpies[index]!.mock.calls.length > 0),
@@ -226,9 +320,7 @@ describe("wireSettingsWindowSync", () => {
     expect(subscribedStores.size).toBe(expectedStores.size);
     expect(subscribedStores).toEqual(expectedStores);
 
-    sync.dispose();
     for (const spy of subscribeSpies) spy.mockRestore();
-    teardown(deps);
   });
 
   it("resyncs the vrm and speaker selections alongside the reload set", () => {
@@ -238,9 +330,10 @@ describe("wireSettingsWindowSync", () => {
       ...Object.values(deps.conversation),
     ] as SyncedStore[];
     const reloadSpies = allStores.map((store) => vi.spyOn(store, "reloadFromStorage"));
-    wireSettingsWindowSync(deps);
+    const sync = wireSettingsWindowSync(deps);
+    cleanups.push(sync.dispose);
 
-    for (const entry of wireStorageSync.mock.calls[0]![0]!) entry.reloadFromStorage();
+    window.dispatchEvent(new Event("storage"));
 
     const reloadedStores = new Set(
       allStores.filter((_store, index) => reloadSpies[index]!.mock.calls.length > 0),
@@ -254,14 +347,21 @@ describe("wireSettingsWindowSync", () => {
     expect(deps.vrmSelection.reloadFromStorage).toHaveBeenCalledOnce();
     expect(deps.speakerSelection.reloadFromStorage).toHaveBeenCalledOnce();
     for (const spy of reloadSpies) spy.mockRestore();
-    teardown(deps);
   });
 
-  it("creates the bridge as the settings window", () => {
+  it("creates the bridge as the settings window", async () => {
     const deps = makeDeps();
-    wireSettingsWindowSync(deps);
-    expect(createSettingsBridge).toHaveBeenCalledWith(undefined, { windowKind: "settings" });
-    teardown(deps);
+    const sync = wireSettingsWindowSync(deps);
+    cleanups.push(sync.dispose);
+    await sync.bridge.listening();
+
+    vi.useFakeTimers();
+    sync.broadcastSettings();
+    vi.advanceTimersByTime(200);
+    await settle();
+
+    const frame = framesNamed("yui://settings-changed")[0]!;
+    expect(envelopeOf(frame)).toMatchObject({ __kind: "settings" });
   });
 });
 
@@ -270,18 +370,14 @@ describe("wireDevtoolsSync", () => {
     vi.useFakeTimers();
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  const makeBags = () => ({
-    bag: createSettingsStores(),
-    conversation: createConversationStores(),
-  });
-
-  const teardown = (bags: ReturnType<typeof makeBags>) => {
-    for (const store of Object.values(bags.bag)) store.dispose();
-    for (const store of Object.values(bags.conversation)) store.dispose();
+  const makeBags = () => {
+    const bag = createSettingsStores();
+    const conversation = createConversationStores();
+    cleanups.push(() => {
+      for (const store of Object.values(bag)) store.dispose();
+      for (const store of Object.values(conversation)) store.dispose();
+    });
+    return { bag, conversation };
   };
 
   it("subscribes the settings broadcast set plus the conversation transcript, signal history, relations, Mood and Together", () => {
@@ -290,6 +386,7 @@ describe("wireDevtoolsSync", () => {
     const subscribeSpies = allStores.map((store) => vi.spyOn(store, "subscribe"));
 
     const sync = wireDevtoolsSync({ stores: bag, conversation, log: noopLog });
+    cleanups.push(sync.dispose);
 
     const subscribedStores = new Set(
       allStores.filter((_store, index) => subscribeSpies[index]!.mock.calls.length > 0),
@@ -305,9 +402,7 @@ describe("wireDevtoolsSync", () => {
     expect(subscribedStores.size).toBe(expectedStores.size);
     expect(subscribedStores).toEqual(expectedStores);
 
-    sync.dispose();
     for (const spy of subscribeSpies) spy.mockRestore();
-    teardown({ bag, conversation });
   });
 
   it("wires storage sync to reload exactly the stores classified for reload", () => {
@@ -316,7 +411,9 @@ describe("wireDevtoolsSync", () => {
     const reloadSpies = allStores.map((store) => vi.spyOn(store, "reloadFromStorage"));
 
     const sync = wireDevtoolsSync({ stores: bag, conversation, log: noopLog });
-    for (const entry of wireStorageSync.mock.calls[0]![0]!) entry.reloadFromStorage();
+    cleanups.push(sync.dispose);
+
+    window.dispatchEvent(new Event("storage"));
 
     const reloadedStores = new Set(
       allStores.filter((_store, index) => reloadSpies[index]!.mock.calls.length > 0),
@@ -324,13 +421,10 @@ describe("wireDevtoolsSync", () => {
     const expectedStores = new Set([...reloadSyncStores(bag), ...Object.values(conversation)]);
     expect(reloadedStores.size).toBe(expectedStores.size);
     expect(reloadedStores).toEqual(expectedStores);
-
-    sync.dispose();
     for (const spy of reloadSpies) spy.mockRestore();
-    teardown({ bag, conversation });
   });
 
-  it("runs a storage-event-driven reload under the loop guard without rebroadcasting", () => {
+  it("runs a storage-event-driven reload under the loop guard without rebroadcasting", async () => {
     const { bag, conversation } = makeBags();
     // chatHistoryStore is the conversation store that broadcasts: its reload notifies, and the
     // storage path must not let that notification re-emit a settings change.
@@ -345,19 +439,20 @@ describe("wireDevtoolsSync", () => {
     });
 
     const sync = wireDevtoolsSync({ stores: bag, conversation, log: noopLog });
-    for (const entry of wireStorageSync.mock.calls[0]![0]!) entry.reloadFromStorage();
+    cleanups.push(sync.dispose);
+    await sync.bridge.listening();
+
+    window.dispatchEvent(new Event("storage"));
     vi.advanceTimersByTime(201);
+    await settle();
 
     expect(reloadSpy).toHaveBeenCalledOnce();
-    expect(fakeBridge.emitSettingsChanged).not.toHaveBeenCalled();
-
-    sync.dispose();
+    expect(framesNamed("yui://settings-changed")).toEqual([]);
     subscribeSpy.mockRestore();
     reloadSpy.mockRestore();
-    teardown({ bag, conversation });
   });
 
-  it("reloads every sync store without rebroadcasting a remote change", () => {
+  it("reloads every sync store without rebroadcasting a remote change", async () => {
     const { bag, conversation } = makeBags();
     const reloadStores = [...reloadSyncStores(bag), ...Object.values(conversation)];
     const historyStore: SyncedStore = conversation.chatHistoryStore;
@@ -370,46 +465,41 @@ describe("wireDevtoolsSync", () => {
     const historyReloadIndex = reloadStores.indexOf(historyStore);
     reloadSpies[historyReloadIndex]!.mockImplementation(() => retainedSubscriber!());
     const sync = wireDevtoolsSync({ stores: bag, conversation, log: noopLog });
-    const settingsChangedCalls = fakeBridge.onSettingsChanged.mock.calls as unknown as Array<
-      [() => void]
-    >;
-    const receiveSettingsChanged = settingsChangedCalls[0]![0];
+    cleanups.push(sync.dispose);
+    await sync.bridge.listening();
+    const sibling = await makeBridge("settings");
 
-    receiveSettingsChanged();
+    localStorage.setItem("yui.locale", JSON.stringify("ja"));
+    sibling.emitSettingsChanged();
     vi.advanceTimersByTime(201);
+    await settle();
 
     for (const spy of reloadSpies) expect(spy).toHaveBeenCalledOnce();
-    expect(reloadLocaleFromStorage).toHaveBeenCalledOnce();
-    expect(fakeBridge.emitSettingsChanged).not.toHaveBeenCalled();
-
-    sync.dispose();
+    expect(getLocale()).toBe("ja");
+    expect(kindsNamed("yui://settings-changed")).toEqual(["settings"]);
     subscribeSpy.mockRestore();
     for (const spy of reloadSpies) spy.mockRestore();
-    teardown({ bag, conversation });
   });
 
-  it("disposes once and flushes a pending broadcast before the bridge closes", () => {
+  it("disposes once and flushes a pending broadcast before the bridge closes", async () => {
     const { bag, conversation } = makeBags();
-    const historyStore: SyncedStore = conversation.chatHistoryStore;
-    let retainedSubscriber: (() => void) | undefined;
-    const subscribeSpy = vi.spyOn(historyStore, "subscribe").mockImplementation((callback) => {
-      retainedSubscriber = callback;
-      return vi.fn();
-    });
     const sync = wireDevtoolsSync({ stores: bag, conversation, log: noopLog });
-    const disposeSettingsChanged = fakeBridge.onSettingsChanged.mock.results[0]!
-      .value as ReturnType<typeof vi.fn>;
-    retainedSubscriber!();
+    cleanups.push(sync.dispose);
+    const probe = vi.fn();
+    sync.bridge.onSettingsChanged(probe);
+    await sync.bridge.listening();
+    bag.climbSettings.setEnabled(!bag.climbSettings.get().enabled);
 
     sync.dispose();
     sync.dispose();
+    await settle();
 
-    expect(wireStorageSyncDispose).toHaveBeenCalledOnce();
-    expect(fakeBridge.emitSettingsChanged).toHaveBeenCalledOnce();
-    expect(disposeSettingsChanged).toHaveBeenCalledOnce();
-    expect(fakeBridge.dispose).toHaveBeenCalledOnce();
-
-    subscribeSpy.mockRestore();
-    teardown({ bag, conversation });
+    expect(kindsNamed("yui://settings-changed")).toEqual(["devtools"]);
+    const sibling = await makeBridge("settings");
+    const reloadSpy = vi.spyOn(bag.climbSettings, "reloadFromStorage");
+    sibling.emitSettingsChanged();
+    await settle();
+    expect(probe).not.toHaveBeenCalled();
+    expect(reloadSpy).not.toHaveBeenCalled();
   });
 });

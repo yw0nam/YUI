@@ -26,6 +26,7 @@ export function classify(env: BusEnvelope): Classification {
     n === "user.drag_end" ||
     n === "user.tap" ||
     n === "user.tap_region" ||
+    n === "user.tap_spam" ||
     n === "user.pat_start" ||
     n === "user.pat_end" ||
     n === "user.window_sit_enter" ||
@@ -39,6 +40,8 @@ export function classify(env: BusEnvelope): Classification {
     n === "avatar.climb_end" ||
     n === "avatar.window_sit" ||
     n === "avatar.jump" ||
+    n === "avatar.fall_start" ||
+    n === "avatar.fall_end" ||
     n === "user.fall_land"
   ) {
     return { tier: 1, target: "tier1" };
@@ -136,17 +139,21 @@ const INSTANT_REPLY_EVENT_NAMES = new Set([
 ]);
 
 /**
- * Instant replies are immediate reactions to physical interaction — they skip the TTFT thinking
- * filler, since a deliberative "thinking" bridge before an instant reply feels wrong.
- * Client-only render policy; never sent to the backend.
+ * Instant replies are immediate reactions to physical interaction, or to the user's answer in the
+ * Quit take — they skip the TTFT thinking filler, since a deliberative "thinking" bridge before an
+ * instant reply feels wrong. Client-only render policy; never sent to the backend.
  */
 export function isInstantReplyTurn(
   env: Pick<BusEnvelope, "source" | "event_name" | "payload">,
 ): boolean {
   const family = resolveTriggerFamily(env);
   return (
-    (family === "gesture_reaction" || family === "self_fall_dropped") &&
-    (env.event_name.startsWith("proactive.touch_") || INSTANT_REPLY_EVENT_NAMES.has(env.event_name))
+    family === "ui_quit_cancelled" ||
+    family === "fell" ||
+    family === "self_fall_dropped" ||
+    ((family === "touch" || family === "moved") &&
+      (env.event_name.startsWith("proactive.touch_") ||
+        INSTANT_REPLY_EVENT_NAMES.has(env.event_name)))
   );
 }
 

@@ -18,21 +18,14 @@ A source file's description is its first-line comment.
 
 ```
 YUI/                                 # The repository: the app, the Rust shell, the plugins, the integrations, and the docs
-  index.html                         # Vite entry
-  settings.html                      # Settings-window Vite entry
-  devtools.html                      # Developer Tools Vite entry
-  message.html                       # Message-window Vite entry
-  unified.html                       # Unified-chat-window Vite entry
-  threads.html                       # Threads-window Vite entry
-  character-menu.html                # Character-menu-window Vite entry
   biome.json                         # Format and lint config (curated rule set)
   scripts/                           # Summarised: dev launchers (dev-port.mjs, tauri-dev.mjs for tauri:dev, dev-auto.mjs) and their shared package-manager.mjs helper, release.sh, red-run.sh (checks a test commit for failing assertions), worktree-setup.sh, pkg-run.sh (runs a command in a package with its own lockfile under the Node its .nvmrc names), rust-lines.sh (code and test line counts of a Rust file), architecture-map-base.mjs (writes the map of origin/main beside the data file for the viewer's Compare view), and ci/ (shared CI gates, concept rules, and validation scripts)
   configs/                           # Runtime-loaded config (no hardcoding)
     endpoints.json                   # Chat, STT, and TTS configuration, including per-language default voices and TTS concurrency. The shipped file leaves service URLs and the speaker unset.
-    emotion_registry.json            # emotion id -> vrm_expression + fallback
+    emotion_registry.json            # emotion id -> candidate key maps and optional variants
     motions.json                     # Motion registry
     avatar.json                      # VRM avatar config
-    filler.json                      # Backed-off filler schedule + first/repeat/long_wait/tool/timeout/unreachable/threads_open/threads_raise/ask_allow/ask_choose/ask_allow_interject/ask_choose_interject/resume phrase pools
+    filler.json                      # Backed-off filler schedule + first/repeat/long_wait/tool/timeout/unreachable/threads_open/threads_raise/ask_allow/ask_choose/ask_allow_interject/ask_choose_interject/resume/quit_confirm phrase pools
     guardrails.json                  # Dispatcher debounce and hourly caps + attachment caps (max_count, max_image_bytes)
     hotkeys.json                     # Global summon accelerator (empty = disabled)
     screen.json                      # Frontmost-transition detector thresholds (dwell/settle/session/gap/quiet)
@@ -50,12 +43,12 @@ YUI/                                 # The repository: the app, the Rust shell, 
       cross-window/                  # State the windows share
       dnd/                           # Do-not-disturb wiring: the root marker that holds the urgent chip's pulse, and the tray's Rest check
       tray/                          # System tray menu label sync with the active UI language
-      controls/                      # The pet window's summonable control surface
+      controls/                      # The pet window's status label, Threads chip, chip column, shortcuts, Character menu, help guide, the asks of its popped-out surfaces and of Developer Tools, and what main alone owns: the unified window, the tray and the presentation hold
       settings/                      # Selections and conversation state applied to the running app
       pet-windows/                   # Windows bound to one preset: the shared open list, their lifecycle, and the windows each one opens
       message/                       # The message window's wiring, and the character's name both windows' plates and backlogs show
       settings-window/               # The settings window's wiring
-    windows/                         # One entry file per window, loaded by the matching HTML file
+    windows/                         # One HTML page and its entry file per window; Vite serves the folder as its root, so a page's URL is its bare name
     contract/                        # TS contract types — the wire schema source of truth
       builtin-client-tools.json      # Built-in client tool names; the MCP host's name conflict rule reads them and a Vitest test checks them against the tool registry
       websocket-frames.json          # One canonical example of each WebSocket frame the backend plugins exchange, and the shared voice schema examples the client and both plugins validate against; the OpenClaw channel plugin's and the Hermes plugin's tests read it
@@ -74,9 +67,13 @@ YUI/                                 # The repository: the app, the Rust shell, 
         yaw/                         # Root-yaw easing math and its per-frame apply
         grounding/                   # Grounding: the per-frame floor height, the sole points, and the sole offset
         bone-offsets/                # Bone offsets: rotations layered on what the motion wrote for one frame, then taken off again
-      expression/                    # Emotion, mouth, and gaze apply layers over the face
-        gaze/                        # Cursor-gaze math, eye-saccade math, and the three.js apply layer
+      expression/                    # Emotion, face-blink lids, mouth, and attention-gaze apply layers over the face
+        gaze/                        # Gaze arbitrator: cursor-gaze and attention math, eye-saccade math, and the three.js apply layer
       tool-panels/                   # 3D tool-panel ring, canvas art, clip sequence, hand-arm IK offsets, and VrmParticipant
+      reaction-marks/                # Camera-facing canvas Reaction marks (10 symbols), anchor/flip placement, and source arbitration
+      held-pill/                     # 3D held Quit pill mesh, canvas art, clip beats, and VrmParticipant
+      held-notepad/                  # The Notepad she holds in both hands: canvas art, raise/hold/lower clips, fade, and VrmParticipant
+      mouth-tape/                    # The Mouth tape on her head bone: her mouth found from the aa morph, canvas art, fade, and VrmParticipant
     dispatcher/                      # Event bus + classify, guardrail, route
       core/                          # The dispatcher's shared machinery: the event bus, classification, admission, guardrails, the proactive pacer, the turn gate, and the waiting list
       tier1/                         # Tier 1: the local control directives and their rendering, with no backend involved
@@ -87,7 +84,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           window-drop/               # Drag-release perch settle, armed-perch poll, and placement
     ambient/                         # Backend-independent local liveliness and movement
       liveliness/                    # Tier 1 idle-life engine and its cue math; switches the eye saccades
-      availability/                  # The four readiness meanings a staging reads before it starts
+      availability/                  # The readiness meanings a staging reads before it starts
       locomotion/                    # Movement loops: stroll, perch, climb, jump, fall, and sit transitions
         walk/                        # Floor stroll
         perch/                       # Window-top perch and jump
@@ -104,6 +101,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       rest/                          # The Rest record under yui.dnd: a choice and its end, the choices offered at a time, and the state every surface reads
       capture/                       # Screen watching and screenshots
       presence/                      # The user's last presence
+      playful/                       # Excluded apps: the device-wide list under yui.excluded-apps that holds playful reactions while one of its apps is frontmost, capped at 64
       agent-access/                  # The settings a backend agent may read and change through yui_run, and the tier each row takes
       avatar/                        # Camera, motion, lip-sync, and the Dominant hand
       voice/                         # Filler speech and voice activity detection
@@ -138,7 +136,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         filler/                        # TTFT filler phrases spoken while a turn is thinking
         tts/                           # Speech synthesis, in-order playback, and the spoken-text filters
         tts-providers/                 # One adapter per TTS provider: speech request, parameters, voice schema, voices, health, name and defaults
-        voices/                        # The speaker catalogue: selection, the voices API, and voice import
+        voices/                        # The speaker catalogue: selection, the voices API, voice import, and the server-derived voice schema store (voice-schema-store.ts)
       stage/                           # What every stage surface shares for pointer gestures
       window/                          # The window and OS seams: capture, geometry, openers, tray label updates, the pet window's gestures, and the shared window helpers
         capture/                       # Screen enumeration and screenshot capture
@@ -209,6 +207,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       addressed/                     # The character-addressed firing source and the speaking half
         dispatcher/                  # The addressed source and its producer
       ask/                           # The Ask window and the cards it shows: her Ask performance, the chip, the page, the card, the bridge, the request adapters and the wiring
+      artifacts/                     # The zero-privilege read-only Artifact window and show_artifact tool: placement, safe Markdown/code rendering, bridge, controller, reopen chip and page wiring
         index.ts                     # The pet window's and app's entry: the bridge, the window controller, the performance, the request adapters and the pet-side wiring
         ask-window.ts                # The Ask window's entry: its page wiring
         io/                          # The Ask bridge, and the controller that creates, places and closes the window
@@ -243,10 +242,22 @@ YUI/                                 # The repository: the app, the Rust shell, 
         io/                          # The webview side of the Rust store: the read, search, wait and cancel commands, the snapshot feed, and the two tools with their Ask request
         ui/                          # The settings window's view of the session
           permissions/               # The Local files and commands section in Settings › Permissions: the session's folder and command rows, Take back and Take back all
+      playful/                       # Playful reactions: menu resistance, the Quit take, fourth-wall control reactions, the Mouth tape and the Notepad behind one etiquette and cooldown gate; the Quit take and the Mouth tape ask etiquette alone (no cooldown), and the pet window wires them
+        dispatcher/                  # The playful gate, the resisted reaction, the control-reaction observer that pushes ui_control_changed, the Mouth tape's rule and the Notepad's rule
+        ambient/                     # The Quit take: her side of the take
+        wire/                        # The pet window's playful wiring: its gate, its store observers, and the menu picks it serves
+        index.ts                     # The slice's entry: the gate, the reactions and the wiring that app/ and the windows import
       plugins/                       # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins
         io/                          # The yui.plugins namespace: the argument checks, the plugin tools' calls, and add and remove for agent plugins
       proactive/                     # The self-started firing sources the Proactive page configures, driven by the OS idle tick
         dispatcher/                  # The idle-gap, schedule, milestone, and screen sources
+      push-to-talk/                  # Hold-to-record global shortcut and its Settings › Listening and bubble shortcut row
+        index.ts                     # The pet window's entry: push-to-talk recorder, refused store, shortcut wiring and settings sync
+        settings-window.ts           # The settings window's entry: Push to talk shortcut row facade and mirrored refused store
+        dispatcher/                  # Hold-to-record state machine: press, release, minimum hold and STT transcription callback
+        io/                          # Refused shortcut store and cross-window mirror over the settings bridge
+        ui/                          # Keyboard event to accelerator parser and the Settings › Listening and bubble shortcut row
+        wire/                        # Global shortcut registration, refusal publishing and stored-setting apply
       quick-controls/                # The settings window's panel and the stage beside it
         index.ts                     # The settings window's entry: the panel, the stage, and the card's notice key and ports
         ui/                          # The panel's shell parts and sections, and the stage column beside it
@@ -412,11 +423,10 @@ YUI/                                 # The repository: the app, the Rust shell, 
       skills/yui-openclaw-setup/     # Step-by-step gateway and YUI connection setup with a check per step, and a symptom table
   skills/                            # Skill folders for the character's backend agent, copied into the agent's skill folder or fetched by raw URL
     README.md                        # The skills for readers: what each one teaches and how an agent takes it
-    yui/                             # Backend-agnostic skill: the router, read first to find the YUI skill for each job
-    yui-speaking/                    # Backend-agnostic skill: the words a character speaks, Express cues, silence, and the mood, relation, addressing and file tools
+    yui-speaking/                    # Backend-agnostic skill: reading the observation block, the four situations and answers, observation continuation, and the mood, relation and addressing tools
     yui-profile-build/               # Backend-agnostic skill: turn a character card into an agent profile (SOUL.md and a tastes skill) and place it on the backend agent
     thread-producer/                 # Backend-agnostic skill: a producer posts outside conversations (PRs, mail, chat) as view-only Threads, and the backend acts in the source when the user asks
-    yui-control/                     # Backend-agnostic skill: the `yui_look_screen` and `yui_run` playbooks — screen, signed-in pages through the browser plugin, local MCP apps, terminals, Threads and settings
+    yui-control/                     # Backend-agnostic skill: the `yui_look_screen` and `yui_run` playbooks — screen, signed-in pages through the browser plugin, local MCP apps, terminals, Threads, settings, and file and command consent
     yui-daily-briefing/              # Backend-agnostic skill: scheduled producers write dated markdown briefings (scripts/briefing.py) that the backend agent speaks on first activity
     yui-routine/                     # Backend-agnostic skill: co-working Focus, check-ins over WebSocket or `/signals`, daily goals and dated reflections in the agent's own memory
   mocks/                             # Standalone HTML mocks, one folder per screen; they link src/ui stylesheets by relative path (README.md)

@@ -28,14 +28,21 @@ export type {
   AskQuestion,
   // A Thread attached to the main character's chat input
   AttachedThread,
+  AvatarPosition,
+  AwayKind,
+  // Emotion
+  BlinkMode,
   // Current posture reported each turn
   BodyState,
+  CharacterEntry,
   ChatApi,
   // Flat system-message context (client → backend each turn)
   ClientContext,
   Closeness,
   ControlEnvelope,
+  ControlReactionKind,
   // Emotion
+  EmotionCandidate,
   EmotionId,
   EmotionRegistry,
   EmotionRegistryEntry,
@@ -44,21 +51,32 @@ export type {
   EndpointsConfig,
   // Control envelope
   ExpressArgs,
+  ExpressStrength,
   // Latest frontmost-window sample reported each turn
   FrontmostState,
   GuideKey,
+  Holding,
   InputContext,
   InterruptPolicy,
+  // Face blink
+  LidExpressionKey,
+  MoodFact,
   // Motion
   MotionKind,
   MotionRegistry,
   MotionRegistryEntry,
   MotionSignal,
+  Mouth,
+  OutputState,
+  Place,
   PlaybackOutcome,
   Posture,
   // Last turn with backend speech, as the client remembers it
   PreviousTurn,
   QuestionAnswer,
+  Reacted,
+  ReactionMarkId,
+  ResistibleAction,
   // Client-only geometry (window-sit perch)
   ScreenPoint,
   ScreenRect,
@@ -72,6 +90,12 @@ export type {
   // A Skill command a message route carries, and the turn the pet window read for it
   SkillCall,
   SkillTurn,
+  StateBody,
+  StateBodySnapshot,
+  StateCore,
+  StateMoodSnapshot,
+  StateReader,
+  StateSnapshot,
   // PTY terminal shared by the user and a preset
   Terminal,
   TerminalOwner,
@@ -92,7 +116,26 @@ export type {
   // Voice direction schema
   VoiceSchema,
   VoiceSchemaProperty,
+  WaitedItem,
   WindowRect,
 } from "./types";
 
-export { BACKEND_EVENT_NAME, CHAT_APIS, isChatApi, isWebSocketApi, TOOL_KINDS } from "./types";
+export {
+  BACKEND_EVENT_NAME,
+  BLINK_MODES,
+  CHAT_APIS,
+  CONTROL_REACTION_KINDS,
+  EXPRESS_STRENGTH_INTENSITY,
+  EXPRESS_STRENGTHS,
+  isChatApi,
+  isControlReactionKind,
+  isExpressStrength,
+  isLidExpressionKey,
+  isResistibleAction,
+  isWebSocketApi,
+  LID_EXPRESSION_KEYS,
+  poseHolds,
+  REACTION_MARK_IDS,
+  RESISTIBLE_ACTIONS,
+  TOOL_KINDS,
+} from "./types";

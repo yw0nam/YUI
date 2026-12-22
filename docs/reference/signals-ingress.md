@@ -86,7 +86,9 @@ One listener on one port serves every window, and the path chooses the recipient
 | any other unknown bare path | none: HTTP 400 |
 | a preset id that exists while its pet window is closed | none: HTTP 503 |
 
-The `position` in an `/avatar/state` answer, bare or under `/presets/<id>/`, is that pet window's top-left in screen points: logical points, top-left origin, y down.
+The `/avatar/state` answer, bare or under `/presets/<id>/`, is `{ body, output }`. Its `body.position` is that pet window's top-left in screen points: logical points, top-left origin, y down.
+
+`body` carries the snapshot body facts: `posture`, `since`, `for_min`, `place`, `holding`, `mouth`, `away`, `position`, `moving`, `vrm_id` and `vrm_label`. `output` is `{ voice, bubble }`. Private facts such as `frontmost`, `mood`, `relations` and `characters` stay off the unauthenticated loopback route.
 
 ### Preset ids
 

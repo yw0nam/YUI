@@ -8,6 +8,7 @@ const settingsVisit = {
   onStage: vi.fn<(spot: unknown) => Promise<void>>(),
   goHome: vi.fn<() => Promise<void>>(),
   place: vi.fn<() => Promise<void>>(),
+  placeOf: vi.fn<() => "desktop" | "settings_stage">(() => "settings_stage"),
   restoreSize: vi.fn<() => Promise<void>>(),
 };
 const createVisit = vi.fn<
@@ -51,7 +52,7 @@ async function wire(
   listening: Promise<void> = Promise.resolve(),
   isEntranceRunning: () => boolean = () => false,
 ) {
-  wireSettingsVisit({
+  const handle = wireSettingsVisit({
     boundId,
     onSettingsStage: (cb) => {
       onStage = cb;
@@ -82,7 +83,14 @@ async function wire(
     onSettingsStageEnded: listenClosed,
   });
   await vi.waitFor(() => expect(onStage).toBeTypeOf("function"));
+  return handle;
 }
+
+it("exposes the created visit's place for the snapshot reader", async () => {
+  const handle = await wire(null);
+
+  expect(handle?.place?.()).toBe("settings_stage");
+});
 
 it.each([
   [null, null, 1],

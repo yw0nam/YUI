@@ -5,49 +5,35 @@
  * `trigger: user message` line with its idle clause, so those shapes stay stable.
  */
 
-import type { ClientContext, TriggerMeta, TurnEnded } from "../../contract";
+import type {
+  AwayKind,
+  ClientContext,
+  Holding,
+  Posture,
+  StateBody,
+  StateCore,
+  TriggerMeta,
+  TurnEnded,
+} from "../../contract";
+import { poseHolds } from "../../contract";
 import { oneLine, stripContextTags } from "../../io/chat/one-line";
 import { renderGuideBlock } from "../../io/guide/guide-docs";
-import {
-  CONTEXT_WORDING_FIELDS,
-  type ContextWordingField,
-  type ContextWordingKey,
-  type ContextWordingOverrides,
-} from "../../settings/backend/context-wording-settings";
+import type { ContextWordingOverrides } from "../../settings/backend/context-wording-settings";
 import { interpolateWording } from "./context-wording";
-
-const FIELD_BY_KEY = new Map<ContextWordingKey, ContextWordingField>(
-  CONTEXT_WORDING_FIELDS.map((field) => [field.key, field]),
-);
-
-function wordingOverride(
-  wording: ContextWordingOverrides | undefined,
-  key: ContextWordingKey,
-): string | undefined {
-  const value = wording?.[key];
-  if (typeof value !== "string") return undefined;
-  const trimmed = value.trim();
-  return trimmed === "" ? undefined : trimmed;
-}
-
-function templateOf(wording: ContextWordingOverrides | undefined, key: ContextWordingKey): string {
-  return wordingOverride(wording, key) ?? FIELD_BY_KEY.get(key)!.defaultTemplate;
-}
-
-function renderWordingLine(
-  key: ContextWordingKey,
-  values: Record<string, string>,
-  wording: ContextWordingOverrides | undefined,
-): string {
-  return oneLine(
-    `${FIELD_BY_KEY.get(key)!.lockedPrefix}${interpolateWording(templateOf(wording, key), values)}`,
-  );
-}
-
-/** `max(0, round((nowMs - sinceMs) / 60000))` — never negative, rendered as a bare integer. */
-function minutesSince(sinceMs: number, nowMs: number): number {
-  return Math.max(0, Math.round((nowMs - sinceMs) / 60_000));
-}
+import { minutesSince } from "./state-snapshot";
+import {
+  ageOf,
+  clockOf,
+  eventPhrase,
+  localStamp,
+  previousTurnHead,
+  reactedLine,
+  renderWordingLine,
+  templateOf,
+  triggerAgeSuffix,
+  waitedSuffix,
+  wordingOverride,
+} from "./trigger-phrase";
 
 function renderFrontmost(
   frontmost: ClientContext["env"]["frontmost"],
@@ -115,35 +101,72 @@ function renderScreenshot(
   return `screenshot source: window ${oneLine(source.app)} — "${oneLine(source.window_title)}"${blocked}`;
 }
 
-function renderBody(bodyState: ClientContext["body_state"], nowMs: number): string | undefined {
+/** The body state word for every posture state; sitting and peeking add their edge below. */
+const POSTURE_WORDING = {
+  standing: "standing",
+  sitting: "sitting",
+  peeking: "peeking",
+  dragging: "dragging",
+  walking: "walking",
+  climbing: "climbing",
+  falling: "falling",
+} satisfies Record<Posture["state"], string>;
+
+const HOLDING_WORDING = {
+  quit_pill: ", holding the Quit pill",
+  notepad: ", holding a notepad",
+} satisfies Record<NonNullable<Holding>, string>;
+
+const AWAY_WORDING = {
+  stepped_aside: ", stepped aside",
+  presenting: ", in a presentation",
+  screen_locked: ", screen locked",
+} satisfies Record<NonNullable<AwayKind>, string>;
+
+function perchLabel(perched: Posture["perched_on"]): string {
+  const label = perched?.app ?? perched?.window_title;
+  return label ? ` of ${oneLine(label)}` : "";
+}
+
+function postureWording(body: StateBody): string {
+  const posture = body.posture;
+  if (body.place === "settings_stage") return `${posture.state} on the Settings stage`;
+  const perched = posture.perched_on;
+  const side = perched?.edge === "left" || perched?.edge === "right" ? perched.edge : null;
+  if (posture.state === "sitting") {
+    const host = perched?.app ?? perched?.window_title;
+    const edge = perched?.edge ?? (host !== undefined ? "top" : null);
+    if (edge === null) return POSTURE_WORDING.sitting;
+    return `${POSTURE_WORDING.sitting} on the ${edge} edge${perched ? perchLabel(perched) : ""}`;
+  }
+  if (posture.state === "peeking") {
+    if (side) return `${POSTURE_WORDING.peeking} from the ${side} edge${perchLabel(perched)}`;
+    const label = perched?.app ?? perched?.window_title;
+    return `${POSTURE_WORDING.peeking}${label ? ` on ${oneLine(label)}` : ""}`;
+  }
+  const label = perched?.app ?? perched?.window_title;
+  return `${POSTURE_WORDING[posture.state]}${label ? ` on ${oneLine(label)}` : ""}`;
+}
+
+function renderBody(bodyState: ClientContext["body_state"]): string | undefined {
   if (!bodyState) return undefined;
-  const perchedOn = bodyState.posture.perched_on;
-  const onLabel = perchedOn?.app ?? perchedOn?.window_title;
-  const on = onLabel ? ` on ${oneLine(onLabel)}` : "";
-  const mins = minutesSince(bodyState.since, nowMs);
-  return `body: ${bodyState.posture.state}${on} (for ${mins}min)`;
+  const mouth = bodyState.mouth === "taped" ? ", mouth taped" : "";
+  const holding = bodyState.holding ? HOLDING_WORDING[bodyState.holding] : "";
+  const away = bodyState.away ? AWAY_WORDING[bodyState.away] : "";
+  const holds = poseHolds(bodyState.posture)
+    ? "; the pose holds: a cue's emotion_id plays, its motion_id is dropped"
+    : "";
+  // The tape follows the duration, which is the posture's: before it, a model read the minutes as the tape's.
+  return `body: ${postureWording(bodyState)}${holding}${away} (for ${bodyState.for_min}min)${mouth}${holds}`;
 }
 
-/** `Nmin ago` under an hour, `Nh ago` under a day, else `Nd ago`. */
-function ageOf(atMs: number, nowMs: number): string {
-  const mins = minutesSince(atMs, nowMs);
-  if (mins < 60) return `${mins}min ago`;
-  const hours = Math.round(mins / 60);
-  return hours < 24 ? `${hours}h ago` : `${Math.round(mins / 1440)}d ago`;
-}
-
-const pad = (value: number): string => String(value).padStart(2, "0");
-
-/** Local wall-clock `YYYY-MM-DD HH:MM`, the `time:` line's format without seconds. */
-function localStamp(atMs: number): string {
-  const date = new Date(atMs);
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-/** Local wall-clock `HH:MM`. */
-function clockOf(atMs: number): string {
-  const date = new Date(atMs);
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+function renderOutput(output: ClientContext["output"]): string | undefined {
+  if (!output) return undefined;
+  const parts: string[] = [];
+  if (output.voice === "off") parts.push("voice off");
+  else if (output.voice === "unreachable") parts.push("voice unreachable");
+  if (output.bubble === "voice_only") parts.push("bubble voice only");
+  return parts.length > 0 ? `output: ${parts.join(", ")}` : undefined;
 }
 
 /** `last together:` only on the day's first activity, and only when a presence was recorded before it. */
@@ -173,7 +196,7 @@ function renderMood(
 ): string[] {
   if (!mood) return [];
   const lines = [
-    `mood: ${mood.emotion_id} (${mood.band}, for ${minutesSince(mood.updated_at, nowMs)}min) — "${oneLine(mood.reason)}"`,
+    `mood: ${mood.emotion_id} (${mood.intensity}, for ${minutesSince(mood.updated_at, nowMs)}min) — "${oneLine(mood.reason)}"`,
   ];
   if (wordingOverride(wording, "mood_direction")) {
     lines.push(renderWordingLine("mood_direction", {}, wording));
@@ -232,8 +255,7 @@ function renderPrevious(previous: ClientContext["previous"], nowMs: number): str
     previous.unspoken ? `never spoken: "${oneLine(previous.unspoken)}"` : "",
   ].filter(Boolean);
   const heard = parts.map((part) => `, ${part}`).join("");
-  // The event bus's own name for the turn, which the trigger headline rewords.
-  return `previous turn: the reply to ${oneLine(previous.event_name)} ${PREVIOUS_ENDED[previous.ended]} (${minutesSince(previous.ts, nowMs)}min ago)${heard}`;
+  return `previous turn: the reply to ${previousTurnHead(previous.event_name)} ${PREVIOUS_ENDED[previous.ended]} (${minutesSince(previous.ts, nowMs)}min ago)${heard}`;
 }
 
 function renderOverheard(overheard: ClientContext["overheard"], nowMs: number): string[] {
@@ -250,94 +272,13 @@ function renderOverheard(overheard: ClientContext["overheard"], nowMs: number): 
   });
 }
 
-function screenHeadline(
-  s: NonNullable<TriggerMeta["screen"]>,
-  wording: ContextWordingOverrides | undefined,
-): string {
-  const key: ContextWordingKey =
-    s.transition === "app_switched" ? "screen_app_switched" : "screen_long_session";
-  const fromApp = s.from_app ? oneLine(s.from_app) : "";
-  const fromDwellMin = s.from_dwell_min != null ? String(s.from_dwell_min) : "";
-  const leftClause =
-    fromApp && fromDwellMin !== "" ? `left ${fromApp} after ${fromDwellMin}min and ` : "";
-  const app = s.app ? oneLine(s.app) : "";
-  return renderWordingLine(
-    key,
-    {
-      left_clause: leftClause,
-      from_app: fromApp,
-      from_dwell_min: fromDwellMin,
-      dwell_min: String(s.dwell_min),
-      app,
-    },
-    wording,
-  );
-}
-
-/** A waited screen reaction is a past event: the dwell it measured at fire time does not hold after the wait. */
-function screenPastBody(s: NonNullable<TriggerMeta["screen"]>): string {
-  const app = s.app ? oneLine(s.app) : "another app";
-  return s.transition === "app_switched"
-    ? `the user switched to ${app}`
-    : `the user's long session in ${app}`;
-}
-
-function cueBody(kind: TriggerMeta["kind"], cue: NonNullable<TriggerMeta["cue"]>): string {
-  return `${kind} cue "${oneLine(cue.label)}"`;
-}
-
 function renderCueNote(context: string, wording: ContextWordingOverrides | undefined): string {
   return renderWordingLine("cue_note", { context: oneLine(context) }, wording);
 }
 
-function milestoneBody(m: NonNullable<TriggerMeta["milestone"]>): string {
-  return `milestone ${oneLine(m.name)}`;
-}
-
-function addressedHeadline(
-  a: NonNullable<TriggerMeta["addressed"]>,
-  nowMs: number,
-  wording: ContextWordingOverrides | undefined,
-): string {
-  const from = oneLine(a.from);
-  const text = oneLine(a.text);
-  const ageMin = String(minutesSince(a.ts, nowMs));
-  if (a.user_message !== undefined) {
-    return renderWordingLine(
-      "handoff",
-      { from, user_message: oneLine(a.user_message), text, age_min: ageMin },
-      wording,
-    );
-  }
-  return renderWordingLine("addressed", { from, text, age_min: ageMin }, wording);
-}
-
-function relationBody(r: NonNullable<TriggerMeta["relation"]>): string {
-  return `relation toward the user went from ${r.from} to ${r.to} (${r.direction})`;
-}
-
-function focusBody(f: NonNullable<TriggerMeta["focus"]>): string {
-  return f.ended_early
-    ? `focus ended (planned ${f.planned_min}min, ended early after ${f.elapsed_min}min)`
-    : `focus ended (planned ${f.planned_min}min, finished after ${f.elapsed_min}min)`;
-}
-
-/** The exchange fact an addressed turn carries: the used budget, the max, and that silence ends it. */
+/** The exchange fact an addressed turn carries: the used budget and the max. */
 function exchangeLine(e: { used: number; max: number }): string {
-  return `exchange: the character has answered other characters ${e.used} time${e.used === 1 ? "" : "s"} since the user last spoke, at most ${e.max}; a reply without address_character ends the exchange`;
-}
-
-/** The reply as the subject of a past-event line. */
-function addressedPastBody(a: NonNullable<TriggerMeta["addressed"]>): string {
-  return a.user_message !== undefined
-    ? `the reply from ${oneLine(a.from)} after the user said "${oneLine(a.user_message)}"`
-    : `the reply from ${oneLine(a.from)}`;
-}
-
-/** An idle cue's idle minutes at send: the gap it saw at fire plus its wait. */
-function idleClauseOf(baseMin: number | undefined, atMs: number, nowMs: number): string {
-  if (baseMin == null) return "";
-  return `; the user has been idle for ${baseMin + minutesSince(atMs, nowMs)}min`;
+  return `exchange: the character has answered other characters ${e.used} time${e.used === 1 ? "" : "s"} since the user last spoke, at most ${e.max}`;
 }
 
 function introOf(count: number, wording: ContextWordingOverrides | undefined): string {
@@ -351,118 +292,31 @@ function waitedLines(
   nowMs: number,
   wording: ContextWordingOverrides | undefined,
 ): string[] {
-  const age = ageOf(item.at, nowMs);
-  const clock = `${clockOf(item.at)} local`;
-  if (item.screen) {
-    const past =
-      item.screen.transition === "app_switched"
-        ? `${screenPastBody(item.screen)} ${age}`
-        : `${screenPastBody(item.screen)} came up ${age}`;
-    return [`waited: ${past}, at ${clock}`];
-  }
-  if (item.cue) {
-    return [
-      `waited: ${cueBody(item.kind, item.cue)} came up ${age}, at ${clock}${idleClauseOf(item.idle_elapsed_min, item.at, nowMs)}`,
-      ...(item.cue.context ? [renderCueNote(item.cue.context, wording)] : []),
-    ];
-  }
+  const lines = [`waited: ${eventPhrase(item, nowMs, wording)}${waitedSuffix(item, nowMs)}`];
+  const reacted = reactedLine(item.reacted);
+  if (reacted) lines.push(reacted);
+  if (item.cue?.context) lines.push(renderCueNote(item.cue.context, wording));
   if (item.milestone) {
     const lastTogether = lastTogetherOf(item.milestone, nowMs);
-    return [
-      `waited: ${milestoneBody(item.milestone)} came up ${age}, at ${clock}`,
-      ...(lastTogether ? [lastTogether] : []),
-    ];
+    if (lastTogether) lines.push(lastTogether);
   }
-  if (item.addressed) {
-    return [
-      `waited: ${addressedPastBody(item.addressed)} came up ${age}, at ${clock}: "${oneLine(item.addressed.text)}"`,
-    ];
-  }
-  if (item.relation) {
-    return [`waited: ${relationBody(item.relation)} came up ${age}, at ${clock}`];
-  }
-  return [`waited: ${item.kind} came up ${age}, at ${clock}`];
+  return lines;
 }
 
 function renderTrigger(
-  trigger: TriggerMeta,
+  clientContext: ClientContext,
   nowMs: number,
   wording: ContextWordingOverrides | undefined,
 ): string[] {
-  const lines: string[] = [];
-  const idleMin =
-    trigger.idle_elapsed_min == null
-      ? undefined
-      : trigger.at != null
-        ? trigger.idle_elapsed_min + minutesSince(trigger.at, nowMs)
-        : trigger.idle_elapsed_min;
-  const idleClause = idleMin != null ? ` (the user has been idle for ${idleMin}min)` : "";
-  // A bundle's top member carries its own wait once it lasted a minute; an addressed headline already carries an age.
-  const waitedAge =
-    trigger.at != null &&
-    trigger.kind !== "user" &&
-    trigger.kind !== "addressed" &&
-    nowMs - trigger.at >= 60_000
-      ? ` (${ageOf(trigger.at, nowMs)})`
-      : "";
-
-  if (trigger.screen) {
-    lines.push(
-      trigger.at != null
-        ? `trigger: screen ${trigger.screen.transition}; ${screenPastBody(trigger.screen)}${waitedAge}`
-        : screenHeadline(trigger.screen, wording),
-    );
-  } else if (trigger.cue) {
-    lines.push(`trigger: ${cueBody(trigger.kind, trigger.cue)}${idleClause}${waitedAge}`);
-    if (trigger.cue.context) {
-      lines.push(renderCueNote(trigger.cue.context, wording));
-    }
-  } else if (trigger.milestone) {
-    lines.push(
-      `${renderWordingLine(
-        "milestone",
-        {
-          name: oneLine(trigger.milestone.name),
-          local_time: oneLine(trigger.milestone.local_time),
-        },
-        wording,
-      )}${waitedAge}`,
-    );
-    const lastTogether = lastTogetherOf(trigger.milestone, nowMs);
-    if (lastTogether) lines.push(lastTogether);
-  } else if (trigger.addressed) {
-    lines.push(addressedHeadline(trigger.addressed, nowMs, wording));
-    if (trigger.addressed.exchange) lines.push(exchangeLine(trigger.addressed.exchange));
-  } else if (trigger.relation) {
-    lines.push(
-      `${renderWordingLine(
-        "relation",
-        {
-          from: trigger.relation.from,
-          to: trigger.relation.to,
-          direction: trigger.relation.direction,
-        },
-        wording,
-      )}${waitedAge}`,
-    );
-  } else if (trigger.focus) {
-    lines.push(`trigger: ${focusBody(trigger.focus)}${waitedAge}`);
-  } else if (trigger.kind === "user") {
-    const addressed =
-      trigger.mention === "everyone"
-        ? " (addressed to everyone)"
-        : trigger.mention === "character"
-          ? " (addressed to the character)"
-          : "";
-    lines.push(`trigger: user message${addressed}${idleClause}`);
-  } else if (trigger.kind === "signals") {
-    const count = trigger.signals?.reduce((total, group) => total + group.items.length, 0) ?? 0;
-    lines.push(`trigger: signals (${count} signal${count === 1 ? "" : "s"})${idleClause}`);
-  } else {
-    // Fallback: kind without a matching structured field (e.g. a bare idle proactive turn
-    // without a configured cue).
-    lines.push(`trigger: ${trigger.kind}${idleClause}${waitedAge}`);
-  }
+  const trigger = clientContext.trigger;
+  const lines: string[] = [
+    `trigger: ${eventPhrase(trigger, nowMs, wording)}${triggerAgeSuffix(trigger, nowMs)}`,
+  ];
+  const reacted = reactedLine(trigger.reacted);
+  if (reacted) lines.push(reacted);
+  if (trigger.cue?.context) lines.push(renderCueNote(trigger.cue.context, wording));
+  lines.push(...CORE_LINES.last_together(clientContext, nowMs, wording));
+  if (trigger.addressed?.exchange) lines.push(exchangeLine(trigger.addressed.exchange));
 
   const waited = trigger.waited ?? [];
   if (waited.length > 0) {
@@ -498,32 +352,68 @@ function renderSkill(skill: ClientContext["skill"]): string | undefined {
   );
 }
 
+type CoreLine = (
+  clientContext: ClientContext,
+  nowMs: number,
+  wording?: ContextWordingOverrides,
+) => string[];
+
+/** Every StateCore key Push renders, so a new core fact cannot be silently left out of the prompt block. */
+const CORE_LINES: Record<keyof StateCore, CoreLine> = {
+  time: (cc) => [`time: ${cc.env.timestamp} (${cc.env.timezone})`],
+  timezone: () => [],
+  frontmost: (cc, nowMs) => {
+    const line = renderFrontmost(cc.env.frontmost, nowMs);
+    return line ? [line] : [];
+  },
+  do_not_disturb: (cc, nowMs, wording) => {
+    const line = renderDoNotDisturb(cc.do_not_disturb, nowMs, wording);
+    return line ? [line] : [];
+  },
+  body: (cc) => {
+    const line = renderBody(cc.body_state);
+    return line ? [line] : [];
+  },
+  output: (cc) => {
+    const line = renderOutput(cc.output);
+    return line ? [line] : [];
+  },
+  relations: (cc, nowMs) => renderRelations(cc.relations, nowMs),
+  mood: (cc, nowMs, wording) => renderMood(cc.mood, nowMs, wording),
+  together: (cc) => {
+    const line = renderTogether(cc.together);
+    return line ? [line] : [];
+  },
+  last_together: (cc, nowMs) => {
+    const milestone = cc.trigger.milestone;
+    const line = milestone ? lastTogetherOf(milestone, nowMs) : undefined;
+    return line ? [line] : [];
+  },
+  characters: (cc) => {
+    const line = renderOpenCharacters(cc.open_characters);
+    return line ? [line] : [];
+  },
+} satisfies Record<keyof StateCore, CoreLine>;
+
 export function renderClientContext(
   clientContext: ClientContext,
   nowMs: number,
   wording?: ContextWordingOverrides,
 ): string {
-  const lines: string[] = [`time: ${clientContext.env.timestamp} (${clientContext.env.timezone})`];
-
-  const frontmost = renderFrontmost(clientContext.env.frontmost, nowMs);
-  if (frontmost) lines.push(frontmost);
-
-  const dnd = renderDoNotDisturb(clientContext.do_not_disturb, nowMs, wording);
-  if (dnd) lines.push(dnd);
+  const lines: string[] = [];
+  lines.push(...CORE_LINES.time(clientContext, nowMs, wording));
+  lines.push(...CORE_LINES.frontmost(clientContext, nowMs, wording));
+  lines.push(...CORE_LINES.do_not_disturb(clientContext, nowMs, wording));
 
   const screenshot = renderScreenshot(clientContext.screenshot, wording);
   if (screenshot) lines.push(screenshot);
 
-  const body = renderBody(clientContext.body_state, nowMs);
-  if (body) lines.push(body);
-
-  lines.push(...renderRelations(clientContext.relations, nowMs));
-  lines.push(...renderMood(clientContext.mood, nowMs, wording));
-  const together = renderTogether(clientContext.together);
-  if (together) lines.push(together);
-
-  const openCharacters = renderOpenCharacters(clientContext.open_characters);
-  if (openCharacters) lines.push(openCharacters);
+  lines.push(...CORE_LINES.body(clientContext, nowMs, wording));
+  lines.push(...CORE_LINES.output(clientContext, nowMs, wording));
+  lines.push(...CORE_LINES.relations(clientContext, nowMs, wording));
+  lines.push(...CORE_LINES.mood(clientContext, nowMs, wording));
+  lines.push(...CORE_LINES.together(clientContext, nowMs, wording));
+  lines.push(...CORE_LINES.characters(clientContext, nowMs, wording));
 
   const threads = renderThreadsWaiting(clientContext.threads_waiting);
   if (threads) lines.push(threads);
@@ -539,7 +429,7 @@ export function renderClientContext(
 
   lines.push(...renderOverheard(clientContext.overheard, nowMs));
 
-  lines.push(...renderTrigger(clientContext.trigger, nowMs, wording));
+  lines.push(...renderTrigger(clientContext, nowMs, wording));
 
   if (clientContext.trigger.guide) lines.push(renderGuideBlock(clientContext.trigger.guide));
 

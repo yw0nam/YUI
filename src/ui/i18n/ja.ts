@@ -39,6 +39,7 @@ const ja: Record<string, string> = {
   "tool.yui_write_file": "Writing files…",
   "tool.yui_edit_file": "Editing files…",
   "tool.yui_exec": "Running command…",
+  "tool.show_artifact": "Showing artifact…",
 
   // voice state labels
   "voice.state.idle": "待機中",
@@ -134,6 +135,39 @@ const ja: Record<string, string> = {
 
   "hotkey.register_failed":
     "呼び出しショートカット {accelerator} を登録できませんでした。他のアプリが使用中かもしれません",
+  "hotkey.push_to_talk_register_failed":
+    "プッシュトゥトークは使えません。システムがショートカット {accelerator} を拒否しました",
+  "push_to_talk.label": "プッシュトゥトーク",
+  "push_to_talk.sub":
+    "どのアプリからでもショートカットを押しながら話し、離すと送信します。音声入力がオフでも使えます。",
+  "push_to_talk.aria_empty": "プッシュトゥトークのショートカット、未設定",
+  "push_to_talk.aria_set": "プッシュトゥトークのショートカット、{shortcut}",
+  "push_to_talk.set": "ショートカットを設定",
+  "push_to_talk.clear": "ショートカットを消去",
+  "push_to_talk.listening": "ショートカットを押してください",
+  "push_to_talk.now": "現在",
+  "push_to_talk.cancel_hint": "Esc でキャンセル",
+  "push_to_talk.cancel_clear_mac": "Esc でキャンセル · Delete で消去",
+  "push_to_talk.cancel_clear_win": "Esc でキャンセル · Backspace で消去",
+  "push_to_talk.refuse_key_mac":
+    "文字、数字、または Space に Control、Option、Command のいずれかを加えるか、F キーを使ってください。",
+  "push_to_talk.refuse_key_win":
+    "文字、数字、または Space に Ctrl または Alt を加えるか、F キーを使ってください。",
+  "push_to_talk.refuse_reserved":
+    "ほかのアプリで使うショートカットです。別のキーを選んでください。",
+  "push_to_talk.refuse_win_key":
+    "Windows キーの組み合わせはシステムで予約されています。別のキーを選んでください。",
+  "push_to_talk.refuse_f12": "F12 は Windows に予約されています。別のキーを選んでください。",
+  "push_to_talk.register_failed":
+    "有効になっていません。システムがこのショートカットを拒否しました。別のキーを選んでください。",
+  "push_to_talk.no_stt": "STT サーバーが設定されていません。使うには URL を入力してください。",
+  "push_to_talk.go_to_stt": "STT サーバー URL へ移動",
+  "push_to_talk.status_set": "ショートカットを {shortcut} に設定しました。",
+  "push_to_talk.status_cleared": "ショートカットを消去しました。",
+  "push_to_talk.status_cancelled": "キャンセルしました。",
+  "push_to_talk.stt_failed":
+    "音声認識に失敗しました。ショートカットを押してもう一度試すか、STT サーバーを確認してください。",
+  "push_to_talk.open_listening": "「聞き取りと吹き出し」を開く",
   "ingress.dead_notice":
     "エージェントイベントの受信を開始できませんでした（ポート {port} 使用中）。このセッションでは外部シグナルが無効です",
 
@@ -218,6 +252,14 @@ const ja: Record<string, string> = {
   "character_menu.unified": "統合チャット",
   "character_menu.reset": "会話リセット",
   "character_menu.turn_off": "オフにする",
+  "character_menu.quit": "終了",
+  "character_menu.put_back": "元に戻す",
+  "character_menu.quit_held": "終了？",
+  "character_menu.hold_status": "{name}が終了ボタンを抱えています。元に戻す、または終了？",
+  "character_menu.quit_failed":
+    "YUIを終了できませんでした。システムトレイの「YUIを終了」を使ってください。",
+  "character_menu.resisted_status":
+    "{name}が「{label}」をいたずらっぽく押し返しました。もう一度操作すると実行されます。",
   "character_menu.label": "{name}のキャラクターメニュー",
   "character_menu.on": "オン",
   "character_menu.sure": "よろしいですか？",
@@ -258,7 +300,7 @@ const ja: Record<string, string> = {
   "devtools.inspector.empty_sub": "成功したターンがここに表示されます。",
   "devtools.advanced.wording_heading": "クライアントコンテキストの文言",
   "devtools.advanced.wording_note":
-    "<client_context> 内の説明文を調整します。固定のパーサー接頭辞と trigger: user message は変更されません。",
+    "<observation> 内の説明文を調整します。固定のパーサー接頭辞と trigger: user message は変更されません。",
   "devtools.advanced.wording_group_triggers": "トリガー",
   "devtools.advanced.wording_group_status": "状態と待機",
   "devtools.advanced.wording_reset_all": "すべてリセット",
@@ -579,6 +621,9 @@ const ja: Record<string, string> = {
   "filler.resume_label": "話を再開するセリフ",
   "filler.resume_sub": "割り込んだあと、続きの話に戻るときに再生",
   "filler.resume_aria": "話を再開するセリフ一覧",
+  "filler.quit_confirm_label": "終了確認のセリフ",
+  "filler.quit_confirm_sub": "Quitボタンを抱えて、終了の前にたずねるときに再生",
+  "filler.quit_confirm_aria": "終了確認のセリフ一覧",
   "filler.tool_label": "ツールのセリフ",
   "filler.tool_sub":
     "1行に1つ。「terminal = コマンドを実行するね…」のように書くと特定のツール用、それ以外は共通のフォールバックになります",
@@ -828,12 +873,33 @@ const ja: Record<string, string> = {
   "presentation.sub":
     "システムがプレゼンテーションモードに入るとキャラクターを隠し、描画を一時停止します。通常のフルスクリーンアプリやゲームでは表示を続けます。",
   "presentation.aria": "プレゼン中は席を外す",
+  "playful.section": "いたずらな反応",
+  "playful.label": "いたずらな反応",
+  "playful.sub":
+    "気分や関係に応じてメニューボタンを一度押し返したり、終了ボタンを抱えたり、操作の変更に反応したり、声が出せないときに口にテープを貼ったりします。",
+  "playful.aria": "いたずらな反応",
+  "playful.excluded_label": "除外するアプリ",
+  "playful.excluded_sub": "これらのアプリが最前面にある間は、いたずらな反応を一時停止します。",
+  "playful.excluded_empty":
+    "除外されたアプリはまだありません。静かにしてほしいアプリ（ゲームや録画ツールなど）を追加できます。",
+  "playful.excluded_open_label": "開いているアプリから追加",
+  "playful.excluded_open_sub": "現在開いているウィンドウ",
+  "playful.excluded_placeholder": "アプリ名（例: Blender）",
+  "playful.excluded_input_aria": "除外するアプリ名",
+  "playful.excluded_add": "追加",
+  "playful.excluded_remove_aria": "除外リストから{app}を削除",
+  "mouthTape.label": "口のテープ",
+  "mouthTape.sub": "声が出せない間、口にテープが付き、筆談で答えます。",
+  "mouthTape.aria": "口のテープ",
   "gaze.label": "カーソルを追う",
   "gaze.sub": "キャラクターがマウスカーソルの動きに合わせて目と頭を向けます。",
   "gaze.aria": "カーソルを追う",
   "toolPanels.label": "ツールパネルを表示",
   "toolPanels.sub": "ツールを使う間、キャラクターの周りをパネルが巡り、手元で操作します。",
   "toolPanels.aria": "ツールパネルを表示",
+  "reactionMarks.label": "リアクションマークを表示",
+  "reactionMarks.sub": "気持ちが変わったときや触れたときに、頭の横に小さなマークを出します。",
+  "reactionMarks.aria": "リアクションマークを表示",
   "climb.label": "ウィンドウ登り",
   "climb.sub": "ときどき他のウィンドウをよじ登って座ります。(開発中の機能)",
   "climb.aria": "ウィンドウ登り",
@@ -1164,6 +1230,20 @@ const ja: Record<string, string> = {
   "ask_window.next_low": "次の要求、残り時間わずか",
   "ask_chip.waiting": "回答待ち",
   "ask_chip.retry": "Askウィンドウを開く · もう一度",
+  "artifact_window.attribution": "Yui · 読み取り専用",
+  "artifact_window.copy": "コピー",
+  "artifact_window.copied": "コピーしました",
+  "artifact_window.copy_failed": "コピーできませんでした",
+  "artifact_window.close": "閉じる",
+  "artifact_window.kind_markdown": "Markdown",
+  "artifact_window.kind_text": "テキスト",
+  "artifact_window.lines": "{n}行",
+  "artifact_window.updated": "更新済み",
+  "artifact_window.announce_updated": "アーティファクトをその場で更新しました。",
+  "artifact_window.announce_copied": "クリップボードにコピーしました。",
+  "artifact_window.announce_copy_failed": "クリップボードにコピーできませんでした。",
+  "artifact_window.dismiss_chip": "直前のアーティファクトを閉じる",
+  "artifact_window.reopen_chip": "アーティファクトを再度開く: {title}",
   "threads.all_count": "すべて {n}件",
   "threads.rail_aria": "スレッド一覧（簡易）",
   "threads.rail_empty": "なし",
@@ -1464,6 +1544,11 @@ const ja: Record<string, string> = {
   "motions.place.thinking": "考え中",
   "motions.place.thinking_free": "考え中 (代替)",
   "motions.place.guide": "確認ウィンドウを指す",
+  "motions.place.quit_take": "終了ボタンを抱える",
+  "motions.place.quit_return": "終了ボタンを戻す",
+  "motions.place.note_raise": "メモ帳を持ち上げる",
+  "motions.place.note_hold": "メモ帳を持っている",
+  "motions.place.note_lower": "メモ帳を下ろす",
   "motions.place.hi_01": "手を振る挨拶 1",
   "motions.place.hi_02": "手を振る挨拶 2",
   "motions.place.bow": "お辞儀",

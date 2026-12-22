@@ -178,7 +178,7 @@ A tool name held by a built-in client tool or by an already enabled plugin is hi
 
 #### Reserved names
 
-These names belong to declared client tools: `address_character`, `body_action`, `generate_express`, `rate_relation`, `set_mood`, `yui_look_screen` and `yui_run`. A plugin tool may take any other name. The skill name `add-plugin` is reserved for the built-in skill ([Client Tools § Which names resolve](../reference/client-tools.md#which-names-resolve)).
+These names belong to declared client tools: `address_character`, `body_action`, `generate_express`, `rate_relation`, `set_mood`, `show_artifact`, `yui_look_screen`, `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec`. A plugin tool may take any other name. The skill name `add-plugin` is reserved for the built-in skill ([Client Tools § Which names resolve](../reference/client-tools.md#which-names-resolve)).
 
 | `_meta` key | Where | What it does |
 |---|---|---|

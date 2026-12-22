@@ -1,11 +1,20 @@
 /** Stores, config, cross-window sync, and the settings panel remounted on locale change, bound to the query's preset when it names one, and editing the preset `?edit=` names. */
+import { invoke } from "@tauri-apps/api/core";
 import { CHAT_API_KEY_SECRET, STT_API_KEY_SECRET } from "../../config/secrets";
 import {
   createLocalAccessSection,
   createPresetNameResolver,
   createSettingsLocalAccessClient,
 } from "../../features/local-access/settings-window";
-import { createQuickControls, createSettingsStage } from "../../features/quick-controls";
+import {
+  createMirroredRefusedShortcut,
+  createPushToTalkRow,
+} from "../../features/push-to-talk/settings-window";
+import {
+  createQuickControls,
+  createSettingsStage,
+  listOpenApps,
+} from "../../features/quick-controls";
 import { createStepAsideClient } from "../../features/step-aside";
 import { createSettingsMotionsSection } from "../../features/user-motions/settings-window";
 import { importVrmFromFile, removeUserVrm } from "../../io/assets/vrm-import";
@@ -31,7 +40,8 @@ import { presetIdForWindow } from "../../settings/preset/active-preset";
 import { readBoundPresetId } from "../../settings/preset/bound-preset";
 import type { PresetRegistry } from "../../settings/preset/preset-registry";
 import { createUnifiedShown } from "../../settings/unified/unified-shown";
-import { isTauri, isWindows } from "../../tauri-env";
+import { mergePushToTalk } from "../../settings/voice/push-to-talk-settings";
+import { currentOs, isTauri, isWindows } from "../../tauri-env";
 import { createVoiceInputStatus } from "../../ui/chips/voice-input-status";
 import { subscribe as subscribeLocale, t } from "../../ui/i18n";
 import { createImportGate } from "../card-io/import-gate";
@@ -115,6 +125,9 @@ export async function wireSettingsWindow(deps: {
     screenshotSettings,
     idleThrottleSettings,
     stepAsidePresentationsSettings,
+    playfulReactionsSettings,
+    mouthTapeSettings,
+    excludedAppsSettings,
     proactiveSettings,
     scheduleSettings,
     workflowSettings,
@@ -147,6 +160,7 @@ export async function wireSettingsWindow(deps: {
     cameraSettings,
     gazeSettings,
     toolPanelsSettings,
+    reactionMarksSettings,
     dominantHandSettings,
     climbSettings,
     fallSettings,
@@ -159,6 +173,7 @@ export async function wireSettingsWindow(deps: {
     relationsSwitch,
     moodSwitch,
     unifiedChatSwitch,
+    pushToTalkSettings,
   } = settingsStores;
   // Quick Controls' session reset and History tab read the same instances the sync reloads.
   const { sessionDiagnostics, chatHistoryStore, signalHistoryStore } = conversationStores;
@@ -194,10 +209,15 @@ export async function wireSettingsWindow(deps: {
     moodSwitch,
   });
 
+  const refusedShortcut =
+    boundId === null && isTauri() ? createMirroredRefusedShortcut({ bridge }) : undefined;
+  if (refusedShortcut) register(refusedShortcut.dispose);
+
   const onWindowFocus = (): void => {
     delegations.refresh();
     delegationHistory.reloadFromStorage();
     stageMood.reload();
+    refusedShortcut?.refresh();
   };
   window.addEventListener("focus", onWindowFocus);
 
@@ -236,6 +256,21 @@ export async function wireSettingsWindow(deps: {
           stepAside,
         })
       : undefined;
+  const pushToTalkRow = refusedShortcut
+    ? createPushToTalkRow({
+        store: pushToTalkSettings,
+        getEffective: () =>
+          mergePushToTalk(
+            quickControlsConfigDefaults(config).getPushToTalkDefault(),
+            pushToTalkSettings.get(),
+          ),
+        refused: refusedShortcut,
+        getEndpoints: shared.getEndpoints,
+        subscribeSttServer: sttServerSettings.subscribe,
+        os: currentOs(),
+        log,
+      })
+    : undefined;
 
   // The window is a row: the stage, then the panel's host.
   const stage = createSettingsStage({
@@ -271,9 +306,14 @@ export async function wireSettingsWindow(deps: {
       settings: screenshotSettings,
       idleThrottleSettings,
       stepAsidePresentationsSettings,
+      playfulReactionsSettings,
+      mouthTapeSettings,
+      excludedAppsSettings,
+      listOpenApps: () => listOpenApps({ isTauri, invoke }),
       windows: isTauri() && isWindows(),
       gazeSettings,
       toolPanelsSettings,
+      reactionMarksSettings,
       dominantHandSettings,
       climbSettings,
       fallSettings,
@@ -369,6 +409,7 @@ export async function wireSettingsWindow(deps: {
       onOpenDevtools: bridge.emitOpenDevtools,
       localAccessSection,
       motionsSection,
+      pushToTalkRow,
       clearLocalAccess: () => localAccess.clearPreset(presetIdForWindow()),
     });
   };

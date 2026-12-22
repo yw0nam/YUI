@@ -53,6 +53,7 @@ interface SideFake {
     stop?: () => void;
     fileRemove?: (token: string) => void;
     inputDraft?: (reply: { id: number; draft: { text: string; images: string[] } | null }) => void;
+    composing?: (composing: boolean) => void;
   };
 }
 
@@ -90,6 +91,7 @@ function makeLocal(): DraftSurfaces & SideFake {
     finishSpeech: record("finishSpeech"),
     speechPlayback: record("speechPlayback"),
     hideSpeech: record("hideSpeech"),
+    onLineChange: () => () => {},
     leanTail: record("leanTail"),
     showSpeechActions: record("showSpeechActions"),
     quoteUser: record("quoteUser"),
@@ -114,6 +116,12 @@ function makeLocal(): DraftSurfaces & SideFake {
     onCommand: keep("onCommand", "command"),
     onSubmit: keep("onSubmit", "submit"),
     onStop: keep("onStop", "stop"),
+    onComposingChange(cb) {
+      callbacks.composing = cb;
+      return () => {
+        if (callbacks.composing === cb) callbacks.composing = undefined;
+      };
+    },
     setBusy: record("setBusy"),
     showInputError: record("showInputError"),
     setAttachmentLimits: record("setAttachmentLimits"),
@@ -182,6 +190,12 @@ function makeRemote(): RemoteSurfaces & SideFake {
     onFileRemove: keep("onFileRemove", "fileRemove"),
     onSubmit: keep("onSubmit", "submit"),
     onStop: keep("onStop", "stop"),
+    onComposingChange(cb) {
+      callbacks.composing = cb;
+      return () => {
+        if (callbacks.composing === cb) callbacks.composing = undefined;
+      };
+    },
     onDock: record("onDock"),
     onOpenSettings: record("onOpenSettings"),
     dispose: record("dispose"),
@@ -1377,4 +1391,93 @@ it.each([
     off();
     router.dispose();
   }
+});
+
+describe("createSurfacesRouter — composing", () => {
+  let local: DraftSurfaces & SideFake;
+  let remote: RemoteSurfaces & SideFake;
+  let stream: RemoteSurfaces & SideFake;
+  let mode: MessageWindowMode;
+  let listeners: Array<(m: MessageWindowMode) => void>;
+  let shown: boolean;
+  let shownListeners: Array<(shown: boolean) => void>;
+  let router: RoutedSurfaces;
+
+  beforeEach(() => {
+    local = makeLocal();
+    remote = makeRemote();
+    stream = makeRemote();
+    mode = "docked";
+    listeners = [];
+    shown = false;
+    shownListeners = [];
+    router = createSurfacesRouter({
+      local,
+      remote,
+      stream,
+      getMode: () => (shown ? "docked" : mode),
+      subscribeMode: (cb) => {
+        listeners.push(cb);
+        return () => {
+          listeners = listeners.filter((l) => l !== cb);
+        };
+      },
+      shown: {
+        get: () => shown,
+        subscribe: (cb) => {
+          shownListeners.push(cb);
+          return () => {
+            shownListeners = shownListeners.filter((l) => l !== cb);
+          };
+        },
+      },
+    });
+  });
+
+  const setMode = (next: MessageWindowMode): void => {
+    mode = next;
+    for (const cb of listeners) cb(shown ? "docked" : next);
+  };
+  const setShown = (next: boolean): void => {
+    shown = next;
+    for (const cb of listeners) cb(shown ? "docked" : mode);
+    for (const cb of shownListeners) cb(next);
+  };
+  const listen = (): boolean[] => {
+    const seen: boolean[] = [];
+    expect(typeof router.onComposingChange).toBe("function");
+    router.onComposingChange((on) => seen.push(on));
+    return seen;
+  };
+
+  it("accepts composing only from the side the live route names", () => {
+    const seen = listen();
+    local.callbacks.composing!(true);
+    remote.callbacks.composing!(false);
+    expect(seen).toEqual([true]);
+
+    setMode("popped");
+    expect(seen).toEqual([true, false]);
+    remote.callbacks.composing!(true);
+    local.callbacks.composing!(false);
+    expect(seen).toEqual([true, false, true]);
+
+    setShown(true);
+    expect(seen).toEqual([true, false, true, false]);
+    stream.callbacks.composing!(true);
+    remote.callbacks.composing!(false);
+    expect(seen).toEqual([true, false, true, false, true]);
+  });
+
+  it.each([
+    ["pop-out", () => setMode("popped"), "local" as const],
+    ["dock", () => setMode("docked"), "remote" as const],
+    ["opening the unified window", () => setShown(true), "local" as const],
+  ])("emits false on %s while composing", (_name, change, start) => {
+    if (start === "remote") setMode("popped");
+    const seen = listen();
+    (start === "remote" ? remote : local).callbacks.composing!(true);
+    change();
+    expect(seen).toEqual([true, false]);
+  });
 });

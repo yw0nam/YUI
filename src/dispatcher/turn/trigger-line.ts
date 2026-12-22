@@ -41,13 +41,18 @@ const TRIGGER_LINE_BY_FAMILY = {
       : translate("bubble.trigger_focus_finished", { planned: focus.planned_min });
   },
   user_turn: none,
-  gesture_reaction: none,
+  touch: none,
+  moved: none,
+  fell: none,
   self_fall_dropped: none,
   screen_long_session: none,
   signals_timer_batch: none,
   signals_thread_reaction: none,
   signals_urgent: none,
   relation_shift: none,
+  ui_resisted: none,
+  ui_quit_cancelled: none,
+  ui_control_changed: none,
 } satisfies Record<Tier2TriggerFamily, (env: BusEnvelope, translate: Translate) => string | null>;
 
 function ownLineOf(env: BusEnvelope, translate: Translate): string | null {
