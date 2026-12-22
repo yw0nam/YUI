@@ -831,6 +831,7 @@ describe("speech action — of one line, for a time", () => {
     [...mount.querySelectorAll(".yui-bubble__speech-action button")].map((b) => b.textContent);
   const isVisible = (): boolean =>
     mount.querySelector(".yui-bubble")!.classList.contains("is-visible");
+  const text = (): string | null => mount.querySelector(".yui-bubble__text")!.textContent;
 
   it("shows them for the line it holds, and in Voice only reveals no other line for them", () => {
     display = "voice_only";
@@ -858,6 +859,26 @@ describe("speech action — of one line, for a time", () => {
     s.showSpeechActions(ASK, { for: LINE });
 
     expect([over, labels()]).toEqual([[], ["Another 25 min"]]);
+  });
+
+  it.each([
+    ["a filler", undefined],
+    ["an Ask card's line", "new"],
+  ] as const)("the line they are tied to comes back with them once %s is over", (_name, parks) => {
+    say(LINE);
+    s.showSpeechActions(ASK, { for: LINE });
+    s.beginSpeech(undefined, { aside: true, ...(parks && { parks }) });
+    s.pushSpeech("Hmm.");
+    s.endSpeech({ defer: true });
+    s.finishSpeech({ played: true, failed: false });
+    const over = [text(), labels()];
+
+    vi.advanceTimersByTime(DWELL + 2000);
+
+    expect([over, [text(), labels(), isVisible()]]).toEqual([
+      ["Hmm.", []],
+      ["Shall we?", ["Another 25 min"], true],
+    ]);
   });
 
   it("an empty list for a line drops only that line's, and leaves a dwell alone when none show", () => {
