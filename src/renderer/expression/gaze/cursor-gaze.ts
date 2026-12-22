@@ -112,6 +112,8 @@ export interface CursorGaze {
   setCursorCss(pos: { x: number; y: number } | null): void;
   /** World-space target point (panel centre); wins over the cursor and works when Follow cursor is off. */
   setWorldTarget(point: THREE.Vector3 | null): void;
+  /** Turn her gaze this far from the front (yaw positive to screen right, pitch positive up); null eases it back. */
+  setAversion(turn: { yawDeg: number; pitchDeg: number } | null): void;
   /** Hold or release a conversation phase; the gaze arbitrator resolves their priority. */
   setAttentionPhase(phase: AttentionPhase, held: boolean): void;
   /** Replace the conversation attention tunables; null disables attention. */
@@ -409,6 +411,7 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
       worldTarget.copy(point);
       hasWorldTarget = true;
     },
+    setAversion() {},
     setAttentionPhase(phase, held) {
       if (held) attentionHeld.add(phase);
       else attentionHeld.delete(phase);
