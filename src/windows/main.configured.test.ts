@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The pet window's boot with configs that load: the setup hint and its settings action, a typed turn's request and reply, and the main window's global shortcut.
+// The pet window's boot with configs that load: the setup hint and its settings action, a typed turn's request and reply, the main window's global shortcut, and the Character menu's open request.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -23,6 +23,9 @@ const h = vi.hoisted(() => {
     onMoved: async () => () => {},
     onResized: async () => () => {},
     onScaleChanged: async () => () => {},
+    outerPosition: async () => ({ x: 0, y: 0 }),
+    outerSize: async () => ({ width: 400, height: 600 }),
+    scaleFactor: async () => 1,
   };
 
   const currentWebviewWindow = {
@@ -92,6 +95,10 @@ vi.mock("@tauri-apps/api/event", () => ({
 }));
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => h.currentWindow,
+  availableMonitors: async () => {
+    const area = { position: { x: 0, y: 0 }, size: { width: 1440, height: 900 } };
+    return [{ name: "main", scaleFactor: 1, ...area, workArea: area }];
+  },
 }));
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
   WebviewWindow: {
@@ -281,4 +288,28 @@ it("registers the configured summon shortcut in the Tauri main window", async ()
 
   expect(document.querySelector("#app .yui-boot-error")).toBeNull();
   await vi.waitFor(() => expect(h.shortcutRegistrations).toEqual(["CmdOrCtrl+Shift+Y"]));
+});
+
+it("asks the Character menu window to open when the stage is right-clicked", async () => {
+  const menuRequests: unknown[] = [];
+  vi.stubGlobal("__TAURI_INTERNALS__", {
+    invoke: async (command: string, args: { event?: string; payload?: unknown }) => {
+      if (command === "plugin:event|emit" && args.event === "yui://character-menu") {
+        menuRequests.push(args.payload);
+      }
+    },
+  });
+
+  await bootToReady();
+  document
+    .querySelector(".yui-stage")!
+    .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+
+  await vi.waitFor(() =>
+    expect(menuRequests).toEqual([
+      expect.objectContaining({
+        payload: expect.objectContaining({ type: "open", kind: "main", name: "Yui" }),
+      }),
+    ]),
+  );
 });
