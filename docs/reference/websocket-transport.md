@@ -451,15 +451,23 @@ A turn with cues and no speech is one `render` whose single segment carries the 
 
 #### Reminders the user asked for
 
-A leading `[TIME_SENSITIVE]` token marks a reminder the user asked for. It counts only at the start of the first segment that has speech. The client removes it with the blank after it, so it is never spoken or shown. Anywhere else it is ordinary text.
+A leading `[TIME_SENSITIVE]` token marks a reminder the user asked for. A backend writes it exactly so, only on a reminder and never on a reply.
 
-A marked frame plays during a Focus, a Rest and an `off` span, and is spoken there. Its line stays on the speech bubble until the user presses Got it, her next line begins, or the user sends a message.
+The token counts at the start of the first segment that has speech. The client removes it with the blank after it, and shows it as ordinary text anywhere else.
 
-A marked `render` may carry the `turn_id` of a turn the client opened. It plays as a line of its own, even when that turn was stopped, and the turn's own reply is still to come.
+A marked frame samples the hold again: it plays, spoken, during a Focus, a Rest and an `off` span, and the later frames of its turn play too. The mark covers its open utterance up to the closing `render`.
 
-In a turn the client did not open, later frames follow the marked one, marked or not. A stopped turn stays stopped.
+Its line stays on the speech bubble until one of these ends it. The conversation history keeps the text.
+
+- The user presses Got it or the close button, or sends a message.
+- Her next line begins.
+- The chat is docked or popped out.
+
+A marked `render` may carry the `turn_id` of a turn the client opened. It plays as a line of its own, even when that turn was stopped. Any other stopped turn stays stopped.
 
 While she is stepped aside, in presentation mode, or behind the screen lock, a marked turn waits in memory. The newest five are kept, and they play as one line on her return. `reset` and a lost connection keep them; quitting YUI loses them.
+
+A marked `speech` frame under a turn the client opened is part of that turn's reply, and plays while she is away.
 
 #### Cue timing
 
