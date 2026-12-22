@@ -691,7 +691,8 @@ describe("wireLocomotion", () => {
     expect(s.moves).toHaveLength(1);
   });
 
-  it("places her once, on the second frame after a hold that cut her boot placement short lets go", async () => {
+  /** Her boot placement, cut short by a hold while it reads where she is. */
+  const cutBootPlacement = async () => {
     let read!: () => void;
     const s = await setup({
       position: { x: 800, y: 300 },
@@ -699,45 +700,73 @@ describe("wireLocomotion", () => {
         read = resolve;
       }),
     });
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
     s.locomotion.hold("step-aside", true);
-    read();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(s.moves).toEqual([]);
+    return {
+      ...s,
+      settle,
+      async finishRead() {
+        read();
+        await settle();
+      },
+      async drawTwoFrames() {
+        s.tick(0);
+        s.tick(0.016);
+        await settle();
+      },
+    };
+  };
+
+  it("places her once, on the second frame after a hold that cut her boot placement short lets go", async () => {
+    const s = await cutBootPlacement();
+    await s.finishRead();
 
     s.locomotion.hold("step-aside", false);
     // The renderer refits to a resized page after the first frame, so her feet read wrong on it.
     s.tick(0);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await s.settle();
     expect(s.moves).toEqual([]);
-
     s.tick(0.016);
-    await vi.waitFor(() => expect(s.moves).toEqual([{ x: 800, y: 580 }]));
+    await s.settle();
+    expect(s.moves).toEqual([{ x: 800, y: 580 }]);
 
     s.locomotion.hold("menu", true);
     s.locomotion.hold("menu", false);
-    s.tick(0.032);
-    s.tick(0.048);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await s.drawTwoFrames();
     expect(s.moves).toHaveLength(1);
   });
 
+  it("places her after the last hold lets go when a second one took her meanwhile", async () => {
+    const s = await cutBootPlacement();
+    await s.finishRead();
+    s.locomotion.hold("menu", true);
+
+    s.locomotion.hold("step-aside", false);
+    await s.drawTwoFrames();
+    expect(s.moves).toEqual([]);
+
+    s.locomotion.hold("menu", false);
+    await s.drawTwoFrames();
+    expect(s.moves).toEqual([{ x: 800, y: 580 }]);
+  });
+
+  it("places her when the hold lets go before the placement has read where she is", async () => {
+    const s = await cutBootPlacement();
+    s.locomotion.hold("step-aside", false);
+    await s.finishRead();
+
+    await s.drawTwoFrames();
+
+    expect(s.moves).toEqual([{ x: 800, y: 580 }]);
+  });
+
   it("drops a boot placement a hold cut short when a mover takes her before the hold lets go", async () => {
-    let read!: () => void;
-    const s = await setup({
-      position: { x: 800, y: 300 },
-      footprintGate: new Promise((resolve) => {
-        read = resolve;
-      }),
-    });
-    s.locomotion.hold("step-aside", true);
-    read();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    const s = await cutBootPlacement();
+    await s.finishRead();
 
     s.locomotion.cancel();
     s.locomotion.hold("step-aside", false);
-    s.tick(0);
-    s.tick(0.016);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await s.drawTwoFrames();
 
     expect(s.moves).toEqual([]);
   });
