@@ -16,12 +16,9 @@
   --accent: var(--yui-accent-ink);
   --accent-fill: var(--yui-accent);
   --accent-faint: var(--yui-accent-faint);
-  /* The 8px carry a highlighted timeline row, which paint containment would cut. */
-  margin: 0 -8px;
-  padding: 0 8px;
-  contain: layout paint;
-  font: calc(13px * var(--yui-text-scale, 1)) / 1.56 var(--font-sans);
-  overflow-wrap: break-word;
+  contain: layout;
+  font: var(--yui-fs-body) / 1.56 var(--font-sans);
+  overflow-wrap: anywhere;
 }
 [data-theme="hearth"] .yui-report {
   --accent: var(--yui-accent);
@@ -34,46 +31,42 @@
   }
   pre {
     white-space: pre-wrap;
-    font: calc(12px * var(--yui-text-scale, 1)) / 1.5 var(--font-mono);
-  }
-  & > :first-child,
-  .callout > :first-child {
-    margin-top: 0;
-  }
-  & > :last-child,
-  .callout > :last-child {
-    margin-bottom: 0;
+    font: var(--yui-fs-sub) / 1.5 var(--font-mono);
   }
 
   h1 {
     margin: 0 0 4px;
-    font: 600 calc(17px * var(--yui-text-scale, 1)) / 1.3 var(--font-sans);
+    font: 600 var(--yui-fs-head) / 1.3 var(--font-sans);
   }
   h2 {
     margin: 16px 0 8px;
     padding-top: 11px;
     border-top: 1px solid var(--color-border-secondary);
-    font: 600 calc(13.5px * var(--yui-text-scale, 1)) / 1.35 var(--font-sans);
+    font: 600 var(--yui-fs-head) / 1.35 var(--font-sans);
   }
   h3 {
     margin: 12px 0 6px;
-    font: 600 calc(13px * var(--yui-text-scale, 1)) / 1.4 var(--font-sans);
+    font: 600 var(--yui-fs-body) / 1.4 var(--font-sans);
   }
-  /* The scroll wrapper carries the table's own frame. */
-  .yui-artifact__table-wrap > table {
-    margin: 0;
-    border-block: 0;
-  }
-  .yui-artifact__table-wrap + h2 {
+  & > h2:first-child,
+  .callout > h2:first-child,
+  .stats + h2,
+  .yui-artifact__table-wrap + h2,
+  hr + h2 {
     border-top: 0;
     padding-top: 0;
   }
   p {
     margin: 0 0 9px;
   }
+  hr {
+    margin: 1.15em 0;
+    border: 0;
+    border-top: 1px solid var(--color-border-secondary);
+  }
   small {
     display: inline-block;
-    font-size: calc(12px * var(--yui-text-scale, 1));
+    font-size: var(--yui-fs-sub);
     line-height: 1.45;
     color: var(--color-text-secondary);
   }
@@ -81,15 +74,10 @@
     font-weight: 600;
   }
   code {
-    font: calc(12px * var(--yui-text-scale, 1)) var(--font-mono);
+    font: var(--yui-fs-sub) var(--font-mono);
     padding: 1px 5px;
-    border-radius: 4px;
+    border-radius: var(--yui-radius-link);
     background: var(--color-background-secondary);
-  }
-  a {
-    color: inherit;
-    text-decoration: underline var(--accent) 1.5px;
-    text-underline-offset: 0.2em;
   }
   ul,
   ol {
@@ -108,6 +96,9 @@
     height: auto;
     overflow: hidden;
   }
+  svg:not([fill]) {
+    fill: currentColor;
+  }
 
   table,
   .stats,
@@ -120,13 +111,20 @@
     width: 100%;
     border-collapse: collapse;
     margin: 8px 0 12px;
-    font-size: calc(12px * var(--yui-text-scale, 1));
+    font-size: var(--yui-fs-sub);
     line-height: 1.42;
+    /* Let .yui-artifact__table-wrap scroll sideways instead of crushing cells to one character. */
+    overflow-wrap: normal;
     border-block: 1px solid var(--color-border-secondary);
+  }
+  /* The scroll wrapper carries the table's own frame. */
+  .yui-artifact__table-wrap > table {
+    margin: 0;
+    border-block: 0;
   }
   th,
   td {
-    padding: 6px 4px;
+    padding: 8px 10px;
     text-align: left;
     vertical-align: top;
     border-bottom: 1px solid var(--color-border-secondary);
@@ -142,25 +140,23 @@
 
   .stats {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
+    gap: 10px 18px;
     margin: 8px 0 10px;
     padding: 7px 0;
     border-block: 1px solid var(--color-border-secondary);
   }
   .stats > * {
-    flex: 1 1 0;
-    min-width: 0;
-    padding-right: 12px;
-  }
-  .stats > * + * {
-    padding-left: 12px;
-    border-left: 1px solid var(--color-border-secondary);
+    flex: 1 1 auto;
+    max-width: 100%;
   }
   .stats strong {
     display: block;
     font-size: calc(21px * var(--yui-text-scale, 1));
     line-height: 1.15;
     letter-spacing: -0.02em;
+    white-space: nowrap;
   }
   .stats small {
     display: block;
@@ -206,12 +202,11 @@
     z-index: 1;
   }
   .timeline time {
-    font: calc(12px * var(--yui-text-scale, 1)) / 1.55 var(--font-mono);
+    font: var(--yui-fs-sub) / 1.55 var(--font-mono);
     color: var(--color-text-secondary);
     white-space: nowrap;
   }
   .timeline > li > div,
-  .cols > *,
   .split > * {
     min-width: 0;
   }
@@ -221,24 +216,26 @@
     display: grid;
     gap: 6px;
     margin: 8px 0 12px;
-    font-size: calc(12px * var(--yui-text-scale, 1));
+    font-size: var(--yui-fs-sub);
+  }
+  .bars {
+    grid-template-columns: fit-content(8em) minmax(64px, 1fr) auto;
+    column-gap: 8px;
   }
   .bars > * {
     display: grid;
-    grid-template-columns: 62px minmax(0, 1fr) minmax(30px, auto);
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
-    gap: 8px;
   }
   .bars span {
+    min-width: 0;
     color: var(--color-text-secondary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .bars i {
     display: block;
     height: 8px;
-    border-radius: 4px;
+    border-radius: var(--yui-radius-link);
     background: var(--color-background-secondary);
     overflow: hidden;
   }
@@ -261,8 +258,12 @@
 
   .cols {
     grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    grid-auto-columns: minmax(max-content, 1fr);
     align-items: end;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-primary) transparent;
   }
   .cols > * {
     display: flex;
@@ -274,11 +275,13 @@
     font-weight: 500;
     line-height: 1.1;
     color: var(--color-text-secondary);
+    white-space: nowrap;
   }
   .cols i {
     display: flex;
     align-items: flex-end;
     width: 100%;
+    min-width: 16px;
     max-width: 24px;
     height: 48px;
     border-bottom: 1px solid var(--color-border-secondary);
@@ -291,18 +294,24 @@
   }
   .cols span {
     line-height: 1.1;
-    color: var(--color-text-tertiary);
+    color: var(--color-text-secondary);
+    white-space: nowrap;
   }
 
+  .yui-artifact__ext-link {
+    white-space: normal;
+    max-width: 100%;
+  }
   .tag {
     display: inline-flex;
     align-items: center;
+    max-width: 100%;
     padding: 2px 7px;
-    border-radius: 999px;
+    border-radius: var(--yui-radius-pill);
     background: var(--color-background-secondary);
     color: var(--color-text-secondary);
-    font: 600 calc(12px * var(--yui-text-scale, 1)) / 1.25 var(--font-sans);
-    white-space: nowrap;
+    font: 600 var(--yui-fs-sub) / 1.25 var(--font-sans);
+    white-space: normal;
   }
   .split {
     display: grid;
@@ -332,7 +341,7 @@
 
   .muted {
     color: var(--color-text-secondary);
-    font-size: calc(12px * var(--yui-text-scale, 1));
+    font-size: var(--yui-fs-sub);
   }
   .hi,
   th.hi,
@@ -394,5 +403,14 @@
   }
   .cols > .hi b {
     font-weight: 600;
+  }
+
+  & > :first-child,
+  .callout > :first-child {
+    margin-top: 0;
+  }
+  & > :last-child,
+  .callout > :last-child {
+    margin-bottom: 0;
   }
 }
