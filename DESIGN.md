@@ -551,7 +551,7 @@ The pill above a pet window's input while any card waits: 28px tall on Plate wit
 
 ### Artifact window
 
-A frameless, zero-privilege read-only window (`features/artifacts/ui/window/artifact-window.css`) 12px beside her pet window on its roomier side, 420 × 460px inside an 8px shadow margin, with a Compact header, Copy icon swap and no focus steal on open. It is not kept on top, so Ask and other active windows stay above it when they overlap.
+A frameless, zero-privilege read-only window (`features/artifacts/ui/window/artifact-window.css`) 12px beside her pet window on its roomier side, 420 × 460px (420 × 560px for an HTML report) inside an 8px shadow margin, with a Compact header, Copy icon swap and no focus steal on open. It is not kept on top, so Ask and other active windows stay above it when they overlap.
 
 - **Spec:** [`docs/agent-guide/design/artifact-window.md`](docs/agent-guide/design/artifact-window.md)
 - **Surface:** `src/features/artifacts/ui/window`

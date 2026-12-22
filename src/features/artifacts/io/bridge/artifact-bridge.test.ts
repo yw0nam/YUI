@@ -53,6 +53,43 @@ describe("createArtifactBridge untrusted validation", () => {
     page.dispose();
   });
 
+  it("delivers an html payload", () => {
+    const bus = makeBus();
+    const pet = createArtifactBridge(bus.makeTransport(), { windowKind: "pet" });
+    const page = createArtifactBridge(bus.makeTransport(), {
+      windowKind: "artifact",
+      owner: "main",
+    });
+    const shown: unknown[] = [];
+    page.onShow((payload) => shown.push(payload));
+    pet.emitShow("artifact", {
+      id: "a1",
+      title: "Report",
+      kind: "html",
+      content: "<p>x</p>",
+      shownAt: 10,
+      updated: false,
+      version: 1,
+      generation: 1,
+      links: [],
+    });
+    expect(shown).toEqual([
+      {
+        id: "a1",
+        title: "Report",
+        kind: "html",
+        content: "<p>x</p>",
+        shownAt: 10,
+        updated: false,
+        version: 1,
+        generation: 1,
+        links: [],
+      },
+    ]);
+    pet.dispose();
+    page.dispose();
+  });
+
   it("drops non-https links and malformed payloads on onShow", () => {
     const bus = makeBus();
     const pet = createArtifactBridge(bus.makeTransport(), { windowKind: "pet" });

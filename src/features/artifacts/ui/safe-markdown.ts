@@ -2,7 +2,7 @@
 
 import DOMPurify, { type Config } from "dompurify";
 import { Marked, type Tokens } from "marked";
-import { normalizeHttpsUrl } from "../io/artifact-links";
+import { replaceAnchors, wrapTables } from "../io/artifact-dom";
 import type { ArtifactLink } from "../io/artifact-types";
 
 const HTML_ESCAPE_MAP: Record<string, string> = {
@@ -91,14 +91,6 @@ export function renderArtifactMarkdown(
   const html = artifactMarked.parse(content, { async: false }) as string;
   const fragment = DOMPurify.sanitize(html, PURIFY_CONFIG) as unknown as DocumentFragment;
 
-  const allowedByUrl = new Map<string, string>();
-  for (const link of links) {
-    const normalized = normalizeHttpsUrl(link.url);
-    if (normalized && !allowedByUrl.has(normalized)) {
-      allowedByUrl.set(normalized, link.id);
-    }
-  }
-
   // Strip presentation and navigation attributes (including any added by global DOMPurify hooks).
   for (const el of fragment.querySelectorAll("*")) {
     for (const attr of STRIPPED_ATTRS) {
@@ -116,34 +108,9 @@ export function renderArtifactMarkdown(
     }
   }
 
-  // Replace every anchor so zero native webview navigation can occur.
-  for (const anchor of Array.from(fragment.querySelectorAll("a"))) {
-    const rawHref = anchor.getAttribute("href");
-    const normalized = rawHref ? normalizeHttpsUrl(rawHref) : null;
-    const linkId = normalized ? allowedByUrl.get(normalized) : undefined;
-
-    if (linkId !== undefined) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "yui-artifact__ext-link";
-      button.dataset.artifactLinkId = linkId;
-      button.append(...anchor.childNodes);
-      anchor.replaceWith(button);
-    } else {
-      const span = document.createElement("span");
-      span.append(...anchor.childNodes);
-      anchor.replaceWith(span);
-    }
-  }
-
-  // Wrap tables in a horizontal scroll container with editorial styling.
-  for (const table of Array.from(fragment.querySelectorAll("table"))) {
-    const wrap = document.createElement("div");
-    wrap.className = "yui-artifact__table-wrap";
-    table.className = "yui-artifact__table";
-    table.replaceWith(wrap);
-    wrap.appendChild(table);
-  }
+  replaceAnchors(fragment, links);
+  wrapTables(fragment);
+  for (const table of fragment.querySelectorAll("table")) table.className = "yui-artifact__table";
 
   return fragment;
 }

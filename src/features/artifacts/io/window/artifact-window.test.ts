@@ -1,4 +1,7 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ScreenRect } from "../../../../contract";
+import type { ArtifactKind } from "../artifact-types";
 import type { ArtifactOp, ArtifactPayload } from "../bridge/artifact-bridge";
 import { createArtifactWindowController } from "./artifact-window";
 
@@ -14,6 +17,7 @@ const hoisted = vi.hoisted(() => {
     label: string;
     shown: boolean;
     destroyed: boolean;
+    frame: { x: number; y: number; width: number; height: number };
     show: ReturnType<typeof vi.fn>;
     hide: ReturnType<typeof vi.fn>;
     destroy: ReturnType<typeof vi.fn>;
@@ -22,13 +26,24 @@ const hoisted = vi.hoisted(() => {
     onResized: ReturnType<typeof vi.fn>;
     outerPosition: ReturnType<typeof vi.fn>;
     outerSize: ReturnType<typeof vi.fn>;
+    setPosition: ReturnType<typeof vi.fn>;
+    setSize: ReturnType<typeof vi.fn>;
     scaleFactor: ReturnType<typeof vi.fn>;
   }
-  const makeWin = (label: string): FakeWin => {
+  const makeWin = (
+    label: string,
+    frame: { x: number; y: number; width: number; height: number } = {
+      x: 532,
+      y: 100,
+      width: 436,
+      height: 476,
+    },
+  ): FakeWin => {
     const win: FakeWin = {
       label,
-      shown: false,
+      shown: true,
       destroyed: false,
+      frame,
       show: vi.fn(async () => {
         win.shown = true;
       }),
@@ -50,8 +65,18 @@ const hoisted = vi.hoisted(() => {
         };
       }),
       onResized: vi.fn(async () => () => {}),
-      outerPosition: vi.fn(async () => ({ x: 532, y: 100 })),
-      outerSize: vi.fn(async () => ({ width: 436, height: 476 })),
+      outerPosition: vi.fn(async () => ({ x: win.frame.x, y: win.frame.y })),
+      outerSize: vi.fn(async () => ({ width: win.frame.width, height: win.frame.height })),
+      setPosition: vi.fn(async (pos: { x: number; y: number }) => {
+        win.frame.x = pos.x;
+        win.frame.y = pos.y;
+      }),
+      setSize: vi.fn(async (size: { width: number; height: number }) => {
+        // macOS keeps a visible window's top and a hidden window's bottom.
+        if (!win.shown) win.frame.y += win.frame.height - size.height;
+        win.frame.width = size.width;
+        win.frame.height = size.height;
+      }),
       scaleFactor: vi.fn(async () => 1),
     };
     return win;
@@ -66,7 +91,15 @@ vi.mock("@tauri-apps/api/core", () => ({
       const opts = payload?.options ?? {};
       hoisted.state.created.push(opts);
       const label = String(opts.label ?? "");
-      hoisted.state.windows.set(label, hoisted.makeWin(label));
+      hoisted.state.windows.set(
+        label,
+        hoisted.makeWin(label, {
+          x: Number(opts.x ?? 532),
+          y: Number(opts.y ?? 100),
+          width: Number(opts.width ?? 436),
+          height: Number(opts.height ?? 476),
+        }),
+      );
       return null;
     }
     return { x: 532, y: 100, width: 436, height: 476 };
@@ -113,6 +146,20 @@ function makeBridge() {
   };
 }
 
+const rectFor = (kind: ArtifactKind, at = { x: 532, y: 100 }) => ({
+  ...at,
+  width: 436,
+  height: kind === "html" ? 576 : 476,
+  side: "right" as const,
+});
+
+const inPlaceFor = async (kind: ArtifactKind, frame: ScreenRect): Promise<ScreenRect> => ({
+  ...frame,
+  height: kind === "html" ? 576 : 476,
+});
+
+const artifactWin = () => hoisted.state.windows.get("artifact")!;
+
 describe("createArtifactWindowController", () => {
   beforeEach(async () => {
     hoisted.state.tauri = true;
@@ -140,6 +187,7 @@ describe("createArtifactWindowController", () => {
     const ctrl = createArtifactWindowController({
       presetId: null,
       rect: async () => ({ x: 532, y: 100, width: 436, height: 476, side: "right" }),
+      rectInPlace: inPlaceFor,
       bridge: b.bridge,
       openUrl,
     });
@@ -183,6 +231,7 @@ describe("createArtifactWindowController", () => {
     const ctrl = createArtifactWindowController({
       presetId: null,
       rect: async () => ({ x: 532, y: 100, width: 436, height: 476, side: "right" }),
+      rectInPlace: inPlaceFor,
       bridge: b.bridge,
       openUrl,
     });
@@ -237,6 +286,7 @@ describe("createArtifactWindowController", () => {
     const ctrl = createArtifactWindowController({
       presetId: null,
       rect: async () => ({ x: 0, y: 0, width: 436, height: 476, side: "right" }),
+      rectInPlace: inPlaceFor,
       bridge: b.bridge,
       openUrl: vi.fn(),
     });
@@ -252,6 +302,7 @@ describe("createArtifactWindowController", () => {
     const ctrl = createArtifactWindowController({
       presetId: null,
       rect: async () => ({ x: 0, y: 0, width: 436, height: 476, side: "right" }),
+      rectInPlace: inPlaceFor,
       bridge: b.bridge,
       openUrl: vi.fn(),
     });
@@ -294,6 +345,7 @@ describe("createArtifactWindowController", () => {
     const ctrl = createArtifactWindowController({
       presetId: null,
       rect: async () => ({ x: 0, y: 0, width: 436, height: 476, side: "right" }),
+      rectInPlace: inPlaceFor,
       bridge: b.bridge,
       openUrl: vi.fn(),
       away: {
@@ -331,6 +383,7 @@ describe("createArtifactWindowController", () => {
     const ctrl = createArtifactWindowController({
       presetId: null,
       rect: async () => ({ x: 0, y: 0, width: 436, height: 476, side: "right" }),
+      rectInPlace: inPlaceFor,
       bridge: b.bridge,
       openUrl: vi.fn(),
     });
@@ -357,6 +410,208 @@ describe("createArtifactWindowController", () => {
 
     ctrl.clearHistory();
     expect(await ctrl.reopen()).toEqual({ error: "no recent artifact" });
+    ctrl.dispose();
+  });
+
+  it("sizes the window for the kind, again when an update changes the kind", async () => {
+    const b = makeBridge();
+    const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      rect,
+      rectInPlace: inPlaceFor,
+      bridge: b.bridge,
+      openUrl: vi.fn(async () => {}),
+    });
+    const first = ctrl.show({
+      artifact_id: "r",
+      title: "Day",
+      kind: "html",
+      content: '<a href="https://example.com/ok">more</a>',
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "presented", generation: b.sent[0].generation, version: b.sent[0].version });
+    await first;
+    expect(hoisted.state.created[0]).toMatchObject({ width: 436, height: 576 });
+    expect(artifactWin().frame).toEqual({ x: 532, y: 100, width: 436, height: 576 });
+    expect(b.sent[0].links).toEqual([{ id: "l0", url: "https://example.com/ok" }]);
+
+    void ctrl.show({ artifact_id: "r", title: "Day", kind: "markdown", content: "Hi" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(artifactWin().frame).toEqual({ x: 532, y: 100, width: 436, height: 476 });
+    ctrl.dispose();
+  });
+
+  it("sizes the window for the new kind when a report arrives while the last one is closing", async () => {
+    const b = makeBridge();
+    const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      rect,
+      rectInPlace: inPlaceFor,
+      bridge: b.bridge,
+      openUrl: vi.fn(async () => {}),
+    });
+    const first = ctrl.show({ title: "Notes", kind: "markdown", content: "Hi" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "presented", generation: b.sent[0].generation, version: b.sent[0].version });
+    await first;
+    expect(artifactWin().frame).toEqual({ x: 532, y: 100, width: 436, height: 476 });
+
+    ctrl.close();
+    void ctrl.show({ title: "Day", kind: "html", content: "<p>Hi</p>" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(artifactWin().frame).toEqual({ x: 532, y: 100, width: 436, height: 576 });
+    ctrl.dispose();
+  });
+
+  it("keeps the new kind's height and keeps following after it arrived while she was away", async () => {
+    const b = makeBridge();
+    let hidden = false;
+    const awayListeners = new Set<(h: boolean) => void>();
+    const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      rect,
+      rectInPlace: inPlaceFor,
+      bridge: b.bridge,
+      openUrl: vi.fn(async () => {}),
+      away: {
+        get: () => hidden,
+        subscribe: (cb) => {
+          awayListeners.add(cb);
+          return () => awayListeners.delete(cb);
+        },
+      },
+    });
+    const first = ctrl.show({ artifact_id: "r", title: "Day", kind: "markdown", content: "Hi" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "presented", generation: b.sent[0].generation, version: b.sent[0].version });
+    await first;
+    expect(artifactWin().frame).toEqual({ x: 532, y: 100, width: 436, height: 476 });
+
+    hidden = true;
+    artifactWin().shown = false;
+    for (const cb of [...awayListeners]) cb(true);
+    const report = ctrl.show({
+      artifact_id: "r",
+      title: "Day",
+      kind: "html",
+      content: "<p>Hi</p>",
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "presented", generation: b.sent[1].generation, version: b.sent[1].version });
+    await report;
+    expect(artifactWin().frame).toEqual({ x: 532, y: 100, width: 436, height: 476 });
+
+    hidden = false;
+    for (const cb of [...awayListeners]) cb(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(artifactWin().frame).toEqual({ x: 532, y: 100, width: 436, height: 576 });
+
+    rect.mockImplementation(async (kind: ArtifactKind) => rectFor(kind, { x: 700, y: 200 }));
+    for (const cb of [...hoisted.state.moveListeners]) cb();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(artifactWin().frame).toEqual({ x: 700, y: 200, width: 436, height: 576 });
+    ctrl.dispose();
+  });
+
+  it.each([
+    ["she has moved since", true, true],
+    ["nothing has noticed the drag yet", false, true],
+    ["the window is hidden", false, false],
+  ])("keeps a dragged window's top-left when the new kind is taller and %s", async (_name, petMoves, visible) => {
+    const b = makeBridge();
+    const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      rect,
+      rectInPlace: inPlaceFor,
+      bridge: b.bridge,
+      openUrl: vi.fn(async () => {}),
+    });
+    const first = ctrl.show({ artifact_id: "r", title: "Day", kind: "markdown", content: "Hi" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "presented", generation: b.sent[0].generation, version: b.sent[0].version });
+    await first;
+    artifactWin().frame.x = 300;
+    artifactWin().frame.y = 150;
+    artifactWin().shown = visible;
+    if (petMoves) for (const cb of [...hoisted.state.moveListeners]) cb();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(artifactWin().frame).toEqual({ x: 300, y: 150, width: 436, height: 476 });
+
+    void ctrl.show({ artifact_id: "r", title: "Day", kind: "html", content: "<p>Hi</p>" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(artifactWin().frame).toEqual({ x: 300, y: 150, width: 436, height: 576 });
+    ctrl.dispose();
+  });
+
+  it("does not move a closing window when a new kind arrives before the resize runs", async () => {
+    const b = makeBridge();
+    const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      rect,
+      rectInPlace: inPlaceFor,
+      bridge: b.bridge,
+      openUrl: vi.fn(async () => {}),
+    });
+    const first = ctrl.show({ artifact_id: "r", title: "Day", kind: "markdown", content: "Hi" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "presented", generation: b.sent[0].generation, version: b.sent[0].version });
+    await first;
+
+    void ctrl.show({ artifact_id: "r", title: "Day", kind: "html", content: "<p>Hi</p>" });
+    ctrl.close();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(artifactWin().frame).toEqual({ x: 532, y: 100, width: 436, height: 476 });
+    ctrl.dispose();
+  });
+
+  it("gives a report its height when it is shown again while the interrupted resize closes", async () => {
+    const b = makeBridge();
+    let release = (): void => {};
+    const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      rect,
+      rectInPlace: inPlaceFor,
+      bridge: b.bridge,
+      openUrl: vi.fn(async () => {}),
+    });
+    const first = ctrl.show({ artifact_id: "r", title: "Day", kind: "markdown", content: "Hi" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "presented", generation: b.sent[0].generation, version: b.sent[0].version });
+    await first;
+
+    rect.mockImplementationOnce(async (kind) => {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return rectFor(kind);
+    });
+    const report = { artifact_id: "r", title: "Day", kind: "html", content: "<p>Hi</p>" } as const;
+    void ctrl.show(report);
+    await vi.advanceTimersByTimeAsync(0);
+    ctrl.close();
+    release();
+    await vi.advanceTimersByTimeAsync(0);
+    void ctrl.show(report);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(artifactWin().frame).toEqual({ x: 532, y: 100, width: 436, height: 576 });
     ctrl.dispose();
   });
 });

@@ -21,7 +21,7 @@ type Point = { x: number; y: number };
 export interface TauriScreenWindow extends ScreenWindow {
   /** The webview's content area. */
   contentFrame(): Promise<ScreenRect>;
-  /** Sets the outer size and keeps the origin. */
+  /** Sets the outer size and keeps the origin, except that macOS keeps a hidden window's bottom edge. */
   resize(width: number, height: number): Promise<void>;
   /** Calls back with the new top-left after each move. */
   onMoved(cb: (origin: Point) => void): Promise<() => void>;

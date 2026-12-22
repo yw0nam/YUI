@@ -1,18 +1,29 @@
-/** show_artifact: opens or updates one read-only Markdown, code, or plain-text sheet beside the character. */
+/** show_artifact: opens or updates one read-only Markdown, code, plain-text or HTML sheet beside the character. */
 
 import { type ClientTool, TURN_STOPPED } from "../../../io/chat/tools/client-tools";
-import { ARTIFACT_MAX_BYTES, type ArtifactKind, type ShowArtifactInput } from "./artifact-types";
+import { sanitizeArtifactHtml } from "./artifact-html";
+import {
+  ARTIFACT_KINDS,
+  ARTIFACT_MAX_BYTES,
+  type ArtifactKind,
+  type ShowArtifactInput,
+} from "./artifact-types";
 
 const ALLOWED_KEYS = new Set(["title", "kind", "content", "language", "artifact_id"]);
-const KINDS = new Set<ArtifactKind>(["markdown", "code", "text"]);
+const KINDS = new Set<ArtifactKind>(ARTIFACT_KINDS);
 const LANGUAGE_RE = /^[a-zA-Z0-9_+#.-]{1,32}$/;
 const TITLE_MAX_CHARS = 120;
 const ID_MAX_CHARS = 80;
+/** Enough names to correct the next report without filling the result. */
+const STRIPPED_NAMES_MAX = 8;
+const GUIDE_HINT = 'see yui.guide.read("artifact-html")';
 const encoder = new TextEncoder();
 
 const DESCRIPTION =
-  "Show a read-only Markdown, code, or plain-text artifact in a companion window beside the character. " +
-  "Pass the same artifact_id to update an open sheet in place while preserving scroll position. " +
+  "Show a read-only Markdown, code, plain-text or HTML artifact in a companion window beside the character. " +
+  "Use html for a visual report (timeline, chart, key figures), written with YUI's class kit; before the first one, " +
+  'read the kit with yui_run: return await yui.guide.read("artifact-html"). ' +
+  "Pass the same artifact_id to update an open sheet in place; the same kind keeps the scroll position. " +
   "Content is capped at 16 KiB UTF-8.";
 
 function validateArgs(args: Record<string, unknown>): ShowArtifactInput | string {
@@ -84,7 +95,7 @@ export function createShowArtifactTool(deps: {
             },
             kind: {
               type: "string",
-              enum: ["markdown", "code", "text"],
+              enum: [...ARTIFACT_KINDS],
               description: "How to render the content.",
             },
             content: {
@@ -112,9 +123,15 @@ export function createShowArtifactTool(deps: {
       if (signal?.aborted) return TURN_STOPPED;
       const checked = validateArgs(args);
       if (typeof checked === "string") return checked;
+      const report = checked.kind === "html" ? sanitizeArtifactHtml(checked.content, []) : null;
+      const names = report ? report.stripped.slice(0, STRIPPED_NAMES_MAX).join(", ") : "";
+      if (report?.empty) {
+        return `error: nothing to show${names && ` after stripping ${names}`}; ${GUIDE_HINT}`;
+      }
       const result = await deps.show(checked);
       if ("error" in result) return `error: ${result.error}`;
-      return result.updated ? `ok: updated ${result.id}` : `ok: shown ${result.id}`;
+      const note = names && ` (stripped: ${names}; ${GUIDE_HINT})`;
+      return `ok: ${result.updated ? "updated" : "shown"} ${result.id}${note}`;
     },
   };
 }

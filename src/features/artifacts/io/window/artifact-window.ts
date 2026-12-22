@@ -7,6 +7,7 @@
  * owner's own parsed https:// allowlist for the active generation and version.
  */
 
+import type { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type { ScreenRect } from "../../../../contract";
 import { screenWindow } from "../../../../io/window/geometry/tauri-frame-window";
 import { createAppWindow } from "../../../../io/window/openers/create-app-window";
@@ -16,7 +17,7 @@ import { createLogger } from "../../../../logger";
 import { windowLabel } from "../../../../settings/preset/pet-windows";
 import { isTauri } from "../../../../tauri-env";
 import { extractArtifactLinks, normalizeHttpsUrl } from "../artifact-links";
-import type { ArtifactPayload, ShowArtifactInput } from "../artifact-types";
+import type { ArtifactKind, ArtifactPayload, ShowArtifactInput } from "../artifact-types";
 import type { ArtifactBridge } from "../bridge/artifact-bridge";
 
 const log = createLogger("artifact-window");
@@ -61,7 +62,8 @@ interface PendingAck {
 
 export function createArtifactWindowController(deps: {
   presetId: string | null;
-  rect(): Promise<ScreenRect & { side: "left" | "right" }>;
+  rect(kind: ArtifactKind): Promise<ScreenRect & { side: "left" | "right" }>;
+  rectInPlace(kind: ArtifactKind, frame: ScreenRect): Promise<ScreenRect>;
   bridge: Pick<ArtifactBridge, "emitShow" | "emitEnter" | "emitClose" | "onOp">;
   openUrl(url: string): Promise<void>;
   away?: { get(): boolean; subscribe(cb: (hidden: boolean) => void): () => void };
@@ -86,6 +88,7 @@ export function createArtifactWindowController(deps: {
   let leavingGeneration: number | undefined;
   let lastPayload: ArtifactPayload | null = null;
   let pendingPayload: ArtifactPayload | null = null;
+  let activeKind: ArtifactKind = "markdown";
   let activeId: string | null = null;
   let activeLinks = new Map<string, string>();
   let pendingAck: PendingAck | null = null;
@@ -155,22 +158,49 @@ export function createArtifactWindowController(deps: {
     teardownWindow(true);
   }
 
+  async function noticeDrag(win: WebviewWindow): Promise<ScreenRect> {
+    const frame = await screenWindow(win).frame();
+    if (placed !== null && (Math.abs(frame.x - placed.x) > 1 || Math.abs(frame.y - placed.y) > 1)) {
+      userMoved = true;
+    }
+    return frame;
+  }
+
+  /** Places the window beside her and records where it landed. */
+  async function placeBesideHer(win: WebviewWindow): Promise<void> {
+    const at = await deps.rect(activeKind);
+    if (leaving !== undefined) return;
+    const sw = screenWindow(win);
+    await sw.setFrame(at);
+    const origin = await sw.frame();
+    placed = { x: origin.x, y: origin.y };
+    side = at.side;
+  }
+
   async function repositionIfFollowing(): Promise<void> {
     if (!ready || !visible || userMoved || awayHidden) return;
     const win = await windowOf(label);
     if (!win) return;
-    const sw = screenWindow(win);
-    const frame = await sw.frame();
-    if (placed !== null && (Math.abs(frame.x - placed.x) > 1 || Math.abs(frame.y - placed.y) > 1)) {
-      userMoved = true;
+    await noticeDrag(win);
+    if (userMoved) return;
+    await placeBesideHer(win);
+  }
+
+  /** Gives an open window the height of its new kind; one the user dragged keeps its place. */
+  async function resizeForKind(): Promise<void> {
+    if (!ready || leaving !== undefined) return;
+    const win = await windowOf(label);
+    if (!win || leaving !== undefined) return;
+    const frame = await noticeDrag(win);
+    if (leaving !== undefined) return;
+    if (userMoved) {
+      const at = await deps.rectInPlace(activeKind, frame);
+      if (leaving !== undefined) return;
+      await screenWindow(win).setFrame(at);
       return;
     }
-    const at = await deps.rect();
-    await sw.resize(at.width, at.height);
-    await sw.moveTo(at.x, at.y);
-    const origin = await sw.frame();
-    placed = { x: origin.x, y: origin.y };
-    side = at.side;
+    if (awayHidden) return;
+    await placeBesideHer(win);
   }
 
   function ensurePetMoveListener(): void {
@@ -198,7 +228,7 @@ export function createArtifactWindowController(deps: {
   function createNative(life: object, lifeGeneration: number): void {
     queue(async () => {
       try {
-        const at = await deps.rect();
+        const at = await deps.rect(activeKind);
         if (ready !== life || generation !== lifeGeneration) return;
         side = at.side;
         const win = await createAppWindow(label, {
@@ -284,6 +314,7 @@ export function createArtifactWindowController(deps: {
       if (!win || awayHidden || generation !== restoreGen || leaving !== undefined) return;
       await win.show();
       visible = true;
+      await repositionIfFollowing();
       deps.bridge.emitEnter(label, side);
       notify();
     });
@@ -338,6 +369,8 @@ export function createArtifactWindowController(deps: {
     const id = input.artifact_id ?? crypto.randomUUID();
     const updated = wasActive && activeId === id;
 
+    // A close can have cut the last resize short, so a window that was closing is sized again.
+    const resize = ready !== null && (activeKind !== input.kind || resumingClosing);
     settlePending({ error: "superseded by a newer artifact" });
     ensureReady();
     if (!ready) return Promise.resolve({ error: "couldn't open artifact window" });
@@ -357,6 +390,8 @@ export function createArtifactWindowController(deps: {
       links,
     };
 
+    activeKind = input.kind;
+    if (resize) queue(resizeForKind);
     activeId = id;
     activeLinks = new Map(links.map((link) => [link.id, link.url]));
     pendingPayload = payload;

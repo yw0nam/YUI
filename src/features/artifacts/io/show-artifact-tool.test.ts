@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import { ARTIFACT_MAX_BYTES } from "./artifact-types";
 import { createShowArtifactTool } from "./show-artifact-tool";
@@ -23,7 +24,7 @@ describe("createShowArtifactTool", () => {
     expect(await tool.execute({ title: "  ", kind: "text", content: "hi" })).toBe(
       "error: invalid field title",
     );
-    expect(await tool.execute({ title: "T", kind: "html", content: "hi" })).toBe(
+    expect(await tool.execute({ title: "T", kind: "pdf", content: "hi" })).toBe(
       "error: invalid field kind",
     );
     expect(await tool.execute({ title: "T", kind: "text", content: "   " })).toBe(
@@ -93,5 +94,21 @@ describe("createShowArtifactTool", () => {
       "error: turn stopped",
     );
     expect(show).not.toHaveBeenCalled();
+  });
+
+  it("shows an HTML report and names what it stripped, and refuses one with nothing left", async () => {
+    const show = vi.fn(async () => ({ id: "r1", updated: false }));
+    const tool = createShowArtifactTool({ show });
+
+    expect(await tool.execute({ title: "Day", kind: "html", content: "<p>Hi</p>" })).toBe(
+      "ok: shown r1",
+    );
+    expect(
+      await tool.execute({ title: "Day", kind: "html", content: '<p class="card">Hi</p><img>' }),
+    ).toBe('ok: shown r1 (stripped: <img>, class "card"; see yui.guide.read("artifact-html"))');
+    expect(await tool.execute({ title: "Day", kind: "html", content: "<script>1</script>" })).toBe(
+      'error: nothing to show after stripping <script>; see yui.guide.read("artifact-html")',
+    );
+    expect(show).toHaveBeenCalledTimes(2);
   });
 });

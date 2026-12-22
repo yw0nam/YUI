@@ -5,7 +5,11 @@ import { createArtifactBridge } from "../../io/bridge/artifact-bridge";
 import { createShowArtifactTool } from "../../io/show-artifact-tool";
 import { createArtifactWindowController } from "../../io/window/artifact-window";
 import { createArtifactChip } from "../../ui/chip/artifact-chip";
-import { type ArtifactAvoidTarget, artifactRectBesidePet } from "./artifact-placement";
+import {
+  type ArtifactAvoidTarget,
+  artifactRectBesidePet,
+  artifactRectInPlace,
+} from "./artifact-placement";
 
 export function wireArtifactWindow(deps: {
   presetId: string | null;
@@ -21,7 +25,8 @@ export function wireArtifactWindow(deps: {
   const bridge = createArtifactBridge(undefined, { windowKind: "pet" });
   const controller = createArtifactWindowController({
     presetId: deps.presetId,
-    rect: () => artifactRectBesidePet(deps.avoid),
+    rect: (kind) => artifactRectBesidePet(kind, deps.avoid),
+    rectInPlace: artifactRectInPlace,
     bridge,
     openUrl: deps.openUrl,
     away: deps.away,
