@@ -50,6 +50,14 @@ describe("sanitizeArtifactHtml", () => {
     expect(root.textContent).toContain("bad");
   });
 
+  it("drops an svg xmlns without naming it", () => {
+    const { root, stripped } = render(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0"/></svg>',
+    );
+    expect(stripped).toEqual([]);
+    expect(root.querySelector("svg")?.hasAttribute("xmlns")).toBe(false);
+  });
+
   it("keeps the svg aspect ratio and table header scope attributes", () => {
     const { root, stripped } = render(
       '<svg viewBox="0 0 10 10" preserveAspectRatio="xMidYMid meet"><path d="M0 0"/></svg>' +
