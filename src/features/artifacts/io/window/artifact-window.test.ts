@@ -545,4 +545,28 @@ describe("createArtifactWindowController", () => {
     expect(artifactWin().frame).toEqual({ x: 300, y: 150, width: 436, height: 576 });
     ctrl.dispose();
   });
+
+  it("does not move a closing window when a new kind arrives before the resize runs", async () => {
+    const b = makeBridge();
+    const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      rect,
+      rectInPlace: inPlaceFor,
+      bridge: b.bridge,
+      openUrl: vi.fn(async () => {}),
+    });
+    const first = ctrl.show({ artifact_id: "r", title: "Day", kind: "markdown", content: "Hi" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "presented", generation: b.sent[0].generation, version: b.sent[0].version });
+    await first;
+
+    void ctrl.show({ artifact_id: "r", title: "Day", kind: "html", content: "<p>Hi</p>" });
+    ctrl.close();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(artifactWin().frame).toEqual({ x: 532, y: 100, width: 436, height: 476 });
+    ctrl.dispose();
+  });
 });
