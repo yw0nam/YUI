@@ -133,40 +133,43 @@ it.each([
   const rowTops = [...new Set(items.map((el) => Math.round(el.getBoundingClientRect().top)))];
   if (mustWrap) expect(rowTops.length).toBeGreaterThanOrEqual(2);
   if (rowTops.length >= 2) {
-    const secondRowFirst = items.find((el) => Math.round(el.getBoundingClientRect().top) === rowTops[1])!;
-    expect(Math.abs(secondRowFirst.getBoundingClientRect().left - statsRect.left)).toBeLessThanOrEqual(1);
+    const secondRowFirst = items.find(
+      (el) => Math.round(el.getBoundingClientRect().top) === rowTops[1],
+    )!;
+    expect(
+      Math.abs(secondRowFirst.getBoundingClientRect().left - statsRect.left),
+    ).toBeLessThanOrEqual(1);
   }
 });
 
-it.each([436, 356] as const)(
-  "wraps long link labels and long .tag pills inside the report edge (%ipx)",
-  async (width) => {
-    const report = await mountReport(
-      '<p><a href="https://example.com/long">https://example.com/very/long/unbreakable/segment/for/wrapping/check/in/report</a></p>' +
-        '<p><a href="https://example.com/words">A very long link label with many words that must wrap cleanly inside the report column</a></p>' +
-        '<p><span class="tag">waiting-for-external-verification-and-final-signoff-from-release-engineering</span></p>',
-      {
-        width,
-        links: [
-          { id: "l0", url: "https://example.com/long" },
-          { id: "l1", url: "https://example.com/words" },
-        ],
-      },
-    );
-    const body = document.querySelector<HTMLElement>(".yui-artifact__body")!;
-    const reportRect = report.getBoundingClientRect();
-    const links = Array.from(report.querySelectorAll<HTMLElement>(".yui-artifact__ext-link"));
-    const tag = report.querySelector<HTMLElement>(".tag")!;
+it.each([
+  436, 356,
+] as const)("wraps long link labels and long .tag pills inside the report edge (%ipx)", async (width) => {
+  const report = await mountReport(
+    '<p><a href="https://example.com/long">https://example.com/very/long/unbreakable/segment/for/wrapping/check/in/report</a></p>' +
+      '<p><a href="https://example.com/words">A very long link label with many words that must wrap cleanly inside the report column</a></p>' +
+      '<p><span class="tag">waiting-for-external-verification-and-final-signoff-from-release-engineering</span></p>',
+    {
+      width,
+      links: [
+        { id: "l0", url: "https://example.com/long" },
+        { id: "l1", url: "https://example.com/words" },
+      ],
+    },
+  );
+  const body = document.querySelector<HTMLElement>(".yui-artifact__body")!;
+  const reportRect = report.getBoundingClientRect();
+  const links = Array.from(report.querySelectorAll<HTMLElement>(".yui-artifact__ext-link"));
+  const tag = report.querySelector<HTMLElement>(".tag")!;
 
-    expect(links.length).toBe(2);
-    expect(body.scrollWidth).toBeLessThanOrEqual(body.clientWidth + 1);
-    for (const el of [...links, tag]) {
-      expect(el.getBoundingClientRect().right).toBeLessThanOrEqual(reportRect.right + 1);
-      expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth + 1);
-      expect(lineCount(el)).toBeGreaterThanOrEqual(2);
-    }
-  },
-);
+  expect(links.length).toBe(2);
+  expect(body.scrollWidth).toBeLessThanOrEqual(body.clientWidth + 1);
+  for (const el of [...links, tag]) {
+    expect(el.getBoundingClientRect().right).toBeLessThanOrEqual(reportRect.right + 1);
+    expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth + 1);
+    expect(lineCount(el)).toBeGreaterThanOrEqual(2);
+  }
+});
 
 it("keeps link focus rings unclipped on the first line, last line and inside .bars span", async () => {
   const report = await mountReport(
@@ -212,74 +215,72 @@ it("keeps link focus rings unclipped on the first line, last line and inside .ba
   }
 });
 
-it.each([436, 356] as const)(
-  "wraps .bars labels without colliding with bars, aligns all bars at one x, and scales the label track with text size (%ipx)",
-  async (width) => {
-    const html =
-      '<div class="bars" aria-label="breakdown">' +
-      '<div><span>식비</span><i style="--v:100"></i><b>42만</b></div>' +
-      '<div><span>Authentication</span><i style="--v:60"></i><b>25만</b></div>' +
-      '<div><span>External API Gateway Latency</span><i style="--v:30"></i><b>6만 5천</b></div>' +
-      "</div>";
+it.each([
+  436, 356,
+] as const)("wraps .bars labels without colliding with bars, aligns all bars at one x, and scales the label track with text size (%ipx)", async (width) => {
+  const html =
+    '<div class="bars" aria-label="breakdown">' +
+    '<div><span>식비</span><i style="--v:100"></i><b>42만</b></div>' +
+    '<div><span>Authentication</span><i style="--v:60"></i><b>25만</b></div>' +
+    '<div><span>External API Gateway Latency</span><i style="--v:30"></i><b>6만 5천</b></div>' +
+    "</div>";
 
-    const measure = async (scale: number) => {
-      const report = await mountReport(html, { width, scale });
-      const rows = Array.from(report.querySelectorAll<HTMLElement>(".bars > *"));
-      const spans = rows.map((row) => row.querySelector<HTMLElement>("span")!);
-      const bars = rows.map((row) => row.querySelector<HTMLElement>("i")!);
-      const firstBarLeft = bars[0]!.getBoundingClientRect().left;
-      const reportLeft = report.getBoundingClientRect().left;
+  const measure = async (scale: number) => {
+    const report = await mountReport(html, { width, scale });
+    const rows = Array.from(report.querySelectorAll<HTMLElement>(".bars > *"));
+    const spans = rows.map((row) => row.querySelector<HTMLElement>("span")!);
+    const bars = rows.map((row) => row.querySelector<HTMLElement>("i")!);
+    const firstBarLeft = bars[0]!.getBoundingClientRect().left;
+    const reportLeft = report.getBoundingClientRect().left;
 
-      for (let i = 0; i < rows.length; i++) {
-        const spanRect = spans[i]!.getBoundingClientRect();
-        const barRect = bars[i]!.getBoundingClientRect();
-        expect(spans[i]!.scrollWidth).toBeLessThanOrEqual(spans[i]!.clientWidth + 1);
-        expect(spanRect.right).toBeLessThanOrEqual(barRect.left);
-        expect(Math.abs(barRect.left - firstBarLeft)).toBeLessThanOrEqual(1);
-        expect(barRect.width).toBeGreaterThanOrEqual(40);
-      }
-      expect(lineCount(spans[2]!)).toBeGreaterThanOrEqual(2);
-      return firstBarLeft - reportLeft;
-    };
-
-    const track100 = await measure(1);
-    const track140 = await measure(1.4);
-    expect(track140).toBeGreaterThan(track100 * 1.2);
-  },
-);
-
-it.each([436, 356] as const)(
-  "scrolls twelve wide .cols sideways inside itself without overlapping labels (%ipx)",
-  async (width) => {
-    const items = Array.from(
-      { length: 12 },
-      (_, i) => `<div><b>12,480</b><i style="--v:${(i + 1) * 8}"></i><span>M${i + 1}</span></div>`,
-    ).join("");
-    const report = await mountReport(`<div class="cols" aria-label="monthly">${items}</div>`, {
-      width,
-    });
-    const body = document.querySelector<HTMLElement>(".yui-artifact__body")!;
-    const cols = report.querySelector<HTMLElement>(".cols")!;
-    const values = Array.from(cols.querySelectorAll<HTMLElement>("b"));
-    const labels = Array.from(cols.querySelectorAll<HTMLElement>("span"));
-
-    expect(cols.scrollWidth).toBeGreaterThan(cols.clientWidth);
-    cols.scrollLeft = 20;
-    expect(cols.scrollLeft).toBeGreaterThan(0);
-    expect(body.scrollWidth).toBeLessThanOrEqual(body.clientWidth + 1);
-    for (let i = 0; i < values.length; i++) {
-      expect(lineCount(values[i]!)).toBe(1);
-      if (i > 0) {
-        expect(values[i - 1]!.getBoundingClientRect().right).toBeLessThanOrEqual(
-          values[i]!.getBoundingClientRect().left,
-        );
-        expect(labels[i - 1]!.getBoundingClientRect().right).toBeLessThanOrEqual(
-          labels[i]!.getBoundingClientRect().left,
-        );
-      }
+    for (let i = 0; i < rows.length; i++) {
+      const spanRect = spans[i]!.getBoundingClientRect();
+      const barRect = bars[i]!.getBoundingClientRect();
+      expect(spans[i]!.scrollWidth).toBeLessThanOrEqual(spans[i]!.clientWidth + 1);
+      expect(spanRect.right).toBeLessThanOrEqual(barRect.left);
+      expect(Math.abs(barRect.left - firstBarLeft)).toBeLessThanOrEqual(1);
+      expect(barRect.width).toBeGreaterThanOrEqual(40);
     }
-  },
-);
+    expect(lineCount(spans[2]!)).toBeGreaterThanOrEqual(2);
+    return firstBarLeft - reportLeft;
+  };
+
+  const track100 = await measure(1);
+  const track140 = await measure(1.4);
+  expect(track140).toBeGreaterThan(track100 * 1.2);
+});
+
+it.each([
+  436, 356,
+] as const)("scrolls twelve wide .cols sideways inside itself without overlapping labels (%ipx)", async (width) => {
+  const items = Array.from(
+    { length: 12 },
+    (_, i) => `<div><b>12,480</b><i style="--v:${(i + 1) * 8}"></i><span>M${i + 1}</span></div>`,
+  ).join("");
+  const report = await mountReport(`<div class="cols" aria-label="monthly">${items}</div>`, {
+    width,
+  });
+  const body = document.querySelector<HTMLElement>(".yui-artifact__body")!;
+  const cols = report.querySelector<HTMLElement>(".cols")!;
+  const values = Array.from(cols.querySelectorAll<HTMLElement>("b"));
+  const labels = Array.from(cols.querySelectorAll<HTMLElement>("span"));
+
+  expect(cols.scrollWidth).toBeGreaterThan(cols.clientWidth);
+  cols.scrollLeft = 20;
+  expect(cols.scrollLeft).toBeGreaterThan(0);
+  expect(body.scrollWidth).toBeLessThanOrEqual(body.clientWidth + 1);
+  for (let i = 0; i < values.length; i++) {
+    expect(lineCount(values[i]!)).toBe(1);
+    if (i > 0) {
+      expect(values[i - 1]!.getBoundingClientRect().right).toBeLessThanOrEqual(
+        values[i]!.getBoundingClientRect().left,
+      );
+      expect(labels[i - 1]!.getBoundingClientRect().right).toBeLessThanOrEqual(
+        labels[i]!.getBoundingClientRect().left,
+      );
+    }
+  }
+});
 
 it("clears first/last block margins for any class and drops redundant h2 top rules", async () => {
   const edgeReport = await mountReport(
@@ -401,4 +402,16 @@ it.each([
   probe.textContent = "probe";
   report.append(probe);
   expect(getComputedStyle(probe).textDecorationLine).toBe("none");
+});
+
+it("scrolls a wide table inside its wrapper instead of breaking words mid-letter at 356px and 1.4x", async () => {
+  const report = await mountReport(
+    '<table><thead><tr><th></th><th>Markdown</th><th class="hi">정적 HTML</th><th>A2UI</th><th>MCP Apps</th></tr></thead>' +
+      '<tbody><tr><td><strong>차트</strong></td><td>안 됨</td><td class="hi"><strong>SVG로 됨</strong></td><td>직접 구현</td><td>됨</td></tr></tbody></table>',
+    { width: 356, scale: 1.4 },
+  );
+  const wrap = report.querySelector<HTMLElement>(".yui-artifact__table-wrap")!;
+  const markdownTh = report.querySelectorAll("th")[1]!;
+  expect(lineCount(markdownTh)).toBe(1);
+  expect(wrap.scrollWidth).toBeGreaterThan(wrap.clientWidth);
 });
