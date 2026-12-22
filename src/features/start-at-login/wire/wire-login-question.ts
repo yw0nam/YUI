@@ -33,31 +33,33 @@ const WAIT_AFTER_HIDE_MS = 1000;
 export function wireLoginQuestion(deps: LoginQuestionDeps): { dispose(): void } {
   const { surfaces, loginItem } = deps;
   const system = deps.os === "windows" ? "win" : "mac";
+  // What shows once the bubble has been gone for the wait: the question, or a refusal that met her own line.
+  let next: (() => void) | null = () => void ask();
   let timer: ReturnType<typeof setTimeout> | undefined;
-  // Moves on whenever the bubble shows or hides, so a read begun before that is dropped.
-  let wait = 0;
-  const canShow = (): boolean => deps.isFree() && !deps.isPoppedOut();
+  // Something other than this module's own lines is on the bubble.
+  let taken = false;
+  const canShow = (): boolean => !taken && deps.isFree() && !deps.isPoppedOut();
 
-  const say = (key: string): void => {
+  const stopListening = surfaces.onShown((shown) => {
+    taken = shown;
+    clearTimeout(timer);
+    if (shown) return;
+    timer = setTimeout(() => {
+      if (canShow()) next?.();
+    }, WAIT_AFTER_HIDE_MS);
+  });
+
+  const say = (key: string, actions: readonly SpeechAction[] = []): void => {
+    next = null;
     surfaces.beginSpeech();
     surfaces.pushSpeech(t(key));
     surfaces.endSpeech();
+    if (actions.length > 0) surfaces.showSpeechActions(actions);
+    taken = false;
   };
 
-  let answering = false;
-  const answerYes = async (): Promise<void> => {
-    if (answering) return;
-    answering = true;
-    const state = await loginItem.set(true).catch(() => "refused" as const);
-    answering = false;
-    // Her own line has the bubble by now; Settings shows the result.
-    if (!canShow()) return;
-    if (state === "on") {
-      say(`start_at_login.done_${system}`);
-      return;
-    }
-    say(`start_at_login.refused_on_${system}`);
-    surfaces.showSpeechActions([
+  const sayRefused = (): void =>
+    say(`start_at_login.refused_on_${system}`, [
       {
         label: t("start_at_login.open_settings"),
         onClick: () => {
@@ -66,38 +68,43 @@ export function wireLoginQuestion(deps: LoginQuestionDeps): { dispose(): void } 
         },
       },
     ]);
+
+  let answering = false;
+  const answerYes = async (): Promise<void> => {
+    if (answering) return;
+    answering = true;
+    const state = await loginItem.set(true).catch(() => "refused" as const);
+    answering = false;
+    next = null;
+    if (state !== "on") {
+      if (canShow()) sayRefused();
+      else next = sayRefused;
+    } else if (canShow()) say(`start_at_login.done_${system}`);
   };
   const answerNo = (): void => {
-    if (!answering) surfaces.hideSpeech();
+    if (answering) return;
+    next = null;
+    surfaces.hideSpeech();
   };
 
   const ask = async (): Promise<void> => {
-    const asking = wait;
-    if (!canShow() || (await loginItem.read()) !== "off") return;
-    if (asking !== wait || !canShow()) return;
-    stopListening();
+    if (!deps.hintSeen() || deps.asked()) return;
+    if ((await loginItem.read()) !== "off") return;
+    // Another read may have asked meanwhile.
+    if (deps.asked() || !canShow()) return;
     deps.markAsked();
-    say(`start_at_login.question_${system}`);
-    surfaces.showSpeechActions([
+    say(`start_at_login.question_${system}`, [
       { label: t("start_at_login.yes"), onClick: () => void answerYes() },
       { label: t("start_at_login.no"), onClick: answerNo },
     ]);
   };
 
-  const stopWaiting = (): void => {
-    clearTimeout(timer);
-    wait++;
-  };
-  const stopListening = surfaces.onShown((shown) => {
-    stopWaiting();
-    if (shown || !deps.hintSeen() || deps.asked()) return;
-    timer = setTimeout(() => void ask(), WAIT_AFTER_HIDE_MS);
-  });
-
   return {
     dispose() {
       stopListening();
-      stopWaiting();
+      clearTimeout(timer);
+      // Keeps a read or an answer still pending off the disposed bubble.
+      taken = true;
     },
   };
 }
