@@ -886,7 +886,7 @@ describe("dispatcher — a closing turn that did not reach the backend", () => {
     ]);
   });
 
-  it("is dropped when its break stops while it waits for the turn lock", async () => {
+  it("never goes out when the user picks a new Focus while it waits for the turn lock", async () => {
     let grant!: () => void;
     const d = makeInBreak({
       turnGate: {
@@ -901,6 +901,7 @@ describe("dispatcher — a closing turn that did not reach the backend", () => {
     await vi.advanceTimersByTimeAsync(20);
 
     breakOn = false;
+    dndOn = true;
     grant();
     await vi.advanceTimersByTimeAsync(20);
 
