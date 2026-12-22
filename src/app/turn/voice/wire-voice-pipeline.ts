@@ -92,6 +92,8 @@ interface VoicePipelineDeps {
   onSpeechActive?: () => void;
   /** Whether speech is still owed, after each playback change. */
   onAudioOwed?: (owed: boolean) => void;
+  /** A Focus runs: her lines show in the bubble and are not spoken. */
+  isWritten: () => boolean;
   /** An ambient stroll is moving the window — thinking and cue-less speech leave the body to it. */
   isStrolling: () => boolean;
 }
@@ -111,7 +113,7 @@ export interface VoicePipeline {
   onTtsReach(cb: (reach: TtsReach) => void): () => void;
   /** Checks the TTS server again; resolves whether it answered. */
   reconnectTts(): Promise<boolean>;
-  /** True when TTS is on, a TTS URL is configured, the server is not marked unreachable and her voice was found. */
+  /** True when TTS is on, a TTS URL is configured, the server is not marked unreachable, her voice was found and her lines are not written. */
   voiceAvailable(): boolean;
   /** Whether the voice can speak: off, on, or unreachable. */
   voiceStatus(): OutputState["voice"];
@@ -260,7 +262,9 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
       sink: createWebAudioSink({ getGain: () => deps.lipsyncSettings.get().gain }),
       gate: createVoiceGate({ enabled: () => deps.oneVoiceSettings.get().enabled }),
       maxInflight: () => deps.getEndpoints().tts_max_inflight ?? 1,
-      synth,
+      // The prewarm keeps the ungated synth, so failure lines are cached during a Focus.
+      synth: (input, signal, opts) =>
+        deps.isWritten() ? Promise.reject(TTS_SKIP) : synth(input, signal, opts),
       // A dead TTS server would otherwise be retried once per gap for the whole thinking window.
       // Response-speech failures share the signal; the next thinking start clears it either way.
       onSynthFailure: (tracked, error) => {
@@ -352,7 +356,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     },
     onTtsReach: reach.onReach,
     reconnectTts: reach.reconnect,
-    voiceAvailable: () => voiceStatus() === "on",
+    voiceAvailable: () => !deps.isWritten() && voiceStatus() === "on",
     voiceStatus,
     dispose() {
       vadUserSpeech = false;

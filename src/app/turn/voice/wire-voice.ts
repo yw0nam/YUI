@@ -79,6 +79,8 @@ export function wireTurnVoice(deps: {
   checkTtsServer: () => Promise<ServerCheck | null>;
   getEndpoints: () => EndpointsConfig;
   getConfig: () => AppConfig;
+  /** Whether a Focus runs, so her lines are written and not spoken. */
+  isWritten: () => boolean;
   /** Whether an active hold drops unsolicited WebSocket playback. */
   isHeld?: () => boolean;
   getSecret: (name: string) => Promise<string | undefined>;
@@ -153,6 +155,7 @@ export function wireTurnVoice(deps: {
     surfaces,
     turnLog,
     isStrolling: () => strollingRef?.isStrolling() ?? false,
+    isWritten: deps.isWritten,
     getEndpoints,
     getFillerConfig: () => getConfig().filler,
     getTtsApiKey: () => getSecret(TTS_API_KEY_SECRET),

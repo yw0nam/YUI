@@ -270,6 +270,7 @@ export async function wireTurnCore(
     checkTtsServer: speaker.checkTtsServer,
     getEndpoints,
     getConfig: () => config.get(),
+    isWritten: () => phase1.activeHours.rest()?.kind === "focus",
     isHeld: () => deps.hold.held(),
     getSecret: (name) => config.secrets.get(name),
     submitVoice: unifiedVoice.segment,
