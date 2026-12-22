@@ -1059,6 +1059,17 @@ describe("bubbleDisplay — keep until dismissed and live mode changes", () => {
     expect(bubble().classList.contains("is-held")).toBe(false);
   });
 
+  it("marks the bubble held as soon as her line ends, before the turn settles", () => {
+    s.quoteUser({ text: "How are you?", images: 0, via: "text" });
+    s.beginSpeech();
+    s.pushSpeech("Her line.");
+    expect(bubble().classList.contains("is-held")).toBe(false);
+
+    s.endSpeech();
+
+    expect(bubble().classList.contains("is-held")).toBe(true);
+  });
+
   it("finishSpeech does not release a deferred bubble into dwell while on", () => {
     s.beginSpeech();
     s.pushSpeech("Stay put.");
@@ -2501,106 +2512,61 @@ describe("onLineChange — the line that occupies the bubble", () => {
   });
 });
 
-describe("reset — a line that ends after it fades by itself", () => {
+describe("a finished line fades by itself", () => {
   const DWELL = 5000;
-  const REPLY = { turn_id: "t1", event_name: "user.text_submitted" };
-  let root: HTMLElement;
-  let bubbleEl: HTMLElement;
-  let bubbleSr: HTMLElement;
-  let bubble: ReturnType<typeof createSpeechBubble>;
+  let mount: HTMLElement;
+  let s: ReturnType<typeof createSurfaces>;
+  let sendReasoning: (state: { text: string; live: boolean }) => void;
 
   beforeEach(() => {
     vi.useFakeTimers();
-    root = document.createElement("div");
-    root.className = "yui-ui";
-    bubbleEl = document.createElement("div");
-    bubbleEl.className = "yui-bubble";
-    bubbleEl.hidden = true;
-    bubbleSr = document.createElement("span");
-    bubbleSr.className = "yui-bubble__sr";
-    root.append(bubbleEl, bubbleSr);
-    document.body.appendChild(root);
-    bubble = createSpeechBubble({ root, bubbleEl, bubbleSr }, { dwellMs: DWELL });
+    mount = document.createElement("div");
+    document.body.appendChild(mount);
+    s = createSurfaces({
+      tool: noTool,
+      mount,
+      dwellMs: DWELL,
+      reasoning: {
+        get: () => ({ text: "", live: false }),
+        subscribe: (cb) => {
+          sendReasoning = cb;
+          return () => {};
+        },
+      },
+    });
   });
 
   afterEach(() => {
-    bubble.dispose();
-    root.remove();
+    s.dispose();
+    mount.remove();
     vi.useRealTimers();
   });
 
-  it.each([
-    [
-      "a turn was held",
-      (target: ReturnType<typeof createSpeechBubble>) => target.holdForTurn(true),
-    ],
-    [
-      "the backlog was open",
-      (target: ReturnType<typeof createSpeechBubble>) => target.keepOpen(true),
-    ],
-  ])("fades when %s before the reset", (_label, hold) => {
-    bubble.beginSpeech(REPLY);
-    bubble.pushSpeech("Her line.");
-    // A restored line is already shown, so its end after the reset reaches the dwell.
-    bubble.beginSpeech(undefined, { aside: true, parks: "new" });
-    bubble.restoreSpeech();
-    hold(bubble);
-    bubble.hideSpeech();
-    bubble.endSpeech();
+  const isVisible = (): boolean =>
+    mount.querySelector(".yui-bubble")!.classList.contains("is-visible");
+
+  it("fades the next line after the bubble was closed while a turn was running", () => {
+    s.quoteUser({ text: "How are you?", images: 0, via: "text" });
+    s.hideSpeech();
+    s.beginSpeech();
+    s.pushSpeech("Her line.");
+    s.endSpeech();
+    expect(isVisible()).toBe(true);
 
     vi.advanceTimersByTime(DWELL);
 
-    expect(bubbleEl.classList.contains("is-visible")).toBe(false);
+    expect(isVisible()).toBe(false);
   });
 
-  it("fades when a new line begins while a reveal is still held", () => {
-    bubble.reveal();
-    bubble.beginSpeech(REPLY);
-    bubble.pushSpeech("Her line.");
-    bubble.endSpeech();
+  it("fades a line that began while her reasoning was still arriving", () => {
+    sendReasoning({ text: "Weighing it.", live: true });
+    s.beginSpeech();
+    s.pushSpeech("Her line.");
+    s.endSpeech();
+    expect(isVisible()).toBe(true);
 
     vi.advanceTimersByTime(DWELL);
 
-    expect(bubbleEl.classList.contains("is-visible")).toBe(false);
-  });
-});
-
-describe("dwell — hold marks the bubble before the in-progress check", () => {
-  const REPLY = { turn_id: "t1", event_name: "user.text_submitted" };
-  let root: HTMLElement;
-  let bubbleEl: HTMLElement;
-  let bubbleSr: HTMLElement;
-  let bubble: ReturnType<typeof createSpeechBubble>;
-
-  beforeEach(() => {
-    vi.useFakeTimers();
-    root = document.createElement("div");
-    root.className = "yui-ui";
-    bubbleEl = document.createElement("div");
-    bubbleEl.className = "yui-bubble";
-    bubbleEl.hidden = true;
-    bubbleSr = document.createElement("span");
-    bubbleSr.className = "yui-bubble__sr";
-    root.append(bubbleEl, bubbleSr);
-    document.body.appendChild(root);
-    bubble = createSpeechBubble(
-      { root, bubbleEl, bubbleSr },
-      { dwellMs: 5000, display: () => "keep" },
-    );
-  });
-
-  afterEach(() => {
-    bubble.dispose();
-    root.remove();
-    vi.useRealTimers();
-  });
-
-  it("marks a held bubble's tools showing while its held turn's line ends", () => {
-    bubble.holdForTurn(true);
-    bubble.beginSpeech(REPLY);
-    bubble.pushSpeech("Her line.");
-    bubble.endSpeech();
-
-    expect(bubbleEl.classList.contains("is-held")).toBe(true);
+    expect(isVisible()).toBe(false);
   });
 });

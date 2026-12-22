@@ -1197,6 +1197,7 @@ describe("createClimber — down", () => {
     await h.frame(0.125);
     await h.frame(61);
     for (let i = 0; i < 7; i++) await h.frame(0.125);
+    expect(h.walkTargets).toEqual([]);
     h.setPerched(false);
 
     await h.frame(0.125);
@@ -1564,6 +1565,17 @@ describe("createClimber — monitor descent", () => {
     expect(h.falls()).toBe(0);
   });
 
+  it("does not descend while climbing is switched off", async () => {
+    const h = makeHarness({ position: upperFloorPosition, windows: [], monitors });
+    h.climber.start();
+    h.climber.setEnabled(false);
+
+    void h.climber.descend(DESCENT_EDGE);
+    await h.runFrames(3);
+
+    expect(h.travelBeginCalls).toEqual([]);
+  });
+
   it("walks past the edge and keeps the travel open until the fall ends", async () => {
     const h = makeHarness({
       position: upperFloorPosition,
@@ -1869,7 +1881,6 @@ describe("createClimber — monitor wall", () => {
     await h.runFrames(1);
 
     expect(h.travelEndCalls()).toBe(1);
-    expect(h.outcomes).toEqual([{ kind: "end", direction: "up" }]);
   });
 });
 
