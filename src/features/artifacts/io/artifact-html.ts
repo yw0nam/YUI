@@ -1,7 +1,7 @@
 /** Untrusted report HTML → a fragment made only of the kit's elements and classes, and its plain text. */
 
 import DOMPurify, { type Config } from "dompurify";
-import { normalizeHttpsUrl } from "./artifact-links";
+import { replaceAnchors, wrapTables } from "./artifact-dom";
 import type { ArtifactLink } from "./artifact-types";
 
 /** The classes `artifact-report.css` styles and the `artifact-html` guide names. */
@@ -67,10 +67,7 @@ function sanitizeAttributes(el: Element, stripped: Set<string>): void {
   }
 }
 
-/**
- * Keeps the kit's elements, classes, `--v` bar values and plain SVG shapes. Everything else is
- * dropped and named in `stripped`. An `https://` link listed in `links` becomes a link button.
- */
+/** Keeps the kit's elements, classes, `--v` bar values and plain SVG shapes, and names what it dropped in `stripped`. */
 export function sanitizeArtifactHtml(
   content: string,
   links: readonly ArtifactLink[],
@@ -87,28 +84,8 @@ export function sanitizeArtifactHtml(
   }
   for (const el of fragment.querySelectorAll("*")) sanitizeAttributes(el, stripped);
 
-  const idByUrl = new Map(links.map((link) => [link.url, link.id]));
-  for (const anchor of Array.from(fragment.querySelectorAll("a"))) {
-    const url = normalizeHttpsUrl(anchor.getAttribute("href") ?? "");
-    const id = url ? idByUrl.get(url) : undefined;
-    const next = document.createElement(id === undefined ? "span" : "button");
-    if (next instanceof HTMLButtonElement && id !== undefined && url) {
-      next.type = "button";
-      next.className = "yui-artifact__ext-link";
-      next.dataset.artifactLinkId = id;
-      // The label is the author's; the tooltip shows where the link really goes.
-      next.title = url;
-    }
-    next.append(...anchor.childNodes);
-    anchor.replaceWith(next);
-  }
-
-  for (const table of Array.from(fragment.querySelectorAll("table"))) {
-    const wrap = document.createElement("div");
-    wrap.className = "yui-artifact__table-wrap";
-    table.replaceWith(wrap);
-    wrap.append(table);
-  }
+  replaceAnchors(fragment, links);
+  wrapTables(fragment);
 
   const empty = !fragment.textContent?.trim() && !fragment.querySelector("svg *");
   return { fragment, stripped: [...stripped], empty };

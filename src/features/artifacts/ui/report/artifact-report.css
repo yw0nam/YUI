@@ -1,5 +1,4 @@
-/* The class kit of an HTML artifact. Its classes are the ones `artifact-html.ts` keeps and the
-   `artifact-html` guide names; the variables are the MCP Apps host names, plus --accent*. */
+/* The class kit of an HTML artifact: `artifact-html.ts` keeps its classes and the `artifact-html` guide names them. */
 
 .yui-report {
   --color-text-primary: var(--yui-text);
@@ -52,6 +51,10 @@
     padding-top: 11px;
     border-top: 1px solid var(--color-border-secondary);
     font: 600 calc(13.5px * var(--yui-text-scale, 1)) / 1.35 var(--font-sans);
+  }
+  h3 {
+    margin: 12px 0 6px;
+    font: 600 calc(13px * var(--yui-text-scale, 1)) / 1.4 var(--font-sans);
   }
   /* The scroll wrapper carries the table's own frame. */
   .yui-artifact__table-wrap > table {
