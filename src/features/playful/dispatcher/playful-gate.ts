@@ -52,6 +52,8 @@ export interface PlayfulGate {
   markResisted(sessionId: string, action: ResistibleAction, now?: number): boolean;
   canEmitControlReaction(control: ControlReactionKind, now?: number): boolean;
   markControlReaction(control: ControlReactionKind, now?: number): void;
+  canLookAway(now?: number): boolean;
+  markLookAway(now?: number): void;
   etiquetteAllows(): boolean;
 }
 
@@ -106,6 +108,8 @@ export function createPlayfulGate(deps: PlayfulGateDeps): PlayfulGate {
     markControlReaction(control, at = now()) {
       lastControlAt.set(control, at);
     },
+    canLookAway: () => true,
+    markLookAway: () => {},
     etiquetteAllows: () => evaluatePlayfulGate(gateInput(true)),
   };
 }

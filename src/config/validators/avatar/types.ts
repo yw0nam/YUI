@@ -388,12 +388,14 @@ export interface EntranceConfig {
   clip_floor_y: number;
 }
 
-/** Playful reactions knobs: menu resistance and control reaction cooldowns. */
+/** Playful reactions knobs: menu resistance, control reaction and Look-away cooldowns. */
 export interface PlayfulConfig {
   /** Cooldown (ms) between menu resistances. */
   resist_cooldown_ms: number;
   /** Cooldown (ms) of each control reaction kind. */
   control_reaction_cooldown_ms: number;
+  /** Cooldown (ms) between Look-aways. */
+  look_away_cooldown_ms: number;
 }
 
 /** configs/avatar.json — VRM to load (renderer input). */

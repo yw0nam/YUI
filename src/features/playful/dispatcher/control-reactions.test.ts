@@ -86,6 +86,7 @@ function setup(opts: SetupOptions = {}) {
     getConfig: () => ({
       resist_cooldown_ms: COOLDOWN_MS,
       control_reaction_cooldown_ms: COOLDOWN_MS,
+      look_away_cooldown_ms: COOLDOWN_MS,
     }),
     now: () => now.value,
   });
