@@ -378,3 +378,27 @@ it("drives type sizes and radii from --yui-fs-* and --yui-radius-* tokens while 
     for (const [k] of overrides) rootStyle.removeProperty(k);
   }
 });
+
+it.each([
+  "dawn",
+  "hearth",
+] as const)("pads table cells 8px 10px, keeps .cols span >= 4.5:1 in a highlight, and drops the dead a rule (%s)", async (theme) => {
+  const report = await mountReport(
+    "<table><tr><th>Col</th></tr><tr><td>Val</td></tr></table>" +
+      '<div class="callout hi"><div class="cols"><div class="hi"><b>10</b><i style="--v:80"></i><span>Mon</span></div></div></div>',
+    { theme },
+  );
+  expect(getComputedStyle(report.querySelector("th")!).padding).toBe("8px 10px");
+  expect(getComputedStyle(report.querySelector("td")!).padding).toBe("8px 10px");
+
+  const sheetBg = getComputedStyle(document.querySelector(".yui-artifact-window")!).backgroundColor;
+  const callout = report.querySelector<HTMLElement>(".callout.hi")!;
+  const hiBg = sampleRgb(getComputedStyle(callout).backgroundColor, sheetBg);
+  const labelFg = sampleRgb(getComputedStyle(report.querySelector(".cols span")!).color);
+  expect(contrastRatio(labelFg, hiBg)).toBeGreaterThanOrEqual(4.5);
+
+  const probe = document.createElement("a");
+  probe.textContent = "probe";
+  report.append(probe);
+  expect(getComputedStyle(probe).textDecorationLine).toBe("none");
+});
