@@ -123,7 +123,9 @@ export function artifactHtmlText(root: ParentNode): string {
     const tag = el.tagName;
     if (tag === "PRE") {
       flush();
-      for (const line of (el.textContent ?? "").split("\n")) {
+      const pre = el.cloneNode(true) as Element;
+      for (const br of pre.querySelectorAll("br")) br.replaceWith("\n");
+      for (const line of (pre.textContent ?? "").replace(/\n$/, "").split("\n")) {
         lines.push({ text: line, verbatim: true });
       }
       flush();

@@ -369,7 +369,8 @@ export function createArtifactWindowController(deps: {
     const id = input.artifact_id ?? crypto.randomUUID();
     const updated = wasActive && activeId === id;
 
-    const kindChanged = ready !== null && activeKind !== input.kind;
+    // A close can have cut the last resize short, so a window that was closing is sized again.
+    const resize = ready !== null && (activeKind !== input.kind || resumingClosing);
     settlePending({ error: "superseded by a newer artifact" });
     ensureReady();
     if (!ready) return Promise.resolve({ error: "couldn't open artifact window" });
@@ -390,7 +391,7 @@ export function createArtifactWindowController(deps: {
     };
 
     activeKind = input.kind;
-    if (kindChanged) queue(resizeForKind);
+    if (resize) queue(resizeForKind);
     activeId = id;
     activeLinks = new Map(links.map((link) => [link.id, link.url]));
     pendingPayload = payload;

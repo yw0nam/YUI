@@ -156,7 +156,6 @@
     font-size: calc(21px * var(--yui-text-scale, 1));
     line-height: 1.15;
     letter-spacing: -0.02em;
-    white-space: nowrap;
   }
   .stats small {
     display: block;
@@ -260,6 +259,8 @@
     grid-auto-flow: column;
     grid-auto-columns: minmax(max-content, 1fr);
     align-items: end;
+    /* Room for a link's focus ring, which the scroll box would cut. */
+    padding-block: 4px;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
@@ -307,7 +308,6 @@
     background: var(--color-background-secondary);
     color: var(--color-text-secondary);
     font: 600 var(--yui-fs-sub) / 1.25 var(--font-sans);
-    white-space: normal;
   }
   .split {
     display: grid;

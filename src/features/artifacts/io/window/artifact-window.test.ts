@@ -539,12 +539,11 @@ describe("createArtifactWindowController", () => {
     await first;
     artifactWin().frame.x = 300;
     artifactWin().frame.y = 150;
+    for (const cb of [...hoisted.state.moveListeners]) cb();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(artifactWin().frame).toEqual({ x: 300, y: 150, width: 436, height: 476 });
 
     void ctrl.show({ artifact_id: "r", title: "Day", kind: "html", content: "<p>Hi</p>" });
-    await vi.advanceTimersByTimeAsync(0);
-    expect(artifactWin().frame).toEqual({ x: 300, y: 150, width: 436, height: 576 });
-
-    for (const cb of [...hoisted.state.moveListeners]) cb();
     await vi.advanceTimersByTimeAsync(0);
     expect(artifactWin().frame).toEqual({ x: 300, y: 150, width: 436, height: 576 });
     ctrl.dispose();
