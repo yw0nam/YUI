@@ -543,6 +543,16 @@ it.each([
   });
 });
 
+it("refuses a second offer of the break while the first sheet is opening", async () => {
+  const s = setup();
+  const id = s.makeOffer("t1");
+  const words = s.offer.openOffered(id);
+  const second = s.offer.offer(INPUT, "t2");
+  await words;
+
+  expect(second).toEqual({ error: OFFER_ERROR });
+});
+
 it("Not now does nothing once the sheet is opening", async () => {
   const s = setup();
   const id = s.makeOffer("t1");
