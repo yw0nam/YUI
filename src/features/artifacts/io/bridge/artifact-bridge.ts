@@ -6,7 +6,12 @@ import {
   type WindowKind,
 } from "../../../../io/bridge/core/bridge-core";
 import { normalizeHttpsUrl } from "../artifact-links";
-import type { ArtifactKind, ArtifactLink, ArtifactPayload } from "../artifact-types";
+import {
+  ARTIFACT_KINDS,
+  type ArtifactKind,
+  type ArtifactLink,
+  type ArtifactPayload,
+} from "../artifact-types";
 
 export type { ArtifactPayload };
 
@@ -41,7 +46,7 @@ const isNonNegInt = (v: unknown): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= 0;
 
 const isKind = (v: unknown): v is ArtifactKind =>
-  v === "markdown" || v === "code" || v === "text" || v === "html";
+  (ARTIFACT_KINDS as readonly unknown[]).includes(v);
 
 function readLinks(raw: unknown): ArtifactLink[] {
   if (!Array.isArray(raw)) return [];

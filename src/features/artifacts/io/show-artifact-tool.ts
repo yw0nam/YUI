@@ -2,10 +2,15 @@
 
 import { type ClientTool, TURN_STOPPED } from "../../../io/chat/tools/client-tools";
 import { sanitizeArtifactHtml } from "./artifact-html";
-import { ARTIFACT_MAX_BYTES, type ArtifactKind, type ShowArtifactInput } from "./artifact-types";
+import {
+  ARTIFACT_KINDS,
+  ARTIFACT_MAX_BYTES,
+  type ArtifactKind,
+  type ShowArtifactInput,
+} from "./artifact-types";
 
 const ALLOWED_KEYS = new Set(["title", "kind", "content", "language", "artifact_id"]);
-const KINDS = new Set<ArtifactKind>(["markdown", "code", "text", "html"]);
+const KINDS = new Set<ArtifactKind>(ARTIFACT_KINDS);
 const LANGUAGE_RE = /^[a-zA-Z0-9_+#.-]{1,32}$/;
 const TITLE_MAX_CHARS = 120;
 const ID_MAX_CHARS = 80;
@@ -90,7 +95,7 @@ export function createShowArtifactTool(deps: {
             },
             kind: {
               type: "string",
-              enum: ["markdown", "code", "text", "html"],
+              enum: [...ARTIFACT_KINDS],
               description: "How to render the content.",
             },
             content: {
