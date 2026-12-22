@@ -140,6 +140,26 @@ describe("wireSynthFailureNotice", () => {
     expect(s.surfaces.showSpeechActions).not.toHaveBeenCalled();
   });
 
+  it("leaves the buttons of a reminder that took the bubble before the reply's end", () => {
+    const s = setup();
+    const bubble = createSurfaces({ tool: noTool, mount: document.createElement("div") });
+    s.surfaces.showSpeechActions.mockImplementation(bubble.showSpeechActions);
+    for (const line of [REPLY, REMINDER]) {
+      bubble.beginSpeech(line);
+      bubble.pushSpeech("It is 3.", line);
+      bubble.endSpeech();
+    }
+    bubble.showSpeechActions([{ label: "Got it", onClick: () => {} }], { for: REMINDER });
+
+    s.fail();
+    s.end(REPLY);
+
+    expect(bubble.el.querySelector(".yui-bubble__speech-action button")?.textContent).toBe(
+      "Got it",
+    );
+    bubble.dispose();
+  });
+
   it("in Voice only, a second synth failure still reveals the reply through finishSpeech even without a repeat action", () => {
     vi.useFakeTimers();
     const mount = document.body.appendChild(document.createElement("div"));
