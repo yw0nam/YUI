@@ -202,7 +202,8 @@ async function bootstrap(): Promise<BootstrapHandle> {
     boundId,
     agentSettings: settingsStores.agentSettings,
   });
-  let configured: ConfiguredBootstrapHandles | null = null;
+  // Null until the configured bootstrap is built; its readers below fall back until then.
+  let handles: ConfiguredBootstrapHandles | null = null;
   const { surfaces, local, remote, getMode, subscribeMode } = wireMessageSurfaces({
     boundId,
     settingsBridge: windowBridge,
@@ -212,9 +213,9 @@ async function bootstrap(): Promise<BootstrapHandle> {
     tool: statusLabel,
     bubbleDisplaySettings: settingsStores.bubbleDisplaySettings,
     // Her next line begins in the cloud look until the configured bootstrap builds her look.
-    look: () => configured?.bubbleLook() ?? "cloud",
+    look: () => handles?.bubbleLook() ?? "cloud",
     // Replies show until the voice pipeline is configured (intended).
-    voiceAvailable: () => configured?.voice.voiceAvailable() ?? false,
+    voiceAvailable: () => handles?.voice.voiceAvailable() ?? false,
     messageWindowSettings: settingsStores.messageWindowSettings,
     shown: unifiedShown,
     register,
@@ -288,7 +289,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       log.info("drop", { event_name: env.event_name, reason });
       // The other three reasons may carry an envelope that is not well-formed.
       if (reason === "capacity_overflow") candidates.end(env, "dropped", "bus_overflow");
-      configured?.restoreSignals(env);
+      handles?.restoreSignals(env);
     },
   });
   const userInput = createUserInputSource(bus);
@@ -314,8 +315,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
   register(
     attachSummonKey(surfaces, {
       isBlocked: () =>
-        stage.classList.contains("is-entrance-hidden") ||
-        (configured?.isEntranceRunning() ?? false),
+        stage.classList.contains("is-entrance-hidden") || (handles?.isEntranceRunning() ?? false),
     }),
   );
 
@@ -338,7 +338,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     activeHours.setPersona(cfg.persona);
     if (isDisposed()) return { dispose };
     surfaces.setAttachmentLimits(cfg.guardrails.attachments);
-    configured = await createConfiguredBootstrap(cfg, {
+    const configured = await createConfiguredBootstrap(cfg, {
       bound,
       threads,
       config,
@@ -398,6 +398,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       getPushToTalk: petConfig.getPushToTalk,
       isDisposed,
     });
+    handles = configured;
     register(configured.dispose);
     if (isDisposed()) return { dispose };
     help.bindInteraction(configured.noteInteraction);
@@ -445,8 +446,8 @@ async function bootstrap(): Promise<BootstrapHandle> {
           voiceInputStatus,
           userInput,
           bus,
-          getDispatcher: () => configured!.dispatcher,
-          sitDown: () => configured!.sitter.sitDown(null),
+          getDispatcher: () => configured.dispatcher,
+          sitDown: () => configured.sitter.sitDown(null),
         });
       } catch (err) {
         configured.dispose();
