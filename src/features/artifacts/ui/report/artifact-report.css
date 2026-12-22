@@ -48,11 +48,6 @@
     margin: 12px 0 6px;
     font: 600 var(--yui-fs-body) / 1.4 var(--font-sans);
   }
-  /* The scroll wrapper carries the table's own frame. */
-  .yui-artifact__table-wrap > table {
-    margin: 0;
-    border-block: 0;
-  }
   & > h2:first-child,
   .callout > h2:first-child,
   .stats + h2,
@@ -83,11 +78,6 @@
     padding: 1px 5px;
     border-radius: var(--yui-radius-link);
     background: var(--color-background-secondary);
-  }
-  a {
-    color: inherit;
-    text-decoration: underline var(--accent) 1.5px;
-    text-underline-offset: 0.2em;
   }
   ul,
   ol {
@@ -125,9 +115,14 @@
     line-height: 1.42;
     border-block: 1px solid var(--color-border-secondary);
   }
+  /* The scroll wrapper carries the table's own frame. */
+  .yui-artifact__table-wrap > table {
+    margin: 0;
+    border-block: 0;
+  }
   th,
   td {
-    padding: 6px 4px;
+    padding: 8px 10px;
     text-align: left;
     vertical-align: top;
     border-bottom: 1px solid var(--color-border-secondary);
@@ -297,7 +292,7 @@
   }
   .cols span {
     line-height: 1.1;
-    color: var(--color-text-tertiary);
+    color: var(--color-text-secondary);
     white-space: nowrap;
   }
 
