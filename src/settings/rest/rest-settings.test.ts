@@ -52,9 +52,16 @@ describe("createRestSettings", () => {
     expect([
       storedGoal("focus_25", "  write the report "),
       storedGoal("focus_25", "a".repeat(130)),
+      storedGoal("focus_25", `${"a".repeat(119)}\u{1F3AF}b`),
       storedGoal("focus_25", "   "),
       storedGoal("hour", "write the report"),
-    ]).toEqual(["write the report", "a".repeat(120), undefined, undefined]);
+    ]).toEqual([
+      "write the report",
+      "a".repeat(120),
+      `${"a".repeat(119)}\u{1F3AF}`,
+      undefined,
+      undefined,
+    ]);
   });
 
   it("a Focus ended after a minute leaves a break with its goal, and one ended at 30 s leaves none", () => {
@@ -74,6 +81,22 @@ describe("createRestSettings", () => {
       },
       null,
     ]);
+  });
+
+  it("End now in a window with an old copy ends the Focus another window started since", () => {
+    const storage = sharedStorage();
+    const stale = createRestSettings({ storage });
+    const other = createRestSettings({ storage });
+    stale.start("focus_25", { now: T0 });
+    other.start("focus_50", { now: T0 + 10 * MIN });
+
+    stale.end(T0 + 12 * MIN);
+
+    expect(storage.load()).toEqual({
+      choice: "focus_50",
+      startedAt: T0 + 10 * MIN,
+      endsAt: T0 + 12 * MIN,
+    });
   });
 
   it("a finished Focus 50 leaves a break from its end until ten minutes later", () => {

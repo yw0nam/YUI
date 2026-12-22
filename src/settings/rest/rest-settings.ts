@@ -88,7 +88,11 @@ export function createRestSettings(opts?: { storage?: PersistedStorage<RestRecor
     start(choice: RestChoice, opts: { goal?: string; now?: number } = {}): void {
       const now = opts.now ?? Date.now();
       const endsAt = restEndsAt(choice, now);
-      const goal = isFocusChoice(choice) ? opts.goal?.trim().slice(0, GOAL_MAX_CHARS) : undefined;
+      const goal = isFocusChoice(choice)
+        ? Array.from(opts.goal?.trim() ?? "")
+            .slice(0, GOAL_MAX_CHARS)
+            .join("")
+        : "";
       core.commit({
         choice,
         startedAt: now,
@@ -96,12 +100,14 @@ export function createRestSettings(opts?: { storage?: PersistedStorage<RestRecor
         ...(goal ? { goal } : {}),
       });
     },
-    /** Ends what runs; a Focus at least a minute old stays stored as ended now, which starts its break. */
+    /** Ends what is stored, also when another window wrote it since; a Focus at least a minute old stays stored as ended now, which starts its break. */
     end(now = Date.now()): void {
-      const r = get(now);
-      const breaks =
-        r && isFocusChoice(r.choice) && r.startedAt !== undefined && now - r.startedAt >= MIN_MS;
-      core.commit(breaks ? { ...r, endsAt: now } : {});
+      core.update(() => {
+        const r = get(now);
+        const breaks =
+          r && isFocusChoice(r.choice) && r.startedAt !== undefined && now - r.startedAt >= MIN_MS;
+        return breaks ? { ...r, endsAt: now } : {};
+      });
     },
     /** The break running at `now`, or null. */
     focusBreak(now = Date.now()): FocusBreak | null {

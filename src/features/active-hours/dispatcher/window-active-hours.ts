@@ -130,13 +130,14 @@ export function createWindowActiveHours(deps: {
         for (const cb of breakEndedListeners)
           cb({ choice, ...(goal === undefined ? {} : { goal }) });
     }
-    const state = restAt(raw, spansNow(), now);
+    // Read again: a listener above may have started or ended one.
+    const state = rest(now);
     const nextEnabled = state !== null;
     if (nextEnabled !== enabled) {
       enabled = nextEnabled;
       for (const cb of dndListeners) cb({ enabled });
     }
-    const key = restDrawnKey(state, focusBreak, now);
+    const key = restDrawnKey(state, deps.restSettings.focusBreak(now), now);
     if (key !== shownKey) {
       shownKey = key;
       if (!isInitial) for (const cb of restListeners) cb();
