@@ -24,11 +24,11 @@ async function mountRow(
   reported: LoginItemState,
   { os = "macos", answer }: { os?: Os; answer?: () => Promise<LoginItemState> } = {},
 ) {
-  const system = { reported };
+  const system = { reported, read: async (): Promise<LoginItemState> => system.reported };
   const sets: boolean[] = [];
   const openSettings = vi.fn();
   const loginItem: LoginItem = {
-    read: async () => system.reported,
+    read: () => system.read(),
     set: (on) => {
       sets.push(on);
       return answer ? answer() : Promise.resolve(system.reported);
@@ -163,6 +163,25 @@ describe("createStartAtLoginRow", () => {
     expect(row.sets).toEqual([true]);
 
     await act(async () => settle("on"));
+    expect(row.toggle()).toEqual({ on: true, disabled: false });
+  });
+
+  it("keeps a set's answer over a read that began before it and ends after", async () => {
+    let settle = (_state: LoginItemState): void => {};
+    const answer = new Promise<LoginItemState>((resolve) => {
+      settle = resolve;
+    });
+    let finishRead = (_state: LoginItemState): void => {};
+    const row = await mountRow("off", { answer: () => answer });
+    row.system.read = () =>
+      new Promise((resolve) => {
+        finishRead = resolve;
+      });
+
+    await row.flip();
+    await row.focusWindow();
+    await act(async () => settle("on"));
+    await act(async () => finishRead("off"));
     expect(row.toggle()).toEqual({ on: true, disabled: false });
   });
 });
