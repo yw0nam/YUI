@@ -7,7 +7,7 @@
 
 import { createElement } from "react";
 import type { PlaybackOutcome, SentencePlayback, UtteranceIdentity } from "../../contract";
-import type { SpeechAction } from "../../io/bridge/message/message-remote";
+import type { SpeechAction, SpeechActionOptions } from "../../io/bridge/message/message-remote";
 import type { BubbleDisplay } from "../../settings/appearance/bubble-display-settings";
 import { afterFadeOut } from "../fade-out/fade-out";
 import { getLocale, subscribe as subscribeLocale } from "../i18n";
@@ -43,7 +43,7 @@ export interface SpeechBubble {
   /** Hide the bubble immediately (ignoring dwell). */
   hideSpeech(): void;
   /** Offers in-place buttons under the current speech; an empty list drops the ones shown. */
-  showSpeechActions(actions: readonly SpeechAction[]): void;
+  showSpeechActions(actions: readonly SpeechAction[], opts?: SpeechActionOptions): void;
   /** Show the bubble for content other than speech, holding off any pending fade; speech is left as it is unless `clearSpeech` drops it. */
   reveal(opts?: { clearSpeech?: boolean }): void;
   /**

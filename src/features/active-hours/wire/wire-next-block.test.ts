@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { UtteranceIdentity } from "../../../contract";
 import { createActiveHoursSettings } from "../../../settings/active-hours/active-hours-settings";
 import { createBasePaceSettings } from "../../../settings/active-hours/base-pace-settings";
+import type { BubbleDisplay } from "../../../settings/appearance/bubble-display-settings";
 import { createAgentSettings } from "../../../settings/backend/agent-settings";
 import type { PersistedStorage } from "../../../settings/persisted-store";
 import { createRestSettings } from "../../../settings/rest/rest-settings";
@@ -46,7 +47,7 @@ afterEach(() => {
 });
 
 /** Main's window right after the break of a finished Focus 25 ran out. */
-function afterBreak() {
+function afterBreak(display: BubbleDisplay = "recede") {
   type Reasoning = { text: string; live: boolean };
   let onReasoning: (state: Reasoning) => void = () => {};
   const surfaces = createSurfaces({
@@ -61,6 +62,8 @@ function afterBreak() {
     mount: document.body,
     dwellMs: DWELL_MS,
     compact: true,
+    bubbleDisplay: () => display,
+    voiceAvailable: () => true,
   });
   const restSettings = createRestSettings({ storage: memoryStorage() });
   const activeHours = createWindowActiveHours({
@@ -72,38 +75,51 @@ function afterBreak() {
   });
   const starts = new Set<() => void>();
   const ends = new Set<(id: UtteranceIdentity, ended: "complete" | "interrupted") => void>();
-  const chat = { onBubble: true };
+  const voice = {
+    onUtteranceStart: (cb: () => void) => {
+      starts.add(cb);
+      return () => starts.delete(cb);
+    },
+    onUtteranceEnd: (cb: (id: UtteranceIdentity, ended: "complete" | "interrupted") => void) => {
+      ends.add(cb);
+      return () => ends.delete(cb);
+    },
+  };
   disposers.push(
     surfaces.dispose,
     activeHours.dispose,
     wireNextBlock({
-      voice: {
-        onUtteranceStart: (cb) => {
-          starts.add(cb);
-          return () => starts.delete(cb);
-        },
-        onUtteranceEnd: (cb) => {
-          ends.add(cb);
-          return () => ends.delete(cb);
-        },
-      },
+      bound: false,
+      voice,
       surfaces,
       activeHours,
       restSettings,
-      isChatOnBubble: () => chat.onBubble,
       log: { info: () => {} },
     }),
   );
   restSettings.start("focus_25", { goal: "write the report" });
   vi.advanceTimersByTime(30 * 60_000);
 
-  /** One of her lines: its text is in and its voice still plays. */
-  const begin = (event_name = "focus.break_ended"): UtteranceIdentity => {
-    const identity = { turn_id: "t1", event_name };
-    surfaces.beginSpeech(identity);
+  let turns = 0;
+  const next = (event_name = "focus.break_ended"): UtteranceIdentity => ({
+    turn_id: `t${++turns}`,
+    event_name,
+  });
+  /** A line opens in the voice; her bubble may draw it late, or never. */
+  const open = (identity = next()): UtteranceIdentity => {
     for (const cb of starts) cb();
+    return identity;
+  };
+  /** The bubble shows the line's whole text while its voice plays. */
+  const draw = (identity: UtteranceIdentity, opened = (): void => {}): void => {
+    surfaces.beginSpeech(identity);
+    opened();
     surfaces.pushSpeech("Shall we do another one?", identity);
     surfaces.endSpeech({ defer: true }, identity);
+  };
+  const begin = (event_name?: string): UtteranceIdentity => {
+    const identity = next(event_name);
+    draw(identity, () => open(identity));
     return identity;
   };
   const end = (identity: UtteranceIdentity, ended: "complete" | "interrupted" = "complete") => {
@@ -116,8 +132,9 @@ function afterBreak() {
   return {
     surfaces,
     restSettings,
-    chat,
     think: (state: Reasoning) => onReasoning(state),
+    open,
+    draw,
     begin,
     end,
     ask: () => end(begin()),
@@ -158,44 +175,66 @@ it("Not now hides the bubble and starts nothing", () => {
 
 type Window = ReturnType<typeof afterBreak>;
 
-it.each<[string, (w: Window) => void]>([
-  ["was cut off", (w) => w.end(w.begin(), "interrupted")],
-  ["answers another event", (w) => w.end(w.begin("signals.catchup"))],
+/** A line of the app's own takes the bubble, as an app notice does or, with `opts`, an Ask card's line. */
+function interrupt(w: Window, opts?: { aside: true; parks: "new" }): void {
+  w.surfaces.beginSpeech(undefined, opts);
+  w.surfaces.pushSpeech("Look at this.");
+  w.surfaces.endSpeech();
+}
+
+it.each<[string, BubbleDisplay, (w: Window) => void]>([
+  ["was cut off", "recede", (w) => w.end(w.begin(), "interrupted")],
+  ["answers another event", "recede", (w) => w.end(w.begin("signals.catchup"))],
   [
     "ends after her next line began",
+    "recede",
     (w) => {
       const question = w.begin();
       w.begin("signals.catchup");
       w.end(question);
     },
   ],
+  ...(["recede", "voice_only"] as const).flatMap(
+    (display): [string, BubbleDisplay, (w: Window) => void][] => [
+      [
+        "ends after an app notice replaced it",
+        display,
+        (w) => {
+          const question = w.begin();
+          interrupt(w);
+          w.end(question);
+        },
+      ],
+      [
+        "ends under an Ask card's line",
+        display,
+        (w) => {
+          const question = w.begin();
+          interrupt(w, { aside: true, parks: "new" });
+          w.end(question);
+        },
+      ],
+    ],
+  ),
   [
-    "ends after an app notice replaced it",
+    "ends on an empty bubble, its text having gone to another window",
+    "recede",
     (w) => {
-      const question = w.begin();
-      w.surfaces.beginSpeech();
-      w.surfaces.pushSpeech("Something is off.");
-      w.surfaces.endSpeech();
-      w.end(question);
-    },
-  ],
-  [
-    "is not on her own bubble",
-    (w) => {
-      w.chat.onBubble = false;
-      w.ask();
+      w.surfaces.hideSpeech();
+      w.end(w.open());
     },
   ],
   [
     "ends after a Focus started by another way",
+    "recede",
     (w) => {
       const question = w.begin();
       w.restSettings.start("focus_50");
       w.end(question);
     },
   ],
-])("a question on her bubble shows the buttons, and a line that %s shows none", (_name, play) => {
-  const w = afterBreak();
+])("a question on her bubble shows the buttons, and a line that %s shows none (%s)", (_name, display, play) => {
+  const w = afterBreak(display);
   w.ask();
   const offered = w.labels();
 
@@ -231,17 +270,26 @@ it("a notice that replaces the question keeps its own button past the 60 s", () 
   expect([offered, w.labels()]).toEqual([BUTTONS, ["Fix it"]]);
 });
 
-it("a later turn that only thinks takes the buttons away, and the bubble leaves after it", () => {
+it("her thinking again in the question's own turn leaves the buttons in place", () => {
   const w = afterBreak();
   w.ask();
-  const offered = w.labels();
 
-  w.think({ text: "Is this worth saying?", live: true });
+  w.think({ text: "Anything else to say?", live: true });
   const thinking = w.labels();
   w.think({ text: "", live: false });
-  vi.advanceTimersByTime(DWELL_MS + 5000);
 
-  expect([offered, thinking, w.isVisible()]).toEqual([BUTTONS, [], false]);
+  expect([thinking, w.labels()]).toEqual([BUTTONS, BUTTONS]);
+});
+
+it("a question drawn only once an Ask card's line is over still gets its buttons in Voice only", () => {
+  const w = afterBreak("voice_only");
+  interrupt(w, { aside: true, parks: "new" });
+  const question = w.open();
+
+  w.draw(question);
+  w.end(question);
+
+  expect(w.labels()).toEqual(BUTTONS);
 });
 
 it("a Focus started by another way takes the buttons away", () => {

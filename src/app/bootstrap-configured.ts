@@ -759,8 +759,6 @@ const realFactories: ConfiguredBootstrapFactories = {
         submitGuide: phase1.userInput.submitGuide,
       }).dispose,
     );
-    const isChatOnBubble = (): boolean =>
-      phase1.getMode() === "docked" && !phase1.unifiedShown.get();
     if (isTauri() && phase1.bound !== true) {
       register(
         wireLoginQuestion({
@@ -771,7 +769,7 @@ const realFactories: ConfiguredBootstrapFactories = {
           asked: () => loginQuestionSettings.get().enabled,
           markAsked: () => loginQuestionSettings.setEnabled(true),
           isFree: () => availability.isConversationFree() && !hold.held(),
-          isChatOnBubble,
+          isChatOnBubble: () => phase1.getMode() === "docked" && !phase1.unifiedShown.get(),
           openSettings: phase1.openSettings,
         }).dispose,
       );
@@ -785,19 +783,17 @@ const realFactories: ConfiguredBootstrapFactories = {
       t,
       register,
     });
-    if (phase1.bound !== true) {
-      // After the voice notices, so her question's buttons win when one utterance's end brings both.
-      register(
-        wireNextBlock({
-          voice,
-          surfaces,
-          activeHours: phase1.activeHours,
-          restSettings: settings.restSettings,
-          isChatOnBubble,
-          log,
-        }),
-      );
-    }
+    // After the voice notices, so her question's buttons win when one utterance's end brings both.
+    register(
+      wireNextBlock({
+        bound: phase1.bound === true,
+        voice,
+        surfaces,
+        activeHours: phase1.activeHours,
+        restSettings: settings.restSettings,
+        log,
+      }),
+    );
     register(voice.onSentenceStart(() => phase1.ambient.trigger("sentence_start")));
 
     return {

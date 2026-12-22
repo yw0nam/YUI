@@ -790,6 +790,112 @@ describe("speech action — the bubble holds while an action is shown", () => {
   });
 });
 
+describe("speech action — of one line, for a time", () => {
+  const DWELL = 5000;
+  const LINE = { turn_id: "t1", event_name: "focus.break_ended" };
+  const OTHER = { turn_id: "t2", event_name: "signals.catchup" };
+  const ASK = [{ label: "Another 25 min", onClick: () => {} }];
+  const FIX = [{ label: "Fix it", onClick: () => {} }];
+  let mount: HTMLElement;
+  let s: ReturnType<typeof createSurfaces>;
+  let display: BubbleDisplay;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    display = "recede";
+    mount = document.createElement("div");
+    document.body.appendChild(mount);
+    s = createSurfaces({
+      tool: noTool,
+      mount,
+      dwellMs: DWELL,
+      compact: true,
+      bubbleDisplay: () => display,
+      voiceAvailable: () => true,
+    });
+  });
+
+  afterEach(() => {
+    s.dispose();
+    mount.remove();
+    vi.useRealTimers();
+  });
+
+  const say = (identity?: typeof LINE, opts?: { aside: true; parks: "new" }): void => {
+    s.beginSpeech(identity, opts);
+    s.pushSpeech("Shall we?", identity);
+    s.endSpeech({ defer: true });
+    s.finishSpeech({ played: true, failed: false });
+  };
+  const labels = (): (string | null)[] =>
+    [...mount.querySelectorAll(".yui-bubble__speech-action button")].map((b) => b.textContent);
+  const isVisible = (): boolean =>
+    mount.querySelector(".yui-bubble")!.classList.contains("is-visible");
+
+  it("shows them for the line it holds, and in Voice only reveals no other line for them", () => {
+    display = "voice_only";
+    say(OTHER);
+    s.showSpeechActions(ASK, { for: LINE });
+    const other = [labels(), isVisible()];
+
+    say(LINE);
+    s.showSpeechActions(ASK, { for: LINE });
+    vi.advanceTimersByTime(20);
+
+    expect([other, [labels(), isVisible()]]).toEqual([
+      [[], false],
+      [["Another 25 min"], true],
+    ]);
+  });
+
+  it("shows them for a line that came back after another was said over it", () => {
+    say(LINE);
+    say(undefined, { aside: true, parks: "new" });
+    s.showSpeechActions(ASK, { for: LINE });
+    const over = labels();
+
+    s.restoreSpeech();
+    s.showSpeechActions(ASK, { for: LINE });
+
+    expect([over, labels()]).toEqual([[], ["Another 25 min"]]);
+  });
+
+  it("an empty list for a line drops only that line's, and leaves a dwell alone when none show", () => {
+    say(OTHER);
+    s.showSpeechActions(FIX);
+    s.showSpeechActions([], { for: LINE });
+    const kept = labels();
+
+    s.showSpeechActions([], { for: OTHER });
+    const dropped = labels();
+    s.showSpeechActions([], { for: OTHER });
+    vi.advanceTimersByTime(DWELL + 2000);
+
+    expect([kept, dropped, isVisible()]).toEqual([["Fix it"], [], false]);
+  });
+
+  it("drops them once they expire, not the ones that replaced them, and the bubble takes its dwell", () => {
+    say(LINE);
+    s.showSpeechActions(ASK, { expiresMs: 60_000 });
+    s.showSpeechActions(FIX);
+    vi.advanceTimersByTime(60_000);
+    const replaced = labels();
+    s.showSpeechActions(ASK, { expiresMs: 60_000 });
+    vi.advanceTimersByTime(59_999);
+    const before = labels();
+    vi.advanceTimersByTime(1);
+    const after = [labels(), isVisible()];
+    vi.advanceTimersByTime(DWELL + 2000);
+
+    expect([replaced, before, after, isVisible()]).toEqual([
+      ["Fix it"],
+      ["Another 25 min"],
+      [[], true],
+      false,
+    ]);
+  });
+});
+
 describe("pushSpeech — full markdown rendering", () => {
   let mount: HTMLElement;
   let s: ReturnType<typeof createSurfaces>;

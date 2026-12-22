@@ -12,6 +12,7 @@ import type { BreakEnded, WindowActiveHours } from "../dispatcher/window-active-
 const OFFER_MS = 60_000;
 
 export function wireNextBlock(deps: {
+  bound: boolean;
   voice: {
     onUtteranceStart(cb: () => void): () => void;
     onUtteranceEnd(
@@ -21,10 +22,9 @@ export function wireNextBlock(deps: {
   surfaces: Pick<DraftSurfaces, "showSpeechActions" | "hideSpeech" | "onShown" | "onLineChange">;
   activeHours: Pick<WindowActiveHours, "rest" | "subscribeRest" | "subscribeBreakEnded">;
   restSettings: Pick<RestSettingsStore, "start">;
-  /** Her chat shows on her own bubble, not in the message window or the unified window. */
-  isChatOnBubble(): boolean;
   log: Pick<Logger, "info">;
 }): () => void {
+  if (deps.bound) return () => {};
   const { voice, surfaces, activeHours } = deps;
   let block: BreakEnded | null = null;
   // Her lines begun and not yet ended; one left at the question's end has replaced it on the bubble.
@@ -84,7 +84,7 @@ export function wireNextBlock(deps: {
       // A cut drops every line still queued and reports one end.
       unended = ended === "complete" ? Math.max(0, unended - 1) : 0;
       if (ended !== "complete" || identity.event_name !== "focus.break_ended") return;
-      if (!block || unended > 0 || left || isBusy() || !deps.isChatOnBubble()) return;
+      if (!block || unended > 0 || left || isBusy()) return;
       offer(block);
     }),
   ];

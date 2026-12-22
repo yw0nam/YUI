@@ -45,6 +45,14 @@ export interface SpeechAction {
   onClick(): void;
 }
 
+/** Which line speech actions belong to, and how long they stay. */
+export interface SpeechActionOptions {
+  /** Shows them only while the bubble holds this utterance's line; an empty list then removes only that line's. */
+  for?: UtteranceIdentity;
+  /** Drops them after this long, and the bubble takes its dwell. */
+  expiresMs?: number;
+}
+
 /** What the user sent from the message window: the text, images and Threads, and the Skill command it ran. */
 type SubmitCallback = (
   text: string,
@@ -100,7 +108,7 @@ export interface RemoteSurfaces {
   setName(name: string): void;
   showInputError(message: string, action?: InputErrorOffer): void;
   /** Offers in-place buttons under the current speech; an empty list drops the ones shown. */
-  showSpeechActions(actions: readonly SpeechAction[]): void;
+  showSpeechActions(actions: readonly SpeechAction[], opts?: SpeechActionOptions): void;
   setAttachmentLimits(limits: AttachmentLimits): void;
   /** Puts a sent message back into the message window's composer when it is open and empty. */
   restoreInput(text: string, images: string[]): void;
