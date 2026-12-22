@@ -6,6 +6,12 @@ import { type FocusChoice, REST_CHOICES, type RestChoice } from "./rest-choices"
 const MORNING_HOUR = 8;
 export const MIN_MS = 60_000;
 
+/** The minutes of each Focus. */
+export const FOCUS_MIN = { focus_25: 25, focus_50: 50 } as const satisfies Record<
+  FocusChoice,
+  number
+>;
+
 /** The minutes of the break after each Focus. */
 export const FOCUS_BREAK_MIN: Record<FocusChoice, number> = { focus_25: 5, focus_50: 10 };
 
@@ -16,9 +22,8 @@ export function restEndsAt(choice: RestChoice, now: number): number | undefined 
     case "hour":
       return now + 60 * MIN_MS;
     case "focus_25":
-      return now + 25 * MIN_MS;
     case "focus_50":
-      return now + 50 * MIN_MS;
+      return now + FOCUS_MIN[choice] * MIN_MS;
     case "tonight":
       return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
     case "morning": {
