@@ -26,6 +26,8 @@ export interface RoutedSurfaces extends Omit<Surfaces, "onSubmit"> {
   onLineChange(listener: (line: { look: BubbleLook } | null) => void): () => void;
   /** Calls back true when the character window's own bubble shows something, false on every hide; returns the unsubscribe. */
   onShown(listener: (shown: boolean) => void): () => void;
+  /** Whether the character window's own bubble is on the screen now. */
+  isOnScreen(): boolean;
 }
 
 interface SurfacesRouterOptions {
@@ -228,6 +230,7 @@ export function createSurfacesRouter({
     hideSpeech: () => line().hideSpeech(),
     onLineChange: (listener) => local.onLineChange(listener),
     onShown: (listener) => local.onShown(listener),
+    isOnScreen: () => local.isOnScreen(),
     // Her own bubble leans toward her Ask window; the message window has no such neighbour.
     leanTail: local.leanTail,
     showSpeechActions: (actions) => speech().showSpeechActions(actions),

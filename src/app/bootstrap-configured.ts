@@ -61,6 +61,7 @@ import { createLogger } from "../logger";
 import { createActiveMood } from "../settings/mood/active-mood";
 import type { ClickThroughSettings } from "../settings/panels/click-through-settings";
 import type { DelegationChipSettingsStore } from "../settings/panels/delegation-chip-settings";
+import type { MessageWindowMode } from "../settings/panels/message-window-settings";
 import type { SettingsFocus, SettingsPage } from "../settings/panels/settings-pages";
 import {
   presetIdForWindow,
@@ -137,6 +138,8 @@ interface Phase1Handles extends TurnCorePhase1 {
   onCharacterAddressed(cb: (event: CharacterAddressed) => void): () => void;
   /** Whether the unified chat window is shown; main opens and closes it on this. */
   unifiedShown: UnifiedShown;
+  /** Which side draws her chat: her own bubble or the message window. */
+  getMode(): MessageWindowMode;
   /** Emits that this preset's user turn for a send id is over, or never started. */
   emitUserTurnDone(event: UserTurnDone): void;
   /** What the Character menu reaches outside this window's stores. */
@@ -243,7 +246,6 @@ const realFactories: ConfiguredBootstrapFactories = {
       entranceSettings,
       hintSettings,
       loginQuestionSettings,
-      messageWindowSettings,
       lastTogetherSettings,
     } = settings;
     const { vrmSelection } = phase1.vrm;
@@ -763,8 +765,8 @@ const realFactories: ConfiguredBootstrapFactories = {
           hintSeen: firstRunHint.seen,
           asked: () => loginQuestionSettings.get().enabled,
           markAsked: () => loginQuestionSettings.setEnabled(true),
-          isFree: availability.isConversationFree,
-          isPoppedOut: () => messageWindowSettings.get().mode === "popped",
+          isFree: () => availability.isConversationFree() && !hold.held(),
+          isChatOnBubble: () => phase1.getMode() === "docked" && !phase1.unifiedShown.get(),
           openSettings: phase1.openSettings,
         }).dispose,
       );

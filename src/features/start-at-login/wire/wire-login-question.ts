@@ -9,6 +9,8 @@ interface LoginQuestionDeps {
   surfaces: {
     /** Calls back true when her own bubble shows something, false when it hides. */
     onShown(cb: (shown: boolean) => void): () => void;
+    /** Whether her own bubble is on the screen now, also with a reply or the Backlog reopened, which onShown does not report. */
+    isOnScreen(): boolean;
     beginSpeech(): void;
     pushSpeech(text: string): void;
     endSpeech(): void;
@@ -20,10 +22,10 @@ interface LoginQuestionDeps {
   hintSeen(): boolean;
   asked(): boolean;
   markAsked(): void;
-  /** No turn runs and no speech is owed. */
+  /** No turn runs, no speech is owed, and no hold keeps her quiet. */
   isFree(): boolean;
-  /** Her chat is in the message window, so a notice would show there and not on her bubble. */
-  isPoppedOut(): boolean;
+  /** Her chat shows on her own bubble, not in the message window or the unified window. */
+  isChatOnBubble(): boolean;
   openSettings(page: "general"): void;
 }
 
@@ -38,7 +40,7 @@ export function wireLoginQuestion(deps: LoginQuestionDeps): { dispose(): void } 
   let timer: ReturnType<typeof setTimeout> | undefined;
   // Something other than this module's own lines is on the bubble.
   let taken = false;
-  const canShow = (): boolean => !taken && deps.isFree() && !deps.isPoppedOut();
+  const canShow = (): boolean => !taken && deps.isFree() && deps.isChatOnBubble();
 
   const stopListening = surfaces.onShown((shown) => {
     taken = shown;

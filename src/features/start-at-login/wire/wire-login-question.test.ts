@@ -21,7 +21,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** A device where the hint was seen, nobody was asked, and the system reports `off`. */
+/** A device where the hint was seen and is still on her bubble, nobody was asked, and the system reports `off`. */
 function device(os: Os = "macos") {
   /** What the bubble showed, in order: each line, its buttons, and a hide by the question. */
   const bubble: string[] = [];
@@ -30,10 +30,14 @@ function device(os: Os = "macos") {
   const listeners = new Set<(shown: boolean) => void>();
   let buttons: readonly SpeechAction[] = [];
   let line = "";
+  let onScreen = true;
+  // As the bubble reports: a show once it is up, a hide just before it goes.
   const report = (shown: boolean): void => {
+    if (shown) onScreen = true;
     for (const cb of listeners) cb(shown);
+    onScreen = shown;
   };
-  const state = { hintSeen: true, asked: false, free: true, poppedOut: false };
+  const state = { hintSeen: true, asked: false, free: true, chatOnBubble: true };
   const system = {
     read: async (): Promise<LoginItemState> => "off",
     set: async (): Promise<LoginItemState> => "on",
@@ -46,6 +50,7 @@ function device(os: Os = "macos") {
             listeners.add(cb);
             return () => listeners.delete(cb);
           },
+          isOnScreen: () => onScreen,
           beginSpeech() {
             line = "";
             buttons = [];
@@ -81,7 +86,7 @@ function device(os: Os = "macos") {
           state.asked = true;
         },
         isFree: () => state.free,
-        isPoppedOut: () => state.poppedOut,
+        isChatOnBubble: () => state.chatOnBubble,
         openSettings: (page) => opened.push(page),
       }),
     );
@@ -94,11 +99,17 @@ function device(os: Os = "macos") {
     state,
     system,
     restart: start,
+    dispose: () => wired.at(-1)?.dispose(),
     bubbleShows: () => report(true),
+    /** Hovering the pill or opening the Backlog brings the bubble back with no report. */
+    bubbleReopens: () => {
+      onScreen = true;
+    },
     bubbleLeaves: () => report(false),
     wait: (ms: number) => vi.advanceTimersByTimeAsync(ms),
-    /** Her bubble leaves and the wait after it runs out. */
+    /** A line of hers leaves the bubble and the wait after it runs out. */
     async settle() {
+      report(true);
       report(false);
       await vi.advanceTimersByTimeAsync(1000);
     },
@@ -197,17 +208,25 @@ describe("wireLoginQuestion", () => {
     ]);
   });
 
-  it("leaves her own line alone when she starts to speak while the answer is pending", async () => {
-    const yui = device();
-    yui.system.set = async () => {
-      yui.state.free = false;
-      return "on";
-    };
+  it("hides the question when she is busy as the answer arrives, and says only a refusal later", async () => {
+    for (const [state, later] of [
+      ["on", []],
+      ["blocked", ["YUI could not be added to the login items.", "[Open Settings]"]],
+    ] as const) {
+      const yui = device();
+      yui.system.set = async () => {
+        yui.state.free = false;
+        return state;
+      };
 
-    await yui.settle();
-    await yui.press("Yes");
-    expect(yui.sets).toEqual([true]);
-    expect(yui.bubble).toEqual(QUESTION);
+      await yui.settle();
+      await yui.press("Yes");
+      expect(yui.bubble).toEqual([...QUESTION, "(hidden)"]);
+
+      yui.state.free = true;
+      await yui.wait(1000);
+      expect(yui.bubble).toEqual([...QUESTION, "(hidden)", ...later]);
+    }
   });
 
   it("skips the confirmation while a line she finished is still on the bubble", async () => {
@@ -268,11 +287,11 @@ describe("wireLoginQuestion", () => {
       },
     ],
     [
-      "her chat is popped out",
+      "her chat shows in another window",
       ({ state }) => {
-        state.poppedOut = true;
+        state.chatOnBubble = false;
         return () => {
-          state.poppedOut = false;
+          state.chatOnBubble = true;
         };
       },
     ],
@@ -307,6 +326,20 @@ describe("wireLoginQuestion", () => {
     yui.bubbleLeaves();
     await yui.wait(500);
     yui.bubbleShows();
+    yui.bubbleLeaves();
+    await yui.wait(999);
+    expect(yui.bubble).toEqual([]);
+    await yui.wait(1);
+    expect(yui.bubble).toEqual(QUESTION);
+  });
+
+  it("starts no wait on a hide with nothing on the bubble", async () => {
+    const yui = device();
+    yui.state.free = false;
+    await yui.settle();
+    yui.state.free = true;
+
+    yui.bubbleLeaves();
     await yui.wait(10_000);
     expect(yui.bubble).toEqual([]);
 
@@ -314,10 +347,27 @@ describe("wireLoginQuestion", () => {
     expect(yui.bubble).toEqual(QUESTION);
   });
 
-  it("does not ask over a bubble that shows while the system is being read", async () => {
+  it("does not ask over a bubble reopened inside the wait, and asks once that leaves", async () => {
+    const yui = device();
+
+    yui.bubbleLeaves();
+    await yui.wait(500);
+    yui.bubbleReopens();
+    await yui.wait(10_000);
+    expect(yui.bubble).toEqual([]);
+
+    yui.bubbleLeaves();
+    await yui.wait(1000);
+    expect(yui.bubble).toEqual(QUESTION);
+  });
+
+  it.each([
+    "bubbleShows",
+    "bubbleReopens",
+  ] as const)("does not ask when the system is read and meanwhile %s", async (happens) => {
     const yui = device();
     yui.system.read = async () => {
-      yui.bubbleShows();
+      yui[happens]();
       return "off";
     };
 
@@ -327,5 +377,32 @@ describe("wireLoginQuestion", () => {
     yui.system.read = async () => "off";
     await yui.settle();
     expect(yui.bubble).toEqual(QUESTION);
+  });
+
+  it("asks once when two reads end together", async () => {
+    const yui = device();
+    const answers: ((state: LoginItemState) => void)[] = [];
+    yui.system.read = () => new Promise((resolve) => answers.push(resolve));
+
+    await yui.settle();
+    await yui.settle();
+    for (const answer of answers) answer("off");
+    await yui.wait(0);
+    expect(yui.bubble).toEqual(QUESTION);
+  });
+
+  it("shows nothing when it is disposed during a read", async () => {
+    const yui = device();
+    let answer = (_state: LoginItemState): void => {};
+    yui.system.read = () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      });
+
+    await yui.settle();
+    yui.dispose();
+    answer("off");
+    await yui.wait(0);
+    expect(yui.bubble).toEqual([]);
   });
 });
