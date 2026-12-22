@@ -1,6 +1,6 @@
 ---
 name: yui-routine
-description: "Run the user's everyday routines with YUI: a 25- or 50-minute co-working Focus, reminders and check-ins delivered by the backend agent's own scheduler, daily Top-3 goals and dated reflections kept in the agent's own memory, and continuity between the desk and the user's phone. Use when the user wants a Focus block, a standing reminder, a hydration or stretch nudge, daily goals, an end-of-day reflection, or the same schedule on another channel."
+description: "Run the user's everyday routines with YUI: a 25- or 50-minute co-working Focus, reminders and check-ins delivered by the backend agent's own scheduler, daily Top-3 goals and dated reflections kept in the agent's own memory, and continuity between the desk and the user's phone. Use when the user wants a Focus block, a standing reminder, a reminder before each meeting on their calendar, a hydration or stretch nudge, daily goals, an end-of-day reflection, or the same schedule on another channel."
 license: PolyForm-Noncommercial-1.0.0
 ---
 
@@ -213,6 +213,35 @@ candidates ended in that window and lists the newest 40 with the holds that kept
   the words that follow it are the agent's.
 
 Done when: each reminder has one route, one owner, and no repeat loop.
+
+### A reminder before each meeting
+
+Each meeting reminder takes Route A, because the user asked for it at that time. The agent's own
+scheduler runs one planning job and one one-shot job per meeting. The `yui-daily-briefing`
+skill's calendar wiring (`references/calendar.md`) reads the day's events.
+
+1. **The planning job** runs once in the morning and again every hour. It reads today's calendar
+   and makes one one-shot job per meeting, at five minutes before the meeting starts. An all-day
+   event and a meeting the user declined get no job. A meeting that moved or was cancelled loses
+   its old job, and a moved meeting gets a new one at its new time.
+2. **Each one-shot job** starts its text with `[TIME_SENSITIVE]`, as Route A says, then one sentence
+   that names the meeting and its start time, such as `[TIME_SENSITIVE] Design review starts at 16:15.`
+
+A job that polls the calendar every minute would run the model every minute. One planning job
+runs the model once an hour, and each one-shot job runs it once, at its reminder's time.
+
+**Trial.** Before the real jobs, make one one-shot job one or two minutes ahead that carries the
+reminder for the next meeting. It proves the scheduler and the route together. With no meeting
+left today, use a made-up meeting title and say so.
+
+**Set-up conversation.** Look at the calendar and the scheduler before the first question. When no
+calendar can be read, say in one sentence what to connect and stop. Ask at most one question, which
+calendar to use, and only when several are readable. Run the trial, then ask in one line whether to
+keep the reminders. Keep: the planning job runs from now on, and you say when the next reminder
+comes. Drop: remove the planning job and every one-shot job made, and say so.
+
+Done when: the trial reached the user, and either the planning job runs with its next reminder named,
+or every job the set-up made has been removed and the user heard so.
 
 ## 3. Daily Top-3 goals and dated reflections
 
