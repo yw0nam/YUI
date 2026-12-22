@@ -280,3 +280,32 @@ it.each([436, 356] as const)(
     }
   },
 );
+
+it("clears first/last block margins for any class and drops redundant h2 top rules", async () => {
+  const edgeReport = await mountReport(
+    '<div class="callout hi"><p>Lead</p></div><ul class="list"><li>End</li></ul>',
+  );
+  expect(getComputedStyle(edgeReport.firstElementChild!).marginTop).toBe("0px");
+  expect(getComputedStyle(edgeReport.lastElementChild!).marginBottom).toBe("0px");
+
+  const headingReport = await mountReport(
+    "<h2>First</h2>" +
+      '<div class="stats"><div><strong>1</strong><small>a</small></div></div>' +
+      "<h2>After stats</h2>" +
+      "<table><tr><th>A</th></tr><tr><td>1</td></tr></table>" +
+      "<h2>After table</h2>" +
+      "<hr>" +
+      "<h2>After hr</h2>" +
+      "<p>Body</p>" +
+      "<h2>After p</h2>",
+  );
+  const headings = Array.from(headingReport.querySelectorAll("h2"));
+  expect(headings.length).toBe(5);
+  expect(getComputedStyle(headings[0]!).marginTop).toBe("0px");
+  for (const h2 of headings.slice(0, 4)) {
+    expect(getComputedStyle(h2).borderTopWidth).toBe("0px");
+    expect(getComputedStyle(h2).paddingTop).toBe("0px");
+  }
+  expect(getComputedStyle(headings[4]!).borderTopWidth).toBe("1px");
+  expect(getComputedStyle(headings[4]!).paddingTop).toBe("11px");
+});
