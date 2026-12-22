@@ -10,6 +10,7 @@ import {
   makeDeferredBackendCaller,
   makeLogger,
   permissiveGuardrailsConfig,
+  userEnv,
 } from "../../dispatcher/test-helpers";
 import { createTurnLog } from "../../dispatcher/turn/turn";
 import { createWindowActiveHours, wireFocusEnded } from "../../features/active-hours";
@@ -191,7 +192,7 @@ it("buffers an urgent and a batched group while DND is on; turning it off fires 
   stop();
 });
 
-it("ending Focus in main bundles urgent and batched signals into one focus.ended turn, while a bound window keeps preset-local catch-up", async () => {
+it("a user turn in a Focus leaves the urgent and batched signals for one focus.ended turn in main, while a bound window keeps preset-local catch-up", async () => {
   const mem = <T>(): PersistedStorage<T> => {
     let saved: T | null = null;
     return { load: () => saved, save: (s) => (saved = s) };
@@ -239,10 +240,10 @@ it("ending Focus in main bundles urgent and batched signals into one focus.ended
         mirror_side: "right",
       }),
       isDndOn: () => activeHours.dnd.get().enabled,
+      isFocusOn: activeHours.isFocusOn,
       isPresent: () => true,
-      drainSignals: () => (activeHours.dnd.get().enabled ? [] : (signalsRef?.drain() ?? [])),
-      drainUrgentSignals: () =>
-        activeHours.dnd.get().enabled ? [] : (signalsRef?.drainUrgent() ?? []),
+      drainSignals: () => signalsRef?.drain() ?? [],
+      drainUrgentSignals: () => signalsRef?.drainUrgent() ?? [],
       restoreSignals: (env: BusEnvelope) => signalsRef?.restore(env),
     } as never);
     dispatcher.start();
@@ -278,6 +279,7 @@ it("ending Focus in main bundles urgent and batched signals into one focus.ended
     });
     signalsRef = sources.signalsSource as never;
     return {
+      bus,
       calls,
       stop: () => {
         stopFocus();
@@ -311,12 +313,19 @@ it("ending Focus in main bundles urgent and batched signals into one focus.ended
   channel.emit("signals-inbox", { signals: [{ id: 1 }], ts: 1000, envelope: env("u1", "urgent") });
   channel.emit("signals-inbox", { signals: [{ id: 2 }], ts: 2000, envelope: env("b2", "batched") });
 
+  mainWin.bus.push({ ...userEnv("hi"), ts: Date.now() });
+  await vi.advanceTimersByTimeAsync(30);
+  expect(mainWin.calls.map((c) => c.trigger.payload)).toEqual([{ text: "hi" }]);
+
   vi.advanceTimersByTime(25 * 60_000);
   await vi.advanceTimersByTimeAsync(30);
 
-  expect(mainWin.calls.map((c) => c.trigger.event_name)).toEqual(["focus.ended"]);
+  expect(mainWin.calls.map((c) => c.trigger.event_name)).toEqual([
+    "user.text_submitted",
+    "focus.ended",
+  ]);
   expect(
-    (mainWin.calls[0]!.trigger.payload?.signals as Array<{ envelope: { event_id: string } }>).map(
+    (mainWin.calls[1]!.trigger.payload?.signals as Array<{ envelope: { event_id: string } }>).map(
       (g) => g.envelope.event_id,
     ),
   ).toEqual(["u1", "b2"]);

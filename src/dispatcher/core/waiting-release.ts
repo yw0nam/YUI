@@ -22,6 +22,14 @@ export const catchupOf = (signals: SignalGroup[], ts: number): BusEnvelope => ({
   payload: { signals },
 });
 
+/** The urgent source's own catch-up envelope, for groups the dispatcher sends itself. */
+export const urgentCatchupOf = (signals: SignalGroup[], ts: number): BusEnvelope => ({
+  source: "urgent_signal_source",
+  event_name: "signals.urgent_catchup",
+  ts,
+  payload: { signals },
+});
+
 /** The envelope without its own signal groups, which go back to their buffers while it waits. */
 export function withoutSignals(env: BusEnvelope): { env: BusEnvelope; groups: SignalGroup[] } {
   const groups = groupsOf(env);

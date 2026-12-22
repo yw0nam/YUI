@@ -25,7 +25,7 @@ export interface SpeechBubble {
   /** Reveal the bubble (empty) + caret ON. Called before streaming starts. */
   beginSpeech(
     identity?: UtteranceIdentity,
-    opts?: { aside?: boolean; parks?: "new" | "keep" },
+    opts?: { aside?: boolean; parks?: "new" | "keep"; written?: boolean },
   ): void;
   /** Shows the line a parking beginSpeech set aside, fully revealed, with its deferred state. No-op with none parked. */
   restoreSpeech(): void;
@@ -361,7 +361,7 @@ export function createSpeechBubble(
 
   function beginSpeech(
     identity?: UtteranceIdentity,
-    opts?: { aside?: boolean; parks?: "new" | "keep" },
+    opts?: { aside?: boolean; parks?: "new" | "keep"; written?: boolean },
   ): void {
     if (opts?.parks === "new") {
       parked = paging.hasText()
@@ -386,7 +386,10 @@ export function createSpeechBubble(
       bubbleEl.dataset.look = readLook();
     }
     const alwaysShow =
-      identity === undefined || opts?.aside === true || identity.event_name === "greeting";
+      identity === undefined ||
+      opts?.aside === true ||
+      opts?.written === true ||
+      identity.event_name === "greeting";
     const suppress = voiceOnly.beginLine({
       alwaysShow,
       mode: readDisplay(),

@@ -23,10 +23,12 @@ export interface FocusEnded {
   endedEarly: boolean;
   goal?: string;
   focusStartedAt: number;
-  breakEndsAt: number;
+  breakMinutes: number;
 }
 
-export type BreakEnded = Pick<FocusBreak, "choice" | "goal">;
+export type BreakEnded = Pick<FocusBreak, "choice" | "goal" | "endsAt"> & {
+  plannedMinutes: 25 | 50;
+};
 
 export interface WindowActiveHours {
   /** The proactive gap now: the gap store × the pace factor (base × span; an off span scales nothing). */
@@ -39,6 +41,8 @@ export interface WindowActiveHours {
   dnd: Pick<FlagSettingsStore, "get" | "subscribe">;
   /** What holds her own turns at `now`, read fresh: a running Rest or Focus, else an off span, else null. */
   rest(now?: number): RestState | null;
+  /** Whether a Focus the user started runs, read fresh. */
+  isFocusOn(): boolean;
   /** Called when rest()'s kind, choice or end changes, on each Focus or break minute and a break's end, and at 00:00 and 08:00. */
   subscribeRest(cb: () => void): () => void;
   /** Called when a running Focus ends into its break, by timer or End now, before dnd flips. */
@@ -67,7 +71,7 @@ function focusEndedOf({ choice, goal, focusStartedAt, endsAt }: FocusBreak): Foc
     endedEarly,
     ...(goal === undefined ? {} : { goal }),
     focusStartedAt,
-    breakEndsAt: endsAt,
+    breakMinutes: FOCUS_BREAK_MIN[choice],
   };
 }
 
@@ -124,11 +128,16 @@ export function createWindowActiveHours(deps: {
     }
     // A break the user ended or replaced is gone before its end, or gives way to what runs now.
     if (prevBreak && !focusBreak && !raw) {
-      const late = now - prevBreak.endsAt;
-      const { choice, goal } = prevBreak;
+      const { choice, goal, endsAt } = prevBreak;
+      const late = now - endsAt;
       if (late >= 0 && late <= MIN_MS)
         for (const cb of breakEndedListeners)
-          cb({ choice, ...(goal === undefined ? {} : { goal }) });
+          cb({
+            choice,
+            plannedMinutes: FOCUS_MIN[choice],
+            ...(goal === undefined ? {} : { goal }),
+            endsAt,
+          });
     }
     // Read again: a listener above may have started or ended one.
     const state = rest(now);
@@ -186,6 +195,7 @@ export function createWindowActiveHours(deps: {
       },
     },
     rest,
+    isFocusOn: () => rest()?.kind === "focus",
     subscribeRest(cb) {
       restListeners.add(cb);
       return () => restListeners.delete(cb);

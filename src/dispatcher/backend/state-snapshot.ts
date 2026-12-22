@@ -37,6 +37,8 @@ export interface StateReaderPorts {
   frontmost(): FrontmostState | undefined;
   /** The Rest, Focus or off span holding her own turns, or null. */
   rest(): RestState | null;
+  /** How many rows yui.waiting lists; read during a Focus only. */
+  waiting?(): number;
   /** This character's Mood in force at nowMs, or null. */
   mood(nowMs: number): ActiveMood | null;
   /** The relation lines toward each rated target. */
@@ -98,11 +100,16 @@ export function localIso(ts: number, timeZone: string): string {
 }
 
 /** The context's own projection of what holds her turns. */
-export function doNotDisturbOf(rest: RestState): NonNullable<ClientContext["do_not_disturb"]> {
+export function doNotDisturbOf(
+  rest: RestState,
+  waiting = 0,
+): NonNullable<ClientContext["do_not_disturb"]> {
   return {
     kind: rest.kind === "quiet" ? "off_span" : rest.kind,
     ...(rest.startedAt === undefined || rest.kind === "quiet" ? {} : { since: rest.startedAt }),
     ...(rest.endsAt === undefined ? {} : { ends_local: clockOf(rest.endsAt) }),
+    ...(rest.goal === undefined ? {} : { goal: rest.goal }),
+    ...(waiting > 0 ? { waiting } : {}),
   };
 }
 
@@ -155,7 +162,9 @@ export function createStateReader(ports: StateReaderPorts): StateReader {
       },
       output: ports.output(),
       ...(frontmost ? { frontmost } : {}),
-      ...(rest ? { do_not_disturb: doNotDisturbOf(rest) } : {}),
+      ...(rest
+        ? { do_not_disturb: doNotDisturbOf(rest, rest.kind === "focus" ? ports.waiting?.() : 0) }
+        : {}),
       mood: mood
         ? {
             emotion_id: mood.emotion_id,

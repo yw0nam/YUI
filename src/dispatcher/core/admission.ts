@@ -16,8 +16,8 @@ export interface Admission {
   heldByDndAny(env: BusEnvelope, members: readonly WaitingEntry[]): boolean;
   /** Every hold the candidate feels now, in the order `dnd`, `gap`, `away`, `cap`. */
   holdsOf(env: BusEnvelope): Hold[];
-  /** Whether a candidate may go out once the slot is free. */
-  admissible(env: BusEnvelope): boolean;
+  /** Whether a candidate may go out once the slot is free; `pastGap` leaves the proactive gap out of it. */
+  admissible(env: BusEnvelope, pastGap?: boolean): boolean;
 }
 
 export function createAdmission(deps: {
@@ -48,6 +48,6 @@ export function createAdmission(deps: {
     heldByDndAny: (env, members) =>
       heldByDnd(env) || (env.dnd_override !== true && members.some((m) => heldByDnd(m.env))),
     holdsOf,
-    admissible: (env) => holdsOf(env).length === 0,
+    admissible: (env, pastGap = false) => holdsOf(env).every((hold) => pastGap && hold === "gap"),
   };
 }

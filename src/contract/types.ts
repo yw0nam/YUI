@@ -648,7 +648,17 @@ export interface TriggerMeta {
   /** relation.shift — her Relation toward the user crossed into another Attitude. */
   relation?: { from: Attitude; to: Attitude; direction: "rose" | "fell" };
   /** focus.ended — a Focus choice the user started ended by timer or End now. */
-  focus?: { planned_min: number; elapsed_min: number; ended_early: boolean };
+  focus?: {
+    planned_min: number;
+    elapsed_min: number;
+    ended_early: boolean;
+    /** What the user typed when starting it. */
+    goal?: string;
+    /** The length of the break that started. */
+    break_min: number;
+  };
+  /** focus.break_ended — the break after that Focus ran out. */
+  focus_break_ended?: { planned_min: number; goal?: string };
   /** proactive.ui_resisted — the character playfully pushed away the user's click on a control. */
   ui_resisted?: { action: string };
   /** proactive.ui_quit_cancelled: the user put the Quit pill back while the character held it. */
@@ -697,6 +707,7 @@ export type WaitedItem = Pick<
   | "idle_elapsed_min"
   | "relation"
   | "focus"
+  | "focus_break_ended"
   | "ui_resisted"
   | "ui_quit_cancelled"
   | "ui_control_changed"
@@ -795,6 +806,10 @@ export interface ClientContext {
     since?: number;
     /** The local wall-clock end, HH:MM; absent when it has none. */
     ends_local?: string;
+    /** What the user works on in a Focus. */
+    goal?: string;
+    /** The rows yui.waiting lists during a Focus; absent when none. */
+    waiting?: number;
   };
   /** The switchable in-app tools the window declares, in declaration order, switch state read this turn. */
   tool_switches?: { id: string; on: boolean }[];

@@ -25,6 +25,7 @@ import {
   ageOf,
   clockOf,
   eventPhrase,
+  goalClause,
   localStamp,
   previousTurnHead,
   reactedLine,
@@ -67,9 +68,16 @@ function renderDoNotDisturb(
     return renderWordingLine("dnd_off_span", { ends: ends("it"), ends_local: endsLocal }, wording);
   }
   if (dnd.kind === "focus") {
+    const items = dnd.waiting === 1 ? "1 item waits" : `${dnd.waiting} items wait`;
     return renderWordingLine(
       "dnd_focus",
-      { age, ends: ends("it"), ends_local: endsLocal },
+      {
+        age,
+        ends: ends("it"),
+        ends_local: endsLocal,
+        goal: goalClause(dnd.goal),
+        waiting: dnd.waiting ? `; ${items} in yui.waiting` : "",
+      },
       wording,
     );
   }

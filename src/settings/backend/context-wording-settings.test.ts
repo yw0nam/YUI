@@ -20,7 +20,8 @@ function memoryStorage(initial: unknown = null): PersistedStorage<ContextWording
   };
 }
 
-const DND_FOCUS_DEFAULT = "the character is in a focus session the user started{{age}}{{ends}}";
+const DND_FOCUS_DEFAULT =
+  "the character is in a focus session the user started{{age}}{{ends}}{{goal}}; the character's replies are written, not spoken{{waiting}}";
 const DND_REST_DEFAULT = "the character is resting at the user's request{{age}}{{ends}}";
 
 describe("createContextWordingSettings", () => {

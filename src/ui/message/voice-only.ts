@@ -44,7 +44,7 @@ export function createVoiceOnlyVisibility(): VoiceOnlyVisibility {
   let hidden = false;
   // Stays true once a Voice only fallback rule revealed the line so a mode toggle cannot hide it again.
   let revealed = false;
-  // Asides, greetings and app notices always show, even in Voice only.
+  // Asides, greetings, written lines and app notices always show, even in Voice only.
   let alwaysShow = false;
 
   return {

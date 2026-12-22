@@ -92,6 +92,8 @@ interface VoicePipelineDeps {
   onSpeechActive?: () => void;
   /** Whether speech is still owed, after each playback change. */
   onAudioOwed?: (owed: boolean) => void;
+  /** Whether the line opening now is only written in the bubble; a client-side phrase has no identity. */
+  isWritten: (identity?: UtteranceIdentity) => boolean;
   /** An ambient stroll is moving the window — thinking and cue-less speech leave the body to it. */
   isStrolling: () => boolean;
 }
@@ -256,6 +258,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
       deps.onUtteranceStart(identity);
     },
     onUtteranceEnd: deps.onUtteranceEnd,
+    isWritten: deps.isWritten,
     pipeline: {
       sink: createWebAudioSink({ getGain: () => deps.lipsyncSettings.get().gain }),
       gate: createVoiceGate({ enabled: () => deps.oneVoiceSettings.get().enabled }),

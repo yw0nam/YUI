@@ -514,6 +514,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       onUserTurnRouted: phase1.onUserTurnRouted,
       core,
       petTools,
+      stateReader,
       threads: phase1.threads,
       candidates: phase1.candidates,
       register,

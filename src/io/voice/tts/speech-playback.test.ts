@@ -12,7 +12,11 @@ import type { Logger } from "../../../logger";
 import type { FaceLease, MotionClaim } from "../../../renderer";
 import type { TtsSynthCallOptions } from "../tts-providers/tts-provider-adapter";
 import type { AudioSink } from "./audio-player";
-import { createSpeechPlayback, type SpeechPlayback } from "./speech-playback";
+import {
+  createSpeechPlayback,
+  type SpeechPlayback,
+  type SpeechPlaybackOptions,
+} from "./speech-playback";
 import { TTS_SKIP } from "./tts-pipeline";
 import type { TtsSynth } from "./tts-synth";
 
@@ -183,10 +187,10 @@ function fakeBubble() {
     surfaces: {
       beginSpeech: (
         identity?: UtteranceIdentity,
-        opts?: { aside?: boolean; parks?: "new" | "keep" },
+        opts?: { aside?: boolean; parks?: "new" | "keep"; written?: boolean },
       ) => {
         records.calls.push(
-          `begin${opts?.aside ? ":aside" : ""}${opts?.parks ? `:${opts.parks}` : ""}`,
+          `begin${opts?.aside ? ":aside" : ""}${opts?.parks ? `:${opts.parks}` : ""}${opts?.written ? ":written" : ""}`,
         );
         Object.assign(state, {
           open: true,
@@ -228,7 +232,14 @@ function fakeBubble() {
   };
 }
 
-function setup(opts: { maxInflight?: number; durationMs?: number; starts?: boolean } = {}) {
+function setup(
+  opts: {
+    maxInflight?: number;
+    durationMs?: number;
+    starts?: boolean;
+    isWritten?: SpeechPlaybackOptions["isWritten"];
+  } = {},
+) {
   const synth = fakeSynth();
   const sink = fakeSink({ durationMs: opts.durationMs, starts: opts.starts });
   const renderer = fakeRenderer();
@@ -246,6 +257,7 @@ function setup(opts: { maxInflight?: number; durationMs?: number; starts?: boole
       logger: QUIET,
       ...(opts.maxInflight ? { maxInflight: opts.maxInflight } : {}),
     },
+    isWritten: opts.isWritten,
     onSentenceStart: sentenceStart,
     onPlaybackEnd: () =>
       playbackEnds.push({
@@ -317,6 +329,49 @@ function setup(opts: { maxInflight?: number; durationMs?: number; starts?: boole
 }
 
 type Harness = ReturnType<typeof setup>;
+
+describe("createSpeechPlayback — a line that is only written", () => {
+  it("decides once as a line opens, so the switch reaches the next line and not the rest of this one", async () => {
+    let written = false;
+    const h = setup({ isWritten: () => written });
+
+    h.sp.onSpeechDelta("Spoken one. ", ID);
+    written = true;
+    h.sp.onSpeechDelta("Spoken two. ", ID);
+    h.sp.onSpeechEnd();
+    h.sp.onSpeechDelta("Written one. ", ID);
+    written = false;
+    h.sp.onSpeechDelta("Written two. ", ID);
+    h.sp.onSpeechEnd();
+    await h.playOut();
+
+    expect(h.synth.texts()).toEqual(["Spoken one.", "Spoken two."]);
+    expect(h.bubbleCalls.filter((call) => call.startsWith("begin"))).toEqual([
+      "begin",
+      "begin:written",
+    ]);
+    expect(h.outcomes).toEqual([
+      expect.objectContaining({ played: true, failed: false }),
+      expect.objectContaining({ played: false, failed: false }),
+    ]);
+  });
+
+  it("writes the lines of a break-off that opens in a spoken reply", async () => {
+    let written = false;
+    const h = setup({ isWritten: () => written });
+    h.sp.onSpeech("Spoken one. Spoken two.", ID);
+    await h.startClip();
+    const turn = h.sp.breakOff();
+    await h.finishClip();
+    await turn.held;
+
+    written = true;
+    const said = turn.say("One moment.");
+    await settle();
+    expect(h.synth.texts()).toEqual(["Spoken one.", "Spoken two."]);
+    expect(await said).toBe("spoken");
+  });
+});
 
 describe("createSpeechPlayback — mouth and playback end", () => {
   it("the mouth follows the clip's amplitude and closes when playback ends", async () => {
