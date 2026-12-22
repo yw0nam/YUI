@@ -1,12 +1,14 @@
 /** Wires the pet window's signal chips, dispatcher sources and Thread turns. */
 
 import type { ConfigStore } from "../../config/store";
+import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recorder";
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { ProactivePacer } from "../../dispatcher/core/proactive-pacer";
 import type { Dispatcher } from "../../dispatcher/dispatcher";
 import { wireSignalChips } from "../../features/signals";
 import type { EffectiveHold } from "../../features/step-aside";
 import { wireThreadTurns } from "../../features/threads";
+import type { SettingsBridge } from "../../io/bridge/settings-bridge";
 import { mergeScreen } from "../../settings/capture/screen-settings";
 import { presetIdForWindow } from "../../settings/preset/active-preset";
 import type { SettingsStores } from "../../settings/settings-stores";
@@ -35,12 +37,12 @@ export function wirePetSources(deps: {
   pacer: Pick<ProactivePacer, "isHolding" | "subscribe">;
   hold: Pick<EffectiveHold, "held" | "subscribe">;
   paceFactor: () => number;
-  onCharacterAddressed: Parameters<typeof wireDispatcherSources>[0]["onCharacterAddressed"];
-  onUserTurnRouted: Parameters<typeof wireDispatcherSources>[0]["onUserTurnRouted"];
+  onCharacterAddressed: SettingsBridge["onCharacterAddressed"];
+  onUserTurnRouted: SettingsBridge["onUserTurnRouted"];
   core: Pick<TurnCore, "submitUser" | "setSources" | "setProactiveSource">;
   petTools: Pick<ReturnType<typeof createPetWindowTools>, "setWaiting">;
   threads: Parameters<typeof wireThreadTurns>[0]["threads"];
-  candidates: Parameters<typeof wireDispatcherSources>[0]["candidates"];
+  candidates: CandidateRecorder;
   register: (dispose: () => void) => void;
 }): Pick<
   ReturnType<typeof wireDispatcherSources>,

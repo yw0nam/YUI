@@ -17,7 +17,6 @@ export function wirePetStatusLabel(deps: {
   rest: Pick<WindowActiveHours, "rest" | "subscribeRest">;
   allCommands: AllCommandsCue | undefined;
   clickThrough: ClickThroughSettings;
-  /** Read when called; the settings opener is created further down the window entry. */
   onOpenSettings: (page?: SettingsPage) => void;
   notice: TurnNoticeStore;
   info: TurnNoticeStore;

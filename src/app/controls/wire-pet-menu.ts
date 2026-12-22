@@ -30,7 +30,10 @@ export function wirePetMenu(deps: {
   bridge: Pick<SettingsBridge, "emitCharacterMenu" | "onCharacterMenu">;
   activeHours: Pick<WindowActiveHours, "rest" | "subscribeRest">;
   relationShift: Pick<ReturnType<typeof wireRelationShift>, "shown" | "subscribeShown">;
-  settings: SettingsStores;
+  settings: Pick<
+    SettingsStores,
+    "restSettings" | "basePaceSettings" | "unifiedChatSwitch" | "endpointsSettings"
+  >;
   stepAside: StepAsideClient["stepAside"];
   clickThrough: Parameters<typeof createCharacterMenuPorts>[0]["clickThrough"];
   voiceInputStatus: Parameters<typeof createCharacterMenuPorts>[0]["voiceInputStatus"];

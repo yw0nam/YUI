@@ -170,6 +170,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     rest: activeHours,
     allCommands,
     clickThrough: clickThroughSettings,
+    // Read when called; the settings opener is created further down the window entry.
     onOpenSettings: (page) => openSettings(page),
     notice: turnNotice,
     info: releaseNotice,

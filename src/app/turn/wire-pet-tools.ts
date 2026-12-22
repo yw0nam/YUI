@@ -7,6 +7,7 @@ import type { PlayfulWiring } from "../../features/playful";
 import type { McpHost } from "../../io/mcp-host/mcp-host";
 import { privacySettingsOpener } from "../../io/window/capture/open-screen-settings";
 import type { ReadFootprint } from "../../io/window/geometry/footprint";
+import type { SettingsStores } from "../../settings/settings-stores";
 import { isMacOS, isTauri } from "../../tauri-env";
 import type { TurnNoticeStore } from "../../ui/chips/turn-notice";
 import { t } from "../../ui/i18n";
@@ -21,7 +22,7 @@ export function wirePetTools(deps: {
   bound: boolean;
   footprint: ReadFootprint;
   floorTolerancePx: ToolsDeps["floorTolerancePx"];
-  settings: Parameters<typeof wireYuiRun>[0]["stores"];
+  settings: SettingsStores;
   screenCapturer: ToolsDeps["screen"]["capturer"];
   relations: ToolsDeps["relations"];
   mood: ToolsDeps["mood"];
@@ -36,7 +37,7 @@ export function wirePetTools(deps: {
   speaker: Pick<ReturnType<typeof wireSpeakerSelection>, "speakerSelection" | "swapSpeaker">;
   runAsAgent: PlayfulWiring["runSuppressed"];
   localAccess: PetLocalAccessClient;
-  turnNotice: TurnNoticeStore;
+  turnNotice: Pick<TurnNoticeStore, "show">;
   artifactTool: ToolsDeps["artifactTool"];
 }): ReturnType<typeof createPetWindowTools> {
   return createPetWindowTools({
