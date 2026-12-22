@@ -28,16 +28,16 @@ The agent profile reads skills from `<profile dir>/skills/`.
 
 ```bash
 mkdir -p "<profile dir>/skills"
-cp -r <id>/skills/<id>-tastes <YUI checkout>/skills/yui-speaking <YUI checkout>/skills/yui-control "<profile dir>/skills/"
+cp -r <id>/skills/<id>-tastes <YUI checkout>/skills/yui-speaking <YUI checkout>/skills/yui-control <YUI checkout>/skills/yui-daily-briefing <YUI checkout>/skills/yui-routine "<profile dir>/skills/"
 ```
 
-Add the other shared skills when the user wants them:
+Add `thread-producer` when the user wants it:
 
 ```bash
-cp -r <YUI checkout>/skills/yui-daily-briefing <YUI checkout>/skills/yui-routine <YUI checkout>/skills/thread-producer "<profile dir>/skills/"
+cp -r <YUI checkout>/skills/thread-producer "<profile dir>/skills/"
 ```
 
-Check: `ls "<profile dir>/skills"` prints `yui-speaking`, `yui-control` and `<id>-tastes`, beside any skills the Hermes profile already holds. After step 3's second copy, it also prints `yui-routine` and `yui-daily-briefing`.
+Check: `ls "<profile dir>/skills"` prints `yui-speaking`, `yui-control`, `<id>-tastes`, `yui-daily-briefing` and `yui-routine`, beside any skills the Hermes profile already holds. `thread-producer` appears once its copy runs.
 
 ```bash
 hermes skills list -p <profile>

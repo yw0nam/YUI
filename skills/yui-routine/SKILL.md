@@ -1,6 +1,6 @@
 ---
 name: yui-routine
-description: "Run the user's everyday routines with YUI: a 25- or 50-minute co-working Focus, reminders and check-ins delivered by the backend agent's own scheduler, daily Top-3 goals and dated reflections kept in the agent's own memory, and continuity between the desk and the user's phone. Use when the user wants a Focus block, a standing reminder, a hydration or stretch nudge, daily goals, an end-of-day reflection, or the same schedule on another channel."
+description: "Run the user's everyday routines with YUI: a 25- or 50-minute co-working Focus, reminders and check-ins delivered by the backend agent's own scheduler, daily Top-3 goals and dated reflections kept in the agent's own memory, and continuity between the desk and the user's phone. Use when the user wants a Focus block, a standing reminder, a reminder before each meeting on their calendar, a hydration or stretch nudge, daily goals, an end-of-day reflection, or the same schedule on another channel."
 license: PolyForm-Noncommercial-1.0.0
 ---
 
@@ -213,6 +213,13 @@ candidates ended in that window and lists the newest 40 with the holds that kept
   the words that follow it are the agent's.
 
 Done when: each reminder has one route, one owner, and no repeat loop.
+
+### A reminder before each meeting
+
+When the user wants to set up, change or stop a reminder before their meetings, follow
+[references/meeting-reminder.md](references/meeting-reminder.md) from its first step: it holds
+the set-up conversation, the trial, and the script that keeps the every-minute check free of
+model calls.
 
 ## 3. Daily Top-3 goals and dated reflections
 

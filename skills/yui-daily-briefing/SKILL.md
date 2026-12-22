@@ -1,6 +1,6 @@
 ---
 name: yui-daily-briefing
-description: "Speak the YUI daily briefing on a `trigger: milestone first_activity` turn or whenever the user asks for the briefing, answer questions about past briefings, hand the day's decision items to Threads as `input-required`, and build the scheduled producers that write it as dated markdown files, including a calendar or schedule the backend agent already reaches. Use this whenever the user wants a morning report, a daily digest, or a scheduled summary of anything (agenda, repositories, mail, papers, news, markets, container logs), asks what is on their calendar or schedule today, or asks to install, change, or debug the YUI daily briefing, even when the word briefing never comes up."
+description: "Speak the YUI daily briefing on a `trigger: milestone first_activity` turn or whenever the user asks for the briefing, answer questions about past briefings, hand the day's decision items to Threads as `input-required`, and build the scheduled producers that write it as dated markdown files, including a calendar or schedule the backend agent already reaches. Use this whenever the user wants a morning report, a daily digest, or a scheduled summary of anything (agenda, repositories, mail, papers, news, markets, container logs), asks what is on their calendar or schedule today, or asks to set up ('Set up a morning briefing for me'), install, change, or debug the YUI daily briefing, even when the word briefing never comes up."
 license: PolyForm-Noncommercial-1.0.0
 ---
 
@@ -136,10 +136,41 @@ shallow answers. Facts you can look up yourself (a path, a time zone, whether a 
 answers) you look up; decisions stay with the user. A user whose producers are already
 scheduled takes **Check an existing schedule** at the end of this section.
 
+### Set it up from a request with no details
+
+Use this when the user asks for a morning briefing and names no source or time, such as "Set
+up a morning briefing for me." It asks at most two questions, one at a time, and ends in a
+trial and a decision. The numbered steps after it hold the rules it relies on.
+
+1. **Look first.** Before any question, check what your tools can read (calendar, mail,
+   repositories), which scheduler you can use, and that the skill is registered (§ 1.
+   Register the skill).
+2. **Without a scheduler, or the source the user means, stop here.** Build nothing, and answer
+   with one plain sentence on what to connect or turn on, with no tool names: "I can't see your
+   calendar yet. Connect one to your agent, then ask me again."
+3. **Ask what it covers**, with the sources you found as the default. Settle the four
+   answers listed in § 3 for each source yourself.
+4. **Ask when**, with 07:00 in the user's time zone as the default. The rest is
+   in § 4.
+5. **Take the defaults without asking**: the stale rule of § 5, spoken delivery from § 6,
+   and the spool directory § 7 suggests.
+6. **Run a trial now.** Build the producer as § 7. Build the producer says and run it once
+   by hand. A source only your own tools reach is gathered by a scheduled job of yours,
+   which pipes the same JSON into the helper (`references/calendar.md`). Say that it is a
+   trial, then speak it as § Speak a briefing does, with the full list in a sheet where
+   `references/delivery/spoken.md` calls for one. Schedule nothing yet.
+7. **Ask in one line whether to keep it.** Keep: do § 2. Turn on the first-activity
+   milestone and § 8. Schedule it, then § Install of `references/delivery/spoken.md`, and
+   say when the first briefing comes. Drop: remove the producer you built and say so. The
+   trial's file stays: it is marked spoken, so it is not told again.
+
+Done when: the user has answered keep or drop, and you have done and said what that answer
+asks for.
+
 ### 1. Register the skill
 
-Register `$SKILL_DIR` in the place you load your own skills from. `$SKILL_DIR` is
-`<YUI checkout>/skills/yui-daily-briefing`.
+Register `$SKILL_DIR`, this skill's directory, in the place you load your own skills from. A
+skill you loaded from there is registered.
 
 Done when: you can run `python3 "$SKILL_DIR/scripts/briefing.py" --help`.
 

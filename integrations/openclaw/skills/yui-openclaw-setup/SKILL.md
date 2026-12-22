@@ -123,6 +123,19 @@ openclaw config get tools.alsoAllow
 
 **Check:** the last `get` prints a list that holds every name above.
 
+## 3a. Copy the briefing and routine skills into the agent's workspace
+
+Things the user asks the character to set up, a morning briefing or a reminder before each meeting, need two skills in the agent's workspace. `<workspace>` is the workspace of the agent in use, in its row of `openclaw agents list` (`main` unless the user names another). The skills come from the archive of the same release, `v<version>`. The download is about 80 MB, and only the two folders are written. It overwrites both folders when they are there: ask first if the user edited them:
+
+```bash
+mkdir -p "<workspace>/skills"
+curl -fsSL "https://github.com/yw0nam/YUI/archive/refs/tags/v<version>.tar.gz" | tar -xzf - -C "<workspace>/skills" --strip-components=2 "YUI-<version>/skills/yui-daily-briefing" "YUI-<version>/skills/yui-routine"
+```
+
+**Check:** `sed -n 2p "<workspace>/skills/yui-routine/SKILL.md"` prints `name: yui-routine`, and
+`python3 "<workspace>/skills/yui-daily-briefing/scripts/briefing.py" --help` prints the usage and
+exits 0. The second needs Python 3 and no spool.
+
 ## 4. The gateway restart
 
 OpenClaw applies CLI plugin installs and channel config to a running gateway without a restart in most cases (`plugins/manage-plugins.md`, Apply changes and inspect; `gateway/configuration/hot-reload.md`, the `channels.*` row). The restart is still the safe path. Ask the user to restart the gateway in their own terminal: `openclaw gateway restart`, or, when they run it in the foreground, stop it and start it again with `openclaw gateway run`. Do not run either yourself. Wait until the user says it is done.
@@ -183,3 +196,4 @@ Say this to the user, in your words:
 | The character cannot see the screen, or says it cannot | `tools.alsoAllow` lacks `yui_look_screen` | Step 3 |
 | The character asks its question as plain text, and no Ask card shows | `tools.alsoAllow` lacks `ask_user` | Step 3 |
 | The plugin is missing from `plugins list`, or the gateway log shows a load error | The plugin failed to install or load | Report the error text from the gateway log. The fix is not verified |
+| `<workspace>/skills` lacks one of the two skills, or the download ends in a `curl` or `tar` error | The archive did not arrive, or `<version>` is wrong | Run step 3a again and report the error text if it fails twice |

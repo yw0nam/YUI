@@ -84,8 +84,26 @@ hermes -p <profile> plugins list
 To move to another release, run this step again with that release's tag. `hermes plugins update yui`
 does not move a pinned plugin: it exits 1 and prints the install command to run. The install also
 reloads the plugin inside a running gateway, while the connected YUI clients keep the copy the gateway
-loaded at its start until it restarts (measured on Hermes v0.23.2). After a replacement, run step 2
-too: it is safe to repeat.
+loaded at its start until it restarts (measured on Hermes v0.23.2). After a replacement, run steps 1a
+and 2 too: they are safe to repeat.
+
+## 1a. Copy the briefing and routine skills from the release
+
+Things the user asks the character to set up, a morning briefing or a reminder before each meeting,
+need two skills in the profile. They come from the archive of the same release; `<version>` is `<tag>`
+without the `v`. The download is about 80 MB, and only the two folders are written. It overwrites both
+folders when they are there: ask first if the user edited them:
+
+```bash
+mkdir -p "<hermes home>/skills"
+curl -fsSL "https://github.com/yw0nam/YUI/archive/refs/tags/<tag>.tar.gz" | tar -xzf - -C "<hermes home>/skills" --strip-components=2 "YUI-<version>/skills/yui-daily-briefing" "YUI-<version>/skills/yui-routine"
+```
+
+On Windows, run these two lines in Git Bash, which comes with git.
+
+Check: `ls "<hermes home>/skills"` lists `yui-daily-briefing` and `yui-routine`, and
+`python3 "<hermes home>/skills/yui-daily-briefing/scripts/briefing.py" --help` prints the usage and
+exits 0. The second needs Python 3 and no spool.
 
 ## 2. Configure the platform
 
@@ -176,7 +194,8 @@ Say this to the user, in your words:
 | YUI keeps saying it is waiting | The gateway was not restarted, or `yui` is not enabled | Step 3, then step 1's `plugins list` check |
 | `agent.log` says `yui: could not bind` with the port | Another program holds the port | Do not stop it. Find it: `lsof -nP -iTCP:<port> -sTCP:LISTEN` (macOS, Linux), `netstat -ano \| findstr :<port>` (Windows). Tell the user what holds the port and offer another port: run step 2 again with `--port <other port>`, then tell the user to set the same address in YUI under Connection, "Set it by hand". Then steps 3 and 4 |
 | `agent.log` says `yui: refused a hello for chat`, and the socket closes with code `4401` | The key pasted in YUI differs from the gateway's | The user prints it again with `hermes -p <profile> yui key` and pastes it; nothing changes on the gateway |
-| The character replies, but no expression or tool arrives; no `yui: client tool declared` line | The plugin is from a different release than the app, or `yui` is missing from `platform_toolsets.yui` | Run step 1 with the app's release tag, then steps 2 and 3 |
+| The character replies, but no expression or tool arrives; no `yui: client tool declared` line | The plugin is from a different release than the app, or `yui` is missing from `platform_toolsets.yui` | Run steps 1 and 1a with the app's release tag, then steps 2 and 3 |
 | `agent.log` says `yui: refusing to serve without a key` | No key is set | Run step 2, which creates the key, then steps 3 and 4 |
 | After the restart the plugin does not appear as loaded | The plugin failed to load, for example a missing dependency | Read `<hermes home>/logs/errors.log` and report the error text to the user. The fix is not verified |
+| `ls "<hermes home>/skills"` lacks one of the two skills, or the download ends in a `curl` or `tar` error | The archive did not arrive, or `<version>` does not match `<tag>` | Run step 1a again and report the error text if it fails twice |
 | `agent.log` says `requires hermes >=1.0.0, running <version>` | Hermes is older than v1.0.0, so it skips the plugin | Update Hermes Agent to v1.0.0 or later, then step 3 |
