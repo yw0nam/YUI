@@ -9,18 +9,17 @@ import { openHttpsUrl } from "./open-https-url";
 
 beforeEach(() => invoke.mockResolvedValue(undefined));
 
-it.each<[address: string, result: string | null | ErrorConstructor]>([
+it.each<[address: string, result: string | null]>([
   ["https://example.com/a b", "https://example.com/a%20b"],
   ["http://example.com/a b", null],
   ["file:///tmp/a b", null],
   ["javascript:alert(1)", null],
-  ["not a url", TypeError],
 ])("openHttpsUrl(%s) opens %s", async (address, result) => {
-  if (result === TypeError) {
-    await expect(openHttpsUrl(address)).rejects.toThrow(TypeError);
-    return;
-  }
   await openHttpsUrl(address);
   if (result === null) expect(invoke).not.toHaveBeenCalled();
   else expect(invoke).toHaveBeenCalledExactlyOnceWith("plugin:opener|open_url", { url: result });
+});
+
+it("rejects a string that is not a URL with TypeError", async () => {
+  await expect(openHttpsUrl("not a url")).rejects.toThrow(TypeError);
 });

@@ -4,60 +4,33 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { testRenderer } from "./main-test-renderer";
+import { testRenderer } from "./main-test-helpers";
 
 // The first boot of the file transforms the whole pet window graph.
-vi.setConfig({ testTimeout: 15_000 });
+vi.setConfig({ testTimeout: 30_000 });
 
 const CONFIGS_DIR = join(process.cwd(), "configs");
 
 const h = vi.hoisted(() => {
   const errors: string[] = [];
-  const createdWindows: Array<Record<string, unknown> & { label: string; url?: string }> = [];
   const requests: Array<{ url: string; method: string; body: string | null }> = [];
-  const listenerCleanups: Array<() => void> = [];
-  const eventListeners = new Map<string, Set<(event: { payload: unknown }) => void>>();
   const shortcutRegistrations: string[] = [];
-
-  const addEventListener = (name: string, handler: (event: { payload: unknown }) => void) => {
-    let set = eventListeners.get(name);
-    if (!set) {
-      set = new Set();
-      eventListeners.set(name, set);
-    }
-    set.add(handler);
-    const off = () => {
-      set!.delete(handler);
-    };
-    listenerCleanups.push(off);
-    return off;
-  };
-
-  const makeWindow = (label: string, url?: string) => ({ label, url });
 
   const currentWindow = {
     setTheme: async () => {},
-    onFocusChanged: async (handler: (event: { payload: boolean }) => void) =>
-      addEventListener("focus-changed", handler as (event: { payload: unknown }) => void),
-    listen: async (name: string, handler: (event: { payload: unknown }) => void) =>
-      addEventListener(name, handler),
+    onFocusChanged: async () => () => {},
+    listen: async () => () => {},
     onMoved: async () => () => {},
     onResized: async () => () => {},
     onScaleChanged: async () => () => {},
   };
 
   const currentWebviewWindow = {
-    listen: async (name: string, handler: (event: { payload: unknown }) => void) =>
-      addEventListener(`webview:${name}`, handler),
+    listen: async () => () => {},
   };
 
-  const invoke = async (command: string, args?: Record<string, unknown>) => {
+  const invoke = async (command: string) => {
     switch (command) {
-      case "create_app_window": {
-        const options = args?.options as { label?: string; url?: string } | undefined;
-        if (options?.label) createdWindows.push(makeWindow(options.label, options.url));
-        return undefined;
-      }
       case "local_access_all_commands":
         return { revision: 0, folders: [], commands: [], all_commands: [] };
       default:
@@ -72,20 +45,14 @@ const h = vi.hoisted(() => {
 
   const reset = () => {
     errors.length = 0;
-    createdWindows.length = 0;
     requests.length = 0;
     shortcutRegistrations.length = 0;
-    for (const off of listenerCleanups.splice(0)) off();
-    eventListeners.clear();
   };
 
   return {
     errors,
-    createdWindows,
     requests,
-    eventListeners,
     shortcutRegistrations,
-    addEventListener,
     currentWindow,
     currentWebviewWindow,
     invoke,
@@ -108,27 +75,27 @@ vi.mock("../logger", () => ({
 
 // WebGL: the stage stays out of jsdom.
 vi.mock("../app/stage/stage-renderer", () => ({
-  createStageRenderer: () => ({
-    renderer: testRenderer,
-    ambient: h.ambient,
-    lockWheelZoom() {},
-  }),
+  createStageRenderer: vi.fn<typeof import("../app/stage/stage-renderer").createStageRenderer>(
+    () => ({
+      renderer: testRenderer,
+      ambient: h.ambient as never,
+      lockWheelZoom() {},
+    }),
+  ),
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: h.invoke,
 }));
 vi.mock("@tauri-apps/api/event", () => ({
-  listen: async (name: string, handler: (event: { payload: unknown }) => void) =>
-    h.addEventListener(name, handler),
+  listen: async () => () => {},
 }));
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => h.currentWindow,
 }));
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
   WebviewWindow: {
-    getByLabel: async (label: string) =>
-      h.createdWindows.find((win) => win.label === label) ?? null,
+    getByLabel: async () => null,
   },
   getCurrentWebviewWindow: () => h.currentWebviewWindow,
 }));
@@ -309,8 +276,6 @@ it("sends a typed message to the configured chat server and shows its reply in t
 
 it("registers the configured summon shortcut in the Tauri main window", async () => {
   vi.stubGlobal("__TAURI_INTERNALS__", {});
-  // The launch Entrance already claimed in this process, so boot skips it.
-  sessionStorage.setItem("yui.entrance.launch", "1");
 
   await bootToReady();
 

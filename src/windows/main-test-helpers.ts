@@ -1,3 +1,5 @@
+/** The renderer stand-in the pet window boot tests share. */
+
 import type { Renderer } from "../renderer";
 
 const lease = () => ({ release() {}, releaseAfterHold() {} });
