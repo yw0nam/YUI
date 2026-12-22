@@ -452,7 +452,9 @@ After Allow, each allowed path answers `ok`, `ok: <note>` when the user wrote a 
 
 ### yui.guide
 
-`yui.guide.read(name)` returns one guide as the user reads it: `"controls"` (every gesture, key and button) or `"capabilities"` (what the character can do). The text leaves out the doc's Markdown image lines, which are pictures for the docs site (`readGuide` in `src/io/guide/guide-docs.ts`). Any other name throws, and the script reads `Error: yui.guide.read: name must be "controls", "capabilities" or "artifact-html"` (`createGuideApi` in `src/io/guide/guide-docs.ts`).
+`yui.guide.read(name)` returns one guide as the user reads it: `"controls"` (every gesture, key and button) or `"capabilities"` (what the character can do). The text leaves out the doc's Markdown image lines, which are pictures for the docs site (`readGuide` in `src/io/guide/guide-docs.ts`).
+
+Any other name throws, and the script reads `Error: yui.guide.read: name must be "controls", "capabilities" or "artifact-html"` (`createGuideApi` in `src/io/guide/guide-docs.ts`).
 
 `"artifact-html"` returns the class kit an `html` artifact is written with (`src/io/guide/artifact-html.md`).
 
