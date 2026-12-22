@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { LoginItem, LoginItemState } from "../io/login-item";
 
-/** What the row shows: nothing before the first read, and `refused` until the read after a refused turn-on. */
-type LoginItemView = LoginItemState | "refused" | null;
+/** What the row shows: nothing before the first read, and a refused turn-on or turn-off until the next one. */
+type LoginItemView = LoginItemState | "refused_on" | "refused_off" | null;
 
 export function useLoginItem(loginItem: LoginItem): {
   view: LoginItemView;
@@ -40,9 +40,7 @@ export function useLoginItem(loginItem: LoginItem): {
     try {
       setView(await loginItem.set(on));
     } catch {
-      // The refusal line speaks of adding YUI; after a refused turn-off the system still has it on.
-      if (on) setView("refused");
-      else await read();
+      setView(on ? "refused_on" : "refused_off");
     } finally {
       setting.current = false;
       setPending(false);

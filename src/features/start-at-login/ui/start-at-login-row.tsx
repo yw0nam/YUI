@@ -42,16 +42,16 @@ function StartAtLoginRow({ loginItem, os }: StartAtLoginRowDeps): ReactNode {
   return (
     <Row label={label} sub={t(`start_at_login.sub_${system}`)} detail={detail}>
       <Switch
-        checked={view === "on"}
+        checked={view === "on" || view === "refused_off"}
         disabled={pending || view === "unsupported"}
         label={label}
         onCheckedChange={(on) => void set(on)}
       />
-      {view === "refused" ? (
+      {view === "refused_on" || view === "refused_off" ? (
         <div className="yui-check__err yui-check__fade" role="alert">
           <Glyph attrs={BOLD_ICON_ATTRS} paths={WARN_PATHS} />
           <div>
-            <span className="yui-check__err-text">{t(`start_at_login.refused_${system}`)}</span>{" "}
+            <span className="yui-check__err-text">{t(`start_at_login.${view}_${system}`)}</span>{" "}
             <span className="yui-check__err-help">{t("start_at_login.refused_help")}</span>
             {openSettings}
           </div>

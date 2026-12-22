@@ -645,9 +645,11 @@ const ko: Record<string, string> = {
   "start_at_login.blocked_win": "Windows 설정에서 꺼져 있어요.",
   "start_at_login.open_mac": "로그인 항목 열기",
   "start_at_login.open_win": "시작 프로그램 설정 열기",
-  "start_at_login.refused_mac": "YUI를 로그인 항목에 추가하지 못했어요.",
-  "start_at_login.refused_win": "YUI를 시작 프로그램에 추가하지 못했어요.",
-  "start_at_login.refused_help": "스위치를 다시 켜 보세요.",
+  "start_at_login.refused_on_mac": "YUI를 로그인 항목에 추가하지 못했어요.",
+  "start_at_login.refused_on_win": "YUI를 시작 프로그램에 추가하지 못했어요.",
+  "start_at_login.refused_off_mac": "YUI를 로그인 항목에서 빼지 못했어요.",
+  "start_at_login.refused_off_win": "YUI를 시작 프로그램에서 빼지 못했어요.",
+  "start_at_login.refused_help": "스위치를 다시 눌러 보세요.",
   "start_at_login.unsupported": "macOS 13 이상이 필요해요.",
 
   // VRM section

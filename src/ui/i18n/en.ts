@@ -644,8 +644,10 @@ const en: Record<string, string> = {
   "start_at_login.blocked_win": "Turned off in Windows settings.",
   "start_at_login.open_mac": "Open Login Items",
   "start_at_login.open_win": "Open Startup settings",
-  "start_at_login.refused_mac": "YUI could not be added to the login items.",
-  "start_at_login.refused_win": "YUI could not be added to the startup apps.",
+  "start_at_login.refused_on_mac": "YUI could not be added to the login items.",
+  "start_at_login.refused_on_win": "YUI could not be added to the startup apps.",
+  "start_at_login.refused_off_mac": "YUI could not be removed from the login items.",
+  "start_at_login.refused_off_win": "YUI could not be removed from the startup apps.",
   "start_at_login.refused_help": "Try the switch again.",
   "start_at_login.unsupported": "Needs macOS 13 or later.",
 

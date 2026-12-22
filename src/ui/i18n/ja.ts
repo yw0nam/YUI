@@ -650,8 +650,10 @@ const ja: Record<string, string> = {
   "start_at_login.blocked_win": "Windows の設定でオフになっています。",
   "start_at_login.open_mac": "ログイン項目を開く",
   "start_at_login.open_win": "スタートアップ設定を開く",
-  "start_at_login.refused_mac": "YUI をログイン項目に追加できませんでした。",
-  "start_at_login.refused_win": "YUI をスタートアップ アプリに追加できませんでした。",
+  "start_at_login.refused_on_mac": "YUI をログイン項目に追加できませんでした。",
+  "start_at_login.refused_on_win": "YUI をスタートアップ アプリに追加できませんでした。",
+  "start_at_login.refused_off_mac": "YUI をログイン項目から削除できませんでした。",
+  "start_at_login.refused_off_win": "YUI をスタートアップ アプリから削除できませんでした。",
   "start_at_login.refused_help": "もう一度スイッチを切り替えてください。",
   "start_at_login.unsupported": "macOS 13 以降が必要です。",
 
