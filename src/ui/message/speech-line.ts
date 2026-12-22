@@ -37,7 +37,7 @@ export interface SpeechLine {
   endStream(defer: boolean): void;
   /** Ends the deferred hold and sets whether a clip played. */
   finishPlayback(played: boolean): void;
-  /** Ends the line and every hold; the look, voiced, dismissed and the reveal hold stay. */
+  /** Ends the line, the turn hold and the open backlog; the look, voiced, dismissed and the reveal hold stay. */
   reset(): void;
   dismiss(): void;
   keepOpen(on: boolean): void;
