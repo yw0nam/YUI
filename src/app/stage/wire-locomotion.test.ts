@@ -691,7 +691,7 @@ describe("wireLocomotion", () => {
     expect(s.moves).toHaveLength(1);
   });
 
-  it("places her at boot once a hold that cut the placement short lets go, and only once", async () => {
+  it("places her once, on the second frame after a hold that cut her boot placement short lets go", async () => {
     let read!: () => void;
     const s = await setup({
       position: { x: 800, y: 300 },
@@ -705,10 +705,18 @@ describe("wireLocomotion", () => {
     expect(s.moves).toEqual([]);
 
     s.locomotion.hold("step-aside", false);
+    // The renderer refits to a resized page after the first frame, so her feet read wrong on it.
+    s.tick(0);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(s.moves).toEqual([]);
+
+    s.tick(0.016);
     await vi.waitFor(() => expect(s.moves).toEqual([{ x: 800, y: 580 }]));
 
     s.locomotion.hold("menu", true);
     s.locomotion.hold("menu", false);
+    s.tick(0.032);
+    s.tick(0.048);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(s.moves).toHaveLength(1);
   });
@@ -727,6 +735,8 @@ describe("wireLocomotion", () => {
 
     s.locomotion.cancel();
     s.locomotion.hold("step-aside", false);
+    s.tick(0);
+    s.tick(0.016);
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(s.moves).toEqual([]);
