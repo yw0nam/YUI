@@ -25,7 +25,7 @@ export interface ClimbRun {
 export interface ClimbRunHandle {
   /** Lets captures taken from now on stay alive until a close or a cancel. */
   open(): void;
-  /** Stops every capture from reporting alive, current ones included. */
+  /** Every capture reports not alive until the next open. */
   close(): void;
   /** Returns an alive check bound to the current generation. */
   capture(): () => boolean;
@@ -39,7 +39,7 @@ export interface ClimbRunHandle {
   setFalling(on: boolean): void;
   /** Whether a run exists and no fall is in flight. */
   isHanging(): boolean;
-  /** Waits for a released perch to clear, or resolves true at once when none is held. */
+  /** Resolves true once the released perch clears, false on its deadline or a cancel. */
   awaitRelease(): Promise<boolean>;
   /** Stores the frame time, then settles a pending release wait on a cleared perch or its deadline. */
   step(nowMs: number): void;
