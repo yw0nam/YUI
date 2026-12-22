@@ -197,7 +197,9 @@ function relationPhrase(
   );
 }
 
-const goalClause = (goal: string | undefined): string => (goal ? `; goal "${oneLine(goal)}"` : "");
+/** `; the goal the user wrote is "<goal>"`, or empty without one. */
+export const goalClause = (goal: string | undefined): string =>
+  goal ? `; the goal the user wrote is "${oneLine(goal)}"` : "";
 
 function focusPhrase(item: TriggerItem): string {
   const focus = item.focus;

@@ -1,7 +1,7 @@
 /** Main-window bridge from Focus and break end notifications to the event bus; a bound window wires none. */
 
 import type { EventBus } from "../../../dispatcher/core/event-bus";
-import { FOCUS_BREAK_MIN, MIN_MS } from "../../../settings/rest/rest-end";
+import { MIN_MS } from "../../../settings/rest/rest-end";
 import type { WindowActiveHours } from "../dispatcher/window-active-hours";
 
 export function wireFocusEnded(deps: {
@@ -22,16 +22,15 @@ export function wireFocusEnded(deps: {
         elapsed_min: event.elapsedMinutes,
         ended_early: event.endedEarly,
         goal: event.goal,
-        break_min: FOCUS_BREAK_MIN[`focus_${event.plannedMinutes}`],
+        break_min: event.breakMinutes,
         focus_started_at: event.focusStartedAt,
-        expires_at: event.breakEndsAt,
       }),
     ),
-    deps.activeHours.subscribeBreakEnded(({ choice, goal, endsAt }) =>
+    deps.activeHours.subscribeBreakEnded((event) =>
       push("focus.break_ended", {
-        planned_min: choice === "focus_25" ? 25 : 50,
-        goal,
-        expires_at: endsAt + MIN_MS,
+        planned_min: event.plannedMinutes,
+        goal: event.goal,
+        expires_at: event.endsAt + MIN_MS,
       }),
     ),
   ];

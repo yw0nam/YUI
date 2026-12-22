@@ -79,8 +79,8 @@ export function wireTurnVoice(deps: {
   checkTtsServer: () => Promise<ServerCheck | null>;
   getEndpoints: () => EndpointsConfig;
   getConfig: () => AppConfig;
-  /** Whether a Focus runs, so her lines are written and not spoken. */
-  isWritten: () => boolean;
+  /** Whether the line opening now is only written in the bubble; a client-side phrase has no identity. */
+  isWritten: (identity?: UtteranceIdentity) => boolean;
   /** Whether an active hold drops unsolicited WebSocket playback. */
   isHeld?: () => boolean;
   getSecret: (name: string) => Promise<string | undefined>;

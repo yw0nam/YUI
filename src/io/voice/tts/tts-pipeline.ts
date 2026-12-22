@@ -66,8 +66,8 @@ export interface SpokenSplit {
 }
 
 export interface TtsPipeline {
-  /** Submits one closed sentence and returns its index; blank text submits nothing and returns -1. `tracked` marks backend speech. */
-  pushSentence(text: string, tracked: boolean): number;
+  /** Submits one closed sentence and returns its index; blank text submits nothing and returns -1. `tracked` marks backend speech; a `written` one is skipped like an unvoiced sentence. */
+  pushSentence(text: string, tracked: boolean, written?: boolean): number;
   setCue(cue: ExpressArgs | null): void;
   /** Returns the untaken pending cue and clears it. */
   takeCue(): ExpressArgs | null;
@@ -79,8 +79,8 @@ export interface TtsPipeline {
   hasQueuedSpeech(): boolean;
   /** Starts a hold at the next sentence boundary, keeping the voice gate; at most one at a time. */
   hold(): Promise<"held" | "cut">;
-  /** Speaks one line outside the sentence queue while held; "cut" when not held or disposed. */
-  interject(text: string): Promise<"spoken" | "cut">;
+  /** Speaks one line outside the sentence queue while held, or skips a `written` one; "cut" when not held or disposed. */
+  interject(text: string, written?: boolean): Promise<"spoken" | "cut">;
   /** Ends the hold and resumes the pump. */
   release(): void;
   /** The tracked text split at what playback reached. Read it before dispose(); after, both halves are empty. */
@@ -90,6 +90,7 @@ export interface TtsPipeline {
 export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
   const log: Logger = options.logger ?? createLogger("tts-pipeline");
   const synth: TtsSynth = options.synth;
+  const skip: TtsSynth = () => Promise.reject(TTS_SKIP);
   const sink: AudioSink = options.sink ?? createWebAudioSink();
   const gate = options.gate;
   // Evaluated at drain time — the function form reads the hot-reload config value each time.
@@ -114,7 +115,12 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
   >();
   const failed = new Set<number>();
   const cues = new Map<number, ExpressArgs | null>();
-  const pending: Array<{ index: number; input: string; opts?: TtsSynthCallOptions }> = [];
+  const pending: Array<{
+    index: number;
+    input: string;
+    written: boolean;
+    opts?: TtsSynthCallOptions;
+  }> = [];
   let inFlight = 0;
   let submitted = 0;
   let nextToPlay = 0;
@@ -287,9 +293,9 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
   // Dispatch queued items to synth, but only up to the cap.
   function drainSynth(): void {
     while (inFlight < resolveMaxInflight() && pending.length > 0) {
-      const { index, input, opts } = pending.shift()!;
+      const { index, input, written, opts } = pending.shift()!;
       inFlight++;
-      synth(input, abort.signal, opts).then(
+      (written ? skip : synth)(input, abort.signal, opts).then(
         (wav) => {
           inFlight--;
           if (disposed) return;
@@ -319,7 +325,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
   }
 
   // One sentence into the queue; -1 for text with nothing to say.
-  function submit(sentence: string, tracked: boolean): number {
+  function submit(sentence: string, tracked: boolean, written: boolean): number {
     const trimmed = sentence.trim();
     if (!trimmed) return -1;
     // An aside never takes the backend's pending cue; it waits for the next tracked sentence.
@@ -332,17 +338,17 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     cues.set(index, cue);
     entries.set(index, { text: trimmed, tracked, played: false, started: false, failed: false });
     log.debug("synth", { index, chars: trimmed.length });
-    pending.push({ index, input: trimmed, opts });
+    pending.push({ index, input: trimmed, written, opts });
     drainSynth();
     return index;
   }
 
   // One interjected line: synthesized and played beside the sentence queue, never part of it.
-  async function playInterject(text: string): Promise<"spoken" | "cut"> {
+  async function playInterject(text: string, written: boolean): Promise<"spoken" | "cut"> {
     if (disposed) return "cut";
     let wav: ArrayBuffer;
     try {
-      wav = await synth(text, abort.signal);
+      wav = await (written ? skip : synth)(text, abort.signal);
     } catch (err) {
       if (disposed) return "cut";
       if (err === TTS_SKIP) log.debug("synth", { interject: true, skip: true });
@@ -393,7 +399,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
       return holdPromise;
     },
 
-    interject(text) {
+    interject(text, written = false) {
       if (disposed || !holdReached) return Promise.resolve("cut" as const);
       interjecting++;
       let cancel!: () => void;
@@ -401,7 +407,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
         cancel = () => resolve("cut");
       });
       interjectCancels.add(cancel);
-      const line = interjectChain.catch(() => {}).then(() => playInterject(text));
+      const line = interjectChain.catch(() => {}).then(() => playInterject(text, written));
       const settled = Promise.race([line, cancelled]).finally(() => {
         interjecting--;
         interjectCancels.delete(cancel);
@@ -437,9 +443,9 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
       void pump();
     },
 
-    pushSentence(text, tracked) {
+    pushSentence(text, tracked, written = false) {
       if (disposed) return -1;
-      return submit(text, tracked);
+      return submit(text, tracked, written);
     },
 
     spokenSplit() {
