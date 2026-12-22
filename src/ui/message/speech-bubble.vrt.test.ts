@@ -67,15 +67,23 @@ it.each(["dawn", "hearth"] as const)("paints the paper speech bubble in %s", asy
   surfaces.dispose();
 });
 
-const PAPER_BG_LITERAL = {
-  dawn: "oklch(0.985 0.013 84)",
-  hearth: "oklch(0.825 0.022 80)",
+const PAPER_LITERAL = {
+  dawn: {
+    sheet: "oklch(0.985 0.013 84)",
+    ink: "oklch(0.22 0.01 70)",
+    outline: "oklch(0.68 0.15 62 / 0.6) 0px 0px 0px 1.5px inset",
+  },
+  hearth: {
+    sheet: "oklch(0.43 0.035 70)",
+    ink: "oklch(0.95 0.012 80)",
+    outline: "oklch(0.8 0.13 75 / 0.55) 0px 0px 0px 1.5px inset",
+  },
 } as const;
 
 it.each([
   "dawn",
   "hearth",
-] as const)("renders the paper look in %s without the cloud, filled with --yui-paper, at the cloud box width", async (theme) => {
+] as const)("renders the paper look in %s as a sheet with the cloud's line, at the cloud box width", async (theme) => {
   await page.viewport(400, 600);
   document.documentElement.dataset.theme = theme;
   const mount = document.querySelector<HTMLElement>(".yui-root")!;
@@ -127,7 +135,11 @@ it.each([
   expect(bubble.dataset.look).toBe("paper");
   expect(getComputedStyle(cloud).display).toBe("none");
   expect(getComputedStyle(cloudGlow).display).toBe("none");
-  expect(getComputedStyle(box).backgroundColor).toBe(PAPER_BG_LITERAL[theme]);
+  expect(getComputedStyle(box).backgroundColor).toBe(PAPER_LITERAL[theme].sheet);
+  expect(getComputedStyle(box).boxShadow).toContain(PAPER_LITERAL[theme].outline);
+  expect(getComputedStyle(box.querySelector(".yui-bubble__text")!).color).toBe(
+    PAPER_LITERAL[theme].ink,
+  );
   expect(box.getBoundingClientRect().width).toBe(cloudWidth);
 
   paperSurfaces.dispose();
@@ -171,7 +183,45 @@ it("rules a settled one-paragraph paper reply, and leaves a typing or multi-bloc
   surfaces.dispose();
 });
 
-it("darkens --yui-danger on Hearth paper and exposes empty alt text on the paper caret", async () => {
+it.each([
+  "dawn",
+  "hearth",
+] as const)("keeps every text colour at 4.5:1 on the paper sheet and on its inset blocks in %s", (theme) => {
+  document.documentElement.dataset.theme = theme;
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    look: () => "paper",
+  });
+  surfaces.beginSpeech();
+  surfaces.pushSpeech("A line.");
+  const probe = document.createElement("span");
+  document.querySelector(".yui-bubble__box")!.append(probe);
+  const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+  const luminance = (token: string): number => {
+    probe.style.color = `var(${token})`;
+    canvas.fillStyle = getComputedStyle(probe).color;
+    canvas.fillRect(0, 0, 1, 1);
+    const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((byte) => {
+      const c = byte / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+
+  const low: string[] = [];
+  for (const under of ["--yui-paper", "--yui-group-bg"]) {
+    for (const ink of ["text", "text-dim", "text-mute", "accent-ink", "danger"]) {
+      const [dark, light] = [luminance(under), luminance(`--yui-${ink}`)].sort((x, y) => x - y);
+      const ratio = (light + 0.05) / (dark + 0.05);
+      if (ratio < 4.5) low.push(`${ink} on ${under}: ${ratio.toFixed(2)}`);
+    }
+  }
+  expect(low).toEqual([]);
+  surfaces.dispose();
+});
+
+it("lights the paper outline while she types and exposes empty alt text on the paper caret", async () => {
   await page.viewport(400, 600);
   document.documentElement.dataset.theme = "hearth";
   const surfaces = createSurfaces({
@@ -189,13 +239,9 @@ it("darkens --yui-danger on Hearth paper and exposes empty alt text on the paper
   surfaces.beginSpeech();
   surfaces.pushSpeech("Still typing this line.");
 
-  const dangerProbe = document.createElement("span");
-  dangerProbe.style.color = "var(--yui-danger)";
-  box.append(dangerProbe);
-  const dangerColor = getComputedStyle(dangerProbe).color;
-  dangerProbe.remove();
-
-  expect(dangerColor).not.toBe("oklch(0.77 0.11 35)");
+  expect(getComputedStyle(box).boxShadow).toContain(
+    "oklch(0.8 0.13 75 / 0.45) 0px 0px 0px 1.5px inset, oklch(0.8 0.13 75 / 0.55) 0px 0px 0px 1.5px inset",
+  );
   expect(getComputedStyle(text, "::after").content).toBe('"|" / ""');
 
   surfaces.dispose();

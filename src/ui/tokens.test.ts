@@ -55,6 +55,7 @@ describe("redesign foundation tokens", () => {
     const [dawn, hearth = ""] = tokensCss.split(':root[data-theme="hearth"]');
     for (const name of [
       "--yui-paper:",
+      "--yui-paper-ink:",
       "--yui-paper-accent:",
       "--yui-paper-edge:",
       "--yui-paper-rule:",

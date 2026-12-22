@@ -1081,8 +1081,8 @@
 
 /* ── Paper look — left-bound ruled sheet while she answers in writing (Mouth tape on) ── */
 .yui-bubble[data-look="paper"] {
-  --yui-paper-focus: var(--yui-accent-soft);
-  --yui-paper-danger: color-mix(in oklch, var(--yui-danger) 40%, var(--yui-ink));
+  --yui-paper-glow: var(--yui-accent-soft);
+  --yui-paper-danger: color-mix(in oklch, var(--yui-danger) 40%, var(--yui-paper-ink));
 }
 
 .yui-bubble[data-look="paper"] .yui-cloud,
@@ -1090,37 +1090,38 @@
   display: none;
 }
 
-/* Re-point text and surface tokens locally so every child inside the box reads on light paper in both themes. */
+/* Re-point text and surface tokens locally so every child inside the box reads on the sheet in both themes. */
 .yui-bubble[data-look="paper"] .yui-bubble__box {
-  --yui-text: var(--yui-ink);
-  --yui-text-dim: color-mix(in oklch, var(--yui-ink) 78%, var(--yui-paper));
-  --yui-text-mute: color-mix(in oklch, var(--yui-ink) 70%, var(--yui-paper));
+  --yui-text: var(--yui-paper-ink);
+  --yui-text-dim: color-mix(in oklch, var(--yui-paper-ink) 84%, var(--yui-paper));
+  --yui-text-mute: color-mix(in oklch, var(--yui-paper-ink) 76%, var(--yui-paper));
   --yui-accent: var(--yui-paper-accent);
   --yui-accent-ink: var(--yui-paper-accent);
   --yui-accent-soft: color-mix(in oklch, var(--yui-paper-accent) 50%, transparent);
   --yui-danger: var(--yui-paper-danger);
   --yui-edge: var(--yui-paper-rule);
   --yui-edge-strong: var(--yui-paper-edge);
-  --yui-scrim: color-mix(in oklch, var(--yui-paper) 93%, var(--yui-ink));
-  --yui-group-bg: color-mix(in oklch, var(--yui-paper) 93%, var(--yui-ink));
+  --yui-scrim: color-mix(in oklch, var(--yui-paper) 70%, var(--yui-paper-hole));
+  --yui-group-bg: color-mix(in oklch, var(--yui-paper) 70%, var(--yui-paper-hole));
   background: var(--yui-paper);
   border-radius: var(--yui-radius-link) var(--yui-radius-control) var(--yui-radius-control)
     var(--yui-radius-link);
   box-shadow:
-    inset 0 0 0 1px var(--yui-paper-edge),
+    inset 0 0 0 1.5px var(--yui-cloud-line),
     var(--yui-float);
 }
 
 /* Focus ring sits outside the sheet over the desktop, so it keeps the window theme's accent. */
 .yui-bubble[data-look="paper"] .yui-bubble__box:focus-visible {
-  outline: 2px solid var(--yui-paper-focus);
+  outline: 2px solid var(--yui-paper-glow);
   outline-offset: 2px;
 }
 
 .yui-bubble[data-look="paper"].is-typing .yui-bubble__box,
 .yui-bubble[data-look="paper"].is-streaming .yui-bubble__box {
   box-shadow:
-    inset 0 0 0 1px var(--yui-accent-soft),
+    inset 0 0 0 1.5px var(--yui-paper-glow),
+    inset 0 0 0 1.5px var(--yui-cloud-line),
     var(--yui-float);
 }
 
