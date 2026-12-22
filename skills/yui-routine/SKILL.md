@@ -216,7 +216,7 @@ Done when: each reminder has one route, one owner, and no repeat loop.
 
 ### A reminder before each meeting
 
-When the user wants to be told before their meetings, follow
+When the user wants to set up, change or stop a reminder before their meetings, follow
 [references/meeting-reminder.md](references/meeting-reminder.md) from its first step: it holds
 the set-up conversation, the trial, and the script that keeps the every-minute check free of
 model calls.

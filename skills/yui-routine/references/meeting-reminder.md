@@ -6,8 +6,8 @@ mark. "Set up a reminder 5 minutes before each meeting." is enough to start.
 ## Set it up
 
 1. **Look first.** Find a calendar you can read, and a scheduler that runs a command with no
-   model call and delivers its output to this chat. Without both, answer with one plain sentence
-   in the user's words on what to connect, and stop there: "I can't see your calendar yet.
+   model call and delivers its output to this chat. Without both, build nothing: answer with
+   one plain sentence on what to connect or turn on, with no tool names, and stop there: "I can't see your calendar yet.
    Connect one to your agent, then ask me again."
 2. **Settle the calendar.** With several, ask which one. With one, take it.
 3. **Run a trial.** Write a plan with the next meeting (a made-up title when none is left) and a
@@ -18,7 +18,8 @@ mark. "Set up a reminder 5 minutes before each meeting." is enough to start.
 4. **Keep or drop.** Keep: make the planning job, plan today at once, and say when the next
    reminder comes. Drop: remove the jobs and the plan file, and say so.
 
-Done when: the user has answered keep or drop, and the jobs and the plan file match the answer.
+Done when: the user has answered keep or drop, the jobs and the plan file match the answer, and
+the user has heard what step 4 says.
 
 ## The two jobs
 
@@ -28,7 +29,7 @@ workspace, such as `<workspace>/yui-meetings.json`.
 
 **The planning job** is an agent turn once an hour, from 07:00 to 19:00 in the user's time zone
 unless they say otherwise. It reads today's calendar and replaces the plan with one entry per
-meeting the user attends at a set time; all-day events and declined meetings stay out. A
+meeting; all-day events and meetings the user declined stay out. A
 calendar it cannot read leaves the plan as it is. Its final text is `[SILENT]`.
 
 ```bash
@@ -47,7 +48,7 @@ python3 "$SKILL_DIR/scripts/meeting_reminder.py" --plan "$PLAN" due
 ```
 
 It prints `[TIME_SENSITIVE]` and the sentence once per meeting, from five minutes before the
-start, and nothing at any other minute. The scheduler delivers that output to the YUI chat with
+start, and nothing at any other minute, when nothing is delivered. The scheduler delivers that output to the YUI chat with
 its header turned off, so the token stays first.
 
 Schedulers take such a job in different ways:
@@ -58,4 +59,4 @@ Schedulers take such a job in different ways:
   command to run, then go on with the trial.
 
 **Why two jobs:** a scheduler may keep a scheduled run from adding jobs, so the planning job
-writes a file and one standing job reads it.
+adds none: it writes a file, and one standing job reads it.
