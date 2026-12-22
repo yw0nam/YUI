@@ -7,7 +7,12 @@ import { spansInUse } from "../../../settings/active-hours/card-active-hours";
 import { PACE_FACTOR, type Pace, paceAt, type Span } from "../../../settings/active-hours/spans";
 import type { ClampedIntSettingsStore, FlagSettingsStore } from "../../../settings/persisted-store";
 import { isFocusChoice, type RestState } from "../../../settings/rest/rest-choices";
-import type { FocusBreak, RestSettingsStore } from "../../../settings/rest/rest-settings";
+import { FOCUS_BREAK_MIN, MIN_MS } from "../../../settings/rest/rest-end";
+import type {
+  FocusBreak,
+  RestSettingsStore,
+  RunningRest,
+} from "../../../settings/rest/rest-settings";
 import { restAt, restDrawnKey, restWakeAt } from "../../../settings/rest/rest-state";
 import type { SettingsStores } from "../../../settings/settings-stores";
 import { getLocale } from "../../../ui/i18n";
@@ -16,6 +21,9 @@ export interface FocusEnded {
   plannedMinutes: 25 | 50;
   elapsedMinutes: number;
   endedEarly: boolean;
+  goal?: string;
+  focusStartedAt: number;
+  breakEndsAt: number;
 }
 
 export type BreakEnded = Pick<FocusBreak, "choice" | "goal">;
@@ -31,9 +39,9 @@ export interface WindowActiveHours {
   dnd: Pick<FlagSettingsStore, "get" | "subscribe">;
   /** What holds her own turns at `now`, read fresh: a running Rest or Focus, else an off span, else null. */
   rest(now?: number): RestState | null;
-  /** Called when rest()'s kind, choice or end changes, on each Focus minute, and at 00:00 and 08:00. */
+  /** Called when rest()'s kind, choice or end changes, on each Focus or break minute and a break's end, and at 00:00 and 08:00. */
   subscribeRest(cb: () => void): () => void;
-  /** Called when a running Focus ends by timer or End now, before dnd flips. */
+  /** Called when a running Focus ends into its break, by timer or End now, before dnd flips. */
   subscribeFocusEnded(cb: (event: FocusEnded) => void): () => void;
   /** The break after a Focus at `now`, else null; it holds nothing. */
   focusBreak(now?: number): FocusBreak | null;
@@ -46,20 +54,38 @@ export interface WindowActiveHours {
 
 const minuteOf = (d: Date): number => d.getHours() * 60 + d.getMinutes();
 
+/** How the Focus before `focusBreak` ended; an early end counts fewer minutes than planned. */
+function focusEndedOf({ choice, goal, focusStartedAt, endsAt }: FocusBreak): FocusEnded {
+  const plannedMinutes = choice === "focus_25" ? 25 : 50;
+  const elapsedMs = endsAt - FOCUS_BREAK_MIN[choice] * MIN_MS - focusStartedAt;
+  const endedEarly = elapsedMs < plannedMinutes * MIN_MS;
+  return {
+    plannedMinutes,
+    elapsedMinutes: endedEarly
+      ? Math.min(plannedMinutes - 1, Math.round(elapsedMs / MIN_MS))
+      : plannedMinutes,
+    endedEarly,
+    ...(goal === undefined ? {} : { goal }),
+    focusStartedAt,
+    breakEndsAt: endsAt,
+  };
+}
+
 export function createWindowActiveHours(deps: {
   activeHoursSettings: Pick<ActiveHoursSettingsStore, "get" | "subscribe">;
   basePaceSettings: Pick<BasePaceSettingsStore, "get" | "subscribe">;
   agentSettings: Pick<SettingsStores["agentSettings"], "get" | "subscribe">;
   proactiveGapSettings: Pick<ClampedIntSettingsStore, "get" | "subscribe">;
-  restSettings: Pick<RestSettingsStore, "get" | "subscribe">;
+  restSettings: Pick<RestSettingsStore, "get" | "focusBreak" | "subscribe">;
 }): WindowActiveHours {
   let persona: PersonaConfig | undefined;
   const gapListeners = new Set<() => void>();
   const dndListeners = new Set<(s: { enabled: boolean }) => void>();
   const restListeners = new Set<() => void>();
   const focusEndedListeners = new Set<(event: FocusEnded) => void>();
-  let runningFocus: { choice: "focus_25" | "focus_50"; startedAt: number; endsAt: number } | null =
-    null;
+  const breakEndedListeners = new Set<(event: BreakEnded) => void>();
+  let runningFocus: RunningRest | null = null;
+  let runningBreak: FocusBreak | null = null;
 
   const spansNow = (): Span[] => {
     const card = deps.agentSettings.get().card ?? persona?.cards[getLocale()];
@@ -87,26 +113,22 @@ export function createWindowActiveHours(deps: {
     }
     const isInitial = shownKey === undefined;
     const raw = deps.restSettings.get(now);
-    const nextFocus =
-      raw && isFocusChoice(raw.choice) && raw.endsAt !== undefined
-        ? {
-            choice: raw.choice as "focus_25" | "focus_50",
-            startedAt: raw.startedAt ?? now,
-            endsAt: raw.endsAt,
-          }
-        : null;
-    if (!isInitial && raw === null && runningFocus !== null) {
-      const prev = runningFocus;
-      runningFocus = null;
-      const plannedMinutes = prev.choice === "focus_25" ? 25 : 50;
-      const endedEarly = now < prev.endsAt;
-      const elapsedMinutes = endedEarly
-        ? Math.min(plannedMinutes - 1, Math.max(0, Math.round((now - prev.startedAt) / 60_000)))
-        : plannedMinutes;
-      const event: FocusEnded = { plannedMinutes, elapsedMinutes, endedEarly };
+    const focusBreak = deps.restSettings.focusBreak(now);
+    const prevFocus = runningFocus;
+    const prevBreak = runningBreak;
+    runningFocus = raw && isFocusChoice(raw.choice) ? raw : null;
+    runningBreak = focusBreak;
+    if (prevFocus && focusBreak) {
+      const event = focusEndedOf(focusBreak);
       for (const cb of focusEndedListeners) cb(event);
-    } else {
-      runningFocus = nextFocus;
+    }
+    // A break the user ended or replaced is gone before its end, or gives way to what runs now.
+    if (prevBreak && !focusBreak && !raw) {
+      const late = now - prevBreak.endsAt;
+      const { choice, goal } = prevBreak;
+      if (late >= 0 && late <= MIN_MS)
+        for (const cb of breakEndedListeners)
+          cb({ choice, ...(goal === undefined ? {} : { goal }) });
     }
     const state = restAt(raw, spansNow(), now);
     const nextEnabled = state !== null;
@@ -114,7 +136,7 @@ export function createWindowActiveHours(deps: {
       enabled = nextEnabled;
       for (const cb of dndListeners) cb({ enabled });
     }
-    const key = restDrawnKey(state, now);
+    const key = restDrawnKey(state, focusBreak, now);
     if (key !== shownKey) {
       shownKey = key;
       if (!isInitial) for (const cb of restListeners) cb();
@@ -131,7 +153,7 @@ export function createWindowActiveHours(deps: {
         recompute();
         scheduleNextWake();
       },
-      restWakeAt(deps.restSettings.get(now), now) - now,
+      restWakeAt(deps.restSettings.get(now), deps.restSettings.focusBreak(now), now) - now,
     );
   };
   scheduleNextWake();
@@ -154,7 +176,7 @@ export function createWindowActiveHours(deps: {
     dnd: {
       get: () => {
         const now = Date.now();
-        if (runningFocus !== null && now >= runningFocus.endsAt) recompute();
+        if (runningFocus?.endsAt !== undefined && now >= runningFocus.endsAt) recompute();
         return { enabled: rest(now) !== null };
       },
       subscribe(cb) {
@@ -171,8 +193,11 @@ export function createWindowActiveHours(deps: {
       focusEndedListeners.add(cb);
       return () => focusEndedListeners.delete(cb);
     },
-    focusBreak: () => null,
-    subscribeBreakEnded: () => () => {},
+    focusBreak: (now = Date.now()) => deps.restSettings.focusBreak(now),
+    subscribeBreakEnded(cb) {
+      breakEndedListeners.add(cb);
+      return () => breakEndedListeners.delete(cb);
+    },
     setPersona(next) {
       persona = next;
       recompute();
@@ -184,6 +209,7 @@ export function createWindowActiveHours(deps: {
       dndListeners.clear();
       restListeners.clear();
       focusEndedListeners.clear();
+      breakEndedListeners.clear();
     },
   };
 }
