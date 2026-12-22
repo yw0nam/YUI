@@ -223,6 +223,7 @@ class YuiAdapter(BasePlatformAdapter):
             return False
         self._loop = asyncio.get_running_loop()
         delegations.set_notifier(self.notify_delegations)
+        hooks.set_reload_sink(self._after_reload)
         reasoning.set_sink(self.push_reasoning)
         speech.set_sink(self.push_speech)
         tool_status.set_sink(self.push_tool_status)
@@ -248,11 +249,18 @@ class YuiAdapter(BasePlatformAdapter):
         logger.info("yui: accepting clients on ws://%s:%s%s", self.host, self.port, WS_PATH)
         return True
 
+    def _after_reload(self) -> None:
+        """A plugin reload dropped the hooks; it runs on another thread, so the loop puts them back."""
+        loop = self._loop
+        if loop is not None and not loop.is_closed():
+            loop.call_soon_threadsafe(loop.call_later, hooks.RELOAD_SETTLE_S, hooks.declare)
+
     async def disconnect(self) -> None:
         self._mark_disconnected()
         for chat_id in list(self._sockets):
             self._commands.drop(chat_id)
         delegations.set_notifier(None)
+        hooks.set_reload_sink(None)
         reasoning.set_sink(None)
         speech.set_sink(None)
         tool_status.set_sink(None)

@@ -725,6 +725,7 @@ async def hermes(adapter, monkeypatch):
     made = ReloadingHermes()
     monkeypatch.setattr(hooks, "_ctx", made)
     monkeypatch.setattr(hooks, "_handles", {})
+    monkeypatch.setattr(hooks, "_unload", None)
     monkeypatch.setattr(hooks, "RELOAD_SETTLE_S", 0)
     monkeypatch.setitem(STUB_ENV, "HERMES_SESSION_CHAT_ID", CHAT)
     adapter.host, adapter.port = "127.0.0.1", unused_port()
@@ -764,7 +765,6 @@ async def test_a_delegation_that_ends_after_a_reload_closes_with_no_turn_between
     assert await delegation_states(ws) == ["running"]
 
     hermes.reload()
-    await wait_for(lambda: hermes.hooks or not hermes.unloads)
     await asyncio.sleep(0.05)
     hermes.fire("subagent_stop", child_session_id="s-1", child_status="completed")
 
