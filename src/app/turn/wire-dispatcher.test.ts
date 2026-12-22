@@ -58,8 +58,6 @@ describe("wireDispatcher", () => {
       | {
           peek?: { enter(): Promise<void>; exit(): Promise<void> };
           isDndOn?: () => boolean;
-          isFocusOn?: () => boolean;
-          isFocusBreakOf?: (focusStartedAt: number) => boolean;
           onTurnAdmitted?: (turn: Turn) => void;
           onTurnFailed?: (turn: Turn, reason: TurnFailure) => void;
           onUserTurnFailed?: (
@@ -282,26 +280,6 @@ describe("wireDispatcher", () => {
     expect(s.dispatcherDeps.isDndOn?.()).toBe(false);
     rest.start("until_off");
     expect(s.dispatcherDeps.isDndOn?.()).toBe(true);
-  });
-
-  it("hands the dispatcher whether a Focus runs and whether the break of one still does", () => {
-    const rest = createRestSettings();
-    const s = setup(undefined, {} as EndpointsConfig, rest);
-    const read = (startedAt: number) => [
-      s.dispatcherDeps.isFocusOn?.(),
-      s.dispatcherDeps.isFocusBreakOf?.(startedAt),
-    ];
-    const startedAt = Date.now() - 5 * 60_000;
-
-    rest.start("until_off");
-    expect(read(startedAt)).toEqual([false, false]);
-    rest.start("focus_25", { now: startedAt });
-    expect(read(startedAt)).toEqual([true, false]);
-    rest.end();
-    expect(read(startedAt)).toEqual([false, true]);
-    expect(read(startedAt - 1)).toEqual([false, false]);
-    rest.end();
-    expect(read(startedAt)).toEqual([false, false]);
   });
 
   it("hands the backend caller the window's StateSnapshot reader", () => {

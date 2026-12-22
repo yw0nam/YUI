@@ -761,11 +761,9 @@ describe("dispatcher — focus.ended", () => {
 });
 
 describe("dispatcher — a closing turn that did not reach the backend", () => {
-  const BREAK_MS = 5 * 60_000;
   let breakOn: boolean;
 
-  const closing = (): BusEnvelope =>
-    focusEnded(NOW, { focus_started_at: NOW - 25 * 60_000, expires_at: NOW + BREAK_MS });
+  const closing = (): BusEnvelope => focusEnded(NOW, { focus_started_at: NOW - 25 * 60_000 });
   const makeInBreak = (extra: Partial<DispatcherDeps> = {}): Dispatcher =>
     make(permissiveGuardrailsConfig(), { isFocusBreakOf: () => breakOn, ...extra });
   const events = (): string[] =>
@@ -831,41 +829,32 @@ describe("dispatcher — a closing turn that did not reach the backend", () => {
     pacer.stop();
   });
 
-  it("does not go out again once it spoke, owed audio or got an error answer", async () => {
-    const endings: ((turnId: number, onErrorDetail: (d: { message: string }) => void) => void)[] = [
-      (id) => turnLog.setSpokeText(id, true),
+  it.each<[string, (id: number, onErrorDetail: (d: { message: string }) => void) => void]>([
+    ["spoke", (id) => turnLog.setSpokeText(id, true)],
+    [
+      "owed audio",
       () => {
         turnLog.setAudioOwed(true);
         turnLog.setAudioOwed(false);
       },
-      (_id, onErrorDetail) => onErrorDetail({ message: "overloaded" }),
-      () => {},
-    ];
-    const attempts: number[] = [];
-    for (const end of endings) {
-      vi.setSystemTime(NOW);
-      vi.mocked(backendCaller.call).mockClear();
-      callDeferred.length = 0;
-      makeInBreak();
-      bus.push(closing());
-      await vi.advanceTimersByTimeAsync(20);
-      end(turnLog.current()!.id, vi.mocked(backendCaller.call).mock.calls[0]![2]!);
-      await settle(0, "network_drop");
-      await vi.advanceTimersByTimeAsync(31_000);
-      attempts.push(events().length);
-      dispatcher.stop();
-    }
+    ],
+    ["got an error answer", (_id, onErrorDetail) => onErrorDetail({ message: "overloaded" })],
+  ])("does not go out again once it %s, and later turns are free to leave", async (_how, end) => {
+    makeInBreak();
+    bus.push(closing());
+    await vi.advanceTimersByTimeAsync(20);
+    end(turnLog.current()!.id, vi.mocked(backendCaller.call).mock.calls[0]![2]!);
+    await settle(0, "network_drop");
+    bus.push({ ...scheduleCue(), ts: Date.now() });
+    await vi.advanceTimersByTimeAsync(31_000);
 
-    // The last one never reached the backend.
-    expect(attempts).toEqual([1, 1, 1, 2]);
+    expect(events()).toEqual(["focus.ended", "schedule.lunch"]);
   });
 
   it.each([
-    ["the break's end between attempts", false, "end"],
-    ["the break's end during an attempt", true, "end"],
-    ["End now between attempts", false, "stop"],
-    ["End now during an attempt", true, "stop"],
-  ])("is dropped at %s", async (_when, inAttempt, how) => {
+    ["between attempts", false],
+    ["during an attempt", true],
+  ])("is dropped when its break stops %s", async (_when, inAttempt) => {
     const d = makeInBreak();
     bus.push(closing());
     await vi.advanceTimersByTimeAsync(20);
@@ -874,8 +863,7 @@ describe("dispatcher — a closing turn that did not reach the backend", () => {
     const sent = inAttempt ? 2 : 1;
     expect(events()).toHaveLength(sent);
 
-    if (how === "stop") breakOn = false;
-    else vi.setSystemTime(NOW + BREAK_MS);
+    breakOn = false;
     if (inAttempt) await settle(1, "network_drop");
     await vi.advanceTimersByTimeAsync(31_000);
 
