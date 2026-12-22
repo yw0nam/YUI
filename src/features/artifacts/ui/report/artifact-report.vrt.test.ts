@@ -247,3 +247,36 @@ it.each([436, 356] as const)(
     expect(track140).toBeGreaterThan(track100 * 1.2);
   },
 );
+
+it.each([436, 356] as const)(
+  "scrolls twelve wide .cols sideways inside itself without overlapping labels (%ipx)",
+  async (width) => {
+    const items = Array.from(
+      { length: 12 },
+      (_, i) => `<div><b>12,480</b><i style="--v:${(i + 1) * 8}"></i><span>M${i + 1}</span></div>`,
+    ).join("");
+    const report = await mountReport(`<div class="cols" aria-label="monthly">${items}</div>`, {
+      width,
+    });
+    const body = document.querySelector<HTMLElement>(".yui-artifact__body")!;
+    const cols = report.querySelector<HTMLElement>(".cols")!;
+    const values = Array.from(cols.querySelectorAll<HTMLElement>("b"));
+    const labels = Array.from(cols.querySelectorAll<HTMLElement>("span"));
+
+    expect(cols.scrollWidth).toBeGreaterThan(cols.clientWidth);
+    cols.scrollLeft = 20;
+    expect(cols.scrollLeft).toBeGreaterThan(0);
+    expect(body.scrollWidth).toBeLessThanOrEqual(body.clientWidth + 1);
+    for (let i = 0; i < values.length; i++) {
+      expect(lineCount(values[i]!)).toBe(1);
+      if (i > 0) {
+        expect(values[i - 1]!.getBoundingClientRect().right).toBeLessThanOrEqual(
+          values[i]!.getBoundingClientRect().left,
+        );
+        expect(labels[i - 1]!.getBoundingClientRect().right).toBeLessThanOrEqual(
+          labels[i]!.getBoundingClientRect().left,
+        );
+      }
+    }
+  },
+);
