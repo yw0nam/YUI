@@ -789,6 +789,34 @@ describe("Things to do — the leading button's popover host", () => {
     }
   });
 
+  it("reports Escape in the field as one close and closes the popover", () => {
+    const { s, mount } = makeSurfacesWithLeading();
+    try {
+      const host = s.popover;
+      expect(host).not.toBeNull();
+      if (!host) return;
+      const pop = document.createElement("div");
+      pop.className = "yui-things-pop is-open";
+      mount.appendChild(pop);
+      const closed = vi.fn(() => pop.classList.remove("is-open"));
+      host.onInputClose(closed);
+      s.summonInput();
+      const field = mount.querySelector<HTMLTextAreaElement>(".yui-input__field");
+      expect(field).not.toBeNull();
+      if (!field) return;
+      field.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+      );
+      expect(closed).toHaveBeenCalledTimes(1);
+      expect(pop.classList.contains("is-open")).toBe(false);
+      s.dismissInput();
+      expect(closed).toHaveBeenCalledTimes(1);
+    } finally {
+      s.dispose();
+      mount.remove();
+    }
+  });
+
   it("lets the open Things to do popover take pointer events and not the closed one", () => {
     const popover = document.createElement("div");
     popover.className = "yui-things-pop";

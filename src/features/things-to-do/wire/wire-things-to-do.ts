@@ -17,6 +17,8 @@ export interface ThingsToDoDeps {
   getDefaultChatApi(): string | undefined;
   openSettings(page: "conn"): void;
   log: { info(event: string, fields: Record<string, unknown>): void };
+  inFlight: () => boolean;
+  noteInteraction: () => void;
   setAvailability(value: ThingsAvailability): void;
 }
 

@@ -31,6 +31,11 @@ interface LoginQuestionDeps {
   openSettings(page: "general"): void;
 }
 
+/** Whether the login question may ask: the controls hint and the Things to do pointer line both showed before this start. */
+export function loginQuestionIntroduced(_hintSeen: boolean, _pointerSeen: boolean): boolean {
+  return false;
+}
+
 export function wireLoginQuestion(deps: LoginQuestionDeps): { dispose(): void } {
   const { surfaces, loginItem } = deps;
   const system = deps.os === "windows" ? "win" : "mac";

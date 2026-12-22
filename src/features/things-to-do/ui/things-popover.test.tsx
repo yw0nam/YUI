@@ -437,6 +437,20 @@ describe("createThingsPopover", () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it("keeps the list open when a press on its button blurs a row with no related target, then closes on the click", () => {
+    const { form, button } = setup("agent");
+    fireEvent.click(button, { detail: 1 });
+    const row = within(form).queryByRole("menuitem", { name: /Focus together/ });
+    expect(row).not.toBeNull();
+
+    fireEvent.pointerDown(button);
+    if (row) fireEvent.focusOut(row, { relatedTarget: null });
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.pointerUp(window);
+    fireEvent.click(button, { detail: 1 });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("closes with pointer motion on a press outside without moving focus, and stays open on a press inside", () => {
     const { form, button, field } = setup("agent");
     const outside = document.createElement("div");

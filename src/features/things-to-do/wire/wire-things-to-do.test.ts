@@ -20,6 +20,8 @@ function setup(opts: { endpoints?: Endpoints; chatApi?: string; bundledChatApi?:
   const logs: Array<{ event: string; fields: Record<string, unknown> }> = [];
   const availability: ThingsAvailability[] = [];
   const listeners = new Set<() => void>();
+  let inFlight = false;
+  const interactions: string[] = [];
   const yui = wireThingsToDo({
     userInput: {
       submit(text) {
@@ -50,6 +52,10 @@ function setup(opts: { endpoints?: Endpoints; chatApi?: string; bundledChatApi?:
         logs.push({ event, fields });
       },
     },
+    inFlight: () => inFlight,
+    noteInteraction() {
+      interactions.push("note");
+    },
     setAvailability(value) {
       availability.push(value);
     },
@@ -61,6 +67,10 @@ function setup(opts: { endpoints?: Endpoints; chatApi?: string; bundledChatApi?:
     opened,
     logs,
     availability,
+    interactions,
+    setInFlight(value: boolean) {
+      inFlight = value;
+    },
     set(next: { endpoints?: Endpoints; chatApi?: string; bundledChatApi?: string }) {
       if (next.endpoints) endpoints = next.endpoints;
       if (next.chatApi !== undefined) chatApi = next.chatApi;
@@ -113,6 +123,26 @@ describe("wireThingsToDo", () => {
 
     expect(yui.submitted).toEqual(["Set up a morning briefing for me."]);
     expect([yui.started, yui.opened, yui.logs]).toEqual([[], [], []]);
+  });
+
+  it("notes an interaction when it submits a request pick", () => {
+    const yui = setup();
+    yui.yui.run({ kind: "request", text: "Set up a morning briefing for me." });
+
+    expect(yui.submitted).toEqual(["Set up a morning briefing for me."]);
+    expect(yui.interactions).toEqual(["note"]);
+  });
+
+  it("drops a request pick while a turn is in flight and logs it", () => {
+    const yui = setup();
+    yui.setInFlight(true);
+    yui.yui.run({ kind: "request", text: "Set up a morning briefing for me." });
+
+    expect(yui.submitted).toEqual([]);
+    expect(yui.interactions).toEqual([]);
+    expect(yui.logs).toEqual([
+      { event: "things_request_dropped", fields: { reason: "busy" } },
+    ]);
   });
 
   it("starts a Focus with its goal and logs rest_set as things_to_do", () => {

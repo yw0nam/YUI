@@ -5,7 +5,7 @@ import type { SpeechAction } from "../../../io/bridge/message/message-remote";
 import type { Os } from "../../../tauri-env";
 import { setLocale } from "../../../ui/i18n";
 import type { LoginItemState } from "../io/login-item";
-import { wireLoginQuestion } from "./wire-login-question";
+import { loginQuestionIntroduced, wireLoginQuestion } from "./wire-login-question";
 
 const QUESTION = ["Start YUI when you log in?", "[Yes] [No thanks]"];
 
@@ -309,6 +309,12 @@ describe("wireLoginQuestion", () => {
     release();
     await yui.settle();
     expect(yui.bubble).toEqual(QUESTION);
+  });
+
+  it("asks only after both the controls hint and the pointer line came before this start", () => {
+    expect(loginQuestionIntroduced(true, false)).toBe(false);
+    expect(loginQuestionIntroduced(false, true)).toBe(false);
+    expect(loginQuestionIntroduced(true, true)).toBe(true);
   });
 
   it("asks only when the controls hint was seen before this start", async () => {
