@@ -97,3 +97,43 @@ it.each([
   expect(contrastRatio(fillRgb, sampleRgb(sheetBg))).toBeGreaterThanOrEqual(4.5);
   expect(getComputedStyle(outlinedSvg!).fill).toBe("none");
 });
+
+function lineCount(el: Element): number {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return range.getClientRects().length;
+}
+
+it.each([
+  [436, 1, false],
+  [356, 1, true],
+  [436, 1.4, true],
+] as const)("keeps .stats figures unbroken and wraps onto a flush second row (%ipx, scale %s)", async (width, scale, mustWrap) => {
+  const report = await mountReport(
+    '<div class="stats">' +
+      "<div><strong>12,480원</strong><small>오늘</small></div>" +
+      "<div><strong>$1,204.50</strong><small>월 합계</small></div>" +
+      "<div><strong>98.2%</strong><small>통과율</small></div>" +
+      "<div><strong>31</strong><small>완료</small></div>" +
+      "</div>",
+    { width, scale },
+  );
+  const stats = report.querySelector<HTMLElement>(".stats")!;
+  const statsRect = stats.getBoundingClientRect();
+  const items = Array.from(stats.children) as HTMLElement[];
+
+  for (const item of items) {
+    const strong = item.querySelector("strong")!;
+    expect(lineCount(strong)).toBe(1);
+    expect(item.getBoundingClientRect().right).toBeLessThanOrEqual(statsRect.right + 1);
+    expect(getComputedStyle(item).borderLeftWidth).toBe("0px");
+    expect(getComputedStyle(item).paddingLeft).toBe("0px");
+  }
+
+  const rowTops = [...new Set(items.map((el) => Math.round(el.getBoundingClientRect().top)))];
+  if (mustWrap) expect(rowTops.length).toBeGreaterThanOrEqual(2);
+  if (rowTops.length >= 2) {
+    const secondRowFirst = items.find((el) => Math.round(el.getBoundingClientRect().top) === rowTops[1])!;
+    expect(Math.abs(secondRowFirst.getBoundingClientRect().left - statsRect.left)).toBeLessThanOrEqual(1);
+  }
+});
