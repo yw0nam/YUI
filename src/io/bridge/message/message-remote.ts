@@ -291,11 +291,9 @@ export function createRemoteSurfaces(
     },
     showSpeechActions(actions, opts) {
       // The message window's lines carry no identity, so the line is checked on this side.
-      if (opts?.for !== undefined) {
-        const isCovered = actions.length === 0 && isSameUtterance(tiedLine, opts.for);
-        if (!isCovered && !isSameUtterance(shownLine, opts.for)) return;
-      }
-      tiedLine = actions.length > 0 ? opts?.for : undefined;
+      const line = opts?.for;
+      if (line && !isSameUtterance(shownLine, line) && !isSameUtterance(tiedLine, line)) return;
+      tiedLine = actions.length > 0 ? line : undefined;
       speechActionClicks = actions.map((a) => a.onClick);
       sender.methods.showSpeechActions(actions, opts);
     },

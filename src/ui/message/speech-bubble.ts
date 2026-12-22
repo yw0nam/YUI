@@ -687,6 +687,13 @@ export function createSpeechBubble(
     hold();
   }
 
+  function timedRow(actions: readonly SpeechAction[], opts?: SpeechActionOptions): ActionRow {
+    const next = { actions, tied: opts?.for !== undefined || opts?.tied === true };
+    if (opts?.expiresMs !== undefined)
+      actionsTimer = setTimeout(() => expireRow(next), opts.expiresMs);
+    return next;
+  }
+
   function expireRow(expired: ActionRow): void {
     if (row === expired) showSpeechActions([]);
     else if (covered?.row === expired) dropCoveredRow();
@@ -699,9 +706,12 @@ export function createSpeechBubble(
   }
 
   function showSpeechActions(actions: readonly SpeechAction[], opts?: SpeechActionOptions): void {
-    const isTied = opts?.for !== undefined || opts?.tied === true;
-    const isCovered = opts?.tied || (opts?.for && isSameUtterance(covered?.identity, opts.for));
-    if (actions.length === 0 && isCovered) dropCoveredRow();
+    if (covered && (opts?.tied || (opts?.for && isSameUtterance(covered.identity, opts.for)))) {
+      clearTimeout(actionsTimer);
+      if (actions.length === 0) dropCoveredRow();
+      else covered.row = timedRow(actions, opts);
+      return;
+    }
     if (opts?.for !== undefined && !isSameUtterance(line.identity(), opts.for)) return;
     // Buttons on a closed bubble would show under whatever opens it next; a receded reply can come back.
     const isClosed =
@@ -711,10 +721,7 @@ export function createSpeechBubble(
     if (actions.length === 0 && row === null) return;
     clearTimeout(actionsTimer);
     if (actions.length > 0) {
-      const next = { actions, tied: isTied };
-      if (opts?.expiresMs !== undefined)
-        actionsTimer = setTimeout(() => expireRow(next), opts.expiresMs);
-      showRow(next);
+      showRow(timedRow(actions, opts));
       return;
     }
     clearSpeechActions();
