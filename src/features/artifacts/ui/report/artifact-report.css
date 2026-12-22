@@ -33,14 +33,6 @@
     white-space: pre-wrap;
     font: calc(12px * var(--yui-text-scale, 1)) / 1.5 var(--font-mono);
   }
-  & > :first-child,
-  .callout > :first-child {
-    margin-top: 0;
-  }
-  & > :last-child,
-  .callout > :last-child {
-    margin-bottom: 0;
-  }
 
   h1 {
     margin: 0 0 4px;
@@ -61,7 +53,11 @@
     margin: 0;
     border-block: 0;
   }
-  .yui-artifact__table-wrap + h2 {
+  & > h2:first-child,
+  .callout > h2:first-child,
+  .stats + h2,
+  .yui-artifact__table-wrap + h2,
+  hr + h2 {
     border-top: 0;
     padding-top: 0;
   }
@@ -405,5 +401,14 @@
   }
   .cols > .hi b {
     font-weight: 600;
+  }
+
+  & > :first-child,
+  .callout > :first-child {
+    margin-top: 0;
+  }
+  & > :last-child,
+  .callout > :last-child {
+    margin-bottom: 0;
   }
 }
