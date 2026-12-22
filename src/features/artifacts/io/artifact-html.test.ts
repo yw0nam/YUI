@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import guideText from "../../../io/guide/artifact-html.md?raw";
 import { artifactHtmlText, sanitizeArtifactHtml } from "./artifact-html";
 
 function render(content: string, links: { id: string; url: string }[] = []) {
@@ -137,6 +140,79 @@ describe("sanitizeArtifactHtml", () => {
 
   it("calls a fragment with nothing to show empty", () => {
     expect(render("<script>alert(1)</script><style>p{}</style>").empty).toBe(true);
+  });
+});
+
+describe("artifact kit parity", () => {
+  const section = (heading: string): string => {
+    const start = guideText.indexOf(`## ${heading}`);
+    const next = guideText.indexOf("\n## ", start + 3);
+    return guideText.slice(start, next === -1 ? undefined : next);
+  };
+  const classes = [
+    ...new Set(
+      Array.from(section("Classes").matchAll(/`\.([a-zA-Z][\w-]*)`/g), (match) => match[1]!),
+    ),
+  ];
+  const variables = [
+    ...new Set(
+      Array.from(section("Variables").matchAll(/`(--[\w-]+)`/g), (match) => match[1]!),
+    ),
+  ];
+  const bareTags = Array.from(
+    section("Bare Elements").matchAll(/`([a-z][a-z0-9]*)`/g),
+    (match) => match[1]!,
+  );
+  const cssText = readFileSync(
+    resolve(__dirname, "../ui/report/artifact-report.css"),
+    "utf8",
+  );
+  const cssClasses = new Set(
+    Array.from(
+      cssText.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/\.([a-zA-Z_-][\w-]*)/g),
+      (match) => match[1]!,
+    ),
+  );
+
+  it("parses the guide's kit counts", () => {
+    expect(classes).toHaveLength(12);
+    expect(variables).toHaveLength(14);
+    expect(bareTags).toHaveLength(9);
+  });
+
+  it("keeps every guide class and bare element, and defines every variable", () => {
+    for (const name of classes) {
+      const { root, stripped } = render(`<div class="${name}">x</div>`);
+      expect(stripped, name).toEqual([]);
+      expect(root.querySelector(`.${name}`), name).not.toBeNull();
+      expect(cssClasses.has(name), name).toBe(true);
+    }
+    for (const name of variables) {
+      expect(cssText.includes(`${name}:`), name).toBe(true);
+    }
+    const markup: Record<string, string> = {
+      h2: "<h2>x</h2>",
+      p: "<p>x</p>",
+      small: "<small>x</small>",
+      strong: "<strong>x</strong>",
+      code: "<code>x</code>",
+      a: '<a href="https://example.com/">x</a>',
+      ul: "<ul><li>x</li></ul>",
+      ol: "<ol><li>x</li></ol>",
+      table: "<table><tr><td>x</td></tr></table>",
+    };
+    for (const tag of bareTags) {
+      const { root, stripped } = render(markup[tag] ?? `<${tag}>x</${tag}>`);
+      expect(stripped, tag).toEqual([]);
+      expect(root.textContent, tag).toContain("x");
+      if (tag !== "a") expect(root.querySelector(tag), tag).not.toBeNull();
+    }
+  });
+
+  it("styles no class outside the guide except the window's own", () => {
+    expect([...cssClasses].filter((name) => !name.startsWith("yui-")).sort()).toEqual(
+      [...classes].sort(),
+    );
   });
 });
 
