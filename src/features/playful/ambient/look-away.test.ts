@@ -210,6 +210,16 @@ describe("createLookAway — starting a turn", () => {
     expect(h.calls.released).toEqual([face]);
   });
 
+  it("fires near her chest too, and while she sits", () => {
+    const h = setup({ mood: "angry" });
+    h.state.posture = "sitting";
+    h.state.motion = { id: "window_sit", vrma_path: "/motions/window_sit.vrma", kind: "state" };
+
+    h.sample({ x: 10, y: 120 });
+    h.advance(250);
+    expect(h.calls.gaze).toEqual([TURN_RIGHT]);
+  });
+
   it("does nothing for a crossing shorter than the dwell, then fires on a resting approach", () => {
     const h = setup({ mood: "angry" });
 

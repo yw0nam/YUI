@@ -36,7 +36,7 @@ const ENTER_RATIO = 0.22;
 const LEAVE_RATIO = 0.34;
 /** Longer than a crossing, shorter than the 300 ms pat hold. */
 const DWELL_MS = 250;
-/** A little over `speaking_avert_max_s`. */
+/** As long as the longest speaking aversion (`speaking_avert_max_s`). */
 const HOLD_MS = 2_200;
 const YAW_DEG = 34;
 /** Downward. */
@@ -165,9 +165,8 @@ export function createLookAway(deps: LookAwayDeps): LookAway {
       }
       return;
     }
-    const off = unsubscribe;
+    unsubscribe?.();
     unsubscribe = null;
-    off?.();
     endTurn();
     approach = { state: "away" };
     lastCursor = null;
@@ -191,19 +190,9 @@ export function createLookAway(deps: LookAwayDeps): LookAway {
     dispose() {
       if (disposed) return;
       disposed = true;
-      endTurn();
-      const off = unsubscribe;
-      unsubscribe = null;
-      off?.();
-      if (recheckTimer !== null) {
-        clearInterval(recheckTimer);
-        recheckTimer = null;
-      }
+      setPossible(false);
+      if (recheckTimer !== null) clearInterval(recheckTimer);
       offPress?.();
-      offPress = null;
-      possible = false;
-      approach = { state: "away" };
-      lastCursor = null;
     },
   };
 }
