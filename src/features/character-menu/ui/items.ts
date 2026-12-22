@@ -13,6 +13,7 @@ import {
 import {
   clockOf,
   FOCUS_BREAK_MIN,
+  FOCUS_MIN,
   MIN_MS,
   minutesLeft,
   restChoicesAt,
@@ -209,7 +210,7 @@ function focusItems({ choice, goal }: GoalLine): MenuItem[] {
     },
     {
       id: `focus:${choice}`,
-      label: t("character_menu.focus_start", { n: choice === "focus_25" ? 25 : 50 }),
+      label: t("character_menu.focus_start", { n: FOCUS_MIN[choice] }),
       glyph: "start",
       role: "action",
     },
