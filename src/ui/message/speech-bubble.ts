@@ -6,12 +6,13 @@
  */
 
 import { createElement } from "react";
-import type { PlaybackOutcome, SentencePlayback, UtteranceIdentity } from "../../contract";
 import {
   isSameUtterance,
-  type SpeechAction,
-  type SpeechActionOptions,
-} from "../../io/bridge/message/message-remote";
+  type PlaybackOutcome,
+  type SentencePlayback,
+  type UtteranceIdentity,
+} from "../../contract";
+import type { SpeechAction, SpeechActionOptions } from "../../io/bridge/message/message-remote";
 import type { BubbleDisplay } from "../../settings/appearance/bubble-display-settings";
 import { afterFadeOut } from "../fade-out/fade-out";
 import { getLocale, subscribe as subscribeLocale } from "../i18n";

@@ -739,10 +739,20 @@ export const isTimeSensitive = (identity: { event_name: string } | undefined): b
   identity?.event_name === BACKEND_TIME_SENSITIVE_EVENT_NAME ||
   identity?.event_name === SIGNALS_TIME_SENSITIVE_EVENT_NAME;
 
+/** Whether a line is of a turn the backend started on its own, a reminder on the WebSocket included. */
+export const isBackendLine = (eventName: string): boolean =>
+  eventName === BACKEND_EVENT_NAME || eventName === BACKEND_TIME_SENSITIVE_EVENT_NAME;
+
 export interface UtteranceIdentity {
   turn_id: string;
   event_name: string;
 }
+
+/** Whether two identities name one line; a reminder can share its turn id with that turn's own reply. */
+export const isSameUtterance = (
+  a: UtteranceIdentity | null | undefined,
+  b: UtteranceIdentity,
+): boolean => a?.turn_id === b.turn_id && a.event_name === b.event_name;
 
 /** Whether a finished line played audio on the sink and whether any clip failed to synth or play. */
 export interface PlaybackOutcome {

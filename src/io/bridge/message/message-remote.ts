@@ -9,13 +9,14 @@
  */
 
 import type { AttachmentLimits } from "../../../config/validators/guardrails";
-import type {
-  AttachedThread,
-  DroppedItem,
-  PlaybackOutcome,
-  SentencePlayback,
-  SkillCall,
-  UtteranceIdentity,
+import {
+  type AttachedThread,
+  type DroppedItem,
+  isSameUtterance,
+  type PlaybackOutcome,
+  type SentencePlayback,
+  type SkillCall,
+  type UtteranceIdentity,
 } from "../../../contract";
 import { createLogger } from "../../../logger";
 import type { BackendCommand } from "../../chat/websocket/websocket-frames";
@@ -54,12 +55,6 @@ export interface SpeechActionOptions {
   /** Drops them after this long, and the bubble takes its dwell. */
   expiresMs?: number;
 }
-
-/** Whether two identities name one line; a reminder can share its turn id with that turn's own reply. */
-export const isSameUtterance = (
-  a: UtteranceIdentity | null | undefined,
-  b: UtteranceIdentity,
-): boolean => a?.turn_id === b.turn_id && a.event_name === b.event_name;
 
 /** What the user sent from the message window: the text, images and Threads, and the Skill command it ran. */
 type SubmitCallback = (
