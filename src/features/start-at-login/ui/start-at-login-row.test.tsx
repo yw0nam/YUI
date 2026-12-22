@@ -121,13 +121,18 @@ describe("createStartAtLoginRow", () => {
     expect(row.text()).toBe("Start at loginStarts YUI when you log in to this computer.");
   });
 
-  it("stays on when the system refuses a turn-off", async () => {
+  it("says the system refused a turn-off, and stays on, until the next read", async () => {
     const row = await mountRow("on", { answer: () => Promise.reject(new Error("refused")) });
 
     expect(row.toggle()).toEqual({ on: true, disabled: false });
     await row.flip();
     expect(row.sets).toEqual([false]);
     expect(row.toggle()).toEqual({ on: true, disabled: false });
+    expect(row.text()).toBe(
+      "Start at loginStarts YUI when you log in to this computer.YUI could not be removed from the login items. Try the switch again.Open Login Items",
+    );
+
+    await row.focusWindow();
     expect(row.text()).toBe("Start at loginStarts YUI when you log in to this computer.");
   });
 
