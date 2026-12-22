@@ -178,7 +178,7 @@ export function createArtifactOffer(deps: {
     if (identity.event_name !== "focus.ended") return { error: OFFER_ONCE };
     dropStale();
     if (held) {
-      if (held.phase !== "waiting" || held.identity.turn_id === turnId) {
+      if (held.opening || held.phase !== "waiting" || held.identity.turn_id === turnId) {
         return { error: OFFER_ONCE };
       }
       release(held);
