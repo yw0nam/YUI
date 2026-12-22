@@ -49,7 +49,7 @@ function build() {
 
 it.each([
   ["en", "mouse CURSOR"],
-  ["ko", "커서"],
+  ["ko", "마우스 커서"],
 ])("finds a row by words of its sub-line in %s and counts matches per page", (locale, query) => {
   setLocale(locale as "en" | "ko");
   const { qc, search, tab, count, gazeRow } = build();
