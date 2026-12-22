@@ -13,38 +13,28 @@ export function useLoginItem(loginItem: LoginItem): {
 } {
   const [view, setView] = useState<LoginItemView>(null);
   const [pending, setPending] = useState(false);
-  // Only the latest request's answer is shown, so a slow read never covers a set.
+  // A read that began before the latest read or the latest set's answer is dropped.
   const latest = useRef(0);
-  const setting = useRef(false);
 
-  const read = async (): Promise<void> => {
-    const request = ++latest.current;
-    const state = await loginItem.read();
-    if (request === latest.current) setView(state);
-  };
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: read is new each render and reads only refs and loginItem.
   useEffect(() => {
-    const onFocus = (): void => {
-      if (!setting.current) void read();
+    const read = async (): Promise<void> => {
+      const request = ++latest.current;
+      const state = await loginItem.read();
+      if (request === latest.current) setView(state);
     };
-    onFocus();
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
+    void read();
+    window.addEventListener("focus", read);
+    return () => window.removeEventListener("focus", read);
   }, [loginItem]);
 
   const set = async (on: boolean): Promise<void> => {
-    latest.current++;
-    setting.current = true;
     setPending(true);
-    try {
-      setView(await loginItem.set(on));
-    } catch {
-      setView(on ? "refused_on" : "refused_off");
-    } finally {
-      setting.current = false;
-      setPending(false);
-    }
+    const answer = await loginItem
+      .set(on)
+      .catch(() => (on ? ("refused_on" as const) : ("refused_off" as const)));
+    latest.current++;
+    setView(answer);
+    setPending(false);
   };
 
   return { view, pending, set };
