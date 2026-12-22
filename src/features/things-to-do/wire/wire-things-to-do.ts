@@ -45,7 +45,12 @@ export function wireThingsToDo(deps: ThingsToDoDeps): ThingsToDo {
   return {
     run(pick) {
       if (pick.kind === "request") {
+        if (deps.inFlight()) {
+          deps.log.info("things_request_dropped", { reason: "busy" });
+          return;
+        }
         deps.userInput.submit(pick.text);
+        deps.noteInteraction();
         return;
       }
       if (pick.kind === "focus") {

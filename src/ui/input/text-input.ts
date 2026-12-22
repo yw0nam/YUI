@@ -78,6 +78,8 @@ export interface TextInputOptions {
   keepOpen?: boolean;
   /** Prepares a picked image for attachment; defaults to the browser downscale + JPEG encode. */
   downscaleToJpeg?: (file: File) => Promise<string>;
+  /** Called once when the input closes. */
+  onDismiss?: () => void;
 }
 
 /** The input's elements its window wires; read-only. */
@@ -113,6 +115,7 @@ export function createTextInput(
     leadingButton,
     keepOpen = false,
     downscaleToJpeg = defaultDownscaleToJpeg,
+    onDismiss,
   }: TextInputOptions,
   bubble: TextInputBubbleAnchor,
   onOpenChange?: (open: boolean) => void,
@@ -251,7 +254,9 @@ export function createTextInput(
     composing.clear();
     // The composer's field is always open; closing it would drop a draft restored during the fade.
     if (keepOpen) return;
+    const wasOpen = open;
     open = false;
+    if (wasOpen) onDismiss?.();
     // No reveal ran, so no fade follows: hide at once.
     if (pendingReveal !== null) {
       cancelAnimationFrame(pendingReveal);

@@ -169,9 +169,8 @@ export function createThingsPopover({
     host.focusField();
   }
 
-  function handleFocusLeave(relatedTarget: EventTarget | null): void {
-    if (!isOpen || swapping || pointerDownInside) return;
-    if (pointerDownOnButton && relatedTarget === host.button) return;
+  function handleFocusLeave(): void {
+    if (!isOpen || swapping || pointerDownInside || pointerDownOnButton) return;
     closePopover(false);
   }
 

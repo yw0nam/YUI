@@ -244,7 +244,7 @@ export function createSurfaces({
     for (const cb of [...inputCloseHandlers]) cb();
   };
   const input = createTextInput(
-    { mount: el, images: true, pop: true, leadingButton, downscaleToJpeg },
+    { mount: el, images: true, pop: true, leadingButton, downscaleToJpeg, onDismiss: notifyInputClose },
     clearance,
     onInputOpenChange,
   );
@@ -318,10 +318,7 @@ export function createSurfaces({
     hideTool: tool.hideTool,
     setToolHidden: (hidden) => tool.setToolHidden?.(hidden),
     summonInput: input.summonInput,
-    dismissInput() {
-      input.dismissInput();
-      notifyInputClose();
-    },
+    dismissInput: input.dismissInput,
     isInputOpen: input.isInputOpen,
     takeDraft: input.takeDraft,
     onSubmit: commandInput.onSubmit,
