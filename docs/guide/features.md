@@ -69,7 +69,7 @@ The backend can pick all 10 emotions and the motions each character allows (8 sh
 | Loopback ingress | A local listener for hooks, signals, and avatar RPC; off by default |
 | Signals ingress | `POST /signals` for batches of external signals ([envelope](../reference/signals-ingress.md)) |
 | Daily briefing | Speaks dated briefings on first activity or on request, with Scheduled greetings on; ask her for a morning briefing in one sentence to set one up ([skill](https://github.com/yw0nam/YUI/blob/main/skills/yui-daily-briefing/SKILL.md)) |
-| Meeting reminders | A reminder five minutes before each meeting on your calendar, set up by asking her in one sentence ([skill](https://github.com/yw0nam/YUI/blob/main/skills/yui-routine/SKILL.md)) |
+| Meeting reminders | A reminder five minutes before a meeting on your calendar, set up by asking her in one sentence; a meeting added less than an hour ahead can be missed ([skill](https://github.com/yw0nam/YUI/blob/main/skills/yui-routine/SKILL.md)) |
 | Witness log | App switches and idle periods, kept for 14 days ([format](../reference/witness-log.md)) |
 | Workflows | Saved endpoints fired from a button on Proactive; the first run is a connection test |
 

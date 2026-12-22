@@ -216,31 +216,52 @@ Done when: each reminder has one route, one owner, and no repeat loop.
 
 ### A reminder before each meeting
 
-Each meeting reminder takes Route A, because the user asked to be told at that time. The
-agent's own scheduler runs one planning job, and one one-shot job per meeting.
+The user asked to be told at that time, so each reminder takes Route A with its mark. Two jobs
+of the agent's own scheduler share one plan file, and the second runs no model.
+`$SKILL_DIR` is this skill's directory, and `$PLAN` is an absolute path in your workspace,
+such as `<workspace>/yui-meetings.json`.
 
-1. **The planning job** runs in the morning and then once an hour while the user's day lasts.
-   It reads today's calendar and compares it with the one-shot jobs already there: a meeting
-   without a job gets one, five minutes before its start. A meeting that moved or was
-   cancelled loses its old job first. An all-day event, a declined meeting and a meeting less
-   than five minutes away get none. It has nothing to say, so its final text is `[SILENT]`.
-2. **Each one-shot job** has one sentence that names the meeting and its start time, after the
-   token: `[TIME_SENSITIVE] Design review starts at 16:15.`
+1. **The planning job** is an agent turn once an hour, from 07:00 to 19:00 in the user's time
+   zone unless they say otherwise. It reads today's calendar and replaces the plan, one entry
+   per meeting, without all-day events and meetings the user declined:
 
-A job that looks at the calendar every minute would run the model every minute.
+   ```bash
+   python3 "$SKILL_DIR/scripts/meeting_reminder.py" --plan "$PLAN" plan <<'JSON'
+   [{"id": "<calendar event id>", "start": "2026-12-22T16:15:00+09:00", "say": "Design review starts at 16:15."}]
+   JSON
+   ```
 
-**Trial.** Before the real jobs, make one one-shot job one or two minutes ahead that carries the
-reminder for the next meeting. It proves the scheduler and the route together. With no meeting
-left today, use a made-up meeting title and say so.
+   `say` is your sentence, in the user's language. The job has nothing to tell, so its final
+   text is `[SILENT]`.
+2. **The reminder job** runs a command every minute with no model call, and the scheduler
+   delivers what it prints to the YUI chat, with no header:
 
-**Set-up conversation.** Look at the calendar and the scheduler before the first question. When no
-calendar can be read, say in one sentence what to connect and stop. Ask at most one question, which
-calendar to use, and only when several are readable. Run the trial, then ask in one line whether to
-keep the reminders. Keep: the planning job runs from now on, and you say when the next reminder
-comes. Drop: remove the planning job and every one-shot job made, and say so.
+   ```bash
+   python3 "$SKILL_DIR/scripts/meeting_reminder.py" --plan "$PLAN" due
+   ```
 
-Done when: the trial reached the user, and either the planning job runs with its next reminder named,
-or every job the set-up made has been removed and the user heard so.
+   It prints `[TIME_SENSITIVE]` and the sentence once per meeting, from five minutes before the
+   start. At any other minute it prints nothing, and nothing is delivered.
+
+The planning job makes no jobs of its own, because a scheduler may keep a scheduled run from
+adding any. A meeting that moves gets a new reminder, and one that is cancelled gets none. A
+meeting added or moved less than an hour ahead can be missed: say so when you set this up.
+
+**Set it up from one sentence**, such as "Set up a reminder 5 minutes before each meeting."
+
+1. Look before you ask: can you read a calendar, and can your scheduler run a command with no
+   model call and deliver its output to this chat? When one is missing, say in one sentence
+   what to connect or turn on, and stop.
+2. Ask one question, which calendar to use, and only when you can read several.
+3. Run a trial: put the next meeting in the plan with a start five minutes from now, or a
+   made-up title when no meeting is left, and make the reminder job. Say that a trial reminder
+   comes within two minutes, and ask in the same reply whether to keep the reminders once they
+   have heard it.
+4. Keep: make the planning job, plan today once now, and say when the next reminder comes. Drop:
+   remove the jobs and the plan file, and say so.
+
+Done when: the user has answered keep or drop, and you have done and said what that answer asks
+for.
 
 ## 3. Daily Top-3 goals and dated reflections
 

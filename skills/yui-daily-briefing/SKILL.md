@@ -143,30 +143,35 @@ up a morning briefing for me." It asks at most two questions, one at a time, and
 trial and a decision. The numbered steps after it hold the rules it relies on.
 
 1. **Look first.** Before any question, check what your tools can read (calendar, mail,
-   repositories), which scheduler this machine has, and that step 1 holds.
+   repositories), which scheduler you can use, and that the skill is registered (§ 1.
+   Register the skill).
 2. **Stop when a tool is missing.** When nothing can be read, or not the source the user
-   means, say in one sentence what to connect, such as "I can't see your calendar yet.
-   Connect one to your agent, then ask me again.", and stop. Build nothing and promise
-   nothing.
+   means, or no scheduler is in reach, say in one sentence what to connect, such as "I can't
+   see your calendar yet. Connect one to your agent, then ask me again.", and stop. Build
+   nothing and promise nothing.
 3. **Ask what it covers**, with the sources you found as the default. Settle the four
-   answers of step 3 yourself.
-4. **Ask when**, with 07:00 in the user's time zone as the default. Step 4 has the rest.
-5. **Take the defaults without asking**: the stale rule of step 5, spoken delivery from step
-   6, and the spool directory step 7 suggests.
-6. **Run a trial now.** Build the producer as step 7 says and run it once by hand. Say that
-   it is a trial, then speak it as § Speak a briefing does, with the full list in a sheet
-   where `references/delivery/spoken.md` calls for one. Schedule nothing yet.
-7. **Ask in one line whether to keep it.** Keep: do steps 2 and 8, then § Install of
-   `references/delivery/spoken.md`, and say when the first briefing comes. Drop: remove the
-   producer script and the trial's briefing file, and say so.
+   answers of § 3. Ask what to report yourself.
+4. **Ask when**, with 07:00 in the user's time zone as the default. § 4. Ask when has the
+   rest.
+5. **Take the defaults without asking**: the stale rule of § 5, spoken delivery from § 6,
+   and the spool directory § 7 suggests.
+6. **Run a trial now.** Build the producer as § 7. Build the producer says and run it once
+   by hand. A source only your own tools reach is gathered by a scheduled job of yours,
+   which pipes the same JSON into the helper (`references/calendar.md`). Say that it is a
+   trial, then speak it as § Speak a briefing does, with the full list in a sheet where
+   `references/delivery/spoken.md` calls for one. Schedule nothing yet.
+7. **Ask in one line whether to keep it.** Keep: do § 2. Turn on the first-activity
+   milestone and § 8. Schedule it, then § Install of `references/delivery/spoken.md`, and
+   say when the first briefing comes. Drop: remove the producer you built and say so. The
+   trial's file stays: it is marked spoken, so it is not told again.
 
 Done when: the user has answered keep or drop, and you have done and said what that answer
 asks for.
 
 ### 1. Register the skill
 
-Register `$SKILL_DIR` in the place you load your own skills from. `$SKILL_DIR` is
-`<YUI checkout>/skills/yui-daily-briefing`.
+Register `$SKILL_DIR`, this skill's directory, in the place you load your own skills from. A
+skill you loaded from there is registered.
 
 Done when: you can run `python3 "$SKILL_DIR/scripts/briefing.py" --help`.
 
