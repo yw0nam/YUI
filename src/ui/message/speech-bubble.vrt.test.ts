@@ -221,7 +221,7 @@ it.each([
   surfaces.dispose();
 });
 
-it("mixes --yui-danger toward the ink on Hearth paper and exposes empty alt text on the paper caret", async () => {
+it("lights the paper outline while she types and exposes empty alt text on the paper caret", async () => {
   await page.viewport(400, 600);
   document.documentElement.dataset.theme = "hearth";
   const surfaces = createSurfaces({
@@ -239,13 +239,9 @@ it("mixes --yui-danger toward the ink on Hearth paper and exposes empty alt text
   surfaces.beginSpeech();
   surfaces.pushSpeech("Still typing this line.");
 
-  const dangerProbe = document.createElement("span");
-  dangerProbe.style.color = "var(--yui-danger)";
-  box.append(dangerProbe);
-  const dangerColor = getComputedStyle(dangerProbe).color;
-  dangerProbe.remove();
-
-  expect(dangerColor).not.toBe("oklch(0.77 0.11 35)");
+  expect(getComputedStyle(box).boxShadow).toContain(
+    "oklch(0.8 0.13 75 / 0.45) 0px 0px 0px 1.5px inset, oklch(0.8 0.13 75 / 0.55) 0px 0px 0px 1.5px inset",
+  );
   expect(getComputedStyle(text, "::after").content).toBe('"|" / ""');
 
   surfaces.dispose();

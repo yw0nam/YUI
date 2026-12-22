@@ -20,4 +20,4 @@ Another motion starting while she raises, holds or lowers it hides the Notepad a
 
 ## Art
 
-The pad matches the speech bubble's left-bound ruled sheet: an opaque `--yui-paper` sheet with a `--yui-paper-edge` outline, five left wire rings (`--yui-paper-ring`) looping through `--yui-paper-hole` punch holes, a `--yui-paper-margin` vertical margin rule, five `--yui-paper-rule` horizontal lines, and five fixed uneven wavy script lines drawn in `--yui-paper-ring` at 74% opacity with no letters or randomness. It reads those tokens with Dawn and Hearth fallbacks and repaints when the theme changes.
+The pad shares the paper tokens of the speech bubble's left-bound ruled sheet: an opaque `--yui-paper` sheet with a `--yui-paper-edge` outline (the bubble's sheet wears the Cloud line), five left wire rings (`--yui-paper-ring`) looping through `--yui-paper-hole` punch holes, a `--yui-paper-margin` vertical margin rule, five `--yui-paper-rule` horizontal lines, and five fixed uneven wavy script lines drawn in `--yui-paper-ring` at 74% opacity with no letters or randomness. It reads those tokens with Dawn and Hearth fallbacks and repaints when the theme changes.

@@ -229,7 +229,7 @@
   --yui-paper-ring: oklch(0.842 0.027 75);
   --yui-paper-hole: oklch(0.27 0.016 67);
   /* Single wire-ring and punch-hole tile; data URI carries the sRGB match for hole, edge and ring. */
-  --yui-paper-rings: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='15' viewBox='0 0 20 15'><circle cx='14.5' cy='7.5' r='2.1' fill='%232c251e' stroke='%23120f0c' stroke-opacity='0.45' stroke-width='0.85'/><path d='M14.5 5.7 C1.8 4.3 1.8 10.7 14.5 9.3' fill='none' stroke='%23d6c9b8' stroke-width='1.5' stroke-linecap='round'/></svg>");
+  --yui-paper-rings: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='15' viewBox='0 0 20 15'><circle cx='14.5' cy='7.5' r='2.1' fill='%232c251e' stroke='%231c140c' stroke-opacity='0.45' stroke-width='0.85'/><path d='M14.5 5.7 C1.8 4.3 1.8 10.7 14.5 9.3' fill='none' stroke='%23d6c9b8' stroke-width='1.5' stroke-linecap='round'/></svg>");
   --yui-text-shadow: 0 1px 2px oklch(0.1 0.01 70 / 0.55);
   --yui-accent-ink: oklch(0.85 0.11 75);
   --yui-avatar-l: 0.78;
