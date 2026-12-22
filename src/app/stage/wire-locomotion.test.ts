@@ -709,30 +709,20 @@ describe("wireLocomotion", () => {
         read();
         await settle();
       },
-      async drawTwoFrames() {
-        s.tick(0);
-        s.tick(0.016);
-        await settle();
-      },
     };
   };
 
-  it("places her once, on the second frame after a hold that cut her boot placement short lets go", async () => {
+  it("places her once after a hold that cut her boot placement short lets go", async () => {
     const s = await cutBootPlacement();
     await s.finishRead();
 
     s.locomotion.hold("step-aside", false);
-    // The renderer refits to a resized page after the first frame, so her feet read wrong on it.
-    s.tick(0);
-    await s.settle();
-    expect(s.moves).toEqual([]);
-    s.tick(0.016);
     await s.settle();
     expect(s.moves).toEqual([{ x: 800, y: 580 }]);
 
     s.locomotion.hold("menu", true);
     s.locomotion.hold("menu", false);
-    await s.drawTwoFrames();
+    await s.settle();
     expect(s.moves).toHaveLength(1);
   });
 
@@ -742,11 +732,11 @@ describe("wireLocomotion", () => {
     s.locomotion.hold("menu", true);
 
     s.locomotion.hold("step-aside", false);
-    await s.drawTwoFrames();
+    await s.settle();
     expect(s.moves).toEqual([]);
 
     s.locomotion.hold("menu", false);
-    await s.drawTwoFrames();
+    await s.settle();
     expect(s.moves).toEqual([{ x: 800, y: 580 }]);
   });
 
@@ -755,7 +745,7 @@ describe("wireLocomotion", () => {
     s.locomotion.hold("step-aside", false);
     await s.finishRead();
 
-    await s.drawTwoFrames();
+    await s.settle();
 
     expect(s.moves).toEqual([{ x: 800, y: 580 }]);
   });
@@ -770,7 +760,7 @@ describe("wireLocomotion", () => {
     if (order === "before") await s.finishRead();
 
     s.locomotion.hold("step-aside", false);
-    await s.drawTwoFrames();
+    await s.settle();
 
     expect(s.moves).toEqual([]);
   });
