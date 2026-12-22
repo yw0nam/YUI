@@ -6,6 +6,7 @@
  * heard and any whose answer is still on its way. Ids are short strings, the set is per session.
  * A turn the client did not open is dropped when a hold is active, and its first admission sample
  * sticks until the turn ends, so a hold that clears mid-turn cannot let the rest of it play.
+ * A frame marked time-sensitive samples again: it passes the hold, and waits while she is away.
  *
  * The same events say when a turn stops running, so the call that sent it waits here: a render of
  * the turn keeps the wait alive and carries the hooks, and the turn's `turn_end` or a cut settles
@@ -33,8 +34,8 @@ function addTurnId<V = string>(store: Set<string> | Map<string, V>, id: string, 
   if (oldest !== undefined) store.delete(oldest);
 }
 
-/** Whether a frame or local-status tool call of a turn plays, or is dropped. */
-export type WebSocketTurnAdmission = "play" | "cut" | "held";
+/** Whether a frame or local-status tool call of a turn plays, is dropped, or waits for her return. */
+export type WebSocketTurnAdmission = "play" | "cut" | "held" | "waits";
 
 /** Hooks a wait on a turn runs as its frames arrive. */
 export interface TurnEndHooks {
@@ -60,8 +61,11 @@ export interface WebSocketTurns {
   onCut(listener: (turnId: string) => void): () => void;
   /** Whether a frame belongs to a cut turn. */
   isCut(turnId: string): boolean;
-  /** Whether a frame or local-status tool call of this turn plays, or is dropped as cut or held. */
-  admit(turnId: string): WebSocketTurnAdmission;
+  /**
+   * Whether a frame or local-status tool call of this turn plays, waits, or is dropped as cut or held.
+   * A time-sensitive frame is never held, and under a turn the client opened a cut does not drop it.
+   */
+  admit(turnId: string, timeSensitive?: boolean): WebSocketTurnAdmission;
   /** Clears every sticky unsolicited hold decision on session reset, disconnect, or disposal. */
   clearHeld(): void;
   /** How many stopped ids the client remembers, for the line that reports a frame dropped on one. */
@@ -88,7 +92,13 @@ interface Waiter {
   rendered: boolean;
 }
 
-export function createWebSocketTurns(deps: { isHeld?: () => boolean } = {}): WebSocketTurns {
+export function createWebSocketTurns(
+  deps: {
+    isHeld?: () => boolean;
+    /** Whether she is away or the screen is locked. */
+    isSuspended?: () => boolean;
+  } = {},
+): WebSocketTurns {
   const live = new Set<string>();
   // Client event names survive turn_end because a late reply still plays.
   const eventNames = new Map<string, string>();
@@ -96,7 +106,7 @@ export function createWebSocketTurns(deps: { isHeld?: () => boolean } = {}): Web
   // Turns the backend closed: a late tool status must not make one live again.
   const endedIds = new Set<string>();
   // Unsolicited turns whose first admission sample sticks until the turn ends.
-  const heldByTurn = new Map<string, boolean>();
+  const sampled = new Map<string, "play" | "held" | "waits">();
   const waiting = new Map<string, Waiter>();
   const cutListeners = new Set<(turnId: string) => void>();
 
@@ -142,7 +152,7 @@ export function createWebSocketTurns(deps: { isHeld?: () => boolean } = {}): Web
       for (const turnId of swept) {
         live.delete(turnId);
         addTurnId(stopped, turnId);
-        heldByTurn.delete(turnId);
+        sampled.delete(turnId);
         settle(turnId, "cut");
         for (const listener of cutListeners) runHook(turnId, () => listener(turnId));
       }
@@ -157,20 +167,20 @@ export function createWebSocketTurns(deps: { isHeld?: () => boolean } = {}): Web
     isCut(turnId) {
       return stopped.has(turnId);
     },
-    admit(turnId) {
-      if (stopped.has(turnId)) return "cut";
-      if (eventNames.has(turnId)) return "play";
-      const existing = heldByTurn.get(turnId);
-      if (existing !== undefined) {
-        addTurnId(heldByTurn, turnId, existing);
-        return existing ? "held" : "play";
-      }
-      const held = Boolean(deps.isHeld?.());
-      addTurnId(heldByTurn, turnId, held);
-      return held ? "held" : "play";
+    admit(turnId, timeSensitive = false) {
+      const opened = eventNames.has(turnId);
+      if (stopped.has(turnId) && !(opened && timeSensitive)) return "cut";
+      const passing = deps.isSuspended?.() ? "waits" : "play";
+      if (opened) return timeSensitive ? passing : "play";
+      const existing = sampled.get(turnId);
+      let admission = existing ?? (deps.isHeld?.() ? "held" : "play");
+      // What waited plays once she is back, the rest of its turn too.
+      if (timeSensitive || existing === "waits") admission = passing;
+      addTurnId(sampled, turnId, admission);
+      return admission;
     },
     clearHeld() {
-      heldByTurn.clear();
+      sampled.clear();
     },
     cutCount() {
       return stopped.size;
@@ -178,7 +188,7 @@ export function createWebSocketTurns(deps: { isHeld?: () => boolean } = {}): Web
     ended(turnId) {
       live.delete(turnId);
       addTurnId(endedIds, turnId);
-      heldByTurn.delete(turnId);
+      sampled.delete(turnId);
       const waiter = waiting.get(turnId);
       if (!waiter) return;
       runHook(turnId, waiter.hooks.onFrame);

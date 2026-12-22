@@ -53,6 +53,12 @@ export interface SpeechActionOptions {
   expiresMs?: number;
 }
 
+/** Whether two identities name one line; a reminder can share its turn id with that turn's own reply. */
+export const isSameUtterance = (
+  a: UtteranceIdentity | null | undefined,
+  b: UtteranceIdentity,
+): boolean => a?.turn_id === b.turn_id && a.event_name === b.event_name;
+
 /** What the user sent from the message window: the text, images and Threads, and the Skill command it ran. */
 type SubmitCallback = (
   text: string,
@@ -148,6 +154,9 @@ export function createRemoteSurfaces(
   let heldSummon: { draft: InputDraft | null } | null = null;
   let pendingErrorAction: (() => void) | null = null;
   let speechActionClicks: Array<() => void> = [];
+  // The utterance of the line the message window shows, and of the one an aside line stands over.
+  let shownLine: UtteranceIdentity | undefined;
+  let parkedLine: UtteranceIdentity | undefined;
   // The message window may report its input late, so its remote holds the last summon.
   const holdSummon = opts?.holdSummon ?? true;
 
@@ -242,14 +251,25 @@ export function createRemoteSurfaces(
     },
     beginSpeech(identity, opts) {
       speechActionClicks = [];
+      if (opts?.parks !== "keep") parkedLine = opts?.parks === "new" ? shownLine : undefined;
+      shownLine = identity;
       sender.methods.beginSpeech(identity, opts);
     },
     restoreSpeech() {
+      shownLine = parkedLine;
+      parkedLine = undefined;
       sender.methods.restoreSpeech();
     },
     hideSpeech() {
       speechActionClicks = [];
+      shownLine = undefined;
+      parkedLine = undefined;
       sender.methods.hideSpeech();
+    },
+    quoteUser(quote) {
+      // The user's message clears her line there.
+      shownLine = undefined;
+      sender.methods.quoteUser(quote);
     },
     isInputOpen() {
       return inputOpen;
@@ -263,8 +283,8 @@ export function createRemoteSurfaces(
       sender.methods.showInputError(message, action);
     },
     showSpeechActions(actions, opts) {
-      // The message window's lines carry no identity, so actions for one line never show there.
-      if (opts?.for !== undefined) return;
+      // The message window's lines carry no identity, so the line is checked on this side.
+      if (opts?.for !== undefined && !isSameUtterance(shownLine, opts.for)) return;
       speechActionClicks = actions.map((a) => a.onClick);
       sender.methods.showSpeechActions(actions, opts);
     },

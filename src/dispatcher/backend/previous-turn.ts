@@ -1,6 +1,7 @@
 /** Persisted record of how the last turn that tried to speak ended. */
 import {
   BACKEND_EVENT_NAME,
+  BACKEND_TIME_SENSITIVE_EVENT_NAME,
   type PreviousTurn,
   type TurnEnded,
   type UtteranceIdentity,
@@ -87,7 +88,10 @@ export function createPreviousTurn(deps: PreviousTurnDeps = {}): PreviousTurnSlo
 
   return {
     utteranceStart(identity) {
-      if (identity.event_name !== BACKEND_EVENT_NAME) lastClientStartedId = identity.turn_id;
+      const { event_name, turn_id } = identity;
+      if (event_name === BACKEND_EVENT_NAME || event_name === BACKEND_TIME_SENSITIVE_EVENT_NAME)
+        return;
+      lastClientStartedId = turn_id;
     },
     utteranceEnd(ended, split, identity) {
       save(identity, ended, split);

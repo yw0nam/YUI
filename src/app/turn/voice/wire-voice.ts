@@ -85,6 +85,8 @@ export function wireTurnVoice(deps: {
   isWritten: (identity?: UtteranceIdentity) => boolean;
   /** Whether an active hold drops unsolicited WebSocket playback. */
   isHeld?: () => boolean;
+  /** Whether she is away or the screen is locked: a reminder the user asked for waits. */
+  isSuspended?: () => boolean;
   getSecret: (name: string) => Promise<string | undefined>;
   submitVoice: (text: string) => void;
   /** A sustained user utterance began. */
@@ -148,7 +150,10 @@ export function wireTurnVoice(deps: {
   register(quotedTurn.dispose);
   // Voice creation precedes the walker, so the stroll query stays late-bound across that cycle.
   let strollingRef: { isStrolling(): boolean } | null = null;
-  const webSocketTurns = createWebSocketTurns({ isHeld: deps.isHeld });
+  const webSocketTurns = createWebSocketTurns({
+    isHeld: deps.isHeld,
+    isSuspended: deps.isSuspended,
+  });
   const utteranceStartListeners = new Set<Parameters<TurnVoice["onUtteranceStart"]>[0]>();
   const utteranceEndListeners = new Set<Parameters<TurnVoice["onUtteranceEnd"]>[0]>();
   const createPipeline = deps.wireVoicePipeline ?? wireVoicePipeline;

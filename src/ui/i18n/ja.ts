@@ -240,6 +240,7 @@ const ja: Record<string, string> = {
   "character_menu.focus_start": "{n}分の集中を開始",
   "focus.another": "もう{n}分",
   "focus.not_now": "今はしない",
+  "reminder.got_it": "わかった",
   "character_menu.quiet_at": "静か · {time}",
   "character_menu.quiet": "静か",
   "character_menu.resting_until": "{time}まで休憩中",

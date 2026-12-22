@@ -27,6 +27,7 @@ import { wirePlayful } from "../features/playful";
 import type { RefusedShortcutBridge } from "../features/push-to-talk";
 import { wireRelationShift } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
+import { wireGotIt } from "../features/reminders";
 import { createLoginItem, wireLoginQuestion } from "../features/start-at-login";
 import {
   createScreenLock,
@@ -794,6 +795,8 @@ const realFactories: ConfiguredBootstrapFactories = {
         log,
       }),
     );
+    // After the voice notices, so a reminder keeps its own button.
+    register(wireGotIt({ voice, surfaces }));
     register(voice.onSentenceStart(() => phase1.ambient.trigger("sentence_start")));
 
     return {

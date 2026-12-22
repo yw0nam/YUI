@@ -1,7 +1,7 @@
 /** The chat turn every backend-facing window runs: voice, dispatcher, STT, VRM load, vocabulary, WebSocket transport, stop, and submit. */
 import type { AppConfig } from "../../config/load";
 import type { ConfigStore } from "../../config/store";
-import type { EndpointsConfig, SkillCall, Usage } from "../../contract";
+import { type EndpointsConfig, isTimeSensitive, type SkillCall, type Usage } from "../../contract";
 import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recorder";
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { Guardrails, GuardrailsConfig } from "../../dispatcher/core/guardrails";
@@ -277,8 +277,9 @@ export async function wireTurnCore(
     checkTtsServer: speaker.checkTtsServer,
     getEndpoints,
     getConfig: () => config.get(),
-    isWritten: () => phase1.activeHours.isFocusOn(),
+    isWritten: (identity) => phase1.activeHours.isFocusOn() && !isTimeSensitive(identity),
     isHeld: () => deps.hold.held(),
+    isSuspended: () => deps.hold.suspended(),
     getSecret: (name) => config.secrets.get(name),
     submitVoice: unifiedVoice.segment,
     onVoiceTurnStart: () => unifiedVoice.speechActive(),

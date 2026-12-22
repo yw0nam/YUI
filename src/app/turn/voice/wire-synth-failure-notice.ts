@@ -2,12 +2,12 @@
  * wireSynthFailureNotice — once per pet-window run, a reply whose speech failed to synthesize
  * offers an "open voice settings" action under its bubble when that reply ends, opening the
  * Voice settings page. Shown actions hold the bubble open, so the action stays until the user
- * acts or the next speech begins. A failure of the greeting, of the question at a break's end
- * (its own buttons take the place), or of a reply while the unified chat window is shown (its
+ * acts or the next speech begins. A failure of the greeting, of the question at a break's end or a
+ * reminder the user asked for (their own buttons take the place), or of a reply while the unified chat window is shown (its
  * bubble is hidden), leaves the notice armed for a later reply's failure.
  */
 
-import type { UtteranceIdentity } from "../../../contract";
+import { isTimeSensitive, type UtteranceIdentity } from "../../../contract";
 import type { SettingsPage } from "../../../settings/panels/settings-pages";
 import type { Surfaces } from "../../../ui/surfaces/surfaces";
 
@@ -29,7 +29,9 @@ export function wireSynthFailureNotice(deps: {
   });
   const unsubscribeEnd = deps.onUtteranceEnd((identity) => {
     const keepsNotice =
-      identity.event_name === "greeting" || identity.event_name === "focus.break_ended";
+      identity.event_name === "greeting" ||
+      identity.event_name === "focus.break_ended" ||
+      isTimeSensitive(identity);
     const show = failed && !offered && !keepsNotice && !deps.isUnifiedShown();
     failed = false;
     if (!show) return;

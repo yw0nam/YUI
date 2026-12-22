@@ -1,13 +1,29 @@
 /** Keeps a reminder the user asked for on the bubble until they press Got it. */
 
-import type { UtteranceIdentity } from "../../../contract";
+import { isTimeSensitive, type UtteranceIdentity } from "../../../contract";
+import { t } from "../../../ui/i18n";
 import type { Surfaces } from "../../../ui/surfaces/surfaces";
 
-export function wireGotIt(_deps: {
+export function wireGotIt({
+  voice,
+  surfaces,
+}: {
   voice: {
     onUtteranceStart(cb: (identity: UtteranceIdentity) => void): () => void;
+    onUtteranceEnd(cb: (identity: UtteranceIdentity) => void): () => void;
   };
   surfaces: Pick<Surfaces, "showSpeechActions" | "hideSpeech">;
 }): () => void {
-  return () => {};
+  const show = (identity: UtteranceIdentity): void => {
+    if (!isTimeSensitive(identity)) return;
+    surfaces.showSpeechActions(
+      [{ label: t("reminder.got_it"), onClick: () => surfaces.hideSpeech() }],
+      { for: identity },
+    );
+  };
+  // Again at its end: an Ask card's line said over it takes the button away.
+  const offs = [voice.onUtteranceStart(show), voice.onUtteranceEnd(show)];
+  return () => {
+    for (const off of offs) off();
+  };
 }

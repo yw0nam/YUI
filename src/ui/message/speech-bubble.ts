@@ -7,7 +7,11 @@
 
 import { createElement } from "react";
 import type { PlaybackOutcome, SentencePlayback, UtteranceIdentity } from "../../contract";
-import type { SpeechAction, SpeechActionOptions } from "../../io/bridge/message/message-remote";
+import {
+  isSameUtterance,
+  type SpeechAction,
+  type SpeechActionOptions,
+} from "../../io/bridge/message/message-remote";
 import type { BubbleDisplay } from "../../settings/appearance/bubble-display-settings";
 import { afterFadeOut } from "../fade-out/fade-out";
 import { getLocale, subscribe as subscribeLocale } from "../i18n";
@@ -650,11 +654,9 @@ export function createSpeechBubble(
 
   function showSpeechActions(actions: readonly SpeechAction[], opts?: SpeechActionOptions): void {
     const wasShown = actionsShown;
-    if (opts?.for !== undefined) {
-      if (line.identity()?.turn_id !== opts.for.turn_id) return;
-      // Nothing to drop, so the line keeps the dwell it is in.
-      if (actions.length === 0 && !wasShown) return;
-    }
+    if (opts?.for !== undefined && !isSameUtterance(line.identity(), opts.for)) return;
+    // Nothing to drop, so the line keeps the dwell it is in.
+    if (actions.length === 0 && !wasShown) return;
     clearTimeout(actionsTimer);
     // The actions hold the bubble — a pending dwell must not drop it under the buttons.
     disarmDwell();
