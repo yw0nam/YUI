@@ -145,25 +145,23 @@
 
   .stats {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
+    gap: 10px 18px;
     margin: 8px 0 10px;
     padding: 7px 0;
     border-block: 1px solid var(--color-border-secondary);
   }
   .stats > * {
-    flex: 1 1 0;
-    min-width: 0;
-    padding-right: 12px;
-  }
-  .stats > * + * {
-    padding-left: 12px;
-    border-left: 1px solid var(--color-border-secondary);
+    flex: 1 1 auto;
+    max-width: 100%;
   }
   .stats strong {
     display: block;
     font-size: calc(21px * var(--yui-text-scale, 1));
     line-height: 1.15;
     letter-spacing: -0.02em;
+    white-space: nowrap;
   }
   .stats small {
     display: block;
