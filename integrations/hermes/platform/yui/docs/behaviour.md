@@ -89,6 +89,7 @@
 
 ## Delegations and tool status
 
+- The hooks that carry reasoning, streamed speech, tool status, token usage and delegations register at plugin load, at every turn start, and one second after a Hermes plugin reload dropped them.
 - Sends a `delegations` frame whenever background work starts or finishes, so the client can show what is running; each finished item carries its `status` and `summary`.
 - The plugin holds fifty items per chat, dropping the oldest finished one past that, and drops summaries oldest-first from a frame over the size limit.
 - The platform hint tells the agent to hand long independent work to a background delegation when a delegation tool is available.

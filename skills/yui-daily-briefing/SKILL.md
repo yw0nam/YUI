@@ -46,12 +46,16 @@ Run:
 python3 "$SKILL_DIR/scripts/briefing.py" --spool "$YUI_BRIEFING_SPOOL" pending
 ```
 
-It prints every briefing not yet spoken, oldest day first, each under a line
+When the jobs carry `TZ=<user zone>`, put the same `TZ` before `python3`, so both mean the
+same day. It prints every briefing not yet spoken, oldest day first, each under a line
 `=== <path> ===`.
 
-1. No output means the briefing has nothing to add. Answer the turn as usual then: a
+1. No output and no stderr line: nothing is left to say. Answer the turn as usual. A
    `first_activity` turn is also an ordinary start-of-day greeting, and whether to speak
    on it stays your call.
+   `no briefing written for <YYYY-MM-DD>` on stderr: today's folder holds no briefing.
+   When a producer was due by now, say so in one line if the user asked for the briefing,
+   and do not call it a quiet day. On a `first_activity` turn it is your call.
 2. On a `first_activity` turn with briefings printed, the greeting and the briefing go in
    one reply.
 3. Exit 2 means the helper found no usable spool. Check the configured path and retry with

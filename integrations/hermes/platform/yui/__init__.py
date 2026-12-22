@@ -50,31 +50,19 @@ def is_connected(config) -> bool:
 
 
 def register(ctx) -> None:
-    from .src.activity import delegations, reasoning, tool_status, usage
+    from .src.activity import hooks
     from .src.express import tools
     from .src.express.gate import Vocabulary
-    from .src.speech import speech
     from .src.tools import registry
 
     tools.set_context(ctx)
     registry.set_context(ctx)
+    hooks.set_context(ctx)
     try:
         tools.declare(Vocabulary())
     except Exception:
         logger.warning("YUI: failed to declare generate_express", exc_info=True)
-    for hook, callback in (
-        ("subagent_start", delegations.on_subagent_start),
-        ("subagent_stop", delegations.on_subagent_stop),
-        ("on_stream_delta", reasoning.on_stream_delta),
-        ("on_stream_delta", speech.on_stream_delta),
-        ("pre_tool_call", tool_status.on_pre_tool_call),
-        ("post_tool_call", tool_status.on_post_tool_call),
-        ("post_api_request", usage.on_post_api_request),
-    ):
-        try:
-            ctx.register_hook(hook, callback)
-        except Exception:
-            logger.warning("YUI: failed to register the %s hook", hook, exc_info=True)
+    hooks.declare()
     try:
         from .src.setup.setup import interactive_setup
         from .src.transport.adapter import YuiAdapter
