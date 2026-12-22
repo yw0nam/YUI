@@ -673,6 +673,8 @@ export function createSpeechBubble(
   }
 
   function showRow(next: ActionRow): void {
+    // The actions hold the bubble — a pending dwell must not drop it under the buttons.
+    disarmDwell();
     row = next;
     // A new key remounts the buttons, so a replaced list leaves no focus on the old one.
     draw.set({ actions: next.actions, actionsKey: draw.get().actionsKey + 1 });
@@ -693,23 +695,19 @@ export function createSpeechBubble(
   }
 
   function showSpeechActions(actions: readonly SpeechAction[], opts?: SpeechActionOptions): void {
-    const wasShown = row !== null;
-    if (opts?.for !== undefined) {
-      if (actions.length === 0 && isSameUtterance(covered?.identity, opts.for)) dropCoveredRow();
-      if (!isSameUtterance(line.identity(), opts.for)) return;
-    }
-    // A closed bubble takes no buttons; the character window cannot see a close in the message window.
-    // A receded reply is no longer active, but it can come back from the pill.
+    const isTied = opts?.for !== undefined || opts?.tied === true;
+    const isCovered = opts?.tied || (opts?.for && isSameUtterance(covered?.identity, opts.for));
+    if (actions.length === 0 && isCovered) dropCoveredRow();
+    if (opts?.for !== undefined && !isSameUtterance(line.identity(), opts.for)) return;
+    // Buttons on a closed bubble would show under whatever opens it next; a receded reply can come back.
     const isClosed =
       !line.isActive() && !recede?.isReceded() && !bubbleEl.classList.contains("is-visible");
     if (actions.length > 0 && isClosed) return;
     // Nothing to drop, so the line keeps the dwell it is in.
-    if (actions.length === 0 && !wasShown) return;
+    if (actions.length === 0 && row === null) return;
     clearTimeout(actionsTimer);
-    // The actions hold the bubble — a pending dwell must not drop it under the buttons.
-    disarmDwell();
     if (actions.length > 0) {
-      const next = { actions, tied: opts?.for !== undefined };
+      const next = { actions, tied: isTied };
       if (opts?.expiresMs !== undefined)
         actionsTimer = setTimeout(() => expireRow(next), opts.expiresMs);
       showRow(next);
@@ -717,7 +715,7 @@ export function createSpeechBubble(
     }
     clearSpeechActions();
     // The hold leaves with the actions — the bubble takes its normal dwell again.
-    if (wasShown) settleIntoDwell();
+    settleIntoDwell();
   }
 
   function liftAboveInput(totalOffsetPx: number): void {

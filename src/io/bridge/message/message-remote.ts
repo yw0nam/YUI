@@ -49,6 +49,8 @@ export interface SpeechAction {
 export interface SpeechActionOptions {
   /** Shows them only while the bubble holds this utterance's line; an empty list then removes only that line's. */
   for?: UtteranceIdentity;
+  /** The same for a side whose lines carry no identity: they belong to the line it shows, or to the one an aside covers. */
+  tied?: boolean;
   /** Drops them after this long, and the bubble takes its dwell. */
   expiresMs?: number;
 }
@@ -157,6 +159,8 @@ export function createRemoteSurfaces(
   // The utterance of the line the message window shows, and of the one an aside line stands over.
   let shownLine: UtteranceIdentity | undefined;
   let parkedLine: UtteranceIdentity | undefined;
+  // The line with buttons of its own there; an aside covers it and it comes back with them.
+  let tiedLine: UtteranceIdentity | undefined;
   // The message window may report its input late, so its remote holds the last summon.
   const holdSummon = opts?.holdSummon ?? true;
 
@@ -250,7 +254,8 @@ export function createRemoteSurfaces(
       commandHandlers.push(cb);
     },
     beginSpeech(identity, opts) {
-      speechActionClicks = [];
+      if (opts?.aside !== true) tiedLine = undefined;
+      if (tiedLine === undefined) speechActionClicks = [];
       if (opts?.parks !== "keep") parkedLine = opts?.parks === "new" ? shownLine : undefined;
       shownLine = identity;
       sender.methods.beginSpeech(identity, opts);
@@ -264,11 +269,13 @@ export function createRemoteSurfaces(
       speechActionClicks = [];
       shownLine = undefined;
       parkedLine = undefined;
+      tiedLine = undefined;
       sender.methods.hideSpeech();
     },
     quoteUser(quote) {
       // The user's message clears her line there.
       shownLine = undefined;
+      tiedLine = undefined;
       sender.methods.quoteUser(quote);
     },
     isInputOpen() {
@@ -284,7 +291,11 @@ export function createRemoteSurfaces(
     },
     showSpeechActions(actions, opts) {
       // The message window's lines carry no identity, so the line is checked on this side.
-      if (opts?.for !== undefined && !isSameUtterance(shownLine, opts.for)) return;
+      if (opts?.for !== undefined) {
+        const isCovered = actions.length === 0 && isSameUtterance(tiedLine, opts.for);
+        if (!isCovered && !isSameUtterance(shownLine, opts.for)) return;
+      }
+      tiedLine = actions.length > 0 ? opts?.for : undefined;
       speechActionClicks = actions.map((a) => a.onClick);
       sender.methods.showSpeechActions(actions, opts);
     },
