@@ -102,7 +102,8 @@ Tool progress reaches the status label on every transport. On WebSocket it arriv
 
 A `tool_status` carries an optional `call_id`, unique within the turn, so an overlapping call of the same tool pairs its `done` with its `running`. Its optional `kind` (`"web"`, `"terminal"` or `"files"`) names the tool panel the call raises; a call with no kind shows as the terminal panel.
 
-- During a hold (Rest, Focus, Quiet, Step aside, presentation mode, or the screen lock), YUI drops `render`, `speech`, `tool_status`, `reasoning` and `error` frames for a turn it did not open, except a marked reminder. A marked reminder waits in memory while she is stepped aside or the screen is locked ([Unsolicited turns during a hold](../reference/websocket-transport.md#unsolicited-turns-during-a-hold)).
+- During a hold (Rest, Focus, Quiet, Step aside, presentation mode, or the screen lock), YUI drops `render`, `speech`, `tool_status`, `reasoning` and `error` frames for a turn it did not open, except a marked reminder. See [Unsolicited turns during a hold](../reference/websocket-transport.md#unsolicited-turns-during-a-hold).
+- The WebSocket wire carries no hold frame. A backend that wants zero-cost deferral posts to `POST /signals`.
 
 ## 8. A local test
 

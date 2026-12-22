@@ -52,8 +52,9 @@ It prints every briefing not yet spoken, oldest day first, each under a line
 1. No output and no stderr line: nothing is left to say. Answer the turn as usual. A
    `first_activity` turn is also an ordinary start-of-day greeting, and whether to speak
    on it stays your call.
-   No output with `no briefing written for <YYYY-MM-DD>` on stderr: no producer wrote a
-   briefing today. Say so in one line, once, and do not call it a quiet day.
+   `no briefing written for <YYYY-MM-DD>` on stderr: today has no briefing yet. When the
+   user or the turn asks for the briefing, say so in one line, and do not call it a quiet
+   day.
 2. On a `first_activity` turn with briefings printed, the greeting and the briefing go in
    one reply.
 3. Exit 2 means the helper found no usable spool. Check the configured path and retry with

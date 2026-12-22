@@ -172,7 +172,7 @@ The companion contract for `vocabulary.motion_hold` lives in `docs/reference/web
 
 ## 6. Authoring backend prompts and speaking skills
 
-Prompts cover four situations. Each situation has four valid answers.
+Prompts cover four situations. Each situation takes any of the answers below.
 
 ### Four situations
 
