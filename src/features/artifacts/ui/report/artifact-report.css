@@ -209,7 +209,6 @@
     white-space: nowrap;
   }
   .timeline > li > div,
-  .cols > *,
   .split > * {
     min-width: 0;
   }
@@ -261,8 +260,12 @@
 
   .cols {
     grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    grid-auto-columns: minmax(max-content, 1fr);
     align-items: end;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-primary) transparent;
   }
   .cols > * {
     display: flex;
@@ -274,11 +277,13 @@
     font-weight: 500;
     line-height: 1.1;
     color: var(--color-text-secondary);
+    white-space: nowrap;
   }
   .cols i {
     display: flex;
     align-items: flex-end;
     width: 100%;
+    min-width: 16px;
     max-width: 24px;
     height: 48px;
     border-bottom: 1px solid var(--color-border-secondary);
@@ -292,6 +297,7 @@
   .cols span {
     line-height: 1.1;
     color: var(--color-text-tertiary);
+    white-space: nowrap;
   }
 
   .yui-artifact__ext-link {
