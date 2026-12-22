@@ -1042,6 +1042,7 @@ describe("createSurfacesRouter over the message bridge", () => {
         surfaces: withPlateState(plate, surfaces),
         plate,
         name: { set() {} },
+        things: null,
       });
       disposers.push(plate.dispose, surfaces.dispose);
       messageBridge.emitControl({ op: "ready" });
@@ -1279,6 +1280,7 @@ it.each([
     surfaces: message,
     plate: { setWaiting() {} },
     name: { set() {} },
+    things: null,
   });
   const card = (s: Surfaces) => s.el.querySelector<HTMLElement>(".yui-cmd-reply")!;
   let late: DraftSurfaces | undefined;
@@ -1293,6 +1295,7 @@ it.each([
       surfaces: late,
       plate: { setWaiting() {} },
       name: { set() {} },
+      things: null,
     });
     messageBridge.emitControl({ op: "ready" });
     expect(card(late).hidden).toBe(true);

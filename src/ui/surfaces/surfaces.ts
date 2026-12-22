@@ -239,6 +239,10 @@ export function createSurfaces({
   const quote = createUserQuote({ slot: quoteSlot, bubble, lead: quoteLead });
   const sources = createSignalSourceLines({ slot: quoteSlot, bubble });
   const trigger = createTriggerLine({ slot: quoteSlot, bubble });
+  const inputCloseHandlers: Array<() => void> = [];
+  const notifyInputClose = (): void => {
+    for (const cb of [...inputCloseHandlers]) cb();
+  };
   const input = createTextInput(
     { mount: el, images: true, pop: true, leadingButton, downscaleToJpeg },
     clearance,
@@ -277,6 +281,7 @@ export function createSurfaces({
     quoteSlot.dispose();
     aside.dispose();
     listOpenHandlers.length = 0;
+    inputCloseHandlers.length = 0;
     clearance.dispose();
     bubble.dispose();
     commandInput.dispose();
@@ -313,7 +318,10 @@ export function createSurfaces({
     hideTool: tool.hideTool,
     setToolHidden: (hidden) => tool.setToolHidden?.(hidden),
     summonInput: input.summonInput,
-    dismissInput: input.dismissInput,
+    dismissInput() {
+      input.dismissInput();
+      notifyInputClose();
+    },
     isInputOpen: input.isInputOpen,
     takeDraft: input.takeDraft,
     onSubmit: commandInput.onSubmit,
@@ -353,7 +361,13 @@ export function createSurfaces({
             };
           },
           closeCommandList: commandInput.closeList,
-          onInputClose: () => () => {},
+          onInputClose(cb) {
+            inputCloseHandlers.push(cb);
+            return () => {
+              const index = inputCloseHandlers.indexOf(cb);
+              if (index >= 0) inputCloseHandlers.splice(index, 1);
+            };
+          },
           setOpen(open: boolean) {
             popoverOpen = open;
             aside.update();

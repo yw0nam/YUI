@@ -150,6 +150,7 @@ export function createRemoteSurfaces(
   const commandReplyCloseHandlers: Array<() => void> = [];
   const commandHandlers: Array<(name: string, args: string) => boolean> = [];
   const fileRemoveHandlers: Array<(token: string) => void> = [];
+  const thingsPickHandlers: Array<(pick: ThingsPick) => void> = [];
   const inputDraftHandlers: Array<(reply: { id: number; draft: InputDraft | null }) => void> = [];
   let inputOpen = false;
   // The last summon until the window reports its input open, or a dismiss, hand-over or clear drops it.
@@ -201,7 +202,7 @@ export function createRemoteSurfaces(
         speechActionClicks[op.index]?.();
         break;
       case "things":
-        // Picks are handled where the character window wires Things to do.
+        for (const cb of thingsPickHandlers) cb(op.pick);
         break;
       case "open-settings":
         for (const cb of openSettingsHandlers) cb();
@@ -316,7 +317,9 @@ export function createRemoteSurfaces(
     onDock(cb) {
       dockHandlers.push(cb);
     },
-    onThingsPick(_cb) {},
+    onThingsPick(cb) {
+      thingsPickHandlers.push(cb);
+    },
     onOpenSettings(cb) {
       openSettingsHandlers.push(cb);
     },
@@ -333,6 +336,7 @@ export function createRemoteSurfaces(
       speechActionClicks = [];
       inputDraftHandlers.length = 0;
       fileRemoveHandlers.length = 0;
+      thingsPickHandlers.length = 0;
       heldSummon = null;
     },
   };

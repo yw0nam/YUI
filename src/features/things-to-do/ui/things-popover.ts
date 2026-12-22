@@ -224,6 +224,7 @@ export function createThingsPopover({
     if (busy) closePopover(false);
   });
   const offCommandList = host.onCommandListOpen(() => closePopover(false));
+  const offInputClose = host.onInputClose(() => closePopover(false));
   const offLocale = subscribeLocale((locale) => {
     draw.set({ locale });
   });
@@ -246,6 +247,7 @@ export function createThingsPopover({
       offWindowBlur = null;
       offBusy();
       offCommandList();
+      offInputClose();
       offLocale();
       host.button.removeEventListener("pointerdown", onButtonPointerDown);
       host.button.removeEventListener("click", onButtonClick);

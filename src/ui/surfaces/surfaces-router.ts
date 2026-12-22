@@ -8,13 +8,14 @@
 
 import type { SentencePlayback } from "../../contract";
 import type { RemoteSurfaces } from "../../io/bridge/message/message-remote";
+import type { ThingsAvailability, ThingsPick } from "../../io/bridge/message/things";
 import { skillCommandName } from "../../io/mcp-host/skill-commands";
 import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
 import type { UnifiedShown } from "../../settings/unified/unified-shown";
 import type { SkillSubmitHandler } from "../commands/command-input";
 import type { BubbleLook } from "../message/speech-bubble";
 import { createSubmitGateRunner, type GatedSubmitHandler, type SubmitGate } from "./submit-gate";
-import type { DraftSurfaces, Surfaces } from "./surfaces";
+import type { DraftSurfaces, Surfaces, SurfacesPopover } from "./surfaces";
 
 /** The surfaces router adds the send gate and its gated submit to the composer's `Surfaces`. */
 export interface RoutedSurfaces extends Omit<Surfaces, "onSubmit"> {
@@ -28,10 +29,16 @@ export interface RoutedSurfaces extends Omit<Surfaces, "onSubmit"> {
   onShown(listener: (shown: boolean) => void): () => void;
   /** Whether the character window's own bubble is on the screen now. */
   isOnScreen(): boolean;
+  /** The pet input's popover host, when the window's input has a leading button. */
+  readonly popover: SurfacesPopover["popover"];
+  /** The character window's Things to do availability, for the message window's list. */
+  setThingsAvailability(value: ThingsAvailability): void;
+  /** Registers a listener for a Things to do pick the message window sends. */
+  onThingsPick(cb: (pick: ThingsPick) => void): void;
 }
 
 interface SurfacesRouterOptions {
-  local: DraftSurfaces;
+  local: DraftSurfaces & Partial<SurfacesPopover>;
   remote: RemoteSurfaces;
   /** The speech stream to the unified chat window. */
   stream: RemoteSurfaces;
@@ -205,6 +212,9 @@ export function createSurfacesRouter({
     el: local.el,
     chipColumn: local.chipColumn,
     askChipSlot: local.askChipSlot,
+    popover: local.popover ?? null,
+    setThingsAvailability: (value) => remote.setThingsAvailability(value),
+    onThingsPick: (cb) => remote.onThingsPick(cb),
     // Her cards answer in her Ask window; the plate on either side and the chip on her pet window show that one waits.
     setAsks(frames) {
       local.setAsks(frames);

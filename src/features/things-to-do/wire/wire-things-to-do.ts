@@ -1,8 +1,10 @@
 /** Character-window Things to do wiring: runs a pick and publishes the list's availability live. */
 
-import type { EndpointsConfig } from "../../../contract";
+import { type EndpointsConfig, isWebSocketApi } from "../../../contract";
+import { isChatConfigured } from "../../../dispatcher/backend/backend-caller";
 import type { ThingsAvailability, ThingsPick } from "../../../io/bridge/message/things";
-import type { FocusChoice, RestChoice } from "../../../settings/rest/rest-choices";
+import { effectiveChatApi } from "../../../settings/backend/endpoints-settings";
+import type { RestChoice } from "../../../settings/rest/rest-choices";
 
 export interface ThingsToDoDeps {
   userInput: { submit(text: string): void };
@@ -24,14 +26,36 @@ export interface ThingsToDo {
   dispose(): void;
 }
 
-export function wireThingsToDo(_deps: ThingsToDoDeps): ThingsToDo {
-  return {
-    run(_pick: ThingsPick) {},
-    availability() {
-      return "none";
-    },
-    dispose() {},
-  };
+function currentAvailability(deps: ThingsToDoDeps): ThingsAvailability {
+  if (!isChatConfigured(deps.getEndpoints())) return "none";
+  const api = effectiveChatApi(deps.endpointsSettings.get().chat_api, deps.getDefaultChatApi());
+  return isWebSocketApi(api) ? "agent" : "plain";
 }
 
-export type { FocusChoice };
+export function wireThingsToDo(deps: ThingsToDoDeps): ThingsToDo {
+  const publish = (): ThingsAvailability => {
+    const value = currentAvailability(deps);
+    deps.setAvailability(value);
+    return value;
+  };
+  publish();
+  const off = deps.endpointsSettings.subscribe(publish);
+  return {
+    run(pick) {
+      if (pick.kind === "request") {
+        deps.userInput.submit(pick.text);
+        return;
+      }
+      if (pick.kind === "focus") {
+        deps.restSettings.start(pick.choice, { goal: pick.goal });
+        deps.log.info("rest_set", { choice: pick.choice, via: "things_to_do" });
+        return;
+      }
+      deps.openSettings("conn");
+    },
+    availability: () => currentAvailability(deps),
+    dispose() {
+      off();
+    },
+  };
+}

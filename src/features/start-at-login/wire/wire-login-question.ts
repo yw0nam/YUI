@@ -20,7 +20,7 @@ interface LoginQuestionDeps {
   };
   loginItem: Pick<LoginItem, "read" | "set">;
   os: Os;
-  /** Whether the controls hint was seen before this start. */
+  /** Whether the controls hint and pointer line were seen before this start. */
   introducedBefore: boolean;
   asked(): boolean;
   markAsked(): void;

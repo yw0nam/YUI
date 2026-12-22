@@ -19,6 +19,7 @@ import type { SettingsStores } from "../../settings/settings-stores";
 import type { UnifiedShown } from "../../settings/unified/unified-shown";
 import { isTauri } from "../../tauri-env";
 import type { ToolStatus } from "../chips/status-label";
+import type { TextInputOptions } from "../input/text-input";
 import { transcriptBacklog } from "../message/backlog";
 import type { MessagePlate } from "../message/message-plate";
 import type { BubbleLook } from "../message/speech-bubble";
@@ -41,6 +42,8 @@ export function wireMessageSurfaces(deps: {
   look?: () => BubbleLook;
   /** Whether TTS voice is currently available for Voice only. */
   voiceAvailable?: () => boolean;
+  /** The input's first button, which opens the window's Things to do list; without it no button. */
+  leadingButton?: TextInputOptions["leadingButton"];
   messageWindowSettings: Pick<
     SettingsStores["messageWindowSettings"],
     "get" | "setMode" | "subscribe"
@@ -63,6 +66,7 @@ export function wireMessageSurfaces(deps: {
     look: deps.look,
     subscribeBubbleDisplay: deps.bubbleDisplaySettings.subscribe,
     voiceAvailable: deps.voiceAvailable,
+    leadingButton: deps.leadingButton,
     onPop: isTauri() ? () => deps.messageWindowSettings.setMode("popped") : undefined,
     namePlate: true,
     compact: true,

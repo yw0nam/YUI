@@ -1,6 +1,7 @@
 /** Draws each surface op from the pet window onto the surfaces, which the plate follows. */
 import type { MessageBridge } from "../../io/bridge/message/message-bridge";
 import { receiveSurfaceOp, type SurfacePort } from "../../io/bridge/message/surface-ops";
+import type { ThingsAvailability } from "../../io/bridge/message/things";
 import { focusWindow } from "../../io/window/geometry/companion-column";
 import { createLogger } from "../../logger";
 import type { MessagePlate } from "../../ui/message/message-plate";
@@ -17,6 +18,7 @@ export function wireMessageSurfaceOps({
   plate,
   name,
   focus = () => focusWindow("message"),
+  things,
 }: {
   bridge: MessageBridge;
   surfaces: DraftSurfaces;
@@ -25,6 +27,8 @@ export function wireMessageSurfaceOps({
   name: Pick<MirroredName, "set">;
   /** Takes OS focus for this window before its input opens. */
   focus?: () => Promise<void>;
+  /** The message window's Things to do popover, which draws the availability it replays. */
+  things: { setAvailability(value: ThingsAvailability): void } | null;
 }): void {
   surfaces.onCommandReplyClose(() => bridge.emitControl({ op: "command-reply-close" }));
   const port: SurfacePort = {
@@ -42,8 +46,7 @@ export function wireMessageSurfaceOps({
       log.info("busy_recv", { busy });
       surfaces.setBusy(busy);
     },
-    // The message window's list draws the availability once the integration task wires it.
-    setThingsAvailability: () => {},
+    setThingsAvailability: (value) => things?.setAvailability(value),
   };
   bridge.onSurface((op) => {
     if (!receiveSurfaceOp(op, port, (c) => bridge.emitControl(c))) {
