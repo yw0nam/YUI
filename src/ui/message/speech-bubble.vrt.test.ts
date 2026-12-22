@@ -67,15 +67,23 @@ it.each(["dawn", "hearth"] as const)("paints the paper speech bubble in %s", asy
   surfaces.dispose();
 });
 
-const PAPER_BG_LITERAL = {
-  dawn: "oklch(0.985 0.013 84)",
-  hearth: "oklch(0.825 0.022 80)",
+const PAPER_LITERAL = {
+  dawn: {
+    sheet: "oklch(0.985 0.013 84)",
+    ink: "oklch(0.22 0.01 70)",
+    outline: "oklch(0.68 0.15 62 / 0.6) 0px 0px 0px 1.5px inset",
+  },
+  hearth: {
+    sheet: "oklch(0.43 0.035 70)",
+    ink: "oklch(0.95 0.012 80)",
+    outline: "oklch(0.8 0.13 75 / 0.55) 0px 0px 0px 1.5px inset",
+  },
 } as const;
 
 it.each([
   "dawn",
   "hearth",
-] as const)("renders the paper look in %s without the cloud, filled with --yui-paper, at the cloud box width", async (theme) => {
+] as const)("renders the paper look in %s as a sheet with the cloud's line, at the cloud box width", async (theme) => {
   await page.viewport(400, 600);
   document.documentElement.dataset.theme = theme;
   const mount = document.querySelector<HTMLElement>(".yui-root")!;
@@ -127,7 +135,11 @@ it.each([
   expect(bubble.dataset.look).toBe("paper");
   expect(getComputedStyle(cloud).display).toBe("none");
   expect(getComputedStyle(cloudGlow).display).toBe("none");
-  expect(getComputedStyle(box).backgroundColor).toBe(PAPER_BG_LITERAL[theme]);
+  expect(getComputedStyle(box).backgroundColor).toBe(PAPER_LITERAL[theme].sheet);
+  expect(getComputedStyle(box).boxShadow).toContain(PAPER_LITERAL[theme].outline);
+  expect(getComputedStyle(box.querySelector(".yui-bubble__text")!).color).toBe(
+    PAPER_LITERAL[theme].ink,
+  );
   expect(box.getBoundingClientRect().width).toBe(cloudWidth);
 
   paperSurfaces.dispose();
@@ -171,7 +183,7 @@ it("rules a settled one-paragraph paper reply, and leaves a typing or multi-bloc
   surfaces.dispose();
 });
 
-it("darkens --yui-danger on Hearth paper and exposes empty alt text on the paper caret", async () => {
+it("mixes --yui-danger toward the ink on Hearth paper and exposes empty alt text on the paper caret", async () => {
   await page.viewport(400, 600);
   document.documentElement.dataset.theme = "hearth";
   const surfaces = createSurfaces({

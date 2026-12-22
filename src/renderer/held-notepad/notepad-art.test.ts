@@ -70,12 +70,12 @@ describe("createHeldNotepadArt", () => {
     document.documentElement.dataset.theme = "hearth";
     await Promise.resolve();
 
-    expect(record.fills).toContain("oklch(0.825 0.022 80)");
-    expect(record.fills).toContain("oklch(0.66 0.02 74)");
-    expect(record.strokes).toContain("oklch(0.44 0.03 64 / 0.42)");
-    expect(record.strokes).toContain("oklch(0.44 0.03 66 / 0.22)");
-    expect(record.strokes).toContain("oklch(0.5 0.11 32 / 0.36)");
-    expect(record.strokes).toContain("oklch(0.34 0.025 60)");
+    expect(record.fills).toContain("oklch(0.43 0.035 70)");
+    expect(record.fills).toContain("oklch(0.27 0.016 67)");
+    expect(record.strokes).toContain("oklch(0.2 0.02 70 / 0.45)");
+    expect(record.strokes).toContain("oklch(0.92 0.03 75 / 0.16)");
+    expect(record.strokes).toContain("oklch(0.78 0.11 32 / 0.42)");
+    expect(record.strokes).toContain("oklch(0.842 0.027 75)");
     expect(record.textCalls).toEqual([]);
   });
 });
