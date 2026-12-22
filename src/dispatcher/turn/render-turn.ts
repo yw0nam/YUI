@@ -104,7 +104,13 @@ function mergeCues(cues: readonly ExpressArgs[]): ExpressArgs {
 export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
   const log = deps.logger ?? baseLog;
   /** The turn whose `speech` frames opened the utterance still waiting to be closed. */
-  let open: { turnId: string; said: string[]; timer?: ReturnType<typeof setTimeout> } | null = null;
+  let open: {
+    turnId: string;
+    said: string[];
+    /** Its first frame was marked: the mark covers the rest of it. */
+    timeSensitive: boolean;
+    timer?: ReturnType<typeof setTimeout>;
+  } | null = null;
 
   /** The turns that wait for her return, oldest first; `ended` once the backend closed the turn. */
   const waiting = new Map<string, { segments: RenderSegment[]; ended: boolean }>();
@@ -158,7 +164,8 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
     // A barge-in mute outlives the turn it cut, so an accepted frame is what ends the window.
     deps.turnOutput.releaseMute();
     if (isReply) deps.webSocketTurns.rendered(turnId);
-    const identity = timeSensitive
+    const isMarked = timeSensitive || (open?.turnId === turnId && open.timeSensitive);
+    const identity = isMarked
       ? { turn_id: turnId, event_name: BACKEND_TIME_SENSITIVE_EVENT_NAME }
       : deps.webSocketTurns.identity(turnId);
 
@@ -331,7 +338,7 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
       }
       if (open !== null && open.turnId !== turnId) close();
       const { said } = play(turnId, segments, { timeSensitive, isReply: true });
-      if (open === null) open = { turnId, said: [] };
+      if (open === null) open = { turnId, said: [], timeSensitive };
       open.said.push(...said);
       clearTimeout(open.timer);
       open.timer = setTimeout(() => close(turnId), PRE_SPEECH_TIMEOUT_MS);
