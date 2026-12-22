@@ -43,11 +43,10 @@ import { carryEmotion } from "../../io/voice/tts/tts-pipeline";
 import { createLogger, type Logger } from "../../logger";
 import { PRE_SPEECH_TIMEOUT_MS } from "../backend/idle-watchdog";
 import type { TurnOutput } from "./turn-output";
+import { createWaitingReminders } from "./waiting-reminders";
 import type { WebSocketTurns } from "./websocket-turn";
 
 const baseLog = createLogger("render-turn");
-
-const WAITING_LIMIT = 5;
 
 export interface RenderTurnDeps {
   turnOutput: TurnOutput;
@@ -111,17 +110,11 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
     timer?: ReturnType<typeof setTimeout>;
   } | null = null;
 
-  /** The turns that wait for her return, oldest first; `ended` once the backend closed the turn. */
-  const waiting = new Map<string, { segments: RenderSegment[]; ended: boolean }>();
+  const waiting = createWaitingReminders();
 
   function wait(turnId: string, segments: readonly RenderSegment[]): void {
-    const kept = waiting.get(turnId) ?? { segments: [], ended: false };
-    kept.segments.push(...segments);
-    waiting.set(turnId, kept);
-    if (waiting.size <= WAITING_LIMIT) return;
-    const [oldest] = waiting.keys();
-    waiting.delete(oldest);
-    log.info("reminder_dropped", { turn_id: oldest });
+    const dropped = waiting.add(turnId, segments);
+    if (dropped !== undefined) log.info("reminder_dropped", { turn_id: dropped });
   }
 
   function appendTranscript(turnId: string, said: readonly string[], isReply = true): void {
@@ -204,8 +197,7 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
   }
 
   function close(turnId?: string): void {
-    const kept = turnId === undefined ? undefined : waiting.get(turnId);
-    if (kept) kept.ended = true;
+    if (turnId !== undefined) waiting.end(turnId);
     if (open === null || (turnId !== undefined && open.turnId !== turnId)) return;
     const closedTurnId = open.turnId;
     const said = takeOpen();
@@ -303,13 +295,10 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
     },
 
     releaseWaiting() {
-      const kept = [...waiting];
-      const newest = kept.at(-1);
-      if (!newest) return;
-      waiting.clear();
-      const [turnId, { ended }] = newest;
+      const waited = waiting.take();
+      if (!waited) return;
+      const { turnId, segments, ended } = waited;
       const isReply = !deps.webSocketTurns.isOpened(turnId);
-      const segments = kept.flatMap(([, turn]) => turn.segments);
       // The rest of a turn still running joins this line; its render or its end closes it.
       if (isReply && !ended) {
         close();
