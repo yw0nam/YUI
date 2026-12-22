@@ -328,3 +328,53 @@ it("caps h1 at the 14px window title size and draws hr as a 1px solid hairline",
   expect(hrStyle.borderRightWidth).toBe("0px");
   expect(hrStyle.borderTopColor).toBe(getComputedStyle(head).borderBottomColor);
 });
+
+it("drives type sizes and radii from --yui-fs-* and --yui-radius-* tokens while keeping the 21px stat figure", async () => {
+  const report = await mountReport(
+    "<h2>Head</h2><h3>Sub</h3>" +
+      '<p>Body <small>note</small> <code>fn()</code> <span class="tag">ok</span></p>' +
+      "<pre>code</pre>" +
+      '<p class="muted">quiet</p>' +
+      "<table><tr><th>A</th></tr><tr><td>1</td></tr></table>" +
+      '<div class="stats"><div><strong>42</strong><small>n</small></div></div>' +
+      '<ol class="timeline"><li><time>09:00</time><div>hi</div></li></ol>' +
+      '<div class="bars"><div><span>a</span><i style="--v:50"></i><b>1</b></div></div>' +
+      '<div class="cols"><div><b>1</b><i style="--v:50"></i><span>a</span></div></div>',
+  );
+  const h2 = report.querySelector("h2")!;
+  expect(getComputedStyle(h2).fontSize).toBe("14px");
+
+  const rootStyle = document.documentElement.style;
+  const overrides: [string, string][] = [
+    ["--yui-fs-head", "16px"],
+    ["--yui-fs-body", "15px"],
+    ["--yui-fs-sub", "11px"],
+    ["--yui-radius-link", "5px"],
+    ["--yui-radius-pill", "12px"],
+  ];
+  try {
+    for (const [k, v] of overrides) rootStyle.setProperty(k, v);
+    expect(getComputedStyle(h2).fontSize).toBe("16px");
+    expect(getComputedStyle(report).fontSize).toBe("15px");
+    expect(getComputedStyle(report.querySelector("h3")!).fontSize).toBe("15px");
+    for (const sel of [
+      "pre",
+      "small",
+      "code",
+      "table",
+      ".timeline time",
+      ".bars",
+      ".cols",
+      ".tag",
+      ".muted",
+    ]) {
+      expect(getComputedStyle(report.querySelector(sel)!).fontSize).toBe("11px");
+    }
+    expect(getComputedStyle(report.querySelector("code")!).borderTopLeftRadius).toBe("5px");
+    expect(getComputedStyle(report.querySelector(".bars i")!).borderTopLeftRadius).toBe("5px");
+    expect(getComputedStyle(report.querySelector(".tag")!).borderTopLeftRadius).toBe("12px");
+    expect(getComputedStyle(report.querySelector(".stats strong")!).fontSize).toBe("21px");
+  } finally {
+    for (const [k] of overrides) rootStyle.removeProperty(k);
+  }
+});
