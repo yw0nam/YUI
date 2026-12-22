@@ -93,8 +93,7 @@ import { wirePeek } from "./stage/wire-summon";
 import { wireWindowGeometry } from "./stage/wire-window-geometry";
 import { type TurnCoreCollaborators, type TurnCorePhase1, wireTurnCore } from "./turn/turn-core";
 import type { VocabularyWiring } from "./turn/vocabulary/wire-vocabulary";
-import { wireSynthFailureNotice } from "./turn/voice/wire-synth-failure-notice";
-import { wireTtsUnreachableNotice } from "./turn/voice/wire-tts-unreachable-notice";
+import { wireVoiceNotices } from "./turn/voice/wire-voice-notices";
 import type { VoicePipeline } from "./turn/voice/wire-voice-pipeline";
 import { wireCard } from "./turn/wire-card";
 import { wireFirstConversation } from "./turn/wire-first-conversation";
@@ -752,28 +751,15 @@ const realFactories: ConfiguredBootstrapFactories = {
         submitGuide: phase1.userInput.submitGuide,
       }).dispose,
     );
-    register(
-      wireSynthFailureNotice({
-        onSynthFailure: voice.onSynthFailure,
-        onUtteranceEnd: voice.onUtteranceEnd,
-        surfaces,
-        openSettings: phase1.openSettings,
-        isUnifiedShown: () => phase1.unifiedShown.get(),
-        t,
-      }).dispose,
-    );
-    register(
-      wireTtsUnreachableNotice({
-        onTtsReach: voice.onTtsReach,
-        onUtteranceStart: voice.onUtteranceStart,
-        onUtteranceEnd: voice.onUtteranceEnd,
-        reconnect: voice.reconnectTts,
-        surfaces,
-        turnNotice: phase1.turnNotice,
-        isUnifiedShown: () => phase1.unifiedShown.get(),
-        t,
-      }).dispose,
-    );
+    wireVoiceNotices({
+      voice,
+      surfaces,
+      openSettings: phase1.openSettings,
+      turnNotice: phase1.turnNotice,
+      isUnifiedShown: () => phase1.unifiedShown.get(),
+      t,
+      register,
+    });
     register(voice.onSentenceStart(() => phase1.ambient.trigger("sentence_start")));
 
     return {
