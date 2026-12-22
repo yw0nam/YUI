@@ -1,9 +1,7 @@
 /** The Focus goal line: one optional text field in the pills' material. */
 
+import { GOAL_MAX_CHARS } from "../../../settings/rest/rest-settings";
 import type { MenuItem } from "./items";
-
-/** The Rest record keeps no more of a goal than this. */
-const GOAL_MAX_CHARS = 120;
 
 interface GoalFieldProps {
   item: MenuItem;

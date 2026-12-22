@@ -30,7 +30,8 @@ export interface FocusBreak {
   endsAt: number;
 }
 
-const GOAL_MAX_CHARS = 120;
+/** The most characters a stored goal keeps. */
+export const GOAL_MAX_CHARS = 120;
 
 const isTime = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
