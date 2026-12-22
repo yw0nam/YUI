@@ -189,7 +189,7 @@ function wire(over: Partial<Parameters<typeof wireDispatcherSources>[0]> = {}) {
     getScreenConfig: () => SCREEN_CONFIG,
     pipelineBusy: { isBusy: () => false, subscribe: () => () => {} },
     pacer: fakePacer(),
-    hold: { held: () => false, subscribe: () => () => {} },
+    hold: { held: () => false, suspended: () => false, subscribe: () => () => {} },
     paceFactor: () => 1,
     onCharacterAddressed: (cb) => {
       onAddressed = cb;
@@ -351,6 +351,7 @@ describe("wireDispatcherSources", () => {
     const dnd = createFlagSettings(true);
     const hold = {
       held: () => dnd.get().enabled,
+      suspended: () => false,
       subscribe: (cb: () => void) => dnd.subscribe(cb),
     };
     const { result } = wire({ hold });

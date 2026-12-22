@@ -125,6 +125,7 @@ describe("createPreviousTurn — a failure after the turn already spoke", () => 
     slot.utteranceStart(identity);
     slot.utteranceEnd("interrupted", undefined, identity);
     slot.utteranceStart({ turn_id: "hermes-1", event_name: "backend" });
+    slot.utteranceStart({ turn_id: "hermes-2", event_name: "backend.time_sensitive" });
     slot.callFailed(spoken, "network_stall");
 
     expect(slot.get()).toEqual({

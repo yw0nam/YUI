@@ -6,7 +6,7 @@ import type {
   TriggerMeta,
   WaitedItem,
 } from "../../contract";
-import { BACKEND_EVENT_NAME } from "../../contract";
+import { isBackendLine } from "../../contract";
 import { oneLine } from "../../io/chat/one-line";
 import {
   CONTEXT_WORDING_FIELDS,
@@ -410,6 +410,6 @@ export function previousTurnHead(eventName: string): string {
   if (eventName.startsWith("relation.")) return "relation";
   if (eventName.startsWith("focus.")) return "focus";
   if (eventName.startsWith("proactive.")) return "proactive cue";
-  if (eventName === BACKEND_EVENT_NAME) return "backend";
+  if (isBackendLine(eventName)) return "backend";
   return oneLine(eventName);
 }

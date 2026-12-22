@@ -194,7 +194,7 @@ describe("backend_caller — B4 speech gate (speech_text only)", () => {
   ])("reports spoke text $spoke for $name", async ({ events, spoke }) => {
     script.events = events;
     await caller.call(turnOf(userEnv()));
-    expect(spokeText).toEqual([[1, spoke]]);
+    expect(spokeText.at(-1)).toEqual([1, spoke]);
   });
 });
 
@@ -254,7 +254,7 @@ describe("backend_caller — [SILENT] token and whitespace silence", () => {
       },
       { kind: "end" },
     ]);
-    expect(spokeText).toEqual([[1, true]]);
+    expect(spokeText.at(-1)).toEqual([1, true]);
   });
 
   it("a stream truncated mid-token at [SIL flushes it once, ends, spoke true", async () => {
@@ -270,7 +270,7 @@ describe("backend_caller — [SILENT] token and whitespace silence", () => {
       },
       { kind: "end" },
     ]);
-    expect(spokeText).toEqual([[1, true]]);
+    expect(spokeText.at(-1)).toEqual([1, true]);
   });
 
   it("a streamed [SILENT] with an express cue renders at completed — no delta, no end", async () => {

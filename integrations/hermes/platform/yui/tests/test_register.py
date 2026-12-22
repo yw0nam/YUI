@@ -41,6 +41,18 @@ def test_the_platform_hint_sends_long_independent_work_to_a_background_delegatio
     assert "background delegation" in hint
 
 
+def test_the_platform_hint_says_how_a_reminder_the_user_asked_for_is_marked(monkeypatch):
+    monkeypatch.setattr(tools, "_ctx", None)
+    monkeypatch.setattr(tools, "_declared", "")
+    ctx = FakeCtx()
+
+    register(ctx)
+
+    hint = ctx.platform["platform_hint"]
+    assert "[TIME_SENSITIVE]" in hint
+    assert 'wrap_response "off"' in hint
+
+
 def test_generate_express_is_offered_on_the_yui_platform_only(monkeypatch):
     monkeypatch.setattr(tools, "_ctx", None)
     monkeypatch.setattr(tools, "_declared", "")

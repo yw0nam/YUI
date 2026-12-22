@@ -27,6 +27,7 @@ import { wirePlayful } from "../features/playful";
 import type { RefusedShortcutBridge } from "../features/push-to-talk";
 import { wireRelationShift } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
+import { wireGotIt } from "../features/reminders";
 import { createLoginItem, wireLoginQuestion } from "../features/start-at-login";
 import {
   createScreenLock,
@@ -783,7 +784,6 @@ const realFactories: ConfiguredBootstrapFactories = {
       t,
       register,
     });
-    // After the voice notices, so her question's buttons win when one utterance's end brings both.
     register(
       wireNextBlock({
         bound: phase1.bound === true,
@@ -794,6 +794,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         log,
       }),
     );
+    register(wireGotIt({ voice, surfaces }));
     register(voice.onSentenceStart(() => phase1.ambient.trigger("sentence_start")));
 
     return {

@@ -170,21 +170,50 @@ describe("createRemoteSurfaces — the pet-side adapter", () => {
     expect(first).not.toHaveBeenCalled();
   });
 
-  it("sends an expiry, and drops actions meant for one line, which the message window cannot know", () => {
+  it("sends actions for one line only while that line is the one it sent, or the one an aside covers", () => {
+    const { pet, message } = pair();
+    const remote = createRemoteSurfaces(pet);
+    const sent: string[][] = [];
+    message.onSurface((op) => {
+      if (op.op === "speech-actions") sent.push(op.actions.map((action) => action.label));
+    });
+    const line = { turn_id: "t1", event_name: "backend.time_sensitive" };
+    // A turn can carry a reminder and its own reply.
+    const other = { turn_id: "t1", event_name: "user.text_submitted" };
+    const gotIt = vi.fn();
+    const show = (): void =>
+      remote.showSpeechActions([{ label: "Got it", onClick: gotIt }], { for: line });
+
+    remote.beginSpeech(line);
+    show();
+    remote.beginSpeech(undefined, { aside: true, parks: "new" });
+    show();
+    remote.restoreSpeech();
+    show();
+    // Another line's withdrawal leaves these buttons and their clicks alone.
+    remote.showSpeechActions([], { for: other });
+    message.emitControl({ op: "speech-action", index: 0 });
+    remote.hideSpeech();
+    show();
+    remote.beginSpeech(other);
+    show();
+    remote.showSpeechActions([], { for: other });
+
+    expect(sent).toEqual([["Got it"], ["Got it"], ["Got it"], []]);
+    expect(gotIt).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends an expiry with the actions it belongs to", () => {
     const { pet, message } = pair();
     const remote = createRemoteSurfaces(pet);
     const seen: MessageSurfaceOp[] = [];
     message.onSurface((op) => seen.push(op));
-    const first = vi.fn();
 
-    remote.showSpeechActions([{ label: "Reconnect", onClick: first }], { expiresMs: 60_000 });
-    remote.showSpeechActions([], { for: { turn_id: "t1", event_name: "focus.break_ended" } });
-    message.emitControl({ op: "speech-action", index: 0 });
+    remote.showSpeechActions([{ label: "Reconnect", onClick: () => {} }], { expiresMs: 60_000 });
 
     expect(seen).toEqual([
       { op: "speech-actions", actions: [{ label: "Reconnect" }], expiresMs: 60_000 },
     ]);
-    expect(first).toHaveBeenCalledTimes(1);
   });
 
   it("mirrors the input-open state reported by the message window", () => {

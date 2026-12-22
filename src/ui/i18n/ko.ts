@@ -237,6 +237,7 @@ const ko: Record<string, string> = {
   "character_menu.focus_start": "{n}분 집중 시작",
   "focus.another": "{n}분 더",
   "focus.not_now": "지금은 안 할래요",
+  "reminder.got_it": "확인",
   "character_menu.quiet_at": "조용히 · {time}",
   "character_menu.quiet": "조용히",
   "character_menu.resting_until": "{time}까지 쉬는 중",

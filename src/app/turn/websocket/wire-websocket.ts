@@ -4,6 +4,7 @@ import { createRenderTurn } from "../../../dispatcher/turn/render-turn";
 import type { TurnFeed } from "../../../dispatcher/turn/turn-feed";
 import type { TurnOutput } from "../../../dispatcher/turn/turn-output";
 import type { WebSocketTurns } from "../../../dispatcher/turn/websocket-turn";
+import type { EffectiveHold } from "../../../features/step-aside";
 import type { DelegationHistory } from "../../../io/bridge/delegations/delegation-history";
 import type { DelegationsStore } from "../../../io/bridge/delegations/delegations-store";
 import type { ChatHistoryEntry } from "../../../io/chat/conversation/chat-history-store";
@@ -72,6 +73,8 @@ export function wireWebSocketTransport(deps: {
   signalHistory?: { setSaid(turnId: string, text: string): void };
   /** Speech-gate sink keyed by the dispatcher's turn id; a backend-minted id names no such turn. */
   reportSpokeText: (turnId: number, spoke: boolean) => void;
+  /** Whether she is away or the screen is locked; a reminder that waited plays when that ends. */
+  hold: Pick<EffectiveHold, "suspended" | "subscribe">;
   /** The shared usage consumer — a `turn_end` frame's usage reaches it as a request's does. */
   onUsage: (usage: Usage) => void;
   log: Logger;
@@ -79,7 +82,7 @@ export function wireWebSocketTransport(deps: {
   // Local-status calls currently running, so a cut or lost connection retires their owner too.
   const activeCallTurns = new Map<string, string>();
 
-  /** Whether a frame of this turn plays; a cut or held one is logged and dropped. */
+  /** Whether a frame of this turn plays; one of a cut, held or waiting turn is logged and dropped. */
   function admitFrame(event: string, turnId: string, extra?: Record<string, unknown>): boolean {
     const admission = deps.webSocketTurns.admit(turnId);
     if (admission === "play") return true;
@@ -92,7 +95,7 @@ export function wireWebSocketTransport(deps: {
             dropped: "cut_turn",
             stopped_count: deps.webSocketTurns.cutCount(),
           }
-        : { turn_id: turnId, ...extra, dropped: "held" },
+        : { turn_id: turnId, ...extra, dropped: admission },
     );
     return false;
   }
@@ -133,9 +136,13 @@ export function wireWebSocketTransport(deps: {
     deps.socket.onRender((frame) => {
       // A dropped frame puts no reply in the message window, so its reasoning has nothing to sit
       // under: the cycle it was writing is abandoned, an earlier finished text is left alone.
-      if (renderTurn.render(frame))
+      const outcome = renderTurn.render(frame);
+      if (outcome === "replied")
         deps.turnFeed.replied(`websocket:turn:${frame.turn_id}`, frame.reasoning);
-      else deps.turnFeed.ended(`websocket:turn:${frame.turn_id}`);
+      else if (outcome === "dropped") deps.turnFeed.ended(`websocket:turn:${frame.turn_id}`);
+    }),
+    deps.hold.subscribe(() => {
+      if (!deps.hold.suspended()) renderTurn.releaseWaiting();
     }),
     deps.socket.onSpeech((frame) => renderTurn.stream(frame)),
     deps.socket.onTurnEnd((frame) => {

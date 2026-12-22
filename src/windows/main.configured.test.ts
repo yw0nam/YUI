@@ -313,3 +313,45 @@ it("asks the Character menu window to open when the stage is right-clicked", asy
     ]),
   );
 });
+
+it("shows Got it under a reminder the user asked for", async () => {
+  localStorage.setItem(
+    "yui.endpoints",
+    JSON.stringify({ chat_api: "websocket", chat_base_url: "http://127.0.0.1:4137" }),
+  );
+  const sockets: Pick<WebSocket, "onopen" | "onmessage">[] = [];
+  vi.stubGlobal(
+    "WebSocket",
+    class {
+      onopen = null;
+      onmessage = null;
+      constructor() {
+        sockets.push(this);
+      }
+      send() {}
+      close() {}
+    },
+  );
+  const push = (frame: object): void =>
+    sockets[0].onmessage?.call(
+      {} as WebSocket,
+      new MessageEvent("message", { data: JSON.stringify(frame) }),
+    );
+
+  await bootToReady();
+  await vi.waitFor(() => expect(sockets).toHaveLength(1));
+  sockets[0].onopen?.call({} as WebSocket, new Event("open"));
+  push({ type: "ready", chat_id: "yui-1" });
+  push({
+    type: "render",
+    turn_id: "r1",
+    source: "agent",
+    segments: [{ speech: "[TIME_SENSITIVE] It is 3." }],
+  });
+
+  await vi.waitFor(() =>
+    expect(
+      [...document.querySelectorAll(".yui-bubble__speech-action button")].map((b) => b.textContent),
+    ).toEqual(["Got it"]),
+  );
+});

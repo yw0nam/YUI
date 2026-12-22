@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * A reply the voice server could not speak offers Reconnect under its bubble once it ends, once per
  * outage.
@@ -8,19 +9,42 @@
 
 import { describe, expect, it, vi } from "vitest";
 import type { UtteranceIdentity } from "../../../contract";
-import type { SpeechAction } from "../../../io/bridge/message/message-remote";
 import { createTurnNotice } from "../../../ui/chips/turn-notice";
+import { createSurfaces, type Surfaces } from "../../../ui/surfaces/surfaces";
+import { noTool } from "../../../ui/surfaces/test-helpers";
 import { wireTtsUnreachableNotice } from "./wire-tts-unreachable-notice";
 
 const REPLY = { turn_id: "7", event_name: "user.text_submitted" };
 const GREETING = { turn_id: "1", event_name: "greeting" };
+const REMINDER = { turn_id: "8", event_name: "backend.time_sensitive" };
 const OFFER = "voice.unreachable_action";
 
-function setup() {
+/** Her routed bubble, with the line she says and the buttons it shows. */
+function realBubble() {
+  const surfaces = createSurfaces({ tool: noTool, mount: document.createElement("div") });
+  return {
+    surfaces,
+    say(identity: UtteranceIdentity): void {
+      surfaces.beginSpeech(identity);
+      surfaces.pushSpeech("It is 3.", identity);
+      surfaces.endSpeech();
+    },
+    buttons: () =>
+      [...surfaces.el.querySelectorAll(".yui-bubble__speech-action button")].map(
+        (button) => button.textContent,
+      ),
+  };
+}
+
+function setup(bubble?: Pick<Surfaces, "showSpeechActions">) {
   const reachListeners = new Set<(reach: "ok" | "unreachable") => void>();
   const startListeners = new Set<() => void>();
   const endListeners = new Set<(identity: UtteranceIdentity) => void>();
-  const surfaces = { showSpeechActions: vi.fn<(actions: readonly SpeechAction[]) => void>() };
+  const surfaces = {
+    showSpeechActions: vi.fn<Surfaces["showSpeechActions"]>((...args) =>
+      bubble?.showSpeechActions(...args),
+    ),
+  };
   let settle: (reached: boolean) => void = () => {};
   const reconnect = vi.fn(
     () =>
@@ -103,6 +127,34 @@ describe("wireTtsUnreachableNotice", () => {
     s.end(identity);
 
     expect(s.surfaces.showSpeechActions).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a reminder", "backend.time_sensitive"],
+    ["the question at a break's end", "focus.break_ended"],
+  ])("leaves the own buttons of %s alone, and offers at the next reply the server did not answer", (_l, event_name) => {
+    const s = setup();
+    s.reach("unreachable");
+    s.end({ turn_id: "9", event_name });
+    const atLine = s.labels();
+    s.reach("unreachable");
+    s.end(REPLY);
+
+    expect([atLine, s.labels()]).toEqual([[], [[OFFER]]]);
+  });
+
+  it("leaves the buttons of a reminder that took the bubble before the reply's end", () => {
+    const b = realBubble();
+    const s = setup(b.surfaces);
+    b.say(REPLY);
+    b.say(REMINDER);
+    b.surfaces.showSpeechActions([{ label: "Got it", onClick: () => {} }], { for: REMINDER });
+
+    s.reach("unreachable");
+    s.end(REPLY);
+
+    expect(b.buttons()).toEqual(["Got it"]);
+    b.surfaces.dispose();
   });
 
   it("shows nothing at a reply's end when an ok reach followed a prewarm's unreachable one", () => {

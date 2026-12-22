@@ -827,10 +827,17 @@ describe("speech action — of one line, for a time", () => {
     s.endSpeech({ defer: true });
     s.finishSpeech({ played: true, failed: false });
   };
+  const sayAside = (parks?: "new"): void => {
+    s.beginSpeech(undefined, { aside: true, ...(parks && { parks }) });
+    s.pushSpeech("Hmm.");
+    s.endSpeech({ defer: true });
+    s.finishSpeech({ played: true, failed: false });
+  };
   const labels = (): (string | null)[] =>
     [...mount.querySelectorAll(".yui-bubble__speech-action button")].map((b) => b.textContent);
   const isVisible = (): boolean =>
     mount.querySelector(".yui-bubble")!.classList.contains("is-visible");
+  const text = (): string | null => mount.querySelector(".yui-bubble__text")!.textContent;
 
   it("shows them for the line it holds, and in Voice only reveals no other line for them", () => {
     display = "voice_only";
@@ -860,6 +867,58 @@ describe("speech action — of one line, for a time", () => {
     expect([over, labels()]).toEqual([[], ["Another 25 min"]]);
   });
 
+  it.each([
+    ["a filler", undefined, "recede"],
+    ["an Ask card's line", "new", "recede"],
+    ["a filler kept until dismissed", undefined, "keep"],
+    ["a filler in Voice only", undefined, "voice_only"],
+  ] as const)("the line they are tied to comes back with them once %s is over", (_name, parks, mode) => {
+    display = mode;
+    say(LINE);
+    s.showSpeechActions(ASK, { for: LINE });
+    sayAside(parks);
+    const over = [text(), labels()];
+
+    vi.advanceTimersByTime(DWELL + 2000);
+
+    expect([over, [text(), labels(), isVisible()]]).toEqual([
+      ["Hmm.", []],
+      ["Shall we?", ["Another 25 min"], true],
+    ]);
+  });
+
+  it.each([
+    ["and they are back for the rest of it", 30_000, ["Another 25 min"]],
+    ["and they do not come back once it is out", 57_000, []],
+  ])("their time runs on while an aside covers them, %s", (_name, coveredAt, back) => {
+    say(LINE);
+    s.showSpeechActions(ASK, { for: LINE, expiresMs: 60_000 });
+    vi.advanceTimersByTime(coveredAt);
+    sayAside();
+    vi.advanceTimersByTime(DWELL + 100);
+    const after = labels();
+
+    vi.advanceTimersByTime(60_000 - coveredAt + 2000);
+
+    expect([after, labels(), isVisible()]).toEqual([back, [], false]);
+  });
+
+  it.each([
+    ["they are withdrawn", () => s.showSpeechActions([], { for: LINE })],
+    ["the user sends a message", () => s.quoteUser({ text: "hi", via: "text", images: 0 })],
+    ["her next line begins", () => say(OTHER)],
+    ["the bubble is closed", () => s.hideSpeech()],
+  ])("they do not come back when %s while an aside covers them", (_name, meanwhile) => {
+    say(LINE);
+    s.showSpeechActions(ASK, { for: LINE });
+    sayAside();
+    meanwhile();
+    s.settleQuote();
+    vi.advanceTimersByTime(DWELL + 100);
+
+    expect(labels()).toEqual([]);
+  });
+
   it("an empty list for a line drops only that line's, and leaves a dwell alone when none show", () => {
     say(OTHER);
     s.showSpeechActions(FIX);
@@ -869,6 +928,7 @@ describe("speech action — of one line, for a time", () => {
     s.showSpeechActions([], { for: OTHER });
     const dropped = labels();
     s.showSpeechActions([], { for: OTHER });
+    s.showSpeechActions([]);
     vi.advanceTimersByTime(DWELL + 2000);
 
     expect([kept, dropped, isVisible()]).toEqual([["Fix it"], [], false]);
@@ -1546,6 +1606,23 @@ describe("backlog — receded Backlog pill in compact (character-window) variant
       [false, true],
       [false, false],
     ]);
+  });
+
+  it.each([
+    ["caught while it recedes", DWELL + 100],
+    ["restored from the pill", DWELL + 900],
+  ])("a reply %s takes speech actions, and holds with them", (_name, ms) => {
+    vi.advanceTimersByTime(ms);
+    bubble().dispatchEvent(new Event("pointerenter"));
+
+    s.showSpeechActions([{ label: "Reconnect", onClick: () => {} }]);
+    bubble().dispatchEvent(new Event("pointerleave"));
+    vi.advanceTimersByTime(DWELL + 900);
+
+    expect([
+      mount.querySelector(".yui-bubble__speech-action button")?.textContent,
+      bubble().classList.contains("is-visible"),
+    ]).toEqual(["Reconnect", true]);
   });
 
   it.each([

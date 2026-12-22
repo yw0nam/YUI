@@ -591,6 +591,7 @@ describe("signals_source — delivery envelopes", () => {
       enabled?: () => boolean;
       busy?: ReturnType<typeof fakePipelineBusy>;
       urgentBusy?: ReturnType<typeof fakePipelineBusy>;
+      timeSensitiveBusy?: ReturnType<typeof fakePipelineBusy>;
     } = {},
   ) {
     const { bus, pushed } = fakeBus();
@@ -605,6 +606,7 @@ describe("signals_source — delivery envelopes", () => {
       isPipelineBusy: options.busy?.isPipelineBusy,
       isUrgentPipelineBusy: options.urgentBusy?.isPipelineBusy,
       subscribeUrgentPipelineBusy: options.urgentBusy?.subscribePipelineBusy,
+      isTimeSensitivePipelineBusy: options.timeSensitiveBusy?.isPipelineBusy,
     });
     return { src, pushed, emitIdle, emitInbox, onInbox };
   }
@@ -618,6 +620,7 @@ describe("signals_source — delivery envelopes", () => {
     ["out-of-range occurred_at", { ...ENVELOPE, occurred_at: 8.64e15 + 1 }],
     ["non-string label", { ...ENVELOPE, label: 7 }],
     ["immediate delivery", { ...ENVELOPE, delivery: "immediate" }],
+    ["unknown interruption_level", { ...ENVELOPE, interruption_level: "critical" }],
     ["null", null],
     ["absent", undefined],
   ])("%s envelope drops the group and warns once", async (_name, invalid) => {
@@ -747,6 +750,36 @@ describe("signals_source — delivery envelopes", () => {
         [{ envelope: { ...ENVELOPE, event_id: "x" }, items: [{ id: 1 }], plugin: "p" }],
       ],
     ]);
+  });
+
+  it("a waiting requested reminder replaces its same-id group in another buffer, and a later unmarked group replaces it", async () => {
+    const s = setup({ timeSensitiveBusy: fakePipelineBusy(true) });
+    await s.src.start();
+    const waiting = () => s.src.peek().map(({ envelope }) => envelope);
+    const marked = { ...ENVELOPE, interruption_level: "time-sensitive" };
+    s.emitInbox(batch([{ id: 1 }]));
+    s.emitInbox(batch([{ id: 2 }], 2, marked));
+    expect(waiting()).toEqual([marked]);
+    expect(s.src.drain()).toEqual([]);
+    expect(s.src.drainUrgent()).toEqual([]);
+
+    s.emitInbox(batch([{ id: 3 }], 3, { ...ENVELOPE, delivery: "urgent" }));
+    expect(waiting()).toEqual([{ ...ENVELOPE, delivery: "urgent" }]);
+  });
+
+  it("turning External signals off drops a waiting requested reminder without a plugin on the next tick", async () => {
+    let enabled = true;
+    const s = setup({ enabled: () => enabled, timeSensitiveBusy: fakePipelineBusy(true) });
+    await s.src.start();
+    const marked = { ...ENVELOPE, interruption_level: "time-sensitive" };
+    s.emitInbox(batch([{ id: 1 }], 1, marked));
+    s.emitInbox(fromPlugin(marked));
+    expect(s.src.drain()).toEqual([]);
+    expect(s.src.peek()).toHaveLength(2);
+
+    enabled = false;
+    s.emitIdle(idleTick(LOW_IDLE));
+    expect(s.src.peek()).toEqual([{ envelope: marked, items: [{ id: 1 }], plugin: "p" }]);
   });
 
   it("a same-id group from another plugin stays in its buffer while the same plugin's group is removed", async () => {

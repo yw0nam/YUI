@@ -1,6 +1,6 @@
 # Signals ingress
 
-External producers send signal groups to the loopback HTTP ingress with `POST /signals`, and a YUI-hosted MCP server sends them as an MCP notification. This page is the contract for both: the routes, the envelope fields, the two delivery classes, and the validation that accepts or refuses a request.
+External producers send signal groups to the loopback HTTP ingress with `POST /signals`, and a YUI-hosted MCP server sends them as an MCP notification. This page is the contract for both: the routes, the envelope fields, the two delivery classes, the requested reminder, and the validation that accepts or refuses a request.
 
 A backend author or agent reads it to build a producer the client accepts, and to know when the client turns a group into a turn.
 
@@ -16,8 +16,12 @@ flowchart TD
   G -->|"yes"| A["HTTP 200: batch emitted to the target window"]
   A --> V{"Envelope valid?"}
   V -->|"no, signals on"| X["Group dropped, one warning"]
+  V -->|"time-sensitive"| R{"Pipeline idle and she is not away?"}
+  R -->|"yes"| T["Turn"]
+  R -->|"no"| Q["Reminder buffer"]
+  Q --> T
   V -->|"urgent"| N{"User present and pipeline idle?"}
-  N -->|"yes"| T["Turn"]
+  N -->|"yes"| T
   N -->|"no"| U["Urgent buffer"]
   V -->|"batched"| B["Batch buffer, five-minute interval"]
   U --> T
@@ -38,6 +42,10 @@ sequenceDiagram
   C->>C: Validate the envelope
   alt the envelope is invalid
     C->>C: Drop the group and log one warning
+  else time-sensitive
+    C->>K: Fire at once when the pipeline is idle and she is not away
+    C->>B: Otherwise hold in the reminder buffer
+    B->>K: One turn for all that wait, on the idle edge, her return or an OS idle tick
   else urgent
     C->>K: Fire at once when present and idle
     C->>B: Otherwise hold in the urgent buffer
@@ -103,6 +111,7 @@ The listener is loopback-only and carries no authentication, so a local caller c
 | `source` | Non-empty string identifying the producer |
 | `event_type` | Non-empty string identifying the producer-defined event type |
 | `delivery` | Exactly `"urgent"` or `"batched"` |
+| `interruption_level` | Optional: exactly `"time-sensitive"`, for a [requested reminder](#requested-reminders); any other value makes the envelope invalid |
 | `event_id` | Non-empty opaque string |
 | `label` | Optional string: the producer's one-line origin |
 | `occurred_at` | Finite epoch-millisecond number in the inclusive range `-8.64e15` through `8.64e15`, representable as an ISO-8601 date |
@@ -113,7 +122,7 @@ There is no fallback timestamp.
 
 A group replaces a buffered group with the same `event_id` and the same sending plugin in the same buffer, at its position; a group without a plugin matches only another without one.
 
-A group with the same `event_id` from the same plugin waiting in the other buffer is removed; a group with the same `event_id` from another plugin, or from none, stays. A restored group is dropped when either buffer already holds its same-id group. A delivered group is not compared.
+A group with the same `event_id` from the same plugin waiting in another buffer is removed; a group with the same `event_id` from another plugin, or from none, stays. A restored group is dropped when any buffer already holds its same-id group. A delivered group is not compared.
 
 ### The label field
 
@@ -148,6 +157,44 @@ If those conditions are not met, the groups remain buffered without another time
 ::: tip
 A batched group that misses its deadline starts no second timer. It leaves on the next drain of the batch buffer.
 :::
+
+### Requested reminders
+
+`interruption_level: "time-sensitive"` marks a reminder the user asked for, such as "remind me at 3". Use it for nothing else: a briefing, news, or a check-in the agent thought of carries no mark.
+
+A marked group goes out whatever its `delivery`. A Focus, a Rest, an Active hours off span, the proactive gap and the hourly cap do not hold it, and it does not wait for the user to be present.
+
+It waits in its own buffer in these cases:
+
+- A call is in flight or speech plays. It leaves when the pipeline is idle.
+- She is stepped aside, a presentation runs, or the screen is locked. It leaves on her return.
+- The client could not start the turn. The next OS idle tick tries again.
+
+All marked groups that wait go out as one `signals.time_sensitive` turn, and no other group or waiting line rides it. No drain takes them.
+
+#### When it counts as said
+
+A reminder is sent again until she says it, or until the backend answers with silence: an empty reply or `[SILENT]` ends it too.
+
+Once her first words are out, it counts as said when:
+
+- Stop, a user message or a step aside cuts the turn. On WebSocket a barge-in cuts it too; on Chat Completions the reply runs on, muted, and shows in the bubble.
+- A Chat Completions reply goes quiet, or its stream ends without completing.
+- A WebSocket turn fails after a render or `speech` frame with words.
+
+It does not count as said when the connection breaks or the backend reports an error while a Chat Completions reply streams. She then says the whole reminder again, although the user may have heard its first sentences.
+
+#### When the backend is unreachable
+
+After a failed call the next attempt waits 30 seconds. The wait doubles with each further failure, up to 5 minutes, and any backend call that succeeds ends it. After the wait the reminder goes out at the next OS idle tick, when the pipeline goes idle, or together with a new reminder.
+
+When other turns fail repeatedly, the client starts no turn of its own except a [Focus end](client-context.md#when-the-backend-is-unreachable) and a reminder.
+
+A reminder's own failures do not count toward that, so a reminder the backend refuses keeps no other group and no cue from going out.
+
+Only a failure starts the wait. A reminder that comes back for another reason goes out at the next edge.
+
+A group that waits lives in memory only: quitting YUI loses it.
 
 ### Disabled signals
 
@@ -185,21 +232,21 @@ The five-group cap of the batch buffer can still push a held group out, and the 
 
 ### Groups that go back
 
-Groups go back to the front of their buffers, and the next urgent edge or drain delivers them, when:
+Groups go back to the front of their buffers, and the next edge or drain that serves the buffer delivers them, when:
 
 - a candidate that carries groups has to wait
 - a `signals.*` turn cannot go out now
-- the user's message cancels the turn that carries them
-- do-not-disturb, Step aside or the screen lock turns on while the turn waits for the turn lock
+- the user's message cancels the turn that carries them, except a requested reminder that [counts as said](#when-it-counts-as-said)
+- do-not-disturb, Step aside or the screen lock turns on while the turn waits for the turn lock; a requested reminder goes back for Step aside and the screen lock only
 - a guardrail debounce or a degraded backend drops the turn
 - the bus refuses the push
-- the call fails in transport or at the backend
+- the call fails in transport or at the backend, except a requested reminder that counts as said
 
 ### Buffer and rate limits
 
 Each buffer retains at most five groups and drops its oldest group on overflow.
 
-Urgent turns are capped by their own hourly rate limit, `rate_limit.urgent_max` (default 120), and they do not count toward the tier-2 cap.
+Urgent turns are capped by their own hourly rate limit, `rate_limit.urgent_max` (default 120), and they do not count toward the tier-2 cap. A requested reminder counts toward neither.
 
 ## From a plugin
 

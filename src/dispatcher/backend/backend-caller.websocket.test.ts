@@ -870,7 +870,7 @@ describe("backend_caller — WebSocket transport, the turn stays open", () => {
         source: "hermes",
         segments: [{ speech: "Too late." }],
       }),
-    ).toBe(false);
+    ).toBe("dropped");
     expect(transcript).toEqual([{ role: "user", text: "안녕", ts: expect.any(Number) }]);
   });
 });

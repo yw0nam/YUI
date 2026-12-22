@@ -148,6 +148,7 @@ function runWebSocket(frame: RenderFrame): Entry[] {
     },
     turnOutput,
     webSocketTurns: createWebSocketTurns(),
+    hold: { suspended: () => false, subscribe: () => () => {} },
     delegations: createDelegationsStore(),
     delegationHistory: { merge: () => {} },
     turnFeed: createTurnFeed({ onToolStatus: () => {}, reasoning: createReasoningStore() }),
