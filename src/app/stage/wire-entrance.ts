@@ -14,6 +14,7 @@ import type { EffectiveHold } from "../../features/step-aside";
 import { waitRefit } from "../../io/window/pet/page-refit";
 import { createLogger } from "../../logger";
 import type { Renderer } from "../../renderer";
+import type { FlagSettingsStore } from "../../settings/persisted-store";
 import type { wireLocomotion } from "./wire-locomotion";
 
 const log = createLogger("wire-entrance");
@@ -83,6 +84,27 @@ export function shouldAttemptEntrance(opts: {
   suspended: boolean;
 }): boolean {
   return opts.claimed && opts.enabled && !opts.reducedMotion && !opts.suspended;
+}
+
+/** Plans the launch Entrance: whether it runs, and the stage hidden until its first peek frame. */
+export function planEntrance(deps: {
+  claimed: boolean;
+  entranceSettings?: Pick<FlagSettingsStore, "get">;
+  hold: Pick<EffectiveHold, "suspended">;
+  stage?: { classList: Pick<DOMTokenList, "add" | "remove"> } | null;
+  register: (teardown: () => void) => void;
+}): boolean {
+  const willAttemptEntrance = shouldAttemptEntrance({
+    claimed: deps.claimed,
+    enabled: deps.entranceSettings?.get().enabled ?? true,
+    reducedMotion: prefersReducedMotion(),
+    suspended: deps.hold.suspended(),
+  });
+  if (willAttemptEntrance) {
+    deps.stage?.classList.add("is-entrance-hidden");
+    deps.register(() => deps.stage?.classList.remove("is-entrance-hidden"));
+  }
+  return willAttemptEntrance;
 }
 
 export function wireEntrance(deps: WireEntranceDeps): Entrance {

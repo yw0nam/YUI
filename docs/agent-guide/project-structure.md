@@ -43,7 +43,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       cross-window/                  # State the windows share
       dnd/                           # Do-not-disturb wiring: the root marker that holds the urgent chip's pulse, and the tray's Rest check
       tray/                          # System tray menu label sync with the active UI language
-      controls/                      # The pet window's summonable control surface
+      controls/                      # The pet window's status label, Threads chip, chip column, shortcuts, Character menu, help guide, the asks of its popped-out surfaces and of Developer Tools, and what main alone owns: the unified window, the tray and the presentation hold
       settings/                      # Selections and conversation state applied to the running app
       pet-windows/                   # Windows bound to one preset: the shared open list, their lifecycle, and the windows each one opens
       message/                       # The message window's wiring, and the character's name both windows' plates and backlogs show

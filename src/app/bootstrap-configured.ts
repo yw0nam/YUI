@@ -3,7 +3,7 @@ import {
   type CharacterAvailability,
   createCharacterAvailability,
 } from "../ambient/availability/character-availability";
-import { prefersReducedMotion, type Tier1Engine } from "../ambient/liveliness/tier1";
+import type { Tier1Engine } from "../ambient/liveliness/tier1";
 import type { Sitter } from "../ambient/locomotion/sitter";
 import { resolveUserFileSrcSync } from "../config/asset-url";
 import type { AppConfig } from "../config/load";
@@ -13,52 +13,28 @@ import type { BusEnvelope } from "../dispatcher/core/event-bus";
 import type { Guardrails } from "../dispatcher/core/guardrails";
 import type { Dispatcher } from "../dispatcher/dispatcher";
 import { createAddressedProducer } from "../features/addressed";
-import { wireArtifactWindow } from "../features/artifacts";
-import {
-  askRectBesidePet,
-  createAskBridge,
-  createAskWindowController,
-  createPluginRequest,
-  wireAskPerformance,
-  wirePetAskWindow,
-} from "../features/ask";
-import {
-  type CharacterMenuHost,
-  createCharacterMenuPorts,
-  quitApp,
-  wireCharacterMenu,
-} from "../features/character-menu";
+import { wireAskPerformance } from "../features/ask";
+import type { CharacterMenuHost } from "../features/character-menu";
 import type { Entrance } from "../features/entrance";
 import {
   createDropCue,
   createPetLocalAccessClient,
-  execEndMessage,
   type PetLocalAccessClient,
   wirePetFileDrop,
 } from "../features/local-access";
 import { wirePlayful } from "../features/playful";
-import {
-  createRefusedShortcut,
-  openMicOwnsMic,
-  type RefusedShortcutBridge,
-  wireShortcutSetting,
-} from "../features/push-to-talk";
-import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
+import type { RefusedShortcutBridge } from "../features/push-to-talk";
+import { wireRelationShift } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
-import { wireSignalChips } from "../features/signals";
 import {
-  createClickThroughTray,
-  createEffectiveHold,
   createScreenLock,
   createStepAsideClient,
   createSuspension,
   type EffectiveHold,
-  wireClickThrough,
-  wirePresentationHold,
 } from "../features/step-aside";
 import type { ThreadReactionDeps } from "../features/threads";
-import { threadEventId, wireThreadTurns } from "../features/threads";
-import { createUserTurnDone, wireUnifiedWindow } from "../features/unified";
+import { threadEventId } from "../features/threads";
+import { createUserTurnDone } from "../features/unified";
 import { onAvatarRpc, respondAvatarRpc } from "../io/bridge/inbox/avatar-rpc";
 import { bindMainPreset } from "../io/bridge/inbox/preset-ids";
 import type {
@@ -72,19 +48,15 @@ import { createMcpHost } from "../io/mcp-host/mcp-host";
 import { watchSkillCommands } from "../io/mcp-host/skill-commands";
 import type { ThreadsClient } from "../io/threads/threads-client";
 import { threadsWaitingProvider } from "../io/threads/threads-waiting";
-import { privacySettingsOpener } from "../io/window/capture/open-screen-settings";
 import type { ScreenCapturer } from "../io/window/capture/screen-source-provider";
 import { subscribeFileDrop } from "../io/window/file-drop/file-drop";
 import { createFrontmostTracker } from "../io/window/frontmost-tracker";
 import { createFootprintReader } from "../io/window/geometry/footprint";
 import { screenWindow } from "../io/window/geometry/tauri-frame-window";
-import { createUnifiedWindowController } from "../io/window/openers/unified-window";
-import { createCursorSource } from "../io/window/pet/cursor-source";
 import type { ShortcutBinding } from "../io/window/pet/shortcut-registry";
 import type { SummonHotkey } from "../io/window/pet/summon-hotkey";
 import { subscribeOsEvent } from "../io/window/tauri-listen";
 import { createLogger } from "../logger";
-import { mergeScreen } from "../settings/capture/screen-settings";
 import { createActiveMood } from "../settings/mood/active-mood";
 import type { ClickThroughSettings } from "../settings/panels/click-through-settings";
 import type { DelegationChipSettingsStore } from "../settings/panels/delegation-chip-settings";
@@ -94,45 +66,41 @@ import {
   readPresetList,
   readPresetName,
 } from "../settings/preset/active-preset";
-import { readOpenPresetIds, windowLabel } from "../settings/preset/pet-windows";
+import { readOpenPresetIds } from "../settings/preset/pet-windows";
 import { readRelationLines } from "../settings/relations/relation-lines";
 import { subscribeUserCloseness, userCloseness } from "../settings/relations/user-closeness";
 import type { UnifiedShown } from "../settings/unified/unified-shown";
-import { createUnifiedWindowSettings } from "../settings/unified/unified-window-settings";
 import { isMacOS, isTauri } from "../tauri-env";
 import type { TurnNoticeStore } from "../ui/chips/turn-notice";
 import { t } from "../ui/i18n";
-import { formatAccel } from "../ui/input/format-accel";
 import type { BubbleLook } from "../ui/message/speech-bubble";
 import { maybeShowFirstRunHint } from "../ui/notices/first-run-hint";
 import { wireIngressDeadNotice } from "../ui/notices/ingress-dead-notice";
-import { localAccessBlockedNotice } from "../ui/notices/local-access-blocked";
+import { wireMainOnly } from "./controls/wire-main-only";
+import { wirePetMenu } from "./controls/wire-pet-menu";
+import { wirePetShortcuts } from "./controls/wire-pet-shortcuts";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
-import { wireTrayDnd } from "./dnd/wire-tray-dnd";
-import { quickControlsConfigDefaults } from "./settings/config-defaults";
+import { wireSideWindows } from "./pet-windows/wire-side-windows";
 import { wireMotionCatalog } from "./settings/wire-motion-catalog";
-import { claimEntranceLaunch, shouldAttemptEntrance, wireEntrance } from "./stage/wire-entrance";
+import { createPetHold } from "./stage/pet-hold";
+import { claimEntranceLaunch, planEntrance, wireEntrance } from "./stage/wire-entrance";
 import { wireStageGestures } from "./stage/wire-gestures";
 import { wireLocomotion } from "./stage/wire-locomotion";
 import { wireMood } from "./stage/wire-mood";
+import { wirePetSenses } from "./stage/wire-pet-senses";
 import { wireSettingsVisit } from "./stage/wire-settings-visit";
-import { wireGaze, wireHitTest, wireReactionMarks } from "./stage/wire-stage";
-import { wireGlobalShortcuts, wirePeek } from "./stage/wire-summon";
+import { wirePeek } from "./stage/wire-summon";
 import { wireWindowGeometry } from "./stage/wire-window-geometry";
-import { wireTrayLabels } from "./tray/wire-tray-labels";
-import { createPetWindowTools } from "./turn/pet-window-tools";
 import { type TurnCoreCollaborators, type TurnCorePhase1, wireTurnCore } from "./turn/turn-core";
 import type { VocabularyWiring } from "./turn/vocabulary/wire-vocabulary";
-import { wireSynthFailureNotice } from "./turn/voice/wire-synth-failure-notice";
-import { wireTtsUnreachableNotice } from "./turn/voice/wire-tts-unreachable-notice";
+import { wireVoiceNotices } from "./turn/voice/wire-voice-notices";
 import type { VoicePipeline } from "./turn/voice/wire-voice-pipeline";
 import { wireCard } from "./turn/wire-card";
 import { wireFirstConversation } from "./turn/wire-first-conversation";
 import { wireGreeting } from "./turn/wire-greeting";
-import { wireDispatcherSources } from "./turn/wire-sources";
+import { wirePetSources } from "./turn/wire-pet-sources";
+import { wirePetTools } from "./turn/wire-pet-tools";
 import { wireStateReader } from "./turn/wire-state-reader";
-import { waitingItemsOf } from "./turn/wire-waiting";
-import { wireYuiRun } from "./turn/wire-yui-run";
 
 const log = createLogger("bootstrap");
 
@@ -268,15 +236,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       if (phase1.isDisposed()) throw new Error("bootstrap disposed during configured construction");
     };
     const {
-      proactiveSettings,
-      scheduleSettings,
       agentNotifySettings,
-      screenSettings,
-      screenKnobSettings,
-      presenceSettings,
-      gazeSettings,
-      reactionMarksSettings,
-      dominantHandSettings,
       climbSettings,
       fallSettings,
       entranceSettings,
@@ -322,56 +282,20 @@ const realFactories: ConfiguredBootstrapFactories = {
     const screenLock = createScreenLock();
     register(screenLock.dispose);
     await screenLock.ready;
-    const hold = createEffectiveHold({
-      rest: {
-        get: () => phase1.activeHours.dnd.get().enabled,
-        subscribe: (cb) =>
-          phase1.activeHours.dnd.subscribe(() => cb(phase1.activeHours.dnd.get().enabled)),
-      },
-      away: { get: stepAside.get, subscribe: stepAside.subscribe },
-      lock: { get: screenLock.get, subscribe: screenLock.subscribe },
+    const { hold, away } = createPetHold({
+      activeHours: phase1.activeHours,
+      stepAside,
+      screenLock,
     });
-    const askBridge = createAskBridge(undefined, { windowKind: "pet" });
-    register(askBridge.dispose);
-    const askWindow = createAskWindowController({
-      presetId: phase1.bound ? presetIdForWindow() : null,
-      rect: askRectBesidePet,
-      bridge: askBridge,
-      away: {
-        get: stepAside.isAway,
-        subscribe: (cb) => stepAside.subscribe(() => cb(stepAside.isAway())),
-      },
-    });
-    register(askWindow.dispose);
     // Her Ask performance reads the voice pipeline and the stage, so it is wired below, once they exist.
-    const asks = wirePetAskWindow({
+    const { askWindow, asks, artifactWindow } = wireSideWindows({
+      bound: phase1.bound,
       surfaces,
-      bridge: askBridge,
-      window: askWindow,
       name: phase1.menuHost.name,
+      away,
+      onSessionReset: phase1.onSessionReset,
+      register,
     });
-    register(asks.dispose);
-    const artifactWindow = wireArtifactWindow({
-      presetId: phase1.bound ? presetIdForWindow() : null,
-      chipMount: surfaces.askChipSlot,
-      openUrl: async (raw) => {
-        const parsed = new URL(raw);
-        if (parsed.protocol !== "https:") return;
-        const { invoke } = await import("@tauri-apps/api/core");
-        await invoke("plugin:opener|open_url", { url: parsed.toString() });
-      },
-      avoid: async () => {
-        if (!askWindow.isOpen()) return null;
-        const rect = await askRectBesidePet(1);
-        return { side: rect.side, rect: { x: rect.x, width: rect.width } };
-      },
-      away: {
-        get: stepAside.isAway,
-        subscribe: (cb) => stepAside.subscribe(() => cb(stepAside.isAway())),
-      },
-    });
-    register(artifactWindow.dispose);
-    register(phase1.onSessionReset(() => artifactWindow.clearHistory()));
     const localAccess = createPetLocalAccessClient();
     // Main's tool commands act for the preset it binds here; a refused bind leaves them answering the refusal.
     if (isTauri() && phase1.bound !== true) {
@@ -434,53 +358,26 @@ const realFactories: ConfiguredBootstrapFactories = {
       footprint,
       floorTolerancePx: () => config.get().avatar.walk.floor_tolerance_px,
     });
-    const petTools = createPetWindowTools({
+    const petTools = wirePetTools({
       bound: phase1.bound === true,
       footprint,
       floorTolerancePx: () => config.get().avatar.walk.floor_tolerance_px,
-      screen: {
-        allowRequests: () => settings.screenshotSettings.get().allowRequests,
-        capturer: phase1.screenCapturer,
-      },
-      relationsEnabled: () => settings.relationsSwitch.get().enabled,
+      settings,
+      screenCapturer: phase1.screenCapturer,
       relations: phase1.conversation.relationsStore,
       mood: phase1.conversation.moodStore,
-      moodEnabled: () => settings.moodSwitch.get().enabled,
       targets: relations.targets,
       recordAddressed: addressed.record,
       mcpHost,
       threads: phase1.threads,
-      requestPlugin: createPluginRequest({
-        asks,
-        name: phase1.menuHost.name,
-      }),
-      run: wireYuiRun({
-        stores: settings,
-        asks,
-        name: phase1.menuHost.name,
-        state: stateReader.reader,
-        vrm: phase1.vrm,
-        speaker: phase1.speaker,
-        runAsAgent: playful.runSuppressed,
-      }),
-      localAccess: {
-        client: localAccess,
-        asks,
-        characterName: phase1.menuHost.name,
-        onOsPermissionDenied: () => {
-          phase1.turnNotice.show(
-            localAccessBlockedNotice(
-              privacySettingsOpener("files", { tauri: isTauri(), mac: isMacOS() }),
-            ),
-          );
-        },
-        onAccessTimedOut: () => {
-          phase1.turnNotice.show({ message: t("local_access.timed_out") });
-        },
-        onExecEnded: (end) => {
-          phase1.turnNotice.show({ message: execEndMessage(end) });
-        },
-      },
+      asks,
+      name: phase1.menuHost.name,
+      state: stateReader.reader,
+      vrm: phase1.vrm,
+      speaker: phase1.speaker,
+      runAsAgent: playful.runSuppressed,
+      localAccess,
+      turnNotice: phase1.turnNotice,
       artifactTool: artifactWindow.tool,
     });
     const card = wireCard({
@@ -499,16 +396,13 @@ const realFactories: ConfiguredBootstrapFactories = {
     const entranceClaimed =
       isTauri() && phase1.bound !== true ? await claimEntranceLaunch() : false;
     ensureActive();
-    const willAttemptEntrance = shouldAttemptEntrance({
+    const willAttemptEntrance = planEntrance({
       claimed: entranceClaimed,
-      enabled: entranceSettings?.get().enabled ?? true,
-      reducedMotion: prefersReducedMotion(),
-      suspended: hold.suspended(),
+      entranceSettings,
+      hold,
+      stage,
+      register,
     });
-    if (willAttemptEntrance) {
-      stage?.classList.add("is-entrance-hidden");
-      register(() => stage?.classList.remove("is-entrance-hidden"));
-    }
     const closenessStores = {
       relations: phase1.conversation.relationsStore,
       relationsSwitch: settings.relationsSwitch,
@@ -595,92 +489,41 @@ const realFactories: ConfiguredBootstrapFactories = {
 
     const peekState = await wirePeek({ bus, register, ensureActive });
     if (peekState) core.setPeek(peekState);
+    const peek = {
+      active: () => peekState?.active() ?? false,
+      exit: () => peekState?.exit() ?? Promise.resolve(),
+    };
 
     core.start();
-    const signalChips = wireSignalChips({
+    const { signalChips, proactiveSource, signalsSource, drainSignals } = wirePetSources({
       mount: surfaces.chipColumn,
       signalHistory: phase1.conversation.signalHistoryStore,
-      register,
-    });
-    const {
-      proactiveSource,
-      scheduleSource,
-      signalsSource,
-      milestoneSource,
-      screenSource,
-      addressedSource,
-      routedUserSource,
-      drainSignals,
-    } = wireDispatcherSources({
       bus,
-      presenceSettings,
-      proactiveSettings,
-      scheduleSettings,
-      agentNotifySettings,
-      screenSettings,
-      lastTogetherSettings,
-      getScreenConfig: () => mergeScreen(config.get().screen, screenKnobSettings.get()),
-      pipelineBusy: {
-        isBusy: dispatcher.isPipelineBusy,
-        subscribe: dispatcher.subscribePipelineBusy,
-      },
+      config,
+      settings,
+      dispatcher,
       pacer,
       hold,
       paceFactor: phase1.activeHours.paceFactor,
       onCharacterAddressed: phase1.onCharacterAddressed,
       onUserTurnRouted: phase1.onUserTurnRouted,
-      submitUser: core.submitUser,
-      selfPresetId: presetIdForWindow(),
-      onSignalArrival: signalChips.onArrival,
+      core,
+      petTools,
+      threads: phase1.threads,
       candidates: phase1.candidates,
+      register,
     });
-    core.setSources({ signals: signalsSource, schedule: scheduleSource });
-    petTools.setWaiting(() => waitingItemsOf({ dispatcher, signals: signalsSource }));
-    core.setProactiveSource(proactiveSource);
-    register(proactiveSource.stop);
-    register(scheduleSource.stop);
-    register(signalsSource.stop);
-    register(
-      wireThreadTurns({
-        threads: phase1.threads,
-        level: () => settings.threadTurnsSettings.get().level,
-        offer: signalsSource.offer,
-        withdraw: signalsSource.withdraw,
-      }),
-    );
-    register(milestoneSource.stop);
-    register(screenSource.stop);
-    register(addressedSource.stop);
-    register(routedUserSource.stop);
-    const cursor = createCursorSource({
-      getIntervalMs: () => config.get().avatar.hit_test.poll_interval_ms,
-    });
-    const hitTest = wireHitTest({
-      root,
-      renderer,
-      cursor,
-      getConfig: () => config.get().avatar.hit_test,
-      passthrough: phase1.clickThroughSettings.get().enabled,
-    });
-    register(hitTest.stop);
-    register(
-      wireClickThrough({
-        store: phase1.clickThroughSettings,
-        hitTest,
-        tray: createClickThroughTray(),
-      }),
-    );
-    const gaze = wireGaze({ renderer, gazeSettings, cursor, register });
-    wireReactionMarks({ renderer, reactionMarksSettings, dominantHandSettings, register });
-    const shiftStaging = wireShiftStaging({
+    const { hitTest, gaze } = wirePetSenses({
+      config,
       root,
       stage,
       overlay: surfaces.el,
       renderer,
-      relationsSwitch: settings.relationsSwitch,
+      clickThroughSettings: phase1.clickThroughSettings,
+      settings,
+      relationShift,
       register,
     });
-    relationShift.setStaging(shiftStaging);
 
     // The saved geometry applies before the faller places the window.
     const windowGeometry = await wireWindowGeometry({ register });
@@ -693,7 +536,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       getConfig: () => config.get(),
       dispatcher,
       hitTest,
-      peekActive: () => peekState?.active() ?? false,
+      peekActive: peek.active,
       fallSettings,
       climbSettings,
       // The perch and climb loops start behind async imports, so this reads the const below.
@@ -718,7 +561,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       outstandingSpeech: () => voice.speechPlayback.hasOutstandingSpeech(),
       posture: () => dispatcher.getPosture().state,
       perched: () => renderer.isPerched(),
-      peeking: () => peekState?.active() ?? false,
+      peeking: peek.active,
     });
     core.setStrolling(locomotion.walker);
     core.setAvailability(availability);
@@ -753,10 +596,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       emitSettingsStageAsk: phase1.emitSettingsStageAsk,
       bridgeListening: phase1.bridgeListening,
       locomotion,
-      peek: {
-        active: () => peekState?.active() ?? false,
-        exit: () => peekState?.exit() ?? Promise.resolve(),
-      },
+      peek,
       availability,
       isEntranceRunning: () => entrance?.isRunning() ?? false,
       renderer,
@@ -801,87 +641,38 @@ const realFactories: ConfiguredBootstrapFactories = {
     asks.setPerformance(askPerformance);
     register(askPerformance.dispose);
 
-    const refusedShortcut = createRefusedShortcut();
-    const { summonHotkey, pushToTalk } = wireGlobalShortcuts({
+    const { summonHotkey, pushToTalk } = wirePetShortcuts({
       bound: phase1.bound,
       surfaces,
       bus,
       resume: stepAside.resume,
-      peek: {
-        active: () => peekState?.active() ?? false,
-        exit: () => peekState?.exit() ?? Promise.resolve(),
-      },
+      peek,
       summonAccelerator: cfg.hotkeys.summon_global,
       isInputBlocked: () => entrance?.isRunning() ?? false,
-      onSummonRegisterFailed: (accelerator) => {
-        surfaces.beginSpeech();
-        surfaces.pushSpeech(t("hotkey.register_failed", { accelerator }));
-        surfaces.endSpeech();
-      },
-      pushToTalk: {
-        getEndpoints: phase1.getEndpoints,
-        getSttApiKey: () => config.secrets.get(STT_API_KEY_SECRET),
-        openMicActive: () => openMicOwnsMic(phase1.voiceInputStatus.get().state),
-        submit: (text) => {
-          core.submitVoice(text);
-          proactiveSource.noteInteraction();
-        },
-        bargeIn: () => core.bargeIn(),
-        onMicError: (code) => {
-          phase1.turnNotice.show({ message: t(`voice.error.${code}`) });
-        },
-        onTranscribeFailed: () => {
-          phase1.turnNotice.show({
-            message: t("push_to_talk.stt_failed"),
-            action: {
-              label: t("push_to_talk.open_listening"),
-              onClick: () => phase1.openSettings("listening"),
-            },
-          });
-        },
-        onHeld: (held) => core.voice.setPushToTalkHeld(held),
-        onRegisterFailed: (accelerator) => {
-          surfaces.beginSpeech();
-          surfaces.pushSpeech(
-            t("hotkey.push_to_talk_register_failed", {
-              accelerator: formatAccel(accelerator, isMacOS()),
-            }),
-          );
-          surfaces.endSpeech();
-        },
-        refused: refusedShortcut,
-      },
+      getEndpoints: phase1.getEndpoints,
+      getSttApiKey: () => config.secrets.get(STT_API_KEY_SECRET),
+      voiceInputStatus: phase1.voiceInputStatus,
+      core,
+      proactiveSource,
+      turnNotice: phase1.turnNotice,
+      openSettings: phase1.openSettings,
       log,
+      pushToTalkSettings: settings.pushToTalkSettings,
+      getPushToTalk: phase1.getPushToTalk,
+      bridge: phase1.pushToTalkBridge,
+      register,
     });
-    register(() => void summonHotkey.dispose());
-    register(() => void pushToTalk.dispose());
-    register(
-      wireShortcutSetting({
-        bound: phase1.bound,
-        store: settings.pushToTalkSettings,
-        getPushToTalk: phase1.getPushToTalk,
-        shortcut: pushToTalk,
-        refused: refusedShortcut,
-        bridge: phase1.pushToTalkBridge,
-      }),
-    );
     // Main alone owns the unified chat window and the tray; a bound pet window never touches them.
     if (phase1.bound !== true) {
-      register(
-        wireUnifiedWindow({
-          shown: phase1.unifiedShown,
-          window: createUnifiedWindowController(createUnifiedWindowSettings()),
-        }),
-      );
-      register(wireTrayDnd({ rest: phase1.activeHours, restSettings: settings.restSettings, log }));
-      register(wireTrayLabels({ log }));
-      register(
-        wirePresentationHold({
-          client: stepAside,
-          setting: settings.stepAsidePresentationsSettings,
-          log,
-        }),
-      );
+      wireMainOnly({
+        register,
+        unifiedShown: phase1.unifiedShown,
+        activeHours: phase1.activeHours,
+        restSettings: settings.restSettings,
+        stepAside,
+        stepAsidePresentationsSettings: settings.stepAsidePresentationsSettings,
+        log,
+      });
     }
     // Every pet window marks its root: do-not-disturb stills the urgent chip pulse.
     register(wireDndRoot({ dnd: phase1.activeHours.dnd, root: document.documentElement }));
@@ -922,52 +713,32 @@ const realFactories: ConfiguredBootstrapFactories = {
       speak: voice.turnOutput.speak,
     });
     register(greeting.dispose);
-    const { boundId } = phase1.menuHost;
-    const menuWindow =
-      boundId === null
-        ? ({ label: "main", kind: "main" } as const)
-        : ({ label: windowLabel("pet", boundId), kind: "bound" } as const);
-    register(
-      wireCharacterMenu({
-        stage,
-        overlay: surfaces.el,
-        ...menuWindow,
-        name: phase1.menuHost.name,
-        renderer,
-        locomotion,
-        hitTest: () => config.get().avatar.hit_test,
-        bridge: phase1.characterMenu,
-        isTauri,
-        onResisted: playful.handleResisted,
-        subscribeRest: phase1.activeHours.subscribeRest,
-        subscribeAttitude: relationShift.subscribeShown,
-        subscribeHold: playful.quitTake.subscribe,
-        onClosed: playful.quitTake.drop,
-        ports: createCharacterMenuPorts({
-          host: phase1.menuHost,
-          stores: settings,
-          rest: phase1.activeHours.rest,
-          stepAside: stepAside.stepAside,
-          clickThrough: phase1.clickThroughSettings,
-          attitude: relationShift.shown,
-          surfaces,
-          voiceInputStatus: phase1.voiceInputStatus,
-          openSettings: phase1.openSettings,
-          vrm: phase1.vrm,
-          speaker: phase1.speaker,
-          conversation: phase1.conversation,
-          getDefaultChatApi: quickControlsConfigDefaults(config).getDefaultChatApi,
-          webSocketClient: phase1.webSocketClient,
-          threads: phase1.threads,
-          stopTurn: () => void stopTurn(),
-          clearLocalAccess: () => localAccess.clearCaller(),
-          getResistibleActions: playful.getResistibleActions,
-          quitApp,
-          quitTake: playful.quitTake,
-          notice: phase1.turnNotice,
-        }),
-      }),
-    );
+    wirePetMenu({
+      register,
+      stage,
+      surfaces,
+      host: phase1.menuHost,
+      renderer,
+      locomotion,
+      config,
+      bridge: phase1.characterMenu,
+      activeHours: phase1.activeHours,
+      relationShift,
+      settings,
+      stepAside: stepAside.stepAside,
+      clickThrough: phase1.clickThroughSettings,
+      voiceInputStatus: phase1.voiceInputStatus,
+      openSettings: phase1.openSettings,
+      vrm: phase1.vrm,
+      speaker: phase1.speaker,
+      conversation: phase1.conversation,
+      webSocketClient: phase1.webSocketClient,
+      threads: phase1.threads,
+      stopTurn: () => void stopTurn(),
+      clearLocalAccess: () => localAccess.clearCaller(),
+      playful,
+      notice: phase1.turnNotice,
+    });
     register(
       wireFirstConversation({
         ...firstRunHint,
@@ -980,28 +751,15 @@ const realFactories: ConfiguredBootstrapFactories = {
         submitGuide: phase1.userInput.submitGuide,
       }).dispose,
     );
-    register(
-      wireSynthFailureNotice({
-        onSynthFailure: voice.onSynthFailure,
-        onUtteranceEnd: voice.onUtteranceEnd,
-        surfaces,
-        openSettings: phase1.openSettings,
-        isUnifiedShown: () => phase1.unifiedShown.get(),
-        t,
-      }).dispose,
-    );
-    register(
-      wireTtsUnreachableNotice({
-        onTtsReach: voice.onTtsReach,
-        onUtteranceStart: voice.onUtteranceStart,
-        onUtteranceEnd: voice.onUtteranceEnd,
-        reconnect: voice.reconnectTts,
-        surfaces,
-        turnNotice: phase1.turnNotice,
-        isUnifiedShown: () => phase1.unifiedShown.get(),
-        t,
-      }).dispose,
-    );
+    wireVoiceNotices({
+      voice,
+      surfaces,
+      openSettings: phase1.openSettings,
+      turnNotice: phase1.turnNotice,
+      isUnifiedShown: () => phase1.unifiedShown.get(),
+      t,
+      register,
+    });
     register(voice.onSentenceStart(() => phase1.ambient.trigger("sentence_start")));
 
     return {

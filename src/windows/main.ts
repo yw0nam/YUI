@@ -18,10 +18,16 @@ import { isMacOS, isTauri } from "../tauri-env";
 import { applyTextScale } from "../ui/theme/apply-text-scale";
 import { applyTheme } from "../ui/theme/apply-theme";
 import "../styles.css";
-import { createConfiguredBootstrap } from "../app/bootstrap-configured";
+import {
+  type ConfiguredBootstrapHandles,
+  createConfiguredBootstrap,
+} from "../app/bootstrap-configured";
+import { wireChipColumn } from "../app/controls/wire-chip-column";
 import { wireDevtoolsRequest } from "../app/controls/wire-devtools-request";
 import { wireHelpGuide } from "../app/controls/wire-help-guide";
 import { wirePetControls } from "../app/controls/wire-pet-controls";
+import { wirePetStatusLabel } from "../app/controls/wire-pet-status-label";
+import { wirePetThreads } from "../app/controls/wire-pet-threads";
 import { wireCrossWindowSync } from "../app/cross-window/wire-cross-window";
 import { wireSettingsReload } from "../app/cross-window/wire-window-sync";
 import { wireCspViolationLog } from "../app/csp-violation";
@@ -38,33 +44,25 @@ import { createStageRenderer } from "../app/stage/stage-renderer";
 import { wireInputAnchor } from "../app/stage/wire-pet-stage";
 import { createSessionResetAnnouncer } from "../app/turn/session-reset-announcer";
 import {
-  createDelegationChipMount,
-  messageWindowSuppression,
-} from "../app/turn/websocket/delegation-chip-mount";
-import {
   createWebSocketStores,
   publishWebSocketStores,
 } from "../app/turn/websocket/websocket-stores";
-import { wireReleaseNotice } from "../app/turn/websocket/wire-release-notice";
-import { wireWebSocketMode } from "../app/turn/websocket/wire-websocket";
+import { wirePetWebSocket } from "../app/turn/websocket/wire-pet-websocket";
 import { CHAT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../config/secrets";
 import { createCandidateRecorder } from "../dispatcher/backend/candidate-recorder";
-import { type BusEnvelope, createEventBus } from "../dispatcher/core/event-bus";
+import { createEventBus } from "../dispatcher/core/event-bus";
 import { createUserInputSource } from "../dispatcher/sources/user-input-source";
 import { createWindowActiveHours, wireFocusEnded } from "../features/active-hours";
 import { openCharacterMenuWindow } from "../features/character-menu";
 import { createAllCommandsWire } from "../features/local-access";
-import { createMainThreads, wireThreadReactions, wireThreadsChip } from "../features/threads";
+import { createMainThreads } from "../features/threads";
 import { appendRecord } from "../io/chat/record/turn-record-log";
-import { micSettingsOpener } from "../io/voice/open-mic-settings";
 import { privacySettingsOpener } from "../io/window/capture/open-screen-settings";
 import { resolveScreenCapturer } from "../io/window/capture/tauri-screen";
-import { listenCurrentWindowBlur } from "../io/window/current-window";
 import { createDevtoolsWindowOpener } from "../io/window/openers/devtools-window";
 import { createSettingsWindowOpener } from "../io/window/openers/settings-window";
 import { excludeOwnOriginFromCorsFetch } from "../io/window/own-origin-fetch";
 import { createLogger, initLogger } from "../logger";
-import { chatPresetOf } from "../settings/backend/chat-provider-presets";
 import {
   createClickThroughSettings,
   localStorageClickThroughStorage,
@@ -73,14 +71,10 @@ import { presetIdForWindow } from "../settings/preset/active-preset";
 import { readBoundPresetId } from "../settings/preset/bound-preset";
 import { windowLabel } from "../settings/preset/pet-windows";
 import { createUnifiedShown } from "../settings/unified/unified-shown";
-import { createStatusLabel } from "../ui/chips/status-label";
 import { createTurnNotice } from "../ui/chips/turn-notice";
 import { createVoiceInputStatus } from "../ui/chips/voice-input-status";
-import type { BubbleLook } from "../ui/message/speech-bubble";
 import { showBootError } from "../ui/notices/boot-error";
 import { screenBlockedNotice } from "../ui/notices/screen-blocked";
-import { attachChipColumn } from "../ui/surfaces/chip-column";
-import { wireChipColumnSide } from "../ui/surfaces/chip-column-side";
 import { attachSummonKey } from "../ui/surfaces/summon-key";
 import { wireMessageSurfaces } from "../ui/surfaces/wire";
 
@@ -169,22 +163,19 @@ async function bootstrap(): Promise<BootstrapHandle> {
   const allCommands = isTauri() ? createAllCommandsWire(presetIdForWindow()) : undefined;
   if (allCommands) register(allCommands.dispose);
   // Tool tells stay with the character in both window modes, so the status label backs the local surfaces.
-  const statusLabel = createStatusLabel({
+  const statusLabel = wirePetStatusLabel({
     mount: root,
-    settings: settingsStores.screenshotSettings,
-    screenSettings: settingsStores.screenSettings,
+    settings: settingsStores,
     voice: voiceInputStatus,
     rest: activeHours,
-    onEndRest: () => settingsStores.restSettings.end(),
-    onToggleVoice: () => voiceInputStatus.set("idle"),
     allCommands,
     clickThrough: clickThroughSettings,
+    // Read when called; the settings opener is created further down the window entry.
     onOpenSettings: (page) => openSettings(page),
-    onOpenMicSettings: micSettingsOpener({ tauri: isTauri(), mac: isMacOS() }),
     notice: turnNotice,
     info: releaseNotice,
+    register,
   });
-  register(() => statusLabel.dispose());
 
   // Cross-window settings sync is wired before VRM/speaker selection so those stores can broadcast
   // through the returned callback; the reload half is wired after those selections exist.
@@ -214,12 +205,8 @@ async function bootstrap(): Promise<BootstrapHandle> {
     boundId,
     agentSettings: settingsStores.agentSettings,
   });
-  // Replies show until the voice pipeline is configured (intended).
-  let readVoiceAvailable: () => boolean = () => false;
-  // Her next line begins in the cloud look until the configured bootstrap builds her look.
-  let readBubbleLook: () => BubbleLook = () => "cloud";
-  // The launch Entrance's state, read by the summon key once the configured bootstrap builds it.
-  let isEntranceRunning: () => boolean = () => false;
+  // Null until the configured bootstrap is built; its readers below fall back until then.
+  let handles: ConfiguredBootstrapHandles | null = null;
   const { surfaces, local, remote, getMode, subscribeMode } = wireMessageSurfaces({
     boundId,
     settingsBridge: windowBridge,
@@ -228,8 +215,10 @@ async function bootstrap(): Promise<BootstrapHandle> {
     mount: root,
     tool: statusLabel,
     bubbleDisplaySettings: settingsStores.bubbleDisplaySettings,
-    look: () => readBubbleLook(),
-    voiceAvailable: () => readVoiceAvailable(),
+    // Her next line begins in the cloud look until the configured bootstrap builds her look.
+    look: () => handles?.bubbleLook() ?? "cloud",
+    // Replies show until the voice pipeline is configured (intended).
+    voiceAvailable: () => handles?.voice.voiceAvailable() ?? false,
     messageWindowSettings: settingsStores.messageWindowSettings,
     shown: unifiedShown,
     register,
@@ -293,7 +282,6 @@ async function bootstrap(): Promise<BootstrapHandle> {
 
   // The bus and input source come first: the settings panel submits its help requests through them.
   // The bus is safe to create before config load: it only queues until the dispatcher starts popping.
-  let restoreSignals: ((env: BusEnvelope) => void) | null = null;
   const candidates = createCandidateRecorder({
     append: appendRecord,
     presetId: presetIdForWindow(),
@@ -304,7 +292,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       log.info("drop", { event_name: env.event_name, reason });
       // The other three reasons may carry an envelope that is not well-formed.
       if (reason === "capacity_overflow") candidates.end(env, "dropped", "bus_overflow");
-      restoreSignals?.(env);
+      handles?.restoreSignals(env);
     },
   });
   const userInput = createUserInputSource(bus);
@@ -326,9 +314,11 @@ async function bootstrap(): Promise<BootstrapHandle> {
   // event_bus → dispatcher → backend_caller → streamChat → backend → ControlEnvelope →
   // renderer.applyDirective. user.text_submitted drives this loop.
 
+  // The launch Entrance's state, read by the summon key once the configured bootstrap builds it.
   register(
     attachSummonKey(surfaces, {
-      isBlocked: () => stage.classList.contains("is-entrance-hidden") || isEntranceRunning(),
+      isBlocked: () =>
+        stage.classList.contains("is-entrance-hidden") || (handles?.isEntranceRunning() ?? false),
     }),
   );
 
@@ -411,10 +401,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       getPushToTalk: petConfig.getPushToTalk,
       isDisposed,
     });
-    restoreSignals = configured.restoreSignals;
-    readVoiceAvailable = configured.voice.voiceAvailable;
-    readBubbleLook = configured.bubbleLook;
-    isEntranceRunning = configured.isEntranceRunning;
+    handles = configured;
     register(configured.dispose);
     if (isDisposed()) return { dispose };
     help.bindInteraction(configured.noteInteraction);
@@ -424,71 +411,44 @@ async function bootstrap(): Promise<BootstrapHandle> {
       stopTurn: configured.stopTurn,
       windowTools: configured.windowTools,
     });
-    // After the signal chips, before the delegation chip.
-    const threadsChip = wireThreadsChip({
-      client: threads,
+    // The Threads chip mounts after the signal chips and before the delegation chip.
+    wirePetThreads({
+      threads,
       terminal,
       threadsWindow,
-      mount: surfaces.chipColumn,
-      collapsed: configured.chipFold,
-      isDndOn: () => configured.hold.held(),
+      chipColumn: surfaces.chipColumn,
+      chipFold: configured.chipFold,
+      hold: configured.hold,
+      availability: configured.availability,
+      speechPlayback: configured.voice.speechPlayback,
+      locomotion: configured.locomotion,
+      threadTurn: configured.threadTurn,
+      renderer,
+      settings: settingsStores,
+      config,
+      register,
     });
-    register(threadsChip.dispose);
-    register(
-      wireThreadReactions({
-        threads,
-        threadsWindow,
-        slotRect: threadsChip.slotRect,
-        chipTaps: threadsChip.onTap,
-        availability: configured.availability,
-        speechPlayback: configured.voice.speechPlayback,
-        locomotion: configured.locomotion,
-        renderer,
-        settings: settingsStores,
-        hold: configured.hold,
-        config,
-        threadTurn: configured.threadTurn,
-      }),
-    );
-    register(
-      wireWebSocketMode({
-        socket: webSocket.webSocketClient,
-        chip: createDelegationChipMount({
-          mount: surfaces.chipColumn,
-          collapsed: configured.chipFold,
-          store: webSocket.delegations,
-          webSocketState: webSocket.webSocketClient,
-          onOpenSettings: () => openSettings("conn"),
-          suppression: messageWindowSuppression({ getMode, subscribe: subscribeMode }),
-        }),
-        getEndpoints: petConfig.getEndpoints,
-        endpointsSettings: settingsStores.endpointsSettings,
-        chatKeySettings: settingsStores.chatKeySettings,
-      }),
-    );
-    if (!bound) {
-      register(
-        wireReleaseNotice({
-          socket: webSocket.webSocketClient,
-          appVersion: () => __APP_VERSION__,
-          presetName: (baseUrl) => chatPresetOf("websocket", baseUrl)?.name,
-          notice: releaseNotice,
-          openConnection: () => openSettings("conn"),
-        }),
-      );
-    }
-    register(
-      attachChipColumn(surfaces.el, {
-        statusLabel: statusLabel.el,
-        onWindowBlur: listenCurrentWindowBlur,
-      }),
-    );
-    register(
-      wireChipColumnSide({
-        column: surfaces.chipColumn,
-        hand: settingsStores.dominantHandSettings,
-      }),
-    );
+    wirePetWebSocket({
+      bound,
+      socket: webSocket.webSocketClient,
+      delegations: webSocket.delegations,
+      chipColumn: surfaces.chipColumn,
+      chipFold: configured.chipFold,
+      getMode,
+      subscribeMode,
+      getEndpoints: petConfig.getEndpoints,
+      settings: settingsStores,
+      releaseNotice,
+      openSettings,
+      register,
+    });
+    wireChipColumn({
+      root: surfaces.el,
+      column: surfaces.chipColumn,
+      statusLabelEl: statusLabel.el,
+      dominantHand: settingsStores.dominantHandSettings,
+      register,
+    });
     if (import.meta.env.DEV) {
       try {
         await wireDevGlobals({
