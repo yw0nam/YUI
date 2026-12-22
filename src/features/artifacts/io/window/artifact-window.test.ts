@@ -41,7 +41,7 @@ const hoisted = vi.hoisted(() => {
   ): FakeWin => {
     const win: FakeWin = {
       label,
-      shown: false,
+      shown: true,
       destroyed: false,
       frame,
       show: vi.fn(async () => {
@@ -72,8 +72,8 @@ const hoisted = vi.hoisted(() => {
         win.frame.y = pos.y;
       }),
       setSize: vi.fn(async (size: { width: number; height: number }) => {
-        // macOS setContentSize keeps the bottom edge, so the top moves by the height change.
-        win.frame.y += win.frame.height - size.height;
+        // macOS keeps a visible window's top and a hidden window's bottom.
+        if (!win.shown) win.frame.y += win.frame.height - size.height;
         win.frame.width = size.width;
         win.frame.height = size.height;
       }),
@@ -497,6 +497,7 @@ describe("createArtifactWindowController", () => {
     expect(artifactWin().frame).toEqual({ x: 532, y: 100, width: 436, height: 476 });
 
     hidden = true;
+    artifactWin().shown = false;
     for (const cb of [...awayListeners]) cb(true);
     const report = ctrl.show({
       artifact_id: "r",
@@ -522,9 +523,10 @@ describe("createArtifactWindowController", () => {
   });
 
   it.each([
-    ["she has moved since", true],
-    ["nothing has noticed the drag yet", false],
-  ])("keeps a dragged window's top-left when the new kind is taller and %s", async (_name, petMoves) => {
+    ["she has moved since", true, true],
+    ["nothing has noticed the drag yet", false, true],
+    ["the window is hidden", false, false],
+  ])("keeps a dragged window's top-left when the new kind is taller and %s", async (_name, petMoves, visible) => {
     const b = makeBridge();
     const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
     const ctrl = createArtifactWindowController({
@@ -542,6 +544,7 @@ describe("createArtifactWindowController", () => {
     await first;
     artifactWin().frame.x = 300;
     artifactWin().frame.y = 150;
+    artifactWin().shown = visible;
     if (petMoves) for (const cb of [...hoisted.state.moveListeners]) cb();
     await vi.advanceTimersByTimeAsync(0);
     expect(artifactWin().frame).toEqual({ x: 300, y: 150, width: 436, height: 476 });
