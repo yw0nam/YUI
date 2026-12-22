@@ -395,7 +395,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     if (state === "degraded") setState("running");
   }
 
-  /** Backend call failure (excluding superseded_by_user): enter degraded on reaching the threshold. */
+  /** Backend call failure (excluding superseded_by_user, and a requested reminder, whose retry has its own wait): enter degraded on reaching the threshold. */
   function noteCallFailure(): void {
     consecutiveFailures += 1;
     if (consecutiveFailures >= DEGRADED_FAILURE_THRESHOLD && state === "running") {
@@ -542,7 +542,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         dropFailed(outcome);
         deps.onTurnFailed?.(turn, outcome);
         // A skill turn too large to send never reached the backend.
-        if (outcome !== "skill_too_large") noteCallFailure();
+        if (outcome !== "skill_too_large" && !isReminderTurn(env)) noteCallFailure();
         const source = userTurnSourceOf(env);
         if (source) deps.onUserTurnFailed?.(outcome, source, errorDetail);
         if (!abort.signal.aborted) endMembers("dropped", outcome);
@@ -552,7 +552,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         log.error("backend_call.unexpected_error", { error: String(err) });
         dropFailed("network_drop");
         deps.onTurnFailed?.(turn, "network_drop");
-        noteCallFailure();
+        if (!isReminderTurn(env)) noteCallFailure();
         const source = userTurnSourceOf(env);
         if (source) deps.onUserTurnFailed?.("network_drop", source, errorDetail);
         if (!abort.signal.aborted) endMembers("dropped", "network_drop");

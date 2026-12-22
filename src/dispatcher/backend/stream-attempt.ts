@@ -83,8 +83,8 @@ export function createStreamAttempt(
       if (!streamedAny) deps.reportSpokeText?.(turn.id, true);
       streamedAny = true;
     };
-    // A failure takes the line away, so it no longer counts as spoken.
-    const dropLine = (): void => {
+    // A broken connection cuts the line short, so it no longer counts as spoken.
+    const breakLine = (): void => {
       if (!streamedAny) return;
       deps.turnOutput?.abort();
       deps.reportSpokeText?.(turn.id, false);
@@ -159,7 +159,7 @@ export function createStreamAttempt(
       if (externalSignal?.aborted) {
         return { kind: "drop", outcome: "superseded_by_user" };
       }
-      dropLine();
+      breakLine();
       log.warn("network_drop", { stage: "stream_threw", error: String(err) });
       return { kind: "drop", outcome: "network_drop" };
     }
@@ -171,8 +171,8 @@ export function createStreamAttempt(
     }
 
     if (stallStage) {
-      // Nothing landed inside the budget for this phase — stalled.
-      dropLine();
+      // Nothing landed inside the budget for this phase — stalled; the words so far were heard.
+      if (streamedAny) deps.turnOutput?.abort();
       log.warn("network_stall", {
         stage: stallStage,
         idle_ms:
@@ -183,7 +183,7 @@ export function createStreamAttempt(
 
     if (streamError !== undefined) {
       // If delta arrived, clean up speech bubble/audio — prevent getting stuck forever without next turn.
-      dropLine();
+      breakLine();
       // Distinguish auth-ish (401/403) status as http_4xx_drop — keep other 4xx/5xx/no-status as network_drop.
       if (streamErrorStatus === 401 || streamErrorStatus === 403) {
         log.warn("http_4xx_drop", {
@@ -204,7 +204,7 @@ export function createStreamAttempt(
     if (!envelope) {
       // No completed received = broken/empty response.
       // If delta arrived, clean up speech bubble/audio — a half-spoken turn would otherwise stay open.
-      dropLine();
+      if (streamedAny) deps.turnOutput?.abort();
       log.warn("parse_error", { event_name: turn.trigger.event_name });
       return { kind: "drop", outcome: "parse_error" };
     }
