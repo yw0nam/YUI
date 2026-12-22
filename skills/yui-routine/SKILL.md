@@ -232,7 +232,7 @@ such as `<workspace>/yui-meetings.json`.
    ```
 
    `say` is your sentence, in the user's language. The job has nothing to tell, so its final
-   text is `[SILENT]`.
+   text is `[SILENT]`. When the calendar cannot be read, leave the plan as it is.
 2. **The reminder job** runs a command every minute with no model call, and the scheduler
    delivers what it prints to the YUI chat, with no header:
 
@@ -243,9 +243,14 @@ such as `<workspace>/yui-meetings.json`.
    It prints `[TIME_SENSITIVE]` and the sentence once per meeting, from five minutes before the
    start. At any other minute it prints nothing, and nothing is delivered.
 
+Both jobs name the two paths in full, because a scheduled job may not have your variables. When
+the scheduler takes a script file and no command line, write a small script in its scripts
+folder that runs the command. When it takes such a job only from its own command line, use that;
+when your shell may not, give the user the one command to run, then go on with the trial.
+
 The planning job makes no jobs of its own, because a scheduler may keep a scheduled run from
-adding any. A meeting that moves gets a new reminder, and one that is cancelled gets none. A
-meeting added or moved less than an hour ahead can be missed: say so when you set this up.
+adding any. The plan is as fresh as its last run: a meeting added, moved or cancelled less than
+an hour ahead can be missed, or told at its old time. Say so when you set this up.
 
 **Set it up from one sentence**, such as "Set up a reminder 5 minutes before each meeting."
 

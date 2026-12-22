@@ -112,7 +112,7 @@ jobs:
         if: github.event_name != 'pull_request' || steps.chg.outputs.python == 'true'
         run: |
           Remove-Item Env:YUI_PYTHON -ErrorAction SilentlyContinue
-          pnpm exec vitest run tests/python-command-windows.test.ts tests/yui-daily-briefing-producers.test.ts
+          pnpm exec vitest run tests/python-command-windows.test.ts tests/yui-daily-briefing-producers.test.ts tests/yui-routine-meeting-reminder.test.ts
       - name: Run producer tests with an explicit Python override
         shell: pwsh
         if: github.event_name != 'pull_request' || steps.chg.outputs.python == 'true'
@@ -120,7 +120,7 @@ jobs:
           $python = (& python -c "import sys; print(sys.executable)").Trim()
           if (-not $python) { throw "Python executable path was empty" }
           $env:YUI_PYTHON = $python
-          pnpm exec vitest run tests/python-command-windows.test.ts tests/yui-daily-briefing-producers.test.ts
+          pnpm exec vitest run tests/python-command-windows.test.ts tests/yui-daily-briefing-producers.test.ts tests/yui-routine-meeting-reminder.test.ts
 
   lint:
     name: lint (biome)
