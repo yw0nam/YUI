@@ -36,6 +36,8 @@ export const KEY = "test-key";
 export const SESSION = `agent:main:yui:default:direct:${CHAT}`;
 export const HELLO = { type: "hello", chat_id: CHAT, key: KEY, accepts: ["error"] };
 export const READY = { type: "ready", chat_id: CHAT, max_turn_bytes: 4_194_304, version: VERSION };
+/** The list a chat with no sub-agent gets after `ready`. */
+export const NO_DELEGATIONS: Frame = { type: "delegations", items: [] };
 /** The first id the OpenClaw channel plugin mints for a run it started on its own: `openclaw-<gateway start ms>-1`. */
 export const MINTED: unknown = expect.stringMatching(/^openclaw-\d{13}-1$/);
 
@@ -288,10 +290,10 @@ export async function startYui(options: { key?: string; dispatch?: Dispatch; acc
     connect: (hello: Frame | null = HELLO) => connect(port, hello),
     handshake: (headers?: Record<string, string | string[]>, hello: Frame = HELLO) =>
       handshake(port, headers, hello),
-    /** A connected client whose `ready` has been read. */
+    /** A connected client whose `ready` and delegation list have been read. */
     ready: async (hello: Frame = HELLO) => {
       const client = connect(port, hello);
-      await client.take(1);
+      await client.take(2);
       return client;
     },
     sendText: (text: string, sessionKey?: string) =>
