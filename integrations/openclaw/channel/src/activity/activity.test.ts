@@ -162,6 +162,35 @@ describe("delegations", () => {
     expect(titles).toEqual([["Later"]]);
   });
 
+  it("sends the chat's list right after ready: empty for a new chat, then what runs", async () => {
+    const { hooks } = await runningChat();
+    const first = await yui?.connect();
+    expect((await first?.take(2))?.map((frame) => [frame.type, frame.items])).toEqual([
+      ["ready", undefined],
+      ["delegations", []],
+    ]);
+    await hooks.subagent_spawned?.(SPAWN, { requesterSessionKey: SESSION });
+    await first?.take(1);
+    const next = await yui?.connect();
+    expect((await next?.take(2))?.map((frame) => [frame.type, frame.items?.length])).toEqual([
+      ["ready", undefined],
+      ["delegations", 1],
+    ]);
+  });
+
+  it("sends only the latest list to a client that was away while it changed", async () => {
+    const { hooks, client } = await runningChat();
+    client.close();
+    await client.closed;
+    await hooks.subagent_spawned?.(SPAWN, { requesterSessionKey: SESSION });
+    await hooks.subagent_ended?.({ targetSessionKey: CHILD, targetKind: "subagent", reason: "done", outcome: "ok" }, {});
+    const next = await yui?.connect();
+    expect((await next?.take(4, 200))?.map((frame) => [frame.type, frame.items?.[0]?.state])).toEqual([
+      ["ready", undefined],
+      ["delegations", "done"],
+    ]);
+  });
+
   it("lists nothing after the chat resets", async () => {
     const { hooks, client } = await runningChat();
     await hooks.subagent_spawned?.(SPAWN, { requesterSessionKey: SESSION });

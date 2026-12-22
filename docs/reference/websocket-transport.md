@@ -703,7 +703,7 @@ While one turn's reasoning is streaming, the `reasoning` of a `render` that belo
 
 ### `delegations` (backend → client)
 
-The full list of work the backend has handed to background workers for this conversation, sent whenever it changes. The client replaces its list with each frame.
+The full list of work the backend has handed to background workers for this conversation, sent once after every `ready`, empty or not, and again whenever it changes. The client replaces its list with each frame.
 
 ```json
 {

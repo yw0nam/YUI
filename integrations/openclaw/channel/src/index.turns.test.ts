@@ -8,7 +8,7 @@ import {
   HELLO,
   KEY,
   gate,
-  READY,
+  NO_DELEGATIONS, READY,
   render,
   startYui,
   turn,
@@ -165,7 +165,7 @@ describe("turns on the YUI socket", () => {
     release.open();
     await until(() => false, 100);
     const second = yui.connect({ type: "hello", chat_id: CHAT, key: KEY });
-    expect(await second.take(4)).toEqual([READY, render("1", ["Provider returned 429"]), turnEnd("1")]);
+    expect(await second.take(5)).toEqual([READY, render("1", ["Provider returned 429"]), turnEnd("1"), NO_DELEGATIONS]);
   });
 
   it("dispatches the reset trigger as an authorized command and renders nothing from it", async () => {

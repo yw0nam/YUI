@@ -1,7 +1,7 @@
 // Cases: an OpenClaw exec or plugin approval delivered to a YUI chat as one Ask, and its answer.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { approvalGateway as gateway } from "./test-support/gateway.js";
-import { CHAT, KEY, MINTED, READY, render, startYui, turnEnd, until, type Frame, type Yui } from "./test-support/yui.js";
+import { CHAT, KEY, MINTED, NO_DELEGATIONS, READY, render, startYui, turnEnd, until, type Frame, type Yui } from "./test-support/yui.js";
 
 vi.mock("openclaw/plugin-sdk/approval-gateway-runtime", async (importOriginal) => {
   const actual = await importOriginal<typeof import("openclaw/plugin-sdk/approval-gateway-runtime")>();
@@ -188,7 +188,7 @@ describe("an approval Ask that ends elsewhere", () => {
 
     client.close();
     const second = await yui.connect(HELLO_ASK);
-    expect(await second.take(1)).toEqual([READY]);
+    expect(await second.take(2)).toEqual([READY, NO_DELEGATIONS]);
     expect(await second.take(1, 100)).toEqual([]);
   });
 });
