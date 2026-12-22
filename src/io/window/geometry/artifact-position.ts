@@ -116,15 +116,16 @@ export function artifactInPlaceRect({
   const height = panelHeight + 2 * ARTIFACT_PANEL_INSET_PX;
   if (!workArea) return { ...frame, height };
   const bounds = insetBounds(workArea);
+  const capped = Math.min(height, bounds.height);
   const at = clampToWorkArea(
     frame.x,
     frame.y,
     frame.width,
-    height,
+    capped,
     bounds.x,
     bounds.y,
     bounds.width,
     bounds.height,
   );
-  return { ...at, width: frame.width, height };
+  return { ...at, width: frame.width, height: capped };
 }
