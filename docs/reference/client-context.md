@@ -235,7 +235,7 @@ A clear that lasts under a 5-minute grace window (brief focus churn) keeps the o
 
 The line says what holds the character's own turns: a Rest or a Focus the user started, or an active-hours span set to Don't speak first. It is present on every turn while one holds, and absent otherwise.
 
-An unsolicited WebSocket turn arriving while one holds is dropped at local playback. Because internal backend scheduler jobs run the model call before outbound delivery, local playback suppression does not prevent backend spend; use [`POST /signals`](signals-ingress.md) for hold-buffered deferral before a model runs.
+An unsolicited WebSocket turn arriving while one holds is dropped at local playback. Because internal backend scheduler jobs run the model call before outbound delivery, local playback suppression does not prevent backend spend; use [`POST /signals`](signals-ingress.md) for hold-buffered deferral before a model runs. A [requested reminder](signals-ingress.md#requested-reminders) on that route passes a Rest, a Focus and an off span.
 
 ```text
 do not disturb: the character is resting at the user's request (for 12min); the rest ends at 08:00 local
@@ -854,9 +854,14 @@ trigger: signals (1 urgent signal)
 trigger: signals (2 signals, held until now)
 signal [github/push @09:36 local, 12min ago, id delivery-42]: {"repo":"acme/yui","branch":"main"}
 signal [calendar/sync @09:36 local, 12min ago, id delivery-43]: (no payload)
+signal [agent/reminder @09:48 local, 0min ago, requested reminder, id reminder-7]: {"text":"call the bank"}
 ```
 
 Signals are grouped by ingress batch. The headline counts items across all groups. An urgent delivery adds `urgent` before `signal`. Groups that waited in their buffer until the slot opened add `, held until now`. Each item in an enveloped group renders with its normalized `source/event_type`, its local occurrence clock as `HH:MM local`, its age, and its normalized event id.
+
+A group whose envelope carries `interruption_level: "time-sensitive"` adds `requested reminder` after the age: the user asked for it.
+
+Requested reminders arrive in a turn of their own. Its headline counts them as urgent signals, and it never adds `, held until now`.
 
 An enveloped group with no items renders one `(no payload)` line. It contributes zero to the headline count. Envelope `delivery` and `label` are not rendered.
 
@@ -959,7 +964,7 @@ If an Active hours `off` span still holds turns in `main`, `focus.ended` fires a
 
 A `focus.ended` turn that loses the connection, with no error answer from the backend and nothing spoken, goes out again 30 seconds later, until the break stops. The waiting candidates and signal groups it carried ride the next attempt. A stalled reply is not repeated.
 
-Until then no other self-started turn leaves. A user turn does, and it carries no waiting candidate and no signal group.
+Until then no other self-started turn leaves, except a [requested reminder](signals-ingress.md#requested-reminders). A user turn does, and it carries no waiting candidate and no signal group.
 
 After repeated failures the client starts no turn of its own, except this one.
 
