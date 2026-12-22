@@ -1,15 +1,19 @@
-/** Pet window wiring for the read-only Artifact window, reopen chip, and show_artifact tool. */
+/** Pet window wiring for the read-only Artifact window, reopen chip, show_artifact tool and its break offer. */
 
 import type { ClientTool } from "../../../../io/chat/tools/client-tools";
+import { createLogger } from "../../../../logger";
 import { createArtifactBridge } from "../../io/bridge/artifact-bridge";
 import { createShowArtifactTool } from "../../io/show-artifact-tool";
 import { createArtifactWindowController } from "../../io/window/artifact-window";
 import { createArtifactChip } from "../../ui/chip/artifact-chip";
+import { createArtifactOffer } from "../offer/artifact-offer";
 import {
   type ArtifactAvoidTarget,
   artifactRectBesidePet,
   artifactRectInPlace,
 } from "./artifact-placement";
+
+type ArtifactOfferPorts = Omit<Parameters<typeof createArtifactOffer>[0], "show" | "log">;
 
 export function wireArtifactWindow(deps: {
   presetId: string | null;
@@ -19,9 +23,11 @@ export function wireArtifactWindow(deps: {
   away?: { get(): boolean; subscribe(cb: (hidden: boolean) => void): () => void };
 }): {
   tool: ClientTool;
+  bindOffer(ports: ArtifactOfferPorts): void;
   clearHistory(): void;
   dispose(): void;
 } {
+  const log = createLogger("wire-artifact-window");
   const bridge = createArtifactBridge(undefined, { windowKind: "pet" });
   const controller = createArtifactWindowController({
     presetId: deps.presetId,
@@ -39,14 +45,37 @@ export function wireArtifactWindow(deps: {
     onDismiss: () => controller.clearHistory(),
   });
   const offState = controller.onState((state) => chip.setState(state));
-  const tool = createShowArtifactTool({ show: controller.show });
+  let offer: ReturnType<typeof createArtifactOffer> | null = null;
+  const tool = createShowArtifactTool({
+    show: (input) =>
+      offer?.show(input) ?? Promise.resolve({ error: "the artifact offer is not ready" }),
+    openOffered: (id) =>
+      offer?.openOffered(id) ?? Promise.resolve({ error: "the artifact offer is not ready" }),
+    offer: (input, turnId) =>
+      offer?.offer(input, turnId) ?? { error: "the artifact offer is not ready" },
+    refusal: (turnId) => offer?.refusal(turnId) ?? null,
+  });
 
   return {
     tool,
-    clearHistory: controller.clearHistory,
+    bindOffer(ports) {
+      offer = createArtifactOffer({
+        show: controller.show,
+        turns: ports.turns,
+        activeHours: ports.activeHours,
+        voice: ports.voice,
+        surfaces: ports.surfaces,
+        log,
+      });
+    },
+    clearHistory() {
+      controller.clearHistory();
+      offer?.reset();
+    },
     dispose() {
       offState();
       chip.dispose();
+      offer?.dispose();
       controller.dispose();
       bridge.dispose();
     },

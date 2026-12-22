@@ -1259,6 +1259,8 @@ const ko: Record<string, string> = {
   "artifact_window.announce_copy_failed": "클립보드에 복사하지 못했어요.",
   "artifact_window.dismiss_chip": "최근 아티팩트 닫기",
   "artifact_window.reopen_chip": "아티팩트 다시 열기: {title}",
+  "artifact_window.offer_show": "볼래요",
+  "artifact_window.offer_not_now": "지금은 괜찮아요",
   "threads.all_count": "전체 {n}개",
   "threads.rail_aria": "스레드 목록, 간단히",
   "threads.rail_empty": "없음",

@@ -1,7 +1,14 @@
 /** The chat turn every backend-facing window runs: voice, dispatcher, STT, VRM load, vocabulary, WebSocket transport, stop, and submit. */
 import type { AppConfig } from "../../config/load";
 import type { ConfigStore } from "../../config/store";
-import { type EndpointsConfig, isTimeSensitive, type SkillCall, type Usage } from "../../contract";
+import {
+  type EndpointsConfig,
+  isTimeSensitive,
+  isWebSocketApi,
+  type SkillCall,
+  type Usage,
+  type UtteranceIdentity,
+} from "../../contract";
 import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recorder";
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { Guardrails, GuardrailsConfig } from "../../dispatcher/core/guardrails";
@@ -115,6 +122,11 @@ export interface TurnCorePhase1 {
 
 export interface TurnCore {
   voice: TurnVoice;
+  /** A turn's identity and whether the backend started it by itself over the WebSocket transport. */
+  turns: {
+    identity(turnId: string): UtteranceIdentity;
+    isUnsolicited(turnId: string): boolean;
+  };
   /** A user turn's submit that reads a Skill command's body first; the routed source submits through it too. */
   submitUser: SkillTurnSubmit;
   dispatcher: Dispatcher;
@@ -365,6 +377,17 @@ export async function wireTurnCore(
 
   return {
     voice,
+    turns: {
+      identity: (turnId) => {
+        const current = turnLog.current();
+        if (!webSocketTurns.isOpened(turnId) && current !== null && String(current.id) === turnId) {
+          return { turn_id: turnId, event_name: current.trigger.event_name };
+        }
+        return webSocketTurns.identity(turnId);
+      },
+      isUnsolicited: (turnId) =>
+        isWebSocketApi(getEndpoints().chat_api) && !webSocketTurns.isOpened(turnId),
+    },
     submitUser: skillTurns.submit,
     dispatcher,
     guardrails,

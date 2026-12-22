@@ -5,4 +5,5 @@ import { isTimeSensitive, type UtteranceIdentity } from "../../../contract";
 export const keepsOwnButtons = (identity: UtteranceIdentity): boolean =>
   identity.event_name === "greeting" ||
   identity.event_name === "focus.break_ended" ||
+  identity.event_name === "focus.ended" ||
   isTimeSensitive(identity);

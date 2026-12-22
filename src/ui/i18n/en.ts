@@ -1265,6 +1265,8 @@ const en: Record<string, string> = {
   "artifact_window.announce_copy_failed": "Couldn't copy to clipboard.",
   "artifact_window.dismiss_chip": "Dismiss recent artifact",
   "artifact_window.reopen_chip": "Reopen artifact: {title}",
+  "artifact_window.offer_show": "Show it",
+  "artifact_window.offer_not_now": "Not now",
   "threads.all_count": "{n} in all",
   "threads.rail_aria": "Thread list, compact",
   "threads.rail_empty": "None",

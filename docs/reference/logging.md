@@ -359,6 +359,18 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `featur
 | Rust `tray.rs` | `tray_dnd_emit_failed` | `enabled`, `error` | Sending `tray-dnd` to the main window failed, so the check goes back (`warn` level). |
 | Rust `tray.rs` | `tray_dnd_revert_failed` | `error` | Putting the check back threw after a missing main window or a failed emit (`warn` level). |
 
+## Artifact offers
+
+`features/artifacts/wire/offer/artifact-offer.ts` logs through the `wire-artifact-window` logger that `features/artifacts/wire/window/wire-artifact-window.ts` hands it at boot. Titles and content are never logged.
+
+| Namespace | Event | Fields | When |
+|---|---|---|---|
+| `wire-artifact-window` | `artifact_offered` | `id`, `turn_id` | `show_artifact` with `open: false` was accepted and the sheet is held for the break. |
+| `wire-artifact-window` | `artifact_offer_opened` | `id`, `via` | The offered sheet opened: `via` is `button` for Show it or `turn` for a later `show_artifact` call that names the id. |
+| `wire-artifact-window` | `artifact_offer_expired` | `id` | The 60 s of the two actions ran out; the buttons left and the sheet stays held. |
+| `wire-artifact-window` | `artifact_offer_dropped` | `id`, `reason` | The held sheet went without opening: `not_now`, `interrupted`, `break_stopped` or `reset`. |
+| `wire-artifact-window` | `artifact_offer_open_failed` | `id`, `error` | Opening the offered sheet failed (`warn` level). |
+
 ## TypeScript usage
 
 ```ts

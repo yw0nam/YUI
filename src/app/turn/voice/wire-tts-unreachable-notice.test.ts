@@ -132,6 +132,7 @@ describe("wireTtsUnreachableNotice", () => {
   it.each([
     ["a reminder", "backend.time_sensitive"],
     ["the question at a break's end", "focus.break_ended"],
+    ["the reply to a Focus that ended", "focus.ended"],
   ])("leaves the own buttons of %s alone, and offers at the next reply the server did not answer", (_l, event_name) => {
     const s = setup();
     s.reach("unreachable");
