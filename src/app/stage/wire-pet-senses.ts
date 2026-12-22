@@ -3,7 +3,7 @@
 import type { ConfigStore } from "../../config/store";
 import { type wireRelationShift, wireShiftStaging } from "../../features/relation-shift";
 import { createClickThroughTray, wireClickThrough } from "../../features/step-aside";
-import { createCursorSource } from "../../io/window/pet/cursor-source";
+import { type CursorSource, createCursorSource } from "../../io/window/pet/cursor-source";
 import type { HitTestController } from "../../io/window/pet/hit-test";
 import type { Renderer } from "../../renderer";
 import type { ClickThroughSettings } from "../../settings/panels/click-through-settings";
@@ -23,7 +23,7 @@ export function wirePetSenses(deps: {
   >;
   relationShift: Pick<ReturnType<typeof wireRelationShift>, "setStaging">;
   register: (dispose: () => void) => void;
-}): { hitTest: HitTestController; gaze: ReturnType<typeof wireGaze> } {
+}): { cursor: CursorSource; hitTest: HitTestController; gaze: ReturnType<typeof wireGaze> } {
   const { renderer, register } = deps;
   const cursor = createCursorSource({
     getIntervalMs: () => deps.config.get().avatar.hit_test.poll_interval_ms,
@@ -64,5 +64,5 @@ export function wirePetSenses(deps: {
     register,
   });
   deps.relationShift.setStaging(shiftStaging);
-  return { hitTest, gaze };
+  return { cursor, hitTest, gaze };
 }
