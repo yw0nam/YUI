@@ -192,7 +192,11 @@ let turnFeed: TurnFeed;
 let turnLog: TurnLog;
 let onUsage: Mock<(usage: Usage) => void>;
 
-function wire(feed: TurnFeed = turnFeed, tools: readonly ClientTool[] = []) {
+function wire(
+  feed: TurnFeed = turnFeed,
+  tools: readonly ClientTool[] = [],
+  more: Partial<Parameters<typeof wireWebSocketTransport>[0]> = {},
+) {
   return wireWebSocketTransport({
     socket,
     tools: createClientToolRegistry(tools),
@@ -207,6 +211,7 @@ function wire(feed: TurnFeed = turnFeed, tools: readonly ClientTool[] = []) {
     hold: { suspended: () => false, subscribe: () => () => {} },
     onUsage,
     log,
+    ...more,
   });
 }
 
@@ -1508,7 +1513,11 @@ describe("wireWebSocketTransport — hold gate", () => {
     webSocketTurns.opened(turn_id, turn.trigger.event_name);
     const onFirstRender = vi.fn();
     void webSocketTurns.awaitTurnEnd(turn_id, { onFirstRender });
-    wire();
+    const said: string[] = [];
+    wire(turnFeed, [], {
+      addressedTo: () => "natsume",
+      signalHistory: { setSaid: (_id, text) => said.push(text) },
+    });
     const reminder = (text: string): void =>
       socket.pushRender({ ...RENDER, turn_id, segments: [{ speech: `[TIME_SENSITIVE] ${text}` }] });
     socket.pushReasoning({ type: "reasoning", turn_id, delta: "Thinking" });
@@ -1535,12 +1544,44 @@ describe("wireWebSocketTransport — hold gate", () => {
       ["It is 4.\n", "backend.time_sensitive"],
     ]);
     expect(turnOutput.end).toHaveBeenCalledTimes(5);
-    expect(transcript.map((entry) => entry.text)).toEqual([
-      "It is 3.",
-      "One moment.",
-      "Tea is ready.",
-      "All green.",
-      "It is 4.",
+    // Only the turn's own reply is addressed to anyone and lands on its signal record.
+    expect(transcript.map((entry) => [entry.text, entry.to])).toEqual([
+      ["It is 3.", undefined],
+      ["One moment.", "natsume"],
+      ["Tea is ready.", undefined],
+      ["All green.", "natsume"],
+      ["It is 4.", undefined],
+    ]);
+    expect(said).toEqual(["One moment.", "All green."]);
+  });
+
+  it("a marked render under an open user turn waits while she is away, and that turn's reply does not", () => {
+    let away = true;
+    let onHold = (): void => {};
+    webSocketTurns = createWebSocketTurns({ isSuspended: () => away });
+    webSocketTurns.opened("7", "user.text_submitted");
+    wire(turnFeed, [], {
+      hold: {
+        suspended: () => away,
+        subscribe(cb) {
+          onHold = cb;
+          return () => {};
+        },
+      },
+    });
+
+    socket.pushRender({
+      ...RENDER,
+      turn_id: "7",
+      segments: [{ speech: "[TIME_SENSITIVE] It is 3." }],
+    });
+    socket.pushRender({ ...RENDER, turn_id: "7" });
+    away = false;
+    onHold();
+
+    expect(turnOutput.delta.mock.calls.map(([text, id]) => [text, id.event_name])).toEqual([
+      ["All green.\n", "user.text_submitted"],
+      ["It is 3.\n", "backend.time_sensitive"],
     ]);
   });
 

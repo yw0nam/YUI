@@ -167,6 +167,24 @@ it.each([
   expect(w.stopTurn()).toEqual([]);
 });
 
+it("what waits plays once, and not while the screen stays locked after she is back", async () => {
+  const w = await open();
+  w.setAway("locked", true);
+  w.setAway("manual", true);
+  w.send("r1", "[TIME_SENSITIVE] Tea is ready.");
+  w.setAway("manual", false);
+  await w.settle();
+  const said = [[...w.synthesised]];
+  for (const locked of [false, true, false]) {
+    w.setAway("locked", locked);
+    await w.settle();
+    await w.playOut();
+    said.push([...w.synthesised]);
+  }
+
+  expect(said).toEqual([[], ["Tea is ready."], ["Tea is ready."], ["Tea is ready."]]);
+});
+
 it("keeps the newest five reminders that wait", async () => {
   const w = await open();
   w.setAway("manual", true);
@@ -211,6 +229,22 @@ it("a marked reply sent sentence by sentence is spoken whole in a Focus", async 
   expect([w.synthesised, w.bubble()?.buttons]).toEqual([
     ["It is 3.", "Time for the call.", "Room 4."],
     ["Got it"],
+  ]);
+});
+
+it("a mark that comes in a dropped turn lets that sentence and the rest of the turn through", async () => {
+  const w = await open();
+  w.rest.start("focus_25");
+
+  w.frame("speech", "r1", "Here is the news.");
+  w.frame("speech", "r1", "[TIME_SENSITIVE] It is 3.");
+  w.send("r1", "Time for the call.");
+  await w.settle();
+  await w.playOut();
+
+  expect([w.synthesised, w.bubble()?.text]).toEqual([
+    ["It is 3.", "Time for the call."],
+    "It is 3.\nTime for the call.",
   ]);
 });
 

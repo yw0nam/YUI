@@ -764,13 +764,14 @@ describe("renderClientContext — previous line", () => {
     expect(lines[previousIndex + 1]).toBe("trigger: user message");
   });
 
-  it("renders a failed outcome", () => {
+  it.each([
+    ["user.text_submitted", "user message"],
+    ["backend.time_sensitive", "backend"],
+  ])("renders a failed outcome of %s", (event_name, head) => {
     const cc = baseContext({ kind: "user" });
-    cc.previous = { event_name: "user.text_submitted", ended: "failed", ts: SINCE };
+    cc.previous = { event_name, ended: "failed", ts: SINCE };
     const text = renderClientContext(cc, SINCE + 180_000);
-    expect(text).toContain(
-      "previous turn: the reply to user message failed before speaking (3min ago)",
-    );
+    expect(text).toContain(`previous turn: the reply to ${head} failed before speaking (3min ago)`);
   });
 
   it("collapses a newline inside event_name", () => {
