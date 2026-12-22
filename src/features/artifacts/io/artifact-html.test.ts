@@ -89,6 +89,13 @@ describe("artifactHtmlText", () => {
     expect(artifactHtmlText(root)).toBe("a b c d\nNote: x\nabc");
   });
 
+  it("copies an svg's text elements when it has no label or a blank one", () => {
+    const unlabeled = render('<svg viewBox="0 0 10 10"><text>Q1</text><text>Q2</text></svg>');
+    expect(artifactHtmlText(unlabeled.root)).toBe("Q1 Q2");
+    const blank = render('<svg aria-label="  "><text>Q1</text><text>Q2</text></svg>');
+    expect(artifactHtmlText(blank.root)).toBe("Q1 Q2");
+  });
+
   it("puts no spaces around the tab between table cells", () => {
     const { root } = render("<table>\n  <tr>\n    <td>Mon</td>\n    <td>5 km</td>\n  </tr>\n</table>");
     expect(artifactHtmlText(root)).toBe("Mon\t5 km");
