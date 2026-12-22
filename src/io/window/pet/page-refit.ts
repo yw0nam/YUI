@@ -6,11 +6,23 @@ const nextFrame = (): Promise<void> =>
 /** Within a pixel: a fractional scale rounds the page's size either way. */
 const near = (page: number, size: number): boolean => Math.abs(page - size) <= 1;
 
-/** One frame past the page reaching `width` × `height`, so the renderer's refit has run. */
-export async function waitRefit(width: number, height: number): Promise<void> {
+/** The longest wait (ms): 60 frames at 60 Hz. A hidden window draws none, so frames alone never end it. */
+const REFIT_WAIT_MS = 1000;
+
+async function refitFrames(width: number, height: number): Promise<void> {
   for (let frame = 0; frame < 60; frame += 1) {
     if (near(window.innerWidth, width) && near(window.innerHeight, height)) break;
     await nextFrame();
   }
   await nextFrame();
+}
+
+/** One frame past the page reaching `width` × `height`, so the renderer's refit has run; at most `REFIT_WAIT_MS`. */
+export async function waitRefit(width: number, height: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, REFIT_WAIT_MS);
+  });
+  await Promise.race([refitFrames(width, height), deadline]);
+  clearTimeout(timer);
 }
