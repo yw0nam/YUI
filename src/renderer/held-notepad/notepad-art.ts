@@ -88,32 +88,32 @@ const PAPER_TOKENS: ThemeTokenSpec<PaperPaletteKey> = {
   paper: {
     token: "--yui-paper",
     dawn: "oklch(0.985 0.013 84)",
-    hearth: "oklch(0.825 0.022 80)",
+    hearth: "oklch(0.43 0.035 70)",
   },
   edge: {
     token: "--yui-paper-edge",
     dawn: "oklch(0.42 0.032 64 / 0.34)",
-    hearth: "oklch(0.44 0.03 64 / 0.42)",
+    hearth: "oklch(0.2 0.02 70 / 0.45)",
   },
   rule: {
     token: "--yui-paper-rule",
     dawn: "oklch(0.5 0.03 68 / 0.18)",
-    hearth: "oklch(0.44 0.03 66 / 0.22)",
+    hearth: "oklch(0.92 0.03 75 / 0.16)",
   },
   margin: {
     token: "--yui-paper-margin",
     dawn: "oklch(0.58 0.1 34 / 0.3)",
-    hearth: "oklch(0.5 0.11 32 / 0.36)",
+    hearth: "oklch(0.78 0.11 32 / 0.42)",
   },
   ring: {
     token: "--yui-paper-ring",
     dawn: "oklch(0.38 0.025 60)",
-    hearth: "oklch(0.34 0.025 60)",
+    hearth: "oklch(0.842 0.027 75)",
   },
   hole: {
     token: "--yui-paper-hole",
     dawn: "oklch(0.84 0.018 78)",
-    hearth: "oklch(0.66 0.02 74)",
+    hearth: "oklch(0.27 0.016 67)",
   },
 };
 

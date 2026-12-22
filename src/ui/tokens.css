@@ -62,6 +62,7 @@
   --yui-cloud-shadow: drop-shadow(0 8px 14px oklch(0.2 0.03 60 / 0.2));
   /* The speech bubble's paper look (left-bound ruled sheet) and the held Notepad's matching art. */
   --yui-paper: oklch(0.985 0.013 84);
+  --yui-paper-ink: oklch(0.22 0.01 70);
   --yui-paper-accent: oklch(0.42 0.12 58);
   --yui-paper-edge: oklch(0.42 0.032 64 / 0.34);
   --yui-paper-rule: oklch(0.5 0.03 68 / 0.18);
@@ -219,15 +220,16 @@
   --yui-cloud-puff: oklch(0.21 0.014 70);
   --yui-cloud-line: oklch(0.8 0.13 75 / 0.55);
   --yui-cloud-shadow: drop-shadow(0 8px 16px oklch(0.12 0.02 70 / 0.45));
-  --yui-paper: oklch(0.825 0.022 80);
-  --yui-paper-accent: oklch(0.42 0.12 58);
-  --yui-paper-edge: oklch(0.44 0.03 64 / 0.42);
-  --yui-paper-rule: oklch(0.44 0.03 66 / 0.22);
-  --yui-paper-margin: oklch(0.5 0.11 32 / 0.36);
-  --yui-paper-ring: oklch(0.34 0.025 60);
-  --yui-paper-hole: oklch(0.66 0.02 74);
+  --yui-paper: oklch(0.43 0.035 70);
+  --yui-paper-ink: oklch(0.95 0.012 80);
+  --yui-paper-accent: oklch(0.85 0.11 75);
+  --yui-paper-edge: oklch(0.2 0.02 70 / 0.45);
+  --yui-paper-rule: oklch(0.92 0.03 75 / 0.16);
+  --yui-paper-margin: oklch(0.78 0.11 32 / 0.42);
+  --yui-paper-ring: oklch(0.842 0.027 75);
+  --yui-paper-hole: oklch(0.27 0.016 67);
   /* Single wire-ring and punch-hole tile; data URI carries the sRGB match for hole, edge and ring. */
-  --yui-paper-rings: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='15' viewBox='0 0 20 15'><circle cx='14.5' cy='7.5' r='2.1' fill='%239a9185' stroke='%235f4f41' stroke-opacity='0.42' stroke-width='0.85'/><path d='M14.5 5.7 C1.8 4.3 1.8 10.7 14.5 9.3' fill='none' stroke='%2342352b' stroke-width='1.5' stroke-linecap='round'/></svg>");
+  --yui-paper-rings: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='15' viewBox='0 0 20 15'><circle cx='14.5' cy='7.5' r='2.1' fill='%232c251e' stroke='%23120f0c' stroke-opacity='0.45' stroke-width='0.85'/><path d='M14.5 5.7 C1.8 4.3 1.8 10.7 14.5 9.3' fill='none' stroke='%23d6c9b8' stroke-width='1.5' stroke-linecap='round'/></svg>");
   --yui-text-shadow: 0 1px 2px oklch(0.1 0.01 70 / 0.55);
   --yui-accent-ink: oklch(0.85 0.11 75);
   --yui-avatar-l: 0.78;

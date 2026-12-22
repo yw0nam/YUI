@@ -35,6 +35,7 @@ colors:
   cloud-puff: "oklch(0.993 0.006 85)"
   cloud-line: "oklch(0.68 0.15 62 / 0.6)"
   paper: "oklch(0.985 0.013 84)"
+  paper-ink: "oklch(0.22 0.01 70)"
   paper-accent: "oklch(0.42 0.12 58)"
   paper-edge: "oklch(0.42 0.032 64 / 0.34)"
   paper-rule: "oklch(0.5 0.03 68 / 0.18)"
@@ -84,13 +85,14 @@ colors_hearth:
   cloud-plate: "oklch(0.18 0.014 70 / 0.93)"
   cloud-puff: "oklch(0.21 0.014 70)"
   cloud-line: "oklch(0.8 0.13 75 / 0.55)"
-  paper: "oklch(0.825 0.022 80)"
-  paper-accent: "oklch(0.42 0.12 58)"
-  paper-edge: "oklch(0.44 0.03 64 / 0.42)"
-  paper-rule: "oklch(0.44 0.03 66 / 0.22)"
-  paper-margin: "oklch(0.5 0.11 32 / 0.36)"
-  paper-ring: "oklch(0.34 0.025 60)"
-  paper-hole: "oklch(0.66 0.02 74)"
+  paper: "oklch(0.43 0.035 70)"
+  paper-ink: "oklch(0.95 0.012 80)"
+  paper-accent: "oklch(0.85 0.11 75)"
+  paper-edge: "oklch(0.2 0.02 70 / 0.45)"
+  paper-rule: "oklch(0.92 0.03 75 / 0.16)"
+  paper-margin: "oklch(0.78 0.11 32 / 0.42)"
+  paper-ring: "oklch(0.842 0.027 75)"
+  paper-hole: "oklch(0.27 0.016 67)"
   heart-rose: "oklch(0.72 0.16 10)"
   heart-rose-hi: "oklch(0.88 0.07 14)"
   heart-rose-deep: "oklch(0.56 0.16 10)"
@@ -208,13 +210,14 @@ Components name a colour by its role, never by a value. Each role below has one 
 | Cloud plate | `--yui-cloud-plate` | `oklch(0.99 0.006 85 / 0.93)` | `oklch(0.18 0.014 70 / 0.93)` |
 | Cloud puff | `--yui-cloud-puff` | `oklch(0.993 0.006 85)` | `oklch(0.21 0.014 70)` |
 | Cloud line | `--yui-cloud-line` | `oklch(0.68 0.15 62 / 0.6)` | `oklch(0.8 0.13 75 / 0.55)` |
-| Paper | `--yui-paper` | `oklch(0.985 0.013 84)` | `oklch(0.825 0.022 80)` |
-| Paper accent | `--yui-paper-accent` | `oklch(0.42 0.12 58)` | `oklch(0.42 0.12 58)` |
-| Paper edge | `--yui-paper-edge` | `oklch(0.42 0.032 64 / 0.34)` | `oklch(0.44 0.03 64 / 0.42)` |
-| Paper rule | `--yui-paper-rule` | `oklch(0.5 0.03 68 / 0.18)` | `oklch(0.44 0.03 66 / 0.22)` |
-| Paper margin | `--yui-paper-margin` | `oklch(0.58 0.1 34 / 0.3)` | `oklch(0.5 0.11 32 / 0.36)` |
-| Paper ring | `--yui-paper-ring` | `oklch(0.38 0.025 60)` | `oklch(0.34 0.025 60)` |
-| Paper hole | `--yui-paper-hole` | `oklch(0.84 0.018 78)` | `oklch(0.66 0.02 74)` |
+| Paper | `--yui-paper` | `oklch(0.985 0.013 84)` | `oklch(0.43 0.035 70)` |
+| Paper ink | `--yui-paper-ink` | `oklch(0.22 0.01 70)` | `oklch(0.95 0.012 80)` |
+| Paper accent | `--yui-paper-accent` | `oklch(0.42 0.12 58)` | `oklch(0.85 0.11 75)` |
+| Paper edge | `--yui-paper-edge` | `oklch(0.42 0.032 64 / 0.34)` | `oklch(0.2 0.02 70 / 0.45)` |
+| Paper rule | `--yui-paper-rule` | `oklch(0.5 0.03 68 / 0.18)` | `oklch(0.92 0.03 75 / 0.16)` |
+| Paper margin | `--yui-paper-margin` | `oklch(0.58 0.1 34 / 0.3)` | `oklch(0.78 0.11 32 / 0.42)` |
+| Paper ring | `--yui-paper-ring` | `oklch(0.38 0.025 60)` | `oklch(0.842 0.027 75)` |
+| Paper hole | `--yui-paper-hole` | `oklch(0.84 0.018 78)` | `oklch(0.27 0.016 67)` |
 
 ### Roles
 
