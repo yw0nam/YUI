@@ -21,6 +21,7 @@ import "../styles.css";
 import { createConfiguredBootstrap } from "../app/bootstrap-configured";
 import { wireDevtoolsRequest } from "../app/controls/wire-devtools-request";
 import { wireHelpGuide } from "../app/controls/wire-help-guide";
+import { wirePetChips } from "../app/controls/wire-pet-chips";
 import { wirePetControls } from "../app/controls/wire-pet-controls";
 import { wirePetStatusLabel } from "../app/controls/wire-pet-status-label";
 import { wireCrossWindowSync } from "../app/cross-window/wire-cross-window";
@@ -39,15 +40,9 @@ import { createStageRenderer } from "../app/stage/stage-renderer";
 import { wireInputAnchor } from "../app/stage/wire-pet-stage";
 import { createSessionResetAnnouncer } from "../app/turn/session-reset-announcer";
 import {
-  createDelegationChipMount,
-  messageWindowSuppression,
-} from "../app/turn/websocket/delegation-chip-mount";
-import {
   createWebSocketStores,
   publishWebSocketStores,
 } from "../app/turn/websocket/websocket-stores";
-import { wireReleaseNotice } from "../app/turn/websocket/wire-release-notice";
-import { wireWebSocketMode } from "../app/turn/websocket/wire-websocket";
 import { CHAT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../config/secrets";
 import { createCandidateRecorder } from "../dispatcher/backend/candidate-recorder";
 import { type BusEnvelope, createEventBus } from "../dispatcher/core/event-bus";
@@ -55,15 +50,14 @@ import { createUserInputSource } from "../dispatcher/sources/user-input-source";
 import { createWindowActiveHours, wireFocusEnded } from "../features/active-hours";
 import { openCharacterMenuWindow } from "../features/character-menu";
 import { createAllCommandsWire } from "../features/local-access";
-import { createMainThreads, wireThreadReactions, wireThreadsChip } from "../features/threads";
+import { createMainThreads } from "../features/threads";
 import { appendRecord } from "../io/chat/record/turn-record-log";
-import { privacySettingsOpener } from "../io/window/capture/open-screen-settings";import { resolveScreenCapturer } from "../io/window/capture/tauri-screen";
-import { listenCurrentWindowBlur } from "../io/window/current-window";
+import { privacySettingsOpener } from "../io/window/capture/open-screen-settings";
+import { resolveScreenCapturer } from "../io/window/capture/tauri-screen";
 import { createDevtoolsWindowOpener } from "../io/window/openers/devtools-window";
 import { createSettingsWindowOpener } from "../io/window/openers/settings-window";
 import { excludeOwnOriginFromCorsFetch } from "../io/window/own-origin-fetch";
 import { createLogger, initLogger } from "../logger";
-import { chatPresetOf } from "../settings/backend/chat-provider-presets";
 import {
   createClickThroughSettings,
   localStorageClickThroughStorage,
@@ -77,8 +71,6 @@ import { createVoiceInputStatus } from "../ui/chips/voice-input-status";
 import type { BubbleLook } from "../ui/message/speech-bubble";
 import { showBootError } from "../ui/notices/boot-error";
 import { screenBlockedNotice } from "../ui/notices/screen-blocked";
-import { attachChipColumn } from "../ui/surfaces/chip-column";
-import { wireChipColumnSide } from "../ui/surfaces/chip-column-side";
 import { attachSummonKey } from "../ui/surfaces/summon-key";
 import { wireMessageSurfaces } from "../ui/surfaces/wire";
 
@@ -418,71 +410,31 @@ async function bootstrap(): Promise<BootstrapHandle> {
       stopTurn: configured.stopTurn,
       windowTools: configured.windowTools,
     });
-    // After the signal chips, before the delegation chip.
-    const threadsChip = wireThreadsChip({
-      client: threads,
+    wirePetChips({
+      bound,
+      threads,
       terminal,
       threadsWindow,
-      mount: surfaces.chipColumn,
-      collapsed: configured.chipFold,
-      isDndOn: () => configured.hold.held(),
+      surfaces,
+      statusLabelEl: statusLabel.el,
+      getMode,
+      subscribeMode,
+      chipFold: configured.chipFold,
+      hold: configured.hold,
+      availability: configured.availability,
+      speechPlayback: configured.voice.speechPlayback,
+      locomotion: configured.locomotion,
+      threadTurn: configured.threadTurn,
+      renderer,
+      settings: settingsStores,
+      config,
+      socket: webSocket.webSocketClient,
+      delegations: webSocket.delegations,
+      getEndpoints: petConfig.getEndpoints,
+      releaseNotice,
+      openSettings,
+      register,
     });
-    register(threadsChip.dispose);
-    register(
-      wireThreadReactions({
-        threads,
-        threadsWindow,
-        slotRect: threadsChip.slotRect,
-        chipTaps: threadsChip.onTap,
-        availability: configured.availability,
-        speechPlayback: configured.voice.speechPlayback,
-        locomotion: configured.locomotion,
-        renderer,
-        settings: settingsStores,
-        hold: configured.hold,
-        config,
-        threadTurn: configured.threadTurn,
-      }),
-    );
-    register(
-      wireWebSocketMode({
-        socket: webSocket.webSocketClient,
-        chip: createDelegationChipMount({
-          mount: surfaces.chipColumn,
-          collapsed: configured.chipFold,
-          store: webSocket.delegations,
-          webSocketState: webSocket.webSocketClient,
-          onOpenSettings: () => openSettings("conn"),
-          suppression: messageWindowSuppression({ getMode, subscribe: subscribeMode }),
-        }),
-        getEndpoints: petConfig.getEndpoints,
-        endpointsSettings: settingsStores.endpointsSettings,
-        chatKeySettings: settingsStores.chatKeySettings,
-      }),
-    );
-    if (!bound) {
-      register(
-        wireReleaseNotice({
-          socket: webSocket.webSocketClient,
-          appVersion: () => __APP_VERSION__,
-          presetName: (baseUrl) => chatPresetOf("websocket", baseUrl)?.name,
-          notice: releaseNotice,
-          openConnection: () => openSettings("conn"),
-        }),
-      );
-    }
-    register(
-      attachChipColumn(surfaces.el, {
-        statusLabel: statusLabel.el,
-        onWindowBlur: listenCurrentWindowBlur,
-      }),
-    );
-    register(
-      wireChipColumnSide({
-        column: surfaces.chipColumn,
-        hand: settingsStores.dominantHandSettings,
-      }),
-    );
     if (import.meta.env.DEV) {
       try {
         await wireDevGlobals({
