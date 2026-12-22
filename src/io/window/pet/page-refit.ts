@@ -17,7 +17,7 @@ async function refitFrames(width: number, height: number): Promise<void> {
   await nextFrame();
 }
 
-/** One frame past the page reaching `width` × `height`, so the renderer's refit has run; at most `REFIT_WAIT_MS`. */
+/** One frame past the page reaching `width` × `height`, so the renderer's refit has run, or `REFIT_WAIT_MS`, whichever comes first. */
 export async function waitRefit(width: number, height: number): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<void>((resolve) => {
