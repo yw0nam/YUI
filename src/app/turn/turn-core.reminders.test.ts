@@ -179,6 +179,25 @@ it("keeps the newest five reminders that wait", async () => {
   expect(w.synthesised).toEqual([3, 4, 5, 6, 7].map((n) => `Reminder ${n}.`));
 });
 
+it("the end of a Focus that waited too starts its turn once the reminder is said", async () => {
+  const w = await open();
+  w.rest.start("focus_25");
+  w.setAway("manual", true);
+  w.send("r1", REMINDER);
+  await w.settle(26 * 60_000);
+
+  w.setAway("manual", false);
+  await w.settle(1_000);
+  const first = [w.told.length, w.bubble()?.text];
+  await w.playOut();
+
+  expect([first, w.told.length, w.synthesised]).toEqual([
+    [0, "It is 3. Time for the call."],
+    1,
+    ["It is 3.", "Time for the call.", "Reply 1."],
+  ]);
+});
+
 it("a marked reply sent sentence by sentence is spoken whole in a Focus", async () => {
   const w = await open();
   w.rest.start("focus_25");
