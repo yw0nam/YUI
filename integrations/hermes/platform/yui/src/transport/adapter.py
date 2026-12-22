@@ -34,7 +34,7 @@ from gateway.platforms.event import MessageEvent, MessageType, ProcessingOutcome
 from tools.approval import observe_gateway_settle
 from tools.clarify_gateway import get_clarify_timeout
 
-from ..activity import delegations, reasoning, reports, tool_status, usage
+from ..activity import delegations, hooks, reasoning, reports, tool_status, usage
 from ..asks.asks import Ask, Asks
 from ..asks.clarify import clarify_ask
 from ..asks.exec_approval import exec_approval_ask
@@ -1060,6 +1060,7 @@ class YuiAdapter(BasePlatformAdapter):
         if vocab is not None:
             tools.declare(vocab, chat_id)
         registry.declare(state.client_tools(chat_id), chat_id)
+        hooks.declare()
 
     async def on_processing_complete(self, event: MessageEvent, outcome: ProcessingOutcome) -> None:
         """Close the turn: a reply already rendered, anything else renders as silence."""
