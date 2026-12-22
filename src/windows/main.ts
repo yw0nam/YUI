@@ -22,11 +22,12 @@ import {
   type ConfiguredBootstrapHandles,
   createConfiguredBootstrap,
 } from "../app/bootstrap-configured";
+import { wireChipColumn } from "../app/controls/wire-chip-column";
 import { wireDevtoolsRequest } from "../app/controls/wire-devtools-request";
 import { wireHelpGuide } from "../app/controls/wire-help-guide";
-import { wirePetChips } from "../app/controls/wire-pet-chips";
 import { wirePetControls } from "../app/controls/wire-pet-controls";
 import { wirePetStatusLabel } from "../app/controls/wire-pet-status-label";
+import { wirePetThreads } from "../app/controls/wire-pet-threads";
 import { wireCrossWindowSync } from "../app/cross-window/wire-cross-window";
 import { wireSettingsReload } from "../app/cross-window/wire-window-sync";
 import { wireCspViolationLog } from "../app/csp-violation";
@@ -46,6 +47,7 @@ import {
   createWebSocketStores,
   publishWebSocketStores,
 } from "../app/turn/websocket/websocket-stores";
+import { wirePetWebSocket } from "../app/turn/websocket/wire-pet-websocket";
 import { CHAT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../config/secrets";
 import { createCandidateRecorder } from "../dispatcher/backend/candidate-recorder";
 import { createEventBus } from "../dispatcher/core/event-bus";
@@ -408,15 +410,11 @@ async function bootstrap(): Promise<BootstrapHandle> {
       stopTurn: configured.stopTurn,
       windowTools: configured.windowTools,
     });
-    wirePetChips({
-      bound,
+    wirePetThreads({
       threads,
       terminal,
       threadsWindow,
-      surfaces,
-      statusLabelEl: statusLabel.el,
-      getMode,
-      subscribeMode,
+      chipColumn: surfaces.chipColumn,
       chipFold: configured.chipFold,
       hold: configured.hold,
       availability: configured.availability,
@@ -426,11 +424,27 @@ async function bootstrap(): Promise<BootstrapHandle> {
       renderer,
       settings: settingsStores,
       config,
+      register,
+    });
+    wirePetWebSocket({
+      bound,
       socket: webSocket.webSocketClient,
       delegations: webSocket.delegations,
+      chipColumn: surfaces.chipColumn,
+      chipFold: configured.chipFold,
+      getMode,
+      subscribeMode,
       getEndpoints: petConfig.getEndpoints,
+      settings: settingsStores,
       releaseNotice,
       openSettings,
+      register,
+    });
+    wireChipColumn({
+      root: surfaces.el,
+      column: surfaces.chipColumn,
+      statusLabelEl: statusLabel.el,
+      dominantHand: settingsStores.dominantHandSettings,
       register,
     });
     if (import.meta.env.DEV) {
