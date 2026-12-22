@@ -1,5 +1,7 @@
 /** The speech bubble's line state: active, streaming, deferred, voiced, dismissed, the turn and reveal holds, the open backlog, and her line's look. */
 
+import type { UtteranceIdentity } from "../../contract";
+
 export type BubbleLook = "cloud" | "paper";
 
 export interface LineProgress {
@@ -21,23 +23,30 @@ export interface SpeechLine {
   isTurnHeld(): boolean;
   isKeptOpen(): boolean;
   look(): BubbleLook | null;
+  /** The utterance the line belongs to; null for a line with none and once the line is gone. */
+  identity(): UtteranceIdentity | null;
   /** Streaming, deferred, turn held and reveal held: the flags a line's progress is made of. */
   progress(): LineProgress;
   /** True while streaming, deferred, turn held or reveal held. */
   isInProgress(): boolean;
   /** Starts a line: active and streaming on; deferred, voiced, dismissed, the reveal hold and the backlog off. */
-  begin(): void;
-  /** Restores active, streaming, deferred and voiced from a parked line; dismissal clears, the holds and look stay. */
-  restore(state: { finished: boolean; deferred: boolean; voiced: boolean }): void;
+  begin(identity: UtteranceIdentity | null): void;
+  /** Restores active, streaming, deferred, voiced and the identity from a parked line; dismissal clears, the holds and look stay. */
+  restore(state: {
+    finished: boolean;
+    deferred: boolean;
+    voiced: boolean;
+    identity: UtteranceIdentity | null;
+  }): void;
   holdReveal(): void;
   releaseReveal(): void;
-  /** Ends active, streaming and voiced; the look stays while a held turn still occupies the bubble. */
+  /** Ends active, streaming, voiced and the identity; the look stays while a held turn still occupies the bubble. */
   dropSpeech(occupying: boolean): void;
   /** Ends streaming and sets whether the fade is deferred for playback. */
   endStream(defer: boolean): void;
   /** Ends the deferred hold and sets whether a clip played. */
   finishPlayback(played: boolean): void;
-  /** Ends the line, the turn hold and the open backlog; the look, voiced, dismissed and the reveal hold stay. */
+  /** Ends the line and its identity, the turn hold and the open backlog; the look, voiced, dismissed and the reveal hold stay. */
   reset(): void;
   dismiss(): void;
   keepOpen(on: boolean): void;
@@ -68,6 +77,7 @@ export function createSpeechLine(): SpeechLine {
   let lineLook: BubbleLook | null = null;
   // Whether a held quote reveal cleared her occupying line and no line of hers has begun since.
   let heldLineCleared = false;
+  let lineIdentity: UtteranceIdentity | null = null;
 
   const progress = (): LineProgress => ({ streaming, deferred, turnHeld, revealHeld });
   const setLook = (next: BubbleLook | null): void => {
@@ -87,9 +97,11 @@ export function createSpeechLine(): SpeechLine {
     isTurnHeld: () => turnHeld,
     isKeptOpen: () => keptOpen,
     look: () => lineLook,
+    identity: () => lineIdentity,
     progress,
     isInProgress: () => isInProgress(progress()),
-    begin() {
+    begin(identity) {
+      lineIdentity = identity;
       speechActive = true;
       streaming = true;
       deferred = false;
@@ -98,7 +110,8 @@ export function createSpeechLine(): SpeechLine {
       revealHeld = false;
       keptOpen = false;
     },
-    restore({ finished, deferred: nextDeferred, voiced: nextVoiced }) {
+    restore({ finished, deferred: nextDeferred, voiced: nextVoiced, identity }) {
+      lineIdentity = identity;
       speechActive = true;
       streaming = !finished;
       deferred = nextDeferred;
@@ -112,6 +125,7 @@ export function createSpeechLine(): SpeechLine {
       revealHeld = false;
     },
     dropSpeech(occupying) {
+      lineIdentity = null;
       speechActive = false;
       streaming = false;
       voiced = false;
@@ -130,6 +144,7 @@ export function createSpeechLine(): SpeechLine {
       voiced = played;
     },
     reset() {
+      lineIdentity = null;
       speechActive = false;
       streaming = false;
       deferred = false;

@@ -262,9 +262,11 @@ export function createRemoteSurfaces(
       pendingErrorAction = typeof action === "object" ? action.onClick : null;
       sender.methods.showInputError(message, action);
     },
-    showSpeechActions(actions) {
+    showSpeechActions(actions, opts) {
+      // The message window's lines carry no identity, so actions for one line never show there.
+      if (opts?.for !== undefined) return;
       speechActionClicks = actions.map((a) => a.onClick);
-      sender.methods.showSpeechActions(actions);
+      sender.methods.showSpeechActions(actions, opts);
     },
     onSubmit(cb) {
       submitHandlers.push(cb);

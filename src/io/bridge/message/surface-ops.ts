@@ -197,8 +197,9 @@ export const surfaceOps = {
   ),
   "speech-actions": entry(
     "showSpeechActions",
-    (actions) => ({
+    (actions, opts) => ({
       actions: actions.map(({ label, busy }) => (busy ? { label, busy } : { label })),
+      ...(opts?.expiresMs === undefined ? {} : { expiresMs: opts.expiresMs }),
     }),
     (p, s, control) =>
       s.showSpeechActions(
@@ -207,6 +208,7 @@ export const surfaceOps = {
           busy,
           onClick: () => control({ op: "speech-action", index }),
         })),
+        ...(p.expiresMs === undefined ? [] : [{ expiresMs: p.expiresMs }]),
       ),
   ),
   "restore-input": entry(

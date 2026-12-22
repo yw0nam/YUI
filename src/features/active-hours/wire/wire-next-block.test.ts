@@ -73,13 +73,8 @@ function afterBreak(display: BubbleDisplay = "recede") {
     proactiveGapSettings: createProactiveGapStore(memoryStorage()),
     restSettings,
   });
-  const starts = new Set<() => void>();
   const ends = new Set<(id: UtteranceIdentity, ended: "complete" | "interrupted") => void>();
   const voice = {
-    onUtteranceStart: (cb: () => void) => {
-      starts.add(cb);
-      return () => starts.delete(cb);
-    },
     onUtteranceEnd: (cb: (id: UtteranceIdentity, ended: "complete" | "interrupted") => void) => {
       ends.add(cb);
       return () => ends.delete(cb);
@@ -105,21 +100,12 @@ function afterBreak(display: BubbleDisplay = "recede") {
     turn_id: `t${++turns}`,
     event_name,
   });
-  /** A line opens in the voice; her bubble may draw it late, or never. */
-  const open = (identity = next()): UtteranceIdentity => {
-    for (const cb of starts) cb();
-    return identity;
-  };
-  /** The bubble shows the line's whole text while its voice plays. */
-  const draw = (identity: UtteranceIdentity, opened = (): void => {}): void => {
-    surfaces.beginSpeech(identity);
-    opened();
-    surfaces.pushSpeech("Shall we do another one?", identity);
-    surfaces.endSpeech({ defer: true }, identity);
-  };
+  /** The bubble shows a line's whole text while its voice plays. */
   const begin = (event_name?: string): UtteranceIdentity => {
     const identity = next(event_name);
-    draw(identity, () => open(identity));
+    surfaces.beginSpeech(identity);
+    surfaces.pushSpeech("Shall we do another one?", identity);
+    surfaces.endSpeech({ defer: true }, identity);
     return identity;
   };
   const end = (identity: UtteranceIdentity, ended: "complete" | "interrupted" = "complete") => {
@@ -133,8 +119,7 @@ function afterBreak(display: BubbleDisplay = "recede") {
     surfaces,
     restSettings,
     think: (state: Reasoning) => onReasoning(state),
-    open,
-    draw,
+    next,
     begin,
     end,
     ask: () => end(begin()),
@@ -221,7 +206,7 @@ it.each<[string, BubbleDisplay, (w: Window) => void]>([
     "recede",
     (w) => {
       w.surfaces.hideSpeech();
-      w.end(w.open());
+      w.end(w.next());
     },
   ],
   [
@@ -281,13 +266,11 @@ it("her thinking again in the question's own turn leaves the buttons in place", 
   expect([thinking, w.labels()]).toEqual([BUTTONS, BUTTONS]);
 });
 
-it("a question drawn only once an Ask card's line is over still gets its buttons in Voice only", () => {
+it("a question after an Ask card's line still gets its buttons in Voice only", () => {
   const w = afterBreak("voice_only");
   interrupt(w, { aside: true, parks: "new" });
-  const question = w.open();
 
-  w.draw(question);
-  w.end(question);
+  w.ask();
 
   expect(w.labels()).toEqual(BUTTONS);
 });
