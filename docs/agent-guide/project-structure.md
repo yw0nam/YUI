@@ -18,13 +18,6 @@ A source file's description is its first-line comment.
 
 ```
 YUI/                                 # The repository: the app, the Rust shell, the plugins, the integrations, and the docs
-  index.html                         # Vite entry
-  settings.html                      # Settings-window Vite entry
-  devtools.html                      # Developer Tools Vite entry
-  message.html                       # Message-window Vite entry
-  unified.html                       # Unified-chat-window Vite entry
-  threads.html                       # Threads-window Vite entry
-  character-menu.html                # Character-menu-window Vite entry
   biome.json                         # Format and lint config (curated rule set)
   scripts/                           # Summarised: dev launchers (dev-port.mjs, tauri-dev.mjs for tauri:dev, dev-auto.mjs) and their shared package-manager.mjs helper, release.sh, red-run.sh (checks a test commit for failing assertions), worktree-setup.sh, pkg-run.sh (runs a command in a package with its own lockfile under the Node its .nvmrc names), rust-lines.sh (code and test line counts of a Rust file), architecture-map-base.mjs (writes the map of origin/main beside the data file for the viewer's Compare view), and ci/ (shared CI gates, concept rules, and validation scripts)
   configs/                           # Runtime-loaded config (no hardcoding)
@@ -55,7 +48,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       pet-windows/                   # Windows bound to one preset: the shared open list, their lifecycle, and the windows each one opens
       message/                       # The message window's wiring, and the character's name both windows' plates and backlogs show
       settings-window/               # The settings window's wiring
-    windows/                         # One entry file per window, loaded by the matching HTML file
+    windows/                         # One HTML page and its entry file per window; Vite serves the folder as its root, so a page's URL is its bare name
     contract/                        # TS contract types — the wire schema source of truth
       builtin-client-tools.json      # Built-in client tool names; the MCP host's name conflict rule reads them and a Vitest test checks them against the tool registry
       websocket-frames.json          # One canonical example of each WebSocket frame the backend plugins exchange, and the shared voice schema examples the client and both plugins validate against; the OpenClaw channel plugin's and the Hermes plugin's tests read it
