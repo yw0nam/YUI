@@ -103,14 +103,28 @@ export function artifactWindowRect({
   return placeBeside(avoidSide, minWidth, anchorX, anchorW);
 }
 
-/** The frame kept in place: x, y and width stay, height follows the panel. */
+/** The frame kept in place: x, y and width stay, height follows the panel inside the work area. */
 export function artifactInPlaceRect({
   frame,
   height: panelHeight,
+  workArea,
 }: {
   frame: ScreenRect;
   height: number;
   workArea: ScreenRect | null;
 }): ScreenRect {
-  return { ...frame, height: panelHeight + 2 * ARTIFACT_PANEL_INSET_PX };
+  const height = panelHeight + 2 * ARTIFACT_PANEL_INSET_PX;
+  if (!workArea) return { ...frame, height };
+  const bounds = insetBounds(workArea);
+  const at = clampToWorkArea(
+    frame.x,
+    frame.y,
+    frame.width,
+    height,
+    bounds.x,
+    bounds.y,
+    bounds.width,
+    bounds.height,
+  );
+  return { ...at, width: frame.width, height };
 }
