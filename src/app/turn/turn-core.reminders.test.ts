@@ -242,6 +242,33 @@ it("her next line of the same turn takes no Got it when the reminder before it e
   expect(w.bubble()).toEqual({ text: "Anything else?", buttons: [] });
 });
 
+it("Got it keeps the keyboard focus when the reminder ends", async () => {
+  const w = await open();
+  w.send("r1", REMINDER);
+  await w.settle();
+  w.mount.querySelector<HTMLButtonElement>(".yui-bubble__speech-action button")!.focus();
+
+  await w.playOut();
+
+  expect(document.activeElement?.textContent).toBe("Got it");
+});
+
+it("a reminder that comes while an Ask card holds her speech shows with its Got it once the card lets go", async () => {
+  const w = await open();
+  const breakOff = w.core.voice.speechPlayback.breakOff();
+  await w.settle();
+  void breakOff.say("Look at this card.");
+  await w.settle();
+  w.send("r1", REMINDER);
+  await w.settle();
+
+  breakOff.release(() => undefined);
+  await w.playOut();
+  await w.settle(30_000);
+
+  expect(w.bubble()).toEqual({ text: "It is 3. Time for the call.", buttons: ["Got it"] });
+});
+
 it("a reminder that is cut off stays with its Got it, and her next line replaces it", async () => {
   const w = await open();
   w.send("r1", REMINDER);
