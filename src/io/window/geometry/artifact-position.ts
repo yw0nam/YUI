@@ -103,11 +103,14 @@ export function artifactWindowRect({
   return placeBeside(avoidSide, minWidth, anchorX, anchorW);
 }
 
-/** The frame kept in place at `height`, inside `workArea` when there is one. */
-export function artifactInPlaceRect(input: {
+/** The frame kept in place: x, y and width stay, height follows the panel. */
+export function artifactInPlaceRect({
+  frame,
+  height: panelHeight,
+}: {
   frame: ScreenRect;
   height: number;
   workArea: ScreenRect | null;
 }): ScreenRect {
-  return input.frame;
+  return { ...frame, height: panelHeight + 2 * ARTIFACT_PANEL_INSET_PX };
 }
