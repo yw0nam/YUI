@@ -38,6 +38,19 @@ fn from_startup_values(registered: bool, approval: Option<&[u8]>) -> LoginItemSt
     }
 }
 
+/// What a set comes to once the state is read back, and whether it failed and is logged.
+fn outcome(
+    on: bool,
+    call: Result<(), String>,
+    state: LoginItemState,
+) -> (Result<LoginItemState, String>, bool) {
+    match call {
+        Err(error) if !(on && state == LoginItemState::Blocked) => (Err(error), true),
+        Err(_) => (Ok(state), true),
+        Ok(()) => (Ok(state), false),
+    }
+}
+
 #[cfg(target_os = "macos")]
 mod system {
     use objc2::runtime::AnyClass;
@@ -167,16 +180,14 @@ pub async fn set_login_item(on: bool) -> Result<LoginItemState, String> {
     ) {
         return Ok(before);
     }
-    let Err(error) = system::set(on) else {
-        return Ok(read());
-    };
+    let call = system::set(on);
     let state = read();
-    log::warn!("login_item_set_failed on={on} state={state:?} error={error}");
-    if on && state == LoginItemState::Blocked {
-        Ok(state)
-    } else {
-        Err(error)
+    let error = call.as_ref().err().cloned().unwrap_or_default();
+    let (result, failed) = outcome(on, call, state);
+    if failed {
+        log::warn!("login_item_set_failed on={on} state={state:?} error={error}");
     }
+    result
 }
 
 #[cfg(test)]
@@ -210,6 +221,32 @@ mod tests {
             ("shorter than 8 bytes", true, Some(&[3, 0, 0, 1][..]), On),
         ] {
             assert_eq!(from_startup_values(registered, approval), state, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_set_comes_to_the_state_read_back_or_the_refusal() {
+        let refused = || Err("refused".to_string());
+        let error = || Err("refused".to_string());
+        for (name, on, call, state, result, failed) in [
+            ("turned on", true, Ok(()), On, Ok(On), false),
+            ("already on", true, refused(), On, Ok(On), false),
+            ("on, blocked", true, refused(), Blocked, Ok(Blocked), true),
+            (
+                "on, silently blocked",
+                true,
+                Ok(()),
+                Blocked,
+                Ok(Blocked),
+                true,
+            ),
+            ("on, silently off", true, Ok(()), Off, Ok(Off), true),
+            ("on refused", true, refused(), Off, error(), true),
+            ("turned off", false, Ok(()), Off, Ok(Off), false),
+            ("already off", false, refused(), Off, Ok(Off), false),
+            ("off refused", false, refused(), On, error(), true),
+        ] {
+            assert_eq!(outcome(on, call, state), (result, failed), "{name}");
         }
     }
 }
