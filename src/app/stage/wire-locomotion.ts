@@ -201,6 +201,7 @@ export function wireLocomotion(deps: {
     getGestureCues: () => getConfig().avatar.gesture_cues,
     setHitTestMoving: (moving) => hitTest.setMoving(moving),
     onWindowLand: (target) => percherRef?.landOn(target),
+    holds,
     skipInitialPlace: deps.skipInitialPlace,
     log,
   });
