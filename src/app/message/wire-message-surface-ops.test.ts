@@ -389,6 +389,13 @@ const ROWS: Record<keyof typeof surfaceOps, Row[]> = {
       received: [["setFilePills", [DROPPED]]],
     },
   ],
+  "things-availability": [
+    {
+      send: (r) => r.setThingsAvailability("agent"),
+      wire: { op: "things-availability", value: "agent" },
+      received: [],
+    },
+  ],
 };
 
 it.each(

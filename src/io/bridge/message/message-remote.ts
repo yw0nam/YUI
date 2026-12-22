@@ -280,6 +280,7 @@ export function createRemoteSurfaces(
       log.info("busy_emit", { busy: value });
       sender.methods.setBusy(value);
     },
+    setThingsAvailability() {},
     showInputError(message, action) {
       pendingErrorAction = typeof action === "object" ? action.onClick : null;
       sender.methods.showInputError(message, action);

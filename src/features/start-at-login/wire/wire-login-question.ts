@@ -19,7 +19,8 @@ interface LoginQuestionDeps {
   };
   loginItem: Pick<LoginItem, "read" | "set">;
   os: Os;
-  hintSeen(): boolean;
+  /** Whether the controls hint was seen before this start. */
+  introducedBefore: boolean;
   asked(): boolean;
   markAsked(): void;
   /** No turn runs, no speech is owed, and no hold keeps her quiet. */
@@ -95,7 +96,7 @@ export function wireLoginQuestion(deps: LoginQuestionDeps): { dispose(): void } 
   };
 
   const ask = async (): Promise<void> => {
-    if (!deps.hintSeen() || deps.asked()) return;
+    if (!deps.introducedBefore || deps.asked()) return;
     if ((await loginItem.read()) !== "off") return;
     // Another read may have asked meanwhile.
     if (next === null || !canShow()) return;

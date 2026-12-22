@@ -42,6 +42,7 @@ export function wireMessageSurfaceOps({
       log.info("busy_recv", { busy });
       surfaces.setBusy(busy);
     },
+    setThingsAvailability: () => {},
   };
   bridge.onSurface((op) => {
     if (!receiveSurfaceOp(op, port, (c) => bridge.emitControl(c))) {

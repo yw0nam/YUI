@@ -21,8 +21,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** A device where the hint was seen and is still on her bubble, nobody was asked, and the system reports `off`. */
-function device(os: Os = "macos") {
+/** A device where nobody was asked, the system reports `off`, and the fields say whether the controls hint came before this start. */
+function device(os: Os = "macos", introducedBefore = true) {
   /** What the bubble showed, in order: each line, its buttons, and a hide by the question. */
   const bubble: string[] = [];
   const sets: boolean[] = [];
@@ -37,7 +37,7 @@ function device(os: Os = "macos") {
     for (const cb of listeners) cb(shown);
     onScreen = shown;
   };
-  const state = { hintSeen: true, asked: false, free: true, chatOnBubble: true };
+  const state = { asked: false, free: true, chatOnBubble: true };
   const system = {
     read: async (): Promise<LoginItemState> => "off",
     set: async (): Promise<LoginItemState> => "on",
@@ -80,7 +80,7 @@ function device(os: Os = "macos") {
           },
         },
         os,
-        hintSeen: () => state.hintSeen,
+        introducedBefore,
         asked: () => state.asked,
         markAsked: () => {
           state.asked = true;
@@ -269,15 +269,6 @@ describe("wireLoginQuestion", () => {
 
   it.each<[string, (yui: ReturnType<typeof device>) => () => void]>([
     [
-      "the hint was not seen",
-      ({ state }) => {
-        state.hintSeen = false;
-        return () => {
-          state.hintSeen = true;
-        };
-      },
-    ],
-    [
       "she is busy when the wait ends",
       ({ state }) => {
         state.free = false;
@@ -318,6 +309,18 @@ describe("wireLoginQuestion", () => {
     release();
     await yui.settle();
     expect(yui.bubble).toEqual(QUESTION);
+  });
+
+  it("asks only when the controls hint was seen before this start", async () => {
+    const fresh = device("macos", false);
+    await fresh.settle();
+    expect(fresh.bubble).toEqual([]);
+    expect(fresh.state.asked).toBe(false);
+
+    const introduced = device("macos", true);
+    await introduced.settle();
+    expect(introduced.bubble).toEqual(QUESTION);
+    expect(introduced.state.asked).toBe(true);
   });
 
   it("starts the wait over when the bubble shows again inside it", async () => {
