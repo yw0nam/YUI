@@ -89,6 +89,11 @@ describe("artifactHtmlText", () => {
     expect(artifactHtmlText(root)).toBe("a b c d\nNote: x\nabc");
   });
 
+  it("puts no spaces around the tab between table cells", () => {
+    const { root } = render("<table>\n  <tr>\n    <td>Mon</td>\n    <td>5 km</td>\n  </tr>\n</table>");
+    expect(artifactHtmlText(root)).toBe("Mon\t5 km");
+  });
+
   it("keeps <pre> text verbatim, including blank lines and repeated spaces", () => {
     const { root } = render("<p>Before</p><pre>  a  b\n\n    c</pre><p>After</p>");
     expect(artifactHtmlText(root)).toBe("Before\n  a  b\n\n    c\nAfter");
