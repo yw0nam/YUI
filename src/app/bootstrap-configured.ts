@@ -504,6 +504,10 @@ const realFactories: ConfiguredBootstrapFactories = {
 
     const peekState = await wirePeek({ bus, register, ensureActive });
     if (peekState) core.setPeek(peekState);
+    const peek = {
+      active: () => peekState?.active() ?? false,
+      exit: () => peekState?.exit() ?? Promise.resolve(),
+    };
 
     core.start();
     const { signalChips, proactiveSource, signalsSource, drainSignals } = wirePetSources({
@@ -547,7 +551,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       getConfig: () => config.get(),
       dispatcher,
       hitTest,
-      peekActive: () => peekState?.active() ?? false,
+      peekActive: peek.active,
       fallSettings,
       climbSettings,
       // The perch and climb loops start behind async imports, so this reads the const below.
@@ -572,7 +576,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       outstandingSpeech: () => voice.speechPlayback.hasOutstandingSpeech(),
       posture: () => dispatcher.getPosture().state,
       perched: () => renderer.isPerched(),
-      peeking: () => peekState?.active() ?? false,
+      peeking: peek.active,
     });
     core.setStrolling(locomotion.walker);
     core.setAvailability(availability);
@@ -607,10 +611,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       emitSettingsStageAsk: phase1.emitSettingsStageAsk,
       bridgeListening: phase1.bridgeListening,
       locomotion,
-      peek: {
-        active: () => peekState?.active() ?? false,
-        exit: () => peekState?.exit() ?? Promise.resolve(),
-      },
+      peek,
       availability,
       isEntranceRunning: () => entrance?.isRunning() ?? false,
       renderer,
@@ -661,10 +662,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       surfaces,
       bus,
       resume: stepAside.resume,
-      peek: {
-        active: () => peekState?.active() ?? false,
-        exit: () => peekState?.exit() ?? Promise.resolve(),
-      },
+      peek,
       summonAccelerator: cfg.hotkeys.summon_global,
       isInputBlocked: () => entrance?.isRunning() ?? false,
       onSummonRegisterFailed: (accelerator) => {
