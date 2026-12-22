@@ -163,6 +163,7 @@ async function drainTimers(cycles: number): Promise<void> {
 
 type SetupOptions = {
   isStrolling?: () => boolean;
+  isWritten?: () => boolean;
   getActive?: () => SpeakerOption;
   ttsParams?: () => Record<string, Record<string, number>>;
 };
@@ -257,6 +258,7 @@ function setup(over: SetupOptions = {}) {
     onBargeIn,
     onSpeechActive,
     isStrolling: over.isStrolling ?? (() => false),
+    isWritten: over.isWritten ?? (() => false),
   });
   wired.push(voice);
 
@@ -346,6 +348,32 @@ describe("wireVoicePipeline", () => {
 
     // None of the skip paths may have reached the network.
     expect(synthCalls()).toHaveLength(1);
+  });
+
+  it("writes a reply without a synth call during a Focus, and speaks the next one after it", async () => {
+    let written = true;
+    const state = setup({ isWritten: () => written });
+
+    state.voice.speechPlayback.onSpeech("During.", IDENTITY);
+    await drainTimers(5);
+    expect(state.surfaces.pushSpeech.mock.calls.map(([text]) => text)).toEqual(["During."]);
+    expect(state.surfaces.finishSpeech).toHaveBeenCalledOnce();
+    expect(synthCalls()).toEqual([]);
+
+    written = false;
+    state.voice.speechPlayback.onSpeech("After.", IDENTITY);
+    await drainTimers(5);
+    expect(synthInputs()).toEqual(["After."]);
+  });
+
+  it("reports no available voice during a Focus, so Voice only shows the line, while the voice itself stays on", () => {
+    let written = true;
+    const { voice } = setup({ isWritten: () => written });
+    const read = () => [voice.voiceAvailable(), voice.voiceStatus()];
+
+    expect(read()).toEqual([false, "on"]);
+    written = false;
+    expect(read()).toEqual([true, "on"]);
   });
 
   it("reports voiceAvailable from TTS enabled, URL presence, and server reach", async () => {

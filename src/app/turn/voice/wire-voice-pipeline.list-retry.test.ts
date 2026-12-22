@@ -125,6 +125,7 @@ async function boot(opts: { filler?: boolean; maxInflight?: number } = {}) {
     onUtteranceStart: vi.fn(),
     onUtteranceEnd: vi.fn(),
     isStrolling: () => false,
+    isWritten: () => false,
   });
   wired.push(voice);
   if (opts.filler) await new Promise<void>((resolve) => voice.onTtsReach(() => resolve()));
