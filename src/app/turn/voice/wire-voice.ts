@@ -39,7 +39,9 @@ export interface VoiceHost {
 /** The voice pipeline as the bootstrap holds it, with the utterance starts and ends a caller can follow. */
 export interface TurnVoice extends VoicePipeline {
   onUtteranceStart(cb: () => void): () => void;
-  onUtteranceEnd(cb: (identity: UtteranceIdentity) => void): () => void;
+  onUtteranceEnd(
+    cb: (identity: UtteranceIdentity, ended?: "complete" | "interrupted") => void,
+  ): () => void;
 }
 
 export function wireTurnVoice(deps: {
