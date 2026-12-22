@@ -6,6 +6,7 @@ import {
   ARTIFACT_GAP_PX,
   ARTIFACT_MIN_WIDTH,
   ARTIFACT_PANEL_INSET_PX,
+  artifactInPlaceRect,
   artifactWindowRect,
 } from "./artifact-position";
 
@@ -85,12 +86,45 @@ describe("artifactWindowRect", () => {
     expect(rect.width).toBeGreaterThanOrEqual(ARTIFACT_MIN_WIDTH + pad);
   });
 
-  it("opens a 560px panel for an HTML report, bounded by the work area", () => {
+  it("opens a taller panel for the height passed, bounded by the work area", () => {
     const pet = { x: 200, y: 20, width: 320 };
-    expect(artifactWindowRect({ pet, workArea: work1920, kind: "html" }).height).toBe(560 + pad);
+    expect(artifactWindowRect({ pet, workArea: work1920, height: 560 }).height).toBe(560 + pad);
     const short = { x: 0, y: 0, width: 1920, height: 500 };
-    expect(artifactWindowRect({ pet, workArea: short, kind: "html" }).height).toBe(
+    expect(artifactWindowRect({ pet, workArea: short, height: 560 }).height).toBe(
       500 - 2 * ARTIFACT_GAP_PX,
     );
+  });
+});
+
+describe("artifactInPlaceRect", () => {
+  it("keeps the frame at the new height when no monitor is found", () => {
+    const frame = { x: 300, y: 120, width: 436, height: 476 };
+    expect(artifactInPlaceRect({ frame, height: 560, workArea: null })).toEqual({
+      x: 300,
+      y: 120,
+      width: 436,
+      height: 576,
+    });
+  });
+
+  it("moves a dragged window up to fit the taller box inside the work area", () => {
+    const frame = { x: 300, y: 800, width: 436, height: 476 };
+    expect(artifactInPlaceRect({ frame, height: 560, workArea: work1920 })).toEqual({
+      x: 300,
+      y: 492,
+      width: 436,
+      height: 576,
+    });
+  });
+
+  it("caps the box to a short work area and keeps it inside the inset", () => {
+    const frame = { x: 300, y: 300, width: 436, height: 476 };
+    const short = { x: 0, y: 0, width: 1920, height: 500 };
+    expect(artifactInPlaceRect({ frame, height: 560, workArea: short })).toEqual({
+      x: 300,
+      y: 12,
+      width: 436,
+      height: 476,
+    });
   });
 });

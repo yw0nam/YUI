@@ -10,8 +10,6 @@ export const ARTIFACT_PANEL_INSET_PX = 8;
 export const ARTIFACT_DEFAULT_WIDTH = 420;
 /** Default panel height. */
 export const ARTIFACT_DEFAULT_HEIGHT = 460;
-/** Panel height for an HTML report, below the pet window's 600. */
-export const ARTIFACT_HTML_HEIGHT = 560;
 /** Narrowed panel width when coexisting beside Ask on a 1280px screen. */
 export const ARTIFACT_COMPACT_WIDTH = 340;
 /** Smallest panel width before falling back to overlap. */
@@ -19,30 +17,34 @@ export const ARTIFACT_MIN_WIDTH = 320;
 /** Gap from the pet/Ask window and inset from the work area edges. */
 export const ARTIFACT_GAP_PX = 12;
 
-export function artifactWindowRect({
-  pet,
-  workArea,
-  avoidSide,
-  avoidRect,
-  kind,
-}: {
-  pet: Pick<ScreenRect, "x" | "y" | "width">;
-  workArea: ScreenRect;
-  avoidSide?: "left" | "right";
-  avoidRect?: Pick<ScreenRect, "x" | "width">;
-  kind?: string;
-}): ScreenRect & { side: "left" | "right" } {
-  const pad = 2 * ARTIFACT_PANEL_INSET_PX;
-  const bounds = {
+/** The work area less the 12 px inset on every side. */
+function insetBounds(workArea: ScreenRect): ScreenRect {
+  return {
     x: workArea.x + ARTIFACT_GAP_PX,
     y: workArea.y + ARTIFACT_GAP_PX,
     width: Math.max(0, workArea.width - 2 * ARTIFACT_GAP_PX),
     height: Math.max(0, workArea.height - 2 * ARTIFACT_GAP_PX),
   };
+}
+
+export function artifactWindowRect({
+  pet,
+  workArea,
+  avoidSide,
+  avoidRect,
+  height: panelHeight = ARTIFACT_DEFAULT_HEIGHT,
+}: {
+  pet: Pick<ScreenRect, "x" | "y" | "width">;
+  workArea: ScreenRect;
+  avoidSide?: "left" | "right";
+  avoidRect?: Pick<ScreenRect, "x" | "width">;
+  height?: number;
+}): ScreenRect & { side: "left" | "right" } {
+  const pad = 2 * ARTIFACT_PANEL_INSET_PX;
+  const bounds = insetBounds(workArea);
   const defaultWidth = Math.min(ARTIFACT_DEFAULT_WIDTH + pad, bounds.width);
   const compactWidth = Math.min(ARTIFACT_COMPACT_WIDTH + pad, bounds.width);
   const minWidth = Math.min(ARTIFACT_MIN_WIDTH + pad, bounds.width);
-  const panelHeight = kind === "html" ? ARTIFACT_HTML_HEIGHT : ARTIFACT_DEFAULT_HEIGHT;
   const height = Math.min(panelHeight + pad, bounds.height);
 
   const placeBeside = (
@@ -99,4 +101,31 @@ export function artifactWindowRect({
   }
   // Overlap fallback: Ask keeps higher z-order; Artifact stays inside work-area bounds.
   return placeBeside(avoidSide, minWidth, anchorX, anchorW);
+}
+
+/** The frame kept in place: x, y and width stay, height follows the panel inside the work area. */
+export function artifactInPlaceRect({
+  frame,
+  height: panelHeight,
+  workArea,
+}: {
+  frame: ScreenRect;
+  height: number;
+  workArea: ScreenRect | null;
+}): ScreenRect {
+  const height = panelHeight + 2 * ARTIFACT_PANEL_INSET_PX;
+  if (!workArea) return { ...frame, height };
+  const bounds = insetBounds(workArea);
+  const capped = Math.min(height, bounds.height);
+  const at = clampToWorkArea(
+    frame.x,
+    frame.y,
+    frame.width,
+    capped,
+    bounds.x,
+    bounds.y,
+    bounds.width,
+    bounds.height,
+  );
+  return { ...at, width: frame.width, height: capped };
 }
