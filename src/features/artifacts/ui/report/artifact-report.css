@@ -18,7 +18,6 @@
   --accent-fill: var(--yui-accent);
   --accent-faint: var(--yui-accent-faint);
   contain: layout paint;
-  padding: 14px 16px 22px;
   font: calc(13px * var(--yui-text-scale, 1)) / 1.56 var(--font-sans);
   overflow-wrap: break-word;
 }
@@ -53,6 +52,11 @@
     padding-top: 11px;
     border-top: 1px solid var(--color-border-secondary);
     font: 600 calc(13.5px * var(--yui-text-scale, 1)) / 1.35 var(--font-sans);
+  }
+  /* The scroll wrapper carries the table's own frame. */
+  .yui-artifact__table-wrap > table {
+    margin: 0;
+    border-block: 0;
   }
   .yui-artifact__table-wrap + h2 {
     border-top: 0;
