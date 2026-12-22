@@ -209,6 +209,7 @@ afterEach(() => {
   for (const key of DEV_GLOBALS) delete (globalThis as Record<string, unknown>)[key];
 });
 
+/** Boots the window; the dev build's `__yuiConfig` handle is set by the boot's last step. */
 async function bootToReady(): Promise<void> {
   await import("./main");
   await vi.waitFor(
@@ -217,9 +218,7 @@ async function bootToReady(): Promise<void> {
       if (error) {
         throw new Error(`boot failed: ${error.textContent ?? ""} ${h.errors.join(" | ")}`);
       }
-      if (!document.querySelector(".yui-bubble__text")?.textContent) {
-        throw new Error("boot has not shown its first line");
-      }
+      if (!("__yuiConfig" in globalThis)) throw new Error("boot has not reached its last step");
     },
     { timeout: 10_000 },
   );
