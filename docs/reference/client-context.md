@@ -116,7 +116,11 @@ Each field keeps its locked parser prefix fixed so backend integrations and `tri
 
 Templates use single-pass `{{var}}` interpolation. Exact variable names substitute once without re-parsing substituted values. Unknown or spaced placeholders stay verbatim, and the rendered line passes through `oneLine`.
 
-Clause variables include their leading separator when present, and expand to empty text when absent: `{{left_clause}}` (`left <app> after <min>min and `), `{{age}}` (` (for <min>min)`), and `{{ends}}` (`; the rest ends at <HH:MM> local` or `; it ends at <HH:MM> local`). The `{{app}}` variable names the app, or `the frontmost app` when the platform did not resolve it.
+Clause variables include their leading separator when present, and expand to empty text when absent: `{{left_clause}}` (`left <app> after <min>min and `), `{{age}}` (` (for <min>min)`), and `{{ends}}` (`; the rest ends at <HH:MM> local` or `; it ends at <HH:MM> local`).
+
+On `dnd_focus`, `{{goal}}` expands to `; the user is working on "<goal>"` and `{{waiting}}` to `; <n> items wait in yui.waiting` (`; 1 item waits in yui.waiting` for one) in the same way.
+
+The `{{app}}` variable names the app, or `the frontmost app` when the platform did not resolve it.
 
 #### Editable wording keys
 
@@ -130,7 +134,7 @@ Clause variables include their leading separator when present, and expand to emp
 | `handoff` | `trigger: handed ` | `from`, `user_message`, `text`, `age_min` | Fresh handoff headline |
 | `relation` | `trigger: relation ` | `from`, `to`, `direction` | Fresh headline (the waited-age suffix follows) |
 | `dnd_rest` | `do not disturb: ` | `age`, `ends`, `ends_local` | `do_not_disturb.kind === "rest"` |
-| `dnd_focus` | `do not disturb: ` | `age`, `ends`, `ends_local` | `do_not_disturb.kind === "focus"` |
+| `dnd_focus` | `do not disturb: ` | `age`, `ends`, `ends_local`, `goal`, `waiting` | `do_not_disturb.kind === "focus"` |
 | `dnd_off_span` | `do not disturb: ` | `ends`, `ends_local` | `do_not_disturb.kind === "off_span"` |
 | `screenshot_blocked` | `screenshot source: <source> ` | (none) | All 3 sources when permission is off |
 | `waited_intro_one` | `waited: ` | (none) | Waited bundle intro for one candidate |
@@ -235,7 +239,7 @@ An unsolicited WebSocket turn arriving while one holds is dropped at local playb
 
 ```text
 do not disturb: the character is resting at the user's request (for 12min); the rest ends at 08:00 local
-do not disturb: the character is in a focus session the user started (for 7min); it ends at 10:25 local
+do not disturb: the character is in a focus session the user started (for 8min); it ends at 15:20 local; the user is working on "the quarterly report"; the character's replies are written, not spoken; 3 items wait in yui.waiting
 do not disturb: an active-hours off span holds the character's own turns; it ends at 12:00 local
 ```
 
@@ -246,6 +250,14 @@ The duration counts minutes since the user started the Rest or the Focus (`do_no
 #### The end clause
 
 The end clause gives the local wall-clock time the hold ends (`do_not_disturb.ends_local`). A Rest until the user turns it off, and an off span that covers the whole day, have no end clause.
+
+#### The Focus clauses
+
+A Focus alone carries three more facts.
+
+- The goal the user typed when starting it (`do_not_disturb.goal`). The clause is absent when the user typed none.
+- The character's replies show in the bubble and are not spoken. The `output:` line keeps describing the voice itself.
+- The number of rows `yui.waiting.list()` returns (`do_not_disturb.waiting`). The clause is absent when nothing waits.
 
 ### `screenshot source`
 
@@ -620,7 +632,7 @@ Exactly one headline `trigger: …` line describes what fired the turn. The clie
 | `milestone` | A once-per-day client clock fact fired on the first present tick of the local day |
 | `addressed` | Another open character's reply called `address_character` naming this character, and its playback ended |
 | `relation` | Her Relation toward the user crossed into another Attitude, and the backend's `rate_relation` caused it |
-| `focus` | A Focus choice the user started ended by timer or `End now` |
+| `focus` | A Focus choice the user started ended by timer or `End now`, or the break after it ran out |
 
 ### Speech and silence
 
@@ -688,7 +700,11 @@ An idle cue ages with its wait: the gap it measured at fire time plus the time i
 
 The lines come after the trigger lines and before the `signal` lines.
 
+#### On a user's turn
+
 When the user speaks first, the candidates that were waiting and did not expire ride on the user's turn. They add the same intro and `waited:` lines under `trigger: user message`, and the intro counts only the riders. Those lines describe what the user's turn superseded, not what the user did.
+
+During a Focus, a user turn carries no waiting candidate and no signal group. The [`do not disturb`](#do-not-disturb) line gives their number instead. The candidates that expire on user activity still expire.
 
 ### Guide (in-app help button)
 
@@ -913,21 +929,55 @@ The bubble's quote slot shows no trigger line for it. Her window's staging is wh
 ### Focus ended
 
 ```text
-trigger: focus ended (planned 25min, finished after 25min)
-trigger: focus ended (planned 25min, ended early after 18min)
+trigger: focus ended (planned 25min, finished after 25min; goal "the quarterly report"; a 5min break started)
+trigger: focus ended (planned 25min, ended early after 18min; a 5min break started)
 ```
 
-A Focus choice (`25` or `50` minutes) ends either when its timer reaches its end or when the user chooses **End now**. The `main` pet window queues one `focus.ended` turn to the backend, bypassing the proactive pacer, hourly caps, and user presence checks.
+A Focus choice (`25` or `50` minutes) ends either when its timer reaches its end or when the user chooses **End now**. A break follows: 5 minutes after 25, 10 minutes after 50. The `main` pet window queues one `focus.ended` turn to the backend, bypassing the proactive pacer, hourly caps, and user presence checks.
 
-The `ClientContext` field is `trigger.focus?: { planned_min, elapsed_min, ended_early }`. `planned_min` is `25` or `50`, `elapsed_min` is the rounded elapsed minutes (`planned_min` on a timer finish, capped below `planned_min` on an early end), and `ended_early` is `true` when stopped before the planned end.
+A Focus ended within its first minute has no break and no turn. Direct Rest replacement or a restart past expiry fires nothing either.
 
-When do-not-disturb ends with Focus, `main`'s admissible waiting candidates and deliverable batched and urgent signal groups ride on this turn instead of firing separate catch-up turns. Held Thread and gated groups stay buffered, and a user turn running first still takes waiting candidates and batched groups.
+The `ClientContext` field is `trigger.focus?: { planned_min, elapsed_min, ended_early, goal?, break_min }`.
 
-If an Active hours `off` span still holds turns in `main`, `focus.ended` fires alone while waiting candidates and signals stay held until the `off` span ends. Bound pet windows emit no `focus.ended` turn and deliver preset-local signal catch-up. Direct Rest replacement or a restart past expiry fires nothing.
+| Field | Value |
+|---|---|
+| `planned_min` | `25` or `50`. |
+| `elapsed_min` | The rounded elapsed minutes: `planned_min` on a timer finish, capped below `planned_min` on an early end. |
+| `ended_early` | `true` when stopped before the planned end. |
+| `goal` | What the user typed when starting the Focus; absent when nothing. |
+| `break_min` | The length of the break that started: `5` or `10`. |
 
-A user Stop drops a `focus.ended` the dispatcher has already queued behind the stopped turn.
+#### What rides on it
+
+When do-not-disturb ends with Focus, `main`'s admissible waiting candidates and deliverable batched and urgent signal groups ride on this turn instead of firing separate catch-up turns. Held Thread and gated groups stay buffered. A user turn that runs before the first attempt still takes waiting candidates and batched groups.
+
+If an Active hours `off` span still holds turns in `main`, `focus.ended` fires alone while waiting candidates and signals stay held until the `off` span ends. Bound pet windows emit no `focus.ended` turn and deliver preset-local signal catch-up.
+
+#### When the backend is unreachable
+
+A `focus.ended` turn that ends in a network failure, with no error answer from the backend and nothing spoken, goes out again 30 seconds later, until the break stops. The waiting candidates and signal groups it carried ride the next attempt.
+
+Until then no other self-started turn leaves. A user turn does, and it carries no waiting candidate and no signal group.
+
+The turn is dropped once its break has stopped: it ran out, the user ended it, or a Focus or Rest replaced it. A user Stop drops a `focus.ended` the dispatcher has already queued behind the stopped turn.
+
+#### In the bubble
 
 The bubble's quote slot shows `"Focus · 25 min"` when finished or `"Focus · 18 / 25 min"` when ended early (plus `+N` when waited candidates or signal groups ride along).
+
+### Focus break ended
+
+```text
+trigger: focus break ended (planned 25min; goal "the quarterly report")
+```
+
+The break after a Focus ran out. The `main` pet window queues one `focus.break_ended` turn under the same rules as `focus.ended`. A break the user ended, or replaced with a Focus or a Rest, fires nothing.
+
+The `ClientContext` field is `trigger.focus_break_ended?: { planned_min, goal? }`, both from the Focus before the break.
+
+The turn is sent at most once, and only within 60 seconds of the break's end. After that it is dropped. A failed call is not repeated.
+
+The bubble's quote slot shows `"Break over"`, plus `+N` as above.
 
 ---
 
