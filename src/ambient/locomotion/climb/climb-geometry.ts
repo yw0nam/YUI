@@ -2,9 +2,9 @@
  * climb-geometry — pure planning and target selection for the wall climb.
  *
  * Every function here takes the window list, the monitor bounds and the config it needs
- * and returns a plain value; the timers, the window reads and the per-frame translation
- * all live with createClimber in climber.ts. Coordinates are screen points unless a
- * field says otherwise.
+ * and returns a plain value; the timers and per-frame translation live in climber.ts, a
+ * climb's lifecycle in climb-run.ts, the window reads in climb-survey.ts, and the
+ * sequences in climb-sequences.ts. Coordinates are screen points unless a field says so.
  */
 
 import type { ClimbConfig } from "../../../config/validators/avatar/types";

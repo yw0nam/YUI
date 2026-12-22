@@ -5,9 +5,8 @@ import type { Travel } from "../../../io/window/geometry/travel-frame";
 import type { Renderer } from "../../../renderer";
 import type { createLegRunner } from "../clip-leg";
 import type { ClimbTarget } from "./climb-geometry";
+import { CLIMB_YAW_EASE_MS } from "./climb-sequences";
 
-/** Yaw ease (ms), run concurrently with the motion crossfade at both ends of a climb. */
-export const CLIMB_YAW_EASE_MS = 400;
 /** How long a descent waits for the released perch to clear before giving up (ms). */
 const RELEASE_WAIT_MS = 1000;
 
