@@ -36,7 +36,6 @@ import {
 } from "../features/push-to-talk";
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
-import { wireSignalChips } from "../features/signals";
 import {
   createClickThroughTray,
   createScreenLock,
@@ -47,7 +46,7 @@ import {
   wirePresentationHold,
 } from "../features/step-aside";
 import type { ThreadReactionDeps } from "../features/threads";
-import { threadEventId, wireThreadTurns } from "../features/threads";
+import { threadEventId } from "../features/threads";
 import { createUserTurnDone, wireUnifiedWindow } from "../features/unified";
 import { onAvatarRpc, respondAvatarRpc } from "../io/bridge/inbox/avatar-rpc";
 import { bindMainPreset } from "../io/bridge/inbox/preset-ids";
@@ -73,7 +72,6 @@ import type { ShortcutBinding } from "../io/window/pet/shortcut-registry";
 import type { SummonHotkey } from "../io/window/pet/summon-hotkey";
 import { subscribeOsEvent } from "../io/window/tauri-listen";
 import { createLogger } from "../logger";
-import { mergeScreen } from "../settings/capture/screen-settings";
 import { createActiveMood } from "../settings/mood/active-mood";
 import type { ClickThroughSettings } from "../settings/panels/click-through-settings";
 import type { DelegationChipSettingsStore } from "../settings/panels/delegation-chip-settings";
@@ -118,10 +116,9 @@ import type { VoicePipeline } from "./turn/voice/wire-voice-pipeline";
 import { wireCard } from "./turn/wire-card";
 import { wireFirstConversation } from "./turn/wire-first-conversation";
 import { wireGreeting } from "./turn/wire-greeting";
+import { wirePetSources } from "./turn/wire-pet-sources";
 import { wirePetTools } from "./turn/wire-pet-tools";
-import { wireDispatcherSources } from "./turn/wire-sources";
 import { wireStateReader } from "./turn/wire-state-reader";
-import { waitingItemsOf } from "./turn/wire-waiting";
 
 const log = createLogger("bootstrap");
 
@@ -257,12 +254,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       if (phase1.isDisposed()) throw new Error("bootstrap disposed during configured construction");
     };
     const {
-      proactiveSettings,
-      scheduleSettings,
       agentNotifySettings,
-      screenSettings,
-      screenKnobSettings,
-      presenceSettings,
       gazeSettings,
       reactionMarksSettings,
       dominantHandSettings,
@@ -520,61 +512,24 @@ const realFactories: ConfiguredBootstrapFactories = {
     if (peekState) core.setPeek(peekState);
 
     core.start();
-    const signalChips = wireSignalChips({
+    const { signalChips, proactiveSource, signalsSource, drainSignals } = wirePetSources({
       mount: surfaces.chipColumn,
       signalHistory: phase1.conversation.signalHistoryStore,
-      register,
-    });
-    const {
-      proactiveSource,
-      scheduleSource,
-      signalsSource,
-      milestoneSource,
-      screenSource,
-      addressedSource,
-      routedUserSource,
-      drainSignals,
-    } = wireDispatcherSources({
       bus,
-      presenceSettings,
-      proactiveSettings,
-      scheduleSettings,
-      agentNotifySettings,
-      screenSettings,
-      lastTogetherSettings,
-      getScreenConfig: () => mergeScreen(config.get().screen, screenKnobSettings.get()),
-      pipelineBusy: {
-        isBusy: dispatcher.isPipelineBusy,
-        subscribe: dispatcher.subscribePipelineBusy,
-      },
+      config,
+      settings,
+      dispatcher,
       pacer,
       hold,
       paceFactor: phase1.activeHours.paceFactor,
       onCharacterAddressed: phase1.onCharacterAddressed,
       onUserTurnRouted: phase1.onUserTurnRouted,
-      submitUser: core.submitUser,
-      selfPresetId: presetIdForWindow(),
-      onSignalArrival: signalChips.onArrival,
+      core,
+      petTools,
+      threads: phase1.threads,
       candidates: phase1.candidates,
+      register,
     });
-    core.setSources({ signals: signalsSource, schedule: scheduleSource });
-    petTools.setWaiting(() => waitingItemsOf({ dispatcher, signals: signalsSource }));
-    core.setProactiveSource(proactiveSource);
-    register(proactiveSource.stop);
-    register(scheduleSource.stop);
-    register(signalsSource.stop);
-    register(
-      wireThreadTurns({
-        threads: phase1.threads,
-        level: () => settings.threadTurnsSettings.get().level,
-        offer: signalsSource.offer,
-        withdraw: signalsSource.withdraw,
-      }),
-    );
-    register(milestoneSource.stop);
-    register(screenSource.stop);
-    register(addressedSource.stop);
-    register(routedUserSource.stop);
     const cursor = createCursorSource({
       getIntervalMs: () => config.get().avatar.hit_test.poll_interval_ms,
     });

@@ -1,0 +1,108 @@
+/** Wires the pet window's signal chips, dispatcher sources and Thread turns. */
+
+import type { ConfigStore } from "../../config/store";
+import type { EventBus } from "../../dispatcher/core/event-bus";
+import type { ProactivePacer } from "../../dispatcher/core/proactive-pacer";
+import type { Dispatcher } from "../../dispatcher/dispatcher";
+import { wireSignalChips } from "../../features/signals";
+import type { EffectiveHold } from "../../features/step-aside";
+import { wireThreadTurns } from "../../features/threads";
+import { mergeScreen } from "../../settings/capture/screen-settings";
+import { presetIdForWindow } from "../../settings/preset/active-preset";
+import type { SettingsStores } from "../../settings/settings-stores";
+import type { createPetWindowTools } from "./pet-window-tools";
+import type { TurnCore } from "./turn-core";
+import { wireDispatcherSources } from "./wire-sources";
+import { waitingItemsOf } from "./wire-waiting";
+
+export function wirePetSources(deps: {
+  mount: HTMLElement;
+  signalHistory: Parameters<typeof wireSignalChips>[0]["signalHistory"];
+  bus: EventBus;
+  config: Pick<ConfigStore, "get">;
+  settings: Pick<
+    SettingsStores,
+    | "presenceSettings"
+    | "proactiveSettings"
+    | "scheduleSettings"
+    | "agentNotifySettings"
+    | "screenSettings"
+    | "screenKnobSettings"
+    | "lastTogetherSettings"
+    | "threadTurnsSettings"
+  >;
+  dispatcher: Pick<Dispatcher, "isPipelineBusy" | "subscribePipelineBusy" | "waiting">;
+  pacer: Pick<ProactivePacer, "isHolding" | "subscribe">;
+  hold: Pick<EffectiveHold, "held" | "subscribe">;
+  paceFactor: () => number;
+  onCharacterAddressed: Parameters<typeof wireDispatcherSources>[0]["onCharacterAddressed"];
+  onUserTurnRouted: Parameters<typeof wireDispatcherSources>[0]["onUserTurnRouted"];
+  core: Pick<TurnCore, "submitUser" | "setSources" | "setProactiveSource">;
+  petTools: Pick<ReturnType<typeof createPetWindowTools>, "setWaiting">;
+  threads: Parameters<typeof wireThreadTurns>[0]["threads"];
+  candidates: Parameters<typeof wireDispatcherSources>[0]["candidates"];
+  register: (dispose: () => void) => void;
+}): Pick<
+  ReturnType<typeof wireDispatcherSources>,
+  "proactiveSource" | "signalsSource" | "drainSignals"
+> & { signalChips: ReturnType<typeof wireSignalChips> } {
+  const { settings, register } = deps;
+  const signalChips = wireSignalChips({
+    mount: deps.mount,
+    signalHistory: deps.signalHistory,
+    register,
+  });
+  const {
+    proactiveSource,
+    scheduleSource,
+    signalsSource,
+    milestoneSource,
+    screenSource,
+    addressedSource,
+    routedUserSource,
+    drainSignals,
+  } = wireDispatcherSources({
+    bus: deps.bus,
+    presenceSettings: settings.presenceSettings,
+    proactiveSettings: settings.proactiveSettings,
+    scheduleSettings: settings.scheduleSettings,
+    agentNotifySettings: settings.agentNotifySettings,
+    screenSettings: settings.screenSettings,
+    lastTogetherSettings: settings.lastTogetherSettings,
+    getScreenConfig: () => mergeScreen(deps.config.get().screen, settings.screenKnobSettings.get()),
+    pipelineBusy: {
+      isBusy: deps.dispatcher.isPipelineBusy,
+      subscribe: deps.dispatcher.subscribePipelineBusy,
+    },
+    pacer: deps.pacer,
+    hold: deps.hold,
+    paceFactor: deps.paceFactor,
+    onCharacterAddressed: deps.onCharacterAddressed,
+    onUserTurnRouted: deps.onUserTurnRouted,
+    submitUser: deps.core.submitUser,
+    selfPresetId: presetIdForWindow(),
+    onSignalArrival: signalChips.onArrival,
+    candidates: deps.candidates,
+  });
+  deps.core.setSources({ signals: signalsSource, schedule: scheduleSource });
+  deps.petTools.setWaiting(() =>
+    waitingItemsOf({ dispatcher: deps.dispatcher, signals: signalsSource }),
+  );
+  deps.core.setProactiveSource(proactiveSource);
+  register(proactiveSource.stop);
+  register(scheduleSource.stop);
+  register(signalsSource.stop);
+  register(
+    wireThreadTurns({
+      threads: deps.threads,
+      level: () => settings.threadTurnsSettings.get().level,
+      offer: signalsSource.offer,
+      withdraw: signalsSource.withdraw,
+    }),
+  );
+  register(milestoneSource.stop);
+  register(screenSource.stop);
+  register(addressedSource.stop);
+  register(routedUserSource.stop);
+  return { signalChips, proactiveSource, signalsSource, drainSignals };
+}
