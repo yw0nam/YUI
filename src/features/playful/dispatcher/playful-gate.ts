@@ -1,4 +1,4 @@
-/** Playful gate: etiquette and cooldown holds for menu resistance and fourth-wall control reactions; the Quit take asks etiquetteAllows. */
+/** Playful gate: etiquette and cooldown holds for menu resistance, fourth-wall control reactions and the Look-away; the Quit take asks etiquetteAllows. */
 
 import type { PlayfulConfig } from "../../../config/validators/avatar/types";
 import {
@@ -65,6 +65,7 @@ export function createPlayfulGate(deps: PlayfulGateDeps): PlayfulGate {
   let lastResistAt: number | undefined;
   // One cooldown per control reaction kind.
   const lastControlAt = new Map<ControlReactionKind, number>();
+  let lastLookAwayAt: number | undefined;
 
   const gateInput = (cooldownElapsed: boolean): PlayfulGateInput => ({
     playfulEnabled: deps.playfulEnabled(),
@@ -84,6 +85,9 @@ export function createPlayfulGate(deps: PlayfulGateDeps): PlayfulGate {
     const last = lastControlAt.get(control);
     return last === undefined || at - last >= deps.getConfig().control_reaction_cooldown_ms;
   };
+
+  const lookAwayCooldownElapsed = (at: number): boolean =>
+    lastLookAwayAt === undefined || at - lastLookAwayAt >= deps.getConfig().look_away_cooldown_ms;
 
   return {
     getResistibleActions(sessionId, at = now()) {
@@ -108,8 +112,12 @@ export function createPlayfulGate(deps: PlayfulGateDeps): PlayfulGate {
     markControlReaction(control, at = now()) {
       lastControlAt.set(control, at);
     },
-    canLookAway: () => true,
-    markLookAway: () => {},
+    markLookAway(at = now()) {
+      lastLookAwayAt = at;
+    },
+    canLookAway(at = now()) {
+      return evaluatePlayfulGate(gateInput(lookAwayCooldownElapsed(at)));
+    },
     etiquetteAllows: () => evaluatePlayfulGate(gateInput(true)),
   };
 }

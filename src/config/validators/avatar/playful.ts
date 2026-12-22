@@ -1,9 +1,9 @@
-/** Playful reactions knobs: menu resistance and control reaction cooldowns. */
+/** Playful reactions knobs: menu resistance, control reaction and Look-away cooldowns. */
 import { isObject } from "../shared";
 import { num, positive, type SectionContext } from "./helpers";
 import type { PlayfulConfig } from "./types";
 
-// playful — menu resistance and control-reaction cooldown timings.
+// playful — menu resistance, control-reaction and Look-away cooldown timings.
 export function validatePlayful(
   raw: Record<string, unknown>,
   ctx: SectionContext,
@@ -14,7 +14,11 @@ export function validatePlayful(
   if (!isObject(rawPlayful)) {
     issues.push(`playful must be an object (got: ${JSON.stringify(rawPlayful)})`);
   } else {
-    for (const field of ["resist_cooldown_ms", "control_reaction_cooldown_ms"] as const) {
+    for (const field of [
+      "resist_cooldown_ms",
+      "control_reaction_cooldown_ms",
+      "look_away_cooldown_ms",
+    ] as const) {
       playful[field] = num(issues, rawPlayful, "playful", field, positive, "a finite number > 0");
     }
   }

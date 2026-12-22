@@ -185,7 +185,14 @@ describe("createLookAway — starting a turn", () => {
       "angry",
       "anger",
     ],
-    ["distant Closeness, cursor right", { closeness: "distant" }, NEAR_RIGHT, TURN_RIGHT, "angry", "anger"],
+    [
+      "distant Closeness, cursor right",
+      { closeness: "distant" },
+      NEAR_RIGHT,
+      TURN_RIGHT,
+      "angry",
+      "anger",
+    ],
   ])("fires once after the dwell on %s, then gives gaze and face back", (_name, qualifier, pos, turn, face, mark) => {
     const h = setup(qualifier);
 
