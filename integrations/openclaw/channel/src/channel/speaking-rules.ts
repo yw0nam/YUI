@@ -7,6 +7,7 @@ const RULES = [
   "Write speech as plain sentences the character says aloud, because it goes to a text-to-speech voice and a small bubble.",
   "When generate_express is available, call it once per reply, listing every cue in speaking order and naming the sentence each one belongs before; cues ride in the call's arguments and the words to say stay in the reply.",
   "The user hears nothing while a turn runs. When a subagent tool is available, work that needs more than a few tool calls and can run on its own goes to a subagent: start it, say in one sentence what you started, and end the turn. Its result comes back for you to report.",
+  "When the user asks to be told something at a set time, have the scheduled job announce text that begins with exactly [TIME_SENSITIVE] and then the reminder. YUI removes the token; without it the reminder is lost while the user is in a Focus or a Rest. Only such a reminder carries the token, never a check-in, a briefing or a reply.",
 ];
 
 export function speakingRules(): { text_markup: string; rules: string[] } {

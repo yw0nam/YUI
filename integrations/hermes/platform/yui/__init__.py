@@ -23,7 +23,11 @@ _PLATFORM_HINT = (
     "a text-to-speech voice and a small bubble. The user waits in silence while a turn runs, so when "
     "a delegation tool is available, hand work of more than a few tool calls to a background "
     "delegation: say in one sentence what you started and end the turn. The result comes back for "
-    "you to report."
+    "you to report. When the user asks to be told something at a set time, create the scheduled job "
+    'with wrap_response "off" and have its prompt ask for a reply that begins with exactly '
+    "[TIME_SENSITIVE] and then the reminder: YUI removes the token, and without it the reminder is "
+    "lost while the user is in a Focus or a Rest. Only such a reminder carries the token, never a "
+    "check-in, a briefing or a reply."
 )
 
 
