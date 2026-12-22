@@ -827,6 +827,12 @@ describe("speech action — of one line, for a time", () => {
     s.endSpeech({ defer: true });
     s.finishSpeech({ played: true, failed: false });
   };
+  const sayAside = (parks?: "new"): void => {
+    s.beginSpeech(undefined, { aside: true, ...(parks && { parks }) });
+    s.pushSpeech("Hmm.");
+    s.endSpeech({ defer: true });
+    s.finishSpeech({ played: true, failed: false });
+  };
   const labels = (): (string | null)[] =>
     [...mount.querySelectorAll(".yui-bubble__speech-action button")].map((b) => b.textContent);
   const isVisible = (): boolean =>
@@ -867,10 +873,7 @@ describe("speech action — of one line, for a time", () => {
   ] as const)("the line they are tied to comes back with them once %s is over", (_name, parks) => {
     say(LINE);
     s.showSpeechActions(ASK, { for: LINE });
-    s.beginSpeech(undefined, { aside: true, ...(parks && { parks }) });
-    s.pushSpeech("Hmm.");
-    s.endSpeech({ defer: true });
-    s.finishSpeech({ played: true, failed: false });
+    sayAside(parks);
     const over = [text(), labels()];
 
     vi.advanceTimersByTime(DWELL + 2000);
@@ -879,6 +882,22 @@ describe("speech action — of one line, for a time", () => {
       ["Hmm.", []],
       ["Shall we?", ["Another 25 min"], true],
     ]);
+  });
+
+  it.each([
+    ["and they are back for the rest of it", 30_000, ["Another 25 min"]],
+    ["and they do not come back once it is out", 57_000, []],
+  ])("their time runs on while an aside covers them, %s", (_name, coveredAt, back) => {
+    say(LINE);
+    s.showSpeechActions(ASK, { for: LINE, expiresMs: 60_000 });
+    vi.advanceTimersByTime(coveredAt);
+    sayAside();
+    vi.advanceTimersByTime(DWELL + 100);
+    const after = labels();
+
+    vi.advanceTimersByTime(60_000 - coveredAt + 2000);
+
+    expect([after, labels(), isVisible()]).toEqual([back, [], false]);
   });
 
   it("an empty list for a line drops only that line's, and leaves a dwell alone when none show", () => {
