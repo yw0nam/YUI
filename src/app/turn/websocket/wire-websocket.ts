@@ -136,9 +136,10 @@ export function wireWebSocketTransport(deps: {
     deps.socket.onRender((frame) => {
       // A dropped frame puts no reply in the message window, so its reasoning has nothing to sit
       // under: the cycle it was writing is abandoned, an earlier finished text is left alone.
-      const replied = renderTurn.render(frame);
-      if (replied) deps.turnFeed.replied(`websocket:turn:${frame.turn_id}`, frame.reasoning);
-      else if (replied === false) deps.turnFeed.ended(`websocket:turn:${frame.turn_id}`);
+      const outcome = renderTurn.render(frame);
+      if (outcome === "replied")
+        deps.turnFeed.replied(`websocket:turn:${frame.turn_id}`, frame.reasoning);
+      else if (outcome === "dropped") deps.turnFeed.ended(`websocket:turn:${frame.turn_id}`);
     }),
     deps.hold.subscribe(() => {
       if (!deps.hold.suspended()) renderTurn.releaseWaiting();

@@ -67,12 +67,11 @@ export interface RenderTurnDeps {
   logger?: Logger;
 }
 
+/** It played as its turn's reply; its turn was stopped, held or waits; or a reminder under a turn whose own reply is still to come. */
+export type RenderOutcome = "replied" | "dropped" | "aside";
+
 export interface RenderTurn {
-  /**
-   * True when it played as its turn's reply. False when none of it played: its turn was stopped, held, or waits.
-   * Undefined for a reminder under a turn the client opened, whose own reply is still to come.
-   */
-  render(frame: RenderFrame): boolean | undefined;
+  render(frame: RenderFrame): RenderOutcome;
   /** Plays a frame into its turn's open utterance, opening one when none is. */
   stream(frame: SpeechFrame): void;
   /** Plays everything that waited while she was away as one line. */
@@ -269,7 +268,7 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
           dropped: "cut_turn",
           stopped_count: deps.webSocketTurns.cutCount(),
         });
-        return false;
+        return "dropped";
       }
       if (admission === "held") {
         log.info("render", {
@@ -278,7 +277,7 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
           segments: segments.length,
           dropped: "held",
         });
-        return false;
+        return "dropped";
       }
       if (admission === "waits") {
         wait(frame.turn_id, segments);
@@ -288,10 +287,10 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
           segments: segments.length,
           waits: true,
         });
-        return isReply ? false : undefined;
+        return isReply ? "dropped" : "aside";
       }
       playRender({ ...frame, segments }, { timeSensitive, isReply });
-      return isReply ? true : undefined;
+      return isReply ? "replied" : "aside";
     },
 
     releaseWaiting() {
