@@ -247,4 +247,10 @@ describe("artifactHtmlText", () => {
     const { root } = render("<pre>one<br>two\n</pre><p>After</p>");
     expect(artifactHtmlText(root)).toBe("one\ntwo\nAfter");
   });
+
+  it("draws nothing for content the parser reads as a frameset page", () => {
+    const { fragment, empty } = sanitizeArtifactHtml("<frameset></frameset>", []);
+    expect(fragment.childNodes).toHaveLength(0);
+    expect(empty).toBe(true);
+  });
 });

@@ -178,7 +178,7 @@ export function createArtifactWindowController(deps: {
   }
 
   async function repositionIfFollowing(): Promise<void> {
-    if (!ready || !visible || userMoved || awayHidden) return;
+    if (!ready || leaving !== undefined || userMoved || awayHidden) return;
     const win = await windowOf(label);
     if (!win) return;
     await noticeDrag(win);
@@ -307,14 +307,20 @@ export function createArtifactWindowController(deps: {
       }
       return;
     }
-    if (!ready || !shown || leaving !== undefined || visible) return;
-    const restoreGen = generation;
+    if (!ready || leaving !== undefined || visible) return;
+    const life = ready;
+    // A page that has not presented yet enters from its own acknowledgment.
+    const enters = shown;
+    const stale = () => awayHidden || ready !== life || leaving !== undefined;
     queue(async () => {
       const win = await windowOf(label);
-      if (!win || awayHidden || generation !== restoreGen || leaving !== undefined) return;
-      await win.show();
-      visible = true;
+      if (!win || stale()) return;
       await repositionIfFollowing();
+      if (stale()) return;
+      await win.show();
+      if (stale() || !enters) return;
+      ensurePetMoveListener();
+      visible = true;
       deps.bridge.emitEnter(label, side);
       notify();
     });

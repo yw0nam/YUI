@@ -31,12 +31,20 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
   const runtime = ctx.channelRuntime as ChannelRuntime | undefined;
   if (!runtime) throw refuse("yui: the host gave no channel runtime");
   const questions = new QuestionClient(ctx.cfg);
-  const chats: Chats = new Chats(ctx.log, (chatId) => calls.gone(chatId), (chatId) => asks.replay(chatId));
+  const chats: Chats = new Chats(
+    ctx.log,
+    (chatId) => calls.gone(chatId),
+    (chatId) => {
+      delegations.announce(chatId);
+      asks.replay(chatId);
+    },
+  );
   const asks = new Asks(chats, ctx.log);
   const calls = new ToolCalls(chats);
   const cues = new Cues();
   const send = (chatId: string, frame: Frame) => chats.send(chatId, frame);
-  const delegations = new Delegations(send);
+  // Every ready sends the whole list, so a change while the client is away is not held.
+  const delegations: Delegations = new Delegations((chatId, frame) => chats.trySend(chatId, frame));
   const turns = new Turns({
     runtime,
     cfg: ctx.cfg,
