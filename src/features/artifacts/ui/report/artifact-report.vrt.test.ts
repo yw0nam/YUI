@@ -211,3 +211,39 @@ it("keeps link focus rings unclipped on the first line, last line and inside .ba
     }
   }
 });
+
+it.each([436, 356] as const)(
+  "wraps .bars labels without colliding with bars, aligns all bars at one x, and scales the label track with text size (%ipx)",
+  async (width) => {
+    const html =
+      '<div class="bars" aria-label="breakdown">' +
+      '<div><span>식비</span><i style="--v:100"></i><b>42만</b></div>' +
+      '<div><span>Authentication</span><i style="--v:60"></i><b>25만</b></div>' +
+      '<div><span>External API Gateway Latency</span><i style="--v:30"></i><b>6만 5천</b></div>' +
+      "</div>";
+
+    const measure = async (scale: number) => {
+      const report = await mountReport(html, { width, scale });
+      const rows = Array.from(report.querySelectorAll<HTMLElement>(".bars > *"));
+      const spans = rows.map((row) => row.querySelector<HTMLElement>("span")!);
+      const bars = rows.map((row) => row.querySelector<HTMLElement>("i")!);
+      const firstBarLeft = bars[0]!.getBoundingClientRect().left;
+      const reportLeft = report.getBoundingClientRect().left;
+
+      for (let i = 0; i < rows.length; i++) {
+        const spanRect = spans[i]!.getBoundingClientRect();
+        const barRect = bars[i]!.getBoundingClientRect();
+        expect(spans[i]!.scrollWidth).toBeLessThanOrEqual(spans[i]!.clientWidth + 1);
+        expect(spanRect.right).toBeLessThanOrEqual(barRect.left);
+        expect(Math.abs(barRect.left - firstBarLeft)).toBeLessThanOrEqual(1);
+        expect(barRect.width).toBeGreaterThanOrEqual(40);
+      }
+      expect(lineCount(spans[2]!)).toBeGreaterThanOrEqual(2);
+      return firstBarLeft - reportLeft;
+    };
+
+    const track100 = await measure(1);
+    const track140 = await measure(1.4);
+    expect(track140).toBeGreaterThan(track100 * 1.2);
+  },
+);
