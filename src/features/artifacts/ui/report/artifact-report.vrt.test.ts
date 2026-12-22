@@ -1,0 +1,99 @@
+// Layout and colour checks for HTML reports in the Artifact window across standard and compact widths.
+import { afterEach, expect, it } from "vitest";
+import { page } from "vitest/browser";
+import "../../../../styles.css";
+import type { ArtifactLink } from "../../io/artifact-types";
+import { createArtifactWindowView } from "../window/artifact-window-view";
+
+const disposers: (() => void)[] = [];
+
+afterEach(() => {
+  for (const dispose of disposers.splice(0).reverse()) dispose();
+  document.body.innerHTML = "";
+  delete document.documentElement.dataset.theme;
+  document.documentElement.style.removeProperty("--yui-text-scale");
+});
+
+interface MountOptions {
+  theme?: "dawn" | "hearth";
+  width?: 436 | 356;
+  scale?: number;
+  links?: ArtifactLink[];
+}
+
+async function mountReport(content: string, opts: MountOptions = {}): Promise<HTMLElement> {
+  const { theme = "dawn", width = 436, scale = 1, links = [] } = opts;
+  await page.viewport(width, 576);
+  if (theme === "hearth") document.documentElement.dataset.theme = "hearth";
+  else delete document.documentElement.dataset.theme;
+  if (scale !== 1) document.documentElement.style.setProperty("--yui-text-scale", String(scale));
+  else document.documentElement.style.removeProperty("--yui-text-scale");
+
+  document.body.innerHTML = '<div id="app"></div>';
+  const mount = document.querySelector<HTMLElement>("#app")!;
+  const view = createArtifactWindowView({ mount, startDragging: () => {} });
+  disposers.push(() => view.dispose());
+  view.show({
+    id: "r1",
+    title: "Report",
+    kind: "html",
+    content,
+    shownAt: Date.UTC(2026, 11, 22, 12, 0),
+    updated: false,
+    version: 1,
+    generation: 1,
+    links,
+  });
+  view.enter("right");
+  await document.fonts.ready;
+  for (const anim of document.getAnimations()) anim.finish();
+  await new Promise(requestAnimationFrame);
+  return mount.querySelector<HTMLElement>(".yui-report")!;
+}
+
+/** Rasterises any CSS colour (including oklch) onto a 1px canvas to read rendered sRGB bytes. */
+function sampleRgb(fg: string, bg?: string): [number, number, number] {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1;
+  canvas.height = 1;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  if (bg) {
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 1, 1);
+  }
+  ctx.fillStyle = fg;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+  return [r!, g!, b!];
+}
+
+function contrastRatio(fg: [number, number, number], bg: [number, number, number]): number {
+  const lum = (rgb: [number, number, number]) => {
+    const [r, g, b] = rgb.map((v) => {
+      const s = v / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const l1 = lum(fg);
+  const l2 = lum(bg);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+it.each([
+  ["dawn", [46, 36, 29]],
+  ["hearth", [243, 238, 230]],
+] as const)("draws an svg with no fill in the theme text colour (%s) while keeping explicit fill=none", async (theme, expectedRgb) => {
+  const report = await mountReport(
+    '<svg viewBox="0 0 80 24" role="img" aria-label="plain"><text x="0" y="16">Hello</text></svg>' +
+      '<svg viewBox="0 0 40 20" fill="none" role="img" aria-label="outlined"><path d="M0 10 L40 10" stroke="currentColor"/></svg>',
+    { theme },
+  );
+  const [plainSvg, outlinedSvg] = Array.from(report.querySelectorAll("svg"));
+  const text = plainSvg!.querySelector("text")!;
+  const sheetBg = getComputedStyle(document.querySelector(".yui-artifact-window")!).backgroundColor;
+  const fillRgb = sampleRgb(getComputedStyle(text).fill);
+  expect(fillRgb).toEqual(expectedRgb);
+  expect(contrastRatio(fillRgb, sampleRgb(sheetBg))).toBeGreaterThanOrEqual(4.5);
+  expect(getComputedStyle(outlinedSvg!).fill).toBe("none");
+});
