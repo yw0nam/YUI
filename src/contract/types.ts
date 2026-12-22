@@ -675,13 +675,13 @@ export interface TriggerMeta {
   landing?: { surface: "floor" | "window"; app?: string; window_title?: string };
   /** proactive.dropped — the user released the drag rather than a self-started fall. */
   by_user?: boolean;
-  /** signals.* — urgent delivery fired the turn. */
+  /** signals.* — an urgent delivery or a requested reminder fired the turn. */
   urgent?: boolean;
   /** signals.* — the groups waited in their buffer until this slot. */
   held_until_now?: boolean;
   /** What the local Tier 1 reaction or the Quit take realized for the gesture. */
   reacted?: Reacted;
-  /** signals.batch / signals.catchup / signals.urgent / signals.urgent_catchup — grouped opaque items forwarded from the /signals ingress. */
+  /** signals.batch / signals.catchup / signals.urgent / signals.urgent_catchup / signals.time_sensitive — grouped opaque items forwarded from the /signals ingress. */
   signals?: SignalGroup[];
   /** proactive.screen_* — a frontmost-app transition fired this turn. */
   screen?: {

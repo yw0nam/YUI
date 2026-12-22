@@ -460,8 +460,12 @@ _Avoid_: pause, interruption
 A burst of events from an external producer POSTed to the `/signals` ingress, sent by a YUI-hosted MCP server, or derived from a Thread update, flushed as one turn.
 
 **Delivery class**:
-How urgent a signal group is, chosen by the producer: `urgent` (handle now) or `batched` (can wait and go out together). The client routes by it and shows it as the dot and class of a source line; it never changes the wire value.
+How urgent a signal group is, chosen by the producer: `urgent` (handle now) or `batched` (can wait and go out together). The client shows it as the dot and class of a source line and routes by it, unless the group is a Requested reminder; it never changes the wire value.
 _Avoid_: tier, urgency, priority
+
+**Requested reminder**:
+A message the user asked to get at a set time, marked time-sensitive by the backend or producer that sends it. She says it during a Focus, a Rest and an Active hours `off` span, and its line stays on the speech bubble until the user presses Got it or another line of hers takes its place. The mark takes its name from Apple's `UNNotificationInterruptionLevel.timeSensitive`.
+_Avoid_: alarm, notification, urgent signal
 
 **Signal chip**:
 The pill beside the avatar for one signal group, with a details sheet on tap and a cross to dismiss; in memory only.
