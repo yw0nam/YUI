@@ -494,6 +494,8 @@ When a hold is active (Rest, Focus, an Active hours `off` span shown as Quiet, S
 
 A `tool_call` on a held unsolicited turn still runs and answers `tool_result`, while suppressing local tool status (`yui_run`) on the status label and tool panels.
 
+During a Focus, a `show_artifact` call from a turn the client did not open is refused with `error: a Focus is running; keep the sheet and offer it when the Focus ends`, whatever `open` says. Other holds keep running such a call.
+
 The hold is sampled on the turn's first admission check (one of those five frames or a local-status tool call start) and kept in a 200-entry least-recently-used table, refreshed per check, until `turn_end`, `reset`, leaving `ready`, or disposal.
 
 A [marked reminder](#reminders-the-user-asked-for) is not dropped.

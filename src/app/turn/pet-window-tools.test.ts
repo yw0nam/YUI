@@ -85,6 +85,8 @@ function build(capturer = noopScreenCapturer, { bound = false } = {}) {
     },
     artifactTool: createShowArtifactTool({
       show: vi.fn(async () => ({ id: "a1", updated: false })),
+      offer: vi.fn(() => ({ id: "o1" })),
+      refusal: vi.fn(() => null),
     }),
   });
 }
@@ -213,6 +215,8 @@ it("declares the local tools in main and bound Tauri windows and runs a write th
       },
       artifactTool: createShowArtifactTool({
         show: vi.fn(async () => ({ id: "a1", updated: false })),
+        offer: vi.fn(() => ({ id: "o1" })),
+        refusal: vi.fn(() => null),
       }),
     });
 

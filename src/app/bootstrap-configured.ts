@@ -457,6 +457,12 @@ const realFactories: ConfiguredBootstrapFactories = {
       ensureActive,
     });
     const { voice, dispatcher, guardrails, pacer } = core;
+    artifactWindow.bindOffer({
+      voice,
+      turns: core.turns,
+      activeHours: phase1.activeHours,
+      surfaces,
+    });
     voiceAvailable = voice.voiceAvailable;
     stateReader.bindBody(() => dispatcher.getBodyState());
     stateReader.bindVoice(() => voice.voiceStatus());
