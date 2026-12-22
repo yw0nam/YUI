@@ -900,7 +900,7 @@ const en: Record<string, string> = {
   "playful.section": "Playful reactions",
   "playful.label": "Playful reactions",
   "playful.sub":
-    "Let her push away a button once, hold on to Quit, react when you change her controls, or wear tape on her mouth when her voice cannot speak.",
+    "Let her push away a button once, hold on to Quit, turn away from a cursor she does not want near, react when you change her controls, or wear tape on her mouth when her voice cannot speak.",
   "playful.aria": "Playful reactions",
   "playful.excluded_label": "Excluded apps",
   "playful.excluded_sub": "Pause playful reactions while any of these apps is in front.",

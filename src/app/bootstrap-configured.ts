@@ -316,6 +316,10 @@ const realFactories: ConfiguredBootstrapFactories = {
       enabled: () => settings.moodSwitch.get().enabled,
       subscribeEnabled: settings.moodSwitch.subscribe,
     });
+    const closenessStores = {
+      relations: phase1.conversation.relationsStore,
+      relationsSwitch: settings.relationsSwitch,
+    };
     // Late-bound: the voice pipeline is built below this wiring.
     let voiceAvailable: () => boolean = () => true;
     const playful = wirePlayful({
@@ -329,9 +333,11 @@ const realFactories: ConfiguredBootstrapFactories = {
       stepAside,
       frontmostTracker,
       activeMood,
+      closeness: () => userCloseness(closenessStores),
       config,
       renderer,
       availability: () => availability,
+      posture: () => dispatcher.getPosture().state,
       speech: { speakAsideAndWait: (text) => voice.speechPlayback.speakAsideAndWait(text) },
       voiceOn: () => voiceAvailable(),
       surfaces,
@@ -411,10 +417,6 @@ const realFactories: ConfiguredBootstrapFactories = {
       stage,
       register,
     });
-    const closenessStores = {
-      relations: phase1.conversation.relationsStore,
-      relationsSwitch: settings.relationsSwitch,
-    };
     const motionCatalog = wireMotionCatalog({
       config,
       userMotions: settings.userMotions,
@@ -522,7 +524,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       candidates: phase1.candidates,
       register,
     });
-    const { hitTest, gaze } = wirePetSenses({
+    const { cursor, hitTest, gaze } = wirePetSenses({
       config,
       root,
       stage,
@@ -572,6 +574,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       perched: () => renderer.isPerched(),
       peeking: peek.active,
     });
+    // A cursor sample reads her availability, so the watch starts once it exists.
+    playful.watchCursor(cursor, stage);
     core.setStrolling(locomotion.walker);
     core.setAvailability(availability);
     // On the settings stage her framing is the stage's, so the wheel leaves her zoom alone.

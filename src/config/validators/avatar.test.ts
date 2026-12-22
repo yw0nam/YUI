@@ -1028,6 +1028,7 @@ describe("validateAvatar — playful", () => {
     const playful = {
       resist_cooldown_ms: 45_000,
       control_reaction_cooldown_ms: 90_000,
+      look_away_cooldown_ms: 30_000,
     };
     expect(validateAvatar(FILE, avatarWith({ playful })).playful).toEqual(playful);
   });
@@ -1067,6 +1068,11 @@ describe("validateAvatar — playful", () => {
         "control_reaction_cooldown_ms",
         Number.POSITIVE_INFINITY,
         "playful.control_reaction_cooldown_ms must be a finite number > 0 (got: null)",
+      ],
+      [
+        "look_away_cooldown_ms",
+        0,
+        "playful.look_away_cooldown_ms must be a finite number > 0 (got: 0)",
       ],
     ];
     for (const [field, value, issue] of invalid) {
@@ -1550,6 +1556,7 @@ const BROKEN_EVERYWHERE = {
   playful: {
     resist_cooldown_ms: 0,
     control_reaction_cooldown_ms: -1,
+    look_away_cooldown_ms: 0,
   },
   liveliness: {
     ...avatarFixture().liveliness,
@@ -1659,6 +1666,7 @@ describe("validateAvatar — characterization", () => {
       "gaze.shiftDeg must be a finite number in (0, 180] (got: undefined)",
       "playful.resist_cooldown_ms must be a finite number > 0 (got: 0)",
       "playful.control_reaction_cooldown_ms must be a finite number > 0 (got: -1)",
+      "playful.look_away_cooldown_ms must be a finite number > 0 (got: 0)",
       "liveliness.double_blink_chance must be a finite number in [0, 1] (got: 1.5)",
       "liveliness.sway_head_yaw_deg must be a finite number in [0, 45] (got: -1)",
       "liveliness.look_hold_max_s must be a finite number in (0, 600] (got: 0)",
@@ -1852,6 +1860,7 @@ describe("validateAvatar — characterization", () => {
       playful: {
         resist_cooldown_ms: 1800000,
         control_reaction_cooldown_ms: 1800000,
+        look_away_cooldown_ms: 30000,
       },
       liveliness: {
         blink_median_s: 2.7,

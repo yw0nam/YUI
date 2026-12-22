@@ -426,6 +426,7 @@ export function createRenderer(options: RendererOptions): Renderer {
       });
     },
     showFace: faces.show,
+    showFaceIfResting: faces.showIfResting,
     showFaceBeneath: faces.showBeneath,
     setRestingEmotion: faces.setRest,
     setFaceHoldMs: faces.setHoldMs,
@@ -525,6 +526,9 @@ export function createRenderer(options: RendererOptions): Renderer {
     },
     setGaze(next) {
       gaze.setConfig(next);
+    },
+    setGazeAversion(turn) {
+      gaze.setAversion(turn);
     },
     setAttentionPhase(phase, held) {
       gaze.setAttentionPhase(phase, held);

@@ -147,6 +147,7 @@ describe("buildVrmParticipants", () => {
       setSaccadesEnabled: vi.fn(),
       setCursorCss: vi.fn(),
       setWorldTarget: vi.fn(),
+      setAversion: vi.fn(),
       setAttentionPhase: vi.fn(),
       setAttentionConfig: vi.fn(),
       setReducedMotion: vi.fn(),

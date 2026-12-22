@@ -10,6 +10,7 @@ import {
 const CONFIG: PlayfulConfig = {
   resist_cooldown_ms: 1_800_000,
   control_reaction_cooldown_ms: 1_800_000,
+  look_away_cooldown_ms: 1_800_000,
 };
 
 function gateInput(overrides: Partial<PlayfulGateInput> = {}): PlayfulGateInput {
@@ -208,5 +209,47 @@ describe("createPlayfulGate — control reactions", () => {
     expect(gate.canEmitControlReaction("click_through", 1_010)).toBe(true);
     state.dnd = true;
     expect(gate.canEmitControlReaction("body_swapped", 1_000)).toBe(false);
+  });
+});
+
+describe("createPlayfulGate — look-away", () => {
+  it("allows one look-away per cooldown, apart from resistance and control reactions", () => {
+    const { state, gate } = setup();
+    state.config = {
+      ...CONFIG,
+      resist_cooldown_ms: 30,
+      control_reaction_cooldown_ms: 20,
+      look_away_cooldown_ms: 10,
+    };
+
+    expect(gate.canLookAway(1_000)).toBe(true);
+    gate.markLookAway(1_000);
+    expect(gate.canLookAway(1_009)).toBe(false);
+    expect(gate.canLookAway(1_010)).toBe(true);
+    gate.markResisted("menu-1", "rest", 1_000);
+    gate.markControlReaction("voice_muted", 1_000);
+    expect(gate.canLookAway(1_010)).toBe(true);
+    gate.markLookAway(1_011);
+    expect(gate.canLookAway(1_020)).toBe(false);
+    expect(gate.canEmitControlReaction("voice_muted", 1_020)).toBe(true);
+    expect(gate.getResistibleActions("menu-2", 1_029)).toEqual([]);
+    expect(gate.getResistibleActions("menu-2", 1_030)).toEqual(ALL_ACTIONS);
+  });
+
+  it.each<[string, Partial<GateState>]>([
+    ["playfulEnabled", { playfulEnabled: false }],
+    ["reducedMotion", { reducedMotion: true }],
+    ["dnd", { dnd: true }],
+    ["stepAside", { stepAside: true }],
+    ["presenting", { presenting: true }],
+    ["fullscreen", { fullscreen: true }],
+    ["excluded app", { frontmostApp: "Blender", excluded: ["blender"] }],
+  ])("blocks the look-away when %s is not allowed, and allows the clear case", (_name, patch) => {
+    const { state, gate } = setup();
+    Object.assign(state, OPEN_STATE, patch);
+
+    expect(gate.canLookAway()).toBe(false);
+    Object.assign(state, OPEN_STATE);
+    expect(gate.canLookAway()).toBe(true);
   });
 });

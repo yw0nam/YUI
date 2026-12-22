@@ -365,7 +365,7 @@ While a turn uses tools, stylized 3D panels stand for the kinds of work: a web p
 
 ### Reaction marks
 
-A single camera-facing canvas mesh beside her head (or cheek height for blush) renders ten manpu-derived symbols (`anger`, `exclamation`, `ellipsis`, `blush`, `sweat`, `zzz`, `note`, `heart`, `question`, `bulb`) on the hit-test-skipped layer. Speech and touch marks enter in 0.2 s, hold 1.2 s, and exit in 0.16 s; Express cues override Puzzled marks.
+A single camera-facing canvas mesh beside her head (or cheek height for blush) renders ten manpu-derived symbols (`anger`, `exclamation`, `ellipsis`, `blush`, `sweat`, `zzz`, `note`, `heart`, `question`, `bulb`) on the hit-test-skipped layer. Speech, touch and Look-away marks enter in 0.2 s, hold 1.2 s, and exit in 0.16 s; Express cues override Puzzled marks.
 
 - **Spec:** [`docs/agent-guide/design/reaction-marks.md`](docs/agent-guide/design/reaction-marks.md)
 - **Surface:** `src/renderer/reaction-marks`

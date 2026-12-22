@@ -1,13 +1,20 @@
-/** The pet window's playful wiring: the resistance and control-reaction gate, its store observers, the resisted pick's reaction, the Mouth tape and the Notepad. */
+/** The pet window's playful wiring: the resistance and control-reaction gate, its store observers, the resisted pick's reaction, the Look-away, the Mouth tape and the Notepad. */
 
 import type { CharacterAvailability } from "../../../ambient/availability/character-availability";
 import { prefersReducedMotion } from "../../../ambient/liveliness/tier1";
 import type { PlayfulConfig } from "../../../config/validators/avatar/types";
 import type { FillerConfig } from "../../../config/validators/filler";
-import type { FrontmostState, Holding, ResistibleAction } from "../../../contract";
+import type {
+  Closeness,
+  FrontmostState,
+  Holding,
+  Posture,
+  ResistibleAction,
+} from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import { effectiveFillerPool } from "../../../io/voice/filler/filler-pool";
 import type { SpeechPlayback } from "../../../io/voice/tts/speech-playback";
+import type { CursorSource } from "../../../io/window/pet/cursor-source";
 import type { Renderer } from "../../../renderer";
 import type { ActiveMood } from "../../../settings/mood/mood-store";
 import type { RestState } from "../../../settings/rest/rest-choices";
@@ -15,6 +22,7 @@ import type { SettingsStores } from "../../../settings/settings-stores";
 import { t } from "../../../ui/i18n";
 import type { BubbleLook } from "../../../ui/message/speech-bubble";
 import type { RoutedSurfaces } from "../../../ui/surfaces/surfaces-router";
+import { createLookAway } from "../ambient/look-away";
 import { createQuitTake, type QuitTake } from "../ambient/quit-take";
 import { type ControlReactionsDeps, createControlReactions } from "../dispatcher/control-reactions";
 import { createMouthTapeReaction } from "../dispatcher/mouth-tape";
@@ -47,6 +55,8 @@ export interface WirePlayfulDeps {
     isFullscreen(): boolean;
   };
   activeMood: { read(nowMs: number): ActiveMood | null };
+  /** The user's closeness to this window's character. */
+  closeness: () => Closeness;
   config: { get(): { avatar: { playful: PlayfulConfig }; filler: FillerConfig } };
   renderer: Pick<
     Renderer,
@@ -58,12 +68,20 @@ export interface WirePlayfulDeps {
     | "setNotepad"
     | "isNotepadHeld"
     | "isMouthTaped"
+    | "getTapPoints"
+    | "getCurrentMotion"
+    | "isAttentionActive"
+    | "setGazeAversion"
+    | "showFaceIfResting"
+    | "showReactionMark"
   >;
   /** Her standing, conversation and body readiness, created after this wiring. */
   availability: () => Pick<
     CharacterAvailability,
-    "isStanding" | "isConversationFree" | "canClaimBody" | "isInTurnBodyFree"
+    "isFree" | "isStanding" | "isConversationFree" | "canClaimBody" | "isInTurnBodyFree"
   >;
+  /** Where her body is, once the dispatcher exists. */
+  posture: () => Posture["state"];
   /** Her speech playback, once the voice pipeline exists. */
   speech: Pick<SpeechPlayback, "speakAsideAndWait">;
   /** Whether her voice can speak now. */
@@ -81,6 +99,8 @@ export interface PlayfulWiring {
   handleResisted(sessionId: string, action: ResistibleAction): void;
   /** Her side of the Quit take. */
   quitTake: QuitTake;
+  /** Starts the Look-away on the shared cursor poll and the presses on her stage. */
+  watchCursor(cursor: Pick<CursorSource, "subscribe">, stage: EventTarget): void;
   /** The look her next line begins in. */
   bubbleLook(): BubbleLook;
   /** What she holds now: the Quit pill first, else the Notepad. */
@@ -154,6 +174,16 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
     }),
     now,
   });
+  const lookAway = createLookAway({
+    playfulGate: gate,
+    mood: deps.activeMood,
+    closeness: deps.closeness,
+    clickThrough: () => deps.clickThroughSettings.get().enabled,
+    availability: { isFree: () => deps.availability().isFree() },
+    posture: deps.posture,
+    renderer: deps.renderer,
+    now,
+  });
   const mouthTape = createMouthTapeReaction({
     playfulGate: gate,
     voiceOn: deps.voiceOn,
@@ -173,12 +203,14 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
     getResistibleActions: (sessionId) => gate.getResistibleActions(sessionId),
     handleResisted: resistedReaction.handleResisted,
     quitTake,
+    watchCursor: lookAway.watch,
     bubbleLook: notepad.bubbleLook,
     holding: () => quitTake.holding() ?? notepad.holding(),
     runSuppressed: reactions.runSuppressed,
     dispose() {
       notepad.dispose();
       mouthTape.dispose();
+      lookAway.dispose();
       quitTake.dispose();
       reactions.dispose();
     },

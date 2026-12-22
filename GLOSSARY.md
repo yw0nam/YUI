@@ -188,6 +188,10 @@ Backend-independent idle life: blink, small eye movements, sway, breath, look-ar
 The gaze she holds on the user while a conversation phase lasts, in place of following the cursor. The phases are `composing` (the user types), `listening` (the user speaks), `waiting` (a reply is being prepared) and `speaking` (she speaks).
 _Avoid_: gaze mode, focus
 
+**Look-away**:
+The Playful reaction in which she turns her eyes, head and neck away for a moment from a cursor near her face or upper body, while her Mood is `angry` or `embarrassed` or her Closeness is `distant`.
+_Avoid_: dodge, flinch, look-around, swat
+
 **Filler**:
 A short client-side utterance from a pool, covering the silence between a firing and the brain's first speech, or announcing a Thread reaction or her Ask window opening. It is stagecraft, not thinking, and never influences what the brain says.
 _Avoid_: thinking, placeholder, stall
@@ -389,7 +393,7 @@ Client staging at a tool panel when a call of the held kind fails or runs 10 s: 
 _Avoid_: confused loop, error reaction, thinking loop
 
 **Reaction mark**:
-A small manpu-derived symbol beside her head or cheek when the feeling in her speech changes, when you touch her, or during the Puzzled reaction (the question mark and light bulb are members).
+A small manpu-derived symbol beside her head or cheek when the feeling in her speech changes, when you touch her, during a Look-away, or during the Puzzled reaction (the question mark and light bulb are members).
 _Avoid_: emote, emoji, sticker, effect
 
 **Mouth tape**:

@@ -817,3 +817,71 @@ describe("createCursorGaze — attention", () => {
     expect(vrm.lookAt!.pitch).toBeLessThan(0);
   });
 });
+
+describe("createCursorGaze — aversion", () => {
+  /** A layer that is asked to turn 34° to screen left and 6° down, with Follow cursor off. */
+  function averted() {
+    const { vrm, head, neck, camera } = makeFixture({
+      cameraPos: new THREE.Vector3(0, 1.5, 1.2),
+    });
+    const gaze = createCursorGaze({
+      camera,
+      getVrm: () => vrm,
+      gaze: GAZE,
+      attention: ATTENTION,
+      log: noopLog,
+      addRotation,
+      mountWidth: () => 800,
+      mountHeight: () => 600,
+    });
+    gaze.onVrmLoaded(vrm);
+    gaze.setEnabled(false);
+    gaze.setAversion({ yawDeg: -34, pitchDeg: -6 });
+    /** Settles the gaze, then reads how far her head faces to screen right (degrees). */
+    const settledYaw = (): number => {
+      for (let i = 0; i < 120; i++) {
+        head.quaternion.identity();
+        neck.quaternion.identity();
+        gaze.step(0.05);
+      }
+      const turn = neck.quaternion.clone().multiply(head.quaternion);
+      const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(turn);
+      return Math.atan2(forward.x, forward.z) * RAD2DEG;
+    };
+    return { vrm, gaze, settledYaw };
+  }
+
+  it("turns her head to the asked side with Follow cursor off, and back to the front on null", () => {
+    const { gaze, settledYaw } = averted();
+    expect(settledYaw()).toBeCloseTo(-28, 0);
+    gaze.setAversion(null);
+    expect(settledYaw()).toBeCloseTo(0, 5);
+  });
+
+  it("wins over the cursor", () => {
+    const { gaze, settledYaw } = averted();
+    gaze.setEnabled(true);
+    gaze.setCursorCss({ x: 2000, y: 300 });
+    expect(settledYaw()).toBeCloseTo(-28, 0);
+  });
+
+  it.each([
+    ["a panel target", (gaze: CursorGaze) => gaze.setWorldTarget(new THREE.Vector3(1, 1.5, 0)), 25],
+    [
+      "a held conversation phase",
+      (gaze: CursorGaze) => gaze.setAttentionPhase("composing", true),
+      0,
+    ],
+  ] as const)("yields to %s", (_name, hold, yaw) => {
+    const { gaze, settledYaw } = averted();
+    hold(gaze);
+    expect(settledYaw()).toBeCloseTo(yaw, 0);
+  });
+
+  it("is dropped with the VRM it was asked of", () => {
+    const { vrm, gaze, settledYaw } = averted();
+    gaze.onVrmDisposed();
+    gaze.onVrmLoaded(vrm);
+    expect(settledYaw()).toBeCloseTo(0, 5);
+  });
+});
