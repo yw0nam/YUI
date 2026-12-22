@@ -2,19 +2,26 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SignalGroup } from "../../contract";
+import type { BackendCaller } from "../../dispatcher/backend/backend-caller";
 import type { TurnOutcome } from "../../dispatcher/backend/turn-outcome";
 import type { BusEnvelope } from "../../dispatcher/core/event-bus";
 import { createEventBus } from "../../dispatcher/core/event-bus";
 import { createGuardrails } from "../../dispatcher/core/guardrails";
 import { createDispatcher } from "../../dispatcher/dispatcher";
 import {
+  CONFIG,
   createDefaultAddressedChain,
+  createTestBackendCaller,
+  deltaEvent,
   makeDeferredBackendCaller,
   makeLogger,
+  makeTurnOutput,
   permissiveGuardrailsConfig,
   userEnv,
 } from "../../dispatcher/test-helpers";
-import { createTurnLog, type Turn } from "../../dispatcher/turn/turn";
+import { createRenderTurn } from "../../dispatcher/turn/render-turn";
+import { createTurnLog, type Turn, type TurnLog } from "../../dispatcher/turn/turn";
+import { createWebSocketTurns } from "../../dispatcher/turn/websocket-turn";
 import { createWindowActiveHours, wireFocusEnded } from "../../features/active-hours";
 import type { OsEventListen, OsEventPayload } from "../../io/window/tauri-listen";
 import { createActiveHoursSettings } from "../../settings/active-hours/active-hours-settings";
@@ -221,6 +228,8 @@ function makeWindow(
   opts: {
     bound?: boolean;
     reply?: (turn: Turn, signal: AbortSignal | undefined) => Promise<TurnOutcome>;
+    /** The real backend caller over a fake transport, in place of `reply`. */
+    caller?: (turnLog: TurnLog) => BackendCaller;
     isPresent?: () => boolean;
     isDeferring?: () => boolean;
     maxPerHour?: number;
@@ -244,11 +253,13 @@ function makeWindow(
     guardrails.rate_limit.urgent_max = opts.maxPerHour;
   }
   const turnLog = createTurnLog();
+  const caller = opts.caller?.(turnLog);
   const bus = createEventBus();
   const calls: Array<{ trigger: BusEnvelope }> = [];
   const backendCaller = makeDeferredBackendCaller([]);
-  vi.mocked(backendCaller.call).mockImplementation(async (turn, signal) => {
+  vi.mocked(backendCaller.call).mockImplementation(async (turn, signal, onErrorDetail) => {
     calls.push({ trigger: turn.trigger });
+    if (caller) return caller.call(turn, signal, onErrorDetail);
     return opts.reply?.(turn, signal) ?? "ok";
   });
   let signalsRef: {
@@ -284,6 +295,7 @@ function makeWindow(
     drainSignals: () => signalsRef?.drain() ?? [],
     drainUrgentSignals: () => signalsRef?.drainUrgent() ?? [],
     restoreSignals: (env: BusEnvelope) => signalsRef?.restore(env),
+    onTurnDropped: (env: BusEnvelope) => signalsRef?.restore(env),
   } as never);
   dispatcher.start();
   const stopFocus = wireFocusEnded({ bound: !mainWindow, activeHours, bus });
@@ -550,5 +562,258 @@ describe("a requested reminder on /signals", () => {
     await settle();
 
     expect(w.sent().filter(([event]) => event === "signals.time_sensitive")).toHaveLength(times);
+  });
+
+  type Window = Awaited<ReturnType<typeof open>>;
+  const reminders = (w: Window) =>
+    w.sent().filter(([event]) => event === "signals.time_sensitive").length;
+  /** Moves the clock on, then lets one idle tick look at what waits. */
+  const skip = async (ms: number) => {
+    vi.setSystemTime(Date.now() + ms);
+    channel.emit("os_event", idleTick(PRESENT_MAX + 1));
+    await settle();
+  };
+
+  it("is tried again after 30 s, then twice as long each time up to 5 min, while the backend is down, and goes out once it is back", async () => {
+    let down = true;
+    const w = await open({ reply: async () => (down ? "network_drop" : "ok") });
+    remind("r1");
+    await settle();
+    const sentAt: number[] = [reminders(w)];
+    for (const wait of [30_000, 60_000, 120_000, 240_000, 300_000, 300_000]) {
+      await skip(wait - 1_000);
+      sentAt.push(reminders(w));
+      await skip(1_000);
+      sentAt.push(reminders(w));
+    }
+    expect(sentAt).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7]);
+    expect(w.dispatcher.state()).toBe("degraded");
+
+    down = false;
+    await skip(300_000);
+    expect(reminders(w)).toBe(8);
+    expect(w.dispatcher.state()).toBe("running");
+    await skip(300_000);
+    expect(reminders(w)).toBe(8);
+  });
+
+  it("holds no other group up while it waits to be tried again, and goes out after any turn that succeeds", async () => {
+    let failed = false;
+    const w = await open({
+      reply: async () => {
+        if (failed) return "ok";
+        failed = true;
+        return "network_drop";
+      },
+    });
+    remind("r1");
+    await settle();
+    await skip(1_000);
+    expect(w.sent()).toEqual([["signals.time_sensitive", ["r1"]]]);
+
+    channel.emit("os_event", idleTick(500));
+    send("urgent", { delivery: "urgent" });
+    await settle();
+    expect(w.sent().slice(1)).toEqual([
+      ["signals.urgent", ["urgent"]],
+      ["signals.time_sensitive", ["r1"]],
+    ]);
+  });
+
+  it("does not go out when she steps aside right after it was pushed", async () => {
+    const w = await open();
+    remind("r1");
+    w.stepAside.setEnabled(true);
+    await settle();
+    expect(w.sent()).toEqual([]);
+
+    w.stepAside.setEnabled(false);
+    await settle();
+    expect(w.sent()).toEqual([["signals.time_sensitive", ["r1"]]]);
+  });
+
+  /** Chat Completions whose first reminder reply streams one delta and then hangs or drops. */
+  const overChat = (after: "hangs" | "drops") => (turnLog: TurnLog) => {
+    let first = true;
+    return createTestBackendCaller({
+      config: CONFIG,
+      renderer: { applyDirective: vi.fn() } as never,
+      getApiKey: async () => "k",
+      getFetch: async () => undefined,
+      turnOutput: makeTurnOutput(),
+      reportSpokeText: turnLog.setSpokeText,
+      logger: makeLogger(),
+      stream: async function* (_config, request) {
+        yield deltaEvent("It is three.");
+        if (first) {
+          first = false;
+          if (after === "drops") throw new Error("connection lost");
+          await new Promise((resolve) => {
+            request.signal?.addEventListener("abort", resolve);
+          });
+          return;
+        }
+        yield { type: "completed", envelope: { speech_text: "It is three." } };
+      },
+    });
+  };
+
+  it.each<[string, (w: Window) => unknown]>([
+    ["Stop", stop],
+    ["a user message", message],
+    [
+      "a step aside",
+      async (w) => {
+        w.stepAside.setEnabled(true);
+        w.dispatcher.cancel({ keepWaiting: true });
+        await settle();
+        w.stepAside.setEnabled(false);
+      },
+    ],
+  ])("over Chat Completions, is not sent again when %s cuts it after its first words", async (_what, cut) => {
+    const w = await open({ caller: overChat("hangs") });
+    w.restSettings.start("focus_25");
+    remind("r1");
+    await settle();
+    expect(reminders(w)).toBe(1);
+
+    await cut(w);
+    await settle();
+    await skip(30_000);
+    expect(reminders(w)).toBe(1);
+  });
+
+  it("over Chat Completions, is sent again when the connection drops after its first words", async () => {
+    const w = await open({ caller: overChat("drops") });
+    remind("r1");
+    await settle();
+    expect(reminders(w)).toBe(1);
+
+    await skip(30_000);
+    expect(reminders(w)).toBe(2);
+    await skip(60_000);
+    expect(reminders(w)).toBe(2);
+  });
+
+  function overWebSocket() {
+    const turns = createWebSocketTurns();
+    const sentIds: string[] = [];
+    let ready = true;
+    let say!: (turnId: string) => void;
+    const caller = (turnLog: TurnLog) => {
+      const turnOutput = makeTurnOutput();
+      const renderTurn = createRenderTurn({
+        turnOutput,
+        webSocketTurns: turns,
+        reportSpokeText: (id, spoke) => turnLog.setSpokeText(Number(id), spoke),
+        logger: makeLogger(),
+      });
+      say = (turn_id) =>
+        void renderTurn.render({
+          type: "render",
+          turn_id,
+          source: "agent",
+          segments: [{ speech: "It is three." }],
+        });
+      return createTestBackendCaller({
+        config: { ...CONFIG, chat_api: "websocket" },
+        renderer: { applyDirective: vi.fn() } as never,
+        getApiKey: async () => "k",
+        getFetch: async () => undefined,
+        turnOutput,
+        webSocketTurn: (frame) => {
+          if (ready) sentIds.push(frame.turn_id);
+          return ready;
+        },
+        onWebSocketTurnSent: turns.opened,
+        onWebSocketTurnCut: () => turns.cut(),
+        webSocketTurns: turns,
+        onWebSocketClientNotReady: () => () => {},
+        logger: makeLogger(),
+      });
+    };
+    return {
+      caller,
+      turns,
+      last: () => sentIds.at(-1)!,
+      say: (turnId: string) => say(turnId),
+      setReady: (next: boolean) => {
+        ready = next;
+      },
+    };
+  }
+
+  it.each([
+    ["after its words does not send it again", true, 1],
+    ["instead of its words sends it again", false, 2],
+  ])("over WebSocket, an error %s", async (_what, spoke, times) => {
+    const socket = overWebSocket();
+    const w = await open({ caller: socket.caller });
+    remind("r1");
+    await settle();
+    if (spoke) socket.say(socket.last());
+    socket.turns.failed(socket.last(), "the model stopped");
+    socket.turns.ended(socket.last());
+    await settle();
+    await skip(30_000);
+
+    expect(reminders(w)).toBe(times);
+  });
+
+  it.each([
+    ["before its words sends it again", false, 2],
+    ["after its words does not send it again", true, 1],
+  ])("over WebSocket, a barge-in %s", async (_what, spoke, times) => {
+    const socket = overWebSocket();
+    const w = await open({ caller: socket.caller });
+    remind("r1");
+    await settle();
+    if (spoke) socket.say(socket.last());
+    socket.turns.cut();
+    await settle();
+
+    expect(reminders(w)).toBe(times);
+  });
+
+  it("over WebSocket, is kept when it never reached the backend after a turn that spoke", async () => {
+    const socket = overWebSocket();
+    const w = await open({ caller: socket.caller });
+    message(w);
+    await settle();
+    socket.say(socket.last());
+    // The user speaks again while a reminder is still on the bus behind her running reply.
+    message(w);
+    w.bus.push({
+      source: "urgent_signal_source",
+      event_name: "signals.time_sensitive",
+      ts: Date.now(),
+      dnd_override: true,
+      payload: {
+        signals: [
+          {
+            envelope: {
+              source: "agent",
+              event_type: "note",
+              delivery: "batched",
+              interruption_level: "time-sensitive",
+              event_id: "r1",
+              occurred_at: NOW,
+            },
+            items: [],
+          },
+        ],
+      },
+    });
+    await settle();
+    expect(reminders(w)).toBe(0);
+    socket.say(socket.last());
+    socket.setReady(false);
+    socket.turns.ended(socket.last());
+    await settle();
+    expect(reminders(w)).toBe(1);
+
+    socket.setReady(true);
+    await skip(30_000);
+    expect(w.sent().at(-1)).toEqual(["signals.time_sensitive", ["r1"]]);
   });
 });
