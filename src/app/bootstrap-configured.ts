@@ -28,12 +28,7 @@ import {
   wirePetFileDrop,
 } from "../features/local-access";
 import { wirePlayful } from "../features/playful";
-import {
-  createRefusedShortcut,
-  openMicOwnsMic,
-  type RefusedShortcutBridge,
-  wireShortcutSetting,
-} from "../features/push-to-talk";
+import type { RefusedShortcutBridge } from "../features/push-to-talk";
 import { wireRelationShift } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
 import {
@@ -86,10 +81,10 @@ import { createUnifiedWindowSettings } from "../settings/unified/unified-window-
 import { isMacOS, isTauri } from "../tauri-env";
 import type { TurnNoticeStore } from "../ui/chips/turn-notice";
 import { t } from "../ui/i18n";
-import { formatAccel } from "../ui/input/format-accel";
 import type { BubbleLook } from "../ui/message/speech-bubble";
 import { maybeShowFirstRunHint } from "../ui/notices/first-run-hint";
 import { wireIngressDeadNotice } from "../ui/notices/ingress-dead-notice";
+import { wirePetShortcuts } from "./controls/wire-pet-shortcuts";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireTrayDnd } from "./dnd/wire-tray-dnd";
 import { wireSideWindows } from "./pet-windows/wire-side-windows";
@@ -102,7 +97,7 @@ import { wireLocomotion } from "./stage/wire-locomotion";
 import { wireMood } from "./stage/wire-mood";
 import { wirePetSenses } from "./stage/wire-pet-senses";
 import { wireSettingsVisit } from "./stage/wire-settings-visit";
-import { wireGlobalShortcuts, wirePeek } from "./stage/wire-summon";
+import { wirePeek } from "./stage/wire-summon";
 import { wireWindowGeometry } from "./stage/wire-window-geometry";
 import { wireTrayLabels } from "./tray/wire-tray-labels";
 import { type TurnCoreCollaborators, type TurnCorePhase1, wireTurnCore } from "./turn/turn-core";
@@ -656,8 +651,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     asks.setPerformance(askPerformance);
     register(askPerformance.dispose);
 
-    const refusedShortcut = createRefusedShortcut();
-    const { summonHotkey, pushToTalk } = wireGlobalShortcuts({
+    const { summonHotkey, pushToTalk } = wirePetShortcuts({
       bound: phase1.bound,
       surfaces,
       bus,
@@ -665,58 +659,19 @@ const realFactories: ConfiguredBootstrapFactories = {
       peek,
       summonAccelerator: cfg.hotkeys.summon_global,
       isInputBlocked: () => entrance?.isRunning() ?? false,
-      onSummonRegisterFailed: (accelerator) => {
-        surfaces.beginSpeech();
-        surfaces.pushSpeech(t("hotkey.register_failed", { accelerator }));
-        surfaces.endSpeech();
-      },
-      pushToTalk: {
-        getEndpoints: phase1.getEndpoints,
-        getSttApiKey: () => config.secrets.get(STT_API_KEY_SECRET),
-        openMicActive: () => openMicOwnsMic(phase1.voiceInputStatus.get().state),
-        submit: (text) => {
-          core.submitVoice(text);
-          proactiveSource.noteInteraction();
-        },
-        bargeIn: () => core.bargeIn(),
-        onMicError: (code) => {
-          phase1.turnNotice.show({ message: t(`voice.error.${code}`) });
-        },
-        onTranscribeFailed: () => {
-          phase1.turnNotice.show({
-            message: t("push_to_talk.stt_failed"),
-            action: {
-              label: t("push_to_talk.open_listening"),
-              onClick: () => phase1.openSettings("listening"),
-            },
-          });
-        },
-        onHeld: (held) => core.voice.setPushToTalkHeld(held),
-        onRegisterFailed: (accelerator) => {
-          surfaces.beginSpeech();
-          surfaces.pushSpeech(
-            t("hotkey.push_to_talk_register_failed", {
-              accelerator: formatAccel(accelerator, isMacOS()),
-            }),
-          );
-          surfaces.endSpeech();
-        },
-        refused: refusedShortcut,
-      },
+      getEndpoints: phase1.getEndpoints,
+      getSttApiKey: () => config.secrets.get(STT_API_KEY_SECRET),
+      voiceInputStatus: phase1.voiceInputStatus,
+      core,
+      proactiveSource,
+      turnNotice: phase1.turnNotice,
+      openSettings: phase1.openSettings,
       log,
+      pushToTalkSettings: settings.pushToTalkSettings,
+      getPushToTalk: phase1.getPushToTalk,
+      bridge: phase1.pushToTalkBridge,
+      register,
     });
-    register(() => void summonHotkey.dispose());
-    register(() => void pushToTalk.dispose());
-    register(
-      wireShortcutSetting({
-        bound: phase1.bound,
-        store: settings.pushToTalkSettings,
-        getPushToTalk: phase1.getPushToTalk,
-        shortcut: pushToTalk,
-        refused: refusedShortcut,
-        bridge: phase1.pushToTalkBridge,
-      }),
-    );
     // Main alone owns the unified chat window and the tray; a bound pet window never touches them.
     if (phase1.bound !== true) {
       register(
