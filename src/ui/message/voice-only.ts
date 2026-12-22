@@ -43,7 +43,7 @@ export interface VoiceOnlyVisibility {
   reset(): void;
 }
 
-const isInProgress = (p: LineProgress): boolean =>
+export const isInProgress = (p: LineProgress): boolean =>
   p.streaming || p.deferred || p.turnHeld || p.revealHeld;
 
 const shouldSuppress = (ctx: VoiceOnlyContext): boolean =>
