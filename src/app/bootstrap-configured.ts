@@ -48,7 +48,6 @@ import { wireRelations } from "../features/relations";
 import { wireSignalChips } from "../features/signals";
 import {
   createClickThroughTray,
-  createEffectiveHold,
   createScreenLock,
   createStepAsideClient,
   createSuspension,
@@ -112,6 +111,7 @@ import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireTrayDnd } from "./dnd/wire-tray-dnd";
 import { quickControlsConfigDefaults } from "./settings/config-defaults";
 import { wireMotionCatalog } from "./settings/wire-motion-catalog";
+import { createPetHold } from "./stage/pet-hold";
 import { claimEntranceLaunch, shouldAttemptEntrance, wireEntrance } from "./stage/wire-entrance";
 import { wireStageGestures } from "./stage/wire-gestures";
 import { wireLocomotion } from "./stage/wire-locomotion";
@@ -323,14 +323,10 @@ const realFactories: ConfiguredBootstrapFactories = {
     const screenLock = createScreenLock();
     register(screenLock.dispose);
     await screenLock.ready;
-    const hold = createEffectiveHold({
-      rest: {
-        get: () => phase1.activeHours.dnd.get().enabled,
-        subscribe: (cb) =>
-          phase1.activeHours.dnd.subscribe(() => cb(phase1.activeHours.dnd.get().enabled)),
-      },
-      away: { get: stepAside.get, subscribe: stepAside.subscribe },
-      lock: { get: screenLock.get, subscribe: screenLock.subscribe },
+    const { hold, away } = createPetHold({
+      activeHours: phase1.activeHours,
+      stepAside,
+      screenLock,
     });
     const askBridge = createAskBridge(undefined, { windowKind: "pet" });
     register(askBridge.dispose);
@@ -338,10 +334,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       presetId: phase1.bound ? presetIdForWindow() : null,
       rect: askRectBesidePet,
       bridge: askBridge,
-      away: {
-        get: stepAside.isAway,
-        subscribe: (cb) => stepAside.subscribe(() => cb(stepAside.isAway())),
-      },
+      away,
     });
     register(askWindow.dispose);
     // Her Ask performance reads the voice pipeline and the stage, so it is wired below, once they exist.
@@ -361,10 +354,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         const rect = await askRectBesidePet(1);
         return { side: rect.side, rect: { x: rect.x, width: rect.width } };
       },
-      away: {
-        get: stepAside.isAway,
-        subscribe: (cb) => stepAside.subscribe(() => cb(stepAside.isAway())),
-      },
+      away,
     });
     register(artifactWindow.dispose);
     register(phase1.onSessionReset(() => artifactWindow.clearHistory()));
