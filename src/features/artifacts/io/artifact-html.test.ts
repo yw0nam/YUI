@@ -1,0 +1,65 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+import { artifactHtmlText, sanitizeArtifactHtml } from "./artifact-html";
+
+function render(content: string, links: { id: string; url: string }[] = []) {
+  const result = sanitizeArtifactHtml(content, links);
+  const root = document.createElement("div");
+  root.append(result.fragment);
+  return { root, stripped: result.stripped, empty: result.empty };
+}
+
+describe("sanitizeArtifactHtml", () => {
+  it("keeps the kit's classes, bar values, SVG shapes and labels, and reports nothing", () => {
+    const { root, stripped, empty } = render(
+      '<div class="cols" aria-label="merges"><div class="hi"><b>10</b><i style="--v:70"></i><span>19</span></div></div>' +
+        '<svg viewBox="0 0 10 10" role="img" aria-label="trend"><rect width="4" height="4" fill="var(--accent)"/></svg>',
+    );
+    expect(stripped).toEqual([]);
+    expect(empty).toBe(false);
+    expect(root.querySelector(".cols")?.getAttribute("aria-label")).toBe("merges");
+    expect(root.querySelector("i")?.style.getPropertyValue("--v")).toBe("70");
+    expect(root.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 10 10");
+    expect(root.querySelector("rect")?.getAttribute("fill")).toBe("var(--accent)");
+  });
+
+  it("drops script, style, media, controls, free CSS, unknown classes and url() paint, and names them", () => {
+    const { root, stripped } = render(
+      "<style>p{color:red}</style><script>alert(1)</script><img src='https://evil.example/a.png'>" +
+        '<button onclick="x()">Allow</button>' +
+        '<p class="card muted yui-artifact__close" style="position:fixed;background:url(https://evil.example/b)">Body</p>' +
+        '<svg><rect width="1" height="1" fill="url(https://evil.example/c#a)"/></svg>',
+    );
+    expect(root.querySelector("style, script, img, button, [onclick]")).toBeNull();
+    expect(root.innerHTML).not.toContain("evil.example");
+    expect(root.querySelector("p")?.className).toBe("muted");
+    expect(root.querySelector("p")?.hasAttribute("style")).toBe(false);
+    for (const name of ["<style>", "<script>", "<img>", "<button>", 'class "card"', "style"]) {
+      expect(stripped).toContain(name);
+    }
+  });
+
+  it("turns a listed https link into a link button that names its address, and any other link into text", () => {
+    const { root } = render(
+      '<a href="https://example.com/ok">ok</a> <a href="javascript:alert(1)">bad</a>',
+      [{ id: "l0", url: "https://example.com/ok" }],
+    );
+    const button = root.querySelector<HTMLButtonElement>("[data-artifact-link-id='l0']");
+    expect(button?.title).toBe("https://example.com/ok");
+    expect(root.querySelector("a")).toBeNull();
+    expect(root.textContent).toContain("bad");
+  });
+
+  it("calls a fragment with nothing to show empty", () => {
+    expect(render("<script>alert(1)</script><style>p{}</style>").empty).toBe(true);
+  });
+});
+
+describe("artifactHtmlText", () => {
+  it("copies a report as plain text: lines for blocks, tabs for cells, the label for a drawing", () => {
+    const { root } = render(
+      '<h2>Sleep</h2><p>6.7 hours</p><table><tr><td>Mon</td><td>5 km</td></tr></table><svg aria-label="trend"><text>x</text></svg>',
+    );
+    expect(artifactHtmlText(root)).toBe("Sleep\n6.7 hours\nMon\t5 km\ntrend");
+  });
+});

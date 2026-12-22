@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ArtifactOp, ArtifactPayload } from "../bridge/artifact-bridge";
 import { createArtifactWindowController } from "./artifact-window";
@@ -357,6 +358,41 @@ describe("createArtifactWindowController", () => {
 
     ctrl.clearHistory();
     expect(await ctrl.reopen()).toEqual({ error: "no recent artifact" });
+    ctrl.dispose();
+  });
+
+  it("sizes the window for the kind, again when an update changes the kind", async () => {
+    const b = makeBridge();
+    const rect = vi.fn(async () => ({
+      x: 532,
+      y: 100,
+      width: 436,
+      height: 476,
+      side: "right" as const,
+    }));
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      rect,
+      bridge: b.bridge,
+      openUrl: vi.fn(async () => {}),
+    });
+    const first = ctrl.show({ artifact_id: "r", title: "Day", kind: "markdown", content: "Hi" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "presented", generation: b.sent[0].generation, version: b.sent[0].version });
+    await first;
+    expect(rect).toHaveBeenLastCalledWith("markdown");
+
+    void ctrl.show({
+      artifact_id: "r",
+      title: "Day",
+      kind: "html",
+      content: '<a href="https://example.com/ok">more</a>',
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(rect).toHaveBeenLastCalledWith("html");
+    expect(b.sent[1].links).toEqual([{ id: "l0", url: "https://example.com/ok" }]);
     ctrl.dispose();
   });
 });

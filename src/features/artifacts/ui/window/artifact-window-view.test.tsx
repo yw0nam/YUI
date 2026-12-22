@@ -175,4 +175,28 @@ describe("createArtifactWindowView", () => {
     expect(mount.querySelector("a[href]")).toBeNull();
     expect(mount.querySelector("[data-artifact-link-id='l0']")).not.toBeNull();
   });
+
+  it("draws an HTML report, opens its links, copies its text and starts at the top when the kind changes", async () => {
+    const { mount, view } = mountView();
+    const onOpenLink = vi.fn();
+    view.onOpenLink(onOpenLink);
+    const base = { id: "r1", title: "Day", shownAt: 1000, generation: 1, links: [] };
+    view.show({ ...base, kind: "markdown", content: "# Old", updated: false, version: 1 });
+    const body = mount.querySelector<HTMLElement>(".yui-artifact__body");
+    if (body) body.scrollTop = 80;
+    view.show({
+      ...base,
+      kind: "html",
+      content: '<p>Late</p><script>1</script><a href="https://example.com/ok">more</a>',
+      updated: true,
+      version: 2,
+      links: [{ id: "l0", url: "https://example.com/ok" }],
+    });
+    expect(body?.scrollTop).toBe(0);
+    expect(mount.querySelector("script")).toBeNull();
+    mount.querySelector<HTMLButtonElement>("[data-artifact-link-id='l0']")?.click();
+    expect(onOpenLink).toHaveBeenCalledExactlyOnceWith(1, 2, "l0");
+    mount.querySelector<HTMLButtonElement>(".yui-artifact__copy")?.click();
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith("Late\nmore"));
+  });
 });

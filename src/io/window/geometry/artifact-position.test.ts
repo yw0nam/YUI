@@ -84,4 +84,13 @@ describe("artifactWindowRect", () => {
     expect(rect.width).toBeLessThanOrEqual(ARTIFACT_MIN_WIDTH + pad + 120);
     expect(rect.width).toBeGreaterThanOrEqual(ARTIFACT_MIN_WIDTH + pad);
   });
+
+  it("opens a 560px panel for an HTML report, bounded by the work area", () => {
+    const pet = { x: 200, y: 20, width: 320 };
+    expect(artifactWindowRect({ pet, workArea: work1920, kind: "html" }).height).toBe(560 + pad);
+    const short = { x: 0, y: 0, width: 1920, height: 500 };
+    expect(artifactWindowRect({ pet, workArea: short, kind: "html" }).height).toBe(
+      500 - 2 * ARTIFACT_GAP_PX,
+    );
+  });
 });

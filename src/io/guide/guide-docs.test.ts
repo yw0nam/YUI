@@ -48,4 +48,13 @@ describe("yui.guide.read", () => {
       error: expect.stringMatching(/^Error: yui\.guide\.read: /),
     });
   });
+
+  it("returns the guide to writing an HTML artifact, naming the kit's classes", async () => {
+    const result = await runNamespace(
+      "guide",
+      createGuideApi().methods,
+      'return await yui.guide.read("artifact-html")',
+    );
+    expect(result.status === "completed" ? result.result : "").toContain("`.timeline`");
+  });
 });
