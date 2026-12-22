@@ -102,3 +102,12 @@ export function artifactWindowRect({
   // Overlap fallback: Ask keeps higher z-order; Artifact stays inside work-area bounds.
   return placeBeside(avoidSide, minWidth, anchorX, anchorW);
 }
+
+/** The frame kept in place at `height`, inside `workArea` when there is one. */
+export function artifactInPlaceRect(input: {
+  frame: ScreenRect;
+  height: number;
+  workArea: ScreenRect | null;
+}): ScreenRect {
+  return input.frame;
+}

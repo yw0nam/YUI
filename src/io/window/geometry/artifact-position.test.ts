@@ -6,6 +6,7 @@ import {
   ARTIFACT_GAP_PX,
   ARTIFACT_MIN_WIDTH,
   ARTIFACT_PANEL_INSET_PX,
+  artifactInPlaceRect,
   artifactWindowRect,
 } from "./artifact-position";
 
@@ -92,5 +93,17 @@ describe("artifactWindowRect", () => {
     expect(artifactWindowRect({ pet, workArea: short, height: 560 }).height).toBe(
       500 - 2 * ARTIFACT_GAP_PX,
     );
+  });
+});
+
+describe("artifactInPlaceRect", () => {
+  it("keeps the frame at the new height when no monitor is found", () => {
+    const frame = { x: 300, y: 120, width: 436, height: 476 };
+    expect(artifactInPlaceRect({ frame, height: 560, workArea: null })).toEqual({
+      x: 300,
+      y: 120,
+      width: 436,
+      height: 576,
+    });
   });
 });
