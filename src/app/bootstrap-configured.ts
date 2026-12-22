@@ -13,15 +13,7 @@ import type { BusEnvelope } from "../dispatcher/core/event-bus";
 import type { Guardrails } from "../dispatcher/core/guardrails";
 import type { Dispatcher } from "../dispatcher/dispatcher";
 import { createAddressedProducer } from "../features/addressed";
-import { wireArtifactWindow } from "../features/artifacts";
-import {
-  askRectBesidePet,
-  createAskBridge,
-  createAskWindowController,
-  createPluginRequest,
-  wireAskPerformance,
-  wirePetAskWindow,
-} from "../features/ask";
+import { createPluginRequest, wireAskPerformance } from "../features/ask";
 import {
   type CharacterMenuHost,
   createCharacterMenuPorts,
@@ -77,7 +69,6 @@ import { subscribeFileDrop } from "../io/window/file-drop/file-drop";
 import { createFrontmostTracker } from "../io/window/frontmost-tracker";
 import { createFootprintReader } from "../io/window/geometry/footprint";
 import { screenWindow } from "../io/window/geometry/tauri-frame-window";
-import { openHttpsUrl } from "../io/window/open-https-url";
 import { createUnifiedWindowController } from "../io/window/openers/unified-window";
 import { createCursorSource } from "../io/window/pet/cursor-source";
 import type { ShortcutBinding } from "../io/window/pet/shortcut-registry";
@@ -109,6 +100,7 @@ import { wireIngressDeadNotice } from "../ui/notices/ingress-dead-notice";
 import { localAccessBlockedNotice } from "../ui/notices/local-access-blocked";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireTrayDnd } from "./dnd/wire-tray-dnd";
+import { wireSideWindows } from "./pet-windows/wire-side-windows";
 import { quickControlsConfigDefaults } from "./settings/config-defaults";
 import { wireMotionCatalog } from "./settings/wire-motion-catalog";
 import { createPetHold } from "./stage/pet-hold";
@@ -328,36 +320,15 @@ const realFactories: ConfiguredBootstrapFactories = {
       stepAside,
       screenLock,
     });
-    const askBridge = createAskBridge(undefined, { windowKind: "pet" });
-    register(askBridge.dispose);
-    const askWindow = createAskWindowController({
-      presetId: phase1.bound ? presetIdForWindow() : null,
-      rect: askRectBesidePet,
-      bridge: askBridge,
-      away,
-    });
-    register(askWindow.dispose);
     // Her Ask performance reads the voice pipeline and the stage, so it is wired below, once they exist.
-    const asks = wirePetAskWindow({
+    const { askWindow, asks, artifactWindow } = wireSideWindows({
+      bound: phase1.bound,
       surfaces,
-      bridge: askBridge,
-      window: askWindow,
       name: phase1.menuHost.name,
-    });
-    register(asks.dispose);
-    const artifactWindow = wireArtifactWindow({
-      presetId: phase1.bound ? presetIdForWindow() : null,
-      chipMount: surfaces.askChipSlot,
-      openUrl: openHttpsUrl,
-      avoid: async () => {
-        if (!askWindow.isOpen()) return null;
-        const rect = await askRectBesidePet(1);
-        return { side: rect.side, rect: { x: rect.x, width: rect.width } };
-      },
       away,
+      onSessionReset: phase1.onSessionReset,
+      register,
     });
-    register(artifactWindow.dispose);
-    register(phase1.onSessionReset(() => artifactWindow.clearHistory()));
     const localAccess = createPetLocalAccessClient();
     // Main's tool commands act for the preset it binds here; a refused bind leaves them answering the refusal.
     if (isTauri() && phase1.bound !== true) {
