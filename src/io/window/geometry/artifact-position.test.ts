@@ -116,4 +116,15 @@ describe("artifactInPlaceRect", () => {
       height: 576,
     });
   });
+
+  it("caps the box to a short work area and keeps it inside the inset", () => {
+    const frame = { x: 300, y: 300, width: 436, height: 476 };
+    const short = { x: 0, y: 0, width: 1920, height: 500 };
+    expect(artifactInPlaceRect({ frame, height: 560, workArea: short })).toEqual({
+      x: 300,
+      y: 12,
+      width: 436,
+      height: 476,
+    });
+  });
 });
