@@ -14,12 +14,7 @@ import type { Guardrails } from "../dispatcher/core/guardrails";
 import type { Dispatcher } from "../dispatcher/dispatcher";
 import { createAddressedProducer } from "../features/addressed";
 import { wireAskPerformance } from "../features/ask";
-import {
-  type CharacterMenuHost,
-  createCharacterMenuPorts,
-  quitApp,
-  wireCharacterMenu,
-} from "../features/character-menu";
+import type { CharacterMenuHost } from "../features/character-menu";
 import type { Entrance } from "../features/entrance";
 import {
   createDropCue,
@@ -71,7 +66,7 @@ import {
   readPresetList,
   readPresetName,
 } from "../settings/preset/active-preset";
-import { readOpenPresetIds, windowLabel } from "../settings/preset/pet-windows";
+import { readOpenPresetIds } from "../settings/preset/pet-windows";
 import { readRelationLines } from "../settings/relations/relation-lines";
 import { subscribeUserCloseness, userCloseness } from "../settings/relations/user-closeness";
 import type { UnifiedShown } from "../settings/unified/unified-shown";
@@ -82,10 +77,10 @@ import type { BubbleLook } from "../ui/message/speech-bubble";
 import { maybeShowFirstRunHint } from "../ui/notices/first-run-hint";
 import { wireIngressDeadNotice } from "../ui/notices/ingress-dead-notice";
 import { wireMainOnly } from "./controls/wire-main-only";
+import { wirePetMenu } from "./controls/wire-pet-menu";
 import { wirePetShortcuts } from "./controls/wire-pet-shortcuts";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireSideWindows } from "./pet-windows/wire-side-windows";
-import { quickControlsConfigDefaults } from "./settings/config-defaults";
 import { wireMotionCatalog } from "./settings/wire-motion-catalog";
 import { createPetHold } from "./stage/pet-hold";
 import { claimEntranceLaunch, planEntrance, wireEntrance } from "./stage/wire-entrance";
@@ -719,52 +714,32 @@ const realFactories: ConfiguredBootstrapFactories = {
       speak: voice.turnOutput.speak,
     });
     register(greeting.dispose);
-    const { boundId } = phase1.menuHost;
-    const menuWindow =
-      boundId === null
-        ? ({ label: "main", kind: "main" } as const)
-        : ({ label: windowLabel("pet", boundId), kind: "bound" } as const);
-    register(
-      wireCharacterMenu({
-        stage,
-        overlay: surfaces.el,
-        ...menuWindow,
-        name: phase1.menuHost.name,
-        renderer,
-        locomotion,
-        hitTest: () => config.get().avatar.hit_test,
-        bridge: phase1.characterMenu,
-        isTauri,
-        onResisted: playful.handleResisted,
-        subscribeRest: phase1.activeHours.subscribeRest,
-        subscribeAttitude: relationShift.subscribeShown,
-        subscribeHold: playful.quitTake.subscribe,
-        onClosed: playful.quitTake.drop,
-        ports: createCharacterMenuPorts({
-          host: phase1.menuHost,
-          stores: settings,
-          rest: phase1.activeHours.rest,
-          stepAside: stepAside.stepAside,
-          clickThrough: phase1.clickThroughSettings,
-          attitude: relationShift.shown,
-          surfaces,
-          voiceInputStatus: phase1.voiceInputStatus,
-          openSettings: phase1.openSettings,
-          vrm: phase1.vrm,
-          speaker: phase1.speaker,
-          conversation: phase1.conversation,
-          getDefaultChatApi: quickControlsConfigDefaults(config).getDefaultChatApi,
-          webSocketClient: phase1.webSocketClient,
-          threads: phase1.threads,
-          stopTurn: () => void stopTurn(),
-          clearLocalAccess: () => localAccess.clearCaller(),
-          getResistibleActions: playful.getResistibleActions,
-          quitApp,
-          quitTake: playful.quitTake,
-          notice: phase1.turnNotice,
-        }),
-      }),
-    );
+    wirePetMenu({
+      register,
+      stage,
+      surfaces,
+      host: phase1.menuHost,
+      renderer,
+      locomotion,
+      config,
+      bridge: phase1.characterMenu,
+      activeHours: phase1.activeHours,
+      relationShift,
+      settings,
+      stepAside: stepAside.stepAside,
+      clickThrough: phase1.clickThroughSettings,
+      voiceInputStatus: phase1.voiceInputStatus,
+      openSettings: phase1.openSettings,
+      vrm: phase1.vrm,
+      speaker: phase1.speaker,
+      conversation: phase1.conversation,
+      webSocketClient: phase1.webSocketClient,
+      threads: phase1.threads,
+      stopTurn: () => void stopTurn(),
+      clearLocalAccess: () => localAccess.clearCaller(),
+      playful,
+      notice: phase1.turnNotice,
+    });
     register(
       wireFirstConversation({
         ...firstRunHint,
