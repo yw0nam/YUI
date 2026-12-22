@@ -823,7 +823,10 @@ export function createSpeechBubble(
       shownListeners.add(listener);
       return () => shownListeners.delete(listener);
     },
-    isOnScreen: () => false,
+    // A line begun this frame turns visible on the next one.
+    isOnScreen: () =>
+      !bubbleEl.hidden &&
+      (showFrame !== null || bubbleEl.classList.contains("is-visible") || line.isKeptOpen()),
     onLineChange(listener) {
       lineListeners.add(listener);
       return () => lineListeners.delete(listener);
