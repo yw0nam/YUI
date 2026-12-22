@@ -651,6 +651,13 @@ const ko: Record<string, string> = {
   "start_at_login.refused_off_win": "YUI를 시작 프로그램에서 빼지 못했어요.",
   "start_at_login.refused_help": "스위치를 다시 눌러 보세요.",
   "start_at_login.unsupported": "macOS 13 이상이 필요해요.",
+  "start_at_login.question_mac": "로그인할 때 YUI를 시작할까요?",
+  "start_at_login.question_win": "로그인할 때 YUI를 시작할까요?",
+  "start_at_login.yes": "네",
+  "start_at_login.no": "아니요, 괜찮아요",
+  "start_at_login.done_mac": "로그인하면 YUI를 시작해요. 설정 › 일반에서 바꿀 수 있어요.",
+  "start_at_login.done_win": "로그인하면 YUI를 시작해요. 설정 › 일반에서 바꿀 수 있어요.",
+  "start_at_login.open_settings": "설정 열기",
 
   // VRM section
   "vrm.section": "VRM",

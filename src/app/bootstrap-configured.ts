@@ -26,6 +26,7 @@ import { wirePlayful } from "../features/playful";
 import type { RefusedShortcutBridge } from "../features/push-to-talk";
 import { wireRelationShift } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
+import { createLoginItem, wireLoginQuestion } from "../features/start-at-login";
 import {
   createScreenLock,
   createStepAsideClient,
@@ -70,7 +71,7 @@ import { readOpenPresetIds } from "../settings/preset/pet-windows";
 import { readRelationLines } from "../settings/relations/relation-lines";
 import { subscribeUserCloseness, userCloseness } from "../settings/relations/user-closeness";
 import type { UnifiedShown } from "../settings/unified/unified-shown";
-import { isMacOS, isTauri } from "../tauri-env";
+import { currentOs, isMacOS, isTauri } from "../tauri-env";
 import type { TurnNoticeStore } from "../ui/chips/turn-notice";
 import { t } from "../ui/i18n";
 import type { BubbleLook } from "../ui/message/speech-bubble";
@@ -241,6 +242,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       fallSettings,
       entranceSettings,
       hintSettings,
+      loginQuestionSettings,
+      messageWindowSettings,
       lastTogetherSettings,
     } = settings;
     const { vrmSelection } = phase1.vrm;
@@ -751,6 +754,21 @@ const realFactories: ConfiguredBootstrapFactories = {
         submitGuide: phase1.userInput.submitGuide,
       }).dispose,
     );
+    if (isTauri() && phase1.bound !== true) {
+      register(
+        wireLoginQuestion({
+          surfaces,
+          loginItem: createLoginItem(),
+          os: currentOs(),
+          hintSeen: firstRunHint.seen,
+          asked: () => loginQuestionSettings.get().enabled,
+          markAsked: () => loginQuestionSettings.setEnabled(true),
+          isFree: availability.isConversationFree,
+          isPoppedOut: () => messageWindowSettings.get().mode === "popped",
+          openSettings: phase1.openSettings,
+        }).dispose,
+      );
+    }
     wireVoiceNotices({
       voice,
       surfaces,

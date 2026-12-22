@@ -650,6 +650,13 @@ const en: Record<string, string> = {
   "start_at_login.refused_off_win": "YUI could not be removed from the startup apps.",
   "start_at_login.refused_help": "Try the switch again.",
   "start_at_login.unsupported": "Needs macOS 13 or later.",
+  "start_at_login.question_mac": "Start YUI when you log in?",
+  "start_at_login.question_win": "Start YUI when you sign in?",
+  "start_at_login.yes": "Yes",
+  "start_at_login.no": "No thanks",
+  "start_at_login.done_mac": "YUI will start when you log in. Change it in Settings › General.",
+  "start_at_login.done_win": "YUI will start when you sign in. Change it in Settings › General.",
+  "start_at_login.open_settings": "Open Settings",
 
   // VRM section
   "vrm.section": "VRM",

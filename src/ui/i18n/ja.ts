@@ -656,6 +656,13 @@ const ja: Record<string, string> = {
   "start_at_login.refused_off_win": "YUI をスタートアップ アプリから削除できませんでした。",
   "start_at_login.refused_help": "もう一度スイッチを切り替えてください。",
   "start_at_login.unsupported": "macOS 13 以降が必要です。",
+  "start_at_login.question_mac": "ログイン時に YUI を起動しますか？",
+  "start_at_login.question_win": "サインイン時に YUI を起動しますか？",
+  "start_at_login.yes": "はい",
+  "start_at_login.no": "いいえ",
+  "start_at_login.done_mac": "ログインすると YUI が起動します。設定 › 一般で変更できます。",
+  "start_at_login.done_win": "サインインすると YUI が起動します。設定 › 一般で変更できます。",
+  "start_at_login.open_settings": "設定を開く",
 
   // VRM section
   "vrm.section": "VRM",

@@ -264,7 +264,10 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   // First-run onboarding hint — flag shown only once.
   // enabled === onboarding hint already seen.
   const hintSettings = createFlagSettings(false, { storage: localStorageStore("yui.hint") });
-  const loginQuestionSettings = createFlagSettings(false);
+  // enabled === the start at login question was already asked on this device.
+  const loginQuestionSettings = createFlagSettings(false, {
+    storage: localStorageStore("yui.login-question"),
+  });
   // User-edited guardrail rate-limit caps: localStorage overrides the bundled config (0 = fallback).
   const guardrailsSettings = createGuardrailsSettings({
     storage: localStorageGuardrailsStorage(),
@@ -420,7 +423,7 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   fallSettings: "broadcast",
   entranceSettings: "broadcast",
   hintSettings: "local",
-  loginQuestionSettings: "broadcast",
+  loginQuestionSettings: "local",
   guardrailsSettings: "broadcast",
   userMotions: "broadcast",
   motionSettings: "broadcast",

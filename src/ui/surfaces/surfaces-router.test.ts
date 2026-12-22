@@ -92,6 +92,7 @@ function makeLocal(): DraftSurfaces & SideFake {
     speechPlayback: record("speechPlayback"),
     hideSpeech: record("hideSpeech"),
     onLineChange: () => () => {},
+    onShown: () => () => {},
     leanTail: record("leanTail"),
     showSpeechActions: record("showSpeechActions"),
     quoteUser: record("quoteUser"),
