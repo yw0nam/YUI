@@ -5,8 +5,9 @@ import type { Travel } from "../../../io/window/geometry/travel-frame";
 import type { Renderer } from "../../../renderer";
 import type { createLegRunner } from "../clip-leg";
 import type { ClimbTarget } from "./climb-geometry";
-import { CLIMB_YAW_EASE_MS } from "./climb-sequences";
 
+/** Yaw ease (ms), run concurrently with the motion crossfade at both ends of a climb. */
+export const CLIMB_YAW_EASE_MS = 400;
 /** How long a descent waits for the released perch to clear before giving up (ms). */
 const RELEASE_WAIT_MS = 1000;
 
@@ -22,20 +23,28 @@ export interface ClimbRun {
 }
 
 export interface ClimbRunHandle {
+  /** Lets captures taken from now on stay alive until a close or a cancel. */
   open(): void;
+  /** Stops every capture from reporting alive, current ones included. */
   close(): void;
+  /** Returns an alive check bound to the current generation. */
   capture(): () => boolean;
   begin(run: ClimbRun): void;
   current(): ClimbRun | null;
+  /** Ends the sequence where it stands; idempotent, so a cancel and its unwind share it. */
   end(): void;
-  adoptTravel(travel: Travel, alive: () => boolean): boolean;
-  travelWindow(): ScreenWindow | null;
+  /** Keeps the travel and returns its window; ends it and returns null when no longer alive. */
+  adoptTravel(travel: Travel, alive: () => boolean): ScreenWindow | null;
+  /** Records whether a faller drop is in flight. */
   setFalling(on: boolean): void;
+  /** Whether a run exists and no fall is in flight. */
   isHanging(): boolean;
+  /** Waits for a released perch to clear, or resolves true at once when none is held. */
   awaitRelease(): Promise<boolean>;
-  stepReleaseWait(nowMs: number): void;
-  setNow(nowMs: number): void;
-  cancel(resetDeadlines: () => void): void;
+  /** Stores the frame time, then settles a pending release wait on a cleared perch or its deadline. */
+  step(nowMs: number): void;
+  /** Raises the generation and ends the run where it stands. */
+  cancel(): void;
 }
 
 interface ClimbRunDeps {
@@ -119,27 +128,20 @@ export function createClimbRun(deps: ClimbRunDeps): ClimbRunHandle {
     });
   }
 
-  function stepReleaseWait(now: number): void {
+  function step(now: number): void {
+    nowMs = now;
     if (!releaseWait) return;
     if (!renderer.isPerched()) settleReleaseWait(true);
     else if (now >= releaseWait.until) settleReleaseWait(false);
   }
 
-  function setNow(next: number): void {
-    nowMs = next;
-  }
-
-  function adoptTravel(t: Travel, alive: () => boolean): boolean {
+  function adoptTravel(t: Travel, alive: () => boolean): ScreenWindow | null {
     if (!alive()) {
       void t.end();
-      return false;
+      return null;
     }
     travel = t;
-    return true;
-  }
-
-  function travelWindow(): ScreenWindow | null {
-    return travel?.win ?? null;
+    return t.win;
   }
 
   function setFalling(on: boolean): void {
@@ -150,9 +152,8 @@ export function createClimbRun(deps: ClimbRunDeps): ClimbRunHandle {
     return run !== null && !fallInFlight;
   }
 
-  function cancel(resetDeadlines: () => void): void {
+  function cancel(): void {
     generation += 1;
-    resetDeadlines();
     legs.finish("lost");
     // The sitter is shared: only a climb of our own has a transition to cut short.
     if (run !== null) deps.sitter.cancel();
@@ -171,12 +172,10 @@ export function createClimbRun(deps: ClimbRunDeps): ClimbRunHandle {
     current,
     end,
     adoptTravel,
-    travelWindow,
     setFalling,
     isHanging,
     awaitRelease,
-    stepReleaseWait,
-    setNow,
+    step,
     cancel,
   };
 }

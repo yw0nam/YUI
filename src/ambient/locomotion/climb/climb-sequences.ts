@@ -42,7 +42,7 @@ import {
   sameDescentEdge,
   wallStandX,
 } from "./climb-geometry";
-import type { ClimbRunHandle } from "./climb-run";
+import { CLIMB_YAW_EASE_MS, type ClimbRunHandle } from "./climb-run";
 import { readClimbSurvey } from "./climb-survey";
 
 /** Registry id of the looping wall ascent. */
@@ -56,8 +56,6 @@ export const CLIMB_DOWN_LANDING_MOTION_ID = "climb_down_landing";
 
 /** Root yaw (rad) toward the wall — a quarter turn off camera-facing. */
 export const CLIMB_YAW_RAD = Math.PI / 2;
-/** Yaw ease (ms), run concurrently with the motion crossfade at both ends of a climb. */
-export const CLIMB_YAW_EASE_MS = 400;
 /** How long the character takes to drop off the ledge onto the wall (ms). */
 const HANG_MS = 400;
 /**
@@ -125,6 +123,7 @@ export interface ClimberDeps {
   doc?: WalkerDoc;
 }
 
+/** What the sequences share: deps with `rng` and `reducedMotion` defaulted, legs, run, log, logGeometry. */
 export interface ClimbContext {
   deps: Omit<ClimberDeps, "rng" | "reducedMotion"> & {
     rng: Rng;
@@ -224,6 +223,7 @@ export async function climbUp(ctx: ClimbContext): Promise<void> {
   // the landing — on the far side of the corner from the landing, it can fall outside
   // their bounding box on its own.
   let landing: { x: number; y: number } | null = null;
+  let travelWin: ScreenWindow | null = null;
   if (picked.kind === "monitor") {
     const size = await w.win.frame();
     if (!alive()) return run.end();
@@ -251,7 +251,8 @@ export async function climbUp(ctx: ClimbContext): Promise<void> {
     };
     const approach = { x: standX - w.anchorX, y: w.floor - w.anchorY };
     const t = await deps.travel.begin(landing, [approach]);
-    if (!run.adoptTravel(t, alive)) return;
+    travelWin = run.adoptTravel(t, alive);
+    if (!travelWin) return;
   }
 
   deps.onStart("up", picked);
@@ -262,7 +263,7 @@ export async function climbUp(ctx: ClimbContext): Promise<void> {
 
   // A travel's virtual window replaces `w.win` from here — `w.win` was resolved before
   // the travel began and would otherwise read the now-motionless parked real window.
-  const win = run.travelWindow() ?? w.win;
+  const win = travelWin ?? w.win;
   const at = await win.frame();
   if (!alive()) return run.end();
   ctx.logGeometry("approach", { x: at.x, y: at.y });
@@ -538,11 +539,11 @@ export async function descendMonitor(ctx: ClimbContext, edge: DescentEdge): Prom
   // leaves nothing to descend onto.
   if (!descentEdges(w.monitors, w.monitor).some((e) => sameDescentEdge(e, edge))) return;
 
-  const climbDown = deps.rng() < deps.getDescendConfig().climb_down_chance;
+  const byWall = deps.rng() < deps.getDescendConfig().climb_down_chance;
   const wallOffset = cfg.descent_wall_offset_frac * w.charHpx;
   let roomPx = 0;
   let landingX: number;
-  if (climbDown) {
+  if (byWall) {
     landingX = wallStandX(edge.edgeX, edge.side, wallOffset) - w.anchorX;
   } else {
     const charWpx = w.charWpx;
@@ -555,8 +556,9 @@ export async function descendMonitor(ctx: ClimbContext, edge: DescentEdge): Prom
   // The step off ends on the seam, which is above the start whenever the survey found
   // the feet below it — the frame has to cover that origin or she is drawn off its top.
   const stepOff = { x: landingX, y: edge.topY - w.anchorY };
-  const t = await deps.travel.begin(landing, climbDown ? undefined : [stepOff]);
-  if (!run.adoptTravel(t, alive)) return;
+  const t = await deps.travel.begin(landing, byWall ? undefined : [stepOff]);
+  const win = run.adoptTravel(t, alive);
+  if (!win) return;
 
   const picked: ClimbTarget = {
     kind: "monitor",
@@ -579,8 +581,7 @@ export async function descendMonitor(ctx: ClimbContext, edge: DescentEdge): Prom
   });
   deps.onStart("down", picked);
 
-  const win = run.travelWindow()!;
-  if (climbDown) {
+  if (byWall) {
     const result = await runDescentLegs(ctx, {
       alive,
       win,

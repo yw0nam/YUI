@@ -38,13 +38,13 @@ import {
   descendMonitor,
 } from "./climb-sequences";
 
+export { CLIMB_YAW_EASE_MS } from "./climb-run";
 export type { ClimberDeps } from "./climb-sequences";
 export {
   CLIMB_DOWN_LANDING_MOTION_ID,
   CLIMB_DOWN_MOTION_ID,
   CLIMB_UP_DONE_MOTION_ID,
   CLIMB_UP_MOTION_ID,
-  CLIMB_YAW_EASE_MS,
   CLIMB_YAW_RAD,
   PULL_HANDOFF_S,
 } from "./climb-sequences";
@@ -95,9 +95,10 @@ export function createClimber(deps: ClimberDeps): Climber {
     onEnd: deps.onEnd,
   });
 
-  function resetDeadlines(): void {
+  function cancel(): void {
     nextUpAtMs = -1;
     dwellAtMs = -1;
+    run.cancel();
   }
 
   // The renderer parks its rAF while hidden, so a climb left running would strand her
@@ -105,7 +106,7 @@ export function createClimber(deps: ClimberDeps): Climber {
   const onVisibilityChange = (): void => {
     if (doc?.visibilityState !== "hidden") return;
     const hanging = run.isHanging();
-    run.cancel(resetDeadlines);
+    cancel();
     if (hanging) void deps.faller.drop();
   };
 
@@ -183,7 +184,7 @@ export function createClimber(deps: ClimberDeps): Climber {
         if (!lost) return;
         const { target } = active;
         log.debug("target.lost", { kind: target.kind, side: target.side, edgeX: target.edgeX });
-        run.cancel(resetDeadlines);
+        cancel();
         void deps.faller.drop();
       })
       .catch((err) => log.warn("target_watch_failed", { degrade: true, error: String(err) }))
@@ -194,14 +195,13 @@ export function createClimber(deps: ClimberDeps): Climber {
 
   function tick(ctx: { dt: number; elapsed: number }): void {
     nowMs = ctx.elapsed * 1000;
-    run.setNow(nowMs);
     legs.step(ctx.dt);
     const leg = legs.current();
     if (leg && nowMs >= nextGeoAtMs) {
       nextGeoAtMs = nowMs + GEOMETRY_LOG_MS;
       logGeometry(leg.phase, { x: leg.x, y: leg.y });
     }
-    run.stepReleaseWait(nowMs);
+    run.step(nowMs);
     if (running) {
       pumpWatch();
       return;
@@ -241,9 +241,7 @@ export function createClimber(deps: ClimberDeps): Climber {
       doc?.addEventListener("visibilitychange", onVisibilityChange);
       unsub = renderer.onTick(tick);
     },
-    cancel() {
-      run.cancel(resetDeadlines);
-    },
+    cancel,
     descend(edge) {
       if (running) return Promise.resolve();
       return launch(() => descendMonitor(climbCtx, edge));
@@ -260,7 +258,7 @@ export function createClimber(deps: ClimberDeps): Climber {
     },
     stop() {
       run.close();
-      run.cancel(resetDeadlines);
+      cancel();
       unsub?.();
       unsub = null;
       doc?.removeEventListener("visibilitychange", onVisibilityChange);

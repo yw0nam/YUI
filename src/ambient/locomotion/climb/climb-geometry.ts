@@ -4,7 +4,8 @@
  * Every function here takes the window list, the monitor bounds and the config it needs
  * and returns a plain value; the timers and per-frame translation live in climber.ts, a
  * climb's lifecycle in climb-run.ts, the window reads in climb-survey.ts, and the
- * sequences in climb-sequences.ts. Coordinates are screen points unless a field says so.
+ * sequences in climb-sequences.ts. Coordinates are screen points unless a field says
+ * otherwise.
  */
 
 import type { ClimbConfig } from "../../../config/validators/avatar/types";
