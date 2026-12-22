@@ -116,7 +116,8 @@ function setup() {
     received.push(["focusWindow", ["message"]]);
   });
   const plate = { setWaiting: vi.fn(record("plate.setWaiting")) };
-  wireMessageSurfaceOps({ bridge: messageBridge, surfaces: fake, plate, name, focus });
+  const things = { setAvailability: vi.fn(record("things.setAvailability")) };
+  wireMessageSurfaceOps({ bridge: messageBridge, surfaces: fake, plate, name, focus, things });
   sent.length = 0;
   return { sent, received, remote, petBridge, fake };
 }
@@ -389,6 +390,13 @@ const ROWS: Record<keyof typeof surfaceOps, Row[]> = {
       received: [["setFilePills", [DROPPED]]],
     },
   ],
+  "things-availability": [
+    {
+      send: (r) => r.setThingsAvailability("agent"),
+      wire: { op: "things-availability", value: "agent" },
+      received: [["things.setAvailability", ["agent"]]],
+    },
+  ],
 };
 
 it.each(
@@ -459,6 +467,7 @@ it("draws main's attached Threads in its popped composer only, sends them with a
       surfaces,
       plate: { setWaiting() {} },
       name: { set: () => {} },
+      things: null,
     });
     return surfaces;
   };
@@ -504,6 +513,7 @@ describe("buttons tied to one line, with her chat in the message window", () => 
       surfaces: message,
       plate: { setWaiting() {} },
       name: { set() {} },
+      things: null,
     });
     let mode: MessageWindowMode = "popped";
     const modeListeners = new Set<(mode: MessageWindowMode) => void>();

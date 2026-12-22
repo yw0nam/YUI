@@ -1,0 +1,272 @@
+/* Things to do popover above the text input, in the material of .yui-cmd-list. */
+.yui-things-pop-host {
+  display: contents;
+}
+
+.yui-things-pop {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  max-height: min(300px, 50vh);
+  box-sizing: border-box;
+  padding: 5px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-scrim-strong);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text-dim);
+  transform-origin: bottom left;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s linear var(--yui-dur-fast);
+}
+
+.yui-things-pop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s linear 0s;
+}
+
+.yui-things-pop.is-instant {
+  transition: none;
+  transform: none;
+}
+
+.yui-things-pop__caption {
+  flex: none;
+  padding: 6px 8px 2px;
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+
+.yui-things-pop__banner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 5px 8px 6px;
+  margin-bottom: 3px;
+  border-bottom: 1px solid var(--yui-edge);
+  font-size: var(--yui-fs-caption);
+  line-height: 1.38;
+  color: var(--yui-text-dim);
+}
+
+.yui-things-pop__connect {
+  padding: 1px 0;
+  border: 0;
+  background: none;
+  color: var(--yui-accent-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: var(--yui-accent-soft);
+  text-underline-offset: 3px;
+  border-radius: var(--yui-radius-link);
+  transition:
+    color var(--yui-dur-fast) var(--yui-ease),
+    text-decoration-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-things-pop__connect:focus-visible {
+  outline: 2px solid var(--yui-accent-soft);
+  outline-offset: 2px;
+  text-decoration-color: var(--yui-accent);
+}
+
+.yui-things-pop__rows {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--yui-edge-strong) transparent;
+}
+
+.yui-things-pop__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--yui-radius-control);
+  background: transparent;
+  color: var(--yui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-things-pop__row--compact {
+  align-items: center;
+}
+
+.yui-things-pop__row > svg {
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  flex: none;
+  color: var(--yui-text-dim);
+  stroke-width: 1.5;
+}
+
+.yui-things-pop__row--compact > svg {
+  margin-top: 0;
+}
+
+.yui-things-pop__row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.yui-things-pop__row-title {
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+  line-height: 1.28;
+  color: var(--yui-text);
+  overflow-wrap: break-word;
+}
+
+.yui-things-pop__row-sub {
+  font-size: var(--yui-fs-caption);
+  font-weight: 400;
+  line-height: 1.34;
+  color: var(--yui-text-dim);
+}
+
+.yui-things-pop__row[aria-disabled="true"] {
+  cursor: default;
+}
+
+.yui-things-pop__row[aria-disabled="true"] .yui-things-pop__row-title {
+  font-weight: 500;
+  color: var(--yui-text-dim);
+}
+
+.yui-things-pop__row[aria-disabled="true"] .yui-things-pop__row-sub {
+  color: var(--yui-text-dim);
+}
+
+.yui-things-pop__row:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: -2px;
+}
+
+.yui-things-pop__goal {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 4px 4px;
+}
+
+.yui-things-pop__goal-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-field);
+  color: var(--yui-text);
+  caret-color: var(--yui-accent-ink);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.35;
+  transition: border-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-things-pop__goal-input::placeholder {
+  color: var(--yui-text-mute);
+  opacity: 1;
+}
+
+.yui-things-pop__goal-input:focus {
+  outline: none;
+  border-color: var(--yui-accent);
+  box-shadow: 0 0 0 1px var(--yui-accent-soft);
+}
+
+.yui-things-pop__start {
+  align-self: flex-end;
+  padding: 6px 12px;
+  border: 1px solid var(--yui-accent);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-accent-faint);
+  color: var(--yui-accent-ink);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-things-pop__start:active {
+  transform: scale(0.97);
+}
+
+.yui-things-pop__start:focus-visible {
+  outline: 2px solid var(--yui-accent-soft);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-things-pop__connect:hover {
+    text-decoration-color: var(--yui-accent);
+  }
+  .yui-things-pop__row:not([aria-disabled="true"]):hover {
+    background: var(--yui-hover);
+  }
+  .yui-things-pop__start:hover {
+    background: var(--yui-accent-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-things-pop,
+  .yui-things-pop.is-open {
+    transform: none;
+    transition-property: opacity, visibility;
+  }
+  .yui-things-pop__start:active {
+    transform: none;
+  }
+}
+
+/* Message window keeps the popover in flow so the window height tracks it. */
+.yui-ui--message .yui-things-pop {
+  position: static;
+  margin-bottom: 8px;
+  max-height: 300px;
+}
+
+.yui-ui--message .yui-things-pop:not(.is-open) {
+  display: none;
+}

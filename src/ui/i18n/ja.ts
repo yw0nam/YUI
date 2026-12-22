@@ -1622,6 +1622,25 @@ const ja: Record<string, string> = {
   "tray.settings": "設定…",
   "tray.terminal": "ターミナル",
   "tray.quit": "YUI を終了",
+  // Things to do, the list beside the text input
+  "things.name": "いっしょにやること",
+  "things.focus_title": "いっしょに集中",
+  "things.focus_sub": "25分または50分、隣で静かに作業します。",
+  "things.briefing_title": "朝のブリーフィング",
+  "things.briefing_sub": "朝の要点を話し、一覧を隣に出します。",
+  "things.briefing_request": "朝のブリーフィングを設定して。",
+  "things.meeting_title": "会議の5分前にリマインド",
+  "things.meeting_sub": "会議の5分前に声でお知らせします。",
+  "things.meeting_request": "会議の5分前に知らせるように設定して。",
+  "things.state_none": "まだ接続していません。",
+  "things.state_plain": "ツールなしのチャットモデルに接続中です。",
+  "things.need_none": "先にエージェントをつないでください",
+  "things.need_plain": "ツール付きエージェントが必要",
+  "things.connect_agent": "エージェントをつなぐ",
+  "things.pointer": "{hotkey}を押して、入力欄の横の「{name}」から試せます。",
+  "things.pointer_no_hotkey": "入力欄の横の「{name}」から試せます。",
+  "things.pointer_open": "開く",
+  "things.pointer_later": "あとで",
 };
 
 export default ja;

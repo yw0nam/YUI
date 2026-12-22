@@ -54,6 +54,7 @@ interface SideFake {
     fileRemove?: (token: string) => void;
     inputDraft?: (reply: { id: number; draft: { text: string; images: string[] } | null }) => void;
     composing?: (composing: boolean) => void;
+    thingsPick?: (pick: unknown) => void;
   };
 }
 
@@ -183,6 +184,7 @@ function makeRemote(): RemoteSurfaces & SideFake {
     },
     setBusy: record("setBusy"),
     setName: record("setName"),
+    setThingsAvailability: record("setThingsAvailability"),
     showInputError: record("showInputError"),
     showSpeechActions: record("showSpeechActions"),
     setAttachmentLimits: record("setAttachmentLimits"),
@@ -200,6 +202,7 @@ function makeRemote(): RemoteSurfaces & SideFake {
     },
     onDock: record("onDock"),
     onOpenSettings: record("onOpenSettings"),
+    onThingsPick: keep("onThingsPick", "thingsPick"),
     dispose: record("dispose"),
   };
 }
@@ -1039,6 +1042,7 @@ describe("createSurfacesRouter over the message bridge", () => {
         surfaces: withPlateState(plate, surfaces),
         plate,
         name: { set() {} },
+        things: null,
       });
       disposers.push(plate.dispose, surfaces.dispose);
       messageBridge.emitControl({ op: "ready" });
@@ -1276,6 +1280,7 @@ it.each([
     surfaces: message,
     plate: { setWaiting() {} },
     name: { set() {} },
+    things: null,
   });
   const card = (s: Surfaces) => s.el.querySelector<HTMLElement>(".yui-cmd-reply")!;
   let late: DraftSurfaces | undefined;
@@ -1290,6 +1295,7 @@ it.each([
       surfaces: late,
       plate: { setWaiting() {} },
       name: { set() {} },
+      things: null,
     });
     messageBridge.emitControl({ op: "ready" });
     expect(card(late).hidden).toBe(true);

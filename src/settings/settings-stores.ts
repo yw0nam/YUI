@@ -268,6 +268,10 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   const loginQuestionSettings = createFlagSettings(false, {
     storage: localStorageStore("yui.login-question"),
   });
+  // enabled === the Things to do pointer line was already shown on this device.
+  const thingsPointerSettings = createFlagSettings(false, {
+    storage: localStorageStore("yui.things-pointer"),
+  });
   // User-edited guardrail rate-limit caps: localStorage overrides the bundled config (0 = fallback).
   const guardrailsSettings = createGuardrailsSettings({
     storage: localStorageGuardrailsStorage(),
@@ -350,6 +354,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     entranceSettings,
     hintSettings,
     loginQuestionSettings,
+    thingsPointerSettings,
     guardrailsSettings,
     userMotions,
     motionSettings,
@@ -424,6 +429,7 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   entranceSettings: "broadcast",
   hintSettings: "local",
   loginQuestionSettings: "local",
+  thingsPointerSettings: "local",
   guardrailsSettings: "broadcast",
   userMotions: "broadcast",
   motionSettings: "broadcast",

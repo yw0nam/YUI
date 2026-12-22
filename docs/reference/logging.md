@@ -189,7 +189,8 @@ Field notes for `route`:
 | Namespace | Event | Fields | When |
 |---|---|---|---|
 | `quick-controls`, `character-menu-ports` | `unified_chat_toggle` | `enabled` | The user flipped the Unified chat switch or menu item. |
-| `character-menu-ports`, `bootstrap` | `rest_set` | `choice`, `via` | The user started a Rest choice or ended Rest (`choice` is `end`) from the Character menu's Rest list (`via` is `character_menu`), the tray's Rest item (`via` is `tray`) or the button at a break's end (`via` is `next_block`). |
+| `character-menu-ports`, `bootstrap` | `rest_set` | `choice`, `via` | The user started a Rest choice or ended Rest (`choice` is `end`) from the Character menu's Rest list (`via` is `character_menu`), the tray's Rest item (`via` is `tray`), the button at a break's end (`via` is `next_block`) or the Things to do list (`via` is `things_to_do`). |
+| `bootstrap` | `things_request_dropped` | `reason` | A Things to do request pick arrived while a turn ran and was dropped (`reason` is `busy`). |
 | `quick-controls` | `bubble_display_change` | `mode` | The user picked a Bubble display mode (`recede`, `keep` or `voice_only`) on the Listening and bubble page. |
 | `wire-unified-close` | `unified_chat_toggle` | `enabled`, `via` | The unified chat window closed itself (its ×) and turned the switch off; `enabled` is `false`, `via` is `close`. |
 | `quick-controls` | `character_desktop_toggle` | `preset`, `on` | A flip of a character's On the desktop switch took effect; `on` is the new state. |

@@ -65,17 +65,21 @@ export interface TextInput {
 }
 
 /** Where the form goes and what its window's form offers. */
-interface TextInputOptions {
+export interface TextInputOptions {
   /** The form is appended here. */
   mount: HTMLElement;
   /** The paperclip and the image picker's image filter. */
   images: boolean;
   /** The pop-out button between the field and send. */
   pop: boolean;
+  /** A first button before Attach that opens the window's list beside the input. */
+  leadingButton?: { labelKey: string; paths: string };
   /** The composer is always visible — Escape must not close it or lose a draft. */
   keepOpen?: boolean;
   /** Prepares a picked image for attachment; defaults to the browser downscale + JPEG encode. */
   downscaleToJpeg?: (file: File) => Promise<string>;
+  /** Called once when the input closes. */
+  onDismiss?: () => void;
 }
 
 /** The input's elements its window wires; read-only. */
@@ -84,6 +88,8 @@ export interface TextInputParts {
   readonly field: HTMLTextAreaElement;
   /** Null without the pop-out option. */
   readonly pop: HTMLButtonElement | null;
+  /** Null without the leading-button option. */
+  readonly leading: HTMLButtonElement | null;
 }
 
 /** The speech bubble's positioning hooks — the input lifts the bubble above itself while open. */
@@ -106,8 +112,10 @@ export function createTextInput(
     mount,
     images,
     pop,
+    leadingButton,
     keepOpen = false,
     downscaleToJpeg = defaultDownscaleToJpeg,
+    onDismiss,
   }: TextInputOptions,
   bubble: TextInputBubbleAnchor,
   onOpenChange?: (open: boolean) => void,
@@ -164,6 +172,7 @@ export function createTextInput(
       store: draw,
       images,
       pop,
+      leading: leadingButton ?? null,
       onPaste: onFieldPaste,
       onFiles: addFiles,
       onRemoveAttachment: removeAttachment,
@@ -245,7 +254,9 @@ export function createTextInput(
     composing.clear();
     // The composer's field is always open; closing it would drop a draft restored during the fade.
     if (keepOpen) return;
+    const wasOpen = open;
     open = false;
+    if (wasOpen) onDismiss?.();
     // No reveal ran, so no fade follows: hide at once.
     if (pendingReveal !== null) {
       cancelAnimationFrame(pendingReveal);
@@ -595,6 +606,7 @@ export function createTextInput(
     form: formEl,
     field,
     pop: formEl.querySelector<HTMLButtonElement>(".yui-input__pop"),
+    leading: formEl.querySelector<HTMLButtonElement>(".yui-input__leading"),
     summonInput,
     dismissInput,
     isInputOpen,

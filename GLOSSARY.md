@@ -416,6 +416,10 @@ _Avoid_: bubble persist, keep bubble, silent bubble
 The small rounded strip at the top of the character window whose icons and short text show the state she is in: screen watch, screen capture, listening, the running tool or resting. Its design is in `docs/agent-guide/design/status-label.md`.
 _Avoid_: status bar, tell bar, status pill
 
+**Things to do**:
+The short list beside the text input that starts one of three things together: Focus together, a morning briefing, or a reminder 5 min before a meeting. Its list stays beside the input; its layout and rules are in `docs/agent-guide/design/things-to-do.md`.
+_Avoid_: task list, to-do list, quick actions
+
 **Unified chat window**:
 The window `unified` that shows every open preset's lines in one dialogue box and routes the user's typed and spoken messages to the open presets. While it shows, it is the only chat path.
 _Avoid_: group chat, merged chat, lobby, multi chat

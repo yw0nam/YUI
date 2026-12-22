@@ -1600,6 +1600,25 @@ const ko: Record<string, string> = {
   "tray.settings": "설정…",
   "tray.terminal": "터미널",
   "tray.quit": "YUI 종료",
+  // Things to do, the list beside the text input
+  "things.name": "함께 할 일",
+  "things.focus_title": "함께 집중하기",
+  "things.focus_sub": "25분이나 50분, 나란히 조용히 작업해요.",
+  "things.briefing_title": "아침 브리핑",
+  "things.briefing_sub": "아침 요약을 말하고 전체 목록을 옆에 띄워요.",
+  "things.briefing_request": "아침 브리핑을 설정해 줘.",
+  "things.meeting_title": "회의 5분 전 알림",
+  "things.meeting_sub": "회의 5분 전에 목소리로 알려줘요.",
+  "things.meeting_request": "회의 5분 전에 알려 주도록 설정해 줘.",
+  "things.state_none": "아직 연결되지 않았어요.",
+  "things.state_plain": "도구가 없는 채팅 모델에 연결되어 있어요.",
+  "things.need_none": "먼저 에이전트를 연결해 주세요",
+  "things.need_plain": "도구가 있는 에이전트 필요",
+  "things.connect_agent": "에이전트 연결하기",
+  "things.pointer": "{hotkey}를 눌러 입력창 옆 '{name}'에서 시작할 수 있어요.",
+  "things.pointer_no_hotkey": "입력창 옆 '{name}'에서 시작할 수 있어요.",
+  "things.pointer_open": "열기",
+  "things.pointer_later": "나중에",
 };
 
 export default ko;

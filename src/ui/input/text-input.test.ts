@@ -1522,3 +1522,73 @@ describe("dropped-file pills — createTextInput", () => {
     }
   });
 });
+
+describe("leading button — createTextInput", () => {
+  const LEADING = { labelKey: "things.name", paths: '<path d="M4 6h16"/>' };
+
+  function makeInput(leadingButton?: typeof LEADING) {
+    const mount = document.createElement("div");
+    document.body.appendChild(mount);
+    const input = createTextInput(
+      { mount, images: true, pop: true, leadingButton },
+      { liftAboveInput() {}, resetPosition() {} },
+    );
+    return { input, mount };
+  }
+
+  afterEach(() => {
+    setLocale("en");
+  });
+
+  it("draws no leading button without the option", () => {
+    const { input, mount } = makeInput();
+    try {
+      expect(input.leading).toBeNull();
+      expect(mount.querySelector(".yui-input__leading")).toBeNull();
+    } finally {
+      input.dispose();
+      mount.remove();
+    }
+  });
+
+  it("puts the leading button first in the row with the label for its key and its paths", () => {
+    const { input, mount } = makeInput(LEADING);
+    try {
+      const leading = input.leading;
+      expect(leading).not.toBeNull();
+      if (!leading) return;
+      const buttons = [...mount.querySelectorAll<HTMLButtonElement>(".yui-input__row > button")];
+      expect(buttons[0]).toBe(leading);
+      expect(buttons[1]?.classList.contains("yui-input__attach")).toBe(true);
+      expect(leading.classList.contains("yui-input__btn")).toBe(true);
+      expect(leading.classList.contains("yui-input__leading")).toBe(true);
+      expect(leading.getAttribute("aria-label")).toBe("Things to do");
+      expect(leading.getAttribute("title")).toBe("Things to do");
+      expect(leading.querySelector("svg path")?.getAttribute("d")).toBe("M4 6h16");
+
+      setLocale("ja");
+      expect(leading.getAttribute("aria-label")).toBe("いっしょにやること");
+      expect(leading.getAttribute("title")).toBe("いっしょにやること");
+    } finally {
+      input.dispose();
+      mount.remove();
+    }
+  });
+
+  it("disables the leading button while a turn runs and enables it after", () => {
+    const { input, mount } = makeInput(LEADING);
+    try {
+      const leading = input.leading;
+      expect(leading).not.toBeNull();
+      if (!leading) return;
+      expect(leading.disabled).toBe(false);
+      input.setBusy(true);
+      expect(leading.disabled).toBe(true);
+      input.setBusy(false);
+      expect(leading.disabled).toBe(false);
+    } finally {
+      input.dispose();
+      mount.remove();
+    }
+  });
+});

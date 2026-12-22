@@ -264,6 +264,11 @@ YUI/                                 # The repository: the app, the Rust shell, 
         io/                          # The system's login item over the shell commands, and the opener of the system's settings page
         ui/                          # The row and the state it reads on mount and window focus
         wire/                        # The one-time question and its answers
+      things-to-do/                  # The Things to do list beside the text input, its one-time pointer line and message-window link
+        index.ts                     # The character window's entry: the leading-button glyph, the list popover, the picks, the live availability and the pointer line
+        message-window.ts            # The message window's entry: the leading button and the popover that sends picks back
+        ui/                          # The list popover view, its items, glyphs and styles
+        wire/                        # The picks, live availability, pointer line and message-window popover wiring
       quick-controls/                # The settings window's panel and the stage beside it
         index.ts                     # The settings window's entry: the panel, the stage, and the card's notice key and ports
         ui/                          # The panel's shell parts and sections, and the stage column beside it

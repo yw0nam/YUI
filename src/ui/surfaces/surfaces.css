@@ -1440,19 +1440,27 @@
   height: 1.05rem;
   stroke-width: 1.5;
 }
+/* The leading button keeps the hover colours while its list is open. */
+.yui-input__leading[aria-expanded="true"] {
+  color: var(--yui-accent-ink);
+  background: var(--yui-accent-faint);
+}
 
 .yui-input__attach {
   margin-left: 0.1rem;
 }
-.yui-input__attach:disabled {
+.yui-input__attach:disabled,
+.yui-input__leading:disabled {
   opacity: 0.3;
   cursor: not-allowed;
 }
-.yui-input__attach:disabled:hover {
+.yui-input__attach:disabled:hover,
+.yui-input__leading:disabled:hover {
   color: var(--yui-text-mute);
   background: transparent;
 }
-.yui-input__attach:disabled:active {
+.yui-input__attach:disabled:active,
+.yui-input__leading:disabled:active {
   transform: none;
 }
 
