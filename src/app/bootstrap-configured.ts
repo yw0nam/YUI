@@ -13,7 +13,7 @@ import type { BusEnvelope } from "../dispatcher/core/event-bus";
 import type { Guardrails } from "../dispatcher/core/guardrails";
 import type { Dispatcher } from "../dispatcher/dispatcher";
 import { createAddressedProducer } from "../features/addressed";
-import { createPluginRequest, wireAskPerformance } from "../features/ask";
+import { wireAskPerformance } from "../features/ask";
 import {
   type CharacterMenuHost,
   createCharacterMenuPorts,
@@ -24,7 +24,6 @@ import type { Entrance } from "../features/entrance";
 import {
   createDropCue,
   createPetLocalAccessClient,
-  execEndMessage,
   type PetLocalAccessClient,
   wirePetFileDrop,
 } from "../features/local-access";
@@ -63,7 +62,6 @@ import { createMcpHost } from "../io/mcp-host/mcp-host";
 import { watchSkillCommands } from "../io/mcp-host/skill-commands";
 import type { ThreadsClient } from "../io/threads/threads-client";
 import { threadsWaitingProvider } from "../io/threads/threads-waiting";
-import { privacySettingsOpener } from "../io/window/capture/open-screen-settings";
 import type { ScreenCapturer } from "../io/window/capture/screen-source-provider";
 import { subscribeFileDrop } from "../io/window/file-drop/file-drop";
 import { createFrontmostTracker } from "../io/window/frontmost-tracker";
@@ -97,7 +95,6 @@ import { formatAccel } from "../ui/input/format-accel";
 import type { BubbleLook } from "../ui/message/speech-bubble";
 import { maybeShowFirstRunHint } from "../ui/notices/first-run-hint";
 import { wireIngressDeadNotice } from "../ui/notices/ingress-dead-notice";
-import { localAccessBlockedNotice } from "../ui/notices/local-access-blocked";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireTrayDnd } from "./dnd/wire-tray-dnd";
 import { wireSideWindows } from "./pet-windows/wire-side-windows";
@@ -113,7 +110,6 @@ import { wireGaze, wireHitTest, wireReactionMarks } from "./stage/wire-stage";
 import { wireGlobalShortcuts, wirePeek } from "./stage/wire-summon";
 import { wireWindowGeometry } from "./stage/wire-window-geometry";
 import { wireTrayLabels } from "./tray/wire-tray-labels";
-import { createPetWindowTools } from "./turn/pet-window-tools";
 import { type TurnCoreCollaborators, type TurnCorePhase1, wireTurnCore } from "./turn/turn-core";
 import type { VocabularyWiring } from "./turn/vocabulary/wire-vocabulary";
 import { wireSynthFailureNotice } from "./turn/voice/wire-synth-failure-notice";
@@ -122,10 +118,10 @@ import type { VoicePipeline } from "./turn/voice/wire-voice-pipeline";
 import { wireCard } from "./turn/wire-card";
 import { wireFirstConversation } from "./turn/wire-first-conversation";
 import { wireGreeting } from "./turn/wire-greeting";
+import { wirePetTools } from "./turn/wire-pet-tools";
 import { wireDispatcherSources } from "./turn/wire-sources";
 import { wireStateReader } from "./turn/wire-state-reader";
 import { waitingItemsOf } from "./turn/wire-waiting";
-import { wireYuiRun } from "./turn/wire-yui-run";
 
 const log = createLogger("bootstrap");
 
@@ -391,53 +387,26 @@ const realFactories: ConfiguredBootstrapFactories = {
       footprint,
       floorTolerancePx: () => config.get().avatar.walk.floor_tolerance_px,
     });
-    const petTools = createPetWindowTools({
+    const petTools = wirePetTools({
       bound: phase1.bound === true,
       footprint,
       floorTolerancePx: () => config.get().avatar.walk.floor_tolerance_px,
-      screen: {
-        allowRequests: () => settings.screenshotSettings.get().allowRequests,
-        capturer: phase1.screenCapturer,
-      },
-      relationsEnabled: () => settings.relationsSwitch.get().enabled,
+      settings,
+      screenCapturer: phase1.screenCapturer,
       relations: phase1.conversation.relationsStore,
       mood: phase1.conversation.moodStore,
-      moodEnabled: () => settings.moodSwitch.get().enabled,
       targets: relations.targets,
       recordAddressed: addressed.record,
       mcpHost,
       threads: phase1.threads,
-      requestPlugin: createPluginRequest({
-        asks,
-        name: phase1.menuHost.name,
-      }),
-      run: wireYuiRun({
-        stores: settings,
-        asks,
-        name: phase1.menuHost.name,
-        state: stateReader.reader,
-        vrm: phase1.vrm,
-        speaker: phase1.speaker,
-        runAsAgent: playful.runSuppressed,
-      }),
-      localAccess: {
-        client: localAccess,
-        asks,
-        characterName: phase1.menuHost.name,
-        onOsPermissionDenied: () => {
-          phase1.turnNotice.show(
-            localAccessBlockedNotice(
-              privacySettingsOpener("files", { tauri: isTauri(), mac: isMacOS() }),
-            ),
-          );
-        },
-        onAccessTimedOut: () => {
-          phase1.turnNotice.show({ message: t("local_access.timed_out") });
-        },
-        onExecEnded: (end) => {
-          phase1.turnNotice.show({ message: execEndMessage(end) });
-        },
-      },
+      asks,
+      name: phase1.menuHost.name,
+      state: stateReader.reader,
+      vrm: phase1.vrm,
+      speaker: phase1.speaker,
+      runAsAgent: playful.runSuppressed,
+      localAccess,
+      turnNotice: phase1.turnNotice,
       artifactTool: artifactWindow.tool,
     });
     const card = wireCard({
