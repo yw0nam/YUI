@@ -104,6 +104,9 @@ export function sanitizeArtifactHtml(
 }
 
 const BLOCK_TAGS = new Set("DIV H1 H2 H3 HR LI OL P PRE TABLE TR UL BR".split(" "));
+const INLINE_SPACED_TAGS = new Set(
+  "B BUTTON CODE EM I SMALL SPAN STRONG TIME".split(" "),
+);
 
 /** The report as plain text: a line per block, a tab between cells, a drawing's label in its place. */
 export function artifactHtmlText(root: ParentNode): string {
@@ -138,7 +141,16 @@ export function artifactHtmlText(root: ParentNode): string {
     }
     for (const child of el.childNodes) walk(child);
     if ((tag === "TD" || tag === "TH") && el.nextElementSibling) current += "\t";
-    else if (/^(B|I|SMALL|STRONG|SPAN|TIME)$/.test(tag) && el.nextElementSibling) current += " ";
+    else {
+      const next = el.nextSibling;
+      if (
+        INLINE_SPACED_TAGS.has(tag) &&
+        next?.nodeType === Node.ELEMENT_NODE &&
+        INLINE_SPACED_TAGS.has((next as Element).tagName)
+      ) {
+        current += " ";
+      }
+    }
     if (block) flush();
   };
   for (const child of root.childNodes) walk(child);
