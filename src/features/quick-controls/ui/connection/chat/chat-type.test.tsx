@@ -138,6 +138,8 @@ describe("chat type row", () => {
       {
         url: "https://github.com/yw0nam/YUI/blob/v*/integrations/openclaw/skills/yui-openclaw-setup/SKILL.md",
       },
+      { url: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension" },
+      { url: "ms-settings:startupapps" },
     ]);
   });
 });

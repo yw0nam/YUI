@@ -636,6 +636,18 @@ const en: Record<string, string> = {
   "textsize.label": "Text size",
   "textsize.sub": "Bubbles, chips, Threads and settings. The terminal keeps its own size.",
   "textsize.sample": "Want to look now, or sort it out together tonight?",
+  "start_at_login.label_mac": "Start at login",
+  "start_at_login.label_win": "Start at sign-in",
+  "start_at_login.sub_mac": "Starts YUI when you log in to this computer.",
+  "start_at_login.sub_win": "Starts YUI when you sign in to this computer.",
+  "start_at_login.blocked_mac": "Turned off in System Settings.",
+  "start_at_login.blocked_win": "Turned off in Windows settings.",
+  "start_at_login.open_mac": "Open Login Items",
+  "start_at_login.open_win": "Open Startup settings",
+  "start_at_login.refused_mac": "YUI could not be added to the login items.",
+  "start_at_login.refused_win": "YUI could not be added to the startup apps.",
+  "start_at_login.refused_help": "Try the switch again.",
+  "start_at_login.unsupported": "Needs macOS 13 or later.",
 
   // VRM section
   "vrm.section": "VRM",

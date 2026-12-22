@@ -642,6 +642,18 @@ const ja: Record<string, string> = {
   "textsize.label": "文字サイズ",
   "textsize.sub": "吹き出し、チップ、Threads、設定の文字。ターミナルは別のサイズを保ちます。",
   "textsize.sample": "今見る？それとも夜に一緒に片付けようか？",
+  "start_at_login.label_mac": "ログイン時に起動",
+  "start_at_login.label_win": "サインイン時に起動",
+  "start_at_login.sub_mac": "このコンピューターにログインすると YUI が起動します。",
+  "start_at_login.sub_win": "このコンピューターにサインインすると YUI が起動します。",
+  "start_at_login.blocked_mac": "システム設定でオフになっています。",
+  "start_at_login.blocked_win": "Windows の設定でオフになっています。",
+  "start_at_login.open_mac": "ログイン項目を開く",
+  "start_at_login.open_win": "スタートアップ設定を開く",
+  "start_at_login.refused_mac": "YUI をログイン項目に追加できませんでした。",
+  "start_at_login.refused_win": "YUI をスタートアップ アプリに追加できませんでした。",
+  "start_at_login.refused_help": "もう一度スイッチを切り替えてください。",
+  "start_at_login.unsupported": "macOS 13 以降が必要です。",
 
   // VRM section
   "vrm.section": "VRM",

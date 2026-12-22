@@ -364,6 +364,8 @@ interface QuickControlsOptions {
   motionsSection?: () => ReactNode;
   /** Optional Push to talk row rendered under Voice input on the Listening page. */
   pushToTalkRow?: (goToSttUrl: () => void) => ReactNode;
+  /** Optional Start at login row rendered on the General page. */
+  startAtLoginRow?: () => ReactNode;
   /** Clears the edited preset's folder access on Start fresh. */
   clearLocalAccess?: () => Promise<void> | void;
 }
@@ -494,6 +496,7 @@ export function createQuickControls({
   localAccessSection,
   motionsSection,
   pushToTalkRow,
+  startAtLoginRow,
   clearLocalAccess,
 }: QuickControlsOptions): QuickControls {
   const log = createLogger("quick-controls");
@@ -697,6 +700,7 @@ export function createQuickControls({
     getPersona,
     onGuide,
     onReplay: onReplayFirstConversation,
+    startAtLoginRow,
     onOpenDevtools,
     log,
   });
