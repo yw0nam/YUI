@@ -16,6 +16,9 @@
   --accent: var(--yui-accent-ink);
   --accent-fill: var(--yui-accent);
   --accent-faint: var(--yui-accent-faint);
+  /* The 8px carry a highlighted timeline row, which paint containment would cut. */
+  margin: 0 -8px;
+  padding: 0 8px;
   contain: layout paint;
   font: calc(13px * var(--yui-text-scale, 1)) / 1.56 var(--font-sans);
   overflow-wrap: break-word;

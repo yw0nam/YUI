@@ -2,6 +2,7 @@
 
 import DOMPurify, { type Config } from "dompurify";
 import { replaceAnchors, wrapTables } from "./artifact-dom";
+import { normalizeHttpsUrl } from "./artifact-links";
 import type { ArtifactLink } from "./artifact-types";
 
 /** The classes `artifact-report.css` styles and the `artifact-html` guide names. */
@@ -30,6 +31,8 @@ const PURIFY_CONFIG: Config = {
   ALLOWED_TAGS: `${HTML_TAGS} ${SVG_TAGS} #text`.split(" "),
   ALLOWED_ATTR:
     `class style href role aria-label colspan rowspan start datetime ${SVG_ATTRS}`.split(" "),
+  // DOMPurify reads "Sales: Q1" as a URI and drops the label.
+  ADD_URI_SAFE_ATTR: ["aria-label"],
   ALLOW_ARIA_ATTR: false,
   ALLOW_DATA_ATTR: false,
   // A leading <style> or <script> would otherwise vanish into the parser's head, unreported.
@@ -84,6 +87,15 @@ export function sanitizeArtifactHtml(
   }
   for (const el of fragment.querySelectorAll("*")) sanitizeAttributes(el, stripped);
 
+  for (const anchor of Array.from(fragment.querySelectorAll("a"))) {
+    if (anchor.closest("svg")) {
+      // A button does not draw inside an SVG, so only the link's content stays.
+      anchor.replaceWith(...anchor.childNodes);
+      stripped.add("<a> in <svg>");
+    } else if (!normalizeHttpsUrl(anchor.getAttribute("href") ?? "")) {
+      stripped.add("non-https link");
+    }
+  }
   replaceAnchors(fragment, links);
   wrapTables(fragment);
 

@@ -176,7 +176,7 @@ export function createArtifactWindowController(deps: {
 
   /** Gives an open window the height of its new kind; one the user dragged keeps its place. */
   async function resizeForKind(): Promise<void> {
-    if (!ready || !shown) return;
+    if (!ready) return;
     const win = await windowOf(label);
     if (!win) return;
     await repositionIfFollowing();
@@ -296,6 +296,7 @@ export function createArtifactWindowController(deps: {
       if (!win || awayHidden || generation !== restoreGen || leaving !== undefined) return;
       await win.show();
       visible = true;
+      await repositionIfFollowing();
       deps.bridge.emitEnter(label, side);
       notify();
     });
@@ -350,6 +351,7 @@ export function createArtifactWindowController(deps: {
     const id = input.artifact_id ?? crypto.randomUUID();
     const updated = wasActive && activeId === id;
 
+    const kindChanged = ready !== null && activeKind !== input.kind;
     settlePending({ error: "superseded by a newer artifact" });
     ensureReady();
     if (!ready) return Promise.resolve({ error: "couldn't open artifact window" });
@@ -369,7 +371,6 @@ export function createArtifactWindowController(deps: {
       links,
     };
 
-    const kindChanged = wasActive && activeKind !== input.kind;
     activeKind = input.kind;
     if (kindChanged) queue(resizeForKind);
     activeId = id;
