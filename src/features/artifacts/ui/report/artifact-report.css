@@ -113,6 +113,8 @@
     margin: 8px 0 12px;
     font-size: var(--yui-fs-sub);
     line-height: 1.42;
+    /* Let .yui-artifact__table-wrap scroll sideways instead of crushing cells to one character. */
+    overflow-wrap: normal;
     border-block: 1px solid var(--color-border-secondary);
   }
   /* The scroll wrapper carries the table's own frame. */
