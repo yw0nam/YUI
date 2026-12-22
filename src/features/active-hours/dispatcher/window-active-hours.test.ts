@@ -534,8 +534,8 @@ describe("the break after a Focus", () => {
     const fired = record(hours);
     vi.advanceTimersByTime(25 * 60_000);
     const running = [hours.focusBreak(), hours.rest(), hours.dnd.get()];
-    const cb = vi.fn();
-    hours.subscribeRest(cb);
+    const notifiedAt: number[] = [];
+    hours.subscribeRest(() => notifiedAt.push(Date.now()));
 
     vi.advanceTimersByTime(10 * 60_000);
 
@@ -549,8 +549,8 @@ describe("the break after a Focus", () => {
       null,
       { enabled: false },
     ]);
-    expect([cb.mock.calls.length, hours.focusBreak(), fired]).toEqual([
-      5,
+    expect([notifiedAt, hours.focusBreak(), fired]).toEqual([
+      [at(10, 26, 20), at(10, 27, 20), at(10, 28, 20), at(10, 29, 20), at(10, 30, 20)],
       null,
       ["focus ended", { choice: "focus_25", goal: "write the report" }],
     ]);
