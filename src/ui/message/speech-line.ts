@@ -1,8 +1,16 @@
-/** The speech bubble's line state: active, streaming, held and dismissed flags with her line's look. */
-
-import { isInProgress, type LineProgress } from "./voice-only";
+/** The speech bubble's line state: active, streaming, deferred, voiced, dismissed, the turn and reveal holds, the open backlog, and her line's look. */
 
 export type BubbleLook = "cloud" | "paper";
+
+export interface LineProgress {
+  streaming: boolean;
+  deferred: boolean;
+  turnHeld: boolean;
+  revealHeld: boolean;
+}
+
+export const isInProgress = (p: LineProgress): boolean =>
+  p.streaming || p.deferred || p.turnHeld || p.revealHeld;
 
 export interface SpeechLine {
   isActive(): boolean;
@@ -13,22 +21,31 @@ export interface SpeechLine {
   isTurnHeld(): boolean;
   isKeptOpen(): boolean;
   look(): BubbleLook | null;
+  /** Streaming, deferred, turn held and reveal held: the flags a line's progress is made of. */
   progress(): LineProgress;
+  /** True while streaming, deferred, turn held or reveal held. */
   isInProgress(): boolean;
+  /** Starts a line: active and streaming on; deferred, voiced, dismissed, the reveal hold and the backlog off. */
   begin(): void;
+  /** Restores active, streaming, deferred and voiced from a parked line; dismissal clears, the holds and look stay. */
   restore(state: { finished: boolean; deferred: boolean; voiced: boolean }): void;
   holdReveal(): void;
   releaseReveal(): void;
-  dropSpeech(): void;
+  /** Ends active, streaming and voiced; the look stays while a held turn still occupies the bubble. */
+  dropSpeech(occupying: boolean): void;
+  /** Ends streaming and sets whether the fade is deferred for playback. */
   endStream(defer: boolean): void;
+  /** Ends the deferred hold and sets whether a clip played. */
   finishPlayback(played: boolean): void;
+  /** Ends the line and every hold; the look, voiced, dismissed and the reveal hold stay. */
   reset(): void;
   dismiss(): void;
   keepOpen(on: boolean): void;
-  /** Returns true when it cleared a held-open look, so the caller syncs. */
+  /** Turning the hold off ends a line that a held reveal cleared, and returns true then so the caller syncs. */
   holdTurn(on: boolean): boolean;
+  /** Sets her line's look and drops any held-clear. */
   setLook(look: BubbleLook | null): void;
-  markHeldCleared(): void;
+  endLook(): void;
 }
 
 export function createSpeechLine(): SpeechLine {
@@ -56,6 +73,9 @@ export function createSpeechLine(): SpeechLine {
   const setLook = (next: BubbleLook | null): void => {
     lineLook = next;
     heldLineCleared = false;
+  };
+  const endLook = (): void => {
+    setLook(null);
   };
 
   return {
@@ -91,10 +111,15 @@ export function createSpeechLine(): SpeechLine {
     releaseReveal() {
       revealHeld = false;
     },
-    dropSpeech() {
+    dropSpeech(occupying) {
       speechActive = false;
       streaming = false;
       voiced = false;
+      if (turnHeld && occupying) {
+        heldLineCleared = true;
+      } else {
+        endLook();
+      }
     },
     endStream(defer) {
       streaming = false;
@@ -120,14 +145,12 @@ export function createSpeechLine(): SpeechLine {
     holdTurn(on) {
       turnHeld = on;
       if (!on && heldLineCleared) {
-        setLook(null);
+        endLook();
         return true;
       }
       return false;
     },
     setLook,
-    markHeldCleared() {
-      heldLineCleared = true;
-    },
+    endLook,
   };
 }

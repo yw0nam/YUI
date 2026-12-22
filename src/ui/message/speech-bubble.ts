@@ -282,7 +282,7 @@ export function createSpeechBubble(
     paging.stop();
     cancelShowFrame();
     clearSpeechActions();
-    line.setLook(null);
+    line.endLook();
     if (!recede?.enterPill()) {
       clearBubbleClasses(bubbleEl);
       bubbleEl.hidden = true;
@@ -380,7 +380,7 @@ export function createSpeechBubble(
       line.setLook(next);
       bubbleEl.dataset.look = next;
     } else {
-      line.setLook(null);
+      line.endLook();
       bubbleEl.dataset.look = readLook();
     }
     const alwaysShow =
@@ -462,12 +462,7 @@ export function createSpeechBubble(
       cancelPendingFade();
       paging.stop();
       paging.clear();
-      line.dropSpeech();
-      if (line.isTurnHeld() && lineOccupies()) {
-        line.markHeldCleared();
-      } else {
-        line.setLook(null);
-      }
+      line.dropSpeech(lineOccupies());
       clearSpeechActions();
       bubbleEl.classList.remove("is-streaming");
     }
@@ -479,7 +474,7 @@ export function createSpeechBubble(
         voiceAvailable: isVoiceAvailable(),
       })
     ) {
-      if (clearSpeech) line.setLook(null);
+      if (clearSpeech) line.endLook();
       enterVoiceHiddenSurface();
       return;
     }
@@ -495,7 +490,7 @@ export function createSpeechBubble(
     if (line.isTurnHeld()) return;
     if (voiceOnly.isHidden()) {
       if (!hasContent && !paging.hasText() && !line.isStreaming() && !line.isDeferred()) {
-        line.setLook(null);
+        line.endLook();
         voiceOnly.clearHidden();
         if (!recede?.isReceded()) hideSpeech();
       }
@@ -590,7 +585,7 @@ export function createSpeechBubble(
     disarmDwell();
     parked = null;
     line.reset();
-    line.setLook(null);
+    line.endLook();
     voiceOnly.reset();
     recede?.reset();
     notifyShown(false);
@@ -600,7 +595,7 @@ export function createSpeechBubble(
     clearBubbleClasses(bubbleEl);
     if (compact) bubbleEl.classList.add("is-dismissing");
     clearSpeechActions();
-    cancelFade?.();
+    cancelPendingFade();
     cancelFade = afterFadeOut(
       bubbleEl,
       () => {
