@@ -23,9 +23,7 @@
  * as one. A cut leaves that utterance to the interruption that made it, since `end()` would clear
  * the barge-in mute.
  *
- * A frame marked `[TIME_SENSITIVE]` is a reminder the user asked for. A marked render under a turn the
- * client opened is a line of its own, no part of that turn's reply. What arrives while she is away
- * waits here, and plays as one line on her return.
+ * A marked render (`[TIME_SENSITIVE]`) under a turn the client opened is no part of that turn's reply.
  */
 
 import { isObject } from "../../config/validators/shared";

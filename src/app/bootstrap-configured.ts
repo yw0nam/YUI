@@ -784,7 +784,6 @@ const realFactories: ConfiguredBootstrapFactories = {
       t,
       register,
     });
-    // After the voice notices, so her question's buttons win when one utterance's end brings both.
     register(
       wireNextBlock({
         bound: phase1.bound === true,
@@ -795,7 +794,6 @@ const realFactories: ConfiguredBootstrapFactories = {
         log,
       }),
     );
-    // After the voice notices, so a reminder keeps its own button.
     register(wireGotIt({ voice, surfaces }));
     register(voice.onSentenceStart(() => phase1.ambient.trigger("sentence_start")));
 

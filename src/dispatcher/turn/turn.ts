@@ -19,7 +19,7 @@ export interface TurnLog {
   settle(id: number): void;
   /** speech-playback reports whether audio is still owed. Always describes the current turn. */
   setAudioOwed(owed: boolean): void;
-  /** The reply settler or render-turn reports the speech gate: the backend returned non-empty speech text.
+  /** The reply settler, stream-attempt or render-turn reports the speech gate: the backend returned non-empty speech text.
    * Ignored when `id` is not the current turn. Reset by begin(). */
   setSpokeText(id: number, spoke: boolean): void;
   /** The most recent turn, settled or not. Null only before the first `begin`. */

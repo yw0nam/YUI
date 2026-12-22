@@ -63,10 +63,7 @@ export interface WebSocketTurns {
   onCut(listener: (turnId: string) => void): () => void;
   /** Whether a frame belongs to a cut turn. */
   isCut(turnId: string): boolean;
-  /**
-   * Whether a frame or local-status tool call of this turn plays, waits, or is dropped as cut or held.
-   * A time-sensitive frame is never held, and under a turn the client opened a cut does not drop it.
-   */
+  /** What becomes of a frame or local-status tool call; a time-sensitive one is never held, nor cut under an opened turn. */
   admit(turnId: string, timeSensitive?: boolean): WebSocketTurnAdmission;
   /** Clears every sticky unsolicited hold decision on session reset, disconnect, or disposal. */
   clearHeld(): void;
