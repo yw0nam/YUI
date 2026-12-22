@@ -43,7 +43,8 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
   const calls = new ToolCalls(chats);
   const cues = new Cues();
   const send = (chatId: string, frame: Frame) => chats.send(chatId, frame);
-  const delegations: Delegations = new Delegations(send);
+  // Every ready sends the whole list, so a change while the client is away is not held.
+  const delegations: Delegations = new Delegations((chatId, frame) => chats.trySend(chatId, frame));
   const turns = new Turns({
     runtime,
     cfg: ctx.cfg,

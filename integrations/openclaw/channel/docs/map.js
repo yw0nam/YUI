@@ -113,7 +113,7 @@ globalThis.YUI_MAP =
     {"id":"replies-frames","from":"replies/replies","to":"transport/frames","carries":"renderFrame(turnId, segments)","kind":"call","transport":"websocket"},
     {"id":"calls-send","from":"tools/calls","to":"transport/chats","carries":"trySend(chatId, tool_call); gone(chatId) when the chat's socket is lost","kind":"call","transport":"websocket"},
     {"id":"hub-send","from":"activity/hub","to":"transport/chats","carries":"send(chatId, frame) for tool_status and delegations","kind":"callback","transport":"websocket","wiring":"integrations/openclaw/channel/src/gateway/start-account.ts"},
-    {"id":"delegations-send","from":"activity/delegations","to":"transport/chats","carries":"send(chatId, delegations frame) after ready and whenever the list changes","kind":"callback","transport":"websocket","wiring":"integrations/openclaw/channel/src/gateway/start-account.ts"},
+    {"id":"delegations-send","from":"activity/delegations","to":"transport/chats","carries":"trySend(chatId, delegations frame) after ready and whenever the list changes","kind":"callback","transport":"websocket","wiring":"integrations/openclaw/channel/src/gateway/start-account.ts"},
     {"id":"turns-dispatch","from":"turns/turns","to":"turns/dispatch","carries":"dispatchMessage({chatId, text, media, replyOptions, delivery})","kind":"call","transport":"websocket"},
     {"id":"turns-images","from":"turns/turns","to":"turns/images","carries":"turnImages(frame.images) → saveTurnImages(images, log) → media facts","kind":"call","transport":"websocket"},
     {"id":"turns-reset","from":"turns/turns","to":"turns/reset","carries":"resetSession(chat) on a reset frame","kind":"call","transport":"websocket"},
