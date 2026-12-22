@@ -36,11 +36,10 @@ import {
   createStepAsideClient,
   createSuspension,
   type EffectiveHold,
-  wirePresentationHold,
 } from "../features/step-aside";
 import type { ThreadReactionDeps } from "../features/threads";
 import { threadEventId } from "../features/threads";
-import { createUserTurnDone, wireUnifiedWindow } from "../features/unified";
+import { createUserTurnDone } from "../features/unified";
 import { onAvatarRpc, respondAvatarRpc } from "../io/bridge/inbox/avatar-rpc";
 import { bindMainPreset } from "../io/bridge/inbox/preset-ids";
 import type {
@@ -59,7 +58,6 @@ import { subscribeFileDrop } from "../io/window/file-drop/file-drop";
 import { createFrontmostTracker } from "../io/window/frontmost-tracker";
 import { createFootprintReader } from "../io/window/geometry/footprint";
 import { screenWindow } from "../io/window/geometry/tauri-frame-window";
-import { createUnifiedWindowController } from "../io/window/openers/unified-window";
 import type { ShortcutBinding } from "../io/window/pet/shortcut-registry";
 import type { SummonHotkey } from "../io/window/pet/summon-hotkey";
 import { subscribeOsEvent } from "../io/window/tauri-listen";
@@ -77,16 +75,15 @@ import { readOpenPresetIds, windowLabel } from "../settings/preset/pet-windows";
 import { readRelationLines } from "../settings/relations/relation-lines";
 import { subscribeUserCloseness, userCloseness } from "../settings/relations/user-closeness";
 import type { UnifiedShown } from "../settings/unified/unified-shown";
-import { createUnifiedWindowSettings } from "../settings/unified/unified-window-settings";
 import { isMacOS, isTauri } from "../tauri-env";
 import type { TurnNoticeStore } from "../ui/chips/turn-notice";
 import { t } from "../ui/i18n";
 import type { BubbleLook } from "../ui/message/speech-bubble";
 import { maybeShowFirstRunHint } from "../ui/notices/first-run-hint";
 import { wireIngressDeadNotice } from "../ui/notices/ingress-dead-notice";
+import { wireMainOnly } from "./controls/wire-main-only";
 import { wirePetShortcuts } from "./controls/wire-pet-shortcuts";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
-import { wireTrayDnd } from "./dnd/wire-tray-dnd";
 import { wireSideWindows } from "./pet-windows/wire-side-windows";
 import { quickControlsConfigDefaults } from "./settings/config-defaults";
 import { wireMotionCatalog } from "./settings/wire-motion-catalog";
@@ -99,7 +96,6 @@ import { wirePetSenses } from "./stage/wire-pet-senses";
 import { wireSettingsVisit } from "./stage/wire-settings-visit";
 import { wirePeek } from "./stage/wire-summon";
 import { wireWindowGeometry } from "./stage/wire-window-geometry";
-import { wireTrayLabels } from "./tray/wire-tray-labels";
 import { type TurnCoreCollaborators, type TurnCorePhase1, wireTurnCore } from "./turn/turn-core";
 import type { VocabularyWiring } from "./turn/vocabulary/wire-vocabulary";
 import { wireSynthFailureNotice } from "./turn/voice/wire-synth-failure-notice";
@@ -674,21 +670,15 @@ const realFactories: ConfiguredBootstrapFactories = {
     });
     // Main alone owns the unified chat window and the tray; a bound pet window never touches them.
     if (phase1.bound !== true) {
-      register(
-        wireUnifiedWindow({
-          shown: phase1.unifiedShown,
-          window: createUnifiedWindowController(createUnifiedWindowSettings()),
-        }),
-      );
-      register(wireTrayDnd({ rest: phase1.activeHours, restSettings: settings.restSettings, log }));
-      register(wireTrayLabels({ log }));
-      register(
-        wirePresentationHold({
-          client: stepAside,
-          setting: settings.stepAsidePresentationsSettings,
-          log,
-        }),
-      );
+      wireMainOnly({
+        register,
+        unifiedShown: phase1.unifiedShown,
+        activeHours: phase1.activeHours,
+        restSettings: settings.restSettings,
+        stepAside,
+        stepAsidePresentationsSettings: settings.stepAsidePresentationsSettings,
+        log,
+      });
     }
     // Every pet window marks its root: do-not-disturb stills the urgent chip pulse.
     register(wireDndRoot({ dnd: phase1.activeHours.dnd, root: document.documentElement }));
