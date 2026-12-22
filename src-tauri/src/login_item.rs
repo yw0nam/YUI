@@ -167,14 +167,15 @@ pub async fn set_login_item(on: bool) -> Result<LoginItemState, String> {
     ) {
         return Ok(before);
     }
-    let result = system::set(on);
+    let Err(error) = system::set(on) else {
+        return Ok(read());
+    };
     let state = read();
-    match result {
-        Err(error) if !(on && state == LoginItemState::Blocked) => {
-            log::warn!("login_item_set_failed on={on} error={error}");
-            Err(error)
-        }
-        _ => Ok(state),
+    log::warn!("login_item_set_failed on={on} state={state:?} error={error}");
+    if on && state == LoginItemState::Blocked {
+        Ok(state)
+    } else {
+        Err(error)
     }
 }
 
