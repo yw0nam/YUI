@@ -240,14 +240,23 @@ export function createSurfaces({
   const sources = createSignalSourceLines({ slot: quoteSlot, bubble });
   const trigger = createTriggerLine({ slot: quoteSlot, bubble });
   const input = createTextInput(
-    { mount: el, images: true, pop: true, downscaleToJpeg },
+    { mount: el, images: true, pop: true, leadingButton, downscaleToJpeg },
     clearance,
     onInputOpenChange,
   );
 
-  const commandInput = createSurfaceCommands({ field: input.field, form: input.form, input });
+  const listOpenHandlers: Array<() => void> = [];
+  const commandInput = createSurfaceCommands({
+    field: input.field,
+    form: input.form,
+    input,
+    onOpen: () => {
+      for (const cb of [...listOpenHandlers]) cb();
+    },
+  });
   input.interceptSubmit(commandInput.interceptSubmit);
-  const detachCommandAside = attachCommandAside(el, bubbleEl, clearance.cancel);
+  let popoverOpen = false;
+  const aside = attachCommandAside(el, bubbleEl, clearance.cancel, () => popoverOpen);
 
   const plate = namePlate ? createMessagePlate({ mount: bubble.frame, startDragging }) : undefined;
 
@@ -266,7 +275,8 @@ export function createSurfaces({
     cloud.dispose();
     quote.dispose();
     quoteSlot.dispose();
-    detachCommandAside();
+    aside.dispose();
+    listOpenHandlers.length = 0;
     clearance.dispose();
     bubble.dispose();
     commandInput.dispose();
@@ -325,38 +335,51 @@ export function createSurfaces({
     setInputAnchor: anchorWithInputSlots(el, input.setInputAnchor),
     dispose,
   };
-  const popover: PopoverHost | null = leadingButton
-    ? {
-        form: input.form,
-        button: document.createElement("button"),
-        focusField() {},
-        isBusy: () => false,
-        onBusyChange: () => () => {},
-        onCommandListOpen: () => () => {},
-        closeCommandList() {},
-        setOpen() {},
-      }
-    : null;
+  const leading = input.leading;
+  const popover: PopoverHost | null =
+    leading === null
+      ? null
+      : {
+          form: input.form,
+          button: leading,
+          focusField: () => input.field.focus(),
+          isBusy: commandInput.isBusy,
+          onBusyChange: commandInput.onBusyChange,
+          onCommandListOpen(cb) {
+            listOpenHandlers.push(cb);
+            return () => {
+              const index = listOpenHandlers.indexOf(cb);
+              if (index >= 0) listOpenHandlers.splice(index, 1);
+            };
+          },
+          closeCommandList: commandInput.closeList,
+          setOpen(open: boolean) {
+            popoverOpen = open;
+            aside.update();
+          },
+        };
   const withPopover = { ...surfaces, popover };
   return plate ? withPlateState(plate, { ...withPopover, plate }) : withPopover;
 }
 
 /**
- * Derives the bubble's step-aside state from the command list and the Command reply card:
- * one explicit surface-local attribute, so the stylesheet and the hit-test read a boolean
- * instead of a :has() over two deep descendants. The bubble alone goes inert; the composer
- * keeps focus.
+ * Derives the bubble's step-aside state from the command list, the Command reply card
+ * and the Things to do popover: one explicit surface-local attribute, so the stylesheet
+ * and the hit-test read a boolean instead of a :has() over deep descendants. The bubble
+ * alone goes inert; the composer keeps focus.
  */
 function attachCommandAside(
   root: HTMLElement,
   bubbleEl: HTMLElement,
   onAside: () => void,
-): () => void {
+  isPopoverOpen: () => boolean,
+): { update(): void; dispose(): void } {
   const list = root.querySelector<HTMLElement>(".yui-cmd-list");
   const reply = root.querySelector<HTMLElement>(".yui-cmd-reply");
 
   function update(): void {
-    const aside = (list !== null && !list.hidden) || (reply !== null && !reply.hidden);
+    const aside =
+      (list !== null && !list.hidden) || (reply !== null && !reply.hidden) || isPopoverOpen();
     const wasAside = bubbleEl.hasAttribute("data-cmd-aside");
     bubbleEl.toggleAttribute("data-cmd-aside", aside);
     bubbleEl.toggleAttribute("inert", aside);
@@ -368,5 +391,5 @@ function attachCommandAside(
     if (el) observer.observe(el, { attributes: true, attributeFilter: ["hidden"] });
   }
   update();
-  return () => observer.disconnect();
+  return { update, dispose: () => observer.disconnect() };
 }
