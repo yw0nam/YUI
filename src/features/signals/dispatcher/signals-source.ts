@@ -1,12 +1,13 @@
 /**
  * signals_source — grouped `signals` ingress firing source.
  *
- * Two buffered-inbox cores share the presence, busy, and lifecycle skeleton: the
+ * Three buffered-inbox cores share the presence, busy, and lifecycle skeleton: the
  * batched core holds `batched` groups, which leave through `drain()` (the dispatcher's release)
  * or the batch timer behind the paced busy predicate, and the urgent core delivers `urgent` groups
  * (handle now) behind the raw busy predicate with its own edge catch-up — a proactive gap never
- * holds them. Each group routes to exactly one core, so urgent and batched groups never share
- * a turn the sources fire.
+ * holds them. The time-sensitive core sends the reminders the user asked for, whatever their
+ * delivery, all that wait in one turn; only a busy pipeline or a suspended window holds them.
+ * Each group routes to exactly one core, so the three kinds never share a turn the sources fire.
  * This module owns envelope validation, delivery routing, buffer caps, the lazy
  * batched-delivery timer, the held batched groups that a caller fires or releases, and the
  * origin gate: a group a plugin sent is ungated, and every other group waits on `isEnabled`.
@@ -42,6 +43,9 @@ interface SignalsSourceDeps {
   /** Raw busy predicate for urgent groups — the proactive gap does not reach them. */
   isUrgentPipelineBusy?: () => boolean;
   subscribeUrgentPipelineBusy?: (cb: (busy: boolean) => void) => () => void;
+  /** Busy predicate for requested reminders — only the pipeline and a suspended window reach them. */
+  isTimeSensitivePipelineBusy?: () => boolean;
+  subscribeTimeSensitivePipelineBusy?: (cb: (busy: boolean) => void) => () => void;
 }
 
 export interface SignalsSource {
@@ -49,7 +53,7 @@ export interface SignalsSource {
   stop(): void;
   drain(): SignalGroup[];
   drainUrgent(): SignalGroup[];
-  /** The groups in both buffers, urgent first; removes nothing. */
+  /** The groups in every buffer: requested reminders, then urgent, then batched; removes nothing. */
   peek(): SignalGroup[];
   restore(env: BusEnvelope): void;
   /** Routes a client-built group like an inbox arrival, without `onArrival`. */
@@ -64,10 +68,11 @@ export interface SignalsSource {
   fireHeld(eventIds: readonly string[], byUser?: boolean): boolean;
 }
 
-type RoutedGroup = {
-  group: SignalGroup;
-  delivery: SignalEnvelope["delivery"];
-};
+/** The core a group belongs to: its delivery class, unless the user asked for it. */
+type Lane = SignalEnvelope["delivery"] | "time-sensitive";
+
+const laneOf = (group: SignalGroup): Lane =>
+  group.envelope.interruption_level ?? group.envelope.delivery;
 
 type BufferedGroup = { sequence: number; group: SignalGroup };
 
@@ -87,6 +92,8 @@ function validEnvelope(value: unknown): value is SignalEnvelope {
     typeof envelope.event_type === "string" &&
     envelope.event_type.length > 0 &&
     (envelope.delivery === "batched" || envelope.delivery === "urgent") &&
+    (envelope.interruption_level === undefined ||
+      envelope.interruption_level === "time-sensitive") &&
     (envelope.label === undefined || typeof envelope.label === "string") &&
     typeof envelope.event_id === "string" &&
     envelope.event_id.length > 0 &&
@@ -105,6 +112,12 @@ function pluginOf(raw: SignalsBatch): string | undefined {
 export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   const batchBuffer: BufferedGroup[] = [];
   const urgentBuffer: BufferedGroup[] = [];
+  const reminderBuffer: BufferedGroup[] = [];
+  const buffers: Record<Lane, BufferedGroup[]> = {
+    "time-sensitive": reminderBuffer,
+    urgent: urgentBuffer,
+    batched: batchBuffer,
+  };
   let nextSequence = 0;
   let frontSequence = 0;
   let batchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -121,15 +134,15 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   const unheld = new WeakSet<SignalGroup>();
   const isHeld = (group: SignalGroup): boolean => threadMatch(group, heldIds) && !unheld.has(group);
   const batchMayLeave = ({ group }: BufferedGroup): boolean => !isHeld(group) && passesGate(group);
-  const urgentMayLeave = ({ group }: BufferedGroup): boolean => passesGate(group);
+  const mayLeave = ({ group }: BufferedGroup): boolean => passesGate(group);
   const sameGroup = (a: SignalGroup, b: SignalGroup): boolean =>
     a.envelope.event_id === b.envelope.event_id && a.plugin === b.plugin;
   const holdsGroup = (buffer: BufferedGroup[], group: SignalGroup): boolean =>
     buffer.some((entry) => sameGroup(entry.group, group));
   const deliverable = (): SignalGroup[] =>
     batchBuffer.filter(batchMayLeave).map(({ group }) => group);
-  const urgentDeliverable = (): SignalGroup[] =>
-    urgentBuffer.filter(urgentMayLeave).map(({ group }) => group);
+  const deliverableIn = (buffer: BufferedGroup[]): SignalGroup[] =>
+    buffer.filter(mayLeave).map(({ group }) => group);
   const carriedBy = (firing: InboxFiring): SignalGroup[] => firing.payload.signals as SignalGroup[];
 
   function clearBatchTimer(): void {
@@ -147,9 +160,10 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     keep(buffer, ({ group }) => !gone.has(group));
   }
 
-  /** While off, drops the gated groups of both buffers; a held batched group stays. */
+  /** While off, drops the gated groups of every buffer; a held batched group stays. */
   function purge(): void {
     if (deps.isEnabled()) return;
+    keep(reminderBuffer, ({ group }) => !gated(group));
     keep(urgentBuffer, ({ group }) => !gated(group));
     keep(batchBuffer, ({ group }) => !gated(group) || isHeld(group));
   }
@@ -164,7 +178,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     if (buffer.length > BUFFER_CAP) buffer.shift();
   }
 
-  function parse(raw: SignalsBatch): RoutedGroup | undefined {
+  function parse(raw: SignalsBatch): SignalGroup | undefined {
     if (!Array.isArray((raw as unknown as { signals?: unknown })?.signals)) {
       log.debug("inbox_malformed", { degrade: true });
       return undefined;
@@ -175,47 +189,44 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
       return undefined;
     }
     const plugin = pluginOf(raw);
-    return {
-      group: { envelope: cutLabel(envelope), items: raw.signals, ...(plugin ? { plugin } : {}) },
-      delivery: envelope.delivery,
-    };
+    return { envelope: cutLabel(envelope), items: raw.signals, ...(plugin ? { plugin } : {}) };
   }
 
-  // One inbox subscription feeds both cores: each arrival is parsed once, then routed by
-  // delivery class to the one core whose accept matches. The subscription lives while any
-  // core holds a sink and is released when the last one lets go (restart re-subscribes).
-  type InboxSink = { accept: (item: RoutedGroup) => boolean; sink: (item: RoutedGroup) => void };
+  // One inbox subscription feeds every core: each arrival is parsed once, then routed to the
+  // core of its lane. The subscription lives while any core holds a sink and is released when
+  // the last one lets go (restart re-subscribes).
+  type InboxSink = { lane: Lane; sink: (group: SignalGroup) => void };
   const sinks: InboxSink[] = [];
   let unlistenInbox: (() => void) | undefined;
 
   function handleArrival(raw: SignalsBatch): void {
     // A gated arrival while off is dropped before envelope validation (no warning).
     if (pluginOf(raw) === undefined && !deps.isEnabled()) return;
-    const item = parse(raw);
-    if (item === undefined) return;
-    deps.onArrival?.(item.group);
-    route(item);
+    const group = parse(raw);
+    if (group === undefined) return;
+    deps.onArrival?.(group);
+    route(group);
   }
 
-  function route(item: RoutedGroup): void {
-    const sink = sinks.find(({ accept }) => accept(item))?.sink;
+  function route(group: SignalGroup): void {
+    const lane = laneOf(group);
+    const sink = sinks.find((entry) => entry.lane === lane)?.sink;
     if (sink === undefined) return;
-    // A newer state replaces the same source's group waiting in the other buffer.
-    keep(otherBuffer(item.delivery), (entry) => !sameGroup(entry.group, item.group));
-    sink(item);
+    // A newer state replaces the same source's group waiting in another buffer.
+    for (const buffer of Object.values(buffers)) {
+      if (buffer !== buffers[lane]) keep(buffer, (entry) => !sameGroup(entry.group, group));
+    }
+    sink(group);
   }
 
   function offer(group: SignalGroup): void {
     if (!passesGate(group)) return;
-    route({
-      group: { ...group, envelope: cutLabel(group.envelope) },
-      delivery: group.envelope.delivery,
-    });
+    route({ ...group, envelope: cutLabel(group.envelope) });
   }
 
-  function inboxFor(accept: (item: RoutedGroup) => boolean) {
-    return (cb: (item: RoutedGroup) => void): (() => void) => {
-      const entry: InboxSink = { accept, sink: cb };
+  function inboxFor(lane: Lane) {
+    return (cb: (group: SignalGroup) => void): (() => void) => {
+      const entry: InboxSink = { lane, sink: cb };
       sinks.push(entry);
       if (unlistenInbox === undefined) {
         unlistenInbox = (deps.onInbox ?? onSignalsInbox)(handleArrival, { listen: deps.listen });
@@ -231,8 +242,8 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     };
   }
 
-  function buildUrgentDelivery(item: RoutedGroup): InboxFiring {
-    return { event_name: "signals.urgent", payload: { signals: [item.group] } };
+  function buildUrgentDelivery(group: SignalGroup): InboxFiring {
+    return { event_name: "signals.urgent", payload: { signals: [group] } };
   }
 
   function armBatchTimer(): void {
@@ -246,17 +257,9 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     }, BATCH_INTERVAL_MS);
   }
 
-  function bufferFor(delivery: SignalEnvelope["delivery"]): BufferedGroup[] {
-    return delivery === "urgent" ? urgentBuffer : batchBuffer;
-  }
-
-  function otherBuffer(delivery: SignalEnvelope["delivery"]): BufferedGroup[] {
-    return delivery === "urgent" ? batchBuffer : urgentBuffer;
-  }
-
-  function bufferAdd(item: RoutedGroup): void {
+  function bufferAdd(group: SignalGroup): void {
     const wasEmpty = deliverable().length === 0;
-    appendCapped(batchBuffer, item.group);
+    appendCapped(batchBuffer, group);
     if (wasEmpty) armBatchTimer();
   }
 
@@ -267,13 +270,13 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   }
 
   function drainUrgent(): SignalGroup[] {
-    const groups = urgentDeliverable();
+    const groups = deliverableIn(urgentBuffer);
     removeGroups(urgentBuffer, groups);
     return groups;
   }
 
   function peek(): SignalGroup[] {
-    return [...urgentBuffer, ...batchBuffer].map(({ group }) => group);
+    return [...reminderBuffer, ...urgentBuffer, ...batchBuffer].map(({ group }) => group);
   }
 
   function withdraw(eventId: string, eventType: string): void {
@@ -312,7 +315,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     return true;
   }
 
-  // Restored groups go ahead of buffered ones; a same-id group already buffered, in either buffer, wins.
+  // Restored groups go ahead of buffered ones; a same-id group already buffered, in any buffer, wins.
   function restore(env: BusEnvelope): void {
     const groups = signalsOf(env)?.filter(passesGate);
     if (!groups?.length) return;
@@ -320,10 +323,9 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     frontSequence -= groups.length;
     let sequence = frontSequence;
     for (const group of groups) {
-      const buffer = bufferFor(group.envelope.delivery);
-      const other = otherBuffer(group.envelope.delivery);
+      const buffer = buffers[laneOf(group)];
       const restoredSequence = sequence++;
-      if (holdsGroup(buffer, group) || holdsGroup(other, group)) continue;
+      if (Object.values(buffers).some((held) => holdsGroup(held, group))) continue;
       buffer.push({ sequence: restoredSequence, group });
       unheld.add(group);
       buffer.sort((left, right) => left.sequence - right.sequence);
@@ -332,52 +334,69 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     if (batchWasEmpty) armBatchTimer();
   }
 
-  const urgentCore = createBufferedInboxSource<RoutedGroup, RoutedGroup>({
+  // appendCapped appends in arrival order — the buffer needs no sort.
+  const catchupFrom = (buffer: BufferedGroup[], event_name: string) => ({
+    nothingLeaves: () => !buffer.some(mayLeave),
+    build: (): InboxFiring => ({ event_name, payload: { signals: deliverableIn(buffer) } }),
+    removeCarried: (fired: InboxFiring) => removeGroups(buffer, carriedBy(fired)),
+  });
+
+  const urgentCore = createBufferedInboxSource<SignalGroup>({
     bus: deps.bus,
     present_max_idle_ms: deps.present_max_idle_ms,
-    onInbox: inboxFor((item) => item.delivery === "urgent"),
+    onInbox: inboxFor("urgent"),
     listen: deps.listen,
     now: deps.now,
     isPipelineBusy: deps.isUrgentPipelineBusy,
     subscribePipelineBusy: deps.subscribeUrgentPipelineBusy,
     log,
-    parse: (item) => item,
+    parse: (group) => group,
     buildLive: buildUrgentDelivery,
     busSource: "urgent_signal_source",
-    bufferAdd: (item) => appendCapped(urgentBuffer, item.group),
-    catchup: {
-      nothingLeaves: () => !urgentBuffer.some(urgentMayLeave),
-      removeCarried: (fired) => removeGroups(urgentBuffer, carriedBy(fired)),
-      // appendCapped appends in arrival order — the buffer needs no sort.
-      build: () => ({
-        event_name: "signals.urgent_catchup",
-        payload: { signals: urgentDeliverable() },
-      }),
-    },
+    bufferAdd: (group) => appendCapped(urgentBuffer, group),
+    catchup: catchupFrom(urgentBuffer, "signals.urgent_catchup"),
   });
 
-  const core = createBufferedInboxSource<RoutedGroup, RoutedGroup>({
+  const reminderCore = createBufferedInboxSource<SignalGroup>({
     bus: deps.bus,
     present_max_idle_ms: deps.present_max_idle_ms,
-    onInbox: inboxFor((item) => item.delivery === "batched"),
+    onInbox: inboxFor("time-sensitive"),
+    listen: deps.listen,
+    now: deps.now,
+    isPipelineBusy: deps.isTimeSensitivePipelineBusy,
+    subscribePipelineBusy: deps.subscribeTimeSensitivePipelineBusy,
+    log,
+    parse: (group) => group,
+    timeSensitive: true,
+    busSource: "urgent_signal_source",
+    bufferAdd: (group) => appendCapped(reminderBuffer, group),
+    catchup: catchupFrom(reminderBuffer, "signals.time_sensitive"),
+  });
+
+  const core = createBufferedInboxSource<SignalGroup>({
+    bus: deps.bus,
+    present_max_idle_ms: deps.present_max_idle_ms,
+    onInbox: inboxFor("batched"),
     listen: deps.listen,
     now: deps.now,
     isPipelineBusy: deps.isPipelineBusy,
     log,
-    parse: (item) => item,
+    parse: (group) => group,
     bufferAdd,
-    // One purge covers both buffers; passesGate keeps a gated group in until it runs.
+    // One purge covers every buffer; passesGate keeps a gated group in until it runs.
     onTick: purge,
   });
 
   async function start(): Promise<void> {
     await core.start();
-    await urgentCore.start();
+    // Reminders subscribe first, so they take the free slot before an urgent catch-up.
+    await Promise.all([reminderCore.start(), urgentCore.start()]);
     armBatchTimer();
   }
 
   function stop(): void {
     core.stop();
+    reminderCore.stop();
     urgentCore.stop();
     clearBatchTimer();
   }

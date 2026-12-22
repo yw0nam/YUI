@@ -64,6 +64,7 @@ import {
   addressedIn,
   catchupOf,
   groupsOf,
+  groupsToPutBack,
   planRelease,
   urgentCatchupOf,
   withoutSignals,
@@ -407,12 +408,13 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     if (inFlight) {
       log.info("abort", { event_name: inFlight.trigger.event_name, reason: "superseded_by_user" });
       inFlight.abort.abort();
+      const spoke = deps.turnLog.didSpeakText();
       if (inFlight.focus) {
-        if (deps.turnLog.didSpeakText()) focusQueue.end(inFlight.focus, true);
+        if (spoke) focusQueue.end(inFlight.focus, true);
         else focusQueue.putBack(inFlight.focus);
       }
       list.putBack(inFlight.members);
-      restoreGroups(groupsOf(inFlight.trigger));
+      restoreGroups(groupsToPutBack(inFlight.trigger, spoke));
       setInFlight(null);
     }
     let env: BusEnvelope | null;
@@ -775,13 +777,13 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     cancel(opts: { keepWaiting?: boolean } = {}) {
       // client-only abort: the turn's groups go back; its members return only while unspoken with keepWaiting.
       if (inFlight) {
-        restoreGroups(groupsOf(inFlight.trigger));
+        const spoke = deps.turnLog.didSpeakText();
+        restoreGroups(groupsToPutBack(inFlight.trigger, spoke));
         log.info("abort", {
           event_name: inFlight.trigger.event_name,
           reason: "superseded_by_user",
         });
         inFlight.abort.abort();
-        const spoke = deps.turnLog.didSpeakText();
         // A turn that already spoke ends here; only unspoken work waits for her return.
         if (opts.keepWaiting === true && !spoke) {
           list.putBack(inFlight.members);

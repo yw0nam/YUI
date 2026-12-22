@@ -14,6 +14,10 @@ import type { WaitingEntry, WaitingList } from "./waiting-list";
 export const groupsOf = (env: BusEnvelope): SignalGroup[] =>
   Array.isArray(env.payload?.signals) ? (env.payload.signals as SignalGroup[]) : [];
 
+/** The groups a cut turn puts back: all of them, but no requested reminder once it spoke. */
+export const groupsToPutBack = (env: BusEnvelope, spoke: boolean): SignalGroup[] =>
+  groupsOf(env).filter(({ envelope }) => !(spoke && envelope.interruption_level));
+
 /** The envelope drained batched groups travel on alone, and the shape every restore hands back. */
 export const catchupOf = (signals: SignalGroup[], ts: number): BusEnvelope => ({
   source: "timer_scheduler",

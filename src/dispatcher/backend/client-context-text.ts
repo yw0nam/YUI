@@ -335,7 +335,7 @@ function renderTrigger(
   if (trigger.signals) {
     for (const group of trigger.signals) {
       const envelope = group.envelope;
-      const prefix = `signal [${oneLine(envelope.source)}/${oneLine(envelope.event_type)} @${clockOf(envelope.occurred_at)} local, ${ageOf(envelope.occurred_at, nowMs)}, id ${oneLine(envelope.event_id)}]:`;
+      const prefix = `signal [${oneLine(envelope.source)}/${oneLine(envelope.event_type)} @${clockOf(envelope.occurred_at)} local, ${ageOf(envelope.occurred_at, nowMs)}${envelope.interruption_level ? ", requested reminder" : ""}, id ${oneLine(envelope.event_id)}]:`;
       if (group.items.length === 0) {
         lines.push(`${prefix} (no payload)`);
       } else {

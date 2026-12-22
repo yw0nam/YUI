@@ -36,7 +36,7 @@ export function wirePetSources(deps: {
   >;
   dispatcher: Pick<Dispatcher, "isPipelineBusy" | "subscribePipelineBusy" | "waiting">;
   pacer: Pick<ProactivePacer, "isHolding" | "subscribe">;
-  hold: Pick<EffectiveHold, "held" | "subscribe">;
+  hold: Pick<EffectiveHold, "held" | "suspended" | "subscribe">;
   paceFactor: () => number;
   onCharacterAddressed: SettingsBridge["onCharacterAddressed"];
   onUserTurnRouted: SettingsBridge["onUserTurnRouted"];
