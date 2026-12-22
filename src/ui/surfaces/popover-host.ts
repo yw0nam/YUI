@@ -11,6 +11,8 @@ export interface PopoverHost {
   /** Calls back when typing `/` opens the command list. */
   onCommandListOpen(cb: () => void): () => void;
   closeCommandList(): void;
+  /** Calls back when the input closes, so the popover closes with it. */
+  onInputClose(cb: () => void): () => void;
   /** While the popover is open, the speech bubble steps aside as it does for the command list. */
   setOpen(open: boolean): void;
 }

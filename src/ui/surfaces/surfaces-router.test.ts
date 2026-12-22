@@ -54,6 +54,7 @@ interface SideFake {
     fileRemove?: (token: string) => void;
     inputDraft?: (reply: { id: number; draft: { text: string; images: string[] } | null }) => void;
     composing?: (composing: boolean) => void;
+    thingsPick?: (pick: unknown) => void;
   };
 }
 
@@ -201,6 +202,7 @@ function makeRemote(): RemoteSurfaces & SideFake {
     },
     onDock: record("onDock"),
     onOpenSettings: record("onOpenSettings"),
+    onThingsPick: keep("onThingsPick", "thingsPick"),
     dispose: record("dispose"),
   };
 }

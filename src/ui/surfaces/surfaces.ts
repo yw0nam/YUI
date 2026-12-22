@@ -353,6 +353,7 @@ export function createSurfaces({
             };
           },
           closeCommandList: commandInput.closeList,
+          onInputClose: () => () => {},
           setOpen(open: boolean) {
             popoverOpen = open;
             aside.update();

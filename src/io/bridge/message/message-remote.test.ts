@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { guardrailsFixture } from "../../../config/load-test-helpers";
 import type { MessageBridge, MessageControlOp } from "./message-bridge";
 import { createRemoteSurfaces } from "./message-remote";
+import type { ThingsPick } from "./things";
 
 /** The caps configs/guardrails.json delivers through setAttachmentLimits. */
 const LIMITS = guardrailsFixture().attachments;
@@ -141,4 +142,23 @@ describe("composing control", () => {
     expect(seen).toEqual([true, false]);
     remote.dispose();
   });
+});
+
+it("forwards a Things to do pick from the message window to its listener", () => {
+  let control!: (op: MessageControlOp) => void;
+  const bridge = {
+    emitSurface: vi.fn(),
+    onControl: (cb: (op: MessageControlOp) => void) => {
+      control = cb;
+      return () => {};
+    },
+  } as unknown as MessageBridge;
+  const remote = createRemoteSurfaces(bridge);
+  const picks: ThingsPick[] = [];
+  remote.onThingsPick((pick) => picks.push(pick));
+
+  control({ op: "things", pick: { kind: "focus", choice: "focus_25", goal: "Review notes" } });
+
+  expect(picks).toEqual([{ kind: "focus", choice: "focus_25", goal: "Review notes" }]);
+  remote.dispose();
 });

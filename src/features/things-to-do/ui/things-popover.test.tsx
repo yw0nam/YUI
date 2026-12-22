@@ -20,6 +20,7 @@ interface FakeHost {
   closeCommandListCalls(): number;
   setBusy(value: boolean): void;
   openCommandList(): void;
+  closeInput(): void;
 }
 
 function createFakeHost(): FakeHost {
@@ -34,6 +35,7 @@ function createFakeHost(): FakeHost {
   let closedCommandLists = 0;
   const busyListeners = new Set<(value: boolean) => void>();
   const cmdListeners = new Set<() => void>();
+  const inputCloseListeners = new Set<() => void>();
   const fake: FakeHost = {
     form,
     button,
@@ -46,6 +48,9 @@ function createFakeHost(): FakeHost {
     },
     openCommandList() {
       for (const cb of [...cmdListeners]) cb();
+    },
+    closeInput() {
+      for (const cb of [...inputCloseListeners]) cb();
     },
     host: {
       form,
@@ -64,6 +69,10 @@ function createFakeHost(): FakeHost {
       },
       closeCommandList() {
         closedCommandLists += 1;
+      },
+      onInputClose(cb) {
+        inputCloseListeners.add(cb);
+        return () => inputCloseListeners.delete(cb);
       },
       setOpen(open) {
         fake.openLog.push(open);
@@ -102,6 +111,7 @@ function setup(availability: ThingsAvailability = "agent") {
     picks,
     blurUnlisten,
     triggerWindowBlur: () => triggerBlur(),
+    triggerInputClose: () => fake.closeInput(),
   };
 }
 
@@ -486,6 +496,17 @@ describe("createThingsPopover", () => {
     fireEvent.click(button, { detail: 1 });
     expect(button.getAttribute("aria-expanded")).toBe("true");
     expect(openLog).toEqual([true, false, true, false, true, false, true]);
+  });
+
+  it("closes when the surfaces report its input closed", () => {
+    const { button, popover, openLog, triggerInputClose } = setup("agent");
+    act(() => popover.open());
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+
+    act(() => triggerInputClose());
+
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(openLog).toEqual([true, false]);
   });
 
   it("cleans up the window blur listener on dispose even when onWindowBlur resolves after dispose", async () => {

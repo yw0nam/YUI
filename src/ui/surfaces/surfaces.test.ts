@@ -772,6 +772,23 @@ describe("Things to do — the leading button's popover host", () => {
     }
   });
 
+  it("tells the popover host when its input closes", () => {
+    const { s, mount } = makeSurfacesWithLeading();
+    try {
+      const host = s.popover;
+      expect(host).not.toBeNull();
+      if (!host) return;
+      s.summonInput();
+      const closed = vi.fn();
+      host.onInputClose(closed);
+      s.dismissInput();
+      expect(closed).toHaveBeenCalledTimes(1);
+    } finally {
+      s.dispose();
+      mount.remove();
+    }
+  });
+
   it("lets the open Things to do popover take pointer events and not the closed one", () => {
     const popover = document.createElement("div");
     popover.className = "yui-things-pop";

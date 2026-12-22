@@ -28,7 +28,7 @@ import type {
   UserQuote,
 } from "./message-bridge";
 import { createSurfaceSender } from "./surface-ops";
-import type { ThingsAvailability } from "./things";
+import type { ThingsAvailability, ThingsPick } from "./things";
 
 /** In-place fix offered next to an inline error (e.g. "Open Advanced" on an unconfigured backend). */
 export interface InputErrorAction {
@@ -110,6 +110,8 @@ export interface RemoteSurfaces {
   setBusy(busy: boolean): void;
   /** The character window's Things to do availability, for the message window's list. */
   setThingsAvailability(value: ThingsAvailability): void;
+  /** A Things to do pick the message window sent. */
+  onThingsPick(cb: (pick: ThingsPick) => void): void;
   /** The character's name the message window's plate and backlog show. */
   setName(name: string): void;
   showInputError(message: string, action?: InputErrorOffer): void;
@@ -314,6 +316,7 @@ export function createRemoteSurfaces(
     onDock(cb) {
       dockHandlers.push(cb);
     },
+    onThingsPick(_cb) {},
     onOpenSettings(cb) {
       openSettingsHandlers.push(cb);
     },
