@@ -202,7 +202,10 @@ it("the end of a Focus that waited too starts its turn once the reminder is said
   w.rest.start("focus_25");
   w.setAway("manual", true);
   w.send("r1", REMINDER);
-  await w.settle(26 * 60_000);
+  // The clock jumps near the end, and an edit makes the window read it again.
+  vi.setSystemTime(new Date(2026, 5, 15, 10, 24, 58));
+  w.settings.activeHoursSettings.setSpans([]);
+  await w.settle(5_000);
 
   w.setAway("manual", false);
   await w.settle(1_000);
