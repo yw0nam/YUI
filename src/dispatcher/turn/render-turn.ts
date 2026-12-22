@@ -217,6 +217,19 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
     appendTranscript(closedTurnId, said);
   }
 
+  /** Plays segments into the turn's open utterance, opening one when none is. */
+  function playOpen(
+    turnId: string,
+    segments: readonly RenderSegment[],
+    timeSensitive: boolean,
+  ): void {
+    const { said } = play(turnId, segments, { timeSensitive, isReply: true });
+    if (open === null) open = { turnId, said: [], timeSensitive };
+    open.said.push(...said);
+    clearTimeout(open.timer);
+    open.timer = setTimeout(() => close(turnId), PRE_SPEECH_TIMEOUT_MS);
+  }
+
   /** Plays a whole frame, closing the open utterance it completes. */
   function playRender(
     frame: { turn_id: string; source: string; segments: readonly RenderSegment[] },
@@ -301,12 +314,18 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
       const [turnId, { ended }] = newest;
       const isReply = !isClientTurn(turnId);
       const segments = kept.flatMap(([, turn]) => turn.segments);
+      // The rest of a turn still running joins this line; its render or its end closes it.
+      if (isReply && !ended) {
+        close();
+        playOpen(turnId, segments, true);
+        return;
+      }
       playRender(
         { turn_id: turnId, source: "waiting", segments },
         { timeSensitive: true, isReply },
       );
       // Its turn_end came while it waited, so nothing else takes it out of the live turns.
-      if (ended && isReply) deps.webSocketTurns.ended(turnId);
+      if (isReply) deps.webSocketTurns.ended(turnId);
     },
 
     stream(frame) {
@@ -337,11 +356,7 @@ export function createRenderTurn(deps: RenderTurnDeps): RenderTurn {
         return;
       }
       if (open !== null && open.turnId !== turnId) close();
-      const { said } = play(turnId, segments, { timeSensitive, isReply: true });
-      if (open === null) open = { turnId, said: [], timeSensitive };
-      open.said.push(...said);
-      clearTimeout(open.timer);
-      open.timer = setTimeout(() => close(turnId), PRE_SPEECH_TIMEOUT_MS);
+      playOpen(turnId, segments, timeSensitive);
       log.info("websocket.speech", { turn_id: turnId, segments: segments.length });
     },
 
