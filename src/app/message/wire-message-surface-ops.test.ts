@@ -537,6 +537,12 @@ describe("buttons tied to one line, with her chat in the message window", () => 
         her.endSpeech({ defer: true });
         her.finishSpeech({ played: true, failed: false });
       },
+      aside(): void {
+        her.beginSpeech(undefined, { aside: true });
+        her.pushSpeech("Hmm.");
+        her.endSpeech({ defer: true });
+        her.finishSpeech({ played: true, failed: false });
+      },
       ask: (opts?: { expiresMs: number }): void =>
         her.showSpeechActions(
           [
@@ -550,7 +556,7 @@ describe("buttons tied to one line, with her chat in the message window", () => 
       press: (index: number): void =>
         message.el
           .querySelectorAll<HTMLButtonElement>(".yui-bubble__speech-action button")
-          [index].click(),
+          [index]?.click(),
       isUp: () => message.el.querySelector(".yui-bubble")!.classList.contains("is-visible"),
     };
   }
@@ -570,6 +576,28 @@ describe("buttons tied to one line, with her chat in the message window", () => 
     expect(up).toEqual([[[], PAIR], true]);
     expect(w.again).toHaveBeenCalledTimes(1);
     expect([w.shown(), w.isUp()]).toEqual([[[], []], false]);
+  });
+
+  it("brings them back there after an aside, and a click still reaches the pet window", () => {
+    const w = windows();
+    w.say(QUESTION);
+    w.ask();
+    w.aside();
+    const over = w.shown();
+    vi.advanceTimersByTime(30_000);
+    const back = w.shown();
+    w.press(0);
+
+    w.aside();
+    w.her.showSpeechActions([], { for: QUESTION });
+    vi.advanceTimersByTime(30_000);
+
+    expect([over, back, w.shown()]).toEqual([
+      [[], []],
+      [[], PAIR],
+      [[], []],
+    ]);
+    expect(w.again).toHaveBeenCalledTimes(1);
   });
 
   it("shows none for a line she has spoken past, or one the user closed there", () => {
