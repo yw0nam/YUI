@@ -2,7 +2,6 @@
 
 import type { ClientTool } from "../../../../io/chat/tools/client-tools";
 import { createLogger } from "../../../../logger";
-import type { ShowArtifactInput } from "../../io/artifact-types";
 import { createArtifactBridge } from "../../io/bridge/artifact-bridge";
 import { createShowArtifactTool } from "../../io/show-artifact-tool";
 import { createArtifactWindowController } from "../../io/window/artifact-window";
@@ -47,14 +46,9 @@ export function wireArtifactWindow(deps: {
   });
   const offState = controller.onState((state) => chip.setState(state));
   let offer: ReturnType<typeof createArtifactOffer> | null = null;
-  const show = async (input: ShowArtifactInput) => {
-    const result = await controller.show(input);
-    if (!("error" in result) && input.artifact_id !== undefined)
-      offer?.noteShown(input.artifact_id);
-    return result;
-  };
   const tool = createShowArtifactTool({
-    show,
+    show: (input) =>
+      offer?.show(input) ?? Promise.resolve({ error: "the artifact offer is not ready" }),
     offer: (input, turnId) =>
       offer?.offer(input, turnId) ?? { error: "the artifact offer is not ready" },
     refusal: (turnId) => offer?.refusal(turnId) ?? null,

@@ -11,22 +11,21 @@ const OFFER_MS = 60_000;
 const OFFER_ONCE = "open false works once per break, on the reply to a Focus that ended";
 const FOCUS_REFUSAL = "error: a Focus is running; keep the sheet and offer it when the Focus ends";
 
+type Phase = "waiting" | "offered" | "opened";
+
 interface HeldOffer {
   id: string;
   breakAt: number;
-  turnId: string;
   identity: UtteranceIdentity;
   input: ShowArtifactInput | null;
-  buttonsShown: boolean;
-  opened: boolean;
+  phase: Phase;
   deadlineAt: number;
   timer: ReturnType<typeof setTimeout> | undefined;
 }
 
 interface LastEnded {
-  identity: UtteranceIdentity;
+  turnId: string;
   ended: "complete" | "interrupted";
-  breakAt: number | null;
 }
 
 export function createArtifactOffer(deps: {
@@ -49,6 +48,7 @@ export function createArtifactOffer(deps: {
   surfaces: Pick<Surfaces, "showSpeechActions" | "hideSpeech">;
   log: Pick<Logger, "info" | "warn">;
 }): {
+  show(input: ShowArtifactInput): Promise<ArtifactShowResult>;
   offer(input: ShowArtifactInput, turnId: string | undefined): { id: string } | { error: string };
   refusal(turnId: string | undefined): string | null;
   noteShown(id: string): void;
@@ -58,62 +58,29 @@ export function createArtifactOffer(deps: {
   let held: HeldOffer | null = null;
   let lastEnded: LastEnded | null = null;
 
-  function clearTimer(current: HeldOffer): void {
-    if (current.timer === undefined) return;
+  function release(current: HeldOffer): void {
+    current.input = null;
     clearTimeout(current.timer);
-    current.timer = undefined;
   }
 
-  function dropHeld(reason: "break_stopped" | "reset"): void {
-    const current = held;
-    held = null;
-    if (!current) return;
-    clearTimer(current);
+  function dropHeld(current: HeldOffer, reason: "break_stopped" | "reset" | null): void {
     const hadInput = current.input !== null;
-    current.input = null;
-    if (hadInput && current.buttonsShown) {
+    release(current);
+    if (hadInput && current.phase === "offered") {
       deps.surfaces.showSpeechActions([], { for: current.identity });
     }
-    if (hadInput) deps.log.info("artifact_offer_dropped", { id: current.id, reason });
+    if (hadInput && reason !== null) {
+      deps.log.info("artifact_offer_dropped", { id: current.id, reason });
+    }
   }
 
-  function accept(current: HeldOffer): void {
-    if (held !== current || current.input === null) return;
-    const input = { ...current.input, artifact_id: current.id };
-    current.input = null;
-    clearTimer(current);
-    deps.surfaces.hideSpeech();
-    void deps.show(input).then((result) => {
-      if ("error" in result) {
-        deps.log.warn("artifact_offer_open_failed", { id: current.id, error: result.error });
-      } else {
-        current.opened = true;
-        deps.log.info("artifact_offer_opened", { id: current.id, via: "button" });
-      }
-    });
-  }
-
-  function notNow(current: HeldOffer): void {
-    if (held !== current || current.input === null) return;
-    current.input = null;
-    clearTimer(current);
-    deps.surfaces.hideSpeech();
-    deps.log.info("artifact_offer_dropped", { id: current.id, reason: "not_now" });
-  }
-
-  function expire(current: HeldOffer): void {
-    if (held !== current || current.input === null) return;
-    current.input = null;
-    current.timer = undefined;
-    deps.log.info("artifact_offer_dropped", { id: current.id, reason: "expired" });
-  }
-
-  function interrupt(current: HeldOffer, identity: UtteranceIdentity): void {
-    if (held !== current || current.input === null) return;
-    current.input = null;
-    clearTimer(current);
-    if (current.buttonsShown) deps.surfaces.showSpeechActions([], { for: identity });
-    deps.log.info("artifact_offer_dropped", { id: current.id, reason: "interrupted" });
+  function dropStale(reason: "break_stopped" | null = null): void {
+    const current = held;
+    if (!current) return;
+    const brk = deps.activeHours.focusBreak();
+    if (brk !== null && brk.focusStartedAt === current.breakAt) return;
+    held = null;
+    dropHeld(current, reason);
   }
 
   function showRow(current: HeldOffer, expiresMs: number): void {
@@ -127,16 +94,56 @@ export function createArtifactOffer(deps: {
   }
 
   function present(current: HeldOffer): void {
-    if (held !== current || current.input === null || current.opened) return;
-    if (current.buttonsShown) {
+    if (current.input === null) return;
+    if (current.phase === "offered") {
       const remaining = current.deadlineAt - Date.now();
       if (remaining > 0) showRow(current, remaining);
       return;
     }
-    current.buttonsShown = true;
+    current.phase = "offered";
     current.deadlineAt = Date.now() + OFFER_MS;
     showRow(current, OFFER_MS);
     current.timer = setTimeout(() => expire(current), OFFER_MS);
+  }
+
+  function accept(current: HeldOffer): void {
+    if (current.input === null) return;
+    const input = { ...current.input, artifact_id: current.id };
+    release(current);
+    deps.surfaces.hideSpeech();
+    void deps.show(input).then((result) => {
+      if ("error" in result) {
+        deps.log.warn("artifact_offer_open_failed", { id: current.id, error: result.error });
+      } else {
+        current.phase = "opened";
+        deps.log.info("artifact_offer_opened", { id: current.id, via: "button" });
+      }
+    });
+  }
+
+  function notNow(current: HeldOffer): void {
+    if (current.input === null) return;
+    release(current);
+    deps.surfaces.hideSpeech();
+    deps.log.info("artifact_offer_dropped", { id: current.id, reason: "not_now" });
+  }
+
+  function expire(current: HeldOffer): void {
+    release(current);
+    deps.log.info("artifact_offer_dropped", { id: current.id, reason: "expired" });
+  }
+
+  function interrupt(current: HeldOffer, identity: UtteranceIdentity): void {
+    if (current.input === null) return;
+    release(current);
+    if (current.phase === "offered") deps.surfaces.showSpeechActions([], { for: identity });
+    deps.log.info("artifact_offer_dropped", { id: current.id, reason: "interrupted" });
+  }
+
+  async function show(input: ShowArtifactInput): Promise<ArtifactShowResult> {
+    const result = await deps.show(input);
+    if (!("error" in result) && input.artifact_id !== undefined) noteShown(input.artifact_id);
+    return result;
   }
 
   function offer(
@@ -147,31 +154,29 @@ export function createArtifactOffer(deps: {
     if (turnId === undefined || brk === null) return { error: OFFER_ONCE };
     const identity = deps.turns.identity(turnId);
     if (identity.event_name !== "focus.ended") return { error: OFFER_ONCE };
-    if (held && held.breakAt !== brk.focusStartedAt) dropHeld("break_stopped");
-    if (held && held.breakAt === brk.focusStartedAt) {
-      if (held.buttonsShown || held.opened || held.turnId === turnId) {
+    dropStale("break_stopped");
+    if (held) {
+      if (held.phase !== "waiting" || held.identity.turn_id === turnId) {
         return { error: OFFER_ONCE };
       }
-      clearTimer(held);
+      release(held);
       held = null;
     }
     const current: HeldOffer = {
       id: crypto.randomUUID(),
       breakAt: brk.focusStartedAt,
-      turnId,
       identity,
       input,
-      buttonsShown: false,
-      opened: false,
+      phase: "waiting",
       deadlineAt: 0,
       timer: undefined,
     };
     held = current;
     deps.log.info("artifact_offered", { id: current.id, turn_id: turnId });
-    if (lastEnded?.identity.turn_id === turnId) {
+    if (lastEnded?.turnId === turnId) {
       if (lastEnded.ended === "complete") present(current);
       else {
-        current.input = null;
+        release(current);
         deps.log.info("artifact_offer_dropped", { id: current.id, reason: "interrupted" });
       }
     }
@@ -186,54 +191,40 @@ export function createArtifactOffer(deps: {
   }
 
   function noteShown(id: string): void {
+    dropStale();
     const current = held;
-    if (!current || current.id !== id) return;
-    const brk = deps.activeHours.focusBreak();
-    if (brk === null || brk.focusStartedAt !== current.breakAt) return;
-    if (current.opened) return;
-    current.opened = true;
-    current.input = null;
-    clearTimer(current);
+    if (!current || current.id !== id || current.phase === "opened") return;
+    current.phase = "opened";
+    release(current);
     deps.surfaces.showSpeechActions([], { for: current.identity });
     deps.log.info("artifact_offer_opened", { id, via: "turn" });
   }
 
   function reset(): void {
     lastEnded = null;
-    dropHeld("reset");
-  }
-
-  function onRest(): void {
-    const brk = deps.activeHours.focusBreak();
-    if (held && (brk === null || brk.focusStartedAt !== held.breakAt)) dropHeld("break_stopped");
-    if (
-      lastEnded &&
-      lastEnded.breakAt !== null &&
-      (brk === null || brk.focusStartedAt !== lastEnded.breakAt)
-    ) {
-      lastEnded = null;
-    }
+    const current = held;
+    held = null;
+    if (current) dropHeld(current, "reset");
   }
 
   const offVoice = deps.voice.onUtteranceEnd((identity, ended) => {
-    const brk = deps.activeHours.focusBreak();
     if (identity.event_name === "focus.ended") {
-      lastEnded = { identity, ended, breakAt: brk?.focusStartedAt ?? null };
+      lastEnded = { turnId: identity.turn_id, ended };
     }
     const current = held;
-    if (!current || current.turnId !== identity.turn_id) return;
+    if (!current || current.identity.turn_id !== identity.turn_id) return;
     if (ended === "complete") present(current);
     else interrupt(current, identity);
   });
-  const offRest = deps.activeHours.subscribeRest(onRest);
+  const offRest = deps.activeHours.subscribeRest(() => dropStale("break_stopped"));
 
   function dispose(): void {
     offVoice();
     offRest();
-    if (held) clearTimer(held);
+    if (held) release(held);
     held = null;
     lastEnded = null;
   }
 
-  return { offer, refusal, noteShown, reset, dispose };
+  return { show, offer, refusal, noteShown, reset, dispose };
 }

@@ -101,7 +101,7 @@ function setup() {
     tickRest: () => {
       for (const cb of rests) cb();
     },
-    accept: (turnId = "t1"): string => {
+    makeOffer: (turnId = "t1"): string => {
       const result = offer.offer(INPUT, turnId);
       expect(result).toEqual({ id: expect.stringMatching(/\S+/) });
       return "id" in result ? result.id : "";
@@ -129,7 +129,7 @@ afterEach(() => {
 
 it("Show it opens the held sheet with the offered id, hides the bubble and logs the open", async () => {
   const s = setup();
-  const id = s.accept("t1");
+  const id = s.makeOffer("t1");
   s.end(LINE);
   s.press("Show it");
   s.press("Show it");
@@ -155,7 +155,7 @@ it("Show it opens the held sheet with the offered id, hides the bubble and logs 
 
 it("Not now hides the bubble and drops the offer", () => {
   const s = setup();
-  const id = s.accept("t1");
+  const id = s.makeOffer("t1");
   s.end(LINE);
   s.press("Not now");
 
@@ -175,7 +175,7 @@ it("Not now hides the bubble and drops the offer", () => {
 
 it("the offer expires 60 s after the buttons show", () => {
   const s = setup();
-  const id = s.accept("t1");
+  const id = s.makeOffer("t1");
   vi.advanceTimersByTime(60_000);
   const beforeLine = [...s.info.mock.calls];
   s.end(LINE);
@@ -195,7 +195,7 @@ it("the offer expires 60 s after the buttons show", () => {
 
 it("the break's end drops the offer and takes its buttons away", () => {
   const s = setup();
-  const id = s.accept("t1");
+  const id = s.makeOffer("t1");
   s.end(LINE);
   s.setBreak(null);
   s.tickRest();
@@ -214,7 +214,7 @@ it("the break's end drops the offer and takes its buttons away", () => {
 
 it("a session reset drops the held offer", () => {
   const s = setup();
-  const id = s.accept("t1");
+  const id = s.makeOffer("t1");
   s.offer.reset();
 
   expect(s.info.mock.calls).toEqual([
@@ -225,7 +225,7 @@ it("a session reset drops the held offer", () => {
 
 it("a minute tick of the same break drops nothing", async () => {
   const s = setup();
-  const id = s.accept("t1");
+  const id = s.makeOffer("t1");
   s.end(LINE);
   s.tickRest();
   s.press("Show it");
@@ -243,7 +243,7 @@ it("a minute tick of the same break drops nothing", async () => {
 it("buttons show at once when the call arrives after the line ended complete", () => {
   const s = setup();
   s.end(LINE);
-  const id = s.accept("t1");
+  const id = s.makeOffer("t1");
 
   expect(s.trace()).toEqual([{ labels: BUTTONS, opts: OPTIONS }]);
   expect(s.info.mock.calls).toEqual([["artifact_offered", { id, turn_id: "t1" }]]);
@@ -251,7 +251,7 @@ it("buttons show at once when the call arrives after the line ended complete", (
 
 it("the line ending complete again shows the buttons again for the time left", () => {
   const s = setup();
-  const id = s.accept("t1");
+  const id = s.makeOffer("t1");
   s.end(LINE);
   vi.advanceTimersByTime(20_000);
   s.end(LINE);
@@ -274,7 +274,7 @@ it("the line ending complete again shows the buttons again for the time left", (
 
 it("an interrupted line shows no buttons and logs the interrupted drop", () => {
   const s = setup();
-  const id = s.accept("t1");
+  const id = s.makeOffer("t1");
   s.end(LINE, "interrupted");
   s.end(LINE);
   s.setBreak(null);
@@ -291,7 +291,7 @@ it("an interrupted line shows no buttons and logs the interrupted drop", () => {
 
 it("a second offer in the same break is refused and the next break's is accepted", () => {
   const s = setup();
-  s.accept("t1");
+  s.makeOffer("t1");
   s.end(LINE);
   s.setEvent("t2", "focus.ended");
   const second = s.offer.offer(INPUT, "t2");
@@ -308,7 +308,7 @@ it("a second offer in the same break is refused and the next break's is accepted
 
 it("a retry focus.ended turn replaces an offer whose buttons never showed", () => {
   const s = setup();
-  const first = s.accept("t1");
+  const first = s.makeOffer("t1");
   s.setEvent("t2", "focus.ended");
   const retry = s.offer.offer(INPUT, "t2");
   const retryId = "id" in retry ? retry.id : "none";
@@ -363,7 +363,7 @@ it.each([
   ["after the 60 s", 60_000],
 ])("a spoken yes %s logs via turn and takes the buttons away", (_when, advanceMs) => {
   const s = setup();
-  const id = s.accept("t1");
+  const id = s.makeOffer("t1");
   s.end(LINE);
   vi.advanceTimersByTime(advanceMs);
   s.offer.noteShown(id);
@@ -386,7 +386,7 @@ it.each([
 it("logs a failed open and no opened line when Show it fails", async () => {
   const s = setup();
   s.show.mockResolvedValueOnce({ error: "couldn't open artifact window" });
-  const id = s.accept("t1");
+  const id = s.makeOffer("t1");
   s.end(LINE);
   s.press("Show it");
   await Promise.resolve();
@@ -405,7 +405,7 @@ it("logs a failed open and no opened line when Show it fails", async () => {
 it("a later spoken yes logs the open after Show it failed", async () => {
   const s = setup();
   s.show.mockResolvedValueOnce({ error: "couldn't open artifact window" });
-  const id = s.accept("t1");
+  const id = s.makeOffer("t1");
   s.end(LINE);
   s.press("Show it");
   await Promise.resolve();
@@ -425,7 +425,7 @@ it("a later spoken yes logs the open after Show it failed", async () => {
 
 it("a spoken yes before the buttons refuses a second offer in the same break", () => {
   const s = setup();
-  const id = s.accept("t1");
+  const id = s.makeOffer("t1");
   s.offer.noteShown(id);
   s.end(LINE);
   s.setEvent("t2", "focus.ended");
@@ -443,7 +443,7 @@ it("a spoken yes before the buttons refuses a second offer in the same break", (
 
 it("an offer after an interrupted line is accepted", () => {
   const s = setup();
-  const first = s.accept("t1");
+  const first = s.makeOffer("t1");
   s.end(LINE, "interrupted");
   s.setEvent("t2", "focus.ended");
   const next = s.offer.offer(INPUT, "t2");
@@ -468,7 +468,7 @@ it("an offer after an interrupted line is accepted", () => {
 
 it("a spoken yes for an offer of an earlier break does nothing", () => {
   const s = setup();
-  const id = s.accept("t1");
+  const id = s.makeOffer("t1");
   s.setBreak({ focusStartedAt: 2000 });
   s.offer.noteShown(id);
 

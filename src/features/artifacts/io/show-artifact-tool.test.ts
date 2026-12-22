@@ -3,13 +3,19 @@ import { describe, expect, it, vi } from "vitest";
 import { ARTIFACT_MAX_BYTES } from "./artifact-types";
 import { createShowArtifactTool } from "./show-artifact-tool";
 
+type ToolDeps = Parameters<typeof createShowArtifactTool>[0];
+
+const toolWith = (overrides: Partial<ToolDeps> = {}) =>
+  createShowArtifactTool({
+    show: vi.fn(async () => ({ id: "a1", updated: false })),
+    offer: vi.fn(() => ({ id: "o1" })),
+    refusal: vi.fn(() => null),
+    ...overrides,
+  });
+
 describe("createShowArtifactTool", () => {
   it("declares show_artifact with panel none, localStatus true, and oneWay unset", () => {
-    const tool = createShowArtifactTool({
-      show: vi.fn(async () => ({ id: "a1", updated: false })),
-      offer: vi.fn(() => ({ id: "o1" })),
-      refusal: vi.fn(() => null),
-    });
+    const tool = toolWith();
     expect(tool.name).toBe("show_artifact");
     expect(tool.panel).toBe("none");
     expect(tool.localStatus).toBe(true);
@@ -21,11 +27,7 @@ describe("createShowArtifactTool", () => {
 
   it("rejects missing, malformed, and unknown fields without calling show", async () => {
     const show = vi.fn(async () => ({ id: "a1", updated: false }));
-    const tool = createShowArtifactTool({
-      show,
-      offer: vi.fn(() => ({ id: "o1" })),
-      refusal: vi.fn(() => null),
-    });
+    const tool = toolWith({ show });
 
     expect(await tool.execute({ title: "  ", kind: "text", content: "hi" })).toBe(
       "error: invalid field title",
@@ -53,11 +55,7 @@ describe("createShowArtifactTool", () => {
 
   it("enforces the 16 KiB cap on UTF-8 bytes including multi-byte CJK text", async () => {
     const show = vi.fn(async () => ({ id: "a1", updated: false }));
-    const tool = createShowArtifactTool({
-      show,
-      offer: vi.fn(() => ({ id: "o1" })),
-      refusal: vi.fn(() => null),
-    });
+    const tool = toolWith({ show });
     // Each Hangul syllable is 3 UTF-8 bytes.
     const exact = "가".repeat(Math.floor(ARTIFACT_MAX_BYTES / 3));
     const over = `${exact}가`;
@@ -77,11 +75,7 @@ describe("createShowArtifactTool", () => {
       .mockResolvedValueOnce({ id: "art-1", updated: false })
       .mockResolvedValueOnce({ id: "art-1", updated: true })
       .mockResolvedValueOnce({ error: "couldn't open artifact window" });
-    const tool = createShowArtifactTool({
-      show,
-      offer: vi.fn(() => ({ id: "o1" })),
-      refusal: vi.fn(() => null),
-    });
+    const tool = toolWith({ show });
 
     expect(await tool.execute({ title: "Plan", kind: "markdown", content: "# Hello" })).toBe(
       "ok: shown art-1",
@@ -101,11 +95,7 @@ describe("createShowArtifactTool", () => {
 
   it("returns TURN_STOPPED without calling show when already aborted", async () => {
     const show = vi.fn(async () => ({ id: "a1", updated: false }));
-    const tool = createShowArtifactTool({
-      show,
-      offer: vi.fn(() => ({ id: "o1" })),
-      refusal: vi.fn(() => null),
-    });
+    const tool = toolWith({ show });
     const ac = new AbortController();
     ac.abort();
     expect(await tool.execute({ title: "T", kind: "text", content: "hi" }, ac.signal)).toBe(
@@ -116,11 +106,7 @@ describe("createShowArtifactTool", () => {
 
   it("shows an HTML report and names what it stripped, and refuses one with nothing left", async () => {
     const show = vi.fn(async () => ({ id: "r1", updated: false }));
-    const tool = createShowArtifactTool({
-      show,
-      offer: vi.fn(() => ({ id: "o1" })),
-      refusal: vi.fn(() => null),
-    });
+    const tool = toolWith({ show });
 
     expect(await tool.execute({ title: "Day", kind: "html", content: "<p>Hi</p>" })).toBe(
       "ok: shown r1",
@@ -137,7 +123,7 @@ describe("createShowArtifactTool", () => {
   it("offers an open false sheet and returns ok: offered with its id", async () => {
     const show = vi.fn(async () => ({ id: "a1", updated: false }));
     const offer = vi.fn(() => ({ id: "o1" }));
-    const tool = createShowArtifactTool({ show, offer, refusal: vi.fn(() => null) });
+    const tool = toolWith({ show, offer });
 
     expect(
       await tool.execute(
@@ -152,7 +138,7 @@ describe("createShowArtifactTool", () => {
   it("opens the sheet with open true as before", async () => {
     const show = vi.fn(async () => ({ id: "a1", updated: false }));
     const offer = vi.fn(() => ({ id: "o1" }));
-    const tool = createShowArtifactTool({ show, offer, refusal: vi.fn(() => null) });
+    const tool = toolWith({ show, offer });
 
     expect(
       await tool.execute({ title: "Plan", kind: "markdown", content: "# Hi", open: true }),
@@ -163,11 +149,7 @@ describe("createShowArtifactTool", () => {
 
   it("rejects a non-boolean open", async () => {
     const show = vi.fn(async () => ({ id: "a1", updated: false }));
-    const tool = createShowArtifactTool({
-      show,
-      offer: vi.fn(() => ({ id: "o1" })),
-      refusal: vi.fn(() => null),
-    });
+    const tool = toolWith({ show });
 
     expect(
       await tool.execute({ title: "Plan", kind: "markdown", content: "# Hi", open: "no" }),
@@ -180,11 +162,7 @@ describe("createShowArtifactTool", () => {
     const refusal = vi.fn(
       () => "error: a Focus is running; keep the sheet and offer it when the Focus ends",
     );
-    const tool = createShowArtifactTool({
-      show,
-      offer: vi.fn(() => ({ id: "o1" })),
-      refusal,
-    });
+    const tool = toolWith({ show, refusal });
 
     expect(
       await tool.execute({ title: " ", kind: "markdown", content: "# Hi" }, undefined, {
@@ -196,7 +174,7 @@ describe("createShowArtifactTool", () => {
   it("offers an HTML report with open false, names what it stripped, and refuses one with nothing left", async () => {
     const show = vi.fn(async () => ({ id: "r1", updated: false }));
     const offer = vi.fn(() => ({ id: "r1" }));
-    const tool = createShowArtifactTool({ show, offer, refusal: vi.fn(() => null) });
+    const tool = toolWith({ show, offer });
 
     expect(
       await tool.execute({
