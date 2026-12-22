@@ -868,9 +868,11 @@ describe("speech action — of one line, for a time", () => {
   });
 
   it.each([
-    ["a filler", undefined],
-    ["an Ask card's line", "new"],
-  ] as const)("the line they are tied to comes back with them once %s is over", (_name, parks) => {
+    ["a filler", undefined, "recede"],
+    ["an Ask card's line", "new", "recede"],
+    ["a filler kept until dismissed", undefined, "keep"],
+  ] as const)("the line they are tied to comes back with them once %s is over", (_name, parks, mode) => {
+    display = mode;
     say(LINE);
     s.showSpeechActions(ASK, { for: LINE });
     sayAside(parks);
