@@ -107,28 +107,50 @@ const BLOCK_TAGS = new Set("DIV H1 H2 H3 HR LI OL P PRE TABLE TR UL BR".split(" 
 
 /** The report as plain text: a line per block, a tab between cells, a drawing's label in its place. */
 export function artifactHtmlText(root: ParentNode): string {
-  let out = "";
+  const lines: Array<{ text: string; verbatim: boolean }> = [];
+  let current = "";
+  const flush = (): void => {
+    lines.push({ text: current, verbatim: false });
+    current = "";
+  };
   const walk = (node: Node): void => {
     if (node.nodeType === Node.TEXT_NODE) {
-      out += (node.textContent ?? "").replace(/\s+/g, " ");
+      current += (node.textContent ?? "").replace(/\s+/g, " ");
       return;
     }
     const el = node as Element;
-    const block = BLOCK_TAGS.has(el.tagName);
-    if (block) out += "\n";
-    if (el.tagName.toLowerCase() === "svg") {
-      out += `\n${el.getAttribute("aria-label") ?? ""}\n`;
+    const tag = el.tagName;
+    if (tag === "PRE") {
+      flush();
+      for (const line of (el.textContent ?? "").split("\n")) {
+        lines.push({ text: line, verbatim: true });
+      }
+      flush();
+      return;
+    }
+    const block = BLOCK_TAGS.has(tag);
+    if (block) flush();
+    if (tag.toLowerCase() === "svg") {
+      flush();
+      current = el.getAttribute("aria-label") ?? "";
+      flush();
       return;
     }
     for (const child of el.childNodes) walk(child);
-    if ((el.tagName === "TD" || el.tagName === "TH") && el.nextElementSibling) out += "\t";
-    else if (/^(B|I|SMALL|STRONG|SPAN|TIME)$/.test(el.tagName) && el.nextElementSibling) out += " ";
-    if (block) out += "\n";
+    if ((tag === "TD" || tag === "TH") && el.nextElementSibling) current += "\t";
+    else if (/^(B|I|SMALL|STRONG|SPAN|TIME)$/.test(tag) && el.nextElementSibling) current += " ";
+    if (block) flush();
   };
   for (const child of root.childNodes) walk(child);
-  return out
-    .split("\n")
-    .map((line) => line.replace(/ +/g, " ").replace(/^ | $/g, "").trimEnd())
-    .filter((line) => line !== "")
-    .join("\n");
+  flush();
+  const out: string[] = [];
+  for (const { text, verbatim } of lines) {
+    if (verbatim) {
+      out.push(text);
+      continue;
+    }
+    const clean = text.replace(/ +/g, " ").replace(/^ | $/g, "").trimEnd();
+    if (clean !== "") out.push(clean);
+  }
+  return out.join("\n");
 }
