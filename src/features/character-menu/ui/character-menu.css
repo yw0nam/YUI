@@ -18,6 +18,7 @@
 
 .yui-cmenu__col,
 .yui-cmenu__measure {
+  --yui-cmenu-field-w: max(236px, calc(var(--yui-fs-body) * 16));
   position: absolute;
   display: flex;
   flex-direction: column;
@@ -247,9 +248,9 @@
   white-space: nowrap;
 }
 
-/* A goal adds no width of its own: the row takes the column's, the goal is cut and its time stays whole. */
+/* A goal widens its list no further than the goal line; past that it is cut and its time stays whole. */
 .yui-cmenu__status:has(.yui-cmenu__goal) {
-  width: 0;
+  max-width: var(--yui-cmenu-field-w);
   min-width: 100%;
 }
 
@@ -266,7 +267,7 @@
 
 /* The Focus goal line: a text field in the pill's material. */
 .yui-cmenu__field {
-  width: max(236px, calc(var(--yui-fs-body) * 16));
+  width: var(--yui-cmenu-field-w);
   min-width: 100%;
   height: 36px;
   box-sizing: border-box;

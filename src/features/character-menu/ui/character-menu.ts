@@ -350,16 +350,15 @@ export function createCharacterMenu(deps: {
     } else if (chosen === "rest" && isFocusChoice(value as RestChoice)) {
       goalLine = { choice: value as FocusChoice, goal: state.focusBreak?.goal };
       show("focus", "focus-goal", animate);
+    } else if (chosen === "focus") {
+      const goal = mount.querySelector<HTMLInputElement>(`${LIVE} ${FIELD}`)?.value;
+      closeThen(() => actions.focus({ choice: value as FocusChoice, goal }));
     } else if (value !== undefined) {
       if (chosen === "body") actions.body(value);
       if (chosen === "voice") actions.voice(value);
       if (chosen === "pace") actions.pace(value as BasePace);
       if (chosen === "rest") actions.rest(value as RestChoice | "end");
-      if (chosen === "focus") {
-        const goal = mount.querySelector<HTMLInputElement>(`${LIVE} ${FIELD}`)?.value;
-        actions.focus({ choice: value as FocusChoice, goal });
-      }
-      show(null, chosen === "focus" ? "rest" : chosen, animate);
+      show(null, chosen, animate);
     } else {
       if (id === "talk") actions.talk(false);
       if (id === "listen" || id === "unified") actions[id](!state[id]);
