@@ -9,7 +9,7 @@ import {
   type ShowArtifactInput,
 } from "./artifact-types";
 
-const ALLOWED_KEYS = new Set(["title", "kind", "content", "language", "artifact_id"]);
+const ALLOWED_KEYS = new Set(["title", "kind", "content", "language", "artifact_id", "open"]);
 const KINDS = new Set<ArtifactKind>(ARTIFACT_KINDS);
 const LANGUAGE_RE = /^[a-zA-Z0-9_+#.-]{1,32}$/;
 const TITLE_MAX_CHARS = 120;
@@ -67,12 +67,19 @@ function validateArgs(args: Record<string, unknown>): ShowArtifactInput | string
     artifact_id = trimmed;
   }
 
+  let open: boolean | undefined;
+  if (args.open !== undefined) {
+    if (typeof args.open !== "boolean") return "error: invalid field open";
+    open = args.open;
+  }
+
   return {
     title,
     kind,
     content: args.content,
     ...(language !== undefined ? { language } : {}),
     ...(artifact_id !== undefined ? { artifact_id } : {}),
+    ...(open !== undefined ? { open } : {}),
   };
 }
 
@@ -110,7 +117,13 @@ export function createShowArtifactTool(deps: {
             },
             artifact_id: {
               type: "string",
-              description: "Optional id to update an open artifact sheet in place.",
+              description:
+                "Optional id to update an open sheet in place, or to open an offered sheet.",
+            },
+            open: {
+              type: "boolean",
+              description:
+                "Default true. Pass false on a focus ended reply (once per break) to hold the sheet closed and offer it instead of opening it now; if the user accepts in words, call show_artifact again with the returned id as artifact_id.",
             },
           },
           required: ["title", "kind", "content"],
@@ -123,18 +136,23 @@ export function createShowArtifactTool(deps: {
     localStatus: true,
     execute: async (args, signal, call) => {
       if (signal?.aborted) return TURN_STOPPED;
-      const refused = deps.refusal(call?.turnId);
-      if (refused !== null) return refused;
       const checked = validateArgs(args);
       if (typeof checked === "string") return checked;
+      const refused = deps.refusal(call?.turnId);
+      if (refused !== null) return refused;
       const report = checked.kind === "html" ? sanitizeArtifactHtml(checked.content, []) : null;
       const names = report ? report.stripped.slice(0, STRIPPED_NAMES_MAX).join(", ") : "";
       if (report?.empty) {
         return `error: nothing to show${names && ` after stripping ${names}`}; ${GUIDE_HINT}`;
       }
+      const note = names && ` (stripped: ${names}; ${GUIDE_HINT})`;
+      if (checked.open === false) {
+        const offered = deps.offer(checked, call?.turnId);
+        if ("error" in offered) return `error: ${offered.error}`;
+        return `ok: offered ${offered.id}${note}`;
+      }
       const result = await deps.show(checked);
       if ("error" in result) return `error: ${result.error}`;
-      const note = names && ` (stripped: ${names}; ${GUIDE_HINT})`;
       return `ok: ${result.updated ? "updated" : "shown"} ${result.id}${note}`;
     },
   };

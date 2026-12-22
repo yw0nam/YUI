@@ -30,4 +30,5 @@ export interface ShowArtifactInput {
   kind: ArtifactKind;
   language?: string;
   content: string;
+  open?: boolean;
 }
