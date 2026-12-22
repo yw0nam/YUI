@@ -211,7 +211,7 @@ it("a token sent before the first sentence marks the sentences that follow it", 
   ]);
 });
 
-it("the rest of a reply whose start waited for her is not lost in a Focus", async () => {
+it("the rest of a reply whose start waited for her is one line with it, spoken in a Focus", async () => {
   const w = await open();
   w.rest.start("focus_25");
   w.setAway("manual", true);
@@ -223,8 +223,10 @@ it("the rest of a reply whose start waited for her is not lost in a Focus", asyn
   await w.settle();
   await w.playOut();
 
-  expect(w.bubble()?.text).toBe("Time for the call.");
-  expect(w.synthesised[0]).toBe("It is 3.");
+  expect([w.synthesised, w.bubble()]).toEqual([
+    ["It is 3.", "Time for the call."],
+    { text: "It is 3.\nTime for the call.", buttons: ["Got it"] },
+  ]);
 });
 
 it.each([
