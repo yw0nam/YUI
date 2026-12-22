@@ -338,7 +338,7 @@ export function createArtifactWindowView(deps: {
     if (!current || disposed) return;
     const token = ++copyToken;
     clearTimeout(copyTimer);
-    const report = container.querySelector(".yui-report");
+    const report = current.kind === "html" ? container.querySelector(".yui-report") : null;
     const text = report ? artifactHtmlText(report) : current.content;
     void copyText(text).then((ok) => {
       if (disposed || token !== copyToken) return;
