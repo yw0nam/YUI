@@ -15,16 +15,9 @@ import {
 import { t } from "../../../ui/i18n";
 import { isImeComposing } from "../../../ui/ime/is-ime-composing";
 import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
+import { createGoalLine, FIELD } from "./goal-line";
 import { createMenuHold } from "./hold";
-import {
-  capped,
-  type GoalLine,
-  type ListId,
-  listItems,
-  type MenuItem,
-  restSamples,
-  topItems,
-} from "./items";
+import { capped, type ListId, listItems, type MenuItem, restSamples, topItems } from "./items";
 import { isActivateKey, menuKey } from "./keys";
 import type { Fold, MenuWidths } from "./layout";
 import { createMenuDraw, drawMenu } from "./menu-draw";
@@ -80,10 +73,8 @@ const LEFT_LISTS: readonly ListId[] = ["body", "voice", "pace", "more"];
 const RIGHT_LISTS: readonly ListId[] = ["rest", "focus"];
 const LISTS: readonly ListId[] = [...LEFT_LISTS, ...RIGHT_LISTS];
 const onRight = (id: ListId | null): id is ListId => id !== null && RIGHT_LISTS.includes(id);
-/** The goal field. */
-const FIELD = ".yui-cmenu__field";
 /** The rows the keyboard moves between: a divider and a status row are passed by. */
-const KEY_ROWS = ":scope > button, :scope > .yui-cmenu__field, :scope > .yui-cmenu__confirm";
+const KEY_ROWS = `:scope > button, :scope > ${FIELD}, :scope > .yui-cmenu__confirm`;
 /** A pick right after a resisted one waits out the 320 ms spring before it can run. */
 const RESIST_GUARD_MS = 320;
 
@@ -123,8 +114,6 @@ export function createCharacterMenu(deps: {
   let phase: "closed" | "opening" | "open" | "leaving" | "closing" = "closed";
   let pending: Promise<void> = Promise.resolve();
   let list: ListId | null = null;
-  /** The goal line as it opened: a break ending under it changes neither its Focus nor its text. */
-  let goalLine: GoalLine | undefined;
   let confirm: string | null = null;
   let placement: MenuPlacement | null = null;
   let widths: Record<ColumnKey, number> | null = null;
@@ -156,11 +145,13 @@ export function createCharacterMenu(deps: {
     },
   });
 
+  const goalLine = createGoalLine({ mount, actions, show, closeThen });
+
   function columnItems(state: MenuState, now = Date.now()): Record<ColumnKey, MenuItem[]> {
     const kind = deps.kind();
     const top = topItems(kind, state, now);
     const lists = Object.fromEntries(
-      LISTS.map((id) => [id, listItems(id, kind, state, now, goalLine)]),
+      LISTS.map((id) => [id, listItems(id, kind, state, now, goalLine.line())]),
     );
     return {
       right: top.right,
@@ -262,15 +253,12 @@ export function createCharacterMenu(deps: {
       confirm = null;
       render();
     });
-    focusId(focus);
+    focusKept(focus);
   }
 
   function back(animate: boolean): void {
-    const parent = list;
-    if (parent === "focus" && goalLine) {
-      show("rest", "back", animate);
-      focusKept(`rest:${goalLine.choice}`);
-    } else if (parent) show(null, parent, animate);
+    if (list === "focus") goalLine.back(animate);
+    else if (list) show(null, list, animate);
   }
 
   /** Closes, then runs `after` once the window is hidden, or failed to hide. */
@@ -348,12 +336,9 @@ export function createCharacterMenu(deps: {
       );
       show(id as ListId, (items.find((i) => i.on) ?? items[1] ?? items[0]!).id, animate);
     } else if (chosen === "rest" && isFocusChoice(value as RestChoice)) {
-      goalLine = { choice: value as FocusChoice, goal: state.focusBreak?.goal };
-      show("focus", "focus-goal", animate);
-    } else if (chosen === "focus") {
-      const goal = mount.querySelector<HTMLInputElement>(`${LIVE} ${FIELD}`)?.value;
-      closeThen(() => actions.focus({ choice: value as FocusChoice, goal }));
-    } else if (value !== undefined) {
+      goalLine.open(value as FocusChoice, state.focusBreak?.goal, animate);
+    } else if (chosen === "focus") goalLine.start();
+    else if (value !== undefined) {
       if (chosen === "body") actions.body(value);
       if (chosen === "voice") actions.voice(value);
       if (chosen === "pace") actions.pace(value as BasePace);
@@ -405,7 +390,7 @@ export function createCharacterMenu(deps: {
   function onKeydown(e: KeyboardEvent): void {
     // A key of a text composition belongs to the input method.
     if (phase !== "open" || isImeComposing(e)) return;
-    const inField = document.activeElement?.matches(FIELD) ?? false;
+    const inField = goalLine.inField();
     // Holding Enter or Space must not repeat a pick past the resist guard; the goal field types a held Space.
     if (e.repeat && isActivateKey(e.key) && !(inField && e.key !== "Enter")) {
       e.preventDefault();
@@ -471,7 +456,7 @@ export function createCharacterMenu(deps: {
         return;
       }
       case "start":
-        if (goalLine) pick(`focus:${goalLine.choice}`, false, true);
+        goalLine.start();
         return;
       case "back":
         back(false);
@@ -526,7 +511,7 @@ export function createCharacterMenu(deps: {
     if (phase !== "closed") return;
     phase = "opening";
     list = null;
-    goalLine = undefined;
+    goalLine.reset();
     confirm = null;
     resistedOnce.clear();
     bypassConfirmOnce.clear();
