@@ -450,6 +450,8 @@ export type SignalEnvelope = {
   event_type: string;
   /** urgent: handle now, skips the proactive pacer; batched: wait for the interval. */
   delivery: "urgent" | "batched";
+  /** A reminder the user asked for: it passes a Focus, a Rest and an off span, whatever its delivery. */
+  interruption_level?: "time-sensitive";
   event_id: string;
   occurred_at: number;
   /** producer's one-line origin, at most 120 code points; rendered by the UI, not sent in client_context. */

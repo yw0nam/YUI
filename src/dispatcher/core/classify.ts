@@ -104,9 +104,9 @@ export const isCandidate = (env: BusEnvelope): boolean => {
   return f !== null && f !== "user_turn" && !isFocusTurn(env) && !isSignalsEvent(env);
 };
 
-/** Whether a candidate waits for the user to be present: all but gesture reactions and addressed lines, which speak to her directly. */
+/** Whether a candidate waits for the user to be present: all but gesture reactions and addressed lines, which speak to her directly, and what the user asked for. */
 export const waitsForPresence = (env: BusEnvelope): boolean =>
-  familyRulesOf(resolveTriggerFamily(env)).waitsForPresence;
+  env.dnd_override !== true && familyRulesOf(resolveTriggerFamily(env)).waitsForPresence;
 
 const goalOf = (env: Pick<BusEnvelope, "payload">): { goal?: string } => {
   const goal = env.payload?.goal;

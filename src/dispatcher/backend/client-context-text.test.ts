@@ -1387,7 +1387,14 @@ describe("renderClientContext — a turn that waited", () => {
     expect(lines).not.toContain("waited: menu (20min ago, at 12:20 local)");
   });
 
-  it("stamps a signal line with its local clock and age", () => {
+  it.each([
+    ["with its local clock and age", {}, ""],
+    [
+      "as a requested reminder when the user asked for it",
+      { interruption_level: "time-sensitive" as const },
+      ", requested reminder",
+    ],
+  ])("stamps a signal line %s", (_name, fields, mark) => {
     const cc = baseContext({
       kind: "signals",
       signals: [
@@ -1398,6 +1405,7 @@ describe("renderClientContext — a turn that waited", () => {
             delivery: "batched",
             event_id: "delivery-42",
             occurred_at: new Date(2026, 10, 27, 12, 28).getTime(),
+            ...fields,
           },
           items: [{ repo: "acme/yui" }],
         },
@@ -1405,7 +1413,7 @@ describe("renderClientContext — a turn that waited", () => {
     });
 
     expect(renderClientContext(cc, NOW_WAITED).split("\n")).toContain(
-      'signal [github/push @12:28 local, 12min ago, id delivery-42]: {"repo":"acme/yui"}',
+      `signal [github/push @12:28 local, 12min ago${mark}, id delivery-42]: {"repo":"acme/yui"}`,
     );
   });
 });

@@ -19,6 +19,7 @@ import { poseHolds } from "../../contract";
 import { oneLine, stripContextTags } from "../../io/chat/one-line";
 import { renderGuideBlock } from "../../io/guide/guide-docs";
 import type { ContextWordingOverrides } from "../../settings/backend/context-wording-settings";
+import { isRequestedReminder } from "../core/requested-reminder";
 import { interpolateWording } from "./context-wording";
 import { minutesSince } from "./state-snapshot";
 import {
@@ -335,7 +336,7 @@ function renderTrigger(
   if (trigger.signals) {
     for (const group of trigger.signals) {
       const envelope = group.envelope;
-      const prefix = `signal [${oneLine(envelope.source)}/${oneLine(envelope.event_type)} @${clockOf(envelope.occurred_at)} local, ${ageOf(envelope.occurred_at, nowMs)}, id ${oneLine(envelope.event_id)}]:`;
+      const prefix = `signal [${oneLine(envelope.source)}/${oneLine(envelope.event_type)} @${clockOf(envelope.occurred_at)} local, ${ageOf(envelope.occurred_at, nowMs)}${isRequestedReminder(group) ? ", requested reminder" : ""}, id ${oneLine(envelope.event_id)}]:`;
       if (group.items.length === 0) {
         lines.push(`${prefix} (no payload)`);
       } else {

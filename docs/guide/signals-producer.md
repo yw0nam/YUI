@@ -36,6 +36,8 @@ The work takes five steps:
 
 Drop a signal by not sending it: `delivery` has no drop value.
 
+A reminder the user asked for, such as "remind me at 3", also carries `"interruption_level": "time-sensitive"` in the envelope. It then reaches the user in a Focus or a Rest. Put it on nothing else. [Requested reminders](../reference/signals-ingress.md#requested-reminders) holds the rules.
+
 ## Write a label
 
 `label` is one optional line on where the signal came from: `devbox · tmux yui:2 · YUI (main)`. A label over 120 code points is cut to 119 and `…`.
@@ -80,7 +82,7 @@ A `200` means the ingress accepted the wire shape and attempted to emit the batc
 |---|---|
 | The request body | 64 KiB; a larger body receives HTTP 400. |
 | One signal item | 16 KiB serialized; a larger item receives HTTP 400 and no item of that request is delivered. |
-| Each buffer | Five groups; the oldest drops on overflow. |
+| Each buffer (batched, urgent, requested reminders) | Five groups; the oldest drops on overflow. |
 | Connections | 64 open at once, with one request per connection. |
 | Connection timeouts | Headers within 5 seconds, body within 10. |
 
