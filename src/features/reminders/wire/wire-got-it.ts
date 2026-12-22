@@ -21,7 +21,7 @@ export function wireGotIt({
       { for: identity },
     );
   };
-  // Again at its end: an Ask card's line said over it takes the button away.
+  // Again at its end: a line that began while an Ask card held her speech was not on the bubble yet.
   const offs = [voice.onUtteranceStart(show), voice.onUtteranceEnd(show)];
   return () => {
     for (const off of offs) off();

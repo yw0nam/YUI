@@ -30,6 +30,9 @@ interface ActionRow {
   tied: boolean;
 }
 
+const hasSameButtons = (a: readonly SpeechAction[], b: readonly SpeechAction[]): boolean =>
+  a.length === b.length && a.every((x, i) => x.label === b[i].label && x.busy === b[i].busy);
+
 /** A line taken off the bubble whole, to be drawn again as it stood. */
 interface ParkedLine {
   deferred: boolean;
@@ -675,9 +678,10 @@ export function createSpeechBubble(
   function showRow(next: ActionRow): void {
     // The actions hold the bubble — a pending dwell must not drop it under the buttons.
     disarmDwell();
-    row = next;
     // A new key remounts the buttons, so a replaced list leaves no focus on the old one.
-    draw.set({ actions: next.actions, actionsKey: draw.get().actionsKey + 1 });
+    const isRepeat = row?.tied && next.tied && hasSameButtons(row.actions, next.actions);
+    row = next;
+    draw.set({ actions: next.actions, actionsKey: draw.get().actionsKey + (isRepeat ? 0 : 1) });
     if (voiceOnly.revealIf(true)) revealVoiceHidden();
     measure();
     hold();
