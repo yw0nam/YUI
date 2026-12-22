@@ -50,7 +50,8 @@ character's Ask window, waits up to 60 s, and applies only after the user's Allo
 `why` is what the user reads on the card, so name the work, not the setting.
 
 This write carries no goal. The user types one line about their work when they start the
-block from the Character menu, and YUI keeps it for that block and its break only.
+block from the Character menu. YUI keeps it for that block and its break, and for another
+block started from the button at the break's end.
 
 `pace.rest` is device-wide: the block starts for every character, not only the one the user
 is talking to. Treat it as the user's own timer.
@@ -88,6 +89,9 @@ Writing `off` ends the running Focus and starts its break, and the `main` window
 one `trigger: focus ended` turn. A block ended within its first minute has no break and no
 turn. With nothing running, `off` changes nothing and raises no card.
 
+During a break `pace.rest` already reads `off`, so writing `off` does not end the break. The
+user ends it with End now, in the Character menu's Rest list or on the status label.
+
 ### When a block ends
 
 Both an elapsed timer and `off` fire `trigger: focus ended`, queued by the `main` window
@@ -101,7 +105,8 @@ this order, in a few short sentences:
 
 1. The goal: one line to what the user worked on. With no goal, one line to the block.
 2. At most one waiting item, the one that matters most.
-3. How many items remain, if any. Open those only when the user asks.
+3. How many items remain, if any. They came with this turn and are no longer in
+   `yui.waiting`, so keep what the user may ask about.
 
 Then stop. No question about another block yet, no minute count as a scold. If the user
 ended it early, say nothing about the shortfall unless they ask.
@@ -109,8 +114,9 @@ ended it early, say nothing about the shortfall unless they ask.
 ### When the break ends
 
 A break that runs out fires `trigger: focus break ended`, with `planned_min` and the `goal`.
-Ask once, in one line, whether to go again. YUI adds two buttons under the line: another
-block of the same length with the same goal, and Not now. Do not read the buttons out.
+Ask once, in one line, whether to go again. While her chat is on her own bubble, YUI adds two
+buttons under the line: another block of the same length with the same goal, and Not now.
+They do not always show, so do not mention them.
 
 Ask only on this turn. No answer means no, so do not ask again. If the user says yes in
 words, start the block as above.
@@ -191,8 +197,8 @@ Done when: each reminder has one route, one owner, and no repeat loop.
 ## 3. Daily Top-3 goals and dated reflections
 
 This routine lives entirely in the backend agent's memory or notes tools. YUI stores no
-daily goals, no streak and no reflection, and drops a Focus goal when its break ends, so do
-not build one in the client.
+daily goals, no streak and no reflection, and it keeps a Focus goal only as section 1 says, so
+do not build one in the client.
 
 - **At most three goals a day**, each a bite-sized action, written where the agent already
   keeps its notes and dated with the local day.

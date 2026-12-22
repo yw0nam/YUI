@@ -86,7 +86,7 @@ A Rest choice of 25 or 50 minutes that the user works through: she keeps her own
 _Avoid_: focus mode, pomodoro, session
 
 **Focus goal**:
-The one line a user may type when starting a Focus, saying what they work on. YUI keeps it for that Focus and its Break only.
+The one line a user may type when starting a Focus, saying what they work on. YUI keeps it until the Break ends, and another Focus started from the button under her question keeps it too.
 _Avoid_: task, to-do, topic
 
 **Break**:
