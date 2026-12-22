@@ -556,6 +556,21 @@ describe("the break after a Focus", () => {
     ]);
   });
 
+  it.each([
+    ["subscribeFocusEnded", []],
+    ["subscribeBreakEnded", [false, true]],
+  ] as const)("a Focus started from a %s listener reports no false do-not-disturb off", (subscribe, expected) => {
+    vi.setSystemTime(at(10, 0));
+    const { hours, restSettings } = build({ rest: "focus_25", spans: [] });
+    const reported: boolean[] = [];
+    hours.dnd.subscribe((s) => reported.push(s.enabled));
+    hours[subscribe](() => restSettings.start("focus_50"));
+
+    vi.advanceTimersByTime(30 * 60_000);
+
+    expect(reported).toEqual(expected);
+  });
+
   it("a Focus ended at 30 s fires nothing and starts no break", () => {
     vi.setSystemTime(at(10, 0));
     const { hours, restSettings } = build({ rest: "focus_25", spans: [] });
