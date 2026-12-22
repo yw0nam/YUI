@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SignalGroup } from "../../contract";
 import type { BackendCaller } from "../../dispatcher/backend/backend-caller";
+import { SPEECH_IDLE_TIMEOUT_MS } from "../../dispatcher/backend/idle-watchdog";
 import type { TurnOutcome } from "../../dispatcher/backend/turn-outcome";
 import type { BusEnvelope } from "../../dispatcher/core/event-bus";
 import { createEventBus } from "../../dispatcher/core/event-bus";
@@ -577,6 +578,11 @@ describe("a requested reminder on /signals", () => {
   it("is tried again after 30 s, then twice as long each time up to 5 min, while the backend is down, and goes out once it is back", async () => {
     let down = true;
     const w = await open({ reply: async () => (down ? "network_drop" : "ok") });
+    for (let i = 0; i < 3; i++) {
+      message(w);
+      await settle();
+    }
+    expect(w.dispatcher.state()).toBe("degraded");
     remind("r1");
     await settle();
     const sentAt: number[] = [reminders(w)];
@@ -595,6 +601,35 @@ describe("a requested reminder on /signals", () => {
     expect(w.dispatcher.state()).toBe("running");
     await skip(300_000);
     expect(reminders(w)).toBe(8);
+  });
+
+  it("holds back no urgent group and no idle cue when the backend refuses it each time", async () => {
+    const w = await open({
+      reply: async (turn) =>
+        turn.trigger.event_name === "signals.time_sensitive" ? "network_drop" : "ok",
+    });
+    remind("r1");
+    await settle();
+    await skip(30_000);
+    await skip(60_000);
+    expect(reminders(w)).toBe(3);
+
+    w.bus.push({
+      source: "timer_scheduler",
+      event_name: "proactive.water",
+      ts: Date.now(),
+      payload: { cue_id: "water", label: "Water" },
+    });
+    await settle();
+    channel.emit("os_event", idleTick(500));
+    send("urgent", { delivery: "urgent" });
+    await settle();
+    expect(
+      w
+        .sent()
+        .map(([event]) => event)
+        .filter((event) => event !== "signals.time_sensitive"),
+    ).toEqual(["proactive.water", "signals.urgent"]);
   });
 
   it("holds no other group up while it waits to be tried again, and goes out after any turn that succeeds", async () => {
@@ -632,8 +667,8 @@ describe("a requested reminder on /signals", () => {
     expect(w.sent()).toEqual([["signals.time_sensitive", ["r1"]]]);
   });
 
-  /** Chat Completions whose first reminder reply streams one delta and then hangs or drops. */
-  const overChat = (after: "hangs" | "drops") => (turnLog: TurnLog) => {
+  /** Chat Completions whose first reminder reply streams one delta and then hangs, drops or ends. */
+  const overChat = (after: "hangs" | "drops" | "ends") => (turnLog: TurnLog) => {
     let first = true;
     return createTestBackendCaller({
       config: CONFIG,
@@ -648,6 +683,7 @@ describe("a requested reminder on /signals", () => {
         if (first) {
           first = false;
           if (after === "drops") throw new Error("connection lost");
+          if (after === "ends") return;
           await new Promise((resolve) => {
             request.signal?.addEventListener("abort", resolve);
           });
@@ -679,6 +715,20 @@ describe("a requested reminder on /signals", () => {
 
     await cut(w);
     await settle();
+    await skip(30_000);
+    expect(reminders(w)).toBe(1);
+  });
+
+  it.each([
+    ["goes quiet", "hangs"],
+    ["ends without completing", "ends"],
+  ] as const)("over Chat Completions, is said once when the reply %s after its words", async (_what, after) => {
+    const w = await open({ caller: overChat(after) });
+    remind("r1");
+    await settle();
+    await vi.advanceTimersByTimeAsync(SPEECH_IDLE_TIMEOUT_MS);
+    expect(w.dispatcher.inFlight()).toBeNull();
+
     await skip(30_000);
     expect(reminders(w)).toBe(1);
   });
