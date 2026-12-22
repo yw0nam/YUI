@@ -195,6 +195,22 @@ it("a marked reply sent sentence by sentence is spoken whole in a Focus", async 
   ]);
 });
 
+it("a token sent before the first sentence marks the sentences that follow it", async () => {
+  const w = await open();
+  w.rest.start("focus_25");
+
+  w.frame("speech", "r1", "[TIME_SENSITIVE]");
+  w.frame("speech", "r1", "It is 3.");
+  w.send("r1", "Time for the call.");
+  await w.settle();
+  await w.playOut();
+
+  expect([w.synthesised, w.bubble()?.buttons]).toEqual([
+    ["It is 3.", "Time for the call."],
+    ["Got it"],
+  ]);
+});
+
 it("the rest of a reply whose start waited for her is not lost in a Focus", async () => {
   const w = await open();
   w.rest.start("focus_25");
