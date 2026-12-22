@@ -1,0 +1,2196 @@
+<!doctype html>
+<html lang="en" data-theme="dawn">
+<head>
+<title>Things to do together (#2725)</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- #2725: a short list of things to do together. Links the app's real stylesheets by relative path
+     and reuses AvatarSample_A renders from ./focus-together-assets/. Open straight from disk. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
+<link rel="stylesheet" href="../../src/ui/message/message-plate.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
+<link rel="stylesheet" href="../../src/ui/commands/command-list.css">
+<link rel="stylesheet" href="../../src/features/character-menu/ui/character-menu.css">
+<link rel="stylesheet" href="../../src/features/artifacts/ui/window/artifact-window.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-stage/settings-stage.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/preset/preset.css">
+<link rel="stylesheet" href="../../src/ui/controls/tabs/rail-tab.css">
+<link rel="stylesheet" href="../../src/ui/controls/row/row.css">
+<link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+:root {
+  --desk-a: oklch(0.88 0.012 240);
+  --desk-b: oklch(0.36 0.03 245);
+  --desk-line: oklch(0.55 0.02 240 / 0.35);
+}
+:root[data-theme="hearth"] {
+  --desk-a: oklch(0.3 0.012 250);
+  --desk-b: oklch(0.84 0.014 230);
+  --desk-line: oklch(0.7 0.02 240 / 0.3);
+}
+html, body {
+  margin: 0;
+  background: var(--yui-panel-bg);
+}
+body {
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 0 20px;
+}
+.m-page {
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 24px 0 56px;
+}
+.m-page h1 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+.m-lede {
+  margin: 0 0 18px;
+  color: var(--yui-text-dim);
+  max-width: 78ch;
+}
+.m-grid {
+  display: grid;
+  grid-template-columns: 880px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.m-grid.is-wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+.m-grid.is-wide .m-side {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  padding-top: 8px;
+  border-top: 1px solid var(--yui-edge);
+}
+.m-grid.is-wide .m-picks {
+  padding-top: 0;
+  border-top: 0;
+}
+@media (max-width: 1220px) {
+  .m-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Desktop stage at 1:1 real size: 400 x 600 character window stays fixed; menu and 420 x 460 companion sheet take the free right side. */
+.m-desk {
+  position: relative;
+  width: 880px;
+  height: 640px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: linear-gradient(100deg, var(--desk-a) 74%, var(--desk-b) 74%);
+}
+.m-desk[hidden],
+.m-settings-wrap[hidden],
+.m-artifact[hidden],
+.m-menu[hidden],
+.m-subbar[hidden] {
+  display: none;
+}
+/* Pet window never moves when the companion sheet opens (artifact-position.ts places the sheet on the roomier side with a 12px gap). */
+.m-win {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  width: 400px;
+  height: 600px;
+  outline: 1px dashed var(--desk-line);
+  font-size: 16px;
+  line-height: normal;
+}
+.m-win canvas {
+  position: absolute;
+  left: 4px;
+  top: 30px;
+  width: 376px;
+  height: 520px;
+  pointer-events: none;
+}
+.m-win .yui-ui {
+  --yui-bubble-max-h: max(144px, var(--yui-bubble-three-lines));
+}
+.m-win .yui-bubble__speech-action button {
+  white-space: nowrap;
+}
+
+/* Character menu anchored beside her right shoulder (20 + 288 = 308px, matching focus-together.html). */
+.m-menu {
+  position: absolute;
+  left: 308px;
+  top: 84px;
+  z-index: 4;
+  font-size: 16px;
+  line-height: normal;
+}
+.m-menu .yui-cmenu__col {
+  position: static;
+  width: max-content;
+}
+
+/* Two-line Character menu routine pill (same material as .yui-cmenu__pill, wraps cleanly). */
+.m-cmenu-item {
+  height: auto;
+  min-height: 44px;
+  max-width: min(308px, calc(var(--yui-fs-body) * 20));
+  padding: 9px 14px 9px 12px;
+  border-radius: 18px;
+  align-items: flex-start;
+  white-space: normal;
+}
+.m-cmenu-item > svg {
+  margin-top: 1px;
+}
+.m-cmenu-item__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.m-cmenu-item__title {
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+  line-height: 1.28;
+  color: inherit;
+}
+.m-cmenu-item__sub {
+  font-size: var(--yui-fs-caption);
+  font-weight: 400;
+  line-height: 1.38;
+  color: var(--yui-text-dim);
+}
+/* Disabled pills: no row opacity; quiet color keeps >= 4.5:1 contrast in both themes. */
+.m-cmenu-item.is-unavailable {
+  color: var(--yui-text-dim);
+  cursor: default;
+}
+.m-cmenu-item.is-unavailable .m-cmenu-item__title {
+  font-weight: 500;
+}
+.m-cmenu-item.is-unavailable::before {
+  display: none;
+}
+.m-cmenu-note {
+  max-width: min(308px, calc(var(--yui-fs-body) * 20));
+  box-sizing: border-box;
+  padding: 9px 13px;
+  border-radius: 16px;
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-panel-bg);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+  pointer-events: auto;
+}
+.m-cmenu-link {
+  color: var(--yui-accent-ink);
+}
+/* Shipped Focus goal field inside Character menu (focus-together.html / character-menu.css). */
+.m-goal {
+  display: flex;
+  align-items: center;
+  width: max(236px, calc(var(--yui-fs-body) * 16));
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--yui-panel-bg);
+  box-shadow: var(--yui-float);
+  pointer-events: auto;
+}
+.m-goal:focus-within {
+  border-color: var(--yui-accent);
+}
+.m-goal input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--yui-text);
+  caret-color: var(--yui-accent-ink);
+  font: 500 var(--yui-fs-body)/1 var(--yui-font);
+}
+.m-goal input::placeholder {
+  color: var(--yui-text-mute);
+  opacity: 1;
+}
+
+/* Variant A (Beside the text input): popover in shipped .yui-cmd-list material.
+   Capped at ~half the 600px window so her head and face stay clear even at 140% text; scrolls inside if needed.
+   Opens/closes with 140ms opacity + 4px rise on --yui-ease, opacity-only under reduced motion, none on keyboard open. */
+.m-todo-btn.is-active {
+  color: var(--yui-accent-ink);
+  background: var(--yui-accent-faint);
+}
+.m-todo-pop {
+  display: flex;
+  flex-direction: column;
+  max-height: 268px;
+  box-sizing: border-box;
+  transform-origin: bottom center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s linear var(--yui-dur-fast);
+}
+.m-todo-pop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s linear 0s;
+}
+.m-todo-pop.is-instant {
+  transition: none !important;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-todo-pop,
+  .m-todo-pop.is-open {
+    transform: none;
+    transition-property: opacity, visibility;
+  }
+}
+.is-still .m-todo-pop,
+.is-still .m-todo-pop.is-open {
+  transform: none !important;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease), visibility 0s linear var(--yui-dur-fast) !important;
+}
+.is-still .m-todo-pop.is-open {
+  transition: opacity var(--yui-dur-fast) var(--yui-ease), visibility 0s linear 0s !important;
+}
+.m-todo-pop .yui-cmd-list__rows {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+.m-todo-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 0;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--yui-text);
+  font: inherit;
+  text-align: left;
+  transition: background-color var(--yui-dur-fast) var(--yui-ease);
+}
+.m-todo-row > svg {
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  flex: none;
+  color: var(--yui-text-dim);
+  stroke-width: 1.5;
+}
+.m-todo-row__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+.m-todo-row__title {
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+  line-height: 1.28;
+  color: var(--yui-text);
+  overflow-wrap: break-word;
+}
+.m-todo-row__sub {
+  font-size: var(--yui-fs-caption);
+  font-weight: 400;
+  line-height: 1.34;
+  color: var(--yui-text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Disabled popover rows: no row opacity; dim ink keeps >= 4.5:1 contrast in both themes. */
+.m-todo-row.is-disabled {
+  cursor: default;
+}
+.m-todo-row.is-disabled .m-todo-row__title {
+  font-weight: 500;
+  color: var(--yui-text-dim);
+}
+.m-todo-row.is-disabled .m-todo-row__sub {
+  color: var(--yui-text-dim);
+  white-space: normal;
+}
+.m-todo-row.is-disabled:hover {
+  background: transparent;
+}
+.m-todo-row:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: -2px;
+}
+.m-todo-banner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 5px 8px 6px;
+  font-size: var(--yui-fs-caption);
+  line-height: 1.38;
+  color: var(--yui-text-dim);
+  border-bottom: 1px solid var(--yui-edge);
+  margin-bottom: 3px;
+}
+.m-todo-banner button {
+  padding: 1px 0;
+  border: 0;
+  background: none;
+  color: var(--yui-accent-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: var(--yui-accent-soft);
+  text-underline-offset: 3px;
+}
+.m-todo-banner button:focus-visible {
+  outline: 2px solid var(--yui-accent-soft);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+.m-todo-foot {
+  flex: none;
+  padding: 4px 8px 2px;
+  margin-top: 3px;
+  border-top: 1px solid var(--yui-edge);
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-dim);
+}
+
+/* Companion sheet beside her pet window: exact 12px gap (20 + 400 + 12 = 432px) at pet.y (top: 20px),
+   420 x 460 inside 8px shadow margin = 436 x 476 (artifact-position.ts). */
+.m-artifact {
+  position: absolute;
+  left: 432px;
+  top: 20px;
+  width: 436px;
+  height: 476px;
+  z-index: 3;
+  font-size: 16px;
+  line-height: normal;
+}
+
+/* Settings window host at exact 1160 x 680 or 880 x 640. */
+.m-settings-wrap {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.m-settings-win {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  width: 1160px;
+  height: 680px;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--yui-panel-bg);
+  box-shadow: var(--yui-float);
+  font-size: 16px;
+  line-height: normal;
+}
+.m-settings-win[data-size="880"] {
+  width: 880px;
+  height: 640px;
+}
+.m-settings-win .yui-settings-stage {
+  position: relative;
+}
+.m-settings-win .m-stage-canvas {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  width: min(360px, 92%);
+  height: calc(var(--yui-stage-spot-h) - 18px);
+  object-fit: contain;
+  pointer-events: none;
+}
+.m-settings-win .yui-settings-panel {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  border-left: 1px solid var(--yui-edge);
+}
+/* Disabled Settings rows: no row opacity; requirement sits once under the description so text is never squeezed. */
+.m-settings-win .yui-row.is-dim .yui-row__label {
+  color: var(--yui-text-dim);
+}
+.m-settings-win .m-row-req {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+  color: var(--yui-text-dim);
+  font-weight: 500;
+}
+.m-settings-win .m-notice-row {
+  padding: 0.75rem 0.875rem;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.5;
+  color: var(--yui-text-dim);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.m-settings-win .yui-search__input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 1.9rem;
+  margin-bottom: 0.5rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-field);
+  color: var(--yui-text);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+}
+.m-settings-win[data-size="880"] .yui-search__input {
+  display: none;
+}
+.m-settings-win[data-size="880"] .yui-settings-stage__foot {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  padding: 0 1rem;
+}
+.m-settings-win[data-size="880"] .yui-settings-stage__name {
+  flex: 0 1 auto;
+  font-size: var(--yui-fs-head);
+}
+.m-settings-win[data-size="880"] .yui-settings-stage__meta::before {
+  content: "· ";
+}
+
+/* Mock-only context strip below the stage (timeline on F1, step switches on F2 menu/F3/F5/F7). */
+.m-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-group-bg);
+  font-size: 12px;
+  color: var(--yui-text-dim);
+}
+.m-subbar__lbl {
+  font-weight: 600;
+  color: var(--yui-text);
+  margin-right: 4px;
+}
+.m-seq__step {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--yui-edge);
+  background: transparent;
+  color: var(--yui-text-dim);
+}
+.m-seq__step.is-now {
+  border-color: var(--yui-accent);
+  background: var(--yui-accent-faint);
+  color: var(--yui-accent-ink);
+  font-weight: 600;
+}
+.m-seq__arrow {
+  color: var(--yui-text-mute);
+}
+.m-subbar button {
+  font: 500 12px/1.2 var(--yui-font);
+  padding: 4px 9px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: transparent;
+  color: var(--yui-text);
+  cursor: pointer;
+}
+.m-subbar button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  border-color: var(--yui-text-mute);
+  font-weight: 600;
+}
+.m-subbar button:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: 2px;
+}
+
+/* Mock controls (reused from focus-together.html). */
+.m-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.m-btn,
+.m-seg button {
+  font: 500 12px/1.25 var(--yui-font);
+  padding: 7px 11px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: transparent;
+  color: var(--yui-text);
+  cursor: pointer;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease);
+}
+.m-btn:active:not(:disabled),
+.m-seg button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.m-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.m-btn:focus-visible,
+.m-seg button:focus-visible,
+.m-list button:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: 2px;
+}
+.m-count {
+  margin-left: auto;
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+.m-cap {
+  margin-top: 14px;
+  min-height: 98px;
+}
+.m-cap h2 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.m-cap p {
+  margin: 0 0 4px;
+  max-width: 78ch;
+  color: var(--yui-text-dim);
+}
+.m-cap .m-note {
+  color: var(--yui-text-mute);
+}
+
+.m-side {
+  display: grid;
+  gap: 18px;
+}
+.m-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1px;
+}
+.m-list button {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--yui-text-dim);
+  font: 500 13px/1.35 var(--yui-font);
+  text-align: left;
+  cursor: pointer;
+}
+.m-list button span {
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+.m-list button[aria-current="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.m-list .m-gap {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--yui-edge);
+}
+.m-picks {
+  display: grid;
+  gap: 13px;
+  padding-top: 16px;
+  border-top: 1px solid var(--yui-edge);
+}
+.m-picks__head {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+.m-pick > span {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: 600;
+}
+.m-pick > span i {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--yui-text-mute);
+}
+.m-pick__why {
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--yui-text-mute);
+}
+.m-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.m-seg button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  border-color: var(--yui-text-mute);
+  font-weight: 600;
+}
+.m-rec-tag {
+  margin-left: 4px;
+  color: var(--yui-accent-ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+.m-dropped {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-group-bg);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--yui-text-dim);
+}
+.m-dropped b {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--yui-text);
+  font-size: 12px;
+}
+.m-toast {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  z-index: 9;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--yui-scrim-strong);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text);
+  font-size: 12px;
+  font-weight: 500;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+.m-toast.is-on {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .m-list button:hover,
+  .m-seg button:hover,
+  .m-btn:not(:disabled):hover,
+  .m-subbar button:hover {
+    background: var(--yui-hover);
+  }
+}
+.is-still *,
+.is-still *::before,
+.is-still *::after {
+  animation: none !important;
+  transition-property: opacity !important;
+}
+.is-still .m-btn:active,
+.is-still .m-seg button:active {
+  transform: none !important;
+}
+</style>
+</head>
+<body>
+<main class="m-page">
+  <h1>Things to do together</h1>
+  <p class="m-lede">#2725. A short list of three things a user can start with her right after connecting: Focus together, Morning briefing, and a reminder five minutes before a meeting. Picking one sends a prepared request; she asks what is missing one question at a time, runs it once as a trial, and lets the user keep or drop it.</p>
+  <div class="m-grid" id="grid">
+    <div>
+      <div class="m-desk" id="desk">
+        <div class="m-toast" id="deskToast" role="status" aria-live="polite"></div>
+        <div class="m-win" id="win">
+          <canvas id="her" width="564" height="780" role="img" aria-label="The character"></canvas>
+          <div class="yui-ui">
+            <div class="yui-bubble" id="bubble" data-look="cloud">
+              <div class="yui-bubble__clearance"><div class="yui-bubble__float"><div class="yui-bubble__frame">
+                <div class="yui-plate" id="plate" data-state="responding">
+                  <span class="yui-plate__face" aria-hidden="true" style="width:20px;height:20px;border-radius:50%;background:oklch(0.8 0.09 20)">&#8203;</span>
+                  <span class="yui-plate__name" id="plateName">Yui</span>
+                  <span class="yui-plate__dot" aria-hidden="true"></span>
+                </div>
+                <div class="yui-bubble__box" id="box">
+                  <div class="yui-bubble__scroll">
+                    <div class="yui-bubble__quote" id="quote" hidden>
+                      <span class="yui-bubble__quote-who" id="quoteWho">You</span>
+                      <span class="yui-bubble__quote-text" id="quoteText"></span>
+                    </div>
+                    <span class="yui-bubble__text" id="text"></span>
+                  </div>
+                  <span class="yui-bubble__speech-action" id="actions" hidden></span>
+                </div>
+              </div></div></div>
+            </div>
+            <form class="yui-input" id="composer">
+              <div class="yui-cmd-list m-todo-pop" id="todoPop" role="menu" aria-hidden="true"></div>
+              <div class="yui-input__row">
+                <button type="button" class="yui-input__btn m-todo-btn" id="todoBtn" hidden aria-haspopup="menu" aria-expanded="false"></button>
+                <button type="button" class="yui-input__btn yui-input__attach" id="attachBtn" aria-label="Attach image">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                </button>
+                <textarea class="yui-input__field" id="composerField" rows="1" placeholder="Say something…" aria-label="Talk to YUI"></textarea>
+                <button type="submit" class="yui-input__btn yui-input__send" id="sendBtn" aria-label="Send">
+                  <svg class="icon-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                  <svg class="icon-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+        <div class="m-menu" id="menu" hidden>
+          <div class="yui-cmenu__col yui-cmenu__col--right" id="menuCol" role="menu"></div>
+        </div>
+        <div class="m-artifact" id="artifactHost" hidden>
+          <div class="yui-artifact-shell">
+            <section class="yui-artifact-window is-entered" id="artifactWin" data-side="right" data-density="compact">
+              <header class="yui-artifact__head">
+                <div class="yui-artifact__title-block">
+                  <h1 class="yui-artifact__title" id="artTitle"></h1>
+                  <div class="yui-artifact__meta" id="artMeta"></div>
+                </div>
+                <div class="yui-artifact__actions">
+                  <button type="button" class="yui-artifact__copy" id="artCopy">
+                    <span class="yui-artifact__copy-icon-wrap" aria-hidden="true">
+                      <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      <svg class="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+                    </span>
+                    <span id="artCopyText">Copy</span>
+                  </button>
+                  <button type="button" class="yui-artifact__close" id="artClose" aria-label="Close">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                  </button>
+                </div>
+              </header>
+              <div class="yui-artifact__body">
+                <div class="yui-artifact__prose" id="artBody"></div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <div class="m-settings-wrap" id="settingsWrap" hidden>
+        <div class="m-settings-win" id="settingsWin" data-size="1160">
+          <div class="m-toast" id="settingsToast" role="status" aria-live="polite"></div>
+          <aside class="yui-settings-stage" id="settingsStage">
+            <canvas class="m-stage-canvas" id="stageHer" width="564" height="780" aria-hidden="true"></canvas>
+            <div class="yui-settings-stage__foot">
+              <div class="yui-settings-stage__row1">
+                <div class="yui-settings-stage__name" id="stageName">Yui</div>
+                <div class="yui-settings-stage__meta" id="stageMeta"></div>
+              </div>
+            </div>
+          </aside>
+          <div class="yui-settings-panel">
+            <div class="yui-quick">
+              <div class="yui-preset">
+                <div class="yui-preset__row">
+                  <div class="yui-chead">
+                    <button type="button" class="yui-chead__item" aria-current="true">
+                      <span aria-hidden="true" style="width:28px;height:28px;border-radius:50%;background:oklch(0.8 0.09 20);display:inline-block"></span>
+                      <span class="yui-chead__text">
+                        <span class="yui-chead__name" id="presetName">Yui</span>
+                        <span class="yui-chead__meta" id="presetMeta"></span>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="yui-quick__cols">
+                <div class="yui-rail">
+                  <input class="yui-search__input" id="settingsSearch" type="search" readonly>
+                  <div class="yui-tabs" id="settingsRail" role="tablist"></div>
+                </div>
+                <div class="yui-quick__body">
+                  <div class="yui-tabpanel" id="settingsBody"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="m-subbar" id="subbar" hidden></div>
+
+      <div class="m-bar">
+        <button class="m-btn" id="prev" type="button">Previous</button>
+        <button class="m-btn" id="next" type="button">Next</button>
+        <button class="m-btn" id="again" type="button">Replay frame</button>
+        <button class="m-btn" id="all" type="button">Play all</button>
+        <span class="m-count" id="count"></span>
+      </div>
+      <div class="m-cap" aria-live="polite">
+        <h2 id="capTitle"></h2>
+        <p id="capSees"></p>
+        <p id="capDoes"></p>
+        <p class="m-note" id="capNote"></p>
+      </div>
+    </div>
+
+    <div class="m-side">
+      <ol class="m-list" id="list"></ol>
+      <div class="m-picks" id="picks"></div>
+    </div>
+  </div>
+</main>
+
+<script>// src/ui/cloud/cloud-frame.ts, bundled so the page opens straight from disk.
+var YuiCloud=(()=>{var E=Object.defineProperty;var R=Object.getOwnPropertyDescriptor;var j=Object.getOwnPropertyNames;var D=Object.prototype.hasOwnProperty;var F=(t,e)=>{for(var r in e)E(t,r,{get:e[r],enumerable:!0})},U=(t,e,r,o)=>{if(e&&typeof e=="object"||typeof e=="function")for(let a of j(e))!D.call(t,a)&&a!==r&&E(t,a,{get:()=>e[a],enumerable:!(o=R(e,a))||o.enumerable});return t};var G=t=>U(E({},"__esModule",{value:!0}),t);var q={};F(q,{mountCloudFrame:()=>W});var $={spacing:34,lift:1.08,corner:46,jitter:.3,seed:7},H=.12,k=1540483477,P=t=>Math.round(t*10)/10;function N(t,e,r){let o=(t^Math.imul(e+1,2654435769))>>>0;return o=Math.imul(o,1664525)+1013904223>>>0,(o/4294967296*2-1)*r}function z(t,e,r,o,a){let n=Math.max(0,Math.min(a,r/2,o/2)),u=[],m=(l,p,b,c)=>{let i=Math.max(1,Math.ceil(Math.hypot(b-l,c-p)/2));for(let s=0;s<i;s++)u.push([l+(b-l)*s/i,p+(c-p)*s/i])},d=(l,p,b)=>{let c=Math.max(2,Math.ceil(n*Math.PI/4));for(let i=0;i<c;i++){let s=b+Math.PI/2*i/c;u.push([l+n*Math.cos(s),p+n*Math.sin(s)])}};return m(t+n,e,t+r-n,e),d(t+r-n,e+n,-Math.PI/2),m(t+r,e+n,t+r,e+o-n),d(t+r-n,e+o-n,0),m(t+r-n,e+o,t+n,e+o),d(t+n,e+o-n,Math.PI/2),m(t,e+o-n,t,e+n),d(t+n,e+n,Math.PI),u}function V(t){let e=[0];for(let a=1;a<=t.length;a++){let n=t[a%t.length],u=t[a-1];e.push(e[a-1]+Math.hypot(n[0]-u[0],n[1]-u[1]))}let r=e[e.length-1];return{length:r,at:a=>{let n=(a%r+r)%r,u=1;for(;e[u]<n;)u++;let m=(n-e[u-1])/(e[u]-e[u-1]||1),d=t[u-1],l=t[u%t.length];return[d[0]+(l[0]-d[0])*m,d[1]+(l[1]-d[1])*m]}}}function x(t,e,r={}){let{x:o=0,y:a=0,spacing:n=$.spacing,lift:u=$.lift,corner:m=$.corner,jitter:d=$.jitter,seed:l=$.seed}=r,p=n/2,b=p*u,c=Math.min(b-Math.sqrt(b*b-p*p),t/2-1,e/2-1);if(!(c>0))return"";let{length:i,at:s}=V(z(o+c,a+c,t-2*c,e-2*c,m)),h=[],v=0;for(;v<i-n*.5;){let A=n*(1+N(l,h.length,d));h.push(A),v+=A}if(h.length===0)return"";let _=0,g=h.map(A=>{let y=s(_);return _+=A,y}),f=`M${P(g[0][0])} ${P(g[0][1])}`;return g.forEach((A,y)=>{let O=g[(y+1)%g.length],L=Math.hypot(O[0]-A[0],O[1]-A[1]),S=Math.max(L/2+.01,L/2*u*(1+N(l^k,y,H)));f+=`A${P(S)} ${P(S)} 0 0 1 ${P(O[0])} ${P(O[1])}`}),`${f}Z`}var I="http://www.w3.org/2000/svg",T=[{dx:4,dy:-14,r:7},{dx:16,dy:-32,r:4.5}],w=.7;function C(t){let e=document.createElementNS(I,"path");return e.setAttribute("class",t),e}function W(t,{tail:e=!0,...r}={}){let o=document.createElementNS(I,"svg");o.classList.add("yui-cloud"),o.setAttribute("aria-hidden","true");let a=C("yui-cloud__shape"),n=document.createElementNS(I,"svg");n.classList.add("yui-cloud-glow"),n.setAttribute("aria-hidden","true");let u=C("yui-cloud__line");n.append(u);let m=document.createElementNS(I,"g");m.classList.add("yui-cloud__tail");let d=T.map(()=>C("yui-cloud__puff"));m.append(...d),o.append(a),e&&o.append(m),t.prepend(o,n);let l="right";T.forEach(({dx:c,dy:i,r:s},h)=>{d[h].setAttribute("d",x(s*2,s*2,{x:c-s,y:i-s,spacing:Math.max(5,s*.9),lift:1.05,corner:s,jitter:.2,seed:Math.round(s*13)}))});function p(){let c=t.offsetWidth,i=t.offsetHeight;if(!c||!i)return;let s=c+48,h=i+48;for(let f of[o,n])f.setAttribute("viewBox",`0 0 ${s} ${h}`),f.style.left=`${-24}px`,f.style.top=`${-24}px`,f.style.width=`${s}px`,f.style.height=`${h}px`;let v=x(c,i,{...r,x:24,y:24});a.setAttribute("d",v),u.setAttribute("d",v);let _=l==="left"?1-w:w,g=l==="left"?" scale(-1 1)":"";m.setAttribute("transform",`translate(${24+c*_} ${24})${g}`)}let b=typeof ResizeObserver=="function"?new ResizeObserver(p):null;return b?.observe(t),p(),{setTail(c){if(c!==l){l=c,p();for(let i of d)for(let s of i.getAnimations?.()??[])s.cancel(),s.play()}},dispose(){b?.disconnect(),o.remove(),n.remove()}}}return G(q);})();</script>
+<script>
+const $ = (id) => document.getElementById(id);
+const svgIcon = (p, cls = "") =>
+  `<svg${cls ? ` class="${cls}"` : ""} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+
+const G = {
+  list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+  focus: '<circle cx="12" cy="13" r="7"/><path d="M12 13V9.5M10 3.5h4"/>',
+  play: '<path d="M8 5.5v13l10-6.5z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  bell: '<path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4.5 1.8 6 1.8 6H4.7s1.8-1.5 1.8-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
+  back: '<path d="M14.5 6.5 9 12l5.5 5.5"/>',
+  chev: '<path d="M9.5 6.5 15 12l-5.5 5.5"/>',
+  threads: '<path d="M5 6.5h14M5 12h10M5 17.5h12"/>',
+  unified: '<path d="M3.8 5h9.7v7H8l-3 2.5V12H3.8z"/><path d="M16.5 9h3.7v7H19v2.5L16 16h-5.5v-1.8"/>',
+  terminal: '<path d="m6 9 3.5 3L6 15M11.5 15H18"/><rect x="3.5" y="5" width="17" height="14" rx="2"/>',
+  reset: '<path d="M5.2 12a6.8 6.8 0 1 0 2-4.8"/><path d="M5 4.5v3.7h3.7"/>',
+  quit: '<path d="M12 3v9"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>',
+  conn: '<path d="M9 7.5V4M15 7.5V4M12 16.5V20"/><path d="M7 7.5h10v4a5 5 0 0 1-10 0v-4Z"/>',
+  persona: '<path d="M4 6.8A2.3 2.3 0 0 1 6.3 4.5h11.4A2.3 2.3 0 0 1 20 6.8v6.4a2.3 2.3 0 0 1-2.3 2.3H10l-4.3 3.3v-3.3H6.3A2.3 2.3 0 0 1 4 13.2V6.8Z"/>',
+  together: '<circle cx="9" cy="8.5" r="2.8"/><path d="M3.5 18.5c.9-2.9 3-4.3 5.5-4.3s4.6 1.4 5.5 4.3"/><path d="M15.5 6.2a2.8 2.8 0 0 1 0 5.4M17.2 14.4c1.6.6 2.7 1.9 3.3 4.1"/>',
+  react: '<path d="M13 3 5.5 13h4.7l-1 8L18 11h-4.7l1-8Z"/>',
+  general: '<line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="8" cy="6" r="1.7"/><circle cx="16" cy="12" r="1.7"/><circle cx="10" cy="18" r="1.7"/>',
+};
+
+// All existing app strings match src/ui/i18n/{en,ja,ko}.ts verbatim.
+// New strings avoid engineering jargon (no "turn", "backend", "delegation", "artifact", no em dashes).
+const I18N = {
+  en: {
+    you: "You",
+    yui: "Yui",
+    placeholder: "Say something…",
+    more: "More",
+    back: "Back",
+    settings: "Settings",
+    searchPh: "Search settings",
+    groupChar: "Yui",
+    groupApp: "Every character",
+    scopeEvery: "Applies to every character",
+    tabs: { conn: "Connection", persona: "Persona", together: "Together", react: "Proactive", general: "General" },
+    stageConnected: "On the desktop",
+    stagePlain: "Chat model connected",
+    stageNone: "Not connected yet",
+    threads: "Threads",
+    unified: "Unified chat",
+    terminal: "Terminal",
+    reset: "Reset chat",
+    quit: "Quit",
+    focus25: "Focus 25 min",
+    focus50: "Focus 50 min",
+    focusGoalPh: "What are you working on?",
+    focusStart25: "Start, 25 min",
+    focusStart50: "Start, 50 min",
+    connectAgent: "Connect an agent",
+    openConn: "Settings › Connection",
+    connToast: "Opened Settings › Connection",
+    artAttr: "Yui · Read-only",
+    artKind: "Markdown",
+    artCopy: "Copy",
+    artCopied: "Copied",
+    artClose: "Close",
+    artLines: "14 lines",
+    names: { a: "Things to do", b: "Daily help", c: "Try together" },
+    // Pick 3 A & B use the exact same sentence (no parentheses; matches hint.first_run shortcut wording).
+    pointerAB: {
+      input: (name) => `Press ⌥Space and open ${name} beside the input box.`,
+      menu: (name) => `Right-click me › More › ${name} to try something together.`,
+      settings: (name) => `Open Settings › ${name} to try something together.`,
+    },
+    pointerC: {
+      input: (name) => `Right-click me for controls · press ⌥Space to talk or open ${name}.`,
+      menu: (name) => `Right-click me for controls · press ⌥Space to talk · More › ${name}.`,
+      settings: (name) => `Right-click me for controls · press ⌥Space to talk · Settings › ${name}.`,
+    },
+    openAction: "Open",
+    dismissAction: "Later",
+    seqSteps: {
+      a: ["First conversation", "Controls hint", "Pointer line (once)", "Next start: Start at login?"],
+      b: ["First conversation", "Controls hint", "Start at login?", "Pointer line (once)"],
+      c: ["First conversation", "Controls hint + pointer (once)", "Start at login?"],
+    },
+    seqActiveIdx: { a: 2, b: 3, c: 1 },
+    items: [
+      {
+        id: "focus",
+        icon: "focus",
+        title: "Focus together",
+        sub: "Work quietly together for 25 or 50 min.",
+        cta: "Start",
+        needsTools: false,
+        needsAgent: false,
+        request: "",
+      },
+      {
+        id: "briefing",
+        icon: "sun",
+        title: "Morning briefing",
+        sub: "Morning summary with a full list.",
+        cta: "Set up",
+        needsTools: true,
+        needsAgent: true,
+        request: "Set up a morning briefing for me.",
+      },
+      {
+        id: "meeting",
+        icon: "bell",
+        title: "A reminder 5 min before a meeting",
+        sub: "Spoken nudge 5 min before meetings.",
+        cta: "Set up",
+        needsTools: true,
+        needsAgent: true,
+        request: "Remind me 5 min before each meeting.",
+      },
+    ],
+    listNote: "Pick one and she walks you through setup in conversation, one question at a time, then runs it once.",
+    popFooter: "Pick one to start",
+    pickedQuote: "Set up a morning briefing for me.",
+    askQ1: "What should the briefing cover first: calendar, mail, or pull requests?",
+    askA1: "Today's calendar and open PRs.",
+    askQ2: "What time on weekdays?",
+    askA2: "Around 8:30.",
+    trialSpeech: "Two meetings before noon and two PRs to review. The full list is next to me.",
+    artTitle: "Morning briefing · Dec 22",
+    artBody: `
+      <h2>1. Today's calendar</h2>
+      <ul>
+        <li><strong>10:00</strong> Design review (30 min) · <button type="button" class="yui-artifact__ext-link">Open event</button></li>
+        <li><strong>11:30</strong> Weekly sync with Mina (45 min)</li>
+      </ul>
+      <h2>2. Pull requests waiting on you</h2>
+      <ul>
+        <li><button type="button" class="yui-artifact__ext-link">PR #2718</button>: Focus timer break wording</li>
+        <li><button type="button" class="yui-artifact__ext-link">PR #2724</button>: Morning briefing skill check</li>
+      </ul>
+      <h2>3. Afternoon window</h2>
+      <p>Your calendar is clear from <code>13:30</code> to <code>16:00</code> if you want a Focus block.</p>
+    `,
+    keepLine: "Want me to keep this running every weekday at 8:30, or should we drop it?",
+    keepDraft: "Keep it for 8:30 on weekdays.",
+    keptQuote: "Keep it for 8:30 on weekdays.",
+    keptReply: "Got it. I'll have it ready every weekday at 8:30.",
+    droppedQuote: "Let's drop it for now.",
+    droppedReply: "Okay, dropped. Pick it again anytime.",
+    missingSpeech: "I can't see your calendar yet. Connect one to your agent, then ask me again.",
+    plainState: "Using a chat model without tools.",
+    plainNeed: "Needs an agent with tools",
+    noConnState: "Not connected yet.",
+    noConnNeed: "Connect an agent first",
+  },
+  ja: {
+    you: "自分",
+    yui: "ユイ",
+    placeholder: "話しかけてみて…",
+    more: "その他",
+    back: "戻る",
+    settings: "設定",
+    searchPh: "設定を検索",
+    groupChar: "ユイ",
+    groupApp: "すべてのキャラクター",
+    scopeEvery: "すべてのキャラクターに適用",
+    tabs: { conn: "接続", persona: "ペルソナ", together: "みんなで", react: "話しかけ", general: "一般" },
+    stageConnected: "デスクトップに表示中",
+    stagePlain: "チャットモデルに接続中",
+    stageNone: "まだ接続していません",
+    threads: "スレッド",
+    unified: "統合チャット",
+    terminal: "ターミナル",
+    reset: "会話リセット",
+    quit: "終了",
+    focus25: "集中 25分",
+    focus50: "集中 50分",
+    focusGoalPh: "何に取り組みますか？",
+    focusStart25: "25分で開始",
+    focusStart50: "50分で開始",
+    connectAgent: "エージェントをつなぐ",
+    openConn: "設定 › 接続",
+    connToast: "設定 › 接続を開きました",
+    artAttr: "Yui · 読み取り専用",
+    artKind: "Markdown",
+    artCopy: "コピー",
+    artCopied: "コピーしました",
+    artClose: "閉じる",
+    artLines: "14行",
+    names: { a: "いっしょにやること", b: "毎日のこと", c: "試してみる" },
+    pointerAB: {
+      input: (name) => `⌥Spaceを押して、入力欄の横の「${name}」から試せます。`,
+      menu: (name) => `右クリック › その他 › ${name} から一緒に試せます。`,
+      settings: (name) => `設定 › ${name} から一緒に試せます。`,
+    },
+    pointerC: {
+      input: (name) => `右クリックでコントロール · ⌥Spaceで話すか「${name}」を開けます。`,
+      menu: (name) => `右クリックでコントロール · ⌥Spaceで話しかけてね · その他 › ${name}`,
+      settings: (name) => `右クリックでコントロール · ⌥Spaceで話しかけてね · 設定 › ${name}`,
+    },
+    openAction: "開く",
+    dismissAction: "あとで",
+    seqSteps: {
+      a: ["はじめての会話", "操作の案内", "この案内（1回）", "次回起動: ログイン時に起動？"],
+      b: ["はじめての会話", "操作の案内", "ログイン時に起動？", "この案内（1回）"],
+      c: ["はじめての会話", "操作の案内＋この案内（1回）", "ログイン時に起動？"],
+    },
+    seqActiveIdx: { a: 2, b: 3, c: 1 },
+    items: [
+      {
+        id: "focus",
+        icon: "focus",
+        title: "いっしょに集中",
+        sub: "25分または50分、隣で静かに作業します。",
+        cta: "始める",
+        needsTools: false,
+        needsAgent: false,
+        request: "",
+      },
+      {
+        id: "briefing",
+        icon: "sun",
+        title: "朝のブリーフィング",
+        sub: "朝の要点を話し、一覧を隣に出します。",
+        cta: "設定する",
+        needsTools: true,
+        needsAgent: true,
+        request: "朝のブリーフィングを設定して。",
+      },
+      {
+        id: "meeting",
+        icon: "bell",
+        title: "会議の5分前にリマインド",
+        sub: "会議の5分前に声でお知らせします。",
+        cta: "設定する",
+        needsTools: true,
+        needsAgent: true,
+        request: "会議の5分前に知らせて。",
+      },
+    ],
+    listNote: "選ぶと会話で一つずつ聞きながら設定して、最後に一度試してみます。",
+    popFooter: "選んで始めましょう",
+    pickedQuote: "朝のブリーフィングを設定して。",
+    askQ1: "ブリーフィングにまず入れたいのはどれ？ 予定、メール、それともPR？",
+    askA1: "今日の予定と開いているPR。",
+    askQ2: "平日の何時ごろに用意しようか？",
+    askA2: "8時半ごろ。",
+    trialSpeech: "午前に会議が2件、レビュー待ちのPRが2件あるよ。詳しくは隣に出したね。",
+    artTitle: "朝のブリーフィング · 12月22日",
+    artBody: `
+      <h2>1. 今日の予定</h2>
+      <ul>
+        <li><strong>10:00</strong> デザインレビュー（30分） · <button type="button" class="yui-artifact__ext-link">予定を開く</button></li>
+        <li><strong>11:30</strong> ミナと週次ミーティング（45分）</li>
+      </ul>
+      <h2>2. レビュー待ちの PR</h2>
+      <ul>
+        <li><button type="button" class="yui-artifact__ext-link">PR #2718</button>: 集中タイマー休憩文言</li>
+        <li><button type="button" class="yui-artifact__ext-link">PR #2724</button>: 朝のブリーフィング確認</li>
+      </ul>
+      <h2>3. 午後の空き時間</h2>
+      <p><code>13:30</code>から<code>16:00</code>まで予定が空いています。集中ブロックに使えます。</p>
+    `,
+    keepLine: "この内容で平日の8時半に続ける？ それともやめておく？",
+    keepDraft: "平日の8時半で続けて。",
+    keptQuote: "平日の8時半で続けて。",
+    keptReply: "わかった。平日の8時半に用意しておくね。",
+    droppedQuote: "今回はやめておくね。",
+    droppedReply: "わかった、やめておくね。気が変わったらまた選んで。",
+    missingSpeech: "まだカレンダーを見られないよ。エージェントにつないでから、また声をかけてね。",
+    plainState: "ツールなしのチャットモデルに接続中です。",
+    plainNeed: "ツール付きエージェントが必要",
+    noConnState: "まだ接続していません。",
+    noConnNeed: "先にエージェントをつないでください",
+  },
+  ko: {
+    you: "나",
+    yui: "유이",
+    placeholder: "말 걸기…",
+    more: "더보기",
+    back: "뒤로",
+    settings: "설정",
+    searchPh: "설정 검색",
+    groupChar: "유이",
+    groupApp: "모든 캐릭터",
+    scopeEvery: "모든 캐릭터에 적용",
+    tabs: { conn: "연결", persona: "페르소나", together: "함께", react: "말걸기", general: "일반" },
+    stageConnected: "데스크톱에 있음",
+    stagePlain: "채팅 모델 연결됨",
+    stageNone: "아직 연결되지 않았어요.",
+    threads: "스레드",
+    unified: "통합 채팅창",
+    terminal: "터미널",
+    reset: "대화 초기화",
+    quit: "종료",
+    focus25: "집중 25분",
+    focus50: "집중 50분",
+    focusGoalPh: "지금 무엇을 하고 있나요?",
+    focusStart25: "25분 집중 시작",
+    focusStart50: "50분 집중 시작",
+    connectAgent: "에이전트 연결하기",
+    openConn: "설정 › 연결",
+    connToast: "설정 › 연결을 열었어요",
+    artAttr: "Yui · 읽기 전용",
+    artKind: "마크다운",
+    artCopy: "복사",
+    artCopied: "복사됨",
+    artClose: "닫기",
+    artLines: "14줄",
+    names: { a: "함께 할 일", b: "매일 도움받기", c: "함께 해보기" },
+    pointerAB: {
+      input: (name) => `⌥Space를 눌러 입력창 옆 '${name}'에서 시작할 수 있어요.`,
+      menu: (name) => `우클릭 › 더보기 › ${name}에서 함께 시작할 수 있어요.`,
+      settings: (name) => `설정 › ${name}에서 함께 시작할 수 있어요.`,
+    },
+    pointerC: {
+      input: (name) => `우클릭하면 컨트롤이 열려요 · ⌥Space로 말 걸거나 '${name}'을 열 수 있어요.`,
+      menu: (name) => `우클릭하면 컨트롤이 열려요 · ⌥Space로 말 걸 수 있어요 · 더보기 › ${name}`,
+      settings: (name) => `우클릭하면 컨트롤이 열려요 · ⌥Space로 말 걸 수 있어요 · 설정 › ${name}`,
+    },
+    openAction: "열기",
+    dismissAction: "나중에",
+    seqSteps: {
+      a: ["첫 대화", "조작 안내", "이 안내 (1회)", "다음 실행: 로그인 시 시작?"],
+      b: ["첫 대화", "조작 안내", "로그인 시 시작?", "이 안내 (1회)"],
+      c: ["첫 대화", "조작 안내 + 이 안내 (1회)", "로그인 시 시작?"],
+    },
+    seqActiveIdx: { a: 2, b: 3, c: 1 },
+    items: [
+      {
+        id: "focus",
+        icon: "focus",
+        title: "함께 집중하기",
+        sub: "25분이나 50분, 나란히 조용히 작업해요.",
+        cta: "시작",
+        needsTools: false,
+        needsAgent: false,
+        request: "",
+      },
+      {
+        id: "briefing",
+        icon: "sun",
+        title: "아침 브리핑",
+        sub: "아침 요약을 말하고 전체 목록을 옆에 띄워요.",
+        cta: "설정하기",
+        needsTools: true,
+        needsAgent: true,
+        request: "아침 브리핑을 설정해 줘.",
+      },
+      {
+        id: "meeting",
+        icon: "bell",
+        title: "회의 5분 전 알림",
+        sub: "회의 5분 전에 목소리로 알려줘요.",
+        cta: "설정하기",
+        needsTools: true,
+        needsAgent: true,
+        request: "회의 5분 전에 알려줘.",
+      },
+    ],
+    listNote: "하나를 고르면 대화로 한 가지씩 물어보며 설정하고, 마지막에 한 번 시험 실행해 줘요.",
+    popFooter: "하나를 골라 시작해요",
+    pickedQuote: "아침 브리핑을 설정해 줘.",
+    askQ1: "브리핑에 먼저 넣을 건 뭘까요? 일정, 메일, 아니면 열려 있는 PR?",
+    askA1: "오늘 일정이랑 열려 있는 PR.",
+    askQ2: "평일 몇 시쯤 준비해 둘까요?",
+    askA2: "8시 반쯤.",
+    trialSpeech: "오전 회의 2건, 리뷰 대기 PR 2건이에요. 전체 목록은 옆에 띄웠어요.",
+    artTitle: "아침 브리핑 · 12월 22일",
+    artBody: `
+      <h2>1. 오늘 일정</h2>
+      <ul>
+        <li><strong>10:00</strong> 디자인 리뷰 (30분) · <button type="button" class="yui-artifact__ext-link">일정 열기</button></li>
+        <li><strong>11:30</strong> 미나와 주간 싱크 (45분)</li>
+      </ul>
+      <h2>2. 리뷰 대기 중인 PR</h2>
+      <ul>
+        <li><button type="button" class="yui-artifact__ext-link">PR #2718</button>: 집중 타이머 휴식 문구</li>
+        <li><button type="button" class="yui-artifact__ext-link">PR #2724</button>: 아침 브리핑 확인</li>
+      </ul>
+      <h2>3. 오후 빈 시간</h2>
+      <p><code>13:30</code>부터 <code>16:00</code>까지 일정이 비어 있어 집중 블록으로 쓰기 좋아요.</p>
+    `,
+    keepLine: "이대로 평일 8시 반마다 계속할까요, 아니면 취소할까요?",
+    keepDraft: "평일 8시 반으로 계속해 줘.",
+    keptQuote: "평일 8시 반으로 계속해 줘.",
+    keptReply: "알겠어요. 평일 8시 반마다 준비해 둘게요.",
+    droppedQuote: "지금은 취소할게.",
+    droppedReply: "알겠어요, 취소할게요. 나중에 필요하면 다시 골라 주세요.",
+    missingSpeech: "아직 캘린더를 볼 수 없어요. 에이전트에 연결한 뒤 다시 말해 주세요.",
+    plainState: "도구가 없는 채팅 모델에 연결되어 있어요.",
+    plainNeed: "도구가 있는 에이전트 필요",
+    noConnState: "아직 연결되지 않았어요.",
+    noConnNeed: "먼저 에이전트를 연결해 주세요",
+  },
+};
+
+const OPEN_PICKS = [
+  {
+    key: "place",
+    title: "1. Where the list lives",
+    where: "frames 1, 2, 9, 10",
+    rec: "input",
+    why: "Recommended (A): 1 click once the input is open (hotkey + 2 to pick), keeps the Character menu short, and fits one-line purposes without leaving the desktop. B takes 3 clicks to open (4 to pick); C takes 3 clicks to open (4 to pick) and leaves the desktop.",
+    options: [
+      ["input", "A  Beside text input (1+1 clicks)"],
+      ["menu", "B  Character menu › More (3+1 clicks)"],
+      ["settings", "C  Page in Settings (3+1 clicks)"],
+    ],
+  },
+  {
+    key: "name",
+    title: "2. Its name",
+    where: "frames 1, 2, 9, 10",
+    rec: "a",
+    why: "Recommended (A): Things to do / いっしょにやること / 함께 할 일. Plain everyday words across en, ja, and ko; fits a menu pill and rail tab at 140% without colliding with Settings › Together or Help › What she can do.",
+    options: [
+      ["a", () => `A  ${L().names.a}`],
+      ["b", () => `B  ${L().names.b}`],
+      ["c", () => `C  ${L().names.c}`],
+    ],
+  },
+  {
+    key: "pointer",
+    title: "3. Pointer line & order with Start at login",
+    where: "frame 1",
+    rec: "a",
+    why: "Recommended (A): A and B share the exact same sentence; A defers Start at login to the next start so two notices never stack. C folds the pointer into the controls hint.",
+    options: [
+      ["a", "A  Pointer first; login next start"],
+      ["b", "B  Login first; pointer after"],
+      ["c", "C  Folded into controls hint"],
+    ],
+  },
+];
+
+const VIEW_CONTROLS = [
+  { key: "theme", title: "Theme", options: [["dawn", "Dawn"], ["hearth", "Hearth"]] },
+  { key: "size", title: "Text", options: [["1", "100%"], ["1.4", "140%"]] },
+  { key: "lang", title: "Language", options: [["en", "EN"], ["ja", "JA"], ["ko", "KO"]] },
+  { key: "motion", title: "Motion", options: [["full", "Full"], ["reduced", "Reduced"]] },
+  { key: "sw", title: "Settings window", where: "when Pick 1 = C", options: [["1160", "1160 × 680"], ["880", "880 × 640"]] },
+];
+
+const S = {
+  place: "input",
+  name: "a",
+  pointer: "a",
+  theme: "dawn",
+  size: "1",
+  lang: "en",
+  motion: matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduced" : "full",
+  sw: "1160",
+  menuStep: "list",   // "more" | "list" on list frames when Pick 1 = menu
+  focusStep: "pick",  // "pick" | "goal" on Frame 3 (Focus together start)
+  focusLen: 25,       // 25 | 50
+  qStep: 1,           // 1 | 2 on Frame 5 (two questions, one at a time)
+  keepEnd: "ask",     // "ask" | "kept" | "dropped" on Frame 7 (Keep it or drop it)
+  popOpen: false,     // Live toggle state for the input list popover
+  popInstant: false,  // True when opened by keyboard (no animation)
+  pendingItem: null,  // Item picked into composer before Enter sends
+};
+
+// Reused standing sheets from focus-together-assets/ (480 x 780 frames in a 6-col grid, no chair).
+const N = { stand: 14, standtalk: 16 };
+const images = {};
+const load = (s) => (images[s] ??= Object.assign(new Image(), { src: `focus-together-assets/${s}.webp` }));
+const B = {
+  stand: { s: "stand", m: "pp", fps: 7 },
+  standtalk: { s: "standtalk", m: "pp", fps: 9 },
+};
+
+const L = () => I18N[S.lang];
+const listName = () => L().names[S.name];
+const isListFrame = (idx) => idx === 1 || idx === 8 || idx === 9;
+const listModeOf = (idx) => (idx === 8 ? "plain" : idx === 9 ? "none" : "ready");
+
+function pointerText() {
+  const l = L(), n = listName();
+  return S.pointer === "c" ? l.pointerC[S.place](n) : l.pointerAB[S.place](n);
+}
+
+const FRAMES = [
+  {
+    t: "The pointer line",
+    sees: () => S.pointer === "c"
+      ? "The controls hint after the first conversation folds in where the list lives; Start at login still waits until it closes."
+      : S.pointer === "a"
+        ? "After the controls hint leaves, one quiet line tells where the list is even with no input box on screen. Start at login waits until the next launch."
+        : "After Start at login finishes and leaves, the same quiet line tells where the list is.",
+    does: "Opens the list now, or uses the shortcut or menu named.",
+    note: "Shown once per device. A and B use the exact same sentence (no parentheses; matches hint.first_run shortcut wording). She never suggests items on her own.",
+    beats: () => [{
+      ...B.stand,
+      ui: {
+        line: pointerText(),
+        actions: [[L().openAction, "2"], [L().dismissAction, "stay"]],
+        subbar: "seq",
+      },
+    }],
+  },
+  {
+    t: "The list open",
+    sees: () => S.place === "input"
+      ? "Beside the text input, a quiet list icon opens the three items above the field with one-line purposes, staying clear of her face even at 140% text."
+      : S.place === "menu"
+        ? "Inside Character menu › More, opening the list replaces the column in place with the three items. Use the mock toggle below to inspect its spot inside More."
+        : `A page in Settings (${S.sw === "1160" ? "1160 × 680" : "880 × 640"}) shows the three items in a standard group with Start / Set up actions.`,
+    does: "Picks Focus together (jumps to length pick) or Morning briefing (fills the input and focuses it; press Enter to send).",
+    note: () => S.place === "input"
+      ? "1 click once input is open (hotkey + 2 to pick). Requirements show only when unmet. Toggle the list button, press Escape, click outside, or use Arrow keys."
+      : S.place === "menu"
+        ? "3 clicks to open (right-click › More › list), 4 to pick. No mock cue drawn on the pills themselves."
+        : "3 clicks to open (right-click › Settings › tab), 4 to pick. Leaves the desktop.",
+    beats: () => [{ ...B.stand, ui: { listMode: "ready", popDefault: true, subbar: S.place === "menu" ? "menu" : null } }],
+  },
+  {
+    t: "Focus together: length pick",
+    sees: () => S.focusStep === "pick"
+      ? "Picking Focus together leads straight to the shipped Focus length pick (Focus 25 min / Focus 50 min), matching Character menu › Rest."
+      : `Picking ${S.focusLen} min switches the column to the shipped goal line (What are you working on?) and Start, ${S.focusLen} min.`,
+    does: () => S.focusStep === "pick" ? "Picks Focus 25 min or Focus 50 min." : "Types an optional goal line or starts immediately.",
+    note: "Focus writes directly to local restSettings (no agent needed), so it stays enabled in both plain-model and not-connected frames.",
+    beats: () => [{ ...B.stand, ui: { focusMenu: true, subbar: "focus" } }],
+  },
+  {
+    t: "An item picked",
+    sees: "Picking Morning briefing sends a short prepared request that reads whole. Only shipped running-state surfaces show: the quoted request with the thinking plate dot and the dimmed composer with Stop.",
+    does: "Waits while her agent checks what it can reach.",
+    note: "No invented status icon or text above her head. YUI adds no calendar, mail, or scheduler code.",
+    beats: () => [{
+      ...B.stand,
+      ui: {
+        quote: L().pickedQuote,
+        thinking: true,
+        composer: true,
+        running: true,
+      },
+    }],
+  },
+  {
+    t: "She asks what is missing",
+    sees: () => S.qStep === 1
+      ? "Question 1 of 2: she asks what the briefing should cover first. The user answers only that question."
+      : "Question 2 of 2: after hearing the topics, she asks what time on weekdays to have it ready.",
+    does: () => S.qStep === 1 ? "Answers the topics and presses Enter for her next question." : "Answers the time and presses Enter for the trial run.",
+    note: "One question at a time in normal conversation, never a multi-field form. Toggle Q1 / Q2 below or press Enter in the input box.",
+    beats: () => [
+      {
+        ...B.standtalk,
+        ms: 3200,
+        ui: {
+          quote: S.qStep === 2 ? L().askA1 : null,
+          line: S.qStep === 1 ? L().askQ1 : L().askQ2,
+          speaking: true,
+          composer: true,
+          draft: S.qStep === 1 ? L().askA1 : L().askA2,
+          subbar: "qstep",
+        },
+      },
+      { ...B.stand, ui: { speaking: false } },
+    ],
+  },
+  {
+    t: "The trial run",
+    sees: "She stays in place while the read-only companion sheet opens on the free right side (12 px gap, 420 × 460). She speaks the short summary and names the full list beside her.",
+    does: "Hears the summary and scans or copies the full list.",
+    note: "Matches artifact-position.ts (lines 17, 46–66) and artifact-window.ts: the pet window never moves; the sheet takes the roomier side.",
+    beats: () => [
+      { ...B.standtalk, ms: 4200, ui: { line: L().trialSpeech, speaking: true, artifact: true } },
+      { ...B.stand, ui: { speaking: false, artifact: true } },
+    ],
+  },
+  {
+    t: "Keep it or drop it",
+    sees: () => S.keepEnd === "ask"
+      ? "The briefing sheet stays open beside her while she asks whether to keep it running every weekday or drop it."
+      : S.keepEnd === "kept"
+        ? "Kept ending: the user says to keep it, and she confirms the weekday 8:30 schedule."
+        : "Dropped ending: the user says to drop it, and she confirms nothing was scheduled.",
+    does: "Says to keep it or drop it. Switch between Asking, Kept, and Dropped below.",
+    note: "Pick 4 (after setup): items in the list stay unchanged because YUI has no scheduler store or wire state and cannot honestly know whether a schedule is still active.",
+    beats: () => {
+      if (S.keepEnd === "kept") {
+        return [
+          { ...B.standtalk, ms: 3000, ui: { quote: L().keptQuote, line: L().keptReply, speaking: true, artifact: true, subbar: "keep" } },
+          { ...B.stand, ui: { speaking: false, artifact: true } },
+        ];
+      }
+      if (S.keepEnd === "dropped") {
+        return [
+          { ...B.standtalk, ms: 3000, ui: { quote: L().droppedQuote, line: L().droppedReply, speaking: true, artifact: true, subbar: "keep" } },
+          { ...B.stand, ui: { speaking: false, artifact: true } },
+        ];
+      }
+      return [
+        { ...B.standtalk, ms: 3200, ui: { line: L().keepLine, speaking: true, composer: true, draft: L().keepDraft, artifact: true, subbar: "keep" } },
+        { ...B.stand, ui: { speaking: false, artifact: true } },
+      ];
+    },
+  },
+  {
+    t: "Failure: a missing tool",
+    gap: true,
+    sees: "The user picked Meeting reminder, and her agent cannot reach a calendar. Her reply alone names what to connect and what to do next, with no client-invented action button.",
+    does: "Connects a calendar tool to the agent, then asks her again.",
+    note: "The client cannot detect that a conversational reply is a failure, so no action link is added to the bubble.",
+    beats: () => [
+      { ...B.standtalk, ms: 3800, ui: { line: L().missingSpeech, speaking: true } },
+      { ...B.stand, ui: { speaking: false } },
+    ],
+  },
+  {
+    t: "Failure: plain model without tools",
+    sees: "Connected to a chat model without tools. State is said once with a Connect an agent link. Focus together stays enabled; the two tool items are disabled without row opacity, each naming its unmet requirement once.",
+    does: "Starts Focus together now, or follows Connect an agent.",
+    note: "Settings places the requirement once under the description so rows never squeeze at 880 × 640 / 140% / ja.",
+    beats: () => [{ ...B.stand, ui: { listMode: "plain", popDefault: true, subbar: S.place === "menu" ? "menu" : null } }],
+  },
+  {
+    t: "Failure: no agent connected",
+    sees: "No agent connected yet. State is said once with a Connect an agent link. Focus together still works locally and stays enabled; the other two rows are disabled and say Connect an agent first.",
+    does: "Starts Focus together locally, or follows Connect an agent to Settings › Connection.",
+    note: "Verified in character-menu-ports.ts:144-147 and rest-settings.ts:86-101: Focus starts locally without an agent. No disabled row says Ready.",
+    beats: () => [{ ...B.stand, ui: { listMode: "none", popDefault: true, subbar: S.place === "menu" ? "menu" : null } }],
+  },
+];
+
+let at = 0, beat = 0, beats = [], t0 = 0, typed = 0, ui = {}, prev = null, playing = false;
+let copyTimer = null, toastTimer = null;
+const ctx = $("her").getContext("2d");
+const stageCtx = $("stageHer").getContext("2d");
+const cloud = YuiCloud.mountCloudFrame($("box"));
+
+const val = (v) => (typeof v === "function" ? v() : v);
+const lengthOf = (b) => b.ms ?? Infinity;
+function cell(b, ms) {
+  const n = N[b.s], i = Math.floor((ms / 1000) * b.fps);
+  if (S.motion === "reduced") return 0;
+  const k = i % (2 * n - 2);
+  return k < n ? k : 2 * n - 2 - k;
+}
+function drawTo(targetCtx, b, i, a) {
+  const im = load(b.s);
+  if (!im.complete || !im.naturalWidth || a <= 0) return;
+  targetCtx.globalAlpha = a;
+  targetCtx.drawImage(im, (i % 6) * 480, Math.floor(i / 6) * 780, 480, 780, 84, 0, 480, 780);
+}
+
+function flashToast(text) {
+  const el = S.place === "settings" && isListFrame(at) ? $("settingsToast") : $("deskToast");
+  el.textContent = text;
+  el.classList.add("is-on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("is-on"), 1800);
+}
+
+function isDisabledIn(item, mode) {
+  if (mode === "none") return item.needsAgent;
+  if (mode === "plain") return item.needsTools;
+  return false;
+}
+
+function unmetReason(item, mode) {
+  const l = L();
+  if (mode === "none" && item.needsAgent) return l.noConnNeed;
+  if (mode === "plain" && item.needsTools) return l.plainNeed;
+  return null;
+}
+
+function renderInputPopover(mode) {
+  const l = L(), name = listName();
+  let html = `<div class="yui-cmd-list__group">${name}</div>`;
+  if (mode === "plain") {
+    html += `<div class="m-todo-banner"><span>${l.plainState}</span><button type="button" data-act="conn">${l.connectAgent}</button></div>`;
+  } else if (mode === "none") {
+    html += `<div class="m-todo-banner"><span>${l.noConnState}</span><button type="button" data-act="conn">${l.connectAgent}</button></div>`;
+  }
+  html += '<div class="yui-cmd-list__rows">';
+  for (const item of l.items) {
+    const disabled = isDisabledIn(item, mode);
+    const reason = unmetReason(item, mode);
+    const sub = reason ?? item.sub;
+    html += `<button type="button" role="menuitem" class="yui-cmd-list__row m-todo-row${disabled ? " is-disabled" : ""}"${disabled ? " disabled aria-disabled=\"true\"" : ` data-pick="${item.id}"`}>
+      ${svgIcon(G[item.icon])}
+      <span class="m-todo-row__body">
+        <span class="m-todo-row__title">${item.title}</span>
+        <span class="m-todo-row__sub">${sub}</span>
+      </span>
+    </button>`;
+  }
+  html += "</div>";
+  if (mode === "ready") {
+    html += `<div class="m-todo-foot">${l.popFooter}</div>`;
+  }
+  $("todoPop").innerHTML = html;
+}
+
+function renderCharMenu(mode) {
+  const l = L(), name = listName();
+  if (ui.focusMenu) {
+    $("menuCol").setAttribute("aria-label", l.items[0].title);
+    if (S.focusStep === "pick") {
+      $("menuCol").innerHTML = [
+        `<button type="button" role="menuitem" class="yui-cmenu__pill is-back" data-go="2">${svgIcon(G.back)}<span class="yui-cmenu__label">${l.back}</span></button>`,
+        `<button type="button" role="menuitem" class="yui-cmenu__pill" data-focus-len="25">${svgIcon(G.focus)}<span class="yui-cmenu__label">${l.focus25}</span></button>`,
+        `<button type="button" role="menuitem" class="yui-cmenu__pill" data-focus-len="50">${svgIcon(G.focus)}<span class="yui-cmenu__label">${l.focus50}</span></button>`,
+      ].join("");
+    } else {
+      const startLabel = S.focusLen === 50 ? l.focusStart50 : l.focusStart25;
+      $("menuCol").innerHTML = [
+        `<button type="button" role="menuitem" class="yui-cmenu__pill is-back" data-act="focus-back">${svgIcon(G.back)}<span class="yui-cmenu__label">${l.back}</span></button>`,
+        `<label class="m-goal"><input type="text" maxlength="120" placeholder="${l.focusGoalPh}" aria-label="${l.focusGoalPh}"></label>`,
+        `<button type="button" role="menuitem" class="yui-cmenu__pill" data-act="focus-go">${svgIcon(G.play)}<span class="yui-cmenu__label">${startLabel}</span></button>`,
+      ].join("");
+    }
+    return;
+  }
+
+  if (S.menuStep === "more") {
+    $("menuCol").setAttribute("aria-label", l.more);
+    $("menuCol").innerHTML = [
+      `<button type="button" role="menuitem" class="yui-cmenu__pill is-back" disabled>${svgIcon(G.back)}<span class="yui-cmenu__label">${l.back}</span></button>`,
+      `<button type="button" role="menuitem" class="yui-cmenu__pill">${svgIcon(G.threads)}<span class="yui-cmenu__label">${l.threads}</span></button>`,
+      `<button type="button" role="menuitem" class="yui-cmenu__pill">${svgIcon(G.unified)}<span class="yui-cmenu__label">${l.unified}</span></button>`,
+      `<button type="button" role="menuitem" class="yui-cmenu__pill">${svgIcon(G.terminal)}<span class="yui-cmenu__label">${l.terminal}</span></button>`,
+      `<button type="button" role="menuitem" class="yui-cmenu__pill" data-act="menu-open">${svgIcon(G.list)}<span class="yui-cmenu__label">${name}</span>${svgIcon(G.chev, "yui-cmenu__chev")}</button>`,
+      `<button type="button" role="menuitem" class="yui-cmenu__pill is-danger">${svgIcon(G.reset)}<span class="yui-cmenu__label">${l.reset}</span></button>`,
+      `<button type="button" role="menuitem" class="yui-cmenu__pill is-danger">${svgIcon(G.quit)}<span class="yui-cmenu__label">${l.quit}</span></button>`,
+    ].join("");
+    return;
+  }
+
+  $("menuCol").setAttribute("aria-label", name);
+  const parts = [`<button type="button" role="menuitem" class="yui-cmenu__pill is-back" data-act="menu-back">${svgIcon(G.back)}<span class="yui-cmenu__label">${l.back}</span></button>`];
+  if (mode === "none") {
+    parts.push(`<div class="m-cmenu-note">${l.noConnState}</div>`);
+  } else if (mode === "plain") {
+    parts.push(`<div class="m-cmenu-note">${l.plainState}</div>`);
+  }
+  for (const item of l.items) {
+    const disabled = isDisabledIn(item, mode);
+    const sub = unmetReason(item, mode) ?? item.sub;
+    parts.push(`<button type="button" role="menuitem" class="yui-cmenu__pill m-cmenu-item${disabled ? " is-unavailable" : ""}"${disabled ? " disabled aria-disabled=\"true\"" : ` data-pick="${item.id}"`}>${svgIcon(G[item.icon])}<span class="m-cmenu-item__text"><span class="m-cmenu-item__title">${item.title}</span><span class="m-cmenu-item__sub">${sub}</span></span></button>`);
+  }
+  if (mode === "plain" || mode === "none") {
+    parts.push(`<button type="button" role="menuitem" class="yui-cmenu__pill m-cmenu-link" data-act="conn">${svgIcon(G.conn)}<span class="yui-cmenu__label">${l.connectAgent}</span></button>`);
+  }
+  $("menuCol").innerHTML = parts.join("");
+}
+
+function renderSettings(mode) {
+  const l = L(), name = listName();
+  const w = S.sw === "880" ? 880 : 1160;
+  const h = S.sw === "880" ? 640 : 680;
+  const fits = Math.min(h - 80, (w - 480) * 1.5);
+  const spotH = Math.round(Math.min(900, Math.max(560, fits)));
+  const spotW = Math.round((spotH * 2) / 3);
+  $("settingsWin").dataset.size = S.sw;
+  $("settingsStage").style.setProperty("--yui-stage-spot-w", `${spotW}px`);
+  $("settingsStage").style.setProperty("--yui-stage-spot-h", `${spotH}px`);
+  $("stageName").textContent = l.yui;
+  $("presetName").textContent = l.yui;
+  const st = mode === "none" ? l.stageConnected : mode === "plain" ? l.stageConnected : l.stageConnected;
+  $("stageMeta").textContent = st;
+  $("presetMeta").textContent = st;
+  $("settingsSearch").placeholder = l.searchPh;
+
+  const rail = [
+    `<p class="yui-tabs__group" role="presentation">${l.groupChar}</p>`,
+    `<button type="button" class="yui-tab" role="tab" aria-selected="false" data-act="conn">${svgIcon(G.conn)}<span class="yui-tab__label">${l.tabs.conn}</span></button>`,
+    `<button type="button" class="yui-tab" role="tab" aria-selected="false">${svgIcon(G.persona)}<span class="yui-tab__label">${l.tabs.persona}</span></button>`,
+    `<p class="yui-tabs__group" role="presentation">${l.groupApp}</p>`,
+    `<button type="button" class="yui-tab" role="tab" aria-selected="true">${svgIcon(G.list)}<span class="yui-tab__label">${name}</span></button>`,
+    `<button type="button" class="yui-tab" role="tab" aria-selected="false">${svgIcon(G.together)}<span class="yui-tab__label">${l.tabs.together}</span></button>`,
+    `<button type="button" class="yui-tab" role="tab" aria-selected="false">${svgIcon(G.react)}<span class="yui-tab__label">${l.tabs.react}</span></button>`,
+    `<button type="button" class="yui-tab" role="tab" aria-selected="false" id="yui-tab-general">${svgIcon(G.general)}<span class="yui-tab__label">${l.tabs.general}</span></button>`,
+  ];
+  $("settingsRail").innerHTML = rail.join("");
+
+  let notice = "";
+  if (mode === "none") {
+    notice = `<div class="yui-sec"><div class="yui-group"><div class="m-notice-row"><span>${l.noConnState}</span><button type="button" class="yui-link-btn yui-help-btn" data-act="conn">${l.connectAgent}</button></div></div></div>`;
+  } else if (mode === "plain") {
+    notice = `<div class="yui-sec"><div class="yui-group"><div class="m-notice-row"><span>${l.plainState}</span><button type="button" class="yui-link-btn yui-help-btn" data-act="conn">${l.connectAgent}</button></div></div></div>`;
+  }
+
+  const rows = l.items.map((item) => {
+    const disabled = isDisabledIn(item, mode);
+    const reason = unmetReason(item, mode);
+    const right = disabled ? "" : `<button type="button" class="yui-link-btn yui-help-btn" data-pick="${item.id}">${item.cta}</button>`;
+    return `<div class="yui-row${disabled ? " is-dim" : ""}">
+      <div class="yui-row__main">
+        <span class="yui-row__label">${svgIcon(G[item.icon])}<span>${item.title}</span></span>
+        <span class="yui-row__sub">${item.sub}</span>
+        ${reason ? `<span class="m-row-req">${reason}</span>` : ""}
+      </div>
+      ${right}
+    </div>`;
+  }).join("");
+
+  $("settingsBody").innerHTML = `
+    <p class="yui-tabpanel__scope">${l.scopeEvery}</p>
+    <h1 class="yui-tabpanel__title">${name}</h1>
+    ${notice}
+    <div class="yui-sec">
+      <p class="yui-sec__note">${l.listNote}</p>
+      <div class="yui-group">${rows}</div>
+    </div>
+  `;
+}
+
+function renderArtifact() {
+  const l = L();
+  $("artifactWin").lang = S.lang;
+  $("artTitle").textContent = l.artTitle;
+  $("artMeta").innerHTML = `
+    <span class="yui-artifact__kind-pill">${l.artKind}</span>
+    <span class="yui-artifact__meta-sep" aria-hidden="true">·</span>
+    <span>${l.artAttr}</span>
+    <span class="yui-artifact__meta-sep" aria-hidden="true">·</span>
+    <span>${l.artLines}</span>
+    <span class="yui-artifact__meta-sep" aria-hidden="true">·</span>
+    <span class="yui-artifact__stamp">08:30</span>
+  `;
+  $("artCopyText").textContent = l.artCopy;
+  $("artCopy").setAttribute("aria-label", l.artCopy);
+  $("artCopy").classList.remove("is-copied");
+  $("artClose").setAttribute("aria-label", l.artClose);
+  $("artClose").title = l.artClose;
+  $("artBody").innerHTML = l.artBody;
+}
+
+function renderSubbar() {
+  const kind = ui.subbar;
+  $("subbar").hidden = !kind;
+  if (!kind) return;
+  const l = L();
+  if (kind === "seq") {
+    const steps = l.seqSteps[S.pointer];
+    const active = l.seqActiveIdx[S.pointer];
+    $("subbar").innerHTML = steps.map((label, idx) =>
+      `${idx > 0 ? '<span class="m-seq__arrow" aria-hidden="true">→</span>' : ""}<span class="m-seq__step${idx === active ? " is-now" : ""}">${label}</span>`
+    ).join("");
+  } else if (kind === "menu") {
+    $("subbar").innerHTML = `<span class="m-subbar__lbl">Menu view (mock control):</span>
+      <button type="button" data-sub="menu-more" aria-pressed="${S.menuStep === "more"}">More list (next click: ${listName()})</button>
+      <button type="button" data-sub="menu-list" aria-pressed="${S.menuStep === "list"}">${listName()} list</button>`;
+  } else if (kind === "focus") {
+    $("subbar").innerHTML = `<span class="m-subbar__lbl">Focus start step:</span>
+      <button type="button" data-sub="focus-pick" aria-pressed="${S.focusStep === "pick"}">1. Length pick</button>
+      <button type="button" data-sub="focus-goal" aria-pressed="${S.focusStep === "goal"}">2. Goal line (${S.focusLen} min)</button>`;
+  } else if (kind === "qstep") {
+    $("subbar").innerHTML = `<span class="m-subbar__lbl">Conversation step:</span>
+      <button type="button" data-sub="q1" aria-pressed="${S.qStep === 1}">1. What to cover</button>
+      <button type="button" data-sub="q2" aria-pressed="${S.qStep === 2}">2. What time</button>`;
+  } else if (kind === "keep") {
+    $("subbar").innerHTML = `<span class="m-subbar__lbl">Outcome:</span>
+      <button type="button" data-sub="keep-ask" aria-pressed="${S.keepEnd === "ask"}">Asking</button>
+      <button type="button" data-sub="keep-kept" aria-pressed="${S.keepEnd === "kept"}">Kept</button>
+      <button type="button" data-sub="keep-dropped" aria-pressed="${S.keepEnd === "dropped"}">Dropped</button>`;
+  }
+}
+
+function setPopoverOpen(open, { keyboard = false, focusFirst = false } = {}) {
+  S.popOpen = open;
+  S.popInstant = open && keyboard;
+  const pop = $("todoPop");
+  pop.classList.toggle("is-instant", S.popInstant);
+  pop.classList.toggle("is-open", open);
+  pop.setAttribute("aria-hidden", String(!open));
+  $("todoBtn").classList.toggle("is-active", open);
+  $("todoBtn").setAttribute("aria-expanded", String(open));
+  if (open && focusFirst) {
+    const first = pop.querySelector("button.m-todo-row:not(:disabled)");
+    first?.focus({ preventScroll: true });
+  }
+}
+
+function paint() {
+  const l = L();
+  const mode = ui.listMode;
+  const showSettings = !!mode && S.place === "settings";
+  $("grid").classList.toggle("is-wide", showSettings);
+  $("desk").hidden = showSettings;
+  $("settingsWrap").hidden = !showSettings;
+
+  if (showSettings) {
+    renderSettings(mode);
+    renderSubbar();
+    return;
+  }
+
+  $("artifactHost").hidden = !ui.artifact;
+  if (ui.artifact) renderArtifact();
+
+  const showMenu = (!!mode && S.place === "menu") || !!ui.focusMenu;
+  $("menu").hidden = !showMenu;
+  if (showMenu) renderCharMenu(mode ?? "ready");
+
+  const showComp = !!ui.composer || (!!mode && S.place === "input");
+  $("composer").classList.toggle("is-open", showComp);
+  $("composer").classList.toggle("is-running", !!ui.running);
+  $("composer").hidden = !showComp;
+
+  const canShowTodoBtn = showComp && S.place === "input" && !ui.running;
+  $("todoBtn").hidden = !canShowTodoBtn;
+  $("todoBtn").setAttribute("aria-label", listName());
+  $("todoBtn").title = listName();
+  $("todoBtn").innerHTML = svgIcon(G.list);
+  $("todoPop").setAttribute("aria-label", listName());
+
+  if (canShowTodoBtn) {
+    renderInputPopover(mode ?? listModeOf(at));
+    setPopoverOpen(S.popOpen, { keyboard: S.popInstant });
+  } else {
+    setPopoverOpen(false);
+  }
+
+  $("composerField").placeholder = l.placeholder;
+  $("composerField").readOnly = !!ui.running;
+  if ("draft" in ui) {
+    $("composerField").value = ui.draft ?? "";
+  } else if (!ui.composer && !S.pendingItem) {
+    $("composerField").value = "";
+  }
+  $("composerField").style.height = "auto";
+  if (showComp && $("composerField").value) {
+    $("composerField").style.height = `${$("composerField").scrollHeight}px`;
+  }
+
+  // Speech bubble.
+  const talk = !!(ui.line || ui.quote);
+  $("bubble").classList.toggle("is-visible", talk);
+  $("bubble").hidden = !talk;
+  const above = talk && showComp;
+  $("bubble").classList.toggle("is-above-input", above);
+  if (above) {
+    const compH = $("composer").offsetHeight || 46;
+    $("bubble").style.setProperty("--yui-bubble-bottom", `${24 + compH + 16}px`);
+  } else {
+    $("bubble").style.removeProperty("--yui-bubble-bottom");
+  }
+
+  $("plateName").textContent = l.yui;
+  $("quoteWho").textContent = l.you;
+  $("quote").hidden = !ui.quote;
+  $("quoteText").textContent = ui.quote ?? "";
+  $("plate").dataset.state = ui.thinking ? "thinking" : ui.speaking || typed < (ui.line ?? "").length ? "responding" : "waiting";
+
+  $("actions").hidden = !ui.actions;
+  const actHtml = (ui.actions ?? []).map(([label, g]) =>
+    `<button type="button" data-go="${g}">${label}</button>`
+  ).join("");
+  if ($("actions").dataset.of !== actHtml) {
+    $("actions").innerHTML = actHtml;
+    $("actions").dataset.of = actHtml;
+  }
+
+  renderSubbar();
+}
+
+function enter(i, now) {
+  if (beats[beat] && i > 0) prev = { b: beats[beat], i: cell(beats[beat], Math.min(now - t0, lengthOf(beats[beat]) - 1)), at: now };
+  beat = i; t0 = now;
+  const next = beats[i].ui ?? {};
+  if ("line" in next && next.line !== ui.line) typed = 0;
+  ui = { ...ui, ...next };
+  paint();
+}
+
+function show(i, keep) {
+  const last = beats[beat], now = performance.now();
+  prev = last ? { b: last, i: cell(last, now - t0), at: now } : null;
+  at = (i + FRAMES.length) % FRAMES.length;
+  const f = FRAMES[at];
+  beats = f.beats();
+  ui = {};
+  typed = 0;
+  beat = 0;
+  S.pendingItem = null;
+  S.popOpen = !!beats[0].ui?.popDefault;
+  S.popInstant = false;
+  enter(0, now);
+  if (!keep) playing = false;
+  $("all").textContent = playing ? "Stop" : "Play all";
+  $("capTitle").textContent = `${at + 1}. ${f.t}`;
+  $("capSees").textContent = `Sees: ${val(f.sees)}`;
+  $("capDoes").textContent = `Does: ${val(f.does)}`;
+  $("capNote").textContent = val(f.note) ?? "";
+  $("count").textContent = `Frame ${at + 1} of ${FRAMES.length}`;
+  for (const b of $("list").querySelectorAll("button")) b.setAttribute("aria-current", String(+b.dataset.i === at));
+  for (const b of beats) load(b.s);
+  if (history.replaceState) history.replaceState(null, "", `#${at + 1}`);
+}
+
+let textAt = 0;
+function tick(now) {
+  const b = beats[beat], ms = now - t0;
+  if (ms >= (playing ? Math.min(lengthOf(b), 7000) : lengthOf(b)) && beat < beats.length - 1) enter(beat + 1, now);
+  else if (playing && beat === beats.length - 1 && ms > 3000) show(at + 1, at + 1 < FRAMES.length);
+  const c = beats[beat], k = prev ? Math.min(1, (now - prev.at) / 180) : 1;
+  ctx.clearRect(0, 0, 564, 780);
+  if (k < 1) drawTo(ctx, prev.b, prev.i, 1 - k * k);
+  drawTo(ctx, c, cell(c, now - t0), k < 1 ? Math.min(1, k * 1.6) : 1);
+
+  if (!$("settingsWrap").hidden) {
+    stageCtx.clearRect(0, 0, 564, 780);
+    drawTo(stageCtx, B.stand, cell(B.stand, now - t0), 1);
+  }
+
+  const line = ui.line ?? "";
+  if (line && typed < line.length) {
+    if (S.motion === "reduced") typed = line.length;
+    else if (now - textAt > 36) { typed++; textAt = now; }
+    if (typed === line.length) paint();
+  }
+  if ($("text").textContent !== line.slice(0, typed)) $("text").textContent = line.slice(0, typed);
+  requestAnimationFrame(tick);
+}
+
+function applySettings() {
+  document.documentElement.dataset.theme = S.theme;
+  document.documentElement.lang = S.lang;
+  const targets = [$("win"), $("menu"), $("artifactHost"), $("settingsWin")];
+  for (const el of targets) {
+    el.style.setProperty("--yui-text-scale", S.size);
+    for (const [n, v] of [["caption", 11], ["sub", 12], ["body", 13], ["head", 14], ["title", 20]]) {
+      el.style.setProperty(`--yui-fs-${n}`, `${v * S.size}px`);
+    }
+    el.style.setProperty("--yui-fs-speech", `${15.2 * S.size}px`);
+  }
+  $("desk").classList.toggle("is-still", S.motion === "reduced");
+  $("settingsWin").classList.toggle("is-still", S.motion === "reduced");
+  for (const p of OPEN_PICKS) {
+    for (const [v, label] of p.options) {
+      if (typeof label !== "function") continue;
+      const btn = document.querySelector(`[data-k="${p.key}"][data-v="${v}"] .m-opt-lbl`);
+      if (btn) btn.textContent = label();
+    }
+  }
+}
+
+function buildControls() {
+  const host = $("picks");
+  const openHead = document.createElement("p");
+  openHead.className = "m-picks__head";
+  openHead.textContent = "Open picks";
+  host.append(openHead);
+
+  for (const p of OPEN_PICKS) {
+    const el = document.createElement("div");
+    el.className = "m-pick";
+    el.innerHTML = `
+      <span>${p.title} <i>${p.where}</i></span>
+      <div class="m-seg" role="group" aria-label="${p.title}">
+        ${p.options.map(([v, label]) => `<button type="button" data-k="${p.key}" data-v="${v}" aria-pressed="${S[p.key] === v}"><span class="m-opt-lbl">${val(label)}</span>${v === p.rec ? '<span class="m-rec-tag">Recommended</span>' : ""}</button>`).join("")}
+      </div>
+      <p class="m-pick__why">${p.why}</p>
+    `;
+    el.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      S[p.key] = btn.dataset.v;
+      for (const b of el.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === S[p.key]));
+      applySettings();
+      const jump = p.key === "pointer" ? 0 : p.key === "place" && !isListFrame(at) && at !== 0 ? 1 : at;
+      show(jump);
+    });
+    host.append(el);
+  }
+
+  const dropped = document.createElement("div");
+  dropped.className = "m-dropped";
+  dropped.innerHTML = `<b>4. After setup: unchanged (variant dropped)</b>YUI has no calendar, mail, or scheduler code and adds no new wire state. Focus is on-demand, and briefing or meeting schedules live on the agent (or can be changed from a phone), so YUI cannot honestly know if an item is still set up. Keeping items unchanged avoids showing stale or guessed state.`;
+  host.append(dropped);
+
+  const viewHead = document.createElement("p");
+  viewHead.className = "m-picks__head";
+  viewHead.textContent = "View";
+  host.append(viewHead);
+
+  for (const vc of VIEW_CONTROLS) {
+    const el = document.createElement("div");
+    el.className = "m-pick";
+    el.innerHTML = `
+      <span>${vc.title}${vc.where ? ` <i>${vc.where}</i>` : ""}</span>
+      <div class="m-seg" role="group" aria-label="${vc.title}">
+        ${vc.options.map(([v, label]) => `<button type="button" data-k="${vc.key}" data-v="${v}" aria-pressed="${S[vc.key] === v}">${label}</button>`).join("")}
+      </div>
+    `;
+    el.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      S[vc.key] = btn.dataset.v;
+      for (const b of el.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === S[vc.key]));
+      if (vc.key === "sw" && S.place !== "settings") {
+        S.place = "settings";
+        for (const b of document.querySelectorAll('[data-k="place"]')) b.setAttribute("aria-pressed", String(b.dataset.v === "settings"));
+      }
+      applySettings();
+      show(vc.key === "sw" && !isListFrame(at) ? 1 : at);
+    });
+    host.append(el);
+  }
+}
+
+FRAMES.forEach((f, i) => {
+  const li = document.createElement("li");
+  if (f.gap) li.className = "m-gap";
+  li.innerHTML = `<button type="button" data-i="${i}"><span>${i + 1}</span>${f.t}</button>`;
+  $("list").append(li);
+});
+$("list").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) show(+b.dataset.i); });
+$("prev").onclick = () => show(at - 1);
+$("next").onclick = () => show(at + 1);
+$("again").onclick = () => show(at);
+$("all").onclick = () => {
+  if (playing) { playing = false; $("all").textContent = "Play all"; }
+  else { playing = true; show(0, true); }
+};
+
+function pickItem(id, fromInputPopover) {
+  const item = L().items.find((x) => x.id === id);
+  if (!item) return;
+  if (id === "focus") {
+    S.focusStep = "pick";
+    show(2);
+    return;
+  }
+  if (fromInputPopover) {
+    S.pendingItem = id;
+    setPopoverOpen(false);
+    $("composerField").value = item.request;
+    $("composerField").style.height = "auto";
+    $("composerField").style.height = `${$("composerField").scrollHeight}px`;
+    $("composerField").focus({ preventScroll: true });
+    return;
+  }
+  show(id === "briefing" ? 3 : 7);
+}
+
+function submitComposer() {
+  if (S.pendingItem === "briefing") { show(3); return; }
+  if (S.pendingItem === "meeting") { show(7); return; }
+  if (at === 4) {
+    if (S.qStep === 1) { S.qStep = 2; show(4); }
+    else { S.qStep = 1; show(5); }
+    return;
+  }
+  if (at === 6 && S.keepEnd === "ask") {
+    const valText = $("composerField").value.toLowerCase();
+    S.keepEnd = /drop|cancel|やめ|취소/.test(valText) ? "dropped" : "kept";
+    show(6);
+    return;
+  }
+  if (at === 1) { show(3); }
+}
+
+// List button toggle: works in every frame that shows it; keyboard open has no animation and focuses first enabled row.
+$("todoBtn").addEventListener("click", (e) => {
+  const viaKey = e.detail === 0;
+  setPopoverOpen(!S.popOpen, { keyboard: viaKey, focusFirst: !S.popOpen });
+});
+
+// Keyboard navigation inside the list popover: ArrowUp/Down/Home/End move focus; Escape closes and returns focus to the button.
+$("todoPop").addEventListener("keydown", (e) => {
+  const rows = [...$("todoPop").querySelectorAll("button.m-todo-row:not(:disabled)")];
+  if (e.key === "Escape") {
+    e.preventDefault();
+    setPopoverOpen(false);
+    $("todoBtn").focus({ preventScroll: true });
+    return;
+  }
+  if (!rows.length) return;
+  const idx = rows.indexOf(document.activeElement);
+  if (e.key === "ArrowDown") {
+    e.preventDefault();
+    rows[(idx + 1) % rows.length].focus({ preventScroll: true });
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault();
+    rows[(idx - 1 + rows.length) % rows.length].focus({ preventScroll: true });
+  } else if (e.key === "Home") {
+    e.preventDefault();
+    rows[0].focus({ preventScroll: true });
+  } else if (e.key === "End") {
+    e.preventDefault();
+    rows[rows.length - 1].focus({ preventScroll: true });
+  }
+});
+
+// Outside click closes the open popover.
+document.addEventListener("pointerdown", (e) => {
+  if (!S.popOpen) return;
+  if (e.target.closest("#todoPop, #todoBtn")) return;
+  setPopoverOpen(false);
+});
+
+function handleStageClick(e) {
+  const el = e.target.closest("[data-pick],[data-go],[data-act],[data-focus-len]");
+  if (!el || el.disabled) return;
+  if (el.dataset.pick) {
+    pickItem(el.dataset.pick, !!el.closest("#todoPop"));
+    return;
+  }
+  if (el.dataset.focusLen) {
+    S.focusLen = Number(el.dataset.focusLen);
+    S.focusStep = "goal";
+    show(2);
+    return;
+  }
+  const act = el.dataset.act;
+  if (act === "conn") return flashToast(L().connToast);
+  if (act === "menu-back") { S.menuStep = "more"; paint(); return; }
+  if (act === "menu-open") { S.menuStep = "list"; paint(); return; }
+  if (act === "focus-back") { S.focusStep = "pick"; show(2); return; }
+  if (act === "focus-go") return flashToast(`${L().items[0].title} · ${S.focusLen} min`);
+  const go = el.dataset.go;
+  if (go === "stay") { $("bubble").classList.remove("is-visible"); return; }
+  if (go) show(+go - 1);
+}
+$("desk").addEventListener("click", handleStageClick);
+$("settingsWrap").addEventListener("click", handleStageClick);
+
+$("subbar").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-sub]");
+  if (!btn) return;
+  const sub = btn.dataset.sub;
+  if (sub === "menu-more") { S.menuStep = "more"; paint(); }
+  else if (sub === "menu-list") { S.menuStep = "list"; paint(); }
+  else if (sub === "focus-pick") { S.focusStep = "pick"; show(2); }
+  else if (sub === "focus-goal") { S.focusStep = "goal"; show(2); }
+  else if (sub === "q1") { S.qStep = 1; show(4); }
+  else if (sub === "q2") { S.qStep = 2; show(4); }
+  else if (sub === "keep-ask") { S.keepEnd = "ask"; show(6); }
+  else if (sub === "keep-kept") { S.keepEnd = "kept"; show(6); }
+  else if (sub === "keep-dropped") { S.keepEnd = "dropped"; show(6); }
+});
+
+$("composer").addEventListener("submit", (e) => {
+  e.preventDefault();
+  submitComposer();
+});
+$("composerField").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    submitComposer();
+  } else if (e.key === "Escape" && S.popOpen) {
+    e.preventDefault();
+    setPopoverOpen(false);
+    $("todoBtn").focus({ preventScroll: true });
+  }
+});
+
+$("artCopy").addEventListener("click", () => {
+  $("artCopy").classList.add("is-copied");
+  $("artCopyText").textContent = L().artCopied;
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => {
+    $("artCopy").classList.remove("is-copied");
+    $("artCopyText").textContent = L().artCopy;
+  }, 1600);
+});
+$("artClose").addEventListener("click", () => { $("artifactHost").hidden = true; });
+
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && S.popOpen) {
+    e.preventDefault();
+    setPopoverOpen(false);
+    $("todoBtn").focus({ preventScroll: true });
+    return;
+  }
+  if (e.target.matches("input, textarea") || e.target.closest("#todoPop")) return;
+  if (e.key === "ArrowRight") show(at + 1);
+  if (e.key === "ArrowLeft") show(at - 1);
+});
+
+// Query parameters for deterministic headless review.
+const q = new URLSearchParams(location.search);
+for (const k of ["place", "name", "pointer", "theme", "size", "lang", "motion", "sw", "menuStep", "focusStep", "keepEnd"]) {
+  if (q.has(k)) S[k] = q.get(k);
+}
+if (q.has("qStep")) S.qStep = Number(q.get("qStep")) || 1;
+const startFrame = q.has("frame")
+  ? Math.max(0, Math.min(FRAMES.length - 1, (parseInt(q.get("frame"), 10) || 1) - 1))
+  : Math.max(0, Math.min(FRAMES.length - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1));
+
+buildControls();
+applySettings();
+show(startFrame);
+if (q.get("instant") === "1") { typed = (ui.line ?? "").length; $("text").textContent = ui.line ?? ""; paint(); }
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
