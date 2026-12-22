@@ -51,10 +51,23 @@ export function wireFaller(deps: {
     const placed = await faller?.drop({ place: true });
     placementOwed = !placed && deps.holds.held();
   };
+  let offTick: (() => void) | null = null;
+  const stopTicks = (): void => {
+    offTick?.();
+    offTick = null;
+  };
   const offReleased = deps.holds.onReleased(() => {
-    if (!placementOwed || deps.holds.held()) return;
-    placementOwed = false;
-    void placeAtBoot();
+    if (!placementOwed || offTick) return;
+    let ticks = 0;
+    // The renderer refits to a resized page after the first frame, so her feet are read on the second.
+    offTick = renderer.onTick(() => {
+      ticks += 1;
+      if (ticks < 2) return;
+      stopTicks();
+      if (!placementOwed || deps.holds.held()) return;
+      placementOwed = false;
+      void placeAtBoot();
+    });
   });
   const ready = isTauri()
     ? (async () => {
@@ -140,6 +153,7 @@ export function wireFaller(deps: {
     dispose: () => {
       disposed = true;
       offReleased();
+      stopTicks();
       faller?.stop();
     },
   };
