@@ -172,9 +172,21 @@ It waits in its own buffer in these cases:
 
 All marked groups that wait go out as one `signals.time_sensitive` turn, and no other group or waiting line rides it. No drain takes them.
 
-When Stop or a user message cuts that turn before she spoke, its groups go back and are sent again. Once she spoke, they are not.
+#### When it counts as said
 
-After repeated backend failures the client starts no turn of its own, so a marked group waits until a user turn succeeds.
+A reminder is sent again until she said it:
+
+- Stop, a user message, a barge-in or a step aside cuts the turn: it counts as said once her first words were out.
+- The connection or the backend fails while a Chat Completions reply streams: her line is taken away, so it does not count as said.
+- A WebSocket turn fails after a render or `speech` frame with words: those words stand, so it counts as said.
+
+#### When the backend is unreachable
+
+After a failed call the next attempt waits 30 seconds. The wait doubles with each further failure, up to 5 minutes, and any backend call that succeeds ends it. The first OS idle tick after the wait sends the reminder.
+
+These attempts go on after repeated failures, when the client starts no other turn of its own except a [Focus end](client-context.md#when-the-backend-is-unreachable). A reminder that waits holds no other group up.
+
+Only a failure starts the wait. A reminder that comes back for another reason goes out at the next edge.
 
 A group that waits lives in memory only: quitting YUI loses it.
 
@@ -218,11 +230,11 @@ Groups go back to the front of their buffers, and the next edge or drain that se
 
 - a candidate that carries groups has to wait
 - a `signals.*` turn cannot go out now
-- the user's message cancels the turn that carries them, except a [requested reminder](#requested-reminders) she already spoke
-- do-not-disturb, Step aside or the screen lock turns on while the turn waits for the turn lock
+- the user's message cancels the turn that carries them, except a requested reminder that [counts as said](#when-it-counts-as-said)
+- do-not-disturb, Step aside or the screen lock turns on while the turn waits for the turn lock; a requested reminder goes back for Step aside and the screen lock only
 - a guardrail debounce or a degraded backend drops the turn
 - the bus refuses the push
-- the call fails in transport or at the backend
+- the call fails in transport or at the backend, except a requested reminder that counts as said
 
 ### Buffer and rate limits
 

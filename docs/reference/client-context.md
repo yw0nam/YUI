@@ -966,7 +966,7 @@ A `focus.ended` turn that loses the connection, with no error answer from the ba
 
 Until then no other self-started turn leaves, except a [requested reminder](signals-ingress.md#requested-reminders). A user turn does, and it carries no waiting candidate and no signal group.
 
-After repeated failures the client starts no turn of its own, except this one.
+After repeated failures the client starts no turn of its own, except this one and a requested reminder.
 
 When the retry ends without a reply, the urgent groups leave without waiting for the proactive gap, and the batched groups at the next catch-up.
 
