@@ -81,7 +81,7 @@ export function sanitizeArtifactHtml(
     if ("element" in removed) {
       const name = removed.element.nodeName.toLowerCase();
       if (!name.startsWith("#") && !PARSER_TAGS.has(name)) stripped.add(`<${name}>`);
-    } else if (removed.attribute) {
+    } else if (removed.attribute && removed.attribute.name !== "xmlns") {
       stripped.add(removed.attribute.name);
     }
   }
