@@ -32,7 +32,7 @@ from gateway_stub import (
 from multidict import CIMultiDict
 from support import FakeConfig, recv, wait_for
 from websocket_frames import PLUGIN_VERSION
-from yui.src.activity import delegations, reasoning, reports, tool_status, usage
+from yui.src.activity import delegations, hooks, reasoning, reports, tool_status, usage
 from yui.src.express import tools
 from yui.src.speech import speech
 from yui.src.tools import registry
@@ -677,6 +677,52 @@ async def test_a_turn_start_registers_the_tools_again_after_hermes_dropped_them(
     assert callable(registered["yui_run"]["handler"])
     cues = registered["generate_express"]["schema"]["parameters"]["properties"]["cues"]
     assert cues["items"]["properties"]["emotion_id"]["enum"] == ["happy", "curious"]
+
+
+class ReloadingHermes:
+    """Hermes's hook table: a plugin reload drops every registration, and its handle turns inactive."""
+
+    def __init__(self) -> None:
+        self.hooks: list[SimpleNamespace] = []
+
+    def register_hook(self, name, callback):
+        handle = SimpleNamespace(name=name, callback=callback, active=True)
+        self.hooks.append(handle)
+        return handle
+
+    def reload(self) -> None:
+        for handle in self.hooks:
+            handle.active = False
+        self.hooks.clear()
+
+    def fire(self, name, **kwargs) -> None:
+        for handle in list(self.hooks):
+            if handle.name == name:
+                handle.callback(**kwargs)
+
+
+async def test_a_delegation_after_a_hermes_reload_reaches_the_client_once(client, adapter, monkeypatch):
+    hermes = ReloadingHermes()
+    monkeypatch.setattr(hooks, "_ctx", hermes)
+    monkeypatch.setattr(hooks, "_handles", {})
+    monkeypatch.setitem(STUB_ENV, "HERMES_SESSION_CHAT_ID", CHAT)
+    monkeypatch.setattr(delegations, "_notifier", adapter.notify_delegations)
+    adapter._loop = asyncio.get_running_loop()
+    hooks.declare()
+    ws = await client.ws_connect("/ws")
+    await ws.send_json({"type": "hello", "key": KEY, "chat_id": CHAT})
+    assert (await recv(ws))["type"] == "ready"
+    assert (await recv(ws))["type"] == "delegations"
+
+    hermes.reload()
+    for turn in ("1789365854947", "1789365854948"):
+        await adapter.on_processing_start(user_turn(adapter, turn))
+    hermes.fire("subagent_start", child_subagent_id="sa-1", child_session_id="s-1", child_goal="Sort it")
+    started = (await recv(ws))["items"]
+    hermes.fire("subagent_stop", child_session_id="s-1", child_status="completed")
+    stopped = (await recv(ws))["items"]
+    delegations.forget(CHAT)
+    assert [item["state"] for item in (*started, *stopped)] == ["running", "done"]
 
 
 async def test_the_final_reply_renders_as_cued_sentences(client, adapter):
