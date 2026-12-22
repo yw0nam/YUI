@@ -214,6 +214,12 @@ _Avoid_: handedness, main hand
 At app launch only, the unbound main character's first appearance: she climbs up from the bottom edge of the monitor her window sits on and lands on the floor line at her horizontal spot. It fires no trigger.
 _Avoid_: launch animation, intro, climb-in, peek-in
 
+**Start at login**:
+The system starts YUI when the user logs in to the computer. The system holds the state, and the switch on Settings › General shows what it reports. On Windows the label is "Start at sign-in".
+_Avoid_: autostart, launch on startup, run at boot
+
+Sources (read 2026-12-22): Apple Mac User Guide "Open items automatically when you log in" (https://support.apple.com/guide/mac-help/mh15189/mac); Zight "How to launch the application at login" (https://support.zight.com/hc/en-us/articles/5848692179479-How-to-launch-the-application-at-login).
+
 ### Relations
 
 **Relation**:

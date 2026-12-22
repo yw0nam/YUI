@@ -582,8 +582,8 @@ h1 {
       <div class="bar__group">
         <span class="bar__lbl">Page</span>
         <div class="seg" id="segPage">
-          <button type="button" data-v="motion" aria-pressed="true">A: Motion and desktop</button>
-          <button type="button" data-v="general" aria-pressed="false">B: General</button>
+          <button type="button" data-v="motion" aria-pressed="false">A: Motion and desktop</button>
+          <button type="button" data-v="general" aria-pressed="true">B: General</button>
         </div>
       </div>
       <div class="bar__group">
@@ -606,8 +606,8 @@ h1 {
         <span class="bar__lbl">Frame 6</span>
         <div class="seg" id="segF6">
           <button type="button" data-v="a" aria-pressed="false">a: Not shown</button>
-          <button type="button" data-v="b" aria-pressed="true">b: Disabled + cause</button>
-          <button type="button" data-v="c" aria-pressed="false">c: Old OS disabled, dev hidden</button>
+          <button type="button" data-v="b" aria-pressed="false">b: Disabled + cause</button>
+          <button type="button" data-v="c" aria-pressed="true">c: Old OS disabled, dev hidden</button>
         </div>
       </div>
       <div class="bar__group">
@@ -630,15 +630,15 @@ h1 {
       <div class="bar__group">
         <span class="bar__lbl">When</span>
         <div class="seg" id="segWhen">
-          <button type="button" data-v="second" aria-pressed="true">b: Second start</button>
-          <button type="button" data-v="first" aria-pressed="false">a: First session (after hint)</button>
+          <button type="button" data-v="second" aria-pressed="false">b: Second start</button>
+          <button type="button" data-v="first" aria-pressed="true">a: First session (after hint)</button>
         </div>
       </div>
       <div class="bar__group">
         <span class="bar__lbl">Asked rule</span>
         <div class="seg" id="segAsked">
-          <button type="button" data-v="answer" aria-pressed="true">a: Answer only</button>
-          <button type="button" data-v="shown" aria-pressed="false">b: Shown once</button>
+          <button type="button" data-v="answer" aria-pressed="false">a: Answer only</button>
+          <button type="button" data-v="shown" aria-pressed="true">b: Shown once</button>
         </div>
       </div>
       <div class="bar__group">
@@ -651,15 +651,15 @@ h1 {
       <div class="bar__group">
         <span class="bar__lbl">Frame 8 line</span>
         <div class="seg" id="segF8">
-          <button type="button" data-v="a" aria-pressed="true">a: None</button>
-          <button type="button" data-v="b" aria-pressed="false">b: Settings › … line</button>
+          <button type="button" data-v="a" aria-pressed="false">a: None</button>
+          <button type="button" data-v="b" aria-pressed="true">b: Settings › … line</button>
         </div>
       </div>
       <div class="bar__group">
         <span class="bar__lbl">Frame 10</span>
         <div class="seg" id="segF10">
-          <button type="button" data-v="b" aria-pressed="true">b: Status label</button>
-          <button type="button" data-v="a" aria-pressed="false">a: Bubble</button>
+          <button type="button" data-v="b" aria-pressed="false">b: Status label</button>
+          <button type="button" data-v="a" aria-pressed="true">a: Bubble</button>
         </div>
       </div>
     </div>
@@ -827,23 +827,23 @@ h1 {
     statusFailureIcon: "Something went wrong",
   };
 
-  // ── State (critique defaults: When=b second start, Asked=a answer only, F8=a none, F10=b status label) ──
+  // ── State (the picks of #2649) ──
   const state = {
     theme: "dawn",
     scale: 1,
     size: "default",
     os: "macos",
-    page: "motion",
+    page: "general",
     label: "1",
     f3: "b",
-    f6: "b",
+    f6: "c",
     cause: "old",
     surface: "bubble",
-    when: "second",
-    asked: "answer",
+    when: "first",
+    asked: "shown",
     wording: "1",
-    f8: "a",
-    f10: "b",
+    f8: "b",
+    f10: "a",
     index: 0,
     liveChecked: null,
     askPick: null,
