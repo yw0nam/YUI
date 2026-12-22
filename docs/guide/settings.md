@@ -25,7 +25,7 @@ The settings window opens from **Settings…** in the tray menu or from **Settin
 
 YUI also asks once, in her speech bubble, whether to start at login. If you do not answer, she does not ask again.
 
-The question comes after something she says has left her bubble, and on a new install after the notice about the controls. It waits while her chat is in the message window, and in **Voice only** it can come later.
+The question comes after a line or a notice has left her bubble, and on a new install after the notice about the controls. It waits while her chat is in the message window or the unified window, during Rest, and while she is stepped aside or the screen is locked. In **Voice only** it can come later.
 
 - The switch shows what the system reports, so a change you make in the system's own settings shows here too.
 - When YUI is turned off in the system's settings, the row says so and links to them. On macOS, turn YUI on there. On Windows, the switch in YUI turns it on again.
