@@ -169,9 +169,12 @@ export function createArtifactWindowController(deps: {
   /** Places the window beside her and records where it landed. */
   async function placeBesideHer(win: WebviewWindow): Promise<void> {
     const at = await deps.rect(activeKind);
+    if (leaving !== undefined) return;
     const sw = screenWindow(win);
     await sw.setFrame(at);
+    if (leaving !== undefined) return;
     const origin = await sw.frame();
+    if (leaving !== undefined) return;
     placed = { x: origin.x, y: origin.y };
     side = at.side;
   }
@@ -187,12 +190,15 @@ export function createArtifactWindowController(deps: {
 
   /** Gives an open window the height of its new kind; one the user dragged keeps its place. */
   async function resizeForKind(): Promise<void> {
-    if (!ready) return;
+    if (!ready || leaving !== undefined) return;
     const win = await windowOf(label);
-    if (!win) return;
+    if (!win || leaving !== undefined) return;
     const frame = await noticeDrag(win);
+    if (leaving !== undefined) return;
     if (userMoved) {
-      await screenWindow(win).setFrame(await deps.rectInPlace(activeKind, frame));
+      const at = await deps.rectInPlace(activeKind, frame);
+      if (leaving !== undefined) return;
+      await screenWindow(win).setFrame(at);
       return;
     }
     if (awayHidden) return;
