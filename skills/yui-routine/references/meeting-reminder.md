@@ -7,8 +7,8 @@ mark. "Set up a reminder 5 minutes before each meeting." is enough to start.
 
 1. **Look first.** Find a calendar you can read, and a scheduler that runs a command with no
    model call and delivers its output to this chat. Without both, build nothing: answer with
-   one plain sentence on what to connect or turn on, with no tool names, and stop there: "I can't see your calendar yet.
-   Connect one to your agent, then ask me again."
+   one plain sentence on what to connect or turn on, with no tool names, and stop there: "I
+   can't see your calendar yet. Connect one to your agent, then ask me again."
 2. **Settle the calendar.** With several, ask which one. With one, take it.
 3. **Run a trial.** Write a plan with the next meeting (a made-up title when none is left) and a
    start five minutes from now, and make the reminder job. Then say in one reply that a trial
@@ -29,8 +29,8 @@ workspace, such as `<workspace>/yui-meetings.json`.
 
 **The planning job** is an agent turn once an hour, from 07:00 to 19:00 in the user's time zone
 unless they say otherwise. It reads today's calendar and replaces the plan with one entry per
-meeting; all-day events and meetings the user declined stay out. A
-calendar it cannot read leaves the plan as it is. Its final text is `[SILENT]`.
+meeting; all-day events and meetings the user declined stay out. A calendar it cannot read
+leaves the plan as it is. Its final text is `[SILENT]`.
 
 ```bash
 python3 "$SKILL_DIR/scripts/meeting_reminder.py" --plan "$PLAN" plan <<'JSON'
