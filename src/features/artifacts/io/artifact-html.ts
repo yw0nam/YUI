@@ -161,7 +161,11 @@ export function artifactHtmlText(root: ParentNode): string {
       out.push(text);
       continue;
     }
-    const clean = text.replace(/ +/g, " ").replace(/^ | $/g, "").trimEnd();
+    const clean = text
+      .replace(/ +/g, " ")
+      .replace(/ *\t */g, "\t")
+      .replace(/^ | $/g, "")
+      .trimEnd();
     if (clean !== "") out.push(clean);
   }
   return out.join("\n");
