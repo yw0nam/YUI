@@ -79,4 +79,9 @@ describe("artifactHtmlText", () => {
     );
     expect(artifactHtmlText(root)).toBe("Sleep\n6.7 hours\nMon\t5 km\ntrend");
   });
+
+  it("keeps <pre> text verbatim, including blank lines and repeated spaces", () => {
+    const { root } = render("<p>Before</p><pre>  a  b\n\n    c</pre><p>After</p>");
+    expect(artifactHtmlText(root)).toBe("Before\n  a  b\n\n    c\nAfter");
+  });
 });
