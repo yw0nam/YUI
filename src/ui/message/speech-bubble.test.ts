@@ -871,6 +871,7 @@ describe("speech action — of one line, for a time", () => {
     ["a filler", undefined, "recede"],
     ["an Ask card's line", "new", "recede"],
     ["a filler kept until dismissed", undefined, "keep"],
+    ["a filler in Voice only", undefined, "voice_only"],
   ] as const)("the line they are tied to comes back with them once %s is over", (_name, parks, mode) => {
     display = mode;
     say(LINE);
