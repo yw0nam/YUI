@@ -50,6 +50,15 @@ describe("sanitizeArtifactHtml", () => {
     expect(root.textContent).toContain("bad");
   });
 
+  it("keeps the anchor's kit classes on its link button", () => {
+    const { root, stripped } = render('<a href="https://example.com/ok" class="tag ok">ok</a>', [
+      { id: "l0", url: "https://example.com/ok" },
+    ]);
+    const button = root.querySelector<HTMLButtonElement>("[data-artifact-link-id='l0']");
+    expect(stripped).toEqual([]);
+    expect(button?.className).toBe("yui-artifact__ext-link tag ok");
+  });
+
   it("drops an svg xmlns without naming it", () => {
     const { root, stripped } = render(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0"/></svg>',
