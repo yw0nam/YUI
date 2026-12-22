@@ -221,15 +221,19 @@
     margin: 8px 0 12px;
     font-size: calc(12px * var(--yui-text-scale, 1));
   }
+  .bars {
+    grid-template-columns: fit-content(8em) minmax(64px, 1fr) auto;
+    column-gap: 8px;
+  }
   .bars > * {
     display: grid;
-    grid-template-columns: 62px minmax(0, 1fr) minmax(30px, auto);
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
-    gap: 8px;
   }
   .bars span {
+    min-width: 0;
     color: var(--color-text-secondary);
-    white-space: nowrap;
   }
   .bars i {
     display: block;
