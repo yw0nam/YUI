@@ -21,7 +21,7 @@
   padding: 0 8px;
   contain: layout paint;
   font: calc(13px * var(--yui-text-scale, 1)) / 1.56 var(--font-sans);
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 [data-theme="hearth"] .yui-report {
   --accent: var(--yui-accent);
@@ -295,15 +295,20 @@
     color: var(--color-text-tertiary);
   }
 
+  .yui-artifact__ext-link {
+    white-space: normal;
+    max-width: 100%;
+  }
   .tag {
     display: inline-flex;
     align-items: center;
+    max-width: 100%;
     padding: 2px 7px;
     border-radius: 999px;
     background: var(--color-background-secondary);
     color: var(--color-text-secondary);
     font: 600 calc(12px * var(--yui-text-scale, 1)) / 1.25 var(--font-sans);
-    white-space: nowrap;
+    white-space: normal;
   }
   .split {
     display: grid;
