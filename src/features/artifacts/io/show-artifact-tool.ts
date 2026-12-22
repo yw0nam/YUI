@@ -78,6 +78,8 @@ function validateArgs(args: Record<string, unknown>): ShowArtifactInput | string
 
 export function createShowArtifactTool(deps: {
   show(input: ShowArtifactInput): Promise<{ id: string; updated: boolean } | { error: string }>;
+  offer(input: ShowArtifactInput, turnId: string | undefined): { id: string } | { error: string };
+  refusal(turnId: string | undefined): string | null;
 }): ClientTool {
   return {
     name: "show_artifact",
@@ -119,8 +121,10 @@ export function createShowArtifactTool(deps: {
     waitMs: 15_000,
     panel: "none",
     localStatus: true,
-    execute: async (args, signal) => {
+    execute: async (args, signal, call) => {
       if (signal?.aborted) return TURN_STOPPED;
+      const refused = deps.refusal(call?.turnId);
+      if (refused !== null) return refused;
       const checked = validateArgs(args);
       if (typeof checked === "string") return checked;
       const report = checked.kind === "html" ? sanitizeArtifactHtml(checked.content, []) : null;
