@@ -156,6 +156,7 @@ describe("artifact kit parity", () => {
     section("Bare Elements").matchAll(/`([a-z][a-z0-9]*)`/g),
     (match) => match[1]!,
   );
+  // Vitest replaces CSS `?raw` imports with an empty module, so the file is read directly.
   const cssText = readFileSync(resolve(__dirname, "../ui/report/artifact-report.css"), "utf8");
   const cssClasses = new Set(
     Array.from(
