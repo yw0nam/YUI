@@ -886,7 +886,9 @@ On a `focus.ended` turn while its break runs, `open: false` holds the sheet clos
 
 A second offer in the same break is refused with `error: open false works once per break, on the reply to a Focus that ended`, unless a new `focus.ended` turn replaces one whose buttons never showed. Without a turn id, a break, or a `focus.ended` turn it is refused the same way.
 
-Two actions show under her line for 60 s: Show it opens the sheet with that id, without a turn, and Not now hides the bubble and drops it. A later `show_artifact` with the offered `artifact_id` in the same break opens it too, also after 60 s.
+When her line ends, two actions show under it for 60 s. An interrupted line shows none, and the unified chat window shows none: the user says yes in words.
+
+Show it opens the sheet with that id, without a turn, and Not now hides the bubble and drops it. A later `show_artifact` with the offered `artifact_id` in the same break opens it too, also after 60 s.
 
 During a Focus, a `show_artifact` call from a turn YUI did not open over the WebSocket transport is refused whatever `open` says: `error: a Focus is running; keep the sheet and offer it when the Focus ends`.
 
