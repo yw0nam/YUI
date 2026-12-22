@@ -593,7 +593,7 @@ export function createSpeechBubble(
   // Held speech never fades — mark it so the close button (its only exit) stays visible.
   // Shown speech actions hold the bubble the same way.
   function hold(): boolean {
-    const on = holdOpen() || row !== null;
+    const on = (holdOpen() && covered === null) || row !== null;
     bubbleEl.classList.toggle("is-held", on);
     return on;
   }
