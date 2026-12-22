@@ -52,17 +52,22 @@ function fakeNotice() {
   };
 }
 
-function fakeRest(initial: RestState | null) {
+type FakeBreak = { endsAt: number };
+
+function fakeRest(initial: RestState | null, initialBreak: FakeBreak | null = null) {
   let current = initial;
+  let focusBreak = initialBreak;
   const listeners = new Set<() => void>();
   return {
     rest: () => current,
+    focusBreak: () => focusBreak,
     subscribeRest: (cb: () => void) => {
       listeners.add(cb);
       return () => listeners.delete(cb);
     },
-    set(next: RestState | null) {
+    set(next: RestState | null, nextBreak: FakeBreak | null = null) {
       current = next;
+      focusBreak = nextBreak;
       for (const cb of listeners) cb();
     },
   };
@@ -252,6 +257,65 @@ describe("status label — Rest", () => {
     rest.set(null);
     opacityTransitionEnd(p.root());
     expect(p.root().hidden).toBe(true);
+  });
+
+  it("reads a break over a quiet span, with End now, and draws it with its own icon", () => {
+    const onEndRest = vi.fn();
+    const rest = fakeRest({ kind: "quiet" });
+    const p = setup({ rest, onEndRest });
+    const moon = p.btn("rest")!.innerHTML;
+
+    rest.set({ kind: "quiet" }, { endsAt: Date.now() + 180_000 });
+    p.btn("rest")!.click();
+    const read = [p.label()?.textContent, p.action()?.textContent];
+    p.action()?.click();
+
+    expect(read).toEqual(["Break · 3 min left", "End now"]);
+    expect(p.btn("rest")!.innerHTML).not.toBe(moon);
+    expect(onEndRest).toHaveBeenCalledOnce();
+  });
+
+  it("reveals a Focus start and a break start once each, folding after --yui-dwell", () => {
+    vi.useFakeTimers();
+    const start = Date.now();
+    const focus: RestState = {
+      kind: "focus",
+      choice: "focus_25",
+      startedAt: start,
+      endsAt: start + 1_500_000,
+    };
+    const rest = fakeRest(null);
+    const p = setup({ rest });
+    const shown = () => p.label()?.textContent ?? null;
+    const reads: (string | null)[] = [];
+
+    rest.set(focus);
+    reads.push(shown());
+    vi.advanceTimersByTime(5000);
+    reads.push(shown());
+    vi.advanceTimersByTime(55_000);
+    rest.set(focus);
+    reads.push(shown());
+    vi.setSystemTime(start + 1_500_000);
+    rest.set(null, { endsAt: start + 1_800_000 });
+    reads.push(shown());
+    vi.advanceTimersByTime(5000);
+    reads.push(shown());
+
+    expect(reads).toEqual(["Focus · 25 min left", null, null, "Break · 5 min left", null]);
+  });
+
+  it.each([
+    [
+      "a Focus",
+      { kind: "focus", choice: "focus_25", startedAt: now - 60_000, endsAt: now + 1_440_000 },
+      null,
+    ],
+    ["a break", null, { endsAt: now + 180_000 }],
+  ] as const)("rests as an icon when the window opens in the middle of %s", (_name, state, focusBreak) => {
+    const p = setup({ rest: fakeRest(state, focusBreak) });
+
+    expect(p.btn("rest")?.getAttribute("aria-expanded")).toBe("false");
   });
 });
 

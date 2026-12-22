@@ -4,6 +4,13 @@ import { createCharacterMenuPorts } from "./character-menu-ports";
 
 beforeEach(() => setLocale("en"));
 
+const STORES = {
+  restSettings: { end: () => {}, start: () => {}, focusBreak: () => null },
+  basePaceSettings: { get: () => ({ pace: "normal" }), setPace: () => {} },
+  unifiedChatSwitch: { get: () => ({ enabled: false }), setEnabled: () => {} },
+  endpointsSettings: { get: () => ({ chat_api: "" }) },
+};
+
 function portsWith(over: Record<string, unknown> = {}) {
   return createCharacterMenuPorts({
     host: {
@@ -14,12 +21,7 @@ function portsWith(over: Record<string, unknown> = {}) {
       emitThreadsOpenRequest: vi.fn(),
       announceSessionReset: vi.fn(),
     },
-    stores: {
-      restSettings: { end: vi.fn(), start: vi.fn() },
-      basePaceSettings: { get: () => ({ pace: "normal" }), setPace: vi.fn() },
-      unifiedChatSwitch: { get: () => ({ enabled: false }), setEnabled: vi.fn() },
-      endpointsSettings: { get: () => ({ chat_api: "" }) },
-    },
+    stores: STORES,
     rest: () => null,
     stepAside: vi.fn(),
     clickThrough: { get: () => ({ enabled: false }), setEnabled: vi.fn() },
@@ -54,6 +56,24 @@ it("reads the menu state for a session with the actions the gate allows resistin
 
   expect(getResistibleActions).toHaveBeenCalledExactlyOnceWith("main#1");
   expect(state).toMatchObject({ resistibleActions: ["rest", "reset"] });
+});
+
+it("reads a running break and starts a Focus with its goal", () => {
+  const start = vi.fn();
+  const focusBreak = () => ({
+    choice: "focus_25",
+    goal: "Report",
+    focusStartedAt: 1,
+    endsAt: 2,
+  });
+  const ports = portsWith({
+    stores: { ...STORES, restSettings: { ...STORES.restSettings, start, focusBreak } },
+  });
+
+  ports.actions.focus?.({ choice: "focus_50", goal: "Report" });
+
+  expect(ports.read().focusBreak).toEqual({ endsAt: 2, goal: "Report" });
+  expect(start.mock.calls).toEqual([["focus_50", { goal: "Report" }]]);
 });
 
 it("reads the hold while a take is running and leaves it out otherwise", () => {

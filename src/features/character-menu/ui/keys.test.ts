@@ -9,6 +9,7 @@ const at = (column: number, row: number, over: Partial<KeyFocus> = {}): KeyFocus
   listColumn: null,
   confirming: false,
   inConfirm: false,
+  inField: false,
   ...over,
 });
 

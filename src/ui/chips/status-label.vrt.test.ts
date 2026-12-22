@@ -108,6 +108,7 @@ it.each([
         startedAt: Date.now(),
         endsAt: new Date(2026, 10, 27, 8, 0).getTime(),
       }),
+      focusBreak: () => null,
       subscribeRest: () => () => {},
     },
     onEndRest() {},
@@ -240,4 +241,33 @@ it.each([
     expect(actionRect.right).toBeLessThanOrEqual(rect.right);
     expect(actionRect.width).toBeGreaterThan(0);
   }
+});
+
+it.each([
+  "en",
+  "ko",
+  "ja",
+] as const)("reveals a break with End now whole inside 400px at 140% (%s)", async (locale) => {
+  setLocale(locale);
+  document.documentElement.style.setProperty("--yui-text-scale", "1.4");
+  const statusLabel = createStatusLabel({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    voice: createVoiceInputStatus(),
+    rest: {
+      rest: () => null,
+      focusBreak: () => ({ endsAt: Date.now() + 600_000 }),
+      subscribeRest: () => () => {},
+    },
+    onEndRest() {},
+  });
+  disposers.push(() => statusLabel.dispose());
+
+  statusLabel.el.querySelector<HTMLButtonElement>('[data-status-btn="rest"]')?.click();
+  await settle();
+
+  const label = statusLabel.el.querySelector<HTMLElement>(".yui-status__label");
+  const rect = statusLabel.el.getBoundingClientRect();
+  expect(label?.scrollWidth ?? Number.NaN).toBeLessThanOrEqual((label?.clientWidth ?? 0) + 1);
+  expect(rect.width).toBeLessThanOrEqual(377);
+  expect(statusLabel.el.querySelector(".yui-status__action")).not.toBeNull();
 });
