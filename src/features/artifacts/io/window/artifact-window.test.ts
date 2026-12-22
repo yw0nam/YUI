@@ -158,6 +158,24 @@ const inPlaceFor = async (kind: ArtifactKind, frame: ScreenRect): Promise<Screen
   height: kind === "html" ? 576 : 476,
 });
 
+/** Her Step aside state, switched by the test. */
+function makeAway(hidden: boolean) {
+  const listeners = new Set<(h: boolean) => void>();
+  return {
+    set(next: boolean) {
+      hidden = next;
+      for (const cb of [...listeners]) cb(next);
+    },
+    source: {
+      get: () => hidden,
+      subscribe: (cb: (h: boolean) => void) => {
+        listeners.add(cb);
+        return () => listeners.delete(cb);
+      },
+    },
+  };
+}
+
 const artifactWin = () => hoisted.state.windows.get("artifact")!;
 
 describe("createArtifactWindowController", () => {
@@ -621,8 +639,7 @@ describe("createArtifactWindowController", () => {
     "just as it presents",
   ])("shows a window created while she was away, and it follows her, when she returns %s", async (returns) => {
     const b = makeBridge();
-    let hidden = true;
-    const awayListeners = new Set<(h: boolean) => void>();
+    const away = makeAway(true);
     const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
     const ctrl = createArtifactWindowController({
       presetId: null,
@@ -630,13 +647,7 @@ describe("createArtifactWindowController", () => {
       rectInPlace: inPlaceFor,
       bridge: b.bridge,
       openUrl: vi.fn(async () => {}),
-      away: {
-        get: () => hidden,
-        subscribe: (cb) => {
-          awayListeners.add(cb);
-          return () => awayListeners.delete(cb);
-        },
-      },
+      away: away.source,
     });
     const shown = ctrl.show({ title: "Day", kind: "html", content: "<p>Hi</p>" });
     await vi.advanceTimersByTimeAsync(0);
@@ -645,8 +656,7 @@ describe("createArtifactWindowController", () => {
     const present = () =>
       b.emitOp({ op: "presented", generation: b.sent[0].generation, version: b.sent[0].version });
     if (returns === "after it presented") present();
-    hidden = false;
-    for (const cb of [...awayListeners]) cb(false);
+    away.set(false);
     if (returns === "before it presented") await vi.advanceTimersByTimeAsync(0);
     if (returns !== "after it presented") present();
     await shown;
@@ -660,5 +670,80 @@ describe("createArtifactWindowController", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(artifactWin().frame).toEqual({ x: 700, y: 200, width: 436, height: 576 });
     ctrl.dispose();
+  });
+
+  describe("while her return is still being carried out", () => {
+    async function presentedWhileAway() {
+      const b = makeBridge();
+      const away = makeAway(true);
+      const ctrl = createArtifactWindowController({
+        presetId: null,
+        rect: async (kind) => rectFor(kind),
+        rectInPlace: async (kind, frame) => ({ ...(await inPlaceFor(kind, frame)), x: 0 }),
+        bridge: b.bridge,
+        openUrl: vi.fn(async () => {}),
+        away: away.source,
+      });
+      const present = () => {
+        const { generation, version } = b.sent[b.sent.length - 1];
+        b.emitOp({ op: "presented", generation, version });
+      };
+      const show = () => ctrl.show({ title: "Day", kind: "html", content: "<p>Hi</p>" });
+      const first = show();
+      await vi.advanceTimersByTimeAsync(0);
+      b.emitOp({ op: "ready" });
+      await vi.advanceTimersByTimeAsync(0);
+      return { b, away, ctrl, present, show, first };
+    }
+
+    it("still enters the page when a second artifact arrives", async () => {
+      const { b, away, ctrl, present, show, first } = await presentedWhileAway();
+      present();
+      await first;
+      away.set(false);
+      const second = show();
+      await vi.advanceTimersByTimeAsync(0);
+      present();
+      await second;
+      expect(artifactWin().shown).toBe(true);
+      expect(b.enters).toEqual([{ side: "right" }]);
+      ctrl.dispose();
+    });
+
+    it("does not show a window that is closed before it presented", async () => {
+      const { away, ctrl, first } = await presentedWhileAway();
+      const win = artifactWin();
+      away.set(false);
+      ctrl.close();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(await first).toHaveProperty("error");
+      expect(win.show).not.toHaveBeenCalled();
+      expect(win.destroyed).toBe(true);
+      ctrl.dispose();
+    });
+
+    it("does not enter the page when she leaves again", async () => {
+      const { b, away, ctrl, present, first } = await presentedWhileAway();
+      present();
+      await first;
+      artifactWin().show.mockImplementationOnce(async () => away.set(true));
+      away.set(false);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(b.enters).toEqual([]);
+      expect(ctrl.isOpen()).toBe(false);
+      ctrl.dispose();
+    });
+
+    it("leaves a window the user dragged partly off screen where it is", async () => {
+      const { away, ctrl, present, first } = await presentedWhileAway();
+      present();
+      await first;
+      Object.assign(artifactWin().frame, { x: -200, y: 300 });
+      away.set(false);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(artifactWin().shown).toBe(true);
+      expect(artifactWin().frame).toEqual({ x: -200, y: 300, width: 436, height: 576 });
+      ctrl.dispose();
+    });
   });
 });
