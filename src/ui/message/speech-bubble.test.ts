@@ -1550,6 +1550,23 @@ describe("backlog — receded Backlog pill in compact (character-window) variant
   });
 
   it.each([
+    ["caught while it recedes", DWELL + 100],
+    ["restored from the pill", DWELL + 900],
+  ])("a reply %s takes speech actions, and holds with them", (_name, ms) => {
+    vi.advanceTimersByTime(ms);
+    bubble().dispatchEvent(new Event("pointerenter"));
+
+    s.showSpeechActions([{ label: "Reconnect", onClick: () => {} }]);
+    bubble().dispatchEvent(new Event("pointerleave"));
+    vi.advanceTimersByTime(DWELL + 900);
+
+    expect([
+      mount.querySelector(".yui-bubble__speech-action button")?.textContent,
+      bubble().classList.contains("is-visible"),
+    ]).toEqual(["Reconnect", true]);
+  });
+
+  it.each([
     "pointer",
     "focus",
   ] as const)("%s on the receded Backlog pill restores the recent reply and leaving re-arms recede", (how) => {
