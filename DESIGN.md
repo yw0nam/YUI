@@ -330,7 +330,7 @@ A slim field summoned by hotkey, focusing at once while rising 8px over 140ms (`
 
 ### Things to do
 
-A short list beside the text input (`src/features/things-to-do/ui/things-popover.tsx` and `things-popover.css`), opened by a round list button before Attach in the character window and the message window.
+A short list beside the text input (`src/features/things-to-do/ui/things-popover.ts`, `things-popover-view.tsx` and `things-popover.css`), opened by a round list button before Attach in the character window and the message window.
 
 - **Spec:** [`docs/agent-guide/design/things-to-do.md`](docs/agent-guide/design/things-to-do.md)
 - **Surface:** `src/features/things-to-do/ui`
