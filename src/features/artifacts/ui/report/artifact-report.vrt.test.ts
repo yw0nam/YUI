@@ -137,3 +137,33 @@ it.each([
     expect(Math.abs(secondRowFirst.getBoundingClientRect().left - statsRect.left)).toBeLessThanOrEqual(1);
   }
 });
+
+it.each([436, 356] as const)(
+  "wraps long link labels and long .tag pills inside the report edge (%ipx)",
+  async (width) => {
+    const report = await mountReport(
+      '<p><a href="https://example.com/long">https://example.com/very/long/unbreakable/segment/for/wrapping/check/in/report</a></p>' +
+        '<p><a href="https://example.com/words">A very long link label with many words that must wrap cleanly inside the report column</a></p>' +
+        '<p><span class="tag">waiting-for-external-verification-and-final-signoff-from-release-engineering</span></p>',
+      {
+        width,
+        links: [
+          { id: "l0", url: "https://example.com/long" },
+          { id: "l1", url: "https://example.com/words" },
+        ],
+      },
+    );
+    const body = document.querySelector<HTMLElement>(".yui-artifact__body")!;
+    const reportRect = report.getBoundingClientRect();
+    const links = Array.from(report.querySelectorAll<HTMLElement>(".yui-artifact__ext-link"));
+    const tag = report.querySelector<HTMLElement>(".tag")!;
+
+    expect(links.length).toBe(2);
+    expect(body.scrollWidth).toBeLessThanOrEqual(body.clientWidth + 1);
+    for (const el of [...links, tag]) {
+      expect(el.getBoundingClientRect().right).toBeLessThanOrEqual(reportRect.right + 1);
+      expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth + 1);
+      expect(lineCount(el)).toBeGreaterThanOrEqual(2);
+    }
+  },
+);
