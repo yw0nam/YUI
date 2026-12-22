@@ -16,7 +16,7 @@ import { createLogger } from "../../../../logger";
 import { windowLabel } from "../../../../settings/preset/pet-windows";
 import { isTauri } from "../../../../tauri-env";
 import { extractArtifactLinks, normalizeHttpsUrl } from "../artifact-links";
-import type { ArtifactPayload, ShowArtifactInput } from "../artifact-types";
+import type { ArtifactKind, ArtifactPayload, ShowArtifactInput } from "../artifact-types";
 import type { ArtifactBridge } from "../bridge/artifact-bridge";
 
 const log = createLogger("artifact-window");
@@ -61,7 +61,7 @@ interface PendingAck {
 
 export function createArtifactWindowController(deps: {
   presetId: string | null;
-  rect(): Promise<ScreenRect & { side: "left" | "right" }>;
+  rect(kind: ArtifactKind): Promise<ScreenRect & { side: "left" | "right" }>;
   bridge: Pick<ArtifactBridge, "emitShow" | "emitEnter" | "emitClose" | "onOp">;
   openUrl(url: string): Promise<void>;
   away?: { get(): boolean; subscribe(cb: (hidden: boolean) => void): () => void };
@@ -86,6 +86,7 @@ export function createArtifactWindowController(deps: {
   let leavingGeneration: number | undefined;
   let lastPayload: ArtifactPayload | null = null;
   let pendingPayload: ArtifactPayload | null = null;
+  let activeKind: ArtifactKind = "markdown";
   let activeId: string | null = null;
   let activeLinks = new Map<string, string>();
   let pendingAck: PendingAck | null = null;
@@ -165,12 +166,23 @@ export function createArtifactWindowController(deps: {
       userMoved = true;
       return;
     }
-    const at = await deps.rect();
+    const at = await deps.rect(activeKind);
     await sw.resize(at.width, at.height);
     await sw.moveTo(at.x, at.y);
     const origin = await sw.frame();
     placed = { x: origin.x, y: origin.y };
     side = at.side;
+  }
+
+  /** Gives an open window the height of its new kind; one the user dragged keeps its place. */
+  async function resizeForKind(): Promise<void> {
+    if (!ready || !shown) return;
+    const win = await windowOf(label);
+    if (!win) return;
+    await repositionIfFollowing();
+    if (!userMoved && visible) return;
+    const at = await deps.rect(activeKind);
+    await screenWindow(win).resize(at.width, at.height);
   }
 
   function ensurePetMoveListener(): void {
@@ -198,7 +210,7 @@ export function createArtifactWindowController(deps: {
   function createNative(life: object, lifeGeneration: number): void {
     queue(async () => {
       try {
-        const at = await deps.rect();
+        const at = await deps.rect(activeKind);
         if (ready !== life || generation !== lifeGeneration) return;
         side = at.side;
         const win = await createAppWindow(label, {
@@ -357,6 +369,9 @@ export function createArtifactWindowController(deps: {
       links,
     };
 
+    const kindChanged = wasActive && activeKind !== input.kind;
+    activeKind = input.kind;
+    if (kindChanged) queue(resizeForKind);
     activeId = id;
     activeLinks = new Map(links.map((link) => [link.id, link.url]));
     pendingPayload = payload;

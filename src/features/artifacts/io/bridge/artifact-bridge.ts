@@ -40,7 +40,8 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 const isNonNegInt = (v: unknown): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= 0;
 
-const isKind = (v: unknown): v is ArtifactKind => v === "markdown" || v === "code" || v === "text";
+const isKind = (v: unknown): v is ArtifactKind =>
+  v === "markdown" || v === "code" || v === "text" || v === "html";
 
 function readLinks(raw: unknown): ArtifactLink[] {
   if (!Array.isArray(raw)) return [];

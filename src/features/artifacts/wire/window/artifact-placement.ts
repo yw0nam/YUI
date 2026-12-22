@@ -9,12 +9,15 @@ import {
 } from "../../../../io/window/geometry/tauri-frame-window";
 import { nearestWorkArea } from "../../../../io/window/geometry/threads-position";
 
+import type { ArtifactKind } from "../../io/artifact-types";
+
 export interface ArtifactAvoidTarget {
   side: "left" | "right";
   rect?: Pick<ScreenRect, "x" | "width">;
 }
 
 export async function artifactRectBesidePet(
+  kind: ArtifactKind,
   avoid?: () => ArtifactAvoidTarget | null | Promise<ArtifactAvoidTarget | null>,
 ): Promise<ScreenRect & { side: "left" | "right" }> {
   const [pet, list, primary, avoided] = await Promise.all([
@@ -32,6 +35,7 @@ export async function artifactRectBesidePet(
   return artifactWindowRect({
     pet,
     workArea,
+    kind,
     ...(avoided ? { avoidSide: avoided.side, avoidRect: avoided.rect } : {}),
   });
 }

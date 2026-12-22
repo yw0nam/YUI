@@ -4,6 +4,7 @@ import capabilities from "../../../docs/guide/capabilities.md?raw";
 import controls from "../../../docs/guide/controls.md?raw";
 import type { GuideKey } from "../../contract";
 import type { YuiNamespace } from "../chat/tools/run/namespace";
+import artifactHtml from "./artifact-html.md?raw";
 
 const DOCS: Record<GuideKey, string> = { controls, capabilities };
 
@@ -25,8 +26,8 @@ export function renderGuideBlock(key: GuideKey): string {
 }
 
 const GUIDE_DECLARATION = `  guide: {
-    /** A guide as the user reads it: "controls" (every gesture, key and button) or "capabilities" (what the character can do). */
-    read(name: "controls" | "capabilities"): Promise<string>;
+    /** A guide as the user reads it: "controls" (gestures, keys), "capabilities" or "artifact-html" (its kit). */
+    read(name: "controls" | "capabilities" | "artifact-html"): Promise<string>;
   };`;
 
 /** The yui.guide namespace: one guide document as text. */
@@ -34,8 +35,11 @@ export function createGuideApi(): YuiNamespace {
   return {
     methods: {
       read: async (_signal, name) => {
+        if (name === "artifact-html") return artifactHtml.trim();
         if (!isGuideKey(name)) {
-          throw new TypeError('yui.guide.read: name must be "controls" or "capabilities"');
+          throw new TypeError(
+            'yui.guide.read: name must be "controls", "capabilities" or "artifact-html"',
+          );
         }
         return readGuide(name);
       },

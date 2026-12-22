@@ -285,7 +285,7 @@ The pill above a pet window's input while any card waits. It opens her Ask windo
 _Avoid_: pending chip, request chip
 
 **Artifact window**:
-A character's own read-only, zero-privilege companion window beside her pet window that renders Markdown, code, or plain text from `show_artifact`. It never steals focus on open and holds one in-memory artifact at a time.
+A character's own read-only, zero-privilege companion window beside her pet window that renders Markdown, code, plain text, or an HTML report from `show_artifact`. It never steals focus on open and holds one in-memory artifact at a time.
 _Avoid_: canvas panel, sidecar viewer, preview dialog
 
 **Artifact chip**:

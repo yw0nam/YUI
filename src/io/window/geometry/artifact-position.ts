@@ -10,6 +10,8 @@ export const ARTIFACT_PANEL_INSET_PX = 8;
 export const ARTIFACT_DEFAULT_WIDTH = 420;
 /** Default panel height. */
 export const ARTIFACT_DEFAULT_HEIGHT = 460;
+/** Panel height for an HTML report, below the pet window's 600. */
+export const ARTIFACT_HTML_HEIGHT = 560;
 /** Narrowed panel width when coexisting beside Ask on a 1280px screen. */
 export const ARTIFACT_COMPACT_WIDTH = 340;
 /** Smallest panel width before falling back to overlap. */
@@ -22,11 +24,13 @@ export function artifactWindowRect({
   workArea,
   avoidSide,
   avoidRect,
+  kind,
 }: {
   pet: Pick<ScreenRect, "x" | "y" | "width">;
   workArea: ScreenRect;
   avoidSide?: "left" | "right";
   avoidRect?: Pick<ScreenRect, "x" | "width">;
+  kind?: string;
 }): ScreenRect & { side: "left" | "right" } {
   const pad = 2 * ARTIFACT_PANEL_INSET_PX;
   const bounds = {
@@ -38,7 +42,8 @@ export function artifactWindowRect({
   const defaultWidth = Math.min(ARTIFACT_DEFAULT_WIDTH + pad, bounds.width);
   const compactWidth = Math.min(ARTIFACT_COMPACT_WIDTH + pad, bounds.width);
   const minWidth = Math.min(ARTIFACT_MIN_WIDTH + pad, bounds.width);
-  const height = Math.min(ARTIFACT_DEFAULT_HEIGHT + pad, bounds.height);
+  const panelHeight = kind === "html" ? ARTIFACT_HTML_HEIGHT : ARTIFACT_DEFAULT_HEIGHT;
+  const height = Math.min(panelHeight + pad, bounds.height);
 
   const placeBeside = (
     side: "left" | "right",

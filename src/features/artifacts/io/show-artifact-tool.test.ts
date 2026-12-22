@@ -105,9 +105,7 @@ describe("createShowArtifactTool", () => {
     );
     expect(
       await tool.execute({ title: "Day", kind: "html", content: '<p class="card">Hi</p><img>' }),
-    ).toBe(
-      'ok: shown r1 (stripped: <img>, class "card"; see yui.guide.read("artifact-html"))',
-    );
+    ).toBe('ok: shown r1 (stripped: <img>, class "card"; see yui.guide.read("artifact-html"))');
     expect(await tool.execute({ title: "Day", kind: "html", content: "<script>1</script>" })).toBe(
       'error: nothing to show after stripping <script>; see yui.guide.read("artifact-html")',
     );

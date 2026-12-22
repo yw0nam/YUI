@@ -21,7 +21,7 @@ export function wireArtifactWindow(deps: {
   const bridge = createArtifactBridge(undefined, { windowKind: "pet" });
   const controller = createArtifactWindowController({
     presetId: deps.presetId,
-    rect: () => artifactRectBesidePet(deps.avoid),
+    rect: (kind) => artifactRectBesidePet(kind, deps.avoid),
     bridge,
     openUrl: deps.openUrl,
     away: deps.away,

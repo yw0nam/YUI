@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- An artifact fetches no picture: this narrows the app's img-src for this page. -->
+    <meta http-equiv="Content-Security-Policy" content="img-src 'self' data:" />
     <title>YUI</title>
   </head>
   <body>

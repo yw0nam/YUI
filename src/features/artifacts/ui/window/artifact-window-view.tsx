@@ -1,6 +1,7 @@
 /** Read-only Artifact window view rendered with React in one root. */
 
 import "./artifact-window.css";
+import "../report/artifact-report.css";
 import clsx from "clsx";
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
@@ -10,6 +11,7 @@ import { CHECK_PATHS, CROSS_PATHS, ICON_ATTRS } from "../../../../ui/glyph/glyph
 import { getLocale, type Locale, subscribe as subscribeLocale, t } from "../../../../ui/i18n";
 import { createDrawStore, type DrawStore } from "../../../../ui/react-root/draw-store";
 import { mountReactRoot } from "../../../../ui/react-root/mount-react-root";
+import { artifactHtmlText, sanitizeArtifactHtml } from "../../io/artifact-html";
 import type { ArtifactPayload } from "../../io/artifact-types";
 import { CodeHighlight } from "../code-highlight";
 import { renderArtifactMarkdown } from "../safe-markdown";
@@ -62,6 +64,7 @@ function formatClock(shownAt: number): string {
 function kindLabelOf(payload: ArtifactPayload): string {
   if (payload.kind === "markdown") return t("artifact_window.kind_markdown");
   if (payload.kind === "text") return t("artifact_window.kind_text");
+  if (payload.kind === "html") return "HTML";
   return payload.language?.trim() || "code";
 }
 
@@ -96,29 +99,34 @@ function ArtifactSheet({
     draw;
 
   const bodyRef = useRef<HTMLDivElement>(null);
-  const markdownRef = useRef<HTMLDivElement>(null);
-  const prevArtifactIdRef = useRef<string | null>(null);
+  const proseRef = useRef<HTMLDivElement>(null);
+  const prevSheetRef = useRef<string | null>(null);
   const lastPresentedRef = useRef<string | null>(null);
 
   useLayoutEffect(() => {
     if (!payload) {
-      prevArtifactIdRef.current = null;
+      prevSheetRef.current = null;
       return;
     }
 
     const body = bodyRef.current;
-    const isInPlace = payload.updated && prevArtifactIdRef.current === payload.id;
+    const sheet = `${payload.kind}:${payload.id}`;
+    const isInPlace = payload.updated && prevSheetRef.current === sheet;
     const savedScroll = body ? body.scrollTop : 0;
 
-    if (payload.kind === "markdown" && markdownRef.current) {
-      markdownRef.current.replaceChildren(renderArtifactMarkdown(payload.content, payload.links));
+    if (payload.kind === "markdown") {
+      proseRef.current?.replaceChildren(renderArtifactMarkdown(payload.content, payload.links));
+    } else if (payload.kind === "html") {
+      proseRef.current?.replaceChildren(
+        sanitizeArtifactHtml(payload.content, payload.links).fragment,
+      );
     }
 
     if (body) {
       body.scrollTop = isInPlace ? savedScroll : 0;
     }
 
-    prevArtifactIdRef.current = payload.id;
+    prevSheetRef.current = sheet;
 
     const presentedKey = `${payload.generation}:${payload.version}`;
     if (lastPresentedRef.current !== presentedKey) {
@@ -185,10 +193,14 @@ function ArtifactSheet({
                   ·
                 </span>
                 <span>{t("artifact_window.attribution")}</span>
-                <span className="yui-artifact__meta-sep" aria-hidden="true">
-                  ·
-                </span>
-                <span>{t("artifact_window.lines", { n: lines })}</span>
+                {payload.kind !== "html" && (
+                  <>
+                    <span className="yui-artifact__meta-sep" aria-hidden="true">
+                      ·
+                    </span>
+                    <span>{t("artifact_window.lines", { n: lines })}</span>
+                  </>
+                )}
                 {(payload.updated || clock !== "") && (
                   <>
                     <span className="yui-artifact__meta-sep" aria-hidden="true">
@@ -239,7 +251,7 @@ function ArtifactSheet({
             </div>
           </header>
 
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: delegates clicks from rendered link buttons inside markdown */}
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: delegates clicks from rendered link buttons */}
           {/* biome-ignore lint/a11y/useKeyWithClickEvents: native <button> elements fire click on Enter/Space */}
           <div
             ref={bodyRef}
@@ -247,7 +259,9 @@ function ArtifactSheet({
             onClick={handleBodyClick}
           >
             {payload.kind === "markdown" ? (
-              <div ref={markdownRef} className="yui-artifact__prose" />
+              <div key="markdown" ref={proseRef} className="yui-artifact__prose" />
+            ) : payload.kind === "html" ? (
+              <div key="html" ref={proseRef} className="yui-report" />
             ) : payload.kind === "code" ? (
               <div className="yui-artifact__code-surface">
                 <div className="yui-artifact__code-bar">
@@ -324,7 +338,9 @@ export function createArtifactWindowView(deps: {
     if (!current || disposed) return;
     const token = ++copyToken;
     clearTimeout(copyTimer);
-    void copyText(current.content).then((ok) => {
+    const report = container.querySelector(".yui-report");
+    const text = report ? artifactHtmlText(report) : current.content;
+    void copyText(text).then((ok) => {
       if (disposed || token !== copyToken) return;
       if (ok) {
         store.set({
