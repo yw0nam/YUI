@@ -494,6 +494,7 @@ export function createSpeechBubble(
       cancelPendingFade();
       paging.stop();
       paging.clear();
+      covered = null;
       line.dropSpeech(lineOccupies());
       clearSpeechActions();
       bubbleEl.classList.remove("is-streaming");
@@ -693,7 +694,10 @@ export function createSpeechBubble(
 
   function showSpeechActions(actions: readonly SpeechAction[], opts?: SpeechActionOptions): void {
     const wasShown = row !== null;
-    if (opts?.for !== undefined && !isSameUtterance(line.identity(), opts.for)) return;
+    if (opts?.for !== undefined) {
+      if (actions.length === 0 && isSameUtterance(covered?.identity, opts.for)) dropCoveredRow();
+      if (!isSameUtterance(line.identity(), opts.for)) return;
+    }
     // A closed bubble takes no buttons; the character window cannot see a close in the message window.
     // A receded reply is no longer active, but it can come back from the pill.
     const isClosed =
