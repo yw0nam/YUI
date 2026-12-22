@@ -50,6 +50,16 @@ describe("sanitizeArtifactHtml", () => {
     expect(root.textContent).toContain("bad");
   });
 
+  it("keeps the svg aspect ratio and table header scope attributes", () => {
+    const { root, stripped } = render(
+      '<svg viewBox="0 0 10 10" preserveAspectRatio="xMidYMid meet"><path d="M0 0"/></svg>' +
+        '<table><tr><th scope="col">Day</th></tr></table>',
+    );
+    expect(stripped).toEqual([]);
+    expect(root.querySelector("svg")?.getAttribute("preserveAspectRatio")).toBe("xMidYMid meet");
+    expect(root.querySelector("th")?.getAttribute("scope")).toBe("col");
+  });
+
   it("keeps a label that holds a colon", () => {
     const { root, stripped } = render('<svg aria-label="Sales: Q1 up"><path d="M0 0"/></svg>');
     expect(root.querySelector("svg")?.getAttribute("aria-label")).toBe("Sales: Q1 up");
