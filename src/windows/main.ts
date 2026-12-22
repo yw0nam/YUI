@@ -411,6 +411,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       stopTurn: configured.stopTurn,
       windowTools: configured.windowTools,
     });
+    // The Threads chip mounts after the signal chips and before the delegation chip.
     wirePetThreads({
       threads,
       terminal,

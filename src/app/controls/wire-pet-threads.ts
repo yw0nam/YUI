@@ -40,7 +40,6 @@ export function wirePetThreads(deps: {
   register: (dispose: () => void) => void;
 }): void {
   const { register } = deps;
-  // After the signal chips, before the delegation chip.
   const threadsChip = wireThreadsChip({
     client: deps.threads,
     terminal: deps.terminal,
