@@ -78,6 +78,7 @@ import { subscribeFileDrop } from "../io/window/file-drop/file-drop";
 import { createFrontmostTracker } from "../io/window/frontmost-tracker";
 import { createFootprintReader } from "../io/window/geometry/footprint";
 import { screenWindow } from "../io/window/geometry/tauri-frame-window";
+import { openHttpsUrl } from "../io/window/open-https-url";
 import { createUnifiedWindowController } from "../io/window/openers/unified-window";
 import { createCursorSource } from "../io/window/pet/cursor-source";
 import type { ShortcutBinding } from "../io/window/pet/shortcut-registry";
@@ -354,12 +355,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     const artifactWindow = wireArtifactWindow({
       presetId: phase1.bound ? presetIdForWindow() : null,
       chipMount: surfaces.askChipSlot,
-      openUrl: async (raw) => {
-        const parsed = new URL(raw);
-        if (parsed.protocol !== "https:") return;
-        const { invoke } = await import("@tauri-apps/api/core");
-        await invoke("plugin:opener|open_url", { url: parsed.toString() });
-      },
+      openUrl: openHttpsUrl,
       avoid: async () => {
         if (!askWindow.isOpen()) return null;
         const rect = await askRectBesidePet(1);
