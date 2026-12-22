@@ -234,7 +234,8 @@ such as `<workspace>/yui-meetings.json`.
    `say` is your sentence, in the user's language. The job has nothing to tell, so its final
    text is `[SILENT]`. When the calendar cannot be read, leave the plan as it is.
 2. **The reminder job** runs a command every minute with no model call, and the scheduler
-   delivers what it prints to the YUI chat, with no header:
+   delivers what it prints to the YUI chat, with no header. Give it the cron schedule
+   `* * * * *`: an interval counted from the last run can skip every other minute.
 
    ```bash
    python3 "$SKILL_DIR/scripts/meeting_reminder.py" --plan "$PLAN" due
