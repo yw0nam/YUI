@@ -123,6 +123,21 @@ openclaw config get tools.alsoAllow
 
 **Check:** the last `get` prints a list that holds every name above.
 
+## 3a. Copy the briefing and routine skills into the agent's workspace
+
+The agent reads the two shared skills for the morning briefing and the routines from its workspace.
+Both come from the release tag in the skill's URL (`<tag>`, such as `v0.8.1`). Read `<workspace>` from the row of the agent in use in
+`openclaw agents list` (`main` unless the user names another), then download the tag's archive into a
+new folder, so no checkout is needed, and copy the two skills into `<workspace>/skills/`:
+
+```bash
+D=$(mktemp -d) && curl -fsSL -o "$D/yui.tar.gz" "https://github.com/yw0nam/YUI/archive/refs/tags/<tag>.tar.gz" && mkdir "$D/src" && tar -xzf "$D/yui.tar.gz" -C "$D/src" --strip-components=1 && mkdir -p "<workspace>/skills" && cp -R "$D/src/skills/yui-daily-briefing" "$D/src/skills/yui-routine" "<workspace>/skills/"
+```
+
+**Check:** `sed -n 2p "<workspace>/skills/yui-routine/SKILL.md"` prints `name: yui-routine`, and
+`python3 "<workspace>/skills/yui-daily-briefing/scripts/briefing.py" --help` prints the usage and
+exits 0. The second needs Python 3 and no spool.
+
 ## 4. The gateway restart
 
 OpenClaw applies CLI plugin installs and channel config to a running gateway without a restart in most cases (`plugins/manage-plugins.md`, Apply changes and inspect; `gateway/configuration/hot-reload.md`, the `channels.*` row). The restart is still the safe path. Ask the user to restart the gateway in their own terminal: `openclaw gateway restart`, or, when they run it in the foreground, stop it and start it again with `openclaw gateway run`. Do not run either yourself. Wait until the user says it is done.

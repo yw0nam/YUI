@@ -87,6 +87,20 @@ reloads the plugin inside a running gateway, while the connected YUI clients kee
 loaded at its start until it restarts (measured on Hermes v0.23.2). After a replacement, run step 2
 too: it is safe to repeat.
 
+## 1a. Copy the briefing and routine skills from the release
+
+The character's profile reads the two shared skills for the morning briefing and the routines from
+the Hermes home. Both come from the release tag in the skill's URL (`<tag>`, such as `v0.8.1`). Download that tag's archive into a new folder,
+so no checkout is needed, and copy the two skills into `<hermes home>/skills/`:
+
+```bash
+D=$(mktemp -d) && curl -fsSL -o "$D/yui.tar.gz" "https://github.com/yw0nam/YUI/archive/refs/tags/<tag>.tar.gz" && mkdir "$D/src" && tar -xzf "$D/yui.tar.gz" -C "$D/src" --strip-components=1 && mkdir -p "<hermes home>/skills" && cp -R "$D/src/skills/yui-daily-briefing" "$D/src/skills/yui-routine" "<hermes home>/skills/"
+```
+
+Check: `ls "<hermes home>/skills"` lists `yui-daily-briefing` and `yui-routine`, and
+`python3 "<hermes home>/skills/yui-daily-briefing/scripts/briefing.py" --help` prints the usage and
+exits 0. The second needs Python 3 and no spool.
+
 ## 2. Configure the platform
 
 One command configures the platform. It enables it, sets the host and the port, adds each of the
