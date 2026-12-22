@@ -9,7 +9,7 @@ import {
   localStorageStore,
   type PersistedStorage,
 } from "../persisted-store";
-import { isRestChoice, type RestChoice } from "./rest-choices";
+import { type FocusChoice, isRestChoice, type RestChoice } from "./rest-choices";
 import { restEndsAt } from "./rest-end";
 
 export interface RestRecord {
@@ -20,6 +20,14 @@ export interface RestRecord {
 
 /** A record with a choice that has not ended. */
 export type RunningRest = RestRecord & { choice: RestChoice };
+
+/** The break a Focus leaves behind, up to `endsAt`. */
+export interface FocusBreak {
+  choice: FocusChoice;
+  goal?: string;
+  focusStartedAt: number;
+  endsAt: number;
+}
 
 const isTime = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
@@ -53,13 +61,18 @@ export function createRestSettings(opts?: { storage?: PersistedStorage<RestRecor
       if (r.choice === undefined || (r.endsAt !== undefined && r.endsAt <= now)) return null;
       return { ...r } as RunningRest;
     },
-    start(choice: RestChoice, now = Date.now()): void {
+    start(choice: RestChoice, opts: { goal?: string; now?: number } = {}): void {
+      const now = opts.now ?? Date.now();
       const endsAt = restEndsAt(choice, now);
       core.commit({ choice, startedAt: now, ...(endsAt === undefined ? {} : { endsAt }) });
     },
-    end(): void {
+    end(_now = Date.now()): void {
       core.commit({});
     },
+    focusBreak(_now = Date.now()): FocusBreak | null {
+      return null;
+    },
+    clearEnded(_now = Date.now()): void {},
     reloadFromStorage: core.reloadFromStorage,
     subscribe: core.subscribe,
     dispose: core.dispose,

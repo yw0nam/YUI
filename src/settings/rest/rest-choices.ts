@@ -9,6 +9,7 @@ export const REST_CHOICES = [
   "focus_50",
 ] as const;
 export type RestChoice = (typeof REST_CHOICES)[number];
+export type FocusChoice = Extract<RestChoice, `focus_${string}`>;
 
 export const isRestChoice = (v: unknown): v is RestChoice =>
   (REST_CHOICES as readonly unknown[]).includes(v);

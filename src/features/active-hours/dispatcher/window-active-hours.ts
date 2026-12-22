@@ -7,7 +7,7 @@ import { spansInUse } from "../../../settings/active-hours/card-active-hours";
 import { PACE_FACTOR, type Pace, paceAt, type Span } from "../../../settings/active-hours/spans";
 import type { ClampedIntSettingsStore, FlagSettingsStore } from "../../../settings/persisted-store";
 import { isFocusChoice, type RestState } from "../../../settings/rest/rest-choices";
-import type { RestSettingsStore } from "../../../settings/rest/rest-settings";
+import type { FocusBreak, RestSettingsStore } from "../../../settings/rest/rest-settings";
 import { restAt, restDrawnKey, restWakeAt } from "../../../settings/rest/rest-state";
 import type { SettingsStores } from "../../../settings/settings-stores";
 import { getLocale } from "../../../ui/i18n";
@@ -17,6 +17,8 @@ export interface FocusEnded {
   elapsedMinutes: number;
   endedEarly: boolean;
 }
+
+export type BreakEnded = Pick<FocusBreak, "choice" | "goal">;
 
 export interface WindowActiveHours {
   /** The proactive gap now: the gap store × the pace factor (base × span; an off span scales nothing). */
@@ -33,6 +35,10 @@ export interface WindowActiveHours {
   subscribeRest(cb: () => void): () => void;
   /** Called when a running Focus ends by timer or End now, before dnd flips. */
   subscribeFocusEnded(cb: (event: FocusEnded) => void): () => void;
+  /** The break after a Focus at `now`, else null; it holds nothing. */
+  focusBreak(now?: number): FocusBreak | null;
+  /** Called when a break runs out, at most a minute late; not when the user ends or replaces it. */
+  subscribeBreakEnded(cb: (event: BreakEnded) => void): () => void;
   /** The bundled persona config, once it has loaded; until then the default card is unknown. */
   setPersona(persona: PersonaConfig): void;
   dispose(): void;
@@ -165,6 +171,8 @@ export function createWindowActiveHours(deps: {
       focusEndedListeners.add(cb);
       return () => focusEndedListeners.delete(cb);
     },
+    focusBreak: () => null,
+    subscribeBreakEnded: () => () => {},
     setPersona(next) {
       persona = next;
       recompute();
