@@ -11,9 +11,9 @@ describe("the dev server", () => {
     server = await createServer({
       configFile: resolve("vite.config.ts"),
       logLevel: "silent",
-      server: { port: 0 },
-      // Pre-bundling would outlive the requests and hold the server's close.
-      optimizeDeps: { noDiscovery: true, include: [] },
+      server: { port: 0, strictPort: false },
+      // Closing the server waits for a running dependency scan of the whole app; none starts here.
+      optimizeDeps: { noDiscovery: true },
     });
     await server.listen();
     origin = `http://127.0.0.1:${(server.httpServer?.address() as AddressInfo).port}`;
