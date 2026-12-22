@@ -242,4 +242,9 @@ describe("artifactHtmlText", () => {
     const { root } = render("<p>Before</p><pre>  a  b\n\n    c</pre><p>After</p>");
     expect(artifactHtmlText(root)).toBe("Before\n  a  b\n\n    c\nAfter");
   });
+
+  it("copies a <br> inside <pre> as a line break and drops the newline that ends the block", () => {
+    const { root } = render("<pre>one<br>two\n</pre><p>After</p>");
+    expect(artifactHtmlText(root)).toBe("one\ntwo\nAfter");
+  });
 });

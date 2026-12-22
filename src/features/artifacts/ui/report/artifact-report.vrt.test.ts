@@ -19,10 +19,11 @@ interface MountOptions {
   width?: 436 | 356;
   scale?: number;
   links?: ArtifactLink[];
+  kind?: "html" | "markdown";
 }
 
 async function mountReport(content: string, opts: MountOptions = {}): Promise<HTMLElement> {
-  const { theme = "dawn", width = 436, scale = 1, links = [] } = opts;
+  const { theme = "dawn", width = 436, scale = 1, links = [], kind = "html" } = opts;
   await page.viewport(width, 576);
   if (theme === "hearth") document.documentElement.dataset.theme = "hearth";
   else delete document.documentElement.dataset.theme;
@@ -36,7 +37,7 @@ async function mountReport(content: string, opts: MountOptions = {}): Promise<HT
   view.show({
     id: "r1",
     title: "Report",
-    kind: "html",
+    kind,
     content,
     shownAt: Date.UTC(2026, 11, 22, 12, 0),
     updated: false,
@@ -48,7 +49,7 @@ async function mountReport(content: string, opts: MountOptions = {}): Promise<HT
   await document.fonts.ready;
   for (const anim of document.getAnimations()) anim.finish();
   await new Promise(requestAnimationFrame);
-  return mount.querySelector<HTMLElement>(".yui-report")!;
+  return mount.querySelector<HTMLElement>(".yui-report, .yui-artifact__prose")!;
 }
 
 /** Rasterises any CSS colour (including oklch) onto a 1px canvas to read rendered sRGB bytes. */
@@ -142,6 +143,26 @@ it.each([
   }
 });
 
+it("wraps a figure longer than the report instead of cutting it", async () => {
+  const report = await mountReport(
+    '<div class="stats"><div><strong>₩12,480,000,000 (예상 최대치)</strong><small>총액</small></div></div>',
+    { width: 356, scale: 1.4 },
+  );
+  const strong = report.querySelector("strong")!;
+  expect(strong.scrollWidth).toBeLessThanOrEqual(strong.clientWidth);
+  expect(strong.getBoundingClientRect().right).toBeLessThanOrEqual(
+    report.getBoundingClientRect().right,
+  );
+});
+
+it("wraps a long link label in a Markdown sheet", async () => {
+  const url = "https://example.com/very/long/unbreakable/segment/for/wrapping/check/in/the/sheet";
+  const sheet = await mountReport(`<${url}>`, { kind: "markdown", links: [{ id: "l0", url }] });
+  expect(
+    sheet.querySelector(".yui-artifact__ext-link")!.getBoundingClientRect().right,
+  ).toBeLessThanOrEqual(sheet.getBoundingClientRect().right + 1);
+});
+
 it.each([
   436, 356,
 ] as const)("wraps long link labels and long .tag pills inside the report edge (%ipx)", async (width) => {
@@ -171,9 +192,10 @@ it.each([
   }
 });
 
-it("keeps link focus rings unclipped on the first line, last line and inside .bars span", async () => {
+it("keeps link focus rings unclipped on the first line, last line and inside .bars and .cols", async () => {
   const report = await mountReport(
     '<p><a href="https://example.com/first">First link</a></p>' +
+      '<div class="cols"><div><b><a href="https://example.com/col">4</a></b><i style="--v:60"></i><span>Mon</span></div></div>' +
       '<div class="bars"><div><span><a href="https://example.com/bar">Bar link</a></span><i style="--v:60"></i><b>60</b></div></div>' +
       '<p><a href="https://example.com/last">Last link</a></p>',
     {
@@ -181,6 +203,7 @@ it("keeps link focus rings unclipped on the first line, last line and inside .ba
         { id: "l0", url: "https://example.com/first" },
         { id: "l1", url: "https://example.com/bar" },
         { id: "l2", url: "https://example.com/last" },
+        { id: "l3", url: "https://example.com/col" },
       ],
     },
   );
@@ -190,7 +213,7 @@ it("keeps link focus rings unclipped on the first line, last line and inside .ba
   const ring = 4;
 
   const links = Array.from(report.querySelectorAll<HTMLElement>(".yui-artifact__ext-link"));
-  expect(links.length).toBe(3);
+  expect(links.length).toBe(4);
 
   for (const link of links) {
     const rect = link.getBoundingClientRect();

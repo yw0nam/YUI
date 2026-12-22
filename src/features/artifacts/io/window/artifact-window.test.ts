@@ -543,6 +543,10 @@ describe("createArtifactWindowController", () => {
     void ctrl.show({ artifact_id: "r", title: "Day", kind: "html", content: "<p>Hi</p>" });
     await vi.advanceTimersByTimeAsync(0);
     expect(artifactWin().frame).toEqual({ x: 300, y: 150, width: 436, height: 576 });
+
+    for (const cb of [...hoisted.state.moveListeners]) cb();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(artifactWin().frame).toEqual({ x: 300, y: 150, width: 436, height: 576 });
     ctrl.dispose();
   });
 
@@ -567,6 +571,42 @@ describe("createArtifactWindowController", () => {
     ctrl.close();
     await vi.advanceTimersByTimeAsync(0);
     expect(artifactWin().frame).toEqual({ x: 532, y: 100, width: 436, height: 476 });
+    ctrl.dispose();
+  });
+
+  it("gives a report its height when it is shown again while the interrupted resize closes", async () => {
+    const b = makeBridge();
+    let release = (): void => {};
+    const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      rect,
+      rectInPlace: inPlaceFor,
+      bridge: b.bridge,
+      openUrl: vi.fn(async () => {}),
+    });
+    const first = ctrl.show({ artifact_id: "r", title: "Day", kind: "markdown", content: "Hi" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "presented", generation: b.sent[0].generation, version: b.sent[0].version });
+    await first;
+
+    rect.mockImplementationOnce(async (kind) => {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return rectFor(kind);
+    });
+    const report = { artifact_id: "r", title: "Day", kind: "html", content: "<p>Hi</p>" } as const;
+    void ctrl.show(report);
+    await vi.advanceTimersByTimeAsync(0);
+    ctrl.close();
+    release();
+    await vi.advanceTimersByTimeAsync(0);
+    void ctrl.show(report);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(artifactWin().frame).toEqual({ x: 532, y: 100, width: 436, height: 576 });
     ctrl.dispose();
   });
 });
