@@ -22,6 +22,9 @@ mod turn_log;
 // Process facts the webview reads (process start time).
 mod process_state;
 
+// Whether the system starts YUI at login.
+mod login_item;
+
 // Shared import filesystem helpers (sanitize/collision).
 mod import_fs;
 

@@ -444,6 +444,13 @@ The Push to talk row in Settings › Listening and bubble (`src/features/push-to
 - **Spec:** [`docs/agent-guide/design/push-to-talk-row.md`](docs/agent-guide/design/push-to-talk-row.md)
 - **Surface:** `src/features/push-to-talk/ui`
 
+### Start at login row
+
+The Start at login row in Settings › General (`src/features/start-at-login/ui/start-at-login-row.tsx`), above Developer Tools: a switch that shows what the system reports, with one line and a link when the system holds it off or refuses a change.
+
+- **Spec:** [`docs/agent-guide/design/start-at-login-row.md`](docs/agent-guide/design/start-at-login-row.md)
+- **Surface:** `src/features/start-at-login/ui`
+
 ### Plugin request card
 
 The card in the Ask window (`features/ask/ui/plugin-request/plugin-request-card.css`) on which the user allows or denies an agent adding, updating or removing a plugin.

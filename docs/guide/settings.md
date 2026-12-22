@@ -17,7 +17,21 @@ The settings window opens from **Settings…** in the tray menu or from **Settin
 | Plugins | MCP servers and skills for every character's backend; install from the catalog, then Allow each one before it runs ([Plugins](plugins.md)) |
 | Proactive | When she speaks first, and the workflows she fires on demand ([Features](features.md#proactive-and-context)) |
 | Motion and desktop | How she enters on launch, moves, climbs, falls, and spends power; a motion you turn off drops out of her vocabulary |
-| General | Language, Appearance, Text size, Your name, Developer Tools with the context inspector and the motion preview, and Help with its guides and First conversation Replay, for this device |
+| General | Language, Appearance, Text size, Your name, [Start at login](#start-at-login), Developer Tools with the context inspector and the motion preview, and Help with its guides and First conversation Replay, for this device |
+
+## Start at login
+
+**Start at login** on **General** starts YUI when you log in to your computer. On Windows it is called **Start at sign-in**. It is off until you turn it on.
+
+YUI also asks once, in her speech bubble, whether to start at login. If you do not answer, she does not ask again.
+
+The question comes after a line or a notice has left her bubble, and on a new install after the notice about the controls. It waits while her chat is in the message window or the unified window, during Rest, and while she is stepped aside or the screen is locked. In **Voice only** it can come later.
+
+- The switch shows what the system reports, so a change you make in the system's own settings shows here too.
+- When YUI is turned off in the system's settings, the row says so and links to them. On macOS, turn YUI on there. On Windows, the switch in YUI turns it on again.
+- On macOS it needs macOS 13 or later.
+- On Windows, an upgrade that uninstalls the old version first turns it off. Turn it on again after the upgrade.
+- On Windows, turn it off before you uninstall a YUI that was installed from the `.msi` file. That uninstaller leaves the startup entry behind.
 
 ## Tips
 

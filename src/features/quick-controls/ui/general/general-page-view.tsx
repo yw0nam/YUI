@@ -1,4 +1,4 @@
-/** The General page: the language, appearance and text size segments, the user name, Help and Developer Tools. */
+/** The General page: the language, appearance and text size segments, the user name, Start at login, Help and Developer Tools. */
 
 import { type ReactNode, useSyncExternalStore } from "react";
 import type { PersonaConfig } from "../../../../config/validators/persona/types";
@@ -36,6 +36,8 @@ export interface GeneralPageViewProps {
   onGuide?: (guide: GuideKey, text: string) => void;
   /** The pet window replays the first conversation; absent keeps the Replay row out. */
   onReplay?: () => void;
+  /** Optional Start at login row rendered above Developer Tools. */
+  startAtLoginRow?: () => ReactNode;
   onOpenDevtools?: () => void;
   log: Logger;
 }
@@ -151,6 +153,7 @@ export function GeneralPageView(props: GeneralPageViewProps) {
           <AppearanceRow themeSettings={props.themeSettings} log={props.log} />
           <TextSizeRow textSizeSettings={props.textSizeSettings} log={props.log} />
           <UserNameRow store={props.userNameSettings} getPersona={props.getPersona} />
+          {props.startAtLoginRow?.()}
           {props.onOpenDevtools ? <DevtoolsRow onOpen={props.onOpenDevtools} /> : null}
         </div>
       </div>

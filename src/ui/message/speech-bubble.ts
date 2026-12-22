@@ -59,6 +59,8 @@ export interface SpeechBubble {
   keepOpen(on: boolean): void;
   /** Calls back true when a line begins or other content shows, false on every hide; returns the unsubscribe. */
   onShown(listener: (shown: boolean) => void): () => void;
+  /** Whether the bubble is on the screen: a line, other content, a restored reply or the open Backlog; the pill alone is not. A hide is reported just before this turns false. */
+  isOnScreen(): boolean;
   /** Calls back the line's look when one of her lines starts to occupy the bubble or its look changes, null when occupation ends; dispose() sends nothing; returns the unsubscribe. */
   onLineChange(listener: (line: { look: BubbleLook } | null) => void): () => void;
   /** Lift the bubble above the input by totalOffsetPx (input bottom + input height + gap). */
@@ -821,6 +823,10 @@ export function createSpeechBubble(
       shownListeners.add(listener);
       return () => shownListeners.delete(listener);
     },
+    // A line begun this frame turns visible on the next one.
+    isOnScreen: () =>
+      !bubbleEl.hidden &&
+      (showFrame !== null || bubbleEl.classList.contains("is-visible") || line.isKeptOpen()),
     onLineChange(listener) {
       lineListeners.add(listener);
       return () => lineListeners.delete(listener);

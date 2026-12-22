@@ -258,6 +258,12 @@ YUI/                                 # The repository: the app, the Rust shell, 
         io/                          # Refused shortcut store and cross-window mirror over the settings bridge
         ui/                          # Keyboard event to accelerator parser and the Settings › Listening and bubble shortcut row
         wire/                        # Global shortcut registration, refusal publishing and stored-setting apply
+      start-at-login/                # The Settings › General Start at login row and the one-time question in the speech bubble
+        index.ts                     # The pet window's entry: the login item port and the question
+        settings-window.ts           # The settings window's entry: the login item port and the row
+        io/                          # The system's login item over the shell commands, and the opener of the system's settings page
+        ui/                          # The row and the state it reads on mount and window focus
+        wire/                        # The one-time question and its answers
       quick-controls/                # The settings window's panel and the stage beside it
         index.ts                     # The settings window's entry: the panel, the stage, and the card's notice key and ports
         ui/                          # The panel's shell parts and sections, and the stage column beside it
@@ -395,6 +401,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       threads/                       # The user's Threads: the model and store, the snapshot commands, and the dated jsonl disk
       preset_file/                   # The preset file (.yui): its manifest and validation, the VRM license inspection, and the PNG card export
       os_event_watcher/              # The OS polling loop: os_event to the webview, the frontmost and idle witness, and the drop-release probe
+      login_item.rs                  # Start at login: reads and sets the login item (SMAppService on macOS, the Run key on Windows)
       step_aside.rs                  # Step aside: the manual and presentation holds, the delayed hide of her windows, and Resume
     tests/                           # The built app's guard mode, run as a real process
   fixtures/                          # JSON case tables the TS and Rust sanitizer tests both read

@@ -15,6 +15,10 @@ import {
   createSettingsStage,
   listOpenApps,
 } from "../../features/quick-controls";
+import {
+  createLoginItem,
+  createStartAtLoginRow,
+} from "../../features/start-at-login/settings-window";
 import { createStepAsideClient } from "../../features/step-aside";
 import { createSettingsMotionsSection } from "../../features/user-motions/settings-window";
 import { importVrmFromFile, removeUserVrm } from "../../io/assets/vrm-import";
@@ -271,6 +275,9 @@ export async function wireSettingsWindow(deps: {
         log,
       })
     : undefined;
+  const startAtLoginRow = isTauri()
+    ? createStartAtLoginRow({ loginItem: createLoginItem(), os: currentOs() })
+    : undefined;
 
   // The window is a row: the stage, then the panel's host.
   const stage = createSettingsStage({
@@ -410,6 +417,7 @@ export async function wireSettingsWindow(deps: {
       localAccessSection,
       motionsSection,
       pushToTalkRow,
+      startAtLoginRow,
       clearLocalAccess: () => localAccess.clearPreset(presetIdForWindow()),
     });
   };

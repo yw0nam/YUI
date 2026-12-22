@@ -371,6 +371,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       emitCharacterAddressed: windowBridge.emitCharacterAddressed,
       onCharacterAddressed: windowBridge.onCharacterAddressed,
       unifiedShown,
+      getMode,
       emitUserTurnDone: windowBridge.emitUserTurnDone,
       onUserTurnRouted: windowBridge.onUserTurnRouted,
       onSettingsStage: windowBridge.onSettingsStage,

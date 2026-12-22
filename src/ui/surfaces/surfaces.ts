@@ -145,10 +145,10 @@ interface SurfacesOptions {
   downscaleToJpeg?: (file: File) => Promise<string>;
 }
 
-/** The surfaces' input half plus the draft they can hand over and the bubble's line subscription. */
+/** The surfaces' input half plus the draft they can hand over and the bubble's line and shown state. */
 export type DraftSurfaces = Surfaces &
   Pick<TextInput, "takeDraft"> &
-  Pick<SpeechBubble, "onLineChange">;
+  Pick<SpeechBubble, "onLineChange" | "onShown" | "isOnScreen">;
 
 /** Surfaces asked for a name plate carry it. */
 export function createSurfaces(
@@ -281,6 +281,8 @@ export function createSurfaces({
     leanTail: cloud.setTail,
     showSpeechActions: bubble.showSpeechActions,
     onLineChange: bubble.onLineChange,
+    onShown: bubble.onShown,
+    isOnScreen: bubble.isOnScreen,
     quoteUser: quote.show,
     quoteSignals: sources.show,
     quoteTrigger: trigger.show,

@@ -26,6 +26,7 @@ import { wirePlayful } from "../features/playful";
 import type { RefusedShortcutBridge } from "../features/push-to-talk";
 import { wireRelationShift } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
+import { createLoginItem, wireLoginQuestion } from "../features/start-at-login";
 import {
   createScreenLock,
   createStepAsideClient,
@@ -60,6 +61,7 @@ import { createLogger } from "../logger";
 import { createActiveMood } from "../settings/mood/active-mood";
 import type { ClickThroughSettings } from "../settings/panels/click-through-settings";
 import type { DelegationChipSettingsStore } from "../settings/panels/delegation-chip-settings";
+import type { MessageWindowMode } from "../settings/panels/message-window-settings";
 import type { SettingsFocus, SettingsPage } from "../settings/panels/settings-pages";
 import {
   presetIdForWindow,
@@ -70,7 +72,7 @@ import { readOpenPresetIds } from "../settings/preset/pet-windows";
 import { readRelationLines } from "../settings/relations/relation-lines";
 import { subscribeUserCloseness, userCloseness } from "../settings/relations/user-closeness";
 import type { UnifiedShown } from "../settings/unified/unified-shown";
-import { isMacOS, isTauri } from "../tauri-env";
+import { currentOs, isMacOS, isTauri } from "../tauri-env";
 import type { TurnNoticeStore } from "../ui/chips/turn-notice";
 import { t } from "../ui/i18n";
 import type { BubbleLook } from "../ui/message/speech-bubble";
@@ -136,6 +138,8 @@ interface Phase1Handles extends TurnCorePhase1 {
   onCharacterAddressed(cb: (event: CharacterAddressed) => void): () => void;
   /** Whether the unified chat window is shown; main opens and closes it on this. */
   unifiedShown: UnifiedShown;
+  /** Which side draws her chat: her own bubble or the message window. */
+  getMode(): MessageWindowMode;
   /** Emits that this preset's user turn for a send id is over, or never started. */
   emitUserTurnDone(event: UserTurnDone): void;
   /** What the Character menu reaches outside this window's stores. */
@@ -241,6 +245,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       fallSettings,
       entranceSettings,
       hintSettings,
+      loginQuestionSettings,
       lastTogetherSettings,
     } = settings;
     const { vrmSelection } = phase1.vrm;
@@ -751,6 +756,21 @@ const realFactories: ConfiguredBootstrapFactories = {
         submitGuide: phase1.userInput.submitGuide,
       }).dispose,
     );
+    if (isTauri() && phase1.bound !== true) {
+      register(
+        wireLoginQuestion({
+          surfaces,
+          loginItem: createLoginItem(),
+          os: currentOs(),
+          hintSeen: firstRunHint.seen,
+          asked: () => loginQuestionSettings.get().enabled,
+          markAsked: () => loginQuestionSettings.setEnabled(true),
+          isFree: () => availability.isConversationFree() && !hold.held(),
+          isChatOnBubble: () => phase1.getMode() === "docked" && !phase1.unifiedShown.get(),
+          openSettings: phase1.openSettings,
+        }).dispose,
+      );
+    }
     wireVoiceNotices({
       voice,
       surfaces,

@@ -1414,6 +1414,34 @@ describe("backlog — receded Backlog pill in compact (character-window) variant
     }).toEqual({ hidden: true, receded: false, targets: [] });
   });
 
+  it("is on the screen with a line, a restored reply or the open Backlog, and not as the pill alone", () => {
+    const reports: [shown: boolean, onScreen: boolean][] = [];
+    s.onShown((shown) => reports.push([shown, s.isOnScreen()]));
+    expect(s.isOnScreen()).toBe(true);
+
+    vi.advanceTimersByTime(DWELL + 900);
+    expect(s.isOnScreen()).toBe(false);
+
+    toggle().click();
+    expect(s.isOnScreen()).toBe(true);
+    toggle().click();
+    expect(s.isOnScreen()).toBe(false);
+
+    bubble().dispatchEvent(new Event("pointerenter"));
+    expect(s.isOnScreen()).toBe(true);
+    bubble().dispatchEvent(new Event("pointerleave"));
+    vi.advanceTimersByTime(DWELL + 900);
+    expect(s.isOnScreen()).toBe(false);
+
+    s.hideSpeech();
+    expect(s.isOnScreen()).toBe(false);
+    expect(reports).toEqual([
+      [false, true],
+      [false, true],
+      [false, false],
+    ]);
+  });
+
   it.each([
     "pointer",
     "focus",

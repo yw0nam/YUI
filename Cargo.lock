@@ -102,6 +102,7 @@ dependencies = [
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",
+ "objc2-service-management",
  "portable-pty",
  "process-wrap",
  "pulldown-cmark",
@@ -128,6 +129,7 @@ dependencies = [
  "vt100",
  "which",
  "windows 0.61.3",
+ "windows-registry",
  "xcap",
  "zip",
 ]
@@ -3332,6 +3334,18 @@ dependencies = [
  "bitflags 2.12.1",
  "objc2",
  "objc2-core-foundation",
+]
+
+[[package]]
+name = "objc2-service-management"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b213642d6959cc6023ceb1217aa595eaaf09b8094ce95127c103cab611fe65e8"
+dependencies = [
+ "objc2",
+ "objc2-core-foundation",
+ "objc2-foundation",
+ "objc2-security",
 ]
 
 [[package]]
