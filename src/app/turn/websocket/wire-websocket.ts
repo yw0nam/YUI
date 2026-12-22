@@ -4,6 +4,7 @@ import { createRenderTurn } from "../../../dispatcher/turn/render-turn";
 import type { TurnFeed } from "../../../dispatcher/turn/turn-feed";
 import type { TurnOutput } from "../../../dispatcher/turn/turn-output";
 import type { WebSocketTurns } from "../../../dispatcher/turn/websocket-turn";
+import type { EffectiveHold } from "../../../features/step-aside";
 import type { DelegationHistory } from "../../../io/bridge/delegations/delegation-history";
 import type { DelegationsStore } from "../../../io/bridge/delegations/delegations-store";
 import type { ChatHistoryEntry } from "../../../io/chat/conversation/chat-history-store";
@@ -72,6 +73,8 @@ export function wireWebSocketTransport(deps: {
   signalHistory?: { setSaid(turnId: string, text: string): void };
   /** Speech-gate sink keyed by the dispatcher's turn id; a backend-minted id names no such turn. */
   reportSpokeText: (turnId: number, spoke: boolean) => void;
+  /** Whether she is away or the screen is locked; a reminder that waited plays when that ends. */
+  hold: Pick<EffectiveHold, "suspended" | "subscribe">;
   /** The shared usage consumer — a `turn_end` frame's usage reaches it as a request's does. */
   onUsage: (usage: Usage) => void;
   log: Logger;

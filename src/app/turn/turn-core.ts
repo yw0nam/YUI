@@ -419,6 +419,7 @@ export async function wireTurnCore(
             addressedTo: deps.addressedTo,
             signalHistory: signalHistoryStore,
             reportSpokeText: (turnId, spoke) => turnLog.setSpokeText(turnId, spoke),
+            hold: deps.hold,
             onUsage,
             log,
           }),

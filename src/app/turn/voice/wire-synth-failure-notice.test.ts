@@ -16,6 +16,7 @@ import { wireSynthFailureNotice } from "./wire-synth-failure-notice";
 const REPLY = { turn_id: "7", event_name: "user.text_submitted" };
 const GREETING = { turn_id: "1", event_name: "greeting" };
 const BREAK_QUESTION = { turn_id: "2", event_name: "focus.break_ended" };
+const REMINDER = { turn_id: "3", event_name: "backend.time_sensitive" };
 
 function setup() {
   const failureListeners = new Set<() => void>();
@@ -104,6 +105,7 @@ describe("wireSynthFailureNotice", () => {
   it.each([
     ["a greeting", GREETING],
     ["the question at a break's end", BREAK_QUESTION],
+    ["a reminder the user asked for", REMINDER],
   ])("a failure of %s shows nothing, stays with that line, and keeps the notice", (_name, line) => {
     const s = setup();
     s.fail();

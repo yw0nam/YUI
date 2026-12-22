@@ -869,6 +869,7 @@ describe("speech action — of one line, for a time", () => {
     s.showSpeechActions([], { for: OTHER });
     const dropped = labels();
     s.showSpeechActions([], { for: OTHER });
+    s.showSpeechActions([]);
     vi.advanceTimersByTime(DWELL + 2000);
 
     expect([kept, dropped, isVisible()]).toEqual([["Fix it"], [], false]);

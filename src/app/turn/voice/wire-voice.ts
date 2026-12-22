@@ -38,7 +38,7 @@ export interface VoiceHost {
 
 /** The voice pipeline as the bootstrap holds it, with the utterance starts and ends a caller can follow. */
 export interface TurnVoice extends VoicePipeline {
-  onUtteranceStart(cb: () => void): () => void;
+  onUtteranceStart(cb: (identity: UtteranceIdentity) => void): () => void;
   onUtteranceEnd(
     cb: (identity: UtteranceIdentity, ended: "complete" | "interrupted") => void,
   ): () => void;
@@ -149,7 +149,7 @@ export function wireTurnVoice(deps: {
   // Voice creation precedes the walker, so the stroll query stays late-bound across that cycle.
   let strollingRef: { isStrolling(): boolean } | null = null;
   const webSocketTurns = createWebSocketTurns({ isHeld: deps.isHeld });
-  const utteranceStartListeners = new Set<() => void>();
+  const utteranceStartListeners = new Set<Parameters<TurnVoice["onUtteranceStart"]>[0]>();
   const utteranceEndListeners = new Set<Parameters<TurnVoice["onUtteranceEnd"]>[0]>();
   const createPipeline = deps.wireVoicePipeline ?? wireVoicePipeline;
   const voice = createPipeline({
@@ -181,7 +181,7 @@ export function wireTurnVoice(deps: {
     onUtteranceStart: (identity) => {
       previousTurn.utteranceStart(identity);
       quotedTurn.utteranceStart();
-      for (const cb of utteranceStartListeners) cb();
+      for (const cb of utteranceStartListeners) cb(identity);
     },
     onUtteranceEnd: (ended, split, identity) => {
       previousTurn.utteranceEnd(ended, split, identity);

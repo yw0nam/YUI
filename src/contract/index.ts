@@ -122,6 +122,7 @@ export type {
 
 export {
   BACKEND_EVENT_NAME,
+  BACKEND_TIME_SENSITIVE_EVENT_NAME,
   BLINK_MODES,
   CHAT_APIS,
   CONTROL_REACTION_KINDS,
@@ -132,10 +133,12 @@ export {
   isExpressStrength,
   isLidExpressionKey,
   isResistibleAction,
+  isTimeSensitive,
   isWebSocketApi,
   LID_EXPRESSION_KEYS,
   poseHolds,
   REACTION_MARK_IDS,
   RESISTIBLE_ACTIONS,
+  SIGNALS_TIME_SENSITIVE_EVENT_NAME,
   TOOL_KINDS,
 } from "./types";

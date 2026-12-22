@@ -728,6 +728,14 @@ export type WaitedItem = Pick<
 export type TurnEnded = "complete" | "interrupted" | "failed";
 
 export const BACKEND_EVENT_NAME = "backend";
+/** The event names of a reminder the user asked for: a marked WebSocket frame, and a marked signal group. */
+export const BACKEND_TIME_SENSITIVE_EVENT_NAME = "backend.time_sensitive";
+export const SIGNALS_TIME_SENSITIVE_EVENT_NAME = "signals.time_sensitive";
+
+/** Whether a line is a reminder the user asked for. */
+export const isTimeSensitive = (identity: { event_name: string } | undefined): boolean =>
+  identity?.event_name === BACKEND_TIME_SENSITIVE_EVENT_NAME ||
+  identity?.event_name === SIGNALS_TIME_SENSITIVE_EVENT_NAME;
 
 export interface UtteranceIdentity {
   turn_id: string;

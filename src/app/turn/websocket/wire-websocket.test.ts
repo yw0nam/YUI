@@ -204,6 +204,7 @@ function wire(feed: TurnFeed = turnFeed, tools: readonly ClientTool[] = []) {
     appendTurnRecord: (record) => records.push(record),
     appendTranscript: (entry) => transcript.push(entry),
     reportSpokeText: (turnId, spoke) => turnLog.setSpokeText(turnId, spoke),
+    hold: { suspended: () => false, subscribe: () => () => {} },
     onUsage,
     log,
   });
@@ -1498,6 +1499,49 @@ describe("wireWebSocketTransport — hold gate", () => {
       event_name: "user.text_submitted",
     });
     expect(records).toHaveLength(1);
+  });
+
+  it("plays a marked render under an open user turn as a line of its own, and the user's turn goes on", () => {
+    webSocketTurns = createWebSocketTurns({ isHeld: () => true });
+    const turn = turnLog.begin(userEnv());
+    const turn_id = String(turn.id);
+    webSocketTurns.opened(turn_id, turn.trigger.event_name);
+    const onFirstRender = vi.fn();
+    void webSocketTurns.awaitTurnEnd(turn_id, { onFirstRender });
+    wire();
+    const reminder = (text: string): void =>
+      socket.pushRender({ ...RENDER, turn_id, segments: [{ speech: `[TIME_SENSITIVE] ${text}` }] });
+    socket.pushReasoning({ type: "reasoning", turn_id, delta: "Thinking" });
+
+    reminder("It is 3.");
+    expect([onFirstRender.mock.calls, turnLog.didSpeakText(), reasoning.get().live]).toEqual([
+      [],
+      false,
+      true,
+    ]);
+
+    socket.pushSpeech({ type: "speech", turn_id, segments: [{ speech: "One moment." }] });
+    reminder("Tea is ready.");
+    socket.pushRender({ ...RENDER, turn_id });
+    webSocketTurns.cut();
+    reminder("It is 4.");
+    socket.pushRender({ ...RENDER, turn_id });
+
+    expect(turnOutput.delta.mock.calls.map(([text, id]) => [text, id.event_name])).toEqual([
+      ["It is 3.\n", "backend.time_sensitive"],
+      ["One moment.\n", "user.text_submitted"],
+      ["Tea is ready.\n", "backend.time_sensitive"],
+      ["All green.\n", "user.text_submitted"],
+      ["It is 4.\n", "backend.time_sensitive"],
+    ]);
+    expect(turnOutput.end).toHaveBeenCalledTimes(5);
+    expect(transcript.map((entry) => entry.text)).toEqual([
+      "It is 3.",
+      "One moment.",
+      "Tea is ready.",
+      "All green.",
+      "It is 4.",
+    ]);
   });
 
   it("drops an unsolicited error frame sampled while held and keeps the turn held when the hold clears", () => {

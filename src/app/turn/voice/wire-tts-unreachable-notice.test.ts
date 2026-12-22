@@ -105,6 +105,17 @@ describe("wireTtsUnreachableNotice", () => {
     expect(s.surfaces.showSpeechActions).not.toHaveBeenCalled();
   });
 
+  it("leaves a reminder's own button alone, and offers at the next reply the server did not answer", () => {
+    const s = setup();
+    s.reach("unreachable");
+    s.end({ turn_id: "9", event_name: "backend.time_sensitive" });
+    const atReminder = s.labels();
+    s.reach("unreachable");
+    s.end(REPLY);
+
+    expect([atReminder, s.labels()]).toEqual([[], [[OFFER]]]);
+  });
+
   it("shows nothing at a reply's end when an ok reach followed a prewarm's unreachable one", () => {
     const s = setup();
     s.reach("unreachable");
