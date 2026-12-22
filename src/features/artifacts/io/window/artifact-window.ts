@@ -181,6 +181,7 @@ export function createArtifactWindowController(deps: {
     if (!win) return;
     await repositionIfFollowing();
     if (!userMoved && visible) return;
+    if (awayHidden) return;
     const at = await deps.rect(activeKind);
     await screenWindow(win).resize(at.width, at.height);
   }
