@@ -28,14 +28,18 @@ import type { RefusedShortcutBridge } from "../features/push-to-talk";
 import { wireRelationShift } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
 import { wireGotIt } from "../features/reminders";
-import { createLoginItem, wireLoginQuestion } from "../features/start-at-login";
+import {
+  createLoginItem,
+  loginQuestionIntroduced,
+  wireLoginQuestion,
+} from "../features/start-at-login";
 import {
   createScreenLock,
   createStepAsideClient,
   createSuspension,
   type EffectiveHold,
 } from "../features/step-aside";
-import { createThingsPopover, wireThingsPointer, wireThingsToDo } from "../features/things-to-do";
+import { wireThingsPointer, wireThingsToDo } from "../features/things-to-do";
 import type { ThreadReactionDeps } from "../features/threads";
 import { threadEventId } from "../features/threads";
 import { createUserTurnDone } from "../features/unified";
@@ -487,33 +491,11 @@ const realFactories: ConfiguredBootstrapFactories = {
       );
     }
     relationShift.setWithdrawWaiting(dispatcher.withdrawWaiting);
-    let thingsPopover: ReturnType<typeof createThingsPopover> | null = null;
-    const things = wireThingsToDo({
-      userInput: phase1.userInput,
-      restSettings: settings.restSettings,
-      endpointsSettings: settings.endpointsSettings,
-      getEndpoints: phase1.getEndpoints,
-      getDefaultChatApi: quickControlsConfigDefaults(config).getDefaultChatApi,
-      openSettings: phase1.openSettings,
-      log,
-      setAvailability(value) {
-        thingsPopover?.setAvailability(value);
-        surfaces.setThingsAvailability(value);
-      },
-    });
-    thingsPopover = surfaces.popover
-      ? createThingsPopover({
-          host: surfaces.popover,
-          onPick: things.run,
-          onWindowBlur: listenCurrentWindowBlur,
-        })
-      : null;
-    thingsPopover?.setAvailability(things.availability());
-    surfaces.onThingsPick(things.run);
-    register(() => things.dispose());
-    if (thingsPopover) register(() => thingsPopover.dispose());
     // Read before the hint sets its flag, so the login question and either notice never share a session.
-    const introducedBefore = hintSettings.get().enabled && thingsPointerSettings.get().enabled;
+    const introducedBefore = loginQuestionIntroduced(
+      hintSettings.get().enabled,
+      thingsPointerSettings.get().enabled,
+    );
     const firstRunHint = {
       seen: () => hintSettings.get().enabled,
       markSeen: () => hintSettings.setEnabled(true),
@@ -555,6 +537,22 @@ const realFactories: ConfiguredBootstrapFactories = {
       candidates: phase1.candidates,
       register,
     });
+    const things = wireThingsToDo({
+      host: surfaces.popover,
+      onWindowBlur: listenCurrentWindowBlur,
+      userInput: phase1.userInput,
+      restSettings: settings.restSettings,
+      endpointsSettings: settings.endpointsSettings,
+      getEndpoints: phase1.getEndpoints,
+      getDefaultChatApi: quickControlsConfigDefaults(config).getDefaultChatApi,
+      openSettings: phase1.openSettings,
+      log,
+      inFlight: () => dispatcher.inFlight() !== null,
+      noteInteraction: () => proactiveSource.noteInteraction(),
+      setMessageAvailability: (value) => surfaces.setThingsAvailability(value),
+    });
+    surfaces.onThingsPick(things.run);
+    register(() => things.dispose());
     const { cursor, hitTest, gaze } = wirePetSenses({
       config,
       root,
@@ -822,7 +820,7 @@ const realFactories: ConfiguredBootstrapFactories = {
           chatConfigured: () => isChatConfigured(phase1.getEndpoints()),
           isFree: () => availability.isConversationFree() && !hold.held(),
           isChatOnBubble: () => phase1.getMode() === "docked" && !phase1.unifiedShown.get(),
-          openList: () => thingsPopover?.open(),
+          openList: () => things.open(),
         }).dispose,
       );
     }

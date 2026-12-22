@@ -816,13 +816,4 @@ describe("Things to do — the leading button's popover host", () => {
       mount.remove();
     }
   });
-
-  it("lets the open Things to do popover take pointer events and not the closed one", () => {
-    const popover = document.createElement("div");
-    popover.className = "yui-things-pop";
-    const closed = INTERACTIVE_OVERLAY_SELECTORS.some((sel) => popover.matches(sel));
-    popover.classList.add("is-open");
-    const open = INTERACTIVE_OVERLAY_SELECTORS.some((sel) => popover.matches(sel));
-    expect({ closed, open }).toEqual({ closed: false, open: true });
-  });
 });

@@ -1,16 +1,45 @@
-/** wire-things-to-do.test.ts — the Things to do picks and the live availability over recording fakes. */
+// @vitest-environment jsdom
+/** wire-things-to-do.test.ts — the Things to do picks, live availability and popover over recording fakes. */
 
+import { act } from "react";
 import { describe, expect, it } from "vitest";
 import type { EndpointsConfig } from "../../../contract";
 import type { ThingsAvailability } from "../../../io/bridge/message/things";
 import type { RestChoice } from "../../../settings/rest/rest-choices";
+import type { PopoverHost } from "../../../ui/surfaces/popover-host";
 import { wireThingsToDo } from "./wire-things-to-do";
+
+// React's act() only flushes in a test environment that says so.
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 type Endpoints = Pick<EndpointsConfig, "chat_base_url">;
 
 const AGENT: Endpoints = { chat_base_url: "http://agent.test/v1" };
 
-function setup(opts: { endpoints?: Endpoints; chatApi?: string; bundledChatApi?: string } = {}) {
+function createHost() {
+  const form = document.createElement("form");
+  const button = document.createElement("button");
+  button.type = "button";
+  form.append(button);
+  document.body.append(form);
+  const host: PopoverHost = {
+    form,
+    button,
+    focusField() {},
+    isBusy: () => false,
+    onBusyChange: () => () => {},
+    onCommandListOpen: () => () => {},
+    closeCommandList() {},
+    onInputClose: () => () => {},
+    setOpen() {},
+  };
+  return { host, form, button };
+}
+
+function setup(
+  opts: { endpoints?: Endpoints; chatApi?: string; bundledChatApi?: string } = {},
+  host: PopoverHost | null = null,
+) {
   let endpoints = opts.endpoints ?? AGENT;
   let chatApi = opts.chatApi ?? "";
   let bundled = opts.bundledChatApi;
@@ -23,6 +52,8 @@ function setup(opts: { endpoints?: Endpoints; chatApi?: string; bundledChatApi?:
   let inFlight = false;
   const interactions: string[] = [];
   const yui = wireThingsToDo({
+    host,
+    onWindowBlur: () => Promise.resolve(() => {}),
     userInput: {
       submit(text) {
         submitted.push(text);
@@ -56,7 +87,7 @@ function setup(opts: { endpoints?: Endpoints; chatApi?: string; bundledChatApi?:
     noteInteraction() {
       interactions.push("note");
     },
-    setAvailability(value) {
+    setMessageAvailability(value) {
       availability.push(value);
     },
   });
@@ -84,25 +115,25 @@ describe("wireThingsToDo", () => {
   it("publishes none when no chat address is set", () => {
     const yui = setup({ endpoints: { chat_base_url: "" } });
 
-    expect([yui.availability, yui.yui.availability()]).toEqual([["none"], "none"]);
+    expect(yui.availability).toEqual(["none"]);
   });
 
   it("publishes plain for a chat model without tools", () => {
     const yui = setup({ chatApi: "chat_completions" });
 
-    expect([yui.availability, yui.yui.availability()]).toEqual([["plain"], "plain"]);
+    expect(yui.availability).toEqual(["plain"]);
   });
 
   it("publishes agent for a bundled WebSocket chat api", () => {
     const yui = setup({ bundledChatApi: "websocket" });
 
-    expect([yui.availability, yui.yui.availability()]).toEqual([["agent"], "agent"]);
+    expect(yui.availability).toEqual(["agent"]);
   });
 
   it("publishes agent for a stored WebSocket chat api", () => {
     const yui = setup({ chatApi: "websocket" });
 
-    expect([yui.availability, yui.yui.availability()]).toEqual([["agent"], "agent"]);
+    expect(yui.availability).toEqual(["agent"]);
   });
 
   it("follows the endpoints setting live and stops after dispose", () => {
@@ -115,6 +146,32 @@ describe("wireThingsToDo", () => {
     yui.yui.dispose();
     yui.set({ chatApi: "chat_completions" });
     expect(yui.availability).toEqual(["none", "plain", "agent"]);
+  });
+
+  it("mounts the popover on the host, opens it from code, and publishes availability to it and the message window", () => {
+    const { host, form, button } = createHost();
+    const yui = setup({}, host);
+    try {
+      const pop = form.querySelector(".yui-things-pop");
+      expect(pop).not.toBeNull();
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+      expect(form.textContent).not.toContain("Not connected yet.");
+
+      act(() => {
+        yui.yui.open();
+      });
+      expect(button.getAttribute("aria-expanded")).toBe("true");
+      expect(pop?.classList.contains("is-open")).toBe(true);
+
+      act(() => {
+        yui.set({ endpoints: { chat_base_url: "" } });
+      });
+      expect(yui.availability).toEqual(["plain", "none"]);
+      expect(form.textContent).toContain("Not connected yet.");
+    } finally {
+      yui.yui.dispose();
+      form.remove();
+    }
   });
 
   it("submits a request pick as one user message", () => {
@@ -140,9 +197,7 @@ describe("wireThingsToDo", () => {
 
     expect(yui.submitted).toEqual([]);
     expect(yui.interactions).toEqual([]);
-    expect(yui.logs).toEqual([
-      { event: "things_request_dropped", fields: { reason: "busy" } },
-    ]);
+    expect(yui.logs).toEqual([{ event: "things_request_dropped", fields: { reason: "busy" } }]);
   });
 
   it("starts a Focus with its goal and logs rest_set as things_to_do", () => {

@@ -2,7 +2,6 @@
 
 import type { ThingsAvailability } from "../../../io/bridge/message/things";
 import type { FocusChoice } from "../../../settings/rest/rest-choices";
-import { FOCUS_MIN } from "../../../settings/rest/rest-end";
 import type { ThingsGlyph } from "./glyphs";
 
 export type ThingsItem =
@@ -48,11 +47,10 @@ export const THINGS_ITEMS: readonly ThingsItem[] = [
   },
 ];
 
-export const FOCUS_LENGTHS: readonly { choice: FocusChoice; labelKey: string; minutes: number }[] =
-  [
-    { choice: "focus_25", labelKey: "character_menu.rest_focus_25", minutes: FOCUS_MIN.focus_25 },
-    { choice: "focus_50", labelKey: "character_menu.rest_focus_50", minutes: FOCUS_MIN.focus_50 },
-  ];
+export const FOCUS_LENGTHS: readonly { choice: FocusChoice; labelKey: string }[] = [
+  { choice: "focus_25", labelKey: "character_menu.rest_focus_25" },
+  { choice: "focus_50", labelKey: "character_menu.rest_focus_50" },
+];
 
 /** Banner state key for unavailable modes, or null when an agent is connected. */
 export function availabilityBannerKey(availability: ThingsAvailability): string | null {

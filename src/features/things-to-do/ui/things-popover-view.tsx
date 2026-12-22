@@ -85,19 +85,6 @@ export function ThingsPopoverView({
       nextIndex = 0;
     } else if (e.key === "End") {
       nextIndex = rows.length - 1;
-    } else if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      const row = rows[currentIndex];
-      if (!row || row.getAttribute("aria-disabled") === "true") return;
-      const target = row.dataset.focusTarget;
-      if (step.kind === "list") {
-        const item = THINGS_ITEMS.find((entry) => entry.id === target);
-        if (item) onSelectItem(item, false);
-      } else if (step.kind === "length") {
-        if (target === "back") onBack();
-        else if (target === "focus_25" || target === "focus_50") onSelectLength(target);
-      }
-      return;
     } else {
       return;
     }

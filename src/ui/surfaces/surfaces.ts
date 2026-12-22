@@ -244,7 +244,14 @@ export function createSurfaces({
     for (const cb of [...inputCloseHandlers]) cb();
   };
   const input = createTextInput(
-    { mount: el, images: true, pop: true, leadingButton, downscaleToJpeg, onDismiss: notifyInputClose },
+    {
+      mount: el,
+      images: true,
+      pop: true,
+      leadingButton,
+      downscaleToJpeg,
+      onDismiss: notifyInputClose,
+    },
     clearance,
     onInputOpenChange,
   );

@@ -5,6 +5,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ThingsAvailability, ThingsPick } from "../../../io/bridge/message/things";
 import { setLocale } from "../../../ui/i18n";
+import { INTERACTIVE_OVERLAY_SELECTORS } from "../../../ui/surfaces/interactive-overlay";
 import type { PopoverHost } from "../../../ui/surfaces/popover-host";
 import { createThingsPopover, type ThingsPopover } from "./things-popover";
 
@@ -139,11 +140,13 @@ describe("createThingsPopover", () => {
     expect(pop).not.toBeNull();
     expect(pop?.classList.contains("yui-things-pop")).toBe(true);
     expect(pop?.classList.contains("is-open")).toBe(false);
+    expect(INTERACTIVE_OVERLAY_SELECTORS.some((sel) => pop?.matches(sel))).toBe(false);
     expect(within(form).queryByRole("menu")).toBeNull();
 
     fireEvent.click(button, { detail: 1 });
     expect(button.getAttribute("aria-expanded")).toBe("true");
     expect(pop?.classList.contains("is-open")).toBe(true);
+    expect(INTERACTIVE_OVERLAY_SELECTORS.some((sel) => pop?.matches(sel))).toBe(true);
     expect(pop?.classList.contains("is-instant")).toBe(false);
     expect(openLog).toEqual([true]);
     expect(closeCommandListCalls()).toBe(1);
@@ -215,11 +218,7 @@ describe("createThingsPopover", () => {
 
     briefing?.focus();
     expect(document.activeElement).toBe(briefing);
-    if (briefing) {
-      fireEvent.click(briefing, { detail: 1 });
-      fireEvent.keyDown(briefing, { key: "Enter" });
-      fireEvent.keyDown(briefing, { key: " " });
-    }
+    if (briefing) fireEvent.click(briefing, { detail: 1 });
     expect(picks).toEqual([]);
     expect(button.getAttribute("aria-expanded")).toBe("true");
 
@@ -336,7 +335,7 @@ describe("createThingsPopover", () => {
     expect(document.activeElement).toBe(goalInput);
   });
 
-  it("wraps ArrowDown, ArrowUp, Home, and End across menu items and picks with Enter and Space", () => {
+  it("wraps ArrowDown, ArrowUp, Home, and End across menu items and picks by click", () => {
     const { form, button, picks } = setup("agent");
     fireEvent.click(button, { detail: 0 });
 
@@ -360,13 +359,13 @@ describe("createThingsPopover", () => {
     if (focusRow) fireEvent.keyDown(focusRow, { key: "ArrowDown" });
     expect(document.activeElement).toBe(briefingRow);
 
-    if (briefingRow) fireEvent.keyDown(briefingRow, { key: "Enter" });
+    if (briefingRow) fireEvent.click(briefingRow);
     expect(picks).toEqual([{ kind: "request", text: "Set up a morning briefing for me." }]);
     expect(button.getAttribute("aria-expanded")).toBe("false");
 
     fireEvent.click(button, { detail: 0 });
     const rows2 = within(form).queryAllByRole("menuitem");
-    if (rows2[0]) fireEvent.keyDown(rows2[0], { key: " " });
+    if (rows2[0]) fireEvent.click(rows2[0]);
     const lengthRows = within(form).queryAllByRole("menuitem");
     expect(lengthRows.map((r) => r.textContent)).toEqual(["Back", "Focus 25 min", "Focus 50 min"]);
     expect(document.activeElement).toBe(lengthRows[1]);
