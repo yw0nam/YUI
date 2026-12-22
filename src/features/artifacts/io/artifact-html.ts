@@ -104,9 +104,7 @@ export function sanitizeArtifactHtml(
 }
 
 const BLOCK_TAGS = new Set("DIV H1 H2 H3 HR LI OL P PRE TABLE TR UL BR".split(" "));
-const INLINE_SPACED_TAGS = new Set(
-  "B BUTTON CODE EM I SMALL SPAN STRONG TIME".split(" "),
-);
+const INLINE_SPACED_TAGS = new Set("B BUTTON CODE EM I SMALL SPAN STRONG TIME".split(" "));
 
 /** The report as plain text: a line per block, a tab between cells, a drawing's label in its place. */
 export function artifactHtmlText(root: ParentNode): string {

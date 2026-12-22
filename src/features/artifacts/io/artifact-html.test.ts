@@ -98,12 +98,7 @@ describe("sanitizeArtifactHtml", () => {
   });
 
   it.each([
-    [
-      "an unknown-only class",
-      '<p class="card">x</p>',
-      "<p>x</p>",
-      ['class "card"'],
-    ],
+    ["an unknown-only class", '<p class="card">x</p>', "<p>x</p>", ['class "card"']],
     [
       "a css-escaped url() fill",
       '<svg><rect width="1" height="1" fill="u\\72l(https://evil.example/#a)"/></svg>',
@@ -155,18 +150,13 @@ describe("artifact kit parity", () => {
     ),
   ];
   const variables = [
-    ...new Set(
-      Array.from(section("Variables").matchAll(/`(--[\w-]+)`/g), (match) => match[1]!),
-    ),
+    ...new Set(Array.from(section("Variables").matchAll(/`(--[\w-]+)`/g), (match) => match[1]!)),
   ];
   const bareTags = Array.from(
     section("Bare Elements").matchAll(/`([a-z][a-z0-9]*)`/g),
     (match) => match[1]!,
   );
-  const cssText = readFileSync(
-    resolve(__dirname, "../ui/report/artifact-report.css"),
-    "utf8",
-  );
+  const cssText = readFileSync(resolve(__dirname, "../ui/report/artifact-report.css"), "utf8");
   const cssClasses = new Set(
     Array.from(
       cssText.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/\.([a-zA-Z_-][\w-]*)/g),
@@ -241,7 +231,9 @@ describe("artifactHtmlText", () => {
   });
 
   it("puts no spaces around the tab between table cells", () => {
-    const { root } = render("<table>\n  <tr>\n    <td>Mon</td>\n    <td>5 km</td>\n  </tr>\n</table>");
+    const { root } = render(
+      "<table>\n  <tr>\n    <td>Mon</td>\n    <td>5 km</td>\n  </tr>\n</table>",
+    );
     expect(artifactHtmlText(root)).toBe("Mon\t5 km");
   });
 
