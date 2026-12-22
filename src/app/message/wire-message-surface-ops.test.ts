@@ -600,6 +600,27 @@ describe("buttons tied to one line, with her chat in the message window", () => 
     expect(w.again).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    "popped",
+    "docked",
+  ] as const)("a new list for a line an aside covers is the one it comes back with (%s)", (mode) => {
+    const w = windows();
+    w.setMode(mode);
+    w.say(QUESTION);
+    w.ask();
+    w.aside();
+    w.her.showSpeechActions([{ label: "Reconnect", onClick: w.again }], { for: QUESTION });
+    const over = w.shown();
+    vi.advanceTimersByTime(30_000);
+    const back = w.shown();
+    w.her.showSpeechActions([{ label: "Connecting…", busy: true, onClick: () => {} }], {
+      for: QUESTION,
+    });
+
+    const at = (labels: string[]) => (mode === "popped" ? [[], labels] : [labels, []]);
+    expect([over, back, w.shown()]).toEqual([at([]), at(["Reconnect"]), at(["Connecting…"])]);
+  });
+
   it("shows none for a line she has spoken past, or one the user closed there", () => {
     const w = windows();
     w.say(QUESTION);

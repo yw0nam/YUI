@@ -170,7 +170,7 @@ describe("createRemoteSurfaces — the pet-side adapter", () => {
     expect(first).not.toHaveBeenCalled();
   });
 
-  it("sends actions for one line only while that line is the one it sent", () => {
+  it("sends actions for one line only while that line is the one it sent, or the one an aside covers", () => {
     const { pet, message } = pair();
     const remote = createRemoteSurfaces(pet);
     const sent: string[][] = [];
@@ -199,7 +199,7 @@ describe("createRemoteSurfaces — the pet-side adapter", () => {
     show();
     remote.showSpeechActions([], { for: other });
 
-    expect(sent).toEqual([["Got it"], ["Got it"], []]);
+    expect(sent).toEqual([["Got it"], ["Got it"], ["Got it"], []]);
     expect(gotIt).toHaveBeenCalledTimes(1);
   });
 
