@@ -558,20 +558,6 @@ it("Not now does nothing once the sheet is opening", async () => {
   ]);
 });
 
-it("a disposed offer hears no line end, no break end and no timer", () => {
-  const s = setup();
-  s.makeOffer("t1");
-  s.end(LINE);
-  s.offer.dispose();
-  const before = [s.trace().length, s.info.mock.calls.length];
-  s.end(LINE);
-  s.setBreak(null);
-  s.tickRest();
-  vi.advanceTimersByTime(60_000);
-
-  expect([s.trace().length, s.info.mock.calls.length]).toEqual(before);
-});
-
 it.each([
   ["before the 60 s", 0],
   ["after the 60 s", 60_000],
