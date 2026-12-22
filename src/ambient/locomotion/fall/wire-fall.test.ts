@@ -52,6 +52,7 @@ async function wire(
     getGestureCues: () => ({ dropped: { label: "dropped from mid-air" } }) as never,
     setHitTestMoving: () => {},
     onWindowLand,
+    holds: { held: () => false, onReleased: () => () => {} },
     log: noopLog,
     ...(opts.skipInitialPlace !== undefined ? { skipInitialPlace: opts.skipInitialPlace } : {}),
   });

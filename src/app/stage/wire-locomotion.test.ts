@@ -228,6 +228,8 @@ describe("wireLocomotion", () => {
       isFree?: () => boolean;
       skipInitialPlace?: boolean;
       fallEnabled?: boolean;
+      /** Holds back every read of where she is until it settles. */
+      footprintGate?: Promise<void>;
     } = {},
   ) => {
     const position = { ...(opts.position ?? { x: 800, y: 580 }) };
@@ -312,7 +314,10 @@ describe("wireLocomotion", () => {
       renderer: renderer as unknown as Renderer,
       footprint: createFootprintReader({
         renderer: renderer as unknown as Renderer,
-        contentOrigin: async () => ({ ...position }),
+        contentOrigin: async () => {
+          await opts.footprintGate;
+          return { ...position };
+        },
       }),
       getConfig: () => opts.config ?? config,
       dispatcher: {
@@ -684,6 +689,80 @@ describe("wireLocomotion", () => {
 
     // An explicit place still lands her with the fall switch off.
     expect(s.moves).toHaveLength(1);
+  });
+
+  /** Her boot placement, cut short by a hold while it reads where she is. */
+  const cutBootPlacement = async () => {
+    let read!: () => void;
+    const s = await setup({
+      position: { x: 800, y: 300 },
+      footprintGate: new Promise((resolve) => {
+        read = resolve;
+      }),
+    });
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+    s.locomotion.hold("step-aside", true);
+    return {
+      ...s,
+      settle,
+      async finishRead() {
+        read();
+        await settle();
+      },
+    };
+  };
+
+  it("places her once after a hold that cut her boot placement short lets go", async () => {
+    const s = await cutBootPlacement();
+    await s.finishRead();
+
+    s.locomotion.hold("step-aside", false);
+    await s.settle();
+    expect(s.moves).toEqual([{ x: 800, y: 580 }]);
+
+    s.locomotion.hold("menu", true);
+    s.locomotion.hold("menu", false);
+    await s.settle();
+    expect(s.moves).toHaveLength(1);
+  });
+
+  it("places her after the last hold lets go when a second one took her meanwhile", async () => {
+    const s = await cutBootPlacement();
+    await s.finishRead();
+    s.locomotion.hold("menu", true);
+
+    s.locomotion.hold("step-aside", false);
+    await s.settle();
+    expect(s.moves).toEqual([]);
+
+    s.locomotion.hold("menu", false);
+    await s.settle();
+    expect(s.moves).toEqual([{ x: 800, y: 580 }]);
+  });
+
+  it("places her when the hold lets go before the placement has read where she is", async () => {
+    const s = await cutBootPlacement();
+    s.locomotion.hold("step-aside", false);
+    await s.finishRead();
+
+    await s.settle();
+
+    expect(s.moves).toEqual([{ x: 800, y: 580 }]);
+  });
+
+  it.each([
+    "before",
+    "after",
+  ])("drops the owed boot placement when a mover takes her %s the cut placement has read where she is", async (order) => {
+    const s = await cutBootPlacement();
+    if (order === "after") await s.finishRead();
+    s.locomotion.cancel();
+    if (order === "before") await s.finishRead();
+
+    s.locomotion.hold("step-aside", false);
+    await s.settle();
+
+    expect(s.moves).toEqual([]);
   });
 
   it("locks Ctrl+wheel while a travel parks her or a hold keeps her geometry", async () => {

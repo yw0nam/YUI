@@ -1059,6 +1059,17 @@ describe("bubbleDisplay — keep until dismissed and live mode changes", () => {
     expect(bubble().classList.contains("is-held")).toBe(false);
   });
 
+  it("marks the bubble held as soon as her line ends, before the turn settles", () => {
+    s.quoteUser({ text: "How are you?", images: 0, via: "text" });
+    s.beginSpeech();
+    s.pushSpeech("Her line.");
+    expect(bubble().classList.contains("is-held")).toBe(false);
+
+    s.endSpeech();
+
+    expect(bubble().classList.contains("is-held")).toBe(true);
+  });
+
   it("finishSpeech does not release a deferred bubble into dwell while on", () => {
     s.beginSpeech();
     s.pushSpeech("Stay put.");
@@ -2526,5 +2537,64 @@ describe("onLineChange — the line that occupies the bubble", () => {
     bubble.hideSpeech();
 
     expect(seen).toEqual([{ look: "cloud" }]);
+  });
+});
+
+describe("a finished line fades by itself", () => {
+  const DWELL = 5000;
+  let mount: HTMLElement;
+  let s: ReturnType<typeof createSurfaces>;
+  let sendReasoning: (state: { text: string; live: boolean }) => void;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mount = document.createElement("div");
+    document.body.appendChild(mount);
+    s = createSurfaces({
+      tool: noTool,
+      mount,
+      dwellMs: DWELL,
+      reasoning: {
+        get: () => ({ text: "", live: false }),
+        subscribe: (cb) => {
+          sendReasoning = cb;
+          return () => {};
+        },
+      },
+    });
+  });
+
+  afterEach(() => {
+    s.dispose();
+    mount.remove();
+    vi.useRealTimers();
+  });
+
+  const isVisible = (): boolean =>
+    mount.querySelector(".yui-bubble")!.classList.contains("is-visible");
+
+  it("fades the next line after the bubble was closed while a turn was running", () => {
+    s.quoteUser({ text: "How are you?", images: 0, via: "text" });
+    s.hideSpeech();
+    s.beginSpeech();
+    s.pushSpeech("Her line.");
+    s.endSpeech();
+    expect(isVisible()).toBe(true);
+
+    vi.advanceTimersByTime(DWELL);
+
+    expect(isVisible()).toBe(false);
+  });
+
+  it("fades a line that began while her reasoning was still arriving", () => {
+    sendReasoning({ text: "Weighing it.", live: true });
+    s.beginSpeech();
+    s.pushSpeech("Her line.");
+    s.endSpeech();
+    expect(isVisible()).toBe(true);
+
+    vi.advanceTimersByTime(DWELL);
+
+    expect(isVisible()).toBe(false);
   });
 });

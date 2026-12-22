@@ -49,7 +49,7 @@ export interface BottomEdgeDeps {
     | "getMotionDuration"
   >;
   getConfig: () => EntranceConfig;
-  /** Settles once her page is `width` × `height` and the renderer has refit to it. */
+  /** Settles once her page is `width` × `height` and the renderer has refit to it, or after a second. */
   refitTo: (width: number, height: number) => Promise<void>;
   /** Shows her canvas again after the clipped staging hid it. */
   revealStage: () => void;
