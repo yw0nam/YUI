@@ -161,6 +161,8 @@ function makeHarness(
     walkResults?: Array<"arrived" | "lost">;
     /** Models a release whose exit envelope has not come back through the dispatcher yet. */
     holdPerchOnRelease?: boolean;
+    /** Holds a travel begin until the test settles it, modeling one that lands late. */
+    holdTravelBegin?: boolean;
     /** Which scheduler owns an already-held perch. */
     perchOrigin?: "commit" | "adopt";
     /** Models the OS clamping the window origin to the work-area top. */
@@ -214,6 +216,7 @@ function makeHarness(
   const travelPointCalls: Array<{ x: number; y: number }> = [];
   let travelEndCalls = 0;
   let travelWin: ReturnType<typeof makeRealWindow> | null = null;
+  let settleTravelBegin: (() => void) | null = null;
   function makeRealWindow(onSet?: (x: number, y: number) => void) {
     return {
       frame: async () => ({ x: pos.x, y: pos.y, width: 400, height: 600 }),
@@ -230,6 +233,7 @@ function makeHarness(
     begin: async (end: { x: number; y: number }, via?: Array<{ x: number; y: number }>) => {
       travelBeginCalls.push(end);
       travelBeginVia.push(via);
+      if (over.holdTravelBegin) await new Promise<void>((resolve) => (settleTravelBegin = resolve));
       const win = {
         ...makeRealWindow((x, y) => travelPointCalls.push({ x, y })),
         setFrame: async () => {},
@@ -522,6 +526,11 @@ function makeHarness(
     travelBeginVia,
     travelPointCalls,
     travelEndCalls: () => travelEndCalls,
+    settleTravelBegin: () => {
+      const settle = settleTravelBegin;
+      settleTravelBegin = null;
+      settle?.();
+    },
     setPos: (next: { x: number; y: number }) => {
       pos = { ...next };
     },
@@ -1033,6 +1042,20 @@ describe("createClimber — interruption", () => {
     ]);
   });
 
+  it("waits a full new interval after a cancel on the floor", async () => {
+    const h = makeHarness();
+    h.climber.start();
+    await h.frame();
+    await h.frame(50);
+    h.climber.cancel();
+    await h.frame();
+    await h.frame(40);
+    expect(h.outcomes).toEqual([]);
+
+    await h.frame(50.5);
+    expect(h.outcomes).toEqual([{ kind: "start", direction: "up", target: TARGET }]);
+  });
+
   it("holds the window still under an express clip and reclaims it from the baseline", async () => {
     const h = makeHarness();
     h.climber.start();
@@ -1128,6 +1151,20 @@ describe("createClimber — down", () => {
     });
   });
 
+  it("waits a full new dwell after a cancel on a climb-origin sit", async () => {
+    const h = perchedHarness();
+    h.climber.start();
+    await h.frame();
+    await h.frame(50);
+    h.climber.cancel();
+    await h.frame();
+    await h.frame(11);
+    expect(h.outcomes).toEqual([]);
+
+    await h.frame(50);
+    expect(h.outcomes).toEqual([{ kind: "start", direction: "down", target: TARGET }]);
+  });
+
   it("releases the perch and climbs down a sit it did not start", async () => {
     const h = perchedHarness();
     h.climber.start();
@@ -1151,6 +1188,21 @@ describe("createClimber — down", () => {
 
     h.setPerched(false);
     await h.runFrames(1);
+    expect(h.walkTargets).toEqual([CORNER_X]);
+  });
+
+  it("continues the descent when the released perch clears on the deadline frame", async () => {
+    const h = perchedHarness({ holdPerchOnRelease: true });
+    h.climber.start();
+    await h.frame(0.125);
+    await h.frame(61);
+    for (let i = 0; i < 7; i++) await h.frame(0.125);
+    expect(h.walkTargets).toEqual([]);
+    h.setPerched(false);
+
+    await h.frame(0.125);
+    await h.frame(0.125);
+
     expect(h.walkTargets).toEqual([CORNER_X]);
   });
 
@@ -1513,6 +1565,17 @@ describe("createClimber — monitor descent", () => {
     expect(h.falls()).toBe(0);
   });
 
+  it("does not descend while climbing is switched off", async () => {
+    const h = makeHarness({ position: upperFloorPosition, windows: [], monitors });
+    h.climber.start();
+    h.climber.setEnabled(false);
+
+    void h.climber.descend(DESCENT_EDGE);
+    await h.runFrames(3);
+
+    expect(h.travelBeginCalls).toEqual([]);
+  });
+
   it("walks past the edge and keeps the travel open until the fall ends", async () => {
     const h = makeHarness({
       position: upperFloorPosition,
@@ -1796,6 +1859,25 @@ describe("createClimber — monitor wall", () => {
     expect(h.travelEndCalls()).toBe(0);
 
     h.climber.cancel();
+    await h.runFrames(1);
+
+    expect(h.travelEndCalls()).toBe(1);
+  });
+
+  it("ends a travel that arrives after a cancel", async () => {
+    const h = makeHarness({
+      position: { x: 50, y: 1080 },
+      windows: [],
+      monitors: [MONITOR, UPPER],
+      holdTravelBegin: true,
+    });
+    h.climber.start();
+    await h.skipInterval();
+    expect(h.travelBeginCalls).toHaveLength(1);
+    expect(h.travelEndCalls()).toBe(0);
+
+    h.climber.cancel();
+    h.settleTravelBegin();
     await h.runFrames(1);
 
     expect(h.travelEndCalls()).toBe(1);
