@@ -307,14 +307,20 @@ export function createArtifactWindowController(deps: {
       }
       return;
     }
-    if (!ready || !shown || leaving !== undefined || visible) return;
+    if (!ready || leaving !== undefined || visible) return;
     const restoreGen = generation;
+    const stale = () => awayHidden || generation !== restoreGen || leaving !== undefined;
     queue(async () => {
       const win = await windowOf(label);
-      if (!win || awayHidden || generation !== restoreGen || leaving !== undefined) return;
+      if (!win || stale()) return;
+      await resizeForKind();
+      if (stale()) return;
       await win.show();
+      // A page that has not presented yet enters from its own acknowledgment.
+      if (stale() || !shown) return;
+      ensurePetMoveListener();
+      if (visible) return;
       visible = true;
-      await repositionIfFollowing();
       deps.bridge.emitEnter(label, side);
       notify();
     });
