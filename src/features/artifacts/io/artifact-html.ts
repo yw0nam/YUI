@@ -25,12 +25,12 @@ const HTML_TAGS =
   "a b br code div em h1 h2 h3 hr i li ol p pre small span strong table tbody td th thead time tr ul";
 const SVG_TAGS = "svg g path rect circle ellipse line polyline polygon text tspan";
 const SVG_ATTRS =
-  "viewbox width height x y x1 y1 x2 y2 cx cy r rx ry d points transform dx dy fill fill-opacity stroke stroke-width stroke-dasharray stroke-linecap stroke-linejoin opacity text-anchor dominant-baseline font-size font-weight";
+  "viewbox width height x y x1 y1 x2 y2 cx cy r rx ry d points transform dx dy fill fill-opacity stroke stroke-width stroke-dasharray stroke-linecap stroke-linejoin opacity text-anchor dominant-baseline font-size font-weight preserveaspectratio";
 
 const PURIFY_CONFIG: Config = {
   ALLOWED_TAGS: `${HTML_TAGS} ${SVG_TAGS} #text`.split(" "),
   ALLOWED_ATTR:
-    `class style href role aria-label colspan rowspan start datetime ${SVG_ATTRS}`.split(" "),
+    `class style href role aria-label colspan rowspan start datetime scope ${SVG_ATTRS}`.split(" "),
   // DOMPurify reads "Sales: Q1" as a URI and drops the label.
   ADD_URI_SAFE_ATTR: ["aria-label"],
   ALLOW_ARIA_ATTR: false,
