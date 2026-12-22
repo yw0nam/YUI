@@ -20,6 +20,8 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         #[cfg(desktop)]
         crate::screenshot::screen_recording_permission,
         crate::process_state::app_started_at,
+        crate::login_item::login_item_state,
+        crate::login_item::set_login_item,
         #[cfg(desktop)]
         crate::screenshot::capture_screen,
         #[cfg(desktop)]

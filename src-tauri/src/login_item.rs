@@ -17,13 +17,150 @@ pub enum LoginItemState {
 }
 
 /// Reads an `SMAppServiceStatus` value.
-fn from_service_status(_status: isize) -> LoginItemState {
-    LoginItemState::Unavailable
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn from_service_status(status: isize) -> LoginItemState {
+    match status {
+        1 => LoginItemState::On,
+        2 => LoginItemState::Blocked,
+        _ => LoginItemState::Off,
+    }
 }
 
-/// Reads the `Run` value's presence and the `StartupApproved` bytes beside it.
-fn from_startup_values(_registered: bool, _approval: Option<&[u8]>) -> LoginItemState {
-    LoginItemState::Unavailable
+/// Reads the `Run` value's presence and its `StartupApproved` bytes, whose last 8 hold a switch-off's time or zeros.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn from_startup_values(registered: bool, approval: Option<&[u8]>) -> LoginItemState {
+    if !registered {
+        return LoginItemState::Off;
+    }
+    match approval.and_then(|bytes| bytes.last_chunk::<8>()) {
+        Some(time) if *time != [0; 8] => LoginItemState::Blocked,
+        _ => LoginItemState::On,
+    }
+}
+
+#[cfg(target_os = "macos")]
+mod system {
+    use objc2::runtime::AnyClass;
+    use objc2_service_management::SMAppService;
+
+    use super::{from_service_status, LoginItemState};
+
+    pub fn read() -> LoginItemState {
+        // Sending a message to the missing class panics on macOS 11 and 12.
+        if AnyClass::get(c"SMAppService").is_none() {
+            return LoginItemState::Unsupported;
+        }
+        from_service_status(unsafe { SMAppService::mainAppService().status() }.0)
+    }
+
+    pub fn set(on: bool) -> Result<(), String> {
+        let service = unsafe { SMAppService::mainAppService() };
+        let result = if on {
+            unsafe { service.registerAndReturnError() }
+        } else {
+            unsafe { service.unregisterAndReturnError() }
+        };
+        result.map_err(|error| error.to_string())
+    }
+}
+
+#[cfg(target_os = "windows")]
+mod system {
+    use windows_registry::{Result, CURRENT_USER};
+
+    use super::{from_startup_values, LoginItemState};
+
+    const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+    const APPROVED_KEY: &str =
+        r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+    const VALUE: &str = "YUI";
+    /// `HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND)`.
+    const NOT_FOUND: i32 = 0x8007_0002_u32 as i32;
+
+    pub fn read() -> LoginItemState {
+        let value = |key: &str| {
+            CURRENT_USER
+                .open(key)
+                .and_then(|key| key.get_value(VALUE))
+                .ok()
+        };
+        from_startup_values(value(RUN_KEY).is_some(), value(APPROVED_KEY).as_deref())
+    }
+
+    pub fn set(on: bool) -> std::result::Result<(), String> {
+        if on {
+            let exe = std::env::current_exe().map_err(|error| error.to_string())?;
+            register(&exe.display().to_string())
+        } else {
+            unregister()
+        }
+        .map_err(|error| error.to_string())
+    }
+
+    fn register(exe: &str) -> Result<()> {
+        CURRENT_USER
+            .create(RUN_KEY)?
+            .set_string(VALUE, format!("\"{exe}\""))
+    }
+
+    fn unregister() -> Result<()> {
+        let removed = CURRENT_USER
+            .options()
+            .write()
+            .open(RUN_KEY)
+            .and_then(|key| key.remove_value(VALUE));
+        match removed {
+            Err(error) if error.code().0 == NOT_FOUND => Ok(()),
+            result => result,
+        }
+    }
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+mod system {
+    use super::LoginItemState;
+
+    pub fn read() -> LoginItemState {
+        LoginItemState::Unavailable
+    }
+
+    pub fn set(_on: bool) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+fn read() -> LoginItemState {
+    if tauri::is_dev() {
+        return LoginItemState::Unavailable;
+    }
+    system::read()
+}
+
+/// What the system reports for YUI's login item now.
+#[tauri::command]
+pub async fn login_item_state() -> LoginItemState {
+    read()
+}
+
+/// Registers or removes YUI's login item and returns the state the system then reports.
+#[tauri::command]
+pub async fn set_login_item(on: bool) -> Result<LoginItemState, String> {
+    let before = read();
+    if matches!(
+        before,
+        LoginItemState::Unsupported | LoginItemState::Unavailable
+    ) {
+        return Ok(before);
+    }
+    let result = system::set(on);
+    let state = read();
+    match result {
+        Err(error) if !(on && state == LoginItemState::Blocked) => {
+            log::warn!("login_item_set_failed on={on} error={error}");
+            Err(error)
+        }
+        _ => Ok(state),
+    }
 }
 
 #[cfg(test)]
