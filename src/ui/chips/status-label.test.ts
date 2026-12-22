@@ -305,6 +305,42 @@ describe("status label — Rest", () => {
     expect(reads).toEqual(["Focus · 25 min left", null, null, "Break · 5 min left", null]);
   });
 
+  it("ends the Focus alone on a double-click of End now, though the break draws the same button", () => {
+    const rest = fakeRest({
+      kind: "focus",
+      choice: "focus_25",
+      startedAt: now,
+      endsAt: now + 60_000,
+    });
+    const onEndRest = vi.fn(() => rest.set(null, { endsAt: now + 300_000 }));
+    const p = setup({ rest, onEndRest });
+    p.btn("rest")!.click();
+
+    for (const detail of [1, 2])
+      p.action()!.dispatchEvent(new MouseEvent("click", { bubbles: true, detail }));
+
+    expect(onEndRest).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the slot to a failure still in its dwell when a break starts", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const rest = fakeRest({
+      kind: "focus",
+      choice: "focus_25",
+      startedAt: now,
+      endsAt: now + 60_000,
+    });
+    const p = setup({ rest });
+    p.notice.set({ message: "Auth failed · check API key" });
+    vi.advanceTimersByTime(4000);
+
+    rest.set(null, { endsAt: now + 300_000 });
+    const during = p.label()?.textContent;
+    vi.advanceTimersByTime(1000);
+
+    expect([during, p.detail()]).toEqual(["Auth failed · check API key", null]);
+  });
+
   it.each([
     [
       "a Focus",
