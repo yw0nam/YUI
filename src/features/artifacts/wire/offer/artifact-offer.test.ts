@@ -483,8 +483,93 @@ it("a spoken yes for an offer of an earlier break does nothing", async () => {
 
   expect({ trace: s.trace(), log: s.info.mock.calls }).toEqual({
     trace: [],
-    log: [["artifact_offered", { id, turn_id: "t1" }]],
+    log: [
+      ["artifact_offered", { id, turn_id: "t1" }],
+      ["artifact_offer_dropped", { id, reason: "break_stopped" }],
+    ],
   });
+});
+
+it("a failed Show it keeps the sheet for an id-only call", async () => {
+  const s = setup();
+  s.show.mockResolvedValueOnce({ error: "couldn't open artifact window" });
+  const id = s.makeOffer("t1");
+  s.end(LINE);
+  s.press("Show it");
+  await vi.advanceTimersByTimeAsync(0);
+  const result = await s.offer.openOffered(id);
+
+  expect({ result, shown: s.show.mock.calls.at(-1), log: s.info.mock.calls.at(-1) }).toEqual({
+    result: { id: "a1", updated: false },
+    shown: [{ ...INPUT, artifact_id: id }],
+    log: ["artifact_offer_opened", { id, via: "turn" }],
+  });
+});
+
+it.each([
+  ["Show it", "button"],
+  ["the id-only call", "turn"],
+])("%s opening first makes the other share that one open", async (first, via) => {
+  const s = setup();
+  const pending: ((result: ArtifactShowResult) => void)[] = [];
+  s.show.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        pending.push(resolve);
+      }),
+  );
+  const id = s.makeOffer("t1");
+  s.end(LINE);
+  const [button] = s.surfaces.showSpeechActions.mock.calls[0][0];
+  if (first === "Show it") button.onClick();
+  const words = s.offer.openOffered(id);
+  if (first !== "Show it") button.onClick();
+  for (const finish of pending) finish({ id: "a1", updated: false });
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect({
+    words: await words,
+    shows: s.show.mock.calls.length,
+    warn: s.warn.mock.calls,
+    log: s.info.mock.calls,
+  }).toEqual({
+    words: { id: "a1", updated: false },
+    shows: 1,
+    warn: [],
+    log: [
+      ["artifact_offered", { id, turn_id: "t1" }],
+      ["artifact_offer_opened", { id, via }],
+    ],
+  });
+});
+
+it("Not now does nothing once the sheet is opening", async () => {
+  const s = setup();
+  const id = s.makeOffer("t1");
+  s.end(LINE);
+  const [, notNow] = s.surfaces.showSpeechActions.mock.calls[0][0];
+  const words = s.offer.openOffered(id);
+  notNow.onClick();
+  await words;
+
+  expect(s.info.mock.calls).toEqual([
+    ["artifact_offered", { id, turn_id: "t1" }],
+    ["artifact_offer_opened", { id, via: "turn" }],
+  ]);
+});
+
+it("a disposed offer hears no line end, no break end and no timer", () => {
+  const s = setup();
+  s.makeOffer("t1");
+  s.end(LINE);
+  s.offer.dispose();
+  const before = [s.trace().length, s.info.mock.calls.length];
+  s.end(LINE);
+  s.setBreak(null);
+  s.tickRest();
+  vi.advanceTimersByTime(60_000);
+
+  expect([s.trace().length, s.info.mock.calls.length]).toEqual(before);
 });
 
 it.each([
