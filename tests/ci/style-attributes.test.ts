@@ -36,26 +36,27 @@ describe("style-attributes check", () => {
   });
 });
 
-describe("style-attributes check on root pages", () => {
+describe("style-attributes check on window pages", () => {
   const script = resolve("scripts/ci/style-attributes.mjs");
   let root = "";
   afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-  // The check reads `src/` and `*.html` from its working directory.
+  // The check reads `src/` and `src/windows/*.html` from its working directory.
   const run = (pages: Record<string, string>) => {
     root = mkdtempSync(join(tmpdir(), "style-attrs-"));
-    mkdirSync(join(root, "src"));
-    for (const [name, html] of Object.entries(pages)) writeFileSync(join(root, name), html);
+    mkdirSync(join(root, "src/windows"), { recursive: true });
+    for (const [name, html] of Object.entries(pages))
+      writeFileSync(join(root, "src/windows", name), html);
     return spawnSync("node", [script], { cwd: root, encoding: "utf8" });
   };
 
-  it("fails and lists a root page with an inline style element", () => {
+  it("fails and lists a window page with an inline style element", () => {
     const res = run({ "page.html": "<head>\n<style>\nbody {}\n</style>\n</head>" });
     expect(res.status).toBe(1);
-    expect(res.stderr).toContain("page.html:2: <style");
+    expect(res.stderr).toContain("src/windows/page.html:2: <style");
   });
 
-  it("passes a root page that links a stylesheet", () => {
+  it("passes a window page that links a stylesheet", () => {
     const res = run({ "page.html": '<head><link rel="stylesheet" href="/a.css" /></head>' });
     expect(res.status).toBe(0);
   });
