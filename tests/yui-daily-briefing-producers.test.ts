@@ -379,6 +379,18 @@ describe("briefing.py pending and mark-spoken", () => {
     });
   });
 
+  it("writes nothing on stderr once today holds a briefing", () => {
+    const spool = tempDir();
+    expect(
+      run(
+        spool,
+        ["write", "--source", "news"],
+        JSON.stringify({ sources: [{ name: "news", status: "ok" }], refs: [] }),
+      ).status,
+    ).toBe(0);
+    expect(run(spool, ["pending"]).stderr).toBe("");
+  });
+
   it("prints every unspoken briefing in order under its path, and nothing once all are spoken", () => {
     const spool = seeded();
     expect(run(spool, ["pending"])).toEqual({
