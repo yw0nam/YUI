@@ -1274,6 +1274,8 @@ const ja: Record<string, string> = {
   "artifact_window.announce_copy_failed": "クリップボードにコピーできませんでした。",
   "artifact_window.dismiss_chip": "直前のアーティファクトを閉じる",
   "artifact_window.reopen_chip": "アーティファクトを再度開く: {title}",
+  "artifact_window.offer_show": "見てみる",
+  "artifact_window.offer_not_now": "今はいいよ",
   "threads.all_count": "すべて {n}件",
   "threads.rail_aria": "スレッド一覧（簡易）",
   "threads.rail_empty": "なし",
