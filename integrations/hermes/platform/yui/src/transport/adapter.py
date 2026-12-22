@@ -34,7 +34,7 @@ from gateway.platforms.event import MessageEvent, MessageType, ProcessingOutcome
 from tools.approval import observe_gateway_settle
 from tools.clarify_gateway import get_clarify_timeout
 
-from ..activity import delegations, reasoning, reports, tool_status, usage
+from ..activity import delegations, hooks, reasoning, reports, tool_status, usage
 from ..asks.asks import Ask, Asks
 from ..asks.clarify import clarify_ask
 from ..asks.exec_approval import exec_approval_ask
@@ -223,6 +223,7 @@ class YuiAdapter(BasePlatformAdapter):
             return False
         self._loop = asyncio.get_running_loop()
         delegations.set_notifier(self.notify_delegations)
+        hooks.set_reload_sink(self._after_reload)
         reasoning.set_sink(self.push_reasoning)
         speech.set_sink(self.push_speech)
         tool_status.set_sink(self.push_tool_status)
@@ -248,11 +249,18 @@ class YuiAdapter(BasePlatformAdapter):
         logger.info("yui: accepting clients on ws://%s:%s%s", self.host, self.port, WS_PATH)
         return True
 
+    def _after_reload(self) -> None:
+        """A plugin reload dropped the hooks; it runs on another thread, so the loop puts them back."""
+        loop = self._loop
+        if loop is not None and not loop.is_closed():
+            loop.call_soon_threadsafe(loop.call_later, hooks.RELOAD_SETTLE_S, hooks.declare)
+
     async def disconnect(self) -> None:
         self._mark_disconnected()
         for chat_id in list(self._sockets):
             self._commands.drop(chat_id)
         delegations.set_notifier(None)
+        hooks.set_reload_sink(None)
         reasoning.set_sink(None)
         speech.set_sink(None)
         tool_status.set_sink(None)
@@ -1060,6 +1068,7 @@ class YuiAdapter(BasePlatformAdapter):
         if vocab is not None:
             tools.declare(vocab, chat_id)
         registry.declare(state.client_tools(chat_id), chat_id)
+        hooks.declare()
 
     async def on_processing_complete(self, event: MessageEvent, outcome: ProcessingOutcome) -> None:
         """Close the turn: a reply already rendered, anything else renders as silence."""
