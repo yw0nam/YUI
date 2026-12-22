@@ -27,15 +27,18 @@ export function wireSynthFailureNotice(deps: {
     failed = false;
     if (!show) return;
     offered = true;
-    deps.surfaces.showSpeechActions([
-      {
-        label: deps.t("voice.synth_failed_action"),
-        onClick: () => {
-          deps.surfaces.hideSpeech();
-          deps.openSettings("voice");
+    deps.surfaces.showSpeechActions(
+      [
+        {
+          label: deps.t("voice.synth_failed_action"),
+          onClick: () => {
+            deps.surfaces.hideSpeech();
+            deps.openSettings("voice");
+          },
         },
-      },
-    ]);
+      ],
+      { for: identity },
+    );
   });
   return {
     dispose: () => {
