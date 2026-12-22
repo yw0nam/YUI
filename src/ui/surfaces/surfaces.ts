@@ -29,7 +29,7 @@ import { mountCloudFrame } from "../cloud/cloud-frame";
 import type { SkillSubmitHandler } from "../commands/command-input";
 import { createCommandReply } from "../commands/command-reply";
 import { createSurfaceCommands } from "../commands/surface-commands";
-import { createTextInput, type TextInput } from "../input/text-input";
+import { createTextInput, type TextInput, type TextInputOptions } from "../input/text-input";
 import { type BacklogSource, createBacklog } from "../message/backlog";
 import { createMessagePlate, type MessagePlate } from "../message/message-plate";
 import { withPlateState } from "../message/plate-state";
@@ -40,6 +40,7 @@ import { type BubbleLook, createSpeechBubble, type SpeechBubble } from "../messa
 import { createTriggerLine } from "../message/trigger-line";
 import { createUserQuote } from "../message/user-quote";
 import { anchorWithInputSlots, attachAskChipClearance } from "./input-slots";
+import type { PopoverHost } from "./popover-host";
 
 export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit" | "takeDraft"> {
   /** The cards waiting in her Ask window, oldest first. */
@@ -124,6 +125,8 @@ interface SurfacesOptions {
   voiceAvailable?: () => boolean;
   /** Called when a pop-out button — on the bubble or on the input row — is pressed; without it both are hidden. */
   onPop?: () => void;
+  /** The input's first button, which opens the window's list beside the input. */
+  leadingButton?: TextInputOptions["leadingButton"];
   /** Called whenever the input's open state settles. */
   onInputOpenChange?: (open: boolean) => void;
   /** The backend's reasoning, folded at the top of the bubble under the quoted line. */
@@ -151,11 +154,16 @@ export type DraftSurfaces = Surfaces &
   Pick<TextInput, "takeDraft"> &
   Pick<SpeechBubble, "onLineChange" | "onShown" | "isOnScreen">;
 
+/** The popover host beside the leading button; null without the leading-button option. */
+export interface SurfacesPopover {
+  readonly popover: PopoverHost | null;
+}
+
 /** Surfaces asked for a name plate carry it. */
 export function createSurfaces(
   options: SurfacesOptions & { namePlate: true },
-): DraftSurfaces & { readonly plate: MessagePlate };
-export function createSurfaces(options: SurfacesOptions): DraftSurfaces;
+): DraftSurfaces & SurfacesPopover & { readonly plate: MessagePlate };
+export function createSurfaces(options: SurfacesOptions): DraftSurfaces & SurfacesPopover;
 export function createSurfaces({
   mount,
   tool,
@@ -165,6 +173,7 @@ export function createSurfaces({
   subscribeBubbleDisplay,
   voiceAvailable,
   onPop,
+  leadingButton,
   onInputOpenChange,
   reasoning,
   namePlate,
@@ -316,7 +325,20 @@ export function createSurfaces({
     setInputAnchor: anchorWithInputSlots(el, input.setInputAnchor),
     dispose,
   };
-  return plate ? withPlateState(plate, { ...surfaces, plate }) : surfaces;
+  const popover: PopoverHost | null = leadingButton
+    ? {
+        form: input.form,
+        button: document.createElement("button"),
+        focusField() {},
+        isBusy: () => false,
+        onBusyChange: () => () => {},
+        onCommandListOpen: () => () => {},
+        closeCommandList() {},
+        setOpen() {},
+      }
+    : null;
+  const withPopover = { ...surfaces, popover };
+  return plate ? withPlateState(plate, { ...withPopover, plate }) : withPopover;
 }
 
 /**

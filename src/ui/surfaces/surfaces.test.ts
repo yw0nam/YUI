@@ -604,3 +604,180 @@ describe("Skill commands from the pet window's input", () => {
     expect(send(text)).toEqual([[call], ""]);
   });
 });
+
+describe("Things to do — the leading button's popover host", () => {
+  const LEADING = { labelKey: "things.name", paths: '<path d="M4 6h16"/>' };
+
+  function makeSurfacesWithLeading() {
+    const mount = document.createElement("div");
+    document.body.appendChild(mount);
+    const s = createSurfaces({ mount, tool: noTool, leadingButton: LEADING });
+    return { s, mount };
+  }
+
+  function type(mount: HTMLElement, text: string): void {
+    const field = mount.querySelector<HTMLTextAreaElement>(".yui-input__field");
+    if (!field) throw new Error("input field missing");
+    field.value = text;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  function asideOf(mount: HTMLElement) {
+    const bubble = mount.querySelector<HTMLElement>(".yui-bubble");
+    return {
+      aside: bubble?.hasAttribute("data-cmd-aside"),
+      inert: bubble?.hasAttribute("inert"),
+    };
+  }
+
+  it("returns no popover without the leading button", () => {
+    const { s, mount } = makeSurfaces();
+    expect(s.popover).toBeNull();
+    s.dispose();
+    mount.remove();
+  });
+
+  it("hands the host the form and leading button, and focuses the field on request", () => {
+    const { s, mount } = makeSurfacesWithLeading();
+    try {
+      const host = s.popover;
+      expect(host).not.toBeNull();
+      if (!host) return;
+      expect(host.form).toBe(mount.querySelector(".yui-input"));
+      expect(host.button).toBe(mount.querySelector(".yui-input__leading"));
+      host.focusField();
+      expect(document.activeElement).toBe(mount.querySelector(".yui-input__field"));
+    } finally {
+      s.dispose();
+      mount.remove();
+    }
+  });
+
+  it("reports busy and calls its busy listeners when a turn starts and ends", () => {
+    const { s, mount } = makeSurfacesWithLeading();
+    try {
+      const host = s.popover;
+      expect(host).not.toBeNull();
+      if (!host) return;
+      const seen: boolean[] = [];
+      host.onBusyChange((busy) => seen.push(busy));
+      expect(host.isBusy()).toBe(false);
+      s.setBusy(true);
+      expect(host.isBusy()).toBe(true);
+      s.setBusy(false);
+      expect(host.isBusy()).toBe(false);
+      expect(seen).toEqual([true, false]);
+    } finally {
+      s.dispose();
+      mount.remove();
+    }
+  });
+
+  it("calls back when typing / opens the command list", () => {
+    const { s, mount } = makeSurfacesWithLeading();
+    try {
+      const host = s.popover;
+      expect(host).not.toBeNull();
+      if (!host) return;
+      s.setCommands([{ name: "status", description: "Show session info", args: "" }]);
+      const opened: number[] = [];
+      host.onCommandListOpen(() => opened.push(1));
+      type(mount, "/");
+      expect(opened).toEqual([1]);
+    } finally {
+      s.dispose();
+      mount.remove();
+    }
+  });
+
+  it("closes the command list through the host", () => {
+    const { s, mount } = makeSurfacesWithLeading();
+    try {
+      const host = s.popover;
+      expect(host).not.toBeNull();
+      if (!host) return;
+      const list = mount.querySelector<HTMLElement>(".yui-cmd-list");
+      expect(list).not.toBeNull();
+      if (!list) return;
+      s.setCommands([{ name: "status", description: "Show session info", args: "" }]);
+      type(mount, "/");
+      expect(list.hidden).toBe(false);
+      host.closeCommandList();
+      expect(list.hidden).toBe(true);
+    } finally {
+      s.dispose();
+      mount.remove();
+    }
+  });
+
+  it("puts the bubble aside while the popover is open and back when it closes", () => {
+    const { s, mount } = makeSurfacesWithLeading();
+    try {
+      const host = s.popover;
+      expect(host).not.toBeNull();
+      if (!host) return;
+      host.setOpen(true);
+      expect(asideOf(mount)).toEqual({ aside: true, inert: true });
+      host.setOpen(false);
+      expect(asideOf(mount)).toEqual({ aside: false, inert: false });
+    } finally {
+      s.dispose();
+      mount.remove();
+    }
+  });
+
+  it("keeps the bubble aside when the list closes while the popover is open", async () => {
+    const { s, mount } = makeSurfacesWithLeading();
+    try {
+      const host = s.popover;
+      expect(host).not.toBeNull();
+      if (!host) return;
+      s.setCommands([{ name: "status", description: "Show session info", args: "" }]);
+      type(mount, "/");
+      await flushMutations();
+      expect(asideOf(mount)).toEqual({ aside: true, inert: true });
+      host.setOpen(true);
+      expect(asideOf(mount)).toEqual({ aside: true, inert: true });
+      host.closeCommandList();
+      await flushMutations();
+      expect(asideOf(mount)).toEqual({ aside: true, inert: true });
+      host.setOpen(false);
+      expect(asideOf(mount)).toEqual({ aside: false, inert: false });
+    } finally {
+      s.dispose();
+      mount.remove();
+    }
+  });
+
+  it("keeps the bubble aside when the popover closes while the list is open", async () => {
+    const { s, mount } = makeSurfacesWithLeading();
+    try {
+      const host = s.popover;
+      expect(host).not.toBeNull();
+      if (!host) return;
+      s.setCommands([{ name: "status", description: "Show session info", args: "" }]);
+      host.setOpen(true);
+      expect(asideOf(mount)).toEqual({ aside: true, inert: true });
+      type(mount, "/");
+      await flushMutations();
+      expect(asideOf(mount)).toEqual({ aside: true, inert: true });
+      host.setOpen(false);
+      expect(asideOf(mount)).toEqual({ aside: true, inert: true });
+      type(mount, "");
+      await flushMutations();
+      expect(asideOf(mount)).toEqual({ aside: false, inert: false });
+    } finally {
+      s.dispose();
+      mount.remove();
+    }
+  });
+
+  it("lets the open Things to do popover take pointer events and not the closed one", () => {
+    const popover = document.createElement("div");
+    popover.className = "yui-things-pop";
+    const closed = INTERACTIVE_OVERLAY_SELECTORS.some((sel) => popover.matches(sel));
+    popover.classList.add("is-open");
+    const open = INTERACTIVE_OVERLAY_SELECTORS.some((sel) => popover.matches(sel));
+    expect({ closed, open }).toEqual({ closed: false, open: true });
+  });
+});
