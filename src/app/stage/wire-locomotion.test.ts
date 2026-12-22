@@ -228,6 +228,8 @@ describe("wireLocomotion", () => {
       isFree?: () => boolean;
       skipInitialPlace?: boolean;
       fallEnabled?: boolean;
+      /** Holds back every read of where she is until it settles. */
+      footprintGate?: Promise<void>;
     } = {},
   ) => {
     const position = { ...(opts.position ?? { x: 800, y: 580 }) };
@@ -312,7 +314,10 @@ describe("wireLocomotion", () => {
       renderer: renderer as unknown as Renderer,
       footprint: createFootprintReader({
         renderer: renderer as unknown as Renderer,
-        contentOrigin: async () => ({ ...position }),
+        contentOrigin: async () => {
+          await opts.footprintGate;
+          return { ...position };
+        },
       }),
       getConfig: () => opts.config ?? config,
       dispatcher: {
@@ -684,6 +689,47 @@ describe("wireLocomotion", () => {
 
     // An explicit place still lands her with the fall switch off.
     expect(s.moves).toHaveLength(1);
+  });
+
+  it("places her at boot once a hold that cut the placement short lets go, and only once", async () => {
+    let read!: () => void;
+    const s = await setup({
+      position: { x: 800, y: 300 },
+      footprintGate: new Promise((resolve) => {
+        read = resolve;
+      }),
+    });
+    s.locomotion.hold("step-aside", true);
+    read();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(s.moves).toEqual([]);
+
+    s.locomotion.hold("step-aside", false);
+    await vi.waitFor(() => expect(s.moves).toEqual([{ x: 800, y: 580 }]));
+
+    s.locomotion.hold("menu", true);
+    s.locomotion.hold("menu", false);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(s.moves).toHaveLength(1);
+  });
+
+  it("drops a boot placement a hold cut short when a mover takes her before the hold lets go", async () => {
+    let read!: () => void;
+    const s = await setup({
+      position: { x: 800, y: 300 },
+      footprintGate: new Promise((resolve) => {
+        read = resolve;
+      }),
+    });
+    s.locomotion.hold("step-aside", true);
+    read();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    s.locomotion.cancel();
+    s.locomotion.hold("step-aside", false);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(s.moves).toEqual([]);
   });
 
   it("locks Ctrl+wheel while a travel parks her or a hold keeps her geometry", async () => {
