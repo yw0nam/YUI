@@ -655,8 +655,11 @@ export function createSpeechBubble(
   function showSpeechActions(actions: readonly SpeechAction[], opts?: SpeechActionOptions): void {
     const wasShown = actionsShown;
     if (opts?.for !== undefined && !isSameUtterance(line.identity(), opts.for)) return;
-    // A line that left takes no buttons; the character window cannot see a close in the message window.
-    if (actions.length > 0 && !line.isActive()) return;
+    // A closed bubble takes no buttons; the character window cannot see a close in the message window.
+    // A receded reply is no longer active, but it can come back from the pill.
+    const isClosed =
+      !line.isActive() && !recede?.isReceded() && !bubbleEl.classList.contains("is-visible");
+    if (actions.length > 0 && isClosed) return;
     // Nothing to drop, so the line keeps the dwell it is in.
     if (actions.length === 0 && !wasShown) return;
     clearTimeout(actionsTimer);
