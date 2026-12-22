@@ -19,6 +19,7 @@ interface HeldOffer {
   input: ShowArtifactInput | null;
   buttonsShown: boolean;
   opened: boolean;
+  deadlineAt: number;
   timer: ReturnType<typeof setTimeout> | undefined;
 }
 
@@ -80,13 +81,13 @@ export function createArtifactOffer(deps: {
     if (held !== current || current.input === null) return;
     const input = { ...current.input, artifact_id: current.id };
     current.input = null;
-    current.opened = true;
     clearTimer(current);
     deps.surfaces.hideSpeech();
     void deps.show(input).then((result) => {
       if ("error" in result) {
         deps.log.warn("artifact_offer_open_failed", { id: current.id, error: result.error });
       } else {
+        current.opened = true;
         deps.log.info("artifact_offer_opened", { id: current.id, via: "button" });
       }
     });
@@ -112,18 +113,29 @@ export function createArtifactOffer(deps: {
     current.input = null;
     clearTimer(current);
     if (current.buttonsShown) deps.surfaces.showSpeechActions([], { for: identity });
+    deps.log.info("artifact_offer_dropped", { id: current.id, reason: "interrupted" });
   }
 
-  function present(current: HeldOffer): void {
-    if (held !== current || current.input === null || current.buttonsShown) return;
-    current.buttonsShown = true;
+  function showRow(current: HeldOffer, expiresMs: number): void {
     deps.surfaces.showSpeechActions(
       [
         { label: t("artifact_window.offer_show"), onClick: () => accept(current) },
         { label: t("artifact_window.offer_not_now"), onClick: () => notNow(current) },
       ],
-      { for: current.identity, expiresMs: OFFER_MS },
+      { for: current.identity, expiresMs },
     );
+  }
+
+  function present(current: HeldOffer): void {
+    if (held !== current || current.input === null || current.opened) return;
+    if (current.buttonsShown) {
+      const remaining = current.deadlineAt - Date.now();
+      if (remaining > 0) showRow(current, remaining);
+      return;
+    }
+    current.buttonsShown = true;
+    current.deadlineAt = Date.now() + OFFER_MS;
+    showRow(current, OFFER_MS);
     current.timer = setTimeout(() => expire(current), OFFER_MS);
   }
 
@@ -151,13 +163,17 @@ export function createArtifactOffer(deps: {
       input,
       buttonsShown: false,
       opened: false,
+      deadlineAt: 0,
       timer: undefined,
     };
     held = current;
     deps.log.info("artifact_offered", { id: current.id, turn_id: turnId });
     if (lastEnded?.identity.turn_id === turnId) {
       if (lastEnded.ended === "complete") present(current);
-      else current.input = null;
+      else {
+        current.input = null;
+        deps.log.info("artifact_offer_dropped", { id: current.id, reason: "interrupted" });
+      }
     }
     return { id: current.id };
   }

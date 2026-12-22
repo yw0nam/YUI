@@ -378,7 +378,13 @@ export async function wireTurnCore(
   return {
     voice,
     turns: {
-      identity: (turnId) => webSocketTurns.identity(turnId),
+      identity: (turnId) => {
+        const current = turnLog.current();
+        if (!webSocketTurns.isOpened(turnId) && current !== null && String(current.id) === turnId) {
+          return { turn_id: turnId, event_name: current.trigger.event_name };
+        }
+        return webSocketTurns.identity(turnId);
+      },
       isUnsolicited: (turnId) =>
         isWebSocketApi(getEndpoints().chat_api) && !webSocketTurns.isOpened(turnId),
     },
