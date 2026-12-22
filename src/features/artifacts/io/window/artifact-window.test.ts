@@ -614,4 +614,51 @@ describe("createArtifactWindowController", () => {
     expect(artifactWin().frame).toEqual({ x: 532, y: 100, width: 436, height: 576 });
     ctrl.dispose();
   });
+
+  it.each([
+    "after it presented",
+    "before it presented",
+    "just as it presents",
+  ])("shows a window created while she was away, and it follows her, when she returns %s", async (returns) => {
+    const b = makeBridge();
+    let hidden = true;
+    const awayListeners = new Set<(h: boolean) => void>();
+    const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      rect,
+      rectInPlace: inPlaceFor,
+      bridge: b.bridge,
+      openUrl: vi.fn(async () => {}),
+      away: {
+        get: () => hidden,
+        subscribe: (cb) => {
+          awayListeners.add(cb);
+          return () => awayListeners.delete(cb);
+        },
+      },
+    });
+    const shown = ctrl.show({ title: "Day", kind: "html", content: "<p>Hi</p>" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    const present = () =>
+      b.emitOp({ op: "presented", generation: b.sent[0].generation, version: b.sent[0].version });
+    if (returns === "after it presented") present();
+    hidden = false;
+    for (const cb of [...awayListeners]) cb(false);
+    if (returns === "before it presented") await vi.advanceTimersByTimeAsync(0);
+    if (returns !== "after it presented") present();
+    await shown;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(artifactWin().shown).toBe(true);
+    expect(b.enters).toEqual([{ side: "right" }]);
+    expect(ctrl.isOpen()).toBe(true);
+
+    rect.mockImplementation(async (kind: ArtifactKind) => rectFor(kind, { x: 700, y: 200 }));
+    for (const cb of [...hoisted.state.moveListeners]) cb();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(artifactWin().frame).toEqual({ x: 700, y: 200, width: 436, height: 576 });
+    ctrl.dispose();
+  });
 });
