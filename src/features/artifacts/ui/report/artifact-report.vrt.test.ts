@@ -167,3 +167,47 @@ it.each([436, 356] as const)(
     }
   },
 );
+
+it("keeps link focus rings unclipped on the first line, last line and inside .bars span", async () => {
+  const report = await mountReport(
+    '<p><a href="https://example.com/first">First link</a></p>' +
+      '<div class="bars"><div><span><a href="https://example.com/bar">Bar link</a></span><i style="--v:60"></i><b>60</b></div></div>' +
+      '<p><a href="https://example.com/last">Last link</a></p>',
+    {
+      links: [
+        { id: "l0", url: "https://example.com/first" },
+        { id: "l1", url: "https://example.com/bar" },
+        { id: "l2", url: "https://example.com/last" },
+      ],
+    },
+  );
+  const body = document.querySelector<HTMLElement>(".yui-artifact__body")!;
+  const bodyRect = body.getBoundingClientRect();
+  // .yui-artifact__ext-link:focus-visible draws a 2px outline at 2px offset (4px halo).
+  const ring = 4;
+
+  const links = Array.from(report.querySelectorAll<HTMLElement>(".yui-artifact__ext-link"));
+  expect(links.length).toBe(3);
+
+  for (const link of links) {
+    const rect = link.getBoundingClientRect();
+    expect(rect.top - ring).toBeGreaterThanOrEqual(bodyRect.top);
+    expect(rect.bottom + ring).toBeLessThanOrEqual(bodyRect.bottom);
+    expect(rect.left - ring).toBeGreaterThanOrEqual(bodyRect.left);
+    expect(rect.right + ring).toBeLessThanOrEqual(bodyRect.right);
+
+    for (let el = link.parentElement; el && el !== body; el = el.parentElement) {
+      const style = getComputedStyle(el);
+      const clips =
+        /\b(?:paint|strict|content)\b/.test(style.contain) ||
+        style.overflowX !== "visible" ||
+        style.overflowY !== "visible";
+      if (!clips) continue;
+      const box = el.getBoundingClientRect();
+      expect(rect.top - ring).toBeGreaterThanOrEqual(box.top);
+      expect(rect.bottom + ring).toBeLessThanOrEqual(box.bottom);
+      expect(rect.left - ring).toBeGreaterThanOrEqual(box.left);
+      expect(rect.right + ring).toBeLessThanOrEqual(box.right);
+    }
+  }
+});
