@@ -290,6 +290,9 @@
 .yui-cmenu__field:focus {
   outline: none;
   border-color: var(--yui-accent);
+  box-shadow:
+    var(--yui-float),
+    0 0 0 1px var(--yui-accent-soft);
 }
 
 .yui-cmenu__confirm {
