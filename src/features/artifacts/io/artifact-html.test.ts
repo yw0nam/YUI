@@ -80,6 +80,15 @@ describe("artifactHtmlText", () => {
     expect(artifactHtmlText(root)).toBe("Sleep\n6.7 hours\nMon\t5 km\ntrend");
   });
 
+  it("adds a space only between adjacent inline elements with no text node between", () => {
+    const root = document.createElement("div");
+    root.innerHTML =
+      "<p><em>a</em><code>b</code><span>c</span><button>d</button></p>" +
+      "<p><strong>Note</strong>: x</p>" +
+      "<p><strong>a</strong>b<span>c</span></p>";
+    expect(artifactHtmlText(root)).toBe("a b c d\nNote: x\nabc");
+  });
+
   it("keeps <pre> text verbatim, including blank lines and repeated spaces", () => {
     const { root } = render("<p>Before</p><pre>  a  b\n\n    c</pre><p>After</p>");
     expect(artifactHtmlText(root)).toBe("Before\n  a  b\n\n    c\nAfter");
