@@ -29,7 +29,7 @@ import { mountCloudFrame } from "../cloud/cloud-frame";
 import type { SkillSubmitHandler } from "../commands/command-input";
 import { createCommandReply } from "../commands/command-reply";
 import { createSurfaceCommands } from "../commands/surface-commands";
-import { createTextInput, type TextInput } from "../input/text-input";
+import { createTextInput, type TextInput, type TextInputOptions } from "../input/text-input";
 import { type BacklogSource, createBacklog } from "../message/backlog";
 import { createMessagePlate, type MessagePlate } from "../message/message-plate";
 import { withPlateState } from "../message/plate-state";
@@ -40,6 +40,7 @@ import { type BubbleLook, createSpeechBubble, type SpeechBubble } from "../messa
 import { createTriggerLine } from "../message/trigger-line";
 import { createUserQuote } from "../message/user-quote";
 import { anchorWithInputSlots, attachAskChipClearance } from "./input-slots";
+import type { PopoverHost } from "./popover-host";
 
 export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit" | "takeDraft"> {
   /** The cards waiting in her Ask window, oldest first. */
@@ -124,6 +125,8 @@ interface SurfacesOptions {
   voiceAvailable?: () => boolean;
   /** Called when a pop-out button — on the bubble or on the input row — is pressed; without it both are hidden. */
   onPop?: () => void;
+  /** The input's first button, which opens the window's list beside the input. */
+  leadingButton?: TextInputOptions["leadingButton"];
   /** Called whenever the input's open state settles. */
   onInputOpenChange?: (open: boolean) => void;
   /** The backend's reasoning, folded at the top of the bubble under the quoted line. */
@@ -151,11 +154,16 @@ export type DraftSurfaces = Surfaces &
   Pick<TextInput, "takeDraft"> &
   Pick<SpeechBubble, "onLineChange" | "onShown" | "isOnScreen">;
 
+/** The popover host beside the leading button; null without the leading-button option. */
+export interface SurfacesPopover {
+  readonly popover: PopoverHost | null;
+}
+
 /** Surfaces asked for a name plate carry it. */
 export function createSurfaces(
   options: SurfacesOptions & { namePlate: true },
-): DraftSurfaces & { readonly plate: MessagePlate };
-export function createSurfaces(options: SurfacesOptions): DraftSurfaces;
+): DraftSurfaces & SurfacesPopover & { readonly plate: MessagePlate };
+export function createSurfaces(options: SurfacesOptions): DraftSurfaces & SurfacesPopover;
 export function createSurfaces({
   mount,
   tool,
@@ -165,6 +173,7 @@ export function createSurfaces({
   subscribeBubbleDisplay,
   voiceAvailable,
   onPop,
+  leadingButton,
   onInputOpenChange,
   reasoning,
   namePlate,
@@ -230,15 +239,35 @@ export function createSurfaces({
   const quote = createUserQuote({ slot: quoteSlot, bubble, lead: quoteLead });
   const sources = createSignalSourceLines({ slot: quoteSlot, bubble });
   const trigger = createTriggerLine({ slot: quoteSlot, bubble });
+  const inputCloseHandlers: Array<() => void> = [];
+  const notifyInputClose = (): void => {
+    for (const cb of [...inputCloseHandlers]) cb();
+  };
   const input = createTextInput(
-    { mount: el, images: true, pop: true, downscaleToJpeg },
+    {
+      mount: el,
+      images: true,
+      pop: true,
+      leadingButton,
+      downscaleToJpeg,
+      onDismiss: notifyInputClose,
+    },
     clearance,
     onInputOpenChange,
   );
 
-  const commandInput = createSurfaceCommands({ field: input.field, form: input.form, input });
+  const listOpenHandlers: Array<() => void> = [];
+  const commandInput = createSurfaceCommands({
+    field: input.field,
+    form: input.form,
+    input,
+    onOpen: () => {
+      for (const cb of [...listOpenHandlers]) cb();
+    },
+  });
   input.interceptSubmit(commandInput.interceptSubmit);
-  const detachCommandAside = attachCommandAside(el, bubbleEl, clearance.cancel);
+  let popoverOpen = false;
+  const aside = attachCommandAside(el, bubbleEl, clearance.cancel, () => popoverOpen);
 
   const plate = namePlate ? createMessagePlate({ mount: bubble.frame, startDragging }) : undefined;
 
@@ -257,7 +286,9 @@ export function createSurfaces({
     cloud.dispose();
     quote.dispose();
     quoteSlot.dispose();
-    detachCommandAside();
+    aside.dispose();
+    listOpenHandlers.length = 0;
+    inputCloseHandlers.length = 0;
     clearance.dispose();
     bubble.dispose();
     commandInput.dispose();
@@ -316,25 +347,58 @@ export function createSurfaces({
     setInputAnchor: anchorWithInputSlots(el, input.setInputAnchor),
     dispose,
   };
-  return plate ? withPlateState(plate, { ...surfaces, plate }) : surfaces;
+  const leading = input.leading;
+  const popover: PopoverHost | null =
+    leading === null
+      ? null
+      : {
+          form: input.form,
+          button: leading,
+          focusField: () => input.field.focus(),
+          isBusy: commandInput.isBusy,
+          onBusyChange: commandInput.onBusyChange,
+          onCommandListOpen(cb) {
+            listOpenHandlers.push(cb);
+            return () => {
+              const index = listOpenHandlers.indexOf(cb);
+              if (index >= 0) listOpenHandlers.splice(index, 1);
+            };
+          },
+          closeCommandList: commandInput.closeList,
+          onInputClose(cb) {
+            inputCloseHandlers.push(cb);
+            return () => {
+              const index = inputCloseHandlers.indexOf(cb);
+              if (index >= 0) inputCloseHandlers.splice(index, 1);
+            };
+          },
+          setOpen(open: boolean) {
+            popoverOpen = open;
+            aside.update();
+          },
+        };
+  const withPopover = { ...surfaces, popover };
+  return plate ? withPlateState(plate, { ...withPopover, plate }) : withPopover;
 }
 
 /**
- * Derives the bubble's step-aside state from the command list and the Command reply card:
- * one explicit surface-local attribute, so the stylesheet and the hit-test read a boolean
- * instead of a :has() over two deep descendants. The bubble alone goes inert; the composer
- * keeps focus.
+ * Derives the bubble's step-aside state from the command list, the Command reply card
+ * and the Things to do popover: one explicit surface-local attribute, so the stylesheet
+ * and the hit-test read a boolean instead of a :has() over deep descendants. The bubble
+ * alone goes inert; the composer keeps focus.
  */
 function attachCommandAside(
   root: HTMLElement,
   bubbleEl: HTMLElement,
   onAside: () => void,
-): () => void {
+  isPopoverOpen: () => boolean,
+): { update(): void; dispose(): void } {
   const list = root.querySelector<HTMLElement>(".yui-cmd-list");
   const reply = root.querySelector<HTMLElement>(".yui-cmd-reply");
 
   function update(): void {
-    const aside = (list !== null && !list.hidden) || (reply !== null && !reply.hidden);
+    const aside =
+      (list !== null && !list.hidden) || (reply !== null && !reply.hidden) || isPopoverOpen();
     const wasAside = bubbleEl.hasAttribute("data-cmd-aside");
     bubbleEl.toggleAttribute("data-cmd-aside", aside);
     bubbleEl.toggleAttribute("inert", aside);
@@ -346,5 +410,5 @@ function attachCommandAside(
     if (el) observer.observe(el, { attributes: true, attributeFilter: ["hidden"] });
   }
   update();
-  return () => observer.disconnect();
+  return { update, dispose: () => observer.disconnect() };
 }

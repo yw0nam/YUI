@@ -1,7 +1,7 @@
-/** The shown bubble, which steps aside while a Command reply or the command list shows. */
+/** The shown bubble, which steps aside while a Command reply, the command list or the Things to do popover shows. */
 export const BUBBLE = ".yui-bubble.is-visible:not([data-cmd-aside])";
 
-/** The receded bubble's pill-only state, which also steps aside for the command list or a Command reply. */
+/** The receded bubble's pill-only state, which also steps aside for the command list, a Command reply or the Things to do popover. */
 export const BUBBLE_RECEDED = ".yui-bubble.is-receded:not([data-cmd-aside])";
 
 /** The UI layer's attribute while the Character menu shows over her; the stylesheet fades the chip column on it. */
@@ -25,6 +25,7 @@ const ASK_CHIP = `.yui-ui:not([${MENU_OPEN_ATTR}]) .yui-askchip.is-in`;
 export const INTERACTIVE_OVERLAY_SELECTORS = [
   ".yui-input.is-open",
   ".yui-cmd-list:not([hidden])",
+  ".yui-things-pop.is-open",
   ".yui-cmd-reply:not([hidden])",
   `${BUBBLE} .yui-bubble__tools button`,
   `${BUBBLE} .yui-bubble__box`,

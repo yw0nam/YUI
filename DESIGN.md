@@ -303,7 +303,7 @@ Flat by default. Depth comes from a single soft ambient shadow on the one floati
 
 ## 5. Components
 
-Surfaces are absent at rest and transition in over ~200ms (`--yui-dur`) on an ease-out exponential curve (`cubic-bezier(0.22, 1, 0.36, 1)`), ~140ms (`--yui-dur-fast`) for color shifts; under `prefers-reduced-motion` the slide and scale drop to an opacity-only fade. Implemented CSS lives in `src/ui/`. The main character and the moments she causes may spring or bounce instead (§ Do). Controls press rather than slide: an enclosed button, a segment cell and a rail tab shrink to 97% over `--yui-dur-fast`, the composer's three round icon buttons to 94%, and an inline text link, a borderless choice row and a floating desktop chip keep still, answering in colour and fill. Under `prefers-reduced-motion` the press scale is removed.
+Surfaces are absent at rest and transition in over ~200ms (`--yui-dur`) on an ease-out exponential curve (`cubic-bezier(0.22, 1, 0.36, 1)`), ~140ms (`--yui-dur-fast`) for color shifts; under `prefers-reduced-motion` the slide and scale drop to an opacity-only fade. Implemented CSS lives in `src/ui/`. The main character and the moments she causes may spring or bounce instead (§ Do). Controls press rather than slide: an enclosed button, a segment cell and a rail tab shrink to 97% over `--yui-dur-fast`, the composer's round icon buttons to 94%, and an inline text link, a borderless choice row and a floating desktop chip keep still, answering in colour and fill. Under `prefers-reduced-motion` the press scale is removed.
 
 Each card is a summary; read the Spec file of each component the change touches.
 
@@ -327,6 +327,13 @@ A slim field summoned by hotkey, focusing at once while rising 8px over 140ms (`
 
 - **Spec:** [`docs/agent-guide/design/text-input.md`](docs/agent-guide/design/text-input.md)
 - **Surface:** `src/ui/input`
+
+### Things to do
+
+A short list beside the text input (`src/features/things-to-do/ui/things-popover.ts`, `things-popover-view.tsx` and `things-popover.css`), opened by a round list button before Attach in the character window and the message window.
+
+- **Spec:** [`docs/agent-guide/design/things-to-do.md`](docs/agent-guide/design/things-to-do.md)
+- **Surface:** `src/features/things-to-do/ui`
 
 ### Drop cue
 

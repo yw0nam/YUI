@@ -229,6 +229,12 @@ export const surfaceOps = {
     (p, s) => s.setFilePills(p.items),
     { replay: true },
   ),
+  "things-availability": entry(
+    "setThingsAvailability",
+    (value) => ({ value }),
+    (p, s) => s.setThingsAvailability(p.value),
+    { replay: true },
+  ),
 };
 
 type Table = typeof surfaceOps;

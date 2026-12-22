@@ -16,12 +16,14 @@ export function createCommandList({
   commands,
   skills = () => [],
   label = () => t("command.list_label"),
+  onOpen,
 }: {
   field: HTMLTextAreaElement;
   mount: HTMLElement;
   commands: () => BackendCommand[];
   skills?: () => SkillCommand[];
   label?: () => string;
+  onOpen?: () => void;
 }): { refresh(): void; close(): void; dispose(): void } {
   const root = document.createElement("div");
   root.className = "yui-cmd-list";
@@ -88,7 +90,9 @@ export function createCommandList({
     });
     options = [...rows.querySelectorAll<HTMLElement>(".yui-cmd-list__row")];
     box.set(options.map((el, i) => ({ id: String(i), el })));
+    const wasOpen = box.isOpen();
     box.open();
+    if (!wasOpen) onOpen?.();
     box.activate(Math.min(active, matches.length - 1));
   }
   function pick(index: number): void {

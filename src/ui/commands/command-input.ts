@@ -20,11 +20,13 @@ export function createCommandInput({
   form,
   mount = form,
   label,
+  onOpen,
 }: {
   field: HTMLTextAreaElement;
   form: HTMLFormElement;
   mount?: HTMLElement;
   label?: () => string;
+  onOpen?: () => void;
 }) {
   let commands: BackendCommand[] = [];
   let skills: SkillCommand[] = [];
@@ -36,6 +38,7 @@ export function createCommandInput({
     commands: () => commands,
     skills: () => skills,
     label,
+    onOpen,
   });
   return {
     setCommands(next: BackendCommand[]): void {
@@ -73,6 +76,9 @@ export function createCommandInput({
       const args = typed[2]?.trim() ?? "";
       for (const cb of handlers) if (!cb(name, args)) return "refused";
       return "accepted";
+    },
+    closeList(): void {
+      list.close();
     },
     dispose(): void {
       list.dispose();

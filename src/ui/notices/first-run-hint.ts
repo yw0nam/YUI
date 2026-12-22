@@ -36,7 +36,7 @@ export interface FirstRunHintDeps {
 const MARKDOWN_SPECIAL = /([\\`*_{}[\]()#+\-.!|~>])/g;
 
 /** pushSpeech renders markdown; summon_global is arbitrary config text, not markdown. */
-function escapeMarkdown(s: string): string {
+export function escapeMarkdown(s: string): string {
   return s.replace(MARKDOWN_SPECIAL, "\\$1");
 }
 

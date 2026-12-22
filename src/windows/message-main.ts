@@ -29,6 +29,7 @@ import { wireMessageSurfaceOps } from "../app/message/wire-message-surface-ops";
 import { wirePlateName } from "../app/message/wire-plate-name";
 import { bootCompanion } from "../app/pet-windows/companion-window";
 import { wirePresetSwitch } from "../app/settings/wire-preset";
+import { THINGS_LEADING_BUTTON, wireMessageThings } from "../features/things-to-do/message-window";
 import { createMirroredDelegations } from "../io/bridge/delegations/delegations-bridge";
 import { createMessageBridge } from "../io/bridge/message/message-bridge";
 import { createMirroredReasoning } from "../io/bridge/reasoning/reasoning-bridge";
@@ -111,6 +112,7 @@ async function bootstrap(): Promise<void> {
     tool: { showTool() {}, finishTool() {}, hideTool() {} },
     bubbleDisplay: () => bubbleDisplaySettings.get().mode,
     subscribeBubbleDisplay: bubbleDisplaySettings.subscribe,
+    leadingButton: THINGS_LEADING_BUTTON,
     onInputOpenChange: (open) => bridge.emitControl({ op: "input-open", open }),
     reasoning,
     backlog: transcriptBacklog(
@@ -119,6 +121,12 @@ async function bootstrap(): Promise<void> {
     ),
   });
   surfaces.el.classList.add("yui-ui--message");
+  const things = surfaces.popover
+    ? wireMessageThings({
+        host: surfaces.popover,
+        emitPick: (pick) => bridge.emitControl({ op: "things", pick }),
+      })
+    : null;
   surfaces.onComposingChange((composing) => bridge.emitControl({ op: "composing", composing }));
   surfaces.onSubmit((text, images, threads, skill) =>
     bridge.emitControl({ op: "submit", text, images, threads, ...(skill ? { skill } : {}) }),
@@ -165,6 +173,7 @@ async function bootstrap(): Promise<void> {
     surfaces: withPlateState(plate, surfaces),
     plate,
     name: characterName,
+    things,
   });
 
   const detachSummonKey = attachSummonKey(surfaces);
@@ -191,6 +200,7 @@ async function bootstrap(): Promise<void> {
   disposers.register(() => bridge.dispose());
   disposers.register(() => reasoning.dispose());
   disposers.register(() => surfaces.dispose());
+  disposers.register(() => things?.dispose());
   disposers.register(() => plateRow.remove());
   disposers.register(() => plate.dispose());
   disposers.register(

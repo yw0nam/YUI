@@ -36,6 +36,8 @@ interface TextInputViewProps {
   images: boolean;
   /** The pop-out button between the field and send. */
   pop: boolean;
+  /** The button before Attach that opens the window's list beside the input. */
+  leading: { labelKey: string; paths: string } | null;
   onPaste(e: globalThis.ClipboardEvent): void;
   onFiles(files: FileList): void;
   onRemoveAttachment(id: number): void;
@@ -48,6 +50,7 @@ export function TextInputView({
   store,
   images,
   pop,
+  leading,
   onPaste,
   onFiles,
   onRemoveAttachment,
@@ -130,6 +133,17 @@ export function TextInputView({
         ))}
       </div>
       <div className="yui-input__row">
+        {leading && (
+          <button
+            type="button"
+            className="yui-input__btn yui-input__leading"
+            disabled={busy}
+            aria-label={t(leading.labelKey)}
+            title={t(leading.labelKey)}
+          >
+            <Glyph attrs={LINE_ATTRS} paths={leading.paths} />
+          </button>
+        )}
         <button
           type="button"
           className="yui-input__btn yui-input__attach"

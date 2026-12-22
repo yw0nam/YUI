@@ -1608,6 +1608,25 @@ const en: Record<string, string> = {
   "tray.settings": "Settings…",
   "tray.terminal": "Terminal",
   "tray.quit": "Quit YUI",
+  // Things to do, the list beside the text input
+  "things.name": "Things to do",
+  "things.focus_title": "Focus together",
+  "things.focus_sub": "Work quietly together for 25 or 50 min.",
+  "things.briefing_title": "Morning briefing",
+  "things.briefing_sub": "Morning summary with a full list.",
+  "things.briefing_request": "Set up a morning briefing for me.",
+  "things.meeting_title": "A reminder 5 min before a meeting",
+  "things.meeting_sub": "Spoken nudge 5 min before meetings.",
+  "things.meeting_request": "Set up a reminder 5 minutes before each meeting.",
+  "things.state_none": "Not connected yet.",
+  "things.state_plain": "Using a chat model without tools.",
+  "things.need_none": "Connect an agent first",
+  "things.need_plain": "Needs an agent with tools",
+  "things.connect_agent": "Connect an agent",
+  "things.pointer": "Press {hotkey} and open {name} beside the input box.",
+  "things.pointer_no_hotkey": "Open {name} beside the input box to try something together.",
+  "things.pointer_open": "Open",
+  "things.pointer_later": "Later",
 };
 
 export default en;

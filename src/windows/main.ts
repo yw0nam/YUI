@@ -55,6 +55,7 @@ import { createUserInputSource } from "../dispatcher/sources/user-input-source";
 import { createWindowActiveHours, wireFocusEnded } from "../features/active-hours";
 import { openCharacterMenuWindow } from "../features/character-menu";
 import { createAllCommandsWire } from "../features/local-access";
+import { THINGS_LEADING_BUTTON } from "../features/things-to-do";
 import { createMainThreads } from "../features/threads";
 import { appendRecord } from "../io/chat/record/turn-record-log";
 import { privacySettingsOpener } from "../io/window/capture/open-screen-settings";
@@ -219,6 +220,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     look: () => handles?.bubbleLook() ?? "cloud",
     // Replies show until the voice pipeline is configured (intended).
     voiceAvailable: () => handles?.voice.voiceAvailable() ?? false,
+    leadingButton: THINGS_LEADING_BUTTON,
     messageWindowSettings: settingsStores.messageWindowSettings,
     shown: unifiedShown,
     register,
