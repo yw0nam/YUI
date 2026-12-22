@@ -183,6 +183,44 @@ it("rules a settled one-paragraph paper reply, and leaves a typing or multi-bloc
   surfaces.dispose();
 });
 
+it.each([
+  "dawn",
+  "hearth",
+] as const)("keeps every text colour at 4.5:1 on the paper sheet and on its inset blocks in %s", (theme) => {
+  document.documentElement.dataset.theme = theme;
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    look: () => "paper",
+  });
+  surfaces.beginSpeech();
+  surfaces.pushSpeech("A line.");
+  const probe = document.createElement("span");
+  document.querySelector(".yui-bubble__box")!.append(probe);
+  const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+  const luminance = (token: string): number => {
+    probe.style.color = `var(${token})`;
+    canvas.fillStyle = getComputedStyle(probe).color;
+    canvas.fillRect(0, 0, 1, 1);
+    const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((byte) => {
+      const c = byte / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+
+  const low: string[] = [];
+  for (const under of ["--yui-paper", "--yui-group-bg"]) {
+    for (const ink of ["text", "text-dim", "text-mute", "accent-ink", "danger"]) {
+      const [dark, light] = [luminance(under), luminance(`--yui-${ink}`)].sort((x, y) => x - y);
+      const ratio = (light + 0.05) / (dark + 0.05);
+      if (ratio < 4.5) low.push(`${ink} on ${under}: ${ratio.toFixed(2)}`);
+    }
+  }
+  expect(low).toEqual([]);
+  surfaces.dispose();
+});
+
 it("mixes --yui-danger toward the ink on Hearth paper and exposes empty alt text on the paper caret", async () => {
   await page.viewport(400, 600);
   document.documentElement.dataset.theme = "hearth";
