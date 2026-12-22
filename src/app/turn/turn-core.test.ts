@@ -1,16 +1,40 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { dispatcher, webSocketTurns, speechPlayback } = vi.hoisted(() => ({
-  dispatcher: {
-    cancel: vi.fn(),
-    start: vi.fn(),
-    getPosture: () => ({ state: "standing" as const }),
-    onPosture: () => () => {},
-  },
-  webSocketTurns: { cut: vi.fn(() => ["t1"]) },
-  speechPlayback: { interrupt: vi.fn() },
-}));
+const { dispatcher, webSocketTurns, speechPlayback, turnsState, turnLog } = vi.hoisted(() => {
+  const opened = new Map<string, string>();
+  let current: { id: number; trigger: { event_name: string } } | null = null;
+  return {
+    dispatcher: {
+      cancel: vi.fn(),
+      start: vi.fn(),
+      getPosture: () => ({ state: "standing" as const }),
+      onPosture: () => () => {},
+    },
+    webSocketTurns: {
+      cut: vi.fn(() => ["t1"]),
+      isOpened: (turnId: string) => opened.has(turnId),
+      identity: (turnId: string) => ({
+        turn_id: turnId,
+        event_name: opened.get(turnId) ?? "backend",
+      }),
+    },
+    speechPlayback: { interrupt: vi.fn() },
+    turnLog: { current: () => current },
+    turnsState: {
+      open: (turnId: string, eventName: string) => {
+        opened.set(turnId, eventName);
+      },
+      setCurrent: (turn: { id: number; trigger: { event_name: string } } | null) => {
+        current = turn;
+      },
+      reset: () => {
+        opened.clear();
+        current = null;
+      },
+    },
+  };
+});
 
 const { createSttEngine, voiceDeps } = vi.hoisted(() => ({
   createSttEngine: vi.fn(async () => ({})),
@@ -49,7 +73,7 @@ const collaborators: TurnCoreCollaborators = {
       },
       voiceInput: { setStt: () => {} },
       voiceErrorDwell: { show: () => {} },
-      turnLog: {},
+      turnLog,
       previousTurn: {},
       quotedTurn: {},
       webSocketTurns,
@@ -72,6 +96,10 @@ const collaborators: TurnCoreCollaborators = {
   wirePlayback: () => () => {},
   wireWebSocketTransport: () => () => {},
 };
+
+beforeEach(() => {
+  turnsState.reset();
+});
 
 function wire(over: Partial<TurnCorePhase1> = {}) {
   let onStop: () => void = () => {};
@@ -126,6 +154,43 @@ function wire(over: Partial<TurnCorePhase1> = {}) {
 }
 
 describe("wireTurnCore", () => {
+  it("names a request-transport turn from the current turn log and calls no turn unsolicited", async () => {
+    turnsState.setCurrent({ id: 42, trigger: { event_name: "focus.ended" } });
+    const core = await wire({
+      getEndpoints: () => ({ chat_api: "chat_completions" }) as never,
+    }).core;
+
+    expect({
+      requestTurn: core.turns.identity("42"),
+      requestUnsolicited: core.turns.isUnsolicited("42"),
+      otherUnsolicited: core.turns.isUnsolicited("43"),
+    }).toEqual({
+      requestTurn: { turn_id: "42", event_name: "focus.ended" },
+      requestUnsolicited: false,
+      otherUnsolicited: false,
+    });
+  });
+
+  it("names a WebSocket turn by its opened event, a backend turn as backend, and refuses only the backend one", async () => {
+    turnsState.open("43", "focus.ended");
+    turnsState.setCurrent({ id: 42, trigger: { event_name: "focus.ended" } });
+    const core = await wire({
+      getEndpoints: () => ({ chat_api: "websocket" }) as never,
+    }).core;
+
+    expect({
+      wsTurn: core.turns.identity("43"),
+      backendTurn: core.turns.identity("44"),
+      wsUnsolicited: core.turns.isUnsolicited("43"),
+      backendUnsolicited: core.turns.isUnsolicited("44"),
+    }).toEqual({
+      wsTurn: { turn_id: "43", event_name: "focus.ended" },
+      backendTurn: { turn_id: "44", event_name: "backend" },
+      wsUnsolicited: false,
+      backendUnsolicited: true,
+    });
+  });
+
   it("stops the turn from the stop button: cancels, cuts the WebSocket turns and interrupts the speech", async () => {
     const h = wire();
     const core = await h.core;

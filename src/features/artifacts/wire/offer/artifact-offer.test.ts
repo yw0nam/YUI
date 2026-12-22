@@ -249,15 +249,22 @@ it("buttons show at once when the call arrives after the line ended complete", (
   expect(s.info.mock.calls).toEqual([["artifact_offered", { id, turn_id: "t1" }]]);
 });
 
-it("the line ending complete twice shows the buttons once", () => {
+it("the line ending complete again shows the buttons again for the time left", () => {
   const s = setup();
   const id = s.accept("t1");
   s.end(LINE);
+  vi.advanceTimersByTime(20_000);
   s.end(LINE);
-  vi.advanceTimersByTime(60_000);
+  vi.advanceTimersByTime(39_999);
+  const beforeExpiry = [...s.info.mock.calls];
+  vi.advanceTimersByTime(1);
 
-  expect({ trace: s.trace(), log: s.info.mock.calls }).toEqual({
-    trace: [{ labels: BUTTONS, opts: OPTIONS }],
+  expect({ trace: s.trace(), beforeExpiry, log: s.info.mock.calls }).toEqual({
+    trace: [
+      { labels: BUTTONS, opts: OPTIONS },
+      { labels: BUTTONS, opts: { for: LINE, expiresMs: 40_000 } },
+    ],
+    beforeExpiry: [["artifact_offered", { id, turn_id: "t1" }]],
     log: [
       ["artifact_offered", { id, turn_id: "t1" }],
       ["artifact_offer_dropped", { id, reason: "expired" }],
@@ -265,7 +272,7 @@ it("the line ending complete twice shows the buttons once", () => {
   });
 });
 
-it("an interrupted line shows no buttons and gives up the held sheet", () => {
+it("an interrupted line shows no buttons and logs the interrupted drop", () => {
   const s = setup();
   const id = s.accept("t1");
   s.end(LINE, "interrupted");
@@ -275,7 +282,10 @@ it("an interrupted line shows no buttons and gives up the held sheet", () => {
 
   expect({ trace: s.trace(), log: s.info.mock.calls }).toEqual({
     trace: [],
-    log: [["artifact_offered", { id, turn_id: "t1" }]],
+    log: [
+      ["artifact_offered", { id, turn_id: "t1" }],
+      ["artifact_offer_dropped", { id, reason: "interrupted" }],
+    ],
   });
 });
 
@@ -389,5 +399,81 @@ it("logs a failed open and no opened line when Show it fails", async () => {
     hide: 1,
     log: [["artifact_offered", { id, turn_id: "t1" }]],
     warn: [["artifact_offer_open_failed", { id, error: "couldn't open artifact window" }]],
+  });
+});
+
+it("a later spoken yes logs the open after Show it failed", async () => {
+  const s = setup();
+  s.show.mockResolvedValueOnce({ error: "couldn't open artifact window" });
+  const id = s.accept("t1");
+  s.end(LINE);
+  s.press("Show it");
+  await Promise.resolve();
+  s.offer.noteShown(id);
+
+  expect({ trace: s.trace(), log: s.info.mock.calls }).toEqual({
+    trace: [
+      { labels: BUTTONS, opts: OPTIONS },
+      { labels: [], opts: { for: LINE } },
+    ],
+    log: [
+      ["artifact_offered", { id, turn_id: "t1" }],
+      ["artifact_offer_opened", { id, via: "turn" }],
+    ],
+  });
+});
+
+it("a spoken yes before the buttons refuses a second offer in the same break", () => {
+  const s = setup();
+  const id = s.accept("t1");
+  s.offer.noteShown(id);
+  s.end(LINE);
+  s.setEvent("t2", "focus.ended");
+  const second = s.offer.offer(INPUT, "t2");
+
+  expect({ second, trace: s.trace(), log: s.info.mock.calls }).toEqual({
+    second: { error: OFFER_ERROR },
+    trace: [{ labels: [], opts: { for: LINE } }],
+    log: [
+      ["artifact_offered", { id, turn_id: "t1" }],
+      ["artifact_offer_opened", { id, via: "turn" }],
+    ],
+  });
+});
+
+it("an offer after an interrupted line is accepted", () => {
+  const s = setup();
+  const first = s.accept("t1");
+  s.end(LINE, "interrupted");
+  s.setEvent("t2", "focus.ended");
+  const next = s.offer.offer(INPUT, "t2");
+  const nextId = "id" in next ? next.id : "none";
+  s.end({ turn_id: "t2", event_name: "focus.ended" });
+
+  expect({ next, trace: s.trace(), log: s.info.mock.calls }).toEqual({
+    next: { id: expect.stringMatching(/\S+/) },
+    trace: [
+      {
+        labels: BUTTONS,
+        opts: { for: { turn_id: "t2", event_name: "focus.ended" }, expiresMs: 60_000 },
+      },
+    ],
+    log: [
+      ["artifact_offered", { id: first, turn_id: "t1" }],
+      ["artifact_offer_dropped", { id: first, reason: "interrupted" }],
+      ["artifact_offered", { id: nextId, turn_id: "t2" }],
+    ],
+  });
+});
+
+it("a spoken yes for an offer of an earlier break does nothing", () => {
+  const s = setup();
+  const id = s.accept("t1");
+  s.setBreak({ focusStartedAt: 2000 });
+  s.offer.noteShown(id);
+
+  expect({ trace: s.trace(), log: s.info.mock.calls }).toEqual({
+    trace: [],
+    log: [["artifact_offered", { id, turn_id: "t1" }]],
   });
 });
