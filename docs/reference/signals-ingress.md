@@ -174,17 +174,23 @@ All marked groups that wait go out as one `signals.time_sensitive` turn, and no 
 
 #### When it counts as said
 
-A reminder is sent again until she said it:
+A reminder is sent again until she says it, or until the backend answers with silence: an empty reply or `[SILENT]` ends it too.
 
-- Stop, a user message, a barge-in or a step aside cuts the turn: it counts as said once her first words were out.
-- The connection or the backend fails while a Chat Completions reply streams: her line is taken away, so it does not count as said.
-- A WebSocket turn fails after a render or `speech` frame with words: those words stand, so it counts as said.
+Once her first words are out, it counts as said when:
+
+- Stop, a user message or a step aside cuts the turn. On WebSocket a barge-in cuts it too; on Chat Completions the reply runs on, muted, and shows in the bubble.
+- A Chat Completions reply goes quiet, or its stream ends without completing.
+- A WebSocket turn fails after a render or `speech` frame with words.
+
+It does not count as said when the connection breaks or the backend reports an error while a Chat Completions reply streams. She then says the whole reminder again, although the user may have heard its first sentences.
 
 #### When the backend is unreachable
 
-After a failed call the next attempt waits 30 seconds. The wait doubles with each further failure, up to 5 minutes, and any backend call that succeeds ends it. The first OS idle tick after the wait sends the reminder.
+After a failed call the next attempt waits 30 seconds. The wait doubles with each further failure, up to 5 minutes, and any backend call that succeeds ends it. After the wait the reminder goes out at the next OS idle tick, when the pipeline goes idle, or together with a new reminder.
 
-These attempts go on after repeated failures, when the client starts no other turn of its own except a [Focus end](client-context.md#when-the-backend-is-unreachable). A reminder that waits holds no other group up.
+When other turns fail repeatedly, the client starts no turn of its own except a [Focus end](client-context.md#when-the-backend-is-unreachable) and a reminder.
+
+A reminder's own failures do not count toward that, so a reminder the backend refuses keeps no other group and no cue from going out.
 
 Only a failure starts the wait. A reminder that comes back for another reason goes out at the next edge.
 
