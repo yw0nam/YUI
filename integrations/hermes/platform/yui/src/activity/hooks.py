@@ -14,6 +14,8 @@ from . import delegations, reasoning, tool_status, usage
 
 logger = logging.getLogger(__name__)
 
+RELOAD_SETTLE_S = 1.0
+
 _HOOKS = (
     ("subagent_start", delegations.on_subagent_start),
     ("subagent_stop", delegations.on_subagent_stop),

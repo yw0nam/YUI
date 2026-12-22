@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import json
 import logging
 import os
@@ -680,20 +681,38 @@ async def test_a_turn_start_registers_the_tools_again_after_hermes_dropped_them(
 
 
 class ReloadingHermes:
-    """Hermes's hook table: a plugin reload drops every registration, and its handle turns inactive."""
+    """Hermes's hook table: a plugin reload drops every registration, then calls the unload callbacks."""
 
     def __init__(self) -> None:
         self.hooks: list[SimpleNamespace] = []
+        self.unloads: list[SimpleNamespace] = []
 
-    def register_hook(self, name, callback):
-        handle = SimpleNamespace(name=name, callback=callback, active=True)
-        self.hooks.append(handle)
+    def _track(self, table, **fields):
+        handle = SimpleNamespace(active=True, **fields)
+
+        def dispose() -> None:
+            handle.active = False
+            if handle in table:
+                table.remove(handle)
+
+        handle.dispose = dispose
+        table.append(handle)
         return handle
 
+    def register_hook(self, name, callback):
+        return self._track(self.hooks, name=name, callback=callback)
+
+    def on_unload(self, callback):
+        return self._track(self.unloads, callback=callback)
+
     def reload(self) -> None:
-        for handle in self.hooks:
+        unloads = list(self.unloads)
+        for handle in (*self.hooks, *self.unloads):
             handle.active = False
         self.hooks.clear()
+        self.unloads.clear()
+        for handle in unloads:
+            handle.callback()
 
     def fire(self, name, **kwargs) -> None:
         for handle in list(self.hooks):
@@ -701,28 +720,67 @@ class ReloadingHermes:
                 handle.callback(**kwargs)
 
 
-async def test_a_delegation_after_a_hermes_reload_reaches_the_client_once(client, adapter, monkeypatch):
-    hermes = ReloadingHermes()
-    monkeypatch.setattr(hooks, "_ctx", hermes)
+@pytest.fixture
+async def hermes(adapter, monkeypatch):
+    made = ReloadingHermes()
+    monkeypatch.setattr(hooks, "_ctx", made)
     monkeypatch.setattr(hooks, "_handles", {})
+    monkeypatch.setattr(hooks, "RELOAD_SETTLE_S", 0)
     monkeypatch.setitem(STUB_ENV, "HERMES_SESSION_CHAT_ID", CHAT)
-    monkeypatch.setattr(delegations, "_notifier", adapter.notify_delegations)
-    adapter._loop = asyncio.get_running_loop()
+    adapter.host, adapter.port = "127.0.0.1", unused_port()
     hooks.declare()
+    assert await adapter.connect()
+    yield made
+    delegations.forget(CHAT)
+
+
+async def delegation_states(ws) -> list[str]:
+    """The state of each item in the frames that arrive before the socket falls quiet."""
+    states: list[str] = []
+    with contextlib.suppress(asyncio.TimeoutError):
+        while True:
+            frame = await asyncio.wait_for(ws.receive_json(), 0.3)
+            states += [item["state"] for item in frame.get("items", [])]
+    return states
+
+
+async def test_a_delegation_after_a_hermes_reload_reaches_the_client_once(client, adapter, hermes):
     ws = await client.ws_connect("/ws")
     await ws.send_json({"type": "hello", "key": KEY, "chat_id": CHAT})
-    assert (await recv(ws))["type"] == "ready"
-    assert (await recv(ws))["type"] == "delegations"
+    assert await delegation_states(ws) == []
 
     hermes.reload()
     for turn in ("1789365854947", "1789365854948"):
         await adapter.on_processing_start(user_turn(adapter, turn))
     hermes.fire("subagent_start", child_subagent_id="sa-1", child_session_id="s-1", child_goal="Sort it")
-    started = (await recv(ws))["items"]
+
+    assert await delegation_states(ws) == ["running"]
+
+
+async def test_a_delegation_that_ends_after_a_reload_closes_with_no_turn_between(client, adapter, hermes):
+    ws = await client.ws_connect("/ws")
+    await ws.send_json({"type": "hello", "key": KEY, "chat_id": CHAT})
+    hermes.fire("subagent_start", child_subagent_id="sa-1", child_session_id="s-1", child_goal="Sort it")
+    assert await delegation_states(ws) == ["running"]
+
+    hermes.reload()
+    await wait_for(lambda: hermes.hooks or not hermes.unloads)
+    await asyncio.sleep(0.05)
     hermes.fire("subagent_stop", child_session_id="s-1", child_status="completed")
-    stopped = (await recv(ws))["items"]
-    delegations.forget(CHAT)
-    assert [item["state"] for item in (*started, *stopped)] == ["running", "done"]
+
+    assert await delegation_states(ws) == ["done"]
+
+
+async def test_a_turn_start_repairs_a_hook_whose_handle_still_reads_active(client, adapter, hermes):
+    ws = await client.ws_connect("/ws")
+    await ws.send_json({"type": "hello", "key": KEY, "chat_id": CHAT})
+    assert await delegation_states(ws) == []
+
+    hermes.hooks.clear()
+    await adapter.on_processing_start(user_turn(adapter, "1789365854947"))
+    hermes.fire("subagent_start", child_subagent_id="sa-1", child_session_id="s-1", child_goal="Sort it")
+
+    assert await delegation_states(ws) == ["running"]
 
 
 async def test_the_final_reply_renders_as_cued_sentences(client, adapter):
