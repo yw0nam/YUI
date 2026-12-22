@@ -317,7 +317,7 @@ describe("wireLoginQuestion", () => {
     expect(loginQuestionIntroduced(true, true)).toBe(true);
   });
 
-  it("asks only when the controls hint was seen before this start", async () => {
+  it("asks only when the hint and the pointer line were seen before this start", async () => {
     const fresh = device("macos", false);
     await fresh.settle();
     expect(fresh.bubble).toEqual([]);
