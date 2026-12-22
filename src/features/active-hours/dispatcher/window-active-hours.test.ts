@@ -549,8 +549,8 @@ describe("the break after a Focus", () => {
     const fired = record(hours);
     vi.advanceTimersByTime(25 * 60_000);
     const running = [hours.focusBreak(), hours.rest(), hours.dnd.get()];
-    const cb = vi.fn();
-    hours.subscribeRest(cb);
+    const notifiedAt: number[] = [];
+    hours.subscribeRest(() => notifiedAt.push(Date.now()));
 
     vi.advanceTimersByTime(10 * 60_000);
 
@@ -564,11 +564,26 @@ describe("the break after a Focus", () => {
       null,
       { enabled: false },
     ]);
-    expect([cb.mock.calls.length, hours.focusBreak(), fired]).toEqual([
-      5,
+    expect([notifiedAt, hours.focusBreak(), fired]).toEqual([
+      [at(10, 26, 20), at(10, 27, 20), at(10, 28, 20), at(10, 29, 20), at(10, 30, 20)],
       null,
       ["focus ended", { choice: "focus_25", goal: "write the report", endsAt: at(10, 30, 20) }],
     ]);
+  });
+
+  it.each([
+    ["subscribeFocusEnded", []],
+    ["subscribeBreakEnded", [false, true]],
+  ] as const)("a Focus started from a %s listener reports no false do-not-disturb off", (subscribe, expected) => {
+    vi.setSystemTime(at(10, 0));
+    const { hours, restSettings } = build({ rest: "focus_25", spans: [] });
+    const reported: boolean[] = [];
+    hours.dnd.subscribe((s) => reported.push(s.enabled));
+    hours[subscribe](() => restSettings.start("focus_50"));
+
+    vi.advanceTimersByTime(30 * 60_000);
+
+    expect(reported).toEqual(expected);
   });
 
   it("a Focus ended at 30 s fires nothing and starts no break", () => {
