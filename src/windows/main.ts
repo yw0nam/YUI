@@ -22,6 +22,7 @@ import { createConfiguredBootstrap } from "../app/bootstrap-configured";
 import { wireDevtoolsRequest } from "../app/controls/wire-devtools-request";
 import { wireHelpGuide } from "../app/controls/wire-help-guide";
 import { wirePetControls } from "../app/controls/wire-pet-controls";
+import { wirePetStatusLabel } from "../app/controls/wire-pet-status-label";
 import { wireCrossWindowSync } from "../app/cross-window/wire-cross-window";
 import { wireSettingsReload } from "../app/cross-window/wire-window-sync";
 import { wireCspViolationLog } from "../app/csp-violation";
@@ -56,9 +57,7 @@ import { openCharacterMenuWindow } from "../features/character-menu";
 import { createAllCommandsWire } from "../features/local-access";
 import { createMainThreads, wireThreadReactions, wireThreadsChip } from "../features/threads";
 import { appendRecord } from "../io/chat/record/turn-record-log";
-import { micSettingsOpener } from "../io/voice/open-mic-settings";
-import { privacySettingsOpener } from "../io/window/capture/open-screen-settings";
-import { resolveScreenCapturer } from "../io/window/capture/tauri-screen";
+import { privacySettingsOpener } from "../io/window/capture/open-screen-settings";import { resolveScreenCapturer } from "../io/window/capture/tauri-screen";
 import { listenCurrentWindowBlur } from "../io/window/current-window";
 import { createDevtoolsWindowOpener } from "../io/window/openers/devtools-window";
 import { createSettingsWindowOpener } from "../io/window/openers/settings-window";
@@ -73,7 +72,6 @@ import { presetIdForWindow } from "../settings/preset/active-preset";
 import { readBoundPresetId } from "../settings/preset/bound-preset";
 import { windowLabel } from "../settings/preset/pet-windows";
 import { createUnifiedShown } from "../settings/unified/unified-shown";
-import { createStatusLabel } from "../ui/chips/status-label";
 import { createTurnNotice } from "../ui/chips/turn-notice";
 import { createVoiceInputStatus } from "../ui/chips/voice-input-status";
 import type { BubbleLook } from "../ui/message/speech-bubble";
@@ -169,22 +167,18 @@ async function bootstrap(): Promise<BootstrapHandle> {
   const allCommands = isTauri() ? createAllCommandsWire(presetIdForWindow()) : undefined;
   if (allCommands) register(allCommands.dispose);
   // Tool tells stay with the character in both window modes, so the status label backs the local surfaces.
-  const statusLabel = createStatusLabel({
+  const statusLabel = wirePetStatusLabel({
     mount: root,
-    settings: settingsStores.screenshotSettings,
-    screenSettings: settingsStores.screenSettings,
+    settings: settingsStores,
     voice: voiceInputStatus,
     rest: activeHours,
-    onEndRest: () => settingsStores.restSettings.end(),
-    onToggleVoice: () => voiceInputStatus.set("idle"),
     allCommands,
     clickThrough: clickThroughSettings,
     onOpenSettings: (page) => openSettings(page),
-    onOpenMicSettings: micSettingsOpener({ tauri: isTauri(), mac: isMacOS() }),
     notice: turnNotice,
     info: releaseNotice,
+    register,
   });
-  register(() => statusLabel.dispose());
 
   // Cross-window settings sync is wired before VRM/speaker selection so those stores can broadcast
   // through the returned callback; the reload half is wired after those selections exist.
