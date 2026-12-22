@@ -172,7 +172,7 @@ The companion contract for `vocabulary.motion_hold` lives in `docs/reference/web
 
 ## 6. Authoring backend prompts and speaking skills
 
-Prompts cover four situations. Each situation has four valid answers.
+Prompts cover four situations. Each situation takes any of the answers below.
 
 ### Four situations
 
@@ -183,12 +183,13 @@ Prompts cover four situations. Each situation has four valid answers.
 | Something arrived | `signals`, `schedule cue`, `focus ended`, `focus break ended`, `milestone` | The useful part, in a sentence or two. Look deeper first when the detail matters. |
 | She noticed something | `proactive cue`, `screen`, `fell`, `relation` | Quiet company by default. Speak when you have something worth the interruption. |
 
-### Four answers
+### Ways to answer
 
 | Answer | Tools | Use when |
 |---|---|---|
 | Speak | `generate_express` and short speech | The words earn their place. |
 | Show | `generate_express` and `[SILENT]` | A silent face or gesture answers better. |
+| Open a sheet | `show_artifact` and a short line | A list or text is too long to speak. |
 | Look or act first | `yui.state.read()`, `threads`, body actions | The answer depends on current state. |
 | Stay quiet | `[SILENT]` alone | `reacted:` already answered, or nothing needs adding. |
 
