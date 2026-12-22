@@ -385,7 +385,7 @@ describe("briefing.py pending and mark-spoken", () => {
       status: 0,
       stdout:
         "=== reports/2026/10/W1/01/arxiv.md ===\narxiv\n\n=== reports/2026/10/W1/01/news.md ===\nnews\n\n=== reports/2026/10/W1/01/zz.md ===\nz�\n\n",
-      stderr: "",
+      stderr: `no briefing written for ${localToday()}\n`,
     });
     const all = [
       "reports/2026/10/W1/01/arxiv.md",
