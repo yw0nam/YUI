@@ -157,7 +157,10 @@ function StatusSegment({ seg, disclosure }: StatusSegmentProps) {
               className={clsx("yui-status__action", seg.action.className)}
               type="button"
               tabIndex={seg.tabIndex}
-              onClick={seg.action.onClick}
+              // A double-click's second click may land on the next state's action, drawn in the same place.
+              onClick={(e) => {
+                if (e.detail <= 1) seg.action?.onClick();
+              }}
             >
               <span className="yui-status__action-label">{seg.action.label}</span>
               {seg.action.glyph && (

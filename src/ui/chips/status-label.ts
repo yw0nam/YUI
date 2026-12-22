@@ -216,7 +216,8 @@ export function createStatusLabel({
 
     disclosure.prune(activeKeys);
 
-    if (blockStarted) {
+    // An open failure notice keeps the slot; the block's icon still shows beside it.
+    if (blockStarted && disclosure.expanded() !== "failure") {
       disclosure.autoReveal("rest", readDurationMs(el, "--yui-dwell", DEFAULT_DWELL_MS));
     }
 
