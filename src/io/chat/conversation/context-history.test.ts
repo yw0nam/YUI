@@ -44,9 +44,8 @@ describe("context history", () => {
     expect(store.get()[0]?.ts).toBe(2);
   });
 
-
   it("drops frontmost titles and noticed windows when it loads stored entries", () => {
-    let value: ContextHistoryEntry[] | null = [
+    const value: ContextHistoryEntry[] | null = [
       {
         ts: 1,
         event_name: "proactive.noticed",

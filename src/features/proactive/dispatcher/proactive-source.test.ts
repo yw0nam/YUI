@@ -506,8 +506,6 @@ describe("proactive_source — start/stop lifecycle races", () => {
       process.off("unhandledRejection", onUnhandled);
     }
   });
-
-
 });
 
 describe("proactive_source — noticing handoff", () => {

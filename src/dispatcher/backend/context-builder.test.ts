@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { InputContext, StateCore } from "../../contract";
-import type { BusEnvelope } from "../core/event-bus";
 import { setLocale, t } from "../../ui/i18n";
+import type { BusEnvelope } from "../core/event-bus";
 import { triggerLineOf } from "../turn/trigger-line";
 import { renderClientContext } from "./client-context-text";
 import { buildClientContext, buildContext } from "./context-builder";
@@ -1336,7 +1336,9 @@ describe("cue turn — complete client_context text at a fixed clock", () => {
 });
 
 describe("buildClientContext — noticed forwarding", () => {
-  const CTX: InputContext = { env: { timestamp: "2026-07-31T09:30:00+09:00", timezone: "Asia/Seoul" } };
+  const CTX: InputContext = {
+    env: { timestamp: "2026-07-31T09:30:00+09:00", timezone: "Asia/Seoul" },
+  };
   const NOW = 1_717_000_600_000;
   const PAYLOAD = {
     reason: "stuck",

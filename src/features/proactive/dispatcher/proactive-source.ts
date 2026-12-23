@@ -16,10 +16,10 @@
  */
 
 import type { BusEnvelope, EventBus } from "../../../dispatcher/core/event-bus";
+import { createIdleTickRunner, type IdleTick } from "../../../dispatcher/sources/idle-tick-runner";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import { createLogger } from "../../../logger";
 import type { ProactiveCue } from "../../../settings/cues/proactive-settings";
-import { createIdleTickRunner, type IdleTick } from "../../../dispatcher/sources/idle-tick-runner";
 
 const log = createLogger("proactive-source");
 

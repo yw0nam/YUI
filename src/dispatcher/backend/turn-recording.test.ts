@@ -237,8 +237,6 @@ describe("recordSentTurn", () => {
 
     expect(a.entries.map((e) => e.role)).toEqual(["user"]);
   });
-
-
 });
 
 describe("recordSentTurn — window titles leave the plain-text files", () => {

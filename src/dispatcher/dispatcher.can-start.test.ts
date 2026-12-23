@@ -14,7 +14,6 @@ import { createDispatcher, type Dispatcher, type DispatcherDeps } from "./dispat
 import {
   createDefaultAddressedChain,
   type DeferredCall,
-  env,
   makeDeferredBackendCaller,
   makeLogger,
   NOW,
@@ -141,8 +140,18 @@ describe("dispatcher.canStart", () => {
   });
 
   it.each<[string, () => void]>([
-    ["do-not-disturb", () => { dndOn = true; }],
-    ["absence", () => { present = false; }],
+    [
+      "do-not-disturb",
+      () => {
+        dndOn = true;
+      },
+    ],
+    [
+      "absence",
+      () => {
+        present = false;
+      },
+    ],
     ["the proactive gap", () => {}],
   ])("answers false under %s", (_name, hold) => {
     const pacer = { isHolding: () => false, noteTurnStart: () => {} };

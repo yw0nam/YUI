@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PeekConfig } from "../config/validators/avatar/types";
 import type { BackendCaller } from "./backend/backend-caller";
 import { type BusEnvelope, createEventBus, type EventBus } from "./core/event-bus";
+import { createGuardrails } from "./core/guardrails";
 import { createDispatcher, type Dispatcher, type DispatcherDeps } from "./dispatcher";
 import {
   createDefaultAddressedChain,
@@ -16,7 +17,6 @@ import {
   NOW,
   permissiveGuardrailsConfig,
 } from "./test-helpers";
-import { createGuardrails } from "./core/guardrails";
 import { createTurnLog } from "./turn/turn";
 
 const PEEK_CONFIG: PeekConfig = {
