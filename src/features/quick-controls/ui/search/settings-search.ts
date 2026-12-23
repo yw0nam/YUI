@@ -14,7 +14,7 @@ import "./settings-search.css";
 
 const ROWS = ".yui-row, .yui-stack, .yui-gain, .yui-sec__head, summary";
 const TEXTS =
-  ".yui-row__label, .yui-input-row__label, .yui-gain__label, .yui-row__sub, .yui-gain__sub, .yui-sec__title, .yui-sec__head .yui-link-btn";
+  ".yui-row__label, .yui-input-row__label, .yui-gain__label, .yui-row__sub, .yui-gain__sub, .yui-sec__title, .yui-viewpoint-reset";
 
 type MatchListener = (matched: boolean) => void;
 /** React rows that render `.is-match` from state, so the search never writes their class. */

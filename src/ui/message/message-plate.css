@@ -10,7 +10,7 @@
   height: 30px;
   box-sizing: border-box;
   padding: 0 14px 0 6px;
-  border-radius: var(--yui-radius-chip);
+  border-radius: var(--yui-radius-pill);
   background: var(--yui-scrim-strong);
   border: 1px solid var(--yui-edge);
   box-shadow: var(--yui-float);
@@ -128,7 +128,7 @@
 }
 .yui-plate .yui-plate__dock:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: 0 0 0 2px var(--yui-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -58,7 +58,7 @@
   border-color: var(--yui-edge-strong);
 }
 
-/* Steady amber dot — backend work is running; the status label's dot is the window's one pulse. */
+/* Steady accent dot — backend work is running; the status label's dot is the window's one pulse. */
 .yui-deleg__dot {
   width: 0.5rem;
   height: 0.5rem;
@@ -86,7 +86,7 @@
   padding: 0 0.2rem;
   border-radius: var(--yui-radius-pill);
   background: var(--yui-accent);
-  color: var(--yui-ink);
+  color: var(--yui-on-accent);
   font-size: calc(0.65rem * var(--yui-text-scale, 1));
   font-weight: 600;
 }

@@ -3,6 +3,7 @@
  * connection-page.connected.test.ts — the Connection page once a chat server is set: the row naming
  * the connection, its live status line, the done line right after a connect, and the Next group.
  */
+import { within } from "@testing-library/dom";
 import { act, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { WebSocketClientState } from "../../../../io/chat/websocket/websocket-client";
@@ -217,7 +218,11 @@ describe("createConnectionPage — connected", () => {
 
       expect(clip.writes).toHaveLength(1);
       expect(clip.writes[0]).toContain(SKILL);
-      expect(s.text(".yui-connected__group .yui-pill")).toEqual(["Copied"]);
+      expect(
+        within(s.el.querySelector<HTMLElement>(".yui-connected__group")!).getByRole("button", {
+          name: "Copied",
+        }).textContent,
+      ).toBe("Copied");
       expect(group(s).subs[1]).toBe("Paste it to your agent, then answer what it asks.");
     });
 
@@ -254,7 +259,7 @@ describe("createConnectionPage — connected", () => {
         labels: ["127.0.0.1:9100", "The backend's side is from 9.9.8. This app is 9.9.9."],
         subs: ["127.0.0.1:9100", "Install its side from YUI 9.9.9."],
       });
-      expect(s.text(".yui-connected__group .yui-pill")).toEqual([]);
+      expect(s.text(".yui-connected__group button")).toEqual(["Change"]);
     });
 
     it("goes away when the connection is no longer WebSocket, whatever the WebSocket state holds", () => {

@@ -2,6 +2,7 @@
 
 import { clsx } from "clsx";
 import { type SyntheticEvent, useEffect, useRef, useState } from "react";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Row } from "../../../../../ui/controls/row/row";
 import { Glyph } from "../../../../../ui/glyph/glyph";
 import { CROSS_PATHS, ICON_ATTRS } from "../../../../../ui/glyph/glyph-markup";
@@ -89,19 +90,19 @@ export function ExcludedAppsGroup({
             className="yui-row--action"
             label={<span className="yui-excluded-apps__name">{app}</span>}
           >
-            <button
+            <Button
               ref={(node) => {
                 if (node) removeButtons.current.set(app, node);
                 else removeButtons.current.delete(app);
               }}
-              type="button"
-              className="yui-iconbtn"
+              variant="quiet"
+              iconOnly
               aria-label={t("playful.excluded_remove_aria", { app })}
               title={t("playful.excluded_remove_aria", { app })}
               onClick={() => removeAt(index, app)}
             >
               <Glyph attrs={ICON_ATTRS} paths={CROSS_PATHS} />
-            </button>
+            </Button>
           </Row>
         ))
       )}
@@ -114,7 +115,7 @@ export function ExcludedAppsGroup({
               <button
                 key={app}
                 type="button"
-                className="yui-pill yui-excluded-apps__chip"
+                className="yui-excluded-apps__chip"
                 disabled={atCap}
                 onClick={() => addFromPick(app)}
               >
@@ -138,9 +139,9 @@ export function ExcludedAppsGroup({
               onChange={(event) => setDraft(event.target.value)}
             />
           </div>
-          <button type="submit" className="yui-pill yui-pill--ok" disabled={atCap || !draft.trim()}>
+          <Button variant="primary" size="sm" type="submit" disabled={atCap || !draft.trim()}>
             {t("playful.excluded_add")}
-          </button>
+          </Button>
         </form>
       </div>
     </div>

@@ -6,6 +6,7 @@ import type { EndpointsConfig } from "../../../contract";
 import type { Logger } from "../../../logger";
 import type { PushToTalkSettingsStore } from "../../../settings/voice/push-to-talk-settings";
 import type { Os } from "../../../tauri-env";
+import { Button } from "../../../ui/controls/button/button";
 import { Row } from "../../../ui/controls/row/row";
 import { Tip } from "../../../ui/controls/tooltip";
 import { Glyph } from "../../../ui/glyph/glyph";
@@ -182,14 +183,9 @@ function ShortcutRow({
           </button>
           {hasShortcut && !isRecording ? (
             <Tip text={t("push_to_talk.clear")}>
-              <button
-                type="button"
-                className="yui-iconbtn yui-push-to-talk__clear"
-                aria-label={t("push_to_talk.clear")}
-                onClick={clear}
-              >
+              <Button variant="quiet" iconOnly aria-label={t("push_to_talk.clear")} onClick={clear}>
                 <Glyph attrs={ICON_ATTRS} paths={CROSS_PATHS} />
-              </button>
+              </Button>
             </Tip>
           ) : null}
         </div>
@@ -215,13 +211,9 @@ function ShortcutRow({
         </span>
         {showHint ? <span className="yui-push-to-talk__hint">{cancelHint}</span> : null}
         {showGoStt ? (
-          <button
-            type="button"
-            className="yui-link-btn yui-page-link yui-push-to-talk__stt-link"
-            onClick={goToSttUrl}
-          >
+          <Button variant="link" onClick={goToSttUrl}>
             {t("push_to_talk.go_to_stt")}
-          </button>
+          </Button>
         ) : null}
       </div>
     </Row>

@@ -20,7 +20,7 @@
 
 .yui-model-list__opt {
   padding: 0.375rem 0.5rem;
-  border-radius: calc(var(--yui-radius-control) - 2px);
+  border-radius: calc(var(--yui-radius-control) - 0.25rem);
   overflow-wrap: anywhere;
   cursor: pointer;
 }

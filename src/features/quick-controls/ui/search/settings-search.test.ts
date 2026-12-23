@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createActiveHoursSettings } from "../../../../settings/active-hours/active-hours-settings";
 import { createGuardrailsSettings } from "../../../../settings/backend/guardrails-settings";
 import { createFlagSettings } from "../../../../settings/persisted-store";
 import { createPetWindows } from "../../../../settings/preset/pet-windows";
@@ -21,7 +22,7 @@ afterEach(() => {
   localStorage.removeItem("yui.windows");
 });
 
-function build() {
+function build(args: Partial<Parameters<typeof createQuickControls>[0]> = {}) {
   const mount = document.body.appendChild(document.createElement("div"));
   const qc = createQuickControls({
     ...defaultQcArgs(mount),
@@ -32,6 +33,7 @@ function build() {
     threadReactionsSettings: createFlagSettings(true),
     threadReactionThresholdsSettings: createThreadReactionThresholdsSettings(),
     rateLimitSettings: createGuardrailsSettings(),
+    ...args,
   });
   const input = qc.el.querySelector<HTMLInputElement>(".yui-search__input")!;
   const search = (q: string) => {
@@ -100,6 +102,23 @@ it.each([
   search(query);
 
   expect(count(page)).toBe("0");
+  qc.dispose();
+});
+
+it("does not count a section for the reset in its head", () => {
+  const activeHoursSettings = createActiveHoursSettings();
+  activeHoursSettings.setSpans([{ start: "09:00", end: "10:00", pace: "normal" }]);
+  const { qc, search, count } = build({ activeHoursSettings });
+  expect(
+    [...qc.el.querySelectorAll<HTMLElement>(".yui-hours .yui-sec__head .yui-btn")].map((b) => [
+      b.textContent,
+      b.hidden,
+    ]),
+  ).toEqual([["Reset to default", false]]);
+
+  search("Reset to default");
+
+  expect(count("persona")).toBe("0");
   qc.dispose();
 });
 

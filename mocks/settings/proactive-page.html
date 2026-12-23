@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="../../src/ui/controls/row/row.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
 <link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/sections/endpoint-fields/endpoints-section.css">
 <link rel="stylesheet" href="../../src/ui/controls/select/select.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/preset/preset.css">
@@ -191,7 +192,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
     return `<div class="yui-cue"><div class="yui-cue__collapsed" data-m="list entry row">${after ? "" : sw("Toggle " + c.label, true)}<button type="button" class="yui-cue__label" aria-expanded="false"><span class="yui-cue__chevron" aria-hidden="true">${CUE_CHEV}</span><span class="yui-cue__name">${esc(c.label)}</span><span class="yui-cue__ctx-preview">${esc(c.ctx)}</span></button><div class="yui-cue__trigger">${trig}</div>${after ? sw("Toggle " + c.label, true) : ""}<button type="button" class="yui-cue__delete" aria-label="Delete">${CROSS}</button></div></div>`;
   };
   const cueRows = (list, kind, after) => `<div class="yui-cue-list">${list.map((c) => cueRow(c, kind, after)).join("")}</div>`;
-  const addRow = (label) => `<div class="yui-row yui-row--action"><button class="yui-add-btn" type="button">${PLUS}${label}</button></div>`;
+  const addRow = (label) => `<div class="yui-row yui-row--action"><button class="yui-btn" data-variant="soft" data-size="sm" type="button">${PLUS}${label}</button></div>`;
 
   // Rows shared by Before and After.
   const screenKnobs = () => [
@@ -212,7 +213,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
         <div class="yui-group yui-wf-add">
           <div class="yui-row yui-input-row" data-m="text field row"><div class="yui-row__main"><label class="yui-input-row__label">Label</label></div><div class="yui-input-wrap"><input class="yui-ep-input" type="text" placeholder="e.g. Morning digest" /></div></div>
           <div class="yui-row yui-input-row" data-m="text field row"><div class="yui-row__main"><label class="yui-input-row__label">URL</label></div><div class="yui-input-wrap"><input class="yui-ep-input" type="text" placeholder="https://…" /></div></div>
-          <div class="yui-row yui-row--action"><button class="yui-add-btn" type="button" disabled>${PLUS}Add</button></div>
+          <div class="yui-row yui-row--action"><button class="yui-btn" data-variant="soft" data-size="sm" type="button" disabled>${PLUS}Add</button></div>
         </div>
       </div>`;
 
@@ -272,7 +273,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
       <div class="yui-sec" data-speakup>${head("How often she speaks up")}
         <div class="yui-group">${speakUpControl()}</div>
         <p class="yui-sec__foot">Changes the wait after a conversation and the quiet-for-a-while reactions. More: about twice as often when you're idle. Less: about a third as often.</p>
-        <p class="yui-sec__foot">Per character and time of day: <button class="yui-link-btn yui-push-reason__link" type="button">Persona › Active hours</button></p>
+        <p class="yui-sec__foot">Per character and time of day: <button class="yui-btn yui-push-reason__link" data-variant="link" type="button">Persona › Active hours</button></p>
       </div>
       <div class="yui-sec">${head("What she reacts to")}
         <div class="yui-group">

@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="../../src/ui/controls/row/row.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
 <link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-window.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/preset/preset.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/search/settings-search.css">
@@ -283,7 +284,7 @@ body {
   left: 10px;
   padding: 2px 8px;
   border: 1px dashed var(--yui-edge-strong);
-  border-radius: var(--yui-radius-compact);
+  border-radius: var(--yui-radius-control);
   font-size: 11px;
   color: var(--yui-text-mute);
   background: color-mix(in oklch, var(--yui-stage-bg) 88%, transparent);
@@ -296,7 +297,7 @@ body {
   right: 10px;
   padding: 4px 8px;
   border: 1px dashed var(--yui-edge-strong);
-  border-radius: var(--yui-radius-compact);
+  border-radius: var(--yui-radius-control);
   font-size: 11px;
   color: var(--yui-text-dim);
   background: color-mix(in oklch, var(--yui-panel-bg) 86%, transparent);
@@ -389,7 +390,7 @@ body {
 
 /* Open choice 4, Variant B: anchored to the whole foot, placed to the right over the settings panel (never over the stage spot where her pet window docks).
    Uses existing tokens: --yui-dur (200ms), --yui-ease (cubic-bezier(0.22, 1, 0.36, 1)),
-   --yui-scrim-strong (Plate), --yui-edge-strong, --yui-radius-group (12px), --yui-float. */
+   --yui-scrim-strong (Plate), --yui-edge-strong, --yui-radius-group, --yui-float. */
 .yui-settings-stage__mood-pop {
   position: absolute;
   left: calc(100% + 8px);
@@ -698,7 +699,7 @@ body {
 .mock-wire {
   margin: 0;
   padding: 8px 10px;
-  border-radius: var(--yui-radius-compact);
+  border-radius: var(--yui-radius-control);
   border: 1px solid var(--yui-edge);
   background: var(--yui-field);
   font-family: var(--yui-font-mono);
@@ -1640,7 +1641,7 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
             <span class="yui-chead__text"><span class="yui-chead__name">Mio</span><span class="yui-chead__meta">${esc(mioOpen ? loc.headOpen : loc.headOff)}</span></span>
           </button>
         </div>
-        <button class="yui-iconbtn yui-preset__manage" type="button" aria-label="Manage presets">
+        <button class="yui-btn yui-preset__manage" data-variant="quiet" data-icon-only type="button" aria-label="Manage presets">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>
         </button>
       </div>
@@ -1863,7 +1864,7 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
               <section class="yui-context-wording" aria-labelledby="devtools-wording-heading">
                 <div class="yui-context-wording__head">
                   <h2 id="devtools-wording-heading" class="devtools-section-title">Client context wording</h2>
-                  <button type="button" class="yui-reset js-cw-reset-all" ${isEdited ? "" : "hidden"}>Reset all</button>
+                  <button type="button" class="yui-btn js-cw-reset-all" data-variant="link" ${isEdited ? "" : "hidden"}>Reset all</button>
                 </div>
                 <p class="yui-context-wording__note">Customize the descriptive wording inside &lt;client_context&gt;. Locked parser prefixes stay fixed, and trigger: user message never changes.</p>
 
@@ -1873,7 +1874,7 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
                     <div class="yui-context-wording__row-top">
                       <label class="yui-context-wording__row-label" for="devtools-wording-mood-direction">Mood direction</label>
                       <span class="yui-context-wording__tag js-cw-tag" ${isEdited ? "" : "hidden"}>Edited</span>
-                      <button type="button" class="yui-reset js-cw-reset" ${isEdited ? "" : "hidden"}>Reset to default</button>
+                      <button type="button" class="yui-btn js-cw-reset" data-variant="link" ${isEdited ? "" : "hidden"}>Reset to default</button>
                     </div>
                     <div class="yui-context-wording__prefix">
                       <span>Locked prefix:</span>

@@ -7,6 +7,7 @@ import type { ActiveHoursSettingsStore } from "../../../../../settings/active-ho
 import { spansInUse } from "../../../../../settings/active-hours/card-active-hours";
 import { type Pace, type Span, TIME_RE } from "../../../../../settings/active-hours/spans";
 import type { createAgentSettings } from "../../../../../settings/backend/agent-settings";
+import { Button } from "../../../../../ui/controls/button/button";
 import { getLocale, t } from "../../../../../ui/i18n";
 import { SectionHead } from "../../sections/section-head/section-head";
 import { SpanRow } from "./span-row";
@@ -71,9 +72,8 @@ export function ActiveHoursSection({
   return (
     <div className="yui-sec yui-hours" ref={sec}>
       <SectionHead title={t("active_hours.label")} note={t("active_hours.note")}>
-        <button
-          className="yui-reset"
-          type="button"
+        <Button
+          variant="link"
           hidden={edited === null}
           onClick={() => {
             store.reset();
@@ -81,7 +81,7 @@ export function ActiveHoursSection({
           }}
         >
           {t("card.reset")}
-        </button>
+        </Button>
       </SectionHead>
       <div className="yui-group">
         <div className="yui-cue-list" ref={list}>
@@ -96,24 +96,23 @@ export function ActiveHoursSection({
           ))}
         </div>
         <div className="yui-row yui-row--action">
-          <button
-            className="yui-add-btn"
-            type="button"
+          <Button
+            size="sm"
             onClick={() =>
               store.setSpans([...spans, { start: "09:00", end: "10:00", pace: "normal" }])
             }
           >
             {PLUS_GLYPH}
             {t("active_hours.add")}
-          </button>
+          </Button>
         </div>
       </div>
       <p className="yui-sec__foot">{t("active_hours.foot")}</p>
       <p className="yui-sec__foot">
         {t("active_hours.link_lead")}{" "}
-        <button className="yui-link-btn yui-page-link" type="button" onClick={openProactive}>
+        <Button variant="link" onClick={openProactive}>
           {t("active_hours.link")}
-        </button>
+        </Button>
       </p>
     </div>
   );

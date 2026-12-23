@@ -110,128 +110,26 @@
   margin-left: auto;
 }
 
-/* ── Play button (shared across custom rows, one-clip rows, and variant members) ── */
-.yui-motions__play {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  flex: none;
-  padding: 0;
-  border: 0;
-  border-radius: var(--yui-radius-control);
-  background: transparent;
-  color: var(--yui-text-dim);
-  cursor: pointer;
-  transition:
-    background-color var(--yui-dur-fast) var(--yui-ease),
-    color var(--yui-dur-fast) var(--yui-ease);
-}
-
-.yui-motions__play svg {
-  width: 0.85rem;
-  height: 0.85rem;
-  flex: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .yui-motions__play:hover:not(:disabled) {
-    background: var(--yui-accent-faint);
-    color: var(--yui-accent-ink);
-  }
-}
-
-.yui-motions__play:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
-}
-
-.yui-motions__play:disabled {
-  opacity: 0.38;
-  cursor: not-allowed;
-}
-
-/* ── Rename & Delete ghost buttons on custom rows ── */
-.yui-motions__icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  flex: none;
-  padding: 0;
-  border: 0;
-  border-radius: var(--yui-radius-control);
-  background: transparent;
-  color: var(--yui-text-mute);
-  font: inherit;
-  cursor: pointer;
+/* ── Rename and Delete on custom rows, dimmer until the row hovers or holds focus ── */
+.yui-motions__rename,
+.yui-motions__remove {
   opacity: 0.65;
-  transition:
-    background-color var(--yui-dur-fast) var(--yui-ease),
-    color var(--yui-dur-fast) var(--yui-ease),
-    opacity var(--yui-dur-fast) var(--yui-ease);
 }
 
-.yui-motions__icon-btn svg {
-  width: 0.9rem;
-  height: 0.9rem;
-  flex: none;
-}
-
-.yui-motions__row:hover .yui-motions__icon-btn,
-.yui-motions__row:focus-within .yui-motions__icon-btn {
+.yui-motions__row:hover .yui-motions__rename,
+.yui-motions__row:hover .yui-motions__remove,
+.yui-motions__row:focus-within .yui-motions__rename,
+.yui-motions__row:focus-within .yui-motions__remove {
   opacity: 1;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .yui-motions__rename:hover {
-    background: var(--yui-accent-faint);
-    color: var(--yui-accent-ink);
-  }
-
-  .yui-motions__remove:hover {
-    background: var(--yui-danger-faint);
-    color: var(--yui-danger);
-  }
-}
-
-.yui-motions__rename:focus-visible {
-  outline: none;
-  opacity: 1;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
-}
-
+.yui-motions__rename:focus-visible,
 .yui-motions__remove:focus-visible {
-  outline: none;
   opacity: 1;
-  box-shadow: 0 0 0 2px var(--yui-danger-soft);
-}
-
-.yui-motions__remove-confirm {
-  display: none;
 }
 
 .yui-motions__remove.is-armed {
-  width: auto;
-  padding: 0 0.55rem;
-  border: 1px solid var(--yui-danger-soft);
-  border-radius: var(--yui-radius-pill);
-  background: var(--yui-danger-faint);
-  color: var(--yui-danger);
-  font-size: var(--yui-fs-caption);
-  font-weight: 600;
-  white-space: nowrap;
   opacity: 1;
-}
-
-.yui-motions__remove.is-armed svg {
-  display: none;
-}
-
-.yui-motions__remove.is-armed .yui-motions__remove-confirm {
-  display: inline;
 }
 
 /* ── Inline rename editor ── */
@@ -305,44 +203,7 @@
 }
 
 .yui-motions__add {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 2.5rem;
-  padding: 0.5rem 0.875rem;
-  border: 0;
-  background: transparent;
-  color: var(--yui-text-dim);
-  font: inherit;
-  font-size: var(--yui-fs-sub);
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-  transition: color var(--yui-dur-fast) var(--yui-ease);
-}
-
-.yui-motions__add svg {
-  width: 0.875rem;
-  height: 0.875rem;
-  flex: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .yui-motions__add:hover:not(:disabled) {
-    color: var(--yui-accent-ink);
-  }
-}
-
-.yui-motions__add:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px var(--yui-accent-soft);
-}
-
-.yui-motions__add:disabled {
-  color: var(--yui-text-mute);
-  cursor: not-allowed;
+  margin: 0.5rem 0.875rem;
 }
 
 .yui-motions__import-error {
@@ -375,42 +236,6 @@
   overflow-wrap: anywhere;
 }
 
-.yui-motions__err-dismiss {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 1.35rem;
-  height: 1.35rem;
-  padding: 0;
-  border: 0;
-  border-radius: var(--yui-radius-compact);
-  background: transparent;
-  color: var(--yui-danger);
-  opacity: 0.72;
-  cursor: pointer;
-  transition:
-    background-color var(--yui-dur-fast) var(--yui-ease),
-    opacity var(--yui-dur-fast) var(--yui-ease);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .yui-motions__err-dismiss:hover {
-    opacity: 1;
-    background: var(--yui-danger-faint);
-  }
-}
-
-.yui-motions__err-dismiss:focus-visible {
-  outline: none;
-  opacity: 1;
-  box-shadow: 0 0 0 2px var(--yui-danger-soft);
-}
-
-.yui-motions__err-dismiss svg {
-  width: 0.8rem;
-  height: 0.8rem;
-}
-
 /* ── Situation accordion (Express motions pattern) ── */
 .yui-motions__group-head {
   display: flex;
@@ -435,7 +260,7 @@
 
 .yui-motions__group-toggle:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--yui-accent);
 }
 
 .yui-motions__chev {
@@ -580,7 +405,7 @@
 
 .yui-motions__vgroup-toggle:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--yui-accent);
 }
 
 .yui-motions__vgroup-main {
@@ -648,16 +473,6 @@
   gap: 0.45rem;
   flex: none;
   margin-left: auto;
-}
-
-.yui-motions__member-remove {
-  color: var(--yui-text-dim);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .yui-motions__member-remove:hover {
-    color: var(--yui-danger);
-  }
 }
 
 .yui-motions__all-off {

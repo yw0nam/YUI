@@ -143,7 +143,7 @@
   border-radius: 50%;
 }
 
-/* Batched: a steady amber ring, the source line's dot. */
+/* Batched: a steady accent ring, the source line's dot. */
 .yui-sigchip--batched .yui-sigchip__dot {
   border: 1.5px solid var(--yui-accent);
   box-shadow: 0 0 0 3px var(--yui-accent-faint);

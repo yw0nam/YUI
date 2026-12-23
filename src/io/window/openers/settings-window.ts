@@ -21,7 +21,7 @@ const TITLE_BAR = 32;
 
 /** `--yui-panel-bg` (src/ui/tokens.css) in sRGB: the window's native background until its page paints. */
 function panelBackground(theme: string | undefined): [number, number, number] {
-  return theme === "hearth" ? [17, 12, 7] : [249, 246, 242];
+  return theme === "hearth" ? [42, 33, 54] : [255, 247, 242];
 }
 
 type EmitSettingsPage = SettingsBridge["emitSettingsPage"];

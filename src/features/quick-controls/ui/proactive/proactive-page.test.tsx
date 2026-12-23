@@ -115,11 +115,9 @@ describe("createProactivePage — how often she speaks up", () => {
 
   it("opens the Persona page from the Active hours link", () => {
     const { page, openPersona } = buildPace();
-    const link = [...page.el.querySelectorAll<HTMLButtonElement>("button")].find(
-      (b) => b.textContent === "Persona › Active hours",
-    );
+    const link = within(page.el).getByRole("button", { name: "Persona › Active hours" });
 
-    expect(link?.className).toBe("yui-link-btn yui-page-link yui-base-pace__link");
+    expect(link.getAttribute("data-variant")).toBe("link");
     fireEvent.click(link!);
 
     expect(openPersona).toHaveBeenCalledOnce();
@@ -1135,10 +1133,9 @@ describe("createProactivePage — the source groups", () => {
 
     it("opens the form on Add workflow, with focus on Label", () => {
       const { page } = buildSources();
-      const open = page.el.querySelector<HTMLButtonElement>(".yui-wf-add-btn");
+      const open = within(page.el).getByRole("button", { name: "Add workflow" });
 
-      expect(open?.textContent).toBe("Add workflow");
-      if (!open) return;
+      expect(open.textContent).toBe("Add workflow");
       fireEvent.click(open);
 
       expect(page.el.querySelector("#yui-wf-label")).not.toBeNull();
@@ -1148,9 +1145,7 @@ describe("createProactivePage — the source groups", () => {
 
     it("validates the URL, adds the workflow, and focuses the add row again", () => {
       const { page, workflowSettings } = buildSources();
-      const open = page.el.querySelector<HTMLButtonElement>(".yui-wf-add-btn");
-      expect(open).not.toBeNull();
-      if (!open) return;
+      const open = within(page.el).getByRole("button", { name: "Add workflow" });
       fireEvent.click(open);
       const label = page.el.querySelector<HTMLInputElement>("#yui-wf-label");
       const url = page.el.querySelector<HTMLInputElement>("#yui-wf-url");
@@ -1158,13 +1153,14 @@ describe("createProactivePage — the source groups", () => {
       if (!label || !url) return;
 
       fireEvent.change(label, { target: { value: "Morning digest" } });
-      const add = page.el.querySelector<HTMLButtonElement>(".yui-wf-form .yui-wf-add-btn");
-      expect(add?.disabled).toBe(true);
+      const add = within(page.el.querySelector<HTMLElement>(".yui-wf-form")!).getByRole("button", {
+        name: "Add",
+      }) as HTMLButtonElement;
+      expect(add.disabled).toBe(true);
 
       fireEvent.change(url, { target: { value: "not-a-url" } });
       expect(url.closest(".yui-row")?.classList.contains("is-invalid")).toBe(true);
-      expect(add?.disabled).toBe(true);
-      if (!add) return;
+      expect(add.disabled).toBe(true);
 
       fireEvent.change(url, { target: { value: WORKFLOW.url } });
       expect(url.closest(".yui-row")?.classList.contains("is-invalid")).toBe(false);
@@ -1175,17 +1171,14 @@ describe("createProactivePage — the source groups", () => {
       expect(workflowSettings.get().entries).toHaveLength(1);
       expect(workflowSettings.get().entries[0]).toMatchObject(WORKFLOW);
       expect(page.el.querySelector("#yui-wf-label")).toBeNull();
-      expect(page.el.querySelector<HTMLInputElement>(".yui-wf-add-btn")?.textContent).toBe(
-        "Add workflow",
-      );
-      expect(document.activeElement).toBe(page.el.querySelector(".yui-wf-add-btn"));
+      const again = within(page.el).getByRole("button", { name: "Add workflow" });
+      expect(again.textContent).toBe("Add workflow");
+      expect(document.activeElement).toBe(again);
     });
 
     it("closes the form on Cancel and focuses the add row again", () => {
       const { page, workflowSettings } = buildSources();
-      const open = page.el.querySelector<HTMLButtonElement>(".yui-wf-add-btn");
-      expect(open).not.toBeNull();
-      if (!open) return;
+      const open = within(page.el).getByRole("button", { name: "Add workflow" });
       fireEvent.click(open);
       const label = page.el.querySelector<HTMLInputElement>("#yui-wf-label");
       fireEvent.change(label!, { target: { value: "Morning digest" } });
@@ -1196,9 +1189,10 @@ describe("createProactivePage — the source groups", () => {
       fireEvent.click(within(form).getByRole("button", { name: "Cancel" }));
 
       expect(page.el.querySelector("#yui-wf-label")).toBeNull();
-      expect(document.activeElement).toBe(page.el.querySelector(".yui-wf-add-btn"));
+      const again = within(page.el).getByRole("button", { name: "Add workflow" });
+      expect(document.activeElement).toBe(again);
       expect(workflowSettings.get().entries).toEqual([]);
-      fireEvent.click(page.el.querySelector<HTMLButtonElement>(".yui-wf-add-btn")!);
+      fireEvent.click(again);
       expect(page.el.querySelector<HTMLInputElement>("#yui-wf-label")?.value).toBe("");
     });
 

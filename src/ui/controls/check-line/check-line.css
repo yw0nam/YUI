@@ -55,7 +55,7 @@
 }
 
 /* An error line's next step and its action follow its sentence. */
-.yui-check__err-help ~ .yui-help-btn {
+.yui-check__err-help ~ .yui-btn {
   margin-left: 0.25rem;
 }
 

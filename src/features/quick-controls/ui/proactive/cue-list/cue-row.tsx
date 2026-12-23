@@ -4,6 +4,7 @@ import "../../../../../ui/controls/number-field/number-field.css";
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Cue, createCueListSettings } from "../../../../../settings/cues/cue-list-settings";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Switch } from "../../../../../ui/controls/switch";
 import { Glyph } from "../../../../../ui/glyph/glyph";
 import { BOLD_ICON_ATTRS, CHEVRON_PATHS, CROSS_PATHS } from "../../../../../ui/glyph/glyph-markup";
@@ -100,9 +101,11 @@ export function CueRow<C extends Cue>({
             store.updateCue(cue.id, { enabled } as Partial<Omit<C, "id">>)
           }
         />
-        <button
+        <Button
           ref={del}
-          type="button"
+          variant="quiet"
+          size="sm"
+          iconOnly
           className="yui-cue__delete"
           aria-label={t("cue.delete")}
           data-testid="cue-delete"
@@ -113,22 +116,21 @@ export function CueRow<C extends Cue>({
           }}
         >
           <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
-        </button>
+        </Button>
       </div>
       <div className="yui-confirm" hidden={!confirming}>
         <span className="yui-confirm__q">{t("cue.confirm_q")}</span>
-        <button
-          type="button"
-          className="yui-pill yui-pill--go"
+        <Button
+          variant="danger"
+          size="sm"
           data-testid="cue-delete-confirm"
           onClick={() => store.removeCue(cue.id)}
         >
           {t("cue.confirm_go")}
-        </button>
-        <button
+        </Button>
+        <Button
           ref={cancel}
-          type="button"
-          className="yui-pill"
+          size="sm"
           data-testid="cue-delete-cancel"
           onClick={() => {
             flushSync(() => setConfirming(false));
@@ -136,7 +138,7 @@ export function CueRow<C extends Cue>({
           }}
         >
           {t("cue.confirm_cancel")}
-        </button>
+        </Button>
       </div>
       <div className="yui-cue__editor">
         <div className="yui-cue__ed-row">

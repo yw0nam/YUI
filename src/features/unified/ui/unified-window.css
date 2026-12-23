@@ -44,7 +44,7 @@
   margin: 0;
   padding: 0 10px 0 3px;
   border: 1px solid var(--yui-edge);
-  border-radius: var(--yui-radius-chip);
+  border-radius: var(--yui-radius-pill);
   background: var(--yui-scrim-strong);
   box-shadow: var(--yui-float);
   color: var(--yui-text-dim);
@@ -63,7 +63,7 @@
 .yui-uc__chip[data-state="talk"] {
   border-color: var(--yui-accent-soft);
 }
-/* Amber faint over the chip's Plate: the window is transparent, so the tint alone would show the desktop through. */
+/* Accent faint over the chip's Plate: the window is transparent, so the tint alone would show the desktop through. */
 .yui-uc__chip[aria-checked="true"] {
   border-color: var(--yui-accent-soft);
   background:
@@ -126,7 +126,7 @@
 .yui-uc__chip:focus-visible,
 .yui-uc__close:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: 0 0 0 2px var(--yui-accent);
 }
 
 /* ── Box: the message window's bubble in flow, its plate riding the top edge ── */
@@ -202,7 +202,7 @@
   gap: 0.5rem;
   min-height: 2.125rem;
   padding: 0 0.5rem;
-  border-radius: var(--yui-radius-control);
+  border-radius: var(--yui-radius-row);
   color: var(--yui-text-dim);
   font-size: var(--yui-fs-body);
   font-weight: 500;

@@ -8,6 +8,7 @@ import type { TtsParamSchema } from "../../../../../io/voice/tts-providers/tts-p
 import type { Logger } from "../../../../../logger";
 import type { createEndpointsSettings } from "../../../../../settings/backend/endpoints-settings";
 import type { TtsParamsSettingsStore } from "../../../../../settings/voice/tts-params/tts-params-settings";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Slider } from "../../../../../ui/controls/slider";
 import { t } from "../../../../../ui/i18n";
 import { NumberRow } from "../../sections/number-row/number-row";
@@ -100,9 +101,8 @@ export function TuningSection({ store, endpointsSettings, getEndpoints, log }: T
         title={t("voice_tuning.title")}
         note={t("voice_tuning.note", { provider: adapter.displayName })}
       >
-        <button
-          className="yui-reset"
-          type="button"
+        <Button
+          variant="link"
           hidden={!edited}
           onClick={() => {
             store.resetProvider(provider);
@@ -110,7 +110,7 @@ export function TuningSection({ store, endpointsSettings, getEndpoints, log }: T
           }}
         >
           {t("card.reset")}
-        </button>
+        </Button>
       </SectionHead>
       <div className="yui-group">
         {Object.entries(properties).map(([name, schema]) => (

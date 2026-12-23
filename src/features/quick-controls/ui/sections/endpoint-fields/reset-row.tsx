@@ -1,5 +1,6 @@
 /** A service's reset: a text button closing its group. */
 
+import { Button } from "../../../../../ui/controls/button/button";
 import { t } from "../../../../../ui/i18n";
 import type { EndpointForm, ServiceId } from "./endpoint-form";
 
@@ -12,14 +13,14 @@ export function ResetRow<K extends string>({
 }) {
   return (
     <div className="yui-row yui-row--action">
-      <button
-        className="yui-link-btn yui-svc-reset"
-        type="button"
+      <Button
+        variant="link"
+        className="yui-svc-reset"
         data-svc-reset={svc}
         onClick={() => form.reset(svc)}
       >
         {t(`svc.reset_${svc}`)}
-      </button>
+      </Button>
     </div>
   );
 }

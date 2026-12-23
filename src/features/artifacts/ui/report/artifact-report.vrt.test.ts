@@ -83,8 +83,8 @@ function contrastRatio(fg: [number, number, number], bg: [number, number, number
 }
 
 it.each([
-  ["dawn", [46, 36, 29]],
-  ["hearth", [243, 238, 230]],
+  ["dawn", [63, 43, 48]],
+  ["hearth", [246, 233, 238]],
 ] as const)("draws an svg with no fill in the theme text colour (%s) while keeping explicit fill=none", async (theme, expectedRgb) => {
   const report = await mountReport(
     '<svg viewBox="0 0 80 24" role="img" aria-label="plain"><text x="0" y="16">Hello</text></svg>' +

@@ -99,7 +99,7 @@
   text-overflow: ellipsis;
 }
 
-/* The count badge: an Amber point sized to stay legible over any desktop. */
+/* The count badge: an accent point sized to stay legible over any desktop. */
 .yui-threadchip__count {
   flex-shrink: 0;
   display: inline-grid;
@@ -109,7 +109,7 @@
   padding: 0 0.25rem;
   border-radius: var(--yui-radius-pill);
   background: var(--yui-accent);
-  color: var(--yui-ink);
+  color: var(--yui-on-accent);
   font-size: var(--yui-fs-caption);
   font-weight: 600;
   font-variant-numeric: tabular-nums;

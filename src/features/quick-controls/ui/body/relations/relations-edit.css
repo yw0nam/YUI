@@ -30,7 +30,7 @@
   transform: translateY(-50%);
 }
 
-/* The fill grows from the centre: amber on the positive side, Ash on the negative, Ember Red while hostile. */
+/* The fill grows from the centre: Accent on the positive side, Text dim on the negative, Danger while hostile. */
 .yui-relations__slider {
   --neg-fill: var(--yui-text-dim);
   position: relative;
@@ -45,10 +45,10 @@
 .yui-relations__slider .yui-slider__track::before {
   background: linear-gradient(
     to right,
-    var(--yui-track) 0 calc(50% - var(--neg, 0) * 100%),
+    var(--yui-control-edge) 0 calc(50% - var(--neg, 0) * 100%),
     var(--neg-fill) calc(50% - var(--neg, 0) * 100%) 50%,
     var(--yui-accent) 50% calc(50% + var(--pos, 0) * 100%),
-    var(--yui-track) calc(50% + var(--pos, 0) * 100%) 100%
+    var(--yui-control-edge) calc(50% + var(--pos, 0) * 100%) 100%
   );
 }
 

@@ -168,7 +168,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       chips/                         # Status label and delegation chip beside the avatar and on the message-window plate; both render with React
       notices/                       # One-off and error notices
       avatar/                        # A preset's face: its photo on its crop, else a hued dot
-      cloud/                         # The cloud outline behind a floating surface: the puffed path, its Plate fill, Amber line and tail puffs
+      cloud/                         # The cloud outline behind a floating surface: the puffed path, its Plate fill, Cloud line and tail puffs
       countdown/                     # The seconds-left hook and the m:ss form of a deadline
       glyph/                         # The line glyph component, its SVG markup, and the Threads and Terminal glyph paths
       ime/                           # Whether a key event comes during IME composition
@@ -177,7 +177,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       use-snapshot/                  # React hooks for sources that return a fresh object each read
       use-prepended/                 # The React hook that keeps a vanilla element first inside a rendered host
       glyph/                         # A line glyph as JSX, drawn in the Threads window, the Character menu, the Ask card, the status label and the input box
-      controls/                      # Shared React controls; the slider, the checkbox, the number field, the segment, the select, the tabs and the tooltip build on Base UI
+      controls/                      # Shared React controls, with the text and icon Button; the slider, the checkbox, the number field, the segment, the select, the tabs and the tooltip build on Base UI
         tooltip/                     # The Tooltip
         tabs/                        # The Tabs and the rail tab stylesheet
         slider/                      # The Slider

@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import type { Logger } from "../../../../../logger";
+import { Button } from "../../../../../ui/controls/button/button";
 import { t } from "../../../../../ui/i18n";
 import { presetEntry } from "./card-entry";
 import type { CardIo, CardIoPorts, CardLine } from "./card-io";
@@ -55,29 +56,29 @@ export function CardFileRow({
   return (
     <>
       <div className="yui-row yui-row--action yui-card__io">
-        <button
-          className="yui-link-btn yui-card-import"
-          type="button"
+        <Button
+          variant="link"
+          className="yui-card-import"
           disabled={busy}
           onClick={() => void importCard()}
         >
           {t("card.import")}
-        </button>
-        <button
-          className="yui-link-btn yui-card-export-preset"
-          type="button"
+        </Button>
+        <Button
+          variant="link"
+          className="yui-card-export-preset"
           onClick={() => setPanel((p) => ({ open: true, epoch: p.epoch + 1 }))}
         >
           {t("card.export_preset")}
-        </button>
-        <button
-          className="yui-link-btn yui-card-export-png"
-          type="button"
+        </Button>
+        <Button
+          variant="link"
+          className="yui-card-export-png"
           disabled={!hasPicture}
           onClick={() => void exportPng()}
         >
           {t("card.export_png")}
-        </button>
+        </Button>
       </div>
       <p className="yui-row__sub yui-card__io-note">
         {hasPicture ? t("card.io_note") : t("card.png_no_picture", { note: t("card.io_note") })}

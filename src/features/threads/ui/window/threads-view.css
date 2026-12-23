@@ -35,7 +35,7 @@
   display: flex;
   height: 100%;
   overflow: hidden;
-  border-radius: var(--yui-radius);
+  border-radius: var(--yui-radius-group);
   background: color-mix(in oklch, var(--yui-threads-base) 98.5%, transparent);
   box-shadow: var(--yui-float);
 }

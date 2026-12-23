@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="../../src/ui/chips/status-label.css">
 <link rel="stylesheet" href="../../src/ui/message/message-plate.css">
 <link rel="stylesheet" href="../../src/ui/avatar/avatar.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
 <link rel="stylesheet" href="../../src/ui/controls/check-line/check-line.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/window/ask-window.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/card/ask-card.css">
@@ -122,7 +123,7 @@ body {
 .mock-seg button,
 .mock-btn {
   border: 0;
-  border-radius: var(--yui-radius-compact);
+  border-radius: var(--yui-radius-control);
   background: transparent;
   color: var(--yui-text-dim);
   font: inherit;
@@ -395,7 +396,7 @@ body {
 /* Single two-row action block (least-privilege hierarchy):
    Row 1: Add a note (left) + shared Deny (outline) + shared Run once (filled primary).
    Row 2: shared outline button for "Allow this command here for this session" + Text-mute scope line.
-   The ONLY override to shared .yui-settings-card__button is white-space: normal (with vertical padding
+   The ONLY override to shared .yui-btn is white-space: normal (with vertical padding
    when wrapped) so the long session label fits inside 350 px at 140% without horizontal overflow. */
 .yui-exec-actions {
   display: flex;
@@ -409,7 +410,7 @@ body {
   justify-content: flex-end;
   gap: 8px;
 }
-.yui-exec-actions .yui-settings-card__button {
+.yui-exec-actions .yui-btn {
   white-space: normal;
   max-width: 100%;
   text-align: center;
@@ -600,7 +601,7 @@ body {
   <section class="mock-notes" aria-label="Implementation notes">
     <h2>Implementation notes (shared card, keyboard &amp; DESIGN.md)</h2>
     <ul>
-      <li><b>Shared card override (the one change):</b> Uses shared <code>.yui-settings-card__button</code> sizing and styles for <code>Deny</code> (outline), <code>Run once</code> (<code>.yui-settings-card__allow</code> filled primary), and <code>Allow this command here for this session</code> (outline, full width). The only override the implementation brings to the shared card is allowing button labels to wrap (<code>white-space: normal</code>, with <code>padding-block: 5px</code> on the wrapped session button) so the long label fits inside <code>350 px</code> at <code>140%</code> text without horizontal overflow.</li>
+      <li><b>Shared card override (the one change):</b> Uses shared <code>.yui-btn</code> sizing and styles for <code>Deny</code> (outline), <code>Run once</code> (<code>.yui-settings-card__allow</code> filled primary), and <code>Allow this command here for this session</code> (outline, full width). The only override the implementation brings to the shared card is allowing button labels to wrap (<code>white-space: normal</code>, with <code>padding-block: 5px</code> on the wrapped session button) so the long label fits inside <code>350 px</code> at <code>140%</code> text without horizontal overflow.</li>
       <li><b>Focus, Escape, and DOM order:</b> Initial focus lands on the card heading (<code>h2.yui-ask-window__title</code>, <code>tabindex="-1"</code>), never on an approve button. Pressing <code>Escape</code> on any waiting card runs <code>later()</code> (confirmed in <code>src/features/ask/ui/window/ask-window-keys.ts:29-34</code>): hides the Ask window, answers nothing, and leaves the request waiting on the Ask chip. DOM/tab order: card heading (initial focus) → <code>Later</code> → note textarea (when open) → <code>Add a note</code> (when closed) → <code>Deny</code> → <code>Run once</code> → <code>Allow this command here for this session</code>.</li>
       <li><b>Command wrapping:</b> Command text breaks at spaces first and breaks inside a token only when one token exceeds the line width (<code>overflow-wrap: break-word</code>, not <code>anywhere</code>).</li>
       <li><b>DESIGN.md §3 Typography addition:</b> Extend the approved-command monospace exception (<code>--yui-font-mono</code> at the sub size, <code>overflow-wrap: break-word</code>) from the Plugin request card's launch command to a command the user reads before approving on the <code>yui_exec</code> Ask card and its active allowance row in Settings › Permissions › Local files and commands.</li>
@@ -1048,11 +1049,11 @@ body {
         <div class="yui-exec-actions">
           <div class="yui-exec-actions__row">
             ${addNoteBtn}
-            <button type="button" class="yui-settings-card__button" id="card-deny">${esc(T.deny)}</button>
-            <button type="button" class="yui-settings-card__button yui-settings-card__allow" id="card-run-once">${esc(T.runOnce)}</button>
+            <button type="button" class="yui-btn" data-variant="soft" id="card-deny">${esc(T.deny)}</button>
+            <button type="button" class="yui-btn yui-settings-card__allow" data-variant="outline" id="card-run-once">${esc(T.runOnce)}</button>
           </div>
           <div class="yui-exec-actions__session-wrap">
-            <button type="button" class="yui-settings-card__button yui-exec-actions__session" id="card-allow-session" aria-describedby="card-session-sub">${esc(T.allowSession)}</button>
+            <button type="button" class="yui-btn yui-exec-actions__session" data-variant="outline" id="card-allow-session" aria-describedby="card-session-sub">${esc(T.allowSession)}</button>
             <p class="yui-exec-actions__session-sub" id="card-session-sub">${esc(T.sessionSub)}</p>
           </div>
         </div>

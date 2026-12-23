@@ -1,7 +1,7 @@
 /**
  * The Threads window's rail, the list pane folded to 56px: the Waiting / All segment as a mark over
  * each count, the kind select behind a funnel mark, and one source mark per row of the same list
- * view, an Amber dot while it waits.
+ * view, an accent dot while it waits.
  */
 
 import "./thread-rail.css";

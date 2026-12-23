@@ -67,7 +67,7 @@
   background: var(--yui-selected);
 }
 
-/* Amber stays out of the card: a check is Text, as the Ask card's pick is. */
+/* The accent stays out of the card: a check is Text, as the Ask card's pick is. */
 .yui-settings-card__check {
   flex: none;
   width: 16px;
@@ -96,8 +96,8 @@
   max-height: calc(4lh + 18px);
   padding: 8px 12px;
   resize: none;
-  border: 1px solid var(--yui-text-mute);
-  border-radius: var(--yui-radius-input);
+  border: 1px solid var(--yui-control-edge);
+  border-radius: var(--yui-radius-control);
   background: var(--yui-field);
   color: inherit;
   font: inherit;
@@ -138,87 +138,16 @@
   gap: 8px;
 }
 
-/* A quiet text link at the row's left: Text dim, sub size, underlined. */
+/* Places the note link at the row's left. */
 .yui-settings-card__link {
-  min-height: 32px;
   margin-right: auto;
-  padding: 0 2px;
-  border: 0;
-  background: none;
-  color: var(--yui-text-dim);
-  font: inherit;
-  font-size: var(--yui-fs-sub);
-  font-weight: 500;
-  text-decoration: underline;
-  text-decoration-color: var(--yui-edge-strong);
-  text-underline-offset: 3px;
-  white-space: nowrap;
-  cursor: pointer;
 }
 
-.yui-settings-card__link:hover {
-  color: var(--yui-text);
-  text-decoration-color: currentColor;
-}
-
-/* Deny is a neutral outline pill; Allow takes the Text fill, as the Ask card's Send does. */
-.yui-settings-card__button {
-  min-height: 32px;
-  padding: 0 16px;
-  border: 1px solid var(--yui-text-mute);
-  border-radius: var(--yui-radius-pill);
-  background: none;
-  color: var(--yui-text);
-  font: inherit;
-  font-size: var(--yui-fs-body);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background var(--yui-dur-fast) var(--yui-ease),
-    opacity var(--yui-dur-fast) var(--yui-ease),
-    transform var(--yui-dur-fast) var(--yui-ease);
-}
-
-.yui-settings-card__button:hover:not(:disabled) {
-  background: var(--yui-hover);
-}
-
+/* Keeps Allow wide enough that Deny and Allow do not jump between cards. */
 .yui-settings-card__allow {
   min-width: 76px;
-  border-color: var(--yui-text);
-  background: var(--yui-text);
-  color: var(--yui-panel-bg);
 }
 
-.yui-settings-card__allow:hover:not(:disabled) {
-  background: var(--yui-text-dim);
-}
-
-.yui-settings-card__button:active:not(:disabled) {
-  opacity: 0.82;
-  transform: scale(0.97);
-}
-
-.yui-settings-card__button:disabled {
-  opacity: 0.55;
-  border-color: var(--yui-edge-strong);
-  background: var(--yui-selected);
-  color: var(--yui-text-mute);
-  cursor: not-allowed;
-}
-
-.yui-settings-card :is(button, input):focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--yui-ask-ring);
-}
-
-.yui-settings-card__link:focus-visible {
-  border-radius: var(--yui-radius-link);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .yui-settings-card__button:active:not(:disabled) {
-    transform: none;
-  }
+.yui-settings-card input:focus-visible {
+  outline: 2px solid var(--yui-accent);
 }

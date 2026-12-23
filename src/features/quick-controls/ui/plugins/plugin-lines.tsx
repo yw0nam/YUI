@@ -3,6 +3,7 @@
 import { Fragment, type ReactNode } from "react";
 import { visibleSkills } from "../../../../io/mcp-host/enabled-plugins";
 import type { PluginHostPlugin, PluginHostServer } from "../../../../io/mcp-host/mcp-host";
+import { Button } from "../../../../ui/controls/button/button";
 import { t } from "../../../../ui/i18n";
 import "../sections/status-line/chat-status.css";
 import { KeyedBlock, Spinner, withSlot } from "./plugin-parts";
@@ -26,14 +27,9 @@ export function PluginServerLine({
 }) {
   const reason = <q>{server.reason ?? ""}</q>;
   const again = (key: string): ReactNode => (
-    <button
-      className="yui-link-btn"
-      type="button"
-      disabled={busy}
-      onClick={() => onRetry(server.id)}
-    >
+    <Button variant="link" disabled={busy} onClick={() => onRetry(server.id)}>
       {t(key)}
-    </button>
+    </Button>
   );
   let state: ReactNode = "";
   let detail: ReactNode = null;

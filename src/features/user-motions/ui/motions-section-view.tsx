@@ -8,6 +8,7 @@ import {
   type ResolvedClip,
 } from "../../../settings/avatar/motions/motion-catalog";
 import type { UserMotionClip } from "../../../settings/avatar/motions/user-motions";
+import { Button } from "../../../ui/controls/button/button";
 import { Glyph } from "../../../ui/glyph/glyph";
 import {
   BOLD_ICON_ATTRS,
@@ -173,24 +174,25 @@ export function MotionsSection({
           </ul>
         )}
         <div className="yui-motions__foot">
-          <button
-            type="button"
+          <Button
+            variant="soft"
+            size="sm"
             className="yui-motions__add"
             disabled={importFlow.importing}
             onClick={() => void importFlow.runImport()}
           >
             <Glyph attrs={BOLD_ICON_ATTRS} paths={PLUS_PATHS} />
             <span>{t("motions.add")}</span>
-          </button>
+          </Button>
           {footerErrors.length > 0 && (
             <div className="yui-motions__import-error" role="alert">
               <span className="yui-motions__import-error-icon">
                 <Glyph attrs={BOLD_ICON_ATTRS} paths={WARN_PATHS} />
               </span>
               <span className="yui-motions__import-error-text">{footerErrors.join("; ")}</span>
-              <button
-                type="button"
-                className="yui-motions__err-dismiss"
+              <Button
+                variant="quiet"
+                iconOnly
                 aria-label={t("motions.dismiss_error")}
                 onClick={() => {
                   importFlow.clearErrors();
@@ -198,7 +200,7 @@ export function MotionsSection({
                 }}
               >
                 <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
-              </button>
+              </Button>
             </div>
           )}
         </div>

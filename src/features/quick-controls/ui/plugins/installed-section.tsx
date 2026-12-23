@@ -1,6 +1,7 @@
 /** The Installed plugins section: the host snapshot's plugins, its foot, and a failed delete. */
 
 import type { KeyboardEvent, ReactNode } from "react";
+import { Button } from "../../../../ui/controls/button/button";
 import { t } from "../../../../ui/i18n";
 import { SectionHead } from "../sections/section-head/section-head";
 import { PluginGroup } from "./plugin-group";
@@ -33,9 +34,9 @@ export function InstalledSection({
       );
     else
       aside = (
-        <button className="yui-link-btn" type="button" onClick={() => state.check()}>
+        <Button variant="link" onClick={() => state.check()}>
           {t("plugins.check")}
-        </button>
+        </Button>
       );
   }
   let body: ReactNode;

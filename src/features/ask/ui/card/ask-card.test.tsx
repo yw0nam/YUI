@@ -247,8 +247,8 @@ it("pages a 3-question Ask preserving picks and drafts, gates batch Send until a
   expect(w.screen.getByText("Question 1/3")).toBeTruthy();
   expect(w.screen.getByText("0/3 answered")).toBeTruthy();
 
-  const send = () => w.card()!.querySelector<HTMLButtonElement>(".yui-answer__send")!;
-  expect(send().disabled).toBe(true);
+  const send = () => w.screen.getByRole<HTMLButtonElement>("button", { name: /^Send/ });
+  expect([send().disabled, send().dataset.variant]).toEqual([true, "primary"]);
 
   // Q1: pick Production (danger)
   w.click(w.choices()[1]);
@@ -272,7 +272,7 @@ it("pages a 3-question Ask preserving picks and drafts, gates batch Send until a
   expect(w.screen.getByText("3/3 answered")).toBeTruthy();
   expect(send().disabled).toBe(false);
   expect(send().textContent).toBe("Send (3)");
-  expect(send().classList.contains("is-danger")).toBe(true);
+  expect(send().dataset.variant).toBe("danger");
 
   // Flip back to Q1 and Q2 to confirm picks and drafts stayed intact
   w.click(w.button("Question 1"));
@@ -341,7 +341,7 @@ it("handles __proto__ question ids safely", () => {
   w.click(w.choices()[0]);
   w.click(w.button("Question 2"));
   w.click(w.choices()[0]);
-  const send = w.card()!.querySelector<HTMLButtonElement>(".yui-answer__send")!;
+  const send = w.screen.getByRole<HTMLButtonElement>("button", { name: /^Send/ });
   w.click(send);
   expect(w.answers).toHaveBeenCalledTimes(1);
   const sent = (w.answers.mock.calls as unknown[][])[0]![0] as {
