@@ -130,6 +130,8 @@ describe("createQuickControls — gain row", () => {
     const qc = buildQc();
     qc.open();
 
+    // The mouth row stays a label with no icon, like every other slider row.
+    expect(qc.el.querySelector(".yui-gain__label svg")).toBeNull();
     const slider = gainSlider(qc);
     expect(slider).not.toBeNull();
     expect(slider.min).toBe("0.5");

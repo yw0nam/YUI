@@ -42,6 +42,7 @@ async function mountRow(
     system,
     sets,
     openSettings,
+    container,
     text: () => container.textContent,
     /** The switch as the user finds it, or null with no switch on the page. */
     toggle: () => {
@@ -114,6 +115,9 @@ describe("createStartAtLoginRow", () => {
     expect(row.text()).toBe(
       "Start at loginStarts YUI when you log in to this computer.YUI could not be added to the login items. Try the switch again.Open Login Items",
     );
+    expect(
+      row.container.querySelector('.yui-check__err [data-icon="warn"]')?.getAttribute("width"),
+    ).toBe("18");
     row.clickLink("Open Login Items");
     expect(row.openSettings).toHaveBeenCalledOnce();
 

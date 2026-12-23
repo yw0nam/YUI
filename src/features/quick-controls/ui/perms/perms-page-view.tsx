@@ -3,19 +3,13 @@
 import { type ReactNode, useEffect, useSyncExternalStore } from "react";
 import type { Logger } from "../../../../logger";
 import type { createScreenshotSettings } from "../../../../settings/capture/screenshot-settings";
+import { Icon } from "../../../../ui/glyph/icon/icon";
 import { t } from "../../../../ui/i18n";
 import { SwitchRow } from "../switches/switch-row";
 import { MonitorList } from "./monitors/monitor-list";
 import type { MonitorLoad } from "./monitors/monitor-load";
 
 type ScreenshotSettingsStore = ReturnType<typeof createScreenshotSettings>;
-
-const SCREEN_ICON = (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <rect x="3" y="5" width="18" height="13" rx="2" stroke="currentColor" strokeWidth="1.5" />
-    <path d="M3 9h18" stroke="currentColor" strokeWidth="1.5" />
-  </svg>
-);
 
 export function PermsPageView({
   settings,
@@ -41,7 +35,7 @@ export function PermsPageView({
         <div className="yui-group">
           <SwitchRow
             className="yui-screenshot-switch"
-            icon={SCREEN_ICON}
+            icon={<Icon name="capture" />}
             label={t("screenshot.label")}
             sub={t(enabled ? "screenshot.foot_on" : "screenshot.foot_off")}
             ariaLabel={t("screenshot.label")}
@@ -58,7 +52,7 @@ export function PermsPageView({
           </div>
           <SwitchRow
             className="yui-screenshot-requests-switch"
-            icon={SCREEN_ICON}
+            icon={<Icon name="eye" />}
             label={t("screenshot.request_label")}
             sub={t(allowed ? "screenshot.request_foot_on" : "screenshot.request_foot_off")}
             ariaLabel={t("screenshot.request_label")}
