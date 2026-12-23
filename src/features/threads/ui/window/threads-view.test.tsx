@@ -81,7 +81,8 @@ function terminalTab() {
   const body: TabBody = {
     el,
     list: el.querySelector("nav")!,
-    head: () => head,
+    count: () => head.count,
+    waiting: () => head.waiting,
     hasSelection: () => false,
     focusList() {},
     focusRail() {},
@@ -565,6 +566,7 @@ it("switches the top-level tab by a click, by the arrow keys wrapping at either 
   const { update, $, terminal } = build();
   update(snapshot(1, [thread("t1", "codex", 1)]));
   terminal.head.count = "2 terminals";
+  act(terminal.redraw);
   const tab = (id: string) => document.getElementById(`yui-tab-${id}`)!;
   const selected = () => document.querySelector('[role="tab"][aria-selected="true"]')?.id;
   const press = async (key: string) => {

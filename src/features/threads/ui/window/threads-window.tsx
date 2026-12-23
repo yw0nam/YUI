@@ -31,10 +31,12 @@ import { type TurnsHandle, TurnsMenu } from "./turns-menu";
 const TABS: readonly TabId[] = ["threads", "terminal"];
 const SIDEBAR_PATHS = '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>';
 
-type Heads = Record<TabId, ReturnType<TabView["head"]>>;
+type Heads = Record<TabId, { count: string; waiting: boolean }>;
 
 const headsOf = (bodies: Record<TabId, TabView>): Heads =>
-  Object.fromEntries(TABS.map((id) => [id, bodies[id].head()])) as Heads;
+  Object.fromEntries(
+    TABS.map((id) => [id, { count: bodies[id].count(), waiting: bodies[id].waiting() }]),
+  ) as Heads;
 
 export interface ThreadsWindowHandle {
   /** A tab's head count or waiting changed. */

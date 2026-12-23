@@ -14,8 +14,10 @@ export interface TabShell {
 
 /** What the window's head, layout and keys read of a tab. */
 export interface TabView {
-  /** The head's count while the tab shows ("" hides it), and whether something waits for the user. */
-  head(): { count: string; waiting: boolean };
+  /** The head's count while the tab shows; "" hides it. */
+  count(): string;
+  /** Whether something waits for the user, the dot on its tab. */
+  waiting(): boolean;
   hasSelection(): boolean;
   focusList(): void;
   focusRail(): void;

@@ -129,10 +129,8 @@ export function createThreadsTab(deps: {
       render();
     },
     tick: render,
-    head() {
-      const waiting = state.view.counts.waiting;
-      return { count: t("threads.waiting_count", { n: waiting }), waiting: waiting > 0 };
-    },
+    count: () => t("threads.waiting_count", { n: state.view.counts.waiting }),
+    waiting: () => state.view.counts.waiting > 0,
     hasSelection: () => selected !== null,
     focusList: focus.list,
     focusRail: focus.rail,

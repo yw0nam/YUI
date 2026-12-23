@@ -186,16 +186,25 @@ it.each([
   expect(state.classList.contains("is-input-required")).toBe(amber);
 });
 
-it("counts the terminals in the head, hidden at none, and marks a waiting request", () => {
+it("counts the terminals in the head, hidden at none", () => {
   const { view } = build();
   view.update(snap([]));
-  expect(view.head()).toEqual({ count: "", waiting: false });
+  expect(view.count()).toBe("");
 
-  view.update(snap([terminal("t1", 1), terminal("t2", 2)], [request("r1", "t1", 60_000)]));
-  expect(view.head()).toEqual({ count: "2 terminals", waiting: true });
+  view.update(snap([terminal("t1", 1), terminal("t2", 2)]));
+  expect(view.count()).toBe("2 terminals");
 
   view.update(snap([terminal("t1", 1)]));
-  expect(view.head()).toEqual({ count: "1 terminal", waiting: false });
+  expect(view.count()).toBe("1 terminal");
+});
+
+it("marks its tab while a request waits", () => {
+  const { view } = build();
+  view.update(snap([terminal("t1", 1)], [request("r1", "t1", 60_000)]));
+  expect(view.waiting()).toBe(true);
+
+  view.update(snap([terminal("t1", 1)]));
+  expect(view.waiting()).toBe(false);
 });
 
 it("shows the oldest request, Show terminal only for another terminal, and answers it", () => {

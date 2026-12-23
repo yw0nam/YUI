@@ -115,15 +115,12 @@ export function createTerminalView(deps: {
       if (!terminals.some((term) => term.id === selected)) selected = terminals[0]?.id ?? null;
       render();
     },
-    head: () => ({
-      count:
-        terminals.length === 0
-          ? ""
-          : terminals.length === 1
-            ? t("terminal.count_one")
-            : t("terminal.count", { n: terminals.length }),
-      waiting: requests.length > 0,
-    }),
+    count() {
+      if (terminals.length === 0) return "";
+      if (terminals.length === 1) return t("terminal.count_one");
+      return t("terminal.count", { n: terminals.length });
+    },
+    waiting: () => requests.length > 0,
     hasSelection: () => selected !== null,
     focusList: list.focusSelected,
     focusRail: rail.focusSelected,
