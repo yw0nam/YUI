@@ -12,7 +12,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 - **Things to do.** Beside the text input, a short list starts Focus together, sets up a morning briefing, or sets a reminder 5 minutes before meetings; a one-time line in her speech bubble points to it ([Things to do](features.md), [#2725](https://github.com/yw0nam/YUI/issues/2725)).
 - **Briefings and meeting reminders by asking.** Ask her for a morning briefing or a reminder before each meeting in one sentence, and she sets it up with a trial and asks whether to keep it ([Everyday routines](capabilities.md#everyday-routines-and-local-help)).
 - **She looks away.** While she is angry or embarrassed, or keeps her distance from you, a cursor that stays near her face or upper body makes her turn her head away for a moment. The Playful reactions switch on Settings › Motion and desktop turns it off ([#2665](https://github.com/yw0nam/YUI/issues/2665)).
-- **A Focus ends in a break.** After 25 or 50 minutes she says so, a short break runs, and she asks whether to start another ([Features](features.md)).
+- **A Focus ends in a break.** After 25 or 50 minutes a short break runs, and she asks whether to start another ([Features](features.md)).
 
 ### Breaking changes
 
