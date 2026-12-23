@@ -2,7 +2,7 @@
 use super::store::{ActivityStatus, ActivityStore, Configure};
 use super::ActivityEntry;
 use std::sync::Arc;
-use tauri::{command, State};
+use tauri::{command, AppHandle, Emitter, State};
 
 /// Main alone sets the switch, pause and excluded apps; the first keychain access happens here.
 #[command(async)]
@@ -46,8 +46,16 @@ pub fn activity_search(
 }
 
 #[command(async)]
-pub fn activity_delete_since(store: State<'_, Arc<ActivityStore>>, ms: i64) -> Result<(), String> {
-    store.delete_since(ms)
+pub fn activity_delete_since(
+    app: AppHandle,
+    store: State<'_, Arc<ActivityStore>>,
+    ms: i64,
+) -> Result<(), String> {
+    store.delete_since(ms)?;
+    if let Err(error) = app.emit("activity-deleted", ()) {
+        log::warn!("activity_delete_event_failed error={error}");
+    }
+    Ok(())
 }
 
 #[command(async)]

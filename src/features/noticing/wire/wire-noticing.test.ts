@@ -217,14 +217,15 @@ describe("wireNoticing", () => {
     h.dispose();
   });
 
-
   it("changes the connection only when the current provider's address or key changes", async () => {
     const signals: AbortSignal[] = [];
     const decide = vi.fn((_input: unknown, signal?: AbortSignal) => {
       signals.push(signal!);
       return new Promise(() => {});
     });
-    const createDecisionClient = vi.fn(() => ({ decide } as unknown as Pick<DecisionClient, "decide">));
+    const createDecisionClient = vi.fn(
+      () => ({ decide }) as unknown as Pick<DecisionClient, "decide">,
+    );
     const h = setup({
       noticing: { enabled: true, accepted: { google: true, alibaba: false } },
       recent: [{ ts: T0, type: "app_change", app: "A", title: "Doc" }],
@@ -244,14 +245,15 @@ describe("wireNoticing", () => {
     h.dispose();
   });
 
-
   it("subscribes to the record's delete event and clears the source", async () => {
     const signals: AbortSignal[] = [];
     const decide = vi.fn((_input: unknown, signal?: AbortSignal) => {
       signals.push(signal!);
       return new Promise(() => {});
     });
-    const createDecisionClient = vi.fn(() => ({ decide } as unknown as Pick<DecisionClient, "decide">));
+    const createDecisionClient = vi.fn(
+      () => ({ decide }) as unknown as Pick<DecisionClient, "decide">,
+    );
     const h = setup({
       noticing: { enabled: true, accepted: { google: true, alibaba: false } },
       recent: [{ ts: T0, type: "app_change", app: "A", title: "Doc" }],

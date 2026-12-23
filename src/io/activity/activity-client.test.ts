@@ -80,9 +80,9 @@ describe("createActivityClient", () => {
   });
 
   it("listens for the delete event only in the desktop app and unsubscribes", async () => {
-    let handler: (() => void) | undefined;
+    let handler: ((e: { payload: unknown }) => void) | undefined;
     const unlisten = vi.fn();
-    const listen = vi.fn(async (_event: string, h: () => void) => {
+    const listen = vi.fn(async (_event: string, h: (e: { payload: unknown }) => void) => {
       handler = h;
       return unlisten;
     });
@@ -100,7 +100,7 @@ describe("createActivityClient", () => {
     const off = client.onDeleted(listener);
     await Promise.resolve();
     expect(listen).toHaveBeenCalledWith("activity-deleted", expect.any(Function));
-    handler!();
+    handler!({ payload: undefined });
     expect(listener).toHaveBeenCalledOnce();
     off();
     expect(unlisten).toHaveBeenCalledOnce();

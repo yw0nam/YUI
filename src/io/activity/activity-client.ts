@@ -1,10 +1,23 @@
-/** The activity record's commands as the webview calls them: its status, and deleting from a time on. */
+/** The activity record's commands and delete event for the webview: status, configure, recent, similar and deleting from a time on. */
 
 import { invoke } from "@tauri-apps/api/core";
 import { createLogger } from "../../logger";
 import { isTauri } from "../../tauri-env";
 
 const log = createLogger("activity-client");
+
+type ActivityListen = (
+  event: string,
+  handler: (e: { payload: unknown }) => void,
+) => Promise<() => void>;
+
+async function defaultListen(
+  event: string,
+  handler: (e: { payload: unknown }) => void,
+): Promise<() => void> {
+  const { listen } = await import("@tauri-apps/api/event");
+  return listen(event, handler);
+}
 
 /** The record's state as the shell reports it. */
 export interface ActivityStatus {
@@ -51,8 +64,12 @@ const OFF: ActivityStatus = {
 };
 
 export function createActivityClient(
-  deps: { isTauri: () => boolean; invoke: typeof invoke } = { isTauri, invoke },
+  deps: { isTauri: () => boolean; invoke: typeof invoke; listen?: ActivityListen } = {
+    isTauri,
+    invoke,
+  },
 ): ActivityClient {
+  const listen = deps.listen ?? defaultListen;
   return {
     async status() {
       if (!deps.isTauri()) return OFF;
@@ -94,8 +111,21 @@ export function createActivityClient(
       if (!deps.isTauri()) return;
       await deps.invoke("activity_delete_since", { ms });
     },
-    onDeleted(_listener) {
-      return () => {};
+    onDeleted(listener) {
+      if (!deps.isTauri()) return () => {};
+      let unlisten: (() => void) | undefined;
+      let disposed = false;
+      void listen("activity-deleted", () => listener())
+        .then((fn) => {
+          if (disposed) fn();
+          else unlisten = fn;
+        })
+        .catch((err) => log.warn("delete_listen_failed", { error: String(err) }));
+      return () => {
+        disposed = true;
+        unlisten?.();
+        unlisten = undefined;
+      };
     },
   };
 }

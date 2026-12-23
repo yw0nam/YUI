@@ -4,9 +4,9 @@ import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import { createIdleTickRunner, type IdleTick } from "../../../dispatcher/sources/idle-tick-runner";
 import type { ActivityEntry } from "../../../io/activity/activity-client";
 import {
+  DECISION_NONE,
   type DecisionAnswer,
   type DecisionDecideInput,
-  DECISION_NONE,
   type DecisionFailure,
   type DecisionQuestion,
 } from "../../../io/decision/decision-client";
@@ -18,8 +18,8 @@ import type {
   SpeakingReason,
   SpeakingReasonsSettings,
 } from "../../../settings/noticing/speaking-reasons-settings";
-import { buildDecisionState, localDay, RECENT_WINDOW_MINUTES } from "./decision-state";
 import { createNoticingHealth } from "./decision-health";
+import { buildDecisionState, localDay, RECENT_WINDOW_MINUTES } from "./decision-state";
 import {
   BREAK_DROP_MS,
   BREAK_IDLE_MS,
@@ -283,8 +283,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       const options: Record<string, string> = {};
       for (const row of rows) {
         const skips = row.skips.trim();
-        options[row.id] =
-          skips === "" ? row.applies : `${row.applies} Not when: ${row.skips}`;
+        options[row.id] = skips === "" ? row.applies : `${row.applies} Not when: ${row.skips}`;
       }
       const state = buildDecisionState({
         now: now(),
@@ -447,6 +446,11 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         if (row?.once === true) deps.spendReason?.(row.id);
       }
     },
-    activityDeleted(): void {},
+    activityDeleted(): void {
+      if (held) dropHeld("deleted");
+      clearWork();
+      currentWindow = null;
+      settle.reset();
+    },
   };
 }
