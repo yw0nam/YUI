@@ -188,15 +188,13 @@ describe("createQuickControls — settings layout", () => {
 
     const details = Array.from(qc.el.querySelectorAll("details")).map((d) => [
       d.closest(".yui-tabpanel")?.id,
-      d.classList.contains("yui-fold")
-        ? "fold"
-        : d.classList.contains("yui-tabadvanced__fold")
-          ? "advanced"
-          : d.classList.contains("yui-more")
-            ? "more"
-            : d.parentElement?.classList.contains("yui-disclosure-row")
-              ? "row"
-              : "",
+      d.classList.contains("yui-tabadvanced__fold")
+        ? "advanced"
+        : d.classList.contains("yui-more")
+          ? "more"
+          : d.parentElement?.classList.contains("yui-disclosure-row")
+            ? "row"
+            : "",
     ]);
     expect(details).toEqual([
       ["yui-panel-talk", "row"],
@@ -404,17 +402,17 @@ describe("createQuickControls — Reactions tab layout", () => {
     return { qc, panel: qc.el.querySelector<HTMLElement>("#yui-panel-talk")! };
   }
 
-  it("dims a source's fold while its switch is off and keeps the switch live", () => {
+  it("marks a source's row off while its switch is off and keeps the switch live", () => {
     const { qc, panel } = buildProactiveQc();
     const toggle = panel.querySelector<HTMLButtonElement>(".yui-screen-switch")!;
-    const fold = toggle.closest(".yui-group")?.querySelector(":scope > details");
-    expect(fold?.classList.contains("yui-fold--off")).toBe(false);
+    const row = toggle.closest(".yui-disclosure-row")!;
+    expect(row.hasAttribute("data-off")).toBe(false);
 
     act(() => toggle.click());
-    expect(fold?.classList.contains("yui-fold--off")).toBe(true);
+    expect(row.hasAttribute("data-off")).toBe(true);
 
     act(() => toggle.click());
-    expect(fold?.classList.contains("yui-fold--off")).toBe(false);
+    expect(row.hasAttribute("data-off")).toBe(false);
     qc.dispose();
   });
 

@@ -8,4 +8,4 @@ At rest the row is at least 3rem tall with the padding of a `Row`, so both stand
 
 Open, the fields stand under a Hairline on the group fill mixed with 40% Soft, 0.625rem further in, split by Hairlines; they show at once. Hover takes the Hover fill, and keyboard focus draws a 2px Accent outline inside the row, both following the group's corners at its ends.
 
-The switch is named by the row's name and turns without opening or closing the row; a press beside its track does nothing. A disabled switch dims and the row still opens; the value or a line in the fields says why it is held.
+The switch is named by the row's name and turns without opening or closing the row; a press beside its track does nothing. While it is off the fields stand at half opacity and stay editable; a plugin's row keeps them full, since an installed plugin is updated and removed while off. A disabled switch dims and the row still opens; the value or a line in the fields says why it is held.

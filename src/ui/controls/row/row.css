@@ -24,8 +24,7 @@
 
 .yui-row__label,
 .yui-input-row__label,
-.yui-gain__label,
-.yui-session__action-label {
+.yui-gain__label {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -35,8 +34,7 @@
 }
 
 .yui-row__sub,
-.yui-gain__sub,
-.yui-session__action-sub {
+.yui-gain__sub {
   display: block;
   margin-top: 0.125rem;
   font-size: var(--yui-fs-sub);

@@ -356,7 +356,7 @@ export function renderPage<P extends { view(): ReactNode }>(
   });
 }
 
-/** The Voice page's Voice server deps with fresh stores: nothing set, no voice step. */
+/** The Voice tab's Voice server deps with fresh stores: nothing set, no voice step. */
 export function voiceServerDeps() {
   return {
     endpointsSettings: createEndpointsSettings(),

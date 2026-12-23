@@ -33,8 +33,7 @@ const shown = (el: Element, panel: Element): boolean => {
 
 function rowText(row: Element, panel: Element): string {
   if (row.matches("summary")) {
-    const title = row.querySelector(".yui-fold__title") ?? row;
-    return shown(title, panel) ? (title.textContent ?? "").toLocaleLowerCase() : "";
+    return shown(row, panel) ? (row.textContent ?? "").toLocaleLowerCase() : "";
   }
   const note = row.matches(".yui-sec__head") ? row.nextElementSibling : null;
   const parts = [

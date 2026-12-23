@@ -537,6 +537,11 @@
   }
 }
 
+/* A plugin that is off is still read, updated and removed here. */
+.yui-disclosure-row.yui-plg-row[data-off] > details > .yui-disclosure-row__body > * {
+  opacity: 1;
+}
+
 /* A keyed block fades in on the render it first appears in. */
 .yui-keyed-enter {
   animation: yui-keyed-enter var(--yui-dur) var(--yui-ease) both;
