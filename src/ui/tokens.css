@@ -60,6 +60,21 @@
   --yui-heart-empty: oklch(0.5 0.01 70 / 0.45);
   --yui-heart-gloss: oklch(0.99 0.01 80 / 0.85);
   --yui-heart-glow: oklch(0.72 0.17 12 / 0.75);
+  /* The sticker icons: the art reads the same in both themes, its outline and shadow follow the theme */
+  --yui-icon-rose: oklch(0.709 0.16 8);
+  --yui-icon-blush: oklch(0.872 0.072 4);
+  --yui-icon-peach: oklch(0.835 0.103 52);
+  --yui-icon-butter: oklch(0.887 0.132 87);
+  --yui-icon-mint: oklch(0.837 0.085 171);
+  --yui-icon-sky: oklch(0.817 0.082 240);
+  --yui-icon-lilac: oklch(0.777 0.102 297);
+  --yui-icon-cream: oklch(0.975 0.018 70);
+  --yui-icon-plum: oklch(0.504 0.064 305);
+  --yui-icon-ember: oklch(0.697 0.158 38);
+  --yui-icon-sun: oklch(0.776 0.148 78);
+  --yui-icon-line: oklch(0.391 0.05 356);
+  --yui-icon-outline: oklch(0.99 0.005 85);
+  --yui-icon-shadow: drop-shadow(0 0.6px 0.9px oklch(0.391 0.05 356 / 0.42));
   --yui-float: 0 10px 30px oklch(0.27 0.06 3 / 0.22);
   /* The speech bubble's cloud frame: its Plate, its rose line, the puffs' opaque fill, and the float traced along the outline */
   --yui-cloud-plate: oklch(0.988 0.007 53 / 0.95);
@@ -218,6 +233,21 @@
   --yui-heart-empty: oklch(0.97 0.01 80 / 0.35);
   --yui-heart-gloss: oklch(0.99 0.01 80 / 0.85);
   --yui-heart-glow: oklch(0.72 0.17 12 / 0.75);
+  /* The sticker icons: the art reads the same in both themes, its outline and shadow follow the theme */
+  --yui-icon-rose: oklch(0.709 0.16 8);
+  --yui-icon-blush: oklch(0.872 0.072 4);
+  --yui-icon-peach: oklch(0.835 0.103 52);
+  --yui-icon-butter: oklch(0.887 0.132 87);
+  --yui-icon-mint: oklch(0.837 0.085 171);
+  --yui-icon-sky: oklch(0.817 0.082 240);
+  --yui-icon-lilac: oklch(0.777 0.102 297);
+  --yui-icon-cream: oklch(0.975 0.018 70);
+  --yui-icon-plum: oklch(0.504 0.064 305);
+  --yui-icon-ember: oklch(0.697 0.158 38);
+  --yui-icon-sun: oklch(0.776 0.148 78);
+  --yui-icon-line: oklch(0.391 0.05 356);
+  --yui-icon-outline: oklch(0.9 0.015 80);
+  --yui-icon-shadow: none;
   --yui-float: 0 8px 32px oklch(0.12 0.03 303 / 0.4);
   --yui-cloud-plate: oklch(0.278 0.042 305 / 0.95);
   --yui-cloud-puff: oklch(0.278 0.042 305);

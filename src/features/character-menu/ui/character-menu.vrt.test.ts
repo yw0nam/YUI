@@ -82,3 +82,11 @@ it.each([
 
   expect([breakFits, whole(), column().offsetWidth <= room + 8]).toEqual([true, true, true]);
 });
+
+it("draws a list pill's chevron smaller than its icon", async () => {
+  setLocale("en");
+  const { mount } = await openMenu({});
+  const pill = mount.querySelector('[data-id="pace"]')!;
+  const width = (sel: string) => getComputedStyle(pill.querySelector(sel)!).width;
+  expect([width("[data-icon]"), width(".yui-cmenu__chev")]).toEqual(["24px", "12px"]);
+});

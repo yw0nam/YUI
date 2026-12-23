@@ -4,26 +4,26 @@ import "./terminal-meta.css";
 import type { AccessRequest, Terminal } from "../../../../contract";
 import type { PresetEntry } from "../../../../settings/preset/active-preset";
 import { avatarEl } from "../../../../ui/avatar/avatar";
-import { TERMINAL_GLYPH } from "../../../../ui/glyph/threads-glyphs";
+import { glyph, PLUS_PATHS } from "../../../../ui/glyph/glyph-markup";
+import { iconMarkup } from "../../../../ui/glyph/icon/icon-markup";
 import { t } from "../../../../ui/i18n";
 
 /** A preset's stored entry, or one named by its id. */
 export type PresetLookup = (id: string) => PresetEntry;
 
-export const PLUS_SVG =
-  '<svg class="yui-threads-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+export const PLUS_SVG = glyph(PLUS_PATHS);
 
 export interface StateWord {
   text: string;
   tone: "" | "is-input-required" | "is-exited";
 }
 
-/** The terminal glyph for the user's terminal, the opening preset's face otherwise. */
+/** The terminal icon for the user's terminal, the opening preset's face otherwise. */
 export function ownerMark(terminal: Terminal, preset: PresetLookup, sizePx: number): HTMLElement {
   if (terminal.owner.kind === "preset") return avatarEl(preset(terminal.owner.presetId), sizePx);
   const el = document.createElement("span");
   el.className = "yui-terminal-glyph";
-  el.innerHTML = TERMINAL_GLYPH;
+  el.innerHTML = iconMarkup("term", 20);
   return el;
 }
 

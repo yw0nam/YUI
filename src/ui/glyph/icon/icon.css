@@ -1,0 +1,52 @@
+/* The sticker icons. The art names its own colours in attributes, which any rule here outranks. */
+.yui-icon {
+  display: block;
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke: var(--yui-icon-line);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: var(--yui-icon-shadow);
+}
+
+/* ── Outline — the art drawn once more behind itself, wider and in one light colour ── */
+.yui-icon__outline * {
+  stroke: var(--yui-icon-outline);
+  stroke-width: 6;
+}
+
+/* An open line stays unfilled, or its ends would close into a blob. */
+.yui-icon__outline [fill]:not([fill="none"]) {
+  fill: var(--yui-icon-outline);
+}
+
+.yui-icon__outline [stroke-width="5.4"] {
+  stroke-width: 10;
+}
+
+/* Forced colours: a line drawing, with the small solid marks (eyes, hearts, dots) filled. */
+@media (forced-colors: active) {
+  .yui-icon {
+    filter: none;
+  }
+
+  .yui-icon__outline {
+    display: none;
+  }
+
+  .yui-icon,
+  .yui-icon [stroke] {
+    stroke: CanvasText;
+  }
+
+  .yui-icon [fill] {
+    fill: Canvas;
+  }
+
+  .yui-icon [stroke="none"] {
+    fill: CanvasText;
+    stroke: none;
+  }
+}

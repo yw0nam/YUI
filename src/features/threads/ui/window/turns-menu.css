@@ -34,12 +34,6 @@
   background: var(--yui-hover);
 }
 
-.yui-threads__turns-button .yui-threads-glyph {
-  flex: none;
-  width: 15px;
-  height: 15px;
-}
-
 .yui-threads__turns-label {
   overflow: hidden;
   white-space: nowrap;

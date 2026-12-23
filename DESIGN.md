@@ -303,6 +303,7 @@ Flat by default. Depth comes from a single soft ambient shadow on the one floati
 - **Float** (`--yui-float`): the single ambient layer under every floating surface. Dawn `box-shadow: 0 10px 30px oklch(0.27 0.06 3 / 0.22)`, Hearth `box-shadow: 0 8px 32px oklch(0.12 0.03 303 / 0.4)`. No neon glow, no hard drop shadow.
 - **Cloud shadow** (`--yui-cloud-shadow`): the Float above traced along the speech bubble's cloud outline as a `drop-shadow` filter, since a box shadow cannot follow a puffed path. Dawn `drop-shadow(0 8px 14px oklch(0.27 0.06 3 / 0.2))`, Hearth `drop-shadow(0 8px 16px oklch(0.12 0.03 303 / 0.45))`.
 - **Text Shadow** (`--yui-text-shadow`): exists in Hearth only, `text-shadow: 0 1px 2px oklch(0.1 0.02 303 / 0.55)`, and is `none` in Dawn. The unified chat window and the boot-failure notice wear it. The speech bubble, the text input, the name plate, the status label and the delegation chip take their contrast from the Surface, Plate, or Cloud plate alone.
+- **Icon shadow** (`--yui-icon-shadow`): exists in Dawn only, `drop-shadow(0 0.6px 0.9px oklch(0.391 0.05 356 / 0.42))` under a sticker icon, where its light outline meets a light ground, and is `none` in Hearth.
 
 ### Named Rules
 **The Float Rule.** A surface floats with exactly one soft ambient shadow. Multiple shadows, hard drop shadows, and neon glows are forbidden.
@@ -368,7 +369,7 @@ A frameless, transparent, always-on-top window (`unified-window.css`) holding on
 
 ### Status label
 
-One label at the top edge of the character window (`chips/status-label.css`) carries the tells above the character as small icons with no words at rest: Allow all commands, screen watch, screen capture, voice input, the running tool (drawn only while tool panels do not show), Rest/Focus/Break/Quiet, Click-through, failure notices and a neutral notice for a backend on another release, in Text dim and never Danger. Hovering or focusing an icon reveals its detail and action in place (one segment at a time), and clicking reveals it for any segment without its own click action; every icon button carries an accessible name and native `title`.
+One label at the top edge of the character window (`chips/status-label.css`) carries the tells above the character as small icons with no words at rest: Allow all commands, screen watch, screen capture, voice input, the running tool (drawn only while tool panels do not show), Rest/Focus/Break/Quiet, Click-through, failure notices and a neutral notice for a backend on another release. Each icon keeps its drawing's colours in every state. Hovering or focusing an icon reveals its detail and action in place (one segment at a time), and clicking reveals it for any segment without its own click action; every icon button carries an accessible name and native `title`.
 
 - **Spec:** [`docs/agent-guide/design/status-label.md`](docs/agent-guide/design/status-label.md)
 - **Surface:** `src/ui/chips`
@@ -592,7 +593,14 @@ When her attitude toward the user crosses into another attitude, her pet window 
 ### Named Rules
 **The One-Pulse Rule.** Of the status dots in the character window, only the status label's dot pulses, and an urgent signal chip's dot while that chip shows, or the chip column's "+N" button's while it holds an urgent group: the signal needs the user now. The capture point and the delegation chip's dot hold still, and their state reads from colour and label. The Threads chip never pulses; it wiggles once when a Thread or a request starts waiting. While do-not-disturb is on, those urgent dots hold still as well.
 
-**The Two-Stroke Rule.** Inline line icons draw at stroke 1.5 when rendered at 0.9rem or larger and at stroke 2 below that, so a 24-viewBox glyph keeps its weight down at 12px.
+**The Two-Stroke Rule.** Inline line icons draw at stroke 1.5 when rendered at 0.9rem or larger and at stroke 2 below that, so a 24-viewBox glyph keeps its weight down at 12px. A line glyph names an operation of a control: close, send, copy, search, a chevron.
+
+**The Sticker Icon Rule.** An icon that stands for a thing (a page, a mode, a state, a source) is a filled sticker from one module, `src/ui/glyph/icon/`: `<Icon>` in JSX, `iconMarkup` in a string. Corners, joins and line ends are round.
+- **One meaning.** A name stands for one thing on every surface, and a new meaning takes a new drawing. The icon is decoration: the text or `aria-label` beside it names it.
+- **Drawing.** A 32 grid, a 1.8 line in `--yui-icon-line` and the eleven colours `--yui-icon-rose` to `--yui-icon-sun`, the same in both themes. These colours belong to the drawing, so the Rose Fill Rule does not count them.
+- **Outline.** The art stands on itself drawn wider in `--yui-icon-outline`, light in both themes: it holds 3:1 on Hearth's dark grounds, and the dark line holds 3:1 on it. An open line's outline has no fill. Under forced colours the outline goes and the icon is a line drawing.
+- **Size.** Whole px: 18 at the least, 20 by default, 24 in the Character menu. The icon keeps its size when the text size changes. A place under 18px takes a line glyph.
+- **State.** No state recolours an icon. Hover, selected, on and disabled show on the host's fill, edge or text, or as a second drawing (`mic-off`), and every state has a cue that is not colour. A disabled host fades with its one opacity or turns the icon grey, never both.
 
 ## 6. Do's and Don'ts
 

@@ -67,6 +67,39 @@ describe("createQuickControls — tab rail", () => {
     return qc.el.querySelector<HTMLElement>(`#${tab.getAttribute("aria-controls")}`)!;
   }
 
+  it("draws each rail tab's sticker icon", () => {
+    const { host, manage } = fakePlugins();
+    const qc = buildQc({
+      transcript: createChatHistoryStore(),
+      plugins: { host, manage },
+      openOnConnection: true,
+    });
+
+    expect(
+      Object.fromEntries(
+        tabs(qc).map((tab) => [
+          tab.id.replace("yui-tab-", ""),
+          tab.querySelector("[data-icon]")?.getAttribute("data-icon"),
+        ]),
+      ),
+    ).toEqual({
+      conn: "conn",
+      voice: "voice",
+      persona: "persona",
+      body: "char",
+      hist: "history",
+      together: "people",
+      listening: "mic",
+      perms: "shield",
+      plugins: "plugin",
+      react: "proactive",
+      motion: "move",
+      general: "general",
+    });
+
+    qc.dispose();
+  });
+
   it("renders the character's pages, then every character's pages, each wired to its panel", () => {
     const qc = buildQc();
     qc.open();

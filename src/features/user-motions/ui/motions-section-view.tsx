@@ -10,12 +10,8 @@ import {
 import type { UserMotionClip } from "../../../settings/avatar/motions/user-motions";
 import { Button } from "../../../ui/controls/button/button";
 import { Glyph } from "../../../ui/glyph/glyph";
-import {
-  BOLD_ICON_ATTRS,
-  CROSS_PATHS,
-  PLUS_PATHS,
-  WARN_PATHS,
-} from "../../../ui/glyph/glyph-markup";
+import { BOLD_ICON_ATTRS, CROSS_PATHS, PLUS_PATHS } from "../../../ui/glyph/glyph-markup";
+import { Icon } from "../../../ui/glyph/icon/icon";
 import { t } from "../../../ui/i18n";
 import { useNotify } from "../../../ui/use-snapshot/use-notify";
 import { CustomMotionRow } from "./custom-motion-row";
@@ -187,7 +183,7 @@ export function MotionsSection({
           {footerErrors.length > 0 && (
             <div className="yui-motions__import-error" role="alert">
               <span className="yui-motions__import-error-icon">
-                <Glyph attrs={BOLD_ICON_ATTRS} paths={WARN_PATHS} />
+                <Icon name="warn" size={18} />
               </span>
               <span className="yui-motions__import-error-text">{footerErrors.join("; ")}</span>
               <Button

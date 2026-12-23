@@ -21,13 +21,6 @@
     transform var(--yui-dur-fast) var(--yui-ease);
 }
 
-.yui-tab svg {
-  width: 1.0625rem;
-  height: 1.0625rem;
-  flex: none;
-  color: var(--yui-text-mute);
-}
-
 .yui-tab__label {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -47,10 +40,6 @@
   background: var(--yui-selected);
   color: var(--yui-text);
   font-weight: 600;
-}
-
-.yui-tab[aria-selected="true"] svg {
-  color: var(--yui-text);
 }
 
 .yui-tab:focus-visible {

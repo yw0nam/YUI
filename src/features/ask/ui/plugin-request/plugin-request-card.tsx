@@ -16,38 +16,10 @@ import { copyText } from "../../../../ui/copy-text/copy-text";
 import { useSecondsLeft } from "../../../../ui/countdown/use-seconds-left";
 import { Glyph } from "../../../../ui/glyph/glyph";
 import { CHECK_PATHS, GLYPH_ATTRS } from "../../../../ui/glyph/glyph-markup";
+import { Icon } from "../../../../ui/glyph/icon/icon";
 import { t } from "../../../../ui/i18n";
 import { useScrollFade } from "../../../../ui/scroll-fade/use-scroll-fade";
 import { PluginFacts } from "./plugin-facts";
-
-// The risk line's terminal and each key label's key, inline at 15px and 13px.
-const RISK_SVG = (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <rect x="3" y="4" width="18" height="13" rx="2" />
-    <path d="M8 21h8M7 9l3 2-3 2M12 13h4" />
-  </svg>
-);
-const KEY_SVG = (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    aria-hidden="true"
-  >
-    <circle cx="7.5" cy="15.5" r="4.5" />
-    <path d="M10.7 12.3 20 3M16 7l3 3" />
-  </svg>
-);
 
 /** The request's title for the Ask window's head. */
 export const pluginRequestTitle = (frame: PluginRequestFrame): string =>
@@ -146,7 +118,7 @@ function SecretField({
   return (
     <label className="yui-plugin-card__secret">
       <span className="yui-plugin-card__key">
-        {KEY_SVG}
+        <Icon name="key" size={18} />
         {secret.name}
         {secret.saved && <em>{t("plugin_request.saved")}</em>}
       </span>
@@ -220,7 +192,7 @@ function PluginForm({
       {frame.kind !== "remove" && (
         <div ref={fixed} className={fixedFade.className} onScroll={onScroll}>
           <p className="yui-plugin-card__risk">
-            {RISK_SVG}
+            <Icon name="term" size={18} />
             <span>{t("plugin_request.risk")}</span>
           </p>
           {secrets.length > 0 && (

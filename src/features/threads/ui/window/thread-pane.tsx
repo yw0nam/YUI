@@ -5,7 +5,7 @@ import { type RefObject, useLayoutEffect, useRef, useSyncExternalStore } from "r
 import type { AttachedThread, Thread, ThreadEntry } from "../../../../contract";
 import { isWaiting } from "../../../../io/threads/threads-waiting";
 import { Glyph } from "../../../../ui/glyph/glyph";
-import { CHECK_PATHS, GLYPH_ATTRS } from "../../../../ui/glyph/threads-glyphs";
+import { CHECK_PATHS, GLYPH_ATTRS } from "../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../ui/i18n";
 import { entryMarkdown } from "../../../../ui/markdown/entry-markdown";
 import { RefMount } from "../../../../ui/ref-mount";

@@ -9,6 +9,7 @@ import type { Ref, RefObject } from "react";
 import { isCharacterPage, type SettingsPage } from "../../../settings/panels/settings-pages";
 import { Tab, TabPanel, type TabsHandle, TabsRoot, useTabs } from "../../../ui/controls/tabs";
 import { Tip, TooltipHost, type TooltipHostHandle } from "../../../ui/controls/tooltip";
+import { Icon } from "../../../ui/glyph/icon/icon";
 import { t } from "../../../ui/i18n";
 import { RenderBoundary } from "../../../ui/react-root/render-boundary";
 import { TAB_ICONS } from "./glyphs";
@@ -86,7 +87,7 @@ export function SettingsPanel({
               ...(i === 0 ? [group("character")] : id === firstApp ? [group("app")] : []),
               <Tip key={id} text={t(id === "react" ? "tabs.react_hint" : `tabs.${id}`)}>
                 <Tab value={id} className="yui-tab" aria-label={t(`tabs.${id}`)}>
-                  {TAB_ICONS[id]}
+                  <Icon name={TAB_ICONS[id]} />
                   <span className="yui-tab__label">{t(`tabs.${id}`)}</span>
                 </Tab>
               </Tip>,

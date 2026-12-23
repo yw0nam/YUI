@@ -134,6 +134,47 @@ describe("createPluginsPage", () => {
     expect(within(page.el).queryByRole("button", { name: "Install weather" })).toBeNull();
   });
 
+  it("draws each source's badge and its consent warning as sticker icons", async () => {
+    const fresh = (id: string, source: PluginHostPlugin["source"]) =>
+      plugin({ id, source, enabled: false, consented: false });
+    const { page } = mountPage({
+      revision: 1,
+      plugins: [
+        plugin({ id: "official-one", source: "official" }),
+        fresh("community-one", "community"),
+        fresh("local-one", "local"),
+        plugin({ id: "agent-one", source: "agent", addedBy: "nobody" }),
+      ],
+    });
+    await enter(page);
+
+    const iconOf = (el: Element | null | undefined) =>
+      el?.querySelector("[data-icon]")?.getAttribute("data-icon");
+    expect(
+      Object.fromEntries(
+        ["official-one", "community-one", "local-one", "agent-one"].map((id) => [
+          id,
+          iconOf(group(page.el, id).querySelector(".yui-plg-badge")),
+        ]),
+      ),
+    ).toEqual({
+      "official-one": "seal",
+      "community-one": "people",
+      "local-one": "folder",
+      "agent-one": "agent",
+    });
+
+    for (const id of ["community-one", "local-one"]) {
+      act(() => {
+        fireEvent.click(within(group(page.el, id)).getByRole("switch", { name: `Turn on ${id}` }));
+      });
+    }
+    const warningsOf = (id: string) =>
+      [...group(page.el, id).querySelectorAll(".yui-plg-consent .yui-plg-warn")].map(iconOf);
+    expect(warningsOf("community-one")).toEqual(["shield", "warn"]);
+    expect(warningsOf("local-one")).toEqual(["shield", "folder"]);
+  });
+
   it("asks consent with the launch command, then lists the declared tools once started", async () => {
     const fresh = plugin({
       id: "calendar-ics",
