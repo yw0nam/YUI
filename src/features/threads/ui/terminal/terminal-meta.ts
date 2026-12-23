@@ -39,42 +39,32 @@ export function ownerLine(terminal: Terminal, preset: PresetLookup): HTMLElement
   return el;
 }
 
-/** A row's state: a waiting request first, then an exit, then who holds access. */
+/** A row's state: a waiting request first, then an exit, then who holds access; null for a running shell. */
 export function rowState(
   terminal: Terminal,
   requests: AccessRequest[],
   preset: PresetLookup,
-): StateWord {
+): StateWord | null {
   if (requests.some((r) => r.terminalId === terminal.id))
     return { text: t("terminal.state_asks"), tone: "is-input-required" };
   if (terminal.exitCode !== null) return { text: t("terminal.state_exited"), tone: "is-exited" };
   if (terminal.access)
     return { text: t("terminal.state_access", { name: preset(terminal.access).name }), tone: "" };
-  return { text: t("terminal.state_running"), tone: "" };
+  return null;
 }
 
-/** The pane head's state: the shell's own, since the card and the access line speak for the rest. */
-export function paneState(terminal: Terminal): StateWord {
-  return terminal.exitCode !== null
-    ? { text: t("terminal.state_exited"), tone: "is-exited" }
-    : { text: t("terminal.state_running"), tone: "" };
+/** The pane head's state: the shell's own exit, since the card and the access line speak for the rest. */
+export function paneState(terminal: Terminal): StateWord | null {
+  return terminal.exitCode === null
+    ? null
+    : { text: t("terminal.state_exited"), tone: "is-exited" };
 }
 
-/** The title in `heading` with the terminal's id after it, the name agents use for it. */
-export function titleLine(terminal: Terminal, heading: HTMLElement): HTMLElement {
-  const el = document.createElement("span");
-  el.className = "yui-terminal-title";
-  heading.textContent = terminal.title;
-  const id = document.createElement("span");
-  id.className = "yui-terminal-id";
-  id.textContent = terminal.id;
-  el.append(heading, id);
-  return el;
-}
-
-export function stateWord(state: StateWord): HTMLElement {
+/** The state's element, or none for a state that goes unsaid. */
+export function stateWord(state: StateWord | null): HTMLElement[] {
+  if (!state) return [];
   const el = document.createElement("span");
   el.className = `yui-threads-state ${state.tone}`.trim();
   el.textContent = state.text;
-  return el;
+  return [el];
 }

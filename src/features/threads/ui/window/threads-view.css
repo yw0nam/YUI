@@ -97,81 +97,27 @@
 }
 
 .yui-threads__head h1 {
-  margin: 0;
+  margin: 0 auto 0 0;
   font-size: var(--yui-fs-title);
   font-weight: 600;
 }
 
-.yui-threads__count {
-  flex: 1;
-  color: var(--yui-text-dim);
-  font-size: var(--yui-fs-sub);
-}
-
+/* The head's round buttons reach 6px further: a 44px hit area. */
 .yui-threads__toggle,
 .yui-threads__close {
   position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--yui-radius-pill);
-  background: none;
-  color: var(--yui-text-dim);
-  cursor: pointer;
 }
 
-.yui-threads__toggle {
-  border-radius: var(--yui-radius-control);
-}
-
-.yui-threads__toggle[aria-expanded="true"],
-.yui-threads__toggle:hover,
-.yui-threads__close:hover {
-  color: var(--yui-text);
-}
-
-.yui-threads__toggle:hover,
-.yui-threads__close:hover {
-  background: var(--yui-hover);
-}
-
-/* The 36px buttons reach 4px further: a 44px hit area. */
 .yui-threads__toggle::before,
 .yui-threads__close::before {
   content: "";
   position: absolute;
-  inset: -4px;
+  inset: -6px;
 }
 
-.yui-threads__toggle:active,
-.yui-threads__close:active {
-  background: var(--yui-selected);
-}
-
-/* The window's outlined button; each use sets its own size and ink. */
-.yui-threads-button {
-  box-sizing: border-box;
-  border: 1px solid var(--yui-edge-strong);
-  border-radius: var(--yui-radius-control);
-  background: none;
-  font: inherit;
-  cursor: pointer;
-  transition:
-    background var(--yui-dur-fast) var(--yui-ease),
-    transform var(--yui-dur-fast) var(--yui-ease);
-}
-
-.yui-threads-button:hover {
-  background: var(--yui-hover);
-}
-
-.yui-threads-button:active:not(:disabled) {
-  background: var(--yui-selected);
-  transform: scale(0.97);
+.yui-threads__toggle[aria-expanded="true"] {
+  background: var(--yui-soft);
+  color: var(--yui-text);
 }
 
 .yui-threads :focus-visible {
@@ -185,11 +131,6 @@
   outline: 2px solid var(--yui-accent-ink);
   outline-offset: 2px;
   box-shadow: none;
-}
-
-.yui-threads__close svg {
-  width: 14px;
-  height: 14px;
 }
 
 .yui-threads-glyph {
@@ -310,18 +251,9 @@
   .yui-threads__panes > .yui-threads-list {
     animation: none !important;
   }
-
-  .yui-threads-button:active:not(:disabled) {
-    transform: none;
-  }
 }
 
 .yui-threads ::selection {
   background: var(--yui-accent-faint);
   color: var(--yui-text);
-}
-
-/* The × closes the static head that has no count. */
-.yui-threads__head > .yui-threads__close {
-  margin-left: auto;
 }

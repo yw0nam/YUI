@@ -3,6 +3,7 @@
 
 import { within } from "@testing-library/dom";
 import { act, fireEvent } from "@testing-library/react";
+import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { LocalAccessRequestFrame } from "../../../../contract";
@@ -33,10 +34,29 @@ function frame(over: Partial<LocalAccessRequestFrame> = {}): LocalAccessRequestF
   };
 }
 
+/** The card with the warning's state its window owns. */
+function Card({
+  frame,
+  answer,
+}: {
+  frame: LocalAccessRequestFrame;
+  answer: LocalAccessAnswerPort;
+}) {
+  const [warning, setWarning] = useState(false);
+  return (
+    <LocalAccessRequestCard
+      frame={frame}
+      answer={answer}
+      warning={warning}
+      onWarning={setWarning}
+    />
+  );
+}
+
 function renderCard(f: LocalAccessRequestFrame = frame(), answer: LocalAccessAnswerPort = vi.fn()) {
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
-  act(() => root.render(<LocalAccessRequestCard frame={f} answer={answer} />));
+  act(() => root.render(<Card frame={f} answer={answer} />));
   const handle = {
     unmount() {
       act(() => root.unmount());
@@ -57,14 +77,39 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-it("weights the answers: Deny soft, Allow outline, and run-once and allow-session outline", () => {
-  const variant = (f: LocalAccessRequestFrame, name: string) =>
-    renderCard(f).view.getByRole<HTMLButtonElement>("button", { name }).dataset.variant;
-  expect([variant(frame(), "Deny"), variant(frame(), "Allow")]).toEqual(["soft", "outline"]);
-  expect([
-    variant(execFrame(), "Run once"),
-    variant(execFrame(), "Allow this command here for this session"),
-  ]).toEqual(["outline", "outline"]);
+it.each([
+  [
+    "folder",
+    frame(),
+    [
+      ["Deny", "soft"],
+      ["Allow", "outline"],
+      ["Add a note", "link"],
+    ],
+  ],
+  [
+    "command",
+    execFrame(),
+    [
+      ["Deny", "soft"],
+      ["Run once", "outline"],
+      ["Don't ask again for this command", "link"],
+      ["Add a note", "link"],
+      ["Allow every command until I quit…", "link"],
+    ],
+  ],
+])("puts Deny first and filled on a %s request, and fills nothing that allows", (_, f, expected) => {
+  const buttons = renderCard(f).view.getAllByRole<HTMLButtonElement>("button");
+  expect(buttons.map((b) => [b.textContent, b.dataset.variant])).toEqual(expected);
+});
+
+it.each([
+  ["en", "It can change or delete files outside this folder and use the network."],
+  ["ko", "이 폴더 밖의 파일을 바꾸거나 지울 수 있고, 네트워크를 쓸 수 있어요."],
+  ["ja", "このフォルダ外のファイルを変更・削除したり、ネットワークを使ったりできます。"],
+] as const)("says in %s that a command can delete files", (locale, line) => {
+  setLocale(locale);
+  expect(renderCard(execFrame()).host.textContent).toContain(line);
 });
 
 it("renders folder, target, scope, why and footer as plain text without code elements", () => {
@@ -80,7 +125,7 @@ it("renders folder, target, scope, why and footer as plain text without code ele
     path: pathEl?.textContent,
     target: targetEl?.textContent,
     hasCode: host.querySelector("code") !== null,
-    scope: host.querySelector(".yui-settings-card__change")?.textContent,
+    scope: host.querySelector(".yui-ask-card__risk")?.textContent,
     why: host.querySelector(".yui-settings-card__why")?.textContent,
     foot: host.querySelector(".yui-settings-card__shared")?.textContent,
   }).toEqual({
@@ -101,7 +146,7 @@ it("renders the Read & edit title and scope for a folder_write request", () => {
 
   expect({
     title: localAccessRequestTitle(f),
-    scope: host.querySelector(".yui-settings-card__change")?.textContent,
+    scope: host.querySelector(".yui-ask-card__risk")?.textContent,
   }).toEqual({
     title: "Yui wants to edit files",
     scope: "Read and edit files in this folder and its subfolders for this session",
@@ -240,38 +285,30 @@ function execFrame(over: Partial<LocalAccessRequestFrame> = {}): LocalAccessRequ
   });
 }
 
-it("renders command, cwd, risk, why, session scope note and no footer for an exec request", () => {
+it("reads a command request as its folder, the command, the risk and why, then the answers", () => {
   const f = execFrame();
-  const { host, view } = renderCard(f);
-  const card = host.querySelector("section");
+  const { host } = renderCard(f);
 
   expect({
     title: localAccessRequestTitle(f),
-    ariaLabel: card?.getAttribute("aria-label"),
-    command: host.querySelector("code.yui-local-card__command")?.textContent,
-    cwd: host.querySelector(".yui-local-card__cwd")?.textContent,
-    risk: host.querySelector(".yui-settings-card__change")?.textContent,
-    why: host.querySelector(".yui-settings-card__why")?.textContent,
-    scopeNote: host.querySelector(".yui-local-card__scope-note")?.textContent,
-    hasFooter: host.querySelector(".yui-settings-card__shared") !== null,
-    buttons: view.queryAllByRole("button").map((b) => b.textContent),
+    ariaLabel: host.querySelector("section")?.getAttribute("aria-label"),
+    text: host.textContent,
   }).toEqual({
     title: "Yui wants to run a command",
     ariaLabel: "Command request waiting for your answer",
-    command: "pnpm vitest run --project unit",
-    cwd: "in ~/Desktop/app",
-    risk: "This command runs with your account's permissions. It can change files outside this folder and use the network.",
-    why: "“Run the unit tests you asked about”",
-    scopeNote:
-      "Runs again without asking, only this exact command in this folder, until you quit YUI.",
-    hasFooter: false,
-    buttons: [
-      "Add a note",
+    text: [
+      "in ~/Desktop/app",
+      "pnpm vitest run --project unit",
+      "This command runs with your account's permissions. It can change or delete files outside this folder and use the network.",
+      "“Run the unit tests you asked about”",
+      "Sent only with Deny",
       "Deny",
       "Run once",
-      "Allow this command here for this session",
+      "Don't ask again for this command",
+      "Until you quit YUI, only this exact command in this folder",
+      "Add a note",
       "Allow every command until I quit…",
-    ],
+    ].join(""),
   });
 });
 
@@ -282,9 +319,7 @@ it("sends deny with the trimmed note once on an exec request and shows the Deny-
   expect(addNote).not.toBeNull();
 
   act(() => fireEvent.click(addNote!));
-  expect(host.querySelector(".yui-settings-card__hint")?.textContent).toBe(
-    "Sent only with Deny. Enter sends Deny, Shift+Enter starts a new line",
-  );
+  expect(host.querySelector(".yui-settings-card__hint")?.textContent).toBe("Sent only with Deny");
   const field = view.queryByRole<HTMLTextAreaElement>("textbox");
   expect(field).not.toBeNull();
   act(() => fireEvent.input(field!, { target: { value: "  Only the render tests, please  " } }));
@@ -301,7 +336,7 @@ it("sends deny with the trimmed note once on an exec request and shows the Deny-
 
 it.each([
   ["Run once", "once"],
-  ["Allow this command here for this session", "allow"],
+  ["Don't ask again for this command", "allow"],
 ] as const)("sends %s once without any typed note on an exec request", (label, decision) => {
   const answer = vi.fn<LocalAccessAnswerPort>(async () => {});
   const { view } = renderCard(execFrame({ request_id: "e2" }), answer);
@@ -361,15 +396,16 @@ it("swaps to the allow-all warning, focuses Cancel, returns on Cancel, and confi
   expect(openLink).not.toBeNull();
   act(() => void fireEvent.click(openLink!));
 
-  const dialog = view.queryByRole("alertdialog");
-  expect(dialog).not.toBeNull();
-  expect(host.textContent).toContain("Allow all commands for Yui?");
+  expect(view.queryByRole("alertdialog")?.getAttribute("aria-label")).toBe(
+    "Allow all commands for Yui?",
+  );
   expect(host.textContent).toContain(
     "Every command Yui runs will run without asking, in any folder, with your account's permissions, including deleting files or sending data over the network.",
   );
   expect(host.textContent).toContain(
-    "File tools still ask per folder, but a shell command can do anything your account can. Turn this off any time from the status label or Settings › Permissions.",
+    "File tools still ask per folder. Turn this off any time from the status label or Settings › Permissions.",
   );
+  expect(host.querySelector("[data-icon=warn]")).toBeNull();
   expect(host.textContent).not.toContain("Also runs now");
 
   const cancelBtn = view.queryByRole<HTMLButtonElement>("button", { name: "Cancel" });

@@ -65,6 +65,7 @@ function wired() {
   let state: TestState = { ...STATE };
   const restListeners = new Set<() => void>();
   const holdListeners = new Set<() => void>();
+  const choiceListeners = new Set<() => void>();
   const emitted: unknown[] = [];
   const focusWindow = vi.fn(async () => {});
   const readIds: string[] = [];
@@ -83,7 +84,7 @@ function wired() {
     settings: vi.fn(),
     body: vi.fn<(id: string) => void | Promise<void>>(),
     voice: vi.fn(),
-    pace: vi.fn(),
+    pace: vi.fn<(pace: string) => void>(),
     threads: vi.fn(),
     unified: vi.fn(),
     reset: vi.fn(),
@@ -119,6 +120,10 @@ function wired() {
       return () => restListeners.delete(cb);
     },
     subscribeAttitude: () => () => {},
+    subscribeChoices: (cb: () => void) => {
+      choiceListeners.add(cb);
+      return () => choiceListeners.delete(cb);
+    },
     subscribeHold: (cb: () => void) => {
       holdListeners.add(cb);
       return () => holdListeners.delete(cb);
@@ -141,6 +146,11 @@ function wired() {
   const holdChanged = () => {
     for (const cb of holdListeners) cb();
   };
+  /** A body, voice or base-pace store commits `next`. */
+  const choose = (next: Partial<TestState>) => {
+    state = { ...state, ...next };
+    for (const cb of choiceListeners) cb();
+  };
   const dispose = () => opener.dispose();
   return {
     locomotion,
@@ -152,6 +162,8 @@ function wired() {
     restChanged,
     holdChanged,
     holdListenerCount: () => holdListeners.size,
+    choose,
+    choiceListenerCount: () => choiceListeners.size,
     dispose,
     focusWindow,
     readIds,
@@ -266,6 +278,49 @@ it("runs a picked action and sends the state it left once the port settles", asy
     id: "main#1",
     state: { ...STATE, body: "natsume" },
   });
+});
+
+it("sends a body that commits after its pick has settled, a voice changed elsewhere and a picked pace, once each", async () => {
+  const { actions, emitted, rightClick, deliver, choose } = wired();
+  // The pace store reports the pick while the pick still runs.
+  actions.pace.mockImplementation((pace) => choose({ pace: pace as never }));
+  rightClick();
+  await vi.waitFor(() => expect(emitted).toHaveLength(1));
+  deliver({ type: "shown", id: "main#1" });
+  deliver({ type: "action", id: "main#1", action: "body", value: "natsume" });
+  await vi.waitFor(() => expect(emitted).toHaveLength(3));
+
+  choose({ body: "natsume" });
+  choose({ voice: "v2" });
+  deliver({ type: "action", id: "main#1", action: "pace", value: "high" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  const sent = emitted.slice(3) as { type: string; state: typeof STATE }[];
+  expect(sent.map((m) => [m.type, m.state.body, m.state.voice, m.state.pace])).toEqual([
+    ["state", "natsume", "", "normal"],
+    ["state", "natsume", "v2", "normal"],
+    ["state", "natsume", "v2", "high"],
+  ]);
+});
+
+it("sends a body, voice or pace change only while the menu shows, and lets the stores go on dispose", async () => {
+  const { emitted, rightClick, deliver, choose, choiceListenerCount, dispose } = wired();
+  choose({ voice: "v1" });
+  const closed = emitted.length;
+  rightClick();
+  await vi.waitFor(() => expect(emitted).toHaveLength(1));
+  choose({ voice: "v2" });
+  const pending = emitted.length;
+  deliver({ type: "shown", id: "main#1" });
+  const listening = choiceListenerCount();
+  deliver({ type: "closed", id: "main#1", refocus: false });
+  const ended = emitted.length;
+  choose({ voice: "v3" });
+  dispose();
+
+  expect([closed, pending, emitted.length - ended, listening, choiceListenerCount()]).toEqual([
+    0, 1, 0, 1, 0,
+  ]);
 });
 
 it("closes the menu for an agent move, which goes on once the menu reports closed", async () => {

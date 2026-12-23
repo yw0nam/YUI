@@ -112,14 +112,14 @@ export function createMenuWindowSession(deps: {
     kind: () => opening!.kind,
     name: () => opening!.name,
     read: () => opening!.state,
-    async place(widths) {
+    async place(sizes) {
       const open = opening!;
       const plan = planMenuWindow({
         frame: open.frame,
         workArea: open.workArea,
         head: open.head,
         nameTop: open.nameTop,
-        widths,
+        sizes,
       });
       try {
         await win.setFrame(plan.rect);
@@ -150,7 +150,8 @@ export function createMenuWindowSession(deps: {
           if (misplaced) log.warn("menu_misplaced", fields);
           else log.info("menu_placed", fields);
         });
-      return { fold: plan.fold, top: plan.top, chest: open.chest, head: open.nameTop };
+      const { fold, columns, top, crowded } = plan;
+      return { fold, columns, top, crowded, chest: open.chest, head: open.nameTop };
     },
     async restore(opts) {
       const ending = placed;

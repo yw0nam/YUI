@@ -1497,6 +1497,10 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     expect(p.mount.querySelector(".yui-status__detail .yui-status__action")?.textContent).toBe(
       "Change key",
     );
+    expect(
+      p.mount.querySelector<HTMLElement>(".yui-status__detail .yui-status__action")?.dataset
+        .variant,
+    ).toBe("link");
 
     // Unrelated renders mid-dwell must not reset the arrival fold timer.
     vi.advanceTimersByTime(3000);
@@ -1596,6 +1600,20 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     );
     expect(p.root().classList.contains("is-compact-siblings")).toBe(false);
     expect(p.root().classList.contains("is-truncate-passthrough")).toBe(false);
+  });
+
+  it("shows a closed notice as its icon alone until it is pressed", () => {
+    const p = setup();
+    p.notice.set({ message: "Voice server unreachable", closed: true });
+    flushFrames();
+
+    const icon = p.mount.querySelector<HTMLButtonElement>('[data-status-btn="failure"]');
+    expect(icon?.getAttribute("aria-expanded")).toBe("false");
+    icon?.click();
+    flushFrames();
+    expect(p.mount.querySelector(".yui-status__detail .yui-status__label")?.textContent).toBe(
+      "Voice server unreachable",
+    );
   });
 
   it("does not steal the open slot from a hovered or focused segment when a failure arrives, and keeps it open past --yui-dwell", () => {

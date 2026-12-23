@@ -35,21 +35,23 @@ function setup(onPick: (id: string) => void = () => {}) {
   return { mount, chips, render, onClose, startDragging, focusField, radios };
 }
 
-it("shows each open character with the state of its line, then everyone", () => {
+it("shows each open character as a floating chip that names it, a dot on its face while its line runs, then everyone", () => {
   const { render, mount } = setup();
 
   render(CAST, (id) => (id === "perlica" ? "talk" : id === "natsume" ? "think" : "idle"), "yui");
 
   expect(
-    [...mount.querySelectorAll<HTMLElement>(".yui-uc__chip")].map((c) => [
+    [...mount.querySelectorAll<HTMLElement>(".yui-floating-chip")].map((c) => [
       c.textContent,
+      c.title,
       c.dataset.state,
+      c.querySelectorAll(".yui-uc__chip-dot").length,
     ]),
   ).toEqual([
-    ["Perlica", "talk"],
-    ["Natsume", "think"],
-    ["Yui", "idle"],
-    ["everyone", undefined],
+    ["Perlica", "Perlica", "talk", 1],
+    ["Natsume", "Natsume", "think", 1],
+    ["Yui", "Yui", "idle", 0],
+    ["everyone", "", undefined, 0],
   ]);
 });
 
@@ -155,7 +157,8 @@ it("puts a preset's face first and keeps the same node across a fresh entry with
     crop: { x: 0.1, y: 0.2, size: 0.5 },
   };
   render([photo], () => "idle", "perlica");
-  const avatar = radios()[0]!.firstElementChild;
+  const face = () => radios()[0]!.firstElementChild!.firstElementChild;
+  const avatar = face();
 
   expect(avatar?.tagName).toBe("SPAN");
   expect(avatar?.className).toBe("yui-uc__avatar");
@@ -167,10 +170,10 @@ it("puts a preset's face first and keeps the same node across a fresh entry with
   );
 
   expect(radios()[0]!.dataset.state).toBe("talk");
-  expect(radios()[0]!.firstElementChild).toBe(avatar);
+  expect(face()).toBe(avatar);
 
   render([{ id: "natsume", name: "Natsume" }], () => "idle", "natsume");
 
-  expect(radios()[0]!.firstElementChild?.className).toBe("yui-uc__dot");
-  expect(radios()[0]!.firstElementChild?.tagName).toBe("SPAN");
+  expect(face()?.className).toBe("yui-uc__dot");
+  expect(face()?.tagName).toBe("SPAN");
 });

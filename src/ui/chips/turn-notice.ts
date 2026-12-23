@@ -9,6 +9,8 @@ export interface TurnNotice {
   message: string;
   action?: TurnNoticeAction;
   wrap?: boolean;
+  /** Her bubble says it already: the status label shows the icon and does not open on arrival. */
+  closed?: boolean;
 }
 
 export interface TurnNoticeStore {

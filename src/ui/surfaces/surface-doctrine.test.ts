@@ -90,20 +90,6 @@ describe("status-label.css — the status label's shape and colors come from tok
   });
 });
 
-// The status label's action reuses the inline-link idiom .yui-input__error-action already ships, so
-// "this is clickable" reads identically on both error surfaces.
-describe("status-label.css — the notice action", () => {
-  it("underlines the action in accent-soft at rest", () => {
-    const block = extractBlock(read("../chips/status-label.css"), ".yui-status__action");
-    expect(block).toMatch(/text-decoration-color:\s*var\(--yui-accent-soft\)/);
-  });
-
-  it("ignites the action on hover and on keyboard focus alike", () => {
-    const css = read("../chips/status-label.css");
-    expect(css).toContain(".yui-status__action:hover,\n.yui-status__action:focus-visible");
-  });
-});
-
 // The One-Pulse Rule: the status label's dot is the only thing that animates in the character window.
 describe("character-window chips — one pulse at a time", () => {
   it("only the status label's dot declares an animation in status-label.css", () => {
@@ -184,12 +170,6 @@ describe("surfaces.css — components with a display rule honour [hidden]", () =
       /display:\s*none/,
     );
   });
-
-  it(".yui-input__pop sets display:none under [hidden]", () => {
-    const css = read("surfaces.css");
-    expect(extractBlock(css, ".yui-input__btn")).toMatch(/display:/);
-    expect(extractBlock(css, ".yui-input__pop[hidden]")).toMatch(/display:\s*none/);
-  });
 });
 
 // The message window reuses the bubble and the input verbatim, so the cloud outline stays
@@ -212,10 +192,10 @@ describe("message-window.css — the plate is a chip, not a frosted panel", () =
     );
   });
 
-  it("takes its live-state color from the accent token, never a literal", () => {
+  it("turns a lost connection's word to the danger token, never a literal", () => {
     const css = read("../message/message-plate.css");
-    expect(extractBlock(css, '.yui-plate[data-state="responding"] .yui-plate__dot')).toMatch(
-      /var\(--yui-accent\)/,
+    expect(css).toMatch(
+      /^\.yui-plate:is\(\[data-conn="reconnecting"\], \[data-conn="failed"\]\) \.yui-plate__state\s*\{[^}]*var\(--yui-danger\)/m,
     );
     expect(css).not.toMatch(/oklch\(/);
     expect(read("../message/message-window.css")).not.toMatch(/oklch\(/);

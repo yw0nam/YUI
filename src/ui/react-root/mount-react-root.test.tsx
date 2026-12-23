@@ -48,13 +48,7 @@ it("a render error shows the titled fallback, keeps the outside DOM, and logs", 
 
   expect(
     Array.from(el.querySelectorAll("span, p, button")).map((node) => node.textContent),
-  ).toEqual([
-    "head",
-    "Could not load settings",
-    "Reload the window. If this comes back, copy the error to report it.",
-    "Reload window",
-    "Copy error",
-  ]);
+  ).toEqual(["head", "Could not load settings", "Reload window", "Copy error"]);
   expect(document.querySelector("#outside")?.textContent).toBe("kept");
   expect(log.error).toHaveBeenCalledTimes(1);
   expect(log.error).toHaveBeenCalledWith("render_failed", {

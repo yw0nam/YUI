@@ -174,7 +174,7 @@ describe("createThingsPopover", () => {
     expect(openLog).toEqual([true, false, true, false, true]);
   });
 
-  it("draws the list rows as sticker icons and Back as a plain chevron", () => {
+  it("draws each list row as its icon and title, with the request rows' purpose in their tooltip, and Back as a plain chevron", () => {
     const { form, button } = setup("agent");
     fireEvent.click(button, { detail: 1 });
 
@@ -183,6 +183,16 @@ describe("createThingsPopover", () => {
         (row) => row.querySelector("[data-icon]")?.getAttribute("data-icon") ?? null,
       );
     expect(icons()).toEqual(["focus", "sun", "bell"]);
+    expect(
+      [...form.querySelectorAll<HTMLElement>(".yui-things-pop__row")].map((row) => [
+        row.textContent,
+        row.title,
+      ]),
+    ).toEqual([
+      ["Focus together", ""],
+      ["Morning briefing", "Morning summary with a full list."],
+      ["A reminder 5 min before a meeting", "Spoken nudge 5 min before meetings."],
+    ]);
 
     fireEvent.click(within(form).getByRole("menuitem", { name: /Focus together/ }), { detail: 1 });
     expect(icons()).toEqual([null, "focus", "focus"]);
@@ -208,9 +218,9 @@ describe("createThingsPopover", () => {
   });
 
   it.each([
-    ["none", "Not connected yet.", "Connect an agent first"],
+    ["none", "", "Connect an agent first"],
     ["plain", "Using a chat model without tools.", "Needs an agent with tools"],
-  ] as const)("in %s availability shows the banner outside the menu, keeps disabled request rows focusable and inert, and picks connect without moving focus", (availability, stateText, needText) => {
+  ] as const)("in %s availability offers the connection outside the menu with the state %j, keeps disabled request rows focusable and inert, and picks connect without moving focus", (availability, stateText, needText) => {
     const { form, button, field, picks } = setup(availability);
     fireEvent.click(button, { detail: 1 });
 
@@ -218,7 +228,7 @@ describe("createThingsPopover", () => {
     expect(menu).not.toBeNull();
     const connectBtn = within(form).queryByRole("button", { name: "Connect an agent" });
     expect(connectBtn).not.toBeNull();
-    expect(form.textContent).toContain(stateText);
+    expect(connectBtn?.parentElement?.textContent).toBe(`${stateText}Connect an agent`);
     expect(menu?.contains(connectBtn)).toBe(false);
 
     const briefing = within(form).queryByRole("menuitem", { name: /Morning briefing/ });
@@ -228,8 +238,8 @@ describe("createThingsPopover", () => {
     expect(briefing?.getAttribute("aria-disabled")).toBe("true");
     expect(meeting?.getAttribute("aria-disabled")).toBe("true");
     expect(briefing?.hasAttribute("disabled")).toBe(false);
-    expect(briefing?.textContent).toContain(needText);
-    expect(meeting?.textContent).toContain(needText);
+    expect([briefing?.textContent, briefing?.title]).toEqual(["Morning briefing", needText]);
+    expect(meeting?.title).toBe(needText);
 
     briefing?.focus();
     expect(document.activeElement).toBe(briefing);

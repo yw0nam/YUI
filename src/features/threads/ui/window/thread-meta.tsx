@@ -20,15 +20,11 @@ export function StateWord({ thread }: { thread: Thread }) {
   );
 }
 
-/** The source mark and name a row and the pane lead with. */
+/** The source name a row and the pane lead with. */
 export function SourceLine({ source }: { source: string }) {
-  const { name, mark } = threadSource(source);
   return (
     <span className="yui-threads-source">
-      <span className="yui-threads-source__mark" aria-hidden="true">
-        {mark}
-      </span>
-      <span className="yui-threads-source__name">{name}</span>
+      <span className="yui-threads-source__name">{threadSource(source).name}</span>
     </span>
   );
 }

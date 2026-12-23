@@ -4,7 +4,11 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AskFrame } from "../../../../io/chat/websocket/websocket-frames";
 import { setLocale } from "../../../../ui/i18n";
-import { buildAskWindow, disposeAskWindows } from "../window/ask-window-test-helpers";
+import {
+  type AskWindowHarness,
+  buildAskWindow,
+  disposeAskWindows,
+} from "../window/ask-window-test-helpers";
 
 function frame(id: string, prompt = `Run ${id}?`, expires_at = 60_000): AskFrame {
   return {
@@ -81,6 +85,12 @@ afterEach(() => {
   disposeAskWindows();
   vi.useRealTimers();
 });
+
+/** The accessible names of the question numbers that say their question is answered. */
+const answered = (w: AskWindowHarness) =>
+  w.screen
+    .queryAllByRole("button", { name: /, answered$/ })
+    .map((b) => b.getAttribute("aria-label"));
 
 const build = (sent = true) => buildAskWindow([], { sent });
 
@@ -243,41 +253,43 @@ it("pages a 3-question Ask preserving picks and drafts, gates batch Send until a
   w.set([multiFrame()]);
 
   expect(w.prompt()).toBe("Deploy checklist");
-  expect(w.mount.querySelector(".yui-ask-qbar")).not.toBeNull();
-  expect(w.screen.getByText("Question 1/3")).toBeTruthy();
-  expect(w.screen.getByText("0/3 answered")).toBeTruthy();
+  expect([w.screen.queryByText("Question 1/3") !== null, answered(w)]).toEqual([true, []]);
 
   const send = () => w.screen.getByRole<HTMLButtonElement>("button", { name: /^Send/ });
   expect([send().disabled, send().dataset.variant]).toEqual([true, "primary"]);
 
   // Q1: pick Production (danger)
   w.click(w.choices()[1]);
-  expect(w.screen.getByText("1/3 answered")).toBeTruthy();
+  expect(answered(w)).toEqual(["Question 1, answered"]);
   expect(send().disabled).toBe(true);
 
-  // Move to Q2 via Next question button
-  w.click(w.button("Next question"));
-  expect(w.screen.getByText("Question 2/3")).toBeTruthy();
+  // Move to Q2 via its number
+  w.click(w.button("Question 2"));
+  expect(w.screen.queryByText("Question 2/3")).not.toBeNull();
   w.click(w.choices()[0]);
   w.click(w.choices()[1]);
   w.type("--strict");
-  expect(w.screen.getByText("2/3 answered")).toBeTruthy();
+  expect(answered(w)).toEqual(["Question 1, answered", "Question 2, answered"]);
   expect(send().disabled).toBe(true);
 
-  // Move to Q3 via dot 3
+  // Move to Q3 via its number
   w.click(w.button("Question 3"));
-  expect(w.screen.getByText("Question 3/3")).toBeTruthy();
+  expect(w.screen.queryByText("Question 3/3")).not.toBeNull();
   w.type("Shipped");
 
-  expect(w.screen.getByText("3/3 answered")).toBeTruthy();
+  expect(answered(w)).toEqual([
+    "Question 1, answered",
+    "Question 2, answered",
+    "Question 3, answered",
+  ]);
   expect(send().disabled).toBe(false);
   expect(send().textContent).toBe("Send (3)");
   expect(send().dataset.variant).toBe("danger");
 
   // Flip back to Q1 and Q2 to confirm picks and drafts stayed intact
-  w.click(w.button("Question 1"));
+  w.click(w.button("Question 1, answered"));
   expect(w.choices()[1]!.getAttribute("aria-pressed")).toBe("true");
-  w.click(w.button("Question 2"));
+  w.click(w.button("Question 2, answered"));
   expect(w.choices().map((c) => c.getAttribute("aria-pressed"))).toEqual(["true", "true"]);
   expect(w.field()?.value).toBe("--strict");
 
@@ -291,6 +303,24 @@ it("pages a 3-question Ask preserving picks and drafts, gates batch Send until a
     },
   });
   expect(send().disabled).toBe(true);
+});
+
+it("steps several questions by their numbers alone, whose focus the arrow keys carry along", () => {
+  const w = build();
+  w.set([multiFrame()]);
+  const names = w.screen
+    .getAllByRole("button")
+    .filter((b) => w.card()?.contains(b))
+    .map((b) => b.getAttribute("aria-label") ?? b.textContent);
+  w.button("Question 1")?.focus();
+  const focused = ["ArrowRight", "ArrowRight", "ArrowLeft"].map((key) => {
+    w.key(key, document.activeElement!);
+    return document.activeElement?.getAttribute("aria-label");
+  });
+  expect({ names, focused }).toEqual({
+    names: ["Question 1", "Question 2", "Question 3", "1Staging", "2Production", "Send"],
+    focused: ["Question 2", "Question 3", "Question 2"],
+  });
 });
 
 it("resets a reused question id when its content changes while keeping unchanged questions and identical republishes", () => {
@@ -308,7 +338,7 @@ it("resets a reused question id when its content changes while keeping unchanged
   w.set([structuredClone(initial)]);
   expect(w.field()?.value).toBe("keep me");
   expect(w.choices()[0]!.getAttribute("aria-pressed")).toBe("true");
-  expect(w.screen.getByText("2/3 answered")).toBeTruthy();
+  expect(answered(w)).toEqual(["Question 1, answered", "Question 2, answered"]);
 
   // Replace Ask changing Q1 prompt while keeping Q2 & Q3 identical
   const updated = structuredClone(initial);
@@ -318,7 +348,7 @@ it("resets a reused question id when its content changes while keeping unchanged
   // Q2 still answered and kept its draft
   expect(w.field()?.value).toBe("keep me");
   expect(w.choices()[0]!.getAttribute("aria-pressed")).toBe("true");
-  expect(w.screen.getByText("1/3 answered")).toBeTruthy();
+  expect(answered(w)).toEqual(["Question 2, answered"]);
 
   // Q1 was reset
   w.click(w.button("Question 1"));

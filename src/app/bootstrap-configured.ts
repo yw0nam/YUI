@@ -818,8 +818,6 @@ const realFactories: ConfiguredBootstrapFactories = {
       register(
         wireThingsPointer({
           surfaces,
-          hotkey: cfg.hotkeys.summon_global,
-          isMac: isMacOS(),
           hintSeen: () => hintSettings.get().enabled,
           seen: () => thingsPointerSettings.get().enabled,
           markSeen: () => thingsPointerSettings.setEnabled(true),

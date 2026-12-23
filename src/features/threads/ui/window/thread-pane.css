@@ -23,15 +23,6 @@
   position: relative;
   display: none;
   justify-self: start;
-  min-height: 36px;
-  padding: 8px 12px;
-  color: inherit;
-}
-
-.yui-threads-pane__back::before {
-  content: "";
-  position: absolute;
-  inset: -4px;
 }
 
 .yui-threads-pane__line {
@@ -49,48 +40,17 @@
 .yui-threads-pane__read,
 .yui-threads-pane__attach {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  margin-block: -4px;
-  padding: 0 10px;
-  border: 1px solid var(--yui-edge-strong);
-  border-radius: var(--yui-radius-control);
-  background: none;
-  color: var(--yui-text-dim);
-  font: inherit;
-  font-size: var(--yui-fs-sub);
-  cursor: pointer;
+  flex: none;
+  margin-block: -3px;
 }
 
+/* The 30px buttons keep a 44px hit area. */
+.yui-threads-pane__back::before,
 .yui-threads-pane__read::before,
 .yui-threads-pane__attach::before {
   content: "";
   position: absolute;
-  inset: -6px;
-}
-
-.yui-threads-pane__read:hover,
-.yui-threads-pane__attach:hover {
-  background: var(--yui-hover);
-  color: var(--yui-text);
-}
-
-.yui-threads-pane__read:active,
-.yui-threads-pane__attach:active {
-  background: var(--yui-selected);
-}
-
-.yui-threads-pane__attach.is-attached {
-  border-color: var(--yui-accent);
-  background: var(--yui-accent-faint);
-  color: var(--yui-accent-ink);
-}
-
-.yui-threads-pane__read svg {
-  width: 14px;
-  height: 14px;
+  inset: -7px 0;
 }
 
 .yui-threads-pane__head h2 {
@@ -156,19 +116,11 @@
   overflow-wrap: break-word;
 }
 
-/* The user's own entries read dimmed, set off by a Hairline. */
+/* The user's own entries stand on a soft box. */
 .yui-threads-entry.is-user {
-  padding-top: 20px;
-  border-top: 1px solid var(--yui-edge);
-}
-
-.yui-threads-entry.is-user:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.yui-threads-entry.is-user .yui-threads-entry__text {
-  color: var(--yui-text-dim);
+  padding: 12px 16px;
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-soft);
 }
 
 .yui-threads-entry__text code {
@@ -375,6 +327,17 @@
 
   .yui-threads-pane__transcript {
     padding-block: 16px 24px;
+  }
+
+  /* Larger text sends the buttons to a second line and keeps the source's name. */
+  .yui-threads-pane__line {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .yui-threads-pane__line .yui-threads-source {
+    flex: 1 0 auto;
+    max-width: 50%;
   }
 }
 

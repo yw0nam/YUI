@@ -6,7 +6,7 @@ import { setLocale } from "../../../ui/i18n";
 import { wireThingsPointer } from "./wire-things-pointer";
 
 const POINTER = [
-  "Press Ctrl\\+Shift\\+Y and open Things to do beside the input box.",
+  "Open Things to do beside the input box to try something together.",
   "[Open] [Later]",
 ];
 
@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 /** A device where the controls hint was seen, the pointer was not, a backend is set and her chat is on her bubble. */
-function device(opts: { hotkey?: string; isMac?: boolean } = {}) {
+function device() {
   /** What the bubble showed, in order: each line and its buttons, a hide and the actions' call order. */
   const bubble: string[] = [];
   const order: string[] = [];
@@ -78,8 +78,6 @@ function device(opts: { hotkey?: string; isMac?: boolean } = {}) {
             order.push("summonInput");
           },
         },
-        hotkey: opts.hotkey ?? "CmdOrCtrl+Shift+Y",
-        isMac: opts.isMac ?? false,
         hintSeen: () => state.hintSeen,
         seen: () => state.seen,
         markSeen: () => {
@@ -186,19 +184,6 @@ describe("wireThingsPointer", () => {
     release();
     await yui.settle();
     expect(yui.bubble).toEqual(POINTER);
-  });
-
-  it.each<[string, string[]]>([
-    ["CmdOrCtrl+Shift+Y", POINTER],
-    [
-      "   ",
-      ["Open Things to do beside the input box to try something together.", "[Open] [Later]"],
-    ],
-  ])("shows the pointer for hotkey %j", async (hotkey, shown) => {
-    const yui = device({ hotkey });
-
-    await yui.settle();
-    expect(yui.bubble).toEqual(shown);
   });
 
   it.each<[string, string[]]>([

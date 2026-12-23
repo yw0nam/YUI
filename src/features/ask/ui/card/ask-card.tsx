@@ -1,17 +1,10 @@
 /** An Ask's card in the Ask window: single-question answer area or multi-question pager with batch Send; the session owns when it closes. */
 
 import "./ask-card.css";
-import clsx from "clsx";
 import { type Ref, useImperativeHandle, useRef, useState } from "react";
 import type { AskAnswer, QuestionAnswer } from "../../../../contract";
 import type { AskFrame } from "../../../../io/chat/websocket/websocket-frames";
 import { Button } from "../../../../ui/controls/button/button";
-import { Glyph } from "../../../../ui/glyph/glyph";
-import {
-  BOLD_ICON_ATTRS,
-  CHEVRON_LEFT_PATHS,
-  CHEVRON_PATHS,
-} from "../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../ui/i18n";
 import { AnswerArea, type AnswerAreaHandle } from "./answer-area";
 import { AskPrompt } from "./ask-prompt";
@@ -88,6 +81,7 @@ export function AskCard({ frame, promptId, onAnswer, handle }: AskCardProps) {
   const [tracker, setTracker] = useState(() => initTracker(frame));
   const [readyById, setReadyById] = useState<Record<string, boolean>>({});
   const [dangerById, setDangerById] = useState<Record<string, boolean>>({});
+  const bar = useRef<HTMLDivElement>(null);
   const areas = useRef(new Map<string, AnswerAreaHandle>());
 
   let gens = tracker.gens;
@@ -137,7 +131,11 @@ export function AskCard({ frame, promptId, onAnswer, handle }: AskCardProps) {
 
   function stepQuestion(delta: number): boolean {
     if (!multi) return false;
-    setQIndex((now) => Math.max(0, Math.min(questions.length - 1, now + delta)));
+    const next = Math.max(0, Math.min(questions.length - 1, activeQ + delta));
+    setQIndex(next);
+    // The arrow keys carry the focus along while it is in the bar.
+    const dots = bar.current?.querySelectorAll("button");
+    if (dots && [...dots].some((dot) => dot === document.activeElement)) dots[next]?.focus();
     return true;
   }
 
@@ -179,54 +177,35 @@ export function AskCard({ frame, promptId, onAnswer, handle }: AskCardProps) {
     );
   }
 
-  const answeredCount = questions.filter(
-    (q) => Object.hasOwn(readyById, q.id) && readyById[q.id],
-  ).length;
-  const allReady = answeredCount === questions.length;
+  const allReady = questions.every((q) => Object.hasOwn(readyById, q.id) && readyById[q.id]);
   const anyDanger = questions.some((q) => Object.hasOwn(dangerById, q.id) && dangerById[q.id]);
   const sending = status.stage === "sending";
 
   return (
     <section className="yui-ask-card" aria-label={t("ask.label")}>
-      <div className="yui-ask-qbar">
-        <div className="yui-ask-qdots">
-          {questions.map((q, i) => {
-            const answered = Object.hasOwn(readyById, q.id) && readyById[q.id];
-            return (
-              <button
-                key={q.id}
-                type="button"
-                className={clsx("yui-ask-qdot", answered && "is-answered")}
-                aria-label={t("ask.question_label", { n: i + 1 })}
-                aria-current={i === activeQ ? "step" : undefined}
-                onClick={() => setQIndex(i)}
-              >
-                {i + 1}
-              </button>
-            );
-          })}
-        </div>
-        <div className="yui-ask-qbar__nav">
-          <span className="yui-ask-qbar__count" aria-live="polite">
-            {t("ask.question_label", { n: `${activeQ + 1}/${questions.length}` })}
-          </span>
-          {(["prev", "next"] as const).map((dir) => (
+      <div ref={bar} className="yui-ask-qbar">
+        <span className="yui-ask-qbar__sr" aria-live="polite">
+          {t("ask.question_label", { n: `${activeQ + 1}/${questions.length}` })}
+        </span>
+        {questions.map((q, i) => {
+          const answered = Object.hasOwn(readyById, q.id) && readyById[q.id];
+          return (
             <Button
-              key={dir}
-              variant="quiet"
+              key={q.id}
+              variant={answered ? "soft" : "outline"}
               size="sm"
               iconOnly
-              disabled={dir === "prev" ? activeQ <= 0 : activeQ >= questions.length - 1}
-              aria-label={t(dir === "prev" ? "ask.question_prev" : "ask.question_next")}
-              onClick={() => stepQuestion(dir === "prev" ? -1 : 1)}
+              className="yui-ask-qdot"
+              aria-label={t(answered ? "ask.question_answered" : "ask.question_label", {
+                n: i + 1,
+              })}
+              aria-current={i === activeQ ? "step" : undefined}
+              onClick={() => setQIndex(i)}
             >
-              <Glyph
-                attrs={BOLD_ICON_ATTRS}
-                paths={dir === "prev" ? CHEVRON_LEFT_PATHS : CHEVRON_PATHS}
-              />
+              {i + 1}
             </Button>
-          ))}
-        </div>
+          );
+        })}
       </div>
 
       {questions.map((q, i) => {
@@ -259,10 +238,12 @@ export function AskCard({ frame, promptId, onAnswer, handle }: AskCardProps) {
         );
       })}
 
-      <div className="yui-ask-card__footer">
-        <span className="yui-ask-send-meta__note">
-          {t("ask.answered_progress", { done: answeredCount, total: questions.length })}
-        </span>
+      <div className="yui-ask-card__actions">
+        {status.stage === "failed" && (
+          <p className="yui-answer__error" role="alert">
+            {t("ask.send_failed", { error: status.error })}
+          </p>
+        )}
         <Button
           variant={anyDanger ? "danger" : "primary"}
           className="yui-answer__send"
@@ -272,12 +253,6 @@ export function AskCard({ frame, promptId, onAnswer, handle }: AskCardProps) {
           {allReady ? t("ask.send_all", { n: questions.length }) : t("ask.send")}
         </Button>
       </div>
-
-      {status.stage === "failed" && (
-        <p className="yui-answer__error" role="alert">
-          {t("ask.send_failed", { error: status.error })}
-        </p>
-      )}
     </section>
   );
 }

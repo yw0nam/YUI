@@ -315,7 +315,7 @@ it("supports dual paging between cards and questions while keeping hidden on ina
   expect(titles().map((el) => el.hidden)).toEqual([false, true]);
   expect(w.screen.getByText("질문 1/2")).toBeTruthy();
 
-  w.click(w.button("다음 질문"));
+  w.click(w.button("질문 2"));
   expect(w.screen.getByText("질문 2/2")).toBeTruthy();
 
   w.click(w.button(NEXT));
@@ -437,6 +437,33 @@ it("focuses the active head title when an exec request becomes current and route
   expect(w.localAccessAnswers).toHaveBeenCalledExactlyOnceWith("ex1", "once");
 });
 
+it("ignores a double-click's second click on an answer drawn where the first one was", async () => {
+  setLocale("en");
+  const exec = (id: string): AskWindowFrame => ({
+    type: "local_access_request",
+    request_id: id,
+    name: "Yui",
+    kind: "exec",
+    folder_path: "~/Desktop",
+    target_path: "",
+    command: "pnpm test",
+    expires_at: 60_000,
+  });
+  const w = build([exec("e1"), exec("e2")]);
+  const secondClick = (el: HTMLElement | null) =>
+    act(async () => void fireEvent.click(el!, { detail: 2 }));
+
+  w.click(w.button("Allow every command until I quit…"));
+  await secondClick(w.button("Allow until I quit YUI"));
+  expect(w.localAccessAnswers.mock.calls).toEqual([]);
+
+  w.click(w.button("Cancel"));
+  await act(async () => w.click(w.button("Run once")));
+  w.set([exec("e2")]);
+  await secondClick(w.button("Run once"));
+  expect(w.localAccessAnswers.mock.calls).toEqual([["e1", "once"]]);
+});
+
 it("lists other waiting exec commands in the allow-all warning, consumes Escape until confirm settles, and shows warning expiry", async () => {
   setLocale("en");
   const exec1: AskWindowFrame = {
@@ -510,4 +537,128 @@ it("lists other waiting exec commands in the allow-all warning, consumes Escape 
   expect(w.screen.getByRole("status").textContent).toBe(
     "Time ran out. Allow all commands was not turned on, and nothing ran. Ask her again if you still want to run it.",
   );
+});
+
+const COMMAND: AskWindowFrame = {
+  type: "local_access_request",
+  request_id: "ex1",
+  name: "유이",
+  kind: "exec",
+  folder_path: "~/Desktop/app",
+  target_path: "",
+  command: "pnpm test",
+  expires_at: 60_000,
+};
+
+const headIcon = (w: AskWindowHarness) =>
+  w.mount.querySelector(".yui-ask-window__head [data-icon]")?.getAttribute("data-icon") ?? null;
+
+it.each<[string, string, AskWindowFrame]>([
+  ["a question", "ask", ASK],
+  [
+    "a Settings request",
+    "gear",
+    {
+      type: "settings_request",
+      request_id: "s1",
+      name: "유이",
+      changes: [{ path: "x", labelKey: "screenshot.label", from: false, to: true }],
+    },
+  ],
+  ["a Plugin request", "plugin", PLUGIN],
+  ["a folder request", "folder", { ...COMMAND, kind: "folder_read" } as AskWindowFrame],
+  ["a command", "term", COMMAND],
+])("heads %s with the %s icon", (_, icon, frame) => {
+  expect(headIcon(build([frame]))).toBe(icon);
+});
+
+it("turns the head into the allow-all question and back, each read from its top", () => {
+  const w = build([COMMAND]);
+  const pages = w.mount.querySelector(".yui-ask-window__pages")!;
+  const state = () => [headIcon(w), w.title()?.textContent, pages.scrollTop];
+  pages.scrollTop = 40;
+  w.click(w.button("종료할 때까지 모든 명령 허용…"));
+  const warned = state();
+  pages.scrollTop = 40;
+  w.key("Escape");
+  expect([warned, state()]).toEqual([
+    ["warn", "유이의 모든 명령을 허용할까요?", 0],
+    ["term", "유이가 명령을 실행하고 싶어 해요", 0],
+  ]);
+});
+
+it("names her beside the time left, whose last 10 s take the warn icon", () => {
+  const w = build([ASK]);
+  const low = () => w.timer()?.querySelector("[data-icon=warn]") != null;
+  const early = low();
+  w.advance(290_000);
+  w.advance(1_000);
+  expect([w.screen.queryByText("유이") !== null, early, low()]).toEqual([true, false, true]);
+});
+
+it.each<[string, AskWindowFrame]>([
+  ["Plugin request", PLUGIN],
+  ["command", COMMAND],
+])("names her once on a %s, in its title", (_, frame) => {
+  const w = build([frame]);
+  const head = w.mount.querySelector(".yui-ask-window__head")?.textContent;
+  expect(head?.split("유이").length).toBe(2);
+});
+
+it("scrolls the card with the up and down arrows, but not from the text field", () => {
+  const w = build([ASK]);
+  const pages = w.mount.querySelector(".yui-ask-window__pages")!;
+  const after = (key: string, target?: Element) => {
+    w.key(key, target);
+    return pages.scrollTop;
+  };
+  expect([after("ArrowDown"), after("ArrowDown", w.field()!), after("ArrowUp")]).toEqual([
+    56, 56, 0,
+  ]);
+});
+
+it("marks the card while more of it sits below", () => {
+  const w = build([ASK]);
+  const pages = w.mount.querySelector<HTMLElement>(".yui-ask-window__pages")!;
+  Object.defineProperties(pages, { scrollHeight: { value: 300 }, clientHeight: { value: 100 } });
+  const scrollTo = (top: number) => {
+    pages.scrollTop = top;
+    pages.dispatchEvent(new Event("scroll"));
+    return pages.classList.contains("is-clipped");
+  };
+  expect([scrollTo(0), scrollTo(200)]).toEqual([true, false]);
+});
+
+it("asks for no new height when a fractional one rounds the other way in its own window", () => {
+  const measure: (() => void)[] = [];
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(cb: () => void) {
+        measure.push(cb);
+      }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    },
+  );
+  const layout = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(436);
+  try {
+    const w = build([ASK]);
+    const heights: number[] = [];
+    w.view.onHeight((px) => heights.push(px));
+    const cut = (px: number) => {
+      const pages = w.mount.querySelector(".yui-ask-window__pages")!;
+      Object.defineProperty(pages, "scrollHeight", { configurable: true, value: px });
+      act(() => {
+        for (const cb of measure) cb();
+      });
+    };
+    // The page's 436.4px show whole, then lose their fraction to a window of 436px, then outgrow it.
+    for (const px of [0, 1, 0, 40]) cut(px);
+    expect(heights).toEqual([436, 476]);
+  } finally {
+    layout.mockRestore();
+    vi.unstubAllGlobals();
+  }
 });

@@ -6,6 +6,7 @@ import type { DelegationItem } from "../../io/chat/websocket/websocket-frames";
 import { type Locale, t } from "../i18n";
 import type { DrawStore } from "../react-root/draw-store";
 import { DelegationRows } from "./delegation-rows-view";
+import { FloatingChip } from "./floating-chip/floating-chip";
 
 export interface DelegationChipDraw {
   label: string;
@@ -32,18 +33,14 @@ export function DelegationChipView({ store }: DelegationChipViewProps) {
   );
   return (
     <>
-      <button
-        type="button"
+      <FloatingChip
         className="yui-deleg__chip"
         aria-expanded={expanded}
         aria-label={label || undefined}
-      >
-        <span className="yui-deleg__dot" aria-hidden="true" />
-        <span className="yui-deleg__label">{label}</span>
-        <span className="yui-deleg__count" aria-hidden="true">
-          {count}
-        </span>
-      </button>
+        icon={<span className="yui-deleg__dot" aria-hidden="true" />}
+        label={<span className="yui-deleg__label">{label}</span>}
+        count={count || undefined}
+      />
       <div className={clsx("yui-deleg__list", open && "is-open")} hidden={hidden}>
         <div className="yui-deleg__list-title">{t("deleg.list_title")}</div>
         <div className="yui-deleg__rows">
