@@ -19,6 +19,8 @@ import { renderArtifactMarkdown } from "../safe-markdown";
 const COPY_RESET_MS = 1800;
 const COPY_FAIL_RESET_MS = 2000;
 const UPDATE_FLASH_MS = 320;
+const COPY_PATHS =
+  '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>';
 
 export interface ArtifactWindowView {
   show(payload: ArtifactPayload): void;
@@ -66,15 +68,6 @@ function kindLabelOf(payload: ArtifactPayload): string {
   if (payload.kind === "text") return t("artifact_window.kind_text");
   if (payload.kind === "html") return "HTML";
   return payload.language?.trim() || "code";
-}
-
-function CopyIcon() {
-  return (
-    <svg className="icon-copy" {...ICON_ATTRS} aria-hidden="true">
-      <rect x="9" y="9" width="13" height="13" rx="2" />
-      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-    </svg>
-  );
 }
 
 interface ArtifactSheetProps {
@@ -234,7 +227,7 @@ function ArtifactSheet({
                 onClick={onCopy}
               >
                 <span className="yui-artifact__copy-icon-wrap" aria-hidden="true">
-                  <CopyIcon />
+                  <Glyph attrs={{ ...ICON_ATTRS, className: "icon-copy" }} paths={COPY_PATHS} />
                   <Glyph attrs={{ ...ICON_ATTRS, className: "icon-check" }} paths={CHECK_PATHS} />
                 </span>
                 <span>{copyTextLabel}</span>

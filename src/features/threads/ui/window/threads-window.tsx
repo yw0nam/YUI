@@ -18,7 +18,7 @@ import type { ThreadTurnsLevel } from "../../../../settings/threads/thread-turns
 import { Tab, TabPanel, type TabsHandle, TabsRoot, useTabs } from "../../../../ui/controls/tabs";
 import { TooltipHost } from "../../../../ui/controls/tooltip";
 import { Glyph } from "../../../../ui/glyph/glyph";
-import { GLYPH_ATTRS } from "../../../../ui/glyph/threads-glyphs";
+import { GLYPH_ATTRS } from "../../../../ui/glyph/glyph-markup";
 import { subscribe as subscribeLocale, t } from "../../../../ui/i18n";
 import { RefMount } from "../../../../ui/ref-mount";
 import { CloseButton } from "./close-button";

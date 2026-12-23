@@ -1,8 +1,8 @@
 /** The Threads and Terminal glyphs, drawn in the Threads window and in the Character menu that opens it. */
 
-import { CHECK_PATHS, CHECK_SVG, GLYPH_ATTRS, glyph, ICON_ATTRS } from "./glyph-markup";
+import { CHECK_PATHS, GLYPH_ATTRS, ICON_ATTRS } from "./glyph-markup";
 
-export { CHECK_PATHS, CHECK_SVG, GLYPH_ATTRS, ICON_ATTRS };
+export { CHECK_PATHS, GLYPH_ATTRS, ICON_ATTRS };
 
 /** A tray: the Threads list. */
 export const THREADS_PATHS =
@@ -11,4 +11,3 @@ export const THREADS_PATHS =
 /** A prompt in a frame: a terminal, and the user who owns one. */
 export const TERMINAL_PATHS =
   '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3"/><path d="M12.5 15H17"/>';
-export const TERMINAL_GLYPH = glyph(TERMINAL_PATHS);

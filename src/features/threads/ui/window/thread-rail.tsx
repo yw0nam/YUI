@@ -12,15 +12,14 @@ import { Segment } from "../../../../ui/controls/segment";
 import { Select } from "../../../../ui/controls/select";
 import { Tip } from "../../../../ui/controls/tooltip";
 import { Glyph } from "../../../../ui/glyph/glyph";
-import { GLYPH_ATTRS, THREADS_PATHS } from "../../../../ui/glyph/threads-glyphs";
+import { GLYPH_ATTRS } from "../../../../ui/glyph/glyph-markup";
+import { Icon } from "../../../../ui/glyph/icon/icon";
 import { t } from "../../../../ui/i18n";
 import { threadSource } from "../thread-source";
 import { useKeepRowFocus } from "./row-focus";
 import { kindSelect, type ThreadNavProps } from "./thread-list-view";
 import { stateText } from "./thread-meta";
 
-const WAITING_PATHS =
-  '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>';
 const FUNNEL_PATHS = '<path d="M4 5h16l-6 7.5V18l-4 2v-7.5z"/>';
 
 function Item({
@@ -53,13 +52,13 @@ function Item({
 export function ThreadRail({ view, filter, selected, onSelect, onFilter }: ThreadNavProps) {
   const list = useRef<HTMLDivElement>(null);
   const keepFocus = useKeepRowFocus(list);
-  const tab = (value: "waiting" | "all", paths: string, n: number) => {
+  const tab = (value: "waiting" | "all", icon: "ask" | "threads", n: number) => {
     const name = t(value === "waiting" ? "threads.waiting_count" : "threads.all_count", { n });
     return {
       value,
       label: (
         <>
-          <Glyph attrs={GLYPH_ATTRS} paths={paths} />
+          <Icon name={icon} size={18} />
           <span className={`yui-threads-rail__count${value === "waiting" ? " is-waiting" : ""}`}>
             {n}
           </span>
@@ -76,8 +75,8 @@ export function ThreadRail({ view, filter, selected, onSelect, onFilter }: Threa
           className="yui-threads-rail__tabs"
           label={t("threads.filter")}
           options={[
-            tab("waiting", WAITING_PATHS, view.counts.waiting),
-            tab("all", THREADS_PATHS, view.counts.all),
+            tab("waiting", "ask", view.counts.waiting),
+            tab("all", "threads", view.counts.all),
           ]}
           value={filter.tab}
           onValueChange={(next) => onFilter({ ...filter, tab: next })}

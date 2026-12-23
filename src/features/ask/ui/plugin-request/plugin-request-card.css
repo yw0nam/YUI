@@ -20,14 +20,6 @@
   line-height: 1.55;
 }
 
-.yui-plugin-card__risk svg {
-  flex: none;
-  width: 15px;
-  height: 15px;
-  margin-top: 2px;
-  color: var(--yui-text-dim);
-}
-
 /* The key fields and their help in one tinted box: the Hover tint lays one step off the cloud's fill in both themes. */
 .yui-plugin-card__keys {
   display: flex;
@@ -69,12 +61,6 @@
   padding: 4px 12px;
   border-color: var(--yui-edge-strong);
   font-size: var(--yui-fs-body);
-}
-
-.yui-plugin-card__key svg {
-  flex: none;
-  width: 13px;
-  height: 13px;
 }
 
 .yui-plugin-card__help {
