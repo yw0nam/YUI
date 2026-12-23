@@ -83,8 +83,13 @@ export function redactClientContext(ctx: ClientContext): ClientContext {
     }
     out.body_state = body;
   }
-  if (ctx.screenshot?.source.kind === "window") {
-    const { window_title: _title, ...source } = ctx.screenshot.source;
+  if (ctx.screenshot) {
+    const {
+      window_title: _title,
+      tab_title: _tab,
+      url: _url,
+      ...source
+    } = ctx.screenshot.source as unknown as Record<string, unknown>;
     out.screenshot = {
       ...ctx.screenshot,
       source: source as unknown as NonNullable<ClientContext["screenshot"]>["source"],

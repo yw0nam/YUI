@@ -105,7 +105,8 @@ function renderScreenshot(
   }
   if (source.kind === "browser_tab") {
     const url = source.url ? ` (${oneLine(source.url)})` : "";
-    return `screenshot source: browser_tab ${oneLine(source.browser)} — "${oneLine(source.tab_title)}"${url}${blocked}`;
+    const tab = source.tab_title ? ` — "${oneLine(source.tab_title)}"` : "";
+    return `screenshot source: browser_tab ${oneLine(source.browser)}${tab}${url}${blocked}`;
   }
   const title = source.window_title;
   return title
