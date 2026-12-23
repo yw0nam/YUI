@@ -235,7 +235,7 @@
   }
 }
 
-/* Inline action inside a revealed detail: same inline-link treatment as .yui-input__error-action. */
+/* Inline action inside a revealed detail, a link in the label's own line. */
 .yui-status__action {
   flex: none;
   padding: 0;

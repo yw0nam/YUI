@@ -166,6 +166,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       message/                       # The bubble and the name plate riding its box in both modes; the shell, quote, reasoning and plate render with React
       signals/                       # The source line of a signal group, shared by the bubble, the signal details sheet and History
       chips/                         # Status label and delegation chip beside the avatar and on the message-window plate; both render with React
+        floating-chip/               # The one 28px pill that floats over the desktop, and the round button's plate
       notices/                       # One-off and error notices
       avatar/                        # A preset's face: its photo on its crop, else a hued dot
       cloud/                         # The cloud outline behind a floating surface: the puffed path, its Plate fill, Cloud line and tail puffs
