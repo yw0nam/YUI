@@ -316,16 +316,16 @@ These rows are the device and per-character settings that noticing reads. The ag
 
 | Row | Shipped default | Meaning |
 | --- | --- | --- |
-| `privacy.noticing.enabled` | `false` | Turns noticing and the activity record on. It stays off until a decision model key is accepted for the chosen provider (`src/settings/noticing/noticing-settings.ts:26-35`, `:90`) |
+| `privacy.noticing.enabled` | `false` | Turns noticing and the activity record on. It stays off until a decision model key is accepted for the chosen provider |
 | `privacy.noticing.paused` | `false` | Stops both without turning them off |
 | `privacy.noticing.send_conversation` | `false` | Adds the last 10 conversation messages to each decision request |
-| `privacy.excluded_apps` | empty | Apps the record never writes or returns, and in front of which noticing asks nothing (`src/settings/playful/excluded-apps-settings.ts:28-35`) |
-| `character.speaking_reasons` | five seed rows per language | One character's list of speaking reasons, at most 30 (`src/settings/noticing/speaking-reasons-settings.ts:47`) |
-| `character.speaks_when_quiet` | `false` | Sends a due idle cue to the decision model instead of firing it on its own (`speaking-reasons-settings.ts:141-143`) |
+| `privacy.excluded_apps` | empty | Apps the record never writes or returns, and in front of which noticing asks nothing |
+| `character.speaking_reasons` | five seed rows per language | One character's list of speaking reasons, at most 30 |
+| `character.speaks_when_quiet` | `false` | Sends a due idle cue to the decision model instead of firing it on its own |
 
-Agent writes to `character.speaking_reasons` mark each new or changed row `by: "agent"` (`speaking-reasons-settings.ts:265-278`). Rows past their `until` date, and one-use rows once spoken, are removed (`speaking-reasons-settings.ts:152-153`, `:257-263`).
+Agent writes to `character.speaking_reasons` mark each new or changed row `by: "agent"`. Rows past their `until` date, and one-use rows once spoken, are removed.
 
-The decision model's provider, address and key are not agent rows. They are set in Settings only (`src/settings/agent-access/rows.ts`).
+The decision model's provider, address and key are not agent rows. They are set in Settings only.
 
 **Thread turns** (`privacy.thread_turns`, default `off`) also shapes noticing. With it `off`, a Thread's arrival is no moment, and its title still goes out with the next moment as a waiting Thread.
 

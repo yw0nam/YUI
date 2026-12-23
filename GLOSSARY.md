@@ -346,7 +346,7 @@ The vendor's model that answers one choice question with probabilities and write
 _Avoid_: classifier, judge, router
 
 **Moment**:
-A change that may ask the decision model: a window that has held for 20 seconds, her return after 5 minutes away, a Thread group that arrives, or a due idle cue while noticing takes over.
+A change that may ask the decision model: a window that has held for 20 seconds, the user's return after 5 minutes away, a Thread group that arrives, or a due idle cue while noticing takes over.
 _Avoid_: event, trigger
 
 **Speaking reason**:
