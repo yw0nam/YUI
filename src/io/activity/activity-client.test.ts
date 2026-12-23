@@ -48,4 +48,35 @@ describe("createActivityClient", () => {
     await expect(client.deleteSince(1_000)).rejects.toBe("activity delete incomplete");
     expect(calls).toEqual([["activity_delete_since", { ms: 1_000 }]]);
   });
+
+
+  it("configures the record through the shell and answers off outside the desktop app", async () => {
+    const reported = { on: true, paused: false, opened_new: false, titles_readable: true };
+    const input = { enabled: true, paused: false, excluded: ["Slack"] };
+    const outer = build(false, () => Promise.reject(new Error("no shell")));
+    const inner = build(true, async () => reported);
+
+    expect(await outer.client.configure(input)).toEqual(OFF);
+    expect(await inner.client.configure(input)).toEqual(reported);
+    expect(outer.calls).toEqual([]);
+    expect(inner.calls).toEqual([["activity_configure", input]]);
+  });
+
+  it("reads recent and similar entries through the shell, and none outside the desktop app", async () => {
+    const entries = [
+      { ts: 10, type: "app_change" as const, app: "Safari", title: "Error 500" },
+      { ts: 20, type: "gap" as const, app: null, title: null },
+    ];
+    const outer = build(false, () => Promise.reject(new Error("no shell")));
+    const recent = build(true, async () => entries);
+    const similar = build(true, async () => entries);
+
+    expect(await outer.client.recent(30)).toEqual([]);
+    expect(await outer.client.similar("Error 500")).toEqual([]);
+    expect(outer.calls).toEqual([]);
+    expect(await recent.client.recent(30)).toEqual(entries);
+    expect(await similar.client.similar("Error 500")).toEqual(entries);
+    expect(recent.calls).toEqual([["activity_recent", { minutes: 30 }]]);
+    expect(similar.calls).toEqual([["activity_similar", { title: "Error 500" }]]);
+  });
 });

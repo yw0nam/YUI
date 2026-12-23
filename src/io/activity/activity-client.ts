@@ -19,8 +19,26 @@ export interface ActivityStatus {
 export interface ActivityClient {
   /** Answers off with readable titles outside the desktop app and when the shell cannot tell. */
   status(): Promise<ActivityStatus>;
+  /** Sets the record's switch, pause and excluded apps; main's window only. */
+  configure(input: {
+    enabled: boolean;
+    paused: boolean;
+    excluded: readonly string[];
+  }): Promise<ActivityStatus>;
+  /** Entries of the last `minutes` minutes, newest last. */
+  recent(minutes: number): Promise<ActivityEntry[]>;
+  /** Up to five earlier-day entries similar to `title`. */
+  similar(title: string): Promise<ActivityEntry[]>;
   /** Deletes every entry at or after `ms` (epoch milliseconds); rejects when not everything was deleted. */
   deleteSince(ms: number): Promise<void>;
+}
+
+/** One recorded transition; `gap` time has no app or title. */
+export interface ActivityEntry {
+  ts: number;
+  type: "app_change" | "idle_start" | "idle_end" | "gap";
+  app: string | null;
+  title: string | null;
 }
 
 const OFF: ActivityStatus = {
@@ -42,6 +60,15 @@ export function createActivityClient(
         log.warn("status_failed", { error: String(err) });
         return OFF;
       }
+    },
+    async configure(_input) {
+      return { on: true, paused: true, opened_new: true, titles_readable: false };
+    },
+    async recent(_minutes) {
+      return [{ ts: 1, type: "gap", app: null, title: null }];
+    },
+    async similar(_title) {
+      return [{ ts: 1, type: "gap", app: null, title: null }];
     },
     async deleteSince(ms) {
       if (!deps.isTauri()) return;
