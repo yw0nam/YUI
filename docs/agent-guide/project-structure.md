@@ -276,11 +276,12 @@ YUI/                                 # The repository: the app, the Rust shell, 
         index.ts                     # The settings window's entry: the panel, the stage, and the card's notice key and ports
         ui/                          # The panel's shell parts and sections, and the stage column beside it
           asset-list/                  # The state and rules the VRM and speaker radiogroups share
-          voice/                       # The Voice page, rendered with React
-            tuning/                    # The Voice tuning section: the active provider's parameters
+          voice/                       # The Voice tab's voice rows, rendered with React
+            fields/                    # The endpoint and API key field rows the voice and listening rows open
+            tuning/                    # The active provider's tuning rows
             speaker/                   # The speaker list
-            filler/                    # The thinking filler
-            server/                    # The Voice server section, on top of the Voice page
+            filler/                    # The thinking filler row
+            server/                    # The voice server row and Fish key step
           body/                        # The Body page, rendered with React
             vrm/                       # The VRM radiogroup
             hand/                      # The Dominant hand row
@@ -303,10 +304,10 @@ YUI/                                 # The repository: the app, the Rust shell, 
             user-name/                 # The General page's user-name row: the device-wide user name field
           history/                     # The History page, rendered with React
             session/                   # The Session section: the context readout and the delegated work
-          listening/                   # The Listening page, rendered with React
-            silence/                   # The Listening page's silence threshold slider
-            readings/                  # The Listening page's pronunciation list: the textarea, its edits, and the skipped lines
-            stt-server/                # The STT server fields
+          listening/                   # The Voice tab's listening rows, rendered with React
+            silence/                   # The silence threshold row and slider
+            readings/                  # The pronunciation list row: its count, textarea and skipped lines
+            stt-server/                # The speech recognition server row
           perms/                       # The Permissions page, rendered with React
             monitors/                  # The screen source list
           persona/                     # The Persona page, rendered with React
@@ -338,7 +339,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           switches/                    # The React switch rows the settings pages share
           tabs/                        # The six tab controllers and the shell parts they share: TabGroup, scope lines, Advanced, open-and-focus
             talk/                      # The Talk first tab: the Proactive page
-            voice/                     # The Voice tab: the Voice and Listening pages
+            voice/                     # The Voice tab: its main rows and Advanced content
             character/                 # The Character tab: the Body, Persona and Together pages
             movement/                  # The Movement tab: the Motion page
             connection/                # The Connection tab: the Connection, Permissions and Plugins pages
