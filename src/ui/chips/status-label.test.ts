@@ -514,6 +514,16 @@ describe("status label — voice", () => {
     }
   });
 
+  it("draws mic-off with the error dot when the voice fails, and mic otherwise", () => {
+    const p = setup();
+    p.voice.set("listening");
+    expect(p.mic()?.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("mic");
+
+    p.voice.set("error", "network_drop");
+    expect(p.mic()?.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("mic-off");
+    expect(p.dot("voice")?.dataset.voice).toBe("error");
+  });
+
   it("re-renders its labels when the locale changes without a remount", () => {
     const p = setup({ capture: true });
     p.voice.set("listening");
@@ -711,6 +721,14 @@ describe("status label — neutral notice", () => {
     p.action()!.click();
     expect(onClick).toHaveBeenCalledOnce();
     expect(p.info.get()).toBeNull();
+  });
+
+  it("draws the neutral notice as the connection icon, not the warning", () => {
+    const p = setup();
+    p.info.set({ message: "Hermes Agent is on another release" });
+    flushFrames();
+
+    expect(p.btn("info")?.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("conn");
   });
 
   it("draws the failure segment and not the neutral one while a failure notice shows", () => {
@@ -1516,7 +1534,7 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     // All-commands renders an unlocked padlock rather than the old warning triangle.
     const allBtn = p.mount.querySelector<HTMLButtonElement>('[data-status-btn="allCommands"]');
     expect(allBtn).not.toBeNull();
-    expect(allBtn!.innerHTML).toContain('x="5" y="11" width="14" height="10"');
+    expect(allBtn!.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("padlock");
 
     // Blocked mic arrives as a Danger failure segment with Open mic settings and folds after dwell.
     p.voice.set("error", "mic_denied");

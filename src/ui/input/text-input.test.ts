@@ -1524,7 +1524,7 @@ describe("dropped-file pills — createTextInput", () => {
 });
 
 describe("leading button — createTextInput", () => {
-  const LEADING = { labelKey: "things.name", paths: '<path d="M4 6h16"/>' };
+  const LEADING = { labelKey: "things.name", icon: "together" } as const;
 
   function makeInput(leadingButton?: typeof LEADING) {
     const mount = document.createElement("div");
@@ -1551,7 +1551,7 @@ describe("leading button — createTextInput", () => {
     }
   });
 
-  it("puts the leading button first in the row with the label for its key and its paths", () => {
+  it("puts the leading button first in the row with the label for its key and its icon", () => {
     const { input, mount } = makeInput(LEADING);
     try {
       const leading = input.leading;
@@ -1564,7 +1564,7 @@ describe("leading button — createTextInput", () => {
       expect(leading.classList.contains("yui-input__leading")).toBe(true);
       expect(leading.getAttribute("aria-label")).toBe("Things to do");
       expect(leading.getAttribute("title")).toBe("Things to do");
-      expect(leading.querySelector("svg path")?.getAttribute("d")).toBe("M4 6h16");
+      expect(leading.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("together");
 
       setLocale("ja");
       expect(leading.getAttribute("aria-label")).toBe("いっしょにやること");

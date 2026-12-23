@@ -174,6 +174,21 @@ describe("createThingsPopover", () => {
     expect(openLog).toEqual([true, false, true, false, true]);
   });
 
+  it("draws the list rows as sticker icons and Back as a plain chevron", () => {
+    const { form, button } = setup("agent");
+    fireEvent.click(button, { detail: 1 });
+
+    const icons = () =>
+      [...form.querySelectorAll<HTMLElement>(".yui-things-pop__row")].map(
+        (row) => row.querySelector("[data-icon]")?.getAttribute("data-icon") ?? null,
+      );
+    expect(icons()).toEqual(["focus", "sun", "bell"]);
+
+    fireEvent.click(within(form).getByRole("menuitem", { name: /Focus together/ }), { detail: 1 });
+    expect(icons()).toEqual([null, "focus", "focus"]);
+    expect(form.querySelector(".yui-things-pop__row svg:not([data-icon])")).not.toBeNull();
+  });
+
   it.each([
     ["Morning briefing", "Set up a morning briefing for me."],
     ["A reminder 5 min before a meeting", "Set up a reminder 5 minutes before each meeting."],
