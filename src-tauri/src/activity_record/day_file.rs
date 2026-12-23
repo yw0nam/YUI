@@ -80,6 +80,13 @@ pub(super) fn rewrite_day(path: &Path, key: &[u8; 32], ms: i64) -> Result<(), St
         .into_iter()
         .filter(|entry| entry.ts < ms)
         .collect();
+    if kept.is_empty() {
+        return match fs::remove_file(path) {
+            Ok(()) => Ok(()),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(error.to_string()),
+        };
+    }
     let tmp = path.with_extension("enc.tmp");
     let result = write_encrypted(&tmp, key, &kept)
         .and_then(|()| fs::rename(&tmp, path).map_err(|error| error.to_string()));
