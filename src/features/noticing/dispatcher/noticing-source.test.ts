@@ -803,3 +803,381 @@ describe("noticing source — connection changes", () => {
     expect(usedUp.decide).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("noticing source — moments while busy, held or excluded", () => {
+  const LATE: SpeakingReason = {
+    ...STUCK,
+    id: "late",
+    label: "Overdoing it",
+    applies: "You work late.",
+    timing: "break",
+  };
+  const LATE2: SpeakingReason = {
+    ...LATE,
+    id: "late2",
+    label: "Still late",
+    applies: "You work later.",
+  };
+
+  async function heldBreak(
+    decide: ReturnType<typeof vi.fn>,
+  ): Promise<ReturnType<typeof make>> {
+    const h = make({ decide: decide as never });
+    h.reasons = { quiet: false, entries: [STUCK, LATE, LATE2] };
+    h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
+    await h.source.start();
+    h.emit("A", "Doc");
+    h.now = T0 + 20_000;
+    h.emit("A", "Doc");
+    await flush();
+    return h;
+  }
+
+  it("keeps a moment that arrives during a request in flight and asks it after", async () => {
+    let release!: (answer: DecisionAnswer) => void;
+    let calls = 0;
+    const decide = vi.fn(
+      (_input: DecisionDecideInput, _signal?: AbortSignal): Promise<DecisionAnswer> => {
+        calls++;
+        if (calls === 1) {
+          return new Promise<DecisionAnswer>((resolve) => {
+            release = resolve;
+          });
+        }
+        return Promise.resolve(ANSWER);
+      },
+    );
+    const h = make({ decide });
+    await h.source.start();
+    h.emit("A", "Doc");
+    h.now = T0 + 20_000;
+    h.emit("A", "Doc");
+    await flush();
+    expect(decide).toHaveBeenCalledOnce();
+
+    h.source.news();
+    await flush();
+    expect(decide).toHaveBeenCalledOnce();
+
+    release(ANSWER);
+    await flush();
+    expect(decide).toHaveBeenCalledTimes(2);
+    expect(h.pushed.map((e) => e.payload?.moment)).toEqual(["settle", "news"]);
+  });
+
+  it("lets a now reason replace a held break reason and drops the held one", async () => {
+    const decide = vi
+      .fn()
+      .mockResolvedValueOnce({ choice: "late", probabilities: { late: 0.9 }, inputTokens: 5 })
+      .mockResolvedValue(ANSWER);
+    const h = await heldBreak(decide);
+    expect(decide).toHaveBeenCalledOnce();
+    expect(h.pushed).toEqual([]);
+
+    h.source.news();
+    await flush();
+    expect(decide).toHaveBeenCalledTimes(2);
+    expect(h.pushed).toHaveLength(1);
+    expect(h.pushed[0]!.payload?.reason).toBe("stuck");
+    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
+      reason: "late",
+      outcome: "dropped",
+      why: "replaced",
+    });
+
+    h.now += 30_000;
+    h.emit("A", "Doc", 60_000);
+    await flush();
+    expect(h.pushed).toHaveLength(1);
+  });
+
+  it("lets a new break reason replace a held one", async () => {
+    const decide = vi
+      .fn()
+      .mockResolvedValueOnce({ choice: "late", probabilities: { late: 0.9 }, inputTokens: 5 })
+      .mockResolvedValue({ choice: "late2", probabilities: { late2: 0.9 }, inputTokens: 5 });
+    const h = await heldBreak(decide);
+
+    h.source.news();
+    await flush();
+    expect(decide).toHaveBeenCalledTimes(2);
+    expect(h.pushed).toEqual([]);
+    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
+      reason: "late",
+      outcome: "dropped",
+      why: "replaced",
+    });
+
+    h.now += 30_000;
+    h.emit("A", "Doc", 60_000);
+    await flush();
+    expect(h.pushed).toHaveLength(1);
+    expect(h.pushed[0]!.payload).toMatchObject({ reason: "late2", label: "Still late" });
+  });
+
+  it("leaves a held break reason in place when the moment picks none", async () => {
+    const decide = vi
+      .fn()
+      .mockResolvedValueOnce({ choice: "late", probabilities: { late: 0.9 }, inputTokens: 5 })
+      .mockResolvedValue({ choice: "z_none", probabilities: { z_none: 0.9 }, inputTokens: 5 });
+    const h = await heldBreak(decide);
+
+    h.source.news();
+    await flush();
+    expect(decide).toHaveBeenCalledTimes(2);
+    expect(h.pushed).toEqual([]);
+    expect(h.log.warn).not.toHaveBeenCalledWith("reason_ended", expect.anything());
+
+    h.now += 30_000;
+    h.emit("A", "Doc", 60_000);
+    await flush();
+    expect(h.pushed).toHaveLength(1);
+    expect(h.pushed[0]!.payload?.reason).toBe("late");
+  });
+
+  it("aborts an in-flight request for an excluded app, keeps the moment pending, and asks it after", async () => {
+    const signals: AbortSignal[] = [];
+    let first = true;
+    const decide = vi.fn((_input: DecisionDecideInput, signal?: AbortSignal) => {
+      signals.push(signal!);
+      if (first) {
+        first = false;
+        return new Promise<DecisionAnswer>(() => {});
+      }
+      return Promise.resolve(ANSWER);
+    });
+    const h = make({ decide });
+    await h.source.start();
+    h.emit("A", "Doc");
+    h.now = T0 + 20_000;
+    h.emit("A", "Doc");
+    await flush();
+    expect(decide).toHaveBeenCalledOnce();
+
+    h.excluded.add("Slack");
+    h.emit("Slack", "Chat");
+    await flush();
+    expect(signals[0]!.aborted).toBe(true);
+    expect(h.pushed).toEqual([]);
+
+    h.now = T0 + 25_000;
+    h.emit("A", "Doc");
+    await flush();
+    expect(decide).toHaveBeenCalledTimes(2);
+    expect(h.pushed).toHaveLength(1);
+  });
+
+  it("keeps a held reason while an excluded app is in front, and drops it after 10 minutes", async () => {
+    const decide = vi.fn().mockResolvedValue({
+      choice: "late",
+      probabilities: { late: 0.9 },
+      inputTokens: 5,
+    });
+    const h = await heldBreak(decide);
+
+    h.excluded.add("Slack");
+    h.now += 1_000;
+    h.emit("Slack", "Chat");
+    await flush();
+    expect(h.log.warn).not.toHaveBeenCalledWith("reason_ended", expect.anything());
+
+    h.now = T0 + 20_000 + 600_000;
+    h.emit("Slack", "Chat");
+    await flush();
+    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
+      reason: "late",
+      outcome: "dropped",
+      why: "after 10 minutes",
+    });
+
+    h.now += 30_000;
+    h.emit("A", "Doc", 60_000);
+    await flush();
+    expect(h.pushed).toEqual([]);
+  });
+
+  it("drops a held reason after 10 minutes and logs it", async () => {
+    const decide = vi.fn().mockResolvedValue({
+      choice: "late",
+      probabilities: { late: 0.9 },
+      inputTokens: 5,
+    });
+    const h = await heldBreak(decide);
+
+    h.now = T0 + 20_000 + 600_000;
+    h.emit("A", "Doc", 500);
+    await flush();
+    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
+      reason: "late",
+      outcome: "dropped",
+      why: "after 10 minutes",
+    });
+
+    h.now += 30_000;
+    h.emit("A", "Doc", 60_000);
+    await flush();
+    expect(h.pushed).toEqual([]);
+  });
+});
+
+describe("noticing source — held reasons read again at release", () => {
+  const LATE: SpeakingReason = {
+    ...STUCK,
+    id: "late",
+    label: "Overdoing it",
+    applies: "You work late.",
+    timing: "break",
+  };
+
+  async function held(): Promise<ReturnType<typeof make>> {
+    const h = make({
+      decide: vi.fn(async () => ({
+        choice: "late",
+        probabilities: { late: 0.9 },
+        inputTokens: 5,
+      })),
+    });
+    h.reasons = { quiet: false, entries: [LATE] };
+    h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
+    await h.source.start();
+    h.emit("A", "Doc");
+    h.now = T0 + 20_000;
+    h.emit("A", "Doc");
+    await flush();
+    return h;
+  }
+
+  it("speaks an edited row with its current text at release", async () => {
+    const h = await held();
+    h.reasons = {
+      quiet: false,
+      entries: [{ ...LATE, label: "Still late", applies: "Edited applies." }],
+    };
+    h.now += 30_000;
+    h.emit("A", "Doc", 60_000);
+    await flush();
+    expect(h.pushed).toHaveLength(1);
+    expect(h.pushed[0]!.payload).toMatchObject({
+      reason: "late",
+      label: "Still late",
+      applies: "Edited applies.",
+    });
+  });
+
+  it.each([
+    ["removed", []],
+    ["turned off", [{ ...LATE, enabled: false }]],
+  ] as const)("drops a held reason when its row is %s", async (_name, entries) => {
+    const h = await held();
+    h.reasons = { quiet: false, entries: entries as SpeakingReason[] };
+    h.now += 30_000;
+    h.emit("A", "Doc", 60_000);
+    await flush();
+    expect(h.pushed).toEqual([]);
+    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
+      reason: "late",
+      outcome: "dropped",
+      why: "row gone",
+    });
+  });
+});
+
+describe("noticing source — stop, waited members, options and logs", () => {
+  it("starts no request from news or quiet after stop", async () => {
+    const h = make();
+    h.reasons = { quiet: true, entries: [STUCK] };
+    h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
+    await h.source.start();
+    h.source.stop();
+    h.source.news();
+    h.source.quiet();
+    await flush();
+    expect(h.decide).not.toHaveBeenCalled();
+    expect(h.log.warn).not.toHaveBeenCalled();
+  });
+
+  it("records and spends a noticed candidate that rode another turn as a waited member", async () => {
+    const waitedRow: SpeakingReason = { ...STUCK, id: "waited", once: true };
+    const h = make({
+      reasons: () => ({ quiet: false, entries: [waitedRow] }),
+      decide: vi.fn(async () => ({
+        choice: "z_none",
+        probabilities: { z_none: 0.9 },
+        inputTokens: 1,
+      })),
+    });
+    h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
+    await h.source.start();
+    const turn: BusEnvelope = {
+      source: "user_input_source",
+      event_name: "user.text_submitted",
+      ts: T0,
+      payload: { waited: [NOTICE_ENV(T0, "waited")] },
+    };
+
+    h.source.onTurnSpoken(turn, false);
+    expect(h.spendReason).not.toHaveBeenCalled();
+    h.source.onTurnSpoken(turn, true);
+    expect(h.spendReason).toHaveBeenCalledExactlyOnceWith("waited");
+
+    h.source.news();
+    await flush();
+    expect(h.decide).toHaveBeenCalledOnce();
+    const state = h.decide.mock.calls[0]![0].state as Record<string, unknown>;
+    expect(state.recent_lines).toEqual([{ reason: "waited", line: "line", minutes_ago: 0 }]);
+  });
+
+  it.each(["refused", "used_up", "unreachable"] as const)(
+    "logs a failed request's kind %s without reason none",
+    async (kind) => {
+      const h = make({
+        decide: vi.fn(async () => (kind === "used_up" ? { kind } : { kind })),
+      });
+      h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
+      await h.source.start();
+      h.source.news();
+      await flush();
+      expect(h.log.warn).toHaveBeenCalledWith("decision", {
+        moment: "news",
+        kind,
+        probability: 0,
+        tokens: 0,
+        ms: 0,
+      });
+    },
+  );
+
+  it("logs how each picked reason ended as spoken or silent", () => {
+    const h = make();
+    h.source.onTurnSpoken(NOTICE_ENV(T0, "stuck"), true);
+    h.source.onTurnSpoken(NOTICE_ENV(T0, "stuck"), false);
+    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
+      reason: "stuck",
+      outcome: "spoken",
+    });
+    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
+      reason: "stuck",
+      outcome: "silent",
+    });
+  });
+
+  it("ends an option description at applies when the row has no when-not text", async () => {
+    const plain: SpeakingReason = { ...STUCK, id: "plain", skips: "   " };
+    const h = make({
+      reasons: () => ({ quiet: false, entries: [plain] }),
+      decide: vi.fn(async () => ({
+        choice: "z_none",
+        probabilities: { z_none: 0.9 },
+        inputTokens: 1,
+      })),
+    });
+    h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
+    await h.source.start();
+    h.source.news();
+    await flush();
+    expect(h.decide).toHaveBeenCalledOnce();
+    expect(h.decide.mock.calls[0]![0].options).toEqual({
+      plain: "The same error comes back.",
+    });
+  });
+});

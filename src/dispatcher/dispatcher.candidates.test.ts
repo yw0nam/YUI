@@ -199,8 +199,7 @@ describe("dispatcher — candidate records", () => {
       },
     });
     await advance();
-    const current = turnLog.current();
-    if (current) turnLog.setSpokeText(current.id, true);
+    turnLog.setSpokeText(turnLog.current()!.id, true);
     await resolveLast("ok");
 
     expect(records).toEqual([
@@ -303,8 +302,7 @@ describe("dispatcher — candidate records", () => {
     const d = make();
     bus.push(scheduleCue("lunch"));
     await advance();
-    const current = turnLog.current();
-    if (current) turnLog.setSpokeText(current.id, true);
+    turnLog.setSpokeText(turnLog.current()!.id, true);
     await resolveLast("ok");
 
     bus.push(userEnv("hi"));
