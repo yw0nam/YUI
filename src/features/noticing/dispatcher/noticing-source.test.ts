@@ -684,8 +684,6 @@ describe("noticing source — health and logging", () => {
     expect(decide).toHaveBeenCalledTimes(2);
     expect(h.health.set).toHaveBeenLastCalledWith({ kind: "ok" });
   });
-
-
 });
 
 describe("noticing source — a one-use row", () => {

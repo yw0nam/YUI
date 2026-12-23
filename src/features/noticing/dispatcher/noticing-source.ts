@@ -438,6 +438,8 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       const reason = env.payload?.reason;
       if (typeof reason !== "string" || reason === "") return;
       lastLines = [...lastLines, { reason, line: deps.getSpokenLine() ?? "", at: now() }].slice(-5);
+      const row = deps.reasons().entries.find((item) => item.id === reason);
+      if (row?.once === true) deps.spendReason?.(row.id);
     },
   };
 }
