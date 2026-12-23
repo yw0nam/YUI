@@ -62,6 +62,7 @@ interface PendingAck {
 
 export function createArtifactWindowController(deps: {
   presetId: string | null;
+  name: () => string;
   rect(kind: ArtifactKind): Promise<ScreenRect & { side: "left" | "right" }>;
   rectInPlace(kind: ArtifactKind, frame: ScreenRect): Promise<ScreenRect>;
   bridge: Pick<ArtifactBridge, "emitShow" | "emitEnter" | "emitClose" | "onOp">;
@@ -393,6 +394,7 @@ export function createArtifactWindowController(deps: {
       updated,
       version: nextVersion,
       generation,
+      name: deps.name(),
       links,
     };
 

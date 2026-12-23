@@ -21,6 +21,8 @@ export interface ArtifactPayload {
   updated: boolean;
   version: number;
   generation: number;
+  /** Her display name when she showed it. */
+  name: string;
   links: ArtifactLink[];
 }
 
