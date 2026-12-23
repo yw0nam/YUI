@@ -13,7 +13,7 @@
   padding: 0.7rem 0.95rem;
   background: var(--yui-scrim-strong);
   border: 1px solid var(--yui-edge);
-  border-radius: var(--yui-radius);
+  border-radius: var(--yui-radius-group);
   box-shadow: var(--yui-float);
   color: var(--yui-text);
   text-shadow: var(--yui-text-shadow);

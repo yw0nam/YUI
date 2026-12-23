@@ -125,9 +125,7 @@
 }
 
 .yui-local-card__allow-all-link:focus-visible {
-  outline: none;
   color: var(--yui-danger);
-  box-shadow: 0 0 0 2px var(--yui-ask-ring);
 }
 
 .yui-local-card__allow-all-link:disabled {

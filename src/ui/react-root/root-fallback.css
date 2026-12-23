@@ -93,7 +93,7 @@
 .yui-root-fallback__copy {
   padding: 0.125rem 0.25rem;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--yui-radius-link);
   background: transparent;
   color: var(--yui-accent-ink);
   font: inherit;

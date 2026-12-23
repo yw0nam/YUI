@@ -110,7 +110,7 @@
   box-sizing: border-box;
   padding: 6px 8px;
   border: 0;
-  border-radius: var(--yui-radius-control);
+  border-radius: var(--yui-radius-row);
   background: transparent;
   color: var(--yui-text);
   font: inherit;
@@ -189,7 +189,7 @@
   box-sizing: border-box;
   min-height: 32px;
   padding: 6px 10px;
-  border: 1px solid var(--yui-edge-strong);
+  border: 1px solid var(--yui-control-edge);
   border-radius: var(--yui-radius-control);
   background: var(--yui-field);
   color: var(--yui-text);

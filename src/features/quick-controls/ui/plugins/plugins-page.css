@@ -516,7 +516,7 @@
 .yui-plg-skel {
   width: 65%;
   height: 0.6rem;
-  border-radius: 4px;
+  border-radius: var(--yui-radius-link);
   background: var(--yui-hover);
   animation: yui-plg-breathe 1.6s ease-in-out infinite alternate;
 }

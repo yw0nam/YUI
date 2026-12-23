@@ -22,7 +22,7 @@
   flex: 0 0 auto;
 }
 
-/* ── Per-row ▶ preview · ↻ reference-voice refresh — ghost, lit amber on hover only. refresh before preview (left). ── */
+/* ── Per-row ▶ preview · ↻ reference-voice refresh — ghost, lit accent on hover only. refresh before preview (left). ── */
 .yui-spk__preview,
 .yui-spk__refresh {
   display: grid;
@@ -82,7 +82,7 @@
   height: 0.92rem;
 }
 
-/* Playing: amber-filled glyph pulses softly */
+/* Playing: accent-filled glyph pulses softly */
 .yui-spk__preview.is-playing {
   color: var(--yui-accent-ink);
   opacity: 1;

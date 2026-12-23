@@ -15,7 +15,7 @@
   height: 1.75rem;
   padding: 0 0.5rem;
   border: 0;
-  border-radius: calc(var(--yui-radius-control) - 2px);
+  border-radius: calc(var(--yui-radius-control) - 3px);
   background: transparent;
   color: var(--yui-text-mute);
   font: inherit;

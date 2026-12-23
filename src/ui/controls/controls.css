@@ -4,10 +4,10 @@
 @import "./switch/switch.css";
 @import "./segment/segment.css";
 
-/* ── Fields — field fill, transparent edge at rest, hairline on hover, amber on focus ── */
+/* ── Fields — field fill, Control edge at rest, Text mute on hover, accent on focus ── */
 .yui-input-wrap,
 .yui-textarea {
-  border: 1px solid transparent;
+  border: 1px solid var(--yui-control-edge);
   border-radius: var(--yui-radius-control);
   background: var(--yui-field);
   transition:
@@ -17,7 +17,7 @@
 
 .yui-input-wrap:hover,
 .yui-textarea:hover {
-  border-color: var(--yui-edge);
+  border-color: var(--yui-text-mute);
 }
 
 .yui-input-wrap:focus-within,
@@ -65,7 +65,7 @@
   box-sizing: border-box;
 }
 
-/* invalid — warm-red border + faint wash, no amber */
+/* invalid — warm-red border + faint wash, no accent */
 .yui-input-row.is-invalid .yui-input-wrap {
   border-color: var(--yui-danger);
   background: var(--yui-danger-faint);
@@ -100,9 +100,9 @@
   min-width: min(13rem, 100%);
 }
 
-/* Inline link: body colour on an amber-soft underline, full amber on hover and focus. */
+/* Inline link: body colour on an accent-soft underline, full accent on hover and focus. */
 .yui-link {
-  border-radius: 3px;
+  border-radius: var(--yui-radius-link);
   color: var(--yui-text);
   text-decoration: underline;
   text-decoration-color: var(--yui-accent-soft);
@@ -130,7 +130,7 @@
 .yui-add-btn {
   padding: 0.125rem 0.25rem;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--yui-radius-link);
   background: transparent;
   color: var(--yui-text-dim);
   font: inherit;
@@ -209,7 +209,7 @@
   align-items: center;
   gap: 0.25rem;
   padding: 0.25rem;
-  border-radius: 4px;
+  border-radius: var(--yui-radius-link);
   list-style: none;
   color: var(--yui-text-dim);
   font-size: var(--yui-fs-sub);
@@ -338,7 +338,7 @@
   background: linear-gradient(
     to right,
     var(--yui-accent) 0 calc(var(--fill, 0.43) * 100%),
-    var(--yui-track) calc(var(--fill, 0.43) * 100%) 100%
+    var(--yui-control-edge) calc(var(--fill, 0.43) * 100%) 100%
   );
 }
 
@@ -371,7 +371,7 @@
 .yui-gain__slider::-moz-range-track {
   height: 4px;
   border-radius: var(--yui-radius-pill);
-  background: var(--yui-track);
+  background: var(--yui-control-edge);
 }
 
 .yui-gain__slider::-moz-range-progress {
@@ -457,7 +457,7 @@
   color: var(--yui-danger);
 }
 
-/* An affirming pill (Use photo, Allow): Amber ink on an Amber-soft edge. */
+/* An affirming pill (Use photo, Allow): Accent ink on an Accent-soft edge. */
 .yui-pill--ok {
   color: var(--yui-accent-ink);
   border-color: var(--yui-accent-soft);

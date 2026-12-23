@@ -37,7 +37,7 @@ export interface TextInput {
   /** Register a callback for the content-free composing state; returns an unsubscribe function. */
   onComposingChange(cb: (composing: boolean) => void): () => void;
   /**
-   * Toggle processing state. When busy, the send button becomes stop (is-running + amber),
+   * Toggle processing state. When busy, the send button becomes stop (is-running + accent),
    * and Enter/submit becomes a no-op. Stopping fires only via a button click.
    */
   setBusy(busy: boolean): void;
@@ -453,7 +453,7 @@ export function createTextInput(
     };
   }
 
-  // When busy: swap send→stop icon + amber, dim the field, block submit.
+  // When busy: swap send→stop icon + accent, dim the field, block submit.
   function setBusy(value: boolean): void {
     // A turn reaching the backend falsifies a standing error, whatever source started it; a busy already on starts none.
     if (value && !draw.get().busy) clearInputError();

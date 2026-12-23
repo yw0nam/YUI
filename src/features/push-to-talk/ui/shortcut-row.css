@@ -19,7 +19,7 @@
   width: 100%;
   min-height: 2rem;
   padding: 0 0.2rem 0 0;
-  border: 1px solid var(--yui-edge);
+  border: 1px solid var(--yui-control-edge);
   border-radius: var(--yui-radius-control);
   background: var(--yui-field);
   transition:
@@ -29,7 +29,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .yui-push-to-talk__field:hover {
-    border-color: var(--yui-edge-strong);
+    border-color: var(--yui-text-mute);
   }
 }
 

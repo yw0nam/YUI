@@ -47,7 +47,7 @@
   border-color: var(--yui-danger-soft);
 }
 
-/* Standing Allow all commands cue alone takes an Amber edge; Danger is reserved for failures. */
+/* Standing Allow all commands cue alone takes an Accent edge; Danger is reserved for failures. */
 .yui-status.is-allow-all-only {
   border-color: var(--yui-accent-soft);
 }
@@ -108,7 +108,7 @@
   height: 0.9rem;
 }
 
-/* Steady amber point on the lens corner — an always-on privacy cue that never pulses. */
+/* Steady accent point on the lens corner — an always-on privacy cue that never pulses. */
 .yui-status__capture-dot {
   position: absolute;
   top: 0.14rem;
@@ -130,7 +130,7 @@
   color: var(--yui-text-mute);
 }
 
-/* Standing permission (All commands): unlocked padlock in Amber ink, distinct from Danger failures. */
+/* Standing permission (All commands): unlocked padlock in Accent ink, distinct from Danger failures. */
 .yui-status__allow-all-btn {
   color: var(--yui-accent-ink);
 }
@@ -271,7 +271,7 @@
   flex: none;
   padding: 0;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--yui-radius-link);
   background: none;
   font: inherit;
   color: var(--yui-text);
@@ -321,7 +321,7 @@
   height: auto;
   min-height: 1.75rem;
   padding: 0.3rem 0.55rem;
-  border-radius: var(--yui-radius);
+  border-radius: var(--yui-radius-row);
   white-space: normal;
   flex-wrap: wrap;
   row-gap: 0.2rem;

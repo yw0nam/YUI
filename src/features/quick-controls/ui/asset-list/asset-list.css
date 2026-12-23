@@ -265,7 +265,7 @@
   margin: 0.375rem 0 0;
 }
 
-/* ── Active "Add from file…" row — interactive, lit amber on hover like every text button ── */
+/* ── Active "Add from file…" row — interactive, lit accent on hover like every text button ── */
 .yui-vrm--add.is-ready,
 .yui-spk--add.is-ready {
   color: var(--yui-text-dim);

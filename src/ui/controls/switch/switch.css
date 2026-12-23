@@ -1,4 +1,4 @@
-/* ── Switch — OFF=subdued, ON=amber lit (the one selection amber keeps) ── */
+/* ── Switch — OFF=subdued, ON=accent fill ── */
 .yui-switch {
   --w: 2.25rem;
   --h: 1.3125rem;
@@ -9,7 +9,7 @@
   border: 0;
   padding: 0;
   border-radius: var(--yui-radius-pill);
-  background: var(--yui-track);
+  background: var(--yui-control-edge);
   cursor: pointer;
   /* The focus ring is a box-shadow and appears at once, so only the track colour moves. */
   transition: background var(--yui-dur) var(--yui-ease);

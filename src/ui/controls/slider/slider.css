@@ -1,4 +1,4 @@
-/* ── Slider — a 4px track with an amber fill and a 14px knob that sits flush with the track ends ── */
+/* ── Slider — a 4px track with an accent fill and a 14px knob that sits flush with the track ends ── */
 .yui-slider {
   --knob: 14px;
   display: block;
@@ -27,7 +27,7 @@
   position: absolute;
   inset: 0 calc(var(--knob) / -2);
   border-radius: var(--yui-radius-pill);
-  background: var(--yui-track);
+  background: var(--yui-control-edge);
 }
 
 /* Base UI sets the width to the value; the start reaches back to the visible track's end. */

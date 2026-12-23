@@ -10,7 +10,7 @@
   height: 30px;
   box-sizing: border-box;
   padding: 0 14px 0 6px;
-  border-radius: var(--yui-radius-chip);
+  border-radius: var(--yui-radius-pill);
   background: var(--yui-scrim-strong);
   border: 1px solid var(--yui-edge);
   box-shadow: var(--yui-float);

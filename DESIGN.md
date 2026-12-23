@@ -2,38 +2,41 @@
 name: YUI
 description: Embodied desktop VRM companion — invisible-by-default UI, warm-when-present.
 colors:
-  accent: "oklch(0.68 0.15 62)"
-  accent-soft: "oklch(0.68 0.15 62 / 0.45)"
-  accent-faint: "oklch(0.68 0.15 62 / 0.16)"
-  accent-ink: "oklch(0.45 0.12 60)"
-  text: "oklch(0.27 0.02 60)"
-  text-dim: "oklch(0.4 0.02 60)"
-  text-mute: "oklch(0.46 0.02 60)"
-  ink: "oklch(0.22 0.01 70)"
-  scrim: "oklch(0.985 0.008 85 / 0.85)"
-  scrim-strong: "oklch(0.99 0.006 85 / 0.92)"
-  edge: "oklch(0.35 0.03 60 / 0.14)"
-  edge-strong: "oklch(0.35 0.03 60 / 0.24)"
-  panel-bg: "oklch(0.975 0.006 85)"
-  stage-bg: "oklch(0.952 0.009 80)"
-  threads-base: "oklch(0.99 0.006 85)"
-  threads-head: "oklch(0.96 0.008 80)"
-  threads-side: "oklch(0.93 0.01 78)"
-  group-bg: "oklch(0.995 0.004 85 / 0.75)"
-  hover: "oklch(0.3 0.03 60 / 0.05)"
-  selected: "oklch(0.3 0.03 60 / 0.08)"
-  field: "oklch(0.995 0.004 85)"
-  track: "oklch(0.5 0.01 70 / 0.3)"
-  knob: "oklch(0.99 0.004 85)"
-  knob-shadow: "oklch(0.2 0.03 60 / 0.25)"
-  danger: "oklch(0.45 0.13 35)"
-  danger-soft: "oklch(0.45 0.13 35 / 0.45)"
-  danger-faint: "oklch(0.45 0.13 35 / 0.14)"
-  ok: "oklch(0.42 0.12 150)"
-  ok-soft: "oklch(0.42 0.12 150 / 0.4)"
-  cloud-plate: "oklch(0.99 0.006 85 / 0.93)"
-  cloud-puff: "oklch(0.993 0.006 85)"
-  cloud-line: "oklch(0.68 0.15 62 / 0.6)"
+  accent: "oklch(0.569 0.18 9)"
+  accent-soft: "oklch(0.569 0.18 9 / 0.45)"
+  accent-faint: "oklch(0.569 0.18 9 / 0.16)"
+  accent-ink: "oklch(0.505 0.167 10)"
+  on-accent: "oklch(0.998 0.002 55)"
+  soft: "oklch(0.941 0.024 30)"
+  control-edge: "oklch(0.64 0.034 2)"
+  text: "oklch(0.315 0.031 3)"
+  text-dim: "oklch(0.486 0.04 3)"
+  text-mute: "oklch(0.522 0.038 3)"
+  ink: "oklch(0.22 0.015 3)"
+  scrim: "oklch(0.988 0.007 53 / 0.95)"
+  scrim-strong: "oklch(0.988 0.007 53 / 0.95)"
+  edge: "oklch(0.315 0.031 3 / 0.14)"
+  edge-strong: "oklch(0.315 0.031 3 / 0.24)"
+  panel-bg: "oklch(0.981 0.011 55)"
+  stage-bg: "oklch(0.958 0.016 50)"
+  threads-base: "oklch(0.988 0.007 53)"
+  threads-head: "oklch(0.965 0.013 48)"
+  threads-side: "oklch(0.936 0.018 42)"
+  group-bg: "oklch(0.998 0.002 55)"
+  hover: "oklch(0.315 0.031 3 / 0.05)"
+  selected: "oklch(0.315 0.031 3 / 0.08)"
+  field: "oklch(0.998 0.002 55)"
+  track: "oklch(0.5 0.02 3 / 0.3)"
+  knob: "oklch(0.99 0.005 55)"
+  knob-shadow: "oklch(0.25 0.04 3 / 0.25)"
+  danger: "oklch(0.488 0.154 33)"
+  danger-soft: "oklch(0.488 0.154 33 / 0.45)"
+  danger-faint: "oklch(0.488 0.154 33 / 0.14)"
+  ok: "oklch(0.496 0.09 167)"
+  ok-soft: "oklch(0.496 0.09 167 / 0.4)"
+  cloud-plate: "oklch(0.988 0.007 53 / 0.95)"
+  cloud-puff: "oklch(0.988 0.007 53)"
+  cloud-line: "oklch(0.744 0.107 5)"
   paper: "oklch(0.985 0.013 84)"
   paper-ink: "oklch(0.22 0.01 70)"
   paper-accent: "oklch(0.42 0.12 58)"
@@ -53,38 +56,41 @@ colors:
   heart-gloss: "oklch(0.99 0.01 80 / 0.85)"
   heart-glow: "oklch(0.72 0.17 12 / 0.75)"
 colors_hearth:
-  accent: "oklch(0.8 0.13 75)"
-  accent-soft: "oklch(0.8 0.13 75 / 0.45)"
-  accent-faint: "oklch(0.8 0.13 75 / 0.16)"
-  accent-ink: "oklch(0.85 0.11 75)"
-  text: "oklch(0.95 0.012 80)"
-  text-dim: "oklch(0.78 0.016 75)"
-  text-mute: "oklch(0.66 0.014 72)"
-  ink: "oklch(0.22 0.01 70)"
-  scrim: "oklch(0.2 0.014 70 / 0.8)"
-  scrim-strong: "oklch(0.18 0.014 70 / 0.9)"
-  edge: "oklch(0.97 0.01 80 / 0.1)"
-  edge-strong: "oklch(0.97 0.01 80 / 0.16)"
-  panel-bg: "oklch(0.16 0.014 70)"
-  stage-bg: "oklch(0.13 0.012 70)"
-  threads-base: "oklch(0.235 0.014 70)"
-  threads-head: "oklch(0.2 0.014 70)"
-  threads-side: "oklch(0.165 0.014 70)"
-  group-bg: "oklch(0.97 0.01 80 / 0.035)"
-  hover: "oklch(0.97 0.01 80 / 0.06)"
-  selected: "oklch(0.97 0.01 80 / 0.11)"
-  field: "oklch(0.13 0.012 70 / 0.8)"
-  track: "oklch(0.5 0.01 70 / 0.35)"
-  knob: "oklch(0.96 0.01 80)"
-  knob-shadow: "oklch(0.1 0.01 70 / 0.5)"
-  danger: "oklch(0.77 0.11 35)"
-  danger-soft: "oklch(0.77 0.11 35 / 0.45)"
-  danger-faint: "oklch(0.77 0.11 35 / 0.14)"
-  ok: "oklch(0.82 0.14 150)"
-  ok-soft: "oklch(0.82 0.14 150 / 0.4)"
-  cloud-plate: "oklch(0.18 0.014 70 / 0.93)"
-  cloud-puff: "oklch(0.21 0.014 70)"
-  cloud-line: "oklch(0.8 0.13 75 / 0.55)"
+  accent: "oklch(0.758 0.126 3)"
+  accent-soft: "oklch(0.758 0.126 3 / 0.45)"
+  accent-faint: "oklch(0.758 0.126 3 / 0.16)"
+  accent-ink: "oklch(0.84 0.094 3)"
+  on-accent: "oklch(0.254 0.058 359)"
+  soft: "oklch(0.371 0.048 310)"
+  control-edge: "oklch(0.605 0.049 310)"
+  text: "oklch(0.946 0.016 352)"
+  text-dim: "oklch(0.793 0.032 334)"
+  text-mute: "oklch(0.72 0.036 322)"
+  ink: "oklch(0.22 0.015 3)"
+  scrim: "oklch(0.278 0.042 305 / 0.95)"
+  scrim-strong: "oklch(0.278 0.042 305 / 0.95)"
+  edge: "oklch(0.946 0.016 352 / 0.1)"
+  edge-strong: "oklch(0.946 0.016 352 / 0.16)"
+  panel-bg: "oklch(0.268 0.04 303)"
+  stage-bg: "oklch(0.238 0.036 303)"
+  threads-base: "oklch(0.278 0.042 305)"
+  threads-head: "oklch(0.243 0.037 303)"
+  threads-side: "oklch(0.21 0.034 303)"
+  group-bg: "oklch(0.313 0.046 304)"
+  hover: "oklch(0.946 0.016 352 / 0.06)"
+  selected: "oklch(0.946 0.016 352 / 0.11)"
+  field: "oklch(0.241 0.037 303)"
+  track: "oklch(0.605 0.049 310 / 0.5)"
+  knob: "oklch(0.96 0.012 352)"
+  knob-shadow: "oklch(0.12 0.03 303 / 0.5)"
+  danger: "oklch(0.828 0.098 36)"
+  danger-soft: "oklch(0.828 0.098 36 / 0.45)"
+  danger-faint: "oklch(0.828 0.098 36 / 0.14)"
+  ok: "oklch(0.846 0.091 169)"
+  ok-soft: "oklch(0.846 0.091 169 / 0.4)"
+  cloud-plate: "oklch(0.278 0.042 305 / 0.95)"
+  cloud-puff: "oklch(0.278 0.042 305)"
+  cloud-line: "oklch(0.634 0.096 357)"
   paper: "oklch(0.43 0.035 70)"
   paper-ink: "oklch(0.95 0.012 80)"
   paper-accent: "oklch(0.85 0.11 75)"
@@ -124,16 +130,10 @@ typography:
   inline-code:
     fontSize: "0.88em"
 rounded:
-  md: "14px"
-  input: "12px"
-  composer: "20px"
-  chip: "999px"
-  row: "10px"
-  img: "10px"
-  group: "12px"
-  control: "8px"
-  compact: "6px"
   link: "4px"
+  control: "10px"
+  row: "14px"
+  group: "20px"
   pill: "999px"
 # No spacing group: no spacing custom property exists in the src/ CSS, and component padding is written as literal values.
 components:
@@ -145,13 +145,13 @@ components:
   text-input:
     backgroundColor: "{colors.cloud-plate}"
     textColor: "{colors.text}"
-    rounded: "{rounded.composer}"
+    rounded: "{rounded.group}"
     padding: "0.55rem 0.7rem"
   status-label:
     backgroundColor: "{colors.scrim-strong}"
     textColor: "{colors.text-dim}"
     typography: "{typography.label}"
-    rounded: "{rounded.chip}"
+    rounded: "{rounded.pill}"
     height: "1.75rem"
     padding: "0 0.4rem"
   settings-row:
@@ -191,25 +191,25 @@ Components name a colour by its role, never by a value. Each role below has one 
 
 | Role | Token | Dawn | Hearth |
 |---|---|---|---|
-| Surface | `--yui-scrim` | `oklch(0.985 0.008 85 / 0.85)` | `oklch(0.2 0.014 70 / 0.8)` |
-| Plate | `--yui-scrim-strong` | `oklch(0.99 0.006 85 / 0.92)` | `oklch(0.18 0.014 70 / 0.9)` |
-| Text | `--yui-text` | `oklch(0.27 0.02 60)` | `oklch(0.95 0.012 80)` |
-| Text dim | `--yui-text-dim` | `oklch(0.4 0.02 60)` | `oklch(0.78 0.016 75)` |
-| Text mute | `--yui-text-mute` | `oklch(0.46 0.02 60)` | `oklch(0.66 0.014 72)` |
-| Hairline | `--yui-edge` | `oklch(0.35 0.03 60 / 0.14)` | `oklch(0.97 0.01 80 / 0.1)` |
-| Hairline strong | `--yui-edge-strong` | `oklch(0.35 0.03 60 / 0.24)` | `oklch(0.97 0.01 80 / 0.16)` |
-| Amber | `--yui-accent` | `oklch(0.68 0.15 62)` (Dawn Amber) | `oklch(0.8 0.13 75)` (Hearth Amber) |
+| Surface | `--yui-scrim` | `oklch(0.988 0.007 53 / 0.95)` | `oklch(0.278 0.042 305 / 0.95)` |
+| Plate | `--yui-scrim-strong` | `oklch(0.988 0.007 53 / 0.95)` | `oklch(0.278 0.042 305 / 0.95)` |
+| Text | `--yui-text` | `oklch(0.315 0.031 3)` | `oklch(0.946 0.016 352)` |
+| Text dim | `--yui-text-dim` | `oklch(0.486 0.04 3)` | `oklch(0.793 0.032 334)` |
+| Text mute | `--yui-text-mute` | `oklch(0.522 0.038 3)` | `oklch(0.72 0.036 322)` |
+| Hairline | `--yui-edge` | `oklch(0.315 0.031 3 / 0.14)` | `oklch(0.946 0.016 352 / 0.1)` |
+| Hairline strong | `--yui-edge-strong` | `oklch(0.315 0.031 3 / 0.24)` | `oklch(0.946 0.016 352 / 0.16)` |
+| Amber | `--yui-accent` | `oklch(0.569 0.18 9)` | `oklch(0.758 0.126 3)` |
 | Amber soft | `--yui-accent-soft` | `/ 0.45` of Amber | `/ 0.45` of Amber |
 | Amber faint | `--yui-accent-faint` | `/ 0.16` of Amber | `/ 0.16` of Amber |
-| Amber ink | `--yui-accent-ink` | `oklch(0.45 0.12 60)` | `oklch(0.85 0.11 75)` |
-| Ink | `--yui-ink` | `oklch(0.22 0.01 70)` | `oklch(0.22 0.01 70)` |
-| Danger | `--yui-danger` | `oklch(0.45 0.13 35)` | `oklch(0.77 0.11 35)` |
+| Amber ink | `--yui-accent-ink` | `oklch(0.505 0.167 10)` | `oklch(0.84 0.094 3)` |
+| Ink | `--yui-ink` | `oklch(0.22 0.015 3)` | `oklch(0.22 0.015 3)` |
+| Danger | `--yui-danger` | `oklch(0.488 0.154 33)` | `oklch(0.828 0.098 36)` |
 | Danger soft, faint | `--yui-danger-soft`, `--yui-danger-faint` | `/ 0.45`, `/ 0.14` of Danger | `/ 0.45`, `/ 0.14` of Danger |
-| Ok | `--yui-ok` | `oklch(0.42 0.12 150)` | `oklch(0.82 0.14 150)` |
+| Ok | `--yui-ok` | `oklch(0.496 0.09 167)` | `oklch(0.846 0.091 169)` |
 | Ok soft | `--yui-ok-soft` | `/ 0.4` of Ok | `/ 0.4` of Ok |
-| Cloud plate | `--yui-cloud-plate` | `oklch(0.99 0.006 85 / 0.93)` | `oklch(0.18 0.014 70 / 0.93)` |
-| Cloud puff | `--yui-cloud-puff` | `oklch(0.993 0.006 85)` | `oklch(0.21 0.014 70)` |
-| Cloud line | `--yui-cloud-line` | `oklch(0.68 0.15 62 / 0.6)` | `oklch(0.8 0.13 75 / 0.55)` |
+| Cloud plate | `--yui-cloud-plate` | `oklch(0.988 0.007 53 / 0.95)` | `oklch(0.278 0.042 305 / 0.95)` |
+| Cloud puff | `--yui-cloud-puff` | `oklch(0.988 0.007 53)` | `oklch(0.278 0.042 305)` |
+| Cloud line | `--yui-cloud-line` | `oklch(0.744 0.107 5)` | `oklch(0.634 0.096 357)` |
 | Paper | `--yui-paper` | `oklch(0.985 0.013 84)` | `oklch(0.43 0.035 70)` |
 | Paper ink | `--yui-paper-ink` | `oklch(0.22 0.01 70)` | `oklch(0.95 0.012 80)` |
 | Paper accent | `--yui-paper-accent` | `oklch(0.42 0.12 58)` | `oklch(0.85 0.11 75)` |
@@ -242,20 +242,20 @@ The settings window's panel and stage, the Threads window's surfaces and the swi
 
 | Token | Dawn | Hearth |
 |---|---|---|
-| `--yui-panel-bg` | `oklch(0.975 0.006 85)` | `oklch(0.16 0.014 70)` |
-| `--yui-stage-bg` | `oklch(0.952 0.009 80)` | `oklch(0.13 0.012 70)` |
-| `--yui-threads-base` | `oklch(0.99 0.006 85)` | `oklch(0.235 0.014 70)` |
-| `--yui-threads-head` | `oklch(0.96 0.008 80)` | `oklch(0.2 0.014 70)` |
-| `--yui-threads-side` | `oklch(0.93 0.01 78)` | `oklch(0.165 0.014 70)` |
-| `--yui-group-bg` | `oklch(0.995 0.004 85 / 0.75)` | `oklch(0.97 0.01 80 / 0.035)` |
-| `--yui-hover` | `oklch(0.3 0.03 60 / 0.05)` | `oklch(0.97 0.01 80 / 0.06)` |
-| `--yui-selected` | `oklch(0.3 0.03 60 / 0.08)` | `oklch(0.97 0.01 80 / 0.11)` |
-| `--yui-field` | `oklch(0.995 0.004 85)` | `oklch(0.13 0.012 70 / 0.8)` |
-| `--yui-track` | `oklch(0.5 0.01 70 / 0.3)` | `oklch(0.5 0.01 70 / 0.35)` |
-| `--yui-knob` | `oklch(0.99 0.004 85)` | `oklch(0.96 0.01 80)` |
-| `--yui-knob-shadow` | `oklch(0.2 0.03 60 / 0.25)` | `oklch(0.1 0.01 70 / 0.5)` |
+| `--yui-panel-bg` | `oklch(0.981 0.011 55)` | `oklch(0.268 0.04 303)` |
+| `--yui-stage-bg` | `oklch(0.958 0.016 50)` | `oklch(0.238 0.036 303)` |
+| `--yui-threads-base` | `oklch(0.988 0.007 53)` | `oklch(0.278 0.042 305)` |
+| `--yui-threads-head` | `oklch(0.965 0.013 48)` | `oklch(0.243 0.037 303)` |
+| `--yui-threads-side` | `oklch(0.936 0.018 42)` | `oklch(0.21 0.034 303)` |
+| `--yui-group-bg` | `oklch(0.998 0.002 55)` | `oklch(0.313 0.046 304)` |
+| `--yui-hover` | `oklch(0.315 0.031 3 / 0.05)` | `oklch(0.946 0.016 352 / 0.06)` |
+| `--yui-selected` | `oklch(0.315 0.031 3 / 0.08)` | `oklch(0.946 0.016 352 / 0.11)` |
+| `--yui-field` | `oklch(0.998 0.002 55)` | `oklch(0.241 0.037 303)` |
+| `--yui-track` | `oklch(0.5 0.02 3 / 0.3)` | `oklch(0.605 0.049 310 / 0.5)` |
+| `--yui-knob` | `oklch(0.99 0.005 55)` | `oklch(0.96 0.012 352)` |
+| `--yui-knob-shadow` | `oklch(0.25 0.04 3 / 0.25)` | `oklch(0.12 0.03 303 / 0.5)` |
 | `--yui-avatar-l` / `--yui-avatar-c` | `0.5` / `0.12` | `0.78` / `0.12` |
-| `--yui-crop-stage` / `--yui-crop-shade` / `--yui-crop-ring` | `oklch(0.32 0.005 250)` / `oklch(0.15 0.01 70 / 0.62)` / `oklch(0.99 0.004 85 / 0.9)` | the same: a photo is judged on one neutral ground in either theme |
+| `--yui-crop-stage` / `--yui-crop-shade` / `--yui-crop-ring` | `oklch(0.32 0.005 303)` / `oklch(0.15 0.01 303 / 0.62)` / `oklch(0.99 0.005 55 / 0.9)` | the same: a photo is judged on one neutral ground in either theme |
 
 ### Named Rules
 **The 10% Warmth Rule.** Amber occupies ≤10% of any surface. Scarcity is the warmth; once common it reads as branding and breaks invisible-by-default.

@@ -59,7 +59,7 @@
   color: var(--yui-accent-ink);
 }
 
-/* Delete is destructive — warm-red on hover (not amber) */
+/* Delete is destructive — warm-red on hover (not accent) */
 .yui-preset-row__remove:hover,
 .yui-vrm__remove:hover,
 .yui-spk__remove:hover {

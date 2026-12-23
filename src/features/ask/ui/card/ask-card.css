@@ -29,7 +29,7 @@
   gap: 6px;
 }
 
-/* Amber stays out of the card: the pick is Text on Selected. */
+/* The accent stays out of the card: the pick is Text on Selected. */
 .yui-ask-card .yui-answer__choices [aria-pressed="true"]:not(.is-danger) {
   color: var(--yui-text);
 }
@@ -43,9 +43,8 @@
 }
 
 /* The shared answer area defines no focus ring, and the Threads window's reaches only .yui-threads. */
-.yui-ask-card button:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--yui-ask-ring);
+.yui-ask-card .yui-answer__choices button:focus-visible {
+  outline: 2px solid var(--yui-accent);
 }
 
 .yui-ask-card .yui-answer textarea:focus {
@@ -61,7 +60,7 @@
   font-size: var(--yui-fs-caption);
 }
 
-/* Multi-question stepper bar inside AskCard (neutral selection; Amber stays out of the card). */
+/* Multi-question stepper bar inside AskCard (neutral selection; the accent stays out of the card). */
 .yui-ask-qbar {
   display: flex;
   flex-wrap: wrap;

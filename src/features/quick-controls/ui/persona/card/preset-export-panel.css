@@ -28,7 +28,7 @@
   color: var(--yui-danger);
 }
 
-/* "Check needed": the one status that takes Amber ink. */
+/* "Check needed": the one status that takes Accent ink. */
 .yui-preset-export .is-warn {
   color: var(--yui-accent-ink);
 }

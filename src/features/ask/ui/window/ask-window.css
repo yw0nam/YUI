@@ -42,15 +42,6 @@ html.yui-ask-page #app {
   transform-origin: 100% 40%;
 }
 
-/* The focus ring of the window and its cards: Amber reads 2.94:1 on Dawn's cloud fill, Accent ink 7.55:1; Hearth keeps Amber. */
-.yui-ask-window {
-  --yui-ask-ring: var(--yui-accent-ink);
-}
-
-:root[data-theme="hearth"] .yui-ask-window {
-  --yui-ask-ring: var(--yui-accent);
-}
-
 .yui-ask-window.is-entered {
   opacity: 1;
   transform: none;
@@ -117,7 +108,7 @@ html.yui-ask-page #app {
 }
 
 .yui-ask-window__title:focus-visible {
-  outline: 2px solid var(--yui-ask-ring);
+  outline: 2px solid var(--yui-accent);
   outline-offset: 2px;
   border-radius: var(--yui-radius-link);
 }
@@ -215,7 +206,7 @@ html.yui-ask-page #app {
   margin: -2px -6px 0 0;
   padding: 2px 6px;
   border: 0;
-  border-radius: var(--yui-radius-compact);
+  border-radius: var(--yui-radius-control);
   background: none;
   color: var(--yui-text-dim);
   font: inherit;
@@ -234,7 +225,7 @@ html.yui-ask-page #app {
 
 .yui-ask-window__arrow:focus-visible,
 .yui-ask-window__later:focus-visible {
-  outline: 2px solid var(--yui-ask-ring);
+  outline: 2px solid var(--yui-accent);
   outline-offset: 1px;
 }
 
@@ -275,6 +266,6 @@ html.yui-ask-page #app {
 /* The fallback sizes to its content and carries its own contrast on the transparent window. */
 .yui-ask-root > .yui-root-fallback {
   height: auto;
-  border-radius: var(--yui-radius);
+  border-radius: var(--yui-radius-group);
   background: var(--yui-cloud-puff);
 }

@@ -173,8 +173,8 @@
   max-height: 100%;
   padding: 8px 12px;
   resize: none;
-  border: 1px solid var(--yui-text-mute);
-  border-radius: var(--yui-radius-input);
+  border: 1px solid var(--yui-control-edge);
+  border-radius: var(--yui-radius-control);
   background: var(--yui-field);
   color: inherit;
   font: inherit;

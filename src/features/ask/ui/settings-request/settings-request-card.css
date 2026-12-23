@@ -67,7 +67,7 @@
   background: var(--yui-selected);
 }
 
-/* Amber stays out of the card: a check is Text, as the Ask card's pick is. */
+/* The accent stays out of the card: a check is Text, as the Ask card's pick is. */
 .yui-settings-card__check {
   flex: none;
   width: 16px;
@@ -96,8 +96,8 @@
   max-height: calc(4lh + 18px);
   padding: 8px 12px;
   resize: none;
-  border: 1px solid var(--yui-text-mute);
-  border-radius: var(--yui-radius-input);
+  border: 1px solid var(--yui-control-edge);
+  border-radius: var(--yui-radius-control);
   background: var(--yui-field);
   color: inherit;
   font: inherit;
@@ -208,9 +208,8 @@
   cursor: not-allowed;
 }
 
-.yui-settings-card :is(button, input):focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--yui-ask-ring);
+.yui-settings-card input:focus-visible {
+  outline: 2px solid var(--yui-accent);
 }
 
 .yui-settings-card__link:focus-visible {

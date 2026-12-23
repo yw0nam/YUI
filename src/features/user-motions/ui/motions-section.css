@@ -383,7 +383,7 @@
   height: 1.35rem;
   padding: 0;
   border: 0;
-  border-radius: var(--yui-radius-compact);
+  border-radius: var(--yui-radius-control);
   background: transparent;
   color: var(--yui-danger);
   opacity: 0.72;

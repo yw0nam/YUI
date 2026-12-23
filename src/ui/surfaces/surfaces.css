@@ -292,7 +292,7 @@
 }
 .yui-bubble__scroll::-webkit-scrollbar-thumb {
   background: var(--yui-edge-strong);
-  border-radius: 999px;
+  border-radius: var(--yui-radius-pill);
 }
 
 /* Hidden clone of the scroller inside the box used to measure whether a candidate page fits. */
@@ -327,7 +327,7 @@
 .yui-bubble__box:focus-visible {
   outline: 2px solid var(--yui-accent-soft);
   outline-offset: 2px;
-  border-radius: var(--yui-radius);
+  border-radius: var(--yui-radius-row);
 }
 /* Still chevron in the box's bottom padding while more pages follow and the shown page is typed. */
 .yui-bubble__more {
@@ -518,7 +518,7 @@
   font-family: ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
   font-size: 0.86em;
   padding: 0.08em 0.34em;
-  border-radius: 5px;
+  border-radius: var(--yui-radius-link);
   background: var(--yui-scrim);
   border: 1px solid var(--yui-edge);
 }
@@ -587,7 +587,7 @@
   margin-left: 0.1em;
   color: var(--yui-accent-ink);
   font-weight: 600;
-  /* Speech onset warmth moment — blinking amber caret */
+  /* Speech onset warmth moment — blinking accent caret */
   animation: yui-caret-blink 1s steps(2, jump-none) infinite;
 }
 .yui-bubble.is-typing .yui-bubble__caret {
@@ -747,7 +747,7 @@
   text-decoration-color: var(--yui-accent-soft);
   text-underline-offset: 0.18em;
   text-decoration-thickness: 0.08em;
-  border-radius: 3px;
+  border-radius: var(--yui-radius-link);
   transition:
     color var(--yui-dur-fast) var(--yui-ease),
     text-decoration-color var(--yui-dur-fast) var(--yui-ease);
@@ -801,7 +801,7 @@
 .yui-bubble__think > summary:focus-visible {
   outline: 2px solid var(--yui-accent-soft);
   outline-offset: 2px;
-  border-radius: 3px;
+  border-radius: var(--yui-radius-link);
 }
 .yui-bubble__think svg {
   width: 0.75rem;
@@ -841,7 +841,7 @@
 .yui-bubble__backlog {
   margin-bottom: 8px;
   padding: 12px 14px;
-  border-radius: var(--yui-radius);
+  border-radius: var(--yui-radius-group);
   background: var(--yui-scrim-strong);
   border: 1px solid var(--yui-edge);
   box-shadow: var(--yui-float);
@@ -1022,7 +1022,7 @@
 }
 
 /* ── Inline markdown links (inside bubble) ──
-   Warm body color + amber-soft underline, ignite to amber on hover/focus (treatment A).
+   Warm body color + accent-soft underline, ignite to accent on hover/focus (treatment A).
    With pointer-events:auto, only links are clickable inside display-only bubble. */
 .yui-bubble__text a,
 .yui-bubble__backlog-text a {
@@ -1031,7 +1031,7 @@
   text-decoration-color: var(--yui-accent-soft);
   text-underline-offset: 0.18em;
   text-decoration-thickness: 0.08em;
-  border-radius: 3px;
+  border-radius: var(--yui-radius-link);
   pointer-events: auto;
   transition:
     color var(--yui-dur-fast) var(--yui-ease),
@@ -1058,7 +1058,7 @@
   height: auto;
   max-height: 220px;
   margin: 0.45rem 0;
-  border-radius: var(--yui-radius-img);
+  border-radius: var(--yui-radius-control);
   border: 1px solid var(--yui-edge);
   pointer-events: none;
 }
@@ -1241,7 +1241,7 @@
 
 /* ════════════════════════════════════════════════════════════
    2. Text input — slim field summoned by hotkey. Slides up from bottom.
-      Amber border when active = warmth moment. Normally fully hidden.
+      Accent border when active = warmth moment. Normally fully hidden.
    ════════════════════════════════════════════════════════════ */
 .yui-input {
   position: absolute;
@@ -1253,7 +1253,7 @@
   display: flex;
   flex-direction: column;
   padding: 0.1rem;
-  border-radius: var(--yui-radius-composer);
+  border-radius: var(--yui-radius-group);
   background: var(--yui-cloud-plate);
   border: 1.5px solid var(--yui-cloud-line);
   box-shadow: var(--yui-float);
@@ -1274,7 +1274,7 @@
   transform: translate(-50%, 0);
   pointer-events: auto; /* Input alone receives clicks/focus */
 }
-/* Amber border ignited via focus-within (warmth moment) */
+/* Accent border ignited via focus-within (warmth moment) */
 .yui-input:focus-within,
 .yui-input.is-dragover {
   border-color: var(--yui-accent);
@@ -1293,7 +1293,7 @@
 .yui-input__tray:empty {
   display: none;
 }
-/* Attached Threads and dropped files — their own rows above the image tray, one amber-edged pill per item. */
+/* Attached Threads and dropped files — their own rows above the image tray, one accent-edged pill per item. */
 .yui-input__threads,
 .yui-input__files {
   display: flex;
@@ -1359,7 +1359,7 @@
   position: relative;
   width: 44px;
   height: 44px;
-  border-radius: var(--yui-radius-img);
+  border-radius: var(--yui-radius-control);
   overflow: hidden;
   border: 1px solid var(--yui-edge-strong);
   background: var(--yui-scrim);
@@ -1380,7 +1380,7 @@
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: var(--yui-radius-chip);
+  border-radius: var(--yui-radius-pill);
   background: var(--yui-scrim-strong);
   color: var(--yui-text);
   cursor: pointer;
@@ -1401,7 +1401,7 @@
   /* Buttons ride the field's last text line; the bottom margins re-center them on the one-line field (2.43rem). */
   align-items: flex-end;
 }
-/* Attach, pop-out and send — one round icon button, Muted-Ash at rest, igniting to amber on hover. */
+/* Attach, pop-out and send — one round icon button, Muted-Ash at rest, igniting to accent on hover. */
 .yui-input__btn {
   flex: 0 0 auto;
   display: grid;
@@ -1520,7 +1520,7 @@
   display: none;
 }
 
-/* running/stop: icon swap + always amber */
+/* running/stop: icon swap + always accent */
 .yui-input.is-running .yui-input__send {
   color: var(--yui-accent-ink);
   background: var(--yui-accent-faint);
@@ -1566,7 +1566,7 @@
 }
 
 /* In-place fix next to the error (e.g. open settings on an unconfigured backend).
-   Same inline-link treatment as the bubble: amber-soft underline igniting to amber. */
+   Same inline-link treatment as the bubble: accent-soft underline igniting to accent. */
 .yui-input__error-action {
   margin-left: 0.4rem;
   padding: 0;
@@ -1579,7 +1579,7 @@
   text-decoration-color: var(--yui-accent-soft);
   text-underline-offset: 0.18em;
   text-decoration-thickness: 0.08em;
-  border-radius: 3px;
+  border-radius: var(--yui-radius-link);
   transition:
     color var(--yui-dur-fast) var(--yui-ease),
     text-decoration-color var(--yui-dur-fast) var(--yui-ease);

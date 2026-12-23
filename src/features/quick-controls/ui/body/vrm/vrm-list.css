@@ -8,7 +8,7 @@
   margin-left: auto;
 }
 
-/* The compound selector outweighs .yui-link's colour — this secondary link reads dim at rest, amber on hover. */
+/* The compound selector outweighs .yui-link's colour — this secondary link reads dim at rest, accent on hover. */
 .yui-link.yui-vrm__hub {
   display: inline-flex;
   align-items: center;

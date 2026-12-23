@@ -74,7 +74,7 @@
 }
 .yui-cmd-reply__body code {
   padding: 1px 5px;
-  border-radius: 5px;
+  border-radius: var(--yui-radius-link);
   background: var(--yui-threads-head);
 }
 .yui-cmd-reply__body pre {
