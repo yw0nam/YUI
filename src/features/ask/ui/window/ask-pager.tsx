@@ -5,9 +5,12 @@ import { useLayoutEffect, useRef } from "react";
 import type { AskWindowFrame } from "../../../../io/chat/tools/run/settings-request-frame";
 import { Button } from "../../../../ui/controls/button/button";
 import { Glyph } from "../../../../ui/glyph/glyph";
-import { BOLD_ICON_ATTRS } from "../../../../ui/glyph/glyph-markup";
+import {
+  BOLD_ICON_ATTRS,
+  CHEVRON_LEFT_PATHS,
+  CHEVRON_PATHS,
+} from "../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../ui/i18n";
-import { ASK_ARROW_PATHS } from "../ask-glyphs";
 import { useArrowAlerts } from "./ask-window-alert";
 
 interface AskPagerProps {
@@ -48,7 +51,10 @@ export function AskPager({ frames, at, onGo }: AskPagerProps) {
             aria-label={t(low ? `ask_window.${dir}_low` : `ask_window.${dir}`)}
             onClick={() => onGo(dir === "prev" ? -1 : 1)}
           >
-            <Glyph attrs={BOLD_ICON_ATTRS} paths={ASK_ARROW_PATHS[dir]} />
+            <Glyph
+              attrs={BOLD_ICON_ATTRS}
+              paths={dir === "prev" ? CHEVRON_LEFT_PATHS : CHEVRON_PATHS}
+            />
           </Button>
         );
       })}
