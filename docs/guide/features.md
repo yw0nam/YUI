@@ -63,6 +63,7 @@ The backend can pick all 10 emotions and the motions each character allows (8 sh
 | Feature | What it does |
 | --- | --- |
 | Scheduled greetings and Quiet for a while | Greetings at 09:00, 12:00, 18:00, and 23:00, and reactions after 5, 10, or 30 quiet minutes |
+| Rest and Focus | Holds her own turns on a Rest or a 25- or 50-minute Focus, with a break after a Focus |
 | Screen changes | App switches after 10 minutes, and every 45 minutes in one app; shows a still eye icon on the status label while on; off by default |
 | First activity of the day | A cue on your first activity of the day; part of Scheduled greetings, and off when they are off |
 | Guardrails | Per-source debounce, hourly caps, a 2-turn chain cap, and a 10-minute proactive gap |

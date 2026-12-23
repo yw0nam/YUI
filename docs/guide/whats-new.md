@@ -12,6 +12,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 - **Things to do.** Beside the text input, a short list starts Focus together, sets up a morning briefing, or sets a reminder 5 minutes before meetings; a one-time line in her speech bubble points to it ([Things to do](features.md), [#2725](https://github.com/yw0nam/YUI/issues/2725)).
 - **Briefings and meeting reminders by asking.** Ask her for a morning briefing or a reminder before each meeting in one sentence, and she sets it up with a trial and asks whether to keep it ([Everyday routines](capabilities.md#everyday-routines-and-local-help)).
 - **She looks away.** While she is angry or embarrassed, or keeps her distance from you, a cursor that stays near her face or upper body makes her turn her head away for a moment. The Playful reactions switch on Settings › Motion and desktop turns it off ([#2665](https://github.com/yw0nam/YUI/issues/2665)).
+- **Rest and Focus.** Right-click her for a Rest or a 25- or 50-minute Focus, with a break after it ([Controls](controls.md)).
 
 ### Breaking changes
 
@@ -26,6 +27,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 | A Hermes or OpenClaw backend with no key refuses to start, on a loopback address too. | Hermes: run `hermes -p <profile> yui setup`, restart the gateway, and paste the output of `hermes -p <profile> yui key` on the Connection page. OpenClaw: set `channels.yui.key`, restart the gateway, and paste that key. |
 | The Express cue (`generate_express`) takes an optional `strength` (`low`, `medium`, `high`) for its `emotion_id`. | Nothing for the bundled Hermes and OpenClaw adapters beyond updating them with the app. A backend of your own may send the field; a cue without it shows the face as before. |
 | **Quit** in the Character menu makes her take and hold the Quit pill instead of firing `proactive.ui_resisted` for `quit` ([#2674](https://github.com/yw0nam/YUI/issues/2674), [#2681](https://github.com/yw0nam/YUI/pull/2681)). Putting it back fires `proactive.ui_quit_cancelled`. | Update any backend prompt or automation matching `proactive.ui_resisted` with `quit` to handle `proactive.ui_quit_cancelled` instead. |
+| **Focus** no longer takes a goal: the goal field, the `focus ended` goal clause and `do_not_disturb.goal` are removed. | Start a Focus with its 25- or 50-minute choice. |
 
 ## v0.8.1
 
