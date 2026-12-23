@@ -248,8 +248,25 @@ describe("recordSentTurn — window titles leave the plain-text files", () => {
         timezone: "Asia/Seoul",
         frontmost: { app: "Safari", window_title: "Error 500", since: 10 },
       },
+      body_state: {
+        posture: {
+          state: "sitting",
+          perched_on: { app: "Cursor", window_title: "contract.md", edge: "top" },
+        },
+        since: 1,
+        for_min: 2,
+        place: "desktop",
+        holding: null,
+        mouth: null,
+        away: null,
+      },
+      screenshot: {
+        enabled: true,
+        source: { kind: "window", app: "Cursor", window_title: "contract.md" },
+      },
       trigger: {
         kind: "noticed",
+        landing: { surface: "window", app: "Cursor", window_title: "contract.md" },
         noticed: {
           reason: "stuck",
           label: "Stuck",
@@ -279,8 +296,25 @@ describe("recordSentTurn — window titles leave the plain-text files", () => {
         timezone: "Asia/Seoul",
         frontmost: { app: "Safari", since: 10 },
       },
+      body_state: {
+        posture: {
+          state: "sitting",
+          perched_on: { app: "Cursor", edge: "top" },
+        },
+        since: 1,
+        for_min: 2,
+        place: "desktop",
+        holding: null,
+        mouth: null,
+        away: null,
+      },
+      screenshot: {
+        enabled: true,
+        source: { kind: "window", app: "Cursor" },
+      },
       trigger: {
         kind: "noticed",
+        landing: { surface: "window", app: "Cursor" },
         noticed: {
           reason: "stuck",
           label: "Stuck",
@@ -319,5 +353,12 @@ describe("recordSentTurn — window titles leave the plain-text files", () => {
     );
     expect(clientContext.env.frontmost?.window_title).toBe("Error 500");
     expect(clientContext.trigger.noticed?.window).toEqual({ app: "Safari", title: "Error 500" });
+    expect(clientContext.body_state?.posture.perched_on?.window_title).toBe("contract.md");
+    expect(clientContext.screenshot?.source).toEqual({
+      kind: "window",
+      app: "Cursor",
+      window_title: "contract.md",
+    });
+    expect(clientContext.trigger.landing?.window_title).toBe("contract.md");
   });
 });

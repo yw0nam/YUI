@@ -56,8 +56,25 @@ describe("context history", () => {
             timezone: "Asia/Seoul",
             frontmost: { app: "Safari", window_title: "Error 500", since: 10 },
           },
+          body_state: {
+            posture: {
+              state: "sitting",
+              perched_on: { app: "Cursor", window_title: "contract.md", edge: "top" },
+            },
+            since: 1,
+            for_min: 2,
+            place: "desktop",
+            holding: null,
+            mouth: null,
+            away: null,
+          },
+          screenshot: {
+            enabled: true,
+            source: { kind: "window", app: "Cursor", window_title: "contract.md" },
+          },
           trigger: {
             kind: "noticed",
+            landing: { surface: "window", app: "Cursor", window_title: "contract.md" },
             noticed: {
               reason: "stuck",
               label: "Stuck",
@@ -70,6 +87,7 @@ describe("context history", () => {
               {
                 kind: "noticed",
                 at: 9,
+                landing: { surface: "window", app: "Cursor", window_title: "contract.md" },
                 noticed: {
                   reason: "stuck",
                   label: "Stuck",
@@ -97,8 +115,25 @@ describe("context history", () => {
             timezone: "Asia/Seoul",
             frontmost: { app: "Safari", since: 10 },
           },
+          body_state: {
+            posture: {
+              state: "sitting",
+              perched_on: { app: "Cursor", edge: "top" },
+            },
+            since: 1,
+            for_min: 2,
+            place: "desktop",
+            holding: null,
+            mouth: null,
+            away: null,
+          },
+          screenshot: {
+            enabled: true,
+            source: { kind: "window", app: "Cursor" },
+          },
           trigger: {
             kind: "noticed",
+            landing: { surface: "window", app: "Cursor" },
             noticed: {
               reason: "stuck",
               label: "Stuck",
@@ -109,6 +144,7 @@ describe("context history", () => {
               {
                 kind: "noticed",
                 at: 9,
+                landing: { surface: "window", app: "Cursor" },
                 noticed: {
                   reason: "stuck",
                   label: "Stuck",

@@ -164,6 +164,16 @@ describe("renderClientContext — screenshot line", () => {
     expect(text).not.toContain("screenshot source:");
   });
 
+  it("renders a stored window screenshot whose title was dropped", () => {
+    const cc = baseContext({ kind: "user" });
+    cc.screenshot = {
+      enabled: true,
+      source: { kind: "window", app: "Cursor" } as never,
+    };
+    expect(() => renderClientContext(cc, NOW)).not.toThrow();
+    expect(renderClientContext(cc, NOW)).toContain("screenshot source: window Cursor");
+  });
+
   it("absent entirely -> line omitted", () => {
     const text = renderClientContext(baseContext({ kind: "user" }), NOW);
     expect(text).not.toContain("screenshot source:");
