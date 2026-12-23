@@ -122,6 +122,34 @@ describe("createLocalAccessSection", () => {
     expect(host.querySelector(".yui-local-empty__sub")).toBeNull();
   });
 
+  it.each<[string, FolderAccessRow[], AllCommandsRow[], string]>([
+    ["nothing is allowed", [], [], "Files and commands · none allowed"],
+    [
+      "two folders are allowed",
+      ["a1", "a2"].map((id) => ({
+        id,
+        preset_id: "default",
+        name: id,
+        display_path: `~/${id}`,
+        kind: "folder",
+        access: "read",
+      })),
+      [],
+      "Files and commands · 2 allowed",
+    ],
+    [
+      "all commands run",
+      [],
+      [{ id: "aa-1", preset_id: "default" }],
+      "All commands run without asking",
+    ],
+  ])("tells on one closed caution row that %s", (_, folders, allCommands, title) => {
+    const { host } = mountSection(folders, undefined, [], allCommands);
+
+    const row = host.querySelector("details");
+    expect([row?.open, row?.querySelector("summary")?.textContent]).toEqual([false, title]);
+  });
+
   it("formats each read folder row with preset name, path, Read label, and Take back button", () => {
     const rows: FolderAccessRow[] = [
       {
