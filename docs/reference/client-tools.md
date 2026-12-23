@@ -430,6 +430,20 @@ A note rides every allow path of its request that answers `ok` or `denied`. An a
 
 Writing `off` ends the running Rest or Focus, and writing a choice starts it from now. From 00:00 to 07:59 local, `tonight` answers `error: invalid pace.rest`, as the menu does not offer it then. Writing the value the row already reads changes nothing, so it answers `ok` and raises no Settings request.
 
+#### Noticing and speaking reasons
+
+`character.speaking_reasons` is a direct row per character holding the whole list, at most 30 rows: `{ id, label, applies, skips, timing: "now" | "break", readiness: "low" | "normal" | "high", enabled, by?: "agent", until?: "YYYY-MM-DD", once?: true }`.
+
+Rows the agent adds or changes get `by: "agent"`; an existing row keeps its `by`; a row the list leaves out is removed. A row past its `until` date or spent by its one use is removed.
+
+`character.speaks_when_quiet` is a direct boolean per character, off at first.
+
+`privacy.noticing.enabled`, `privacy.noticing.paused` and `privacy.noticing.send_conversation` are allow rows. `enabled` answers `error: invalid privacy.noticing.enabled` until the chosen provider's key is accepted.
+
+Changing that provider's key or address clears its acceptance. `privacy.excluded_apps` is an allow row holding the device-wide list of app names; names are trimmed and duplicates dropped.
+
+The decision model's provider, address, keys and acceptance have no row. A patch naming one answers `error: unknown <path>`, and the document holds none of them.
+
 ### Settings request
 
 An allow write raises one Settings request for all of its allow paths. The character's Ask window shows it on its own card, whose title names the character.

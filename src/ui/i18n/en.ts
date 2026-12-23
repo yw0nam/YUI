@@ -1629,6 +1629,14 @@ const en: Record<string, string> = {
   "things.pointer_no_hotkey": "Open {name} beside the input box to try something together.",
   "things.pointer_open": "Open",
   "things.pointer_later": "Later",
+
+  // noticing and speaking reasons rows
+  "speaking_reasons.label": "Why Yui speaks up",
+  "speaks_when_quiet.label": "Quiet for a while",
+  "noticing.label": "Remember open apps and windows",
+  "noticing.paused_label": "Pause remembering",
+  "noticing.send_conversation_label": "Send recent conversation too",
+  "excluded_apps.label": "Excluded apps",
 };
 
 export default en;

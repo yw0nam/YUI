@@ -30,7 +30,15 @@ import { createGuardrailsSettings, RATE_LIMIT_MAX } from "../backend/guardrails-
 import { createScreenKnobSettings, SCREEN_MS_MAX } from "../capture/screen-settings";
 import { createScreenshotSettings } from "../capture/screenshot-settings";
 import { createUserNameSettings, MAX_LEN } from "../identity/user-name-settings";
+import { createDecisionKeySettings } from "../noticing/decision-key-settings";
+import { createNoticingSettings } from "../noticing/noticing-settings";
+import {
+  createSpeakingReasonsSettings,
+  isValidSpeakingReasonList,
+  type SpeakingReason,
+} from "../noticing/speaking-reasons-settings";
 import { createFlagSettings, type PersistedStorage } from "../persisted-store";
+import { createExcludedAppsSettings } from "../playful/excluded-apps-settings";
 import { createRelationsSwitch } from "../relations/relations-switch";
 import { REST_CHOICES, type RestChoice } from "../rest/rest-choices";
 import { restChoicesAt } from "../rest/rest-end";
@@ -223,6 +231,29 @@ export const ROWS: readonly SettingRow[] = [
         ? stores.activeHoursSettings.reset()
         : stores.activeHoursSettings.setSpans(value as Span[]),
     factory: (storage) => createActiveHoursSettings({ storage }),
+  }),
+  row({
+    path: "character.speaking_reasons",
+    store: "speakingReasonsSettings",
+    field: ["entries"],
+    scope: "char",
+    access: "direct",
+    labelKey: "speaking_reasons.label",
+    type: '{ id: string; label: string; applies: string; skips: string; timing: "now" | "break"; readiness: "low" | "normal" | "high"; enabled: boolean; by?: "agent"; until?: string; once?: true }[]',
+    valid: (_stores, value) => isValidSpeakingReasonList(value),
+    write: (stores, value) =>
+      stores.speakingReasonsSettings.replaceReasons(value as SpeakingReason[]),
+    factory: (storage) => createSpeakingReasonsSettings({ storage }),
+  }),
+  row({
+    path: "character.speaks_when_quiet",
+    store: "speakingReasonsSettings",
+    field: ["quiet"],
+    scope: "char",
+    access: "direct",
+    labelKey: "speaks_when_quiet.label",
+    write: (stores, value) => stores.speakingReasonsSettings.setQuiet(value as boolean),
+    factory: (storage) => createSpeakingReasonsSettings({ storage }),
   }),
   row({
     path: "user.name",
@@ -527,6 +558,50 @@ export const ROWS: readonly SettingRow[] = [
       every: "threadTurns.every",
     },
     factory: (storage) => createThreadTurnsSettings({ storage }),
+  }),
+  row({
+    path: "privacy.noticing.enabled",
+    store: "noticingSettings",
+    field: ["enabled"],
+    scope: "global",
+    access: "allow",
+    labelKey: "noticing.label",
+    valid: (stores, value) =>
+      typeof value === "boolean" &&
+      (!value || stores.noticingSettings.get().accepted[stores.noticingSettings.get().provider]),
+    write: (stores, value) => stores.noticingSettings.setEnabled(value as boolean),
+    factory: (storage) => createNoticingSettings({ keys: createDecisionKeySettings(), storage }),
+  }),
+  row({
+    path: "privacy.noticing.paused",
+    store: "noticingSettings",
+    field: ["paused"],
+    scope: "global",
+    access: "allow",
+    labelKey: "noticing.paused_label",
+    write: (stores, value) => stores.noticingSettings.setPaused(value as boolean),
+    factory: (storage) => createNoticingSettings({ keys: createDecisionKeySettings(), storage }),
+  }),
+  row({
+    path: "privacy.noticing.send_conversation",
+    store: "noticingSettings",
+    field: ["sendConversation"],
+    scope: "global",
+    access: "allow",
+    labelKey: "noticing.send_conversation_label",
+    write: (stores, value) => stores.noticingSettings.setSendConversation(value as boolean),
+    factory: (storage) => createNoticingSettings({ keys: createDecisionKeySettings(), storage }),
+  }),
+  row({
+    path: "privacy.excluded_apps",
+    store: "excludedAppsSettings",
+    field: [],
+    scope: "global",
+    access: "allow",
+    labelKey: "excluded_apps.label",
+    type: "string[]",
+    write: (stores, value) => stores.excludedAppsSettings.set(value as string[]),
+    factory: (storage) => createExcludedAppsSettings({ storage }),
   }),
   row({
     path: "limits.tier2_max",
