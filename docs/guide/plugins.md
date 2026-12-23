@@ -45,7 +45,7 @@ A Community update clears the approval. The row shows **Allow again…** with a 
 
 ## Add from a folder
 
-**Add from folder…** opens a folder picker. The folder needs `.claude-plugin/plugin.json`. A `.mcp.json` declares its servers, and `skills/*/SKILL.md` declares its skills. The plugin runs in place, and its contents are not checked.
+**Add from folder…**, in the **Add a plugin** row, opens a folder picker. The folder needs `.claude-plugin/plugin.json`. A `.mcp.json` declares its servers, and `skills/*/SKILL.md` declares its skills. The plugin runs in place, and its contents are not checked.
 
 ## Status lines
 

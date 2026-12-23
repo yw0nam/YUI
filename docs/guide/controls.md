@@ -49,7 +49,7 @@ Every key, click, and menu that moves her.
 
 | Action | What happens |
 | --- | --- |
-| Turn on | **One chat for everyone** under **Characters with you** on **Character** gives one window, once two or more characters are open |
+| Turn on | **One chat for everyone**, in the **Group chat** row on **Character**, gives one window, once two or more characters are open |
 | Pick a speaker | A cast chip, the everyone chip, or a leading `@name` that you type |
 | Speak | Your voice goes to the picked recipient |
 | Move the window | Drag by the cast row's grip, its empty space, or the name plate |

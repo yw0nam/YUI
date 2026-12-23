@@ -205,7 +205,7 @@ She leaves the screen: every open character window and its floating companions h
 _Avoid_: hide, minimize, away mode, pause
 
 **Push to talk**:
-Holding a shortcut in any app, speaking, and letting go sends what was said as the user's message. While Voice input is listening it sends the message instead, and the hold only interrupts her. The shortcut is one setting for the device, on Settings › Voice, under When I speak.
+Holding a shortcut in any app, speaking, and letting go sends what was said as the user's message. While **Listen on the mic** is on it sends the message instead, and the hold only interrupts her. The shortcut is one setting for the device, on Settings › Voice, under When I speak.
 _Avoid_: PTT, hold to talk, walkie-talkie mode
 
 Sources (read 2026-12-20): Wispr Flow "Customize keyboard and mouse shortcuts" (https://docs.wisprflow.ai/articles/2612050838-supported-unsupported-keyboard-hotkey-shortcuts); Superwhisper shortcut settings (https://superwhisper.com/docs/get-started/settings-shortcuts.md).
@@ -251,7 +251,7 @@ The emotion one character stays in between turns: one of six emotions with a str
 _Avoid_: feeling state, emotion state, vibe
 
 **Together**:
-The day she and the user first met, written once per character, with the calendar days counted from it (that day is day 1). It is not `last together`, the local time of her last recorded presence, nor a row of the Character tab.
+The day she and the user first met, written once per character, with the calendar days counted from it (that day is day 1). It is not `last together`, the local time of her last recorded presence, nor the **Characters with you** group on the Character tab.
 _Avoid_: anniversary, days together
 
 ### Threads
@@ -560,11 +560,11 @@ The `word=reading` lines in the **Pronunciation list** on the Voice tab that cha
 _Avoid_: lexicon, user dictionary, reading dictionary
 
 **Greeting**:
-The card's `first_mes` or one of its `alternate_greetings`, performed by the client and recorded as an assistant entry. A preset on WebSocket, or with Send card off, has no card to greet from and performs none.
+The card's `first_mes` or one of its `alternate_greetings`, performed by the client and recorded as an assistant entry. A preset on WebSocket, or with **Send personality to the agent** off, has no card to greet from and performs none.
 _Avoid_: first message, opener
 
 **Default voice**:
-The Fish Audio voice that the Voice server section adds and selects for the app language, from `tts_default_voices` in `configs/endpoints.json`. Not `tts_speaker`, the configured voice the client starts with.
+The Fish Audio voice that **Turn on voice** adds and selects for the app language, from `tts_default_voices` in `configs/endpoints.json`. Not `tts_speaker`, the configured voice the client starts with.
 _Avoid_: starter voice, fallback voice
 
 **Voice server**:

@@ -256,8 +256,8 @@ A `<dir>` or `name` that breaks either rule makes `add` answer `invalid files: <
 ## Test locally
 
 1. Run the app (`pnpm tauri dev`, or a release build).
-2. Right-click the character, choose **Settings**, and open **Connection**. The **Plugins** group holds the plugin list.
-3. Choose **Add from folder…**.
+2. Right-click the character, choose **Settings**, and open **Connection**. The **Plugins** group shows once a chat connection is set or a plugin is installed.
+3. Open the **Add a plugin** row and choose **Add from folder…**.
 4. Turn the plugin on, then choose **Allow** once.
 
 The approval holds for that folder path while its files change. A different path asks again.

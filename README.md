@@ -35,8 +35,8 @@ An agent connected this way gives her the most: memory that lasts, background wo
 
 To have a coding agent install YUI, or to build it from source, see [Install](docs/guide/installation.md).
 
-- To use another model or server, open **Advanced** on the same tab and choose **Set it by hand**. You can reopen it any time: right-click her and choose **Settings**, then **Connection**.
-- To talk by voice, set up a voice server and a speech recognition server on the **Voice** tab, then pick her voice under **Her voice**.
+- To use another model or server, open **Advanced** on the same tab and fill in **Set it by hand**. You can reopen it any time: right-click her and choose **Settings**, then **Connection**.
+- To talk by voice, set up a voice server and a speech recognition server under **Advanced** on the **Voice** tab, then pick her voice in the **Voice** row.
 - On a Chat Completions server, pick a model that supports tool calling, such as `gpt-5-mini` or `llama-3.3-70b-versatile`.
 
 ## What she does

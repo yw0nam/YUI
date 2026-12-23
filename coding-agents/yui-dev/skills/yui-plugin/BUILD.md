@@ -22,7 +22,7 @@ Done: both requests answer, and stdout carries MCP messages only.
 
 ## 4. Load it in YUI
 
-Ask the user to open the **Plugins** group on **Connection**, choose **Add from folder…**, turn the plugin on, and press **Allow**. [Plugins § Add from a folder](https://github.com/yw0nam/YUI/blob/main/docs/guide/plugins.md#add-from-a-folder) holds that path. The user does the clicks.
+Ask the user to open **Connection**, open the **Add a plugin** row in the **Plugins** group (shown once a chat connection is set or a plugin is installed), choose **Add from folder…**, turn the plugin on, and press **Allow**. [Plugins § Add from a folder](https://github.com/yw0nam/YUI/blob/main/docs/guide/plugins.md#add-from-a-folder) holds that path. The user does the clicks.
 
 Done: the user reports the status line Running with the tool count. When the status names a failure, read the plugin log ([Plugins § Log](https://github.com/yw0nam/YUI/blob/main/docs/guide/plugins.md#log)) and fix what it names.
 

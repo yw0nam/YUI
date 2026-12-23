@@ -90,7 +90,7 @@ A preset that has no card of its own sends the default card of the UI language f
 
 After a session reset, and once when the **Connection** tab connects a chat server on an empty session (an agent), the client performs one of the card's greetings through the speech path. It records that greeting as an assistant entry, so the next request carries it as history.
 
-A preset on WebSocket, or with Send card off, has no card and performs no greeting.
+A preset on WebSocket, or with **Send personality to the agent** off, has no card and performs no greeting.
 
 ## Wording
 

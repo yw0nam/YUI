@@ -9,11 +9,11 @@ Each row shows its name and its value, and opens in place. Rare rows sit under *
 | Tab | What it holds |
 | --- | --- |
 | Talk first | When she speaks up: **Greetings**, **Quiet for a while**, **On app switches and long stretches**, and **Sit on Threads when they pile up**, with **How often she speaks up** and **Active hours** above them. **Advanced** holds the counts and pauses, and **Signals from other programs** with **Workflows** |
-| Voice | **Speak replies aloud**, **Listen on the mic** and **Push to talk**. **Advanced** holds the speaking server with its tuning, the listening server, and the pronunciation list ([Voice in and out](voice.md)) |
-| Character | **Name**, **Look**, **Personality** and **How she feels**. Then **Characters with you**, with **One chat for everyone**, **Show mood** and **Build relations**. **Advanced** holds her card under **{name}'s details** and the motion rows ([Cards](cards.md)) |
-| Movement | **Follow cursor**, **Fall when let go**, **Hide while presenting** and **Bubble**. **Advanced** holds **Expression and motion** and **Don't disturb** |
+| Voice | **Speak replies aloud**, **Voice**, **Fillers while thinking**, **Listen on the mic** and **Push to talk**. **Advanced** holds the speaking server with its tuning, the listening server, and the pronunciation list ([Voice in and out](voice.md)) |
+| Character | **Name**, **Look**, **Personality** and **How she feels**. Then **Characters with you**: a switch per character, **Add or manage characters**, **Group chat** (**One chat for everyone**, **One voice at a time**) and **Mood and relations** (**Show mood**, **Build relations**). **Advanced** holds **{name}'s details** (the card, **Dominant hand**, **Viewpoint**, **Detach the bubble and input**), **Places by situation** and **Motion files** ([Cards](cards.md)) |
+| Movement | **Follow cursor**, **Sit on windows** (where available), **Fall when let go**, **Hide while presenting** (Windows), **Playful reactions** and **Bubble**. **Advanced** holds **Expression and motion** and **Don't disturb** |
 | Connection | The connect card, or the connected agent. **What you allow** holds the screen switches and **Files and commands**. **Plugins** lists installed plugins ([Plugins](plugins.md)). **Advanced** holds **Set it by hand** ([Connect a backend](connect-a-backend.md)) |
-| General | **Theme**, **Text size**, **Language**, **What they call me**, **Start at login**, **Past conversations** and **Help**. **Advanced** holds **Developer Tools** |
+| General | **Theme**, **Text size**, **Language**, **What they call me**, **Start at login**, **Past conversations** (with the context meter and delegated tasks), **New conversation** and **Help**. **Advanced** holds **Developer Tools** |
 
 ## Start at login
 
@@ -31,11 +31,13 @@ The question comes after a line or a notice has left her bubble, and on a new in
 
 ## Tips
 
-- On **Connection**, the connect card shows when no agent is connected. An empty field in **Set it by hand** uses the bundled default.
+- On **Connection**, the connect card shows when nothing is connected. An empty field in **Set it by hand** uses the bundled default.
 - **Reset** clears a section's fields: **Reset the connection** on **Connection**, and **Reset TTS** and **Reset STT** on **Voice**. Reset the connection and Reset TTS also clear their keys. Reset STT keeps the shared STT key.
 - **Detach the bubble and input** is in **Character**, under **{name}'s details**. It is off outside the desktop app and while unified chat shows.
 - The **Plugins** group under **Connection** appears only in the desktop app, where the plugin host runs.
 - A language change reloads the panel.
+- With two or more characters, the strip above the tabs picks which one you edit. Up to 4 can be on the desktop, and the main window's character is always on.
+- **Start fresh** on **General** opens a new conversation and keeps the earlier ones.
 
 ## Next
 

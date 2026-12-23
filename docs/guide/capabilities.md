@@ -16,7 +16,7 @@ She answers in a speech bubble or the message window. With two or more character
 
 Each character keeps a Relation toward you and toward every other character. Her backend moves it with the `rate_relation` tool, and you can also set it by hand on **Character**, under **How she feels**. With **Build relations** off, no one is rated.
 
-Her backend can also give her a lasting Mood with the `set_mood` tool. It fades by itself, shows under her name on the Settings stage, and colours her resting face. The **Show mood** switch under **Characters with you** on **Character** turns it off.
+Her backend can also give her a lasting Mood with the `set_mood` tool. It fades by itself, shows under her name on the Settings stage, and colours her resting face. The **Show mood** switch, in the **Mood and relations** row on **Character**, turns it off.
 
 ## Her voice and expressions
 
