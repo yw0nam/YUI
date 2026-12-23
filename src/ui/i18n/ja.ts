@@ -568,14 +568,12 @@ const ja: Record<string, string> = {
   "unified.enable_label": "統合チャット",
   "unified.enable_sub":
     "キャラクターが2人以上開いているとき、ひとつのウィンドウでまとめて話せます。@で相手を選び、なければ最後に話したキャラクターが答えます",
-  "unified.everyone_sub": "開いているキャラクター全員に",
   "unified.close": "統合チャットを閉じる",
   "unified.you_to": "あなた → {name}",
   "unified.everyone": "みんな",
   "unified.recipients": "送り先",
   "unified.placeholder_to": "{name}に話しかけてみて…",
-  "unified.threads_hint":
-    "添付したスレッドは、スレッドを読める{name}に届きます。ほかのキャラクターを選ぶには添付を外してください。",
+  "unified.threads_hint": "添付したスレッドは{name}にだけ届きます。",
 
   // filler (thinking interjections)
   "filler.section": "考え中のあいづち",

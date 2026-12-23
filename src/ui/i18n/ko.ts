@@ -563,14 +563,12 @@ const ko: Record<string, string> = {
   "unified.enable_label": "통합 채팅창",
   "unified.enable_sub":
     "열린 캐릭터가 둘 이상이면 한 창에서 함께 대화해요. @로 받는 캐릭터를 고르고, 없으면 마지막으로 말한 캐릭터가 받아요",
-  "unified.everyone_sub": "열린 캐릭터 전원에게",
   "unified.close": "통합 채팅창 닫기",
   "unified.you_to": "나 → {name}",
   "unified.everyone": "모두",
   "unified.recipients": "받는 사람",
   "unified.placeholder_to": "{name}에게 말 걸기…",
-  "unified.threads_hint":
-    "첨부한 스레드는 스레드를 읽을 수 있는 {name}에게 가요. 다른 캐릭터를 고르려면 첨부를 빼 주세요.",
+  "unified.threads_hint": "첨부한 스레드는 {name}에게만 가요.",
 
   // filler (thinking interjections)
   "filler.section": "생각중 추임새",

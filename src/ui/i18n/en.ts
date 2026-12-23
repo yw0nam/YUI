@@ -561,14 +561,12 @@ const en: Record<string, string> = {
   "unified.enable_label": "Unified chat",
   "unified.enable_sub":
     "With two or more characters open, talk to all of them in one window; @ picks who answers, else the last speaker",
-  "unified.everyone_sub": "to every open character",
   "unified.close": "Close unified chat",
   "unified.you_to": "You → {name}",
   "unified.everyone": "everyone",
   "unified.recipients": "Send to",
   "unified.placeholder_to": "Say something to {name}…",
-  "unified.threads_hint":
-    "Attached Threads go to {name}, the character who can read them. Remove them to pick someone else.",
+  "unified.threads_hint": "Attached Threads go to {name} only.",
 
   // filler (thinking interjections)
   "filler.section": "Thinking interjections",

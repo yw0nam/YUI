@@ -36,114 +36,59 @@
   gap: 5px;
   min-width: 0;
 }
+/* A long name ends in an ellipsis, so names never size the column. */
 .yui-uc__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  margin: 0;
-  padding: 0 10px 0 3px;
-  border: 1px solid var(--yui-edge);
-  border-radius: var(--yui-radius-pill);
-  background: var(--yui-scrim-strong);
-  box-shadow: var(--yui-float);
-  color: var(--yui-text-dim);
-  font: inherit;
-  cursor: pointer;
-  transition:
-    border-color var(--yui-dur) var(--yui-ease),
-    color var(--yui-dur-fast) var(--yui-ease);
+  position: relative;
+  max-width: 140px;
 }
-.yui-uc__chip:not(:has(.yui-uc__avatar, .yui-uc__dot)) {
-  padding-left: 10px;
-}
-.yui-uc__chip:hover {
-  color: var(--yui-text);
-}
-.yui-uc__chip[data-state="talk"] {
-  border-color: var(--yui-accent-soft);
+.yui-uc__chip:has(.yui-uc__avatar, .yui-uc__dot) {
+  padding-left: 4px;
 }
 /* Accent faint over the chip's Plate: the window is transparent, so the tint alone would show the desktop through. */
 .yui-uc__chip[aria-checked="true"] {
-  border-color: var(--yui-accent-soft);
+  border-color: var(--yui-accent);
   background:
     linear-gradient(var(--yui-accent-faint), var(--yui-accent-faint)), var(--yui-scrim-strong);
-  color: var(--yui-text);
 }
 .yui-uc__chip:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
-.yui-uc__chip-name {
-  font-size: var(--yui-fs-sub);
-  font-weight: 600;
-  white-space: nowrap;
-}
+/* On the face's lower edge, so a line starting or ending moves no chip; it beats in size alone, so the face never shows through. */
 .yui-uc__chip-dot {
-  flex: none;
-  width: 6px;
-  height: 6px;
+  position: absolute;
+  bottom: 1px;
+  left: 16px;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--yui-scrim-strong);
   border-radius: 50%;
-  background: var(--yui-text-mute);
-  opacity: 0.55;
+  background: var(--yui-text-dim);
 }
 .yui-uc__chip[data-state="think"] .yui-uc__chip-dot {
-  background: var(--yui-text-dim);
-  opacity: 1;
   animation: yui-uc-breathe 2.4s ease-in-out infinite;
 }
 .yui-uc__chip[data-state="talk"] .yui-uc__chip-dot {
   background: var(--yui-accent);
-  opacity: 1;
   animation: yui-uc-pulse 1.6s ease-in-out infinite;
 }
-.yui-uc__grip,
-.yui-uc__close {
+.yui-uc__grip {
   display: grid;
   flex: none;
   place-items: center;
   width: 28px;
   height: 28px;
-  padding: 0;
-  border: 1px solid var(--yui-edge);
-  border-radius: 50%;
-  background: var(--yui-scrim-strong);
-  box-shadow: var(--yui-float);
-  color: var(--yui-text-dim);
-}
-.yui-uc__close {
-  cursor: pointer;
-  transition: color var(--yui-dur-fast) var(--yui-ease);
-}
-.yui-uc__grip svg,
-.yui-uc__close svg {
-  width: 12px;
-  height: 12px;
-}
-.yui-uc__close:hover {
-  color: var(--yui-text);
-}
-.yui-uc__chip:focus-visible,
-.yui-uc__close:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent);
 }
 
 @keyframes yui-uc-breathe {
-  0%,
-  100% {
-    opacity: 0.3;
-    transform: scale(0.75);
-  }
   50% {
-    opacity: 1;
-    transform: scale(1);
+    transform: scale(0.6);
   }
 }
 
 @keyframes yui-uc-pulse {
   50% {
-    opacity: 0.45;
+    transform: scale(0.75);
   }
 }
 
@@ -191,10 +136,6 @@
 .yui-uc__dock .yui-input__attach {
   display: none;
 }
-/* The row wraps, so an error takes its own line under the field and send. */
-.yui-uc__dock .yui-input__row {
-  align-items: center;
-}
 .yui-uc__dock .yui-input__field {
   max-height: calc(8 * 1.33rem * var(--yui-text-scale, 1) + 1.1rem);
 }
@@ -228,15 +169,6 @@
 .yui-uc__opt[aria-selected="true"] {
   background: var(--yui-selected);
   color: var(--yui-text);
-}
-.yui-uc__opt-sub {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--yui-fs-sub);
-  font-weight: 400;
-  color: var(--yui-text-mute);
 }
 
 @media (prefers-reduced-motion: reduce) {
