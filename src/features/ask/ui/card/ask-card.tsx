@@ -5,6 +5,7 @@ import clsx from "clsx";
 import { type Ref, useImperativeHandle, useRef, useState } from "react";
 import type { AskAnswer, QuestionAnswer } from "../../../../contract";
 import type { AskFrame } from "../../../../io/chat/websocket/websocket-frames";
+import { Button } from "../../../../ui/controls/button/button";
 import { t } from "../../../../ui/i18n";
 import { AnswerArea, type AnswerAreaHandle } from "./answer-area";
 import { AskPrompt } from "./ask-prompt";
@@ -206,10 +207,11 @@ export function AskCard({ frame, promptId, onAnswer, handle }: AskCardProps) {
             {t("ask.question_label", { n: `${activeQ + 1}/${questions.length}` })}
           </span>
           {(["prev", "next"] as const).map((dir) => (
-            <button
+            <Button
               key={dir}
-              type="button"
-              className="yui-ask-qbar__arrow"
+              variant="quiet"
+              size="sm"
+              iconOnly
               disabled={dir === "prev" ? activeQ <= 0 : activeQ >= questions.length - 1}
               aria-label={t(dir === "prev" ? "ask.question_prev" : "ask.question_next")}
               onClick={() => stepQuestion(dir === "prev" ? -1 : 1)}
@@ -225,7 +227,7 @@ export function AskCard({ frame, promptId, onAnswer, handle }: AskCardProps) {
               >
                 <path d={ARROW[dir]} />
               </svg>
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -264,14 +266,14 @@ export function AskCard({ frame, promptId, onAnswer, handle }: AskCardProps) {
         <span className="yui-ask-send-meta__note">
           {t("ask.answered_progress", { done: answeredCount, total: questions.length })}
         </span>
-        <button
-          type="button"
-          className={clsx("yui-answer__send", anyDanger && "is-danger")}
+        <Button
+          variant={anyDanger ? "danger" : "primary"}
+          className="yui-answer__send"
           disabled={!allReady || sending}
           onClick={submitBatch}
         >
           {allReady ? t("ask.send_all", { n: questions.length }) : t("ask.send")}
-        </button>
+        </Button>
       </div>
 
       {status.stage === "failed" && (

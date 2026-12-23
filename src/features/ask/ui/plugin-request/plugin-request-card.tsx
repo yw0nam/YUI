@@ -11,6 +11,7 @@ import type {
   PluginRequestFrame,
   PluginRequestPlugin,
 } from "../../../../io/chat/tools/run/plugin-request-frame";
+import { Button } from "../../../../ui/controls/button/button";
 import { copyText } from "../../../../ui/copy-text/copy-text";
 import { useSecondsLeft } from "../../../../ui/countdown/use-seconds-left";
 import { Glyph } from "../../../../ui/glyph/glyph";
@@ -105,23 +106,18 @@ function Failure({ frame, onDismiss }: { frame: PluginRequestFrame; onDismiss(id
         {frame.reason ?? ""}
       </pre>
       <div className="yui-plugin-card__links">
-        <button
-          type="button"
-          className="yui-settings-card__link"
+        <Button
+          variant="link"
           onClick={async () => {
             const copied = await copyText(frame.reason ?? "");
             setCopy(copied ? "ask_window.copied" : "ask_window.copy_failed");
           }}
         >
           {t(copy)}
-        </button>
-        <button
-          type="button"
-          className="yui-settings-card__link"
-          onClick={() => onDismiss(frame.request_id)}
-        >
+        </Button>
+        <Button variant="link" onClick={() => onDismiss(frame.request_id)}>
           {t("ask_window.close")}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -259,22 +255,17 @@ function PluginForm({
         <span className="yui-plugin-card__need" hidden={missing === undefined}>
           {missing ? t("plugin_request.need", { key: missing.name }) : ""}
         </span>
-        <button
-          ref={deny}
-          type="button"
-          className="yui-settings-card__button"
-          onClick={() => emit(false)}
-        >
+        <Button ref={deny} onClick={() => emit(false)}>
           {t("settings_request.deny")}
-        </button>
-        <button
-          type="button"
-          className="yui-settings-card__button yui-settings-card__allow"
+        </Button>
+        <Button
+          variant="outline"
+          className="yui-settings-card__allow"
           disabled={missing !== undefined}
           onClick={() => emit(true)}
         >
           {t("settings_request.allow")}
-        </button>
+        </Button>
       </div>
     </>
   );

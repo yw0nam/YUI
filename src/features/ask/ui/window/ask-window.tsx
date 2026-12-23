@@ -17,6 +17,7 @@ import type {
   AskWindowFrame,
 } from "../../../../io/chat/tools/run/settings-request-frame";
 import { mountCloudFrame } from "../../../../ui/cloud/cloud-frame";
+import { Button } from "../../../../ui/controls/button/button";
 import { getLocale, subscribe as subscribeLocale, t } from "../../../../ui/i18n";
 import { RefMount } from "../../../../ui/ref-mount/ref-mount";
 import type { AskCardHandle } from "../card/ask-card";
@@ -242,14 +243,15 @@ export function AskWindow({
                 />
               );
             })}
-            <button
-              type="button"
+            <Button
+              variant="quiet"
+              size="sm"
               className="yui-ask-window__later"
               hidden={!shown || !waiting(shown)}
               onClick={later}
             >
               {t("ask_window.later")}
-            </button>
+            </Button>
           </div>
           <div className="yui-ask-window__time-row">
             {frames.map((frame, i) => (
