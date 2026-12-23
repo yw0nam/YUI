@@ -56,9 +56,9 @@ describe("renderClientContext — do not disturb line", () => {
       "do not disturb: the character is in a focus session the user started (for 10min); it ends at 10:25 local; the character's replies are written, not spoken",
     ],
     [
-      "a Focus with a goal and one waiting item",
-      { kind: "focus", goal: "the\nreport", waiting: 1 },
-      'do not disturb: the character is in a focus session the user started; the goal the user wrote is "the report"; the character\'s replies are written, not spoken; 1 item waits in yui.waiting',
+      "a Focus with one waiting item",
+      { kind: "focus", waiting: 1 },
+      "do not disturb: the character is in a focus session the user started; the character's replies are written, not spoken; 1 item waits in yui.waiting",
     ],
     [
       "an off span",
@@ -1906,13 +1906,10 @@ describe("renderClientContext — exhaustiveness", () => {
           planned_min: 25,
           elapsed_min: 25,
           ended_early: false,
-          goal: "the\nreport",
           break_min: 5,
         },
       },
-      [
-        'trigger: focus ended (planned 25min, finished after 25min; the goal the user wrote is "the report"; a 5min break started)',
-      ],
+      ["trigger: focus ended (planned 25min, finished after 25min; a 5min break started)"],
     ],
     [
       "focus-early",
@@ -1924,11 +1921,6 @@ describe("renderClientContext — exhaustiveness", () => {
     ],
     [
       "focus-break-ended",
-      { kind: "focus", focus_break_ended: { planned_min: 25, goal: "the report" } },
-      ['trigger: focus break ended (planned 25min; the goal the user wrote is "the report")'],
-    ],
-    [
-      "focus-break-ended without a goal",
       { kind: "focus", focus_break_ended: { planned_min: 50 } },
       ["trigger: focus break ended (planned 50min)"],
     ],
@@ -2242,13 +2234,13 @@ describe("renderClientContext — wording overrides", () => {
       "do not disturb: focusing[||]",
     ],
     [
-      "dnd_focus with goal and waiting",
+      "dnd_focus with waiting",
       {
-        do_not_disturb: { kind: "focus", goal: "the report", waiting: 3 },
+        do_not_disturb: { kind: "focus", waiting: 3 },
         trigger: { kind: "user" },
       },
-      { dnd_focus: "focusing[{{goal}}|{{waiting}}]" },
-      'do not disturb: focusing[; the goal the user wrote is "the report"|; 3 items wait in yui.waiting]',
+      { dnd_focus: "focusing[{{waiting}}]" },
+      "do not disturb: focusing[; 3 items wait in yui.waiting]",
     ],
     [
       "dnd_off_span",

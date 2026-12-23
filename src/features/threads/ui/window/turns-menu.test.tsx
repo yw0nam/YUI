@@ -87,3 +87,8 @@ it("disables the radios and names the reason while External signals is off", asy
     "Turn on External signals to use this.",
   );
 });
+
+it("draws the bell icon on the Threads turns button", () => {
+  const { button } = build("off");
+  expect(button.querySelector("[data-icon]")?.getAttribute("data-icon") ?? null).toBe("bell");
+});

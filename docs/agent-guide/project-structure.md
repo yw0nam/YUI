@@ -173,13 +173,13 @@ YUI/                                 # The repository: the app, the Rust shell, 
       avatar/                        # A preset's face: its photo on its crop, else a hued dot
       cloud/                         # The cloud outline behind a floating surface: the puffed path, its Plate fill, Cloud line and tail puffs
       countdown/                     # The seconds-left hook and the m:ss form of a deadline
-      glyph/                         # The line glyph component, its SVG markup, and the Threads and Terminal glyph paths
       ime/                           # Whether a key event comes during IME composition
       markdown/                      # The Markdown renderer and sanitizer, and an entry's text as Markdown nodes with absolute https images only
       relation-icon/                # The heart-count icon of an Attitude, in the settings window's relation lines and the Character menu's name plate
       use-snapshot/                  # React hooks for sources that return a fresh object each read
       use-prepended/                 # The React hook that keeps a vanilla element first inside a rendered host
-      glyph/                         # A line glyph as JSX, drawn in the Threads window, the Character menu, the Ask card, the status label and the input box
+      glyph/                         # The plain line glyphs of a control's operations: one as JSX, their markup and paths
+        icon/                        # The sticker icons: the typed art, and one icon as JSX or as markup
       controls/                      # Shared React controls, with the text and icon Button; the slider, the checkbox, the number field, the segment, the select, the tabs and the tooltip build on Base UI
         tooltip/                     # The Tooltip
         tabs/                        # The Tabs and the rail tab stylesheet

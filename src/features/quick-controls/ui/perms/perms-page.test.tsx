@@ -129,6 +129,20 @@ describe("createPermsPage", () => {
 });
 
 describe("screenshot request switch", () => {
+  it("draws capture on the screenshot row and eye on the screen request row", () => {
+    const { page, switchBtn } = build();
+
+    const iconOf = (button: HTMLButtonElement) =>
+      button
+        .closest(".yui-row")
+        ?.querySelector(".yui-row__label [data-icon]")
+        ?.getAttribute("data-icon");
+    expect(iconOf(switchBtn)).toBe("capture");
+    expect(
+      iconOf(page.el.querySelector<HTMLButtonElement>(".yui-screenshot-requests-switch")!),
+    ).toBe("eye");
+  });
+
   it.each([
     "en",
     "ja",

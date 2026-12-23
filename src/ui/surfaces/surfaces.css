@@ -1434,7 +1434,7 @@
   outline: none;
   box-shadow: 0 0 0 2px var(--yui-accent);
 }
-.yui-input__btn svg {
+.yui-input__btn svg:where(:not(.yui-icon)) {
   display: block;
   width: 1.05rem;
   height: 1.05rem;
@@ -1442,7 +1442,6 @@
 }
 /* The leading button keeps the hover colours while its list is open. */
 .yui-input__leading[aria-expanded="true"] {
-  color: var(--yui-accent-ink);
   background: var(--yui-accent-faint);
 }
 

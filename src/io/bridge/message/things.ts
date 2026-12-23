@@ -7,5 +7,5 @@ export type ThingsAvailability = "none" | "plain" | "agent";
 
 export type ThingsPick =
   | { kind: "request"; text: string }
-  | { kind: "focus"; choice: FocusChoice; goal?: string }
+  | { kind: "focus"; choice: FocusChoice }
   | { kind: "connect" };

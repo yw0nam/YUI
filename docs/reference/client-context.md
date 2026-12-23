@@ -118,7 +118,7 @@ Templates use single-pass `{{var}}` interpolation. Exact variable names substitu
 
 Clause variables include their leading separator when present, and expand to empty text when absent: `{{left_clause}}` (`left <app> after <min>min and `), `{{age}}` (` (for <min>min)`), and `{{ends}}` (`; the rest ends at <HH:MM> local` or `; it ends at <HH:MM> local`).
 
-On `dnd_focus`, `{{goal}}` expands to `; the goal the user wrote is "<goal>"` and `{{waiting}}` to `; <n> items wait in yui.waiting` (`; 1 item waits in yui.waiting` for one) in the same way.
+On `dnd_focus`, `{{waiting}}` expands to `; <n> items wait in yui.waiting` (`; 1 item waits in yui.waiting` for one).
 
 The `{{app}}` variable names the app, or `the frontmost app` when the platform did not resolve it.
 
@@ -134,7 +134,7 @@ The `{{app}}` variable names the app, or `the frontmost app` when the platform d
 | `handoff` | `trigger: handed ` | `from`, `user_message`, `text`, `age_min` | Fresh handoff headline |
 | `relation` | `trigger: relation ` | `from`, `to`, `direction` | Fresh headline (the waited-age suffix follows) |
 | `dnd_rest` | `do not disturb: ` | `age`, `ends`, `ends_local` | `do_not_disturb.kind === "rest"` |
-| `dnd_focus` | `do not disturb: ` | `age`, `ends`, `ends_local`, `goal`, `waiting` | `do_not_disturb.kind === "focus"` |
+| `dnd_focus` | `do not disturb: ` | `age`, `ends`, `ends_local`, `waiting` | `do_not_disturb.kind === "focus"` |
 | `dnd_off_span` | `do not disturb: ` | `ends`, `ends_local` | `do_not_disturb.kind === "off_span"` |
 | `screenshot_blocked` | `screenshot source: <source> ` | (none) | All 3 sources when permission is off |
 | `waited_intro_one` | `waited: ` | (none) | Waited bundle intro for one candidate |
@@ -241,7 +241,7 @@ An unsolicited WebSocket turn arriving while one holds is dropped at local playb
 
 ```text
 do not disturb: the character is resting at the user's request (for 12min); the rest ends at 08:00 local
-do not disturb: the character is in a focus session the user started (for 8min); it ends at 15:20 local; the goal the user wrote is "the quarterly report"; the character's replies are written, not spoken; 3 items wait in yui.waiting
+do not disturb: the character is in a focus session the user started (for 8min); it ends at 15:20 local; the character's replies are written, not spoken; 3 items wait in yui.waiting
 do not disturb: an active-hours off span holds the character's own turns; it ends at 12:00 local
 ```
 
@@ -255,9 +255,8 @@ The end clause gives the local wall-clock time the hold ends (`do_not_disturb.en
 
 #### The Focus clauses
 
-A Focus alone carries three more facts.
+A Focus alone carries two more facts.
 
-- The goal the user typed when starting it (`do_not_disturb.goal`). The clause is absent when the user typed none.
 - The character's replies show in the bubble and are not spoken. A reply that began before the Focus is still spoken to its end, and one that began in it is written to its end. The `output:` line keeps describing the voice itself.
 - The number of rows `yui.waiting.list()` returns (`do_not_disturb.waiting`). The clause is absent when nothing waits.
 
@@ -953,7 +952,7 @@ The bubble's quote slot shows no trigger line for it. Her window's staging is wh
 ### Focus ended
 
 ```text
-trigger: focus ended (planned 25min, finished after 25min; the goal the user wrote is "the quarterly report"; a 5min break started)
+trigger: focus ended (planned 25min, finished after 25min; a 5min break started)
 trigger: focus ended (planned 25min, ended early after 18min; a 5min break started)
 ```
 
@@ -961,14 +960,13 @@ A Focus choice (`25` or `50` minutes) ends either when its timer reaches its end
 
 A Focus ended within its first minute has no break and no turn. Direct Rest replacement or a restart past expiry fires nothing either.
 
-The `ClientContext` field is `trigger.focus?: { planned_min, elapsed_min, ended_early, goal?, break_min }`.
+The `ClientContext` field is `trigger.focus?: { planned_min, elapsed_min, ended_early, break_min }`.
 
 | Field | Value |
 |---|---|
 | `planned_min` | `25` or `50`. |
 | `elapsed_min` | The rounded elapsed minutes: `planned_min` on a timer finish, capped below `planned_min` on an early end. |
 | `ended_early` | `true` when stopped before the planned end. |
-| `goal` | What the user typed when starting the Focus; absent when nothing. |
 | `break_min` | The length of the break that started: `5` or `10`. |
 
 #### What rides on it
@@ -998,12 +996,12 @@ The bubble's quote slot shows `"Focus · 25 min"` when finished or `"Focus · 18
 ### Focus break ended
 
 ```text
-trigger: focus break ended (planned 25min; the goal the user wrote is "the quarterly report")
+trigger: focus break ended (planned 25min)
 ```
 
 The break after a Focus ran out. The `main` pet window queues one `focus.break_ended` turn under the same rules as `focus.ended`. A break the user ended, or replaced with a Focus or a Rest, fires nothing.
 
-The `ClientContext` field is `trigger.focus_break_ended?: { planned_min, goal? }`, both from the Focus before the break.
+The `ClientContext` field is `trigger.focus_break_ended?: { planned_min }`, from the Focus before the break.
 
 The turn is sent at most once, and only within 60 seconds of the break's end. After that, or once the user starts a Focus or a Rest, it is dropped. A failed call is not repeated.
 

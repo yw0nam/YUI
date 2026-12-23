@@ -123,13 +123,17 @@
   align-items: center;
 }
 
-.yui-things-pop__row > svg {
+.yui-things-pop__row > svg:where(:not(.yui-icon)) {
   width: 15px;
   height: 15px;
   margin-top: 2px;
   flex: none;
   color: var(--yui-text-dim);
   stroke-width: 1.5;
+}
+
+.yui-things-pop__row[aria-disabled="true"] > .yui-icon {
+  filter: grayscale(1);
 }
 
 .yui-things-pop__row--compact > svg {
@@ -177,75 +181,12 @@
   outline-offset: -2px;
 }
 
-.yui-things-pop__goal {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 2px 4px 4px;
-}
-
-.yui-things-pop__goal-input {
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 32px;
-  padding: 6px 10px;
-  border: 1px solid var(--yui-control-edge);
-  border-radius: var(--yui-radius-control);
-  background: var(--yui-field);
-  color: var(--yui-text);
-  caret-color: var(--yui-accent-ink);
-  font-family: var(--yui-font);
-  font-size: var(--yui-fs-body);
-  line-height: 1.35;
-  transition: border-color var(--yui-dur-fast) var(--yui-ease);
-}
-
-.yui-things-pop__goal-input::placeholder {
-  color: var(--yui-text-mute);
-  opacity: 1;
-}
-
-.yui-things-pop__goal-input:focus {
-  outline: none;
-  border-color: var(--yui-accent);
-  box-shadow: 0 0 0 1px var(--yui-accent-soft);
-}
-
-.yui-things-pop__start {
-  align-self: flex-end;
-  padding: 6px 12px;
-  border: 1px solid var(--yui-accent);
-  border-radius: var(--yui-radius-control);
-  background: var(--yui-accent-faint);
-  color: var(--yui-accent-ink);
-  font-family: var(--yui-font);
-  font-size: var(--yui-fs-body);
-  font-weight: 600;
-  line-height: 1.25;
-  cursor: pointer;
-  transition:
-    background-color var(--yui-dur-fast) var(--yui-ease),
-    transform var(--yui-dur-fast) var(--yui-ease);
-}
-
-.yui-things-pop__start:active {
-  transform: scale(0.97);
-}
-
-.yui-things-pop__start:focus-visible {
-  outline: 2px solid var(--yui-accent);
-  outline-offset: 2px;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .yui-things-pop__connect:hover {
     text-decoration-color: var(--yui-accent);
   }
   .yui-things-pop__row:not([aria-disabled="true"]):hover {
     background: var(--yui-hover);
-  }
-  .yui-things-pop__start:hover {
-    background: var(--yui-accent-soft);
   }
 }
 
@@ -254,9 +195,6 @@
   .yui-things-pop.is-open {
     transform: none;
     transition-property: opacity, visibility;
-  }
-  .yui-things-pop__start:active {
-    transform: none;
   }
 }
 

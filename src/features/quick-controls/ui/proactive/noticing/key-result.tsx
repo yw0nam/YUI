@@ -1,8 +1,9 @@
 /** The line under the key: that it works, or what went wrong with its next step. */
 
 import { Button } from "../../../../../ui/controls/button/button";
+import { Icon } from "../../../../../ui/glyph/icon/icon";
 import { t } from "../../../../../ui/i18n";
-import { DONE_GLYPH, WARN_GLYPH } from "../../glyphs";
+import { DONE_GLYPH } from "../../glyphs";
 import { KeyLink } from "../../sections/key-entry/key-link";
 import { PROVIDER_INFO } from "./providers";
 import { quotaTime } from "./quota-time";
@@ -35,7 +36,7 @@ export function KeyResult({ connection, enabled, remembering, onOtherKey }: KeyR
   if (state === "refused") {
     return (
       <div className="yui-check__err yui-check__fade" role="alert">
-        {WARN_GLYPH}
+        <Icon name="warn" size={18} />
         <div>
           {t(`noticing.${provider}.refused${on}`)}{" "}
           <KeyLink url={keyUrl} labelKey="noticing.key_new" />
@@ -47,7 +48,7 @@ export function KeyResult({ connection, enabled, remembering, onOtherKey }: KeyR
     const time = resetsAt ? quotaTime(Date.parse(resetsAt), Date.now()) : "";
     return (
       <div className="yui-noticing__notice yui-check__fade" role="status">
-        {WARN_GLYPH}
+        <Icon name="warn" size={18} />
         <div>
           {t(`noticing.${provider}.used_up${on}`, { time })}{" "}
           {provider === "alibaba" ? (
@@ -64,7 +65,7 @@ export function KeyResult({ connection, enabled, remembering, onOtherKey }: KeyR
   if (state === "unreachable") {
     return (
       <div className="yui-noticing__notice yui-check__fade" role="status">
-        {WARN_GLYPH}
+        <Icon name="warn" size={18} />
         <div>{t(`noticing.unreachable${on}`, { company })}</div>
       </div>
     );

@@ -40,7 +40,6 @@ export function createThingsPopover({
     instant: true,
     availability: "none",
     step: { kind: "list" },
-    goal: "",
     activeTarget: "focus",
   });
 
@@ -101,7 +100,6 @@ export function createThingsPopover({
         open: true,
         instant: !animate,
         step: { kind: "list" },
-        goal: "",
         activeTarget: "focus",
       });
       if (!wasOpen) host.setOpen(true);
@@ -137,36 +135,19 @@ export function createThingsPopover({
     onPick({ kind: "connect" });
   }
 
-  function handleSelectLength(choice: FocusChoice): void {
-    swapStep(() => {
-      draw.set({ step: { kind: "goal", choice }, goal: "" });
-      focusSelector(".yui-things-pop__goal-input");
-    });
+  function handleSelectLength(choice: FocusChoice, animate: boolean): void {
+    closePopover(animate);
+    onPick({ kind: "focus", choice });
+    host.focusField();
   }
 
   function handleBack(): void {
     const { step } = draw.get();
-    if (step.kind === "length") {
-      swapStep(() => {
-        draw.set({ step: { kind: "list" }, activeTarget: "focus" });
-        focusSelector('[data-focus-target="focus"]');
-      });
-      return;
-    }
-    if (step.kind === "goal") {
-      const { choice } = step;
-      swapStep(() => {
-        draw.set({ step: { kind: "length" }, activeTarget: choice });
-        focusSelector(`[data-focus-target="${choice}"]`);
-      });
-    }
-  }
-
-  function handleStartFocus(choice: FocusChoice, animate: boolean): void {
-    const trimmed = draw.get().goal.trim();
-    closePopover(animate);
-    onPick(trimmed ? { kind: "focus", choice, goal: trimmed } : { kind: "focus", choice });
-    host.focusField();
+    if (step.kind !== "length") return;
+    swapStep(() => {
+      draw.set({ step: { kind: "list" }, activeTarget: "focus" });
+      focusSelector('[data-focus-target="focus"]');
+    });
   }
 
   function handleFocusLeave(): void {
@@ -183,10 +164,6 @@ export function createThingsPopover({
       onConnect: handleConnect,
       onSelectLength: handleSelectLength,
       onBack: handleBack,
-      onGoalChange(goal) {
-        draw.set({ goal });
-      },
-      onStartFocus: handleStartFocus,
       onActiveTargetChange(activeTarget) {
         if (draw.get().activeTarget !== activeTarget) draw.set({ activeTarget });
       },

@@ -2,8 +2,8 @@
 
 import type { NoticingSettings } from "../../../../../settings/noticing/noticing-settings";
 import { Button } from "../../../../../ui/controls/button/button";
+import { Icon } from "../../../../../ui/glyph/icon/icon";
 import { t } from "../../../../../ui/i18n";
-import { WARN_GLYPH } from "../../glyphs";
 import { SwitchRow } from "../../switches/switch-row";
 import type { NoticingDeps } from "./noticing-section";
 
@@ -50,7 +50,7 @@ export function RememberRow({
       below={
         usable && !titlesReadable ? (
           <div className="yui-noticing__notice" role="status">
-            {WARN_GLYPH}
+            <Icon name="warn" size={18} />
             <div>
               {t("noticing.titles_blocked")}{" "}
               {openScreenSettings ? (

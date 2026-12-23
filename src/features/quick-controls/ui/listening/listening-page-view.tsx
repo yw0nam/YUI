@@ -6,6 +6,7 @@ import type { BubbleDisplaySettingsStore } from "../../../../settings/appearance
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
 import type { createReadingsSettings } from "../../../../settings/voice/readings-settings";
 import type { createVadSettings } from "../../../../settings/voice/vad-settings";
+import { Icon } from "../../../../ui/glyph/icon/icon";
 import { KeyRow, type KeyRowCommit } from "../sections/key-row/key-row";
 import { StoreSwitchRow, type SwitchRowStore } from "../switches/store-switch-row";
 import { BubbleDisplayRadio } from "./bubble-display/bubble-display-radio";
@@ -15,20 +16,6 @@ import { SttSection, type SttServerDeps, type SttServerHandle } from "./stt-serv
 
 type VadSettingsStore = ReturnType<typeof createVadSettings>;
 type ReadingsSettingsStore = ReturnType<typeof createReadingsSettings>;
-
-const MIC_ICON = (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M12 4.5v7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    <path
-      d="M8 9.5v1.8a4 4 0 0 0 8 0V9.5"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-    />
-    <path d="M12 15.5v3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    <path d="M9.5 18.5h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-  </svg>
-);
 
 export interface ListeningPageViewProps extends Omit<SttServerDeps, "sttKeySettings" | "log"> {
   showVoiceInput: boolean;
@@ -77,7 +64,7 @@ export function ListeningPageView({
               labelKey="voice_input.label"
               subKey="voice_input.sub"
               ariaKey="voice_input.label"
-              labelIcon={MIC_ICON}
+              labelIcon={<Icon name="mic" />}
               store={voiceInput}
               logKey="voice_input_toggle"
               log={log}

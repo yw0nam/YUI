@@ -157,8 +157,8 @@ it("forwards a Things to do pick from the message window to its listener", () =>
   const picks: ThingsPick[] = [];
   remote.onThingsPick((pick) => picks.push(pick));
 
-  control({ op: "things", pick: { kind: "focus", choice: "focus_25", goal: "Review notes" } });
+  control({ op: "things", pick: { kind: "focus", choice: "focus_25" } });
 
-  expect(picks).toEqual([{ kind: "focus", choice: "focus_25", goal: "Review notes" }]);
+  expect(picks).toEqual([{ kind: "focus", choice: "focus_25" }]);
   remote.dispose();
 });

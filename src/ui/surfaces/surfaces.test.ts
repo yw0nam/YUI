@@ -606,7 +606,7 @@ describe("Skill commands from the pet window's input", () => {
 });
 
 describe("Things to do — the leading button's popover host", () => {
-  const LEADING = { labelKey: "things.name", paths: '<path d="M4 6h16"/>' };
+  const LEADING = { labelKey: "things.name", icon: "together" } as const;
 
   function makeSurfacesWithLeading() {
     const mount = document.createElement("div");

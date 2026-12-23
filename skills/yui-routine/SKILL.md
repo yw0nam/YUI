@@ -49,10 +49,6 @@ never a dotted path like `"pace.rest"`.
 character's Ask window, waits up to 60 s, and applies only after the user's Allow. The
 `why` is what the user reads on the card, so name the work, not the setting.
 
-This write carries no goal. The user types one line about their work when they start the
-block from the Character menu. YUI keeps it for that block and its break, and for another
-block started from the button at the break's end.
-
 `pace.rest` is device-wide: the block starts for every character, not only the one the user
 is talking to. Treat it as the user's own timer.
 
@@ -72,9 +68,9 @@ return await yui.settings.read();
 ### During a block
 
 Her replies are written in the bubble and not spoken, so keep each to the user's question
-and short enough to read. The `do not disturb` line says so, and carries the user's goal and
-how many items wait. Do not bring the waiting items up. Open `yui.waiting` only when the
-user asks what came in.
+and short enough to read. The `do not disturb` line says so, and carries how many items
+wait. Do not bring the waiting items up. Open `yui.waiting` only when the user asks what
+came in.
 
 ### End a block early
 
@@ -95,15 +91,14 @@ user ends it with End now, in the Character menu's Rest list or on the status la
 ### When a block ends
 
 Both an elapsed timer and `off` fire `trigger: focus ended`, queued by the `main` window
-only. The turn carries `planned_min`, `elapsed_min`, `ended_early`, `goal` (when the user
-typed one) and `break_min`
+only. The turn carries `planned_min`, `elapsed_min`, `ended_early` and `break_min`
 (`docs/reference/client-context.md`; outside a checkout,
 https://raw.githubusercontent.com/yw0nam/YUI/main/docs/reference/client-context.md).
 
 `main`'s waiting candidates and deliverable signal groups ride on that same turn. Speak in
 this order, in a few short sentences:
 
-1. The goal: one line to what the user worked on. With no goal, one line to the block.
+1. One line to the block.
 2. At most one waiting item, the one that matters most.
 3. How many items remain, if any. They came with this turn and are no longer in
    `yui.waiting`, so keep what the user may ask about.
@@ -113,16 +108,16 @@ ended it early, say nothing about the shortfall unless they ask.
 
 ### When the break ends
 
-A break that runs out fires `trigger: focus break ended`, with `planned_min` and the `goal`.
-Ask once, in one line, whether to go again. YUI adds two buttons under the line, on her
-bubble or in the message window: another block of the same length with the same goal, and Not
-now. The unified chat window has none. They do not always show, so do not mention them.
+A break that runs out fires `trigger: focus break ended`, with `planned_min`. Ask once, in
+one line, whether to go again. YUI adds two buttons under the line, on her bubble or in the
+message window: another block of the same length, and Not now. The unified chat window has
+none. They do not always show, so do not mention them.
 
 Ask only on this turn. No answer means no, so do not ask again. If the user says yes in
 words, start the block as above.
 
 Done when: the block either runs after an Allow, or the user heard why it did not, its end
-drew the goal and at most one item, and the end of the break drew one question.
+drew at most one item, and the end of the break drew one question.
 
 ## 2. Reminders and check-ins
 
@@ -224,8 +219,7 @@ model calls.
 ## 3. Daily Top-3 goals and dated reflections
 
 This routine lives entirely in the backend agent's memory or notes tools. YUI stores no
-daily goals, no streak and no reflection, and it keeps a Focus goal only as section 1 says, so
-do not build one in the client.
+daily goals, no streak and no reflection, so do not build one in the client.
 
 - **At most three goals a day**, each a bite-sized action, written where the agent already
   keeps its notes and dated with the local day.

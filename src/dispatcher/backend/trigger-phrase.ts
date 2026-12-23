@@ -215,21 +215,17 @@ function relationPhrase(
   );
 }
 
-/** `; the goal the user wrote is "<goal>"`, or empty without one. */
-export const goalClause = (goal: string | undefined): string =>
-  goal ? `; the goal the user wrote is "${oneLine(goal)}"` : "";
-
 function focusPhrase(item: TriggerItem): string {
   const focus = item.focus;
   if (!focus) return "focus";
   const how = focus.ended_early ? "ended early" : "finished";
-  return `focus ended (planned ${focus.planned_min}min, ${how} after ${focus.elapsed_min}min${goalClause(focus.goal)}; a ${focus.break_min}min break started)`;
+  return `focus ended (planned ${focus.planned_min}min, ${how} after ${focus.elapsed_min}min; a ${focus.break_min}min break started)`;
 }
 
 function focusBreakPhrase(item: TriggerItem): string {
   const ended = item.focus_break_ended;
   if (!ended) return "focus";
-  return `focus break ended (planned ${ended.planned_min}min${goalClause(ended.goal)})`;
+  return `focus break ended (planned ${ended.planned_min}min)`;
 }
 
 const isUrgent = (item: TriggerItem): boolean => item.urgent === true;

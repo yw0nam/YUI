@@ -108,11 +108,6 @@ export const isCandidate = (env: BusEnvelope): boolean => {
 export const waitsForPresence = (env: BusEnvelope): boolean =>
   env.dnd_override !== true && familyRulesOf(resolveTriggerFamily(env)).waitsForPresence;
 
-const goalOf = (env: Pick<BusEnvelope, "payload">): { goal?: string } => {
-  const goal = env.payload?.goal;
-  return typeof goal === "string" && goal !== "" ? { goal } : {};
-};
-
 export function focusPayloadOf(env: BusEnvelope): TriggerMeta["focus"] | undefined {
   if (resolveTriggerFamily(env) !== "focus_ended") return undefined;
   const { planned_min, elapsed_min, ended_early, break_min } = env.payload ?? {};
@@ -126,14 +121,14 @@ export function focusPayloadOf(env: BusEnvelope): TriggerMeta["focus"] | undefin
   ) {
     return undefined;
   }
-  return { planned_min, elapsed_min, ended_early, ...goalOf(env), break_min };
+  return { planned_min, elapsed_min, ended_early, break_min };
 }
 
 export function focusBreakPayloadOf(env: BusEnvelope): TriggerMeta["focus_break_ended"] {
   if (resolveTriggerFamily(env) !== "focus_break_ended") return undefined;
   const planned_min = env.payload?.planned_min;
   if (planned_min !== 25 && planned_min !== 50) return undefined;
-  return { planned_min, ...goalOf(env) };
+  return { planned_min };
 }
 
 /** Waiting-list rank of a candidate by its family. */

@@ -660,13 +660,11 @@ export interface TriggerMeta {
     planned_min: number;
     elapsed_min: number;
     ended_early: boolean;
-    /** What the user typed when starting it. */
-    goal?: string;
     /** The length of the break that started. */
     break_min: number;
   };
   /** focus.break_ended — the break after that Focus ran out. */
-  focus_break_ended?: { planned_min: number; goal?: string };
+  focus_break_ended?: { planned_min: number };
   /** proactive.ui_resisted — the character playfully pushed away the user's click on a control. */
   ui_resisted?: { action: string };
   /** proactive.ui_quit_cancelled: the user put the Quit pill back while the character held it. */
@@ -843,8 +841,6 @@ export interface ClientContext {
     since?: number;
     /** The local wall-clock end, HH:MM; absent when it has none. */
     ends_local?: string;
-    /** What the user works on in a Focus. */
-    goal?: string;
     /** The rows yui.waiting lists during a Focus; absent when none. */
     waiting?: number;
   };

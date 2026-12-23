@@ -5,8 +5,8 @@ import { flushSync } from "react-dom";
 import type { ActivityClient } from "../../../../../io/activity/activity-client";
 import { Button } from "../../../../../ui/controls/button/button";
 import { Row } from "../../../../../ui/controls/row/row";
+import { Icon } from "../../../../../ui/glyph/icon/icon";
 import { t } from "../../../../../ui/i18n";
-import { WARN_GLYPH } from "../../glyphs";
 import "../../../../../ui/controls/check-line/check-line.css";
 
 const HOUR_MS = 3_600_000;
@@ -58,7 +58,7 @@ export function DeleteHourGroup({ activity }: { activity: Pick<ActivityClient, "
         </Button>
         {state === "failed" ? (
           <div className="yui-check__err yui-check__fade" role="alert">
-            {WARN_GLYPH}
+            <Icon name="warn" size={18} />
             <div>{t("noticing.delete_failed")}</div>
           </div>
         ) : null}

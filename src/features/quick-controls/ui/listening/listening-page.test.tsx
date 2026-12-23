@@ -109,8 +109,14 @@ afterEach(() => {
 
 describe("createListeningPage — voice input", () => {
   it("the voice switch and the silence slider follow their stores", () => {
-    const { page, voiceStatus, vad, slider } = build();
+    const { page, voiceSwitch, voiceStatus, vad, slider } = build();
 
+    expect(
+      voiceSwitch
+        ?.closest(".yui-row")
+        ?.querySelector(".yui-row__label [data-icon]")
+        ?.getAttribute("data-icon"),
+    ).toBe("mic");
     act(() => voiceStatus.set("listening"));
     expect(page.el.querySelector(".yui-voice-switch")!.getAttribute("aria-checked")).toBe("true");
 

@@ -10,15 +10,13 @@ import { Button } from "../../../ui/controls/button/button";
 import { Row } from "../../../ui/controls/row/row";
 import { Tip } from "../../../ui/controls/tooltip";
 import { Glyph } from "../../../ui/glyph/glyph";
-import { CROSS_PATHS, ICON_ATTRS, WARN_PATHS } from "../../../ui/glyph/glyph-markup";
+import { CROSS_PATHS, ICON_ATTRS } from "../../../ui/glyph/glyph-markup";
+import { Icon } from "../../../ui/glyph/icon/icon";
 import { t } from "../../../ui/i18n";
 import { formatAccel, speakAccel } from "../../../ui/input/format-accel";
 import type { RefusedShortcut } from "../io/refused-shortcut";
 import { type RefusalReason, useShortcutRecorder } from "./use-shortcut-recorder";
 import "./shortcut-row.css";
-
-const TRIGGER_WARN_ATTRS = { ...ICON_ATTRS, className: "yui-push-to-talk__trigger-warn" } as const;
-const STATUS_WARN_ATTRS = { ...ICON_ATTRS, className: "yui-push-to-talk__status-icon" } as const;
 
 interface PushToTalkRowDeps {
   store: Pick<PushToTalkSettingsStore, "get" | "set" | "subscribe">;
@@ -164,7 +162,7 @@ function ShortcutRow({
             {isRecording && !isError ? (
               <span className="yui-push-to-talk__dot" aria-hidden="true" />
             ) : null}
-            {isError ? <Glyph attrs={TRIGGER_WARN_ATTRS} paths={WARN_PATHS} /> : null}
+            {isError ? <Icon name="warn" size={18} /> : null}
             <span
               className={clsx("yui-push-to-talk__text", !isRecording && hasShortcut && "is-value")}
             >
@@ -204,7 +202,7 @@ function ShortcutRow({
             isMetaEmpty && "is-sr",
           )}
         >
-          {isError ? <Glyph attrs={STATUS_WARN_ATTRS} paths={WARN_PATHS} /> : null}
+          {isError ? <Icon name="warn" size={18} /> : null}
           <span id={statusId} role="status" aria-live="polite" aria-atomic="true">
             {statusText}
           </span>

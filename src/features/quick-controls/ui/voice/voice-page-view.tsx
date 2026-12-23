@@ -4,6 +4,7 @@ import type { Ref } from "react";
 import type { Logger } from "../../../../logger";
 import type { createFillerSettings } from "../../../../settings/voice/filler-settings";
 import type { TtsParamsSettingsStore } from "../../../../settings/voice/tts-params/tts-params-settings";
+import { Icon } from "../../../../ui/glyph/icon/icon";
 import {
   StoreSwitchRow,
   type SwitchRowLock,
@@ -17,20 +18,6 @@ import {
 } from "./server/voice-server-section";
 import { SpeakerSection, type SpeakerSectionProps } from "./speaker/speaker-section";
 import { TuningSection } from "./tuning/tuning-section";
-
-const TTS_ICON = (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <rect x="4" y="6" width="16" height="12" rx="2" stroke="currentColor" strokeWidth="1.5" />
-    <path
-      d="M9 10l2.5 2.5L15 9"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path d="M4 9h2M18 9h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-  </svg>
-);
 
 export interface VoicePageViewProps {
   fillerSettings: ReturnType<typeof createFillerSettings>;
@@ -65,7 +52,7 @@ export function VoicePageView({
               labelKey="tts_output.label"
               subKey="tts_output.sub"
               ariaKey="tts_output.aria"
-              labelIcon={TTS_ICON}
+              labelIcon={<Icon name="voice" />}
               store={server.ttsSettings}
               logKey="tts_output_toggle"
               log={log}

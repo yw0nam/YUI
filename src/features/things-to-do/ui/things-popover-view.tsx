@@ -1,17 +1,15 @@
-/** React view for the Things to do popover: list, Focus length, and Focus goal steps. */
+/** React view for the Things to do popover: list and Focus length steps. */
 
 import clsx from "clsx";
 import { type FocusEvent, type KeyboardEvent, useSyncExternalStore } from "react";
 import type { ThingsAvailability } from "../../../io/bridge/message/things";
 import type { FocusChoice } from "../../../settings/rest/rest-choices";
-import { FOCUS_MIN } from "../../../settings/rest/rest-end";
-import { GOAL_MAX_CHARS } from "../../../settings/rest/rest-settings";
 import { Glyph } from "../../../ui/glyph/glyph";
 import { ICON_ATTRS } from "../../../ui/glyph/glyph-markup";
+import { Icon } from "../../../ui/glyph/icon/icon";
 import { type Locale, t } from "../../../ui/i18n";
-import { isImeComposing } from "../../../ui/ime/is-ime-composing";
 import type { DrawStore } from "../../../ui/react-root/draw-store";
-import { THINGS_GLYPHS } from "./glyphs";
+import { BACK_PATHS, THINGS_GLYPHS } from "./glyphs";
 import {
   availabilityBannerKey,
   FOCUS_LENGTHS,
@@ -20,10 +18,7 @@ import {
   type ThingsItem,
 } from "./items";
 
-export type ThingsPopoverStep =
-  | { kind: "list" }
-  | { kind: "length" }
-  | { kind: "goal"; choice: FocusChoice };
+export type ThingsPopoverStep = { kind: "list" } | { kind: "length" };
 
 export interface ThingsPopoverDraw {
   locale: Locale;
@@ -31,7 +26,6 @@ export interface ThingsPopoverDraw {
   instant: boolean;
   availability: ThingsAvailability;
   step: ThingsPopoverStep;
-  goal: string;
   activeTarget: string;
 }
 
@@ -40,10 +34,8 @@ interface ThingsPopoverViewProps {
   store: DrawStore<ThingsPopoverDraw>;
   onSelectItem(item: ThingsItem, animate: boolean): void;
   onConnect(animate: boolean): void;
-  onSelectLength(choice: FocusChoice): void;
+  onSelectLength(choice: FocusChoice, animate: boolean): void;
   onBack(): void;
-  onGoalChange(value: string): void;
-  onStartFocus(choice: FocusChoice, animate: boolean): void;
   onActiveTargetChange(target: string): void;
   onFocusLeave(relatedTarget: EventTarget | null): void;
   onPointerDownInside(): void;
@@ -56,13 +48,11 @@ export function ThingsPopoverView({
   onConnect,
   onSelectLength,
   onBack,
-  onGoalChange,
-  onStartFocus,
   onActiveTargetChange,
   onFocusLeave,
   onPointerDownInside,
 }: ThingsPopoverViewProps) {
-  const { open, instant, availability, step, goal, activeTarget } = useSyncExternalStore(
+  const { open, instant, availability, step, activeTarget } = useSyncExternalStore(
     store.subscribe,
     store.get,
   );
@@ -93,15 +83,6 @@ export function ThingsPopoverView({
     if (!next) return;
     if (next.dataset.focusTarget) onActiveTargetChange(next.dataset.focusTarget);
     next.focus({ preventScroll: true });
-  }
-
-  function handleGoalKeyDown(e: KeyboardEvent<HTMLInputElement>, choice: FocusChoice): void {
-    if (isImeComposing(e.nativeEvent)) return;
-    if (e.key === "Enter") {
-      e.preventDefault();
-      e.stopPropagation();
-      onStartFocus(choice, false);
-    }
   }
 
   function handleBlur(e: FocusEvent<HTMLDivElement>): void {
@@ -156,7 +137,7 @@ export function ThingsPopoverView({
                   if (!disabled) onSelectItem(item, e.detail > 0);
                 }}
               >
-                <Glyph attrs={ICON_ATTRS} paths={THINGS_GLYPHS[item.glyph]} />
+                <Icon name={THINGS_GLYPHS[item.glyph]} />
                 <span className="yui-things-pop__row-body">
                   <span className="yui-things-pop__row-title">{t(item.titleKey)}</span>
                   <span className="yui-things-pop__row-sub">{t(subKey)}</span>
@@ -182,7 +163,7 @@ export function ThingsPopoverView({
             onFocus={() => onActiveTargetChange("back")}
             onClick={onBack}
           >
-            <Glyph attrs={ICON_ATTRS} paths={THINGS_GLYPHS.back} />
+            <Glyph attrs={ICON_ATTRS} paths={BACK_PATHS} />
             <span className="yui-things-pop__row-title">{t("character_menu.back")}</span>
           </button>
           {FOCUS_LENGTHS.map(({ choice, labelKey }) => (
@@ -194,43 +175,12 @@ export function ThingsPopoverView({
               tabIndex={activeTarget === choice ? 0 : -1}
               data-focus-target={choice}
               onFocus={() => onActiveTargetChange(choice)}
-              onClick={() => onSelectLength(choice)}
+              onClick={(e) => onSelectLength(choice, e.detail > 0)}
             >
-              <Glyph attrs={ICON_ATTRS} paths={THINGS_GLYPHS.focus} />
+              <Icon name={THINGS_GLYPHS.focus} />
               <span className="yui-things-pop__row-title">{t(labelKey)}</span>
             </button>
           ))}
-        </div>
-      )}
-      {step.kind === "goal" && (
-        // biome-ignore lint/a11y/useSemanticElements: a labelled popover step group, not a form fieldset
-        <div className="yui-things-pop__goal" role="group" aria-labelledby={captionId}>
-          <button
-            type="button"
-            className="yui-things-pop__row yui-things-pop__row--compact"
-            onClick={onBack}
-          >
-            <Glyph attrs={ICON_ATTRS} paths={THINGS_GLYPHS.back} />
-            <span className="yui-things-pop__row-title">{t("character_menu.back")}</span>
-          </button>
-          <input
-            type="text"
-            className="yui-things-pop__goal-input"
-            maxLength={GOAL_MAX_CHARS}
-            placeholder={t("character_menu.focus_goal")}
-            aria-label={t("character_menu.focus_goal")}
-            autoComplete="off"
-            value={goal}
-            onChange={(e) => onGoalChange(e.currentTarget.value)}
-            onKeyDown={(e) => handleGoalKeyDown(e, step.choice)}
-          />
-          <button
-            type="button"
-            className="yui-things-pop__start"
-            onClick={(e) => onStartFocus(step.choice, e.detail > 0)}
-          >
-            {t("character_menu.focus_start", { n: FOCUS_MIN[step.choice] })}
-          </button>
         </div>
       )}
     </div>

@@ -1,4 +1,4 @@
-/* The Character menu: opaque pills in two columns beside her; only the pills and the goal field take the pointer. */
+/* The Character menu: opaque pills in two columns beside her; only the pills take the pointer. */
 
 /* Her box in the Character menu window; each open sets its place and size. */
 .yui-cmenu-box {
@@ -18,7 +18,6 @@
 
 .yui-cmenu__col,
 .yui-cmenu__measure {
-  --yui-cmenu-field-w: max(236px, calc(var(--yui-fs-body) * 16));
   position: absolute;
   display: flex;
   flex-direction: column;
@@ -97,7 +96,7 @@
   outline-offset: 2px;
 }
 
-.yui-cmenu__pill > svg {
+.yui-cmenu__pill > svg:where(:not(.yui-icon)) {
   flex: none;
   width: 18px;
   height: 18px;
@@ -246,53 +245,6 @@
   font-size: var(--yui-fs-sub);
   font-weight: 600;
   white-space: nowrap;
-}
-
-/* A goal widens its list no further than the goal line; past that it is cut and its time stays whole. */
-.yui-cmenu__status:has(.yui-cmenu__goal) {
-  max-width: var(--yui-cmenu-field-w);
-  min-width: 100%;
-}
-
-.yui-cmenu__goal {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.yui-cmenu__status-text {
-  flex: none;
-  white-space: pre;
-}
-
-/* The Focus goal line: a text field in the pill's material. */
-.yui-cmenu__field {
-  width: var(--yui-cmenu-field-w);
-  min-width: 100%;
-  height: 36px;
-  box-sizing: border-box;
-  padding: 0 12px;
-  border-radius: var(--yui-radius-pill);
-  border: 1px solid var(--yui-edge-strong);
-  background: var(--yui-panel-bg);
-  color: var(--yui-text);
-  caret-color: var(--yui-accent-ink);
-  box-shadow: var(--yui-float);
-  font: 500 var(--yui-fs-body) var(--yui-font);
-  pointer-events: auto;
-}
-
-.yui-cmenu__field::placeholder {
-  color: var(--yui-text-mute);
-  opacity: 1;
-}
-
-.yui-cmenu__field:focus {
-  outline: none;
-  border-color: var(--yui-accent);
-  box-shadow:
-    var(--yui-float),
-    0 0 0 1px var(--yui-accent-soft);
 }
 
 .yui-cmenu__confirm {

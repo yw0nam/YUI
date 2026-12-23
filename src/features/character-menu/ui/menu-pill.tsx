@@ -1,11 +1,16 @@
-/** One row of a Character menu column: a pill, a divider, a status row, the goal field, or a pick's Sure?/Cancel row. */
+/** One row of a Character menu column: a pill, a divider, a status row, or a pick's Sure?/Cancel row. */
 
 import { clsx } from "clsx";
 import { Glyph } from "../../../ui/glyph/glyph";
+import { Icon } from "../../../ui/glyph/icon/icon";
 import { t } from "../../../ui/i18n";
-import { CHECK, CHEVRON, GLYPHS } from "./glyphs";
-import { GoalField } from "./goal-field";
+import { CHECK, CHEVRON, GLYPHS, type MenuGlyph } from "./glyphs";
 import type { MenuItem } from "./items";
+
+function PillGlyph({ glyph }: { glyph: MenuGlyph }) {
+  if ("icon" in glyph) return <Icon name={glyph.icon} size={24} />;
+  return <Glyph {...glyph} />;
+}
 
 interface ConfirmRowProps {
   item: MenuItem;
@@ -27,7 +32,7 @@ function ConfirmRow({ item }: ConfirmRowProps) {
         data-act="sure"
         aria-label={t("character_menu.sure_aria", { label: item.label })}
       >
-        {glyph && <Glyph {...glyph} />}
+        {glyph && <PillGlyph glyph={glyph} />}
         <span className="yui-cmenu__label">{t("character_menu.sure")}</span>
       </button>
       <button type="button" className="yui-cmenu__pill yui-cmenu__cancel" data-act="cancel">
@@ -66,13 +71,9 @@ export function MenuPill({
     return (
       // biome-ignore lint/a11y/useFocusableInteractive: a disabled status row the keyboard passes by
       <div className="yui-cmenu__status" role="menuitem" aria-disabled="true">
-        {item.goal !== undefined && <span className="yui-cmenu__goal">{item.goal}</span>}
-        <span className="yui-cmenu__status-text">
-          {item.goal === undefined ? item.label : ` · ${item.label}`}
-        </span>
+        {item.label}
       </div>
     );
-  if (item.role === "field") return <GoalField item={item} />;
   const measuring = variant === "measure";
   const checkable = item.role === "toggle" || item.role === "choice";
   // Talk's ON state is the open input itself; every other ON toggle names it in text.
@@ -105,7 +106,7 @@ export function MenuPill({
       aria-label={slot ? t("character_menu.put_back") : item.aria || undefined}
       inert={dim}
     >
-      {!slot && glyph && <Glyph {...glyph} />}
+      {!slot && glyph && <PillGlyph glyph={glyph} />}
       <span className="yui-cmenu__label">{slot ? t("character_menu.put_back") : item.label}</span>
       {!slot && item.role === "list" && <Glyph {...CHEVRON} />}
       {!slot && item.role === "choice" && (item.on || measuring) && <Glyph {...CHECK} />}

@@ -3,9 +3,13 @@
 import type { AvatarOption } from "../../../../../config/validators/avatar/types";
 import type { createVrmSelection } from "../../../../../io/assets/vrm-selection";
 import type { Logger } from "../../../../../logger";
+import { Glyph } from "../../../../../ui/glyph/glyph";
+import { BOLD_ICON_ATTRS } from "../../../../../ui/glyph/glyph-markup";
+import { Icon } from "../../../../../ui/glyph/icon/icon";
 import { t } from "../../../../../ui/i18n";
 import { useAssetList } from "../../asset-list/use-asset-list";
 import { VROID_HUB_URL } from "../../constants";
+import { OUT_PATHS } from "../../glyph-markup";
 import { SectionHead } from "../../sections/section-head/section-head";
 import { useVrmImport } from "./use-vrm-import";
 import "./vrm-list.css";
@@ -81,18 +85,7 @@ export function VrmSection({
             </span>
           </button>
           <p className="yui-vrm__import-error" role="status" hidden={!imports.importError}>
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <path d="M12 8v4M12 16h.01" />
-            </svg>
+            <Icon name="warn" size={18} />
             <span>{t("vrm.import_error")}</span>
           </p>
         </div>
@@ -106,19 +99,7 @@ export function VrmSection({
           tabIndex={0}
         >
           {t("vrm.hub_link")}
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M14 4h6v6" />
-            <path d="M20 4l-9 9" />
-            <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
-          </svg>
+          <Glyph attrs={BOLD_ICON_ATTRS} paths={OUT_PATHS} />
         </a>
       </p>
     </div>

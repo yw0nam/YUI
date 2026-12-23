@@ -1,4 +1,4 @@
-// The Rest column's widths measured in WebKit: the goal line and a break fit the room the open asked for, and a goal never widens that room.
+// The Rest column's widths measured in WebKit: a break fits the room the open asked for.
 import { afterEach, expect, it, vi } from "vitest";
 import "../../../styles.css";
 import type { MenuState } from "../../../io/bridge/settings-bridge";
@@ -60,26 +60,16 @@ async function openMenu(over: Partial<MenuState>) {
   return { mount, click, column, asked, room: asked.right };
 }
 
-const focus = (goal?: string): Partial<MenuState> => ({
-  rest: {
-    kind: "focus",
-    choice: "focus_50",
-    startedAt: Date.now(),
-    endsAt: Date.now() + 50 * MIN,
-    goal,
-  },
-});
-
 it.each([
-  ["en", "1", 240],
-  ["ko", "1", 240],
-  ["en", "1.4", 296],
-  ["ko", "1.4", 296],
-  ["ja", "1.4", 296],
-] as const)("fits the goal line and a break in the room the open asked for (%s, %s)", async (locale, scale, width) => {
+  ["en", "1"],
+  ["ko", "1"],
+  ["en", "1.4"],
+  ["ko", "1.4"],
+  ["ja", "1.4"],
+] as const)("fits a break in the room the open asked for (%s, %s)", async (locale, scale) => {
   setLocale(locale);
   document.documentElement.style.setProperty("--yui-text-scale", scale);
-  const { mount, click, column, room } = await openMenu({
+  const { click, column, room } = await openMenu({
     focusBreak: { endsAt: Date.now() + 10 * MIN },
   });
   const whole = () =>
@@ -89,33 +79,14 @@ it.each([
 
   click("rest");
   const breakFits = whole() && column().offsetWidth <= room + 8;
-  click("rest:focus_50");
-  const field = mount.querySelector<HTMLInputElement>(".yui-cmenu__field");
 
   expect([breakFits, whole(), column().offsetWidth <= room + 8]).toEqual([true, true, true]);
-  expect([field?.offsetWidth, column().offsetWidth]).toEqual([width, width]);
 });
 
-it.each([
-  ["en", "1", 240],
-  ["ko", "1", 240],
-  ["en", "1.4", 296],
-  ["ko", "1.4", 296],
-] as const)("widens the Rest list for a long goal up to the goal line's width, its time whole and the menu's room unchanged (%s, %s)", async (locale, scale, width) => {
-  setLocale(locale);
-  document.documentElement.style.setProperty("--yui-text-scale", scale);
-  const plain = await openMenu(focus());
-  plain.click("rest");
-  const short = await openMenu(focus("Q"));
-  short.click("rest");
-
-  const long = await openMenu(focus("Quarterly report ".repeat(7)));
-  long.click("rest");
-
-  const row = long.mount.querySelector<HTMLElement>(".yui-cmenu__status")!;
-  const time = row.querySelector(".yui-cmenu__status-text")?.getBoundingClientRect();
-  expect([long.column().offsetWidth, row.offsetWidth]).toEqual([width, width]);
-  expect(short.column().offsetWidth).toBe(plain.column().offsetWidth);
-  expect(long.asked).toEqual(plain.asked);
-  expect(time?.right ?? Number.NaN).toBeLessThanOrEqual(row.getBoundingClientRect().right - 12);
+it("draws a list pill's chevron smaller than its icon", async () => {
+  setLocale("en");
+  const { mount } = await openMenu({});
+  const pill = mount.querySelector('[data-id="pace"]')!;
+  const width = (sel: string) => getComputedStyle(pill.querySelector(sel)!).width;
+  expect([width("[data-icon]"), width(".yui-cmenu__chev")]).toEqual(["24px", "12px"]);
 });

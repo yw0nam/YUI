@@ -115,7 +115,6 @@ export function doNotDisturbOf(
     kind: rest.kind === "quiet" ? "off_span" : rest.kind,
     ...(rest.startedAt === undefined || rest.kind === "quiet" ? {} : { since: rest.startedAt }),
     ...(rest.endsAt === undefined ? {} : { ends_local: clockOf(rest.endsAt) }),
-    ...(rest.goal === undefined ? {} : { goal: rest.goal }),
     ...(waiting > 0 ? { waiting } : {}),
   };
 }

@@ -44,7 +44,7 @@ function setup(
   let chatApi = opts.chatApi ?? "";
   let bundled = opts.bundledChatApi;
   const submitted: string[] = [];
-  const started: Array<{ choice: RestChoice; opts: { goal?: string } }> = [];
+  const started: RestChoice[] = [];
   const opened: string[] = [];
   const logs: Array<{ event: string; fields: Record<string, unknown> }> = [];
   const availability: ThingsAvailability[] = [];
@@ -60,8 +60,8 @@ function setup(
       },
     },
     restSettings: {
-      start(choice, restOpts) {
-        started.push({ choice, opts: restOpts });
+      start(choice) {
+        started.push(choice);
       },
     },
     endpointsSettings: {
@@ -200,25 +200,15 @@ describe("wireThingsToDo", () => {
     expect(yui.logs).toEqual([{ event: "things_request_dropped", fields: { reason: "busy" } }]);
   });
 
-  it("starts a Focus with its goal and logs rest_set as things_to_do", () => {
+  it("starts a Focus and logs rest_set as things_to_do", () => {
     const yui = setup();
-    yui.yui.run({ kind: "focus", choice: "focus_50", goal: "Review notes" });
+    yui.yui.run({ kind: "focus", choice: "focus_50" });
 
-    expect(yui.started).toEqual([{ choice: "focus_50", opts: { goal: "Review notes" } }]);
+    expect(yui.started).toEqual(["focus_50"]);
     expect(yui.logs).toEqual([
       { event: "rest_set", fields: { choice: "focus_50", via: "things_to_do" } },
     ]);
     expect([yui.submitted, yui.opened]).toEqual([[], []]);
-  });
-
-  it("starts a Focus without a goal", () => {
-    const yui = setup();
-    yui.yui.run({ kind: "focus", choice: "focus_25" });
-
-    expect(yui.started).toEqual([{ choice: "focus_25", opts: { goal: undefined } }]);
-    expect(yui.logs).toEqual([
-      { event: "rest_set", fields: { choice: "focus_25", via: "things_to_do" } },
-    ]);
   });
 
   it("opens Settings on Connection for connect", () => {
