@@ -6,11 +6,12 @@ import { type Ref, useImperativeHandle, useRef, useState } from "react";
 import type { AskAnswer, QuestionAnswer } from "../../../../contract";
 import type { AskFrame } from "../../../../io/chat/websocket/websocket-frames";
 import { Button } from "../../../../ui/controls/button/button";
+import { Glyph } from "../../../../ui/glyph/glyph";
+import { BOLD_ICON_ATTRS } from "../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../ui/i18n";
+import { ASK_ARROW_PATHS } from "../ask-glyphs";
 import { AnswerArea, type AnswerAreaHandle } from "./answer-area";
 import { AskPrompt } from "./ask-prompt";
-
-const ARROW = { prev: "m15 6-6 6 6 6", next: "m9 6 6 6-6 6" } as const;
 
 export interface AskCardHandle {
   /** Toggles the choice at `index` on the shown question. */
@@ -216,17 +217,7 @@ export function AskCard({ frame, promptId, onAnswer, handle }: AskCardProps) {
               aria-label={t(dir === "prev" ? "ask.question_prev" : "ask.question_next")}
               onClick={() => stepQuestion(dir === "prev" ? -1 : 1)}
             >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d={ARROW[dir]} />
-              </svg>
+              <Glyph attrs={BOLD_ICON_ATTRS} paths={ASK_ARROW_PATHS[dir]} />
             </Button>
           ))}
         </div>
