@@ -54,6 +54,7 @@ export function PasteKeyRow({
   id,
   labelKey,
   subKey,
+  detail,
   before,
   placeholderKey = "start.paste_placeholder",
   actionKey,
@@ -65,12 +66,16 @@ export function PasteKeyRow({
   error,
   hidden,
   onAction,
+  onInput,
+  onBlur,
   children,
 }: {
   id: string;
   labelKey: string;
   /** A line under the label. */
   subKey?: string;
+  /** What follows the label. */
+  detail?: ReactNode;
   /** What sits between the label and the field. */
   before?: ReactNode;
   placeholderKey?: string;
@@ -87,6 +92,9 @@ export function PasteKeyRow({
   error: KeyError | null;
   hidden?: boolean;
   onAction(): void;
+  /** The user edits the field. */
+  onInput?(): void;
+  onBlur?(): void;
   /** Lines between the checking line and the error. */
   children?: ReactNode;
 }) {
@@ -97,6 +105,7 @@ export function PasteKeyRow({
       htmlFor={id}
       label={t(labelKey)}
       sub={subKey ? t(subKey) : undefined}
+      detail={detail}
       hidden={hidden}
     >
       {before}
@@ -111,6 +120,8 @@ export function PasteKeyRow({
           autoCapitalize="off"
           spellCheck={false}
           disabled={busy}
+          onInput={onInput}
+          onBlur={onBlur}
         />
         <RevealToggle
           idPrefix="chatkey"

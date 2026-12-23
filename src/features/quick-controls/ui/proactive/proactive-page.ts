@@ -24,7 +24,9 @@ import type {
 } from "../../../../settings/persisted-store";
 import type { ThreadReactionThresholdsSettingsStore } from "../../../../settings/threads/thread-reaction-thresholds-settings";
 import type { ThreadTurnsSettingsStore } from "../../../../settings/threads/thread-turns-settings";
+import type { ExcludedAppsGroupProps } from "../excluded-apps/excluded-apps-group";
 import { createPageRevision, type PageView, pageStack } from "../page-view";
+import type { NoticingDeps } from "./noticing/noticing-section";
 import { ProactivePageView } from "./proactive-page-view";
 import "./proactive-page.css";
 
@@ -54,6 +56,11 @@ export interface ProactivePageDeps {
   /** Thread reactions on/off. If absent, the Thread reactions group won't render. */
   threadReactionsSettings?: FlagSettingsStore;
   threadReactionThresholdsSettings?: ThreadReactionThresholdsSettingsStore;
+  /** What she notices and why she speaks up. If absent, the two sections won't render. */
+  noticing?: NoticingDeps;
+  excludedAppsSettings?: ExcludedAppsGroupProps["excludedApps"];
+  /** Names of the open apps for the excluded-apps quick picks. */
+  listOpenApps?: ExcludedAppsGroupProps["listOpenApps"];
   boundId?: string | null;
   workflowSettings: ReturnType<typeof createWorkflowSettings>;
   log: Logger;

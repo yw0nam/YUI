@@ -13,9 +13,10 @@ import {
   type DecisionProviderAdapter,
   type DecisionQuestion,
 } from "./decision-provider-adapter";
+import { nextMidnightPacific } from "./google";
 
 export type { DecisionAnswer, DecisionConnection, DecisionFailure, DecisionQuestion };
-export { DECISION_NONE, isValidDecisionAddress };
+export { DECISION_NONE, isValidDecisionAddress, nextMidnightPacific };
 
 // 8 s: one question with no retry; a moment that waits this long has passed.
 const TIMEOUT_MS = 8_000;

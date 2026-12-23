@@ -21,6 +21,7 @@ import {
 } from "../../features/start-at-login/settings-window";
 import { createStepAsideClient } from "../../features/step-aside";
 import { createSettingsMotionsSection } from "../../features/user-motions/settings-window";
+import { createActivityClient } from "../../io/activity/activity-client";
 import { importVrmFromFile, removeUserVrm } from "../../io/assets/vrm-import";
 import { importVrmaFiles, removeUserVrma } from "../../io/assets/vrma-import";
 import { createDelegationHistory } from "../../io/bridge/delegations/delegation-history";
@@ -29,6 +30,7 @@ import { createSettingsBridge } from "../../io/bridge/settings-bridge";
 import { selectFetch } from "../../io/http/select-fetch";
 import { createMcpHost, mcpHostManage } from "../../io/mcp-host/mcp-host";
 import { createSttServerCheck } from "../../io/voice/stt-server-check";
+import { privacySettingsOpener } from "../../io/window/capture/open-screen-settings";
 import { resolveScreenSourceProvider } from "../../io/window/capture/tauri-screen";
 import { subscribeFileDrop } from "../../io/window/file-drop/file-drop";
 import { sendStageSpot } from "../../io/window/geometry/stage-spot";
@@ -45,7 +47,7 @@ import { readBoundPresetId } from "../../settings/preset/bound-preset";
 import type { PresetRegistry } from "../../settings/preset/preset-registry";
 import { createUnifiedShown } from "../../settings/unified/unified-shown";
 import { mergePushToTalk } from "../../settings/voice/push-to-talk-settings";
-import { currentOs, isTauri, isWindows } from "../../tauri-env";
+import { currentOs, isMacOS, isTauri, isWindows } from "../../tauri-env";
 import { createVoiceInputStatus } from "../../ui/chips/voice-input-status";
 import { subscribe as subscribeLocale, t } from "../../ui/i18n";
 import { createImportGate } from "../card-io/import-gate";
@@ -178,6 +180,10 @@ export async function wireSettingsWindow(deps: {
     moodSwitch,
     unifiedChatSwitch,
     pushToTalkSettings,
+    noticingSettings,
+    decisionKeySettings,
+    decisionHealthSettings,
+    speakingReasonsSettings,
   } = settingsStores;
   // Quick Controls' session reset and History tab read the same instances the sync reloads.
   const { sessionDiagnostics, chatHistoryStore, signalHistoryStore } = conversationStores;
@@ -228,6 +234,17 @@ export async function wireSettingsWindow(deps: {
   // One host across the panel's re-mounts; outside Tauri there is no host and no Plugins page.
   const mcpHost = isTauri() ? createMcpHost() : undefined;
   if (mcpHost) register(mcpHost.dispose);
+
+  // One object across the panel's re-mounts.
+  const noticing = {
+    settings: noticingSettings,
+    keys: decisionKeySettings,
+    health: decisionHealthSettings,
+    reasons: speakingReasonsSettings,
+    activity: createActivityClient(),
+    getFetch: selectFetch,
+    openScreenSettings: privacySettingsOpener("screen", { tauri: isTauri(), mac: isMacOS() }),
+  };
 
   const cardImportGate = createImportGate();
 
@@ -332,6 +349,7 @@ export async function wireSettingsWindow(deps: {
       threadTurnsSettings,
       threadReactionsSettings,
       threadReactionThresholdsSettings,
+      noticing,
       presenceSettings,
       proactiveGapSettings,
       rateLimitSettings: guardrailsSettings,

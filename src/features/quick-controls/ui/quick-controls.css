@@ -183,6 +183,13 @@
   color: var(--yui-text-mute);
 }
 
+/* Whom a section applies to, on the title's line, where its page mixes both kinds. */
+.yui-sec__scope {
+  flex: none;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+}
+
 .yui-sec__note,
 .yui-sec__foot,
 .yui-hist__foot {

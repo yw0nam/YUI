@@ -316,6 +316,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
           plugins/                     # The Plugins page: installed plugins and the catalog, rendered with React
           proactive/                   # The Proactive page, rendered with React
             pace/                      # How often she speaks up: the pace segment over her day
+            noticing/                  # What she notices: the company, the statement, the key and its check, remembering, and the last hour's delete
+            reasons/                   # Why she speaks up: the edited character's speaking reasons and the quiet switch
             advanced/                  # Advanced, folded at the foot of the page
             screen/                    # Screen changes
             threads/                   # Thread reactions

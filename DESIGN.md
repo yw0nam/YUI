@@ -430,6 +430,13 @@ The settings panel (`quick-controls.css`, its rail tabs, rows and controls in `r
 - **Spec:** [`docs/agent-guide/design/settings-row-switch.md`](docs/agent-guide/design/settings-row-switch.md)
 - **Surface:** `src/features/quick-controls/ui`
 
+### Noticing and speaking reasons
+
+Two sections of Settings › Proactive. What she notices holds who helps her decide, a statement of what is sent and to whom, the key and the switch it unlocks, then the excluded apps and Delete the last hour; it applies to every character. Why she speaks up holds the edited character's reasons as rows that open in place, with her own marked.
+
+- **Spec:** [`docs/agent-guide/design/noticing-sections.md`](docs/agent-guide/design/noticing-sections.md)
+- **Surface:** `src/features/quick-controls/ui/proactive`
+
 ### Local files and commands section
 
 The Local files and commands section of Settings › Permissions (`features/local-access/ui/permissions/local-access-section.css`), below Screen capture: the session's All commands rows, folder access rows and Command allowance rows, each with Take back, and Take back all once two rows exist.
@@ -495,7 +502,7 @@ A preset's face is a circle: its photo, else a dot in a hue taken from its id. A
 
 ### Type dropdown (`yui-select`)
 
-The shared Select (`controls/select/`, on Base UI's Select) is the type and provider picker in the Connection page's sections and the pace picker of Persona's active hours.
+The shared Select (`controls/select/`, on Base UI's Select) is the type and provider picker in the Connection page's sections, the pace picker of Persona's active hours and the company picker of the Proactive page.
 
 - **Spec:** [`docs/agent-guide/design/type-dropdown-yui-select.md`](docs/agent-guide/design/type-dropdown-yui-select.md)
 - **Surface:** `src/ui/controls/select`

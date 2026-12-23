@@ -903,7 +903,8 @@ const ko: Record<string, string> = {
     "기분이나 관계에 따라 메뉴 버튼을 한 번 밀어내거나, 종료 버튼을 붙잡거나, 가까이 온 커서를 피해 고개를 돌리거나, 제어 변경에 반응하거나, 목소리를 낼 수 없을 때 입에 테이프를 붙입니다.",
   "playful.aria": "장난스러운 반응",
   "excluded_apps.label": "제외할 앱",
-  "excluded_apps.sub": "아래 앱이 화면 앞에 있을 때는 장난스러운 반응을 잠시 멈춥니다.",
+  "excluded_apps.sub":
+    "이 앱은 기억하지 않고, 이름과 창 제목을 보내지도 않아요. 앞에 있는 동안은 장난스러운 반응도 멈춰요.",
   "excluded_apps.empty":
     "제외된 앱이 아직 없습니다. 조용히 있어야 할 앱(게임이나 녹화 도구 등)을 추가해 보세요.",
   "excluded_apps.open_label": "열려 있는 앱에서 추가",
@@ -1620,12 +1621,126 @@ const ko: Record<string, string> = {
   "things.pointer_open": "열기",
   "things.pointer_later": "나중에",
 
-  // noticing and speaking reasons rows
+  // noticing and speaking reasons (Proactive page, agent settings rows)
   "speaking_reasons.label": "말을 거는 이유",
+  "speaking_reasons.title": "말을 거는 이유",
+  "speaking_reasons.note": "이유를 누르면 고칠 수 있어요.",
+  "speaking_reasons.foot":
+    "전체 빈도는 맨 위에서 정해요. 여기서는 이유마다 조금 덜 걸거나 더 걸게만 해요.",
+  "speaking_reasons.off": "기억하기가 꺼져 있어서 이 이유로는 말을 걸지 않아요.",
+  "speaking_reasons.turn_on": "켜기",
+  "speaking_reasons.paused": "기억하기를 멈춰서 이 이유로는 말을 걸지 않아요.",
+  "speaking_reasons.unchecked": "키를 확인하지 않아서 이 이유로는 말을 걸지 않아요.",
+  "speaking_reasons.check_key": "키 확인하기",
+  "speaking_reasons.by_agent": "캐릭터가 적어 둠",
+  "speaking_reasons.until": "{day}까지",
+  "speaking_reasons.today": "오늘",
+  "speaking_reasons.until_foot": "{day}이 지나면 저절로 없어져요.",
+  "speaking_reasons.once": "한 번만",
+  "speaking_reasons.once_foot": "이 이유로 한 번 말을 걸면 저절로 없어져요.",
+  "speaking_reasons.keep": "계속 두기",
+  "speaking_reasons.kept": "지울 때까지 남아 있어요.",
+  "speaking_reasons.name": "이름",
+  "speaking_reasons.name_placeholder": "예: 레시피를 볼 때",
+  "speaking_reasons.applies": "이런 상황일 때",
+  "speaking_reasons.applies_placeholder": "예: 저녁에 레시피 페이지를 열었을 때",
+  "speaking_reasons.skips": "이럴 땐 넘어가기",
+  "speaking_reasons.skips_placeholder": "예: 통화 중일 때",
+  "speaking_reasons.timing": "말 거는 타이밍",
+  "speaking_reasons.timing_now": "바로",
+  "speaking_reasons.timing_break": "일이 끊길 때",
+  "speaking_reasons.readiness": "말 거는 정도",
+  "speaking_reasons.readiness_low": "덜",
+  "speaking_reasons.readiness_normal": "보통",
+  "speaking_reasons.readiness_high": "더",
+  "speaking_reasons.add": "이유 추가",
+  "speaking_reasons.new": "새 이유",
+  "speaking_reasons.new_hint": "이름과 '이런 상황일 때'를 채우면 켜져요.",
+  "speaking_reasons.incomplete": "이름이나 '이런 상황일 때'가 비어 있는 동안은 꺼져 있어요.",
+  "speaking_reasons.delete_aria": "{name} 삭제",
+  "speaking_reasons.delete_question": "이 이유를 삭제할까요?",
+  "speaking_reasons.limit_text": "{n}자까지 쓸 수 있어요.",
+  "speaking_reasons.limit_rows": "이유는 {n}개까지 둘 수 있어요. 하나를 지우면 추가할 수 있어요.",
   "speaks_when_quiet.label": "한동안 조용할 때",
+  "speaks_when_quiet.sub":
+    "안부 물을 때가 되면 말을 걸지 정해요. 꺼 두면 창을 기억하는 동안에는 안부를 묻지 않아요.",
   "noticing.label": "열어 둔 앱과 창 기억하기",
   "noticing.paused_label": "기억하기 잠시 멈추기",
   "noticing.send_conversation_label": "최근 대화도 보내기",
+  "noticing.title": "알아채는 것",
+  "noticing.who_label": "말 걸지 물어볼 곳",
+  "noticing.google.who_sub":
+    "무료 키로 쓸 수 있어요. 하루 무료 사용량을 다 쓰면 {time}에 다시 시작해요.",
+  "noticing.alibaba.who_sub": "주소와 키가 필요해요. 쓴 만큼 내 Alibaba Cloud 요금제에서 나가요.",
+  "noticing.when":
+    "창이 바뀌거나 새 소식이 오거나 자리에 돌아올 때마다 말을 걸지 정해요. 그때 {company}에 이것을 보내요.",
+  "noticing.sends_windows": "지금 창, 조금 전 창, 예전에 본 비슷한 창의 앱 이름과 제목",
+  "noticing.sends_apps": "지금 창, 조금 전 창, 예전에 본 비슷한 창의 앱 이름 (지금은 제목 없이)",
+  "noticing.sends_threads": "열린 스레드의 제목",
+  "noticing.sends_card": "말을 거는 이유, 캐릭터 카드, 캐릭터가 최근에 먼저 건 말",
+  "noticing.sends_conversation": "최근에 나눈 대화",
+  "noticing.conversation_kept": "나눈 대화는 보내지 않아요.",
+  "noticing.google.use": "무료 키로 보낸 내용은 Google이 제품을 개선하는 데 쓸 수 있어요.",
+  "noticing.alibaba.use": "Alibaba Cloud는 이 내용을 학습에 쓰지 않는다고 해요.",
+  "noticing.stays":
+    "기억은 이 컴퓨터에 저장해요. 다른 앱에 입력한 글자는 보지 않고, 창 제목에 나온 글자만 봐요.",
+  "noticing.address_label": "Alibaba Cloud 주소",
+  "noticing.address_sub": "주소와 키는 같은 요금제에서 받은 것이어야 해요.",
+  "noticing.address_error":
+    "Alibaba Cloud에 나온 주소를 그대로 붙여 넣어 주세요. https://로 시작하고 .maas.aliyuncs.com이 들어 있어요.",
+  "noticing.google.key_label": "Google 키",
+  "noticing.alibaba.key_label": "Alibaba Cloud 키",
+  "noticing.key_where": "키 받는 곳",
+  "noticing.check": "확인",
+  "noticing.check_again": "다시 확인",
+  "noticing.checking": "키를 확인하는 중…",
+  "noticing.key_ok": "키가 작동해요. 이제 기억하기를 켤 수 있어요.",
+  "noticing.key_ok_on": "키가 작동해요.",
+  "noticing.key_unchecked": "이곳의 키를 확인할 때까지는 먼저 말을 걸지 않아요. 기억은 계속해요.",
+  "noticing.google.refused":
+    "Google에서 이 키를 받지 않았어요. 끝까지 복사했는지 보거나 새 키를 만들어 주세요.",
+  "noticing.google.refused_on":
+    "Google에서 이 키를 더는 받지 않아서 먼저 말을 걸지 못해요. 기억은 이 컴퓨터에 계속해요.",
+  "noticing.alibaba.refused":
+    "Alibaba Cloud에서 이 키를 받지 않았어요. 키가 맞는지, 주소와 키를 같은 요금제에서 받았는지 확인해 주세요.",
+  "noticing.alibaba.refused_on":
+    "Alibaba Cloud에서 이 키를 받지 않아서 먼저 말을 걸지 못해요. 기억은 이 컴퓨터에 계속해요. 키가 맞는지, 주소와 키를 같은 요금제에서 받았는지 확인해 주세요.",
+  "noticing.key_new": "새 키 만들기",
+  "noticing.google.used_up": "오늘 무료 사용량을 다 썼어요. {time}에 다시 시작해요.",
+  "noticing.google.used_up_on":
+    "오늘 무료 사용량을 다 썼어요. {time}부터 다시 먼저 말을 걸어요. 기억은 이 컴퓨터에 계속해요.",
+  "noticing.alibaba.used_up":
+    "이번 달 Alibaba Cloud 요금제를 다 썼어요. 구독의 다음 달이 시작되면 다시 쓸 수 있어요.",
+  "noticing.alibaba.used_up_on":
+    "이번 달 Alibaba Cloud 요금제를 다 썼어요. 구독의 다음 달이 시작되면 다시 먼저 말을 걸어요. 기억은 이 컴퓨터에 계속해요.",
+  "noticing.time_today": "오늘 {time}",
+  "noticing.time_tomorrow": "내일 {time}",
+  "noticing.key_other": "다른 키 쓰기",
+  "noticing.account_open": "Alibaba Cloud 열기",
+  "noticing.unreachable":
+    "{company}에 연결하지 못했어요. 인터넷 연결을 보고 키를 다시 확인해 주세요.",
+  "noticing.unreachable_on":
+    "방금 {company}에 연결하지 못했어요. 다음에 바뀌는 것이 있으면 다시 해 봐요. 기억은 이 컴퓨터에 계속해요.",
+  "noticing.off_sub": "먼저 키를 확인하면 켤 수 있어요.",
+  "noticing.ready_sub": "시각, 앱 이름, 창 제목을 기억해요.",
+  "noticing.ready_apps_sub": "시각과 앱 이름을 기억해요.",
+  "noticing.on_sub": "시각, 앱 이름, 창 제목을 기억하는 중이에요.",
+  "noticing.on_apps_sub": "시각과 앱 이름을 기억하는 중이에요.",
+  "noticing.paused_sub": "잠시 멈췄어요. 다시 시작할 때까지 새로 기억하지 않아요.",
+  "noticing.pause": "잠시 멈추기",
+  "noticing.resume": "다시 시작",
+  "noticing.titles_blocked":
+    "지금은 창 제목을 볼 수 없어요. 어떤 앱을 언제 썼는지 기억하고 그걸로 말을 걸 수는 있지만, 어떤 파일이나 페이지였는지는 몰라요.",
+  "noticing.send_conversation_sub":
+    "말을 걸 때를 더 잘 골라요. 대신 나와 캐릭터가 나눈 말이 {company}로 가요.",
+  "noticing.excluded_first": "기억하기를 켜기 전에 먼저 빼 둘 수 있어요.",
+  "noticing.delete_label": "지난 1시간 지우기",
+  "noticing.delete_sub": "지난 1시간 동안의 앱과 창 제목을 잊어요.",
+  "noticing.delete_question": "이 컴퓨터에서 지난 1시간을 지울까요?",
+  "noticing.delete_sent": "이미 보낸 제목은 되돌릴 수 없어요.",
+  "noticing.delete_go": "지우기",
+  "noticing.delete_done": "지난 1시간을 지웠어요.",
+  "noticing.delete_failed": "다 지우지 못했어요. 다시 시도해 주세요.",
 };
 
 export default ko;

@@ -903,7 +903,8 @@ const en: Record<string, string> = {
     "Let her push away a button once, hold on to Quit, turn away from a cursor she does not want near, react when you change her controls, or wear tape on her mouth when her voice cannot speak.",
   "playful.aria": "Playful reactions",
   "excluded_apps.label": "Excluded apps",
-  "excluded_apps.sub": "Pause playful reactions while any of these apps is in front.",
+  "excluded_apps.sub":
+    "She doesn't remember these apps or send their names and titles. Playful reactions pause while one of them is in front.",
   "excluded_apps.empty":
     "No excluded apps yet. Add any app where she should stay quiet (for example a game or recording tool).",
   "excluded_apps.open_label": "Add from open apps",
@@ -1630,12 +1631,130 @@ const en: Record<string, string> = {
   "things.pointer_open": "Open",
   "things.pointer_later": "Later",
 
-  // noticing and speaking reasons rows
+  // noticing and speaking reasons (Proactive page, agent settings rows)
   "speaking_reasons.label": "Reasons to speak up",
+  "speaking_reasons.title": "Why she speaks up",
+  "speaking_reasons.note": "Click a reason to change it.",
+  "speaking_reasons.foot":
+    "How often she speaks up is set at the top of this page. Here you only lean each reason up or down.",
+  "speaking_reasons.off": "Remembering is off, so she doesn't speak up for these reasons.",
+  "speaking_reasons.turn_on": "Turn it on",
+  "speaking_reasons.paused": "Remembering is paused, so she doesn't speak up for these reasons.",
+  "speaking_reasons.unchecked": "The key isn't checked, so she doesn't speak up for these reasons.",
+  "speaking_reasons.check_key": "Check the key",
+  "speaking_reasons.by_agent": "Written by her",
+  "speaking_reasons.until": "until {day}",
+  "speaking_reasons.today": "today",
+  "speaking_reasons.until_foot": "It goes away after {day}.",
+  "speaking_reasons.once": "only once",
+  "speaking_reasons.once_foot": "It goes away once she has spoken up for it.",
+  "speaking_reasons.keep": "Keep it",
+  "speaking_reasons.kept": "It stays until you delete it.",
+  "speaking_reasons.name": "Name",
+  "speaking_reasons.name_placeholder": "e.g. A recipe page is open",
+  "speaking_reasons.applies": "When it applies",
+  "speaking_reasons.applies_placeholder": "e.g. I open a recipe page in the evening",
+  "speaking_reasons.skips": "When it doesn't",
+  "speaking_reasons.skips_placeholder": "e.g. I'm in a call",
+  "speaking_reasons.timing": "When she says it",
+  "speaking_reasons.timing_now": "At once",
+  "speaking_reasons.timing_break": "When work breaks off",
+  "speaking_reasons.readiness": "For this reason, she speaks up",
+  "speaking_reasons.readiness_low": "Less",
+  "speaking_reasons.readiness_normal": "Normal",
+  "speaking_reasons.readiness_high": "More",
+  "speaking_reasons.add": "Add a reason",
+  "speaking_reasons.new": "New reason",
+  "speaking_reasons.new_hint": "Fill in the name and when it applies, and it turns on.",
+  "speaking_reasons.incomplete": "It is off while the name or when it applies is empty.",
+  "speaking_reasons.delete_aria": "Delete {name}",
+  "speaking_reasons.delete_question": "Delete this reason?",
+  "speaking_reasons.limit_text": "Up to {n} characters fit here.",
+  "speaking_reasons.limit_rows": "Up to {n} reasons fit here. Delete one to add another.",
   "speaks_when_quiet.label": "Quiet for a while",
+  "speaks_when_quiet.sub":
+    "At a check-in time she decides whether to say something. While this is off, she skips check-ins as long as she remembers your windows.",
   "noticing.label": "Remember open apps and windows",
   "noticing.paused_label": "Pause remembering",
   "noticing.send_conversation_label": "Send recent conversation too",
+  "noticing.title": "What she notices",
+  "noticing.who_label": "Who helps her decide",
+  "noticing.google.who_sub":
+    "Works with a free key. If a day's free requests run out, they start again at {time}.",
+  "noticing.alibaba.who_sub":
+    "Needs an address and a key. Calls count toward your own Alibaba Cloud plan.",
+  "noticing.when":
+    "She decides whether to say something each time your window changes, news arrives or you come back. For that she sends {company}:",
+  "noticing.sends_windows":
+    "the app names and titles of the window in front, recent ones and earlier ones like it",
+  "noticing.sends_apps":
+    "the app names of the window in front, recent ones and earlier ones like it, with no titles for now",
+  "noticing.sends_threads": "the titles of open Threads",
+  "noticing.sends_card": "her reasons, her card and the last lines she started",
+  "noticing.sends_conversation": "what you and she said lately",
+  "noticing.conversation_kept": "What you two say is not sent.",
+  "noticing.google.use": "Google may use what a free key sends to improve its products.",
+  "noticing.alibaba.use": "Alibaba Cloud says it doesn't use this for training.",
+  "noticing.stays":
+    "What she remembers is stored on this computer. She doesn't see what you type into other apps, only what shows in a window's title.",
+  "noticing.address_label": "Alibaba Cloud address",
+  "noticing.address_sub": "The address and the key have to come from the same plan.",
+  "noticing.address_error":
+    "Paste the address as Alibaba Cloud shows it. It starts with https:// and has .maas.aliyuncs.com in it.",
+  "noticing.google.key_label": "Google key",
+  "noticing.alibaba.key_label": "Alibaba Cloud key",
+  "noticing.key_where": "Where to get a key",
+  "noticing.check": "Check",
+  "noticing.check_again": "Check again",
+  "noticing.checking": "Checking the key…",
+  "noticing.key_ok": "The key works. You can turn on remembering now.",
+  "noticing.key_ok_on": "The key works.",
+  "noticing.key_unchecked":
+    "Until a key is checked here, she doesn't speak up first. She still remembers.",
+  "noticing.google.refused":
+    "Google didn't accept this key. Check that you copied all of it, or make a new one.",
+  "noticing.google.refused_on":
+    "Google stopped accepting this key, so she can't speak up first. She still remembers, on this computer.",
+  "noticing.alibaba.refused":
+    "Alibaba Cloud didn't accept this key. Check the key, and that the address and the key come from the same plan.",
+  "noticing.alibaba.refused_on":
+    "Alibaba Cloud doesn't accept this key, so she can't speak up first. She still remembers, on this computer. Check the key, and that the address and the key come from the same plan.",
+  "noticing.key_new": "Make a new key",
+  "noticing.google.used_up": "Today's free requests are used up. They start again {time}.",
+  "noticing.google.used_up_on":
+    "Today's free requests are used up. She speaks up first again {time}. She still remembers, on this computer.",
+  "noticing.alibaba.used_up":
+    "This month's Alibaba Cloud plan is used up. It starts again with the next month of your subscription.",
+  "noticing.alibaba.used_up_on":
+    "This month's Alibaba Cloud plan is used up. She speaks up first again when the next month of your subscription starts. She still remembers, on this computer.",
+  "noticing.time_today": "{time} today",
+  "noticing.time_tomorrow": "{time} tomorrow",
+  "noticing.key_other": "Use another key",
+  "noticing.account_open": "Open Alibaba Cloud",
+  "noticing.unreachable":
+    "Couldn't reach {company}. Check your internet connection and check the key again.",
+  "noticing.unreachable_on":
+    "Couldn't reach {company} the last time. She tries again at the next change. She still remembers, on this computer.",
+  "noticing.off_sub": "Check a key first, then turn this on.",
+  "noticing.ready_sub": "Keeps the time, the app name and the window title.",
+  "noticing.ready_apps_sub": "Keeps the time and the app name.",
+  "noticing.on_sub": "Remembering the time, the app name and the window title.",
+  "noticing.on_apps_sub": "Remembering the time and the app name.",
+  "noticing.paused_sub": "Paused. She remembers nothing new until you resume.",
+  "noticing.pause": "Pause",
+  "noticing.resume": "Resume",
+  "noticing.titles_blocked":
+    "She can't see window titles now. She can remember which app you used and when, and speak up from that, but she can't tell which file or page it was.",
+  "noticing.send_conversation_sub":
+    "She picks better moments. In return, what you and she said goes to {company}.",
+  "noticing.excluded_first": "Take apps out before you turn remembering on.",
+  "noticing.delete_label": "Delete the last hour",
+  "noticing.delete_sub": "Forgets the apps and window titles of the past 60 minutes.",
+  "noticing.delete_question": "Delete the last hour from this computer?",
+  "noticing.delete_sent": "Titles already sent can't be called back.",
+  "noticing.delete_go": "Delete",
+  "noticing.delete_done": "The last hour is deleted.",
+  "noticing.delete_failed": "Not everything was deleted. Try again.",
 };
 
 export default en;

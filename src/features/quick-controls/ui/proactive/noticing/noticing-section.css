@@ -1,0 +1,97 @@
+/* What she notices: the statement, the result lines and the last hour's confirm. Rows, fields and pills are the panel's own. */
+
+/* Read before the key is pasted, so it is body text and not a hint. */
+.yui-noticing__statement {
+  padding: 0.75rem 0.875rem;
+  color: var(--yui-text);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.yui-noticing__statement :is(p, ul) {
+  margin: 0;
+}
+
+.yui-noticing__statement ul {
+  margin: 0.2rem 0 0.4rem;
+  padding-left: 1.1em;
+}
+
+.yui-noticing__statement p + p {
+  margin-top: 0.4rem;
+}
+
+.yui-noticing__statement li::marker {
+  color: var(--yui-text-mute);
+}
+
+.yui-noticing__added {
+  font-weight: 600;
+}
+
+/* An inset Hairline at rest, so the field shows on Dawn's light group (as the key field does). */
+.yui-noticing .yui-select:not(:focus-visible) {
+  box-shadow: inset 0 0 0 1px var(--yui-edge);
+}
+
+/* The key's label and the way to a key share a line. */
+.yui-noticing__key .yui-row__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 0.6rem;
+}
+
+.yui-noticing__line,
+.yui-noticing__ok,
+.yui-noticing__notice {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+}
+
+.yui-noticing__ok,
+.yui-noticing__notice {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.yui-noticing__ok {
+  color: var(--yui-ok);
+}
+
+.yui-noticing__notice {
+  box-sizing: border-box;
+  padding: 0.45rem 0.55rem;
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-hover);
+  color: var(--yui-text);
+}
+
+.yui-noticing__ok svg,
+.yui-noticing__notice svg {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-top: 0.05rem;
+}
+
+.yui-noticing__notice svg {
+  color: var(--yui-text-dim);
+}
+
+.yui-noticing__confirm {
+  flex-wrap: wrap;
+}
+
+.yui-noticing__confirm-text {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.yui-noticing:lang(ko) {
+  word-break: keep-all;
+}

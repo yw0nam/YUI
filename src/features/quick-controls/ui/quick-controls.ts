@@ -110,6 +110,7 @@ import { createPersonaPage } from "./persona/persona-page";
 import { createPluginsPage } from "./plugins/plugins-page";
 import { createEditedPreset } from "./preset/edited-preset";
 import type { PresetHeaderHandle } from "./preset/preset-header";
+import type { NoticingDeps } from "./proactive/noticing/noticing-section";
 import { createProactivePage } from "./proactive/proactive-page";
 import { bindSettingsSearch } from "./search/settings-search";
 import { bindTransportLinks } from "./sections/websocket-reason/websocket-reason";
@@ -301,6 +302,8 @@ interface QuickControlsOptions {
   threadReactionsSettings?: FlagSettingsStore;
   /** Reaction thresholds store. With threadReactionsSettings, renders the Reaction thresholds rows under Threads. */
   threadReactionThresholdsSettings?: ThreadReactionThresholdsSettingsStore;
+  /** What she notices and why she speaks up, on the Proactive page. */
+  noticing?: NoticingDeps;
   /** Bubble display mode store. If absent, the radio group won't render. */
   bubbleDisplaySettings?: BubbleDisplaySettingsStore;
   /** Docked/popped message-window mode store. If absent, that toggle row won't render. */
@@ -460,6 +463,7 @@ export function createQuickControls({
   threadTurnsSettings,
   threadReactionsSettings,
   threadReactionThresholdsSettings,
+  noticing,
   bubbleDisplaySettings,
   messageWindowSettings,
   presenceSettings,
@@ -535,6 +539,9 @@ export function createQuickControls({
     threadTurnsSettings,
     threadReactionsSettings,
     threadReactionThresholdsSettings,
+    noticing,
+    excludedAppsSettings,
+    listOpenApps,
     boundId,
     workflowSettings,
     log,

@@ -51,6 +51,15 @@
   min-width: 0;
 }
 
+/* An inset Hairline at rest, so the field shows on Dawn's light group (as the key field does). */
+.yui-excluded-apps__add-form .yui-input-wrap:not(:focus-within) {
+  box-shadow: inset 0 0 0 1px var(--yui-edge);
+}
+
+.yui-excluded-apps:lang(ko) {
+  word-break: keep-all;
+}
+
 .yui-excluded-apps__name {
   overflow-wrap: anywhere;
 }

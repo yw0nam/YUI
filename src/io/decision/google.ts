@@ -21,7 +21,8 @@ const pacificHour = new Intl.DateTimeFormat("en-US", {
   hourCycle: "h23",
 });
 
-function nextMidnightPacific(nowMs: number): string {
+/** When Google's daily free quota opens again, as an ISO time. */
+export function nextMidnightPacific(nowMs: number): string {
   const [year, month, day] = pacificDay.format(nowMs).split("-").map(Number);
   const at07 = Date.UTC(year, month - 1, day + 1, 7);
   const hour = Number(pacificHour.format(at07));

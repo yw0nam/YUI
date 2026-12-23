@@ -26,6 +26,8 @@ export interface ExcludedAppsGroupProps {
   listOpenApps: () => Promise<readonly string[]>;
   /** Moves when Settings opens; the open-app list is read again. */
   revision: number;
+  /** A second sentence under the label. */
+  hint?: string;
   /** Playful reactions off: the group dims but stays editable. */
   dimmed: boolean;
 }
@@ -34,6 +36,7 @@ export function ExcludedAppsGroup({
   excludedApps,
   listOpenApps,
   revision,
+  hint,
   dimmed,
 }: ExcludedAppsGroupProps) {
   const apps = useSnapshot(excludedApps.get, excludedApps.subscribe);
@@ -89,7 +92,10 @@ export function ExcludedAppsGroup({
 
   return (
     <div className={clsx("yui-group", "yui-excluded-apps", dimmed && "is-dim")}>
-      <Row label={t("excluded_apps.label")} sub={t("excluded_apps.sub")} />
+      <Row
+        label={t("excluded_apps.label")}
+        sub={hint ? `${t("excluded_apps.sub")} ${hint}` : t("excluded_apps.sub")}
+      />
       {apps.length === 0 ? (
         <p className="yui-excluded-apps__empty">{t("excluded_apps.empty")}</p>
       ) : (

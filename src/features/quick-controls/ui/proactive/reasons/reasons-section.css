@@ -1,0 +1,86 @@
+/* Why she speaks up: the cue row's line and confirm (cue-list.css), with a reason's own mark and editor. */
+
+/* The line keeps its switch and × at the right; a long name wraps under itself. */
+.yui-reason .yui-cue__collapsed {
+  flex-wrap: nowrap;
+}
+
+.yui-reason .yui-cue__label {
+  min-width: 0;
+}
+
+.yui-reason .yui-cue__name {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.yui-reason .yui-cue__ctx-preview b {
+  color: var(--yui-text-dim);
+  font-weight: 500;
+}
+
+/* A reason is deleted often enough that its × is always there. */
+.yui-reason .yui-cue__delete {
+  opacity: 0.65;
+}
+
+.yui-reason__mark {
+  grid-column: 2;
+  margin-top: 0.2rem;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+}
+
+.yui-reason .yui-reason__mark b {
+  color: var(--yui-accent-ink);
+  font-weight: 600;
+}
+
+/* ── Editor ── */
+.yui-reason__editor {
+  display: grid;
+  gap: 0.625rem;
+  padding: 0.125rem 0.875rem 0.875rem;
+}
+
+.yui-reason__field {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.yui-reason__field > :is(label, span) {
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+}
+
+/* An inset Hairline at rest, so a field shows on Dawn's light group (as the key field does). */
+.yui-reason__field > :is(.yui-input-wrap, .yui-textarea):not(:focus-within) {
+  box-shadow: inset 0 0 0 1px var(--yui-edge);
+}
+
+.yui-reason__text {
+  min-height: 0;
+  padding: 0.375rem 0.625rem;
+  resize: none;
+}
+
+.yui-reason__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem 1.25rem;
+}
+
+.yui-reason__line {
+  margin: 0;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+}
+
+.yui-reasons:lang(ko) {
+  word-break: keep-all;
+}

@@ -45,10 +45,10 @@ export interface SpeakingReasonsSettings {
 export type SpeakingReasonsStorage = PersistedStorage<SpeakingReasonsSettings>;
 
 export const MAX_SPEAKING_REASONS = 30;
+export const MAX_REASON_LABEL = 80;
+export const MAX_REASON_TEXT = 500;
 
 const MAX_ID = 64;
-const MAX_LABEL = 80;
-const MAX_TEXT = 500;
 const TIMINGS: readonly SpeakingTiming[] = ["now", "break"];
 const READINESSES: readonly SpeakingReadiness[] = ["low", "normal", "high"];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -70,11 +70,11 @@ export function isValidSpeakingReason(v: unknown): v is SpeakingReason {
     r.id.length <= MAX_ID &&
     r.id !== NONE_ID &&
     typeof r.label === "string" &&
-    r.label.length <= MAX_LABEL &&
+    r.label.length <= MAX_REASON_LABEL &&
     typeof r.applies === "string" &&
-    r.applies.length <= MAX_TEXT &&
+    r.applies.length <= MAX_REASON_TEXT &&
     typeof r.skips === "string" &&
-    r.skips.length <= MAX_TEXT &&
+    r.skips.length <= MAX_REASON_TEXT &&
     TIMINGS.includes(r.timing as SpeakingTiming) &&
     READINESSES.includes(r.readiness as SpeakingReadiness) &&
     typeof enabled === "boolean" &&
