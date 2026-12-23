@@ -5,6 +5,7 @@ use super::record::{ActivityEntry, TransitionDetector};
 use super::store::local_date;
 use crate::log_rotation::{dated_files_since, prune_older_than, RETENTION};
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use time::{Date, UtcOffset};
@@ -121,8 +122,13 @@ fn current_generation(root: &Path) -> Option<(String, PathBuf)> {
 
 /// Every valid generation folder under `root`.
 pub(super) fn list(root: &Path) -> Vec<(String, PathBuf)> {
+    try_list(root).unwrap_or_default()
+}
+
+pub(super) fn try_list(root: &Path) -> io::Result<Vec<(String, PathBuf)>> {
     let mut found = Vec::new();
-    for entry in fs::read_dir(root).ok().into_iter().flatten().flatten() {
+    for entry in fs::read_dir(root)? {
+        let entry = entry?;
         let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
             continue;
         };
@@ -134,7 +140,7 @@ pub(super) fn list(root: &Path) -> Vec<(String, PathBuf)> {
             found.push((name, path));
         }
     }
-    found
+    Ok(found)
 }
 
 pub(super) fn generation_ms(name: &str) -> Option<i64> {

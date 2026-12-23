@@ -4,7 +4,7 @@ use super::day_file::{self, BASE, EXT};
 use super::generations::{self, Opened};
 use super::key::KeyStore;
 use super::record::{ActivityEntry, RecordKind, Sample};
-use crate::log_rotation::{dated_files_since, RETENTION};
+use crate::log_rotation::{try_dated_files_since, RETENTION};
 use serde::Serialize;
 use std::collections::HashSet;
 use std::fs;
@@ -276,17 +276,20 @@ impl ActivityStore {
                     .map(|opened| (opened.generation.clone(), opened.key)),
             )
         };
-        if let Err(error) = fs::read_dir(&root) {
-            if error.kind() == io::ErrorKind::NotFound {
+        let listed = match generations::try_list(&root) {
+            Ok(listed) => listed,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
                 self.finish_delete(ms);
                 return Ok(());
             }
-            log::warn!("activity_delete_failed error={error}");
-            return Err("activity delete incomplete".into());
-        }
+            Err(error) => {
+                log::warn!("activity_delete_failed error={error}");
+                return Err("activity delete incomplete".into());
+            }
+        };
         let start = local_date(ms, offset) - Duration::days(1);
         let mut parts = Vec::new();
-        for (name, dir) in generations::list(&root) {
+        for (name, dir) in listed {
             let key = match &opened {
                 Some((generation, key)) if generation == &name => Some(*key),
                 _ => match &keys {
@@ -305,7 +308,14 @@ impl ActivityStore {
         let mut failures = 0usize;
         let mut state = self.lock_state();
         for (dir, key) in parts {
-            let files = dated_files_since(&dir, BASE, EXT, start);
+            let files = match try_dated_files_since(&dir, BASE, EXT, start) {
+                Ok(files) => files,
+                Err(error) => {
+                    log::warn!("activity_delete_failed error={error}");
+                    failures += 1;
+                    continue;
+                }
+            };
             if files.is_empty() {
                 continue;
             }
