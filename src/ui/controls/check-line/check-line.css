@@ -46,7 +46,7 @@
   color: var(--yui-text);
 }
 
-.yui-check__err svg {
+.yui-check__err svg:not(.yui-icon) {
   flex: none;
   width: 0.85rem;
   height: 0.85rem;

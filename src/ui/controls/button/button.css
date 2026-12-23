@@ -40,7 +40,7 @@
     font-size: var(--yui-fs-sub);
   }
 
-  .yui-btn svg {
+  .yui-btn svg:not(.yui-icon) {
     flex: none;
     width: 0.875rem;
     height: 0.875rem;
@@ -58,7 +58,7 @@
     min-height: 1.75rem;
   }
 
-  .yui-btn[data-icon-only] svg {
+  .yui-btn[data-icon-only] svg:not(.yui-icon) {
     width: 1rem;
     height: 1rem;
   }

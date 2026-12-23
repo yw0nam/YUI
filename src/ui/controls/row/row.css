@@ -34,8 +34,8 @@
   line-height: 1.35;
 }
 
-.yui-row__label svg,
-.yui-gain__label svg {
+.yui-row__label svg:not(.yui-icon),
+.yui-gain__label svg:not(.yui-icon) {
   width: 1rem;
   height: 1rem;
   flex: none;

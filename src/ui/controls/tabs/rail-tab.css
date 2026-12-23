@@ -21,7 +21,7 @@
     transform var(--yui-dur-fast) var(--yui-ease);
 }
 
-.yui-tab svg {
+.yui-tab svg:not(.yui-icon) {
   width: 1.0625rem;
   height: 1.0625rem;
   flex: none;
@@ -49,7 +49,7 @@
   font-weight: 600;
 }
 
-.yui-tab[aria-selected="true"] svg {
+.yui-tab[aria-selected="true"] svg:not(.yui-icon) {
   color: var(--yui-text);
 }
 
