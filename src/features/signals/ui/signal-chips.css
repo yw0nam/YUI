@@ -222,9 +222,19 @@
 
 .yui-sigdetails__head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.5rem;
+}
+
+/* The sheet is where a long label reads in full. */
+.yui-sigdetails__head .yui-signal-line {
+  align-items: baseline;
+}
+
+.yui-sigdetails__head .yui-signal-line__text {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .yui-sigdetails__rows {
@@ -243,8 +253,11 @@
   overflow-wrap: anywhere;
 }
 
-.yui-sigdetails__items {
+.yui-sigdetails > * {
   flex: none;
+}
+
+.yui-sigdetails__items {
   max-height: 110px;
   margin: 0;
   padding: 0.3rem 0.4rem;

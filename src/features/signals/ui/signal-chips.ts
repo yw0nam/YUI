@@ -336,6 +336,8 @@ export function createSignalChips({
     if (e.key === "Escape" && openId !== null) closeDetails();
   }
   document.addEventListener("keydown", onKeydown);
+  // Capture, since a disclosure's toggle does not bubble: the unfolded raw data grows the sheet.
+  el.addEventListener("toggle", refit, true);
 
   // The column's height, its move, and the window size move the sheet's anchor.
   const resizes = new ResizeObserver(refit);
