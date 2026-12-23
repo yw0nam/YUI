@@ -1,7 +1,6 @@
 /** One decision-model provider: its request, failure mapping and shared answer reading. */
 
-/** A decision model the client can ask. */
-export type DecisionProvider = "google" | "alibaba";
+import type { DecisionProvider } from "../../settings/noticing/decision-key-settings";
 
 /** The connection a decision request runs on; Google ignores the address. */
 export interface DecisionConnection {

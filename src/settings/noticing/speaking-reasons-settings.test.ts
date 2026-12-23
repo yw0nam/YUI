@@ -142,7 +142,6 @@ const textOf = (rows: Row[]) =>
 describe("speakingReasonsSettings", () => {
   it("seeds the five starting reasons in the chosen language with quiet off", () => {
     const en = createSettingsStores({ locale: "en" }).speakingReasonsSettings;
-    expect(en).toBeDefined();
 
     expect(en.get()).toEqual({ quiet: false, entries: SEED_EN });
     localStorage.clear();
@@ -190,7 +189,6 @@ describe("speakingReasonsSettings", () => {
 
   it("switches untouched seed text to the new locale and keeps an edited row", () => {
     const reasons = createSettingsStores({ locale: "ko" }).speakingReasonsSettings;
-    expect(reasons).toBeDefined();
 
     reasons.updateReason("stuck", { label: "My own reason" });
     reasons.syncLocale("en");
@@ -203,7 +201,6 @@ describe("speakingReasonsSettings", () => {
   it("removes a row past its until date and removes a one-use row when it is spent", () => {
     let now = new Date(2026, 11, 27, 12).getTime();
     const reasons = createSettingsStores({ locale: "en", now: () => now }).speakingReasonsSettings;
-    expect(reasons).toBeDefined();
     reasons.updateReason("again", { until: "2026-12-27" });
     reasons.updateReason("stuck", { once: true });
 
@@ -371,7 +368,6 @@ describe("speakingReasonsSettings", () => {
 
   it("adds a disabled blank reason and stops at 30 rows", () => {
     const reasons = createSettingsStores({ locale: "en" }).speakingReasonsSettings;
-    expect(reasons).toBeDefined();
 
     expect(reasons.addReason()).toEqual({
       id: expect.any(String),

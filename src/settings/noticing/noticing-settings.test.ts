@@ -11,7 +11,6 @@ beforeEach(() => {
 describe("noticingSettings", () => {
   it("starts off with Google and refuses to enable until the chosen provider's key is accepted", () => {
     const { noticingSettings } = createSettingsStores();
-    expect(noticingSettings).toBeDefined();
 
     expect(noticingSettings.get()).toEqual({
       enabled: false,
@@ -31,7 +30,6 @@ describe("noticingSettings", () => {
 
   it("clears a provider's accepted key when its key or address changes, and keeps the other provider's", () => {
     const { noticingSettings, decisionKeySettings } = createSettingsStores();
-    expect(noticingSettings).toBeDefined();
 
     noticingSettings.setAccepted("google", true);
     noticingSettings.setAccepted("alibaba", true);
@@ -87,7 +85,6 @@ describe("noticingSettings", () => {
 
   it("keeps the chosen provider, address, conversation switch and pause under yui.noticing", () => {
     const { noticingSettings } = createSettingsStores();
-    expect(noticingSettings).toBeDefined();
 
     noticingSettings.setProvider("alibaba");
     noticingSettings.setAddress("alibaba", "https://ws-example.ap-southeast-1.maas.aliyuncs.com");
@@ -108,7 +105,6 @@ describe("noticingSettings", () => {
 describe("decisionKeySettings", () => {
   it("keeps one key per provider under its own storage key", () => {
     const { decisionKeySettings } = createSettingsStores();
-    expect(decisionKeySettings).toBeDefined();
 
     decisionKeySettings.google.setApiKey(" google-key ");
     decisionKeySettings.alibaba.setApiKey("alibaba-key");
@@ -127,7 +123,6 @@ describe("decisionKeySettings", () => {
 describe("noticingAskedSettings", () => {
   it("starts unset and stays window-local", () => {
     const stores = createSettingsStores();
-    expect(stores.noticingAskedSettings).toBeDefined();
 
     expect(stores.noticingAskedSettings.get()).toEqual({ enabled: false });
     expect(broadcastSyncStores(stores)).not.toContain(stores.noticingAskedSettings);

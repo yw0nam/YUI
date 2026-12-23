@@ -286,7 +286,6 @@ describe("applyPatch", () => {
 
   it("refuses to enable noticing until a key is accepted, then asks for Allow", async () => {
     const stores = createSettingsStores();
-    expect(stores.noticingSettings).toBeDefined();
 
     expect(await applyPatch(stores, { privacy: { noticing: { enabled: true } } })).toEqual({
       direct: { "privacy.noticing.enabled": "error: invalid privacy.noticing.enabled" },

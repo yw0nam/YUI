@@ -7,6 +7,7 @@ import {
   localStorageStore,
   type PersistedStorage,
 } from "../persisted-store";
+import { reseedLocale } from "../seeded-locale";
 import { SPEAKING_REASON_SEEDS } from "./speaking-reason-seeds";
 
 export type SpeakingTiming = "now" | "break";
@@ -184,28 +185,17 @@ export function createSpeakingReasonsSettings(opts?: {
 
     /** Gives each row whose text still equals a seed row of any locale the text of `next`'s row of that id. */
     syncLocale(next: CueLocale): void {
-      core.update((current) => {
-        const textKey = (r: SpeakingReason): string =>
-          JSON.stringify([r.id, r.label, r.applies, r.skips]);
-        const nextById = new Map(SPEAKING_REASON_SEEDS[next].map((r) => [r.id, r]));
-        const seedText = new Set(
-          (Object.keys(SPEAKING_REASON_SEEDS) as CueLocale[]).flatMap((locale) =>
-            SPEAKING_REASON_SEEDS[locale].map(textKey),
+      core.update((current) => ({
+        ...current,
+        entries: reseedLocale(
+          current.entries,
+          (Object.keys(SPEAKING_REASON_SEEDS) as CueLocale[]).map(
+            (locale) => SPEAKING_REASON_SEEDS[locale],
           ),
-        );
-        const entries = current.entries.map((r) => {
-          const nextReason = nextById.get(r.id);
-          return nextReason && seedText.has(textKey(r))
-            ? {
-                ...r,
-                label: nextReason.label,
-                applies: nextReason.applies,
-                skips: nextReason.skips,
-              }
-            : r;
-        });
-        return { ...current, entries };
-      });
+          SPEAKING_REASON_SEEDS[next],
+          ["label", "applies", "skips"] as const,
+        ),
+      }));
     },
 
     setQuiet(quiet: boolean): void {
@@ -237,67 +227,21 @@ export function createSpeakingReasonsSettings(opts?: {
       core.update((current) => {
         const index = current.entries.findIndex((r) => r.id === id);
         if (index < 0) return current;
-        const next: SpeakingReason = { ...current.entries[index]! };
-        let changed = false;
-
-        for (const field of ["label", "applies", "skips"] as const) {
-          const value = patch[field];
-          if (typeof value === "string" && value !== next[field]) {
-            next[field] = value;
-            changed = true;
-          }
-        }
-        if (
-          patch.timing !== undefined &&
-          TIMINGS.includes(patch.timing) &&
-          patch.timing !== next.timing
-        ) {
-          next.timing = patch.timing;
-          changed = true;
-        }
-        if (
-          patch.readiness !== undefined &&
-          READINESSES.includes(patch.readiness) &&
-          patch.readiness !== next.readiness
-        ) {
-          next.readiness = patch.readiness;
-          changed = true;
-        }
-        if (
-          patch.enabled !== undefined &&
-          typeof patch.enabled === "boolean" &&
-          patch.enabled !== next.enabled
-        ) {
-          next.enabled = patch.enabled;
-          changed = true;
-        }
-        if (patch.until !== undefined) {
-          if (patch.until === null) {
-            if (next.until !== undefined) {
-              delete next.until;
-              changed = true;
-            }
-          } else if (isValidDate(patch.until) && patch.until !== next.until) {
-            next.until = patch.until;
-            changed = true;
-          }
-        }
-        if (patch.once !== undefined) {
-          if (patch.once === null) {
-            if (next.once !== undefined) {
-              delete next.once;
-              changed = true;
-            }
-          } else if (patch.once === true && next.once !== true) {
-            next.once = true;
-            changed = true;
-          }
-        }
-        if (!changed) return current;
-        const normalized = normalizeReason(next);
+        const merged: Record<string, unknown> = { ...current.entries[index]! };
+        if (patch.label !== undefined) merged.label = patch.label;
+        if (patch.applies !== undefined) merged.applies = patch.applies;
+        if (patch.skips !== undefined) merged.skips = patch.skips;
+        if (patch.timing !== undefined) merged.timing = patch.timing;
+        if (patch.readiness !== undefined) merged.readiness = patch.readiness;
+        if (patch.enabled !== undefined) merged.enabled = patch.enabled;
+        if (patch.until !== undefined)
+          merged.until = patch.until === null ? undefined : patch.until;
+        if (patch.once !== undefined) merged.once = patch.once === null ? undefined : patch.once;
+        if (!isValidSpeakingReason(merged)) return current;
+        const next = normalizeReason(merged);
         return {
           ...current,
-          entries: current.entries.map((r) => (r.id === id ? normalized : r)),
+          entries: current.entries.map((r, i) => (i === index ? next : r)),
         };
       });
     },

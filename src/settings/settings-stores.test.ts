@@ -388,8 +388,6 @@ describe("createSettingsStores", () => {
   it("binds speakingReasonsSettings to yui.speaking-reasons, with quiet off and the seed rows", () => {
     localStorage.clear();
     const store = createSettingsStores({ locale: "en" }).speakingReasonsSettings;
-    expect(store).toBeDefined();
-
     store.setQuiet(true);
 
     expect(JSON.parse(localStorage.getItem("yui.speaking-reasons") ?? "null")).toMatchObject({
