@@ -154,30 +154,6 @@
   transform: translateY(0.1em);
 }
 
-.yui-push-to-talk__clear {
-  flex: none;
-  width: 1.625rem;
-  height: 1.625rem;
-  min-width: 24px;
-  min-height: 24px;
-  color: var(--yui-text-dim);
-  transition:
-    background-color var(--yui-dur-fast) var(--yui-ease),
-    color var(--yui-dur-fast) var(--yui-ease),
-    transform var(--yui-dur-fast) var(--yui-ease);
-}
-
-.yui-push-to-talk__clear:active {
-  transform: scale(0.97);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .yui-push-to-talk__clear:hover {
-    background: var(--yui-hover);
-    color: var(--yui-text);
-  }
-}
-
 /* Reserves two sub-lines while recording so an inline refusal keeps row height steady. */
 .yui-push-to-talk__footer {
   flex-basis: 100%;
@@ -240,14 +216,6 @@
   color: var(--yui-text-dim);
 }
 
-.yui-push-to-talk__stt-link {
-  padding: 0.125rem 0.15rem;
-  min-height: 24px;
-  display: inline-flex;
-  align-items: center;
-  font-size: var(--yui-fs-sub);
-}
-
 @container (width <= 39rem) {
   .yui-row > .yui-push-to-talk__control {
     flex-grow: 1;
@@ -257,13 +225,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .yui-push-to-talk__field,
-  .yui-push-to-talk__trigger,
-  .yui-push-to-talk__clear {
+  .yui-push-to-talk__trigger {
     transition: none;
   }
 
-  .yui-push-to-talk__trigger:active,
-  .yui-push-to-talk__clear:active {
+  .yui-push-to-talk__trigger:active {
     transform: none;
   }
 
