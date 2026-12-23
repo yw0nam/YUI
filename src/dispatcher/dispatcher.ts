@@ -574,6 +574,14 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     !deps.hasOutstandingSpeech() &&
     deps.isDeferringProactive?.() !== true;
 
+  /** The Focus end (unless suspended) or retry that goes ahead of a waiting candidate. */
+  function focusAhead(now: number): { nextFocus?: BusEnvelope; retryPending: boolean } {
+    return {
+      nextFocus: deps.isSuspended?.() === true ? undefined : focusQueue.next(now),
+      retryPending: focusQueue.isRetryPending(),
+    };
+  }
+
   /**
    * Sends what may go out now as one turn (see planRelease). Groups alone leave only on the edge
    * into a free slot: busy → idle, a DnD or gap hold ending, away → present. `replacing` is the
@@ -596,7 +604,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       while ((env = bus.pop()) !== null) handle(env);
     }
     // Do-not-disturb never gates a Focus end; only away or a locked screen holds it.
-    const nextFocus = deps.isSuspended?.() === true ? undefined : focusQueue.next(now);
+    const { nextFocus, retryPending } = focusAhead(now);
     // The urgent groups an unanswered retry held back leave as the urgent source sends them, gap or not.
     if (
       !nextFocus &&
@@ -611,7 +619,6 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         return true;
       }
     }
-    const retryPending = focusQueue.isRetryPending();
     const wasFree = catchupFree;
     catchupFree = slotFree(replacing) && !retryPending && admission.admissible(catchupOf([], now));
     if (!slotFree(replacing, isClosingTurn(nextFocus))) return false;
@@ -770,8 +777,9 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         recordDrop(env, "waiting_expired");
       }
     },
-    canStart(_env) {
-      return false;
+    canStart(env) {
+      const { nextFocus, retryPending } = focusAhead(Date.now());
+      return !nextFocus && !retryPending && slotFree() && admission.admissible(env);
     },
     recentDrops(n = 10) {
       return drops.slice(-n);
