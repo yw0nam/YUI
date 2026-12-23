@@ -35,6 +35,12 @@ export function createDecisionCheck(deps: DecisionCheckDeps) {
       failure = { kind: "unreachable" };
     }
     if (signal?.aborted) return;
+    settings.reloadFromStorage();
+    keys.reloadFromStorage();
+    // An answer counts only for the key and address that were sent; another window may have changed them.
+    if (settings.get().address[provider] !== sent.address || keys.get()[provider] !== sent.key) {
+      return;
+    }
     // A used-up quota answers for a key the provider knows; no answer says nothing about the key.
     if (failure?.kind !== "unreachable") {
       settings.setAccepted(provider, failure?.kind !== "refused");
