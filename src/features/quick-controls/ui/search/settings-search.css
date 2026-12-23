@@ -12,6 +12,10 @@
   font-size: var(--yui-fs-sub);
 }
 
+.yui-search__input::placeholder {
+  color: var(--yui-text-mute);
+}
+
 .yui-search__input:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--yui-accent-soft);
