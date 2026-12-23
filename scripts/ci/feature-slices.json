@@ -10,6 +10,7 @@
     "src/dispatcher/sources"
   ],
   "stay": [
+    "src/io/activity",
     "src/io/assets",
     "src/io/bridge",
     "src/io/chat",

@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import type { InputContext, StateCore } from "../../contract";
+import { setLocale, t } from "../../ui/i18n";
 import type { BusEnvelope } from "../core/event-bus";
+import { triggerLineOf } from "../turn/trigger-line";
 import { renderClientContext } from "./client-context-text";
 import { buildClientContext, buildContext } from "./context-builder";
 
@@ -1330,5 +1332,79 @@ describe("cue turn — complete client_context text at a fixed clock", () => {
         "cue note (written by the user): ask how it is going",
       ].join("\n"),
     );
+  });
+});
+
+describe("buildClientContext — noticed forwarding", () => {
+  const CTX: InputContext = {
+    env: { timestamp: "2026-07-31T09:30:00+09:00", timezone: "Asia/Seoul" },
+  };
+  const NOW = 1_717_000_600_000;
+  const PAYLOAD = {
+    reason: "stuck",
+    label: "Stuck",
+    applies: "The same error comes back.",
+    moment: "settle",
+    window: { app: "Safari", title: "Error 500" },
+    earlier: { app: "Safari", title: "Error 500", day: "2026-12-20" },
+  };
+  const noticedEnv = (over: Record<string, unknown> = {}): BusEnvelope => ({
+    seq_id: 9,
+    source: "noticing",
+    event_name: "proactive.noticed",
+    ts: NOW,
+    payload: { ...PAYLOAD, ...over },
+  });
+
+  it("projects the reason, moment, window and earlier window into a noticed trigger", () => {
+    const client = buildClientContext(CTX, noticedEnv());
+    expect(client.trigger.kind).toBe("noticed");
+    expect(client.trigger.noticed).toEqual(PAYLOAD);
+  });
+
+  it("keeps the kind and omits noticed when the payload is malformed", () => {
+    const client = buildClientContext(CTX, noticedEnv({ window: { app: "Safari" } }));
+    expect(client.trigger.kind).toBe("noticed");
+    expect("noticed" in client.trigger).toBe(false);
+  });
+
+  it("renders the noticed headline with the window now and the earlier window's day, and the bubble label", () => {
+    setLocale("en");
+    const env = noticedEnv();
+    expect(renderClientContext(buildClientContext(CTX, env), NOW)).toBe(
+      [
+        "time: 2026-07-31T09:30:00+09:00 (Asia/Seoul)",
+        'trigger: noticed; Stuck: The same error comes back.; now: Safari — "Error 500"; earlier: Safari — "Error 500" (2026-12-20)',
+      ].join("\n"),
+    );
+    expect(triggerLineOf(env, t)).toBe("Stuck");
+  });
+
+  it("omits the earlier window from the headline when it was not used", () => {
+    const { earlier: _earlier, ...payload } = PAYLOAD;
+    const env: BusEnvelope = {
+      seq_id: 9,
+      source: "noticing",
+      event_name: "proactive.noticed",
+      ts: NOW,
+      payload,
+    };
+    expect(renderClientContext(buildClientContext(CTX, env), NOW)).toBe(
+      [
+        "time: 2026-07-31T09:30:00+09:00 (Asia/Seoul)",
+        'trigger: noticed; Stuck: The same error comes back.; now: Safari — "Error 500"',
+      ].join("\n"),
+    );
+  });
+
+  it("projects noticed into a waited member", () => {
+    const client = buildClientContext(CTX, {
+      seq_id: 10,
+      source: "timer_scheduler",
+      event_name: "schedule.lunch",
+      ts: NOW,
+      payload: { cue_id: "lunch", label: "Lunch", time: "12:00", waited: [noticedEnv()] },
+    });
+    expect(client.trigger.waited?.[0]?.noticed).toEqual(PAYLOAD);
   });
 });

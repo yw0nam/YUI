@@ -25,9 +25,9 @@
 
 import type { ScreenConfig } from "../../../config/validators/screen";
 import type { BusEnvelope, EventBus } from "../../../dispatcher/core/event-bus";
+import { createIdleTickRunner, type IdleTick } from "../../../dispatcher/sources/idle-tick-runner";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import { createLogger } from "../../../logger";
-import { createIdleTickRunner, type IdleTick } from "./idle-tick-runner";
 
 const log = createLogger("screen-source");
 

@@ -2,18 +2,28 @@
 
 import { clsx } from "clsx";
 import { type SyntheticEvent, useEffect, useRef, useState } from "react";
-import { Row } from "../../../../../ui/controls/row/row";
-import { Glyph } from "../../../../../ui/glyph/glyph";
-import { CROSS_PATHS, ICON_ATTRS } from "../../../../../ui/glyph/glyph-markup";
-import { t } from "../../../../../ui/i18n";
-import { useSnapshot } from "../../../../../ui/use-snapshot/use-snapshot";
-import { PLUS_GLYPH } from "../../glyphs";
-import type { MotionPorts } from "../motion-ports";
-import "./playful-section.css";
+import { Row } from "../../../../ui/controls/row/row";
+import { Glyph } from "../../../../ui/glyph/glyph";
+import { CROSS_PATHS, ICON_ATTRS } from "../../../../ui/glyph/glyph-markup";
+import { t } from "../../../../ui/i18n";
+import { useSnapshot } from "../../../../ui/use-snapshot/use-snapshot";
+import { PLUS_GLYPH } from "../glyphs";
+import "./excluded-apps.css";
+
+/** The excluded-apps list the group reads, adds to and removes from. */
+export interface ExcludedAppsPort {
+  get(): string[];
+  subscribe(cb: () => void): () => void;
+  add(app: string): void;
+  remove(app: string): void;
+  includes(app: string): boolean;
+  isFull(): boolean;
+}
 
 export interface ExcludedAppsGroupProps {
-  excludedApps: MotionPorts["excludedApps"];
-  listOpenApps: MotionPorts["listOpenApps"];
+  excludedApps: ExcludedAppsPort;
+  /** Names of the open apps for the quick picks; [] when none can be read. */
+  listOpenApps: () => Promise<readonly string[]>;
   /** Moves when Settings opens; the open-app list is read again. */
   revision: number;
   /** Playful reactions off: the group dims but stays editable. */
@@ -79,9 +89,9 @@ export function ExcludedAppsGroup({
 
   return (
     <div className={clsx("yui-group", "yui-excluded-apps", dimmed && "is-dim")}>
-      <Row label={t("playful.excluded_label")} sub={t("playful.excluded_sub")} />
+      <Row label={t("excluded_apps.label")} sub={t("excluded_apps.sub")} />
       {apps.length === 0 ? (
-        <p className="yui-excluded-apps__empty">{t("playful.excluded_empty")}</p>
+        <p className="yui-excluded-apps__empty">{t("excluded_apps.empty")}</p>
       ) : (
         apps.map((app, index) => (
           <Row
@@ -96,8 +106,8 @@ export function ExcludedAppsGroup({
               }}
               type="button"
               className="yui-iconbtn"
-              aria-label={t("playful.excluded_remove_aria", { app })}
-              title={t("playful.excluded_remove_aria", { app })}
+              aria-label={t("excluded_apps.remove_aria", { app })}
+              title={t("excluded_apps.remove_aria", { app })}
               onClick={() => removeAt(index, app)}
             >
               <Glyph attrs={ICON_ATTRS} paths={CROSS_PATHS} />
@@ -107,8 +117,8 @@ export function ExcludedAppsGroup({
       )}
       {picks.length > 0 ? (
         <div className="yui-stack">
-          <span className="yui-row__label">{t("playful.excluded_open_label")}</span>
-          <span className="yui-row__sub">{t("playful.excluded_open_sub")}</span>
+          <span className="yui-row__label">{t("excluded_apps.open_label")}</span>
+          <span className="yui-row__sub">{t("excluded_apps.open_sub")}</span>
           <div className="yui-excluded-apps__chips">
             {picks.map((app) => (
               <button
@@ -132,14 +142,14 @@ export function ExcludedAppsGroup({
               ref={inputRef}
               type="text"
               className="yui-ep-input"
-              placeholder={t("playful.excluded_placeholder")}
-              aria-label={t("playful.excluded_input_aria")}
+              placeholder={t("excluded_apps.placeholder")}
+              aria-label={t("excluded_apps.input_aria")}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
             />
           </div>
           <button type="submit" className="yui-pill yui-pill--ok" disabled={atCap || !draft.trim()}>
-            {t("playful.excluded_add")}
+            {t("excluded_apps.add")}
           </button>
         </form>
       </div>

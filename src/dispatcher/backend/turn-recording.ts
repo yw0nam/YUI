@@ -1,6 +1,9 @@
 /** Records a sent turn into the transcript, the sent-context history, and the turn-record log. */
 import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
-import type { ContextHistoryEntry } from "../../io/chat/conversation/context-history";
+import {
+  type ContextHistoryEntry,
+  redactClientContext,
+} from "../../io/chat/conversation/context-history";
 import type { SignalRecord } from "../../io/chat/conversation/signal-history-store";
 import { buildTurnRecord, type TurnRecord } from "../../io/chat/record/turn-record-log";
 import type { Logger } from "../../logger";
@@ -88,12 +91,13 @@ export function recordSentTurn(deps: TurnRecordingDeps, log: Logger, turn: SentT
       ),
     );
   }
+  const storedContext = redactClientContext(clientContext);
   // Ungated on purpose: a capped diagnostic log of what was sent, with no session concept and no replay.
   deps.contextHistory?.append({
     ts: Date.now(),
     event_name: eventName,
     trigger_kind: clientContext.trigger.kind,
-    client_context: clientContext,
+    client_context: storedContext,
   });
   try {
     deps.appendTurnRecord?.(
@@ -101,7 +105,7 @@ export function recordSentTurn(deps: TurnRecordingDeps, log: Logger, turn: SentT
         ts: Date.now(),
         event_name: eventName,
         trigger_kind: clientContext.trigger.kind,
-        client_context: clientContext,
+        client_context: storedContext,
         spoke_text: turn.spokeText,
       }),
     );

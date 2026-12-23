@@ -902,16 +902,16 @@ const en: Record<string, string> = {
   "playful.sub":
     "Let her push away a button once, hold on to Quit, turn away from a cursor she does not want near, react when you change her controls, or wear tape on her mouth when her voice cannot speak.",
   "playful.aria": "Playful reactions",
-  "playful.excluded_label": "Excluded apps",
-  "playful.excluded_sub": "Pause playful reactions while any of these apps is in front.",
-  "playful.excluded_empty":
+  "excluded_apps.label": "Excluded apps",
+  "excluded_apps.sub": "Pause playful reactions while any of these apps is in front.",
+  "excluded_apps.empty":
     "No excluded apps yet. Add any app where she should stay quiet (for example a game or recording tool).",
-  "playful.excluded_open_label": "Add from open apps",
-  "playful.excluded_open_sub": "Currently open windows",
-  "playful.excluded_placeholder": "App name (e.g. Blender)",
-  "playful.excluded_input_aria": "Excluded app name",
-  "playful.excluded_add": "Add",
-  "playful.excluded_remove_aria": "Remove {app} from excluded apps",
+  "excluded_apps.open_label": "Add from open apps",
+  "excluded_apps.open_sub": "Currently open windows",
+  "excluded_apps.placeholder": "App name (e.g. Blender)",
+  "excluded_apps.input_aria": "Excluded app name",
+  "excluded_apps.add": "Add",
+  "excluded_apps.remove_aria": "Remove {app} from excluded apps",
   "mouthTape.label": "Mouth tape",
   "mouthTape.sub": "While her voice is off, tape shows on her mouth and she answers in writing.",
   "mouthTape.aria": "Mouth tape",
@@ -1636,7 +1636,6 @@ const en: Record<string, string> = {
   "noticing.label": "Remember open apps and windows",
   "noticing.paused_label": "Pause remembering",
   "noticing.send_conversation_label": "Send recent conversation too",
-  "excluded_apps.label": "Excluded apps",
 };
 
 export default en;

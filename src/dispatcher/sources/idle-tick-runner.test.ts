@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
+import type { OsEventListen, OsEventPayload } from "../../io/window/tauri-listen";
 import { createIdleTickRunner, type IdleTick } from "./idle-tick-runner";
 
 type Handler = (e: { payload: OsEventPayload }) => void;

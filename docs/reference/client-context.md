@@ -410,7 +410,7 @@ previous turn: the reply to user message failed before speaking (3min ago)
 
 The line names the reply by its trigger head, not the raw event bus name. A user turn reads `user message`. A milestone reads `milestone <name>`, a screen reaction reads `screen app_switched` or `screen long_session`, and the physical and UI families read `touch`, `moved`, `fell`, `menu`, and `control`.
 
-The other families read `schedule cue`, `proactive cue`, `signals`, `addressed`, `relation`, and `focus`. A turn that the backend starts without a client request uses the literal `backend`. An event no mapping names renders its own `event_name` on one line.
+The other families read `schedule cue`, `proactive cue`, `signals`, `addressed`, `relation`, `focus`, and `noticed`. A turn that the backend starts without a client request uses the literal `backend`. An event no mapping names renders its own `event_name` on one line.
 
 The duration is minutes since the client recorded the outcome.
 
@@ -616,7 +616,7 @@ The `ClientContext` field is `files_attached?: { kind: "file" | "folder"; path: 
 
 Exactly one headline `trigger: …` line describes what fired the turn. The client chooses its phrase by the turn's family, and `waited:` lines use the same phrase builder. Zero or more follow-up lines add detail.
 
-`trigger.kind` is one of `user`, `schedule`, `proactive`, `signals`, `milestone`, `addressed`, `relation`, `focus`, `touch`, `moved`, `fell`, `menu`, or `control`.
+`trigger.kind` is one of `user`, `schedule`, `proactive`, `signals`, `milestone`, `addressed`, `relation`, `focus`, `touch`, `moved`, `fell`, `menu`, `control`, or `noticed`.
 
 | `kind` | What fired |
 |---|---|
@@ -633,6 +633,7 @@ Exactly one headline `trigger: …` line describes what fired the turn. The clie
 | `addressed` | Another open character's reply called `address_character` naming this character, and its playback ended |
 | `relation` | Her Relation toward the user crossed into another Attitude, and the backend's `rate_relation` caused it |
 | `focus` | A Focus choice the user started ended by timer or `End now`, or the break after it ran out |
+| `noticed` | A decision model picked a speaking reason for a moment she noticed |
 
 ### Speech and silence
 
@@ -795,6 +796,22 @@ An `app_switched` turn that lacks `from_dwell_min` drops the whole clause. It do
 The line names the app switched *to* through `{{app}}`, falling back to `the frontmost app` when the platform did not resolve it. `has been in <app> for Xmin` (`dwell_min`) always closes the line.
 
 The departed window's title is not carried. A title the user has already left is history, not present state.
+
+### Noticed
+
+```text
+trigger: noticed; Stuck: The same error comes back.; now: Safari — "Error 500"; earlier: Safari — "Error 500" (2026-12-20)
+```
+
+A decision model picked a speaking reason when a window settled, news arrived, the user came back, or a quiet cue was due. The client writes no words; the backend decides whether and what to say.
+
+The headline names the reason's `label` and `applies` text after `noticed;`, then the window now as `now: <app> — "<title>"`. When an earlier similar window was used, it adds `earlier: <app> — "<title>" (<day>)` with its local date.
+
+`trigger.noticed?: { reason, label, applies, moment, window, earlier? }` is the matching field. `reason` is the speaking reason's id, and `moment` is one of `settle`, `came_back`, `news` or `quiet`.
+
+`window` is `{ app, title }` of the window now. `earlier` is `{ app, title, day }` when present. The bubble's trigger line shows `label`. The candidate record keeps `kind: "noticed"` and `label`, and no title.
+
+The turn record and the sent-context history store the context without window titles (`frontmost`, `screenshot.source`, `body_state.posture.perched_on`, `trigger.landing` and waited landings) and without the noticed windows. The backend still receives all of them.
 
 ### Playful UI
 

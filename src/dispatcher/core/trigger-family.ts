@@ -21,7 +21,8 @@ export type Tier2TriggerFamily =
   | "focus_break_ended"
   | "ui_resisted"
   | "ui_quit_cancelled"
-  | "ui_control_changed";
+  | "ui_control_changed"
+  | "noticed";
 
 /** What do-not-disturb does to a family: lets it through, holds it for later, or drops it for good. */
 export type DndPolicy = "pass" | "hold" | "drop";
@@ -196,6 +197,13 @@ export const FAMILY_RULES = {
     waitClass: "now",
     expiry: "none",
   },
+  noticed: {
+    paced: true,
+    dnd: "hold",
+    waitsForPresence: true,
+    waitClass: "room",
+    expiry: "none",
+  },
 } satisfies Record<Tier2TriggerFamily, FamilyRules>;
 
 /**
@@ -209,6 +217,7 @@ export function resolveTriggerFamily(
   const n = env.event_name;
   if (n === "user.text_submitted" || n === "user.voice_segment_ready") return "user_turn";
   if (n.startsWith("time_milestone.")) return "first_activity";
+  if (n === "proactive.noticed" && env.source === "noticing") return "noticed";
   if (n.startsWith("schedule.")) return "schedule_cue";
   if (n.startsWith("addressed.")) return "addressed";
   if (n.startsWith("relation.")) return "relation_shift";

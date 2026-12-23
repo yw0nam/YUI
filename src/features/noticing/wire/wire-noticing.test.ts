@@ -1,0 +1,282 @@
+/** wire-noticing.test.ts — main's activity configure calls and the decision client's fetch selection. */
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
+import type { ActivityClient, ActivityEntry } from "../../../io/activity/activity-client";
+import type { DecisionClient } from "../../../io/decision/decision-client";
+import type { OsEventListen } from "../../../io/window/tauri-listen";
+import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
+import type { SpeakingReasonsSettings } from "../../../settings/noticing/speaking-reasons-settings";
+import { type WireNoticingDeps, wireNoticing } from "./wire-noticing";
+
+const T0 = new Date(2026, 11, 23, 15, 30).getTime();
+const OFF = { on: false, paused: false, opened_new: false, titles_readable: true };
+
+function store<T>(initial: T) {
+  let value = initial;
+  const subscribers = new Set<(value: T) => void>();
+  return {
+    get: () => value,
+    set(next: T) {
+      value = next;
+      for (const cb of [...subscribers]) cb(value);
+    },
+    subscribe(cb: (value: T) => void) {
+      subscribers.add(cb);
+      return () => {
+        subscribers.delete(cb);
+      };
+    },
+  };
+}
+
+async function flush(): Promise<void> {
+  for (let i = 0; i < 12; i++) await Promise.resolve();
+}
+
+function setup(
+  over: Partial<WireNoticingDeps> & {
+    noticing?: Partial<NoticingSettings>;
+    excluded?: string[];
+    recent?: ActivityEntry[];
+  } = {},
+) {
+  const noticing = store<NoticingSettings>({
+    enabled: false,
+    paused: false,
+    sendConversation: false,
+    provider: "google",
+    address: { google: "", alibaba: "" },
+    accepted: { google: false, alibaba: false },
+    ...over.noticing,
+  });
+  const keys = store({ google: "key-1", alibaba: "" });
+  let health = { kind: "ok" } as { kind: "ok" | "refused" | "used_up" | "unreachable" };
+  const healthStore = {
+    get: () => health,
+    set: vi.fn((next: typeof health) => {
+      health = next;
+    }),
+  };
+  const reasons = store<SpeakingReasonsSettings>({
+    quiet: false,
+    entries: [
+      {
+        id: "stuck",
+        label: "Stuck",
+        applies: "The same error comes back.",
+        skips: "You compare two files.",
+        timing: "now",
+        readiness: "normal",
+        enabled: true,
+      },
+    ],
+  });
+  const excluded = store<string[]>(over.excluded ?? []);
+  const excludedApps = {
+    get: excluded.get,
+    includes: (app: string | null | undefined) =>
+      typeof app === "string" &&
+      excluded.get().some((name) => name.toLowerCase() === app.toLowerCase()),
+    subscribe: excluded.subscribe,
+  };
+  let deletedListener: (() => void) | undefined;
+  const activity = {
+    status: vi.fn(async () => OFF),
+    configure: vi.fn(async () => OFF),
+    recent: vi.fn(async () => over.recent ?? []),
+    similar: vi.fn(async () => []),
+    deleteSince: vi.fn(async () => {}),
+    onDeleted: vi.fn((listener: () => void) => {
+      deletedListener = listener;
+      return () => {
+        deletedListener = undefined;
+      };
+    }),
+  } satisfies ActivityClient;
+  const disposers: Array<() => void> = [];
+  const listen: OsEventListen = vi.fn(async () => () => {});
+  const deps: WireNoticingDeps = {
+    bus: { push: vi.fn(() => true) },
+    canStart: () => true,
+    withdrawWaiting: vi.fn(),
+    settings: {
+      noticingSettings: noticing,
+      decisionKeySettings: keys,
+      decisionHealthSettings: healthStore,
+      speakingReasonsSettings: {
+        get: reasons.get,
+        spend: vi.fn((id: string) => {
+          reasons.set({
+            ...reasons.get(),
+            entries: reasons.get().entries.filter((r) => r.id !== id),
+          });
+        }),
+      },
+      excludedAppsSettings: excludedApps,
+      presenceSettings: { get: () => ({ value: 180_000 }) },
+    },
+    threads: null,
+    chatHistoryStore: { entriesAfterLastBoundary: () => [] },
+    getCardText: () => ({ system: "card", postHistory: "" }),
+    isMain: true,
+    activity,
+    selectFetch: async () => undefined,
+    listen,
+    now: () => T0,
+    register: (dispose) => disposers.push(dispose),
+    ...over,
+  };
+  const wired = wireNoticing(deps);
+  return {
+    ...wired,
+    deps,
+    activity,
+    noticing,
+    keys,
+    health: healthStore,
+    reasons,
+    excluded,
+    emitDeleted: () => deletedListener?.(),
+    dispose: () => {
+      for (const dispose of disposers.splice(0)) dispose();
+    },
+  };
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+beforeEach(() => {
+  vi.useRealTimers();
+});
+
+describe("wireNoticing", () => {
+  it("main configures the activity record at boot and on each switch, pause and excluded-app change, and other windows never do", () => {
+    const main = setup({ isMain: true });
+    expect(main.activity.configure).toHaveBeenCalledTimes(1);
+    expect(main.activity.configure).toHaveBeenLastCalledWith({
+      enabled: false,
+      paused: false,
+      excluded: [],
+    });
+
+    main.noticing.set({ ...main.noticing.get(), enabled: true });
+    expect(main.activity.configure).toHaveBeenLastCalledWith({
+      enabled: true,
+      paused: false,
+      excluded: [],
+    });
+    main.noticing.set({ ...main.noticing.get(), paused: true });
+    expect(main.activity.configure).toHaveBeenLastCalledWith({
+      enabled: true,
+      paused: true,
+      excluded: [],
+    });
+    main.excluded.set(["Slack"]);
+    expect(main.activity.configure).toHaveBeenLastCalledWith({
+      enabled: true,
+      paused: true,
+      excluded: ["Slack"],
+    });
+
+    const calls = main.activity.configure.mock.calls.length;
+    main.noticing.set({ ...main.noticing.get(), sendConversation: true });
+    expect(main.activity.configure).toHaveBeenCalledTimes(calls);
+
+    const other = setup({ isMain: false });
+    other.noticing.set({ ...other.noticing.get(), enabled: true });
+    other.excluded.set(["Slack"]);
+    expect(other.activity.configure).not.toHaveBeenCalled();
+    main.dispose();
+    other.dispose();
+  });
+
+  it("asks the decision client built with selectFetch and the store's connection", async () => {
+    const fakeFetch = vi.fn() as unknown as typeof fetch;
+    const decide = vi.fn(async () => ({ kind: "refused" as const }));
+    const createDecisionClient = vi.fn(
+      (_connection: unknown, _deps: unknown): Pick<DecisionClient, "decide"> => ({
+        decide: decide as DecisionClient["decide"],
+      }),
+    );
+    const h = setup({
+      noticing: { enabled: true, accepted: { google: true, alibaba: false } },
+      recent: [{ ts: T0, type: "app_change", app: "A", title: "Doc" }],
+      selectFetch: async () => fakeFetch,
+      createDecisionClient,
+    });
+
+    h.source.news();
+    await flush();
+
+    expect(createDecisionClient).toHaveBeenCalledWith(
+      { provider: "google", address: "", key: "key-1" },
+      { fetch: fakeFetch, logger: undefined },
+    );
+    expect(decide).toHaveBeenCalledOnce();
+    expect(h.health.set).toHaveBeenCalledWith({ kind: "refused" });
+    h.dispose();
+  });
+
+  it("changes the connection only when the current provider's address or key changes", async () => {
+    const signals: AbortSignal[] = [];
+    const decide = vi.fn((_input: unknown, signal?: AbortSignal) => {
+      signals.push(signal!);
+      return new Promise(() => {});
+    });
+    const createDecisionClient = vi.fn(
+      () => ({ decide }) as unknown as Pick<DecisionClient, "decide">,
+    );
+    const h = setup({
+      noticing: { enabled: true, accepted: { google: true, alibaba: false } },
+      recent: [{ ts: T0, type: "app_change", app: "A", title: "Doc" }],
+      createDecisionClient,
+    });
+    h.source.news();
+    await flush();
+    expect(decide).toHaveBeenCalledOnce();
+
+    h.keys.set({ google: "key-1", alibaba: "other-key" });
+    await flush();
+    expect(signals[0]!.aborted).toBe(false);
+
+    h.keys.set({ google: "key-2", alibaba: "other-key" });
+    await flush();
+    expect(signals[0]!.aborted).toBe(true);
+    h.dispose();
+  });
+
+  it("subscribes to the record's delete event and clears the source", async () => {
+    const signals: AbortSignal[] = [];
+    const decide = vi.fn((_input: unknown, signal?: AbortSignal) => {
+      signals.push(signal!);
+      return new Promise(() => {});
+    });
+    const createDecisionClient = vi.fn(
+      () => ({ decide }) as unknown as Pick<DecisionClient, "decide">,
+    );
+    const h = setup({
+      noticing: { enabled: true, accepted: { google: true, alibaba: false } },
+      recent: [{ ts: T0, type: "app_change", app: "A", title: "Doc" }],
+      createDecisionClient,
+    });
+    expect(h.activity.onDeleted).toHaveBeenCalledOnce();
+    h.source.news();
+    await flush();
+    expect(decide).toHaveBeenCalledOnce();
+
+    h.emitDeleted();
+    await flush();
+    expect(signals[0]!.aborted).toBe(true);
+    const withdrawn = vi.mocked(h.deps.withdrawWaiting).mock.calls[0]?.[0];
+    const waiting = (source: BusEnvelope["source"], event_name: string): BusEnvelope => ({
+      source,
+      event_name,
+      ts: T0,
+    });
+    expect(withdrawn?.(waiting("noticing", "proactive.noticed"))).toBe(true);
+    expect(withdrawn?.(waiting("timer_scheduler", "schedule.lunch"))).toBe(false);
+    h.dispose();
+  });
+});
