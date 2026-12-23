@@ -23,6 +23,7 @@ import {
   type PetLocalAccessClient,
   wirePetFileDrop,
 } from "../features/local-access";
+import { wireNoticingQuestion } from "../features/noticing";
 import { wirePlayful } from "../features/playful";
 import type { RefusedShortcutBridge } from "../features/push-to-talk";
 import { wireRelationShift } from "../features/relation-shift";
@@ -256,6 +257,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       entranceSettings,
       hintSettings,
       loginQuestionSettings,
+      noticingAskedSettings,
       thingsPointerSettings,
       lastTogetherSettings,
     } = settings;
@@ -806,14 +808,29 @@ const realFactories: ConfiguredBootstrapFactories = {
       }).dispose,
     );
     if (isTauri() && phase1.bound !== true) {
+      const loginItem = createLoginItem();
+      const loginAskedBefore = loginQuestionSettings.get().enabled;
       register(
         wireLoginQuestion({
           surfaces,
-          loginItem: createLoginItem(),
+          loginItem,
           os: currentOs(),
           introducedBefore,
           asked: () => loginQuestionSettings.get().enabled,
           markAsked: () => loginQuestionSettings.setEnabled(true),
+          isFree: () => availability.isConversationFree() && !hold.held(),
+          isChatOnBubble: () => phase1.getMode() === "docked" && !phase1.unifiedShown.get(),
+          openSettings: phase1.openSettings,
+        }).dispose,
+      );
+      register(
+        wireNoticingQuestion({
+          surfaces,
+          loginAskedBefore,
+          loginItem,
+          noticingOn: () => settings.noticingSettings.get().enabled,
+          asked: () => noticingAskedSettings.get().enabled,
+          markAsked: () => noticingAskedSettings.setEnabled(true),
           isFree: () => availability.isConversationFree() && !hold.held(),
           isChatOnBubble: () => phase1.getMode() === "docked" && !phase1.unifiedShown.get(),
           openSettings: phase1.openSettings,

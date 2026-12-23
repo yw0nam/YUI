@@ -1741,6 +1741,13 @@ const ko: Record<string, string> = {
   "noticing.delete_go": "지우기",
   "noticing.delete_done": "지난 1시간을 지웠어요.",
   "noticing.delete_failed": "다 지우지 못했어요. 다시 시도해 주세요.",
+
+  // noticing question in the speech bubble
+  "noticing.ask": "열어 둔 앱과 창을 기억했다가 찾아 줄까요?",
+  "noticing.ask_note": "앱 이름과 창 제목은 직접 고른 외부 AI로 가요.",
+  "noticing.ask_go": "설정하러 가기",
+  "noticing.ask_no": "지금은 괜찮아요",
+  "noticing.ask_later": "알겠어요. 설정 › 말걸기에서 언제든 켤 수 있어요.",
 };
 
 export default ko;

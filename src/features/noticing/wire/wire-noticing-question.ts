@@ -1,6 +1,8 @@
 /** Asks once per device whether to remember open windows, after a line has left her speech bubble. */
 
 import type { SpeechAction } from "../../../io/bridge/message/message-remote";
+import { t } from "../../../ui/i18n";
+import { createWaitAfterHide } from "../../../ui/notices/wait-after-hide";
 
 interface NoticingQuestionDeps {
   surfaces: {
@@ -29,6 +31,48 @@ interface NoticingQuestionDeps {
   openSettings(page: "react"): void;
 }
 
-export function wireNoticingQuestion(_deps: NoticingQuestionDeps): { dispose(): void } {
-  return { dispose() {} };
+export function wireNoticingQuestion(deps: NoticingQuestionDeps): { dispose(): void } {
+  const { surfaces } = deps;
+  // Whether the login question holds this start: not answered before and the system reports off.
+  const loginShows = deps.loginAskedBefore
+    ? Promise.resolve(false)
+    : deps.loginItem.read().then(
+        (state) => state === "off",
+        () => false,
+      );
+  let next: (() => void) | null = () => void ask();
+  const wait = createWaitAfterHide({
+    surfaces,
+    mayShow: () => deps.isFree() && deps.isChatOnBubble(),
+    ready: () => next?.(),
+  });
+
+  const say = (text: string, actions: readonly SpeechAction[] = []): void => {
+    next = null;
+    surfaces.beginSpeech();
+    surfaces.pushSpeech(text);
+    surfaces.endSpeech();
+    if (actions.length > 0) surfaces.showSpeechActions(actions);
+    wait.spoke();
+  };
+
+  const ask = async (): Promise<void> => {
+    if (deps.asked() || deps.noticingOn()) return;
+    if (await loginShows) return;
+    // Another read may have asked meanwhile.
+    if (next === null || !wait.canShow() || deps.asked() || deps.noticingOn()) return;
+    deps.markAsked();
+    say(`${t("noticing.ask")}\n${t("noticing.ask_note")}`, [
+      {
+        label: t("noticing.ask_go"),
+        onClick: () => {
+          deps.openSettings("react");
+          surfaces.hideSpeech();
+        },
+      },
+      { label: t("noticing.ask_no"), onClick: () => say(t("noticing.ask_later")) },
+    ]);
+  };
+
+  return { dispose: wait.dispose };
 }

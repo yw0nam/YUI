@@ -1755,6 +1755,13 @@ const en: Record<string, string> = {
   "noticing.delete_go": "Delete",
   "noticing.delete_done": "The last hour is deleted.",
   "noticing.delete_failed": "Not everything was deleted. Try again.",
+
+  // noticing question in the speech bubble
+  "noticing.ask": "Shall I remember your open windows?",
+  "noticing.ask_note": "App names and window titles go to an outside AI you pick.",
+  "noticing.ask_go": "Set it up",
+  "noticing.ask_no": "Not now",
+  "noticing.ask_later": "Okay. You can turn it on anytime in Settings › Talk first.",
 };
 
 export default en;

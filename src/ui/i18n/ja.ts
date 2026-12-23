@@ -1767,6 +1767,13 @@ const ja: Record<string, string> = {
   "noticing.delete_go": "削除",
   "noticing.delete_done": "直近1時間を削除しました。",
   "noticing.delete_failed": "すべては削除できませんでした。もう一度試してください。",
+
+  // noticing question in the speech bubble
+  "noticing.ask": "開いたウィンドウを覚えましょうか？",
+  "noticing.ask_note": "アプリ名とウィンドウのタイトルは、自分で選ぶ外部AIに送ります。",
+  "noticing.ask_go": "設定を開く",
+  "noticing.ask_no": "今はいいです",
+  "noticing.ask_later": "わかりました。設定 › 話しかけでいつでもオンにできます。",
 };
 
 export default ja;
