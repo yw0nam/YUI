@@ -1,6 +1,8 @@
 //! The encrypted activity record: front windows and idle periods kept under a switch.
 mod cipher;
 pub mod commands;
+mod day_file;
+mod generations;
 mod key;
 mod record;
 mod store;

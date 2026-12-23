@@ -32,12 +32,8 @@ pub fn activity_recent(store: State<'_, Arc<ActivityStore>>, minutes: u32) -> Ve
 }
 
 #[command]
-pub fn activity_similar(
-    store: State<'_, Arc<ActivityStore>>,
-    app: String,
-    title: String,
-) -> Vec<ActivityEntry> {
-    store.similar(&app, &title, crate::os_event_watcher::epoch_ms())
+pub fn activity_similar(store: State<'_, Arc<ActivityStore>>, title: String) -> Vec<ActivityEntry> {
+    store.similar(&title, crate::os_event_watcher::epoch_ms())
 }
 
 #[command]

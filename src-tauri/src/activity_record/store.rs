@@ -1,19 +1,17 @@
-//! The activity record store: encrypted day files, in-memory entries, configure, reads and delete.
-use super::cipher;
-use super::key::{self, KeyStore};
-use super::record::{ActivityEntry, RecordKind, Sample, TransitionDetector};
-use crate::log_rotation::{parse_dated_name, prune_older_than, DateRotatingFile, RETENTION};
+//! The activity record store: in-memory entries, configure, reads and delete.
+use super::day_file::{self, BASE, EXT};
+use super::generations::{self, Opened};
+use super::key::KeyStore;
+use super::record::{ActivityEntry, RecordKind, Sample};
+use crate::log_rotation::{dated_files_since, parse_dated_name, RETENTION};
 use serde::Serialize;
 use std::collections::HashSet;
-use std::fs::{self, OpenOptions};
-use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use time::{Date, OffsetDateTime, UtcOffset};
 
-const BASE: &str = "activity";
-const EXT: &str = "enc";
-const GENERATION_PREFIX: &str = "gen-";
 const SIMILAR_LIMIT: usize = 5;
 
 /// The switches and excluded apps the main window sends.
@@ -33,23 +31,15 @@ pub struct ActivityStatus {
     pub titles_readable: bool,
 }
 
-struct Opened {
-    generation: String,
-    key: [u8; 32],
-    detector: TransitionDetector,
-    entries: Vec<ActivityEntry>,
-    last_date: Option<Date>,
-}
-
-struct State {
-    root: PathBuf,
-    offset: UtcOffset,
-    keys: Option<Arc<dyn KeyStore>>,
+pub(super) struct State {
+    pub(super) root: PathBuf,
+    pub(super) offset: UtcOffset,
+    pub(super) keys: Option<Arc<dyn KeyStore>>,
     enabled: bool,
     paused: bool,
     excluded: Vec<String>,
-    opened: Option<Opened>,
-    opened_new: bool,
+    pub(super) opened: Option<Opened>,
+    pub(super) opened_new: bool,
 }
 
 pub struct ActivityStore {
@@ -79,7 +69,7 @@ impl ActivityStore {
         state.paused = config.paused;
         state.excluded = config.excluded;
         if state.enabled && state.opened.is_none() {
-            open(&mut state, now_ms);
+            generations::open(&mut state, now_ms);
         }
         status_of(&state)
     }
@@ -106,20 +96,20 @@ impl ActivityStore {
         }
         let date = local_date(now_ms, *offset);
         let dir = root.join(&opened.generation);
-        let path = DateRotatingFile::dated_path(&dir, BASE, EXT, date);
+        let path = day_file::day_path(&dir, date);
         for record in records {
             let Ok(json) = serde_json::to_vec(&record) else {
                 log::warn!("activity_encode_failed");
                 continue;
             };
-            let line = match cipher::encrypt_line(&opened.key, &json) {
+            let line = match super::cipher::encrypt_line(&opened.key, &json) {
                 Ok(line) => line,
                 Err(error) => {
                     log::warn!("activity_encrypt_failed error={error}");
                     continue;
                 }
             };
-            if let Err(error) = append_line(&path, &line) {
+            if let Err(error) = day_file::append_line(&path, &line) {
                 log::warn!("activity_write_failed error={error}");
                 continue;
             }
@@ -128,9 +118,9 @@ impl ActivityStore {
         if opened.last_date != Some(date) {
             opened.last_date = Some(date);
             let cutoff = date - RETENTION;
-            prune_older_than(&dir, BASE, EXT, cutoff);
+            generations::prune_day_files(&dir, cutoff);
             if let Some(keys) = keys.as_deref() {
-                sweep_other_generations(root, &opened.generation, cutoff, keys);
+                generations::sweep_other_generations(root, &opened.generation, cutoff, keys);
             }
         }
     }
@@ -154,7 +144,7 @@ impl ActivityStore {
     }
 
     /// Up to five entries of earlier days similar to the given title, exact title matches first.
-    pub fn similar(&self, _app: &str, title: &str, now_ms: i64) -> Vec<ActivityEntry> {
+    pub fn similar(&self, title: &str, now_ms: i64) -> Vec<ActivityEntry> {
         let state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         let State {
             opened,
@@ -252,45 +242,30 @@ impl ActivityStore {
             return Ok(());
         }
         let root_path: &Path = root;
-        let dirs = match fs::read_dir(root_path) {
-            Ok(dirs) => dirs,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
-            Err(error) => {
-                log::warn!("activity_delete_failed error={error}");
-                return Err("activity delete incomplete".into());
+        if let Err(error) = fs::read_dir(root_path) {
+            if error.kind() == io::ErrorKind::NotFound {
+                return Ok(());
             }
-        };
+            log::warn!("activity_delete_failed error={error}");
+            return Err("activity delete incomplete".into());
+        }
         let mut failures = 0usize;
-        for entry in dirs.flatten() {
-            let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
-                continue;
-            };
-            if generation_ms(&name).is_none() {
-                continue;
-            }
-            let dir = entry.path();
-            if !dir.is_dir() {
-                continue;
-            }
+        for (name, dir) in generations::list(root_path) {
             let is_current = opened.as_ref().is_some_and(|open| open.generation == name);
-            let Ok(files) = fs::read_dir(&dir) else {
-                failures += 1;
-                continue;
-            };
-            for file in files.flatten() {
-                let Some(file_name) = file.file_name().to_str().map(str::to_owned) else {
+            for path in dated_files_since(&dir, BASE, EXT, start) {
+                let Some(date) = path
+                    .file_name()
+                    .and_then(|file_name| file_name.to_str())
+                    .and_then(|file_name| parse_dated_name(file_name, BASE, EXT))
+                else {
                     continue;
                 };
-                let Some(date) = parse_dated_name(&file_name, BASE, EXT) else {
-                    continue;
-                };
-                if date < start || date > end {
-                    continue;
+                if date > end {
+                    break;
                 }
-                let path = file.path();
                 if is_current {
                     let current = opened.as_mut().expect("current generation is open");
-                    match rewrite_day(&path, &current.key, ms) {
+                    match day_file::rewrite_day(&path, &current.key, ms) {
                         Ok(()) => current.entries.retain(|entry| {
                             !(entry.ts >= ms && local_date(entry.ts, offset) == date)
                         }),
@@ -341,287 +316,7 @@ fn titles_readable() -> bool {
     }
 }
 
-fn open(state: &mut State, now_ms: i64) {
-    let State {
-        root,
-        offset,
-        keys,
-        opened,
-        opened_new,
-        ..
-    } = state;
-    let Some(keys) = keys.clone() else {
-        return;
-    };
-    if opened.is_some() {
-        return;
-    }
-    let today = local_date(now_ms, *offset);
-    let cutoff = today - RETENTION;
-    let root_path: &Path = root;
-    let existing = current_generation(root_path);
-    let (generation, key, entries) = match existing {
-        Some((generation, dir)) => {
-            prune_older_than(&dir, BASE, EXT, cutoff);
-            match keys.load(&generation) {
-                Ok(Some(key)) => {
-                    let entries = load_generation(&dir, &key);
-                    (generation, key, entries)
-                }
-                Ok(None) => {
-                    log::warn!("activity_key_missing generation={generation}");
-                    let Some((generation, key)) =
-                        create_generation(root_path, keys.as_ref(), now_ms)
-                    else {
-                        return;
-                    };
-                    *opened_new = true;
-                    (generation, key, Vec::new())
-                }
-                Err(error) => {
-                    log::warn!("activity_key_read_failed generation={generation} error={error}");
-                    let Some((generation, key)) =
-                        create_generation(root_path, keys.as_ref(), now_ms)
-                    else {
-                        return;
-                    };
-                    *opened_new = true;
-                    (generation, key, Vec::new())
-                }
-            }
-        }
-        None => {
-            let Some((generation, key)) = create_generation(root_path, keys.as_ref(), now_ms)
-            else {
-                return;
-            };
-            (generation, key, Vec::new())
-        }
-    };
-    sweep_other_generations(root_path, &generation, cutoff, keys.as_ref());
-    *opened = Some(Opened {
-        generation,
-        key,
-        detector: TransitionDetector::default(),
-        entries,
-        last_date: Some(today),
-    });
-}
-
-fn create_generation(root: &Path, keys: &dyn KeyStore, now_ms: i64) -> Option<(String, [u8; 32])> {
-    let generation = format!("{GENERATION_PREFIX}{}", next_generation_ms(root, now_ms));
-    let key = match key::generate_key() {
-        Ok(key) => key,
-        Err(error) => {
-            log::warn!("activity_key_generate_failed error={error}");
-            return None;
-        }
-    };
-    let dir = root.join(&generation);
-    if let Err(error) = fs::create_dir_all(&dir) {
-        log::warn!("activity_dir_create_failed error={error}");
-        return None;
-    }
-    if let Err(error) = keys.save(&generation, &key) {
-        log::warn!("activity_key_save_failed error={error}");
-        let _ = fs::remove_dir(&dir);
-        return None;
-    }
-    Some((generation, key))
-}
-
-fn next_generation_ms(root: &Path, now_ms: i64) -> i64 {
-    let max = fs::read_dir(root)
-        .ok()
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|entry| {
-            let name = entry.file_name();
-            let ms = generation_ms(name.to_str()?)?;
-            entry.path().is_dir().then_some(ms)
-        })
-        .max();
-    match max {
-        Some(ms) => now_ms.max(ms.saturating_add(1)),
-        None => now_ms,
-    }
-}
-
-fn current_generation(root: &Path) -> Option<(String, PathBuf)> {
-    let mut found = Vec::new();
-    for entry in fs::read_dir(root).ok()?.flatten() {
-        let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
-            continue;
-        };
-        let Some(ms) = generation_ms(&name) else {
-            continue;
-        };
-        let path = entry.path();
-        if path.is_dir() {
-            found.push((ms, name, path));
-        }
-    }
-    found.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
-    found.pop().map(|(_, name, path)| (name, path))
-}
-
-fn generation_ms(name: &str) -> Option<i64> {
-    name.strip_prefix(GENERATION_PREFIX)?
-        .parse::<i64>()
-        .ok()
-        .filter(|ms| *ms >= 0)
-}
-
-fn load_generation(dir: &Path, key: &[u8; 32]) -> Vec<ActivityEntry> {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    let mut files: Vec<(Date, PathBuf)> = entries
-        .flatten()
-        .filter(|entry| {
-            entry
-                .file_type()
-                .map(|kind| kind.is_file())
-                .unwrap_or(false)
-        })
-        .filter_map(|entry| {
-            let name = entry.file_name();
-            let date = parse_dated_name(name.to_str()?, BASE, EXT)?;
-            Some((date, entry.path()))
-        })
-        .collect();
-    files.sort_by_key(|(date, _)| *date);
-    let mut entries = Vec::new();
-    for (_, path) in files {
-        match read_entries(&path, key) {
-            Ok(mut found) => entries.append(&mut found),
-            Err(error) => log::warn!("activity_read_failed error={error}"),
-        }
-    }
-    entries
-}
-
-fn sweep_other_generations(root: &Path, current: &str, cutoff: Date, keys: &dyn KeyStore) {
-    let Ok(entries) = fs::read_dir(root) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
-            continue;
-        };
-        if name == current || generation_ms(&name).is_none() {
-            continue;
-        }
-        let dir = entry.path();
-        if !dir.is_dir() {
-            continue;
-        }
-        prune_older_than(&dir, BASE, EXT, cutoff);
-        if has_day_file(&dir) {
-            continue;
-        }
-        if let Err(error) = fs::remove_dir_all(&dir) {
-            log::warn!("activity_generation_remove_failed error={error}");
-            continue;
-        }
-        if let Err(error) = keys.delete(&name) {
-            log::warn!("activity_key_delete_failed error={error}");
-        }
-    }
-}
-
-fn has_day_file(dir: &Path) -> bool {
-    fs::read_dir(dir).ok().is_some_and(|entries| {
-        entries.flatten().any(|entry| {
-            entry
-                .file_type()
-                .map(|kind| kind.is_file())
-                .unwrap_or(false)
-                && entry
-                    .file_name()
-                    .to_str()
-                    .is_some_and(|name| parse_dated_name(name, BASE, EXT).is_some())
-        })
-    })
-}
-
-fn append_line(path: &Path, line: &str) -> io::Result<()> {
-    let mut file = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .open(path)?;
-    if file.metadata()?.len() > 0 {
-        file.seek(SeekFrom::End(-1))?;
-        let mut last = [0u8; 1];
-        file.read_exact(&mut last)?;
-        if last[0] != b'\n' {
-            // Isolate a torn last line so this new one still reads.
-            file.write_all(b"\n")?;
-        }
-    }
-    file.write_all(format!("{line}\n").as_bytes())
-}
-
-fn read_entries(path: &Path, key: &[u8; 32]) -> Result<Vec<ActivityEntry>, String> {
-    let bytes = fs::read(path).map_err(|error| error.to_string())?;
-    let mut entries = Vec::new();
-    for raw in bytes.split(|&byte| byte == b'\n') {
-        if raw.is_empty() {
-            continue;
-        }
-        let Ok(line) = std::str::from_utf8(raw) else {
-            log::warn!("activity_line_skipped");
-            continue;
-        };
-        let line = line.trim();
-        if line.is_empty() {
-            continue;
-        }
-        let parsed = cipher::decrypt_line(key, line)
-            .ok()
-            .and_then(|plain| serde_json::from_slice::<ActivityEntry>(&plain).ok());
-        match parsed {
-            Some(entry) => entries.push(entry),
-            None => log::warn!("activity_line_skipped"),
-        }
-    }
-    Ok(entries)
-}
-
-fn rewrite_day(path: &Path, key: &[u8; 32], ms: i64) -> Result<(), String> {
-    let kept: Vec<ActivityEntry> = read_entries(path, key)?
-        .into_iter()
-        .filter(|entry| entry.ts < ms)
-        .collect();
-    let tmp = path.with_extension("enc.tmp");
-    let result = write_encrypted(&tmp, key, &kept)
-        .and_then(|()| fs::rename(&tmp, path).map_err(|error| error.to_string()));
-    if result.is_err() {
-        let _ = fs::remove_file(&tmp);
-    }
-    result
-}
-
-fn write_encrypted(path: &Path, key: &[u8; 32], entries: &[ActivityEntry]) -> Result<(), String> {
-    let mut file = OpenOptions::new()
-        .create(true)
-        .write(true)
-        .truncate(true)
-        .open(path)
-        .map_err(|error| error.to_string())?;
-    for entry in entries {
-        let json = serde_json::to_vec(entry).map_err(|error| error.to_string())?;
-        let line = cipher::encrypt_line(key, &json)?;
-        file.write_all(format!("{line}\n").as_bytes())
-            .map_err(|error| error.to_string())?;
-    }
-    file.flush().map_err(|error| error.to_string())
-}
-
-fn local_date(ms: i64, offset: UtcOffset) -> Date {
+pub(super) fn local_date(ms: i64, offset: UtcOffset) -> Date {
     OffsetDateTime::from_unix_timestamp_nanos(i128::from(ms) * 1_000_000)
         .ok()
         .and_then(|time| time.checked_to_offset(offset))
