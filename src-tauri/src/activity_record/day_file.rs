@@ -58,9 +58,8 @@ pub(super) fn read_entries(path: &Path, key: &[u8; 32]) -> Result<Vec<ActivityEn
 pub(super) fn append_line(path: &Path, line: &str) -> io::Result<()> {
     let mut file = OpenOptions::new()
         .read(true)
-        .write(true)
+        .append(true)
         .create(true)
-        .truncate(false)
         .open(path)?;
     if file.metadata()?.len() > 0 {
         file.seek(SeekFrom::End(-1))?;
