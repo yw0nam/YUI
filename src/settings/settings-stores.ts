@@ -62,6 +62,12 @@ import { createProactiveSettings, localStorageProactiveStorage } from "./cues/pr
 import { createScheduleSettings, localStorageScheduleStorage } from "./cues/schedule-settings";
 import { createUserNameSettings, localStorageUserNameStorage } from "./identity/user-name-settings";
 import { createMoodSwitch } from "./mood/mood-switch";
+import { createDecisionKeySettings } from "./noticing/decision-key-settings";
+import { createNoticingSettings, localStorageNoticingStorage } from "./noticing/noticing-settings";
+import {
+  createSpeakingReasonsSettings,
+  localStorageSpeakingReasonsStorage,
+} from "./noticing/speaking-reasons-settings";
 import {
   createMessageWindowSettings,
   localStorageMessageWindowStorage,
@@ -118,7 +124,7 @@ export const createProactiveGapStore = (
 
 // localStorage-backed settings/state stores. Pure instantiation — no wiring, no renderer,
 // no dispatcher. bootstrap() destructures the bag and owns the wiring (renderer, storage-sync).
-export function createSettingsStores(opts?: { locale?: CueLocale }) {
+export function createSettingsStores(opts?: { locale?: CueLocale; now?: () => number }) {
   const screenshotSettings = createScreenshotSettings({
     storage: localStorageScreenshotStorage(),
   });
@@ -305,6 +311,21 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   const pushToTalkSettings = createPushToTalkSettings({
     storage: localStoragePushToTalkStorage(),
   });
+  // Device-wide noticing switch, its per-provider decision keys and each character's speaking reasons.
+  const decisionKeySettings = createDecisionKeySettings();
+  const noticingSettings = createNoticingSettings({
+    keys: decisionKeySettings,
+    storage: localStorageNoticingStorage(),
+  });
+  const speakingReasonsSettings = createSpeakingReasonsSettings({
+    storage: localStorageSpeakingReasonsStorage(),
+    locale: opts?.locale,
+    now: opts?.now,
+  });
+  // enabled === the one-time noticing question was already asked on this device.
+  const noticingAskedSettings = createFlagSettings(false, {
+    storage: localStorageStore("yui.noticing-asked"),
+  });
 
   return {
     screenshotSettings,
@@ -366,6 +387,10 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     playfulReactionsSettings,
     excludedAppsSettings,
     pushToTalkSettings,
+    noticingSettings,
+    decisionKeySettings,
+    speakingReasonsSettings,
+    noticingAskedSettings,
   };
 }
 
@@ -441,6 +466,10 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   playfulReactionsSettings: "broadcast",
   excludedAppsSettings: "broadcast",
   pushToTalkSettings: "broadcast",
+  noticingSettings: "broadcast",
+  decisionKeySettings: "broadcast",
+  speakingReasonsSettings: "broadcast",
+  noticingAskedSettings: "local",
 };
 
 /** Stores that reload on a remote signal — the `storage` event and a bridge settings-changed alike. */

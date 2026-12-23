@@ -1619,6 +1619,14 @@ const ko: Record<string, string> = {
   "things.pointer_no_hotkey": "입력창 옆 '{name}'에서 시작할 수 있어요.",
   "things.pointer_open": "열기",
   "things.pointer_later": "나중에",
+
+  // noticing and speaking reasons rows
+  "speaking_reasons.label": "말을 거는 이유",
+  "speaks_when_quiet.label": "한동안 조용할 때",
+  "noticing.label": "열어 둔 앱과 창 기억하기",
+  "noticing.paused_label": "기억하기 잠시 멈추기",
+  "noticing.send_conversation_label": "최근 대화도 보내기",
+  "excluded_apps.label": "제외할 앱",
 };
 
 export default ko;

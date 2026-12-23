@@ -79,6 +79,10 @@ describe("createSettingsStores", () => {
       "playfulReactionsSettings",
       "excludedAppsSettings",
       "pushToTalkSettings",
+      "noticingSettings",
+      "decisionKeySettings",
+      "speakingReasonsSettings",
+      "noticingAskedSettings",
     ]);
   });
 
@@ -369,6 +373,28 @@ describe("createSettingsStores", () => {
     expect(broadcastStores).not.toContain(stores.sttSettings);
     expect(broadcastStores).not.toContain(stores.hintSettings);
     expect(broadcastStores).not.toContain(stores.loginQuestionSettings);
+  });
+
+  it("broadcasts noticing, its decision keys and speaking reasons, and keeps the ask flag local", () => {
+    const stores = createSettingsStores();
+
+    expect(broadcastSyncStores(stores)).toContain(stores.noticingSettings);
+    expect(broadcastSyncStores(stores)).toContain(stores.decisionKeySettings);
+    expect(broadcastSyncStores(stores)).toContain(stores.speakingReasonsSettings);
+    expect(broadcastSyncStores(stores)).not.toContain(stores.noticingAskedSettings);
+    expect(reloadSyncStores(stores)).not.toContain(stores.noticingAskedSettings);
+  });
+
+  it("binds speakingReasonsSettings to yui.speaking-reasons, with quiet off and the seed rows", () => {
+    localStorage.clear();
+    const store = createSettingsStores({ locale: "en" }).speakingReasonsSettings;
+    store.setQuiet(true);
+
+    expect(JSON.parse(localStorage.getItem("yui.speaking-reasons") ?? "null")).toMatchObject({
+      quiet: true,
+    });
+    expect(store.get().entries).toHaveLength(5);
+    localStorage.clear();
   });
 
   it("returns stores with the required sync interfaces", () => {

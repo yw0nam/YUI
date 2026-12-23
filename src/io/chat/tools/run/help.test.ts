@@ -170,6 +170,16 @@ describe("helpText", () => {
         comment: "L(active_hours.label) [char, direct]",
       },
       {
+        path: "character.speaking_reasons",
+        type: '{ id: string; label: string; applies: string; skips: string; timing: "now" | "break"; readiness: "low" | "normal" | "high"; enabled: boolean; by?: "agent"; until?: string; once?: true }[]',
+        comment: "L(speaking_reasons.label) [char, direct]",
+      },
+      {
+        path: "character.speaks_when_quiet",
+        type: "boolean",
+        comment: "L(speaks_when_quiet.label) [char, direct]",
+      },
+      {
         path: "character.body",
         type: "string",
         comment: "L(run.body_label) [char, direct]; id from yui.info.read().bodies",
@@ -296,6 +306,26 @@ describe("helpText", () => {
         path: "privacy.thread_turns",
         type: '"off" | "notable" | "every"',
         comment: "L(threadTurns.label) [global, allow]",
+      },
+      {
+        path: "privacy.noticing.enabled",
+        type: "boolean",
+        comment: "L(noticing.label) [global, allow]",
+      },
+      {
+        path: "privacy.noticing.paused",
+        type: "boolean",
+        comment: "L(noticing.paused_label) [global, allow]",
+      },
+      {
+        path: "privacy.noticing.send_conversation",
+        type: "boolean",
+        comment: "L(noticing.send_conversation_label) [global, allow]",
+      },
+      {
+        path: "privacy.excluded_apps",
+        type: "string[]",
+        comment: "L(excluded_apps.label) [global, allow]",
       },
       {
         path: "limits.tier2_max",
@@ -431,7 +461,7 @@ describe("helpText", () => {
     );
   });
 
-  it("declares the yui API and nine rules, under 12,711", () => {
+  it("declares the yui API and nine rules in 13,405 bytes, under 13,410", () => {
     expect(main).toContain("declare const yui:");
     expect(main).not.toContain("declare function help(): string;");
     expect(main).toContain("  waiting: {");
@@ -452,6 +482,6 @@ describe("helpText", () => {
       `9. Before calling a plugin tool, read each name in its skills with help("plugin:<name>"). To add a plugin, read help("plugin:add-plugin") first.`,
     );
     expect(main.match(/^\d\. /gm)).toHaveLength(9);
-    expect(new TextEncoder().encode(main).length).toBeLessThan(12711);
+    expect(new TextEncoder().encode(main).length).toBeLessThan(13410);
   });
 });

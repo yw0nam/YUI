@@ -97,6 +97,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       appearance/                    # The window theme
       backend/                       # What the backend connection uses
       cues/                          # Proactive and schedule cue lists
+      noticing/                      # Noticing under yui.noticing: the switch, the per-provider decision keys, and each character's speaking reasons and quiet switch
       active-hours/                  # Each character's active-hours spans and the card's spans they fall back to
       rest/                          # The Rest record under yui.dnd: a choice and its end, the choices offered at a time, and the state every surface reads
       capture/                       # Screen watching and screenshots

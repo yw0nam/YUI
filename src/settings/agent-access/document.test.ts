@@ -20,6 +20,8 @@ const EXPOSED_PATHS = [
   "bubble.display",
   "character.active_hours",
   "character.reasoning_effort",
+  "character.speaking_reasons",
+  "character.speaks_when_quiet",
   "limits.addressed_chain_max",
   "limits.proactive_gap_ms",
   "limits.tier2_max",
@@ -27,7 +29,11 @@ const EXPOSED_PATHS = [
   "pace.base",
   "pace.rest",
   "performance.idle_throttle",
+  "privacy.excluded_apps",
   "privacy.external_signals",
+  "privacy.noticing.enabled",
+  "privacy.noticing.paused",
+  "privacy.noticing.send_conversation",
   "privacy.screen_display",
   "privacy.screen_requests",
   "privacy.screen_watch.enabled",
@@ -241,6 +247,78 @@ describe("applyPatch", () => {
     expect(stores.bubbleDisplaySettings.get().mode).toBe("voice_only");
     expect(stores.themeSettings.get().theme).toBe("system");
     expect(stores.screenshotSettings.get().enabled).toBe(false);
+  });
+
+  it("exposes the noticing switches as allow rows and leaves the decision model connection out", async () => {
+    const stores = createSettingsStores();
+
+    const result = await applyPatch(stores, {
+      privacy: {
+        noticing: {
+          paused: true,
+          send_conversation: true,
+          provider: "alibaba",
+          address: "https://example.maas.aliyuncs.com",
+          key: "key",
+          accepted: true,
+        },
+        excluded_apps: ["Slack"],
+      },
+    });
+
+    expect(result.allow).toEqual([
+      { path: "privacy.noticing.paused", labelKey: "noticing.paused_label", from: false, to: true },
+      {
+        path: "privacy.noticing.send_conversation",
+        labelKey: "noticing.send_conversation_label",
+        from: false,
+        to: true,
+      },
+      { path: "privacy.excluded_apps", labelKey: "excluded_apps.label", from: [], to: ["Slack"] },
+    ]);
+    expect(result.direct).toEqual({
+      "privacy.noticing.provider": "error: unknown privacy.noticing.provider",
+      "privacy.noticing.address": "error: unknown privacy.noticing.address",
+      "privacy.noticing.key": "error: unknown privacy.noticing.key",
+      "privacy.noticing.accepted": "error: unknown privacy.noticing.accepted",
+    });
+  });
+
+  it("refuses to enable noticing until a key is accepted, then asks for Allow", async () => {
+    const stores = createSettingsStores();
+
+    expect(await applyPatch(stores, { privacy: { noticing: { enabled: true } } })).toEqual({
+      direct: { "privacy.noticing.enabled": "error: invalid privacy.noticing.enabled" },
+      allow: [],
+    });
+
+    stores.noticingSettings.setAccepted("google", true);
+    expect(await applyPatch(stores, { privacy: { noticing: { enabled: true } } })).toEqual({
+      direct: {},
+      allow: [
+        { path: "privacy.noticing.enabled", labelKey: "noticing.label", from: false, to: true },
+      ],
+    });
+    await writeRow(ROWS.find((r) => r.path === "privacy.noticing.enabled")!, stores, true);
+    expect(stores.noticingSettings.get().enabled).toBe(true);
+  });
+
+  it("asks to change the excluded apps list and writes a valid one through its row", async () => {
+    const stores = createSettingsStores();
+    const listed: string[] = ["Slack", "Blender"];
+
+    expect(await applyPatch(stores, { privacy: { excluded_apps: listed } })).toEqual({
+      direct: {},
+      allow: [
+        { path: "privacy.excluded_apps", labelKey: "excluded_apps.label", from: [], to: listed },
+      ],
+    });
+    expect(await applyPatch(stores, { privacy: { excluded_apps: [" Slack "] } })).toEqual({
+      direct: { "privacy.excluded_apps": "error: invalid privacy.excluded_apps" },
+      allow: [],
+    });
+    await writeRow(ROWS.find((r) => r.path === "privacy.excluded_apps")!, stores, listed);
+    expect(stores.excludedAppsSettings.get()).toEqual(listed);
   });
 
   it("answers an empty object at a leaf as invalid", async () => {

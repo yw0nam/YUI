@@ -1,0 +1,133 @@
+// @vitest-environment jsdom
+/** noticing-settings.test.ts — the noticing switch, its per-provider keys, and the one-time question flag. */
+
+import { beforeEach, describe, expect, it } from "vitest";
+import { broadcastSyncStores, createSettingsStores, reloadSyncStores } from "../settings-stores";
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+describe("noticingSettings", () => {
+  it("starts off with Google and refuses to enable until the chosen provider's key is accepted", () => {
+    const { noticingSettings } = createSettingsStores();
+
+    expect(noticingSettings.get()).toEqual({
+      enabled: false,
+      paused: false,
+      sendConversation: false,
+      provider: "google",
+      address: { google: "", alibaba: "" },
+      accepted: { google: false, alibaba: false },
+    });
+
+    noticingSettings.setEnabled(true);
+    expect(noticingSettings.get().enabled).toBe(false);
+    noticingSettings.setAccepted("google", true);
+    noticingSettings.setEnabled(true);
+    expect(noticingSettings.get().enabled).toBe(true);
+  });
+
+  it("clears a provider's accepted key when its key or address changes, and keeps the other provider's", () => {
+    const { noticingSettings, decisionKeySettings } = createSettingsStores();
+
+    noticingSettings.setAccepted("google", true);
+    noticingSettings.setAccepted("alibaba", true);
+    decisionKeySettings.google.setApiKey("google-key");
+    expect(noticingSettings.get().accepted).toEqual({ google: true, alibaba: true });
+
+    noticingSettings.setKey("google", "google-key-2");
+    expect(noticingSettings.get().accepted).toEqual({ google: false, alibaba: true });
+    expect(decisionKeySettings.google.get().apiKey).toBe("google-key-2");
+
+    noticingSettings.setAddress("alibaba", " https://ws-example.ap-southeast-1.maas.aliyuncs.com ");
+    expect(noticingSettings.get().accepted).toEqual({ google: false, alibaba: false });
+    expect(noticingSettings.get().address.alibaba).toBe(
+      "https://ws-example.ap-southeast-1.maas.aliyuncs.com",
+    );
+
+    noticingSettings.setAccepted("alibaba", true);
+    noticingSettings.setAddress("alibaba", "https://ws-example.ap-southeast-1.maas.aliyuncs.com");
+    expect(noticingSettings.get().accepted.alibaba).toBe(true);
+  });
+
+  it("keeps an acceptance when another window reloads in either order", () => {
+    for (const order of [
+      ["noticingSettings", "decisionKeySettings"],
+      ["decisionKeySettings", "noticingSettings"],
+    ] as const) {
+      localStorage.clear();
+      const first = createSettingsStores();
+      const second = createSettingsStores();
+      first.decisionKeySettings.google.setApiKey("google-key");
+      first.noticingSettings.setAccepted("google", true);
+      first.noticingSettings.setEnabled(true);
+      for (const name of order) {
+        if (name === "noticingSettings") second.noticingSettings.reloadFromStorage();
+        else second.decisionKeySettings.reloadFromStorage();
+      }
+      expect(second.noticingSettings.get().accepted.google).toBe(true);
+      expect(second.noticingSettings.get().enabled).toBe(true);
+    }
+  });
+
+  it("keeps fields written by another window when a stale instance writes", () => {
+    const first = createSettingsStores();
+    const second = createSettingsStores();
+
+    first.noticingSettings.setSendConversation(true);
+    second.noticingSettings.setPaused(true);
+    first.noticingSettings.reloadFromStorage();
+
+    expect(first.noticingSettings.get().sendConversation).toBe(true);
+    expect(second.noticingSettings.get().paused).toBe(true);
+  });
+
+  it("keeps the chosen provider, address, conversation switch and pause under yui.noticing", () => {
+    const { noticingSettings } = createSettingsStores();
+
+    noticingSettings.setProvider("alibaba");
+    noticingSettings.setAddress("alibaba", "https://ws-example.ap-southeast-1.maas.aliyuncs.com");
+    noticingSettings.setSendConversation(true);
+    noticingSettings.setPaused(true);
+
+    expect(JSON.parse(localStorage.getItem("yui.noticing") ?? "null")).toEqual({
+      enabled: false,
+      paused: true,
+      sendConversation: true,
+      provider: "alibaba",
+      address: { google: "", alibaba: "https://ws-example.ap-southeast-1.maas.aliyuncs.com" },
+      accepted: { google: false, alibaba: false },
+    });
+  });
+});
+
+describe("decisionKeySettings", () => {
+  it("keeps one key per provider under its own storage key", () => {
+    const { decisionKeySettings } = createSettingsStores();
+
+    decisionKeySettings.google.setApiKey(" google-key ");
+    decisionKeySettings.alibaba.setApiKey("alibaba-key");
+
+    expect(decisionKeySettings.google.get().apiKey).toBe("google-key");
+    expect(decisionKeySettings.alibaba.get().apiKey).toBe("alibaba-key");
+    expect(JSON.parse(localStorage.getItem("yui.decision-key.google") ?? "null")).toEqual({
+      apiKey: "google-key",
+    });
+    expect(JSON.parse(localStorage.getItem("yui.decision-key.alibaba") ?? "null")).toEqual({
+      apiKey: "alibaba-key",
+    });
+  });
+});
+
+describe("noticingAskedSettings", () => {
+  it("starts unset and stays window-local", () => {
+    const stores = createSettingsStores();
+
+    expect(stores.noticingAskedSettings.get()).toEqual({ enabled: false });
+    expect(broadcastSyncStores(stores)).not.toContain(stores.noticingAskedSettings);
+    expect(reloadSyncStores(stores)).not.toContain(stores.noticingAskedSettings);
+    stores.noticingAskedSettings.setEnabled(true);
+    expect(stores.noticingAskedSettings.get()).toEqual({ enabled: true });
+  });
+});

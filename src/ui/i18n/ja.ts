@@ -1641,6 +1641,14 @@ const ja: Record<string, string> = {
   "things.pointer_no_hotkey": "入力欄の横の「{name}」から試せます。",
   "things.pointer_open": "開く",
   "things.pointer_later": "あとで",
+
+  // noticing and speaking reasons rows
+  "speaking_reasons.label": "話しかける理由",
+  "speaks_when_quiet.label": "しばらく静かなとき",
+  "noticing.label": "開いたアプリとウィンドウを覚える",
+  "noticing.paused_label": "覚えるのを一時停止",
+  "noticing.send_conversation_label": "最近の会話も送る",
+  "excluded_apps.label": "除外するアプリ",
 };
 
 export default ja;
