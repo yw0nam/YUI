@@ -60,37 +60,13 @@
 .yui-chip-column > .yui-sigchips:not(:has(> [data-chip-count]:not(.is-capped))) {
   display: none;
 }
-/* The "+N" button of the capped rows, in the signal pill's look; while open it shows them, the column scrolls and it reads Collapse at the end. */
+/* The "+N" button of the capped rows; while open it shows them, the column scrolls and it reads Collapse at the end. */
 .yui-chip-column__fold {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.45rem;
-  box-sizing: border-box;
-  height: var(--yui-sigchip-h);
-  padding: 0 0.66rem;
-  border-radius: var(--yui-radius-pill);
-  background: var(--yui-scrim-strong);
-  border: 1px solid var(--yui-edge);
-  box-shadow: var(--yui-float);
-  color: var(--yui-text-mute);
-  font: inherit;
-  font-size: var(--yui-fs-sub);
-  font-weight: 500;
-  cursor: pointer;
+  color: var(--yui-text-dim);
   pointer-events: auto;
 }
-/* display: flex beats the UA's [hidden] rule. */
-.yui-chip-column__fold[hidden] {
+.yui-chip-column__fold > [hidden] {
   display: none;
-}
-.yui-chip-column__fold:hover {
-  color: var(--yui-text);
-  border-color: var(--yui-edge-strong);
-}
-.yui-chip-column__fold:focus-visible {
-  outline: 2px solid var(--yui-accent);
-  outline-offset: 2px;
 }
 /* Open, the column paints above the Ask card, which follows it in the overlay. */
 .yui-chip-column:has(> .yui-chip-column__fold[aria-expanded="true"]) {
@@ -125,7 +101,9 @@
   position: absolute;
   right: 30px;
   bottom: var(--yui-input-slot-bottom);
-  display: flex; /* Keeps the chip flush with the slot instead of sitting on a text baseline. */
+  display: flex; /* Keeps the chips flush with the slot instead of sitting on a text baseline. */
+  gap: 6px;
+  max-width: calc(100% - 60px);
   pointer-events: none;
 }
 .yui-askchip-slot:has(> .yui-askchip[data-side="left"]) {

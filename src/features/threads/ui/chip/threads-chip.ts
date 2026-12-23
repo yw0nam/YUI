@@ -1,6 +1,6 @@
 /**
  * Threads chip — the pill in main's chip column that counts waiting Threads the user has not picked,
- * and access requests, and opens the Threads window. Pure renderer: the marks, label, and count come from the snapshots;
+ * and access requests, and opens the Threads window. Pure renderer: the label and count come from the snapshots;
  * hidden while nothing waits or the window is open; one wiggle when a Thread or a request starts
  * waiting outside do-not-disturb; a held press folds it with the other chips.
  */
@@ -15,10 +15,7 @@ import { subscribe as subscribeLocale, t } from "../../../../ui/i18n";
 import { createDrawStore } from "../../../../ui/react-root/draw-store";
 import { mountReactRoot } from "../../../../ui/react-root/mount-react-root";
 import { CAPPED } from "../../../../ui/surfaces/chip-column";
-import { threadSource } from "../thread-source";
 import { type ThreadsChipDraw, ThreadsChipView } from "./threads-chip-view";
-
-const MAX_MARKS = 3;
 
 export interface ThreadsChip {
   el: HTMLButtonElement;
@@ -47,9 +44,9 @@ export function createThreadsChip({
 }): ThreadsChip {
   const el = document.createElement("button");
   el.type = "button";
-  el.className = "yui-threadchip";
+  el.className = "yui-floating-chip yui-threadchip";
   el.hidden = true;
-  const draw = createDrawStore<ThreadsChipDraw>({ marks: [], label: "", count: "" });
+  const draw = createDrawStore<ThreadsChipDraw>({ label: "", count: "" });
   const view = mountReactRoot(el, createElement(ThreadsChipView, { store: draw }), {
     name: "threads-chip",
   });
@@ -68,17 +65,8 @@ export function createThreadsChip({
   }
 
   function render(): void {
-    const sources = [...new Set(waiting.map((th) => th.source))].slice(0, MAX_MARKS);
-    const marks = sources.map((source) => {
-      const { name, mark: glyph } = threadSource(source);
-      return { source, glyph, name };
-    });
     const n = waiting.length + keys.request.length;
-    draw.set({
-      marks,
-      label: t("threads.chip_label"),
-      count: String(n),
-    });
+    draw.set({ label: t("threads.chip_label"), count: String(n) });
     el.setAttribute("aria-label", t("threads.chip_aria", { n }));
     el.dataset.chipCount = String(n);
     el.hidden = n === 0 || windowOpen;
