@@ -224,7 +224,7 @@ The duration counts minutes since the last frontmost transition (`env.frontmost.
 
 #### Platform semantics
 
-Platform semantics follow the witness sampler (`docs/reference/witness-log.md`):
+Platform semantics follow the front-window sampler (`docs/reference/activity-record.md#platform-notes`):
 
 - macOS reports the topmost non-YUI, non-system-helper window. Window titles require the Screen Recording permission. Without that permission, the line gives the app only.
 - Windows reports the focused window, excluding YUI itself and shell chrome. `app` is the process base name.

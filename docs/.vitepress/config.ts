@@ -83,6 +83,7 @@ const BACKEND_CONTRACT: DocGroup = {
     { text: 'WebSocket transport', link: '/reference/websocket-transport' },
     { text: 'Signals Ingress', link: '/reference/signals-ingress' },
     { text: 'Threads', link: '/reference/threads' },
+    { text: 'Noticing', link: '/reference/noticing' },
   ],
 }
 
@@ -90,7 +91,7 @@ const DIAGNOSTICS: DocGroup = {
   text: 'Diagnostics',
   items: [
     { text: 'Logging', link: '/reference/logging' },
-    { text: 'Witness Log', link: '/reference/witness-log' },
+    { text: 'Activity Record', link: '/reference/activity-record' },
   ],
 }
 
