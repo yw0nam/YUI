@@ -11,6 +11,7 @@ import { renameCharacter } from "../../../../settings/preset/character-rename";
 import type { PhotoCrop } from "../../../../settings/preset/photo-crop";
 import { DEFAULT_PRESET_ID } from "../../../../settings/preset/preset-keys";
 import { type PresetRegistry, RESERVED_NAMES } from "../../../../settings/preset/preset-registry";
+import { Button } from "../../../../ui/controls/button/button";
 import { t } from "../../../../ui/i18n";
 import { editablePresetName, presetDisplayName } from "../../../../ui/preset-display-name";
 import { COPY_GLYPH, PHOTO_GLYPH, PLUS_GLYPH, REMOVE_GLYPH, RENAME_GLYPH } from "../glyphs";
@@ -82,10 +83,14 @@ export function PresetManage(p: PresetManageProps) {
   const [urlText, setUrlText] = useState<Record<string, string>>({});
   // The control to focus after the next commit, so keyboard users stay where they acted.
   const focusSel = useRef<string | null>(null);
+  const confirmCancel = useRef<HTMLButtonElement>(null);
+  const addBtn = useRef<HTMLButtonElement>(null);
 
   useLayoutEffect(() => {
     if (!focusSel.current) return;
-    root.current?.querySelector<HTMLElement>(focusSel.current)?.focus();
+    if (focusSel.current === "confirm-cancel") confirmCancel.current?.focus();
+    else if (focusSel.current === "add") addBtn.current?.focus();
+    else root.current?.querySelector<HTMLElement>(focusSel.current)?.focus();
     focusSel.current = null;
   });
 
@@ -184,7 +189,7 @@ export function PresetManage(p: PresetManageProps) {
               onClick={() => {
                 setConfirmId(entry.id);
                 setRenamingId(null);
-                focusSel.current = ".yui-preset-row__confirm .yui-pill:not(.yui-pill--go)";
+                focusSel.current = "confirm-cancel";
               }}
             >
               {REMOVE_GLYPH}
@@ -276,12 +281,12 @@ export function PresetManage(p: PresetManageProps) {
       >
         <span className="yui-confirm__q">{t("preset.confirm_q", { name })}</span>
         <span className="yui-confirm__btns">
-          <button className="yui-pill" type="button" onClick={() => setConfirmId(null)}>
+          <Button ref={confirmCancel} size="sm" onClick={() => setConfirmId(null)}>
             {t("preset.confirm_cancel")}
-          </button>
-          <button
-            className="yui-pill yui-pill--go"
-            type="button"
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
             onClick={() => {
               setConfirmId(null);
               if (registry.remove(entry.id)) {
@@ -290,11 +295,11 @@ export function PresetManage(p: PresetManageProps) {
                 );
                 log.info("preset_remove", { preset: entry.id });
               }
-              focusSel.current = ".yui-add-btn";
+              focusSel.current = "add";
             }}
           >
             {t("preset.confirm_go")}
-          </button>
+          </Button>
         </span>
       </div>
     );
@@ -305,7 +310,7 @@ export function PresetManage(p: PresetManageProps) {
     const done = (): void => {
       setNaming(false);
       setDraft("");
-      focusSel.current = ".yui-add-btn";
+      focusSel.current = "add";
     };
     function onKeyDown(e: KeyboardEvent<HTMLInputElement>): void {
       if (e.key !== "Enter" && e.key !== "Escape") return;
@@ -368,9 +373,9 @@ export function PresetManage(p: PresetManageProps) {
           newField()
         ) : (
           <div className="yui-row yui-row--action">
-            <button
-              className="yui-add-btn"
-              type="button"
+            <Button
+              ref={addBtn}
+              size="sm"
               onClick={() => {
                 setNaming(true);
                 setRenamingId(null);
@@ -380,7 +385,7 @@ export function PresetManage(p: PresetManageProps) {
             >
               {PLUS_GLYPH}
               {t("preset.new")}
-            </button>
+            </Button>
           </div>
         )}
       </div>

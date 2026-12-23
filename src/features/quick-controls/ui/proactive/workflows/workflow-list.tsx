@@ -7,6 +7,7 @@ import {
   isValidWorkflowUrl,
   type WorkflowEntry,
 } from "../../../../../settings/backend/workflow-settings";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Row } from "../../../../../ui/controls/row/row";
 import { Glyph } from "../../../../../ui/glyph/glyph";
 import { BOLD_ICON_ATTRS, CROSS_PATHS } from "../../../../../ui/glyph/glyph-markup";
@@ -141,8 +142,9 @@ export function WorkflowList({
           <Fragment key={entry.id}>
             <div className={flash[entry.id] ? `yui-wf yui-wf--fired-${flash[entry.id]}` : "yui-wf"}>
               <span className="yui-wf__name">{entry.label}</span>
-              <button
-                type="button"
+              <Button
+                variant="quiet"
+                iconOnly
                 className="yui-wf__fire"
                 aria-label={t("workflows.fire_aria", { name: entry.label })}
                 onClick={() => fire(entry)}
@@ -154,9 +156,10 @@ export function WorkflowList({
                 ) : (
                   <PlayGlyph />
                 )}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="quiet"
+                iconOnly
                 className="yui-wf__delete"
                 hidden={confirming === entry.id}
                 aria-label={t("workflows.delete_aria", { name: entry.label })}
@@ -167,29 +170,24 @@ export function WorkflowList({
                 onClick={() => setConfirming(entry.id)}
               >
                 <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
-              </button>
+              </Button>
             </div>
             {confirming === entry.id ? (
               <div className="yui-confirm">
                 <span className="yui-confirm__q">{t("cue.confirm_q")}</span>
-                <button
-                  type="button"
-                  className="yui-pill yui-pill--go"
+                <Button
+                  variant="danger"
+                  size="sm"
                   onClick={() => {
                     setConfirming(null);
                     store.removeWorkflow(entry.id);
                   }}
                 >
                   {t("cue.confirm_go")}
-                </button>
-                <button
-                  type="button"
-                  className="yui-pill"
-                  ref={cancelRef}
-                  onClick={() => setConfirming(null)}
-                >
+                </Button>
+                <Button size="sm" ref={cancelRef} onClick={() => setConfirming(null)}>
                   {t("cue.confirm_cancel")}
-                </button>
+                </Button>
               </div>
             ) : null}
           </Fragment>
@@ -229,31 +227,21 @@ export function WorkflowList({
             <p className="yui-input-row__error">{t("workflows.url_error")}</p>
           </Row>
           <div className="yui-row yui-row--action">
-            <button
-              type="button"
-              className="yui-add-btn yui-wf-add-btn"
-              disabled={!valid}
-              onClick={add}
-            >
+            <Button size="sm" disabled={!valid} onClick={add}>
               {PLUS_GLYPH}
               {t("workflows.add")}
-            </button>
-            <button type="button" className="yui-link-btn" onClick={closeForm}>
+            </Button>
+            <Button variant="link" onClick={closeForm}>
               {t("cue.confirm_cancel")}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
         <div className="yui-row yui-row--action">
-          <button
-            type="button"
-            className="yui-add-btn yui-wf-add-btn"
-            ref={addRef}
-            onClick={() => setFormOpen(true)}
-          >
+          <Button size="sm" ref={addRef} onClick={() => setFormOpen(true)}>
             {PLUS_GLYPH}
             {t("workflows.add_row")}
-          </button>
+          </Button>
         </div>
       )}
     </>

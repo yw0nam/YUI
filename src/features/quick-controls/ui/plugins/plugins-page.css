@@ -80,11 +80,8 @@
   overflow-wrap: anywhere;
 }
 
-.yui-plg-err .yui-link-btn {
+.yui-plg-err [data-variant="link"] {
   margin-left: auto;
-  color: var(--yui-danger);
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 /* The warning glyph's host keeps its svg the line's own flex child. */
@@ -230,7 +227,7 @@
   transition: transform var(--yui-dur-fast) var(--yui-ease);
 }
 
-.yui-link-btn .yui-plg-chev {
+[data-variant="link"] .yui-plg-chev {
   margin-right: 0.1rem;
   vertical-align: -0.15rem;
 }
@@ -281,7 +278,7 @@
   min-width: 0;
 }
 
-.yui-plg-acts > .yui-link-btn:first-child {
+.yui-plg-acts > [data-variant="link"]:first-child {
   margin-left: -0.25rem;
 }
 
@@ -328,11 +325,6 @@
   font-size: var(--yui-fs-sub);
   line-height: 1.45;
   color: var(--yui-text-dim);
-}
-
-.yui-plg-reap .yui-pill:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 /* Consent: opens inside the plugin's group, under its switch row */

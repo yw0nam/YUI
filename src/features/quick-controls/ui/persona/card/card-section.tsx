@@ -20,6 +20,7 @@ import type { createAgentSettings } from "../../../../../settings/backend/agent-
 import { renameCharacter } from "../../../../../settings/preset/character-rename";
 import type { PresetRegistry } from "../../../../../settings/preset/preset-registry";
 import { Face } from "../../../../../ui/avatar/face";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Disclosure } from "../../../../../ui/controls/disclosure";
 import { Row } from "../../../../../ui/controls/row/row";
 import { Tip } from "../../../../../ui/controls/tooltip";
@@ -216,9 +217,9 @@ export function CardSection({
         <span className="yui-sec__state" hidden={!open || own}>
           {t("card.default_state", { language: LOCALE_DISPLAY_NAMES[getLocale()] })}
         </span>
-        <button className="yui-reset" type="button" hidden={!open || !own} onClick={resetCard}>
+        <Button variant="link" hidden={!open || !own} onClick={resetCard}>
           {t("card.reset")}
-        </button>
+        </Button>
       </SectionHead>
       <div className="yui-group yui-group--switch">
         <StoreSwitchRow
@@ -287,15 +288,15 @@ export function CardSection({
                 <label className="yui-input-row__label" htmlFor={`yui-card-greeting-${i}`}>
                   {t("card.greeting_n", { n: i + 2 })}
                 </label>
-                <button
-                  className="yui-link-btn yui-card-greeting__remove"
-                  type="button"
+                <Button
+                  variant="link"
+                  className="yui-card-greeting__remove"
                   data-index={i}
                   disabled={webSocket}
                   onClick={() => removeGreeting(i)}
                 >
                   {t("card.greeting_remove")}
-                </button>
+                </Button>
               </div>
               <textarea
                 ref={(el) => {
@@ -313,15 +314,10 @@ export function CardSection({
             </div>
           ))}
           <div className="yui-row yui-row--action yui-card-add-row">
-            <button
-              className="yui-add-btn yui-card-add"
-              type="button"
-              disabled={webSocket}
-              onClick={addGreeting}
-            >
+            <Button size="sm" className="yui-card-add" disabled={webSocket} onClick={addGreeting}>
               {PLUS_GLYPH}
               {t("card.greeting_add")}
-            </button>
+            </Button>
           </div>
         </div>
         <Disclosure label={t("card.advanced")}>

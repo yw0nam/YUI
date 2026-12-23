@@ -143,8 +143,3 @@
   gap: 0.5rem;
   margin-top: 1.25rem;
 }
-
-.yui-photo-dialog .yui-pill:disabled {
-  opacity: 0.5;
-  cursor: default;
-}

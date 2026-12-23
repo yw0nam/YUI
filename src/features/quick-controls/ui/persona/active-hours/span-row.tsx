@@ -8,6 +8,7 @@ import {
   type Span,
   wrapsMidnight,
 } from "../../../../../settings/active-hours/spans";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Select } from "../../../../../ui/controls/select";
 import { Glyph } from "../../../../../ui/glyph/glyph";
 import { BOLD_ICON_ATTRS, CROSS_PATHS } from "../../../../../ui/glyph/glyph-markup";
@@ -59,14 +60,15 @@ export function SpanRow({
         items={PACES.map((p) => ({ value: p, label: t(`active_hours.pace_${p}`) }))}
         onValueChange={onPace}
       />
-      <button
-        type="button"
+      <Button
+        variant="quiet"
+        iconOnly
         className="yui-cue__delete"
         aria-label={t("active_hours.remove_aria")}
         onClick={() => row.current && onRemove(row.current)}
       >
         <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
-      </button>
+      </Button>
     </div>
   );
 }
