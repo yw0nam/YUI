@@ -592,7 +592,10 @@ describe("createQuickControls — message-window row", () => {
     );
     expect(sw.disabled).toBe(true);
 
-    const link = row.querySelector<HTMLButtonElement>(".yui-btn")!;
+    const link = within(row).getByRole<HTMLButtonElement>("button", {
+      name: "Together › Unified chat",
+      hidden: true,
+    });
     act(() => link.click());
     expect(qc.selectedTab()).toBe("together");
     qc.dispose();
