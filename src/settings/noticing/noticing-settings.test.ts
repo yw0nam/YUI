@@ -36,7 +36,11 @@ describe("noticingSettings", () => {
     noticingSettings.setAccepted("google", true);
     noticingSettings.setAccepted("alibaba", true);
     decisionKeySettings.google.setApiKey("google-key");
+    expect(noticingSettings.get().accepted).toEqual({ google: true, alibaba: true });
+
+    noticingSettings.setKey("google", "google-key-2");
     expect(noticingSettings.get().accepted).toEqual({ google: false, alibaba: true });
+    expect(decisionKeySettings.google.get().apiKey).toBe("google-key-2");
 
     noticingSettings.setAddress("alibaba", " https://ws-example.ap-southeast-1.maas.aliyuncs.com ");
     expect(noticingSettings.get().accepted).toEqual({ google: false, alibaba: false });
@@ -47,6 +51,38 @@ describe("noticingSettings", () => {
     noticingSettings.setAccepted("alibaba", true);
     noticingSettings.setAddress("alibaba", "https://ws-example.ap-southeast-1.maas.aliyuncs.com");
     expect(noticingSettings.get().accepted.alibaba).toBe(true);
+  });
+
+  it("keeps an acceptance when another window reloads in either order", () => {
+    for (const order of [
+      ["noticingSettings", "decisionKeySettings"],
+      ["decisionKeySettings", "noticingSettings"],
+    ] as const) {
+      localStorage.clear();
+      const first = createSettingsStores();
+      const second = createSettingsStores();
+      first.decisionKeySettings.google.setApiKey("google-key");
+      first.noticingSettings.setAccepted("google", true);
+      first.noticingSettings.setEnabled(true);
+      for (const name of order) {
+        if (name === "noticingSettings") second.noticingSettings.reloadFromStorage();
+        else second.decisionKeySettings.reloadFromStorage();
+      }
+      expect(second.noticingSettings.get().accepted.google).toBe(true);
+      expect(second.noticingSettings.get().enabled).toBe(true);
+    }
+  });
+
+  it("keeps fields written by another window when a stale instance writes", () => {
+    const first = createSettingsStores();
+    const second = createSettingsStores();
+
+    first.noticingSettings.setSendConversation(true);
+    second.noticingSettings.setPaused(true);
+    first.noticingSettings.reloadFromStorage();
+
+    expect(first.noticingSettings.get().sendConversation).toBe(true);
+    expect(second.noticingSettings.get().paused).toBe(true);
   });
 
   it("keeps the chosen provider, address, conversation switch and pause under yui.noticing", () => {

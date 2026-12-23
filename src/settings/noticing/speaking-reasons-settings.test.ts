@@ -1,8 +1,13 @@
+// @vitest-environment jsdom
 /** speaking-reasons-settings.test.ts — each character's speaking reasons: seeds, locale sync, expiry, the agent's whole-list write and the quiet switch. */
 
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { applyPatch, readDocument } from "../agent-access/document";
 import { createSettingsStores } from "../settings-stores";
+
+beforeEach(() => {
+  localStorage.clear();
+});
 
 interface Row {
   id: string;
@@ -93,7 +98,7 @@ const SEED_KO = [
   {
     id: "chat",
     label: "말 걸 거리",
-    applies: "같은 게임을 또 켰거나, 유이가 좋아하는 것이 화면에 있을 때",
+    applies: "같은 게임을 또 켰거나, 좋아하는 것이 화면에 있을 때",
     skips: "일하고 있을 때",
   },
 ];
@@ -115,7 +120,7 @@ const SEED_JA = [
     id: "missed",
     label: "見落としているとき",
     applies: "今見ている作業につながる未読のメッセージがあるとき",
-    skips: "集中が動いているとき",
+    skips: "集中しているとき",
   },
   {
     id: "late",
@@ -126,8 +131,8 @@ const SEED_JA = [
   {
     id: "chat",
     label: "話したいことがあるとき",
-    applies: "同じゲームをもう一度開いたとき、YUIの好きなものが画面にあるとき",
-    skips: "作業中",
+    applies: "同じゲームをもう一度開いたとき、好きなものが画面にあるとき",
+    skips: "作業しているとき",
   },
 ];
 
@@ -140,12 +145,47 @@ describe("speakingReasonsSettings", () => {
     expect(en).toBeDefined();
 
     expect(en.get()).toEqual({ quiet: false, entries: SEED_EN });
+    localStorage.clear();
     expect(
       textOf(createSettingsStores({ locale: "ko" }).speakingReasonsSettings.get().entries),
     ).toEqual(SEED_KO);
+    localStorage.clear();
     expect(
       textOf(createSettingsStores({ locale: "ja" }).speakingReasonsSettings.get().entries),
     ).toEqual(SEED_JA);
+  });
+
+  it("keeps fields written by another window when a stale instance writes", () => {
+    const first = createSettingsStores({ locale: "en" });
+    const second = createSettingsStores({ locale: "en" });
+
+    first.speakingReasonsSettings.setQuiet(true);
+    second.speakingReasonsSettings.updateReason("again", { label: "Changed elsewhere" });
+    const fresh = createSettingsStores({ locale: "en" });
+
+    expect(fresh.speakingReasonsSettings.get().quiet).toBe(true);
+    expect(fresh.speakingReasonsSettings.get().entries.find((r) => r.id === "again")?.label).toBe(
+      "Changed elsewhere",
+    );
+  });
+
+  it("returns live rows without writing them and drops dead rows on the next write", () => {
+    let now = new Date(2026, 11, 27, 12).getTime();
+    const reasons = createSettingsStores({ locale: "en", now: () => now }).speakingReasonsSettings;
+    reasons.updateReason("again", { until: "2026-12-27" });
+    now = new Date(2026, 11, 28, 0, 1).getTime();
+    const stored = () =>
+      JSON.parse(localStorage.getItem("yui.speaking-reasons") ?? "null") as {
+        entries: { id: string }[];
+      };
+
+    expect(reasons.current().entries.map((r) => r.id)).not.toContain("again");
+    expect(stored().entries.map((r) => r.id)).toContain("again");
+    expect(reasons.get().entries.map((r) => r.id)).not.toContain("again");
+    expect(stored().entries.map((r) => r.id)).toContain("again");
+
+    reasons.setQuiet(true);
+    expect(stored().entries.map((r) => r.id)).not.toContain("again");
   });
 
   it("switches untouched seed text to the new locale and keeps an edited row", () => {
@@ -174,7 +214,7 @@ describe("speakingReasonsSettings", () => {
     expect(reasons.get().entries.map((r) => r.id)).not.toContain("stuck");
   });
 
-  it("takes the whole list from the agent, marking added and changed rows and removing omitted ones", async () => {
+  it("takes the whole list from the agent, keeping the store's by on unchanged rows, marking added and changed rows and removing omitted ones", async () => {
     const stores = createSettingsStores({ locale: "en" });
     const character = readDocument(stores).character as { speaking_reasons: Row[] };
     expect(character.speaking_reasons).toEqual(expect.any(Array));
@@ -192,7 +232,7 @@ describe("speakingReasonsSettings", () => {
       once: true,
     };
     const next: Row[] = [
-      seeds.find((r) => r.id === "again")!,
+      { ...seeds.find((r) => r.id === "again")!, by: "agent" },
       { ...seeds.find((r) => r.id === "stuck")!, label: "Stuck on the same error" },
       seeds.find((r) => r.id === "late")!,
       added,
@@ -259,6 +299,60 @@ describe("speakingReasonsSettings", () => {
         })
       ).direct,
     ).toEqual({ "character.speaking_reasons": "error: invalid character.speaking_reasons" });
+  });
+
+  it("refuses rows past the caps, enabled rows without a label and applies, the z_none id and a past until", async () => {
+    const base: Row = {
+      id: "r1",
+      label: "Reason",
+      applies: "It applies.",
+      skips: "It skips.",
+      timing: "now",
+      readiness: "normal",
+      enabled: true,
+    };
+    const stores = createSettingsStores({ locale: "en" });
+    const write = (storesToUse: ReturnType<typeof createSettingsStores>, row: Row) =>
+      applyPatch(storesToUse, { character: { speaking_reasons: [row] } });
+
+    for (const row of [
+      { ...base, id: "a".repeat(65) },
+      { ...base, label: "a".repeat(81) },
+      { ...base, applies: "a".repeat(501) },
+      { ...base, skips: "a".repeat(501) },
+      { ...base, label: "  " },
+      { ...base, applies: "  " },
+      { ...base, id: "z_none" },
+    ]) {
+      expect((await write(stores, row)).direct).toEqual({
+        "character.speaking_reasons": "error: invalid character.speaking_reasons",
+      });
+    }
+    expect(
+      (
+        await write(stores, {
+          ...base,
+          id: "a".repeat(64),
+          label: "a".repeat(80),
+          applies: "a".repeat(500),
+          skips: "a".repeat(500),
+        })
+      ).direct,
+    ).toEqual({ "character.speaking_reasons": "ok" });
+    expect(
+      (await write(stores, { ...base, enabled: false, label: "", applies: "" })).direct,
+    ).toEqual({ "character.speaking_reasons": "ok" });
+
+    const dated = createSettingsStores({
+      locale: "en",
+      now: () => new Date(2026, 11, 27, 12).getTime(),
+    });
+    expect((await write(dated, { ...base, until: "2026-12-26" })).direct).toEqual({
+      "character.speaking_reasons": "error: invalid character.speaking_reasons",
+    });
+    expect((await write(dated, { ...base, until: "2026-12-27" })).direct).toEqual({
+      "character.speaking_reasons": "ok",
+    });
   });
 
   it("reads and writes the quiet switch beside the rows", async () => {

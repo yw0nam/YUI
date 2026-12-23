@@ -75,6 +75,43 @@ it.each([
   expect(changeLine(change)).toBe(`Attach screenshot (a → ${text})`);
 });
 
+it("prints arrays as items joined by a comma, an empty list as none, and reasons as labels only", () => {
+  const reason = (id: string, label: string) => ({
+    id,
+    label,
+    applies: "It applies.",
+    skips: "It skips.",
+    timing: "now",
+    readiness: "normal",
+    enabled: true,
+  });
+
+  expect(
+    changeLine({
+      path: "privacy.excluded_apps",
+      labelKey: "excluded_apps.label",
+      from: [],
+      to: ["Slack", "Blender"],
+    }),
+  ).toBe("Excluded apps (None → Slack, Blender)");
+  expect(
+    changeLine({
+      path: "privacy.excluded_apps",
+      labelKey: "excluded_apps.label",
+      from: ["Slack", "Blender"],
+      to: [],
+    }),
+  ).toBe("Excluded apps (Slack, Blender → None)");
+  expect(
+    changeLine({
+      path: "character.speaking_reasons",
+      labelKey: "speaking_reasons.label",
+      from: [reason("stuck", "Stuck"), reason("again", "Looking\nfor it again")],
+      to: [reason("late", "Overdoing it")],
+    }),
+  ).toBe("Reasons to speak up (Stuck, Looking for it again → Overdoing it)");
+});
+
 it("prints each duration row in the unit its settings window row uses", () => {
   const unitOf = (path: string) => ROWS.find((row) => row.path === path)?.unit;
   const drift = SCREEN_KNOB_FIELDS.filter((field) => {
