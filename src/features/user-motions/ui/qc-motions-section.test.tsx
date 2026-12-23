@@ -367,6 +367,50 @@ describe("createMotionsSection", () => {
     expect(order).toEqual(["file:c1", "store"]);
   });
 
+  it("keeps focus on the delete button as it turns from an icon to the text confirm and back", () => {
+    vi.useFakeTimers();
+    try {
+      const { host } = mountSection({
+        clips: [{ clipId: "c1", motionId: "wave_hi", file: "/data/motions/c1.vrma" }],
+      });
+      const delBtn = within(host).getByRole<HTMLButtonElement>("button", {
+        name: "Delete wave_hi",
+      });
+      delBtn.focus();
+      expect(document.activeElement).toBe(delBtn);
+
+      act(() => {
+        fireEvent.click(delBtn);
+      });
+      const confirmBtn = within(host).getByRole<HTMLButtonElement>("button", {
+        name: "Delete? wave_hi",
+      });
+      expect(confirmBtn).not.toBe(delBtn);
+      expect(document.activeElement).toBe(confirmBtn);
+
+      act(() => {
+        vi.advanceTimersByTime(4000);
+      });
+      const restored = within(host).getByRole<HTMLButtonElement>("button", {
+        name: "Delete wave_hi",
+      });
+      expect(restored).toBe(confirmBtn);
+      expect(document.activeElement).toBe(restored);
+
+      act(() => {
+        fireEvent.click(restored);
+      });
+      act(() => {
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      });
+      expect(
+        within(host).getByRole<HTMLButtonElement>("button", { name: "Delete wave_hi" }),
+      ).toBe(confirmBtn);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("changes a one-clip place via Change, updates the group changed count, and plays the active clip", async () => {
     const { host, motionSettings, previews } = mountSection({
       clips: [{ clipId: "c1", motionId: "wave_hi", file: "/data/motions/c1.vrma" }],
