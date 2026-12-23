@@ -10,7 +10,6 @@
 .yui-spk__rename,
 .yui-spk__remove {
   opacity: 0;
-  transition: opacity var(--yui-dur-fast) var(--yui-ease);
 }
 
 /* The asset buttons sit directly in their flex row; the preset row wraps its buttons in .yui-preset-row__acts. */

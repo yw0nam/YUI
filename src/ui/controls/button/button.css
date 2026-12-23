@@ -25,6 +25,7 @@
       background-color var(--yui-dur-fast) var(--yui-ease),
       border-color var(--yui-dur-fast) var(--yui-ease),
       color var(--yui-dur-fast) var(--yui-ease),
+      opacity var(--yui-dur-fast) var(--yui-ease),
       transform var(--yui-dur-fast) var(--yui-ease);
   }
 

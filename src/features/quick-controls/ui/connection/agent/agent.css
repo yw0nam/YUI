@@ -8,8 +8,6 @@
 
 .yui-agent__actions .yui-btn {
   min-width: 6.25rem;
-  justify-content: center;
-  text-align: center;
 }
 
 .yui-agent__actions .is-copied {

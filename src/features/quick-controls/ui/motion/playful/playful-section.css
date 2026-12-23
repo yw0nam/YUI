@@ -44,6 +44,11 @@
   color: var(--yui-text);
 }
 
+.yui-excluded-apps__chip:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: 2px;
+}
+
 .yui-excluded-apps__chip:disabled {
   color: var(--yui-text-mute);
   cursor: default;

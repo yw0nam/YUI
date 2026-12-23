@@ -49,7 +49,7 @@ function Foot({
       <Button size="sm" onClick={() => state.off(id)}>
         {t("plugins.turn_off")}
       </Button>
-      <Button variant="primary" size="sm" onClick={() => state.cancel(id)}>
+      <Button variant="outline" size="sm" onClick={() => state.cancel(id)}>
         {t(okKey)}
       </Button>
     </div>

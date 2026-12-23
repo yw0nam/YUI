@@ -8,6 +8,7 @@
      Links the real stylesheets; mock-only staging (desktop backdrop, toolbar, character silhouette, storyboard caption) and proposed multi-question stepper CSS live in <style>. -->
 <link rel="stylesheet" href="../../src/ui/tokens.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/window/ask-window.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
 <link rel="stylesheet" href="../../src/ui/controls/answer-area/answer-area.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/card/ask-card.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/chip/ask-chip.css">
@@ -616,7 +617,7 @@ body {
 
                   <div class="yui-answer__composer" id="q-composer">
                     <textarea id="q-text" rows="1" placeholder="Write another answer…"></textarea>
-                    <button type="button" class="yui-answer__send" id="q-send">Send</button>
+                    <button type="button" class="yui-btn yui-answer__send" data-variant="primary" id="q-send">Send</button>
                   </div>
 
                   <div class="yui-ask-send-meta">

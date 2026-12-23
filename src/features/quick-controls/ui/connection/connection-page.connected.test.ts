@@ -259,11 +259,7 @@ describe("createConnectionPage — connected", () => {
         labels: ["127.0.0.1:9100", "The backend's side is from 9.9.8. This app is 9.9.9."],
         subs: ["127.0.0.1:9100", "Install its side from YUI 9.9.9."],
       });
-      expect(
-        within(s.el.querySelector<HTMLElement>(".yui-connected__group")!).queryByRole("button", {
-          name: "Copy prompt",
-        }),
-      ).toBeNull();
+      expect(s.text(".yui-connected__group button")).toEqual(["Change"]);
     });
 
     it("goes away when the connection is no longer WebSocket, whatever the WebSocket state holds", () => {

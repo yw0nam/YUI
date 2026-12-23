@@ -41,7 +41,7 @@ export function AskPager({ frames, at, onGo }: AskPagerProps) {
             variant="quiet"
             size="sm"
             iconOnly
-            className={clsx("yui-ask-window__arrow", low && "is-alert") || undefined}
+            className={clsx("yui-ask-window__arrow", low && "is-alert")}
             data-go={dir}
             disabled={dir === "prev" ? at <= 0 : at >= frames.length - 1}
             aria-label={t(low ? `ask_window.${dir}_low` : `ask_window.${dir}`)}

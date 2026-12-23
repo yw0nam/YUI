@@ -19,11 +19,6 @@
   white-space: nowrap;
 }
 
-.yui-wf__fire,
-.yui-wf__delete {
-  flex: 0 0 auto;
-}
-
 .yui-wf__fire:hover {
   background: var(--yui-accent-faint);
   color: var(--yui-accent-ink);
@@ -41,7 +36,6 @@
 
 .yui-wf__delete {
   opacity: 0;
-  transition: opacity var(--yui-dur-fast) var(--yui-ease);
 }
 
 .yui-wf:hover .yui-wf__delete,
@@ -49,8 +43,7 @@
   opacity: 0.65;
 }
 
-.yui-wf__delete:hover,
-.yui-wf__delete:focus-visible {
+.yui-wf .yui-wf__delete:is(:hover, :focus-visible) {
   opacity: 1;
 }
 

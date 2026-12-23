@@ -41,7 +41,7 @@
 }
 
 /* The shared answer area defines no focus ring, and the Threads window's reaches only .yui-threads. */
-.yui-ask-card .yui-answer__choices button:focus-visible {
+.yui-ask-card :is(.yui-answer__choices button, .yui-ask-qdot):focus-visible {
   outline: 2px solid var(--yui-accent);
 }
 

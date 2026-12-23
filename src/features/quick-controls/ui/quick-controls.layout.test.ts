@@ -167,7 +167,7 @@ describe("createQuickControls — settings layout", () => {
         ".yui-threadturns-seg",
         "#yui-agent-port",
         "#yui-ingress-url",
-        ".yui-wf-empty",
+        ".yui-wf-empty + .yui-row--action > .yui-btn",
         "#yui-pacer-gap",
         "#yui-presence",
         "#yui-rate-tier2",

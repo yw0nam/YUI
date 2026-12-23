@@ -156,9 +156,7 @@
 
 /* Delete button — shown on hover only. */
 .yui-cue__delete {
-  flex: 0 0 auto;
   opacity: 0;
-  transition: opacity var(--yui-dur-fast) var(--yui-ease);
 }
 
 .yui-cue:hover .yui-cue__delete,

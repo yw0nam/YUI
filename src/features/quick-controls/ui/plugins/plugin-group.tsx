@@ -195,7 +195,8 @@ export function PluginGroup({ plugin, state }: { plugin: PluginHostPlugin; state
               </Button>
               {updateOrPath}
               <Button
-                variant="link"
+                variant="quiet"
+                size="sm"
                 className="yui-plg-acts__end"
                 disabled={busy}
                 onClick={() => state.remove(plugin.id)}

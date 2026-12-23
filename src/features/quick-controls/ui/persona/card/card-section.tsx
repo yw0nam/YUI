@@ -289,7 +289,8 @@ export function CardSection({
                   {t("card.greeting_n", { n: i + 2 })}
                 </label>
                 <Button
-                  variant="link"
+                  variant="quiet"
+                  size="sm"
                   className="yui-card-greeting__remove"
                   data-index={i}
                   disabled={webSocket}

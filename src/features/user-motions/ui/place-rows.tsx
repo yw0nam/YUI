@@ -232,7 +232,8 @@ export function VariantGroupBlock({
                   </Tip>
                   {member.source === "custom" && (
                     <Button
-                      variant="link"
+                      variant="quiet"
+                      size="sm"
                       aria-label={t("motions.remove_from_group_aria", {
                         clip: label,
                         group: title,
