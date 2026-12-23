@@ -295,6 +295,21 @@ describe("What she notices — remembering", () => {
     expect(before - activity.deletedSince[0]!).toBeLessThanOrEqual(3_600_000);
   });
 
+  it("keeps one live region mounted while it deletes and for its result", async () => {
+    const { noticing } = await openPage({ stores: running });
+    const { el, click } = noticing();
+    const status = within(el)
+      .getByText("Forgets the apps and window titles of the past 60 minutes.")
+      .closest('[role="status"]');
+    expect(status).not.toBeNull();
+
+    await click("button", "Delete the last hour");
+    expect(status!.isConnected).toBe(true);
+    await click("button", "Delete");
+    expect(status!.isConnected).toBe(true);
+    expect(status!.textContent).toBe("The last hour is deleted.");
+  });
+
   it("keeps Cancel disabled while the delete runs", async () => {
     let release!: () => void;
     const gate = new Promise<void>((resolve) => {
