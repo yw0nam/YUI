@@ -184,8 +184,7 @@ describe("createThingsPopover", () => {
       );
     expect(icons()).toEqual(["focus", "sun", "bell"]);
 
-    const focusRow = within(form).queryByRole("menuitem", { name: /Focus together/ });
-    if (focusRow) fireEvent.click(focusRow, { detail: 1 });
+    fireEvent.click(within(form).getByRole("menuitem", { name: /Focus together/ }), { detail: 1 });
     expect(icons()).toEqual([null, "focus", "focus"]);
     expect(form.querySelector(".yui-things-pop__row svg:not([data-icon])")).not.toBeNull();
   });
