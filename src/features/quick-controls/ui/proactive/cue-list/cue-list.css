@@ -47,7 +47,7 @@
 
 .yui-cue__label:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: 0 0 0 2px var(--yui-accent);
 }
 
 /* Leading chevron — rotates 90 degrees when expanded */

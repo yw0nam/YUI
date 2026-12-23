@@ -14,6 +14,7 @@ interface ButtonBaseProps extends ComponentProps<"button"> {
 export type ButtonProps = ButtonBaseProps &
   ({ iconOnly: true; "aria-label": string } | { iconOnly?: false });
 
+// concept-owner: shared-button
 export function Button({
   variant = "soft",
   size = "md",

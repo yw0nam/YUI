@@ -41,7 +41,7 @@
 
 .yui-push-to-talk__field:has(.yui-push-to-talk__trigger:focus-visible) {
   border-color: var(--yui-accent);
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: 0 0 0 2px var(--yui-accent);
 }
 
 .yui-push-to-talk__field.is-error {
@@ -56,7 +56,7 @@
 
 .yui-push-to-talk__field.is-error:has(.yui-push-to-talk__trigger:focus-visible) {
   border-color: var(--yui-danger);
-  box-shadow: 0 0 0 2px var(--yui-danger-soft);
+  box-shadow: 0 0 0 2px var(--yui-danger);
 }
 
 .yui-push-to-talk__trigger {

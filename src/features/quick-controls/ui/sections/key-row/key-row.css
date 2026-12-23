@@ -10,6 +10,6 @@
   min-width: 0;
 }
 
-.yui-btn.yui-chatkey__toggle[aria-pressed="true"] {
+.yui-chatkey__toggle[aria-pressed="true"] {
   color: var(--yui-accent-ink);
 }

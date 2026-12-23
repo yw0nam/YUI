@@ -483,5 +483,18 @@
     ],
     "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/2499"
+  },
+  {
+    "id": "shared-button",
+    "concept": "the app's text and icon button",
+    "owner": "src/ui/controls/button/button.tsx:Button",
+    "patterns": [
+      {
+        "regex": "(?<![\\w-])yui-(?:pill(?:--(?:go|ok))?|link-btn|page-link|reset|iconbtn|help-btn|add-btn|settings-card__button|local-card__(?:danger|allow-all-link)|root-fallback__(?:reload|copy)|motions__icon-btn|ask-qbar__arrow)(?![\\w-])",
+        "paths": ["src/**"]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2747"
   }
 ]

@@ -109,8 +109,6 @@ export function useAssetList<T extends AssetOption>(deps: AssetListDeps<T>): Ass
   const groupRef = useRef<HTMLDivElement>(null);
   // Whether focus sat in the group before the change that may drop it.
   const hadFocus = useRef(false);
-  // The row whose remove button was focused when it armed, so the remounted confirm keeps focus.
-  const armFocus = useRef<string | null>(null);
   const swapping = useRef(false);
   const removing = useRef(false);
 
@@ -174,16 +172,6 @@ export function useAssetList<T extends AssetOption>(deps: AssetListDeps<T>): Ass
     roved?.scrollIntoView?.({ block: "nearest" });
   });
 
-  // Arming remounts the remove button, so a focused button hands focus to the text confirm.
-  useLayoutEffect(() => {
-    const id = armFocus.current;
-    if (id === null || armedId !== id) return;
-    armFocus.current = null;
-    groupRef.current
-      ?.querySelector<HTMLButtonElement>(`.${classPrefix}__remove.is-armed`)
-      ?.focus();
-  }, [armedId, classPrefix]);
-
   async function swapTo(option: T): Promise<void> {
     if (swapping.current) return;
     if (option.id === selection.getActiveId()) return;
@@ -206,14 +194,6 @@ export function useAssetList<T extends AssetOption>(deps: AssetListDeps<T>): Ass
   async function remove(id: string): Promise<void> {
     if (removing.current) return;
     if (armedId !== id) {
-      const active = groupRef.current?.ownerDocument.activeElement;
-      const row = active instanceof Element ? active.closest(rowSelector) : null;
-      armFocus.current =
-        active instanceof Element &&
-        active.matches(`.${classPrefix}__remove`) &&
-        row?.dataset[datasetKey] === id
-          ? id
-          : null;
       markFocus();
       armedRemove.arm(id);
       return;

@@ -1,8 +1,9 @@
 /** One custom motion row: display with Play/Rename/two-step Delete, or inline RenameInput with hint and error. */
 
 import { clsx } from "clsx";
-import { type MouseEvent, useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { UserMotionClip } from "../../../settings/avatar/motions/user-motions";
+import { RemoveButton } from "../../../ui/controls/armed-remove/remove-button";
 import { Button } from "../../../ui/controls/button/button";
 import { RenameInput } from "../../../ui/controls/rename-input/rename-input";
 import { Tip } from "../../../ui/controls/tooltip";
@@ -11,7 +12,6 @@ import {
   FILL_ICON_ATTRS,
   ICON_ATTRS,
   PLAY_PATHS,
-  REMOVE_PATHS,
   RENAME_PATHS,
 } from "../../../ui/glyph/glyph-markup";
 import { t } from "../../../ui/i18n";
@@ -59,14 +59,6 @@ export function CustomMotionRow({
   onDelete,
 }: CustomMotionRowProps) {
   const [renameError, setRenameError] = useState<string | null>(null);
-  const removeRef = useRef<HTMLButtonElement>(null);
-  const armFocus = useRef(false);
-  // Arming remounts the delete button, so a focused button hands focus to the new text confirm.
-  useLayoutEffect(() => {
-    if (!armed || !armFocus.current) return;
-    armFocus.current = false;
-    removeRef.current?.focus();
-  }, [armed]);
 
   if (renaming) {
     return (
@@ -115,11 +107,6 @@ export function CustomMotionRow({
   const rowPlayDisabled = playDisabled || missing;
   const rowPlayTip = missing ? t("motions.file_missing") : playTip;
 
-  const handleRemove = (event: MouseEvent<HTMLButtonElement>): void => {
-    armFocus.current = !armed && document.activeElement === event.currentTarget;
-    onDelete();
-  };
-
   return (
     <li
       className={clsx("yui-motions__row", armed && "is-remove-armed", missing && "is-missing")}
@@ -157,35 +144,17 @@ export function CustomMotionRow({
             <Glyph attrs={ICON_ATTRS} paths={RENAME_PATHS} />
           </Button>
         </Tip>
-        <Tip key={armKey} text={armed ? t("motions.delete_confirm") : t("motions.delete")}>
-          {armed ? (
-            <Button
-              ref={removeRef}
-              variant="danger"
-              size="sm"
-              className="yui-motions__remove is-armed"
-              aria-label={t("motions.delete_confirm_aria", { name: clip.motionId })}
-              disabled={removing}
-              onClick={handleRemove}
-            >
-              <Glyph attrs={ICON_ATTRS} paths={REMOVE_PATHS} />
-              <span className="yui-motions__remove-confirm">{t("motions.delete_confirm")}</span>
-            </Button>
-          ) : (
-            <Button
-              ref={removeRef}
-              variant="quiet"
-              iconOnly
-              className="yui-motions__remove"
-              aria-label={t("motions.delete_aria", { name: clip.motionId })}
-              disabled={removing}
-              onClick={handleRemove}
-            >
-              <Glyph attrs={ICON_ATTRS} paths={REMOVE_PATHS} />
-              <span className="yui-motions__remove-confirm">{t("motions.delete_confirm")}</span>
-            </Button>
-          )}
-        </Tip>
+        <RemoveButton
+          armed={armed}
+          armKey={armKey}
+          className="yui-motions__remove"
+          label={t("motions.delete")}
+          ariaLabel={t("motions.delete_aria", { name: clip.motionId })}
+          confirmLabel={t("motions.delete_confirm")}
+          confirmAriaLabel={t("motions.delete_confirm_aria", { name: clip.motionId })}
+          disabled={removing}
+          onClick={onDelete}
+        />
       </div>
     </li>
   );

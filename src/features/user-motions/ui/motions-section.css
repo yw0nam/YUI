@@ -110,7 +110,7 @@
   margin-left: auto;
 }
 
-/* ── Rename & Delete ghost buttons on custom rows ── */
+/* ── Rename and Delete on custom rows, dimmer until the row hovers or holds focus ── */
 .yui-motions__rename,
 .yui-motions__remove {
   opacity: 0.65;
@@ -128,20 +128,8 @@
   opacity: 1;
 }
 
-.yui-motions__remove-confirm {
-  display: none;
-}
-
 .yui-motions__remove.is-armed {
   opacity: 1;
-}
-
-.yui-motions__remove.is-armed svg {
-  display: none;
-}
-
-.yui-motions__remove.is-armed .yui-motions__remove-confirm {
-  display: inline;
 }
 
 /* ── Inline rename editor ── */
@@ -215,7 +203,7 @@
 }
 
 .yui-motions__add {
-  width: 100%;
+  margin: 0.5rem 0.875rem;
 }
 
 .yui-motions__import-error {
@@ -272,7 +260,7 @@
 
 .yui-motions__group-toggle:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--yui-accent);
 }
 
 .yui-motions__chev {
@@ -417,7 +405,7 @@
 
 .yui-motions__vgroup-toggle:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--yui-accent);
 }
 
 .yui-motions__vgroup-main {

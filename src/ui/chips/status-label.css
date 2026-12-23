@@ -99,7 +99,7 @@
 }
 
 .yui-status__btn:focus-visible {
-  outline: 2px solid var(--yui-accent-soft);
+  outline: 2px solid var(--yui-accent);
   outline-offset: 1px;
 }
 
@@ -293,7 +293,7 @@
 }
 
 .yui-status__action:focus-visible {
-  outline: 2px solid var(--yui-accent-soft);
+  outline: 2px solid var(--yui-accent);
   outline-offset: 2px;
 }
 

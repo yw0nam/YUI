@@ -181,7 +181,7 @@
 }
 
 /* ── `?` after a section title ── */
-.yui-btn.yui-hint-dot {
+.yui-hint-dot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -203,8 +203,8 @@
     border-color var(--yui-dur-fast) var(--yui-ease);
 }
 
-.yui-btn.yui-hint-dot:hover,
-.yui-btn.yui-hint-dot:focus-visible {
+.yui-hint-dot:hover,
+.yui-hint-dot:focus-visible {
   color: var(--yui-accent-ink);
   border-color: var(--yui-accent-soft);
 }

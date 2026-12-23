@@ -3,6 +3,7 @@
 import { clsx } from "clsx";
 import { type MouseEvent, useLayoutEffect, useRef } from "react";
 import type { SpeakerOption } from "../../../../../io/voice/voices/speaker-selection";
+import { RemoveButton } from "../../../../../ui/controls/armed-remove/remove-button";
 import { Button } from "../../../../../ui/controls/button/button";
 import { RenameInput } from "../../../../../ui/controls/rename-input/rename-input";
 import { Tip } from "../../../../../ui/controls/tooltip";
@@ -15,7 +16,7 @@ import {
   SPK_PLAY_GLYPH,
   SPK_REFRESH_GLYPH,
 } from "../../constants";
-import { REMOVE_GLYPH, RENAME_GLYPH } from "../../glyphs";
+import { RENAME_GLYPH } from "../../glyphs";
 import type { RefreshState } from "./use-reference-refresh";
 
 export interface SpeakerRowProps {
@@ -132,37 +133,16 @@ export function SpeakerRow({
           </Tip>
         )}
         {(managed || pasted) && (
-          // Arming remounts the button, so a hint open on the old one closes; a disarm keeps the node.
-          <Tip
-            key={list.removeKey(option.id)}
-            text={armed ? t("speaker.remove_confirm") : t("speaker.remove")}
-          >
-            {armed ? (
-              <Button
-                variant="danger"
-                size="sm"
-                className="yui-spk__remove is-armed"
-                aria-label={t("speaker.remove_confirm_aria", { name: label })}
-                disabled={list.removingId === option.id}
-                onClick={(e) => stop(e, () => void list.remove(option.id))}
-              >
-                {REMOVE_GLYPH}
-                <span className="yui-spk__remove-confirm">{t("speaker.remove_confirm")}</span>
-              </Button>
-            ) : (
-              <Button
-                variant="quiet"
-                iconOnly
-                className="yui-spk__remove"
-                aria-label={t("speaker.remove")}
-                disabled={list.removingId === option.id}
-                onClick={(e) => stop(e, () => void list.remove(option.id))}
-              >
-                {REMOVE_GLYPH}
-                <span className="yui-spk__remove-confirm">{t("speaker.remove_confirm")}</span>
-              </Button>
-            )}
-          </Tip>
+          <RemoveButton
+            armed={armed}
+            armKey={list.removeKey(option.id)}
+            className="yui-spk__remove"
+            label={t("speaker.remove")}
+            confirmLabel={t("speaker.remove_confirm")}
+            confirmAriaLabel={t("speaker.remove_confirm_aria", { name: label })}
+            disabled={list.removingId === option.id}
+            onClick={(e) => stop(e, () => void list.remove(option.id))}
+          />
         )}
         {managed && canReupload && (
           <Tip text={t("speaker.refresh")}>

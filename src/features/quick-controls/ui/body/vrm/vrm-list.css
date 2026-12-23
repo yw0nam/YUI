@@ -1,7 +1,7 @@
 /* ── VRM section — row, tick, and state styles shared with the asset lists in asset-list.css ── */
 .yui-vrm:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--yui-accent);
 }
 
 .yui-vrm__badge {

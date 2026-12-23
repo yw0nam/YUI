@@ -122,7 +122,7 @@ function TextSizeRow({
 function DevtoolsRow({ onOpen }: { onOpen: () => void }) {
   return (
     <Row label={t("devtools.label")} sub={t("devtools.sub")}>
-      <Button variant="link" className="yui-devtools-open" onClick={onOpen}>
+      <Button size="sm" className="yui-devtools-open" onClick={onOpen}>
         {t("devtools.open")}
       </Button>
     </Row>

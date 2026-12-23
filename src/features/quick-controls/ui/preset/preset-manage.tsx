@@ -159,18 +159,20 @@ export function PresetManage(p: PresetManageProps) {
         {open && <span className="yui-preset-row__badge">{t("preset.window_open")}</span>}
         <span className="yui-preset-row__acts">
           {p.pickPhoto && (
-            <button
+            <Button
+              variant="quiet"
+              iconOnly
               className="yui-preset-row__photo"
-              type="button"
               aria-label={t("preset.photo", { name })}
               onClick={() => photo(entry)}
             >
               {PHOTO_GLYPH}
-            </button>
+            </Button>
           )}
-          <button
+          <Button
+            variant="quiet"
+            iconOnly
             className="yui-preset-row__rename"
-            type="button"
             aria-label={t("preset.rename", { name })}
             onClick={() => {
               setRenamingId(entry.id);
@@ -180,11 +182,12 @@ export function PresetManage(p: PresetManageProps) {
             }}
           >
             {RENAME_GLYPH}
-          </button>
+          </Button>
           {removable && (
-            <button
+            <Button
+              variant="quiet"
+              iconOnly
               className="yui-preset-row__remove"
-              type="button"
               aria-label={t("preset.remove", { name })}
               onClick={() => {
                 setConfirmId(entry.id);
@@ -193,29 +196,31 @@ export function PresetManage(p: PresetManageProps) {
               }}
             >
               {REMOVE_GLYPH}
-            </button>
+            </Button>
           )}
           {entry.id !== active && (
             // The registry refuses a preset whose window is open; the button shows the rule.
-            <button
-              type="button"
+            <Button
+              variant="quiet"
+              size="sm"
               className="yui-preset-row__window"
               disabled={open}
               onClick={() => registry.activate(entry.id)}
             >
               {t("preset.use_in_main")}
-            </button>
+            </Button>
           )}
           {url && (
-            <button
-              type="button"
+            <Button
+              variant="quiet"
+              iconOnly
               className="yui-preset-row__url"
               aria-label={t("preset.copy_url", { name })}
               title={t("reactions.restart_hint")}
               onClick={() => copy(entry.id, url)}
             >
               {COPY_GLYPH}
-            </button>
+            </Button>
           )}
         </span>
         {url && urlText[entry.id] === url && (

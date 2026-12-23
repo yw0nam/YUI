@@ -3,12 +3,13 @@
 import { clsx } from "clsx";
 import type { MouseEvent, ReactNode } from "react";
 import type { AvatarOption } from "../../../../../config/validators/avatar/types";
+import { RemoveButton } from "../../../../../ui/controls/armed-remove/remove-button";
 import { Button } from "../../../../../ui/controls/button/button";
 import { RenameInput } from "../../../../../ui/controls/rename-input/rename-input";
 import { Tip } from "../../../../../ui/controls/tooltip";
 import { t } from "../../../../../ui/i18n";
 import type { AssetList } from "../../asset-list/use-asset-list";
-import { REMOVE_GLYPH, RENAME_GLYPH } from "../../glyphs";
+import { RENAME_GLYPH } from "../../glyphs";
 
 type VrmList = AssetList<AvatarOption>;
 
@@ -32,34 +33,16 @@ function Actions({ option, list }: { option: AvatarOption; list: VrmList }) {
           {RENAME_GLYPH}
         </Button>
       </Tip>
-      {/* Arming remounts the button, so a hint open on the old one closes; a disarm keeps the node. */}
-      <Tip key={list.removeKey(option.id)} text={armed ? t("vrm.remove_confirm") : t("vrm.remove")}>
-        {armed ? (
-          <Button
-            variant="danger"
-            size="sm"
-            className="yui-vrm__remove is-armed"
-            aria-label={t("vrm.remove_confirm_aria", { name: option.label })}
-            disabled={list.removingId === option.id}
-            onClick={(e) => stop(e, () => void list.remove(option.id))}
-          >
-            {REMOVE_GLYPH}
-            <span className="yui-vrm__remove-confirm">{t("vrm.remove_confirm")}</span>
-          </Button>
-        ) : (
-          <Button
-            variant="quiet"
-            iconOnly
-            className="yui-vrm__remove"
-            aria-label={t("vrm.remove")}
-            disabled={list.removingId === option.id}
-            onClick={(e) => stop(e, () => void list.remove(option.id))}
-          >
-            {REMOVE_GLYPH}
-            <span className="yui-vrm__remove-confirm">{t("vrm.remove_confirm")}</span>
-          </Button>
-        )}
-      </Tip>
+      <RemoveButton
+        armed={armed}
+        armKey={list.removeKey(option.id)}
+        className="yui-vrm__remove"
+        label={t("vrm.remove")}
+        confirmLabel={t("vrm.remove_confirm")}
+        confirmAriaLabel={t("vrm.remove_confirm_aria", { name: option.label })}
+        disabled={list.removingId === option.id}
+        onClick={(e) => stop(e, () => void list.remove(option.id))}
+      />
     </>
   );
 }

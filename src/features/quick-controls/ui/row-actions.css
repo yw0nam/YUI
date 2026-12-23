@@ -1,14 +1,14 @@
 /* ── Row actions — the VRM, speaker and preset rows' quiet icon buttons (rename, remove, photo, url)
    and the rename hint: hidden until their row hovers or holds focus. ── */
 
-.yui-btn.yui-preset-row__photo,
-.yui-btn.yui-preset-row__rename,
-.yui-btn.yui-preset-row__remove,
-.yui-btn.yui-preset-row__url,
-.yui-btn.yui-vrm__rename,
-.yui-btn.yui-vrm__remove,
-.yui-btn.yui-spk__rename,
-.yui-btn.yui-spk__remove {
+.yui-preset-row__photo,
+.yui-preset-row__rename,
+.yui-preset-row__remove,
+.yui-preset-row__url,
+.yui-vrm__rename,
+.yui-vrm__remove,
+.yui-spk__rename,
+.yui-spk__remove {
   opacity: 0;
   transition: opacity var(--yui-dur-fast) var(--yui-ease);
 }
@@ -22,8 +22,8 @@
 }
 
 /* Icons emerge on row hover/focus (invisible-by-default) */
-.yui-preset-row:hover .yui-preset-row__acts > *,
-.yui-preset-row:focus-within .yui-preset-row__acts > *,
+.yui-preset-row:hover .yui-preset-row__acts > [data-icon-only],
+.yui-preset-row:focus-within .yui-preset-row__acts > [data-icon-only],
 .yui-vrm:hover .yui-vrm__rename,
 .yui-vrm:hover .yui-vrm__remove,
 .yui-vrm:focus-within .yui-vrm__rename,
@@ -35,14 +35,10 @@
   opacity: 0.7;
 }
 
-.yui-preset-row__photo:focus-visible,
-.yui-preset-row__rename:focus-visible,
-.yui-preset-row__remove:focus-visible,
-.yui-preset-row__url:focus-visible,
-.yui-vrm__rename:focus-visible,
-.yui-vrm__remove:focus-visible,
-.yui-spk__rename:focus-visible,
-.yui-spk__remove:focus-visible {
+/* Full strength under the pointer or the focus ring. */
+.yui-preset-row .yui-preset-row__acts > [data-icon-only]:is(:hover, :focus-visible),
+.yui-vrm :is(.yui-vrm__rename, .yui-vrm__remove):is(:hover, :focus-visible),
+.yui-spk :is(.yui-spk__rename, .yui-spk__remove):is(:hover, :focus-visible) {
   opacity: 1;
 }
 

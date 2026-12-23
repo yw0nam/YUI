@@ -89,7 +89,7 @@
   border-color: var(--yui-edge-strong);
 }
 .yui-chip-column__fold:focus-visible {
-  outline: 2px solid var(--yui-accent-soft);
+  outline: 2px solid var(--yui-accent);
   outline-offset: 2px;
 }
 /* Open, the column paints above the Ask card, which follows it in the overlay. */
@@ -325,7 +325,7 @@
 }
 /* Keyboard focus ring when a paged box takes Enter/Space focus. */
 .yui-bubble__box:focus-visible {
-  outline: 2px solid var(--yui-accent-soft);
+  outline: 2px solid var(--yui-accent);
   outline-offset: 2px;
   border-radius: var(--yui-radius-row);
 }
@@ -758,7 +758,7 @@
   text-decoration-color: var(--yui-accent);
 }
 .yui-bubble__speech-action button:focus-visible {
-  outline: 2px solid var(--yui-accent-soft);
+  outline: 2px solid var(--yui-accent);
   outline-offset: 2px;
 }
 /* A busy action — its work runs; the label pulses until the action changes. */
@@ -799,7 +799,7 @@
   display: none;
 }
 .yui-bubble__think > summary:focus-visible {
-  outline: 2px solid var(--yui-accent-soft);
+  outline: 2px solid var(--yui-accent);
   outline-offset: 2px;
   border-radius: var(--yui-radius-link);
 }
@@ -904,7 +904,7 @@
 }
 .yui-bubble__backlog-toggle:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: 0 0 0 2px var(--yui-accent);
 }
 
 /* ── Edge tools — pop-out and dismiss, riding the bubble's top edge, revealed on hover/focus ──
@@ -967,7 +967,7 @@
   outline: none;
   box-shadow:
     var(--yui-float),
-    0 0 0 2px var(--yui-accent-soft);
+    0 0 0 2px var(--yui-accent);
 }
 
 .yui-bubble__tools svg {
@@ -1046,7 +1046,7 @@
 }
 .yui-bubble__text a:focus-visible,
 .yui-bubble__backlog-text a:focus-visible {
-  outline: 2px solid var(--yui-accent-soft);
+  outline: 2px solid var(--yui-accent);
   outline-offset: 2px;
 }
 
@@ -1348,7 +1348,7 @@
 .yui-input__thread-remove:focus-visible,
 .yui-input__file-remove:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: 0 0 0 2px var(--yui-accent);
 }
 .yui-input__thread-remove svg,
 .yui-input__file-remove svg {
@@ -1432,7 +1432,7 @@
 }
 .yui-input__btn:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: 0 0 0 2px var(--yui-accent);
 }
 .yui-input__btn svg {
   display: block;
@@ -1590,7 +1590,7 @@
   text-decoration-color: var(--yui-accent);
 }
 .yui-input__error-action:focus-visible {
-  outline: 2px solid var(--yui-accent-soft);
+  outline: 2px solid var(--yui-accent);
   outline-offset: 2px;
 }
 
@@ -1618,7 +1618,7 @@
 }
 .yui-input__error-dismiss:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: 0 0 0 2px var(--yui-accent);
 }
 .yui-input__error-dismiss svg {
   width: 0.7rem;

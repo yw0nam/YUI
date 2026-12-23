@@ -38,7 +38,7 @@
 
 .yui-switch:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: 0 0 0 2px var(--yui-accent);
 }
 
 /* Disabled — a switch the user cannot change. */

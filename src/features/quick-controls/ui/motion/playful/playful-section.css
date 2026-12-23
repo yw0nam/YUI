@@ -18,10 +18,6 @@
   color: var(--yui-text-mute);
 }
 
-.yui-excluded-apps__chip:disabled {
-  cursor: default;
-}
-
 .yui-excluded-apps__chips {
   display: flex;
   flex-wrap: wrap;
@@ -41,6 +37,16 @@
   font-size: var(--yui-fs-sub);
   font-weight: 600;
   cursor: pointer;
+}
+
+.yui-excluded-apps__chip:hover:not(:disabled) {
+  border-color: var(--yui-edge-strong);
+  color: var(--yui-text);
+}
+
+.yui-excluded-apps__chip:disabled {
+  color: var(--yui-text-mute);
+  cursor: default;
 }
 
 .yui-excluded-apps__chip svg {

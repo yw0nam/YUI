@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Settings panel layout, section placement, segment sizing and screenshot hints.
 
-import { fireEvent } from "@testing-library/react";
+import { fireEvent, within } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { AvatarOption } from "../../../config/validators/avatar/types";
@@ -167,7 +167,7 @@ describe("createQuickControls — settings layout", () => {
         ".yui-threadturns-seg",
         "#yui-agent-port",
         "#yui-ingress-url",
-        ".yui-wf-add-btn",
+        ".yui-wf-empty",
         "#yui-pacer-gap",
         "#yui-presence",
         "#yui-rate-tier2",
@@ -187,7 +187,7 @@ describe("createQuickControls — settings layout", () => {
     ],
     [
       "general",
-      [".yui-help-btn", ".yui-help-replay", ".yui-lang-seg", ".yui-theme-seg", "#yui-user-name"],
+      ["[data-guide]", ".yui-help-replay", ".yui-lang-seg", ".yui-theme-seg", "#yui-user-name"],
     ],
   ];
 
@@ -341,7 +341,7 @@ describe("createQuickControls — proactive tab layout", () => {
     const qc = buildQc({ basePaceSettings: createBasePaceSettings() });
     qc.open({ page: "react" });
 
-    act(() => qc.el.querySelector<HTMLButtonElement>(".yui-base-pace__link")!.click());
+    act(() => within(qc.el).getByRole("button", { name: "페르소나 › 활동 시간" }).click());
 
     expect(qc.selectedTab()).toBe("persona");
     qc.dispose();

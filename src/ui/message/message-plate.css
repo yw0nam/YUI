@@ -128,7 +128,7 @@
 }
 .yui-plate .yui-plate__dock:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: 0 0 0 2px var(--yui-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
