@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { Cue } from "../../../../../settings/cues/cue-list-settings";
 import "./cue-list.css";
+import { Button } from "../../../../../ui/controls/button/button";
 import { PLUS_GLYPH } from "../../glyphs";
 import { CueRow, type CueStore, type CueTrigger } from "./cue-row";
 
@@ -53,15 +54,10 @@ export function CueList<C extends Cue>({ entries, store, trigger, addLabel }: Cu
         ))}
       </div>
       <div className="yui-row yui-row--action">
-        <button
-          type="button"
-          className="yui-add-btn"
-          data-testid="cue-add"
-          onClick={() => store.addCue()}
-        >
+        <Button size="sm" data-testid="cue-add" onClick={() => store.addCue()}>
           {PLUS_GLYPH}
           {addLabel}
-        </button>
+        </Button>
       </div>
     </>
   );
