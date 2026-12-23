@@ -251,8 +251,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
         wire/                        # The pet window's playful wiring: its gate, its store observers, and the menu picks it serves
         index.ts                     # The slice's entry: the gate, the reactions and the wiring that app/ and the windows import
       noticing/                      # Noticing: the gate that asks the decision model for a speaking reason
-        dispatcher/                  # Whether noticing is active, the moment detectors, the state sent, and the source that asks and emits proactive.noticed
-        wire/                         # The source's store and decision-client wiring, main's activity_configure, and the decision fetch selection
+        dispatcher/                  # Whether noticing is active or takes over, its decision health, the moment detectors, the state sent, and the source that asks and emits proactive.noticed
+        wire/                         # The source's store and decision-client wiring, main's activity record configure, waiting Thread titles, conversation reads and the decision fetch selection
       plugins/                       # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins
         io/                          # The yui.plugins namespace: the argument checks, the plugin tools' calls, and add and remove for agent plugins
       proactive/                     # The self-started firing sources the Proactive page configures, driven by the OS idle tick
