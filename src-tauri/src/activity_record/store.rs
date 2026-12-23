@@ -1234,6 +1234,25 @@ mod tests {
         assert_eq!(titles(store.search("First", 5).unwrap()), vec!["First"]);
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn a_delete_that_cannot_list_a_folder_returns_an_error() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = scratch("delete_list_fail");
+        let keys = Arc::new(MemoryKeys::default());
+        let now = at(2026, 12, 23, 10, 0);
+        let store = opened(&dir, keys.clone(), now);
+        store.observe(sample("Safari", "Title"), now);
+        let generation = generation_dirs(&dir).pop().unwrap();
+        fs::set_permissions(&generation, fs::Permissions::from_mode(0o000)).unwrap();
+        let result = store.delete_since(0);
+        fs::set_permissions(&generation, fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(
+            result.is_err(),
+            "a folder that cannot be listed fails the delete"
+        );
+    }
+
     #[test]
     fn a_skipped_window_writes_a_gap_then_the_window_in_front() {
         let dir = scratch("gaps");
