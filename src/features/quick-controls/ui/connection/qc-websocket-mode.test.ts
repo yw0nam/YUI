@@ -18,6 +18,8 @@ import { defaultQcArgs, optionNames, pickOption } from "../test-helpers";
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+const HM_URL = "http://127.0.0.1:8646";
+
 describe("createQuickControls — WebSocket mode", () => {
   let mount: HTMLElement;
   let endpointsSettings: ReturnType<typeof createEndpointsSettings>;
@@ -88,8 +90,8 @@ describe("createQuickControls — WebSocket mode", () => {
     return qc.el.querySelector<HTMLButtonElement>(".yui-chat-status__action")!;
   }
 
-  function modelRow(qc: { el: HTMLElement }): HTMLElement {
-    return qc.el.querySelector<HTMLElement>('.yui-input-row[data-ep-field="chat_model"]')!;
+  function modelRow(qc: { el: HTMLElement }): HTMLElement | null {
+    return qc.el.querySelector<HTMLElement>('.yui-input-row[data-ep-field="chat_model"]');
   }
 
   // ── Provider preset ────────────────────────────────────────────────────────
@@ -139,61 +141,45 @@ describe("createQuickControls — WebSocket mode", () => {
 
   // ── Model row ──────────────────────────────────────────────────────────────
 
-  function modelReason(qc: { el: HTMLElement }): HTMLElement {
-    return modelRow(qc).querySelector<HTMLElement>(".yui-websocket-reason")!;
-  }
+  /** The model field, or what stands in its place. */
+  const modelShown = (qc: { el: HTMLElement }) => ({
+    field: modelRow(qc) !== null,
+    agentDecides: [...qc.el.querySelectorAll("#yui-panel-connection .yui-row")].some(
+      (row) => row.textContent === "Model and thinking depthThe agent decides",
+    ),
+  });
 
-  it("disables the chat model input in WebSocket mode and says why under it", () => {
+  it("says in one row that the agent decides the model and thinking depth on WebSocket, and shows the field again after it", async () => {
     endpointsSettings.set({ chat_api: "websocket" });
     const qc = buildQc();
     qc.open();
-
-    expect(modelRow(qc).hidden).toBe(false);
-    expect(modelRow(qc).querySelector<HTMLInputElement>("input")!.disabled).toBe(true);
-    expect(modelReason(qc).hidden).toBe(false);
-    expect(modelReason(qc).textContent).toContain("The backend picks the model on WebSocket.");
-
-    act(() => qc.dispose());
-  });
-
-  it("keeps the chat model input enabled, with no reason, in the other modes", () => {
-    const qc = buildQc({ getDefaultChatApi: () => "chat_completions" });
-    qc.open();
-
-    expect(modelRow(qc).querySelector<HTMLInputElement>("input")!.disabled).toBe(false);
-    expect(modelReason(qc).hidden).toBe(true);
-
-    act(() => qc.dispose());
-  });
-
-  it("enables the model input again when the mode leaves WebSocket", async () => {
-    endpointsSettings.set({ chat_api: "websocket" });
-    const qc = buildQc();
-    qc.open();
-    expect(modelRow(qc).querySelector<HTMLInputElement>("input")!.disabled).toBe(true);
+    expect(modelShown(qc)).toEqual({ field: false, agentDecides: true });
 
     await pickOption(
       qc.el.querySelector(".yui-chat-type")!,
       "Chat Completions · YUI sends the history",
     );
 
-    expect(modelRow(qc).querySelector<HTMLInputElement>("input")!.disabled).toBe(false);
-    expect(modelReason(qc).hidden).toBe(true);
+    expect(modelShown(qc)).toEqual({ field: true, agentDecides: false });
 
     act(() => qc.dispose());
   });
 
-  it("the reason's link opens Set it by hand on Connection and focuses the chat type, keeping WebSocket", () => {
+  it("the reason's link opens Advanced on Connection and focuses the chat type, keeping WebSocket", () => {
     endpointsSettings.set({ chat_api: "websocket" });
     const qc = buildQc();
-    qc.open({ page: "persona" });
+    qc.open({ page: "character" });
 
     fireEvent.click(
-      qc.el.querySelector<HTMLButtonElement>(".yui-card .yui-websocket-reason button")!,
+      qc.el.querySelector<HTMLButtonElement>(".yui-personality .yui-websocket-reason button")!,
     );
 
-    expect(qc.selectedTab()).toBe("conn");
-    expect(qc.el.querySelector<HTMLDetailsElement>("details.yui-conn-hand")!.open).toBe(true);
+    expect(qc.selectedTab()).toBe("connection");
+    expect(
+      qc.el.querySelector<HTMLDetailsElement>(
+        "#yui-panel-connection details.yui-tabadvanced__fold",
+      )!.open,
+    ).toBe(true);
     expect(document.activeElement).toBe(qc.el.querySelector(".yui-chat-type"));
     // Focus only: the select's popup stays shut.
     expect(document.querySelector('[role="listbox"]')).toBeNull();
@@ -204,42 +190,41 @@ describe("createQuickControls — WebSocket mode", () => {
 
   // ── Connection status line ─────────────────────────────────────────────────
 
-  it("hides the status line outside WebSocket mode", () => {
+  it("shows no socket state outside WebSocket mode", () => {
+    endpointsSettings.set({ chat_api: "chat_completions", chat_base_url: "http://127.0.0.1:1/v1" });
     const qc = buildQc({ webSocketClient: webSocketClient() });
     qc.open();
 
-    expect(statusEl(qc).hidden).toBe(true);
+    expect(statusEl(qc).textContent).toBe("127.0.0.1:1");
 
     act(() => qc.dispose());
   });
 
-  it("hides the status line in WebSocket mode when no socket is wired", () => {
-    endpointsSettings.set({ chat_api: "websocket" });
+  it("says she connects once her window is open when no socket is wired", () => {
+    endpointsSettings.set({ chat_api: "websocket", chat_base_url: HM_URL });
     const qc = buildQc();
     qc.open();
 
-    expect(statusEl(qc).hidden).toBe(true);
+    expect(statusEl(qc).textContent).toBe("She connects to Hermes Agent once her window is open.");
 
     act(() => qc.dispose());
   });
 
-  it("names the conversation the socket is connected under", () => {
-    endpointsSettings.set({ chat_api: "websocket" });
-    state = { kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" };
+  it("names the address the socket is connected to", () => {
+    endpointsSettings.set({ chat_api: "websocket", chat_base_url: HM_URL });
+    state = { kind: "ready", chat_id: "yui-3f9a2c1d", base_url: HM_URL };
     const qc = buildQc({ webSocketClient: webSocketClient() });
     qc.open();
 
     expect(statusEl(qc).hidden).toBe(false);
-    expect(statusEl(qc).textContent).toContain(
-      t("svc.chat_status_connected", { id: "yui-3f9a2c1d" }),
-    );
+    expect(statusEl(qc).textContent).toBe("Connected · 127.0.0.1:8646");
     expect(statusEl(qc).classList.contains("is-ready")).toBe(true);
 
     act(() => qc.dispose());
   });
 
   it("shows how long until the next attempt while reconnecting", () => {
-    endpointsSettings.set({ chat_api: "websocket" });
+    endpointsSettings.set({ chat_api: "websocket", chat_base_url: HM_URL });
     state = { kind: "reconnecting", delay_ms: 4_000 };
     const qc = buildQc({ webSocketClient: webSocketClient() });
     qc.open();
@@ -251,7 +236,7 @@ describe("createQuickControls — WebSocket mode", () => {
   });
 
   it("names the refused key as the reason, instead of the bare close code", () => {
-    endpointsSettings.set({ chat_api: "websocket" });
+    endpointsSettings.set({ chat_api: "websocket", chat_base_url: HM_URL });
     state = { kind: "failed", code: 4401 };
     const qc = buildQc({ webSocketClient: webSocketClient() });
     qc.open();
@@ -266,7 +251,7 @@ describe("createQuickControls — WebSocket mode", () => {
   // ── Reconnect button ───────────────────────────────────────────────────────
 
   it("offers Reconnect in the refused state", () => {
-    endpointsSettings.set({ chat_api: "websocket" });
+    endpointsSettings.set({ chat_api: "websocket", chat_base_url: HM_URL });
     state = { kind: "failed", code: 4401 };
     const qc = buildQc({ webSocketClient: webSocketClient() });
     qc.open();
@@ -278,7 +263,7 @@ describe("createQuickControls — WebSocket mode", () => {
   });
 
   it("opens the socket when Reconnect is pressed", () => {
-    endpointsSettings.set({ chat_api: "websocket" });
+    endpointsSettings.set({ chat_api: "websocket", chat_base_url: HM_URL });
     state = { kind: "failed", code: 4401 };
     const qc = buildQc({ webSocketClient: webSocketClient() });
     qc.open();
@@ -291,7 +276,7 @@ describe("createQuickControls — WebSocket mode", () => {
   });
 
   it("offers Connect now while a reconnect waits", () => {
-    endpointsSettings.set({ chat_api: "websocket" });
+    endpointsSettings.set({ chat_api: "websocket", chat_base_url: HM_URL });
     state = { kind: "reconnecting", delay_ms: 8_000 };
     const qc = buildQc({ webSocketClient: webSocketClient() });
     qc.open();
@@ -303,7 +288,7 @@ describe("createQuickControls — WebSocket mode", () => {
   });
 
   it("skips the wait when Connect now is pressed", () => {
-    endpointsSettings.set({ chat_api: "websocket" });
+    endpointsSettings.set({ chat_api: "websocket", chat_base_url: HM_URL });
     state = { kind: "reconnecting", delay_ms: 8_000 };
     const qc = buildQc({ webSocketClient: webSocketClient() });
     qc.open();
@@ -316,7 +301,7 @@ describe("createQuickControls — WebSocket mode", () => {
   });
 
   it("offers no button while the socket is connecting", () => {
-    endpointsSettings.set({ chat_api: "websocket" });
+    endpointsSettings.set({ chat_api: "websocket", chat_base_url: HM_URL });
     state = { kind: "connecting" };
     const qc = buildQc({ webSocketClient: webSocketClient() });
     qc.open();
@@ -327,8 +312,8 @@ describe("createQuickControls — WebSocket mode", () => {
   });
 
   it("offers no button once the socket is ready", () => {
-    endpointsSettings.set({ chat_api: "websocket" });
-    state = { kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" };
+    endpointsSettings.set({ chat_api: "websocket", chat_base_url: HM_URL });
+    state = { kind: "ready", chat_id: "yui-3f9a2c1d", base_url: HM_URL };
     const qc = buildQc({ webSocketClient: webSocketClient() });
     qc.open();
 
@@ -338,13 +323,13 @@ describe("createQuickControls — WebSocket mode", () => {
   });
 
   it("drops the button again when the socket comes back", () => {
-    endpointsSettings.set({ chat_api: "websocket" });
+    endpointsSettings.set({ chat_api: "websocket", chat_base_url: HM_URL });
     state = { kind: "reconnecting", delay_ms: 1_000 };
     const qc = buildQc({ webSocketClient: webSocketClient() });
     qc.open();
     expect(actionBtn(qc).hidden).toBe(false);
 
-    act(() => emit({ kind: "ready", chat_id: "yui-0a1b2c3d", base_url: "http://127.0.0.1:8646" }));
+    act(() => emit({ kind: "ready", chat_id: "yui-0a1b2c3d", base_url: HM_URL }));
 
     expect(actionBtn(qc).hidden).toBe(true);
 
@@ -352,7 +337,7 @@ describe("createQuickControls — WebSocket mode", () => {
   });
 
   it("follows the socket as its state changes while the panel is open", () => {
-    endpointsSettings.set({ chat_api: "websocket" });
+    endpointsSettings.set({ chat_api: "websocket", chat_base_url: HM_URL });
     const qc = buildQc({ webSocketClient: webSocketClient() });
     qc.open();
     expect(statusEl(qc).textContent).toContain(t("svc.chat_status_offline"));
@@ -360,16 +345,14 @@ describe("createQuickControls — WebSocket mode", () => {
     act(() => emit({ kind: "connecting" }));
     expect(statusEl(qc).textContent).toContain(t("svc.chat_status_connecting"));
 
-    act(() => emit({ kind: "ready", chat_id: "yui-0a1b2c3d", base_url: "http://127.0.0.1:8646" }));
-    expect(statusEl(qc).textContent).toContain(
-      t("svc.chat_status_connected", { id: "yui-0a1b2c3d" }),
-    );
+    act(() => emit({ kind: "ready", chat_id: "yui-0a1b2c3d", base_url: HM_URL }));
+    expect(statusEl(qc).textContent).toBe("Connected · 127.0.0.1:8646");
 
     act(() => qc.dispose());
   });
 
   it("drops its socket subscription on dispose", () => {
-    endpointsSettings.set({ chat_api: "websocket" });
+    endpointsSettings.set({ chat_api: "websocket", chat_base_url: HM_URL });
     const qc = buildQc({ webSocketClient: webSocketClient() });
     qc.open();
     act(() => qc.dispose());

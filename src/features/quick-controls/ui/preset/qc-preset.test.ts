@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
-// Preset header, manage popover, and per-tab scope line, through the panel mount.
+// The character strip, the manage row, and the per-tab scope line, through the panel mount.
 
-import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
-import { createElement, createRef } from "react";
-import { flushSync } from "react-dom";
+import { act, fireEvent, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_CARD, type PersonaConfig } from "../../../../config/validators/persona/types";
 import { createAgentNotifySettings } from "../../../../settings/backend/agent-notify-settings";
@@ -11,7 +9,6 @@ import {
   createAgentSettings,
   localStorageAgentStorage,
 } from "../../../../settings/backend/agent-settings";
-import { presetIdForWindow } from "../../../../settings/preset/active-preset";
 import {
   clearWindowLive,
   createPetWindows,
@@ -23,10 +20,8 @@ import {
 } from "../../../../settings/preset/preset-registry";
 import { setLocale } from "../../../../ui/i18n";
 import { createQuickControls } from "../quick-controls";
-import { defaultQcArgs, keyboardFocus, shownTip } from "../test-helpers";
-import { createEditedPreset } from "./edited-preset";
+import { countSubscriptions, defaultQcArgs } from "../test-helpers";
 import { closeDialogs, stubModalDialog } from "./photo-dialog/test-helpers";
-import { PresetHeader, type PresetHeaderHandle } from "./preset-header";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -162,7 +157,11 @@ describe("createQuickControls — presets", () => {
     editing("bbbb0002");
 
     expect(head("perlica").getAttribute("aria-current")).toBe("true");
-    expect(qc.el.querySelector("#yui-panel-conn .yui-tabpanel__scope")?.textContent).toBe(
+    expect(qc.el.querySelector(".yui-quick__heading .yui-tabpanel__scope")?.textContent).toBe(
+      "Applies to every character",
+    );
+    act(() => qc.open({ page: "connection" }));
+    expect(qc.el.querySelector(".yui-quick__heading .yui-tabpanel__scope")?.textContent).toBe(
       "Applies to perlica only",
     );
 
@@ -183,16 +182,6 @@ describe("createQuickControls — presets", () => {
     act(() => buttons("bbbb0002")[0]!.click());
 
     expect(registry.get().active).toBe("bbbb0002");
-  });
-
-  it("the note says where the edited character lives", () => {
-    const note = () => $(".yui-preset__note").textContent;
-    editing("aaaa0001");
-    expect(note()).toBe("natsume is in the main character window.");
-    const { petWindows } = editing("bbbb0002");
-    expect(note()).toBe("perlica is in no window now. Changes are saved and apply when it opens.");
-    act(() => petWindows.open("bbbb0002"));
-    expect(note()).toBe("perlica is open in its own window. Changes apply there at once.");
   });
 
   it("the edited preset leaving the registry sends the window to the active one", () => {
@@ -218,7 +207,7 @@ describe("createQuickControls — presets", () => {
     openManage();
     act(() =>
       (
-        within($(".yui-preset-pop") as HTMLElement).getByRole("button", {
+        within($(".yui-preset-manage") as HTMLElement).getByRole("button", {
           name: "New character",
         }) as HTMLButtonElement
       ).click(),
@@ -229,38 +218,21 @@ describe("createQuickControls — presets", () => {
     );
   });
 
-  it("the header owns its ingress settings subscription and releases it", () => {
+  it("the manage row releases its ingress settings subscription with the panel", () => {
+    qc.dispose();
     const agentNotifySettings = createAgentNotifySettings();
-    const subscribe = agentNotifySettings.subscribe;
-    const off = vi.fn();
-    vi.spyOn(agentNotifySettings, "subscribe").mockImplementation((cb) => {
-      const unsubscribe = subscribe(cb);
-      return () => {
-        off();
-        unsubscribe();
-      };
+    const counts = countSubscriptions(agentNotifySettings);
+    qc = createQuickControls({
+      ...defaultQcArgs(mount),
+      presetRegistry: registry,
+      agentNotifySettings,
     });
-    const root = document.body.appendChild(document.createElement("div"));
-    const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-    act(() => {
-      render(
-        createElement(PresetHeader, {
-          edited: createEditedPreset(registry, presetIdForWindow(), () => {}),
-          registry,
-          log,
-          agentNotifySettings,
-          onEditTarget: vi.fn(),
-          handle: createRef<PresetHeaderHandle>(),
-        }),
-        { container: root },
-      );
-    });
-    act(() => root.querySelector<HTMLButtonElement>(".yui-preset__manage")!.click());
-    expect(root.querySelector(".yui-preset-row__url")).toBeNull();
-    act(() => agentNotifySettings.setEnabled(true));
-    expect(root.querySelector('[data-preset-id="bbbb0002"] .yui-preset-row__url')).not.toBeNull();
-    act(() => cleanup());
-    expect(off).toHaveBeenCalledTimes(1);
+    qc.open();
+    expect(counts.taken).toBeGreaterThan(0);
+
+    act(() => qc.dispose());
+
+    expect(counts.released).toBe(counts.taken);
   });
 
   it("refreshes open ingress controls when device settings change", () => {
@@ -309,12 +281,16 @@ describe("createQuickControls — presets", () => {
 
   const $ = <T extends Element>(sel: string): T => qc.el.querySelector<T>(sel)!;
   const rows = (): HTMLElement[] =>
-    Array.from(qc.el.querySelectorAll<HTMLElement>(".yui-preset-pop .yui-preset-row"));
+    Array.from(qc.el.querySelectorAll<HTMLElement>(".yui-preset-manage .yui-preset-row"));
   const rowOf = (name: string): HTMLElement =>
     rows().find((r) => r.querySelector(".yui-preset-row__name")?.textContent === name)!;
   const rowById = (id: string): HTMLElement =>
-    qc.el.querySelector<HTMLElement>(`.yui-preset-pop [data-preset-id="${id}"]`)!;
-  const openManage = (): void => act(() => $<HTMLButtonElement>(".yui-preset__manage").click());
+    qc.el.querySelector<HTMLElement>(`.yui-preset-manage [data-preset-id="${id}"]`)!;
+  const manageFold = (): HTMLDetailsElement => $(".yui-preset-manage").closest("details")!;
+  const openManage = (): void => {
+    act(() => qc.open({ page: "character" }));
+    act(() => manageFold().querySelector("summary")!.click());
+  };
   function typeInto(input: HTMLInputElement, value: string, key?: string): void {
     input.value = value;
     act(() => input.dispatchEvent(new Event("input", { bubbles: true })));
@@ -342,32 +318,22 @@ describe("createQuickControls — presets", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it("a press inside an open dialog leaves the manage popover open", () => {
-    openManage();
-    const dialog = document.body.appendChild(document.createElement("dialog"));
-    dialog.setAttribute("open", "");
-    const inner = dialog.appendChild(document.createElement("button"));
-
-    act(() => inner.dispatchEvent(new Event("pointerdown", { bubbles: true })));
-
-    expect($<HTMLElement>(".yui-preset-pop").hidden).toBe(false);
-    dialog.remove();
+  it("names the shown preset on each tab's scope line and on each differing group", () => {
+    const heading = (): string | null | undefined =>
+      qc.el.querySelector(".yui-quick__heading .yui-tabpanel__scope")?.textContent;
+    const group = (tab: string, index: number): string | null | undefined =>
+      [...qc.el.querySelectorAll(`#yui-panel-${tab} .yui-tabgroup`)][index]?.querySelector(
+        ".yui-tabgroup__scope",
+      )?.textContent;
+    act(() => qc.open({ page: "connection" }));
+    expect(heading()).toBe("Applies to natsume only");
+    expect(group("voice", 1)).toBe("Applies to every character");
+    expect(group("connection", 1)).toBe("Applies to every character");
+    act(() => qc.open({ page: "general" }));
+    expect(heading()).toBe("Applies to every character");
   });
 
-  it("names the shown preset on each character page and the rail group", () => {
-    const scope = (tab: string): string | null | undefined =>
-      qc.el.querySelector(`#yui-panel-${tab} .yui-tabpanel__scope`)?.textContent;
-    expect(scope("conn")).toBe("Applies to natsume only");
-    expect(scope("persona")).toBe("Applies to natsume only");
-    expect(scope("body")).toBe("Applies to natsume only");
-    expect(scope("together")).toBe("Applies to every character");
-    expect(scope("general")).toBe("Applies to every character");
-    expect(qc.el.querySelector("#yui-tab-conn")?.previousElementSibling?.textContent).toBe(
-      "natsume",
-    );
-  });
-
-  it("shows the Connection page's scope line on a window that opens on Connection", () => {
+  it("shows the Connection tab's scope line on a window that opens on Connection", () => {
     qc.dispose();
     qc = createQuickControls({
       ...defaultQcArgs(mount),
@@ -375,31 +341,9 @@ describe("createQuickControls — presets", () => {
       openOnConnection: true,
     });
     qc.open();
-    const scope = qc.el.querySelector<HTMLElement>("#yui-panel-conn .yui-tabpanel__scope")!;
-    expect(scope.hidden).toBe(false);
-    expect(scope.textContent).toBe("Applies to natsume only");
-  });
-
-  it("an open tip takes the first Escape; the next closes the window with the draft committed in the existing order", () => {
-    openManage();
-    const manage = $<HTMLButtonElement>(".yui-preset__manage");
-    keyboardFocus(manage);
-    expect(shownTip()).toBe("Manage characters");
-    let atClose: unknown[] = [];
-    onCloseWindow.mockImplementation(() => {
-      flushSync(() => {});
-      atClose = [shownTip(), $<HTMLElement>(".yui-preset-pop").hidden];
-    });
-
-    act(() => {
-      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    });
-    // The open tip takes the first Escape; the next one closes the window.
-    act(() => {
-      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    });
-
-    expect(atClose).toEqual([undefined, true]);
+    const scope = qc.el.querySelector<HTMLElement>(".yui-quick__heading .yui-tabpanel__scope");
+    expect(scope?.hidden).toBe(false);
+    expect(scope?.textContent).toBe("Applies to natsume only");
   });
 
   it("a photo pick that resolves after the panel is gone opens no dialog", async () => {
@@ -428,39 +372,6 @@ describe("createQuickControls — presets", () => {
     expect(document.querySelector("dialog.yui-photo-dialog")).toBeNull();
   });
 
-  // Esc hands focus back to the dots button; an outside press leaves it on the control pressed.
-  it.each([
-    [
-      "Escape",
-      () => {
-        act(() => {
-          $(".yui-preset-pop button")!.dispatchEvent(
-            new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
-          );
-        });
-      },
-      ".yui-preset__manage",
-    ],
-    [
-      "a press outside it",
-      () => {
-        const tab = $<HTMLButtonElement>("#yui-tab-conn");
-        tab.focus();
-        act(() => tab.dispatchEvent(new Event("pointerdown", { bubbles: true })));
-      },
-      "#yui-tab-conn",
-    ],
-  ])("closes the manage popover on %s", (_label, close, focusSel) => {
-    openManage();
-
-    close();
-
-    expect($<HTMLElement>(".yui-preset-pop").hidden).toBe(true);
-    expect($(".yui-preset__manage").getAttribute("aria-expanded")).toBe("false");
-    expect(document.activeElement).toBe($(focusSel));
-    expect(onCloseWindow).not.toHaveBeenCalled();
-  });
-
   it("offers delete on neither the default nor the active character", () => {
     openManage();
 
@@ -481,7 +392,7 @@ describe("createQuickControls — presets", () => {
     openManage();
     act(() =>
       (
-        within($(".yui-preset-pop") as HTMLElement).getByRole("button", {
+        within($(".yui-preset-manage") as HTMLElement).getByRole("button", {
           name: "New character",
         }) as HTMLButtonElement
       ).click(),
@@ -538,7 +449,7 @@ describe("createQuickControls — presets", () => {
       agentSettings,
       getPersona: () => persona,
     });
-    qc.open({ page: "persona" });
+    qc.open({ page: "character" });
     const nameInput = () => qc.el.querySelector<HTMLInputElement>('[data-card-field="name"]')!;
 
     fireEvent.change(nameInput(), { target: { value: "natsume" } });
@@ -565,12 +476,12 @@ describe("createQuickControls — presets", () => {
       rowOf("perlica").querySelector<HTMLButtonElement>(".yui-preset-row__remove")!.click(),
     );
 
-    expect($(".yui-preset-pop .yui-confirm__q").textContent).toBe(
+    expect($(".yui-preset-manage .yui-confirm__q").textContent).toBe(
       "Delete perlica and her history?",
     );
     act(() =>
       (
-        within($(".yui-preset-pop") as HTMLElement).getByRole("button", {
+        within($(".yui-preset-manage") as HTMLElement).getByRole("button", {
           name: "Delete",
         }) as HTMLButtonElement
       ).click(),

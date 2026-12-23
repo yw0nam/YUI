@@ -1,4 +1,4 @@
-/** Settings-window adapter for Body › Motions: reads built-in motions, preview gate and character name from plain ports. */
+/** Settings-window adapter for the motion rows: reads built-in motions, preview gate and character name from plain ports. */
 
 import type { ReactNode } from "react";
 import type { ConfigStore } from "../../../config/store";

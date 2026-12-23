@@ -1,8 +1,8 @@
-/* Settings › Body › Motions — custom motions list and per-character places by situation. Tokens in ../../../ui/tokens.css. */
+/* The Character tab's motion rows — places by situation and the motion files. Tokens in ../../../ui/tokens.css. */
 
-/* ── Sub-headings and preview-disabled notice ── */
+/* ── Preview-disabled notice and the files' scope ── */
 .yui-motions__notice {
-  margin: 0 0.25rem 0.625rem;
+  margin: 0.625rem 0.875rem;
   padding: 0.45rem 0.65rem;
   border-radius: var(--yui-radius-control);
   background: var(--yui-hover);
@@ -11,36 +11,18 @@
   color: var(--yui-text-dim);
 }
 
-.yui-motions__subhead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 0.5rem;
-  margin: 0.875rem 0.25rem 0.375rem;
-  font-size: var(--yui-fs-sub);
-  font-weight: 600;
-  color: var(--yui-text-dim);
+.yui-motions {
+  margin-top: 0.5rem;
 }
 
-.yui-motions__subhead:first-of-type {
-  margin-top: 0;
-}
-
-.yui-motions__subhead-note {
-  font-weight: 400;
+/* The files are every character's while the tab is hers, so the scope stands over them. */
+.yui-motions__scope {
+  margin: 0.75rem 0.25rem 0.375rem;
   color: var(--yui-text-mute);
+  font-size: var(--yui-fs-caption);
 }
 
 /* ── Custom motions list ── */
-.yui-motions__empty {
-  margin: 0;
-  padding: 0.625rem 0.875rem;
-  font-size: var(--yui-fs-sub);
-  line-height: 1.45;
-  color: var(--yui-text-mute);
-}
-
 .yui-motions__list {
   display: grid;
   margin: 0;
@@ -210,7 +192,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.45rem;
-  margin: 0 0.875rem 0.625rem;
+  margin: 0.5rem 0 0;
   padding: 0.45rem 0.55rem;
   border-radius: var(--yui-radius-control);
   background: var(--yui-danger-faint);
@@ -297,15 +279,6 @@
 
 .yui-motions__group-rows > * {
   border-top: 1px solid var(--yui-edge);
-}
-
-.yui-motions__group-rows > .yui-motions__group-note {
-  margin: 0;
-  padding: 0 0.875rem 0.5rem 0;
-  border-top: 0;
-  font-size: var(--yui-fs-sub);
-  color: var(--yui-text-mute);
-  line-height: 1.4;
 }
 
 /* ── One-clip place row & custom conversation row ── */

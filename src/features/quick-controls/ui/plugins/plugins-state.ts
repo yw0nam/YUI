@@ -1,4 +1,4 @@
-/** The Plugins page's state and actions, kept outside React. */
+/** The plugins' state and actions, kept outside React. */
 
 import type {
   McpHost,

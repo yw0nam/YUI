@@ -3,7 +3,7 @@
 import type { ActivityClient } from "../../../io/activity/activity-client";
 import type { MenuRows } from "../../../io/bridge/settings-bridge";
 import { createLogger } from "../../../logger";
-import type { SettingsPage } from "../../../settings/panels/settings-pages";
+import type { SettingsTab } from "../../../settings/panels/settings-tabs";
 import type { SettingsStores } from "../../../settings/settings-stores";
 import type { NoticingTellSource } from "../../../ui/chips/noticing-tell";
 import { t } from "../../../ui/i18n";
@@ -21,7 +21,7 @@ export interface NoticingSignDeps {
   takesOver(): boolean;
   /** The app last in front that is not YUI. */
   frontApp(): string | undefined;
-  openSettings(page: SettingsPage): void;
+  openSettings(page: SettingsTab): void;
   /** Opens the macOS Screen Recording pane; absent where there is none. */
   openScreenSettings?: () => void;
   openUrl(url: string): Promise<void>;

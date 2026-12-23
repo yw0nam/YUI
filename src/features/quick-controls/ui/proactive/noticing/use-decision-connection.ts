@@ -5,7 +5,7 @@ import { createDecisionCheck } from "../../../../../io/decision/decision-check";
 import type { DecisionHealth } from "../../../../../settings/noticing/decision-health-settings";
 import type { DecisionProvider } from "../../../../../settings/noticing/decision-key-settings";
 import { useNotify } from "../../../../../ui/use-snapshot/use-notify";
-import type { NoticingDeps } from "./noticing-section";
+import type { NoticingDeps } from "./noticing-deps";
 
 /** What the key row says: `unchecked` until a check is made of the key in use. */
 export type KeyState = "checking" | "unchecked" | DecisionHealth["kind"];

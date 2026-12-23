@@ -9,8 +9,7 @@ connection serves only while that one connection is open.
 
 ## 1. Choose the remote port
 
-Use YUI's port (default `8770`, shown under Settings → Proactive → What she reacts to →
-External signals → Listener port) when it is free on the remote host. When another process
+Use YUI's port (default `8770`, shown under Settings → Talk first → Advanced → Signals from other programs → Local notification port) when it is free on the remote host. When another process
 holds it, choose any free port, such as `15001`. YUI keeps its own port. Only the remote end
 changes.
 

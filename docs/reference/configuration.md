@@ -14,7 +14,7 @@ Every address in the bundled `configs/endpoints.json` is unset. An unset address
 | Chat API key | **Chat API key** field | Only needed when the endpoint enforces one. |
 | TTS | `tts_base_url` | The speech bubble works, but there is no audio. |
 | STT | `stt_base_url` | Text input works, but there is no voice input. |
-| Screenshot context | **Attach screenshot** switch | The agent receives no screen context. |
+| Screenshot context | **Send my screen with every message** switch | The agent receives no screen context. |
 | Plugins | the `plugins/` folder | No plugin capabilities, such as the browser. |
 
 On a chat turn that answers "Not connected yet", the **Connect** button opens **Connection**.
@@ -36,7 +36,7 @@ The meaning of `chat_base_url` depends on the mode:
 - `chat_completions` mode: the API root, including `/v1`. The client appends `/chat/completions`.
 - `websocket` mode: the WebSocket base, without `/v1`. The client opens `<chat_base_url>/ws`.
 
-In the Connection page's chat section, a provider preset (OpenClaw, Hermes Agent, or Custom) sets the endpoint. The agent presets fill in:
+In the **Set it by hand** group under **Advanced** on **Connection**, a provider preset (OpenClaw, Hermes Agent, or Custom) sets the endpoint. The agent presets fill in:
 
 - `chat_base_url`, their socket address: OpenClaw `http://127.0.0.1:18647`, Hermes Agent `http://127.0.0.1:8646`.
 - The protocol `websocket`.
@@ -45,7 +45,7 @@ Who keeps the conversation: the client on Chat Completions, the backend on WebSo
 
 ### Chat Completions
 
-Any tool-calling OpenAI-compatible `/v1/chat/completions` endpoint drives expression on its own. On the Connection page, **Set it by hand** takes its URL and model; the same keys can be set in `configs/endpoints.json`.
+Any tool-calling OpenAI-compatible `/v1/chat/completions` endpoint drives expression on its own. Under **Advanced** on **Connection**, **Set it by hand** takes its URL and model; the same keys can be set in `configs/endpoints.json`.
 
 The client declares `generate_express` with the emotion, motion and voice vocabulary baked into the tool schema, runs the call locally, returns the result, and keeps the transcript client-side, trimmed to `chat_model_context_window`.
 
@@ -97,11 +97,11 @@ The **Card** section works the same way: its fields stay in place, disabled, wit
 | `tts_default_voices` | `en` Shinobu, `ja` Tokai Teio, `ko` Sylvia | One `{ "id", "name" }` per app language, each a Fish Audio voice; when the key is present, all three languages need a non-blank `id` and `name` |
 | `tts_max_inflight` | `3` | Concurrent TTS synthesis requests. If omitted, YUI uses `1`. |
 
-The Voice page's Voice server section reads `tts_default_voices` through `getDefaultVoices`. When voice is turned on, it adds the voice for the app language to the voice list and selects it.
+The **Voice** tab's **Voice server** row reads `tts_default_voices` through `getDefaultVoices`. When voice is turned on, it adds the voice for the app language to the voice list and selects it.
 
 Each provider has its own endpoint shape. Each adapter decides how the cue's `voice` rides in the request, and where the voice list comes from.
 
-Once `tts_base_url` is set, the Voice page's **Voice tuning** section, under the speaker list, has one row for each synthesis parameter of the active provider, showing the character's stored value or the provider's default. Every speech request carries every parameter of the active provider: the stored value or the default.
+Once `tts_base_url` is set, the **{provider} tuning** group under **Advanced** on **Voice** has one row for each synthesis parameter of the active provider, showing the character's stored value or the provider's default. Every speech request carries every parameter of the active provider: the stored value or the default.
 
 The values are per character in `yui.tts-params`, copied when a character is made from another, and never in a card. A character made by importing a card or a preset file is made from the character of the window that imports, so it starts with that character's values, as it does with the provider and the voice.
 
@@ -141,12 +141,12 @@ When the server lists no voice that a local clip was imported under, the voice l
 ### OpenAI
 
 1. Create a key at [https://platform.openai.com/api-keys](https://platform.openai.com/api-keys).
-2. On the Voice page, open **Set it by hand** in the Voice server section and pick **OpenAI** as the provider. The server URL becomes `https://api.openai.com` and the model `gpt-4o-mini-tts`.
+2. On **Voice**, open **Advanced**, then **Speaking server**, then **Voice server**, and pick **OpenAI** as the **Provider**. The server URL becomes `https://api.openai.com` and the model `gpt-4o-mini-tts`.
 3. Paste the key into the **TTS API key** field.
 
 At `https://api.openai.com`, the voice section lists OpenAI's 13 built-in voices: `alloy`, `ash`, `ballad`, `coral`, `echo`, `fable`, `nova`, `onyx`, `sage`, `shimmer`, `verse`, `marin`, `cedar`.
 
-For a custom OpenAI-compatible URL, [enter the server's voice IDs on the Voice page](../guide/voice.md#use-an-openai-compatible-tts-server). The list starts empty there, and YUI sends the selected ID as a string in `voice` and remembers the list and the character's pick for that URL.
+For a custom OpenAI-compatible URL, [enter the server's voice IDs on the Voice tab](../guide/voice.md#use-an-openai-compatible-tts-server). The list starts empty there, and YUI sends the selected ID as a string in `voice` and remembers the list and the character's pick for that URL.
 
 Importing and re-uploading voices is off for this provider; a pasted voice ID is removed from the local list only. YUI sends the spoken text as `input` and sends the voice's `instructions` beside it. Its synthesis parameter is `speed` (see [Voice](#voice)).
 
@@ -156,7 +156,7 @@ The `tts-1` and `tts-1-hd` models ignore `instructions` and speak only `alloy`, 
 
 Choose `style-bert-vits2` for the [Style-Bert-VITS2 FastAPI server](https://github.com/litagin02/Style-Bert-VITS2/blob/2.7.0/server_fastapi.py). Set `tts_base_url` to the server root (default `http://localhost:5000`) and `tts_model` to a model folder name (default `jvnv-F1-jp`).
 
-The Voice page lists the model's speakers from `GET /models/info`. Choose one there or set `tts_speaker` to its exact name. YUI sends `text`, `model_name`, `speaker_name`, `style_weight` and `length` as query parameters on `POST /voice`, and `style` when the cue's voice carries one (a `style2id` name). Without it, the server uses its default `Neutral` style.
+The **Voice** tab lists the model's speakers from `GET /models/info`. Choose one there or set `tts_speaker` to its exact name. YUI sends `text`, `model_name`, `speaker_name`, `style_weight` and `length` as query parameters on `POST /voice`, and `style` when the cue's voice carries one (a `style2id` name). Without it, the server uses its default `Neutral` style.
 
 For sentences longer than the default 100 characters, set `server.limit` to `-1` in the server's `config.yml` and restart the server.
 
@@ -171,7 +171,7 @@ On **Voice**, drop a clip or choose **Add from file**. The registration sends th
 Fish Audio is a hosted service. To set it up:
 
 1. Sign in at [https://fish.audio/](https://fish.audio/) and create an API key.
-2. On the Voice page, open **Set it by hand** in the Voice server section and pick **Fish Audio** as the provider. The server URL becomes `https://api.fish.audio` and the model `s2.1-pro-free`.
+2. On **Voice**, open **Advanced**, then **Speaking server**, then **Voice server**, and pick **Fish Audio** as the **Provider**. The server URL becomes `https://api.fish.audio` and the model `s2.1-pro-free`.
 3. Paste the key into the **TTS API key** field.
 
 The model field takes any S2-family model id (`s2-pro`, `s2.1-pro`, `s2.1-pro-free`, `drama-3-preview`). An unknown id falls back to `s2.1-pro` on Fish's side.
@@ -196,13 +196,13 @@ Serve any OpenAI-compatible transcription server at the configured URL, then set
 
 YUI sends audio to `<stt_base_url>/audio/transcriptions`.
 
-If the server requires auth, set `VITE_YUI_STT_KEY` in `.env.local` for a dev run. In any build, set the **STT API key** on the **Listening and bubble** page instead. YUI sends the key as `Authorization: Bearer`.
+If the server requires auth, set `VITE_YUI_STT_KEY` in `.env.local` for a dev run. In any build, set the **STT API key** under **Listening server** on **Voice** instead. YUI sends the key as `Authorization: Bearer`.
 
-A hosted API such as Groq also needs a model. You can set it as `stt_model` here (for example `"stt_model": "whisper-large-v3-turbo"`) or in the **STT model** field on **Listening and bubble**, which overrides the file. To fix the spoken language, set `stt_language` the same way.
+A hosted API such as Groq also needs a model. You can set it as `stt_model` here (for example `"stt_model": "whisper-large-v3-turbo"`) or in the **STT model** field under **Listening server** on **Voice**, which overrides the file. To fix the spoken language, set `stt_language` the same way.
 
-The **STT language** field on **Listening and bubble** suggests Auto, English, and Japanese and takes any other ISO-639-1 code.
+The **STT language** field under **Listening server** on **Voice** suggests Auto, English, and Japanese and takes any other ISO-639-1 code.
 
-The address, model, and language entered on **Listening and bubble** are one setting for every character, stored as `yui.stt-server`. A character created from another does not copy them; it reads the same ones.
+The address, model, and language entered under **Listening server** on **Voice** are one setting for every character, stored as `yui.stt-server`. A character created from another does not copy them; it reads the same ones.
 
 ## Keys
 
@@ -211,7 +211,7 @@ The address, model, and language entered on **Listening and bubble** are one set
 | Variable | Service | Where the panel field sits |
 | --- | --- | --- |
 | `VITE_YUI_CHAT_KEY` | Chat | **Connection**, **Chat API key** |
-| `VITE_YUI_STT_KEY` | STT | **Listening and bubble**, **STT API key** |
+| `VITE_YUI_STT_KEY` | STT | **Voice**, **Listening server**, **STT API key** |
 | `VITE_YUI_TTS_KEY` | TTS | **Voice**, **TTS API key** |
 
 The key set in the panel wins. The environment value is the fallback, used when the panel field is empty. YUI sends each key as `Authorization: Bearer`.
@@ -228,9 +228,9 @@ The environment value is read at build time, so restart the dev server after edi
 - `tap.touch_cue_cooldown_ms` sets the gap between touch cues to the agent. The shipped value is `60000` ms, one cue a minute, shared by every touch region and the head pat.
 - Every tunable section in the file is required. The client reads each value from it and fails the load, naming any key the file leaves out.
 
-`available` lists the models the Body page offers. Each entry has `id`, `label`, `url` and `source` (`"bundled"`), and `id` is limited to `[A-Za-z0-9._-]`.
+`available` lists the models the **Character** tab's **Look** row offers. Each entry has `id`, `label`, `url` and `source` (`"bundled"`), and `id` is limited to `[A-Za-z0-9._-]`.
 
-**Add from file…** on the Body page copies the file into the app data directory and adds it to the model list. Nothing in the repo changes.
+**Add from file…** under **Look** on **Character** copies the file into the app data directory and adds it to the model list. Nothing in the repo changes.
 
 From the repo (`pnpm dev` or `pnpm tauri dev`), drop the file into `resources/vrms/`. Vite serves `/vrms/*` from there. That folder is gitignored, except for the bundled default.
 
@@ -264,7 +264,7 @@ Then set `vrm_url` to `/vrms/<file>.vrm` and add a matching `available` entry.
 
 An empty string disables a shortcut. If the system refuses a shortcut, registration fails and a notice names it.
 
-A Push to talk shortcut set or cleared on **Listening and bubble** wins over `push_to_talk`. A cleared one stays off.
+A Push to talk shortcut set or cleared in the **Push to talk** row on **Voice** wins over `push_to_talk`. A cleared one stays off.
 
 ## Filler
 
@@ -277,11 +277,11 @@ A Push to talk shortcut set or cleared on **Listening and bubble** wins over `pu
 - The break-off lines sit in the same pools: `ask_allow_interject` and `ask_choose_interject` for an Ask card that arrives while she speaks, and `resume` for the line she picks her speech up with.
 - The quit-confirm line sits in the same pools: `quit_confirm` is the line she says while she holds the Quit pill and asks before YUI quits.
 
-The **Thinking interjections** section of the **Voice** page edits these lists per language. An empty list uses the default from this file. A character's agent can rewrite the same lists, except the per-tool lines, for her current filler language through `yui_run` (`voice.filler.phrases.<tier>`, at most 10 lines of 80 characters each).
+The **Fillers while thinking** row under **Her voice** on the **Voice** tab edits these lists per language. An empty list uses the default from this file. A character's agent can rewrite the same lists, except the per-tool lines, for her current filler language through `yui_run` (`voice.filler.phrases.<tier>`, at most 10 lines of 80 characters each).
 
 ## Screen changes
 
-`configs/screen.json` holds the screen-watch timings. The **Screen changes** group on the **Proactive** page edits them.
+`configs/screen.json` holds the screen-watch timings. The **On app switches and long stretches** row on **Talk first** edits them.
 
 | Key | Shipped default | Meaning |
 | --- | --- | --- |
@@ -291,7 +291,7 @@ The **Thinking interjections** section of the **Voice** page edits these lists p
 
 ## Guardrails
 
-`configs/guardrails.json` holds the guardrails: per-source debounce, hourly caps and attachment limits. The hourly cap fields under **Advanced** on the **Proactive** page override the caps, and the chain cap is set on the **Together** page. An empty field uses the file.
+`configs/guardrails.json` holds the guardrails: per-source debounce, hourly caps and attachment limits. The hourly cap fields under **Advanced** on **Talk first** override the caps, and the chain cap is set by **Max replies between characters** on **Talk first**. An empty field uses the file.
 
 | Setting | Shipped default | Meaning |
 | --- | --- | --- |
@@ -300,9 +300,9 @@ The **Thinking interjections** section of the **Voice** page edits these lists p
 | `rate_limit.urgent_max` | `120` | Urgent signal turns per hour for each character, counted apart from `tier2_max` |
 | `rate_limit.addressed_chain_max` | `2` | Answers to another character in a row, before you speak again |
 
-The **Wait after a conversation** field under **Advanced** on the **Proactive** page sets the proactive gap: the wait after any turn of that character starts before a proactive source speaks up on her own. Its default is `600000` ms (10 minutes), and `0` disables it. It is a per-character setting, `yui.proactive-pacer-gap`, not a key in this file.
+The **Wait after a conversation** field under **Advanced** on **Talk first** sets the proactive gap: the wait after any turn of that character starts before a proactive source speaks up on her own. Its default is `600000` ms (10 minutes), and `0` disables it. It is a per-character setting, `yui.proactive-pacer-gap`, not a key in this file.
 
-The **How often she speaks up** control at the top of the **Proactive** page is the device-wide base pace, `yui.base-pace` (`low`, `normal` or `high`, default `normal`).
+The **How often she speaks up** control at the top of **Talk first** is the device-wide base pace, `yui.base-pace` (`low`, `normal` or `high`, default `normal`).
 
 In each pet window the proactive gap and the idle cue minutes are multiplied by the base pace times the current span's pace from that character's active hours (per character store `yui.active-hours`, card key `extensions.yui.active_hours`).
 
@@ -334,7 +334,7 @@ The loopback listener takes external signals and the avatar RPC routes.
 
 | Setting | Shipped default | Meaning |
 | --- | --- | --- |
-| **External signals** | off | Turns the listener on; a change applies at the next launch |
+| **Signals from other programs** | off | Turns the listener on; a change applies at the next launch |
 | **Listener port** | `8770` | Port the listener binds on loopback |
 | Request limits | Not configurable | 5 s to read the headers, 10 s to read the body, a 64 KiB body, and 64 connections at once |
 

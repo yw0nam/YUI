@@ -58,13 +58,11 @@ it("marks the page with the saved language", async () => {
 
 it("reopens the remounted panel on the tab the user was on when the language changes", async () => {
   await boot();
-  await act(async () => fireEvent.click(document.querySelector("#yui-tab-listening")!));
+  await act(async () => fireEvent.click(document.querySelector("#yui-tab-voice")!));
 
   await relocale("ko", "YUI 설정");
 
-  expect(document.querySelector('[role="tab"][aria-selected="true"]')?.id).toBe(
-    "yui-tab-listening",
-  );
+  expect(document.querySelector('[role="tab"][aria-selected="true"]')?.id).toBe("yui-tab-voice");
 }, 15_000);
 
 it.each<[string, string, number]>([

@@ -1,4 +1,4 @@
-/** What the Motion page reads, each repainting at once, and only while the panel is open. */
+/** What the Movement tab reads, each repainting at once, and only while the panel is open. */
 
 import { flushSync } from "react-dom";
 import type {
@@ -6,7 +6,7 @@ import type {
   LipsyncSettings,
 } from "../../../../settings/avatar/lipsync-settings";
 import type { ExcludedAppsSettings } from "../../../../settings/playful/excluded-apps-settings";
-import type { ExcludedAppsPort } from "../excluded-apps/excluded-apps-group";
+import type { ExcludedAppsPort } from "../excluded-apps/excluded-apps-list";
 import type { SwitchRowStore } from "../switches/store-switch-row";
 
 type Subscribe = (cb: () => void) => () => void;

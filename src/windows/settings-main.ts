@@ -17,6 +17,7 @@ import { getLocale } from "../ui/i18n";
 const log = createLogger("settings-bootstrap");
 
 async function bootstrap(): Promise<void> {
+  document.documentElement.lang = getLocale();
   excludeOwnOriginFromCorsFetch();
   await initLogger();
   const app = document.querySelector<HTMLDivElement>("#app");

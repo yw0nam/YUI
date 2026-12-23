@@ -1,183 +1,47 @@
-/**
- * Preset header — the character header and the dots button that opens the manage popover, above
- * the tab rail and body, with the edited character's note under it. Picking a character hands its id
- * to `onEditTarget`.
- */
+/** The strip over the tabs: every character's face and name; picking one hands its id to `onEditTarget`. */
 
-import "../row-actions.css";
 import "./preset.css";
-import { type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import type { PersonaConfig } from "../../../../config/validators/persona/types";
-import type { Logger } from "../../../../logger";
-import {
-  type createAgentNotifySettings,
-  ingressUrl,
-} from "../../../../settings/backend/agent-notify-settings";
 import type { createAgentSettings } from "../../../../settings/backend/agent-settings";
-import {
-  characterWindowState,
-  isPresetOpen,
-  type PetWindows,
-} from "../../../../settings/preset/pet-windows";
-import type { PresetRegistry } from "../../../../settings/preset/preset-registry";
-import { Button } from "../../../../ui/controls/button/button";
-import { Tip } from "../../../../ui/controls/tooltip";
-import { t } from "../../../../ui/i18n";
+import type { PetWindows } from "../../../../settings/preset/pet-windows";
 import { useNotify } from "../../../../ui/use-snapshot/use-notify";
-import { DOTS_GLYPH } from "../glyphs";
 import { CharacterHeader } from "./character-header";
 import type { EditedPreset } from "./edited-preset";
-import { PhotoDialog } from "./photo-dialog/photo-dialog";
-import { type PhotoRequest, PresetManage } from "./preset-manage";
-import { useEditedName } from "./preset-scope";
-
-export interface PresetHeaderHandle {
-  /** Closes the manage popover — the panel closed. */
-  close(): void;
-}
 
 export interface PresetHeaderProps {
   edited: EditedPreset;
-  registry: Pick<
-    PresetRegistry,
-    "get" | "subscribe" | "activate" | "create" | "rename" | "remove" | "setThumbnail"
-  >;
-  log: Logger;
   petWindows?: PetWindows;
-  boundId?: string | null;
   /** Takes the picked preset as the one the window edits. */
   onEditTarget: (id: string) => void;
-  agentNotifySettings?: ReturnType<typeof createAgentNotifySettings>;
   agentSettings?: Pick<
     ReturnType<typeof createAgentSettings>,
     "current" | "subscribe" | "reloadFromStorage"
   >;
   getPersona?: () => PersonaConfig | undefined;
-  /** Deletes a removed preset's thumbnail file; injected by the app wiring. */
-  removeCardThumbnail?: (id: string) => Promise<void>;
-  /** Opens the photo picker for a preset; injected under Tauri. */
-  pickPhoto?: (presetId: string) => Promise<string | null>;
-  handle: Ref<PresetHeaderHandle>;
 }
 
-export function PresetHeader(p: PresetHeaderProps) {
-  const { edited, registry, log, petWindows, boundId = null } = p;
-  const { shownId } = edited;
+export function PresetHeader({
+  edited,
+  petWindows,
+  onEditTarget,
+  agentSettings,
+  getPersona,
+}: PresetHeaderProps) {
   useNotify(edited.subscribe);
   useNotify(petWindows?.subscribe);
-  useNotify(p.agentNotifySettings?.subscribe);
-  useNotify(p.agentSettings?.subscribe);
+  useNotify(agentSettings?.subscribe);
   const state = edited.get();
-  const windows = petWindows?.get();
-  const ingress = p.agentNotifySettings?.get();
-  const openWindows = windows ?? [];
-  const isOpen = (id: string): boolean => isPresetOpen(openWindows, id);
-  const header = useRef<HTMLDivElement>(null);
-  const manageBtn = useRef<HTMLButtonElement>(null);
-  const pop = useRef<HTMLDivElement>(null);
-  const [managing, setManaging] = useState(false);
-  const [photo, setPhoto] = useState<PhotoRequest | null>(null);
-
-  const editedCard = p.agentSettings?.current().card;
-  const persona = p.getPersona?.();
-  const name = useEditedName(edited, { card: editedCard, persona });
-  const winState = characterWindowState(shownId, state.active, openWindows);
-  const key = winState === "main" ? "main" : winState === "open" ? "window" : "idle";
-
-  function closeManage(restoreFocus: boolean): void {
-    setManaging(false);
-    if (restoreFocus) manageBtn.current?.focus();
-  }
-  useImperativeHandle(p.handle, () => ({ close: () => closeManage(false) }));
-
-  // A press outside the popover closes it; a modal dialog over the panel owns its presses.
-  useEffect(() => {
-    if (!managing) return;
-    const onPointer = (e: PointerEvent): void => {
-      const target = e.target as Element;
-      if (target.closest?.("dialog[open]")) return;
-      if (!pop.current?.contains(target) && !manageBtn.current?.contains(target))
-        setManaging(false);
-    };
-    document.addEventListener("pointerdown", onPointer, true);
-    return () => document.removeEventListener("pointerdown", onPointer, true);
-  }, [managing]);
-
-  // The popover's first control takes focus once it renders.
-  useLayoutEffect(() => {
-    if (managing) pop.current?.querySelector<HTMLElement>("button, input")?.focus();
-  }, [managing]);
-
   return (
-    <div ref={header} className="yui-preset">
-      <div className="yui-preset__row">
-        <CharacterHeader
-          shownId={shownId}
-          list={state.list}
-          main={state.active}
-          open={openWindows}
-          editedCard={p.agentSettings ? editedCard : undefined}
-          getPersona={p.getPersona}
-          onPick={p.onEditTarget}
-        />
-        <Tip text={t("preset.manage")}>
-          <Button
-            ref={manageBtn}
-            variant="quiet"
-            iconOnly
-            className={managing ? "yui-preset__manage is-pressed" : "yui-preset__manage"}
-            aria-label={t("preset.manage")}
-            aria-haspopup="dialog"
-            aria-expanded={managing}
-            onClick={() => (managing ? closeManage(true) : setManaging(true))}
-          >
-            {DOTS_GLYPH}
-          </Button>
-        </Tip>
-      </div>
-      <p className="yui-preset__note">{t(`preset.note_${key}`, { name })}</p>
-      <div
-        ref={pop}
-        className="yui-preset-pop"
-        role="dialog"
-        aria-label={t("preset.manage")}
-        hidden={!managing}
-        // Esc closes the popover alone; the panel stays open behind it.
-        onKeyDown={(e) => {
-          if (e.key !== "Escape") return;
-          e.preventDefault();
-          e.stopPropagation();
-          closeManage(true);
-        }}
-      >
-        {managing && (
-          <PresetManage
-            root={pop}
-            state={state}
-            registry={registry}
-            log={log}
-            editedId={shownId}
-            editedCard={p.agentSettings ? editedCard : undefined}
-            editedName={name}
-            getPersona={p.getPersona}
-            onRename={(id) => {
-              if (id === shownId) p.agentSettings?.reloadFromStorage();
-            }}
-            isOpen={isOpen}
-            boundId={boundId}
-            removeCardThumbnail={p.removeCardThumbnail}
-            pickPhoto={p.pickPhoto}
-            presetUrl={(id) => (ingress?.enabled ? ingressUrl(ingress.port, id) : null)}
-            onPhoto={setPhoto}
-          />
-        )}
-      </div>
-      {photo &&
-        createPortal(
-          <PhotoDialog {...photo} persona={persona} log={log} onClosed={() => setPhoto(null)} />,
-          document.body,
-        )}
+    <div className="yui-preset">
+      <CharacterHeader
+        shownId={edited.shownId}
+        list={state.list}
+        main={state.active}
+        open={petWindows?.get() ?? []}
+        editedCard={agentSettings?.current().card}
+        getPersona={getPersona}
+        onPick={onEditTarget}
+      />
     </div>
   );
 }

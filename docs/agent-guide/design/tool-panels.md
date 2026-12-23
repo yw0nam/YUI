@@ -13,13 +13,13 @@ Panels show only while she stands. A drag, a perch, a peek, a walk or a climb hi
 
 A failed call flashes a cross badge on its kind's panel and dims the panel. A call that finishes without error flashes a centered check badge in the `Ok` tone, with no dim. Both marks show on a held panel and on a ring panel alike, and neither stays pinned on the ring: the mark fades away and the panel returns to its plain card. A mark of the opposite outcome replaces the one showing. The puzzled loop still tracks failures of the held kind.
 
-One device-wide switch, Settings › Motion and desktop → Show tool panels, defaults on. With it off, panels do not show.
+One device-wide switch, Settings › Movement → Advanced → Show her using tools, defaults on. With it off, panels do not show.
 
 While panels show, the status label draws no tool segment and keeps its tool state, so the running tool is back the moment they leave. A backend cannot read or change the switch.
 
 ## Dominant hand
 
-Each character has a dominant hand on Settings › Body, Right by default or Left. It is the hand she pulls, taps and pushes a panel with. A backend cannot read or change it. Her tool clips play mirrored for Left, and the layout is the Right layout reflected left to right: the spot in front of her and the spot at her side are on her left, the ring starts at the mirrored angle, and the terminal and files panels trade sides. The ring turns the same way at the same speed for both hands. Panel art is never mirrored.
+Each character has a dominant hand under Settings › Character → Advanced → Dominant hand, Right by default or Left. It is the hand she pulls, taps and pushes a panel with. A backend cannot read or change it. Her tool clips play mirrored for Left, and the layout is the Right layout reflected left to right: the spot in front of her and the spot at her side are on her left, the ring starts at the mirrored angle, and the terminal and files panels trade sides. The ring turns the same way at the same speed for both hands. Panel art is never mirrored.
 
 A change takes effect when the next ring opens. A ring that is showing keeps the hand it opened with. For Left the chip column stands on the other side of the window, at the avatar's upper left (`chip-column.md`).
 

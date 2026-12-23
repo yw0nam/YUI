@@ -216,7 +216,7 @@ const TROUBLES = [
     danger: true,
     text: "The Google key was refused",
     fix: "Change key",
-    does: "settings react",
+    does: "settings talk",
   },
   {
     name: "a key not checked since it changed",
@@ -225,7 +225,7 @@ const TROUBLES = [
     danger: true,
     text: "The key isn't checked yet",
     fix: "Check the key",
-    does: "settings react",
+    does: "settings talk",
   },
   {
     name: "a used-up day",
@@ -238,7 +238,7 @@ const TROUBLES = [
     danger: false,
     text: "Today's free requests are used up",
     fix: "Use another key",
-    does: "settings react",
+    does: "settings talk",
   },
   {
     name: "blocked window titles",
@@ -362,5 +362,5 @@ it("opens its menu on a press, and starts the column at the notebook", () => {
 it("opens the page that holds the noticing settings from the Settings pill", async () => {
   const w = world();
   await w.sign.menu.pick("settings");
-  expect(w.did).toEqual(["settings react"]);
+  expect(w.did).toEqual(["settings talk"]);
 });

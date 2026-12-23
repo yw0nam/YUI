@@ -72,7 +72,7 @@ it.each([
   ["third\u2028fourth", "third fourth"],
 ])("prints a value %j on one line as %j", (to, text) => {
   const change: SettingsChange = { path: "x.unknown", labelKey: "screenshot.label", from: "a", to };
-  expect(changeLine(change)).toBe(`Attach screenshot (a → ${text})`);
+  expect(changeLine(change)).toBe(`Send my screen with every message (a → ${text})`);
 });
 
 it("prints arrays as items joined by a comma, an empty list as none, and reasons as labels only", () => {

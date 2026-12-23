@@ -37,7 +37,7 @@ import {
 
 /** The sizes a face is drawn at, with the place each one shows. */
 const PREVIEWS = [
-  { px: 36, where: "photo.at_card" },
+  { px: 40, where: "photo.at_stage" },
   { px: 28, where: "photo.at_header" },
   { px: 22, where: "photo.at_chat" },
   { px: 20, where: "photo.at_plate" },

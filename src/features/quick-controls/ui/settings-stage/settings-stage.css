@@ -1,129 +1,143 @@
 /* The settings window's stage: a column the stage spot's width and the full window height, beside the panel. */
 .yui-settings-stage {
+  position: relative;
+  /* Holds the room under the plate and under the panel after it. */
+  z-index: 0;
   display: flex;
   flex: 0 0 var(--yui-stage-spot-w);
   flex-direction: column;
   box-sizing: border-box;
-  /* A long name or state ellipsizes instead of widening the column or spilling into the panel. */
   min-width: 0;
   height: 100%;
-  overflow: hidden;
   /* The top is the stage spot her window docks into at its size. */
   padding-top: var(--yui-stage-spot-h);
-  background: var(--yui-stage-bg);
   color: var(--yui-text);
 }
 
-.yui-settings-stage__foot {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  justify-content: center;
-  min-width: 0;
-  min-height: 0;
-  padding: 0 1.5rem;
-  border-top: 1px solid var(--yui-edge);
+/* Her room runs 34px under the panel, so the panel's rounded edge lies on it. */
+.yui-settings-stage::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -34px 0 0;
+  background: var(--yui-stage-bg) url("./room/room-day.webp") center bottom / cover no-repeat;
 }
 
-/* Unfolded, and folded without a Mood, name and window state flow directly inside the foot. */
-.yui-settings-stage__row1 {
-  display: contents;
+:root[data-theme="hearth"] .yui-settings-stage::before {
+  background-image: url("./room/room-night.webp");
+}
+
+.yui-settings-stage + .yui-settings-panel {
+  position: relative;
+  /* Forced colours draw a transparent border, which then parts the panel from the stage. */
+  border-left-color: transparent;
+  border-radius: var(--yui-radius-group) 0 0 var(--yui-radius-group);
+  background: var(--yui-panel-bg);
+}
+
+@media (forced-colors: active) {
+  .yui-settings-stage::before {
+    content: none;
+  }
+}
+
+/* The window's lowest 80px, which the stage spot always leaves free. */
+.yui-settings-stage__foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 80px;
+  margin-top: auto;
+  padding: 0 0.75rem;
+}
+
+.yui-settings-stage__plate {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.25rem 0.75rem 0.25rem 0.375rem;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-scrim-strong);
+  box-shadow: var(--yui-float);
+}
+
+.yui-settings-stage__text {
+  min-width: 0;
 }
 
 .yui-settings-stage__name,
-.yui-settings-stage__meta {
+.yui-settings-stage__meta,
+.yui-settings-stage__mood-label {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .yui-settings-stage__name {
+  display: block;
   font-size: var(--yui-fs-title);
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.015em;
 }
 
-.yui-settings-stage__meta {
+.yui-settings-stage__line {
+  display: flex;
   font-size: var(--yui-fs-sub);
   line-height: 1.35;
+}
+
+.yui-settings-stage__meta,
+.yui-settings-stage__sep {
   color: var(--yui-text-mute);
 }
 
-/* Tightened three-line metrics when a Mood sits on line 3 keep >= 4px headroom at 140% text inside the 80px foot. */
-.yui-settings-stage__foot:has(.yui-settings-stage__mood) .yui-settings-stage__name {
-  line-height: 1.04;
-}
-
-.yui-settings-stage__foot:has(.yui-settings-stage__mood) .yui-settings-stage__meta {
-  line-height: 1.12;
+.yui-settings-stage__sep {
+  flex: none;
+  margin: 0 0.3rem;
 }
 
 .yui-settings-stage__mood {
-  box-sizing: border-box;
+  position: relative;
   display: flex;
-  align-items: baseline;
-  gap: 0.3rem;
-  min-width: 0;
+  flex: none;
+  align-items: center;
   max-width: 100%;
   margin: 0;
   padding: 0;
   border: 0;
+  border-radius: var(--yui-radius-link);
   background: transparent;
+  color: var(--yui-text-dim);
   font: inherit;
-  font-size: var(--yui-fs-sub);
-  line-height: 1.15;
-  text-align: left;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  font-weight: 500;
 }
 
 .yui-settings-stage__mood--btn {
-  max-width: calc(100% + 8px);
-  margin: 0 -4px;
-  padding: 0 4px;
-  border-radius: var(--yui-radius-link);
   cursor: pointer;
-  transition: background-color var(--yui-dur-fast) var(--yui-ease);
+  transition: color var(--yui-dur-fast) var(--yui-ease);
+}
+
+/* A 24px target around a line of small text. */
+.yui-settings-stage__mood--btn::after {
+  content: "";
+  position: absolute;
+  inset: -5px -6px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .yui-settings-stage__mood--btn:hover {
-    background: var(--yui-hover);
+    color: var(--yui-text);
   }
 }
 
 .yui-settings-stage__mood--btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent);
-}
-
-.yui-settings-stage__mood-label {
-  flex: 0 0 auto;
-  max-width: 68%;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--yui-text-dim);
-  font-weight: 500;
-}
-
-.yui-settings-stage__mood-label:only-child {
-  max-width: 100%;
-}
-
-.yui-settings-stage__mood-sep {
-  flex: none;
-  color: var(--yui-text-mute);
-}
-
-.yui-settings-stage__mood-reason {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--yui-text-mute);
+  outline: 2px solid var(--yui-accent);
+  outline-offset: 2px;
 }
 
 /* Reason popover: portaled to the right of the foot over the settings panel, clear of the docked pet window. */
@@ -180,54 +194,5 @@
   .yui-settings-stage__mood-pop[data-starting-style],
   .yui-settings-stage__mood-pop[data-ending-style] {
     transform: none;
-  }
-}
-
-/* Under 680px tall, a foot with no Mood folds to one line (name · state); with a Mood it folds to two lines. */
-@media (height < 680px) {
-  .yui-settings-stage__foot {
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: flex-start;
-    gap: 0.5rem;
-    padding: 0 1rem;
-  }
-
-  .yui-settings-stage__name {
-    flex: 0 1 auto;
-    font-size: var(--yui-fs-head);
-    letter-spacing: 0;
-  }
-
-  /* The state takes the rest of the line; both ellipsize when the line runs out. */
-  .yui-settings-stage__meta {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .yui-settings-stage__meta::before {
-    content: "· ";
-  }
-
-  .yui-settings-stage__foot:has(.yui-settings-stage__mood) {
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: center;
-    gap: 2px;
-  }
-
-  .yui-settings-stage__foot:has(.yui-settings-stage__mood) .yui-settings-stage__row1 {
-    display: flex;
-    align-items: baseline;
-    gap: 0.45rem;
-    min-width: 0;
-  }
-
-  .yui-settings-stage__foot:has(.yui-settings-stage__mood) .yui-settings-stage__name {
-    max-width: 55%;
-  }
-
-  .yui-settings-stage__mood {
-    line-height: 1.25;
   }
 }

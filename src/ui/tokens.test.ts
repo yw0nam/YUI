@@ -205,6 +205,25 @@ describe("measured contrast", () => {
     expect(failing).toEqual([]);
   });
 
+  it.each([
+    ["Dawn", dawn],
+    ["Hearth", hearth],
+  ])("holds the caution row's text at 4.5:1, and its edge and focus ring at 3:1, in %s", (_theme, block) => {
+    expect(["caution", "caution-edge"].filter((role) => !token(block, role))).toEqual([]);
+
+    const panel = over(block, "panel-bg", [0, 0, 0]);
+    const group = over(block, "group-bg", panel);
+    const caution = over(block, "caution", group);
+    const failing = [
+      ...below(block, ["text"], caution, "caution", 4.5),
+      ...below(block, ["accent"], caution, "caution", 3),
+      ...below(block, ["caution-edge"], panel, "panel-bg", 3),
+      ...below(block, ["caution-edge"], group, "group-bg", 3),
+    ];
+
+    expect(failing).toEqual([]);
+  });
+
   // Plum is as dark as the line, so its edge reads against the outline.
   const LINED_FILLS = [
     "rose",

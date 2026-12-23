@@ -24,11 +24,11 @@ Install YUI from a release build, with a coding agent, or from source.
 
 ## First launch
 
-With no chat connected, she says so, and **Connect** opens the Connection page. There you connect the agent you already run, or set a Chat Completions server by hand.
+With no chat connected, she says so, and **Connect** opens the **Connection** tab. There you connect the agent you already run, or set a Chat Completions server by hand.
 
 ## Load your own VRM model
 
-One VRM model ships with the app: `AvatarSample_A.vrm`. To use another VRM 1.0 or 0.x model, open the **Body** page and use **Add from file…** under VRM.
+One VRM model ships with the app: `AvatarSample_A.vrm`. To use another VRM 1.0 or 0.x model, open **Character**, and use **Add from file…** under **Look**.
 
 **Find models on VRoid Hub** sits below it. It opens VRoid's official sample models in your browser. Download a `.vrm` file there and add it the same way.
 

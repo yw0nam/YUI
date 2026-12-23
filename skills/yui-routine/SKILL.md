@@ -164,13 +164,12 @@ model call until the hold clears.
 These are YUI's bounds, not a delivery guarantee:
 
 - Each buffer keeps at most the five newest groups and drops the oldest past five.
-- While **External signals** is off, the client drops every group the HTTP routes send.
+- While **Signals from other programs** is off, the client drops every group the HTTP routes send.
 - A preset switch drops the groups still buffered in that window.
 - HTTP 200 means the ingress accepted the wire shape; it does not confirm that the user
   heard the reminder.
 
-Turn **External signals** on before the first post: Settings → Proactive → What she reacts
-to → External signals, whose loopback listener defaults to `http://127.0.0.1:8770`. Restart
+Turn **Signals from other programs** on before the first post: Settings → Talk first → Advanced → Signals from other programs, whose loopback listener defaults to `http://127.0.0.1:8770`. Restart
 YUI so the routes follow the switch. Step 3 of `skills/thread-producer/SKILL.md` holds the
 check; outside a checkout,
 https://raw.githubusercontent.com/yw0nam/YUI/main/skills/thread-producer/SKILL.md.

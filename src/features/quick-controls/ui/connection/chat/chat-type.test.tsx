@@ -1,19 +1,22 @@
 // @vitest-environment jsdom
 /**
  * chat-type.test.tsx — the chat type row tells the two types apart: the popup carries the long
- * names, the closed trigger and the summary hint show the short name, and the description line
- * follows the selection.
+ * names, and the closed trigger shows the short name.
  */
 import { readFileSync } from "node:fs";
-import { fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createAgentSettings } from "../../../../../settings/backend/agent-settings";
 import { createChatKeySettings } from "../../../../../settings/backend/api-key-settings";
 import { createEndpointsSettings } from "../../../../../settings/backend/endpoints-settings";
 import { type Locale, setLocale, t } from "../../../../../ui/i18n";
 import { CARD_GUIDE_URL } from "../../constants";
-import { inMemoryAgentStorage, optionNames, pickOption, renderPage } from "../../test-helpers";
-import { createConnectionPage } from "../connection-page";
+import {
+  inMemoryAgentStorage,
+  optionNames,
+  pickOption,
+  renderConnection,
+} from "../../test-helpers";
+import { createConnectionSection } from "../connection-section";
 
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -48,19 +51,13 @@ describe("chat type row", () => {
   function build(locale: Locale) {
     setLocale(locale);
     const chatKeySettings = createChatKeySettings();
-    const tab = renderPage(
-      createConnectionPage({
-        guided: {
-          endpointsSettings,
-          chatKeySettings,
-          onConnected: () => {},
-        },
-        detail: {
-          endpointsSettings,
-          chatKeySettings,
-          agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
-          log: { debug() {}, info() {}, warn() {}, error() {} },
-        },
+    const tab = renderConnection(
+      createConnectionSection({
+        endpointsSettings,
+        chatKeySettings,
+        agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
+        log: { debug() {}, info() {}, warn() {}, error() {} },
+        onConnected: () => {},
       }),
     );
     tab.refresh();
@@ -79,46 +76,18 @@ describe("chat type row", () => {
     });
   }
 
-  it("the closed trigger, the summary hint and the description follow the selection", async () => {
+  it("the closed trigger follows the selection", async () => {
     const tab = build("en");
     const select = q(tab.el, ".yui-chat-type");
-    const desc = q(tab.el, ".yui-chat-type__desc");
-    const expected = { chat_completions: "Ollama", websocket: "speak first" };
     for (const api of ORDER) {
       if (select.textContent !== SHORT[api]) await pickOption(select, LONG.en[api]);
       expect(select.textContent).toBe(SHORT[api]);
-      expect(q(tab.el, ".yui-chat-summary-hint").textContent).toBe(SHORT[api]);
-      expect(desc.textContent).toContain(expected[api]);
-      expect(desc.getAttribute("aria-live")).toBe("polite");
     }
   });
 
   it("the select keeps its name while its trigger shows the short one", () => {
     const tab = build("en");
     expect(q(tab.el, ".yui-chat-type").getAttribute("aria-label")).toBe(t("svc.chat_aria"));
-  });
-
-  for (const locale of ["en", "ko", "ja"] as const) {
-    it(`${locale}: no description names an agent or carries a link`, async () => {
-      const tab = build(locale);
-      const select = q(tab.el, ".yui-chat-type");
-      for (const api of ORDER) {
-        await pickOption(select, t(`svc.chat_option_${api}`));
-        const desc = q(tab.el, ".yui-chat-type__desc");
-        expect(desc.querySelectorAll("a")).toHaveLength(0);
-        expect(desc.textContent).not.toContain("{agent}");
-        expect(desc.textContent).not.toContain("Hermes");
-      }
-    });
-  }
-
-  it("the fade class leaves when its animation ends, so the next change replays it", async () => {
-    const tab = build("en");
-    const desc = q(tab.el, ".yui-chat-type__desc");
-    await pickOption(q(tab.el, ".yui-chat-type"), LONG.en.websocket);
-    expect(desc.classList.contains("is-swapping")).toBe(true);
-    fireEvent.animationEnd(desc);
-    expect(desc.classList.contains("is-swapping")).toBe(false);
   });
 
   it("the settings window may open exactly the panel's link URLs through the opener", () => {

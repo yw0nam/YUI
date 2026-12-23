@@ -253,7 +253,7 @@ A backend that does not read `accepts` sends no `error` frame and renders its fa
 { "type": "ready", "chat_id": "yui-3f9a2c1d", "version": "0.8.2" }
 ```
 
-The frame may carry `version`, the release of the backend's integration. A backend that is not released with YUI leaves it out. The client compares it with its own release and keeps the connection either way; a difference shows on the status label and the Connection page. A backend logs a `hello.version` that differs from its own.
+The frame may carry `version`, the release of the backend's integration. A backend that is not released with YUI leaves it out. The client compares it with its own release and keeps the connection either way; a difference shows on the status label and the **Connection** tab. A backend logs a `hello.version` that differs from its own.
 
 The frame may carry `max_turn_bytes`, a positive integer naming the largest `turn` frame the backend accepts, in UTF-8 bytes. Its presence also says the backend accepts `images` on a `turn`.
 

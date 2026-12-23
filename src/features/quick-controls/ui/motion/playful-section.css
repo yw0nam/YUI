@@ -1,9 +1,0 @@
-/* Playful reactions: the Mouth tape group dims while they are off. */
-
-.yui-mouth-tape-group {
-  transition: opacity var(--yui-dur-fast) var(--yui-ease);
-}
-
-.yui-mouth-tape-group.is-dim {
-  opacity: 0.65;
-}

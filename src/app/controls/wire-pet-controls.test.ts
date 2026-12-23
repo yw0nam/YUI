@@ -29,5 +29,5 @@ it("opens the settings window on Connection when a popped-out surface asks for s
 
   ask();
 
-  expect(deps.openSettings).toHaveBeenCalledExactlyOnceWith("conn");
+  expect(deps.openSettings).toHaveBeenCalledExactlyOnceWith("connection");
 });

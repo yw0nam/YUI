@@ -8,12 +8,8 @@
   opacity: 0.65;
 }
 
-.yui-excluded-apps__empty {
-  margin: 0;
-  padding: 0.625rem 0.875rem;
-  font-size: var(--yui-fs-sub);
-  line-height: 1.5;
-  color: var(--yui-text-mute);
+.yui-excluded-apps > * + * {
+  border-top: 1px solid var(--yui-edge);
 }
 
 .yui-excluded-apps__chips {

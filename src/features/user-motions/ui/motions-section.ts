@@ -1,4 +1,4 @@
-/** Settings › Body › Motions facade: custom motions, per-character overrides, variant groups and agent switches. */
+/** The Character tab's motion rows, as a facade: custom motions, per-character overrides, variant groups and agent switches. */
 
 import { createElement, type ReactNode } from "react";
 import type { MotionRegistry } from "../../../contract/types";

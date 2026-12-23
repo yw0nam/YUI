@@ -102,7 +102,7 @@ const rows: Record<keyof typeof channels, Row> = {
   SettingsPage: {
     name: "yui://settings-page",
     scope: "shared",
-    ...same({ preset: "a", page: "conn" }),
+    ...same({ preset: "a", page: "connection" }),
   },
   SettingsStage: {
     name: "yui://settings-stage",
@@ -686,10 +686,10 @@ describe("createSettingsBridge", () => {
     const cb = vi.fn();
     settings.onSettingsPage(cb);
 
-    pet.emitSettingsPage({ preset: "a", page: "hist" });
+    pet.emitSettingsPage({ preset: "a", page: "general" });
     pet.emitSettingsPage({ preset: null });
 
-    expect(cb.mock.calls).toEqual([[{ preset: "a", page: "hist" }], [{ preset: null }]]);
+    expect(cb.mock.calls).toEqual([[{ preset: "a", page: "general" }], [{ preset: null }]]);
   });
 
   it("carries the key field a settings page request asks to focus", () => {
@@ -699,17 +699,24 @@ describe("createSettingsBridge", () => {
     const cb = vi.fn();
     settings.onSettingsPage(cb);
 
-    pet.emitSettingsPage({ preset: "a", page: "conn", focus: "chat_key" });
+    pet.emitSettingsPage({ preset: "a", page: "connection", focus: "chat_key" });
 
-    expect(cb).toHaveBeenCalledExactlyOnceWith({ preset: "a", page: "conn", focus: "chat_key" });
+    expect(cb).toHaveBeenCalledExactlyOnceWith({
+      preset: "a",
+      page: "connection",
+      focus: "chat_key",
+    });
   });
 
   it.each([
-    [{ preset: 3, page: "conn" }],
+    [{ preset: 3, page: "connection" }],
     [{ preset: "a", page: "nope" }],
-    [{ preset: "a", page: "conn", focus: "nope" }],
-    [{ page: "conn" }],
-    ["conn"],
+    [{ preset: "a", page: "conn" }],
+    [{ preset: "a", page: "persona" }],
+    [{ preset: "a", page: "connection", focus: "nope" }],
+    [{ preset: "a", page: "connection", focus: "listening" }],
+    [{ page: "connection" }],
+    ["connection"],
   ])("ignores a malformed settings page request %j", (payload) => {
     const t = createFakeTransport();
     const pet = createSettingsBridge(t, { windowKind: "pet" });

@@ -1,4 +1,4 @@
-/** The Voice page's speaker list: the radiogroup of voices, the import row, and the paste-a-voice-id field. */
+/** The Voice tab's speaker list: the radiogroup of voices, the import row, and the paste-a-voice-id field. */
 
 import type {
   createSpeakerSelection,
@@ -99,7 +99,7 @@ export function SpeakerSection({
   const managed = canManageVoices();
   const swapping = list.swappingId !== null;
   return (
-    <div className="yui-group">
+    <div className="yui-speakers">
       <div className="yui-spk-scroll">
         <div
           ref={list.groupRef}

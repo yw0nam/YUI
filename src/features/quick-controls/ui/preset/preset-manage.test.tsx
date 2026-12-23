@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
-// The manage popover's list, through the preset header's manage button.
+// The manage row's list: photo, rename, delete, copy URL and the new character.
 import { act, cleanup, render, within } from "@testing-library/react";
-import { createRef } from "react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { createAgentNotifySettings } from "../../../../settings/backend/agent-notify-settings";
 import { presetIdForWindow } from "../../../../settings/preset/active-preset";
@@ -10,8 +9,8 @@ import {
   type PresetRegistry,
 } from "../../../../settings/preset/preset-registry";
 import { createEditedPreset } from "./edited-preset";
+import { ManageRow, type ManageRowProps } from "./manage-row";
 import { closeDialogs, stubModalDialog } from "./photo-dialog/test-helpers";
-import { PresetHeader, type PresetHeaderHandle, type PresetHeaderProps } from "./preset-header";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -25,23 +24,20 @@ afterEach(() => {
 
 const newLog = () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() });
 
-/** The header with its manage popover open; returns the popover. */
-function openManage(registry: PresetRegistry, over: Partial<PresetHeaderProps> = {}): HTMLElement {
+/** The manage row; returns its list. */
+function openManage(registry: PresetRegistry, over: Partial<ManageRowProps> = {}): HTMLElement {
   act(() => {
     render(
-      <PresetHeader
+      <ManageRow
         edited={createEditedPreset(registry, presetIdForWindow(), () => {})}
         registry={registry}
         log={newLog()}
-        onEditTarget={vi.fn()}
-        handle={createRef<PresetHeaderHandle>()}
         {...over}
       />,
       { container: document.body.appendChild(document.createElement("div")) },
     );
   });
-  act(() => document.querySelector<HTMLButtonElement>(".yui-preset__manage")!.click());
-  return document.querySelector<HTMLElement>(".yui-preset-pop")!;
+  return document.querySelector<HTMLElement>(".yui-preset-manage")!;
 }
 const press = (el: HTMLElement | null) => act(() => el!.click());
 const typeInto = (input: HTMLInputElement, value: string) => {

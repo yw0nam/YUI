@@ -120,7 +120,7 @@ YUI reads three fields of `plugin.json` and ignores the rest:
 |---|---|
 | `name` | The plugin id: the catalog id, the log file name, and the name in every error. Lowercase letters, digits and `-`, starting with a letter or digit. |
 | `version` | The version beside the plugin, and the one compared with the catalog to decide an update. |
-| `description` | The line under the plugin's name on the Plugins page. |
+| `description` | The line under the plugin's name in the **Plugins** group. |
 
 ```json
 {
@@ -238,7 +238,7 @@ A server can hand the character a signal group without a tool call. It sends one
 
 An MCP server shared across hosts checks `capabilities.extensions["io.github.yw0nam.yui/signals"]` on each connection ([Signals ingress](../reference/signals-ingress.md#from-a-plugin)).
 
-The group goes to the main window's character and becomes a turn under the usual delivery rules. The External signals switch does not gate it: turning the plugin on is the consent.
+The group goes to the main window's character and becomes a turn under the usual delivery rules. The **Signals from other programs** switch does not gate it: turning the plugin on is the consent.
 
 - Send after the client's `notifications/initialized`. A notification sent before the handshake completes is dropped.
 - A notification sent before the main window listens, early in app start, is lost.
@@ -256,7 +256,7 @@ A `<dir>` or `name` that breaks either rule makes `add` answer `invalid files: <
 ## Test locally
 
 1. Run the app (`pnpm tauri dev`, or a release build).
-2. Right-click the character, choose **Settings**, and open **Plugins**.
+2. Right-click the character, choose **Settings**, and open **Connection**. The **Plugins** group holds the plugin list.
 3. Choose **Add from folder…**.
 4. Turn the plugin on, then choose **Allow** once.
 

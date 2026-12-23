@@ -1,0 +1,9 @@
+/* One hairline between the language row and each of the fourteen phrase pools inside the row. */
+.yui-filler__body > * + * {
+  border-top: 1px solid var(--yui-edge);
+}
+
+/* The language row is a row like the pools; the pools carry their own inset. */
+.yui-filler__body > .yui-row {
+  padding-inline: 0.875rem;
+}

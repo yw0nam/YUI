@@ -18,7 +18,7 @@ colors:
   edge: "oklch(0.315 0.031 3 / 0.14)"
   edge-strong: "oklch(0.315 0.031 3 / 0.24)"
   panel-bg: "oklch(0.981 0.011 55)"
-  stage-bg: "oklch(0.958 0.016 50)"
+  stage-bg: "oklch(0.871 0.05 68)"
   threads-base: "oklch(0.988 0.007 53)"
   threads-head: "oklch(0.965 0.013 48)"
   threads-side: "oklch(0.936 0.018 42)"
@@ -34,6 +34,8 @@ colors:
   danger-faint: "oklch(0.488 0.154 33 / 0.14)"
   ok: "oklch(0.496 0.09 167)"
   ok-soft: "oklch(0.496 0.09 167 / 0.4)"
+  caution: "oklch(0.945 0.066 88)"
+  caution-edge: "oklch(0.66 0.13 72)"
   cloud-plate: "oklch(0.988 0.007 53 / 0.95)"
   cloud-puff: "oklch(0.988 0.007 53)"
   cloud-line: "oklch(0.744 0.107 5)"
@@ -72,7 +74,7 @@ colors_hearth:
   edge: "oklch(0.946 0.016 352 / 0.1)"
   edge-strong: "oklch(0.946 0.016 352 / 0.16)"
   panel-bg: "oklch(0.268 0.04 303)"
-  stage-bg: "oklch(0.238 0.036 303)"
+  stage-bg: "oklch(0.629 0.03 12)"
   threads-base: "oklch(0.278 0.042 305)"
   threads-head: "oklch(0.243 0.037 303)"
   threads-side: "oklch(0.21 0.034 303)"
@@ -88,6 +90,8 @@ colors_hearth:
   danger-faint: "oklch(0.828 0.098 36 / 0.14)"
   ok: "oklch(0.846 0.091 169)"
   ok-soft: "oklch(0.846 0.091 169 / 0.4)"
+  caution: "oklch(0.385 0.055 80)"
+  caution-edge: "oklch(0.7 0.11 80)"
   cloud-plate: "oklch(0.278 0.042 305 / 0.95)"
   cloud-puff: "oklch(0.278 0.042 305)"
   cloud-line: "oklch(0.634 0.096 357)"
@@ -185,7 +189,7 @@ This system explicitly rejects the bottom-right SaaS chatbot widget (Intercom/Dr
 
 ## 2. Colors
 
-Cream neutrals in Dawn and plum neutrals in Hearth with one rose accent, in two themes the user picks in General → Appearance: Dawn, Hearth, or Follow system, which takes Hearth when the OS appearance is dark. The theme is the `data-theme` attribute on each window's root; `:root` holds Dawn and `:root[data-theme="hearth"]` holds Hearth in `src/ui/tokens.css`.
+Cream neutrals in Dawn and plum neutrals in Hearth with one rose accent, in two themes the user picks in General → Theme: Day (Dawn), Night (Hearth), or Follow system, which takes Night when the OS appearance is dark. The theme is the `data-theme` attribute on each window's root; `:root` holds Dawn and `:root[data-theme="hearth"]` holds Hearth in `src/ui/tokens.css`.
 
 Components name a colour by its role, never by a value. Each role below has one token, a Dawn value and a Hearth value.
 
@@ -210,6 +214,8 @@ Components name a colour by its role, never by a value. Each role below has one 
 | Danger soft, faint | `--yui-danger-soft`, `--yui-danger-faint` | `/ 0.45`, `/ 0.14` of Danger | `/ 0.45`, `/ 0.14` of Danger |
 | Ok | `--yui-ok` | `oklch(0.496 0.09 167)` | `oklch(0.846 0.091 169)` |
 | Ok soft | `--yui-ok-soft` | `/ 0.4` of Ok | `/ 0.4` of Ok |
+| Caution | `--yui-caution` | `oklch(0.945 0.066 88)` | `oklch(0.385 0.055 80)` |
+| Caution edge | `--yui-caution-edge` | `oklch(0.66 0.13 72)` | `oklch(0.7 0.11 80)` |
 | Cloud plate | `--yui-cloud-plate` | `oklch(0.988 0.007 53 / 0.95)` | `oklch(0.278 0.042 305 / 0.95)` |
 | Cloud puff | `--yui-cloud-puff` | `oklch(0.988 0.007 53)` | `oklch(0.278 0.042 305)` |
 | Cloud line | `--yui-cloud-line` | `oklch(0.744 0.107 5)` | `oklch(0.634 0.096 357)` |
@@ -231,13 +237,14 @@ Components name a colour by its role, never by a value. Each role below has one 
 - **Text mute**: disabled text, hints, eyebrows, placeholders.
 - **Hairline**: the thin edge that holds a surface outline against the backdrop; the strong variant marks hover and dividers that need more weight.
 - **Accent**: rose. It fills a primary button, a switch that is on, a slider up to its value, a count badge and, as Accent faint, an ON pill in the Character menu and the selected card (§ The Rose Fill Rule). Elsewhere it is a border, ring, caret, underline or dot: the active input border and selection, the speech onset caret, focus and hover, and the message window's waiting glow (the input border while thinking, the bubble border while responding). The soft and faint variants carry underlines, field focus rings and tints.
-- **Accent ink**: the same hue deepened (Dawn) or lifted (Hearth) so rose holds contrast as text or an icon on a Surface: links on hover and focus, the History page's character name, the text input's caret, the status label's notice action, the text input's error action and the settings panel's link buttons (`Button` `link`), such as Change, Change key, Copy, Copy prompt, Copy error, Copy for your agent, Reconnect, Connect now, Try again, Update, Ask, Replay and the Connection page's Next links.
+- **Accent ink**: the same hue deepened (Dawn) or lifted (Hearth) so rose holds contrast as text or an icon on a Surface: links on hover and focus, the Past conversations row's character name, the text input's caret, the status label's notice action, the text input's error action and the settings panel's link buttons (`Button` `link`), such as Change, Change key, Copy, Copy prompt, Copy error, Copy for your agent, Reconnect, Connect now, Try again, Update, Ask, Replay and the Connection page's Next links.
 - **On accent**: text and icons on an Accent fill: a primary button, a count badge.
 - **Soft**: the fill of the soft button.
 - **Control edge**: the edge of a control at rest: an outline button, a field, the track of a switch that is off, the unfilled track of a slider.
 - **Ink**: the dark ink the tool panels draw with, in both themes.
 - **Danger**: undo, failure messaging, the failed-delegation dot and the Relations section's slider fill on the negative side while the attitude is hostile. Its hue (33 to 36) sits near rose, so a danger control never relies on hue: it is a Danger-faint tint with a Danger-soft edge and Danger ink, and its label is a verb.
-- **Ok**: the status label's tool-done check, the finished-delegation dot, the Connection page's done line and Copy prompt's Copied state. Its hue (167 to 169) keeps it clear of both Accent and Danger; the soft variant carries the connected ring in the settings panel.
+- **Ok**: the status label's tool-done check, the finished-delegation dot, the Connection tab's done line and Copy prompt's Copied state. Its hue (167 to 169) keeps it clear of both Accent and Danger; the soft variant carries the connected ring in the settings panel.
+- **Caution**, **Caution edge**: the amber fill and edge of the Caution row, which only Text and the `warn` icon stand on.
 - **Cloud plate**: the fill under the message and unified windows' speech bubble, the text input and the drop cue, the same fill as Plate at 0.95 in both themes.
 - **Cloud puff**: the Ask window's letter card and the tail puffs' opaque fill, so their overlap with the outline never stacks the plate's alpha.
 - **Cloud line**: the 1.5px outline around the bubble and the text input at rest, and the 1.3px tail puffs on the bubble.
@@ -249,7 +256,7 @@ The settings window's panel and stage, the Threads window's surfaces and the swi
 | Token | Dawn | Hearth |
 |---|---|---|
 | `--yui-panel-bg` | `oklch(0.981 0.011 55)` | `oklch(0.268 0.04 303)` |
-| `--yui-stage-bg` | `oklch(0.958 0.016 50)` | `oklch(0.238 0.036 303)` |
+| `--yui-stage-bg` | `oklch(0.871 0.05 68)` | `oklch(0.629 0.03 12)` |
 | `--yui-threads-base` | `oklch(0.988 0.007 53)` | `oklch(0.278 0.042 305)` |
 | `--yui-threads-head` | `oklch(0.965 0.013 48)` | `oklch(0.243 0.037 303)` |
 | `--yui-threads-side` | `oklch(0.936 0.018 42)` | `oklch(0.21 0.034 303)` |
@@ -272,7 +279,7 @@ The settings window's panel and stage, the Threads window's surfaces and the swi
 
 **Display / Body / Label Font:** Pretendard JP Variable, bundled with the app as a single variable file (`public/fonts/PretendardJPVariable.woff2`) covering Korean, Japanese and Latin; weights 400/500/600 only.
 
-**Character:** one warm, slightly rounded humanist family carries everything. No separate mono, which would read tool-like. There are three exceptions. A shell command the user copies into a terminal, the key command row on the Connection page, is set in the code-span `ui-monospace` stack (`--yui-font-mono`) at the sub size. A command the user approves to run (the launch command on the Plugin request card, the command on a `yui_exec` Ask card, and its active Command allowance row in Settings › Permissions › Local files and commands) is set the same way, with `overflow-wrap: break-word` so commands wrap at spaces first. The third is the Threads window's terminal, which sets the code-span `ui-monospace` stack (`--yui-font-mono`) because shell output aligns by column, at 13px (the body size) by default. With focus in a terminal, Command (macOS) or Control with = or + and - change every terminal's size by 1px between 10px and 24px, 0 resets it, and the size is kept across restarts; there is no indicator. Crisp at small sizes (bubbles, labels), never cold or mechanical.
+**Character:** one warm, slightly rounded humanist family carries everything. No separate mono, which would read tool-like. There are three exceptions. A shell command the user copies into a terminal, the key command row on the Connection tab, is set in the code-span `ui-monospace` stack (`--yui-font-mono`) at the sub size. A command the user approves to run (the launch command on the Plugin request card, the command on a `yui_exec` Ask card, and its active Command allowance row under Files and commands in Settings › Connection) is set the same way, with `overflow-wrap: break-word` so commands wrap at spaces first. The third is the Threads window's terminal, which sets the code-span `ui-monospace` stack (`--yui-font-mono`) because shell output aligns by column, at 13px (the body size) by default. With focus in a terminal, Command (macOS) or Control with = or + and - change every terminal's size by 1px between 10px and 24px, 0 resets it, and the size is kept across restarts; there is no indicator. Crisp at small sizes (bubbles, labels), never cold or mechanical.
 
 ### Hierarchy
 - **Display** (weight ~600): rare moments only, such as a character name.
@@ -416,7 +423,7 @@ A dismissible floating notice (`boot-error.css`) shown when config or VRM loadin
 
 When a component inside a React root throws while rendering, that root shows a fallback: a Danger title naming the root (Settings, Threads or Developer Tools), a soft `Button`, Reload window, and a link `Button`, Copy error, that reads Copied for 2 s.
 
-A settings page that fails shows the fallback in its page area under the page title; the header, search and rail keep working. Selecting the page renders it again.
+A settings tab that fails shows the fallback in its tab area under the tab title; the header, search and tab row keep working. Selecting the tab renders it again.
 
 - **Spec:** [`docs/agent-guide/design/root-fallback.md`](docs/agent-guide/design/root-fallback.md)
 - **Surface:** `src/ui/react-root`
@@ -430,14 +437,14 @@ A right-click on the character opens the Character menu around her. The menu dra
 
 ### Settings stage
 
-The settings window is her stage. A stage area sits on its left and holds her name and her state. The stage is a column on the window's left, on `--yui-stage-bg`, with the panel beside it.
+The settings window is her stage: a column on the window's left shows her room, by day in Dawn and by night in Hearth, with the panel beside it, and a plate at its foot holds her face, her name, her window state and her Mood.
 
 - **Spec:** [`docs/agent-guide/design/settings-stage.md`](docs/agent-guide/design/settings-stage.md)
 - **Surface:** `src/features/quick-controls/ui/settings-stage`
 
 ### Settings row + switch
 
-The settings panel (`quick-controls.css`, its rail tabs, rows and controls in `rail-tab.css`, `row.css` and `controls.css`) is a rail beside a column of sections. Selecting a rail tab swaps the page at once, with no panel transition.
+The settings panel (`quick-controls.css` and the tab shell's stylesheets in `tabs/`, with its rows and controls in `row.css` and `controls.css`) puts six tabs on top beside the stage: 말걸기 / Talk first, 목소리 / Voice, 캐릭터 / Character, 움직임 / Movement, 연결 / Connection, 일반 / General. Each tab is its sticker icon (26 px, or 20 px beside the label in the two-row form) over its label; the selected tab takes the soft accent fill (`--yui-accent-faint`) with Accent ink, and the rest stay neutral.
 
 - **Spec:** [`docs/agent-guide/design/settings-row-switch.md`](docs/agent-guide/design/settings-row-switch.md)
 - **Surface:** `src/features/quick-controls/ui`
@@ -449,30 +456,51 @@ Two sections of Settings › Proactive. What she notices holds who helps her dec
 - **Spec:** [`docs/agent-guide/design/noticing-sections.md`](docs/agent-guide/design/noticing-sections.md)
 - **Surface:** `src/features/quick-controls/ui/proactive`
 
-### Local files and commands section
+### Disclosure row
 
-The Local files and commands section of Settings › Permissions (`features/local-access/ui/permissions/local-access-section.css`), below Screen capture: the session's All commands rows, folder access rows and Command allowance rows, each with Take back, and Take back all once two rows exist.
+A settings row that opens its fields in place (`disclosure-row.css`): its name, its current value and a chevron, and optionally its own switch at the right end. A press anywhere on the row but the switch opens it.
+
+- **Spec:** [`docs/agent-guide/design/disclosure-row.md`](docs/agent-guide/design/disclosure-row.md)
+- **Surface:** `src/ui/controls/disclosure-row`
+
+### Caution row
+
+A folded warning about data that leaves the computer or a program that runs (`caution-row.css`): the `warn` icon, one title and a chevron in an amber box. The title alone tells the fact, since it is all a closed row shows; the click shows the details.
+
+- **Spec:** [`docs/agent-guide/design/caution-row.md`](docs/agent-guide/design/caution-row.md)
+- **Surface:** `src/ui/controls/caution-row`
+
+### Toggletip
+
+The "?" after a group's heading (`toggletip.css`): a small quiet button that shows a short text on a click, Enter or Space, never on hover. It holds what the heading and its rows cannot say in their names and values.
+
+- **Spec:** [`docs/agent-guide/design/toggletip.md`](docs/agent-guide/design/toggletip.md)
+- **Surface:** `src/ui/controls/toggletip`
+
+### Files and commands row
+
+The Files and commands row of Settings › Connection (`features/local-access/ui/permissions/local-access-section.css`), under the two screen switches: a caution row whose title says what is allowed, over the session's All commands rows, folder access rows and Command allowance rows, each with Take back, and Take back all once two rows exist.
 
 - **Spec:** [`docs/agent-guide/design/folder-access-section.md`](docs/agent-guide/design/folder-access-section.md)
 - **Surface:** `src/features/local-access/ui/permissions`
 
 ### Motions section
 
-The Motions section of Settings › Body (`features/user-motions/ui/motions-section.css`), below VRM: every motion control for the edited character in one place. It renders from `createMotionsSection`, injected into `BodyPageView` by the settings window.
+Two Disclosure rows in the Character tab's Advanced (`features/user-motions/ui/motions-section.css`) hold every motion control for the edited character. They render from `createMotionsSection`, which the settings window hands to the tab as `motionsSection`.
 
 - **Spec:** [`docs/agent-guide/design/motions-section.md`](docs/agent-guide/design/motions-section.md)
 - **Surface:** `src/features/user-motions/ui`
 
 ### Push-to-talk row
 
-The Push to talk row in Settings › Listening and bubble (`src/features/push-to-talk/ui/shortcut-row.css`), directly under the Voice input switch: one quiet field that records, shows and clears the global shortcut.
+The Push to talk row in Settings › Voice, under When I speak (`src/features/push-to-talk/ui/shortcut-row.css`), directly under the Listen on the mic switch: one quiet field that records, shows and clears the global shortcut.
 
 - **Spec:** [`docs/agent-guide/design/push-to-talk-row.md`](docs/agent-guide/design/push-to-talk-row.md)
 - **Surface:** `src/features/push-to-talk/ui`
 
 ### Start at login row
 
-The Start at login row in Settings › General (`src/features/start-at-login/ui/start-at-login-row.tsx`), above Developer Tools: a switch that shows what the system reports, with one line and a link when the system holds it off or refuses a change.
+The Start at login row in Settings › General (`src/features/start-at-login/ui/start-at-login-row.tsx`), under the user's name: a switch that shows what the system reports, with one line and a link when the system holds it off or refuses a change.
 
 - **Spec:** [`docs/agent-guide/design/start-at-login-row.md`](docs/agent-guide/design/start-at-login-row.md)
 - **Surface:** `src/features/start-at-login/ui`
@@ -491,16 +519,16 @@ The card in the Ask window (`features/ask/ui/local-access-request/local-access-r
 - **Spec:** [`docs/agent-guide/design/local-access-request-card.md`](docs/agent-guide/design/local-access-request-card.md)
 - **Surface:** `src/features/ask/ui/local-access-request`
 
-### Plugins page
+### Plugins group
 
-The Plugins page (`features/quick-controls/ui/plugins/plugins-page.css`) is two sections, **Installed plugins** then **Available plugins**, over the host's snapshot and the catalog.
+The Plugins group on the Connection tab (`features/quick-controls/ui/plugins/plugins.css`) is one row per installed plugin that opens in place, then the caution row that adds one, over the host's snapshot and the catalog.
 
 - **Spec:** [`docs/agent-guide/design/plugins-page.md`](docs/agent-guide/design/plugins-page.md)
 - **Surface:** `src/features/quick-controls/ui/plugins`
 
-### Connection page
+### Connection group
 
-The Connection page opens on its state. Not connected, it shows one lead sentence over a choice row, Which agent?, set as the panel's neutral segment control with OpenClaw, Hermes Agent and No agent yet, none checked at first, and only the checked option's path opens under it. Connected, it shows the connection, a release row while the backend names another release than the app's, then a Next group.
+The Connection tab opens on its state. Not connected, it shows the connect card: three picture cards, OpenClaw, Hermes Agent and No agent yet, none picked at first, and only the picked one's path opens under them. Connected, one row names the connection with its state and Change, over a release row while the backend names another release than the app's. The chat fields are in Advanced.
 
 - **Spec:** [`docs/agent-guide/design/connection-page.md`](docs/agent-guide/design/connection-page.md)
 - **Surface:** `src/features/quick-controls/ui/connection`
@@ -514,21 +542,21 @@ A preset's face is a circle: its photo, else a dot in a hue taken from its id. A
 
 ### Type dropdown (`yui-select`)
 
-The shared Select (`controls/select/`, on Base UI's Select) is the type and provider picker in the Connection page's sections, the pace picker of Persona's active hours and the company picker of the Proactive page.
+The shared Select (`controls/select/`, on Base UI's Select) is the type and provider picker in the Connection tab's sections and the pace picker of Talk first's Active hours.
 
 - **Spec:** [`docs/agent-guide/design/type-dropdown-yui-select.md`](docs/agent-guide/design/type-dropdown-yui-select.md)
 - **Surface:** `src/ui/controls/select`
 
 ### Session history accordion
 
-The settings panel's History page (`features/quick-controls/ui/history/history-section.css`), a read-only record. The sessions are rows of one group. Each collapsed row carries its start time, the first thing you said (ellipsized) and its message count. The current session sits at the top, open by default, and older ones expand in place on click (`aria-expanded`).
+The Past conversations row on the General tab (`features/quick-controls/ui/history/history-section.css`), a read-only record that opens in place. Each collapsed session carries its start time, the first thing you said (ellipsized) and its message count. The current session sits at the top, open by default, and older ones expand in place on click (`aria-expanded`).
 
 - **Spec:** [`docs/agent-guide/design/session-history-accordion.md`](docs/agent-guide/design/session-history-accordion.md)
 - **Surface:** `src/features/quick-controls/ui/history`
 
 ### Delegation list
 
-The backend's delegated work as rows (`chips/delegation-rows.css`), shared by the chip's popover beside the avatar and the Session section of the settings panel's History page.
+The backend's delegated work as rows (`chips/delegation-rows.css`), shared by the chip's popover beside the avatar and the settings window's Past conversations row.
 
 - **Spec:** [`docs/agent-guide/design/delegation-list.md`](docs/agent-guide/design/delegation-list.md)
 - **Surface:** `src/ui/chips`
@@ -584,7 +612,7 @@ A frameless, zero-privilege read-only window (`features/artifacts/ui/window/arti
 
 ### Relation icon and relation line
 
-How a character stands toward the user and toward each other character, on the Body › Relations page (`features/quick-controls/ui/body/relations`) and the Character menu's name plate. The relation icon is the heart count, five slots read as a meter: hostile draws one cracked dark heart, cold one pale-blue heart, neutral two pink hearts, warm three pink and a half, and close five glowing pink. A target not rated yet shows five empty outlines at 60%.
+How a character stands toward the user and toward each other character, in the Character tab's How she feels row (`features/quick-controls/ui/body/relations`) and the Character menu's name plate. The relation icon is the heart count, five slots read as a meter: hostile draws one cracked dark heart, cold one pale-blue heart, neutral two pink hearts, warm three pink and a half, and close five glowing pink. A target not rated yet shows five empty outlines at 60%.
 
 - **Spec:** [`docs/agent-guide/design/relation-icon-and-relation-line.md`](docs/agent-guide/design/relation-icon-and-relation-line.md)
 - **Surface:** `src/features/quick-controls/ui/body/relations`
@@ -628,7 +656,7 @@ When her attitude toward the user crosses into another attitude, her pet window 
 
 ### Don't:
 - **Don't** look like an **enterprise SaaS chatbot widget** (bordered card, gradient accent, generic widget tone).
-- **Don't** stack chat lists, message rows, or channel chrome like a **messenger app** (Discord/Slack/KakaoTalk) on the desktop; the past shows only as the speech bubble's backlog of the current session, opened on demand; older sessions are readable inside the settings panel's History page and the unified chat window the user switches on, and the desktop never becomes a second place to talk. On the Settings stage, talk uses the same bubble and input (§ Settings stage).
+- **Don't** stack chat lists, message rows, or channel chrome like a **messenger app** (Discord/Slack/KakaoTalk) on the desktop; the past shows only as the speech bubble's backlog of the current session, opened on demand; older sessions are readable inside the settings panel's General tab, under Past conversations, and the unified chat window the user switches on, and the desktop never becomes a second place to talk. On the Settings stage, talk uses the same bubble and input (§ Settings stage).
 - **Don't** use pushy, garish speech bubbles like an **old desktop mascot** (Clippy), the exact opposite of non-intrusive.
 - **Don't** use glassmorphism: no surface blurs the desktop behind it; the bubble's Plate carries its own contrast.
 - **Don't** use colored side-stripe borders (an accent or status color line >1px on one edge), gradient text (`background-clip: text`), identical card grids, or modal-first patterns.

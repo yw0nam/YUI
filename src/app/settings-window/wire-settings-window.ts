@@ -41,7 +41,7 @@ import {
 } from "../../io/window/openers/settings-window";
 import { createLogger } from "../../logger";
 import { createStageMood } from "../../settings/mood/stage-mood";
-import type { PageRequest } from "../../settings/panels/settings-pages";
+import type { PageRequest } from "../../settings/panels/settings-tabs";
 import { presetIdForWindow } from "../../settings/preset/active-preset";
 import { readBoundPresetId } from "../../settings/preset/bound-preset";
 import type { PresetRegistry } from "../../settings/preset/preset-registry";
@@ -185,7 +185,7 @@ export async function wireSettingsWindow(deps: {
     decisionHealthSettings,
     speakingReasonsSettings,
   } = settingsStores;
-  // Quick Controls' session reset and History tab read the same instances the sync reloads.
+  // Quick Controls' session reset and General tab read the same instances the sync reloads.
   const { sessionDiagnostics, chatHistoryStore, signalHistoryStore } = conversationStores;
   const voiceInputStatus = createVoiceInputStatus();
   const sourceProvider = resolveScreenSourceProvider();
@@ -231,7 +231,7 @@ export async function wireSettingsWindow(deps: {
   };
   window.addEventListener("focus", onWindowFocus);
 
-  // One host across the panel's re-mounts; outside Tauri there is no host and no Plugins page.
+  // One host across the panel's re-mounts; outside Tauri there is no host and no Plugins group.
   const mcpHost = isTauri() ? createMcpHost() : undefined;
   if (mcpHost) register(mcpHost.dispose);
 

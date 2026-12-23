@@ -1,4 +1,8 @@
-/* History tab — session accordion + script-style turn rows, sessions as rows of one group. Tokens in ../../../../ui/tokens.css. */
+/* Past conversations — session accordion + script-style turn rows. Tokens in ../../../../ui/tokens.css. */
+
+.yui-hist > * + * {
+  border-top: 1px solid var(--yui-edge);
+}
 
 /* ── Session row — collapsed it doubles as the session list entry ── */
 .yui-hist__sess {
@@ -133,7 +137,8 @@
 
 /* ── Footnote — retention + local-only storage ── */
 .yui-hist__foot {
-  margin: 0.5rem 0.25rem 0;
+  margin: 0;
+  padding: 0.625rem 0.875rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

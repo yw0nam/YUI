@@ -1,12 +1,12 @@
 # Start at login row
 
-The Start at login row in Settings › General (`src/features/start-at-login/ui/start-at-login-row.tsx`), above Developer Tools: a switch that shows what the system reports, with one line and a link when the system holds it off or refuses a change. It renders from `createStartAtLoginRow` (`src/features/start-at-login/settings-window.ts`), which every settings window injects in the desktop app; the browser build leaves it out.
+The Start at login row in Settings › General (`src/features/start-at-login/ui/start-at-login-row.tsx`), under the user's name: a switch that shows what the system reports, with one line and a link when the system holds it off or refuses a change. It renders from `createStartAtLoginRow` (`src/features/start-at-login/settings-window.ts`), which every settings window injects in the desktop app; the browser build leaves it out.
 
-The row uses `Row` and `Switch` from `src/ui/controls`: the label over a one-sentence description on the left, the switch on the right. Label, description and the names of the system's settings follow the system: "log in" and Login Items on macOS, "sign in" and Startup settings on Windows. YUI stores no on or off value. The row reads the system on mount and on every focus of the settings window.
+The row uses `Row` and `Switch` from `src/ui/controls`: the label on the left, the switch on the right. The label and the names of the system's settings follow the system: "log in" and Login Items on macOS, "sign in" and Startup settings on Windows. YUI stores no on or off value. The row reads the system on mount and on every focus of the settings window.
 
 **States:**
 - **On, off:** the switch alone.
-- **Turned off by the system:** switch off, and under the description a line in Text dim ("Turned off in System Settings.") with a link `Button` that opens the system's own page.
+- **Turned off by the system:** switch off, and under the label a line in Text dim ("Turned off in System Settings.") with a link `Button` that opens the system's own page.
 - **Refused:** the switch returns to where it was, and the shared error line of `check-line.css` (the `warn` icon, `role="alert"`) says YUI could not be added or removed, with "Try the switch again." and the same link. The next read clears it.
 - **Change pending:** the switch is disabled until the system answers.
 - **Not supported (macOS before 13):** switch disabled, with "Needs macOS 13 or later." in Text dim.

@@ -157,7 +157,7 @@ describe("maybeShowFirstRunHint — unconfigured chat backend", () => {
     const actions = showSpeechActions.mock.calls[0][0];
     expect(actions.map((a: { label: string }) => a.label)).toEqual(["hint.setup_action"]);
     actions[0].onClick();
-    expect(openSettings).toHaveBeenCalledWith("conn");
+    expect(openSettings).toHaveBeenCalledWith("connection");
   });
 
   it("hides the hint once its action opens the settings", () => {
@@ -168,7 +168,7 @@ describe("maybeShowFirstRunHint — unconfigured chat backend", () => {
     maybeShowFirstRunHint(deps);
 
     showSpeechActions.mock.calls[0][0][0].onClick();
-    expect(openSettings).toHaveBeenCalledWith("conn");
+    expect(openSettings).toHaveBeenCalledWith("connection");
     expect(hideSpeech).toHaveBeenCalledTimes(1);
     expect(hideSpeech).toHaveBeenCalledAfter(openSettings);
   });

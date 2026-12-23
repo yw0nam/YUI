@@ -251,7 +251,7 @@ describe("createQuickControls — session section delegated list", () => {
       webSocketClient: ReturnType<typeof fakeWebSocketClient>,
     ) {
       const endpointsSettings = createEndpointsSettings();
-      endpointsSettings.set({ chat_api: "websocket" });
+      endpointsSettings.set({ chat_api: "websocket", chat_base_url: "http://127.0.0.1:8646" });
       return track(
         createQuickControls({
           ...defaultQcArgs(mount),
@@ -287,18 +287,15 @@ describe("createQuickControls — session section delegated list", () => {
       expect(rowTimes(qc)).toEqual(["1분"]);
     });
 
-    it("leaves no status line outside the service sections, with the chat section holding exactly one", () => {
+    it("holds one status line, on the connection's own row", () => {
       const qc = buildWebSocketQc(
         fakeDelegations(),
         fakeWebSocketClient({ kind: "failed", code: 4401 }),
       );
       act(() => qc.open());
 
-      const outside = [...qc.el.querySelectorAll<HTMLElement>(".yui-chat-status")].filter(
-        (line) => line.closest(".yui-svc") === null,
-      );
-      expect(outside).toHaveLength(0);
-      expect(qc.el.querySelectorAll('.yui-svc[data-svc="chat"] .yui-chat-status')).toHaveLength(1);
+      const lines = [...qc.el.querySelectorAll<HTMLElement>(".yui-chat-status")];
+      expect(lines.map((line) => line.closest(".yui-connected__row") !== null)).toEqual([true]);
     });
 
     it("shows the lost line with nothing on the list at all", () => {

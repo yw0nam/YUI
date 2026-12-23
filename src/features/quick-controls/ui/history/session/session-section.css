@@ -1,4 +1,8 @@
-/* ── Session section (window only) — quiet context-occupancy readout ── */
+/* ── The running conversation — quiet context-occupancy readout ── */
+.yui-session > * + * {
+  border-top: 1px solid var(--yui-edge);
+}
+
 .yui-session__deleg[hidden] {
   display: none;
 }

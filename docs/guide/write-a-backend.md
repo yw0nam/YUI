@@ -110,8 +110,8 @@ A `tool_status` carries an optional `call_id`, unique within the turn, so an ove
 This test points one character at your backend. It needs your backend running with its WebSocket open.
 
 1. Start the backend. For a shipped integration, follow [the Hermes Agent README](https://github.com/yw0nam/YUI/blob/main/integrations/hermes/README.md) or [the OpenClaw README](https://github.com/yw0nam/YUI/blob/main/integrations/openclaw/README.md).
-2. In YUI, right-click the character, choose **Settings**, open **Connection**, and choose **Set it by hand** ([Connect a backend](connect-a-backend.md#setup)).
-3. Set **Type** to WebSocket. OpenClaw and Hermes Agent fill it for you. In **Chat server URL**, enter the backend's base URL, for example `http://127.0.0.1:8646`. YUI derives the `ws://` or `wss://` address and the `/ws` path from it ([Connection](../reference/websocket-transport.md#connection), [Which protocol](connect-a-backend.md#which-protocol)).
+2. In YUI, right-click the character, choose **Settings**, open **Connection**, then **Advanced**, and open **Set it by hand** ([Connect a backend](connect-a-backend.md#setup)).
+3. Set **Connection type** to WebSocket. OpenClaw and Hermes Agent fill it for you. In **Address**, enter the backend's base URL, for example `http://127.0.0.1:8646`. YUI derives the `ws://` or `wss://` address and the `/ws` path from it ([Connection](../reference/websocket-transport.md#connection), [Which protocol](connect-a-backend.md#which-protocol)).
 4. Enter the key your backend issues in **Chat API key**. It travels in `hello` ([`hello`](../reference/websocket-transport.md#hello-client-%E2%86%92-backend)).
 5. Close the window and press `/`. Type one message and send it.
 6. Check the app log for `ws_ready` and `websocket.turn_end` ([Connection records](../reference/websocket-transport.md#connection-records)). The `websocket.render` line is a turn record, written apart from the app log, and it carries the same `turn_id` ([Turn records](../reference/websocket-transport.md#turn-records)).

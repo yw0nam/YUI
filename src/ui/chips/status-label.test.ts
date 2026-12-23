@@ -380,7 +380,7 @@ describe("status label — capture only", () => {
     expect(p.action()?.textContent).toBe("Open Permissions");
 
     p.action()!.click();
-    expect(p.onOpenSettings.mock.calls).toEqual([["perms"]]);
+    expect(p.onOpenSettings.mock.calls).toEqual([["connection", "permissions"]]);
   });
 
   it("takes OS clicks on the capture button only while capture is on, from the start of the fade", () => {
@@ -433,7 +433,7 @@ describe("status label — screen watch", () => {
     expect(p.action()?.textContent).toBe("Open Proactive");
 
     p.action()!.click();
-    expect(p.onOpenSettings.mock.calls).toEqual([["react"]]);
+    expect(p.onOpenSettings.mock.calls).toEqual([["talk"]]);
   });
 
   it("hides the screen button while another tell stays, and leaves the status label once off alone", () => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * context-window-row.test.tsx — the chat context window row on the Connection page: its stored
+ * context-window-row.test.tsx — the chat context window row in Advanced: its stored
  * override, the configured default as its placeholder, and one committed write per edit.
  */
 import { act, fireEvent } from "@testing-library/react";
@@ -13,8 +13,8 @@ import {
   endpointDefaultsFromConfig,
 } from "../../../../../settings/backend/endpoints-settings";
 import { setLocale } from "../../../../../ui/i18n";
-import { inMemoryAgentStorage, renderPage } from "../../test-helpers";
-import { createConnectionPage } from "../connection-page";
+import { inMemoryAgentStorage, renderConnection } from "../../test-helpers";
+import { createConnectionSection } from "../connection-section";
 
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -47,20 +47,14 @@ describe("chat context window row", () => {
 
   function build(getEndpointDefaults?: () => EndpointOverrides | undefined) {
     const chatKeySettings = createChatKeySettings();
-    const tab = renderPage(
-      createConnectionPage({
-        guided: {
-          endpointsSettings,
-          chatKeySettings,
-          onConnected: () => {},
-        },
-        detail: {
-          endpointsSettings,
-          chatKeySettings,
-          getEndpointDefaults,
-          agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
-          log: { debug() {}, info() {}, warn() {}, error() {} },
-        },
+    const tab = renderConnection(
+      createConnectionSection({
+        endpointsSettings,
+        chatKeySettings,
+        getEndpointDefaults,
+        agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
+        log: { debug() {}, info() {}, warn() {}, error() {} },
+        onConnected: () => {},
       }),
     );
     tab.refresh();
@@ -133,16 +127,14 @@ describe("chat context window row", () => {
     expect(endpointsSettings.get().chat_model_context_window).toBe("64000");
   });
 
-  it("renders the row's localized label, sub line and unit, with the default as its placeholder", () => {
+  it("renders the row's localized label and unit, with the default as its placeholder", () => {
     setLocale("ja");
     build(() => defaults(200000));
     const input = field();
 
     const row = input.closest(".yui-row")!;
-    expect(row.textContent).toContain("コンテキストウィンドウ");
-    expect(row.querySelector(".yui-row__sub")?.textContent).toBe(
-      "空欄にするとデフォルトを使います",
-    );
+    expect(row.textContent).toContain("記憶する長さ");
+    expect(row.querySelector(".yui-row__sub")).toBeNull();
     expect(row.textContent).toContain("トークン");
     expect(input.placeholder).toBe("200000");
   });

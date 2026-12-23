@@ -1,155 +1,140 @@
-/**
- * The Connection page's guided part: the lead sentence and the choice of agent with the picked
- * path, or, once a chat server is set, the connected state and the Next group.
- */
+/** The tab's first group: the connect card until a connection is set, then the connection, with the card over it while it changes. */
 
 import {
   type Ref,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useReducer,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
-import type { GuideKey } from "../../../../../contract";
-import type { ChatKeySettingsStore } from "../../../../../settings/backend/api-key-settings";
-import type {
-  createEndpointsSettings,
-  EndpointOverrides,
-} from "../../../../../settings/backend/endpoints-settings";
-import { t } from "../../../../../ui/i18n";
+import { isWebSocketApi } from "../../../../../contract";
 import { type SocketWait, useSocketWait } from "../agent/socket/socket-wait";
+import type { ServerRead } from "../chat/server-read";
+import { type ChatConnection, isSocketReady } from "../chat-connection";
 import { ConnectedState } from "../connected/connected-state";
-import { NextGroup } from "../connected/next-group";
+import type { NextRowProps } from "../connected/next-row";
 import { useReleaseDone } from "../connected/release-done";
+import type { ServerConnectDeps } from "../quick-start/use-server-connect";
 import type { WebSocketClientPanelPort } from "../websocket-client-port";
-import { isConnected, readChat, shownPick } from "./chat-reading";
-import { ChoiceRow } from "./choice-row";
-import { type GuidedSetupHandle, useGuidedHandle } from "./guided-handle";
-import { PickedPath } from "./picked-path";
-import "../quick-start/quick-start.css";
-import "./setup.css";
+import { NO_AGENT } from "./choice-row";
+import { ConnectCard } from "./connect-card";
+import type { GuidedSetupHandle } from "./guided-handle";
 
-export interface GuidedSetupDeps {
-  endpointsSettings: Pick<ReturnType<typeof createEndpointsSettings>, "get" | "set" | "subscribe">;
-  chatKeySettings: Pick<ChatKeySettingsStore, "get" | "setApiKey" | "subscribe">;
-  getEndpointDefaults?: () => EndpointOverrides | undefined;
-  getDefaultChatApi?: () => string | undefined;
+export interface GuidedSetupDeps extends NextRowProps {
   webSocketClient?: WebSocketClientPanelPort;
+  getFetch?: ServerConnectDeps["getFetch"];
   onConnected: () => void;
-  /** Asks her for a guide, as General's Help does. */
-  onGuide?: (guide: GuideKey, text: string) => void;
-  /** Selects the Voice page. */
-  openVoice?: () => void;
+}
+
+interface GuidedSetupProps extends GuidedSetupDeps {
+  connection: ChatConnection;
+  serverRead: ServerRead;
+  handle: Ref<GuidedSetupHandle>;
 }
 
 const NO_SOCKET = () => () => {};
 
 export function GuidedSetup({
+  connection,
+  serverRead,
+  webSocketClient,
+  getFetch,
+  onConnected,
+  openVoice,
+  onTalk,
   handle,
-  openHand,
-  ...deps
-}: GuidedSetupDeps & { handle: Ref<GuidedSetupHandle>; openHand: () => void }) {
+}: GuidedSetupProps) {
   const [pick, setPick] = useState("");
-  // "Connect it" and an agent's Change show row 1 above the connection.
+  // Change shows the card above the connection.
   const [choosing, setChoosing] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [, storesChanged] = useReducer((n: number) => n + 1, 0);
-  const webSocketState = useSyncExternalStore(deps.webSocketClient?.onState ?? NO_SOCKET, () =>
-    deps.webSocketClient?.getState(),
+  const webSocketState = useSyncExternalStore(webSocketClient?.onState ?? NO_SOCKET, () =>
+    webSocketClient?.getState(),
   );
-  const onConnected = useRef(deps.onConnected);
-  onConnected.current = deps.onConnected;
+  const read = useSyncExternalStore(serverRead.subscribe, serverRead.state);
+  const connectedCb = useRef(onConnected);
+  connectedCb.current = onConnected;
   const waitRef = useRef<SocketWait | null>(null);
 
-  // Every connect lands here once: the done line, row 1 folds away, and a socket attempt it replaced ends.
-  const connectedNow = useCallback((doneKey: string) => {
-    waitRef.current?.cancel();
-    setDone(doneKey);
-    setPick("");
-    setChoosing(false);
-  }, []);
   const closeChoice = useCallback(() => {
     setChoosing(false);
     setPick("");
   }, []);
-  const onAgentConnected = useCallback(() => {
-    connectedNow("start.done");
-    onConnected.current();
-  }, [connectedNow]);
-  const wait = useSocketWait(deps.webSocketClient, {
-    connected: onAgentConnected,
-    unchanged: closeChoice,
-  });
+  // Every connect lands here once: the done line, the card folds away, and a socket attempt it replaced ends.
+  const connected = useCallback(() => {
+    waitRef.current?.cancel();
+    setDone("start.done");
+    closeChoice();
+    connectedCb.current();
+  }, [closeChoice]);
+  const wait = useSocketWait(webSocketClient, { connected, unchanged: closeChoice });
   waitRef.current = wait;
 
-  const { endpointsSettings, chatKeySettings } = deps;
-  useEffect(() => {
-    const offEndpoints = endpointsSettings.subscribe(storesChanged);
-    const offKey = chatKeySettings.subscribe(storesChanged);
-    return () => {
-      offEndpoints();
-      offKey();
-    };
-  }, [endpointsSettings, chatKeySettings]);
+  useEffect(() => connection.subscribe(storesChanged), [connection]);
 
-  useGuidedHandle(handle, {
-    readChat: () => readChat(deps),
-    wait,
-    endDone: () => setDone(null),
-    // Row 1 shown above a connection folds away; a pick with no connection yet stays.
-    closeChoice: () => {
+  useImperativeHandle(handle, () => ({
+    settle() {
+      setDone(null);
+      // A pick with no connection yet stays.
       if (choosing) closeChoice();
     },
-  });
+  }));
 
-  const chat = readChat(deps);
+  const chat = connection.read();
   useReleaseDone(chat, webSocketState, setDone);
-  const connected = isConnected(chat, { webSocketState, waitPending: wait?.pending() ?? false });
-  const picked = shownPick(pick, chat, connected);
-  const choice = (
-    <div className="yui-sec">
-      <p className="yui-sec__note">{t("start.agent_intro")}</p>
-      <div className="yui-group">
-        <ChoiceRow value={picked} onPick={setPick} />
-        <PickedPath
-          pick={picked}
-          chat={chat}
-          deps={deps}
-          wait={wait}
-          webSocketState={webSocketState}
-        />
-      </div>
-    </div>
-  );
-  if (!connected) return choice;
-  const agent = chat.preset?.agent ? chat.preset : undefined;
+  const waiting = wait?.pending() ?? false;
+  const inUse = chat.server !== "none" && !waiting;
+  const agentId = chat.server === "agent" ? (chat.preset?.id ?? "") : "";
+
+  function change(): void {
+    if (choosing) {
+      closeChoice();
+      return;
+    }
+    setPick(agentId || (isWebSocketApi(chat.api) ? "" : NO_AGENT));
+    setChoosing(true);
+    setDone(null);
+    if (agentId && !isSocketReady(chat, webSocketState)) wait?.watch();
+  }
+
   return (
     <>
-      {choosing ? choice : null}
-      <ConnectedState
-        chat={chat}
-        done={done}
-        webSocketState={webSocketState}
-        reconnectWebSocket={() => deps.webSocketClient?.reconnectNow()}
-        onChange={
-          !agent
-            ? openHand
-            : choosing
-              ? closeChoice
-              : () => {
-                  setPick(agent.id);
-                  setChoosing(true);
-                  setDone(null);
-                }
-        }
-      />
-      <NextGroup
-        openVoice={deps.openVoice}
-        onGuide={deps.onGuide}
-        connectAgent={agent ? undefined : () => setChoosing(true)}
-      />
+      {!inUse || choosing ? (
+        <ConnectCard
+          pick={pick || (waiting ? agentId : "")}
+          onPick={setPick}
+          chat={chat}
+          wait={wait}
+          webSocketState={webSocketState}
+          server={{
+            connection,
+            getFetch,
+            onConnected(answer) {
+              serverRead.adopt(answer);
+              connected();
+            },
+          }}
+        />
+      ) : null}
+      {inUse ? (
+        <ConnectedState
+          chat={chat}
+          done={done}
+          webSocketState={webSocketState}
+          serverRead={read}
+          onReconnect={() =>
+            isWebSocketApi(chat.api) ? webSocketClient?.reconnectNow() : serverRead.evaluate()
+          }
+          choosing={choosing}
+          onChange={change}
+          openVoice={openVoice}
+          onTalk={onTalk}
+        />
+      ) : null}
     </>
   );
 }

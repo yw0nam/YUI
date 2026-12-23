@@ -101,7 +101,7 @@ describe("createQuickControls — the Voice server section", () => {
     ]);
 
     act(() => s.voice.querySelector<HTMLButtonElement>(".yui-voice-server__brain button")!.click());
-    expect(s.qc.selectedTab()).toBe("conn");
+    expect(s.qc.selectedTab()).toBe("connection");
 
     s.qc.dispose();
   });
@@ -125,7 +125,7 @@ describe("createQuickControls — the Voice server section", () => {
     s.qc.dispose();
   });
 
-  it("a set voice server shows its name with Change, which opens Set it by hand", () => {
+  it("a set voice server shows its name and connected state at rest, and opens its fields in place", () => {
     const s = build((args) =>
       args.endpointsSettings.set({ tts_provider: "fish", tts_base_url: "https://api.fish.audio" }),
     );
@@ -133,11 +133,14 @@ describe("createQuickControls — the Voice server section", () => {
     expect(section).not.toBeNull();
     const hand = section!.querySelector<HTMLDetailsElement>("details")!;
 
-    expect(s.shown(".yui-voice-server__set .yui-row__label")).toEqual(["Fish Audio"]);
-    expect(s.shown(".yui-voice-server #yui-voice-step-key")).toEqual([]);
+    expect(section!.querySelector(".yui-row__label")?.textContent).toBe("Voice server");
+    expect(section!.querySelector(".yui-disclosure-row__value")?.textContent).toBe(
+      "Fish Audio connected",
+    );
+    expect(s.shown("#yui-voice-step-key")).toEqual([]);
     expect(hand.open).toBe(false);
 
-    act(() => section!.querySelector<HTMLButtonElement>(".yui-voice-server__change")!.click());
+    act(() => hand.querySelector<HTMLElement>("summary")!.click());
 
     expect(hand.open).toBe(true);
     expect(hand.querySelector("#yui-ep-tts_base_url")).not.toBeNull();

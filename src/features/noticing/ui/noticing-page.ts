@@ -1,5 +1,5 @@
-/** The settings page that holds the noticing group. */
+/** The settings tab that holds the noticing group. */
 
-import type { SettingsPage } from "../../../settings/panels/settings-pages";
+import type { SettingsTab } from "../../../settings/panels/settings-tabs";
 
-export const NOTICING_PAGE = "react" satisfies SettingsPage;
+export const NOTICING_PAGE = "talk" satisfies SettingsTab;

@@ -1,6 +1,6 @@
 # Contribute a plugin
 
-A plugin that works from a folder can be listed, so other users install it from the Plugins page. Two routes lead there: a community listing, or an official plugin inside the YUI repository.
+A plugin that works from a folder can be listed, so other users install it from the **Plugins** group on **Connection**. Two routes lead there: a community listing, or an official plugin inside the YUI repository.
 
 To do this with a coding agent, paste this line:
 

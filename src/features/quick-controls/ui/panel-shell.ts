@@ -28,7 +28,9 @@ export function createPanelShell(deps: PanelShellDeps): PanelShell {
   // No ring on open — the first control, the character header's first button, stays unlit until
   // the user tabs.
   function focusFirst(): void {
-    root.querySelector<HTMLElement>("button, input, select")?.focus({ focusVisible: false });
+    root
+      .querySelector<HTMLElement>(`button:not([role="tab"]), input:not([role="tab"]), select`)
+      ?.focus({ focusVisible: false });
   }
 
   function open(): void {

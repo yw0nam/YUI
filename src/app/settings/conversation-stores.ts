@@ -64,7 +64,7 @@ export type ConversationStores = ReturnType<typeof createConversationStores>;
 
 /**
  * Every store reloads on a remote change; the transcript, the signal history, the relations, the Mood
- * and the first meeting broadcast their own edits, so the settings window's History tab updates as turns
+ * and the first meeting broadcast their own edits, so the settings window's General tab updates as turns
  * land in the pet window and a relation set in the settings window reaches the pet window.
  */
 export function conversationSyncStores(bag: ConversationStores): {

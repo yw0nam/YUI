@@ -7,15 +7,12 @@ import { Row } from "../../../../../ui/controls/row/row";
 import { getLocale, subscribe as subscribeLocale, t } from "../../../../../ui/i18n";
 import { setValue } from "../../sections/set-value/set-value";
 
-type UserNameSettingsStore = ReturnType<typeof createUserNameSettings>;
-
-export function UserNameRow({
-  store,
-  getPersona,
-}: {
-  store: UserNameSettingsStore;
+export interface UserNameRowProps {
+  store: ReturnType<typeof createUserNameSettings>;
   getPersona?: () => PersonaConfig | undefined;
-}) {
+}
+
+export function UserNameRow({ store, getPersona }: UserNameRowProps) {
   const name = useSyncExternalStore(store.subscribe, () => store.current().name);
   const locale = useSyncExternalStore(subscribeLocale, getLocale);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -35,12 +32,7 @@ export function UserNameRow({
   }
 
   return (
-    <Row
-      className="yui-input-row"
-      htmlFor="yui-user-name"
-      label={t("card.user_name")}
-      sub={t("card.user_name_sub")}
-    >
+    <Row className="yui-input-row" htmlFor="yui-user-name" label={t("card.user_name")}>
       <div className="yui-input-wrap">
         <input
           className="yui-ep-input"
