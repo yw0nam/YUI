@@ -74,7 +74,7 @@ In **Voice only** mode, any reply that fails to speak or plays no audio reveals 
 ![Settings window, Voice tab with the listening rows](/shots/settings-listening.png)
 
 1. On **Voice**, open **Advanced**, then the **Speech recognition server** row under **Listening server**, and enter the **Speech recognition (STT) server URL**. Any OpenAI-compatible transcription server works. The line under the field says whether the STT server answers. **Reconnect** checks again.
-2. Under **When I speak**, turn on **Listen on the mic**, and enter the **STT API key** in the same **Speech recognition server** row if the server needs one.
+2. In the main character's settings, under **When I speak**, turn on **Listen on the mic**, and enter the **STT API key** in the same **Speech recognition server** row if the server needs one.
 3. Speak. When you stop, the audio goes to STT and arrives as your message.
 
 The STT address, model, and language are one setting for every character.

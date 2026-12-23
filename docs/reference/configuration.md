@@ -77,9 +77,9 @@ The **Thinking depth** control offers `Default`, `None`, `Minimal`, `Low` and `M
 
 Any other value is sent as the top-level `reasoning_effort` on Chat Completions.
 
-The control appears in Chat Completions mode. On WebSocket it stays in place, disabled, with a line under it that says the backend decides how long to think on WebSocket.
+The control shows on Chat Completions. On WebSocket one line stands in place of the model and this control and says that the agent decides both.
 
-The card rows work the same way: their fields stay in place, disabled, with a reason line, because a WebSocket backend uses its own persona. **Import…**, **Export…** for **Export preset (.yui)**, and **Export card only (PNG)…** stay usable.
+The card rows work the same way: their fields stay in place, disabled, with a reason line, because a WebSocket backend uses its own persona. **Import…** and **Export…** stay usable, with **Export card only (PNG)…** inside **Export…**.
 
 ## Voice
 

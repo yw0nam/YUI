@@ -242,7 +242,7 @@ Components name a colour by its role, never by a value. Each role below has one 
 - **Soft**: the fill of the soft button.
 - **Control edge**: the edge of a control at rest: an outline button, a field, the track of a switch that is off, the unfilled track of a slider.
 - **Ink**: the dark ink the tool panels draw with, in both themes.
-- **Danger**: undo, failure messaging, the failed-delegation dot and the Relations section's slider fill on the negative side while the attitude is hostile. Its hue (33 to 36) sits near rose, so a danger control never relies on hue: it is a Danger-faint tint with a Danger-soft edge and Danger ink, and its label is a verb.
+- **Danger**: undo, failure messaging, the failed-delegation dot and the feeling slider's fill on the negative side while the attitude is hostile. Its hue (33 to 36) sits near rose, so a danger control never relies on hue: it is a Danger-faint tint with a Danger-soft edge and Danger ink, and its label is a verb.
 - **Ok**: the status label's tool-done check, the finished-delegation dot, the Connection tab's done line and Copy prompt's Copied state. Its hue (167 to 169) keeps it clear of both Accent and Danger; the soft variant carries the connected ring in the settings panel.
 - **Caution**, **Caution edge**: the amber fill and edge of the Caution row, which only Text and the `warn` icon stand on.
 - **Cloud plate**: the fill under the message and unified windows' speech bubble, the text input and the drop cue, the same fill as Plate at 0.95 in both themes.
