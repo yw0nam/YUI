@@ -155,7 +155,7 @@ describe("wireThingsToDo", () => {
       const pop = form.querySelector(".yui-things-pop");
       expect(pop).not.toBeNull();
       expect(button.getAttribute("aria-expanded")).toBe("false");
-      expect(form.textContent).not.toContain("Not connected yet.");
+      expect(form.textContent).toContain("Using a chat model without tools.");
 
       act(() => {
         yui.yui.open();
@@ -167,7 +167,7 @@ describe("wireThingsToDo", () => {
         yui.set({ endpoints: { chat_base_url: "" } });
       });
       expect(yui.availability).toEqual(["plain", "none"]);
-      expect(form.textContent).toContain("Not connected yet.");
+      expect(form.textContent).not.toContain("Using a chat model without tools.");
     } finally {
       yui.yui.dispose();
       form.remove();

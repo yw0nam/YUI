@@ -7,12 +7,8 @@ const ko: Record<string, string> = {
   "command.running": "실행 중",
   "command.empty": "출력 없음",
   "command.close": "응답 닫기",
-  "command.count": "명령 {n}개",
-  "command.count_one": "명령 1개",
   "command.group_skills": "스킬",
   "command.group_commands": "명령",
-  "command.count_skills": "스킬 {n}개",
-  "command.count_skills_one": "스킬 1개",
   "command.list_label": "명령과 스킬",
   "command.busy_self": "답변이 끝날 때까지 기다려 주세요.",
   "command.pending": "{name}이(가) 아직 /{command}을(를) 실행 중입니다.",
@@ -111,13 +107,13 @@ const ko: Record<string, string> = {
 
   "input.placeholder": "말 걸기…",
   "input.thread_chip": "스레드 · {title}",
-  "input.error_auth": "인증 실패 · API 키 확인",
+  "input.error_auth": "인증 실패",
   "input.error_network": "응답 없음 · 연결 확인",
   "input.error_http": "{status} {message}",
   "input.error_rate_limit": "사용 한도 도달 · 나중에 다시 시도",
   "input.error_stall": "연결 응답 없음",
   "input.error_parse": "응답 처리 실패",
-  "input.error_skill_too_large": "이 스킬은 너무 커서 보낼 수 없습니다 ({kb} KB).",
+  "input.error_skill_too_large": "스킬이 너무 커서 보낼 수 없어요.",
   "input.error_not_configured": "아직 연결 안 됨",
   "input.action_change_key": "키 바꾸기",
   "input.action_check_connection": "연결 확인",
@@ -174,6 +170,7 @@ const ko: Record<string, string> = {
   "boot.error_vrm":
     "VRM 모델을 찾을 수 없습니다. resources/vrms/에 .vrm 파일을 넣고 다시 시작하세요.",
   "boot.error_dismiss": "닫기",
+  "boot.error_detail": "자세히",
 
   // status label (screen & capture)
   "screen.watching": "화면 변화 감지 중",
@@ -957,7 +954,7 @@ const ko: Record<string, string> = {
   // first-run onboarding hint
   "hint.first_run": "우클릭하면 컨트롤이 열려요 · {hotkey}로 말 걸 수 있어요",
   "hint.first_run_no_hotkey": "우클릭하면 컨트롤이 열려요",
-  "hint.setup_backend": "아직 대화가 연결되지 않았어요 · 함께 연결해 볼까요?",
+  "hint.setup_backend": "아직 대화가 연결되지 않았어요",
   "hint.setup_action": "연결하기",
 
   // connection setup
@@ -1599,20 +1596,17 @@ const ko: Record<string, string> = {
   // Things to do, the list beside the text input
   "things.name": "함께 할 일",
   "things.focus_title": "함께 집중하기",
-  "things.focus_sub": "25분이나 50분, 나란히 조용히 작업해요.",
   "things.briefing_title": "아침 브리핑",
   "things.briefing_sub": "아침 요약을 말하고 전체 목록을 옆에 띄워요.",
   "things.briefing_request": "아침 브리핑을 설정해 줘.",
   "things.meeting_title": "회의 5분 전 알림",
   "things.meeting_sub": "회의 5분 전에 목소리로 알려줘요.",
   "things.meeting_request": "회의 5분 전에 알려 주도록 설정해 줘.",
-  "things.state_none": "아직 연결되지 않았어요.",
   "things.state_plain": "도구가 없는 채팅 모델에 연결되어 있어요.",
   "things.need_none": "먼저 에이전트를 연결해 주세요",
   "things.need_plain": "도구가 있는 에이전트 필요",
   "things.connect_agent": "에이전트 연결하기",
-  "things.pointer": "{hotkey}를 눌러 입력창 옆 '{name}'에서 시작할 수 있어요.",
-  "things.pointer_no_hotkey": "입력창 옆 '{name}'에서 시작할 수 있어요.",
+  "things.pointer": "입력창 옆 '{name}'에서 시작할 수 있어요.",
   "things.pointer_open": "열기",
   "things.pointer_later": "나중에",
 };

@@ -1,6 +1,7 @@
 /** The command reply card as drawn: its title, running mark and close button, and the Markdown body. */
 
 import { useSyncExternalStore } from "react";
+import { Button } from "../controls/button/button";
 import { Glyph } from "../glyph/glyph";
 import { BOLD_ICON_ATTRS, CROSS_PATHS } from "../glyph/glyph-markup";
 import { type Locale, t } from "../i18n";
@@ -31,14 +32,16 @@ export function CommandReplyView({ store, onClose }: CommandReplyViewProps) {
         <span className="yui-cmd-reply__running" hidden={!running}>
           {running ? t("command.running") : ""}
         </span>
-        <button
-          type="button"
+        <Button
           className="yui-cmd-reply__close"
+          variant="quiet"
+          size="sm"
+          iconOnly
           aria-label={t("command.close")}
           onClick={onClose}
         >
           <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
-        </button>
+        </Button>
       </div>
       <RefMount
         className="yui-cmd-reply__body"

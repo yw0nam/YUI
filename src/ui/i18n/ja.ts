@@ -7,12 +7,8 @@ const ja: Record<string, string> = {
   "command.running": "実行中",
   "command.empty": "出力なし",
   "command.close": "返答を閉じる",
-  "command.count": "{n} 件のコマンド",
-  "command.count_one": "1 件のコマンド",
   "command.group_skills": "スキル",
   "command.group_commands": "コマンド",
-  "command.count_skills": "{n} 件のスキル",
-  "command.count_skills_one": "1 件のスキル",
   "command.list_label": "コマンドとスキル",
   "command.busy_self": "返答が終わるまでお待ちください。",
   "command.pending": "{name}はまだ/{command}を実行中です。",
@@ -111,13 +107,13 @@ const ja: Record<string, string> = {
 
   "input.placeholder": "話しかけてみて…",
   "input.thread_chip": "スレッド · {title}",
-  "input.error_auth": "認証失敗 · APIキー確認",
+  "input.error_auth": "認証失敗",
   "input.error_network": "応答なし · 接続確認",
   "input.error_http": "{status} {message}",
   "input.error_rate_limit": "利用上限に到達 · あとで再試行",
   "input.error_stall": "接続が応答しなくなりました",
   "input.error_parse": "応答処理に失敗",
-  "input.error_skill_too_large": "このスキルは大きすぎて送信できません ({kb} KB)。",
+  "input.error_skill_too_large": "スキルが大きすぎて送信できません。",
   "input.error_not_configured": "まだ接続していません",
   "input.action_change_key": "キーを変更",
   "input.action_check_connection": "接続を確認",
@@ -177,6 +173,7 @@ const ja: Record<string, string> = {
   "boot.error_vrm":
     "VRM モデルが見つかりません。resources/vrms/ に .vrm ファイルを置いて再起動してください。",
   "boot.error_dismiss": "閉じる",
+  "boot.error_detail": "詳細",
 
   // status label (screen & capture)
   "screen.watching": "画面の変化を見守り中",
@@ -967,7 +964,7 @@ const ja: Record<string, string> = {
   // first-run onboarding hint
   "hint.first_run": "右クリックでコントロール · {hotkey}で話しかけてね",
   "hint.first_run_no_hotkey": "右クリックでコントロール",
-  "hint.setup_backend": "まだ接続していないの · いっしょに設定しよう？",
+  "hint.setup_backend": "まだ接続していないの",
   "hint.setup_action": "接続する",
 
   // connection setup
@@ -1621,20 +1618,17 @@ const ja: Record<string, string> = {
   // Things to do, the list beside the text input
   "things.name": "いっしょにやること",
   "things.focus_title": "いっしょに集中",
-  "things.focus_sub": "25分または50分、隣で静かに作業します。",
   "things.briefing_title": "朝のブリーフィング",
   "things.briefing_sub": "朝の要点を話し、一覧を隣に出します。",
   "things.briefing_request": "朝のブリーフィングを設定して。",
   "things.meeting_title": "会議の5分前にリマインド",
   "things.meeting_sub": "会議の5分前に声でお知らせします。",
   "things.meeting_request": "会議の5分前に知らせるように設定して。",
-  "things.state_none": "まだ接続していません。",
   "things.state_plain": "ツールなしのチャットモデルに接続中です。",
   "things.need_none": "先にエージェントをつないでください",
   "things.need_plain": "ツール付きエージェントが必要",
   "things.connect_agent": "エージェントをつなぐ",
-  "things.pointer": "{hotkey}を押して、入力欄の横の「{name}」から試せます。",
-  "things.pointer_no_hotkey": "入力欄の横の「{name}」から試せます。",
+  "things.pointer": "入力欄の横の「{name}」から試せます。",
   "things.pointer_open": "開く",
   "things.pointer_later": "あとで",
 };

@@ -7,12 +7,8 @@ const en: Record<string, string> = {
   "command.running": "Running",
   "command.empty": "No output",
   "command.close": "Close reply",
-  "command.count": "{n} commands",
-  "command.count_one": "1 command",
   "command.group_skills": "Skills",
   "command.group_commands": "Commands",
-  "command.count_skills": "{n} skills",
-  "command.count_skills_one": "1 skill",
   "command.list_label": "Commands and skills",
   "command.busy_self": "Wait for the reply to finish.",
   "command.pending": "{name} is still running /{command}.",
@@ -112,13 +108,13 @@ const en: Record<string, string> = {
 
   "input.placeholder": "Say something…",
   "input.thread_chip": "Thread · {title}",
-  "input.error_auth": "Auth failed · check API key",
+  "input.error_auth": "Auth failed",
   "input.error_network": "No response · check connection",
   "input.error_http": "{status} {message}",
   "input.error_rate_limit": "Usage limit reached · try again later",
   "input.error_stall": "The connection stopped responding",
   "input.error_parse": "Response parse failed",
-  "input.error_skill_too_large": "This skill is too large to send ({kb} KB).",
+  "input.error_skill_too_large": "This skill is too large to send.",
   "input.error_not_configured": "Not connected yet",
   "input.action_change_key": "Change key",
   "input.action_check_connection": "Check connection",
@@ -174,6 +170,7 @@ const en: Record<string, string> = {
   "boot.error_config": "Could not load settings: {file}",
   "boot.error_vrm": "No VRM model found. Put a .vrm file in resources/vrms/ and restart.",
   "boot.error_dismiss": "Dismiss",
+  "boot.error_detail": "Details",
 
   // status label (screen & capture)
   "screen.watching": "Watching screen changes",
@@ -962,7 +959,7 @@ const en: Record<string, string> = {
   // first-run onboarding hint
   "hint.first_run": "Right-click me for controls · press {hotkey} to talk",
   "hint.first_run_no_hotkey": "Right-click me for controls",
-  "hint.setup_backend": "We're not connected yet · shall we set it up?",
+  "hint.setup_backend": "We're not connected yet",
   "hint.setup_action": "Connect",
 
   // connection setup
@@ -1609,20 +1606,17 @@ const en: Record<string, string> = {
   // Things to do, the list beside the text input
   "things.name": "Things to do",
   "things.focus_title": "Focus together",
-  "things.focus_sub": "Work quietly together for 25 or 50 min.",
   "things.briefing_title": "Morning briefing",
   "things.briefing_sub": "Morning summary with a full list.",
   "things.briefing_request": "Set up a morning briefing for me.",
   "things.meeting_title": "A reminder 5 min before a meeting",
   "things.meeting_sub": "Spoken nudge 5 min before meetings.",
   "things.meeting_request": "Set up a reminder 5 minutes before each meeting.",
-  "things.state_none": "Not connected yet.",
   "things.state_plain": "Using a chat model without tools.",
   "things.need_none": "Connect an agent first",
   "things.need_plain": "Needs an agent with tools",
   "things.connect_agent": "Connect an agent",
-  "things.pointer": "Press {hotkey} and open {name} beside the input box.",
-  "things.pointer_no_hotkey": "Open {name} beside the input box to try something together.",
+  "things.pointer": "Open {name} beside the input box to try something together.",
   "things.pointer_open": "Open",
   "things.pointer_later": "Later",
 };

@@ -1188,7 +1188,7 @@
 .yui-input__tray:empty {
   display: none;
 }
-/* Attached Threads and dropped files — their own rows above the image tray, one accent-edged pill per item. */
+/* Attached Threads and dropped files — their own rows above the image tray, one soft pill per item. */
 .yui-input__threads,
 .yui-input__files {
   display: flex;
@@ -1206,14 +1206,18 @@
 .yui-input__file {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 0.25rem;
   max-width: 100%;
-  padding: 1px 2px 1px 9px;
-  border: 1px solid var(--yui-accent);
+  min-height: 1.625rem;
+  padding-left: 0.625rem;
   border-radius: var(--yui-radius-pill);
-  color: var(--yui-accent-ink);
-  font-size: var(--yui-fs-caption);
+  background: var(--yui-soft);
+  color: var(--yui-text);
+  font-size: var(--yui-fs-sub);
   font-weight: 600;
+}
+.yui-input__file {
+  padding-left: 0.375rem;
 }
 .yui-input__thread-label,
 .yui-input__file-label {
@@ -1221,34 +1225,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.yui-input__thread-remove,
-.yui-input__file-remove {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
-.yui-input__thread-remove:hover,
-.yui-input__file-remove:hover {
-  background: var(--yui-hover);
-}
-.yui-input__thread-remove:focus-visible,
-.yui-input__file-remove:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent);
-}
-.yui-input__thread-remove svg,
-.yui-input__file-remove svg {
-  width: 10px;
-  height: 10px;
 }
 .yui-chip {
   position: relative;
@@ -1265,97 +1241,36 @@
   object-fit: cover;
   display: block;
 }
-.yui-chip__remove {
+.yui-btn.yui-chip__remove {
   position: absolute;
   top: 2px;
   right: 2px;
-  width: 16px;
-  height: 16px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: var(--yui-radius-pill);
+  width: 1.125rem;
+  min-height: 1.125rem;
   background: var(--yui-scrim-strong);
   color: var(--yui-text);
-  cursor: pointer;
-  transition: background var(--yui-dur-fast) var(--yui-ease);
 }
-.yui-chip__remove svg {
-  width: 10px;
-  height: 10px;
-}
-.yui-chip__remove:hover {
-  background: var(--yui-danger);
+.yui-btn.yui-chip__remove svg {
+  width: 0.625rem;
+  height: 0.625rem;
 }
 
-/* Row — paperclip + field + controls, with errors beneath. */
+/* Row — list, paperclip, field, pop-out and send, with errors beneath. */
 .yui-input__row {
   display: flex;
   flex-wrap: wrap;
-  /* Buttons ride the field's last text line; the bottom margins re-center them on the one-line field (2.43rem). */
   align-items: flex-end;
+  padding: 0 0.25rem;
 }
-/* Attach, pop-out and send — one round icon button, Muted-Ash at rest, igniting to accent on hover. */
-.yui-input__btn {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 2.125rem;
-  height: 2.125rem;
-  margin-bottom: calc((2.43rem - 2.125rem) / 2);
-  padding: 0;
-  border: 0;
-  border-radius: var(--yui-radius-pill);
-  background: transparent;
-  color: var(--yui-text-mute);
-  cursor: pointer;
-  transition:
-    color var(--yui-dur-fast) var(--yui-ease),
-    background var(--yui-dur-fast) var(--yui-ease),
-    transform var(--yui-dur-fast) var(--yui-ease);
+/* The buttons ride the field's last text line, centred on a one-line field at every text size. */
+.yui-input__row > .yui-btn {
+  margin-bottom: calc((1.33rem * var(--yui-text-scale, 1) + 1.1rem - 2rem) / 2);
 }
-/* A touch leaves :hover stuck after the tap, which would read as the live state. */
-@media (hover: hover) {
-  .yui-input__btn:hover {
-    color: var(--yui-accent-ink);
-    background: var(--yui-accent-faint);
-  }
-}
-.yui-input__btn:active {
-  transform: scale(0.94);
-}
-.yui-input__btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent);
-}
-.yui-input__btn svg:not(.yui-icon) {
-  display: block;
-  width: 1.05rem;
-  height: 1.05rem;
-  stroke-width: 1.5;
-}
-/* The leading button keeps the hover colours while its list is open. */
 .yui-input__leading[aria-expanded="true"] {
-  background: var(--yui-accent-faint);
+  background: var(--yui-soft);
 }
-
-.yui-input__attach {
-  margin-left: 0.1rem;
-}
-.yui-input__attach:disabled,
-.yui-input__leading:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
-}
-.yui-input__attach:disabled:hover,
-.yui-input__leading:disabled:hover {
-  color: var(--yui-text-mute);
-  background: transparent;
-}
-.yui-input__attach:disabled:active,
-.yui-input__leading:disabled:active {
-  transform: none;
+.yui-input__leading:disabled .yui-icon {
+  opacity: 0.4;
 }
 
 .yui-input__field {
@@ -1364,7 +1279,7 @@
   box-sizing: border-box;
   display: block;
   margin: 0;
-  padding: 0.55rem 0.7rem;
+  padding: 0.55rem 0.4rem;
   border: 0;
   background: transparent;
   color: var(--yui-text);
@@ -1397,59 +1312,16 @@
   opacity: 0.55;
 }
 
-/* Pop-out — the bubble's exit, repeated in the row so a typing session can move to the
-   message window without leaving the field. display: grid beats the UA's [hidden] rule. */
-.yui-input__pop[hidden] {
-  display: none;
-}
-
-/* send/stop button — fixed size so the form doesn't reflow on icon swap */
-.yui-input__send {
-  margin-right: 0.1rem;
-}
-.yui-input__send .icon-send {
-  display: block;
-}
-.yui-input__send .icon-stop {
-  display: none;
-}
-
-/* running/stop: icon swap + always accent */
-.yui-input.is-running .yui-input__send {
-  color: var(--yui-accent-ink);
-  background: var(--yui-accent-faint);
-}
-.yui-input.is-running .yui-input__send .icon-send {
-  display: none;
-}
-.yui-input.is-running .yui-input__send .icon-stop {
-  display: block;
-}
-.yui-input.is-running .yui-input__send:hover,
-.yui-input.is-running .yui-input__send:focus-visible {
-  color: var(--yui-accent-ink);
-  background: var(--yui-accent-soft);
-  outline: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .yui-input__btn {
-    transition: none;
-  }
-  .yui-input__btn:active {
-    transform: none;
-  }
-}
-
 /* Inline error (send failure) — no side-stripe, text color only.
    It takes a second flex line so its message and fix action cannot shrink the field. */
 .yui-input__error {
+  position: relative;
   display: none;
   order: 1;
   flex: 1 0 100%;
   min-width: 0;
   box-sizing: border-box;
-  padding: 0.1rem 0.6rem 0.45rem;
+  padding: 0.1rem 2rem 0.45rem 0.4rem;
   color: var(--yui-danger);
   font-size: calc(0.78rem * var(--yui-text-scale, 1));
   font-weight: 500;
@@ -1459,70 +1331,11 @@
   display: block;
 }
 
-/* In-place fix next to the error (e.g. open settings on an unconfigured backend).
-   Same inline-link treatment as the bubble: accent-soft underline igniting to accent. */
-.yui-input__error-action {
-  margin-left: 0.4rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: var(--yui-text);
-  cursor: pointer;
-  text-decoration: underline;
-  text-decoration-color: var(--yui-accent-soft);
-  text-underline-offset: 0.18em;
-  text-decoration-thickness: 0.08em;
-  border-radius: var(--yui-radius-link);
-  transition:
-    color var(--yui-dur-fast) var(--yui-ease),
-    text-decoration-color var(--yui-dur-fast) var(--yui-ease);
-}
-.yui-input__error-action:hover,
-.yui-input__error-action:focus-visible {
-  color: var(--yui-accent-ink);
-  text-decoration-color: var(--yui-accent);
-}
-.yui-input__error-action:focus-visible {
-  outline: 2px solid var(--yui-accent);
-  outline-offset: 2px;
-}
-
-/* Manual dismiss at the error row's right edge — muted until hovered, so a standing
-   error still reads as text first. */
-.yui-input__error-dismiss {
-  display: inline-grid;
-  place-items: center;
-  vertical-align: middle;
-  width: 1.5rem;
-  height: 1.5rem;
-  margin-left: 0.3rem;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--yui-danger);
-  opacity: 0.65;
-  cursor: pointer;
-  transition: opacity var(--yui-dur-fast) var(--yui-ease);
-}
-.yui-input__error-dismiss:hover,
-.yui-input__error-dismiss:focus-visible {
-  opacity: 1;
-}
-.yui-input__error-dismiss:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent);
-}
-.yui-input__error-dismiss svg {
-  width: 0.7rem;
-  height: 0.7rem;
-  display: block;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .yui-input__error-action,
-  .yui-input__error-dismiss {
-    transition: none;
-  }
+/* The error's cross keeps the row's right edge however the message wraps. */
+.yui-btn.yui-input__error-dismiss {
+  position: absolute;
+  top: 0.125rem;
+  right: 0.3125rem;
+  margin: 0;
+  color: inherit;
 }
