@@ -3,15 +3,12 @@
 import { useEffect } from "react";
 import type { PersonaConfig } from "../../../../config/validators/persona/types";
 import type { Logger } from "../../../../logger";
-import type { ActiveHoursSettingsStore } from "../../../../settings/active-hours/active-hours-settings";
 import type { createAgentSettings } from "../../../../settings/backend/agent-settings";
 import type { PresetRegistry } from "../../../../settings/preset/preset-registry";
-import { ActiveHoursSection } from "./active-hours/active-hours-section";
 import type { CardIo, CardIoPorts } from "./card/card-io";
 import { CardSection } from "./card/card-section";
 
 export function PersonaPageView({
-  activeHoursSettings,
   agentSettings,
   registry,
   getPersona,
@@ -22,12 +19,10 @@ export function PersonaPageView({
   speakerSelection,
   inspectPresetVrm,
   log,
-  openProactive,
   refresh,
   sources,
   openDrop,
 }: {
-  activeHoursSettings?: ActiveHoursSettingsStore;
   agentSettings: ReturnType<typeof createAgentSettings>;
   registry?: Pick<PresetRegistry, "rename">;
   getPersona?: () => PersonaConfig | undefined;
@@ -38,8 +33,6 @@ export function PersonaPageView({
   speakerSelection: Parameters<typeof CardSection>[0]["speakerSelection"];
   inspectPresetVrm: CardIoPorts["inspectPresetVrm"];
   log: Logger;
-  /** Selects the Proactive page, where the device-wide pace multiplies these spans. */
-  openProactive(): void;
   refresh(): void;
   /** Subscriptions held while the page is mounted; each returns its release. */
   sources: readonly ((() => () => void) | undefined)[];
@@ -58,15 +51,6 @@ export function PersonaPageView({
   }, [openDrop]);
   return (
     <>
-      {activeHoursSettings && (
-        <ActiveHoursSection
-          store={activeHoursSettings}
-          agentSettings={agentSettings}
-          getPersona={getPersona}
-          log={log}
-          openProactive={openProactive}
-        />
-      )}
       <CardSection
         agentSettings={agentSettings}
         registry={registry}

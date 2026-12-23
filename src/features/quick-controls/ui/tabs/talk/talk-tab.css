@@ -1,0 +1,26 @@
+/* The Talk first tab: its groups sit with the shared heading's own spacing; notes sit in an open row. */
+.yui-tab-stack.yui-talk {
+  gap: 0;
+}
+
+.yui-talk__notes {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem 0.875rem;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.yui-talk__notes p {
+  margin: 0;
+}
+
+.yui-talk__notes:lang(ko) {
+  word-break: keep-all;
+}
+
+.yui-talk__notes:lang(ja) {
+  line-break: strict;
+}

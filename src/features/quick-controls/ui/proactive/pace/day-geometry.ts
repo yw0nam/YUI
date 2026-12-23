@@ -1,8 +1,6 @@
-/** Her day as geometry: the pace runs across 24 hours, and where the check-ins after quiet fall. */
+/** Her day as geometry: the pace runs across 24 hours. */
 
-import type { BasePace } from "../../../../../settings/active-hours/base-pace-settings";
 import {
-  PACE_FACTOR,
   type Pace,
   paceAt,
   type Span,
@@ -22,16 +20,4 @@ export function paceRuns(spans: readonly Span[]): { start: number; end: number; 
     else runs.push({ start: cuts[i], end: cuts[i + 1], pace });
   }
   return runs;
-}
-
-/** The check-ins at `pace`, on an axis that ends past the slowest pace's last one, so only the marks move. */
-export function checkinLadder(
-  idleMins: readonly number[],
-  pace: BasePace,
-): { end: number; marks: number[] } {
-  const slowest = Math.max(0, ...idleMins) * PACE_FACTOR.low;
-  return {
-    end: Math.max(120, Math.ceil(slowest / 30) * 30),
-    marks: idleMins.map((min) => min * PACE_FACTOR[pace]),
-  };
 }

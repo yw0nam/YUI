@@ -213,7 +213,7 @@ const en: Record<string, string> = {
   "cue.name_aria": "Name",
   "cue.ctx_label": "Context",
   "cue.ctx_aria": "Context for the AI to read",
-  "cue.ctx_placeholder": "Freely describe the situation for the AI to refer to…",
+  "cue.ctx_placeholder": "Situation",
   "cue.minutes_summary": "{list} min",
 
   // panel chrome
@@ -464,27 +464,24 @@ const en: Record<string, string> = {
 
   // active hours
   "active_hours.label": "Active hours",
-  "active_hours.note": "How often she speaks up first at each time of day.",
   "active_hours.pace_high": "More",
   "active_hours.pace_normal": "Normal",
   "active_hours.pace_low": "Less",
-  "active_hours.pace_off": "Off",
+  "active_hours.pace_off": "Replies only",
   "active_hours.foot":
-    "More: about twice as often when you're idle. Less: about a third as often. Off: she only replies. Unset hours are Normal.",
+    "More: about twice as often when you're idle. Less: about a third as often. Replies only: she does not speak up first. Unset hours are Normal.",
   "active_hours.add": "Add time span",
   "active_hours.next_day": "next day",
   "active_hours.start_aria": "Start time",
   "active_hours.end_aria": "End time",
   "active_hours.pace_aria": "Pace",
+  "active_hours.reset": "Reset to default",
   "active_hours.remove_aria": "Remove time span",
-  "active_hours.link_lead": "For every character:",
-  "active_hours.link": "Proactive › How often she speaks up",
   "base_pace.title": "How often she speaks up",
+  "talk.group_when": "When she speaks up",
   "base_pace.foot": "Scheduled greetings keep their times at every pace.",
-  "base_pace.link_lead": "Per character and time of day:",
-  "base_pace.link": "Persona › Active hours",
   "day_strip.label": "{name}'s day",
-  "day_strip.checkins": "Check-ins after quiet",
+  "day_strip.change": "Change",
 
   // card
   "card.label": "Card",
@@ -715,11 +712,8 @@ const en: Record<string, string> = {
   "speaker.refresh_done": "Reference voice refreshed.",
 
   // expression (lipsync gain)
-  "expression.section": "Expression",
-  "expression.mouth_label": "Mouth movement",
-  "expression.mouth_sub": "How wide the mouth opens with voice volume",
-  "expression.mouth_aria": "Mouth movement",
-  "expression.mouth_hint": "Dragging opens the character's mouth that much in real time",
+  "expression.mouth_label": "Mouth opening size",
+  "expression.mouth_value": "{n}×",
 
   // viewpoint (camera orbit)
   "viewpoint.section": "Viewpoint",
@@ -749,12 +743,10 @@ const en: Record<string, string> = {
   "voice_input.silence_aria": "Silence threshold",
   "voice_input.bargein_label": "Barge-in",
   "voice_input.bargein_aria": "Barge-in (character stops when you speak)",
-  "bubble_display.label": "Bubble display",
+  "bubble_display.label": "Bubble",
+  "bubble_display.when": "After she speaks",
   "bubble_display.recede": "Recede",
-  "bubble_display.recede_sub":
-    "Holds after she speaks, then settles out of view; Backlog stays as the way back.",
   "bubble_display.keep": "Keep until dismissed",
-  "bubble_display.keep_sub": "Stays at full opacity until you dismiss it.",
   "bubble_display.voice_only": "Voice only",
   "bubble_display.voice_only_sub":
     "Hides her reply while she speaks; it shows if the voice fails, or the reply has a link or an action.",
@@ -784,15 +776,12 @@ const en: Record<string, string> = {
   "one_voice.aria": "One voice at a time",
 
   // cue lists (input tab)
-  "cue.schedule_title": "Scheduled greetings",
+  "cue.schedule_title": "Greetings",
   "cue.schedule_sub": "Greets you first if you're at your desk at the set time",
   "cue.schedule_add": "Add greeting",
   "cue.schedule_note": "Also says the day's first hello when you sit down.",
-  "cue.schedule_fold": "Greeting times",
   "cue.proactive_title": "Quiet for a while",
-  "cue.proactive_sub": "Checks in on a repeating schedule if you've been quiet at work",
   "cue.proactive_add": "Add check-in",
-  "cue.proactive_fold": "Check-ins",
 
   // endpoints
   "endpoints.field_sub": "Leave empty to use the default",
@@ -881,78 +870,49 @@ const en: Record<string, string> = {
   "ttskey.clear": "Clear key",
 
   // performance
-  "perf.idle_label": "Power saving when idle (30fps)",
+  "perf.idle_label": "Power saving when idle",
+  "motion.group_alone": "When alone",
+  "motion.group_expression": "Expression and motion",
+  "motion.group_quiet": "Don't disturb",
   "perf.idle_sub":
-    "Lowers the frame rate while the character is still to save power. It smooths out automatically when speaking or moving.",
-  "perf.idle_aria": "Power saving when idle",
-  "presentation.label": "Step aside in presentations",
+    "Lowers the frame rate to 30fps while the character is still to save power. It smooths out automatically when speaking or moving.",
+  "presentation.label": "Hide while presenting",
   "presentation.sub":
     "Hides her and pauses rendering when your system enters presentation mode. Ordinary fullscreen apps and games keep her on screen.",
-  "presentation.aria": "Step aside in presentations",
-  "playful.section": "Playful reactions",
   "playful.label": "Playful reactions",
   "playful.sub":
     "Let her push away a button once, hold on to Quit, turn away from a cursor she does not want near, react when you change her controls, or wear tape on her mouth when her voice cannot speak.",
-  "playful.aria": "Playful reactions",
   "playful.excluded_label": "Excluded apps",
-  "playful.excluded_sub": "Pause playful reactions while any of these apps is in front.",
-  "playful.excluded_empty":
-    "No excluded apps yet. Add any app where she should stay quiet (for example a game or recording tool).",
   "playful.excluded_open_label": "Add from open apps",
-  "playful.excluded_open_sub": "Currently open windows",
+  "playful.excluded_count": "{n} excluded",
+  "playful.excluded_none": "None",
   "playful.excluded_placeholder": "App name (e.g. Blender)",
   "playful.excluded_input_aria": "Excluded app name",
   "playful.excluded_add": "Add",
   "playful.excluded_remove_aria": "Remove {app} from excluded apps",
-  "mouthTape.label": "Mouth tape",
-  "mouthTape.sub": "While her voice is off, tape shows on her mouth and she answers in writing.",
-  "mouthTape.aria": "Mouth tape",
+  "mouthTape.label": "Tape her mouth when muted",
   "gaze.label": "Follow cursor",
-  "gaze.sub": "The character turns its eyes and head to follow your mouse cursor.",
-  "gaze.aria": "Follow cursor",
-  "toolPanels.label": "Show tool panels",
+  "toolPanels.label": "Show her using tools",
   "toolPanels.sub": "While she uses tools, panels circle her and she works on them.",
-  "toolPanels.aria": "Show tool panels",
-  "reactionMarks.label": "Show reaction marks",
-  "reactionMarks.sub":
-    "Show small marks beside her head when her feeling changes or you touch her.",
-  "reactionMarks.aria": "Show reaction marks",
-  "climb.label": "Window climbing",
-  "climb.sub": "Climbs up and sits on other windows now and then (in development).",
-  "climb.aria": "Window climbing",
-  "fall.label": "Falling",
-  "fall.sub": "Released in mid-air, she falls to the window or floor below.",
-  "fall.aria": "Falling",
+  "reactionMarks.label": "Emotion marks",
+  "climb.label": "Sit on windows",
+  "climb.badge": "Experimental",
+  "fall.label": "Fall when let go",
   "entrance.label": "Launch entrance",
-  "entrance.sub": "Climbs up from the bottom edge of the screen when the app launches.",
-  "entrance.aria": "Launch entrance",
-  "agentNotify.label": "External signals",
+  "agentNotify.label": "Signals from other programs",
   "agentNotify.sub":
-    "Speaks up when a coding agent, a workflow, or another program on your machine sends a signal.",
-  "agentNotify.aria": "External signals",
-  "agentNotify.fold": "Thread turns, port and address",
-  "threadTurns.label": "Thread turns",
-  "threadTurns.sub":
-    "Tell the main character about Thread updates. The character decides whether to speak.",
-  "threadTurns.aria": "Thread turns",
+    "Speaks up when a coding agent, a workflow, or another program on this machine sends a signal.",
+  "threadTurns.label": "Tell her about Threads",
   "threadTurns.off": "Off",
   "threadTurns.notable": "When it needs her",
   "threadTurns.every": "Every message",
-  "threadTurns.disabled_reason": "Turn on External signals to use this.",
-  "threadReactions.label": "Thread reactions",
-  "threadReactions.sub":
-    "When you tap the chip or Threads pile up, she sits on the Threads window.",
-  "threadReactions.aria": "Thread reactions",
-  "threadReactions.fold": "When she steps in",
+  "threadTurns.disabled_reason": "Turn on Signals from other programs to use this.",
+  "threadReactions.label": "Sit on Threads when they pile up",
+  "threadReactions.help": "Tapping the Threads chip also seats her on the Threads window.",
   "threadReactionThresholds.count_label": "Waiting Threads",
-  "threadReactionThresholds.count_sub":
-    "When the chip counts this many, she sits on the Threads window.",
   "threadReactionThresholds.wait_label": "Long wait",
-  "threadReactionThresholds.wait_sub":
-    "When one Thread has waited this long, she sits on the Threads window.",
   "threadReactionThresholds.off": "Off",
   "threadReactionThresholds.count_value": "{n}",
-  "threadReactionThresholds.count_summary": "{n} waiting",
   "threadReactionThresholds.wait_value": "{n} min",
 
   // first-run onboarding hint
@@ -1026,49 +986,38 @@ const en: Record<string, string> = {
 
   // reactions tab
   "reactions.port_label": "Local notification port",
-  "reactions.port_sub": "Port the local notification server listens on",
-  "reactions.reacts_title": "What she reacts to",
-  "reactions.advanced": "Advanced",
   "fold.off": "Off",
-  "reactions.presence_label": "Present when idle for",
-  "reactions.presence_sub": "You count as at your desk while your last input is this recent",
+  "reactions.presence_label": "Counts as present for",
   "reactions.seconds_suffix": "s",
+  "reactions.url_copy": "Copy",
+  "reactions.url_copied": "Copied",
   "preset.copy_url": "Copy notification URL for {name}",
   "reactions.url_label": "Notification URL",
-  "reactions.url_sub": "Send signals to this window.",
   "reactions.restart_hint": "Restart the app to apply this change",
   "reactions.pacer_gap_label": "Wait after a conversation",
   "reactions.pacer_gap_sub":
     "How long she waits after any conversation before speaking up on her own. Normal uses this; Less and More scale it.",
   "reactions.pacer_gap_hint": "0 lets every source speak up without waiting.",
   "reactions.minutes_suffix": "min",
-  "reactions.rate_hint":
-    "Hourly limits are a backstop on how often YUI speaks up on her own. Your own messages are never counted. Empty means the shipped default.",
-  "reactions.rate_tier2_label": "Times she speaks up per hour",
+  "reactions.rate_tier2_label": "Max times she speaks up per hour",
   "reactions.rate_tier2_sub":
     "Quiet-for-a-while, greetings, signals and answers to another character, together",
-  "reactions.rate_urgent_label": "Urgent signal turns per hour",
-  "reactions.rate_urgent_sub": "Signals marked urgent, counted apart from the limit above",
-  "reactions.rate_addressed_label": "Character-to-character exchanges",
+  "reactions.rate_urgent_label": "Max urgent signal turns per hour",
+  "reactions.rate_addressed_label": "Max replies between characters",
   "reactions.rate_addressed_sub":
     "Before you speak again, how many times each character answers another character in a row",
+  "talk.group_counts": "Counts and pauses",
+  "talk.group_signals": "Signals from other programs",
 
   // screen watch (proactive tab)
-  "screen.label": "Screen changes",
-  "screen.sub": "Notices app switches and long stretches, then speaks up first",
-  "screen.aria": "Screen changes",
-  "screen.timing": "Timing",
-  "screen.timing_value": "{n} {unit}",
+  "screen.label": "On app switches and long stretches",
   "screen.minutes_suffix": "min",
   "screen.seconds_suffix": "s",
-  "screen.prev_dwell_label": "Counts as an app switch after",
-  "screen.prev_dwell_sub": "Only when the app you left was held this long",
-  "screen.settle_label": "New app settles after",
-  "screen.settle_sub": "A quick glance is ignored",
-  "screen.long_session_label": "Notices a long stretch every",
-  "screen.long_session_sub": "One app held this long counts as a long session",
+  "screen.prev_dwell_label": "Leaving an app used for",
+  "screen.settle_label": "Ignore glances under",
+  "screen.long_session_label": "Long stretch after",
   "screen.foot":
-    "Sending screen pixels follows the screenshot toggle on the Permissions page. Nothing is said while do-not-disturb is on.",
+    "Sending screen pixels follows the screenshot switch in Connection. Nothing is said while do-not-disturb is on.",
 
   // pronunciation list
   "reading.section": "Pronunciation list",
@@ -1081,6 +1030,7 @@ const en: Record<string, string> = {
 
   // workflows
   "workflows.title": "Workflows",
+  "workflows.none": "None",
   "workflows.sub":
     "Fire a saved link on demand; ▶ runs it, and the first run doubles as your connection test.",
   "workflows.label_label": "Label",
@@ -1090,7 +1040,6 @@ const en: Record<string, string> = {
   "workflows.url_error": "Enter a valid URL, e.g. https://example.com/hook",
   "workflows.add": "Add",
   "workflows.add_row": "Add workflow",
-  "workflows.empty": "No workflows yet; add one below.",
   "workflows.fire_aria": "Fire {name}",
   "workflows.delete_aria": "Delete {name}",
 

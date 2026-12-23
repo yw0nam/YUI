@@ -1,12 +1,5 @@
 // @vitest-environment jsdom
-/**
- * active-hours-section.test.tsx — the Persona page's Active hours editor.
- *
- * Pins the rows the section renders from the spans in use (the card's until
- * edited) with the next-day mark on a span that wraps midnight, the pace
- * edit that writes the whole list back to the per-character store with Reset
- * to default beside the section title, and the link to Proactive.
- */
+/** active-hours-editor.test.tsx — the day row's span editor through the settings panel. */
 
 import { fireEvent, within } from "@testing-library/react";
 import { act } from "react";
@@ -20,6 +13,7 @@ import {
   type ActiveHoursSettingsStore,
   createActiveHoursSettings,
 } from "../../../../../settings/active-hours/active-hours-settings";
+import { createBasePaceSettings } from "../../../../../settings/active-hours/base-pace-settings";
 import type { Span } from "../../../../../settings/active-hours/spans";
 import type { PersistedStorage } from "../../../../../settings/persisted-store";
 import { setLocale } from "../../../../../ui/i18n";
@@ -67,10 +61,14 @@ describe("createQuickControls — active hours", () => {
     qc = createQuickControls({
       ...defaultQcArgs(mount),
       activeHoursSettings: store,
+      basePaceSettings: createBasePaceSettings(),
       getPersona: () => persona,
       ...extra,
     });
-    qc.open();
+    qc.open({ page: "talk" });
+    const day = qc.el.querySelector<HTMLElement>(".yui-day-row");
+    day?.querySelector("summary")?.click();
+    return day;
   };
 
   beforeEach(() => {
@@ -105,22 +103,17 @@ describe("createQuickControls — active hours", () => {
     expect(timesOf(list[0]!)[0]!.value).toBe("08:00");
     expect(timesOf(list[0]!)[1]!.value).toBe("12:00");
     expect(paceOf(list[0]!).textContent).toBe("Less");
-    expect(await optionNames(paceOf(list[0]!))).toEqual(["More", "Normal", "Less", "Off"]);
+    expect(await optionNames(paceOf(list[0]!))).toEqual(["More", "Normal", "Less", "Replies only"]);
     expect(paceOf(list[1]!).textContent).toBe("Normal");
     expect(paceOf(list[2]!).textContent).toBe("More");
     expect(timesOf(list[2]!)[1]!.value).toBe("03:00");
     expect(list[2]!.textContent).toContain("next day");
     expect(list[1]!.textContent).not.toContain("next day");
     // The card's spans are in use, so no reset action shows yet.
-    const reset = within(qc.el.querySelector<HTMLElement>(".yui-hours .yui-sec__head")!).getByRole(
-      "button",
-      { hidden: true },
-    );
-    expect(reset.textContent).toBe("Reset to default");
-    expect(reset.hidden).toBe(true);
-    expect(qc.el.querySelector<HTMLElement>(".yui-hours .yui-sec__foot")!.textContent).toBe(
-      "More: about twice as often when you're idle. Less: about a third as often. Off: she only replies. Unset hours are Normal.",
-    );
+    const reset = within(qc.el.querySelector<HTMLElement>(".yui-day-row")!)
+      .getAllByRole("button", { hidden: true })
+      .find((b) => b.textContent === "Reset to default");
+    expect(reset?.hidden).toBe(true);
   });
 
   it("renders no next-day mark on a span whose start equals its end", () => {
@@ -151,35 +144,29 @@ describe("createQuickControls — active hours", () => {
 
   it("writes the whole list on a pace edit, shows Reset to default, and reset returns the store to null", async () => {
     build();
-    act(() => qc.open({ page: "character" }));
     expect(rows()).toHaveLength(3);
-    await pickOption(paceOf(rows()[1]!), "Off");
+    await pickOption(paceOf(rows()[1]!), "Replies only");
     expect(store.get().spans).toEqual([
       { start: "08:00", end: "12:00", pace: "low" },
       { start: "12:00", end: "22:00", pace: "off" },
       { start: "22:00", end: "03:00", pace: "high" },
     ]);
-    const reset = within(qc.el).getByRole("button", { name: "Reset to default" });
+    const reset = within(qc.el.querySelector<HTMLElement>(".yui-day-row")!).getByRole("button", {
+      name: "Reset to default",
+    });
     expect(reset.hidden).toBe(false);
     fireEvent.click(reset);
     expect(store.get().spans).toBeNull();
     expect(reset.hidden).toBe(true);
   });
 
-  it("links to Proactive › How often she speaks up, which selects the Proactive page", () => {
-    build();
-    act(() => qc.open({ page: "character" }));
-    const link = within(qc.el).getByRole("button", { name: "Proactive › How often she speaks up" });
-    expect(link?.parentElement?.textContent).toBe(
-      "For every character: Proactive › How often she speaks up",
-    );
-    fireEvent.click(link!);
-    expect(qc.selectedTab()).toBe("talk");
-  });
-
-  it("renders nothing without the active hours store", () => {
-    qc = createQuickControls({ ...defaultQcArgs(mount) });
+  it("renders the day strip but no day row without the active hours store", () => {
+    qc = createQuickControls({
+      ...defaultQcArgs(mount),
+      basePaceSettings: createBasePaceSettings(),
+    });
     qc.open();
-    expect(qc.el.querySelector(".yui-hours")).toBeNull();
+    expect(qc.el.querySelector(".yui-day")).not.toBeNull();
+    expect(qc.el.querySelector(".yui-day-row")).toBeNull();
   });
 });

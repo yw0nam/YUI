@@ -1,21 +1,20 @@
-/** The Talk first tab: the Proactive page, whole, then its Advanced fold. */
+/** The Talk first tab: the pace, day, cue and rare rows, with the redraw of what no store announces. */
 
-import { createElement, Fragment } from "react";
-import { createProactivePage } from "../../proactive/proactive-page";
-import { TabAdvanced } from "../tab-advanced";
-import { eachController, type TabContext, type TabController } from "../tab-controller";
-import { TabGroup } from "../tab-group";
+import { createElement } from "react";
+import { createPageRevision, pageStack } from "../../page-view";
+import { TalkTabView } from "./talk-tab-view";
+import "./talk-tab.css";
+import type { TabContext, TabController } from "../tab-controller";
 
 export function createTalkTab(ctx: TabContext): TabController {
   const o = ctx.options;
-  const proactive = createProactivePage({
+  const deps = {
     basePaceSettings: o.basePaceSettings,
     activeHoursSettings: o.activeHoursSettings,
     agentSettings: o.agentSettings,
     getPersona: o.getPersona,
     scheduleSettings: o.scheduleSettings,
     proactiveSettings: o.proactiveSettings,
-    openPersona: () => ctx.selectTab("character"),
     proactiveGapSettings: o.proactiveGapSettings,
     presenceSettings: o.presenceSettings,
     rateLimitSettings: o.rateLimitSettings,
@@ -30,20 +29,15 @@ export function createTalkTab(ctx: TabContext): TabController {
     boundId: o.boundId,
     workflowSettings: o.workflowSettings,
     log: ctx.log,
-  });
-  const pages = [proactive];
+  };
+  const revision = createPageRevision();
   return {
     scope: "all",
     view: () =>
-      createElement(
-        Fragment,
-        null,
-        createElement(TabGroup, { scope: "all" }, proactive.view()),
-        createElement(TabAdvanced, null),
-      ),
-    refresh: () => eachController(pages, "refresh"),
-    entered: () => eachController(pages, "entered"),
-    close: () => eachController(pages, "close"),
-    dispose: () => eachController(pages, "dispose"),
+      pageStack(() => createElement(TalkTabView, deps), {
+        revision,
+        className: "yui-talk",
+      }),
+    refresh: revision.bump,
   };
 }

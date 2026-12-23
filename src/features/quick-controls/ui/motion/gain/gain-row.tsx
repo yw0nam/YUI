@@ -1,4 +1,4 @@
-/** The mouth-gain section: the lipsync gain slider, its readout, and its live preview on the avatar. */
+/** The mouth-gain row: the lipsync gain slider, its readout, and its live preview on the avatar. */
 
 import { useSyncExternalStore } from "react";
 import type { Logger } from "../../../../../logger";
@@ -8,9 +8,11 @@ import {
 } from "../../../../../settings/avatar/lipsync-settings";
 import { Slider } from "../../../../../ui/controls/slider";
 import { t } from "../../../../../ui/i18n";
-import { SectionHead } from "../../sections/section-head/section-head";
 import type { MotionPorts } from "../motion-ports";
 import type { GainPreview } from "./gain-preview";
+
+const formatGain = (gain: number): string =>
+  Number.isInteger(gain) ? String(gain) : gain.toFixed(1);
 
 export function GainRow({
   lipsync,
@@ -29,35 +31,30 @@ export function GainRow({
   }
 
   return (
-    <div className="yui-sec">
-      <SectionHead title={t("expression.section")} />
-      <div className="yui-group">
-        <div className="yui-gain">
-          <div className="yui-gain__head">
-            <span className="yui-gain__label">{t("expression.mouth_label")}</span>
-            <span className="yui-gain__value yui-lipsync-gain__value">{`${gain.toFixed(1)}×`}</span>
-          </div>
-          <span className="yui-gain__sub">{t("expression.mouth_sub")}</span>
-          <Slider
-            className="yui-lipsync-gain__slider"
-            label={t("expression.mouth_aria")}
-            min={LIPSYNC_GAIN_MIN}
-            max={LIPSYNC_GAIN_MAX}
-            step={0.1}
-            value={gain}
-            onValueChange={(next) => {
-              lipsync.setGain(next);
-              preview.show(next);
-            }}
-            // A keyboard step or a hidden-input change commits at once, so its preview lasts until blur.
-            onValueCommitted={(_next, reason) => {
-              if (reason !== "keyboard" && reason !== "input-change") end();
-            }}
-            onBlur={end}
-          />
-          <span className="yui-gain__hint">{t("expression.mouth_hint")}</span>
-        </div>
+    <div className="yui-gain">
+      <div className="yui-gain__head">
+        <span className="yui-gain__label">{t("expression.mouth_label")}</span>
+        <span className="yui-gain__value yui-lipsync-gain__value">
+          {t("expression.mouth_value", { n: formatGain(gain) })}
+        </span>
       </div>
+      <Slider
+        className="yui-lipsync-gain__slider"
+        label={t("expression.mouth_label")}
+        min={LIPSYNC_GAIN_MIN}
+        max={LIPSYNC_GAIN_MAX}
+        step={0.1}
+        value={gain}
+        onValueChange={(next) => {
+          lipsync.setGain(next);
+          preview.show(next);
+        }}
+        // A keyboard step or a hidden-input change commits at once, so its preview lasts until blur.
+        onValueCommitted={(_next, reason) => {
+          if (reason !== "keyboard" && reason !== "input-change") end();
+        }}
+        onBlur={end}
+      />
     </div>
   );
 }

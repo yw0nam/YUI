@@ -12,21 +12,22 @@ import { PLUS_GLYPH } from "../../glyphs";
 import type { MotionPorts } from "../motion-ports";
 import "./playful-section.css";
 
-export interface ExcludedAppsGroupProps {
+export interface ExcludedAppsListProps {
   excludedApps: MotionPorts["excludedApps"];
   listOpenApps: MotionPorts["listOpenApps"];
   /** Moves when Settings opens; the open-app list is read again. */
   revision: number;
-  /** Playful reactions off: the group dims but stays editable. */
+  /** Playful reactions off: the list dims but stays editable. */
   dimmed: boolean;
 }
 
-export function ExcludedAppsGroup({
+/** The list alone, free of the row that holds it, so another page can show the same list. */
+export function ExcludedAppsList({
   excludedApps,
   listOpenApps,
   revision,
   dimmed,
-}: ExcludedAppsGroupProps) {
+}: ExcludedAppsListProps) {
   const apps = useSnapshot(excludedApps.get, excludedApps.subscribe);
   const [draft, setDraft] = useState("");
   const [openApps, setOpenApps] = useState<readonly string[]>([]);
@@ -79,37 +80,32 @@ export function ExcludedAppsGroup({
   }
 
   return (
-    <div className={clsx("yui-group", "yui-excluded-apps", dimmed && "is-dim")}>
-      <Row label={t("playful.excluded_label")} sub={t("playful.excluded_sub")} />
-      {apps.length === 0 ? (
-        <p className="yui-excluded-apps__empty">{t("playful.excluded_empty")}</p>
-      ) : (
-        apps.map((app, index) => (
-          <Row
-            key={app}
-            className="yui-row--action"
-            label={<span className="yui-excluded-apps__name">{app}</span>}
+    <div className={clsx("yui-excluded-apps", dimmed && "is-dim")}>
+      <Row label={t("playful.excluded_label")} />
+      {apps.map((app, index) => (
+        <Row
+          key={app}
+          className="yui-row--action"
+          label={<span className="yui-excluded-apps__name">{app}</span>}
+        >
+          <Button
+            ref={(node) => {
+              if (node) removeButtons.current.set(app, node);
+              else removeButtons.current.delete(app);
+            }}
+            variant="quiet"
+            iconOnly
+            aria-label={t("playful.excluded_remove_aria", { app })}
+            title={t("playful.excluded_remove_aria", { app })}
+            onClick={() => removeAt(index, app)}
           >
-            <Button
-              ref={(node) => {
-                if (node) removeButtons.current.set(app, node);
-                else removeButtons.current.delete(app);
-              }}
-              variant="quiet"
-              iconOnly
-              aria-label={t("playful.excluded_remove_aria", { app })}
-              title={t("playful.excluded_remove_aria", { app })}
-              onClick={() => removeAt(index, app)}
-            >
-              <Glyph attrs={ICON_ATTRS} paths={CROSS_PATHS} />
-            </Button>
-          </Row>
-        ))
-      )}
+            <Glyph attrs={ICON_ATTRS} paths={CROSS_PATHS} />
+          </Button>
+        </Row>
+      ))}
       {picks.length > 0 ? (
         <div className="yui-stack">
           <span className="yui-row__label">{t("playful.excluded_open_label")}</span>
-          <span className="yui-row__sub">{t("playful.excluded_open_sub")}</span>
           <div className="yui-excluded-apps__chips">
             {picks.map((app) => (
               <button

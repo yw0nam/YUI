@@ -26,9 +26,10 @@ function restRows(root: HTMLElement): string[] {
   const out: string[] = [];
   for (const el of nodes) {
     const summary = el.tagName === "SUMMARY";
-    if (el.closest("details:not([open])") && !summary && !el.closest("summary")) {
-      continue;
-    }
+    const closed = summary
+      ? el.parentElement?.parentElement?.closest("details:not([open])")
+      : el.closest("details:not([open])");
+    if (closed) continue;
     if (
       el.classList.contains("yui-tabgroup__title") ||
       el.classList.contains("yui-tabgroup__scope")
@@ -75,7 +76,7 @@ const summaryOf = (row: HTMLElement | undefined): HTMLElement | undefined =>
 const detailsOf = (row: HTMLElement | undefined): HTMLDetailsElement | undefined =>
   row?.querySelector<HTMLDetailsElement>("details") ?? undefined;
 
-const valueOf = (row: HTMLElement | undefined): string =>
+const disclosureValue = (row: HTMLElement | undefined): string =>
   normalize(row?.querySelector(".yui-disclosure-row__value")?.textContent);
 
 const cell = (root: ParentNode, name: string): HTMLButtonElement | undefined =>
@@ -120,15 +121,15 @@ describe("createQuickControls — Movement tab", () => {
     vi.restoreAllMocks();
   });
 
-  function buildMovement(
-    extra: Partial<Parameters<typeof createQuickControls>[0]> = {},
-  ) {
+  function buildMovement(extra: Partial<Parameters<typeof createQuickControls>[0]> = {}) {
     const bubbleDisplaySettings = createBubbleDisplaySettings();
     const playfulReactionsSettings = createFlagSettings(true);
     const gazeSettings = createFlagSettings(true);
     const climbSettings = createFlagSettings(true);
     const fallSettings = createFlagSettings(true);
     const entranceSettings = createFlagSettings(true);
+    const toolPanelsSettings = createFlagSettings(true);
+    const reactionMarksSettings = createFlagSettings(true);
     const listOpenApps = vi.fn(async () => ["OBS Studio"]);
     const qc = createQuickControls({
       ...defaultQcArgs(mount),
@@ -139,6 +140,8 @@ describe("createQuickControls — Movement tab", () => {
       climbSettings,
       fallSettings,
       entranceSettings,
+      toolPanelsSettings,
+      reactionMarksSettings,
       listOpenApps,
       ...extra,
     });
@@ -152,6 +155,8 @@ describe("createQuickControls — Movement tab", () => {
       climbSettings,
       fallSettings,
       entranceSettings,
+      toolPanelsSettings,
+      reactionMarksSettings,
       listOpenApps,
       panel: qc.el.querySelector<HTMLElement>("#yui-panel-movement")!,
       advanced: qc.el.querySelector<HTMLDetailsElement>(
@@ -206,23 +211,21 @@ describe("createQuickControls — Movement tab", () => {
     const row = disclosureByLabel(panel, "Playful reactions");
     expect(row).toBeDefined();
     if (!row) return;
-    expect(valueOf(row)).toBe("None");
+    expect(disclosureValue(row)).toBe("None");
     fireEvent.click(summaryOf(row)!);
     expect(detailsOf(row)?.open).toBe(true);
-    const input = row.querySelector<HTMLInputElement>(
-      'input[aria-label="Excluded app name"]',
-    );
+    const input = row.querySelector<HTMLInputElement>('input[aria-label="Excluded app name"]');
     expect(input).not.toBeNull();
     if (!input) return;
     await settle();
-    expect([...row.querySelectorAll(".yui-excluded-apps__chip")].map((c) => normalize(c.textContent))).toEqual([
-      "OBS Studio",
-    ]);
+    expect(
+      [...row.querySelectorAll(".yui-excluded-apps__chip")].map((c) => normalize(c.textContent)),
+    ).toEqual(["OBS Studio"]);
 
     fireEvent.change(input, { target: { value: "Blender" } });
     const form = input.closest("form")!;
     fireEvent.submit(form);
-    expect(valueOf(row)).toBe("1 excluded");
+    expect(disclosureValue(row)).toBe("1 excluded");
     expect(advanced.open).toBe(false);
     expect(row.querySelector(".yui-excluded-apps__name")?.textContent).toBe("Blender");
     expect(document.activeElement).toBe(input);
@@ -240,9 +243,9 @@ describe("createQuickControls — Movement tab", () => {
     fireEvent.click(sw!);
     expect(playfulReactionsSettings.get().enabled).toBe(false);
     expect(list?.classList.contains("is-dim")).toBe(true);
-    expect(row.querySelector<HTMLInputElement>('input[aria-label="Excluded app name"]')?.disabled).toBe(
-      false,
-    );
+    expect(
+      row.querySelector<HTMLInputElement>('input[aria-label="Excluded app name"]')?.disabled,
+    ).toBe(false);
 
     fireEvent.click(advanced.querySelector("summary")!);
     const tapeGroup = qc.el.querySelector<HTMLElement>(".yui-mouth-tape-group");
@@ -257,9 +260,9 @@ describe("createQuickControls — Movement tab", () => {
     expect(row).not.toBeNull();
     if (!row) return;
     expect(normalize(row.querySelector(".yui-row__label")?.textContent)).toBe("After she speaks");
-    expect(
-      [...row.querySelectorAll(".yui-seg__btn")].map((b) => normalize(b.textContent)),
-    ).toEqual(["Recede", "Keep until dismissed", "Voice only"]);
+    expect([...row.querySelectorAll(".yui-seg__btn")].map((b) => normalize(b.textContent))).toEqual(
+      ["Recede", "Keep until dismissed", "Voice only"],
+    );
     expect(cell(row, "Recede")?.getAttribute("aria-checked")).toBe("true");
 
     fireEvent.click(cell(row, "Voice only")!);
@@ -352,19 +355,17 @@ describe("createQuickControls — Movement tab", () => {
       fireEvent.change(input, { target: { value: "excluded" } });
     });
     expect(panel.hidden).toBe(false);
-    expect(advanced.open).toBe(true);
+    expect(advanced.open).toBe(false);
     const playful = disclosureByLabel(panel, "Playful reactions");
     expect(detailsOf(playful)?.open).toBe(true);
 
     act(() => {
       fireEvent.change(input, { target: { value: "" } });
     });
-    expect(advanced.open).toBe(false);
     expect(detailsOf(playful)?.open).toBe(false);
 
     const field = panel.querySelector<HTMLInputElement>('input[aria-label="Excluded app name"]');
     openAndFocus(field);
-    expect(advanced.open).toBe(true);
     expect(detailsOf(playful)?.open).toBe(true);
     expect(document.activeElement).toBe(field);
   });

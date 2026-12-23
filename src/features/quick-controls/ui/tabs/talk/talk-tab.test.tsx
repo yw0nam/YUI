@@ -5,6 +5,8 @@
 import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PersonaConfig } from "../../../../../config/validators/persona/types";
+import { EMPTY_CARD } from "../../../../../config/validators/persona/types";
 import { createActiveHoursSettings } from "../../../../../settings/active-hours/active-hours-settings";
 import { createBasePaceSettings } from "../../../../../settings/active-hours/base-pace-settings";
 import { createAgentNotifySettings } from "../../../../../settings/backend/agent-notify-settings";
@@ -14,6 +16,7 @@ import { createScreenKnobSettings } from "../../../../../settings/capture/screen
 import { createProactiveSettings } from "../../../../../settings/cues/proactive-settings";
 import { createScheduleSettings } from "../../../../../settings/cues/schedule-settings";
 import { createFlagSettings } from "../../../../../settings/persisted-store";
+import { createPresetRegistry } from "../../../../../settings/preset/preset-registry";
 import {
   createPresenceStore,
   createProactiveGapStore,
@@ -34,6 +37,20 @@ const SCREEN_DEFAULTS = {
   long_session_ms: 2_700_000,
 };
 const RATE_DEFAULTS = { tier2_max: 24, urgent_max: 120, addressed_chain_max: 2 };
+const CARD_SPANS = [
+  { start: "08:00", end: "12:00", pace: "low" as const },
+  { start: "12:00", end: "22:00", pace: "normal" as const },
+  { start: "22:00", end: "03:00", pace: "high" as const },
+];
+const persona: PersonaConfig = {
+  framing: { en: "f", ja: "f", ko: "f" },
+  user_fallback: { en: "User", ja: "ユーザー", ko: "사용자" },
+  cards: {
+    en: { ...EMPTY_CARD, name: "Yui", extensions: { yui: { active_hours: CARD_SPANS } } },
+    ja: { ...EMPTY_CARD, name: "Yui", extensions: { yui: { active_hours: CARD_SPANS } } },
+    ko: { ...EMPTY_CARD, name: "Yui", extensions: { yui: { active_hours: CARD_SPANS } } },
+  },
+};
 
 const memoryValueStorage = () => {
   let value: { value: number } | null = null;
@@ -56,10 +73,14 @@ function restRows(root: HTMLElement): string[] {
   const out: string[] = [];
   for (const el of nodes) {
     const summary = el.tagName === "SUMMARY";
-    if (el.closest("details:not([open])") && !summary && !el.closest("summary")) {
-      continue;
-    }
-    if (el.classList.contains("yui-tabgroup__title") || el.classList.contains("yui-tabgroup__scope")) {
+    const closed = summary
+      ? el.parentElement?.parentElement?.closest("details:not([open])")
+      : el.closest("details:not([open])");
+    if (closed) continue;
+    if (
+      el.classList.contains("yui-tabgroup__title") ||
+      el.classList.contains("yui-tabgroup__scope")
+    ) {
       out.push(normalize(el.textContent));
       continue;
     }
@@ -105,7 +126,7 @@ const summaryOf = (row: HTMLElement | undefined): HTMLElement | undefined =>
 const detailsOf = (row: HTMLElement | undefined): HTMLDetailsElement | undefined =>
   row?.querySelector<HTMLDetailsElement>("details") ?? undefined;
 
-const valueOf = (row: HTMLElement | undefined): string =>
+const disclosureValue = (row: HTMLElement | undefined): string =>
   normalize(row?.querySelector(".yui-disclosure-row__value")?.textContent);
 
 const switchOf = (row: HTMLElement | undefined): HTMLButtonElement | undefined =>
@@ -195,6 +216,8 @@ describe("createQuickControls — Talk first tab", () => {
       rateLimitSettings,
       getRateLimitDefaults: () => RATE_DEFAULTS,
       workflowSettings,
+      presetRegistry: createPresetRegistry(),
+      getPersona: () => persona,
     });
     qc.open({ page: "talk" });
   });
@@ -266,7 +289,7 @@ describe("createQuickControls — Talk first tab", () => {
     fireEvent.click(sw!);
     expect(scheduleSettings.get().enabled).toBe(false);
     expect(detailsOf(row)?.open).toBe(false);
-    expect(valueOf(row)).toBe("Off");
+    expect(disclosureValue(row)).toBe("Off");
     fireEvent.click(sw!);
 
     fireEvent.click(summaryOf(row)!);
@@ -276,17 +299,28 @@ describe("createQuickControls — Talk first tab", () => {
       "Greets you first if you're at your desk at the set time",
     );
     expect(normalize(row.querySelector(".yui-disclosure-row__body")?.textContent)).toContain(
+      "Also says the day's first hello when you sit down.",
+    );
+    expect(normalize(row.querySelector(".yui-disclosure-row__body")?.textContent)).toContain(
       "Scheduled greetings keep their times at every pace.",
     );
 
     act(() => scheduleSettings.addCue());
-    expect(valueOf(row)).toBe("09:00 · 12:00 · 18:00 · 23:00 · 12:00");
+    expect(disclosureValue(row)).toBe("09:00 · 12:00 · 18:00 · 23:00 · 12:00");
   });
 
   it("opens Quiet for a while in place; a check-in added updates the value on the closed row", () => {
     const row = disclosureByLabel(panel(), "Quiet for a while");
     expect(row).toBeDefined();
     if (!row) return;
+    const sw = switchOf(row);
+    expect(sw?.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(sw!);
+    expect(proactiveSettings.get().enabled).toBe(false);
+    expect(detailsOf(row)?.open).toBe(false);
+    expect(disclosureValue(row)).toBe("Off");
+    fireEvent.click(sw!);
+
     fireEvent.click(summaryOf(row)!);
     expect(detailsOf(row)?.open).toBe(true);
     const body = row.querySelector(".yui-disclosure-row__body")!;
@@ -294,17 +328,22 @@ describe("createQuickControls — Talk first tab", () => {
     expect(button(body, "Add check-in")).toBeDefined();
     fireEvent.click(button(body, "Add check-in")!);
     expect(proactiveSettings.get().entries).toHaveLength(4);
-    expect(valueOf(row)).toBe("5 · 10 · 30 · 10 min");
+    expect(disclosureValue(row)).toBe("5 · 10 · 30 · 10 min");
+    act(() => {
+      proactiveSettings.addCue();
+    });
+    expect(disclosureValue(row)).toBe("5 · 10 · 30 · 10 · 10 min");
+    expect(row.querySelectorAll("[data-testid='cue-row']")).toHaveLength(5);
   });
 
   it("opens Screen changes in place with the three renaming knobs and commits an edit", () => {
     const row = disclosureByLabel(panel(), "On app switches and long stretches");
     expect(row).toBeDefined();
     if (!row) return;
-    expect(valueOf(row)).toBe("");
+    expect(disclosureValue(row)).toBe("");
     fireEvent.click(summaryOf(row)!);
-    const labels = [...row.querySelectorAll(".yui-row__label")].map((el) =>
-      normalize(el.textContent),
+    const labels = [...row.querySelectorAll(".yui-disclosure-row__body .yui-row__label")].map(
+      (el) => normalize(el.textContent),
     );
     expect(labels).toEqual([
       "Leaving an app used for",
@@ -337,7 +376,7 @@ describe("createQuickControls — Talk first tab", () => {
     if (!five) return;
     fireEvent.click(five);
     expect(threadReactionThresholdsSettings.get()).toEqual({ count: 5, wait_min: 10 });
-    expect(valueOf(row)).toBe("5 · 10 min");
+    expect(disclosureValue(row)).toBe("5 · 10 min");
   });
 
   it("opens Signals from other programs with Thread turns, the port, and the URL copy", () => {
@@ -362,14 +401,14 @@ describe("createQuickControls — Talk first tab", () => {
     const turns = disclosureByLabel(row, "Tell her about Threads");
     expect(turns).toBeDefined();
     if (!turns) return;
-    expect(valueOf(turns)).toBe("Off");
+    expect(disclosureValue(turns)).toBe("Off");
     fireEvent.click(summaryOf(turns)!);
     const notable = cell(turns, "When it needs her");
     expect(notable).toBeDefined();
     if (!notable) return;
     fireEvent.click(notable);
     expect(threadTurnsSettings.get().level).toBe("notable");
-    expect(valueOf(turns)).toBe("When it needs her");
+    expect(disclosureValue(turns)).toBe("When it needs her");
   });
 
   it("disables Thread turns with its reason while signals from other programs are off", () => {
@@ -426,9 +465,7 @@ describe("createQuickControls — Talk first tab", () => {
     act(() => presence.focus());
     fireEvent.change(presence, { target: { value: "300" } });
     act(() => presence.blur());
-    expect(normalize(presenceRow.textContent)).toContain(
-      "Restart the app to apply this change",
-    );
+    expect(normalize(presenceRow.textContent)).toContain("Restart the app to apply this change");
     expect(presenceSettings.get().value).toBe(300_000);
   });
 
@@ -437,7 +474,7 @@ describe("createQuickControls — Talk first tab", () => {
     const row = disclosureByLabel(panel(), "Workflows");
     expect(row).toBeDefined();
     if (!row) return;
-    expect(valueOf(row)).toBe("None");
+    expect(disclosureValue(row)).toBe("None");
     fireEvent.click(summaryOf(row)!);
     const open = button(row, "Add workflow");
     expect(open).toBeDefined();
@@ -455,7 +492,7 @@ describe("createQuickControls — Talk first tab", () => {
     act(() => {
       workflowSettings.addWorkflow({ label: "Morning digest", url: "https://example.com/hook" });
     });
-    expect(valueOf(row)).toBe("Morning digest");
+    expect(disclosureValue(row)).toBe("Morning digest");
   });
 
   it("counts the Advanced rows and opens them, and a closed row's field can be opened and focused", () => {
@@ -464,9 +501,7 @@ describe("createQuickControls — Talk first tab", () => {
     fireEvent.click(advanced().querySelector("summary")!);
     expect(advanced().open).toBe(true);
     expect(
-      [...panel().querySelectorAll(".yui-tabgroup__title")].map((el) =>
-        normalize(el.textContent),
-      ),
+      [...panel().querySelectorAll(".yui-tabgroup__title")].map((el) => normalize(el.textContent)),
     ).toEqual([
       "How often she speaks up",
       "Mio's day",
@@ -540,7 +575,7 @@ describe("createQuickControls — Talk first tab", () => {
       fireEvent.change(input, { target: { value: "pile up" } });
     });
     expect(panel().hidden).toBe(false);
-    expect(panel().querySelectorAll(".yui-disclosure-row.is-match").length).toBe(1);
+    expect(panel().querySelectorAll(".is-match").length).toBe(1);
     expect(advanced().open).toBe(false);
 
     act(() => {

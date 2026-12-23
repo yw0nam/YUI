@@ -112,10 +112,13 @@ function labelsAndOverflow(root: HTMLElement, panel: HTMLElement): string[] {
     }
   }
   for (const el of panel.querySelectorAll<HTMLElement>("*")) {
+    if (el.getAttribute("aria-hidden") === "true" || el.closest("[hidden]")) continue;
     const rect = el.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) continue;
     if (rect.right > box.right + 0.5 || rect.left < box.left - 0.5) {
-      problems.push(`overflow ${el.className}: ${Math.round(rect.left)}..${Math.round(rect.right)}`);
+      problems.push(
+        `overflow ${el.tagName}.${el.getAttribute("class")}: ${Math.round(rect.left)}..${Math.round(rect.right)} ${el.outerHTML.slice(0, 60)}`,
+      );
     }
   }
   return problems;
@@ -138,9 +141,7 @@ it.each([
   )) {
     summary.click();
   }
-  const advanced = panel.querySelector<HTMLDetailsElement>(
-    "details.yui-tabadvanced__fold",
-  )!;
+  const advanced = panel.querySelector<HTMLDetailsElement>("details.yui-tabadvanced__fold")!;
   advanced.open = true;
   await document.fonts.ready;
 
