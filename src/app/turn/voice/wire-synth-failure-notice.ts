@@ -1,4 +1,4 @@
-/** Once per pet-window run, a reply whose speech failed to synthesize offers the Voice settings page when it ends. */
+/** Once per pet-window run, a reply whose speech failed to synthesize offers the Voice tab when it ends. */
 
 import type { UtteranceIdentity } from "../../../contract";
 import type { SettingsTab } from "../../../settings/panels/settings-tabs";

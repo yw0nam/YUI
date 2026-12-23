@@ -55,7 +55,7 @@ const en: Record<string, string> = {
   "voice.unreachable_message": "Voice server not connected",
   "voice.unreachable_reconnect": "Reconnect",
 
-  // voice tuning rows on the Voice page, one provider at a time
+  // voice tuning rows on the Voice tab, one provider at a time
   "voice_tuning.title": "Voice tuning",
   "voice_tuning.note": "{provider}'s settings. Each provider keeps its own.",
   "voice_tuning.style_weight.label": "Style weight",

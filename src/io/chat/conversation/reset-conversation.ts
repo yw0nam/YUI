@@ -1,4 +1,4 @@
-/** Start fresh — the one path the History page and the Character menu reset the conversation by. */
+/** Start fresh — the one path the General tab and the Character menu reset the conversation by. */
 
 import type { Logger } from "../../../logger";
 import type { createChatHistoryStore } from "./chat-history-store";
@@ -6,7 +6,7 @@ import type { createSessionDiagnosticsStore } from "./session-diagnostics";
 
 /**
  * Closes the running conversation: the diagnostics reset, the transcript keeps its turns
- * behind a session boundary so the History page can still read them.
+ * behind a session boundary so the General tab can still read them.
  */
 export async function resetConversation(deps: {
   transcript: Pick<ReturnType<typeof createChatHistoryStore>, "startNewSession">;

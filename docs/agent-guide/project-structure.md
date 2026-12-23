@@ -253,14 +253,14 @@ YUI/                                 # The repository: the app, the Rust shell, 
         index.ts                     # The slice's entry: the gate, the reactions and the wiring that app/ and the windows import
       plugins/                       # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins
         io/                          # The yui.plugins namespace: the argument checks, the plugin tools' calls, and add and remove for agent plugins
-      proactive/                     # The self-started firing sources the Proactive page configures, driven by the OS idle tick
+      proactive/                     # The self-started firing sources the Talk first tab configures, driven by the OS idle tick
         dispatcher/                  # The idle-gap, schedule, milestone, and screen sources
-      push-to-talk/                  # Hold-to-record global shortcut and its Settings › Listening and bubble shortcut row
+      push-to-talk/                  # Hold-to-record global shortcut and its Settings › Voice shortcut row
         index.ts                     # The pet window's entry: push-to-talk recorder, refused store, shortcut wiring and settings sync
         settings-window.ts           # The settings window's entry: Push to talk shortcut row facade and mirrored refused store
         dispatcher/                  # Hold-to-record state machine: press, release, minimum hold and STT transcription callback
         io/                          # Refused shortcut store and cross-window mirror over the settings bridge
-        ui/                          # Keyboard event to accelerator parser and the Settings › Listening and bubble shortcut row
+        ui/                          # Keyboard event to accelerator parser and the Settings › Voice shortcut row
         wire/                        # Global shortcut registration, refusal publishing and stored-setting apply
       start-at-login/                # The Settings › General Start at login row and the one-time question in the speech bubble
         index.ts                     # The pet window's entry: the login item port and the question
@@ -331,7 +331,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
             characters/                # One row per character
             group-chat/                # The Group chat row: Unified chat and one voice at a time
             mood-relations/            # The Mood and relations row: the two switches
-          sections/                    # The page sections the shell mounts, the rows and lines the connection, the Voice and Listening pages and other sections share, and the list helpers
+          sections/                    # The page sections the shell mounts, the rows and lines the connection, the Voice tab and other sections share, and the list helpers
             endpoint-fields/           # The endpoint field rows the chat, TTS and STT sections share
             server-line/               # The STT and TTS server lines
             status-line/               # The status line the chat, server and plugin lines share: its dot, text and action

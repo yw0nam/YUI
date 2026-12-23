@@ -1,4 +1,4 @@
-/** Whether Fish Audio accepts a TTS key — the Voice page's voice step asks before it writes anything. */
+/** Whether Fish Audio accepts a TTS key — the Voice tab's voice step asks before it writes anything. */
 
 import { joinUrl } from "../../../config/server-url";
 import { createDeadlineSignal, untilAborted } from "../../http/deadline";

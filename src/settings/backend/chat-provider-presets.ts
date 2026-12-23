@@ -23,7 +23,7 @@ export interface ChatProviderPreset {
   name: string;
   /** Protocol the provider speaks. Absent where the provider speaks the current one. */
   chatApi?: ChatApi;
-  /** Present for an agent the Connection page connects. */
+  /** Present for an agent the Connection tab connects. */
   agent?: ChatAgentSocket;
 }
 

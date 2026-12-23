@@ -54,7 +54,7 @@ const ja: Record<string, string> = {
   "voice.unreachable_message": "音声サーバーにつながっていません",
   "voice.unreachable_reconnect": "再接続",
 
-  // voice tuning rows on the Voice page, one provider at a time
+  // voice tuning rows on the Voice tab, one provider at a time
   "voice_tuning.title": "声の調整",
   "voice_tuning.note": "{provider} の設定です。プロバイダーごとに別々に保存されます。",
   "voice_tuning.style_weight.label": "スタイルの強さ",

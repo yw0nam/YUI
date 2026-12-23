@@ -1,4 +1,4 @@
-/** What the Motion page reads, each repainting at once, and only while the panel is open. */
+/** What the Movement tab reads, each repainting at once, and only while the panel is open. */
 
 import { flushSync } from "react-dom";
 import type {

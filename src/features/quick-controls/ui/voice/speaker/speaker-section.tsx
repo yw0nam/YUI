@@ -1,4 +1,4 @@
-/** The Voice page's speaker list: the radiogroup of voices, the import row, and the paste-a-voice-id field. */
+/** The Voice tab's speaker list: the radiogroup of voices, the import row, and the paste-a-voice-id field. */
 
 import type {
   createSpeakerSelection,

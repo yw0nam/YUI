@@ -179,7 +179,7 @@ export async function wireSettingsWindow(deps: {
     unifiedChatSwitch,
     pushToTalkSettings,
   } = settingsStores;
-  // Quick Controls' session reset and History tab read the same instances the sync reloads.
+  // Quick Controls' session reset and General tab read the same instances the sync reloads.
   const { sessionDiagnostics, chatHistoryStore, signalHistoryStore } = conversationStores;
   const voiceInputStatus = createVoiceInputStatus();
   const sourceProvider = resolveScreenSourceProvider();
@@ -225,7 +225,7 @@ export async function wireSettingsWindow(deps: {
   };
   window.addEventListener("focus", onWindowFocus);
 
-  // One host across the panel's re-mounts; outside Tauri there is no host and no Plugins page.
+  // One host across the panel's re-mounts; outside Tauri there is no host and no Plugins group.
   const mcpHost = isTauri() ? createMcpHost() : undefined;
   if (mcpHost) register(mcpHost.dispose);
 

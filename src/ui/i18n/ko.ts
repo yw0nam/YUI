@@ -54,7 +54,7 @@ const ko: Record<string, string> = {
   "voice.unreachable_message": "음성 서버에 연결되지 않았어요",
   "voice.unreachable_reconnect": "다시 연결",
 
-  // voice tuning rows on the Voice page, one provider at a time
+  // voice tuning rows on the Voice tab, one provider at a time
   "voice_tuning.title": "목소리 조정",
   "voice_tuning.note": "{provider} 설정이에요. 제공자마다 따로 저장돼요.",
   "voice_tuning.style_weight.label": "스타일 강도",

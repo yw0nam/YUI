@@ -161,7 +161,7 @@ export interface QuickControlsOptions {
   sourceProvider: ScreenSourceProvider;
   voiceStatus: VoiceInputStatus;
   lipsync: LipsyncSettingsStore;
-  /** STT silence threshold (ms) single-value store. The Listening page slider drives it. */
+  /** STT silence threshold (ms) single-value store. The Voice tab slider drives it. */
   vad: VadSettingsStore;
   agentSettings: AgentSettingsStore;
   vrmSelection: VrmSelectionStore;
@@ -207,7 +207,7 @@ export interface QuickControlsOptions {
   onCloseWindow?: () => void;
   /** The bundled default cards and `{{user}}` fallback words (undefined if not loaded). */
   getPersona?: () => PersonaConfig | undefined;
-  /** Device-wide "Your name" store for the General page. */
+  /** Device-wide "Your name" store for the General tab. */
   userNameSettings: UserNameSettingsStore;
   /** Device-wide theme store for the General tab's Appearance row. */
   themeSettings: ThemeSettingsStore;
@@ -235,11 +235,11 @@ export interface QuickControlsOptions {
   getChatApiKey?: () => Promise<string | undefined>;
   /** Environment fetch for the model list read (selectFetch()), undefined → globalThis.fetch. */
   getFetch?: () => Promise<typeof globalThis.fetch | undefined>;
-  /** Asks the STT server whether it answers, for the Listening page's STT line; undefined hides the line. */
+  /** Asks the STT server whether it answers, for the Voice tab's STT line; undefined hides the line. */
   checkSttServer?: () => Promise<ServerCheck | null>;
-  /** Asks the TTS server whether it answers, for the Voice page's TTS line; undefined hides the line. */
+  /** Asks the TTS server whether it answers, for the Voice tab's TTS line; undefined hides the line. */
   checkTtsServer?: () => Promise<ServerCheck | null>;
-  /** The window's effective endpoints, backing the STT and TTS lines and the Voice page's chat check. */
+  /** The window's effective endpoints, backing the STT and TTS lines and the Voice tab's chat check. */
   getEndpoints?: () => EndpointsConfig | null;
   /** WebSocket transport — the chat section shows its state, and "Start fresh" resets the conversation on it. */
   webSocketClient?: WebSocketClientPanelPort;
@@ -249,17 +249,17 @@ export interface QuickControlsOptions {
   delegations?: DelegationsPanelPort;
   /** Session diagnostics (context usage · last compression), read by the occupancy readout. */
   sessionDiagnostics?: SessionDiagnosticsStore;
-  /** Unified conversation transcript. Feeds the History tab; "Start fresh" closes the running session in it. */
+  /** Unified conversation transcript. Feeds the General tab; "Start fresh" closes the running session in it. */
   transcript?: Pick<ChatHistoryStore, "startNewSession" | "current" | "subscribe">;
-  /** Signal records. Feed the History tab beside the turns they ran in. */
+  /** Signal records. Feed the General tab beside the turns they ran in. */
   signalHistory?: Pick<SignalHistoryStore, "current" | "subscribe">;
   /** Thinking filler settings store. Gates the filler section and the card export's filler pools. */
   fillerSettings: FillerSettingsStore;
   /** Each character's TTS parameter values, edited in the Voice tuning section. */
   ttsParamsSettings: TtsParamsSettingsStore;
-  /** Per-character active hours store. With it, the Persona page renders the Active hours editor. */
+  /** Per-character active hours store. With it, the Talk first tab renders the Active hours editor. */
   activeHoursSettings?: ActiveHoursSettingsStore;
-  /** Device-wide base pace store. With it, the Proactive page renders How often she speaks up. */
+  /** Device-wide base pace store. With it, the Talk first tab renders How often she speaks up. */
   basePaceSettings?: BasePaceSettingsStore;
   /** Pronunciation list store. */
   readingsSettings: ReadingsSettingsStore;
@@ -273,7 +273,7 @@ export interface QuickControlsOptions {
   toolPanelsSettings?: FlagSettingsStore;
   /** Reaction marks on/off store. If absent, that toggle row won't render. */
   reactionMarksSettings?: FlagSettingsStore;
-  /** The hand she works tool panels with. If absent, the Body page's dominant hand row won't render. */
+  /** The hand she works tool panels with. If absent, the Character tab's dominant hand row won't render. */
   dominantHandSettings?: DominantHandSettingsStore;
   /** Ambient window-climbing on/off store. If absent, that toggle row won't render. */
   climbSettings?: FlagSettingsStore;
@@ -307,7 +307,7 @@ export interface QuickControlsOptions {
   screenKnobSettings?: ScreenKnobSettingsStore;
   /** Bundled config thresholds shown when a knob carries no override (undefined if not loaded). */
   getScreenDefaults?: () => ScreenOverrides | undefined;
-  /** The MCP host and its managing commands. If absent, the Plugins page won't render. */
+  /** The MCP host and its managing commands. If absent, the Plugins group won't render. */
   plugins?: { host: McpHost; manage: McpHostManage };
   /** Card file steps, wired by the app layer. */
   importPreset: CardIoPorts["importPreset"];
@@ -342,17 +342,17 @@ export interface QuickControlsOptions {
   showVoiceInput?: boolean;
   /** Chat was unconfigured at window open: the panel opens on Connection. */
   openOnConnection?: boolean;
-  /** The Connection page connected. */
+  /** The Connection tab connected. */
   onFirstConversationConnected?: () => void;
   /** General's Replay button: the pet window replays the first conversation. */
   onReplayFirstConversation?: () => void;
-  /** Optional Local files and commands section rendered below Screen capture on the Permissions page. */
+  /** Optional Local files and commands section rendered below Screen capture on the Connection tab. */
   localAccessSection?: () => ReactNode;
-  /** Optional Motions section rendered under VRM on the Body page. */
+  /** Optional Motions section rendered under VRM on the Character tab. */
   motionsSection?: () => ReactNode;
-  /** Optional Push to talk row rendered under Voice input on the Listening page. */
+  /** Optional Push to talk row rendered under Voice input on the Voice tab. */
   pushToTalkRow?: (goToSttUrl: () => void) => ReactNode;
-  /** Optional Start at login row rendered on the General page. */
+  /** Optional Start at login row rendered on the General tab. */
   startAtLoginRow?: () => ReactNode;
   /** Clears the edited preset's folder access on Start fresh. */
   clearLocalAccess?: () => Promise<void> | void;
