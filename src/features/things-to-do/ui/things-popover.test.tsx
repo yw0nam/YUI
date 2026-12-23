@@ -228,6 +228,21 @@ describe("createThingsPopover", () => {
     expect(document.activeElement).not.toBe(field);
   });
 
+  it("starts the Focus at once on a length pick, with no goal step", () => {
+    const { form, button, field, picks } = setup("none");
+    fireEvent.click(button, { detail: 1 });
+    const focusRow = within(form).queryByRole("menuitem", { name: /Focus together/ });
+    if (focusRow) fireEvent.click(focusRow, { detail: 1 });
+    const focus25 = within(form).queryByRole("menuitem", { name: "Focus 25 min" });
+    expect(focus25).not.toBeNull();
+    if (focus25) fireEvent.click(focus25, { detail: 1 });
+
+    expect(picks).toEqual([{ kind: "focus", choice: "focus_25" }]);
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(form.querySelector(".yui-things-pop__goal-input")).toBeNull();
+    expect(document.activeElement).toBe(field);
+  });
+
   it("walks Focus together through length and goal steps, Back restores focus to its origin, and reopening starts at the list", () => {
     const { form, button, field, picks } = setup("none");
     const formSubmit = vi.fn((e: Event) => e.preventDefault());

@@ -565,6 +565,20 @@ it("starts or ends Rest on a pick and returns to the top level on Rest", async (
   ]);
 });
 
+it("starts a Focus at once when a Focus length is picked, and closes the menu", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(clock(21, 10, 26));
+  const { menu, actions, restore } = build();
+  await menu.open();
+  click("rest");
+
+  click("rest:focus_50");
+
+  expect(menu.isOpen()).toBe(false);
+  await vi.waitFor(() => expect(actions.rest).toHaveBeenCalledExactlyOnceWith("focus_50"));
+  expect(restore).toHaveBeenCalledOnce();
+});
+
 it("moves focus to End now when its row leaves on refresh, else to Back", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(clock(21, 10, 26));
