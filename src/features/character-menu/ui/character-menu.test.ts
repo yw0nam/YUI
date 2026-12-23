@@ -145,6 +145,34 @@ it("opens with focus on Talk and her name above her", async () => {
 });
 
 it.each([
+  ["low", "pace0"],
+  ["normal", "pace1"],
+  ["high", "pace2"],
+] as const)("draws the Pace pill at 24px with the %s pace's bars", async (pace, icon) => {
+  const { menu } = build({ pace });
+  await menu.open();
+
+  const drawn = mount
+    .querySelector('.yui-cmenu__col--left [data-id="pace"] [data-icon]')
+    ?.getAttribute("data-icon");
+  const size = mount
+    .querySelector('.yui-cmenu__col--left [data-id="pace"] [data-icon]')
+    ?.getAttribute("width");
+  expect([drawn, size]).toEqual([icon, "24"]);
+});
+
+it("draws the None voice choice with voice-off", async () => {
+  const { menu } = build({ voices: [{ id: "", label: "" }], voice: "" });
+  await menu.open();
+
+  tap("voice");
+  const none = mount.querySelector(
+    '.yui-cmenu__col--left:not(.is-leaving) [data-id="voice:"] [data-icon]',
+  );
+  expect(none?.getAttribute("data-icon")).toBe("voice-off");
+});
+
+it.each([
   ["warm", "warm", "Yui: warm to you"],
   ["none", "Not rated yet", "Yui: Not rated yet"],
 ] as const)("shows her attitude toward the user as %s under her name", async (attitude, word, label) => {
@@ -477,7 +505,7 @@ it("names the inline confirm by the pick it confirms", async () => {
     "Reset chat?",
   );
   expect(sure?.getAttribute("aria-label")).toBe("Sure? Reset chat");
-  expect(sure?.querySelector("svg")).not.toBeNull();
+  expect(sure?.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("reset");
 });
 
 const clock = (h: number, m: number, day = 27) => new Date(2026, 10, day, h, m).getTime();
