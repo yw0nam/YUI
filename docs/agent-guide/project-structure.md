@@ -128,6 +128,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           overheard/                   # What this window has heard of the other open presets
         record/                        # The turn-record JSONL log
       http/                            # The shared HTTP helpers: the environment's fetch, the request deadline, the model list read, and the server check
+      decision/                        # The decision model client: one choice question to Google or Alibaba Cloud, its typed failure, and the Alibaba address rule
       threads/                         # The Thread store's client
       presence/                        # The user's presence for main's pet window
       mcp-host/                        # The MCP host client, enabled plugin summaries and skills, and the built-in add-plugin skill's name and description (builtin-skill.ts)
