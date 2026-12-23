@@ -183,6 +183,38 @@ describe("dispatcher — candidate records", () => {
     d.stop();
   });
 
+  it("records a noticed candidate with its kind and speaking reason label, and no window title", async () => {
+    const d = make();
+    bus.push({
+      source: "noticing",
+      event_name: "proactive.noticed",
+      ts: NOW,
+      payload: {
+        reason: "stuck",
+        label: "Stuck",
+        applies: "The same error comes back.",
+        moment: "settle",
+        window: { app: "Safari", title: "Error 500" },
+        earlier: { app: "Safari", title: "Error 500", day: "2026-12-20" },
+      },
+    });
+    await advance();
+    const current = turnLog.current();
+    if (current) turnLog.setSpokeText(current.id, true);
+    await resolveLast("ok");
+
+    expect(records).toEqual([
+      record({
+        event_name: "proactive.noticed",
+        kind: "noticed",
+        label: "Stuck",
+        holds: [],
+        outcome: "spoken",
+      }),
+    ]);
+    d.stop();
+  });
+
   it("expires a waiting idle cue on user activity", async () => {
     const d = make();
     bus.push(userEnv("first"));
@@ -271,7 +303,8 @@ describe("dispatcher — candidate records", () => {
     const d = make();
     bus.push(scheduleCue("lunch"));
     await advance();
-    turnLog.setSpokeText(turnLog.current()!.id, true);
+    const current = turnLog.current();
+    if (current) turnLog.setSpokeText(current.id, true);
     await resolveLast("ok");
 
     bus.push(userEnv("hi"));

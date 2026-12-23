@@ -17,6 +17,8 @@ describe("resolveTriggerFamily — the producer splits an event family", () => {
     ["timer_scheduler", "proactive.dropped", "idle_cue"],
     ["timer_scheduler", "proactive.screen_app_switched", "idle_cue"],
     ["timer_scheduler", "proactive.tap_bored", "idle_cue"],
+    ["noticing", "proactive.noticed", "noticed"],
+    ["timer_scheduler", "proactive.noticed", "idle_cue"],
     ["urgent_signal_source", "signals.urgent", "signals_urgent"],
     ["os_event_watcher", "signals.batch", "signals_thread_reaction"],
     ["timer_scheduler", "signals.batch", "signals_timer_batch"],
@@ -81,6 +83,20 @@ describe("resolveTriggerFamily — playful UI triggers", () => {
       dnd: "pass",
       waitsForPresence: false,
       waitClass: "now",
+      expiry: "none",
+    });
+  });
+});
+
+describe("familyRulesOf — noticed", () => {
+  it("is paced, held by do-not-disturb, waits for presence, ranks in the room and has no expiry", () => {
+    const family = resolveTriggerFamily({ source: "noticing", event_name: "proactive.noticed" });
+    expect(family).toBe("noticed");
+    expect(familyRulesOf(family)).toEqual({
+      paced: true,
+      dnd: "hold",
+      waitsForPresence: true,
+      waitClass: "room",
       expiry: "none",
     });
   });
