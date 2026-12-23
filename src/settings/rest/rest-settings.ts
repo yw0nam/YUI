@@ -16,7 +16,6 @@ export interface RestRecord {
   choice?: RestChoice;
   startedAt?: number;
   endsAt?: number;
-  goal?: string;
 }
 
 /** A record with a choice that has not ended. */
@@ -25,13 +24,9 @@ export type RunningRest = RestRecord & { choice: RestChoice };
 /** The break a Focus leaves behind, up to `endsAt`. */
 export interface FocusBreak {
   choice: FocusChoice;
-  goal?: string;
   focusStartedAt: number;
   endsAt: number;
 }
-
-/** The most characters a stored goal keeps. */
-export const GOAL_MAX_CHARS = 120;
 
 const isTime = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
@@ -39,26 +34,23 @@ function parse(v: unknown): RestRecord | null {
   if (!isPlainObject(v)) return null;
   const r = v as Record<string, unknown>;
   if (r.choice === undefined) return {};
-  const { choice, startedAt, endsAt, goal } = r;
+  const { choice, startedAt, endsAt } = r;
   if (!isRestChoice(choice)) return null;
   if ((startedAt !== undefined && !isTime(startedAt)) || (endsAt !== undefined && !isTime(endsAt)))
     return null;
-  if (goal !== undefined && typeof goal !== "string") return null;
   return {
     choice,
     ...(startedAt === undefined ? {} : { startedAt }),
     ...(endsAt === undefined ? {} : { endsAt }),
-    ...(goal === undefined ? {} : { goal }),
   };
 }
 
 /** The break after a Focus record, whether it is ahead, running or over. */
-function breakAfter({ choice, startedAt, endsAt, goal }: RestRecord): FocusBreak | null {
+function breakAfter({ choice, startedAt, endsAt }: RestRecord): FocusBreak | null {
   if (choice === undefined || !isFocusChoice(choice)) return null;
   if (startedAt === undefined || endsAt === undefined) return null;
   return {
     choice,
-    ...(goal === undefined ? {} : { goal }),
     focusStartedAt: startedAt,
     endsAt: endsAt + FOCUS_BREAK_MIN[choice] * MIN_MS,
   };
@@ -69,11 +61,7 @@ export function createRestSettings(opts?: { storage?: PersistedStorage<RestRecor
     storage: opts?.storage,
     defaults: {},
     parse,
-    equals: (a, b) =>
-      a.choice === b.choice &&
-      a.startedAt === b.startedAt &&
-      a.endsAt === b.endsAt &&
-      a.goal === b.goal,
+    equals: (a, b) => a.choice === b.choice && a.startedAt === b.startedAt && a.endsAt === b.endsAt,
   });
 
   /** The running Rest at `now`, or null when off or ended; an ended record stays stored. */
@@ -85,20 +73,13 @@ export function createRestSettings(opts?: { storage?: PersistedStorage<RestRecor
 
   return {
     get,
-    /** A Focus alone keeps `goal`. */
-    start(choice: RestChoice, opts: { goal?: string; now?: number } = {}): void {
+    start(choice: RestChoice, opts: { now?: number } = {}): void {
       const now = opts.now ?? Date.now();
       const endsAt = restEndsAt(choice, now);
-      const goal = isFocusChoice(choice)
-        ? Array.from(opts.goal?.trim() ?? "")
-            .slice(0, GOAL_MAX_CHARS)
-            .join("")
-        : "";
       core.commit({
         choice,
         startedAt: now,
         ...(endsAt === undefined ? {} : { endsAt }),
-        ...(goal ? { goal } : {}),
       });
     },
     /** Ends what is stored, also when another window wrote it since; a Focus at least a minute old stays stored as ended now, which starts its break. */
