@@ -18,6 +18,7 @@ pub enum RecordKind {
     AppChange,
     IdleStart,
     IdleEnd,
+    Gap,
 }
 
 /// One recorded transition: front window or idle state at `ts` (epoch ms).

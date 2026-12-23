@@ -347,18 +347,28 @@ mod tests {
     use std::fs;
     use std::path::{Path, PathBuf};
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::sync::mpsc;
     use std::thread;
+    use std::time::Duration;
     use time::{Date, Month, UtcOffset};
+
+    type Block = (mpsc::Sender<()>, mpsc::Receiver<()>);
 
     #[derive(Default)]
     struct MemoryKeys {
         keys: Mutex<HashMap<String, [u8; 32]>>,
         deny_load: AtomicBool,
+        deny_save: AtomicBool,
+        block_load: Mutex<Option<Block>>,
         saves: AtomicUsize,
     }
 
     impl KeyStore for MemoryKeys {
         fn load(&self, generation: &str) -> Result<Option<[u8; 32]>, String> {
+            if let Some((entered, release)) = self.block_load.lock().unwrap().take() {
+                let _ = entered.send(());
+                let _ = release.recv();
+            }
             if self.deny_load.load(Ordering::SeqCst) {
                 return Err("denied".into());
             }
@@ -366,6 +376,9 @@ mod tests {
         }
 
         fn save(&self, generation: &str, key: &[u8; 32]) -> Result<(), String> {
+            if self.deny_save.load(Ordering::SeqCst) {
+                return Err("save denied".into());
+            }
             self.saves.fetch_add(1, Ordering::SeqCst);
             self.keys
                 .lock()
@@ -450,6 +463,50 @@ mod tests {
             kind: RecordKind::AppChange,
             app: Some(app.into()),
             title: Some(title.into()),
+        }
+    }
+
+    fn gap(ts: i64) -> ActivityEntry {
+        ActivityEntry {
+            ts,
+            kind: RecordKind::Gap,
+            app: None,
+            title: None,
+        }
+    }
+
+    fn idle(ts: i64, kind: RecordKind) -> ActivityEntry {
+        ActivityEntry {
+            ts,
+            kind,
+            app: Some("Safari".into()),
+            title: Some("Page".into()),
+        }
+    }
+
+    fn titles(entries: Vec<ActivityEntry>) -> Vec<String> {
+        entries
+            .into_iter()
+            .map(|entry| entry.title.unwrap_or_default())
+            .collect()
+    }
+
+    fn files(root: &Path) -> Vec<String> {
+        walk_files(root)
+            .into_iter()
+            .filter_map(|path| {
+                path.file_name()
+                    .and_then(|name| name.to_str())
+                    .map(str::to_owned)
+            })
+            .collect()
+    }
+
+    fn on_config(excluded: &[&str]) -> Configure {
+        Configure {
+            enabled: true,
+            paused: false,
+            excluded: excluded.iter().map(|name| (*name).into()).collect(),
         }
     }
 
@@ -545,6 +602,7 @@ mod tests {
             store.recent(60, now + 50),
             vec![
                 entry(now, "Safari", "Start Page"),
+                gap(now + 1),
                 entry(now + 30, "Xcode", "main.rs"),
                 entry(now + 40, "Blender", "model.blend"),
             ]
@@ -562,6 +620,7 @@ mod tests {
             store.recent(60, now + 61),
             vec![
                 entry(now, "Safari", "Start Page"),
+                gap(now + 1),
                 entry(now + 30, "Xcode", "main.rs"),
             ],
             "an excluded app is not returned"
@@ -580,6 +639,7 @@ mod tests {
             store.recent(60, now + 71),
             vec![
                 entry(now, "Safari", "Start Page"),
+                gap(now + 1),
                 entry(now + 30, "Xcode", "main.rs"),
                 entry(now + 40, "Blender", "model.blend"),
             ],
@@ -781,5 +841,491 @@ mod tests {
                 "an unpaused configure excluded b only"
             );
         }
+    }
+
+    fn within<T: Send + 'static>(
+        store: &Arc<ActivityStore>,
+        probe: impl FnOnce(&ActivityStore) -> T + Send + 'static,
+    ) -> Option<T> {
+        let (tx, rx) = mpsc::channel();
+        let store = store.clone();
+        thread::spawn(move || {
+            let _ = tx.send(probe(&store));
+        });
+        rx.recv_timeout(Duration::from_millis(500)).ok()
+    }
+
+    #[test]
+    fn a_blocked_key_load_does_not_hold_the_state_lock() {
+        let dir = scratch("lock");
+        let keys = Arc::new(MemoryKeys::default());
+        let now = at(2026, 12, 23, 10, 0);
+        {
+            let first = opened(&dir, keys.clone(), now);
+            first.observe(sample("Safari", "Before"), now);
+        }
+        let (entered_tx, entered_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        *keys.block_load.lock().unwrap() = Some((entered_tx, release_rx));
+        let store = Arc::new(ActivityStore::new(
+            dir.clone(),
+            UtcOffset::UTC,
+            Some(keys.clone()),
+        ));
+        let opener = {
+            let store = store.clone();
+            thread::spawn(move || store.configure(on_config(&[]), now + 1000))
+        };
+        entered_rx
+            .recv_timeout(Duration::from_secs(5))
+            .expect("the key load must start");
+
+        let observe_returned = within(&store, move |store| {
+            store.observe(sample("Xcode", "During"), now)
+        })
+        .is_some();
+        let status_returned = within(&store, |store| store.status()).is_some();
+        let recent_returned = within(&store, move |store| store.recent(30, now)).is_some();
+        let pause = {
+            let store = store.clone();
+            thread::spawn(move || {
+                store.configure(
+                    Configure {
+                        enabled: true,
+                        paused: true,
+                        excluded: vec![],
+                    },
+                    now,
+                )
+            })
+        };
+        thread::sleep(Duration::from_millis(100));
+        let paused = within(&store, |store| store.status().paused);
+
+        release_tx.send(()).unwrap();
+        let opened_status = opener.join().unwrap();
+        let paused_status = pause.join().unwrap();
+        store.observe(sample("Notes", "After"), now + 2000);
+
+        assert!(observe_returned, "observe returns while a key load blocks");
+        assert!(status_returned, "status returns while a key load blocks");
+        assert!(recent_returned, "recent returns while a key load blocks");
+        assert_eq!(paused, Some(true), "a pause sent meanwhile holds");
+        assert!(opened_status.on);
+        assert!(paused_status.paused);
+        assert_eq!(
+            store.recent(60, now + 3000),
+            vec![entry(now, "Safari", "Before")],
+            "the paused record writes nothing after the open completes"
+        );
+    }
+
+    #[test]
+    fn entries_outlive_fourteen_days_only() {
+        let dir = scratch("retention_days");
+        let keys = Arc::new(MemoryKeys::default());
+        let day = at(2026, 12, 1, 10, 0);
+        let store = opened(&dir, keys.clone(), day);
+        store.observe(sample("Safari", "Old Window"), day);
+
+        let day14 = day + 14 * 86_400_000;
+        store.configure(on_config(&[]), day14);
+        assert_eq!(
+            titles(store.search("Old Window", 5)),
+            vec!["Old Window"],
+            "an entry 14 days old stays in memory"
+        );
+        assert!(
+            files(&dir).iter().any(|name| name.contains("2026-12-01")),
+            "its day file stays on disk"
+        );
+
+        let day15 = day + 15 * 86_400_000;
+        store.configure(Configure::default(), day15);
+        assert!(
+            store.search("Old Window", 5).is_empty(),
+            "an entry past 14 days leaves memory"
+        );
+        assert!(
+            !files(&dir).iter().any(|name| name.contains("2026-12-01")),
+            "its day file leaves disk"
+        );
+    }
+
+    #[test]
+    fn retention_prunes_every_generation_and_temporary_files_whatever_the_switches() {
+        let dir = scratch("retention_generations");
+        let keys = Arc::new(MemoryKeys::default());
+        let day = at(2026, 12, 1, 10, 0);
+        let first = opened(&dir, keys.clone(), day);
+        first.observe(sample("Safari", "Old"), day);
+        keys.deny_load.store(true, Ordering::SeqCst);
+        let later = day + 5 * 86_400_000;
+        let second = opened(&dir, keys.clone(), later);
+        second.observe(sample("Xcode", "Kept"), later);
+        let tmp = walk_files(&dir)
+            .into_iter()
+            .find(|path| path.to_string_lossy().contains("2026-12-06"))
+            .unwrap()
+            .with_file_name("activity_2026-12-06.enc.tmp");
+        fs::write(&tmp, "torn").unwrap();
+        assert!(tmp.exists());
+
+        let now = later + 10 * 86_400_000;
+        let off = ActivityStore::new(dir.clone(), UtcOffset::UTC, Some(keys.clone()));
+        off.configure(Configure::default(), now);
+
+        assert_eq!(
+            generation_dirs(&dir).len(),
+            1,
+            "the emptied generation is removed"
+        );
+        assert!(
+            !walk_files(&dir)
+                .iter()
+                .any(|path| path.to_string_lossy().ends_with(".enc.tmp")),
+            "leftover temporary files are removed"
+        );
+        assert_eq!(
+            keys.keys.lock().unwrap().len(),
+            1,
+            "the emptied generation's credential is removed"
+        );
+        assert!(
+            files(&dir).iter().any(|name| name.ends_with(".enc")),
+            "the kept generation's day file stays"
+        );
+    }
+
+    #[test]
+    fn a_day_roll_during_the_run_prunes_old_files_and_memory() {
+        let dir = scratch("retention_observe");
+        let keys = Arc::new(MemoryKeys::default());
+        let day = at(2026, 12, 1, 10, 0);
+        let store = opened(&dir, keys.clone(), day);
+        store.observe(sample("Safari", "Old Window"), day);
+        let day15 = day + 15 * 86_400_000;
+        store.observe(sample("Xcode", "New Window"), day15);
+        assert!(
+            store.search("Old Window", 5).is_empty(),
+            "old entries leave memory on the day roll"
+        );
+        assert!(
+            !files(&dir).iter().any(|name| name.contains("2026-12-01")),
+            "old day files leave disk on the day roll"
+        );
+        assert_eq!(titles(store.search("New Window", 5)), vec!["New Window"]);
+    }
+
+    #[test]
+    fn delete_while_off_keeps_entries_before_the_span() {
+        let dir = scratch("delete_off");
+        let keys = Arc::new(MemoryKeys::default());
+        let now = at(2026, 12, 23, 12, 0);
+        {
+            let store = opened(&dir, keys.clone(), now - 5 * 3_600_000);
+            store.observe(sample("Safari", "Morning"), now - 5 * 3_600_000);
+        }
+        let store = ActivityStore::new(dir.clone(), UtcOffset::UTC, Some(keys.clone()));
+        store.configure(Configure::default(), now);
+        store.delete_since(now - 3_600_000, now).unwrap();
+        let reopened = opened(&dir, keys.clone(), now);
+        assert_eq!(
+            titles(reopened.search("Morning", 5)),
+            vec!["Morning"],
+            "only the asked span goes while the record is off"
+        );
+    }
+
+    #[test]
+    fn delete_removes_entries_filed_after_now_by_timestamp() {
+        let dir = scratch("delete_clock");
+        let keys = Arc::new(MemoryKeys::default());
+        let now = at(2026, 12, 23, 12, 0);
+        let store = opened(&dir, keys.clone(), now - 2 * 3_600_000);
+        store.observe(sample("Safari", "Regular"), now - 2 * 3_600_000);
+        store.observe(sample("Safari", "Future"), now + 86_400_000);
+        assert_eq!(titles(store.search("Future", 5)), vec!["Future"]);
+        store.delete_since(now - 3_600_000, now).unwrap();
+        assert!(
+            store.search("Future", 5).is_empty(),
+            "entries after the span leave memory"
+        );
+        assert_eq!(titles(store.search("Regular", 5)), vec!["Regular"]);
+        let reopened = opened(&dir, keys.clone(), now + 86_400_000);
+        assert!(
+            reopened.search("Future", 5).is_empty(),
+            "a later day file is rewritten too"
+        );
+        assert_eq!(titles(reopened.search("Regular", 5)), vec!["Regular"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_failed_delete_file_returns_an_error() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = scratch("delete_fail");
+        let keys = Arc::new(MemoryKeys::default());
+        let day1 = at(2026, 12, 22, 10, 0);
+        let day2 = at(2026, 12, 23, 10, 0);
+        let store = opened(&dir, keys.clone(), day1);
+        store.observe(sample("Safari", "First"), day1);
+        store.observe(sample("Xcode", "Second"), day2);
+        let second = walk_files(&dir)
+            .into_iter()
+            .find(|path| path.to_string_lossy().contains("2026-12-23"))
+            .unwrap();
+        fs::set_permissions(&second, fs::Permissions::from_mode(0o000)).unwrap();
+        let result = store.delete_since(day1 + 1, day2 + 1000);
+        fs::set_permissions(&second, fs::Permissions::from_mode(0o644)).unwrap();
+        assert!(
+            result.is_err(),
+            "a file that fails makes delete answer an error"
+        );
+        assert_eq!(titles(store.search("First", 5)), vec!["First"]);
+    }
+
+    #[test]
+    fn a_skipped_window_writes_a_gap_then_the_window_in_front() {
+        let dir = scratch("gaps");
+        let keys = Arc::new(MemoryKeys::default());
+        let now = at(2026, 12, 23, 10, 0);
+        let store = opened(&dir, keys.clone(), now);
+        store.configure(on_config(&["Blender"]), now);
+        store.observe(sample("Safari", "Page"), now);
+        store.observe(sample("Blender", "scene.blend"), now + 60_000);
+        assert_eq!(
+            store.recent(60, now + 61_000),
+            vec![entry(now, "Safari", "Page")],
+            "nothing is written during the gap"
+        );
+        store.observe(sample("Safari", "Page"), now + 120_000);
+        assert_eq!(
+            store.recent(60, now + 121_000),
+            vec![
+                entry(now, "Safari", "Page"),
+                gap(now + 60_000),
+                entry(now + 120_000, "Safari", "Page"),
+            ],
+            "the window in front is written again after the gap"
+        );
+    }
+
+    #[test]
+    fn paused_and_deleted_windows_are_written_again() {
+        let dir = scratch("gaps_paused_delete");
+        let keys = Arc::new(MemoryKeys::default());
+        let now = at(2026, 12, 23, 10, 0);
+        let store = opened(&dir, keys.clone(), now);
+        store.observe(sample("Safari", "Page"), now);
+        store.configure(
+            Configure {
+                enabled: true,
+                paused: true,
+                excluded: vec![],
+            },
+            now + 10_000,
+        );
+        store.observe(sample("Xcode", "main.rs"), now + 20_000);
+        assert_eq!(
+            store.recent(60, now + 21_000),
+            vec![entry(now, "Safari", "Page")],
+            "paused writes nothing"
+        );
+        store.configure(
+            Configure {
+                enabled: true,
+                paused: false,
+                excluded: vec![],
+            },
+            now + 30_000,
+        );
+        store.observe(sample("Safari", "Page"), now + 40_000);
+        assert_eq!(
+            store.recent(60, now + 41_000),
+            vec![
+                entry(now, "Safari", "Page"),
+                gap(now + 20_000),
+                entry(now + 40_000, "Safari", "Page"),
+            ],
+            "a pause writes a gap and the window again"
+        );
+
+        store.delete_since(now + 40_000, now + 50_000).unwrap();
+        store.observe(sample("Safari", "Page"), now + 60_000);
+        assert_eq!(
+            store.recent(60, now + 61_000),
+            vec![
+                entry(now, "Safari", "Page"),
+                gap(now + 20_000),
+                entry(now + 60_000, "Safari", "Page"),
+            ],
+            "after a delete the same window is written again"
+        );
+    }
+
+    #[test]
+    fn idle_start_and_end_pair_across_a_gap() {
+        let dir = scratch("gaps_idle");
+        let keys = Arc::new(MemoryKeys::default());
+        let now = at(2026, 12, 23, 10, 0);
+        let store = opened(&dir, keys.clone(), now);
+        let active = Sample {
+            app: Some("Safari".into()),
+            title: Some("Page".into()),
+            idle_ms: Some(0),
+        };
+        let away = Sample {
+            app: Some("Safari".into()),
+            title: Some("Page".into()),
+            idle_ms: Some(300_000),
+        };
+        store.observe(active.clone(), now);
+        store.observe(away, now + 10_000);
+        store.configure(
+            Configure {
+                enabled: true,
+                paused: true,
+                excluded: vec![],
+            },
+            now + 20_000,
+        );
+        store.observe(active.clone(), now + 30_000);
+        store.configure(
+            Configure {
+                enabled: true,
+                paused: false,
+                excluded: vec![],
+            },
+            now + 40_000,
+        );
+        store.observe(active, now + 50_000);
+        assert_eq!(
+            store.recent(60, now + 51_000),
+            vec![
+                entry(now, "Safari", "Page"),
+                idle(now + 10_000, RecordKind::IdleStart),
+                gap(now + 30_000),
+                idle(now + 50_000, RecordKind::IdleEnd),
+                entry(now + 50_000, "Safari", "Page"),
+            ],
+            "an idle start and its end stay paired across the gap"
+        );
+    }
+
+    #[test]
+    fn similar_ignores_case_punctuation_and_unread_prefix_and_counts_a_title_once_a_day() {
+        let dir = scratch("similar");
+        let keys = Arc::new(MemoryKeys::default());
+        let day = at(2026, 12, 22, 10, 0);
+        let store = opened(&dir, keys.clone(), day);
+        for i in 0..6 {
+            store.observe(sample("M", "Report"), day + i * 10 + 1);
+            store.observe(sample("M", "zzz"), day + i * 10 + 2);
+        }
+        store.observe(sample("C", "Cheap flights to Osaka - YouTube"), day + 100);
+        store.observe(sample("C", "(4) Inbox"), day + 200);
+        store.observe(sample("C", "secret.env — other-project"), day + 300);
+        let next = day + 86_400_000;
+
+        assert_eq!(
+            titles(store.similar("Report", next)),
+            vec!["Report"],
+            "one title counts once a day"
+        );
+        assert_eq!(
+            titles(store.similar("report", next)),
+            vec!["Report"],
+            "titles compare lower-case"
+        );
+        assert_eq!(
+            titles(store.similar("(3) Inbox", next)),
+            vec!["(4) Inbox"],
+            "a leading unread count is ignored"
+        );
+        assert!(
+            store.similar("Cat video - YouTube", next).is_empty(),
+            "words without a letter or digit do not count"
+        );
+    }
+
+    #[test]
+    fn similar_puts_exact_matches_first_and_caps_at_five() {
+        let dir = scratch("similar_limit");
+        let keys = Arc::new(MemoryKeys::default());
+        let day = at(2026, 12, 22, 10, 0);
+        let store = opened(&dir, keys.clone(), day);
+        store.observe(sample("C", "alpha beta gamma"), day);
+        for i in 0..6 {
+            store.observe(
+                sample("C", &format!("alpha beta task {i}")),
+                day + 10_000 + i * 10,
+            );
+        }
+        let next = day + 86_400_000;
+        assert_eq!(
+            titles(store.similar("alpha beta gamma", next)),
+            vec![
+                "alpha beta gamma",
+                "alpha beta task 5",
+                "alpha beta task 4",
+                "alpha beta task 3",
+                "alpha beta task 2",
+            ],
+            "exact matches come first and at most five entries return"
+        );
+    }
+
+    #[test]
+    fn search_returns_newest_first_respects_limit_and_excludes_apps() {
+        let dir = scratch("search");
+        let keys = Arc::new(MemoryKeys::default());
+        let now = at(2026, 12, 23, 10, 0);
+        let store = opened(&dir, keys.clone(), now);
+        store.observe(sample("Safari", "Alpha first"), now);
+        store.observe(sample("Xcode", "Alpha second"), now + 1000);
+        store.observe(sample("Hidden", "Alpha hidden"), now + 2000);
+        store.configure(on_config(&["Hidden"]), now + 2500);
+        store.observe(sample("Safari", "Alpha third"), now + 3000);
+        let all = store.search("alpha", 10);
+        assert_eq!(
+            titles(all.clone()),
+            vec!["Alpha third", "Alpha second", "Alpha first"],
+            "newest first and an excluded app is not returned"
+        );
+        assert!(all.iter().all(|entry| entry.kind == RecordKind::AppChange));
+        assert_eq!(
+            titles(store.search("alpha", 2)),
+            vec!["Alpha third", "Alpha second"],
+            "the limit caps the rows"
+        );
+    }
+
+    #[test]
+    fn a_failed_key_save_leaves_the_record_off() {
+        let dir = scratch("save_fail");
+        let keys = Arc::new(MemoryKeys::default());
+        keys.deny_save.store(true, Ordering::SeqCst);
+        let store = ActivityStore::new(dir.clone(), UtcOffset::UTC, Some(keys.clone()));
+        let status = store.configure(on_config(&[]), at(2026, 12, 23, 10, 0));
+        assert!(!status.on, "a failed key save leaves the record off");
+        store.observe(sample("Safari", "Page"), at(2026, 12, 23, 10, 0));
+        assert!(store.recent(60, at(2026, 12, 23, 10, 0)).is_empty());
+        assert!(
+            generation_dirs(&dir).is_empty(),
+            "a failed save leaves no generation folder"
+        );
+    }
+
+    #[test]
+    fn without_a_key_store_the_record_stays_off() {
+        let dir = scratch("no_keys");
+        let now = at(2026, 12, 23, 10, 0);
+        let store = ActivityStore::new(dir.clone(), UtcOffset::UTC, None);
+        let status = store.configure(on_config(&[]), now);
+        assert!(!status.on, "without a key store the record stays off");
+        store.observe(sample("Safari", "Page"), now);
+        assert!(store.recent(60, now).is_empty());
+        assert!(!dir.exists(), "no key store writes nothing");
     }
 }

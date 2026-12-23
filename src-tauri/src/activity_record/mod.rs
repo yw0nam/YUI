@@ -35,3 +35,57 @@ pub fn remove_witness_dir(app_data_dir: &std::path::Path) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::remove_witness_dir;
+    use std::fs;
+    use std::path::PathBuf;
+
+    fn scratch(tag: &str) -> PathBuf {
+        let path = std::env::temp_dir().join(format!(
+            "yui_activity_witness_{}_{}",
+            std::process::id(),
+            tag
+        ));
+        let _ = fs::remove_dir_all(&path);
+        path
+    }
+
+    #[test]
+    fn remove_witness_dir_removes_only_the_witness_folder() {
+        let base = scratch("folder");
+        let witness = base.join("witness");
+        fs::create_dir_all(witness.join("nested")).unwrap();
+        fs::write(witness.join("activity_2026-12-23.jsonl"), "{}").unwrap();
+        let sibling = base.join("activity");
+        fs::create_dir_all(&sibling).unwrap();
+        fs::write(sibling.join("keep"), "x").unwrap();
+
+        remove_witness_dir(&base);
+
+        assert!(!witness.exists(), "the witness folder is removed");
+        assert!(sibling.join("keep").exists(), "a sibling stays");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn remove_witness_dir_does_not_follow_a_symlink() {
+        let base = scratch("symlink");
+        let target = base.join("target");
+        fs::create_dir_all(&target).unwrap();
+        fs::write(target.join("keep"), "x").unwrap();
+        let witness = base.join("witness");
+        std::os::unix::fs::symlink(&target, &witness).unwrap();
+
+        remove_witness_dir(&base);
+
+        assert!(
+            witness.symlink_metadata().is_err(),
+            "the witness symlink is removed"
+        );
+        assert!(target.join("keep").exists(), "the symlink target stays");
+        let _ = fs::remove_dir_all(&base);
+    }
+}
