@@ -255,7 +255,7 @@ impl ActivityStore {
     }
 
     /// Removes every entry at or after `ms`, rewriting each generation's touched day files with its key.
-    pub fn delete_since(&self, ms: i64, _now_ms: i64) -> Result<(), String> {
+    pub fn delete_since(&self, ms: i64) -> Result<(), String> {
         let _opening = self.lock_opening();
         let (root, offset, keys, opened) = {
             let state = self.lock_state();
@@ -795,7 +795,7 @@ mod tests {
         );
 
         let cutoff = at(2026, 12, 22, 23, 55);
-        store.delete_since(cutoff, third).unwrap();
+        store.delete_since(cutoff).unwrap();
         assert_eq!(
             store.recent(60 * 24, third),
             vec![entry(first, "Safari", "Day One")],
@@ -1155,7 +1155,7 @@ mod tests {
         }
         let store = ActivityStore::new(dir.clone(), UtcOffset::UTC, Some(keys.clone()));
         store.configure(Configure::default(), now);
-        store.delete_since(now - 3_600_000, now).unwrap();
+        store.delete_since(now - 3_600_000).unwrap();
         let reopened = opened(&dir, keys.clone(), now);
         assert_eq!(
             titles(reopened.search("Morning", 5)),
@@ -1173,7 +1173,7 @@ mod tests {
         store.observe(sample("Safari", "Regular"), now - 2 * 3_600_000);
         store.observe(sample("Safari", "Future"), now + 86_400_000);
         assert_eq!(titles(store.search("Future", 5)), vec!["Future"]);
-        store.delete_since(now - 3_600_000, now).unwrap();
+        store.delete_since(now - 3_600_000).unwrap();
         assert!(
             store.search("Future", 5).is_empty(),
             "entries after the span leave memory"
@@ -1203,7 +1203,7 @@ mod tests {
             .find(|path| path.to_string_lossy().contains("2026-12-23"))
             .unwrap();
         fs::set_permissions(&second, fs::Permissions::from_mode(0o000)).unwrap();
-        let result = store.delete_since(day1 + 1, day2 + 1000);
+        let result = store.delete_since(day1 + 1);
         fs::set_permissions(&second, fs::Permissions::from_mode(0o644)).unwrap();
         assert!(
             result.is_err(),
@@ -1278,7 +1278,7 @@ mod tests {
             "a pause writes a gap and the window again"
         );
 
-        store.delete_since(now + 40_000, now + 50_000).unwrap();
+        store.delete_since(now + 40_000).unwrap();
         store.observe(sample("Safari", "Page"), now + 60_000);
         assert_eq!(
             store.recent(60, now + 61_000),

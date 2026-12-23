@@ -47,7 +47,7 @@ pub fn activity_search(
 
 #[command(async)]
 pub fn activity_delete_since(store: State<'_, Arc<ActivityStore>>, ms: i64) -> Result<(), String> {
-    store.delete_since(ms, crate::os_event_watcher::epoch_ms())
+    store.delete_since(ms)
 }
 
 #[command(async)]
