@@ -478,7 +478,7 @@ The card in the Ask window (`features/ask/ui/plugin-request/plugin-request-card.
 
 ### Local access request card
 
-The card in the Ask window (`features/ask/ui/local-access-request/local-access-request-card.css`) on which the user answers a character's folder access request (`folder_read`, `folder_write`) or `yui_exec` command request (`exec`). It shares the Settings request card's layout, body rhythm, note field and button styles, and adds no selected state or checkbox. The window's opaque cloud outline is its chrome; the card draws no edge, plate or shadow of its own.
+The card in the Ask window (`features/ask/ui/local-access-request/local-access-request-card.css`) on which the user answers a character's folder access request (`folder_read`, `folder_write`) or `yui_exec` command request (`exec`). The window's letter card is its chrome, and it takes the fact box, the risk line and the answers of [`ask-window.md`](ask-window.md). It shares the Settings request card's note field, and adds no selected state or checkbox.
 
 - **Spec:** [`docs/agent-guide/design/local-access-request-card.md`](docs/agent-guide/design/local-access-request-card.md)
 - **Surface:** `src/features/ask/ui/local-access-request`
@@ -555,7 +555,7 @@ A frameless window (`features/threads/ui/window/`) that moves on its own and is 
 
 ### Ask window
 
-A frameless always-on-top window (`features/ask/ui/window/ask-window.css`) 12px beside her pet window on its roomier side, 458px wide (a 350px card column inside the cloud) and as tall as its page. Her face, a "1/2" pager with ‹ › and 나중에 ride the head over one card at a time, inside an opaque cloud outline on the Cloud puff fill.
+A frameless always-on-top window (`features/ask/ui/window/ask-window.css`) 12px beside her pet window on its roomier side, 458px wide and as tall as its page. It shows one letter card at a time inside a 24px margin: a head in the tint of what the card asks for, the card's middle, and its answers.
 
 - **Spec:** [`docs/agent-guide/design/ask-window.md`](docs/agent-guide/design/ask-window.md)
 - **Surface:** `src/features/ask/ui/window`

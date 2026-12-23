@@ -217,7 +217,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         ui/                          # The Ask card, the chip, the window page, and the request cards
           card/                      # The Ask card and its answer area
           chip/                      # The Ask chip above her pet window's input, rendered with React
-          window/                    # The Ask window's page, the pager and the cloud frame
+          window/                    # The Ask window's page: the letter card's head, the pager, the scroll box and the height it reports
           plugin-request/            # The Plugin request card: an agent's add, update or remove, with a password field per secret
           settings-request/          # The Settings request card
           local-access-request/      # The local access request card: a folder's read or edit with Deny and Allow, or a command with Deny, Run once and the session allowance; a note

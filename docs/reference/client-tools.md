@@ -799,11 +799,11 @@ The model can see these errors:
 
 ### The four-answer Ask
 
-A call with no Command allowance and no All commands mode for this preset records a pending request in Rust and shows the command Ask card. The card shows the command in mono, the starting folder, the optional `why`, and the line "This command runs with your account's permissions. It can change files outside this folder and use the network."
+A call with no Command allowance and no All commands mode for this preset records a pending request in Rust and shows the command Ask card. It shows the starting folder, the command, the optional `why`, and the line "This command runs with your account's permissions. It can change or delete files outside this folder and use the network."
 
 - Deny answers `denied`, or `denied: <note>`, and runs nothing.
 - Run once runs the held call once and stores nothing.
-- Allow this command here for this session adds a Command allowance and runs the call.
+- Don't ask again for this command adds a Command allowance and runs the call.
 - Allow every command until I quit… opens an in-place warning step; confirming Allow until I quit YUI sends `allow_all`, turns on All commands for this preset, and runs the call.
 
 Run once is a one-shot bound to the request id, and only the tool's retry redeems it. A later matching call without an allowance asks again.
