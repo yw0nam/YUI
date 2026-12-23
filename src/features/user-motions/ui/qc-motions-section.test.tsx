@@ -400,12 +400,16 @@ describe("createMotionsSection", () => {
       act(() => {
         fireEvent.click(restored);
       });
+      const secondConfirm = within(host).getByRole<HTMLButtonElement>("button", {
+        name: "Delete? wave_hi",
+      });
+      expect(document.activeElement).toBe(secondConfirm);
       act(() => {
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
       });
       expect(
         within(host).getByRole<HTMLButtonElement>("button", { name: "Delete wave_hi" }),
-      ).toBe(confirmBtn);
+      ).toBe(secondConfirm);
     } finally {
       vi.useRealTimers();
     }
