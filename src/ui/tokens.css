@@ -24,8 +24,8 @@
   --yui-edge: oklch(0.315 0.031 3 / 0.14);
   --yui-edge-strong: oklch(0.315 0.031 3 / 0.24);
   --yui-panel-bg: oklch(0.981 0.011 55);
-  /* The settings window's stage beside the panel. */
-  --yui-stage-bg: oklch(0.958 0.016 50);
+  /* The ground of her room on the Settings stage, seen until its picture draws: each picture's mean colour. */
+  --yui-stage-bg: oklch(0.871 0.05 68);
   /* The Threads panel body, the thread pane and the terminal ground. */
   --yui-threads-base: oklch(0.988 0.007 53);
   /* Read-only Artifact window sheet tokens. */
@@ -205,7 +205,7 @@
   --yui-edge: oklch(0.946 0.016 352 / 0.1);
   --yui-edge-strong: oklch(0.946 0.016 352 / 0.16);
   --yui-panel-bg: oklch(0.268 0.04 303);
-  --yui-stage-bg: oklch(0.238 0.036 303);
+  --yui-stage-bg: oklch(0.629 0.03 12);
   --yui-threads-base: oklch(0.278 0.042 305);
   /* Read-only Artifact window sheet tokens. */
   --yui-artifact-sheet: oklch(0.278 0.042 305);

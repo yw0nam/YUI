@@ -1,6 +1,5 @@
-/** The stage's foot: the window's own character's name, window state, and active Mood with its reason popover. */
+/** The stage's foot: a plate with the window's own character's face, name, window state and active Mood. */
 
-import { Popover } from "@base-ui/react/popover";
 import { useEffect, useRef, useState } from "react";
 import type { PersonaConfig } from "../../../../config/validators/persona/types";
 import type { createAgentSettings } from "../../../../settings/backend/agent-settings";
@@ -8,10 +7,12 @@ import type { ActiveMood } from "../../../../settings/mood/mood-store";
 import { presetEntryFor, presetIdForWindow } from "../../../../settings/preset/active-preset";
 import type { PetWindows } from "../../../../settings/preset/pet-windows";
 import type { PresetRegistry } from "../../../../settings/preset/preset-registry";
+import { Face } from "../../../../ui/avatar/face";
 import { subscribe as subscribeLocale, t } from "../../../../ui/i18n";
 import { presetDisplayName } from "../../../../ui/preset-display-name";
 import { useNotify } from "../../../../ui/use-snapshot/use-notify";
 import { characterMeta } from "../preset/character-meta";
+import { MoodTag } from "./mood-tag";
 
 type Subscribe = (cb: () => void) => () => void;
 
@@ -105,51 +106,25 @@ export function StageFoot({
 
   return (
     <div ref={footRef} className="yui-settings-stage__foot">
-      <div className="yui-settings-stage__row1">
-        <span className="yui-settings-stage__name">{name}</span>
-        <span className="yui-settings-stage__meta">{line}</span>
-      </div>
-      {activeMood && moodLabel ? (
-        reason ? (
-          <Popover.Root>
-            <Popover.Trigger
-              className="yui-settings-stage__mood yui-settings-stage__mood--btn"
-              aria-label={`${moodLabel}, ${reason}`}
-            >
-              <span className="yui-settings-stage__mood-label">{moodLabel}</span>
-              <span className="yui-settings-stage__mood-sep" aria-hidden="true">
-                ·
-              </span>
-              <span className="yui-settings-stage__mood-reason">{reason}</span>
-            </Popover.Trigger>
-            {/* Portaled outside the overflow-hidden stage column and anchored to the foot so it clears the docked pet window. */}
-            <Popover.Portal>
-              <Popover.Positioner
-                className="yui-settings-stage__mood-pos"
-                anchor={footRef}
-                side="right"
-                align="end"
-                sideOffset={8}
-                collisionPadding={8}
-                collisionAvoidance={{ side: "none", align: "shift", fallbackAxisSide: "none" }}
-              >
-                <Popover.Popup className="yui-settings-stage__mood-pop">
-                  <Popover.Title className="yui-settings-stage__mood-pop-title">
-                    {moodLabel}
-                  </Popover.Title>
-                  <Popover.Description className="yui-settings-stage__mood-pop-reason">
-                    {reason}
-                  </Popover.Description>
-                </Popover.Popup>
-              </Popover.Positioner>
-            </Popover.Portal>
-          </Popover.Root>
-        ) : (
-          <span className="yui-settings-stage__mood">
-            <span className="yui-settings-stage__mood-label">{moodLabel}</span>
+      <div className="yui-settings-stage__plate">
+        <Face entry={entry} size={40} />
+        <div className="yui-settings-stage__text">
+          <span className="yui-settings-stage__name" title={name}>
+            {name}
           </span>
-        )
-      ) : null}
+          <span className="yui-settings-stage__line">
+            <span className="yui-settings-stage__meta">{line}</span>
+            {moodLabel && (
+              <>
+                <span className="yui-settings-stage__sep" aria-hidden="true">
+                  ·
+                </span>
+                <MoodTag label={moodLabel} reason={reason} anchor={footRef} />
+              </>
+            )}
+          </span>
+        </div>
+      </div>
     </div>
   );
 }

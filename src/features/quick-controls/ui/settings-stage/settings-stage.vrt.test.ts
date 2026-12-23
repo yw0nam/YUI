@@ -32,6 +32,7 @@ afterEach(() => {
   stage?.dispose();
   stage = undefined;
   document.documentElement.style.removeProperty("--yui-text-scale");
+  delete document.documentElement.dataset.theme;
   setLocale("en");
   localStorage.clear();
 });
@@ -71,14 +72,31 @@ const measure = (column: HTMLElement, panel: HTMLElement): number[] => [
   panel.getBoundingClientRect().width,
 ];
 
-it("keeps a 373 x 560 stage spot and a 507px panel at the 880 x 640 minimum, the long name ellipsized on one line with the state", async () => {
+it("keeps a 373 x 560 stage spot and a 507px panel at the 880 x 640 minimum, the long name ellipsized inside the plate", async () => {
   const { app, column, panel } = await mount();
 
   const name = app.querySelector<HTMLElement>(".yui-settings-stage__name")!;
-  const meta = app.querySelector<HTMLElement>(".yui-settings-stage__meta")!;
+  const plate = app.querySelector<HTMLElement>(".yui-settings-stage__plate");
   expect(measure(column, panel)).toEqual([373, 560, 507]);
+  expect(plate).not.toBeNull();
+  expect(plate!.getBoundingClientRect().right).toBeLessThanOrEqual(361);
   expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
-  expect(meta.getBoundingClientRect().top).toBeLessThan(name.getBoundingClientRect().bottom);
+});
+
+it.each([
+  ["dawn", "room-day", "oklch(0.981 0.011 55)"],
+  ["hearth", "room-night", "oklch(0.268 0.04 303)"],
+])("draws the %s room 34px under the panel's rounded edge", async (theme, picture, panelColour) => {
+  document.documentElement.dataset.theme = theme;
+  const { column, panel } = await mount();
+
+  const room = getComputedStyle(column, "::before");
+  const edge = getComputedStyle(panel);
+  expect([room.width, room.height]).toEqual(["407px", "640px"]);
+  expect(room.backgroundImage).toContain(picture);
+  expect(edge.borderTopLeftRadius).toBe("20px");
+  expect(edge.backgroundColor).toBe(panelColour);
+  expect(document.elementFromPoint(390, 320)).toBe(panel);
 });
 
 it.each([
@@ -97,22 +115,32 @@ it.each([
 });
 
 it.each([
-  "en",
-  "ko",
-  "ja",
-] as const)("keeps >= 4px headroom at 140%% text in %s at 1160 x 680 and opens the reason popover to the right of the foot over the panel", async (locale) => {
+  ["en", 1160, 680],
+  ["ko", 1160, 680],
+  ["ja", 1160, 680],
+  ["en", 880, 640],
+  ["ko", 880, 640],
+  ["ja", 880, 640],
+] as const)("keeps the plate under the stage spot at text scale 1.4 in %s at %d x %d, its state and Mood uncut, and opens the reason to the right of the foot over the panel", async (locale, width, height) => {
   setLocale(locale);
   document.documentElement.style.setProperty("--yui-text-scale", "1.4");
-  await page.viewport(1160, 680);
+  await page.viewport(width, height);
   const { app } = await mount(makeMood(REASON_80));
 
   const foot = app.querySelector<HTMLElement>(".yui-settings-stage__foot")!;
   const button = app.querySelector<HTMLButtonElement>(".yui-settings-stage__mood")!;
   const footRect = foot.getBoundingClientRect();
-  const btnRect = button.getBoundingClientRect();
+  const plate = app.querySelector(".yui-settings-stage__plate");
   expect(Math.round(footRect.height)).toBe(80);
-  expect(footRect.bottom - btnRect.bottom).toBeGreaterThanOrEqual(4);
-  expect(foot.scrollWidth).toBeLessThanOrEqual(foot.clientWidth + 1);
+  expect(plate).not.toBeNull();
+  const plateRect = plate!.getBoundingClientRect();
+  expect(plateRect.top).toBeGreaterThanOrEqual(footRect.top + 4);
+  expect(plateRect.bottom).toBeLessThanOrEqual(footRect.bottom - 4);
+  for (const part of app.querySelectorAll(
+    ".yui-settings-stage__meta, .yui-settings-stage__mood-label",
+  )) {
+    expect(part.scrollWidth).toBeLessThanOrEqual(part.clientWidth);
+  }
 
   button.click();
   await expect.poll(() => document.querySelector<HTMLElement>('[role="dialog"]')).not.toBeNull();
@@ -121,36 +149,8 @@ it.each([
     .poll(() => dialog.getBoundingClientRect().left)
     .toBeGreaterThanOrEqual(footRect.right);
   const popRect = dialog.getBoundingClientRect();
-  expect(popRect.right).toBeLessThanOrEqual(1160);
+  expect(popRect.right).toBeLessThanOrEqual(width);
   expect(popRect.top).toBeGreaterThanOrEqual(0);
-  expect(popRect.bottom).toBeLessThanOrEqual(680);
+  expect(popRect.bottom).toBeLessThanOrEqual(height);
   expect(dialog.textContent).toContain(REASON_80);
-});
-
-it("folds the foot to two lines at 880 x 640 and opens the reason popover to the right of the foot inside the panel", async () => {
-  const { app } = await mount(makeMood(REASON_80));
-
-  const foot = app.querySelector<HTMLElement>(".yui-settings-stage__foot")!;
-  const name = app.querySelector<HTMLElement>(".yui-settings-stage__name")!;
-  const meta = app.querySelector<HTMLElement>(".yui-settings-stage__meta")!;
-  const button = app.querySelector<HTMLButtonElement>(".yui-settings-stage__mood")!;
-  const footRect = foot.getBoundingClientRect();
-  const nameRect = name.getBoundingClientRect();
-  const metaRect = meta.getBoundingClientRect();
-  const btnRect = button.getBoundingClientRect();
-  expect(Math.round(footRect.height)).toBe(80);
-  expect(metaRect.top).toBeLessThan(nameRect.bottom);
-  expect(btnRect.top).toBeGreaterThanOrEqual(nameRect.bottom);
-  expect(foot.scrollWidth).toBeLessThanOrEqual(foot.clientWidth + 1);
-
-  button.click();
-  await expect.poll(() => document.querySelector<HTMLElement>('[role="dialog"]')).not.toBeNull();
-  const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
-  await expect
-    .poll(() => dialog.getBoundingClientRect().left)
-    .toBeGreaterThanOrEqual(footRect.right);
-  const popRect = dialog.getBoundingClientRect();
-  expect(popRect.right).toBeLessThanOrEqual(880);
-  expect(popRect.top).toBeGreaterThanOrEqual(0);
-  expect(popRect.bottom).toBeLessThanOrEqual(640);
 });

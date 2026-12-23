@@ -336,7 +336,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
             section-head/              # One section heading row with optional right-side control and note line
             set-value/                 # Writes a store value into an unfocused input or textarea
           switches/                    # The React switch rows the settings pages share
-          settings-stage/              # The settings window's stage on its left, its spot following the window's size
+          settings-stage/              # The settings window's stage on its left: her room, the spot following the window's size, and her name plate
+            room/                      # The day and night pictures of her room, with their provenance
       relation-shift/                # Relation shift: its detector, its staging, and the pet window's wiring
         ambient/                     # The relation shift detector: a crossing of an Attitude, its backend turn, and the shown attitude held until its staging ends
         ui/staging/                  # The staging her pet window plays for a relation shift: two click-through layers, eight transitions, and the player
