@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import "../../styles.css";
 import "./message-window.css";
 import { createSurfaces } from "../surfaces/surfaces";
@@ -64,6 +64,32 @@ it.each(["dawn", "hearth"] as const)("paints the paper speech bubble in %s", asy
   await expect
     .element(page.elementLocator(document.querySelector("#app")!))
     .toMatchScreenshot(`speech-bubble-paper-${theme}`);
+  surfaces.dispose();
+});
+
+it("shows the backlog toggle while the bubble is pointed at, and always once it receded", async () => {
+  await page.viewport(400, 600);
+  const surfaces = createSurfaces({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    tool: noTool,
+    compact: true,
+    dwellMs: 600,
+    backlog: { read: () => [{ who: "You", text: "Earlier" }] },
+  });
+  surfaces.beginSpeech();
+  surfaces.pushSpeech("Hi.");
+  surfaces.endSpeech();
+  const bubble = document.querySelector<HTMLElement>(".yui-bubble")!;
+  const opacity = () =>
+    getComputedStyle(document.querySelector(".yui-bubble__backlog-toggle")!).opacity;
+  await expect.poll(() => bubble.classList.contains("is-visible")).toBe(true);
+
+  expect(opacity()).toBe("0");
+  await userEvent.hover(document.querySelector(".yui-bubble__box")!);
+  await expect.poll(opacity).toBe("1");
+  await userEvent.unhover(document.querySelector(".yui-bubble__box")!);
+  await expect.poll(() => bubble.classList.contains("is-receded"), { timeout: 5000 }).toBe(true);
+  await expect.poll(opacity).toBe("1");
   surfaces.dispose();
 });
 
