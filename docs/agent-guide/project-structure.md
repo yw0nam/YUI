@@ -177,12 +177,15 @@ YUI/                                 # The repository: the app, the Rust shell, 
       use-prepended/                 # The React hook that keeps a vanilla element first inside a rendered host
       glyph/                         # The plain line glyphs of a control's operations: one as JSX, their markup and paths
         icon/                        # The sticker icons: the typed art, and one icon as JSX or as markup
-      controls/                      # Shared React controls, with the text and icon Button; the slider, the checkbox, the number field, the segment, the select, the tabs and the tooltip build on Base UI
+      controls/                      # Shared React controls, with the text and icon Button; the slider, the checkbox, the number field, the segment, the select, the tabs, the tooltip and the toggletip build on Base UI
+        toggletip/                   # The Toggletip: a "?" button and its text
+        disclosure-row/              # The DisclosureRow: a settings row that opens its fields in place
+        caution-row/                 # The CautionRow: a folded warning
         tooltip/                     # The Tooltip
         tabs/                        # The Tabs and the rail tab stylesheet
         slider/                      # The Slider
         number-field/                # The NumberField
-        disclosure/                  # The Disclosure
+        disclosure/                  # The Disclosure, and the chevron of every <details> control
         checkbox/                    # The Checkbox
         switch/                      # The Switch
         select/                      # The Select
