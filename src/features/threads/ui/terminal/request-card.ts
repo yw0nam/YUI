@@ -136,7 +136,8 @@ export function createRequestCard(deps: {
     if (show) {
       const showEl = document.createElement("button");
       showEl.type = "button";
-      showEl.className = "yui-terminal-request__show";
+      showEl.className = "yui-btn yui-terminal-request__show";
+      showEl.dataset.variant = "quiet";
       showEl.textContent = t("terminal.show");
       showEl.addEventListener("click", () => deps.onShow(request.terminalId));
       actions.append(showEl);

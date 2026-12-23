@@ -162,12 +162,11 @@
 }
 
 .yui-cue:hover .yui-cue__delete,
-.yui-cue--expanded .yui-cue__delete,
-.yui-cue__delete:focus-visible {
+.yui-cue--expanded .yui-cue__delete {
   opacity: 0.65;
 }
 
-.yui-cue__delete:hover {
+.yui-cue .yui-cue__delete:is(:hover, :focus-visible) {
   opacity: 1;
 }
 
