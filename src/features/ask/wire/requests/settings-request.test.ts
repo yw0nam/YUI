@@ -42,7 +42,12 @@ afterEach(() => vi.useRealTimers());
 it("shows one change with the why and the shared line, Deny in the neutral tone and Allow ready", () => {
   const w = buildAskCard();
   w.request([SCREENSHOT], undefined, "to see your code");
-  expect(w.shown()).toEqual([TITLE, "Attach screenshot (off → on)", "“to see your code”", SHARED]);
+  expect(w.shown()).toEqual([
+    TITLE,
+    "Send my screen with every message (off → on)",
+    "“to see your code”",
+    SHARED,
+  ]);
   expect(w.button("Deny")?.matches("[class*=danger]")).toBe(false);
   expect(w.button("Allow")?.disabled).toBe(false);
   w.dispose();
@@ -66,8 +71,8 @@ it("shows three changes unchecked with Allow disabled, and Allow 2 writes the tw
   const result = w.request(THREE);
   expect(w.shown()).toEqual([
     TITLE,
-    "Attach screenshot (off → on)",
-    "Allow screen requests (off → on)",
+    "Send my screen with every message (off → on)",
+    "Let her look at my screen (off → on)",
     "Times she speaks up per hour (3 → 5)",
     SHARED,
   ]);
@@ -143,7 +148,7 @@ it("holds a second request behind the open one, and each resolves with its own d
 
   w.click("Allow");
   await vi.waitFor(() => expect(first.value).toEqual({ allow: ["privacy.screenshot"] }));
-  expect(w.shown()).toEqual([TITLE, "Allow screen requests (off → on)", SHARED]);
+  expect(w.shown()).toEqual([TITLE, "Let her look at my screen (off → on)", SHARED]);
 
   w.click("Deny");
   await vi.waitFor(() => expect(second.value).toEqual({ allow: [] }));
@@ -236,7 +241,11 @@ function asked() {
 
 it("resolves a request allowed on its Ask window's card", async () => {
   const p = asked();
-  expect(shownText(p.root)).toEqual([TITLE, "Attach screenshot (off → on)", SHARED]);
+  expect(shownText(p.root)).toEqual([
+    TITLE,
+    "Send my screen with every message (off → on)",
+    SHARED,
+  ]);
   cardButton(p.root, "Allow")?.click();
   await vi.waitFor(() => expect(p.result.value).toEqual({ allow: ["privacy.screenshot"] }));
   expect(p.closed()).toBe(true);
@@ -248,7 +257,11 @@ it.each([
   [{ allow: ["privacy.screenshot"], note: 42 }],
 ])("takes no decision shaped %j from the Ask window and keeps the card", async (bad) => {
   const p = asked();
-  expect(shownText(p.root)).toEqual([TITLE, "Attach screenshot (off → on)", SHARED]);
+  expect(shownText(p.root)).toEqual([
+    TITLE,
+    "Send my screen with every message (off → on)",
+    SHARED,
+  ]);
   p.send({ type: "settings_request", request_id: p.requestId, ...bad });
   await Promise.resolve();
   expect([p.result.value, shownText(p.root)?.[0]]).toEqual([undefined, TITLE]);

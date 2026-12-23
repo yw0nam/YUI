@@ -61,8 +61,8 @@ describe("createQuickControls — tab groups", () => {
     expect(groups(qc, "voice")).toHaveLength(2);
     expect(groups(qc, "character")).toHaveLength(3);
     expect(groups(qc, "movement")).toHaveLength(1);
-    expect(groups(qc, "connection")).toHaveLength(3);
-    expect(groups(qc, "general")).toHaveLength(2);
+    expect(groups(qc, "connection")).toHaveLength(4);
+    expect(groups(qc, "general")).toHaveLength(3);
     for (const tab of ["talk", "voice", "character", "movement", "connection", "general"]) {
       for (const group of groups(qc, tab)) {
         expect(group.firstElementChild).not.toBeNull();
@@ -86,10 +86,12 @@ describe("createQuickControls — tab groups", () => {
       undefined,
       "Applies to every character",
       "Applies to every character",
+      undefined,
     ]);
 
     const general = groups(qc, "general");
     expect(general.map((g) => g.querySelector(".yui-tabgroup__scope")?.textContent)).toEqual([
+      undefined,
       undefined,
       "Applies to natsume only",
     ]);
@@ -100,8 +102,8 @@ describe("createQuickControls — tab groups", () => {
     const qc = build({ transcript: undefined, plugins: undefined });
     qc.open();
 
-    expect(groups(qc, "connection")).toHaveLength(2);
-    expect(groups(qc, "general")).toHaveLength(1);
+    expect(groups(qc, "connection")).toHaveLength(3);
+    expect(groups(qc, "general")).toHaveLength(2);
     qc.dispose();
   });
 });

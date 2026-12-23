@@ -470,9 +470,9 @@ The "?" after a group's heading (`toggletip.css`): a small quiet button that sho
 - **Spec:** [`docs/agent-guide/design/toggletip.md`](docs/agent-guide/design/toggletip.md)
 - **Surface:** `src/ui/controls/toggletip`
 
-### Local files and commands section
+### Files and commands row
 
-The Local files and commands section of Settings › Permissions (`features/local-access/ui/permissions/local-access-section.css`), below Screen capture: the session's All commands rows, folder access rows and Command allowance rows, each with Take back, and Take back all once two rows exist.
+The Files and commands row of Settings › Connection (`features/local-access/ui/permissions/local-access-section.css`), under the two screen switches: a caution row whose title says what is allowed, over the session's All commands rows, folder access rows and Command allowance rows, each with Take back, and Take back all once two rows exist.
 
 - **Spec:** [`docs/agent-guide/design/folder-access-section.md`](docs/agent-guide/design/folder-access-section.md)
 - **Surface:** `src/features/local-access/ui/permissions`
@@ -493,7 +493,7 @@ The Push to talk row in Settings › Listening and bubble (`src/features/push-to
 
 ### Start at login row
 
-The Start at login row in Settings › General (`src/features/start-at-login/ui/start-at-login-row.tsx`), above Developer Tools: a switch that shows what the system reports, with one line and a link when the system holds it off or refuses a change.
+The Start at login row in Settings › General (`src/features/start-at-login/ui/start-at-login-row.tsx`), under the user's name: a switch that shows what the system reports, with one line and a link when the system holds it off or refuses a change.
 
 - **Spec:** [`docs/agent-guide/design/start-at-login-row.md`](docs/agent-guide/design/start-at-login-row.md)
 - **Surface:** `src/features/start-at-login/ui`
@@ -512,16 +512,16 @@ The card in the Ask window (`features/ask/ui/local-access-request/local-access-r
 - **Spec:** [`docs/agent-guide/design/local-access-request-card.md`](docs/agent-guide/design/local-access-request-card.md)
 - **Surface:** `src/features/ask/ui/local-access-request`
 
-### Plugins page
+### Plugins group
 
-The Plugins page (`features/quick-controls/ui/plugins/plugins-page.css`) is two sections, **Installed plugins** then **Available plugins**, over the host's snapshot and the catalog.
+The Plugins group on the Connection tab (`features/quick-controls/ui/plugins/plugins.css`) is one row per installed plugin that opens in place, then the caution row that adds one, over the host's snapshot and the catalog.
 
 - **Spec:** [`docs/agent-guide/design/plugins-page.md`](docs/agent-guide/design/plugins-page.md)
 - **Surface:** `src/features/quick-controls/ui/plugins`
 
-### Connection page
+### Connection group
 
-The Connection page opens on its state. Not connected, it shows one lead sentence over a choice row, Which agent?, set as the panel's neutral segment control with OpenClaw, Hermes Agent and No agent yet, none checked at first, and only the checked option's path opens under it. Connected, it shows the connection, a release row while the backend names another release than the app's, then a Next group.
+The Connection tab opens on its state. Not connected, it shows the connect card: three picture cards, OpenClaw, Hermes Agent and No agent yet, none picked at first, and only the picked one's path opens under them. Connected, one row names the connection with its state and Change, over a release row while the backend names another release than the app's. The chat fields are in Advanced.
 
 - **Spec:** [`docs/agent-guide/design/connection-page.md`](docs/agent-guide/design/connection-page.md)
 - **Surface:** `src/features/quick-controls/ui/connection`
@@ -542,14 +542,14 @@ The shared Select (`controls/select/`, on Base UI's Select) is the type and prov
 
 ### Session history accordion
 
-The settings panel's History page (`features/quick-controls/ui/history/history-section.css`), a read-only record. The sessions are rows of one group. Each collapsed row carries its start time, the first thing you said (ellipsized) and its message count. The current session sits at the top, open by default, and older ones expand in place on click (`aria-expanded`).
+The Past conversations row on the General tab (`features/quick-controls/ui/history/history-section.css`), a read-only record that opens in place. Each collapsed session carries its start time, the first thing you said (ellipsized) and its message count. The current session sits at the top, open by default, and older ones expand in place on click (`aria-expanded`).
 
 - **Spec:** [`docs/agent-guide/design/session-history-accordion.md`](docs/agent-guide/design/session-history-accordion.md)
 - **Surface:** `src/features/quick-controls/ui/history`
 
 ### Delegation list
 
-The backend's delegated work as rows (`chips/delegation-rows.css`), shared by the chip's popover beside the avatar and the Session section of the settings panel's History page.
+The backend's delegated work as rows (`chips/delegation-rows.css`), shared by the chip's popover beside the avatar and the settings window's Past conversations row.
 
 - **Spec:** [`docs/agent-guide/design/delegation-list.md`](docs/agent-guide/design/delegation-list.md)
 - **Surface:** `src/ui/chips`

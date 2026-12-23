@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * local-access-section.test.tsx — Settings › Permissions › Local files and commands through its facade:
+ * local-access-section.test.tsx — Settings › Connection › Files and commands through its facade:
  * empty state, folder, file and command rows, post-resolve take-back with focus movement, failed take-back error,
  * and live snapshot feed updates.
  */
@@ -98,28 +98,46 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const HOW_TO_ALLOW = "Allow one when she asks, or drop a file onto her window.";
+
+/** The Take back all button in view. */
+const takeBackAllOf = (host: HTMLElement) =>
+  [...host.querySelectorAll("button")].find((b) => b.textContent === "Take back all" && !b.hidden);
+
 describe("createLocalAccessSection", () => {
-  it("renders the calm empty state and hides Take back all when no folder access is active", () => {
+  it("says how something gets allowed, with no Take back all, when nothing is", () => {
     const { host } = mountSection([]);
 
-    const heading = host.querySelector<HTMLHeadingElement>("h2.yui-sec__title");
-    expect(heading?.textContent).toBe("Local files and commands");
-    expect(heading?.tabIndex).toBe(-1);
-    expect(host.querySelector(".yui-sec__note")?.textContent).toBe(
-      "Allowed for this session only. Quitting YUI clears them all.",
-    );
-    const takeBackAllBtn = within(host).queryAllByRole<HTMLButtonElement>("button", {
-      hidden: true,
-    })[0];
-    expect(takeBackAllBtn?.textContent).toBe("Take back all");
-    expect(takeBackAllBtn?.hidden).toBe(true);
-    const empty = host.querySelector(".yui-local-empty");
-    expect(empty?.tagName).toBe("P");
-    expect(empty?.textContent).toBe(
-      "No folders or commands allowed yet. Allow one when she asks, or drop a file onto her window.",
-    );
-    expect(host.querySelector(".yui-local-empty__title")).toBeNull();
-    expect(host.querySelector(".yui-local-empty__sub")).toBeNull();
+    expect([...host.querySelectorAll("p")].map((p) => p.textContent)).toEqual([HOW_TO_ALLOW]);
+    expect(takeBackAllOf(host)).toBeUndefined();
+  });
+
+  it.each<[string, FolderAccessRow[], AllCommandsRow[], string]>([
+    ["nothing is allowed", [], [], "Files and commands · none allowed"],
+    [
+      "two folders are allowed",
+      ["a1", "a2"].map((id) => ({
+        id,
+        preset_id: "default",
+        name: id,
+        display_path: `~/${id}`,
+        kind: "folder",
+        access: "read",
+      })),
+      [],
+      "Files and commands · 2 allowed",
+    ],
+    [
+      "all commands run",
+      [],
+      [{ id: "aa-1", preset_id: "default" }],
+      "All commands run without asking",
+    ],
+  ])("tells on one closed caution row that %s", (_, folders, allCommands, title) => {
+    const { host } = mountSection(folders, undefined, [], allCommands);
+
+    const row = host.querySelector("details");
+    expect([row?.open, row?.querySelector("summary")?.textContent]).toEqual([false, title]);
   });
 
   it("formats each read folder row with preset name, path, Read label, and Take back button", () => {
@@ -145,10 +163,11 @@ describe("createLocalAccessSection", () => {
 
     const rendered = [...host.querySelectorAll<HTMLElement>("[data-access-id]")];
     expect(rendered).toHaveLength(2);
-    expect(host.querySelector(".yui-local-empty")).toBeNull();
-    expect(
-      within(host).getByRole<HTMLButtonElement>("button", { name: "Take back all" }).hidden,
-    ).toBe(false);
+    expect(host.textContent).not.toContain(HOW_TO_ALLOW);
+    expect(host.textContent).toContain(
+      "Allowed for this session only. Quitting YUI clears them all.",
+    );
+    expect(takeBackAllOf(host)).toBeDefined();
 
     const summary = rendered.map((row) => ({
       id: row.dataset.accessId,
@@ -305,9 +324,7 @@ describe("createLocalAccessSection", () => {
     expect(document.activeElement).toBe(
       host.querySelector<HTMLButtonElement>('[data-access-id="a2"] button'),
     );
-    expect(
-      within(host).queryAllByRole<HTMLButtonElement>("button", { hidden: true })[0]?.hidden,
-    ).toBe(true);
+    expect(takeBackAllOf(host)).toBeUndefined();
 
     const finalBtn = host.querySelector<HTMLButtonElement>('[data-access-id="a2"] button');
     expect(finalBtn).not.toBeNull();
@@ -315,8 +332,8 @@ describe("createLocalAccessSection", () => {
       fireEvent.click(finalBtn!);
     });
     expect(host.querySelectorAll("[data-access-id]")).toHaveLength(0);
-    expect(host.querySelector(".yui-local-empty")).not.toBeNull();
-    expect(document.activeElement).toBe(host.querySelector("h2.yui-sec__title"));
+    expect(host.textContent).toContain(HOW_TO_ALLOW);
+    expect(document.activeElement).toBe(host.querySelector("summary"));
   });
 
   it("keeps the row and shows an inline error when takeBack rejects", async () => {
@@ -348,7 +365,7 @@ describe("createLocalAccessSection", () => {
     expect(alert.classList.contains("yui-check__fade")).toBe(true);
   });
 
-  it("clears all rows after takeBackAll resolves and focuses the section heading", async () => {
+  it("clears all rows after takeBackAll resolves and focuses the row", async () => {
     const rows: FolderAccessRow[] = [
       {
         id: "a1",
@@ -377,9 +394,9 @@ describe("createLocalAccessSection", () => {
 
     expect(takeBackAll).toHaveBeenCalledTimes(1);
     expect(host.querySelectorAll("[data-access-id]")).toHaveLength(0);
-    expect(allBtn?.hidden).toBe(true);
-    expect(host.querySelector(".yui-local-empty")).not.toBeNull();
-    expect(document.activeElement).toBe(host.querySelector("h2.yui-sec__title"));
+    expect(takeBackAllOf(host)).toBeUndefined();
+    expect(host.textContent).toContain(HOW_TO_ALLOW);
+    expect(document.activeElement).toBe(host.querySelector("summary"));
   });
 
   it("applies live snapshot updates from the feed and unsubscribes on unmount", () => {
@@ -436,16 +453,14 @@ describe("createLocalAccessSection", () => {
       sub: row?.querySelector(".yui-local-access__sub")?.textContent,
       buttonText: row?.querySelector("button")?.textContent,
       buttonAria: row?.querySelector("button")?.getAttribute("aria-label"),
-      takeBackAllHidden: within(host).queryAllByRole<HTMLButtonElement>("button", {
-        hidden: true,
-      })[0]?.hidden,
+      takeBackAll: takeBackAllOf(host),
     }).toEqual({
       command: "pnpm vitest run --project unit",
       title: "pnpm vitest run --project unit",
       sub: "Yui · this exact command in ~/Desktop/app",
       buttonText: "Take back",
       buttonAria: "Take back pnpm vitest run --project unit for Yui",
-      takeBackAllHidden: true,
+      takeBackAll: undefined,
     });
 
     const btn = row?.querySelector<HTMLButtonElement>("button");
@@ -455,8 +470,8 @@ describe("createLocalAccessSection", () => {
     });
     expect(takeBack).toHaveBeenCalledExactlyOnceWith("cmd-1");
     expect(host.querySelectorAll("[data-access-id]")).toHaveLength(0);
-    expect(host.querySelector(".yui-local-empty")).not.toBeNull();
-    expect(document.activeElement).toBe(host.querySelector("h2.yui-sec__title"));
+    expect(host.textContent).toContain(HOW_TO_ALLOW);
+    expect(document.activeElement).toBe(host.querySelector("summary"));
   });
 
   it("shows Take back all when one folder row and one command row exist and clears both on click", async () => {
@@ -491,8 +506,8 @@ describe("createLocalAccessSection", () => {
     });
     expect(takeBackAll).toHaveBeenCalledTimes(1);
     expect(host.querySelectorAll("[data-access-id]")).toHaveLength(0);
-    expect(allBtn?.hidden).toBe(true);
-    expect(document.activeElement).toBe(host.querySelector("h2.yui-sec__title"));
+    expect(takeBackAllOf(host)).toBeUndefined();
+    expect(document.activeElement).toBe(host.querySelector("summary"));
   });
 
   it("lists all_commands rows first with preset name and scope, counts them for Take back all, and calls takeBack", async () => {

@@ -239,13 +239,13 @@ YUI/                                 # The repository: the app, the Rust shell, 
       entrance/                      # Launch entrance: holds competing loops, clips under the floor seam, climbs up from the bottom edge, and lands cleanly on the floor
         index.ts                     # The pet window's and app's entry: the entrance runner and the bottom-edge variant
         ambient/                     # Launch gating, holds/abort LIFO teardown, and the bottom-edge canvas/clip/pop sequence
-      local-access/                  # Local files and commands behind Rust's session consent: the file, search and exec tools, the Ask request, and the Permissions section
+      local-access/                  # Local files and commands behind Rust's session consent: the file, search and exec tools, the Ask request, and the files and commands row
         index.ts                     # The pet window's and app's entry: the client, the two tools, and the Ask queue port
         ask-window.ts                # The Ask window's entry: the Allow and Deny answer that goes straight to Rust
-        settings-window.ts           # The settings window's entry: the snapshot client and the Local files and commands section
+        settings-window.ts           # The settings window's entry: the snapshot client and the files and commands row
         io/                          # The webview side of the Rust store: the read, search, wait and cancel commands, the snapshot feed, and the two tools with their Ask request
         ui/                          # The settings window's view of the session
-          permissions/               # The Local files and commands section in Settings › Permissions: the session's folder and command rows, Take back and Take back all
+          permissions/               # The files and commands row in Settings › Connection: the session's folder and command rows, Take back and Take back all
       playful/                       # Playful reactions: menu resistance, the Quit take, fourth-wall control reactions, the Mouth tape and the Notepad behind one etiquette and cooldown gate; the Quit take and the Mouth tape ask etiquette alone (no cooldown), and the pet window wires them
         dispatcher/                  # The playful gate, the resisted reaction, the control-reaction observer that pushes ui_control_changed, the Mouth tape's rule and the Notepad's rule
         ambient/                     # The Quit take: her side of the take
@@ -289,31 +289,31 @@ YUI/                                 # The repository: the app, the Rust shell, 
             viewpoint/                 # Camera view reset
           motion/                      # The Motion and desktop page, rendered with React
             gain/                      # Mouth gain
-          connection/                  # The Connection page, rendered with React
-            setup/                     # The guided part: the lead sentence, the choice of agent and its path, or the connected state
-            agent/                     # The agent paths: a copied setup prompt and a socket the page waits for the key on
+          connection/                  # The character's connection: the one write of its type, address, model and key, the group on the Connection tab, and its fields in Advanced
+            setup/                     # The connect card: the three choices and the picked one's path, or the connection in use
+            agent/                     # An agent's path: a copied setup prompt and the key the card waits for the socket on
               socket/                  # The socket path
-            connected/                 # The connected state
-            detail/                    # The chat fields under Set it by hand, rendered with React
-            chat/                      # The Chat section of the Connection page, its model list, and its model status
+            quick-start/               # No agent yet: a server's address and key, read before anything is written
+            connected/                 # The connection in use: its row, the release row, and what is next right after a connect
+            chat/                      # The chat fields in Advanced, and the server's model list the connection's row and the model field read
           delegations/                 # The delegated list's sync, which lives with the panel and not with a page
           preset/                      # The character strip above the tabs, shown with two characters or more, and the Character tab's manage row
             photo-dialog/              # The photo dialog
-          general/                     # The General page, rendered with React
-            help/                      # The General page's help section: one Ask button per bundled guide
-            user-name/                 # The General page's user-name row: the device-wide user name field
-          history/                     # The History page, rendered with React
-            session/                   # The Session section: the context readout and the delegated work
+          general/                     # The General tab's display and user groups, and its Developer Tools row
+            help/                      # The Help row: one Ask button per bundled guide, and the first conversation's replay
+            user-name/                 # The device-wide user name field
+          history/                     # The character's conversations on the General tab: the past ones behind one row, and starting a new one
+            session/                   # The running conversation's context readout and delegated work
           listening/                   # The Listening page, rendered with React
             silence/                   # The Listening page's silence threshold slider
             readings/                  # The Listening page's pronunciation list: the textarea, its edits, and the skipped lines
             stt-server/                # The STT server fields
-          perms/                       # The Permissions page, rendered with React
+          perms/                       # What the user allows on the Connection tab: the two screen switches, the screen to send, and the files and commands row
             monitors/                  # The screen source list
           persona/                     # The rows of who she is
             active-hours/              # The Active hours editor
             card/                      # The preset's card: the name, personality, greetings, examples and file rows, and the drop cover
-          plugins/                     # The Plugins page: installed plugins and the catalog, rendered with React
+          plugins/                     # The plugins on the Connection tab: a row per installed plugin, and the row that adds one from the catalog
           proactive/                   # The Proactive page, rendered with React
             pace/                      # How often she speaks up: the pace segment over her day
             advanced/                  # Advanced, folded at the foot of the page
@@ -328,7 +328,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
             characters/                # One row per character
             group-chat/                # The Group chat row: Unified chat and one voice at a time
             mood-relations/            # The Mood and relations row: the two switches
-          sections/                    # The page sections the shell mounts, the rows and lines the Connection, Voice and Listening pages and other sections share, and the list helpers
+          sections/                    # The page sections the shell mounts, the rows and lines the connection, the Voice and Listening pages and other sections share, and the list helpers
             endpoint-fields/           # The endpoint field rows the chat, TTS and STT sections share
             server-line/               # The STT and TTS server lines
             status-line/               # The status line the chat, server and plugin lines share: its dot, text and action
@@ -344,8 +344,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
             voice/                     # The Voice tab: the Voice and Listening pages
             character/                 # The Character tab: who she is, who is with her, then Advanced
             movement/                  # The Movement tab: the Motion page
-            connection/                # The Connection tab: the Connection, Permissions and Plugins pages
-            general/                   # The General tab: the General and History pages
+            connection/                # The Connection tab: the connection, what is allowed and the plugins, with the chat fields in Advanced
+            general/                   # The General tab: the display, the user, the conversations and the help, with Developer Tools in Advanced
           settings-stage/              # The settings window's stage on its left: her room, the spot following the window's size, and her name plate
             room/                      # The day and night pictures of her room, with their provenance
       relation-shift/                # Relation shift: its detector, its staging, and the pet window's wiring

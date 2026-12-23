@@ -1,6 +1,4 @@
-/**
- * Maps the model-list read's phase plus the model text to the status line's view — pure, no DOM.
- */
+/** Maps the model-list read to the connection row's status and the model field's note — pure, no DOM. */
 
 import type { ModelListResult } from "../../../../../io/http/reader";
 import { t } from "../../../../../ui/i18n";
@@ -8,39 +6,44 @@ import { failureView, type StatusView } from "../../sections/status-line/status-
 
 export type ModelStatusPhase = { phase: "reading" } | { phase: "done"; result: ModelListResult };
 
-export function modelStatusView(input: {
-  phase: ModelStatusPhase;
-  /** The model field's committed value; empty falls back to defaultModel. */
-  typedModel: string;
-  defaultModel?: string;
-  host: string;
-}): StatusView {
-  const { phase, typedModel, defaultModel, host } = input;
+/** The connection's status: the server answered, or why not. */
+export function serverStatusView(
+  phase: ModelStatusPhase | null,
+  o: { host: string; model: string },
+): StatusView {
+  if (phase === null) return { text: o.host, dot: [] };
   if (phase.phase === "reading") {
-    return { text: t("svc.chat_models_reading"), dot: ["is-waiting", "is-busy"] };
+    return { text: t("svc.chat_status_connecting"), dot: ["is-waiting", "is-busy"] };
   }
-  const result = phase.result;
+  const { result } = phase;
   switch (result.kind) {
-    case "ok": {
-      const model = typedModel !== "" ? typedModel : (defaultModel ?? "");
-      if (model === "") {
-        return { text: t("svc.chat_models_pick", { n: result.ids.length }), dot: ["is-waiting"] };
-      }
-      const present = result.ids.some((id) => id === model || id.startsWith(`${model}:`));
-      if (present) {
-        return { text: t("svc.chat_models_read", { n: result.ids.length }), dot: ["is-ready"] };
-      }
-      // No model name in the text — a constant string is announced once while typing.
-      return { text: t("svc.chat_models_absent"), dot: [] };
+    case "ok":
+    case "no_list":
+    case "malformed": {
+      const connected = t("svc.server_connected", { host: o.host });
+      return { text: o.model ? `${connected} · ${o.model}` : connected, dot: ["is-ready"] };
     }
     case "unreachable":
     case "timeout":
     case "refused":
     case "http":
-      return failureView(result, host);
-    case "no_list":
-      return { text: t("svc.chat_models_no_list"), dot: [] };
-    case "malformed":
-      return { text: t("svc.chat_models_malformed"), dot: ["is-failed"] };
+      return failureView(result, o.host);
   }
 }
+
+/** What the model field has to say about its name; null when the server lists it, or nothing was read. */
+export function modelNote(phase: ModelStatusPhase | null, model: string): string | null {
+  if (phase?.phase !== "done") return null;
+  const { result } = phase;
+  if (result.kind === "no_list") return t("svc.chat_models_no_list");
+  if (result.kind === "malformed") return t("svc.chat_models_malformed");
+  if (result.kind !== "ok") return null;
+  if (model === "") return t("svc.chat_models_pick", { n: result.ids.length });
+  const listed = isListed(result.ids, model);
+  // No model name in the text — a constant string is announced once while typing.
+  return listed ? null : t("svc.chat_models_absent");
+}
+
+/** The server lists the model, under its name or a tag of it. */
+export const isListed = (ids: readonly string[], model: string): boolean =>
+  ids.some((id) => id === model || id.startsWith(`${model}:`));

@@ -1,4 +1,4 @@
-/** Markup pieces the Plugins page's sections share. */
+/** Markup pieces the plugin rows and the catalog share. */
 
 import { clsx } from "clsx";
 import { createContext, type ReactNode, type RefObject, useContext, useState } from "react";
@@ -34,19 +34,20 @@ export function Spinner() {
   return <span className="yui-plg-spin" aria-hidden="true" />;
 }
 
-/** The source badge; an agent plugin's names the character whose agent added it. */
-export function Badge({
+/** Where a plugin comes from; an agent plugin names the character whose agent added it. */
+export function sourceText({
   source,
   addedBy,
-}: {
-  source: PluginHostPlugin["source"];
-  addedBy?: string | null;
-}) {
+}: Pick<PluginHostPlugin, "source" | "addedBy">): string {
   const name = source === "agent" && addedBy ? readPresetEntry(addedBy)?.name : undefined;
+  return name ? t("plugins.added_by", { name }) : t(`plugins.source_${source}`);
+}
+
+export function Badge({ source, addedBy }: Pick<PluginHostPlugin, "source" | "addedBy">) {
   return (
     <span className="yui-plg-badge">
       {SOURCE_ICONS[source]}
-      {name ? t("plugins.added_by", { name }) : t(`plugins.source_${source}`)}
+      {sourceText({ source, addedBy })}
     </span>
   );
 }

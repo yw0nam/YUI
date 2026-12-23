@@ -69,7 +69,7 @@ it("shows matching rows from every tab together under each tab's name and hides 
   expect(heading("connection")).toBe("Connection");
   expect(
     panel("connection")
-      ?.querySelector('[data-ep-field="chat_base_url"]')
+      ?.querySelector('[data-key-prefix="chatkey"]')
       ?.classList.contains("is-match"),
   ).toBe(true);
   expect(
@@ -138,9 +138,9 @@ it.each([
 });
 
 it.each([
-  ["backend picks the model", "connection"],
+  ["Let her look at my screen", "connection"],
   ["Turn one off first", "character"],
-])("skips the hidden reason line %s", (query, tab) => {
+])("skips the hidden line %s", (query, tab) => {
   const { qc, search, visible, empty } = build();
 
   search(query);
@@ -194,14 +194,14 @@ it("matches the cap reason only on the row that shows it", () => {
   qc.dispose();
 });
 
-it("finds a chat field inside the closed Set it by hand disclosure and opens it", () => {
+it("finds a chat field inside the closed Advanced and opens it", () => {
   const { qc, search, visible } = build();
   const hand = qc.el.querySelector<HTMLDetailsElement>(
-    "#yui-panel-connection details.yui-conn-hand",
+    "#yui-panel-connection details.yui-tabadvanced__fold",
   );
   expect(hand?.open).toBe(false);
 
-  search("Chat server URL");
+  search("Address");
 
   expect(visible("connection")).toBe(true);
   expect(hand?.open).toBe(true);

@@ -12,37 +12,29 @@ import {
 } from "../../../../../../settings/backend/chat-provider-presets";
 import { PasteKeyRow, usePasteKey } from "../../../sections/key-entry/paste-key-row";
 import { hostOf } from "../../../sections/server-line/host";
-import type { AgentDeps } from "../agent-deps";
+import type { ChatConnection, ChatReading } from "../../chat-connection";
 import { CommandLine } from "../command-line";
 import { PromptRow } from "../prompt-row";
 import { ReplacesLine } from "../replaces-line";
 import { setupPrompt } from "../setup-prompt";
-import { socketChange, writeSocketConnection } from "./socket-connection";
-import type { SocketWait } from "./socket-wait";
+import { type SocketWait, socketChange } from "./socket-wait";
 import { WaitLines } from "./wait-lines";
 
-export function SocketPath({
-  agent,
-  deps,
-  urlInUse,
-  written,
-  replaces,
-  wait,
-  webSocketState,
-}: {
+interface SocketPathProps {
   agent: AgentPreset;
-  deps: Pick<AgentDeps, "endpointsSettings" | "chatKeySettings">;
-  /** The chat address in effect before Connect writes. */
-  urlInUse: string;
-  /** The stores hold this agent's connection with an address that parses: the line follows its socket. */
-  written: boolean;
-  replaces: boolean;
+  connection: ChatConnection;
+  /** The connection as Connect finds it. */
+  chat: ChatReading;
   /** Null where the panel has no WebSocket port: the character's window is not open. */
   wait: SocketWait | null;
   webSocketState: WebSocketClientState | undefined;
-}) {
+}
+
+export function SocketPath({ agent, connection, chat, wait, webSocketState }: SocketPathProps) {
+  // The stores hold this agent's connection with an address that parses: the line follows its socket.
+  const written = chat.preset?.id === agent.id && hostOf(chat.url) !== "";
   // A WebSocket connection already written keeps its address; the preset's is the one a first write uses.
-  const url = written ? urlInUse : agentUrl(agent);
+  const url = written ? chat.url : agentUrl(agent);
   const vars = { name: agent.name, host: hostOf(url) };
   const paste = usePasteKey();
   const line = written ? wait?.line(webSocketState, url) : null;
@@ -60,10 +52,10 @@ export function SocketPath({
       paste.showError("start.need_key");
       return;
     }
-    const change = socketChange(deps, url, urlInUse, key);
+    const change = socketChange(chat, url, key);
     // The wait is armed first: the write reopens the socket synchronously.
     wait?.begin(url, change);
-    if (change !== "none") writeSocketConnection(deps, url, key);
+    if (change !== "none") connection.write({ api: "websocket", url, key });
   }
 
   return (
@@ -72,12 +64,11 @@ export function SocketPath({
         agent={agent}
         makePrompt={() => setupPrompt(agent, { version: __APP_VERSION__, url })}
       />
-      {replaces ? <ReplacesLine name={agent.name} /> : null}
+      {chat.url !== "" && chat.preset?.id !== agent.id ? <ReplacesLine name={agent.name} /> : null}
       <PasteKeyRow
         id="yui-agent-gateway-key"
         labelKey="start.gateway_key"
         subKey="start.gateway_key_hint"
-        placeholderKey="start.gateway_key"
         before={<CommandLine command={agent.agent.keyCommand ?? ""} />}
         actionKey="start.connect"
         classes={{

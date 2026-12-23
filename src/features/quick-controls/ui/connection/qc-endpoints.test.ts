@@ -387,7 +387,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     expect(input.value).toBe("");
     const row = input.closest<HTMLDivElement>(".yui-input-row")!;
     const sub = row.querySelector<HTMLElement>(".yui-row__sub")!;
-    expect(sub.textContent).toBe("저장된 키가 없어요. 필요 없으면 비워 두세요");
+    expect(sub.textContent).toBe("서버가 필요로 할 때만");
     // The field says so in copy, not by surfacing a secret.
     expect(input.placeholder).not.toContain("sk-");
 
@@ -804,15 +804,14 @@ describe("createQuickControls — endpoints + API keys", () => {
     act(() => qc.dispose());
   });
 
-  it("selecting 'chat_completions' persists the override and updates the summary hint", async () => {
+  it("selecting 'chat_completions' persists the override and shows on the closed select", async () => {
     const qc = buildQc({ getDefaultChatApi: () => "websocket" });
     qc.open();
 
     await pickOption(chatTypeSelect(qc), "Chat Completions · 기록을 YUI가 보냄");
     expect(endpointsSettings.get().chat_api).toBe("chat_completions");
 
-    const hint = qc.el.querySelector<HTMLElement>(".yui-chat-summary-hint")!;
-    expect(hint.textContent).toBe("Chat Completions");
+    expect(chatTypeSelect(qc).textContent).toBe("Chat Completions");
 
     act(() => qc.dispose());
   });
@@ -824,9 +823,6 @@ describe("createQuickControls — endpoints + API keys", () => {
   }
   function chatUrlInput(qc: { el: HTMLElement }): HTMLInputElement {
     return qc.el.querySelector<HTMLInputElement>("#yui-ep-chat_base_url")!;
-  }
-  function chatModelInput(qc: { el: HTMLElement }): HTMLInputElement {
-    return qc.el.querySelector<HTMLInputElement>("#yui-ep-chat_model")!;
   }
 
   it("lists the two agents and Custom in the provider-preset dropdown", async () => {
@@ -889,7 +885,6 @@ describe("createQuickControls — endpoints + API keys", () => {
     await pickOption(chatPresetSelect(qc), "OpenClaw");
 
     expect(endpointsSettings.get().chat_model).toBe("gpt-4o-mini");
-    expect(chatModelInput(qc).value).toBe("gpt-4o-mini");
 
     act(() => qc.dispose());
   });
@@ -980,19 +975,9 @@ describe("createQuickControls — endpoints + API keys", () => {
   });
 
   it.each([
-    [
-      "before the panel mounted: Set it by hand opens with the page, and entering reads",
-      true,
-      1,
-      1,
-    ],
-    [
-      "after the panel mounted: entering reads nothing, and opening Set it by hand reads",
-      false,
-      0,
-      1,
-    ],
-  ])("reads the model list for a server set by hand %s", async (_, before, onEntry, onOpen) => {
+    ["before the panel mounted", true],
+    ["after the panel mounted", false],
+  ])("reads the model list once on entry for a server set %s, with Advanced closed", async (_, before) => {
     const tick = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
     const calls: string[] = [];
     const fetchImpl: typeof globalThis.fetch = (url) => {
@@ -1011,14 +996,17 @@ describe("createQuickControls — endpoints + API keys", () => {
     fireEvent.click(qc.el.querySelector<HTMLButtonElement>("#yui-tab-connection")!);
     await tick();
     await tick();
-    expect(calls).toHaveLength(onEntry);
+    expect(calls).toEqual(["http://localhost:8080/v1/models"]);
 
+    const fold = qc.el.querySelector<HTMLDetailsElement>(
+      "#yui-panel-connection details.yui-tabadvanced__fold",
+    )!;
+    expect(fold.open).toBe(false);
     act(() => {
-      qc.el.querySelector<HTMLDetailsElement>("details.yui-conn-hand")!.open = true;
+      fold.open = true;
     });
     await tick();
-    await tick();
-    expect(calls).toEqual(Array(onOpen).fill("http://localhost:8080/v1/models"));
+    expect(calls).toHaveLength(1);
 
     act(() => qc.dispose());
   });

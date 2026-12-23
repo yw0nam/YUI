@@ -291,7 +291,7 @@ describe("session & cue copy — shape", () => {
   it("ko session strings are natural Korean (not untranslated English)", () => {
     const hangul = /[가-힣]/;
     for (const key of [
-      "session.action_sub",
+      "session.action_label",
       "session.confirm_q",
       "session.confirm_go",
       "session.confirm_cancel",

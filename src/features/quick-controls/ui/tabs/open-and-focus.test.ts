@@ -15,6 +15,8 @@ const CASES: readonly {
   tab: SettingsTab;
   target: string | null;
   opens?: string;
+  /** A chat server is set: what the user allows stands under a connection. */
+  connected?: true;
 }[] = [
   { name: "talk from the screen detail", request: { page: "talk" }, tab: "talk", target: null },
   { name: "voice from a synth failure", request: { page: "voice" }, tab: "voice", target: null },
@@ -47,13 +49,14 @@ const CASES: readonly {
     request: { page: "connection", focus: "chat_key" },
     tab: "connection",
     target: "#yui-chatkey-input",
-    opens: "details.yui-conn-hand",
+    opens: "#yui-panel-connection details.yui-tabadvanced__fold",
   },
   {
     name: "permissions from the capture detail",
     request: { page: "connection", focus: "permissions" },
     tab: "connection",
     target: ".yui-screenshot-switch",
+    connected: true,
   },
   {
     name: "general from the login question",
@@ -92,8 +95,11 @@ describe("createQuickControls — a link's tab and focus", () => {
     tab,
     target,
     opens,
+    connected,
   }) => {
-    const qc = createQuickControls(defaultQcArgs(mount));
+    const args = defaultQcArgs(mount);
+    if (connected) args.endpointsSettings.set({ chat_base_url: "http://127.0.0.1:8646" });
+    const qc = createQuickControls(args);
     qc.open();
     expect(qc.el.querySelectorAll(".yui-tabs__tab")).toHaveLength(6);
 
@@ -118,7 +124,9 @@ describe("createQuickControls — a link's tab and focus", () => {
     const qc = createQuickControls(defaultQcArgs(mount));
     qc.open();
     expect(qc.el.querySelectorAll(".yui-tabs__tab")).toHaveLength(6);
-    const hand = qc.el.querySelector<HTMLDetailsElement>("details.yui-conn-hand")!;
+    const hand = qc.el.querySelector<HTMLDetailsElement>(
+      "#yui-panel-connection details.yui-tabadvanced__fold",
+    )!;
     expect(hand.open).toBe(false);
 
     qc.open({ page: "connection", focus: "chat_key" satisfies SettingsFocus });
