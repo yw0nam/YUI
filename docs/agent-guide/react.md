@@ -48,7 +48,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 - Use one `status` value in place of boolean flags, so two flags cannot contradict each other.
 - A facade publishes what its view draws through `createDrawStore` (`src/ui/react-root/draw-store.ts`), whose `set` renders before it returns, so a caller reads the DOM at once: `src/ui/input/text-input.ts:116`.
 - Read a store with a stable snapshot through `useSyncExternalStore` directly: `src/features/quick-controls/ui/sections/key-row/key-row.tsx:41`.
-- Read a source whose read returns a fresh object on every call through `useSnapshot` (`src/ui/use-snapshot/use-snapshot.ts:9`). It keeps one value until the source notifies, so React sees no change between notifies: `src/features/quick-controls/ui/proactive/proactive-page-view.tsx:48`.
+- Read a source whose read returns a fresh object on every call through `useSnapshot` (`src/ui/use-snapshot/use-snapshot.ts:9`). It keeps one value until the source notifies, so React sees no change between notifies: `src/features/quick-controls/ui/tabs/talk/talk-tab-view.tsx:105`.
 - `useNotify` (`src/ui/use-snapshot/use-notify.ts`) re-renders a component that reads the source itself: `src/features/quick-controls/ui/preset/preset-scope.tsx` (`useNotify`).
 - Do not add a global state library.
 
