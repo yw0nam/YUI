@@ -2568,6 +2568,18 @@ describe("renderClientContext — trigger and waited phrase fixtures", () => {
       ts: FIXTURE_AT,
       payload: { control: "voice_muted", value: "muted" },
     },
+    noticed: {
+      source: "noticing",
+      event_name: "proactive.noticed",
+      ts: FIXTURE_AT,
+      payload: {
+        reason: "stuck",
+        label: "Stuck",
+        applies: "The same error comes back.",
+        moment: "settle",
+        window: { app: "Safari", title: "Error 500" },
+      },
+    },
   } satisfies Record<Tier2TriggerFamily, BusEnvelope>;
 
   const WAITED_SUFFIX = /^waited: (.+) \((\d+(?:min|h|d) ago), at (\d{2}:\d{2}) local\)$/;

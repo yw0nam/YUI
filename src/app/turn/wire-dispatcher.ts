@@ -7,7 +7,7 @@ import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recor
 import type { ContextProviders } from "../../dispatcher/backend/context-builder";
 import type { PreviousTurnSlot } from "../../dispatcher/backend/previous-turn";
 import { createAddressedChain } from "../../dispatcher/core/addressed-chain";
-import type { EventBus } from "../../dispatcher/core/event-bus";
+import type { BusEnvelope, EventBus } from "../../dispatcher/core/event-bus";
 import {
   createGuardrails as createRealGuardrails,
   type Guardrails,
@@ -72,6 +72,7 @@ export type DispatcherSources = {
     restore: RequiredSources["restoreSignals"];
   };
   schedule: { markSpoken: RequiredSources["onTurnSpoken"] };
+  noticing?: { onTurnSpoken(env: BusEnvelope, spokeText: boolean): void };
 };
 
 export function wireDispatcher(deps: {
@@ -341,7 +342,10 @@ export function wireDispatcher(deps: {
       ? () => !noticingActive(deps.noticingSettings!.get())
       : undefined,
     restoreSignals: (env) => sources?.signals.restore(env),
-    onTurnSpoken: (env) => sources?.schedule.markSpoken(env),
+    onTurnSpoken: (env) => {
+      sources?.schedule.markSpoken(env);
+      sources?.noticing?.onTurnSpoken(env, deps.turnLog.didSpeakText());
+    },
     candidates,
     onTurnAdmitted: quotedTurn.admitted,
     onTurnDropped: (env, reason) => {

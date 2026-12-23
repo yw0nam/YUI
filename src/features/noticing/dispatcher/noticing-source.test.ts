@@ -6,11 +6,7 @@
 import { describe, expect, it, type Mock, vi } from "vitest";
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import type { ActivityEntry } from "../../../io/activity/activity-client";
-import type {
-  DecisionAnswer,
-  DecisionDecideInput,
-  DecisionFailure,
-} from "../../../io/decision/decision-client";
+import type { DecisionAnswer, DecisionDecideInput } from "../../../io/decision/decision-client";
 import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
 import type { Logger } from "../../../logger";
 import type { DecisionHealth } from "../../../settings/noticing/decision-health-settings";
@@ -197,15 +193,16 @@ describe("noticing source — the decision gate", () => {
     expect(h.decide).not.toHaveBeenCalled();
 
     h.canStart = true;
-    h.recent.mockResolvedValue([
-      { ts: h.now, type: "app_change", app: "B", title: "Mail" },
-    ]);
+    h.recent.mockResolvedValue([{ ts: h.now, type: "app_change", app: "B", title: "Mail" }]);
     h.now = T0 + 30_000;
     h.emit("B", "Mail");
     await flush();
 
     expect(h.decide).toHaveBeenCalledOnce();
-    expect(h.decide.mock.calls[0]![0].state.window_now).toEqual({ app: "B", title: "Mail" });
+    expect((h.decide.mock.calls[0]![0].state as { window_now: unknown }).window_now).toEqual({
+      app: "B",
+      title: "Mail",
+    });
     expect(h.pushed).toHaveLength(1);
     expect(h.pushed[0]!.event_name).toBe("proactive.noticed");
     expect(h.pushed[0]!.payload).toMatchObject({
@@ -217,17 +214,19 @@ describe("noticing source — the decision gate", () => {
   });
 
   it("discards an answer that arrives after a hold began and asks again with the new state", async () => {
-    let release!: (answer: DecisionAnswer | DecisionFailure) => void;
+    let release!: (answer: DecisionAnswer) => void;
     let first = true;
-    const decide = vi.fn((_input: DecisionDecideInput, _signal?: AbortSignal) => {
-      if (first) {
-        first = false;
-        return new Promise<DecisionAnswer>((resolve) => {
-          release = resolve;
-        });
-      }
-      return Promise.resolve(ANSWER);
-    });
+    const decide = vi.fn(
+      (_input: DecisionDecideInput, _signal?: AbortSignal): Promise<DecisionAnswer> => {
+        if (first) {
+          first = false;
+          return new Promise<DecisionAnswer>((resolve) => {
+            release = resolve;
+          });
+        }
+        return Promise.resolve(ANSWER);
+      },
+    );
     const h = make({ decide });
     await h.source.start();
     h.emit("A", "Doc");
@@ -250,13 +249,19 @@ describe("noticing source — the decision gate", () => {
     await flush();
 
     expect(decide).toHaveBeenCalledTimes(2);
-    expect(decide.mock.calls[1]![0].state.window_now).toEqual({ app: "B", title: "Mail" });
+    expect((decide.mock.calls[1]![0].state as { window_now: unknown }).window_now).toEqual({
+      app: "B",
+      title: "Mail",
+    });
     expect(h.pushed).toHaveLength(1);
   });
 
   it.each([
     ["z_none", { choice: "z_none", probabilities: { z_none: 0.95 }, inputTokens: 10 }],
-    ["a probability under the bar", { choice: "stuck", probabilities: { stuck: 0.74 }, inputTokens: 10 }],
+    [
+      "a probability under the bar",
+      { choice: "stuck", probabilities: { stuck: 0.74 }, inputTokens: 10 },
+    ],
   ] as const)("pushes no turn for %s", async (_name, answer) => {
     const h = make({ decide: vi.fn(async () => answer as DecisionAnswer) });
     await h.source.start();
@@ -366,7 +371,10 @@ describe("noticing source — the decision gate", () => {
   it("lets two pet windows each decide once about the same moment", async () => {
     const shared = fakeListen();
     const decide = vi.fn(async () => ANSWER);
-    const sources = [make({ decide, listen: shared.listen }), make({ decide, listen: shared.listen })];
+    const sources = [
+      make({ decide, listen: shared.listen }),
+      make({ decide, listen: shared.listen }),
+    ];
     for (const h of sources) await h.source.start();
     shared.emit({
       event_name: "os_idle_tick",
@@ -595,10 +603,7 @@ describe("noticing source — health and logging", () => {
   });
 
   it("blocks a refused answer until the key changes", async () => {
-    const decide = vi
-      .fn()
-      .mockResolvedValueOnce({ kind: "refused" })
-      .mockResolvedValue(ANSWER);
+    const decide = vi.fn().mockResolvedValueOnce({ kind: "refused" }).mockResolvedValue(ANSWER);
     const h = make({ decide });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
@@ -641,10 +646,7 @@ describe("noticing source — health and logging", () => {
     ],
   ])("blocks a used-up answer until %s passes", async (_name, build) => {
     const { first, health, advance } = build(T0);
-    const decide = vi
-      .fn()
-      .mockResolvedValueOnce(first)
-      .mockResolvedValue(ANSWER);
+    const decide = vi.fn().mockResolvedValueOnce(first).mockResolvedValue(ANSWER);
     const h = make({ decide });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
@@ -666,10 +668,7 @@ describe("noticing source — health and logging", () => {
   });
 
   it("keeps asking after an unreachable answer", async () => {
-    const decide = vi
-      .fn()
-      .mockResolvedValueOnce({ kind: "unreachable" })
-      .mockResolvedValue(ANSWER);
+    const decide = vi.fn().mockResolvedValueOnce({ kind: "unreachable" }).mockResolvedValue(ANSWER);
     const h = make({ decide });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();

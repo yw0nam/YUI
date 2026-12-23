@@ -129,7 +129,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           overheard/                   # What this window has heard of the other open presets
         record/                        # The turn-record JSONL log
       http/                            # The shared HTTP helpers: the environment's fetch, the no-redirect request init, the request deadline, the model list read, and the server check
-      activity/                        # The activity record's commands for the webview: its status, and deleting from a time on
+      activity/                        # The activity record's commands for the webview: its status, configure, recent, similar and deleting from a time on
       decision/                        # The decision model client: one choice question to Google or Alibaba Cloud, its typed failure, and the Alibaba address rule
       threads/                         # The Thread store's client
       presence/                        # The user's presence for main's pet window
@@ -250,6 +250,9 @@ YUI/                                 # The repository: the app, the Rust shell, 
         ambient/                     # The Quit take: her side of the take
         wire/                        # The pet window's playful wiring: its gate, its store observers, and the menu picks it serves
         index.ts                     # The slice's entry: the gate, the reactions and the wiring that app/ and the windows import
+      noticing/                      # Noticing: the gate that asks the decision model for a speaking reason
+        dispatcher/                  # Whether noticing is active, the moment detectors, the state sent, and the source that asks and emits proactive.noticed
+        wire/                         # The source's store and decision-client wiring, main's activity_configure, and the decision fetch selection
       plugins/                       # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins
         io/                          # The yui.plugins namespace: the argument checks, the plugin tools' calls, and add and remove for agent plugins
       proactive/                     # The self-started firing sources the Proactive page configures, driven by the OS idle tick

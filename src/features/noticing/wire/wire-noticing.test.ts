@@ -1,27 +1,26 @@
 /** wire-noticing.test.ts — main's activity configure calls and the decision client's fetch selection. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ActivityEntry } from "../../../io/activity/activity-client";
-import type { ActivityClient } from "../../../io/activity/activity-client";
+import type { ActivityClient, ActivityEntry } from "../../../io/activity/activity-client";
 import type { DecisionClient } from "../../../io/decision/decision-client";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
 import type { SpeakingReasonsSettings } from "../../../settings/noticing/speaking-reasons-settings";
-import { wireNoticing, type WireNoticingDeps } from "./wire-noticing";
+import { type WireNoticingDeps, wireNoticing } from "./wire-noticing";
 
 const T0 = new Date(2026, 11, 23, 15, 30).getTime();
 const OFF = { on: false, paused: false, opened_new: false, titles_readable: true };
 
 function store<T>(initial: T) {
   let value = initial;
-  const subscribers = new Set<() => void>();
+  const subscribers = new Set<(value: T) => void>();
   return {
     get: () => value,
     set(next: T) {
       value = next;
-      for (const cb of [...subscribers]) cb();
+      for (const cb of [...subscribers]) cb(value);
     },
-    subscribe(cb: () => void) {
+    subscribe(cb: (value: T) => void) {
       subscribers.add(cb);
       return () => {
         subscribers.delete(cb);
@@ -76,7 +75,8 @@ function setup(
   const excludedApps = {
     get: excluded.get,
     includes: (app: string | null | undefined) =>
-      typeof app === "string" && excluded.get().some((name) => name.toLowerCase() === app.toLowerCase()),
+      typeof app === "string" &&
+      excluded.get().some((name) => name.toLowerCase() === app.toLowerCase()),
     subscribe: excluded.subscribe,
   };
   const activity = {
@@ -98,7 +98,10 @@ function setup(
       speakingReasonsSettings: {
         get: reasons.get,
         spend: vi.fn((id: string) => {
-          reasons.set({ ...reasons.get(), entries: reasons.get().entries.filter((r) => r.id !== id) });
+          reasons.set({
+            ...reasons.get(),
+            entries: reasons.get().entries.filter((r) => r.id !== id),
+          });
         }),
       },
       excludedAppsSettings: excludedApps,

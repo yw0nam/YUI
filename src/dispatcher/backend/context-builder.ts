@@ -255,21 +255,22 @@ function noticedOf(env: BusEnvelope): TriggerMeta["noticed"] | undefined {
   const payload = env.payload;
   if (payload === undefined) return undefined;
   const { reason, label, applies, moment, window, earlier } = payload;
+  const seen = NOTICED_MOMENTS.find((m) => m === moment);
   if (
     typeof reason !== "string" ||
     typeof label !== "string" ||
     typeof applies !== "string" ||
-    !NOTICED_MOMENTS.some((m) => m === moment)
+    !seen
   ) {
     return undefined;
   }
   const now = noticedWindowOf(window);
   if (!now) return undefined;
-  if (earlier === undefined) return { reason, label, applies, moment, window: now };
+  if (earlier === undefined) return { reason, label, applies, moment: seen, window: now };
   const past = noticedWindowOf(earlier);
   const day = (earlier as { day?: unknown }).day;
   if (!past || typeof day !== "string") return undefined;
-  return { reason, label, applies, moment, window: now, earlier: { ...past, day } };
+  return { reason, label, applies, moment: seen, window: now, earlier: { ...past, day } };
 }
 
 function uiResistedOf(env: BusEnvelope): TriggerMeta["ui_resisted"] | undefined {
