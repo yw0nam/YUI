@@ -68,7 +68,7 @@ export function createFrontmostTracker(): FrontmostTracker {
       lastKnown = state;
     },
     get: () => state,
-    lastApp: () => undefined,
+    lastApp: () => lastKnown?.app,
     isFullscreen: () => fullscreen,
     isPresenting: () => presenting,
   };

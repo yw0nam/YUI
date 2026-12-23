@@ -1,6 +1,11 @@
 /** The Character menu's items for a pet window: the top level in two columns, and each list. */
 
-import type { MenuKind, MenuState } from "../../../io/bridge/settings-bridge";
+import type {
+  MenuKind,
+  MenuRow,
+  MenuRowChoice,
+  MenuState,
+} from "../../../io/bridge/settings-bridge";
 import { isNoVoice, NO_VOICE_ID } from "../../../io/voice/voices/speaker-selection";
 import type { BasePace } from "../../../settings/active-hours/base-pace-settings";
 import {
@@ -27,13 +32,28 @@ export interface MenuItem {
   aria?: string;
   glyph: string;
   /** A divider and a status row are not buttons, and the keyboard passes them by. */
-  role: "action" | "toggle" | "choice" | "list" | "back" | "danger" | "divider" | "status";
+  role:
+    | "action"
+    | "toggle"
+    | "choice"
+    | "list"
+    | "back"
+    | "danger"
+    | "divider"
+    | "status"
+    | "choices"
+    | "question";
   /** A toggle's state, a choice that is the current one, or Rest running. */
   on?: boolean;
   /** The small second line under the label: what is chosen, what is left, or On. */
   value?: string;
   /** The label is a name the user gave, which no column widens for. */
   named?: boolean;
+  tone?: MenuRow["tone"];
+  /** What a `choices` item offers in its place. */
+  choices?: readonly MenuRowChoice[];
+  /** The choice a `question` item asks about. */
+  asks?: MenuRowChoice;
 }
 
 const PACES: Record<BasePace, { glyph: string; key: string }> = {

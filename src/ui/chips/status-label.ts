@@ -134,6 +134,9 @@ export function createStatusLabel({
   let prevFailureToken: string | TurnNotice | null = null;
   let prevInfoToken: string | TurnNotice | null = null;
   let prevPassthroughOn = false;
+  let prevTrouble: string | null = null;
+  let noticing: NoticingTellSource | null = null;
+  let unsubscribeNoticing = (): void => {};
   /** The running Focus or break by an instant only it has, so its start is told from a window opened in its middle. */
   const blockNow = (): number | undefined => {
     const state = rest?.rest();
@@ -164,7 +167,8 @@ export function createStatusLabel({
 
   function render(): void {
     const allCommandsOn = allCommandsCue.on();
-    const screenOn = screenSettings ? screenSettings.get().enabled : false;
+    const tell = noticing?.get() ?? null;
+    const screenOn = (screenSettings?.get().enabled ?? false) && !tell?.coversScreen;
     const captureOn = settings ? settings.get().enabled : false;
     const snapshot = voice.get();
     const restState = rest?.rest() ?? null;
@@ -188,6 +192,7 @@ export function createStatusLabel({
       activeFailure === null ? resolveInfo(info?.get() ?? null, () => info?.clear()) : null;
 
     const activeKeys = activeSegmentKeys({
+      noticingOn: tell !== null,
       allCommandsOn,
       screenOn,
       captureOn,
@@ -203,6 +208,7 @@ export function createStatusLabel({
     if (activeKeys.size === 0) {
       prevFailureToken = null;
       prevInfoToken = null;
+      prevTrouble = null;
       prevPassthroughOn = false;
       disclosure.clearTimers();
       draw.set({
@@ -230,6 +236,13 @@ export function createStatusLabel({
     }
     prevPassthroughOn = passthroughOn;
 
+    // The notebook's trouble opens like a failure notice, and leaves the slot to one that is open.
+    const trouble = tell?.look === "trouble" ? tell.text : null;
+    if (trouble !== null && trouble !== prevTrouble && disclosure.expanded() !== "failure") {
+      disclosure.autoReveal("noticing", readDurationMs(el, "--yui-dwell", DEFAULT_DWELL_MS));
+    }
+    prevTrouble = trouble;
+
     // Failure notices auto-reveal on arrival and fold after --yui-dwell without resetting on unrelated renders.
     const nextFailureToken = activeFailure?.token ?? null;
     if (
@@ -248,6 +261,8 @@ export function createStatusLabel({
     prevInfoToken = nextInfoToken;
 
     const { segments, wrapFailure, messaged } = buildStatusSegments({
+      noticing: tell,
+      onNoticingPress: (button) => noticing?.onPress(button),
       allCommandsOn,
       turnOffAllCommands: allCommandsCue.turnOff,
       screenOn,
@@ -267,7 +282,7 @@ export function createStatusLabel({
 
     draw.set({ segments });
 
-    el.classList.toggle("has-failure", activeFailure !== null);
+    el.classList.toggle("has-failure", activeFailure !== null || tell?.danger === true);
     el.classList.toggle("is-allow-all-only", allCommandsOn && segments.length === 1);
     if (wrapFailure) el.dataset.wrap = "true";
     else delete el.dataset.wrap;
@@ -351,6 +366,14 @@ export function createStatusLabel({
     render();
   }
 
+  function setNoticing(source: NoticingTellSource): void {
+    if (disposed) return;
+    unsubscribeNoticing();
+    noticing = source;
+    unsubscribeNoticing = source.subscribe(render);
+    render();
+  }
+
   render();
   const unsubscribeScreenSettings = screenSettings?.subscribe(render) ?? ((): void => {});
   const unsubscribeSettings = settings?.subscribe(render) ?? ((): void => {});
@@ -377,9 +400,10 @@ export function createStatusLabel({
     unsubscribeNotice();
     unsubscribeInfo();
     unsubscribeLocale();
+    unsubscribeNoticing();
     view.unmount();
     el.remove();
   }
 
-  return { el, showTool, finishTool, hideTool, setToolHidden, setNoticing() {}, dispose };
+  return { el, showTool, finishTool, hideTool, setToolHidden, setNoticing, dispose };
 }

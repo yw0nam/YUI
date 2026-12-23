@@ -98,6 +98,7 @@ export function createMenuWindowSession(deps: {
     take: (side) => send("take", side),
     putBack: () => send("putBack"),
     hover: (over) => send("hover", over),
+    row: (id) => send("row", id),
     resisted: (action) => {
       if (picksTo) deps.emit({ type: "resisted", id: picksTo.id, action });
     },

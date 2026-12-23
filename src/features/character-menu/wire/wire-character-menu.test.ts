@@ -138,7 +138,7 @@ function wired() {
       subscribeChoices: () => () => {},
       subscribeAttitude: () => () => {},
       isTauri: () => true,
-    }),
+    }).dispose,
   );
   const rightClick = () => {
     const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });

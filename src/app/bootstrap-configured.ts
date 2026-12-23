@@ -82,6 +82,7 @@ import { readRelationLines } from "../settings/relations/relation-lines";
 import { subscribeUserCloseness, userCloseness } from "../settings/relations/user-closeness";
 import type { UnifiedShown } from "../settings/unified/unified-shown";
 import { currentOs, isMacOS, isTauri } from "../tauri-env";
+import type { StatusLabel } from "../ui/chips/status-label";
 import type { TurnNoticeStore } from "../ui/chips/turn-notice";
 import { t } from "../ui/i18n";
 import type { BubbleLook } from "../ui/message/speech-bubble";
@@ -137,6 +138,8 @@ interface Phase1Handles extends TurnCorePhase1 {
   openSettings(page?: SettingsPage, focus?: SettingsFocus): void;
   /** The status label's failed-turn notice. */
   turnNotice: TurnNoticeStore;
+  /** Draws the noticing feature's notebook. */
+  statusLabel: Pick<StatusLabel, "setNoticing">;
   /** Subscribes to resets the preset's other windows announce. */
   onSessionReset(cb: (presetId: string) => void): () => void;
   /** Subscribes to the Connection page's connect for this preset. */
@@ -532,25 +535,26 @@ const realFactories: ConfiguredBootstrapFactories = {
     };
 
     core.start();
-    const { signalChips, proactiveSource, signalsSource, drainSignals } = wirePetSources({
-      mount: surfaces.chipColumn,
-      signalHistory: phase1.conversation.signalHistoryStore,
-      bus,
-      config,
-      settings,
-      dispatcher,
-      pacer,
-      hold,
-      paceFactor: phase1.activeHours.paceFactor,
-      onCharacterAddressed: phase1.onCharacterAddressed,
-      onUserTurnRouted: phase1.onUserTurnRouted,
-      core,
-      petTools,
-      stateReader,
-      threads: phase1.threads,
-      candidates: phase1.candidates,
-      register,
-    });
+    const { signalChips, noticingSource, proactiveSource, signalsSource, drainSignals } =
+      wirePetSources({
+        mount: surfaces.chipColumn,
+        signalHistory: phase1.conversation.signalHistoryStore,
+        bus,
+        config,
+        settings,
+        dispatcher,
+        pacer,
+        hold,
+        paceFactor: phase1.activeHours.paceFactor,
+        onCharacterAddressed: phase1.onCharacterAddressed,
+        onUserTurnRouted: phase1.onUserTurnRouted,
+        core,
+        petTools,
+        stateReader,
+        threads: phase1.threads,
+        candidates: phase1.candidates,
+        register,
+      });
     const things = wireThingsToDo({
       host: surfaces.popover,
       onWindowBlur: listenCurrentWindowBlur,
@@ -794,6 +798,9 @@ const realFactories: ConfiguredBootstrapFactories = {
       clearLocalAccess: () => localAccess.clearCaller(),
       playful,
       notice: phase1.turnNotice,
+      noticing: noticingSource,
+      frontApp: frontmostTracker.lastApp,
+      statusLabel: phase1.statusLabel,
     });
     register(
       wireFirstConversation({

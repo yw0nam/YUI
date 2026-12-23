@@ -73,6 +73,8 @@ export function createPetMenuOpener(deps: {
   let seq = 0;
   /** The open asked for and not yet reported closed. */
   let current: string | null = null;
+  /** Which menu the last open asked for. */
+  let menu: "character" | "rows" = "character";
   let shown = false;
   /** How many states went out, so a pick whose store already sent one sends no second. */
   let statesSent = 0;
@@ -80,15 +82,18 @@ export function createPetMenuOpener(deps: {
   let onEnd: (() => void) | null = null;
 
   const ours = (id: string): boolean => id.startsWith(`${deps.label}#`);
+  const read = (id: string): MenuState | MenuRows =>
+    menu === "rows" && deps.rows ? deps.rows.read() : ports.read(id);
   const sendState = (): void => {
     if (!current || !shown) return;
     statesSent += 1;
-    emit({ type: "state", id: current, state: ports.read(current) });
+    emit({ type: "state", id: current, state: read(current) });
   };
   const offRest = deps.subscribeRest(sendState);
   const offChoices = deps.subscribeChoices(sendState);
   const offAttitude = deps.subscribeAttitude(sendState);
   const offHold = deps.subscribeHold?.(sendState);
+  const offRows = deps.rows?.subscribe(sendState);
 
   function end(): void {
     clearTimeout(timer);
@@ -97,6 +102,7 @@ export function createPetMenuOpener(deps: {
     current = null;
     shown = false;
     deps.onClosed?.();
+    if (menu === "rows") deps.rows?.closed();
     onEnd?.();
     onEnd = null;
   }
@@ -115,11 +121,13 @@ export function createPetMenuOpener(deps: {
     });
   }
 
-  async function open(): Promise<void> {
+  async function open(asked: "character" | "rows" = "character"): Promise<void> {
     // The press that closes her menu never reopens it.
     if (current !== null) return;
     const id = `${deps.label}#${++seq}`;
     current = id;
+    menu = asked;
+    if (menu === "rows") deps.rows?.opened();
     let sent = false;
     locomotion.hold("menu", true, {
       onAbort: () => {
@@ -151,8 +159,9 @@ export function createPetMenuOpener(deps: {
       id,
       kind: deps.kind,
       name: deps.name(),
-      state: ports.read(id),
+      state: read(id),
       ...placement,
+      ...(menu === "rows" ? deps.rows?.anchor() : {}),
       hitTest: deps.hitTest(),
     });
     sent = true;
@@ -166,12 +175,12 @@ export function createPetMenuOpener(deps: {
   async function run(message: Extract<CharacterMenu, { type: "action" }>): Promise<void> {
     const before = statesSent;
     try {
+      if (message.action === "row") await deps.rows?.pick(message.value);
       // Each pick's value matches its action, as the bridge checked.
-      await (
-        ports.actions[message.action as keyof MenuActions] as (
-          value: unknown,
-        ) => void | Promise<void>
-      )(message.value);
+      else
+        await (ports.actions[message.action] as (value: unknown) => void | Promise<void>)(
+          message.value,
+        );
     } catch (err) {
       log.warn("action_failed", { action: message.action, error: String(err) });
     }
@@ -208,6 +217,7 @@ export function createPetMenuOpener(deps: {
       offChoices();
       offAttitude();
       offHold?.();
+      offRows?.();
       if (!current) return;
       emit({ type: "close", id: current });
       end();

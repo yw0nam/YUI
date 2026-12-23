@@ -3,6 +3,7 @@
 import type { SpeechAction } from "../../../io/bridge/message/message-remote";
 import { t } from "../../../ui/i18n";
 import { createWaitAfterHide } from "../../../ui/notices/wait-after-hide";
+import { NOTICING_PAGE } from "../ui/noticing-page";
 
 interface NoticingQuestionDeps {
   surfaces: {
@@ -28,7 +29,7 @@ interface NoticingQuestionDeps {
   isFree(): boolean;
   /** Her chat shows on her own bubble, not in the message window or the unified window. */
   isChatOnBubble(): boolean;
-  openSettings(page: "react"): void;
+  openSettings(page: typeof NOTICING_PAGE): void;
 }
 
 export function wireNoticingQuestion(deps: NoticingQuestionDeps): { dispose(): void } {
@@ -66,7 +67,7 @@ export function wireNoticingQuestion(deps: NoticingQuestionDeps): { dispose(): v
       {
         label: t("noticing.ask_go"),
         onClick: () => {
-          deps.openSettings("react");
+          deps.openSettings(NOTICING_PAGE);
           surfaces.hideSpeech();
         },
       },

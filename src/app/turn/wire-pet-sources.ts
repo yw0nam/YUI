@@ -63,7 +63,10 @@ export function wirePetSources(deps: {
 }): Pick<
   ReturnType<typeof wireDispatcherSources>,
   "proactiveSource" | "signalsSource" | "drainSignals"
-> & { signalChips: ReturnType<typeof wireSignalChips> } {
+> & {
+  signalChips: ReturnType<typeof wireSignalChips>;
+  noticingSource: ReturnType<typeof wireNoticing>["source"];
+} {
   const { settings, register } = deps;
   const signalChips = wireSignalChips({
     mount: deps.mount,
@@ -146,5 +149,5 @@ export function wirePetSources(deps: {
   register(screenSource.stop);
   register(addressedSource.stop);
   register(routedUserSource.stop);
-  return { signalChips, proactiveSource, signalsSource, drainSignals };
+  return { signalChips, noticingSource, proactiveSource, signalsSource, drainSignals };
 }

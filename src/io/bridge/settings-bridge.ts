@@ -374,6 +374,35 @@ function menuState(v: unknown): MenuState | undefined {
   } as MenuState;
 }
 
+const isMenuRowChoice = (v: unknown): boolean => {
+  const { id, label, question, note, confirm } = (v ?? {}) as Record<string, unknown>;
+  return isNonEmptyString(id) && [label, question, note, confirm].every(isString);
+};
+
+const isMenuRow = (v: unknown): boolean => {
+  const { id, icon, label, value, tone, closes, choices } = (v ?? {}) as Record<string, unknown>;
+  return (
+    isNonEmptyString(id) &&
+    [icon, label].every(isString) &&
+    isOptional(value, isString) &&
+    isOptional(tone, (t) => t === "trouble" || t === "failed") &&
+    isOptional(closes, (c) => c === true) &&
+    isOptional(choices, (c) => Array.isArray(c) && c.every(isMenuRowChoice))
+  );
+};
+
+function menuRows(v: unknown): MenuRows | undefined {
+  const { label, status, rows, announcement } = (v ?? {}) as Record<string, unknown>;
+  if (!isString(label) || !isString(announcement) || !isOptional(status, isString))
+    return undefined;
+  if (!Array.isArray(rows) || !rows.every(isMenuRow)) return undefined;
+  return { label, ...(status === undefined ? {} : { status }), rows, announcement } as MenuRows;
+}
+
+/** A menu's content: her Character menu's state, or a menu of rows. */
+const menuContent = (v: unknown): MenuState | MenuRows | undefined =>
+  Array.isArray((v as { rows?: unknown } | null)?.rows) ? menuRows(v) : menuState(v);
+
 function hitTestKnobs(v: unknown): HitTestKnobs | undefined {
   const k = (v ?? {}) as Record<string, unknown>;
   const { hysteresis_margin_px, poll_interval_ms, debounce_samples, alpha_threshold } = k;
@@ -408,7 +437,7 @@ const MENU_ACTION_VALUES: Record<CharacterMenuAction["action"], (v: unknown) => 
   take: (v) => v === "left" || v === "right",
   putBack: (v) => v === undefined,
   hover: (v) => v === "slot" || v === "held" || v === null,
-  row: () => false,
+  row: isNonEmptyString,
 };
 
 /** The message rebuilt from its fields, or undefined when one is outside the contract. */
@@ -419,7 +448,7 @@ function characterMenu(v: unknown): CharacterMenu | undefined {
   switch (m.type) {
     case "open": {
       const { kind, name, head, nameTop } = m;
-      const state = menuState(m.state);
+      const state = menuContent(m.state);
       const frame = screenRect(m.frame);
       const workArea = screenRect(m.workArea);
       const hitTest = hitTestKnobs(m.hitTest);
@@ -442,7 +471,7 @@ function characterMenu(v: unknown): CharacterMenu | undefined {
       };
     }
     case "state": {
-      const state = menuState(m.state);
+      const state = menuContent(m.state);
       return state ? { type: "state", id, state } : undefined;
     }
     case "close":

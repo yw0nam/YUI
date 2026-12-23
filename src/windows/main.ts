@@ -367,6 +367,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       stage,
       openSettings,
       turnNotice,
+      statusLabel,
       onSessionReset: windowBridge.onSessionReset,
       onFirstConversationConnected: windowBridge.onFirstConversationConnected,
       onFirstConversationReplay: windowBridge.onFirstConversationReplay,

@@ -2,9 +2,14 @@
 
 import type { ActivityClient } from "../../../io/activity/activity-client";
 import type { MenuRows } from "../../../io/bridge/settings-bridge";
+import { createLogger } from "../../../logger";
 import type { SettingsPage } from "../../../settings/panels/settings-pages";
 import type { SettingsStores } from "../../../settings/settings-stores";
 import type { NoticingTellSource } from "../../../ui/chips/noticing-tell";
+import { t } from "../../../ui/i18n";
+import { NOTICING_PAGE } from "../ui/noticing-page";
+import { type ForgetSpan, forgetText, type SignMenuInput, signMenu } from "../ui/sign-menu";
+import { readTrouble, type Trouble } from "../ui/trouble";
 
 export interface NoticingSignDeps {
   settings: Pick<
@@ -37,16 +42,178 @@ export interface NoticingSign {
   tell(openMenu: () => void): NoticingTellSource;
 }
 
-export function createNoticingSign(_deps: NoticingSignDeps): NoticingSign {
+const HOUR_MS = 3_600_000;
+/** The longest delay a timer takes. */
+const MAX_TIMER_MS = 2 ** 31 - 1;
+/** The page the settings group links for the same plan. */
+const ALIBABA_URL = "https://www.alibabacloud.com/help/en/model-studio/get-api-key";
+
+const log = createLogger("noticing-sign");
+
+export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
+  const { activity, register } = deps;
+  const { noticingSettings, decisionHealthSettings, excludedAppsSettings } = deps.settings;
+  const listeners = new Set<() => void>();
+  let titlesReadable = true;
+  let menuOpen = false;
+  let anchor = { head: 0, chest: { x: 0, y: 0 } };
+  let app: string | undefined;
+  let forget: SignMenuInput["forget"] = "idle";
+  let announcement = "";
+  let quotaTimer: ReturnType<typeof setTimeout> | undefined;
+  let disposed = false;
+
+  const changed = (): void => {
+    for (const cb of listeners) cb();
+  };
+  const subscribe = (cb: () => void): (() => void) => {
+    listeners.add(cb);
+    return () => listeners.delete(cb);
+  };
+
+  const trouble = (): Trouble | null =>
+    readTrouble({
+      settings: noticingSettings.get(),
+      health: decisionHealthSettings.get(),
+      titlesReadable,
+      now: Date.now(),
+    });
+
+  /** The permission has no event of its own, so each change and each open asks again. */
+  async function readTitles(): Promise<void> {
+    if (!noticingSettings.get().enabled) return;
+    const { titles_readable } = await activity.status();
+    if (disposed || titles_readable === titlesReadable) return;
+    titlesReadable = titles_readable;
+    changed();
+  }
+
+  /** A used-up day ends by the clock, with no store change to redraw on. */
+  function awaitQuota(): void {
+    clearTimeout(quotaTimer);
+    const { kind, resetsAt } = decisionHealthSettings.get();
+    if (kind !== "used_up" || resetsAt === undefined) return;
+    const left = Date.parse(resetsAt) - Date.now();
+    if (left > 0) quotaTimer = setTimeout(changed, Math.min(left, MAX_TIMER_MS));
+  }
+
+  async function remove(span: ForgetSpan): Promise<void> {
+    if (forget === "deleting") return;
+    forget = "deleting";
+    announcement = "";
+    changed();
+    try {
+      await (span === "hour" ? activity.deleteSince(Date.now() - HOUR_MS) : activity.deleteAll());
+      forget = span;
+    } catch {
+      // The error may name a file; the span alone is logged.
+      log.warn("delete_incomplete", { span });
+      forget = "failed";
+    }
+    announcement = forgetText(forget) ?? "";
+    changed();
+  }
+
+  function fix(): void {
+    const { kind } = trouble() ?? {};
+    if (kind === "titles") deps.openScreenSettings?.();
+    else if (kind === "used_up" && noticingSettings.get().provider === "alibaba")
+      deps.openUrl(ALIBABA_URL).catch((err) => log.warn("open_url_failed", { error: String(err) }));
+    else deps.openSettings(NOTICING_PAGE);
+  }
+
+  function togglePause(): void {
+    const paused = !noticingSettings.get().paused;
+    announcement = t(paused ? "noticing.sign_paused" : "noticing.sign_on");
+    noticingSettings.setPaused(paused);
+  }
+
+  function toggleApp(): void {
+    if (app === undefined) return;
+    const out = excludedAppsSettings.includes(app);
+    announcement = t(out ? "noticing.app_included" : "noticing.app_excluded", { app });
+    if (out) excludedAppsSettings.remove(app);
+    else excludedAppsSettings.add(app);
+    // A full list takes no more apps.
+    if (excludedAppsSettings.includes(app) === out) announcement = "";
+  }
+
+  const offs = [
+    noticingSettings.subscribe(() => {
+      changed();
+      void readTitles();
+    }),
+    decisionHealthSettings.subscribe(() => {
+      awaitQuota();
+      changed();
+    }),
+    excludedAppsSettings.subscribe(changed),
+  ];
+  awaitQuota();
+  void readTitles();
+  register(() => {
+    disposed = true;
+    clearTimeout(quotaTimer);
+    for (const off of offs) off();
+    listeners.clear();
+  });
+
   return {
     menu: {
-      read: () => ({ label: "", rows: [], announcement: "" }),
-      pick() {},
-      subscribe: () => () => {},
-      anchor: () => ({ head: 0, chest: { x: 0, y: 0 } }),
-      opened() {},
-      closed() {},
+      read: () =>
+        signMenu({
+          paused: noticingSettings.get().paused,
+          trouble: trouble(),
+          forget,
+          app:
+            app === undefined ? null : { name: app, excluded: excludedAppsSettings.includes(app) },
+          announcement,
+        }),
+      pick(id) {
+        if (id === "hour" || id === "all") return remove(id);
+        if (id === "pause") togglePause();
+        if (id === "app") toggleApp();
+        if (id === "fix") fix();
+        if (id === "settings") deps.openSettings(NOTICING_PAGE);
+      },
+      subscribe,
+      anchor: () => anchor,
+      opened() {
+        menuOpen = true;
+        app = deps.frontApp();
+        changed();
+        void readTitles();
+      },
+      closed() {
+        menuOpen = false;
+        announcement = "";
+        // A delete still running tells its end at the next open.
+        if (forget !== "deleting") forget = "idle";
+        changed();
+      },
     },
-    tell: () => ({ get: () => null, subscribe: () => () => {}, onPress() {} }),
+    tell: (openMenu) => ({
+      get() {
+        const settings = noticingSettings.get();
+        if (!settings.enabled) return null;
+        const wrong = trouble();
+        const shown = wrong && !wrong.passing ? wrong : null;
+        const look = settings.paused ? "paused" : shown ? "trouble" : "on";
+        return {
+          look,
+          text: shown?.text ?? t(settings.paused ? "noticing.sign_paused" : "noticing.sign_on"),
+          danger: shown?.danger ?? false,
+          ...(shown ? { action: { label: shown.fix, onClick: fix } } : {}),
+          menuOpen,
+          coversScreen: deps.takesOver(),
+        };
+      },
+      subscribe,
+      onPress(button) {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        anchor = { head: y, chest: { x: x + width / 2, y: y + height / 2 } };
+        openMenu();
+      },
+    }),
   };
 }

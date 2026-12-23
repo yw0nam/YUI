@@ -6,6 +6,7 @@ import { isRunning, type RestState } from "../../settings/rest/rest-choices";
 import { clockOf, minutesLeft } from "../../settings/rest/rest-end";
 import type { FocusBreak } from "../../settings/rest/rest-settings";
 import { t } from "../i18n";
+import type { NoticingTell } from "./noticing-tell";
 import type { StatusSegmentKey } from "./status-disclosure";
 import type { StatusSegmentDraw, ToolMark } from "./status-label-view";
 import type { TurnNotice } from "./turn-notice";
@@ -29,6 +30,9 @@ export interface FailureInputs {
 }
 
 export interface StatusSegmentsInput {
+  /** The noticing feature's notebook; null while it is off. */
+  noticing: NoticingTell | null;
+  onNoticingPress: (button: HTMLElement) => void;
   allCommandsOn: boolean;
   turnOffAllCommands: () => void;
   screenOn: boolean;
@@ -148,6 +152,7 @@ export function resolveInfo(notice: TurnNotice | null, clear: () => void): Activ
 
 /** Returns the set of active segment keys for disclosure pruning. */
 export function activeSegmentKeys(state: {
+  noticingOn: boolean;
   allCommandsOn: boolean;
   screenOn: boolean;
   captureOn: boolean;
@@ -159,6 +164,7 @@ export function activeSegmentKeys(state: {
   hasInfo: boolean;
 }): Set<StatusSegmentKey> {
   const keys = new Set<StatusSegmentKey>();
+  if (state.noticingOn) keys.add("noticing");
   if (state.allCommandsOn) keys.add("allCommands");
   if (state.screenOn) keys.add("screen");
   if (state.captureOn) keys.add("capture");
@@ -173,6 +179,8 @@ export function activeSegmentKeys(state: {
 
 /** Maps active status tells and the expanded segment key to view draw payloads. */
 export function buildStatusSegments({
+  noticing,
+  onNoticingPress,
   allCommandsOn,
   turnOffAllCommands,
   screenOn,
@@ -219,6 +227,20 @@ export function buildStatusSegments({
         label: t("screen.action_open_page"),
         onClick: () => onOpenSettings("react"),
       },
+    });
+  }
+  if (noticing !== null) {
+    segments.push({
+      key: "noticing",
+      // A trouble's words are its detail, so the live region does not read them twice.
+      ariaLabel: noticing.look === "trouble" ? t("noticing.sign_trouble") : noticing.text,
+      detail: noticing.text,
+      expanded: expanded === "noticing" && !noticing.menuOpen,
+      tabIndex: 0,
+      look: noticing.look,
+      menuOpen: noticing.menuOpen,
+      onIconClick: onNoticingPress,
+      action: noticing.action,
     });
   }
   if (captureOn) {
@@ -307,6 +329,7 @@ export function buildStatusSegments({
   }
 
   const wrapFailure =
+    (expanded === "noticing" && noticing?.look === "trouble" && !noticing.menuOpen) ||
     (expanded === "failure" && activeFailure !== null) ||
     (expanded === "info" && activeInfo !== null);
   const messaged =
