@@ -10,7 +10,7 @@ import { Icon } from "../../../../ui/glyph/icon/icon";
 import { KeyRow, type KeyRowCommit } from "../sections/key-row/key-row";
 import { StoreSwitchRow, type SwitchRowStore } from "../switches/store-switch-row";
 import { openAndFocus } from "../tabs/open-and-focus";
-import { BubbleDisplayRadio } from "./bubble-display/bubble-display-radio";
+import { BubbleDisplayRadio } from "../motion/bubble/bubble-display-radio";
 import { ReadingsSection } from "./readings/readings-section";
 import { SilenceSlider } from "./silence/silence-slider";
 import { SttSection, type SttServerDeps, type SttServerHandle } from "./stt-server/stt-section";
