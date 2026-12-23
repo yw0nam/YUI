@@ -5,11 +5,11 @@ import { type FocusEvent, type KeyboardEvent, useSyncExternalStore } from "react
 import type { ThingsAvailability } from "../../../io/bridge/message/things";
 import type { FocusChoice } from "../../../settings/rest/rest-choices";
 import { Glyph } from "../../../ui/glyph/glyph";
-import { ICON_ATTRS } from "../../../ui/glyph/glyph-markup";
+import { BACK_PATHS, ICON_ATTRS } from "../../../ui/glyph/glyph-markup";
 import { Icon } from "../../../ui/glyph/icon/icon";
 import { type Locale, t } from "../../../ui/i18n";
 import type { DrawStore } from "../../../ui/react-root/draw-store";
-import { BACK_PATHS, THINGS_GLYPHS } from "./glyphs";
+import { THINGS_GLYPHS } from "./glyphs";
 import {
   availabilityBannerKey,
   FOCUS_LENGTHS,

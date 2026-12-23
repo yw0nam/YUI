@@ -1,8 +1,11 @@
 /** The Character menu's glyphs by item glyph id: sticker icons for things and plain line glyphs for operations. */
 
 import {
+  BACK_PATHS,
   BOLD_ICON_ATTRS,
   CHECK_PATHS,
+  CHEVRON_PATHS,
+  DOTS_PATHS,
   FILL_ICON_ATTRS,
   GLYPH_ATTRS,
   ICON_ATTRS,
@@ -42,12 +45,8 @@ export const GLYPHS: Partial<Record<string, MenuGlyph>> = {
     attrs: FILL_ICON_ATTRS,
     paths: '<rect x="6" y="6" width="12" height="12" rx="2.5"/>',
   },
-  more: {
-    attrs: FILL_ICON_ATTRS,
-    paths:
-      '<circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>',
-  },
-  back: { attrs: ICON_ATTRS, paths: '<path d="M14.5 6.5 9 12l5.5 5.5"/>' },
+  more: { attrs: FILL_ICON_ATTRS, paths: DOTS_PATHS },
+  back: { attrs: ICON_ATTRS, paths: BACK_PATHS },
   out: {
     attrs: ICON_ATTRS,
     paths: '<path d="M13.5 5H19v5.5"/><path d="m19 5-8 8"/><path d="M17 13.5V19H5V7h5.5"/>',
@@ -57,7 +56,7 @@ export const GLYPHS: Partial<Record<string, MenuGlyph>> = {
 /** The trailing chevron on a pill that opens a list. */
 export const CHEVRON: PlainGlyph = {
   attrs: { className: "yui-cmenu__chev", ...BOLD_ICON_ATTRS },
-  paths: '<path d="M9.5 6.5 15 12l-5.5 5.5"/>',
+  paths: CHEVRON_PATHS,
 };
 
 /** The check on the picked choice. */
