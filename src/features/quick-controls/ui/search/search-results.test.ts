@@ -69,6 +69,25 @@ it("ends the search on a press of the tab that is already selected", () => {
   qc.dispose();
 });
 
+it("ends the search on an open without a page, leaving no match in a closed fold", () => {
+  const { qc, input, search } = build();
+  act(() => qc.open({ page: "talk" }));
+  search("Address");
+  const fold = qc.el.querySelector<HTMLDetailsElement>(
+    "#yui-panel-connection details.yui-tabadvanced__fold",
+  )!;
+  expect(fold.open).toBe(true);
+  expect(qc.el.querySelector("#yui-panel-connection .is-match")).not.toBeNull();
+
+  act(() => qc.open());
+
+  expect(input.value).toBe("");
+  expect(fold.open).toBe(false);
+  expect(qc.el.querySelector(".is-match")).toBeNull();
+  expect(qc.el.querySelector("[data-search-hidden]")).toBeNull();
+  qc.dispose();
+});
+
 it("opens on the Character tab when a card import left a notice there", () => {
   sessionStorage.setItem("yui.card-import-notice", "voice");
   const { qc, panel } = build();

@@ -24,6 +24,15 @@ afterEach(() => {
 const REFUSED = "The server refused the key";
 
 async function open(o: { tts?: ServerCheck; stt?: ServerCheck; speak?: boolean; mic?: boolean }) {
+  return openWith({ tts: async () => o.tts ?? { kind: "ok" }, stt: async () => o.stt ?? { kind: "ok" }, speak: o.speak, mic: o.mic });
+}
+
+async function openWith(o: {
+  tts: () => Promise<ServerCheck | null>;
+  stt: () => Promise<ServerCheck | null>;
+  speak?: boolean;
+  mic?: boolean;
+}) {
   const mount = document.body.appendChild(document.createElement("div"));
   const args = defaultQcArgs(mount);
   const endpointsSettings = createEndpointsSettings();
@@ -41,8 +50,8 @@ async function open(o: { tts?: ServerCheck; stt?: ServerCheck; speak?: boolean; 
       tts_base_url: "http://tts.test/v1",
       tts_provider: "openai",
     }),
-    checkTtsServer: async () => o.tts ?? { kind: "ok" },
-    checkSttServer: async () => o.stt ?? { kind: "ok" },
+    checkTtsServer: o.tts,
+    checkSttServer: o.stt,
   });
   await act(async () => qc.open({ page: "voice" }));
   const panel = qc.el.querySelector<HTMLElement>("#yui-panel-voice")!;
@@ -55,6 +64,8 @@ async function open(o: { tts?: ServerCheck; stt?: ServerCheck; speak?: boolean; 
     panel.querySelector(`${row} .yui-disclosure-row__value`)?.textContent ?? "";
   return { qc, panel, seen, value };
 }
+
+const settle = () => act(async () => new Promise<void>((r) => setTimeout(r, 0)));
 
 it("says beside Speak replies aloud that the voice server refused the key", async () => {
   const { qc, seen, value, panel } = await open({ tts: { kind: "refused" } });
@@ -93,4 +104,61 @@ it("says beside Listen on the mic that the speech recognition server is out of r
   const on = await open({ stt: { kind: "unreachable" }, mic: true });
   expect(on.seen()).toEqual([expect.stringContaining("stt.test")]);
   on.qc.dispose();
+});
+
+it("keeps the line mounted and hidden before a failure, so its live region reads the failure out", async () => {
+  const pending: ((r: ServerCheck | null) => void)[] = [];
+  const { qc, panel } = await openWith({
+    tts: () => new Promise<ServerCheck | null>((resolve) => pending.push(resolve)),
+    stt: async () => ({ kind: "ok" }),
+  });
+  const line = panel.querySelector(".yui-tts-switch")!.closest(".yui-row")!
+    .nextElementSibling as HTMLElement;
+  expect(line.classList.contains("yui-chat-status")).toBe(true);
+  expect(line.hidden).toBe(true);
+
+  act(() => pending[0]?.({ kind: "refused" }));
+  await settle();
+
+  expect(line.hidden).toBe(false);
+  expect(line.textContent).toContain(REFUSED);
+  qc.dispose();
+});
+
+it("keeps the failed line and its Reconnect button while the check runs again", async () => {
+  const pending: ((r: ServerCheck | null) => void)[] = [];
+  let calls = 0;
+  const { qc, panel } = await openWith({
+    tts: () => {
+      calls += 1;
+      return calls === 1
+        ? Promise.resolve({ kind: "unreachable" })
+        : new Promise<ServerCheck | null>((resolve) => pending.push(resolve));
+    },
+    stt: async () => ({ kind: "ok" }),
+  });
+  await settle();
+  await settle();
+  const line = panel.querySelector(".yui-tts-switch")!.closest(".yui-row")!
+    .nextElementSibling as HTMLElement;
+  expect(line.classList.contains("yui-chat-status")).toBe(true);
+  expect(line.hidden).toBe(false);
+  const action = line.querySelector<HTMLButtonElement>(".yui-chat-status__action")!;
+  expect(action.textContent).toBe("Reconnect");
+
+  act(() => {
+    action.focus();
+    action.click();
+  });
+
+  expect(line.isConnected).toBe(true);
+  expect(line.hidden).toBe(false);
+  expect(line.contains(action)).toBe(true);
+  expect(document.activeElement).toBe(action);
+
+  act(() => pending[0]?.({ kind: "ok" }));
+  await settle();
+  await settle();
+  expect(line.hidden).toBe(true);
+  qc.dispose();
 });

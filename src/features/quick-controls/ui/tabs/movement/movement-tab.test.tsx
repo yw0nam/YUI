@@ -348,6 +348,22 @@ describe("createQuickControls — Movement tab", () => {
     expect(await openHelp("Don't disturb")).toContain("30fps");
   });
 
+  it("names presentations in the When alone help only where that row shows", async () => {
+    const { panel } = buildMovement({ windows: false });
+    const help = panel.querySelector<HTMLButtonElement>('[aria-label="About When alone"]');
+    expect(help).not.toBeNull();
+    if (help) {
+      fireEvent.click(help);
+      await settle();
+    }
+    const text = normalize(document.querySelector<HTMLElement>(".yui-toggletip__text")?.textContent);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    await settle();
+
+    expect(text).toContain("react when you change her controls");
+    expect(text).not.toContain("presentation mode");
+  });
+
   it("opens the closed Advanced and Playful row from search and from a focus link", () => {
     const { panel, advanced, qc } = buildMovement();
     const input = qc.el.querySelector<HTMLInputElement>(".yui-search__input")!;
