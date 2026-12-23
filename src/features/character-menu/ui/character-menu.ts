@@ -9,7 +9,6 @@ import { createLogger } from "../../../logger";
 import type { BasePace } from "../../../settings/active-hours/base-pace-settings";
 import { isFocusChoice, type RestChoice } from "../../../settings/rest/rest-choices";
 import { t } from "../../../ui/i18n";
-import { isImeComposing } from "../../../ui/ime/is-ime-composing";
 import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
 import { createMenuHold } from "./hold";
 import { capped, type ListId, listItems, type MenuItem, restSamples, topItems } from "./items";
@@ -376,8 +375,7 @@ export function createCharacterMenu(deps: {
   }
 
   function onKeydown(e: KeyboardEvent): void {
-    // A key of a text composition belongs to the input method.
-    if (phase !== "open" || isImeComposing(e)) return;
+    if (phase !== "open") return;
     // Holding Enter or Space must not repeat a pick past the resist guard.
     if (e.repeat && isActivateKey(e.key)) {
       e.preventDefault();
