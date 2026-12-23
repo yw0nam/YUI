@@ -1,6 +1,7 @@
 /** One reason: the cue row's line with her mark, and the editor while it is open. */
 
 import { clsx } from "clsx";
+import { useRef } from "react";
 import type {
   SpeakingReason,
   SpeakingReasonPatch,
@@ -44,13 +45,30 @@ export function ReasonRow({ reason, open, fresh, store, onToggle, onRemove }: Re
   const name = reason.label.trim() || t("speaking_reasons.new");
   const lean =
     reason.readiness === "normal" ? "" : `, ${t(`speaking_reasons.readiness_${reason.readiness}`)}`;
+  // An edit that empties an on reason turns it back on when complete; a switch-off stays off.
+  const resume = useRef(false);
+  const switchedOff = useRef(false);
 
-  // A reason cannot be on without a name and a situation, so the edit that empties one turns it off.
   function edit(patch: SpeakingReasonPatch): void {
     const was = isComplete(reason);
     const is = isComplete({ ...reason, ...patch });
-    const enabled = !is ? false : was ? reason.enabled : fresh;
+    let enabled: boolean;
+    if (!is) {
+      if (reason.enabled) resume.current = true;
+      enabled = false;
+    } else if (was) {
+      enabled = reason.enabled;
+    } else {
+      enabled = !switchedOff.current && (fresh || resume.current);
+      resume.current = false;
+    }
     store.updateReason(reason.id, { ...patch, enabled });
+  }
+
+  function setEnabled(enabled: boolean): void {
+    switchedOff.current = !enabled;
+    resume.current = false;
+    store.updateReason(reason.id, { enabled });
   }
 
   return (
@@ -81,7 +99,7 @@ export function ReasonRow({ reason, open, fresh, store, onToggle, onRemove }: Re
         enabled={reason.enabled}
         switchLabel={name}
         switchDisabled={!isComplete(reason)}
-        onEnabledChange={(enabled) => store.updateReason(reason.id, { enabled })}
+        onEnabledChange={setEnabled}
         deleteLabel={t("speaking_reasons.delete_aria", { name })}
         deleteQuestion={t("speaking_reasons.delete_question")}
         onDelete={onRemove}
