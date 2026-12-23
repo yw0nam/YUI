@@ -141,7 +141,7 @@ it("toggles multiple picks with checks, a count and danger feedback", () => {
     follows(multiple, group),
     follows(group, w.field()!),
     follows(w.field()!, enterHint),
-    follows(send, enterHint),
+    follows(enterHint, send),
   ]).toEqual([true, true, true, true, true]);
   expect([send.textContent, send.disabled]).toEqual(["Send", true]);
   w.pick(1);

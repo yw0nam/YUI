@@ -1,25 +1,35 @@
 # Local access request card
-The card in the Ask window (`features/ask/ui/local-access-request/local-access-request-card.css`) on which the user answers a character's folder access request (`folder_read`, `folder_write`) or `yui_exec` command request (`exec`). It shares the Settings request card's layout, body rhythm, note field and button styles, and adds no selected state or checkbox. The window's opaque cloud outline is its chrome; the card draws no edge, plate or shadow of its own.
+The card in the Ask window (`features/ask/ui/local-access-request/local-access-request-card.css`) on which the user answers a character's folder access request (`folder_read`, `folder_write`) or `yui_exec` command request (`exec`). The window's letter card is its chrome, and it takes the fact box, the risk line and the answers of [`ask-window.md`](ask-window.md). It shares the Settings request card's note field, and adds no selected state or checkbox.
 
 ## Folder access (`folder_read` and `folder_write`)
 
 Its head title is "{name} wants to read files" for `folder_read` and "{name} wants to edit files" for `folder_write`, the name through `oneLine`, so a hostile preset name stays on one line. The section's `aria-label` is "Folder access request waiting for your answer".
 
-The body puts the folder path in `.yui-local-card__box`: the body size at weight 500, wrapped anywhere, on `--yui-field` with a Hairline edge and the row radius. A target path under the folder shows only its relative suffix in the box at the sub size in Text dim (else the full path; omitted when equal). The scope line reads "Read files in this folder and its subfolders for this session" for `folder_read` and "Read and edit files in this folder and its subfolders for this session" for `folder_write`, in the body size at weight 500. An optional `why` follows in Text dim, quoted in curly quotes, and the footer in Text mute reads "Take back any time in Settings › Permissions."
+The fact box holds the folder path at weight 600, wrapped anywhere. A target path under the folder shows only its relative suffix under it at the sub size in Text dim (else the full path; omitted when equal). The scope is the risk line: "Read files in this folder and its subfolders for this session" for `folder_read` and "Read and edit files in this folder and its subfolders for this session" for `folder_write`. An optional `why` follows in Text dim, quoted in curly quotes, then the note field.
 
-"Add a note" opens the shared field, capped at 200 code points and four lines. Enter sends Deny, Shift+Enter breaks the line, and Enter during IME composition sends nothing. The hint names Deny. Deny is a soft `Button`; Allow is an outline one. Focus shows the 2px Accent outline of `Button`. A typed note rides whichever button sends.
+The answers are Deny (soft) and Allow (outline). Under them stand `Add a note` and "Take back any time in Settings › Permissions." in Text dim.
+
+"Add a note" opens the shared field, capped at 200 code points and four lines. Enter sends Deny, Shift+Enter breaks the line, and Enter during IME composition sends nothing. The hint names Deny. A typed note rides whichever button sends.
 
 ## Command request (`exec`)
 
 Its head title is "{name} wants to run a command" through `oneLine`, and the Ask window places initial keyboard focus on that active head title (`tabIndex={-1}`, never on an approve button) when an `exec` frame becomes current. The section's `aria-label` is "Command request waiting for your answer".
 
-The body box (`.yui-local-card__box`) switches to `overflow-wrap: break-word` so commands wrap at spaces first and only break inside an overlong token. It renders `frame.command` in `.yui-local-card__command` (`--yui-font-mono` at the sub size, `white-space: pre-wrap`, `overflow-wrap: break-word`), followed by "in {folder}" in `.yui-local-card__cwd` in UI sans above a Hairline divider. Below the box sits the risk line ("This command runs with your account's permissions. It can change files outside this folder and use the network.") in `.yui-settings-card__change`, then the optional `why` line. No Settings footer appears on the card.
+The folder the command starts in, "in {folder}", stands on its own line at weight 600 behind the `folder` icon. The command follows in the fact box, in `--yui-font-mono` at the sub size with `white-space: pre-wrap`; it wraps at spaces first and breaks only inside an overlong token. Then come the risk line ("This command runs with your account's permissions. It can change or delete files outside this folder and use the network."), the optional `why`, and the note field.
 
 "Add a note" opens the same note field, with its hint always visible while open: "Sent only with Deny. Enter sends Deny, Shift+Enter starts a new line". The note travels only with Deny (`denied` or `denied: <note>`), never with Run once or session allow.
 
-Actions keep least-privilege hierarchy in three rows inside `.yui-settings-card__actions` (`flex-wrap: wrap`). Row 1 holds `Add a note` (a link `Button`), `Deny` (soft, sends `"deny"` with optional note) and `Run once` (outline `.yui-settings-card__allow`, sends `"once"` with no note). Row 2 holds the full-width outline session button (`Allow this command here for this session`, `white-space: normal` on this button alone, sends `"allow"` with no note), described by the Text-mute `.yui-local-card__scope-note` directly underneath ("Runs again without asking, only this exact command in this folder, until you quit YUI."). Row 3 holds a link `Button` in Text dim on a Danger-soft underline (`Allow every command until I quit…`) that never appears on folder cards. Each answer runs once behind the busy guard.
+The answers keep the least privilege first:
 
-Clicking Row 3 swaps the card in place (140 ms opacity fade via `yui-check-fade`, instant under reduced motion) to an `alertdialog` warning step while the head keeps the live countdown and Later. The warning shows the heading "Allow all commands for {name}?", the account-permissions risk paragraph, the scope paragraph (file tools still ask; turn off from the status label or Settings › Permissions), an "Also runs now" list of this character's other waiting `exec` frames in the Ask window (hidden when empty), a soft `Cancel` `Button` (initial focus), and a danger `Button`, `Allow until I quit YUI`. Cancel and Escape return to the command card with focus back on the Row 3 link without calling Later; while the `allow_all` confirm is in flight both buttons disable (re-enabling on rejection) and Escape does nothing.
+1. `Deny` (soft, sends `"deny"` with the optional note) and `Run once` (outline, sends `"once"` with no note).
+2. `Allow this command here for this session` (a text button, sends `"allow"` with no note), described by the Text-dim line under it: "Runs again without asking, only this exact command in this folder, until you quit YUI."
+3. `Add a note` at the left, and `Allow every command until I quit…` at the right with a Danger-soft underline. The second never appears on folder cards.
+
+Each answer runs once behind the busy guard.
+
+`Allow every command until I quit…` swaps the card in place (140 ms opacity fade via `yui-check-fade`, instant under reduced motion) to an `alertdialog` warning step. The head takes the `warn` icon and the title "Allow all commands for {name}?", which also names the dialog, and keeps the live countdown and Later. The window holds which cards show their warning, since its head and the card both draw it.
+
+The warning shows the account-permissions risk line and the scope paragraph (file tools still ask; turn off from the status label or Settings › Permissions). "Also runs now" lists this character's other waiting `exec` frames in the Ask window, each folder line above its command, and is absent when there is none. The answers are a soft `Cancel` (initial focus) and a danger `Allow until I quit YUI`. Cancel and Escape return to the command card with focus back on the link that opened the warning, without calling Later; while the `allow_all` confirm is in flight both buttons disable (re-enabling on rejection) and Escape does nothing.
 
 ## Lifecycle and frame
 

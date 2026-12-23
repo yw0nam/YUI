@@ -1441,7 +1441,7 @@ const en: Record<string, string> = {
   "local_access.ask.scope_write":
     "Read and edit files in this folder and its subfolders for this session",
   "local_access.ask.risk_exec":
-    "This command runs with your account's permissions. It can change files outside this folder and use the network.",
+    "This command runs with your account's permissions. It can change or delete files outside this folder and use the network.",
   "local_access.ask.run_once": "Run once",
   "local_access.ask.allow_session": "Allow this command here for this session",
   "local_access.ask.allow_session_note":
