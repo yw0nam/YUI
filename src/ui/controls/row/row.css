@@ -34,14 +34,6 @@
   line-height: 1.35;
 }
 
-.yui-row__label svg:not(.yui-icon),
-.yui-gain__label svg:not(.yui-icon) {
-  width: 1rem;
-  height: 1rem;
-  flex: none;
-  color: var(--yui-text-mute);
-}
-
 .yui-row__sub,
 .yui-gain__sub,
 .yui-session__action-sub {
