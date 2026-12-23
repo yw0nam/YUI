@@ -535,7 +535,7 @@ One pill per signal group in the chip column at the avatar's upper right (`featu
 
 ### Chip column
 
-The strip at the avatar's upper right, or upper left for a left-handed character (`surfaces/surfaces.css`), holds, top to bottom, the urgent signal chips, the batched signal row, the Threads chip and the delegation chip. Every chip here, the Ask chip, the Artifact chip, the backlog toggle and the unified chat's cast chips are one floating chip (`src/ui/chips/floating-chip/`): a 28px pill on Plate with a Hairline edge and one Float shadow, an optional 18px icon, face or state dot, a label at the sub size (600) that ellipsizes, and an optional count badge; hover steps the edge to Hairline strong under the Hover fill.
+The strip at the avatar's upper right, or upper left for a left-handed character (`surfaces/surfaces.css`), holds, top to bottom, the urgent signal chips, the batched signal row, the Threads chip and the delegation chip. Every chip here, the Ask chip, the Artifact chip, the backlog toggle and the unified chat's cast chips are one floating chip (`src/ui/chips/floating-chip/`): a 28px pill on Plate with a Hairline edge and one Float shadow, an optional 18px icon or state dot or 20px face, a label at the sub size (600) that ellipsizes, and an optional count badge; hover steps the edge to Hairline strong under the Hover fill.
 
 - **Spec:** [`docs/agent-guide/design/chip-column.md`](docs/agent-guide/design/chip-column.md)
 - **Surface:** `src/ui/surfaces`
