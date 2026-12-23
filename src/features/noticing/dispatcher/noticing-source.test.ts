@@ -106,6 +106,7 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
   const chosenRecent = (over.recent ?? recent) as unknown as Mock & typeof recent;
   const chosenSimilar = (over.similar ?? similar) as unknown as Mock & typeof similar;
   const chosenLog = (over.logger ?? log) as typeof log;
+  const spendReason = (over.spendReason ?? vi.fn()) as unknown as Mock & ((id: string) => void);
   const source = createNoticingSource({
     bus: {
       push: (env) => {
@@ -129,6 +130,7 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     getCardText: () => "",
     getConversation: () => [],
     getSpokenLine: () => line,
+    spendReason,
     logger: chosenLog,
     ...over,
   });
@@ -149,6 +151,7 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     similar: chosenSimilar as unknown as Mock & typeof similar,
     health,
     log: chosenLog,
+    spendReason,
     settings,
     connection,
     excluded,
@@ -680,5 +683,31 @@ describe("noticing source — health and logging", () => {
     await flush();
     expect(decide).toHaveBeenCalledTimes(2);
     expect(h.health.set).toHaveBeenLastCalledWith({ kind: "ok" });
+  });
+
+
+});
+
+describe("noticing source — a one-use row", () => {
+  it("spends the row from onTurnSpoken only when its turn spoke text", async () => {
+    const once: SpeakingReason = { ...STUCK, id: "once", once: true };
+    const h = make({
+      reasons: () => ({ quiet: false, entries: [once] }),
+      decide: vi.fn(async () => ({
+        choice: "once",
+        probabilities: { once: 0.9 },
+        inputTokens: 5,
+      })),
+    });
+    h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
+    await h.source.start();
+    h.source.news();
+    await flush();
+    expect(h.pushed).toHaveLength(1);
+
+    h.source.onTurnSpoken(h.pushed[0]!, false);
+    expect(h.spendReason).not.toHaveBeenCalled();
+    h.source.onTurnSpoken(h.pushed[0]!, true);
+    expect(h.spendReason).toHaveBeenCalledExactlyOnceWith("once");
   });
 });
