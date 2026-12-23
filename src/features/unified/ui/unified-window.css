@@ -90,12 +90,12 @@
 .yui-uc__chip[data-state="think"] .yui-uc__chip-dot {
   background: var(--yui-text-dim);
   opacity: 1;
-  animation: yui-plate-breathe 2.4s ease-in-out infinite;
+  animation: yui-uc-breathe 2.4s ease-in-out infinite;
 }
 .yui-uc__chip[data-state="talk"] .yui-uc__chip-dot {
   background: var(--yui-accent);
   opacity: 1;
-  animation: yui-plate-pulse 1.6s ease-in-out infinite;
+  animation: yui-uc-pulse 1.6s ease-in-out infinite;
 }
 .yui-uc__grip,
 .yui-uc__close {
@@ -129,6 +129,24 @@
   box-shadow: 0 0 0 2px var(--yui-accent);
 }
 
+@keyframes yui-uc-breathe {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.75);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes yui-uc-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
 /* ── Box: the message window's bubble in flow, its plate riding the top edge ── */
 .yui-uc .yui-ui.yui-ui--message {
   width: 100%;
@@ -139,7 +157,6 @@
   display: none;
 }
 /* The cast chip carries the state, so the plate shows the face and the name alone. */
-.yui-uc .yui-plate__dot,
 .yui-uc .yui-plate__state {
   display: none;
 }

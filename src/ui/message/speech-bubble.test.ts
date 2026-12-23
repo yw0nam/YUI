@@ -1564,7 +1564,7 @@ describe("backlog — receded Backlog pill in compact (character-window) variant
       visible: false,
       receded: true,
       toggleHidden: false,
-      targets: ["yui-bubble__backlog-toggle"],
+      targets: ["yui-floating-chip yui-bubble__backlog-toggle"],
     });
 
     // A dismiss leaves no pill behind.
@@ -1669,7 +1669,7 @@ describe("backlog — receded Backlog pill in compact (character-window) variant
     }).toEqual({
       panelHidden: false,
       receded: true,
-      targets: ["yui-bubble__backlog-toggle", "yui-bubble__backlog"],
+      targets: ["yui-floating-chip yui-bubble__backlog-toggle", "yui-bubble__backlog"],
     });
 
     // Closing returns to pill-only state.

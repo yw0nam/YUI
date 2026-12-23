@@ -1,5 +1,6 @@
 /** Backlog — the current session's earlier lines, opened above the bubble's box by a toggle on its bottom edge. */
 
+import "../chips/floating-chip/floating-chip.css";
 import { createElement } from "react";
 import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
 import { getLocale, subscribe as subscribeLocale, t } from "../i18n";
@@ -53,7 +54,7 @@ export function createBacklog({ mount, read, bubble }: BacklogOptions): Backlog 
   panel.hidden = true;
   const toggle = document.createElement("button");
   toggle.type = "button";
-  toggle.className = "yui-bubble__backlog-toggle";
+  toggle.className = "yui-floating-chip yui-bubble__backlog-toggle";
   mount.before(panel);
   mount.append(toggle);
   const draw = createDrawStore<BacklogDraw>({ open: false, lines: [], locale: getLocale() });

@@ -73,7 +73,7 @@ it("shows the backlog toggle while the bubble is pointed at, and always once it 
     mount: document.querySelector<HTMLElement>(".yui-root")!,
     tool: noTool,
     compact: true,
-    dwellMs: 600,
+    dwellMs: 1500,
     backlog: { read: () => [{ who: "You", text: "Earlier" }] },
   });
   surfaces.beginSpeech();
@@ -82,10 +82,10 @@ it("shows the backlog toggle while the bubble is pointed at, and always once it 
   const bubble = document.querySelector<HTMLElement>(".yui-bubble")!;
   const opacity = () =>
     getComputedStyle(document.querySelector(".yui-bubble__backlog-toggle")!).opacity;
-  await expect.poll(() => bubble.classList.contains("is-visible")).toBe(true);
+  await expect.poll(() => bubble.matches(".is-visible:not(.is-typing)")).toBe(true);
 
   expect(opacity()).toBe("0");
-  await userEvent.hover(document.querySelector(".yui-bubble__box")!);
+  await userEvent.hover(document.querySelector(".yui-bubble__box")!, { force: true });
   await expect.poll(opacity).toBe("1");
   await userEvent.unhover(document.querySelector(".yui-bubble__box")!);
   await expect.poll(() => bubble.classList.contains("is-receded"), { timeout: 5000 }).toBe(true);

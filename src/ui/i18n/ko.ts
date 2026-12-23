@@ -92,8 +92,8 @@ const ko: Record<string, string> = {
   "aria.remove_thread": "메시지에서 {title} 빼기",
   "aria.dismiss_bubble": "말풍선 닫기",
   "bubble.you": "나",
-  "bubble.backlog": "백로그",
-  "bubble.backlog_hide": "백로그 닫기",
+  "bubble.backlog": "지난 대화",
+  "bubble.backlog_hide": "접기",
   "bubble.quote_attached": "첨부 {count}장",
   "bubble.quote_thread": "스레드 · {title}",
   "bubble.sources_more": "+{n}개",
@@ -129,7 +129,6 @@ const ko: Record<string, string> = {
 
   // message window name plate
   "plate.thinking": "생각 중",
-  "plate.waiting": "답을 기다리는 중",
   "plate.responding": "응답 중",
   "plate.reconnecting": "재연결 중",
   "plate.key_rejected": "키 거부됨",
