@@ -86,6 +86,7 @@ function setup(
     configure: vi.fn(async () => OFF),
     recent: vi.fn(async () => over.recent ?? []),
     similar: vi.fn(async () => []),
+    search: vi.fn(async () => []),
     deleteSince: vi.fn(async () => {}),
     onDeleted: vi.fn((listener: () => void) => {
       deletedListener = listener;

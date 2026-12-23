@@ -168,6 +168,8 @@ export async function petWindow(silent?: () => Outcome | Promise<Outcome>) {
     threads: null,
     footprint: async () => null,
     floorTolerancePx: () => 0,
+    noticing: () => settings.noticingSettings.get(),
+    decisionHealth: () => settings.decisionHealthSettings.get(),
   });
   const told: { doNotDisturb: ClientContext["do_not_disturb"]; payload: unknown }[] = [];
   // The backend at the call's edge: it reads the state a turn is sent with and speaks one line.

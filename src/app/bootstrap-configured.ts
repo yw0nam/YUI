@@ -379,6 +379,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       threads: phase1.threads,
       footprint,
       floorTolerancePx: () => config.get().avatar.walk.floor_tolerance_px,
+      noticing: () => settings.noticingSettings.get(),
+      decisionHealth: () => settings.decisionHealthSettings.get(),
     });
     const petTools = wirePetTools({
       bound: phase1.bound === true,

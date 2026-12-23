@@ -166,6 +166,8 @@ Everything between `<observation>` and `</observation>` is a sequence of `key: v
 
 A line is omitted outright when its underlying field is absent. For example, there is no `screenshot source:` line when screen capture is off.
 
+`yui.state.read()` returns a `decision_model` field; no line here and no `ClientContext` field carries it or any connection detail of the decision model.
+
 ### Sanitization
 
 Any field value that could contain whitespace runs, a newline, or the block's own tags is sanitized before it is embedded. Such values include an app name, a window title, a cue label, and a signal payload string.

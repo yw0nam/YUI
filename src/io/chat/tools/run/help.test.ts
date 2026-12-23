@@ -7,12 +7,12 @@ import { createTerminalApi, createThreadsApi } from "../../../../features/thread
 import { createGuideApi } from "../../../guide/guide-docs";
 import type { McpHost } from "../../../mcp-host/mcp-host";
 import { createLookApi } from "../avatar";
+import { createActivityApi } from "./activity-api";
 import { helpText } from "./help";
 import type { InfoDoc } from "./info-api";
 import type { RequestPlugin } from "./plugin-request-frame";
 import { type SelectionPort, selectionRows } from "./selection-rows";
 import type { WriteResults } from "./settings-api";
-import { createActivityApi } from "./activity-api";
 import { createWaitingApi } from "./waiting-api";
 
 const label = (key: string) => `L(${key})`;
