@@ -32,35 +32,7 @@ export function DeleteHourGroup({ activity }: { activity: Pick<ActivityClient, "
     }
   }
 
-  if (state === "asking" || state === "deleting") {
-    return (
-      <div className="yui-group">
-        <div className="yui-confirm yui-noticing__confirm">
-          <p className="yui-noticing__confirm-text">
-            <span className="yui-row__label">{t("noticing.delete_question")}</span>
-            <span className="yui-row__sub">{t("noticing.delete_sent")}</span>
-          </p>
-          <button
-            type="button"
-            className="yui-pill yui-pill--go"
-            disabled={state === "deleting"}
-            onClick={() => void remove()}
-          >
-            {t("noticing.delete_go")}
-          </button>
-          <button
-            ref={cancel}
-            type="button"
-            className="yui-pill"
-            disabled={state === "deleting"}
-            onClick={() => close("idle")}
-          >
-            {t("cue.confirm_cancel")}
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const confirming = state === "asking" || state === "deleting";
   return (
     <div className="yui-group">
       <Row
@@ -70,6 +42,7 @@ export function DeleteHourGroup({ activity }: { activity: Pick<ActivityClient, "
             {t(state === "done" ? "noticing.delete_done" : "noticing.delete_sub")}
           </span>
         }
+        hidden={confirming}
       >
         <button
           ref={start}
@@ -90,6 +63,29 @@ export function DeleteHourGroup({ activity }: { activity: Pick<ActivityClient, "
           </div>
         ) : null}
       </Row>
+      <div className="yui-confirm yui-noticing__confirm" hidden={!confirming}>
+        <p className="yui-noticing__confirm-text">
+          <span className="yui-row__label">{t("noticing.delete_question")}</span>
+          <span className="yui-row__sub">{t("noticing.delete_sent")}</span>
+        </p>
+        <button
+          type="button"
+          className="yui-pill yui-pill--go"
+          disabled={state === "deleting"}
+          onClick={() => void remove()}
+        >
+          {t("noticing.delete_go")}
+        </button>
+        <button
+          ref={cancel}
+          type="button"
+          className="yui-pill"
+          disabled={state === "deleting"}
+          onClick={() => close("idle")}
+        >
+          {t("cue.confirm_cancel")}
+        </button>
+      </div>
     </div>
   );
 }
