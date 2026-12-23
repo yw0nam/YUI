@@ -1537,4 +1537,55 @@ mod tests {
         assert!(reopened.search("Old Title", 5).unwrap().is_empty());
         assert!(reopened.search("New Title", 5).unwrap().is_empty());
     }
+
+    #[test]
+    fn a_line_observed_during_a_delete_leaves_neither_disk_nor_memory() {
+        let now = at(2026, 12, 23, 10, 0);
+        let mut attempt = 0;
+        let (dir, keys, store) = loop {
+            attempt += 1;
+            assert!(attempt < 100_000, "no favourable generation order");
+            let dir = scratch(&format!("delete_watcher_{attempt}"));
+            let keys = Arc::new(MemoryKeys::default());
+            let cur = dir.join("gen-100000");
+            fs::create_dir_all(&cur).unwrap();
+            keys.keys.lock().unwrap().insert("gen-100000".into(), [2; 32]);
+            fs::write(cur.join("activity_2026-12-23.enc"), "").unwrap();
+            let old_name = format!("gen-{attempt}");
+            let old = dir.join(&old_name);
+            fs::create_dir_all(&old).unwrap();
+            fs::write(old.join("activity_2026-12-23.enc"), "x\n").unwrap();
+            keys.keys.lock().unwrap().insert(old_name, [1; 32]);
+            let store = Arc::new(opened(&dir, keys.clone(), now));
+            store.observe(sample("Safari", "Before"), now);
+            let order: Vec<String> = generations::list(&dir).into_iter().map(|g| g.0).collect();
+            if order[0] == "gen-100000" {
+                break (dir, keys, store);
+            }
+        };
+        let (entered_tx, entered_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        *keys.block_load.lock().unwrap() = Some((entered_tx, release_rx));
+        let deleter = {
+            let store = store.clone();
+            thread::spawn(move || store.delete_since(0))
+        };
+        entered_rx
+            .recv_timeout(Duration::from_secs(5))
+            .expect("the key load of the old generation must start");
+
+        store.observe(sample("Bank", "Secret during delete"), now + 1);
+        release_tx.send(()).unwrap();
+        assert_eq!(deleter.join().unwrap(), Ok(()));
+
+        assert!(
+            store.recent(60, now + 2).is_empty(),
+            "memory keeps no line written during the delete"
+        );
+        let reopened = opened(&dir, keys.clone(), now + 2);
+        assert!(
+            reopened.recent(60, now + 2).is_empty(),
+            "disk keeps no line written during the delete"
+        );
+    }
 }
