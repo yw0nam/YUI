@@ -1,12 +1,12 @@
-/** The Body page's Relations section: one row per target with a slider that sets this preset's relation by hand, shown while the Relations switch is on. */
+/** How the character feels toward the user, on one row; open, a slider per target sets her relation by hand. */
 
 import { useSyncExternalStore } from "react";
 import type { PersonaConfig } from "../../../../../config/validators/persona/types";
 import type { PresetEntry } from "../../../../../settings/preset/active-preset";
-import type { Relations } from "../../../../../settings/relations/relations-store";
+import { attitudeOf, type Relations } from "../../../../../settings/relations/relations-store";
+import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
 import { t } from "../../../../../ui/i18n";
 import { presetDisplayName } from "../../../../../ui/preset-display-name";
-import { SectionHead } from "../../sections/section-head/section-head";
 import "./relations-edit.css";
 import { RelationRow } from "./relation-row";
 import type { RelationsPort } from "./relations-port";
@@ -25,7 +25,7 @@ function ratedInOrder(targets: readonly string[], own: Relations): string[] {
     .sort((a, b) => (a === "user" ? -1 : b === "user" ? 1 : own[b]!.value - own[a]!.value));
 }
 
-export function RelationsEditSection({
+export function FeelingRow({
   store,
   enabled,
   self,
@@ -43,36 +43,33 @@ export function RelationsEditSection({
   const targets = ["user", ...list.map((p) => p.id).filter((id) => id !== self)];
   const rated = ratedInOrder(targets, own);
   const ordered = [...rated, ...targets.filter((id) => !own[id])];
+  const value = !on
+    ? t("head.off")
+    : own.user
+      ? t(`relation.attitude.${attitudeOf(own.user.value)}`)
+      : t("relations.not_rated");
   return (
-    <div className="yui-sec yui-relations">
-      <SectionHead title={t("relations.section")} />
-      <p className="yui-sec__note yui-relations__note" hidden={!on}>
-        {t("relations.note", { name: nameOf(self) })}
-      </p>
-      <p className="yui-sec__note yui-relations__off" hidden={on}>
-        {t("relations.off_note")}
-      </p>
-      {/* biome-ignore lint/a11y/useSemanticElements: the row group the panel's shared row CSS styles */}
-      <div
-        className="yui-group yui-relations__rows"
-        role="group"
-        aria-label={t("relations.section")}
-        hidden={!on}
-      >
-        {ordered.map((target, i) => (
-          <RelationRow
-            key={target}
-            target={target}
-            name={nameOf(target)}
-            selfName={nameOf(self)}
-            record={own[target]}
-            firstUnrated={i === rated.length}
-            store={store}
-            preview={preview}
-            log={log}
-          />
-        ))}
-      </div>
-    </div>
+    <DisclosureRow className="yui-relations" label={t("relations.feeling")} value={value}>
+      {on ? (
+        // biome-ignore lint/a11y/useSemanticElements: a fieldset would restyle the rows
+        <div className="yui-relations__rows" role="group" aria-label={t("relations.feeling")}>
+          {ordered.map((target, i) => (
+            <RelationRow
+              key={target}
+              target={target}
+              name={nameOf(target)}
+              selfName={nameOf(self)}
+              record={own[target]}
+              firstUnrated={i === rated.length}
+              store={store}
+              preview={preview}
+              log={log}
+            />
+          ))}
+        </div>
+      ) : (
+        <p className="yui-relations__off">{t("relations.off_line")}</p>
+      )}
+    </DisclosureRow>
   );
 }

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { within } from "@testing-library/dom";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { AvatarOption } from "../../../../config/validators/avatar/types";
@@ -525,13 +524,16 @@ describe("createQuickControls — message-window row", () => {
     delete (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
   });
 
-  it("renders in the Voice page and flips the stored mode", () => {
+  /** The switch on the Character tab. */
+  const detach = (qc: ReturnType<typeof createQuickControls>) =>
+    qc.el.querySelector<HTMLButtonElement>("#yui-panel-character .yui-message-window-switch")!;
+
+  it("stands on the Character tab and flips the stored mode", () => {
     const messageWindowSettings = createMessageWindowSettings();
     const qc = createQuickControls({ ...defaultQcArgs(mount), messageWindowSettings });
     qc.open();
 
-    const sw = qc.el.querySelector<HTMLButtonElement>(".yui-message-window-switch")!;
-    expect(qc.el.querySelector<HTMLElement>("#yui-panel-voice")!.contains(sw)).toBe(true);
+    const sw = detach(qc);
     expect(sw.getAttribute("aria-checked")).toBe("false");
 
     act(() => sw.click());
@@ -550,11 +552,7 @@ describe("createQuickControls — message-window row", () => {
     qc.open();
 
     act(() => messageWindowSettings.setMode("popped"));
-    expect(
-      qc.el
-        .querySelector<HTMLButtonElement>(".yui-message-window-switch")!
-        .getAttribute("aria-checked"),
-    ).toBe("true");
+    expect(detach(qc).getAttribute("aria-checked")).toBe("true");
 
     qc.dispose();
   });
@@ -577,31 +575,7 @@ describe("createQuickControls — message-window row", () => {
     qc.dispose();
   });
 
-  it("locked, gives the reason and a link to Together, which the link selects", () => {
-    const qc = createQuickControls({
-      ...defaultQcArgs(mount),
-      messageWindowSettings: createMessageWindowSettings(),
-      unifiedShown: fakeUnifiedShown(true).shown,
-    });
-    qc.open();
-
-    const sw = qc.el.querySelector<HTMLButtonElement>(".yui-message-window-switch")!;
-    const row = sw.closest<HTMLElement>(".yui-row")!;
-    expect(row.querySelector(".yui-row__sub")!.textContent).toBe(
-      "Off while the unified chat window shows Together › Unified chat",
-    );
-    expect(sw.disabled).toBe(true);
-
-    const link = within(row).getByRole<HTMLButtonElement>("button", {
-      name: "Together › Unified chat",
-      hidden: true,
-    });
-    act(() => link.click());
-    expect(qc.selectedTab()).toBe("character");
-    qc.dispose();
-  });
-
-  it("shows its own sub line and no link until the unified chat window shows", () => {
+  it("says why it is held only while the unified chat window shows", () => {
     const unified = fakeUnifiedShown(false);
     const qc = createQuickControls({
       ...defaultQcArgs(mount),
@@ -609,16 +583,14 @@ describe("createQuickControls — message-window row", () => {
       unifiedShown: unified.shown,
     });
     qc.open();
+    const state = () => [
+      detach(qc).disabled,
+      detach(qc).closest(".yui-row")!.querySelector(".yui-row__sub")?.textContent,
+    ];
 
-    const row = qc.el
-      .querySelector<HTMLButtonElement>(".yui-message-window-switch")!
-      .closest<HTMLElement>(".yui-row")!;
-    const sub = () => row.querySelector(".yui-row__sub")!.textContent;
-    expect(sub()).toBe("Speech and typing live in a window you can drag anywhere");
-    expect(within(row).queryByRole("button")).toBeNull();
-
+    expect(state()).toEqual([false, undefined]);
     unified.set(true);
-    expect(sub()).toBe("Off while the unified chat window shows Together › Unified chat");
+    expect(state()).toEqual([true, "Off while everyone talks in one window"]);
     qc.dispose();
   });
 });

@@ -41,7 +41,8 @@ describe("createQuickControls — Advanced", () => {
     )!;
   }
 
-  it("ends each tab with one closed Advanced fold, counting zero rows for now", () => {
+  it("ends each tab with one closed Advanced fold that counts its rows", () => {
+    const counts = { talk: 0, voice: 0, character: 4, movement: 0, connection: 0, general: 0 };
     const qc = build();
     qc.open();
 
@@ -49,7 +50,9 @@ describe("createQuickControls — Advanced", () => {
       const details = advanced(qc, tab);
       expect(details).toBeInstanceOf(HTMLDetailsElement);
       expect(details.open).toBe(false);
-      expect(details.querySelector("summary")?.textContent?.trim()).toBe("Advanced · 0");
+      expect(details.querySelector("summary")?.textContent?.trim()).toBe(
+        `Advanced · ${counts[tab]}`,
+      );
       expect(details.closest(".yui-tabpanel")?.id).toBe(`yui-panel-${tab}`);
     }
     qc.dispose();

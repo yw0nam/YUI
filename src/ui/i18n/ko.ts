@@ -359,28 +359,24 @@ const ko: Record<string, string> = {
   "scope.only": "{name}에만 적용",
   "scope.every": "모든 캐릭터에 적용",
 
-  // Together page: the Characters list and its "On the desktop" switches
+  // Character tab: the characters on the desktop and their switches
   "chars.section": "캐릭터",
-  "chars.in_main": "기본 창 · 항상 켜짐",
+  "chars.together": "함께 있는 캐릭터",
+  "chars.help":
+    "기분은 이름 아래와 평소 표정에 나타나요. 끄면 모두 기본 표정으로 있어요. 꺼진 캐릭터의 설정도 저장되고, 창을 띄울 때 적용돼요.",
   "chars.on": "데스크톱에 있음",
-  "chars.off": "꺼짐 · 설정 유지",
   "chars.cap_reason": "한 번에 {cap}명까지예요. 먼저 한 명을 꺼 주세요.",
   "chars.this_window": "이 창의 캐릭터",
-  "chars.count": "데스크톱에 {n}/{cap}명",
   "chars.switch_aria": "{name} 데스크톱에 띄우기",
 
   // settings window character header: each character's window state
   "head.main": "기본 창",
   "head.off": "꺼짐",
 
-  // preset header and manage popover
+  // character strip and the manage row
   "character.unnamed": "이름 없는 캐릭터",
-  "preset.manage": "캐릭터 관리",
+  "preset.manage": "캐릭터 추가와 관리",
   "preset.in_use": "기본 창",
-  "preset.note_main": "{name}은(는) 기본 캐릭터 창에 있어요.",
-  "preset.note_window": "{name}은(는) 자기 창에 열려 있어요. 바꾼 설정은 그 창에 바로 적용돼요.",
-  "preset.note_idle":
-    "{name}은(는) 지금 어느 창에도 없어요. 설정은 저장되고 다음에 띄울 때 적용돼요.",
   "preset.use_in_main": "기본 창에 띄우기",
   "preset.window_open": "창 열림",
   "preset.rename": "{name} 이름 바꾸기",
@@ -392,7 +388,7 @@ const ko: Record<string, string> = {
   "photo.whole": "사진 전체",
   "photo.choose": "다른 사진 고르기…",
   "photo.where": "보이는 곳",
-  "photo.at_card": "카드",
+  "photo.at_stage": "설정 창",
   "photo.at_header": "캐릭터 헤더",
   "photo.at_plate": "이름표",
   "photo.at_chat": "통합 채팅",
@@ -422,21 +418,21 @@ const ko: Record<string, string> = {
   "relation.fell": "내려감",
   "relation.card_head": "{subject}: {target}에게 {attitude}",
   "relation.line_none": "{name}: {attitude}",
-  "relations.section": "관계",
-  "relations.aria": "관계 켜기/끄기",
+  "relations.section": "관계 쌓기",
+  "relations.feeling": "나를 향한 마음",
   "relations.note":
-    "끌어서 {name}의 마음을 상대마다 정해요. 바꾼 값은 직접 정한 것으로 기록되고, 하루 변경 한도는 적용되지 않아요.",
-  "relations.off_note":
-    "모든 캐릭터의 관계가 꺼져 있어요. 아무도 평가하지 않고, 백엔드에도 관계를 알리지 않아요. 저장된 값은 그대로 남아요.",
+    "여기서 바꾼 마음은 직접 정한 것으로 남고, 하루 변경 한도는 적용되지 않아요. 관계 쌓기를 꺼도 저장된 값은 남아요.",
+  "relations.off_line": "관계 쌓기가 꺼져 있어요. 저장된 값은 그대로예요.",
   "relations.not_rated": "아직 평가하지 않음",
   "relations.set_by_you": "직접 정함",
   "relations.slider_aria": "{target}을(를) 향한 {name}의 마음",
 
   // mood
-  "mood.switch_label": "기분",
-  "mood.switch_sub":
-    "각 캐릭터의 기분을 이름 아래와 평소 표정에 보여 줍니다. 끄면 모든 캐릭터가 기본 표정을 유지합니다.",
-  "mood.switch_aria": "기분 켜기/끄기",
+  "mood.switch_label": "기분 보여 주기",
+  "mood_relations.label": "기분과 관계",
+  "mood_relations.both": "켜짐",
+  "mood_relations.mood_only": "기분만 켜짐",
+  "mood_relations.relations_only": "관계만 켜짐",
   "mood.label.happy.low": "조금 기쁨",
   "mood.label.happy.medium": "기쁨",
   "mood.label.happy.high": "아주 기쁨",
@@ -490,36 +486,39 @@ const ko: Record<string, string> = {
   "day_strip.checkins": "조용할 때 안부 묻기",
 
   // card
-  "card.label": "카드",
-  "card.help_aria": "카드 안내",
-  "card.default_state": "기본 카드 ({language})",
   "card.reset": "기본값으로 되돌리기",
-  "card.send_label": "카드 보내기",
-  "card.send_sub": "그녀의 페르소나를 행동 지침으로 백엔드에 보내요",
+  "card.reset_confirm": "첫인사와 지침까지 모두 되돌릴까요?",
+  "card.send_label": "성격을 에이전트에 보내기",
   "card.name": "이름",
+  "card.guide": "캐릭터 카드 안내",
+  "card.from_agent": "에이전트 성격 사용",
+  "card.not_sent": "에이전트에 보내지 않음",
+  "card.not_used": "쓰지 않음",
+  "card.empty": "비어 있음",
   "card.description": "설명",
   "card.personality": "성격",
   "card.scenario": "시나리오",
-  "card.greeting": "인사",
-  "card.greeting_n": "인사 {n}",
+  "card.greeting": "첫인사",
+  "card.greeting_count": "{n}개",
+  "card.greeting_n": "첫인사 {n}",
   "card.greeting_remove": "삭제",
-  "card.greeting_add": "인사 추가",
-  "card.advanced": "고급",
+  "card.greeting_add": "첫인사 추가",
+  "card.examples": "대화 예시와 지침",
   "card.mes_example": "대화 예시",
   "card.system_prompt": "행동 지침",
   "card.system_prompt_sub": "기본 틀을 대체해요. {{original}}로 기본 틀을 넣을 수 있어요.",
   "card.post_history": "기록 뒤 지침",
-  "card.macros": "매크로: {{char}} = 그녀의 이름 · {{user}} = 내 이름",
+  "card.macros": "글에 {{char}}를 쓰면 캐릭터 이름, {{user}}를 쓰면 내 이름이 들어가요.",
+  "card.details": "{name}의 세부 설정",
+  "card.file": "캐릭터 파일",
   "card.import": "가져오기…",
-  "card.io_note":
-    "캐릭터 파일(.yui)과 JSON·PNG 카드를 가져와요. 내보내기는 캐릭터 파일이나 PNG 카드로 해요",
-  "card.export_preset": "캐릭터 내보내기 (.yui)",
+  "card.export": "내보내기…",
   "card.export_png": "카드만 내보내기 (PNG)…",
-  "card.png_no_picture": "{note}. 이 캐릭터에는 그림이 없어 PNG로 내보낼 수 없어요",
+  "card.png_no_picture": "사진이 없는 캐릭터는 PNG로 내보낼 수 없어요",
   "card.export_saved": "저장했어요",
   "card.export_saved_vrm_out": "저장했어요 · VRM은 빠졌어요",
   "card.import_voice_notice":
-    "음성을 내 TTS에 등록하지 못했어요. 음성 페이지에서 캐릭터 음성을 추가해 주세요",
+    "음성을 내 TTS에 등록하지 못했어요. 목소리 탭에서 캐릭터 목소리를 추가해 주세요",
   "preset_export.title": "캐릭터 파일에 넣을 것",
   "preset_export.card": "카드",
   "preset_export.thumbnail": "썸네일",
@@ -537,13 +536,12 @@ const ko: Record<string, string> = {
   "preset_export.voice_no_clip": "로컬 클립이 없는 음성이에요",
   "preset_export.foot": "API 키, 연결 설정, 대화 기록, 관계 값은 넣지 않아요.",
   "preset_export.rights": "이 파일들을 공유할 권리가 있어요",
-  "preset_export.rights_sub": "모델이나 목소리가 다른 사람의 것일 수 있어요",
   "preset_export.cancel": "취소",
   "preset_export.go": "내보내기…",
   "websocket.reason_model": "WebSocket에서는 백엔드가 모델을 골라요.",
   "websocket.reason_effort": "WebSocket에서는 얼마나 생각할지 백엔드가 정해요.",
   "websocket.reason_card":
-    "WebSocket에서는 백엔드가 자신의 페르소나를 써요. 인사말을 포함해 이 카드는 쓰이지 않아요.",
+    "WebSocket에서는 에이전트가 자기 성격을 써요. 여기 적은 성격, 첫인사, 지침은 쓰이지 않아요.",
   "websocket.to_transport": "전송 방식 바꾸기",
   "card.import_failed": "그 카드를 가져오지 못했어요",
   "card.import_error": "이 파일에는 카드가 없어요",
@@ -559,9 +557,11 @@ const ko: Record<string, string> = {
   "card.user_name_sub": "모든 캐릭터가 함께 써요",
 
   // unified chat window
-  "unified.enable_label": "통합 채팅창",
-  "unified.enable_sub":
-    "열린 캐릭터가 둘 이상이면 한 창에서 함께 대화해요. @로 받는 캐릭터를 고르고, 없으면 마지막으로 말한 캐릭터가 받아요",
+  "unified.enable_label": "한 창에서 다 같이 대화",
+  "unified.needs_two": "캐릭터가 둘 이상 떠 있을 때 열려요",
+  "group_chat.label": "함께 대화",
+  "group_chat.unified_on": "통합 창 켜짐",
+  "group_chat.unified_off": "통합 창 꺼짐",
   "unified.everyone_sub": "열린 캐릭터 전원에게",
   "unified.close": "통합 채팅창 닫기",
   "unified.you_to": "나 → {name}",
@@ -661,8 +661,7 @@ const ko: Record<string, string> = {
   "start_at_login.open_settings": "설정 열기",
 
   // VRM section
-  "vrm.section": "VRM",
-  "vrm.group_aria": "VRM",
+  "vrm.section": "모습",
   "vrm.add": "파일에서 추가…",
   "vrm.hub_link": "VRoid Hub에서 모델 찾기",
   "vrm.import_error": "불러올 수 없는 파일이에요. VRM 파일인지 확인해 주세요.",
@@ -680,7 +679,6 @@ const ko: Record<string, string> = {
 
   // dominant hand (tool panels)
   "hand.label": "주로 쓰는 손",
-  "hand.sub": "이 손으로 도구 패널을 다뤄요.",
   "hand.right": "오른손",
   "hand.left": "왼손",
 
@@ -725,7 +723,7 @@ const ko: Record<string, string> = {
   // viewpoint (camera orbit)
   "viewpoint.section": "시점",
   "viewpoint.sub": "Shift + 드래그로 회전, 스크롤로 확대",
-  "viewpoint.reset": "정면으로 초기화",
+  "viewpoint.reset": "정면으로",
 
   // screenshot (Permissions page)
   "screenshot.label": "스크린샷 첨부",
@@ -758,10 +756,10 @@ const ko: Record<string, string> = {
   "bubble_display.voice_only": "목소리만",
   "bubble_display.voice_only_sub":
     "말하는 동안 답장을 숨기고, 음성이 실패하거나 링크·작업이 있을 때만 표시해요.",
-  "message_window.label": "메시지 창 분리",
+  "message_window.label": "말풍선을 따로 떼어 두기",
   "message_window.sub": "말풍선과 입력창을 원하는 자리에 두는 창으로 옮깁니다",
   "message_window.aria": "메시지 창 분리",
-  "message_window.locked_unified": "통합 채팅창이 떠 있는 동안은 꺼져 있어요",
+  "message_window.locked_unified": "한 창에서 다 같이 대화하는 동안은 꺼져 있어요",
   "message_window.locked_unified_link": "함께 › 통합 채팅창",
 
   // history tab
@@ -780,8 +778,6 @@ const ko: Record<string, string> = {
 
   // One voice at a time across pet windows
   "one_voice.label": "한 번에 한 명만 말하기",
-  "one_voice.sub": "다른 캐릭터가 이 캐릭터의 차례가 끝날 때까지 기다렸다가 말해요",
-  "one_voice.aria": "한 번에 한 명만 말하기",
 
   // cue lists (input tab)
   "cue.schedule_title": "시간대 인사",
@@ -1465,13 +1461,11 @@ const ko: Record<string, string> = {
     "접근을 거두지 못했어요. {preset}의 모든 명령 허용이 아직 켜져 있어요. 다시 시도하거나 YUI를 종료해 해제하세요.",
 
   // Body › Motions
-  "motions.section": "모션",
-  "motions.custom_title": "커스텀 모션",
-  "motions.shared_note": "모든 캐릭터가 함께 써요",
+  "motions.custom_title": "동작 파일",
+  "motions.files_none": "없음",
+  "motions.files_count": "{n}개",
   "motions.places_title": "상황별 동작",
-  "motions.this_char_note": "{name}에만 적용",
-  "motions.empty":
-    "아직 추가한 모션이 없어요. .vrma 파일을 추가하면 미리 보거나, 상황별 동작에 넣고 대화 중에도 고를 수 있어요.",
+  "motions.all_default": "모두 기본값",
   "motions.add": "파일에서 추가…",
   "motions.adding": "클립 추가하는 중…",
   "motions.play": "재생",
@@ -1501,13 +1495,13 @@ const ko: Record<string, string> = {
   "motions.away_notice":
     "{name}이(가) 자리를 비운 상태예요. 트레이 아이콘에서 복귀하면 모션을 미리 볼 수 있어요.",
   "motions.closed_notice":
-    "{name}의 창이 닫혀 있어요. 함께 탭에서 창을 열면 모션을 미리 볼 수 있어요.",
+    "{name}의 창이 닫혀 있어요. 캐릭터 탭에서 켜면 동작을 미리 볼 수 있어요.",
   "motions.default": "기본값",
   "motions.change": "바꾸기",
   "motions.change_aria": "{place} 클립 바꾸기",
   "motions.changed_count": "{n}개 바꿈",
   "motions.group_on_count": "{on}/{total} 켜짐",
-  "motions.agent_sub": "대화 중에 고를 수 있어요.",
+  "motions.agent_sub": "‘대화 중’ 동작의 스위치를 켜 두면 대화하면서 그 동작을 스스로 골라요.",
   "motions.custom_agent_sub": "커스텀 모션",
   "motions.agent_switch_aria": "대화 중 {place} 사용 허용",
   "motions.variant_switch_aria": "{clip} 포함",

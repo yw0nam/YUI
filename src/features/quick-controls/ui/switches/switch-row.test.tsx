@@ -82,7 +82,7 @@ describe("StoreSwitchRow — the message-window lock", () => {
     const sub = () => button.closest(".yui-row")?.querySelector(".yui-row__sub")?.textContent;
 
     expect(button.disabled).toBe(true);
-    expect(sub()).toBe("Off while the unified chat window shows");
+    expect(sub()).toBe("Off while everyone talks in one window");
     act(() => button.click());
     expect(messageWindowSettings.get().mode).toBe("docked");
 

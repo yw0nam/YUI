@@ -67,7 +67,6 @@ describe("t() — lookup and interpolation", () => {
   it("ko: the topic and object particles follow their own values, through a closing quote", async () => {
     const { t, setLocale } = await import("./i18n");
     setLocale("ko");
-    expect(t("preset.note_main", { name: "하늘" })).toBe("하늘은 기본 캐릭터 창에 있어요.");
     expect(t("motions.rename_taken", { name: "인사" })).toBe(
       '"인사"는 이미 다른 모션에 쓰인 이름이에요.',
     );

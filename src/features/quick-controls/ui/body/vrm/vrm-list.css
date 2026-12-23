@@ -8,6 +8,12 @@
   margin-left: auto;
 }
 
+.yui-vrm__more {
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+  font-size: var(--yui-fs-sub);
+}
+
 /* The compound selector outweighs .yui-link's colour — this secondary link reads dim at rest, accent on hover. */
 .yui-link.yui-vrm__hub {
   display: inline-flex;

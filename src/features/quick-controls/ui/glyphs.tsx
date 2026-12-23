@@ -5,14 +5,13 @@ import { Glyph } from "../../../ui/glyph/glyph";
 import {
   BOLD_ICON_ATTRS,
   CHECK_PATHS,
-  FILL_ICON_ATTRS,
   ICON_ATTRS,
   PLUS_PATHS,
   REMOVE_PATHS,
   RENAME_PATHS,
 } from "../../../ui/glyph/glyph-markup";
 import type { IconName } from "../../../ui/glyph/icon/icon-art";
-import { COPY_PATHS, DOTS_PATHS, PHOTO_PATHS } from "./glyph-markup";
+import { COPY_PATHS, PHOTO_PATHS } from "./glyph-markup";
 
 /** The check of a done line and of a Copied pill. */
 export const DONE_GLYPH = <Glyph attrs={ICON_ATTRS} paths={CHECK_PATHS} />;
@@ -34,7 +33,6 @@ export const REMOVE_GLYPH = <Glyph attrs={ICON_ATTRS} paths={REMOVE_PATHS} />;
 /** The plus of an add button, 2px stroke. */
 export const PLUS_GLYPH = <Glyph attrs={BOLD_ICON_ATTRS} paths={PLUS_PATHS} />;
 
-/** The preset manage list's photo and copy-URL glyphs, and the header's manage dots. */
+/** The preset manage list's photo and copy-URL glyphs. */
 export const PHOTO_GLYPH = <Glyph attrs={ICON_ATTRS} paths={PHOTO_PATHS} />;
 export const COPY_GLYPH = <Glyph attrs={BOLD_ICON_ATTRS} paths={COPY_PATHS} />;
-export const DOTS_GLYPH = <Glyph attrs={FILL_ICON_ATTRS} paths={DOTS_PATHS} />;

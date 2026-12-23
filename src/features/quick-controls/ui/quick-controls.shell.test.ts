@@ -169,32 +169,32 @@ describe("createQuickControls — shell", () => {
   });
 
   it("does not show a tooltip for programmatic panel focus but does for keyboard focus", () => {
-    const qc = buildQc();
+    const qc = buildQc({ onResetViewpoint: vi.fn() });
 
     act(() => document.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true })));
     act(() => qc.open({ page: "character" }));
     expect(shownTip()).toBeUndefined();
 
-    const help = qc.el.querySelector<HTMLElement>(".yui-card__help")!;
-    keyboardFocus(help);
-    expect(shownTip()).toBe("카드 안내");
+    const view = qc.el.querySelector<HTMLElement>(".yui-viewpoint-reset")!;
+    keyboardFocus(view);
+    expect(shownTip()).toBe("Shift + 드래그로 회전, 스크롤로 확대");
 
     qc.dispose();
   });
 
   it("closes a keyboard-focused tooltip on Escape, and the window on the next one", () => {
     const onCloseWindow = vi.fn<() => void>();
-    const qc = buildQc({ onCloseWindow });
+    const qc = buildQc({ onCloseWindow, onResetViewpoint: vi.fn() });
     expect(qc.el.querySelectorAll(".yui-tabs__tab")).toHaveLength(6);
-    const help = qc.el.querySelector<HTMLElement>(".yui-card__help")!;
-    keyboardFocus(help);
-    expect(shownTip()).toBe("카드 안내");
+    const view = qc.el.querySelector<HTMLElement>(".yui-viewpoint-reset")!;
+    keyboardFocus(view);
+    expect(shownTip()).toBe("Shift + 드래그로 회전, 스크롤로 확대");
 
-    act(() => fireEvent.keyDown(help, { key: "Escape" }));
+    act(() => fireEvent.keyDown(view, { key: "Escape" }));
     expect(shownTip()).toBeUndefined();
     expect(onCloseWindow).not.toHaveBeenCalled();
 
-    act(() => fireEvent.keyDown(help, { key: "Escape" }));
+    act(() => fireEvent.keyDown(view, { key: "Escape" }));
     expect(onCloseWindow).toHaveBeenCalledOnce();
     qc.dispose();
   });
@@ -440,7 +440,7 @@ describe("createQuickControls — construction and disposal", () => {
       guide.dataset.guide = "controls";
       connPanel.append(guide);
       guide.click();
-      // The card's help dot unmounts with its page; a tab is the tip target left in the tree.
+      // The view reset unmounts with its page; a tab is the tip target left in the tree.
       voice.click();
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 

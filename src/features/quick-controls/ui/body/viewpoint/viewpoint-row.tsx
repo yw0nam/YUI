@@ -1,16 +1,22 @@
-/** The Body page's view reset: the section whose head carries the button that returns the camera to its default view. */
+/** The view reset: a button that turns the camera back to its default view. */
 
 import type { Logger } from "../../../../../logger";
 import { Button } from "../../../../../ui/controls/button/button";
+import { Row } from "../../../../../ui/controls/row/row";
+import { Tip } from "../../../../../ui/controls/tooltip";
 import { t } from "../../../../../ui/i18n";
-import { SectionHead } from "../../sections/section-head/section-head";
 
-export function ViewpointRow({ onReset, log }: { onReset(): void; log: Logger }) {
+interface ViewpointRowProps {
+  onReset(): void;
+  log: Logger;
+}
+
+export function ViewpointRow({ onReset, log }: ViewpointRowProps) {
   return (
-    <div className="yui-sec">
-      <SectionHead title={t("viewpoint.section")} note={t("viewpoint.sub")}>
+    <Row label={t("viewpoint.section")}>
+      <Tip text={t("viewpoint.sub")}>
         <Button
-          variant="link"
+          size="sm"
           className="yui-viewpoint-reset"
           onClick={() => {
             onReset();
@@ -19,7 +25,7 @@ export function ViewpointRow({ onReset, log }: { onReset(): void; log: Logger })
         >
           {t("viewpoint.reset")}
         </Button>
-      </SectionHead>
-    </div>
+      </Tip>
+    </Row>
   );
 }

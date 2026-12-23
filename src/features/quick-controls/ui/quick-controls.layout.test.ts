@@ -128,23 +128,27 @@ describe("createQuickControls — settings layout", () => {
       ],
     ],
     [
-      "persona",
       "character",
-      [".yui-card-switch", '[data-card-field="description"]', ".yui-card-import"],
-    ],
-    ["body", "character", [".yui-vrms", ".yui-relations__rows", ".yui-viewpoint-reset"]],
-    ["hist", "general", [".yui-hist__action", ".yui-session"]],
-    [
-      "together",
       "character",
       [
+        '[data-card-field="name"]',
+        ".yui-vrms",
+        '[data-card-field="description"]',
+        ".yui-relations__rows",
+        ".yui-chars__row",
+        ".yui-preset-manage",
         ".yui-unified-switch",
         ".yui-one-voice-switch",
         ".yui-relations-switch",
-        "#yui-rate-addressed",
-        ".yui-chars__rows",
+        ".yui-card-switch",
+        '[data-card-field="first_mes"]',
+        '[data-card-field="mes_example"]',
+        ".yui-card-import",
+        ".yui-viewpoint-reset",
+        ".yui-message-window-switch",
       ],
     ],
+    ["hist", "general", [".yui-hist__action", ".yui-session"]],
     [
       "listening",
       "voice",
@@ -269,7 +273,9 @@ describe("createQuickControls — settings layout", () => {
           ? "advanced"
           : d.classList.contains("yui-more")
             ? "more"
-            : "",
+            : d.parentElement?.classList.contains("yui-disclosure-row")
+              ? "row"
+              : "",
     ]);
     expect(details).toEqual([
       ["yui-panel-talk", "fold"],
@@ -280,8 +286,12 @@ describe("createQuickControls — settings layout", () => {
       ["yui-panel-voice", "more"],
       ["yui-panel-voice", "more"],
       ["yui-panel-voice", "advanced"],
-      ["yui-panel-character", "more"],
+      ["yui-panel-character", "row"],
+      ["yui-panel-character", "row"],
+      ["yui-panel-character", "row"],
       ["yui-panel-character", "advanced"],
+      ["yui-panel-character", "row"],
+      ["yui-panel-character", "row"],
       ["yui-panel-movement", "advanced"],
       ["yui-panel-connection", "more"],
       ["yui-panel-connection", "advanced"],

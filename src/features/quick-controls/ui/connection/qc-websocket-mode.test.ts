@@ -189,7 +189,7 @@ describe("createQuickControls — WebSocket mode", () => {
     qc.open({ page: "character" });
 
     fireEvent.click(
-      qc.el.querySelector<HTMLButtonElement>(".yui-card .yui-websocket-reason button")!,
+      qc.el.querySelector<HTMLButtonElement>(".yui-personality .yui-websocket-reason button")!,
     );
 
     expect(qc.selectedTab()).toBe("connection");

@@ -363,28 +363,24 @@ const ja: Record<string, string> = {
   "scope.only": "{name}のみに適用",
   "scope.every": "すべてのキャラクターに適用",
 
-  // Together page: the Characters list and its "On the desktop" switches
+  // Character tab: the characters on the desktop and their switches
   "chars.section": "キャラクター",
-  "chars.in_main": "メインウィンドウ · 常にオン",
+  "chars.together": "一緒にいるキャラクター",
+  "chars.help":
+    "気分は名前の下と普段の表情に出ます。オフにすると全員が普段の表情のままです。オフのキャラクターの設定も保存され、ウィンドウを開くときに反映されます。",
   "chars.on": "デスクトップに表示中",
-  "chars.off": "オフ · 設定は保持",
   "chars.cap_reason": "同時に{cap}人まで。先にひとりをオフにしてください。",
   "chars.this_window": "このウィンドウのキャラクター",
-  "chars.count": "デスクトップに{n}/{cap}人",
   "chars.switch_aria": "{name}をデスクトップに表示",
 
   // settings window character header: each character's window state
   "head.main": "メインウィンドウ",
   "head.off": "オフ",
 
-  // preset header and manage popover
+  // character strip and the manage row
   "character.unnamed": "名前のないキャラクター",
-  "preset.manage": "キャラクター管理",
+  "preset.manage": "キャラクターの追加と管理",
   "preset.in_use": "メインウィンドウ",
-  "preset.note_main": "{name}はメインウィンドウにいます。",
-  "preset.note_window": "{name}は自分のウィンドウで開いています。変更はすぐに反映されます。",
-  "preset.note_idle":
-    "{name}はどのウィンドウにもありません。設定は保存され、次に開くときに反映されます。",
   "preset.use_in_main": "メインウィンドウに表示",
   "preset.window_open": "ウィンドウあり",
   "preset.rename": "{name}の名前を変更",
@@ -396,7 +392,7 @@ const ja: Record<string, string> = {
   "photo.whole": "写真全体",
   "photo.choose": "別の写真を選ぶ…",
   "photo.where": "表示される場所",
-  "photo.at_card": "カード",
+  "photo.at_stage": "設定ウィンドウ",
   "photo.at_header": "キャラクターヘッダー",
   "photo.at_plate": "ネームプレート",
   "photo.at_chat": "統合チャット",
@@ -426,21 +422,21 @@ const ja: Record<string, string> = {
   "relation.fell": "下がった",
   "relation.card_head": "{subject}: {target}に{attitude}",
   "relation.line_none": "{name}: {attitude}",
-  "relations.section": "関係",
-  "relations.aria": "関係のオン/オフ",
+  "relations.section": "関係を育てる",
+  "relations.feeling": "気持ち",
   "relations.note":
-    "ドラッグして{name}の気持ちを相手ごとに決めます。変更はあなたが決めたものとして記録され、1日の上限はかかりません。",
-  "relations.off_note":
-    "すべてのキャラクターの関係がオフです。誰も評価せず、バックエンドにも関係を伝えません。保存された値はそのまま残ります。",
+    "ここで変えた気持ちはあなたが決めたものとして残り、1日の上限はかかりません。「関係を育てる」をオフにしても保存された値は残ります。",
+  "relations.off_line": "「関係を育てる」がオフです。保存された値はそのままです。",
   "relations.not_rated": "まだ評価していません",
   "relations.set_by_you": "あなたが決めた",
   "relations.slider_aria": "{name}の{target}への気持ち",
 
   // mood
-  "mood.switch_label": "気分",
-  "mood.switch_sub":
-    "それぞれのキャラクターの気分を名前の下と普段の表情に表示します。オフにすると全員が普段の表情のままになります。",
-  "mood.switch_aria": "気分のオン/オフ",
+  "mood.switch_label": "気分を表示",
+  "mood_relations.label": "気分と関係",
+  "mood_relations.both": "オン",
+  "mood_relations.mood_only": "気分だけオン",
+  "mood_relations.relations_only": "関係だけオン",
   "mood.label.happy.low": "少しうれしい",
   "mood.label.happy.medium": "うれしい",
   "mood.label.happy.high": "とてもうれしい",
@@ -494,36 +490,39 @@ const ja: Record<string, string> = {
   "day_strip.checkins": "静かなときの声かけ",
 
   // card
-  "card.label": "カード",
-  "card.help_aria": "カードについて",
-  "card.default_state": "デフォルトのカード（{language}）",
   "card.reset": "デフォルトに戻す",
-  "card.send_label": "カードを送る",
-  "card.send_sub": "彼女のペルソナを行動指針としてバックエンドに送ります",
+  "card.reset_confirm": "あいさつと指針もすべて戻しますか？",
+  "card.send_label": "性格をエージェントに送る",
   "card.name": "名前",
+  "card.guide": "キャラクターカードについて",
+  "card.from_agent": "エージェントの性格を使用",
+  "card.not_sent": "エージェントに送らない",
+  "card.not_used": "未使用",
+  "card.empty": "なし",
   "card.description": "説明",
   "card.personality": "性格",
   "card.scenario": "シナリオ",
   "card.greeting": "あいさつ",
+  "card.greeting_count": "{n}件",
   "card.greeting_n": "あいさつ {n}",
   "card.greeting_remove": "削除",
   "card.greeting_add": "あいさつを追加",
-  "card.advanced": "詳細設定",
+  "card.examples": "会話例と指針",
   "card.mes_example": "会話例",
   "card.system_prompt": "行動指針",
   "card.system_prompt_sub": "組み込みの枠組みを置き換えます。{{original}} でそれを挿入します。",
   "card.post_history": "履歴後の指示",
-  "card.macros": "マクロ: {{char}} = 彼女の名前 · {{user}} = あなたの名前",
+  "card.macros": "文中の {{char}} は彼女の名前、{{user}} はあなたの名前になります。",
+  "card.details": "{name}の詳細",
+  "card.file": "キャラクターファイル",
   "card.import": "読み込む…",
-  "card.io_note":
-    "キャラクターファイル (.yui) と JSON・PNG カードを読み込み、キャラクターファイルか PNG カードで書き出します",
-  "card.export_preset": "キャラクターを書き出す (.yui)",
+  "card.export": "書き出す…",
   "card.export_png": "カードだけ書き出す (PNG)…",
-  "card.png_no_picture": "{note}。このキャラクターには画像がないため、PNG では書き出せません",
+  "card.png_no_picture": "写真のないキャラクターは PNG で書き出せません",
   "card.export_saved": "保存しました",
   "card.export_saved_vrm_out": "保存しました · VRM は含めていません",
   "card.import_voice_notice":
-    "音声を TTS に登録できませんでした。声のページでキャラクターの音声を追加してください",
+    "音声を TTS に登録できませんでした。声タブでキャラクターの声を追加してください",
   "preset_export.title": "キャラクターファイルに入るもの",
   "preset_export.card": "カード",
   "preset_export.thumbnail": "サムネイル",
@@ -542,13 +541,12 @@ const ja: Record<string, string> = {
   "preset_export.voice_no_clip": "ローカルのクリップがない音声です",
   "preset_export.foot": "API キー、接続設定、会話履歴、関係の値は含めません。",
   "preset_export.rights": "これらのファイルを共有する権利があります",
-  "preset_export.rights_sub": "モデルや声が他の人のものかもしれません",
   "preset_export.cancel": "キャンセル",
   "preset_export.go": "書き出す…",
   "websocket.reason_model": "WebSocket ではバックエンドがモデルを選びます。",
   "websocket.reason_effort": "WebSocket ではどれだけ考えるかをバックエンドが決めます。",
   "websocket.reason_card":
-    "WebSocket ではバックエンドが自身のペルソナを使います。あいさつを含め、このカードは使われません。",
+    "WebSocket ではエージェントが自分の性格を使います。ここの性格、あいさつ、指針は使われません。",
   "websocket.to_transport": "トランスポートを変更",
   "card.import_failed": "そのカードは読み込めませんでした",
   "card.import_error": "このファイルにカードが入っていません",
@@ -564,9 +562,11 @@ const ja: Record<string, string> = {
   "card.user_name_sub": "すべてのキャラクターで共通です",
 
   // unified chat window
-  "unified.enable_label": "統合チャット",
-  "unified.enable_sub":
-    "キャラクターが2人以上開いているとき、ひとつのウィンドウでまとめて話せます。@で相手を選び、なければ最後に話したキャラクターが答えます",
+  "unified.enable_label": "みんなで1つのウィンドウ",
+  "unified.needs_two": "2人以上を表示しているときに開きます",
+  "group_chat.label": "みんなで会話",
+  "group_chat.unified_on": "統合ウィンドウ オン",
+  "group_chat.unified_off": "統合ウィンドウ オフ",
   "unified.everyone_sub": "開いているキャラクター全員に",
   "unified.close": "統合チャットを閉じる",
   "unified.you_to": "あなた → {name}",
@@ -666,8 +666,7 @@ const ja: Record<string, string> = {
   "start_at_login.open_settings": "設定を開く",
 
   // VRM section
-  "vrm.section": "VRM",
-  "vrm.group_aria": "VRM",
+  "vrm.section": "見た目",
   "vrm.add": "ファイルから追加…",
   "vrm.hub_link": "VRoid Hubでモデルを探す",
   "vrm.import_error": "このファイルは読み込めませんでした。VRM ファイルか確認してください。",
@@ -685,7 +684,6 @@ const ja: Record<string, string> = {
 
   // dominant hand (tool panels)
   "hand.label": "利き手",
-  "hand.sub": "この手でツールパネルを操作します。",
   "hand.right": "右手",
   "hand.left": "左手",
 
@@ -764,10 +762,10 @@ const ja: Record<string, string> = {
   "bubble_display.voice_only": "声のみ",
   "bubble_display.voice_only_sub":
     "話している間は返事を隠し、音声が失敗したときやリンク・操作があるときに表示します。",
-  "message_window.label": "メッセージウィンドウを分離",
+  "message_window.label": "吹き出しを切り離す",
   "message_window.sub": "吹き出しと入力欄を自由に置ける別ウィンドウに移します",
   "message_window.aria": "メッセージウィンドウを分離",
-  "message_window.locked_unified": "統合チャットを表示している間はオフです",
+  "message_window.locked_unified": "みんなで1つのウィンドウを使っている間はオフです",
   "message_window.locked_unified_link": "みんなで › 統合チャット",
 
   // history tab
@@ -786,8 +784,6 @@ const ja: Record<string, string> = {
 
   // One voice at a time across pet windows
   "one_voice.label": "同時に話すのは一人だけ",
-  "one_voice.sub": "ほかのキャラクターはこのキャラクターのターンが終わるまで待ちます",
-  "one_voice.aria": "同時に話すのは一人だけ",
 
   // cue lists (input tab)
   "cue.schedule_title": "時間帯のあいさつ",
@@ -1487,13 +1483,11 @@ const ja: Record<string, string> = {
     "アクセスを取り消せませんでした。{preset}の全コマンド許可はまだオンです。もう一度試すか、YUIを終了して解除してください。",
 
   // Body › Motions
-  "motions.section": "モーション",
-  "motions.custom_title": "カスタムモーション",
-  "motions.shared_note": "すべてのキャラクターで共有",
+  "motions.custom_title": "モーションファイル",
+  "motions.files_none": "なし",
+  "motions.files_count": "{n}件",
   "motions.places_title": "場面ごとのモーション",
-  "motions.this_char_note": "{name}にだけ適用",
-  "motions.empty":
-    "まだカスタムモーションがありません。.vrmaファイルを追加すると、プレビューしたり、各場面で使ったり、会話中に選べるようになります。",
+  "motions.all_default": "すべてデフォルト",
   "motions.add": "ファイルから追加…",
   "motions.adding": "クリップを追加中…",
   "motions.play": "再生",
@@ -1523,13 +1517,13 @@ const ja: Record<string, string> = {
   "motions.away_notice":
     "{name}は席を外しています。トレイアイコンから復帰するとプレビューできます。",
   "motions.closed_notice":
-    "{name}のウィンドウが閉じています。「一緒に」から開くとプレビューできます。",
+    "{name}のウィンドウが閉じています。キャラクタータブでオンにするとプレビューできます。",
   "motions.default": "デフォルト",
   "motions.change": "変更",
   "motions.change_aria": "{place}のクリップを変更",
   "motions.changed_count": "{n}件変更",
   "motions.group_on_count": "{on}/{total} オン",
-  "motions.agent_sub": "会話中に選べます。",
+  "motions.agent_sub": "「会話中」のモーションのスイッチをオンにすると、会話中に自分で選びます。",
   "motions.custom_agent_sub": "カスタムモーション",
   "motions.agent_switch_aria": "会話中に{place}を選ぶ",
   "motions.variant_switch_aria": "{clip}を含める",

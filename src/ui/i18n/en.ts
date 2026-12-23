@@ -357,27 +357,24 @@ const en: Record<string, string> = {
   "scope.only": "Applies to {name} only",
   "scope.every": "Applies to every character",
 
-  // Together page: the Characters list and its "On the desktop" switches
+  // Character tab: the characters on the desktop and their switches
   "chars.section": "Characters",
-  "chars.in_main": "Main window · always on",
+  "chars.together": "Characters with you",
+  "chars.help":
+    "Mood shows under a character's name and in the resting face; off, every face stays neutral. Settings of a character who is off are saved, and apply when the window opens.",
   "chars.on": "On the desktop",
-  "chars.off": "Off · settings kept",
   "chars.cap_reason": "Up to {cap} at once. Turn one off first.",
   "chars.this_window": "This window's character",
-  "chars.count": "{n} of {cap} on the desktop",
   "chars.switch_aria": "{name} on the desktop",
 
   // settings window character header: each character's window state
   "head.main": "Main window",
   "head.off": "Off",
 
-  // preset header and manage popover
+  // character strip and the manage row
   "character.unnamed": "Unnamed character",
-  "preset.manage": "Manage characters",
+  "preset.manage": "Add or manage characters",
   "preset.in_use": "Main window",
-  "preset.note_main": "{name} is in the main character window.",
-  "preset.note_window": "{name} is open in its own window. Changes apply there at once.",
-  "preset.note_idle": "{name} is in no window now. Changes are saved and apply when it opens.",
   "preset.use_in_main": "Show in main window",
   "preset.window_open": "Window open",
   "preset.rename": "Rename {name}",
@@ -389,7 +386,7 @@ const en: Record<string, string> = {
   "photo.whole": "Whole photo",
   "photo.choose": "Choose another…",
   "photo.where": "Where it shows",
-  "photo.at_card": "Card",
+  "photo.at_stage": "Settings window",
   "photo.at_header": "Character header",
   "photo.at_plate": "Name plate",
   "photo.at_chat": "Unified chat",
@@ -419,21 +416,21 @@ const en: Record<string, string> = {
   "relation.fell": "fell",
   "relation.card_head": "{subject}: {attitude} to {target}",
   "relation.line_none": "{name}: {attitude}",
-  "relations.section": "Relations",
-  "relations.aria": "Relations on or off",
+  "relations.section": "Build relations",
+  "relations.feeling": "How she feels",
   "relations.note":
-    "Drag to set how {name} feels toward each one. The change is logged as set by you; the daily cap does not apply.",
-  "relations.off_note":
-    "Relations are off for every character: no one is rated, and the backend is told no relation. Stored values are kept.",
+    "A feeling you set here is kept as set by you, and the daily cap does not apply. Stored values stay while Build relations is off.",
+  "relations.off_line": "Build relations is off. Stored values are kept.",
   "relations.not_rated": "Not rated yet",
   "relations.set_by_you": "set by you",
   "relations.slider_aria": "How {name} feels toward {target}",
 
   // mood
-  "mood.switch_label": "Mood",
-  "mood.switch_sub":
-    "Shows how each character feels under her name and in her resting face. Off keeps every face neutral.",
-  "mood.switch_aria": "Mood on or off",
+  "mood.switch_label": "Show mood",
+  "mood_relations.label": "Mood and relations",
+  "mood_relations.both": "On",
+  "mood_relations.mood_only": "Mood only",
+  "mood_relations.relations_only": "Relations only",
   "mood.label.happy.low": "A little happy",
   "mood.label.happy.medium": "Happy",
   "mood.label.happy.high": "Very happy",
@@ -487,35 +484,39 @@ const en: Record<string, string> = {
   "day_strip.checkins": "Check-ins after quiet",
 
   // card
-  "card.label": "Card",
-  "card.help_aria": "About cards",
-  "card.default_state": "Default card ({language})",
   "card.reset": "Reset to default",
-  "card.send_label": "Send card",
-  "card.send_sub": "Her persona goes to the backend as her instructions",
+  "card.reset_confirm": "Reset greetings and instructions too?",
+  "card.send_label": "Send personality to the agent",
   "card.name": "Name",
+  "card.guide": "About character cards",
+  "card.from_agent": "Uses the agent's own",
+  "card.not_sent": "Not sent to the agent",
+  "card.not_used": "Not used",
+  "card.empty": "Empty",
   "card.description": "Description",
   "card.personality": "Personality",
   "card.scenario": "Scenario",
-  "card.greeting": "Greeting",
+  "card.greeting": "Greetings",
+  "card.greeting_count": "{n}",
   "card.greeting_n": "Greeting {n}",
   "card.greeting_remove": "Remove",
   "card.greeting_add": "Add greeting",
-  "card.advanced": "Advanced",
+  "card.examples": "Example dialogue and instructions",
   "card.mes_example": "Example dialogue",
   "card.system_prompt": "Instructions",
   "card.system_prompt_sub": "Replaces the built-in framing. {{original}} inserts it.",
   "card.post_history": "Post-history instructions",
-  "card.macros": "Macros: {{char}} = her name · {{user}} = your name",
+  "card.macros": "In the card, {{char}} becomes her name and {{user}} becomes yours.",
+  "card.details": "{name}'s details",
+  "card.file": "Character file",
   "card.import": "Import…",
-  "card.io_note": "Character file (.yui), JSON or PNG card in · character file or PNG card out",
-  "card.export_preset": "Export character (.yui)",
+  "card.export": "Export…",
   "card.export_png": "Export card only (PNG)…",
-  "card.png_no_picture": "{note}. PNG export needs a picture, and this character has none",
+  "card.png_no_picture": "PNG needs a photo, and this character has none",
   "card.export_saved": "Saved",
   "card.export_saved_vrm_out": "Saved · VRM left out",
   "card.import_voice_notice":
-    "The voice could not be registered with your TTS. Add the character's voice on the Voice page",
+    "The voice could not be registered with your TTS. Add the character's voice on the Voice tab",
   "preset_export.title": "In the character file",
   "preset_export.card": "Card",
   "preset_export.thumbnail": "Thumbnail",
@@ -535,13 +536,12 @@ const en: Record<string, string> = {
   "preset_export.foot":
     "API keys, connection settings, chat history and relations are not included.",
   "preset_export.rights": "I have the right to share these files",
-  "preset_export.rights_sub": "The model or the voice may belong to someone else",
   "preset_export.cancel": "Cancel",
   "preset_export.go": "Export…",
   "websocket.reason_model": "The backend picks the model on WebSocket.",
   "websocket.reason_effort": "The backend decides how long to think on WebSocket.",
   "websocket.reason_card":
-    "On WebSocket the backend uses its own persona; this card, greetings included, is not used.",
+    "On WebSocket the agent uses its own personality. The personality, greetings and instructions here are not used.",
   "websocket.to_transport": "Change transport",
   "card.import_failed": "Could not import that card",
   "card.import_error": "That file holds no card",
@@ -557,9 +557,11 @@ const en: Record<string, string> = {
   "card.user_name_sub": "Shared by every character",
 
   // unified chat window
-  "unified.enable_label": "Unified chat",
-  "unified.enable_sub":
-    "With two or more characters open, talk to all of them in one window; @ picks who answers, else the last speaker",
+  "unified.enable_label": "One chat for everyone",
+  "unified.needs_two": "Opens with two or more characters on the desktop",
+  "group_chat.label": "Group chat",
+  "group_chat.unified_on": "Unified window on",
+  "group_chat.unified_off": "Unified window off",
   "unified.everyone_sub": "to every open character",
   "unified.close": "Close unified chat",
   "unified.you_to": "You → {name}",
@@ -660,8 +662,7 @@ const en: Record<string, string> = {
   "start_at_login.open_settings": "Open Settings",
 
   // VRM section
-  "vrm.section": "VRM",
-  "vrm.group_aria": "VRM",
+  "vrm.section": "Look",
   "vrm.add": "Add from file…",
   "vrm.hub_link": "Find models on VRoid Hub",
   "vrm.import_error": "Could not load this file. Check that it is a VRM file.",
@@ -679,7 +680,6 @@ const en: Record<string, string> = {
 
   // dominant hand (tool panels)
   "hand.label": "Dominant hand",
-  "hand.sub": "She works on tool panels with this hand.",
   "hand.right": "Right",
   "hand.left": "Left",
 
@@ -758,10 +758,10 @@ const en: Record<string, string> = {
   "bubble_display.voice_only": "Voice only",
   "bubble_display.voice_only_sub":
     "Hides her reply while she speaks; it shows if the voice fails, or the reply has a link or an action.",
-  "message_window.label": "Separate message window",
+  "message_window.label": "Detach the bubble and input",
   "message_window.sub": "Speech and typing live in a window you can drag anywhere",
   "message_window.aria": "Separate message window",
-  "message_window.locked_unified": "Off while the unified chat window shows",
+  "message_window.locked_unified": "Off while everyone talks in one window",
   "message_window.locked_unified_link": "Together › Unified chat",
 
   // history tab
@@ -780,8 +780,6 @@ const en: Record<string, string> = {
 
   // One voice at a time across pet windows
   "one_voice.label": "One voice at a time",
-  "one_voice.sub": "Another character waits until this one finishes its turn",
-  "one_voice.aria": "One voice at a time",
 
   // cue lists (input tab)
   "cue.schedule_title": "Scheduled greetings",
@@ -1477,13 +1475,11 @@ const en: Record<string, string> = {
     "Could not take back access. All commands is still on for {preset}. Try again, or quit YUI to clear it.",
 
   // Body › Motions (custom motions + per-character places)
-  "motions.section": "Motions",
-  "motions.custom_title": "Custom motions",
-  "motions.shared_note": "Shared by every character",
+  "motions.custom_title": "Motion files",
+  "motions.files_none": "None",
+  "motions.files_count": "{n}",
   "motions.places_title": "Places by situation",
-  "motions.this_char_note": "Applies to {name} only",
-  "motions.empty":
-    "No custom motions yet. Add .vrma files to preview them, use them in built-in places, or let her pick them in conversation.",
+  "motions.all_default": "All default",
   "motions.add": "Add from file…",
   "motions.adding": "Adding clips…",
   "motions.play": "Play",
@@ -1511,13 +1507,15 @@ const en: Record<string, string> = {
   "motions.import_error": "Could not import clips. Try again.",
   "motions.dismiss_error": "Dismiss error",
   "motions.away_notice": "{name} stepped aside. Resume from the tray icon to preview motions.",
-  "motions.closed_notice": "{name}'s window is closed. Open it on Together to preview motions.",
+  "motions.closed_notice":
+    "{name}'s window is closed. Turn her on in the Character tab to preview motions.",
   "motions.default": "Default",
   "motions.change": "Change",
   "motions.change_aria": "Change clip for {place}",
   "motions.changed_count": "{n} changed",
   "motions.group_on_count": "{on}/{total} on",
-  "motions.agent_sub": "She can pick it in conversation.",
+  "motions.agent_sub":
+    "A switch beside a motion under In conversation lets her pick it while you talk.",
   "motions.custom_agent_sub": "Custom motion",
   "motions.agent_switch_aria": "Let her pick {place} in conversation",
   "motions.variant_switch_aria": "Include {clip}",

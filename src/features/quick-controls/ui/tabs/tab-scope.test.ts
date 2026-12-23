@@ -89,8 +89,8 @@ describe("createQuickControls — scope", () => {
     expect(groupScopes(qc, "voice")).toEqual([undefined, "Applies to every character"]);
     expect(groupScopes(qc, "character")).toEqual([
       undefined,
-      undefined,
       "Applies to every character",
+      undefined,
     ]);
     expect(groupScopes(qc, "movement")).toEqual([undefined]);
     expect(groupScopes(qc, "connection")).toEqual([

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The Body page's Relations section: the rows, the slider's preview and commit, and the switch's effect.
+// The feeling row: its targets, the slider's preview and commit, and the switch's effect.
 
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { act } from "react";
@@ -12,7 +12,7 @@ import {
 import { createRelationsSwitch } from "../../../../../settings/relations/relations-switch";
 import { setLocale } from "../../../../../ui/i18n";
 import { pressSlider } from "../../test-helpers";
-import { RelationsEditSection } from "./relations-edit-section";
+import { FeelingRow } from "./feeling-row";
 import { createRelationsPort } from "./relations-port";
 
 // React's act() only flushes in a test environment that says so.
@@ -34,7 +34,7 @@ const OWN: Relations = {
   bbbb0002: { value: -6, updated_at: NOW - HOUR, log: [] },
 };
 
-describe("RelationsEditSection", () => {
+describe("FeelingRow", () => {
   const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 
   beforeEach(() => {
@@ -53,7 +53,7 @@ describe("RelationsEditSection", () => {
     const relationsSwitch = createRelationsSwitch({ load: () => null, save() {} });
     const preview = vi.fn<(crossing: RelationPreview) => void>();
     const view = (onPreview: (crossing: RelationPreview) => void) => (
-      <RelationsEditSection
+      <FeelingRow
         {...createRelationsPort({
           store,
           relationsSwitch,
@@ -237,14 +237,12 @@ describe("RelationsEditSection", () => {
   it("hides the rows while the switch is off and shows them again", () => {
     const { el, relationsSwitch } = build();
     const shown = () =>
-      [".yui-relations__rows", ".yui-relations__note", ".yui-relations__off"].map(
-        (s) => !el.querySelector<HTMLElement>(s)!.hidden,
-      );
+      [".yui-relations__rows", ".yui-relations__off"].map((s) => el.querySelector(s) !== null);
 
     act(() => relationsSwitch.setEnabled(false));
-    expect(shown()).toEqual([false, false, true]);
+    expect(shown()).toEqual([false, true]);
 
     act(() => relationsSwitch.setEnabled(true));
-    expect(shown()).toEqual([true, true, false]);
+    expect(shown()).toEqual([true, false]);
   });
 });
