@@ -7,7 +7,6 @@
 import { flushSync } from "react-dom";
 import type { Thread, ThreadsSnapshot } from "../../../../contract";
 import { isWaiting } from "../../../../io/threads/threads-waiting";
-import { t } from "../../../../ui/i18n";
 import type { TabShell, TabView } from "./tab-body";
 import {
   nextWaiting,
@@ -129,7 +128,6 @@ export function createThreadsTab(deps: {
       render();
     },
     tick: render,
-    count: () => t("threads.waiting_count", { n: state.view.counts.waiting }),
     waiting: () => state.view.counts.waiting > 0,
     hasSelection: () => selected !== null,
     focusList: focus.list,

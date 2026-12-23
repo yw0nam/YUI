@@ -1,6 +1,6 @@
 /**
  * The Threads window's content: one head (the sidebar toggle, the Threads and Terminal tabs, the
- * count, Thread turns, ×) over both tabs' panels, and the tooltip every trigger in it shares.
+ * Thread turns, ×) over both tabs' panels, and the tooltip every trigger in it shares.
  */
 
 import "./threads-window.css";
@@ -15,10 +15,11 @@ import {
 } from "react";
 import type { ThreadsTab as TabId } from "../../../../io/bridge/settings-bridge";
 import type { ThreadTurnsLevel } from "../../../../settings/threads/thread-turns-settings";
+import { Button } from "../../../../ui/controls/button/button";
 import { Tab, TabPanel, type TabsHandle, TabsRoot, useTabs } from "../../../../ui/controls/tabs";
 import { TooltipHost } from "../../../../ui/controls/tooltip";
 import { Glyph } from "../../../../ui/glyph/glyph";
-import { GLYPH_ATTRS } from "../../../../ui/glyph/glyph-markup";
+import { ICON_ATTRS } from "../../../../ui/glyph/glyph-markup";
 import { subscribe as subscribeLocale, t } from "../../../../ui/i18n";
 import { RefMount } from "../../../../ui/ref-mount";
 import { CloseButton } from "./close-button";
@@ -31,15 +32,14 @@ import { type TurnsHandle, TurnsMenu } from "./turns-menu";
 const TABS: readonly TabId[] = ["threads", "terminal"];
 const SIDEBAR_PATHS = '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>';
 
-type Heads = Record<TabId, { count: string; waiting: boolean }>;
+/** Whether each tab waits for the user. */
+type Waiting = Record<TabId, boolean>;
 
-const headsOf = (bodies: Record<TabId, TabView>): Heads =>
-  Object.fromEntries(
-    TABS.map((id) => [id, { count: bodies[id].count(), waiting: bodies[id].waiting() }]),
-  ) as Heads;
+const waitingOf = (bodies: Record<TabId, TabView>): Waiting =>
+  Object.fromEntries(TABS.map((id) => [id, bodies[id].waiting()])) as Waiting;
 
 export interface ThreadsWindowHandle {
-  /** A tab's head count or waiting changed. */
+  /** A tab's waiting changed. */
   headChanged(): void;
 }
 
@@ -80,10 +80,12 @@ export function ThreadsWindow({
   attached: ComponentProps<typeof ThreadsTabView>["attached"];
   onAttach: ComponentProps<typeof ThreadsTabView>["onAttach"];
 }) {
-  const [heads, setHeads] = useState(() => headsOf(bodies));
-  useImperativeHandle(handle, () => ({ headChanged: () => setHeads(headsOf(bodies)) }), [bodies]);
-  // A new language redraws the heads and, with them, the whole window.
-  useEffect(() => subscribeLocale(() => setHeads(headsOf(bodies))), [bodies]);
+  const [waiting, setWaiting] = useState(() => waitingOf(bodies));
+  useImperativeHandle(handle, () => ({ headChanged: () => setWaiting(waitingOf(bodies)) }), [
+    bodies,
+  ]);
+  // A new language redraws the tabs and, with them, the whole window.
+  useEffect(() => subscribeLocale(() => setWaiting(waitingOf(bodies))), [bodies]);
   const tabs = useTabs({
     ids: TABS,
     initial: "threads",
@@ -101,16 +103,17 @@ export function ThreadsWindow({
             if (!(e.target as Element).closest("button")) onHeadPointerDown(e.nativeEvent);
           }}
         >
-          <button
-            type="button"
+          <Button
             className="yui-threads__toggle"
+            variant="quiet"
+            iconOnly
             aria-controls={THREADS_LIST_ID}
             aria-keyshortcuts="Control+Meta+S"
             aria-label={sidebar}
             title={`${sidebar} (⌃⌘S)`}
           >
-            <Glyph attrs={GLYPH_ATTRS} paths={SIDEBAR_PATHS} />
-          </button>
+            <Glyph attrs={ICON_ATTRS} paths={SIDEBAR_PATHS} />
+          </Button>
           <Tabs.List
             className="yui-threads__tabs"
             aria-label={t("threads.tabs_aria")}
@@ -119,13 +122,12 @@ export function ThreadsWindow({
             {TABS.map((id) => (
               <Tab key={id} value={id} className="yui-threads__tab">
                 {t(id === "threads" ? "threads.title" : "terminal.title")}
-                {id !== tabs.value && heads[id].waiting && (
+                {id !== tabs.value && waiting[id] && (
                   <span className="yui-threads__tab-dot" aria-hidden="true" />
                 )}
               </Tab>
             ))}
           </Tabs.List>
-          <span className="yui-threads__count">{heads[tabs.value as TabId].count}</span>
           <TurnsMenu onPick={onTurnsLevel} handle={turns} />
           <CloseButton onClose={onClose} />
         </header>

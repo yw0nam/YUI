@@ -46,7 +46,6 @@ const terminal = (): TabBody => {
   return {
     el,
     list: el,
-    count: () => "",
     waiting: () => false,
     hasSelection: () => false,
     focusList() {},

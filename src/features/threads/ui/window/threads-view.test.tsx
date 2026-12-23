@@ -81,7 +81,6 @@ function terminalTab() {
   const body: TabBody = {
     el,
     list: el.querySelector("nav")!,
-    count: () => "2 terminals",
     waiting: () => state.waiting,
     hasSelection: () => false,
     focusList() {},
