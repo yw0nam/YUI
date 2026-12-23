@@ -9,7 +9,7 @@ The fact box holds the folder path at weight 600, wrapped anywhere. A target pat
 
 The answers are Deny (soft) and Allow (outline). Under them stand `Add a note` and "Take back any time in Settings › Permissions." in Text dim.
 
-"Add a note" opens the shared field, capped at 200 code points and four lines. Enter sends Deny, Shift+Enter breaks the line, and Enter during IME composition sends nothing. The hint names Deny. A typed note rides whichever button sends.
+"Add a note" opens the shared field, capped at 200 code points and four lines. Enter sends Deny, Shift+Enter breaks the line, and Enter during IME composition sends nothing. A typed note rides whichever button sends.
 
 ## Command request (`exec`)
 
@@ -17,19 +17,19 @@ Its head title is "{name} wants to run a command" through `oneLine`, and the Ask
 
 The folder the command starts in, "in {folder}", stands on its own line at weight 600 behind the `folder` icon. The command follows in the fact box, in `--yui-font-mono` at the sub size with `white-space: pre-wrap`; it wraps at spaces first and breaks only inside an overlong token. Then come the risk line ("This command runs with your account's permissions. It can change or delete files outside this folder and use the network."), the optional `why`, and the note field.
 
-"Add a note" opens the same note field, with its hint always visible while open: "Sent only with Deny. Enter sends Deny, Shift+Enter starts a new line". The note travels only with Deny (`denied` or `denied: <note>`), never with Run once or session allow.
+"Add a note" opens the same note field, with "Sent only with Deny" under it. The note travels only with Deny (`denied` or `denied: <note>`), never with Run once or session allow.
 
 The answers keep the least privilege first:
 
 1. `Deny` (soft, sends `"deny"` with the optional note) and `Run once` (outline, sends `"once"` with no note).
-2. `Allow this command here for this session` (a text button, sends `"allow"` with no note), described by the Text-dim line under it: "Runs again without asking, only this exact command in this folder, until you quit YUI."
+2. `Don't ask again for this command` (a text button, sends `"allow"` with no note), described by the Text-dim line under it: "Until you quit YUI, only this exact command in this folder".
 3. `Add a note` at the left, and `Allow every command until I quit…` at the right with a Danger-soft underline. The second never appears on folder cards.
 
 Each answer runs once behind the busy guard.
 
 `Allow every command until I quit…` swaps the card in place (140 ms opacity fade via `yui-check-fade`, instant under reduced motion) to an `alertdialog` warning step. The head takes the `warn` icon and the title "Allow all commands for {name}?", which also names the dialog, and keeps the live countdown and Later. The window holds which cards show their warning, since its head and the card both draw it.
 
-The warning shows the account-permissions risk line and the scope paragraph (file tools still ask; turn off from the status label or Settings › Permissions). "Also runs now" lists this character's other waiting `exec` frames in the Ask window, each folder line above its command, and is absent when there is none. The answers are a soft `Cancel` (initial focus) and a danger `Allow until I quit YUI`. Cancel and Escape return to the command card with focus back on the link that opened the warning, without calling Later; while the `allow_all` confirm is in flight both buttons disable (re-enabling on rejection) and Escape does nothing.
+The warning shows the account-permissions risk line, with no icon of its own under the head's, and the scope paragraph (file tools still ask; turn off from the status label or Settings › Permissions). "Also runs now" lists this character's other waiting `exec` frames in the Ask window, each folder line above its command, and is absent when there is none. The answers are a soft `Cancel` (initial focus) and a danger `Allow until I quit YUI`. Cancel and Escape return to the command card with focus back on the link that opened the warning, without calling Later; while the `allow_all` confirm is in flight both buttons disable (re-enabling on rejection) and Escape does nothing.
 
 ## Lifecycle and frame
 

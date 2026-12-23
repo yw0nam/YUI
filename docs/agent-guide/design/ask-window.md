@@ -20,7 +20,7 @@ The head carries the kind of the card. Its icon and title name the kind, and the
 
 The mix is 36% in Dawn and 18% in Hearth, where Text, Text dim and Danger hold 4.5:1 on every tint. The icon is 60px and stands 12px over the card's top edge.
 
-Beside the icon sit the title at the speech size (600) and 나중에, a quiet small `Button`. One line follows at the sub size: her 16px face, her name, the time left, then the pager. A long name ends in an ellipsis. Request titles use the name on her speech bubble's plate. In its last 10 s the time left turns Danger and takes the `warn` icon.
+Beside the icon sit the title at the speech size (600) and 나중에, a quiet small `Button`. One line follows at the sub size: her 16px face, the time left, then the pager. A request's title names her, by the name on her speech bubble's plate. An Ask's title does not, so its line adds her name, which ends in an ellipsis when long. In its last 10 s the time left turns Danger and takes the `warn` icon.
 
 The pager's ‹ › are quiet small icon-only `Button`s, 28px round. It shows only while two or more cards wait. An arrow toward a card under 10 s from its deadline carries a Danger dot.
 
@@ -38,11 +38,11 @@ The answers stay over the bottom of the page's scroll box, so a card taller than
 
 ## Asks
 
-A single-question Ask puts its prompt in the head. A multi-question Ask (2–4 questions) puts its `title` in the head and a question bar over each question: "Question 1/N", a numbered `Button` per question, and ‹ ›. An answered question's number is filled, and the shown one has an Accent ring. Drafts stay per question until one Send submits all answers together.
+A single-question Ask puts its prompt in the head. A multi-question Ask (2–4 questions) puts its `title` in the head and a question bar over each question: one 28px `Button` per question with its number. An answered question's number is filled and says so in its accessible name, and the shown one has an Accent ring. A screen reader hears "Question 2/N" as the shown question changes. Drafts stay per question until one Send submits all answers together.
 
-A choice is a row with its number in a circle, on Group with a Hairline strong edge. The picked one takes an Accent edge on Accent faint. A danger choice takes Danger instead. Send is a primary `Button` across the card, or a danger one while a danger choice is picked. The count of answered questions and a failed send stand over it in the answers.
+A choice is a row with its number in a circle, on Group with a Hairline strong edge. The picked one takes an Accent edge on Accent faint. A danger choice takes Danger instead. Send is a primary `Button` across the card, or a danger one while a danger choice is picked. A failed send stands over it in the answers. Send reads the picked choice, which can scroll out of view above it.
 
-The left and right arrow keys page the cards. On a multi-question Ask they step its questions, and the pager buttons page the cards.
+The left and right arrow keys page the cards. On a multi-question Ask they step its questions, with the focus when it is on a number, and the pager buttons page the cards.
 
 ## Requests
 
