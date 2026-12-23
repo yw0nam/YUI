@@ -39,22 +39,32 @@ function stripNoticed(noticed: unknown): unknown {
   return kept;
 }
 
+function stripLanding(landing: unknown): unknown {
+  if (landing === null || typeof landing !== "object") return landing;
+  const { window_title: _title, ...kept } = landing as Record<string, unknown>;
+  return kept;
+}
+
 function stripTrigger(trigger: unknown): unknown {
   if (trigger === null || typeof trigger !== "object") return trigger;
   const raw = trigger as Record<string, unknown>;
   const next: Record<string, unknown> = { ...raw };
+  if ("landing" in next) next.landing = stripLanding(next.landing);
   if ("noticed" in next) next.noticed = stripNoticed(next.noticed);
   if (Array.isArray(next.waited)) {
     next.waited = next.waited.map((item) => {
       if (item === null || typeof item !== "object") return item;
       const entry = item as Record<string, unknown>;
-      return "noticed" in entry ? { ...entry, noticed: stripNoticed(entry.noticed) } : item;
+      const kept: Record<string, unknown> = { ...entry };
+      if ("landing" in kept) kept.landing = stripLanding(kept.landing);
+      if ("noticed" in kept) kept.noticed = stripNoticed(kept.noticed);
+      return kept;
     });
   }
   return next;
 }
 
-/** The context without frontmost titles and noticed windows, for the plain-text records. */
+/** The context without window titles and noticed windows, for the plain-text records. */
 export function redactClientContext(ctx: ClientContext): ClientContext {
   const out: ClientContext = { ...ctx };
   if (ctx.env) {
@@ -64,6 +74,21 @@ export function redactClientContext(ctx: ClientContext): ClientContext {
       env.frontmost = frontmost;
     }
     out.env = env;
+  }
+  if (ctx.body_state) {
+    const body = { ...ctx.body_state };
+    if (body.posture?.perched_on) {
+      const { window_title: _title, ...perched } = body.posture.perched_on;
+      body.posture = { ...body.posture, perched_on: perched };
+    }
+    out.body_state = body;
+  }
+  if (ctx.screenshot?.source.kind === "window") {
+    const { window_title: _title, ...source } = ctx.screenshot.source;
+    out.screenshot = {
+      ...ctx.screenshot,
+      source: source as unknown as NonNullable<ClientContext["screenshot"]>["source"],
+    };
   }
   if (ctx.trigger) out.trigger = stripTrigger(ctx.trigger) as ClientContext["trigger"];
   return out;
