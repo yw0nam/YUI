@@ -4,8 +4,13 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Disclosure } from "../../../../ui/controls/disclosure";
 import { t } from "../../../../ui/i18n";
 
-/** What counts as one row in the summary and in search. */
-export const ROW_SELECTOR = ".yui-row, .yui-stack, .yui-gain";
+/** What counts as one row in the summary. */
+const ROWS = ".yui-row, .yui-stack, .yui-gain, .yui-disclosure-row, .yui-caution-row";
+
+/** The rows in view while the fold is open: a row inside another one is not counted. */
+function rowCount(fold: HTMLDetailsElement): number {
+  return [...fold.querySelectorAll(ROWS)].filter((row) => !row.parentElement?.closest(ROWS)).length;
+}
 
 /** Closes every tab's Advanced fold: the panel was opened. */
 export function closeAdvanced(root: ParentNode): void {
@@ -27,7 +32,7 @@ export function TabAdvanced({ children }: TabAdvancedProps) {
   useLayoutEffect(() => {
     const details = ref.current;
     if (!details) return;
-    const update = (): void => setCount(details.querySelectorAll(ROW_SELECTOR).length);
+    const update = (): void => setCount(rowCount(details));
     update();
     const observer = new MutationObserver(update);
     observer.observe(details, { childList: true, subtree: true });

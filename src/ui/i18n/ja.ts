@@ -358,6 +358,7 @@ const ja: Record<string, string> = {
   "search.placeholder": "設定を検索",
   "search.found": "見つけた設定",
   "search.no_match": "見つかりませんでした。別の言葉で探してみてください。",
+  "settings.about": "{title}について",
   "settings.advanced": "詳細設定 · {n}",
   "scope.only": "{name}のみに適用",
   "scope.every": "すべてのキャラクターに適用",

@@ -5,7 +5,9 @@ import "./settings-search.css";
 
 const ROWS = ".yui-row, .yui-stack, .yui-gain, .yui-sec__head, summary";
 const ROW_ELEMENTS = ".yui-row, .yui-stack, .yui-gain";
-const GROUPS = ".yui-tabgroup, .yui-sec, .yui-group, details";
+const GROUPS = ".yui-tabgroup, .yui-sec, .yui-group, .yui-disclosure-row, details";
+/** Rows that open their fields in place: found by name, they stay closed and keep every field. */
+const FOLD_ROWS = ".yui-disclosure-row, .yui-caution-row";
 const TEXTS =
   ".yui-row__label, .yui-input-row__label, .yui-gain__label, .yui-row__sub, .yui-gain__sub, .yui-sec__title, .yui-viewpoint-reset";
 
@@ -112,7 +114,9 @@ export function applySettingsSearch(root: HTMLElement, query: string): Record<Se
     for (const row of matches) {
       setRowMatch(row, true);
       for (
-        let fold = row.closest("details");
+        let fold = (row.matches("summary") ? row.closest(FOLD_ROWS)?.parentElement : row)?.closest(
+          "details",
+        );
         fold;
         fold = fold.parentElement?.closest("details") ?? null
       ) {
@@ -121,12 +125,18 @@ export function applySettingsSearch(root: HTMLElement, query: string): Record<Se
         nextOpened.add(fold);
       }
     }
+    const namedFolds = matches
+      .filter((row) => row.matches("summary"))
+      .map((row) => row.closest(FOLD_ROWS))
+      .filter((fold) => fold !== null);
     for (const row of panel.querySelectorAll(ROW_ELEMENTS)) {
       if (matched.has(row) || [...matched].some((m) => row.contains(m))) continue;
+      if (namedFolds.some((fold) => fold.contains(row))) continue;
       hide(row);
     }
     for (const group of panel.querySelectorAll(GROUPS)) {
       if ([...matched].some((row) => group.contains(row))) continue;
+      if (namedFolds.some((fold) => fold.contains(group))) continue;
       hide(group);
     }
   }

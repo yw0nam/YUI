@@ -354,6 +354,7 @@ const ko: Record<string, string> = {
   "search.placeholder": "설정 검색",
   "search.found": "찾은 설정",
   "search.no_match": "찾는 설정이 없어요. 다른 말로 찾아보세요.",
+  "settings.about": "{title} 도움말",
   "settings.advanced": "고급 설정 · {n}",
   "scope.only": "{name}에만 적용",
   "scope.every": "모든 캐릭터에 적용",

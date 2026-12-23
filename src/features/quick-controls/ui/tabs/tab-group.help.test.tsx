@@ -19,7 +19,9 @@ it("shows a group's help on a press of the button named after the group", () => 
     </TabGroup>,
   );
   expect(screen.queryByText("She waits while you type.")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "About When she speaks" }));
+  const help = screen.queryByRole("button", { name: "About When she speaks" });
+  expect(help).not.toBeNull();
+  if (help) fireEvent.click(help);
   expect(screen.getByText("She waits while you type.").textContent).toBe(
     "She waits while you type.",
   );

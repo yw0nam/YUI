@@ -352,6 +352,7 @@ const en: Record<string, string> = {
   "search.placeholder": "Search settings",
   "search.found": "Found settings",
   "search.no_match": "No settings found. Try another word.",
+  "settings.about": "About {title}",
   "settings.advanced": "Advanced · {n}",
   "scope.only": "Applies to {name} only",
   "scope.every": "Applies to every character",
