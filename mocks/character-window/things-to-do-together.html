@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="../../src/ui/controls/tabs/rail-tab.css">
 <link rel="stylesheet" href="../../src/ui/controls/row/row.css">
 <link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
 <style>
 @font-face {
   font-family: "Pretendard JP Variable";
@@ -1681,15 +1682,15 @@ function renderSettings(mode) {
 
   let notice = "";
   if (mode === "none") {
-    notice = `<div class="yui-sec"><div class="yui-group"><div class="m-notice-row"><span>${l.noConnState}</span><button type="button" class="yui-link-btn yui-help-btn" data-act="conn">${l.connectAgent}</button></div></div></div>`;
+    notice = `<div class="yui-sec"><div class="yui-group"><div class="m-notice-row"><span>${l.noConnState}</span><button type="button" class="yui-btn" data-variant="link" data-act="conn">${l.connectAgent}</button></div></div></div>`;
   } else if (mode === "plain") {
-    notice = `<div class="yui-sec"><div class="yui-group"><div class="m-notice-row"><span>${l.plainState}</span><button type="button" class="yui-link-btn yui-help-btn" data-act="conn">${l.connectAgent}</button></div></div></div>`;
+    notice = `<div class="yui-sec"><div class="yui-group"><div class="m-notice-row"><span>${l.plainState}</span><button type="button" class="yui-btn" data-variant="link" data-act="conn">${l.connectAgent}</button></div></div></div>`;
   }
 
   const rows = l.items.map((item) => {
     const disabled = isDisabledIn(item, mode);
     const reason = unmetReason(item, mode);
-    const right = disabled ? "" : `<button type="button" class="yui-link-btn yui-help-btn" data-pick="${item.id}">${item.cta}</button>`;
+    const right = disabled ? "" : `<button type="button" class="yui-btn" data-variant="link" data-pick="${item.id}">${item.cta}</button>`;
     return `<div class="yui-row${disabled ? " is-dim" : ""}">
       <div class="yui-row__main">
         <span class="yui-row__label">${svgIcon(G[item.icon])}<span>${item.title}</span></span>

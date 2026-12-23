@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="../../src/ui/controls/row/row.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
 <link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
 <link rel="stylesheet" href="../../src/ui/controls/select/select.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-window.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/search/settings-search.css">
@@ -469,7 +470,7 @@
 }
 :root[data-reduced-motion="true"] .yui-ptt-trigger:active,
 :root[data-reduced-motion="true"] .yui-ptt-clear:active,
-:root[data-reduced-motion="true"] .yui-pill:active {
+:root[data-reduced-motion="true"] .yui-btn:active {
   transform: none !important;
 }
 
@@ -1170,7 +1171,7 @@ h2.mock-h2 { margin: 20px 0 6px; font-size: var(--yui-fs-head); font-weight: 600
               <span class="yui-ptt-trigger__text" id="yui-ptt-text"></span>
               <span class="yui-ptt-trigger__prev" id="yui-ptt-prev" hidden></span>
             </button>
-            <button type="button" class="yui-iconbtn yui-ptt-clear" id="yui-ptt-clear" aria-label="${esc(P["ptt.clear"])}" title="${esc(P["ptt.clear"])}" hidden>${CROSS_ICON}</button>
+            <button type="button" class="yui-btn yui-ptt-clear" data-variant="quiet" data-icon-only id="yui-ptt-clear" aria-label="${esc(P["ptt.clear"])}" title="${esc(P["ptt.clear"])}" hidden>${CROSS_ICON}</button>
           </div>
         </div>`
       : `<div class="yui-ptt-ctrl yui-ptt-ctrl--caps" id="yui-ptt-ctrl">
@@ -1180,7 +1181,7 @@ h2.mock-h2 { margin: 20px 0 6px; font-size: var(--yui-fs-head); font-weight: 600
             ${WARN_SVG("yui-ptt-trigger__warn", "yui-ptt-warn", true)}
             <span class="yui-ptt-trigger__text" id="yui-ptt-text"></span>
           </button>
-          <button type="button" class="yui-iconbtn yui-ptt-clear" id="yui-ptt-clear" aria-label="${esc(P["ptt.clear"])}" title="${esc(P["ptt.clear"])}" hidden>${CROSS_ICON}</button>
+          <button type="button" class="yui-btn yui-ptt-clear" data-variant="quiet" data-icon-only id="yui-ptt-clear" aria-label="${esc(P["ptt.clear"])}" title="${esc(P["ptt.clear"])}" hidden>${CROSS_ICON}</button>
         </div>`;
 
     return `<div class="yui-row yui-ptt-row" data-ptt-row>
@@ -1195,7 +1196,7 @@ h2.mock-h2 { margin: 20px 0 6px; font-size: var(--yui-fs-head); font-weight: 600
           <span id="yui-ptt-status" role="status" aria-live="polite" aria-atomic="true"></span>
         </span>
         <span class="yui-ptt-hint" id="yui-ptt-hint" hidden></span>
-        <button type="button" class="yui-link-btn yui-page-link yui-ptt-stt-link" id="yui-ptt-go-stt" hidden>${esc(P["ptt.go_to_stt"])}</button>
+        <button type="button" class="yui-btn yui-ptt-stt-link" data-variant="link" id="yui-ptt-go-stt" hidden>${esc(P["ptt.go_to_stt"])}</button>
       </div>
     </div>`;
   }
@@ -1417,7 +1418,7 @@ h2.mock-h2 { margin: 20px 0 6px; font-size: var(--yui-fs-head); font-weight: 600
           <span class="yui-chat-status__text">${EN.serverConnected}</span>
         </p>
         <div class="yui-row yui-row--action">
-          <button class="yui-link-btn yui-svc-reset" type="button" data-svc-reset="stt">${EN.resetStt}</button>
+          <button class="yui-btn yui-svc-reset" data-variant="link" type="button" data-svc-reset="stt">${EN.resetStt}</button>
         </div>
       </div>
     </section>`;
@@ -1451,8 +1452,8 @@ h2.mock-h2 { margin: 20px 0 6px; font-size: var(--yui-fs-head); font-weight: 600
           </div>
           <div class="yui-input-wrap yui-chatkey__wrap">
             <input class="yui-ep-input yui-chatkey__input" id="yui-sttkey-input" type="${state.keyRevealed ? "text" : "password"}" autocomplete="off" spellcheck="false" aria-label="${EN.sttKeyLabel}" value="">
-            <button class="yui-iconbtn yui-chatkey__toggle" id="yui-sttkey-toggle" type="button" aria-label="${EN.sttKeyShow}" aria-pressed="${state.keyRevealed}">${EYE_ICON}</button>
-            <button class="yui-iconbtn yui-chatkey__clear" id="yui-sttkey-clear" type="button" aria-label="${EN.sttKeyClear}">${CROSS_ICON}</button>
+            <button class="yui-btn yui-chatkey__toggle" data-variant="quiet" data-icon-only id="yui-sttkey-toggle" type="button" aria-label="${EN.sttKeyShow}" aria-pressed="${state.keyRevealed}">${EYE_ICON}</button>
+            <button class="yui-btn yui-chatkey__clear" data-variant="quiet" data-icon-only id="yui-sttkey-clear" type="button" aria-label="${EN.sttKeyClear}">${CROSS_ICON}</button>
           </div>
         </div>
         <div class="yui-gain">

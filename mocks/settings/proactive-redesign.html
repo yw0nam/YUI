@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="../../src/ui/controls/row/row.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
 <link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/search/settings-search.css">
 <link rel="stylesheet" href="../../src/ui/controls/tooltip/tooltip.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/preset/preset.css">
@@ -257,8 +258,8 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
     return `<div class="yui-cue"><div class="yui-cue__collapsed"><button type="button" class="yui-cue__label" aria-expanded="false"><span class="yui-cue__chevron" aria-hidden="true">${CUE_CHEV}</span><span class="yui-cue__name">${esc(c.label)}</span><span class="yui-cue__ctx-preview">${esc(c.ctx)}</span></button><div class="yui-cue__trigger">${trig}</div>${sw("Toggle " + c.label, true)}<button type="button" class="yui-cue__delete" aria-label="Delete">${CROSS}</button></div></div>`;
   };
   const cueRows = (list, kind) => `<div class="yui-cue-list">${list.map((c) => cueRow(c, kind)).join("")}</div>`;
-  const addRow = (label, cls = "") => `<div class="yui-row yui-row--action${cls ? " " + cls : ""}"><button class="yui-add-btn" type="button">${PLUS}${label}</button></div>`;
-  const confirmRow = () => `<div class="yui-confirm"><span class="yui-confirm__q">${T.confirmQ}</span><button type="button" class="yui-pill yui-pill--go" data-confirm="go">${T.confirmGo}</button><button type="button" class="yui-pill" data-confirm="cancel">${T.cancel}</button></div>`;
+  const addRow = (label, cls = "") => `<div class="yui-row yui-row--action${cls ? " " + cls : ""}"><button class="yui-btn" data-variant="soft" data-size="sm" type="button">${PLUS}${label}</button></div>`;
+  const confirmRow = () => `<div class="yui-confirm"><span class="yui-confirm__q">${T.confirmQ}</span><button type="button" class="yui-btn" data-variant="danger" data-size="sm" data-confirm="go">${T.confirmGo}</button><button type="button" class="yui-btn" data-variant="soft" data-size="sm" data-confirm="cancel">${T.cancel}</button></div>`;
 
   // ── Rows shared by Before and After ──
   const screenRows = (fixed) => [
@@ -285,14 +286,14 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
   const workflowsSecBefore = () => `
       <div class="yui-sec">${head(T.wf)}<p class="yui-sec__note">${T.wfSub}</p>
         <div class="yui-group yui-wf-list">${wfRow("Morning digest")}</div>
-        <div class="yui-group yui-wf-add mock-wf-before">${wfFields()}<div class="yui-row yui-row--action"><button class="yui-add-btn" type="button" data-wf="go" disabled>${PLUS}Add</button></div></div>
+        <div class="yui-group yui-wf-add mock-wf-before">${wfFields()}<div class="yui-row yui-row--action"><button class="yui-btn" data-variant="soft" data-size="sm" type="button" data-wf="go" disabled>${PLUS}Add</button></div></div>
       </div>`;
   // After: the list, then an add row that opens the same fields in place.
   const workflowsInFold = () =>
     `<div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${T.wf}</span><span class="yui-row__sub">${T.wfSub}</span></div></div>` +
     wfRow("Morning digest") +
     addRow(prop("Add workflow"), "mock-wf-addrow") +
-    `<div class="mock-wf-form" hidden>${wfFields()}<div class="yui-row yui-row--action"><button class="yui-add-btn" type="button" data-wf="go" disabled>${PLUS}Add</button><button class="yui-link-btn" type="button" data-wf="cancel">${T.cancel}</button></div></div>`;
+    `<div class="mock-wf-form" hidden>${wfFields()}<div class="yui-row yui-row--action"><button class="yui-btn" data-variant="soft" data-size="sm" type="button" data-wf="go" disabled>${PLUS}Add</button><button class="yui-btn" data-variant="link" type="button" data-wf="cancel">${T.cancel}</button></div></div>`;
 
   // ── Item 2: the pace segment and her day ──
   const PACES = [["low", "Less"], ["normal", "Normal"], ["high", "More"]];
@@ -330,12 +331,12 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
       <div class="yui-sec">${head(T.paceTitle)}
         <div class="yui-group"><div class="yui-stack">${paceSeg()}</div></div>
         <p class="yui-sec__foot">${T.paceFoot}</p>
-        <p class="yui-sec__foot">${T.linkLead} <button class="yui-link-btn yui-page-link yui-base-pace__link" type="button">${T.link}</button></p>
+        <p class="yui-sec__foot">${T.linkLead} <button class="yui-btn yui-base-pace__link" data-variant="link" type="button">${T.link}</button></p>
       </div>`;
   const paceSecAfter = () => `
       <div class="yui-sec">${head(T.paceTitle)}${paceSeg()}${dayStrip()}
         <p class="yui-sec__foot">${prop("Scheduled greetings keep their times at every pace.")}</p>
-        <p class="yui-sec__foot">${T.linkLead} <button class="yui-link-btn yui-page-link yui-base-pace__link" type="button">${T.link}</button></p>
+        <p class="yui-sec__foot">${T.linkLead} <button class="yui-btn yui-base-pace__link" data-variant="link" type="button">${T.link}</button></p>
       </div>`;
 
   // ── Advanced ──
@@ -543,7 +544,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
     }
 
     // After: Add workflow opens the fields in place; Add saves, Cancel folds them back.
-    const open = t.closest(".mock-wf-addrow .yui-add-btn");
+    const open = t.closest(".mock-wf-addrow .yui-btn");
     if (open) {
       const addrow = open.closest(".mock-wf-addrow");
       addrow.hidden = true;
@@ -570,7 +571,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
       if (form.matches(".mock-wf-form")) {
         form.hidden = true;
         form.previousElementSibling.hidden = false;
-        form.previousElementSibling.querySelector(".yui-add-btn").focus();
+        form.previousElementSibling.querySelector(".yui-btn").focus();
       }
     }
   });

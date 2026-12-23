@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="../../src/ui/controls/row/row.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
 <link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/persona/card/card-section.css">
 <style>
 @font-face { font-family: "Pretendard JP Variable"; src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
@@ -120,7 +121,7 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
             <div class="mock-presets" id="presets"><span class="mock-preset on"><span class="face"></span>Yui</span><span class="mock-preset"><span class="face" style="background:oklch(0.55 0.1 20)"></span>Natsume</span></div>
 
             <div class="yui-sec yui-card">
-              <div class="yui-sec__head"><h2 class="yui-sec__title">카드</h2><span class="yui-sec__state"></span><button class="yui-reset" type="button">기본값으로</button></div>
+              <div class="yui-sec__head"><h2 class="yui-sec__title">카드</h2><span class="yui-sec__state"></span><button class="yui-btn" data-variant="link" type="button">기본값으로</button></div>
               <div class="yui-group yui-group--switch">
                 <div class="yui-row">
                   <div class="yui-row__main"><span class="yui-row__label">카드 보내기</span><span class="yui-row__sub">캐릭터 페르소나가 시스템 프롬프트로 백엔드에 가요</span></div>
@@ -180,7 +181,7 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
     unknown: { st: "warn", label: "확인 필요", sub: "라이선스 정보가 없어요. 공유할 권리가 있을 때만 넣어요", cls: "warn" }
   };
   const el = (t, a, ...k) => { const n = document.createElement(t); for (const [x, v] of Object.entries(a || {})) { if (x === "class") n.className = v; else if (x === "text") n.textContent = v; else n.setAttribute(x, v); } n.append(...k.filter(Boolean)); return n; };
-  const linkBtn = (text, act) => { const b = el("button", { class: "yui-link-btn", type: "button", text }); b.addEventListener("click", act); return b; };
+  const linkBtn = (text, act) => { const b = el("button", { class: "yui-btn", "data-variant": "link", type: "button", text }); b.addEventListener("click", act); return b; };
 
   function renderIo() {
     const host = $("ioHost"); host.replaceChildren();

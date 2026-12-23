@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="../../src/ui/controls/row/row.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
 <link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-window.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/preset/preset.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/search/settings-search.css">
@@ -362,7 +363,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
     return PROVIDERS[state.provider].params.map((p) => (p.type === "slider" ? sliderRow(p) : numberRow(p))).join("");
   }
   function resetButton() {
-    return `<button class="yui-reset js-reset" type="button" hidden>Reset to default</button>`;
+    return `<button class="yui-btn js-reset" data-variant="link" type="button" hidden>Reset to default</button>`;
   }
   function tuningSection() {
     return `<div class="yui-sec">
@@ -381,7 +382,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
         <div class="yui-group">
           <div class="yui-row">
             <div class="yui-row__main"><span class="yui-row__label">${p.label}</span></div>
-            <button class="yui-link-btn yui-help-btn yui-voice-server__change" type="button">${T.change}</button>
+            <button class="yui-btn yui-voice-server__change" data-variant="link" type="button">${T.change}</button>
           </div>
           <p class="yui-chat-status is-ready"><span class="yui-chat-status__dot" aria-hidden="true"></span><span class="yui-chat-status__text" role="status">${T.connected.replace("{host}", p.host)}</span></p>
         </div>

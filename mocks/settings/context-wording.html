@@ -7,6 +7,7 @@
 <!-- Storyboard mock for #2311: editable client_context wording overrides in Developer Tools > Advanced Settings, using sparse storage, locked parser prefixes, {{var}} placeholder chips, and non-blocking unknown-placeholder warnings. -->
 <link rel="stylesheet" href="../../src/ui/tokens.css">
 <link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
 <link rel="stylesheet" href="../../src/features/devtools/ui/devtools.css">
 <style>
 @font-face {
@@ -286,7 +287,7 @@ body {
 .yui-cw-row__tag[hidden] {
   display: none;
 }
-.yui-cw-row__top .yui-reset {
+.yui-cw-row__top .yui-btn {
   margin-left: auto;
 }
 .yui-cw-prefix {
@@ -527,7 +528,7 @@ body {
                 <div class="yui-cw-sec">
                   <div class="yui-cw-head">
                     <h2 class="devtools-section-title">Client context wording</h2>
-                    <button type="button" class="yui-reset" id="btn-reset-all" hidden>Reset all</button>
+                    <button type="button" class="yui-btn" data-variant="link" id="btn-reset-all" hidden>Reset all</button>
                   </div>
                   <p class="yui-cw-note">Customize the descriptive wording sent inside <code>&lt;client_context&gt;</code>. Each row keeps its parser prefix (<code>trigger: &lt;kind&gt;</code>, <code>do not disturb:</code>, <code>screenshot source:</code>, <code>waited:</code>) locked, and <code>trigger: user message</code> stays fixed.</p>
 
@@ -764,7 +765,8 @@ function buildFieldRow(f) {
 
   const resetBtn = document.createElement("button");
   resetBtn.type = "button";
-  resetBtn.className = "yui-reset";
+  resetBtn.className = "yui-btn";
+        resetBtn.dataset.variant = "link";
   resetBtn.textContent = "Reset to default";
   resetBtn.hidden = true;
 
