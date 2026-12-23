@@ -9,6 +9,14 @@ import { StatusLine } from "../status-line/status-line";
 import type { StatusView } from "../status-line/status-view";
 import { serverLineView } from "./server-line-view";
 
+/** What the line shows, null while it hides, and what its button does. */
+export interface ServerAnswer {
+  view: StatusView | null;
+  act: () => void;
+}
+
+export const NO_ANSWER: ServerAnswer = { view: null, act: () => {} };
+
 /** The line's run, which the page calls when it is entered. */
 export type ServerLineRun = () => void;
 
@@ -26,6 +34,8 @@ export function ServerLine(props: {
   run: Ref<ServerLineRun>;
   /** The refused state's action in place of the recheck, where the line has one. */
   refusedAction?: { label: string; run: () => void };
+  /** Hears each answer the line shows, with what its button does. */
+  onAnswer?: (answer: ServerAnswer) => void;
 }) {
   const [view, setView] = useState<StatusView | null>(null);
   const [refused, setRefused] = useState(false);
@@ -67,17 +77,21 @@ export function ServerLine(props: {
       },
     };
   });
-  const { run, refusedAction } = props;
+  const { run, refusedAction, onAnswer } = props;
 
   useImperativeHandle(run, () => () => void line.run(), [line]);
 
   useEffect(() => line.bind(), [line]);
 
   const swapped = refused && refusedAction && view;
-  return (
-    <StatusLine
-      view={swapped ? { ...view, action: refusedAction.label } : view}
-      onAction={() => (swapped ? refusedAction.run() : void line.run())}
-    />
-  );
+  const shown = swapped ? { ...view, action: refusedAction.label } : view;
+  const act = (): void => (swapped ? refusedAction.run() : void line.run());
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: one report per answer, not per render.
+  useEffect(() => {
+    onAnswer?.({ view: shown, act });
+    return () => onAnswer?.(NO_ANSWER);
+  }, [view, refused]);
+
+  return <StatusLine view={shown} onAction={act} />;
 }

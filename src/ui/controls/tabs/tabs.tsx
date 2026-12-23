@@ -94,13 +94,16 @@ export function TabPanel({
   ...props
 }: ComponentProps<typeof Tabs.Panel> & { value: string; shown?: boolean }) {
   const selected = useContext(Selected);
+  const open = shown ?? selected === value;
   // Base UI hides a closing panel only after its fade ends; the hide lands with the selection instead.
   return (
     <Tabs.Panel
       value={value}
       keepMounted
       id={`yui-panel-${value}`}
-      hidden={!(shown ?? selected === value)}
+      hidden={!open}
+      // Base UI makes every panel but the selected one inert; one shown beside it takes input too.
+      inert={!open}
       {...props}
     />
   );

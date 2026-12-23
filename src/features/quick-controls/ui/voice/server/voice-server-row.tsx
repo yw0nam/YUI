@@ -1,5 +1,5 @@
 /**
- * The voice server row in Advanced: its name and connected state at rest, and its provider,
+ * The voice server row in Advanced: its name at rest, and "connected" once it answered, and its provider,
  * URL, model, key, reset and server line when opened. The tab reaches it through `handle`.
  */
 
@@ -21,7 +21,11 @@ import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclos
 import { t } from "../../../../../ui/i18n";
 import { useFieldForm } from "../../sections/endpoint-fields/endpoint-form";
 import { hostOf } from "../../sections/server-line/host";
-import { ServerLine, type ServerLineRun } from "../../sections/server-line/server-line";
+import {
+  type ServerAnswer,
+  ServerLine,
+  type ServerLineRun,
+} from "../../sections/server-line/server-line";
 import { openAndFocus } from "../../tabs/open-and-focus";
 import type { KeyFieldCommit } from "../fields/key-field";
 import { TtsFields } from "./tts-fields";
@@ -64,9 +68,11 @@ interface VoiceServerRowProps {
   handle: Ref<VoiceServerHandle>;
   /** The default voice named after turning voice on in this window; hides the server line meanwhile. */
   turnedOn: string | null;
+  answer: ServerAnswer;
+  onAnswer: (answer: ServerAnswer) => void;
 }
 
-export function VoiceServerRow({ deps, handle, turnedOn }: VoiceServerRowProps) {
+export function VoiceServerRow({ deps, handle, turnedOn, answer, onAnswer }: VoiceServerRowProps) {
   const { endpointsSettings, getEndpoints, log } = deps;
   const keyCommit = useRef<KeyFieldCommit>(null);
   const line = useRef<ServerLineRun>(null);
@@ -102,7 +108,9 @@ export function VoiceServerRow({ deps, handle, turnedOn }: VoiceServerRowProps) 
   const provider = storedProvider || defaults?.tts_provider;
   const known = TTS_PROVIDERS.find((p) => p === provider);
   const name = known ? TTS_ADAPTERS[known].displayName : hostOf(url);
-  const value = set ? `${name} ${t("voice_server.connected")}` : t("voice.no_server");
+  const answered = answer.view?.dot.includes("is-ready");
+  const connected = answered ? `${name} ${t("voice_server.connected")}` : name;
+  const value = set ? connected : t("voice.no_server");
   const hideLine = turnedOn !== null && url === TTS_ADAPTERS.fish.defaultUrl;
 
   return (
@@ -130,6 +138,7 @@ export function VoiceServerRow({ deps, handle, turnedOn }: VoiceServerRowProps) 
           subscribe={endpointsSettings.subscribe}
           subscribeKey={deps.ttsKeySettings.subscribe}
           run={line}
+          onAnswer={onAnswer}
           refusedAction={{
             label: t("input.action_change_key"),
             run: () => {

@@ -82,7 +82,14 @@ export function SettingsPanel({
       <TabsRoot tabs={tabs} orientation="horizontal" className="yui-quick__panel">
         <Tabs.List className="yui-tabs" aria-label={t("panel.tablist_label")} activateOnFocus>
           {TABS.map((id) => (
-            <Tab key={id} value={id} className="yui-tabs__tab" aria-label={t(`tabs.${id}`)}>
+            <Tab
+              key={id}
+              value={id}
+              className="yui-tabs__tab"
+              aria-label={t(`tabs.${id}`)}
+              // The selected tab fires no change, and a press on it ends the search too.
+              onClick={() => setQuery("")}
+            >
               <Icon name={TAB_ICONS[id]} size={26} />
               <span className="yui-tabs__label">{t(`tabs.${id}`)}</span>
             </Tab>

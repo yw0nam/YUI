@@ -19,7 +19,12 @@ import { STT_LANGUAGE_SUGGESTIONS } from "../../constants";
 import { useFieldForm } from "../../sections/endpoint-fields/endpoint-form";
 import { ResetRow } from "../../sections/endpoint-fields/reset-row";
 import { hostOf } from "../../sections/server-line/host";
-import { ServerLine, type ServerLineRun } from "../../sections/server-line/server-line";
+import {
+  type ServerAnswer,
+  ServerLine,
+  type ServerLineRun,
+} from "../../sections/server-line/server-line";
+import { openAndFocus } from "../../tabs/open-and-focus";
 import { EndpointFieldRow } from "../../voice/fields/endpoint-field-row";
 import { KeyField, type KeyFieldCommit } from "../../voice/fields/key-field";
 
@@ -46,9 +51,10 @@ export interface SttRowHandle {
 interface SttRowProps {
   deps: SttRowDeps;
   handle: Ref<SttRowHandle>;
+  onAnswer: (answer: ServerAnswer) => void;
 }
 
-export function SttRow({ deps, handle }: SttRowProps) {
+export function SttRow({ deps, handle, onAnswer }: SttRowProps) {
   const { sttServerSettings, sttKeySettings, getEndpoints, log } = deps;
   const line = useRef<ServerLineRun>(null);
   const keyCommit = useRef<KeyFieldCommit>(null);
@@ -125,6 +131,11 @@ export function SttRow({ deps, handle }: SttRowProps) {
             subscribe={sttServerSettings.subscribe}
             subscribeKey={sttKeySettings.subscribe}
             run={line}
+            refusedAction={{
+              label: t("input.action_change_key"),
+              run: () => openAndFocus(hand.current?.querySelector("#yui-sttkey-input")),
+            }}
+            onAnswer={onAnswer}
           />
         ) : null}
         <ResetRow svc="stt" form={form} />

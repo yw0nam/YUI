@@ -3,13 +3,13 @@
 import { isSettingsTab, type SettingsTab } from "../../../../settings/panels/settings-tabs";
 import "./settings-search.css";
 
-const ROWS = ".yui-row, .yui-stack, .yui-gain, .yui-sec__head, summary";
+const ROWS = ".yui-row, .yui-stack, .yui-gain, .yui-sec__head, .yui-tabgroup__head, summary";
 const ROW_ELEMENTS = ".yui-row, .yui-stack, .yui-gain";
 const GROUPS = ".yui-tabgroup, .yui-sec, .yui-group, .yui-disclosure-row, details";
 /** Rows that open their fields in place: found by name, they stay closed and keep every field. */
 const FOLD_ROWS = ".yui-disclosure-row, .yui-caution-row";
 const TEXTS =
-  ".yui-row__label, .yui-input-row__label, .yui-gain__label, .yui-row__sub, .yui-gain__sub, .yui-sec__title, .yui-viewpoint-reset";
+  ".yui-row__label, .yui-input-row__label, .yui-gain__label, .yui-row__sub, .yui-gain__sub, .yui-sec__title, .yui-tabgroup__title, .yui-viewpoint-reset";
 
 type MatchListener = (matched: boolean) => void;
 /** React rows that render `.is-match` from state, so the search never writes their class. */
@@ -125,18 +125,24 @@ export function applySettingsSearch(root: HTMLElement, query: string): Record<Se
         nextOpened.add(fold);
       }
     }
-    const namedFolds = matches
-      .filter((row) => row.matches("summary"))
-      .map((row) => row.closest(FOLD_ROWS))
-      .filter((fold) => fold !== null);
+    // A row or a group found by its own name keeps everything it holds.
+    const named = matches
+      .map((row) =>
+        row.matches("summary")
+          ? row.closest(FOLD_ROWS)
+          : row.matches(".yui-tabgroup__head")
+            ? row.parentElement
+            : null,
+      )
+      .filter((holder) => holder !== null);
     for (const row of panel.querySelectorAll(ROW_ELEMENTS)) {
       if (matched.has(row) || [...matched].some((m) => row.contains(m))) continue;
-      if (namedFolds.some((fold) => fold.contains(row))) continue;
+      if (named.some((holder) => holder.contains(row))) continue;
       hide(row);
     }
     for (const group of panel.querySelectorAll(GROUPS)) {
       if ([...matched].some((row) => group.contains(row))) continue;
-      if (namedFolds.some((fold) => fold.contains(group))) continue;
+      if (named.some((holder) => holder.contains(group))) continue;
       hide(group);
     }
   }

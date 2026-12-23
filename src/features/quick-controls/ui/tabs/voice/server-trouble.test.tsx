@@ -8,6 +8,7 @@ import type { EndpointsConfig } from "../../../../../contract";
 import type { ServerCheck } from "../../../../../io/http/server-check";
 import { createEndpointsSettings } from "../../../../../settings/backend/endpoints-settings";
 import { createFlagSettings } from "../../../../../settings/persisted-store";
+import { createVoiceInputStatus } from "../../../../../ui/chips/voice-input-status";
 import { setLocale } from "../../../../../ui/i18n";
 import { createQuickControls } from "../../quick-controls";
 import { defaultQcArgs } from "../../test-helpers";
@@ -27,9 +28,11 @@ async function open(o: { tts?: ServerCheck; stt?: ServerCheck; speak?: boolean; 
   const args = defaultQcArgs(mount);
   const endpointsSettings = createEndpointsSettings();
   endpointsSettings.set({ tts_provider: "openai", tts_base_url: "http://tts.test/v1" });
-  if (o.mic) args.voiceStatus.set("listening");
+  const voiceStatus = createVoiceInputStatus();
+  if (o.mic) voiceStatus.set("listening");
   const qc = createQuickControls({
     ...args,
+    voiceStatus,
     endpointsSettings,
     ttsSettings: createFlagSettings(o.speak ?? true),
     getEndpoints: (): EndpointsConfig => ({

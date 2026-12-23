@@ -91,7 +91,7 @@ import type { WebSocketClientPanelPort } from "./connection/websocket-client-por
 import { initialTabOf } from "./constants";
 import { createDelegationFeed } from "./delegations/delegation-feed";
 import { createPanelShell } from "./panel-shell";
-import type { CardIoPorts } from "./persona/card/card-io";
+import { type CardIoPorts, hasImportNotice } from "./persona/card/card-io";
 import { createEditedPreset } from "./preset/edited-preset";
 import { bindTransportLinks } from "./sections/websocket-reason/websocket-reason";
 import { SettingsPanel } from "./settings-panel";
@@ -429,12 +429,15 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
     general: createGeneralTab(ctx),
   };
 
+  // An import reloads the window; what it could not bring is said on the Character tab.
+  const initialTab: SettingsTab = hasImportNotice() ? "character" : initialTabOf(openOnConnection);
+
   // ── The panel's one root: preset strip · six tabs · every tab's panel · the tooltip ──
   const root = mountReactRoot(
     el,
     createElement(SettingsPanel, {
       tabs: controllers,
-      initial: initialTabOf(openOnConnection),
+      initial: initialTab,
       root: el,
       preset: presetRegistry && {
         // The window reloads into the picked preset; until then it keeps showing this one.
@@ -472,7 +475,7 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
     onOpen: () => {
       delegationFeed.sync();
       eachTab(controllers, "refresh");
-      const selected = (tabs.current?.selected() ?? initialTabOf(openOnConnection)) as SettingsTab;
+      const selected = (tabs.current?.selected() ?? initialTab) as SettingsTab;
       controllers[selected].entered?.();
       refreshVoiceList?.();
     },
@@ -493,7 +496,7 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
   }
 
   function selectedTab(): SettingsTab {
-    return (tabs.current?.selected() ?? initialTabOf(openOnConnection)) as SettingsTab;
+    return (tabs.current?.selected() ?? initialTab) as SettingsTab;
   }
 
   // The panel fills its window, so it opens at once.

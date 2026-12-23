@@ -8,6 +8,7 @@ import { t } from "../../../../../ui/i18n";
 import { ReadingsRow } from "../../listening/readings/readings-row";
 import { SilenceRow } from "../../listening/silence/silence-row";
 import { SttRow, type SttRowDeps, type SttRowHandle } from "../../listening/stt-server/stt-row";
+import type { ServerAnswer } from "../../sections/server-line/server-line";
 import { StoreSwitchRow, type SwitchRowStore } from "../../switches/store-switch-row";
 import type { VoiceServerDeps, VoiceServerHandle } from "../../voice/server/voice-server-row";
 import { VoiceServerRow } from "../../voice/server/voice-server-row";
@@ -50,6 +51,9 @@ export interface VoiceAdvancedContentProps {
   readingsSettings: ReadingsSettings;
   bargeIn: SwitchRowStore;
   turnedOn: string | null;
+  ttsAnswer: ServerAnswer;
+  onTtsAnswer: (answer: ServerAnswer) => void;
+  onSttAnswer: (answer: ServerAnswer) => void;
 }
 
 export function VoiceAdvancedContent({
@@ -62,13 +66,22 @@ export function VoiceAdvancedContent({
   readingsSettings,
   bargeIn,
   turnedOn,
+  ttsAnswer,
+  onTtsAnswer,
+  onSttAnswer,
 }: VoiceAdvancedContentProps) {
   const tuning = useTuning(ttsParamsSettings, server.endpointsSettings, server.getEndpoints);
   return (
     <>
       <TabGroup scope="character" title={t("voice.group_tts_server")}>
         <div className="yui-group">
-          <VoiceServerRow deps={server} handle={serverHandle} turnedOn={turnedOn} />
+          <VoiceServerRow
+            deps={server}
+            handle={serverHandle}
+            turnedOn={turnedOn}
+            answer={ttsAnswer}
+            onAnswer={onTtsAnswer}
+          />
         </div>
       </TabGroup>
       {tuning ? (
@@ -84,7 +97,7 @@ export function VoiceAdvancedContent({
       ) : null}
       <TabGroup scope="all" title={t("voice.group_stt_server")} help={<ListeningHelp />}>
         <div className="yui-group">
-          <SttRow deps={stt} handle={sttHandle} />
+          <SttRow deps={stt} handle={sttHandle} onAnswer={onSttAnswer} />
           <SilenceRow vad={vad} log={stt.log} />
           <StoreSwitchRow
             className="yui-bargein-switch"

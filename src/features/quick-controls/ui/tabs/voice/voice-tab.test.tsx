@@ -318,7 +318,7 @@ describe("what each kind of row opens or flips", () => {
     ).toBe("Applies to every character");
     expect(
       advanced.querySelector(".yui-voice-server .yui-disclosure-row__value")?.textContent,
-    ).toBe("Fish Audio connected");
+    ).toBe("Fish Audio");
     expect([...advanced.querySelectorAll(".yui-gain__label")].map((el) => el.textContent)).toEqual([
       "Speed",
       "Variation",
@@ -368,7 +368,7 @@ describe("a changed value shows on the closed row", () => {
       }),
     );
     expect(voice.querySelector(".yui-voice-server .yui-disclosure-row__value")?.textContent).toBe(
-      "OpenAI connected",
+      "OpenAI",
     );
   });
 });

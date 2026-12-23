@@ -383,8 +383,8 @@ describe("createQuickControls — construction and disposal", () => {
         ].sort(),
       );
       // settings releases four: the Permissions page's own subscription and its three field reads.
-      // schedule and proactive release one each: the Proactive page's.
-      expect(log).toHaveLength(10);
+      // schedule and proactive release one each; voice two: the mic switch and its server's failure line.
+      expect(log).toHaveLength(11);
     });
 
     it("releases the plugin host subscription on dispose", () => {
