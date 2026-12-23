@@ -14,48 +14,21 @@ const PACIFIC = "America/Los_Angeles";
 // Google names a daily quota limit in the error message or its quota id.
 const PER_DAY_QUOTA = /per[_ ]?day|\brpd\b/i;
 
-function pacificParts(utcMs: number, options: Intl.DateTimeFormatOptions): Record<string, string> {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: PACIFIC,
-    hourCycle: "h23",
-    ...options,
-  }).formatToParts(new Date(utcMs));
-  return Object.fromEntries(parts.map((part) => [part.type, part.value]));
-}
-
-function pacificOffsetMs(utcMs: number): number {
-  const p = pacificParts(utcMs, {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-  const localAsUtc = Date.UTC(
-    Number(p.year),
-    Number(p.month) - 1,
-    Number(p.day),
-    Number(p.hour),
-    Number(p.minute),
-    Number(p.second),
-  );
-  return localAsUtc - utcMs;
-}
+const pacificDay = new Intl.DateTimeFormat("en-CA", { timeZone: PACIFIC });
+const pacificHour = new Intl.DateTimeFormat("en-US", {
+  timeZone: PACIFIC,
+  hour: "numeric",
+  hourCycle: "h23",
+});
 
 function nextMidnightPacific(nowMs: number): string {
-  const p = pacificParts(nowMs, { year: "numeric", month: "2-digit", day: "2-digit" });
-  const midnight = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day) + 1);
-  const offset = pacificOffsetMs(midnight);
-  let utc = midnight - offset;
-  if (pacificOffsetMs(utc) !== offset) utc = midnight - pacificOffsetMs(utc);
-  return new Date(utc).toISOString();
+  const [year, month, day] = pacificDay.format(nowMs).split("-").map(Number);
+  const at07 = Date.UTC(year, month - 1, day + 1, 7);
+  const hour = Number(pacificHour.format(at07));
+  return new Date(hour === 0 ? at07 : at07 + 3_600_000).toISOString();
 }
 
 export class GoogleDecisionAdapter extends DecisionProviderAdapter {
-  readonly provider = "google" as const;
-  readonly defaultModel = MODEL;
-
   accepts(): boolean {
     return true;
   }
@@ -65,7 +38,7 @@ export class GoogleDecisionAdapter extends DecisionProviderAdapter {
       url: DECISIONS_URL,
       headers: { "x-goog-api-key": connection.key, "Content-Type": "application/json" },
       body: {
-        model: this.defaultModel,
+        model: MODEL,
         input: JSON.stringify(input.state),
         questions: {
           [input.question.id]: {

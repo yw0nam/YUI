@@ -29,9 +29,6 @@ export function isValidDecisionAddress(address: string): boolean {
 }
 
 export class AlibabaDecisionAdapter extends DecisionProviderAdapter {
-  readonly provider = "alibaba" as const;
-  readonly defaultModel = MODEL;
-
   accepts(connection: DecisionConnection): boolean {
     return connection.address !== undefined && isValidDecisionAddress(connection.address);
   }
@@ -44,7 +41,7 @@ export class AlibabaDecisionAdapter extends DecisionProviderAdapter {
         "Content-Type": "application/json",
       },
       body: {
-        model: this.defaultModel,
+        model: MODEL,
         state: input.state,
         questions: {
           [input.question.id]: {

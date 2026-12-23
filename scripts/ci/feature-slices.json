@@ -13,6 +13,7 @@
     "src/io/assets",
     "src/io/bridge",
     "src/io/chat",
+    "src/io/decision",
     "src/io/guide",
     "src/io/http",
     "src/io/image",

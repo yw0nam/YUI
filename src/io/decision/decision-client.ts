@@ -2,6 +2,7 @@
 
 import { createLogger, type Logger } from "../../logger";
 import { createDeadlineSignal, untilAborted } from "../http/deadline";
+import { noRedirectInit } from "../http/no-redirect";
 import { isValidDecisionAddress } from "./alibaba";
 import { DECISION_ADAPTERS } from "./decision-adapters";
 import {
@@ -13,7 +14,7 @@ import {
   type DecisionQuestion,
 } from "./decision-provider-adapter";
 
-export type { DecisionConnection, DecisionFailure, DecisionQuestion };
+export type { DecisionAnswer, DecisionConnection, DecisionFailure, DecisionQuestion };
 export { DECISION_NONE, isValidDecisionAddress };
 
 // 8 s: one question with no retry; a moment that waits this long has passed.
@@ -21,10 +22,6 @@ const TIMEOUT_MS = 8_000;
 const PRINTABLE_ASCII_KEY = /^[\x20-\x7e]+$/;
 const NONE_CRITERION =
   "None of the other options applies; there is nothing worth speaking up about.";
-
-// selectFetch()'s native fetch (tauri-plugin-cors-fetch) takes maxRedirections; 0 builds a no-redirect
-// policy the standard RequestInit type doesn't declare.
-type FetchInit = RequestInit & { maxRedirections?: number };
 
 export type DecisionDecideInput = {
   state: unknown;
@@ -79,7 +76,7 @@ export function createDecisionClient(
     }
     const criteria = {
       ...input.options,
-      [DECISION_NONE]: input.options[DECISION_NONE] ?? NONE_CRITERION,
+      [DECISION_NONE]: NONE_CRITERION,
     };
     const request = adapter.request(connection, {
       state: input.state,
@@ -88,14 +85,12 @@ export function createDecisionClient(
     });
     const deadline = createDeadlineSignal(TIMEOUT_MS, "Decision model request timed out");
     const requestSignal = signal ? AbortSignal.any([signal, deadline.signal]) : deadline.signal;
-    const init: FetchInit = {
+    const init = noRedirectInit({
       method: "POST",
       headers: request.headers,
       body: JSON.stringify(request.body),
       signal: requestSignal,
-      redirect: "error",
-      maxRedirections: 0,
-    };
+    });
     let status: number | undefined;
     try {
       const res = await untilAborted(fetchImpl(request.url, init), requestSignal);
@@ -106,12 +101,7 @@ export function createDecisionClient(
         logCall("warn", failure.kind, started, 0, status);
         return failure;
       }
-      let body: unknown = null;
-      try {
-        body = JSON.parse(bodyText);
-      } catch {
-        body = null;
-      }
+      const body: unknown = JSON.parse(bodyText);
       const answer = adapter.readAnswer(body, input.question.id, criteria);
       if (answer === null) {
         logCall("warn", "unreachable", started, 0, status);

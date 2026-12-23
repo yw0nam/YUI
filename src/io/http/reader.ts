@@ -5,15 +5,12 @@
 
 import { joinUrl } from "../../config/server-url";
 import { createDeadlineSignal, untilAborted } from "./deadline";
+import { noRedirectInit } from "./no-redirect";
 import type { ServerFailure } from "./server-check";
 
 export type ModelListResult = { kind: "ok"; ids: string[] } | ServerFailure | { kind: "no_list" }; // HTTP 404
 
 const DEFAULT_TIMEOUT_MS = 10_000;
-
-// selectFetch()'s native fetch (tauri-plugin-cors-fetch) takes maxRedirections; 0 builds a no-redirect
-// policy the standard RequestInit type doesn't declare.
-type FetchInit = RequestInit & { maxRedirections?: number };
 
 // A 2xx body parses when it is a JSON object whose data lists objects with a nonempty string id;
 // data:null with object:"list" is the empty list. Returns ids in body order, deduplicated, or null.
@@ -54,12 +51,10 @@ export async function readModels(input: {
     if (input.apiKey) headers.Authorization = `Bearer ${input.apiKey}`;
     // One budget over connection and body read; the caller's abort passes through as a rejection.
     const requestSignal = AbortSignal.any([input.signal, deadline.signal]);
-    const init: FetchInit = {
+    const init = noRedirectInit({
       headers,
       signal: requestSignal,
-      redirect: "error",
-      maxRedirections: 0,
-    };
+    });
     // Unbound: the browser's native fetch throws "Illegal invocation" with `input` as `this`.
     const fetchImpl = input.fetch;
     const res = await untilAborted(

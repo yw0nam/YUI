@@ -41,8 +41,6 @@ export interface DecisionRequestInput {
 export const DECISION_NONE = "z_none";
 
 export abstract class DecisionProviderAdapter {
-  abstract readonly provider: DecisionProvider;
-  abstract readonly defaultModel: string;
   /** Whether the connection holds an address this provider may send a key to. */
   abstract accepts(connection: DecisionConnection): boolean;
   abstract request(
