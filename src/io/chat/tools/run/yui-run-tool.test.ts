@@ -4,8 +4,8 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import type { ActivityEntry } from "../../../activity/activity-client";
 import { createSettingsStores } from "../../../../settings/settings-stores";
+import type { ActivityEntry } from "../../../activity/activity-client";
 import type { PluginsNamespace, YuiMethod, YuiNamespace } from "./namespace";
 import { createSettingsApi, type RequestSettings, type SettingsDecision } from "./settings-api";
 import { stubYuiRunPorts } from "./yui-run-test-ports";
@@ -646,12 +646,13 @@ describe("yui.activity", () => {
   it("throws for an empty query", async () => {
     const tool = toolWith({}, { activity: activityPort() });
     const errorOf = async (query: string) =>
-      (await parsed(tool.execute({ code: `return await yui.activity.search(${JSON.stringify(query)})` })))
-        .error;
+      (
+        await parsed(
+          tool.execute({ code: `return await yui.activity.search(${JSON.stringify(query)})` }),
+        )
+      ).error;
 
-    expect(await errorOf("")).toBe(
-      "Error: yui.activity.search: query must be a non-empty string",
-    );
+    expect(await errorOf("")).toBe("Error: yui.activity.search: query must be a non-empty string");
     expect(await errorOf("   ")).toBe(
       "Error: yui.activity.search: query must be a non-empty string",
     );

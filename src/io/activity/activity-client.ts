@@ -42,6 +42,8 @@ export interface ActivityClient {
   recent(minutes: number): Promise<ActivityEntry[]>;
   /** Up to five earlier-day entries similar to `title`. */
   similar(title: string): Promise<ActivityEntry[]>;
+  /** Up to `limit` entries whose app or title holds `query`, newest first; rejects when not readable. */
+  search(query: string, limit: number): Promise<ActivityEntry[]>;
   /** Deletes every entry at or after `ms` (epoch milliseconds); rejects when not everything was deleted. */
   deleteSince(ms: number): Promise<void>;
   /** Calls `listener` after each delete, a partial one included; returns an unsubscribe. */
@@ -106,6 +108,10 @@ export function createActivityClient(
         log.warn("similar_failed", { error: String(err) });
         return [];
       }
+    },
+    async search(query, limit) {
+      if (!deps.isTauri()) throw new Error("activity search needs the desktop app");
+      return deps.invoke<ActivityEntry[]>("activity_search", { query, limit });
     },
     async deleteSince(ms) {
       if (!deps.isTauri()) return;

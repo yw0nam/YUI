@@ -122,14 +122,14 @@ YUI/                                 # The repository: the app, the Rust shell, 
         websocket/                     # The WebSocket transport's turn and reply client
           tool-results/                # Tool results encoded for WebSocket frames
         tools/                         # Declared client tools and the yui API namespaces a window has
-          run/                         # yui_run: a backend script in a QuickJS sandbox over the yui API
+          run/                         # yui_run: a backend script in a QuickJS sandbox over the yui API, with the activity search namespace
         vocabulary/                    # The emotion and motion ids, and the voice schema, the agent may cue with
         card/                          # The card a preset sends: resolution, assembly with macros, and the greeting pick
         conversation/                  # Transcript, context, and session state for conversation continuation
           overheard/                   # What this window has heard of the other open presets
         record/                        # The turn-record JSONL log
       http/                            # The shared HTTP helpers: the environment's fetch, the no-redirect request init, the request deadline, the model list read, and the server check
-      activity/                        # The activity record's commands for the webview: its status, configure, recent, similar and deleting from a time on
+      activity/                        # The activity record's commands for the webview: its status, configure, recent, similar, search and deleting from a time on
       decision/                        # The decision model client: one choice question to Google or Alibaba Cloud, its typed failure, and the Alibaba address rule
       threads/                         # The Thread store's client
       presence/                        # The user's presence for main's pet window

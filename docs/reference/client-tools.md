@@ -2,7 +2,7 @@
 
 A client tool is a tool YUI runs itself when the backend calls it, and this page is the contract for its built-in tools: arguments, results, the transports that carry each call, and the code that declares and runs it. A backend author reads it to make a call; a client author reads it to add a tool.
 
-Facts the backend needs to judge a turn arrive in `client_context` ([client-context.md](client-context.md)). Declared tools are the actions a reply performs: `generate_express`, `body_action`, `address_character`, `rate_relation`, `set_mood`, `show_artifact`, `yui_look_screen`, `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec`. `yui_run` reaches everything else through the `yui` API: YUI's settings, state, info, Threads, terminals, plugins and guides.
+Facts the backend needs to judge a turn arrive in `client_context` ([client-context.md](client-context.md)). Declared tools are the actions a reply performs: `generate_express`, `body_action`, `address_character`, `rate_relation`, `set_mood`, `show_artifact`, `yui_look_screen`, `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec`. `yui_run` reaches everything else through the `yui` API: YUI's settings, state, info, Threads, terminals, plugins, guides and, while noticing is on, the activity record.
 
 ```mermaid
 flowchart TB
@@ -324,7 +324,7 @@ The tool has no switch, so `tool switches:` does not list it, and it stays decla
 
 `yui_run` runs a script the backend writes against the `yui` API: the namespaces its window has, listed under [The yui API](#the-yui-api). `code` is the body of an async function, so the script uses `await` and returns a JSON value.
 
-The description's first sentence names what the window can do, from its namespaces. In `main` it reads `YUI: see the body, Threads, terminals, add plugins, guides, settings.` It stays within 80 characters, because a backend may show only a tool's first sentence; Hermes's tool search cuts it there.
+The description's first sentence names what the window can do, from its namespaces. In `main` it reads `YUI: see the body, Threads, terminals, add plugins, guides, settings.`, and adds `activity` after `Threads` while noticing is on. It stays within 80 characters, because a backend may show only a tool's first sentence; Hermes's tool search cuts it there.
 
 The rest of the description tells the backend to call `help()` first, which returns the API as text.
 
@@ -344,13 +344,14 @@ The JSON of its logs and its result together may total 64 Ki (65 536) characters
 
 ### The yui API
 
-Each window has these namespaces. `help()` prints the blocks of the namespaces the window has, in the order settings, state, info, guide, terminal, plugins, look, threads, waiting (`src/io/chat/tools/run/help.ts`; `src/io/chat/tools/run/yui-run-tool.ts`).
+Each window has these namespaces. `help()` prints the blocks of the namespaces the window has, in the order settings, state, info, guide, terminal, plugins, look, threads, waiting, activity (`src/io/chat/tools/run/help.ts`; `src/io/chat/tools/run/yui-run-tool.ts`).
 
 | Namespace | Window |
 |---|---|
 | `settings`, `state`, `info` | every pet window under Tauri |
 | `guide`, `terminal`, `plugins` | every pet window under Tauri |
 | `waiting` | every pet window under Tauri |
+| `activity` | every pet window under Tauri while `privacy.noticing.enabled` is on |
 | `look`, `threads` | `main` only |
 
 The browser build has no `yui_run`, so it has none of these.
@@ -499,6 +500,15 @@ Any other name throws, and the script reads `Error: yui.guide.read: name must be
 A `state` other than `"waiting"` or `"all"`, a `source` or `id` that is not a non-empty string, an `opts` that is not an object, and a `search` query that is not a non-empty string all throw.
 
 A turn's [`threads attached:`](client-context.md#threads-attached) block names the ids of the Threads the user attached to the message.
+
+### yui.activity
+
+`yui.activity` is in every pet window under Tauri while `privacy.noticing.enabled` is on. The switch is read again at each call: off leaves the namespace out of `yui` and `help()`, and a bound call answers `error: the activity record is off`. Pause keeps it, so what was recorded can still be found.
+
+- `search(query)` returns the recorded windows whose app or title holds `query`, case-insensitively, newest first, at most 20 rows: `YYYY-MM-DD HH:MM | app | title`, in local time. An empty result answers `no activity matches "<query>"`.
+- The shell's `activity_search` command leaves out excluded apps and idle gaps, and returns the newest entries first. A failed command answers `error: <message>`, never an empty result.
+
+A `search` query that is not a non-empty string throws. A search result goes to the backend as the tool result, so the model reads the matched titles.
 
 ### yui.waiting
 
