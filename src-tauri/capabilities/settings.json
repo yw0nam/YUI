@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "settings",
-  "description": "settings pop-out window — hosts voice/VRM/motion management UI with cross-origin fetch to user-configured endpoints and local file-open dialogs, reads the card file dropped onto it, and opens the cards guide, the key pages, VRoid Hub, the agents' install guides and setup skills in the default browser, and the system's login item and Screen Recording settings; no window creation",
+  "description": "settings pop-out window — hosts voice/VRM/motion management UI with cross-origin fetch to user-configured endpoints and local file-open dialogs, reads the card file dropped onto it, reads and deletes part of the activity record, and opens the cards guide, the key pages, VRoid Hub, the agents' install guides and setup skills in the default browser, and the system's login item and Screen Recording settings; no window creation",
   "windows": ["settings", "settings-*"],
   "permissions": [
     "core:default",
@@ -15,6 +15,8 @@
     "allow-import-vrma-files",
     "allow-remove-user-vrma",
     "allow-step-aside-state",
+    "allow-activity-status",
+    "allow-activity-delete-since",
     "allow-login-item-state",
     "allow-set-login-item",
     "allow-local-access-snapshot",

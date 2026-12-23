@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "desktop",
-  "description": "main-window permissions for plugins that exist only on desktop",
+  "description": "main-window permissions for plugins that exist only on desktop and for configuring the activity record",
   "windows": [
     "main"
   ],
@@ -17,6 +17,7 @@
     "allow-bind-main-preset",
     "allow-login-item-state",
     "allow-set-login-item",
-    "allow-quit-app"
+    "allow-quit-app",
+    "allow-activity-configure"
   ]
 }
