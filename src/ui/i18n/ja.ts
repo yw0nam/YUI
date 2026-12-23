@@ -1688,7 +1688,6 @@ const ja: Record<string, string> = {
     "声をかける時間になると、話しかけるかを決めます。オフの間は、ウィンドウを覚えている限り声かけをしません。",
   "noticing.label": "開いたアプリとウィンドウを覚える",
   "noticing.paused_label": "覚えるのを一時停止",
-  "noticing.send_conversation_label": "最近の会話も送る",
   "noticing.title": "気づくこと",
   "noticing.who_label": "話しかけるかを決める相手",
   "noticing.google.who_sub":
@@ -1703,8 +1702,6 @@ const ja: Record<string, string> = {
     "今のウィンドウ、少し前のウィンドウ、以前の似たウィンドウのアプリ名（今はタイトルなし）",
   "noticing.sends_threads": "開いているスレッドのタイトル",
   "noticing.sends_card": "話しかける理由、キャラクターカード、最近自分から話しかけた言葉",
-  "noticing.sends_conversation": "最近の会話",
-  "noticing.conversation_kept": "会話は送りません。",
   "noticing.google.use": "無料のキーで送った内容は、Google が製品の改善に使うことがあります。",
   "noticing.alibaba.use": "Alibaba Cloud は、この内容を学習に使わないとしています。",
   "noticing.stays":
@@ -1757,8 +1754,6 @@ const ja: Record<string, string> = {
   "noticing.resume": "再開",
   "noticing.titles_blocked":
     "今はウィンドウのタイトルが見えません。どのアプリをいつ使ったかを覚えて話しかけることはできますが、どのファイルやページだったかはわかりません。",
-  "noticing.send_conversation_sub":
-    "話しかけるタイミングがよくなります。その代わり、二人の会話が {company} に送られます。",
   "noticing.excluded_first": "覚える機能をオンにする前に、先に外しておけます。",
   "noticing.delete_label": "直近1時間を削除",
   "noticing.delete_sub": "この60分のアプリとウィンドウのタイトルを忘れます。",

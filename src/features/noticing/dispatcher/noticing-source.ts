@@ -63,7 +63,6 @@ export interface NoticingSourceDeps {
   similar: (title: string) => Promise<ActivityEntry[]>;
   getWaitingThreadTitles: () => string[];
   getCardText: () => string;
-  getConversation: () => { role: "user" | "assistant"; text: string }[];
   getSpokenLine: () => string | undefined;
   spendReason?: (id: string) => void;
   logger?: Logger;
@@ -294,7 +293,6 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         threadTitles: deps.getWaitingThreadTitles(),
         card: deps.getCardText(),
         lastLines,
-        ...(deps.settings().sendConversation ? { conversation: deps.getConversation() } : {}),
       });
       const started = now();
       let result: DecisionAnswer | DecisionFailure;

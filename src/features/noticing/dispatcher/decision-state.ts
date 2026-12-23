@@ -1,4 +1,4 @@
-/** Builds the state sent to the decision model: local time, windows, Threads, card, last lines and conversation. */
+/** Builds the state sent to the decision model: local time, windows, Threads, card and last lines. */
 
 import type { ActivityEntry } from "../../../io/activity/activity-client";
 import type { WindowNow } from "./moments";
@@ -9,7 +9,6 @@ export const MAX_RECENT_WINDOWS = 20;
 export const MAX_SIMILAR_EARLIER = 5;
 export const MAX_WAITING_THREADS = 10;
 export const MAX_LAST_LINES = 5;
-export const MAX_CONVERSATION = 10;
 
 export interface SpokenLine {
   reason: string;
@@ -25,7 +24,6 @@ export interface DecisionStateInput {
   threadTitles: readonly string[];
   card: string;
   lastLines: readonly SpokenLine[];
-  conversation?: readonly { role: "user" | "assistant"; text: string }[];
 }
 
 const pad = (value: number): string => String(value).padStart(2, "0");
@@ -74,13 +72,5 @@ export function buildDecisionState(input: DecisionStateInput): Record<string, un
       line: line.line,
       minutes_ago: minutesAgo(input.now, line.at),
     })),
-    ...(input.conversation !== undefined
-      ? {
-          conversation: input.conversation.slice(-MAX_CONVERSATION).map(({ role, text }) => ({
-            role,
-            text,
-          })),
-        }
-      : {}),
   };
 }

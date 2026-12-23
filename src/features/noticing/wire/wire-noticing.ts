@@ -19,7 +19,7 @@ import type { ClampedIntSettingsStore } from "../../../settings/persisted-store"
 import type { ExcludedAppsSettings } from "../../../settings/playful/excluded-apps-settings";
 import { createNoticingSource, type NoticingSource } from "../dispatcher/noticing-source";
 import { wireActivityConfigure } from "./activity-configure";
-import { createChatHistoryReader } from "./chat-history";
+import { lastAssistantLine } from "./last-assistant-line";
 import { waitingThreadTitles } from "./waiting-threads";
 
 export interface WireNoticingDeps {
@@ -56,7 +56,6 @@ export function wireNoticing(deps: WireNoticingDeps): { source: NoticingSource }
   const activity = deps.activity ?? createActivityClient();
   const selectFetch = deps.selectFetch ?? defaultSelectFetch;
   const createClient = deps.createDecisionClient ?? createDefaultDecisionClient;
-  const chat = createChatHistoryReader(deps.chatHistoryStore);
   const connection = (): DecisionConnection => {
     const noticing = settings.noticingSettings.get();
     return {
@@ -90,8 +89,7 @@ export function wireNoticing(deps: WireNoticingDeps): { source: NoticingSource }
     similar: (title) => activity.similar(title),
     getWaitingThreadTitles: () => waitingThreadTitles(deps.threads),
     getCardText: () => deps.getCardText?.()?.system ?? "",
-    getConversation: chat.conversation,
-    getSpokenLine: chat.lastAssistantLine,
+    getSpokenLine: () => lastAssistantLine(deps.chatHistoryStore),
     spendReason: (id) => settings.speakingReasonsSettings.spend(id),
     logger: deps.logger,
   });

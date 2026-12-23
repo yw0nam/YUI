@@ -19,7 +19,6 @@ import {
   type ExcludedAppsGroupProps,
 } from "../../excluded-apps/excluded-apps-group";
 import { SectionHead } from "../../sections/section-head/section-head";
-import { SwitchRow } from "../../switches/switch-row";
 import { AddressRow, type AddressRowHandle } from "./address-row";
 import { DECISION_KEY_ID, DecisionKeyRow } from "./decision-key-row";
 import { DeleteHourGroup } from "./delete-hour-group";
@@ -68,13 +67,13 @@ export function NoticingSection({
   handle,
 }: NoticingSectionProps) {
   const { settings, activity, openScreenSettings } = deps;
-  const { enabled, paused, sendConversation } = useSnapshot(settings.get, settings.subscribe);
+  const { enabled, paused } = useSnapshot(settings.get, settings.subscribe);
   const connection = useDecisionConnection(deps);
   const titlesReadable = useTitlesReadable(activity, revision);
   const section = useRef<HTMLDivElement>(null);
   const address = useRef<AddressRowHandle>(null);
   const { provider } = connection;
-  const { company, needsAddress } = PROVIDER_INFO[provider];
+  const { needsAddress } = PROVIDER_INFO[provider];
 
   useImperativeHandle(handle, () => {
     const focusKey = (): void =>
@@ -111,11 +110,7 @@ export function NoticingSection({
             })}
           </p>
         </Row>
-        <Statement
-          provider={provider}
-          sendsConversation={sendConversation}
-          titlesReadable={titlesReadable}
-        />
+        <Statement provider={provider} titlesReadable={titlesReadable} />
         {needsAddress ? (
           <AddressRow
             address={connection.address}
@@ -137,13 +132,6 @@ export function NoticingSection({
           accepted={connection.accepted}
           titlesReadable={titlesReadable}
           openScreenSettings={openScreenSettings}
-        />
-        <SwitchRow
-          label={t("noticing.send_conversation_label")}
-          ariaLabel={t("noticing.send_conversation_label")}
-          sub={t("noticing.send_conversation_sub", { company })}
-          checked={sendConversation}
-          onCheckedChange={settings.setSendConversation}
         />
       </div>
       {excludedApps ? (

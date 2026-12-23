@@ -1692,7 +1692,6 @@ describe("createWebSocketClient — tool calls", () => {
     let noticing: NoticingSettings = {
       enabled: false,
       paused: false,
-      sendConversation: false,
       provider: "google",
       address: { google: "", alibaba: "" },
       accepted: { google: true, alibaba: false },

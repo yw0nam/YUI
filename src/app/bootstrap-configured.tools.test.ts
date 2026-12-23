@@ -16,7 +16,6 @@ afterEach(() => vi.unstubAllGlobals());
 const OFF_NOTICING = {
   enabled: false,
   paused: false,
-  sendConversation: false,
   provider: "google" as const,
   address: { google: "", alibaba: "" },
   accepted: { google: false, alibaba: false },

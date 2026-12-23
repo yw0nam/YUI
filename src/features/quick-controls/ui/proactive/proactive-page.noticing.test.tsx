@@ -37,24 +37,17 @@ afterEach(() => {
 });
 
 describe("What she notices — the statement", () => {
-  it("names the company and follows it and the conversation switch", async () => {
+  it("names the company and follows it", async () => {
     const { noticing, stores } = await openPage();
-    const { el, text, list, click } = noticing();
+    const { el, text, list } = noticing();
 
     expect(text()).toContain("For that she sends Google:");
     expect(text()).toContain("Google may use what a free key sends");
-    expect(text()).toContain("What you two say is not sent.");
     expect(list()).toEqual([
       "the app names and titles of the window in front, recent ones and earlier ones like it",
       "the titles of open Threads",
       "her reasons, her card and the last lines she started",
     ]);
-
-    await click("switch", "Send recent conversation too");
-    expect(stores.noticingSettings.get().sendConversation).toBe(true);
-    expect(list()).toHaveLength(4);
-    expect(list()[3]).toBe("what you and she said lately");
-    expect(text()).not.toContain("What you two say is not sent.");
 
     await pickOption(
       within(el).getByRole("combobox", { name: "Who helps her decide" }),

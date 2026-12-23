@@ -1,4 +1,4 @@
-/** Noticing settings under yui.noticing: the switch, pause, conversation, provider, address and accepted key. */
+/** Noticing settings under yui.noticing: the switch, pause, provider, address and accepted key. */
 
 import {
   createPersistedStore,
@@ -15,7 +15,6 @@ import {
 export interface NoticingSettings {
   enabled: boolean;
   paused: boolean;
-  sendConversation: boolean;
   provider: DecisionProvider;
   address: Record<DecisionProvider, string>;
   accepted: Record<DecisionProvider, boolean>;
@@ -34,7 +33,6 @@ function defaults(): NoticingSettings {
   return {
     enabled: false,
     paused: false,
-    sendConversation: false,
     provider: "google",
     address: { google: "", alibaba: "" },
     accepted: { google: false, alibaba: false },
@@ -51,7 +49,6 @@ function parse(v: unknown): NoticingSettings | null {
   if (
     typeof s.enabled !== "boolean" ||
     typeof s.paused !== "boolean" ||
-    typeof s.sendConversation !== "boolean" ||
     !isProvider(s.provider) ||
     !isPlainObject(s.address) ||
     !isPlainObject(s.accepted)
@@ -63,7 +60,6 @@ function parse(v: unknown): NoticingSettings | null {
   const out: NoticingSettings = {
     enabled: s.enabled,
     paused: s.paused,
-    sendConversation: s.sendConversation,
     provider: s.provider,
     address: { google: "", alibaba: "" },
     accepted: { google: false, alibaba: false },
@@ -101,10 +97,6 @@ export function createNoticingSettings(opts: {
     setPaused(paused: boolean): void {
       if (typeof paused !== "boolean") return;
       core.update((current) => ({ ...current, paused }));
-    },
-    setSendConversation(sendConversation: boolean): void {
-      if (typeof sendConversation !== "boolean") return;
-      core.update((current) => ({ ...current, sendConversation }));
     },
     setProvider(provider: DecisionProvider): void {
       if (!isProvider(provider)) return;

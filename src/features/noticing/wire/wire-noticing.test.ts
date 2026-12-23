@@ -44,7 +44,6 @@ function setup(
   const noticing = store<NoticingSettings>({
     enabled: false,
     paused: false,
-    sendConversation: false,
     provider: "google",
     address: { google: "", alibaba: "" },
     accepted: { google: false, alibaba: false },
@@ -88,6 +87,7 @@ function setup(
     similar: vi.fn(async () => []),
     search: vi.fn(async () => []),
     deleteSince: vi.fn(async () => {}),
+    deleteAll: vi.fn(async () => {}),
     onDeleted: vi.fn((listener: () => void) => {
       deletedListener = listener;
       return () => {
@@ -182,7 +182,7 @@ describe("wireNoticing", () => {
     });
 
     const calls = main.activity.configure.mock.calls.length;
-    main.noticing.set({ ...main.noticing.get(), sendConversation: true });
+    main.noticing.set({ ...main.noticing.get(), provider: "alibaba" });
     expect(main.activity.configure).toHaveBeenCalledTimes(calls);
 
     const other = setup({ isMain: false });

@@ -73,7 +73,6 @@ Each request carries the state:
 - Up to 10 waiting Thread titles.
 - The character's card text, cut at 1,000 characters. Only its system part is sent.
 - Her last 5 lines from noticing, each with its reason and minutes ago.
-- The last 10 conversation messages, only when `privacy.noticing.send_conversation` is on.
 
 The options are the enabled reasons. Each option text is its `applies`, followed by `Not when:` and its `skips` when that is not empty. The model also gets `z_none`, with a fixed criterion.
 

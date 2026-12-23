@@ -76,7 +76,6 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
   const settings: NoticingSettings = {
     enabled: true,
     paused: false,
-    sendConversation: false,
     provider: "google",
     address: { google: "", alibaba: "" },
     accepted: { google: true, alibaba: false },
@@ -123,7 +122,6 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     similar: chosenSimilar,
     getWaitingThreadTitles: () => [],
     getCardText: () => "",
-    getConversation: () => [],
     getSpokenLine: () => line,
     spendReason,
     logger: chosenLog,
@@ -509,24 +507,18 @@ describe("noticing source — the state and question", () => {
       app: "App0",
       title: "Title0",
     }));
-    const conversation = Array.from({ length: 12 }, (_, i) => ({
-      role: (i % 2 === 0 ? "user" : "assistant") as "user" | "assistant",
-      text: `m${i}`,
-    }));
     let stateReasons: SpeakingReasonsSettings = { quiet: false, entries: rows };
     const h = make({
       reasons: () => stateReasons,
       settings: () => ({
         enabled: true,
         paused: false,
-        sendConversation: true,
         provider: "google",
         address: { google: "", alibaba: "" },
         accepted: { google: true, alibaba: false },
       }),
       getWaitingThreadTitles: () => Array.from({ length: 12 }, (_, i) => `Thread ${i}`),
       getCardText: () => "가".repeat(1200),
-      getConversation: () => conversation,
     });
     h.recent.mockResolvedValue(recentEntries);
     h.similar.mockResolvedValue(similarEntries);
@@ -582,26 +574,12 @@ describe("noticing source — the state and question", () => {
       { reason: "again", line: "line-4", minutes_ago: 2 },
       { reason: "again", line: "line-5", minutes_ago: 1 },
     ]);
-    expect(state.conversation).toEqual(conversation.slice(2));
 
     // No enabled row asks nothing.
     stateReasons = { quiet: false, entries: [{ ...STUCK, enabled: false }] };
     h.source.news();
     await flush();
     expect(h.decide).toHaveBeenCalledOnce();
-  });
-
-  it("omits the conversation while the conversation switch is off", async () => {
-    const h = make({
-      getConversation: () => [{ role: "user", text: "secret" }],
-    });
-    await h.source.start();
-    h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
-    h.source.news();
-    await flush();
-    expect(h.decide).toHaveBeenCalledOnce();
-    const state = h.decide.mock.calls[0]![0].state as Record<string, unknown>;
-    expect("conversation" in state).toBe(false);
   });
 });
 

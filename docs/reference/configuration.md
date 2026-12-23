@@ -318,7 +318,6 @@ These are the device and per-character settings that noticing reads. Through `yu
 | --- | --- | --- |
 | `privacy.noticing.enabled` | `false` | Turns noticing and the activity record on. It stays off until a decision model key is accepted for the chosen provider |
 | `privacy.noticing.paused` | `false` | Stops both without turning them off |
-| `privacy.noticing.send_conversation` | `false` | Adds the last 10 conversation messages to each decision request |
 | `privacy.excluded_apps` | empty | Apps the record never writes or returns, and in front of which noticing asks nothing |
 | `character.speaking_reasons` | five seed rows per language | One character's list of speaking reasons, at most 30 |
 | `character.speaks_when_quiet` | `false` | While noticing takes over, a due idle cue asks the decision model when this is on, and does nothing when it is off |

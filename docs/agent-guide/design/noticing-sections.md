@@ -9,11 +9,10 @@ They stand between How often she speaks up and What she reacts to: What she noti
 One group, top to bottom:
 
 - **Who helps her decide:** the shared Select over the companies, and one line on what the picked one needs.
-- **The statement:** when she decides, what is sent and to whom, what the company does with it, and what stays on the computer. It is Text at the sub size, above the key, and follows the picked company, the conversation switch and whether window titles can be read. The conversation's list item is set at 600 while its switch is on.
+- **The statement:** when she decides, what is sent and to whom, what the company does with it, and what stays on the computer. It is Text at the sub size, above the key, and follows the picked company and whether window titles can be read.
 - **The address,** for a company that needs one, saved on blur only when a key may be sent to it.
 - **The key:** `PasteKeyRow` with the way to a key beside its label. Check saves the key and asks the company one made-up question.
 - **Remember open apps and windows:** locked until the key is accepted, with Pause or Resume as an inline link.
-- **Send recent conversation too:** its own switch, off at first.
 
 The Excluded apps group (`src/features/quick-controls/ui/excluded-apps/`) and Delete the last hour follow as groups of their own. Excluded apps is one list on this page and on Motion and desktop.
 

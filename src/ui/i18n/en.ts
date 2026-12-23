@@ -1676,7 +1676,6 @@ const en: Record<string, string> = {
     "At a check-in time she decides whether to say something. While this is off, she skips check-ins as long as she remembers your windows.",
   "noticing.label": "Remember open apps and windows",
   "noticing.paused_label": "Pause remembering",
-  "noticing.send_conversation_label": "Send recent conversation too",
   "noticing.title": "What she notices",
   "noticing.who_label": "Who helps her decide",
   "noticing.google.who_sub":
@@ -1691,8 +1690,6 @@ const en: Record<string, string> = {
     "the app names of the window in front, recent ones and earlier ones like it, with no titles for now",
   "noticing.sends_threads": "the titles of open Threads",
   "noticing.sends_card": "her reasons, her card and the last lines she started",
-  "noticing.sends_conversation": "what you and she said lately",
-  "noticing.conversation_kept": "What you two say is not sent.",
   "noticing.google.use": "Google may use what a free key sends to improve its products.",
   "noticing.alibaba.use": "Alibaba Cloud says it doesn't use this for training.",
   "noticing.stays":
@@ -1745,8 +1742,6 @@ const en: Record<string, string> = {
   "noticing.resume": "Resume",
   "noticing.titles_blocked":
     "She can't see window titles now. She can remember which app you used and when, and speak up from that, but she can't tell which file or page it was.",
-  "noticing.send_conversation_sub":
-    "She picks better moments. In return, what you and she said goes to {company}.",
   "noticing.excluded_first": "Take apps out before you turn remembering on.",
   "noticing.delete_label": "Delete the last hour",
   "noticing.delete_sub": "Forgets the apps and window titles of the past 60 minutes.",

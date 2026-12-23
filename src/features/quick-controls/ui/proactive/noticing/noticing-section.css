@@ -26,10 +26,6 @@
   color: var(--yui-text-mute);
 }
 
-.yui-noticing__added {
-  font-weight: 600;
-}
-
 /* An inset Hairline at rest, so the field shows on Dawn's light group (as the key field does). */
 .yui-noticing .yui-select:not(:focus-visible) {
   box-shadow: inset 0 0 0 1px var(--yui-edge);

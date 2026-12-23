@@ -38,7 +38,6 @@ function deps(over: Partial<WiringDeps> = {}): WiringDeps {
     noticing: () => ({
       enabled: false,
       paused: false,
-      sendConversation: false,
       provider: "google",
       address: { google: "", alibaba: "" },
       accepted: { google: false, alibaba: false },
@@ -91,7 +90,6 @@ describe("wireStateReader", () => {
         noticing: () => ({
           enabled: true,
           paused: false,
-          sendConversation: false,
           provider: "alibaba",
           address: { google: "", alibaba: "" },
           accepted: { google: false, alibaba: true },

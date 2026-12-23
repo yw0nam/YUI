@@ -15,7 +15,6 @@ describe("noticingSettings", () => {
     expect(noticingSettings.get()).toEqual({
       enabled: false,
       paused: false,
-      sendConversation: false,
       provider: "google",
       address: { google: "", alibaba: "" },
       accepted: { google: false, alibaba: false },
@@ -104,26 +103,24 @@ describe("noticingSettings", () => {
     const first = createSettingsStores();
     const second = createSettingsStores();
 
-    first.noticingSettings.setSendConversation(true);
+    first.noticingSettings.setProvider("alibaba");
     second.noticingSettings.setPaused(true);
     first.noticingSettings.reloadFromStorage();
 
-    expect(first.noticingSettings.get().sendConversation).toBe(true);
+    expect(first.noticingSettings.get().provider).toBe("alibaba");
     expect(second.noticingSettings.get().paused).toBe(true);
   });
 
-  it("keeps the chosen provider, address, conversation switch and pause under yui.noticing", () => {
+  it("keeps the chosen provider, address and pause under yui.noticing", () => {
     const { noticingSettings } = createSettingsStores();
 
     noticingSettings.setProvider("alibaba");
     noticingSettings.setAddress("alibaba", "https://ws-example.ap-southeast-1.maas.aliyuncs.com");
-    noticingSettings.setSendConversation(true);
     noticingSettings.setPaused(true);
 
     expect(JSON.parse(localStorage.getItem("yui.noticing") ?? "null")).toEqual({
       enabled: false,
       paused: true,
-      sendConversation: true,
       provider: "alibaba",
       address: { google: "", alibaba: "https://ws-example.ap-southeast-1.maas.aliyuncs.com" },
       accepted: { google: false, alibaba: false },

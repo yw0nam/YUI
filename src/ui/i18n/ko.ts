@@ -1666,7 +1666,6 @@ const ko: Record<string, string> = {
     "안부 물을 때가 되면 말을 걸지 정해요. 꺼 두면 창을 기억하는 동안에는 안부를 묻지 않아요.",
   "noticing.label": "열어 둔 앱과 창 기억하기",
   "noticing.paused_label": "기억하기 잠시 멈추기",
-  "noticing.send_conversation_label": "최근 대화도 보내기",
   "noticing.title": "알아채는 것",
   "noticing.who_label": "말 걸지 물어볼 곳",
   "noticing.google.who_sub":
@@ -1678,8 +1677,6 @@ const ko: Record<string, string> = {
   "noticing.sends_apps": "지금 창, 조금 전 창, 예전에 본 비슷한 창의 앱 이름 (지금은 제목 없이)",
   "noticing.sends_threads": "열린 스레드의 제목",
   "noticing.sends_card": "말을 거는 이유, 캐릭터 카드, 캐릭터가 최근에 먼저 건 말",
-  "noticing.sends_conversation": "최근에 나눈 대화",
-  "noticing.conversation_kept": "나눈 대화는 보내지 않아요.",
   "noticing.google.use": "무료 키로 보낸 내용은 Google이 제품을 개선하는 데 쓸 수 있어요.",
   "noticing.alibaba.use": "Alibaba Cloud는 이 내용을 학습에 쓰지 않는다고 해요.",
   "noticing.stays":
@@ -1731,8 +1728,6 @@ const ko: Record<string, string> = {
   "noticing.resume": "다시 시작",
   "noticing.titles_blocked":
     "지금은 창 제목을 볼 수 없어요. 어떤 앱을 언제 썼는지 기억하고 그걸로 말을 걸 수는 있지만, 어떤 파일이나 페이지였는지는 몰라요.",
-  "noticing.send_conversation_sub":
-    "말을 걸 때를 더 잘 골라요. 대신 나와 캐릭터가 나눈 말이 {company}로 가요.",
   "noticing.excluded_first": "기억하기를 켜기 전에 먼저 빼 둘 수 있어요.",
   "noticing.delete_label": "지난 1시간 지우기",
   "noticing.delete_sub": "지난 1시간 동안의 앱과 창 제목을 잊어요.",
