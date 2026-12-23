@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "activity",
+  "description": "pet windows read, search, delete and report the status of the activity record",
+  "windows": [
+    "main",
+    "pet-*"
+  ],
+  "permissions": [
+    "allow-activity-recent",
+    "allow-activity-similar",
+    "allow-activity-search",
+    "allow-activity-delete-since",
+    "allow-activity-status"
+  ]
+}

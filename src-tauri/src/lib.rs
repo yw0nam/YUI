@@ -1,6 +1,10 @@
 // OS event watcher — real OS polling for active app, idle, fullscreen, camera.
 mod os_event_watcher;
 
+// The encrypted activity record: front windows and idle periods kept under a switch.
+#[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
+mod activity_record;
+
 // Drag + multi-monitor / DPI.
 #[cfg(desktop)]
 mod drag;
