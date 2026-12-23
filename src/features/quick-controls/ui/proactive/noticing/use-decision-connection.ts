@@ -1,10 +1,7 @@
 /** The decision model's connection as the page edits it: the provider, its address and key, and the key check. */
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import {
-  createDecisionClient,
-  type DecisionFailure,
-} from "../../../../../io/decision/decision-client";
+import { createDecisionCheck } from "../../../../../io/decision/decision-check";
 import type { DecisionHealth } from "../../../../../settings/noticing/decision-health-settings";
 import type { DecisionProvider } from "../../../../../settings/noticing/decision-key-settings";
 import { useNotify } from "../../../../../ui/use-snapshot/use-notify";
@@ -28,6 +25,7 @@ export function useDecisionConnection({
   const health = useSyncExternalStore(healthStore.subscribe, healthStore.current);
   const [checking, setChecking] = useState(false);
   const running = useRef<AbortController | null>(null);
+  const checkDecision = createDecisionCheck({ settings, keys, health: healthStore, getFetch });
 
   useEffect(() => () => running.current?.abort(), []);
 
@@ -43,24 +41,9 @@ export function useDecisionConnection({
     const controller = new AbortController();
     running.current = controller;
     setChecking(true);
-    let failure: DecisionFailure | null;
-    try {
-      const client = createDecisionClient(
-        { provider, address: settings.get().address[provider], key: keys.get()[provider] },
-        { fetch: await getFetch?.() },
-      );
-      const answer = await client.check(controller.signal);
-      failure = "kind" in answer ? answer : null;
-    } catch {
-      failure = { kind: "unreachable" };
-    }
+    await checkDecision.check(provider, controller.signal);
     if (controller.signal.aborted) return;
     setChecking(false);
-    // A used-up quota answers for a key the provider knows; no answer says nothing about the key.
-    if (failure?.kind !== "unreachable") {
-      settings.setAccepted(provider, failure?.kind !== "refused");
-    }
-    healthStore.set(failure ?? { kind: "ok" });
   }
 
   const answered = health.kind === "ok" || quotaIsOpen(health) ? null : health;
