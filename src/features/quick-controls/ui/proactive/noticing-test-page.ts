@@ -33,7 +33,12 @@ export function closePages(): void {
 
 /** Opens the page; `stores` sets them up before it renders, `answer` is the decision server's reply. */
 export async function openPage(
-  o: { stores?(stores: Stores): void; answer?(): Response; titlesReadable?: boolean } = {},
+  o: {
+    stores?(stores: Stores): void;
+    answer?(): Response;
+    titlesReadable?: boolean;
+    deleteGate?: Promise<void>;
+  } = {},
 ) {
   const stores = createSettingsStores({ locale: "en" });
   o.stores?.(stores);
@@ -57,6 +62,7 @@ export async function openPage(
         activity: {
           status: async () => ({ ...ACTIVITY, titles_readable: activity.readable }),
           deleteSince: async (ms) => {
+            await o.deleteGate;
             if (activity.refuseDelete) throw new Error("incomplete");
             activity.deletedSince.push(ms);
           },

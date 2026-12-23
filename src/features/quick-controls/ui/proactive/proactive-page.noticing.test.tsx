@@ -295,6 +295,25 @@ describe("What she notices — remembering", () => {
     expect(before - activity.deletedSince[0]!).toBeLessThanOrEqual(3_600_000);
   });
 
+  it("keeps Cancel disabled while the delete runs", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { noticing, activity, settle } = await openPage({ stores: running, deleteGate: gate });
+    const { click, text, button } = noticing();
+
+    await click("button", "Delete the last hour");
+    await click("button", "Delete");
+    expect(button("Delete")?.disabled).toBe(true);
+    expect(button("Cancel")?.disabled).toBe(true);
+
+    release();
+    await settle();
+    expect(text()).toContain("The last hour is deleted.");
+    expect(activity.deletedSince).toHaveLength(1);
+  });
+
   it("says that not everything was deleted when the record refuses", async () => {
     const { noticing, activity } = await openPage({ stores: running });
     const { click, text } = noticing();
