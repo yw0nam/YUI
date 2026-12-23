@@ -37,24 +37,24 @@
 }
 
 /* Two columns bow around her: the pills beside her waist stand out, the first and the last lean in. */
-.yui-cmenu__col.is-bowed > * {
+.yui-cmenu__col > * {
   --yui-cmenu-bow: 18px;
   translate: var(--yui-cmenu-bow);
 }
 
-.yui-cmenu__col.is-bowed > :is(:nth-child(1), :nth-child(6)) {
+.yui-cmenu__col > :is(:nth-child(1), :nth-child(6)) {
   --yui-cmenu-bow: 10px;
 }
 
-.yui-cmenu__col.is-bowed > :is(:nth-child(2), :nth-child(5)) {
+.yui-cmenu__col > :is(:nth-child(2), :nth-child(5)) {
   --yui-cmenu-bow: 2px;
 }
 
-.yui-cmenu__col.is-bowed > :is(:nth-child(3), :nth-child(4)) {
+.yui-cmenu__col > :is(:nth-child(3), :nth-child(4)) {
   --yui-cmenu-bow: -4px;
 }
 
-.yui-cmenu__col--right.is-bowed > * {
+.yui-cmenu__col.is-on-right > * {
   translate: calc(var(--yui-cmenu-bow) * -1);
 }
 
@@ -293,13 +293,22 @@
   transition: opacity var(--yui-dur) var(--yui-ease);
 }
 
-/* Beside a folded column, a wide plate ends 8px short of it and grows to the free side. */
+/* Beside a column raised to its height, the plate ends 8px short of it and grows to the free side. */
 .yui-cmenu__plate--left {
-  transform: translate(max(-50%, -80px), calc(-100% - 8px));
+  transform: translate(max(-50%, -70px), calc(-100% - 8px));
 }
 
 .yui-cmenu__plate--right {
-  transform: translate(min(-50%, 80px - 100%), calc(-100% - 8px));
+  transform: translate(min(-50%, 70px - 100%), calc(-100% - 8px));
+}
+
+/* Between two raised columns there is room for her name and the hearts alone. */
+.yui-cmenu__plate--both {
+  max-width: 140px;
+}
+
+.yui-cmenu__plate--both .yui-cmenu__attitude-word {
+  display: none;
 }
 
 .yui-cmenu__name {
@@ -392,12 +401,12 @@
     scale: 0.97;
   }
 
-  .yui-cmenu__col--left .yui-cmenu__pill.is-resisted {
+  .yui-cmenu__col.is-on-left .yui-cmenu__pill.is-resisted {
     animation: yui-cmenu-resist-left var(--yui-cmenu-resist-dur) cubic-bezier(0.22, 1, 0.36, 1) 1
       both;
   }
 
-  .yui-cmenu__col--right .yui-cmenu__pill.is-resisted {
+  .yui-cmenu__col.is-on-right .yui-cmenu__pill.is-resisted {
     animation: yui-cmenu-resist-right var(--yui-cmenu-resist-dur) cubic-bezier(0.22, 1, 0.36, 1) 1
       both;
   }

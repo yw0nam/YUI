@@ -13,21 +13,10 @@ import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
 import { createMenuHold } from "./hold";
 import { capped, type ListId, listItems, type MenuItem, restSamples, topItems } from "./items";
 import { isActivateKey, menuKey } from "./keys";
-import { type Fold, gridWidth, type MenuSizes } from "./layout";
-import { createMenuDraw, drawMenu } from "./menu-draw";
+import type { MenuSizes, Side } from "./layout";
+import { createMenuDraw, drawMenu, type MenuPlacement } from "./menu-draw";
 import { MenuView } from "./menu-view";
 import { createMenuMotion, LIVE } from "./motion";
-
-/** Where the menu draws, in the mount's px. */
-export interface MenuPlacement {
-  fold: Fold;
-  /** The columns' shared top. */
-  top: number;
-  /** Where the columns enter from and leave toward. */
-  chest: { x: number; y: number };
-  /** Her head's top: her name sits above it. */
-  head: number;
-}
 
 type Done = void | Promise<void>;
 
@@ -71,8 +60,7 @@ const KEY_ROWS = `:scope > button, :scope > .yui-cmenu__confirm`;
 /** A pick right after a resisted one waits out the 320 ms spring before it can run. */
 const RESIST_GUARD_MS = 320;
 
-type ColumnKey = "right" | "left" | "all" | ListId;
-type Side = "left" | "right";
+type ColumnKey = Side | ListId;
 
 export function createCharacterMenu(deps: {
   mount: HTMLElement;
@@ -109,7 +97,6 @@ export function createCharacterMenu(deps: {
   let list: ListId | null = null;
   let confirm: string | null = null;
   let placement: MenuPlacement | null = null;
-  let sizes: MenuSizes | null = null;
   /** The Body and Voice options shown, which stay as they were at open while the current one is among them. */
   let options: Pick<MenuState, "bodies" | "voices"> = { bodies: [], voices: [] };
   const resistedOnce = new Set<string>();
@@ -146,7 +133,6 @@ export function createCharacterMenu(deps: {
     return {
       right: top.right,
       left: top.left,
-      all: [...top.right, ...top.left],
       ...lists,
     } as Record<ColumnKey, MenuItem[]>;
   }
@@ -163,7 +149,7 @@ export function createCharacterMenu(deps: {
     return state;
   }
 
-  /** The widest and the tallest of the columns across `sets`, with every check shown and each danger pill as its confirm row. */
+  /** The columns' widths and the tallest one across `sets`, with every check shown and each danger pill as its confirm row. */
   function measure(sets: readonly Record<ColumnKey, MenuItem[]>[]): MenuSizes {
     const keys = Object.keys(sets[0]!) as ColumnKey[];
     const boxes = sets.flatMap((items, n) =>
@@ -179,37 +165,28 @@ export function createCharacterMenu(deps: {
       Math.max(...drawn.filter((d) => of.includes(d.key)).map((d) => d.rect[side]));
     return {
       right: most("width", ["right", ...RIGHT_LISTS]),
-      wide: most("width", keys),
-      height: {
-        none: most("height", ["right", "left", ...LISTS]),
-        folded: most("height", ["all", ...LISTS]),
-      },
+      // The Body and Voice lists hold the user's own names, so they take the widest of every column.
+      left: most("width", keys),
+      height: most("height", keys),
     };
   }
 
   /** The columns as drawn, in keyboard order: the right one first, so Talk leads. */
-  function columns(): { side: Side; key: ColumnKey }[] {
-    const fold = placement?.fold ?? "none";
-    if (fold !== "none") return [{ side: fold, key: list ?? "all" }];
-    return [
-      { side: "right", key: onRight(list) ? list : "right" },
-      { side: "left", key: list && !onRight(list) ? list : "left" },
-    ];
-  }
+  const columns = (): { side: Side; key: ColumnKey }[] => [
+    { side: "right", key: onRight(list) ? list : "right" },
+    { side: "left", key: list && !onRight(list) ? list : "left" },
+  ];
 
   /** Redraws the menu; a column leaving in a list swap stays until its exit ends. */
   function render(): void {
-    if (!placement || !sizes) return;
+    if (!placement) return;
     const state = readState();
-    const { right, wide } = sizes;
-    const folded = placement.fold !== "none";
     const items = columnItems(state);
     store.set(
       drawMenu({
         name: deps.name(),
         attitude: state.attitude,
         placement,
-        centre: mount.clientWidth / 2,
         confirm,
         resistedPill,
         statusAnnouncement,
@@ -217,7 +194,6 @@ export function createCharacterMenu(deps: {
         held: hold.heldTarget(),
         columns: columns().map(({ side, key }) => ({
           side,
-          width: gridWidth(side === "right" && !folded ? right : wide),
           key,
           list: LISTS.includes(key as ListId) ? (key as ListId) : undefined,
           items: items[key],
@@ -246,8 +222,7 @@ export function createCharacterMenu(deps: {
 
   /** Swaps the list column; a mouse swap crossfades the old column out and the new one in. */
   function show(next: ListId | null, focus: string, animate: boolean): void {
-    const fold = placement?.fold ?? "none";
-    const side = fold !== "none" ? fold : onRight(next ?? list) ? "right" : "left";
+    const side = onRight(next ?? list) ? "right" : "left";
     const back = next === null;
     motion.swap(side, animate ? { back } : null, () => {
       list = next;
@@ -534,7 +509,6 @@ export function createCharacterMenu(deps: {
         return;
       }
       placement = placed;
-      sizes = measured;
       phase = "open";
       store.set({ hidden: false, label: t("character_menu.label", { name: deps.name() }) });
       render();

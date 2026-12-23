@@ -6,8 +6,7 @@ import type { Attitude } from "../../../contract/types";
 import { t } from "../../../ui/i18n";
 import { heartsEl, setHearts } from "../../../ui/relation-icon/hearts";
 import { usePrepended } from "../../../ui/use-prepended/use-prepended";
-import type { Fold } from "./layout";
-import type { MenuAttitude } from "./menu-draw";
+import type { MenuAttitude, PlateBeside } from "./menu-draw";
 
 const word = (attitude: Attitude | "none"): string =>
   t(attitude === "none" ? "relations.not_rated" : `relation.attitude.${attitude}`);
@@ -45,19 +44,19 @@ interface NamePlateProps {
   name: string;
   /** Null drops the line while Relations are off. */
   attitude: MenuAttitude;
-  /** The side a folded column stands on. */
-  fold: Fold;
+  /** Where a column stands right beside it, which it keeps clear of. */
+  beside: PlateBeside;
   top: number;
   /** The menu is leaving toward her chest. */
   out: boolean;
 }
 
-export function NamePlate({ name, attitude, fold, top, out }: NamePlateProps) {
+export function NamePlate({ name, attitude, beside, top, out }: NamePlateProps) {
   return (
     <div
       className={clsx(
         "yui-cmenu__plate",
-        fold !== "none" && `yui-cmenu__plate--${fold}`,
+        beside !== "none" && `yui-cmenu__plate--${beside}`,
         out && "is-out",
       )}
       style={{ top: `${top}px` }}
