@@ -71,7 +71,7 @@ The backend can pick all 10 emotions and the motions each character allows (8 sh
 | Signals ingress | `POST /signals` for batches of external signals ([envelope](../reference/signals-ingress.md)) |
 | Daily briefing | Speaks dated briefings on first activity or on request, with Scheduled greetings on; ask her for a morning briefing in one sentence to set one up ([skill](https://github.com/yw0nam/YUI/blob/main/skills/yui-daily-briefing/SKILL.md)) |
 | Meeting reminders | A reminder five minutes before a meeting on your calendar, set up by asking her in one sentence; a meeting added, moved or cancelled less than an hour ahead can be missed or told at its old time ([skill](https://github.com/yw0nam/YUI/blob/main/skills/yui-routine/SKILL.md)) |
-| Witness log | App switches and idle periods, kept for 14 days ([format](../reference/witness-log.md)) |
+| Noticing | Off by default. When what you are working on meets one of her speaking reasons, she speaks first; she reads a decision model you connect with your own key, and the window record stays encrypted on this device for 14 days ([reference](../reference/noticing.md)) |
 | Workflows | Saved endpoints fired from a button on Proactive; the first run is a connection test |
 
 ## Extensibility
