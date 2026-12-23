@@ -314,9 +314,7 @@ export function listItems(
   if (id === "pace")
     return [
       BACK(),
-      ...PACES.map(([pace, key]) =>
-        choice("pace", pace, t(key), state.pace, PACE_GLYPHS[pace]),
-      ),
+      ...PACES.map(([pace, key]) => choice("pace", pace, t(key), state.pace, PACE_GLYPHS[pace])),
     ];
   // The waiting count belongs to main, which owns the Threads.
   const badge = kind === "main" && state.waiting > 0 ? state.waiting : undefined;

@@ -46,13 +46,13 @@ export const GLYPHS: Partial<Record<string, MenuGlyph>> = {
   },
   more: {
     attrs: FILL_ICON_ATTRS,
-    paths: '<circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>',
+    paths:
+      '<circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>',
   },
   back: { attrs: ICON_ATTRS, paths: '<path d="M14.5 6.5 9 12l5.5 5.5"/>' },
   out: {
     attrs: ICON_ATTRS,
-    paths:
-      '<path d="M13.5 5H19v5.5"/><path d="m19 5-8 8"/><path d="M17 13.5V19H5V7h5.5"/>',
+    paths: '<path d="M13.5 5H19v5.5"/><path d="m19 5-8 8"/><path d="M17 13.5V19H5V7h5.5"/>',
   },
 };
 
