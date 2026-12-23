@@ -44,6 +44,7 @@ export function wireSideWindows(deps: {
   register(asks.dispose);
   const artifactWindow = wireArtifactWindow({
     presetId: deps.bound ? presetIdForWindow() : null,
+    name: deps.name,
     chipMount: surfaces.askChipSlot,
     openUrl: openHttpsUrl,
     avoid: async () => {

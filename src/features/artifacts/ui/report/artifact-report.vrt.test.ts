@@ -43,6 +43,7 @@ async function mountReport(content: string, opts: MountOptions = {}): Promise<HT
     updated: false,
     version: 1,
     generation: 1,
+    name: "Haneul",
     links,
   });
   view.enter("right");

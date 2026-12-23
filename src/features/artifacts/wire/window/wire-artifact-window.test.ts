@@ -165,6 +165,7 @@ function setup() {
   const mount = document.body.appendChild(document.createElement("div"));
   const wire = wireArtifactWindow({
     presetId: null,
+    name: () => "Haneul",
     chipMount: mount,
     openUrl: vi.fn(async () => {}),
   });

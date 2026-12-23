@@ -9,6 +9,7 @@ import { localStorageStore } from "../settings/persisted-store";
 import en from "./i18n/en";
 import ja from "./i18n/ja";
 import ko from "./i18n/ko";
+import { particleAfter } from "./i18n/particles";
 
 export type Locale = "en" | "ja" | "ko";
 
@@ -79,17 +80,20 @@ export function reloadFromStorage(): void {
   for (const fn of _subscribers) fn(next);
 }
 
+const PLACEHOLDER = /\{(\w+)\}(?:(["”]?)(이\(가\)|은\(는\)|을\(를\)))?/g;
+
 /**
  * Looks up a translation key.
  * Order: dict[locale][key] → dict.en[key] → key itself.
- * If vars is provided, replaces {name}-style placeholders in the resolved value.
+ * If vars is provided, replaces {name}-style placeholders in the resolved value, and a Korean
+ * particle pair right after one ("{name}이(가)", quoted or not) with the form its value takes.
  */
 export function t(key: string, vars?: Record<string, string | number>): string {
   const value = _dicts[_locale][key] ?? _dicts.en[key] ?? key;
   if (!vars) return value;
-  return value.replace(/\{(\w+)\}/g, (match, name) => {
+  return value.replace(PLACEHOLDER, (match, name, quote = "", pair = "") => {
     const v = vars[name];
-    return v !== undefined ? String(v) : match;
+    return v !== undefined ? `${v}${quote}${particleAfter(String(v), pair)}` : match;
   });
 }
 

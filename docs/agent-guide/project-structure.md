@@ -199,7 +199,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       scroll-fade/                   # Marks an element whose content sits below its visible part so its bottom edge fades
       fade-out/                      # Settles an element once its fade-out ends, on the opacity transitionend or a fallback timer
       theme/                         # The window theme
-      i18n/                          # Locale catalogs
+      i18n/                          # Locale catalogs, and the Korean particle that follows a placeholder
     features/                        # Product features, one slice per feature: segments io, dispatcher, ambient, ui, wire, one index.ts and one <window>-window.ts per further window
       active-hours/                  # One pet window's active hours: the proactive gap and idle cue scale, what holds her turns: Rest and quiet spans, and the break after a Focus
         dispatcher/                  # The per-window active hours model the dispatcher reads
