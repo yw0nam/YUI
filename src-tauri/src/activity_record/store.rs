@@ -285,12 +285,8 @@ impl ActivityStore {
             return Err("activity delete incomplete".into());
         }
         let start = local_date(ms, offset) - Duration::days(1);
-        let mut failures = 0usize;
+        let mut parts = Vec::new();
         for (name, dir) in generations::list(&root) {
-            let files = dated_files_since(&dir, BASE, EXT, start);
-            if files.is_empty() {
-                continue;
-            }
             let key = match &opened {
                 Some((generation, key)) if generation == &name => Some(*key),
                 _ => match &keys {
@@ -304,6 +300,15 @@ impl ActivityStore {
                     None => None,
                 },
             };
+            parts.push((dir, key));
+        }
+        let mut failures = 0usize;
+        let mut state = self.lock_state();
+        for (dir, key) in parts {
+            let files = dated_files_since(&dir, BASE, EXT, start);
+            if files.is_empty() {
+                continue;
+            }
             for path in files {
                 let result = match &key {
                     Some(key) => day_file::rewrite_day(&path, key, ms),
@@ -315,7 +320,11 @@ impl ActivityStore {
                 }
             }
         }
-        self.finish_delete(ms);
+        if let Some(opened) = state.opened.as_mut() {
+            opened.entries.retain(|entry| entry.ts < ms);
+            opened.detector.reset();
+        }
+        drop(state);
         if failures > 0 {
             return Err("activity delete incomplete".into());
         }
