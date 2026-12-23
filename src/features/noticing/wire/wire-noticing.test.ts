@@ -208,4 +208,31 @@ describe("wireNoticing", () => {
     expect(h.health.set).toHaveBeenCalledWith({ kind: "refused" });
     h.dispose();
   });
+
+
+  it("changes the connection only when the current provider's address or key changes", async () => {
+    const signals: AbortSignal[] = [];
+    const decide = vi.fn((_input: unknown, signal?: AbortSignal) => {
+      signals.push(signal!);
+      return new Promise(() => {});
+    });
+    const createDecisionClient = vi.fn(() => ({ decide } as unknown as Pick<DecisionClient, "decide">));
+    const h = setup({
+      noticing: { enabled: true, accepted: { google: true, alibaba: false } },
+      recent: [{ ts: T0, type: "app_change", app: "A", title: "Doc" }],
+      createDecisionClient,
+    });
+    h.source.news();
+    await flush();
+    expect(decide).toHaveBeenCalledOnce();
+
+    h.keys.set({ google: "key-1", alibaba: "other-key" });
+    await flush();
+    expect(signals[0]!.aborted).toBe(false);
+
+    h.keys.set({ google: "key-2", alibaba: "other-key" });
+    await flush();
+    expect(signals[0]!.aborted).toBe(true);
+    h.dispose();
+  });
 });
