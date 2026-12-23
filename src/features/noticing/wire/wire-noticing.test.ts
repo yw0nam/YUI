@@ -1,6 +1,7 @@
 /** wire-noticing.test.ts — main's activity configure calls and the decision client's fetch selection. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import type { ActivityClient, ActivityEntry } from "../../../io/activity/activity-client";
 import type { DecisionClient } from "../../../io/decision/decision-client";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
@@ -98,6 +99,7 @@ function setup(
   const deps: WireNoticingDeps = {
     bus: { push: vi.fn(() => true) },
     canStart: () => true,
+    withdrawWaiting: vi.fn(),
     settings: {
       noticingSettings: noticing,
       decisionKeySettings: keys,
@@ -267,6 +269,14 @@ describe("wireNoticing", () => {
     h.emitDeleted();
     await flush();
     expect(signals[0]!.aborted).toBe(true);
+    const withdrawn = vi.mocked(h.deps.withdrawWaiting).mock.calls[0]?.[0];
+    const waiting = (source: BusEnvelope["source"], event_name: string): BusEnvelope => ({
+      source,
+      event_name,
+      ts: T0,
+    });
+    expect(withdrawn?.(waiting("noticing", "proactive.noticed"))).toBe(true);
+    expect(withdrawn?.(waiting("timer_scheduler", "schedule.lunch"))).toBe(false);
     h.dispose();
   });
 });

@@ -754,7 +754,7 @@ describe("signals_source — delivery envelopes", () => {
         occurred_at: 1,
       }),
     );
-    expect(onNews).toHaveBeenCalledTimes(1);
+    expect(onNews).not.toHaveBeenCalled();
     expect(src.mayLeaveAlone()).toBe(true);
 
     await vi.advanceTimersByTimeAsync(300_000);

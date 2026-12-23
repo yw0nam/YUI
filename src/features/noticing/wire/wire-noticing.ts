@@ -25,6 +25,8 @@ import { waitingThreadTitles } from "./waiting-threads";
 export interface WireNoticingDeps {
   bus: Pick<{ push(env: BusEnvelope): boolean }, "push">;
   canStart: (env: BusEnvelope) => boolean;
+  /** Withdraws the waiting candidates that match. */
+  withdrawWaiting: (matches: (env: BusEnvelope) => boolean) => void;
   settings: {
     noticingSettings: Pick<NoticingSettingsStore, "get" | "subscribe">;
     decisionKeySettings: Pick<DecisionKeySettings, "get" | "subscribe">;

@@ -831,7 +831,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
     return h;
   }
 
-  it("keeps a moment that arrives during a request in flight and asks it after", async () => {
+  it("keeps a moment that arrives during a request in flight and asks it on a later tick, once the dispatcher has seen the notice", async () => {
     let release!: (answer: DecisionAnswer) => void;
     let calls = 0;
     const decide = vi.fn(
@@ -859,8 +859,64 @@ describe("noticing source — moments while busy, held or excluded", () => {
 
     release(ANSWER);
     await flush();
+    expect(decide).toHaveBeenCalledOnce();
+    expect(h.pushed.map((e) => e.payload?.moment)).toEqual(["settle"]);
+
+    h.now += 5_000;
+    h.emit("A", "Doc");
+    await flush();
     expect(decide).toHaveBeenCalledTimes(2);
-    expect(h.pushed.map((e) => e.payload?.moment)).toEqual(["settle", "news"]);
+  });
+
+  it("speaks one reason when the break arrives while a later moment is being asked", async () => {
+    let release!: (answer: DecisionAnswer) => void;
+    const late = { choice: "late", probabilities: { late: 0.9 }, inputTokens: 5 };
+    const decide = vi
+      .fn()
+      .mockResolvedValueOnce(late)
+      .mockImplementationOnce(
+        () =>
+          new Promise<DecisionAnswer>((resolve) => {
+            release = resolve;
+          }),
+      );
+    const h = await heldBreak(decide);
+    h.source.news();
+    await flush();
+    expect(decide).toHaveBeenCalledTimes(2);
+
+    h.now += 5_000;
+    h.emit("B", "Mail");
+    await flush();
+    expect(h.pushed).toEqual([]);
+
+    release(ANSWER);
+    await flush();
+    h.now += 5_000;
+    h.emit("B", "Mail");
+    await flush();
+    expect(h.pushed.map((e) => e.payload?.reason)).toEqual(["stuck"]);
+  });
+
+  it("keeps the first 10 minutes when a moment picks the held reason again", async () => {
+    const decide = vi
+      .fn()
+      .mockResolvedValue({ choice: "late", probabilities: { late: 0.9 }, inputTokens: 5 });
+    const h = await heldBreak(decide);
+    h.now += 9 * 60_000;
+    h.source.news();
+    await flush();
+    expect(decide).toHaveBeenCalledTimes(2);
+    expect(h.log.warn).not.toHaveBeenCalledWith("reason_ended", expect.anything());
+
+    h.now += 60_000;
+    h.emit("A", "Doc");
+    await flush();
+    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
+      reason: "late",
+      outcome: "dropped",
+      why: "after 10 minutes",
+    });
   });
 
   it("lets a now reason replace a held break reason and drops the held one", async () => {
