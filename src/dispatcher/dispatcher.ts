@@ -117,6 +117,8 @@ export interface DispatcherDeps {
   drainSignals?: () => SignalGroup[];
   /** Takes the deliverable urgent signal groups out of their buffer for a Focus end turn. */
   drainUrgentSignals?: () => SignalGroup[];
+  /** Whether batched signal groups may leave alone on the free-slot edge; false while noticing owns them. */
+  batchAlone?: () => boolean;
   /** Returns an envelope's signal groups to their buffers. */
   restoreSignals?: (env: BusEnvelope) => void;
   /** A turn ended ok, reported with its trigger envelope. */
@@ -632,7 +634,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       canAdmit: deps.addressedChain.canAdmit,
       exchangeMax: deps.addressedChain.max,
       groupsJoin: !dndOn,
-      catchupEdge: catchupFree && !wasFree,
+      catchupEdge: (deps.batchAlone?.() ?? true) && catchupFree && !wasFree,
       drain: () => deps.drainSignals?.() ?? [],
       drainUrgent: deps.drainUrgentSignals,
       now,

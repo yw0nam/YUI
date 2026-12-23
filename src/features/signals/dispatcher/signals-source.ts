@@ -38,6 +38,10 @@ interface SignalsSourceDeps {
   listen?: OsEventListen;
   /** Called with every parsed group before routing, buffered or not. */
   onArrival?: (group: SignalGroup) => void;
+  /** Called when a newly deliverable batched group arrives from the inbox or offer(). */
+  onNews?: () => void;
+  /** Whether the batch timer may send batched groups alone; false while noticing owns them. */
+  batchAlone?: () => boolean;
   now?: () => number;
   /** Paced busy predicate for the batch timer — the proactive gap reads as busy. */
   isPipelineBusy?: () => boolean;
@@ -251,6 +255,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     if (batchTimer !== undefined || batchBuffer.length === 0) return;
     batchTimer = setTimeout(() => {
       batchTimer = undefined;
+      if (deps.batchAlone?.() === false) return;
       const signals = deliverable();
       if (signals.length === 0) return;
       const firing: InboxFiring = { event_name: "signals.batch", payload: { signals } };
@@ -260,8 +265,12 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
 
   function bufferAdd(group: SignalGroup): void {
     const wasEmpty = deliverable().length === 0;
+    const existed = holdsGroup(batchBuffer, group);
     appendCapped(batchBuffer, group);
     if (wasEmpty) armBatchTimer();
+    if (existed) return;
+    const entry = batchBuffer.find((item) => sameGroup(item.group, group));
+    if (entry && batchMayLeave(entry)) deps.onNews?.();
   }
 
   function drain(): SignalGroup[] {

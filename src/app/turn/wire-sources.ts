@@ -66,6 +66,12 @@ export function wireDispatcherSources(deps: {
   lastTogetherSettings: Pick<LastTogetherStore, "get" | "record">;
   /** Called with each parsed signal group as it arrives. */
   onSignalArrival?: (group: SignalGroup) => void;
+  /** Noticing owns screen transitions, idle cues and batched arrivals while active. */
+  noticing?: {
+    active(): boolean;
+    quiet(): void;
+    news(): void;
+  };
   /** Records a screen reaction the presence gate refused. */
   candidates: CandidateRecorder;
 }): {
@@ -110,6 +116,7 @@ export function wireDispatcherSources(deps: {
       subscribe: (cb) => hold.subscribe(() => cb(hold.suspended())),
     },
   });
+  const noticingActive = (): boolean => deps.noticing?.active() === true;
   const proactiveSource = createProactiveSource({
     bus,
     present_max_idle_ms: presenceSettings.get().value,
@@ -120,6 +127,8 @@ export function wireDispatcherSources(deps: {
         .entries.map((cue) => ({ ...cue, idle_min: cue.idle_min * factor }));
     },
     isEnabled: () => proactiveSettings.get().enabled,
+    isNoticingActive: noticingActive,
+    onDueCue: () => deps.noticing?.quiet(),
   });
   void proactiveSource.start();
   const scheduleSource = createScheduleSource({
@@ -138,6 +147,10 @@ export function wireDispatcherSources(deps: {
     isTimeSensitivePipelineBusy: timeSensitivePipelineBusy.isBusy,
     subscribeTimeSensitivePipelineBusy: timeSensitivePipelineBusy.subscribe,
     onArrival: deps.onSignalArrival,
+    batchAlone: () => !noticingActive(),
+    onNews: () => {
+      if (noticingActive()) deps.noticing?.news();
+    },
   });
   void signalsSource.start();
   const milestoneSource = createMilestoneSource({
@@ -152,7 +165,7 @@ export function wireDispatcherSources(deps: {
     bus,
     present_max_idle_ms: presenceSettings.get().value,
     getConfig: getScreenConfig,
-    isEnabled: () => screenSettings.get().enabled,
+    isEnabled: () => screenSettings.get().enabled && !noticingActive(),
     noteInteraction: proactiveSource.noteInteraction,
     onRefused: (env) => candidates.end(env, "dropped", "not_present"),
   });
