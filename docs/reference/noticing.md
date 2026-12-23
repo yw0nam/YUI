@@ -138,11 +138,21 @@ While the key is refused or the quota is used up, noticing does not take over. T
 - **Unreachable.** Timeouts, other errors, and answers that cannot be read. Asks again at the next moment.
 - A good answer clears the state.
 
+## The notebook above her head
+
+While noticing is on, the status label of every character window shows a notebook. It tells whether noticing remembers, is paused, or needs a look, and a press opens its menu.
+
+Its picks act for every window: Pause and the left-out app go through the settings stores, and a delete goes through the activity record.
+
+The failures above show there with their fix. So do a key not checked since it changed, and window titles that macOS blocks. No row holds the key or its address.
+
 ## Log lines
 
 - `decision`, one per answer. Fields: `moment`, `reason` (a reason id, or `none`), `probability`, `tokens` and `ms`. A failed call logs `kind` with probability 0 and tokens 0.
 - `reason_ended`, for each reason of a trigger that noticing made. Fields: `reason` and `outcome`, which is `spoken` or `silent`. A dropped reason logs `outcome: "dropped"` and `why`, one of `after 10 minutes`, `row gone`, `replaced` or `deleted`.
 - `decision_call`, from the client: `provider`, `outcome`, `status`, `tokens` and `ms`.
+
+- `delete_incomplete`, from the notebook's menu when not everything was deleted: `span`, which is `hour` or `all`.
 
 No line holds a key, a window title or a body. The stored context and the turn records also leave out window titles and the noticed windows.
 

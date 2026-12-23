@@ -1,5 +1,5 @@
 # Character menu
-A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. Round pills bow around her in two columns, each an icon and a label; a small value line under a label shows what is chosen or On, and no name the user gave widens a column.
+A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. Round pills bow around her in two columns, each an icon and a label; a small value line under a label shows what is chosen or On, and no name the user gave widens a column. The notebook on the status label opens a menu of its own in the same window: one column that pauses remembering, deletes it, leaves out the app in front, or opens Settings.
 
 The menu renders with React, in its own root. Left click stays the tap gesture, and there is no long-press. Esc, a click outside the menu, a click in another app, or a closing action closes it. It never times out.
 
@@ -53,6 +53,25 @@ While playful reactions are on and the gate allows it, a first pick on a resisti
 When she takes Quit, the Quit row stays the same element and becomes a slot with a 1.5 px dashed Accent edge ("Put it back", the pill's own fill, no shadow, no glyph) keeping focus in place, while every other live pill dims to 50% opacity and becomes `inert`. A label-only Quit pill, in the shape of the pill she holds, flies from the slot to her hands in 180 ms (`--yui-ease`) and fades out in 80 ms, while the polite `role="status"` line announces the hold. Once she hugs it, a transparent `Quit?` button (at least 44 by 36 px about her pill's centre, with the menu's focus ring and pointer-fine hover wash) sits after the columns and takes click-through hit testing; picking it closes the menu and quits. Picking the slot or pressing Esc returns the pill (80 ms fade in, 180 ms flight back) and restores focus to Quit; a drop restores the menu at once with no flight. While she reaches or holds Quit, Tab, Shift+Tab and arrows cycle between the slot and `Quit?`, Enter and Space activate natively, Esc puts it back, and every other key is swallowed.
 
 Focus goes to the first pill when the menu opens, and focus stays inside the menu while it is open. ↑ and ↓ move in a column, ← and → to the column on that side, and Home and End to the ends of a column. Tab and Shift+Tab run through the right column, then the left one. Enter or Space picks. In a second level, ← or Esc goes back, and Esc at the top level closes the menu. Keys act at once, with no motion. The menu adds no global shortcut.
+
+## The notebook's menu
+
+A press on the notebook above her head ([`status-label.md`](status-label.md)) opens a second menu in the same window: one column beside her, on her right, or on her left where the right has no room. It has no name plate. The column's top is level with the notebook, and it grows from it. The width is 236px at 100% and scales with the text size, and labels wrap.
+
+A small line over the pills tells the state, "Remembering apps and windows" or "Paused". While something is wrong, a pill with a Danger-soft edge takes the line's place: what is wrong, with its fix as an underlined Accent-ink line. A press closes the menu and runs the fix. After no answer in time that pill leads with the stopwatch.
+
+| Pill | Icon | Does |
+| --- | --- | --- |
+| Pause, or Resume | `pause`, `play` | Pauses or resumes remembering in every window; the menu stays open |
+| Delete memories | `bin` | Turns into "Last hour" and "Everything" in its place |
+| Don't remember this app, or Remember this app again | `hide` | Leaves out the app that was in front before the menu opened, named in the value line; absent when none was seen |
+| Settings | `gear` | Closes the menu and opens the page that holds the noticing settings |
+
+Each delete choice turns into a card that asks once more: the question, "What was already sent can't be called back.", Cancel first with the focus, and Delete in the Danger look. The pill is back at once with "Deleting…" as its value line, then "The last hour is deleted", "Everything is deleted", or "Not everything was deleted" in Danger. The result goes when the menu closes; one that arrives after that shows at the next open.
+
+A polite `role="status"` line reads each result out once: a delete's end, a pause, and an app left out or taken back. The second click of a double-click does nothing. ← and → move between the two choices or the two answers, ↑ and ↓ leave them, and Esc goes back one step.
+
+## Look and motion
 
 The plate is opaque, with a hairline edge and one Float shadow, and it has no glass. Accent marks ON states, as an Accent-faint tint with an Accent edge, focus and the edge of the Put it back slot. Both columns enter together from her chest, scaling up from 0.92 as they fade in over 200ms, with no stagger, and her name plate only fades in. A state change that moves her attitude morphs the hearts in place and swaps the word. A click outside it or in another app sends everything back toward her chest at once in 140ms, and the window restores after. A right-click on her during that exit takes it back. Esc and a closing pick close it at once.
 

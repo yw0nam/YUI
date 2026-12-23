@@ -232,8 +232,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
       character-menu/                # The pill menu a right-click on her opens, drawn in the Character menu window, and the pet side that opens it
         index.ts                     # The pet window's and app's entry: the right-click's wiring and the ports for its picks
         character-menu-window.ts     # The Character menu window's entry: its open sessions, theme and language
-        ui/                          # The pill menu's columns, the Rest list, Back, Reset chat and Turn off, its draw and React view, and how it closes
-        wire/                        # The pet side: the right-click, its ports for the picks, the hold while it is open, and the window's sessions
+        ui/                          # The pill menu's columns, the Rest list, Back, Reset chat and Turn off, a menu of rows another feature writes, its draw and React view, and how it closes
+        wire/                        # The pet side: the right-click, its ports for the picks, the menu of rows it opens for another feature, the hold while it is open, and the window's sessions
       devtools/                      # Developer Tools window, one React root
         ui/                          # The window's tabs, wording overrides, and the motion preview that loads on first use
       entrance/                      # Launch entrance: holds competing loops, clips under the floor seam, climbs up from the bottom edge, and lands cleanly on the floor
@@ -253,7 +253,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
         index.ts                     # The slice's entry: the gate, the reactions and the wiring that app/ and the windows import
       noticing/                      # Noticing: the gate that asks the decision model for a speaking reason
         dispatcher/                  # Whether noticing is active or takes over, its decision health, the moment detectors, the state sent, and the source that asks and emits proactive.noticed
-        wire/                         # The source's store and decision-client wiring, main's activity record configure, the one-time question in the speech bubble, waiting Thread titles, her last assistant line and the decision fetch selection
+        ui/                          # What the notebook and its menu tell: the trouble with its fix, the menu's rows, and the settings page they open
+        wire/                        # The source's store and decision-client wiring, main's activity record configure, the notebook above her head with its menu's picks, the one-time question in the speech bubble, waiting Thread titles, her last assistant line and the decision fetch selection
       plugins/                       # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins
         io/                          # The yui.plugins namespace: the argument checks, the plugin tools' calls, and add and remove for agent plugins
       proactive/                     # The self-started firing sources the Proactive page configures, driven by the OS idle tick
