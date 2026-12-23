@@ -3,6 +3,7 @@
 import { clsx } from "clsx";
 import type { VariantGroupView } from "../../../settings/avatar/motions/motion-catalog";
 import type { UserMotionClip } from "../../../settings/avatar/motions/user-motions";
+import { Button } from "../../../ui/controls/button/button";
 import { Select } from "../../../ui/controls/select";
 import { Switch } from "../../../ui/controls/switch";
 import { Tip } from "../../../ui/controls/tooltip";
@@ -80,15 +81,15 @@ export function OneClipPlaceRow({
       </div>
       <div className="yui-motions__place-acts">
         <Tip text={playTip}>
-          <button
-            type="button"
-            className="yui-motions__play"
+          <Button
+            variant="quiet"
+            iconOnly
             aria-label={t("motions.play_aria", { name: label })}
             disabled={playDisabled}
             onClick={() => onPlay(entryId, playUrl)}
           >
             <Glyph attrs={FILL_ICON_ATTRS} paths={PLAY_PATHS} />
-          </button>
+          </Button>
         </Tip>
         <Select
           className="yui-motions__select"
@@ -217,20 +218,19 @@ export function VariantGroupBlock({
                 </div>
                 <div className="yui-motions__member-acts">
                   <Tip text={memberMissing ? t("motions.file_missing") : playTip}>
-                    <button
-                      type="button"
-                      className="yui-motions__play"
+                    <Button
+                      variant="quiet"
+                      iconOnly
                       aria-label={t("motions.play_aria", { name: label })}
                       disabled={playDisabled || memberMissing}
                       onClick={() => onPlay(group.entryId, member.url)}
                     >
                       <Glyph attrs={FILL_ICON_ATTRS} paths={PLAY_PATHS} />
-                    </button>
+                    </Button>
                   </Tip>
                   {member.source === "custom" && (
-                    <button
-                      type="button"
-                      className="yui-link-btn yui-motions__member-remove"
+                    <Button
+                      variant="link"
                       aria-label={t("motions.remove_from_group_aria", {
                         clip: label,
                         group: title,
@@ -238,7 +238,7 @@ export function VariantGroupBlock({
                       onClick={() => onRemoveVariant(groupKey, member.ref)}
                     >
                       {t("motions.remove_from_group")}
-                    </button>
+                    </Button>
                   )}
                   <Switch
                     checked={member.on}
@@ -308,15 +308,15 @@ export function CustomConversationRow({
       </div>
       <div className="yui-motions__place-acts">
         <Tip text={missing ? t("motions.file_missing") : playTip}>
-          <button
-            type="button"
-            className="yui-motions__play"
+          <Button
+            variant="quiet"
+            iconOnly
             aria-label={t("motions.play_aria", { name: clip.motionId })}
             disabled={playDisabled || missing}
             onClick={() => onPlay(clip.motionId, clipUrl)}
           >
             <Glyph attrs={FILL_ICON_ATTRS} paths={PLAY_PATHS} />
-          </button>
+          </Button>
         </Tip>
         <Switch
           checked={agentEnabled}
