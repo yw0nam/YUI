@@ -186,7 +186,7 @@ it.each([
 });
 
 it("the Rest list in a break holds its time, End now and both Focus rows", () => {
-  const over = { focusBreak: { endsAt: clock(15, 0), goal: "Quarterly report" } };
+  const over = { focusBreak: { endsAt: clock(15, 0) } };
 
   const items = listItems("rest", "main", state(over), clock(14, 57));
 

@@ -32,7 +32,7 @@ it("a user turn in a Focus tells how many items wait and gets a written reply; t
     const bubble = w.mount.querySelector<HTMLElement>(".yui-bubble")!;
     return bubble.classList.contains("is-visible") ? bubble.textContent : null;
   };
-  w.rest.start("focus_25", { goal: "the report" });
+  w.rest.start("focus_25");
   w.signalsSource.offer({
     envelope: {
       source: "n8n",
@@ -54,7 +54,6 @@ it("a user turn in a Focus tells how many items wait and gets a written reply; t
         kind: "focus",
         since: startedAt,
         ends_local: "10:25",
-        goal: "the report",
         waiting: 1,
       },
       payload: { text: "hi" },

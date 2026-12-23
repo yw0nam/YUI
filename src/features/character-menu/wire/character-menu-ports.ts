@@ -136,7 +136,7 @@ export function createCharacterMenuPorts(deps: {
           ? { resistibleActions: deps.getResistibleActions(sessionId) }
           : {}),
         ...(hold === undefined ? {} : { hold }),
-        ...(focusBreak && { focusBreak: { endsAt: focusBreak.endsAt, goal: focusBreak.goal } }),
+        ...(focusBreak && { focusBreak: { endsAt: focusBreak.endsAt } }),
       };
     },
     actions: {
@@ -144,10 +144,6 @@ export function createCharacterMenuPorts(deps: {
       rest: (choice) => {
         if (choice === "end") stores.restSettings.end();
         else stores.restSettings.start(choice);
-        log.info("rest_set", { choice, via: "character_menu" });
-      },
-      focus: ({ choice, goal }) => {
-        stores.restSettings.start(choice, { goal });
         log.info("rest_set", { choice, via: "character_menu" });
       },
       stepAside: () => deps.stepAside(),

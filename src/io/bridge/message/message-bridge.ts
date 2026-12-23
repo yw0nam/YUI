@@ -83,13 +83,12 @@ export interface MessageBridge {
 /** A Things to do pick rebuilt from its fields, or null when malformed. */
 function thingsPick(v: unknown): ThingsPick | null {
   if (v === null || typeof v !== "object") return null;
-  const { kind, text, choice, goal } = v as Record<string, unknown>;
+  const { kind, text, choice } = v as Record<string, unknown>;
   if (kind === "connect") return { kind };
   if (kind === "request") return typeof text === "string" ? { kind, text } : null;
   if (kind === "focus") {
     if (typeof choice !== "string" || !isRestChoice(choice) || !isFocusChoice(choice)) return null;
-    if (goal !== undefined && typeof goal !== "string") return null;
-    return { kind, choice, ...(goal === undefined ? {} : { goal }) };
+    return { kind, choice };
   }
   return null;
 }
