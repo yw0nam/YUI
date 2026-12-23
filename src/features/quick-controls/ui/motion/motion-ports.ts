@@ -6,20 +6,11 @@ import type {
   LipsyncSettings,
 } from "../../../../settings/avatar/lipsync-settings";
 import type { ExcludedAppsSettings } from "../../../../settings/playful/excluded-apps-settings";
+import type { ExcludedAppsPort } from "../excluded-apps/excluded-apps-group";
 import type { SwitchRowStore } from "../switches/store-switch-row";
 
 type Subscribe = (cb: () => void) => () => void;
 type LipsyncStore = ReturnType<typeof createLipsyncSettings>;
-
-/** The excluded-apps list the group reads, adds to and removes from. */
-export interface ExcludedAppsPort {
-  get(): string[];
-  subscribe: Subscribe;
-  add(app: string): void;
-  remove(app: string): void;
-  includes(app: string): boolean;
-  isFull(): boolean;
-}
 
 export interface MotionPorts {
   lipsync: {

@@ -4,12 +4,13 @@ import { clsx } from "clsx";
 import { useSyncExternalStore } from "react";
 import type { Logger } from "../../../../logger";
 import { t } from "../../../../ui/i18n";
+import { ExcludedAppsGroup } from "../excluded-apps/excluded-apps-group";
 import { SectionHead } from "../sections/section-head/section-head";
 import { StoreSwitchRow } from "../switches/store-switch-row";
 import type { GainPreview } from "./gain/gain-preview";
 import { GainRow } from "./gain/gain-row";
 import type { MotionPorts } from "./motion-ports";
-import { ExcludedAppsGroup } from "./playful/excluded-apps-group";
+import "./playful-section.css";
 
 export interface MotionPageViewProps {
   ports: MotionPorts;

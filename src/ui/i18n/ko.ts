@@ -902,16 +902,16 @@ const ko: Record<string, string> = {
   "playful.sub":
     "기분이나 관계에 따라 메뉴 버튼을 한 번 밀어내거나, 종료 버튼을 붙잡거나, 가까이 온 커서를 피해 고개를 돌리거나, 제어 변경에 반응하거나, 목소리를 낼 수 없을 때 입에 테이프를 붙입니다.",
   "playful.aria": "장난스러운 반응",
-  "playful.excluded_label": "제외할 앱",
-  "playful.excluded_sub": "아래 앱이 화면 앞에 있을 때는 장난스러운 반응을 잠시 멈춥니다.",
-  "playful.excluded_empty":
+  "excluded_apps.label": "제외할 앱",
+  "excluded_apps.sub": "아래 앱이 화면 앞에 있을 때는 장난스러운 반응을 잠시 멈춥니다.",
+  "excluded_apps.empty":
     "제외된 앱이 아직 없습니다. 조용히 있어야 할 앱(게임이나 녹화 도구 등)을 추가해 보세요.",
-  "playful.excluded_open_label": "열려 있는 앱에서 추가",
-  "playful.excluded_open_sub": "현재 열려 있는 창",
-  "playful.excluded_placeholder": "앱 이름 (예: Blender)",
-  "playful.excluded_input_aria": "제외할 앱 이름",
-  "playful.excluded_add": "추가",
-  "playful.excluded_remove_aria": "제외할 앱에서 {app} 제거",
+  "excluded_apps.open_label": "열려 있는 앱에서 추가",
+  "excluded_apps.open_sub": "현재 열려 있는 창",
+  "excluded_apps.placeholder": "앱 이름 (예: Blender)",
+  "excluded_apps.input_aria": "제외할 앱 이름",
+  "excluded_apps.add": "추가",
+  "excluded_apps.remove_aria": "제외할 앱에서 {app} 제거",
   "mouthTape.label": "입 테이프",
   "mouthTape.sub": "목소리가 꺼져 있는 동안 입에 테이프가 붙고, 글로 답합니다.",
   "mouthTape.aria": "입 테이프",
@@ -1626,7 +1626,6 @@ const ko: Record<string, string> = {
   "noticing.label": "열어 둔 앱과 창 기억하기",
   "noticing.paused_label": "기억하기 잠시 멈추기",
   "noticing.send_conversation_label": "최근 대화도 보내기",
-  "excluded_apps.label": "제외할 앱",
 };
 
 export default ko;

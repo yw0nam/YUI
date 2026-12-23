@@ -908,16 +908,16 @@ const ja: Record<string, string> = {
   "playful.sub":
     "気分や関係に応じてメニューボタンを一度押し返したり、終了ボタンを抱えたり、近づいたカーソルから顔を背けたり、操作の変更に反応したり、声が出せないときに口にテープを貼ったりします。",
   "playful.aria": "いたずらな反応",
-  "playful.excluded_label": "除外するアプリ",
-  "playful.excluded_sub": "これらのアプリが最前面にある間は、いたずらな反応を一時停止します。",
-  "playful.excluded_empty":
+  "excluded_apps.label": "除外するアプリ",
+  "excluded_apps.sub": "これらのアプリが最前面にある間は、いたずらな反応を一時停止します。",
+  "excluded_apps.empty":
     "除外されたアプリはまだありません。静かにしてほしいアプリ（ゲームや録画ツールなど）を追加できます。",
-  "playful.excluded_open_label": "開いているアプリから追加",
-  "playful.excluded_open_sub": "現在開いているウィンドウ",
-  "playful.excluded_placeholder": "アプリ名（例: Blender）",
-  "playful.excluded_input_aria": "除外するアプリ名",
-  "playful.excluded_add": "追加",
-  "playful.excluded_remove_aria": "除外リストから{app}を削除",
+  "excluded_apps.open_label": "開いているアプリから追加",
+  "excluded_apps.open_sub": "現在開いているウィンドウ",
+  "excluded_apps.placeholder": "アプリ名（例: Blender）",
+  "excluded_apps.input_aria": "除外するアプリ名",
+  "excluded_apps.add": "追加",
+  "excluded_apps.remove_aria": "除外リストから{app}を削除",
   "mouthTape.label": "口のテープ",
   "mouthTape.sub": "声が出せない間、口にテープが付き、筆談で答えます。",
   "mouthTape.aria": "口のテープ",
@@ -1648,7 +1648,6 @@ const ja: Record<string, string> = {
   "noticing.label": "開いたアプリとウィンドウを覚える",
   "noticing.paused_label": "覚えるのを一時停止",
   "noticing.send_conversation_label": "最近の会話も送る",
-  "excluded_apps.label": "除外するアプリ",
 };
 
 export default ja;

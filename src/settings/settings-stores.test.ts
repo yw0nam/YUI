@@ -81,6 +81,7 @@ describe("createSettingsStores", () => {
       "pushToTalkSettings",
       "noticingSettings",
       "decisionKeySettings",
+      "decisionHealthSettings",
       "speakingReasonsSettings",
       "noticingAskedSettings",
     ]);
