@@ -1,10 +1,5 @@
 /* ── Per-service endpoint sections (chat · STT · TTS), rows from ../../../../../ui/controls/row/row.css ── */
 
-/* State text at a section title's right. The title keeps its width; the hint wraps in a narrow panel. */
-.yui-sec__head:has(> .yui-endpoints__hint) > .yui-sec__title {
-  flex: 1 0 auto;
-}
-
 .yui-endpoints__hint {
   flex: 0 1 auto;
   min-width: 0;

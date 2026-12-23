@@ -24,7 +24,12 @@ afterEach(() => {
 const REFUSED = "The server refused the key";
 
 async function open(o: { tts?: ServerCheck; stt?: ServerCheck; speak?: boolean; mic?: boolean }) {
-  return openWith({ tts: async () => o.tts ?? { kind: "ok" }, stt: async () => o.stt ?? { kind: "ok" }, speak: o.speak, mic: o.mic });
+  return openWith({
+    tts: async () => o.tts ?? { kind: "ok" },
+    stt: async () => o.stt ?? { kind: "ok" },
+    speak: o.speak,
+    mic: o.mic,
+  });
 }
 
 async function openWith(o: {
@@ -122,6 +127,16 @@ it("keeps the line mounted and hidden before a failure, so its live region reads
 
   expect(line.hidden).toBe(false);
   expect(line.textContent).toContain(REFUSED);
+  qc.dispose();
+});
+
+it("does not read the voice server as connected before the check answers", async () => {
+  const pending: ((r: ServerCheck | null) => void)[] = [];
+  const { qc, value } = await openWith({
+    tts: () => new Promise<ServerCheck | null>((resolve) => pending.push(resolve)),
+    stt: async () => ({ kind: "ok" }),
+  });
+  expect(value(".yui-voice-server")).not.toContain("connected");
   qc.dispose();
 });
 

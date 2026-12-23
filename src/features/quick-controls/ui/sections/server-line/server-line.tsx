@@ -66,7 +66,11 @@ export function ServerLine(props: {
       setRefused(result?.kind === "refused");
       setView(result === null ? null : serverLineView(result, name));
       setState(
-        result === null ? null : result.kind === "ok" || result.kind === "malformed" ? "ok" : "failed",
+        result === null
+          ? null
+          : result.kind === "ok" || result.kind === "malformed"
+            ? "ok"
+            : "failed",
       );
     }
     return {

@@ -339,7 +339,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
             key-row/                   # One secret API key row
             number-row/                # One number row beside its field and unit slot
             websocket-reason/          # Controls the WebSocket transport cannot use
-            section-head/              # One section heading row with optional right-side control and note line
             set-value/                 # Writes a store value into an unfocused input or textarea
           switches/                    # The React switch rows the settings pages share
           tabs/                        # The six tab controllers and the shell parts they share: TabGroup, scope lines, Advanced, open-and-focus

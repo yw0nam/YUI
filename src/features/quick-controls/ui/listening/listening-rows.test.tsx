@@ -165,14 +165,15 @@ describe("createListeningPage — voice input", () => {
     expect(voiceGroup).not.toBeNull();
     const row = voiceGroup!.querySelector('[data-testid="ptt-row"]');
     expect(row).not.toBeNull();
-    expect(voiceGroup!.children[1]).toBe(row);
+    const shownChildren = [...voiceGroup!.children].filter((el) => !(el as HTMLElement).hidden);
+    expect(shownChildren[1]).toBe(row);
     fireEvent.click(row!);
     expect(document.activeElement?.id).toBe("yui-ep-stt_base_url");
 
     const withoutRow = build();
     const plainGroup = withoutRow.voiceSwitch!.closest(".yui-group")!;
     expect(plainGroup.querySelector('[data-testid="ptt-row"]')).toBeNull();
-    expect(plainGroup.children.length).toBe(1);
+    expect([...plainGroup.children].filter((el) => !(el as HTMLElement).hidden).length).toBe(1);
   });
 });
 

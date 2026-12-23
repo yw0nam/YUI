@@ -20,6 +20,7 @@ import type { FlagSettingsStore } from "../../../../../settings/persisted-store"
 import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
 import { t } from "../../../../../ui/i18n";
 import { useFieldForm } from "../../sections/endpoint-fields/endpoint-form";
+import type { KeyRowCommit } from "../../sections/key-row/key-row";
 import { hostOf } from "../../sections/server-line/host";
 import {
   type ServerAnswer,
@@ -27,7 +28,6 @@ import {
   type ServerLineRun,
 } from "../../sections/server-line/server-line";
 import { openAndFocus } from "../../tabs/open-and-focus";
-import type { KeyFieldCommit } from "../fields/key-field";
 import { TtsFields } from "./tts-fields";
 import "./voice-server-section.css";
 
@@ -74,7 +74,7 @@ interface VoiceServerRowProps {
 
 export function VoiceServerRow({ deps, handle, turnedOn, answer, onAnswer }: VoiceServerRowProps) {
   const { endpointsSettings, getEndpoints, log } = deps;
-  const keyCommit = useRef<KeyFieldCommit>(null);
+  const keyCommit = useRef<KeyRowCommit>(null);
   const line = useRef<ServerLineRun>(null);
   const hand = useRef<HTMLDetailsElement>(null);
   const form = useFieldForm({

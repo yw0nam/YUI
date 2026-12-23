@@ -356,16 +356,6 @@ export function renderPage<P extends { view(): ReactNode }>(
   });
 }
 
-/** The Voice tab's Voice server deps with fresh stores: nothing set, no voice step. */
-export function voiceServerDeps() {
-  return {
-    endpointsSettings: createEndpointsSettings(),
-    ttsKeySettings: createTtsKeySettings({ storage: inMemoryApiKeyStorage() }),
-    speakerSelection: makeSpeakerSelection(),
-    openConnection: vi.fn(),
-  };
-}
-
 /** A WebSocket client port a test drives: `emit` delivers a state to the page, `reconnectNow` is a spy. */
 export function fakeWebSocketPort(initial: WebSocketClientState = { kind: "disconnected" }) {
   let state = initial;

@@ -356,7 +356,9 @@ describe("createQuickControls — Movement tab", () => {
       fireEvent.click(help);
       await settle();
     }
-    const text = normalize(document.querySelector<HTMLElement>(".yui-toggletip__text")?.textContent);
+    const text = normalize(
+      document.querySelector<HTMLElement>(".yui-toggletip__text")?.textContent,
+    );
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     await settle();
 

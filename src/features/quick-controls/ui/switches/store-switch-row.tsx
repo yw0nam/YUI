@@ -2,7 +2,6 @@
 
 import { type ReactNode, useSyncExternalStore } from "react";
 import type { Logger } from "../../../../logger";
-import { Button } from "../../../../ui/controls/button/button";
 import { t } from "../../../../ui/i18n";
 import { SwitchRow } from "./switch-row";
 
@@ -16,8 +15,6 @@ export interface SwitchRowStore {
 /** While `get()`, the switch is disabled and the row's sub line gives the reason. */
 export interface SwitchRowLock {
   reasonKey: string;
-  /** Follows the reason while the lock holds: selects the page that holds the setting. */
-  link?: { labelKey: string; onClick(): void };
   get(): boolean;
   subscribe(onChange: () => void): () => void;
 }
@@ -56,22 +53,7 @@ export function StoreSwitchRow({
 }: StoreSwitchRowProps) {
   const enabled = useSyncExternalStore(store.subscribe, () => store.get().enabled);
   const locked = useSyncExternalStore(lock?.subscribe ?? subscribeNever, lock?.get ?? never);
-  const sub =
-    locked && lock ? (
-      <>
-        {t(lock.reasonKey)}
-        {lock.link ? (
-          <>
-            {" "}
-            <Button variant="link" onClick={lock.link.onClick}>
-              {t(lock.link.labelKey)}
-            </Button>
-          </>
-        ) : null}
-      </>
-    ) : subKey ? (
-      t(subKey)
-    ) : null;
+  const sub = locked && lock ? t(lock.reasonKey) : subKey ? t(subKey) : null;
   const isDisabled = locked || Boolean(disabled);
   return (
     <SwitchRow

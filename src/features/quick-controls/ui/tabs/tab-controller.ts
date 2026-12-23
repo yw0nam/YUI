@@ -28,11 +28,6 @@ export interface TabContext {
 
 type Hook = "refresh" | "entered" | "close" | "dispose";
 
-/** Runs `hook` on each controller in the list that has it. */
-export function eachController(items: readonly (PageView | null | undefined)[], hook: Hook): void {
-  for (const item of items) item?.[hook]?.();
-}
-
 /** Runs `hook` on every tab, in tab order. */
 export function eachTab(tabs: Readonly<Record<SettingsTab, TabController>>, hook: Hook): void {
   for (const tab of Object.values(tabs)) tab[hook]?.();

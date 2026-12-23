@@ -90,21 +90,22 @@ describe("createQuickControls — the Character tab", () => {
       oneVoiceSettings: createFlagSettings(true),
     };
     const mount = document.body.appendChild(document.createElement("div"));
+    const dominantHandSettings = createDominantHandSettings({
+      storage: { load: () => null, save: () => {} },
+    });
     qc = createQuickControls({
       ...defaultQcArgs(mount),
       ...stores,
       presetRegistry: createPresetRegistry(),
       getPersona: () => PERSONA,
-      dominantHandSettings: createDominantHandSettings({
-        storage: { load: () => null, save: () => {} },
-      }),
+      dominantHandSettings,
       messageWindowSettings: createMessageWindowSettings(),
       onResetViewpoint: () => {},
       motionsSection: () => createElement("div", { className: "probe-motions" }),
       ...extra,
     });
     act(() => qc.open({ page: "character" }));
-    return stores;
+    return { ...stores, dominantHandSettings };
   }
 
   const tab = () => qc.el.querySelector<HTMLElement>("#yui-panel-character")!;
@@ -244,6 +245,18 @@ describe("createQuickControls — the Character tab", () => {
     });
 
     expect(bodyNames(open(name))).toEqual(held);
+  });
+
+  it("takes a click on the dominant hand row and writes the store", () => {
+    const { dominantHandSettings } = build();
+    act(() => {
+      advanced().open = true;
+    });
+    const row = topRows(advanced()).find((r) => nameOf(r) === "Dominant hand")!;
+    expect(row).toBeDefined();
+    expect(dominantHandSettings.get().hand).toBe("right");
+    fireEvent.click(within(row).getByRole("radio", { name: "Left" }));
+    expect(dominantHandSettings.get().hand).toBe("left");
   });
 
   it("the closed rows follow what changes in them", () => {

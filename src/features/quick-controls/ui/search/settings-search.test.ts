@@ -173,6 +173,16 @@ it("does not match a section for the reset in its head", () => {
   qc.dispose();
 });
 
+it("does not find a row by the words of its hidden reason line", () => {
+  const { qc, search, visible, empty } = build();
+
+  search("Change transport");
+
+  expect(visible("character")).toBe(false);
+  expect(empty()?.hidden).toBe(false);
+  qc.dispose();
+});
+
 it("matches the cap reason only on the row that shows it", () => {
   localStorage.setItem(
     "yui.presets",

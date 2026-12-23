@@ -154,14 +154,14 @@ function atRest(voice: HTMLElement) {
       rows: [...group.querySelectorAll<HTMLElement>(".yui-group > *")]
         .filter((row) => !row.hidden)
         .map((row) => {
-        const label = row.querySelector(".yui-row__label")?.textContent;
-        const sw = row.querySelector<HTMLElement>('[role="switch"]');
-        if (sw) return [label, sw.getAttribute("aria-checked") === "true" ? "on" : "off"];
-        const value =
-          row.querySelector(".yui-disclosure-row__value")?.textContent ??
-          row.querySelector(".yui-push-to-talk__trigger")?.textContent;
-        return [label, value];
-      }),
+          const label = row.querySelector(".yui-row__label")?.textContent;
+          const sw = row.querySelector<HTMLElement>('[role="switch"]');
+          if (sw) return [label, sw.getAttribute("aria-checked") === "true" ? "on" : "off"];
+          const value =
+            row.querySelector(".yui-disclosure-row__value")?.textContent ??
+            row.querySelector(".yui-push-to-talk__trigger")?.textContent;
+          return [label, value];
+        }),
     })),
     advanced: voice.querySelector(".yui-tabadvanced__fold > summary")?.textContent?.trim(),
   };

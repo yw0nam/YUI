@@ -97,7 +97,6 @@ function setup(
       getDefaultVoices={opts.getDefaultVoices ?? (() => VOICES)}
       getFetch={async () => fetchMock}
       onTurnedOn={onTurnedOn}
-      hidden={false}
     />
   );
   const rendered = render(view());

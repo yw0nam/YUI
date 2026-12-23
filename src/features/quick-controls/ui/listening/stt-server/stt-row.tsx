@@ -17,7 +17,9 @@ import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclos
 import { t } from "../../../../../ui/i18n";
 import { STT_LANGUAGE_SUGGESTIONS } from "../../constants";
 import { useFieldForm } from "../../sections/endpoint-fields/endpoint-form";
+import { EndpointRow } from "../../sections/endpoint-fields/endpoint-row";
 import { ResetRow } from "../../sections/endpoint-fields/reset-row";
+import { KeyRow, type KeyRowCommit } from "../../sections/key-row/key-row";
 import { hostOf } from "../../sections/server-line/host";
 import {
   type ServerAnswer,
@@ -25,8 +27,6 @@ import {
   type ServerLineRun,
 } from "../../sections/server-line/server-line";
 import { openAndFocus } from "../../tabs/open-and-focus";
-import { EndpointFieldRow } from "../../voice/fields/endpoint-field-row";
-import { KeyField, type KeyFieldCommit } from "../../voice/fields/key-field";
 
 export interface SttRowDeps {
   sttServerSettings: ReturnType<typeof createSttServerSettings>;
@@ -57,7 +57,7 @@ interface SttRowProps {
 export function SttRow({ deps, handle, onAnswer }: SttRowProps) {
   const { sttServerSettings, sttKeySettings, getEndpoints, log } = deps;
   const line = useRef<ServerLineRun>(null);
-  const keyCommit = useRef<KeyFieldCommit>(null);
+  const keyCommit = useRef<KeyRowCommit>(null);
   const hand = useRef<HTMLDetailsElement>(null);
   // The shared STT key is not the form's: Reset STT leaves it.
   const form = useFieldForm({
@@ -91,37 +91,24 @@ export function SttRow({ deps, handle, onAnswer }: SttRowProps) {
       value={host || t("stt_server.none")}
     >
       <div className="yui-svc yui-endpoints" data-svc="stt">
-        <EndpointFieldRow
+        <EndpointRow
           field="stt_base_url"
-          id="yui-ep-stt_base_url"
-          label={t("endpoints.stt_base_url.label")}
-          value={form.value("stt_base_url")}
+          form={form}
+          subKey=""
           placeholder={t("endpoints.placeholder_default")}
-          url
-          onChange={(value) => form.type("stt_base_url", value)}
-          onCommit={() => form.commitDraft("stt_base_url")}
-          onBlur={() => form.commitDirty()}
         />
-        <EndpointFieldRow
+        <EndpointRow
           field="stt_model"
-          id="yui-ep-stt_model"
-          label={t("endpoints.stt_model.label")}
-          value={form.value("stt_model")}
+          form={form}
+          subKey=""
           placeholder={t("endpoints.placeholder_default")}
-          onChange={(value) => form.type("stt_model", value)}
-          onCommit={() => form.commitDraft("stt_model")}
-          onBlur={() => form.commitDirty()}
         />
-        <EndpointFieldRow
+        <EndpointRow
           field="stt_language"
-          id="yui-ep-stt_language"
-          label={t("endpoints.stt_language.label")}
-          value={form.value("stt_language")}
+          form={form}
+          subKey=""
           placeholder={t("endpoints.stt_language.auto")}
           suggestions={STT_LANGUAGE_SUGGESTIONS}
-          onChange={(value) => form.type("stt_language", value)}
-          onCommit={() => form.commitDraft("stt_language")}
-          onBlur={() => form.commitDirty()}
         />
         {deps.checkSttServer && getEndpoints ? (
           <ServerLine
@@ -140,7 +127,14 @@ export function SttRow({ deps, handle, onAnswer }: SttRowProps) {
         ) : null}
         <ResetRow svc="stt" form={form} />
       </div>
-      <KeyField idPrefix="sttkey" store={sttKeySettings} log={log} commit={keyCommit} />
+      <KeyRow
+        idPrefix="sttkey"
+        store={sttKeySettings}
+        log={log}
+        commit={keyCommit}
+        sub={false}
+        placeholder={{ saved: "key.placeholder_saved", empty: "key.placeholder_default" }}
+      />
     </DisclosureRow>
   );
 }

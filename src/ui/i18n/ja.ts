@@ -55,7 +55,6 @@ const ja: Record<string, string> = {
   "voice.unreachable_reconnect": "再接続",
 
   // voice tuning rows on the Voice tab, one provider at a time
-  "voice_tuning.title": "声の調整",
   "voice_tuning.note": "{provider} の設定です。プロバイダーごとに別々に保存されます。",
   "voice_tuning.style_weight.label": "スタイルの強さ",
   "voice_tuning.style_weight.sub": "スタイルの強さです。まずは 1.0 から試してください。",
@@ -352,7 +351,7 @@ const ja: Record<string, string> = {
   "voice.no_voice": "なし",
   "search.aria": "設定を検索",
   "search.placeholder": "検索",
-  "search.found": "見つけた設定",
+  "search.found": "見つかった設定",
   "search.no_match": "見つかりませんでした。別の言葉で探してみてください。",
   "settings.about": "{title}について",
   "settings.advanced": "詳細設定 · {n}",
@@ -570,7 +569,7 @@ const ja: Record<string, string> = {
   "unified.threads_hint": "添付したスレッドは{name}にだけ届きます。",
 
   // filler (thinking interjections)
-  "filler.enable_label": "考え中の相づち",
+  "filler.enable_label": "考え中のあいづち",
   "filler.lang_label": "あいづちの言語",
   "filler.lang_aria": "あいづちの言語",
   "filler.first_label": "待ち始め",
@@ -715,7 +714,6 @@ const ja: Record<string, string> = {
   "voice_input.silence_aria": "話し終わりとみなす無音",
   "voice_input.silence_unit": "秒",
   "voice_input.bargein_label": "話して割り込む",
-  "voice_input.bargein_aria": "話して割り込む",
   "bubble_display.label": "吹き出し",
   "bubble_display.when": "話し終わったら",
   "bubble_display.recede": "自動で退く",
@@ -771,7 +769,6 @@ const ja: Record<string, string> = {
   "endpoints.chat_model.label": "モデル",
 
   // per-service sections (connection tab)
-  "svc.type_label": "種類",
   "svc.chat_type_label": "接続方式",
   "svc.chat_aria": "チャット API の種類",
   "svc.chat_name_chat_completions": "Chat Completions",
@@ -801,11 +798,7 @@ const ja: Record<string, string> = {
   "svc.chat_preset_custom": "カスタム",
   "svc.chat_context_window_label": "記憶する長さ",
   "svc.chat_context_window_unit": "トークン",
-  "svc.stt": "STT",
-  "svc.stt_hint": "OpenAI 互換",
-  "svc.stt_type": "OpenAI 互換",
   "svc.tts": "TTS",
-  "svc.tts_hint": "OpenAI 互換",
   "svc.tts_type": "プロバイダー",
   "svc.tts_preset_aria": "音声サービス選択",
   "svc.reset_chat": "接続設定を元に戻す",
@@ -863,14 +856,14 @@ const ja: Record<string, string> = {
   "climb.badge": "実験",
   "fall.label": "離すと落ちる",
   "entrance.label": "起動時の登場",
-  "agentNotify.label": "他のプログラムの合図",
+  "agentNotify.label": "他のプログラムのシグナル",
   "agentNotify.sub":
     "コーディングエージェントやワークフローなど、このマシンのプログラムがシグナルを送ると話しかけます。",
   "threadTurns.label": "スレッドの新着を伝える",
   "threadTurns.off": "オフ",
   "threadTurns.notable": "必要なとき",
   "threadTurns.every": "メッセージごと",
-  "threadTurns.disabled_reason": "他のプログラムの合図をオンにすると使えます。",
+  "threadTurns.disabled_reason": "他のプログラムのシグナルをオンにすると使えます。",
   "threadReactions.label": "スレッドがたまったら座る",
   "threadReactions.help":
     "スレッドのチップを押しても、キャラクターがスレッドウィンドウに座ります。",
@@ -989,7 +982,7 @@ const ja: Record<string, string> = {
   "reactions.rate_addressed_sub":
     "あなたが次に話すまでに、各キャラクターが他のキャラクターに続けて答える回数",
   "talk.group_counts": "回数と休み",
-  "talk.group_signals": "他のプログラムの合図",
+  "talk.group_signals": "他のプログラムのシグナル",
 
   // screen watch (proactive tab)
   "screen.label": "アプリ切替・長時間のとき",

@@ -56,7 +56,6 @@ const en: Record<string, string> = {
   "voice.unreachable_reconnect": "Reconnect",
 
   // voice tuning rows on the Voice tab, one provider at a time
-  "voice_tuning.title": "Voice tuning",
   "voice_tuning.note": "{provider}'s settings. Each provider keeps its own.",
   "voice_tuning.style_weight.label": "Style weight",
   "voice_tuning.style_weight.sub": "How strongly the style comes through. Start at 1.0.",
@@ -710,7 +709,6 @@ const en: Record<string, string> = {
   "voice_input.silence_aria": "Silence that ends your turn",
   "voice_input.silence_unit": " s",
   "voice_input.bargein_label": "Interrupt her by talking",
-  "voice_input.bargein_aria": "Interrupt her by talking",
   "bubble_display.label": "Bubble",
   "bubble_display.when": "After she speaks",
   "bubble_display.recede": "Recede",
@@ -766,7 +764,6 @@ const en: Record<string, string> = {
   "endpoints.chat_model.label": "Model",
 
   // per-service sections (connection tab)
-  "svc.type_label": "Type",
   "svc.chat_type_label": "Connection type",
   "svc.chat_aria": "Chat API type",
   "svc.chat_name_chat_completions": "Chat Completions",
@@ -796,11 +793,7 @@ const en: Record<string, string> = {
   "svc.chat_preset_custom": "Custom",
   "svc.chat_context_window_label": "Context length",
   "svc.chat_context_window_unit": "tokens",
-  "svc.stt": "STT",
-  "svc.stt_hint": "OpenAI-compatible",
-  "svc.stt_type": "OpenAI-compatible",
   "svc.tts": "TTS",
-  "svc.tts_hint": "OpenAI-compatible",
   "svc.tts_type": "Provider",
   "svc.tts_preset_aria": "Voice service option",
   "svc.reset_chat": "Reset the connection",

@@ -34,6 +34,8 @@ export function KeyRow({
   commit,
   onCommitted,
   emptySubKey,
+  sub = true,
+  placeholder,
 }: {
   /** Stamps the ids and the i18n keys: `chatkey`, `ttskey`, `sttkey`. */
   idPrefix: string;
@@ -44,6 +46,10 @@ export function KeyRow({
   commit: Ref<KeyRowCommit>;
   /** After a typed key lands in the store on blur. */
   onCommitted?: () => void;
+  /** Shows the sub line saying whether an override is set; false leaves it off. */
+  sub?: boolean;
+  /** The field's placeholder i18n keys: saved at rest, and empty while none is saved. */
+  placeholder?: { saved: string; empty: string };
 }) {
   const apiKey = useSyncExternalStore(store.subscribe, () => store.current().apiKey);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -85,7 +91,11 @@ export function KeyRow({
       className="yui-input-row yui-chatkey"
       htmlFor={`yui-${idPrefix}-input`}
       label={t(`${idPrefix}.label`)}
-      sub={t(apiKey ? `${idPrefix}.sub_override` : (emptySubKey ?? `${idPrefix}.sub_default`))}
+      sub={
+        sub
+          ? t(apiKey ? `${idPrefix}.sub_override` : (emptySubKey ?? `${idPrefix}.sub_default`))
+          : undefined
+      }
       data-key-prefix={idPrefix}
     >
       <div className="yui-input-wrap yui-chatkey__wrap">
@@ -94,6 +104,7 @@ export function KeyRow({
           id={`yui-${idPrefix}-input`}
           ref={inputRef}
           type={revealed ? "text" : "password"}
+          placeholder={placeholder ? t(apiKey ? placeholder.saved : placeholder.empty) : undefined}
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
