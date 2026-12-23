@@ -60,15 +60,12 @@ describe("status-label.css — the status label's shape and colors come from tok
     expect(css()).not.toMatch(/oklch\(/);
   });
 
-  it("colors each voice state and the tool states from tokens", () => {
+  it("colors each voice and tool dot and the failure edge from tokens, never the icons", () => {
     const c = css();
     expect(extractBlock(c, '.yui-status__dot[data-voice="fired"]')).toMatch(
       /box-shadow:\s*0 0 0 2px var\(--yui-accent-soft\)/,
     );
     expect(extractBlock(c, '.yui-status__dot[data-voice="error"]')).toMatch(/var\(--yui-danger\)/);
-    expect(extractBlock(c, '.yui-status__voice[data-voice="error"]')).toMatch(
-      /color:\s*var\(--yui-danger\)/,
-    );
     expect(extractBlock(c, '.yui-status__dot[data-tool="running"]')).toMatch(
       /var\(--yui-text-dim\)/,
     );
@@ -76,10 +73,8 @@ describe("status-label.css — the status label's shape and colors come from tok
     expect(extractBlock(c, ".yui-status__capture-dot")).toMatch(/var\(--yui-accent\)/);
     expect(extractBlock(c, ".yui-status.has-failure")).toMatch(/var\(--yui-danger-soft\)/);
     expect(extractBlock(c, ".yui-status.is-allow-all-only")).toMatch(/var\(--yui-accent-soft\)/);
-    expect(extractBlock(c, ".yui-status__allow-all-btn")).toMatch(
-      /color:\s*var\(--yui-accent-ink\)/,
-    );
-    expect(extractBlock(c, ".yui-status__failure")).toMatch(/color:\s*var\(--yui-danger\)/);
+    expect(extractBlock(c, ".yui-status__failure")).toMatch(/var\(--yui-danger-faint\)/);
+    expect(c).not.toMatch(/\.yui-status__(?:voice\[data-voice="error"\]|allow-all-btn|failure)\s*\{[^}]*^\s*color:/m);
   });
 
   it("stops every animation under reduced motion", () => {

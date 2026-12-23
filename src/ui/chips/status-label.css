@@ -77,35 +77,26 @@
   border: 0;
   border-radius: var(--yui-radius-pill);
   background: transparent;
-  color: var(--yui-text-dim);
   font: inherit;
   cursor: pointer;
   pointer-events: auto;
   transition:
-    color var(--yui-dur-fast) var(--yui-ease),
     background-color var(--yui-dur-fast) var(--yui-ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .yui-status__btn:hover {
-    color: var(--yui-text);
     background: var(--yui-hover);
   }
 }
 
 .yui-status__seg.is-open > .yui-status__btn {
-  color: var(--yui-text);
   background: var(--yui-selected);
 }
 
 .yui-status__btn:focus-visible {
   outline: 2px solid var(--yui-accent);
   outline-offset: 1px;
-}
-
-.yui-status__icon {
-  width: 0.9rem;
-  height: 0.9rem;
 }
 
 /* Steady accent point on the lens corner — an always-on privacy cue that never pulses. */
@@ -119,49 +110,28 @@
   background: var(--yui-accent);
 }
 
-/* Icon color only: the error never adds a second dot. */
-.yui-status__voice[data-voice="error"] {
-  color: var(--yui-danger);
-}
-
-/* Rest and Click-through: still icons in Text mute, no dot, so the One-Pulse Rule holds. */
-.yui-status__dnd,
-.yui-status__passthrough {
-  color: var(--yui-text-mute);
-}
-
-/* Standing permission (All commands): unlocked padlock in Accent ink, distinct from Danger failures. */
-.yui-status__allow-all-btn {
-  color: var(--yui-accent-ink);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .yui-status__allow-all-btn:hover {
-    color: var(--yui-accent-ink);
     background: var(--yui-accent-faint);
   }
 }
 
 .yui-status__seg.is-open > .yui-status__allow-all-btn {
-  color: var(--yui-accent-ink);
   background: var(--yui-accent-faint);
 }
 
-/* Failure notice: exclamation-in-circle in Danger. */
+/* Failure notice: exclamation-in-circle. */
 .yui-status__failure {
-  color: var(--yui-danger);
   background: var(--yui-danger-faint);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .yui-status__failure:hover {
-    color: var(--yui-danger);
     background: var(--yui-danger-faint);
   }
 }
 
 .yui-status__seg.is-open > .yui-status__failure {
-  color: var(--yui-danger);
   background: var(--yui-danger-faint);
 }
 
