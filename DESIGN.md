@@ -369,7 +369,7 @@ A frameless, transparent, always-on-top window (`unified-window.css`) holding on
 
 ### Status label
 
-One label at the top edge of the character window (`chips/status-label.css`) carries the tells above the character as small icons with no words at rest: Allow all commands, screen watch, screen capture, voice input, the running tool (drawn only while tool panels do not show), Rest/Focus/Break/Quiet, Click-through, failure notices and a neutral notice for a backend on another release, in Text dim and never Danger. Hovering or focusing an icon reveals its detail and action in place (one segment at a time), and clicking reveals it for any segment without its own click action; every icon button carries an accessible name and native `title`.
+One label at the top edge of the character window (`chips/status-label.css`) carries the tells above the character as small icons with no words at rest: Allow all commands, screen watch, screen capture, voice input, the running tool (drawn only while tool panels do not show), Rest/Focus/Break/Quiet, Click-through, failure notices and a neutral notice for a backend on another release. Each icon keeps its drawing's colours in every state. Hovering or focusing an icon reveals its detail and action in place (one segment at a time), and clicking reveals it for any segment without its own click action; every icon button carries an accessible name and native `title`.
 
 - **Spec:** [`docs/agent-guide/design/status-label.md`](docs/agent-guide/design/status-label.md)
 - **Surface:** `src/ui/chips`

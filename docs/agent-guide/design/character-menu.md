@@ -13,7 +13,7 @@ The columns' top is set once when the menu opens, from the tallest list it can s
 
 When the shifted columns would start less than 8px below her window's top, the menu window also reaches above hers. The menu window is hidden when the menu closes. Body ›, Voice ›, Pace › and More › replace their column in place with their list and a "‹ Back" row. A second level never opens as a column outward.
 
-Each pill is a line glyph and a label of one or two words. Pills follow an 8px grid: 36px tall, with an 18px icon and a 13px label at weight 600. The accessible name is the glossary term, so Rest is named "Do-not-disturb".
+Each pill is an icon and a label of one or two words. Pills follow an 8px grid: 36px tall, with a 24px icon for an item, an 18px glyph for an operation (‹ Back, the dots of More ›, the out arrow of More…, End now) and a 13px label at weight 600. The accessible name is the glossary term, so Rest is named "Do-not-disturb".
 
 The top level holds Talk, Rest ›, Step aside, Click-through, Listen, Body ›, Voice ›, Pace ›, Settings and More ›. More holds Threads with its waiting count, Unified chat, Terminal, Reset chat, and then Turn off in a bound pet window or Quit in the main window. An item that cannot act in a window is hidden: Listen shows in the main window only, Turn off shows only in a bound pet window, and Quit shows only in the main window. The system tray's Quit YUI is unconditional. The Threads chip on the character opens Threads while something waits.
 
