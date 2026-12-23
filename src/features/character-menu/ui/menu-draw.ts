@@ -3,9 +3,12 @@
 import type { Attitude } from "../../../contract/types";
 import { createDrawStore, type DrawStore } from "../../../ui/react-root/draw-store";
 import type { ListId, MenuItem } from "./items";
-import { columnLeft, type Fold } from "./layout";
+import type { ColumnBoxes, Fold, Side } from "./layout";
 
 export type MenuAttitude = Attitude | "none" | null;
+
+/** Where a column stands right beside the name plate. */
+export type PlateBeside = "none" | "both" | Side;
 
 export interface HeldTarget {
   left: number;
@@ -22,16 +25,17 @@ export interface FlyingDraw {
 }
 
 export interface DrawColumn {
-  /** Its side and what it shows: a list swap changes it, so the incoming column never takes the outgoing one's node. */
+  /** Its name and what it shows: a list swap changes it, so the incoming column never takes the outgoing one's node. */
   key: string;
-  side: "left" | "right";
+  /** Which column it is: the right one holds Talk to Settings, the left one Body to More. */
+  side: Side;
+  /** The side of her it stands on. */
+  stands: Side;
   list?: ListId;
   left: number;
   top: number;
   /** 0 leaves the width to the content. */
   width: number;
-  /** Two columns bow around her; a folded one stands straight. */
-  bowed: boolean;
   /** The CSS transform-origin: her chest, from the column's corner. */
   origin: string;
   items: MenuItem[];
@@ -55,7 +59,7 @@ export interface MenuDraw {
   leaving: boolean;
   /** The last crossfade went back to the top level. */
   back: boolean;
-  plate: { name: string; attitude: MenuAttitude; fold: Fold; top: number } | null;
+  plate: { name: string; attitude: MenuAttitude; beside: PlateBeside; top: number } | null;
   /** The live columns in keyboard order: the right one first. */
   columns: DrawColumn[];
   /** The column fading out of a list swap, as it was when it left. */
@@ -70,43 +74,55 @@ export interface MenuDraw {
   flying: FlyingDraw | null;
 }
 
+/** Where the menu draws, in the mount's px. */
+export interface MenuPlacement {
+  fold: Fold;
+  columns: ColumnBoxes;
+  /** The columns' shared top. */
+  top: number;
+  /** The columns reach up beside the name plate. */
+  crowded: boolean;
+  /** Where the columns enter from and leave toward. */
+  chest: { x: number; y: number };
+  /** Her head's top: her name sits above it. */
+  head: number;
+}
+
 /** What the menu shows now, as the facade holds it. */
 export interface DrawInput {
   name: string;
   attitude: MenuAttitude;
-  /** The columns' shared top, her chest, and her head's top that the plate sits on. */
-  placement: { fold: Fold; top: number; chest: { x: number; y: number }; head: number };
-  /** The mount's horizontal centre. */
-  centre: number;
+  placement: MenuPlacement;
   confirm: string | null;
   resistedPill: string | null;
   statusAnnouncement: string;
   taken: boolean;
   held: HeldTarget | null;
-  /** In keyboard order: each column's side, its width, its column state's key, and its rows. */
-  columns: Pick<DrawColumn, "side" | "width" | "key" | "list" | "items">[];
+  /** In keyboard order: each column's side, its column state's key, and its rows. */
+  columns: Pick<DrawColumn, "side" | "key" | "list" | "items">[];
 }
 
 /** The plate and the live columns for `input`, placed on the grid beside her. */
 export function drawMenu(
   input: DrawInput,
 ): Pick<MenuDraw, "plate" | "columns" | "resistedPill" | "statusAnnouncement" | "held"> {
-  const { fold, top, chest, head } = input.placement;
+  const { fold, top, crowded, chest, head } = input.placement;
+  const beside: PlateBeside = !crowded ? "none" : fold === "none" ? "both" : fold;
   return {
-    plate: { name: input.name, attitude: input.attitude, fold, top: head },
+    plate: { name: input.name, attitude: input.attitude, beside, top: head },
     resistedPill: input.resistedPill,
     statusAnnouncement: input.statusAnnouncement,
     held: input.held,
-    columns: input.columns.map(({ side, width, key, list, items }) => {
-      const left = columnLeft(side, input.centre, width);
+    columns: input.columns.map(({ side, key, list, items }) => {
+      const { left, width } = input.placement.columns[side];
       return {
         key: `${side}:${key}`,
         side,
+        stands: fold === "none" ? side : fold,
         list,
         left,
         top,
         width,
-        bowed: fold === "none",
         origin: `${chest.x - left}px ${chest.y - top}px`,
         items,
         confirm: input.confirm,

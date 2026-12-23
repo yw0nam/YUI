@@ -17,7 +17,7 @@ export function MenuColumn({ column, phase }: MenuColumnProps) {
       className={clsx(
         "yui-cmenu__col",
         `yui-cmenu__col--${column.side}`,
-        column.bowed && "is-bowed",
+        `is-on-${column.stands}`,
         phase === "leaving" && "is-leaving",
         phase === "out" && "is-out",
       )}

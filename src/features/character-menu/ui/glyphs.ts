@@ -55,7 +55,7 @@ export const GLYPHS: Partial<Record<string, MenuGlyph>> = {
 
 /** The trailing chevron on a pill that opens a list. */
 export const CHEVRON: PlainGlyph = {
-  attrs: BOLD_ICON_ATTRS,
+  attrs: { className: "yui-cmenu__chev", ...BOLD_ICON_ATTRS },
   paths: CHEVRON_PATHS,
 };
 

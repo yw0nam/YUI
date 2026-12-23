@@ -24,6 +24,13 @@ afterEach(() => {
 type Resistible = "step_aside" | "turn-off" | "rest" | "reset";
 type TestState = MenuState & { resistibleActions?: readonly Resistible[] };
 
+/** Each column's place for the side both stand on. */
+const COLUMNS = {
+  none: { right: { left: 288, width: 0 }, left: { left: 8, width: 0 } },
+  right: { right: { left: 288, width: 0 }, left: { left: 440, width: 0 } },
+  left: { right: { left: 8, width: 0 }, left: { left: -160, width: 0 } },
+};
+
 function build(over: Partial<TestState> = {}, opts: { fold?: "none" | "left" | "right" } = {}) {
   const state: TestState = {
     talk: false,
@@ -76,7 +83,9 @@ function build(over: Partial<TestState> = {}, opts: { fold?: "none" | "left" | "
     read: () => state,
     place: vi.fn(async () => ({
       fold: opts.fold ?? ("none" as const),
+      columns: COLUMNS[opts.fold ?? "none"],
       top: 200,
+      crowded: false,
       chest: { x: 200, y: 260 },
       head: 90,
     })),
@@ -990,6 +999,7 @@ const pointer = (el: Element, type: "pointerenter" | "pointerleave", pointerType
 it.each([
   ["none", "left"],
   ["right", "right"],
+  ["left", "left"],
 ] as const)("asks to take Quit with the column side when fold is %s and ignores repeats while asking or reaching", async (fold, side) => {
   const { menu, actions, state } = build({}, { fold });
   await menu.open();
@@ -1412,24 +1422,48 @@ it("sends putBack once on Esc during reach and leaves Quit pickable again when r
   expect(actions.take.mock.calls).toEqual([["left"], ["left"]]);
 });
 
-it("takes from the folded side and draws the Put it back slot inside the single folded column on carry", async () => {
+it.each([
+  ["right", "ArrowRight", "ArrowLeft"],
+  ["left", "ArrowLeft", "ArrowRight"],
+] as const)("moves from the column next to her to the outer one as they stand on her %s, and swaps each list in its own column", async (fold, out, back) => {
+  const { menu } = build({}, { fold });
+  await menu.open();
+  const opened = [labels("right"), labels("left"), focused()];
+
+  press(out);
+  const outer = focused();
+  press(back);
+  const inner = focused();
+  press("Tab");
+  const tabbed = focused();
+  click("rest");
+  const rest = [labels("right")[0], labels("left")];
+  click("back");
+  click("more");
+
+  expect(opened).toEqual([
+    ["Talk", "Rest", "Step aside", "Click-through", "Listen", "Settings"],
+    ["Body", "Voice", "Pace", "More"],
+    "talk",
+  ]);
+  expect([outer, inner, tabbed]).toEqual(["body", "talk", "rest"]);
+  expect(rest).toEqual(["Back", ["Body", "Voice", "Pace", "More"]]);
+  expect([labels("right")[0], labels("left")[0]]).toEqual(["Talk", "Back"]);
+});
+
+it("draws the Put it back slot in the outer column, every other pill of both columns inert, while both stand on her right", async () => {
   const { menu, actions, state } = build({}, { fold: "right" });
   await menu.open();
   click("more");
-
   tap("quit");
-  expect(actions.take.mock.calls).toEqual([["right"]]);
 
   state.hold = { phase: "carry", rect: { x: 160, y: 230, width: 80, height: 36 } };
   menu.refresh();
 
-  const cols = [...mount.querySelectorAll<HTMLElement>(".yui-cmenu__col:not(.is-leaving)")];
-  expect(cols).toHaveLength(1);
-  expect(cols[0]?.classList.contains("yui-cmenu__col--right")).toBe(true);
-  const slot = cols[0]?.querySelector<HTMLButtonElement>('[data-id="quit"]');
+  expect(actions.take.mock.calls).toEqual([["right"]]);
+  const slot = mount.querySelector(".yui-cmenu__col--left [data-id='quit']");
   expect([slot?.classList.contains("is-slot"), slot?.textContent]).toEqual([true, "Put it back"]);
-  const others = [...cols[0]!.querySelectorAll<HTMLButtonElement>("button")].filter(
-    (b) => b.dataset.id !== "quit",
-  );
-  expect(others.every((b) => b.hasAttribute("inert") && b.classList.contains("is-dim"))).toBe(true);
+  const live = [...mount.querySelectorAll<HTMLButtonElement>(".yui-cmenu__col button")];
+  expect(live.filter((b) => !b.hasAttribute("inert")).map((b) => b.dataset.id)).toEqual(["quit"]);
+  expect(pill("talk")?.classList.contains("is-dim")).toBe(true);
 });

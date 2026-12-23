@@ -150,7 +150,8 @@ export function createMenuWindowSession(deps: {
           if (misplaced) log.warn("menu_misplaced", fields);
           else log.info("menu_placed", fields);
         });
-      return { fold: plan.fold, top: plan.top, chest: open.chest, head: open.nameTop };
+      const { fold, columns, top, crowded } = plan;
+      return { fold, columns, top, crowded, chest: open.chest, head: open.nameTop };
     },
     async restore(opts) {
       const ending = placed;

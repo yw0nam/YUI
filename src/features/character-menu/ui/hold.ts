@@ -15,7 +15,7 @@ const HELD_MIN_HEIGHT = 36;
 /** Fallback pill height when the slot has no layout. */
 const SLOT_FALLBACK_HEIGHT = 46;
 
-/** The column side Quit lives on: left when unfolded, else the folded side. */
+/** The side of her that Quit's column stands on. */
 const takeSide = (fold: Fold): "left" | "right" => (fold === "none" ? "left" : fold);
 
 /** Grows `rect` about its centre to at least 44 px wide and 36 px high. */
