@@ -18,7 +18,7 @@ import { createLogger } from "../../../logger";
 import type { ScheduledCue } from "../../../settings/cues/schedule-settings";
 import type { PersistedStorage } from "../../../settings/persisted-store";
 import { createFiredDayStore, dayKeyOf } from "./fired-day-store";
-import { createIdleTickRunner } from "./idle-tick-runner";
+import { createIdleTickRunner } from "../../../dispatcher/sources/idle-tick-runner";
 
 const log = createLogger("schedule-source");
 

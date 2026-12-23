@@ -79,7 +79,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       tier1/                         # Tier 1: the local control directives and their rendering, with no backend involved
       turn/                          # The turn's shared state: identity, output, the quoted trigger, websocket-stop, and the render of a finished turn
       backend/                       # The backend side of a turn: the caller, the stream attempt, the client context, and how the reply settles and records
-      sources/                       # The firing sources: typed and spoken user input, and each surface's self-started candidates
+      sources/                       # The firing sources: typed and spoken user input, the shared os_idle_tick subscription, and each surface's self-started candidates
         gesture/                     # Tap, drag-hold, and window-drop firing sources
           window-drop/               # Drag-release perch settle, armed-perch poll, and placement
     ambient/                         # Backend-independent local liveliness and movement

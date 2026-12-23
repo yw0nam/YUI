@@ -6,8 +6,8 @@
  * presence before the source's rule runs.
  */
 
-import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
-import { subscribeOsEvent } from "../../../io/window/tauri-listen";
+import type { OsEventListen, OsEventPayload } from "../../io/window/tauri-listen";
+import { subscribeOsEvent } from "../../io/window/tauri-listen";
 
 export interface IdleTick {
   idleMs: number;
