@@ -1244,6 +1244,22 @@ mod tests {
         assert_eq!(titles(store.search("First", 5).unwrap()), vec!["First"]);
     }
 
+    #[test]
+    fn a_delete_that_keeps_no_line_removes_the_file() {
+        let dir = scratch("delete_empty_file");
+        let keys = Arc::new(MemoryKeys::default());
+        let now = at(2026, 12, 23, 10, 0);
+        let store = opened(&dir, keys.clone(), now);
+        store.observe(sample("Safari", "Title"), now);
+        assert_eq!(files(&dir).len(), 1, "one day file before the delete");
+        store.delete_since(0).unwrap();
+        assert!(
+            walk_files(&dir).is_empty(),
+            "no day file or temporary file stays: {:?}",
+            files(&dir)
+        );
+    }
+
     #[cfg(unix)]
     #[test]
     fn a_delete_that_cannot_list_a_folder_returns_an_error() {
