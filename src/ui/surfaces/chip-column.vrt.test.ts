@@ -406,9 +406,12 @@ it("for a left-handed character the column ends 8px above the bubble's name plat
   disposers.push(wireChipColumnSide({ column: built.column, hand }));
   await showBubble(built);
   await settle();
-  const plateTop = built.surfaces.el.querySelector(".yui-plate")!.getBoundingClientRect().top;
+  const plate = built.surfaces.el.querySelector(".yui-plate")!;
 
-  expect(Math.round(plateTop - columnBottom(built.column))).toBe(8);
+  // The column may still ease up to its place when the bubble has settled.
+  await expect
+    .poll(() => Math.round(plate.getBoundingClientRect().top - columnBottom(built.column)))
+    .toBe(8);
 });
 
 it("in a 190x284 window a held-press fold keeps the grouped row's count apart from its dot", async () => {

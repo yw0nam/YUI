@@ -1277,7 +1277,6 @@ const ja: Record<string, string> = {
   "terminal.close_aria": "ターミナルを閉じる",
   "terminal.access": "アクセス許可:",
   "terminal.last_command": "最後のコマンド",
-  "terminal.no_command": "まだありません",
   "terminal.take_back": "取り戻す",
   "terminal.taken_back": "アクセスを取り戻しました。",
   "terminal.exited_line": "[シェル終了、コード {code}]",

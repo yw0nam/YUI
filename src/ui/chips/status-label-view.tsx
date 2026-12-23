@@ -3,6 +3,7 @@
 import { clsx } from "clsx";
 import { Fragment, useEffect, useRef, useSyncExternalStore } from "react";
 import type { VoiceInputState } from "../../io/voice/stt-vad";
+import { Button } from "../controls/button/button";
 import { Icon } from "../glyph/icon/icon";
 import type { IconName } from "../glyph/icon/icon-art";
 import type { DrawStore } from "../react-root/draw-store";
@@ -139,9 +140,9 @@ function StatusSegment({ seg, disclosure }: StatusSegmentProps) {
         <span className="yui-status__detail">
           <span className="yui-status__label">{seg.detail}</span>
           {seg.action && (
-            <button
+            <Button
+              variant="link"
               className={clsx("yui-status__action", seg.action.className)}
-              type="button"
               tabIndex={seg.tabIndex}
               // A double-click's second click may land on the next state's action, drawn in the same place.
               onClick={(e) => {
@@ -149,7 +150,7 @@ function StatusSegment({ seg, disclosure }: StatusSegmentProps) {
               }}
             >
               <span className="yui-status__action-label">{seg.action.label}</span>
-            </button>
+            </Button>
           )}
         </span>
       )}

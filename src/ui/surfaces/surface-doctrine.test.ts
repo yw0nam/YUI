@@ -90,20 +90,6 @@ describe("status-label.css — the status label's shape and colors come from tok
   });
 });
 
-// The status label's action reuses the inline-link idiom .yui-input__error-action already ships, so
-// "this is clickable" reads identically on both error surfaces.
-describe("status-label.css — the notice action", () => {
-  it("underlines the action in accent-soft at rest", () => {
-    const block = extractBlock(read("../chips/status-label.css"), ".yui-status__action");
-    expect(block).toMatch(/text-decoration-color:\s*var\(--yui-accent-soft\)/);
-  });
-
-  it("ignites the action on hover and on keyboard focus alike", () => {
-    const css = read("../chips/status-label.css");
-    expect(css).toContain(".yui-status__action:hover,\n.yui-status__action:focus-visible");
-  });
-});
-
 // The One-Pulse Rule: the status label's dot is the only thing that animates in the character window.
 describe("character-window chips — one pulse at a time", () => {
   it("only the status label's dot declares an animation in status-label.css", () => {

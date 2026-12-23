@@ -1264,7 +1264,6 @@ const ko: Record<string, string> = {
   "terminal.close_aria": "터미널 닫기",
   "terminal.access": "접근 허용:",
   "terminal.last_command": "마지막 명령",
-  "terminal.no_command": "아직 없음",
   "terminal.take_back": "되찾기",
   "terminal.taken_back": "접근을 되찾았어요.",
   "terminal.exited_line": "[셸 종료, 코드 {code}]",

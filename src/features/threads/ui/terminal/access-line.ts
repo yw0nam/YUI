@@ -34,10 +34,12 @@ function holderRow(
 
   const cmd = document.createElement("span");
   cmd.className = "yui-terminal-access__cmd";
-  const value = document.createElement(terminal.lastCommand ? "code" : "span");
-  value.textContent = terminal.lastCommand ?? t("terminal.no_command");
-  if (terminal.lastCommand) value.title = `${t("terminal.last_command")}: ${terminal.lastCommand}`;
-  cmd.append(value);
+  if (terminal.lastCommand) {
+    const value = document.createElement("code");
+    value.textContent = terminal.lastCommand;
+    value.title = `${t("terminal.last_command")}: ${terminal.lastCommand}`;
+    cmd.append(value);
+  }
 
   const takeBack = document.createElement("button");
   takeBack.type = "button";

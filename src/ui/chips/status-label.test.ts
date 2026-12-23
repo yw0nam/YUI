@@ -1497,6 +1497,10 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     expect(p.mount.querySelector(".yui-status__detail .yui-status__action")?.textContent).toBe(
       "Change key",
     );
+    expect(
+      p.mount.querySelector<HTMLElement>(".yui-status__detail .yui-status__action")?.dataset
+        .variant,
+    ).toBe("link");
 
     // Unrelated renders mid-dwell must not reset the arrival fold timer.
     vi.advanceTimersByTime(3000);

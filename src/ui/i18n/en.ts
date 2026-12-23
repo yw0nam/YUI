@@ -1270,7 +1270,6 @@ const en: Record<string, string> = {
   "terminal.close_aria": "Close terminal",
   "terminal.access": "Access:",
   "terminal.last_command": "Last command",
-  "terminal.no_command": "None yet",
   "terminal.take_back": "Take back",
   "terminal.taken_back": "Access taken back.",
   "terminal.exited_line": "[Shell exited with code {code}]",
