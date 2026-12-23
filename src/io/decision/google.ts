@@ -1,0 +1,67 @@
+/** Google's Decisions API adapter: one choice question with the state as JSON text. */
+
+import {
+  type DecisionConnection,
+  type DecisionFailure,
+  DecisionProviderAdapter,
+  type DecisionRequestInput,
+} from "./decision-provider-adapter";
+
+const DECISIONS_URL = "https://generativelanguage.googleapis.com/v1beta/decisions";
+const MODEL = "gemini-decision-2";
+const PACIFIC = "America/Los_Angeles";
+
+// Google names a daily quota limit in the error message or its quota id.
+const PER_DAY_QUOTA = /per[_ ]?day|\brpd\b/i;
+
+const pacificDay = new Intl.DateTimeFormat("en-CA", { timeZone: PACIFIC });
+const pacificHour = new Intl.DateTimeFormat("en-US", {
+  timeZone: PACIFIC,
+  hour: "numeric",
+  hourCycle: "h23",
+});
+
+function nextMidnightPacific(nowMs: number): string {
+  const [year, month, day] = pacificDay.format(nowMs).split("-").map(Number);
+  const at07 = Date.UTC(year, month - 1, day + 1, 7);
+  const hour = Number(pacificHour.format(at07));
+  return new Date(hour === 0 ? at07 : at07 + 3_600_000).toISOString();
+}
+
+export class GoogleDecisionAdapter extends DecisionProviderAdapter {
+  accepts(): boolean {
+    return true;
+  }
+
+  request(connection: DecisionConnection, input: DecisionRequestInput) {
+    return {
+      url: DECISIONS_URL,
+      headers: { "x-goog-api-key": connection.key, "Content-Type": "application/json" },
+      body: {
+        model: MODEL,
+        input: JSON.stringify(input.state),
+        questions: {
+          [input.question.id]: {
+            type: "choice",
+            instructions: input.question.instructions,
+            criteria: input.criteria,
+          },
+        },
+      },
+    };
+  }
+
+  failure(status: number, bodyText: string, now: number): DecisionFailure {
+    if (status === 401 || status === 403) return { kind: "refused" };
+    if (status === 400 && bodyText.includes("API_KEY_INVALID")) return { kind: "refused" };
+    if (status === 429 && PER_DAY_QUOTA.test(bodyText)) {
+      return { kind: "used_up", resetsAt: nextMidnightPacific(now) };
+    }
+    return { kind: "unreachable" };
+  }
+
+  protected inputTokens(body: Record<string, unknown>): number {
+    const usage = body.usage as { total_input_tokens?: unknown } | undefined;
+    return typeof usage?.total_input_tokens === "number" ? usage.total_input_tokens : 0;
+  }
+}
