@@ -1,6 +1,7 @@
 /** The Emotion section: the emotion rows, intensity and transition, then → neutral. */
 
 import { useRef, useState } from "react";
+import { Button } from "../../../../ui/controls/button/button";
 import type { EmotionId } from "../../../../contract";
 import type { FaceLease, RenderEmotionSignal } from "../../../../renderer";
 import type { MotionPreview } from "./motion-preview";
@@ -87,16 +88,16 @@ export function EmotionPanel({
         onChange={setTransition}
       />
       <div className="btn-row">
-        <button
-          type="button"
-          className="yui-pill yui-pill--ok"
+        <Button
+          variant="primary"
+          size="sm"
           onClick={() => {
             show({ id: "neutral" });
             onActive("neutral");
           }}
         >
           → neutral
-        </button>
+        </Button>
       </div>
     </>
   );
