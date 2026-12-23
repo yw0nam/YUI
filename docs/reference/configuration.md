@@ -312,7 +312,7 @@ Each pace is a factor: Less 3, Normal 1, More 0.5. An Off span contributes 1, so
 
 ## Noticing
 
-These rows are the device and per-character settings that noticing reads. The agent can write them through `yui_run` where the table says so. The rules are in [Noticing](noticing.md) and [Activity record](activity-record.md).
+These are the device and per-character settings that noticing reads. Through `yui_run` the agent writes the two `character.` rows directly, and the `privacy.` rows only after you allow it. The rules are in [Noticing](noticing.md) and [Activity record](activity-record.md).
 
 | Row | Shipped default | Meaning |
 | --- | --- | --- |
@@ -321,7 +321,7 @@ These rows are the device and per-character settings that noticing reads. The ag
 | `privacy.noticing.send_conversation` | `false` | Adds the last 10 conversation messages to each decision request |
 | `privacy.excluded_apps` | empty | Apps the record never writes or returns, and in front of which noticing asks nothing |
 | `character.speaking_reasons` | five seed rows per language | One character's list of speaking reasons, at most 30 |
-| `character.speaks_when_quiet` | `false` | Sends a due idle cue to the decision model instead of firing it on its own |
+| `character.speaks_when_quiet` | `false` | While noticing takes over, a due idle cue asks the decision model when this is on, and does nothing when it is off |
 
 Agent writes to `character.speaking_reasons` mark each new or changed row `by: "agent"`. Rows past their `until` date, and one-use rows once spoken, are removed.
 

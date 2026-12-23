@@ -25,7 +25,7 @@ Idle entries carry the app and the title in front at the moment of the change.
 
 Each app name and title is cut to 256 characters.
 
-`titles_readable` in the status is true only when macOS grants the Screen Recording permission, or on Windows. On other platforms it is false.
+On macOS, window titles need the Screen Recording permission. Without it, entries carry the app alone. `titles_readable` in the status reports whether titles can be read.
 
 ## What is never recorded
 
@@ -64,6 +64,7 @@ Each app name and title is cut to 256 characters.
 - The record prunes on each configure, and on the first sample of each local day.
 - Pruning deletes day files past the cutoff and temporary files. It deletes a generation folder with no day file left, and its key.
 - Entries past the cutoff leave memory.
+- Turning the switch off or pausing keeps what is recorded until its 14 days pass. Excluding an app hides its earlier entries from reads and leaves them on disk until then.
 
 ## Reading the record
 
@@ -75,7 +76,7 @@ Each app name and title is cut to 256 characters.
 Who reads:
 
 - The noticing source reads `recent` and `similar`.
-- `yui.activity.search` lets the agent search the record. It returns at most 20 rows, each with the local time, the app and the title. The namespace is present only while the switch is on.
+- `yui.activity.search` lets the connected agent search every kept day without asking you, while the switch is on, paused or not. It returns at most 20 rows per call, each with the local time, the app and the title. What it returns goes to the agent's backend, where deleting the record does not reach it.
 - The capability file `src-tauri/capabilities/activity.json` gives `main` and every `pet-*` window the read, search, delete and status commands. Configure stays with main.
 
 ## Deleting from a time on

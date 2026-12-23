@@ -6,32 +6,38 @@ The client never writes her words. It asks a decision model one choice question 
 
 ```mermaid
 flowchart TB
-  tick["OS idle tick, every 5 s"]
-  moment{"A moment: settled window, came back, news, or due idle cue"}
-  takes{"Noticing takes over: on, not paused, key accepted, health allows"}
-  can{"The dispatcher could start a turn at that moment"}
-  ask["Ask the decision model: one choice question"]
-  bar{"Probability reaches the reason's bar"}
-  timing{"Timing: at once or at a break"}
-  push["Push proactive.noticed"]
-  hold["Hold the reason until a break"]
-  turn["Dispatcher turn, backend writes the line"]
+  moment["A moment"]
+  takes{"Noticing takes over"}
+  can{"A turn could start"}
+  wait["Keep one pending moment"]
+  ask["Ask the decision model"]
+  bar{"A reason reaches its bar"}
+  still{"A turn could still start"}
+  timing{"The reason's timing"}
+  hold["Hold until a lull"]
+  lull{"Lull within 10 minutes"}
+  free{"A turn could start"}
+  push["proactive.noticed: the backend writes the line"]
   none["No turn"]
 
-  tick --> moment
-  moment -->|"yes"| takes
-  moment -->|"no"| tick
+  moment --> takes
+  takes -->|"no"| none
   takes -->|"yes"| can
-  takes -->|"no"| tick
+  can -->|"no"| wait
+  wait -->|"checked at each tick"| can
   can -->|"yes"| ask
-  can -->|"no, pending"| moment
   ask --> bar
-  bar -->|"yes"| timing
-  bar -->|"no, or none"| none
+  bar -->|"no"| none
+  bar -->|"yes"| still
+  still -->|"no"| wait
+  still -->|"yes"| timing
   timing -->|"at once"| push
-  timing -->|"at a break"| hold
-  hold -->|"idle 60 s or app changes"| push
-  push --> turn
+  timing -->|"at a lull"| hold
+  hold --> lull
+  lull -->|"no"| none
+  lull -->|"yes"| free
+  free -->|"yes"| push
+  free -->|"no"| wait
 ```
 
 ## Moments
@@ -73,7 +79,13 @@ The options are the enabled reasons. Each option text is its `applies`, followed
 
 Not sent: excluded apps, which the record never returns. The key goes only in the request header, and no log line holds it.
 
+Each open character asks on its own, with its own card and reasons, so the same windows can be sent once per character. Only the main character sends Thread titles and has `news` moments.
+
+The connected agent also receives titles. When a reason is picked, its turn carries the app and title of the current window and, when there is one, of an earlier window from a past day.
+
 ## Providers
+
+Each provider's key is kept unencrypted in the app's local storage on this computer, not in the OS keychain.
 
 Only Alibaba Cloud takes an address.
 
@@ -91,18 +103,14 @@ An Alibaba address that fails that rule is refused without a request. A key with
 - The bar depends on the reason's readiness: `low` 0.90, `normal` 0.75, `high` 0.60. The bar is checked against the probability of the chosen option.
 - A reason at once goes to the bus right away as `proactive.noticed`.
 
-### At once and at a break
+### At once and at a lull
 
 - **At once** (`timing: "now"`) is pushed right after the answer. The `noticed` family is paced, holds in do-not-disturb, and waits for presence.
-- **At a break** (`timing: "break"`) is held. It is released when you have been idle for 60 seconds while present, or when the front app changes.
-- A held reason is dropped after 10 minutes. A later break reason replaces it. It is also dropped when its row is gone or disabled, or when the record is deleted.
+- **At a lull** (`timing: "break"`) is held. It is released when you have been idle for 60 seconds while present, or when the front app changes.
+- A held reason is dropped after 10 minutes. Any other picked reason replaces it. It is also dropped when its row is gone or disabled, when the record is deleted, and when noticing is turned off or paused.
 - A one-use row (`once`) is spent when its turn speaks, not when it is picked.
 
-"At a break" is not the Focus break in the project glossary.
-
 ## The trigger
-
-The `noticed` family is paced, holds in do-not-disturb, waits for presence, and has no expiry.
 
 The trigger headline names the reason, then the current window and, when one applies, the earlier window with its day:
 
@@ -137,7 +145,7 @@ While the key is refused or the quota is used up, noticing does not take over. T
 - `reason_ended`, for each reason of a trigger that noticing made. Fields: `reason` and `outcome`, which is `spoken` or `silent`. A dropped reason logs `outcome: "dropped"` and `why`, one of `after 10 minutes`, `row gone`, `replaced` or `deleted`.
 - `decision_call`, from the client: `provider`, `outcome`, `status`, `tokens` and `ms`.
 
-No line holds a key, a window title or a body. Window titles are also left out of the stored context and the turn records. The stored copies drop each window's title, and the noticed windows.
+No line holds a key, a window title or a body. The stored context and the turn records also leave out window titles and the noticed windows.
 
 ## Settings
 

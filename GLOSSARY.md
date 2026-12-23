@@ -350,7 +350,7 @@ A change that may ask the decision model: a window that has held for 20 seconds,
 _Avoid_: event, trigger
 
 **Speaking reason**:
-One row of a character's list that says when she may speak first, and when she may not. A reason at a break waits until the work breaks off.
+One row of a character's list that says when she may speak first, and when she may not. A reason with timing `break` waits for a lull in the work.
 _Avoid_: reason (alone), trigger line, rule
 
 **Noticing**:
