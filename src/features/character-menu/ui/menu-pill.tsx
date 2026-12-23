@@ -2,10 +2,16 @@
 
 import { clsx } from "clsx";
 import { Glyph } from "../../../ui/glyph/glyph";
+import { Icon } from "../../../ui/glyph/icon/icon";
 import { t } from "../../../ui/i18n";
-import { CHECK, CHEVRON, GLYPHS } from "./glyphs";
+import { CHECK, CHEVRON, GLYPHS, type MenuGlyph } from "./glyphs";
 import { GoalField } from "./goal-field";
 import type { MenuItem } from "./items";
+
+function PillGlyph({ glyph }: { glyph: MenuGlyph }) {
+  if ("icon" in glyph) return <Icon name={glyph.icon} size={24} />;
+  return <Glyph {...glyph} />;
+}
 
 interface ConfirmRowProps {
   item: MenuItem;
@@ -27,7 +33,7 @@ function ConfirmRow({ item }: ConfirmRowProps) {
         data-act="sure"
         aria-label={t("character_menu.sure_aria", { label: item.label })}
       >
-        {glyph && <Glyph {...glyph} />}
+        {glyph && <PillGlyph glyph={glyph} />}
         <span className="yui-cmenu__label">{t("character_menu.sure")}</span>
       </button>
       <button type="button" className="yui-cmenu__pill yui-cmenu__cancel" data-act="cancel">
@@ -105,7 +111,7 @@ export function MenuPill({
       aria-label={slot ? t("character_menu.put_back") : item.aria || undefined}
       inert={dim}
     >
-      {!slot && glyph && <Glyph {...glyph} />}
+      {!slot && glyph && <PillGlyph glyph={glyph} />}
       <span className="yui-cmenu__label">{slot ? t("character_menu.put_back") : item.label}</span>
       {!slot && item.role === "list" && <Glyph {...CHEVRON} />}
       {!slot && item.role === "choice" && (item.on || measuring) && <Glyph {...CHECK} />}

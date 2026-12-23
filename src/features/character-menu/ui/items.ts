@@ -50,6 +50,8 @@ export interface MenuItem {
   badge?: number;
 }
 
+const PACE_GLYPHS: Record<BasePace, string> = { low: "pace0", normal: "pace1", high: "pace2" };
+
 const PACES: readonly [BasePace, string][] = [
   ["low", "active_hours.pace_low"],
   ["normal", "active_hours.pace_normal"],
@@ -273,7 +275,15 @@ export function topItems(
       role: "action",
     },
   ];
-  return { right, left: [list("body"), list("voice"), list("pace"), list("more")] };
+  return {
+    right,
+    left: [
+      list("body"),
+      list("voice"),
+      { ...list("pace"), glyph: PACE_GLYPHS[state.pace] },
+      list("more"),
+    ],
+  };
 }
 
 export function listItems(
@@ -304,7 +314,9 @@ export function listItems(
   if (id === "pace")
     return [
       BACK(),
-      ...PACES.map(([pace, key]) => choice("pace", pace, t(key), state.pace, `pace-${pace}`)),
+      ...PACES.map(([pace, key]) =>
+        choice("pace", pace, t(key), state.pace, PACE_GLYPHS[pace]),
+      ),
     ];
   // The waiting count belongs to main, which owns the Threads.
   const badge = kind === "main" && state.waiting > 0 ? state.waiting : undefined;
