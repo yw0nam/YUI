@@ -538,6 +538,16 @@ it("a lifted details sheet opened over a bubble stays inside the window when the
   });
 });
 
+it("a lifted details sheet stays inside the window when its raw data unfolds", async () => {
+  const built = build();
+  await openSheet(built, { label: "short", count: 5 });
+
+  document.querySelector<HTMLElement>(".yui-sigdetails summary")!.click();
+  await settle();
+
+  expect(sheetEdges().bottom).toBe(592);
+});
+
 it("a details sheet holds still while the column slides down as the bubble hides", async () => {
   // The character window's capped bubble reaches the column only in a window shorter than 400x600.
   await page.viewport(400, 460);
