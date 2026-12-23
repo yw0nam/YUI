@@ -112,14 +112,14 @@ export function createMenuWindowSession(deps: {
     kind: () => opening!.kind,
     name: () => opening!.name,
     read: () => opening!.state,
-    async place(widths) {
+    async place(sizes) {
       const open = opening!;
       const plan = planMenuWindow({
         frame: open.frame,
         workArea: open.workArea,
         head: open.head,
         nameTop: open.nameTop,
-        widths,
+        sizes,
       });
       try {
         await win.setFrame(plan.rect);

@@ -3,7 +3,7 @@
 import type { Attitude } from "../../../contract/types";
 import { createDrawStore, type DrawStore } from "../../../ui/react-root/draw-store";
 import type { ListId, MenuItem } from "./items";
-import { columnLeft, gridWidth } from "./layout";
+import { columnLeft, type Fold } from "./layout";
 
 export type MenuAttitude = Attitude | "none" | null;
 
@@ -30,6 +30,8 @@ export interface DrawColumn {
   top: number;
   /** 0 leaves the width to the content. */
   width: number;
+  /** Two columns bow around her; a folded one stands straight. */
+  bowed: boolean;
   /** The CSS transform-origin: her chest, from the column's corner. */
   origin: string;
   items: MenuItem[];
@@ -44,8 +46,6 @@ export interface DrawColumn {
 export interface MeasureBox {
   id: string;
   items: MenuItem[];
-  /** Drawn after the rows as its confirm row. */
-  confirm: MenuItem | null;
 }
 
 export interface MenuDraw {
@@ -55,12 +55,12 @@ export interface MenuDraw {
   leaving: boolean;
   /** The last crossfade went back to the top level. */
   back: boolean;
-  plate: { name: string; attitude: MenuAttitude; top: number } | null;
+  plate: { name: string; attitude: MenuAttitude; fold: Fold; top: number } | null;
   /** The live columns in keyboard order: the right one first. */
   columns: DrawColumn[];
   /** The column fading out of a list swap, as it was when it left. */
   outgoing: DrawColumn | null;
-  /** The boxes an open measures its column widths in. */
+  /** The boxes an open measures its columns in. */
   measuring: MeasureBox[];
   resistedPill: string | null;
   statusAnnouncement: string;
@@ -75,32 +75,29 @@ export interface DrawInput {
   name: string;
   attitude: MenuAttitude;
   /** The columns' shared top, her chest, and her head's top that the plate sits on. */
-  placement: { top: number; chest: { x: number; y: number }; head: number };
+  placement: { fold: Fold; top: number; chest: { x: number; y: number }; head: number };
   /** The mount's horizontal centre. */
   centre: number;
-  /** The measured width of each column state, by its key. */
-  widths: Readonly<Record<string, number>>;
   confirm: string | null;
   resistedPill: string | null;
   statusAnnouncement: string;
   taken: boolean;
   held: HeldTarget | null;
-  /** In keyboard order: each column's side, its column state's key, and its rows. */
-  columns: { side: "left" | "right"; key: string; list?: ListId; items: MenuItem[] }[];
+  /** In keyboard order: each column's side, its width, its column state's key, and its rows. */
+  columns: Pick<DrawColumn, "side" | "width" | "key" | "list" | "items">[];
 }
 
 /** The plate and the live columns for `input`, placed on the grid beside her. */
 export function drawMenu(
   input: DrawInput,
 ): Pick<MenuDraw, "plate" | "columns" | "resistedPill" | "statusAnnouncement" | "held"> {
-  const { top, chest, head } = input.placement;
+  const { fold, top, chest, head } = input.placement;
   return {
-    plate: { name: input.name, attitude: input.attitude, top: head },
+    plate: { name: input.name, attitude: input.attitude, fold, top: head },
     resistedPill: input.resistedPill,
     statusAnnouncement: input.statusAnnouncement,
     held: input.held,
-    columns: input.columns.map(({ side, key, list, items }) => {
-      const width = gridWidth(input.widths[key] ?? 0);
+    columns: input.columns.map(({ side, width, key, list, items }) => {
       const left = columnLeft(side, input.centre, width);
       return {
         key: `${side}:${key}`,
@@ -109,6 +106,7 @@ export function drawMenu(
         left,
         top,
         width,
+        bowed: fold === "none",
         origin: `${chest.x - left}px ${chest.y - top}px`,
         items,
         confirm: input.confirm,

@@ -230,9 +230,9 @@ Components name a colour by its role, never by a value. Each role below has one 
 - **Text dim**: labels, the status label, secondary text.
 - **Text mute**: disabled text, hints, eyebrows, placeholders.
 - **Hairline**: the thin edge that holds a surface outline against the backdrop; the strong variant marks hover and dividers that need more weight.
-- **Accent**: rose. It fills a primary button, a switch that is on, a slider up to its value, a count badge, an ON pill in the Character menu and the selected card (§ The Rose Fill Rule). Elsewhere it is a border, ring, caret, underline or dot: the active input border and selection, the speech onset caret, focus and hover, and the message window's waiting glow (the input border while thinking, the bubble border while responding). The soft and faint variants carry underlines, field focus rings and tints.
+- **Accent**: rose. It fills a primary button, a switch that is on, a slider up to its value, a count badge and, as Accent faint, an ON pill in the Character menu and the selected card (§ The Rose Fill Rule). Elsewhere it is a border, ring, caret, underline or dot: the active input border and selection, the speech onset caret, focus and hover, and the message window's waiting glow (the input border while thinking, the bubble border while responding). The soft and faint variants carry underlines, field focus rings and tints.
 - **Accent ink**: the same hue deepened (Dawn) or lifted (Hearth) so rose holds contrast as text or an icon on a Surface: links on hover and focus, the History page's character name, the text input's caret, the status label's notice action, the speech action links and the settings panel's link buttons (`Button` `link`), such as Change, Change key, Copy, Copy prompt, Copy error, Copy for your agent, Reconnect, Connect now, Try again, Update, Ask, Replay and the Connection page's Next links.
-- **On accent**: text and icons on an Accent fill: a primary button, a count badge, an ON pill in the Character menu.
+- **On accent**: text and icons on an Accent fill: a primary button, a count badge.
 - **Soft**: the fill of the soft button.
 - **Control edge**: the edge of a control at rest: an outline button, a field, the track of a switch that is off, the unfilled track of a slider.
 - **Ink**: the dark ink the tool panels draw with, in both themes.
@@ -264,7 +264,7 @@ The settings window's panel and stage, the Threads window's surfaces and the swi
 | `--yui-crop-stage` / `--yui-crop-shade` / `--yui-crop-ring` | `oklch(0.32 0.005 303)` / `oklch(0.15 0.01 303 / 0.62)` / `oklch(0.99 0.005 55 / 0.9)` | the same: a photo is judged on one neutral ground in either theme |
 
 ### Named Rules
-**The Rose Fill Rule.** Rose may fill a primary button, a switch that is on, a slider up to its value, a count badge, an ON pill in the Character menu and the selected card, the last as Accent faint. It never fills a surface: a panel, group, bubble, input, plate, chip or popover keeps its neutral material, and a floating surface shows rose as a line, ring, caret or dot, with a count badge as its one fill. A selected rail tab, segment cell or list row takes the neutral Selected fill.
+**The Rose Fill Rule.** Rose may fill a primary button, a switch that is on, a slider up to its value, a count badge, an ON pill in the Character menu and the selected card, the last two as Accent faint. It never fills a surface: a panel, group, bubble, input, plate, chip or popover keeps its neutral material, and a floating surface shows rose as a line, ring, caret or dot, with a count badge as its one fill. A selected rail tab, segment cell or list row takes the neutral Selected fill.
 
 **The Legible-on-Anything Rule.** Every text-bearing surface owns its contrast through its surface material. In Dawn that is cream under dark ink, at 0.95 opacity: the character window's speech bubble on Surface (Scrim), the message and unified windows' speech bubble and the text input on Cloud plate, and the name plate and the status label on Plate. In Hearth it is plum at 0.95 under light text. Text, Text dim, Text mute, Accent ink, Danger and Ok hold at least 4.5:1 on the Panel, on a group and, in both themes, over the Surface composited on a white and on a black desktop window; Control edge and Accent hold at least 3:1 on the Panel and on a group (`tokens.test.ts`). Legibility never depends on the desktop background.
 
@@ -422,7 +422,7 @@ A settings page that fails shows the fallback in its page area under the page ti
 
 ### Character menu
 
-A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. It renders with React, in its own root. Left click stays the tap gesture, and there is no long-press.
+A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. Round pills bow around her in two columns, each an icon and a label; a small value line under a label shows what is chosen or On, and no name the user gave widens a column.
 
 - **Spec:** [`docs/agent-guide/design/character-menu.md`](docs/agent-guide/design/character-menu.md)
 - **Surface:** `src/features/character-menu/ui`

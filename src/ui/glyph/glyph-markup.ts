@@ -58,7 +58,7 @@ export const SMALL_CROSS_PATHS = '<path d="M7 7l10 10M17 7L7 17"/>';
 
 /** A chevron: a fold that opens to the right. */
 export const CHEVRON_PATHS = '<path d="M9 6l6 6-6 6"/>';
-/** A chevron to the left: the previous card or question. */
+/** A chevron to the left: the previous card, or Back to the list above. */
 export const CHEVRON_LEFT_PATHS = '<path d="M15 6l-6 6 6 6"/>';
 /** A downward chevron: the speech bubble's more-pages mark. */
 export const CHEVRON_DOWN_PATHS = '<path d="m6 9 6 6 6-6"/>';
@@ -81,6 +81,10 @@ export const RENAME_PATHS =
 /** A trash bin: two-step remove on an asset or motion row. */
 export const REMOVE_PATHS =
   '<path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>';
+
+/** Three filled dots: more of a menu, or a list's manage button. */
+export const DOTS_PATHS =
+  '<circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>';
 
 /** A plus sign: add-from-file or new-item buttons. */
 export const PLUS_PATHS = '<path d="M12 5v14M5 12h14"/>';

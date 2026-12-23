@@ -19,6 +19,10 @@ import type { TurnNoticeStore } from "../../ui/chips/turn-notice";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
 import { quickControlsConfigDefaults } from "../settings/config-defaults";
 
+interface Changing {
+  subscribe(cb: () => void): () => void;
+}
+
 export function wirePetMenu(deps: {
   register: (dispose: () => void) => void;
   stage: HTMLElement;
@@ -38,8 +42,10 @@ export function wirePetMenu(deps: {
   clickThrough: Parameters<typeof createCharacterMenuPorts>[0]["clickThrough"];
   voiceInputStatus: Parameters<typeof createCharacterMenuPorts>[0]["voiceInputStatus"];
   openSettings: Parameters<typeof createCharacterMenuPorts>[0]["openSettings"];
-  vrm: Parameters<typeof createCharacterMenuPorts>[0]["vrm"];
-  speaker: Parameters<typeof createCharacterMenuPorts>[0]["speaker"];
+  vrm: Parameters<typeof createCharacterMenuPorts>[0]["vrm"] & { vrmSelection: Changing };
+  speaker: Parameters<typeof createCharacterMenuPorts>[0]["speaker"] & {
+    speakerSelection: Changing;
+  };
   conversation: Parameters<typeof createCharacterMenuPorts>[0]["conversation"];
   webSocketClient: Parameters<typeof createCharacterMenuPorts>[0]["webSocketClient"];
   threads: Parameters<typeof createCharacterMenuPorts>[0]["threads"];
@@ -66,6 +72,16 @@ export function wirePetMenu(deps: {
       isTauri,
       onResisted: deps.playful.handleResisted,
       subscribeRest: deps.activeHours.subscribeRest,
+      subscribeChoices: (cb) => {
+        const offs = [
+          deps.vrm.vrmSelection,
+          deps.speaker.speakerSelection,
+          deps.settings.basePaceSettings,
+        ].map((store) => store.subscribe(cb));
+        return () => {
+          for (const off of offs) off();
+        };
+      },
       subscribeAttitude: deps.relationShift.subscribeShown,
       subscribeHold: deps.playful.quitTake.subscribe,
       onClosed: deps.playful.quitTake.drop,
