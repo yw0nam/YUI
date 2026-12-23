@@ -443,7 +443,7 @@ The settings window is her stage: a column on the window's left shows her room, 
 
 ### Settings row + switch
 
-The settings panel (`quick-controls.css`, its rail tabs, rows and controls in `rail-tab.css`, `row.css` and `controls.css`) is a rail beside a column of sections. Selecting a rail tab swaps the page at once, with no panel transition.
+The settings panel (`quick-controls.css` and the tab shell's stylesheets in `tabs/`, with its rows and controls in `row.css` and `controls.css`) puts six tabs on top beside the stage: 말걸기 / Talk first, 목소리 / Voice, 캐릭터 / Character, 움직임 / Movement, 연결 / Connection, 일반 / General. Each tab is its sticker icon (26 px, or 20 px beside the label in the two-row form) over its label; the selected tab takes the soft accent fill (`--yui-accent-faint`) with Accent ink, and the rest stay neutral.
 
 - **Spec:** [`docs/agent-guide/design/settings-row-switch.md`](docs/agent-guide/design/settings-row-switch.md)
 - **Surface:** `src/features/quick-controls/ui`
