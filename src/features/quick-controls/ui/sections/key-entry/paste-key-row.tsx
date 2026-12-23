@@ -12,7 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Button } from "../../../../../ui/controls/button/button";
+import { Button, type ButtonProps } from "../../../../../ui/controls/button/button";
 import { Row } from "../../../../../ui/controls/row/row";
 import { Icon } from "../../../../../ui/glyph/icon/icon";
 import { t } from "../../../../../ui/i18n";
@@ -59,6 +59,7 @@ export function PasteKeyRow({
   before,
   placeholderKey = "start.paste_placeholder",
   actionKey,
+  actionVariant = "primary",
   checkingKey,
   keyUrl,
   classes,
@@ -81,6 +82,8 @@ export function PasteKeyRow({
   before?: ReactNode;
   placeholderKey?: string;
   actionKey: string;
+  /** Soft once the key works and the next step is elsewhere. */
+  actionVariant?: ButtonProps["variant"];
   /** The checking line's text; absent draws no checking line. */
   checkingKey?: string;
   /** The key page the error line links to; absent draws no link. */
@@ -131,7 +134,7 @@ export function PasteKeyRow({
         />
       </div>
       <Button
-        variant="primary"
+        variant={actionVariant}
         size="sm"
         className={clsx("yui-key-entry__action", classes.action)}
         disabled={busy}

@@ -1,6 +1,6 @@
-/** An open reason's fields, saved as the user types, then its timing, its lean and, on her own, its end. */
+/** A reason's fields, saved as the user types, then its timing and its lean. */
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import {
   MAX_REASON_LABEL,
   MAX_REASON_TEXT,
@@ -12,7 +12,6 @@ import {
 import { Button } from "../../../../../ui/controls/button/button";
 import { Segment } from "../../../../../ui/controls/segment/segment";
 import { t } from "../../../../../ui/i18n";
-import { untilDay } from "./until-day";
 
 const TIMINGS: readonly SpeakingTiming[] = ["now", "break"];
 const READINESSES: readonly SpeakingReadiness[] = ["low", "normal", "high"];
@@ -63,38 +62,18 @@ function Limit({ length, max }: { length: number; max: number }) {
   ) : null;
 }
 
-/** When her reason ends and the way to keep it; a kept one stays until it is deleted. */
-function End({ reason, onKeep }: { reason: SpeakingReason; onKeep(): void }) {
-  const { until, once } = reason;
-  if (!until && !once) return <p className="yui-reason__line">{t("speaking_reasons.kept")}</p>;
-  return (
-    <p className="yui-reason__line">
-      {until
-        ? t("speaking_reasons.until_foot", { day: untilDay(until, Date.now()) })
-        : t("speaking_reasons.once_foot")}{" "}
-      <Button variant="link" onClick={onKeep}>
-        {t("speaking_reasons.keep")}
-      </Button>
-    </p>
-  );
-}
-
 interface ReasonEditorProps {
   reason: SpeakingReason;
-  /** Added just now: the name takes the focus, and the hint says how it turns on. */
-  fresh: boolean;
   onEdit(patch: SpeakingReasonPatch): void;
+  onDone(): void;
 }
 
-export function ReasonEditor({ reason, fresh, onEdit }: ReasonEditorProps) {
+export function ReasonEditor({ reason, onEdit, onDone }: ReasonEditorProps) {
   const name = useRef<HTMLInputElement>(null);
   const id = `yui-reason-${reason.id}`;
   const complete = reason.label.trim() !== "" && reason.applies.trim() !== "";
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the focus lands once, on a row that was just added.
-  useEffect(() => {
-    if (fresh) name.current?.focus();
-  }, []);
+  useLayoutEffect(() => name.current?.focus(), []);
 
   return (
     <div className="yui-reason__editor">
@@ -122,7 +101,7 @@ export function ReasonEditor({ reason, fresh, onEdit }: ReasonEditorProps) {
       />
       {complete ? null : (
         <p className="yui-reason__line" role="status">
-          {t(fresh ? "speaking_reasons.new_hint" : "speaking_reasons.incomplete")}
+          {t("speaking_reasons.new_hint")}
         </p>
       )}
       <TextRow
@@ -157,9 +136,11 @@ export function ReasonEditor({ reason, fresh, onEdit }: ReasonEditorProps) {
           />
         </div>
       </div>
-      {reason.by === "agent" ? (
-        <End reason={reason} onKeep={() => onEdit({ until: null, once: null })} />
-      ) : null}
+      <div>
+        <Button size="sm" onClick={onDone}>
+          {t("speaking_reasons.done")}
+        </Button>
+      </div>
     </div>
   );
 }

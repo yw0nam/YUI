@@ -2,6 +2,7 @@
 
 import { createElement } from "react";
 import { createPageRevision, pageStack } from "../../page-view";
+import { createAgentConnected } from "../../proactive/noticing/agent-connected";
 import { TalkTabView } from "./talk-tab-view";
 import "./talk-tab.css";
 import type { TabContext, TabController } from "../tab-controller";
@@ -26,6 +27,13 @@ export function createTalkTab(ctx: TabContext): TabController {
     threadTurnsSettings: o.threadTurnsSettings,
     threadReactionsSettings: o.threadReactionsSettings,
     threadReactionThresholdsSettings: o.threadReactionThresholdsSettings,
+    noticing: o.noticing && {
+      deps: o.noticing,
+      excludedApps: o.excludedAppsSettings,
+      listOpenApps: o.listOpenApps ?? (async () => []),
+      agent: createAgentConnected(o),
+      openConnection: () => ctx.selectTab("connection"),
+    },
     boundId: o.boundId,
     workflowSettings: o.workflowSettings,
     log: ctx.log,
@@ -34,7 +42,7 @@ export function createTalkTab(ctx: TabContext): TabController {
   return {
     scope: "all",
     view: () =>
-      pageStack(() => createElement(TalkTabView, deps), {
+      pageStack((moved) => createElement(TalkTabView, { ...deps, revision: moved }), {
         revision,
         className: "yui-talk",
       }),

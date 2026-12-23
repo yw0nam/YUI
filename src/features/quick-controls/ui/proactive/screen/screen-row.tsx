@@ -24,18 +24,22 @@ export interface ScreenRowProps {
   settings: SwitchRowStore;
   store: ScreenKnobSettingsStore;
   defaults: ScreenOverrides | undefined;
+  /** What stands in for the row now: its switch is held off and keeps its state. */
+  heldBy?: string;
   log: Logger;
 }
 
-export function ScreenRow({ settings, store, defaults, log }: ScreenRowProps) {
+export function ScreenRow({ settings, store, defaults, heldBy, log }: ScreenRowProps) {
   const enabled = useSyncExternalStore(settings.subscribe, () => settings.get().enabled);
   const overrides = useSyncExternalStore(store.subscribe, store.current);
 
   return (
     <DisclosureRow
       label={t("screen.label")}
+      value={heldBy}
       switch={{
-        checked: enabled,
+        checked: enabled && !heldBy,
+        disabled: Boolean(heldBy),
         onCheckedChange: (next) => {
           settings.setEnabled(next);
           log.info("screen_watch_toggle", { enabled: next });

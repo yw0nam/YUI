@@ -1,6 +1,5 @@
 /** Excluded apps: the active list with remove focus handoff, quick-pick open apps, and manual add. */
 
-import { clsx } from "clsx";
 import { type SyntheticEvent, useEffect, useRef, useState } from "react";
 import { Button } from "../../../../ui/controls/button/button";
 import { Row } from "../../../../ui/controls/row/row";
@@ -27,8 +26,8 @@ export interface ExcludedAppsListProps {
   listOpenApps: () => Promise<readonly string[]>;
   /** Moves when Settings opens; the open-app list is read again. */
   revision: number;
-  /** Playful reactions off: the list dims but stays editable. */
-  dimmed: boolean;
+  /** False where the row that holds the list has its name already. */
+  named?: boolean;
 }
 
 /** The list alone, free of the row that holds it, so another page can show the same list. */
@@ -36,7 +35,7 @@ export function ExcludedAppsList({
   excludedApps,
   listOpenApps,
   revision,
-  dimmed,
+  named = true,
 }: ExcludedAppsListProps) {
   const apps = useSnapshot(excludedApps.get, excludedApps.subscribe);
   const [draft, setDraft] = useState("");
@@ -90,8 +89,8 @@ export function ExcludedAppsList({
   }
 
   return (
-    <div className={clsx("yui-excluded-apps", dimmed && "is-dim")}>
-      <Row label={t("excluded_apps.label")} />
+    <div className="yui-excluded-apps">
+      {named ? <Row label={t("excluded_apps.label")} /> : null}
       {apps.map((app, index) => (
         <Row
           key={app}

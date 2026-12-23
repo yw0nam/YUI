@@ -18,6 +18,8 @@ export interface NoticingSettings {
   provider: DecisionProvider;
   address: Record<DecisionProvider, string>;
   accepted: Record<DecisionProvider, boolean>;
+  /** Remembering was turned on once: Settings shows its switch from then on, in place of the setup. */
+  setUp?: true;
 }
 
 export type NoticingStorage = PersistedStorage<NoticingSettings>;
@@ -63,6 +65,7 @@ function parse(v: unknown): NoticingSettings | null {
     provider: s.provider,
     address: { google: "", alibaba: "" },
     accepted: { google: false, alibaba: false },
+    ...(s.enabled || s.setUp === true ? { setUp: true as const } : {}),
   };
   for (const provider of DECISION_PROVIDERS) {
     if (typeof address[provider] !== "string" || typeof accepted[provider] !== "boolean")
@@ -91,7 +94,7 @@ export function createNoticingSettings(opts: {
       if (typeof enabled !== "boolean") return;
       core.update((current) => {
         if (enabled && !current.accepted[current.provider]) return current;
-        return { ...current, enabled };
+        return { ...current, enabled, ...(enabled ? { setUp: true as const } : {}) };
       });
     },
     setPaused(paused: boolean): void {

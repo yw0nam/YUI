@@ -53,6 +53,17 @@
   white-space: nowrap;
 }
 
+.yui-disclosure-row__value.is-danger {
+  color: var(--yui-danger);
+  font-weight: 600;
+}
+
+/* Beside a held switch the value says why, so it starts under the name rather than being cut. */
+.yui-disclosure-row__switch:has(:disabled) + details .yui-disclosure-row__value {
+  flex-basis: max-content;
+  white-space: normal;
+}
+
 /* The chevron and the switch stand in the middle of a 3rem row, on the name's first line in a taller one. */
 .yui-disclosure-row__head > .yui-chevron {
   width: 1rem;
@@ -88,7 +99,9 @@
   }
 }
 
+/* A last field's own margin stays inside the fill. */
 .yui-disclosure-row__body {
+  display: flow-root;
   padding-left: 0.625rem;
   background: color-mix(in oklab, var(--yui-soft) 40%, var(--yui-group-bg));
 }

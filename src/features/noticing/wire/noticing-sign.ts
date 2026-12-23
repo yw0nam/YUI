@@ -3,11 +3,11 @@
 import type { ActivityClient } from "../../../io/activity/activity-client";
 import type { MenuRows } from "../../../io/bridge/settings-bridge";
 import { createLogger } from "../../../logger";
-import type { SettingsTab } from "../../../settings/panels/settings-tabs";
+import type { SettingsFocus, SettingsTab } from "../../../settings/panels/settings-tabs";
 import type { SettingsStores } from "../../../settings/settings-stores";
 import type { NoticingTellSource } from "../../../ui/chips/noticing-tell";
 import { t } from "../../../ui/i18n";
-import { NOTICING_PAGE } from "../ui/noticing-page";
+import { NOTICING_FOCUS, NOTICING_KEY_FOCUS, NOTICING_PAGE } from "../ui/noticing-page";
 import { type ForgetSpan, forgetText, type SignMenuInput, signMenu } from "../ui/sign-menu";
 import { readTrouble, type Trouble } from "../ui/trouble";
 
@@ -21,7 +21,7 @@ export interface NoticingSignDeps {
   takesOver(): boolean;
   /** The app last in front that is not YUI. */
   frontApp(): string | undefined;
-  openSettings(page: SettingsTab): void;
+  openSettings(page: SettingsTab, focus: SettingsFocus): void;
   /** Opens the macOS Screen Recording pane; absent where there is none. */
   openScreenSettings?: () => void;
   openUrl(url: string): Promise<void>;
@@ -119,7 +119,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
     if (kind === "titles") deps.openScreenSettings?.();
     else if (kind === "used_up" && noticingSettings.get().provider === "alibaba")
       deps.openUrl(ALIBABA_URL).catch((err) => log.warn("open_url_failed", { error: String(err) }));
-    else deps.openSettings(NOTICING_PAGE);
+    else deps.openSettings(NOTICING_PAGE, NOTICING_KEY_FOCUS);
   }
 
   function togglePause(): void {
@@ -174,7 +174,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
         if (id === "pause") togglePause();
         if (id === "app") toggleApp();
         if (id === "fix") fix();
-        if (id === "settings") deps.openSettings(NOTICING_PAGE);
+        if (id === "settings") deps.openSettings(NOTICING_PAGE, NOTICING_FOCUS);
       },
       subscribe,
       anchor: () => anchor,

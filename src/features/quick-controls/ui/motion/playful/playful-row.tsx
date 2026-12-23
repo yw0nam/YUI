@@ -52,7 +52,6 @@ export function PlayfulRow({
         excludedApps={excludedApps}
         listOpenApps={listOpenApps}
         revision={revision}
-        dimmed={!enabled}
       />
     </DisclosureRow>
   );

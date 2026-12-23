@@ -126,7 +126,8 @@ export function wireDispatcherSources(deps: {
         .get()
         .entries.map((cue) => ({ ...cue, idle_min: cue.idle_min * factor }));
     },
-    isEnabled: () => proactiveSettings.get().enabled,
+    // Noticing stands in for the whole row: her own quiet switch decides then.
+    isEnabled: () => proactiveSettings.get().enabled || noticingTakesOver(),
     isNoticingActive: noticingTakesOver,
     onDueCue: () => deps.noticing?.quiet(),
   });

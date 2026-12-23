@@ -6,12 +6,10 @@ import type { DecisionHealth } from "../../../../../settings/noticing/decision-h
 import type { DecisionProvider } from "../../../../../settings/noticing/decision-key-settings";
 import { useNotify } from "../../../../../ui/use-snapshot/use-notify";
 import type { NoticingDeps } from "./noticing-deps";
+import { quotaIsOpen } from "./use-stands-in";
 
-/** What the key row says: `unchecked` until a check is made of the key in use. */
+/** What the row says of the key: `unchecked` until a check is made of the key in use. */
 export type KeyState = "checking" | "unchecked" | DecisionHealth["kind"];
-
-const quotaIsOpen = (health: Readonly<DecisionHealth>): boolean =>
-  health.resetsAt !== undefined && Date.parse(health.resetsAt) <= Date.now();
 
 export function useDecisionConnection({
   settings,
@@ -24,6 +22,8 @@ export function useDecisionConnection({
   const { provider, address, accepted } = settings.get();
   const health = useSyncExternalStore(healthStore.subscribe, healthStore.current);
   const [checking, setChecking] = useState(false);
+  // The typed key is not the saved one, so the last answer says nothing about it.
+  const [edited, setEdited] = useState(false);
   const running = useRef<AbortController | null>(null);
   const checkDecision = createDecisionCheck({ settings, keys, health: healthStore, getFetch });
 
@@ -58,7 +58,10 @@ export function useDecisionConnection({
     accepted: accepted[provider],
     state,
     resetsAt: answered?.resetsAt,
+    edited,
+    editKey: () => setEdited(true),
     pickProvider(next: DecisionProvider): void {
+      setEdited(false);
       forgetAnswer();
       settings.setProvider(next);
     },
@@ -68,6 +71,7 @@ export function useDecisionConnection({
       settings.setAddress(provider, next);
     },
     saveKey(next: string): void {
+      setEdited(false);
       if (next === keys.get()[provider]) return;
       forgetAnswer();
       settings.setKey(provider, next);

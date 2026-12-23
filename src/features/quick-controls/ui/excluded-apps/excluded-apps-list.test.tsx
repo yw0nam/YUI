@@ -21,11 +21,7 @@ afterEach(() => {
 });
 
 function build(
-  opts: {
-    excluded?: string[];
-    listOpenApps?: () => Promise<readonly string[]>;
-    dimmed?: boolean;
-  } = {},
+  opts: { excluded?: string[]; listOpenApps?: () => Promise<readonly string[]> } = {},
 ) {
   const settings = createExcludedAppsSettings();
   for (const app of opts.excluded ?? []) settings.add(app);
@@ -43,12 +39,7 @@ function build(
   roots.push(root);
   act(() =>
     root.render(
-      <ExcludedAppsList
-        excludedApps={excludedApps}
-        listOpenApps={listOpenApps}
-        revision={0}
-        dimmed={opts.dimmed ?? false}
-      />,
+      <ExcludedAppsList excludedApps={excludedApps} listOpenApps={listOpenApps} revision={0} />,
     ),
   );
   return {
@@ -66,22 +57,6 @@ async function settle(): Promise<void> {
 
 const removeButton = (el: HTMLElement, app: string) =>
   within(el).queryByRole("button", { name: `Remove ${app} from excluded apps` });
-
-it("dims the list while kept editable when Playful reactions is off", () => {
-  const { el } = build({ excluded: ["Blender"], dimmed: true });
-
-  const list = el.querySelector<HTMLElement>(".yui-excluded-apps");
-  expect(list?.classList.contains("is-dim")).toBe(true);
-  expect(list?.querySelector(".yui-row__label")?.textContent).toBe("Excluded apps");
-  const input = within(el).queryByRole("textbox", {
-    name: "Excluded app name",
-  }) as HTMLInputElement | null;
-  const remove = removeButton(el, "Blender") as HTMLButtonElement | null;
-  expect(input).not.toBeNull();
-  expect(remove).not.toBeNull();
-  expect(input!.disabled).toBe(false);
-  expect(remove!.disabled).toBe(false);
-});
 
 it("adds an excluded app from the manual input, keeps Add disabled while blank and clears the field after submitting", () => {
   const { el, settings } = build();

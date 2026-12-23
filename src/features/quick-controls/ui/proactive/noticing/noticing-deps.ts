@@ -13,7 +13,7 @@ export interface NoticingDeps {
   health: DecisionHealthSettingsStore;
   /** The edited character's own reasons. */
   reasons: SpeakingReasonsSettingsStore;
-  activity: Pick<ActivityClient, "status" | "deleteSince">;
+  activity: Pick<ActivityClient, "status" | "deleteSince" | "deleteAll">;
   getFetch?: () => Promise<typeof globalThis.fetch | undefined>;
   /** Opens the macOS Screen Recording pane; absent where there is none. */
   openScreenSettings?: () => void;

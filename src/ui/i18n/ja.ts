@@ -849,12 +849,7 @@ const ja: Record<string, string> = {
   "playful.excluded_count": "除外 {n}件",
   "playful.excluded_none": "なし",
   "excluded_apps.label": "除外するアプリ",
-  "excluded_apps.sub":
-    "これらのアプリは覚えず、名前もタイトルも送りません。最前面にある間は、いたずらな反応も止まります。",
-  "excluded_apps.empty":
-    "除外されたアプリはまだありません。静かにしてほしいアプリ（ゲームや録画ツールなど）を追加できます。",
   "excluded_apps.open_label": "開いているアプリから追加",
-  "excluded_apps.open_sub": "現在開いているウィンドウ",
   "excluded_apps.placeholder": "アプリ名（例: Blender）",
   "excluded_apps.input_aria": "除外するアプリ名",
   "excluded_apps.add": "追加",
@@ -1540,71 +1535,63 @@ const ja: Record<string, string> = {
   "things.pointer_open": "開く",
   "things.pointer_later": "あとで",
 
-  // noticing and speaking reasons (Proactive page, agent settings rows)
+  // speaking reasons on the Talk first tab, and the agent settings rows
   "speaking_reasons.label": "話しかける理由",
-  "speaking_reasons.title": "話しかける理由",
-  "speaking_reasons.note": "理由をクリックすると変更できます。",
-  "speaking_reasons.foot":
-    "全体の頻度はこのページの一番上で決めます。ここでは理由ごとに少し控えめ、少し多めにするだけです。",
-  "speaking_reasons.off": "覚える機能がオフなので、これらの理由では話しかけません。",
+  "speaking_reasons.title": "{name}が話しかける理由",
+  "speaking_reasons.count": "{n}件",
+  "speaking_reasons.off": "覚える機能をオンにすると始まります。",
   "speaking_reasons.turn_on": "オンにする",
-  "speaking_reasons.paused": "一時停止中なので、これらの理由では話しかけません。",
-  "speaking_reasons.unchecked": "キーが未確認なので、これらの理由では話しかけません。",
-  "speaking_reasons.check_key": "キーを確認する",
-  "speaking_reasons.by_agent": "キャラクターが書いた理由",
+  "speaking_reasons.paused": "覚える機能は一時停止中です。",
+  "speaking_reasons.unavailable": "今は AI に尋ねられません。",
+  "speaking_reasons.by_agent": "{name}が追加",
   "speaking_reasons.until": "{day}まで",
   "speaking_reasons.today": "今日",
-  "speaking_reasons.until_foot": "{day}を過ぎると自動で消えます。",
   "speaking_reasons.once": "一度だけ",
-  "speaking_reasons.once_foot": "この理由で一度話しかけると自動で消えます。",
   "speaking_reasons.keep": "残しておく",
-  "speaking_reasons.kept": "削除するまで残ります。",
+  "speaking_reasons.edit": "編集",
+  "speaking_reasons.delete": "削除",
+  "speaking_reasons.delete_question": "この理由を削除しますか？",
+  "speaking_reasons.done": "完了",
   "speaking_reasons.name": "名前",
   "speaking_reasons.name_placeholder": "例：レシピを見ているとき",
   "speaking_reasons.applies": "こんなとき",
   "speaking_reasons.applies_placeholder": "例：夕方にレシピのページを開いたとき",
   "speaking_reasons.skips": "こんなときは見送る",
   "speaking_reasons.skips_placeholder": "例：通話中のとき",
-  "speaking_reasons.timing": "話しかけるタイミング",
+  "speaking_reasons.timing": "話しかけるとき",
   "speaking_reasons.timing_now": "すぐ",
-  "speaking_reasons.timing_break": "作業が途切れたとき",
-  "speaking_reasons.readiness": "話しかける度合い",
-  "speaking_reasons.readiness_low": "控えめ",
+  "speaking_reasons.timing_break": "作業がひと息ついたとき",
+  "speaking_reasons.readiness": "話しかける頻度",
+  "speaking_reasons.readiness_low": "少なめ",
   "speaking_reasons.readiness_normal": "ふつう",
   "speaking_reasons.readiness_high": "多め",
   "speaking_reasons.add": "理由を追加",
   "speaking_reasons.new": "新しい理由",
-  "speaking_reasons.new_hint": "名前と「こんなとき」を入力するとオンになります。",
-  "speaking_reasons.incomplete": "名前か「こんなとき」が空の間はオフになります。",
-  "speaking_reasons.delete_aria": "{name}を削除",
-  "speaking_reasons.delete_question": "この理由を削除しますか？",
+  "speaking_reasons.new_hint": "名前と状況を入力するとオンになります",
   "speaking_reasons.limit_text": "{n}文字まで入力できます。",
   "speaking_reasons.limit_rows": "理由は{n}個までです。一つ削除すると追加できます。",
-  "speaks_when_quiet.label": "しばらく静かなとき",
-  "speaks_when_quiet.sub":
-    "声をかける時間になると、話しかけるかを決めます。オフの間は、ウィンドウを覚えている限り声かけをしません。",
+  "speaks_when_quiet.label": "静かなときも確かめる",
+
+  // Remembers and speaks first on the Talk first tab, and the agent settings rows
   "noticing.label": "開いたアプリとウィンドウを覚える",
   "noticing.paused_label": "覚えるのを一時停止",
-  "noticing.title": "気づくこと",
-  "noticing.who_label": "話しかけるかを決める相手",
-  "noticing.google.who_sub":
-    "無料のキーで使えます。1日の無料分を使い切ると、{time}にまた使えるようになります。",
-  "noticing.alibaba.who_sub":
-    "アドレスとキーが必要です。使った分は自分の Alibaba Cloud のプランから引かれます。",
-  "noticing.when":
-    "ウィンドウが変わったとき、知らせが届いたとき、席に戻ったときに、話しかけるかを決めます。そのとき {company} に次のものを送ります。",
-  "noticing.sends_windows":
-    "今のウィンドウ、少し前のウィンドウ、以前の似たウィンドウのアプリ名とタイトル",
-  "noticing.sends_apps":
-    "今のウィンドウ、少し前のウィンドウ、以前の似たウィンドウのアプリ名（今はタイトルなし）",
-  "noticing.sends_threads": "開いているスレッドのタイトル",
-  "noticing.sends_card": "話しかける理由、キャラクターカード、最近自分から話しかけた言葉",
-  "noticing.google.use": "無料のキーで送った内容は、Google が製品の改善に使うことがあります。",
-  "noticing.alibaba.use": "Alibaba Cloud は、この内容を学習に使わないとしています。",
-  "noticing.stays":
-    "覚えたことはこのコンピューターに保存します。ほかのアプリに入力した文字は見ず、ウィンドウのタイトルに出ている文字だけを見ます。",
+  "noticing.title": "覚えておいて先に話しかける",
+  "noticing.state_off": "オフ",
+  "noticing.state_on": "オン",
+  "noticing.state_paused": "停止中",
+  "noticing.off_sub": "キーを確認するとオンにできます",
+  "noticing.on_sub": "覚えています",
+  "noticing.paused_sub": "一時停止中",
+  "noticing.pause": "一時停止",
+  "noticing.resume": "再開",
+  "noticing.keeps": "すでに覚えたことは14日たつと消えます。",
+  "noticing.keeps_go": "今すぐ削除",
+  "noticing.stands_in": "覚える機能が代わりをします",
+  "noticing.who_label": "話しかけるときを決める AI",
+  "noticing.google.who_sub": "無料のキーで使えます",
+  "noticing.alibaba.who_sub": "使った分は自分のプランから引かれます",
   "noticing.address_label": "Alibaba Cloud のアドレス",
-  "noticing.address_sub": "アドレスとキーは同じプランのものが必要です。",
+  "noticing.address_sub": "キーと同じプランのアドレス",
   "noticing.address_error":
     "Alibaba Cloud に表示されたアドレスをそのまま貼り付けてください。https:// で始まり、.maas.aliyuncs.com を含みます。",
   "noticing.google.key_label": "Google のキー",
@@ -1612,53 +1599,62 @@ const ja: Record<string, string> = {
   "noticing.key_where": "キーの入手先",
   "noticing.check": "確認",
   "noticing.check_again": "もう一度確認",
-  "noticing.checking": "キーを確認しています…",
-  "noticing.key_ok": "キーが使えます。覚える機能をオンにできます。",
-  "noticing.key_ok_on": "キーが使えます。",
-  "noticing.key_unchecked":
-    "ここのキーを確認するまでは、先に話しかけません。覚えることは続けます。",
-  "noticing.google.refused":
-    "Google がこのキーを受け付けませんでした。最後までコピーしたか確かめるか、新しいキーを作ってください。",
-  "noticing.google.refused_on":
-    "Google がこのキーを受け付けなくなったため、先に話しかけられません。覚えることは、このコンピューターで続けます。",
-  "noticing.alibaba.refused":
-    "Alibaba Cloud がこのキーを受け付けませんでした。キーが正しいか、アドレスとキーが同じプランのものか確かめてください。",
-  "noticing.alibaba.refused_on":
-    "Alibaba Cloud がこのキーを受け付けないため、先に話しかけられません。覚えることは、このコンピューターで続けます。キーが正しいか、アドレスとキーが同じプランのものか確かめてください。",
+  "noticing.checking": "確認しています…",
+  "noticing.key_ok": "キーが使えます",
   "noticing.key_new": "新しいキーを作る",
-  "noticing.google.used_up": "今日の無料分を使い切りました。{time}にまた使えるようになります。",
-  "noticing.google.used_up_on":
-    "今日の無料分を使い切りました。{time}からまた先に話しかけます。覚えることは、このコンピューターで続けます。",
-  "noticing.alibaba.used_up":
-    "今月の Alibaba Cloud のプランを使い切りました。契約の次の月が始まると、また使えます。",
-  "noticing.alibaba.used_up_on":
-    "今月の Alibaba Cloud のプランを使い切りました。契約の次の月が始まると、また先に話しかけます。覚えることは、このコンピューターで続けます。",
-  "noticing.time_today": "今日の{time}",
-  "noticing.time_tomorrow": "明日の{time}",
   "noticing.key_other": "別のキーを使う",
   "noticing.account_open": "Alibaba Cloud を開く",
-  "noticing.unreachable":
-    "{company} につながりませんでした。インターネット接続を確かめて、キーをもう一度確認してください。",
-  "noticing.unreachable_on":
-    "さっき {company} につながりませんでした。次に何か変わったときに、もう一度試します。覚えることは、このコンピューターで続けます。",
-  "noticing.off_sub": "先にキーを確認すると、オンにできます。",
-  "noticing.ready_sub": "時刻、アプリ名、ウィンドウのタイトルを覚えます。",
-  "noticing.ready_apps_sub": "時刻とアプリ名を覚えます。",
-  "noticing.on_sub": "時刻、アプリ名、ウィンドウのタイトルを覚えています。",
-  "noticing.on_apps_sub": "時刻とアプリ名を覚えています。",
-  "noticing.paused_sub": "一時停止中です。再開するまで、新しいことは覚えません。",
-  "noticing.pause": "一時停止",
-  "noticing.resume": "再開",
-  "noticing.titles_blocked":
-    "今はウィンドウのタイトルが見えません。どのアプリをいつ使ったかを覚えて話しかけることはできますが、どのファイルやページだったかはわかりません。",
-  "noticing.excluded_first": "覚える機能をオンにする前に、先に外しておけます。",
-  "noticing.delete_label": "直近1時間を削除",
-  "noticing.delete_sub": "この60分のアプリとウィンドウのタイトルを忘れます。",
-  "noticing.delete_question": "このコンピューターから直近1時間を削除しますか？",
-  "noticing.delete_sent": "すでに送ったタイトルは取り消せません。",
+  "noticing.turn_on": "覚え始める",
+  "noticing.time_today": "今日の{time}",
+  "noticing.time_tomorrow": "明日の{time}",
+  "noticing.caution": "注意 · {company} に送る情報があります",
+  "noticing.asks_term": "尋ねるとき",
+  "noticing.asks":
+    "ウィンドウが変わったとき、スレッドに知らせが届いたとき、席に戻ったときに、話しかけてよいかを尋ねます。デスクトップにいるキャラクターごとに尋ねます。",
+  "noticing.asks_quiet":
+    "ウィンドウが変わったとき、スレッドに知らせが届いたとき、席に戻ったとき、声をかける時間になったときに、話しかけてよいかを尋ねます。デスクトップにいるキャラクターごとに尋ねます。",
+  "noticing.sends_term": "送るもの",
+  "noticing.sends_time": "今の日付と時刻",
+  "noticing.sends_windows":
+    "今のウィンドウ、少し前のウィンドウ、以前の似たウィンドウのアプリ名とタイトル、見ていた時刻",
+  "noticing.sends_apps":
+    "今のウィンドウと少し前のウィンドウのアプリ名、見ていた時刻（今見ているウィンドウはタイトルなし）",
+  "noticing.sends_threads": "確認待ちのスレッドのタイトル",
+  "noticing.sends_card":
+    "話しかける理由、キャラクターカードとその中のあなたの名前、キャラクターが最近自分から話しかけた言葉",
+  "noticing.not_term": "送らないもの",
+  "noticing.not_sent":
+    "キャラクターから話しかけた言葉のほかは、会話を送りません。除外したアプリは送りません。",
+  "noticing.use_term": "{company} では",
+  "noticing.google.use": "無料のキーで送った内容を、製品の改善に使うことがあります。",
+  "noticing.alibaba.use": "この内容を学習に使わないとしています。",
+  "noticing.stays_term": "このコンピューターには",
+  "noticing.stays":
+    "時刻とアプリ名、ウィンドウのタイトル、席を外していた時間を暗号化して保存し、14日たつと削除します。ほかのアプリに入力した文字は見ず、ウィンドウのタイトルに出ている文字だけを見ます。",
+  "noticing.stays_apps":
+    "時刻とアプリ名、席を外していた時間を暗号化して保存し、14日たつと削除します。ほかのアプリに入力した文字は見ません。",
+  "noticing.agent_term": "エージェントには",
+  "noticing.agent_gets":
+    "覚えたことから見つけた内容が送られます。先に話しかけるときは、そのウィンドウと以前の似たウィンドウのアプリ名とタイトルも送られます。",
+  "noticing.agent_gets_apps":
+    "覚えたことから見つけた内容が送られます。先に話しかけるときは、そのウィンドウのアプリ名も送られます。",
+  "noticing.excluded_note":
+    "覚えず、送りません。最前面にある間は、いたずらな反応も止まります。これまで覚えたことはすぐに隠し、14日たつと削除します。",
+  "noticing.trouble_agent": "エージェントが接続されていません",
+  "noticing.fix_agent": "接続する",
+  "noticing.google.rest_refused": "最後までコピーしたか確かめてください。",
+  "noticing.alibaba.rest_refused": "キーが正しいか、アドレスと同じプランのものか確かめてください。",
+  "noticing.google.rest_used_up": "{time}にまた使えます。",
+  "noticing.alibaba.rest_used_up": "契約の次の月が始まると、また使えます。",
+  "noticing.rest_until":
+    "それまで、気づいたことでは話しかけません。あいさつとメッセージの知らせはいつもどおりで、覚えることもこのコンピューターで続けます。",
+  "noticing.rest_unreachable":
+    "次に何か変わったときに、もう一度尋ねます。覚えることは、このコンピューターで続けます。",
+  "noticing.rest_titles":
+    "アプリ名だけで覚えて話しかけます。どのファイルやページだったかはわかりません。",
+  "noticing.rest_agent": "今は話しかけられません。覚えることは、このコンピューターで続けます。",
   "noticing.delete_go": "削除",
-  "noticing.delete_done": "直近1時間を削除しました。",
-  "noticing.delete_failed": "すべては削除できませんでした。もう一度試してください。",
+  "noticing.forget_retry": "もう一度試す",
 
   // noticing question in the speech bubble
   "noticing.ask": "開いたウィンドウを覚えましょうか？",

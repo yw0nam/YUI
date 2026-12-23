@@ -3,7 +3,7 @@
 import { getLocale, t } from "../../../../../ui/i18n";
 
 /** The hour, with its minutes only when it is not a full one. */
-export function clockTime(ms: number): string {
+function clockTime(ms: number): string {
   const at = new Date(ms);
   return at.toLocaleTimeString(getLocale(), {
     hour: "numeric",
