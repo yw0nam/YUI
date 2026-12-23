@@ -31,26 +31,6 @@
   white-space: nowrap;
 }
 
-.yui-local-access__revoke:disabled,
-.yui-local-access__revoke-all:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.yui-local-access__revoke:disabled:hover {
-  background: transparent;
-  border-color: var(--yui-danger-soft);
-  color: var(--yui-danger);
-}
-
-.yui-local-access__revoke-all:disabled:hover {
-  color: var(--yui-text-dim);
-}
-
-.yui-local-access__revoke-all:disabled:active {
-  transform: none;
-}
-
 .yui-local-access__title:focus {
   outline: none;
 }

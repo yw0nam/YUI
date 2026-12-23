@@ -15,6 +15,7 @@ import type {
   LocalAccessSnapshot,
 } from "../../../../contract";
 import type { SnapshotFeed } from "../../../../io/snapshot-feed/snapshot-feed";
+import { Button } from "../../../../ui/controls/button/button";
 import { t } from "../../../../ui/i18n";
 import "../../../../ui/controls/check-line/check-line.css";
 import "./local-access-section.css";
@@ -166,15 +167,14 @@ export function LocalAccessSection({ client, presetName }: LocalAccessSectionPro
         <h2 ref={headingRef} className="yui-sec__title yui-local-access__title" tabIndex={-1}>
           {t("local_access.perms.title")}
         </h2>
-        <button
-          type="button"
-          className="yui-reset yui-local-access__revoke-all"
+        <Button
+          variant="link"
           hidden={rows.length < 2}
           disabled={busyAll}
           onClick={() => void handleTakeBackAll()}
         >
           {t("local_access.perms.take_back_all")}
-        </button>
+        </Button>
       </div>
       <p className="yui-sec__note">{t("local_access.perms.note")}</p>
       {error && (
@@ -227,19 +227,20 @@ export function LocalAccessSection({ client, presetName }: LocalAccessSectionPro
                     )}
                   </span>
                 </div>
-                <button
+                <Button
                   ref={(node) => {
                     if (node) revokeButtonsRef.current.set(item.id, node);
                     else revokeButtonsRef.current.delete(item.id);
                   }}
-                  type="button"
-                  className="yui-pill yui-pill--go yui-local-access__revoke"
+                  variant="danger"
+                  size="sm"
+                  className="yui-local-access__revoke"
                   aria-label={t("local_access.perms.take_back_aria", { name: ariaName, preset })}
                   disabled={busyAll || busyIds.has(item.id)}
                   onClick={() => void handleTakeBack(item.id)}
                 >
                   {t("local_access.perms.take_back")}
-                </button>
+                </Button>
               </div>
             );
           })
