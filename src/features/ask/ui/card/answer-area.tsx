@@ -1,4 +1,4 @@
-/** One question's answer area: toggling numbered choices, a growing field with its Enter hint under it, and an optional Send row. */
+/** One question's answer area: toggling numbered choices, a growing field, and an optional Send row. */
 
 import "../../../../ui/controls/answer-area/answer-area.css";
 import clsx from "clsx";
@@ -181,28 +181,22 @@ export function AnswerArea({
         ))}
       </div>
       {question.text && (
-        <>
-          <textarea
-            ref={field}
-            rows={1}
-            placeholder={question.placeholder ?? ""}
-            aria-label={t("ask.reply_aria")}
-            aria-describedby={`${id}-hint`}
-            onInput={(e) => {
-              setTyped(e.currentTarget.value.trim() !== "");
-              grow();
-            }}
-            onKeyDown={(e) => {
-              const native = e.nativeEvent;
-              if (e.key !== "Enter" || e.shiftKey || isImeComposing(native)) return;
-              e.preventDefault();
-              submit();
-            }}
-          />
-          <small id={`${id}-hint`} className="yui-answer__hint">
-            {t("ask.send_hint")}
-          </small>
-        </>
+        <textarea
+          ref={field}
+          rows={1}
+          placeholder={question.placeholder ?? ""}
+          aria-label={t("ask.reply_aria")}
+          onInput={(e) => {
+            setTyped(e.currentTarget.value.trim() !== "");
+            grow();
+          }}
+          onKeyDown={(e) => {
+            const native = e.nativeEvent;
+            if (e.key !== "Enter" || e.shiftKey || isImeComposing(native)) return;
+            e.preventDefault();
+            submit();
+          }}
+        />
       )}
       {!hideSend && (
         <div className="yui-ask-card__actions">

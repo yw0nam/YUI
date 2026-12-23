@@ -19,12 +19,9 @@ export function Countdown({ expiresAt }: CountdownProps) {
   if (s === undefined) return null;
   const low = s < LOW_S;
   return (
-    <>
-      <span aria-hidden="true">·</span>
-      <span className={clsx("yui-ask-window__time", low && "is-low")} role="timer">
-        {low && <Icon name="warn" size={18} />}
-        {t("ask.time_left", { time: formatMmss(s) })}
-      </span>
-    </>
+    <span className={clsx("yui-ask-window__time", low && "is-low")} role="timer">
+      {low && <Icon name="warn" size={18} />}
+      {t("ask.time_left", { time: formatMmss(s) })}
+    </span>
   );
 }

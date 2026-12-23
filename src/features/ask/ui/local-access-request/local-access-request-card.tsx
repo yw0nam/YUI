@@ -182,7 +182,7 @@ export function LocalAccessRequestCard({
           closeWarning();
         }}
       >
-        <RiskLine text={t("local_access.allow_all.risk", { name })} />
+        <p className="yui-ask-card__risk">{t("local_access.allow_all.risk", { name })}</p>
         <p className="yui-allow-all-warn__scope">{t("local_access.allow_all.scope")}</p>
         {alsoRuns && alsoRuns.length > 0 && (
           <div className="yui-allow-all-warn__pending">
@@ -254,7 +254,7 @@ export function LocalAccessRequestCard({
           defaultValue=""
           placeholder={t("settings_request.note_placeholder")}
           aria-label={t("settings_request.note_aria", { name })}
-          aria-describedby={hintId}
+          aria-describedby={isExec ? hintId : undefined}
           onInput={(e) => {
             const el = e.currentTarget;
             const cut = [...el.value].slice(0, NOTE_MAX).join("");
@@ -268,11 +268,11 @@ export function LocalAccessRequestCard({
             emit("deny");
           }}
         />
-        <small id={hintId} className="yui-settings-card__hint">
-          {isExec
-            ? t("local_access.ask.note_hint_exec")
-            : t("settings_request.enter_hint", { action: deny })}
-        </small>
+        {isExec && (
+          <small id={hintId} className="yui-settings-card__hint">
+            {t("local_access.ask.note_hint_exec")}
+          </small>
+        )}
       </div>
       <div className="yui-ask-card__actions">
         <Button disabled={pending} onClick={() => emit("deny")}>

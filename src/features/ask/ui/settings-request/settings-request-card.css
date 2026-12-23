@@ -111,10 +111,6 @@
   font-size: var(--yui-fs-sub);
 }
 
-.yui-settings-card__note:not(:focus-within) .yui-settings-card__hint {
-  display: none;
-}
-
 .yui-settings-card input:focus-visible {
   outline: 2px solid var(--yui-accent);
 }
