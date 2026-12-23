@@ -591,7 +591,7 @@ describe("composer — cloud-family styling", () => {
   it("styles .yui-input as a 20px cloud-plate composer with a 1.5px cloud-line border and accent focus ring", () => {
     const css = read("surfaces.css");
     const block = extractBlock(css, ".yui-input");
-    expect(block).toMatch(/border-radius:\s*var\(--yui-radius-composer\)/);
+    expect(block).toMatch(/border-radius:\s*var\(--yui-radius-group\)/);
     expect(block).toMatch(/background:\s*var\(--yui-cloud-plate\)/);
     expect(block).toMatch(/border:\s*1\.5px solid var\(--yui-cloud-line\)/);
 
