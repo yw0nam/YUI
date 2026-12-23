@@ -12,7 +12,3 @@
   font-size: var(--yui-fs-sub);
 }
 
-.yui-key-entry__action:disabled {
-  opacity: 0.5;
-  cursor: default;
-}

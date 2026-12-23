@@ -1,6 +1,7 @@
 /** The connected state's Next group: give her a voice, learn the controls, and, where no agent is connected, connect one. */
 
 import type { GuideKey } from "../../../../../contract";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
 import { SectionHead } from "../../sections/section-head/section-head";
@@ -18,9 +19,9 @@ function NextRow({
 }) {
   return (
     <Row label={label} sub={sub}>
-      <button className="yui-link-btn yui-help-btn" type="button" onClick={onClick}>
+      <Button variant="soft" size="sm" onClick={onClick}>
         {action}
-      </button>
+      </Button>
     </Row>
   );
 }

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { within } from "@testing-library/dom";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { AvatarOption } from "../../../../config/validators/avatar/types";
@@ -591,7 +592,7 @@ describe("createQuickControls — message-window row", () => {
     );
     expect(sw.disabled).toBe(true);
 
-    const link = row.querySelector<HTMLButtonElement>(".yui-page-link")!;
+    const link = row.querySelector<HTMLButtonElement>(".yui-btn")!;
     act(() => link.click());
     expect(qc.selectedTab()).toBe("together");
     qc.dispose();
@@ -611,7 +612,7 @@ describe("createQuickControls — message-window row", () => {
       .closest<HTMLElement>(".yui-row")!;
     const sub = () => row.querySelector(".yui-row__sub")!.textContent;
     expect(sub()).toBe("Speech and typing live in a window you can drag anywhere");
-    expect(row.querySelector(".yui-link-btn")).toBeNull();
+    expect(within(row).queryByRole("button")).toBeNull();
 
     unified.set(true);
     expect(sub()).toBe("Off while the unified chat window shows Together › Unified chat");

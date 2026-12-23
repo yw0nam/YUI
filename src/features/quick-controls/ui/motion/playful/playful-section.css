@@ -18,8 +18,7 @@
   color: var(--yui-text-mute);
 }
 
-.yui-excluded-apps .yui-pill:disabled {
-  opacity: 0.45;
+.yui-excluded-apps__chip:disabled {
   cursor: default;
 }
 
@@ -33,6 +32,15 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
+  padding: 0.28rem 0.7rem;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .yui-excluded-apps__chip svg {

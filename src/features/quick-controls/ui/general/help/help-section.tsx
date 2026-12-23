@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import type { GuideKey } from "../../../../../contract";
 import { GUIDES } from "../../../../../io/guide/guides";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
 import { SectionHead } from "../../sections/section-head/section-head";
@@ -20,14 +21,14 @@ export function HelpSection({
       <div className="yui-group">
         {GUIDES.map((guide) => (
           <Row key={guide} label={t(`help.${guide}.label`)} sub={t(`help.${guide}.sub`)}>
-            <button
-              className="yui-link-btn yui-help-btn"
-              type="button"
+            <Button
+              variant="soft"
+              size="sm"
               data-guide={guide}
               onClick={() => onGuide(guide, t(`help.${guide}.request`))}
             >
               {t("help.ask")}
-            </button>
+            </Button>
           </Row>
         ))}
         {children}

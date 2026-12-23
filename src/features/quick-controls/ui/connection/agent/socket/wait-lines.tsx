@@ -1,6 +1,7 @@
 /** The lines under a socket agent's key row: waiting, slow with its actions, or the refused key. */
 
 import type { AgentPreset } from "../../../../../../settings/backend/chat-provider-presets";
+import { Button } from "../../../../../../ui/controls/button/button";
 import { useCopyText } from "../../../../../../ui/copy-text/copy-text";
 import { t } from "../../../../../../ui/i18n";
 import { AgentError } from "../agent-error";
@@ -11,9 +12,9 @@ type Line = NonNullable<ReturnType<SocketWait["line"]>>;
 
 function ActionButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button className="yui-link-btn yui-help-btn" type="button" onClick={onClick}>
+    <Button variant="link" onClick={onClick}>
       {label}
-    </button>
+    </Button>
   );
 }
 
