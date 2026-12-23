@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import type { AskQuestion, QuestionAnswer } from "../../../../contract";
+import { Button } from "../../../../ui/controls/button/button";
 import { Glyph } from "../../../../ui/glyph/glyph";
 import { CHECK_PATHS, GLYPH_ATTRS } from "../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../ui/i18n";
@@ -201,14 +202,14 @@ export function AnswerArea({
             />
           )}
           {!hideSend && (
-            <button
-              type="button"
-              className={clsx("yui-answer__send", danger && "is-danger")}
+            <Button
+              variant={danger ? "danger" : "primary"}
+              className="yui-answer__send"
               disabled={!ready}
               onClick={submit}
             >
               {label}
-            </button>
+            </Button>
           )}
         </div>
       )}

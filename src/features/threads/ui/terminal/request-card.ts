@@ -6,6 +6,7 @@
 
 import { prefersReducedMotion } from "../../../../ambient/liveliness/tier1";
 import "../../../../ui/controls/answer-area/answer-area.css";
+import "../../../../ui/controls/button/button.css";
 import "./request-card.css";
 import type { AccessRequest, Terminal } from "../../../../contract";
 import { createLogger } from "../../../../logger";
@@ -150,10 +151,13 @@ export function createRequestCard(deps: {
     spacer.className = "yui-terminal-request__spacer";
     const deny = document.createElement("button");
     deny.type = "button";
+    deny.className = "yui-btn";
+    deny.dataset.variant = "soft";
     deny.textContent = t("terminal.deny");
     const allow = document.createElement("button");
     allow.type = "button";
-    allow.className = "yui-answer__send";
+    allow.className = "yui-btn";
+    allow.dataset.variant = "outline";
     allow.textContent = t("terminal.allow");
     for (const [button, yes] of [
       [deny, false],

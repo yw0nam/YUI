@@ -15,6 +15,7 @@ import { flushSync } from "react-dom";
 import type { LocalAccessDecision, LocalAccessRequestFrame } from "../../../../contract";
 import { oneLine } from "../../../../io/chat/one-line";
 import { NOTE_MAX } from "../../../../io/chat/tools/run/settings-request-frame";
+import { Button } from "../../../../ui/controls/button/button";
 import { t } from "../../../../ui/i18n";
 import { isImeComposing } from "../../../../ui/ime/is-ime-composing";
 import { whyLine } from "../settings-request/change-lines";
@@ -197,23 +198,12 @@ export function LocalAccessRequestCard({
           </div>
         )}
         <div className="yui-allow-all-warn__actions">
-          <button
-            ref={cancelBtn}
-            type="button"
-            className="yui-settings-card__button"
-            disabled={pending}
-            onClick={closeWarning}
-          >
+          <Button ref={cancelBtn} disabled={pending} onClick={closeWarning}>
             {t("local_access.allow_all.cancel")}
-          </button>
-          <button
-            type="button"
-            className="yui-settings-card__button yui-local-card__danger"
-            disabled={pending}
-            onClick={() => emit("allow_all")}
-          >
+          </Button>
+          <Button variant="danger" disabled={pending} onClick={() => emit("allow_all")}>
             {t("local_access.allow_all.confirm")}
-          </button>
+          </Button>
         </div>
       </section>
     );
@@ -290,8 +280,8 @@ export function LocalAccessRequestCard({
         </small>
       </div>
       <div className="yui-settings-card__actions">
-        <button
-          type="button"
+        <Button
+          variant="link"
           className="yui-settings-card__link"
           hidden={noteOpen}
           disabled={pending}
@@ -301,48 +291,36 @@ export function LocalAccessRequestCard({
           }}
         >
           {t("settings_request.add_note")}
-        </button>
-        <button
-          type="button"
-          className="yui-settings-card__button"
-          disabled={pending}
-          onClick={() => emit("deny")}
-        >
+        </Button>
+        <Button disabled={pending} onClick={() => emit("deny")}>
           {deny}
-        </button>
-        <button
-          type="button"
-          className="yui-settings-card__button yui-settings-card__allow"
+        </Button>
+        <Button
+          variant="outline"
+          className="yui-settings-card__allow"
           disabled={pending}
           onClick={() => emit(isExec ? "once" : "allow")}
         >
           {isExec ? t("local_access.ask.run_once") : allow}
-        </button>
+        </Button>
         {isExec && (
           <>
-            <button
-              type="button"
-              className="yui-settings-card__button"
+            <Button
+              variant="outline"
               data-role="allow-session"
               aria-describedby={scopeNoteId}
               disabled={pending}
               onClick={() => emit("allow")}
             >
               {t("local_access.ask.allow_session")}
-            </button>
+            </Button>
             <p id={scopeNoteId} className="yui-local-card__scope-note">
               {t("local_access.ask.allow_session_note")}
             </p>
             <div className="yui-local-card__allow-all-row">
-              <button
-                ref={allowAllOpen}
-                type="button"
-                className="yui-local-card__allow-all-link"
-                disabled={pending}
-                onClick={openWarning}
-              >
+              <Button ref={allowAllOpen} variant="link" disabled={pending} onClick={openWarning}>
                 {t("local_access.ask.allow_all_open")}
-              </button>
+              </Button>
             </div>
           </>
         )}

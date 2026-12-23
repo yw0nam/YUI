@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent } from "@testing-library/react";
+import { act, fireEvent, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Logger } from "../../logger";
 import { setLocale } from "../i18n";
@@ -81,7 +81,9 @@ it("Copy error copies the error and reads Copied", async () => {
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
   const el = scene();
   roots.push(mountReactRoot(el, <Boom />, { name: "z", title: "root_fallback.settings_title" }));
-  const copy = el.querySelector<HTMLButtonElement>(".yui-root-fallback__copy")!;
+  const copy = within(el).getByRole<HTMLButtonElement>("button", { name: "Copy error" });
+  const reload = within(el).getByRole<HTMLButtonElement>("button", { name: "Reload window" });
+  expect([reload.dataset.variant, copy.dataset.variant]).toEqual(["soft", "link"]);
 
   await act(async () => {
     fireEvent.click(copy);

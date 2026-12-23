@@ -284,11 +284,6 @@
   gap: 14px;
 }
 
-.yui-plugin-card__links .yui-settings-card__link {
-  margin-right: 0;
-  color: var(--yui-accent-ink);
-}
-
 /* The host's work, its result, the turn's stop or the expiry: one line under the title. */
 .yui-plugin-card__result {
   display: inline-flex;
