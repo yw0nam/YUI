@@ -1,12 +1,52 @@
-/** Stub. */
+/** A settings row that opens its fields under it: its name, its value, a chevron, and optionally its switch. */
+
+import { clsx } from "clsx";
 import type { DisclosureProps } from "../disclosure";
-import type { SwitchProps } from "../switch";
+import { Chevron } from "../disclosure/chevron";
+import { Switch, type SwitchProps } from "../switch";
+import "../row/row.css";
+import "./disclosure-row.css";
 
 export interface DisclosureRowProps extends DisclosureProps {
+  /** What is set now, on one line; a long one ends in an ellipsis. */
   value?: string;
+  /** The row's own on/off, named by `label`. */
   switch?: Omit<SwitchProps, "label">;
 }
 
-export function DisclosureRow(_props: DisclosureRowProps) {
-  return null;
+export function DisclosureRow({
+  label,
+  value,
+  switch: rowSwitch,
+  className,
+  ref,
+  children,
+}: DisclosureRowProps) {
+  return (
+    <div className={clsx("yui-disclosure-row", className)}>
+      {/* First, so Tab reaches it before the open fields; a summary holds no control. */}
+      {rowSwitch ? (
+        <div className="yui-disclosure-row__switch">
+          <Switch {...rowSwitch} label={label} />
+        </div>
+      ) : null}
+      <details ref={ref}>
+        <summary className="yui-disclosure-row__head">
+          <span className="yui-disclosure-row__text">
+            <span className="yui-row__label">{label}</span>
+            {value ? (
+              <>
+                {" "}
+                <span className="yui-disclosure-row__value" title={value}>
+                  {value}
+                </span>
+              </>
+            ) : null}
+          </span>
+          <Chevron />
+        </summary>
+        <div className="yui-disclosure-row__body">{children}</div>
+      </details>
+    </div>
+  );
 }

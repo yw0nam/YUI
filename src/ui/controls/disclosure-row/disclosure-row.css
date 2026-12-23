@@ -1,0 +1,111 @@
+/* ── Disclosure row — the whole row opens its fields; the switch lies over its right end ── */
+.yui-disclosure-row {
+  position: relative;
+}
+
+.yui-disclosure-row__head {
+  display: flex;
+  box-sizing: border-box;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.625rem 0.875rem;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.yui-disclosure-row__head::-webkit-details-marker {
+  display: none;
+}
+
+/* The name wraps in full; the value stands at the line's end, or starts under the name when less than 8em is left. */
+.yui-disclosure-row__text {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.125rem 0.75rem;
+  min-width: 0;
+  min-height: 1.75rem;
+  font-size: var(--yui-fs-body);
+  line-height: 1.35;
+}
+
+.yui-disclosure-row__text > .yui-row__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.yui-disclosure-row__text:lang(ko) {
+  word-break: keep-all;
+}
+
+.yui-disclosure-row__value {
+  flex: 1 1 8em;
+  min-width: 0;
+  max-width: max-content;
+  overflow: hidden;
+  color: var(--yui-text-dim);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The chevron and the switch stand in the middle of a 3rem row, on the name's first line in a taller one. */
+.yui-disclosure-row__head > .yui-chevron {
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.375rem;
+  color: var(--yui-text-mute);
+}
+
+/* A press beside the track turns nothing and opens nothing. */
+.yui-disclosure-row__switch {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  height: 3rem;
+  padding: 0 0.875rem 0 0.625rem;
+}
+
+.yui-disclosure-row__switch + details > .yui-disclosure-row__head {
+  padding-right: 3.75rem;
+}
+
+.yui-disclosure-row__head:focus-visible {
+  border-radius: var(--yui-radius-control);
+  outline: 2px solid var(--yui-accent);
+  outline-offset: -3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-disclosure-row__head:hover {
+    background: var(--yui-hover);
+  }
+}
+
+.yui-disclosure-row__body {
+  padding-left: 0.625rem;
+  background: color-mix(in oklab, var(--yui-soft) 40%, var(--yui-group-bg));
+}
+
+.yui-disclosure-row__body,
+.yui-disclosure-row__body > * + * {
+  border-top: 1px solid var(--yui-edge);
+}
+
+/* At a group's ends the row's fills follow the group's corners. */
+.yui-group > .yui-disclosure-row:first-child > details > .yui-disclosure-row__head {
+  border-top-left-radius: var(--yui-radius-group);
+  border-top-right-radius: var(--yui-radius-group);
+}
+
+.yui-group > .yui-disclosure-row:last-child > details:not([open]) > .yui-disclosure-row__head,
+.yui-group > .yui-disclosure-row:last-child > details > .yui-disclosure-row__body {
+  border-bottom-left-radius: var(--yui-radius-group);
+  border-bottom-right-radius: var(--yui-radius-group);
+}

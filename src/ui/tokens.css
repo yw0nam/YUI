@@ -49,6 +49,9 @@
   --yui-danger-faint: oklch(0.488 0.154 33 / 0.14);
   --yui-ok: oklch(0.496 0.09 167);
   --yui-ok-soft: oklch(0.496 0.09 167 / 0.4);
+  /* The caution row's fill and its edge; the edge holds 3:1 on panel-bg and group-bg */
+  --yui-caution: oklch(0.945 0.066 88);
+  --yui-caution-edge: oklch(0.66 0.13 72);
   /* The heart-count icon's palette: rose, ice and dark, with its glow and gloss */
   --yui-heart-rose: oklch(0.66 0.18 10);
   --yui-heart-rose-hi: oklch(0.86 0.08 14);
@@ -223,6 +226,8 @@
   --yui-danger-faint: oklch(0.828 0.098 36 / 0.14);
   --yui-ok: oklch(0.846 0.091 169);
   --yui-ok-soft: oklch(0.846 0.091 169 / 0.4);
+  --yui-caution: oklch(0.385 0.055 80);
+  --yui-caution-edge: oklch(0.7 0.11 80);
   --yui-heart-rose: oklch(0.72 0.16 10);
   --yui-heart-rose-hi: oklch(0.88 0.07 14);
   --yui-heart-rose-deep: oklch(0.56 0.16 10);
