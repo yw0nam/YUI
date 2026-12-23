@@ -38,7 +38,7 @@ export function wireNextBlock(deps: {
     deps.voice.onUtteranceEnd((identity, ended) => {
       if (ended !== "complete" || identity.event_name !== "focus.break_ended") return;
       if (!block || isBusy()) return;
-      const { choice, goal, plannedMinutes } = block;
+      const { choice, plannedMinutes } = block;
       question = identity;
       surfaces.showSpeechActions(
         [
@@ -46,7 +46,7 @@ export function wireNextBlock(deps: {
             label: t("focus.another", { n: plannedMinutes }),
             // The start itself takes the buttons away, as one from the Character menu does.
             onClick: () => {
-              deps.restSettings.start(choice, { goal });
+              deps.restSettings.start(choice);
               deps.log.info("rest_set", { choice, via: "next_block" });
             },
           },

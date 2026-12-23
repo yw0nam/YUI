@@ -101,13 +101,6 @@
   animation: yui-push-to-talk-pulse 1.4s ease-in-out infinite;
 }
 
-.yui-push-to-talk__trigger-warn {
-  flex: none;
-  width: 0.95rem;
-  height: 0.95rem;
-  color: var(--yui-danger);
-}
-
 @keyframes yui-push-to-talk-pulse {
   0%,
   100% {
@@ -200,13 +193,6 @@
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
-}
-
-.yui-push-to-talk__status-icon {
-  flex: none;
-  width: 0.9rem;
-  height: 0.9rem;
-  margin-top: 0.14rem;
 }
 
 .yui-push-to-talk__hint {

@@ -496,5 +496,24 @@
     ],
     "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/2747"
+  },
+  {
+    "id": "sticker-icons",
+    "concept": "an icon drawn as inline svg",
+    "owner": "src/ui/glyph/icon/icon-markup.ts:iconMarkup",
+    "patterns": [
+      {
+        "regex": "<svg(?=\\s)",
+        "paths": ["src/**/*.ts", "src/**/*.tsx"],
+        "exclude": [
+          "src/ui/glyph/**",
+          "src/features/relation-shift/ui/staging/staging-primitives.ts",
+          "src/**/*.test.ts",
+          "src/**/*.test.tsx"
+        ]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2503"
   }
 ]

@@ -39,13 +39,6 @@
     visibility 0s;
 }
 
-.yui-drop-cue svg {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  color: var(--yui-accent-ink);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .yui-drop-cue,
   .yui-drop-cue.is-active {

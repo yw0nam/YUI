@@ -112,7 +112,7 @@ describe("StoreSwitchRow — the TTS row", () => {
     const { el } = build({ ttsSettings: createFlagSettings(true) });
     const row = el.querySelector(".yui-tts-switch")?.closest(".yui-row");
 
-    expect(row?.querySelector(".yui-row__label svg")).not.toBeNull();
+    expect(row?.querySelector('.yui-row__label [data-icon="voice"]')).not.toBeNull();
   });
 
   it("renders no TTS row and no empty group without a TTS store", () => {

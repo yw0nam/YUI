@@ -10,28 +10,17 @@ import {
 import { Button } from "../../../../../ui/controls/button/button";
 import { Row } from "../../../../../ui/controls/row/row";
 import { Glyph } from "../../../../../ui/glyph/glyph";
-import { BOLD_ICON_ATTRS, CROSS_PATHS } from "../../../../../ui/glyph/glyph-markup";
+import {
+  BOLD_ICON_ATTRS,
+  CHECK_PATHS,
+  CROSS_PATHS,
+  FILL_ICON_ATTRS,
+  PLAY_PATHS,
+} from "../../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../../ui/i18n";
 import { useSnapshot } from "../../../../../ui/use-snapshot/use-snapshot";
 import "./workflow-list.css";
 import { PLUS_GLYPH } from "../../glyphs";
-
-const PlayGlyph = () => (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor" />
-  </svg>
-);
-const CheckGlyph = () => (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path
-      d="M5 13l4 4L19 7"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
 
 type Flash = "ok" | "err";
 
@@ -151,11 +140,11 @@ export function WorkflowList({
                 onClick={() => fire(entry)}
               >
                 {flash[entry.id] === "ok" ? (
-                  <CheckGlyph />
+                  <Glyph attrs={BOLD_ICON_ATTRS} paths={CHECK_PATHS} />
                 ) : flash[entry.id] === "err" ? (
                   <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
                 ) : (
-                  <PlayGlyph />
+                  <Glyph attrs={FILL_ICON_ATTRS} paths={PLAY_PATHS} />
                 )}
               </Button>
               <Button

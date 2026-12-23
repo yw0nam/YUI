@@ -6,9 +6,12 @@ import type { AskAnswer, QuestionAnswer } from "../../../../contract";
 import type { AskFrame } from "../../../../io/chat/websocket/websocket-frames";
 import { Button } from "../../../../ui/controls/button/button";
 import { Glyph } from "../../../../ui/glyph/glyph";
-import { BOLD_ICON_ATTRS } from "../../../../ui/glyph/glyph-markup";
+import {
+  BOLD_ICON_ATTRS,
+  CHEVRON_LEFT_PATHS,
+  CHEVRON_PATHS,
+} from "../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../ui/i18n";
-import { ASK_ARROW_PATHS } from "../ask-glyphs";
 import { AnswerArea, type AnswerAreaHandle } from "./answer-area";
 import { AskPrompt } from "./ask-prompt";
 
@@ -217,7 +220,10 @@ export function AskCard({ frame, promptId, onAnswer, handle }: AskCardProps) {
             aria-label={t(dir === "prev" ? "ask.question_prev" : "ask.question_next")}
             onClick={() => stepQuestion(dir === "prev" ? -1 : 1)}
           >
-            <Glyph attrs={BOLD_ICON_ATTRS} paths={ASK_ARROW_PATHS[dir]} />
+            <Glyph
+              attrs={BOLD_ICON_ATTRS}
+              paths={dir === "prev" ? CHEVRON_LEFT_PATHS : CHEVRON_PATHS}
+            />
           </Button>
         ))}
       </div>

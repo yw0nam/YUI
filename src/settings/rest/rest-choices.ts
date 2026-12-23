@@ -20,8 +20,6 @@ export interface RestState {
   choice?: RestChoice;
   startedAt?: number;
   endsAt?: number;
-  /** What the user works on in a Focus. */
-  goal?: string;
 }
 
 export const isFocusChoice = (choice: RestChoice): choice is FocusChoice =>

@@ -195,6 +195,9 @@ describe("createConnectionPage — the socket path", () => {
     s.click("Connect");
 
     expect(s.text(".yui-check__err-text")).toEqual(["Paste a key first."]);
+    expect(s.el.querySelector('.yui-check__err [data-icon="warn"]')?.getAttribute("width")).toBe(
+      "18",
+    );
     expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "", chat_base_url: "" });
     expect(s.chatKeySettings.get().apiKey).toBe("");
   });
@@ -320,6 +323,9 @@ describe("createConnectionPage — the socket path", () => {
 
     expect(s.text(".yui-check__err-text")).toEqual([REFUSED]);
     expect(s.text(".yui-check__err-help")).toEqual([PRINT_AGAIN]);
+    expect(s.el.querySelector('.yui-check__err [data-icon="warn"]')?.getAttribute("width")).toBe(
+      "18",
+    );
     expect(s.shown(".yui-check__err button")).toEqual([]);
   });
 

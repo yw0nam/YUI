@@ -4,8 +4,11 @@ import { type ChangeEvent, type ClipboardEvent, useRef, useSyncExternalStore } f
 import type { AttachedThread, DroppedItem } from "../../contract";
 import { Glyph } from "../glyph/glyph";
 import { BOLD_ICON_ATTRS, LINE_ATTRS, SMALL_CROSS_PATHS } from "../glyph/glyph-markup";
+import { Icon } from "../glyph/icon/icon";
+import type { IconName } from "../glyph/icon/icon-art";
 import { type Locale, t } from "../i18n";
 import type { DrawStore } from "../react-root/draw-store";
+import { ATTACH_PATHS } from "./attach-icon";
 import { POP_ICON_PATHS } from "./pop-icon";
 import { SendButton } from "./send-button";
 
@@ -37,7 +40,7 @@ interface TextInputViewProps {
   /** The pop-out button between the field and send. */
   pop: boolean;
   /** The button before Attach that opens the window's list beside the input. */
-  leading: { labelKey: string; paths: string } | null;
+  leading: { labelKey: string; icon: IconName } | null;
   onPaste(e: globalThis.ClipboardEvent): void;
   onFiles(files: FileList): void;
   onRemoveAttachment(id: number): void;
@@ -141,7 +144,7 @@ export function TextInputView({
             aria-label={t(leading.labelKey)}
             title={t(leading.labelKey)}
           >
-            <Glyph attrs={LINE_ATTRS} paths={leading.paths} />
+            <Icon name={leading.icon} />
           </button>
         )}
         <button
@@ -152,18 +155,7 @@ export function TextInputView({
           aria-label={t("aria.attach_image")}
           onClick={() => picker.current?.click()}
         >
-          {images && (
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-            </svg>
-          )}
+          {images && <Glyph attrs={LINE_ATTRS} paths={ATTACH_PATHS} />}
         </button>
         <textarea
           className="yui-input__field"

@@ -281,7 +281,7 @@ describe("createRemoteSurfaces — the pet-side adapter", () => {
 it.each([
   { kind: "request", text: "Set up a morning briefing for me." },
   { kind: "focus", choice: "focus_25" },
-  { kind: "focus", choice: "focus_50", goal: "Review notes" },
+  { kind: "focus", choice: "focus_50" },
   { kind: "connect" },
 ] as ThingsPick[])("round-trips a Things to do pick: %j", (pick) => {
   const { pet, message } = pair();
@@ -296,7 +296,6 @@ it.each([
 it.each([
   { kind: "request" },
   { kind: "focus", choice: "hour" },
-  { kind: "focus", choice: "focus_25", goal: 7 },
   { kind: "nope" },
   null,
   undefined,

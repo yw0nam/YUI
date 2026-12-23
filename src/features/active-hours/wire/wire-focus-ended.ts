@@ -21,7 +21,6 @@ export function wireFocusEnded(deps: {
         planned_min: event.plannedMinutes,
         elapsed_min: event.elapsedMinutes,
         ended_early: event.endedEarly,
-        goal: event.goal,
         break_min: event.breakMinutes,
         focus_started_at: event.focusStartedAt,
       }),
@@ -29,7 +28,6 @@ export function wireFocusEnded(deps: {
     deps.activeHours.subscribeBreakEnded((event) =>
       push("focus.break_ended", {
         planned_min: event.plannedMinutes,
-        goal: event.goal,
         expires_at: event.endsAt + MIN_MS,
       }),
     ),
