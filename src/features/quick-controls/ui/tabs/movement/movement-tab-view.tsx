@@ -44,7 +44,9 @@ export function MovementTabView({
       <TabGroup
         scope="all"
         title={t("motion.group_alone")}
-        help={`${t("playful.sub")} ${t("presentation.sub")}`}
+        help={
+          windows ? `${t("playful.sub")} ${t("presentation.sub")}` : t("playful.sub")
+        }
       >
         <div className="yui-group">
           {ports.gaze ? (

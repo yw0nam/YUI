@@ -294,7 +294,9 @@ describe("createQuickControls — session section delegated list", () => {
       );
       act(() => qc.open());
 
-      const lines = [...qc.el.querySelectorAll<HTMLElement>(".yui-chat-status")];
+      const lines = [...qc.el.querySelectorAll<HTMLElement>(".yui-chat-status")].filter(
+        (line) => !line.hidden,
+      );
       expect(lines.map((line) => line.closest(".yui-connected__row") !== null)).toEqual([true]);
     });
 

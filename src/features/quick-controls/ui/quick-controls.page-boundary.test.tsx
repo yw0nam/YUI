@@ -15,7 +15,7 @@ import type { TooltipHostHandle } from "../../../ui/controls/tooltip";
 import { setLocale } from "../../../ui/i18n";
 import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
 import { createQuickControls } from "./quick-controls";
-import { SettingsPanel } from "./settings-panel";
+import { SettingsPanel, type SettingsSearchHandle } from "./settings-panel";
 import type { TabController } from "./tabs/tab-controller";
 import { defaultQcArgs, fakePlugins } from "./test-helpers";
 
@@ -218,6 +218,7 @@ describe("createQuickControls — a settings page that fails to render", () => {
           tooltip={createRef<TooltipHostHandle>()}
           dropHost={createRef<HTMLDivElement>()}
           root={el}
+          search={createRef<SettingsSearchHandle>()}
         />,
         { name: "settings-panel", title: "root_fallback.settings_title" },
       ),

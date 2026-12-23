@@ -94,7 +94,7 @@ import { createPanelShell } from "./panel-shell";
 import { type CardIoPorts, hasImportNotice } from "./persona/card/card-io";
 import { createEditedPreset } from "./preset/edited-preset";
 import { bindTransportLinks } from "./sections/websocket-reason/websocket-reason";
-import { SettingsPanel } from "./settings-panel";
+import { SettingsPanel, type SettingsSearchHandle } from "./settings-panel";
 import { createCharacterTab } from "./tabs/character/character-tab";
 import { createConnectionTab } from "./tabs/connection/connection-tab";
 import { createGeneralTab } from "./tabs/general/general-tab";
@@ -399,6 +399,7 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
   const tabs = createRef<TabsHandle>();
   const tooltip = createRef<TooltipHostHandle>();
   const dropHost = createRef<HTMLDivElement>();
+  const search = createRef<SettingsSearchHandle>();
 
   // Effective chat protocol: the user's override, else the bundled default.
   function isWebSocketMode(): boolean {
@@ -453,6 +454,7 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
       onSelect: (id) => controllers[id].entered?.(),
       tooltip,
       dropHost,
+      search,
     }),
     { name: "settings-panel", title: "root_fallback.settings_title" },
   );
@@ -488,6 +490,7 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
   function openPanel(request?: PageRequest): void {
     const tab = request?.page;
     const known = !!tab && !!tabs.current?.select(tab);
+    if (!known) search.current?.clear();
     shell.open();
     closeAdvanced(el);
     // open() lands focus on the first control; move it to the tab or field the caller asked for.

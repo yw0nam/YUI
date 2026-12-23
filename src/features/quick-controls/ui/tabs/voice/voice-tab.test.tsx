@@ -151,7 +151,9 @@ function atRest(voice: HTMLElement) {
     groups: main.map((group) => ({
       title: group.querySelector(".yui-tabgroup__title")?.textContent,
       scope: group.querySelector(".yui-tabgroup__scope")?.textContent ?? null,
-      rows: [...group.querySelectorAll<HTMLElement>(".yui-group > *")].map((row) => {
+      rows: [...group.querySelectorAll<HTMLElement>(".yui-group > *")]
+        .filter((row) => !row.hidden)
+        .map((row) => {
         const label = row.querySelector(".yui-row__label")?.textContent;
         const sw = row.querySelector<HTMLElement>('[role="switch"]');
         if (sw) return [label, sw.getAttribute("aria-checked") === "true" ? "on" : "off"];

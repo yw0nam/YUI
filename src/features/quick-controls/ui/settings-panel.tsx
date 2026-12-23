@@ -2,7 +2,7 @@
 
 import { Tabs } from "@base-ui/react/tabs";
 import type { Ref, RefObject } from "react";
-import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { useImperativeHandle, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { type SettingsTab, TABS } from "../../../settings/panels/settings-tabs";
 import { Tab, TabPanel, type TabsHandle, TabsRoot, useTabs } from "../../../ui/controls/tabs";
 import { TooltipHost, type TooltipHostHandle } from "../../../ui/controls/tooltip";
@@ -16,6 +16,11 @@ import type { TabController } from "./tabs/tab-controller";
 import { TabScopeProvider } from "./tabs/tab-scope";
 import { TabScopeLine } from "./tabs/tab-scope-line";
 
+export interface SettingsSearchHandle {
+  /** Ends the search, as a press on a tab does. */
+  clear(): void;
+}
+
 interface SettingsPanelProps {
   /** The six tab controllers. */
   tabs: Readonly<Record<SettingsTab, TabController>>;
@@ -28,6 +33,7 @@ interface SettingsPanelProps {
   dropHost: RefObject<HTMLDivElement | null>;
   /** The panel root the search filters. */
   root: HTMLElement;
+  search: Ref<SettingsSearchHandle>;
 }
 
 const noopSubscribe = (): (() => void) => () => {};
@@ -49,10 +55,12 @@ export function SettingsPanel({
   tooltip,
   dropHost,
   root,
+  search,
 }: SettingsPanelProps) {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<Record<SettingsTab, number> | null>(null);
   const searching = query.trim() !== "";
+  useImperativeHandle(search, () => ({ clear: () => setQuery("") }), []);
   const tabs = useTabs({
     ids: TABS,
     initial,

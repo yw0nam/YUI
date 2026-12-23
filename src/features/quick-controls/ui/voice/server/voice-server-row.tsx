@@ -108,7 +108,7 @@ export function VoiceServerRow({ deps, handle, turnedOn, answer, onAnswer }: Voi
   const provider = storedProvider || defaults?.tts_provider;
   const known = TTS_PROVIDERS.find((p) => p === provider);
   const name = known ? TTS_ADAPTERS[known].displayName : hostOf(url);
-  const answered = answer.view?.dot.includes("is-ready");
+  const answered = answer.state === "ok";
   const connected = answered ? `${name} ${t("voice_server.connected")}` : name;
   const value = set ? connected : t("voice.no_server");
   const hideLine = turnedOn !== null && url === TTS_ADAPTERS.fish.defaultUrl;

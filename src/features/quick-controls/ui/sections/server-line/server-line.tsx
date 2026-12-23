@@ -9,13 +9,17 @@ import { StatusLine } from "../status-line/status-line";
 import type { StatusView } from "../status-line/status-view";
 import { serverLineView } from "./server-line-view";
 
+/** The check's own state, where the view's class strings cannot say it. */
+export type ServerAnswerState = "checking" | "ok" | "failed" | null;
+
 /** What the line shows, null while it hides, and what its button does. */
 export interface ServerAnswer {
   view: StatusView | null;
   act: () => void;
+  state: ServerAnswerState;
 }
 
-export const NO_ANSWER: ServerAnswer = { view: null, act: () => {} };
+export const NO_ANSWER: ServerAnswer = { view: null, act: () => {}, state: null };
 
 /** The line's run, which the page calls when it is entered. */
 export type ServerLineRun = () => void;
@@ -38,6 +42,7 @@ export function ServerLine(props: {
   onAnswer?: (answer: ServerAnswer) => void;
 }) {
   const [view, setView] = useState<StatusView | null>(null);
+  const [state, setState] = useState<ServerAnswerState>(null);
   const [refused, setRefused] = useState(false);
   // The line keeps the getters and subscriptions it mounted with.
   const [line] = useState(() => {
@@ -50,14 +55,19 @@ export function ServerLine(props: {
       const name = host();
       if (name === "") {
         setView(null);
+        setState(null);
         return;
       }
       setRefused(false);
       setView(serverLineView("checking", name));
+      setState("checking");
       const result = await check();
       if (mine !== seq) return;
       setRefused(result?.kind === "refused");
       setView(result === null ? null : serverLineView(result, name));
+      setState(
+        result === null ? null : result.kind === "ok" || result.kind === "malformed" ? "ok" : "failed",
+      );
     }
     return {
       run,
@@ -89,9 +99,9 @@ export function ServerLine(props: {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: one report per answer, not per render.
   useEffect(() => {
-    onAnswer?.({ view: shown, act });
+    onAnswer?.({ view: shown, act, state });
     return () => onAnswer?.(NO_ANSWER);
-  }, [view, refused]);
+  }, [view, refused, state]);
 
   return <StatusLine view={shown} onAction={act} />;
 }
