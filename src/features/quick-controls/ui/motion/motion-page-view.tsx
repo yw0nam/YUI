@@ -148,7 +148,7 @@ export function MotionPageView({ ports, preview, log, windows, revision }: Motio
           excludedApps={ports.excludedApps}
           listOpenApps={ports.listOpenApps}
           revision={revision}
-          dimmed={!playfulOn}
+          dimmed={false}
         />
       </div>
     </>
