@@ -1,6 +1,6 @@
 # Ask chip
 
-The pill above a pet window's input while any card waits: a floating chip ([`chip-column.md`](chip-column.md)) led by the `ask` icon. It opens the Ask window, shows the nearest deadline once 나중에 hides it, retries a failed open, and enters and leaves with a fade and a 4px rise over `--yui-dur`.
+The pill above a pet window's input while any card waits: a floating chip (`src/ui/chips/floating-chip/`) led by the `ask` icon. It opens the Ask window, shows the nearest deadline once 나중에 hides it, retries a failed open, and enters and leaves with a fade and a 4px rise over `--yui-dur`.
 
 The speech bubble clears the chip by at least 10px with the input open or closed. This gap also clears the Backlog pill when it shows. The bubble slides up as needed when the chip appears and returns to its usual anchor after the chip fades out.
 

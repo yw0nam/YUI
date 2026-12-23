@@ -406,7 +406,8 @@ An opaque paper sheet with wire rings along its left edge and a few scribble str
 
 ### Boot-failure notice
 
-A dismissible floating notice (`boot-error.css`) shown when config or VRM loading fails and the transparent window would otherwise stay blank. Plate, Text guidance, and a single Float shadow preserve the legible-on-anything doctrine; a Danger title names the failure, one line says what to do, the raw error is folded under Details, and a quiet × removes the notice.
+A dismissible floating notice (`boot-error.css`) shown when config or VRM loading fails and the transparent window would otherwise stay blank. Plate, Text guidance, and a single Float shadow preserve the legible-on-anything doctrine; a Danger title at the head size names the failure, one line says what to do, the raw error is folded under Details, and a quiet × removes the notice.
+
 
 - **Spec:** [`docs/agent-guide/design/boot-failure-notice.md`](docs/agent-guide/design/boot-failure-notice.md)
 - **Surface:** `src/ui/notices`
@@ -527,21 +528,21 @@ The backend's delegated work as rows (`chips/delegation-rows.css`), shared by th
 
 ### Signal chips
 
-One pill per signal group in the chip column at the avatar's upper right (`features/signals/ui/signal-chips.css`), above the delegation chip, each a floating chip: a dot in the delivery class's colour (a Danger dot with a pulsing halo for urgent, a steady Accent ring for batched), the source in Text, the label in Text mute, and a cross that dismisses it. Urgent chips come first, one row per source in the order the source's first chip arrived; the batched chips share one row after them. A chip leaves once the character has spoken on a turn that ran with its state (the same event id and occurred time), and a state already spoken about shows no chip when it is sent again, while a silent turn keeps its chip; a batched chip also leaves 30 minutes after it arrived, and an urgent chip otherwise stays until dismissed.
+One pill per signal group in the chip column at the avatar's upper right (`features/signals/ui/signal-chips.css`), above the delegation chip, each a floating chip (`src/ui/chips/floating-chip/`): a dot in the delivery class's colour (a Danger dot with a pulsing halo for urgent, a steady Accent ring for batched), the source in Text, the label in Text mute, and a cross that dismisses it. Urgent chips come first, one row per source in the order the source's first chip arrived; the batched chips share one row after them. A chip leaves once the character has spoken on a turn that ran with its state (the same event id and occurred time), and a state already spoken about shows no chip when it is sent again, while a silent turn keeps its chip; a batched chip also leaves 30 minutes after it arrived, and an urgent chip otherwise stays until dismissed.
 
 - **Spec:** [`docs/agent-guide/design/signal-chips.md`](docs/agent-guide/design/signal-chips.md)
 - **Surface:** `src/features/signals/ui`
 
 ### Chip column
 
-The strip at the avatar's upper right, or upper left for a left-handed character (`surfaces/surfaces.css`), holds, top to bottom, the urgent signal chips, the batched signal row, the Threads chip and the delegation chip. Each is the one floating chip (`src/ui/chips/floating-chip/`), a 28px pill on Plate, which the Ask chip, the Artifact chip, the backlog toggle and the unified chat's cast chips share.
+The strip at the avatar's upper right, or upper left for a left-handed character (`surfaces/surfaces.css`), holds, top to bottom, the urgent signal chips, the batched signal row, the Threads chip and the delegation chip. Every chip here, the Ask chip, the Artifact chip, the backlog toggle and the unified chat's cast chips are one floating chip (`src/ui/chips/floating-chip/`): a 28px pill on Plate with a Hairline edge and one Float shadow, an optional 18px icon, face or state dot, a label at the sub size (600) that ellipsizes, and an optional count badge; hover steps the edge to Hairline strong under the Hover fill.
 
 - **Spec:** [`docs/agent-guide/design/chip-column.md`](docs/agent-guide/design/chip-column.md)
 - **Surface:** `src/ui/surfaces`
 
 ### Threads chip
 
-The main character's floating chip for waiting Threads (`features/threads/ui/chip/threads-chip.css`), in the chip column between the signal chips and the delegation chip: the `threads` icon, the label and the count badge.
+The main character's floating chip (`src/ui/chips/floating-chip/`) for waiting Threads (`features/threads/ui/chip/threads-chip.css`), in the chip column between the signal chips and the delegation chip: the `threads` icon, the label, and the count as an Accent badge in tabular figures. In a narrow column the label ellipsizes first.
 
 - **Spec:** [`docs/agent-guide/design/threads-chip.md`](docs/agent-guide/design/threads-chip.md)
 - **Surface:** `src/features/threads/ui/chip`
@@ -562,14 +563,14 @@ A frameless always-on-top window (`features/ask/ui/window/ask-window.css`) 12px 
 
 ### Ask chip
 
-The pill above a pet window's input while any card waits: a floating chip led by the `ask` icon. It opens the Ask window, shows the nearest deadline once 나중에 hides it, retries a failed open, and enters and leaves with a fade and a 4px rise over `--yui-dur`.
+The pill above a pet window's input while any card waits: a floating chip (`src/ui/chips/floating-chip/`) led by the `ask` icon. It opens the Ask window, shows the nearest deadline once 나중에 hides it, retries a failed open, and enters and leaves with a fade and a 4px rise over `--yui-dur`.
 
 - **Spec:** [`docs/agent-guide/design/ask-chip.md`](docs/agent-guide/design/ask-chip.md)
 - **Surface:** `src/features/ask/ui/chip`
 
 ### Artifact window
 
-A frameless, zero-privilege read-only window (`features/artifacts/ui/window/artifact-window.css`) 12px beside her pet window on its roomier side, 420 × 460px (420 × 560px for an HTML report) inside an 8px shadow margin, with a Compact header, Copy icon swap and no focus steal on open. It is not kept on top, so Ask and other active windows stay above it when they overlap.
+A frameless, zero-privilege read-only window (`features/artifacts/ui/window/artifact-window.css`) 12px beside her pet window on its roomier side, 420 × 460px (420 × 560px for an HTML report) inside an 8px shadow margin, with a head on the Threads head tint, Copy icon swap and no focus steal on open. It is not kept on top, so Ask and other active windows stay above it when they overlap.
 
 - **Spec:** [`docs/agent-guide/design/artifact-window.md`](docs/agent-guide/design/artifact-window.md)
 - **Surface:** `src/features/artifacts/ui/window`
