@@ -189,7 +189,7 @@ This system explicitly rejects the bottom-right SaaS chatbot widget (Intercom/Dr
 
 ## 2. Colors
 
-Cream neutrals in Dawn and plum neutrals in Hearth with one rose accent, in two themes the user picks in General → Appearance: Dawn, Hearth, or Follow system, which takes Hearth when the OS appearance is dark. The theme is the `data-theme` attribute on each window's root; `:root` holds Dawn and `:root[data-theme="hearth"]` holds Hearth in `src/ui/tokens.css`.
+Cream neutrals in Dawn and plum neutrals in Hearth with one rose accent, in two themes the user picks in General → Theme: Day (Dawn), Night (Hearth), or Follow system, which takes Night when the OS appearance is dark. The theme is the `data-theme` attribute on each window's root; `:root` holds Dawn and `:root[data-theme="hearth"]` holds Hearth in `src/ui/tokens.css`.
 
 Components name a colour by its role, never by a value. Each role below has one token, a Dawn value and a Hearth value.
 
@@ -237,13 +237,13 @@ Components name a colour by its role, never by a value. Each role below has one 
 - **Text mute**: disabled text, hints, eyebrows, placeholders.
 - **Hairline**: the thin edge that holds a surface outline against the backdrop; the strong variant marks hover and dividers that need more weight.
 - **Accent**: rose. It fills a primary button, a switch that is on, a slider up to its value, a count badge and, as Accent faint, an ON pill in the Character menu and the selected card (§ The Rose Fill Rule). Elsewhere it is a border, ring, caret, underline or dot: the active input border and selection, the speech onset caret, focus and hover, and the message window's waiting glow (the input border while thinking, the bubble border while responding). The soft and faint variants carry underlines, field focus rings and tints.
-- **Accent ink**: the same hue deepened (Dawn) or lifted (Hearth) so rose holds contrast as text or an icon on a Surface: links on hover and focus, the History page's character name, the text input's caret, the status label's notice action, the text input's error action and the settings panel's link buttons (`Button` `link`), such as Change, Change key, Copy, Copy prompt, Copy error, Copy for your agent, Reconnect, Connect now, Try again, Update, Ask, Replay and the Connection page's Next links.
+- **Accent ink**: the same hue deepened (Dawn) or lifted (Hearth) so rose holds contrast as text or an icon on a Surface: links on hover and focus, the Past conversations row's character name, the text input's caret, the status label's notice action, the text input's error action and the settings panel's link buttons (`Button` `link`), such as Change, Change key, Copy, Copy prompt, Copy error, Copy for your agent, Reconnect, Connect now, Try again, Update, Ask, Replay and the Connection page's Next links.
 - **On accent**: text and icons on an Accent fill: a primary button, a count badge.
 - **Soft**: the fill of the soft button.
 - **Control edge**: the edge of a control at rest: an outline button, a field, the track of a switch that is off, the unfilled track of a slider.
 - **Ink**: the dark ink the tool panels draw with, in both themes.
 - **Danger**: undo, failure messaging, the failed-delegation dot and the Relations section's slider fill on the negative side while the attitude is hostile. Its hue (33 to 36) sits near rose, so a danger control never relies on hue: it is a Danger-faint tint with a Danger-soft edge and Danger ink, and its label is a verb.
-- **Ok**: the status label's tool-done check, the finished-delegation dot, the Connection page's done line and Copy prompt's Copied state. Its hue (167 to 169) keeps it clear of both Accent and Danger; the soft variant carries the connected ring in the settings panel.
+- **Ok**: the status label's tool-done check, the finished-delegation dot, the Connection tab's done line and Copy prompt's Copied state. Its hue (167 to 169) keeps it clear of both Accent and Danger; the soft variant carries the connected ring in the settings panel.
 - **Caution**, **Caution edge**: the amber fill and edge of the Caution row, which only Text and the `warn` icon stand on.
 - **Cloud plate**: the fill under the message and unified windows' speech bubble, the text input and the drop cue, the same fill as Plate at 0.95 in both themes.
 - **Cloud puff**: the Ask window's letter card and the tail puffs' opaque fill, so their overlap with the outline never stacks the plate's alpha.
@@ -279,7 +279,7 @@ The settings window's panel and stage, the Threads window's surfaces and the swi
 
 **Display / Body / Label Font:** Pretendard JP Variable, bundled with the app as a single variable file (`public/fonts/PretendardJPVariable.woff2`) covering Korean, Japanese and Latin; weights 400/500/600 only.
 
-**Character:** one warm, slightly rounded humanist family carries everything. No separate mono, which would read tool-like. There are three exceptions. A shell command the user copies into a terminal, the key command row on the Connection page, is set in the code-span `ui-monospace` stack (`--yui-font-mono`) at the sub size. A command the user approves to run (the launch command on the Plugin request card, the command on a `yui_exec` Ask card, and its active Command allowance row in Settings › Permissions › Local files and commands) is set the same way, with `overflow-wrap: break-word` so commands wrap at spaces first. The third is the Threads window's terminal, which sets the code-span `ui-monospace` stack (`--yui-font-mono`) because shell output aligns by column, at 13px (the body size) by default. With focus in a terminal, Command (macOS) or Control with = or + and - change every terminal's size by 1px between 10px and 24px, 0 resets it, and the size is kept across restarts; there is no indicator. Crisp at small sizes (bubbles, labels), never cold or mechanical.
+**Character:** one warm, slightly rounded humanist family carries everything. No separate mono, which would read tool-like. There are three exceptions. A shell command the user copies into a terminal, the key command row on the Connection tab, is set in the code-span `ui-monospace` stack (`--yui-font-mono`) at the sub size. A command the user approves to run (the launch command on the Plugin request card, the command on a `yui_exec` Ask card, and its active Command allowance row under Files and commands in Settings › Connection) is set the same way, with `overflow-wrap: break-word` so commands wrap at spaces first. The third is the Threads window's terminal, which sets the code-span `ui-monospace` stack (`--yui-font-mono`) because shell output aligns by column, at 13px (the body size) by default. With focus in a terminal, Command (macOS) or Control with = or + and - change every terminal's size by 1px between 10px and 24px, 0 resets it, and the size is kept across restarts; there is no indicator. Crisp at small sizes (bubbles, labels), never cold or mechanical.
 
 ### Hierarchy
 - **Display** (weight ~600): rare moments only, such as a character name.
@@ -423,7 +423,7 @@ A dismissible floating notice (`boot-error.css`) shown when config or VRM loadin
 
 When a component inside a React root throws while rendering, that root shows a fallback: a Danger title naming the root (Settings, Threads or Developer Tools), a soft `Button`, Reload window, and a link `Button`, Copy error, that reads Copied for 2 s.
 
-A settings page that fails shows the fallback in its page area under the page title; the header, search and rail keep working. Selecting the page renders it again.
+A settings tab that fails shows the fallback in its tab area under the tab title; the header, search and tab row keep working. Selecting the tab renders it again.
 
 - **Spec:** [`docs/agent-guide/design/root-fallback.md`](docs/agent-guide/design/root-fallback.md)
 - **Surface:** `src/ui/react-root`
@@ -486,7 +486,7 @@ Two Disclosure rows in the Character tab's Advanced (`features/user-motions/ui/m
 
 ### Push-to-talk row
 
-The Push to talk row in Settings › Listening and bubble (`src/features/push-to-talk/ui/shortcut-row.css`), directly under the Voice input switch: one quiet field that records, shows and clears the global shortcut.
+The Push to talk row in Settings › Voice, under When I speak (`src/features/push-to-talk/ui/shortcut-row.css`), directly under the Listen on the mic switch: one quiet field that records, shows and clears the global shortcut.
 
 - **Spec:** [`docs/agent-guide/design/push-to-talk-row.md`](docs/agent-guide/design/push-to-talk-row.md)
 - **Surface:** `src/features/push-to-talk/ui`
@@ -535,7 +535,7 @@ A preset's face is a circle: its photo, else a dot in a hue taken from its id. A
 
 ### Type dropdown (`yui-select`)
 
-The shared Select (`controls/select/`, on Base UI's Select) is the type and provider picker in the Connection page's sections and the pace picker of Persona's active hours.
+The shared Select (`controls/select/`, on Base UI's Select) is the type and provider picker in the Connection tab's sections and the pace picker of Talk first's Active hours.
 
 - **Spec:** [`docs/agent-guide/design/type-dropdown-yui-select.md`](docs/agent-guide/design/type-dropdown-yui-select.md)
 - **Surface:** `src/ui/controls/select`
@@ -649,7 +649,7 @@ When her attitude toward the user crosses into another attitude, her pet window 
 
 ### Don't:
 - **Don't** look like an **enterprise SaaS chatbot widget** (bordered card, gradient accent, generic widget tone).
-- **Don't** stack chat lists, message rows, or channel chrome like a **messenger app** (Discord/Slack/KakaoTalk) on the desktop; the past shows only as the speech bubble's backlog of the current session, opened on demand; older sessions are readable inside the settings panel's History page and the unified chat window the user switches on, and the desktop never becomes a second place to talk. On the Settings stage, talk uses the same bubble and input (§ Settings stage).
+- **Don't** stack chat lists, message rows, or channel chrome like a **messenger app** (Discord/Slack/KakaoTalk) on the desktop; the past shows only as the speech bubble's backlog of the current session, opened on demand; older sessions are readable inside the settings panel's General tab, under Past conversations, and the unified chat window the user switches on, and the desktop never becomes a second place to talk. On the Settings stage, talk uses the same bubble and input (§ Settings stage).
 - **Don't** use pushy, garish speech bubbles like an **old desktop mascot** (Clippy), the exact opposite of non-intrusive.
 - **Don't** use glassmorphism: no surface blurs the desktop behind it; the bubble's Plate carries its own contrast.
 - **Don't** use colored side-stripe borders (an accent or status color line >1px on one edge), gradient text (`background-clip: text`), identical card grids, or modal-first patterns.

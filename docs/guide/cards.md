@@ -2,20 +2,20 @@
 
 A card holds her persona: her name, who she is, how she talks, and how a conversation opens.
 
-![Settings window, Persona page with the default card shown](/shots/settings-persona.png)
+![Settings window, Character tab with the card rows](/shots/settings-persona.png)
 
 ## Import, edit, and export
 
-1. **Import…** on the Persona page reads a [preset file](#preset-file) (`.yui`), a JSON card (`chara_card_v2`, `chara_card_v3`, or V1), or a PNG card from a SillyTavern-compatible tool. A Character.AI character needs a converter first.
-    - The new preset takes the card's name, with a number added when that name is taken. It becomes the active preset and gets the card as its own card, with **Send card** on.
+1. **Import…** in the **Character file** row on **Character** reads a [preset file](#preset-file) (`.yui`), a JSON card (`chara_card_v2`, `chara_card_v3`, or V1), or a PNG card from a SillyTavern-compatible tool. A Character.AI character needs a converter first.
+    - The new preset takes the card's name, with a number added when that name is taken. It becomes the active preset, with its own card and **Send personality to the agent** on.
     - A PNG card's image becomes the preset's photo, framed on its top square. The photo button reframes it, and removing the preset deletes the file.
     - A file drop onto the settings window imports one file. A refused or failed one shows its reason there; during an import, a file drop is ignored.
 2. Edit any field below.
-    - An empty field sends nothing. Name renames the preset too.
-    - **Advanced** reveals Example dialogue, System prompt, and Post-history instructions.
+    - An empty field sends nothing. **Name** renames the preset too.
+    - **Advanced** reveals **Example dialogue and instructions**, **Greetings** and **Instructions**.
     - **Reset to default** returns the preset to the default card.
-    - With **Send card** off, the backend gets only the expression instructions.
-3. **Export preset (.yui)** opens the list of what the [preset file](#preset-file) carries, under the buttons.
+    - With **Send personality to the agent** off, the backend gets only the expression instructions.
+3. **Export…** in the **Character file** row lists what the [preset file](#preset-file) carries.
 4. **Export card only (PNG)…** writes the card into the preset's photo and opens the save dialog for the PNG card, with no list or rights check. It stays off while the preset has no photo.
     - Both exports write the card as `chara_card_v2`, named after the preset. Fields that only V3 knows stay under `extensions`, and import keeps them.
     - Filler phrases are kept in `extensions.yui.filler`, so an exported card imports back with them.
@@ -46,35 +46,35 @@ The [Community sharing hub](./contribute-a-plugin.md#community-sharing-hub) hold
 
 | Field | What the backend reads it as |
 | --- | --- |
-| Name | Her name, and what `{{char}}` becomes |
+| Name | Her name, and what `{{char}}` becomes. Shown as **Name** |
 | Description | Who she is: background, appearance, habits |
 | Personality | Her traits, sent as `Personality: …` |
 | Scenario | The situation she is in, sent as `Scenario: …` |
 | Greeting | The line she opens a new conversation with |
 | More greetings | Other greetings, one of them picked at random |
-| Example dialogue | Sample exchanges, sent as `Example dialogue:` |
-| System prompt | Replaces YUI's framing sentence; `{{original}}` puts it back |
+| Example dialogue | Sample exchanges, sent as `Example dialogue:`. Shown as **Example dialogue and instructions** |
+| System prompt | Replaces YUI's framing sentence; `{{original}}` puts it back. Shown as **Instructions** |
 | Post-history instructions | A note sent after the history on every turn |
 
 ## Macros
 
 - `{{char}}` becomes her name.
-- `{{user}}` becomes **Your name**, or the word for "User" in the UI language when empty.
+- `{{user}}` becomes **What they call me** under **General**, or the word for "User" in the UI language when empty.
 - `{{original}}` works in System prompt and becomes YUI's framing sentence.
 
 The client replaces these three and leaves any other `{{…}}` text as written.
 
 ## Active hours
 
-The card's `extensions.yui.active_hours` carries the character's spans. An exported card imports back with them. The Persona page edits the spans per character.
+The card's `extensions.yui.active_hours` carries the character's spans. An exported card imports back with them. **Talk first** edits the spans per character, under **Active hours**.
 
 ## Tips
 
 - A preset starts on the default card, Yui in the UI language, and follows a language change. Editing a field gives it its own card. That card stays as you wrote it. Only YUI's framing sentence and the `{{user}}` fallback follow the language.
 - After **Start fresh**, she speaks one greeting at random and keeps it in the history.
 - She does not greet at app start, on WebSocket, or with **Send card** off. An imported preset greets once from its card when its window first boots.
-- She also greets once when the First conversation page connects on an empty session.
-- On WebSocket the card section disables **Send card**, the fields, and the greetings. The **Name** field stays editable.
+- She also greets once when **Connection** connects on an empty session, and when **First conversation** under **General** runs.
+- On WebSocket the card section disables **Send personality to the agent**, the fields, and the greetings. The **Name** field stays editable.
 
 :::
 

@@ -42,11 +42,11 @@ Done when `pnpm install` exits 0 and `resources/vrms/AvatarSample_A.vrm` exists.
 
 Ask first: does the user already run **OpenClaw** or **Hermes Agent**? That agent is the full backend — persistent memory, background work, Ask cards, backend commands and turns it starts on its own — so connect it over WebSocket. Still ask about TTS and STT below.
 
-- Leave chat unset here. After launch, the app's **Connection** page is the setup path: pick that agent, choose **Copy prompt**, and give the prompt to the agent, which runs its own setup skill at the app's version ([OpenClaw](https://github.com/yw0nam/YUI/blob/main/integrations/openclaw/skills/yui-openclaw-setup/SKILL.md) or [Hermes Agent](https://github.com/yw0nam/YUI/blob/main/integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md)).
-- Tell the user to restart the gateway when asked, run the command the page shows in their own terminal, and paste the key into the page. Never run that command or ask for the key yourself.
+- Leave chat unset here. After launch, the **Connection** tab is the setup path: pick that agent, choose **Copy prompt**, and give the prompt to the agent, which runs its own setup skill at the app's version ([OpenClaw](https://github.com/yw0nam/YUI/blob/main/integrations/openclaw/skills/yui-openclaw-setup/SKILL.md) or [Hermes Agent](https://github.com/yw0nam/YUI/blob/main/integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md)).
+- Tell the user to restart the gateway when asked, run the command the page shows in their own terminal, and paste the key into the **Connection** tab. Never run that command or ask for the key yourself.
 - To preconfigure the checkout instead, set `chat_api` to `websocket` and `chat_base_url` to the plugin's WebSocket base: `http://127.0.0.1:18647` for OpenClaw, `http://127.0.0.1:8646` for Hermes Agent.
 
-Ask once: "Do you want to connect a chat backend, TTS, or STT now, or set them later in the app (right-click the character → Settings: Connection for chat, Voice for TTS, Listening and bubble for STT)?" An agent connected above answers the chat part, so ask only about TTS and STT for that user. On "later", go to step 4.
+Ask once: "Do you want to connect a chat backend, TTS, or STT now, or set them later in the app (right-click the character → Settings: Connection for chat, Voice for TTS and STT)?" An agent connected above answers the chat part, so ask only about TTS and STT for that user. On "later", go to step 4.
 
 Otherwise, collect what the user has. Every URL starts with `http://` or `https://`. The config validator rejects anything else at launch, and the window shows an error card that names the file and the key.
 
@@ -66,7 +66,7 @@ Otherwise, collect what the user has. Every URL starts with `http://` or `https:
 - TTS: `tts_provider` is `irodori`, `openai`, `fish`, or `qwen3-tts`. `tts_base_url` has no `/v1`: `http://localhost:8088` for Irodori, `https://api.openai.com` for OpenAI, and `https://api.fish.audio` for Fish Audio. `tts_model` is `irodori-tts`, `gpt-4o-mini-tts` for OpenAI, or `s2.1-pro-free` for Fish Audio.
 - STT: `stt_base_url` has `/v1`: `http://localhost:5517/v1`.
 
-Create `.env.local` with `cp -n .env.example .env.local` and set only the keys the user gave. A WebSocket agent's key is entered in the Connection page and never written here. The `VITE_YUI_*_KEY` values in it apply to dev runs only. A release build carries no key and reads the keys entered in the settings window.
+Create `.env.local` with `cp -n .env.example .env.local` and set only the keys the user gave. A WebSocket agent's key is entered on the **Connection** tab and never written here. The `VITE_YUI_*_KEY` values in it apply to dev runs only. A release build carries no key and reads the keys entered in the settings window.
 
 Merge the answered keys into `configs/endpoints.json` and leave the rest out. An unset URL keeps that feature off.
 
@@ -118,7 +118,7 @@ Report to the user:
 
 1. The paths written, never a key value.
 2. The tool-call test result, one of the seven results above.
-3. What was skipped, with the place to set it later: right-click the character → Settings, then Connection, Voice, or Listening and bubble.
+3. What was skipped, with the place to set it later: right-click the character → Settings, then Connection or Voice.
 4. The launch command, run from the checkout: `pnpm tauri dev`. The first run compiles the Rust side for several minutes, then opens a transparent window with the character. With no backend, she idles. A chat turn answers with a pointer to the Connection tab.
 5. What the connection keeps across turns and where long-term memory comes from: [what the connection remembers](https://github.com/yw0nam/YUI/blob/main/docs/guide/connect-a-backend.md#what-the-connection-remembers).
 6. The optional services (TTS, STT, backend agents) are covered in [Connect a backend](connect-a-backend.md) and [Voice in and out](voice.md).

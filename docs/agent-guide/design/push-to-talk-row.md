@@ -1,6 +1,6 @@
 # Push-to-talk row
 
-The Push to talk row in Settings › Listening and bubble (`src/features/push-to-talk/ui/shortcut-row.css`), directly under the Voice input switch: one quiet field that records, shows and clears the global shortcut. It renders from `createPushToTalkRow` (`src/features/push-to-talk/settings-window.ts`), which the settings window of main injects in the desktop app; a bound character's settings window and the browser build leave it out.
+The Push to talk row in Settings › Voice, under When I speak (`src/features/push-to-talk/ui/shortcut-row.css`), directly under the Listen on the mic switch: one quiet field that records, shows and clears the global shortcut. It renders from `createPushToTalkRow` (`src/features/push-to-talk/settings-window.ts`), which the settings window of main injects in the desktop app; a bound character's settings window and the browser build leave it out.
 
 The row uses `Row` (`src/ui/controls/row/row.tsx`): label "Push to talk" over its two-sentence description on the left, and a quiet field-like control (`.yui-push-to-talk__field` on `--yui-field`, `--yui-control-edge` border, `--yui-radius-control` corners) on the right holding one `<button>` trigger (`.yui-push-to-talk__trigger`) and, while a shortcut is set and idle, a quiet icon-only `Button` that clears it (2rem square, wrapped in `Tip`).
 

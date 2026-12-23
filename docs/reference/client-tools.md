@@ -253,7 +253,7 @@ The result is the attitude after the change, so the model knows where it stands 
 
 ### The Relations switch
 
-The Relations switch (settings → Together → Relations, on by default, one switch for every preset) turns relations off as a whole. While it is off, `rate_relation` stays declared, carries the switch id `relations`, and answers `error: relations are off`; the turn carries no `relation:` line, and the stored values are kept.
+The Build relations switch (settings → Character → Build relations, on by default, one switch for every preset) turns relations off as a whole. While it is off, `rate_relation` stays declared, carries the switch id `relations`, and answers `error: relations are off`; the turn carries no `relation:` line, and the stored values are kept.
 
 In the same section the user sets a value by hand with a slider: the change is logged as one jump with the reason `set by the user`, spends none of the daily cap, and is held only by the range.
 
@@ -292,7 +292,7 @@ A refusal is one of these strings:
 
 ### The Mood switch
 
-The Mood switch (settings → Together → Mood, on by default, one switch for every preset) turns Moods off as a whole. While it is off, `set_mood` stays declared, carries the switch id `mood`, and answers `error: mood is off`; the stored record is kept and keeps decaying.
+The Show mood switch (settings → Character → Show mood, on by default, one switch for every preset) turns Moods off as a whole. While it is off, `set_mood` stays declared, carries the switch id `mood`, and answers `error: mood is off`; the stored record is kept and keeps decaying.
 
 ## address_character
 
@@ -812,7 +812,7 @@ Run once is a one-shot bound to the request id, and only the tool's retry redeem
 
 A Command allowance is this preset's session right to run one exact command in one folder without the Ask. A later call skips the card only on an exact command and canonical cwd match; there is no prefix, regex or shell parsing. Take back, Take back all, Start fresh and quitting YUI end it, while a window close does not.
 
-Settings › Permissions lists each allowance under Local files and commands as the command over `<preset> · this exact command in <folder>`.
+Settings › Connection lists each allowance under Files and commands as the command over `<preset> · this exact command in <folder>`.
 
 ### All commands
 
@@ -820,7 +820,7 @@ All commands is one preset's session right to run any `yui_exec` command in any 
 
 Confirming `allow_all` also releases every other waiting `yui_exec` Ask for that preset whose deadline has not passed, each as a call-bound Run once so turning the mode off right after does not drop an already-approved command. Non-exec Asks and other presets' Asks stay pending.
 
-Her status label shows a warning cue (`All commands on` with `Turn off`) while on. Turn off, Take back or Take back all in Settings › Permissions, Start fresh, or quitting YUI ends it. Turn off and Take back make the next call ask again and leave any running command running.
+Her status label shows a warning cue (`All commands on` with `Turn off`) while on. Turn off, Take back or Take back all in Settings › Connection, Start fresh, or quitting YUI ends it. Turn off and Take back make the next call ask again and leave any running command running.
 
 ### Stop and cancel
 
@@ -862,7 +862,7 @@ A retry that needs access again answers `error: access was not granted`. An `err
 
 ### Take back
 
-`Settings → Permissions` lists each Folder access with Take back. Take back ends that access, Take back all ends every one, and Start fresh clears the preset's access before the new session. The next read, write or edit under a folder whose access ended asks again.
+`Settings → Connection` lists each Folder access with Take back. Take back ends that access, Take back all ends every one, and Start fresh clears the preset's access before the new session. The next read, write or edit under a folder whose access ended asks again.
 
 ### Waits
 

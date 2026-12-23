@@ -32,7 +32,7 @@ Every key, click, and menu that moves her.
 
 | Action | What happens |
 | --- | --- |
-| The bubble | A dialogue box with a name plate; **Bubble display** on Listening and bubble picks Recede, Keep until dismissed, or Voice only, and × closes it for that reply |
+| The bubble | A dialogue box with a name plate; **Bubble** on **Movement** picks Recede, Keep until dismissed, or Voice only, and × closes it for that reply |
 | Type | Sends a message; the send button turns into stop while she replies |
 | Attach | Images by the clip button, paste, or drag-and-drop, up to 6 |
 | **Backlog** | Opens the current session's earlier lines |
@@ -49,7 +49,7 @@ Every key, click, and menu that moves her.
 
 | Action | What happens |
 | --- | --- |
-| Turn on | **Unified chat** on Together gives one window, once two or more characters are open |
+| Turn on | **One chat for everyone** under **Characters with you** on **Character** gives one window, once two or more characters are open |
 | Pick a speaker | A cast chip, the everyone chip, or a leading `@name` that you type |
 | Speak | Your voice goes to the picked recipient |
 | Move the window | Drag by the cast row's grip, its empty space, or the name plate |
@@ -59,8 +59,8 @@ Every key, click, and menu that moves her.
 
 | Action | What happens |
 | --- | --- |
-| Listen | Listen in her Character menu, main window only, or **Voice input** on Listening and bubble |
-| Push to talk | Hold your shortcut in any app, speak, and let go to send; set it under **Push to talk** on Listening and bubble ([how](voice.md#push-to-talk)) |
+| Listen | Listen in her Character menu, main window only, or **Listen on the mic** on **Voice** |
+| Push to talk | Hold your shortcut in any app, speak, and let go to send; set it in the **Push to talk** row on **Voice** ([how](voice.md#push-to-talk)) |
 | Barge-in | On by default; speaking while she talks cuts her off |
 | Pronunciation list | Changes only the text sent to the voice, never the bubble |
 
@@ -81,7 +81,7 @@ Every key, click, and menu that moves her.
 | Step aside | The Character menu's **Step aside**, or the tray's first item: she leaves the screen. Her windows, and the message, Character menu and Ask windows she has open, leave the screen where they stand; she stops moving and talking, and her own turns wait |
 | Resume | The tray's first item while she has stepped aside, or `CmdOrCtrl+Shift+Y`: she comes back where she was |
 
-Step aside does not start or end a Rest, and it is not kept when YUI restarts. On Windows, **Step aside in presentations** on the Motion and desktop page also steps her aside while a presentation runs; it ends when the presentation does, or on Resume. It is not shown on macOS.
+Step aside does not start or end a Rest, and it is not kept when YUI restarts. On Windows, **Hide while presenting** on **Movement** also steps her aside while a presentation runs; it ends when the presentation does, or on Resume. It is not shown on macOS.
 
 When the screen locks she stops moving and talking until it unlocks, and her windows stay where they are.
 

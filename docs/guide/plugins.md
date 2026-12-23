@@ -1,12 +1,12 @@
 # Plugins
 
-Plugins add MCP servers and skills to the backend of every character. The page is desktop-app only, in a build that runs the plugin host.
+Plugins add MCP servers and skills to the backend of every character. The **Plugins** group under **Connection** is desktop-app only, in a build that runs the plugin host.
 
-![Settings window, Plugins page with Installed and Available sections](/shots/settings-plugins.png)
+![Settings window, Connection tab with the Plugins group](/shots/settings-plugins.png)
 
 ## Install
 
-**Available plugins** lists the catalog entries for your platform that are not installed, each with a source badge and version.
+The **Add a plugin** row lists the catalog entries for your platform that are not installed, each with a source badge and version.
 
 **Official** plugins are reviewed and built in the YUI repository. **Community** plugins come as their authors published them, checked against the author's `checksums.txt`.
 
@@ -61,7 +61,7 @@ A Community update clears the approval. The row shows **Allow again…** with a 
 
 A tool or skill name has one holder. The earlier holder wins: a built-in tool first, then each plugin in turn-on order.
 
-A later plugin with a taken name keeps running and hides that name. The page names every hidden name and its holder.
+A later plugin with a taken name keeps running and hides that name. The **Plugins** group names every hidden name and its holder.
 
 ## Log
 

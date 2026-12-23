@@ -56,12 +56,12 @@ A `<session_id>:<phase>` pair works for a hook, and a run id for a workflow.
 
 ## Send it
 
-Turn on **External signals** in Settings → Proactive, under What she reacts to. The ingress listens on the port shown there, `8770` by default, and a change of either takes effect on the next launch. Post to one of two routes:
+Turn on **Signals from other programs** in Settings → Talk first → Advanced. The ingress listens on the port shown there, **Local notification port**, `8770` by default, and a change of either takes effect on the next launch. Post to one of two routes:
 
 - `POST /signals` wakes the main window's character.
 - `POST /presets/<id>/signals` wakes the character bound to preset `<id>`.
 
-While **External signals** is on, **Manage presets** puts **Copy ingress URL for** _name_ on each preset row except the active one.
+While **Signals from other programs** is on, **Add or manage characters** puts **Copy notification URL for** _name_ on each character row except the active one.
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' -X POST \

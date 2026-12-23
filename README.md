@@ -27,7 +27,7 @@ YUI connects to two kinds of backend: an agent over the `websocket` protocol (Op
 
 1. Download the installer from the [Releases page](https://github.com/yw0nam/YUI/releases/latest). On a Mac, take the `.dmg`; it needs macOS 11 or later with Safari 16 or later, because the app's web view is the system WebKit. On Windows, take the `-setup.exe` or the `.msi`. The macOS build is signed ad hoc, so the first launch needs System Settings → Privacy & Security → Open Anyway.
 2. Open YUI. She appears on your screen and tells you she is not connected yet. Choose **Connect**.
-3. On the **Connection** page, pick the agent you already run, **OpenClaw** or **Hermes Agent**, and choose **Copy prompt**. Give the prompt to your agent and it sets up its side. When the agent asks, restart its gateway, run the command the page shows, and paste the key that command prints.
+3. On the **Connection** tab, pick the agent you already run, **OpenClaw** or **Hermes Agent**, and choose **Copy prompt**. Give the prompt to your agent and it sets up its side. When the agent asks, restart its gateway, run the command the tab shows, and paste the key that command prints.
    - No agent yet? Choose **No agent yet** and install one of the agents above first.
 4. Press `/` (or `Cmd/Ctrl+Shift+Y`) and say hello. Her persona lives in the agent, so she waits for you to speak first.
 
@@ -35,8 +35,8 @@ An agent connected this way gives her the most: memory that lasts, background wo
 
 To have a coding agent install YUI, or to build it from source, see [Install](docs/guide/installation.md).
 
-- To use another model or server, choose **Set it by hand** on the same page. You can reopen it any time: right-click her and choose **Settings**, then **Connection**.
-- To talk by voice, set up a voice server on the **Voice** page and a speech recognition server on **Listening and bubble**, then pick her voice in **Settings → Voice**.
+- To use another model or server, open **Advanced** on the same tab and choose **Set it by hand**. You can reopen it any time: right-click her and choose **Settings**, then **Connection**.
+- To talk by voice, set up a voice server and a speech recognition server on the **Voice** tab, then pick her voice under **Her voice**.
 - On a Chat Completions server, pick a model that supports tool calling, such as `gpt-5-mini` or `llama-3.3-70b-versatile`.
 
 ## What she does
@@ -55,7 +55,7 @@ Her brain picks an expression, a gesture, and a tone of voice for each reply, so
 
 ### She speaks first, with restraint
 
-<img src="docs/public/yui-feature-proactive.png" alt="The Proactive settings page: How often she speaks up (Less, Normal, More) over What she reacts to, one switch per source: Quiet for a while, Scheduled greetings, Screen changes, Thread reactions, and External signals" width="400">
+<img src="docs/public/yui-feature-proactive.png" alt="The Talk first tab of the settings window" width="400">
 
 She greets you at set times, checks in after you have been idle, and, if you turn it on, notices when you switch apps. You set how often she may speak up on her own, and she says nothing when nothing is worth saying.
 
@@ -93,7 +93,7 @@ YUI supports [OpenClaw](integrations/openclaw/README.md) and [Hermes Agent](inte
 
 ### Any OpenAI-compatible endpoint
 
-This is the quickest start. You get chat, persona text you write in the app, and expressions when the model calls tools. You type its address and model in by hand on the Connection page.
+This is the quickest start. You get chat, persona text you write in the app, and expressions when the model calls tools. You type its address and model in by hand on the Connection tab.
 
 Memory needs an agent. Turns the brain starts on its own, Ask cards and backend commands need an agent that speaks the WebSocket transport.
 
@@ -141,9 +141,9 @@ The [connection guide](docs/guide/connect-a-backend.md) covers each setup. Missi
 
 YUI has no telemetry, analytics, or crash reporting, and it does not update itself. New versions come from the Releases page.
 
-What you say goes only to the brain you connect, at the address you set on the Connection page. Each turn also tells the brain the time, the app in front with its window title, and a few state notes such as do not disturb. Your recorded speech goes only to the speech recognition server you set, and her replies go only to the voice server you set. A hosted service you connect, such as OpenAI, Groq or Fish Audio, handles what it receives under its own terms.
+What you say goes only to the brain you connect, at the address you set on the Connection tab. Each turn also tells the brain the time, the app in front with its window title, and a few state notes such as do not disturb. Your recorded speech goes only to the speech recognition server you set, and her replies go only to the voice server you set. A hosted service you connect, such as OpenAI, Groq or Fish Audio, handles what it receives under its own terms.
 
-She sees your screen only when you allow it. Both screen switches under **Permissions** are off by default, and screen watch sends no pixels unless **Attach screenshot** is on. Screenshots go to the brain you connect. On macOS, capture also needs the Screen Recording permission.
+She sees your screen only when you allow it. Both screen switches under **What you allow** on **Connection** are off by default, and screen watch sends no pixels unless **Send my screen with every message** is on. Screenshots go to the brain you connect. On macOS, capture also needs the Screen Recording permission.
 
 On your computer, YUI keeps its settings and API keys in the app's local storage, in plain text. It keeps a 14-day log of the apps and window titles you have in front, and a 14-day record of each turn with the context sent to the brain. The local server that outside agents use to send her signals and Threads is off by default and listens only on 127.0.0.1.
 

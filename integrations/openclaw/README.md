@@ -8,9 +8,9 @@ The OpenClaw channel plugin speaks the [WebSocket transport](../../docs/referenc
 
 ## Setup
 
-The shortest path is the app's **Connection** page: pick **OpenClaw**, choose **Copy prompt**, and give the prompt to an agent with a shell on the gateway's computer. The prompt names the setup skill, [skills/yui-openclaw-setup/SKILL.md](skills/yui-openclaw-setup/SKILL.md), at the app's version. The skill installs the channel plugin from npm, provisions the key, and checks the socket. Before it installs, the agent tells you what it will install and asks you to confirm.
+The shortest path is the app's **Connection** tab: pick **OpenClaw**, choose **Copy prompt**, and give the prompt to an agent with a shell on the gateway's computer. The prompt names the setup skill, [skills/yui-openclaw-setup/SKILL.md](skills/yui-openclaw-setup/SKILL.md), at the app's version. The skill installs the channel plugin from npm, provisions the key, and checks the socket. Before it installs, the agent tells you what it will install and asks you to confirm.
 
-After the gateway restarts, run `openclaw config get channels.yui.key` in your own terminal, copy the key it prints, and paste it into YUI in the row the Connection page shows. The agent never prints the key into the chat.
+After the gateway restarts, run `openclaw config get channels.yui.key` in your own terminal, copy the key it prints, and paste it into YUI in the row the Connection tab shows. The agent never prints the key into the chat.
 
 ## Profile setup
 

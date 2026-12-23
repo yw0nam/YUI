@@ -33,4 +33,4 @@ The [yui-notify](yui-notify/README.md) plugin posts Claude Code and Codex conver
 
 Running your agents inside herdr? Use YUI's [herdr plugin](../plugins/herdr/README.md) instead and leave yui-notify uninstalled: both would report the same session.
 
-Turn on **External signals** in **Settings → Proactive → What she reacts to → External signals**, then restart YUI.
+Turn on **Signals from other programs** in **Settings → Talk first → Advanced → Signals from other programs**, then restart YUI.

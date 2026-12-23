@@ -102,7 +102,7 @@ The turn a free slot sends for several waiting entries (the bundle): its trigger
 _Avoid_: batch, catch-up turn
 
 **Active hours**:
-A character's list of spans, each with a start time, an end time and a pace (More, Normal, Less or Off) that sets how often she speaks up on her own in that pet window. The card's `extensions.yui.active_hours` is the default, and the Persona page edits the spans per character.
+A character's list of spans, each with a start time, an end time and a pace (More, Normal, Less or Off) that sets how often she speaks up on her own in that pet window. The card's `extensions.yui.active_hours` is the default, and the **Active hours** row on **Talk first** edits the spans per character.
 _Avoid_: band, level, schedule, quiet hours
 
 **Quiet**:
@@ -110,10 +110,10 @@ The text the status label and the Rest pill show while an Active hours `off` spa
 _Avoid_: quiet hours, quiet mode, Rest (for a span)
 
 **Base pace**:
-The device-wide pace (Less, Normal or More; stored `low`, `normal` or `high`, default Normal) set by "How often she speaks up" at the top of the Proactive page. Every pet window multiplies it by its character's span pace, so it scales the proactive gap and the idle cue minutes the same way a span does.
+The device-wide pace (Less, Normal or More; stored `low`, `normal` or `high`, default Normal) set by "How often she speaks up" at the top of **Talk first**. Every pet window multiplies it by its character's span pace, so it scales the proactive gap and the idle cue minutes the same way a span does.
 
 **Proactive gap**:
-The wait in one character's pet window after any of her turns starts, before a proactive source may speak up on her own. Shown as "Wait after a conversation" under Advanced on the Proactive page.
+The wait in one character's pet window after any of her turns starts, before a proactive source may speak up on her own. Shown as "Wait after a conversation" under Advanced on **Talk first**.
 _Avoid_: quiet gap, pacer gap, global gap
 
 **Chain cap**:
@@ -174,7 +174,7 @@ A motion whose clip keeps the character standing on the floor. While one plays, 
 _Avoid_: floor motion, standing motion
 
 **Custom motion**:
-A `.vrma` clip the user added from Settings › Body › Motions: a motion id of its own that plays once, and that every character can use in place of a built-in clip, in a rotation, or as a cue.
+A `.vrma` clip the user added from Settings › Character › Advanced › Motion files: a motion id of its own that plays once, and that every character can use in place of a built-in clip, in a rotation, or as a cue.
 _Avoid_: user clip, imported motion, my motion
 
 **Ambient (Tier 1)**:
@@ -205,7 +205,7 @@ She leaves the screen: every open character window and its floating companions h
 _Avoid_: hide, minimize, away mode, pause
 
 **Push to talk**:
-Holding a shortcut in any app, speaking, and letting go sends what was said as the user's message. While Voice input is listening it sends the message instead, and the hold only interrupts her. The shortcut is one setting for the device, on Settings › Listening and bubble.
+Holding a shortcut in any app, speaking, and letting go sends what was said as the user's message. While Voice input is listening it sends the message instead, and the hold only interrupts her. The shortcut is one setting for the device, on Settings › Voice, under When I speak.
 _Avoid_: PTT, hold to talk, walkie-talkie mode
 
 Sources (read 2026-12-20): Wispr Flow "Customize keyboard and mouse shortcuts" (https://docs.wisprflow.ai/articles/2612050838-supported-unsupported-keyboard-hotkey-shortcuts); Superwhisper shortcut settings (https://superwhisper.com/docs/get-started/settings-shortcuts.md).
@@ -215,7 +215,7 @@ Her window ignores the mouse, so clicks reach the app behind her; it is kept per
 _Avoid_: passthrough, ghost mode, mouse-through
 
 **Dominant hand**:
-The per-character setting on Settings › Body, Right (default) or Left, that picks the hand she works tool panels with. A left-handed character plays her tool clips mirrored and lays the panels out reflected left to right.
+The per-character setting on Settings › Character › Advanced › Dominant hand, Right (default) or Left, that picks the hand she works tool panels with. A left-handed character plays her tool clips mirrored and lays the panels out reflected left to right.
 _Avoid_: handedness, main hand
 
 **Entrance**:
@@ -251,7 +251,7 @@ The emotion one character stays in between turns: one of six emotions with a str
 _Avoid_: feeling state, emotion state, vibe
 
 **Together**:
-The day she and the user first met, written once per character, with the calendar days counted from it (that day is day 1). It is not `last together`, the local time of her last recorded presence, nor the Together page of settings.
+The day she and the user first met, written once per character, with the calendar days counted from it (that day is day 1). It is not `last together`, the local time of her last recorded presence, nor a row of the Character tab.
 _Avoid_: anniversary, days together
 
 ### Threads
@@ -405,7 +405,7 @@ The small pad she holds in both hands while a reply she began with her mouth tap
 _Avoid_: speech note, memo, sign
 
 **Bubble display**:
-The device-wide setting (`yui.bubble-display`, `bubble.display` in `yui_run`) on Settings › Listening and bubble that picks how her reply bubble behaves: **Recede** (default), **Keep until dismissed** or **Voice only**. What each does is in `docs/agent-guide/design/speech-bubble.md`.
+The device-wide setting (`yui.bubble-display`, `bubble.display` in `yui_run`) in the **Bubble** row on Settings › Movement that picks how her reply bubble behaves: **Recede** (default), **Keep until dismissed** or **Voice only**. What each does is in `docs/agent-guide/design/speech-bubble.md`.
 _Avoid_: bubble persist, keep bubble, silent bubble
 
 **Status label**:
@@ -556,7 +556,7 @@ The persona text of a preset, in Tavern Card V2 shape, sent as the first system 
 _Avoid_: character card (as a YUI term), profile, persona file
 
 **Pronunciation list**:
-The `word=reading` lines on the Listening and bubble page that change how her voice says a word, never the bubble text; device-wide, they are `surface=reading` pairs the client applies to the text it sends to the TTS service.
+The `word=reading` lines in the **Pronunciation list** on the Voice tab that change how her voice says a word, never the bubble text; device-wide, they are `surface=reading` pairs the client applies to the text it sends to the TTS service.
 _Avoid_: lexicon, user dictionary, reading dictionary
 
 **Greeting**:
@@ -568,14 +568,14 @@ The Fish Audio voice that the Voice server section adds and selects for the app 
 _Avoid_: starter voice, fallback voice
 
 **Voice server**:
-The TTS server a character speaks through, set in the top section of the Voice page, which works before a chat server is connected. Its states are in `docs/agent-guide/design/connection-page.md`.
+The TTS server a character speaks through, set in the **Voice server** row under Advanced on the Voice tab, which works before a chat server is connected. Its states are in `docs/agent-guide/design/connection-page.md`.
 _Avoid_: voice step
 
 **Setup prompt**:
 The text Copy prompt puts on the clipboard for the user's agent. It names the agent's setup skill at the app's version, and for Hermes Agent it also carries the port.
 
 **First conversation**:
-The flow the pet window runs after the Connection page connects: it performs the Greeting where the preset has one, then opens the input and shows the controls hint. General › Help's Replay reruns it.
+The flow the pet window runs after the Connection tab connects: it performs the Greeting where the preset has one, then opens the input and shows the controls hint. General › Help › First conversation reruns it.
 _Avoid_: onboarding, wizard
 
 **Task space**:

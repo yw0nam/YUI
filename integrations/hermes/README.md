@@ -4,7 +4,7 @@
 
 ## Setup
 
-The shortest path is the app's **Connection** page: pick **Hermes Agent** and choose **Copy prompt**, then give the prompt to a Hermes agent on the same computer. The prompt names the [setup skill](platform/yui/skills/yui-platform-install/SKILL.md) at the app's version and the port. The skill installs the plugin, enables it, writes the platform config with `hermes yui setup`, and keeps the gateway's key, or creates one when the gateway has none.
+The shortest path is the app's **Connection** tab: pick **Hermes Agent** and choose **Copy prompt**, then give the prompt to a Hermes agent on the same computer. The prompt names the [setup skill](platform/yui/skills/yui-platform-install/SKILL.md) at the app's version and the port. The skill installs the plugin, enables it, writes the platform config with `hermes yui setup`, and keeps the gateway's key, or creates one when the gateway has none.
 
 The user restarts the gateway: send `/restart` in the same chat, or run `hermes -p <profile> gateway restart` in a terminal. Then they run `hermes yui key` where Hermes runs (the page shows it) and paste the key into the page. YUI connects once the socket accepts.
 
