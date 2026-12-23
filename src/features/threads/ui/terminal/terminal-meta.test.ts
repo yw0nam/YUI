@@ -20,7 +20,9 @@ it("draws the term icon as the mark for a user's terminal", () => {
   const line = ownerLine(terminal, () => {
     throw new Error("unused");
   });
-  const icon = line.querySelector(".yui-threads-source__mark [data-icon]")?.getAttribute("data-icon");
+  const icon = line
+    .querySelector(".yui-threads-source__mark [data-icon]")
+    ?.getAttribute("data-icon");
 
   expect(icon ?? null).toBe("term");
 });

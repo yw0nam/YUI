@@ -227,10 +227,7 @@ function ArtifactSheet({
                 onClick={onCopy}
               >
                 <span className="yui-artifact__copy-icon-wrap" aria-hidden="true">
-                  <Glyph
-                    attrs={{ ...ICON_ATTRS, className: "icon-copy" }}
-                    paths={COPY_PATHS}
-                  />
+                  <Glyph attrs={{ ...ICON_ATTRS, className: "icon-copy" }} paths={COPY_PATHS} />
                   <Glyph attrs={{ ...ICON_ATTRS, className: "icon-check" }} paths={CHECK_PATHS} />
                 </span>
                 <span>{copyTextLabel}</span>
