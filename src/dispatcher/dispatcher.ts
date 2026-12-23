@@ -212,6 +212,8 @@ export interface Dispatcher {
   waiting(): { id: string; env: BusEnvelope; cls: WaitClass }[];
   /** Withdraw matching entries still on the waiting list. */
   withdrawWaiting(matches: (env: BusEnvelope) => boolean): void;
+  /** Whether a turn for this envelope could start in this window's slot now. */
+  canStart(env: BusEnvelope): boolean;
   /** Most recent n drops (reason included). */
   recentDrops(n?: number): DropRecord[];
   /** In-progress backend call (null if none). */
@@ -767,6 +769,9 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         deps.candidates?.end(env, "expired", "withdrawn", id);
         recordDrop(env, "waiting_expired");
       }
+    },
+    canStart(_env) {
+      return false;
     },
     recentDrops(n = 10) {
       return drops.slice(-n);
