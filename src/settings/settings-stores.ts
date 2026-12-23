@@ -62,6 +62,7 @@ import { createProactiveSettings, localStorageProactiveStorage } from "./cues/pr
 import { createScheduleSettings, localStorageScheduleStorage } from "./cues/schedule-settings";
 import { createUserNameSettings, localStorageUserNameStorage } from "./identity/user-name-settings";
 import { createMoodSwitch } from "./mood/mood-switch";
+import { createDecisionHealthSettings } from "./noticing/decision-health-settings";
 import { createDecisionKeySettings } from "./noticing/decision-key-settings";
 import { createNoticingSettings, localStorageNoticingStorage } from "./noticing/noticing-settings";
 import {
@@ -317,6 +318,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale; now?: () => nu
     keys: decisionKeySettings,
     storage: localStorageNoticingStorage(),
   });
+  const decisionHealthSettings = createDecisionHealthSettings();
   const speakingReasonsSettings = createSpeakingReasonsSettings({
     storage: localStorageSpeakingReasonsStorage(),
     locale: opts?.locale,
@@ -389,6 +391,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale; now?: () => nu
     pushToTalkSettings,
     noticingSettings,
     decisionKeySettings,
+    decisionHealthSettings,
     speakingReasonsSettings,
     noticingAskedSettings,
   };
@@ -468,6 +471,7 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   pushToTalkSettings: "broadcast",
   noticingSettings: "broadcast",
   decisionKeySettings: "broadcast",
+  decisionHealthSettings: "broadcast",
   speakingReasonsSettings: "broadcast",
   noticingAskedSettings: "local",
 };
