@@ -1,6 +1,6 @@
 /** Local files and commands: the session folder and command rows, pending requests, outcomes, and operation results Rust returns. */
 
-/** One active session access to a folder or a single file, as Settings › Permissions lists it. */
+/** One active session access to a folder or a single file, as Settings › Connection lists it. */
 export interface FolderAccessRow {
   id: string;
   preset_id: string;

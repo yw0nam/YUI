@@ -178,12 +178,15 @@ YUI/                                 # The repository: the app, the Rust shell, 
       use-prepended/                 # The React hook that keeps a vanilla element first inside a rendered host
       glyph/                         # The plain line glyphs of a control's operations: one as JSX, their markup and paths
         icon/                        # The sticker icons: the typed art, and one icon as JSX or as markup
-      controls/                      # Shared React controls, with the text and icon Button; the slider, the checkbox, the number field, the segment, the select, the tabs and the tooltip build on Base UI
+      controls/                      # Shared React controls, with the text and icon Button; the slider, the checkbox, the number field, the segment, the select, the tabs, the tooltip and the toggletip build on Base UI
+        toggletip/                   # The Toggletip: a "?" button and its text
+        disclosure-row/              # The DisclosureRow: a settings row that opens its fields in place
+        caution-row/                 # The CautionRow: a folded warning
         tooltip/                     # The Tooltip
-        tabs/                        # The Tabs and the rail tab stylesheet
+        tabs/                        # The Tabs control and the rail tab stylesheet of the Devtools window
         slider/                      # The Slider
         number-field/                # The NumberField
-        disclosure/                  # The Disclosure
+        disclosure/                  # The Disclosure, and the chevron of every <details> control
         checkbox/                    # The Checkbox
         switch/                      # The Switch
         select/                      # The Select
@@ -236,13 +239,13 @@ YUI/                                 # The repository: the app, the Rust shell, 
       entrance/                      # Launch entrance: holds competing loops, clips under the floor seam, climbs up from the bottom edge, and lands cleanly on the floor
         index.ts                     # The pet window's and app's entry: the entrance runner and the bottom-edge variant
         ambient/                     # Launch gating, holds/abort LIFO teardown, and the bottom-edge canvas/clip/pop sequence
-      local-access/                  # Local files and commands behind Rust's session consent: the file, search and exec tools, the Ask request, and the Permissions section
+      local-access/                  # Local files and commands behind Rust's session consent: the file, search and exec tools, the Ask request, and the files and commands row
         index.ts                     # The pet window's and app's entry: the client, the two tools, and the Ask queue port
         ask-window.ts                # The Ask window's entry: the Allow and Deny answer that goes straight to Rust
-        settings-window.ts           # The settings window's entry: the snapshot client and the Local files and commands section
+        settings-window.ts           # The settings window's entry: the snapshot client and the files and commands row
         io/                          # The webview side of the Rust store: the read, search, wait and cancel commands, the snapshot feed, and the two tools with their Ask request
         ui/                          # The settings window's view of the session
-          permissions/               # The Local files and commands section in Settings › Permissions: the session's folder and command rows, Take back and Take back all
+          permissions/               # The files and commands row in Settings › Connection: the session's folder and command rows, Take back and Take back all
       playful/                       # Playful reactions: menu resistance, the Quit take, fourth-wall control reactions, the Mouth tape and the Notepad behind one etiquette and cooldown gate; the Quit take and the Mouth tape ask etiquette alone (no cooldown), and the pet window wires them
         dispatcher/                  # The playful gate, the resisted reaction, the control-reaction observer that pushes ui_control_changed, the Mouth tape's rule and the Notepad's rule
         ambient/                     # The Quit take: her side of the take
@@ -250,14 +253,14 @@ YUI/                                 # The repository: the app, the Rust shell, 
         index.ts                     # The slice's entry: the gate, the reactions and the wiring that app/ and the windows import
       plugins/                       # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins
         io/                          # The yui.plugins namespace: the argument checks, the plugin tools' calls, and add and remove for agent plugins
-      proactive/                     # The self-started firing sources the Proactive page configures, driven by the OS idle tick
+      proactive/                     # The self-started firing sources the Talk first tab configures, driven by the OS idle tick
         dispatcher/                  # The idle-gap, schedule, milestone, and screen sources
-      push-to-talk/                  # Hold-to-record global shortcut and its Settings › Listening and bubble shortcut row
+      push-to-talk/                  # Hold-to-record global shortcut and its Settings › Voice shortcut row
         index.ts                     # The pet window's entry: push-to-talk recorder, refused store, shortcut wiring and settings sync
         settings-window.ts           # The settings window's entry: Push to talk shortcut row facade and mirrored refused store
         dispatcher/                  # Hold-to-record state machine: press, release, minimum hold and STT transcription callback
         io/                          # Refused shortcut store and cross-window mirror over the settings bridge
-        ui/                          # Keyboard event to accelerator parser and the Settings › Listening and bubble shortcut row
+        ui/                          # Keyboard event to accelerator parser and the Settings › Voice shortcut row
         wire/                        # Global shortcut registration, refusal publishing and stored-setting apply
       start-at-login/                # The Settings › General Start at login row and the one-time question in the speech bubble
         index.ts                     # The pet window's entry: the login item port and the question
@@ -274,56 +277,61 @@ YUI/                                 # The repository: the app, the Rust shell, 
         index.ts                     # The settings window's entry: the panel, the stage, and the card's notice key and ports
         ui/                          # The panel's shell parts and sections, and the stage column beside it
           asset-list/                  # The state and rules the VRM and speaker radiogroups share
-          voice/                       # The Voice page, rendered with React
-            tuning/                    # The Voice tuning section: the active provider's parameters
+          voice/                       # The Voice tab's voice rows, rendered with React
+            fields/                    # The endpoint and API key field rows the voice and listening rows open
+            tuning/                    # The active provider's tuning rows
             speaker/                   # The speaker list
-            filler/                    # The thinking filler
-            server/                    # The Voice server section, on top of the Voice page
-          body/                        # The Body page, rendered with React
-            vrm/                       # The VRM radiogroup
+            filler/                    # The thinking filler row
+            server/                    # The voice server row and Fish key step
+          body/                        # The Character tab's rows about her body and her feelings
+            vrm/                       # The Look row: the VRM radiogroup
             hand/                      # The Dominant hand row
-            relations/                 # Relations section
+            relations/                 # The feeling row: a slider per target
             viewpoint/                 # Camera view reset
-          motion/                      # The Motion and desktop page, rendered with React
+          motion/                      # The Movement tab's sections, rendered with React
+            bubble/                    # The bubble display row
             gain/                      # Mouth gain
-          connection/                  # The Connection page, rendered with React
-            setup/                     # The guided part: the lead sentence, the choice of agent and its path, or the connected state
-            agent/                     # The agent paths: a copied setup prompt and a socket the page waits for the key on
+          connection/                  # The character's connection: the one write of its type, address, model and key, the group on the Connection tab, and its fields in Advanced
+            setup/                     # The connect card: the three choices and the picked one's path, or the connection in use
+            agent/                     # An agent's path: a copied setup prompt and the key the card waits for the socket on
+            playful/                   # Playful reactions row, excluded apps list and open-app picks
               socket/                  # The socket path
-            connected/                 # The connected state
-            detail/                    # The chat fields under Set it by hand, rendered with React
-            chat/                      # The Chat section of the Connection page, its model list, and its model status
+            quick-start/               # No agent yet: a server's address and key, read before anything is written
+            connected/                 # The connection in use: its row, the release row, and what is next right after a connect
+            chat/                      # The chat fields in Advanced, and the server's model list the connection's row and the model field read
           delegations/                 # The delegated list's sync, which lives with the panel and not with a page
-          preset/                      # Preset header above the rail, rendered with React
+          preset/                      # The character strip above the tabs, shown with two characters or more, and the Character tab's manage row
             photo-dialog/              # The photo dialog
-          general/                     # The General page, rendered with React
-            help/                      # The General page's help section: one Ask button per bundled guide
-            user-name/                 # The General page's user-name row: the device-wide user name field
-          history/                     # The History page, rendered with React
-            session/                   # The Session section: the context readout and the delegated work
-          listening/                   # The Listening page, rendered with React
-            silence/                   # The Listening page's silence threshold slider
-            readings/                  # The Listening page's pronunciation list: the textarea, its edits, and the skipped lines
-            stt-server/                # The STT server fields
-          perms/                       # The Permissions page, rendered with React
+          general/                     # The General tab's display and user groups, and its Developer Tools row
+            help/                      # The Help row: one Ask button per bundled guide, and the first conversation's replay
+            user-name/                 # The device-wide user name field
+          history/                     # The character's conversations on the General tab: the past ones behind one row, and starting a new one
+            session/                   # The running conversation's context readout and delegated work
+          listening/                   # The Voice tab's listening rows, rendered with React
+            silence/                   # The silence threshold row and slider
+            readings/                  # The pronunciation list row: its count, textarea and skipped lines
+            stt-server/                # The speech recognition server row
+          perms/                       # What the user allows on the Connection tab: the two screen switches, the screen to send, and the files and commands row
             monitors/                  # The screen source list
-          persona/                     # The Persona page, rendered with React
+          persona/                     # The rows of who she is
             active-hours/              # The Active hours editor
-            card/                      # The preset's card
-          plugins/                     # The Plugins page: installed plugins and the catalog, rendered with React
-          proactive/                   # The Proactive page, rendered with React
-            pace/                      # How often she speaks up: the pace segment over her day
-            advanced/                  # Advanced, folded at the foot of the page
-            screen/                    # Screen changes
-            threads/                   # Thread reactions
-            signals/                   # External signals
-            workflows/                 # Workflows in the External signals fold
-            cue-list/                  # The schedule and proactive cue lists
-          search/                      # Settings search
-          together/                    # The Together page, rendered with React
+            card/                      # The preset's card: the name, personality, greetings, examples and file rows, and the drop cover
+          plugins/                     # The plugins on the Connection tab: a row per installed plugin, and the row that adds one from the catalog
+          proactive/                   # The Talk first tab's sections, rendered with React
+            pace/                      # How often she speaks up, her day strip, and the day row with the span editor
+            advanced/                  # The wait, presence and hourly limits rows in Advanced
+            screen/                    # Screen changes row
+            threads/                   # Thread reactions row
+            signals/                   # Signals from other programs row and its thread turns row
+            workflows/                 # Workflows row and its list
+            cue-list/                  # The cue lists and their source rows
+          search/                      # Settings search over the mounted tab panels
+          together/                    # The rows of every character
             chain-cap/                 # The cap on characters addressing each other
-            characters/                # The page's character list
-          sections/                    # The page sections the shell mounts, the rows and lines the Connection, Voice and Listening pages and other sections share, and the list helpers
+            characters/                # One row per character
+            group-chat/                # The Group chat row: Unified chat and one voice at a time
+            mood-relations/            # The Mood and relations row: the two switches
+          sections/                    # The page sections the shell mounts, the rows and lines the connection, the Voice tab and other sections share, and the list helpers
             endpoint-fields/           # The endpoint field rows the chat, TTS and STT sections share
             server-line/               # The STT and TTS server lines
             status-line/               # The status line the chat, server and plugin lines share: its dot, text and action
@@ -331,10 +339,17 @@ YUI/                                 # The repository: the app, the Rust shell, 
             key-row/                   # One secret API key row
             number-row/                # One number row beside its field and unit slot
             websocket-reason/          # Controls the WebSocket transport cannot use
-            section-head/              # One section heading row with optional right-side control and note line
             set-value/                 # Writes a store value into an unfocused input or textarea
           switches/                    # The React switch rows the settings pages share
-          settings-stage/              # The settings window's stage on its left, its spot following the window's size
+          tabs/                        # The six tab controllers and the shell parts they share: TabGroup, scope lines, Advanced, open-and-focus
+            talk/                      # The Talk first tab: its view, pace and day rows, cues and Advanced rows
+            voice/                     # The Voice tab: its main rows and Advanced content
+            character/                 # The Character tab: who she is, who is with her, then Advanced
+            movement/                  # The Movement tab: its view, motion ports and gain preview
+            connection/                # The Connection tab: the connection, what is allowed and the plugins, with the chat fields in Advanced
+            general/                   # The General tab: the display, the user, the conversations and the help, with Developer Tools in Advanced
+          settings-stage/              # The settings window's stage on its left: her room, the spot following the window's size, and her name plate
+            room/                      # The day and night pictures of her room, with their provenance
       relation-shift/                # Relation shift: its detector, its staging, and the pet window's wiring
         ambient/                     # The relation shift detector: a crossing of an Attitude, its backend turn, and the shown attitude held until its staging ends
         ui/staging/                  # The staging her pet window plays for a relation shift: two click-through layers, eight transitions, and the player
@@ -386,7 +401,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         ui/                          # The window's cast row, dialogue box, composer, recipient routing and per-preset commands; the cast row and `@` list render with React
           commands/                  # The unified composer's per-preset backend commands and their reply routing
         wire/                        # Main's wiring of the window: opening it while shown, its close, and the open-cast resolver
-      user-motions/                  # Settings › Body › Motions: custom motions library UI and per-character overrides, variant groups and conversation switches
+      user-motions/                  # The Character tab's motion rows: per-character places, variant groups and conversation switches, and the shared motion files
         index.ts                     # The slice's base entry: the Motions section facade and port types
         settings-window.ts           # The settings window's entry: adapts config, preset and store ports into the Motions section
         ui/                          # Custom motions rows, import/delete hooks, situation accordion and variant group controls

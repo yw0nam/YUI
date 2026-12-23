@@ -6,7 +6,7 @@
  */
 
 import { fireEvent } from "@testing-library/react";
-import { act, type ReactNode } from "react";
+import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, vi } from "vitest";
 import type { AvatarOption } from "../../../config/validators/avatar/types";
@@ -45,8 +45,9 @@ import { createFillerSettings } from "../../../settings/voice/filler-settings";
 import { createReadingsSettings } from "../../../settings/voice/readings-settings";
 import { createTtsParamsSettings } from "../../../settings/voice/tts-params/tts-params-settings";
 import { createVadSettings } from "../../../settings/voice/vad-settings";
-import { createConnectionPage } from "./connection/connection-page";
+import { type ConnectionSection, createConnectionSection } from "./connection/connection-section";
 import type { WebSocketClientPanelPort } from "./connection/websocket-client-port";
+import { TabAdvanced } from "./tabs/tab-advanced";
 
 // jsdom 29 lacks CSS.escape (browsers have it) — polyfill so selector-escaping paths run.
 // Escapes ASCII chars that aren't safe identifier chars; non-ASCII passes through (safe unescaped).
@@ -355,16 +356,6 @@ export function renderPage<P extends { view(): ReactNode }>(
   });
 }
 
-/** The Voice page's Voice server deps with fresh stores: nothing set, no voice step. */
-export function voiceServerDeps() {
-  return {
-    endpointsSettings: createEndpointsSettings(),
-    ttsKeySettings: createTtsKeySettings({ storage: inMemoryApiKeyStorage() }),
-    speakerSelection: makeSpeakerSelection(),
-    openConnection: vi.fn(),
-  };
-}
-
 /** A WebSocket client port a test drives: `emit` delivers a state to the page, `reconnectNow` is a spy. */
 export function fakeWebSocketPort(initial: WebSocketClientState = { kind: "disconnected" }) {
   let state = initial;
@@ -407,8 +398,21 @@ export function stubClipboard() {
   };
 }
 
-/** The Connection page over fresh stores, rendered; `fetch` answers every request the page sends. */
-export function buildConnectionPage(
+/** Renders a connection as its tab does: the group, then its fields in Advanced. */
+export const renderConnection = (section: ConnectionSection) =>
+  renderPage({
+    ...section,
+    view: () =>
+      createElement(
+        "div",
+        null,
+        section.card(),
+        createElement(TabAdvanced, null, section.fields()),
+      ),
+  });
+
+/** The connection group and its fields in Advanced over fresh stores, rendered as the tab does; `fetch` answers every request they send. */
+export function buildConnection(
   o: {
     fetch?: typeof globalThis.fetch;
     webSocketClient?: WebSocketClientPanelPort;
@@ -421,42 +425,27 @@ export function buildConnectionPage(
 ) {
   const endpointsSettings = createEndpointsSettings();
   const chatKeySettings = createChatKeySettings();
-  const proactiveSettings = createProactiveSettings({ locale: "en" });
-  const scheduleSettings = createScheduleSettings({ locale: "en" });
   o.stores?.({ endpointsSettings, chatKeySettings });
   const fetchMock = vi.fn<typeof globalThis.fetch>(
     o.fetch ?? (async () => new Response("{}", { status: 500 })),
   );
   const onConnected = vi.fn();
-  const onGuide = vi.fn();
   const openVoice = vi.fn();
-  const guided = {
+  const onTalk = vi.fn();
+  const section = createConnectionSection({
     endpointsSettings,
     chatKeySettings,
-    proactiveSettings,
-    scheduleSettings,
+    agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
     getEndpointDefaults: o.getEndpointDefaults,
     getFetch: async () => fetchMock,
+    getChatApiKey: async () => chatKeySettings.get().apiKey,
     webSocketClient: o.webSocketClient,
     onConnected,
-    onGuide,
     openVoice,
-  };
-  const page = renderPage(
-    createConnectionPage({
-      guided,
-      detail: {
-        endpointsSettings,
-        chatKeySettings,
-        getEndpointDefaults: o.getEndpointDefaults,
-        agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
-        webSocketClient: o.webSocketClient,
-        getFetch: async () => fetchMock,
-        getChatApiKey: async () => chatKeySettings.get().apiKey,
-        log: { debug() {}, info() {}, warn() {}, error() {} },
-      },
-    }),
-  );
+    onTalk,
+    log: { debug() {}, info() {}, warn() {}, error() {} },
+  });
+  const page = renderConnection(section);
   const el = page.el;
   /** The elements matching `selector` that no closed disclosure or hidden ancestor hides. */
   const shown = (selector: string) =>
@@ -474,17 +463,15 @@ export function buildConnectionPage(
     el,
     endpointsSettings,
     chatKeySettings,
-    proactiveSettings,
-    scheduleSettings,
     fetchMock,
     onConnected,
-    onGuide,
     openVoice,
+    onTalk,
     shown,
     text,
     button,
-    hand: () => el.querySelector<HTMLDetailsElement>("details.yui-conn-hand")!,
-    /** Picks an option of the Which agent? row. */
+    hand: () => el.querySelector<HTMLDetailsElement>("details.yui-tabadvanced__fold")!,
+    /** Picks a card of the connect card. */
     pick: (name: string) => {
       const radios = shown('[role="radio"]');
       expect(radios.map((r) => r.textContent)).toContain(name);

@@ -10,7 +10,7 @@ import {
   wireShortcutSetting,
 } from "../../features/push-to-talk";
 import type { Logger } from "../../logger";
-import type { SettingsPage } from "../../settings/panels/settings-pages";
+import type { SettingsFocus, SettingsTab } from "../../settings/panels/settings-tabs";
 import type { SettingsStores } from "../../settings/settings-stores";
 import { isMacOS } from "../../tauri-env";
 import type { TurnNoticeStore } from "../../ui/chips/turn-notice";
@@ -35,7 +35,7 @@ export function wirePetShortcuts(deps: {
   core: Pick<TurnCore, "submitVoice" | "bargeIn" | "voice">;
   proactiveSource: Pick<ProactiveSource, "noteInteraction">;
   turnNotice: Pick<TurnNoticeStore, "show">;
-  openSettings: (page: SettingsPage) => void;
+  openSettings: (page: SettingsTab, focus?: SettingsFocus) => void;
   log: Logger;
   pushToTalkSettings: SettingsStores["pushToTalkSettings"];
   getPushToTalk: () => string;
@@ -74,7 +74,7 @@ export function wirePetShortcuts(deps: {
           message: t("push_to_talk.stt_failed"),
           action: {
             label: t("push_to_talk.open_listening"),
-            onClick: () => deps.openSettings("listening"),
+            onClick: () => deps.openSettings("voice", "voice_input"),
           },
         });
       },

@@ -39,8 +39,7 @@ Done when: the shape and its schedule are named.
 
 ### 3. Reach YUI
 
-The endpoint is `http://127.0.0.1:<port>`. The port is shown under Settings → Proactive →
-What she reacts to → External signals (default 8770). Turn **External signals** on, then
+The endpoint is `http://127.0.0.1:<port>`. The port is shown under Settings → Talk first → Advanced → Signals from other programs (default 8770). Turn **Signals from other programs** on, then
 restart YUI: the Threads routes follow the switch from the next launch. A producer on another host reaches YUI
 through a reverse SSH tunnel; read `references/remote.md`.
 

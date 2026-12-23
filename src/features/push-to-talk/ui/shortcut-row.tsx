@@ -1,4 +1,4 @@
-/** Push-to-talk shortcut row in Settings › Listening and bubble. */
+/** Push-to-talk shortcut row in Settings › Voice. */
 
 import clsx from "clsx";
 import { type ReactNode, useId, useRef, useSyncExternalStore } from "react";
@@ -218,7 +218,7 @@ function ShortcutRow({
   );
 }
 
-/** The row as the Listening page draws it; the page owns the STT server URL field the row links to. */
+/** The row as the Voice tab draws it; the page owns the STT server URL field the row links to. */
 export function createPushToTalkRow(
   deps: PushToTalkRowDeps,
 ): (goToSttUrl: () => void) => ReactNode {

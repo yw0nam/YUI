@@ -1,15 +1,17 @@
-/* The search field over the rail, the per-page match count, and the matched rows. */
+/* The search field on the title line, the matched rows, hidden non-matches and the empty line. */
 .yui-search__input {
   box-sizing: border-box;
-  width: 100%;
-  margin-bottom: 0.25rem;
-  padding: 0.375rem 0.625rem;
-  border: 1px solid var(--yui-control-edge);
-  border-radius: var(--yui-radius-control);
-  background: transparent;
+  flex: none;
+  margin-left: auto;
+  width: 10.625rem;
+  min-height: 2.125rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-field);
   color: var(--yui-text);
   font: inherit;
-  font-size: var(--yui-fs-sub);
+  font-size: var(--yui-fs-body);
 }
 
 .yui-search__input::placeholder {
@@ -21,18 +23,10 @@
   box-shadow: 0 0 0 2px var(--yui-accent);
 }
 
-.yui-tab__count {
-  margin-left: auto;
-  color: var(--yui-text-mute);
-  font-size: var(--yui-fs-caption);
-}
-
-.yui-tab__count[hidden] {
-  display: none;
-}
-
-.yui-tab.is-dim {
-  opacity: 0.45;
+@media (prefers-reduced-motion: reduce) {
+  .yui-search__input {
+    transition: none;
+  }
 }
 
 .is-match {
@@ -40,10 +34,19 @@
   background: var(--yui-selected);
 }
 
-/* Icons only: no room for the field or the counts. */
-@container (width <= 39rem) {
-  .yui-search__input,
-  .yui-tab__count {
-    display: none;
+[data-search-hidden] {
+  display: none !important;
+}
+
+.yui-search__empty {
+  margin: 0.5rem 0.25rem;
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+}
+
+@container (width <= 35rem) {
+  .yui-search__input {
+    width: 8.75rem;
   }
 }

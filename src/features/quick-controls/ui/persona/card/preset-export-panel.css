@@ -1,16 +1,21 @@
-/* The preset export panel: an inline group under the card section's action row, never a modal. */
-.yui-preset-export {
-  margin-top: 0.5rem;
-}
-
-.yui-preset-export[hidden] {
-  display: none;
-}
-
+/* The export panel: what a character file carries, inline under the file row's buttons, never a modal. */
 .yui-preset-export__title {
-  margin: 0.75rem 0.25rem 0.5rem;
-  font-size: var(--yui-fs-head);
+  margin: 0.375rem 0 0.25rem;
+  font-size: var(--yui-fs-body);
   font-weight: 600;
+}
+
+.yui-preset-export .yui-row {
+  padding-inline: 0;
+}
+
+.yui-preset-export__items > * + *,
+.yui-preset-export__rights {
+  border-top: 1px solid var(--yui-edge);
+}
+
+.yui-preset-export > .yui-sec__foot {
+  margin: 0.25rem 0 0.625rem;
 }
 
 .yui-preset-export__status {
@@ -33,13 +38,23 @@
   color: var(--yui-accent-ink);
 }
 
-.yui-preset-export__rights {
-  margin-top: 0.5rem;
-}
-
 .yui-preset-export__acts {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
-  margin-top: 0.625rem;
+  margin-top: 0.375rem;
+}
+
+/* The card-only export stands apart from the panel's own Cancel and Export. */
+.yui-preset-export__png {
+  margin-right: auto;
+}
+
+.yui-preset-export__reason {
+  margin: 0.375rem 0 0;
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
 }

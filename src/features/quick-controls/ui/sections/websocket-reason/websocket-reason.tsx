@@ -1,5 +1,5 @@
 /**
- * The line under a control the WebSocket transport cannot use: why, then a link to the Connection page's
+ * The line under a control the WebSocket transport cannot use: why, then a link to the Connection tab's
  * chat protocol select. The link only moves there; it never changes the transport.
  */
 

@@ -40,7 +40,7 @@ function StartAtLoginRow({ loginItem, os }: StartAtLoginRowDeps): ReactNode {
     ) : null;
 
   return (
-    <Row label={label} sub={t(`start_at_login.sub_${system}`)} detail={detail}>
+    <Row label={label} detail={detail}>
       <Switch
         checked={view === "on" || view === "refused_off"}
         disabled={pending || view === "unsupported"}
@@ -61,7 +61,7 @@ function StartAtLoginRow({ loginItem, os }: StartAtLoginRowDeps): ReactNode {
   );
 }
 
-/** The row as the General page draws it. */
+/** The row as the General tab draws it. */
 export function createStartAtLoginRow(deps: StartAtLoginRowDeps): () => ReactNode {
   return () => <StartAtLoginRow {...deps} />;
 }

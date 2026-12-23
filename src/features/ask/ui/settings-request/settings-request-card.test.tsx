@@ -61,7 +61,7 @@ it.each([
     frame({
       changes: [{ path: "x.unknown", labelKey: "screenshot.label", from: "a", to: HOSTILE }],
     }),
-    `Attach screenshot (a → ${HOSTILE})`,
+    `Send my screen with every message (a → ${HOSTILE})`,
   ],
 ])("prints a hostile %s as plain text and creates no element from it", (_field, value, line) => {
   const c = build();
@@ -92,8 +92,8 @@ it("reads as the changes, why and every character, then Deny, Allow and Add a no
   c.show(frame({ why: "To help with the screen" }));
   expect(c.card()?.textContent).toBe(
     [
-      "Attach screenshot (off → on)",
-      "Allow screen requests (off → on)",
+      "Send my screen with every message (off → on)",
+      "Let her look at my screen (off → on)",
       "“To help with the screen”",
       "Applies to every character",
       "Deny",

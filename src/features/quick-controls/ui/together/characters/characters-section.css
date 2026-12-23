@@ -1,10 +1,16 @@
-/* The Together page's character rows: face, name and state, the switch at the end. */
+/* The character rows: face and name, then the window state and the switch at the end. */
 .yui-chars__row {
   gap: 0.75rem;
 }
 
 .yui-chars__row[data-off] .yui-row__label {
   color: var(--yui-text-dim);
+}
+
+.yui-chars__meta {
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-body);
+  line-height: 1.35;
 }
 
 /* The row sub-line's display would otherwise beat the hidden attribute. */

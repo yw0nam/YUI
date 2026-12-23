@@ -172,7 +172,7 @@ describe("fixAction", () => {
 
     expect(button?.label).toBe(label);
     button?.onClick();
-    expect(openSettings).toHaveBeenCalledExactlyOnceWith("conn", ...focus);
+    expect(openSettings).toHaveBeenCalledExactlyOnceWith("connection", ...focus);
   });
 
   it("gives retry, no action and a host without a settings opener no button", () => {

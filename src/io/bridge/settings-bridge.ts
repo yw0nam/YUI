@@ -17,8 +17,8 @@ import {
 import { createLogger } from "../../logger";
 import type { BasePace } from "../../settings/active-hours/base-pace-settings";
 import { PACES } from "../../settings/active-hours/spans";
-import type { SettingsFocus, SettingsPage } from "../../settings/panels/settings-pages";
-import { isSettingsFocus, isSettingsPage } from "../../settings/panels/settings-pages";
+import type { SettingsFocus, SettingsTab } from "../../settings/panels/settings-tabs";
+import { isSettingsFocus, isSettingsTab } from "../../settings/panels/settings-tabs";
 import { isRestChoice, type RestChoice, type RestState } from "../../settings/rest/rest-choices";
 import type { FocusBreak } from "../../settings/rest/rest-settings";
 import type { WebSocketClientState } from "../chat/websocket/websocket-client";
@@ -59,7 +59,7 @@ export interface PresetChange {
 /** A pet window asking the open settings window of `preset` (null: the main one) to show `page` and focus `focus`. */
 export interface SettingsPageRequest {
   preset: string | null;
-  page?: SettingsPage;
+  page?: SettingsTab;
   focus?: SettingsFocus;
 }
 
@@ -193,7 +193,7 @@ export type CharacterMenuAction =
   | { action: "rest"; value: RestChoice | "end" }
   | { action: "body" | "voice"; value: string }
   | { action: "pace"; value: BasePace }
-  | { action: "settings"; value?: "body" | "voice" }
+  | { action: "settings"; value?: "character" | "voice" }
   | { action: "threads"; value: ThreadsTab }
   | { action: "stepAside" | "reset" | "turnOff" | "quit"; value?: undefined }
   | { action: "take"; value: "left" | "right" }
@@ -363,7 +363,7 @@ const MENU_ACTION_VALUES: Record<CharacterMenuAction["action"], (v: unknown) => 
   body: isString,
   voice: isString,
   pace: isBasePace,
-  settings: (v) => v === undefined || v === "body" || v === "voice",
+  settings: (v) => v === undefined || v === "character" || v === "voice",
   threads: isThreadsTab,
   reset: (v) => v === undefined,
   turnOff: (v) => v === undefined,
@@ -593,7 +593,7 @@ export const channels = {
       if (preset !== null && !isString(preset)) return;
       if (focus !== undefined && !isSettingsFocus(focus)) return;
       if (page === undefined) deliver({ preset });
-      else if (isSettingsPage(page)) deliver({ preset, page, ...(focus ? { focus } : {}) });
+      else if (isSettingsTab(page)) deliver({ preset, page, ...(focus ? { focus } : {}) });
     },
   },
   /** A settings window's stage spot; delivered to every window, pet windows filter on `preset`. */
@@ -753,7 +753,7 @@ export const channels = {
       if (typeof presetId === "string") deliver(presetId);
     },
   },
-  /** The Connection page connected; this preset's pet window greets. */
+  /** The Connection tab connected; this preset's pet window greets. */
   FirstConversationConnected: { name: "yui://first-conversation-connected", scope: "preset" },
   /** General's First conversation row asked for a replay; this preset's pet window replays the first conversation. */
   FirstConversationReplay: { name: "yui://first-conversation-replay", scope: "preset" },

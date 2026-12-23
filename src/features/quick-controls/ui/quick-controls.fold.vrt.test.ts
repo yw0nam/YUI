@@ -6,7 +6,6 @@ import "./settings-window.css";
 import { createAgentNotifySettings } from "../../../settings/backend/agent-notify-settings";
 import { createFlagSettings } from "../../../settings/persisted-store";
 import { createThreadReactionThresholdsSettings } from "../../../settings/threads/thread-reaction-thresholds-settings";
-import { createThreadTurnsSettings } from "../../../settings/threads/thread-turns-settings";
 import { setLocale } from "../../../ui/i18n";
 import { createQuickControls } from "./quick-controls";
 import { defaultQcArgs } from "./test-helpers";
@@ -23,7 +22,7 @@ function build(extra: Partial<Parameters<typeof createQuickControls>[0]>) {
     ...defaultQcArgs(document.querySelector<HTMLElement>("#app")!),
     ...extra,
   });
-  qc.open({ page: "react" });
+  qc.open({ page: "talk" });
   return qc;
 }
 
@@ -39,7 +38,8 @@ function shownOpacity(el: Element): number {
 it("takes a click on a field in a switched-off group's fold", () => {
   const qc = build({ agentNotifySettings: createAgentNotifySettings() });
   const input = qc.el.querySelector<HTMLInputElement>("#yui-agent-port")!;
-  input.closest("details")!.open = true;
+  for (const fold of qc.el.querySelectorAll<HTMLDetailsElement>("#yui-panel-talk details"))
+    fold.open = true;
   input.scrollIntoView({ block: "center" });
 
   const box = input.getBoundingClientRect();
@@ -52,29 +52,26 @@ it.each([
   ["External signals off and Thread reactions on", true, false, [1, 0.5]],
 ] as const)("sets each row's dimming by its own source's fold: %s", (_name, threadReactionsOn, agentNotifyOn, [
   thresholdsOpacity,
-  turnsOpacity,
+  portOpacity,
 ]) => {
   const agentNotifySettings = createAgentNotifySettings();
   agentNotifySettings.setEnabled(agentNotifyOn);
   const qc = build({
     agentNotifySettings,
-    threadTurnsSettings: createThreadTurnsSettings(),
     threadReactionsSettings: createFlagSettings(threadReactionsOn),
     threadReactionThresholdsSettings: createThreadReactionThresholdsSettings(),
   });
-  for (const fold of qc.el.querySelectorAll<HTMLDetailsElement>(
-    "#yui-panel-react details.yui-fold",
-  ))
+  for (const fold of qc.el.querySelectorAll<HTMLDetailsElement>("#yui-panel-talk details"))
     fold.open = true;
   const count = qc.el.querySelector(".yui-reaction-thresholds-count-seg");
-  const turns = qc.el.querySelector(".yui-threadturns-seg");
+  const port = qc.el.querySelector("#yui-agent-port");
   expect(count).not.toBeNull();
-  expect(turns).not.toBeNull();
-  if (!count || !turns) return;
+  expect(port).not.toBeNull();
+  if (!count || !port) return;
 
   expect([
     shownOpacity(count.closest(".yui-row")!),
-    shownOpacity(turns.closest(".yui-row")!),
-  ]).toEqual([thresholdsOpacity, turnsOpacity]);
+    shownOpacity(port.closest(".yui-row")!),
+  ]).toEqual([thresholdsOpacity, portOpacity]);
   qc.dispose();
 });

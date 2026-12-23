@@ -1,6 +1,5 @@
-/** The Together page's character rows: one row per preset with its face, state, and an "On the desktop" switch. */
+/** One row per character: its face, name, window state, and an "On the desktop" switch. */
 
-import { useSyncExternalStore } from "react";
 import type { PersonaConfig } from "../../../../../config/validators/persona/types";
 import type { Logger } from "../../../../../logger";
 import type { PresetEntry } from "../../../../../settings/preset/active-preset";
@@ -11,10 +10,21 @@ import { Switch } from "../../../../../ui/controls/switch";
 import { t } from "../../../../../ui/i18n";
 import { presetDisplayName } from "../../../../../ui/preset-display-name";
 import { useSnapshot } from "../../../../../ui/use-snapshot/use-snapshot";
-import { SectionHead } from "../../sections/section-head/section-head";
+import { useOpenCharacters } from "./use-open-characters";
 import "./characters-section.css";
 
 export type WindowsPort = Pick<PetWindows, "get" | "open" | "close" | "subscribe" | "invalidate">;
+
+interface CharacterRowProps {
+  entry: PresetEntry;
+  display: string;
+  main: boolean;
+  own: boolean;
+  open: boolean;
+  full: boolean;
+  petWindows: WindowsPort;
+  log: Logger;
+}
 
 function CharacterRow({
   entry,
@@ -25,16 +35,7 @@ function CharacterRow({
   full,
   petWindows,
   log,
-}: {
-  entry: PresetEntry;
-  display: string;
-  main: boolean;
-  own: boolean;
-  open: boolean;
-  full: boolean;
-  petWindows: WindowsPort;
-  log: Logger;
-}) {
+}: CharacterRowProps) {
   const on = main || own || open;
   const capped = !on && full;
   function toggle(): void {
@@ -53,13 +54,13 @@ function CharacterRow({
       <Face entry={entry} size={28} />
       <div className="yui-row__main">
         <span className="yui-row__label">{display}</span>
-        <span className="yui-row__sub yui-chars__meta">
-          {t(main ? "chars.in_main" : on ? "chars.on" : "chars.off")}
-        </span>
         <span className="yui-row__sub yui-chars__reason" hidden={!(capped || (own && !main))}>
           {own ? t("chars.this_window") : t("chars.cap_reason", { cap: OPEN_PRESET_CAP })}
         </span>
       </div>
+      <span className="yui-chars__meta">
+        {t(main ? "head.main" : on ? "chars.on" : "head.off")}
+      </span>
       <Switch
         checked={on}
         disabled={main || own || capped}
@@ -70,51 +71,38 @@ function CharacterRow({
   );
 }
 
-export function CharactersSection({
-  registry,
-  petWindows,
-  boundId,
-  getPersona,
-  log,
-}: {
+interface CharactersSectionProps {
   registry: Pick<PresetRegistry, "get" | "subscribe">;
   petWindows: WindowsPort;
   /** A bound window's own preset; turning it off would close the window showing this list. */
   boundId: string | null;
   getPersona?: () => PersonaConfig | undefined;
   log: Logger;
-}) {
+}
+
+export function CharactersSection({
+  registry,
+  petWindows,
+  boundId,
+  getPersona,
+  log,
+}: CharactersSectionProps) {
   // The registry clones on read, so the box keeps the value until the next notify.
   const { active, list } = useSnapshot(registry.get, registry.subscribe);
-  // The open ids read as one primitive, so a refused open's re-read repaints the rows.
-  const openIds = useSyncExternalStore(petWindows.subscribe, () => petWindows.get().join(" "));
-  const open = openIds ? openIds.split(" ") : [];
-  const count = new Set([active, ...open]).size;
-  const full = count >= OPEN_PRESET_CAP;
+  const open = useOpenCharacters(petWindows);
+  const full = new Set([active, ...open]).size >= OPEN_PRESET_CAP;
   const persona = getPersona?.();
-  return (
-    <div className="yui-sec yui-chars">
-      <SectionHead title={t("chars.section")}>
-        <span className="yui-sec__state yui-chars__count">
-          {t("chars.count", { n: count, cap: OPEN_PRESET_CAP })}
-        </span>
-      </SectionHead>
-      {/* biome-ignore lint/a11y/useSemanticElements: the row group the panel's shared row CSS styles */}
-      <div className="yui-group yui-chars__rows" role="group" aria-label={t("chars.section")}>
-        {list.map((entry) => (
-          <CharacterRow
-            key={entry.id}
-            entry={entry}
-            display={presetDisplayName(entry, { persona })}
-            main={entry.id === active}
-            own={entry.id === boundId}
-            open={open.includes(entry.id)}
-            full={full}
-            petWindows={petWindows}
-            log={log}
-          />
-        ))}
-      </div>
-    </div>
-  );
+  return list.map((entry) => (
+    <CharacterRow
+      key={entry.id}
+      entry={entry}
+      display={presetDisplayName(entry, { persona })}
+      main={entry.id === active}
+      own={entry.id === boundId}
+      open={open.includes(entry.id)}
+      full={full}
+      petWindows={petWindows}
+      log={log}
+    />
+  ));
 }

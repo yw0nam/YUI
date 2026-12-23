@@ -2,7 +2,7 @@
 import type { EndpointsConfig } from "../../contract";
 import { isChatConfigured } from "../../dispatcher/backend/backend-caller";
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
-import { isSettingsFocus, type PageRequest } from "../../settings/panels/settings-pages";
+import { isSettingsFocus, type PageRequest } from "../../settings/panels/settings-tabs";
 import { readSettingsPage } from "../../settings/preset/bound-preset";
 
 /** The page and focus the URL asks for, dropped from the URL so a later reload lands where the user is. */

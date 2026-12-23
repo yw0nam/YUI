@@ -198,7 +198,7 @@ A group that waits lives in memory only: quitting YUI loses it.
 
 ### Disabled signals
 
-The External signals switch gates the groups of the HTTP routes and of Thread updates. A group a plugin's server sent is ungated: it arrives, buffers and leaves the same way whether the switch is on or off.
+The **Signals from other programs** switch gates the groups of the HTTP routes and of Thread updates. A group a plugin's server sent is ungated: it arrives, buffers and leaves the same way whether the switch is on or off.
 
 While signals are disabled, the client drops every gated group that arrives, and every gated group stays out of catch-ups, timer firings, drains and restored turns. The next OS idle tick removes the gated groups already buffered.
 
@@ -258,7 +258,7 @@ The host stamps the payload with server time and the plugin's id, then emits it 
 
 A refused notification whose `params` is absent, `null`, or an object is one `signals refused: <reason>` line in the plugin log; scalar or array `params` are refused while the frame is decoded and leave no line.
 
-A notification sent before the handshake completes, or after the plugin is turned off, is dropped without a line. External signals does not gate the group ([Disabled signals](#disabled-signals)).
+A notification sent before the handshake completes, or after the plugin is turned off, is dropped without a line. **Signals from other programs** does not gate the group ([Disabled signals](#disabled-signals)).
 
 ## Relations
 

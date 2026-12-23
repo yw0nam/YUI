@@ -119,7 +119,7 @@ hermes -p <profile> yui setup --port <port>
 Check: the command exits 0 and prints these two lines:
 
 ```
-Print the key for YUI's Connection page: hermes yui key
+Print the key for YUI's Connection tab: hermes yui key
 Restart the gateway for changes to take effect: hermes gateway restart
 ```
 
@@ -150,7 +150,7 @@ while sessions are live, interrupt the user's turns when forced, or start a gate
 In both cases, first note the local time: `date "+%Y-%m-%d %H:%M:%S"` (PowerShell:
 `Get-Date -Format "yyyy-MM-dd HH:mm:ss"`). Then ask, and wait until the user says the restart is done.
 
-After the restart, ask the user to paste the key in YUI, on the Connection page, in the row
+After the restart, ask the user to paste the key in YUI, on the Connection tab, in the row
 "Paste the key". Give the command that prints it: `hermes -p <profile> yui key` (leave out
 `-p <profile>` without a profile).
 

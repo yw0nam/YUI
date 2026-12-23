@@ -369,17 +369,17 @@ describe("status label — capture only", () => {
     expect(p.detail()).toBeNull();
   });
 
-  it("reveals the capture detail on click, with an action that opens Permissions", () => {
+  it("reveals the capture detail on click, with an action that opens Connection", () => {
     const p = setup({ capture: true });
 
     p.capture()!.click();
     expect(p.onOpenSettings).not.toHaveBeenCalled();
     expect(p.capture()!.getAttribute("aria-expanded")).toBe("true");
     expect(p.label()?.textContent).toBe("Watching your screen");
-    expect(p.action()?.textContent).toBe("Open Permissions");
+    expect(p.action()?.textContent).toBe("Open Connection");
 
     p.action()!.click();
-    expect(p.onOpenSettings.mock.calls).toEqual([["perms"]]);
+    expect(p.onOpenSettings.mock.calls).toEqual([["connection", "permissions"]]);
   });
 
   it("takes OS clicks on the capture button only while capture is on, from the start of the fade", () => {
@@ -422,17 +422,17 @@ describe("status label — screen watch", () => {
     expect(p.detail()).toBeNull();
   });
 
-  it("reveals the screen-watch detail on click, with an action that opens Proactive", () => {
+  it("reveals the screen-watch detail on click, with an action that opens Talk first", () => {
     const p = setup({ screen: true });
 
     p.screen()!.click();
     expect(p.onOpenSettings).not.toHaveBeenCalled();
     expect(p.screen()!.getAttribute("aria-expanded")).toBe("true");
     expect(p.label()?.textContent).toBe("Watching screen changes");
-    expect(p.action()?.textContent).toBe("Open Proactive");
+    expect(p.action()?.textContent).toBe("Open Talk first");
 
     p.action()!.click();
-    expect(p.onOpenSettings.mock.calls).toEqual([["react"]]);
+    expect(p.onOpenSettings.mock.calls).toEqual([["talk"]]);
   });
 
   it("hides the screen button while another tell stays, and leaves the status label once off alone", () => {

@@ -1,6 +1,6 @@
 /**
- * Manage popover body — the preset rows with inline rename and two-step delete, and the new-preset
- * row that turns into a name field. Writes go to the registry; its notify re-renders the header.
+ * The manage row's list — the preset rows with inline rename and two-step delete, and the new-preset
+ * row that turns into a name field. Writes go to the registry; its notify re-renders the row.
  */
 
 import { type KeyboardEvent, type RefObject, useLayoutEffect, useRef, useState } from "react";
@@ -32,7 +32,7 @@ export interface PhotoRequest {
 }
 
 interface PresetManageProps {
-  /** The popover the body renders into. */
+  /** The element the list renders into. */
   root: RefObject<HTMLElement | null>;
   state: PresetState;
   registry: Registry;
@@ -75,7 +75,7 @@ export function PresetManage(p: PresetManageProps) {
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [naming, setNaming] = useState(false);
-  // A picked photo the shell refused: the list says so until the next pick or the popover closes.
+  // A picked photo the shell refused: the list says so until the next pick.
   const [photoError, setPhotoError] = useState(false);
   const [draft, setDraft] = useState("");
   const [invalid, setInvalid] = useState(false);
@@ -239,7 +239,7 @@ export function PresetManage(p: PresetManageProps) {
     function onKeyDown(e: KeyboardEvent<HTMLInputElement>): void {
       if (e.key !== "Enter" && e.key !== "Escape") return;
       e.preventDefault();
-      // Esc cancels the rename only; the popover and the panel stay open.
+      // Esc cancels the rename only; the window stays open.
       e.stopPropagation();
       const next = e.currentTarget.value.trim();
       if (e.key === "Enter" && next !== initial) {
@@ -370,34 +370,32 @@ export function PresetManage(p: PresetManageProps) {
 
   return (
     <>
-      <div className="yui-group">
-        {state.list.map((entry) =>
-          entry.id === renaming
-            ? renamingRow(entry)
-            : entry.id === confirming
-              ? confirmRow(entry)
-              : row(entry),
-        )}
-        {naming ? (
-          newField()
-        ) : (
-          <div className="yui-row yui-row--action">
-            <Button
-              ref={addBtn}
-              size="sm"
-              onClick={() => {
-                setNaming(true);
-                setRenamingId(null);
-                setConfirmId(null);
-                focusSel.current = "#yui-preset-new-name";
-              }}
-            >
-              {PLUS_GLYPH}
-              {t("preset.new")}
-            </Button>
-          </div>
-        )}
-      </div>
+      {state.list.map((entry) =>
+        entry.id === renaming
+          ? renamingRow(entry)
+          : entry.id === confirming
+            ? confirmRow(entry)
+            : row(entry),
+      )}
+      {naming ? (
+        newField()
+      ) : (
+        <div className="yui-row yui-row--action">
+          <Button
+            ref={addBtn}
+            size="sm"
+            onClick={() => {
+              setNaming(true);
+              setRenamingId(null);
+              setConfirmId(null);
+              focusSel.current = "#yui-preset-new-name";
+            }}
+          >
+            {PLUS_GLYPH}
+            {t("preset.new")}
+          </Button>
+        </div>
+      )}
       {photoError && (
         <div className="yui-input-row is-invalid">
           <p className="yui-input-row__error" role="status">

@@ -4,8 +4,8 @@ import { createLogger } from "../../../logger";
 import type {
   PageRequest,
   SettingsFocus,
-  SettingsPage,
-} from "../../../settings/panels/settings-pages";
+  SettingsTab,
+} from "../../../settings/panels/settings-tabs";
 import { windowLabel } from "../../../settings/preset/pet-windows";
 import { isTauri } from "../../../tauri-env";
 import type { SettingsBridge } from "../../bridge/settings-bridge";
@@ -144,7 +144,7 @@ export function closeSettingsWindow(): void {
 export function createSettingsWindowOpener(
   boundId: string | null | undefined,
   emitSettingsPage: EmitSettingsPage,
-): (page?: SettingsPage, focus?: SettingsFocus) => void {
+): (page?: SettingsTab, focus?: SettingsFocus) => void {
   return (page, focus) => {
     const request = page && { page, ...(focus ? { focus } : {}) };
     openSettingsWindow({

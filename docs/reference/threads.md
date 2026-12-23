@@ -6,13 +6,13 @@ Threads are app-wide. A Thread update gives the main character a turn only throu
 
 ## Listener and paths
 
-Threads use the existing loopback ingress and its External signals switch, with no additional port.
+Threads use the existing loopback ingress and its **Signals from other programs** switch, with no additional port.
 
 Host and Origin checks run first. An invalid Host receives 421, and a foreign Origin receives 403.
 
 The store lives for the whole app. Routes exist while the listener runs.
 
-Turning External signals off takes effect for Threads at the next launch.
+Turning **Signals from other programs** off takes effect for Threads at the next launch.
 
 The only route is `PUT /threads/<id>`. Every `/presets/<id>/threads…` path receives 404. Unknown paths under `/threads` receive 404.
 
@@ -136,7 +136,7 @@ Each Thread that gives a turn becomes one signal group with `delivery: "batched"
 | `state` | The Thread state |
 | `last` | `{role, text}` of the newest entry, its text on one line and cut at 160 characters; only when the Thread has an entry |
 
-Thread turns run in main's pet window only. Threads reach the client only while the ingress listener runs, and while External signals is off every group is dropped. Turning Thread turns off stops new groups; groups already buffered still go.
+Thread turns run in main's pet window only. Threads reach the client only while the ingress listener runs, and while **Signals from other programs** is off every group is dropped. Turning Thread turns off stops new groups; groups already buffered still go.
 
 ### Withdrawn groups and reactions
 
@@ -154,7 +154,7 @@ That turn waits for neither presence nor the proactive gap. When signals are off
 
 ## Thread reactions
 
-Thread reactions is the device-wide switch `yui.thread-reactions`, on by default. Its row heads the Thread reactions group under What she reacts to on the Proactive page. It does not depend on External signals. Turning it off releases every held turn group, clears the pending cause and stops a reaction in progress; a chip tap then only opens the window.
+Thread reactions is the device-wide switch `yui.thread-reactions`, on by default. It is the **Sit on Threads when they pile up** row on **Talk first**, and it does not depend on **Signals from other programs**. Turning it off releases every held turn group, clears the pending cause and stops a reaction in progress; a chip tap then only opens the window.
 
 A Thread update alone gives no reaction. The Threads chip redraws and wiggles; no line, window, seat or Thread turn follows. `completed` and `failed` alone never start a reaction.
 

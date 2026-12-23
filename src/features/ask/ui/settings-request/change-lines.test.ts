@@ -17,29 +17,35 @@ it.each([
     "threadTurns.label",
     "off",
     "every",
-    "Thread turns (Off → Every message)",
+    "Tell her about Threads (Off → Every message)",
   ],
-  ["privacy.thread_turns", "threadTurns.label", "off", "toString", "Thread turns (Off → toString)"],
+  [
+    "privacy.thread_turns",
+    "threadTurns.label",
+    "off",
+    "toString",
+    "Tell her about Threads (Off → toString)",
+  ],
   [
     "privacy.screen_watch.prev_dwell_ms",
     "screen.prev_dwell_label",
     300_000,
     70_000,
-    "Counts as an app switch after (5 min → 1 min)",
+    "Leaving an app used for (5 min → 1 min)",
   ],
   [
     "privacy.screen_watch.settle_ms",
     "screen.settle_label",
     0,
     30_000,
-    "New app settles after (Default → 30 s)",
+    "Ignore glances under (Default → 30 s)",
   ],
   [
     "limits.tier2_max",
     "reactions.rate_tier2_label",
     0,
     3,
-    "Times she speaks up per hour (Default → 3)",
+    "Max times she speaks up per hour (Default → 3)",
   ],
   [
     "limits.proactive_gap_ms",
@@ -72,7 +78,7 @@ it.each([
   ["third\u2028fourth", "third fourth"],
 ])("prints a value %j on one line as %j", (to, text) => {
   const change: SettingsChange = { path: "x.unknown", labelKey: "screenshot.label", from: "a", to };
-  expect(changeLine(change)).toBe(`Attach screenshot (a → ${text})`);
+  expect(changeLine(change)).toBe(`Send my screen with every message (a → ${text})`);
 });
 
 it("prints each duration row in the unit its settings window row uses", () => {

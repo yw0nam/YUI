@@ -19,7 +19,7 @@ it.each([
 });
 
 it.each([
-  ["?page=conn", "conn"],
+  ["?page=connection", "connection"],
   ["?preset=a&page=general", "general"],
   ["?page=nope", null],
   ["?page=", null],

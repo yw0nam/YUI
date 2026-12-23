@@ -168,7 +168,7 @@ describe("createQuickControls — speaker section", () => {
       act(async () => {
         for (const handle of handlers) handle({ type: "drop", paths: ["reference.wav"] });
       });
-    act(() => qc.open({ page: "persona" }));
+    act(() => qc.open({ page: "character" }));
     await drop();
     expect(pickVoiceImport).not.toHaveBeenCalled();
     act(() => qc.open({ page: "voice" }));

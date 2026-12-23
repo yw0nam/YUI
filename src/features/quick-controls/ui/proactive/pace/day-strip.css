@@ -1,25 +1,12 @@
-/* Her day: lanes on the 8px grid (the marks lane stacks her face, the greeting times and their ticks, so none overlaps another); every position is a fraction of its lane (--yui-at, --yui-span), so the strip follows the window's width. */
+/* Her day strip: lanes on the 8px grid (the marks lane stacks her face, the greeting times and their ticks); every position is a fraction of its lane (--yui-at, --yui-span), so the strip follows the window's width. */
 .yui-day {
-  margin-top: 0.5rem;
-  padding: 1rem;
+  padding: 0.75rem 0.875rem 0.5rem;
   font-variant-numeric: tabular-nums;
-}
-
-.yui-group.yui-day > * + * {
-  border-top: 0;
-}
-
-.yui-day__name {
-  margin: 0 0 0.5rem;
-  font-size: var(--yui-fs-sub);
-  line-height: 1rem;
-  color: var(--yui-text-mute);
 }
 
 .yui-day__marks,
 .yui-day__track,
-.yui-day__axis,
-.yui-day__ladder {
+.yui-day__axis {
   position: relative;
 }
 
@@ -74,8 +61,16 @@
   line-height: 2rem;
   color: var(--yui-text-dim);
   white-space: nowrap;
-  text-overflow: ellipsis;
   background: var(--yui-selected);
+}
+
+.yui-day__run-label {
+  display: inline-block;
+}
+
+/* A label wider than its run keeps its place for measuring and hides from view. */
+.yui-day__run-label.is-clipped {
+  visibility: hidden;
 }
 
 .yui-day__run[data-pace="low"] {
@@ -121,59 +116,4 @@
   transform: translateX(-50%);
   border-radius: 50%;
   box-shadow: 0 0 0 2px var(--yui-group-bg);
-}
-
-.yui-day__head {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 1rem;
-  font-size: var(--yui-fs-sub);
-  line-height: 1rem;
-  color: var(--yui-text-dim);
-}
-
-.yui-day__vals {
-  color: var(--yui-text-mute);
-}
-
-.yui-day__ladder {
-  height: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.yui-day__ladder::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 3px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--yui-edge-strong);
-}
-
-/* Each dot rides a full-width layer moved by a fraction of its own width, so only transform animates. */
-.yui-day__checkin {
-  position: absolute;
-  inset: 0;
-  transform: translateX(calc(var(--yui-at) * 100%));
-  transition: transform var(--yui-dur) var(--yui-ease);
-}
-
-.yui-day__checkin::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -4px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--yui-text-dim);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .yui-day__checkin {
-    transition: none;
-  }
 }

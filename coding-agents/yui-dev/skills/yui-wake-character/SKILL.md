@@ -14,16 +14,15 @@ is the same signal envelope in both cases; read `docs/reference/signals-ingress.
 YUI repository for its fields and the delivery rules. Outside a checkout:
 https://raw.githubusercontent.com/yw0nam/YUI/main/docs/reference/signals-ingress.md
 
-The ingress listens only while the user has turned on **External signals** in YUI's
-Proactive tab, on the port shown there (default 8770), and a change of that switch or
+The ingress listens only while the user has turned on **Signals from other programs** in YUI's
+Talk first tab, in Advanced, on the port shown there (default 8770), and a change of that switch or
 port takes effect after YUI restarts.
 
 ## Wake a character
 
 ### 1. Obtain the character's URL
 
-Ask the user to copy it from YUI: Settings → preset list (the ⋯ button beside the preset
-name) → the copy button on the character's row. The URL has the form
+Ask the user to copy it from YUI: Settings → Character → Characters with you → Add or manage characters, then the copy button on the character's row (shown while **Signals from other programs** is on, on every row but the main window's). The URL has the form
 `http://127.0.0.1:<port>/presets/<id>/signals`. The default character's URL is
 `http://127.0.0.1:<port>/signals`. Store the URL in the producer's configuration
 (for example `YUI_SIGNALS_URL`); never derive `<id>` from the preset's name, because the
@@ -59,11 +58,11 @@ Done when: the response code is read.
 |---|---|---|
 | 200 | Accepted for the character | Nothing. The character speaks under the delivery rules. |
 | 404 | No preset has this id, or the path after the id is not a known route | Ask the user for the URL again (step 1). |
-| 503 | The preset exists but its window is closed | Ask the user to turn the character on (settings, Together → Characters, "On the desktop"), then send again. |
+| 503 | The preset exists but its window is closed | Ask the user to turn the character on (Settings → Character → Characters with you, "On the desktop"), then send again. |
 | 400 | The body is not a valid envelope, one signal item is over 16 KiB, the body is over 64 KiB, or a bare path without `/presets/<id>/` is unknown | Fix the body against the envelope table and the limits in `signals-ingress.md`. |
 | 405 | Wrong method | Use POST. |
 | 421 or 403 | The `Host` is missing or names another host, the `Origin` names another host, or the request did not come from this machine | Send from the same machine as YUI, or through an SSH tunnel to 127.0.0.1. |
-| connection refused | The ingress is off or YUI is not running | Ask the user to turn on External signals and restart YUI. |
+| connection refused | The ingress is off or YUI is not running | Ask the user to turn on Signals from other programs and restart YUI. |
 
 Done when: the code is 200, or the user has been told the one action that the table names.
 

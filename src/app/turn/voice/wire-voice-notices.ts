@@ -1,6 +1,6 @@
 /** Wires the pet window's speech notices: the synth-failure action and the TTS-unreachable action and status notice. */
 
-import type { SettingsPage } from "../../../settings/panels/settings-pages";
+import type { SettingsTab } from "../../../settings/panels/settings-tabs";
 import type { TurnNoticeStore } from "../../../ui/chips/turn-notice";
 import type { Surfaces } from "../../../ui/surfaces/surfaces";
 import { wireSynthFailureNotice } from "./wire-synth-failure-notice";
@@ -13,7 +13,7 @@ export function wireVoiceNotices(deps: {
     "onSynthFailure" | "onUtteranceEnd" | "onTtsReach" | "onUtteranceStart" | "reconnectTts"
   >;
   surfaces: Pick<Surfaces, "showSpeechActions" | "hideSpeech">;
-  openSettings: (page: SettingsPage) => void;
+  openSettings: (page: SettingsTab) => void;
   turnNotice: Pick<TurnNoticeStore, "get" | "show" | "clear">;
   isUnifiedShown: () => boolean;
   t: (key: string) => string;

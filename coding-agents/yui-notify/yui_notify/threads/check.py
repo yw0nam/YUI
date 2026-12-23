@@ -7,7 +7,7 @@ from yui_notify.host.label import short_hostname
 from yui_notify.threads.body import TITLE_MAX
 from yui_notify.threads.client import get, put
 
-UNREACHABLE = "YUI is not listening at {url} (External signals off, wrong port, or no tunnel)"
+UNREACHABLE = "YUI is not listening at {url} (Signals from other programs off, wrong port, or no tunnel)"
 FAILURES = {404: "unknown or invalid thread id: {url}"}
 PROBE_PATH = "/threads/yui-notify-probe"
 

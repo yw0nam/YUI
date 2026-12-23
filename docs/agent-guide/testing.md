@@ -63,7 +63,7 @@ A surface built with React keeps a plain `create*` facade (`createHistoryPage`),
 
 ## Visual regression
 
-`pnpm test:vrt` runs the `vrt` Vitest project: each `*.vrt.test.ts` mounts one surface at its window size in headless Playwright WebKit and compares a screenshot per theme (`dawn`, `hearth`) with a committed reference. Screenshot cases cover the General settings page, speech bubble, Threads window, and the sticker icon family. The same project runs browser behavior and layout assertions without screenshot references.
+`pnpm test:vrt` runs the `vrt` Vitest project: each `*.vrt.test.ts` mounts one surface at its window size in headless Playwright WebKit and compares a screenshot per theme (`dawn`, `hearth`) with a committed reference. Screenshot cases cover the General tab, speech bubble, Threads window, and the sticker icon family. The same project runs browser behavior and layout assertions without screenshot references.
 
 `pnpm test` runs only the `unit` project. WebKit is not WKWebView, so native dock, drag, and focus stay with the verify bundle.
 

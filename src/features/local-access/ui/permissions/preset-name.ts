@@ -1,4 +1,4 @@
-/** Resolves a preset's display name for Settings › Permissions Local files and commands rows. */
+/** Resolves a preset's display name for the Files and commands rows of Settings › Connection. */
 
 import type { PersonaConfig } from "../../../../config/validators/persona/types";
 import { type PresetState, readPresetName } from "../../../../settings/preset/active-preset";

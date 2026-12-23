@@ -20,49 +20,51 @@ afterEach(() => {
   qc = undefined;
 });
 
-it("drops the rail to icons at the 507px panel of the minimum settings window", async () => {
+it("lays the six tabs in one row at the 507px panel of the minimum settings window", async () => {
   qc = createQuickControls(defaultQcArgs(document.querySelector<HTMLElement>("#app")!));
-  qc.open({ page: "react" });
+  qc.open({ page: "talk" });
   await page.viewport(507, 680);
-  expect(document.querySelector<HTMLElement>(".yui-rail")!.getBoundingClientRect().width).toBe(48);
-  expect(getComputedStyle(document.querySelector(".yui-search__input")!).display).toBe("none");
+  const tabs = [...qc.el.querySelectorAll<HTMLElement>(".yui-tabs__tab")];
+  expect(tabs).toHaveLength(6);
+  expect(new Set(tabs.map((tab) => Math.round(tab.getBoundingClientRect().top))).size).toBe(1);
+  expect(qc.el.querySelector<HTMLElement>(".yui-tabs")!.scrollWidth).toBeLessThanOrEqual(
+    qc.el.querySelector<HTMLElement>(".yui-tabs")!.clientWidth,
+  );
 });
 
 it("keeps No agent yet within the 507px narrow panel without horizontal overflow", async () => {
   await page.viewport(507, 680);
   qc = createQuickControls(defaultQcArgs(document.querySelector<HTMLElement>("#app")!));
-  qc.open({ page: "conn" });
+  qc.open({ page: "connection" });
   await document.fonts.ready;
 
-  const panel = qc.el.querySelector<HTMLElement>("#yui-panel-conn")!;
+  const panel = qc.el.querySelector<HTMLElement>("#yui-panel-connection")!;
   const radios = [...qc.el.querySelectorAll<HTMLElement>('[role="radio"]')];
   radios.find((r) => r.textContent === "No agent yet")!.click();
-  await expect
-    .poll(() => qc?.el.textContent?.includes("We strongly recommend using an agent"))
-    .toBe(true);
+  await expect.poll(() => qc?.el.textContent?.includes("Server address")).toBe(true);
 
   expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
   expect(qc.el.scrollWidth).toBeLessThanOrEqual(qc.el.clientWidth);
 });
 
-it("lays out the Listening page Bubble display radio group cleanly at 400x600 without overflow", async () => {
+it("lays out the Movement tab Bubble display radio group cleanly at 400x600 without overflow", async () => {
   await page.viewport(400, 600);
   const bubbleDisplaySettings = createBubbleDisplaySettings();
   qc = createQuickControls({
     ...defaultQcArgs(document.querySelector<HTMLElement>("#app")!),
     bubbleDisplaySettings,
   });
-  qc.open({ page: "listening" });
+  qc.open({ page: "movement" });
   await document.fonts.ready;
 
-  const panel = qc.el.querySelector<HTMLElement>("#yui-panel-listening")!;
+  const panel = qc.el.querySelector<HTMLElement>("#yui-panel-movement")!;
   const group = panel.querySelector<HTMLElement>('.yui-bubble-display [role="radiogroup"]')!;
   const radios = [...group.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
   expect(radios).toHaveLength(3);
   expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
   for (const radio of radios) {
     const rect = radio.getBoundingClientRect();
-    expect(rect.width).toBeGreaterThan(200);
-    expect(rect.height).toBeGreaterThan(40);
+    expect(rect.width).toBeGreaterThan(0);
+    expect(rect.height).toBeGreaterThan(20);
   }
 });

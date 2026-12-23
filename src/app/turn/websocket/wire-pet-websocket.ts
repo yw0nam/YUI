@@ -6,7 +6,7 @@ import type { WebSocketClient } from "../../../io/chat/websocket/websocket-clien
 import { chatPresetOf } from "../../../settings/backend/chat-provider-presets";
 import type { DelegationChipSettingsStore } from "../../../settings/panels/delegation-chip-settings";
 import type { MessageWindowMode } from "../../../settings/panels/message-window-settings";
-import type { SettingsPage } from "../../../settings/panels/settings-pages";
+import type { SettingsTab } from "../../../settings/panels/settings-tabs";
 import type { SettingsStores } from "../../../settings/settings-stores";
 import type { TurnNoticeStore } from "../../../ui/chips/turn-notice";
 import { createDelegationChipMount, messageWindowSuppression } from "./delegation-chip-mount";
@@ -24,7 +24,7 @@ export function wirePetWebSocket(deps: {
   settings: Pick<SettingsStores, "endpointsSettings" | "chatKeySettings">;
   getEndpoints: () => Pick<EndpointsConfig, "chat_api" | "chat_base_url">;
   releaseNotice: Pick<TurnNoticeStore, "show" | "clear">;
-  openSettings: (page?: SettingsPage) => void;
+  openSettings: (page?: SettingsTab) => void;
   register: (dispose: () => void) => void;
 }): void {
   const { register } = deps;
@@ -36,7 +36,7 @@ export function wirePetWebSocket(deps: {
         collapsed: deps.chipFold,
         store: deps.delegations,
         webSocketState: deps.socket,
-        onOpenSettings: () => deps.openSettings("conn"),
+        onOpenSettings: () => deps.openSettings("connection"),
         suppression: messageWindowSuppression({
           getMode: deps.getMode,
           subscribe: deps.subscribeMode,
@@ -54,7 +54,7 @@ export function wirePetWebSocket(deps: {
         appVersion: () => __APP_VERSION__,
         presetName: (baseUrl) => chatPresetOf("websocket", baseUrl)?.name,
         notice: deps.releaseNotice,
-        openConnection: () => deps.openSettings("conn"),
+        openConnection: () => deps.openSettings("connection"),
       }),
     );
   }

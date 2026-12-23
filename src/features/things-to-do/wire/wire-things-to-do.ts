@@ -19,7 +19,7 @@ export interface ThingsToDoDeps {
   };
   getEndpoints(): Pick<EndpointsConfig, "chat_base_url">;
   getDefaultChatApi(): string | undefined;
-  openSettings(page: "conn"): void;
+  openSettings(page: "connection"): void;
   log: { info(event: string, fields: Record<string, unknown>): void };
   inFlight: () => boolean;
   noteInteraction: () => void;
@@ -55,7 +55,7 @@ export function wireThingsToDo(deps: ThingsToDoDeps): ThingsToDo {
       deps.log.info("rest_set", { choice: pick.choice, via: "things_to_do" });
       return;
     }
-    deps.openSettings("conn");
+    deps.openSettings("connection");
   }
 
   const popover = deps.host

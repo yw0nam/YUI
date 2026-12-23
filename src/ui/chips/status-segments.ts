@@ -1,7 +1,7 @@
 /** Pure segment builder for the status label: maps tell states to icon draws and failure metadata. */
 
 import { isMicErrorCode } from "../../io/voice/mic-error";
-import type { SettingsPage } from "../../settings/panels/settings-pages";
+import type { SettingsFocus, SettingsTab } from "../../settings/panels/settings-tabs";
 import { isRunning, type RestState } from "../../settings/rest/rest-choices";
 import { clockOf, minutesLeft } from "../../settings/rest/rest-end";
 import type { FocusBreak } from "../../settings/rest/rest-settings";
@@ -43,7 +43,7 @@ export interface StatusSegmentsInput {
   /** The neutral notice; the caller passes null while a failure shows. */
   activeInfo: ActiveFailure | null;
   expanded: StatusSegmentKey | null;
-  onOpenSettings?: (page?: SettingsPage) => void;
+  onOpenSettings?: (page?: SettingsTab, focus?: SettingsFocus) => void;
   onToggleVoice?: () => void;
   onEndRest?: () => void;
 }
@@ -217,7 +217,7 @@ export function buildStatusSegments({
       tabIndex: 0,
       action: onOpenSettings && {
         label: t("screen.action_open_page"),
-        onClick: () => onOpenSettings("react"),
+        onClick: () => onOpenSettings("talk"),
       },
     });
   }
@@ -231,7 +231,7 @@ export function buildStatusSegments({
       tabIndex: 0,
       action: onOpenSettings && {
         label: t("capture.action_open_page"),
-        onClick: () => onOpenSettings("perms"),
+        onClick: () => onOpenSettings("connection", "permissions"),
       },
     });
   }
