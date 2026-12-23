@@ -48,7 +48,7 @@ The left and right arrow keys page the cards. On a multi-question Ask they step 
 
 A folder access or command request follows [`local-access-request-card.md`](local-access-request-card.md), and a Plugin request follows [`plugin-request-card.md`](plugin-request-card.md).
 
-A Settings request lists its changes, then why, "Applies to every character" and the note field. One change stands in the fact box. Several are rows with a checkbox each, in the look of an Ask's choices, and Allow counts the checked ones. Deny and Allow follow, then Add a note.
+A Settings request lists its changes, then why, "Applies to every character" and the note field. One change stands in the fact box. Several are rows with a checkbox each, in the look of an Ask's choices, and Allow counts the checked ones. While one is checked, Enter in the note field allows them, and a line under the field says so. Deny and Allow follow, then Add a note.
 
 ## Showing and leaving
 

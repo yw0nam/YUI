@@ -356,7 +356,7 @@ Folder access's edit level: the right to read, write and edit files under one fo
 _Avoid_: write access, full access
 
 **Command allowance**:
-One preset's session right to run one exact command in one folder without the Ask, given by the Allow this command here for this session answer on the command Ask card. Its matching and ending rules are in `docs/reference/client-tools.md`.
+One preset's session right to run one exact command in one folder without the Ask, given by the Don't ask again for this command answer on the command Ask card. Its matching and ending rules are in `docs/reference/client-tools.md`.
 _Avoid_: exec grant, command permission
 
 **All commands**:

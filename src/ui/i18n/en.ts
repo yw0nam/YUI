@@ -1198,6 +1198,7 @@ const en: Record<string, string> = {
   "settings_request.add_note": "Add a note",
   "settings_request.note_placeholder": "Tell her why (optional)",
   "settings_request.note_aria": "Note for {name}",
+  "settings_request.enter_allows": "Enter allows the checked changes",
   "settings_request.changes_aria": "Changes",
   "plugin_request.title_add": "{name} wants to add a plugin",
   "plugin_request.title_update": "{name} wants to update a plugin",

@@ -1193,6 +1193,7 @@ const ko: Record<string, string> = {
   "settings_request.add_note": "메모 남기기",
   "settings_request.note_placeholder": "이유를 알려 주세요 (선택)",
   "settings_request.note_aria": "{name}에게 남길 메모",
+  "settings_request.enter_allows": "Enter를 누르면 고른 변경을 허용해요",
   "settings_request.changes_aria": "바꿀 설정",
   "plugin_request.title_add": "{name}이(가) 플러그인을 추가하려고 해요",
   "plugin_request.title_update": "{name}이(가) 플러그인을 바꾸려고 해요",

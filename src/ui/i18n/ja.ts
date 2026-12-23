@@ -1207,6 +1207,7 @@ const ja: Record<string, string> = {
   "settings_request.add_note": "メモを添える",
   "settings_request.note_placeholder": "理由を伝える（任意）",
   "settings_request.note_aria": "{name}へのメモ",
+  "settings_request.enter_allows": "Enterで選んだ変更を許可します",
   "settings_request.changes_aria": "変更する設定",
   "plugin_request.title_add": "{name}がプラグインを追加しようとしています",
   "plugin_request.title_update": "{name}がプラグインを更新しようとしています",

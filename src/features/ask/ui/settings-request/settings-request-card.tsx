@@ -1,7 +1,7 @@
 /** A Settings request's card in the Ask window: Deny or Allow on one click, a checkbox per change when there are several, and an optional note; its owner decides when it closes. */
 
 import "./settings-request-card.css";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { oneLine } from "../../../../io/chat/one-line";
 import {
@@ -24,6 +24,7 @@ interface SettingsRequestCardProps {
 }
 
 export function SettingsRequestCard({ frame, onDecision }: SettingsRequestCardProps) {
+  const hintId = useId();
   const [checks, setChecks] = useState(() => frame.changes.map(() => false));
   const [noteOpen, setNoteOpen] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -98,6 +99,7 @@ export function SettingsRequestCard({ frame, onDecision }: SettingsRequestCardPr
           defaultValue=""
           placeholder={t("settings_request.note_placeholder")}
           aria-label={t("settings_request.note_aria", { name })}
+          aria-describedby={checked ? hintId : undefined}
           onInput={(e) => {
             const el = e.currentTarget;
             const cut = [...el.value].slice(0, NOTE_MAX).join("");
@@ -111,6 +113,11 @@ export function SettingsRequestCard({ frame, onDecision }: SettingsRequestCardPr
             emit(checked ? paths : []);
           }}
         />
+        {checked && (
+          <small id={hintId} className="yui-settings-card__hint">
+            {t("settings_request.enter_allows")}
+          </small>
+        )}
       </div>
       <div className="yui-ask-card__actions">
         <Button onClick={() => emit([])}>{deny}</Button>
