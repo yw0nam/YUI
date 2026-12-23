@@ -1,12 +1,12 @@
-/** Whether noticing is active and the source that asks the decision model for a speaking reason. */
+/** Whether noticing is active or takes over, and the source that asks the decision model for a speaking reason. */
 
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import { createIdleTickRunner, type IdleTick } from "../../../dispatcher/sources/idle-tick-runner";
 import type { ActivityEntry } from "../../../io/activity/activity-client";
 import {
-  DECISION_NONE,
   type DecisionAnswer,
   type DecisionDecideInput,
+  DECISION_NONE,
   type DecisionFailure,
   type DecisionQuestion,
 } from "../../../io/decision/decision-client";
@@ -69,20 +69,23 @@ export interface NoticingSourceDeps {
 export interface NoticingSource {
   start(): Promise<void>;
   stop(): void;
+  /** Switch on, not paused, and the chosen provider's key accepted. */
   active(): boolean;
   /** active() and the decision model may be asked now; reads only. */
   takesOver(): boolean;
   /** A due idle cue handed over by the proactive source. */
   quiet(): void;
-  /** A newly deliverable batched signal group arrived. */
+  /** A newly deliverable Thread group arrived. */
   news(): void;
-  /** Settings changed: aborts and clears work when inactive or an excluded app is in front. */
+  /** Settings changed: aborts and clears work when inactive. */
   settingsChanged(): void;
-  /** The connection changed: a refused or used-up answer is forgotten. */
+  /** The connection changed: a request in flight is aborted and the last answer forgotten. */
   connectionChanged(): void;
-  /** A turn ended ok; records the spoken line and spends a one-use row when text was spoken. */
+  /** A turn ended ok; records spoken lines, spends one-use rows and logs how each reason ended. */
   onTurnSpoken(env: BusEnvelope, spokeText: boolean): void;
 }
+
+type HeldDropWhy = "after 10 minutes" | "row gone" | "replaced" | "deleted";
 
 interface HeldReason {
   reason: SpeakingReason;
@@ -90,6 +93,11 @@ interface HeldReason {
   window: WindowNow;
   earlier?: { app: string; title: string; day: string };
   pickedAt: number;
+}
+
+interface InFlight {
+  controller: AbortController;
+  moment: MomentKind;
 }
 
 interface LastTick {
@@ -114,9 +122,22 @@ function earlierOf(similar: readonly ActivityEntry[]): HeldReason["earlier"] {
   return { app: entry.app ?? "", title: entry.title ?? "", day: localDay(entry.ts) };
 }
 
+function noticedReasonOf(env: unknown): string | null {
+  if (env === null || typeof env !== "object") return null;
+  const raw = env as BusEnvelope;
+  if (raw.event_name !== "proactive.noticed" || raw.source !== "noticing") return null;
+  const reason = raw.payload?.reason;
+  return typeof reason === "string" && reason !== "" ? reason : null;
+}
+
 export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   const now = deps.now ?? Date.now;
   const log = deps.logger ?? createLogger("noticing-source");
+  const health = createNoticingHealth({
+    get: deps.health.get,
+    set: deps.health.set,
+    now,
+  });
   const settle = createSettleDetector();
   const presence = createPresenceTracker();
   let currentWindow: WindowNow | null = null;
@@ -124,13 +145,9 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   let lastTick: LastTick | null = null;
   let pendingMoment: MomentKind | null = null;
   let held: HeldReason | null = null;
-  let inFlight: AbortController | null = null;
+  let inFlight: InFlight | null = null;
   let lastLines: { reason: string; line: string; at: number }[] = [];
-  const health = createNoticingHealth({
-    get: deps.health.get,
-    set: deps.health.set,
-    now,
-  });
+  let stopped = false;
 
   const active = (): boolean => {
     const settings = deps.settings();
@@ -139,15 +156,25 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   const takesOver = (): boolean => active() && health.canAsk();
   const excludedFront = (): boolean => deps.isExcluded(lastFrontApp);
 
-  function abortInFlight(): void {
-    const controller = inFlight;
+  function abortInFlight(requeue: boolean): void {
+    const current = inFlight;
+    if (!current) return;
     inFlight = null;
-    controller?.abort();
+    current.controller.abort();
+    if (requeue) pendingMoment = pendingMoment ?? current.moment;
   }
 
-  function writeFailure(failure: DecisionFailure, moment: MomentKind, ms: number): void {
-    health.noteFailure(failure);
-    log.warn("decision", { moment, reason: "none", probability: 0, tokens: 0, ms });
+  function clearWork(): void {
+    abortInFlight(false);
+    pendingMoment = null;
+    held = null;
+  }
+
+  function dropHeld(why: HeldDropWhy): void {
+    if (!held) return;
+    const reason = held.reason.id;
+    held = null;
+    log.warn("reason_ended", { reason, outcome: "dropped", why });
   }
 
   function pushNotice(
@@ -186,73 +213,77 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   const canStartNow = (): boolean =>
     deps.canStart({ source: "noticing", event_name: "proactive.noticed", ts: now(), payload: {} });
 
-  function releaseHeld(): void {
-    if (!held) return;
-    const ts = now();
-    if (ts - held.pickedAt >= BREAK_DROP_MS) {
-      held = null;
-      return;
-    }
+  function releaseHeld(): "pushed" | "wait" | "cleared" {
+    if (!held) return "cleared";
     const tick = lastTick;
-    if (!tick) return;
+    if (!tick) return "wait";
     const appChanged = tick.app !== null && tick.app !== held.window.app;
     const idleForBreak = tick.present && tick.idleMs >= BREAK_IDLE_MS;
-    if (!appChanged && !idleForBreak) return;
+    if (!appChanged && !idleForBreak) return "wait";
     if (!canStartNow()) {
-      pendingMoment = held.moment;
+      pendingMoment = pendingMoment ?? held.moment;
       held = null;
-      return;
+      return "cleared";
+    }
+    const row = deps.reasons().entries.find((item) => item.id === held!.reason.id && item.enabled);
+    if (!row) {
+      dropHeld("row gone");
+      return "cleared";
     }
     const ready = held;
     held = null;
-    pushNotice(ready.reason, ready.moment, ready.window, ready.earlier);
+    pushNotice(row, ready.moment, ready.window, ready.earlier);
+    return "pushed";
   }
 
   function flush(): void {
-    if (!active() || excludedFront() || inFlight) return;
+    if (stopped || !active()) return;
+    if (held && now() - held.pickedAt >= BREAK_DROP_MS) dropHeld("after 10 minutes");
+    if (excludedFront()) return;
     if (held) {
-      releaseHeld();
-      return;
+      const outcome = releaseHeld();
+      if (outcome === "pushed") return;
     }
-    if (pendingMoment === null) return;
+    if (inFlight || pendingMoment === null) return;
+    if (!health.canAsk()) return;
     if (!canStartNow()) return;
-    if (!health.canAsk()) {
-      pendingMoment = null;
-      return;
-    }
     const moment = pendingMoment;
     pendingMoment = null;
     void ask(moment);
   }
 
   function noteMoment(moment: MomentKind): void {
-    if (!active() || excludedFront() || inFlight || held) return;
+    if (stopped || !active()) return;
     pendingMoment = moment;
     flush();
   }
 
   async function ask(moment: MomentKind): Promise<void> {
-    const controller = new AbortController();
-    inFlight = controller;
+    const run: InFlight = { controller: new AbortController(), moment };
+    inFlight = run;
     try {
       const recent = await deps.recent(RECENT_WINDOW_MINUTES);
-      if (controller.signal.aborted) return;
+      if (run.controller.signal.aborted) return;
       const window = currentWindow ?? lastWindowOf(recent);
       if (!window) return;
       const similar = window.title === "" ? [] : await deps.similar(window.title);
-      if (controller.signal.aborted) return;
+      if (run.controller.signal.aborted) return;
 
       const rows = deps.reasons().entries.filter((row) => row.enabled);
       if (rows.length === 0) return;
       if (!active() || excludedFront()) return;
       if (!health.canAsk()) return;
       if (!canStartNow()) {
-        pendingMoment = moment;
+        pendingMoment = pendingMoment ?? moment;
         return;
       }
 
       const options: Record<string, string> = {};
-      for (const row of rows) options[row.id] = `${row.applies} Not when: ${row.skips}`;
+      for (const row of rows) {
+        const skips = row.skips.trim();
+        options[row.id] =
+          skips === "" ? row.applies : `${row.applies} Not when: ${row.skips}`;
+      }
       const state = buildDecisionState({
         now: now(),
         window,
@@ -266,18 +297,19 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       const started = now();
       let result: DecisionAnswer | DecisionFailure;
       try {
-        result = await deps.decide({ state, question: QUESTION, options }, controller.signal);
+        result = await deps.decide({ state, question: QUESTION, options }, run.controller.signal);
       } catch (err) {
-        if (controller.signal.aborted) return;
+        if (run.controller.signal.aborted) return;
         log.warn("decision_failed", { moment, error: String(err) });
         return;
       }
-      if (controller.signal.aborted) return;
+      if (run.controller.signal.aborted) return;
       const ms = now() - started;
       if (!active() || excludedFront()) return;
 
       if ("kind" in result) {
-        writeFailure(result, moment, ms);
+        health.noteFailure(result);
+        log.warn("decision", { moment, kind: result.kind, probability: 0, tokens: 0, ms });
         return;
       }
       health.noteOk();
@@ -294,11 +326,12 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       });
       if (!picked.row) return;
       if (!canStartNow()) {
-        pendingMoment = moment;
+        pendingMoment = pendingMoment ?? moment;
         return;
       }
       const earlier = earlierOf(similar);
       if (picked.row.timing === "break") {
+        if (held) dropHeld("replaced");
         held = {
           reason: picked.row,
           moment,
@@ -308,13 +341,15 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         };
         return;
       }
+      if (held) dropHeld("replaced");
       pushNotice(picked.row, moment, window, earlier);
     } catch (err) {
-      if (!controller.signal.aborted) {
+      if (!run.controller.signal.aborted) {
         log.warn("decision_failed", { moment, error: String(err) });
       }
     } finally {
-      if (inFlight === controller) inFlight = null;
+      if (inFlight === run) inFlight = null;
+      if (!run.controller.signal.aborted && !stopped && active()) flush();
     }
   }
 
@@ -327,10 +362,9 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
     currentWindow = app === null ? null : { app, title: title ?? "" };
     if (!active()) return;
     if (excludedFront()) {
-      abortInFlight();
-      pendingMoment = null;
-      held = null;
+      abortInFlight(true);
       settle.reset();
+      flush();
       return;
     }
     const present = tick.idleMs <= deps.presentMaxIdleMs();
@@ -349,50 +383,67 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   const runner = createIdleTickRunner({ listen: deps.listen, log, onTick });
 
   return {
-    start: () => runner.start(),
+    start(): Promise<void> {
+      stopped = false;
+      return runner.start();
+    },
     stop(): void {
+      stopped = true;
       runner.stop();
-      abortInFlight();
-      pendingMoment = null;
-      held = null;
+      clearWork();
       settle.reset();
       presence.reset();
+      lastTick = null;
     },
     active,
     takesOver,
     quiet(): void {
-      if (!active() || excludedFront() || !deps.reasons().quiet) return;
+      if (!deps.reasons().quiet) return;
       noteMoment("quiet");
     },
     news(): void {
-      if (!active() || excludedFront()) return;
       noteMoment("news");
     },
     settingsChanged(): void {
-      if (!active() || excludedFront()) {
-        abortInFlight();
-        pendingMoment = null;
-        held = null;
-      }
       if (!active()) {
+        clearWork();
         settle.reset();
         presence.reset();
         lastTick = null;
+        return;
       }
+      if (excludedFront()) {
+        abortInFlight(true);
+        flush();
+        return;
+      }
+      flush();
     },
     connectionChanged(): void {
-      abortInFlight();
+      abortInFlight(true);
       health.reset();
     },
     onTurnSpoken(env: BusEnvelope, spokeText: boolean): void {
-      if (!spokeText || env.event_name !== "proactive.noticed" || env.source !== "noticing") {
-        return;
+      const reasons: string[] = [];
+      const top = noticedReasonOf(env);
+      if (top !== null) reasons.push(top);
+      const waited = env.payload?.waited;
+      if (Array.isArray(waited)) {
+        for (const member of waited) {
+          const reason = noticedReasonOf(member);
+          if (reason !== null) reasons.push(reason);
+        }
       }
-      const reason = env.payload?.reason;
-      if (typeof reason !== "string" || reason === "") return;
-      lastLines = [...lastLines, { reason, line: deps.getSpokenLine() ?? "", at: now() }].slice(-5);
-      const row = deps.reasons().entries.find((item) => item.id === reason);
-      if (row?.once === true) deps.spendReason?.(row.id);
+      for (const reason of reasons) {
+        log.warn("reason_ended", { reason, outcome: spokeText ? "spoken" : "silent" });
+      }
+      if (!spokeText) return;
+      const line = deps.getSpokenLine() ?? "";
+      for (const reason of reasons) {
+        lastLines = [...lastLines, { reason, line, at: now() }].slice(-5);
+        const row = deps.reasons().entries.find((item) => item.id === reason);
+        if (row?.once === true) deps.spendReason?.(row.id);
+      }
     },
   };
 }

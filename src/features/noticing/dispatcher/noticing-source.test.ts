@@ -819,9 +819,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
     applies: "You work later.",
   };
 
-  async function heldBreak(
-    decide: ReturnType<typeof vi.fn>,
-  ): Promise<ReturnType<typeof make>> {
+  async function heldBreak(decide: ReturnType<typeof vi.fn>): Promise<ReturnType<typeof make>> {
     const h = make({ decide: decide as never });
     h.reasons = { quiet: false, entries: [STUCK, LATE, LATE2] };
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
@@ -1069,7 +1067,7 @@ describe("noticing source — held reasons read again at release", () => {
     ["turned off", [{ ...LATE, enabled: false }]],
   ] as const)("drops a held reason when its row is %s", async (_name, entries) => {
     const h = await held();
-    h.reasons = { quiet: false, entries: entries as SpeakingReason[] };
+    h.reasons = { quiet: false, entries: entries as unknown as SpeakingReason[] };
     h.now += 30_000;
     h.emit("A", "Doc", 60_000);
     await flush();
@@ -1127,25 +1125,26 @@ describe("noticing source — stop, waited members, options and logs", () => {
     expect(state.recent_lines).toEqual([{ reason: "waited", line: "line", minutes_ago: 0 }]);
   });
 
-  it.each(["refused", "used_up", "unreachable"] as const)(
-    "logs a failed request's kind %s without reason none",
-    async (kind) => {
-      const h = make({
-        decide: vi.fn(async () => (kind === "used_up" ? { kind } : { kind })),
-      });
-      h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
-      await h.source.start();
-      h.source.news();
-      await flush();
-      expect(h.log.warn).toHaveBeenCalledWith("decision", {
-        moment: "news",
-        kind,
-        probability: 0,
-        tokens: 0,
-        ms: 0,
-      });
-    },
-  );
+  it.each([
+    "refused",
+    "used_up",
+    "unreachable",
+  ] as const)("logs a failed request's kind %s without reason none", async (kind) => {
+    const h = make({
+      decide: vi.fn(async () => (kind === "used_up" ? { kind } : { kind })),
+    });
+    h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
+    await h.source.start();
+    h.source.news();
+    await flush();
+    expect(h.log.warn).toHaveBeenCalledWith("decision", {
+      moment: "news",
+      kind,
+      probability: 0,
+      tokens: 0,
+      ms: 0,
+    });
+  });
 
   it("logs how each picked reason ended as spoken or silent", () => {
     const h = make();
