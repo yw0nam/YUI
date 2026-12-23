@@ -7,7 +7,6 @@ import {
   CHEVRON_PATHS,
   DOTS_PATHS,
   FILL_ICON_ATTRS,
-  GLYPH_ATTRS,
   ICON_ATTRS,
 } from "../../../ui/glyph/glyph-markup";
 import type { IconName } from "../../../ui/glyph/icon/icon-art";
@@ -25,6 +24,7 @@ export const GLYPHS: Partial<Record<string, MenuGlyph>> = {
   talk: { icon: "talk" },
   rest: { icon: "rest" },
   focus: { icon: "focus" },
+  break: { icon: "break" },
   step_aside: { icon: "aside" },
   click_through: { icon: "thru" },
   listen: { icon: "mic" },
@@ -55,9 +55,9 @@ export const GLYPHS: Partial<Record<string, MenuGlyph>> = {
 
 /** The trailing chevron on a pill that opens a list. */
 export const CHEVRON: PlainGlyph = {
-  attrs: { className: "yui-cmenu__chev", ...BOLD_ICON_ATTRS },
+  attrs: BOLD_ICON_ATTRS,
   paths: CHEVRON_PATHS,
 };
 
 /** The check on the picked choice. */
-export const CHECK: PlainGlyph = { attrs: GLYPH_ATTRS, paths: CHECK_PATHS };
+export const CHECK: PlainGlyph = { attrs: BOLD_ICON_ATTRS, paths: CHECK_PATHS };

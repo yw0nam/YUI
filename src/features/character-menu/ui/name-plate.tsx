@@ -6,6 +6,7 @@ import type { Attitude } from "../../../contract/types";
 import { t } from "../../../ui/i18n";
 import { heartsEl, setHearts } from "../../../ui/relation-icon/hearts";
 import { usePrepended } from "../../../ui/use-prepended/use-prepended";
+import type { Fold } from "./layout";
 import type { MenuAttitude } from "./menu-draw";
 
 const word = (attitude: Attitude | "none"): string =>
@@ -24,10 +25,9 @@ const label = (name: string, attitude: Attitude | "none"): string =>
 interface AttitudeLineProps {
   name: string;
   attitude: Attitude | "none";
-  out: boolean;
 }
 
-function AttitudeLine({ name, attitude, out }: AttitudeLineProps) {
+function AttitudeLine({ name, attitude }: AttitudeLineProps) {
   // The hearts are a vanilla island: built once with the line, then morphed in place.
   const { host, el: hearts } = usePrepended<HTMLSpanElement>(() => heartsEl(attitude), []);
   useLayoutEffect(() => {
@@ -35,12 +35,7 @@ function AttitudeLine({ name, attitude, out }: AttitudeLineProps) {
     if (el && el.dataset.attitude !== attitude) setHearts(el, attitude, { animate: true });
   }, [attitude, hearts]);
   return (
-    <span
-      ref={host}
-      className={clsx("yui-cmenu__attitude", out && "is-out")}
-      role="note"
-      aria-label={label(name, attitude)}
-    >
+    <span ref={host} className="yui-cmenu__attitude" role="note" aria-label={label(name, attitude)}>
       <span className="yui-cmenu__attitude-word">{word(attitude)}</span>
     </span>
   );
@@ -50,16 +45,27 @@ interface NamePlateProps {
   name: string;
   /** Null drops the line while Relations are off. */
   attitude: MenuAttitude;
+  /** The side a folded column stands on. */
+  fold: Fold;
   top: number;
   /** The menu is leaving toward her chest. */
   out: boolean;
 }
 
-export function NamePlate({ name, attitude, top, out }: NamePlateProps) {
+export function NamePlate({ name, attitude, fold, top, out }: NamePlateProps) {
   return (
-    <div className="yui-cmenu__plate" style={{ top: `${top}px` }}>
-      <p className={clsx("yui-cmenu__name", out && "is-out")}>{name}</p>
-      {attitude !== null && <AttitudeLine name={name} attitude={attitude} out={out} />}
+    <div
+      className={clsx(
+        "yui-cmenu__plate",
+        fold !== "none" && `yui-cmenu__plate--${fold}`,
+        out && "is-out",
+      )}
+      style={{ top: `${top}px` }}
+    >
+      <p className="yui-cmenu__name" title={name}>
+        {name}
+      </p>
+      {attitude !== null && <AttitudeLine name={name} attitude={attitude} />}
     </div>
   );
 }

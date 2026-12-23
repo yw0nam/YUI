@@ -9,11 +9,11 @@ import type { Fold } from "./layout";
 import type { FlyingDraw, HeldTarget, MenuDrawStore } from "./menu-draw";
 import { LIVE } from "./motion";
 
-/** Minimum interactive size of the transparent Quit? target (36 px pill height, 44 px width). */
+/** Minimum interactive size of the transparent Quit? target. */
 const HELD_MIN_WIDTH = 44;
 const HELD_MIN_HEIGHT = 36;
 /** Fallback pill height when the slot has no layout. */
-const SLOT_FALLBACK_HEIGHT = 36;
+const SLOT_FALLBACK_HEIGHT = 46;
 
 /** The column side Quit lives on: left when unfolded, else the folded side. */
 const takeSide = (fold: Fold): "left" | "right" => (fold === "none" ? "left" : fold);
