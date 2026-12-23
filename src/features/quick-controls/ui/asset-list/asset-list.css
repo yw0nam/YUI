@@ -349,14 +349,6 @@
   display: none;
 }
 
-.yui-vrm__import-error svg,
-.yui-spk__import-error svg {
-  width: 0.85rem;
-  height: 0.85rem;
-  flex: 0 0 auto;
-  margin-top: 0.08rem;
-}
-
 /* ── Inline name editing — reuse .yui-input-wrap / .yui-ep-input ── */
 .yui-vrm--renaming,
 .yui-spk--renaming {

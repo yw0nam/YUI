@@ -28,11 +28,6 @@
   white-space: nowrap;
 }
 
-.yui-plg-badge svg {
-  width: 0.7rem;
-  height: 0.7rem;
-}
-
 .yui-plg-spin {
   width: 0.9rem;
   height: 0.9rem;
@@ -68,13 +63,6 @@
   color: var(--yui-danger);
 }
 
-.yui-plg-err svg {
-  width: 0.85rem;
-  height: 0.85rem;
-  flex: none;
-  margin-top: 0.08rem;
-}
-
 .yui-plg-err__text {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -82,11 +70,6 @@
 
 .yui-plg-err [data-variant="link"] {
   margin-left: auto;
-}
-
-/* The warning glyph's host keeps its svg the line's own flex child. */
-.yui-plg-glyph {
-  display: contents;
 }
 
 /* One server line under its plugin's switch row */
@@ -429,16 +412,7 @@
   color: var(--yui-text-dim);
 }
 
-.yui-plg-warn svg {
-  width: 0.95rem;
-  height: 0.95rem;
-  flex: none;
-  margin-top: 0.05rem;
-  color: var(--yui-text-mute);
-}
-
-.yui-plg-warn--strong,
-.yui-plg-warn--strong svg {
+.yui-plg-warn--strong {
   color: var(--yui-danger);
 }
 

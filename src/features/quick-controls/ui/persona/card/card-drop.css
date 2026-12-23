@@ -94,14 +94,6 @@
   opacity: 0;
 }
 
-.yui-card-drop__err svg {
-  flex: none;
-  width: 0.85rem;
-  height: 0.85rem;
-  margin-top: 0.08rem;
-  color: var(--yui-danger);
-}
-
 .yui-card-drop.is-refused .yui-card-drop__msg {
   opacity: 0;
 }

@@ -225,11 +225,6 @@
   margin-top: 0.1rem;
 }
 
-.yui-motions__import-error-icon svg {
-  width: 0.85rem;
-  height: 0.85rem;
-}
-
 .yui-motions__import-error-text {
   flex: 1 1 auto;
   min-width: 0;
