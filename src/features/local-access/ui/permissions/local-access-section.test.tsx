@@ -108,7 +108,9 @@ describe("createLocalAccessSection", () => {
     expect(host.querySelector(".yui-sec__note")?.textContent).toBe(
       "Allowed for this session only. Quitting YUI clears them all.",
     );
-    const takeBackAllBtn = host.querySelector<HTMLButtonElement>("button.yui-reset");
+    const takeBackAllBtn = within(host).queryAllByRole<HTMLButtonElement>("button", {
+      hidden: true,
+    })[0];
     expect(takeBackAllBtn?.textContent).toBe("Take back all");
     expect(takeBackAllBtn?.hidden).toBe(true);
     const empty = host.querySelector(".yui-local-empty");
@@ -144,7 +146,9 @@ describe("createLocalAccessSection", () => {
     const rendered = [...host.querySelectorAll<HTMLElement>("[data-access-id]")];
     expect(rendered).toHaveLength(2);
     expect(host.querySelector(".yui-local-empty")).toBeNull();
-    expect(host.querySelector<HTMLButtonElement>("button.yui-reset")?.hidden).toBe(false);
+    expect(
+      within(host).getByRole<HTMLButtonElement>("button", { name: "Take back all" }).hidden,
+    ).toBe(false);
 
     const summary = rendered.map((row) => ({
       id: row.dataset.accessId,
@@ -286,7 +290,9 @@ describe("createLocalAccessSection", () => {
     expect(document.activeElement).toBe(
       host.querySelector<HTMLButtonElement>('[data-access-id="a2"] button'),
     );
-    expect(host.querySelector<HTMLButtonElement>("button.yui-reset")?.hidden).toBe(false);
+    expect(
+      within(host).getByRole<HTMLButtonElement>("button", { name: "Take back all" }).hidden,
+    ).toBe(false);
 
     const lastBtn = host.querySelector<HTMLButtonElement>('[data-access-id="a3"] button');
     expect(lastBtn).not.toBeNull();
@@ -299,7 +305,9 @@ describe("createLocalAccessSection", () => {
     expect(document.activeElement).toBe(
       host.querySelector<HTMLButtonElement>('[data-access-id="a2"] button'),
     );
-    expect(host.querySelector<HTMLButtonElement>("button.yui-reset")?.hidden).toBe(true);
+    expect(
+      within(host).queryAllByRole<HTMLButtonElement>("button", { hidden: true })[0]?.hidden,
+    ).toBe(true);
 
     const finalBtn = host.querySelector<HTMLButtonElement>('[data-access-id="a2"] button');
     expect(finalBtn).not.toBeNull();
@@ -361,7 +369,7 @@ describe("createLocalAccessSection", () => {
     ];
     const { host, takeBackAll } = mountSection(rows);
 
-    const allBtn = host.querySelector<HTMLButtonElement>("button.yui-reset");
+    const allBtn = within(host).getByRole<HTMLButtonElement>("button", { name: "Take back all" });
     expect(allBtn).not.toBeNull();
     await act(async () => {
       fireEvent.click(allBtn!);
@@ -428,7 +436,9 @@ describe("createLocalAccessSection", () => {
       sub: row?.querySelector(".yui-local-access__sub")?.textContent,
       buttonText: row?.querySelector("button")?.textContent,
       buttonAria: row?.querySelector("button")?.getAttribute("aria-label"),
-      takeBackAllHidden: host.querySelector<HTMLButtonElement>("button.yui-reset")?.hidden,
+      takeBackAllHidden: within(host).queryAllByRole<HTMLButtonElement>("button", {
+        hidden: true,
+      })[0]?.hidden,
     }).toEqual({
       command: "pnpm vitest run --project unit",
       title: "pnpm vitest run --project unit",
@@ -473,7 +483,7 @@ describe("createLocalAccessSection", () => {
     expect(
       [...host.querySelectorAll<HTMLElement>("[data-access-id]")].map((r) => r.dataset.accessId),
     ).toEqual(["f1", "c1"]);
-    const allBtn = host.querySelector<HTMLButtonElement>("button.yui-reset");
+    const allBtn = within(host).getByRole<HTMLButtonElement>("button", { name: "Take back all" });
     expect(allBtn?.hidden).toBe(false);
 
     await act(async () => {
@@ -502,7 +512,9 @@ describe("createLocalAccessSection", () => {
     expect(
       [...host.querySelectorAll<HTMLElement>("[data-access-id]")].map((r) => r.dataset.accessId),
     ).toEqual(["aa-1", "f1"]);
-    expect(host.querySelector<HTMLButtonElement>("button.yui-reset")?.hidden).toBe(false);
+    expect(
+      within(host).getByRole<HTMLButtonElement>("button", { name: "Take back all" }).hidden,
+    ).toBe(false);
 
     const row = host.querySelector<HTMLElement>('[data-access-id="aa-1"]');
     expect(row).not.toBeNull();

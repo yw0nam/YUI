@@ -64,7 +64,7 @@
 }
 
 /* Only the full-width session allowance button wraps its label so it fits at 140% text size. */
-[data-kind="exec"] .yui-settings-card__button[data-role="allow-session"] {
+[data-kind="exec"] .yui-settings-card__actions [data-role="allow-session"] {
   flex: 1 0 100%;
   width: 100%;
   padding-block: 5px;
@@ -98,41 +98,10 @@
   padding-top: 2px;
 }
 
-.yui-local-card__allow-all-link {
-  padding: 2px;
-  border: 0;
-  border-radius: var(--yui-radius-link);
-  background: none;
+/* The widest permission is the quietest way in: dim ink, a Danger underline. */
+.yui-local-card__allow-all-row .yui-btn {
   color: var(--yui-text-dim);
-  font: inherit;
-  font-size: var(--yui-fs-sub);
-  font-weight: 500;
-  text-align: left;
-  text-decoration: underline;
   text-decoration-color: var(--yui-danger-soft);
-  text-underline-offset: 3px;
-  cursor: pointer;
-  transition:
-    color var(--yui-dur-fast) var(--yui-ease),
-    text-decoration-color var(--yui-dur-fast) var(--yui-ease);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .yui-local-card__allow-all-link:hover:not(:disabled) {
-    color: var(--yui-danger);
-    text-decoration-color: var(--yui-danger);
-  }
-}
-
-.yui-local-card__allow-all-link:focus-visible {
-  outline: none;
-  color: var(--yui-danger);
-  box-shadow: 0 0 0 2px var(--yui-ask-ring);
-}
-
-.yui-local-card__allow-all-link:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
 }
 
 /* In-place allow-all warning step: 140 ms opacity fade only, instant under reduced motion. */
@@ -200,32 +169,12 @@
   gap: 3px;
 }
 
-.yui-local-card__danger {
-  border-color: var(--yui-danger);
-  background: var(--yui-danger);
-  color: var(--yui-panel-bg);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .yui-local-card__danger:hover:not(:disabled) {
-    background: var(--yui-danger);
-    opacity: 0.9;
-  }
-}
-
 .yui-allow-all-warn__actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
   padding-top: 2px;
-}
-
-.yui-allow-all-warn__actions .yui-settings-card__button {
-  white-space: normal;
-  padding-block: 5px;
-  line-height: 1.3;
-  text-align: center;
 }
 
 @media (prefers-reduced-motion: reduce) {

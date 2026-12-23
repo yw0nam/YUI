@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { ActivityClient } from "../../../../../io/activity/activity-client";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
 import { WARN_GLYPH } from "../../glyphs";
@@ -44,10 +45,9 @@ export function DeleteHourGroup({ activity }: { activity: Pick<ActivityClient, "
         }
         hidden={confirming}
       >
-        <button
+        <Button
           ref={start}
-          type="button"
-          className="yui-pill"
+          size="sm"
           aria-label={t("noticing.delete_label")}
           onClick={() => {
             flushSync(() => setState("asking"));
@@ -55,7 +55,7 @@ export function DeleteHourGroup({ activity }: { activity: Pick<ActivityClient, "
           }}
         >
           {t("noticing.delete_go")}
-        </button>
+        </Button>
         {state === "failed" ? (
           <div className="yui-check__err yui-check__fade" role="alert">
             {WARN_GLYPH}
@@ -68,23 +68,22 @@ export function DeleteHourGroup({ activity }: { activity: Pick<ActivityClient, "
           <span className="yui-row__label">{t("noticing.delete_question")}</span>
           <span className="yui-row__sub">{t("noticing.delete_sent")}</span>
         </p>
-        <button
-          type="button"
-          className="yui-pill yui-pill--go"
+        <Button
+          variant="danger"
+          size="sm"
           disabled={state === "deleting"}
           onClick={() => void remove()}
         >
           {t("noticing.delete_go")}
-        </button>
-        <button
+        </Button>
+        <Button
           ref={cancel}
-          type="button"
-          className="yui-pill"
+          size="sm"
           disabled={state === "deleting"}
           onClick={() => close("idle")}
         >
           {t("cue.confirm_cancel")}
-        </button>
+        </Button>
       </div>
     </div>
   );

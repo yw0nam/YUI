@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="../../src/ui/controls/row/row.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
 <link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
 <link rel="stylesheet" href="../../src/ui/controls/switch/switch.css">
 <link rel="stylesheet" href="../../src/ui/controls/segment/segment.css">
 <link rel="stylesheet" href="../../src/ui/controls/check-line/check-line.css">
@@ -1159,11 +1160,11 @@ h1 {
     let disabled = false;
 
     if (step.n === 3 && state.f3 === "b") {
-      detail = `<span class="yui-row__sub" data-sal-state="status">${esc(osCopy.disabledLine)} <button class="yui-link-btn yui-help-btn" type="button" data-sal-link>${esc(osCopy.openLink)}</button></span>`;
+      detail = `<span class="yui-row__sub" data-sal-state="status">${esc(osCopy.disabledLine)} <button class="yui-btn" data-variant="link" type="button" data-sal-link>${esc(osCopy.openLink)}</button></span>`;
     } else if (step.n === 4) {
-      detail = `<span class="yui-row__sub" data-sal-state="blocked">${esc(osCopy.blockedLine)} <button class="yui-link-btn yui-help-btn" type="button" data-sal-link>${esc(osCopy.openLink)}</button></span>`;
+      detail = `<span class="yui-row__sub" data-sal-state="blocked">${esc(osCopy.blockedLine)} <button class="yui-btn" data-variant="link" type="button" data-sal-link>${esc(osCopy.openLink)}</button></span>`;
     } else if (step.n === 5) {
-      after = `<div class="yui-check__err yui-check__fade" role="alert" data-sal-err>${WARN_GLYPH}<div><span class="yui-check__err-text">${esc(osCopy.refusalLine)}</span> <span class="yui-check__err-help">${esc(osCopy.refusalHelp)}</span><button class="yui-link-btn yui-help-btn" type="button" data-sal-link>${esc(osCopy.openLink)}</button></div></div>`;
+      after = `<div class="yui-check__err yui-check__fade" role="alert" data-sal-err>${WARN_GLYPH}<div><span class="yui-check__err-text">${esc(osCopy.refusalLine)}</span> <span class="yui-check__err-help">${esc(osCopy.refusalHelp)}</span><button class="yui-btn" data-variant="link" type="button" data-sal-link>${esc(osCopy.openLink)}</button></div></div>`;
     } else if (step.n === 6) {
       disabled = true;
       detail = `<span class="yui-row__sub" data-sal-state="cause">${esc(CAUSES[effectiveCause()])}</span>`;
@@ -1231,9 +1232,9 @@ h1 {
         <div class="yui-sec">
           <div class="yui-sec__head"><h2 class="yui-sec__title">${T.helpSec}</h2></div>
           <div class="yui-group">
-            <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${T.helpControlsLabel}</span><span class="yui-row__sub">${T.helpControlsSub}</span></div><button class="yui-link-btn yui-help-btn" type="button">${T.helpAsk}</button></div>
-            <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${T.helpCapLabel}</span><span class="yui-row__sub">${T.helpCapSub}</span></div><button class="yui-link-btn yui-help-btn" type="button">${T.helpAsk}</button></div>
-            <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${T.helpReplayLabel}</span><span class="yui-row__sub">${T.helpReplaySub}</span></div><button class="yui-link-btn yui-help-btn yui-help-replay" type="button">${T.helpReplayAction}</button></div>
+            <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${T.helpControlsLabel}</span><span class="yui-row__sub">${T.helpControlsSub}</span></div><button class="yui-btn" data-variant="link" type="button">${T.helpAsk}</button></div>
+            <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${T.helpCapLabel}</span><span class="yui-row__sub">${T.helpCapSub}</span></div><button class="yui-btn" data-variant="link" type="button">${T.helpAsk}</button></div>
+            <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${T.helpReplayLabel}</span><span class="yui-row__sub">${T.helpReplaySub}</span></div><button class="yui-btn yui-help-replay" data-variant="link" type="button">${T.helpReplayAction}</button></div>
           </div>
         </div>
         <div class="yui-sec">
@@ -1256,7 +1257,7 @@ h1 {
             </div>
             <div class="yui-row" data-neighbour-row>
               <div class="yui-row__main"><span class="yui-row__label">${T.devtoolsLabel}</span><span class="yui-row__sub">${T.devtoolsSub}</span></div>
-              <button class="yui-link-btn yui-devtools-open" type="button">${T.devtoolsOpen}</button>
+              <button class="yui-btn yui-devtools-open" data-variant="link" type="button">${T.devtoolsOpen}</button>
             </div>
             ${startAtLoginRowHTML(step)}
           </div>
@@ -1422,7 +1423,7 @@ h1 {
             <section class="yui-ask-card yui-settings-card" aria-label="Registration failed">
               <p class="yui-answer__error" role="alert" data-fr-ask-err>${esc(errText)}</p>
               <div class="yui-settings-card__actions">
-                <button type="button" class="yui-settings-card__button yui-settings-card__allow">${T.openSettings}</button>
+                <button type="button" class="yui-btn yui-settings-card__allow" data-variant="outline">${T.openSettings}</button>
               </div>
             </section>
           </div>

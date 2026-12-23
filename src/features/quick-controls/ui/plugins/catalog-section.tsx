@@ -2,6 +2,7 @@
 
 import type { KeyboardEvent, ReactNode } from "react";
 import type { CatalogEntry } from "../../../../io/mcp-host/mcp-host";
+import { Button } from "../../../../ui/controls/button/button";
 import { Row } from "../../../../ui/controls/row/row";
 import { t } from "../../../../ui/i18n";
 import { SectionHead } from "../sections/section-head/section-head";
@@ -16,14 +17,13 @@ function InstallRow({ entry, state }: { entry: CatalogEntry; state: PluginsState
       {t("plugins.installing")}
     </span>
   ) : entry.error ? null : (
-    <button
-      className="yui-pill"
-      type="button"
+    <Button
+      size="sm"
       aria-label={t("plugins.install_aria", { id: entry.id })}
       onClick={() => state.install(entry.id)}
     >
       {t("plugins.install")}
-    </button>
+    </Button>
   );
   return (
     <div>
@@ -50,9 +50,9 @@ function InstallRow({ entry, state }: { entry: CatalogEntry; state: PluginsState
           lead={t(ui.error.lead)}
           message={ui.error.message}
           tail={
-            <button className="yui-link-btn" type="button" onClick={() => state.install(entry.id)}>
+            <Button variant="link" onClick={() => state.install(entry.id)}>
               {t("plugins.retry")}
-            </button>
+            </Button>
           }
         />
       ) : null}
@@ -97,9 +97,9 @@ export function CatalogSection({
           lead={t("plugins.err_catalog")}
           message={list.error}
           tail={
-            <button className="yui-link-btn" type="button" onClick={() => state.load()}>
+            <Button variant="link" onClick={() => state.load()}>
               {t("plugins.retry")}
-            </button>
+            </Button>
           }
         />
       </div>
@@ -124,10 +124,10 @@ export function CatalogSection({
               {t("plugins.reading_folder")}
             </span>
           ) : (
-            <button className="yui-add-btn" type="button" onClick={() => state.addFolder()}>
+            <Button size="sm" onClick={() => state.addFolder()}>
               {PLUS_ICON}
               {t("plugins.add_folder")}
-            </button>
+            </Button>
           )}
         </div>
         {folder.error ? (

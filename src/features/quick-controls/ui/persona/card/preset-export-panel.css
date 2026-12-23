@@ -28,7 +28,7 @@
   color: var(--yui-danger);
 }
 
-/* "Check needed": the one status that takes Amber ink. */
+/* "Check needed": the one status that takes Accent ink. */
 .yui-preset-export .is-warn {
   color: var(--yui-accent-ink);
 }
@@ -42,20 +42,4 @@
   justify-content: flex-end;
   gap: 0.5rem;
   margin-top: 0.625rem;
-}
-
-.yui-preset-export__go {
-  background: var(--yui-text);
-  border-color: var(--yui-text);
-  color: var(--yui-panel-bg);
-}
-
-.yui-preset-export__go:hover:not(:disabled) {
-  color: var(--yui-panel-bg);
-  border-color: var(--yui-text);
-}
-
-.yui-preset-export__go:disabled {
-  opacity: 0.4;
-  cursor: default;
 }

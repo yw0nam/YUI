@@ -85,7 +85,7 @@ const ja: Record<string, string> = {
   // surfaces (speech bubble · status label · text input)
   "aria.back": "戻る",
   "aria.attach_image": "画像を添付",
-  "aria.input_field": "YUI に話しかける",
+  "aria.input_field": "メッセージ",
   "aria.send": "送信",
   "aria.stop": "停止",
   "aria.remove_attachment": "添付を削除",
@@ -282,10 +282,10 @@ const ja: Record<string, string> = {
   "settings.title": "YUI 設定",
   "help.section": "ヘルプ",
   "help.controls.label": "操作方法",
-  "help.controls.sub": "ショートカットとマウス操作をユイが直接説明します。",
+  "help.controls.sub": "ショートカットとマウス操作をキャラクターが直接説明します。",
   "help.controls.request": "YUIの操作方法を教えて",
   "help.capabilities.label": "できること",
-  "help.capabilities.sub": "このアプリでユイと一緒にできることを紹介します。",
+  "help.capabilities.sub": "このアプリでキャラクターと一緒にできることを紹介します。",
   "help.capabilities.request": "YUIで何ができるか教えて",
   "help.ask": "聞いてみる",
   "help.controls.hear": "操作方法を聞く",
@@ -752,9 +752,9 @@ const ja: Record<string, string> = {
   "screenshot.foot_on": "オンの間は、すべてのメッセージにこの画面が添付されます。",
   "screenshot.foot_off": "初期設定はオフです。オンにすると画面も一緒に送ります。",
   "screenshot.request_label": "画面のリクエストを許可",
-  "screenshot.request_foot_on": "オンの間は、ユイが見たいときに画面を見られます。",
+  "screenshot.request_foot_on": "オンの間は、キャラクターが見たいときに画面を見られます。",
   "screenshot.request_foot_off":
-    "初期設定はオフです。オンにすると、ユイのリクエストに応じて画面を見せます。",
+    "初期設定はオフです。オンにすると、キャラクターのリクエストに応じて画面を見せます。",
 
   // voice input
   "voice_input.label": "音声入力",
@@ -1261,7 +1261,7 @@ const ja: Record<string, string> = {
   "ask_window.next_low": "次の要求、残り時間わずか",
   "ask_chip.waiting": "回答待ち",
   "ask_chip.retry": "Askウィンドウを開く · もう一度",
-  "artifact_window.attribution": "Yui · 読み取り専用",
+  "artifact_window.attribution": "{name} · 読み取り専用",
   "artifact_window.copy": "コピー",
   "artifact_window.copied": "コピーしました",
   "artifact_window.copy_failed": "コピーできませんでした",

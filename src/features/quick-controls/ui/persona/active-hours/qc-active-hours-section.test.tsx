@@ -8,7 +8,7 @@
  * to default beside the section title, and the link to Proactive.
  */
 
-import { fireEvent } from "@testing-library/react";
+import { fireEvent, within } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -112,7 +112,12 @@ describe("createQuickControls — active hours", () => {
     expect(list[2]!.textContent).toContain("next day");
     expect(list[1]!.textContent).not.toContain("next day");
     // The card's spans are in use, so no reset action shows yet.
-    expect(qc.el.querySelector<HTMLButtonElement>(".yui-hours .yui-reset")!.hidden).toBe(true);
+    const reset = within(qc.el.querySelector<HTMLElement>(".yui-hours .yui-sec__head")!).getByRole(
+      "button",
+      { hidden: true },
+    );
+    expect(reset.textContent).toBe("Reset to default");
+    expect(reset.hidden).toBe(true);
     expect(qc.el.querySelector<HTMLElement>(".yui-hours .yui-sec__foot")!.textContent).toBe(
       "More: about twice as often when you're idle. Less: about a third as often. Off: she only replies. Unset hours are Normal.",
     );
@@ -153,7 +158,7 @@ describe("createQuickControls — active hours", () => {
       { start: "12:00", end: "22:00", pace: "off" },
       { start: "22:00", end: "03:00", pace: "high" },
     ]);
-    const reset = qc.el.querySelector<HTMLButtonElement>(".yui-hours .yui-reset")!;
+    const reset = within(qc.el).getByRole("button", { name: "Reset to default" });
     expect(reset.hidden).toBe(false);
     fireEvent.click(reset);
     expect(store.get().spans).toBeNull();
@@ -162,7 +167,7 @@ describe("createQuickControls — active hours", () => {
 
   it("links to Proactive › How often she speaks up, which selects the Proactive page", () => {
     build();
-    const link = qc.el.querySelector<HTMLButtonElement>(".yui-hours .yui-page-link");
+    const link = within(qc.el).getByRole("button", { name: "Proactive › How often she speaks up" });
     expect(link?.parentElement?.textContent).toBe(
       "For every character: Proactive › How often she speaks up",
     );

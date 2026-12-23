@@ -120,7 +120,9 @@ export function buildAskCard() {
     choose: (label: string) => {
       const choice = choices().find((b) => b.textContent?.endsWith(label));
       if (choice) act(() => void fireEvent.click(choice));
-      const send = card()?.querySelector<HTMLButtonElement>(".yui-answer__send");
+      const send = card()?.querySelector<HTMLButtonElement>(
+        'button[data-variant="primary"], button[data-variant="danger"]',
+      );
       if (send) act(() => void fireEvent.click(send));
     },
     /** Clicks the shown card's button labelled `label`. */

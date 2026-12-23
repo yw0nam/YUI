@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Preset header, manage popover, and per-tab scope line, through the panel mount.
 
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { createElement, createRef } from "react";
 import { flushSync } from "react-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -216,7 +216,13 @@ describe("createQuickControls — presets", () => {
   it("a new preset is seeded from the edited preset", () => {
     editing("bbbb0002");
     openManage();
-    act(() => $<HTMLButtonElement>(".yui-preset-pop .yui-add-btn").click());
+    act(() =>
+      (
+        within($(".yui-preset-pop") as HTMLElement).getByRole("button", {
+          name: "New character",
+        }) as HTMLButtonElement
+      ).click(),
+    );
 
     expect($(".yui-preset-new .yui-row__sub").textContent).toBe(
       "Copies perlica's settings. Starts with an empty conversation.",
@@ -473,7 +479,13 @@ describe("createQuickControls — presets", () => {
 
   it("creates a character from the name field and marks a taken name invalid", () => {
     openManage();
-    act(() => $<HTMLButtonElement>(".yui-preset-pop .yui-add-btn").click());
+    act(() =>
+      (
+        within($(".yui-preset-pop") as HTMLElement).getByRole("button", {
+          name: "New character",
+        }) as HTMLButtonElement
+      ).click(),
+    );
     const field = $<HTMLElement>(".yui-preset-new");
     const input = field.querySelector<HTMLInputElement>("input")!;
 
@@ -556,7 +568,13 @@ describe("createQuickControls — presets", () => {
     expect($(".yui-preset-pop .yui-confirm__q").textContent).toBe(
       "Delete perlica and her history?",
     );
-    act(() => $<HTMLButtonElement>(".yui-preset-pop .yui-pill--go").click());
+    act(() =>
+      (
+        within($(".yui-preset-pop") as HTMLElement).getByRole("button", {
+          name: "Delete",
+        }) as HTMLButtonElement
+      ).click(),
+    );
 
     expect(registry.get().list.map((e) => e.name)).toEqual(["default", "natsume"]);
   });

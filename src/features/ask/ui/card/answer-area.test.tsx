@@ -65,10 +65,10 @@ it("labels send with the picked choice, else Send, and disables it until there i
   expect([send.textContent, send.disabled]).toEqual(["Send", true]);
 
   w.pick(1);
-  expect([send.textContent, send.disabled, send.classList.contains("is-danger")]).toEqual([
+  expect([send.textContent, send.disabled, send.dataset.variant]).toEqual([
     "Deny",
     false,
-    true,
+    "danger",
   ]);
 
   w.pick(1);
@@ -145,7 +145,7 @@ it("toggles multiple picks with checks, a count and danger feedback", () => {
   ]).toEqual([true, true, true, true, true]);
   expect([send.textContent, send.disabled]).toEqual(["Send", true]);
   w.pick(1);
-  expect([send.textContent, send.classList.contains("is-danger")]).toEqual(["Deny", true]);
+  expect([send.textContent, send.dataset.variant]).toEqual(["Deny", "danger"]);
   w.pick(0);
   expect(send.textContent).toBe("Send 2");
   expect(
@@ -160,7 +160,7 @@ it("toggles multiple picks with checks, a count and danger feedback", () => {
     ["true", "true"],
   ]);
   w.pick(1);
-  expect([send.textContent, send.classList.contains("is-danger")]).toEqual(["Allow", false]);
+  expect([send.textContent, send.dataset.variant]).toEqual(["Allow", "primary"]);
   w.pick(0);
   expect([send.textContent, send.disabled]).toEqual(["Send", true]);
 });

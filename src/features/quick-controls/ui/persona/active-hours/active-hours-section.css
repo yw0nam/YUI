@@ -1,9 +1,5 @@
 /* Active hours section — the span rows and the head's reset. */
 
-.yui-hours .yui-sec__head .yui-reset {
-  margin-right: -0.25rem;
-}
-
 /* One span: start – end (next day) · pace · remove. One line, never wraps. */
 .yui-hours__span {
   flex-wrap: nowrap;

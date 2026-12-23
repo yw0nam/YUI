@@ -19,6 +19,7 @@ import {
   type EndpointOverrides,
 } from "../../../../../settings/backend/endpoints-settings";
 import type { FlagSettingsStore } from "../../../../../settings/persisted-store";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Disclosure } from "../../../../../ui/controls/disclosure";
 import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
@@ -124,15 +125,16 @@ export function VoiceServerSection({
       <div className="yui-voice-server__set" hidden={!set}>
         <div className="yui-group">
           <Row label={name}>
-            <button
-              className="yui-link-btn yui-help-btn yui-voice-server__change"
-              type="button"
+            <Button
+              variant="soft"
+              size="sm"
+              className="yui-voice-server__change"
               onClick={() => {
                 if (hand.current) hand.current.open = true;
               }}
             >
               {t("start.agent_change")}
-            </button>
+            </Button>
           </Row>
           {/* Mounted while not set too, so a server typed by hand checks at once; the voice-is-on line takes its place. */}
           {turnedOn === null && deps.checkTtsServer && getEndpoints ? (
@@ -160,9 +162,9 @@ export function VoiceServerSection({
         </p>
         <p className="yui-sec__note yui-voice-server__brain" hidden={turnedOn === null || !noBrain}>
           {t("start.voice_wait_brain")}{" "}
-          <button className="yui-link-btn" type="button" onClick={deps.openConnection}>
+          <Button variant="link" onClick={deps.openConnection}>
             {t("tabs.conn")}
-          </button>
+          </Button>
         </p>
       </div>
       <Disclosure label={t("start.by_hand")} ref={hand}>

@@ -69,7 +69,8 @@ function readPayload(raw: unknown): ArtifactPayload | null {
     typeof raw.shownAt !== "number" ||
     typeof raw.updated !== "boolean" ||
     !isNonNegInt(raw.version) ||
-    !isNonNegInt(raw.generation)
+    !isNonNegInt(raw.generation) ||
+    typeof raw.name !== "string"
   ) {
     return null;
   }
@@ -84,6 +85,7 @@ function readPayload(raw: unknown): ArtifactPayload | null {
     updated: raw.updated,
     version: raw.version,
     generation: raw.generation,
+    name: raw.name,
     links: readLinks(raw.links),
   };
 }

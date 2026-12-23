@@ -6,7 +6,7 @@ The row uses `Row` and `Switch` from `src/ui/controls`: the label over a one-sen
 
 **States:**
 - **On, off:** the switch alone.
-- **Turned off by the system:** switch off, and under the description a line in Text dim ("Turned off in System Settings.") with a `.yui-link-btn` that opens the system's own page.
+- **Turned off by the system:** switch off, and under the description a line in Text dim ("Turned off in System Settings.") with a link `Button` that opens the system's own page.
 - **Refused:** the switch returns to where it was, and the shared error line of `check-line.css` (warning glyph, `role="alert"`) says YUI could not be added or removed, with "Try the switch again." and the same link. The next read clears it.
 - **Change pending:** the switch is disabled until the system answers.
 - **Not supported (macOS before 13):** switch disabled, with "Needs macOS 13 or later." in Text dim.

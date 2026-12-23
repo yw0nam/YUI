@@ -1,7 +1,7 @@
 # Artifact window
 A frameless, zero-privilege read-only window (`features/artifacts/ui/window/artifact-window.css`) 12px beside her pet window on its roomier side, 420 × 460px (420 × 560px for an HTML report) inside an 8px shadow margin, with a Compact header, Copy icon swap and no focus steal on open. It is not kept on top, so Ask and other active windows stay above it when they overlap.
 
-It shows one Markdown, code, plain-text or HTML artifact from `show_artifact`. In Markdown, raw HTML is escaped as literal text, images and fetchable tags are suppressed, and `https://` links render as buttons that ask the owning pet window to open them externally. Code uses fixed Hearthlight syntax classes for known languages and plain text otherwise.
+It shows one Markdown, code, plain-text or HTML artifact from `show_artifact`. In Markdown, raw HTML is escaped as literal text, images and fetchable tags are suppressed, and `https://` links render as buttons that ask the owning pet window to open them externally. Code uses fixed Hearthlight syntax classes for known languages and plain text otherwise. The meta line under the title reads the kind, "{name} · Read-only" with the name of the character that showed it, the line count and the time.
 
 An HTML report is drawn with the class kit in `features/artifacts/ui/report/artifact-report.css`, inside `.yui-report`. The agent writes no CSS: the kit's 12 classes, its theme variables, plain SVG shapes and plain elements (headings, lists, tables, links) are all that remain after sanitising. The kit scales with the text size, a wide table scrolls inside its own wrapper, a link's tooltip shows its address, and Copy takes the report as plain text. The kind pill reads "HTML" and the meta line has no line count.
 

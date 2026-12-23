@@ -3,6 +3,8 @@
 import { clsx } from "clsx";
 import { type MouseEvent, useLayoutEffect, useRef } from "react";
 import type { SpeakerOption } from "../../../../../io/voice/voices/speaker-selection";
+import { RemoveButton } from "../../../../../ui/controls/armed-remove/remove-button";
+import { Button } from "../../../../../ui/controls/button/button";
 import { RenameInput } from "../../../../../ui/controls/rename-input/rename-input";
 import { Tip } from "../../../../../ui/controls/tooltip";
 import { Glyph } from "../../../../../ui/glyph/glyph";
@@ -14,7 +16,7 @@ import {
   SPK_PLAY_GLYPH,
   SPK_REFRESH_GLYPH,
 } from "../../constants";
-import { REMOVE_GLYPH, RENAME_GLYPH } from "../../glyphs";
+import { RENAME_GLYPH } from "../../glyphs";
 import type { RefreshState } from "./use-reference-refresh";
 
 export interface SpeakerRowProps {
@@ -119,40 +121,37 @@ export function SpeakerRow({
         ) : null}
         {user && (
           <Tip text={t("speaker.rename")}>
-            <button
+            <Button
+              variant="quiet"
+              size="sm"
+              iconOnly
               className="yui-spk__rename"
-              type="button"
               aria-label={t("speaker.rename")}
               onClick={(e) => stop(e, () => list.startRename(option.id))}
             >
               {RENAME_GLYPH}
-            </button>
+            </Button>
           </Tip>
         )}
         {(managed || pasted) && (
-          // Arming remounts the button, so a hint open on the old one closes; a disarm keeps the node.
-          <Tip
-            key={list.removeKey(option.id)}
-            text={armed ? t("speaker.remove_confirm") : t("speaker.remove")}
-          >
-            <button
-              className={armed ? "yui-spk__remove is-armed" : "yui-spk__remove"}
-              type="button"
-              aria-label={
-                armed ? t("speaker.remove_confirm_aria", { name: label }) : t("speaker.remove")
-              }
-              disabled={list.removingId === option.id}
-              onClick={(e) => stop(e, () => void list.remove(option.id))}
-            >
-              {REMOVE_GLYPH}
-              <span className="yui-spk__remove-confirm">{t("speaker.remove_confirm")}</span>
-            </button>
-          </Tip>
+          <RemoveButton
+            armed={armed}
+            armKey={list.removeKey(option.id)}
+            className="yui-spk__remove"
+            label={t("speaker.remove")}
+            confirmLabel={t("speaker.remove_confirm")}
+            confirmAriaLabel={t("speaker.remove_confirm_aria", { name: label })}
+            disabled={list.removingId === option.id}
+            onClick={(e) => stop(e, () => void list.remove(option.id))}
+          />
         )}
         {managed && canReupload && (
           <Tip text={t("speaker.refresh")}>
-            <button
+            <Button
               ref={refreshButton}
+              variant="quiet"
+              size="sm"
+              iconOnly
               className={
                 refreshing
                   ? "yui-spk__refresh is-refreshing"
@@ -160,7 +159,6 @@ export function SpeakerRow({
                     ? "yui-spk__refresh is-done"
                     : "yui-spk__refresh"
               }
-              type="button"
               aria-label={t(
                 refreshing
                   ? "aria.refresh_speaker_refreshing"
@@ -176,20 +174,22 @@ export function SpeakerRow({
               }}
             >
               {done ? <Glyph {...SPK_CHECK_GLYPH} /> : <Glyph {...SPK_REFRESH_GLYPH} />}
-            </button>
+            </Button>
           </Tip>
         )}
         {!swapping && (
           <Tip text={t("speaker.preview")}>
-            <button
+            <Button
+              variant="quiet"
+              size="sm"
+              iconOnly
               className={playing ? "yui-spk__preview is-playing" : "yui-spk__preview"}
-              type="button"
               aria-label={t("aria.preview_speaker", { name: label })}
               disabled={!hasClip}
               onClick={(e) => stop(e, () => hasClip && onToggleAudition(option))}
             >
               {playing ? <Glyph {...SPK_PAUSE_GLYPH} /> : <Glyph {...SPK_PLAY_GLYPH} />}
-            </button>
+            </Button>
           </Tip>
         )}
         {selected && <span className="yui-spk__badge">{t("speaker.in_use")}</span>}

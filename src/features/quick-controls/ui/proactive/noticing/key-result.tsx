@@ -1,5 +1,6 @@
 /** The line under the key: that it works, or what went wrong with its next step. */
 
+import { Button } from "../../../../../ui/controls/button/button";
 import { t } from "../../../../../ui/i18n";
 import { DONE_GLYPH, WARN_GLYPH } from "../../glyphs";
 import { KeyLink } from "../../sections/key-entry/key-link";
@@ -52,9 +53,9 @@ export function KeyResult({ connection, enabled, remembering, onOtherKey }: KeyR
           {provider === "alibaba" ? (
             <KeyLink url={keyUrl} labelKey="noticing.account_open" />
           ) : (
-            <button type="button" className="yui-link-btn yui-page-link" onClick={onOtherKey}>
+            <Button variant="link" onClick={onOtherKey}>
               {t("noticing.key_other")}
-            </button>
+            </Button>
           )}
         </div>
       </div>

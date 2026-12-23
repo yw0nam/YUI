@@ -86,7 +86,7 @@ const en: Record<string, string> = {
   // surfaces (speech bubble · status label · text input)
   "aria.back": "Back",
   "aria.attach_image": "Attach image",
-  "aria.input_field": "Talk to YUI",
+  "aria.input_field": "Message",
   "aria.send": "Send",
   "aria.stop": "Stop",
   "aria.remove_attachment": "Remove attachment",
@@ -1252,7 +1252,7 @@ const en: Record<string, string> = {
   "ask_window.next_low": "Next request, almost out of time",
   "ask_chip.waiting": "Request waiting",
   "ask_chip.retry": "Open Ask window · Try again",
-  "artifact_window.attribution": "Yui · Read-only",
+  "artifact_window.attribution": "{name} · Read-only",
   "artifact_window.copy": "Copy",
   "artifact_window.copied": "Copied",
   "artifact_window.copy_failed": "Couldn't copy",

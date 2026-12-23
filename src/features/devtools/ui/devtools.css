@@ -125,7 +125,7 @@ body,
   min-height: 1.35rem;
   padding: 0.12rem 0.48rem;
   border: 1px solid var(--yui-edge);
-  border-radius: var(--yui-radius-chip);
+  border-radius: var(--yui-radius-pill);
   color: var(--yui-text-dim);
   background: var(--yui-group-bg);
   font-size: 0.68rem;
@@ -168,7 +168,7 @@ body,
   overflow: auto;
   padding: 0.9rem 1rem;
   border: 1px solid var(--yui-edge);
-  border-radius: var(--yui-radius-input);
+  border-radius: var(--yui-radius-control);
   color: var(--yui-text-dim);
   background: var(--yui-field);
   font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;

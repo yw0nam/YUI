@@ -192,7 +192,7 @@ function ArtifactSheet({
                 <span className="yui-artifact__meta-sep" aria-hidden="true">
                   ·
                 </span>
-                <span>{t("artifact_window.attribution")}</span>
+                <span>{t("artifact_window.attribution", { name: payload.name })}</span>
                 {payload.kind !== "html" && (
                   <>
                     <span className="yui-artifact__meta-sep" aria-hidden="true">

@@ -4,6 +4,7 @@ import "../../../../../ui/controls/number-field/number-field.css";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Cue, createCueListSettings } from "../../../../../settings/cues/cue-list-settings";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Switch } from "../../../../../ui/controls/switch";
 import { Glyph } from "../../../../../ui/glyph/glyph";
 import { BOLD_ICON_ATTRS, CHEVRON_PATHS, CROSS_PATHS } from "../../../../../ui/glyph/glyph-markup";
@@ -82,9 +83,11 @@ export function CueLine({
           label={switchLabel}
           onCheckedChange={onEnabledChange}
         />
-        <button
+        <Button
           ref={del}
-          type="button"
+          variant="quiet"
+          size="sm"
+          iconOnly
           className="yui-cue__delete"
           aria-label={deleteLabel}
           data-testid="cue-delete"
@@ -95,22 +98,16 @@ export function CueLine({
           }}
         >
           <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
-        </button>
+        </Button>
       </div>
       <div className="yui-confirm" hidden={!confirming}>
         <span className="yui-confirm__q">{deleteQuestion}</span>
-        <button
-          type="button"
-          className="yui-pill yui-pill--go"
-          data-testid="cue-delete-confirm"
-          onClick={onDelete}
-        >
+        <Button variant="danger" size="sm" data-testid="cue-delete-confirm" onClick={onDelete}>
           {t("cue.confirm_go")}
-        </button>
-        <button
+        </Button>
+        <Button
           ref={cancel}
-          type="button"
-          className="yui-pill"
+          size="sm"
           data-testid="cue-delete-cancel"
           onClick={() => {
             flushSync(() => setConfirming(false));
@@ -118,7 +115,7 @@ export function CueLine({
           }}
         >
           {t("cue.confirm_cancel")}
-        </button>
+        </Button>
       </div>
     </>
   );

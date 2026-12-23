@@ -72,7 +72,7 @@ const MULTI_ASK: AskFrame = {
   expires_at: 300_000,
 };
 
-const PLUGIN_TITLE = "유이이(가) 플러그인을 추가하려고 해요";
+const PLUGIN_TITLE = "유이가 플러그인을 추가하려고 해요";
 
 beforeEach(() => {
   vi.useFakeTimers({ now: 0 });

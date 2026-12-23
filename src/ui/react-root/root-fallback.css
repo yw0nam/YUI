@@ -61,59 +61,7 @@
   margin: 16px 0 auto;
 }
 
-/* A quiet outlined button: a Hairline strong edge, the control corners, the Hover and Selected fills. */
-.yui-root-fallback__reload {
-  min-height: 32px;
-  padding: 0 14px;
-  border: 1px solid var(--yui-edge-strong);
-  border-radius: var(--yui-radius-control);
-  background: none;
-  color: var(--yui-text);
-  font: inherit;
-  font-size: var(--yui-fs-body);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.yui-root-fallback__reload:hover {
-  background: var(--yui-hover);
-}
-
-.yui-root-fallback__reload:active {
-  background: var(--yui-selected);
-}
-
-.yui-root-fallback__reload:focus-visible {
-  outline: 2px solid var(--yui-accent-ink);
-  outline-offset: 2px;
-}
-
-/* The panel's row action (.yui-link-btn.yui-help-btn) as its own class: the Threads window loads no panel CSS. */
-.yui-root-fallback__copy {
-  padding: 0.125rem 0.25rem;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--yui-accent-ink);
-  font: inherit;
-  font-size: var(--yui-fs-sub);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.yui-root-fallback__copy:active {
-  transform: translateY(1px);
-}
-
-.yui-root-fallback__copy:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
-}
-
 /* Copied, as Copy prompt shows it: Ok, for two seconds. */
-.yui-root-fallback__copy[data-copied] {
+.yui-root-fallback__actions [data-copied] {
   color: var(--yui-ok);
-  transform: none;
 }

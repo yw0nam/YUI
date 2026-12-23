@@ -71,6 +71,7 @@ describe("createArtifactBridge untrusted validation", () => {
       updated: false,
       version: 1,
       generation: 1,
+      name: "Haneul",
       links: [],
     });
     expect(shown).toEqual([
@@ -83,6 +84,7 @@ describe("createArtifactBridge untrusted validation", () => {
         updated: false,
         version: 1,
         generation: 1,
+        name: "Haneul",
         links: [],
       },
     ]);
@@ -110,6 +112,7 @@ describe("createArtifactBridge untrusted validation", () => {
       updated: false,
       version: 1,
       generation: 1,
+      name: "Haneul",
       links: [
         { id: "l0", url: "https://example.com/ok" },
         { id: "l1", url: "http://example.com/no" },

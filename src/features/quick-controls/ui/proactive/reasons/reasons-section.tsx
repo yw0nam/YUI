@@ -6,6 +6,7 @@ import {
   MAX_SPEAKING_REASONS,
   type SpeakingReasonsSettingsStore,
 } from "../../../../../settings/noticing/speaking-reasons-settings";
+import { Button } from "../../../../../ui/controls/button/button";
 import { t } from "../../../../../ui/i18n";
 import { useNotify } from "../../../../../ui/use-snapshot/use-notify";
 import { useSnapshot } from "../../../../../ui/use-snapshot/use-snapshot";
@@ -36,9 +37,9 @@ function RestNote({ settings, onTurnOn, onCheckKey }: RestNoteProps) {
   return (
     <>
       {t(`speaking_reasons.${rest.why}`)}{" "}
-      <button type="button" className="yui-link-btn yui-page-link" onClick={rest.onGo}>
+      <Button variant="link" onClick={rest.onGo}>
         {t(rest.go)}
-      </button>
+      </Button>
     </>
   );
 }
@@ -90,16 +91,10 @@ export function ReasonsSection({ store, characterName, ...rest }: ReasonsSection
           ))}
         </div>
         <div className="yui-row yui-row--action">
-          <button
-            ref={addButton}
-            type="button"
-            className="yui-add-btn"
-            disabled={full}
-            onClick={add}
-          >
+          <Button ref={addButton} size="sm" disabled={full} onClick={add}>
             {PLUS_GLYPH}
             {t("speaking_reasons.add")}
-          </button>
+          </Button>
           {full ? (
             <p className="yui-reason__line" role="status">
               {t("speaking_reasons.limit_rows", { n: MAX_SPEAKING_REASONS })}

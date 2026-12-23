@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="../../src/ui/controls/tabs/rail-tab.css">
 <link rel="stylesheet" href="../../src/ui/controls/row/row.css">
 <link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-window.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/search/settings-search.css">
@@ -141,7 +142,7 @@ body {
 .mock-seg button,
 .mock-btn {
   border: 0;
-  border-radius: var(--yui-radius-compact);
+  border-radius: var(--yui-radius-control);
   background: transparent;
   color: var(--yui-text-dim);
   font: inherit;
@@ -595,7 +596,7 @@ body {
   gap: 8px;
   padding-top: 2px;
 }
-.yui-allow-all-warn__actions .yui-settings-card__button {
+.yui-allow-all-warn__actions .yui-btn {
   white-space: normal;
   padding-block: 5px;
   line-height: 1.3;
@@ -722,8 +723,7 @@ body {
   animation: none !important;
 }
 .is-reduced .mock-btn:active,
-.is-reduced .yui-settings-card__button:active,
-.is-reduced .yui-pill:active {
+.is-reduced .yui-btn:active {
   transform: none !important;
 }
 .is-reduced .mock-switch i,
@@ -1571,9 +1571,9 @@ body {
         </div>
         <div class="yui-settings-card__actions">
           <button type="button" class="yui-settings-card__link">${esc(t.addNote)}</button>
-          <button type="button" class="yui-settings-card__button">${esc(t.deny)}</button>
-          <button type="button" class="yui-settings-card__button yui-settings-card__allow">${esc(t.runOnce)}</button>
-          <button type="button" class="yui-settings-card__button" data-role="allow-session">${esc(t.allowSession)}</button>
+          <button type="button" class="yui-btn" data-variant="soft">${esc(t.deny)}</button>
+          <button type="button" class="yui-btn yui-settings-card__allow" data-variant="outline">${esc(t.runOnce)}</button>
+          <button type="button" class="yui-btn" data-variant="outline" data-role="allow-session">${esc(t.allowSession)}</button>
           <p class="yui-local-card__scope-note">${esc(t.allowSessionNote)}</p>
           ${includeAllowAllLink ? `<div class="yui-local-card__allow-all-row"><button type="button" class="yui-local-card__allow-all-link ${focusAllowAllLink ? "mock-initial-focus" : ""}" data-act="open-warn">${esc(t.allowAllOpen)}</button></div>` : ""}
         </div>
@@ -1595,8 +1595,8 @@ body {
         </div>
         <div class="yui-settings-card__actions">
           <button type="button" class="yui-settings-card__link">${esc(t.addNote)}</button>
-          <button type="button" class="yui-settings-card__button">${esc(t.deny)}</button>
-          <button type="button" class="yui-settings-card__button yui-settings-card__allow">${esc(t.allow)}</button>
+          <button type="button" class="yui-btn" data-variant="soft">${esc(t.deny)}</button>
+          <button type="button" class="yui-btn yui-settings-card__allow" data-variant="outline">${esc(t.allow)}</button>
         </div>
       </section>`;
   }
@@ -1616,8 +1616,8 @@ body {
         <p class="yui-allow-all-warn__scope">${esc(t.warnScope)}</p>
         ${pendingBox}
         <div class="yui-allow-all-warn__actions">
-          <button type="button" class="yui-settings-card__button mock-initial-focus" data-act="warn-cancel">${esc(t.cancel)}</button>
-          <button type="button" class="yui-settings-card__button yui-settings-card__danger" data-act="warn-confirm">${esc(t.warnConfirm)}</button>
+          <button type="button" class="yui-btn mock-initial-focus" data-variant="soft" data-act="warn-cancel">${esc(t.cancel)}</button>
+          <button type="button" class="yui-btn yui-settings-card__danger" data-variant="danger" data-act="warn-confirm">${esc(t.warnConfirm)}</button>
         </div>
       </section>`;
   }
@@ -1665,7 +1665,7 @@ body {
               <span class="yui-row__label"><span class="yui-local-access__label">${labelInner}</span></span>
               <span class="yui-row__sub yui-local-access__sub">${subInner}</span>
             </div>
-            <button type="button" class="yui-pill yui-pill--go yui-local-access__revoke${focusCls}" data-revoke="${esc(r.id)}" aria-label="${esc(`${t.takeBack} ${ariaTarget} (${r.preset})`)}">${esc(t.takeBack)}</button>
+            <button type="button" class="yui-btn yui-local-access__revoke${focusCls}" data-variant="danger" data-size="sm" data-revoke="${esc(r.id)}" aria-label="${esc(`${t.takeBack} ${ariaTarget} (${r.preset})`)}">${esc(t.takeBack)}</button>
           </div>`;
         }).join("")
       : `<p class="yui-local-empty">${esc(t.permsEmpty)}</p>`;
@@ -1715,7 +1715,7 @@ body {
                       <div class="yui-sec" id="sec-local-access">
                         <div class="yui-sec__head">
                           <h2 class="yui-sec__title yui-local-access__title${headingFocusCls}" id="sec-local-access-title" tabindex="-1">${esc(t.sectionTitle)}</h2>
-                          <button class="yui-reset yui-local-access__revoke-all" id="btn-take-back-all" type="button" ${showAll ? "" : "hidden"}>${esc(t.takeBackAll)}</button>
+                          <button class="yui-btn yui-local-access__revoke-all" data-variant="link" id="btn-take-back-all" type="button" ${showAll ? "" : "hidden"}>${esc(t.takeBackAll)}</button>
                         </div>
                         <p class="yui-sec__note">${esc(t.permsNote)}</p>
                         ${errHtml}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent } from "@testing-library/react";
+import { fireEvent, within } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createImportGate } from "../../../../../app/card-io/import-gate";
@@ -82,6 +82,13 @@ describe("createQuickControls — card section", () => {
     vi.restoreAllMocks();
   });
 
+  const resetButton = () => {
+    const btn = within(sec().querySelector<HTMLElement>(".yui-sec__head")!).getByRole("button", {
+      hidden: true,
+    });
+    expect(btn.textContent).toBe("Reset to default");
+    return btn;
+  };
   const visible = (sel: string) => !sec().querySelector<HTMLElement>(sel)!.hidden;
   const enabled = (sel: string) =>
     !sec().querySelector<HTMLInputElement | HTMLButtonElement>(sel)!.disabled;
@@ -201,7 +208,7 @@ describe("createQuickControls — card section", () => {
   it("keeps Reset to default on WebSocket with an own card", () => {
     agentSettings.updateCard({ description: "mine" }, persona.cards.en);
     build({ getDefaultChatApi: () => "websocket" });
-    expect(visible(".yui-reset")).toBe(true);
+    expect(resetButton().hidden).toBe(false);
   });
 
   it("follows a live transport change without reopening", () => {
@@ -228,7 +235,7 @@ describe("createQuickControls — card section", () => {
     build();
     expect(field("description").value).toBe("English text");
     expect(sec().querySelector<HTMLElement>(".yui-sec__state")!.hidden).toBe(false);
-    expect(sec().querySelector<HTMLElement>(".yui-reset")!.hidden).toBe(true);
+    expect(resetButton().hidden).toBe(true);
   });
 
   it("shows no face beside the name while the character has no picture", () => {
@@ -242,7 +249,7 @@ describe("createQuickControls — card section", () => {
     expect(agentSettings.get().send_card).toBe(false);
     expect(sec().querySelector<HTMLElement>(".yui-card-body")!.hidden).toBe(true);
     expect(sec().querySelector<HTMLElement>(".yui-sec__state")!.hidden).toBe(true);
-    expect(sec().querySelector<HTMLElement>(".yui-reset")!.hidden).toBe(true);
+    expect(resetButton().hidden).toBe(true);
   });
 
   it("writes an edit with the resolved default card as base", () => {
@@ -256,7 +263,7 @@ describe("createQuickControls — card section", () => {
     agentSettings.setCard(card("own"));
     const resetCard = vi.spyOn(agentSettings, "resetCard");
     build();
-    const reset = sec().querySelector<HTMLButtonElement>(".yui-reset")!;
+    const reset = resetButton();
     expect(reset.hidden).toBe(false);
     fireEvent.click(reset);
     expect(resetCard).toHaveBeenCalled();

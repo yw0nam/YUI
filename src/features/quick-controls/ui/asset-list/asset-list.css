@@ -265,7 +265,7 @@
   margin: 0.375rem 0 0;
 }
 
-/* ── Active "Add from file…" row — interactive, lit amber on hover like every text button ── */
+/* ── Active "Add from file…" row — interactive, lit accent on hover like every text button ── */
 .yui-vrm--add.is-ready,
 .yui-spk--add.is-ready {
   color: var(--yui-text-dim);
@@ -288,29 +288,9 @@
   background: var(--yui-danger-faint);
 }
 
-.yui-vrm__remove-confirm,
-.yui-spk__remove-confirm {
-  display: none;
-}
-
 .yui-vrm.is-remove-armed .yui-vrm__remove.is-armed,
 .yui-spk.is-remove-armed .yui-spk__remove.is-armed {
-  display: inline-flex;
-  width: auto;
-  padding: 0 0.5rem;
-  border: 1px solid var(--yui-danger-soft);
-  border-radius: var(--yui-radius-pill);
-  background: var(--yui-danger-faint);
-  color: var(--yui-danger);
-  font-size: var(--yui-fs-caption);
-  font-weight: 600;
-  white-space: nowrap;
   opacity: 1;
-}
-
-.yui-vrm__remove.is-armed .yui-vrm__remove-confirm,
-.yui-spk__remove.is-armed .yui-spk__remove-confirm {
-  display: inline;
 }
 
 /* ── Import placeholder row — transient, end of list ── */
@@ -394,11 +374,6 @@
 .yui-spk__overwrite-warn {
   color: var(--yui-danger);
   font-weight: 600;
-}
-
-.yui-vrm__remove.is-armed svg,
-.yui-spk__remove.is-armed svg {
-  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

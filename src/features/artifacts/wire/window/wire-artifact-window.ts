@@ -17,6 +17,7 @@ type ArtifactOfferPorts = Omit<Parameters<typeof createArtifactOffer>[0], "show"
 
 export function wireArtifactWindow(deps: {
   presetId: string | null;
+  name: () => string;
   chipMount: HTMLElement;
   openUrl(url: string): Promise<void>;
   avoid?: () => ArtifactAvoidTarget | null | Promise<ArtifactAvoidTarget | null>;
@@ -31,6 +32,7 @@ export function wireArtifactWindow(deps: {
   const bridge = createArtifactBridge(undefined, { windowKind: "pet" });
   const controller = createArtifactWindowController({
     presetId: deps.presetId,
+    name: deps.name,
     rect: (kind) => artifactRectBesidePet(kind, deps.avoid),
     rectInPlace: artifactRectInPlace,
     bridge,

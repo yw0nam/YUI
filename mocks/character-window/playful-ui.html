@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="../../src/ui/controls/tabs/rail-tab.css">
 <link rel="stylesheet" href="../../src/ui/controls/row/row.css">
 <link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-window.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-stage/settings-stage.css">
@@ -79,11 +80,6 @@
   font-size: var(--yui-fs-sub);
   line-height: 1.5;
   color: var(--yui-text-mute);
-}
-
-.yui-excluded-apps .yui-pill:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 
 .yui-excluded-apps__chips {
@@ -227,7 +223,7 @@ html, body {
 .mock-seg button,
 .mock-btn {
   border: 0;
-  border-radius: var(--yui-radius-compact);
+  border-radius: var(--yui-radius-control);
   background: transparent;
   color: var(--yui-text-dim);
   font: inherit;
@@ -1575,7 +1571,7 @@ html, body {
             <div class="yui-row__main">
               <span class="yui-row__label yui-excluded-apps__name">${escapeHtml(app)}</span>
             </div>
-            <button type="button" class="yui-iconbtn" data-remove-app="${idx}" aria-label="Remove ${escapeHtml(app)} from excluded apps" title="Remove">${ICONS.x}</button>
+            <button type="button" class="yui-btn" data-variant="quiet" data-icon-only data-remove-app="${idx}" aria-label="Remove ${escapeHtml(app)} from excluded apps" title="Remove">${ICONS.x}</button>
           </div>`).join('');
 
     const quickPickHtml = availableOpen.length > 0 ? `
@@ -1583,7 +1579,7 @@ html, body {
         <span class="yui-row__label">Add from open apps</span>
         <span class="yui-row__sub">Currently open windows</span>
         <div class="yui-excluded-apps__chips">
-          ${availableOpen.map((app) => `<button type="button" class="yui-pill yui-excluded-apps__chip" data-quick-add="${escapeHtml(app)}">${ICONS.plus}<span>${escapeHtml(app)}</span></button>`).join('')}
+          ${availableOpen.map((app) => `<button type="button" class="yui-btn yui-excluded-apps__chip" data-variant="soft" data-size="sm" data-quick-add="${escapeHtml(app)}">${ICONS.plus}<span>${escapeHtml(app)}</span></button>`).join('')}
         </div>
       </div>` : '';
 
@@ -1666,7 +1662,7 @@ html, body {
                             <div class="yui-input-wrap">
                               <input type="text" class="yui-ep-input" id="inputAddApp" placeholder="App name (e.g. Blender)" value="${escapeHtml(state.draftApp)}" aria-label="Excluded app name">
                             </div>
-                            <button type="submit" class="yui-pill yui-pill--ok" id="btnAddApp" ${state.draftApp.trim() ? '' : 'disabled'}>Add</button>
+                            <button type="submit" class="yui-btn" data-variant="primary" data-size="sm" id="btnAddApp" ${state.draftApp.trim() ? '' : 'disabled'}>Add</button>
                           </form>
                         </div>
                       </div>

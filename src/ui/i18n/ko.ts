@@ -85,7 +85,7 @@ const ko: Record<string, string> = {
   // surfaces (speech bubble · status label · text input)
   "aria.back": "뒤로",
   "aria.attach_image": "이미지 첨부",
-  "aria.input_field": "YUI에게 말 걸기",
+  "aria.input_field": "메시지",
   "aria.send": "보내기",
   "aria.stop": "멈추기",
   "aria.remove_attachment": "첨부 제거",
@@ -265,7 +265,7 @@ const ko: Record<string, string> = {
   "character_menu.quit_failed":
     "YUI를 종료하지 못했습니다. 시스템 트레이의 YUI 종료를 사용해 주세요.",
   "character_menu.resisted_status":
-    "{name}가 {label} 버튼을 장난스럽게 밀어냈습니다. 한 번 더 실행하면 바로 적용됩니다.",
+    "{name}이(가) {label} 버튼을 장난스럽게 밀어냈습니다. 한 번 더 실행하면 바로 적용됩니다.",
   "character_menu.label": "{name}의 캐릭터 메뉴",
   "character_menu.on": "켜짐",
   "character_menu.sure": "정말요?",
@@ -279,10 +279,10 @@ const ko: Record<string, string> = {
   "settings.title": "YUI 설정",
   "help.section": "도움말",
   "help.controls.label": "조작법",
-  "help.controls.sub": "단축키와 마우스 조작을 유이가 직접 설명합니다.",
+  "help.controls.sub": "단축키와 마우스 조작을 캐릭터가 직접 설명합니다.",
   "help.controls.request": "YUI 조작법 알려줘",
   "help.capabilities.label": "할 수 있는 일",
-  "help.capabilities.sub": "이 앱으로 유이와 함께 할 수 있는 일을 소개합니다.",
+  "help.capabilities.sub": "이 앱으로 캐릭터와 함께 할 수 있는 일을 소개합니다.",
   "help.capabilities.request": "YUI로 뭘 할 수 있는지 알려줘",
   "help.ask": "물어보기",
   "help.controls.hear": "조작법 듣기",
@@ -746,8 +746,8 @@ const ko: Record<string, string> = {
   "screenshot.foot_on": "켜져 있는 동안 매 대화에 이 화면이 첨부돼요.",
   "screenshot.foot_off": "기본은 꺼져 있어요. 켜면 화면을 함께 보내요.",
   "screenshot.request_label": "화면 요청 허용",
-  "screenshot.request_foot_on": "켜져 있는 동안 유이가 원할 때 화면을 볼 수 있어요.",
-  "screenshot.request_foot_off": "기본은 꺼져 있어요. 켜면 유이가 요청할 때 화면을 보여줘요.",
+  "screenshot.request_foot_on": "켜져 있는 동안 캐릭터가 원할 때 화면을 볼 수 있어요.",
+  "screenshot.request_foot_off": "기본은 꺼져 있어요. 켜면 캐릭터가 요청할 때 화면을 보여줘요.",
 
   // voice input
   "voice_input.label": "음성 입력",
@@ -1246,7 +1246,7 @@ const ko: Record<string, string> = {
   "ask_window.next_low": "다음 요청, 시간이 얼마 안 남았어요",
   "ask_chip.waiting": "요청 대기 중",
   "ask_chip.retry": "요청 창 열기 · 다시 시도",
-  "artifact_window.attribution": "Yui · 읽기 전용",
+  "artifact_window.attribution": "{name} · 읽기 전용",
   "artifact_window.copy": "복사",
   "artifact_window.copied": "복사됨",
   "artifact_window.copy_failed": "복사하지 못했어요",

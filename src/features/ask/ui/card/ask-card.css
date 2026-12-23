@@ -29,23 +29,20 @@
   gap: 6px;
 }
 
-/* Amber stays out of the card: the pick is Text on Selected. */
+/* The accent stays out of the card: the pick is Text on Selected. */
 .yui-ask-card .yui-answer__choices [aria-pressed="true"]:not(.is-danger) {
   color: var(--yui-text);
 }
 
-/* Send is a pill; its fills and disabled state stay the answer area's. */
+/* The card's Send is a shorter pill. */
 .yui-ask-card .yui-answer__send {
   min-height: 32px;
   padding: 0 16px;
-  border-radius: var(--yui-radius-pill);
-  font-size: var(--yui-fs-body);
 }
 
 /* The shared answer area defines no focus ring, and the Threads window's reaches only .yui-threads. */
-.yui-ask-card button:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--yui-ask-ring);
+.yui-ask-card :is(.yui-answer__choices button, .yui-ask-qdot):focus-visible {
+  outline: 2px solid var(--yui-accent);
 }
 
 .yui-ask-card .yui-answer textarea:focus {
@@ -61,7 +58,7 @@
   font-size: var(--yui-fs-caption);
 }
 
-/* Multi-question stepper bar inside AskCard (neutral selection; Amber stays out of the card). */
+/* Multi-question stepper bar inside AskCard (neutral selection; the accent stays out of the card). */
 .yui-ask-qbar {
   display: flex;
   flex-wrap: wrap;
@@ -131,34 +128,6 @@
   color: var(--yui-text-dim);
   font-size: var(--yui-fs-sub);
   font-variant-numeric: tabular-nums;
-}
-
-.yui-ask-qbar__arrow {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid var(--yui-edge);
-  border-radius: var(--yui-radius-pill);
-  background: var(--yui-scrim-strong);
-  color: var(--yui-text-dim);
-  cursor: pointer;
-}
-
-.yui-ask-qbar__arrow svg {
-  width: 14px;
-  height: 14px;
-}
-
-.yui-ask-qbar__arrow:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.yui-ask-qbar__arrow:hover:not(:disabled) {
-  background: var(--yui-hover);
-  color: var(--yui-text);
 }
 
 .yui-ask-qpanel[hidden] {

@@ -4,10 +4,6 @@
   color: var(--yui-text-mute);
 }
 
-.yui-card .yui-sec__head .yui-reset {
-  margin-right: -0.25rem;
-}
-
 .yui-card__help {
   cursor: pointer;
   text-decoration: none;

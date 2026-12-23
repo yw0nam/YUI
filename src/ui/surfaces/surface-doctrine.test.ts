@@ -144,13 +144,11 @@ describe("history-section.css — a single separator above the start-fresh foote
 // A class-level `display` outranks the UA [hidden] rule, so every such component
 // has to restate [hidden] itself or the attribute silently stops hiding it.
 describe("controls.css — components with a display rule honour [hidden]", () => {
-  for (const selector of [".yui-link-btn", ".yui-confirm"]) {
-    it(`${selector} sets display:none under [hidden]`, () => {
-      const css = read("../controls/controls.css");
-      expect(extractBlock(css, selector)).toMatch(/display:/);
-      expect(extractBlock(css, `${selector}[hidden]`)).toMatch(/display:\s*none/);
-    });
-  }
+  it(".yui-confirm sets display:none under [hidden]", () => {
+    const css = read("../controls/controls.css");
+    expect(extractBlock(css, ".yui-confirm")).toMatch(/display:/);
+    expect(extractBlock(css, ".yui-confirm[hidden]")).toMatch(/display:\s*none/);
+  });
 });
 
 // The panel's controls live in controls.css; quick-controls.css keeps the shell, the rail layout, the body and the sections.
@@ -591,7 +589,7 @@ describe("composer — cloud-family styling", () => {
   it("styles .yui-input as a 20px cloud-plate composer with a 1.5px cloud-line border and accent focus ring", () => {
     const css = read("surfaces.css");
     const block = extractBlock(css, ".yui-input");
-    expect(block).toMatch(/border-radius:\s*var\(--yui-radius-composer\)/);
+    expect(block).toMatch(/border-radius:\s*var\(--yui-radius-group\)/);
     expect(block).toMatch(/background:\s*var\(--yui-cloud-plate\)/);
     expect(block).toMatch(/border:\s*1\.5px solid var\(--yui-cloud-line\)/);
 

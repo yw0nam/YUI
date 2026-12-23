@@ -31,7 +31,7 @@
   row-gap: 2px;
   min-height: 34px;
   padding: 8px;
-  border-radius: var(--yui-radius-control);
+  border-radius: var(--yui-radius-row);
   cursor: pointer;
   font-size: var(--yui-fs-body);
   font-weight: 500;

@@ -52,6 +52,37 @@ describe("t() — lookup and interpolation", () => {
     const result = t("aria.refresh_speaker", { name: 42 });
     expect(result).toContain("42");
   });
+
+  it.each([
+    ["하늘", "하늘이 명령을 실행하고 싶어 해요"],
+    ["유이", "유이가 명령을 실행하고 싶어 해요"],
+    ["유이".normalize("NFD"), `${"유이".normalize("NFD")}가 명령을 실행하고 싶어 해요`],
+    ["Mina", "Mina이(가) 명령을 실행하고 싶어 해요"],
+  ])("ko: the subject particle follows the name %s", async (name, sentence) => {
+    const { t, setLocale } = await import("./i18n");
+    setLocale("ko");
+    expect(t("local_access.ask.title_exec", { name })).toBe(sentence);
+  });
+
+  it("ko: the topic and object particles follow their own values, through a closing quote", async () => {
+    const { t, setLocale } = await import("./i18n");
+    setLocale("ko");
+    expect(t("preset.note_main", { name: "하늘" })).toBe("하늘은 기본 캐릭터 창에 있어요.");
+    expect(t("motions.rename_taken", { name: "인사" })).toBe(
+      '"인사"는 이미 다른 모션에 쓰인 이름이에요.',
+    );
+    expect(t("relations.slider_aria", { target: "하늘", name: "유이" })).toBe(
+      "하늘을 향한 유이의 마음",
+    );
+  });
+
+  it("ko: the resisted status takes the particle of the name", async () => {
+    const { t, setLocale } = await import("./i18n");
+    setLocale("ko");
+    expect(t("character_menu.resisted_status", { name: "하늘", label: "종료" })).toBe(
+      "하늘이 종료 버튼을 장난스럽게 밀어냈습니다. 한 번 더 실행하면 바로 적용됩니다.",
+    );
+  });
 });
 
 describe("setLocale / getLocale — persistence and side effects", () => {

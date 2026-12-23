@@ -285,8 +285,8 @@ pub fn set_tray_labels(app: AppHandle, labels: TrayLabels) -> Result<(), String>
 /// `--yui-panel-bg` (src/ui/tokens.css) in sRGB for the theme in effect: the window's first frame.
 fn settings_background(theme: Option<tauri::Theme>) -> tauri::window::Color {
     match theme {
-        Some(tauri::Theme::Dark) => tauri::window::Color(17, 12, 7, 255),
-        _ => tauri::window::Color(249, 246, 242, 255),
+        Some(tauri::Theme::Dark) => tauri::window::Color(42, 33, 54, 255),
+        _ => tauri::window::Color(255, 247, 242, 255),
     }
 }
 
@@ -430,15 +430,15 @@ mod tests {
     fn settings_background_is_the_panel_colour_of_the_theme_in_effect() {
         assert_eq!(
             settings_background(Some(tauri::Theme::Dark)),
-            tauri::window::Color(17, 12, 7, 255)
+            tauri::window::Color(42, 33, 54, 255)
         );
         assert_eq!(
             settings_background(Some(tauri::Theme::Light)),
-            tauri::window::Color(249, 246, 242, 255)
+            tauri::window::Color(255, 247, 242, 255)
         );
         assert_eq!(
             settings_background(None),
-            tauri::window::Color(249, 246, 242, 255)
+            tauri::window::Color(255, 247, 242, 255)
         );
     }
 

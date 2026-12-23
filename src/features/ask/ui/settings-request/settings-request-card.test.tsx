@@ -79,6 +79,14 @@ it.each([
   expect(c.texts()[0]).toBe(`${text} wants to change settings`);
 });
 
+it("weights the answers: Deny soft and Allow outline", () => {
+  const c = build();
+  c.show(frame());
+  const variant = (name: string) =>
+    c.screen.getByRole<HTMLButtonElement>("button", { name }).dataset.variant;
+  expect([variant("Deny"), variant("Allow")]).toEqual(["soft", "outline"]);
+});
+
 it("turns the time left the danger color under 10 s", () => {
   const c = build();
   c.show(frame());

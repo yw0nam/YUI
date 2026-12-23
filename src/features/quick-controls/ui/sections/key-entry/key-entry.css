@@ -7,17 +7,7 @@
   flex: 1 1 12rem;
 }
 
-/* The key field carries its own hairline: the group row's edge stops at the field. */
-.yui-key-entry__paste .yui-chatkey__wrap {
-  box-shadow: inset 0 0 0 1px var(--yui-edge);
-}
-
 .yui-key-entry__link {
   flex: none;
   font-size: var(--yui-fs-sub);
-}
-
-.yui-key-entry__action:disabled {
-  opacity: 0.5;
-  cursor: default;
 }

@@ -1,6 +1,6 @@
 # Render-failure fallback
 
-When a component inside a React root throws while rendering, that root shows a fallback: a Danger title naming the root (Settings, Threads or Developer Tools), one line, a Reload window button and a Copy error row action that reads Copied for 2 s.
+When a component inside a React root throws while rendering, that root shows a fallback: a Danger title naming the root (Settings, Threads or Developer Tools), one line, a soft `Button`, Reload window, and a link `Button`, Copy error, that reads Copied for 2 s.
 
 A settings page that fails shows the fallback in its page area under the page title; the header, search and rail keep working. Selecting the page renders it again.
 

@@ -21,6 +21,7 @@ import {
   type PetWindows,
 } from "../../../../settings/preset/pet-windows";
 import type { PresetRegistry } from "../../../../settings/preset/preset-registry";
+import { Button } from "../../../../ui/controls/button/button";
 import { Tip } from "../../../../ui/controls/tooltip";
 import { t } from "../../../../ui/i18n";
 import { useNotify } from "../../../../ui/use-snapshot/use-notify";
@@ -121,21 +122,18 @@ export function PresetHeader(p: PresetHeaderProps) {
           onPick={p.onEditTarget}
         />
         <Tip text={t("preset.manage")}>
-          <button
+          <Button
             ref={manageBtn}
-            className={
-              managing
-                ? "yui-iconbtn yui-preset__manage is-pressed"
-                : "yui-iconbtn yui-preset__manage"
-            }
-            type="button"
+            variant="quiet"
+            iconOnly
+            className={managing ? "yui-preset__manage is-pressed" : "yui-preset__manage"}
             aria-label={t("preset.manage")}
             aria-haspopup="dialog"
             aria-expanded={managing}
             onClick={() => (managing ? closeManage(true) : setManaging(true))}
           >
             {DOTS_GLYPH}
-          </button>
+          </Button>
         </Tip>
       </div>
       <p className="yui-preset__note">{t(`preset.note_${key}`, { name })}</p>

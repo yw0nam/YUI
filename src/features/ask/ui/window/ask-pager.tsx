@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { useLayoutEffect, useRef } from "react";
 import type { AskWindowFrame } from "../../../../io/chat/tools/run/settings-request-frame";
+import { Button } from "../../../../ui/controls/button/button";
 import { t } from "../../../../ui/i18n";
 import { useArrowAlerts } from "./ask-window-alert";
 
@@ -34,10 +35,12 @@ export function AskPager({ frames, at, onGo }: AskPagerProps) {
       {(["prev", "next"] as const).map((dir) => {
         const low = dir === "prev" ? alert.before : alert.after;
         return (
-          <button
+          <Button
             key={dir}
             ref={arrows[dir]}
-            type="button"
+            variant="quiet"
+            size="sm"
+            iconOnly
             className={clsx("yui-ask-window__arrow", low && "is-alert")}
             data-go={dir}
             disabled={dir === "prev" ? at <= 0 : at >= frames.length - 1}
@@ -55,7 +58,7 @@ export function AskPager({ frames, at, onGo }: AskPagerProps) {
             >
               <path d={ARROW[dir]} />
             </svg>
-          </button>
+          </Button>
         );
       })}
     </div>

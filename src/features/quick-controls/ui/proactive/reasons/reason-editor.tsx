@@ -9,6 +9,7 @@ import {
   type SpeakingReasonPatch,
   type SpeakingTiming,
 } from "../../../../../settings/noticing/speaking-reasons-settings";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Segment } from "../../../../../ui/controls/segment/segment";
 import { t } from "../../../../../ui/i18n";
 import { untilDay } from "./until-day";
@@ -71,9 +72,9 @@ function End({ reason, onKeep }: { reason: SpeakingReason; onKeep(): void }) {
       {until
         ? t("speaking_reasons.until_foot", { day: untilDay(until, Date.now()) })
         : t("speaking_reasons.once_foot")}{" "}
-      <button type="button" className="yui-link-btn yui-page-link" onClick={onKeep}>
+      <Button variant="link" onClick={onKeep}>
         {t("speaking_reasons.keep")}
-      </button>
+      </Button>
     </p>
   );
 }

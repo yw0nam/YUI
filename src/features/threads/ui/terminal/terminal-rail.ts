@@ -1,4 +1,4 @@
-/** The Terminal tab's rail, the list folded to 56px: New terminal, then each terminal's owner mark, an Amber dot while a request waits on it. */
+/** The Terminal tab's rail, the list folded to 56px: New terminal, then each terminal's owner mark, an accent dot while a request waits on it. */
 
 import { t } from "../../../../ui/i18n";
 import { ownerMark, PLUS_SVG, type PresetLookup, rowState } from "./terminal-meta";

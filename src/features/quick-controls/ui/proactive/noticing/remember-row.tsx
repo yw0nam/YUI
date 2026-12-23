@@ -1,6 +1,7 @@
 /** Remembering on or off, with pause and resume, and what a missing Screen Recording permission leaves. */
 
 import type { NoticingSettings } from "../../../../../settings/noticing/noticing-settings";
+import { Button } from "../../../../../ui/controls/button/button";
 import { t } from "../../../../../ui/i18n";
 import { WARN_GLYPH } from "../../glyphs";
 import { SwitchRow } from "../../switches/switch-row";
@@ -40,13 +41,9 @@ export function RememberRow({
         <>
           {t(sub)}{" "}
           {enabled ? (
-            <button
-              type="button"
-              className="yui-link-btn yui-page-link"
-              onClick={() => settings.setPaused(!paused)}
-            >
+            <Button variant="link" onClick={() => settings.setPaused(!paused)}>
               {t(paused ? "noticing.resume" : "noticing.pause")}
-            </button>
+            </Button>
           ) : null}
         </>
       }
@@ -57,13 +54,9 @@ export function RememberRow({
             <div>
               {t("noticing.titles_blocked")}{" "}
               {openScreenSettings ? (
-                <button
-                  type="button"
-                  className="yui-link-btn yui-page-link"
-                  onClick={openScreenSettings}
-                >
+                <Button variant="link" onClick={openScreenSettings}>
                   {t("capture.action_screen_settings")}
-                </button>
+                </Button>
               ) : null}
             </div>
           </div>
