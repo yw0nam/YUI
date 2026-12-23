@@ -170,39 +170,78 @@ describe("measured contrast", () => {
   const EDGES = ["control-edge", "accent"];
   const [dawn, hearth = ""] = tokensCss.split(':root[data-theme="hearth"]');
 
+  const token = (block: string, name: string): string | undefined =>
+    block.match(new RegExp(`--yui-${name}: (oklch\\([^)]*\\))`))?.[1];
+  const over = (block: string, name: string, backdrop: Rgb): Rgb => {
+    const { rgb, alpha } = parseOklch(token(block, name)!);
+    return rgb.map((v, i) => v * alpha + backdrop[i] * (1 - alpha)) as Rgb;
+  };
+  /** The named colours that read on `ground` below `least`, each with its ratio. */
+  const below = (block: string, names: string[], ground: Rgb, on: string, least: number) =>
+    names.flatMap((name) => {
+      const value = token(block, name);
+      const ratio = value ? contrast(parseOklch(value).rgb, ground) : 0;
+      return ratio < least ? [`${name} on ${on}: ${ratio.toFixed(2)}`] : [];
+    });
+
   it.each([
     ["Dawn", dawn],
     ["Hearth", hearth],
   ])("holds text at 4.5:1 and control edges at 3:1 in %s", (_theme, block) => {
-    const failing: string[] = [];
-    const token = (name: string): string | undefined =>
-      block.match(new RegExp(`--yui-${name}: (oklch\\([^)]*\\))`))?.[1];
-    const over = (name: string, backdrop: Rgb): Rgb => {
-      const { rgb, alpha } = parseOklch(token(name)!);
-      return rgb.map((v, i) => v * alpha + backdrop[i] * (1 - alpha)) as Rgb;
-    };
-    const check = (names: string[], ground: Rgb, on: string, least: number): void => {
-      for (const name of names) {
-        const value = token(name);
-        const ratio = value ? contrast(parseOklch(value).rgb, ground) : 0;
-        if (ratio < least) failing.push(`${name} on ${on}: ${ratio.toFixed(2)}`);
-      }
-    };
+    const panel = over(block, "panel-bg", [0, 0, 0]);
+    const group = over(block, "group-bg", panel);
+    const failing = [
+      ...below(block, TEXT, panel, "panel-bg", 4.5),
+      ...below(block, EDGES, panel, "panel-bg", 3),
+      ...below(block, TEXT, group, "group-bg", 4.5),
+      ...below(block, EDGES, group, "group-bg", 3),
+      ...below(block, ["on-accent"], over(block, "accent", panel), "accent", 4.5),
+      ...["scrim", "scrim-strong"].flatMap((plate) => [
+        ...below(block, FLOATING_TEXT, over(block, plate, [0, 0, 0]), `${plate} over black`, 4.5),
+        ...below(block, FLOATING_TEXT, over(block, plate, [1, 1, 1]), `${plate} over white`, 4.5),
+      ]),
+    ];
 
-    const panel = over("panel-bg", [0, 0, 0]);
-    const group = over("group-bg", panel);
-    for (const [on, ground] of [
-      ["panel-bg", panel],
-      ["group-bg", group],
-    ] as const) {
-      check(TEXT, ground, on, 4.5);
-      check(EDGES, ground, on, 3);
-    }
-    check(["on-accent"], over("accent", panel), "accent", 4.5);
-    for (const plate of ["scrim", "scrim-strong"]) {
-      check(FLOATING_TEXT, over(plate, [0, 0, 0]), `${plate} over black`, 4.5);
-      check(FLOATING_TEXT, over(plate, [1, 1, 1]), `${plate} over white`, 4.5);
-    }
+    expect(failing).toEqual([]);
+  });
+
+  // Plum is as dark as the line, so its edge reads against the outline.
+  const LINED_FILLS = [
+    "rose",
+    "blush",
+    "peach",
+    "butter",
+    "mint",
+    "sky",
+    "lilac",
+    "cream",
+    "ember",
+  ];
+
+  it.each([
+    ["Dawn", dawn],
+    ["Hearth", hearth],
+  ])("holds the sticker icons' line and outline at 3:1 in %s", (theme, block) => {
+    const roles = ["line", "outline", "plum", "sun", ...LINED_FILLS].map((role) => `icon-${role}`);
+    expect(roles.filter((role) => !token(block, role))).toEqual([]);
+
+    const black: Rgb = [0, 0, 0];
+    const outline = over(block, "icon-outline", black);
+    const panel = over(block, "panel-bg", black);
+    const failing = [
+      ...LINED_FILLS.flatMap((fill) =>
+        below(block, ["icon-line"], over(block, `icon-${fill}`, black), fill, 3),
+      ),
+      ...below(block, ["icon-line", "icon-plum"], outline, "outline", 3),
+      // On Dawn's light grounds the dark line carries the shape.
+      ...(theme === "Hearth"
+        ? [
+            ...below(block, ["icon-outline"], panel, "panel-bg", 3),
+            ...below(block, ["icon-outline"], over(block, "group-bg", panel), "group-bg", 3),
+            ...below(block, ["icon-outline"], over(block, "scrim", black), "scrim over black", 3),
+          ]
+        : []),
+    ];
 
     expect(failing).toEqual([]);
   });
