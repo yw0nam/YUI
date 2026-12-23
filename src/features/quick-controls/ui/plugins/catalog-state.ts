@@ -1,4 +1,4 @@
-/** The Plugins page's catalog: its load, the updates it offers, and "Check for updates". */
+/** The plugin catalog: its load, the updates it offers, and "Check for updates". */
 
 import type {
   CatalogEntry,

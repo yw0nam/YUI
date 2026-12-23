@@ -1,4 +1,4 @@
-/** Row 2 of an agent's path: Copy prompt, which copies the setup prompt, and Read the steps, the skill's page. */
+/** Step 1 of an agent's path: Copy prompt, which copies the setup prompt, and Read the steps, the skill's page. */
 
 import { useState } from "react";
 import type { AgentPreset } from "../../../../../settings/backend/chat-provider-presets";
@@ -11,22 +11,21 @@ import { KeyLink } from "../../sections/key-entry/key-link";
 import { skillPageUrl } from "./setup-prompt";
 import "./agent.css";
 
-export function PromptRow({
-  agent,
-  makePrompt,
-}: {
+interface PromptRowProps {
   agent: AgentPreset;
   /** The prompt to copy, made on each press. */
   makePrompt: () => string;
-}) {
+}
+
+export function PromptRow({ agent, makePrompt }: PromptRowProps) {
   const [copied, setCopied] = useState(false);
   const copy = useCopyText();
 
   return (
     <Row
       className="yui-agent__row yui-agent__rise"
-      label={t("start.agent_title")}
-      sub={t(copied ? "start.agent_next" : "start.agent_note")}
+      label={t("start.agent_title", { name: agent.name })}
+      sub={copied ? t("start.agent_next") : undefined}
     >
       <span className="yui-agent__actions">
         <Button

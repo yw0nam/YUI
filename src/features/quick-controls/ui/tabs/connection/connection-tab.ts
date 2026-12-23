@@ -1,60 +1,58 @@
-/** The Connection tab: the Connection, Permissions and Plugins pages, whole, then its Advanced fold. */
+/** The Connection tab: the connection, what she may see and touch, and the plugins; its fields one by one in Advanced. */
 
 import { createElement, Fragment } from "react";
-import { createConnectionPage } from "../../connection/connection-page";
-import { createPermsPage } from "../../perms/perms-page";
-import { createPluginsPage } from "../../plugins/plugins-page";
+import { createConnectionSection } from "../../connection/connection-section";
+import { createPermissions } from "../../perms/permissions";
+import { createPlugins } from "../../plugins/plugins";
 import { TabAdvanced } from "../tab-advanced";
-import { eachController, type TabContext, type TabController } from "../tab-controller";
-import { TabGroup } from "../tab-group";
+import type { TabContext, TabController } from "../tab-controller";
 
 export function createConnectionTab(ctx: TabContext): TabController {
-  const o = ctx.options;
-  const connection = createConnectionPage({
-    guided: {
-      endpointsSettings: o.endpointsSettings,
-      getEndpointDefaults: o.getEndpointDefaults,
-      getDefaultChatApi: o.getDefaultChatApi,
-      chatKeySettings: o.chatKeySettings,
-      webSocketClient: o.webSocketClient,
-      onConnected: () => o.onFirstConversationConnected?.(),
-      onGuide: o.onGuide,
-      openVoice: () => ctx.selectTab("voice"),
-    },
-    detail: {
-      endpointsSettings: o.endpointsSettings,
-      chatKeySettings: o.chatKeySettings,
-      getEndpointDefaults: o.getEndpointDefaults,
-      getDefaultChatApi: o.getDefaultChatApi,
-      webSocketClient: o.webSocketClient,
-      agentSettings: o.agentSettings,
-      getChatApiKey: o.getChatApiKey,
-      getFetch: o.getFetch,
-      log: ctx.log,
-    },
+  const { options: o, log } = ctx;
+  const section = createConnectionSection({
+    endpointsSettings: o.endpointsSettings,
+    chatKeySettings: o.chatKeySettings,
+    agentSettings: o.agentSettings,
+    getEndpointDefaults: o.getEndpointDefaults,
+    getDefaultChatApi: o.getDefaultChatApi,
+    getChatApiKey: o.getChatApiKey,
+    getFetch: o.getFetch,
+    webSocketClient: o.webSocketClient,
+    onConnected: () => o.onFirstConversationConnected?.(),
+    // The replay greets on an empty conversation, then opens her input.
+    onTalk: () => o.onReplayFirstConversation?.(),
+    openVoice: () => ctx.selectTab("voice"),
+    log,
   });
-  const perms = createPermsPage({
+  const { connection } = section;
+  const permissions = createPermissions({
     settings: o.settings,
     sourceProvider: o.sourceProvider,
-    log: ctx.log,
+    connection,
+    log,
     localAccessSection: o.localAccessSection,
   });
-  const plugins = o.plugins ? createPluginsPage({ ...o.plugins, log: ctx.log }) : undefined;
-  const pages = [connection, perms, plugins];
+  const plugins = o.plugins ? createPlugins({ ...o.plugins, connection, log }) : undefined;
   return {
     scope: "character",
     view: () =>
       createElement(
         Fragment,
         null,
-        createElement(TabGroup, { scope: "character" }, connection.view()),
-        createElement(TabGroup, { scope: "all" }, perms.view()),
-        plugins ? createElement(TabGroup, { scope: "all" }, plugins.view()) : null,
-        createElement(TabAdvanced, null),
+        section.card(),
+        permissions.view(),
+        plugins?.view(),
+        createElement(TabAdvanced, null, section.fields()),
       ),
-    refresh: () => eachController(pages, "refresh"),
-    entered: () => eachController(pages, "entered"),
-    close: () => eachController(pages, "close"),
-    dispose: () => eachController(pages, "dispose"),
+    refresh(): void {
+      section.refresh();
+      permissions.refresh();
+    },
+    entered(): void {
+      section.entered();
+      plugins?.entered();
+    },
+    close: section.close,
+    dispose: () => plugins?.dispose(),
   };
 }

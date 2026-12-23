@@ -1,0 +1,10 @@
+/* A row whose value the agent sets: the words stand where a control would. */
+.yui-chat-fields__value {
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-body);
+}
+
+/* display: block beats the UA's [hidden] rule, so hide it explicitly. */
+.yui-chat-fields__note[hidden] {
+  display: none;
+}

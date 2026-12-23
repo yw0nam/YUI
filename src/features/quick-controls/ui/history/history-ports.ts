@@ -1,4 +1,4 @@
-/** What the History page reads, each told to redraw only while the panel is open. */
+/** What the conversations group reads, each told to redraw only while the panel is open. */
 
 import type { ChatHistoryItem } from "../../../../io/chat/conversation/chat-history-store";
 import type { SessionDiagnostics } from "../../../../io/chat/conversation/session-diagnostics";

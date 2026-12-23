@@ -10,7 +10,7 @@ import { createScreenshotSettings } from "../../../../../settings/capture/screen
 import { setLocale } from "../../../../../ui/i18n";
 import { createQuickControls } from "../../quick-controls";
 import { defaultQcArgs, fakePlugins, fakeWebSocketPort } from "../../test-helpers";
-import { rowNamed, rowsInView, sentencesInView } from "../rest-test-helpers";
+import { inView, rowNamed, rowsInView, sentencesInView } from "../rest-test-helpers";
 
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -119,11 +119,9 @@ describe("the Connection tab", () => {
     expect(
       [...panel.querySelectorAll(".yui-setup__choice [role=radio]")].map((r) => r.textContent),
     ).toEqual(["OpenClaw", "Hermes Agent", "No agent yet"]);
-    expect(
-      [...panel.querySelectorAll("h2")]
-        .filter((h) => !h.closest("[hidden]"))
-        .map((h) => h.textContent),
-    ).toEqual(["Who do you want to connect with?"]);
+    expect([...panel.querySelectorAll("h2")].filter(inView).map((h) => h.textContent)).toEqual([
+      "Who do you want to connect with?",
+    ]);
     expect(advanced(panel).open).toBe(false);
   });
 

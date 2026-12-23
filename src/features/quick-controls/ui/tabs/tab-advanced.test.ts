@@ -9,7 +9,14 @@ import { setLocale } from "../../../../ui/i18n";
 import { createQuickControls } from "../quick-controls";
 import { defaultQcArgs } from "../test-helpers";
 
-const TABS = ["talk", "voice", "character", "movement", "connection", "general"] as const;
+/** The rows each tab's Advanced holds; General has none without Developer Tools, and no fold. */
+const COUNTS = [
+  ["talk", 0],
+  ["voice", 0],
+  ["character", 0],
+  ["movement", 0],
+  ["connection", 8],
+] as const;
 
 describe("createQuickControls — Advanced", () => {
   let mount: HTMLElement;
@@ -41,17 +48,18 @@ describe("createQuickControls — Advanced", () => {
     )!;
   }
 
-  it("ends each tab with one closed Advanced fold, counting zero rows for now", () => {
+  it("ends a tab with one closed Advanced fold that counts its rows", () => {
     const qc = build();
     qc.open();
 
-    for (const tab of TABS) {
+    for (const [tab, count] of COUNTS) {
       const details = advanced(qc, tab);
       expect(details).toBeInstanceOf(HTMLDetailsElement);
       expect(details.open).toBe(false);
-      expect(details.querySelector("summary")?.textContent?.trim()).toBe("Advanced · 0");
+      expect(details.querySelector("summary")?.textContent?.trim()).toBe(`Advanced · ${count}`);
       expect(details.closest(".yui-tabpanel")?.id).toBe(`yui-panel-${tab}`);
     }
+    expect(advanced(qc, "general")).toBeNull();
     qc.dispose();
   });
 

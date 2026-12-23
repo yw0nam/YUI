@@ -25,7 +25,7 @@ function lineOf(row: Element): string {
     : textOf(row.querySelector("summary"));
   const controls = row.matches(".yui-row")
     ? row.querySelectorAll(
-        ".yui-row__sub, .yui-row__value, .yui-chat-status__text, [role=switch], [role=radio][aria-checked=true], input:not([type=radio]), button:not([role]), [role=combobox]:not(input)",
+        ".yui-row__sub, .yui-chat-fields__value, .yui-chat-status__text, [role=switch], [role=radio][aria-checked=true], input:not([type=radio]):not([aria-hidden=true]), button:not([role]), [role=combobox]:not(input)",
       )
     : row.querySelectorAll(".yui-disclosure-row__switch [role=switch]");
   return [named, ...[...controls].filter(inView).map(shownValue)].filter(Boolean).join(" | ");
@@ -52,7 +52,7 @@ export function cutInView(root: HTMLElement): string[] {
   const edge = root.getBoundingClientRect();
   return [
     ...root.querySelectorAll<HTMLElement>(
-      "h1, h2, h3, summary, .yui-row__label, .yui-caution-row__title, .yui-row__sub, .yui-row__value, .yui-chat-status__text, .yui-btn, .yui-seg__btn, .yui-select, .yui-input-wrap, .yui-check__err",
+      "h1, h2, h3, summary, .yui-row__label, .yui-caution-row__title, .yui-row__sub, .yui-chat-fields__value, .yui-chat-status__text, .yui-btn, .yui-seg__btn, .yui-select, .yui-input-wrap, .yui-check__err",
     ),
   ]
     .filter((el) => inView(el) && el.getClientRects().length > 0)

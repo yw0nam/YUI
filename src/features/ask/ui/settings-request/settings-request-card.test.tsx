@@ -61,7 +61,7 @@ it.each([
     frame({
       changes: [{ path: "x.unknown", labelKey: "screenshot.label", from: "a", to: HOSTILE }],
     }),
-    `Attach screenshot (a → ${HOSTILE})`,
+    `Send my screen with every message (a → ${HOSTILE})`,
   ],
 ])("prints a hostile %s as plain text and creates no element from it", (_field, value, line) => {
   const c = build();

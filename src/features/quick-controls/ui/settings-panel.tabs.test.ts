@@ -283,10 +283,10 @@ describe("createQuickControls — the six tabs", () => {
     expect(manage.catalog).toHaveBeenCalledTimes(1);
     expect(
       Array.from(
-        qc.el.querySelectorAll("#yui-panel-connection .yui-sec__title"),
+        qc.el.querySelectorAll("#yui-panel-connection .yui-tabgroup__title"),
         (h) => h.textContent,
       ),
-    ).toContain("Installed plugins");
+    ).toContain("Plugins");
 
     qc.dispose();
   });

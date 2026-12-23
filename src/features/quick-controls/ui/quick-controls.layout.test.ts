@@ -33,7 +33,7 @@ import { createPresenceStore, createProactiveGapStore } from "../../../settings/
 import { createThreadReactionThresholdsSettings } from "../../../settings/threads/thread-reaction-thresholds-settings";
 import { createThreadTurnsSettings } from "../../../settings/threads/thread-turns-settings";
 import { createFillerSettings } from "../../../settings/voice/filler-settings";
-import { setLocale, t } from "../../../ui/i18n";
+import { setLocale } from "../../../ui/i18n";
 import { createQuickControls } from "./quick-controls";
 import {
   defaultQcArgs,
@@ -110,9 +110,9 @@ describe("createQuickControls — settings layout", () => {
       "connection",
       [
         '.yui-setup__choice [role="radio"]',
-        ".yui-conn-hand > summary",
-        '.yui-conn-hand [data-svc="chat"] [data-ep-field="chat_model"]',
-        ".yui-conn-hand .yui-effort-seg",
+        ".yui-tabadvanced__fold > summary",
+        '.yui-tabadvanced__fold [data-svc="chat"] [data-ep-field="chat_model"]',
+        ".yui-tabadvanced__fold .yui-effort-seg",
       ],
     ],
     [
@@ -133,7 +133,7 @@ describe("createQuickControls — settings layout", () => {
       [".yui-card-switch", '[data-card-field="description"]', ".yui-card-import"],
     ],
     ["body", "character", [".yui-vrms", ".yui-relations__rows", ".yui-viewpoint-reset"]],
-    ["hist", "general", [".yui-hist__action", ".yui-session"]],
+    ["hist", "general", [".yui-session", ".yui-hist", ".yui-hist__action"]],
     [
       "together",
       "character",
@@ -158,11 +158,7 @@ describe("createQuickControls — settings layout", () => {
         ".yui-reading",
       ],
     ],
-    [
-      "perms",
-      "connection",
-      [".yui-screenshot-switch", ".yui-monitors", ".yui-screenshot-requests-switch"],
-    ],
+    ["perms", "connection", [".yui-screenshot-switch", ".yui-screenshot-requests-switch"]],
     [
       "react",
       "talk",
@@ -200,7 +196,7 @@ describe("createQuickControls — settings layout", () => {
     [
       "general",
       "general",
-      ["[data-guide]", ".yui-help-replay", ".yui-lang-seg", ".yui-theme-seg", "#yui-user-name"],
+      [".yui-lang-seg", ".yui-theme-seg", "#yui-user-name", "[data-guide]", ".yui-help-replay"],
     ],
   ];
 
@@ -283,9 +279,7 @@ describe("createQuickControls — settings layout", () => {
       ["yui-panel-character", "more"],
       ["yui-panel-character", "advanced"],
       ["yui-panel-movement", "advanced"],
-      ["yui-panel-connection", "more"],
       ["yui-panel-connection", "advanced"],
-      ["yui-panel-general", "advanced"],
     ]);
 
     qc.dispose();
@@ -302,19 +296,17 @@ describe("createQuickControls — settings layout", () => {
     qc.dispose();
   });
 
-  it("shows the screenshot row's on/off hint as its sub text and no footer", () => {
+  it("shows the screenshot row's state on its switch alone, with no sub text and no footer", () => {
     const settings = createScreenshotSettings({ storage: { load: () => null, save: () => {} } });
     const qc = buildFullQc({ settings });
     qc.open();
 
     const sw = qc.el.querySelector<HTMLButtonElement>(".yui-screenshot-switch")!;
-    const sub = sw.closest(".yui-row")!.querySelector(".yui-row__sub")!;
     expect(sw.getAttribute("aria-checked")).toBe("false");
-    expect(sub.textContent).toBe(t("screenshot.foot_off"));
+    expect(sw.closest(".yui-row")!.querySelector(".yui-row__sub")).toBeNull();
 
     act(() => settings.setEnabled(true));
     expect(sw.getAttribute("aria-checked")).toBe("true");
-    expect(sub.textContent).toBe(t("screenshot.foot_on"));
     expect(qc.el.querySelector(".yui-quick__foot")).toBeNull();
 
     qc.dispose();

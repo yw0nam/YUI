@@ -41,9 +41,7 @@ it("keeps No agent yet within the 507px narrow panel without horizontal overflow
   const panel = qc.el.querySelector<HTMLElement>("#yui-panel-connection")!;
   const radios = [...qc.el.querySelectorAll<HTMLElement>('[role="radio"]')];
   radios.find((r) => r.textContent === "No agent yet")!.click();
-  await expect
-    .poll(() => qc?.el.textContent?.includes("We strongly recommend using an agent"))
-    .toBe(true);
+  await expect.poll(() => qc?.el.textContent?.includes("Server address")).toBe(true);
 
   expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
   expect(qc.el.scrollWidth).toBeLessThanOrEqual(qc.el.clientWidth);

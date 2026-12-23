@@ -393,17 +393,14 @@ describe("createQuickControls — start fresh action in the History tab", () => 
     );
   }
 
-  it("renders the action under the session list", () => {
+  it("renders the action under the past conversations", () => {
     const qc = buildQc();
     act(() => qc.open());
 
     const panel = qc.el.querySelector<HTMLElement>("#yui-panel-general")!;
     const action = panel.querySelector<HTMLElement>(".yui-hist__action")!;
     expect(action).not.toBeNull();
-    expect(action.querySelector(".yui-session__action-label")!.textContent).toBe("Start fresh");
-    expect(action.querySelector(".yui-session__action-sub")!.textContent).toBe(
-      "Start a new conversation. Everything so far stays in the list above.",
-    );
+    expect(action.querySelector(".yui-row__label")!.textContent).toBe("New conversation");
     expect(action.querySelector(".yui-session__reset")).not.toBeNull();
     expect(action.querySelector<HTMLElement>(".yui-confirm")!.hidden).toBe(true);
     // it sits after the session list, not before it

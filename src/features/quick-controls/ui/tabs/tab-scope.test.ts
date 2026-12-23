@@ -97,8 +97,9 @@ describe("createQuickControls — scope", () => {
       undefined,
       "Applies to every character",
       "Applies to every character",
+      undefined,
     ]);
-    expect(groupScopes(qc, "general")).toEqual([undefined, "Applies to natsume only"]);
+    expect(groupScopes(qc, "general")).toEqual([undefined, undefined, "Applies to natsume only"]);
     qc.dispose();
   });
 
