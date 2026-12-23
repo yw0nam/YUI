@@ -204,6 +204,7 @@ describe("createArtifactWindowController", () => {
     const openUrl = vi.fn(async () => {});
     const ctrl = createArtifactWindowController({
       presetId: null,
+      name: () => "Haneul",
       rect: async () => ({ x: 532, y: 100, width: 436, height: 476, side: "right" }),
       rectInPlace: inPlaceFor,
       bridge: b.bridge,
@@ -248,6 +249,7 @@ describe("createArtifactWindowController", () => {
     const openUrl = vi.fn(async () => {});
     const ctrl = createArtifactWindowController({
       presetId: null,
+      name: () => "Haneul",
       rect: async () => ({ x: 532, y: 100, width: 436, height: 476, side: "right" }),
       rectInPlace: inPlaceFor,
       bridge: b.bridge,
@@ -303,6 +305,7 @@ describe("createArtifactWindowController", () => {
     const b = makeBridge();
     const ctrl = createArtifactWindowController({
       presetId: null,
+      name: () => "Haneul",
       rect: async () => ({ x: 0, y: 0, width: 436, height: 476, side: "right" }),
       rectInPlace: inPlaceFor,
       bridge: b.bridge,
@@ -317,8 +320,10 @@ describe("createArtifactWindowController", () => {
 
   it("ignores delayed close destruction from an older generation after reopening", async () => {
     const b = makeBridge();
+    let name = "Haneul";
     const ctrl = createArtifactWindowController({
       presetId: null,
+      name: () => name,
       rect: async () => ({ x: 0, y: 0, width: 436, height: 476, side: "right" }),
       rectInPlace: inPlaceFor,
       bridge: b.bridge,
@@ -344,9 +349,11 @@ describe("createArtifactWindowController", () => {
 
     // Start close exit, then immediately reopen before EXIT_MS passes.
     b.emitOp({ op: "close", generation: p1.generation });
+    name = "Mina";
     const second = ctrl.reopen();
     await flush();
     const p2 = b.sent[1];
+    expect(b.sent.map((p) => p.name)).toEqual(["Haneul", "Mina"]);
     b.emitOp({ op: "presented", generation: p2.generation, version: p2.version });
     await second;
 
@@ -362,6 +369,7 @@ describe("createArtifactWindowController", () => {
     const states: Array<{ last: { id: string; title: string } | null; open: boolean }> = [];
     const ctrl = createArtifactWindowController({
       presetId: null,
+      name: () => "Haneul",
       rect: async () => ({ x: 0, y: 0, width: 436, height: 476, side: "right" }),
       rectInPlace: inPlaceFor,
       bridge: b.bridge,
@@ -400,6 +408,7 @@ describe("createArtifactWindowController", () => {
     const b = makeBridge();
     const ctrl = createArtifactWindowController({
       presetId: null,
+      name: () => "Haneul",
       rect: async () => ({ x: 0, y: 0, width: 436, height: 476, side: "right" }),
       rectInPlace: inPlaceFor,
       bridge: b.bridge,
@@ -436,6 +445,7 @@ describe("createArtifactWindowController", () => {
     const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
     const ctrl = createArtifactWindowController({
       presetId: null,
+      name: () => "Haneul",
       rect,
       rectInPlace: inPlaceFor,
       bridge: b.bridge,
@@ -467,6 +477,7 @@ describe("createArtifactWindowController", () => {
     const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
     const ctrl = createArtifactWindowController({
       presetId: null,
+      name: () => "Haneul",
       rect,
       rectInPlace: inPlaceFor,
       bridge: b.bridge,
@@ -494,6 +505,7 @@ describe("createArtifactWindowController", () => {
     const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
     const ctrl = createArtifactWindowController({
       presetId: null,
+      name: () => "Haneul",
       rect,
       rectInPlace: inPlaceFor,
       bridge: b.bridge,
@@ -549,6 +561,7 @@ describe("createArtifactWindowController", () => {
     const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
     const ctrl = createArtifactWindowController({
       presetId: null,
+      name: () => "Haneul",
       rect,
       rectInPlace: inPlaceFor,
       bridge: b.bridge,
@@ -578,6 +591,7 @@ describe("createArtifactWindowController", () => {
     const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
     const ctrl = createArtifactWindowController({
       presetId: null,
+      name: () => "Haneul",
       rect,
       rectInPlace: inPlaceFor,
       bridge: b.bridge,
@@ -603,6 +617,7 @@ describe("createArtifactWindowController", () => {
     const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
     const ctrl = createArtifactWindowController({
       presetId: null,
+      name: () => "Haneul",
       rect,
       rectInPlace: inPlaceFor,
       bridge: b.bridge,
@@ -643,6 +658,7 @@ describe("createArtifactWindowController", () => {
     const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
     const ctrl = createArtifactWindowController({
       presetId: null,
+      name: () => "Haneul",
       rect,
       rectInPlace: inPlaceFor,
       bridge: b.bridge,
@@ -678,6 +694,7 @@ describe("createArtifactWindowController", () => {
       const away = makeAway(true);
       const ctrl = createArtifactWindowController({
         presetId: null,
+        name: () => "Haneul",
         rect: async (kind) => rectFor(kind),
         rectInPlace: async (kind, frame) => ({ ...(await inPlaceFor(kind, frame)), x: 0 }),
         bridge: b.bridge,

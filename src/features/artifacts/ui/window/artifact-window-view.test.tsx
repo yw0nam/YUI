@@ -42,6 +42,7 @@ describe("createArtifactWindowView", () => {
       updated: false,
       version: 1,
       generation: 1,
+      name: "Haneul",
       links: [{ id: "l0", url: "https://example.com/ok" }],
     });
 
@@ -56,6 +57,23 @@ describe("createArtifactWindowView", () => {
     expect(onOpenLink).toHaveBeenCalledExactlyOnceWith(1, 1, "l0");
   });
 
+  it("names the character that showed the artifact", () => {
+    const { mount, view } = mountView();
+    view.show({
+      id: "n1",
+      title: "Note",
+      kind: "html",
+      content: "<p>x</p>",
+      shownAt: 1000,
+      updated: false,
+      version: 1,
+      generation: 1,
+      name: "Haneul",
+      links: [],
+    });
+    expect(mount.querySelector(".yui-artifact__meta")?.textContent).toContain("Haneul · Read-only");
+  });
+
   it("uses fixed token spans for known code languages and plain code for unknown ones", () => {
     const { mount, view } = mountView();
     view.show({
@@ -68,6 +86,7 @@ describe("createArtifactWindowView", () => {
       updated: false,
       version: 1,
       generation: 1,
+      name: "Haneul",
       links: [],
     });
     expect(mount.querySelectorAll(".yui-art-tok--kw").length).toBeGreaterThan(0);
@@ -83,6 +102,7 @@ describe("createArtifactWindowView", () => {
       updated: false,
       version: 2,
       generation: 1,
+      name: "Haneul",
       links: [],
     });
     expect(mount.querySelectorAll(".yui-art-tok--kw")).toHaveLength(0);
@@ -99,6 +119,7 @@ describe("createArtifactWindowView", () => {
       updated: false,
       version: 1,
       generation: 1,
+      name: "Haneul",
       links: [],
     });
     const copyBtn = mount.querySelector<HTMLButtonElement>(".yui-artifact__copy");
@@ -134,6 +155,7 @@ describe("createArtifactWindowView", () => {
       updated: false,
       version: 1,
       generation: 1,
+      name: "Haneul",
       links: [],
     });
     const body = mount.querySelector<HTMLElement>(".yui-artifact__body");
@@ -149,6 +171,7 @@ describe("createArtifactWindowView", () => {
       updated: true,
       version: 2,
       generation: 1,
+      name: "Haneul",
       links: [],
     });
     expect(body!.scrollTop).toBe(180);
@@ -169,6 +192,7 @@ describe("createArtifactWindowView", () => {
       updated: false,
       version: 1,
       generation: 1,
+      name: "Haneul",
       links: [{ id: "l0", url: "https://a.example/" }],
     });
     expect(mount.querySelector("input[type='text']")).toBeNull();
@@ -180,7 +204,14 @@ describe("createArtifactWindowView", () => {
     const { mount, view } = mountView();
     const onOpenLink = vi.fn();
     view.onOpenLink(onOpenLink);
-    const base = { id: "r1", title: "Day", shownAt: 1000, generation: 1, links: [] };
+    const base = {
+      id: "r1",
+      title: "Day",
+      shownAt: 1000,
+      generation: 1,
+      name: "Haneul",
+      links: [],
+    };
     view.show({ ...base, kind: "markdown", content: "# Old", updated: false, version: 1 });
     const body = mount.querySelector<HTMLElement>(".yui-artifact__body");
     if (body) body.scrollTop = 80;
