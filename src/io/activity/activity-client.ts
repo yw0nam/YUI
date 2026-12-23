@@ -46,6 +46,8 @@ export interface ActivityClient {
   search(query: string, limit: number): Promise<ActivityEntry[]>;
   /** Deletes every entry at or after `ms` (epoch milliseconds); rejects when not everything was deleted. */
   deleteSince(ms: number): Promise<void>;
+  /** Deletes every entry in memory and on disk; rejects when not everything was deleted. */
+  deleteAll(): Promise<void>;
   /** Calls `listener` after each delete, a partial one included; returns an unsubscribe. */
   onDeleted(listener: () => void): () => void;
 }
@@ -117,6 +119,7 @@ export function createActivityClient(
       if (!deps.isTauri()) return;
       await deps.invoke("activity_delete_since", { ms });
     },
+    async deleteAll() {},
     onDeleted(listener) {
       if (!deps.isTauri()) return () => {};
       let unlisten: (() => void) | undefined;

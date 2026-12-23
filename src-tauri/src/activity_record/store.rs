@@ -1492,4 +1492,49 @@ mod tests {
         assert!(store.recent(60, now).is_empty());
         assert!(!dir.exists(), "no key store writes nothing");
     }
+
+    #[test]
+    fn delete_since_zero_removes_every_entry_including_an_unreadable_generation() {
+        let dir = scratch("delete_all");
+        let keys = Arc::new(MemoryKeys::default());
+        let now = at(2026, 12, 23, 10, 0);
+        let first = opened(&dir, keys.clone(), now);
+        first.observe(sample("Safari", "Old Title"), now);
+
+        keys.deny_load.store(true, Ordering::SeqCst);
+        let second = opened(&dir, keys.clone(), now + 1000);
+        second.observe(sample("Xcode", "New Title"), now + 1000);
+        assert_eq!(generation_dirs(&dir).len(), 2, "two generations on one day");
+
+        second.delete_since(0).unwrap();
+        assert!(
+            second.recent(60 * 24 * 30, now + 2000).is_empty(),
+            "memory keeps no entry of any generation"
+        );
+        for generation in generation_dirs(&dir) {
+            for path in walk_files(&generation) {
+                assert_eq!(
+                    fs::metadata(&path).unwrap().len(),
+                    0,
+                    "no entry stays on disk: {path:?}"
+                );
+            }
+        }
+
+        keys.deny_load.store(false, Ordering::SeqCst);
+        second.observe(sample("Notes", "Fresh"), now + 2000);
+        assert_eq!(
+            second.recent(60, now + 3000),
+            vec![entry(now + 2000, "Notes", "Fresh")],
+            "the record records again after deleting everything"
+        );
+        let reopened = opened(&dir, keys.clone(), now + 3000);
+        assert_eq!(
+            reopened.recent(60, now + 3000),
+            vec![entry(now + 2000, "Notes", "Fresh")],
+            "the new entry is readable on disk"
+        );
+        assert!(reopened.search("Old Title", 5).unwrap().is_empty());
+        assert!(reopened.search("New Title", 5).unwrap().is_empty());
+    }
 }

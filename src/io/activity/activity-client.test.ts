@@ -49,6 +49,16 @@ describe("createActivityClient", () => {
     expect(calls).toEqual([["activity_delete_since", { ms: 1_000 }]]);
   });
 
+  it("deletes every entry by asking from zero, and does nothing outside the desktop app", async () => {
+    const inner = build(true, async () => undefined);
+    await inner.client.deleteAll();
+    expect(inner.calls).toEqual([["activity_delete_since", { ms: 0 }]]);
+
+    const outer = build(false, () => Promise.reject(new Error("no shell")));
+    await outer.client.deleteAll();
+    expect(outer.calls).toEqual([]);
+  });
+
   it("configures the record through the shell and answers off outside the desktop app", async () => {
     const reported = { on: true, paused: false, opened_new: false, titles_readable: true };
     const input = { enabled: true, paused: false, excluded: ["Slack"] };
