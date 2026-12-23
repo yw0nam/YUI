@@ -83,6 +83,8 @@ export interface NoticingSource {
   connectionChanged(): void;
   /** A turn ended ok; records spoken lines, spends one-use rows and logs how each reason ended. */
   onTurnSpoken(env: BusEnvelope, spokeText: boolean): void;
+  /** The record's deleted span must not be sent: clears request, held, pending and current window. */
+  activityDeleted(): void;
 }
 
 type HeldDropWhy = "after 10 minutes" | "row gone" | "replaced" | "deleted";
@@ -445,5 +447,6 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         if (row?.once === true) deps.spendReason?.(row.id);
       }
     },
+    activityDeleted(): void {},
   };
 }

@@ -1180,3 +1180,68 @@ describe("noticing source — stop, waited members, options and logs", () => {
     });
   });
 });
+
+describe("noticing source — after the record's deleted span", () => {
+  const LATE: SpeakingReason = {
+    ...STUCK,
+    id: "late",
+    label: "Overdoing it",
+    applies: "You work late.",
+    timing: "break",
+  };
+
+  it("aborts an in-flight request and clears the pending flag and current window", async () => {
+    const signals: AbortSignal[] = [];
+    const decide = vi.fn((_input: DecisionDecideInput, signal?: AbortSignal) => {
+      signals.push(signal!);
+      return new Promise<DecisionAnswer>(() => {});
+    });
+    const h = make({ decide });
+    await h.source.start();
+    h.emit("A", "Doc");
+    h.now = T0 + 20_000;
+    h.emit("A", "Doc");
+    await flush();
+    expect(decide).toHaveBeenCalledOnce();
+
+    h.source.news();
+    await flush();
+    h.source.activityDeleted();
+    expect(signals[0]!.aborted).toBe(true);
+
+    h.recent.mockResolvedValue([]);
+    h.now += 25_000;
+    h.emit("A", "Doc");
+    await flush();
+    expect(decide).toHaveBeenCalledOnce();
+    expect(h.pushed).toEqual([]);
+  });
+
+  it("clears the held reason and logs it as dropped because of the delete", async () => {
+    const h = make({
+      decide: vi.fn(async () => ({
+        choice: "late",
+        probabilities: { late: 0.9 },
+        inputTokens: 5,
+      })),
+    });
+    h.reasons = { quiet: false, entries: [LATE] };
+    h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
+    await h.source.start();
+    h.emit("A", "Doc");
+    h.now = T0 + 20_000;
+    h.emit("A", "Doc");
+    await flush();
+
+    h.source.activityDeleted();
+    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
+      reason: "late",
+      outcome: "dropped",
+      why: "deleted",
+    });
+    h.now += 30_000;
+    h.emit("A", "Doc", 60_000);
+    await flush();
+    expect(h.pushed).toEqual([]);
+  });
+});

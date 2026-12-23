@@ -79,12 +79,19 @@ function setup(
       excluded.get().some((name) => name.toLowerCase() === app.toLowerCase()),
     subscribe: excluded.subscribe,
   };
+  let deletedListener: (() => void) | undefined;
   const activity = {
     status: vi.fn(async () => OFF),
     configure: vi.fn(async () => OFF),
     recent: vi.fn(async () => over.recent ?? []),
     similar: vi.fn(async () => []),
     deleteSince: vi.fn(async () => {}),
+    onDeleted: vi.fn((listener: () => void) => {
+      deletedListener = listener;
+      return () => {
+        deletedListener = undefined;
+      };
+    }),
   } satisfies ActivityClient;
   const disposers: Array<() => void> = [];
   const listen: OsEventListen = vi.fn(async () => () => {});
@@ -128,6 +135,7 @@ function setup(
     health: healthStore,
     reasons,
     excluded,
+    emitDeleted: () => deletedListener?.(),
     dispose: () => {
       for (const dispose of disposers.splice(0)) dispose();
     },
@@ -231,6 +239,30 @@ describe("wireNoticing", () => {
     expect(signals[0]!.aborted).toBe(false);
 
     h.keys.set({ google: "key-2", alibaba: "other-key" });
+    await flush();
+    expect(signals[0]!.aborted).toBe(true);
+    h.dispose();
+  });
+
+
+  it("subscribes to the record's delete event and clears the source", async () => {
+    const signals: AbortSignal[] = [];
+    const decide = vi.fn((_input: unknown, signal?: AbortSignal) => {
+      signals.push(signal!);
+      return new Promise(() => {});
+    });
+    const createDecisionClient = vi.fn(() => ({ decide } as unknown as Pick<DecisionClient, "decide">));
+    const h = setup({
+      noticing: { enabled: true, accepted: { google: true, alibaba: false } },
+      recent: [{ ts: T0, type: "app_change", app: "A", title: "Doc" }],
+      createDecisionClient,
+    });
+    expect(h.activity.onDeleted).toHaveBeenCalledOnce();
+    h.source.news();
+    await flush();
+    expect(decide).toHaveBeenCalledOnce();
+
+    h.emitDeleted();
     await flush();
     expect(signals[0]!.aborted).toBe(true);
     h.dispose();

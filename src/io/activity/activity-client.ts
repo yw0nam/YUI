@@ -31,6 +31,8 @@ export interface ActivityClient {
   similar(title: string): Promise<ActivityEntry[]>;
   /** Deletes every entry at or after `ms` (epoch milliseconds); rejects when not everything was deleted. */
   deleteSince(ms: number): Promise<void>;
+  /** Calls `listener` once after a successful delete; returns an unsubscribe. */
+  onDeleted(listener: () => void): () => void;
 }
 
 /** One recorded transition; `gap` time has no app or title. */
@@ -91,6 +93,9 @@ export function createActivityClient(
     async deleteSince(ms) {
       if (!deps.isTauri()) return;
       await deps.invoke("activity_delete_since", { ms });
+    },
+    onDeleted(_listener) {
+      return () => {};
     },
   };
 }

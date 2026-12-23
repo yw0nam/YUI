@@ -1,7 +1,7 @@
 /** activity-client.test.ts — what the client asks the shell, and what it answers when no record can. */
 
 import type { invoke } from "@tauri-apps/api/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createActivityClient } from "./activity-client";
 
 const OFF = { on: false, paused: false, opened_new: false, titles_readable: true };
@@ -77,5 +77,42 @@ describe("createActivityClient", () => {
     expect(await similar.client.similar("Error 500")).toEqual(entries);
     expect(recent.calls).toEqual([["activity_recent", { minutes: 30 }]]);
     expect(similar.calls).toEqual([["activity_similar", { title: "Error 500" }]]);
+  });
+
+  it("listens for the delete event only in the desktop app and unsubscribes", async () => {
+    let handler: (() => void) | undefined;
+    const unlisten = vi.fn();
+    const listen = vi.fn(async (_event: string, h: () => void) => {
+      handler = h;
+      return unlisten;
+    });
+    const calls: unknown[] = [];
+    const client = createActivityClient({
+      isTauri: () => true,
+      invoke: ((...args: unknown[]) => {
+        calls.push(args);
+        return Promise.resolve();
+      }) as typeof invoke,
+      listen: listen as never,
+    });
+    const listener = vi.fn();
+
+    const off = client.onDeleted(listener);
+    await Promise.resolve();
+    expect(listen).toHaveBeenCalledWith("activity-deleted", expect.any(Function));
+    handler!();
+    expect(listener).toHaveBeenCalledOnce();
+    off();
+    expect(unlisten).toHaveBeenCalledOnce();
+
+    const outer = createActivityClient({
+      isTauri: () => false,
+      invoke: (() => Promise.resolve()) as unknown as typeof invoke,
+      listen,
+    });
+    const offOuter = outer.onDeleted(listener);
+    offOuter();
+    expect(listen).toHaveBeenCalledOnce();
+    expect(calls).toEqual([]);
   });
 });
