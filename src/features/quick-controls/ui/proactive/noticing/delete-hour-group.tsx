@@ -48,7 +48,13 @@ export function DeleteHourGroup({ activity }: { activity: Pick<ActivityClient, "
           >
             {t("noticing.delete_go")}
           </button>
-          <button ref={cancel} type="button" className="yui-pill" onClick={() => close("idle")}>
+          <button
+            ref={cancel}
+            type="button"
+            className="yui-pill"
+            disabled={state === "deleting"}
+            onClick={() => close("idle")}
+          >
             {t("cue.confirm_cancel")}
           </button>
         </div>
