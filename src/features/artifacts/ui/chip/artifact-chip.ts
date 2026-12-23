@@ -4,6 +4,7 @@ import "./artifact-chip.css";
 import { createElement, useSyncExternalStore } from "react";
 import { Glyph } from "../../../../ui/glyph/glyph";
 import { BOLD_ICON_ATTRS, CROSS_PATHS } from "../../../../ui/glyph/glyph-markup";
+import { Icon } from "../../../../ui/glyph/icon/icon";
 import { getLocale, type Locale, subscribe as subscribeLocale, t } from "../../../../ui/i18n";
 import { createDrawStore, type DrawStore } from "../../../../ui/react-root/draw-store";
 import { mountReactRoot } from "../../../../ui/react-root/mount-react-root";
@@ -23,9 +24,6 @@ interface ArtifactChipDraw {
   open: boolean;
   locale: Locale;
 }
-
-const SHEET_PATHS =
-  '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>';
 
 function ArtifactChipView({
   store,
@@ -54,7 +52,7 @@ function ArtifactChipView({
         "aria-label": reopenLabel,
         onClick: onReopen,
       },
-      createElement(Glyph, { attrs: BOLD_ICON_ATTRS, paths: SHEET_PATHS }),
+      createElement(Icon, { name: "doc" }),
       createElement("span", null, last.title),
     ),
     createElement(

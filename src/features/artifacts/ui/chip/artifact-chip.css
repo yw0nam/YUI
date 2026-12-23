@@ -47,14 +47,6 @@
   text-overflow: ellipsis;
 }
 
-.yui-artifact-chip__open svg {
-  width: 12px;
-  height: 12px;
-  flex: none;
-  color: var(--yui-accent-ink);
-  stroke-width: 2;
-}
-
 .yui-artifact-chip__dismiss {
   display: inline-grid;
   place-items: center;
