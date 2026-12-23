@@ -112,7 +112,7 @@ describe("What she notices — the key", () => {
       undefined,
       "Google key",
       () => new Response("requests per day", { status: 429 }),
-      /Today's free requests are used up\. They start again .+ (today|tomorrow)\. Use another key/,
+      /Today's free requests are used up\. They start again at .+ (today|tomorrow)\. Use another key/,
       { kind: "used_up", resetsAt: expect.any(String) },
       true,
     ],
@@ -225,7 +225,7 @@ describe("What she notices — when it fails while she remembers", () => {
       "the free day is used up",
       running,
       { kind: "used_up", resetsAt: new Date(Date.now() + 3_600_000).toISOString() },
-      /She speaks up first again .+ (today|tomorrow)\./,
+      /She speaks up first again at .+ (today|tomorrow)\./,
     ],
     ["Google cannot be reached", running, { kind: "unreachable" }, /Couldn't reach Google/],
     [

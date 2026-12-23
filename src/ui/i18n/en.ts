@@ -1720,9 +1720,9 @@ const en: Record<string, string> = {
   "noticing.alibaba.refused_on":
     "Alibaba Cloud doesn't accept this key, so she can't speak up first. She still remembers, on this computer. Check the key, and that the address and the key come from the same plan.",
   "noticing.key_new": "Make a new key",
-  "noticing.google.used_up": "Today's free requests are used up. They start again {time}.",
+  "noticing.google.used_up": "Today's free requests are used up. They start again at {time}.",
   "noticing.google.used_up_on":
-    "Today's free requests are used up. She speaks up first again {time}. She still remembers, on this computer.",
+    "Today's free requests are used up. She speaks up first again at {time}. She still remembers, on this computer.",
   "noticing.alibaba.used_up":
     "This month's Alibaba Cloud plan is used up. It starts again with the next month of your subscription.",
   "noticing.alibaba.used_up_on":
