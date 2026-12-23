@@ -1,5 +1,6 @@
 /** The Terminal tab's rail, the list folded to 56px: New terminal, then each terminal's owner mark, an accent dot while a request waits on it. */
 
+import "../../../../ui/controls/button/button.css";
 import { t } from "../../../../ui/i18n";
 import { ownerMark, PLUS_SVG, type PresetLookup, rowState } from "./terminal-meta";
 import { createTerminalNav, type TerminalNav } from "./terminal-nav";
@@ -13,7 +14,7 @@ export function createTerminalRail(deps: {
     className: "yui-threads-rail",
     html: `
       <div class="yui-threads-rail__top">
-        <button type="button" class="yui-threads-rail__tab" data-new>${PLUS_SVG}</button>
+        <button type="button" class="yui-btn" data-variant="quiet" data-icon-only data-new>${PLUS_SVG}</button>
       </div>
       <div class="yui-threads-rail__list" data-items></div>
     `,
@@ -26,7 +27,8 @@ export function createTerminalRail(deps: {
       const el = document.createElement("button");
       el.type = "button";
       el.className = "yui-threads-rail__item";
-      const name = `${terminal.title} ${terminal.id}, ${rowState(terminal, requests, deps.preset).text}`;
+      const state = rowState(terminal, requests, deps.preset);
+      const name = `${terminal.title} ${terminal.id}${state ? `, ${state.text}` : ""}`;
       el.setAttribute("aria-label", name);
       el.title = name;
       const mark = ownerMark(terminal, deps.preset, 22);
@@ -40,7 +42,6 @@ export function createTerminalRail(deps: {
       }
       return el;
     },
-    empty: { className: "yui-threads-rail__empty", text: () => t("threads.rail_empty") },
     onSelect: deps.onSelect,
     onNew: deps.onNew,
   });

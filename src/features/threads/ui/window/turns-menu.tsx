@@ -9,6 +9,7 @@ import {
   THREAD_TURNS,
   type ThreadTurnsLevel,
 } from "../../../../settings/threads/thread-turns-settings";
+import { Button } from "../../../../ui/controls/button/button";
 import { Icon } from "../../../../ui/glyph/icon/icon";
 import { t } from "../../../../ui/i18n";
 
@@ -51,9 +52,8 @@ export function TurnsMenu({
     <div ref={wrap} className="yui-threads__turns">
       <Popover.Root open={open} onOpenChange={show}>
         <Popover.Trigger
-          className={
-            state.level === "off" ? "yui-threads__turns-button" : "yui-threads__turns-button is-on"
-          }
+          className="yui-threads__turns-button"
+          render={<Button variant={state.level === "off" ? "outline" : "soft"} size="sm" />}
         >
           <Icon name="bell" size={18} />
           <span className="yui-threads__turns-label">
@@ -102,14 +102,14 @@ export function TurnsMenu({
                     <span className="yui-threads__turns-tick" aria-hidden="true" />
                     <span className="yui-threads__turns-text">
                       <span>{t(`threadTurns.${level}`)}</span>
-                      <span>{t(`threads.turns_${level}_sub`)}</span>
+                      {level === "notable" && <span>{t("threads.turns_notable_sub")}</span>}
                     </span>
                   </Radio.Root>
                 ))}
               </RadioGroup>
-              <p className="yui-threads__turns-note">
-                {t(state.disabled ? "threadTurns.disabled_reason" : "threads.turns_note")}
-              </p>
+              {state.disabled && (
+                <p className="yui-threads__turns-note">{t("threadTurns.disabled_reason")}</p>
+              )}
             </Popover.Popup>
           </Popover.Positioner>
         </Popover.Portal>

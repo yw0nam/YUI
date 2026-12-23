@@ -1,13 +1,15 @@
 /** The head row as drawn: the recipient radio group, the drag grip and the window's close button. */
 
 import { useSyncExternalStore } from "react";
+import "../../../ui/chips/floating-chip/floating-round.css";
 import type { PresetEntry } from "../../../settings/preset/active-preset";
-import { avatarEl } from "../../../ui/avatar/avatar";
+import { Face } from "../../../ui/avatar/face";
+import { FloatingChip } from "../../../ui/chips/floating-chip/floating-chip";
+import { Button } from "../../../ui/controls/button/button";
 import { Glyph } from "../../../ui/glyph/glyph";
 import { BOLD_ICON_ATTRS, CROSS_PATHS } from "../../../ui/glyph/glyph-markup";
 import { type Locale, t } from "../../../ui/i18n";
 import type { DrawStore } from "../../../ui/react-root/draw-store";
-import { usePrepended } from "../../../ui/use-prepended/use-prepended";
 import type { CastState } from "./cast-chips";
 import { EVERYONE, type Mention } from "./targets";
 
@@ -31,58 +33,37 @@ const GRIP_ATTRS = {
 const GRIP_PATHS =
   '<circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>';
 
-interface ChipProps {
-  entry: PresetEntry;
-  state: CastState;
+interface RecipientChipProps {
+  id: Mention;
+  name: string;
+  /** The character whose face leads the chip; none for everyone. */
+  entry?: PresetEntry;
+  state?: CastState;
   checked: boolean;
   disabled: boolean;
   tabIndex: number;
 }
 
-function Chip({ entry, state, checked, disabled, tabIndex }: ChipProps) {
-  const { host } = usePrepended<HTMLButtonElement>(
-    () => avatarEl(entry, 22),
-    [entry.id, entry.thumbnail, entry.crop?.x, entry.crop?.y, entry.crop?.size],
-  );
+function RecipientChip({ id, name, entry, state, checked, ...rest }: RecipientChipProps) {
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a chip button the row's chip CSS styles
-    <button
-      ref={host}
-      type="button"
+    <FloatingChip
+      {...rest}
       className="yui-uc__chip"
       role="radio"
-      data-id={entry.id}
+      data-id={id}
       data-state={state}
       aria-checked={checked}
-      disabled={disabled}
-      tabIndex={tabIndex}
-    >
-      <span className="yui-uc__chip-name">{entry.name}</span>
-      <span className="yui-uc__chip-dot" aria-hidden="true" />
-    </button>
-  );
-}
-
-interface EveryoneChipProps {
-  checked: boolean;
-  disabled: boolean;
-  tabIndex: number;
-}
-
-function EveryoneChip({ checked, disabled, tabIndex }: EveryoneChipProps) {
-  return (
-    // biome-ignore lint/a11y/useSemanticElements: a chip button the row's chip CSS styles
-    <button
-      type="button"
-      className="yui-uc__chip"
-      role="radio"
-      data-id={EVERYONE}
-      aria-checked={checked}
-      disabled={disabled}
-      tabIndex={tabIndex}
-    >
-      <span className="yui-uc__chip-name">{t("unified.everyone")}</span>
-    </button>
+      title={entry?.name}
+      icon={
+        entry && (
+          <>
+            <Face entry={entry} size={20} />
+            {state !== "idle" && <span className="yui-uc__chip-dot" aria-hidden="true" />}
+          </>
+        )
+      }
+      label={name}
+    />
   );
 }
 
@@ -103,8 +84,10 @@ export function CastChipsView({ store }: CastChipsViewProps) {
     <>
       <div className="yui-uc__chips" role="radiogroup" aria-label={t("unified.recipients")}>
         {cast.map((entry) => (
-          <Chip
+          <RecipientChip
             key={entry.id}
+            id={entry.id}
+            name={entry.name}
             entry={entry}
             state={states[entry.id]!}
             checked={checked === entry.id}
@@ -112,19 +95,27 @@ export function CastChipsView({ store }: CastChipsViewProps) {
             tabIndex={stop === entry.id ? 0 : -1}
           />
         ))}
-        <EveryoneChip
+        <RecipientChip
+          id={EVERYONE}
+          name={t("unified.everyone")}
           checked={checked === EVERYONE}
           disabled={!enabled(EVERYONE)}
           tabIndex={stop === EVERYONE ? 0 : -1}
         />
       </div>
       {/* Keeps its width however many chips wrap beside it, so the window always has a grab target. */}
-      <span className="yui-uc__grip">
+      <span className="yui-floating-round yui-uc__grip">
         <Glyph attrs={GRIP_ATTRS} paths={GRIP_PATHS} />
       </span>
-      <button type="button" className="yui-uc__close" aria-label={t("unified.close")}>
+      <Button
+        className="yui-floating-round yui-uc__close"
+        variant="quiet"
+        size="sm"
+        iconOnly
+        aria-label={t("unified.close")}
+      >
         <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
-      </button>
+      </Button>
     </>
   );
 }

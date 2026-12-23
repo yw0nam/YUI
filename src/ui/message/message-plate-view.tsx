@@ -1,8 +1,9 @@
-/** The message plate as drawn: the preset's face, its name, the state dot and text, and the dock button. */
+/** The message plate as drawn: the preset's face, its name, the state in words, and the dock button. */
 
 import { useSyncExternalStore } from "react";
 import type { PresetEntry } from "../../settings/preset/active-preset";
 import { Face } from "../avatar/face";
+import { Button } from "../controls/button/button";
 import { Glyph } from "../glyph/glyph";
 import { BOLD_ICON_ATTRS } from "../glyph/glyph-markup";
 import { type Locale, t } from "../i18n";
@@ -23,12 +24,11 @@ export interface MessagePlateDraw {
 
 const DOCK_PATHS = '<path d="M4 14h6v6M10 14l-6 6M20 10h-6V4M14 10l6-6"/>';
 
-/** The sentence the plate shows for the turn state, unless the connection outranks it. */
+/** The word the plate shows for the turn state, unless the connection outranks it; a waiting card is the Ask chip's to say. */
 function stateTextOf(state: PlateState, conn: PlateConnection): string {
   if (conn === "failed") return t("plate.key_rejected");
   if (conn === "reconnecting") return t("plate.reconnecting");
   if (state === "thinking") return t("plate.thinking");
-  if (state === "waiting") return t("plate.waiting");
   if (state === "responding") return t("plate.responding");
   return "";
 }
@@ -49,18 +49,19 @@ export function MessagePlateView({ store, onDock }: MessagePlateViewProps) {
         <span className="yui-plate__face" aria-hidden="true" />
       )}
       <span className="yui-plate__name">{name}</span>
-      <span className="yui-plate__dot" aria-hidden="true" />
       <span className="yui-plate__state">{stateTextOf(state, conn)}</span>
       {onDock && (
-        <button
+        <Button
           className="yui-plate__dock"
-          type="button"
+          variant="quiet"
+          size="sm"
+          iconOnly
           aria-label={t("aria.dock_message")}
           title={t("aria.dock_message")}
           onClick={() => onDock()}
         >
           <Glyph attrs={BOLD_ICON_ATTRS} paths={DOCK_PATHS} />
-        </button>
+        </Button>
       )}
     </>
   );

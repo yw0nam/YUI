@@ -1460,7 +1460,7 @@ describe("dropped-file pills — createTextInput", () => {
     setLocale("en");
   });
 
-  it("draws file and folder pills in order, hides the row when empty, and reports removal by token", () => {
+  it("draws file and folder pills in order by icon and name, naming their kind, hides the row when empty, and reports removal by token", () => {
     const { input, mount } = makeInput();
     const removed: string[] = [];
     try {
@@ -1471,10 +1471,15 @@ describe("dropped-file pills — createTextInput", () => {
       input.setFilePills([FILE_PILL, FOLDER_PILL]);
       expect(row?.hidden).toBe(false);
 
-      const labels = Array.from(row?.querySelectorAll(".yui-input__file-label") ?? []).map(
-        (el) => el.textContent,
-      );
-      expect(labels).toEqual(["File · notes.md", "Folder · Q4-Report"]);
+      const pills = [...(row?.querySelectorAll("li") ?? [])].map((li) => [
+        li.getAttribute("aria-label"),
+        li.querySelector("[data-icon]")?.getAttribute("data-icon"),
+        li.textContent,
+      ]);
+      expect(pills).toEqual([
+        ["File · notes.md", "doc", "notes.md"],
+        ["Folder · Q4-Report", "folder", "Q4-Report"],
+      ]);
 
       const buttons = Array.from(row?.querySelectorAll<HTMLButtonElement>("button") ?? []);
       expect(buttons.map((btn) => btn.getAttribute("aria-label"))).toEqual([
@@ -1515,7 +1520,7 @@ describe("dropped-file pills — createTextInput", () => {
       expect(submitted).toEqual([["", [], []]]);
       expect(
         Array.from(mount.querySelectorAll(".yui-input__file-label")).map((el) => el.textContent),
-      ).toEqual(["File · notes.md"]);
+      ).toEqual(["notes.md"]);
     } finally {
       input.dispose();
       mount.remove();
@@ -1560,7 +1565,6 @@ describe("leading button — createTextInput", () => {
       const buttons = [...mount.querySelectorAll<HTMLButtonElement>(".yui-input__row > button")];
       expect(buttons[0]).toBe(leading);
       expect(buttons[1]?.classList.contains("yui-input__attach")).toBe(true);
-      expect(leading.classList.contains("yui-input__btn")).toBe(true);
       expect(leading.classList.contains("yui-input__leading")).toBe(true);
       expect(leading.getAttribute("aria-label")).toBe("Things to do");
       expect(leading.getAttribute("title")).toBe("Things to do");

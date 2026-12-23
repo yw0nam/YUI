@@ -232,7 +232,7 @@ it("shows the not-connected hint and opens settings on Connection when no chat s
   await vi.waitFor(
     () =>
       expect(document.querySelector(".yui-bubble__text")?.textContent).toBe(
-        "We're not connected yet · shall we set it up?",
+        "We're not connected yet",
       ),
     { timeout: 5_000 },
   );

@@ -303,13 +303,12 @@ describe("unified view — sending", () => {
 describe("unified view — attached Threads", () => {
   const A = { id: "gmail:18c2", source: "gmail", title: "Quote reply" };
   const B = { id: "codex:7", source: "codex", title: "Fix the flaky test" };
-  const HINT =
-    "Attached Threads go to Perlica, the character who can read them. Remove them to pick someone else.";
+  const HINT = "Attached Threads go to Perlica only.";
   const disabled = () => castRadios().map((r) => (r as HTMLButtonElement).disabled);
   const hint = () => document.querySelector<HTMLElement>(".yui-uc__threads-hint");
   const error = () => document.querySelector(".yui-uc__dock .yui-input__error")?.textContent;
 
-  it("while main's Threads are attached, offers only main, refuses a typed @name for anyone else, and sends voice to main; free again once none are", () => {
+  it("while main's Threads are attached, offers only main with one line saying so, refuses a typed @name for anyone else, and sends voice to main; free again once none are", () => {
     mount();
     stream("perlica", { op: "threads", threads: [A] });
 

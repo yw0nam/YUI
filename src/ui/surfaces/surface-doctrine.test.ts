@@ -184,12 +184,6 @@ describe("surfaces.css — components with a display rule honour [hidden]", () =
       /display:\s*none/,
     );
   });
-
-  it(".yui-input__pop sets display:none under [hidden]", () => {
-    const css = read("surfaces.css");
-    expect(extractBlock(css, ".yui-input__btn")).toMatch(/display:/);
-    expect(extractBlock(css, ".yui-input__pop[hidden]")).toMatch(/display:\s*none/);
-  });
 });
 
 // The message window reuses the bubble and the input verbatim, so the cloud outline stays
@@ -212,10 +206,10 @@ describe("message-window.css — the plate is a chip, not a frosted panel", () =
     );
   });
 
-  it("takes its live-state color from the accent token, never a literal", () => {
+  it("turns a lost connection's word to the danger token, never a literal", () => {
     const css = read("../message/message-plate.css");
-    expect(extractBlock(css, '.yui-plate[data-state="responding"] .yui-plate__dot')).toMatch(
-      /var\(--yui-accent\)/,
+    expect(css).toMatch(
+      /^\.yui-plate:is\(\[data-conn="reconnecting"\], \[data-conn="failed"\]\) \.yui-plate__state\s*\{[^}]*var\(--yui-danger\)/m,
     );
     expect(css).not.toMatch(/oklch\(/);
     expect(read("../message/message-window.css")).not.toMatch(/oklch\(/);

@@ -4,8 +4,9 @@ import clsx from "clsx";
 import { type FocusEvent, type KeyboardEvent, useSyncExternalStore } from "react";
 import type { ThingsAvailability } from "../../../io/bridge/message/things";
 import type { FocusChoice } from "../../../settings/rest/rest-choices";
+import { Button } from "../../../ui/controls/button/button";
 import { Glyph } from "../../../ui/glyph/glyph";
-import { CHEVRON_LEFT_PATHS, ICON_ATTRS } from "../../../ui/glyph/glyph-markup";
+import { CHEVRON_LEFT_PATHS, CHEVRON_PATHS, ICON_ATTRS } from "../../../ui/glyph/glyph-markup";
 import { Icon } from "../../../ui/glyph/icon/icon";
 import { type Locale, t } from "../../../ui/i18n";
 import type { DrawStore } from "../../../ui/react-root/draw-store";
@@ -57,7 +58,7 @@ export function ThingsPopoverView({
     store.get,
   );
   const captionId = `${id}-caption`;
-  const banner = step.kind === "list" ? availabilityBannerKey(availability) : null;
+  const state = availabilityBannerKey(availability);
   const caption = step.kind === "list" ? t("things.name") : t("things.focus_title");
 
   function handleMenuKeyDown(e: KeyboardEvent<HTMLDivElement>): void {
@@ -102,16 +103,12 @@ export function ThingsPopoverView({
       <div id={captionId} className="yui-things-pop__caption">
         {caption}
       </div>
-      {banner && (
+      {step.kind === "list" && availability !== "agent" && (
         <div className="yui-things-pop__banner">
-          <span>{t(banner)}</span>
-          <button
-            type="button"
-            className="yui-things-pop__connect"
-            onClick={(e) => onConnect(e.detail > 0)}
-          >
+          {state && <span>{t(state)}</span>}
+          <Button variant="primary" size="sm" onClick={(e) => onConnect(e.detail > 0)}>
             {t("things.connect_agent")}
-          </button>
+          </Button>
         </div>
       )}
       {step.kind === "list" && (
@@ -122,7 +119,7 @@ export function ThingsPopoverView({
           onKeyDown={handleMenuKeyDown}
         >
           {THINGS_ITEMS.map((item) => {
-            const { disabled, subKey } = itemRowState(item, availability);
+            const { disabled, tipKey } = itemRowState(item, availability);
             return (
               <button
                 key={item.id}
@@ -130,6 +127,7 @@ export function ThingsPopoverView({
                 role="menuitem"
                 className="yui-things-pop__row"
                 aria-disabled={disabled || undefined}
+                title={tipKey && t(tipKey)}
                 tabIndex={activeTarget === item.id ? 0 : -1}
                 data-focus-target={item.id}
                 onFocus={() => onActiveTargetChange(item.id)}
@@ -137,11 +135,9 @@ export function ThingsPopoverView({
                   if (!disabled) onSelectItem(item, e.detail > 0);
                 }}
               >
-                <Icon name={THINGS_GLYPHS[item.glyph]} />
-                <span className="yui-things-pop__row-body">
-                  <span className="yui-things-pop__row-title">{t(item.titleKey)}</span>
-                  <span className="yui-things-pop__row-sub">{t(subKey)}</span>
-                </span>
+                <Icon name={THINGS_GLYPHS[item.glyph]} size={24} />
+                <span className="yui-things-pop__row-title">{t(item.titleKey)}</span>
+                {item.kind === "focus" && <Glyph attrs={ICON_ATTRS} paths={CHEVRON_PATHS} />}
               </button>
             );
           })}
@@ -157,7 +153,7 @@ export function ThingsPopoverView({
           <button
             type="button"
             role="menuitem"
-            className="yui-things-pop__row yui-things-pop__row--compact"
+            className="yui-things-pop__row"
             tabIndex={activeTarget === "back" ? 0 : -1}
             data-focus-target="back"
             onFocus={() => onActiveTargetChange("back")}
@@ -171,13 +167,13 @@ export function ThingsPopoverView({
               key={choice}
               type="button"
               role="menuitem"
-              className="yui-things-pop__row yui-things-pop__row--compact"
+              className="yui-things-pop__row"
               tabIndex={activeTarget === choice ? 0 : -1}
               data-focus-target={choice}
               onFocus={() => onActiveTargetChange(choice)}
               onClick={(e) => onSelectLength(choice, e.detail > 0)}
             >
-              <Icon name={THINGS_GLYPHS.focus} />
+              <Icon name={THINGS_GLYPHS.focus} size={24} />
               <span className="yui-things-pop__row-title">{t(labelKey)}</span>
             </button>
           ))}

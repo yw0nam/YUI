@@ -1,72 +1,19 @@
 /** Minimal in-memory reopen pill for the most recent closed Artifact. */
 
 import "./artifact-chip.css";
-import { createElement, useSyncExternalStore } from "react";
-import { Glyph } from "../../../../ui/glyph/glyph";
-import { BOLD_ICON_ATTRS, CROSS_PATHS } from "../../../../ui/glyph/glyph-markup";
-import { Icon } from "../../../../ui/glyph/icon/icon";
-import { getLocale, type Locale, subscribe as subscribeLocale, t } from "../../../../ui/i18n";
-import { createDrawStore, type DrawStore } from "../../../../ui/react-root/draw-store";
+import { createElement } from "react";
+import { getLocale, subscribe as subscribeLocale } from "../../../../ui/i18n";
+import { createDrawStore } from "../../../../ui/react-root/draw-store";
 import { mountReactRoot } from "../../../../ui/react-root/mount-react-root";
-
-export interface ArtifactChipState {
-  last: { id: string; title: string } | null;
-  open: boolean;
-}
+import {
+  type ArtifactChipDraw,
+  type ArtifactChipState,
+  ArtifactChipView,
+} from "./artifact-chip-view";
 
 export interface ArtifactChip {
   setState(state: ArtifactChipState): void;
   dispose(): void;
-}
-
-interface ArtifactChipDraw {
-  last: { id: string; title: string } | null;
-  open: boolean;
-  locale: Locale;
-}
-
-function ArtifactChipView({
-  store,
-  onReopen,
-  onDismiss,
-}: {
-  store: DrawStore<ArtifactChipDraw>;
-  onReopen: () => void;
-  onDismiss: () => void;
-}) {
-  const { last, open } = useSyncExternalStore(store.subscribe, store.get);
-  if (!last || open) return null;
-
-  const reopenLabel = t("artifact_window.reopen_chip", { title: last.title });
-  const dismissLabel = t("artifact_window.dismiss_chip");
-
-  return createElement(
-    "div",
-    { className: "yui-artifact-chip" },
-    createElement(
-      "button",
-      {
-        type: "button",
-        className: "yui-artifact-chip__open",
-        title: reopenLabel,
-        "aria-label": reopenLabel,
-        onClick: onReopen,
-      },
-      createElement(Icon, { name: "doc" }),
-      createElement("span", null, last.title),
-    ),
-    createElement(
-      "button",
-      {
-        type: "button",
-        className: "yui-artifact-chip__dismiss",
-        "aria-label": dismissLabel,
-        title: dismissLabel,
-        onClick: onDismiss,
-      },
-      createElement(Glyph, { attrs: BOLD_ICON_ATTRS, paths: CROSS_PATHS }),
-    ),
-  );
 }
 
 export function createArtifactChip({

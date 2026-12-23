@@ -60,37 +60,13 @@
 .yui-chip-column > .yui-sigchips:not(:has(> [data-chip-count]:not(.is-capped))) {
   display: none;
 }
-/* The "+N" button of the capped rows, in the signal pill's look; while open it shows them, the column scrolls and it reads Collapse at the end. */
+/* The "+N" button of the capped rows; while open it shows them, the column scrolls and it reads Collapse at the end. */
 .yui-chip-column__fold {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.45rem;
-  box-sizing: border-box;
-  height: var(--yui-sigchip-h);
-  padding: 0 0.66rem;
-  border-radius: var(--yui-radius-pill);
-  background: var(--yui-scrim-strong);
-  border: 1px solid var(--yui-edge);
-  box-shadow: var(--yui-float);
-  color: var(--yui-text-mute);
-  font: inherit;
-  font-size: var(--yui-fs-sub);
-  font-weight: 500;
-  cursor: pointer;
+  color: var(--yui-text-dim);
   pointer-events: auto;
 }
-/* display: flex beats the UA's [hidden] rule. */
-.yui-chip-column__fold[hidden] {
+.yui-chip-column__fold > [hidden] {
   display: none;
-}
-.yui-chip-column__fold:hover {
-  color: var(--yui-text);
-  border-color: var(--yui-edge-strong);
-}
-.yui-chip-column__fold:focus-visible {
-  outline: 2px solid var(--yui-accent);
-  outline-offset: 2px;
 }
 /* Open, the column paints above the Ask card, which follows it in the overlay. */
 .yui-chip-column:has(> .yui-chip-column__fold[aria-expanded="true"]) {
@@ -125,7 +101,9 @@
   position: absolute;
   right: 30px;
   bottom: var(--yui-input-slot-bottom);
-  display: flex; /* Keeps the chip flush with the slot instead of sitting on a text baseline. */
+  display: flex; /* Keeps the chips flush with the slot instead of sitting on a text baseline. */
+  gap: 6px;
+  max-width: calc(100% - 60px);
   pointer-events: none;
 }
 .yui-askchip-slot:has(> .yui-askchip[data-side="left"]) {
@@ -194,9 +172,6 @@
     animation: none !important;
   }
   .yui-bubble__think svg {
-    transition: none;
-  }
-  .yui-bubble__speech-action button {
     transition: none;
   }
 }
@@ -599,8 +574,9 @@
   position: relative;
 }
 
-/* The name plate rides the box's top-left edge, half over it; the box's text starts under it. */
+/* The name plate rides the box's top-left edge, half over it and clear of the tools; the box's text starts under it. */
 .yui-bubble__frame > .yui-plate {
+  max-width: calc(100% - 96px);
   position: absolute;
   top: -15px;
   left: 14px;
@@ -721,51 +697,23 @@
 }
 
 /* ── Speech actions — in-place buttons under the speech text, outside its scroller (e.g. "Open Connection"
-   on an unconfigured backend). Same inline-link treatment as the bubble's links (treatment A);
-   click targets, so they take pointer events through the display-only bubble. ── */
+   on an unconfigured backend); click targets, so they take pointer events through the display-only bubble. ── */
 .yui-bubble__speech-action {
   flex: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 14px;
-  margin-top: 0.45em;
+  gap: 0.375rem;
+  margin-top: 0.375rem;
 }
 /* display: flex beats the UA's [hidden] rule, so hide it explicitly. */
 .yui-bubble__speech-action[hidden] {
   display: none;
 }
 .yui-bubble__speech-action button {
-  padding: 0;
-  text-align: left;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: var(--yui-text);
-  cursor: pointer;
   pointer-events: auto;
-  text-decoration: underline;
-  text-decoration-color: var(--yui-accent-soft);
-  text-underline-offset: 0.18em;
-  text-decoration-thickness: 0.08em;
-  border-radius: var(--yui-radius-link);
-  transition:
-    color var(--yui-dur-fast) var(--yui-ease),
-    text-decoration-color var(--yui-dur-fast) var(--yui-ease);
-}
-.yui-bubble__speech-action button:hover,
-.yui-bubble__speech-action button:focus-visible {
-  color: var(--yui-accent-ink);
-  text-decoration-color: var(--yui-accent);
-}
-.yui-bubble__speech-action button:focus-visible {
-  outline: 2px solid var(--yui-accent);
-  outline-offset: 2px;
 }
 /* A busy action — its work runs; the label pulses until the action changes. */
 .yui-bubble__speech-action button:disabled {
-  cursor: default;
-  color: var(--yui-text-mute);
-  text-decoration-color: transparent;
   animation: yui-speech-action-pulse 1.2s ease-in-out infinite;
 }
 @keyframes yui-speech-action-pulse {
@@ -851,12 +799,6 @@
 .yui-bubble:has(.yui-bubble__frame > .yui-plate) .yui-bubble__backlog {
   margin-bottom: 23px;
 }
-.yui-bubble__backlog-title {
-  margin-bottom: 6px;
-  color: var(--yui-text-mute);
-  font-size: var(--yui-fs-caption);
-  font-weight: 500;
-}
 .yui-bubble__backlog-list {
   display: flex;
   flex-direction: column;
@@ -881,30 +823,21 @@
   display: inline;
   margin: 0;
 }
-/* The toggle rides the box's bottom-left edge, half over it, so it adds no height under the box. */
+/* The toggle rides the box's bottom-left edge, half over it, so it adds no height under the box; like the
+   edge tools it shows while the bubble is pointed at, and stays while its panel is open or the bubble receded. */
 .yui-bubble__backlog-toggle {
   position: absolute;
   bottom: calc(-1 * var(--yui-backlog-overhang));
   left: 14px;
   z-index: 1;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: var(--yui-radius-pill);
-  border: 1px solid var(--yui-edge);
-  background: var(--yui-scrim-strong);
-  color: var(--yui-text-dim);
-  font: inherit;
-  font-size: var(--yui-fs-sub);
-  cursor: pointer;
+  opacity: 0;
   pointer-events: auto;
-  transition: color var(--yui-dur-fast) var(--yui-ease);
 }
-.yui-bubble__backlog-toggle:hover {
-  color: var(--yui-text);
-}
-.yui-bubble__backlog-toggle:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent);
+.yui-bubble:hover .yui-bubble__backlog-toggle,
+.yui-bubble.is-receded .yui-bubble__backlog-toggle,
+.yui-bubble__backlog-toggle:focus-visible,
+.yui-bubble__backlog-toggle[aria-expanded="true"] {
+  opacity: 1;
 }
 
 /* ── Edge tools — pop-out and dismiss, riding the bubble's top edge, revealed on hover/focus ──
@@ -914,7 +847,7 @@
 .yui-bubble__tools {
   position: absolute;
   z-index: 1;
-  top: -0.85rem;
+  top: -0.875rem;
   right: 0.5rem;
   display: flex;
   gap: 0.25rem;
@@ -928,9 +861,10 @@
   opacity: 1;
 }
 
-/* Touch has no hover to reveal them, so the tools stay on screen. */
+/* Touch has no hover to reveal them, so the tools and the backlog toggle stay on screen. */
 @media (hover: none) {
-  .yui-bubble__tools {
+  .yui-bubble__tools,
+  .yui-bubble__backlog-toggle {
     opacity: 1;
   }
 }
@@ -938,42 +872,6 @@
 /* Held speech has no auto-fade, so its only exit stays on screen. */
 .yui-bubble.is-held .yui-bubble__tools {
   opacity: 0.55;
-}
-
-.yui-bubble__tools button {
-  display: grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  padding: 0;
-  border: 1px solid var(--yui-edge);
-  border-radius: 50%;
-  background: var(--yui-scrim-strong);
-  box-shadow: var(--yui-float);
-  color: var(--yui-text-mute);
-  cursor: pointer;
-  transition: color var(--yui-dur-fast) var(--yui-ease);
-}
-/* display: grid beats the UA's [hidden] rule, so hide it explicitly. */
-.yui-bubble__tools button[hidden] {
-  display: none;
-}
-
-.yui-bubble__tools button:hover {
-  color: var(--yui-text);
-}
-
-.yui-bubble__tools button:focus-visible {
-  outline: none;
-  box-shadow:
-    var(--yui-float),
-    0 0 0 2px var(--yui-accent);
-}
-
-.yui-bubble__tools svg {
-  width: 0.75rem;
-  height: 0.75rem;
-  stroke-width: 2;
 }
 
 /* Pill-only state after receding in the character window: wrapper passes pointers through while the Backlog pill stays. */
@@ -988,10 +886,6 @@
 .yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded .yui-bubble__tools,
 .yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded .yui-bubble__frame > .yui-plate {
   display: none;
-}
-
-.yui-ui:not(.yui-ui--message) > .yui-bubble.is-receded .yui-bubble__backlog-toggle {
-  box-shadow: var(--yui-float);
 }
 
 /* Restoring from the receded pill fades the box back in smoothly over --yui-dur-fast. */
@@ -1103,6 +997,7 @@
   --yui-edge-strong: var(--yui-paper-edge);
   --yui-scrim: color-mix(in oklch, var(--yui-paper) 70%, var(--yui-paper-hole));
   --yui-group-bg: color-mix(in oklch, var(--yui-paper) 70%, var(--yui-paper-hole));
+  --yui-soft: color-mix(in oklch, var(--yui-paper) 78%, var(--yui-paper-hole));
   background: var(--yui-paper);
   border-radius: var(--yui-radius-link) var(--yui-radius-control) var(--yui-radius-control)
     var(--yui-radius-link);
@@ -1293,7 +1188,7 @@
 .yui-input__tray:empty {
   display: none;
 }
-/* Attached Threads and dropped files — their own rows above the image tray, one accent-edged pill per item. */
+/* Attached Threads and dropped files — their own rows above the image tray, one soft pill per item. */
 .yui-input__threads,
 .yui-input__files {
   display: flex;
@@ -1311,14 +1206,18 @@
 .yui-input__file {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 0.25rem;
   max-width: 100%;
-  padding: 1px 2px 1px 9px;
-  border: 1px solid var(--yui-accent);
+  min-height: 1.625rem;
+  padding-left: 0.625rem;
   border-radius: var(--yui-radius-pill);
-  color: var(--yui-accent-ink);
-  font-size: var(--yui-fs-caption);
+  background: var(--yui-soft);
+  color: var(--yui-text);
+  font-size: var(--yui-fs-sub);
   font-weight: 600;
+}
+.yui-input__file {
+  padding-left: 0.375rem;
 }
 .yui-input__thread-label,
 .yui-input__file-label {
@@ -1326,34 +1225,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.yui-input__thread-remove,
-.yui-input__file-remove {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
-.yui-input__thread-remove:hover,
-.yui-input__file-remove:hover {
-  background: var(--yui-hover);
-}
-.yui-input__thread-remove:focus-visible,
-.yui-input__file-remove:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent);
-}
-.yui-input__thread-remove svg,
-.yui-input__file-remove svg {
-  width: 10px;
-  height: 10px;
 }
 .yui-chip {
   position: relative;
@@ -1370,97 +1241,36 @@
   object-fit: cover;
   display: block;
 }
-.yui-chip__remove {
+.yui-btn.yui-chip__remove {
   position: absolute;
   top: 2px;
   right: 2px;
-  width: 16px;
-  height: 16px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: var(--yui-radius-pill);
+  width: 1.125rem;
+  min-height: 1.125rem;
   background: var(--yui-scrim-strong);
   color: var(--yui-text);
-  cursor: pointer;
-  transition: background var(--yui-dur-fast) var(--yui-ease);
 }
-.yui-chip__remove svg {
-  width: 10px;
-  height: 10px;
-}
-.yui-chip__remove:hover {
-  background: var(--yui-danger);
+.yui-btn.yui-chip__remove svg {
+  width: 0.625rem;
+  height: 0.625rem;
 }
 
-/* Row — paperclip + field + controls, with errors beneath. */
+/* Row — list, paperclip, field, pop-out and send, with errors beneath. */
 .yui-input__row {
   display: flex;
   flex-wrap: wrap;
-  /* Buttons ride the field's last text line; the bottom margins re-center them on the one-line field (2.43rem). */
   align-items: flex-end;
+  padding: 0 0.25rem;
 }
-/* Attach, pop-out and send — one round icon button, Muted-Ash at rest, igniting to accent on hover. */
-.yui-input__btn {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 2.125rem;
-  height: 2.125rem;
-  margin-bottom: calc((2.43rem - 2.125rem) / 2);
-  padding: 0;
-  border: 0;
-  border-radius: var(--yui-radius-pill);
-  background: transparent;
-  color: var(--yui-text-mute);
-  cursor: pointer;
-  transition:
-    color var(--yui-dur-fast) var(--yui-ease),
-    background var(--yui-dur-fast) var(--yui-ease),
-    transform var(--yui-dur-fast) var(--yui-ease);
+/* The buttons ride the field's last text line, centred on a one-line field at every text size. */
+.yui-input__row > .yui-btn {
+  margin-bottom: calc((1.33rem * var(--yui-text-scale, 1) + 1.1rem - 2rem) / 2);
 }
-/* A touch leaves :hover stuck after the tap, which would read as the live state. */
-@media (hover: hover) {
-  .yui-input__btn:hover {
-    color: var(--yui-accent-ink);
-    background: var(--yui-accent-faint);
-  }
-}
-.yui-input__btn:active {
-  transform: scale(0.94);
-}
-.yui-input__btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent);
-}
-.yui-input__btn svg:where(:not(.yui-icon)) {
-  display: block;
-  width: 1.05rem;
-  height: 1.05rem;
-  stroke-width: 1.5;
-}
-/* The leading button keeps the hover colours while its list is open. */
 .yui-input__leading[aria-expanded="true"] {
-  background: var(--yui-accent-faint);
+  background: var(--yui-soft);
 }
-
-.yui-input__attach {
-  margin-left: 0.1rem;
-}
-.yui-input__attach:disabled,
-.yui-input__leading:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
-}
-.yui-input__attach:disabled:hover,
-.yui-input__leading:disabled:hover {
-  color: var(--yui-text-mute);
-  background: transparent;
-}
-.yui-input__attach:disabled:active,
-.yui-input__leading:disabled:active {
-  transform: none;
+.yui-input__leading:disabled .yui-icon {
+  opacity: 0.4;
 }
 
 .yui-input__field {
@@ -1469,7 +1279,7 @@
   box-sizing: border-box;
   display: block;
   margin: 0;
-  padding: 0.55rem 0.7rem;
+  padding: 0.55rem 0.4rem;
   border: 0;
   background: transparent;
   color: var(--yui-text);
@@ -1502,59 +1312,16 @@
   opacity: 0.55;
 }
 
-/* Pop-out — the bubble's exit, repeated in the row so a typing session can move to the
-   message window without leaving the field. display: grid beats the UA's [hidden] rule. */
-.yui-input__pop[hidden] {
-  display: none;
-}
-
-/* send/stop button — fixed size so the form doesn't reflow on icon swap */
-.yui-input__send {
-  margin-right: 0.1rem;
-}
-.yui-input__send .icon-send {
-  display: block;
-}
-.yui-input__send .icon-stop {
-  display: none;
-}
-
-/* running/stop: icon swap + always accent */
-.yui-input.is-running .yui-input__send {
-  color: var(--yui-accent-ink);
-  background: var(--yui-accent-faint);
-}
-.yui-input.is-running .yui-input__send .icon-send {
-  display: none;
-}
-.yui-input.is-running .yui-input__send .icon-stop {
-  display: block;
-}
-.yui-input.is-running .yui-input__send:hover,
-.yui-input.is-running .yui-input__send:focus-visible {
-  color: var(--yui-accent-ink);
-  background: var(--yui-accent-soft);
-  outline: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .yui-input__btn {
-    transition: none;
-  }
-  .yui-input__btn:active {
-    transform: none;
-  }
-}
-
 /* Inline error (send failure) — no side-stripe, text color only.
    It takes a second flex line so its message and fix action cannot shrink the field. */
 .yui-input__error {
+  position: relative;
   display: none;
   order: 1;
   flex: 1 0 100%;
   min-width: 0;
   box-sizing: border-box;
-  padding: 0.1rem 0.6rem 0.45rem;
+  padding: 0.1rem 2rem 0.45rem 0.4rem;
   color: var(--yui-danger);
   font-size: calc(0.78rem * var(--yui-text-scale, 1));
   font-weight: 500;
@@ -1564,70 +1331,11 @@
   display: block;
 }
 
-/* In-place fix next to the error (e.g. open settings on an unconfigured backend).
-   Same inline-link treatment as the bubble: accent-soft underline igniting to accent. */
-.yui-input__error-action {
-  margin-left: 0.4rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: var(--yui-text);
-  cursor: pointer;
-  text-decoration: underline;
-  text-decoration-color: var(--yui-accent-soft);
-  text-underline-offset: 0.18em;
-  text-decoration-thickness: 0.08em;
-  border-radius: var(--yui-radius-link);
-  transition:
-    color var(--yui-dur-fast) var(--yui-ease),
-    text-decoration-color var(--yui-dur-fast) var(--yui-ease);
-}
-.yui-input__error-action:hover,
-.yui-input__error-action:focus-visible {
-  color: var(--yui-accent-ink);
-  text-decoration-color: var(--yui-accent);
-}
-.yui-input__error-action:focus-visible {
-  outline: 2px solid var(--yui-accent);
-  outline-offset: 2px;
-}
-
-/* Manual dismiss at the error row's right edge — muted until hovered, so a standing
-   error still reads as text first. */
-.yui-input__error-dismiss {
-  display: inline-grid;
-  place-items: center;
-  vertical-align: middle;
-  width: 1.5rem;
-  height: 1.5rem;
-  margin-left: 0.3rem;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--yui-danger);
-  opacity: 0.65;
-  cursor: pointer;
-  transition: opacity var(--yui-dur-fast) var(--yui-ease);
-}
-.yui-input__error-dismiss:hover,
-.yui-input__error-dismiss:focus-visible {
-  opacity: 1;
-}
-.yui-input__error-dismiss:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent);
-}
-.yui-input__error-dismiss svg {
-  width: 0.7rem;
-  height: 0.7rem;
-  display: block;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .yui-input__error-action,
-  .yui-input__error-dismiss {
-    transition: none;
-  }
+/* The error's cross keeps the row's right edge however the message wraps. */
+.yui-btn.yui-input__error-dismiss {
+  position: absolute;
+  top: 0.125rem;
+  right: 0.3125rem;
+  margin: 0;
+  color: inherit;
 }

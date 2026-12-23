@@ -2,8 +2,6 @@
 
 import type { SpeechAction } from "../../../io/bridge/message/message-remote";
 import { t } from "../../../ui/i18n";
-import { formatAccel } from "../../../ui/input/format-accel";
-import { escapeMarkdown } from "../../../ui/notices/first-run-hint";
 import { createWaitAfterHide } from "../../../ui/notices/wait-after-hide";
 
 interface ThingsPointerDeps {
@@ -45,14 +43,9 @@ export function wireThingsPointer(deps: ThingsPointerDeps): { dispose(): void } 
   });
 
   const show = (): void => {
-    const formatted = formatAccel(deps.hotkey, deps.isMac);
-    const name = t("things.name");
-    const text = formatted
-      ? t("things.pointer", { hotkey: escapeMarkdown(formatted), name })
-      : t("things.pointer_no_hotkey", { name });
     deps.markSeen();
     deps.surfaces.beginSpeech();
-    deps.surfaces.pushSpeech(text);
+    deps.surfaces.pushSpeech(t("things.pointer", { name: t("things.name") }));
     deps.surfaces.endSpeech();
     deps.surfaces.showSpeechActions([
       {

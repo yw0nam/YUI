@@ -334,7 +334,8 @@ export function createTextInput(
     if (action) {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "yui-input__error-action";
+      button.className = "yui-btn yui-input__error-action";
+      button.dataset.variant = "link";
       if (action === "retry") {
         button.textContent = t("input.action_retry");
         button.hidden = !hasDraft();
@@ -353,7 +354,10 @@ export function createTextInput(
     }
     const dismiss = document.createElement("button");
     dismiss.type = "button";
-    dismiss.className = "yui-input__error-dismiss";
+    dismiss.className = "yui-btn yui-floating-chip__cross yui-input__error-dismiss";
+    dismiss.dataset.variant = "quiet";
+    dismiss.dataset.size = "sm";
+    dismiss.dataset.iconOnly = "";
     dismiss.setAttribute("aria-label", t("aria.dismiss_error"));
     // Icon-only — a text glyph would land inside the alert's announced string.
     dismiss.innerHTML = glyph(SMALL_CROSS_PATHS, BOLD_ICON_ATTRS);

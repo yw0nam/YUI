@@ -1,6 +1,10 @@
-/** The boot-failure card as drawn: its title, dismiss button, guidance and detail. */
+/** The boot-failure card as drawn: its title, dismiss button and guidance, with the raw detail folded. */
 
-import { CROSS_SVG } from "../glyph/glyph-markup";
+import "../controls/controls.css";
+import { Button } from "../controls/button/button";
+import { Disclosure } from "../controls/disclosure";
+import { Glyph } from "../glyph/glyph";
+import { BOLD_ICON_ATTRS, CROSS_PATHS } from "../glyph/glyph-markup";
 import { t } from "../i18n";
 import type { BootErrorContent } from "./boot-error";
 
@@ -13,16 +17,20 @@ export function BootErrorView({ content, onDismiss }: BootErrorViewProps) {
   return (
     <>
       <strong className="yui-boot-error__title">{content.title}</strong>
-      <button
-        type="button"
+      <Button
         className="yui-boot-error__dismiss"
+        variant="quiet"
+        size="sm"
+        iconOnly
         aria-label={t("boot.error_dismiss")}
         onClick={onDismiss}
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant glyph shared with other surfaces
-        dangerouslySetInnerHTML={{ __html: CROSS_SVG }}
-      />
+      >
+        <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
+      </Button>
       <p className="yui-boot-error__guidance">{content.guidance}</p>
-      <p className="yui-boot-error__detail">{content.detail}</p>
+      <Disclosure label={t("boot.error_detail")}>
+        <p className="yui-boot-error__detail">{content.detail}</p>
+      </Disclosure>
     </>
   );
 }

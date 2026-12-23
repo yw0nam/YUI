@@ -98,7 +98,7 @@
   transform: scaleX(1);
 }
 
-/* Seamless editorial header directly on the warm paper/ember sheet surface. */
+/* The head is the window's drag handle. */
 .yui-artifact__head {
   position: relative;
   flex: none;
@@ -107,7 +107,7 @@
   gap: 12px;
   padding: 16px 16px 13px 18px;
   border-bottom: 1px solid var(--yui-edge);
-  background: transparent;
+  background: var(--yui-threads-head);
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
@@ -170,90 +170,35 @@
   border-radius: var(--yui-radius-pill);
   background: var(--yui-artifact-tag-bg);
   color: var(--yui-text-dim);
+  font-family: var(--yui-font-mono);
   font-weight: 500;
   font-size: var(--yui-fs-caption);
 }
 
-.yui-artifact__kind-pill[data-mono="true"] {
-  font-family: var(--yui-font-mono);
+.yui-artifact__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.yui-artifact__meta-sep {
-  color: var(--yui-edge-strong);
-  user-select: none;
-}
-
-.yui-artifact__stamp {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  transition: color var(--yui-dur-fast) var(--yui-ease);
-}
-
-.yui-artifact__stamp.is-fresh {
+.yui-artifact__fresh {
   color: var(--yui-accent-ink);
   font-weight: 500;
 }
 
-.yui-artifact__stamp-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--yui-accent);
-  flex: none;
-}
-
-/* Header controls: Copy + Close (Two-Stroke Rule: 15px icons at stroke 1.5). */
 .yui-artifact__actions {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-}
-
-.yui-artifact__copy,
-.yui-artifact__close {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  height: 30px;
-  box-sizing: border-box;
-  border-radius: var(--yui-radius-control);
-  font: inherit;
-  font-size: var(--yui-fs-sub);
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background-color var(--yui-dur-fast) var(--yui-ease),
-    border-color var(--yui-dur-fast) var(--yui-ease),
-    color var(--yui-dur-fast) var(--yui-ease),
-    transform var(--yui-dur-fast) var(--yui-ease);
+  gap: 4px;
 }
 
 .yui-artifact__copy {
-  padding: 0 10px;
-  border: 1px solid var(--yui-edge-strong);
-  background: transparent;
-  color: var(--yui-text-dim);
   white-space: nowrap;
 }
 
-.yui-artifact__copy svg,
-.yui-artifact__close svg {
-  width: 15px;
-  height: 15px;
-  flex: none;
-  stroke-width: 1.5;
-}
-
 .yui-artifact__copy-icon-wrap {
-  position: relative;
   display: inline-grid;
   place-items: center;
-  width: 15px;
-  height: 15px;
 }
 
 .yui-artifact__copy-icon-wrap svg {
@@ -279,60 +224,18 @@
 }
 
 .yui-artifact__copy.is-copied {
-  border-color: var(--yui-ok-soft);
   color: var(--yui-ok);
-  background: color-mix(in oklch, var(--yui-ok) 8%, transparent);
 }
 
 .yui-artifact__copy.is-copy-failed {
-  border-color: var(--yui-danger-soft);
-  color: var(--yui-danger);
   background: var(--yui-danger-faint);
+  color: var(--yui-danger);
 }
 
-.yui-artifact__close {
-  width: 30px;
-  padding: 0;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--yui-text-mute);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .yui-artifact__copy:hover:not(:disabled) {
-    background: var(--yui-hover);
-    color: var(--yui-text);
-  }
-  .yui-artifact__copy.is-copied:hover:not(:disabled) {
-    color: var(--yui-ok);
-  }
-  .yui-artifact__copy.is-copy-failed:hover:not(:disabled) {
-    color: var(--yui-danger);
-  }
-  .yui-artifact__close:hover {
-    background: var(--yui-hover);
-    color: var(--yui-text);
-  }
-}
-
-.yui-artifact__copy:active:not(:disabled),
-.yui-artifact__close:active {
-  transform: scale(0.97);
-}
-
-.yui-artifact__copy:focus-visible,
-.yui-artifact__close:focus-visible,
 .yui-artifact__ext-link:focus-visible,
 .yui-artifact-window:focus-visible {
-  outline: 2px solid var(--yui-accent-ink);
+  outline: 2px solid var(--yui-accent);
   outline-offset: 2px;
-}
-
-:root[data-theme="hearth"] .yui-artifact__copy:focus-visible,
-:root[data-theme="hearth"] .yui-artifact__close:focus-visible,
-:root[data-theme="hearth"] .yui-artifact__ext-link:focus-visible,
-:root[data-theme="hearth"] .yui-artifact-window:focus-visible {
-  outline-color: var(--yui-accent);
 }
 
 /* Scrollable reading body with neutral compositor-only in-place update wash. */
@@ -572,33 +475,11 @@
 }
 
 /* Recessed code surface inside the sheet. */
-.yui-artifact__code-surface {
-  border-radius: var(--yui-radius-row);
-  background: var(--yui-artifact-code-bg);
-  overflow: hidden;
-}
-
-.yui-artifact__code-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 7px 12px;
-  border-bottom: 1px solid var(--yui-edge);
-  color: var(--yui-text-mute);
-  font-size: var(--yui-fs-caption);
-  font-variant-numeric: tabular-nums;
-}
-
-.yui-artifact__code-lang {
-  font-family: var(--yui-font-mono);
-  color: var(--yui-text-dim);
-  font-weight: 500;
-}
-
 .yui-artifact__code-pre {
   margin: 0;
   padding: 12px 14px;
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-artifact-code-bg);
   overflow-x: auto;
   font-family: var(--yui-font-mono);
   font-size: var(--yui-fs-sub);

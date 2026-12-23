@@ -231,7 +231,7 @@ Components name a colour by its role, never by a value. Each role below has one 
 - **Text mute**: disabled text, hints, eyebrows, placeholders.
 - **Hairline**: the thin edge that holds a surface outline against the backdrop; the strong variant marks hover and dividers that need more weight.
 - **Accent**: rose. It fills a primary button, a switch that is on, a slider up to its value, a count badge and, as Accent faint, an ON pill in the Character menu and the selected card (§ The Rose Fill Rule). Elsewhere it is a border, ring, caret, underline or dot: the active input border and selection, the speech onset caret, focus and hover, and the message window's waiting glow (the input border while thinking, the bubble border while responding). The soft and faint variants carry underlines, field focus rings and tints.
-- **Accent ink**: the same hue deepened (Dawn) or lifted (Hearth) so rose holds contrast as text or an icon on a Surface: links on hover and focus, the History page's character name, the text input's caret, the status label's notice action, the speech action links and the settings panel's link buttons (`Button` `link`), such as Change, Change key, Copy, Copy prompt, Copy error, Copy for your agent, Reconnect, Connect now, Try again, Update, Ask, Replay and the Connection page's Next links.
+- **Accent ink**: the same hue deepened (Dawn) or lifted (Hearth) so rose holds contrast as text or an icon on a Surface: links on hover and focus, the History page's character name, the text input's caret, the status label's notice action, the text input's error action and the settings panel's link buttons (`Button` `link`), such as Change, Change key, Copy, Copy prompt, Copy error, Copy for your agent, Reconnect, Connect now, Try again, Update, Ask, Replay and the Connection page's Next links.
 - **On accent**: text and icons on an Accent fill: a primary button, a count badge.
 - **Soft**: the fill of the soft button.
 - **Control edge**: the edge of a control at rest: an outline button, a field, the track of a switch that is off, the unfilled track of a slider.
@@ -406,7 +406,8 @@ An opaque paper sheet with wire rings along its left edge and a few scribble str
 
 ### Boot-failure notice
 
-A dismissible floating notice (`boot-error.css`) shown when config or VRM loading fails and the transparent window would otherwise stay blank. Plate, Text guidance, and a single Float shadow preserve the legible-on-anything doctrine; a Danger uppercase title names the failure, and a quiet dismiss button removes the notice.
+A dismissible floating notice (`boot-error.css`) shown when config or VRM loading fails and the transparent window would otherwise stay blank. Plate, Text guidance, and a single Float shadow preserve the legible-on-anything doctrine; a Danger title at the head size names the failure, one line says what to do, the raw error is folded under Details, and a quiet × removes the notice.
+
 
 - **Spec:** [`docs/agent-guide/design/boot-failure-notice.md`](docs/agent-guide/design/boot-failure-notice.md)
 - **Surface:** `src/ui/notices`
@@ -527,21 +528,21 @@ The backend's delegated work as rows (`chips/delegation-rows.css`), shared by th
 
 ### Signal chips
 
-One pill per signal group in the chip column at the avatar's upper right (`features/signals/ui/signal-chips.css`), above the delegation chip and in its pill family: a dot in the delivery class's colour (a Danger dot with a pulsing halo for urgent, a steady Accent ring for batched), the source in Text, the label in Text mute, and a cross that dismisses it. Urgent chips come first, one row per source in the order the source's first chip arrived; the batched chips share one row after them. A chip leaves once the character has spoken on a turn that ran with its state (the same event id and occurred time), and a state already spoken about shows no chip when it is sent again, while a silent turn keeps its chip; a batched chip also leaves 30 minutes after it arrived, and an urgent chip otherwise stays until dismissed.
+One pill per signal group in the chip column at the avatar's upper right (`features/signals/ui/signal-chips.css`), above the delegation chip, each a floating chip (`src/ui/chips/floating-chip/`): a dot in the delivery class's colour (a Danger dot with a pulsing halo for urgent, a steady Accent ring for batched), the source in Text, the label in Text mute, and a cross that dismisses it. Urgent chips come first, one row per source in the order the source's first chip arrived; the batched chips share one row after them. A chip leaves once the character has spoken on a turn that ran with its state (the same event id and occurred time), and a state already spoken about shows no chip when it is sent again, while a silent turn keeps its chip; a batched chip also leaves 30 minutes after it arrived, and an urgent chip otherwise stays until dismissed.
 
 - **Spec:** [`docs/agent-guide/design/signal-chips.md`](docs/agent-guide/design/signal-chips.md)
 - **Surface:** `src/features/signals/ui`
 
 ### Chip column
 
-The strip at the avatar's upper right, or upper left for a left-handed character (`surfaces/surfaces.css`), holds, top to bottom, the urgent signal chips, the batched signal row, the Threads chip and the delegation chip.
+The strip at the avatar's upper right, or upper left for a left-handed character (`surfaces/surfaces.css`), holds, top to bottom, the urgent signal chips, the batched signal row, the Threads chip and the delegation chip. Every chip here, the Ask chip, the Artifact chip, the backlog toggle and the unified chat's cast chips are one floating chip (`src/ui/chips/floating-chip/`): a 28px pill on Plate with a Hairline edge and one Float shadow, an optional 18px icon, face or state dot, a label at the sub size (600) that ellipsizes, and an optional count badge; hover steps the edge to Hairline strong under the Hover fill.
 
 - **Spec:** [`docs/agent-guide/design/chip-column.md`](docs/agent-guide/design/chip-column.md)
 - **Surface:** `src/ui/surfaces`
 
 ### Threads chip
 
-The main character's pill for waiting Threads (`features/threads/ui/chip/threads-chip.css`), in the chip column between the signal chips and the delegation chip and in their pill family: 32px tall on Plate with a Hairline edge and one Float shadow, Text dim at the sub size (500).
+The main character's floating chip (`src/ui/chips/floating-chip/`) for waiting Threads (`features/threads/ui/chip/threads-chip.css`), in the chip column between the signal chips and the delegation chip: the `threads` icon, the label, and the count as an Accent badge in tabular figures. In a narrow column the label ellipsizes first.
 
 - **Spec:** [`docs/agent-guide/design/threads-chip.md`](docs/agent-guide/design/threads-chip.md)
 - **Surface:** `src/features/threads/ui/chip`
@@ -562,14 +563,14 @@ A frameless always-on-top window (`features/ask/ui/window/ask-window.css`) 12px 
 
 ### Ask chip
 
-The pill above a pet window's input while any card waits: 28px tall on Plate with a Hairline edge, one Float shadow, Text dim at the sub size, and a 6px Accent dot. It opens the Ask window, shows the nearest deadline once 나중에 hides it, retries a failed open, and enters and leaves with a fade and a 4px rise over `--yui-dur`.
+The pill above a pet window's input while any card waits: a floating chip (`src/ui/chips/floating-chip/`) led by the `ask` icon. It opens the Ask window, shows the nearest deadline once 나중에 hides it, retries a failed open, and enters and leaves with a fade and a 4px rise over `--yui-dur`.
 
 - **Spec:** [`docs/agent-guide/design/ask-chip.md`](docs/agent-guide/design/ask-chip.md)
 - **Surface:** `src/features/ask/ui/chip`
 
 ### Artifact window
 
-A frameless, zero-privilege read-only window (`features/artifacts/ui/window/artifact-window.css`) 12px beside her pet window on its roomier side, 420 × 460px (420 × 560px for an HTML report) inside an 8px shadow margin, with a Compact header, Copy icon swap and no focus steal on open. It is not kept on top, so Ask and other active windows stay above it when they overlap.
+A frameless, zero-privilege read-only window (`features/artifacts/ui/window/artifact-window.css`) 12px beside her pet window on its roomier side, 420 × 460px (420 × 560px for an HTML report) inside an 8px shadow margin, with a head on the Threads head tint, Copy icon swap and no focus steal on open. It is not kept on top, so Ask and other active windows stay above it when they overlap.
 
 - **Spec:** [`docs/agent-guide/design/artifact-window.md`](docs/agent-guide/design/artifact-window.md)
 - **Surface:** `src/features/artifacts/ui/window`
@@ -608,11 +609,11 @@ When her attitude toward the user crosses into another attitude, her pet window 
 - **Do** tint every neutral in OKLCH, cream in Dawn (chroma ~0.002–0.018) and plum in Hearth (~0.034–0.046); never `#000`/`#fff`.
 - **Do** keep a floating surface neutral, with rose only in *moments* (active input, speech onset, hover outside the Character menu, the message window's waiting glow) and on a count badge.
 - **Do** give a floating surface its own material, cream under dark ink in Dawn and plum under light text in Hearth, and only where legibility is needed (the speech bubble), never decoratively.
-- **Do** keep motion Responsive: smooth enter/exit and feedback on an ease-out exponential curve, attenuated under `prefers-reduced-motion`. A pulse that runs on a loop (the status label's dot, the name plate's breath, the input's ember) reverses on every cycle, so it alone runs `ease-in-out`; every enter, exit and feedback curve stays ease-out, except the spring and bounce below. Spring and bounce belong only to the main character and the moments she causes: her landing on a seat, the Threads chip's wiggle when a Thread or a request starts waiting, the Threads window she opens or raises for a Thread reaction. Each plays once per event and never loops; settings and every other UI transition stay ease-out. The Character menu pill she resists (Turn off, Reset chat, Step aside or Rest, not Quit) plays one 320 ms spring on a pointer click, once per pick; it is skipped under reduced motion and on keyboard activation, where the resistance is announced through a polite status line instead.
+- **Do** keep motion Responsive: smooth enter/exit and feedback on an ease-out exponential curve, attenuated under `prefers-reduced-motion`. A pulse that runs on a loop (the status label's dot, a cast chip's dot, the input's ember) reverses on every cycle, so it alone runs `ease-in-out`; every enter, exit and feedback curve stays ease-out, except the spring and bounce below. Spring and bounce belong only to the main character and the moments she causes: her landing on a seat, the Threads chip's wiggle when a Thread or a request starts waiting, the Threads window she opens or raises for a Thread reaction. Each plays once per event and never loops; settings and every other UI transition stay ease-out. The Character menu pill she resists (Turn off, Reset chat, Step aside or Rest, not Quit) plays one 320 ms spring on a pointer click, once per pick; it is skipped under reduced motion and on keyboard activation, where the resistance is announced through a polite status line instead.
 - **Do** keep the tool panels' ring at a steady turn, one revolution in 20 s, and let it keep turning while she holds a panel.
 - **Do** stay flat, adding the single Float shadow only when a surface lifts.
 - **Do** lay the settings panel out as titled sections of borderless groups with Hairline-split rows, and keep its tabs, segments and rows neutral when selected. Rose fills its switches, sliders, primary buttons and the selected card.
-- **Do** keep controls off the text: the bubble's buttons ride its top edge, outside the box — the one exception is the speech actions, a row of inline links under the text that wraps with a 14px gap. They sit inside the box but outside its scrolling text, so a long line never scrolls them away.
+- **Do** keep controls off the text: the bubble's buttons ride its top edge, outside the box — the one exception is the speech actions, a row of small buttons under the text that wraps with a 6px gap. They sit inside the box but outside its scrolling text, so a long line never scrolls them away.
 - **Do** let Scrim carry the character window's speech bubble's contrast, and Cloud plate and Plate carry the message and unified windows' bubble's, the text input's, the name plate's and the status label's.
 - **Do** finish frequent picks in place in the Character menu, and confirm Reset chat and Turn off inline, with focus on Cancel. A resisted Reset chat or Turn off runs on its immediate second click, with no inline `Sure?` step; that bypass is disarmed once used, and a neutral or reduced-motion pick keeps the inline `Sure?`/`Cancel`. Quit asks her first: she takes the pill when she can, and the inline `Sure?`/`Cancel` row is the fallback.
 - **Do** keep her travel and reactions short, and keep the window usable while they play. The Quit take is paced by its two clips, with the system tray's Quit YUI as the fast path.
@@ -625,7 +626,7 @@ When her attitude toward the user crosses into another attitude, her pet window 
 - **Don't** use glassmorphism: no surface blurs the desktop behind it; the bubble's Plate carries its own contrast.
 - **Don't** use colored side-stripe borders (an accent or status color line >1px on one edge), gradient text (`background-clip: text`), identical card grids, or modal-first patterns.
 - **Don't** put uppercase or letter-spaced eyebrow labels, per-row bordered cards, or dashed add buttons in the settings panel.
-- **Don't** fill a surface with rose (the Rose Fill Rule). On the desktop the fills are the count badges on the folded delegation chip and on the Threads chip, each sized as a point so a pending count stays visible over any desktop, and the ON pills of the Character menu.
+- **Don't** fill a surface with rose (the Rose Fill Rule). On the desktop the fills are the count badges on the folded delegation chip and on the Threads chip, each sized as a point so a pending count stays visible over any desktop, the one primary button of a surface (Send, Connect an agent), and the ON pills of the Character menu.
 - **Don't** import spring/bounce motion presets. Motion is ease-out, except the looping pulses and the character's own spring and bounce named above, which are hand-written keyframes, and the tool panels' ring, which turns at a constant speed.
 - **Don't** open the settings window for a frequent pick. Among the Character menu's items, only "Settings" and a trailing "More…" open it.
 - **Don't** block input while she travels or reacts.

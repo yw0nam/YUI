@@ -30,7 +30,6 @@ function setup() {
       el.querySelector(".status")!.textContent = term.exitCode === null ? "running" : "exited";
       return el;
     },
-    empty: { className: "empty", text: () => "none" },
     onSelect() {},
     onNew() {},
   });

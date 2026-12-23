@@ -12,7 +12,7 @@ import type { AccessRequest, Terminal } from "../../../../contract";
 import { createLogger } from "../../../../logger";
 import { avatarEl } from "../../../../ui/avatar/avatar";
 import { getLocale, t } from "../../../../ui/i18n";
-import { type PresetLookup, titleLine } from "./terminal-meta";
+import type { PresetLookup } from "./terminal-meta";
 
 const log = createLogger("request-card");
 
@@ -22,6 +22,19 @@ const TICK_MS = 1_000;
 const LEAVE_MS = 140;
 /** A margin past the leave's duration: a hidden window or an interrupted animation may never settle, and the card must leave. */
 const FLOOR_MS = 60;
+
+/** The terminal's title with its id after it, the name agents use for it. */
+function titleLine(terminal: Terminal): HTMLElement {
+  const el = document.createElement("span");
+  el.className = "yui-terminal-title";
+  const title = document.createElement("span");
+  title.textContent = terminal.title;
+  const id = document.createElement("span");
+  id.className = "yui-terminal-id";
+  id.textContent = terminal.id;
+  el.append(title, id);
+  return el;
+}
 
 export function createRequestCard(deps: {
   now(): number;
@@ -109,7 +122,7 @@ export function createRequestCard(deps: {
     who.append(
       avatarEl(deps.preset(request.presetId), 20),
       name,
-      terminal ? titleLine(terminal, document.createElement("span")) : "",
+      terminal ? titleLine(terminal) : "",
     );
     const ask = document.createElement("h3");
     ask.id = "yui-terminal-request-ask";

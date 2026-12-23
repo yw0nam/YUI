@@ -1,6 +1,5 @@
-/* YUI delegation chip — the backend's background work as a pill beside the avatar, with its
-   tap-to-open list and the folded dot variant. Same pill family as the status label.
-   Tokens live in ./tokens.css. */
+/* YUI delegation chip — the backend's background work as a floating chip beside the avatar, with its
+   tap-to-open list and the folded dot variant. Tokens live in ../tokens.css. */
 
 .yui-deleg {
   position: relative;
@@ -28,36 +27,6 @@
   pointer-events: auto;
 }
 
-.yui-deleg__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.3rem 0.66rem;
-  border-radius: var(--yui-radius-pill);
-  background: var(--yui-scrim-strong);
-  border: 1px solid var(--yui-edge);
-  box-shadow: var(--yui-float);
-  color: var(--yui-text-dim);
-  font-size: var(--yui-fs-sub);
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  max-width: 100%;
-  cursor: pointer;
-  user-select: none;
-}
-
-/* A long lost-state label ends in an ellipsis inside the chip column, as the status label does. */
-.yui-deleg__label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.yui-deleg__chip:hover {
-  border-color: var(--yui-edge-strong);
-}
-
 /* Steady accent dot — backend work is running; the status label's dot is the window's one pulse. */
 .yui-deleg__dot {
   width: 0.5rem;
@@ -74,66 +43,54 @@
   box-shadow: 0 0 0 3px var(--yui-danger-faint);
 }
 
-/* Folded (is-mini): the chip shrinks to its dot with the running count as a badge. */
-.yui-deleg__count {
+/* The label says the count, so the badge shows only on a folded chip. */
+.yui-deleg__chip .yui-floating-chip__count {
   display: none;
-  place-items: center;
-  position: absolute;
-  top: -0.35rem;
-  right: -0.35rem;
-  min-width: 1rem;
-  height: 1rem;
-  padding: 0 0.2rem;
-  border-radius: var(--yui-radius-pill);
-  background: var(--yui-accent);
-  color: var(--yui-on-accent);
-  font-size: calc(0.65rem * var(--yui-text-scale, 1));
-  font-weight: 600;
 }
 
-.yui-deleg.is-mini .yui-deleg__label {
+.yui-deleg__chip {
+  gap: 0.5rem;
+}
+
+.yui-deleg__chip:has(> .yui-floating-chip__count) {
+  padding-right: 0.75rem;
+}
+
+/* Folded (is-mini): the chip shrinks to its dot and the running count. */
+.yui-deleg.is-mini .yui-floating-chip__label {
   display: none;
 }
 
 .yui-deleg.is-mini .yui-deleg__chip {
-  position: relative;
-  gap: 0;
-  padding: 0.3rem 0.4rem;
+  padding-inline: 0.5rem 0.3125rem;
 }
 
-.yui-deleg.is-mini .yui-deleg__count {
-  display: grid;
+.yui-deleg.is-mini.is-lost .yui-deleg__chip {
+  padding-inline: 0.5rem;
 }
 
-/* In a chip column under 9rem (surfaces.css), a signal-pill-tall dot then count; the message window keeps the label. */
+.yui-deleg.is-mini .yui-floating-chip__count {
+  display: inline;
+}
+
+/* In a chip column under 9rem (surfaces.css), the dot then a plain count; the message window keeps the label. */
 @container (width < 9rem) {
-  .yui-chip-column .yui-deleg__label {
+  .yui-chip-column .yui-deleg__chip .yui-floating-chip__label {
     display: none;
   }
 
-  .yui-chip-column .yui-deleg__chip {
-    box-sizing: border-box;
-    height: var(--yui-sigchip-h);
-    gap: 0.4rem;
-    padding: 0 0.55rem 0 0.4rem;
+  .yui-chip-column .yui-deleg__chip.yui-floating-chip {
+    padding-inline: 0.4rem 0.5rem;
   }
 
-  .yui-chip-column .yui-deleg__count {
+  .yui-chip-column .yui-deleg__chip .yui-floating-chip__count {
     display: inline;
-    position: static;
     min-width: 0;
-    height: auto;
     padding: 0;
     background: none;
-    color: var(--yui-text-dim);
-    font-size: var(--yui-fs-sub);
-    font-variant-numeric: tabular-nums;
+    color: inherit;
+    font-size: inherit;
   }
-}
-
-/* No count belongs on a folded dot that reports a connection rather than a queue. */
-.yui-deleg.is-lost .yui-deleg__count {
-  display: none;
 }
 
 .yui-deleg__list {
@@ -142,8 +99,8 @@
   right: 0.5rem;
   left: auto;
   width: min(18rem, calc(100vw - 1rem));
-  padding: 0.5rem 0.6rem;
-  border-radius: var(--yui-radius-control);
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--yui-radius-group);
   background: var(--yui-scrim-strong);
   border: 1px solid var(--yui-edge-strong);
   box-shadow: var(--yui-float);
