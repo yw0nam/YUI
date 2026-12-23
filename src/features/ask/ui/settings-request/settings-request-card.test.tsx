@@ -137,6 +137,19 @@ it("keeps the checks, the note and the field for the same request, and starts fr
   expect([c.boxes().map((b) => b.checked), c.field()]).toEqual([[false, false], null]);
 });
 
+it("tells the note field that Enter allows, only while a change is checked", () => {
+  const c = build();
+  c.show(frame());
+  c.openNote();
+  const described = () => {
+    const id = c.field()?.getAttribute("aria-describedby");
+    return id ? c.mount.querySelector(`[id="${id}"]`)?.textContent : null;
+  };
+  expect(described()).toBeNull();
+  c.click(c.boxes()[0]);
+  expect(described()).toBe("Enter allows the checked changes");
+});
+
 it("cuts a pasted note to 200 characters, counting each emoji as one", () => {
   const c = build();
   c.show(frame());
