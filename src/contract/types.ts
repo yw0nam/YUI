@@ -375,12 +375,17 @@ export interface StateMoodSnapshot extends MoodFact {
   for_min: number;
 }
 
+/** The decision model's state the agent may read; connection details stay out. */
+export type DecisionModelState = "connected" | "off" | "refused" | "used_up" | "unreachable";
+
 /** Everything Pull and loopback HTTP read: the core plus the async facts only they need. */
 export interface StateSnapshot extends StateCore {
   body: StateBodySnapshot;
   mood: StateMoodSnapshot | null;
   running_since: string;
   permissions: { screen_recording: "granted" | "denied" | "unknown" };
+  /** Off while the switch is off, paused or the accepted key is missing; otherwise the recorded health. */
+  decision_model: DecisionModelState;
   /** Main's window only, when a Thread waits. */
   threads_waiting?: ClientContext["threads_waiting"];
 }

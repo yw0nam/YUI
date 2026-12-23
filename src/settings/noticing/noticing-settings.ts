@@ -23,6 +23,13 @@ export interface NoticingSettings {
 
 export type NoticingStorage = PersistedStorage<NoticingSettings>;
 
+/** Whether noticing is active: switched on, not paused, and the chosen provider's key accepted. */
+export function isNoticingActive(
+  settings: Pick<NoticingSettings, "enabled" | "paused" | "provider" | "accepted">,
+): boolean {
+  return settings.enabled && !settings.paused && settings.accepted[settings.provider];
+}
+
 function defaults(): NoticingSettings {
   return {
     enabled: false,

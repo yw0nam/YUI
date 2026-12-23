@@ -290,7 +290,11 @@ const realFactories: ConfiguredBootstrapFactories = {
     });
     const mcpHost = createMcpHost();
     register(mcpHost.dispose);
-    register(mcpHost.subscribe(() => phase1.webSocketClient?.sendTools()));
+    const sendTools = (): void => {
+      phase1.webSocketClient?.sendTools();
+    };
+    register(mcpHost.subscribe(sendTools));
+    register(settings.noticingSettings.subscribe(sendTools));
     register(watchSkillCommands(mcpHost, surfaces.setSkills));
     const stepAside = createStepAsideClient();
     register(stepAside.dispose);
@@ -379,6 +383,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       threads: phase1.threads,
       footprint,
       floorTolerancePx: () => config.get().avatar.walk.floor_tolerance_px,
+      noticing: () => settings.noticingSettings.get(),
+      decisionHealth: () => settings.decisionHealthSettings.get(),
     });
     const petTools = wirePetTools({
       bound: phase1.bound === true,

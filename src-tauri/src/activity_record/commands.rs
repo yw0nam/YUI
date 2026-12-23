@@ -41,7 +41,7 @@ pub fn activity_search(
     store: State<'_, Arc<ActivityStore>>,
     query: String,
     limit: usize,
-) -> Vec<ActivityEntry> {
+) -> Result<Vec<ActivityEntry>, String> {
     store.search(&query, limit)
 }
 
