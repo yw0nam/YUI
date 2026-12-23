@@ -693,9 +693,23 @@ describe("signals_source — delivery envelopes", () => {
       items: [{ thread_id: "t1" }],
     });
 
-    emitInbox(batch([{ id: 1 }], 1, { ...ENVELOPE, event_id: "thread:t1", event_type: "thread.input_required", occurred_at: 1 }));
+    emitInbox(
+      batch([{ id: 1 }], 1, {
+        ...ENVELOPE,
+        event_id: "thread:t1",
+        event_type: "thread.input_required",
+        occurred_at: 1,
+      }),
+    );
     expect(onNews).toHaveBeenCalledTimes(1);
-    emitInbox(batch([{ id: 2 }], 2, { ...ENVELOPE, event_id: "thread:t1", event_type: "thread.failed", occurred_at: 2 }));
+    emitInbox(
+      batch([{ id: 2 }], 2, {
+        ...ENVELOPE,
+        event_id: "thread:t1",
+        event_type: "thread.failed",
+        occurred_at: 2,
+      }),
+    );
     expect(onNews).toHaveBeenCalledTimes(2);
     src.offer(threadGroup("thread.failed", 3));
     expect(onNews).toHaveBeenCalledTimes(3);
@@ -732,7 +746,14 @@ describe("signals_source — delivery envelopes", () => {
     emitInbox(batch([{ id: 1 }], 1, envelopeOf(1)));
     expect(onNews).not.toHaveBeenCalled();
     expect(src.mayLeaveAlone()).toBe(true);
-    emitInbox(batch([{ id: 2 }], 2, { ...ENVELOPE, event_id: "thread:t1", event_type: "thread.input_required", occurred_at: 1 }));
+    emitInbox(
+      batch([{ id: 2 }], 2, {
+        ...ENVELOPE,
+        event_id: "thread:t1",
+        event_type: "thread.input_required",
+        occurred_at: 1,
+      }),
+    );
     expect(onNews).toHaveBeenCalledTimes(1);
     expect(src.mayLeaveAlone()).toBe(true);
 
