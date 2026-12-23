@@ -161,6 +161,7 @@ export function PresetManage(p: PresetManageProps) {
           {p.pickPhoto && (
             <Button
               variant="quiet"
+              size="sm"
               iconOnly
               className="yui-preset-row__photo"
               aria-label={t("preset.photo", { name })}
@@ -171,6 +172,7 @@ export function PresetManage(p: PresetManageProps) {
           )}
           <Button
             variant="quiet"
+            size="sm"
             iconOnly
             className="yui-preset-row__rename"
             aria-label={t("preset.rename", { name })}
@@ -186,6 +188,7 @@ export function PresetManage(p: PresetManageProps) {
           {removable && (
             <Button
               variant="quiet"
+              size="sm"
               iconOnly
               className="yui-preset-row__remove"
               aria-label={t("preset.remove", { name })}
@@ -213,6 +216,7 @@ export function PresetManage(p: PresetManageProps) {
           {url && (
             <Button
               variant="quiet"
+              size="sm"
               iconOnly
               className="yui-preset-row__url"
               aria-label={t("preset.copy_url", { name })}

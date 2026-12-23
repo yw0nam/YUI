@@ -104,6 +104,7 @@ export function CueRow<C extends Cue>({
         <Button
           ref={del}
           variant="quiet"
+          size="sm"
           iconOnly
           className="yui-cue__delete"
           aria-label={t("cue.delete")}

@@ -123,6 +123,7 @@ export function SpeakerRow({
           <Tip text={t("speaker.rename")}>
             <Button
               variant="quiet"
+              size="sm"
               iconOnly
               className="yui-spk__rename"
               aria-label={t("speaker.rename")}
@@ -149,6 +150,7 @@ export function SpeakerRow({
             <Button
               ref={refreshButton}
               variant="quiet"
+              size="sm"
               iconOnly
               className={
                 refreshing
@@ -179,6 +181,7 @@ export function SpeakerRow({
           <Tip text={t("speaker.preview")}>
             <Button
               variant="quiet"
+              size="sm"
               iconOnly
               className={playing ? "yui-spk__preview is-playing" : "yui-spk__preview"}
               aria-label={t("aria.preview_speaker", { name: label })}

@@ -25,6 +25,7 @@ function Actions({ option, list }: { option: AvatarOption; list: VrmList }) {
       <Tip text={t("vrm.rename")}>
         <Button
           variant="quiet"
+          size="sm"
           iconOnly
           className="yui-vrm__rename"
           aria-label={t("vrm.rename")}

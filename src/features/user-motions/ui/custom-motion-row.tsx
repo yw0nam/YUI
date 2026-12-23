@@ -122,6 +122,7 @@ export function CustomMotionRow({
         <Tip text={rowPlayTip}>
           <Button
             variant="quiet"
+            size="sm"
             iconOnly
             aria-label={t("motions.play_aria", { name: clip.motionId })}
             disabled={rowPlayDisabled}
@@ -133,6 +134,7 @@ export function CustomMotionRow({
         <Tip text={t("motions.rename")}>
           <Button
             variant="quiet"
+            size="sm"
             iconOnly
             className="yui-motions__rename"
             aria-label={t("motions.rename_aria_row", { name: clip.motionId })}

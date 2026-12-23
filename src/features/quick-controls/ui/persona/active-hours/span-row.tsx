@@ -62,6 +62,7 @@ export function SpanRow({
       />
       <Button
         variant="quiet"
+        size="sm"
         iconOnly
         className="yui-cue__delete"
         aria-label={t("active_hours.remove_aria")}

@@ -83,6 +83,7 @@ export function OneClipPlaceRow({
         <Tip text={playTip}>
           <Button
             variant="quiet"
+            size="sm"
             iconOnly
             aria-label={t("motions.play_aria", { name: label })}
             disabled={playDisabled}
@@ -220,6 +221,7 @@ export function VariantGroupBlock({
                   <Tip text={memberMissing ? t("motions.file_missing") : playTip}>
                     <Button
                       variant="quiet"
+                      size="sm"
                       iconOnly
                       aria-label={t("motions.play_aria", { name: label })}
                       disabled={playDisabled || memberMissing}
@@ -310,6 +312,7 @@ export function CustomConversationRow({
         <Tip text={missing ? t("motions.file_missing") : playTip}>
           <Button
             variant="quiet"
+            size="sm"
             iconOnly
             aria-label={t("motions.play_aria", { name: clip.motionId })}
             disabled={playDisabled || missing}

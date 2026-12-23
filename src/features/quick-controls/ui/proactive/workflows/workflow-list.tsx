@@ -144,6 +144,7 @@ export function WorkflowList({
               <span className="yui-wf__name">{entry.label}</span>
               <Button
                 variant="quiet"
+                size="sm"
                 iconOnly
                 className="yui-wf__fire"
                 aria-label={t("workflows.fire_aria", { name: entry.label })}
@@ -159,6 +160,7 @@ export function WorkflowList({
               </Button>
               <Button
                 variant="quiet"
+                size="sm"
                 iconOnly
                 className="yui-wf__delete"
                 hidden={confirming === entry.id}

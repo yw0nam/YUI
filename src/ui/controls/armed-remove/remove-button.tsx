@@ -41,12 +41,13 @@ export function RemoveButton({
   }, [armed]);
 
   const look = armed
-    ? ({ variant: "danger", size: "sm" } as const)
+    ? ({ variant: "danger" } as const)
     : ({ variant: "quiet", iconOnly: true } as const);
   return (
     <Tip key={armKey} text={armed ? confirmLabel : label}>
       <Button
         {...look}
+        size="sm"
         ref={button}
         className={clsx(className, armed && "is-armed")}
         aria-label={armed ? confirmAriaLabel : ariaLabel}
