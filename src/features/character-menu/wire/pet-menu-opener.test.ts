@@ -35,6 +35,11 @@ const STATE = {
   attitude: null,
   resistibleActions: [] as string[],
 };
+const ROWS = {
+  label: "Remembering menu",
+  rows: [{ id: "pause", icon: "pause", label: "Pause" }],
+  announcement: "",
+};
 const KNOBS = {
   hysteresis_margin_px: 12,
   poll_interval_ms: 50,
@@ -94,6 +99,20 @@ function wired() {
     putBack: vi.fn(),
     hover: vi.fn(),
   };
+  const picked: string[] = [];
+  const life: string[] = [];
+  let rowsChanged = (): void => {};
+  const rows = {
+    read: () => ({ ...ROWS, status: picked.length ? "Paused" : "Remembering" }),
+    pick: (id: string) => void picked.push(id),
+    subscribe: (cb: () => void) => {
+      rowsChanged = cb;
+      return () => {};
+    },
+    anchor: () => ({ head: 29, chest: { x: 200, y: 41 } }),
+    opened: () => void life.push("opened"),
+    closed: () => void life.push("closed"),
+  };
   const opener = createPetMenuOpener({
     label: "main",
     kind: "main",
@@ -128,6 +147,7 @@ function wired() {
       holdListeners.add(cb);
       return () => holdListeners.delete(cb);
     },
+    rows,
     emit: (message) => void emitted.push(message),
     focusWindow,
     onResisted,
@@ -156,6 +176,10 @@ function wired() {
     locomotion,
     actions,
     emitted,
+    picked,
+    life,
+    rowsChanged: () => rowsChanged(),
+    openRows: () => void opener.open("rows"),
     rightClick,
     onAbort,
     setState,
@@ -458,4 +482,42 @@ it("calls the close hook when the menu reports closed", async () => {
   deliver({ type: "closed", id: "main#1", refocus: false });
 
   expect(onClosed).toHaveBeenCalledOnce();
+});
+
+it("opens the menu of rows from its own anchor, and tells it when it opens and closes", async () => {
+  const { emitted, openRows, deliver, life } = wired();
+  openRows();
+  await vi.waitFor(() => expect(emitted).toHaveLength(1));
+
+  expect(emitted[0]).toEqual({
+    ...OPEN,
+    state: { ...ROWS, status: "Remembering" },
+    head: 29,
+    chest: { x: 200, y: 41 },
+  });
+  deliver({ type: "shown", id: "main#1" });
+  deliver({ type: "closed", id: "main#1", refocus: true });
+  expect(life).toEqual(["opened", "closed"]);
+});
+
+it("runs a row's pick, also one sent after the menu closed, and sends the rows on each change", async () => {
+  const { emitted, openRows, deliver, picked, rowsChanged } = wired();
+  openRows();
+  await vi.waitFor(() => expect(emitted).toHaveLength(1));
+  deliver({ type: "shown", id: "main#1" });
+
+  deliver({ type: "action", id: "main#1", action: "row", value: "pause" });
+  await vi.waitFor(() =>
+    expect(emitted.at(-1)).toEqual({
+      type: "state",
+      id: "main#1",
+      state: { ...ROWS, status: "Paused" },
+    }),
+  );
+  const before = emitted.length;
+  rowsChanged();
+  deliver({ type: "closed", id: "main#1", refocus: true });
+  deliver({ type: "action", id: "main#1", action: "row", value: "settings" });
+
+  expect([picked, emitted.length - before]).toEqual([["pause", "settings"], 1]);
 });

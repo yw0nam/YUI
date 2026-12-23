@@ -187,6 +187,42 @@ export interface MenuState {
   hold?: MenuHold;
 }
 
+/** One pick a row turns into in place, which asks once more before it runs. */
+export interface MenuRowChoice {
+  id: string;
+  label: string;
+  question: string;
+  note: string;
+  /** The button that runs it, named by its verb. */
+  confirm: string;
+}
+
+/** One pill of a menu whose rows the feature that opened it writes. */
+export interface MenuRow {
+  id: string;
+  /** Its sticker icon's name. */
+  icon: string;
+  label: string;
+  /** The small second line. */
+  value?: string;
+  /** `trouble` draws what is wrong with its fix as the value; `failed` draws the value as a failure. */
+  tone?: "trouble" | "failed";
+  /** The menu closes before the pick runs. */
+  closes?: true;
+  choices?: readonly MenuRowChoice[];
+}
+
+/** A one-column menu in the Character menu window whose content its pet window writes. */
+export interface MenuRows {
+  /** The menu's accessible name. */
+  label: string;
+  /** The line above the pills; absent while a `trouble` row tells the state. */
+  status?: string;
+  rows: readonly MenuRow[];
+  /** What a screen reader hears once when it changes; empty while there is nothing to tell. */
+  announcement: string;
+}
+
 /** A pick in the Character menu window, run by the pet window that opened it. */
 export type CharacterMenuAction =
   | { action: "talk" | "clickThrough" | "listen" | "unified"; value: boolean }
@@ -198,7 +234,8 @@ export type CharacterMenuAction =
   | { action: "stepAside" | "reset" | "turnOff" | "quit"; value?: undefined }
   | { action: "take"; value: "left" | "right" }
   | { action: "putBack"; value?: undefined }
-  | { action: "hover"; value: "slot" | "held" | null };
+  | { action: "hover"; value: "slot" | "held" | null }
+  | { action: "row"; value: string };
 
 /** One exchange between a pet window and the Character menu window; `id` (`<pet label>#<n>`) names the open. */
 export type CharacterMenu =
@@ -207,7 +244,7 @@ export type CharacterMenu =
       id: string;
       kind: MenuKind;
       name: string;
-      state: MenuState;
+      state: MenuState | MenuRows;
       /** Her window, in screen points. */
       frame: ScreenRect;
       /** The work area of her monitor, in screen points. */
@@ -220,7 +257,7 @@ export type CharacterMenu =
       chest: { x: number; y: number };
       hitTest: HitTestKnobs;
     }
-  | { type: "state"; id: string; state: MenuState }
+  | { type: "state"; id: string; state: MenuState | MenuRows }
   | { type: "close"; id: string }
   | { type: "shown"; id: string }
   | ({ type: "action"; id: string } & CharacterMenuAction)
@@ -371,6 +408,7 @@ const MENU_ACTION_VALUES: Record<CharacterMenuAction["action"], (v: unknown) => 
   take: (v) => v === "left" || v === "right",
   putBack: (v) => v === undefined,
   hover: (v) => v === "slot" || v === "held" || v === null,
+  row: () => false,
 };
 
 /** The message rebuilt from its fields, or undefined when one is outside the contract. */

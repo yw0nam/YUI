@@ -1097,6 +1097,58 @@ describe("Character menu channel", () => {
     expect(received.mock.calls).toEqual([[{ type: "state", id: "main#1", state }]]);
   });
 
+  const ROWS = {
+    label: "Remembering menu",
+    status: "Paused",
+    rows: [
+      { id: "fix", icon: "note-fail", label: "Refused", value: "Change key", tone: "trouble" },
+      {
+        id: "forget",
+        icon: "bin",
+        label: "Delete memories",
+        choices: [
+          {
+            id: "hour",
+            label: "Last hour",
+            question: "Delete it?",
+            note: "Gone.",
+            confirm: "Delete",
+          },
+        ],
+      },
+      { id: "settings", icon: "gear", label: "Settings", closes: true },
+    ],
+    announcement: "",
+  };
+
+  it("carries a menu of rows in an open and a state, and a row's pick", () => {
+    const { pet, received } = pair();
+    const messages = [
+      { ...MENU_OPEN, state: ROWS },
+      { type: "state", id: "main#1", state: ROWS },
+      { type: "action", id: "main#1", action: "row", value: "settings" },
+    ];
+
+    for (const message of messages) pet.emitCharacterMenu(message as never);
+
+    expect(received.mock.calls).toEqual(messages.map((message) => [message]));
+  });
+
+  it("delivers the good menu of rows alone when others hold a row outside the contract", () => {
+    const { pet, received } = pair();
+    const send = (state: unknown) =>
+      pet.emitCharacterMenu({ type: "state", id: "main#1", state } as never);
+
+    send({ ...ROWS, rows: [{ id: "", icon: "gear", label: "Settings" }] });
+    send({ ...ROWS, rows: [{ id: "a", icon: "gear", label: "A", tone: "loud" }] });
+    send({ ...ROWS, rows: [{ id: "a", icon: "gear", label: "A", choices: [{ id: "b" }] }] });
+    send({ ...ROWS, announcement: 1 });
+    pet.emitCharacterMenu({ type: "action", id: "main#1", action: "row" } as never);
+    send(ROWS);
+
+    expect(received.mock.calls).toEqual([[{ type: "state", id: "main#1", state: ROWS }]]);
+  });
+
   it.each([
     ["none"],
     [null],

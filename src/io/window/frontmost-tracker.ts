@@ -12,6 +12,8 @@ import type { OsEventPayload } from "./tauri-listen";
 interface FrontmostTracker {
   onTick: (payload: OsEventPayload) => void;
   get: () => FrontmostState | undefined;
+  /** The app last in front, also while YUI itself is. */
+  lastApp: () => string | undefined;
   isFullscreen: () => boolean;
   isPresenting: () => boolean;
 }
@@ -66,6 +68,7 @@ export function createFrontmostTracker(): FrontmostTracker {
       lastKnown = state;
     },
     get: () => state,
+    lastApp: () => undefined,
     isFullscreen: () => fullscreen,
     isPresenting: () => presenting,
   };

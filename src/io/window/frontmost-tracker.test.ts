@@ -194,4 +194,11 @@ describe("frontmost tracker — fullscreen and presentation", () => {
     tracker.onTick(presentationEvent(16_000, false));
     expect(tracker.isPresenting()).toBe(false);
   });
+
+  it("still names the app last in front while no foreign window is", () => {
+    const tracker = createFrontmostTracker();
+    tracker.onTick(tick(1_000, { app: "Cursor", title: "a.ts" }));
+    tracker.onTick(tick(6_000));
+    expect([tracker.get(), tracker.lastApp()]).toEqual([undefined, "Cursor"]);
+  });
 });

@@ -14,6 +14,7 @@ import type { RestState } from "../../settings/rest/rest-choices";
 import { setLocale, t } from "../i18n";
 import { screenBlockedNotice } from "../notices/screen-blocked";
 import { INTERACTIVE_OVERLAY_SELECTORS } from "../surfaces/interactive-overlay";
+import type { NoticingTell } from "./noticing-tell";
 import { applyToolStatus, createStatusLabel, type StatusLabel } from "./status-label";
 import type { TurnNotice } from "./turn-notice";
 import { createVoiceInputStatus } from "./voice-input-status";
@@ -1725,5 +1726,127 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     setLocale("ja");
     expect(failBtn!.getAttribute("aria-label")).toBe("問題が起きました");
     expect(failBtn!.getAttribute("title")).toBe("問題が起きました");
+  });
+});
+
+describe("the notebook of the noticing feature", () => {
+  const ON: NoticingTell = {
+    look: "on",
+    text: "Remembering apps and windows",
+    danger: false,
+    menuOpen: false,
+    coversScreen: true,
+  };
+  const REFUSED = {
+    ...ON,
+    look: "trouble",
+    text: "The Google key was refused",
+    danger: true,
+    coversScreen: false,
+  } as const;
+
+  function noticing(first: NoticingTell | null, opts: Parameters<typeof setup>[0] = {}) {
+    const p = setup(opts);
+    let tell = first;
+    let changed = (): void => {};
+    const presses: string[] = [];
+    p.statusLabel.setNoticing({
+      get: () => tell,
+      subscribe(cb) {
+        changed = cb;
+        return () => {};
+      },
+      onPress: (button) => void presses.push(button.dataset.statusBtn ?? ""),
+    });
+    flushFrames();
+    const icon = () => p.btn("noticing")?.querySelector("svg")?.getAttribute("data-icon") ?? null;
+    return {
+      ...p,
+      presses,
+      icon,
+      tell(next: NoticingTell | null) {
+        tell = next;
+        changed();
+      },
+    };
+  }
+
+  it("shows while noticing is on, reveals its words on hover, and leaves when it is switched off", () => {
+    const p = noticing(ON);
+    expect([p.icon(), p.detail(), p.btn("noticing")?.getAttribute("aria-label")]).toEqual([
+      "note",
+      null,
+      "Remembering apps and windows",
+    ]);
+
+    p.hover("noticing");
+    expect(p.label()?.textContent).toBe("Remembering apps and windows");
+
+    p.tell(null);
+    expect(p.root().classList.contains("is-visible")).toBe(false);
+  });
+
+  it("draws the paused notebook", () => {
+    const p = noticing({ ...ON, look: "paused", text: "Paused", coversScreen: false });
+    expect([p.icon(), p.btn("noticing")?.getAttribute("aria-label")]).toEqual([
+      "note-paused",
+      "Paused",
+    ]);
+  });
+
+  it("opens a new trouble with its fix, on the failure edge, then folds to the icon", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const onClick = vi.fn();
+    const p = noticing(ON);
+
+    p.tell({ ...REFUSED, action: { label: "Change key", onClick } });
+
+    expect([
+      p.icon(),
+      p.btn("noticing")?.getAttribute("aria-label"),
+      p.label()?.textContent,
+      p.action()?.textContent,
+      p.root().classList.contains("has-failure"),
+      p.root().dataset.wrap,
+    ]).toEqual([
+      "note-fail",
+      "Needs a look",
+      "The Google key was refused",
+      "Change key",
+      true,
+      "true",
+    ]);
+    p.action()?.click();
+    expect(onClick).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(5000);
+    expect([p.detail(), p.icon()]).toEqual([null, "note-fail"]);
+  });
+
+  it("keeps the plain edge for a trouble that only waits", () => {
+    const p = noticing({ ...REFUSED, danger: false, text: "Today's free requests are used up" });
+    expect([p.icon(), p.root().classList.contains("has-failure")]).toEqual(["note-fail", false]);
+  });
+
+  it("opens its menu on a press, and shows no words while the menu is open", () => {
+    const p = noticing(ON);
+    const popup = () =>
+      ["aria-haspopup", "aria-expanded"].map((name) => p.btn("noticing")?.getAttribute(name));
+    expect(popup()).toEqual(["menu", "false"]);
+
+    p.btn("noticing")?.click();
+    p.tell({ ...ON, menuOpen: true });
+    p.hover("noticing");
+
+    expect([p.presses, popup(), p.detail()]).toEqual([["noticing"], ["menu", "true"], null]);
+  });
+
+  it("hides the eye only while noticing stands in for the screen changes", () => {
+    const p = noticing(ON, { screen: true });
+    const covered = p.screen();
+    p.tell({ ...ON, look: "paused", coversScreen: false });
+    expect([covered, p.screen()?.getAttribute("aria-label")]).toEqual([
+      null,
+      "Watching screen changes",
+    ]);
   });
 });

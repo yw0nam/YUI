@@ -19,6 +19,7 @@ import { subscribe as subscribeLocale } from "../i18n";
 import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
 import { type AllCommandsCue, createAllCommandsCue } from "./all-commands-cue";
+import type { NoticingTellSource } from "./noticing-tell";
 import { createStatusDisclosure } from "./status-disclosure";
 import { type StatusLabelDraw, StatusLabelView, type ToolMark } from "./status-label-view";
 import {
@@ -52,6 +53,8 @@ export function applyToolStatus(label: ToolStatus, status: TurnToolStatus): void
 
 export interface StatusLabel extends ToolStatus {
   el: HTMLElement;
+  /** Draws the notebook segment from `source` until the label is disposed. */
+  setNoticing(source: NoticingTellSource): void;
   /** Draw no tool segment while true, keeping its state for when it is shown again. */
   setToolHidden(hidden: boolean): void;
   dispose(): void;
@@ -378,5 +381,5 @@ export function createStatusLabel({
     el.remove();
   }
 
-  return { el, showTool, finishTool, hideTool, setToolHidden, dispose };
+  return { el, showTool, finishTool, hideTool, setToolHidden, setNoticing() {}, dispose };
 }

@@ -1,0 +1,366 @@
+// @vitest-environment jsdom
+// The notebook and its menu over the real settings stores and a fake activity record.
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createDecisionHealthSettings } from "../../../settings/noticing/decision-health-settings";
+import { createDecisionKeySettings } from "../../../settings/noticing/decision-key-settings";
+import { createNoticingSettings } from "../../../settings/noticing/noticing-settings";
+import { createExcludedAppsSettings } from "../../../settings/playful/excluded-apps-settings";
+import { setLocale } from "../../../ui/i18n";
+import { createNoticingSign } from "./noticing-sign";
+
+const NOW = new Date(2026, 11, 23, 15, 0).getTime();
+const teardowns: (() => void)[] = [];
+
+beforeEach(() => {
+  setLocale("en");
+  localStorage.clear();
+  vi.useFakeTimers({ now: NOW });
+});
+afterEach(() => {
+  for (const teardown of teardowns.splice(0)) teardown();
+  vi.useRealTimers();
+});
+
+function world(opts: { provider?: "google" | "alibaba"; titles?: boolean; on?: boolean } = {}) {
+  const keys = createDecisionKeySettings();
+  const noticingSettings = createNoticingSettings({ keys });
+  const decisionHealthSettings = createDecisionHealthSettings();
+  const excludedAppsSettings = createExcludedAppsSettings();
+  const provider = opts.provider ?? "google";
+  noticingSettings.setProvider(provider);
+  noticingSettings.setKey(provider, "example-key-0000");
+  noticingSettings.setAddress("alibaba", "https://example.maas.aliyuncs.com");
+  noticingSettings.setAccepted(provider, true);
+  noticingSettings.setEnabled(opts.on ?? true);
+
+  const front: { app: string | undefined } = { app: "Sketchbook" };
+  const did: string[] = [];
+  let settle: ((ok: boolean) => void) | null = null;
+  const record = (what: string): Promise<void> => {
+    did.push(what);
+    return new Promise((resolve, reject) => {
+      settle = (ok) => (ok ? resolve() : reject(new Error("a file could not be removed")));
+    });
+  };
+  const sign = createNoticingSign({
+    settings: { noticingSettings, decisionHealthSettings, excludedAppsSettings },
+    activity: {
+      status: async () => ({
+        on: true,
+        paused: false,
+        opened_new: false,
+        titles_readable: opts.titles ?? true,
+      }),
+      deleteSince: (ms) => record(`delete since ${new Date(ms).toTimeString().slice(0, 5)}`),
+      deleteAll: () => record("delete all"),
+    },
+    takesOver: () => noticingSettings.get().enabled && !noticingSettings.get().paused,
+    frontApp: () => front.app,
+    openSettings: (page) => void did.push(`settings ${page}`),
+    openScreenSettings: () => void did.push("screen settings"),
+    openUrl: async (url) => void did.push(url),
+    register: (dispose) => void teardowns.push(dispose),
+  });
+  const tell = sign.tell(() => void did.push("open menu"));
+  const rows = () =>
+    sign.menu.read().rows.map((row) => [row.id, row.label, ...(row.value ? [row.value] : [])]);
+  return {
+    noticingSettings,
+    decisionHealthSettings,
+    excludedAppsSettings,
+    front,
+    did,
+    sign,
+    tell,
+    rows,
+    settle: async (ok: boolean) => {
+      settle?.(ok);
+      await vi.advanceTimersByTimeAsync(0);
+    },
+    ready: () => vi.advanceTimersByTimeAsync(0),
+  };
+}
+
+const IDLE_ROWS = [
+  ["pause", "Pause"],
+  ["forget", "Delete memories"],
+  ["app", "Don't remember this app", "Sketchbook"],
+  ["settings", "Settings"],
+];
+
+it("tells nothing while noticing is off, and the remembering line with four pills while it is on", async () => {
+  const off = world({ on: false });
+  expect(off.tell.get()).toBeNull();
+
+  const w = world();
+  await w.ready();
+  w.sign.menu.opened();
+
+  expect(w.tell.get()).toEqual({
+    look: "on",
+    text: "Remembering apps and windows",
+    danger: false,
+    menuOpen: true,
+    coversScreen: true,
+  });
+  expect([w.sign.menu.read().status, w.rows()]).toEqual([
+    "Remembering apps and windows",
+    IDLE_ROWS,
+  ]);
+});
+
+it("pauses and resumes through the settings store", async () => {
+  const w = world();
+  w.sign.menu.opened();
+  const redraws = vi.fn();
+  w.sign.menu.subscribe(redraws);
+
+  await w.sign.menu.pick("pause");
+  expect([
+    w.noticingSettings.get().paused,
+    w.tell.get()?.look,
+    w.sign.menu.read().status,
+    w.rows()[0],
+    redraws.mock.calls.length > 0,
+  ]).toEqual([true, "paused", "Paused", ["pause", "Resume"], true]);
+
+  await w.sign.menu.pick("pause");
+  expect(w.noticingSettings.get().paused).toBe(false);
+});
+
+it.each([
+  ["hour", "delete since 14:00", "The last hour is deleted"],
+  ["all", "delete all", "Everything is deleted"],
+])("deletes %s through the activity record and tells it once done", async (pick, asked, done) => {
+  const w = world();
+  w.sign.menu.opened();
+
+  const running = w.sign.menu.pick(pick);
+  void w.sign.menu.pick(pick);
+  const busy = w.sign.menu.read();
+  expect([w.did, w.rows()[1], busy.rows[1]?.choices, busy.announcement]).toEqual([
+    [asked],
+    ["forget", "Delete memories", "Deleting…"],
+    undefined,
+    "",
+  ]);
+
+  await w.settle(true);
+  await running;
+  const after = w.sign.menu.read();
+  expect([w.rows()[1], after.rows[1]?.tone, after.announcement]).toEqual([
+    ["forget", "Delete memories", done],
+    undefined,
+    done,
+  ]);
+});
+
+it("tells that not everything was deleted, and starts clean at the next open", async () => {
+  const w = world();
+  w.sign.menu.opened();
+  void w.sign.menu.pick("all");
+  await w.settle(false);
+
+  const failed = w.sign.menu.read();
+  expect([w.rows()[1], failed.rows[1]?.tone, failed.announcement]).toEqual([
+    ["forget", "Delete memories", "Not everything was deleted"],
+    "failed",
+    "Not everything was deleted",
+  ]);
+
+  w.sign.menu.closed();
+  w.sign.menu.opened();
+  expect([w.rows(), w.sign.menu.read().announcement]).toEqual([IDLE_ROWS, ""]);
+});
+
+it("keeps a result that arrived after the menu closed for the next open", async () => {
+  const w = world();
+  w.sign.menu.opened();
+  void w.sign.menu.pick("all");
+  w.sign.menu.closed();
+  await w.settle(false);
+
+  w.sign.menu.opened();
+
+  expect(w.rows()[1]).toEqual(["forget", "Delete memories", "Not everything was deleted"]);
+});
+
+it("leaves the app out that was in front before the menu opened, and takes it back", async () => {
+  const w = world();
+  w.sign.menu.opened();
+  w.front.app = "Notes";
+
+  await w.sign.menu.pick("app");
+  expect([w.excludedAppsSettings.get(), w.rows()[2], w.sign.menu.read().announcement]).toEqual([
+    ["Sketchbook"],
+    ["app", "Remember this app again", "Sketchbook"],
+    "Excluded apps: Sketchbook",
+  ]);
+
+  await w.sign.menu.pick("app");
+  expect([w.excludedAppsSettings.get(), w.rows()[2]]).toEqual([[], IDLE_ROWS[2]]);
+});
+
+it("offers no app pill when no app was seen in front", () => {
+  const w = world();
+  w.front.app = undefined;
+  w.sign.menu.opened();
+  expect(w.rows().map(([id]) => id)).toEqual(["pause", "forget", "settings"]);
+});
+
+const TROUBLES = [
+  {
+    name: "a refused key",
+    set: (w: ReturnType<typeof world>) => w.decisionHealthSettings.set({ kind: "refused" }),
+    look: "trouble",
+    danger: true,
+    text: "The Google key was refused",
+    fix: "Change key",
+    does: "settings react",
+  },
+  {
+    name: "a key not checked since it changed",
+    set: (w: ReturnType<typeof world>) => w.noticingSettings.setAccepted("google", false),
+    look: "trouble",
+    danger: true,
+    text: "The key isn't checked yet",
+    fix: "Check the key",
+    does: "settings react",
+  },
+  {
+    name: "a used-up day",
+    set: (w: ReturnType<typeof world>) =>
+      w.decisionHealthSettings.set({
+        kind: "used_up",
+        resetsAt: new Date(NOW + 3_600_000).toISOString(),
+      }),
+    look: "trouble",
+    danger: false,
+    text: "Today's free requests are used up",
+    fix: "Use another key",
+    does: "settings react",
+  },
+  {
+    name: "blocked window titles",
+    opts: { titles: false },
+    set: () => {},
+    look: "trouble",
+    danger: true,
+    text: "Can't see window titles",
+    fix: "Open screen settings",
+    does: "screen settings",
+  },
+  {
+    name: "a used-up plan",
+    opts: { provider: "alibaba" as const },
+    set: (w: ReturnType<typeof world>) => w.decisionHealthSettings.set({ kind: "used_up" }),
+    look: "trouble",
+    danger: false,
+    text: "This month's plan is used up",
+    fix: "Open Alibaba Cloud",
+    does: "https://www.alibabacloud.com/help/en/model-studio/get-api-key",
+  },
+];
+
+it.each(
+  TROUBLES,
+)("tells $name on the notebook and as the menu's first pill, with its fix", async (row) => {
+  const w = world(row.opts);
+  await w.ready();
+  row.set(w);
+  w.sign.menu.opened();
+
+  const tell = w.tell.get();
+  const { status, rows } = w.sign.menu.read();
+  expect([tell?.look, tell?.danger, tell?.text, tell?.action?.label]).toEqual([
+    row.look,
+    row.danger,
+    row.text,
+    row.fix,
+  ]);
+  expect([status, rows.length, rows[0]]).toEqual([
+    undefined,
+    5,
+    {
+      id: "fix",
+      icon: "note-fail",
+      label: row.text,
+      value: row.fix,
+      tone: "trouble",
+      closes: true,
+    },
+  ]);
+
+  tell?.action?.onClick();
+  await w.sign.menu.pick("fix");
+  expect(w.did).toEqual([row.does, row.does]);
+});
+
+it("leaves the notebook as it is after no answer, and tells it in the menu alone", async () => {
+  const w = world();
+  await w.ready();
+  w.decisionHealthSettings.set({ kind: "unreachable" });
+  w.sign.menu.opened();
+
+  const tell = w.tell.get();
+  expect([tell?.look, tell?.text, tell?.action]).toEqual([
+    "on",
+    "Remembering apps and windows",
+    undefined,
+  ]);
+  expect(w.rows()[0]).toEqual(["fix", "Couldn't reach Google just now", "Check again"]);
+});
+
+it("drops the used-up notice when the day's requests start again", () => {
+  const w = world();
+  const redraws = vi.fn();
+  w.tell.subscribe(redraws);
+  w.decisionHealthSettings.set({
+    kind: "used_up",
+    resetsAt: new Date(NOW + 3_600_000).toISOString(),
+  });
+  const during = w.tell.get()?.look;
+  redraws.mockClear();
+
+  vi.advanceTimersByTime(3_600_000);
+
+  expect([during, w.tell.get()?.look, redraws.mock.calls.length]).toEqual(["trouble", "on", 1]);
+});
+
+it("tells no trouble while paused", () => {
+  const w = world();
+  w.decisionHealthSettings.set({ kind: "refused" });
+  w.noticingSettings.setPaused(true);
+  expect([w.tell.get()?.look, w.sign.menu.read().status]).toEqual(["paused", "Paused"]);
+});
+
+it("never writes the key or its address into a row", () => {
+  const w = world({ provider: "alibaba" });
+  w.decisionHealthSettings.set({ kind: "refused" });
+  w.sign.menu.opened();
+  const shown = JSON.stringify([w.sign.menu.read(), w.tell.get()]);
+  expect([
+    shown.includes("The Alibaba Cloud key was refused"),
+    shown.includes("example-key"),
+    shown.includes("maas.aliyuncs.com"),
+  ]).toEqual([true, false, false]);
+});
+
+it("opens its menu on a press, and starts the column at the notebook", () => {
+  const w = world();
+  const button = document.createElement("button");
+  button.getBoundingClientRect = () => new DOMRect(188, 29, 24, 23);
+
+  w.tell.onPress(button);
+
+  expect([w.did, w.sign.menu.anchor()]).toEqual([
+    ["open menu"],
+    { head: 29, chest: { x: 200, y: 40.5 } },
+  ]);
+});
+
+it("opens the page that holds the noticing settings from the Settings pill", async () => {
+  const w = world();
+  await w.sign.menu.pick("settings");
+  expect(w.did).toEqual(["settings react"]);
+});

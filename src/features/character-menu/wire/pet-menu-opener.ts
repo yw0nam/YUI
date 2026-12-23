@@ -3,7 +3,12 @@
 import type { HoldOptions } from "../../../ambient/locomotion/hold/holds";
 import type { HitTestKnobs } from "../../../config/validators/avatar/types";
 import type { ResistibleAction } from "../../../contract/types";
-import type { CharacterMenu, MenuKind, MenuState } from "../../../io/bridge/settings-bridge";
+import type {
+  CharacterMenu,
+  MenuKind,
+  MenuRows,
+  MenuState,
+} from "../../../io/bridge/settings-bridge";
 import { createLogger } from "../../../logger";
 import { MENU_OPEN_ATTR } from "../../../ui/surfaces/interactive-overlay";
 import type { MenuActions } from "../ui/character-menu";
@@ -13,6 +18,18 @@ const log = createLogger("pet-menu-opener");
 
 /** How long the menu window gets to report shown, or closed after a close request. */
 const REPLY_MS = 2000;
+
+/** A second menu this window opens: its rows, what a pick runs, and where its column starts. */
+export interface PetMenuRows {
+  read(): MenuRows;
+  pick(id: string): void | Promise<void>;
+  /** Changes that redraw a shown menu without a click. */
+  subscribe(cb: () => void): () => void;
+  /** Where the column starts and grows from, in her window's px. */
+  anchor(): Pick<MenuPlacementRead, "head" | "chest">;
+  opened(): void;
+  closed(): void;
+}
 
 export function createPetMenuOpener(deps: {
   /** This pet window's label. */
@@ -36,6 +53,8 @@ export function createPetMenuOpener(deps: {
   subscribeAttitude(cb: () => void): () => void;
   /** The Quit take's changes, which redraw a shown menu without a click. */
   subscribeHold?(cb: () => void): () => void;
+  /** The menu `open("rows")` shows. */
+  rows?: PetMenuRows;
   emit(message: CharacterMenu): void;
   focusWindow(): Promise<void>;
   /** The menu's first pick on a resisted action; the session names the open. */
@@ -44,7 +63,7 @@ export function createPetMenuOpener(deps: {
   onClosed?: () => void;
 }): {
   /** Asks the menu window to open, unless an open of this window is pending or shown. */
-  open(): Promise<void>;
+  open(menu?: "character" | "rows"): Promise<void>;
   /** Takes the menu window's shown, action or closed report; other messages are ignored. */
   receive(message: CharacterMenu): void;
   /** Closes a pending or shown menu and lets her go. */
@@ -148,9 +167,11 @@ export function createPetMenuOpener(deps: {
     const before = statesSent;
     try {
       // Each pick's value matches its action, as the bridge checked.
-      await (ports.actions[message.action] as (value: unknown) => void | Promise<void>)(
-        message.value,
-      );
+      await (
+        ports.actions[message.action as keyof MenuActions] as (
+          value: unknown,
+        ) => void | Promise<void>
+      )(message.value);
     } catch (err) {
       log.warn("action_failed", { action: message.action, error: String(err) });
     }

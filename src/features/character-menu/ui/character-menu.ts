@@ -4,7 +4,7 @@ import "./character-menu.css";
 import { createElement } from "react";
 import { prefersReducedMotion } from "../../../ambient/liveliness/tier1";
 import type { ResistibleAction } from "../../../contract/types";
-import type { MenuKind, MenuState } from "../../../io/bridge/settings-bridge";
+import type { MenuKind, MenuRows, MenuState } from "../../../io/bridge/settings-bridge";
 import { createLogger } from "../../../logger";
 import type { BasePace } from "../../../settings/active-hours/base-pace-settings";
 import { isFocusChoice, type RestChoice } from "../../../settings/rest/rest-choices";
@@ -39,6 +39,8 @@ export interface MenuActions {
   putBack(): Done;
   hover(over: "slot" | "held" | null): Done;
   resisted?(action: ResistibleAction): Done;
+  /** A pick in a menu of rows. */
+  row?(id: string): Done;
 }
 
 /** The pills, which take the pointer, but for a column or a menu leaving. */
@@ -67,7 +69,7 @@ export function createCharacterMenu(deps: {
   /** Read on each open: whose menu it is. */
   kind(): MenuKind;
   name(): string;
-  read(): MenuState;
+  read(): MenuState | MenuRows;
   /** Places and shows the window for the measured columns and says where the menu draws. */
   place(sizes: MenuSizes): Promise<MenuPlacement>;
   /** Hides the window once the menu has left the screen. */
@@ -139,7 +141,7 @@ export function createCharacterMenu(deps: {
 
   /** Reads the state now, taking new options only for a current one the shown options miss. */
   function readState(): MenuState {
-    const state = deps.read();
+    const state = deps.read() as MenuState;
     const keep = <T extends { id: string }>(shown: readonly T[], all: readonly T[], id: string) =>
       shown.some((o) => o.id === id) ? shown : capped(all, id);
     options = {
@@ -476,7 +478,7 @@ export function createCharacterMenu(deps: {
       if (!inMenu(document.activeElement)) focusRow(mount.querySelector(`${LIVE} > *`));
       return;
     }
-    if (phase !== "closed") return;
+    if (phase !== "closed" || "rows" in deps.read()) return;
     phase = "opening";
     list = null;
     confirm = null;
