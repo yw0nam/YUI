@@ -811,6 +811,8 @@ The headline names the reason's `label` and `applies` text after `noticed;`, the
 
 `window` is `{ app, title }` of the window now. `earlier` is `{ app, title, day }` when present. The bubble's trigger line shows `label`. The candidate record keeps `kind: "noticed"` and `label`, and no title.
 
+The turn record and the sent-context history store the context without `frontmost` window titles and without the noticed windows. The backend still receives both.
+
 ### Playful UI
 
 The playful UI turns render under the `menu` and `control` heads and have no user utterance. All three families skip pacing, do-not-disturb holds, and presence waits (`waitClass: "now"`, `expiry: "none"`). They still count against the hourly cap, take source debounce, and wait behind an in-flight call, speech, or Entrance.

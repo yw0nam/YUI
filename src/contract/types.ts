@@ -690,7 +690,8 @@ export interface TriggerMeta {
     label: string;
     applies: string;
     moment: "settle" | "came_back" | "news" | "quiet";
-    window: { app: string; title: string };
+    /** The window now; absent from a stored context with titles removed. */
+    window?: { app: string; title: string };
     earlier?: { app: string; title: string; day: string };
   };
   /** proactive.screen_* — a frontmost-app transition fired this turn. */

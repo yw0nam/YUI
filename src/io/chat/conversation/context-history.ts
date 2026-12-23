@@ -33,9 +33,50 @@ function isEntry(value: unknown): value is ContextHistoryEntry {
   );
 }
 
+function stripNoticed(noticed: unknown): unknown {
+  if (noticed === null || typeof noticed !== "object") return noticed;
+  const { window: _window, earlier: _earlier, ...kept } = noticed as Record<string, unknown>;
+  return kept;
+}
+
+function stripTrigger(trigger: unknown): unknown {
+  if (trigger === null || typeof trigger !== "object") return trigger;
+  const raw = trigger as Record<string, unknown>;
+  const next: Record<string, unknown> = { ...raw };
+  if ("noticed" in next) next.noticed = stripNoticed(next.noticed);
+  if (Array.isArray(next.waited)) {
+    next.waited = next.waited.map((item) => {
+      if (item === null || typeof item !== "object") return item;
+      const entry = item as Record<string, unknown>;
+      return "noticed" in entry ? { ...entry, noticed: stripNoticed(entry.noticed) } : item;
+    });
+  }
+  return next;
+}
+
+/** The context without frontmost titles and noticed windows, for the plain-text records. */
+export function redactClientContext(ctx: ClientContext): ClientContext {
+  const out: ClientContext = { ...ctx };
+  if (ctx.env) {
+    const env = { ...ctx.env };
+    if (env.frontmost) {
+      const { window_title: _title, ...frontmost } = env.frontmost;
+      env.frontmost = frontmost;
+    }
+    out.env = env;
+  }
+  if (ctx.trigger) out.trigger = stripTrigger(ctx.trigger) as ClientContext["trigger"];
+  return out;
+}
+
 function parse(value: unknown): ContextHistoryEntry[] | null {
   if (!Array.isArray(value) || !value.every(isEntry)) return null;
-  return clone(value.slice(-CONTEXT_HISTORY_CAP));
+  return clone(
+    value.slice(-CONTEXT_HISTORY_CAP).map((entry) => ({
+      ...entry,
+      client_context: redactClientContext(entry.client_context),
+    })),
+  );
 }
 
 export function createContextHistory(opts?: { storage?: ContextHistoryStorage }) {

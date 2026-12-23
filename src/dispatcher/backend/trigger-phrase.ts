@@ -193,13 +193,12 @@ function windowLabel(window: { app: string; title: string }): string {
 function noticedPhrase(item: TriggerItem): string {
   const noticed = item.noticed;
   if (!noticed) return "noticed";
-  const label = oneLine(noticed.label);
-  const applies = oneLine(noticed.applies);
-  const now = `now: ${windowLabel(noticed.window)}`;
+  const head = `noticed; ${oneLine(noticed.label)}: ${oneLine(noticed.applies)}`;
+  if (!noticed.window) return head;
   const earlier = noticed.earlier
     ? `; earlier: ${windowLabel(noticed.earlier)} (${oneLine(noticed.earlier.day)})`
     : "";
-  return `noticed; ${label}: ${applies}; ${now}${earlier}`;
+  return `${head}; now: ${windowLabel(noticed.window)}${earlier}`;
 }
 
 function relationPhrase(
