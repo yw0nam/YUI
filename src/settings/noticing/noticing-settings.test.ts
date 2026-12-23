@@ -45,6 +45,7 @@ describe("noticingSettings", () => {
       provider: "alibaba",
       address: { google: "", alibaba: "https://ws-example.ap-southeast-1.maas.aliyuncs.com" },
       accepted: { google: false, alibaba: true },
+      setUp: true,
     });
     noticingSettings.setPaused(false);
     expect(JSON.parse(localStorage.getItem("yui.noticing") ?? "null")).toEqual({
@@ -53,6 +54,7 @@ describe("noticingSettings", () => {
       provider: "alibaba",
       address: { google: "", alibaba: "https://ws-example.ap-southeast-1.maas.aliyuncs.com" },
       accepted: { google: false, alibaba: true },
+      setUp: true,
     });
   });
 
@@ -109,6 +111,20 @@ describe("noticingSettings", () => {
 
     expect(first.noticingSettings.get().provider).toBe("alibaba");
     expect(second.noticingSettings.get().paused).toBe(true);
+  });
+
+  it("remembers that it was turned on once, also after it is turned off and in a later window", () => {
+    const { noticingSettings } = createSettingsStores();
+    noticingSettings.setAccepted("google", true);
+    expect(noticingSettings.get()).not.toHaveProperty("setUp");
+
+    noticingSettings.setEnabled(true);
+    noticingSettings.setEnabled(false);
+
+    expect(createSettingsStores().noticingSettings.get()).toMatchObject({
+      enabled: false,
+      setUp: true,
+    });
   });
 
   it("keeps the chosen provider, address and pause under yui.noticing", () => {

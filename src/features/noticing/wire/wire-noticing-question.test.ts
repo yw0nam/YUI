@@ -85,7 +85,7 @@ function device(
         },
         isFree: () => world.free,
         isChatOnBubble: () => world.chatOnBubble,
-        openSettings: (page) => opened.push(page),
+        openSettings: (page, focus) => opened.push(`${page} ${focus}`),
       }),
     );
   };
@@ -176,7 +176,7 @@ describe("wireNoticingQuestion", () => {
     await yui.settle();
     expect(yui.bubble).toEqual(QUESTION);
     await yui.press("Set it up");
-    expect(yui.opened).toEqual(["talk"]);
+    expect(yui.opened).toEqual(["talk noticing"]);
     expect(yui.bubble).toEqual([...QUESTION, "(hidden)"]);
   });
 

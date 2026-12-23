@@ -461,6 +461,27 @@ describe("wireDispatcherSources", () => {
     expect(notice.news).toHaveBeenCalledTimes(2);
   });
 
+  it("hands due idle cues to noticing while it takes over with check-ins switched off, and drops them once it does not", async () => {
+    const notice = { takingOver: true, quiet: vi.fn(), news: vi.fn() };
+    const { pushed } = wire({
+      proactiveSettings: {
+        get: () => ({ enabled: false, entries: [proactiveCue("check_in", 30)] }),
+      },
+      noticing: { ...notice, takesOver: () => notice.takingOver },
+    });
+    await ready();
+
+    vi.advanceTimersByTime(30 * 60_000);
+    channel.emit("os_event", idleTick(500, "A"));
+    expect(notice.quiet).toHaveBeenCalledTimes(1);
+
+    notice.takingOver = false;
+    vi.advanceTimersByTime(30 * 60_000);
+    channel.emit("os_event", idleTick(500, "A"));
+    expect(notice.quiet).toHaveBeenCalledTimes(1);
+    expect(pushed).toEqual([]);
+  });
+
   it("leaves the screen transitions, due idle cues and batched groups alone while noticing is active but does not take over", async () => {
     const notice = { takingOver: false, quiet: vi.fn(), news: vi.fn() };
     const { pushed } = wire({
