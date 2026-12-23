@@ -55,7 +55,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 ## 7. Effects
 
 - Put logic caused by a user action in its event handler, not in an effect: `src/features/quick-controls/ui/sections/key-row/key-row.tsx:66` (`handleBlur`).
-- Use `useEffect` only for subscriptions, timers and outside systems. Each one returns its cleanup: `src/features/quick-controls/ui/connection/chat/chat-section.tsx:139`.
+- Use `useEffect` only for subscriptions, timers and outside systems. Each one returns its cleanup: `src/features/quick-controls/ui/connection/setup/guided-setup.tsx:77`.
 - Use `useLayoutEffect` only for work that must land before paint: a DOM measurement, a focus move, or mounting a vanilla piece. Example, a focus move: `src/features/quick-controls/ui/sections/key-entry/paste-key-row.tsx:33`. Example, a DOM write before paint: `src/features/quick-controls/ui/sections/key-row/key-row.tsx:55`.
 - Before adding an effect, read https://react.dev/learn/you-might-not-need-an-effect.
 
