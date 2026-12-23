@@ -309,6 +309,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         lastLines,
         ...(deps.settings().sendConversation ? { conversation: deps.getConversation() } : {}),
       });
+      const askedConnection = signature();
       const started = now();
       let result: DecisionAnswer | DecisionFailure;
       try {
@@ -319,6 +320,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         return;
       }
       if (controller.signal.aborted) return;
+      if (signature() !== askedConnection) return;
       const ms = now() - started;
       if (!active() || excludedFront()) return;
 
@@ -426,8 +428,9 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       }
     },
     connectionChanged(): void {
-      const health = deps.health.get();
-      if (health.kind === "refused" || health.kind === "used_up") deps.health.set({ kind: "ok" });
+      abortInFlight();
+      held = null;
+      if (deps.health.get().kind !== "ok") deps.health.set({ kind: "ok" });
       refusedSignature = null;
       lastUsedUpAt = null;
     },

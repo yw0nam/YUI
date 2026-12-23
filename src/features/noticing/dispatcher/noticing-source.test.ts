@@ -708,8 +708,6 @@ describe("noticing source — a one-use row", () => {
     h.source.onTurnSpoken(h.pushed[0]!, true);
     expect(h.spendReason).toHaveBeenCalledExactlyOnceWith("once");
   });
-
-
 });
 
 describe("noticing source — connection changes", () => {
