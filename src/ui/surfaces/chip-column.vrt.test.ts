@@ -175,7 +175,7 @@ it("in a 190x244 window over a bubble at its cap folds the other rows and all bu
     ),
     dot: drawn(fold?.querySelector(".yui-sigchip__dot") ?? null),
     threadsSlot: threads.slotRect().height,
-  }).toEqual({ rows: [true, "+7"], dot: true, threadsSlot: 32 });
+  }).toEqual({ rows: [true, "+7"], dot: true, threadsSlot: 28 });
 });
 
 it("in a 190x200 window over a bubble at its cap only the +N button remains; pressing it shows every row above the bubble, scrolling inside the window with Collapse at the end, and Escape folds them back", async () => {
@@ -314,15 +314,15 @@ function looks(column: HTMLElement) {
     urgent: seen(urgent, ...pill, ".yui-sigchip__x"),
     grouped: [
       ...seen(grouped, ...pill, ".yui-sigchip__more"),
-      count(grouped.querySelector(".yui-sigchip__count")),
+      count(grouped.querySelector(".yui-floating-chip__count")),
     ],
     threads: [
-      ...seen(threads, ".yui-threadchip__marks", ".yui-threadchip__label"),
-      count(threads.querySelector(".yui-threadchip__count")),
+      ...seen(threads, ".yui-icon", ".yui-floating-chip__label"),
+      count(threads.querySelector(".yui-floating-chip__count")),
     ],
     task: [
       ...seen(task, ".yui-deleg__dot", ".yui-deleg__label"),
-      count(task.querySelector(".yui-deleg__count")),
+      count(task.querySelector(".yui-floating-chip__count")),
     ],
   };
 }
@@ -340,6 +340,17 @@ it("in a 190x284 window every chip shows only its dot and count, inside the wind
     task: [true, false, "1"],
     inside: true,
   });
+});
+
+it("draws every row of the column as one 28px pill", async () => {
+  const { column } = build();
+  await settle();
+
+  expect(
+    [...column.querySelectorAll<HTMLElement>(".yui-floating-chip")]
+      .filter(drawn)
+      .map((chip) => Math.round(chip.getBoundingClientRect().height)),
+  ).toEqual([28, 28, 28, 28, 28]);
 });
 
 it("in a 400x600 window every chip keeps its title", async () => {
@@ -408,7 +419,7 @@ it("in a 190x284 window a held-press fold keeps the grouped row's count apart fr
 
   const grouped = column.querySelector('.yui-sigchip[data-chip-count="3"]')!;
   const dot = grouped.querySelector(".yui-sigchip__dot")!.getBoundingClientRect();
-  const count = grouped.querySelector(".yui-sigchip__count")!;
+  const count = grouped.querySelector(".yui-floating-chip__count")!;
   expect([count.textContent, Math.round(count.getBoundingClientRect().left - dot.right)]).toEqual([
     "3",
     6,
@@ -444,7 +455,9 @@ it("in a 190x284 window the task chip draws its dot then its count in a pill as 
 
   const chip = column.querySelector(".yui-deleg__chip")!.getBoundingClientRect();
   const dot = column.querySelector(".yui-deleg__dot")!.getBoundingClientRect();
-  const count = column.querySelector(".yui-deleg__count")!.getBoundingClientRect();
+  const count = column
+    .querySelector(".yui-deleg .yui-floating-chip__count")!
+    .getBoundingClientRect();
   const pill = column.querySelector(".yui-sigchip")!.getBoundingClientRect();
   expect({
     countAfterDot: count.left >= dot.right,
