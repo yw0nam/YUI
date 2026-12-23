@@ -62,9 +62,8 @@ regex = "1"
 cap-std = "3"
 cap-fs-ext = "3"
 cap-tempfile = "3"
-# The activity record encrypted at rest, and its key in the OS keychain.
+# The activity record encrypted at rest.
 chacha20poly1305 = "0.11"
-keyring-core = "1.1"
 
 # Kills an MCP server's whole process group, and starts and reads the login shell; the major version process-wrap uses.
 [target.'cfg(unix)'.dependencies]
@@ -84,6 +83,7 @@ verify = ["dep:tauri-plugin-wdio-webdriver"]
 [target.'cfg(target_os = "windows")'.dependencies]
 # The activity record's key in Windows Credential Manager, local-machine persistence (key.rs).
 windows-native-keyring-store = "1.1"
+keyring-core = "1.1"
 # The per-user startup entry (login_item.rs); hyper-util already resolves this version.
 windows-registry = "0.6"
 windows = { version = "0.61", features = ["Win32_UI_Input_KeyboardAndMouse", "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_UI_HiDpi", "Win32_System_JobObjects", "Win32_Security", "Win32_System_Diagnostics_ToolHelp", "Win32_System_RemoteDesktop", "Win32_UI_Shell", "Win32_System_LibraryLoader"] }
@@ -92,6 +92,7 @@ windows = { version = "0.61", features = ["Win32_UI_Input_KeyboardAndMouse", "Wi
 [target.'cfg(target_os = "macos")'.dependencies]
 # The activity record's key in the login keychain, user domain (key.rs).
 apple-native-keyring-store = { version = "1.0", features = ["keychain"] }
+keyring-core = "1.1"
 # Runtime NSWindow subclassing to lift constrainFrameRect:toScreen: (window_frame.rs) and the
 # Threads window's NSWindow access (threads_window.rs), shared by the settings-window dock (window_dock.rs),
 # whose miniaturize observer needs the notification center and a block.

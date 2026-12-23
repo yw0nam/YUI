@@ -48,6 +48,12 @@ pub struct TransitionDetector {
 }
 
 impl TransitionDetector {
+    /// Clears the last window while keeping the idle state, so idle start and end stay paired.
+    pub(super) fn reset(&mut self) {
+        self.app = None;
+        self.title = None;
+    }
+
     /// Returns the records a new sample crosses (0–2, idle transition first).
     pub fn step(&mut self, sample: &Sample, ts: i64) -> Vec<ActivityEntry> {
         let mut out = Vec::new();

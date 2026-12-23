@@ -102,5 +102,5 @@ fn write_encrypted(path: &Path, key: &[u8; 32], entries: &[ActivityEntry]) -> Re
         file.write_all(format!("{line}\n").as_bytes())
             .map_err(|error| error.to_string())?;
     }
-    file.flush().map_err(|error| error.to_string())
+    file.sync_all().map_err(|error| error.to_string())
 }

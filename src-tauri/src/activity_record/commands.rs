@@ -26,17 +26,17 @@ pub fn activity_configure(
     ))
 }
 
-#[command]
+#[command(async)]
 pub fn activity_recent(store: State<'_, Arc<ActivityStore>>, minutes: u32) -> Vec<ActivityEntry> {
     store.recent(minutes, crate::os_event_watcher::epoch_ms())
 }
 
-#[command]
+#[command(async)]
 pub fn activity_similar(store: State<'_, Arc<ActivityStore>>, title: String) -> Vec<ActivityEntry> {
     store.similar(&title, crate::os_event_watcher::epoch_ms())
 }
 
-#[command]
+#[command(async)]
 pub fn activity_search(
     store: State<'_, Arc<ActivityStore>>,
     query: String,
@@ -50,7 +50,7 @@ pub fn activity_delete_since(store: State<'_, Arc<ActivityStore>>, ms: i64) -> R
     store.delete_since(ms, crate::os_event_watcher::epoch_ms())
 }
 
-#[command]
+#[command(async)]
 pub fn activity_status(store: State<'_, Arc<ActivityStore>>) -> ActivityStatus {
     store.status()
 }

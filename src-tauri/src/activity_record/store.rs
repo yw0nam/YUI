@@ -1,16 +1,17 @@
 //! The activity record store: in-memory entries, configure, reads and delete.
+use super::cipher;
 use super::day_file::{self, BASE, EXT};
 use super::generations::{self, Opened};
 use super::key::KeyStore;
 use super::record::{ActivityEntry, RecordKind, Sample};
-use crate::log_rotation::{dated_files_since, parse_dated_name, RETENTION};
+use crate::log_rotation::{dated_files_since, RETENTION};
 use serde::Serialize;
 use std::collections::HashSet;
 use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
-use time::{Date, OffsetDateTime, UtcOffset};
+use time::{Date, Duration, OffsetDateTime, UtcOffset};
 
 const SIMILAR_LIMIT: usize = 5;
 
@@ -40,10 +41,12 @@ pub(super) struct State {
     excluded: Vec<String>,
     pub(super) opened: Option<Opened>,
     pub(super) opened_new: bool,
+    last_prune: Option<Date>,
 }
 
 pub struct ActivityStore {
     state: Mutex<State>,
+    opening: Mutex<()>,
 }
 
 impl ActivityStore {
@@ -58,76 +61,95 @@ impl ActivityStore {
                 excluded: Vec::new(),
                 opened: None,
                 opened_new: false,
+                last_prune: None,
             }),
+            opening: Mutex::new(()),
         }
     }
 
-    /// Applies the switches and opens the current generation when the record is turned on.
+    fn lock_state(&self) -> std::sync::MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn lock_opening(&self) -> std::sync::MutexGuard<'_, ()> {
+        self.opening.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Applies the switches, prunes expired files and opens the current generation when turned on.
     pub fn configure(&self, config: Configure, now_ms: i64) -> ActivityStatus {
-        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
-        state.enabled = config.enabled;
-        state.paused = config.paused;
-        state.excluded = config.excluded;
-        if state.enabled && state.opened.is_none() {
-            generations::open(&mut state, now_ms);
+        {
+            let mut state = self.lock_state();
+            state.enabled = config.enabled;
+            state.paused = config.paused;
+            state.excluded = config.excluded;
         }
-        status_of(&state)
+        let _opening = self.lock_opening();
+        self.prune_locked(now_ms);
+        self.open_if_needed(now_ms);
+        self.status()
     }
 
     /// Records the transitions of one poll sample while the record is on, not paused and not excluded.
     pub fn observe(&self, sample: Sample, now_ms: i64) {
-        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
-        if !state.enabled || state.paused || is_excluded(&state.excluded, sample.app.as_deref()) {
-            return;
-        }
+        self.prune_due(now_ms);
+        let mut state = self.lock_state();
         let State {
             root,
             offset,
-            keys,
+            excluded,
             opened,
+            enabled,
+            paused,
             ..
         } = &mut *state;
         let Some(opened) = opened.as_mut() else {
             return;
         };
-        let records = opened.detector.step(&sample, now_ms);
+        let skipped = !*enabled || *paused || is_excluded(excluded, sample.app.as_deref());
+        if skipped {
+            opened.gap_start.get_or_insert(now_ms);
+            opened.detector.reset();
+            return;
+        }
+        let mut records = Vec::new();
+        if let Some(gap_start) = opened.gap_start.take() {
+            records.push(ActivityEntry {
+                ts: gap_start,
+                kind: RecordKind::Gap,
+                app: None,
+                title: None,
+            });
+        }
+        records.extend(opened.detector.step(&sample, now_ms));
         if records.is_empty() {
             return;
         }
-        let date = local_date(now_ms, *offset);
+        let offset = *offset;
         let dir = root.join(&opened.generation);
-        let path = day_file::day_path(&dir, date);
         for record in records {
             let Ok(json) = serde_json::to_vec(&record) else {
                 log::warn!("activity_encode_failed");
                 continue;
             };
-            let line = match super::cipher::encrypt_line(&opened.key, &json) {
+            let line = match cipher::encrypt_line(&opened.key, &json) {
                 Ok(line) => line,
                 Err(error) => {
                     log::warn!("activity_encrypt_failed error={error}");
                     continue;
                 }
             };
+            let path = day_file::day_path(&dir, local_date(record.ts, offset));
             if let Err(error) = day_file::append_line(&path, &line) {
                 log::warn!("activity_write_failed error={error}");
                 continue;
             }
             opened.entries.push(record);
         }
-        if opened.last_date != Some(date) {
-            opened.last_date = Some(date);
-            let cutoff = date - RETENTION;
-            generations::prune_day_files(&dir, cutoff);
-            if let Some(keys) = keys.as_deref() {
-                generations::sweep_other_generations(root, &opened.generation, cutoff, keys);
-            }
-        }
     }
 
     /// Entries of the current generation at or after `now_ms - minutes`, excluding excluded apps.
     pub fn recent(&self, minutes: u32, now_ms: i64) -> Vec<ActivityEntry> {
-        let state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let state = self.lock_state();
         let State {
             opened, excluded, ..
         } = &*state;
@@ -145,7 +167,7 @@ impl ActivityStore {
 
     /// Up to five entries of earlier days similar to the given title, exact title matches first.
     pub fn similar(&self, title: &str, now_ms: i64) -> Vec<ActivityEntry> {
-        let state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let state = self.lock_state();
         let State {
             opened,
             excluded,
@@ -156,38 +178,44 @@ impl ActivityStore {
             return Vec::new();
         };
         let today = local_date(now_ms, *offset);
-        let query_words = words(title);
+        let query = normalized_title(title);
+        let query_words = words(&query);
         let can_share = query_words.len() >= 3;
         let mut exact = Vec::new();
         let mut shared = Vec::new();
         for entry in &opened.entries {
-            if entry.kind != RecordKind::AppChange
-                || is_excluded(excluded, entry.app.as_deref())
-                || local_date(entry.ts, *offset) >= today
-            {
+            if entry.kind != RecordKind::AppChange || is_excluded(excluded, entry.app.as_deref()) {
+                continue;
+            }
+            let day = local_date(entry.ts, *offset);
+            if day >= today {
                 continue;
             }
             let Some(entry_title) = entry.title.as_deref() else {
                 continue;
             };
-            if entry_title == title {
-                exact.push(entry.clone());
+            let normalized = normalized_title(entry_title);
+            if normalized == query {
+                exact.push((day, normalized, entry.clone()));
             } else if can_share {
-                let entry_words = words(entry_title);
+                let entry_words = words(&normalized);
                 let common = query_words
                     .iter()
                     .filter(|word| entry_words.contains(*word))
                     .count();
                 if common * 2 >= query_words.len() {
-                    shared.push(entry.clone());
+                    shared.push((day, normalized, entry.clone()));
                 }
             }
         }
-        exact.sort_by(|a, b| b.ts.cmp(&a.ts));
-        shared.sort_by(|a, b| b.ts.cmp(&a.ts));
+        exact.sort_by(|a, b| b.2.ts.cmp(&a.2.ts));
+        shared.sort_by(|a, b| b.2.ts.cmp(&a.2.ts));
+        let mut seen = HashSet::new();
         exact
             .into_iter()
             .chain(shared)
+            .filter(|(day, normalized, _)| seen.insert((*day, normalized.clone())))
+            .map(|(_, _, entry)| entry)
             .take(SIMILAR_LIMIT)
             .collect()
     }
@@ -198,7 +226,7 @@ impl ActivityStore {
         if needle.is_empty() || limit == 0 {
             return Vec::new();
         }
-        let state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let state = self.lock_state();
         let State {
             opened, excluded, ..
         } = &*state;
@@ -226,69 +254,143 @@ impl ActivityStore {
             .collect()
     }
 
-    /// Removes every entry at or after `ms`, rewriting the touched day files of the current generation.
-    pub fn delete_since(&self, ms: i64, now_ms: i64) -> Result<(), String> {
-        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
-        let State {
-            root,
-            offset,
-            opened,
-            ..
-        } = &mut *state;
-        let offset = *offset;
-        let start = local_date(ms, offset);
-        let end = local_date(now_ms, offset);
-        if start > end {
-            return Ok(());
-        }
-        let root_path: &Path = root;
-        if let Err(error) = fs::read_dir(root_path) {
+    /// Removes every entry at or after `ms`, rewriting each generation's touched day files with its key.
+    pub fn delete_since(&self, ms: i64, _now_ms: i64) -> Result<(), String> {
+        let _opening = self.lock_opening();
+        let (root, offset, keys, opened) = {
+            let state = self.lock_state();
+            (
+                state.root.clone(),
+                state.offset,
+                state.keys.clone(),
+                state
+                    .opened
+                    .as_ref()
+                    .map(|opened| (opened.generation.clone(), opened.key)),
+            )
+        };
+        if let Err(error) = fs::read_dir(&root) {
             if error.kind() == io::ErrorKind::NotFound {
+                self.finish_delete(ms);
                 return Ok(());
             }
             log::warn!("activity_delete_failed error={error}");
             return Err("activity delete incomplete".into());
         }
+        let start = local_date(ms, offset) - Duration::days(1);
         let mut failures = 0usize;
-        for (name, dir) in generations::list(root_path) {
-            let is_current = opened.as_ref().is_some_and(|open| open.generation == name);
-            for path in dated_files_since(&dir, BASE, EXT, start) {
-                let Some(date) = path
-                    .file_name()
-                    .and_then(|file_name| file_name.to_str())
-                    .and_then(|file_name| parse_dated_name(file_name, BASE, EXT))
-                else {
-                    continue;
-                };
-                if date > end {
-                    break;
-                }
-                if is_current {
-                    let current = opened.as_mut().expect("current generation is open");
-                    match day_file::rewrite_day(&path, &current.key, ms) {
-                        Ok(()) => current.entries.retain(|entry| {
-                            !(entry.ts >= ms && local_date(entry.ts, offset) == date)
-                        }),
+        for (name, dir) in generations::list(&root) {
+            let files = dated_files_since(&dir, BASE, EXT, start);
+            if files.is_empty() {
+                continue;
+            }
+            let key = match &opened {
+                Some((generation, key)) if generation == &name => Some(*key),
+                _ => match &keys {
+                    Some(keys) => match keys.load(&name) {
+                        Ok(key) => key,
                         Err(error) => {
-                            log::warn!("activity_delete_file_failed error={error}");
-                            failures += 1;
+                            log::warn!("activity_key_read_failed generation={name} error={error}");
+                            None
                         }
-                    }
-                } else if let Err(error) = fs::remove_file(&path) {
+                    },
+                    None => None,
+                },
+            };
+            for path in files {
+                let result = match &key {
+                    Some(key) => day_file::rewrite_day(&path, key, ms),
+                    None => fs::remove_file(&path).map_err(|error| error.to_string()),
+                };
+                if let Err(error) = result {
                     log::warn!("activity_delete_file_failed error={error}");
                     failures += 1;
                 }
             }
         }
+        self.finish_delete(ms);
         if failures > 0 {
             return Err("activity delete incomplete".into());
         }
         Ok(())
     }
 
+    fn finish_delete(&self, ms: i64) {
+        let mut state = self.lock_state();
+        if let Some(opened) = state.opened.as_mut() {
+            opened.entries.retain(|entry| entry.ts < ms);
+            opened.detector.reset();
+        }
+    }
+
+    fn prune_due(&self, now_ms: i64) {
+        let due = {
+            let state = self.lock_state();
+            let today = local_date(now_ms, state.offset);
+            state.last_prune != Some(today)
+        };
+        if !due {
+            return;
+        }
+        let Ok(_opening) = self.opening.try_lock() else {
+            return;
+        };
+        self.prune_locked(now_ms);
+    }
+
+    fn prune_locked(&self, now_ms: i64) {
+        let (root, offset, keys, keep) = {
+            let state = self.lock_state();
+            let keep = state
+                .opened
+                .as_ref()
+                .filter(|_| state.enabled)
+                .map(|opened| opened.generation.clone());
+            (state.root.clone(), state.offset, state.keys.clone(), keep)
+        };
+        let cutoff = local_date(now_ms, offset) - RETENTION;
+        let removed = generations::prune(&root, cutoff, keys.as_deref(), keep.as_deref());
+        let mut state = self.lock_state();
+        if state
+            .opened
+            .as_ref()
+            .is_some_and(|opened| removed.contains(&opened.generation))
+        {
+            state.opened = None;
+        }
+        if let Some(opened) = state.opened.as_mut() {
+            opened
+                .entries
+                .retain(|entry| local_date(entry.ts, offset) >= cutoff);
+        }
+        state.last_prune = Some(local_date(now_ms, offset));
+    }
+
+    fn open_if_needed(&self, now_ms: i64) {
+        let (root, offset, keys) = {
+            let state = self.lock_state();
+            if !state.enabled || state.opened.is_some() {
+                return;
+            }
+            (state.root.clone(), state.offset, state.keys.clone())
+        };
+        let Some(keys) = keys else {
+            return;
+        };
+        let outcome = generations::open(&root, offset, keys, now_ms);
+        let mut state = self.lock_state();
+        if state.opened.is_none() {
+            if let Some(outcome) = outcome {
+                state.opened = Some(outcome.opened);
+                if outcome.opened_new {
+                    state.opened_new = true;
+                }
+            }
+        }
+    }
+
     pub fn status(&self) -> ActivityStatus {
-        let state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
-        status_of(&state)
+        status_of(&self.lock_state())
     }
 }
 
@@ -325,7 +427,32 @@ pub(super) fn local_date(ms: i64, offset: UtcOffset) -> Date {
 }
 
 fn words(title: &str) -> HashSet<String> {
-    title.split_whitespace().map(str::to_lowercase).collect()
+    title
+        .split_whitespace()
+        .filter(|word| word.chars().any(char::is_alphanumeric))
+        .map(str::to_lowercase)
+        .collect()
+}
+
+fn normalized_title(title: &str) -> String {
+    strip_unread_prefix(title.trim()).trim().to_lowercase()
+}
+
+fn strip_unread_prefix(title: &str) -> &str {
+    let Some(rest) = title.strip_prefix('(') else {
+        return title;
+    };
+    let Some(close) = rest.find(')') else {
+        return title;
+    };
+    let count = &rest[..close];
+    if count.is_empty() || !count.chars().all(|c| c.is_ascii_digit()) {
+        return title;
+    }
+    match rest[close + 1..].strip_prefix(' ') {
+        Some(rest) => rest.trim_start(),
+        None => title,
+    }
 }
 
 fn is_excluded(excluded: &[String], app: Option<&str>) -> bool {

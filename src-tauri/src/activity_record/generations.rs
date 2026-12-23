@@ -1,12 +1,13 @@
-//! Activity record generations: their ids, folders, creation, opening and sweep.
+//! Activity record generations: their ids, folders, creation, opening and pruning.
 use super::day_file::{self, BASE, EXT};
 use super::key::{self, KeyStore};
 use super::record::{ActivityEntry, TransitionDetector};
-use super::store::{local_date, State};
+use super::store::local_date;
 use crate::log_rotation::{dated_files_since, prune_older_than, RETENTION};
 use std::fs;
 use std::path::{Path, PathBuf};
-use time::Date;
+use std::sync::Arc;
+use time::{Date, UtcOffset};
 
 const GENERATION_PREFIX: &str = "gen-";
 
@@ -15,31 +16,24 @@ pub(super) struct Opened {
     pub(super) key: [u8; 32],
     pub(super) detector: TransitionDetector,
     pub(super) entries: Vec<ActivityEntry>,
-    pub(super) last_date: Option<Date>,
+    pub(super) gap_start: Option<i64>,
+}
+
+pub(super) struct OpenedOutcome {
+    pub(super) opened: Opened,
+    pub(super) opened_new: bool,
 }
 
 /// Opens the current generation's key, or creates a new generation when the key cannot be read.
-pub(super) fn open(state: &mut State, now_ms: i64) {
-    let State {
-        root,
-        offset,
-        keys,
-        opened,
-        opened_new,
-        ..
-    } = state;
-    let Some(keys) = keys.clone() else {
-        return;
-    };
-    if opened.is_some() {
-        return;
-    }
-    let today = local_date(now_ms, *offset);
-    let cutoff = today - RETENTION;
-    let root_path: &Path = root;
-    let (generation, key, entries) = match current_generation(root_path) {
+pub(super) fn open(
+    root: &Path,
+    offset: UtcOffset,
+    keys: Arc<dyn KeyStore>,
+    now_ms: i64,
+) -> Option<OpenedOutcome> {
+    let cutoff = local_date(now_ms, offset) - RETENTION;
+    let (generation, key, entries, opened_new) = match current_generation(root) {
         Some((generation, dir)) => {
-            prune_older_than(&dir, BASE, EXT, cutoff);
             let readable = match keys.load(&generation) {
                 Ok(Some(key)) => Some(key),
                 Ok(None) => {
@@ -54,35 +48,29 @@ pub(super) fn open(state: &mut State, now_ms: i64) {
             match readable {
                 Some(key) => {
                     let entries = day_file::load_generation(&dir, &key, cutoff);
-                    (generation, key, entries)
+                    (generation, key, entries, false)
                 }
                 None => {
-                    let Some((generation, key)) =
-                        create_generation(root_path, keys.as_ref(), now_ms)
-                    else {
-                        return;
-                    };
-                    *opened_new = true;
-                    (generation, key, Vec::new())
+                    let (generation, key) = create_generation(root, keys.as_ref(), now_ms)?;
+                    (generation, key, Vec::new(), true)
                 }
             }
         }
         None => {
-            let Some((generation, key)) = create_generation(root_path, keys.as_ref(), now_ms)
-            else {
-                return;
-            };
-            (generation, key, Vec::new())
+            let (generation, key) = create_generation(root, keys.as_ref(), now_ms)?;
+            (generation, key, Vec::new(), false)
         }
     };
-    sweep_other_generations(root_path, &generation, cutoff, keys.as_ref());
-    *opened = Some(Opened {
-        generation,
-        key,
-        detector: TransitionDetector::default(),
-        entries,
-        last_date: Some(today),
-    });
+    Some(OpenedOutcome {
+        opened: Opened {
+            generation,
+            key,
+            detector: TransitionDetector::default(),
+            entries,
+            gap_start: None,
+        },
+        opened_new,
+    })
 }
 
 fn create_generation(root: &Path, keys: &dyn KeyStore, now_ms: i64) -> Option<(String, [u8; 32])> {
@@ -156,30 +144,51 @@ pub(super) fn generation_ms(name: &str) -> Option<i64> {
         .filter(|ms| *ms >= 0)
 }
 
-pub(super) fn prune_day_files(dir: &Path, cutoff: Date) {
-    prune_older_than(dir, BASE, EXT, cutoff);
-}
-
-pub(super) fn sweep_other_generations(
+/// Prunes old day files and temporary files of every generation, removing emptied ones with their credential.
+pub(super) fn prune(
     root: &Path,
-    current: &str,
     cutoff: Date,
-    keys: &dyn KeyStore,
-) {
+    keys: Option<&dyn KeyStore>,
+    keep: Option<&str>,
+) -> Vec<String> {
+    let mut removed = Vec::new();
     for (name, dir) in list(root) {
-        if name == current {
-            continue;
-        }
-        prune_day_files(&dir, cutoff);
-        if has_day_file(&dir) {
+        prune_older_than(&dir, BASE, EXT, cutoff);
+        remove_tmp_files(&dir);
+        if Some(name.as_str()) == keep || has_day_file(&dir) {
             continue;
         }
         if let Err(error) = fs::remove_dir_all(&dir) {
             log::warn!("activity_generation_remove_failed error={error}");
             continue;
         }
-        if let Err(error) = keys.delete(&name) {
-            log::warn!("activity_key_delete_failed error={error}");
+        removed.push(name.clone());
+        if let Some(keys) = keys {
+            if let Err(error) = keys.delete(&name) {
+                log::warn!("activity_key_delete_failed error={error}");
+            }
+        }
+    }
+    removed
+}
+
+fn remove_tmp_files(dir: &Path) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let is_tmp = entry
+            .file_name()
+            .to_str()
+            .is_some_and(|name| name.ends_with(".enc.tmp"));
+        let is_file = entry
+            .file_type()
+            .map(|kind| kind.is_file())
+            .unwrap_or(false);
+        if is_tmp && is_file {
+            if let Err(error) = fs::remove_file(entry.path()) {
+                log::warn!("activity_tmp_remove_failed error={error}");
+            }
         }
     }
 }
