@@ -1455,7 +1455,7 @@ const ja: Record<string, string> = {
   "local_access.ask.scope_write":
     "このセッション中、このフォルダとサブフォルダのファイルを読み取り・編集します",
   "local_access.ask.risk_exec":
-    "このコマンドはあなたのアカウント権限で実行されます。このフォルダ外のファイルを変更したり、ネットワークを使ったりできます。",
+    "このコマンドはあなたのアカウント権限で実行されます。このフォルダ外のファイルを変更・削除したり、ネットワークを使ったりできます。",
   "local_access.ask.run_once": "今回だけ実行",
   "local_access.ask.allow_session": "このセッション中、このフォルダでこのコマンドを許可",
   "local_access.ask.allow_session_note":

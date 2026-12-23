@@ -1,7 +1,6 @@
 /** An Ask's card in the Ask window: single-question answer area or multi-question pager with batch Send; the session owns when it closes. */
 
 import "./ask-card.css";
-import clsx from "clsx";
 import { type Ref, useImperativeHandle, useRef, useState } from "react";
 import type { AskAnswer, QuestionAnswer } from "../../../../contract";
 import type { AskFrame } from "../../../../io/chat/websocket/websocket-frames";
@@ -186,41 +185,41 @@ export function AskCard({ frame, promptId, onAnswer, handle }: AskCardProps) {
   return (
     <section className="yui-ask-card" aria-label={t("ask.label")}>
       <div className="yui-ask-qbar">
+        <span className="yui-ask-qbar__count" aria-live="polite">
+          {t("ask.question_label", { n: `${activeQ + 1}/${questions.length}` })}
+        </span>
         <div className="yui-ask-qdots">
           {questions.map((q, i) => {
             const answered = Object.hasOwn(readyById, q.id) && readyById[q.id];
             return (
-              <button
+              <Button
                 key={q.id}
-                type="button"
-                className={clsx("yui-ask-qdot", answered && "is-answered")}
+                variant={answered ? "soft" : "outline"}
+                size="sm"
+                iconOnly
+                className="yui-ask-qdot"
                 aria-label={t("ask.question_label", { n: i + 1 })}
                 aria-current={i === activeQ ? "step" : undefined}
                 onClick={() => setQIndex(i)}
               >
                 {i + 1}
-              </button>
+              </Button>
             );
           })}
         </div>
-        <div className="yui-ask-qbar__nav">
-          <span className="yui-ask-qbar__count" aria-live="polite">
-            {t("ask.question_label", { n: `${activeQ + 1}/${questions.length}` })}
-          </span>
-          {(["prev", "next"] as const).map((dir) => (
-            <Button
-              key={dir}
-              variant="quiet"
-              size="sm"
-              iconOnly
-              disabled={dir === "prev" ? activeQ <= 0 : activeQ >= questions.length - 1}
-              aria-label={t(dir === "prev" ? "ask.question_prev" : "ask.question_next")}
-              onClick={() => stepQuestion(dir === "prev" ? -1 : 1)}
-            >
-              <Glyph attrs={BOLD_ICON_ATTRS} paths={ASK_ARROW_PATHS[dir]} />
-            </Button>
-          ))}
-        </div>
+        {(["prev", "next"] as const).map((dir) => (
+          <Button
+            key={dir}
+            variant="quiet"
+            size="sm"
+            iconOnly
+            disabled={dir === "prev" ? activeQ <= 0 : activeQ >= questions.length - 1}
+            aria-label={t(dir === "prev" ? "ask.question_prev" : "ask.question_next")}
+            onClick={() => stepQuestion(dir === "prev" ? -1 : 1)}
+          >
+            <Glyph attrs={BOLD_ICON_ATTRS} paths={ASK_ARROW_PATHS[dir]} />
+          </Button>
+        ))}
       </div>
 
       {questions.map((q, i) => {
@@ -253,10 +252,15 @@ export function AskCard({ frame, promptId, onAnswer, handle }: AskCardProps) {
         );
       })}
 
-      <div className="yui-ask-card__footer">
-        <span className="yui-ask-send-meta__note">
+      <div className="yui-ask-card__actions">
+        {status.stage === "failed" && (
+          <p className="yui-answer__error" role="alert">
+            {t("ask.send_failed", { error: status.error })}
+          </p>
+        )}
+        <p className="yui-ask-card__note">
           {t("ask.answered_progress", { done: answeredCount, total: questions.length })}
-        </span>
+        </p>
         <Button
           variant={anyDanger ? "danger" : "primary"}
           className="yui-answer__send"
@@ -266,12 +270,6 @@ export function AskCard({ frame, promptId, onAnswer, handle }: AskCardProps) {
           {allReady ? t("ask.send_all", { n: questions.length }) : t("ask.send")}
         </Button>
       </div>
-
-      {status.stage === "failed" && (
-        <p className="yui-answer__error" role="alert">
-          {t("ask.send_failed", { error: status.error })}
-        </p>
-      )}
     </section>
   );
 }

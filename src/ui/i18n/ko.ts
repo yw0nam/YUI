@@ -1433,7 +1433,7 @@ const ko: Record<string, string> = {
   "local_access.ask.scope_read": "이번 세션 동안 이 폴더와 하위 폴더의 파일을 읽어요",
   "local_access.ask.scope_write": "이번 세션 동안 이 폴더와 하위 폴더의 파일을 읽고 편집해요",
   "local_access.ask.risk_exec":
-    "이 명령은 내 계정 권한으로 실행돼요. 이 폴더 밖의 파일을 바꾸거나 네트워크를 쓸 수 있어요.",
+    "이 명령은 내 계정 권한으로 실행돼요. 이 폴더 밖의 파일을 바꾸거나 지울 수 있고, 네트워크를 쓸 수 있어요.",
   "local_access.ask.run_once": "한 번 실행",
   "local_access.ask.allow_session": "이번 세션 동안 이 폴더에서 이 명령 허용",
   "local_access.ask.allow_session_note":

@@ -1,48 +1,189 @@
-/* The Ask card in the Ask window. Tokens in ../../../../ui/tokens.css. */
+/* The Ask card in the Ask window, and the parts every card there shares: the fact box, the risk line and the answers. Tokens in ../../../../ui/tokens.css. */
 
-.yui-ask-card {
+.yui-ask-card,
+.yui-ask-card .yui-answer {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+}
+
+.yui-ask-card {
   color: var(--yui-text);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
 }
 
 .yui-ask-card[hidden] {
   display: none;
 }
 
-/* The answer area as a column without the pane's chrome; the Ask window's head holds its prompt. */
-.yui-ask-card .yui-answer {
+.yui-ask-card p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A card with no answers to stay at the bottom keeps their room under it. */
+.yui-ask-card:not(:has(.yui-ask-card__actions)) {
+  padding-bottom: 16px;
+}
+
+/* What the request is about, read before what it can do. */
+.yui-ask-card__fact {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 4px;
+  padding: 10px 13px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-field);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.yui-ask-card__risk {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: 500;
+}
+
+/* ── Answers: under the card's middle, and over its bottom edge while more of it sits below ── */
+.yui-ask-card__actions {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 6px 0 16px;
+  background: var(--yui-cloud-puff);
+}
+
+/* The middle fades out over the gap above the answers, under a button's focus ring. */
+.yui-ask-card__actions::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 100%;
+  height: 10px;
+  background: linear-gradient(to top, var(--yui-cloud-puff), transparent);
+  pointer-events: none;
+}
+
+/* While more of the card sits below, it fades out well before them. */
+.yui-ask-window__pages.has-more .yui-ask-card__actions::before {
+  height: 32px;
+}
+
+.yui-ask-card__actions > :is(p, div, .yui-answer__send) {
+  grid-column: 1 / -1;
+}
+
+.yui-ask-card__actions > .yui-btn:not([data-variant="link"]) {
+  min-height: 40px;
+}
+
+.yui-ask-card__actions > .yui-btn[data-variant="link"] {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+/* No link here is an answer to be drawn to: dim ink. */
+.yui-ask-card__actions .yui-btn[data-variant="link"] {
+  color: var(--yui-text-dim);
+  text-decoration-color: currentColor;
+}
+
+.yui-ask-card__actions .yui-btn[data-variant="link"]:hover:not(:disabled) {
+  color: var(--yui-text);
+}
+
+/* The quiet ways on: a note, and what lasts longer than this request. */
+.yui-ask-card__more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+
+.yui-ask-card__note {
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── The answer area as a column without the pane's chrome; the Ask window's head holds its prompt ── */
+.yui-ask-card .yui-answer {
   padding: 0;
   border-top: 0;
   background: none;
 }
 
 .yui-ask-card .yui-answer__choices {
+  gap: 7px;
+  margin: 0;
+  padding: 0;
   overflow: visible;
   color: var(--yui-text);
 }
 
 .yui-ask-card .yui-answer__choices button {
-  gap: 6px;
+  gap: 10px;
+  min-height: 42px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-group-bg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  transition:
+    background-color var(--yui-dur-fast) var(--yui-ease),
+    border-color var(--yui-dur-fast) var(--yui-ease);
 }
 
-/* The accent stays out of the card: the pick is Text on Selected. */
-.yui-ask-card .yui-answer__choices [aria-pressed="true"]:not(.is-danger) {
+.yui-ask-card .yui-answer__choices button:hover:not([aria-pressed="true"]) {
+  border-color: var(--yui-control-edge);
+}
+
+.yui-ask-card .yui-answer__choices kbd {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.8em;
+  height: 1.8em;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-soft);
   color: var(--yui-text);
 }
 
-/* The card's Send is a shorter pill. */
-.yui-ask-card .yui-answer__send {
-  min-height: 32px;
-  padding: 0 16px;
+.yui-ask-card .yui-answer__choices [aria-pressed="true"]:not(.is-danger) {
+  border-color: var(--yui-accent);
+  background: var(--yui-accent-faint);
+  color: var(--yui-text);
+}
+
+.yui-ask-card .yui-answer__choices [aria-pressed="true"]:not(.is-danger) kbd {
+  background: var(--yui-accent);
+  color: var(--yui-on-accent);
+}
+
+.yui-ask-card .yui-answer__choices .is-danger[aria-pressed="true"] {
+  border-color: var(--yui-danger);
+}
+
+.yui-ask-card .yui-answer__check {
+  margin-left: auto;
 }
 
 /* The shared answer area defines no focus ring, and the Threads window's reaches only .yui-threads. */
-.yui-ask-card :is(.yui-answer__choices button, .yui-ask-qdot):focus-visible {
+.yui-ask-card .yui-answer__choices button:focus-visible {
   outline: 2px solid var(--yui-accent);
+  outline-offset: 2px;
+}
+
+.yui-ask-card .yui-answer textarea {
+  min-height: 40px;
+  font-size: var(--yui-fs-body);
 }
 
 .yui-ask-card .yui-answer textarea:focus {
@@ -58,76 +199,41 @@
   font-size: var(--yui-fs-caption);
 }
 
-/* Multi-question stepper bar inside AskCard (neutral selection; the accent stays out of the card). */
+/* ── The question bar of an Ask with several questions ── */
 .yui-ask-qbar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding-bottom: 10px;
-  margin-bottom: 10px;
-  border-bottom: 1px solid var(--yui-edge);
+  gap: 4px;
+}
+
+.yui-ask-qbar__count {
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .yui-ask-qdots {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex: 1;
+  gap: 5px;
+  margin-left: 6px;
 }
 
 .yui-ask-qdot {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid var(--yui-edge-strong);
-  border-radius: var(--yui-radius-pill);
-  background: transparent;
-  color: var(--yui-text-mute);
-  font: inherit;
-  font-size: var(--yui-fs-sub);
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  cursor: pointer;
 }
 
-.yui-ask-qdot:hover {
-  background: var(--yui-hover);
-  color: var(--yui-text);
-}
-
-.yui-ask-qdot.is-answered {
-  border-color: var(--yui-text);
-  background: var(--yui-text);
-  color: var(--yui-panel-bg);
-}
-
+/* An answered question is filled; the shown one is ringed. */
 .yui-ask-qdot[aria-current="step"] {
-  border-color: var(--yui-text);
-  background: var(--yui-selected);
-  color: var(--yui-text);
+  border-color: var(--yui-accent);
+  color: var(--yui-accent-ink);
 }
 
-.yui-ask-qdot.is-answered[aria-current="step"] {
-  border-color: var(--yui-text);
-  background: var(--yui-text);
-  color: var(--yui-panel-bg);
-  box-shadow: inset 0 0 0 2px var(--yui-panel-bg);
-}
-
-.yui-ask-qbar__nav {
+.yui-ask-qpanel {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-}
-
-.yui-ask-qbar__count {
-  margin-right: 4px;
-  color: var(--yui-text-dim);
-  font-size: var(--yui-fs-sub);
-  font-variant-numeric: tabular-nums;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .yui-ask-qpanel[hidden] {
@@ -135,28 +241,5 @@
 }
 
 .yui-ask-qprompt {
-  margin: 0 0 8px;
-  font-size: var(--yui-fs-head);
-  font-weight: 600;
   line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
-.yui-ask-card__footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 10px;
-  margin-top: 10px;
-}
-
-.yui-ask-send-meta__note {
-  color: var(--yui-text-mute);
-  font-size: var(--yui-fs-caption);
-  font-variant-numeric: tabular-nums;
-}
-
-.yui-ask-card > .yui-answer__error {
-  margin-top: 8px;
 }

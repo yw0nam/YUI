@@ -1,61 +1,41 @@
-/** The Ask window's page: the cards waiting for the user's answer, one at a time, under a head of her face, the card's title, its time left, a pager and 나중에. */
+/** The Ask window's page: the cards waiting for the user's answer, one at a time, in a letter card whose head shows the kind, the title, her name, the time left and the pager. */
 
 import "../../../../ui/controls/check-line/check-line.css";
 import "./ask-window.css";
 import clsx from "clsx";
-import {
-  type MouseEvent,
-  type Ref,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useSyncExternalStore,
-} from "react";
+import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import type { LocalAccessRequestFrame } from "../../../../contract";
 import type {
   AskWindowAnswer,
   AskWindowFrame,
 } from "../../../../io/chat/tools/run/settings-request-frame";
-import { mountCloudFrame } from "../../../../ui/cloud/cloud-frame";
-import { Button } from "../../../../ui/controls/button/button";
-import { getLocale, subscribe as subscribeLocale, t } from "../../../../ui/i18n";
-import { RefMount } from "../../../../ui/ref-mount/ref-mount";
+import { getLocale, subscribe as subscribeLocale } from "../../../../ui/i18n";
+import { clippedEdges } from "../../../../ui/scroll-fade/scroll-fade";
 import type { AskCardHandle } from "../card/ask-card";
 import { AskCard } from "../card/ask-card";
-import { AskPrompt } from "../card/ask-prompt";
 import {
   type AlsoRunCommand,
   type LocalAccessAnswerPort,
   LocalAccessRequestCard,
   type LocalAccessRequestCardHandle,
-  localAccessRequestTitle,
 } from "../local-access-request/local-access-request-card";
-import { PluginRequestCard, pluginRequestTitle } from "../plugin-request/plugin-request-card";
-import {
-  SettingsRequestCard,
-  settingsRequestTitle,
-} from "../settings-request/settings-request-card";
-import { AskPager } from "./ask-pager";
+import { PluginRequestCard } from "../plugin-request/plugin-request-card";
+import { SettingsRequestCard } from "../settings-request/settings-request-card";
+import { AskHead } from "./ask-head";
 import { useAskHeight } from "./ask-window-height";
 import { useAskKeys } from "./ask-window-keys";
-import { type AskWindowStore, keyOf, shownIndex, waiting } from "./ask-window-store";
-import { Countdown } from "./countdown";
+import { revealAboveActions } from "./ask-window-reveal";
+import { type AskWindowStore, keyOf, shownIndex } from "./ask-window-store";
 
-/** The outline: wider puffs than the bubble's, and no tail. */
-const ASK_CLOUD = {
-  tail: false,
-  spacing: 46,
-  lift: 1.12,
-  corner: 60,
-  jitter: 0.3,
-  seed: 11,
-} as const;
+/** How far an arrow key scrolls a card taller than the window. */
+const SCROLL_STEP_PX = 56;
 
 export interface AskWindowProps {
   store: AskWindowStore;
   /** The facade's mount, whose padding the page's height counts. */
   mount: HTMLElement;
-  /** Her face, at the head's left. */
+  /** Her face, before her name in the head. */
   face?: HTMLElement;
   /** Sends an answer; the first handler's result says whether it went out. */
   onAnswer(answer: AskWindowAnswer): boolean;
@@ -95,51 +75,6 @@ function otherWaitingExecs(
   return list;
 }
 
-/** A page's title in the head: a request's title, a 1-question Ask's prompt, or a multi-question Ask's heading. */
-function PageTitle({
-  frame,
-  id,
-  hidden,
-  titleRef,
-}: {
-  frame: AskWindowFrame;
-  id: string;
-  hidden: boolean;
-  titleRef?: Ref<HTMLDivElement>;
-}) {
-  if (frame.type === "ask") {
-    if (frame.ask.questions.length === 1) {
-      return (
-        <AskPrompt
-          prompt={frame.ask.questions[0]!.prompt}
-          expiresAt={frame.expires_at}
-          id={id}
-          hidden={hidden}
-        />
-      );
-    }
-    return (
-      <div id={id} className="yui-ask-window__title yui-settings-card__title" hidden={hidden}>
-        {frame.ask.title ?? t("ask.multi_title")}
-      </div>
-    );
-  }
-  return (
-    <div
-      ref={titleRef}
-      className="yui-ask-window__title yui-settings-card__title"
-      tabIndex={-1}
-      hidden={hidden}
-    >
-      {frame.type === "settings_request"
-        ? settingsRequestTitle(frame)
-        : frame.type === "plugin_request"
-          ? pluginRequestTitle(frame)
-          : localAccessRequestTitle(frame)}
-    </div>
-  );
-}
-
 export function AskWindow({
   store,
   mount,
@@ -154,6 +89,7 @@ export function AskWindow({
   const state = useSyncExternalStore(store.subscribe, store.current);
   useSyncExternalStore(subscribeLocale, getLocale);
   const ids = useId();
+  const titleId = (index: number) => `${ids}-prompt-${index}`;
   const { frames } = state;
   const at = shownIndex(state);
   const shown = frames[at];
@@ -167,11 +103,22 @@ export function AskWindow({
   const cards = useRef(new Map<string, AskCardHandle>());
   const localCards = useRef(new Map<string, LocalAccessRequestCardHandle>());
   const titles = useRef(new Map<string, HTMLDivElement>());
-  const height = useAskHeight({ mount, shown: !state.hidden, report: onHeight });
+  // The command cards showing their allow-all warning, which the head shows too.
+  const [warned, setWarned] = useState<ReadonlySet<string>>(new Set());
+  const shownWarned = shownKey !== undefined && warned.has(shownKey);
+  const [hasMore, setHasMore] = useState(false);
+  const measureMore = (box: HTMLElement) => setHasMore(clippedEdges(box).below);
+  const height = useAskHeight({
+    mount,
+    shown: !state.hidden,
+    report: onHeight,
+    onLayout: measureMore,
+  });
+  // Another card, or the warning, is read from its top.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a page change is what starts it at the top.
   useLayoutEffect(() => {
-    const section = height.element;
-    if (section) return mountCloudFrame(section, ASK_CLOUD).dispose;
-  }, [height]);
+    if (height.scrollBox) height.scrollBox.scrollTop = 0;
+  }, [height, shownKey, shownWarned]);
   useLayoutEffect(() => {
     if (isExecShown && shownKey) {
       titles.current.get(shownKey)?.focus({ preventScroll: true });
@@ -184,10 +131,13 @@ export function AskWindow({
     onLater();
   }
 
-  function onHeadMouseDown(event: MouseEvent<HTMLDivElement>): void {
-    if (event.button !== 0) return;
-    if ((event.target as Element).closest("button")) return;
-    startDragging();
+  function setWarning(key: string, open: boolean): void {
+    setWarned((now) => {
+      const next = new Set(now);
+      if (open) next.add(key);
+      else next.delete(key);
+      return next;
+    });
   }
 
   useAskKeys(mount.ownerDocument, {
@@ -195,6 +145,9 @@ export function AskWindow({
     card: () => (shown ? cards.current.get(keyOf(shown)) : undefined),
     onEscape: () => (shown ? (localCards.current.get(keyOf(shown))?.onEscape() ?? false) : false),
     go: store.go,
+    scroll: (step) => {
+      if (height.scrollBox) height.scrollBox.scrollTop += step * SCROLL_STEP_PX;
+    },
     later,
     dismiss: onDismiss,
   });
@@ -214,63 +167,26 @@ export function AskWindow({
       aria-label={state.name || undefined}
       data-side={state.side}
     >
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: a press drags the OS window, as her plate does */}
-      <div className="yui-ask-window__head" onMouseDown={onHeadMouseDown}>
-        {face && (
-          <RefMount
-            className="yui-ask-window__face"
-            mount={(host) => {
-              host.append(face);
-              return () => face.remove();
-            }}
-            deps={[face]}
-          />
-        )}
-        <div className="yui-ask-window__titles">
-          <div className="yui-ask-window__title-row">
-            {frames.map((frame, i) => {
-              const key = keyOf(frame);
-              return (
-                <PageTitle
-                  key={key}
-                  frame={frame}
-                  id={`${ids}-prompt-${i}`}
-                  hidden={i !== at}
-                  titleRef={(node) => {
-                    if (node) titles.current.set(key, node);
-                    else titles.current.delete(key);
-                  }}
-                />
-              );
-            })}
-            <Button
-              variant="quiet"
-              size="sm"
-              className="yui-ask-window__later"
-              hidden={!shown || !waiting(shown)}
-              onClick={later}
-            >
-              {t("ask_window.later")}
-            </Button>
-          </div>
-          <div className="yui-ask-window__time-row">
-            {frames.map((frame, i) => (
-              <span key={keyOf(frame)} className="yui-ask-window__time-slot" hidden={i !== at}>
-                <Countdown
-                  expiresAt={
-                    (frame.type === "plugin_request" || frame.type === "local_access_request") &&
-                    frame.phase
-                      ? undefined
-                      : frame.expires_at
-                  }
-                />
-              </span>
-            ))}
-            <AskPager frames={frames} at={at} onGo={store.go} />
-          </div>
-        </div>
-      </div>
-      <div ref={height.scroller} className="yui-ask-window__pages">
+      <AskHead
+        frames={frames}
+        at={at}
+        name={state.name}
+        face={face}
+        titleId={titleId}
+        titles={titles.current}
+        warned={warned}
+        onLater={later}
+        onGo={store.go}
+        startDragging={startDragging}
+      />
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: it only hears its cards' fields, which bubble */}
+      <div
+        ref={height.scroller}
+        className={clsx("yui-ask-window__pages", hasMore && "has-more")}
+        onScroll={(e) => flushSync(() => measureMore(e.currentTarget))}
+        onFocus={revealAboveActions}
+        onInput={revealAboveActions}
+      >
         {frames.map((frame, i) => {
           const key = keyOf(frame);
           return (
@@ -283,7 +199,7 @@ export function AskWindow({
                     return () => void cards.current.delete(key);
                   }}
                   frame={frame}
-                  promptId={`${ids}-prompt-${i}`}
+                  promptId={titleId(i)}
                   onAnswer={onAnswer}
                 />
               ) : frame.type === "settings_request" ? (
@@ -300,6 +216,8 @@ export function AskWindow({
                   frame={frame}
                   answer={onLocalAccessAnswer}
                   alsoRuns={otherWaitingExecs(frames, frame)}
+                  warning={warned.has(key)}
+                  onWarning={(open) => setWarning(key, open)}
                 />
               )}
             </div>
