@@ -8,5 +8,6 @@ export const iconLayers = (name: IconName): string =>
   `<g class="yui-icon__outline">${ICON_ART[name]}</g>${ICON_ART[name]}`;
 
 /** `size` is in whole px, 18 or more. */
+// concept-owner: sticker-icons
 export const iconMarkup = (name: IconName, size = 20): string =>
   `<svg class="yui-icon" data-icon="${name}" viewBox="0 0 32 32" width="${size}" height="${size}" aria-hidden="true">${iconLayers(name)}</svg>`;

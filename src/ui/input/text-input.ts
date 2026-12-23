@@ -11,6 +11,7 @@ import type { AttachedThread, DroppedItem } from "../../contract";
 import type { InputDraft } from "../../io/bridge/message/message-bridge";
 import type { InputErrorOffer } from "../../io/bridge/message/message-remote";
 import { BOLD_ICON_ATTRS, glyph, SMALL_CROSS_PATHS } from "../glyph/glyph-markup";
+import type { IconName } from "../glyph/icon/icon-art";
 import { getLocale, subscribe as subscribeLocale, t } from "../i18n";
 import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
@@ -73,7 +74,7 @@ export interface TextInputOptions {
   /** The pop-out button between the field and send. */
   pop: boolean;
   /** A first button before Attach that opens the window's list beside the input. */
-  leadingButton?: { labelKey: string; paths: string };
+  leadingButton?: { labelKey: string; icon: IconName };
   /** The composer is always visible — Escape must not close it or lose a draft. */
   keepOpen?: boolean;
   /** Prepares a picked image for attachment; defaults to the browser downscale + JPEG encode. */

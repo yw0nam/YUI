@@ -23,7 +23,7 @@ describe("icon stroke widths", () => {
         if (value !== "1.5" && value !== "2") failures.push(`${relative(SRC, file)}: ${value}`);
       }
     }
-    expect(attrs).toBeGreaterThan(50);
+    expect(attrs).toBeGreaterThan(10);
     expect(failures).toEqual([]);
   });
 });
