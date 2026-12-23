@@ -70,7 +70,7 @@ import { createActiveMood } from "../settings/mood/active-mood";
 import type { ClickThroughSettings } from "../settings/panels/click-through-settings";
 import type { DelegationChipSettingsStore } from "../settings/panels/delegation-chip-settings";
 import type { MessageWindowMode } from "../settings/panels/message-window-settings";
-import type { SettingsFocus, SettingsPage } from "../settings/panels/settings-pages";
+import type { SettingsFocus, SettingsTab } from "../settings/panels/settings-tabs";
 import {
   presetIdForWindow,
   readPresetList,
@@ -133,7 +133,7 @@ interface Phase1Handles extends TurnCorePhase1 {
   root: HTMLElement;
   stage: HTMLElement;
   /** Opens the settings window on a page, on the main character or this window's own. */
-  openSettings(page?: SettingsPage, focus?: SettingsFocus): void;
+  openSettings(page?: SettingsTab, focus?: SettingsFocus): void;
   /** The status label's failed-turn notice. */
   turnNotice: TurnNoticeStore;
   /** Subscribes to resets the preset's other windows announce. */

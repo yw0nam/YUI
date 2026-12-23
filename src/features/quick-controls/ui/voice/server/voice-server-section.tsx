@@ -28,6 +28,7 @@ import type { KeyRowCommit } from "../../sections/key-row/key-row";
 import { SectionHead } from "../../sections/section-head/section-head";
 import { hostOf } from "../../sections/server-line/host";
 import { ServerLine, type ServerLineRun } from "../../sections/server-line/server-line";
+import { openAndFocus } from "../../tabs/open-and-focus";
 import { TtsSection } from "./tts-section";
 import { VoiceStep } from "./voice-step";
 import "./voice-server-section.css";
@@ -150,8 +151,7 @@ export function VoiceServerSection({
               refusedAction={{
                 label: t("input.action_change_key"),
                 run: () => {
-                  if (hand.current) hand.current.open = true;
-                  hand.current?.querySelector<HTMLInputElement>("#yui-ttskey-input")?.focus();
+                  openAndFocus(hand.current?.querySelector("#yui-ttskey-input"));
                 },
               }}
             />
@@ -163,7 +163,7 @@ export function VoiceServerSection({
         <p className="yui-sec__note yui-voice-server__brain" hidden={turnedOn === null || !noBrain}>
           {t("start.voice_wait_brain")}{" "}
           <Button variant="link" onClick={deps.openConnection}>
-            {t("tabs.conn")}
+            {t("tabs.connection")}
           </Button>
         </p>
       </div>

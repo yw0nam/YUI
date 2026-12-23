@@ -180,7 +180,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         icon/                        # The sticker icons: the typed art, and one icon as JSX or as markup
       controls/                      # Shared React controls, with the text and icon Button; the slider, the checkbox, the number field, the segment, the select, the tabs and the tooltip build on Base UI
         tooltip/                     # The Tooltip
-        tabs/                        # The Tabs and the rail tab stylesheet
+        tabs/                        # The Tabs control and the rail tab stylesheet of the Devtools window
         slider/                      # The Slider
         number-field/                # The NumberField
         disclosure/                  # The Disclosure
@@ -294,7 +294,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
             detail/                    # The chat fields under Set it by hand, rendered with React
             chat/                      # The Chat section of the Connection page, its model list, and its model status
           delegations/                 # The delegated list's sync, which lives with the panel and not with a page
-          preset/                      # Preset header above the rail, rendered with React
+          preset/                      # Preset header above the tabs, shown with two characters or more, rendered with React
             photo-dialog/              # The photo dialog
           general/                     # The General page, rendered with React
             help/                      # The General page's help section: one Ask button per bundled guide
@@ -319,7 +319,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
             signals/                   # External signals
             workflows/                 # Workflows in the External signals fold
             cue-list/                  # The schedule and proactive cue lists
-          search/                      # Settings search
+          search/                      # Settings search over the mounted tab panels
           together/                    # The Together page, rendered with React
             chain-cap/                 # The cap on characters addressing each other
             characters/                # The page's character list
@@ -334,6 +334,13 @@ YUI/                                 # The repository: the app, the Rust shell, 
             section-head/              # One section heading row with optional right-side control and note line
             set-value/                 # Writes a store value into an unfocused input or textarea
           switches/                    # The React switch rows the settings pages share
+          tabs/                        # The six tab controllers and the shell parts they share: TabGroup, scope lines, Advanced, open-and-focus
+            talk/                      # The Talk first tab: the Proactive page
+            voice/                     # The Voice tab: the Voice and Listening pages
+            character/                 # The Character tab: the Body, Persona and Together pages
+            movement/                  # The Movement tab: the Motion page
+            connection/                # The Connection tab: the Connection, Permissions and Plugins pages
+            general/                   # The General tab: the General and History pages
           settings-stage/              # The settings window's stage on its left, its spot following the window's size
       relation-shift/                # Relation shift: its detector, its staging, and the pet window's wiring
         ambient/                     # The relation shift detector: a crossing of an Attitude, its backend turn, and the shown attitude held until its staging ends

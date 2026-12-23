@@ -10,15 +10,15 @@ import {
   type SttServerOverrides,
 } from "../../../settings/backend/stt-server-settings";
 import type { ScreenOverrides } from "../../../settings/capture/screen-settings";
-import type { SettingsPage } from "../../../settings/panels/settings-pages";
+import type { SettingsTab } from "../../../settings/panels/settings-tabs";
 import { FILL_ICON_ATTRS, PLAY_PATHS } from "../../../ui/glyph/glyph-markup";
 import type { Locale } from "../../../ui/i18n";
 
-export const DEFAULT_PAGE: SettingsPage = "persona";
+export const DEFAULT_TAB: SettingsTab = "talk";
 
-/** The page the panel opens on: Connection while chat is unconfigured. */
-export const initialPageOf = (openOnConnection: boolean): SettingsPage =>
-  openOnConnection ? "conn" : DEFAULT_PAGE;
+/** The tab the panel opens on: Connection while chat is unconfigured. */
+export const initialTabOf = (openOnConnection: boolean): SettingsTab =>
+  openOnConnection ? "connection" : DEFAULT_TAB;
 
 // Language picker display order (Japanese / English / Korean). Fixed independently of LOCALES.
 export const LANG_PICKER_ORDER: readonly Locale[] = ["ja", "en", "ko"];

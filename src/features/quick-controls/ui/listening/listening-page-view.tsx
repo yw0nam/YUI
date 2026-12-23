@@ -9,6 +9,7 @@ import type { createVadSettings } from "../../../../settings/voice/vad-settings"
 import { Icon } from "../../../../ui/glyph/icon/icon";
 import { KeyRow, type KeyRowCommit } from "../sections/key-row/key-row";
 import { StoreSwitchRow, type SwitchRowStore } from "../switches/store-switch-row";
+import { openAndFocus } from "../tabs/open-and-focus";
 import { BubbleDisplayRadio } from "./bubble-display/bubble-display-radio";
 import { ReadingsSection } from "./readings/readings-section";
 import { SilenceSlider } from "./silence/silence-slider";
@@ -35,9 +36,7 @@ export interface ListeningPageViewProps extends Omit<SttServerDeps, "sttKeySetti
 }
 
 function focusSttUrl(): void {
-  const input = document.getElementById("yui-ep-stt_base_url");
-  input?.scrollIntoView?.({ block: "center" });
-  input?.focus({ preventScroll: true });
+  openAndFocus(document.getElementById("yui-ep-stt_base_url"));
 }
 
 export function ListeningPageView({

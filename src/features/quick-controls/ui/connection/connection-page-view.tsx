@@ -6,6 +6,7 @@
 import { type Ref, type RefObject, useEffect, useLayoutEffect } from "react";
 import { Disclosure } from "../../../../ui/controls/disclosure";
 import { t } from "../../../../ui/i18n";
+import { openAndFocus } from "../tabs/open-and-focus";
 import {
   DetailSettings,
   type DetailSettingsDeps,
@@ -40,7 +41,7 @@ export function ConnectionPageView({
 }: ConnectionPageViewProps) {
   // The guided part's handle is set by now: a child's layout effect runs before its parent's.
   useLayoutEffect(() => {
-    if (hand.current && opensHand()) hand.current.open = true;
+    if (hand.current && opensHand()) openAndFocus(hand.current, { focus: false });
   }, [hand, opensHand]);
   useEffect(() => {
     const el = hand.current;

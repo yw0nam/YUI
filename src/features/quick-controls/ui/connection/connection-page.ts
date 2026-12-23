@@ -6,6 +6,7 @@
 import { createElement, createRef } from "react";
 import { flushSync } from "react-dom";
 import { createPageRevision, type PageView, pageStack } from "../page-view";
+import { openAndFocus } from "../tabs/open-and-focus";
 import { ConnectionPageView } from "./connection-page-view";
 import type { DetailSettingsDeps, DetailSettingsHandle } from "./detail/detail-settings";
 import { createHandEntry } from "./hand-entry";
@@ -46,12 +47,6 @@ export function createConnectionPage(deps: {
     enterChat: () => detailHandle.current?.entered(),
   });
 
-  // Opens the disclosure and returns the field it holds.
-  function openHand(selector: string): HTMLElement | null | undefined {
-    if (hand.current) hand.current.open = true;
-    return stack.current?.querySelector<HTMLElement>(selector);
-  }
-
   return {
     view: () =>
       pageStack(
@@ -63,7 +58,7 @@ export function createConnectionPage(deps: {
             detailHandle,
             hand,
             opensHand,
-            openHand: () => void openHand(".yui-chat-type"),
+            openHand: () => openAndFocus(hand.current, { focus: false }),
             onHandToggle: handEntry.toggled,
           }),
         { revision, ref: stack },
@@ -74,11 +69,11 @@ export function createConnectionPage(deps: {
       flushSync(() => guidedHandle.current?.entered(!!hand.current?.open));
     },
     focusKey(): void {
-      const input = openHand("#yui-chatkey-input");
-      input?.scrollIntoView?.({ block: "center" });
-      input?.focus({ preventScroll: true });
+      openAndFocus(stack.current?.querySelector("#yui-chatkey-input") ?? null);
     },
-    focusChatType: () => openHand(".yui-chat-type")?.focus(),
+    focusChatType: () => {
+      openAndFocus(stack.current?.querySelector(".yui-chat-type") ?? null);
+    },
     close(): void {
       detailHandle.current?.commit();
       detailHandle.current?.close();

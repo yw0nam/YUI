@@ -1,7 +1,7 @@
 /** Once per pet-window run, a reply whose speech failed to synthesize offers the Voice settings page when it ends. */
 
 import type { UtteranceIdentity } from "../../../contract";
-import type { SettingsPage } from "../../../settings/panels/settings-pages";
+import type { SettingsTab } from "../../../settings/panels/settings-tabs";
 import type { Surfaces } from "../../../ui/surfaces/surfaces";
 import { keepsOwnButtons } from "./keeps-own-buttons";
 
@@ -10,7 +10,7 @@ export function wireSynthFailureNotice(deps: {
   onSynthFailure: (cb: () => void) => () => void;
   onUtteranceEnd: (cb: (identity: UtteranceIdentity) => void) => () => void;
   surfaces: Pick<Surfaces, "showSpeechActions" | "hideSpeech">;
-  openSettings: (page: SettingsPage) => void;
+  openSettings: (page: SettingsTab) => void;
   /** The unified chat window is shown: the reply sits in its stream and the pet bubble is hidden. */
   isUnifiedShown: () => boolean;
   t: (key: string) => string;

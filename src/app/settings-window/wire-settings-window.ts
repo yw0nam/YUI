@@ -39,7 +39,7 @@ import {
 } from "../../io/window/openers/settings-window";
 import { createLogger } from "../../logger";
 import { createStageMood } from "../../settings/mood/stage-mood";
-import type { PageRequest } from "../../settings/panels/settings-pages";
+import type { PageRequest } from "../../settings/panels/settings-tabs";
 import { presetIdForWindow } from "../../settings/preset/active-preset";
 import { readBoundPresetId } from "../../settings/preset/bound-preset";
 import type { PresetRegistry } from "../../settings/preset/preset-registry";

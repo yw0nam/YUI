@@ -37,7 +37,7 @@ export interface MenuActions {
   stepAside(): Done;
   clickThrough(on: boolean): Done;
   listen(on: boolean): Done;
-  settings(page?: "body" | "voice"): Done;
+  settings(page?: "character" | "voice"): Done;
   body(id: string): Done;
   voice(id: string): Done;
   pace(pace: BasePace): Done;
@@ -257,7 +257,7 @@ export function createCharacterMenu(deps: {
   /** The picks that close the menu, each run once the window is hidden. */
   const closing: Partial<Record<string, () => void>> = {
     settings: () => actions.settings(),
-    "body-more": () => actions.settings("body"),
+    "body-more": () => actions.settings("character"),
     "voice-more": () => actions.settings("voice"),
     threads: () => actions.threads("threads"),
     terminal: () => actions.threads("terminal"),

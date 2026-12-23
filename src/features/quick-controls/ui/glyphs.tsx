@@ -1,6 +1,6 @@
 /** Glyphs the settings pages render as JSX. */
 
-import type { SettingsPage } from "../../../settings/panels/settings-pages";
+import type { SettingsTab } from "../../../settings/panels/settings-tabs";
 import { Glyph } from "../../../ui/glyph/glyph";
 import {
   BOLD_ICON_ATTRS,
@@ -17,19 +17,13 @@ import { COPY_PATHS, DOTS_PATHS, PHOTO_PATHS } from "./glyph-markup";
 /** The check of a done line and of a Copied pill. */
 export const DONE_GLYPH = <Glyph attrs={ICON_ATTRS} paths={CHECK_PATHS} />;
 
-/** Rail icons — the sticker family's names, keyed by page. */
-export const TAB_ICONS: Record<SettingsPage, IconName> = {
-  conn: "conn",
+/** Tab icons — the sticker family's names, keyed by tab. */
+export const TAB_ICONS: Record<SettingsTab, IconName> = {
+  talk: "talk",
   voice: "voice",
-  persona: "persona",
-  body: "char",
-  hist: "history",
-  together: "people",
-  listening: "mic",
-  perms: "shield",
-  plugins: "plugin",
-  react: "proactive",
-  motion: "move",
+  character: "char",
+  movement: "move",
+  connection: "conn",
   general: "general",
 };
 
