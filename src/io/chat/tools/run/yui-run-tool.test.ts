@@ -112,6 +112,66 @@ describe("createYuiRunTool", () => {
     expect(result.result).toEqual({ display: "recede" });
   });
 
+  it("reads and writes the speaking reasons and the quiet switch", async () => {
+    const { run } = harness();
+
+    const written = await run(
+      "return await yui.settings.write({ character: { speaks_when_quiet: true, speaking_reasons: [{ id: 'trip', label: 'A flight or hotel page is open', applies: 'A booking page is open.', skips: 'Already said.', timing: 'now', readiness: 'normal', enabled: true, until: '2099-01-01' }] } })",
+    );
+
+    expect(written.result).toEqual({
+      "character.speaks_when_quiet": "ok",
+      "character.speaking_reasons": "ok",
+    });
+    const doc = (await run("return await yui.settings.read()")).result as {
+      character: {
+        speaks_when_quiet: boolean;
+        speaking_reasons: { id: string; by?: string }[];
+      };
+    };
+    expect(doc.character.speaks_when_quiet).toBe(true);
+    expect(doc.character.speaking_reasons).toEqual([
+      {
+        id: "trip",
+        label: "A flight or hotel page is open",
+        applies: "A booking page is open.",
+        skips: "Already said.",
+        timing: "now",
+        readiness: "normal",
+        enabled: true,
+        by: "agent",
+        until: "2099-01-01",
+      },
+    ]);
+  });
+
+  it("asks to change the excluded apps and has no row for the decision model connection", async () => {
+    const { run, request } = harness();
+
+    const result = await run(
+      "return await yui.settings.write({ privacy: { noticing: { provider: 'alibaba' }, excluded_apps: ['Slack'] } }, { why: 'watch apps' })",
+    );
+
+    expect(result.result).toEqual({
+      "privacy.noticing.provider": "error: unknown privacy.noticing.provider",
+      "privacy.excluded_apps": "ok",
+    });
+    expect(request).toHaveBeenCalledWith(
+      {
+        changes: [
+          {
+            path: "privacy.excluded_apps",
+            labelKey: "excluded_apps.label",
+            from: [],
+            to: ["Slack"],
+          },
+        ],
+        why: "watch apps",
+      },
+      expect.any(AbortSignal),
+    );
+  });
+
   it("writes a direct path at once without asking", async () => {
     const { run, stores, request } = harness();
 
