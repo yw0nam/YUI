@@ -6,10 +6,8 @@ import type {
   PluginRequestFrame,
   PluginRequestPlugin,
 } from "../../../../io/chat/tools/run/plugin-request-frame";
-import { Button } from "../../../../ui/controls/button/button";
-import { Glyph } from "../../../../ui/glyph/glyph";
-import { BOLD_ICON_ATTRS, CHEVRON_PATHS } from "../../../../ui/glyph/glyph-markup";
 import { getLocale, t } from "../../../../ui/i18n";
+import { FoldToggle } from "./fold-toggle";
 
 /** Files past this many fold under one "N files" toggle. */
 const FILES_SHOWN = 3;
@@ -55,8 +53,6 @@ function fileRows(plugin: PluginRequestPlugin): { path: string; bytes?: number }
   }));
 }
 
-const CHEVRON = <Glyph attrs={BOLD_ICON_ATTRS} paths={CHEVRON_PATHS} />;
-
 function Files({ plugin }: { plugin: PluginRequestPlugin }) {
   const [open, setOpen] = useState(false);
   const rows = fileRows(plugin);
@@ -90,16 +86,11 @@ function Files({ plugin }: { plugin: PluginRequestPlugin }) {
   }
   return (
     <dd className="is-span">
-      <Button
-        variant="quiet"
-        size="sm"
-        className="yui-plugin-card__toggle"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        {CHEVRON}
-        {t("plugin_request.files_n", { n: rows.length })}
-      </Button>
+      <FoldToggle
+        label={t("plugin_request.files_n", { n: rows.length })}
+        open={open}
+        onToggle={() => setOpen(!open)}
+      />
       {list}
     </dd>
   );

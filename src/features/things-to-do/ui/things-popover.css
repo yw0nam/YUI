@@ -123,13 +123,17 @@
   align-items: center;
 }
 
-.yui-things-pop__row > svg:not(.yui-icon) {
+.yui-things-pop__row > svg:where(:not(.yui-icon)) {
   width: 15px;
   height: 15px;
   margin-top: 2px;
   flex: none;
   color: var(--yui-text-dim);
   stroke-width: 1.5;
+}
+
+.yui-things-pop__row[aria-disabled="true"] > .yui-icon {
+  filter: grayscale(1);
 }
 
 .yui-things-pop__row--compact > svg {

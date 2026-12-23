@@ -96,7 +96,6 @@ it("reads as the changes, why and every character, then Deny, Allow and Add a no
       "Allow screen requests (off → on)",
       "“To help with the screen”",
       "Applies to every character",
-      "Enter sends Deny, Shift+Enter starts a new line",
       "Deny",
       "Allow",
       "Add a note",

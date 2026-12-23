@@ -1,6 +1,6 @@
-/** The Ask window's head: the kind's icon and tint, the shown card's title and 나중에, then her face and name, the time left and the pager. A press on it drags the window. */
+/** The Ask window's head: the kind's icon and tint, the shown card's title and 나중에, then her face, the time left and the pager; an Ask, whose title does not name her, adds her name. A press on it drags the window. */
 
-import type { MouseEvent, Ref } from "react";
+import { type MouseEvent, type Ref, useLayoutEffect, useRef } from "react";
 import type { AskWindowFrame } from "../../../../io/chat/tools/run/settings-request-frame";
 import { Button } from "../../../../ui/controls/button/button";
 import { Icon } from "../../../../ui/glyph/icon/icon";
@@ -20,7 +20,7 @@ interface PageTitleProps {
   id: string;
   hidden: boolean;
   warned: boolean;
-  titleRef: Ref<HTMLDivElement>;
+  titleRef: Ref<HTMLDivElement> | undefined;
 }
 
 /** A page's title: a request's title, a 1-question Ask's prompt, or a multi-question Ask's heading. */
@@ -63,8 +63,8 @@ interface AskHeadProps {
   face?: HTMLElement;
   /** The id of the title of the page at this index. */
   titleId(index: number): string;
-  /** The request titles by page key, for the focus a command request takes. */
-  titles: Map<string, HTMLDivElement>;
+  /** The page whose title takes the focus as it becomes the shown one. */
+  focusKey: string | undefined;
   /** The keys of the command cards showing their allow-all warning. */
   warned: ReadonlySet<string>;
   onLater(): void;
@@ -78,7 +78,7 @@ export function AskHead({
   name,
   face,
   titleId,
-  titles,
+  focusKey,
   warned,
   onLater,
   onGo,
@@ -86,6 +86,11 @@ export function AskHead({
 }: AskHeadProps) {
   const shown = frames[at];
   const kind = shown && askKind(shown, warned.has(keyOf(shown)));
+
+  const title = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (focusKey) title.current?.focus({ preventScroll: true });
+  }, [focusKey]);
 
   function onMouseDown(event: MouseEvent<HTMLDivElement>): void {
     if (event.button !== 0) return;
@@ -110,10 +115,7 @@ export function AskHead({
                 id={titleId(i)}
                 hidden={i !== at}
                 warned={warned.has(key)}
-                titleRef={(node) => {
-                  if (node) titles.set(key, node);
-                  else titles.delete(key);
-                }}
+                titleRef={i === at ? title : undefined}
               />
             );
           })}
@@ -138,9 +140,11 @@ export function AskHead({
               deps={[face]}
             />
           )}
-          <span className="yui-ask-window__name" title={name}>
-            {name}
-          </span>
+          {shown?.type === "ask" && (
+            <span className="yui-ask-window__name" title={name}>
+              {name}
+            </span>
+          )}
           {frames.map((frame, i) => (
             <span key={keyOf(frame)} className="yui-ask-window__time-slot" hidden={i !== at}>
               <Countdown expiresAt={waiting(frame) ? frame.expires_at : undefined} />

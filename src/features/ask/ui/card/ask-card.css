@@ -70,7 +70,7 @@
 }
 
 /* While more of the card sits below, it fades out well before them. */
-.yui-ask-window__pages.has-more .yui-ask-card__actions::before {
+.yui-ask-window__pages.is-clipped .yui-ask-card__actions::before {
   height: 32px;
 }
 
@@ -192,32 +192,20 @@
   box-shadow: 0 0 0 1px var(--yui-accent-soft);
 }
 
-/* The Enter hint sits 6px under the field. */
-.yui-ask-card .yui-answer__hint {
-  margin-top: -4px;
-  color: var(--yui-text-mute);
-  font-size: var(--yui-fs-caption);
-}
-
 /* ── The question bar of an Ask with several questions ── */
 .yui-ask-qbar {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 
-.yui-ask-qbar__count {
-  color: var(--yui-text-dim);
-  font-size: var(--yui-fs-sub);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.yui-ask-qdots {
-  display: flex;
-  flex: 1;
-  gap: 5px;
-  margin-left: 6px;
+/* Says a question change that only the bar shows. */
+.yui-ask-qbar__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .yui-ask-qdot {

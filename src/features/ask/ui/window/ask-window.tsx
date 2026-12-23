@@ -102,29 +102,22 @@ export function AskWindow({
     shown.phase === undefined;
   const cards = useRef(new Map<string, AskCardHandle>());
   const localCards = useRef(new Map<string, LocalAccessRequestCardHandle>());
-  const titles = useRef(new Map<string, HTMLDivElement>());
   // The command cards showing their allow-all warning, which the head shows too.
   const [warned, setWarned] = useState<ReadonlySet<string>>(new Set());
   const shownWarned = shownKey !== undefined && warned.has(shownKey);
-  const [hasMore, setHasMore] = useState(false);
-  const measureMore = (box: HTMLElement) => setHasMore(clippedEdges(box).below);
+  const [clipped, setClipped] = useState(false);
+  const measureClip = (box: HTMLElement) => setClipped(clippedEdges(box).below);
   const height = useAskHeight({
     mount,
     shown: !state.hidden,
     report: onHeight,
-    onLayout: measureMore,
+    onLayout: measureClip,
   });
   // Another card, or the warning, is read from its top.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a page change is what starts it at the top.
   useLayoutEffect(() => {
     if (height.scrollBox) height.scrollBox.scrollTop = 0;
   }, [height, shownKey, shownWarned]);
-  useLayoutEffect(() => {
-    if (isExecShown && shownKey) {
-      titles.current.get(shownKey)?.focus({ preventScroll: true });
-    }
-  }, [isExecShown, shownKey]);
-
   function later(): void {
     // The window hides at once, so the page drops to its entrance's start without a transition.
     store.drop();
@@ -173,7 +166,7 @@ export function AskWindow({
         name={state.name}
         face={face}
         titleId={titleId}
-        titles={titles.current}
+        focusKey={isExecShown ? shownKey : undefined}
         warned={warned}
         onLater={later}
         onGo={store.go}
@@ -182,8 +175,8 @@ export function AskWindow({
       {/* biome-ignore lint/a11y/noStaticElementInteractions: it only hears its cards' fields, which bubble */}
       <div
         ref={height.scroller}
-        className={clsx("yui-ask-window__pages", hasMore && "has-more")}
-        onScroll={(e) => flushSync(() => measureMore(e.currentTarget))}
+        className={clsx("yui-ask-window__pages", clipped && "is-clipped")}
+        onScroll={(e) => flushSync(() => measureClip(e.currentTarget))}
         onFocus={revealAboveActions}
         onInput={revealAboveActions}
       >

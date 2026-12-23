@@ -28,11 +28,6 @@
   overflow-wrap: break-word;
 }
 
-/* Keeps the Deny-only note hint visible whenever the note field is open. */
-[data-kind="exec"] .yui-settings-card__note:not([hidden]) .yui-settings-card__hint {
-  display: block;
-}
-
 /* Allowing for the session: a text button over its scope line. */
 .yui-local-card__session {
   text-align: center;

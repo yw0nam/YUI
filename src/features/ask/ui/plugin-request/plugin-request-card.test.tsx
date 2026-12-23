@@ -114,3 +114,16 @@ it("draws the warn and key icons on the risk line and a key label", () => {
     w.mount.querySelector(`${selector} [data-icon]`)?.getAttribute("data-icon") ?? null;
   expect([icon(".yui-ask-card__risk"), icon(".yui-plugin-card__key")]).toEqual(["warn", "key"]);
 });
+
+it("shows a failure's first line, and the rest on a click", () => {
+  const w = buildAskWindow([
+    { ...frame, phase: "failed", expires_at: undefined, reason: "spawn npx ENOENT\n  at onexit" },
+  ]);
+  const text = () => w.card()?.textContent;
+  const closed = text();
+  w.click(w.button("Show details"));
+  expect([closed, text()]).toEqual([
+    "Couldn't start the pluginspawn npx ENOENTShow detailsCopy errorClose",
+    "Couldn't start the pluginspawn npx ENOENTShow details  at onexitCopy errorClose",
+  ]);
+});

@@ -1434,7 +1434,7 @@
   outline: none;
   box-shadow: 0 0 0 2px var(--yui-accent);
 }
-.yui-input__btn svg:not(.yui-icon) {
+.yui-input__btn svg:where(:not(.yui-icon)) {
   display: block;
   width: 1.05rem;
   height: 1.05rem;

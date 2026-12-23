@@ -17,6 +17,7 @@ import { CHECK_PATHS, GLYPH_ATTRS } from "../../../../ui/glyph/glyph-markup";
 import { Icon } from "../../../../ui/glyph/icon/icon";
 import { t } from "../../../../ui/i18n";
 import { RiskLine } from "../card/risk-line";
+import { FoldToggle } from "./fold-toggle";
 import { PluginFacts } from "./plugin-facts";
 
 /** The request's title for the Ask window's head. */
@@ -66,15 +67,25 @@ function PhaseLine({ frame }: { frame: PluginRequestFrame }) {
   );
 }
 
-/** The failure's headline over the host's raw reason, with links that copy it and that close the card. */
+/** The failure's headline over the first line of the host's raw reason, the rest behind a fold, and links that copy it all and that close the card. */
 function Failure({ frame, onDismiss }: { frame: PluginRequestFrame; onDismiss(id: string): void }) {
   const [copy, setCopy] = useState("ask_window.copy_error");
+  const [open, setOpen] = useState(false);
+  const [first, ...rest] = (frame.reason ?? "").trim().split("\n");
   return (
     <div className="yui-plugin-card__failure">
       <p className="yui-plugin-card__failed-title">{t("plugin_request.failed_title")}</p>
       <pre className="yui-plugin-card__failed" role="alert">
-        {frame.reason ?? ""}
+        {first}
       </pre>
+      {rest.length > 0 && (
+        <FoldToggle
+          label={t("plugin_request.failed_more")}
+          open={open}
+          onToggle={() => setOpen(!open)}
+        />
+      )}
+      {open && <pre className="yui-plugin-card__failed">{rest.join("\n")}</pre>}
       <div className="yui-plugin-card__links">
         <Button
           variant="link"
