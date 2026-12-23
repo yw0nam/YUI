@@ -121,3 +121,10 @@ it("empties the key field when its card leaves", () => {
   w.set([ASK]);
   expect([field.isConnected, field.value]).toEqual([false, ""]);
 });
+
+it("draws the term and key icons on the risk line and a key label", () => {
+  const w = withKey();
+  const icon = (selector: string) =>
+    w.mount.querySelector(`${selector} [data-icon]`)?.getAttribute("data-icon") ?? null;
+  expect([icon(".yui-plugin-card__risk"), icon(".yui-plugin-card__key")]).toEqual(["term", "key"]);
+});
