@@ -164,6 +164,25 @@ describe("renderClientContext — screenshot line", () => {
     expect(text).not.toContain("screenshot source:");
   });
 
+  it("renders a stored window screenshot whose title was dropped", () => {
+    const cc = baseContext({ kind: "user" });
+    cc.screenshot = {
+      enabled: true,
+      source: { kind: "window", app: "Cursor" } as never,
+    };
+    expect(() => renderClientContext(cc, NOW)).not.toThrow();
+    expect(renderClientContext(cc, NOW)).toContain("screenshot source: window Cursor");
+  });
+
+  it("renders a stored browser tab screenshot whose title was dropped", () => {
+    const cc = baseContext({ kind: "user" });
+    cc.screenshot = {
+      enabled: true,
+      source: { kind: "browser_tab", browser: "Chrome", tab_title: "", url: undefined },
+    };
+    expect(renderClientContext(cc, NOW)).toMatch(/screenshot source: browser_tab Chrome$/m);
+  });
+
   it("absent entirely -> line omitted", () => {
     const text = renderClientContext(baseContext({ kind: "user" }), NOW);
     expect(text).not.toContain("screenshot source:");
@@ -2567,6 +2586,18 @@ describe("renderClientContext — trigger and waited phrase fixtures", () => {
       event_name: "proactive.ui_control_changed",
       ts: FIXTURE_AT,
       payload: { control: "voice_muted", value: "muted" },
+    },
+    noticed: {
+      source: "noticing",
+      event_name: "proactive.noticed",
+      ts: FIXTURE_AT,
+      payload: {
+        reason: "stuck",
+        label: "Stuck",
+        applies: "The same error comes back.",
+        moment: "settle",
+        window: { app: "Safari", title: "Error 500" },
+      },
     },
   } satisfies Record<Tier2TriggerFamily, BusEnvelope>;
 

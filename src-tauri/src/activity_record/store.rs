@@ -221,19 +221,26 @@ impl ActivityStore {
     }
 
     /// Window entries whose app or title contains `query`, newest first, at most `limit`.
-    pub fn search(&self, query: &str, limit: usize) -> Vec<ActivityEntry> {
+    pub fn search(&self, query: &str, limit: usize) -> Result<Vec<ActivityEntry>, String> {
         let needle = query.trim().to_lowercase();
         if needle.is_empty() || limit == 0 {
-            return Vec::new();
+            return Ok(Vec::new());
         }
         let state = self.lock_state();
         let State {
-            opened, excluded, ..
+            opened,
+            excluded,
+            enabled,
+            ..
         } = &*state;
         let Some(opened) = opened else {
-            return Vec::new();
+            return if *enabled {
+                Err("activity record is not open".into())
+            } else {
+                Ok(Vec::new())
+            };
         };
-        opened
+        Ok(opened
             .entries
             .iter()
             .rev()
@@ -251,7 +258,7 @@ impl ActivityStore {
             })
             .take(limit)
             .cloned()
-            .collect()
+            .collect())
     }
 
     /// Removes every entry at or after `ms`, rewriting each generation's touched day files with its key.
@@ -1058,7 +1065,7 @@ mod tests {
         let day14 = day + 14 * 86_400_000;
         store.configure(on_config(&[]), day14);
         assert_eq!(
-            titles(store.search("Old Window", 5)),
+            titles(store.search("Old Window", 5).unwrap()),
             vec!["Old Window"],
             "an entry 14 days old stays in memory"
         );
@@ -1070,7 +1077,7 @@ mod tests {
         let day15 = day + 15 * 86_400_000;
         store.configure(Configure::default(), day15);
         assert!(
-            store.search("Old Window", 5).is_empty(),
+            store.search("Old Window", 5).unwrap().is_empty(),
             "an entry past 14 days leaves memory"
         );
         assert!(
@@ -1134,14 +1141,17 @@ mod tests {
         let day15 = day + 15 * 86_400_000;
         store.observe(sample("Xcode", "New Window"), day15);
         assert!(
-            store.search("Old Window", 5).is_empty(),
+            store.search("Old Window", 5).unwrap().is_empty(),
             "old entries leave memory on the day roll"
         );
         assert!(
             !files(&dir).iter().any(|name| name.contains("2026-12-01")),
             "old day files leave disk on the day roll"
         );
-        assert_eq!(titles(store.search("New Window", 5)), vec!["New Window"]);
+        assert_eq!(
+            titles(store.search("New Window", 5).unwrap()),
+            vec!["New Window"]
+        );
     }
 
     #[test]
@@ -1158,7 +1168,7 @@ mod tests {
         store.delete_since(now - 3_600_000).unwrap();
         let reopened = opened(&dir, keys.clone(), now);
         assert_eq!(
-            titles(reopened.search("Morning", 5)),
+            titles(reopened.search("Morning", 5).unwrap()),
             vec!["Morning"],
             "only the asked span goes while the record is off"
         );
@@ -1172,19 +1182,22 @@ mod tests {
         let store = opened(&dir, keys.clone(), now - 2 * 3_600_000);
         store.observe(sample("Safari", "Regular"), now - 2 * 3_600_000);
         store.observe(sample("Safari", "Future"), now + 86_400_000);
-        assert_eq!(titles(store.search("Future", 5)), vec!["Future"]);
+        assert_eq!(titles(store.search("Future", 5).unwrap()), vec!["Future"]);
         store.delete_since(now - 3_600_000).unwrap();
         assert!(
-            store.search("Future", 5).is_empty(),
+            store.search("Future", 5).unwrap().is_empty(),
             "entries after the span leave memory"
         );
-        assert_eq!(titles(store.search("Regular", 5)), vec!["Regular"]);
+        assert_eq!(titles(store.search("Regular", 5).unwrap()), vec!["Regular"]);
         let reopened = opened(&dir, keys.clone(), now + 86_400_000);
         assert!(
-            reopened.search("Future", 5).is_empty(),
+            reopened.search("Future", 5).unwrap().is_empty(),
             "a later day file is rewritten too"
         );
-        assert_eq!(titles(reopened.search("Regular", 5)), vec!["Regular"]);
+        assert_eq!(
+            titles(reopened.search("Regular", 5).unwrap()),
+            vec!["Regular"]
+        );
     }
 
     #[cfg(unix)]
@@ -1209,7 +1222,7 @@ mod tests {
             result.is_err(),
             "a file that fails makes delete answer an error"
         );
-        assert_eq!(titles(store.search("First", 5)), vec!["First"]);
+        assert_eq!(titles(store.search("First", 5).unwrap()), vec!["First"]);
     }
 
     #[test]
@@ -1414,7 +1427,7 @@ mod tests {
         store.observe(sample("Hidden", "Alpha hidden"), now + 2000);
         store.configure(on_config(&["Hidden"]), now + 2500);
         store.observe(sample("Safari", "Alpha third"), now + 3000);
-        let all = store.search("alpha", 10);
+        let all = store.search("alpha", 10).unwrap();
         assert_eq!(
             titles(all.clone()),
             vec!["Alpha third", "Alpha second", "Alpha first"],
@@ -1422,7 +1435,7 @@ mod tests {
         );
         assert!(all.iter().all(|entry| entry.kind == RecordKind::AppChange));
         assert_eq!(
-            titles(store.search("alpha", 2)),
+            titles(store.search("alpha", 2).unwrap()),
             vec!["Alpha third", "Alpha second"],
             "the limit caps the rows"
         );
@@ -1441,6 +1454,30 @@ mod tests {
         assert!(
             generation_dirs(&dir).is_empty(),
             "a failed save leaves no generation folder"
+        );
+    }
+
+    #[test]
+    fn search_errors_while_the_record_is_on_but_not_open() {
+        let now = at(2026, 12, 23, 10, 0);
+        let no_keys_dir = scratch("search_no_keys");
+        let no_keys = ActivityStore::new(no_keys_dir, UtcOffset::UTC, None);
+        assert!(!no_keys.configure(on_config(&[]), now).on);
+        assert_eq!(
+            no_keys.search("Page", 5),
+            Err("activity record is not open".into())
+        );
+        assert!(no_keys.recent(60, now).is_empty());
+        assert!(no_keys.similar("Page", now).is_empty());
+
+        let denied_dir = scratch("search_key_save_denied");
+        let keys = Arc::new(MemoryKeys::default());
+        keys.deny_save.store(true, Ordering::SeqCst);
+        let denied = ActivityStore::new(denied_dir, UtcOffset::UTC, Some(keys));
+        assert!(!denied.configure(on_config(&[]), now).on);
+        assert_eq!(
+            denied.search("Page", 5),
+            Err("activity record is not open".into())
         );
     }
 

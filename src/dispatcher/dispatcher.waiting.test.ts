@@ -343,6 +343,19 @@ describe("dispatcher — waiting list", () => {
     });
   });
 
+  it("holds the lone batched catch-up edge while batchAlone is false and keeps the groups buffered", async () => {
+    make(permissiveGuardrailsConfig(), { batchAlone: () => false });
+    await vi.advanceTimersByTimeAsync(20);
+    buffered = [group];
+    dndOn = true;
+    await vi.advanceTimersByTimeAsync(20);
+    dndOn = false;
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(backendCaller.call).not.toHaveBeenCalled();
+    expect(buffered).toEqual([group]);
+  });
+
   it("sends the buffered batched groups only through the release at playback end", async () => {
     make();
     bus.push(userEnv("hi"));

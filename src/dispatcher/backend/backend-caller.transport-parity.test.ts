@@ -161,4 +161,38 @@ describe("backend_caller — one turn input across the chat transports", () => {
 
     expect(appended).toEqual([]);
   });
+
+  it("sends the noticed trigger headline the same on both transports", async () => {
+    const env: BusEnvelope = {
+      seq_id: 9,
+      source: "noticing",
+      event_name: "proactive.noticed",
+      ts: NOW,
+      payload: {
+        reason: "stuck",
+        label: "Stuck",
+        applies: "The same error comes back.",
+        moment: "settle",
+        window: { app: "Safari", title: "Error 500" },
+        earlier: { app: "Safari", title: "Error 500", day: "2026-12-20" },
+      },
+    };
+
+    const { chat, webSocket } = await runAll(env);
+
+    const framed = webSocket.client_context;
+    expect(framed).toBe(
+      [
+        "<observation>",
+        "time: 2024-05-29T16:26:40+00:00 (UTC)",
+        'trigger: noticed; Stuck: The same error comes back.; now: Safari — "Error 500"; earlier: Safari — "Error 500" (2026-12-20)',
+        "</observation>",
+      ].join("\n"),
+    );
+    expect(chat).toEqual([
+      { role: "user", content: "earlier question" },
+      { role: "user", content: framed },
+    ]);
+    expect(webSocket).toEqual({ turn_id: "7", client_context: framed, text: "" });
+  });
 });

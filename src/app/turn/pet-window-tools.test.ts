@@ -64,6 +64,8 @@ function build(capturer = noopScreenCapturer, { bound = false } = {}) {
       agentRemove: vi.fn(),
     },
     threads: { threads: () => [] },
+    activity: null,
+    noticing: () => ({ enabled: false }),
     requestPlugin: vi.fn(),
     run: stubYuiRunPorts(),
     localAccess: {
@@ -195,6 +197,8 @@ it("declares the local tools in main and bound Tauri windows and runs a write th
         agentRemove: vi.fn(),
       },
       threads: bound ? null : { threads: () => [] },
+      activity: null,
+      noticing: () => ({ enabled: false }),
       requestPlugin: vi.fn(),
       run: stubYuiRunPorts(),
       localAccess: {

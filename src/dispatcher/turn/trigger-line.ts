@@ -21,6 +21,7 @@ const TRIGGER_LINE_BY_FAMILY = {
     return time !== null && label !== null ? `${time} ${label}` : null;
   },
   idle_cue: (env) => payloadText(env, "label"),
+  noticed: (env) => payloadText(env, "label"),
   first_activity: (_env, translate) => translate("bubble.trigger_first_meeting"),
   screen_app_switched: (env, translate) => {
     const app = payloadText(env, "app");

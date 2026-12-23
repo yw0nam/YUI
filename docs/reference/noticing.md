@@ -1,0 +1,152 @@
+# Noticing
+
+Noticing lets her speak first when what you are working on meets one of her speaking reasons. It is off by default. The code is in `src/features/noticing/`, with the provider requests in `src/io/decision/`.
+
+The client never writes her words. It asks a decision model one choice question about the current state. The model answers with a reason or with none, and with a probability. The picked reason becomes a `noticed` trigger, and the backend writes the line.
+
+```mermaid
+flowchart TB
+  moment["A moment"]
+  takes{"Noticing takes over"}
+  can{"A turn could start"}
+  wait["Keep one pending moment"]
+  ask["Ask the decision model"]
+  bar{"A reason reaches its bar"}
+  still{"A turn could still start"}
+  timing{"The reason's timing"}
+  hold["Hold until a lull"]
+  lull{"Lull within 10 minutes"}
+  free{"A turn could start"}
+  push["proactive.noticed: the backend writes the line"]
+  none["No turn"]
+
+  moment --> takes
+  takes -->|"no"| none
+  takes -->|"yes"| can
+  can -->|"no"| wait
+  wait -->|"checked at each tick"| can
+  can -->|"yes"| ask
+  ask --> bar
+  bar -->|"no"| none
+  bar -->|"yes"| still
+  still -->|"no"| wait
+  still -->|"yes"| timing
+  timing -->|"at once"| push
+  timing -->|"at a lull"| hold
+  hold --> lull
+  lull -->|"no"| none
+  lull -->|"yes"| free
+  free -->|"yes"| push
+  free -->|"no"| wait
+```
+
+## Moments
+
+A moment is a change that may ask the model. There are four.
+
+| Moment | Happens when |
+| --- | --- |
+| `settle` | The front app and title have not changed for 20 seconds, while you are present |
+| `came_back` | You are present again after at least 5 minutes away |
+| `news` | A Thread group becomes deliverable while noticing takes over |
+| `quiet` | A due idle cue, while noticing takes over and `character.speaks_when_quiet` is on |
+
+You are present when the idle time is at or below the presence setting.
+
+## When the model is asked
+
+- Noticing takes over when it is on, not paused, the chosen provider's key is accepted, and the health allows asking.
+- The model is asked only when the dispatcher could start a turn at that moment. That is a free slot, no Focus end or retry ahead, not degraded, and no hold.
+- The check runs before the request, after the answer, and when a held break reason is released.
+- A moment that meets a hold waits as one pending flag, and it is asked again later.
+- One request is in flight per character. Pausing, turning off, or an excluded app in front stops it.
+- With no enabled reason, there is no request.
+
+## What is sent
+
+Each request carries the state:
+
+- The local time and weekday.
+- The current window: app and title.
+- Up to 20 windows of the last 30 minutes, each with its minutes ago.
+- Up to 5 similar windows from earlier days, each with its day.
+- Up to 10 waiting Thread titles.
+- The character's card text, cut at 1,000 characters. Only its system part is sent.
+- Her last 5 lines from noticing, each with its reason and minutes ago.
+- The last 10 conversation messages, only when `privacy.noticing.send_conversation` is on.
+
+The options are the enabled reasons. Each option text is its `applies`, followed by `Not when:` and its `skips` when that is not empty. The model also gets `z_none`, with a fixed criterion.
+
+Not sent: excluded apps, which the record never returns. The key goes only in the request header, and no log line holds it.
+
+Each open character asks on its own, with its own card and reasons, so the same windows can be sent once per character. Only the main character sends Thread titles and has `news` moments.
+
+The connected agent also receives titles. When a reason is picked, its turn carries the app and title of the current window and, when there is one, of an earlier window from a past day.
+
+## Providers
+
+Each provider's key is kept unencrypted in the app's local storage on this computer, not in the OS keychain.
+
+Only Alibaba Cloud takes an address.
+
+| Provider | Address | Request |
+| --- | --- | --- |
+| Google | Not used | `POST https://generativelanguage.googleapis.com/v1beta/decisions`, header `x-goog-api-key`, `input` is the state as JSON text |
+| Alibaba Cloud | An `https` address with a host under `.maas.aliyuncs.com`, no user information | `POST` to the address origin plus `/compatible-mode/v1/systemone`, `Authorization: Bearer`, `state` is the object |
+
+An Alibaba address that fails that rule is refused without a request. A key with non-printable characters is refused the same way.
+
+## Deciding
+
+- Each request has an 8-second limit and no retry. Redirects are refused.
+- The answer names a choice and probabilities. A choice outside the options counts as `z_none`.
+- The bar depends on the reason's readiness: `low` 0.90, `normal` 0.75, `high` 0.60. The bar is checked against the probability of the chosen option.
+- A reason at once goes to the bus right away as `proactive.noticed`.
+
+### At once and at a lull
+
+- **At once** (`timing: "now"`) is pushed right after the answer. The `noticed` family is paced, holds in do-not-disturb, and waits for presence.
+- **At a lull** (`timing: "break"`) is held. It is released when you have been idle for 60 seconds while present, or when the front app changes.
+- A held reason is dropped after 10 minutes. Any other picked reason replaces it. It is also dropped when its row is gone or disabled, when the record is deleted, and when noticing is turned off or paused.
+- A one-use row (`once`) is spent when its turn speaks, not when it is picked.
+
+## The trigger
+
+The trigger headline names the reason, then the current window and, when one applies, the earlier window with its day:
+
+```
+trigger: noticed; <label>: <applies>; now: <app> — "<title>"; earlier: <app> — "<title>" (<day>)
+```
+
+The bubble's trigger line is the reason's label. The fields are in [Client context](client-context.md).
+
+## While noticing takes over
+
+Noticing takes over only while it can ask. These sources change:
+
+- **Screen changes.** The screen source is off.
+- **Idle cues.** A due idle cue goes to noticing as a `quiet` moment. With `character.speaks_when_quiet` off, nothing fires.
+- **Thread groups.** A batched Thread group never leaves alone on the batch timer or the free-slot edge. A Thread group that becomes deliverable is a `news` moment.
+- **Other producers.** Their batched groups go out as usual.
+
+While the key is refused or the quota is used up, noticing does not take over. The sources above work as usual.
+
+## Failures and asking again
+
+- **Refused** (401 or 403 from Google, `API_KEY_INVALID`, or 401 from Alibaba). No asks until the connection changes. A change of key, address or provider resets it, and so does a key check that succeeds.
+- **Quota used up, with a reset time** (Google's per-day quota). Asks again after midnight Pacific.
+- **Quota used up, with no reset time** (Alibaba `insufficient_quota`). Asks again after one hour.
+- **Unreachable.** Timeouts, other errors, and answers that cannot be read. Asks again at the next moment.
+- A good answer clears the state.
+
+## Log lines
+
+- `decision`, one per answer. Fields: `moment`, `reason` (a reason id, or `none`), `probability`, `tokens` and `ms`. A failed call logs `kind` with probability 0 and tokens 0.
+- `reason_ended`, for each reason of a trigger that noticing made. Fields: `reason` and `outcome`, which is `spoken` or `silent`. A dropped reason logs `outcome: "dropped"` and `why`, one of `after 10 minutes`, `row gone`, `replaced` or `deleted`.
+- `decision_call`, from the client: `provider`, `outcome`, `status`, `tokens` and `ms`.
+
+No line holds a key, a window title or a body. The stored context and the turn records also leave out window titles and the noticed windows.
+
+## Settings
+
+The rows are in [Configuration](configuration.md#noticing).

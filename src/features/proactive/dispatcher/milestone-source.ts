@@ -16,12 +16,12 @@
 
 import type { SignalGroup } from "../../../contract";
 import type { BusEnvelope, EventBus } from "../../../dispatcher/core/event-bus";
+import { createIdleTickRunner, type IdleTick } from "../../../dispatcher/sources/idle-tick-runner";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import { createLogger } from "../../../logger";
 import type { PersistedStorage } from "../../../settings/persisted-store";
 import type { LastTogetherStore } from "../../../settings/presence/last-together-settings";
 import { createFiredDayStore, dayKeyOf } from "./fired-day-store";
-import { createIdleTickRunner, type IdleTick } from "./idle-tick-runner";
 
 const log = createLogger("milestone-source");
 

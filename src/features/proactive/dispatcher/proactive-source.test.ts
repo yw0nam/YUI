@@ -507,3 +507,37 @@ describe("proactive_source — start/stop lifecycle races", () => {
     }
   });
 });
+
+describe("proactive_source — noticing handoff", () => {
+  it("hands a due cue to noticing instead of the bus, keeps it consumed, and resumes the bus once inactive", async () => {
+    const { bus, pushed } = fakeBus();
+    const { listen, emit } = fakeListen();
+    let t = 0;
+    let active = true;
+    const onDueCue = vi.fn();
+    const src = createProactiveSource({
+      bus,
+      present_max_idle_ms: PRESENT_MAX,
+      getCues: () => [cue({ idle_min: 10 })],
+      isEnabled: () => true,
+      isNoticingActive: () => active,
+      onDueCue,
+      listen,
+      now: () => t,
+    });
+    await src.start();
+
+    t = 10 * MIN;
+    emit(idleTick(500));
+    expect([pushed.length, onDueCue.mock.calls.length]).toEqual([0, 1]);
+
+    t = 20 * MIN;
+    emit(idleTick(500));
+    expect([pushed.length, onDueCue.mock.calls.length]).toEqual([0, 2]);
+
+    active = false;
+    t = 30 * MIN;
+    emit(idleTick(500));
+    expect(pushed.map((e) => e.event_name)).toEqual(["proactive.mid_check"]);
+  });
+});

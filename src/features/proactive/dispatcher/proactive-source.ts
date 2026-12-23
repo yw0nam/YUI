@@ -16,10 +16,10 @@
  */
 
 import type { BusEnvelope, EventBus } from "../../../dispatcher/core/event-bus";
+import { createIdleTickRunner, type IdleTick } from "../../../dispatcher/sources/idle-tick-runner";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import { createLogger } from "../../../logger";
 import type { ProactiveCue } from "../../../settings/cues/proactive-settings";
-import { createIdleTickRunner, type IdleTick } from "./idle-tick-runner";
 
 const log = createLogger("proactive-source");
 
@@ -29,6 +29,9 @@ interface ProactiveSourceDeps {
   getCues: () => ProactiveCue[];
   /** Read inside the tick handler — gates firing without stopping the source. */
   isEnabled: () => boolean;
+  /** While noticing is active, each due cue is handed to it instead of the bus. */
+  isNoticingActive?: () => boolean;
+  onDueCue?: () => void;
   /** Injectable channel listen; defaults to the resolved Tauri `listen`. */
   listen?: OsEventListen;
   /** Injectable clock; defaults to Date.now. */
@@ -66,6 +69,11 @@ export function createProactiveSource(deps: ProactiveSourceDeps): ProactiveSourc
       if (!cue.enabled) continue;
       const anchor = lastFired.get(cue.id) ?? lastInteractionTs;
       if (tickNow - anchor < cue.idle_min * 60_000) continue;
+      lastFired.set(cue.id, tickNow);
+      if (deps.isNoticingActive?.() === true) {
+        deps.onDueCue?.();
+        continue;
+      }
       const env: BusEnvelope = {
         source: "timer_scheduler",
         event_name: `proactive.${cue.id}`,
@@ -78,7 +86,6 @@ export function createProactiveSource(deps: ProactiveSourceDeps): ProactiveSourc
         },
       };
       bus.push(env);
-      lastFired.set(cue.id, tickNow);
     }
   }
 

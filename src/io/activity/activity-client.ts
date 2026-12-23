@@ -1,10 +1,23 @@
-/** The activity record's commands as the webview calls them: its status, and deleting from a time on. */
+/** The activity record's commands and delete event for the webview: status, configure, recent, similar and deleting from a time on. */
 
 import { invoke } from "@tauri-apps/api/core";
 import { createLogger } from "../../logger";
 import { isTauri } from "../../tauri-env";
 
 const log = createLogger("activity-client");
+
+type ActivityListen = (
+  event: string,
+  handler: (e: { payload: unknown }) => void,
+) => Promise<() => void>;
+
+async function defaultListen(
+  event: string,
+  handler: (e: { payload: unknown }) => void,
+): Promise<() => void> {
+  const { listen } = await import("@tauri-apps/api/event");
+  return listen(event, handler);
+}
 
 /** The record's state as the shell reports it. */
 export interface ActivityStatus {
@@ -19,8 +32,30 @@ export interface ActivityStatus {
 export interface ActivityClient {
   /** Answers off with readable titles outside the desktop app and when the shell cannot tell. */
   status(): Promise<ActivityStatus>;
+  /** Sets the record's switch, pause and excluded apps; main's window only. */
+  configure(input: {
+    enabled: boolean;
+    paused: boolean;
+    excluded: readonly string[];
+  }): Promise<ActivityStatus>;
+  /** Entries of the last `minutes` minutes, newest last. */
+  recent(minutes: number): Promise<ActivityEntry[]>;
+  /** Up to five earlier-day entries similar to `title`. */
+  similar(title: string): Promise<ActivityEntry[]>;
+  /** Up to `limit` entries whose app or title holds `query`, newest first; rejects when not readable. */
+  search(query: string, limit: number): Promise<ActivityEntry[]>;
   /** Deletes every entry at or after `ms` (epoch milliseconds); rejects when not everything was deleted. */
   deleteSince(ms: number): Promise<void>;
+  /** Calls `listener` after each delete, a partial one included; returns an unsubscribe. */
+  onDeleted(listener: () => void): () => void;
+}
+
+/** One recorded transition; `gap` time has no app or title. */
+export interface ActivityEntry {
+  ts: number;
+  type: "app_change" | "idle_start" | "idle_end" | "gap";
+  app: string | null;
+  title: string | null;
 }
 
 const OFF: ActivityStatus = {
@@ -31,8 +66,12 @@ const OFF: ActivityStatus = {
 };
 
 export function createActivityClient(
-  deps: { isTauri: () => boolean; invoke: typeof invoke } = { isTauri, invoke },
+  deps: { isTauri: () => boolean; invoke: typeof invoke; listen?: ActivityListen } = {
+    isTauri,
+    invoke,
+  },
 ): ActivityClient {
+  const listen = deps.listen ?? defaultListen;
   return {
     async status() {
       if (!deps.isTauri()) return OFF;
@@ -43,9 +82,56 @@ export function createActivityClient(
         return OFF;
       }
     },
+    async configure(input) {
+      if (!deps.isTauri()) return OFF;
+      try {
+        return await deps.invoke<ActivityStatus>("activity_configure", input);
+      } catch (err) {
+        log.warn("configure_failed", { error: String(err) });
+        return OFF;
+      }
+    },
+    async recent(minutes) {
+      if (!deps.isTauri()) return [];
+      try {
+        return await deps.invoke<ActivityEntry[]>("activity_recent", { minutes });
+      } catch (err) {
+        log.warn("recent_failed", { error: String(err) });
+        return [];
+      }
+    },
+    async similar(title) {
+      if (!deps.isTauri()) return [];
+      try {
+        return await deps.invoke<ActivityEntry[]>("activity_similar", { title });
+      } catch (err) {
+        log.warn("similar_failed", { error: String(err) });
+        return [];
+      }
+    },
+    async search(query, limit) {
+      if (!deps.isTauri()) throw new Error("activity search needs the desktop app");
+      return deps.invoke<ActivityEntry[]>("activity_search", { query, limit });
+    },
     async deleteSince(ms) {
       if (!deps.isTauri()) return;
       await deps.invoke("activity_delete_since", { ms });
+    },
+    onDeleted(listener) {
+      if (!deps.isTauri()) return () => {};
+      let unlisten: (() => void) | undefined;
+      let disposed = false;
+      void listen("activity-deleted", () => listener())
+        .then((fn) => {
+          if (disposed) fn();
+          else unlisten = fn;
+        })
+        .catch((err) => log.warn("delete_listen_failed", { error: String(err) }));
+      return () => {
+        disposed = true;
+        unlisten?.();
+        unlisten = undefined;
+      };
     },
   };
 }

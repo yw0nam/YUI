@@ -22,6 +22,8 @@ import {
   bubbleOutputOf,
 } from "../../settings/appearance/bubble-display-settings";
 import type { ActiveMood } from "../../settings/mood/mood-store";
+import type { DecisionHealth } from "../../settings/noticing/decision-health-settings";
+import type { NoticingSettings } from "../../settings/noticing/noticing-settings";
 import type { PresetEntry } from "../../settings/preset/active-preset";
 import type { RestState } from "../../settings/rest/rest-choices";
 import type { TogetherReading } from "../../settings/together/together-store";
@@ -54,6 +56,8 @@ export function wireStateReader(deps: {
   threads: Pick<ThreadsClient, "threads"> | null;
   footprint: ReadFootprint;
   floorTolerancePx(): number;
+  noticing(): NoticingSettings;
+  decisionHealth(): DecisionHealth;
 }): StateReaderWiring {
   let body: () => BodyState = () => ({ posture: { state: "standing" }, since: Date.now() });
   let voice: () => OutputState["voice"] = () => "off";
@@ -90,6 +94,8 @@ export function wireStateReader(deps: {
     startedAt: () => invoke<number>("app_started_at"),
     screenRecording: () => invoke<string>("screen_recording_permission"),
     threadsWaiting: threadsWaitingProvider(deps.threads),
+    noticing: deps.noticing,
+    decisionHealth: deps.decisionHealth,
   };
 
   return {

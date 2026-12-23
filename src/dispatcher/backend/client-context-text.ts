@@ -105,9 +105,13 @@ function renderScreenshot(
   }
   if (source.kind === "browser_tab") {
     const url = source.url ? ` (${oneLine(source.url)})` : "";
-    return `screenshot source: browser_tab ${oneLine(source.browser)} — "${oneLine(source.tab_title)}"${url}${blocked}`;
+    const tab = source.tab_title ? ` — "${oneLine(source.tab_title)}"` : "";
+    return `screenshot source: browser_tab ${oneLine(source.browser)}${tab}${url}${blocked}`;
   }
-  return `screenshot source: window ${oneLine(source.app)} — "${oneLine(source.window_title)}"${blocked}`;
+  const title = source.window_title;
+  return title
+    ? `screenshot source: window ${oneLine(source.app)} — "${oneLine(title)}"${blocked}`
+    : `screenshot source: window ${oneLine(source.app)}${blocked}`;
 }
 
 /** The body state word for every posture state; sitting and peeking add their edge below. */

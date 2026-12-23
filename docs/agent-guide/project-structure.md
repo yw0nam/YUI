@@ -79,7 +79,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       tier1/                         # Tier 1: the local control directives and their rendering, with no backend involved
       turn/                          # The turn's shared state: identity, output, the quoted trigger, websocket-stop, and the render of a finished turn
       backend/                       # The backend side of a turn: the caller, the stream attempt, the client context, and how the reply settles and records
-      sources/                       # The firing sources: typed and spoken user input, and each surface's self-started candidates
+      sources/                       # The firing sources: typed and spoken user input, the shared os_idle_tick subscription, and each surface's self-started candidates
         gesture/                     # Tap, drag-hold, and window-drop firing sources
           window-drop/               # Drag-release perch settle, armed-perch poll, and placement
     ambient/                         # Backend-independent local liveliness and movement
@@ -122,14 +122,14 @@ YUI/                                 # The repository: the app, the Rust shell, 
         websocket/                     # The WebSocket transport's turn and reply client
           tool-results/                # Tool results encoded for WebSocket frames
         tools/                         # Declared client tools and the yui API namespaces a window has
-          run/                         # yui_run: a backend script in a QuickJS sandbox over the yui API
+          run/                         # yui_run: a backend script in a QuickJS sandbox over the yui API, with the activity search namespace
         vocabulary/                    # The emotion and motion ids, and the voice schema, the agent may cue with
         card/                          # The card a preset sends: resolution, assembly with macros, and the greeting pick
         conversation/                  # Transcript, context, and session state for conversation continuation
           overheard/                   # What this window has heard of the other open presets
         record/                        # The turn-record JSONL log
       http/                            # The shared HTTP helpers: the environment's fetch, the no-redirect request init, the request deadline, the model list read, and the server check
-      activity/                        # The activity record's commands for the webview: its status, and deleting from a time on
+      activity/                        # The activity record's commands for the webview: its status, configure, recent, similar, search and deleting from a time on
       decision/                        # The decision model client: one choice question to Google or Alibaba Cloud, its typed failure, and the Alibaba address rule
       threads/                         # The Thread store's client
       presence/                        # The user's presence for main's pet window
@@ -250,6 +250,9 @@ YUI/                                 # The repository: the app, the Rust shell, 
         ambient/                     # The Quit take: her side of the take
         wire/                        # The pet window's playful wiring: its gate, its store observers, and the menu picks it serves
         index.ts                     # The slice's entry: the gate, the reactions and the wiring that app/ and the windows import
+      noticing/                      # Noticing: the gate that asks the decision model for a speaking reason
+        dispatcher/                  # Whether noticing is active or takes over, its decision health, the moment detectors, the state sent, and the source that asks and emits proactive.noticed
+        wire/                         # The source's store and decision-client wiring, main's activity record configure, waiting Thread titles, conversation reads and the decision fetch selection
       plugins/                       # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins
         io/                          # The yui.plugins namespace: the argument checks, the plugin tools' calls, and add and remove for agent plugins
       proactive/                     # The self-started firing sources the Proactive page configures, driven by the OS idle tick

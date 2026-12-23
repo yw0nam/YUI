@@ -8,6 +8,8 @@ process.env.TZ = "Asia/Seoul";
 
 import { afterAll, describe, expect, it } from "vitest";
 import { createMoodStore } from "../../settings/mood/mood-store";
+import type { DecisionHealth } from "../../settings/noticing/decision-health-settings";
+import type { NoticingSettings } from "../../settings/noticing/noticing-settings";
 import type { BusEnvelope } from "../core/event-bus";
 import { renderClientContext } from "./client-context-text";
 import { buildContext } from "./context-builder";
@@ -34,6 +36,17 @@ const ENV: BusEnvelope = {
   ts: NOW,
   payload: { name: "first_activity", local_time: "12:00", last_together: LAST_TOGETHER },
 };
+
+const OFF_NOTICING: NoticingSettings = {
+  enabled: false,
+  paused: false,
+  sendConversation: false,
+  provider: "google",
+  address: { google: "", alibaba: "" },
+  accepted: { google: false, alibaba: false },
+};
+
+const OK_HEALTH: DecisionHealth = { kind: "ok" };
 
 function fixture(over: Partial<StateReaderPorts> = {}) {
   let saved: unknown = null;
@@ -82,6 +95,8 @@ function fixture(over: Partial<StateReaderPorts> = {}) {
     moving: () => true,
     startedAt: async () => STARTED_AT,
     screenRecording: async () => "granted",
+    noticing: () => OFF_NOTICING,
+    decisionHealth: () => OK_HEALTH,
   };
   const reader = createStateReader({ ...ports, ...over });
   return { reader, moodStore };
@@ -214,6 +229,7 @@ describe("state-snapshot — Push and Pull parity", () => {
       ],
       running_since: "2026-12-19T09:00:00+09:00",
       permissions: { screen_recording: "granted" },
+      decision_model: "off",
     });
   });
 
@@ -259,5 +275,75 @@ describe("state-snapshot — Push and Pull parity", () => {
 
     expect(snapshot?.running_since).toBe(expected.running_since);
     expect(snapshot?.permissions).toEqual(expected.permissions);
+  });
+});
+
+describe("state-snapshot — decision_model", () => {
+  const NOTICING: NoticingSettings = {
+    enabled: true,
+    paused: false,
+    sendConversation: false,
+    provider: "google",
+    address: { google: "", alibaba: "" },
+    accepted: { google: true, alibaba: false },
+  };
+
+  const CASES: ReadonlyArray<
+    [
+      string,
+      "connected" | "off" | "refused" | "used_up" | "unreachable",
+      NoticingSettings,
+      DecisionHealth,
+    ]
+  > = [
+    [
+      "switch off",
+      "off",
+      { ...NOTICING, enabled: false, accepted: { google: true, alibaba: true } },
+      { kind: "ok" },
+    ],
+    ["paused", "off", { ...NOTICING, paused: true }, { kind: "ok" }],
+    [
+      "no accepted key",
+      "off",
+      { ...NOTICING, accepted: { google: false, alibaba: true } },
+      { kind: "ok" },
+    ],
+    ["health ok", "connected", NOTICING, { kind: "ok" }],
+    ["refused key", "refused", NOTICING, { kind: "refused" }],
+    [
+      "used-up quota",
+      "used_up",
+      NOTICING,
+      { kind: "used_up", resetsAt: "2026-12-24T00:00:00-08:00" },
+    ],
+    ["unreachable", "unreachable", NOTICING, { kind: "unreachable" }],
+  ];
+
+  it.each(CASES)("%s answers %s", async (_name, expected, noticing, health) => {
+    const { reader } = fixture({ noticing: () => noticing, decisionHealth: () => health });
+
+    const snapshot = await reader.read();
+
+    expect(snapshot.decision_model).toBe(expected);
+  });
+
+  it("keeps decision_model out of core() and the per-turn context", async () => {
+    const { reader } = fixture({
+      noticing: () => NOTICING,
+      decisionHealth: () => ({ kind: "refused" }),
+    });
+
+    const snapshot = await reader.read();
+    const core = reader.core(NOW);
+    const built = await buildContext(ENV, { reader });
+
+    expect(snapshot.decision_model).toBe("refused");
+    expect(core).not.toHaveProperty("decision_model");
+    expect(built.clientContext).not.toHaveProperty("decision_model");
+    expect(renderClientContext(built.clientContext, NOW)).not.toContain("decision_model");
+    expect(Object.keys(snapshot).filter((key) => key.includes("decision"))).toEqual([
+      "decision_model",
+    ]);
   });
 });
