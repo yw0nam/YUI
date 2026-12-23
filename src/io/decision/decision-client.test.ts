@@ -78,6 +78,22 @@ function recordFetch(reply: () => Response | Promise<Response>) {
   return { fetchImpl, calls };
 }
 
+function recordLogger() {
+  const calls: { level: string; event: string; fields: unknown }[] = [];
+  const push =
+    (level: string) =>
+    (event: string, ...args: unknown[]): void => {
+      calls.push({ level, event, fields: args[0] });
+    };
+  const logger: Logger = {
+    debug: push("debug"),
+    info: push("info"),
+    warn: push("warn"),
+    error: push("error"),
+  };
+  return { logger, calls };
+}
+
 function alibaba(key = KEY): DecisionConnection {
   return { provider: "alibaba", address: ALIBABA_ADDRESS, key };
 }
@@ -127,6 +143,88 @@ describe("createDecisionClient", () => {
       probabilities: ALIBABA_RECORDED_ANSWER.answers.reason.probabilities,
       inputTokens: 226,
     });
+  });
+
+  it("requests the address origin plus the systemone path when the address has a path", async () => {
+    const { fetchImpl, calls } = recordFetch(() => jsonResponse(ALIBABA_RECORDED_ANSWER));
+
+    await createDecisionClient(
+      {
+        provider: "alibaba",
+        address: `${ALIBABA_ADDRESS}/compatible-mode/v1`,
+        key: KEY,
+      },
+      { fetch: fetchImpl },
+    ).decide({ state: {}, question: QUESTION, options: OPTIONS }, signal);
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.url).toBe(ALIBABA_URL);
+  });
+
+  it("logs a failed HTTP response at warn with its status and no body", async () => {
+    const { logger, calls } = recordLogger();
+    const body = JSON.stringify({ error: { message: "private response body" } });
+    const { fetchImpl } = recordFetch(() => new Response(body, { status: 401 }));
+
+    const result = await createDecisionClient(alibaba("secret-key"), {
+      fetch: fetchImpl,
+      logger,
+    }).decide({ state: {}, question: QUESTION, options: OPTIONS }, signal);
+
+    expect(result).toEqual({ kind: "refused" });
+    expect(calls).toEqual([
+      {
+        level: "warn",
+        event: "decision_call",
+        fields: {
+          provider: "alibaba",
+          outcome: "refused",
+          status: 401,
+          tokens: 0,
+          ms: expect.any(Number),
+        },
+      },
+    ]);
+  });
+
+  it("logs a failed request without a response at warn without a status", async () => {
+    const { logger, calls } = recordLogger();
+    const fetchImpl: typeof globalThis.fetch = () => Promise.reject(new TypeError("network down"));
+
+    const result = await createDecisionClient(alibaba(), { fetch: fetchImpl, logger }).decide(
+      { state: {}, question: QUESTION, options: OPTIONS },
+      signal,
+    );
+
+    expect(result).toEqual({ kind: "unreachable" });
+    expect(calls).toEqual([
+      {
+        level: "warn",
+        event: "decision_call",
+        fields: {
+          provider: "alibaba",
+          outcome: "unreachable",
+          tokens: 0,
+          ms: expect.any(Number),
+        },
+      },
+    ]);
+  });
+
+  it.each([
+    ["a newline", "key\n"],
+    ["a tab", "key\t"],
+    ["a non-ASCII character", "keyé"],
+  ])("refuses a key with %s before sending anything", async (_name, key) => {
+    const { fetchImpl, calls } = recordFetch(() => jsonResponse(ALIBABA_RECORDED_ANSWER));
+
+    const result = await createDecisionClient(
+      { provider: "alibaba", address: ALIBABA_ADDRESS, key },
+      { fetch: fetchImpl },
+    ).decide({ state: {}, question: QUESTION, options: OPTIONS }, signal);
+
+    expect(result).toEqual({ kind: "refused" });
+    expect(calls).toHaveLength(0);
   });
 
   it("logs provider, outcome, tokens and ms without the key or the state", async () => {
@@ -195,6 +293,58 @@ describe("createDecisionClient", () => {
       probabilities: { stuck: 0.4 },
       inputTokens: 12,
     });
+  });
+
+  it("keeps only finite probabilities between 0 and 1", async () => {
+    const body = JSON.stringify({
+      answers: {
+        reason: {
+          type: "choice",
+          choice: "stuck",
+          probabilities: {
+            stuck: 0.7,
+            overdoing: 1.5,
+            looking_again: -0.1,
+            other: 0.2,
+            text: "0.5",
+            nothing: null,
+          },
+        },
+      },
+      usage: { input_tokens: 20 },
+    });
+    const { fetchImpl } = recordFetch(() => new Response(body, { status: 200 }));
+
+    const result = await createDecisionClient(alibaba(), { fetch: fetchImpl }).decide(
+      { state: {}, question: QUESTION, options: OPTIONS },
+      signal,
+    );
+
+    expect(result).toEqual({
+      choice: "stuck",
+      probabilities: { stuck: 0.7, other: 0.2 },
+      inputTokens: 20,
+    });
+  });
+
+  it.each([
+    ["missing", { overdoing: 0.2 }],
+    ["above 1", { stuck: 1.2 }],
+    ["negative", { stuck: -0.1 }],
+    ["not a number", { stuck: "0.5" }],
+  ])("rejects an answer whose offered choice has a probability %s", async (_name, probabilities) => {
+    const body = JSON.stringify({
+      answers: { reason: { type: "choice", choice: "stuck", probabilities } },
+      usage: { input_tokens: 20 },
+    });
+    const { fetchImpl } = recordFetch(() => new Response(body, { status: 200 }));
+
+    const result = await createDecisionClient(alibaba(), { fetch: fetchImpl }).decide(
+      { state: {}, question: QUESTION, options: OPTIONS },
+      signal,
+    );
+
+    expect(result).toEqual({ kind: "unreachable" });
   });
 
   it("posts the state as JSON text and the options as criteria to Google and reads the documented answer", async () => {
@@ -286,6 +436,26 @@ describe("createDecisionClient", () => {
     );
 
     expect(result).toEqual(expected);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("maps a Google 400 naming API_KEY_INVALID to refused", async () => {
+    const body = JSON.stringify({
+      error: {
+        code: 400,
+        status: "INVALID_ARGUMENT",
+        message: "API key not valid. Please pass a valid API key.",
+        details: [{ reason: "API_KEY_INVALID" }],
+      },
+    });
+    const { fetchImpl, calls } = recordFetch(() => new Response(body, { status: 400 }));
+
+    const result = await createDecisionClient(google(), { fetch: fetchImpl }).decide(
+      { state: {}, question: QUESTION, options: OPTIONS },
+      signal,
+    );
+
+    expect(result).toEqual({ kind: "refused" });
     expect(calls).toHaveLength(1);
   });
 
@@ -442,6 +612,20 @@ describe("createDecisionClient", () => {
       false,
       false,
     ]);
+  });
+
+  it("refuses an Alibaba address carrying credentials", async () => {
+    const address = "https://user:pass@token-plan.ap-southeast-1.maas.aliyuncs.com";
+    expect(isValidDecisionAddress(address)).toBe(false);
+    const { fetchImpl, calls } = recordFetch(() => jsonResponse(ALIBABA_RECORDED_ANSWER));
+
+    const result = await createDecisionClient(
+      { provider: "alibaba", address, key: KEY },
+      { fetch: fetchImpl },
+    ).decide({ state: {}, question: QUESTION, options: OPTIONS }, signal);
+
+    expect(result).toEqual({ kind: "refused" });
+    expect(calls).toHaveLength(0);
   });
 
   it.each([
