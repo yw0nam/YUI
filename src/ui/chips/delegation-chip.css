@@ -99,8 +99,8 @@
   right: 0.5rem;
   left: auto;
   width: min(18rem, calc(100vw - 1rem));
-  padding: 0.5rem 0.6rem;
-  border-radius: var(--yui-radius-control);
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--yui-radius-group);
   background: var(--yui-scrim-strong);
   border: 1px solid var(--yui-edge-strong);
   box-shadow: var(--yui-float);

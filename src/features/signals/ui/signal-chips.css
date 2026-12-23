@@ -204,8 +204,8 @@
   box-sizing: border-box;
   width: min(18rem, calc(100vw - 1rem));
   overflow-y: auto;
-  padding: 0.5rem 0.6rem;
-  border-radius: var(--yui-radius-control);
+  padding: 0.5rem 0.5rem 0.625rem 0.75rem;
+  border-radius: var(--yui-radius-group);
   background: var(--yui-scrim-strong);
   border: 1px solid var(--yui-edge-strong);
   box-shadow: var(--yui-float);
@@ -225,22 +225,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-}
-
-.yui-sigdetails__close {
-  display: grid;
-  place-items: center;
-  flex: none;
-  padding: 0.2rem;
-  background: none;
-  border: 0;
-  color: var(--yui-text-mute);
-  cursor: pointer;
-}
-
-.yui-sigdetails__close svg {
-  width: 0.75rem;
-  height: 0.75rem;
 }
 
 .yui-sigdetails__rows {
@@ -274,13 +258,6 @@
 
 .yui-sigdetails__dismiss {
   align-self: flex-end;
-  padding: 0.2rem 0.5rem;
-  background: none;
-  border: 1px solid var(--yui-edge-strong);
-  border-radius: var(--yui-radius-pill);
-  color: var(--yui-text-dim);
-  font: inherit;
-  cursor: pointer;
 }
 
 @media (prefers-reduced-motion: reduce) {
