@@ -1,29 +1,18 @@
 // @vitest-environment jsdom
 // Settings panel layout, section placement, segment sizing and screenshot hints.
 
-import { fireEvent, within } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
-import type { AvatarOption } from "../../../config/validators/avatar/types";
-import type { createVrmSelection } from "../../../io/assets/vrm-selection";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createChatHistoryStore } from "../../../io/chat/conversation/chat-history-store";
 import { createSessionDiagnosticsStore } from "../../../io/chat/conversation/session-diagnostics";
-import type {
-  createSpeakerSelection,
-  SpeakerOption,
-} from "../../../io/voice/voices/speaker-selection";
-import type { PickedVoiceImport } from "../../../io/voice/voices/voice-import-flow";
 import { createBasePaceSettings } from "../../../settings/active-hours/base-pace-settings";
 import { createBubbleDisplaySettings } from "../../../settings/appearance/bubble-display-settings";
-import { createLipsyncSettings } from "../../../settings/avatar/lipsync-settings";
 import { createAgentNotifySettings } from "../../../settings/backend/agent-notify-settings";
-import { createAgentSettings } from "../../../settings/backend/agent-settings";
 import { createEndpointsSettings } from "../../../settings/backend/endpoints-settings";
 import { createGuardrailsSettings } from "../../../settings/backend/guardrails-settings";
 import { createScreenKnobSettings } from "../../../settings/capture/screen-settings";
 import { createScreenshotSettings } from "../../../settings/capture/screenshot-settings";
-import { createProactiveSettings } from "../../../settings/cues/proactive-settings";
-import { createScheduleSettings } from "../../../settings/cues/schedule-settings";
 import { createMessageWindowSettings } from "../../../settings/panels/message-window-settings";
 import { createFlagSettings } from "../../../settings/persisted-store";
 import { createPetWindows } from "../../../settings/preset/pet-windows";
@@ -35,12 +24,7 @@ import { createThreadTurnsSettings } from "../../../settings/threads/thread-turn
 import { createFillerSettings } from "../../../settings/voice/filler-settings";
 import { setLocale } from "../../../ui/i18n";
 import { createQuickControls } from "./quick-controls";
-import {
-  defaultQcArgs,
-  inMemoryAgentStorage,
-  makeSpeakerSelection,
-  makeVrmSelection,
-} from "./test-helpers";
+import { defaultQcArgs, makeSpeakerSelection, makeVrmSelection } from "./test-helpers";
 
 const inMemoryValueStorage = () => {
   let value: { value: number } | null = null;
@@ -116,18 +100,6 @@ describe("createQuickControls — settings layout", () => {
       ],
     ],
     [
-      "voice",
-      "voice",
-      [
-        ".yui-voice-server #yui-voice-step-key",
-        '.yui-voice-server details [data-svc="tts"] .yui-tts-provider',
-        ".yui-tts-switch",
-        ".yui-spks",
-        ".yui-filler",
-        ".yui-message-window-switch",
-      ],
-    ],
-    [
       "character",
       "character",
       [
@@ -149,54 +121,7 @@ describe("createQuickControls — settings layout", () => {
       ],
     ],
     ["hist", "general", [".yui-session", ".yui-hist__action"]],
-    [
-      "listening",
-      "voice",
-      [
-        ".yui-voice-switch",
-        '[data-svc="stt"] [data-ep-field="stt_base_url"]',
-        "#yui-sttkey-input",
-        ".yui-vad__slider",
-        ".yui-bargein-switch",
-        ".yui-bubble-display",
-        ".yui-reading",
-      ],
-    ],
     ["perms", "connection", [".yui-screenshot-switch", ".yui-screenshot-requests-switch"]],
-    [
-      "react",
-      "talk",
-      [
-        ".yui-base-pace-seg",
-        ".yui-day",
-        ".yui-cue-list .yui-num-input",
-        ".yui-cue-list .yui-time-input",
-        ".yui-screen-switch",
-        ".yui-thread-reactions-switch",
-        ".yui-reaction-thresholds-count-seg",
-        ".yui-agentnotify-switch",
-        ".yui-threadturns-seg",
-        "#yui-agent-port",
-        "#yui-ingress-url",
-        ".yui-wf-empty + .yui-row--action > .yui-btn",
-        "#yui-pacer-gap",
-        "#yui-presence",
-        "#yui-rate-tier2",
-        "#yui-rate-urgent",
-      ],
-    ],
-    [
-      "motion",
-      "movement",
-      [
-        ".yui-lipsync-gain__slider",
-        ".yui-gaze-switch",
-        ".yui-climb-switch",
-        ".yui-fall-switch",
-        ".yui-entrance-switch",
-        ".yui-idle-throttle-switch",
-      ],
-    ],
     [
       "general",
       "general",
@@ -274,20 +199,24 @@ describe("createQuickControls — settings layout", () => {
               : "",
     ]);
     expect(details).toEqual([
-      ["yui-panel-talk", "fold"],
-      ["yui-panel-talk", "fold"],
-      ["yui-panel-talk", "fold"],
-      ["yui-panel-talk", "more"],
+      ["yui-panel-talk", "row"],
+      ["yui-panel-talk", "row"],
+      ["yui-panel-talk", "row"],
       ["yui-panel-talk", "advanced"],
-      ["yui-panel-voice", "more"],
-      ["yui-panel-voice", "more"],
+      ["yui-panel-voice", "row"],
+      ["yui-panel-voice", "row"],
       ["yui-panel-voice", "advanced"],
+      ["yui-panel-voice", "row"],
+      ["yui-panel-voice", "row"],
+      ["yui-panel-voice", "row"],
+      ["yui-panel-voice", "row"],
       ["yui-panel-character", "row"],
       ["yui-panel-character", "row"],
       ["yui-panel-character", "row"],
       ["yui-panel-character", "advanced"],
       ["yui-panel-character", "row"],
       ["yui-panel-character", "row"],
+      ["yui-panel-movement", "row"],
       ["yui-panel-movement", "advanced"],
       ["yui-panel-connection", "advanced"],
     ]);
@@ -360,17 +289,6 @@ describe("createQuickControls — proactive tab layout", () => {
     const tab = qc.el.querySelector<HTMLButtonElement>("#yui-tab-talk");
     expect(tab?.getAttribute("aria-label")).toBe("말걸기");
     expect(tab?.hasAttribute("title")).toBe(false);
-    qc.dispose();
-  });
-
-  it("opens the Character tab from the Active hours link under How often she speaks up", () => {
-    const qc = buildQc({ basePaceSettings: createBasePaceSettings() });
-    qc.open({ page: "talk" });
-    expect(qc.selectedTab()).toBe("talk");
-
-    act(() => within(qc.el).getByRole("button", { name: "페르소나 › 활동 시간" }).click());
-
-    expect(qc.selectedTab()).toBe("character");
     qc.dispose();
   });
 });
@@ -486,33 +404,6 @@ describe("createQuickControls — Reactions tab layout", () => {
     return { qc, panel: qc.el.querySelector<HTMLElement>("#yui-panel-talk")! };
   }
 
-  it("groups each source as its switch row over a folded disclosure with a summary", () => {
-    const { qc, panel } = buildProactiveQc();
-
-    const groups = [...panel.querySelectorAll(".yui-group")].filter((g) =>
-      g.querySelector(":scope > details"),
-    );
-    expect(
-      groups.map((g) => {
-        const fold = g.querySelector<HTMLDetailsElement>(":scope > details")!;
-        return [
-          g.querySelector(":scope > .yui-row .yui-row__label")?.textContent?.trim(),
-          fold.querySelector("summary > span:not(.yui-fold__aside)")?.textContent,
-          fold.querySelector(".yui-fold__aside")?.textContent,
-          fold.open,
-        ];
-      }),
-    ).toEqual([
-      ["Quiet for a while", "Check-ins", "5 · 10 · 30 min", false],
-      ["Scheduled greetings", "Greeting times", "09:00 · 12:00 · 18:00 · 23:00", false],
-      ["Screen changes", "Timing", "10 min · 90 s · 45 min", false],
-      ["Thread reactions", "When she steps in", "3 waiting · 10 min", false],
-      ["External signals", "Thread turns, port and address", "8770", false],
-    ]);
-    expect(groups[0].querySelectorAll("details [data-testid='cue-row']")).toHaveLength(3);
-    qc.dispose();
-  });
-
   it("dims a source's fold while its switch is off and keeps the switch live", () => {
     const { qc, panel } = buildProactiveQc();
     const toggle = panel.querySelector<HTMLButtonElement>(".yui-screen-switch")!;
@@ -524,47 +415,6 @@ describe("createQuickControls — Reactions tab layout", () => {
 
     act(() => toggle.click());
     expect(fold?.classList.contains("yui-fold--off")).toBe(false);
-    qc.dispose();
-  });
-
-  it("reads a switched-off group as off: its summary says Off and it carries no off line", () => {
-    const { qc, panel } = buildProactiveQc();
-    const toggle = panel.querySelector<HTMLButtonElement>(".yui-screen-switch")!;
-    const fold = toggle.closest(".yui-group")!.querySelector(":scope > details")!;
-    const shown = (sel: string) =>
-      [...fold.querySelectorAll<HTMLElement>(sel)]
-        .filter((el) => !el.closest("[hidden]"))
-        .map((el) => el.textContent);
-
-    act(() => toggle.click());
-    expect(shown("summary .yui-fold__aside")).toEqual(["Off"]);
-    expect(fold.querySelector(".yui-fold__off")).toBeNull();
-
-    act(() => toggle.click());
-    expect(shown("summary .yui-fold__aside")).toEqual(["10 min · 90 s · 45 min"]);
-    qc.dispose();
-  });
-
-  it("folds Advanced by default and holds the wait, presence and hourly limits in order", () => {
-    const { qc, panel } = buildProactiveQc();
-    const advanced = [...panel.querySelectorAll("details")].find(
-      (d) => d.querySelector(":scope > summary")?.textContent?.trim() === "Advanced",
-    );
-
-    expect(advanced?.open).toBe(false);
-    expect(
-      [...(advanced?.querySelectorAll(".yui-row__label") ?? [])].map((l) => l.textContent),
-    ).toEqual([
-      "Wait after a conversation",
-      "Present when idle for",
-      "Times she speaks up per hour",
-      "Urgent signal turns per hour",
-    ]);
-    const wait = panel.querySelector("#yui-pacer-gap")!.closest(".yui-row")!;
-    expect([...wait.querySelectorAll(".yui-row__sub")].map((s) => s.textContent)).toEqual([
-      "How long she waits after any conversation before speaking up on her own. Normal uses this; Less and More scale it.",
-      "0 lets every source speak up without waiting.",
-    ]);
     qc.dispose();
   });
 
@@ -608,110 +458,5 @@ describe("createQuickControls — Reactions tab layout", () => {
       expect(rateLimitSettings.get().addressed_chain_max).toBe(5);
       qc.dispose();
     });
-  });
-});
-
-describe("createQuickControls — cue-list tab layout", () => {
-  let mount: HTMLElement;
-  let onGainPreview: Mock<(mouthOpen: number) => void>;
-  let onGainPreviewEnd: Mock<() => void>;
-  let lipsync: ReturnType<typeof createLipsyncSettings>;
-  let agentSettings: ReturnType<typeof createAgentSettings>;
-  let endpointsSettings: ReturnType<typeof createEndpointsSettings>;
-  let proactiveSettings: ReturnType<typeof createProactiveSettings>;
-  let scheduleSettings: ReturnType<typeof createScheduleSettings>;
-  let vrmSelection: ReturnType<typeof createVrmSelection>;
-  let swapVrm: Mock<(option: AvatarOption) => Promise<void>>;
-  let importVrm: Mock<() => Promise<void>>;
-  let removeUserVrm: Mock<(id: string) => Promise<void>>;
-  let speakerSelection: ReturnType<typeof createSpeakerSelection>;
-  let swapSpeaker: Mock<(option: SpeakerOption) => Promise<void>>;
-  let refreshSpeaker: Mock<(option: SpeakerOption) => Promise<void>>;
-  let pickVoiceImport: Mock<() => Promise<PickedVoiceImport | null>>;
-  let commitVoiceImport: Mock<(stagedId: string, name: string) => Promise<void>>;
-  let removeVoice: Mock<(id: string) => Promise<void>>;
-
-  beforeEach(() => {
-    mount = document.createElement("div");
-    document.body.appendChild(mount);
-
-    onGainPreview = vi.fn<(mouthOpen: number) => void>();
-    onGainPreviewEnd = vi.fn<() => void>();
-    lipsync = createLipsyncSettings();
-    agentSettings = createAgentSettings({ storage: inMemoryAgentStorage() });
-    endpointsSettings = createEndpointsSettings();
-    proactiveSettings = createProactiveSettings();
-    scheduleSettings = createScheduleSettings();
-    vrmSelection = makeVrmSelection();
-    // default fake: commit the store on success (mirrors the real settings-window impl)
-    swapVrm = vi.fn<(option: AvatarOption) => Promise<void>>(async (option) => {
-      vrmSelection.select(option.id);
-    });
-    importVrm = vi.fn<() => Promise<void>>(async () => {});
-    removeUserVrm = vi.fn<(id: string) => Promise<void>>(async () => {});
-    speakerSelection = makeSpeakerSelection();
-    // default fake: commit the store on success (mirrors the real settings-window impl)
-    swapSpeaker = vi.fn<(option: SpeakerOption) => Promise<void>>(async (option) => {
-      speakerSelection.select(option.id);
-    });
-    // refresh is server-side only — default fake resolves without touching the store.
-    refreshSpeaker = vi.fn<(option: SpeakerOption) => Promise<void>>(async () => {});
-    pickVoiceImport = vi.fn<() => Promise<PickedVoiceImport | null>>(async () => null);
-    commitVoiceImport = vi.fn<(stagedId: string, name: string) => Promise<void>>(async () => {});
-    removeVoice = vi.fn<(id: string) => Promise<void>>(async () => {});
-    try {
-      globalThis.localStorage?.clear();
-    } catch {
-      /* Ignore environments without localStorage */
-    }
-    // Existing assertions pin Korean copy/selectors; render the panel in ko.
-    setLocale("ko");
-  });
-
-  afterEach(() => {
-    document.body.innerHTML = "";
-    vi.restoreAllMocks();
-  });
-
-  function buildQc(extra?: Partial<Parameters<typeof createQuickControls>[0]>) {
-    return createQuickControls({
-      ...defaultQcArgs(mount),
-      lipsync,
-      onGainPreview,
-      onGainPreviewEnd,
-      agentSettings,
-      endpointsSettings,
-      proactiveSettings,
-      scheduleSettings,
-      vrmSelection,
-      swapVrm,
-      importVrm,
-      removeUserVrm,
-      speakerSelection,
-      swapSpeaker,
-      refreshSpeaker,
-      pickVoiceImport,
-      commitVoiceImport,
-      removeVoice,
-      ...extra,
-    });
-  }
-
-  it("mounts both cue-list sections in the proactive tab", () => {
-    const qc = buildQc();
-    qc.open();
-
-    // Both section titles are present in the proactive panel
-    const titles = Array.from(
-      qc.el.querySelectorAll<HTMLElement>("#yui-panel-talk [data-testid='cue-list-title']"),
-    ).map((el) => el.textContent?.trim() ?? "");
-    expect(titles).toContain("시간대 인사");
-    expect(titles).toContain("한동안 조용할 때");
-
-    // Cue rows from default store data are rendered
-    const cueRows = qc.el.querySelectorAll("#yui-panel-talk [data-testid='cue-row']");
-    expect(cueRows.length).toBeGreaterThan(0);
-
-    qc.dispose();
   });
 });

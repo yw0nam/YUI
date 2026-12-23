@@ -126,7 +126,7 @@ describe("createQuickControls — endpoints + API keys", () => {
 
   // ── Endpoint section ─────────────────────────────────────────────────────
 
-  it("renders the per-service sections on their pages (chat on Connection, STT on Listening, TTS on Voice), each with a yui-select", () => {
+  it("renders the per-service sections on their tabs (chat on Connection, STT and TTS on Voice), each with its fields", () => {
     const qc = buildQc();
     qc.open();
 
@@ -134,15 +134,12 @@ describe("createQuickControls — endpoints + API keys", () => {
       Array.from(qc.el.querySelectorAll<HTMLElement>(`#yui-panel-${tab} .yui-svc`)),
     );
     expect(sections.map((s) => s.dataset.svc)).toEqual(["chat", "tts", "stt"]);
-    // each leads with a type dropdown.
-    for (const s of sections) {
-      expect(s.querySelector(".yui-select")).not.toBeNull();
-    }
-    // Chat (chat_api) and TTS (tts_provider) lead with live dropdowns; STT is inert (--single).
-    const single = sections.map((s) =>
-      s.querySelector(".yui-select")!.classList.contains("yui-select--single"),
-    );
-    expect(single).toEqual([false, false, true]);
+    // Chat (chat_api) and TTS (tts_provider) lead with live dropdowns; STT has one fixed type.
+    expect(sections.map((s) => s.querySelector(".yui-select") !== null)).toEqual([
+      true,
+      true,
+      false,
+    ]);
 
     // each section carries its own URL field(s) inside it.
     const fieldIn = (svc: string, key: string): boolean =>
@@ -175,7 +172,7 @@ describe("createQuickControls — endpoints + API keys", () => {
       qc.el.querySelector<HTMLInputElement>(`.yui-input-row[data-ep-field="${key}"] .yui-ep-input`)!
         .placeholder;
     expect(ph("chat_base_url")).toBe("http://localhost:8643/v1");
-    expect(ph("stt_base_url")).toBe("http://localhost:5517/v1");
+    expect(ph("stt_base_url")).toBe("기본값");
     expect(ph("chat_model")).toBe("natsume");
 
     act(() => qc.dispose());

@@ -136,7 +136,7 @@ it("renders folder, target, scope, why and footer as plain text without code ele
     hasCode: false,
     scope: "Read files in this folder and its subfolders for this session",
     why: "“Checking the launch checklist.”",
-    foot: "Take back any time in Settings › Permissions.",
+    foot: "Take back any time in Settings › Connection.",
   });
 });
 
@@ -403,7 +403,7 @@ it("swaps to the allow-all warning, focuses Cancel, returns on Cancel, and confi
     "Every command Yui runs will run without asking, in any folder, with your account's permissions, including deleting files or sending data over the network.",
   );
   expect(host.textContent).toContain(
-    "File tools still ask per folder. Turn this off any time from the status label or Settings › Permissions.",
+    "File tools still ask per folder. Turn this off any time from the status label or Settings › Connection.",
   );
   expect(host.querySelector("[data-icon=warn]")).toBeNull();
   expect(host.textContent).not.toContain("Also runs now");

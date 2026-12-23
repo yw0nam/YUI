@@ -94,7 +94,7 @@ it("disables the radios and names the reason while External signals is off", asy
     true,
   ]);
   expect(pop()!.querySelector(".yui-threads__turns-note")!.textContent).toBe(
-    "Turn on External signals to use this.",
+    "Turn on Signals from other programs to use this.",
   );
 });
 

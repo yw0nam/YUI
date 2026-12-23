@@ -39,7 +39,8 @@ function shownOpacity(el: Element): number {
 it("takes a click on a field in a switched-off group's fold", () => {
   const qc = build({ agentNotifySettings: createAgentNotifySettings() });
   const input = qc.el.querySelector<HTMLInputElement>("#yui-agent-port")!;
-  input.closest("details")!.open = true;
+  for (const fold of qc.el.querySelectorAll<HTMLDetailsElement>("#yui-panel-talk details"))
+    fold.open = true;
   input.scrollIntoView({ block: "center" });
 
   const box = input.getBoundingClientRect();

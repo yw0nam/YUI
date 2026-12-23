@@ -8,6 +8,7 @@ import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createActiveHoursSettings } from "../../../settings/active-hours/active-hours-settings";
+import { createBasePaceSettings } from "../../../settings/active-hours/base-pace-settings";
 import { setLocale } from "../../../ui/i18n";
 import { createQuickControls } from "./quick-controls";
 import { defaultQcArgs } from "./test-helpers";
@@ -59,14 +60,19 @@ describe("createQuickControls — a Select over a rail switch", () => {
     expect(document.querySelector(".yui-select-pop[data-open]")).toBeNull();
   });
 
-  it("the tab leaving Character closes its pace Select", async () => {
+  it("the tab leaving Talk closes its day row's pace Select", async () => {
     const activeHoursSettings = createActiveHoursSettings({
       storage: { load: () => null, save() {} },
     });
     activeHoursSettings.setSpans([{ start: "08:00", end: "12:00", pace: "low" }]);
-    qc = createQuickControls({ ...defaultQcArgs(mount), activeHoursSettings });
-    act(() => qc!.open({ page: "character" }));
-    expect(qc.el.querySelector("#yui-tab-character")?.getAttribute("aria-selected")).toBe("true");
+    qc = createQuickControls({
+      ...defaultQcArgs(mount),
+      activeHoursSettings,
+      basePaceSettings: createBasePaceSettings(),
+    });
+    act(() => qc!.open({ page: "talk" }));
+    expect(qc.el.querySelector("#yui-tab-talk")?.getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(qc.el.querySelector(".yui-day-row summary")!);
     await openSelect(qc.el.querySelector(".yui-hours__pace")!);
 
     await act(async () => qc!.open({ page: "general" }));

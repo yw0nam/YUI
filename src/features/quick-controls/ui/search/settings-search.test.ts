@@ -6,6 +6,7 @@ import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createActiveHoursSettings } from "../../../../settings/active-hours/active-hours-settings";
+import { createBasePaceSettings } from "../../../../settings/active-hours/base-pace-settings";
 import { createGuardrailsSettings } from "../../../../settings/backend/guardrails-settings";
 import { createFlagSettings } from "../../../../settings/persisted-store";
 import { createPetWindows } from "../../../../settings/preset/pet-windows";
@@ -86,19 +87,19 @@ it("shows matching rows from every tab together under each tab's name and hides 
 });
 
 it.each([
-  ["en", "mouse CURSOR"],
-  ["ko", "마우스 커서"],
+  ["en", "server needs"],
+  ["ko", "서버가 필요로"],
 ])("finds a row by words of its sub-line in %s", (locale, query) => {
   setLocale(locale as "en" | "ko");
   const { qc, search, panel, visible } = build();
 
   search(query);
 
-  expect(visible("movement")).toBe(true);
-  expect(visible("connection")).toBe(false);
-  const gazeRow = panel("movement")?.querySelector(".yui-gaze-switch")?.closest(".yui-row");
-  expect(gazeRow?.classList.contains("is-match")).toBe(true);
-  expect(gazeRow?.hasAttribute("data-search-hidden")).toBe(false);
+  expect(visible("connection")).toBe(true);
+  expect(visible("movement")).toBe(false);
+  const keyRow = panel("connection")?.querySelector('[data-key-prefix="chatkey"]');
+  expect(keyRow?.classList.contains("is-match")).toBe(true);
+  expect(keyRow?.hasAttribute("data-search-hidden")).toBe(false);
   qc.dispose();
 });
 
@@ -125,9 +126,9 @@ it.each(["clear", "Escape"])("%s restores the selected tab, the rows and the fol
 });
 
 it.each([
-  ["Use interjections", "voice", ".yui-filler .yui-sec__head"],
+  ["Fillers while thinking", "voice", ".yui-filler summary"],
   ["Reset to front", "character", ".yui-viewpoint-reset"],
-])("finds %s, which rides a section head", (query, tab, sel) => {
+])("finds %s, which rides a row head", (query, tab, sel) => {
   const { qc, search, panel, visible } = build();
 
   search(query);
@@ -153,17 +154,21 @@ it.each([
 it("does not match a section for the reset in its head", () => {
   const activeHoursSettings = createActiveHoursSettings();
   activeHoursSettings.setSpans([{ start: "09:00", end: "10:00", pace: "normal" }]);
-  const { qc, search, panel, visible, empty } = build({ activeHoursSettings });
+  const { qc, search, panel, visible, empty } = build({
+    activeHoursSettings,
+    basePaceSettings: createBasePaceSettings(),
+  });
   expect(
     [
-      ...(panel("character")?.querySelectorAll<HTMLElement>(".yui-hours .yui-sec__head .yui-btn") ??
-        []),
+      ...(panel("talk")?.querySelectorAll<HTMLElement>(
+        '.yui-hours__actions .yui-btn[data-variant="link"]',
+      ) ?? []),
     ].map((b) => [b.textContent, b.hidden]),
   ).toEqual([["Reset to default", false]]);
 
   search("Reset to default");
 
-  expect(visible("character")).toBe(false);
+  expect(visible("talk")).toBe(false);
   expect(empty()?.hidden).toBe(false);
   qc.dispose();
 });
@@ -224,7 +229,11 @@ it.each([
   qc.dispose();
 });
 
-it.each(["Check-ins", "When she steps in", "Advanced"])("finds the fold titled %s", (query) => {
+it.each([
+  "Quiet for a while",
+  "Sit on Threads when they pile up",
+  "Advanced",
+])("finds the row titled %s", (query) => {
   const { qc, search, panel, visible } = build();
 
   search(query);
