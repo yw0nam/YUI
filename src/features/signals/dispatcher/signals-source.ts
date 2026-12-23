@@ -71,6 +71,8 @@ export interface SignalsSource {
   release(eventId: string): void;
   /** Sends every buffered batched group with these event ids as one ungated turn, without lifting the holds; true when pushed. byUser marks the envelope dnd_override: a user-started fire passes do-not-disturb. */
   fireHeld(eventIds: readonly string[], byUser?: boolean): boolean;
+  /** Whether the buffered batched groups may leave alone now. */
+  mayLeaveAlone(): boolean;
 }
 
 /** The core a group belongs to: its delivery class, unless the user asked for it. */
@@ -425,5 +427,6 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     },
     release,
     fireHeld,
+    mayLeaveAlone: () => true,
   };
 }

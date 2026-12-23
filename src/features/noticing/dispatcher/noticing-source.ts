@@ -85,6 +85,8 @@ export interface NoticingSource {
   start(): Promise<void>;
   stop(): void;
   active(): boolean;
+  /** active() and the decision model may be asked now; reads only. */
+  takesOver(): boolean;
   /** A due idle cue handed over by the proactive source. */
   quiet(): void;
   /** A newly deliverable batched signal group arrived. */
@@ -407,6 +409,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       presence.reset();
     },
     active,
+    takesOver: active,
     quiet(): void {
       if (!active() || excludedFront() || !deps.reasons().quiet) return;
       noteMoment("quiet");

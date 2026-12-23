@@ -666,7 +666,53 @@ describe("signals_source — delivery envelopes", () => {
     expect(s.pushed).toHaveLength(2);
   });
 
-  it("holds the batch timer while noticing owns groups and reports new deliverable groups from the inbox and offer", async () => {
+  it("holds a Thread-only buffer while noticing takes over, reports every newer Thread state as news, and re-arms the timer", async () => {
+    const { bus, pushed } = fakeBus();
+    const { listen, emit: emitIdle } = fakeListen();
+    const { onInbox, emit: emitInbox } = fakeInbox();
+    const onNews = vi.fn();
+    let takesOver = true;
+    const src = createSignalsSource({
+      bus,
+      present_max_idle_ms: PRESENT_MAX,
+      isEnabled: () => true,
+      onInbox,
+      listen,
+      takesOver: () => takesOver,
+      onNews,
+    });
+    await src.start();
+    emitIdle(idleTick(LOW_IDLE));
+    const threadGroup = (event_type: string, occurred_at: number): SignalGroup => ({
+      envelope: {
+        ...ENVELOPE,
+        event_id: "thread:t1",
+        event_type,
+        occurred_at,
+      },
+      items: [{ thread_id: "t1" }],
+    });
+
+    emitInbox(batch([{ id: 1 }], 1, { ...ENVELOPE, event_id: "thread:t1", event_type: "thread.input_required", occurred_at: 1 }));
+    expect(onNews).toHaveBeenCalledTimes(1);
+    emitInbox(batch([{ id: 2 }], 2, { ...ENVELOPE, event_id: "thread:t1", event_type: "thread.failed", occurred_at: 2 }));
+    expect(onNews).toHaveBeenCalledTimes(2);
+    src.offer(threadGroup("thread.failed", 3));
+    expect(onNews).toHaveBeenCalledTimes(3);
+
+    expect(src.mayLeaveAlone()).toBe(false);
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(pushed).toEqual([]);
+
+    takesOver = false;
+    expect(src.mayLeaveAlone()).toBe(true);
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(pushed.map((e) => e.event_name)).toEqual(["signals.batch"]);
+    expect((pushed[0]!.payload!.signals as SignalGroup[])[0]!.envelope.occurred_at).toBe(3);
+    src.stop();
+  });
+
+  it("leaves a non-Thread batched group on the timer while noticing takes over, with a waiting Thread beside it, and never calls it news", async () => {
     const { bus, pushed } = fakeBus();
     const { listen, emit: emitIdle } = fakeListen();
     const { onInbox, emit: emitInbox } = fakeInbox();
@@ -677,20 +723,25 @@ describe("signals_source — delivery envelopes", () => {
       isEnabled: () => true,
       onInbox,
       listen,
-      batchAlone: () => false,
+      takesOver: () => true,
       onNews,
     });
     await src.start();
     emitIdle(idleTick(LOW_IDLE));
 
     emitInbox(batch([{ id: 1 }], 1, envelopeOf(1)));
+    expect(onNews).not.toHaveBeenCalled();
+    expect(src.mayLeaveAlone()).toBe(true);
+    emitInbox(batch([{ id: 2 }], 2, { ...ENVELOPE, event_id: "thread:t1", event_type: "thread.input_required", occurred_at: 1 }));
     expect(onNews).toHaveBeenCalledTimes(1);
-    src.offer({ envelope: envelopeOf(2), items: [{ id: 2 }] });
-    expect(onNews).toHaveBeenCalledTimes(2);
+    expect(src.mayLeaveAlone()).toBe(true);
 
     await vi.advanceTimersByTimeAsync(300_000);
-    expect(pushed).toEqual([]);
-    expect(src.drain().map((g) => g.items[0]!.id)).toEqual([1, 2]);
+    expect(pushed.map((e) => e.event_name)).toEqual(["signals.batch"]);
+    expect((pushed[0]!.payload!.signals as SignalGroup[]).map((g) => g.envelope.event_id)).toEqual([
+      "run-1",
+      "thread:t1",
+    ]);
     src.stop();
   });
 

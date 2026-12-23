@@ -15,11 +15,7 @@ import type {
   SpeakingReason,
   SpeakingReasonsSettings,
 } from "../../../settings/noticing/speaking-reasons-settings";
-import {
-  createNoticingSource,
-  type NoticingConnection,
-  type NoticingSourceDeps,
-} from "./noticing-source";
+import { createNoticingSource, type NoticingSourceDeps } from "./noticing-source";
 
 const T0 = new Date(2026, 11, 23, 15, 30).getTime();
 const STUCK: SpeakingReason = {
@@ -86,7 +82,7 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     accepted: { google: true, alibaba: false },
   };
   let reasons: SpeakingReasonsSettings = { quiet: false, entries: [STUCK] };
-  const connection: NoticingConnection = { provider: "google", key: "key-1" };
+  const connection = { provider: "google", key: "key-1" };
   let healthValue: DecisionHealth = { kind: "ok" };
   const health = {
     get: () => healthValue,
@@ -119,7 +115,6 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     now: () => clock,
     listen: listen.listen,
     settings: () => settings,
-    connection: () => connection,
     reasons: () => reasons,
     health,
     isExcluded: (app) => app !== null && app !== undefined && excluded.has(app),
@@ -394,6 +389,33 @@ describe("noticing source — the decision gate", () => {
 
     expect(decide).toHaveBeenCalledTimes(2);
     for (const h of sources) expect(h.pushed).toHaveLength(1);
+  });
+});
+
+describe("noticing source — active and taking over", () => {
+  it("takes over only while active and the decision model can be asked, reading without writing", async () => {
+    const resetsAt = new Date(T0 + 3_600_000).toISOString();
+    const h = make();
+    await h.source.start();
+    expect([h.source.active(), h.source.takesOver()]).toEqual([true, true]);
+
+    h.settings.paused = true;
+    expect([h.source.active(), h.source.takesOver()]).toEqual([false, false]);
+    h.settings.paused = false;
+
+    h.health.set({ kind: "refused" });
+    const writes = h.health.set.mock.calls.length;
+    expect([h.source.active(), h.source.takesOver()]).toEqual([true, false]);
+    expect(h.health.set.mock.calls.length).toBe(writes);
+
+    h.health.set({ kind: "unreachable" });
+    expect(h.source.takesOver()).toBe(true);
+
+    h.health.set({ kind: "used_up", resetsAt });
+    expect(h.source.takesOver()).toBe(false);
+    h.now = T0 + 3_600_000;
+    expect(h.source.takesOver()).toBe(true);
+    expect(h.health.set.mock.calls.length).toBe(writes + 2);
   });
 });
 

@@ -408,22 +408,23 @@ describe("wireDispatcherSources", () => {
     expect(names()).toEqual(["proactive.screen_app_switched", "proactive.check_in"]);
   });
 
-  it("hands the screen transitions, due idle cues and batched news to noticing while it is active", async () => {
-    const notice = { active: true, quiet: vi.fn(), news: vi.fn() };
+  it("hands the screen transitions, due idle cues and Thread news to noticing while it takes over", async () => {
+    const notice = { takingOver: true, quiet: vi.fn(), news: vi.fn() };
     const { result, pushed } = wire({
       proactiveSettings: {
         get: () => ({ enabled: true, entries: [proactiveCue("check_in", 30)] }),
       },
       screenSettings: { get: () => ({ enabled: true }) },
       noticing: {
-        active: () => notice.active,
+        active: () => notice.takingOver,
+        takesOver: () => notice.takingOver,
         quiet: notice.quiet,
         news: notice.news,
-      },
+      } as never,
     });
     await ready();
 
-    // A settled app switch is off while noticing is active.
+    // A settled app switch is off while noticing takes over.
     channel.emit("os_event", idleTick(500, "A"));
     vi.advanceTimersByTime(600_000);
     channel.emit("os_event", idleTick(500, "B"));
@@ -437,14 +438,61 @@ describe("wireDispatcherSources", () => {
     expect(notice.quiet).toHaveBeenCalledTimes(1);
     expect(pushed.some((e) => e.event_name === "proactive.check_in")).toBe(false);
 
-    // A newly deliverable batched group is news from the inbox and from offer(), and not while inactive.
-    emitInbox(signalGroup("n1", "batched"));
+    // A newly deliverable Thread group is news from the inbox and from offer(), and not while not taking over.
+    const threadGroup = (id: string): SignalGroup => ({
+      envelope: {
+        source: "codex",
+        event_type: "thread.input_required",
+        delivery: "batched",
+        event_id: `thread:${id}`,
+        occurred_at: 1,
+      },
+      items: [{ thread_id: id }],
+    });
+    emitInbox(threadGroup("n1"));
     expect(notice.news).toHaveBeenCalledTimes(1);
-    result.signalsSource.offer(signalGroup("n2", "batched"));
+    result.signalsSource.offer(threadGroup("n2"));
     expect(notice.news).toHaveBeenCalledTimes(2);
-    notice.active = false;
-    result.signalsSource.offer(signalGroup("n3", "batched"));
+    const generic = signalGroup("n3", "batched");
+    emitInbox(generic);
     expect(notice.news).toHaveBeenCalledTimes(2);
+    notice.takingOver = false;
+    result.signalsSource.offer(threadGroup("n4"));
+    expect(notice.news).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves the screen transitions, due idle cues and batched groups alone while noticing is active but does not take over", async () => {
+    const notice = { takingOver: false, quiet: vi.fn(), news: vi.fn() };
+    const { pushed } = wire({
+      proactiveSettings: {
+        get: () => ({ enabled: true, entries: [proactiveCue("check_in", 30)] }),
+      },
+      screenSettings: { get: () => ({ enabled: true }) },
+      noticing: {
+        active: () => true,
+        takesOver: () => notice.takingOver,
+        quiet: notice.quiet,
+        news: notice.news,
+      } as never,
+    });
+    await ready();
+
+    channel.emit("os_event", idleTick(500, "A"));
+    vi.advanceTimersByTime(600_000);
+    channel.emit("os_event", idleTick(500, "B"));
+    vi.advanceTimersByTime(90_000);
+    channel.emit("os_event", idleTick(500, "B"));
+    expect(pushed.filter((e) => e.event_name === "proactive.screen_app_switched")).toHaveLength(1);
+
+    // The screen fire re-anchored the idle-cue gap.
+    vi.advanceTimersByTime(30 * 60_000);
+    channel.emit("os_event", idleTick(500, "B"));
+    expect(notice.quiet).not.toHaveBeenCalled();
+    expect(pushed.some((e) => e.event_name === "proactive.check_in")).toBe(true);
+
+    emitInbox(signalGroup("b1", "batched"));
+    vi.advanceTimersByTime(300_000);
+    expect(pushed.some((e) => e.event_name === "signals.batch")).toBe(true);
   });
 
   it("hands the screen source knob overrides layered on the bundled thresholds, read live", async () => {
