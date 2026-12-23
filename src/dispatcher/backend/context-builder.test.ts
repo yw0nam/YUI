@@ -1045,7 +1045,7 @@ describe("buildClientContext — focus forwarding", () => {
 
   it.each([
     [{ planned_min: 25, elapsed_min: 18, ended_early: true, break_min: 5 }],
-    [{ planned_min: 50, elapsed_min: 50, ended_early: false, goal: "the report", break_min: 10 }],
+    [{ planned_min: 50, elapsed_min: 50, ended_early: false, break_min: 10 }],
   ])("maps focus.ended to kind 'focus' and forwards %o", (payload) => {
     const client = buildClientContext(
       CTX,
@@ -1057,13 +1057,13 @@ describe("buildClientContext — focus forwarding", () => {
 
   it("maps focus.break_ended to kind 'focus' and forwards its Focus without the expiry", () => {
     const client = buildClientContext(CTX, {
-      ...focusEnv({ planned_min: 25, goal: "the report", expires_at: 1_717_000_060_000 }),
+      ...focusEnv({ planned_min: 25, expires_at: 1_717_000_060_000 }),
       event_name: "focus.break_ended",
     });
 
     expect(client.trigger).toEqual({
       kind: "focus",
-      focus_break_ended: { planned_min: 25, goal: "the report" },
+      focus_break_ended: { planned_min: 25 },
     });
   });
 

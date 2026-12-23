@@ -368,7 +368,7 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
   ])("emits %s as endedEarly true on End now", (_label, elapsedMs, expectedMinutes) => {
     vi.setSystemTime(at(10, 0, 0));
     const { hours, restSettings } = build({ spans: [] });
-    restSettings.start("focus_25", { goal: "write the report" });
+    restSettings.start("focus_25");
     const events: FocusEnded[] = [];
     hours.subscribeFocusEnded((event) => events.push(event));
 
@@ -380,7 +380,6 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
         plannedMinutes: 25,
         elapsedMinutes: expectedMinutes,
         endedEarly: true,
-        goal: "write the report",
         focusStartedAt: at(10, 0),
         breakMinutes: 5,
       },
@@ -503,7 +502,7 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
   it("wireFocusEnded pushes focus.ended when a Focus ends and focus.break_ended when its break does", () => {
     vi.setSystemTime(at(10, 0, 0));
     const { hours, restSettings } = build({ spans: [] });
-    restSettings.start("focus_25", { goal: "the report" });
+    restSettings.start("focus_25");
     const bus = createEventBus();
     const stop = wireFocusEnded({ bound: false, activeHours: hours, bus });
 
@@ -518,7 +517,6 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
         planned_min: 25,
         elapsed_min: 25,
         ended_early: false,
-        goal: "the report",
         break_min: 5,
         focus_started_at: at(10, 0),
       },
@@ -527,7 +525,7 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
       source: "focus_source",
       event_name: "focus.break_ended",
       dnd_override: true,
-      payload: { planned_min: 25, goal: "the report", expires_at: at(10, 31) },
+      payload: { planned_min: 25, expires_at: at(10, 31) },
     });
     expect(bus.pop()).toBeNull();
   });
@@ -544,7 +542,7 @@ describe("the break after a Focus", () => {
   it("notifies each minute, holds nothing, and reports its end once", () => {
     vi.setSystemTime(at(10, 0, 20));
     const { hours, restSettings } = build({ spans: [] });
-    restSettings.start("focus_25", { goal: "write the report" });
+    restSettings.start("focus_25");
     const fired = record(hours);
     vi.advanceTimersByTime(25 * 60_000);
     const running = [hours.focusBreak(), hours.rest(), hours.dnd.get()];
@@ -556,7 +554,6 @@ describe("the break after a Focus", () => {
     expect(running).toEqual([
       {
         choice: "focus_25",
-        goal: "write the report",
         focusStartedAt: at(10, 0, 20),
         endsAt: at(10, 30, 20),
       },
@@ -571,7 +568,6 @@ describe("the break after a Focus", () => {
         {
           choice: "focus_25",
           plannedMinutes: 25,
-          goal: "write the report",
           endsAt: at(10, 30, 20),
         },
       ],

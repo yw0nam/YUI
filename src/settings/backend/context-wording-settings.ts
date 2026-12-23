@@ -103,8 +103,8 @@ export const CONTEXT_WORDING_FIELDS: readonly ContextWordingField[] = [
     group: "status",
     lockedPrefix: "do not disturb: ",
     defaultTemplate:
-      "the character is in a focus session the user started{{age}}{{ends}}{{goal}}; the character's replies are written, not spoken{{waiting}}",
-    variables: ["age", "ends", "ends_local", "goal", "waiting"],
+      "the character is in a focus session the user started{{age}}{{ends}}; the character's replies are written, not spoken{{waiting}}",
+    variables: ["age", "ends", "ends_local", "waiting"],
   },
   {
     key: "dnd_off_span",
