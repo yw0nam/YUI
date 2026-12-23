@@ -407,9 +407,9 @@ describe("createMotionsSection", () => {
       act(() => {
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
       });
-      expect(
-        within(host).getByRole<HTMLButtonElement>("button", { name: "Delete wave_hi" }),
-      ).toBe(secondConfirm);
+      expect(within(host).getByRole<HTMLButtonElement>("button", { name: "Delete wave_hi" })).toBe(
+        secondConfirm,
+      );
     } finally {
       vi.useRealTimers();
     }
