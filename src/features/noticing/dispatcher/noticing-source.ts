@@ -13,7 +13,10 @@ import {
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import { createLogger, type Logger } from "../../../logger";
 import type { DecisionHealth } from "../../../settings/noticing/decision-health-settings";
-import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
+import {
+  isNoticingActive,
+  type NoticingSettings,
+} from "../../../settings/noticing/noticing-settings";
 import type {
   SpeakingReason,
   SpeakingReasonsSettings,
@@ -151,10 +154,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   let lastLines: { reason: string; line: string; at: number }[] = [];
   let stopped = false;
 
-  const active = (): boolean => {
-    const settings = deps.settings();
-    return settings.enabled && !settings.paused && settings.accepted[settings.provider];
-  };
+  const active = (): boolean => isNoticingActive(deps.settings());
   const takesOver = (): boolean => active() && health.canAsk();
   const excludedFront = (): boolean => deps.isExcluded(lastFrontApp);
 

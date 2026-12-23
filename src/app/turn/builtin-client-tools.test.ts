@@ -42,6 +42,8 @@ function windowTools(bound = false, relationsEnabled = false) {
       agentRemove: vi.fn(),
     },
     threads: bound ? null : { threads: () => [] },
+    activity: null,
+    noticing: () => ({ enabled: false }),
     requestPlugin: vi.fn(),
     run: {
       ...stubYuiRunPorts(),

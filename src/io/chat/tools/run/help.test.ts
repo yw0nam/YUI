@@ -31,8 +31,7 @@ const declarations = [
   createLookApi(() => null).declaration,
   createThreadsApi({ threads: () => [] }).declaration,
   createWaitingApi({ waiting: () => [], ended: async () => [] }).declaration,
-  createActivityApi({ search: async () => [], noticing: () => ({ enabled: true, paused: false }) })
-    .declaration,
+  createActivityApi({ search: async () => [], noticing: () => ({ enabled: true }) }).declaration,
 ];
 /** The main window's help() text, whose size the budget pins. */
 const main = helpText(label, rows, declarations);

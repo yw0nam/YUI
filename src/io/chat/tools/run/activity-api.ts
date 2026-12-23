@@ -16,8 +16,8 @@ const ACTIVITY_DECLARATION = `  activity: {
 export interface ActivityPort {
   /** Searches the record; rejects when the shell cannot read it. */
   search(query: string, limit: number): Promise<ActivityEntry[]>;
-  /** The noticing setting; only `enabled` gates the namespace, so pause keeps search. */
-  noticing(): Pick<NoticingSettings, "enabled" | "paused">;
+  /** The noticing switch; only `enabled` gates the namespace, so pause keeps search. */
+  noticing(): Pick<NoticingSettings, "enabled">;
 }
 
 const pad = (value: number): string => String(value).padStart(2, "0");

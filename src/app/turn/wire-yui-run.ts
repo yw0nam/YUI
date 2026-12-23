@@ -2,7 +2,6 @@
 
 import type { StateReader } from "../../contract";
 import { type AskQueue, createSettingsRequest } from "../../features/ask";
-import { createActivityClient } from "../../io/activity/activity-client";
 import { helpText } from "../../io/chat/tools/run/help";
 import { createInfoApi } from "../../io/chat/tools/run/info-api";
 import { type SelectionPort, selectionRows } from "../../io/chat/tools/run/selection-rows";
@@ -43,7 +42,6 @@ export function wireYuiRun(deps: {
   runAsAgent?: <T>(fn: () => Promise<T> | T) => Promise<T>;
 }): YuiRunWindowPorts {
   const monitors = createTauriScreenSourceProvider();
-  const activity = createActivityClient();
   const rows = selectionRows({
     vrm: selectionPort(deps.vrm.vrmSelection, deps.vrm.swapVrm),
     speaker: selectionPort(deps.speaker.speakerSelection, deps.speaker.swapSpeaker),
@@ -67,9 +65,5 @@ export function wireYuiRun(deps: {
       monitors: () => monitors.listMonitors(),
     }),
     help: (declarations) => helpText(t, rows, declarations),
-    activity: {
-      search: (query, limit) => activity.search(query, limit),
-      noticing: () => deps.stores.noticingSettings.get(),
-    },
   };
 }

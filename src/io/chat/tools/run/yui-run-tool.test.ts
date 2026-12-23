@@ -4,8 +4,10 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
+import type { NoticingSettings } from "../../../../settings/noticing/noticing-settings";
 import { createSettingsStores } from "../../../../settings/settings-stores";
 import type { ActivityEntry } from "../../../activity/activity-client";
+import { createActivityApi } from "./activity-api";
 import type { PluginsNamespace, YuiMethod, YuiNamespace } from "./namespace";
 import { createSettingsApi, type RequestSettings, type SettingsDecision } from "./settings-api";
 import { stubYuiRunPorts } from "./yui-run-test-ports";
@@ -49,17 +51,17 @@ const toolWith = (
 
 const parsed = async (answer: Promise<unknown>) => JSON.parse(String(await answer));
 
-/** The activity port of a test run: a fake shell search and a noticing switch. */
-function activityPort(
+/** The yui.activity namespace of a test run: a fake shell search and a noticing switch. */
+function activityNamespace(
   over: {
     search?: (query: string, limit: number) => Promise<ActivityEntry[]>;
-    noticing?: () => { enabled: boolean; paused: boolean };
+    noticing?: () => Pick<NoticingSettings, "enabled">;
   } = {},
 ) {
-  return {
+  return createActivityApi({
     search: over.search ?? (async () => []),
-    noticing: over.noticing ?? (() => ({ enabled: true, paused: false })),
-  };
+    noticing: over.noticing ?? (() => ({ enabled: true })),
+  });
 }
 
 const PRIVACY_PATCH =
@@ -541,17 +543,22 @@ describe("yui.activity", () => {
   });
 
   it("shows yui.activity and its help declaration only while noticing is on, and pause keeps them", async () => {
-    let enabled = true;
-    let paused = false;
+    let noticing: NoticingSettings = {
+      enabled: true,
+      paused: false,
+      sendConversation: false,
+      provider: "google",
+      address: { google: "", alibaba: "" },
+      accepted: { google: true, alibaba: false },
+    };
     const tool = toolWith(
-      {},
       {
-        activity: activityPort({
+        activity: activityNamespace({
           search: async () => [row()],
-          noticing: () => ({ enabled, paused }),
+          noticing: () => noticing,
         }),
-        help: (declarations) => declarations.join("|"),
       },
+      { help: (declarations) => declarations.join("|") },
     );
 
     expect(tool.definition.function.description).toContain("activity");
@@ -564,15 +571,14 @@ describe("yui.activity", () => {
       logs: [],
     });
 
-    enabled = false;
+    noticing = { ...noticing, enabled: false };
     expect(tool.definition.function.description).not.toContain("activity");
     const absent = await parsed(
       tool.execute({ code: "return [typeof yui.activity, await help()]" }),
     );
     expect(absent.result).toEqual(["undefined", ""]);
 
-    enabled = true;
-    paused = true;
+    noticing = { ...noticing, enabled: true, paused: true };
     const whilePaused = await parsed(
       tool.execute({ code: 'return await yui.activity.search("docs")' }),
     );
@@ -583,9 +589,10 @@ describe("yui.activity", () => {
     let enabled = true;
     const search = vi.fn(async () => [row()]);
     const tool = toolWith(
-      {},
       {
-        activity: activityPort({ search, noticing: () => ({ enabled, paused: false }) }),
+        activity: activityNamespace({ search, noticing: () => ({ enabled }) }),
+      },
+      {
         help: (declarations) => {
           enabled = false;
           return declarations.join("|");
@@ -614,7 +621,7 @@ describe("yui.activity", () => {
       }),
     );
     const search = vi.fn(async () => entries);
-    const tool = toolWith({}, { activity: activityPort({ search }) });
+    const tool = toolWith({ activity: activityNamespace({ search }) });
 
     const result = await parsed(
       tool.execute({ code: 'return await yui.activity.search(" Page ")' }),
@@ -630,7 +637,7 @@ describe("yui.activity", () => {
   });
 
   it("says in words when nothing matches", async () => {
-    const tool = toolWith({}, { activity: activityPort({ search: async () => [] }) });
+    const tool = toolWith({ activity: activityNamespace({ search: async () => [] }) });
 
     const result = await parsed(
       tool.execute({ code: 'return await yui.activity.search("zebra")' }),
@@ -644,7 +651,7 @@ describe("yui.activity", () => {
   });
 
   it("throws for an empty query", async () => {
-    const tool = toolWith({}, { activity: activityPort() });
+    const tool = toolWith({ activity: activityNamespace() });
     const errorOf = async (query: string) =>
       (
         await parsed(
@@ -659,16 +666,13 @@ describe("yui.activity", () => {
   });
 
   it("answers a failed command as an error, never an empty result", async () => {
-    const tool = toolWith(
-      {},
-      {
-        activity: activityPort({
-          search: async () => {
-            throw new Error("record unreadable");
-          },
-        }),
-      },
-    );
+    const tool = toolWith({
+      activity: activityNamespace({
+        search: async () => {
+          throw new Error("record unreadable");
+        },
+      }),
+    });
 
     const result = await parsed(tool.execute({ code: 'return await yui.activity.search("x")' }));
 
@@ -676,16 +680,13 @@ describe("yui.activity", () => {
   });
 
   it("answers an unopened record's shell error as error text", async () => {
-    const tool = toolWith(
-      {},
-      {
-        activity: activityPort({
-          search: async () => {
-            throw "activity record is not open";
-          },
-        }),
-      },
-    );
+    const tool = toolWith({
+      activity: activityNamespace({
+        search: async () => {
+          throw "activity record is not open";
+        },
+      }),
+    });
 
     const result = await parsed(tool.execute({ code: 'return await yui.activity.search("x")' }));
 

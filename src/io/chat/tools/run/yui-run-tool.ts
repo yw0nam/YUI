@@ -3,7 +3,6 @@
 import type { StateSnapshot } from "../../../../contract";
 import { isPlainObject } from "../../../../settings/persisted-store";
 import type { ClientTool, ClientToolDefinition } from "../client-tools";
-import { type ActivityPort, createActivityApi } from "./activity-api";
 import { bindNamespace } from "./bind-namespace";
 import { createHelp } from "./help-topic";
 import { createImageTable } from "./images";
@@ -18,8 +17,6 @@ export interface YuiRunPorts {
   info(): Promise<InfoDoc>;
   /** The help() text, holding the blocks of the namespaces present. */
   help(declarations: readonly string[]): string;
-  /** The activity record search and the noticing switch; absent when the window has no record. */
-  activity?: ActivityPort;
   /** The namespaces this window has; an absent one is absent from yui and from help(). */
   namespaces: {
     guide?: YuiNamespace;
@@ -28,6 +25,7 @@ export interface YuiRunPorts {
     look?: YuiNamespace;
     threads?: YuiNamespace;
     waiting?: YuiNamespace;
+    activity?: YuiNamespace;
   };
 }
 
@@ -51,13 +49,9 @@ const CAN = [
 const ORDER = ["guide", "terminal", "plugins", "look", "threads", "waiting", "activity"] as const;
 
 export function createYuiRunTool(ports: YuiRunPorts): ClientTool {
-  const all: Record<string, YuiNamespace | undefined> = {
-    ...ports.namespaces,
-    ...(ports.activity ? { activity: createActivityApi(ports.activity) } : {}),
-  };
   const present = () =>
     ORDER.filter((name) => {
-      const namespace = all[name];
+      const namespace = ports.namespaces[name];
       return namespace !== undefined && (namespace.present?.() ?? true);
     });
   const lead = () => {
@@ -118,10 +112,12 @@ export function createYuiRunTool(ports: YuiRunPorts): ClientTool {
           },
           state: { read: async () => ports.state() },
           info: { read: async () => ports.info() },
-          ...Object.fromEntries(names.map((name) => [name, bindNamespace(name, all[name]!, run)])),
+          ...Object.fromEntries(
+            names.map((name) => [name, bindNamespace(name, ports.namespaces[name]!, run)]),
+          ),
         },
         help: createHelp(
-          () => ports.help(names.map((name) => all[name]!.declaration)),
+          () => ports.help(names.map((name) => ports.namespaces[name]!.declaration)),
           ports.namespaces.plugins,
         ),
       };

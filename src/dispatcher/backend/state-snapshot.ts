@@ -18,7 +18,7 @@ import type {
 } from "../../contract";
 import type { ActiveMood } from "../../settings/mood/mood-store";
 import type { DecisionHealth } from "../../settings/noticing/decision-health-settings";
-import type { NoticingSettings } from "../../settings/noticing/noticing-settings";
+import { isNoticingActive, type NoticingSettings } from "../../settings/noticing/noticing-settings";
 import type { PresetEntry } from "../../settings/preset/active-preset";
 import type { RestState } from "../../settings/rest/rest-choices";
 import { clockOf } from "../../settings/rest/rest-end";
@@ -144,7 +144,7 @@ function charactersOf(
 const BOOT_FALLBACK_MS = 0;
 
 function decisionModelOf(noticing: NoticingSettings, health: DecisionHealth): DecisionModelState {
-  if (!noticing.enabled || noticing.paused || !noticing.accepted[noticing.provider]) return "off";
+  if (!isNoticingActive(noticing)) return "off";
   return health.kind === "ok" ? "connected" : health.kind;
 }
 
