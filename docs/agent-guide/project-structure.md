@@ -285,6 +285,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
             hand/                      # The Dominant hand row
             relations/                 # Relations section
             viewpoint/                 # Camera view reset
+          excluded-apps/               # The Excluded apps group and its open-app quick picks, on the Motion and Proactive pages
           motion/                      # The Motion and desktop page, rendered with React
             gain/                      # Mouth gain
           connection/                  # The Connection page, rendered with React

@@ -1,6 +1,6 @@
 /** Reads the names of open apps for the excluded-apps quick picks. */
 
-import type { WindowRect } from "../../../../../contract/types";
+import type { WindowRect } from "../../../../contract/types";
 
 /** Names of the open apps' windows, one per app; [] outside Tauri or on failure. */
 export async function listOpenApps(deps: {

@@ -1,7 +1,7 @@
 /** open-apps.test.ts — what the open-apps loader reads from `list_windows` and when it lists nothing. */
 
 import { describe, expect, it, vi } from "vitest";
-import type { WindowRect } from "../../../../../contract/types";
+import type { WindowRect } from "../../../../contract/types";
 import { listOpenApps } from "./open-apps";
 
 const rect = (ownerName: string | null, threadsWindow = false): WindowRect => ({
