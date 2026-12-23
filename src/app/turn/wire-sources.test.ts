@@ -408,6 +408,45 @@ describe("wireDispatcherSources", () => {
     expect(names()).toEqual(["proactive.screen_app_switched", "proactive.check_in"]);
   });
 
+  it("hands the screen transitions, due idle cues and batched news to noticing while it is active", async () => {
+    const notice = { active: true, quiet: vi.fn(), news: vi.fn() };
+    const { result, pushed } = wire({
+      proactiveSettings: {
+        get: () => ({ enabled: true, entries: [proactiveCue("check_in", 30)] }),
+      },
+      screenSettings: { get: () => ({ enabled: true }) },
+      noticing: {
+        active: () => notice.active,
+        quiet: notice.quiet,
+        news: notice.news,
+      },
+    });
+    await ready();
+
+    // A settled app switch is off while noticing is active.
+    channel.emit("os_event", idleTick(500, "A"));
+    vi.advanceTimersByTime(600_000);
+    channel.emit("os_event", idleTick(500, "B"));
+    vi.advanceTimersByTime(90_000);
+    channel.emit("os_event", idleTick(500, "B"));
+    expect(pushed.filter((e) => e.event_name.startsWith("proactive.screen"))).toEqual([]);
+
+    // A due idle cue is handed to noticing instead of the bus.
+    vi.advanceTimersByTime(30 * 60_000 - 690_000);
+    channel.emit("os_event", idleTick(500, "B"));
+    expect(notice.quiet).toHaveBeenCalledTimes(1);
+    expect(pushed.some((e) => e.event_name === "proactive.check_in")).toBe(false);
+
+    // A newly deliverable batched group is news from the inbox and from offer(), and not while inactive.
+    emitInbox(signalGroup("n1", "batched"));
+    expect(notice.news).toHaveBeenCalledTimes(1);
+    result.signalsSource.offer(signalGroup("n2", "batched"));
+    expect(notice.news).toHaveBeenCalledTimes(2);
+    notice.active = false;
+    result.signalsSource.offer(signalGroup("n3", "batched"));
+    expect(notice.news).toHaveBeenCalledTimes(2);
+  });
+
   it("hands the screen source knob overrides layered on the bundled thresholds, read live", async () => {
     const knobs = createScreenKnobSettings();
     const { pushed } = wire({

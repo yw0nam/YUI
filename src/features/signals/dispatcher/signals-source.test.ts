@@ -666,6 +666,34 @@ describe("signals_source — delivery envelopes", () => {
     expect(s.pushed).toHaveLength(2);
   });
 
+  it("holds the batch timer while noticing owns groups and reports new deliverable groups from the inbox and offer", async () => {
+    const { bus, pushed } = fakeBus();
+    const { listen, emit: emitIdle } = fakeListen();
+    const { onInbox, emit: emitInbox } = fakeInbox();
+    const onNews = vi.fn();
+    const src = createSignalsSource({
+      bus,
+      present_max_idle_ms: PRESENT_MAX,
+      isEnabled: () => true,
+      onInbox,
+      listen,
+      batchAlone: () => false,
+      onNews,
+    });
+    await src.start();
+    emitIdle(idleTick(LOW_IDLE));
+
+    emitInbox(batch([{ id: 1 }], 1, envelopeOf(1)));
+    expect(onNews).toHaveBeenCalledTimes(1);
+    src.offer({ envelope: envelopeOf(2), items: [{ id: 2 }] });
+    expect(onNews).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(pushed).toEqual([]);
+    expect(src.drain().map((g) => g.items[0]!.id)).toEqual([1, 2]);
+    src.stop();
+  });
+
   it("an ineligible timer holds batched groups for drain, in arrival order", async () => {
     const s = setup();
     await s.src.start();
