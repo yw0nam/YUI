@@ -82,7 +82,7 @@
   opacity: 1;
 }
 
-/* An ON pill keeps its amber fill: the wash would tint it. */
+/* An ON pill keeps its accent fill: the wash would tint it. */
 .yui-cmenu__pill.is-on::before {
   display: none;
 }
@@ -115,7 +115,7 @@
 
 .yui-cmenu__pill.is-on {
   background: var(--yui-accent);
-  color: var(--yui-ink);
+  color: var(--yui-on-accent);
   border-color: transparent;
 }
 
@@ -128,7 +128,7 @@
 }
 
 /* Quit's dashed slot while she holds the pill: the same element, keeping the pill's fill so the
-   label reads over any desktop behind the window, with a dashed Amber edge and no shadow. */
+   label reads over any desktop behind the window, with a dashed accent edge and no shadow. */
 .yui-cmenu__pill.is-slot {
   justify-content: center;
   padding: 0 14px;
@@ -217,7 +217,7 @@
   height: 18px;
   padding: 0 5px;
   box-sizing: border-box;
-  border-radius: 9px;
+  border-radius: var(--yui-radius-pill);
   background: var(--yui-text-dim);
   color: var(--yui-panel-bg);
   font-size: var(--yui-fs-caption);

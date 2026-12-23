@@ -82,8 +82,8 @@ describe("openSettingsWindow", () => {
   });
 
   it.each([
-    ["hearth", [17, 12, 7]],
-    ["dawn", [249, 246, 242]],
+    ["hearth", [42, 33, 54]],
+    ["dawn", [255, 247, 242]],
   ])("creates the Tauri window with an English title on the %s panel colour", async (theme, rgb) => {
     const globals = globalThis as { __TAURI_INTERNALS__?: unknown };
     globals.__TAURI_INTERNALS__ = {};

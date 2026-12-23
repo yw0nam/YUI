@@ -10,6 +10,7 @@ import {
 } from "../../../../settings/appearance/text-size-settings";
 import { type createThemeSettings, THEMES } from "../../../../settings/appearance/theme-settings";
 import type { createUserNameSettings } from "../../../../settings/identity/user-name-settings";
+import { Button } from "../../../../ui/controls/button/button";
 import { Row } from "../../../../ui/controls/row/row";
 import { Segment } from "../../../../ui/controls/segment";
 import {
@@ -121,9 +122,9 @@ function TextSizeRow({
 function DevtoolsRow({ onOpen }: { onOpen: () => void }) {
   return (
     <Row label={t("devtools.label")} sub={t("devtools.sub")}>
-      <button className="yui-link-btn yui-devtools-open" type="button" onClick={onOpen}>
+      <Button size="sm" className="yui-devtools-open" onClick={onOpen}>
         {t("devtools.open")}
-      </button>
+      </Button>
     </Row>
   );
 }
@@ -135,14 +136,15 @@ export function GeneralPageView(props: GeneralPageViewProps) {
         <HelpSection onGuide={props.onGuide}>
           {props.onReplay ? (
             <Row label={t("help.replay.label")} sub={t("help.replay.sub")}>
-              <button
-                className="yui-link-btn yui-help-btn yui-help-replay"
-                type="button"
+              <Button
+                variant="soft"
+                size="sm"
+                className="yui-help-replay"
                 aria-label={t("help.replay.aria")}
                 onClick={props.onReplay}
               >
                 {t("help.replay.action")}
-              </button>
+              </Button>
             </Row>
           ) : null}
         </HelpSection>

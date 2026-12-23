@@ -23,6 +23,9 @@ describe("redesign foundation tokens", () => {
     for (const name of [
       "--yui-font",
       "--yui-accent-ink",
+      "--yui-on-accent",
+      "--yui-soft",
+      "--yui-control-edge",
       "--yui-avatar-l",
       "--yui-avatar-c",
       "--yui-fs-caption",
@@ -31,9 +34,6 @@ describe("redesign foundation tokens", () => {
       "--yui-fs-head",
       "--yui-fs-title",
       "--yui-fs-speech",
-      "--yui-radius-group",
-      "--yui-radius-control",
-      "--yui-radius-pill",
       "--yui-panel-bg",
       "--yui-group-bg",
       "--yui-hover",
@@ -47,8 +47,14 @@ describe("redesign foundation tokens", () => {
     }
   });
 
-  it("declares --yui-radius-composer at 20px", () => {
-    expect(tokensCss).toContain("--yui-radius-composer: 20px;");
+  it("declares five radii", () => {
+    expect(tokensCss.match(/--yui-radius[a-z-]*: [^;]+/g)).toEqual([
+      "--yui-radius-link: 4px",
+      "--yui-radius-control: 10px",
+      "--yui-radius-row: 14px",
+      "--yui-radius-group: 20px",
+      "--yui-radius-pill: 999px",
+    ]);
   });
 
   it("declares the paper look tokens in Dawn and Hearth", () => {
@@ -122,6 +128,83 @@ describe("redesign foundation tokens", () => {
       .filter((path) => path !== join("src", "ui", "tokens.css"))
       .filter((path) => readFileSync(path, "utf8").includes("system-ui"));
     expect(offenders).toEqual([]);
+  });
+});
+
+type Rgb = [number, number, number];
+
+/** An `oklch(L C h / a)` value as gamma-encoded sRGB, clipped, and its alpha. */
+function parseOklch(value: string): { rgb: Rgb; alpha: number } {
+  const [L, C, h, alpha = 1] = value.match(/[\d.]+/g)!.map(Number);
+  const a = C * Math.cos((h * Math.PI) / 180);
+  const b = C * Math.sin((h * Math.PI) / 180);
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const encode = (linear: number): number => {
+    const v = Math.min(1, Math.max(0, linear));
+    return v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055;
+  };
+  const rgb: Rgb = [
+    encode(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    encode(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    encode(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
+  ];
+  return { rgb, alpha };
+}
+
+/** WCAG 2 contrast ratio of two sRGB colours. */
+function contrast(a: Rgb, b: Rgb): number {
+  const [hi, lo] = [a, b]
+    .map((rgb) => {
+      const [r, g, bl] = rgb.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+    })
+    .sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe("measured contrast", () => {
+  const TEXT = ["text", "text-dim", "text-mute", "accent-ink", "danger", "ok"];
+  const FLOATING_TEXT = ["text", "text-dim", "danger", "ok"];
+  const EDGES = ["control-edge", "accent"];
+  const [dawn, hearth = ""] = tokensCss.split(':root[data-theme="hearth"]');
+
+  it.each([
+    ["Dawn", dawn],
+    ["Hearth", hearth],
+  ])("holds text at 4.5:1 and control edges at 3:1 in %s", (_theme, block) => {
+    const failing: string[] = [];
+    const token = (name: string): string | undefined =>
+      block.match(new RegExp(`--yui-${name}: (oklch\\([^)]*\\))`))?.[1];
+    const over = (name: string, backdrop: Rgb): Rgb => {
+      const { rgb, alpha } = parseOklch(token(name)!);
+      return rgb.map((v, i) => v * alpha + backdrop[i] * (1 - alpha)) as Rgb;
+    };
+    const check = (names: string[], ground: Rgb, on: string, least: number): void => {
+      for (const name of names) {
+        const value = token(name);
+        const ratio = value ? contrast(parseOklch(value).rgb, ground) : 0;
+        if (ratio < least) failing.push(`${name} on ${on}: ${ratio.toFixed(2)}`);
+      }
+    };
+
+    const panel = over("panel-bg", [0, 0, 0]);
+    const group = over("group-bg", panel);
+    for (const [on, ground] of [
+      ["panel-bg", panel],
+      ["group-bg", group],
+    ] as const) {
+      check(TEXT, ground, on, 4.5);
+      check(EDGES, ground, on, 3);
+    }
+    check(["on-accent"], over("accent", panel), "accent", 4.5);
+    for (const plate of ["scrim", "scrim-strong"]) {
+      check(FLOATING_TEXT, over(plate, [0, 0, 0]), `${plate} over black`, 4.5);
+      check(FLOATING_TEXT, over(plate, [1, 1, 1]), `${plate} over white`, 4.5);
+    }
+
+    expect(failing).toEqual([]);
   });
 });
 

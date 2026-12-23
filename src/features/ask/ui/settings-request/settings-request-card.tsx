@@ -9,6 +9,7 @@ import {
   type SettingsRequestDecision,
   type SettingsRequestFrame,
 } from "../../../../io/chat/tools/run/settings-request-frame";
+import { Button } from "../../../../ui/controls/button/button";
 import { t } from "../../../../ui/i18n";
 import { isImeComposing } from "../../../../ui/ime/is-ime-composing";
 import { changeLine, whyLine } from "./change-lines";
@@ -115,8 +116,8 @@ export function SettingsRequestCard({ frame, onDecision }: SettingsRequestCardPr
         </small>
       </div>
       <div className="yui-settings-card__actions">
-        <button
-          type="button"
+        <Button
+          variant="link"
           className="yui-settings-card__link"
           hidden={noteOpen}
           onClick={() => {
@@ -125,18 +126,16 @@ export function SettingsRequestCard({ frame, onDecision }: SettingsRequestCardPr
           }}
         >
           {t("settings_request.add_note")}
-        </button>
-        <button type="button" className="yui-settings-card__button" onClick={() => emit([])}>
-          {deny}
-        </button>
-        <button
-          type="button"
-          className="yui-settings-card__button yui-settings-card__allow"
+        </Button>
+        <Button onClick={() => emit([])}>{deny}</Button>
+        <Button
+          variant="outline"
+          className="yui-settings-card__allow"
           disabled={paths.length === 0}
           onClick={() => emit(paths)}
         >
           {allow}
-        </button>
+        </Button>
       </div>
     </section>
   );

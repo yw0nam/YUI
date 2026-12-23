@@ -6,6 +6,7 @@ import type { VrmInspection } from "../../../../../io/assets/preset-file/preset-
 import type { SpeakerOption } from "../../../../../io/voice/voices/speaker-selection";
 import type { Logger } from "../../../../../logger";
 import type { PresetEntry } from "../../../../../settings/preset/active-preset";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
 import { useSnapshot } from "../../../../../ui/use-snapshot/use-snapshot";
@@ -185,17 +186,17 @@ export function PresetExportPanel({
         </Row>
       </div>
       <div className="yui-preset-export__acts">
-        <button className="yui-pill yui-preset-export__cancel" type="button" onClick={onClose}>
+        <Button size="sm" onClick={onClose}>
           {t("preset_export.cancel")}
-        </button>
-        <button
-          className="yui-pill yui-preset-export__go"
-          type="button"
+        </Button>
+        <Button
+          variant="primary"
+          size="sm"
           disabled={exporting || !rights}
           onClick={() => void exportNow()}
         >
           {t("preset_export.go")}
-        </button>
+        </Button>
       </div>
     </div>
   );

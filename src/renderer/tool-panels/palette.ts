@@ -86,7 +86,7 @@ const ILLUSTRATION_TONES = {
   outerRimHearth: "rgba(24, 19, 14, 0.86)",
   failedScrim: "rgba(24, 18, 16, 0.58)",
   /** Dark-ground danger tone matching hearth --yui-danger in src/ui/tokens.css. */
-  failedStroke: "oklch(0.77 0.11 35)",
+  failedStroke: "oklch(0.828 0.098 36)",
   failedBadgeBg: "rgba(36, 22, 18, 0.94)",
   failedCross: "#f2dfd9",
   doneBadgeBgDawn: "rgba(250, 248, 243, 0.96)",

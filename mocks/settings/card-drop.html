@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="../../src/ui/controls/row/row.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
 <link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/preset/preset.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/persona/card/card-section.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/connection/quick-start/quick-start.css">
@@ -174,7 +175,7 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
                 <p class="yui-tabpanel__scope" id="scopeLine">Yui에만 적용</p>
                 <h2 class="yui-tabpanel__title">페르소나</h2>
                 <div class="yui-sec yui-card" id="cardSec">
-                  <div class="yui-sec__head"><h2 class="yui-sec__title">카드</h2><span class="yui-sec__state"></span><button class="yui-reset" type="button">기본값으로</button></div>
+                  <div class="yui-sec__head"><h2 class="yui-sec__title">카드</h2><span class="yui-sec__state"></span><button class="yui-btn" data-variant="link" type="button">기본값으로</button></div>
                   <div class="yui-group yui-group--switch">
                     <div class="yui-row">
                       <div class="yui-row__main"><span class="yui-row__label">카드 보내기</span><span class="yui-row__sub">캐릭터 페르소나가 시스템 프롬프트로 백엔드에 가요</span></div>
@@ -184,9 +185,9 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
                   </div>
                   <p class="yui-sec__foot">매크로: {{char}} = 그녀의 이름 · {{user}} = 내 이름</p>
                   <div class="yui-row yui-row--action yui-card__io">
-                    <button class="yui-link-btn yui-card-import" type="button" id="importBtn">가져오기…</button>
-                    <button class="yui-link-btn yui-card-export-preset" type="button">프리셋 내보내기 (.yui)</button>
-                    <button class="yui-link-btn yui-card-export-png" type="button">카드만 내보내기 (PNG)…</button>
+                    <button class="yui-btn yui-card-import" data-variant="link" type="button" id="importBtn">가져오기…</button>
+                    <button class="yui-btn yui-card-export-preset" data-variant="link" type="button">프리셋 내보내기 (.yui)</button>
+                    <button class="yui-btn yui-card-export-png" data-variant="link" type="button">카드만 내보내기 (PNG)…</button>
                   </div>
                   <p class="yui-row__sub yui-card__io-note">프리셋 파일(.yui)과 JSON·PNG 카드를 가져와요. 내보내기는 프리셋 파일이나 PNG 카드로 해요</p>
                   <p class="yui-card__io-notice" id="cardNotice" hidden>음성을 내 TTS에 등록하지 못해서 새 프리셋은 기본 음성을 써요</p>

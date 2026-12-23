@@ -97,6 +97,9 @@ it("sends the typed key on Allow after the time left ticks", () => {
   const w = withKey();
   w.type("ghp_1");
   w.advance(1_000);
+  const variant = (name: string) =>
+    w.screen.getByRole<HTMLButtonElement>("button", { name }).dataset.variant;
+  expect([variant("Deny"), variant("Allow")]).toEqual(["soft", "outline"]);
   w.click(w.screen.getByRole("button", { name: "Allow" }));
   expect(w.answers.mock.calls).toEqual([
     [{ type: "plugin_request", request_id: "r1", allow: true, secrets: { GITHUB_TOKEN: "ghp_1" } }],

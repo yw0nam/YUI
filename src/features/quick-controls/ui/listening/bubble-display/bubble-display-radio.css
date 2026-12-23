@@ -37,7 +37,7 @@
 
 .yui-radio-opt:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: 0 0 0 2px var(--yui-accent);
 }
 
 .yui-radio-opt__dot {

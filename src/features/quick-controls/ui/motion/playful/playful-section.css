@@ -18,11 +18,6 @@
   color: var(--yui-text-mute);
 }
 
-.yui-excluded-apps .yui-pill:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
 .yui-excluded-apps__chips {
   display: flex;
   flex-wrap: wrap;
@@ -33,6 +28,30 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
+  padding: 0.28rem 0.7rem;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.yui-excluded-apps__chip:hover:not(:disabled) {
+  border-color: var(--yui-edge-strong);
+  color: var(--yui-text);
+}
+
+.yui-excluded-apps__chip:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: 2px;
+}
+
+.yui-excluded-apps__chip:disabled {
+  color: var(--yui-text-mute);
+  cursor: default;
 }
 
 .yui-excluded-apps__chip svg {

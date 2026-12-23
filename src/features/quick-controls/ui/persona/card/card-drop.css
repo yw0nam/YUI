@@ -1,4 +1,4 @@
-/* The drop cover over the whole settings window. Amber is the dashed line and the glyph only, never a fill. */
+/* The drop cover over the whole settings window. Accent is the dashed line and the glyph only, never a fill. */
 .yui-card-drop {
   position: fixed;
   inset: 0;

@@ -6,6 +6,7 @@
 import { isWebSocketApi } from "../../../../../contract";
 import { releaseGap } from "../../../../../io/chat/websocket/release-gap";
 import type { WebSocketClientState } from "../../../../../io/chat/websocket/websocket-client";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
 import { DONE_GLYPH } from "../../glyphs";
@@ -58,9 +59,9 @@ export function ConnectedState({
       ) : null}
       <div className="yui-group yui-connected__group">
         <Row label={chat.preset?.name ?? host} sub={sub}>
-          <button className="yui-link-btn yui-help-btn" type="button" onClick={onChange}>
+          <Button variant="soft" size="sm" onClick={onChange}>
             {t("start.agent_change")}
-          </button>
+          </Button>
         </Row>
         {/* Right after a connect the done line says it; the release done line sits beside the status. */}
         {status && (!done || done === "release.done") ? (

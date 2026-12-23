@@ -9,7 +9,7 @@
   box-sizing: border-box;
   padding: 14px 16px;
   border: 1.5px dashed var(--yui-cloud-line);
-  border-radius: var(--yui-radius-composer);
+  border-radius: var(--yui-radius-group);
   background: var(--yui-cloud-plate);
   box-shadow: var(--yui-float);
   display: flex;

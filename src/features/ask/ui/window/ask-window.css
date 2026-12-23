@@ -42,15 +42,6 @@ html.yui-ask-page #app {
   transform-origin: 100% 40%;
 }
 
-/* The focus ring of the window and its cards: Amber reads 2.94:1 on Dawn's cloud fill, Accent ink 7.55:1; Hearth keeps Amber. */
-.yui-ask-window {
-  --yui-ask-ring: var(--yui-accent-ink);
-}
-
-:root[data-theme="hearth"] .yui-ask-window {
-  --yui-ask-ring: var(--yui-accent);
-}
-
 .yui-ask-window.is-entered {
   opacity: 1;
   transform: none;
@@ -117,7 +108,7 @@ html.yui-ask-page #app {
 }
 
 .yui-ask-window__title:focus-visible {
-  outline: 2px solid var(--yui-ask-ring);
+  outline: 2px solid var(--yui-accent);
   outline-offset: 2px;
   border-radius: var(--yui-radius-link);
 }
@@ -169,33 +160,9 @@ html.yui-ask-page #app {
   font-variant-numeric: tabular-nums;
 }
 
+/* Anchors the alert dot over the arrow. */
 .yui-ask-window__arrow {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid var(--yui-edge);
-  border-radius: var(--yui-radius-pill);
-  background: var(--yui-scrim-strong);
-  color: var(--yui-text-dim);
-  cursor: pointer;
-}
-
-.yui-ask-window__arrow svg {
-  width: 14px;
-  height: 14px;
-}
-
-.yui-ask-window__arrow:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.yui-ask-window__arrow:hover:not(:disabled) {
-  background: var(--yui-hover);
-  color: var(--yui-text);
 }
 
 /* A page the arrow leads to runs under 10 s. */
@@ -213,29 +180,6 @@ html.yui-ask-page #app {
 .yui-ask-window__later {
   flex: none;
   margin: -2px -6px 0 0;
-  padding: 2px 6px;
-  border: 0;
-  border-radius: var(--yui-radius-compact);
-  background: none;
-  color: var(--yui-text-dim);
-  font: inherit;
-  font-size: var(--yui-fs-sub);
-  cursor: pointer;
-}
-
-.yui-ask-window__later[hidden] {
-  display: none;
-}
-
-.yui-ask-window__later:hover {
-  background: var(--yui-hover);
-  color: var(--yui-text);
-}
-
-.yui-ask-window__arrow:focus-visible,
-.yui-ask-window__later:focus-visible {
-  outline: 2px solid var(--yui-ask-ring);
-  outline-offset: 1px;
 }
 
 /* The cards scroll inside a page taller than the window, so Allow, Deny and Send stay in reach. */
@@ -275,6 +219,6 @@ html.yui-ask-page #app {
 /* The fallback sizes to its content and carries its own contrast on the transparent window. */
 .yui-ask-root > .yui-root-fallback {
   height: auto;
-  border-radius: var(--yui-radius);
+  border-radius: var(--yui-radius-group);
   background: var(--yui-cloud-puff);
 }

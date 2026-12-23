@@ -74,7 +74,7 @@
 
 .yui-deleg__item--toggle:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: 0 0 0 2px var(--yui-accent);
 }
 
 .yui-deleg__item-chev {

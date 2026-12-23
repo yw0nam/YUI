@@ -57,6 +57,16 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
+it("weights the answers: Deny soft, Allow outline, and run-once and allow-session outline", () => {
+  const variant = (f: LocalAccessRequestFrame, name: string) =>
+    renderCard(f).view.getByRole<HTMLButtonElement>("button", { name }).dataset.variant;
+  expect([variant(frame(), "Deny"), variant(frame(), "Allow")]).toEqual(["soft", "outline"]);
+  expect([
+    variant(execFrame(), "Run once"),
+    variant(execFrame(), "Allow this command here for this session"),
+  ]).toEqual(["outline", "outline"]);
+});
+
 it("renders folder, target, scope, why and footer as plain text without code elements", () => {
   const f = frame();
   const { host } = renderCard(f);
@@ -369,6 +379,7 @@ it("swaps to the allow-all warning, focuses Cancel, returns on Cancel, and confi
   expect(cancelBtn).not.toBeNull();
   expect(confirmBtn).not.toBeNull();
   expect(document.activeElement).toBe(cancelBtn);
+  expect([cancelBtn!.dataset.variant, confirmBtn!.dataset.variant]).toEqual(["soft", "danger"]);
 
   act(() => void fireEvent.click(cancelBtn!));
   expect(answer).not.toHaveBeenCalled();

@@ -67,7 +67,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   padding: 1px 6px;
-  border-radius: 4px;
+  border-radius: var(--yui-radius-link);
   background: var(--yui-selected);
   color: var(--yui-text-dim);
   font-family: var(--yui-font-mono);

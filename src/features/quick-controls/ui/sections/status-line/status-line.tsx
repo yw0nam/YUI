@@ -5,6 +5,7 @@
 
 import { clsx } from "clsx";
 import type { WebSocketClientState } from "../../../../../io/chat/websocket/websocket-client";
+import { Button } from "../../../../../ui/controls/button/button";
 import { t } from "../../../../../ui/i18n";
 import type { StatusView } from "./status-view";
 import { webSocketStateText } from "./websocket-state-text";
@@ -37,14 +38,14 @@ export function StatusLine({ view, onAction }: { view: StatusView | null; onActi
       <span className="yui-chat-status__text" role="status" aria-live="polite" aria-atomic="true">
         {view?.text ?? ""}
       </span>
-      <button
-        className="yui-link-btn yui-help-btn yui-chat-status__action"
-        type="button"
+      <Button
+        variant="link"
+        className="yui-chat-status__action"
         hidden={view?.action === undefined}
         onClick={onAction}
       >
         {view?.action}
-      </button>
+      </Button>
     </p>
   );
 }

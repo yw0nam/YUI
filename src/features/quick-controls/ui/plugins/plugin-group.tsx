@@ -3,6 +3,7 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { visibleSkills } from "../../../../io/mcp-host/enabled-plugins";
 import type { PluginHostPlugin } from "../../../../io/mcp-host/mcp-host";
+import { Button } from "../../../../ui/controls/button/button";
 import { t } from "../../../../ui/i18n";
 import { SwitchRow } from "../switches/switch-row";
 import { ConsentPanel, consentKey } from "./plugin-consent";
@@ -38,9 +39,9 @@ function LogBox({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsSta
       {body}
       <span className="yui-plg-log__foot">
         {count}
-        <button className="yui-link-btn" type="button" onClick={() => state.reveal(plugin.id)}>
+        <Button variant="link" onClick={() => state.reveal(plugin.id)}>
           {t("plugins.log_folder")}
-        </button>
+        </Button>
       </span>
       {ui.revealError ? <ErrLine lead={t("plugins.err_reveal")} message={ui.revealError} /> : null}
     </KeyedBlock>
@@ -56,17 +57,12 @@ function RemoveConfirm({ plugin, state }: { plugin: PluginHostPlugin; state: Plu
   return (
     <KeyedBlock className="yui-confirm" role="group">
       <span className="yui-confirm__q">{t(source.confirm, { id: plugin.id })}</span>
-      <button
-        ref={cancel}
-        className="yui-pill"
-        type="button"
-        onClick={() => state.rmCancel(plugin.id)}
-      >
+      <Button ref={cancel} size="sm" onClick={() => state.rmCancel(plugin.id)}>
         {t("plugins.cancel")}
-      </button>
-      <button className="yui-pill yui-pill--go" type="button" onClick={() => state.rmGo(plugin.id)}>
+      </Button>
+      <Button variant="danger" size="sm" onClick={() => state.rmGo(plugin.id)}>
         {t(source.confirmGo)}
-      </button>
+      </Button>
     </KeyedBlock>
   );
 }
@@ -83,13 +79,9 @@ export function PluginGroup({ plugin, state }: { plugin: PluginHostPlugin; state
       {t("plugins.updating")}
     </span>
   ) : to ? (
-    <button
-      className="yui-link-btn yui-help-btn"
-      type="button"
-      onClick={() => state.update(plugin.id)}
-    >
+    <Button size="sm" onClick={() => state.update(plugin.id)}>
       {t("plugins.update_to", { v: to })}
-    </button>
+    </Button>
   ) : SOURCES[plugin.source].showsFolder ? (
     <span className="yui-plg-path" title={plugin.path}>
       {plugin.path}
@@ -126,14 +118,14 @@ export function PluginGroup({ plugin, state }: { plugin: PluginHostPlugin; state
           {awaitsReapproval && !flow ? (
             <KeyedBlock className="yui-plg-reap">
               <p>{t("plugins.reapprove_note")}</p>
-              <button
-                className="yui-pill yui-pill--ok"
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
                 disabled={busy}
                 onClick={() => state.reapprove(plugin.id)}
               >
                 {t("plugins.reapprove")}
-              </button>
+              </Button>
             </KeyedBlock>
           ) : null}
           {flow ? (
@@ -193,24 +185,24 @@ export function PluginGroup({ plugin, state }: { plugin: PluginHostPlugin; state
         <>
           <div className="yui-row yui-row--action">
             <div className="yui-plg-acts">
-              <button
-                className="yui-link-btn"
-                type="button"
+              <Button
+                variant="link"
                 aria-expanded={!!ui.logOpen}
                 onClick={() => state.log(plugin.id)}
               >
                 {CHEV_ICON}
                 {t("plugins.log")}
-              </button>
+              </Button>
               {updateOrPath}
-              <button
-                className="yui-link-btn yui-plg-acts__end"
-                type="button"
+              <Button
+                variant="quiet"
+                size="sm"
+                className="yui-plg-acts__end"
                 disabled={busy}
                 onClick={() => state.remove(plugin.id)}
               >
                 {t(SOURCES[plugin.source].removeLabel)}
-              </button>
+              </Button>
             </div>
           </div>
           {ui.error ? (
@@ -220,13 +212,9 @@ export function PluginGroup({ plugin, state }: { plugin: PluginHostPlugin; state
                 message={ui.error.message}
                 tail={
                   ui.error.retry ? (
-                    <button
-                      className="yui-link-btn"
-                      type="button"
-                      onClick={() => state.update(plugin.id)}
-                    >
+                    <Button variant="link" onClick={() => state.update(plugin.id)}>
                       {t("plugins.retry")}
-                    </button>
+                    </Button>
                   ) : undefined
                 }
               />

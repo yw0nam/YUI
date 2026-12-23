@@ -5,6 +5,7 @@ import type {
   BasePace,
   BasePaceSettingsStore,
 } from "../../../../../settings/active-hours/base-pace-settings";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Segment } from "../../../../../ui/controls/segment/segment";
 import { t } from "../../../../../ui/i18n";
 import { SectionHead } from "../../sections/section-head/section-head";
@@ -35,13 +36,9 @@ export function PaceSection({
       <p className="yui-sec__foot">{t("base_pace.foot")}</p>
       <p className="yui-sec__foot">
         {t("base_pace.link_lead")}{" "}
-        <button
-          className="yui-link-btn yui-page-link yui-base-pace__link"
-          type="button"
-          onClick={openPersona}
-        >
+        <Button variant="link" onClick={openPersona}>
           {t("base_pace.link")}
-        </button>
+        </Button>
       </p>
     </div>
   );
