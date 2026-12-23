@@ -674,4 +674,25 @@ describe("yui.activity", () => {
 
     expect(result).toEqual({ status: "completed", result: "error: record unreadable", logs: [] });
   });
+
+  it("answers an unopened record's shell error as error text", async () => {
+    const tool = toolWith(
+      {},
+      {
+        activity: activityPort({
+          search: async () => {
+            throw "activity record is not open";
+          },
+        }),
+      },
+    );
+
+    const result = await parsed(tool.execute({ code: 'return await yui.activity.search("x")' }));
+
+    expect(result).toEqual({
+      status: "completed",
+      result: "error: activity record is not open",
+      logs: [],
+    });
+  });
 });

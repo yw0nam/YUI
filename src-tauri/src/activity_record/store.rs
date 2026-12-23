@@ -221,19 +221,26 @@ impl ActivityStore {
     }
 
     /// Window entries whose app or title contains `query`, newest first, at most `limit`.
-    pub fn search(&self, query: &str, limit: usize) -> Vec<ActivityEntry> {
+    pub fn search(&self, query: &str, limit: usize) -> Result<Vec<ActivityEntry>, String> {
         let needle = query.trim().to_lowercase();
         if needle.is_empty() || limit == 0 {
-            return Vec::new();
+            return Ok(Vec::new());
         }
         let state = self.lock_state();
         let State {
-            opened, excluded, ..
+            opened,
+            excluded,
+            enabled,
+            ..
         } = &*state;
         let Some(opened) = opened else {
-            return Vec::new();
+            return if *enabled {
+                Err("activity record is not open".into())
+            } else {
+                Ok(Vec::new())
+            };
         };
-        opened
+        Ok(opened
             .entries
             .iter()
             .rev()
@@ -251,7 +258,7 @@ impl ActivityStore {
             })
             .take(limit)
             .cloned()
-            .collect()
+            .collect())
     }
 
     /// Removes every entry at or after `ms`, rewriting each generation's touched day files with its key.
