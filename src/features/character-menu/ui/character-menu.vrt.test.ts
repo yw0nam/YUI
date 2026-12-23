@@ -1,5 +1,5 @@
 // The Character menu laid out in WebKit: column widths, the texts they hold and the window planned around them.
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import "../../../styles.css";
 import type { ScreenRect } from "../../../contract";
 import type { CharacterMenu, MenuState } from "../../../io/bridge/settings-bridge";
@@ -14,7 +14,10 @@ const MID = { x: 520, y: 200, width: 400, height: 600 };
 const SHADOW = { side: 32, up: 24, down: 40 };
 const sessions: ReturnType<typeof createMenuWindowSession>[] = [];
 
+// Noon, so the Rest list has every row: from 00:00 to 07:59 it leaves out Until tonight.
+beforeEach(() => void vi.setSystemTime(new Date(2026, 5, 15, 12)));
 afterEach(() => {
+  vi.useRealTimers();
   for (const session of sessions.splice(0)) session.dispose();
   document.documentElement.style.removeProperty("--yui-text-scale");
   document.body.innerHTML = "";
