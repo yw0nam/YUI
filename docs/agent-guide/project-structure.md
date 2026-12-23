@@ -177,6 +177,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       use-snapshot/                  # React hooks for sources that return a fresh object each read
       use-prepended/                 # The React hook that keeps a vanilla element first inside a rendered host
       glyph/                         # A line glyph as JSX, drawn in the Threads window, the Character menu, the Ask card, the status label and the input box
+        icon/                        # The sticker icons: the typed art, and one icon as JSX or as markup
       controls/                      # Shared React controls, with the text and icon Button; the slider, the checkbox, the number field, the segment, the select, the tabs and the tooltip build on Base UI
         tooltip/                     # The Tooltip
         tabs/                        # The Tabs and the rail tab stylesheet
