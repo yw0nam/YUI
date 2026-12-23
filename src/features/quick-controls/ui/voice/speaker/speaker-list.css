@@ -160,3 +160,8 @@
 .yui-spk__import-error span {
   overflow-wrap: anywhere;
 }
+
+/* One hairline between the speaker list and its footer inside an opened row. */
+.yui-speakers > * + * {
+  border-top: 1px solid var(--yui-edge);
+}

@@ -90,10 +90,10 @@ export function VoiceStep(deps: VoiceStepDeps) {
 
   return (
     <div
-      className="yui-group yui-voice-step__form"
+      className="yui-voice-step__form yui-voice-server"
       hidden={deps.hidden || !deps.getDefaultVoices()}
     >
-      <Row label={t("start.voice_make_label")} sub={t("start.voice_make_sub")}>
+      <Row label={t("start.voice_make_label")}>
         <KeyLink url={FISH_KEY_URL} labelKey="start.voice_make_link" />
       </Row>
       <PasteKeyRow

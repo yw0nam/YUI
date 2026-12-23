@@ -1,56 +1,44 @@
 // @vitest-environment jsdom
 /**
- * readings-section.test.tsx — the pronunciation list of the Listening page: what typing commits,
- * when a store change redraws, and the line naming skipped lines.
+ * readings-row.test.tsx — the pronunciation list row of the Voice tab: what typing commits,
+ * its entry count at rest, when a store change redraws, and the line naming skipped lines.
  */
 
 import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Logger } from "../../../../../logger";
-import { createSttKeySettings } from "../../../../../settings/backend/api-key-settings";
-import { createSttServerSettings } from "../../../../../settings/backend/stt-server-settings";
 import { createReadingsSettings } from "../../../../../settings/voice/readings-settings";
-import { createVadSettings } from "../../../../../settings/voice/vad-settings";
-import { createVoiceInputStatus } from "../../../../../ui/chips/voice-input-status";
 import { setLocale } from "../../../../../ui/i18n";
 import { createQuickControls } from "../../quick-controls";
-import { defaultQcArgs, inMemoryApiKeyStorage, renderPage } from "../../test-helpers";
-import { createListeningPage } from "../listening-page";
+import { defaultQcArgs } from "../../test-helpers";
 
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const pages: { unmount(): void }[] = [];
+const pages: ReturnType<typeof createQuickControls>[] = [];
 
 function setup(text = "") {
   const store = createReadingsSettings({ storage: { load: () => ({ text }), save: () => {} } });
-  const page = renderPage(
-    createListeningPage({
-      showVoiceInput: true,
-      voiceStatus: createVoiceInputStatus(),
-      vad: createVadSettings({ storage: { load: () => null, save: () => {} } }),
-      sttKeySettings: createSttKeySettings({ storage: inMemoryApiKeyStorage() }),
-      sttServerSettings: createSttServerSettings(),
-      readingsSettings: store,
-      log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } satisfies Logger,
-    }),
-  );
-  pages.push(page);
-  const textarea = page.el.querySelector<HTMLTextAreaElement>("textarea")!;
-  const entry = page.el.querySelector<HTMLElement>(".yui-reading__entry")!;
-  const message = page.el.querySelector<HTMLElement>(".yui-reading__skipped")!;
+  const mount = document.body.appendChild(document.createElement("div"));
+  const qc = createQuickControls({ ...defaultQcArgs(mount), readingsSettings: store });
+  qc.open({ page: "voice" });
+  pages.push(qc);
+  const root = qc.el;
+  const page = { el: root, qc };
+  const textarea = root.querySelector<HTMLTextAreaElement>(".yui-reading textarea")!;
+  const entry = root.querySelector<HTMLElement>(".yui-reading__entry")!;
+  const message = root.querySelector<HTMLElement>(".yui-reading__skipped")!;
   const type = (value: string) => {
     fireEvent.input(textarea, { target: { value } });
   };
   return { page, store, textarea, entry, message, type };
 }
 
-describe("ReadingsSection", () => {
+describe("ReadingsRow", () => {
   beforeEach(() => setLocale("en"));
   afterEach(() => {
     act(() => {
-      for (const page of pages.splice(0)) page.unmount();
+      for (const qc of pages.splice(0)) qc.dispose();
     });
     document.body.innerHTML = "";
     vi.restoreAllMocks();
@@ -95,7 +83,7 @@ describe("ReadingsSection", () => {
     expect(message.textContent).toBe("");
   });
 
-  it("keeps search's is-match and its invalid state apart while the query is set", () => {
+  it("keeps the invalid state apart from search while a query names the row", () => {
     const mount = document.body.appendChild(document.createElement("div"));
     const qc = createQuickControls({
       ...defaultQcArgs(mount),
@@ -118,28 +106,33 @@ describe("ReadingsSection", () => {
     };
 
     act(() => {
-      fireEvent.change(searchInput, { target: { value: "one per line" } });
+      fireEvent.change(searchInput, { target: { value: "pronunciation" } });
     });
-    expect(entry.classList.contains("is-match")).toBe(true);
+    expect(entry.closest(".yui-reading")?.hasAttribute("data-search-hidden")).toBe(false);
     expect(entry.classList.contains("is-invalid")).toBe(true);
 
     type("a=b\nc=d");
     expect(entry.classList.contains("is-invalid")).toBe(false);
-    expect(entry.classList.contains("is-match")).toBe(true);
 
     type("a=b\nnoequals");
     expect(entry.classList.contains("is-invalid")).toBe(true);
-    expect(entry.classList.contains("is-match")).toBe(true);
 
     act(() => {
       fireEvent.change(searchInput, { target: { value: "" } });
     });
-    expect(entry.classList.contains("is-match")).toBe(false);
     expect(entry.classList.contains("is-invalid")).toBe(true);
     expect(
       listWrites.some((spy) => spy.mock.contexts.some((context) => context === entryClasses)),
     ).toBe(false);
     act(() => qc.dispose());
+  });
+
+  it("shows the localized format placeholder and the entry count on the closed row", () => {
+    const { textarea } = setup("a=b\nc=d\nnoequals");
+    expect(textarea.placeholder).toBe("API=ay-pee-eye");
+    expect(document.querySelector(".yui-reading .yui-disclosure-row__value")?.textContent).toBe(
+      "2 entries",
+    );
   });
 
   it("lists several skipped lines", () => {

@@ -1,16 +1,15 @@
-/** The Voice page's thinking-filler section: the enable switch, the language segment and the fourteen phrase-pool textareas. */
+/** The thinking-filler row: its switch at rest, and the language segment and fourteen phrase pools when opened. */
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { FillerLang } from "../../../../../config/validators/filler";
 import type { createFillerSettings } from "../../../../../settings/voice/filler-settings";
-import { Disclosure } from "../../../../../ui/controls/disclosure";
+import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
 import { Row } from "../../../../../ui/controls/row/row";
 import { Segment } from "../../../../../ui/controls/segment";
-import { Switch } from "../../../../../ui/controls/switch";
 import { t } from "../../../../../ui/i18n";
-import { SectionHead } from "../../sections/section-head/section-head";
 import { setValue } from "../../sections/set-value/set-value";
 import { parseToolLines, serializeToolLines } from "./filler-tool-lines";
+import "./filler-row.css";
 
 type FillerSettingsStore = ReturnType<typeof createFillerSettings>;
 type PoolField = (typeof FIELDS)[number];
@@ -21,7 +20,7 @@ const LANG_OPTIONS = [
   { value: "ko", label: "한국어" },
 ] as const satisfies readonly { value: FillerLang; label: string }[];
 
-/** The fourteen textareas in the store's pool order: the first two sit in the group, the rest fold. */
+/** The fourteen textareas in the store's pool order, named after their moment. */
 const FIELDS = [
   { key: "first", cls: "first" },
   { key: "repeat", cls: "repeat" },
@@ -56,19 +55,19 @@ function Field({
   return (
     <div className="yui-stack">
       <span className="yui-row__label">{t(`filler.${field.key}_label`)}</span>
-      <span className="yui-row__sub">{t(`filler.${field.key}_sub`)}</span>
       <textarea
         ref={(el) => setRef(field.key, el)}
         className={`yui-textarea yui-textarea--short yui-filler-${field.cls}-textarea`}
         spellCheck={false}
         rows={3}
         aria-label={t(`filler.${field.key}_aria`)}
+        placeholder={t(field.key === "tool" ? "filler.tool_sub" : "filler.hint")}
       />
     </div>
   );
 }
 
-export function FillerSection({
+export function FillerRow({
   settings,
   revision,
 }: {
@@ -120,26 +119,24 @@ export function FillerSection({
     });
   }
 
-  const fields = (list: readonly PoolField[]) =>
-    list.map((field) => <Field key={field.key} field={field} setRef={setRef} />);
   return (
-    <div
-      className="yui-sec yui-filler"
-      onInput={(event) => {
-        // The segment's hidden radio inputs bubble input; only the pool textareas edit the pool.
-        if (event.target instanceof HTMLTextAreaElement) writePool();
+    <DisclosureRow
+      className="yui-filler"
+      label={t("filler.enable_label")}
+      switch={{
+        className: "yui-filler-switch",
+        checked: state.enabled,
+        onCheckedChange: (next) => settings.setEnabled(next),
       }}
     >
-      <SectionHead title={t("filler.section")} note={t("filler.enable_sub")}>
-        <Switch
-          className="yui-filler-switch"
-          checked={state.enabled}
-          label={t("filler.enable_label")}
-          onCheckedChange={(next) => settings.setEnabled(next)}
-        />
-      </SectionHead>
-      <div className="yui-group">
-        <Row label={t("filler.lang_label")} sub={t("filler.lang_sub")}>
+      <div
+        className="yui-filler__body"
+        onInput={(event) => {
+          // The segment's hidden radio inputs bubble input; only the pool textareas edit the pool.
+          if (event.target instanceof HTMLTextAreaElement) writePool();
+        }}
+      >
+        <Row label={t("filler.lang_label")}>
           <Segment
             className="yui-filler-lang-seg"
             options={LANG_OPTIONS}
@@ -148,12 +145,10 @@ export function FillerSection({
             onValueChange={(language) => settings.setLanguage(language)}
           />
         </Row>
-        {fields(FIELDS.slice(0, 2))}
+        {FIELDS.map((field) => (
+          <Field key={field.key} field={field} setRef={setRef} />
+        ))}
       </div>
-      <p className="yui-sec__foot">{t("filler.hint")}</p>
-      <Disclosure label={t("filler.more")}>
-        <div className="yui-group">{fields(FIELDS.slice(2))}</div>
-      </Disclosure>
-    </div>
+    </DisclosureRow>
   );
 }

@@ -99,7 +99,7 @@ export function SpeakerSection({
   const managed = canManageVoices();
   const swapping = list.swappingId !== null;
   return (
-    <div className="yui-group">
+    <div className="yui-speakers">
       <div className="yui-spk-scroll">
         <div
           ref={list.groupRef}
