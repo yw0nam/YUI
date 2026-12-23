@@ -158,7 +158,7 @@ const en: Record<string, string> = {
   "push_to_talk.status_cleared": "Shortcut cleared.",
   "push_to_talk.status_cancelled": "Cancelled.",
   "push_to_talk.stt_failed": "Speech recognition failed.",
-  "push_to_talk.open_listening": "Open Listening and bubble",
+  "push_to_talk.open_listening": "Open Voice",
   "ingress.dead_notice":
     "Could not start local notification receiver (port {port} in use), so External signals are off this session",
 
@@ -171,9 +171,9 @@ const en: Record<string, string> = {
 
   // status label (screen & capture)
   "screen.watching": "Watching screen changes",
-  "screen.action_open_page": "Open Proactive",
+  "screen.action_open_page": "Open Talk first",
   "capture.watching": "Watching your screen",
-  "capture.action_open_page": "Open Permissions",
+  "capture.action_open_page": "Open Connection",
   "capture.blocked": "Screen recording blocked",
   "capture.action_screen_settings": "Open screen settings",
   "status.resting_until": "Resting · until {time}",
@@ -345,7 +345,8 @@ const en: Record<string, string> = {
   "voice.voices_label": "Voice",
   "voice.no_server": "No server",
   "voice.no_voice": "None",
-  "search.placeholder": "Search settings",
+  "search.aria": "Search settings",
+  "search.placeholder": "Search",
   "search.found": "Found settings",
   "search.no_match": "No settings found. Try another word.",
   "settings.about": "About {title}",
@@ -718,10 +719,7 @@ const en: Record<string, string> = {
   "bubble_display.voice_only_sub":
     "Hides her reply while she speaks; it shows if the voice fails, or the reply has a link or an action.",
   "message_window.label": "Detach the bubble and input",
-  "message_window.sub": "Speech and typing live in a window you can drag anywhere",
-  "message_window.aria": "Separate message window",
   "message_window.locked_unified": "Off while everyone talks in one window",
-  "message_window.locked_unified_link": "Together › Unified chat",
 
   // history tab
   "history.current": "Current conversation",
@@ -1352,7 +1350,7 @@ const en: Record<string, string> = {
   "local_access.allow_all.risk":
     "Every command {name} runs will run without asking, in any folder, with your account's permissions, including deleting files or sending data over the network.",
   "local_access.allow_all.scope":
-    "File tools still ask per folder. Turn this off any time from the status label or Settings › Permissions.",
+    "File tools still ask per folder. Turn this off any time from the status label or Settings › Connection.",
   "local_access.allow_all.also_runs": "Also runs now",
   "local_access.allow_all.cancel": "Cancel",
   "local_access.allow_all.confirm": "Allow until I quit YUI",
@@ -1360,7 +1358,7 @@ const en: Record<string, string> = {
     "Time ran out. Allow all commands was not turned on, and nothing ran. Ask her again if you still want to run it.",
   "local_access.ask.cwd": "in {folder}",
   "local_access.ask.note_hint_exec": "Sent only with Deny",
-  "local_access.ask.foot_folder": "Take back any time in Settings › Permissions.",
+  "local_access.ask.foot_folder": "Take back any time in Settings › Connection.",
   "local_access.ask.expired": "Time ran out, so access was not granted",
   "local_access.ask.expired_exec": "Time ran out, so it was not run",
   "local_access.perms.take_back": "Take back",

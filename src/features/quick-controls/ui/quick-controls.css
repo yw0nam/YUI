@@ -31,6 +31,11 @@
   scrollbar-color: var(--yui-edge-strong) transparent;
 }
 
+.yui-quick__body:lang(ko) {
+  overflow-wrap: break-word;
+  word-break: keep-all;
+}
+
 .yui-quick__body::-webkit-scrollbar {
   width: 6px;
 }

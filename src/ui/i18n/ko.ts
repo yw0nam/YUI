@@ -157,7 +157,7 @@ const ko: Record<string, string> = {
   "push_to_talk.status_cleared": "단축키를 지웠어요.",
   "push_to_talk.status_cancelled": "취소했어요.",
   "push_to_talk.stt_failed": "음성 인식에 실패했어요.",
-  "push_to_talk.open_listening": "듣기와 말풍선 열기",
+  "push_to_talk.open_listening": "목소리 열기",
   "ingress.dead_notice":
     "에이전트 이벤트 수신 시작 실패 (포트 {port} 사용 중). 이번 세션에는 외부 신호가 꺼져요",
 
@@ -173,7 +173,7 @@ const ko: Record<string, string> = {
   "screen.watching": "화면 변화 감지 중",
   "screen.action_open_page": "말걸기 열기",
   "capture.watching": "화면 보는 중",
-  "capture.action_open_page": "권한 열기",
+  "capture.action_open_page": "연결 열기",
   "capture.blocked": "화면 기록 차단됨",
   "capture.action_screen_settings": "화면 기록 설정 열기",
   "status.resting_until": "쉬는 중 · {time}까지",
@@ -347,7 +347,8 @@ const ko: Record<string, string> = {
   "voice.voices_label": "목소리",
   "voice.no_server": "서버 없음",
   "voice.no_voice": "없음",
-  "search.placeholder": "설정 검색",
+  "search.aria": "설정 검색",
+  "search.placeholder": "검색",
   "search.found": "찾은 설정",
   "search.no_match": "찾는 설정이 없어요. 다른 말로 찾아보세요.",
   "settings.about": "{title} 도움말",
@@ -718,10 +719,7 @@ const ko: Record<string, string> = {
   "bubble_display.voice_only_sub":
     "말하는 동안 답장을 숨기고, 음성이 실패하거나 링크·작업이 있을 때만 표시해요.",
   "message_window.label": "말풍선을 따로 떼어 두기",
-  "message_window.sub": "말풍선과 입력창을 원하는 자리에 두는 창으로 옮깁니다",
-  "message_window.aria": "메시지 창 분리",
   "message_window.locked_unified": "한 창에서 다 같이 대화하는 동안은 꺼져 있어요",
-  "message_window.locked_unified_link": "함께 › 통합 채팅창",
 
   // history tab
   "history.current": "현재 대화",
@@ -1344,7 +1342,7 @@ const ko: Record<string, string> = {
   "local_access.allow_all.risk":
     "{name}이(가) 요청하는 모든 명령을 어느 폴더에서나 묻지 않고 내 계정 권한으로 실행해요. 파일 삭제나 네트워크로 데이터 전송도 포함돼요.",
   "local_access.allow_all.scope":
-    "파일 도구는 폴더마다 계속 물어요. 상태 표시나 설정 › 권한에서 언제든 끌 수 있어요.",
+    "파일 도구는 폴더마다 계속 물어요. 상태 표시나 설정 › 연결에서 언제든 끌 수 있어요.",
   "local_access.allow_all.also_runs": "지금 함께 실행",
   "local_access.allow_all.cancel": "취소",
   "local_access.allow_all.confirm": "YUI를 종료할 때까지 허용",
@@ -1352,7 +1350,7 @@ const ko: Record<string, string> = {
     "시간이 지났어요. 모든 명령 허용은 켜지지 않았고 명령도 실행되지 않았어요. 계속 실행하려면 다시 요청해 주세요.",
   "local_access.ask.cwd": "{folder}에서",
   "local_access.ask.note_hint_exec": "거부할 때만 전달돼요",
-  "local_access.ask.foot_folder": "설정 › 권한에서 언제든 거둘 수 있어요.",
+  "local_access.ask.foot_folder": "설정 › 연결에서 언제든 거둘 수 있어요.",
   "local_access.ask.expired": "시간이 지나 접근을 허용하지 않았어요",
   "local_access.ask.expired_exec": "시간이 지나 실행하지 않았어요",
   "local_access.perms.take_back": "거두기",

@@ -101,7 +101,7 @@ export function SettingsPanel({
             className="yui-search__input"
             type="search"
             placeholder={t("search.placeholder")}
-            aria-label={t("search.placeholder")}
+            aria-label={t("search.aria")}
             autoComplete="off"
             spellCheck={false}
             value={query}

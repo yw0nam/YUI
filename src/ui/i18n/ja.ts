@@ -160,7 +160,7 @@ const ja: Record<string, string> = {
   "push_to_talk.status_cleared": "ショートカットを消去しました。",
   "push_to_talk.status_cancelled": "キャンセルしました。",
   "push_to_talk.stt_failed": "音声認識に失敗しました。",
-  "push_to_talk.open_listening": "「聞き取りと吹き出し」を開く",
+  "push_to_talk.open_listening": "「声」を開く",
   "ingress.dead_notice":
     "エージェントイベントの受信を開始できませんでした（ポート {port} 使用中）。このセッションでは外部シグナルが無効です",
 
@@ -176,7 +176,7 @@ const ja: Record<string, string> = {
   "screen.watching": "画面の変化を見守り中",
   "screen.action_open_page": "「話しかけ」を開く",
   "capture.watching": "画面を見ています",
-  "capture.action_open_page": "権限を開く",
+  "capture.action_open_page": "「接続」を開く",
   "capture.blocked": "画面収録の許可なし",
   "capture.action_screen_settings": "画面収録の設定を開く",
   "status.resting_until": "休憩中 · {time}まで",
@@ -350,7 +350,8 @@ const ja: Record<string, string> = {
   "voice.voices_label": "声",
   "voice.no_server": "サーバーなし",
   "voice.no_voice": "なし",
-  "search.placeholder": "設定を検索",
+  "search.aria": "設定を検索",
+  "search.placeholder": "検索",
   "search.found": "見つけた設定",
   "search.no_match": "見つかりませんでした。別の言葉で探してみてください。",
   "settings.about": "{title}について",
@@ -723,10 +724,7 @@ const ja: Record<string, string> = {
   "bubble_display.voice_only_sub":
     "話している間は返事を隠し、音声が失敗したときやリンク・操作があるときに表示します。",
   "message_window.label": "吹き出しを切り離す",
-  "message_window.sub": "吹き出しと入力欄を自由に置ける別ウィンドウに移します",
-  "message_window.aria": "メッセージウィンドウを分離",
   "message_window.locked_unified": "みんなで1つのウィンドウを使っている間はオフです",
-  "message_window.locked_unified_link": "みんなで › 統合チャット",
 
   // history tab
   "history.current": "現在の会話",
@@ -1363,7 +1361,7 @@ const ja: Record<string, string> = {
   "local_access.allow_all.risk":
     "{name}が実行するすべてのコマンドを、どのフォルダでも確認なしであなたのアカウント権限で動かします。ファイルの削除やネットワークへのデータ送信も含まれます。",
   "local_access.allow_all.scope":
-    "ファイルツールは引き続きフォルダごとに確認します。ステータス表示や設定 › 権限からいつでもオフにできます。",
+    "ファイルツールは引き続きフォルダごとに確認します。ステータス表示や設定 › 接続からいつでもオフにできます。",
   "local_access.allow_all.also_runs": "今すぐ実行",
   "local_access.allow_all.cancel": "キャンセル",
   "local_access.allow_all.confirm": "YUIを終了するまで許可",
@@ -1371,7 +1369,7 @@ const ja: Record<string, string> = {
     "時間切れになりました。全コマンド許可はオンにならず、コマンドも実行されませんでした。もう一度実行したい場合は、あらためて頼んでください。",
   "local_access.ask.cwd": "{folder}で",
   "local_access.ask.note_hint_exec": "拒否時のみ送信されます",
-  "local_access.ask.foot_folder": "設定 › 権限でいつでも取り消せます。",
+  "local_access.ask.foot_folder": "設定 › 接続でいつでも取り消せます。",
   "local_access.ask.expired": "時間切れのためアクセスを許可しませんでした",
   "local_access.ask.expired_exec": "時間切れのため実行しませんでした",
   "local_access.perms.take_back": "取り消す",

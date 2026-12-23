@@ -93,7 +93,6 @@ import { createDelegationFeed } from "./delegations/delegation-feed";
 import { createPanelShell } from "./panel-shell";
 import type { CardIoPorts } from "./persona/card/card-io";
 import { createEditedPreset } from "./preset/edited-preset";
-import type { PresetHeaderHandle } from "./preset/preset-header";
 import { bindTransportLinks } from "./sections/websocket-reason/websocket-reason";
 import { SettingsPanel } from "./settings-panel";
 import { createCharacterTab } from "./tabs/character/character-tab";
@@ -376,11 +375,8 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
     petWindows,
     boundId,
     onEditTarget,
-    agentNotifySettings,
     agentSettings,
     getPersona,
-    removeCardThumbnail,
-    pickPresetPhoto,
     onCloseWindow,
     refreshVoiceList,
     openOnConnection = false,
@@ -402,7 +398,6 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
 
   const tabs = createRef<TabsHandle>();
   const tooltip = createRef<TooltipHostHandle>();
-  const presetHeader = createRef<PresetHeaderHandle>();
   const dropHost = createRef<HTMLDivElement>();
 
   // Effective chat protocol: the user's override, else the bundled default.
@@ -446,17 +441,10 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
         edited: createEditedPreset(presetRegistry, presetIdForWindow(), (state) =>
           onEditTarget(boundId ?? state.active),
         ),
-        registry: presetRegistry,
-        log,
         petWindows,
-        boundId,
         onEditTarget,
-        agentNotifySettings,
         agentSettings,
         getPersona,
-        removeCardThumbnail,
-        pickPhoto: pickPresetPhoto,
-        handle: presetHeader,
       },
       handle: tabs,
       onSelect: (id) => controllers[id].entered?.(),
@@ -491,7 +479,6 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
     onClose: () => {
       eachTab(controllers, "close");
       tooltip.current?.close();
-      presetHeader.current?.close();
     },
   });
 

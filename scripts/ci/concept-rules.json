@@ -269,13 +269,12 @@
         "exclude": [
           "src/features/quick-controls/ui/**/*.test.tsx",
           "src/features/quick-controls/ui/body/relations/relation-row.tsx",
-          "src/features/quick-controls/ui/history/start-fresh.tsx",
           "src/features/quick-controls/ui/together/characters/characters-section.tsx"
         ]
       }
     ],
     "baseline": [],
-    "reason": "https://github.com/yw0nam/YUI/issues/2430 — excluded: relation-row.tsx draws an imperative hearts icon, start-fresh.tsx keeps its session action classes so search results do not change, characters-section.tsx leads with a character face"
+    "reason": "https://github.com/yw0nam/YUI/issues/2430 — excluded: relation-row.tsx draws an imperative hearts icon, characters-section.tsx leads with a character face"
   },
   {
     "id": "section-head",

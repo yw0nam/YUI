@@ -17,10 +17,6 @@
   margin: 0;
 }
 
-.yui-talk__notes:lang(ko) {
-  word-break: keep-all;
-}
-
 .yui-talk__notes:lang(ja) {
   line-break: strict;
 }
