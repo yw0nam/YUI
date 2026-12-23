@@ -9,7 +9,6 @@ import {
 } from "../../../io/decision/decision-client";
 import { selectFetch as defaultSelectFetch } from "../../../io/http/select-fetch";
 import type { ThreadsClient } from "../../../io/threads/threads-client";
-import { isWaiting } from "../../../io/threads/threads-waiting";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import type { Logger } from "../../../logger";
 import type { DecisionHealthSettingsStore } from "../../../settings/noticing/decision-health-settings";
@@ -19,6 +18,9 @@ import type { SpeakingReasonsSettingsStore } from "../../../settings/noticing/sp
 import type { ClampedIntSettingsStore } from "../../../settings/persisted-store";
 import type { ExcludedAppsSettings } from "../../../settings/playful/excluded-apps-settings";
 import { createNoticingSource, type NoticingSource } from "../dispatcher/noticing-source";
+import { wireActivityConfigure } from "./activity-configure";
+import { createChatHistoryReader } from "./chat-history";
+import { waitingThreadTitles } from "./waiting-threads";
 
 export interface WireNoticingDeps {
   bus: Pick<{ push(env: BusEnvelope): boolean }, "push">;
@@ -52,6 +54,7 @@ export function wireNoticing(deps: WireNoticingDeps): { source: NoticingSource }
   const activity = deps.activity ?? createActivityClient();
   const selectFetch = deps.selectFetch ?? defaultSelectFetch;
   const createClient = deps.createDecisionClient ?? createDefaultDecisionClient;
+  const chat = createChatHistoryReader(deps.chatHistoryStore);
   const connection = (): DecisionConnection => {
     const noticing = settings.noticingSettings.get();
     return {
@@ -83,43 +86,21 @@ export function wireNoticing(deps: WireNoticingDeps): { source: NoticingSource }
     presentMaxIdleMs: () => settings.presenceSettings.get().value,
     recent: (minutes) => activity.recent(minutes),
     similar: (title) => activity.similar(title),
-    getWaitingThreadTitles: () =>
-      deps.threads === null
-        ? []
-        : deps.threads
-            .threads()
-            .filter(isWaiting)
-            .map((thread) => thread.title),
+    getWaitingThreadTitles: () => waitingThreadTitles(deps.threads),
     getCardText: () => deps.getCardText?.()?.system ?? "",
-    getConversation: () =>
-      deps.chatHistoryStore.entriesAfterLastBoundary().map(({ role, text }) => ({ role, text })),
-    getSpokenLine: () => {
-      const entries = deps.chatHistoryStore.entriesAfterLastBoundary();
-      for (let i = entries.length - 1; i >= 0; i--) {
-        const entry = entries[i]!;
-        if (entry.role === "assistant") return entry.text;
-      }
-      return undefined;
-    },
+    getConversation: chat.conversation,
+    getSpokenLine: chat.lastAssistantLine,
     spendReason: (id) => settings.speakingReasonsSettings.spend(id),
     logger: deps.logger,
   });
 
-  let lastSwitch = { enabled: false, paused: false };
-  const configureActivity = (): void => {
-    if (!deps.isMain) return;
-    const noticing = settings.noticingSettings.get();
-    void activity.configure({
-      enabled: noticing.enabled,
-      paused: noticing.paused,
-      excluded: settings.excludedAppsSettings.get(),
-    });
-  };
-  if (deps.isMain) {
-    const noticing = settings.noticingSettings.get();
-    lastSwitch = { enabled: noticing.enabled, paused: noticing.paused };
-    configureActivity();
-  }
+  wireActivityConfigure({
+    isMain: deps.isMain,
+    activity,
+    noticingSettings: settings.noticingSettings,
+    excludedAppsSettings: settings.excludedAppsSettings,
+    register: deps.register,
+  });
   let lastConnection = connectionSignature();
   const checkConnection = (): void => {
     const nextConnection = connectionSignature();
@@ -128,16 +109,10 @@ export function wireNoticing(deps: WireNoticingDeps): { source: NoticingSource }
     source.connectionChanged();
   };
   const unsubscribeNoticing = settings.noticingSettings.subscribe(() => {
-    const noticing = settings.noticingSettings.get();
-    if (noticing.enabled !== lastSwitch.enabled || noticing.paused !== lastSwitch.paused) {
-      lastSwitch = { enabled: noticing.enabled, paused: noticing.paused };
-      configureActivity();
-    }
     checkConnection();
     source.settingsChanged();
   });
   const unsubscribeExcluded = settings.excludedAppsSettings.subscribe(() => {
-    configureActivity();
     source.settingsChanged();
   });
   const unsubscribeKeys = settings.decisionKeySettings.subscribe(checkConnection);
