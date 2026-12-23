@@ -156,7 +156,9 @@ mod tests {
                 let prefix = format!("{thread}-{i}:");
                 let matches = lines
                     .iter()
-                    .filter(|line| line.starts_with(&prefix) && line.len() == prefix.len() + payload.len())
+                    .filter(|line| {
+                        line.starts_with(&prefix) && line.len() == prefix.len() + payload.len()
+                    })
                     .count();
                 assert_eq!(matches, 1, "line {prefix} stays intact");
             }

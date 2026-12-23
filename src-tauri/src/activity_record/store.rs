@@ -1609,7 +1609,10 @@ mod tests {
             let keys = Arc::new(MemoryKeys::default());
             let cur = dir.join("gen-100000");
             fs::create_dir_all(&cur).unwrap();
-            keys.keys.lock().unwrap().insert("gen-100000".into(), [2; 32]);
+            keys.keys
+                .lock()
+                .unwrap()
+                .insert("gen-100000".into(), [2; 32]);
             fs::write(cur.join("activity_2026-12-23.enc"), "").unwrap();
             let old_name = format!("gen-{attempt}");
             let old = dir.join(&old_name);
