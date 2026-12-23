@@ -1245,3 +1245,29 @@ describe("noticing source — after the record's deleted span", () => {
     expect(h.pushed).toEqual([]);
   });
 });
+
+describe("noticing source — readiness bars", () => {
+  it.each([
+    ["a low row under the bar", "low", 0.89, 0],
+    ["a low row at the bar", "low", 0.9, 1],
+    ["a high row under the bar", "high", 0.59, 0],
+    ["a high row at the bar", "high", 0.6, 1],
+  ] as const)("checks the readiness bar for %s", async (_name, readiness, probability, pushes) => {
+    const row: SpeakingReason = { ...STUCK, id: "bar", label: "Bar", readiness };
+    const h = make({
+      reasons: () => ({ quiet: false, entries: [row] }),
+      decide: vi.fn(async () => ({
+        choice: "bar",
+        probabilities: { bar: probability },
+        inputTokens: 5,
+      })),
+    });
+    h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
+    await h.source.start();
+    h.source.news();
+    await flush();
+    expect(h.decide).toHaveBeenCalledOnce();
+    expect(h.pushed).toHaveLength(pushes);
+    if (pushes === 1) expect(h.pushed[0]!.payload?.reason).toBe("bar");
+  });
+});
