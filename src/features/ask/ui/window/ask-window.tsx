@@ -3,7 +3,14 @@
 import "../../../../ui/controls/check-line/check-line.css";
 import "./ask-window.css";
 import clsx from "clsx";
-import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type MouseEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { flushSync } from "react-dom";
 import type { LocalAccessRequestFrame } from "../../../../contract";
 import type {
@@ -30,6 +37,13 @@ import { type AskWindowStore, keyOf, shownIndex } from "./ask-window-store";
 
 /** How far an arrow key scrolls a card taller than the window. */
 const SCROLL_STEP_PX = 56;
+
+/** Drops a double-click's second click on an answer: the next step or card draws its answers in the same place. */
+function ignoreRepeatedAnswer(e: MouseEvent<HTMLElement>): void {
+  if (e.detail <= 1 || !(e.target as Element).closest(".yui-ask-card__actions")) return;
+  e.preventDefault();
+  e.stopPropagation();
+}
 
 export interface AskWindowProps {
   store: AskWindowStore;
@@ -159,6 +173,7 @@ export function AskWindow({
       inert={state.leaving}
       aria-label={state.name || undefined}
       data-side={state.side}
+      onClickCapture={ignoreRepeatedAnswer}
     >
       <AskHead
         frames={frames}
