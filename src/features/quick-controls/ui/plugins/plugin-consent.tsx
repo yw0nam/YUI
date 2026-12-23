@@ -2,6 +2,7 @@
 
 import { visibleSkills } from "../../../../io/mcp-host/enabled-plugins";
 import type { PluginHostPlugin } from "../../../../io/mcp-host/mcp-host";
+import { Button } from "../../../../ui/controls/button/button";
 import { t } from "../../../../ui/i18n";
 import { Commands, HiddenNote, PluginServerLine, ToolItems } from "./plugin-lines";
 import { Badge, KeyedBlock, SHIELD_ICON, SourceWarning, Spinner } from "./plugin-parts";
@@ -45,12 +46,12 @@ function Foot({
   return (
     <div className="yui-plg-btns">
       <span className="yui-plg-btns__note">{t(note)}</span>
-      <button className="yui-pill" type="button" onClick={() => state.off(id)}>
+      <Button size="sm" onClick={() => state.off(id)}>
         {t("plugins.turn_off")}
-      </button>
-      <button className="yui-pill yui-pill--ok" type="button" onClick={() => state.cancel(id)}>
+      </Button>
+      <Button variant="primary" size="sm" onClick={() => state.cancel(id)}>
         {t(okKey)}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -98,16 +99,12 @@ function StepOne({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsSt
       </p>
       <SourceWarning source={plugin.source} />
       <div className="yui-plg-btns">
-        <button className="yui-pill" type="button" onClick={() => state.cancel(plugin.id)}>
+        <Button size="sm" onClick={() => state.cancel(plugin.id)}>
           {t("plugins.cancel")}
-        </button>
-        <button
-          className="yui-pill yui-pill--ok"
-          type="button"
-          onClick={() => state.allow(plugin.id)}
-        >
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => state.allow(plugin.id)}>
           {t("plugins.allow")}
-        </button>
+        </Button>
       </div>
     </KeyedBlock>
   );
