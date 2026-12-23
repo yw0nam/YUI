@@ -315,7 +315,7 @@ it("supports dual paging between cards and questions while keeping hidden on ina
   expect(titles().map((el) => el.hidden)).toEqual([false, true]);
   expect(w.screen.getByText("질문 1/2")).toBeTruthy();
 
-  w.click(w.button("다음 질문"));
+  w.click(w.button("질문 2"));
   expect(w.screen.getByText("질문 2/2")).toBeTruthy();
 
   w.click(w.button(NEXT));
@@ -569,6 +569,15 @@ it("names her beside the time left, whose last 10 s take the warn icon", () => {
   expect([w.screen.queryByText("유이") !== null, early, low()]).toEqual([true, false, true]);
 });
 
+it.each<[string, AskWindowFrame]>([
+  ["Plugin request", PLUGIN],
+  ["command", COMMAND],
+])("names her once on a %s, in its title", (_, frame) => {
+  const w = build([frame]);
+  const head = w.mount.querySelector(".yui-ask-window__head")?.textContent;
+  expect(head?.split("유이").length).toBe(2);
+});
+
 it("scrolls the card with the up and down arrows, but not from the text field", () => {
   const w = build([ASK]);
   const pages = w.mount.querySelector(".yui-ask-window__pages")!;
@@ -588,7 +597,7 @@ it("marks the card while more of it sits below", () => {
   const scrollTo = (top: number) => {
     pages.scrollTop = top;
     pages.dispatchEvent(new Event("scroll"));
-    return pages.classList.contains("has-more");
+    return pages.classList.contains("is-clipped");
   };
   expect([scrollTo(0), scrollTo(200)]).toEqual([true, false]);
 });

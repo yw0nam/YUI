@@ -78,7 +78,7 @@ const CARDS: [string, AskWindowFrame, string[]][] = [
     } as AskWindowFrame,
     ["Deny", "Allow"],
   ],
-  ["command", COMMAND, ["Deny", "Run once", "Allow this command here for this session"]],
+  ["command", COMMAND, ["Deny", "Run once", "Don't ask again for this command"]],
 ];
 
 let view: AskWindowView | undefined;
@@ -124,9 +124,10 @@ const rect = (el: Element) => el.getBoundingClientRect();
 const button = (name: string) =>
   [...document.querySelectorAll<HTMLElement>(".yui-ask-card button")].find(
     (b) => b.textContent === name,
-  )!;
+  );
 /** Inside a 520px window's 24px margin, and not under another element. */
-const inView = (el: Element): boolean => {
+const inView = (el: Element | undefined): boolean => {
+  if (!el) return false;
   const { left, right, top, bottom } = rect(el);
   const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
   return top >= 24 && bottom <= 496 && el.contains(hit);
