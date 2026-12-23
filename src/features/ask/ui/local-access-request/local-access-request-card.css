@@ -98,6 +98,12 @@
   padding-top: 2px;
 }
 
+/* The widest permission is the quietest way in: dim ink, a Danger underline. */
+.yui-local-card__allow-all-row .yui-btn {
+  color: var(--yui-text-dim);
+  text-decoration-color: var(--yui-danger-soft);
+}
+
 /* In-place allow-all warning step: 140 ms opacity fade only, instant under reduced motion. */
 .yui-allow-all-warn {
   display: flex;
