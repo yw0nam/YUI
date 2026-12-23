@@ -502,7 +502,7 @@ mod tests {
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
     use std::sync::mpsc;
     use std::thread;
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
     use time::{Date, Month, UtcOffset};
 
     type Block = (mpsc::Sender<()>, mpsc::Receiver<()>);
@@ -1052,8 +1052,14 @@ mod tests {
                 )
             })
         };
-        thread::sleep(Duration::from_millis(100));
-        let paused = within(&store, |store| store.status().paused);
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let paused = loop {
+            match within(&store, |store| store.status().paused) {
+                Some(true) => break Some(true),
+                other if Instant::now() >= deadline => break other,
+                _ => thread::sleep(Duration::from_millis(10)),
+            }
+        };
 
         release_tx.send(()).unwrap();
         let opened_status = opener.join().unwrap();
