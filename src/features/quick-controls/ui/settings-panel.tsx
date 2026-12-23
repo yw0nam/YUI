@@ -65,8 +65,8 @@ export function SettingsPanel({
   const selected = tabs.value as SettingsTab;
   const selectedTab = controllers[selected];
   const showStrip = useSyncExternalStore(
-    preset?.registry.subscribe ?? noopSubscribe,
-    () => !!preset && preset.registry.get().list.length >= 2,
+    preset?.edited.subscribe ?? noopSubscribe,
+    () => !!preset && preset.edited.get().list.length >= 2,
   );
 
   useLayoutEffect(() => {

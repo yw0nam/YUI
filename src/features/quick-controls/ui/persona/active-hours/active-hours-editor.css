@@ -1,8 +1,7 @@
 /* Active hours editor — the span rows sit in the day row's open fields, then its actions. */
 
-/* One span: start – end (next day) · pace · remove. One line, never wraps. */
+/* One span: start – end (next day) · pace · remove. The pace and remove take a second line where the first is full. */
 .yui-hours__span {
-  flex-wrap: nowrap;
   gap: 0.5rem;
 }
 
@@ -17,12 +16,17 @@
   color: var(--yui-text-mute);
 }
 
-/* Beats the shared `.yui-row > .yui-select` width so the longest pace label fits closed. */
-.yui-hours__span > .yui-hours__pace {
-  flex: 0 0 5.25rem;
-  width: 5.25rem;
-  min-width: 0;
+.yui-hours__end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
   margin-left: auto;
+}
+
+/* Wide enough for the longest pace label, closed. */
+.yui-hours__pace {
+  width: calc(5.25rem * var(--yui-text-scale, 1));
 }
 
 .yui-hours__actions {
