@@ -552,8 +552,7 @@
     transition-duration: var(--yui-dur-fast);
   }
 
-  .yui-artifact__copy:active,
-  .yui-artifact__close:active {
+  .yui-artifact__copy:active {
     transform: none;
   }
 

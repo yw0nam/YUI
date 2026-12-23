@@ -8,7 +8,7 @@
     align-items: center;
     gap: 0.375rem;
     max-width: 100%;
-    height: var(--yui-sigchip-h);
+    height: var(--yui-chip-h);
     margin: 0;
     padding: 0 0.75rem;
     border: 1px solid var(--yui-edge);

@@ -229,7 +229,11 @@ export function createStatusLabel({
 
     // Failure notices auto-reveal on arrival and fold after --yui-dwell without resetting on unrelated renders.
     const nextFailureToken = activeFailure?.token ?? null;
-    if (nextFailureToken !== null && nextFailureToken !== prevFailureToken) {
+    if (
+      nextFailureToken !== null &&
+      nextFailureToken !== prevFailureToken &&
+      !activeFailure?.closed
+    ) {
       disclosure.autoReveal("failure", readDurationMs(el, "--yui-dwell", DEFAULT_DWELL_MS));
     }
     prevFailureToken = nextFailureToken;

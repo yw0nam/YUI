@@ -14,6 +14,7 @@ import type { VoiceInputStatusSnapshot } from "./voice-input-status";
 export interface ActiveFailure {
   token: string | TurnNotice;
   message: string;
+  closed?: boolean;
   action?: { label: string; onClick: () => void };
 }
 
@@ -99,6 +100,7 @@ export function resolveFailure({
     return {
       token: turnNotice,
       message: turnNotice.message,
+      closed: turnNotice.closed,
       action: turnNotice.action
         ? {
             label: turnNotice.action.label,

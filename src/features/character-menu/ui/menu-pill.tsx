@@ -90,7 +90,9 @@ export function MenuPill({ item, variant = "pill", state }: MenuPillProps) {
       aria-checked={checkable ? item.on === true : undefined}
       aria-haspopup={item.role === "list" ? "menu" : undefined}
       aria-label={slot ? label : item.aria}
-      title={item.value ?? (item.named ? item.label : undefined)}
+      title={
+        item.role === "toggle" ? undefined : (item.value ?? (item.named ? item.label : undefined))
+      }
       inert={state === "dim"}
     >
       {glyph && <PillGlyph glyph={glyph} />}

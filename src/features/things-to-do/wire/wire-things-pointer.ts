@@ -17,8 +17,6 @@ interface ThingsPointerDeps {
     hideSpeech(): void;
     summonInput(): void;
   };
-  hotkey: string;
-  isMac: boolean;
   hintSeen(): boolean;
   seen(): boolean;
   markSeen(): void;

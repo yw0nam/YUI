@@ -239,7 +239,7 @@ Components name a colour by its role, never by a value. Each role below has one 
 - **Danger**: undo, failure messaging, the failed-delegation dot and the Relations section's slider fill on the negative side while the attitude is hostile. Its hue (33 to 36) sits near rose, so a danger control never relies on hue: it is a Danger-faint tint with a Danger-soft edge and Danger ink, and its label is a verb.
 - **Ok**: the status label's tool-done check, the finished-delegation dot, the Connection page's done line and Copy prompt's Copied state. Its hue (167 to 169) keeps it clear of both Accent and Danger; the soft variant carries the connected ring in the settings panel.
 - **Cloud plate**: the fill under the message and unified windows' speech bubble, the text input and the drop cue, the same fill as Plate at 0.95 in both themes.
-- **Cloud puff**: the tail puffs' opaque fill, so their overlap with the outline never stacks the plate's alpha.
+- **Cloud puff**: the Ask window's letter card and the tail puffs' opaque fill, so their overlap with the outline never stacks the plate's alpha.
 - **Cloud line**: the 1.5px outline around the bubble and the text input at rest, and the 1.3px tail puffs on the bubble.
 
 ### Panel tokens
@@ -301,7 +301,7 @@ Flat by default. Depth comes from a single soft ambient shadow on the one floati
 
 ### Shadow Vocabulary
 - **Float** (`--yui-float`): the single ambient layer under every floating surface. Dawn `box-shadow: 0 10px 30px oklch(0.27 0.06 3 / 0.22)`, Hearth `box-shadow: 0 8px 32px oklch(0.12 0.03 303 / 0.4)`. No neon glow, no hard drop shadow.
-- **Cloud shadow** (`--yui-cloud-shadow`): the Float above traced along the speech bubble's cloud outline as a `drop-shadow` filter, since a box shadow cannot follow a puffed path. Dawn `drop-shadow(0 8px 14px oklch(0.27 0.06 3 / 0.2))`, Hearth `drop-shadow(0 8px 16px oklch(0.12 0.03 303 / 0.45))`.
+- **Cloud shadow** (`--yui-cloud-shadow`): the Float above traced along the speech bubble's cloud outline as a `drop-shadow` filter, since a box shadow cannot follow a puffed path; the Ask window's letter card takes the same shadow. Dawn `drop-shadow(0 8px 14px oklch(0.27 0.06 3 / 0.2))`, Hearth `drop-shadow(0 8px 16px oklch(0.12 0.03 303 / 0.45))`.
 - **Text Shadow** (`--yui-text-shadow`): exists in Hearth only, `text-shadow: 0 1px 2px oklch(0.1 0.02 303 / 0.55)`, and is `none` in Dawn. The unified chat window and the boot-failure notice wear it. The speech bubble, the text input, the name plate, the status label and the delegation chip take their contrast from the Surface, Plate, or Cloud plate alone.
 - **Icon shadow** (`--yui-icon-shadow`): exists in Dawn only, `drop-shadow(0 0.6px 0.9px oklch(0.391 0.05 356 / 0.42))` under a sticker icon, where its light outline meets a light ground, and is `none` in Hearth.
 
@@ -598,7 +598,7 @@ When her attitude toward the user crosses into another attitude, her pet window 
 
 **The Sticker Icon Rule.** An icon that stands for a thing (a page, a mode, a state, a source) is a filled sticker from one module, `src/ui/glyph/icon/`: `<Icon>` in JSX, `iconMarkup` in a string. Corners, joins and line ends are round.
 - **One meaning.** A name stands for one thing on every surface, and a new meaning takes a new drawing. The icon is decoration: the text or `aria-label` beside it names it.
-- **Drawing.** A 32 grid, a 1.8 line in `--yui-icon-line` and the eleven colours `--yui-icon-rose` to `--yui-icon-sun`, the same in both themes. These colours belong to the drawing, so the Rose Fill Rule does not count them.
+- **Drawing.** A 32 grid, a 1.8 line in `--yui-icon-line` and the eleven colours `--yui-icon-rose` to `--yui-icon-sun`, the same in both themes. These colours belong to the drawing, so the Rose Fill Rule does not count them. One other place takes them: the head of an Ask card, tinted with its kind's icon colour mixed into Cloud puff.
 - **Outline.** The art stands on itself drawn wider in `--yui-icon-outline`, light in both themes: it holds 3:1 on Hearth's dark grounds, and the dark line holds 3:1 on it. An open line's outline has no fill. Under forced colours the outline goes and the icon is a line drawing.
 - **Size.** Whole px: 18 at the least, 20 by default, 24 in the Character menu. The icon keeps its size when the text size changes. A place under 18px takes a line glyph.
 - **State.** No state recolours an icon. Hover, selected, on and disabled show on the host's fill, edge or text, or as a second drawing (`mic-off`), and every state has a cue that is not colour. A disabled host fades with its one opacity or turns the icon grey, never both.

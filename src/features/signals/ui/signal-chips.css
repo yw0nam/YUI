@@ -37,7 +37,7 @@
 }
 
 .yui-sigchips__list {
-  max-height: calc(8 * var(--yui-sigchip-h) + 7 * 0.4rem);
+  max-height: calc(8 * var(--yui-chip-h) + 7 * 0.4rem);
   overflow-y: auto;
 }
 

@@ -425,7 +425,7 @@ The user's pick of a recipient in the unified chat window: a cast chip for one p
 _Avoid_: tag, call-out, ping
 
 **Cast chip**:
-The unified chat window's chip for one open preset in its cast row, the recipient picker, showing the preset's face, its name and a state dot. The cast chips and the everyone chip form one radio group.
+The unified chat window's chip for one open preset in its cast row, the recipient picker, showing the preset's face and name, and a dot while its line runs. The cast chips and the everyone chip form one radio group.
 _Avoid_: avatar pill, presence badge, recipient chip
 
 **Character menu**:

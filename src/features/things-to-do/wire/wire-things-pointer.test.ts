@@ -78,8 +78,6 @@ function device() {
             order.push("summonInput");
           },
         },
-        hotkey: "CmdOrCtrl+Shift+Y",
-        isMac: false,
         hintSeen: () => state.hintSeen,
         seen: () => state.seen,
         markSeen: () => {

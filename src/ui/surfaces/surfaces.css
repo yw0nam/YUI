@@ -433,7 +433,7 @@
     var(--yui-bubble-rest-bottom),
     calc(
       var(--yui-input-slot-bottom) +
-      var(--yui-ask-chip-height) +
+      var(--yui-chip-h) +
       10px +
       var(--yui-ask-backlog-overhang, 0px)
     )
