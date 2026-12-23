@@ -89,25 +89,39 @@ describe("createQuickControls — the Voice tuning section", () => {
   it.each([
     [
       "fish",
+      "Fish Audio",
       "Fish Audio's settings. Each provider keeps its own.",
-      ["Speed", "Temperature", "Top P"],
+      ["Speed", "Variation", "Top P"],
       ["1.0", "0.7", "0.7"],
       null,
     ],
     [
       "irodori",
+      "Irodori",
       "Irodori's settings. Each provider keeps its own.",
       ["Speed", "Steps"],
       ["1.0"],
       "40",
     ],
-    ["openai", "OpenAI's settings. Each provider keeps its own.", ["Speed"], ["1.0"], null],
-  ] as const)("%s shows its own rows with the defaults", (provider, note, labels, values, steps) => {
+    [
+      "openai",
+      "OpenAI",
+      "OpenAI's settings. Each provider keeps its own.",
+      ["Speed"],
+      ["1.0"],
+      null,
+    ],
+  ] as const)("%s shows its own rows with the defaults", (provider, providerName, help, labels, values, steps) => {
     const s = build(provider);
     const tuning = s.tuning;
+    const voice = s.qc.el.querySelector<HTMLElement>("#yui-panel-voice")!;
 
-    expect(tuning?.querySelector(".yui-sec__title")?.textContent).toBe("Voice tuning");
-    expect(tuning?.querySelector(".yui-sec__note")?.textContent).toBe(note);
+    expect(within(voice).getByRole("heading", { name: `${providerName} tuning` })).not.toBeNull();
+    const about = within(voice).getByRole("button", { name: `About ${providerName} tuning` });
+    act(() => {
+      fireEvent.click(about);
+    });
+    expect(document.body.textContent).toContain(help);
     expect(rows(tuning!)).toEqual({ labels, values });
     if (steps === null) expect(within(tuning!).queryByLabelText("Steps")).toBeNull();
     else expect(within(tuning!).getByLabelText<HTMLInputElement>("Steps").value).toBe(steps);
@@ -177,7 +191,7 @@ describe("createQuickControls — the Voice tuning section", () => {
     act(() => s.args.endpointsSettings.set({ tts_provider: "fish" }));
 
     expect(rows(s.tuning!)).toEqual({
-      labels: ["Speed", "Temperature", "Top P"],
+      labels: ["Speed", "Variation", "Top P"],
       values: ["1.2", "0.7", "0.7"],
     });
     expect(within(s.tuning!).queryByLabelText("Steps")).toBeNull();
@@ -191,14 +205,14 @@ describe("createQuickControls — the Voice tuning section", () => {
     expect(within(s.tuning!).queryByRole("button", { name: "Reset to default" })).toBeNull();
   });
 
-  it("no voice server set: the page has no Voice tuning section", () => {
+  it("no voice server set: the page has no tuning group", () => {
     const s = build("irodori", undefined, "");
     const voice = s.qc.el.querySelector<HTMLElement>("#yui-panel-voice")!;
 
-    expect(within(voice).queryByRole("heading", { name: "Voice tuning" })).toBeNull();
+    expect(within(voice).queryByRole("heading", { name: "Irodori tuning" })).toBeNull();
 
     act(() => s.args.endpointsSettings.set({ tts_base_url: "https://tts.test" }));
 
-    expect(within(voice).getByRole("heading", { name: "Voice tuning" })).not.toBeNull();
+    expect(within(voice).getByRole("heading", { name: "Irodori tuning" })).not.toBeNull();
   });
 });

@@ -11,15 +11,14 @@ import {
   createFillerSettings,
   type FillerSettings,
 } from "../../../../../settings/voice/filler-settings";
-import { createTtsParamsSettings } from "../../../../../settings/voice/tts-params/tts-params-settings";
 import { setLocale } from "../../../../../ui/i18n";
-import { makeSpeakerSelection, renderPage, voiceServerDeps } from "../../test-helpers";
-import { createVoicePage } from "../voice-page";
+import { createQuickControls } from "../../quick-controls";
+import { defaultQcArgs } from "../../test-helpers";
 
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const pages: { unmount(): void }[] = [];
+const pages: ReturnType<typeof createQuickControls>[] = [];
 
 type FillerSettingsStore = ReturnType<typeof createFillerSettings>;
 
@@ -45,28 +44,19 @@ function seededFiller(over: Partial<FillerSettings> = {}): FillerSettingsStore {
   return createFillerSettings({ storage: { load: () => settings, save: () => {} } });
 }
 
-/** The Voice page as the shell renders it, with the filler store injected. */
+/** The Voice tab as the panel renders it, with the filler store injected. */
 function buildRoot(fillerSettings: FillerSettingsStore) {
-  const page = renderPage(
-    createVoicePage({
-      server: voiceServerDeps(),
-      fillerSettings,
-      ttsParamsSettings: createTtsParamsSettings(),
-      speakerSelection: makeSpeakerSelection(),
-      swapSpeaker: vi.fn(async () => {}),
-      refreshSpeaker: vi.fn(async () => {}),
-      pickVoiceImport: vi.fn(async () => null),
-      dropVoiceImport: vi.fn(async () => null),
-      commitVoiceImport: vi.fn(async () => {}),
-      removeVoice: vi.fn(async () => {}),
-      canManageVoices: () => true,
-      canReuploadVoices: () => true,
-      canPasteVoiceId: () => false,
-      log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-    }),
-  );
-  pages.push(page);
-  return page;
+  const mount = document.body.appendChild(document.createElement("div"));
+  const qc = createQuickControls({ ...defaultQcArgs(mount), fillerSettings });
+  act(() => qc.open({ page: "voice" }));
+  pages.push(qc);
+  return {
+    el: qc.el,
+    qc,
+    refresh: () => {
+      act(() => qc.open({ page: "voice" }));
+    },
+  };
 }
 
 function langButtons(root: HTMLElement): HTMLButtonElement[] {
@@ -126,7 +116,7 @@ describe("the thinking-filler section", () => {
 
   afterEach(() => {
     act(() => {
-      for (const page of pages.splice(0)) page.unmount();
+      for (const qc of pages.splice(0)) qc.dispose();
     });
     document.body.innerHTML = "";
     vi.restoreAllMocks();
@@ -191,10 +181,10 @@ describe("the thinking-filler section", () => {
         tool: { _default: ["checking..."], terminal: ["running it"] },
       },
     });
-    // The stored tool tier serializes back to the text that produced it.
+    // The stored tool tier serializes back to the text that produced it when the panel opens again.
     textarea(root, "tool").value = "";
-    act(() => page.refresh());
-    expect(textarea(root, "tool").value).toBe("checking...\nterminal = running it");
+    const reopened = buildRoot(fs);
+    expect(textarea(reopened.el, "tool").value).toBe("checking...\nterminal = running it");
   });
 
   it("shows the Quit line and saves edited lines under quit_confirm", () => {
@@ -202,7 +192,7 @@ describe("the thinking-filler section", () => {
     const fs = seededFiller({ language: "en" });
     const { el: root } = buildRoot(fs);
 
-    expect(root.textContent).toContain("Quit line");
+    expect(root.textContent).toContain("Confirming Quit");
     const quit = root.querySelector<HTMLTextAreaElement>(".yui-filler-quit-confirm-textarea")!;
     quit.value = "You're leaving already?\nWait!";
     act(() => fireEvent.input(quit));
@@ -239,14 +229,14 @@ describe("the thinking-filler section", () => {
     expect(fs.get().customPools.ja).toEqual({ first: ["うーん"] });
   });
 
-  it("an open writes the store's values over the textareas", () => {
+  it("an open writes the store's values into the textareas", () => {
     const fs = seededFiller({ customPools: { ja: { first: ["うーん"] } } });
     const page = buildRoot(fs);
     textarea(page.el, "first").value = "unsaved edit";
 
-    act(() => page.refresh());
+    const reopened = buildRoot(fs);
 
-    expect(textarea(page.el, "first").value).toBe("うーん");
+    expect(textarea(reopened.el, "first").value).toBe("うーん");
   });
 
   it("a store change redraws the segment and textareas", () => {

@@ -14,59 +14,49 @@ import {
   localStorageSpeakerStorage,
   localStorageUserSpeakerStorage,
 } from "../../../../../io/voice/voices/speaker-selection";
-import { createFillerSettings } from "../../../../../settings/voice/filler-settings";
-import { createTtsParamsSettings } from "../../../../../settings/voice/tts-params/tts-params-settings";
 import { setLocale } from "../../../../../ui/i18n";
-import "../../test-helpers";
-import { renderPage, voiceServerDeps } from "../../test-helpers";
-import { createVoicePage } from "../voice-page";
+import { createQuickControls } from "../../quick-controls";
+import { defaultQcArgs } from "../../test-helpers";
 
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const noopLog = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-
-const pages: ReturnType<typeof renderPage>[] = [];
+const pages: ReturnType<typeof createQuickControls>[] = [];
 
 afterEach(() => {
   act(() => {
-    for (const page of pages.splice(0)) page.unmount();
+    for (const qc of pages.splice(0)) qc.dispose();
   });
   document.body.innerHTML = "";
 });
 
-function buildPage(
-  canPasteVoiceId: () => boolean,
-  overrides: Partial<Parameters<typeof createVoicePage>[0]> = {},
-) {
-  const fillerSettings = createFillerSettings();
+type QcOverrides = Partial<Parameters<typeof createQuickControls>[0]>;
+
+function buildPage(canPasteVoiceId: () => boolean, overrides: QcOverrides = {}) {
   const speakerSelection =
     overrides.speakerSelection ??
     createSpeakerSelection({
       defaultValue: "natsume",
       available: [{ id: "natsume", label: "Natsume", ref_url: "" }],
     });
-  const page = renderPage(
-    createVoicePage({
-      server: voiceServerDeps(),
-      fillerSettings,
-      ttsParamsSettings: createTtsParamsSettings(),
-      speakerSelection,
-      swapSpeaker: vi.fn(async () => {}),
-      refreshSpeaker: vi.fn(async () => {}),
-      pickVoiceImport: vi.fn(async () => null),
-      dropVoiceImport: vi.fn(async () => null),
-      commitVoiceImport: vi.fn(async () => {}),
-      removeVoice: vi.fn(async () => {}),
-      canManageVoices: () => true,
-      canReuploadVoices: () => true,
-      canPasteVoiceId,
-      log: noopLog,
-      ...overrides,
-    }),
-  );
-  pages.push(page);
-  return { el: page.el, speakerSelection, page };
+  const mount = document.body.appendChild(document.createElement("div"));
+  const qc = createQuickControls({
+    ...defaultQcArgs(mount),
+    speakerSelection,
+    swapSpeaker: vi.fn(async () => {}),
+    refreshSpeaker: vi.fn(async () => {}),
+    pickVoiceImport: vi.fn(async () => null),
+    dropVoiceImport: vi.fn(async () => null),
+    commitVoiceImport: vi.fn(async () => {}),
+    removeVoice: vi.fn(async () => {}),
+    canManageVoices: () => true,
+    canReuploadVoices: () => true,
+    canPasteVoiceId,
+    ...overrides,
+  });
+  qc.open({ page: "voice" });
+  pages.push(qc);
+  return { el: qc.el, speakerSelection, qc };
 }
 
 const pressEnter = (input: HTMLInputElement) =>

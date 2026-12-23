@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * listening-page.test.tsx — the Listening page renders the voice switch, the STT server, the STT key,
- * the silence slider, the barge-in and bubble switches and the pronunciation list, and drives their stores.
+ * listening-rows.test.tsx — the Voice tab renders the mic switch, the STT server, the STT key,
+ * the silence slider, the barge-in switch and the pronunciation list, and drives their stores.
  */
 
 import { fireEvent, within } from "@testing-library/react";
@@ -9,11 +9,6 @@ import { act, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EndpointsConfig } from "../../../../contract";
 import type { ServerCheck } from "../../../../io/http/server-check";
-import type { Logger } from "../../../../logger";
-import {
-  type BubbleDisplaySettingsStore,
-  createBubbleDisplaySettings,
-} from "../../../../settings/appearance/bubble-display-settings";
 import { createSttKeySettings } from "../../../../settings/backend/api-key-settings";
 import { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
 import {
@@ -29,10 +24,14 @@ import {
 import { createVoiceInputStatus } from "../../../../ui/chips/voice-input-status";
 import { setLocale, t } from "../../../../ui/i18n";
 import { createQuickControls } from "../quick-controls";
-import { defaultQcArgs, inMemoryApiKeyStorage, pressSlider, renderPage } from "../test-helpers";
-import { createListeningPage } from "./listening-page";
+import { defaultQcArgs, inMemoryApiKeyStorage, pressSlider } from "../test-helpers";
 
-type RenderedPage = ReturnType<typeof renderPage<ReturnType<typeof createListeningPage>>>;
+interface RenderedPage {
+  el: HTMLElement;
+  close(): void;
+  unmount(): void;
+  entered(): void;
+}
 
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -45,50 +44,64 @@ function build({
   checkSttServer,
   getEndpoints,
   getSttServerDefaults,
-  bubbleDisplaySettings,
 }: {
   showVoiceInput?: boolean;
   pushToTalkRow?: (goToSttUrl: () => void) => ReactNode;
   checkSttServer?: () => Promise<ServerCheck | null>;
   getEndpoints?: () => EndpointsConfig | null;
   getSttServerDefaults?: () => SttServerOverrides | undefined;
-  bubbleDisplaySettings?: BubbleDisplaySettingsStore;
 } = {}) {
   const voiceStatus = createVoiceInputStatus();
   const vad = createVadSettings({ storage: { load: () => null, save: () => {} } });
-  const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } satisfies Logger;
   const sttKeySettings = createSttKeySettings({ storage: inMemoryApiKeyStorage() });
   const endpointsSettings = createEndpointsSettings();
   const sttServerSettings = createSttServerSettings();
-  const page = renderPage(
-    createListeningPage({
-      showVoiceInput,
-      pushToTalkRow,
-      voiceStatus,
-      vad,
-      sttKeySettings,
-      sttServerSettings,
-      getSttServerDefaults,
-      checkSttServer,
-      getEndpoints,
-      readingsSettings: createReadingsSettings({
-        storage: { load: () => ({ text: "" }), save: () => {} },
-      }),
-      bubbleDisplaySettings,
-      log,
+  const mount = document.body.appendChild(document.createElement("div"));
+  const qc = createQuickControls({
+    ...defaultQcArgs(mount),
+    showVoiceInput,
+    pushToTalkRow,
+    voiceStatus,
+    vad,
+    sttKeySettings,
+    sttServerSettings,
+    getSttServerDefaults,
+    checkSttServer,
+    getEndpoints,
+    readingsSettings: createReadingsSettings({
+      storage: { load: () => ({ text: "" }), save: () => {} },
     }),
-  );
+    onCloseWindow: vi.fn(),
+  });
+  qc.open({ page: "voice" });
+  const page: RenderedPage & { qc: typeof qc } = {
+    el: qc.el,
+    qc,
+    close: () => {
+      act(() => {
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      });
+    },
+    unmount: () => {
+      act(() => qc.dispose());
+    },
+    entered: () => {
+      act(() => qc.open({ page: "voice" }));
+    },
+  };
   pages.push(page);
   return {
     page,
-    log,
+    log: null,
     voiceStatus,
     vad,
     sttKeySettings,
     endpointsSettings,
     sttServerSettings,
     voiceSwitch: page.el.querySelector<HTMLButtonElement>(".yui-voice-switch"),
-    keyInput: page.el.querySelector<HTMLInputElement>(".yui-chatkey__input")!,
+    keyInput: page.el.querySelector<HTMLInputElement>(
+      '[data-key-prefix="sttkey"] .yui-chatkey__input',
+    )!,
     slider: page.el.querySelector<HTMLInputElement>(".yui-vad__slider input")!,
   };
 }
@@ -111,12 +124,9 @@ describe("createListeningPage — voice input", () => {
   it("the voice switch and the silence slider follow their stores", () => {
     const { page, voiceSwitch, voiceStatus, vad, slider } = build();
 
-    expect(
-      voiceSwitch
-        ?.closest(".yui-row")
-        ?.querySelector(".yui-row__label [data-icon]")
-        ?.getAttribute("data-icon"),
-    ).toBe("mic");
+    expect(voiceSwitch?.closest(".yui-row")?.querySelector(".yui-row__label")?.textContent).toBe(
+      "Listen on the mic",
+    );
     act(() => voiceStatus.set("listening"));
     expect(page.el.querySelector(".yui-voice-switch")!.getAttribute("aria-checked")).toBe("true");
 
@@ -170,7 +180,9 @@ describe("createListeningPage — voice silence slider", () => {
   beforeEach(() => setLocale("ko"));
 
   function sliderOf(page: RenderedPage): HTMLInputElement {
-    return within(page.el).getByRole<HTMLInputElement>("slider", { name: "침묵 기준" });
+    return within(page.el).getByRole<HTMLInputElement>("slider", {
+      name: "말이 끝났다고 보는 시간",
+    });
   }
 
   it("renders the silence-window slider with min 500 / max 3000 / step 50", () => {
@@ -188,22 +200,29 @@ describe("createListeningPage — voice silence slider", () => {
 
     const slider = sliderOf(page);
     expect(slider.value).toBe(String(VAD_SILENCE_DEFAULT));
-    const value = slider.closest(".yui-gain")!.querySelector<HTMLElement>(".yui-gain__value")!;
-    expect(value.textContent).toBe("1500 ms");
+    const value = slider
+      .closest(".yui-disclosure-row")!
+      .querySelector<HTMLElement>(".yui-disclosure-row__value")!;
+    expect(value.textContent).toBe("1.5초");
   });
 
   it("dragging the slider calls vad.setSilenceMs, updates the readout and logs the commit", () => {
-    const { page, vad, log } = build();
+    const { page, vad } = build();
     const setSpy = vi.spyOn(vad, "setSilenceMs");
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
 
     const slider = sliderOf(page);
     fireEvent.change(slider, { target: { value: "2000" } });
 
     expect(setSpy).toHaveBeenCalledWith(2000);
-    expect(log.info).toHaveBeenCalledWith("vad_silence_change", { silenceMs: 2000 });
+    expect(info).toHaveBeenCalledWith("[YUI][quick-controls] vad_silence_change", {
+      silenceMs: 2000,
+    });
     expect(vad.get().silenceMs).toBe(2000);
-    const value = slider.closest(".yui-gain")!.querySelector<HTMLElement>(".yui-gain__value")!;
-    expect(value.textContent).toBe("2000 ms");
+    const value = slider
+      .closest(".yui-disclosure-row")!
+      .querySelector<HTMLElement>(".yui-disclosure-row__value")!;
+    expect(value.textContent).toBe("2초");
   });
 
   it("does NOT render the legacy voice details (세부 설정) block", () => {
@@ -258,7 +277,9 @@ describe("createListeningPage — STT key row", () => {
 
   it("shows the revealed key and keeps it showing across an unrelated re-render", () => {
     const { page, vad, keyInput } = build();
-    const toggle = page.el.querySelector<HTMLButtonElement>(".yui-chatkey__toggle")!;
+    const toggle = page.el.querySelector<HTMLButtonElement>(
+      '[data-key-prefix="sttkey"] .yui-chatkey__toggle',
+    )!;
     const bargeIn = page.el.querySelector<HTMLButtonElement>(".yui-bargein-switch")!;
 
     act(() => toggle.click());
@@ -302,14 +323,8 @@ describe("createListeningPage — STT server", () => {
     expect(endpointsSettings.get().chat_base_url).toBe("https://chat.test/v1");
   });
 
-  it("shows the bundled STT server as the fields' placeholders", () => {
-    const { page } = build({
-      getSttServerDefaults: () => ({
-        stt_base_url: "http://localhost:5517/v1",
-        stt_model: "whisper-1",
-        stt_language: "ja",
-      }),
-    });
+  it("shows the default placeholders on the STT fields", () => {
+    const { page } = build();
 
     const placeholder = (id: string) =>
       page.el.querySelector<HTMLInputElement>(`#yui-ep-${id}`)!.placeholder;
@@ -317,10 +332,10 @@ describe("createListeningPage — STT server", () => {
       placeholder("stt_base_url"),
       placeholder("stt_model"),
       placeholder("stt_language"),
-    ]).toEqual(["http://localhost:5517/v1", "whisper-1", "ja"]);
+    ]).toEqual(["Default", "Default", "Auto"]);
   });
 
-  it("offers Auto / en / ja for the STT language field and says an empty field auto-detects", () => {
+  it("offers Auto / en / ja for the STT language field with Auto as its placeholder", () => {
     const { page } = build();
 
     const lang = page.el.querySelector<HTMLInputElement>("#yui-ep-stt_language")!;
@@ -328,8 +343,7 @@ describe("createListeningPage — STT server", () => {
       ...page.el.querySelectorAll<HTMLOptionElement>(`#${lang.getAttribute("list")} option`),
     ];
     expect(options.map((o) => o.value)).toEqual(["auto", "en", "ja"]);
-    const sub = page.el.querySelector('[data-ep-field="stt_language"] .yui-row__sub');
-    expect(sub?.textContent).toBe(t("endpoints.stt_language.sub"));
+    expect(lang.placeholder).toBe(t("endpoints.stt_language.auto"));
   });
 
   it("the STT line shows the server the check reached on entering the page", async () => {
@@ -343,7 +357,6 @@ describe("createListeningPage — STT server", () => {
       }),
     });
 
-    act(() => page.entered());
     await act(() => new Promise<void>((r) => setTimeout(r, 0)));
     await act(() => new Promise<void>((r) => setTimeout(r, 0)));
 
@@ -385,11 +398,13 @@ describe("createQuickControls — pronunciation list placement", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders as the last section of the Listening page", () => {
+  it("renders as the last row of the listening server group in Advanced", () => {
     const qc = createQuickControls(defaultQcArgs(mount));
     const reading = qc.el.querySelector("#yui-panel-voice .yui-reading")!;
-    const listening = reading.closest(".yui-tab-stack")!;
-    expect(reading).toBe(listening.querySelector(".yui-sec:last-child"));
+    const group = reading.closest(".yui-group")!;
+    expect(reading.parentElement).toBe(group);
+    expect(reading).toBe(group.lastElementChild);
+    expect(reading.closest(".yui-tabadvanced__fold")).not.toBeNull();
     act(() => qc.dispose());
   });
 });
@@ -409,21 +424,5 @@ describe("createQuickControls — silence slider", () => {
 
     expect(vad.get().silenceMs).toBe(2000);
     act(() => qc.dispose());
-  });
-});
-
-describe("createListeningPage — bubble display radio group", () => {
-  it("choosing a Bubble display mode updates the store and logs bubble_display_change", () => {
-    const bubbleDisplaySettings = createBubbleDisplaySettings();
-    const { page, log } = build({ bubbleDisplaySettings });
-
-    const voiceOnly = page.el.querySelector<HTMLButtonElement>(
-      '.yui-bubble-display [role="radio"][data-mode="voice_only"]',
-    );
-    expect(voiceOnly).not.toBeNull();
-    act(() => voiceOnly!.click());
-
-    expect(bubbleDisplaySettings.get().mode).toBe("voice_only");
-    expect(log.info).toHaveBeenCalledWith("bubble_display_change", { mode: "voice_only" });
   });
 });
