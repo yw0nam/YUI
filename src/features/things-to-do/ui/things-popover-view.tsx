@@ -8,10 +8,11 @@ import { FOCUS_MIN } from "../../../settings/rest/rest-end";
 import { GOAL_MAX_CHARS } from "../../../settings/rest/rest-settings";
 import { Glyph } from "../../../ui/glyph/glyph";
 import { ICON_ATTRS } from "../../../ui/glyph/glyph-markup";
+import { Icon } from "../../../ui/glyph/icon/icon";
 import { type Locale, t } from "../../../ui/i18n";
 import { isImeComposing } from "../../../ui/ime/is-ime-composing";
 import type { DrawStore } from "../../../ui/react-root/draw-store";
-import { THINGS_GLYPHS } from "./glyphs";
+import { BACK_PATHS, THINGS_GLYPHS } from "./glyphs";
 import {
   availabilityBannerKey,
   FOCUS_LENGTHS,
@@ -156,7 +157,7 @@ export function ThingsPopoverView({
                   if (!disabled) onSelectItem(item, e.detail > 0);
                 }}
               >
-                <Glyph attrs={ICON_ATTRS} paths={THINGS_GLYPHS[item.glyph]} />
+                <Icon name={THINGS_GLYPHS[item.glyph]} />
                 <span className="yui-things-pop__row-body">
                   <span className="yui-things-pop__row-title">{t(item.titleKey)}</span>
                   <span className="yui-things-pop__row-sub">{t(subKey)}</span>
@@ -182,7 +183,7 @@ export function ThingsPopoverView({
             onFocus={() => onActiveTargetChange("back")}
             onClick={onBack}
           >
-            <Glyph attrs={ICON_ATTRS} paths={THINGS_GLYPHS.back} />
+            <Glyph attrs={ICON_ATTRS} paths={BACK_PATHS} />
             <span className="yui-things-pop__row-title">{t("character_menu.back")}</span>
           </button>
           {FOCUS_LENGTHS.map(({ choice, labelKey }) => (
@@ -196,7 +197,7 @@ export function ThingsPopoverView({
               onFocus={() => onActiveTargetChange(choice)}
               onClick={() => onSelectLength(choice)}
             >
-              <Glyph attrs={ICON_ATTRS} paths={THINGS_GLYPHS.focus} />
+              <Icon name={THINGS_GLYPHS.focus} />
               <span className="yui-things-pop__row-title">{t(labelKey)}</span>
             </button>
           ))}
@@ -210,7 +211,7 @@ export function ThingsPopoverView({
             className="yui-things-pop__row yui-things-pop__row--compact"
             onClick={onBack}
           >
-            <Glyph attrs={ICON_ATTRS} paths={THINGS_GLYPHS.back} />
+            <Glyph attrs={ICON_ATTRS} paths={BACK_PATHS} />
             <span className="yui-things-pop__row-title">{t("character_menu.back")}</span>
           </button>
           <input

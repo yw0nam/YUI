@@ -123,7 +123,7 @@
   align-items: center;
 }
 
-.yui-things-pop__row > svg {
+.yui-things-pop__row > svg:not(.yui-icon) {
   width: 15px;
   height: 15px;
   margin-top: 2px;
