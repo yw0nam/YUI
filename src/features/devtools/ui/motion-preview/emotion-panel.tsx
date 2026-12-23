@@ -1,9 +1,9 @@
 /** The Emotion section: the emotion rows, intensity and transition, then → neutral. */
 
 import { useRef, useState } from "react";
-import { Button } from "../../../../ui/controls/button/button";
 import type { EmotionId } from "../../../../contract";
 import type { FaceLease, RenderEmotionSignal } from "../../../../renderer";
+import { Button } from "../../../../ui/controls/button/button";
 import type { MotionPreview } from "./motion-preview";
 import { PreviewRow } from "./preview-row";
 import { RailSliderRow } from "./rail-row";

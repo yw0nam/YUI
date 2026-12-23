@@ -183,12 +183,7 @@ function ShortcutRow({
           </button>
           {hasShortcut && !isRecording ? (
             <Tip text={t("push_to_talk.clear")}>
-              <Button
-                variant="quiet"
-                iconOnly
-                aria-label={t("push_to_talk.clear")}
-                onClick={clear}
-              >
+              <Button variant="quiet" iconOnly aria-label={t("push_to_talk.clear")} onClick={clear}>
                 <Glyph attrs={ICON_ATTRS} paths={CROSS_PATHS} />
               </Button>
             </Tip>

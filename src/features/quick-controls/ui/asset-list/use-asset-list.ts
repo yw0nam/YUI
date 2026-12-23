@@ -179,9 +179,7 @@ export function useAssetList<T extends AssetOption>(deps: AssetListDeps<T>): Ass
     const id = armFocus.current;
     if (id === null || armedId !== id) return;
     armFocus.current = null;
-    groupRef.current
-      ?.querySelector<HTMLButtonElement>(`.${classPrefix}__remove.is-armed`)
-      ?.focus();
+    groupRef.current?.querySelector<HTMLButtonElement>(`.${classPrefix}__remove.is-armed`)?.focus();
   }, [armedId, classPrefix]);
 
   async function swapTo(option: T): Promise<void> {
