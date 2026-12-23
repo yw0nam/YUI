@@ -6,7 +6,7 @@
 |---|---|---|
 | Shell / OS | Tauri v2 (Rust) | tauri 2.11.x |
 | Build / dev server | Vite | 8.x (dev port `YUI_DEV_PORT`, default **1420**; auto-port launchers pick a free port per worktree) |
-| Language | TypeScript | 6.x (bundler mode, `noEmit`) |
+| Language | TypeScript | 7.x runs `tsc` (bundler mode, `noEmit`); scripts import the 6.x compiler API through `@typescript/typescript6` |
 | Render | three.js | 0.180.x |
 | Window UI | React 19 with `@vitejs/plugin-react` (Fast Refresh); the settings, Threads, Developer Tools and Character menu windows, and the input box, its `/` and `@` lists, the Command reply and the speech bubble's shell, quote, reasoning and backlog in the pet, message and unified windows, the name plate in the message and unified windows, the unified chat window's cast chips, and the status label, signal chips, delegation chip, Ask chip, chip column's fold button, Threads chip and boot-failure card in the pet window; other surfaces are imperative DOM | 19.3.x |
 | VRM / motion | `@pixiv/three-vrm`, `@pixiv/three-vrm-animation` | 3.5.x |
