@@ -478,7 +478,7 @@ The Local files and commands section of Settings › Permissions (`features/loca
 
 ### Motions section
 
-The Motions section of Settings › Body (`features/user-motions/ui/motions-section.css`), below VRM: every motion control for the edited character in one place. It renders from `createMotionsSection`, injected into `BodyPageView` by the settings window.
+Two Disclosure rows in the Character tab's Advanced (`features/user-motions/ui/motions-section.css`) hold every motion control for the edited character. They render from `createMotionsSection`, which the settings window hands to the tab as `motionsSection`.
 
 - **Spec:** [`docs/agent-guide/design/motions-section.md`](docs/agent-guide/design/motions-section.md)
 - **Surface:** `src/features/user-motions/ui`
@@ -604,7 +604,7 @@ A frameless, zero-privilege read-only window (`features/artifacts/ui/window/arti
 
 ### Relation icon and relation line
 
-How a character stands toward the user and toward each other character, on the Body › Relations page (`features/quick-controls/ui/body/relations`) and the Character menu's name plate. The relation icon is the heart count, five slots read as a meter: hostile draws one cracked dark heart, cold one pale-blue heart, neutral two pink hearts, warm three pink and a half, and close five glowing pink. A target not rated yet shows five empty outlines at 60%.
+How a character stands toward the user and toward each other character, in the Character tab's How she feels row (`features/quick-controls/ui/body/relations`) and the Character menu's name plate. The relation icon is the heart count, five slots read as a meter: hostile draws one cracked dark heart, cold one pale-blue heart, neutral two pink hearts, warm three pink and a half, and close five glowing pink. A target not rated yet shows five empty outlines at 60%.
 
 - **Spec:** [`docs/agent-guide/design/relation-icon-and-relation-line.md`](docs/agent-guide/design/relation-icon-and-relation-line.md)
 - **Surface:** `src/features/quick-controls/ui/body/relations`

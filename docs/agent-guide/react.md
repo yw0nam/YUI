@@ -37,7 +37,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 - A React root is mounted by its `create*` facade through `mountReactRoot` (`src/ui/react-root/mount-react-root.tsx`), which renders with `flushSync` inside one error boundary, so a caller can read the DOM right after the call: `src/features/quick-controls/ui/quick-controls.ts` (`mountReactRoot(...)`). A window may hold several roots, one per facade: in the pet window the input box, `/` list, Command reply, status label, signal chips, delegation chip, Ask chip, the chip column's fold button and the Threads chip each mount one, and the boot-failure card mounts its own when boot fails.
 - A part of a view that may fail on its own data renders inside `RenderBoundary` (`src/ui/react-root/render-boundary.tsx`), so its failure stays inside it: `src/features/quick-controls/ui/settings-panel.tsx` (`RenderBoundary`).
 - The facade keeps its signature, so the wiring in `src/app/` stays plain: `src/features/quick-controls/ui/quick-controls.ts` (`createQuickControls`).
-- The facade owns the logger and passes `log` to the view. The view does not create one: `src/features/quick-controls/ui/quick-controls.ts` (`createLogger`), `src/features/quick-controls/ui/together/together-page-view.tsx`.
+- The facade owns the logger and passes `log` to the view. The view does not create one: `src/features/quick-controls/ui/quick-controls.ts` (`createLogger`), `src/features/quick-controls/ui/together/group-chat/group-chat-row.tsx`.
 - Views call `t()` from `src/ui/i18n.ts` directly: `src/features/quick-controls/ui/body/vrm/vrm-row.tsx:7`.
 - A facade may compute a label once when it is both the visible text and the element's accessible name: `src/features/ask/ui/chip/ask-chip.ts:92`.
 

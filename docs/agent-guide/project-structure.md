@@ -281,10 +281,10 @@ YUI/                                 # The repository: the app, the Rust shell, 
             speaker/                   # The speaker list
             filler/                    # The thinking filler
             server/                    # The Voice server section, on top of the Voice page
-          body/                        # The Body page, rendered with React
-            vrm/                       # The VRM radiogroup
+          body/                        # The Character tab's rows about her body and her feelings
+            vrm/                       # The Look row: the VRM radiogroup
             hand/                      # The Dominant hand row
-            relations/                 # Relations section
+            relations/                 # The feeling row: a slider per target
             viewpoint/                 # Camera view reset
           motion/                      # The Motion and desktop page, rendered with React
             gain/                      # Mouth gain
@@ -296,7 +296,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
             detail/                    # The chat fields under Set it by hand, rendered with React
             chat/                      # The Chat section of the Connection page, its model list, and its model status
           delegations/                 # The delegated list's sync, which lives with the panel and not with a page
-          preset/                      # Preset header above the tabs, shown with two characters or more, rendered with React
+          preset/                      # The character strip above the tabs, shown with two characters or more, and the Character tab's manage row
             photo-dialog/              # The photo dialog
           general/                     # The General page, rendered with React
             help/                      # The General page's help section: one Ask button per bundled guide
@@ -309,9 +309,9 @@ YUI/                                 # The repository: the app, the Rust shell, 
             stt-server/                # The STT server fields
           perms/                       # The Permissions page, rendered with React
             monitors/                  # The screen source list
-          persona/                     # The Persona page, rendered with React
+          persona/                     # The rows of who she is
             active-hours/              # The Active hours editor
-            card/                      # The preset's card
+            card/                      # The preset's card: the name, personality, greetings, examples and file rows, and the drop cover
           plugins/                     # The Plugins page: installed plugins and the catalog, rendered with React
           proactive/                   # The Proactive page, rendered with React
             pace/                      # How often she speaks up: the pace segment over her day
@@ -322,9 +322,11 @@ YUI/                                 # The repository: the app, the Rust shell, 
             workflows/                 # Workflows in the External signals fold
             cue-list/                  # The schedule and proactive cue lists
           search/                      # Settings search over the mounted tab panels
-          together/                    # The Together page, rendered with React
+          together/                    # The rows of every character
             chain-cap/                 # The cap on characters addressing each other
-            characters/                # The page's character list
+            characters/                # One row per character
+            group-chat/                # The Group chat row: Unified chat and one voice at a time
+            mood-relations/            # The Mood and relations row: the two switches
           sections/                    # The page sections the shell mounts, the rows and lines the Connection, Voice and Listening pages and other sections share, and the list helpers
             endpoint-fields/           # The endpoint field rows the chat, TTS and STT sections share
             server-line/               # The STT and TTS server lines
@@ -339,7 +341,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           tabs/                        # The six tab controllers and the shell parts they share: TabGroup, scope lines, Advanced, open-and-focus
             talk/                      # The Talk first tab: the Proactive page
             voice/                     # The Voice tab: the Voice and Listening pages
-            character/                 # The Character tab: the Body, Persona and Together pages
+            character/                 # The Character tab: who she is, who is with her, then Advanced
             movement/                  # The Movement tab: the Motion page
             connection/                # The Connection tab: the Connection, Permissions and Plugins pages
             general/                   # The General tab: the General and History pages
@@ -396,7 +398,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         ui/                          # The window's cast row, dialogue box, composer, recipient routing and per-preset commands; the cast row and `@` list render with React
           commands/                  # The unified composer's per-preset backend commands and their reply routing
         wire/                        # Main's wiring of the window: opening it while shown, its close, and the open-cast resolver
-      user-motions/                  # Settings › Body › Motions: custom motions library UI and per-character overrides, variant groups and conversation switches
+      user-motions/                  # The Character tab's motion rows: per-character places, variant groups and conversation switches, and the shared motion files
         index.ts                     # The slice's base entry: the Motions section facade and port types
         settings-window.ts           # The settings window's entry: adapts config, preset and store ports into the Motions section
         ui/                          # Custom motions rows, import/delete hooks, situation accordion and variant group controls
