@@ -164,8 +164,7 @@ const en: Record<string, string> = {
   "push_to_talk.status_set": "Shortcut set to {shortcut}.",
   "push_to_talk.status_cleared": "Shortcut cleared.",
   "push_to_talk.status_cancelled": "Cancelled.",
-  "push_to_talk.stt_failed":
-    "Speech recognition failed. Hold the shortcut to try again, or check the STT server.",
+  "push_to_talk.stt_failed": "Speech recognition failed.",
   "push_to_talk.open_listening": "Open Listening and bubble",
   "ingress.dead_notice":
     "Could not start local notification receiver (port {port} in use), so External signals are off this session",
@@ -336,7 +335,6 @@ const en: Record<string, string> = {
   "root_fallback.threads_title": "Could not load Threads",
   "root_fallback.devtools_title": "Could not load Developer Tools",
   "root_fallback.ask_title": "Could not load the Ask window",
-  "root_fallback.line": "Reload the window. If this comes back, copy the error to report it.",
   "root_fallback.reload": "Reload window",
   "root_fallback.copy": "Copy error",
   "root_fallback.copied": "Copied",
@@ -1416,10 +1414,8 @@ const en: Record<string, string> = {
   "local_access.pills_aria": "Attached files",
   "local_access.pill_remove": "Remove {name}",
   "local_access.cap_error": "Added none: {dropped} dropped (limit {max}).",
-  "local_access.unified_refused":
-    "Files can't be attached while Unified chat is on. Turn it off, then drop again.",
+  "local_access.unified_refused": "Files can't be attached while Unified chat is on.",
   "local_access.unified_off": "Turn off Unified chat",
-  "local_access.cap_dismiss": "Dismiss",
   "local_access.activate_failed": "A dropped file is no longer attached. Send again.",
   "local_access.os_blocked": "macOS blocked folder",
   "local_access.os_blocked_other": "OS blocked folder",

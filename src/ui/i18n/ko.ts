@@ -163,8 +163,7 @@ const ko: Record<string, string> = {
   "push_to_talk.status_set": "단축키를 설정했어요: {shortcut}.",
   "push_to_talk.status_cleared": "단축키를 지웠어요.",
   "push_to_talk.status_cancelled": "취소했어요.",
-  "push_to_talk.stt_failed":
-    "음성 인식에 실패했어요. 단축키를 눌러 다시 시도하거나 STT 서버를 확인하세요.",
+  "push_to_talk.stt_failed": "음성 인식에 실패했어요.",
   "push_to_talk.open_listening": "듣기와 말풍선 열기",
   "ingress.dead_notice":
     "에이전트 이벤트 수신 시작 실패 (포트 {port} 사용 중). 이번 세션에는 외부 신호가 꺼져요",
@@ -338,7 +337,6 @@ const ko: Record<string, string> = {
   "root_fallback.threads_title": "스레드를 불러오지 못했어요",
   "root_fallback.devtools_title": "개발자 도구를 불러오지 못했어요",
   "root_fallback.ask_title": "요청 창을 불러오지 못했어요",
-  "root_fallback.line": "창을 다시 불러와 보세요. 또 나타나면 오류를 복사해 알려 주세요.",
   "root_fallback.reload": "창 다시 불러오기",
   "root_fallback.copy": "오류 복사",
   "root_fallback.copied": "복사했어요",
@@ -1406,10 +1404,8 @@ const ko: Record<string, string> = {
   "local_access.pills_aria": "첨부된 파일",
   "local_access.pill_remove": "{name} 제거",
   "local_access.cap_error": "추가하지 못했어요: {dropped}개 놓음 (최대 {max}개).",
-  "local_access.unified_refused":
-    "통합 채팅창이 켜져 있는 동안은 파일을 첨부할 수 없어요. 끄고 다시 놓아 주세요.",
+  "local_access.unified_refused": "통합 채팅창이 켜져 있는 동안은 파일을 첨부할 수 없어요.",
   "local_access.unified_off": "통합 채팅창 끄기",
-  "local_access.cap_dismiss": "닫기",
   "local_access.activate_failed": "놓았던 파일이 더 이상 첨부되어 있지 않아요. 다시 보내 주세요.",
   "local_access.os_blocked": "macOS가 폴더 접근을 막았어요",
   "local_access.os_blocked_other": "OS가 폴더 접근을 막았어요",

@@ -166,8 +166,7 @@ const ja: Record<string, string> = {
   "push_to_talk.status_set": "ショートカットを {shortcut} に設定しました。",
   "push_to_talk.status_cleared": "ショートカットを消去しました。",
   "push_to_talk.status_cancelled": "キャンセルしました。",
-  "push_to_talk.stt_failed":
-    "音声認識に失敗しました。ショートカットを押してもう一度試すか、STT サーバーを確認してください。",
+  "push_to_talk.stt_failed": "音声認識に失敗しました。",
   "push_to_talk.open_listening": "「聞き取りと吹き出し」を開く",
   "ingress.dead_notice":
     "エージェントイベントの受信を開始できませんでした（ポート {port} 使用中）。このセッションでは外部シグナルが無効です",
@@ -341,8 +340,6 @@ const ja: Record<string, string> = {
   "root_fallback.threads_title": "スレッドを読み込めませんでした",
   "root_fallback.devtools_title": "開発者ツールを読み込めませんでした",
   "root_fallback.ask_title": "Askウィンドウを読み込めませんでした",
-  "root_fallback.line":
-    "ウィンドウを再読み込みしてください。また表示されたら、エラーをコピーして報告してください。",
   "root_fallback.reload": "ウィンドウを再読み込み",
   "root_fallback.copy": "エラーをコピー",
   "root_fallback.copied": "コピーしました",
@@ -1426,10 +1423,8 @@ const ja: Record<string, string> = {
   "local_access.pills_aria": "添付ファイル",
   "local_access.pill_remove": "{name}を外す",
   "local_access.cap_error": "追加されませんでした: {dropped}件ドロップ (上限{max}件)。",
-  "local_access.unified_refused":
-    "統合チャットがオンの間はファイルを添付できません。オフにしてからもう一度ドロップしてください。",
+  "local_access.unified_refused": "統合チャットがオンの間はファイルを添付できません。",
   "local_access.unified_off": "統合チャットをオフにする",
-  "local_access.cap_dismiss": "閉じる",
   "local_access.activate_failed":
     "ドロップしたファイルはもう添付されていません。もう一度送信してください。",
   "local_access.os_blocked": "macOSがフォルダへのアクセスを止めました",
