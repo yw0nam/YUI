@@ -158,4 +158,23 @@ describe("context history", () => {
       },
     ]);
   });
+
+  it("drops the title and address of a captured browser tab when it loads", () => {
+    const stored = entry(1);
+    stored.client_context.screenshot = {
+      enabled: true,
+      source: {
+        kind: "browser_tab",
+        browser: "Chrome",
+        tab_title: "My bank",
+        url: "https://bank.example/account",
+      },
+    };
+    const store = createContextHistory({ storage: { load: () => [stored], save: () => {} } });
+
+    expect(store.get()[0]?.client_context.screenshot?.source).toEqual({
+      kind: "browser_tab",
+      browser: "Chrome",
+    });
+  });
 });
