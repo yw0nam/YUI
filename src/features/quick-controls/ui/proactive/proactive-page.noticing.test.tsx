@@ -4,6 +4,7 @@
 import { fireEvent, within } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createSettingsStores } from "../../../../settings/settings-stores";
 import { setLocale } from "../../../../ui/i18n";
 import { pickOption } from "../test-helpers";
 import { closePages, openPage, running, type Stores } from "./noticing-test-page";
@@ -172,6 +173,26 @@ describe("What she notices — the key", () => {
     expect(stores.decisionKeySettings.get().google).toBe("another-made-up-key");
     expect(text()).toContain("Until a key is checked here, she doesn't speak up first.");
     expect(toggle(REMEMBER)).toEqual({ on: true, disabled: false });
+  });
+
+  it("drops the answer of a check whose key changed in another window meanwhile", async () => {
+    let reply = (_: Response): void => {};
+    const { noticing, stores, settle } = await openPage({
+      answer: () => new Promise<Response>((r) => (reply = r)) as unknown as Response,
+    });
+    const { click, type, text } = noticing();
+    type("Google key", "made-up-key");
+    await click("button", "Check");
+    expect(text()).toContain("Checking the key…");
+
+    createSettingsStores().noticingSettings.setKey("google", "another-made-up-key");
+    reply(new Response("{}", { status: 401 }));
+    await settle();
+
+    expect(text()).not.toContain("Checking the key…");
+    expect(text()).not.toContain("didn't accept");
+    expect(stores.noticingSettings.get().accepted.google).toBe(false);
+    expect(stores.decisionHealthSettings.get()).toEqual({ kind: "ok" });
   });
 
   it("drops the answer of a check whose company changed meanwhile", async () => {
