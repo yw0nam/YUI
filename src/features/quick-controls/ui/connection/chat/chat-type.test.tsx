@@ -129,6 +129,8 @@ describe("chat type row", () => {
     expect(grant.allow).toEqual([
       { url: CARD_GUIDE_URL },
       { url: "https://fish.audio/app/api-keys/" },
+      { url: "https://aistudio.google.com/apikey" },
+      { url: "https://www.alibabacloud.com/help/en/model-studio/get-api-key" },
       { url: "https://hub.vroid.com/en/users/36144806" },
       { url: "https://hermes-agent.nousresearch.com/docs/getting-started/installation" },
       { url: "https://docs.openclaw.ai/install" },
@@ -139,6 +141,7 @@ describe("chat type row", () => {
         url: "https://github.com/yw0nam/YUI/blob/v*/integrations/openclaw/skills/yui-openclaw-setup/SKILL.md",
       },
       { url: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension" },
+      { url: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture" },
       { url: "ms-settings:startupapps" },
     ]);
   });
