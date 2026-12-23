@@ -27,7 +27,6 @@ import type { TurnLog } from "../../dispatcher/turn/turn";
 import { createTurnFeed, type TurnFeed } from "../../dispatcher/turn/turn-feed";
 import type { WebSocketTurns } from "../../dispatcher/turn/websocket-turn";
 import type { WindowActiveHours } from "../../features/active-hours";
-import { noticingActive } from "../../features/noticing";
 import type { EffectiveHold } from "../../features/step-aside";
 import { createToolPanels, type PanelState, wireToolPanels } from "../../features/tool-panels";
 import type { ReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
@@ -70,6 +69,7 @@ export type DispatcherSources = {
     drain: RequiredSources["drainSignals"];
     drainUrgent: RequiredSources["drainUrgentSignals"];
     restore: RequiredSources["restoreSignals"];
+    mayLeaveAlone?: () => boolean;
   };
   schedule: { markSpoken: RequiredSources["onTurnSpoken"] };
   noticing?: { onTurnSpoken(env: BusEnvelope, spokeText: boolean): void };
@@ -130,8 +130,6 @@ export function wireDispatcher(deps: {
   oneVoiceSettings: SettingsStores["oneVoiceSettings"];
   proactiveSettings: Pick<SettingsStores["proactiveSettings"], "get" | "setEnabled">;
   scheduleSettings: Pick<SettingsStores["scheduleSettings"], "get" | "setEnabled">;
-  /** Noticing settings; absent in tests that do not wire the notices. */
-  noticingSettings?: Pick<SettingsStores["noticingSettings"], "get">;
   screenshotSettings: SettingsStores["screenshotSettings"];
   screenCapturer: ScreenCapturer;
   contextProviders: { reader: NonNullable<ContextProviders["reader"]> } & Pick<
@@ -338,9 +336,7 @@ export function wireDispatcher(deps: {
     isPresent: presence.isPresent,
     drainSignals: () => sources?.signals.drain() ?? [],
     drainUrgentSignals: () => sources?.signals.drainUrgent() ?? [],
-    batchAlone: deps.noticingSettings
-      ? () => !noticingActive(deps.noticingSettings!.get())
-      : undefined,
+    batchAlone: () => sources?.signals.mayLeaveAlone?.() ?? true,
     restoreSignals: (env) => sources?.signals.restore(env),
     onTurnSpoken: (env) => {
       sources?.schedule.markSpoken(env);

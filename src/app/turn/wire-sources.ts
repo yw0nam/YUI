@@ -66,9 +66,9 @@ export function wireDispatcherSources(deps: {
   lastTogetherSettings: Pick<LastTogetherStore, "get" | "record">;
   /** Called with each parsed signal group as it arrives. */
   onSignalArrival?: (group: SignalGroup) => void;
-  /** Noticing owns screen transitions, idle cues and batched arrivals while active. */
+  /** Noticing owns screen transitions, idle cues and Thread arrivals while it takes over. */
   noticing?: {
-    active(): boolean;
+    takesOver(): boolean;
     quiet(): void;
     news(): void;
   };
@@ -116,7 +116,7 @@ export function wireDispatcherSources(deps: {
       subscribe: (cb) => hold.subscribe(() => cb(hold.suspended())),
     },
   });
-  const noticingActive = (): boolean => deps.noticing?.active() === true;
+  const noticingTakesOver = (): boolean => deps.noticing?.takesOver() === true;
   const proactiveSource = createProactiveSource({
     bus,
     present_max_idle_ms: presenceSettings.get().value,
@@ -127,7 +127,7 @@ export function wireDispatcherSources(deps: {
         .entries.map((cue) => ({ ...cue, idle_min: cue.idle_min * factor }));
     },
     isEnabled: () => proactiveSettings.get().enabled,
-    isNoticingActive: noticingActive,
+    isNoticingActive: noticingTakesOver,
     onDueCue: () => deps.noticing?.quiet(),
   });
   void proactiveSource.start();
@@ -147,9 +147,9 @@ export function wireDispatcherSources(deps: {
     isTimeSensitivePipelineBusy: timeSensitivePipelineBusy.isBusy,
     subscribeTimeSensitivePipelineBusy: timeSensitivePipelineBusy.subscribe,
     onArrival: deps.onSignalArrival,
-    batchAlone: () => !noticingActive(),
+    takesOver: noticingTakesOver,
     onNews: () => {
-      if (noticingActive()) deps.noticing?.news();
+      if (noticingTakesOver()) deps.noticing?.news();
     },
   });
   void signalsSource.start();
@@ -165,7 +165,7 @@ export function wireDispatcherSources(deps: {
     bus,
     present_max_idle_ms: presenceSettings.get().value,
     getConfig: getScreenConfig,
-    isEnabled: () => screenSettings.get().enabled && !noticingActive(),
+    isEnabled: () => screenSettings.get().enabled && !noticingTakesOver(),
     noteInteraction: proactiveSource.noteInteraction,
     onRefused: (env) => candidates.end(env, "dropped", "not_present"),
   });

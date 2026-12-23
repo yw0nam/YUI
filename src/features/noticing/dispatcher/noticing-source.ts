@@ -13,13 +13,13 @@ import {
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import { createLogger, type Logger } from "../../../logger";
 import type { DecisionHealth } from "../../../settings/noticing/decision-health-settings";
-import type { DecisionProvider } from "../../../settings/noticing/decision-key-settings";
 import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
 import type {
   SpeakingReason,
   SpeakingReasonsSettings,
 } from "../../../settings/noticing/speaking-reasons-settings";
 import { buildDecisionState, localDay, RECENT_WINDOW_MINUTES } from "./decision-state";
+import { createNoticingHealth } from "./decision-health";
 import {
   BREAK_DROP_MS,
   BREAK_IDLE_MS,
@@ -28,8 +28,6 @@ import {
   type MomentKind,
   type WindowNow,
 } from "./moments";
-
-const HOURLY_RETRY_MS = 3_600_000;
 
 /** The answer's probability must reach this bar to pick the reason. */
 const READINESS_BAR: Record<SpeakingReason["readiness"], number> = {
@@ -44,18 +42,6 @@ const QUESTION: DecisionQuestion = {
     "Pick the one speaking reason that applies to what the user is doing now, or z_none if none applies. Do not pick a reason for something she has just spoken about.",
 };
 
-export function noticingActive(
-  settings: Pick<NoticingSettings, "enabled" | "paused" | "provider" | "accepted">,
-): boolean {
-  return settings.enabled && !settings.paused && settings.accepted[settings.provider];
-}
-
-export interface NoticingConnection {
-  provider: DecisionProvider;
-  address?: string;
-  key: string;
-}
-
 export interface NoticingSourceDeps {
   bus: Pick<{ push(env: BusEnvelope): boolean }, "push">;
   canStart: (env: BusEnvelope) => boolean;
@@ -66,7 +52,6 @@ export interface NoticingSourceDeps {
   now?: () => number;
   listen?: OsEventListen;
   settings: () => NoticingSettings;
-  connection: () => NoticingConnection;
   reasons: () => SpeakingReasonsSettings;
   health: { get(): DecisionHealth; set(health: DecisionHealth): void };
   isExcluded: (app: string | null | undefined) => boolean;
@@ -141,15 +126,18 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   let held: HeldReason | null = null;
   let inFlight: AbortController | null = null;
   let lastLines: { reason: string; line: string; at: number }[] = [];
-  let refusedSignature: string | null = null;
-  let lastUsedUpAt: number | null = null;
+  const health = createNoticingHealth({
+    get: deps.health.get,
+    set: deps.health.set,
+    now,
+  });
 
-  const active = (): boolean => noticingActive(deps.settings());
-  const excludedFront = (): boolean => deps.isExcluded(lastFrontApp);
-  const signature = (): string => {
-    const connection = deps.connection();
-    return `${connection.provider}\n${connection.address ?? ""}\n${connection.key}`;
+  const active = (): boolean => {
+    const settings = deps.settings();
+    return settings.enabled && !settings.paused && settings.accepted[settings.provider];
   };
+  const takesOver = (): boolean => active() && health.canAsk();
+  const excludedFront = (): boolean => deps.isExcluded(lastFrontApp);
 
   function abortInFlight(): void {
     const controller = inFlight;
@@ -157,44 +145,8 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
     controller?.abort();
   }
 
-  function healthAllows(): boolean {
-    const health = deps.health.get();
-    if (health.kind === "refused") {
-      if (refusedSignature !== null && refusedSignature !== signature()) {
-        deps.health.set({ kind: "ok" });
-        return true;
-      }
-      return false;
-    }
-    if (health.kind === "used_up") {
-      if (health.resetsAt !== undefined) {
-        const at = Date.parse(health.resetsAt);
-        return Number.isNaN(at) || now() >= at;
-      }
-      return lastUsedUpAt === null || now() - lastUsedUpAt >= HOURLY_RETRY_MS;
-    }
-    return true;
-  }
-
-  function noteOk(): void {
-    if (deps.health.get().kind !== "ok") deps.health.set({ kind: "ok" });
-    refusedSignature = null;
-    lastUsedUpAt = null;
-  }
-
   function writeFailure(failure: DecisionFailure, moment: MomentKind, ms: number): void {
-    if (failure.kind === "refused") {
-      refusedSignature = signature();
-      deps.health.set({ kind: "refused" });
-    } else if (failure.kind === "used_up") {
-      lastUsedUpAt = now();
-      deps.health.set({
-        kind: "used_up",
-        ...(failure.resetsAt === undefined ? {} : { resetsAt: failure.resetsAt }),
-      });
-    } else {
-      deps.health.set({ kind: "unreachable" });
-    }
+    health.noteFailure(failure);
     log.warn("decision", { moment, reason: "none", probability: 0, tokens: 0, ms });
   }
 
@@ -264,7 +216,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
     }
     if (pendingMoment === null) return;
     if (!canStartNow()) return;
-    if (!healthAllows()) {
+    if (!health.canAsk()) {
       pendingMoment = null;
       return;
     }
@@ -293,7 +245,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       const rows = deps.reasons().entries.filter((row) => row.enabled);
       if (rows.length === 0) return;
       if (!active() || excludedFront()) return;
-      if (!healthAllows()) return;
+      if (!health.canAsk()) return;
       if (!canStartNow()) {
         pendingMoment = moment;
         return;
@@ -311,7 +263,6 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         lastLines,
         ...(deps.settings().sendConversation ? { conversation: deps.getConversation() } : {}),
       });
-      const askedConnection = signature();
       const started = now();
       let result: DecisionAnswer | DecisionFailure;
       try {
@@ -322,7 +273,6 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         return;
       }
       if (controller.signal.aborted) return;
-      if (signature() !== askedConnection) return;
       const ms = now() - started;
       if (!active() || excludedFront()) return;
 
@@ -330,7 +280,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         writeFailure(result, moment, ms);
         return;
       }
-      noteOk();
+      health.noteOk();
       const picked = pickReason(
         result,
         deps.reasons().entries.filter((row) => row.enabled),
@@ -409,7 +359,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       presence.reset();
     },
     active,
-    takesOver: active,
+    takesOver,
     quiet(): void {
       if (!active() || excludedFront() || !deps.reasons().quiet) return;
       noteMoment("quiet");
@@ -432,10 +382,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
     },
     connectionChanged(): void {
       abortInFlight();
-      held = null;
-      if (deps.health.get().kind !== "ok") deps.health.set({ kind: "ok" });
-      refusedSignature = null;
-      lastUsedUpAt = null;
+      health.reset();
     },
     onTurnSpoken(env: BusEnvelope, spokeText: boolean): void {
       if (!spokeText || env.event_name !== "proactive.noticed" || env.source !== "noticing") {

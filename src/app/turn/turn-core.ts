@@ -340,7 +340,6 @@ export async function wireTurnCore(
     oneVoiceSettings: settings.oneVoiceSettings,
     proactiveSettings: settings.proactiveSettings,
     scheduleSettings: settings.scheduleSettings,
-    noticingSettings: settings.noticingSettings,
     screenshotSettings: settings.screenshotSettings,
     screenCapturer: deps.screenCapturer,
     contextProviders: deps.contextProviders,

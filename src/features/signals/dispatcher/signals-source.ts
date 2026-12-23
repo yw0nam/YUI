@@ -38,10 +38,10 @@ interface SignalsSourceDeps {
   listen?: OsEventListen;
   /** Called with every parsed group before routing, buffered or not. */
   onArrival?: (group: SignalGroup) => void;
-  /** Called when a newly deliverable batched group arrives from the inbox or offer(). */
+  /** Called when a newly deliverable Thread group arrives or updates from the inbox or offer(). */
   onNews?: () => void;
-  /** Whether the batch timer may send batched groups alone; false while noticing owns them. */
-  batchAlone?: () => boolean;
+  /** Whether noticing takes over Thread groups for the decision model. */
+  takesOver?: () => boolean;
   now?: () => number;
   /** Paced busy predicate for the batch timer — the proactive gap reads as busy. */
   isPipelineBusy?: () => boolean;
@@ -144,6 +144,14 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   const mayLeave = ({ group }: BufferedGroup): boolean => passesGate(group);
   const sameGroup = (a: SignalGroup, b: SignalGroup): boolean =>
     a.envelope.event_id === b.envelope.event_id && a.plugin === b.plugin;
+  const isThreadGroup = (group: SignalGroup): boolean =>
+    gated(group) &&
+    group.envelope.event_id.startsWith("thread:") &&
+    group.envelope.event_type.startsWith("thread.");
+  const mayLeaveAlone = (): boolean => {
+    if (deps.takesOver?.() !== true) return true;
+    return deliverable().some((group) => !isThreadGroup(group));
+  };
   const holdsGroup = (buffer: BufferedGroup[], group: SignalGroup): boolean =>
     buffer.some((entry) => sameGroup(entry.group, group));
   const deliverable = (): SignalGroup[] =>
@@ -257,9 +265,12 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     if (batchTimer !== undefined || batchBuffer.length === 0) return;
     batchTimer = setTimeout(() => {
       batchTimer = undefined;
-      if (deps.batchAlone?.() === false) return;
       const signals = deliverable();
       if (signals.length === 0) return;
+      if (!mayLeaveAlone()) {
+        armBatchTimer();
+        return;
+      }
       const firing: InboxFiring = { event_name: "signals.batch", payload: { signals } };
       if (core.fireIfEligible(firing)) removeGroups(batchBuffer, signals);
     }, BATCH_INTERVAL_MS);
@@ -267,12 +278,22 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
 
   function bufferAdd(group: SignalGroup): void {
     const wasEmpty = deliverable().length === 0;
-    const existed = holdsGroup(batchBuffer, group);
+    const previous = batchBuffer.find((item) => sameGroup(item.group, group))?.group;
     appendCapped(batchBuffer, group);
     if (wasEmpty) armBatchTimer();
-    if (existed) return;
+    if (!isThreadGroup(group)) return;
     const entry = batchBuffer.find((item) => sameGroup(item.group, group));
-    if (entry && batchMayLeave(entry)) deps.onNews?.();
+    if (!entry || !batchMayLeave(entry)) return;
+    if (previous === undefined) {
+      deps.onNews?.();
+      return;
+    }
+    if (
+      previous.envelope.event_type !== group.envelope.event_type ||
+      previous.envelope.occurred_at !== group.envelope.occurred_at
+    ) {
+      deps.onNews?.();
+    }
   }
 
   function drain(): SignalGroup[] {
@@ -427,6 +448,6 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     },
     release,
     fireHeld,
-    mayLeaveAlone: () => true,
+    mayLeaveAlone,
   };
 }

@@ -74,7 +74,6 @@ export function wireNoticing(deps: WireNoticingDeps): { source: NoticingSource }
     now: deps.now,
     listen: deps.listen,
     settings: () => settings.noticingSettings.get(),
-    connection,
     reasons: () => settings.speakingReasonsSettings.get(),
     health: {
       get: () => settings.decisionHealthSettings.get(),
@@ -122,27 +121,26 @@ export function wireNoticing(deps: WireNoticingDeps): { source: NoticingSource }
     configureActivity();
   }
   let lastConnection = connectionSignature();
+  const checkConnection = (): void => {
+    const nextConnection = connectionSignature();
+    if (nextConnection === lastConnection) return;
+    lastConnection = nextConnection;
+    source.connectionChanged();
+  };
   const unsubscribeNoticing = settings.noticingSettings.subscribe(() => {
     const noticing = settings.noticingSettings.get();
     if (noticing.enabled !== lastSwitch.enabled || noticing.paused !== lastSwitch.paused) {
       lastSwitch = { enabled: noticing.enabled, paused: noticing.paused };
       configureActivity();
     }
-    const nextConnection = connectionSignature();
-    if (nextConnection !== lastConnection) {
-      lastConnection = nextConnection;
-      source.connectionChanged();
-    }
+    checkConnection();
     source.settingsChanged();
   });
   const unsubscribeExcluded = settings.excludedAppsSettings.subscribe(() => {
     configureActivity();
     source.settingsChanged();
   });
-  const unsubscribeKeys = settings.decisionKeySettings.subscribe(() => {
-    lastConnection = connectionSignature();
-    source.connectionChanged();
-  });
+  const unsubscribeKeys = settings.decisionKeySettings.subscribe(checkConnection);
   deps.register(() => {
     unsubscribeNoticing();
     unsubscribeExcluded();
