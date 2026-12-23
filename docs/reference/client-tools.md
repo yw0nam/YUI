@@ -512,6 +512,7 @@ A turn's [`threads attached:`](client-context.md#threads-attached) block names t
 
 - `search(query)` returns the recorded windows whose app or title holds `query`, case-insensitively, newest first, at most 20 rows: `YYYY-MM-DD HH:MM | app | title`, in local time. An empty result answers `no activity matches "<query>"`.
 - The shell's `activity_search` command leaves out excluded apps and idle gaps, and returns the newest entries first. A failed command answers `error: <message>`, never an empty result.
+- A record switched on but not open, such as with no key store or a denied keychain key, answers `error: activity record is not open`.
 
 A `search` query that is not a non-empty string throws. A search result goes to the backend as the tool result, so the model reads the matched titles.
 
