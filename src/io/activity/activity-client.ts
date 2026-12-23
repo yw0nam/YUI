@@ -119,7 +119,10 @@ export function createActivityClient(
       if (!deps.isTauri()) return;
       await deps.invoke("activity_delete_since", { ms });
     },
-    async deleteAll() {},
+    async deleteAll() {
+      if (!deps.isTauri()) return;
+      await deps.invoke("activity_delete_since", { ms: 0 });
+    },
     onDeleted(listener) {
       if (!deps.isTauri()) return () => {};
       let unlisten: (() => void) | undefined;

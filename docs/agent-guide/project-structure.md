@@ -129,7 +129,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           overheard/                   # What this window has heard of the other open presets
         record/                        # The turn-record JSONL log
       http/                            # The shared HTTP helpers: the environment's fetch, the no-redirect request init, the request deadline, the model list read, and the server check
-      activity/                        # The activity record's commands for the webview: its status, configure, recent, similar, search and deleting from a time on
+      activity/                        # The activity record's commands for the webview: its status, configure, recent, similar, search and deleting from a time on or everything
       decision/                        # The decision model client: one choice question to Google or Alibaba Cloud, its typed failure, and the Alibaba address rule
       threads/                         # The Thread store's client
       presence/                        # The user's presence for main's pet window
