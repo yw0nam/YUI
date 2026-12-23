@@ -5,7 +5,7 @@ import { fireEvent, within } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createSettingsStores } from "../../../../../settings/settings-stores";
-import { setLocale } from "../../../../../ui/i18n";
+import { setLocale, t } from "../../../../../ui/i18n";
 import {
   closePanels,
   openPanel,
@@ -546,4 +546,66 @@ describe("Remembers and speaks first — a request that lands on it", () => {
 it("names the row that opens the AI settings, once she remembers", async () => {
   const { sees, value } = await openPanel({ stores: onAlibaba });
   expect(value(AI, sees().el)).toBe("Alibaba Cloud");
+});
+
+describe("Remembers and speaks first — the record, the clock and the live regions", () => {
+  it("shows that the record did not open as a trouble, not as remembering", async () => {
+    const { sees, value } = await openPanel({ stores: running, recordOpen: false });
+    const row = sees();
+
+    expect(value(SEES)).toBe("Needs a look");
+    expect(row.text()).toContain("Can't store what she remembers");
+  });
+
+  it("lets a used-up quota without a reset time open again on the next local day", async () => {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const { sees, value, stores } = await openPanel({
+      stores: (s) => {
+        running(s);
+        s.screenSettings.setEnabled(true);
+        s.decisionHealthSettings.set({ kind: "used_up", usedUpAt: yesterday.toISOString() });
+      },
+    });
+
+    expect(value(SEES)).toBe("On");
+    expect(sees().text()).not.toContain("used up");
+    expect(value("Quiet for a while")).toBe("Remembering does this now");
+    expect(stores.decisionHealthSettings.get().kind).toBe("used_up");
+  });
+
+  it("announces a failed delete once", async () => {
+    const { sees, activity, open, inside, tab } = await openPanel({ stores: running });
+    const forget = inside(open("Delete memories", sees().el));
+    activity.refuseDelete = true;
+
+    await forget.click("button", "Everything");
+    await forget.click("button", "Delete");
+
+    const announced = [
+      ...tab.querySelectorAll<HTMLElement>('[role="status"], [role="alert"]'),
+    ].filter((el) => (el.textContent ?? "").includes("Not everything was deleted"));
+    expect(announced).toHaveLength(1);
+  });
+
+  it("keeps the reasons and editor live regions mounted while they hold no text", async () => {
+    const { why, inside, open } = await openPanel({ stores: running });
+    const row = why();
+    expect(row.el.querySelectorAll('[role="status"]').length).toBeGreaterThan(0);
+
+    const reason = inside(open("Where you are stuck", row.el));
+    await reason.click("button", "Edit");
+    expect(reason.el.querySelectorAll('[role="status"]').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("words the excluded note, the question and the quiet row in ko and ja", () => {
+    setLocale("ko");
+    expect(t("noticing.excluded_note")).toContain("그 앱의 지난 기억은 바로 숨기고");
+    expect(t("noticing.ask")).toBe("열어 둔 창을 기억할까요?");
+    expect(t("speaks_when_quiet.label")).toBe("조용할 때도 살펴보기");
+
+    setLocale("ja");
+    expect(t("noticing.excluded_note")).toContain("そのアプリについて覚えたことはすぐに隠し");
+    expect(t("speaks_when_quiet.label")).toBe("静かなときも確かめる");
+  });
 });

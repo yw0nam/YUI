@@ -19,6 +19,21 @@ describe("decisionHealthSettings", () => {
     expect(createSettingsStores().decisionHealthSettings.get()).toEqual(usedUp);
   });
 
+  it("stamps a used-up quota with no reset time and keeps its time across a restart", () => {
+    const at = new Date(2026, 11, 23, 15, 0, 0).getTime();
+    const first = createSettingsStores({ now: () => at }).decisionHealthSettings;
+    first.set({ kind: "used_up" });
+
+    expect(first.get()).toEqual({
+      kind: "used_up",
+      usedUpAt: new Date(at).toISOString(),
+    });
+    expect(createSettingsStores({ now: () => at + 60_000 }).decisionHealthSettings.get()).toEqual({
+      kind: "used_up",
+      usedUpAt: new Date(at).toISOString(),
+    });
+  });
+
   it.each([
     ["an unknown kind", { kind: "broken" }],
     ["a reset time that is no date", { kind: "used_up", resetsAt: "soon" }],

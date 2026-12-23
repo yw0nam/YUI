@@ -24,7 +24,13 @@ afterEach(() => {
 
 /** A device where the login question cannot show and noticing is off. */
 function device(
-  state: { loginAskedBefore?: boolean; loginState?: string; noticingOn?: boolean } = {},
+  state: {
+    loginAskedBefore?: boolean;
+    loginState?: string;
+    /** What the login question answers when asked whether it may still show. */
+    loginQuestionShows?: boolean;
+    noticingOn?: boolean;
+  } = {},
 ) {
   /** What the bubble showed, in order: each line, its buttons, and a hide by the question. */
   const bubble: string[] = [];
@@ -39,11 +45,15 @@ function device(
     for (const cb of listeners) cb(shown);
     onScreen = shown;
   };
+  const loginAskedBefore = state.loginAskedBefore ?? false;
+  const loginState = state.loginState ?? "on";
+  const legacyShows = loginAskedBefore ? false : loginState === "off";
   const world = {
     asked: false,
     free: true,
     chatOnBubble: true,
-    loginState: state.loginState ?? "on",
+    loginState,
+    loginQuestionShows: state.loginQuestionShows ?? legacyShows,
     noticingOn: state.noticingOn ?? false,
   };
   const start = (): void => {
@@ -76,7 +86,8 @@ function device(
             report(false);
           },
         },
-        loginAskedBefore: state.loginAskedBefore ?? false,
+        loginQuestion: { mayShow: async () => world.loginQuestionShows },
+        loginAskedBefore,
         loginItem: { read: async () => world.loginState },
         noticingOn: () => world.noticingOn,
         asked: () => world.asked,
@@ -147,6 +158,7 @@ describe("wireNoticingQuestion", () => {
     expect(yui.world.asked).toBe(false);
 
     yui.world.loginState = "on";
+    yui.world.loginQuestionShows = false;
     await yui.settle();
     expect(yui.bubble).toEqual([]);
     expect(yui.world.asked).toBe(false);
@@ -186,6 +198,18 @@ describe("wireNoticingQuestion", () => {
     await yui.settle();
     await yui.press("Not now");
     expect(yui.bubble).toEqual([...QUESTION, ANSWERED]);
+    expect(yui.world.asked).toBe(true);
+  });
+
+  it("asks when the login question cannot show because the earlier hints were not seen", async () => {
+    const yui = device({
+      loginAskedBefore: false,
+      loginState: "off",
+      loginQuestionShows: false,
+    });
+
+    await yui.settle();
+    expect(yui.bubble).toEqual(QUESTION);
     expect(yui.world.asked).toBe(true);
   });
 });

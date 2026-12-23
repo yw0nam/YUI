@@ -325,6 +325,18 @@ describe("state-snapshot — decision_model", () => {
     expect(snapshot.decision_model).toBe(expected);
   });
 
+  it("answers connected when a used-up quota without a reset time opened on the next local day", async () => {
+    const yesterday = new Date(NOW - 24 * 60 * 60_000).toISOString();
+    const { reader } = fixture({
+      noticing: () => NOTICING,
+      decisionHealth: () => ({ kind: "used_up", usedUpAt: yesterday }),
+    });
+
+    const snapshot = await reader.read();
+
+    expect(snapshot.decision_model).toBe("connected");
+  });
+
   it("keeps decision_model out of core() and the per-turn context", async () => {
     const { reader } = fixture({
       noticing: () => NOTICING,
@@ -342,5 +354,33 @@ describe("state-snapshot — decision_model", () => {
     expect(Object.keys(snapshot).filter((key) => key.includes("decision"))).toEqual([
       "decision_model",
     ]);
+  });
+});
+
+describe("state-snapshot — excluded apps while noticing is on", () => {
+  const hiddenPorts = (isHidden: boolean) => ({
+    hiddenApp: (app?: string) => isHidden && app === "Notes",
+  });
+
+  it("leaves an excluded app out of frontmost and perched_on, and keeps them while noticing is off", async () => {
+    const hidden = fixture(hiddenPorts(true)).reader;
+    const core = hidden.core(NOW);
+    const snapshot = await hidden.read();
+    expect(core).not.toHaveProperty("frontmost");
+    expect(core.body.posture).not.toHaveProperty("perched_on");
+    expect(snapshot).not.toHaveProperty("frontmost");
+    expect(snapshot.body.posture).not.toHaveProperty("perched_on");
+
+    const shown = fixture(hiddenPorts(false)).reader;
+    expect(shown.core(NOW).frontmost).toEqual({
+      app: "Notes",
+      window_title: "Groceries",
+      since: FRONTMOST_SINCE,
+    });
+    expect(shown.core(NOW).body.posture.perched_on).toEqual({
+      app: "Notes",
+      window_title: "Groceries",
+      edge: "top",
+    });
   });
 });

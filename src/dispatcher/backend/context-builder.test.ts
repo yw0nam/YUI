@@ -1408,3 +1408,100 @@ describe("buildClientContext — noticed forwarding", () => {
     expect(client.trigger.waited?.[0]?.noticed).toEqual(PAYLOAD);
   });
 });
+
+describe("context builder — excluded apps while noticing is on", () => {
+  const NOTES: BusEnvelope = {
+    seq_id: 1,
+    source: "screen_watcher",
+    event_name: "proactive.screen_app_switched",
+    ts: 1_717_000_000_000,
+    payload: { transition: "app_switched", app: "Notes", from_app: "Notes", dwell_min: 5 },
+  };
+  const DROPPED: BusEnvelope = {
+    seq_id: 2,
+    source: "os_event_watcher",
+    event_name: "proactive.dropped",
+    ts: 1_717_000_000_000,
+    payload: { landed_on: "window", app: "Notes", window_title: "Groceries", height_px: 12, by_user: false },
+  };
+  const reader = readerOf({
+    frontmost: { app: "Notes", window_title: "Groceries", since: 1 },
+    body: {
+      posture: {
+        state: "sitting",
+        perched_on: { app: "Notes", window_title: "Groceries", edge: "top" },
+      },
+      since: 1,
+      for_min: 2,
+      place: "desktop",
+      holding: null,
+      mouth: null,
+      away: null,
+    },
+  });
+
+  it("leaves an excluded app's windows out of the client context and keeps them while noticing is off", async () => {
+    const built = (isHidden: boolean) =>
+      buildContext(DROPPED, {
+        reader,
+        hiddenApp: (app) => isHidden && app === "Notes",
+        getScreenshot: async () => ({
+          enabled: true,
+          source: { kind: "window", app: "Notes", window_title: "Groceries" },
+        }),
+      });
+
+    const hidden = (await built(true)).clientContext;
+    expect(hidden.env).not.toHaveProperty("frontmost");
+    expect(hidden.body_state?.posture).not.toHaveProperty("perched_on");
+    expect(hidden.screenshot).toBeUndefined();
+    expect(hidden.trigger).not.toHaveProperty("landing");
+
+    const shown = (await built(false)).clientContext;
+    expect(shown.env.frontmost).toEqual({ app: "Notes", window_title: "Groceries", since: 1 });
+    expect(shown.body_state?.posture.perched_on).toEqual({
+      app: "Notes",
+      window_title: "Groceries",
+      edge: "top",
+    });
+    expect(shown.screenshot?.source).toEqual({
+      kind: "window",
+      app: "Notes",
+      window_title: "Groceries",
+    });
+    expect(shown.trigger.landing).toEqual({
+      surface: "window",
+      app: "Notes",
+      window_title: "Groceries",
+    });
+  });
+
+  it("leaves an excluded app's screen transition and noticed windows out of the client context", async () => {
+    const hidden = async (env: BusEnvelope) =>
+      (
+        await buildContext(env, {
+          reader,
+          hiddenApp: (app) => app === "Notes",
+        })
+      ).clientContext;
+    const screen = await hidden(NOTES);
+    expect(screen.trigger.screen).toEqual({ transition: "app_switched", dwell_min: 5 });
+
+    const noticed = await hidden({
+      seq_id: 3,
+      source: "noticing",
+      event_name: "proactive.noticed",
+      ts: 1_717_000_000_000,
+      payload: {
+        reason: "stuck",
+        label: "Stuck",
+        applies: "The same error comes back.",
+        moment: "settle",
+        window: { app: "Notes", title: "Groceries" },
+        earlier: { app: "Notes", title: "Groceries", day: "2026-12-20" },
+      },
+    });
+    expect(noticed.trigger.noticed?.window).toBeUndefined();
+    expect(noticed.trigger.noticed?.earlier).toBeUndefined();
+  });
+});

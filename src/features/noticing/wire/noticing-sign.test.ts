@@ -21,7 +21,20 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function world(opts: { provider?: "google" | "alibaba"; titles?: boolean; on?: boolean } = {}) {
+const ACCEPTED = {
+  answers: { check: { choice: "yes", probabilities: { yes: 0.99 } } },
+};
+
+function world(
+  opts: {
+    provider?: "google" | "alibaba";
+    titles?: boolean;
+    /** The activity record opened; false simulates a keychain save refusal. */
+    on?: boolean;
+    agentConnected?: boolean;
+    answer?: () => Response | Promise<Response>;
+  } = {},
+) {
   const keys = createDecisionKeySettings();
   const noticingSettings = createNoticingSettings({ keys });
   const decisionHealthSettings = createDecisionHealthSettings();
@@ -35,6 +48,30 @@ function world(opts: { provider?: "google" | "alibaba"; titles?: boolean; on?: b
 
   const front: { app: string | undefined } = { app: "Sketchbook" };
   const did: string[] = [];
+  const requests: { url: string; key: string | null }[] = [];
+  const agentListeners = new Set<() => void>();
+  let connected = opts.agentConnected ?? true;
+  const agent = {
+    get: () => connected,
+    subscribe(cb: () => void) {
+      agentListeners.add(cb);
+      return () => {
+        agentListeners.delete(cb);
+      };
+    },
+  };
+  const setAgentConnected = (next: boolean): void => {
+    connected = next;
+    for (const cb of agentListeners) cb();
+  };
+  const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
+    const headers = new Headers(init?.headers);
+    requests.push({
+      url: String(input),
+      key: headers.get("x-goog-api-key") ?? headers.get("authorization"),
+    });
+    return (await opts.answer?.()) ?? Response.json(ACCEPTED);
+  }) as typeof globalThis.fetch;
   let settle: ((ok: boolean) => void) | null = null;
   const record = (what: string): Promise<void> => {
     did.push(what);
@@ -43,10 +80,10 @@ function world(opts: { provider?: "google" | "alibaba"; titles?: boolean; on?: b
     });
   };
   const sign = createNoticingSign({
-    settings: { noticingSettings, decisionHealthSettings, excludedAppsSettings },
+    settings: { noticingSettings, decisionHealthSettings, excludedAppsSettings, decisionKeySettings: keys },
     activity: {
       status: async () => ({
-        on: true,
+        on: opts.on ?? true,
         paused: false,
         opened_new: false,
         titles_readable: opts.titles ?? true,
@@ -55,8 +92,10 @@ function world(opts: { provider?: "google" | "alibaba"; titles?: boolean; on?: b
       deleteAll: () => record("delete all"),
     },
     takesOver: () => noticingSettings.get().enabled && !noticingSettings.get().paused,
+    agentConnected: agent,
+    getFetch: async () => fetchImpl,
     frontApp: () => front.app,
-    openSettings: (page, focus) => void did.push(`settings ${page} ${focus}`),
+    openSettings: (page, focus) => void did.push(focus ? `settings ${page} ${focus}` : `settings ${page}`),
     openScreenSettings: () => void did.push("screen settings"),
     openUrl: async (url) => void did.push(url),
     register: (dispose) => void teardowns.push(dispose),
@@ -68,8 +107,12 @@ function world(opts: { provider?: "google" | "alibaba"; titles?: boolean; on?: b
     noticingSettings,
     decisionHealthSettings,
     excludedAppsSettings,
+    keys,
     front,
     did,
+    requests,
+    agent,
+    setAgentConnected,
     sign,
     tell,
     rows,
@@ -363,4 +406,82 @@ it("opens the page that holds the noticing settings from the Settings pill", asy
   const w = world();
   await w.sign.menu.pick("settings");
   expect(w.did).toEqual(["settings talk noticing"]);
+});
+
+it("tells her agent is not connected on the notebook and menu, with Connect opening Connection", async () => {
+  const w = world({ agentConnected: false });
+  await w.ready();
+  w.sign.menu.opened();
+
+  const tell = w.tell.get();
+  expect([tell?.look, tell?.danger, tell?.text, tell?.action?.label]).toEqual([
+    "trouble",
+    true,
+    "Your agent isn't connected",
+    "Connect",
+  ]);
+  expect(w.rows()[0]).toEqual(["fix", "Your agent isn't connected", "Connect"]);
+
+  await w.sign.menu.pick("fix");
+  expect(w.did).toEqual(["settings connection"]);
+
+  w.setAgentConnected(true);
+  expect(w.tell.get()?.look).toBe("on");
+});
+
+it("tells that she can't store what she remembers when the record did not open", async () => {
+  const w = world({ on: false });
+  await w.ready();
+  w.sign.menu.opened();
+
+  const tell = w.tell.get();
+  expect([tell?.look, tell?.danger, tell?.text, tell?.action]).toEqual([
+    "trouble",
+    true,
+    "Can't store what she remembers",
+    undefined,
+  ]);
+  expect(w.rows()[0]).toEqual(["fix", "Can't store what she remembers"]);
+});
+
+it("runs the key check on Check again and shows the outcome in the menu without opening Settings", async () => {
+  const w = world();
+  await w.ready();
+  w.decisionHealthSettings.set({ kind: "unreachable" });
+  w.sign.menu.opened();
+  expect(w.rows()[0]).toEqual(["fix", "Couldn't reach Google just now", "Check again"]);
+
+  await w.sign.menu.pick("fix");
+
+  expect(w.requests).toHaveLength(1);
+  expect(w.did).toEqual([]);
+  expect(w.sign.menu.read().status).toBe("Remembering apps and windows");
+  expect(w.rows()[0]?.[0]).toBe("pause");
+  expect(w.tell.get()?.look).toBe("on");
+});
+
+it("opens Settings when Check again fails because the key was refused", async () => {
+  const w = world({ answer: () => new Response("{}", { status: 401 }) });
+  await w.ready();
+  w.decisionHealthSettings.set({ kind: "unreachable" });
+  w.sign.menu.opened();
+
+  await w.sign.menu.pick("fix");
+
+  expect(w.requests).toHaveLength(1);
+  expect(w.did).toEqual(["settings talk noticing_key"]);
+  expect(w.rows()[0]).toEqual(["fix", "The Google key was refused", "Change key"]);
+});
+
+it("keeps the menu open with the outcome when Check again still cannot be reached", async () => {
+  const w = world({ answer: () => new Response("{}", { status: 503 }) });
+  await w.ready();
+  w.decisionHealthSettings.set({ kind: "unreachable" });
+  w.sign.menu.opened();
+
+  await w.sign.menu.pick("fix");
+
+  expect(w.requests).toHaveLength(1);
+  expect(w.did).toEqual([]);
+  expect(w.rows()[0]).toEqual(["fix", "Couldn't reach Google just now", "Check again"]);
 });

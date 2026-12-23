@@ -112,4 +112,27 @@ describe("dispatcher — the noticed family", () => {
       "proactive.noticed",
     );
   });
+
+  it("withdraws a noticed turn waiting for the turn lock when it may no longer be sent", async () => {
+    let release!: () => void;
+    let maySend = true;
+    make({
+      turnGate: {
+        acquire: () =>
+          new Promise<void>((resolve) => {
+            release = resolve;
+          }),
+        release: vi.fn(),
+      },
+      maySend: () => maySend,
+    } as Partial<DispatcherDeps>);
+    bus.push(noticed());
+    await vi.advanceTimersByTimeAsync(20);
+    expect(backendCaller.call).not.toHaveBeenCalled();
+
+    maySend = false;
+    release();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(backendCaller.call).not.toHaveBeenCalled();
+  });
 });

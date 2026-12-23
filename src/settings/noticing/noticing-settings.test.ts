@@ -127,6 +127,46 @@ describe("noticingSettings", () => {
     });
   });
 
+  it("unpauses when remembering is turned on", () => {
+    const { noticingSettings } = createSettingsStores();
+    noticingSettings.setAccepted("google", true);
+    noticingSettings.setEnabled(true);
+    noticingSettings.setPaused(true);
+    noticingSettings.setEnabled(false);
+    noticingSettings.setEnabled(true);
+
+    expect(noticingSettings.get().paused).toBe(false);
+  });
+
+  it("forgets the last answer when the provider, key or address changes", () => {
+    const { noticingSettings, decisionHealthSettings } = createSettingsStores();
+    noticingSettings.setAccepted("google", true);
+
+    decisionHealthSettings.set({ kind: "refused" });
+    noticingSettings.setKey("google", "key-2");
+    expect(decisionHealthSettings.get()).toEqual({ kind: "ok" });
+
+    decisionHealthSettings.set({ kind: "unreachable" });
+    noticingSettings.setProvider("alibaba");
+    expect(decisionHealthSettings.get()).toEqual({ kind: "ok" });
+
+    decisionHealthSettings.set({ kind: "refused" });
+    noticingSettings.setAddress("alibaba", "https://ws-example.ap-southeast-1.maas.aliyuncs.com");
+    expect(decisionHealthSettings.get()).toEqual({ kind: "ok" });
+  });
+
+  it("hides an excluded app from observed windows only while noticing is on", () => {
+    const { noticingSettings, excludedAppsSettings } = createSettingsStores();
+    excludedAppsSettings.add("Slack");
+
+    expect(noticingSettings.hidesApp?.(excludedAppsSettings, "Slack")).toBe(false);
+    noticingSettings.setAccepted("google", true);
+    noticingSettings.setEnabled(true);
+    expect(noticingSettings.hidesApp?.(excludedAppsSettings, "Slack")).toBe(true);
+    expect(noticingSettings.hidesApp?.(excludedAppsSettings, "slack")).toBe(true);
+    expect(noticingSettings.hidesApp?.(excludedAppsSettings, "Notes")).toBe(false);
+  });
+
   it("keeps the chosen provider, address and pause under yui.noticing", () => {
     const { noticingSettings } = createSettingsStores();
 

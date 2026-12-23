@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import type { ActivityClient, ActivityEntry } from "../../../io/activity/activity-client";
-import type { DecisionClient } from "../../../io/decision/decision-client";
+import type { DecisionClient, DecisionDecideInput } from "../../../io/decision/decision-client";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
 import type { SpeakingReasonsSettings } from "../../../settings/noticing/speaking-reasons-settings";
@@ -122,6 +122,7 @@ function setup(
     getCardText: () => ({ system: "card", postHistory: "" }),
     isMain: true,
     activity,
+    agentConnected: () => true,
     selectFetch: async () => undefined,
     listen,
     now: () => T0,
@@ -278,6 +279,74 @@ describe("wireNoticing", () => {
     });
     expect(withdrawn?.(waiting("noticing", "proactive.noticed"))).toBe(true);
     expect(withdrawn?.(waiting("timer_scheduler", "schedule.lunch"))).toBe(false);
+    h.dispose();
+  });
+
+  it("clears her stored lines when the excluded apps change", async () => {
+    const inputs: DecisionDecideInput[] = [];
+    const decide = vi.fn(async (input: DecisionDecideInput) => {
+      inputs.push(input);
+      return { kind: "unreachable" as const };
+    });
+    const createDecisionClient = vi.fn(
+      () => ({ decide }) as unknown as Pick<DecisionClient, "decide">,
+    );
+    const h = setup({
+      noticing: { enabled: true, accepted: { google: true, alibaba: false } },
+      excluded: [],
+      recent: [{ ts: T0, type: "app_change", app: "A", title: "Doc" }],
+      chatHistoryStore: { entriesAfterLastBoundary: () => [{ role: "assistant", text: "a line" }] },
+      createDecisionClient,
+    });
+    h.source.onTurnSpoken(
+      {
+        source: "noticing",
+        event_name: "proactive.noticed",
+        ts: T0,
+        payload: { reason: "stuck", window: { app: "A", title: "Doc" } },
+      },
+      true,
+    );
+    h.excluded.set(["Slack"]);
+    await flush();
+    h.source.news();
+    await flush();
+
+    expect(inputs).toHaveLength(1);
+    expect((inputs[0]!.state as Record<string, unknown>).recent_lines).toEqual([]);
+    h.dispose();
+  });
+
+  it("withdraws waiting noticed turns when noticing pauses, turns off, or excludes their app", async () => {
+    const h = setup({
+      noticing: { enabled: true, accepted: { google: true, alibaba: false } },
+      excluded: [],
+    });
+    const matches = (): ((env: BusEnvelope) => boolean) | undefined =>
+      vi.mocked(h.deps.withdrawWaiting).mock.calls.at(-1)?.[0];
+    const env = (app: string, earlier?: string): BusEnvelope => ({
+      source: "noticing",
+      event_name: "proactive.noticed",
+      ts: T0,
+      payload: {
+        reason: "stuck",
+        window: { app, title: "Doc" },
+        ...(earlier ? { earlier: { app: earlier, title: "Old", day: "2026-12-20" } } : {}),
+      },
+    });
+
+    h.noticing.set({ ...h.noticing.get(), paused: true });
+    expect(matches()?.(env("A"))).toBe(true);
+
+    h.noticing.set({ ...h.noticing.get(), paused: false, enabled: false });
+    expect(matches()?.(env("A"))).toBe(true);
+
+    h.noticing.set({ ...h.noticing.get(), enabled: true });
+    h.excluded.set(["Slack"]);
+    expect(matches()?.(env("Slack"))).toBe(true);
+    expect(matches()?.(env("A"))).toBe(false);
+    expect(matches()?.(env("A", "Slack"))).toBe(true);
+    expect(matches()?.(env("A", "Notes"))).toBe(false);
     h.dispose();
   });
 });

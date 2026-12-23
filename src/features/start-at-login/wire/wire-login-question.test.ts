@@ -42,9 +42,9 @@ function device(os: Os = "macos", introducedBefore = true) {
     read: async (): Promise<LoginItemState> => "off",
     set: async (): Promise<LoginItemState> => "on",
   };
+  let current: { dispose(): void; mayShow?(): Promise<boolean> } | undefined;
   const start = (): void => {
-    wired.push(
-      wireLoginQuestion({
+    current = wireLoginQuestion({
         surfaces: {
           onShown(cb) {
             listeners.add(cb);
@@ -88,8 +88,8 @@ function device(os: Os = "macos", introducedBefore = true) {
         isFree: () => state.free,
         isChatOnBubble: () => state.chatOnBubble,
         openSettings: (page) => opened.push(page),
-      }),
-    );
+      } as never);
+    wired.push(current);
   };
   start();
   return {
@@ -99,6 +99,7 @@ function device(os: Os = "macos", introducedBefore = true) {
     state,
     system,
     restart: start,
+    mayShow: () => current?.mayShow?.(),
     dispose: () => wired.at(-1)?.dispose(),
     bubbleShows: () => report(true),
     /** Hovering the pill or opening the Backlog brings the bubble back with no report. */
@@ -413,5 +414,17 @@ describe("wireLoginQuestion", () => {
     answer("off");
     await yui.wait(0);
     expect(yui.bubble).toEqual([]);
+  });
+
+  it("owns whether the login question may still show", async () => {
+    const fresh = device("macos", false);
+    expect(typeof fresh.mayShow).toBe("function");
+    expect(await fresh.mayShow!()).toBe(false);
+
+    const off = device("macos", true);
+    expect(await off.mayShow!()).toBe(true);
+
+    off.state.asked = true;
+    expect(await off.mayShow!()).toBe(false);
   });
 });

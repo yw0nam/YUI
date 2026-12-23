@@ -86,7 +86,10 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
   const health = {
     get: () => healthValue,
     set: vi.fn((next: DecisionHealth) => {
-      healthValue = next;
+      healthValue =
+        next.kind === "used_up" && next.resetsAt === undefined && next.usedUpAt === undefined
+          ? { ...next, usedUpAt: new Date(clock).toISOString() }
+          : next;
     }),
   };
   let canStartValue = true;
@@ -415,6 +418,29 @@ describe("noticing source — active and taking over", () => {
     expect(h.source.takesOver()).toBe(true);
     expect(h.health.set.mock.calls.length).toBe(writes + 2);
   });
+
+  it("does not take over while no speaking reason is enabled, and offers its rows again", async () => {
+    const h = make();
+    h.reasons = { quiet: false, entries: [{ ...STUCK, enabled: false }] };
+    await h.source.start();
+
+    expect([h.source.active(), h.source.takesOver()]).toEqual([true, false]);
+  });
+
+  it("takes over only while her agent is connected, and asks nothing while it is not", async () => {
+    let connected = false;
+    const h = make({ agentConnected: () => connected } as never);
+    h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
+    await h.source.start();
+
+    expect(h.source.takesOver()).toBe(false);
+    h.source.news();
+    await flush();
+    expect(h.decide).not.toHaveBeenCalled();
+
+    connected = true;
+    expect(h.source.takesOver()).toBe(true);
+  });
 });
 
 describe("noticing source — the moments", () => {
@@ -603,6 +629,17 @@ describe("noticing source — health and logging", () => {
       tokens: 42,
       ms: 50,
     });
+
+    const failed = make({ decide: vi.fn().mockRejectedValue(new Error("boom")) });
+    failed.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
+    await failed.source.start();
+    failed.source.news();
+    await flush();
+    expect(failed.log.warn).toHaveBeenCalledWith("decision_failed", {
+      moment: "news",
+      error: "Error: boom",
+    });
+    expect(failed.pushed).toEqual([]);
   });
 
   it("blocks a refused answer until the key changes", async () => {
@@ -640,12 +677,16 @@ describe("noticing source — health and logging", () => {
       },
     ],
     [
-      "an hour when the plan has no reset time",
-      (_now: number) => ({
-        first: { kind: "used_up" as const },
-        health: { kind: "used_up" as const },
-        advance: 3_600_000,
-      }),
+      "the next local day when the plan has no reset time",
+      (now: number) => {
+        const midnight = new Date(now);
+        midnight.setHours(24, 0, 0, 0);
+        return {
+          first: { kind: "used_up" as const },
+          health: { kind: "used_up" as const },
+          advance: midnight.getTime() - now,
+        };
+      },
     ],
   ])("blocks a used-up answer until %s passes", async (_name, build) => {
     const { first, health, advance } = build(T0);
@@ -1050,6 +1091,115 @@ describe("noticing source — moments while busy, held or excluded", () => {
     await flush();
     expect(h.pushed).toEqual([]);
   });
+  it("drops a held reason when its window's app is excluded by now", async () => {
+    const decide = vi.fn().mockResolvedValue({
+      choice: "late",
+      probabilities: { late: 0.9 },
+      inputTokens: 5,
+    });
+    const h = await heldBreak(decide);
+
+    h.excluded.add("A");
+    h.now += 5_000;
+    h.emit("B", "Mail");
+    await flush();
+
+    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
+      reason: "late",
+      outcome: "dropped",
+      why: "excluded",
+    });
+    expect(h.pushed).toEqual([]);
+  });
+
+  it("drops a held reason whose earlier window's app is excluded by now", async () => {
+    const decide = vi.fn().mockResolvedValue({
+      choice: "late",
+      probabilities: { late: 0.9 },
+      inputTokens: 5,
+    });
+    const h = make({ decide });
+    h.reasons = { quiet: false, entries: [STUCK, LATE] };
+    h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
+    h.similar.mockResolvedValue([
+      { ts: new Date(2026, 11, 22, 12).getTime(), type: "app_change", app: "Slack", title: "Salary" },
+    ]);
+    await h.source.start();
+    h.emit("A", "Doc");
+    h.now = T0 + 20_000;
+    h.emit("A", "Doc");
+    await flush();
+
+    h.excluded.add("Slack");
+    h.now += 5_000;
+    h.emit("B", "Mail");
+    await flush();
+
+    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
+      reason: "late",
+      outcome: "dropped",
+      why: "excluded",
+    });
+    expect(h.pushed).toEqual([]);
+  });
+
+  it("leaves excluded apps out of recent and similar entries after each await", async () => {
+    let resolveRecent!: (entries: ActivityEntry[]) => void;
+    const recent = vi.fn(
+      () =>
+        new Promise<ActivityEntry[]>((resolve) => {
+          resolveRecent = resolve;
+        }),
+    );
+    const decide = vi.fn(async () => ({ choice: "z_none", probabilities: { z_none: 0.9 }, inputTokens: 1 }));
+    const h = make({ recent, decide });
+    h.excluded.add("Slack");
+    h.similar.mockResolvedValue([
+      { ts: new Date(2026, 11, 22, 12).getTime(), type: "app_change", app: "Slack", title: "Chat" },
+      { ts: new Date(2026, 11, 21, 12).getTime(), type: "app_change", app: "A", title: "Doc" },
+    ]);
+    await h.source.start();
+    h.emit("A", "Doc");
+    h.source.news();
+    await flush();
+    resolveRecent([
+      { ts: T0 - 60_000, type: "app_change", app: "Slack", title: "Chat" },
+      { ts: T0, type: "app_change", app: "A", title: "Doc" },
+    ]);
+    await flush();
+
+    expect(h.decide).toHaveBeenCalledOnce();
+    const state = h.decide.mock.calls[0]![0].state as Record<string, unknown>;
+    expect(state.recent_windows).toEqual([{ app: "A", title: "Doc", minutes_ago: 0 }]);
+    expect(state.similar_earlier).toEqual([{ app: "A", title: "Doc", day: "2026-12-21" }]);
+  });
+
+  it("withdraws a noticed turn when noticing turns off, pauses, or excludes its app", async () => {
+    const h = make();
+    const pending: BusEnvelope = {
+      source: "noticing",
+      event_name: "proactive.noticed",
+      ts: T0,
+      payload: {
+        reason: "stuck",
+        window: { app: "Slack", title: "Chat" },
+        earlier: { app: "Notes", title: "Groceries", day: "2026-12-20" },
+      },
+    };
+
+    expect(h.source.maySend?.(pending)).toBe(true);
+    h.settings.enabled = false;
+    expect(h.source.maySend?.(pending)).toBe(false);
+    h.settings.enabled = true;
+    h.settings.paused = true;
+    expect(h.source.maySend?.(pending)).toBe(false);
+    h.settings.paused = false;
+    h.excluded.add("Slack");
+    expect(h.source.maySend?.(pending)).toBe(false);
+    h.excluded.delete("Slack");
+    h.excluded.add("Notes");
+    expect(h.source.maySend?.(pending)).toBe(false);
+  });
 });
 
 describe("noticing source — held reasons read again at release", () => {
@@ -1128,7 +1278,7 @@ describe("noticing source — stop, waited members, options and logs", () => {
     expect(h.log.warn).not.toHaveBeenCalled();
   });
 
-  it("records and spends a noticed candidate that rode another turn as a waited member", async () => {
+  it("spends a noticed candidate that rode a user turn as a waited member without storing her line", async () => {
     const waitedRow: SpeakingReason = { ...STUCK, id: "waited", once: true };
     const h = make({
       reasons: () => ({ quiet: false, entries: [waitedRow] }),
@@ -1156,7 +1306,7 @@ describe("noticing source — stop, waited members, options and logs", () => {
     await flush();
     expect(h.decide).toHaveBeenCalledOnce();
     const state = h.decide.mock.calls[0]![0].state as Record<string, unknown>;
-    expect(state.recent_lines).toEqual([{ reason: "waited", line: "line", minutes_ago: 0 }]);
+    expect(state.recent_lines).toEqual([]);
   });
 
   it.each([
@@ -1277,6 +1427,24 @@ describe("noticing source — after the record's deleted span", () => {
     h.emit("A", "Doc", 60_000);
     await flush();
     expect(h.pushed).toEqual([]);
+  });
+  it("clears her stored lines when the record is deleted", async () => {
+    const decide = vi.fn(async () => ({
+      choice: "z_none",
+      probabilities: { z_none: 0.9 },
+      inputTokens: 1,
+    }));
+    const h = make({ decide });
+    h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
+    await h.source.start();
+    h.source.onTurnSpoken(NOTICE_ENV(T0, "stuck"), true);
+    h.source.activityDeleted();
+    h.source.news();
+    await flush();
+
+    expect(h.decide).toHaveBeenCalledOnce();
+    const state = h.decide.mock.calls[0]![0].state as Record<string, unknown>;
+    expect(state.recent_lines).toEqual([]);
   });
 });
 

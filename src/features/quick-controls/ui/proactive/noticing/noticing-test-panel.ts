@@ -45,6 +45,8 @@ interface PanelOptions {
   /** The decision server's reply. */
   answer?(): Response | Promise<Response>;
   titlesReadable?: boolean;
+  /** Whether the activity record opened; derived from the switch when absent. */
+  recordOpen?: boolean;
   /** Holds a delete until it resolves. */
   deleteGate?: Promise<void>;
   agent?: WebSocketClientState;
@@ -90,7 +92,7 @@ export async function openPanel(o: PanelOptions = {}) {
       reasons: stores.speakingReasonsSettings,
       activity: {
         status: async () => ({
-          on: false,
+          on: o.recordOpen ?? stores.noticingSettings.get().enabled,
           paused: false,
           opened_new: false,
           titles_readable: activity.readable,
