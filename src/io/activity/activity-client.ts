@@ -61,14 +61,32 @@ export function createActivityClient(
         return OFF;
       }
     },
-    async configure(_input) {
-      return { on: true, paused: true, opened_new: true, titles_readable: false };
+    async configure(input) {
+      if (!deps.isTauri()) return OFF;
+      try {
+        return await deps.invoke<ActivityStatus>("activity_configure", input);
+      } catch (err) {
+        log.warn("configure_failed", { error: String(err) });
+        return OFF;
+      }
     },
-    async recent(_minutes) {
-      return [{ ts: 1, type: "gap", app: null, title: null }];
+    async recent(minutes) {
+      if (!deps.isTauri()) return [];
+      try {
+        return await deps.invoke<ActivityEntry[]>("activity_recent", { minutes });
+      } catch (err) {
+        log.warn("recent_failed", { error: String(err) });
+        return [];
+      }
     },
-    async similar(_title) {
-      return [{ ts: 1, type: "gap", app: null, title: null }];
+    async similar(title) {
+      if (!deps.isTauri()) return [];
+      try {
+        return await deps.invoke<ActivityEntry[]>("activity_similar", { title });
+      } catch (err) {
+        log.warn("similar_failed", { error: String(err) });
+        return [];
+      }
     },
     async deleteSince(ms) {
       if (!deps.isTauri()) return;

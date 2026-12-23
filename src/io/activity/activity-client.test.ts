@@ -49,7 +49,6 @@ describe("createActivityClient", () => {
     expect(calls).toEqual([["activity_delete_since", { ms: 1_000 }]]);
   });
 
-
   it("configures the record through the shell and answers off outside the desktop app", async () => {
     const reported = { on: true, paused: false, opened_new: false, titles_readable: true };
     const input = { enabled: true, paused: false, excluded: ["Slack"] };
