@@ -18,7 +18,7 @@ colors:
   edge: "oklch(0.315 0.031 3 / 0.14)"
   edge-strong: "oklch(0.315 0.031 3 / 0.24)"
   panel-bg: "oklch(0.981 0.011 55)"
-  stage-bg: "oklch(0.958 0.016 50)"
+  stage-bg: "oklch(0.871 0.05 68)"
   threads-base: "oklch(0.988 0.007 53)"
   threads-head: "oklch(0.965 0.013 48)"
   threads-side: "oklch(0.936 0.018 42)"
@@ -72,7 +72,7 @@ colors_hearth:
   edge: "oklch(0.946 0.016 352 / 0.1)"
   edge-strong: "oklch(0.946 0.016 352 / 0.16)"
   panel-bg: "oklch(0.268 0.04 303)"
-  stage-bg: "oklch(0.238 0.036 303)"
+  stage-bg: "oklch(0.629 0.03 12)"
   threads-base: "oklch(0.278 0.042 305)"
   threads-head: "oklch(0.243 0.037 303)"
   threads-side: "oklch(0.21 0.034 303)"
@@ -249,7 +249,7 @@ The settings window's panel and stage, the Threads window's surfaces and the swi
 | Token | Dawn | Hearth |
 |---|---|---|
 | `--yui-panel-bg` | `oklch(0.981 0.011 55)` | `oklch(0.268 0.04 303)` |
-| `--yui-stage-bg` | `oklch(0.958 0.016 50)` | `oklch(0.238 0.036 303)` |
+| `--yui-stage-bg` | `oklch(0.871 0.05 68)` | `oklch(0.629 0.03 12)` |
 | `--yui-threads-base` | `oklch(0.988 0.007 53)` | `oklch(0.278 0.042 305)` |
 | `--yui-threads-head` | `oklch(0.965 0.013 48)` | `oklch(0.243 0.037 303)` |
 | `--yui-threads-side` | `oklch(0.936 0.018 42)` | `oklch(0.21 0.034 303)` |
@@ -429,7 +429,7 @@ A right-click on the character opens the Character menu around her. The menu dra
 
 ### Settings stage
 
-The settings window is her stage. A stage area sits on its left and holds her name and her state. The stage is a column on the window's left, on `--yui-stage-bg`, with the panel beside it.
+The settings window is her stage: a column on the window's left shows her room, by day in Dawn and by night in Hearth, with the panel beside it, and a plate at its foot holds her face, her name, her window state and her Mood.
 
 - **Spec:** [`docs/agent-guide/design/settings-stage.md`](docs/agent-guide/design/settings-stage.md)
 - **Surface:** `src/features/quick-controls/ui/settings-stage`
