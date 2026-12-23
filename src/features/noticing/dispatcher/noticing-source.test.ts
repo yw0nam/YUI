@@ -708,4 +708,78 @@ describe("noticing source — a one-use row", () => {
     h.source.onTurnSpoken(h.pushed[0]!, true);
     expect(h.spendReason).toHaveBeenCalledExactlyOnceWith("once");
   });
+
+
+});
+
+describe("noticing source — connection changes", () => {
+  it("aborts a request in flight and discards an answer from an earlier connection", async () => {
+    const signals: AbortSignal[] = [];
+    let releaseFirst!: (answer: DecisionAnswer) => void;
+    const decide = vi.fn((_input: DecisionDecideInput, signal?: AbortSignal) => {
+      signals.push(signal!);
+      if (signals.length === 1) {
+        return new Promise<DecisionAnswer>((resolve) => {
+          releaseFirst = resolve;
+        });
+      }
+      return Promise.resolve(ANSWER);
+    });
+    const h = make({ decide });
+    h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
+    await h.source.start();
+    h.source.news();
+    await flush();
+    expect(decide).toHaveBeenCalledOnce();
+
+    h.connection.key = "key-2";
+    h.source.connectionChanged();
+    expect(signals[0]!.aborted).toBe(true);
+    releaseFirst(ANSWER);
+    await flush();
+    expect(h.pushed).toEqual([]);
+    expect(h.health.set).not.toHaveBeenCalled();
+
+    h.source.news();
+    await flush();
+    expect(decide).toHaveBeenCalledTimes(2);
+    expect(h.pushed).toHaveLength(1);
+  });
+
+  it("clears the last answer of an earlier connection and resumes when a key check writes ok", async () => {
+    const unreachable = make({
+      decide: vi.fn(async () => ({ kind: "unreachable" as const })),
+    });
+    unreachable.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
+    await unreachable.source.start();
+    unreachable.source.news();
+    await flush();
+    expect(unreachable.health.set).toHaveBeenCalledWith({ kind: "unreachable" });
+
+    unreachable.connection.key = "key-2";
+    unreachable.source.connectionChanged();
+    expect(unreachable.health.set).toHaveBeenLastCalledWith({ kind: "ok" });
+
+    const resetsAt = new Date(T0 + 3_600_000).toISOString();
+    const usedUp = make({
+      decide: vi
+        .fn()
+        .mockResolvedValueOnce({ kind: "used_up", resetsAt })
+        .mockResolvedValue(ANSWER),
+    });
+    usedUp.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
+    await usedUp.source.start();
+    usedUp.source.news();
+    await flush();
+    expect(usedUp.decide).toHaveBeenCalledTimes(1);
+    usedUp.source.news();
+    await flush();
+    expect(usedUp.decide).toHaveBeenCalledTimes(1);
+
+    // The settings page's key check writes ok; the next moment asks again.
+    usedUp.health.set({ kind: "ok" });
+    usedUp.source.news();
+    await flush();
+    expect(usedUp.decide).toHaveBeenCalledTimes(2);
+  });
 });
