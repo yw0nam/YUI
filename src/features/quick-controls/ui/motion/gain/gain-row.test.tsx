@@ -118,6 +118,7 @@ describe("createQuickControls — gain row", () => {
       ...extra,
     });
     built.push(qc);
+    qc.open({ page: "movement" });
     return qc;
   }
 
@@ -140,13 +141,13 @@ describe("createQuickControls — gain row", () => {
     expect(slider.value).toBe("2");
   });
 
-  it("renders a readout .yui-gain__value showing '2.0×' initially", () => {
+  it("renders a readout .yui-gain__value showing '2배' initially", () => {
     const qc = buildQc();
     qc.open();
 
     const readout = qc.el.querySelector(".yui-lipsync-gain__value");
     expect(readout).not.toBeNull();
-    expect(readout!.textContent).toBe("2.0×");
+    expect(readout!.textContent).toBe("2배");
   });
 
   // ── A change: setGain + preview + readout update ──────────────────────
@@ -164,7 +165,39 @@ describe("createQuickControls — gain row", () => {
     expect(onGainPreview.mock.calls[0][0]).toBeCloseTo(0.45);
 
     const readout = qc.el.querySelector(".yui-lipsync-gain__value");
-    expect(readout!.textContent).toBe("3.0×");
+    expect(readout!.textContent).toBe("3배");
+  });
+
+  it("keeps a keyboard preview running until blur, which ends it and logs the gain", () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const qc = buildQc();
+    const slider = gainSlider(qc);
+    act(() => slider.focus());
+
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    expect(onGainPreviewEnd).not.toHaveBeenCalled();
+    expect(info.mock.calls.some((c) => c[0] === "[YUI][quick-controls] mouth_gain_change")).toBe(
+      false,
+    );
+
+    act(() => slider.blur());
+    expect(onGainPreviewEnd).toHaveBeenCalledOnce();
+    expect(info.mock.calls).toContainEqual([
+      "[YUI][quick-controls] mouth_gain_change",
+      { gain: 2.1 },
+    ]);
+  });
+
+  it("keeps a preview from a change of the slider's input running until blur", () => {
+    const qc = buildQc();
+    const slider = gainSlider(qc);
+    act(() => slider.focus());
+
+    fireEvent.change(slider, { target: { value: "3" } });
+    expect(onGainPreviewEnd).not.toHaveBeenCalled();
+
+    act(() => slider.blur());
+    expect(onGainPreviewEnd).toHaveBeenCalledOnce();
   });
 
   // ── A release ends the preview ────────────────────────────────────────────────
@@ -225,7 +258,7 @@ describe("createQuickControls — gain row", () => {
     expect(gainSlider(qc).value).toBe("1.5");
 
     const readout = qc.el.querySelector(".yui-lipsync-gain__value");
-    expect(readout!.textContent).toBe("1.5×");
+    expect(readout!.textContent).toBe("1.5배");
   });
 
   // ── Gain and VAD sliders stay independent ────────────────────────────────

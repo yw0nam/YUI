@@ -1,38 +1,26 @@
-/** Her day: the edited character's pace runs over 24 hours with the greetings and now, then the check-ins after quiet. */
+/** Her day as one strip: the pace runs over 24 hours, the edited character's face at now and the greeting times. */
 
+import { clsx } from "clsx";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  type CSSProperties,
-  useEffect,
-  useId,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from "react";
-import type { PersonaConfig } from "../../../../../config/validators/persona/types";
-import type { ActiveHoursSettingsStore } from "../../../../../settings/active-hours/active-hours-settings";
-import type { BasePace } from "../../../../../settings/active-hours/base-pace-settings";
-import { spansInUse } from "../../../../../settings/active-hours/card-active-hours";
-import { paceAt, toMinutes } from "../../../../../settings/active-hours/spans";
-import type { createAgentSettings } from "../../../../../settings/backend/agent-settings";
-import type { ProactiveSettings } from "../../../../../settings/cues/proactive-settings";
+  type Pace,
+  paceAt,
+  type Span,
+  toMinutes,
+} from "../../../../../settings/active-hours/spans";
 import type { ScheduleSettings } from "../../../../../settings/cues/schedule-settings";
+import type { PresetEntry } from "../../../../../settings/preset/active-preset";
 import { Face } from "../../../../../ui/avatar/face";
-import { getLocale, t } from "../../../../../ui/i18n";
-import { presetDisplayName } from "../../../../../ui/preset-display-name";
-import { presetEntry } from "../../persona/card/card-entry";
-import { checkinLadder, paceRuns } from "./day-geometry";
+import { t } from "../../../../../ui/i18n";
+import { paceRuns } from "./day-geometry";
 import "./day-strip.css";
 
-const NO_SUBSCRIBE = () => () => {};
 const DAY = 1440;
 const DAY_AXIS = [0, 6, 12, 18, 24];
-const LADDER_AXIS = [0, 0.25, 0.5, 0.75, 1];
 
 /** A position (and width) as fractions of the lane, written to the CSSOM as custom properties. */
 const at = (x: number, span?: number) =>
   ({ "--yui-at": x, ...(span === undefined ? {} : { "--yui-span": span }) }) as CSSProperties;
-
-const num = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 /** A label pinned at `x`; the first and last keep inside the lane. */
 function At({ x, edge, children }: { x: number; edge?: "start" | "end"; children: string }) {
@@ -54,54 +42,73 @@ function useNowMinute(): number {
   return now.getHours() * 60 + now.getMinutes();
 }
 
-export function DayStrip({
-  pace,
-  activeHoursSettings,
-  agentSettings,
-  getPersona,
-  proactive,
-  schedule,
-  revision,
-}: {
-  pace: BasePace;
-  activeHoursSettings?: Pick<ActiveHoursSettingsStore, "current" | "subscribe">;
-  agentSettings: Pick<ReturnType<typeof createAgentSettings>, "current" | "subscribe">;
-  getPersona?: () => PersonaConfig | undefined;
-  proactive: ProactiveSettings;
+export interface DayStripProps {
+  spans: readonly Span[];
   schedule: ScheduleSettings;
-  /** The page's open count; her face and name are read again on each. */
-  revision: number;
-}) {
-  const nameId = useId();
-  const edited = useSyncExternalStore(activeHoursSettings?.subscribe ?? NO_SUBSCRIBE, () =>
-    activeHoursSettings ? activeHoursSettings.current().spans : null,
-  );
-  const userCard = useSyncExternalStore(
-    agentSettings.subscribe,
-    () => agentSettings.current().card,
-  );
-  const spans = spansInUse(edited, userCard ?? getPersona?.()?.cards[getLocale()]);
-  const now = useNowMinute();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the preset is re-read once per open, not on every render
-  const entry = useMemo(() => presetEntry(), [revision]);
+  entry: PresetEntry;
+}
 
+type Run = { start: number; end: number; pace: Pace };
+
+/** The pace runs; a run too narrow for its label keeps the colour and drops the cut word. */
+function PaceTrack({ runs, now }: { runs: readonly Run[]; now: number }) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [clipped, setClipped] = useState<ReadonlySet<number>>(() => new Set());
+  const runsKey = runs.map((run) => `${run.start}:${run.end}:${run.pace}`).join(",");
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the runs key is the run list
+  useLayoutEffect(() => {
+    const trackEl = trackRef.current;
+    if (!trackEl) return;
+    const measure = (): void => {
+      const next = new Set<number>();
+      for (const el of trackEl.querySelectorAll<HTMLElement>(".yui-day__run")) {
+        if (el.scrollWidth > el.clientWidth + 0.5) next.add(Number(el.dataset.runStart));
+      }
+      setClipped((prev) =>
+        prev.size === next.size && [...next].every((key) => prev.has(key)) ? prev : next,
+      );
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(trackEl);
+    for (const label of trackEl.querySelectorAll(".yui-day__run-label")) observer.observe(label);
+    return () => observer.disconnect();
+  }, [runsKey]);
+
+  return (
+    <div className="yui-day__track" ref={trackRef}>
+      {runs.map((run) => (
+        <span
+          key={run.start}
+          className="yui-day__run"
+          data-pace={run.pace}
+          data-run-start={run.start}
+          style={at(run.start / DAY, (run.end - run.start) / DAY)}
+        >
+          <span
+            className={clsx("yui-day__run-label", clipped.has(run.start) && "is-clipped")}
+            aria-hidden={clipped.has(run.start) ? true : undefined}
+          >
+            {t(`active_hours.pace_${run.pace}`)}
+          </span>
+        </span>
+      ))}
+      <span className="yui-day__now" style={at(now / DAY)} />
+    </div>
+  );
+}
+
+export function DayStrip({ spans, schedule, entry }: DayStripProps) {
+  const now = useNowMinute();
   // An off span holds the schedule, so a greeting there never comes.
   const greetings = schedule.enabled
     ? schedule.entries.filter((e) => e.enabled && paceAt(spans, toMinutes(e.time)) !== "off")
     : [];
-  const ladder = checkinLadder(
-    proactive.enabled ? proactive.entries.filter((e) => e.enabled).map((e) => e.idle_min) : [],
-    pace,
-  );
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a row group the panel's shared group CSS styles
-    <div className="yui-group yui-day" role="group" aria-labelledby={nameId}>
-      <p className="yui-day__name" id={nameId}>
-        {t("day_strip.label", {
-          name: presetDisplayName(entry, { card: userCard, persona: getPersona?.() }),
-        })}
-      </p>
+    <div className="yui-day">
       <div className="yui-day__marks">
         <Face
           entry={entry}
@@ -119,19 +126,7 @@ export function DayStrip({
           <span key={g.id} className="yui-day__greeting" style={at(toMinutes(g.time) / DAY)} />
         ))}
       </div>
-      <div className="yui-day__track">
-        {paceRuns(spans).map((run) => (
-          <span
-            key={run.start}
-            className="yui-day__run"
-            data-pace={run.pace}
-            style={at(run.start / DAY, (run.end - run.start) / DAY)}
-          >
-            {t(`active_hours.pace_${run.pace}`)}
-          </span>
-        ))}
-        <span className="yui-day__now" style={at(now / DAY)} />
-      </div>
+      <PaceTrack runs={paceRuns(spans)} now={now} />
       <div className="yui-day__axis">
         {DAY_AXIS.map((h, i) => (
           <At
@@ -140,31 +135,6 @@ export function DayStrip({
             edge={i === 0 ? "start" : i === DAY_AXIS.length - 1 ? "end" : undefined}
           >
             {`${String(h).padStart(2, "0")}:00`}
-          </At>
-        ))}
-      </div>
-      <div className="yui-day__head">
-        <span>{t("day_strip.checkins")}</span>
-        <span className="yui-day__vals">
-          {ladder.marks.length > 0
-            ? t("cue.minutes_summary", { list: ladder.marks.map(num).join(" · ") })
-            : t("fold.off")}
-        </span>
-      </div>
-      <div className="yui-day__ladder">
-        {ladder.marks.map((min, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: two check-ins may share a minute
-          <span key={i} className="yui-day__checkin" style={at(min / ladder.end)} />
-        ))}
-      </div>
-      <div className="yui-day__axis">
-        {LADDER_AXIS.map((f, i) => (
-          <At
-            key={f}
-            x={f}
-            edge={i === 0 ? "start" : i === LADDER_AXIS.length - 1 ? "end" : undefined}
-          >
-            {f === 1 ? t("cue.minutes_summary", { list: ladder.end }) : num(f * ladder.end)}
           </At>
         ))}
       </div>

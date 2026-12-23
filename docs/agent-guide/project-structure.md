@@ -288,11 +288,13 @@ YUI/                                 # The repository: the app, the Rust shell, 
             hand/                      # The Dominant hand row
             relations/                 # The feeling row: a slider per target
             viewpoint/                 # Camera view reset
-          motion/                      # The Motion and desktop page, rendered with React
+          motion/                      # The Movement tab's sections, rendered with React
+            bubble/                    # The bubble display row
             gain/                      # Mouth gain
           connection/                  # The character's connection: the one write of its type, address, model and key, the group on the Connection tab, and its fields in Advanced
             setup/                     # The connect card: the three choices and the picked one's path, or the connection in use
             agent/                     # An agent's path: a copied setup prompt and the key the card waits for the socket on
+            playful/                   # Playful reactions row, excluded apps list and open-app picks
               socket/                  # The socket path
             quick-start/               # No agent yet: a server's address and key, read before anything is written
             connected/                 # The connection in use: its row, the release row, and what is next right after a connect
@@ -315,14 +317,14 @@ YUI/                                 # The repository: the app, the Rust shell, 
             active-hours/              # The Active hours editor
             card/                      # The preset's card: the name, personality, greetings, examples and file rows, and the drop cover
           plugins/                     # The plugins on the Connection tab: a row per installed plugin, and the row that adds one from the catalog
-          proactive/                   # The Proactive page, rendered with React
-            pace/                      # How often she speaks up: the pace segment over her day
-            advanced/                  # Advanced, folded at the foot of the page
-            screen/                    # Screen changes
-            threads/                   # Thread reactions
-            signals/                   # External signals
-            workflows/                 # Workflows in the External signals fold
-            cue-list/                  # The schedule and proactive cue lists
+          proactive/                   # The Talk first tab's sections, rendered with React
+            pace/                      # How often she speaks up, her day strip, and the day row with the span editor
+            advanced/                  # The wait, presence and hourly limits rows in Advanced
+            screen/                    # Screen changes row
+            threads/                   # Thread reactions row
+            signals/                   # Signals from other programs row and its thread turns row
+            workflows/                 # Workflows row and its list
+            cue-list/                  # The cue lists and their source rows
           search/                      # Settings search over the mounted tab panels
           together/                    # The rows of every character
             chain-cap/                 # The cap on characters addressing each other
@@ -341,10 +343,10 @@ YUI/                                 # The repository: the app, the Rust shell, 
             set-value/                 # Writes a store value into an unfocused input or textarea
           switches/                    # The React switch rows the settings pages share
           tabs/                        # The six tab controllers and the shell parts they share: TabGroup, scope lines, Advanced, open-and-focus
-            talk/                      # The Talk first tab: the Proactive page
+            talk/                      # The Talk first tab: its view, pace and day rows, cues and Advanced rows
             voice/                     # The Voice tab: its main rows and Advanced content
             character/                 # The Character tab: who she is, who is with her, then Advanced
-            movement/                  # The Movement tab: the Motion page
+            movement/                  # The Movement tab: its view, motion ports and gain preview
             connection/                # The Connection tab: the connection, what is allowed and the plugins, with the chat fields in Advanced
             general/                   # The General tab: the display, the user, the conversations and the help, with Developer Tools in Advanced
           settings-stage/              # The settings window's stage on its left: her room, the spot following the window's size, and her name plate

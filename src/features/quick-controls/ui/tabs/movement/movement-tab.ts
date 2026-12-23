@@ -1,14 +1,17 @@
-/** The Movement tab: the Motion page, whole, then its Advanced fold. */
+/** The Movement tab: the motion ports and gain preview, their redraw on open and the preview end on close. */
 
-import { createElement, Fragment } from "react";
-import { createMotionPage } from "../../motion/motion-page";
-import { TabAdvanced } from "../tab-advanced";
-import { eachController, type TabContext, type TabController } from "../tab-controller";
-import { TabGroup } from "../tab-group";
+import { createElement } from "react";
+import { createGainPreview } from "../../motion/gain/gain-preview";
+import { createMotionPorts } from "../../motion/motion-ports";
+import { createPageRevision, pageStack } from "../../page-view";
+import { MovementTabView } from "./movement-tab-view";
+import "./movement-tab.css";
+import type { TabContext, TabController } from "../tab-controller";
 
 export function createMovementTab(ctx: TabContext): TabController {
   const o = ctx.options;
-  const motion = createMotionPage({
+  const ports = createMotionPorts({
+    lipsync: o.lipsync,
     gazeSettings: o.gazeSettings,
     toolPanelsSettings: o.toolPanelsSettings,
     reactionMarksSettings: o.reactionMarksSettings,
@@ -21,25 +24,28 @@ export function createMovementTab(ctx: TabContext): TabController {
     mouthTapeSettings: o.mouthTapeSettings,
     excludedAppsSettings: o.excludedAppsSettings,
     listOpenApps: o.listOpenApps,
-    windows: o.windows,
-    lipsync: o.lipsync,
+  });
+  const preview = createGainPreview({
     onPreview: o.onGainPreview,
     onPreviewEnd: o.onGainPreviewEnd,
-    log: ctx.log,
   });
-  const pages = [motion];
+  const revision = createPageRevision();
   return {
     scope: "all",
     view: () =>
-      createElement(
-        Fragment,
-        null,
-        createElement(TabGroup, { scope: "all" }, motion.view()),
-        createElement(TabAdvanced, null),
+      pageStack(
+        (n) =>
+          createElement(MovementTabView, {
+            ports,
+            preview,
+            log: ctx.log,
+            windows: o.windows,
+            bubbleDisplaySettings: o.bubbleDisplaySettings,
+            revision: n,
+          }),
+        { revision, className: "yui-movement" },
       ),
-    refresh: () => eachController(pages, "refresh"),
-    entered: () => eachController(pages, "entered"),
-    close: () => eachController(pages, "close"),
-    dispose: () => eachController(pages, "dispose"),
+    refresh: revision.bump,
+    close: preview.end,
   };
 }

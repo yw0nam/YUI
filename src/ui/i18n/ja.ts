@@ -209,7 +209,7 @@ const ja: Record<string, string> = {
   "cue.name_aria": "名前",
   "cue.ctx_label": "コンテキスト",
   "cue.ctx_aria": "AI が読み取るコンテキスト",
-  "cue.ctx_placeholder": "AI に参考にしてほしい状況を自由に書いてね…",
+  "cue.ctx_placeholder": "状況の説明",
   "cue.minutes_summary": "{list}分",
 
   // panel chrome
@@ -465,27 +465,24 @@ const ja: Record<string, string> = {
 
   // active hours
   "active_hours.label": "活動時間",
-  "active_hours.note": "時間帯ごとに、このキャラクターが自分から話しかける頻度を決めます。",
   "active_hours.pace_high": "多い",
   "active_hours.pace_normal": "ふつう",
   "active_hours.pace_low": "少なめ",
-  "active_hours.pace_off": "話しかけない",
+  "active_hours.pace_off": "返事だけ",
   "active_hours.foot":
-    "多い：ひまなときは2倍ほど頻繁に。少なめ：3分の1ほど。話しかけない：返事だけします。指定していない時間は「ふつう」です。",
+    "多い：ひまなときは2倍ほど頻繁に。少なめ：3分の1ほど。返事だけ：自分からは話しかけません。指定していない時間は「ふつう」です。",
   "active_hours.add": "時間帯を追加",
   "active_hours.next_day": "翌日",
   "active_hours.start_aria": "開始時刻",
   "active_hours.end_aria": "終了時刻",
   "active_hours.pace_aria": "話しかける頻度",
+  "active_hours.reset": "デフォルトに戻す",
   "active_hours.remove_aria": "時間帯を削除",
-  "active_hours.link_lead": "すべてのキャラクター共通：",
-  "active_hours.link": "話しかけ › 話しかける頻度",
   "base_pace.title": "話しかける頻度",
+  "talk.group_when": "こんなとき話しかける",
   "base_pace.foot": "時間帯のあいさつは、どの頻度でも決めた時刻のままです。",
-  "base_pace.link_lead": "キャラクターと時間帯ごとに：",
-  "base_pace.link": "ペルソナ › 活動時間",
   "day_strip.label": "{name}の一日",
-  "day_strip.checkins": "静かなときの声かけ",
+  "day_strip.change": "変更",
 
   // card
   "card.reset": "デフォルトに戻す",
@@ -692,11 +689,8 @@ const ja: Record<string, string> = {
   "speaker.refresh_done": "参照音声を更新しました。",
 
   // expression (lipsync gain)
-  "expression.section": "表現",
-  "expression.mouth_label": "口の動き",
-  "expression.mouth_sub": "声の大きさに合わせて口が開く度合い",
-  "expression.mouth_aria": "口の動き",
-  "expression.mouth_hint": "ドラッグするとキャラクターの口が実際にその分だけ開きます",
+  "expression.mouth_label": "口の開き具合",
+  "expression.mouth_value": "{n}倍",
 
   // viewpoint (camera orbit)
   "viewpoint.section": "視点",
@@ -721,11 +715,10 @@ const ja: Record<string, string> = {
   "voice_input.silence_unit": "秒",
   "voice_input.bargein_label": "話して割り込む",
   "voice_input.bargein_aria": "話して割り込む",
-  "bubble_display.label": "吹き出しの表示",
+  "bubble_display.label": "吹き出し",
+  "bubble_display.when": "話し終わったら",
   "bubble_display.recede": "自動で退く",
-  "bubble_display.recede_sub": "話し終わってからそっと退きます。バックログから戻せます。",
   "bubble_display.keep": "閉じるまで表示",
-  "bubble_display.keep_sub": "自分で閉じるまで吹き出しを表示したままにします。",
   "bubble_display.voice_only": "声のみ",
   "bubble_display.voice_only_sub":
     "話している間は返事を隠し、音声が失敗したときやリンク・操作があるときに表示します。",
@@ -758,15 +751,12 @@ const ja: Record<string, string> = {
   "one_voice.label": "同時に話すのは一人だけ",
 
   // cue lists (input tab)
-  "cue.schedule_title": "時間帯のあいさつ",
+  "cue.schedule_title": "あいさつ",
   "cue.schedule_sub": "決めた時刻に席にいると、先に話しかけます",
   "cue.schedule_add": "あいさつを追加",
   "cue.schedule_note": "席に着いたとき、その日最初のあいさつもします。",
-  "cue.schedule_fold": "あいさつの時刻",
   "cue.proactive_title": "しばらく静かなとき",
-  "cue.proactive_sub": "作業中にしばらく静かにしていると、定期的に先に話しかけます",
   "cue.proactive_add": "声かけを追加",
-  "cue.proactive_fold": "声かけ",
 
   // endpoints
   "endpoints.field_sub": "空欄にするとデフォルトを使います",
@@ -846,77 +836,50 @@ const ja: Record<string, string> = {
   "ttskey.clear": "キーを消去",
 
   // performance
-  "perf.idle_label": "待機中の省電力 (30fps)",
+  "perf.idle_label": "待機中の省電力",
+  "motion.group_alone": "ひとりのとき",
+  "motion.group_expression": "表情と動き",
+  "motion.group_quiet": "邪魔しない",
   "perf.idle_sub":
-    "キャラクターが静止しているときにフレームレートを下げて電力を節約します。話したり動いたりすると自動でなめらかに戻ります。",
-  "perf.idle_aria": "待機中の省電力",
-  "presentation.label": "プレゼン中は席を外す",
+    "キャラクターが静止しているときにフレームレートを30fpsに下げて電力を節約します。話したり動いたりすると自動でなめらかに戻ります。",
+  "presentation.label": "発表中は隠れる",
   "presentation.sub":
     "システムがプレゼンテーションモードに入るとキャラクターを隠し、描画を一時停止します。通常のフルスクリーンアプリやゲームでは表示を続けます。",
-  "presentation.aria": "プレゼン中は席を外す",
-  "playful.section": "いたずらな反応",
-  "playful.label": "いたずらな反応",
+  "playful.label": "いたずら",
   "playful.sub":
     "気分や関係に応じてメニューボタンを一度押し返したり、終了ボタンを抱えたり、近づいたカーソルから顔を背けたり、操作の変更に反応したり、声が出せないときに口にテープを貼ったりします。",
-  "playful.aria": "いたずらな反応",
   "playful.excluded_label": "除外するアプリ",
-  "playful.excluded_sub": "これらのアプリが最前面にある間は、いたずらな反応を一時停止します。",
-  "playful.excluded_empty":
-    "除外されたアプリはまだありません。静かにしてほしいアプリ（ゲームや録画ツールなど）を追加できます。",
   "playful.excluded_open_label": "開いているアプリから追加",
-  "playful.excluded_open_sub": "現在開いているウィンドウ",
+  "playful.excluded_count": "除外 {n}件",
+  "playful.excluded_none": "なし",
   "playful.excluded_placeholder": "アプリ名（例: Blender）",
   "playful.excluded_input_aria": "除外するアプリ名",
   "playful.excluded_add": "追加",
   "playful.excluded_remove_aria": "除外リストから{app}を削除",
-  "mouthTape.label": "口のテープ",
-  "mouthTape.sub": "声が出せない間、口にテープが付き、筆談で答えます。",
-  "mouthTape.aria": "口のテープ",
+  "mouthTape.label": "声オフ中は口にテープ",
   "gaze.label": "カーソルを追う",
-  "gaze.sub": "キャラクターがマウスカーソルの動きに合わせて目と頭を向けます。",
-  "gaze.aria": "カーソルを追う",
-  "toolPanels.label": "ツールパネルを表示",
+  "toolPanels.label": "道具を使う姿を表示",
   "toolPanels.sub": "ツールを使う間、キャラクターの周りをパネルが巡り、手元で操作します。",
-  "toolPanels.aria": "ツールパネルを表示",
-  "reactionMarks.label": "リアクションマークを表示",
-  "reactionMarks.sub": "気持ちが変わったときや触れたときに、頭の横に小さなマークを出します。",
-  "reactionMarks.aria": "リアクションマークを表示",
-  "climb.label": "ウィンドウ登り",
-  "climb.sub": "ときどき他のウィンドウをよじ登って座ります。(開発中の機能)",
-  "climb.aria": "ウィンドウ登り",
-  "fall.label": "落下",
-  "fall.sub": "空中で放すと、下のウィンドウや床まで落ちます。",
-  "fall.aria": "落下",
+  "reactionMarks.label": "感情マーク",
+  "climb.label": "ウィンドウに座る",
+  "climb.badge": "実験",
+  "fall.label": "離すと落ちる",
   "entrance.label": "起動時の登場",
-  "entrance.sub": "アプリ起動時に画面の下端からよじ登って登場します。",
-  "entrance.aria": "起動時の登場",
-  "agentNotify.label": "外部シグナル",
+  "agentNotify.label": "他のプログラムの合図",
   "agentNotify.sub":
     "コーディングエージェントやワークフローなど、このマシンのプログラムがシグナルを送ると話しかけます。",
-  "agentNotify.aria": "外部シグナル",
-  "agentNotify.fold": "スレッドへの反応、ポートとアドレス",
-  "threadTurns.label": "スレッドへの反応",
-  "threadTurns.sub":
-    "スレッドが届くと、メインキャラクターに知らせます。話すかどうかはキャラクターが決めます。",
-  "threadTurns.aria": "スレッドへの反応",
+  "threadTurns.label": "スレッドの新着を伝える",
   "threadTurns.off": "オフ",
   "threadTurns.notable": "必要なとき",
   "threadTurns.every": "メッセージごと",
-  "threadTurns.disabled_reason": "外部シグナルをオンにすると使えます。",
-  "threadReactions.label": "スレッドリアクション",
-  "threadReactions.sub":
-    "チップを押すか、スレッドがたまると、キャラクターがスレッドウィンドウに座ります。",
-  "threadReactions.aria": "スレッドリアクション",
-  "threadReactions.fold": "割り込むとき",
+  "threadTurns.disabled_reason": "他のプログラムの合図をオンにすると使えます。",
+  "threadReactions.label": "スレッドがたまったら座る",
+  "threadReactions.help":
+    "スレッドのチップを押しても、キャラクターがスレッドウィンドウに座ります。",
   "threadReactionThresholds.count_label": "待っているスレッドの数",
-  "threadReactionThresholds.count_sub":
-    "チップの数がここまで増えると、キャラクターがスレッドウィンドウに座ります。",
   "threadReactionThresholds.wait_label": "長く待っているスレッド",
-  "threadReactionThresholds.wait_sub":
-    "ひとつのスレッドがこれだけ待つと、キャラクターがスレッドウィンドウに座ります。",
   "threadReactionThresholds.off": "オフ",
   "threadReactionThresholds.count_value": "{n}件",
-  "threadReactionThresholds.count_summary": "{n}件待ち",
   "threadReactionThresholds.wait_value": "{n}分",
 
   // first-run onboarding hint
@@ -1007,49 +970,38 @@ const ja: Record<string, string> = {
 
   // reactions tab
   "reactions.port_label": "ローカル通知ポート",
-  "reactions.port_sub": "外部通知を受け取るローカルサーバーポート",
-  "reactions.reacts_title": "何に反応するか",
-  "reactions.advanced": "詳細設定",
   "fold.off": "オフ",
-  "reactions.presence_label": "在席とみなす無操作時間",
-  "reactions.presence_sub": "最後の入力がこの時間以内なら席にいるとみなします",
+  "reactions.presence_label": "在席とみなす時間",
   "reactions.seconds_suffix": "秒",
+  "reactions.url_copy": "コピー",
+  "reactions.url_copied": "コピーしました",
   "preset.copy_url": "{name} の通知 URL をコピー",
   "reactions.url_label": "通知 URL",
-  "reactions.url_sub": "このウィンドウにシグナルを送信します。",
   "reactions.restart_hint": "変更を適用するにはアプリを再起動してください",
   "reactions.pacer_gap_label": "会話のあとの待ち時間",
   "reactions.pacer_gap_sub":
     "会話のあと、自分から話しかけるまで待つ時間です。「ふつう」はこの値を使い、「少なめ」と「多い」で伸び縮みします。",
   "reactions.pacer_gap_hint": "0 にすると待たずにすぐ話しかけます。",
   "reactions.minutes_suffix": "分",
-  "reactions.rate_hint":
-    "1時間あたりの上限は、YUI が自分から話しかける頻度の歯止めです。あなたからのメッセージは数えません。空欄なら初期値を使います。",
-  "reactions.rate_tier2_label": "1時間あたりの話しかけ回数",
+  "reactions.rate_tier2_label": "1時間あたりの話しかけ上限",
   "reactions.rate_tier2_sub":
     "しばらく静かなとき、あいさつ、シグナル、他のキャラクターへの返事の合計",
-  "reactions.rate_urgent_label": "1時間あたりの緊急シグナルターン",
-  "reactions.rate_urgent_sub": "緊急と指定されたシグナル。上の回数とは別に数えます",
-  "reactions.rate_addressed_label": "キャラクター同士のやりとりの回数",
+  "reactions.rate_urgent_label": "1時間あたりの緊急シグナル上限",
+  "reactions.rate_addressed_label": "キャラ同士の返事の上限",
   "reactions.rate_addressed_sub":
     "あなたが次に話すまでに、各キャラクターが他のキャラクターに続けて答える回数",
+  "talk.group_counts": "回数と休み",
+  "talk.group_signals": "他のプログラムの合図",
 
   // screen watch (proactive tab)
-  "screen.label": "画面の変化",
-  "screen.sub": "アプリを切り替えたり長く続けていると気づいて話しかけます",
-  "screen.aria": "画面の変化",
-  "screen.timing": "タイミング",
-  "screen.timing_value": "{n}{unit}",
+  "screen.label": "アプリ切替・長時間のとき",
   "screen.minutes_suffix": "分",
   "screen.seconds_suffix": "秒",
-  "screen.prev_dwell_label": "アプリ切り替えとみなす基準",
-  "screen.prev_dwell_sub": "この時間以上使っていたアプリを離れたときだけ",
-  "screen.settle_label": "新しいアプリの定着時間",
-  "screen.settle_sub": "ちょっと覗いただけなら無視します",
-  "screen.long_session_label": "長時間作業に気づく間隔",
-  "screen.long_session_sub": "ひとつのアプリをこれだけ続けたら気づきます",
+  "screen.prev_dwell_label": "これだけ使ったアプリを離れたら",
+  "screen.settle_label": "ちら見を無視",
+  "screen.long_session_label": "長時間とみなす時間",
   "screen.foot":
-    "画面のピクセルを送るかどうかは権限ページのスクリーンショット設定に従います。おやすみモード中は話しかけません。",
+    "画面のピクセルを送るかどうかは「接続」タブのスクリーンショット設定に従います。おやすみモード中は話しかけません。",
 
   // pronunciation list
   "reading.section": "読み方辞書",
@@ -1065,6 +1017,7 @@ const ja: Record<string, string> = {
 
   // workflows
   "workflows.title": "ワークフロー",
+  "workflows.none": "なし",
   "workflows.sub": "保存したリンクをすぐに実行します。▶ の初回実行で接続も確認できます。",
   "workflows.label_label": "名前",
   "workflows.label_ph": "例: 朝のダイジェスト",
@@ -1073,7 +1026,6 @@ const ja: Record<string, string> = {
   "workflows.url_error": "正しい URL を入力してください。例: https://example.com/hook",
   "workflows.add": "追加",
   "workflows.add_row": "ワークフローを追加",
-  "workflows.empty": "ワークフローはまだありません。下から追加してください。",
   "workflows.fire_aria": "{name} を実行",
   "workflows.delete_aria": "{name} を削除",
 

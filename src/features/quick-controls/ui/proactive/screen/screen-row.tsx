@@ -1,4 +1,4 @@
-/** Screen changes: the four screen-watch knobs, their effective values in the fold summary, and the foot. */
+/** Screen changes: a switch row that opens the three timing knobs in place. */
 
 import { useSyncExternalStore } from "react";
 import type { Logger } from "../../../../../logger";
@@ -6,11 +6,11 @@ import type {
   ScreenKnobSettingsStore,
   ScreenOverrides,
 } from "../../../../../settings/capture/screen-settings";
+import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
 import { t } from "../../../../../ui/i18n";
 import { SCREEN_KNOB_FIELDS } from "../../constants";
 import { NumberRow } from "../../sections/number-row/number-row";
 import type { SwitchRowStore } from "../../switches/store-switch-row";
-import { SourceGroup } from "../source-group";
 
 /** The override when set, else the bundled default, else 0. */
 const effective = (
@@ -19,41 +19,29 @@ const effective = (
   key: keyof ScreenOverrides,
 ): number => (overrides[key] > 0 ? overrides[key] : (defaults?.[key] ?? 0));
 
-export function ScreenGroup({
-  settings,
-  log,
-  store,
-  defaults,
-}: {
+export interface ScreenRowProps {
   /** Screen watch on/off. */
   settings: SwitchRowStore;
-  log: Logger;
   store: ScreenKnobSettingsStore;
   defaults: ScreenOverrides | undefined;
-}) {
+  log: Logger;
+}
+
+export function ScreenRow({ settings, store, defaults, log }: ScreenRowProps) {
+  const enabled = useSyncExternalStore(settings.subscribe, () => settings.get().enabled);
   const overrides = useSyncExternalStore(store.subscribe, store.current);
-  const aside = SCREEN_KNOB_FIELDS.map((field) => {
-    const ms = effective(overrides, defaults, field.key);
-    return ms > 0
-      ? t("screen.timing_value", { n: Math.round(ms / field.unitMs), unit: t(field.suffixKey) })
-      : "";
-  })
-    .filter(Boolean)
-    .join(" · ");
 
   return (
-    <SourceGroup
-      row={{
+    <DisclosureRow
+      label={t("screen.label")}
+      switch={{
+        checked: enabled,
+        onCheckedChange: (next) => {
+          settings.setEnabled(next);
+          log.info("screen_watch_toggle", { enabled: next });
+        },
         className: "yui-screen-switch",
-        labelKey: "screen.label",
-        subKey: "screen.sub",
-        ariaKey: "screen.aria",
-        store: settings,
-        logKey: "screen_watch_toggle",
-        log,
       }}
-      title={t("screen.timing")}
-      aside={aside}
     >
       {SCREEN_KNOB_FIELDS.map((field) => {
         const ms = effective(overrides, defaults, field.key);
@@ -62,7 +50,6 @@ export function ScreenGroup({
             key={field.key}
             id={field.id}
             label={t(field.labelKey)}
-            sub={t(field.subKey)}
             min={field.min}
             max={field.max}
             unit={t(field.suffixKey)}
@@ -75,7 +62,6 @@ export function ScreenGroup({
           />
         );
       })}
-      <p className="yui-field-hint">{t("screen.foot")}</p>
-    </SourceGroup>
+    </DisclosureRow>
   );
 }

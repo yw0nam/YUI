@@ -1,4 +1,4 @@
-/* Active hours section — the span rows and the head's reset. */
+/* Active hours editor — the span rows sit in the day row's open fields, then its actions. */
 
 /* One span: start – end (next day) · pace · remove. One line, never wraps. */
 .yui-hours__span {
@@ -23,4 +23,8 @@
   width: 5.25rem;
   min-width: 0;
   margin-left: auto;
+}
+
+.yui-hours__actions {
+  justify-content: space-between;
 }
