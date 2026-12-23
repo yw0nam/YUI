@@ -10,18 +10,7 @@
 }
 
 .yui-terminal-list__new {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
   width: 100%;
-  min-height: 36px;
-  padding: 8px 12px;
-  color: var(--yui-text-dim);
-}
-
-.yui-terminal-list__new:hover {
-  color: var(--yui-text);
 }
 
 @container threads (max-width: 439.98px) {

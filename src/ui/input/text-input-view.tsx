@@ -2,8 +2,10 @@
 
 import { type ChangeEvent, type ClipboardEvent, useRef, useSyncExternalStore } from "react";
 import type { AttachedThread, DroppedItem } from "../../contract";
+import { FloatingChipCross } from "../chips/floating-chip/floating-chip-cross";
+import { Button } from "../controls/button/button";
 import { Glyph } from "../glyph/glyph";
-import { BOLD_ICON_ATTRS, LINE_ATTRS, SMALL_CROSS_PATHS } from "../glyph/glyph-markup";
+import { BOLD_ICON_ATTRS, ICON_ATTRS, SMALL_CROSS_PATHS } from "../glyph/glyph-markup";
 import { Icon } from "../glyph/icon/icon";
 import type { IconName } from "../glyph/icon/icon-art";
 import { type Locale, t } from "../i18n";
@@ -27,10 +29,6 @@ export interface InputDraw {
   busy: boolean;
   /** The attach-time caps have arrived. */
   attachReady: boolean;
-}
-
-function RemoveGlyph() {
-  return <Glyph attrs={BOLD_ICON_ATTRS} paths={SMALL_CROSS_PATHS} />;
 }
 
 interface TextInputViewProps {
@@ -85,14 +83,10 @@ export function TextInputView({
             <span className="yui-input__thread-label">
               {t("input.thread_chip", { title: thread.title })}
             </span>
-            <button
-              type="button"
-              className="yui-input__thread-remove"
+            <FloatingChipCross
               aria-label={t("aria.remove_thread", { title: thread.title })}
               onClick={() => onRemoveThread(thread)}
-            >
-              <RemoveGlyph />
-            </button>
+            />
           </span>
         ))}
       </div>
@@ -102,20 +96,20 @@ export function TextInputView({
         hidden={filePills.length === 0}
       >
         {filePills.map((item) => (
-          <li key={item.token} className="yui-input__file">
-            <span className="yui-input__file-label">
-              {t(item.kind === "folder" ? "local_access.pill_folder" : "local_access.pill_file", {
-                name: item.name,
-              })}
-            </span>
-            <button
-              type="button"
-              className="yui-input__file-remove"
+          <li
+            key={item.token}
+            className="yui-input__file"
+            aria-label={t(
+              item.kind === "folder" ? "local_access.pill_folder" : "local_access.pill_file",
+              { name: item.name },
+            )}
+          >
+            <Icon name={item.kind === "folder" ? "folder" : "doc"} size={18} />
+            <span className="yui-input__file-label">{item.name}</span>
+            <FloatingChipCross
               aria-label={t("local_access.pill_remove", { name: item.name })}
               onClick={() => onRemoveFile(item.token)}
-            >
-              <RemoveGlyph />
-            </button>
+            />
           </li>
         ))}
       </ul>
@@ -124,39 +118,43 @@ export function TextInputView({
           <div key={id} className="yui-chip">
             {/* Decorative thumbnail — the chip's remove button conveys the attachment's presence. */}
             <img src={url} alt="" />
-            <button
-              type="button"
+            <Button
               className="yui-chip__remove"
+              variant="quiet"
+              size="sm"
+              iconOnly
               aria-label={t("aria.remove_attachment")}
               onClick={() => onRemoveAttachment(id)}
             >
-              <RemoveGlyph />
-            </button>
+              <Glyph attrs={BOLD_ICON_ATTRS} paths={SMALL_CROSS_PATHS} />
+            </Button>
           </div>
         ))}
       </div>
       <div className="yui-input__row">
         {leading && (
-          <button
-            type="button"
-            className="yui-input__btn yui-input__leading"
+          <Button
+            className="yui-input__leading"
+            variant="quiet"
+            iconOnly
             disabled={busy}
             aria-label={t(leading.labelKey)}
             title={t(leading.labelKey)}
           >
             <Icon name={leading.icon} />
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className="yui-input__btn yui-input__attach"
+        <Button
+          className="yui-input__attach"
+          variant="quiet"
+          iconOnly
           hidden={!images}
           disabled={!attachReady}
           aria-label={t("aria.attach_image")}
           onClick={() => picker.current?.click()}
         >
-          {images && <Glyph attrs={LINE_ATTRS} paths={ATTACH_PATHS} />}
-        </button>
+          {images && <Glyph attrs={ICON_ATTRS} paths={ATTACH_PATHS} />}
+        </Button>
         <textarea
           className="yui-input__field"
           rows={1}
@@ -170,14 +168,15 @@ export function TextInputView({
         {/* The facade fills the error line: it writes the text after showing the alert. */}
         <span className="yui-input__error" role="alert" />
         {pop && (
-          <button
-            type="button"
-            className="yui-input__btn yui-input__pop"
+          <Button
+            className="yui-input__pop"
+            variant="quiet"
+            iconOnly
             aria-label={t("aria.pop_message")}
             title={t("aria.pop_message")}
           >
-            <Glyph attrs={LINE_ATTRS} paths={POP_ICON_PATHS} />
-          </button>
+            <Glyph attrs={ICON_ATTRS} paths={POP_ICON_PATHS} />
+          </Button>
         )}
         <SendButton busy={busy} onStop={onStop} />
         <input

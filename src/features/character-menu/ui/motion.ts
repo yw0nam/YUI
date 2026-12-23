@@ -32,10 +32,7 @@ export function createMenuMotion(
 
   return {
     enter() {
-      from(
-        [...mount.querySelectorAll(".yui-cmenu__col, .yui-cmenu__name, .yui-cmenu__attitude")],
-        "is-out",
-      );
+      from([...mount.querySelectorAll(".yui-cmenu__col, .yui-cmenu__plate")], "is-out");
     },
     swap(side, crossfade, redraw) {
       swapExit.cancel();

@@ -73,6 +73,12 @@ describe("showBootError — dismissible DOM notice", () => {
     expect(el.textContent).toContain("Error: boom");
   });
 
+  it("folds the raw detail behind a disclosure", () => {
+    const fold = show(new Error("boom")).querySelector("details");
+    expect([fold?.open, fold?.querySelector("summary")?.textContent]).toEqual([false, "Details"]);
+    expect(fold?.textContent).toContain("Error: boom");
+  });
+
   it("renders ConfigError guidance with the failing file name", () => {
     const el = show(new ConfigError("motions.json", ["idle: vrma_path missing"]));
     expect(el.textContent).toContain("motions.json");

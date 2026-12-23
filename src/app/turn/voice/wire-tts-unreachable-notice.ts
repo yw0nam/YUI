@@ -38,7 +38,7 @@ export function wireTtsUnreachableNotice(deps: {
       { for: reply },
     );
 
-  const postStatusNotice = (): void => {
+  const postStatusNotice = (onBubble: boolean): void => {
     if (!deps.turnNotice) return;
     // Never replace another source's active failure notice (the bubble's own Reconnect still shows).
     const active = deps.turnNotice.get();
@@ -50,6 +50,7 @@ export function wireTtsUnreachableNotice(deps: {
         onClick: () => void reconnectClick(),
       },
       wrap: true,
+      closed: onBubble,
     };
     postedNotice = notice;
     deps.turnNotice.show(notice);
@@ -72,7 +73,7 @@ export function wireTtsUnreachableNotice(deps: {
       return;
     }
     if (!started && reply) offer(reply);
-    postStatusNotice();
+    postStatusNotice(!started && reply !== undefined);
   }
 
   const unsubscribeReach = deps.onTtsReach((reach) => {
@@ -93,7 +94,7 @@ export function wireTtsUnreachableNotice(deps: {
     if (!show) return;
     offered = true;
     offer(identity);
-    postStatusNotice();
+    postStatusNotice(true);
   });
   return {
     dispose: () => {

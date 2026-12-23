@@ -8,58 +8,28 @@
   background: var(--yui-threads-side);
 }
 
-/* The Waiting / All segment: two cells on the side fill, the checked one on the Selected fill. */
-.yui-seg.yui-threads-list__tabs {
-  flex-wrap: nowrap;
-  gap: 4px;
-  padding: 8px 8px 4px;
-  border-radius: 0;
-  background: none;
+/* The Waiting / All segment, on the side fill. */
+.yui-threads-list__tabs {
+  margin: 8px 8px 6px;
 }
 
 .yui-threads-list__tabs .yui-seg__btn {
   position: relative;
-  flex: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-width: 0;
-  height: auto;
-  min-height: 36px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: var(--yui-radius-control);
-  background: none;
-  color: var(--yui-text-dim);
-  font: inherit;
-  cursor: pointer;
 }
 
-.yui-threads-list__tabs .yui-seg__btn:hover {
-  background: var(--yui-hover);
-  color: var(--yui-text-dim);
-}
-
+/* 44px tall. */
 .yui-threads-list__tabs .yui-seg__btn::before {
   content: "";
   position: absolute;
-  inset: -4px;
-}
-
-.yui-threads-list__tabs .yui-seg__btn:active {
-  background: var(--yui-selected);
-}
-
-.yui-threads-list__tabs .yui-seg__btn[aria-checked="true"] {
-  background: var(--yui-selected);
-  color: var(--yui-text);
-  font-weight: 600;
+  inset: -8px -1px;
 }
 
 .yui-threads-list__count {
   color: var(--yui-text-mute);
-  font-size: var(--yui-fs-sub);
   font-variant-numeric: tabular-nums;
 }
 
@@ -160,15 +130,6 @@
   font-weight: 600;
   line-height: 1.45;
   overflow-wrap: break-word;
-}
-
-.yui-threads-row .yui-threads-source {
-  gap: 6px;
-}
-
-/* The mark keeps the 20px slot a preset's face fills in a Terminal row. */
-.yui-threads-row .yui-threads-source__mark {
-  font-size: var(--yui-fs-body);
 }
 
 .yui-threads-row__label {

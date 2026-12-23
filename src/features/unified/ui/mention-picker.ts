@@ -7,7 +7,6 @@
 
 import { createElement } from "react";
 import type { PresetEntry } from "../../../settings/preset/active-preset";
-import { t } from "../../../ui/i18n";
 import { createListbox } from "../../../ui/listbox/listbox";
 import { createDrawStore } from "../../../ui/react-root/draw-store";
 import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
@@ -60,8 +59,7 @@ export function createMentionPicker(deps: {
       .cast()
       .filter((e) => deps.allowed(e.id) && e.name.toLowerCase().startsWith(prefix));
     const shown: MentionOption[] = matches.map((e) => ({ id: e.id, label: e.name, entry: e }));
-    if (deps.allowed(EVERYONE))
-      shown.push({ id: EVERYONE, label: `@${EVERYONE}`, sub: t("unified.everyone_sub") });
+    if (deps.allowed(EVERYONE)) shown.push({ id: EVERYONE, label: `@${EVERYONE}` });
     draw.set({ options: shown });
     options = [...list.querySelectorAll<HTMLElement>(".yui-uc__opt")].map((el, i) => ({
       id: shown[i]!.id,

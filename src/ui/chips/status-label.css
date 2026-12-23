@@ -235,49 +235,13 @@
   }
 }
 
-/* Inline action inside a revealed detail: same inline-link treatment as .yui-input__error-action. */
+/* The action inside a revealed detail: a link Button in the label's own line and colour. */
 .yui-status__action {
   flex: none;
   padding: 0;
-  border: 0;
-  border-radius: var(--yui-radius-link);
-  background: none;
-  font: inherit;
   color: var(--yui-text);
-  cursor: pointer;
+  font: inherit;
   pointer-events: auto;
-  text-decoration: underline;
-  text-decoration-color: var(--yui-accent-soft);
-  text-underline-offset: 0.18em;
-  text-decoration-thickness: 0.08em;
-  transition:
-    color var(--yui-dur-fast) var(--yui-ease),
-    text-decoration-color var(--yui-dur-fast) var(--yui-ease);
-}
-
-.yui-status__action:hover,
-.yui-status__action:focus-visible {
-  color: var(--yui-accent-ink);
-  text-decoration-color: var(--yui-accent);
-}
-
-.yui-status__action:focus-visible {
-  outline: 2px solid var(--yui-accent);
-  outline-offset: 2px;
-}
-
-.yui-status__action-glyph {
-  width: 0.72rem;
-  height: 0.72rem;
-  margin-left: 0.25rem;
-  vertical-align: -0.08em;
-  color: var(--yui-text-mute);
-  transition: color var(--yui-dur-fast) var(--yui-ease);
-}
-
-.yui-status__action:hover .yui-status__action-glyph,
-.yui-status__action:focus-visible .yui-status__action-glyph {
-  color: var(--yui-accent-ink);
 }
 
 .yui-status:has(.yui-status__action:hover) {

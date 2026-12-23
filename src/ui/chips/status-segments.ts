@@ -14,7 +14,8 @@ import type { VoiceInputStatusSnapshot } from "./voice-input-status";
 export interface ActiveFailure {
   token: string | TurnNotice;
   message: string;
-  action?: { label: string; onClick: () => void; glyph?: boolean };
+  closed?: boolean;
+  action?: { label: string; onClick: () => void };
 }
 
 export interface FailureInputs {
@@ -99,6 +100,7 @@ export function resolveFailure({
     return {
       token: turnNotice,
       message: turnNotice.message,
+      closed: turnNotice.closed,
       action: turnNotice.action
         ? {
             label: turnNotice.action.label,
@@ -119,7 +121,6 @@ export function resolveFailure({
         ? {
             label: t("voice.action_mic_settings"),
             onClick: onOpenMicSettings,
-            glyph: true,
           }
         : undefined,
     };

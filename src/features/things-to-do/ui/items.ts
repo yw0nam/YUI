@@ -9,7 +9,6 @@ export type ThingsItem =
       id: "focus";
       glyph: ThingsGlyph;
       titleKey: string;
-      subKey: string;
       kind: "focus";
     }
   | {
@@ -26,7 +25,6 @@ export const THINGS_ITEMS: readonly ThingsItem[] = [
     id: "focus",
     glyph: "focus",
     titleKey: "things.focus_title",
-    subKey: "things.focus_sub",
     kind: "focus",
   },
   {
@@ -52,23 +50,22 @@ export const FOCUS_LENGTHS: readonly { choice: FocusChoice; labelKey: string }[]
   { choice: "focus_50", labelKey: "character_menu.rest_focus_50" },
 ];
 
-/** Banner state key for unavailable modes, or null when an agent is connected. */
+/** The state a banner names, or null where the connect button says enough. */
 export function availabilityBannerKey(availability: ThingsAvailability): string | null {
-  if (availability === "none") return "things.state_none";
   if (availability === "plain") return "things.state_plain";
   return null;
 }
 
-/** Whether a list row is unavailable and which secondary line key it shows. */
+/** Whether a list row is unavailable, and the key of its tooltip: the reason, or what a request sets up. */
 export function itemRowState(
   item: ThingsItem,
   availability: ThingsAvailability,
-): { disabled: boolean; subKey: string } {
+): { disabled: boolean; tipKey?: string } {
   if (item.kind === "request" && availability !== "agent") {
     return {
       disabled: true,
-      subKey: availability === "none" ? "things.need_none" : "things.need_plain",
+      tipKey: availability === "none" ? "things.need_none" : "things.need_plain",
     };
   }
-  return { disabled: false, subKey: item.subKey };
+  return { disabled: false, tipKey: item.kind === "request" ? item.subKey : undefined };
 }

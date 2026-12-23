@@ -175,7 +175,6 @@ it.each([
     true,
   ],
   ["a preset holds access", snap([terminal("t1", 1, { access: "yui" })]), "Yui has access", false],
-  ["its shell runs", snap([terminal("t1", 1)]), "Running", false],
   ["its shell exited", snap([terminal("t1", 1, { exitCode: 0 })]), "Exited", false],
 ])("words a list row whose terminal %s", (_name, snapshot, word, amber) => {
   const { view, $ } = build();
@@ -186,16 +185,29 @@ it.each([
   expect(state.classList.contains("is-input-required")).toBe(amber);
 });
 
-it("counts the terminals in the head, hidden at none, and marks a waiting request", () => {
-  const { view } = build();
-  view.update(snap([]));
-  expect(view.head()).toEqual({ count: "", waiting: false });
+it("says nothing of a running shell, in the row, the rail and the pane head", () => {
+  const { view, $ } = build();
+  view.update(snap([terminal("t1", 1)]));
 
-  view.update(snap([terminal("t1", 1), terminal("t2", 2)], [request("r1", "t1", 60_000)]));
-  expect(view.head()).toEqual({ count: "2 terminals", waiting: true });
+  expect(document.querySelectorAll(".yui-threads-state")).toHaveLength(0);
+  expect($(".yui-threads-rail [data-id]")!.getAttribute("aria-label")).toBe("~/t1 t1");
+});
+
+it("leaves the word for no terminal to the pane", () => {
+  const { view, $ } = build();
+  view.update(snap([]));
+
+  expect($(".yui-threads-list__rows")!.textContent).toBe("");
+  expect($(".yui-terminal-pane__empty")!.textContent).not.toBe("");
+});
+
+it("marks its tab while a request waits", () => {
+  const { view } = build();
+  view.update(snap([terminal("t1", 1)], [request("r1", "t1", 60_000)]));
+  expect(view.waiting()).toBe(true);
 
   view.update(snap([terminal("t1", 1)]));
-  expect(view.head()).toEqual({ count: "1 terminal", waiting: false });
+  expect(view.waiting()).toBe(false);
 });
 
 it("shows the oldest request, Show terminal only for another terminal, and answers it", () => {
@@ -222,18 +234,16 @@ it("shows the oldest request, Show terminal only for another terminal, and answe
   expect(client.answer).toHaveBeenCalledWith("r2", false);
 });
 
-it("takes access back and says the next request asks again", async () => {
+it("shows the last command alone, takes access back and says so", async () => {
   const { view, client, $, button } = build();
   view.update(snap([terminal("t1", 1, { access: "yui", lastCommand: "git status" })]));
-  expect($(".yui-terminal-access code")!.textContent).toBe("git status");
+  expect($(".yui-terminal-access__cmd")!.textContent).toBe("git status");
 
   button("Take back")!.click();
   view.update(snap([terminal("t1", 1)]));
 
   expect(client.takeBack).toHaveBeenCalledWith("t1");
-  expect($(".yui-terminal-access")!.textContent).toBe(
-    "Access taken back. The next request asks again.",
-  );
+  expect($(".yui-terminal-access")!.textContent).toBe("Access taken back.");
 });
 
 it("writes the exit line into an exited terminal and words its state Exited", () => {
@@ -249,24 +259,24 @@ it("writes the exit line into an exited terminal and words its state Exited", ()
   expect(lines).toHaveLength(1);
 });
 
-it("draws a list row as the owner, state and time on one line, then the title and id", () => {
+it("draws a list row as the owner, state and time on one line, then the title", () => {
   const { view, $ } = build();
   view.update(snap([terminal("t1", 0)]));
 
   const row = $('.yui-threads-list [data-id="t1"]')!;
   expect([...row.children].map((el) => [el.className, el.textContent])).toEqual([
-    ["yui-threads-row__meta", "YouRunningjust now"],
-    ["yui-terminal-title", "~/t1t1"],
+    ["yui-threads-row__meta", "Youjust now"],
+    ["", "~/t1"],
   ]);
 });
 
-it("names each terminal by the id agents use, in its row and the pane head", () => {
+it("keeps the id agents use in the tooltip of its row and of the pane's title", () => {
   const { view, $ } = build();
   view.update(snap([terminal("t1", 1), terminal("t2", 2)]));
 
-  const rows = [...document.querySelectorAll(".yui-threads-list .yui-terminal-id")];
-  expect(rows.map((el) => el.textContent)).toEqual(["t2", "t1"]);
-  expect($(".yui-terminal-pane .yui-terminal-id")!.textContent).toBe("t2");
+  const rows = [...document.querySelectorAll<HTMLElement>(".yui-threads-list [data-id]")];
+  expect(rows.map((el) => el.title)).toEqual(["t2", "t1"]);
+  expect($<HTMLElement>(".yui-terminal-pane h2")!.title).toBe("t2");
 });
 
 it("names the requested terminal by its id on the Allow card and in the rail", () => {

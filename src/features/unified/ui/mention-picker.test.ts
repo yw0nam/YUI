@@ -43,12 +43,12 @@ beforeEach(() => {
 });
 
 describe("createMentionPicker", () => {
-  it("opens on an @ and lists the matching characters then @everyone", () => {
+  it("opens on an @ and lists the matching characters then @everyone, each by its name alone", () => {
     type("hi @na");
 
     expect(list().hidden).toBe(false);
     expect(field.getAttribute("aria-expanded")).toBe("true");
-    expect([...list().querySelectorAll(".yui-uc__opt-name")].map((o) => o.textContent)).toEqual([
+    expect([...list().querySelectorAll(".yui-uc__opt")].map((o) => o.textContent)).toEqual([
       "Natsume",
       "@everyone",
     ]);

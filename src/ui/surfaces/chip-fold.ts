@@ -27,7 +27,7 @@ export function createChipFold({
 }): ChipFold {
   const el = document.createElement("button");
   el.type = "button";
-  el.className = "yui-chip-column__fold";
+  el.className = "yui-floating-chip yui-chip-column__fold";
   el.hidden = true;
   const draw = createDrawStore<ChipFoldDraw>({ dot: false, label: "" });
   const view = mountReactRoot(el, createElement(ChipFoldView, { store: draw }), {

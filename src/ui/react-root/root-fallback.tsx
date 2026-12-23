@@ -50,7 +50,6 @@ export function RootFallback({ error, title, head }: RootFallbackProps) {
       {head}
       <div className="yui-root-fallback__body" role="alert">
         <p className="yui-root-fallback__title">{t(title)}</p>
-        <p className="yui-root-fallback__line">{t("root_fallback.line")}</p>
         <div className="yui-root-fallback__actions">
           <Button variant="soft" onClick={() => location.reload()}>
             {t("root_fallback.reload")}

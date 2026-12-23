@@ -11,7 +11,6 @@ export interface MentionOption {
   label: string;
   /** The character whose face leads the option; none for @everyone. */
   entry?: PresetEntry;
-  sub?: string;
 }
 
 export interface MentionListDraw {
@@ -47,7 +46,6 @@ export function MentionListView({ id, store }: MentionListViewProps) {
     ) : (
       <div key={option.id} className="yui-uc__opt" id={`${id}-${i}`}>
         <span className="yui-uc__opt-name">{option.label}</span>
-        {option.sub ? <span className="yui-uc__opt-sub">{option.sub}</span> : null}
       </div>
     ),
   );

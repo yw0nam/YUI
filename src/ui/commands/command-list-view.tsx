@@ -1,4 +1,4 @@
-/** The command list as drawn: the shown groups with their rows, then the footer's counts and usage. */
+/** The command list as drawn: the shown groups with their rows, then the active row's usage. */
 
 import { useSyncExternalStore } from "react";
 import type { DrawStore } from "../react-root/draw-store";
@@ -14,7 +14,6 @@ export interface CommandListDraw {
   groups: { label: string; rows: CommandRow[] }[];
   /** The listbox's label; unset until a list first opens. */
   label?: string;
-  count: string;
   usage: string;
 }
 
@@ -25,7 +24,7 @@ interface CommandListViewProps {
 }
 
 export function CommandListView({ id, store }: CommandListViewProps) {
-  const { groups, label, count, usage } = useSyncExternalStore(store.subscribe, store.get);
+  const { groups, label, usage } = useSyncExternalStore(store.subscribe, store.get);
   let index = 0;
   return (
     <>
@@ -54,10 +53,7 @@ export function CommandListView({ id, store }: CommandListViewProps) {
             </div>
           ))}
       </div>
-      <div className="yui-cmd-list__footer">
-        <span>{count}</span>
-        <span>{usage}</span>
-      </div>
+      <div className="yui-cmd-list__footer">{usage}</div>
     </>
   );
 }

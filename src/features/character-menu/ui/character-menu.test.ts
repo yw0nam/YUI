@@ -24,6 +24,13 @@ afterEach(() => {
 type Resistible = "step_aside" | "turn-off" | "rest" | "reset";
 type TestState = MenuState & { resistibleActions?: readonly Resistible[] };
 
+/** Each column's place for the side both stand on. */
+const COLUMNS = {
+  none: { right: { left: 288, width: 0 }, left: { left: 8, width: 0 } },
+  right: { right: { left: 288, width: 0 }, left: { left: 440, width: 0 } },
+  left: { right: { left: 8, width: 0 }, left: { left: -160, width: 0 } },
+};
+
 function build(over: Partial<TestState> = {}, opts: { fold?: "none" | "left" | "right" } = {}) {
   const state: TestState = {
     talk: false,
@@ -76,7 +83,9 @@ function build(over: Partial<TestState> = {}, opts: { fold?: "none" | "left" | "
     read: () => state,
     place: vi.fn(async () => ({
       fold: opts.fold ?? ("none" as const),
+      columns: COLUMNS[opts.fold ?? "none"],
       top: 200,
+      crowded: false,
       chest: { x: 200, y: 260 },
       head: 90,
     })),
@@ -108,6 +117,8 @@ const labels = (side: "left" | "right") =>
     (e) => e.textContent,
   );
 const pill = (id: string) => mount.querySelector<HTMLButtonElement>(`[data-id="${id}"]`);
+/** The small second line under a pill's label; null when it has none. */
+const value = (id: string) => pill(id)?.querySelector(".yui-cmenu__value")?.textContent ?? null;
 const click = (id: string) => pill(id)?.click();
 const focused = () => document.activeElement?.closest("[data-id]")?.getAttribute("data-id") ?? null;
 const press = (key: string) =>
@@ -292,6 +303,50 @@ it("replaces the left column in place with a list and Back, and Back returns to 
   expect(focused()).toBe("body");
 });
 
+const LONG = "A calm voice, low and slow, recorded at dawn";
+
+it("shows the chosen body, voice and pace under their names, a pick changing the value once the pet reports it", async () => {
+  const { menu, state } = build({
+    voices: [
+      { id: "v1", label: "Soft" },
+      { id: "v2", label: LONG },
+    ],
+    voice: "v1",
+  });
+  await menu.open();
+  const values = () => ["body", "voice", "pace", "more"].map(value);
+  const before = values();
+
+  click("voice");
+  click("voice:v2");
+  const picked = values();
+  state.voice = "v2";
+  menu.refresh();
+
+  expect([before, picked, values()]).toEqual([
+    ["Yui", "Soft", "Normal", null],
+    ["Yui", "Soft", "Normal", null],
+    ["Yui", LONG, "Normal", null],
+  ]);
+  expect(pill("voice")?.title).toBe(LONG);
+  click("voice");
+  expect(pill("voice:v2")?.title).toBe(LONG);
+});
+
+it("names and checks a voice chosen elsewhere from past the five its list opened with", async () => {
+  const voices = Array.from({ length: 9 }, (_, i) => ({ id: `v${i + 1}`, label: `V${i + 1}` }));
+  const { menu, state } = build({ voices, voice: "v1" });
+  await menu.open();
+  click("voice");
+
+  state.voice = "v8";
+  menu.refresh();
+  const checked = pill("voice:v8")?.getAttribute("aria-checked");
+  click("back");
+
+  expect([checked, value("voice")]).toEqual(["true", "V8"]);
+});
+
 it("keeps the five bodies it opened with until it closes, a pick only moving the check", async () => {
   const bodies = Array.from({ length: 30 }, (_, i) => ({ id: `o${i + 1}`, label: `O${i + 1}` }));
   const { menu, actions, state } = build({ bodies, body: "o30" });
@@ -304,7 +359,6 @@ it("keeps the five bodies it opened with until it closes, a pick only moving the
   click("body:o2");
   click("body");
 
-  // O5 was never drawn, so it was never measured either.
   expect(labels("left")).toEqual(["Back", "O1", "O2", "O3", "O4", "O30", "More…"]);
   expect(pill("body:o2")?.getAttribute("aria-checked")).toBe("true");
 });
@@ -455,13 +509,12 @@ it("acts on the incoming column when Enter picks during a swap, with no crossfad
   expect(focused()).toBe("body");
 });
 
-it("marks an ON toggle with the On text, and its pick keeps the menu open", async () => {
+it("writes On under an ON toggle's name, and its pick keeps the menu open", async () => {
   const { menu, actions } = build({ listen: true });
   await menu.open();
 
   expect(pill("listen")?.getAttribute("aria-checked")).toBe("true");
-  expect(pill("listen")?.querySelector(".yui-cmenu__on")?.textContent).toBe("On");
-  expect(pill("rest")?.querySelector(".yui-cmenu__on")).toBeNull();
+  expect([value("listen"), value("rest")]).toEqual(["On", null]);
 
   click("listen");
   expect(actions.listen).toHaveBeenCalledExactlyOnceWith(false);
@@ -541,15 +594,16 @@ it("opens Rest in the right column with a divider before Focus, the left column 
   expect(focused()).toBe("rest:hour");
 });
 
-it("draws Rest in the On look with its end while she rests", async () => {
+it("draws Rest in the On look with its end under it while she rests", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(clock(21, 10, 26));
   const { menu } = build({ rest: RESTING });
   await menu.open();
 
-  expect([pill("rest")?.classList.contains("is-on"), labels("right")[1]]).toEqual([
+  expect([pill("rest")?.classList.contains("is-on"), labels("right")[1], value("rest")]).toEqual([
     true,
-    "Rest · 08:00",
+    "Rest",
+    "Until 08:00",
   ]);
 });
 
@@ -587,7 +641,7 @@ it("starts or ends Rest on a pick and returns to the top level on Rest", async (
 
   expect(actions.rest.mock.calls).toEqual([["end"], ["hour"]]);
   expect(after).toEqual([
-    ["Talk", "Rest · 08:00", "Step aside", "Click-through", "Listen", "Settings"],
+    ["Talk", "Rest", "Step aside", "Click-through", "Listen", "Settings"],
     "rest",
   ]);
 });
@@ -945,6 +999,7 @@ const pointer = (el: Element, type: "pointerenter" | "pointerleave", pointerType
 it.each([
   ["none", "left"],
   ["right", "right"],
+  ["left", "left"],
 ] as const)("asks to take Quit with the column side when fold is %s and ignores repeats while asking or reaching", async (fold, side) => {
   const { menu, actions, state } = build({}, { fold });
   await menu.open();
@@ -1367,24 +1422,48 @@ it("sends putBack once on Esc during reach and leaves Quit pickable again when r
   expect(actions.take.mock.calls).toEqual([["left"], ["left"]]);
 });
 
-it("takes from the folded side and draws the Put it back slot inside the single folded column on carry", async () => {
+it.each([
+  ["right", "ArrowRight", "ArrowLeft"],
+  ["left", "ArrowLeft", "ArrowRight"],
+] as const)("moves from the column next to her to the outer one as they stand on her %s, and swaps each list in its own column", async (fold, out, back) => {
+  const { menu } = build({}, { fold });
+  await menu.open();
+  const opened = [labels("right"), labels("left"), focused()];
+
+  press(out);
+  const outer = focused();
+  press(back);
+  const inner = focused();
+  press("Tab");
+  const tabbed = focused();
+  click("rest");
+  const rest = [labels("right")[0], labels("left")];
+  click("back");
+  click("more");
+
+  expect(opened).toEqual([
+    ["Talk", "Rest", "Step aside", "Click-through", "Listen", "Settings"],
+    ["Body", "Voice", "Pace", "More"],
+    "talk",
+  ]);
+  expect([outer, inner, tabbed]).toEqual(["body", "talk", "rest"]);
+  expect(rest).toEqual(["Back", ["Body", "Voice", "Pace", "More"]]);
+  expect([labels("right")[0], labels("left")[0]]).toEqual(["Talk", "Back"]);
+});
+
+it("draws the Put it back slot in the outer column, every other pill of both columns inert, while both stand on her right", async () => {
   const { menu, actions, state } = build({}, { fold: "right" });
   await menu.open();
   click("more");
-
   tap("quit");
-  expect(actions.take.mock.calls).toEqual([["right"]]);
 
   state.hold = { phase: "carry", rect: { x: 160, y: 230, width: 80, height: 36 } };
   menu.refresh();
 
-  const cols = [...mount.querySelectorAll<HTMLElement>(".yui-cmenu__col:not(.is-leaving)")];
-  expect(cols).toHaveLength(1);
-  expect(cols[0]?.classList.contains("yui-cmenu__col--right")).toBe(true);
-  const slot = cols[0]?.querySelector<HTMLButtonElement>('[data-id="quit"]');
+  expect(actions.take.mock.calls).toEqual([["right"]]);
+  const slot = mount.querySelector(".yui-cmenu__col--left [data-id='quit']");
   expect([slot?.classList.contains("is-slot"), slot?.textContent]).toEqual([true, "Put it back"]);
-  const others = [...cols[0]!.querySelectorAll<HTMLButtonElement>("button")].filter(
-    (b) => b.dataset.id !== "quit",
-  );
-  expect(others.every((b) => b.hasAttribute("inert") && b.classList.contains("is-dim"))).toBe(true);
+  const live = [...mount.querySelectorAll<HTMLButtonElement>(".yui-cmenu__col button")];
+  expect(live.filter((b) => !b.hasAttribute("inert")).map((b) => b.dataset.id)).toEqual(["quit"]);
+  expect(pill("talk")?.classList.contains("is-dim")).toBe(true);
 });

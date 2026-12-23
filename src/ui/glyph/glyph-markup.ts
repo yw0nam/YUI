@@ -58,7 +58,7 @@ export const SMALL_CROSS_PATHS = '<path d="M7 7l10 10M17 7L7 17"/>';
 
 /** A chevron: a fold that opens to the right. */
 export const CHEVRON_PATHS = '<path d="M9 6l6 6-6 6"/>';
-/** A chevron to the left: the previous card or question. */
+/** A chevron to the left: the previous card, or Back to the list above. */
 export const CHEVRON_LEFT_PATHS = '<path d="M15 6l-6 6 6 6"/>';
 /** A downward chevron: the speech bubble's more-pages mark. */
 export const CHEVRON_DOWN_PATHS = '<path d="m6 9 6 6 6-6"/>';
@@ -85,6 +85,10 @@ export const REMOVE_PATHS =
 /** A question mark in a circle: a group's help text. */
 export const HELP_PATHS =
   '<circle cx="12" cy="12" r="9"/><path d="M9.4 9.6a2.6 2.6 0 1 1 3.9 2.3c-.8.4-1.3 1-1.3 1.8v.3"/><path d="M12 17v.01"/>';
+
+/** Three filled dots: more of a menu, or a list's manage button. */
+export const DOTS_PATHS =
+  '<circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>';
 
 /** A plus sign: add-from-file or new-item buttons. */
 export const PLUS_PATHS = '<path d="M12 5v14M5 12h14"/>';

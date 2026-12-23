@@ -46,7 +46,7 @@ const terminal = (): TabBody => {
   return {
     el,
     list: el,
-    head: () => ({ count: "", waiting: false }),
+    waiting: () => false,
     hasSelection: () => false,
     focusList() {},
     focusRail() {},

@@ -236,9 +236,9 @@ Components name a colour by its role, never by a value. Each role below has one 
 - **Text dim**: labels, the status label, secondary text.
 - **Text mute**: disabled text, hints, eyebrows, placeholders.
 - **Hairline**: the thin edge that holds a surface outline against the backdrop; the strong variant marks hover and dividers that need more weight.
-- **Accent**: rose. It fills a primary button, a switch that is on, a slider up to its value, a count badge, an ON pill in the Character menu and the selected card (§ The Rose Fill Rule). Elsewhere it is a border, ring, caret, underline or dot: the active input border and selection, the speech onset caret, focus and hover, and the message window's waiting glow (the input border while thinking, the bubble border while responding). The soft and faint variants carry underlines, field focus rings and tints.
-- **Accent ink**: the same hue deepened (Dawn) or lifted (Hearth) so rose holds contrast as text or an icon on a Surface: links on hover and focus, the History page's character name, the text input's caret, the status label's notice action, the speech action links and the settings panel's link buttons (`Button` `link`), such as Change, Change key, Copy, Copy prompt, Copy error, Copy for your agent, Reconnect, Connect now, Try again, Update, Ask, Replay and the Connection page's Next links.
-- **On accent**: text and icons on an Accent fill: a primary button, a count badge, an ON pill in the Character menu.
+- **Accent**: rose. It fills a primary button, a switch that is on, a slider up to its value, a count badge and, as Accent faint, an ON pill in the Character menu and the selected card (§ The Rose Fill Rule). Elsewhere it is a border, ring, caret, underline or dot: the active input border and selection, the speech onset caret, focus and hover, and the message window's waiting glow (the input border while thinking, the bubble border while responding). The soft and faint variants carry underlines, field focus rings and tints.
+- **Accent ink**: the same hue deepened (Dawn) or lifted (Hearth) so rose holds contrast as text or an icon on a Surface: links on hover and focus, the History page's character name, the text input's caret, the status label's notice action, the text input's error action and the settings panel's link buttons (`Button` `link`), such as Change, Change key, Copy, Copy prompt, Copy error, Copy for your agent, Reconnect, Connect now, Try again, Update, Ask, Replay and the Connection page's Next links.
+- **On accent**: text and icons on an Accent fill: a primary button, a count badge.
 - **Soft**: the fill of the soft button.
 - **Control edge**: the edge of a control at rest: an outline button, a field, the track of a switch that is off, the unfilled track of a slider.
 - **Ink**: the dark ink the tool panels draw with, in both themes.
@@ -246,7 +246,7 @@ Components name a colour by its role, never by a value. Each role below has one 
 - **Ok**: the status label's tool-done check, the finished-delegation dot, the Connection page's done line and Copy prompt's Copied state. Its hue (167 to 169) keeps it clear of both Accent and Danger; the soft variant carries the connected ring in the settings panel.
 - **Caution**, **Caution edge**: the amber fill and edge of the Caution row, which only Text and the `warn` icon stand on.
 - **Cloud plate**: the fill under the message and unified windows' speech bubble, the text input and the drop cue, the same fill as Plate at 0.95 in both themes.
-- **Cloud puff**: the tail puffs' opaque fill, so their overlap with the outline never stacks the plate's alpha.
+- **Cloud puff**: the Ask window's letter card and the tail puffs' opaque fill, so their overlap with the outline never stacks the plate's alpha.
 - **Cloud line**: the 1.5px outline around the bubble and the text input at rest, and the 1.3px tail puffs on the bubble.
 
 ### Panel tokens
@@ -271,7 +271,7 @@ The settings window's panel and stage, the Threads window's surfaces and the swi
 | `--yui-crop-stage` / `--yui-crop-shade` / `--yui-crop-ring` | `oklch(0.32 0.005 303)` / `oklch(0.15 0.01 303 / 0.62)` / `oklch(0.99 0.005 55 / 0.9)` | the same: a photo is judged on one neutral ground in either theme |
 
 ### Named Rules
-**The Rose Fill Rule.** Rose may fill a primary button, a switch that is on, a slider up to its value, a count badge, an ON pill in the Character menu and the selected card, the last as Accent faint. It never fills a surface: a panel, group, bubble, input, plate, chip or popover keeps its neutral material, and a floating surface shows rose as a line, ring, caret or dot, with a count badge as its one fill. A selected rail tab, segment cell or list row takes the neutral Selected fill.
+**The Rose Fill Rule.** Rose may fill a primary button, a switch that is on, a slider up to its value, a count badge, an ON pill in the Character menu and the selected card, the last two as Accent faint. It never fills a surface: a panel, group, bubble, input, plate, chip or popover keeps its neutral material, and a floating surface shows rose as a line, ring, caret or dot, with a count badge as its one fill. A selected rail tab, segment cell or list row takes the neutral Selected fill.
 
 **The Legible-on-Anything Rule.** Every text-bearing surface owns its contrast through its surface material. In Dawn that is cream under dark ink, at 0.95 opacity: the character window's speech bubble on Surface (Scrim), the message and unified windows' speech bubble and the text input on Cloud plate, and the name plate and the status label on Plate. In Hearth it is plum at 0.95 under light text. Text, Text dim, Text mute, Accent ink, Danger and Ok hold at least 4.5:1 on the Panel, on a group and, in both themes, over the Surface composited on a white and on a black desktop window; Control edge and Accent hold at least 3:1 on the Panel and on a group (`tokens.test.ts`). Legibility never depends on the desktop background.
 
@@ -308,7 +308,7 @@ Flat by default. Depth comes from a single soft ambient shadow on the one floati
 
 ### Shadow Vocabulary
 - **Float** (`--yui-float`): the single ambient layer under every floating surface. Dawn `box-shadow: 0 10px 30px oklch(0.27 0.06 3 / 0.22)`, Hearth `box-shadow: 0 8px 32px oklch(0.12 0.03 303 / 0.4)`. No neon glow, no hard drop shadow.
-- **Cloud shadow** (`--yui-cloud-shadow`): the Float above traced along the speech bubble's cloud outline as a `drop-shadow` filter, since a box shadow cannot follow a puffed path. Dawn `drop-shadow(0 8px 14px oklch(0.27 0.06 3 / 0.2))`, Hearth `drop-shadow(0 8px 16px oklch(0.12 0.03 303 / 0.45))`.
+- **Cloud shadow** (`--yui-cloud-shadow`): the Float above traced along the speech bubble's cloud outline as a `drop-shadow` filter, since a box shadow cannot follow a puffed path; the Ask window's letter card takes the same shadow. Dawn `drop-shadow(0 8px 14px oklch(0.27 0.06 3 / 0.2))`, Hearth `drop-shadow(0 8px 16px oklch(0.12 0.03 303 / 0.45))`.
 - **Text Shadow** (`--yui-text-shadow`): exists in Hearth only, `text-shadow: 0 1px 2px oklch(0.1 0.02 303 / 0.55)`, and is `none` in Dawn. The unified chat window and the boot-failure notice wear it. The speech bubble, the text input, the name plate, the status label and the delegation chip take their contrast from the Surface, Plate, or Cloud plate alone.
 - **Icon shadow** (`--yui-icon-shadow`): exists in Dawn only, `drop-shadow(0 0.6px 0.9px oklch(0.391 0.05 356 / 0.42))` under a sticker icon, where its light outline meets a light ground, and is `none` in Hearth.
 
@@ -413,14 +413,15 @@ An opaque paper sheet with wire rings along its left edge and a few scribble str
 
 ### Boot-failure notice
 
-A dismissible floating notice (`boot-error.css`) shown when config or VRM loading fails and the transparent window would otherwise stay blank. Plate, Text guidance, and a single Float shadow preserve the legible-on-anything doctrine; a Danger uppercase title names the failure, and a quiet dismiss button removes the notice.
+A dismissible floating notice (`boot-error.css`) shown when config or VRM loading fails and the transparent window would otherwise stay blank. Plate, Text guidance, and a single Float shadow preserve the legible-on-anything doctrine; a Danger title at the head size names the failure, one line says what to do, the raw error is folded under Details, and a quiet × removes the notice.
+
 
 - **Spec:** [`docs/agent-guide/design/boot-failure-notice.md`](docs/agent-guide/design/boot-failure-notice.md)
 - **Surface:** `src/ui/notices`
 
 ### Render-failure fallback
 
-When a component inside a React root throws while rendering, that root shows a fallback: a Danger title naming the root (Settings, Threads or Developer Tools), one line, a soft `Button`, Reload window, and a link `Button`, Copy error, that reads Copied for 2 s.
+When a component inside a React root throws while rendering, that root shows a fallback: a Danger title naming the root (Settings, Threads or Developer Tools), a soft `Button`, Reload window, and a link `Button`, Copy error, that reads Copied for 2 s.
 
 A settings page that fails shows the fallback in its page area under the page title; the header, search and rail keep working. Selecting the page renders it again.
 
@@ -429,7 +430,7 @@ A settings page that fails shows the fallback in its page area under the page ti
 
 ### Character menu
 
-A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. It renders with React, in its own root. Left click stays the tap gesture, and there is no long-press.
+A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. Round pills bow around her in two columns, each an icon and a label; a small value line under a label shows what is chosen or On, and no name the user gave widens a column.
 
 - **Spec:** [`docs/agent-guide/design/character-menu.md`](docs/agent-guide/design/character-menu.md)
 - **Surface:** `src/features/character-menu/ui`
@@ -506,7 +507,7 @@ The card in the Ask window (`features/ask/ui/plugin-request/plugin-request-card.
 
 ### Local access request card
 
-The card in the Ask window (`features/ask/ui/local-access-request/local-access-request-card.css`) on which the user answers a character's folder access request (`folder_read`, `folder_write`) or `yui_exec` command request (`exec`). It shares the Settings request card's layout, body rhythm, note field and button styles, and adds no selected state or checkbox. The window's opaque cloud outline is its chrome; the card draws no edge, plate or shadow of its own.
+The card in the Ask window (`features/ask/ui/local-access-request/local-access-request-card.css`) on which the user answers a character's folder access request (`folder_read`, `folder_write`) or `yui_exec` command request (`exec`). The window's letter card is its chrome, and it takes the fact box, the risk line and the answers of [`ask-window.md`](ask-window.md). It shares the Settings request card's note field, and adds no selected state or checkbox.
 
 - **Spec:** [`docs/agent-guide/design/local-access-request-card.md`](docs/agent-guide/design/local-access-request-card.md)
 - **Surface:** `src/features/ask/ui/local-access-request`
@@ -555,21 +556,21 @@ The backend's delegated work as rows (`chips/delegation-rows.css`), shared by th
 
 ### Signal chips
 
-One pill per signal group in the chip column at the avatar's upper right (`features/signals/ui/signal-chips.css`), above the delegation chip and in its pill family: a dot in the delivery class's colour (a Danger dot with a pulsing halo for urgent, a steady Accent ring for batched), the source in Text, the label in Text mute, and a cross that dismisses it. Urgent chips come first, one row per source in the order the source's first chip arrived; the batched chips share one row after them. A chip leaves once the character has spoken on a turn that ran with its state (the same event id and occurred time), and a state already spoken about shows no chip when it is sent again, while a silent turn keeps its chip; a batched chip also leaves 30 minutes after it arrived, and an urgent chip otherwise stays until dismissed.
+One pill per signal group in the chip column at the avatar's upper right (`features/signals/ui/signal-chips.css`), above the delegation chip, each a floating chip (`src/ui/chips/floating-chip/`): a dot in the delivery class's colour (a Danger dot with a pulsing halo for urgent, a steady Accent ring for batched), the source in Text, the label in Text mute, and a cross that dismisses it. Urgent chips come first, one row per source in the order the source's first chip arrived; the batched chips share one row after them. A chip leaves once the character has spoken on a turn that ran with its state (the same event id and occurred time), and a state already spoken about shows no chip when it is sent again, while a silent turn keeps its chip; a batched chip also leaves 30 minutes after it arrived, and an urgent chip otherwise stays until dismissed.
 
 - **Spec:** [`docs/agent-guide/design/signal-chips.md`](docs/agent-guide/design/signal-chips.md)
 - **Surface:** `src/features/signals/ui`
 
 ### Chip column
 
-The strip at the avatar's upper right, or upper left for a left-handed character (`surfaces/surfaces.css`), holds, top to bottom, the urgent signal chips, the batched signal row, the Threads chip and the delegation chip.
+The strip at the avatar's upper right, or upper left for a left-handed character (`surfaces/surfaces.css`), holds, top to bottom, the urgent signal chips, the batched signal row, the Threads chip and the delegation chip. Every chip here, the Ask chip, the Artifact chip, the backlog toggle and the unified chat's cast chips are one floating chip (`src/ui/chips/floating-chip/`): a 28px pill on Plate with a Hairline edge and one Float shadow, an optional 18px icon or state dot or 20px face, a label at the sub size (600) that ellipsizes, and an optional count badge; hover steps the edge to Hairline strong under the Hover fill.
 
 - **Spec:** [`docs/agent-guide/design/chip-column.md`](docs/agent-guide/design/chip-column.md)
 - **Surface:** `src/ui/surfaces`
 
 ### Threads chip
 
-The main character's pill for waiting Threads (`features/threads/ui/chip/threads-chip.css`), in the chip column between the signal chips and the delegation chip and in their pill family: 32px tall on Plate with a Hairline edge and one Float shadow, Text dim at the sub size (500).
+The main character's floating chip (`src/ui/chips/floating-chip/`) for waiting Threads (`features/threads/ui/chip/threads-chip.css`), in the chip column between the signal chips and the delegation chip: the `threads` icon, the label, and the count as an Accent badge in tabular figures. In a narrow column the label ellipsizes first.
 
 - **Spec:** [`docs/agent-guide/design/threads-chip.md`](docs/agent-guide/design/threads-chip.md)
 - **Surface:** `src/features/threads/ui/chip`
@@ -583,21 +584,21 @@ A frameless window (`features/threads/ui/window/`) that moves on its own and is 
 
 ### Ask window
 
-A frameless always-on-top window (`features/ask/ui/window/ask-window.css`) 12px beside her pet window on its roomier side, 458px wide (a 350px card column inside the cloud) and as tall as its page. Her face, a "1/2" pager with ‹ › and 나중에 ride the head over one card at a time, inside an opaque cloud outline on the Cloud puff fill.
+A frameless always-on-top window (`features/ask/ui/window/ask-window.css`) 12px beside her pet window on its roomier side, 458px wide and as tall as its page. It shows one letter card at a time inside a 24px margin: a head in the tint of what the card asks for, the card's middle, and its answers.
 
 - **Spec:** [`docs/agent-guide/design/ask-window.md`](docs/agent-guide/design/ask-window.md)
 - **Surface:** `src/features/ask/ui/window`
 
 ### Ask chip
 
-The pill above a pet window's input while any card waits: 28px tall on Plate with a Hairline edge, one Float shadow, Text dim at the sub size, and a 6px Accent dot. It opens the Ask window, shows the nearest deadline once 나중에 hides it, retries a failed open, and enters and leaves with a fade and a 4px rise over `--yui-dur`.
+The pill above a pet window's input while any card waits: a floating chip (`src/ui/chips/floating-chip/`) led by the `ask` icon. It opens the Ask window, shows the nearest deadline once 나중에 hides it, retries a failed open, and enters and leaves with a fade and a 4px rise over `--yui-dur`.
 
 - **Spec:** [`docs/agent-guide/design/ask-chip.md`](docs/agent-guide/design/ask-chip.md)
 - **Surface:** `src/features/ask/ui/chip`
 
 ### Artifact window
 
-A frameless, zero-privilege read-only window (`features/artifacts/ui/window/artifact-window.css`) 12px beside her pet window on its roomier side, 420 × 460px (420 × 560px for an HTML report) inside an 8px shadow margin, with a Compact header, Copy icon swap and no focus steal on open. It is not kept on top, so Ask and other active windows stay above it when they overlap.
+A frameless, zero-privilege read-only window (`features/artifacts/ui/window/artifact-window.css`) 12px beside her pet window on its roomier side, 420 × 460px (420 × 560px for an HTML report) inside an 8px shadow margin, with a head on the Threads head tint, Copy icon swap and no focus steal on open. It is not kept on top, so Ask and other active windows stay above it when they overlap.
 
 - **Spec:** [`docs/agent-guide/design/artifact-window.md`](docs/agent-guide/design/artifact-window.md)
 - **Surface:** `src/features/artifacts/ui/window`
@@ -625,7 +626,7 @@ When her attitude toward the user crosses into another attitude, her pet window 
 
 **The Sticker Icon Rule.** An icon that stands for a thing (a page, a mode, a state, a source) is a filled sticker from one module, `src/ui/glyph/icon/`: `<Icon>` in JSX, `iconMarkup` in a string. Corners, joins and line ends are round.
 - **One meaning.** A name stands for one thing on every surface, and a new meaning takes a new drawing. The icon is decoration: the text or `aria-label` beside it names it.
-- **Drawing.** A 32 grid, a 1.8 line in `--yui-icon-line` and the eleven colours `--yui-icon-rose` to `--yui-icon-sun`, the same in both themes. These colours belong to the drawing, so the Rose Fill Rule does not count them.
+- **Drawing.** A 32 grid, a 1.8 line in `--yui-icon-line` and the eleven colours `--yui-icon-rose` to `--yui-icon-sun`, the same in both themes. These colours belong to the drawing, so the Rose Fill Rule does not count them. One other place takes them: the head of an Ask card, tinted with its kind's icon colour mixed into Cloud puff.
 - **Outline.** The art stands on itself drawn wider in `--yui-icon-outline`, light in both themes: it holds 3:1 on Hearth's dark grounds, and the dark line holds 3:1 on it. An open line's outline has no fill. Under forced colours the outline goes and the icon is a line drawing.
 - **Size.** Whole px: 18 at the least, 20 by default, 24 in the Character menu. The icon keeps its size when the text size changes. A place under 18px takes a line glyph.
 - **State.** No state recolours an icon. Hover, selected, on and disabled show on the host's fill, edge or text, or as a second drawing (`mic-off`), and every state has a cue that is not colour. A disabled host fades with its one opacity or turns the icon grey, never both.
@@ -636,11 +637,11 @@ When her attitude toward the user crosses into another attitude, her pet window 
 - **Do** tint every neutral in OKLCH, cream in Dawn (chroma ~0.002–0.018) and plum in Hearth (~0.034–0.046); never `#000`/`#fff`.
 - **Do** keep a floating surface neutral, with rose only in *moments* (active input, speech onset, hover outside the Character menu, the message window's waiting glow) and on a count badge.
 - **Do** give a floating surface its own material, cream under dark ink in Dawn and plum under light text in Hearth, and only where legibility is needed (the speech bubble), never decoratively.
-- **Do** keep motion Responsive: smooth enter/exit and feedback on an ease-out exponential curve, attenuated under `prefers-reduced-motion`. A pulse that runs on a loop (the status label's dot, the name plate's breath, the input's ember) reverses on every cycle, so it alone runs `ease-in-out`; every enter, exit and feedback curve stays ease-out, except the spring and bounce below. Spring and bounce belong only to the main character and the moments she causes: her landing on a seat, the Threads chip's wiggle when a Thread or a request starts waiting, the Threads window she opens or raises for a Thread reaction. Each plays once per event and never loops; settings and every other UI transition stay ease-out. The Character menu pill she resists (Turn off, Reset chat, Step aside or Rest, not Quit) plays one 320 ms spring on a pointer click, once per pick; it is skipped under reduced motion and on keyboard activation, where the resistance is announced through a polite status line instead.
+- **Do** keep motion Responsive: smooth enter/exit and feedback on an ease-out exponential curve, attenuated under `prefers-reduced-motion`. A pulse that runs on a loop (the status label's dot, a cast chip's dot, the input's ember) reverses on every cycle, so it alone runs `ease-in-out`; every enter, exit and feedback curve stays ease-out, except the spring and bounce below. Spring and bounce belong only to the main character and the moments she causes: her landing on a seat, the Threads chip's wiggle when a Thread or a request starts waiting, the Threads window she opens or raises for a Thread reaction. Each plays once per event and never loops; settings and every other UI transition stay ease-out. The Character menu pill she resists (Turn off, Reset chat, Step aside or Rest, not Quit) plays one 320 ms spring on a pointer click, once per pick; it is skipped under reduced motion and on keyboard activation, where the resistance is announced through a polite status line instead.
 - **Do** keep the tool panels' ring at a steady turn, one revolution in 20 s, and let it keep turning while she holds a panel.
 - **Do** stay flat, adding the single Float shadow only when a surface lifts.
 - **Do** lay the settings panel out as titled sections of borderless groups with Hairline-split rows, and keep its tabs, segments and rows neutral when selected. Rose fills its switches, sliders, primary buttons and the selected card.
-- **Do** keep controls off the text: the bubble's buttons ride its top edge, outside the box — the one exception is the speech actions, a row of inline links under the text that wraps with a 14px gap. They sit inside the box but outside its scrolling text, so a long line never scrolls them away.
+- **Do** keep controls off the text: the bubble's buttons ride its top edge, outside the box — the one exception is the speech actions, a row of small buttons under the text that wraps with a 6px gap. They sit inside the box but outside its scrolling text, so a long line never scrolls them away.
 - **Do** let Scrim carry the character window's speech bubble's contrast, and Cloud plate and Plate carry the message and unified windows' bubble's, the text input's, the name plate's and the status label's.
 - **Do** finish frequent picks in place in the Character menu, and confirm Reset chat and Turn off inline, with focus on Cancel. A resisted Reset chat or Turn off runs on its immediate second click, with no inline `Sure?` step; that bypass is disarmed once used, and a neutral or reduced-motion pick keeps the inline `Sure?`/`Cancel`. Quit asks her first: she takes the pill when she can, and the inline `Sure?`/`Cancel` row is the fallback.
 - **Do** keep her travel and reactions short, and keep the window usable while they play. The Quit take is paced by its two clips, with the system tray's Quit YUI as the fast path.
@@ -653,7 +654,7 @@ When her attitude toward the user crosses into another attitude, her pet window 
 - **Don't** use glassmorphism: no surface blurs the desktop behind it; the bubble's Plate carries its own contrast.
 - **Don't** use colored side-stripe borders (an accent or status color line >1px on one edge), gradient text (`background-clip: text`), identical card grids, or modal-first patterns.
 - **Don't** put uppercase or letter-spaced eyebrow labels, per-row bordered cards, or dashed add buttons in the settings panel.
-- **Don't** fill a surface with rose (the Rose Fill Rule). On the desktop the fills are the count badges on the folded delegation chip and on the Threads chip, each sized as a point so a pending count stays visible over any desktop, and the ON pills of the Character menu.
+- **Don't** fill a surface with rose (the Rose Fill Rule). On the desktop the fills are the count badges on the folded delegation chip and on the Threads chip, each sized as a point so a pending count stays visible over any desktop, the one primary button of a surface (Send, Connect an agent), and the ON pills of the Character menu.
 - **Don't** import spring/bounce motion presets. Motion is ease-out, except the looping pulses and the character's own spring and bounce named above, which are hand-written keyframes, and the tool panels' ring, which turns at a constant speed.
 - **Don't** open the settings window for a frequent pick. Among the Character menu's items, only "Settings" and a trailing "More…" open it.
 - **Don't** block input while she travels or reacts.

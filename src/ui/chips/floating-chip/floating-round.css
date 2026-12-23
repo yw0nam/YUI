@@ -1,0 +1,21 @@
+/* A round icon button, or a grip, that floats over the desktop: the shared button on its own Plate and shadow. */
+.yui-floating-round {
+  border: 1px solid var(--yui-edge);
+  border-radius: 50%;
+  background: var(--yui-scrim-strong);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text-dim);
+}
+
+.yui-floating-round svg {
+  width: 0.8125rem;
+  height: 0.8125rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-btn.yui-floating-round:hover {
+    border-color: var(--yui-edge-strong);
+    background: linear-gradient(var(--yui-hover), var(--yui-hover)), var(--yui-scrim-strong);
+    color: var(--yui-text);
+  }
+}

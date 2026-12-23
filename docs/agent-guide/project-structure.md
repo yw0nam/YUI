@@ -166,6 +166,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       message/                       # The bubble and the name plate riding its box in both modes; the shell, quote, reasoning and plate render with React
       signals/                       # The source line of a signal group, shared by the bubble, the signal details sheet and History
       chips/                         # Status label and delegation chip beside the avatar and on the message-window plate; both render with React
+        floating-chip/               # The one 28px pill that floats over the desktop, and the round button's plate
       notices/                       # One-off and error notices
       avatar/                        # A preset's face: its photo on its crop, else a hued dot
       cloud/                         # The cloud outline behind a floating surface: the puffed path, its Plate fill, Cloud line and tail puffs
@@ -220,7 +221,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         ui/                          # The Ask card, the chip, the window page, and the request cards
           card/                      # The Ask card and its answer area
           chip/                      # The Ask chip above her pet window's input, rendered with React
-          window/                    # The Ask window's page, the pager and the cloud frame
+          window/                    # The Ask window's page: the letter card's head, the pager, the scroll box and the height it reports
           plugin-request/            # The Plugin request card: an agent's add, update or remove, with a password field per secret
           settings-request/          # The Settings request card
           local-access-request/      # The local access request card: a folder's read or edit with Deny and Allow, or a command with Deny, Run once and the session allowance; a note

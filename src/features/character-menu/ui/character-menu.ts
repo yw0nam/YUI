@@ -13,21 +13,10 @@ import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
 import { createMenuHold } from "./hold";
 import { capped, type ListId, listItems, type MenuItem, restSamples, topItems } from "./items";
 import { isActivateKey, menuKey } from "./keys";
-import type { Fold, MenuWidths } from "./layout";
-import { createMenuDraw, drawMenu } from "./menu-draw";
+import type { MenuSizes, Side } from "./layout";
+import { createMenuDraw, drawMenu, type MenuPlacement } from "./menu-draw";
 import { MenuView } from "./menu-view";
 import { createMenuMotion, LIVE } from "./motion";
-
-/** Where the menu draws, in the mount's px. */
-export interface MenuPlacement {
-  fold: Fold;
-  /** The columns' shared top. */
-  top: number;
-  /** Where the columns enter from and leave toward. */
-  chest: { x: number; y: number };
-  /** Her head's top: her name sits above it. */
-  head: number;
-}
 
 type Done = void | Promise<void>;
 
@@ -71,8 +60,7 @@ const KEY_ROWS = `:scope > button, :scope > .yui-cmenu__confirm`;
 /** A pick right after a resisted one waits out the 320 ms spring before it can run. */
 const RESIST_GUARD_MS = 320;
 
-type ColumnKey = "right" | "left" | "all" | ListId;
-type Side = "left" | "right";
+type ColumnKey = Side | ListId;
 
 export function createCharacterMenu(deps: {
   mount: HTMLElement;
@@ -81,7 +69,7 @@ export function createCharacterMenu(deps: {
   name(): string;
   read(): MenuState;
   /** Places and shows the window for the measured columns and says where the menu draws. */
-  place(widths: MenuWidths): Promise<MenuPlacement>;
+  place(sizes: MenuSizes): Promise<MenuPlacement>;
   /** Hides the window once the menu has left the screen. */
   restore(opts?: { refocus?: boolean }): Promise<void>;
   actions: MenuActions;
@@ -109,9 +97,8 @@ export function createCharacterMenu(deps: {
   let list: ListId | null = null;
   let confirm: string | null = null;
   let placement: MenuPlacement | null = null;
-  let widths: Record<ColumnKey, number> | null = null;
-  /** The state at open, cut to the Body and Voice options it shows, which stay until close. */
-  let opened: MenuState | null = null;
+  /** The Body and Voice options shown, which stay as they were at open while the current one is among them. */
+  let options: Pick<MenuState, "bodies" | "voices"> = { bodies: [], voices: [] };
   const resistedOnce = new Set<string>();
   const bypassConfirmOnce = new Set<string>();
   const resistGuardUntil = new Map<string, number>();
@@ -141,64 +128,65 @@ export function createCharacterMenu(deps: {
   function columnItems(state: MenuState, now = Date.now()): Record<ColumnKey, MenuItem[]> {
     const kind = deps.kind();
     const top = topItems(kind, state, now);
-    const lists = Object.fromEntries(LISTS.map((id) => [id, listItems(id, kind, state, now)]));
+    const listed = { ...state, ...options };
+    const lists = Object.fromEntries(LISTS.map((id) => [id, listItems(id, kind, listed, now)]));
     return {
       right: top.right,
       left: top.left,
-      all: [...top.right, ...top.left],
       ...lists,
     } as Record<ColumnKey, MenuItem[]>;
   }
 
-  /** The state drawn now: the lists as they were at open, every other field as it is. */
-  const drawn = (): MenuState => ({
-    ...deps.read(),
-    ...(opened && { bodies: opened.bodies, voices: opened.voices }),
-  });
+  /** Reads the state now, taking new options only for a current one the shown options miss. */
+  function readState(): MenuState {
+    const state = deps.read();
+    const keep = <T extends { id: string }>(shown: readonly T[], all: readonly T[], id: string) =>
+      shown.some((o) => o.id === id) ? shown : capped(all, id);
+    options = {
+      bodies: keep(options.bodies, state.bodies, state.body),
+      voices: keep(options.voices, state.voices, state.voice),
+    };
+    return state;
+  }
 
-  /** The widest row of each column state across `sets`, with every check and On text shown, More with its confirm row. */
-  function measure(sets: readonly Record<ColumnKey, MenuItem[]>[]): Record<ColumnKey, number> {
+  /** The columns' widths and the tallest one across `sets`, with every check shown and each danger pill as its confirm row. */
+  function measure(sets: readonly Record<ColumnKey, MenuItem[]>[]): MenuSizes {
     const keys = Object.keys(sets[0]!) as ColumnKey[];
-    store.set({
-      measuring: sets.flatMap((items, n) =>
-        keys.map((key) => ({
-          id: `${n}:${key}`,
-          items: items[key],
-          confirm: items[key].find((i) => i.role === "danger") ?? null,
-        })),
-      ),
-    });
-    const boxes = [...mount.querySelectorAll(":scope > .yui-cmenu__measure")].map(
-      (box) => box.getBoundingClientRect().width,
+    const boxes = sets.flatMap((items, n) =>
+      keys.map((key) => ({ id: `${n}:${key}`, key, items: items[key] })),
     );
+    store.set({ measuring: boxes });
+    const drawn = [...mount.querySelectorAll(":scope > .yui-cmenu__measure")].map((box, i) => ({
+      key: boxes[i]!.key,
+      rect: box.getBoundingClientRect(),
+    }));
     store.set({ measuring: [] });
-    return Object.fromEntries(
-      keys.map((key, k) => [key, Math.max(...sets.map((_, n) => boxes[n * keys.length + k] ?? 0))]),
-    ) as Record<ColumnKey, number>;
+    const most = (side: "width" | "height", of: readonly ColumnKey[]): number =>
+      Math.max(...drawn.filter((d) => of.includes(d.key)).map((d) => d.rect[side]));
+    return {
+      right: most("width", ["right", ...RIGHT_LISTS]),
+      // The Body and Voice lists hold the user's own names, so they take the widest of every column.
+      left: most("width", keys),
+      height: most("height", keys),
+    };
   }
 
   /** The columns as drawn, in keyboard order: the right one first, so Talk leads. */
-  function columns(): { side: Side; key: ColumnKey }[] {
-    const fold = placement?.fold ?? "none";
-    if (fold !== "none") return [{ side: fold, key: list ?? "all" }];
-    return [
-      { side: "right", key: onRight(list) ? list : "right" },
-      { side: "left", key: list && !onRight(list) ? list : "left" },
-    ];
-  }
+  const columns = (): { side: Side; key: ColumnKey }[] => [
+    { side: "right", key: onRight(list) ? list : "right" },
+    { side: "left", key: list && !onRight(list) ? list : "left" },
+  ];
 
   /** Redraws the menu; a column leaving in a list swap stays until its exit ends. */
   function render(): void {
-    if (!placement || !widths) return;
-    const state = drawn();
+    if (!placement) return;
+    const state = readState();
     const items = columnItems(state);
     store.set(
       drawMenu({
         name: deps.name(),
         attitude: state.attitude,
         placement,
-        centre: mount.clientWidth / 2,
-        widths,
         confirm,
         resistedPill,
         statusAnnouncement,
@@ -234,8 +222,7 @@ export function createCharacterMenu(deps: {
 
   /** Swaps the list column; a mouse swap crossfades the old column out and the new one in. */
   function show(next: ListId | null, focus: string, animate: boolean): void {
-    const fold = placement?.fold ?? "none";
-    const side = fold !== "none" ? fold : onRight(next ?? list) ? "right" : "left";
+    const side = onRight(next ?? list) ? "right" : "left";
     const back = next === null;
     motion.swap(side, animate ? { back } : null, () => {
       list = next;
@@ -272,7 +259,7 @@ export function createCharacterMenu(deps: {
       hold.pickQuit(placement?.fold ?? "none");
       return;
     }
-    const state = drawn();
+    const state = readState();
     const [chosen, value] = id.split(":") as [string, string | undefined];
     const resistible = (state.resistibleActions ?? []).includes(id as ResistibleAction);
     if (resistible && !resistedOnce.has(id) && !reducedMotion()) {
@@ -319,7 +306,7 @@ export function createCharacterMenu(deps: {
     if (after) closeThen(after);
     else if (id === "back") back(animate);
     else if ((LISTS as readonly string[]).includes(id)) {
-      const items = listItems(id as ListId, deps.kind(), state).filter(
+      const items = listItems(id as ListId, deps.kind(), { ...state, ...options }).filter(
         (i) => i.role !== "divider" && i.role !== "status",
       );
       show(id as ListId, (items.find((i) => i.on) ?? items[1] ?? items[0]!).id, animate);
@@ -499,34 +486,19 @@ export function createCharacterMenu(deps: {
     hold.reset();
     resistedPill = null;
     statusAnnouncement = "";
-    const state = deps.read();
-    const atOpen: MenuState = {
-      ...state,
-      bodies: capped(state.bodies, state.body),
-      voices: capped(state.voices, state.voice),
-    };
-    opened = atOpen;
+    options = { bodies: [], voices: [] };
+    const state = readState();
     const samples = restSamples();
-    const sets = [
-      columnItems(atOpen),
+    const measured = measure([
+      columnItems(state),
       ...samples.states.map((sample) =>
-        columnItems({ ...atOpen, focusBreak: undefined, ...sample }, samples.now),
+        columnItems({ ...state, focusBreak: undefined, ...sample }, samples.now),
       ),
-    ];
-    const measured = measure(sets);
-    const most = (keys: readonly ColumnKey[]): number =>
-      Math.max(...sets.flatMap((items) => keys.map((key) => items[key].length)));
+    ]);
     const opening = (async () => {
       let placed: MenuPlacement;
       try {
-        placed = await deps.place({
-          // Rest's list swaps into the right column, and into the one folded column.
-          right: Math.max(measured.right, ...RIGHT_LISTS.map((key) => measured[key])),
-          left: measured.left,
-          all: Math.max(measured.all, ...RIGHT_LISTS.map((key) => measured[key])),
-          lists: LEFT_LISTS.map((key) => measured[key]),
-          rows: { none: most(["right", "left", ...LISTS]), folded: most(["all", ...LISTS]) },
-        });
+        placed = await deps.place(measured);
       } catch (err) {
         phase = "closed";
         throw err;
@@ -537,7 +509,6 @@ export function createCharacterMenu(deps: {
         return;
       }
       placement = placed;
-      widths = measured;
       phase = "open";
       store.set({ hidden: false, label: t("character_menu.label", { name: deps.name() }) });
       render();
@@ -583,7 +554,7 @@ export function createCharacterMenu(deps: {
     refresh() {
       if (phase !== "open") return;
       const focused = document.activeElement?.closest<HTMLElement>(`${LIVE} [data-id]`)?.dataset.id;
-      if (hold.sync(drawn().hold, focused)) return;
+      if (hold.sync(readState().hold, focused)) return;
       render();
       if (!focused) return;
       if (document.activeElement?.closest<HTMLElement>(`${LIVE} [data-id]`)?.dataset.id === focused)

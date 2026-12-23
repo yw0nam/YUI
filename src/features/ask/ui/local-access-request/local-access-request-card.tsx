@@ -16,8 +16,10 @@ import type { LocalAccessDecision, LocalAccessRequestFrame } from "../../../../c
 import { oneLine } from "../../../../io/chat/one-line";
 import { NOTE_MAX } from "../../../../io/chat/tools/run/settings-request-frame";
 import { Button } from "../../../../ui/controls/button/button";
+import { Icon } from "../../../../ui/glyph/icon/icon";
 import { t } from "../../../../ui/i18n";
 import { isImeComposing } from "../../../../ui/ime/is-ime-composing";
+import { RiskLine } from "../card/risk-line";
 import { whyLine } from "../settings-request/change-lines";
 
 export type LocalAccessAnswerPort = (
@@ -37,11 +39,13 @@ export interface LocalAccessRequestCardHandle {
   onEscape(): boolean;
 }
 
-/** The request's title for the Ask window's head. */
-export const localAccessRequestTitle = (frame: LocalAccessRequestFrame): string =>
+/** The request's title for the Ask window's head; `warned` while a command card shows its allow-all warning. */
+export const localAccessRequestTitle = (frame: LocalAccessRequestFrame, warned = false): string =>
   t(
     frame.kind === "exec"
-      ? "local_access.ask.title_exec"
+      ? warned && frame.phase === undefined
+        ? "local_access.allow_all.title"
+        : "local_access.ask.title_exec"
       : frame.kind === "folder_write"
         ? "local_access.ask.title_write"
         : "local_access.ask.title_read",
@@ -52,6 +56,9 @@ export interface LocalAccessRequestCardProps {
   frame: LocalAccessRequestFrame;
   answer: LocalAccessAnswerPort;
   alsoRuns?: readonly AlsoRunCommand[];
+  /** The allow-all warning shows in place of the command; the window owns it, since its head shows it too. */
+  warning: boolean;
+  onWarning(open: boolean): void;
   handle?: Ref<LocalAccessRequestCardHandle>;
 }
 
@@ -69,13 +76,13 @@ export function LocalAccessRequestCard({
   frame,
   answer,
   alsoRuns,
+  warning,
+  onWarning,
   handle,
 }: LocalAccessRequestCardProps) {
   const hintId = useId();
   const scopeNoteId = useId();
-  const warnTitleId = useId();
   const [noteOpen, setNoteOpen] = useState(false);
-  const [warning, setWarning] = useState(false);
   const [pending, setPending] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const cancelBtn = useRef<HTMLButtonElement>(null);
@@ -103,13 +110,13 @@ export function LocalAccessRequestCard({
   function openWarning(): void {
     if (busy.current) return;
     pendingFocus.current = true;
-    setWarning(true);
+    onWarning(true);
   }
 
   function closeWarning(): void {
     if (busy.current) return;
     pendingFocus.current = true;
-    setWarning(false);
+    onWarning(false);
   }
 
   useImperativeHandle(handle, () => ({
@@ -167,7 +174,7 @@ export function LocalAccessRequestCard({
       <section
         className="yui-ask-card yui-settings-card yui-allow-all-warn"
         role="alertdialog"
-        aria-labelledby={warnTitleId}
+        aria-label={localAccessRequestTitle(frame, true)}
         onKeyDown={(e) => {
           if (e.key !== "Escape" || e.metaKey || e.ctrlKey || e.altKey) return;
           e.preventDefault();
@@ -175,10 +182,7 @@ export function LocalAccessRequestCard({
           closeWarning();
         }}
       >
-        <h3 id={warnTitleId} className="yui-allow-all-warn__title">
-          {t("local_access.allow_all.title", { name })}
-        </h3>
-        <p className="yui-allow-all-warn__risk">{t("local_access.allow_all.risk", { name })}</p>
+        <p className="yui-ask-card__risk">{t("local_access.allow_all.risk", { name })}</p>
         <p className="yui-allow-all-warn__scope">{t("local_access.allow_all.scope")}</p>
         {alsoRuns && alsoRuns.length > 0 && (
           <div className="yui-allow-all-warn__pending">
@@ -188,16 +192,13 @@ export function LocalAccessRequestCard({
             <ul className="yui-allow-all-warn__pending-list">
               {alsoRuns.map((item) => (
                 <li key={item.request_id} className="yui-allow-all-warn__pending-item">
-                  <code className="yui-local-card__command">{item.command}</code>
-                  <span className="yui-local-card__cwd">
-                    {t("local_access.ask.cwd", { folder: item.folder_path })}
-                  </span>
+                  <Command folder={item.folder_path} command={item.command} />
                 </li>
               ))}
             </ul>
           </div>
         )}
-        <div className="yui-allow-all-warn__actions">
+        <div className="yui-ask-card__actions">
           <Button ref={cancelBtn} disabled={pending} onClick={closeWarning}>
             {t("local_access.allow_all.cancel")}
           </Button>
@@ -224,30 +225,24 @@ export function LocalAccessRequestCard({
       <div className="yui-settings-card__body">
         {isExec ? (
           <>
-            <div className="yui-local-card__box">
-              <code className="yui-local-card__command">{frame.command ?? ""}</code>
-              <span className="yui-local-card__cwd">
-                {t("local_access.ask.cwd", { folder: frame.folder_path })}
-              </span>
-            </div>
-            <p className="yui-settings-card__change">{t("local_access.ask.risk_exec")}</p>
+            <Command folder={frame.folder_path} command={frame.command ?? ""} />
+            <RiskLine text={t("local_access.ask.risk_exec")} />
             {why && <p className="yui-settings-card__why">{why}</p>}
           </>
         ) : (
           <>
-            <div className="yui-local-card__box">
+            <div className="yui-ask-card__fact">
               <span className="yui-local-card__path">{frame.folder_path}</span>
               {target && <span className="yui-local-card__target">{target}</span>}
             </div>
-            <p className="yui-settings-card__change">
-              {t(
+            <RiskLine
+              text={t(
                 frame.kind === "folder_write"
                   ? "local_access.ask.scope_write"
                   : "local_access.ask.scope_read",
               )}
-            </p>
+            />
             {why && <p className="yui-settings-card__why">{why}</p>}
-            <p className="yui-settings-card__shared">{t("local_access.ask.foot_folder")}</p>
           </>
         )}
       </div>
@@ -259,7 +254,7 @@ export function LocalAccessRequestCard({
           defaultValue=""
           placeholder={t("settings_request.note_placeholder")}
           aria-label={t("settings_request.note_aria", { name })}
-          aria-describedby={hintId}
+          aria-describedby={isExec ? hintId : undefined}
           onInput={(e) => {
             const el = e.currentTarget;
             const cut = [...el.value].slice(0, NOTE_MAX).join("");
@@ -273,41 +268,27 @@ export function LocalAccessRequestCard({
             emit("deny");
           }}
         />
-        <small id={hintId} className="yui-settings-card__hint">
-          {isExec
-            ? t("local_access.ask.note_hint_exec")
-            : t("settings_request.enter_hint", { action: deny })}
-        </small>
+        {isExec && (
+          <small id={hintId} className="yui-settings-card__hint">
+            {t("local_access.ask.note_hint_exec")}
+          </small>
+        )}
       </div>
-      <div className="yui-settings-card__actions">
-        <Button
-          variant="link"
-          className="yui-settings-card__link"
-          hidden={noteOpen}
-          disabled={pending}
-          onClick={() => {
-            flushSync(() => setNoteOpen(true));
-            field.current?.focus();
-          }}
-        >
-          {t("settings_request.add_note")}
-        </Button>
+      <div className="yui-ask-card__actions">
         <Button disabled={pending} onClick={() => emit("deny")}>
           {deny}
         </Button>
         <Button
           variant="outline"
-          className="yui-settings-card__allow"
           disabled={pending}
           onClick={() => emit(isExec ? "once" : "allow")}
         >
           {isExec ? t("local_access.ask.run_once") : allow}
         </Button>
         {isExec && (
-          <>
+          <div className="yui-local-card__session">
             <Button
-              variant="outline"
-              data-role="allow-session"
+              variant="link"
               aria-describedby={scopeNoteId}
               disabled={pending}
               onClick={() => emit("allow")}
@@ -317,14 +298,48 @@ export function LocalAccessRequestCard({
             <p id={scopeNoteId} className="yui-local-card__scope-note">
               {t("local_access.ask.allow_session_note")}
             </p>
-            <div className="yui-local-card__allow-all-row">
-              <Button ref={allowAllOpen} variant="link" disabled={pending} onClick={openWarning}>
-                {t("local_access.ask.allow_all_open")}
-              </Button>
-            </div>
-          </>
+          </div>
         )}
+        <div className="yui-ask-card__more">
+          <Button
+            variant="link"
+            hidden={noteOpen}
+            disabled={pending}
+            onClick={() => {
+              flushSync(() => setNoteOpen(true));
+              field.current?.focus();
+            }}
+          >
+            {t("settings_request.add_note")}
+          </Button>
+          {isExec ? (
+            <Button
+              ref={allowAllOpen}
+              variant="link"
+              className="yui-local-card__allow-all"
+              disabled={pending}
+              onClick={openWarning}
+            >
+              {t("local_access.ask.allow_all_open")}
+            </Button>
+          ) : (
+            <p className="yui-settings-card__shared">{t("local_access.ask.foot_folder")}</p>
+          )}
+        </div>
       </div>
     </section>
+  );
+}
+
+/** The folder a command starts in, then the command. */
+function Command({ folder, command }: { folder: string; command: string }) {
+  return (
+    <>
+      <p className="yui-local-card__cwd">
+        <Icon name="folder" size={20} />
+        <span>{t("local_access.ask.cwd", { folder })}</span>
+      </p>
+      <code className="yui-ask-card__fact yui-local-card__command">{command}</code>
+    </>
   );
 }

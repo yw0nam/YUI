@@ -87,6 +87,22 @@ it("weights the answers: Deny soft and Allow outline", () => {
   expect([variant("Deny"), variant("Allow")]).toEqual(["soft", "outline"]);
 });
 
+it("reads as the changes, why and every character, then Deny, Allow and Add a note", () => {
+  const c = build();
+  c.show(frame({ why: "To help with the screen" }));
+  expect(c.card()?.textContent).toBe(
+    [
+      "Attach screenshot (off → on)",
+      "Allow screen requests (off → on)",
+      "“To help with the screen”",
+      "Applies to every character",
+      "Deny",
+      "Allow",
+      "Add a note",
+    ].join(""),
+  );
+});
+
 it("turns the time left the danger color under 10 s", () => {
   const c = build();
   c.show(frame());
@@ -119,6 +135,19 @@ it("keeps the checks, the note and the field for the same request, and starts fr
 
   c.show(frame({ request_id: "r2" }));
   expect([c.boxes().map((b) => b.checked), c.field()]).toEqual([[false, false], null]);
+});
+
+it("tells the note field that Enter allows, only while a change is checked", () => {
+  const c = build();
+  c.show(frame());
+  c.openNote();
+  const described = () => {
+    const id = c.field()?.getAttribute("aria-describedby");
+    return id ? c.mount.querySelector(`[id="${id}"]`)?.textContent : null;
+  };
+  expect(described()).toBeNull();
+  c.click(c.boxes()[0]);
+  expect(described()).toBe("Enter allows the checked changes");
 });
 
 it("cuts a pasted note to 200 characters, counting each emoji as one", () => {

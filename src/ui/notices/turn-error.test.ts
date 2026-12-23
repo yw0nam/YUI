@@ -14,8 +14,8 @@ describe("turnErrorMessage", () => {
   beforeEach(() => setLocale("en"));
   afterEach(() => setLocale("en"));
 
-  it("maps http_4xx_drop to the auth message", () => {
-    expect(turnErrorMessage("http_4xx_drop")).toBe(t("input.error_auth"));
+  it("names a refused key without the step its button offers", () => {
+    expect(turnErrorMessage("http_4xx_drop")).toBe("Auth failed");
   });
 
   it("maps network_drop to the network message", () => {
@@ -38,9 +38,9 @@ describe("turnErrorMessage", () => {
     expect(turnErrorMessage("parse_error")).toBe(t("input.error_parse"));
   });
 
-  it("names a Skill command turn too large to send with its size in KB", () => {
+  it("names a Skill command turn too large to send without its size", () => {
     expect(turnErrorMessage("skill_too_large", { message: "", bytes: 300 * 1024 + 1 })).toBe(
-      "This skill is too large to send (301 KB).",
+      "This skill is too large to send.",
     );
   });
 
