@@ -4,7 +4,7 @@
 
 | Layer | Technology | Version |
 |---|---|---|
-| Shell / OS | Tauri v2 (Rust) | tauri 2.11.x |
+| Shell / OS | Tauri v2 (Rust) | tauri 2.13.x |
 | Build / dev server | Vite | 8.x (dev port `YUI_DEV_PORT`, default **1420**; auto-port launchers pick a free port per worktree) |
 | Language | TypeScript | 6.x (bundler mode, `noEmit`) |
 | Render | three.js | 0.180.x |
