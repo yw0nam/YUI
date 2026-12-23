@@ -42,7 +42,10 @@ export function wirePetSources(deps: {
     | "speakingReasonsSettings"
     | "excludedAppsSettings"
   >;
-  dispatcher: Pick<Dispatcher, "isPipelineBusy" | "subscribePipelineBusy" | "waiting" | "canStart">;
+  dispatcher: Pick<
+    Dispatcher,
+    "isPipelineBusy" | "subscribePipelineBusy" | "waiting" | "canStart" | "withdrawWaiting"
+  >;
   pacer: Pick<ProactivePacer, "isHolding" | "subscribe">;
   hold: Pick<EffectiveHold, "held" | "suspended" | "subscribe">;
   paceFactor: () => number;
@@ -70,6 +73,7 @@ export function wirePetSources(deps: {
   const { source: noticingSource } = wireNoticing({
     bus: deps.bus,
     canStart: deps.dispatcher.canStart,
+    withdrawWaiting: deps.dispatcher.withdrawWaiting,
     settings: {
       noticingSettings: settings.noticingSettings,
       decisionKeySettings: settings.decisionKeySettings,

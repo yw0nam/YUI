@@ -38,7 +38,7 @@ interface SignalsSourceDeps {
   listen?: OsEventListen;
   /** Called with every parsed group before routing, buffered or not. */
   onArrival?: (group: SignalGroup) => void;
-  /** Called when a newly deliverable Thread group arrives or updates from the inbox or offer(). */
+  /** Called when a newly deliverable Thread group arrives or updates and nothing beside it leaves alone. */
   onNews?: () => void;
   /** Whether noticing takes over Thread groups for the decision model. */
   takesOver?: () => boolean;
@@ -281,7 +281,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     const previous = batchBuffer.find((item) => sameGroup(item.group, group))?.group;
     appendCapped(batchBuffer, group);
     if (wasEmpty) armBatchTimer();
-    if (!isThreadGroup(group)) return;
+    if (!isThreadGroup(group) || mayLeaveAlone()) return;
     const entry = batchBuffer.find((item) => sameGroup(item.group, group));
     if (!entry || !batchMayLeave(entry)) return;
     if (previous === undefined) {

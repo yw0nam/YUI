@@ -44,7 +44,7 @@ export interface ActivityClient {
   similar(title: string): Promise<ActivityEntry[]>;
   /** Deletes every entry at or after `ms` (epoch milliseconds); rejects when not everything was deleted. */
   deleteSince(ms: number): Promise<void>;
-  /** Calls `listener` once after a successful delete; returns an unsubscribe. */
+  /** Calls `listener` after each delete, a partial one included; returns an unsubscribe. */
   onDeleted(listener: () => void): () => void;
 }
 

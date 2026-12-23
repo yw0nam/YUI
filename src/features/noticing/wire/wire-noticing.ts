@@ -118,7 +118,10 @@ export function wireNoticing(deps: WireNoticingDeps): { source: NoticingSource }
     source.settingsChanged();
   });
   const unsubscribeKeys = settings.decisionKeySettings.subscribe(checkConnection);
-  const unsubscribeDeleted = activity.onDeleted(() => source.activityDeleted());
+  const unsubscribeDeleted = activity.onDeleted(() => {
+    source.activityDeleted();
+    deps.withdrawWaiting((env) => env.source === "noticing");
+  });
   deps.register(() => {
     unsubscribeNoticing();
     unsubscribeExcluded();

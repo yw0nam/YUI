@@ -51,11 +51,12 @@ pub fn activity_delete_since(
     store: State<'_, Arc<ActivityStore>>,
     ms: i64,
 ) -> Result<(), String> {
-    store.delete_since(ms)?;
+    // A partial delete has already dropped the entries from memory, so the windows hear of it too.
+    let deleted = store.delete_since(ms);
     if let Err(error) = app.emit("activity-deleted", ()) {
         log::warn!("activity_delete_event_failed error={error}");
     }
-    Ok(())
+    deleted
 }
 
 #[command(async)]

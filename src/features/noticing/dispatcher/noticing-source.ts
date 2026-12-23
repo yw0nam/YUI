@@ -242,11 +242,12 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
     if (stopped || !active()) return;
     if (held && now() - held.pickedAt >= BREAK_DROP_MS) dropHeld("after 10 minutes");
     if (excludedFront()) return;
+    if (inFlight) return;
     if (held) {
       const outcome = releaseHeld();
       if (outcome === "pushed") return;
     }
-    if (inFlight || pendingMoment === null) return;
+    if (pendingMoment === null) return;
     if (!health.canAsk()) return;
     if (!canStartNow()) return;
     const moment = pendingMoment;
@@ -332,6 +333,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       }
       const earlier = earlierOf(similar);
       if (picked.row.timing === "break") {
+        if (held?.reason.id === picked.row.id) return;
         if (held) dropHeld("replaced");
         held = {
           reason: picked.row,
@@ -350,7 +352,6 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       }
     } finally {
       if (inFlight === run) inFlight = null;
-      if (!run.controller.signal.aborted && !stopped && active()) flush();
     }
   }
 
