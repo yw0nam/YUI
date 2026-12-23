@@ -28,6 +28,35 @@ describe("noticingSettings", () => {
     expect(noticingSettings.get().enabled).toBe(true);
   });
 
+  it("loads a stored object with the old conversation field as if it were absent, and writes none", () => {
+    const stored = {
+      enabled: true,
+      paused: true,
+      sendConversation: true,
+      provider: "alibaba",
+      address: { google: "", alibaba: "https://ws-example.ap-southeast-1.maas.aliyuncs.com" },
+      accepted: { google: false, alibaba: true },
+    };
+    localStorage.setItem("yui.noticing", JSON.stringify(stored));
+    const { noticingSettings } = createSettingsStores();
+
+    expect(noticingSettings.get()).toEqual({
+      enabled: true,
+      paused: true,
+      provider: "alibaba",
+      address: { google: "", alibaba: "https://ws-example.ap-southeast-1.maas.aliyuncs.com" },
+      accepted: { google: false, alibaba: true },
+    });
+    noticingSettings.setPaused(false);
+    expect(JSON.parse(localStorage.getItem("yui.noticing") ?? "null")).toEqual({
+      enabled: true,
+      paused: false,
+      provider: "alibaba",
+      address: { google: "", alibaba: "https://ws-example.ap-southeast-1.maas.aliyuncs.com" },
+      accepted: { google: false, alibaba: true },
+    });
+  });
+
   it("clears a provider's accepted key when its key or address changes, and keeps the other provider's", () => {
     const { noticingSettings, decisionKeySettings } = createSettingsStores();
 

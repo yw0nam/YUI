@@ -65,6 +65,19 @@ describe("What she notices — the statement", () => {
     expect(text()).toContain("doesn't use this for training");
     expect(text()).not.toContain("Google may use");
   });
+
+  it("offers no conversation switch and lists only windows, Threads and her card", async () => {
+    const { noticing } = await openPage();
+    const { el, text, list } = noticing();
+
+    expect(within(el).queryByRole("switch", { name: "Send recent conversation too" })).toBeNull();
+    expect(text()).not.toContain("What you two say is not sent.");
+    expect(list()).toEqual([
+      "the app names and titles of the window in front, recent ones and earlier ones like it",
+      "the titles of open Threads",
+      "her reasons, her card and the last lines she started",
+    ]);
+  });
 });
 
 describe("What she notices — the key", () => {
