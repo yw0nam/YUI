@@ -91,6 +91,23 @@ describe("Why she speaks up", () => {
     });
   });
 
+  it("turns a reason that was on back on once it is filled in again, but not one switched off", async () => {
+    const { reasons, stores } = await openPage({ stores: running });
+    const { click, type, toggle } = reasons();
+
+    await click("button", "Stuck");
+    type("When it applies", "");
+    expect(toggle("Stuck")).toEqual({ on: false, disabled: true });
+    type("When it applies", "The same error comes back.");
+    expect(toggle("Stuck")).toEqual({ on: true, disabled: false });
+    expect(stores.speakingReasonsSettings.get().entries[1]?.enabled).toBe(true);
+
+    await click("switch", "Stuck");
+    type("When it applies", "");
+    type("When it applies", "The same error comes back.");
+    expect(toggle("Stuck")).toEqual({ on: false, disabled: false });
+  });
+
   it("deletes a reason after a confirm that starts on Cancel, and moves on to the next row", async () => {
     const { reasons, stores } = await openPage({ stores: running });
     const { click, button, text } = reasons();
