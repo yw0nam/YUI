@@ -43,4 +43,84 @@ describe("context history", () => {
     store.reloadFromStorage();
     expect(store.get()[0]?.ts).toBe(2);
   });
+
+
+  it("drops frontmost titles and noticed windows when it loads stored entries", () => {
+    let value: ContextHistoryEntry[] | null = [
+      {
+        ts: 1,
+        event_name: "proactive.noticed",
+        trigger_kind: "noticed",
+        client_context: {
+          env: {
+            timestamp: "2026-12-23T10:00:00+09:00",
+            timezone: "Asia/Seoul",
+            frontmost: { app: "Safari", window_title: "Error 500", since: 10 },
+          },
+          trigger: {
+            kind: "noticed",
+            noticed: {
+              reason: "stuck",
+              label: "Stuck",
+              applies: "The same error comes back.",
+              moment: "settle",
+              window: { app: "Safari", title: "Error 500" },
+              earlier: { app: "Safari", title: "Error 500", day: "2026-12-20" },
+            },
+            waited: [
+              {
+                kind: "noticed",
+                at: 9,
+                noticed: {
+                  reason: "stuck",
+                  label: "Stuck",
+                  applies: "The same error comes back.",
+                  moment: "news",
+                  window: { app: "Safari", title: "Error 500" },
+                },
+              },
+            ],
+          },
+        },
+      },
+    ];
+    const storage: ContextHistoryStorage = { load: () => value, save: vi.fn() };
+    const store = createContextHistory({ storage });
+
+    expect(store.get()).toEqual([
+      {
+        ts: 1,
+        event_name: "proactive.noticed",
+        trigger_kind: "noticed",
+        client_context: {
+          env: {
+            timestamp: "2026-12-23T10:00:00+09:00",
+            timezone: "Asia/Seoul",
+            frontmost: { app: "Safari", since: 10 },
+          },
+          trigger: {
+            kind: "noticed",
+            noticed: {
+              reason: "stuck",
+              label: "Stuck",
+              applies: "The same error comes back.",
+              moment: "settle",
+            },
+            waited: [
+              {
+                kind: "noticed",
+                at: 9,
+                noticed: {
+                  reason: "stuck",
+                  label: "Stuck",
+                  applies: "The same error comes back.",
+                  moment: "news",
+                },
+              },
+            ],
+          },
+        },
+      },
+    ]);
+  });
 });
