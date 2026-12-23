@@ -97,7 +97,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       appearance/                    # The window theme
       backend/                       # What the backend connection uses
       cues/                          # Proactive and schedule cue lists
-      noticing/                      # Noticing under yui.noticing: the switch, the per-provider decision keys, and each character's speaking reasons and quiet switch
+      noticing/                      # Noticing under yui.noticing: the switch, the per-provider decision keys, the decision model's last answer, and each character's speaking reasons and quiet switch
       active-hours/                  # Each character's active-hours spans and the card's spans they fall back to
       rest/                          # The Rest record under yui.dnd: a choice and its end, the choices offered at a time, and the state every surface reads
       capture/                       # Screen watching and screenshots
@@ -129,6 +129,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           overheard/                   # What this window has heard of the other open presets
         record/                        # The turn-record JSONL log
       http/                            # The shared HTTP helpers: the environment's fetch, the no-redirect request init, the request deadline, the model list read, and the server check
+      activity/                        # The activity record's commands for the webview: its status, and deleting from a time on
       decision/                        # The decision model client: one choice question to Google or Alibaba Cloud, its typed failure, and the Alibaba address rule
       threads/                         # The Thread store's client
       presence/                        # The user's presence for main's pet window
