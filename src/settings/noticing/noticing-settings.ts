@@ -82,73 +82,57 @@ export function createNoticingSettings(opts: {
     clone: (v) => structuredClone(v),
   });
 
-  const keyOf = (provider: DecisionProvider): string => opts.keys[provider].get().apiKey;
-  const seen: Record<DecisionProvider, string> = {
-    google: keyOf("google"),
-    alibaba: keyOf("alibaba"),
-  };
-  const unsubscribe = opts.keys.subscribe(() => {
-    const current = core.current();
-    let accepted: Record<DecisionProvider, boolean> | null = null;
-    for (const provider of DECISION_PROVIDERS) {
-      const next = keyOf(provider);
-      if (next === seen[provider]) continue;
-      seen[provider] = next;
-      if (current.accepted[provider]) {
-        accepted ??= { ...current.accepted };
-        accepted[provider] = false;
-      }
-    }
-    if (accepted) core.commit({ ...current, accepted });
-  });
-
-  const commit = (patch: Partial<NoticingSettings>): void => {
-    core.commit({ ...core.current(), ...patch });
-  };
-
   return {
     get: core.get,
     setEnabled(enabled: boolean): void {
       if (typeof enabled !== "boolean") return;
-      const current = core.current();
-      if (enabled && !current.accepted[current.provider]) return;
-      core.commit({ ...current, enabled });
+      core.update((current) => {
+        if (enabled && !current.accepted[current.provider]) return current;
+        return { ...current, enabled };
+      });
     },
     setPaused(paused: boolean): void {
       if (typeof paused !== "boolean") return;
-      commit({ paused });
+      core.update((current) => ({ ...current, paused }));
     },
     setSendConversation(sendConversation: boolean): void {
       if (typeof sendConversation !== "boolean") return;
-      commit({ sendConversation });
+      core.update((current) => ({ ...current, sendConversation }));
     },
     setProvider(provider: DecisionProvider): void {
       if (!isProvider(provider)) return;
-      commit({ provider });
+      core.update((current) => ({ ...current, provider }));
+    },
+    setKey(provider: DecisionProvider, key: string): void {
+      if (!isProvider(provider) || typeof key !== "string") return;
+      opts.keys[provider].setApiKey(key);
+      core.update((current) => ({
+        ...current,
+        accepted: { ...current.accepted, [provider]: false },
+      }));
     },
     setAddress(provider: DecisionProvider, address: string): void {
       if (!isProvider(provider) || typeof address !== "string") return;
       const value = address.trim();
-      const current = core.current();
-      if (current.address[provider] === value) return;
-      core.commit({
-        ...current,
-        address: { ...current.address, [provider]: value },
-        accepted: { ...current.accepted, [provider]: false },
+      core.update((current) => {
+        if (current.address[provider] === value) return current;
+        return {
+          ...current,
+          address: { ...current.address, [provider]: value },
+          accepted: { ...current.accepted, [provider]: false },
+        };
       });
     },
     setAccepted(provider: DecisionProvider, accepted: boolean): void {
       if (!isProvider(provider) || typeof accepted !== "boolean") return;
-      const current = core.current();
-      if (current.accepted[provider] === accepted) return;
-      core.commit({ ...current, accepted: { ...current.accepted, [provider]: accepted } });
+      core.update((current) => {
+        if (current.accepted[provider] === accepted) return current;
+        return { ...current, accepted: { ...current.accepted, [provider]: accepted } };
+      });
     },
     reloadFromStorage: core.reloadFromStorage,
     subscribe: core.subscribe,
-    dispose(): void {
-      unsubscribe();
-      core.dispose();
-    },
+    dispose: core.dispose,
   };
 }
 

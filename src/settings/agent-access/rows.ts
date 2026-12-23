@@ -34,7 +34,6 @@ import { createDecisionKeySettings } from "../noticing/decision-key-settings";
 import { createNoticingSettings } from "../noticing/noticing-settings";
 import {
   createSpeakingReasonsSettings,
-  isValidSpeakingReasonList,
   type SpeakingReason,
 } from "../noticing/speaking-reasons-settings";
 import { createFlagSettings, type PersistedStorage } from "../persisted-store";
@@ -240,7 +239,7 @@ export const ROWS: readonly SettingRow[] = [
     access: "direct",
     labelKey: "speaking_reasons.label",
     type: '{ id: string; label: string; applies: string; skips: string; timing: "now" | "break"; readiness: "low" | "normal" | "high"; enabled: boolean; by?: "agent"; until?: string; once?: true }[]',
-    valid: (_stores, value) => isValidSpeakingReasonList(value),
+    valid: (stores, value) => stores.speakingReasonsSettings.acceptsReasons(value),
     write: (stores, value) =>
       stores.speakingReasonsSettings.replaceReasons(value as SpeakingReason[]),
     factory: (storage) => createSpeakingReasonsSettings({ storage }),

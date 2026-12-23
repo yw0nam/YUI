@@ -1631,7 +1631,7 @@ const en: Record<string, string> = {
   "things.pointer_later": "Later",
 
   // noticing and speaking reasons rows
-  "speaking_reasons.label": "Why Yui speaks up",
+  "speaking_reasons.label": "Reasons to speak up",
   "speaks_when_quiet.label": "Quiet for a while",
   "noticing.label": "Remember open apps and windows",
   "noticing.paused_label": "Pause remembering",

@@ -91,7 +91,7 @@ export const SPEAKING_REASON_SEEDS: Record<CueLocale, SpeakingReason[]> = {
     {
       id: "chat",
       label: "말 걸 거리",
-      applies: "같은 게임을 또 켰거나, 유이가 좋아하는 것이 화면에 있을 때",
+      applies: "같은 게임을 또 켰거나, 좋아하는 것이 화면에 있을 때",
       skips: "일하고 있을 때",
       timing: "break",
       readiness: "low",
@@ -121,7 +121,7 @@ export const SPEAKING_REASON_SEEDS: Record<CueLocale, SpeakingReason[]> = {
       id: "missed",
       label: "見落としているとき",
       applies: "今見ている作業につながる未読のメッセージがあるとき",
-      skips: "集中が動いているとき",
+      skips: "集中しているとき",
       timing: "now",
       readiness: "normal",
       enabled: true,
@@ -138,8 +138,8 @@ export const SPEAKING_REASON_SEEDS: Record<CueLocale, SpeakingReason[]> = {
     {
       id: "chat",
       label: "話したいことがあるとき",
-      applies: "同じゲームをもう一度開いたとき、YUIの好きなものが画面にあるとき",
-      skips: "作業中",
+      applies: "同じゲームをもう一度開いたとき、好きなものが画面にあるとき",
+      skips: "作業しているとき",
       timing: "break",
       readiness: "low",
       enabled: true,

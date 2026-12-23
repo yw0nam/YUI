@@ -12,6 +12,18 @@ const WHY_MAX = 200;
 function value(row: SettingRow | undefined, v: unknown): string {
   if (typeof v === "boolean") return t(v ? "settings_request.on" : "settings_request.off");
   if (v === null) return t(row?.nullKey ?? "settings_request.none");
+  if (Array.isArray(v)) {
+    if (v.length === 0) return t("settings_request.none");
+    const items = v.map((item) =>
+      row?.path === "character.speaking_reasons" &&
+      typeof item === "object" &&
+      item !== null &&
+      "label" in item
+        ? oneLine(String((item as { label: unknown }).label))
+        : oneLine(String(item)),
+    );
+    return items.join(", ");
+  }
   if (row?.valueLabels && Object.hasOwn(row.valueLabels, String(v))) {
     return t(row.valueLabels[String(v)]!);
   }

@@ -45,9 +45,13 @@ export type SpeakingReasonsStorage = PersistedStorage<SpeakingReasonsSettings>;
 
 export const MAX_SPEAKING_REASONS = 30;
 
+const MAX_ID = 64;
+const MAX_LABEL = 80;
+const MAX_TEXT = 500;
 const TIMINGS: readonly SpeakingTiming[] = ["now", "break"];
 const READINESSES: readonly SpeakingReadiness[] = ["low", "normal", "high"];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const NONE_ID = "z_none";
 
 function isValidDate(value: unknown): value is string {
   if (typeof value !== "string" || !DATE_RE.test(value)) return false;
@@ -58,22 +62,29 @@ function isValidDate(value: unknown): value is string {
 export function isValidSpeakingReason(v: unknown): v is SpeakingReason {
   if (!isPlainObject(v)) return false;
   const r = v as Record<string, unknown>;
+  const enabled = r.enabled;
   return (
     typeof r.id === "string" &&
     r.id.length > 0 &&
+    r.id.length <= MAX_ID &&
+    r.id !== NONE_ID &&
     typeof r.label === "string" &&
+    r.label.length <= MAX_LABEL &&
     typeof r.applies === "string" &&
+    r.applies.length <= MAX_TEXT &&
     typeof r.skips === "string" &&
+    r.skips.length <= MAX_TEXT &&
     TIMINGS.includes(r.timing as SpeakingTiming) &&
     READINESSES.includes(r.readiness as SpeakingReadiness) &&
-    typeof r.enabled === "boolean" &&
+    typeof enabled === "boolean" &&
+    (!enabled || (r.label.trim() !== "" && r.applies.trim() !== "")) &&
     (r.by === undefined || r.by === "agent") &&
     (r.until === undefined || isValidDate(r.until)) &&
     (r.once === undefined || r.once === true)
   );
 }
 
-export function isValidSpeakingReasonList(v: unknown): v is SpeakingReason[] {
+function isValidListShape(v: unknown): v is SpeakingReason[] {
   if (!Array.isArray(v) || v.length > MAX_SPEAKING_REASONS) return false;
   const ids = new Set<string>();
   for (const reason of v) {
@@ -81,6 +92,14 @@ export function isValidSpeakingReasonList(v: unknown): v is SpeakingReason[] {
     ids.add(reason.id);
   }
   return true;
+}
+
+export function isValidSpeakingReasonList(
+  v: unknown,
+  today = localDate(Date.now()),
+): v is SpeakingReason[] {
+  if (!isValidListShape(v)) return false;
+  return v.every((reason) => reason.until === undefined || reason.until >= today);
 }
 
 function normalizeReason(r: SpeakingReason): SpeakingReason {
@@ -139,176 +158,179 @@ export function createSpeakingReasonsSettings(opts?: {
     parse: (v) => {
       if (!isPlainObject(v)) return null;
       const s = v as Record<string, unknown>;
-      if (typeof s.quiet !== "boolean" || !isValidSpeakingReasonList(s.entries)) return null;
+      if (typeof s.quiet !== "boolean" || !isValidListShape(s.entries)) return null;
       return { quiet: s.quiet, entries: live(s.entries.map(normalizeReason)) };
     },
     equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
     clone: (v) => structuredClone(v),
   });
 
-  const prune = (): void => {
-    const current = core.current();
-    const entries = live(current.entries);
-    if (entries.length !== current.entries.length) core.commit({ ...current, entries });
-  };
-
-  const commitEntries = (entries: SpeakingReason[]): void => {
-    core.commit({ ...core.current(), entries });
-  };
-
   return {
     get(): SpeakingReasonsSettings {
-      prune();
-      return core.get();
+      const current = core.get();
+      return { ...current, entries: live(current.entries) };
     },
     /** The live state without a copy; a render reads one field from it. */
     current(): Readonly<SpeakingReasonsSettings> {
-      prune();
-      return core.current();
+      const current = core.current();
+      const entries = live(current.entries);
+      return entries.length === current.entries.length ? current : { ...current, entries };
+    },
+
+    /** True for an agent list that holds only valid rows and none past its `until` date. */
+    acceptsReasons(value: unknown): boolean {
+      return isValidSpeakingReasonList(value, localDate(now()));
     },
 
     /** Gives each row whose text still equals a seed row of any locale the text of `next`'s row of that id. */
     syncLocale(next: CueLocale): void {
-      prune();
-      const current = core.current();
-      const textKey = (r: SpeakingReason): string =>
-        JSON.stringify([r.id, r.label, r.applies, r.skips]);
-      const nextById = new Map(SPEAKING_REASON_SEEDS[next].map((r) => [r.id, r]));
-      const seedText = new Set(
-        (Object.keys(SPEAKING_REASON_SEEDS) as CueLocale[]).flatMap((locale) =>
-          SPEAKING_REASON_SEEDS[locale].map(textKey),
-        ),
-      );
-      const entries = current.entries.map((r) => {
-        const nextReason = nextById.get(r.id);
-        return nextReason && seedText.has(textKey(r))
-          ? { ...r, label: nextReason.label, applies: nextReason.applies, skips: nextReason.skips }
-          : r;
+      core.update((current) => {
+        const textKey = (r: SpeakingReason): string =>
+          JSON.stringify([r.id, r.label, r.applies, r.skips]);
+        const nextById = new Map(SPEAKING_REASON_SEEDS[next].map((r) => [r.id, r]));
+        const seedText = new Set(
+          (Object.keys(SPEAKING_REASON_SEEDS) as CueLocale[]).flatMap((locale) =>
+            SPEAKING_REASON_SEEDS[locale].map(textKey),
+          ),
+        );
+        const entries = current.entries.map((r) => {
+          const nextReason = nextById.get(r.id);
+          return nextReason && seedText.has(textKey(r))
+            ? {
+                ...r,
+                label: nextReason.label,
+                applies: nextReason.applies,
+                skips: nextReason.skips,
+              }
+            : r;
+        });
+        return { ...current, entries };
       });
-      core.commit({ ...current, entries });
     },
 
     setQuiet(quiet: boolean): void {
       if (typeof quiet !== "boolean") return;
-      core.commit({ ...core.current(), quiet });
+      core.update((current) => ({ ...current, quiet }));
     },
 
     addReason(): SpeakingReason | null {
-      prune();
-      const current = core.current();
-      if (current.entries.length >= MAX_SPEAKING_REASONS) return null;
-      const reason: SpeakingReason = {
-        id: crypto.randomUUID(),
-        label: "",
-        applies: "",
-        skips: "",
-        timing: "break",
-        readiness: "normal",
-        enabled: false,
-      };
-      commitEntries([...current.entries, reason]);
-      return { ...reason };
+      const box: { reason: SpeakingReason | null } = { reason: null };
+      core.update((current) => {
+        const entries = live(current.entries);
+        if (entries.length >= MAX_SPEAKING_REASONS) return { ...current, entries };
+        const reason: SpeakingReason = {
+          id: crypto.randomUUID(),
+          label: "",
+          applies: "",
+          skips: "",
+          timing: "break",
+          readiness: "normal",
+          enabled: false,
+        };
+        box.reason = reason;
+        return { ...current, entries: [...entries, reason] };
+      });
+      return box.reason ? { ...box.reason } : null;
     },
 
     updateReason(id: string, patch: SpeakingReasonPatch): void {
-      prune();
-      const current = core.current();
-      const index = current.entries.findIndex((r) => r.id === id);
-      if (index < 0) return;
-      const next: SpeakingReason = { ...current.entries[index]! };
-      let changed = false;
+      core.update((current) => {
+        const index = current.entries.findIndex((r) => r.id === id);
+        if (index < 0) return current;
+        const next: SpeakingReason = { ...current.entries[index]! };
+        let changed = false;
 
-      for (const field of ["label", "applies", "skips"] as const) {
-        const value = patch[field];
-        if (typeof value === "string" && value !== next[field]) {
-          next[field] = value;
-          changed = true;
-        }
-      }
-      if (
-        patch.timing !== undefined &&
-        TIMINGS.includes(patch.timing) &&
-        patch.timing !== next.timing
-      ) {
-        next.timing = patch.timing;
-        changed = true;
-      }
-      if (
-        patch.readiness !== undefined &&
-        READINESSES.includes(patch.readiness) &&
-        patch.readiness !== next.readiness
-      ) {
-        next.readiness = patch.readiness;
-        changed = true;
-      }
-      if (
-        patch.enabled !== undefined &&
-        typeof patch.enabled === "boolean" &&
-        patch.enabled !== next.enabled
-      ) {
-        next.enabled = patch.enabled;
-        changed = true;
-      }
-      if (patch.until !== undefined) {
-        if (patch.until === null) {
-          if (next.until !== undefined) {
-            delete next.until;
+        for (const field of ["label", "applies", "skips"] as const) {
+          const value = patch[field];
+          if (typeof value === "string" && value !== next[field]) {
+            next[field] = value;
             changed = true;
           }
-        } else if (isValidDate(patch.until) && patch.until !== next.until) {
-          next.until = patch.until;
+        }
+        if (
+          patch.timing !== undefined &&
+          TIMINGS.includes(patch.timing) &&
+          patch.timing !== next.timing
+        ) {
+          next.timing = patch.timing;
           changed = true;
         }
-      }
-      if (patch.once !== undefined) {
-        if (patch.once === null) {
-          if (next.once !== undefined) {
-            delete next.once;
+        if (
+          patch.readiness !== undefined &&
+          READINESSES.includes(patch.readiness) &&
+          patch.readiness !== next.readiness
+        ) {
+          next.readiness = patch.readiness;
+          changed = true;
+        }
+        if (
+          patch.enabled !== undefined &&
+          typeof patch.enabled === "boolean" &&
+          patch.enabled !== next.enabled
+        ) {
+          next.enabled = patch.enabled;
+          changed = true;
+        }
+        if (patch.until !== undefined) {
+          if (patch.until === null) {
+            if (next.until !== undefined) {
+              delete next.until;
+              changed = true;
+            }
+          } else if (isValidDate(patch.until) && patch.until !== next.until) {
+            next.until = patch.until;
             changed = true;
           }
-        } else if (patch.once === true && next.once !== true) {
-          next.once = true;
-          changed = true;
         }
-      }
-      if (!changed) return;
-      const normalized = normalizeReason(next);
-      commitEntries(current.entries.map((r) => (r.id === id ? normalized : r)));
+        if (patch.once !== undefined) {
+          if (patch.once === null) {
+            if (next.once !== undefined) {
+              delete next.once;
+              changed = true;
+            }
+          } else if (patch.once === true && next.once !== true) {
+            next.once = true;
+            changed = true;
+          }
+        }
+        if (!changed) return current;
+        const normalized = normalizeReason(next);
+        return {
+          ...current,
+          entries: current.entries.map((r) => (r.id === id ? normalized : r)),
+        };
+      });
     },
 
     removeReason(id: string): void {
-      prune();
-      const current = core.current();
-      const entries = current.entries.filter((r) => r.id !== id);
-      if (entries.length !== current.entries.length) commitEntries(entries);
+      core.update((current) => {
+        const entries = current.entries.filter((r) => r.id !== id);
+        return entries.length === current.entries.length ? current : { ...current, entries };
+      });
     },
 
     /** Removes a one-use row whose turn spoke; other rows stay. */
     spend(id: string): void {
-      prune();
-      const current = core.current();
-      const row = current.entries.find((r) => r.id === id);
-      if (row?.once !== true) return;
-      commitEntries(current.entries.filter((r) => r.id !== id));
+      core.update((current) => {
+        const row = current.entries.find((r) => r.id === id);
+        if (row?.once !== true) return current;
+        return { ...current, entries: current.entries.filter((r) => r.id !== id) };
+      });
     },
 
     replaceReasons(reasons: readonly SpeakingReason[]): void {
-      if (!isValidSpeakingReasonList(reasons)) return;
-      prune();
-      const current = core.current();
-      const existing = new Map(current.entries.map((r) => [r.id, r]));
-      const entries = live(
-        reasons.map((input) => {
+      if (!isValidSpeakingReasonList(reasons, localDate(now()))) return;
+      core.update((current) => {
+        const existing = new Map(current.entries.map((r) => [r.id, r]));
+        const entries = reasons.map((input) => {
           const row = normalizeReason(input);
           const previous = existing.get(row.id);
           if (!previous) return normalizeReason({ ...row, by: "agent" });
-          if (sameReason(previous, row)) {
-            return previous.by ? normalizeReason({ ...row, by: previous.by }) : row;
-          }
+          if (sameReason(previous, row)) return normalizeReason({ ...row, by: previous.by });
           return normalizeReason({ ...row, by: "agent" });
-        }),
-      );
-      core.commit({ ...current, entries });
+        });
+        return { ...current, entries };
+      });
     },
 
     reloadFromStorage: core.reloadFromStorage,

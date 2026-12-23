@@ -434,13 +434,15 @@ Writing `off` ends the running Rest or Focus, and writing a choice starts it fro
 
 `character.speaking_reasons` is a direct row per character holding the whole list, at most 30 rows: `{ id, label, applies, skips, timing: "now" | "break", readiness: "low" | "normal" | "high", enabled, by?: "agent", until?: "YYYY-MM-DD", once?: true }`.
 
-Rows the agent adds or changes get `by: "agent"`; an existing row keeps its `by`; a row the list leaves out is removed. A row past its `until` date or spent by its one use is removed.
+`id` holds 1 to 64 characters and is never `z_none`; `label` holds up to 80, and `applies` and `skips` up to 500. An enabled row needs a non-blank `label` and `applies`, and a list holding a row whose `until` date is past is refused.
+
+Rows the agent adds or changes get `by: "agent"`; an unchanged row keeps the store's `by`; a row the list leaves out is removed. A stored row whose `until` date passes, or one spent by its one use, is removed.
 
 `character.speaks_when_quiet` is a direct boolean per character, off at first.
 
 `privacy.noticing.enabled`, `privacy.noticing.paused` and `privacy.noticing.send_conversation` are allow rows. `enabled` answers `error: invalid privacy.noticing.enabled` until the chosen provider's key is accepted.
 
-Changing that provider's key or address clears its acceptance. `privacy.excluded_apps` is an allow row holding the device-wide list of app names; names are trimmed and duplicates dropped.
+Changing that provider's key or address clears its acceptance. `privacy.excluded_apps` is an allow row holding the device-wide list of app names; a list with an untrimmed, blank or repeated name, or more than 64 names, is refused.
 
 The decision model's provider, address, keys and acceptance have no row. A patch naming one answers `error: unknown <path>`, and the document holds none of them.
 
