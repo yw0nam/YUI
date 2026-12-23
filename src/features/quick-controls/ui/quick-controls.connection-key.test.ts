@@ -50,9 +50,9 @@ describe("createQuickControls — the chat key", () => {
     ["no server", { url: "" }],
   ] as const)("with %s, the request opens Set it by hand and focuses its chat key", async (_, opts) => {
     const { qc, hand } = build(opts);
-    qc.open({ page: "persona" });
+    qc.open({ page: "character" });
 
-    qc.open({ page: "conn", focus: "chat_key" });
+    qc.open({ page: "connection", focus: "chat_key" });
     await settle();
 
     expect(hand().open).toBe(true);
@@ -73,7 +73,7 @@ describe("createQuickControls — the chat key", () => {
     const args = defaultQcArgs(mount);
     args.endpointsSettings.set({ chat_api: api, chat_base_url: "http://localhost:8643/v1" });
     const qc = createQuickControls({ ...args, getFetch: async () => async () => models() });
-    qc.open({ page: "conn" });
+    qc.open({ page: "connection" });
 
     const row = qc.el.querySelector<HTMLElement>('[data-key-prefix="chatkey"]')!;
     expect(row.querySelector(".yui-row__sub")?.textContent).toBe(line);

@@ -248,7 +248,7 @@ describe("createListeningPage — STT key row", () => {
     const sttKeySettings = createSttKeySettings({ storage: inMemoryApiKeyStorage() });
     const qc = createQuickControls({ ...defaultQcArgs(mount), sttKeySettings });
     const keyInput = qc.el.querySelector<HTMLInputElement>(
-      "#yui-panel-listening .yui-chatkey__input",
+      "#yui-panel-voice .yui-input-row[data-key-prefix='sttkey'] .yui-chatkey__input",
     )!;
 
     fireEvent.input(keyInput, { target: { value: "sk-dispose" } });
@@ -357,8 +357,8 @@ describe("createListeningPage — STT server", () => {
     const mount = document.body.appendChild(document.createElement("div"));
     const args = defaultQcArgs(mount);
     const qc = createQuickControls(args);
-    qc.open({ page: "listening" });
-    const model = qc.el.querySelector<HTMLInputElement>("#yui-panel-listening #yui-ep-stt_model");
+    qc.open({ page: "voice" });
+    const model = qc.el.querySelector<HTMLInputElement>("#yui-panel-voice #yui-ep-stt_model");
     expect(model).not.toBeNull();
 
     fireEvent.input(model!, { target: { value: "whisper-large-v3-turbo" } });
@@ -387,8 +387,9 @@ describe("createQuickControls — pronunciation list placement", () => {
 
   it("renders as the last section of the Listening page", () => {
     const qc = createQuickControls(defaultQcArgs(mount));
-    const input = qc.el.querySelector("#yui-panel-listening")!;
-    expect(input.querySelector(".yui-reading")).toBe(input.querySelector(".yui-sec:last-child"));
+    const reading = qc.el.querySelector("#yui-panel-voice .yui-reading")!;
+    const listening = reading.closest(".yui-tab-stack")!;
+    expect(reading).toBe(listening.querySelector(".yui-sec:last-child"));
     act(() => qc.dispose());
   });
 });

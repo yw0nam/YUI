@@ -91,7 +91,7 @@ it("opens Permissions settings from the action of the status label's capture det
 
   await vi.waitFor(() =>
     expect(h.created.filter((w) => w.label === "settings")).toEqual([
-      { label: "settings", url: "settings.html?page=perms" },
+      { label: "settings", url: "settings.html?page=connection&focus=permissions" },
     ]),
   );
 });
@@ -109,7 +109,7 @@ it("opens Proactive settings from the action of the status label's screen-watch 
 
   await vi.waitFor(() =>
     expect(h.created.filter((w) => w.label === "settings")).toEqual([
-      { label: "settings", url: "settings.html?page=react" },
+      { label: "settings", url: "settings.html?page=talk" },
     ]),
   );
 });

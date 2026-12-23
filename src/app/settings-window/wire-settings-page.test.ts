@@ -35,9 +35,9 @@ it("selects the requested page for the character the window edits", () => {
   const { select, retarget, wired, remote } = setup({ boundId: "a", editing: "a" });
   wired.attach(select);
 
-  remote({ preset: "a", page: "hist" });
+  remote({ preset: "a", page: "general" });
 
-  expect(select).toHaveBeenCalledExactlyOnceWith({ page: "hist" });
+  expect(select).toHaveBeenCalledExactlyOnceWith({ page: "general" });
   expect(retarget).not.toHaveBeenCalled();
 });
 
@@ -45,28 +45,28 @@ it("selects the requested page with the key focus for the character the window e
   const { select, wired, remote } = setup({ boundId: "a", editing: "a" });
   wired.attach(select);
 
-  remote({ preset: "a", page: "conn", focus: "chat_key" });
+  remote({ preset: "a", page: "connection", focus: "chat_key" });
 
-  expect(select).toHaveBeenCalledExactlyOnceWith({ page: "conn", focus: "chat_key" });
+  expect(select).toHaveBeenCalledExactlyOnceWith({ page: "connection", focus: "chat_key" });
 });
 
 it("switches back to the opener's character, carrying the page and the key focus", () => {
   const { select, retarget, wired, remote } = setup({ boundId: "a", editing: "b" });
   wired.attach(select);
 
-  remote({ preset: "a", page: "conn", focus: "chat_key" });
+  remote({ preset: "a", page: "connection", focus: "chat_key" });
 
-  expect(retarget).toHaveBeenCalledExactlyOnceWith("a", { page: "conn", focus: "chat_key" });
+  expect(retarget).toHaveBeenCalledExactlyOnceWith("a", { page: "connection", focus: "chat_key" });
   expect(select).not.toHaveBeenCalled();
 });
 
 it("keeps the key focus asked for before the panel exists and selects it on attach", () => {
   const { select, wired, remote } = setup({ boundId: "a", editing: "a" });
 
-  remote({ preset: "a", page: "conn", focus: "chat_key" });
+  remote({ preset: "a", page: "connection", focus: "chat_key" });
   wired.attach(select);
 
-  expect(select).toHaveBeenCalledExactlyOnceWith({ page: "conn", focus: "chat_key" });
+  expect(select).toHaveBeenCalledExactlyOnceWith({ page: "connection", focus: "chat_key" });
 });
 
 it("does nothing for a request without a page when it already edits that character", () => {
@@ -83,9 +83,9 @@ it("switches back to the opener's character, carrying the page", () => {
   const { select, retarget, wired, remote } = setup({ boundId: "a", editing: "b" });
   wired.attach(select);
 
-  remote({ preset: "a", page: "conn" });
+  remote({ preset: "a", page: "connection" });
 
-  expect(retarget).toHaveBeenCalledExactlyOnceWith("a", { page: "conn" });
+  expect(retarget).toHaveBeenCalledExactlyOnceWith("a", { page: "connection" });
   expect(select).not.toHaveBeenCalled();
 });
 
@@ -107,8 +107,8 @@ it("ignores a request for another window's character", () => {
   const { select, retarget, wired, remote } = setup({ boundId: "a", editing: "a" });
   wired.attach(select);
 
-  remote({ preset: "b", page: "conn" });
-  remote({ preset: null, page: "conn" });
+  remote({ preset: "b", page: "connection" });
+  remote({ preset: null, page: "connection" });
 
   expect(select).not.toHaveBeenCalled();
   expect(retarget).not.toHaveBeenCalled();
@@ -118,11 +118,11 @@ it("keeps the latest page asked for before the panel exists and selects it on at
   const { select, wired, remote } = setup({ boundId: "a", editing: "a" });
 
   remote({ preset: "a", page: "voice" });
-  remote({ preset: "a", page: "hist" });
+  remote({ preset: "a", page: "general" });
   expect(select).not.toHaveBeenCalled();
   wired.attach(select);
 
-  expect(select).toHaveBeenCalledExactlyOnceWith({ page: "hist" });
+  expect(select).toHaveBeenCalledExactlyOnceWith({ page: "general" });
 });
 
 it("stops listening on dispose", () => {
@@ -134,17 +134,17 @@ it("stops listening on dispose", () => {
 });
 
 it("takes the page of the URL and leaves the rest of the query", () => {
-  history.replaceState(null, "", "/settings.html?preset=a&page=conn&edit=b");
+  history.replaceState(null, "", "/settings.html?preset=a&page=connection&edit=b");
 
-  expect(takeRequestedPage()).toEqual({ page: "conn" });
+  expect(takeRequestedPage()).toEqual({ page: "connection" });
   expect(location.search).toBe("?preset=a&edit=b");
   expect(takeRequestedPage()).toBeNull();
 });
 
 it("takes the page and the key focus of the URL and leaves the rest of the query", () => {
-  history.replaceState(null, "", "/settings.html?preset=a&page=conn&focus=chat_key");
+  history.replaceState(null, "", "/settings.html?preset=a&page=connection&focus=chat_key");
 
-  expect(takeRequestedPage()).toEqual({ page: "conn", focus: "chat_key" });
+  expect(takeRequestedPage()).toEqual({ page: "connection", focus: "chat_key" });
   expect(location.search).toBe("?preset=a");
 });
 

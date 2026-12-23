@@ -215,7 +215,7 @@ describe("wireThingsToDo", () => {
     const yui = setup();
     yui.yui.run({ kind: "connect" });
 
-    expect(yui.opened).toEqual(["conn"]);
+    expect(yui.opened).toEqual(["connection"]);
     expect([yui.submitted, yui.started, yui.logs]).toEqual([[], [], []]);
   });
 });

@@ -151,6 +151,7 @@ describe("createQuickControls — active hours", () => {
 
   it("writes the whole list on a pace edit, shows Reset to default, and reset returns the store to null", async () => {
     build();
+    act(() => qc.open({ page: "character" }));
     expect(rows()).toHaveLength(3);
     await pickOption(paceOf(rows()[1]!), "Off");
     expect(store.get().spans).toEqual([
@@ -167,12 +168,13 @@ describe("createQuickControls — active hours", () => {
 
   it("links to Proactive › How often she speaks up, which selects the Proactive page", () => {
     build();
+    act(() => qc.open({ page: "character" }));
     const link = within(qc.el).getByRole("button", { name: "Proactive › How often she speaks up" });
     expect(link?.parentElement?.textContent).toBe(
       "For every character: Proactive › How often she speaks up",
     );
     fireEvent.click(link!);
-    expect(qc.selectedTab()).toBe("react");
+    expect(qc.selectedTab()).toBe("talk");
   });
 
   it("renders nothing without the active hours store", () => {

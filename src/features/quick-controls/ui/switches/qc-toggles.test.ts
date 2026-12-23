@@ -312,7 +312,7 @@ describe("createQuickControls — toggles", () => {
     qc.dispose();
   });
 
-  it("places the one-voice switch in the Together page, apart from the voice-output switch", () => {
+  it("places the one-voice switch in the Character tab, apart from the voice-output switch", () => {
     const qc = buildQc({
       oneVoiceSettings: createFlagSettings(true),
       ttsSettings: createFlagSettings(true),
@@ -320,9 +320,9 @@ describe("createQuickControls — toggles", () => {
     qc.open();
 
     const row = qc.el.querySelector(".yui-one-voice-switch")!.closest(".yui-row")!;
-    expect(qc.el.querySelector("#yui-panel-together")!.contains(row)).toBe(true);
+    expect(qc.el.querySelector("#yui-panel-character")?.contains(row)).toBe(true);
     expect(
-      qc.el.querySelector("#yui-panel-voice")!.contains(qc.el.querySelector(".yui-tts-switch")),
+      qc.el.querySelector("#yui-panel-voice")?.contains(qc.el.querySelector(".yui-tts-switch")),
     ).toBe(true);
 
     qc.dispose();
@@ -597,7 +597,7 @@ describe("createQuickControls — message-window row", () => {
       hidden: true,
     });
     act(() => link.click());
-    expect(qc.selectedTab()).toBe("together");
+    expect(qc.selectedTab()).toBe("character");
     qc.dispose();
   });
 
@@ -650,13 +650,13 @@ describe("createQuickControls — bubble display radio group", () => {
     qc.dispose();
   });
 
-  it("renders three Bubble display radios in the Listening page, defaults to Recede, and updates the store", () => {
+  it("renders three Bubble display radios in the Voice tab, defaults to Recede, and updates the store", () => {
     const bubbleDisplaySettings = createBubbleDisplaySettings();
     const qc = createQuickControls({ ...defaultQcArgs(mount), bubbleDisplaySettings });
     qc.open();
 
     const group = qc.el.querySelector<HTMLElement>(
-      '#yui-panel-listening .yui-bubble-display [role="radiogroup"]',
+      '#yui-panel-voice .yui-bubble-display [role="radiogroup"]',
     );
     expect(group).not.toBeNull();
     const radios = [...group!.querySelectorAll<HTMLButtonElement>('[role="radio"]')];

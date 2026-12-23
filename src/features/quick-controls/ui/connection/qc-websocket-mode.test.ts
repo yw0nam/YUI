@@ -186,13 +186,13 @@ describe("createQuickControls — WebSocket mode", () => {
   it("the reason's link opens Set it by hand on Connection and focuses the chat type, keeping WebSocket", () => {
     endpointsSettings.set({ chat_api: "websocket" });
     const qc = buildQc();
-    qc.open({ page: "persona" });
+    qc.open({ page: "character" });
 
     fireEvent.click(
       qc.el.querySelector<HTMLButtonElement>(".yui-card .yui-websocket-reason button")!,
     );
 
-    expect(qc.selectedTab()).toBe("conn");
+    expect(qc.selectedTab()).toBe("connection");
     expect(qc.el.querySelector<HTMLDetailsElement>("details.yui-conn-hand")!.open).toBe(true);
     expect(document.activeElement).toBe(qc.el.querySelector(".yui-chat-type"));
     // Focus only: the select's popup stays shut.

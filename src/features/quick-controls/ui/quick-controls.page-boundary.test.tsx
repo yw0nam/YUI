@@ -4,17 +4,19 @@
  * the rail and search keep working, the page renders again when selected, and one line is logged.
  */
 
+import { fireEvent } from "@testing-library/react";
 import { act, createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PluginHostPlugin, PluginHostSnapshot } from "../../../io/mcp-host/mcp-host";
+import type { SettingsTab } from "../../../settings/panels/settings-tabs";
 import { createPresetRegistry } from "../../../settings/preset/preset-registry";
 import type { TabsHandle } from "../../../ui/controls/tabs";
 import type { TooltipHostHandle } from "../../../ui/controls/tooltip";
 import { setLocale } from "../../../ui/i18n";
 import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
-import type { PageRecord } from "./page-lifecycle";
 import { createQuickControls } from "./quick-controls";
 import { SettingsPanel } from "./settings-panel";
+import type { TabController } from "./tabs/tab-controller";
 import { defaultQcArgs, fakePlugins } from "./test-helpers";
 
 const { log } = vi.hoisted(() => ({
@@ -93,20 +95,30 @@ describe("createQuickControls — a settings page that fails to render", () => {
   const panel = (el: HTMLElement, page: string) =>
     el.querySelector<HTMLElement>(`#yui-panel-${page}`)!;
 
-  it("keeps the rail, the search and the preset header while the failed page shows the fallback", () => {
+  it("keeps the tabs, the search and the preset strip while the failed tab shows the fallback", () => {
+    localStorage.setItem(
+      "yui.presets",
+      JSON.stringify({
+        active: "aaaa0001",
+        list: [
+          { id: "default", name: "default" },
+          { id: "aaaa0001", name: "natsume" },
+        ],
+      }),
+    );
     const { host, manage } = brokenPlugins(snapshot(1, ["one"]));
     const qc = build({ plugins: { host, manage } });
     qc.open();
 
-    expect(panel(qc.el, "plugins")).not.toBeNull();
-    const plugins = panel(qc.el, "plugins");
-    const title = plugins.querySelector<HTMLElement>(".yui-tabpanel__title")!;
-    const fallback = plugins.querySelector<HTMLElement>(".yui-root-fallback")!;
+    expect(panel(qc.el, "connection")).not.toBeNull();
+    const connection = panel(qc.el, "connection");
+    const title = qc.el.querySelector<HTMLElement>(".yui-tabpanel__title")!;
+    const fallback = connection.querySelector<HTMLElement>(".yui-root-fallback")!;
     expect(fallback.querySelector(".yui-root-fallback__title")?.textContent).toBe(
       "Could not load this page",
     );
-    // The page title stays above the fallback.
-    expect(title.textContent).toBe("Plugins");
+    // The tab's title line stays above the fallback.
+    expect(title.textContent).toBe("Talk first");
     expect(title.compareDocumentPosition(fallback) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
@@ -120,16 +132,15 @@ describe("createQuickControls — a settings page that fails to render", () => {
 
     const input = qc.el.querySelector<HTMLInputElement>(".yui-search__input")!;
     act(() => {
-      input.value = "language";
-      input.dispatchEvent(new Event("input", { bubbles: true }));
+      fireEvent.change(input, { target: { value: "language" } });
     });
     expect(
       panel(qc.el, "general").querySelector(".yui-row.is-match .yui-row__label")?.textContent,
     ).toBe("Language");
 
-    act(() => tab(qc.el, "plugins").click());
-    expect(panel(qc.el, "plugins").hidden).toBe(false);
-    expect(panel(qc.el, "plugins").querySelector(".yui-root-fallback")).not.toBeNull();
+    act(() => tab(qc.el, "connection").click());
+    expect(panel(qc.el, "connection").hidden).toBe(false);
+    expect(panel(qc.el, "connection").querySelector(".yui-root-fallback")).not.toBeNull();
   });
 
   it("renders a page again when it is selected, and its live updates arrive once it recovers", async () => {
@@ -139,29 +150,29 @@ describe("createQuickControls — a settings page that fails to render", () => {
     fake.fault.on = false;
     const qc = build({ plugins: { host: fake.host, manage: fake.manage } });
     qc.open();
-    expect(panel(qc.el, "plugins").querySelector('[data-pid="one"]')).not.toBeNull();
+    expect(panel(qc.el, "connection").querySelector('[data-pid="one"]')).not.toBeNull();
 
     // The committed page fails on its next render, so its boundary unmounts it.
     fake.fault.on = true;
     await act(async () => {
       fake.emit(snapshot(1, ["one"]));
     });
-    expect(panel(qc.el, "plugins")).not.toBeNull();
-    expect(panel(qc.el, "plugins").querySelector(".yui-root-fallback")).not.toBeNull();
+    expect(panel(qc.el, "connection")).not.toBeNull();
+    expect(panel(qc.el, "connection").querySelector(".yui-root-fallback")).not.toBeNull();
 
     expect(tab(qc.el, "general")).not.toBeNull();
     act(() => tab(qc.el, "general").click());
     fake.fault.on = false;
 
-    act(() => tab(qc.el, "plugins").click());
-    expect(panel(qc.el, "plugins").querySelector(".yui-root-fallback")).toBeNull();
-    expect(panel(qc.el, "plugins").querySelector('[data-pid="one"]')).not.toBeNull();
+    act(() => tab(qc.el, "connection").click());
+    expect(panel(qc.el, "connection").querySelector(".yui-root-fallback")).toBeNull();
+    expect(panel(qc.el, "connection").querySelector('[data-pid="one"]')).not.toBeNull();
 
     await act(async () => {
       fake.emit(snapshot(2, ["two"]));
       await Promise.resolve();
     });
-    expect(panel(qc.el, "plugins").querySelector('[data-pid="two"]')).not.toBeNull();
+    expect(panel(qc.el, "connection").querySelector('[data-pid="two"]')).not.toBeNull();
   });
 
   it("logs one render_failed for the failed page, never one for the panel root", () => {
@@ -170,7 +181,7 @@ describe("createQuickControls — a settings page that fails to render", () => {
     qc.open();
 
     expect(log.error.mock.calls.filter(([event]) => event === "render_failed")).toEqual([
-      ["render_failed", expect.objectContaining({ root: "settings-page:plugins" })],
+      ["render_failed", expect.objectContaining({ root: "settings-page:connection" })],
     ]);
     expect(log.error).not.toHaveBeenCalledWith(
       "render_failed",
@@ -179,38 +190,46 @@ describe("createQuickControls — a settings page that fails to render", () => {
   });
 
   // Every page factory builds a pageStack element, so only the panel's own view map can throw here.
-  it("keeps the panel when a page's view factory itself throws", () => {
+  it("keeps the panel when a tab's view factory itself throws", () => {
     const el = document.body.appendChild(document.createElement("div"));
+    const fine = (scope: "character" | "all") => ({ scope, view: () => <div /> });
     roots.push(
       mountReactRoot(
         el,
         <SettingsPanel
-          pages={
+          tabs={
             {
-              plugins: {
+              talk: fine("all"),
+              voice: fine("character"),
+              character: fine("character"),
+              movement: fine("all"),
+              connection: {
+                scope: "character",
                 view: () => {
                   throw new Error("bad view factory");
                 },
               },
-            } as unknown as PageRecord
+              general: fine("all"),
+            } as unknown as Record<SettingsTab, TabController>
           }
-          initial="plugins"
-          tabs={createRef<TabsHandle>()}
+          initial="connection"
+          handle={createRef<TabsHandle>()}
           onSelect={() => {}}
           tooltip={createRef<TooltipHostHandle>()}
           dropHost={createRef<HTMLDivElement>()}
+          root={el}
         />,
         { name: "settings-panel", title: "root_fallback.settings_title" },
       ),
     );
 
-    expect(el.querySelector(".yui-rail")).not.toBeNull();
+    expect(el.querySelector(".yui-tabs")).not.toBeNull();
     expect(el.querySelector(".yui-search__input")).not.toBeNull();
-    expect(el.querySelector("#yui-panel-plugins .yui-root-fallback__title")?.textContent).toBe(
+    expect(el.querySelector("#yui-panel-connection .yui-root-fallback__title")?.textContent).toBe(
       "Could not load this page",
     );
     expect(log.error.mock.calls.filter(([event]) => event === "render_failed")).toEqual([
-      ["render_failed", expect.objectContaining({ root: "settings-page:plugins" })],
+      ["render_failed", expect.objectContaining({ root: "settings-page:connection" })],
     ]);
   });
 });

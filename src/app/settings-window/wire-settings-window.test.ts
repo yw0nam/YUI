@@ -33,7 +33,7 @@ async function open(chatUrl: () => string) {
       ({
         open: vi.fn(),
         dispose: vi.fn(),
-        selectedTab: () => "conn",
+        selectedTab: () => "connection",
       }) as never,
   );
   wireWindowSettings.mockResolvedValue({
@@ -144,11 +144,11 @@ describe("wireSettingsWindow", () => {
   });
 
   it("opens the panel on the page and key focus the window's URL asks for", async () => {
-    history.replaceState(null, "", "/settings.html?page=conn&focus=chat_key");
+    history.replaceState(null, "", "/settings.html?page=connection&focus=chat_key");
     await open(() => "http://localhost:8643/v1");
 
     const panel = createQuickControls.mock.results.at(-1)!.value;
-    expect(panel.open).toHaveBeenCalledExactlyOnceWith({ page: "conn", focus: "chat_key" });
+    expect(panel.open).toHaveBeenCalledExactlyOnceWith({ page: "connection", focus: "chat_key" });
   });
 
   it("opens an open window's panel on the page and key focus a pet window asks for", async () => {
@@ -159,12 +159,12 @@ describe("wireSettingsWindow", () => {
 
     await createSettingsBridge(undefined, { windowKind: "pet" }).emitSettingsPage({
       preset: null,
-      page: "conn",
+      page: "connection",
       focus: "chat_key",
     });
 
     await vi.waitFor(() =>
-      expect(panel.open).toHaveBeenCalledExactlyOnceWith({ page: "conn", focus: "chat_key" }),
+      expect(panel.open).toHaveBeenCalledExactlyOnceWith({ page: "connection", focus: "chat_key" }),
     );
   });
 
@@ -201,7 +201,7 @@ describe("wireSettingsWindow", () => {
         ({
           open: vi.fn(),
           dispose: vi.fn(),
-          selectedTab: () => "conn",
+          selectedTab: () => "connection",
         }) as never,
     );
     lifecycle.current = createDisposers();

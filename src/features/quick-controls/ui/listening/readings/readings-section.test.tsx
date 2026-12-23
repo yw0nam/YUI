@@ -14,8 +14,8 @@ import { createReadingsSettings } from "../../../../../settings/voice/readings-s
 import { createVadSettings } from "../../../../../settings/voice/vad-settings";
 import { createVoiceInputStatus } from "../../../../../ui/chips/voice-input-status";
 import { setLocale } from "../../../../../ui/i18n";
-import { bindSettingsSearch } from "../../search/settings-search";
-import { inMemoryApiKeyStorage, renderPage } from "../../test-helpers";
+import { createQuickControls } from "../../quick-controls";
+import { defaultQcArgs, inMemoryApiKeyStorage, renderPage } from "../../test-helpers";
 import { createListeningPage } from "../listening-page";
 
 // React's act() only flushes in a test environment that says so.
@@ -96,30 +96,30 @@ describe("ReadingsSection", () => {
   });
 
   it("keeps search's is-match and its invalid state apart while the query is set", () => {
-    const { page, entry, type } = setup("a=b\nnoequals");
-    const host = page.el.parentElement!;
-    const searchInput = document.createElement("input");
-    searchInput.className = "yui-search__input";
-    const tab = document.createElement("button");
-    tab.className = "yui-tab";
-    tab.setAttribute("aria-controls", "yui-panel-listening");
-    page.el.id = "yui-panel-listening";
-    host.append(searchInput, tab);
-    const unbind = bindSettingsSearch(host);
+    const mount = document.body.appendChild(document.createElement("div"));
+    const qc = createQuickControls({
+      ...defaultQcArgs(mount),
+      readingsSettings: createReadingsSettings({
+        storage: { load: () => ({ text: "a=b\nnoequals" }), save: () => {} },
+      }),
+    });
+    qc.open({ page: "voice" });
+    const searchInput = qc.el.querySelector<HTMLInputElement>(".yui-search__input")!;
+    const textarea = qc.el.querySelector<HTMLTextAreaElement>(".yui-reading textarea")!;
+    const entry = qc.el.querySelector<HTMLElement>(".yui-reading__entry")!;
     const entryClasses = entry.classList;
     const listWrites = [
       vi.spyOn(DOMTokenList.prototype, "add"),
       vi.spyOn(DOMTokenList.prototype, "remove"),
       vi.spyOn(DOMTokenList.prototype, "toggle"),
     ];
-    const search = (q: string) => {
-      act(() => {
-        searchInput.value = q;
-        searchInput.dispatchEvent(new Event("input", { bubbles: true }));
-      });
+    const type = (value: string) => {
+      fireEvent.input(textarea, { target: { value } });
     };
 
-    search("one per line");
+    act(() => {
+      fireEvent.change(searchInput, { target: { value: "one per line" } });
+    });
     expect(entry.classList.contains("is-match")).toBe(true);
     expect(entry.classList.contains("is-invalid")).toBe(true);
 
@@ -131,13 +131,15 @@ describe("ReadingsSection", () => {
     expect(entry.classList.contains("is-invalid")).toBe(true);
     expect(entry.classList.contains("is-match")).toBe(true);
 
-    search("");
+    act(() => {
+      fireEvent.change(searchInput, { target: { value: "" } });
+    });
     expect(entry.classList.contains("is-match")).toBe(false);
     expect(entry.classList.contains("is-invalid")).toBe(true);
     expect(
       listWrites.some((spy) => spy.mock.contexts.some((context) => context === entryClasses)),
     ).toBe(false);
-    unbind();
+    act(() => qc.dispose());
   });
 
   it("lists several skipped lines", () => {

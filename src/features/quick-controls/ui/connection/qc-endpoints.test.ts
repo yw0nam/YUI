@@ -130,10 +130,10 @@ describe("createQuickControls — endpoints + API keys", () => {
     const qc = buildQc();
     qc.open();
 
-    const sections = ["conn", "listening", "voice"].flatMap((page) =>
-      Array.from(qc.el.querySelectorAll<HTMLElement>(`#yui-panel-${page} .yui-svc`)),
+    const sections = ["connection", "voice"].flatMap((tab) =>
+      Array.from(qc.el.querySelectorAll<HTMLElement>(`#yui-panel-${tab} .yui-svc`)),
     );
-    expect(sections.map((s) => s.dataset.svc)).toEqual(["chat", "stt", "tts"]);
+    expect(sections.map((s) => s.dataset.svc)).toEqual(["chat", "tts", "stt"]);
     // each leads with a type dropdown.
     for (const s of sections) {
       expect(s.querySelector(".yui-select")).not.toBeNull();
@@ -142,7 +142,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     const single = sections.map((s) =>
       s.querySelector(".yui-select")!.classList.contains("yui-select--single"),
     );
-    expect(single).toEqual([false, true, false]);
+    expect(single).toEqual([false, false, true]);
 
     // each section carries its own URL field(s) inside it.
     const fieldIn = (svc: string, key: string): boolean =>
@@ -219,8 +219,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     ];
     const search = (q: string) => {
       act(() => {
-        searchInput.value = q;
-        searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+        fireEvent.change(searchInput, { target: { value: q } });
       });
     };
 
@@ -372,7 +371,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     expect(input.getAttribute("spellcheck")).toBe("false");
     expect(input.hasAttribute("name")).toBe(false);
     // Lives in the connection tab, near the endpoint rows (chat credential).
-    const connPanel = qc.el.querySelector<HTMLElement>("#yui-panel-conn")!;
+    const connPanel = qc.el.querySelector<HTMLElement>("#yui-panel-connection")!;
     expect(connPanel.contains(input)).toBe(true);
 
     act(() => qc.dispose());
@@ -552,7 +551,11 @@ describe("createQuickControls — endpoints + API keys", () => {
     const qc = buildQc({ chatKeySettings });
     qc.open();
 
-    fireEvent.click(qc.el.querySelector<HTMLButtonElement>(".yui-chatkey__clear")!);
+    fireEvent.click(
+      chatKeyInput(qc)
+        .closest(".yui-input-row")!
+        .querySelector<HTMLButtonElement>(".yui-chatkey__clear")!,
+    );
     expect(chatKeySettings.get().apiKey).toBe("");
     expect(chatKeyInput(qc).value).toBe("");
 
@@ -650,7 +653,7 @@ describe("createQuickControls — endpoints + API keys", () => {
 
     const input = keyInput(qc, "sttkey");
     expect(input.type).toBe("password");
-    expect(qc.el.querySelector("#yui-panel-listening")!.contains(input)).toBe(true);
+    expect(qc.el.querySelector("#yui-panel-voice")!.contains(input)).toBe(true);
     expect(qc.el.querySelector('.yui-svc[data-svc="stt"]')!.contains(input)).toBe(false);
 
     act(() => sttKeySettings.setApiKey("sk-stt-elsewhere"));
@@ -766,9 +769,9 @@ describe("createQuickControls — endpoints + API keys", () => {
 
     const sel = chatTypeSelect(qc);
     expect(sel).not.toBeNull();
-    expect(qc.el.querySelector('#yui-panel-conn .yui-svc[data-svc="chat"]')!.contains(sel)).toBe(
-      true,
-    );
+    expect(
+      qc.el.querySelector('#yui-panel-connection .yui-svc[data-svc="chat"]')!.contains(sel),
+    ).toBe(true);
     expect(sel.classList.contains("yui-select--single")).toBe(false);
     expect(sel.disabled).toBe(false);
     expect(await optionNames(sel)).toEqual([
@@ -832,9 +835,9 @@ describe("createQuickControls — endpoints + API keys", () => {
 
     const sel = chatPresetSelect(qc);
     expect(sel).not.toBeNull();
-    expect(qc.el.querySelector('#yui-panel-conn .yui-svc[data-svc="chat"]')!.contains(sel)).toBe(
-      true,
-    );
+    expect(
+      qc.el.querySelector('#yui-panel-connection .yui-svc[data-svc="chat"]')!.contains(sel),
+    ).toBe(true);
     expect(sel.classList.contains("yui-select")).toBe(true);
     expect(sel.disabled).toBe(false);
     // Brand names are not localized.
@@ -1005,7 +1008,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     qc.open();
     if (!before) act(setServer);
 
-    fireEvent.click(qc.el.querySelector<HTMLButtonElement>("#yui-tab-conn")!);
+    fireEvent.click(qc.el.querySelector<HTMLButtonElement>("#yui-tab-connection")!);
     await tick();
     await tick();
     expect(calls).toHaveLength(onEntry);

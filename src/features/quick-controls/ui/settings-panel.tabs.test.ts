@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+// The settings panel's six tabs: ids, labels, icons, keyboard, default tab, entry hooks and the strip.
+
 import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EndpointsConfig } from "../../../contract";
 import { createChatHistoryStore } from "../../../io/chat/conversation/chat-history-store";
-import type { SettingsPage } from "../../../settings/panels/settings-pages";
+import { createPresetRegistry } from "../../../settings/preset/preset-registry";
 import { createVadSettings } from "../../../settings/voice/vad-settings";
 import { setLocale } from "../../../ui/i18n";
 import { createQuickControls } from "./quick-controls";
-import { defaultQcArgs, fakePlugins, keyboardFocus, shownTip } from "./test-helpers";
+import { defaultQcArgs, fakePlugins } from "./test-helpers";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -20,7 +20,9 @@ async function press(el: Element, key: string) {
   });
 }
 
-describe("createQuickControls — tab rail", () => {
+const TAB_IDS = ["talk", "voice", "character", "movement", "connection", "general"] as const;
+
+describe("createQuickControls — the six tabs", () => {
   let mount: HTMLElement;
   let vad: ReturnType<typeof createVadSettings>;
 
@@ -39,13 +41,13 @@ describe("createQuickControls — tab rail", () => {
     } catch {
       /* Ignore environments without localStorage */
     }
-    // Existing assertions pin Korean copy/selectors; render the panel in ko.
-    setLocale("ko");
+    setLocale("en");
   });
 
   afterEach(() => {
     document.body.innerHTML = "";
     vi.restoreAllMocks();
+    setLocale("en");
   });
 
   function buildQc(extra?: Partial<Parameters<typeof createQuickControls>[0]>) {
@@ -67,71 +69,36 @@ describe("createQuickControls — tab rail", () => {
     return qc.el.querySelector<HTMLElement>(`#${tab.getAttribute("aria-controls")}`)!;
   }
 
-  it("draws each rail tab's sticker icon", () => {
-    const { host, manage } = fakePlugins();
-    const qc = buildQc({
-      transcript: createChatHistoryStore(),
-      plugins: { host, manage },
-      openOnConnection: true,
-    });
+  it("draws the six tabs in order with their names, sticker icons and panels", () => {
+    const qc = buildQc();
+    qc.open();
 
+    const t = tabs(qc);
+    expect(t.map((tab) => tab.id)).toEqual(TAB_IDS.map((id) => `yui-tab-${id}`));
+    expect(t.map((tab) => tab.getAttribute("aria-label"))).toEqual([
+      "Talk first",
+      "Voice",
+      "Character",
+      "Movement",
+      "Connection",
+      "General",
+    ]);
     expect(
       Object.fromEntries(
-        tabs(qc).map((tab) => [
+        t.map((tab) => [
           tab.id.replace("yui-tab-", ""),
           tab.querySelector("[data-icon]")?.getAttribute("data-icon"),
         ]),
       ),
     ).toEqual({
-      conn: "conn",
+      talk: "talk",
       voice: "voice",
-      persona: "persona",
-      body: "char",
-      hist: "history",
-      together: "people",
-      listening: "mic",
-      perms: "shield",
-      plugins: "plugin",
-      react: "proactive",
-      motion: "move",
+      character: "char",
+      movement: "move",
+      connection: "conn",
       general: "general",
     });
-
-    qc.dispose();
-  });
-
-  it("renders the character's pages, then every character's pages, each wired to its panel", () => {
-    const qc = buildQc();
-    qc.open();
-
-    const t = tabs(qc);
-    expect(t.map((tab) => tab.id)).toEqual([
-      "yui-tab-conn",
-      "yui-tab-voice",
-      "yui-tab-persona",
-      "yui-tab-body",
-      "yui-tab-together",
-      "yui-tab-listening",
-      "yui-tab-perms",
-      "yui-tab-react",
-      "yui-tab-motion",
-      "yui-tab-general",
-    ]);
-    expect(qc.el.querySelectorAll('[role="tabpanel"]').length).toBe(10);
-    expect(qc.el.querySelector("#yui-tab-conn")?.previousElementSibling?.textContent).toBe(
-      "이 캐릭터",
-    );
-    expect(qc.el.querySelector("#yui-tab-together")?.previousElementSibling?.textContent).toBe(
-      "모든 캐릭터",
-    );
-    // Only tabs carry a role in the tablist; the group headings are presentation.
-    expect(
-      [...qc.el.querySelectorAll('[role="tablist"] > :not([role="tab"])')].map((e) =>
-        e.getAttribute("role"),
-      ),
-    ).toEqual(["presentation", "presentation"]);
-
-    // Each tab is wired to a panel and each panel back to its tab.
+    expect(qc.el.querySelectorAll('[role="tabpanel"]').length).toBe(6);
     for (const tab of t) {
       const panel = panelFor(qc, tab);
       expect(panel).not.toBeNull();
@@ -142,66 +109,32 @@ describe("createQuickControls — tab rail", () => {
     qc.dispose();
   });
 
-  it("opens on Connection while chat is unconfigured", () => {
-    const qc = buildQc({ openOnConnection: true });
-    qc.open();
+  it("opens on talk by default and on connection while chat is unconfigured", () => {
+    const configured = buildQc();
+    configured.open();
+    expect(configured.selectedTab()).toBe("talk");
+    expect(configured.el.querySelector("#yui-tab-talk")?.getAttribute("aria-selected")).toBe(
+      "true",
+    );
+    expect(configured.el.querySelector<HTMLElement>("#yui-panel-talk")?.hidden).toBe(false);
+    configured.dispose();
 
-    const conn = tabs(qc)[0]!;
-    expect(conn.id).toBe("yui-tab-conn");
-    expect(conn.getAttribute("aria-selected")).toBe("true");
-    expect(conn.tabIndex).toBe(0);
-    expect(qc.selectedTab()).toBe("conn");
-    expect(panelFor(qc, conn).hidden).toBe(false);
-    expect(qc.el.querySelector<HTMLElement>("#yui-panel-persona")?.hidden).toBe(true);
-
-    qc.dispose();
+    const firstRun = buildQc({ openOnConnection: true });
+    firstRun.open();
+    expect(firstRun.selectedTab()).toBe("connection");
+    expect(firstRun.el.querySelector("#yui-tab-connection")?.getAttribute("aria-selected")).toBe(
+      "true",
+    );
+    expect(firstRun.el.querySelector<HTMLElement>("#yui-panel-connection")?.hidden).toBe(false);
+    firstRun.dispose();
   });
 
-  it("leaves the rail without a first-conversation page and opens on persona otherwise", () => {
-    const qc = buildQc();
-    qc.open();
-
-    expect(qc.el.querySelector("#yui-tab-first")).toBeNull();
-    expect(qc.el.querySelector("#yui-panel-first")).toBeNull();
-    expect(qc.selectedTab()).toBe("persona");
-
-    qc.dispose();
-  });
-
-  it("renders no rail collapse button and no sliding tab indicator", () => {
-    const qc = buildQc();
-    qc.open();
-
-    expect(qc.el.querySelector(".yui-rail-collapse")).toBeNull();
-    expect(qc.el.querySelector(".yui-tabs__ind")).toBeNull();
-
-    qc.dispose();
-  });
-
-  it("defaults to the 페르소나 page active; its panel visible, others hidden", () => {
+  it("clicking a tab switches the active panel, aria-selected and hidden", () => {
     const qc = buildQc();
     qc.open();
 
     const t = tabs(qc);
-    const active = t.find((tab) => tab.getAttribute("aria-selected") === "true")!;
-    expect(active.id).toBe("yui-tab-persona");
-    expect(active.getAttribute("aria-label")).toBe("페르소나");
-
-    for (const tab of t) {
-      const on = tab === active;
-      expect(tab.getAttribute("aria-selected")).toBe(String(on));
-      expect(tab.tabIndex).toBe(on ? 0 : -1);
-      expect(panelFor(qc, tab).hidden).toBe(!on);
-    }
-
-    qc.dispose();
-  });
-
-  it("clicking a tab switches the active panel + aria-selected/hidden", () => {
-    const qc = buildQc();
-    qc.open();
-
-    const t = tabs(qc);
+    expect(t).toHaveLength(6);
     const target = qc.el.querySelector<HTMLButtonElement>("#yui-tab-general")!;
     target.click();
 
@@ -216,55 +149,50 @@ describe("createQuickControls — tab rail", () => {
     qc.dispose();
   });
 
-  it("open({ page }) lands directly on the requested tab", () => {
+  it("Right and Left move the active tab and wrap at the ends; Home and End jump", async () => {
     const qc = buildQc();
-    qc.open({ page: "conn" });
+    qc.open();
 
-    const conn = tabs(qc).find((tab) => tab.id === "yui-tab-conn")!;
-    expect(conn.getAttribute("aria-selected")).toBe("true");
-    expect(panelFor(qc, conn).hidden).toBe(false);
-    // Focus follows the requested tab, not the first control the panel would land on.
-    expect(document.activeElement).toBe(conn);
+    const t = tabs(qc);
+    t[0].focus();
+
+    await press(t[0], "ArrowRight");
+    expect(t[1].getAttribute("aria-selected")).toBe("true");
+    expect(t[0].tabIndex).toBe(-1);
+    expect(t[1].tabIndex).toBe(0);
+    expect(panelFor(qc, t[1]).hidden).toBe(false);
+
+    await press(t[1], "ArrowLeft");
+    expect(t[0].getAttribute("aria-selected")).toBe("true");
+
+    await press(t[0], "ArrowLeft");
+    expect(t[5].getAttribute("aria-selected")).toBe("true");
+
+    await press(t[5], "ArrowRight");
+    expect(t[0].getAttribute("aria-selected")).toBe("true");
+
+    await press(t[0], "End");
+    expect(t[5].getAttribute("aria-selected")).toBe("true");
+    expect(panelFor(qc, t[5]).hidden).toBe(false);
+
+    await press(t[5], "Home");
+    expect(t[0].getAttribute("aria-selected")).toBe("true");
+    expect(panelFor(qc, t[0]).hidden).toBe(false);
 
     qc.dispose();
   });
 
-  it("open({ page }) moves focus to that tab without a visible focus ring", () => {
+  it("open({ page }) lands on the requested tab and focuses it without a visible focus ring", () => {
     const qc = buildQc();
     const focus = vi.spyOn(HTMLElement.prototype, "focus");
-    qc.open({ page: "conn" });
+    qc.open({ page: "connection" });
 
+    const connection = tabs(qc).find((tab) => tab.id === "yui-tab-connection");
+    expect(connection).toBeDefined();
+    expect(connection?.getAttribute("aria-selected")).toBe("true");
+    expect(connection && panelFor(qc, connection).hidden).toBe(false);
+    expect(document.activeElement).toBe(connection);
     expect(focus).toHaveBeenLastCalledWith(expect.objectContaining({ focusVisible: false }));
-    expect(focus.mock.contexts.at(-1)).toBe(qc.el.querySelector("#yui-tab-conn"));
-
-    qc.dispose();
-  });
-
-  // The narrow-panel container query hides the label; aria-label and the tooltip name the icon then.
-  it("the rail gives every tab a label, an aria-label and a tooltip", () => {
-    const qc = buildQc();
-
-    const tips: (string | undefined)[] = [];
-    for (const tab of tabs(qc)) {
-      const name = tab.getAttribute("aria-label");
-      expect(name).toMatch(/\S/);
-      expect(tab.querySelector(".yui-tab__label")?.textContent).toBe(name);
-      keyboardFocus(tab);
-      tips.push(shownTip());
-      expect(tab.getAttribute("aria-describedby")).toBe("yui-hint-tip");
-    }
-    expect(tips).toEqual([
-      "연결",
-      "음성",
-      "페르소나",
-      "몸",
-      "함께",
-      "듣기와 말풍선",
-      "권한",
-      "먼저 말을 거는 규칙",
-      "동작과 데스크톱",
-      "일반",
-    ]);
 
     qc.dispose();
   });
@@ -272,7 +200,7 @@ describe("createQuickControls — tab rail", () => {
   it("selectedTab() names the tab the user is on", () => {
     const qc = buildQc();
     qc.open();
-    expect(qc.selectedTab()).toBe("persona");
+    expect(qc.selectedTab()).toBe("talk");
 
     qc.el.querySelector<HTMLButtonElement>("#yui-tab-general")!.click();
     expect(qc.selectedTab()).toBe("general");
@@ -280,57 +208,46 @@ describe("createQuickControls — tab rail", () => {
     qc.dispose();
   });
 
-  it("open({ page }) switches an already-open panel to that tab", () => {
+  it("keeps exactly one panel visible at all times", () => {
     const qc = buildQc();
     qc.open();
-    qc.open({ page: "conn" });
 
-    const conn = tabs(qc).find((tab) => tab.id === "yui-tab-conn")!;
-    expect(conn.getAttribute("aria-selected")).toBe("true");
-    expect(panelFor(qc, conn).hidden).toBe(false);
-
-    qc.dispose();
-  });
-
-  it("open({ page }) reaches every tab the tablist renders, hist closing the character's pages", () => {
-    // The tab union is the panel's public vocabulary — it must not omit a rendered tab.
-    const names: SettingsPage[] = [
-      "conn",
-      "voice",
-      "persona",
-      "body",
-      "hist",
-      "together",
-      "listening",
-      "perms",
-      "plugins",
-      "react",
-      "motion",
-      "general",
-    ];
-    // A transcript renders the history tab and the MCP host the plugins tab: the full rail.
-    const { host, manage } = fakePlugins();
-    const qc = buildQc({
-      transcript: createChatHistoryStore(),
-      plugins: { host, manage },
-      openOnConnection: true,
-    });
-    expect(tabs(qc).map((tab) => tab.id)).toEqual(names.map((name) => `yui-tab-${name}`));
-
-    for (const name of names) {
-      qc.open({ page: name });
-      const target = tabs(qc).find((tab) => tab.id === `yui-tab-${name}`)!;
-      expect(target.getAttribute("aria-selected")).toBe("true");
-      expect(panelFor(qc, target).hidden).toBe(false);
+    const t = tabs(qc);
+    expect(t).toHaveLength(6);
+    for (const tab of t) {
+      tab.click();
+      const visible = t.filter((x) => !panelFor(qc, x).hidden);
+      expect(visible.length).toBe(1);
+      expect(visible[0]).toBe(tab);
     }
 
     qc.dispose();
   });
 
-  it.each<{ tab: "plugins" | "listening" }>([
-    { tab: "plugins" },
-    { tab: "listening" },
-  ])("entering the $tab page runs its entry hook", async ({ tab }) => {
+  it("shows the workspace strip over the tabs with two characters and hides it with one", () => {
+    localStorage.setItem(
+      "yui.presets",
+      JSON.stringify({
+        active: "aaaa0001",
+        list: [
+          { id: "default", name: "default" },
+          { id: "aaaa0001", name: "natsume" },
+        ],
+      }),
+    );
+    const two = buildQc({ presetRegistry: createPresetRegistry() });
+    two.open();
+    expect(two.el.querySelector(".yui-preset")).not.toBeNull();
+    two.dispose();
+
+    localStorage.clear();
+    const one = buildQc({ presetRegistry: createPresetRegistry() });
+    one.open();
+    expect(one.el.querySelector(".yui-preset")).toBeNull();
+    one.dispose();
+  });
+
+  it("runs the entry hooks of the sub-pages a tab holds", async () => {
     const { host, manage } = fakePlugins();
     const checkSttServer = vi.fn(async () => ({ kind: "ok" as const }));
     const qc = buildQc({
@@ -342,100 +259,35 @@ describe("createQuickControls — tab rail", () => {
           tts_base_url: "",
         }) as unknown as EndpointsConfig,
       checkSttServer,
+      transcript: createChatHistoryStore(),
     });
     qc.open();
-    const probe = tab === "plugins" ? manage.catalog : checkSttServer;
-    expect(probe).not.toHaveBeenCalled();
+    expect(manage.catalog).not.toHaveBeenCalled();
+    expect(checkSttServer).not.toHaveBeenCalled();
 
     await act(async () => {
-      tabs(qc)
-        .find((t) => t.id === `yui-tab-${tab}`)!
-        .click();
+      qc.el.querySelector<HTMLButtonElement>("#yui-tab-voice")!.click();
       await new Promise<void>((r) => setTimeout(r, 0));
     });
+    expect(checkSttServer).toHaveBeenCalledTimes(1);
+    const line = qc.el.querySelector<HTMLElement>(
+      '#yui-panel-voice [data-svc="stt"] .yui-chat-status',
+    );
+    expect(line?.hidden).toBe(false);
+    expect(line?.textContent).toContain("Connected · stt.test");
 
-    expect(probe).toHaveBeenCalledTimes(1);
-    if (tab === "plugins") {
-      expect(
-        Array.from(
-          qc.el.querySelectorAll("#yui-panel-plugins .yui-sec__title"),
-          (h) => h.textContent,
-        ),
-      ).toEqual(["설치된 플러그인", "설치할 수 있는 플러그인"]);
-    } else {
-      const line = qc.el.querySelector<HTMLElement>(
-        '#yui-panel-listening [data-svc="stt"] .yui-chat-status',
-      );
-      expect(line?.hidden).toBe(false);
-      expect(line?.textContent).toContain("연결됨 · stt.test");
-    }
-
-    qc.dispose();
-  });
-
-  it("ArrowDown / ArrowUp move the active tab (roving tabindex)", async () => {
-    const qc = buildQc();
-    qc.open();
-
-    const t = tabs(qc);
-    // Arrows step from the selected tab — persona, the default, sits third.
-    t[2].focus();
-
-    await press(t[2], "ArrowDown");
-    expect(t[3].getAttribute("aria-selected")).toBe("true");
-    expect(t[3].tabIndex).toBe(0);
-    expect(t[2].tabIndex).toBe(-1);
-    expect(panelFor(qc, t[3]).hidden).toBe(false);
-
-    await press(t[3], "ArrowUp");
-    expect(t[2].getAttribute("aria-selected")).toBe("true");
-    expect(panelFor(qc, t[2]).hidden).toBe(false);
+    await act(async () => {
+      qc.el.querySelector<HTMLButtonElement>("#yui-tab-connection")!.click();
+      await new Promise<void>((r) => setTimeout(r, 0));
+    });
+    expect(manage.catalog).toHaveBeenCalledTimes(1);
+    expect(
+      Array.from(
+        qc.el.querySelectorAll("#yui-panel-connection .yui-sec__title"),
+        (h) => h.textContent,
+      ),
+    ).toContain("Installed plugins");
 
     qc.dispose();
   });
-
-  it("Home / End jump to the first / last tab", async () => {
-    const qc = buildQc();
-    qc.open();
-
-    const t = tabs(qc);
-    t[0].focus();
-
-    await press(t[0], "End");
-    expect(t[9].id).toBe("yui-tab-general");
-    expect(t[9].getAttribute("aria-selected")).toBe("true");
-    expect(panelFor(qc, t[9]).hidden).toBe(false);
-
-    await press(t[9], "Home");
-    expect(t[0].getAttribute("aria-selected")).toBe("true");
-    expect(panelFor(qc, t[0]).hidden).toBe(false);
-
-    qc.dispose();
-  });
-
-  it("keeps exactly one panel visible at all times", () => {
-    const qc = buildQc();
-    qc.open();
-
-    const t = tabs(qc);
-    for (const tab of t) {
-      tab.click();
-      const visible = t.filter((x) => !panelFor(qc, x).hidden);
-      expect(visible.length).toBe(1);
-      expect(visible[0]).toBe(tab);
-    }
-
-    qc.dispose();
-  });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Language picker (i18n)
-// ─────────────────────────────────────────────────────────────────────────────
-
-// jsdom lays nothing out; in the scrolling column rail a shrinkable heading collapses to 0px.
-it("keeps the rail group headings from shrinking when the rail overflows", () => {
-  const css = readFileSync(resolve(__dirname, "./quick-controls.css"), "utf-8");
-  const start = css.indexOf("\n.yui-tabs__group {");
-  expect(css.slice(start, css.indexOf("\n}", start + 1))).toMatch(/\n\s*flex: none;/);
 });

@@ -162,7 +162,11 @@ describe("createQuickControls — presets", () => {
     editing("bbbb0002");
 
     expect(head("perlica").getAttribute("aria-current")).toBe("true");
-    expect(qc.el.querySelector("#yui-panel-conn .yui-tabpanel__scope")?.textContent).toBe(
+    expect(qc.el.querySelector(".yui-quick__heading .yui-tabpanel__scope")?.textContent).toBe(
+      "Applies to every character",
+    );
+    act(() => qc.open({ page: "connection" }));
+    expect(qc.el.querySelector(".yui-quick__heading .yui-tabpanel__scope")?.textContent).toBe(
       "Applies to perlica only",
     );
 
@@ -354,20 +358,22 @@ describe("createQuickControls — presets", () => {
     dialog.remove();
   });
 
-  it("names the shown preset on each character page and the rail group", () => {
-    const scope = (tab: string): string | null | undefined =>
-      qc.el.querySelector(`#yui-panel-${tab} .yui-tabpanel__scope`)?.textContent;
-    expect(scope("conn")).toBe("Applies to natsume only");
-    expect(scope("persona")).toBe("Applies to natsume only");
-    expect(scope("body")).toBe("Applies to natsume only");
-    expect(scope("together")).toBe("Applies to every character");
-    expect(scope("general")).toBe("Applies to every character");
-    expect(qc.el.querySelector("#yui-tab-conn")?.previousElementSibling?.textContent).toBe(
-      "natsume",
-    );
+  it("names the shown preset on each tab's scope line and on each differing group", () => {
+    const heading = (): string | null | undefined =>
+      qc.el.querySelector(".yui-quick__heading .yui-tabpanel__scope")?.textContent;
+    const group = (tab: string, index: number): string | null | undefined =>
+      [...qc.el.querySelectorAll(`#yui-panel-${tab} .yui-tabgroup`)][index]?.querySelector(
+        ".yui-tabgroup__scope",
+      )?.textContent;
+    act(() => qc.open({ page: "connection" }));
+    expect(heading()).toBe("Applies to natsume only");
+    expect(group("voice", 1)).toBe("Applies to every character");
+    expect(group("connection", 1)).toBe("Applies to every character");
+    act(() => qc.open({ page: "general" }));
+    expect(heading()).toBe("Applies to every character");
   });
 
-  it("shows the Connection page's scope line on a window that opens on Connection", () => {
+  it("shows the Connection tab's scope line on a window that opens on Connection", () => {
     qc.dispose();
     qc = createQuickControls({
       ...defaultQcArgs(mount),
@@ -375,9 +381,9 @@ describe("createQuickControls — presets", () => {
       openOnConnection: true,
     });
     qc.open();
-    const scope = qc.el.querySelector<HTMLElement>("#yui-panel-conn .yui-tabpanel__scope")!;
-    expect(scope.hidden).toBe(false);
-    expect(scope.textContent).toBe("Applies to natsume only");
+    const scope = qc.el.querySelector<HTMLElement>(".yui-quick__heading .yui-tabpanel__scope");
+    expect(scope?.hidden).toBe(false);
+    expect(scope?.textContent).toBe("Applies to natsume only");
   });
 
   it("an open tip takes the first Escape; the next closes the window with the draft committed in the existing order", () => {
@@ -444,11 +450,11 @@ describe("createQuickControls — presets", () => {
     [
       "a press outside it",
       () => {
-        const tab = $<HTMLButtonElement>("#yui-tab-conn");
+        const tab = $<HTMLButtonElement>("#yui-tab-connection");
         tab.focus();
         act(() => tab.dispatchEvent(new Event("pointerdown", { bubbles: true })));
       },
-      "#yui-tab-conn",
+      "#yui-tab-connection",
     ],
   ])("closes the manage popover on %s", (_label, close, focusSel) => {
     openManage();
@@ -538,7 +544,7 @@ describe("createQuickControls — presets", () => {
       agentSettings,
       getPersona: () => persona,
     });
-    qc.open({ page: "persona" });
+    qc.open({ page: "character" });
     const nameInput = () => qc.el.querySelector<HTMLInputElement>('[data-card-field="name"]')!;
 
     fireEvent.change(nameInput(), { target: { value: "natsume" } });

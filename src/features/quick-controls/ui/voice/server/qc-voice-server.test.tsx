@@ -101,7 +101,7 @@ describe("createQuickControls — the Voice server section", () => {
     ]);
 
     act(() => s.voice.querySelector<HTMLButtonElement>(".yui-voice-server__brain button")!.click());
-    expect(s.qc.selectedTab()).toBe("conn");
+    expect(s.qc.selectedTab()).toBe("connection");
 
     s.qc.dispose();
   });

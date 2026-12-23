@@ -48,24 +48,25 @@ describe("createQuickControls — a Select over a rail switch", () => {
     expect(shownOptions().length).toBeGreaterThan(0);
   }
 
-  it("a page request for Persona closes the chat preset Select open on Connection", async () => {
+  it("a page request for Character closes the chat preset Select open on Connection", async () => {
     qc = createQuickControls(defaultQcArgs(mount));
-    act(() => qc!.open({ page: "conn" }));
+    act(() => qc!.open({ page: "connection" }));
     await openSelect(qc.el.querySelector(".yui-chat-preset")!);
 
-    await act(async () => qc!.open({ page: "persona" }));
+    await act(async () => qc!.open({ page: "character" }));
 
     expect(shownOptions()).toEqual([]);
     expect(document.querySelector(".yui-select-pop[data-open]")).toBeNull();
   });
 
-  it("the rail leaving Persona closes its pace Select", async () => {
+  it("the tab leaving Character closes its pace Select", async () => {
     const activeHoursSettings = createActiveHoursSettings({
       storage: { load: () => null, save() {} },
     });
     activeHoursSettings.setSpans([{ start: "08:00", end: "12:00", pace: "low" }]);
     qc = createQuickControls({ ...defaultQcArgs(mount), activeHoursSettings });
-    act(() => qc!.open({ page: "persona" }));
+    act(() => qc!.open({ page: "character" }));
+    expect(qc.el.querySelector("#yui-tab-character")?.getAttribute("aria-selected")).toBe("true");
     await openSelect(qc.el.querySelector(".yui-hours__pace")!);
 
     await act(async () => qc!.open({ page: "general" }));

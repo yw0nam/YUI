@@ -608,13 +608,13 @@ describe("createMotionsSection", () => {
       },
     });
     act(() => {
-      qc.open({ page: "body" });
+      qc.open({ page: "character" });
     });
 
-    const bodyPanel = qc.el.querySelector("#yui-panel-body");
+    const bodyPanel = qc.el.querySelector("#yui-panel-character");
     expect(bodyPanel?.querySelector(".yui-motions")).not.toBeNull();
 
-    const motionPanel = qc.el.querySelector("#yui-panel-motion");
+    const motionPanel = qc.el.querySelector("#yui-panel-movement");
     expect(motionPanel?.querySelector(".yui-idle-motion")).toBeNull();
     expect(motionPanel?.querySelector(".yui-express-motion")).toBeNull();
   });

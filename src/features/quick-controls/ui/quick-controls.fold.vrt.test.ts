@@ -23,7 +23,7 @@ function build(extra: Partial<Parameters<typeof createQuickControls>[0]>) {
     ...defaultQcArgs(document.querySelector<HTMLElement>("#app")!),
     ...extra,
   });
-  qc.open({ page: "react" });
+  qc.open({ page: "talk" });
   return qc;
 }
 
@@ -62,9 +62,7 @@ it.each([
     threadReactionsSettings: createFlagSettings(threadReactionsOn),
     threadReactionThresholdsSettings: createThreadReactionThresholdsSettings(),
   });
-  for (const fold of qc.el.querySelectorAll<HTMLDetailsElement>(
-    "#yui-panel-react details.yui-fold",
-  ))
+  for (const fold of qc.el.querySelectorAll<HTMLDetailsElement>("#yui-panel-talk details.yui-fold"))
     fold.open = true;
   const count = qc.el.querySelector(".yui-reaction-thresholds-count-seg");
   const turns = qc.el.querySelector(".yui-threadturns-seg");
