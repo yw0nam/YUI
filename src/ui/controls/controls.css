@@ -148,7 +148,6 @@
   display: none;
 }
 
-.yui-more > summary svg,
 .yui-fold > summary svg {
   width: 0.875rem;
   height: 0.875rem;
@@ -156,7 +155,6 @@
   transition: transform var(--yui-dur-fast) var(--yui-ease);
 }
 
-.yui-more[open] > summary svg,
 .yui-fold[open] > summary svg {
   transform: rotate(90deg);
 }
@@ -355,7 +353,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .yui-more > summary svg,
   .yui-fold > summary svg {
     transition: none;
   }

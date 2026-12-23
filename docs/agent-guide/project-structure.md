@@ -177,12 +177,15 @@ YUI/                                 # The repository: the app, the Rust shell, 
       use-prepended/                 # The React hook that keeps a vanilla element first inside a rendered host
       glyph/                         # The plain line glyphs of a control's operations: one as JSX, their markup and paths
         icon/                        # The sticker icons: the typed art, and one icon as JSX or as markup
-      controls/                      # Shared React controls, with the text and icon Button; the slider, the checkbox, the number field, the segment, the select, the tabs and the tooltip build on Base UI
+      controls/                      # Shared React controls, with the text and icon Button; the slider, the checkbox, the number field, the segment, the select, the tabs, the tooltip and the toggletip build on Base UI
+        toggletip/                   # The Toggletip: a "?" button and its text
+        disclosure-row/              # The DisclosureRow: a settings row that opens its fields in place
+        caution-row/                 # The CautionRow: a folded warning
         tooltip/                     # The Tooltip
         tabs/                        # The Tabs control and the rail tab stylesheet of the Devtools window
         slider/                      # The Slider
         number-field/                # The NumberField
-        disclosure/                  # The Disclosure
+        disclosure/                  # The Disclosure, and the chevron of every <details> control
         checkbox/                    # The Checkbox
         switch/                      # The Switch
         select/                      # The Select
@@ -340,7 +343,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
             movement/                  # The Movement tab: the Motion page
             connection/                # The Connection tab: the Connection, Permissions and Plugins pages
             general/                   # The General tab: the General and History pages
-          settings-stage/              # The settings window's stage on its left, its spot following the window's size
+          settings-stage/              # The settings window's stage on its left: her room, the spot following the window's size, and her name plate
+            room/                      # The day and night pictures of her room, with their provenance
       relation-shift/                # Relation shift: its detector, its staging, and the pet window's wiring
         ambient/                     # The relation shift detector: a crossing of an Attitude, its backend turn, and the shown attitude held until its staging ends
         ui/staging/                  # The staging her pet window plays for a relation shift: two click-through layers, eight transitions, and the player
