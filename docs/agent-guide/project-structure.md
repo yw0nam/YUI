@@ -408,7 +408,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
       terminal/                      # The PTY terminals: the terminal_* commands, one Pty per terminal, its ordered input, and the screen reads
       threads/                       # The user's Threads: the model and store, the snapshot commands, and the dated jsonl disk
       preset_file/                   # The preset file (.yui): its manifest and validation, the VRM license inspection, and the PNG card export
-      os_event_watcher/              # The OS polling loop: os_event to the webview, the frontmost and idle witness, and the drop-release probe
+      activity_record/               # The encrypted activity record: the transition detector, line cipher, keychain key, store and commands
+      os_event_watcher/              # The OS polling loop: os_event to the webview, the frontmost and idle sample, and the drop-release probe
       login_item.rs                  # Start at login: reads and sets the login item (SMAppService on macOS, the Run key on Windows)
       step_aside.rs                  # Step aside: the manual and presentation holds, the delayed hide of her windows, and Resume
     tests/                           # The built app's guard mode, run as a real process

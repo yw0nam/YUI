@@ -29,7 +29,7 @@ impl DateRotatingFile {
         }
     }
 
-    fn dated_path(dir: &Path, base: &str, ext: &str, date: Date) -> PathBuf {
+    pub(crate) fn dated_path(dir: &Path, base: &str, ext: &str, date: Date) -> PathBuf {
         dir.join(format!(
             "{base}_{:04}-{:02}-{:02}.{ext}",
             date.year(),
@@ -55,7 +55,7 @@ impl DateRotatingFile {
 
 /// Deletes `{base}_YYYY-MM-DD.{ext}` files in `dir` whose date is strictly before `cutoff`.
 /// Best-effort: every fs error is swallowed so a sweep never breaks logging.
-fn prune_older_than(dir: &Path, base: &str, ext: &str, cutoff: Date) {
+pub(crate) fn prune_older_than(dir: &Path, base: &str, ext: &str, cutoff: Date) {
     let entries = match fs::read_dir(dir) {
         Ok(e) => e,
         Err(_) => return,
