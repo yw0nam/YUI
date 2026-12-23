@@ -82,7 +82,8 @@ function mountRow({
     trigger: () => host.querySelector<HTMLButtonElement>(".yui-push-to-talk__trigger"),
     field: () => host.querySelector<HTMLElement>(".yui-push-to-talk__field"),
     status: () => host.querySelector<HTMLElement>('[role="status"]'),
-    clearButton: () => host.querySelector<HTMLButtonElement>(".yui-push-to-talk__clear"),
+    clearButton: () =>
+      within(host).queryByRole<HTMLButtonElement>("button", { name: "Clear shortcut" }),
   };
 }
 
