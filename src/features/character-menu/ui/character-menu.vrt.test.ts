@@ -8,6 +8,7 @@ import { createMenuWindowSession } from "../wire/menu-window-session";
 
 const MIN = 60_000;
 const LONG = "Calm voice, low and slow, taped at dawn.";
+const WORK_AREA = { x: 0, y: 25, width: 1440, height: 875 };
 const MID = { x: 520, y: 200, width: 400, height: 600 };
 /** How far Dawn's and Hearth's Float shadows reach past a pill's edges. */
 const SHADOW = { side: 32, up: 24, down: 40 };
@@ -20,7 +21,11 @@ afterEach(() => {
 });
 
 /** Opens the menu of a pet window at `frame` on a 1440×900 screen; the page stands for the menu window. */
-async function openMenu(over: Partial<MenuState>, frame: ScreenRect = MID) {
+async function openMenu(
+  over: Partial<MenuState>,
+  frame: ScreenRect = MID,
+  workArea: ScreenRect = WORK_AREA,
+) {
   const mount = document.createElement("div");
   mount.className = "yui-cmenu-box";
   // The places read are those the entrance ends at.
@@ -66,7 +71,7 @@ async function openMenu(over: Partial<MenuState>, frame: ScreenRect = MID) {
       ...over,
     },
     frame,
-    workArea: { x: 0, y: 25, width: 1440, height: 875 },
+    workArea,
     head: 150,
     nameTop: 90,
     chest: { x: 200, y: 260 },
@@ -158,34 +163,39 @@ it.each([
   expect(long.voice).toBe(LONG);
 });
 
+const RESTING = {
+  ...named(LONG),
+  rest: { kind: "rest", choice: "until_off", startedAt: 1 },
+  attitude: "warm",
+} as const satisfies Partial<MenuState>;
+const edges = (el: Element) => el.getBoundingClientRect();
+
 it.each([
   ["mid-screen", MID, 2],
-  ["at the left edge", { ...MID, x: -60 }, 1],
-  ["at the right edge", { ...MID, x: 1100 }, 1],
+  ["at the left edge", { ...MID, x: -60 }, 2],
+  ["at the right edge", { ...MID, x: 1100 }, 2],
   ["at the top edge", { ...MID, y: 25, height: 420 }, 2],
   ["at the bottom edge", { ...MID, y: 330 }, 2],
+  ["in the bottom right corner", { ...MID, x: 1100, y: 560 }, 2],
 ] as const)("holds every pill and her name with their shadows in the window it plans %s, at 100 and 140 percent", async (_name, frame, count) => {
   setLocale("ko");
   for (const scale of ["1", "1.4"]) {
     scaled(scale);
-    const { columns, everywhere, mount, rect } = await openMenu(
-      {
-        ...named(LONG),
-        rest: { kind: "rest", choice: "until_off", startedAt: 1 },
-        attitude: "warm",
-      },
-      frame,
-    );
+    const { columns, everywhere, mount, rect } = await openMenu(RESTING, frame);
     const floating = ".yui-cmenu__pill, .yui-cmenu__status, .yui-cmenu__plate";
     const outside = everywhere(() =>
       [...mount.querySelectorAll<HTMLElement>(floating)]
         .filter((el) => {
-          const r = el.getBoundingClientRect();
+          const r = edges(el);
           return (
             r.left < SHADOW.side ||
             r.top < SHADOW.up ||
             r.right > rect.width - SHADOW.side ||
-            r.bottom > rect.height - SHADOW.down
+            r.bottom > rect.height - SHADOW.down ||
+            rect.x + r.left < WORK_AREA.x ||
+            rect.y + r.top < WORK_AREA.y ||
+            rect.x + r.right > WORK_AREA.x + WORK_AREA.width ||
+            rect.y + r.bottom > WORK_AREA.y + WORK_AREA.height
           );
         })
         .map((el) => el.textContent),
@@ -197,31 +207,76 @@ it.each([
 it.each([
   ["left", { ...MID, x: 1100 }],
   ["right", { ...MID, x: -60 }],
-] as const)("keeps a wide name plate clear of the column folded on her %s at 140 percent", async (side, frame) => {
-  setLocale("en");
-  scaled("1.4");
+] as const)("stands both columns on her %s with room between them in every list, the right one next to her", async (side, frame) => {
+  setLocale("ko");
+  const { columns, everywhere } = await openMenu(RESTING, frame);
+  const heights: number[] = [];
+  expect(columns()).toHaveLength(2);
 
-  const { columns, mount } = await openMenu({ attitude: "none" }, frame);
+  const gaps = everywhere(() => {
+    const [right, left] = columns().map((c) => [...c.children].map(edges));
+    heights.push(...columns().map((c) => c.offsetHeight));
+    return right!.flatMap((a) =>
+      left!
+        .filter((b) => a.height > 0 && b.height > 0 && a.top < b.bottom && b.top < a.bottom)
+        .map((b) => (side === "left" ? a.left - b.right : b.left - a.right)),
+    );
+  });
 
-  const plate = mount.querySelector(".yui-cmenu__plate")!.getBoundingClientRect();
-  const column = columns()[0]!.getBoundingClientRect();
-  expect(plate.width).toBeGreaterThan(176);
-  const gap = side === "left" ? plate.left - column.right : column.left - plate.right;
-  expect(Math.round(gap)).toBe(8);
+  expect(Math.round(Math.min(...gaps))).toBeGreaterThanOrEqual(16);
+  // The Rest list, as tall as it is mid-screen.
+  expect(Math.max(...heights)).toBe(412);
 });
 
-it("bows two columns around her and keeps a folded one straight", async () => {
+it("slides both columns over her, whole on the screen, where a narrow screen holds them on neither side", async () => {
   setLocale("en");
-  const bow = async (frame: ScreenRect) => {
-    const { columns } = await openMenu({}, frame);
-    const [right] = columns();
-    const lefts = [...right!.children].slice(0, 6).map((el) => el.getBoundingClientRect().left);
-    return lefts.map((left) => Math.round(left - lefts[0]!));
+  scaled("1.4");
+  const narrow = { ...WORK_AREA, width: 800 };
+
+  const { columns, everywhere, mount, rect } = await openMenu({}, { ...MID, x: 160 }, narrow);
+
+  const xs = everywhere(() => [...mount.querySelectorAll(".yui-cmenu__pill")].map(edges));
+  const left = Math.min(...xs.map((r) => rect.x + r.left));
+  const right = Math.max(...xs.map((r) => rect.x + r.right));
+  expect([columns().length, left >= 0, right <= 800]).toEqual([2, true, true]);
+});
+
+it("keeps her name plate clear of the columns raised beside it at 140 percent, around her and at either edge", async () => {
+  setLocale("en");
+  scaled("1.4");
+  const nearest = async (x: number) => {
+    const { columns, mount } = await openMenu({ attitude: "none" }, { ...MID, x, y: 640 });
+    const plate = edges(mount.querySelector(".yui-cmenu__plate")!);
+    const gaps = columns()
+      .flatMap((c) => [...c.children].map(edges))
+      .filter((r) => r.top < plate.bottom && plate.top < r.bottom)
+      .map((r) => Math.round(Math.max(r.left - plate.right, plate.left - r.right)));
+    return gaps.length > 0 && Math.min(...gaps) >= 8;
   };
 
-  expect([await bow(MID), await bow({ ...MID, x: -60 })]).toEqual([
-    [0, 8, 14, 14, 8, 0],
-    [0, 0, 0, 0, 0, 0],
+  expect([await nearest(520), await nearest(-60), await nearest(1100)]).toEqual([true, true, true]);
+});
+
+it("bows both columns away from her, around her and on either side", async () => {
+  setLocale("en");
+  const bows = async (frame: ScreenRect) => {
+    const { columns } = await openMenu({}, frame);
+    return columns().map((column) => {
+      const lefts = [...column.children].map((el) => edges(el).left);
+      return lefts.map((x) => Math.round(x - lefts[0]!));
+    });
+  };
+  const toRight = [0, 8, 14, 14, 8, 0];
+  const toLeft = [0, -8, -14, -14, -8, 0];
+
+  expect([
+    await bows(MID),
+    await bows({ ...MID, x: -60 }),
+    await bows({ ...MID, x: 1100 }),
+  ]).toEqual([
+    [toRight, toLeft.slice(0, 4)],
+    [toRight, toRight.slice(0, 4)],
+    [toLeft, toLeft.slice(0, 4)],
   ]);
 });
 
