@@ -451,7 +451,7 @@ The settings panel (`quick-controls.css` and the tab shell's stylesheets in `tab
 
 ### Noticing and speaking reasons
 
-Two sections of Settings › Proactive. What she notices holds who helps her decide, a statement of what is sent and to whom, the key and the switch it unlocks, then the excluded apps and Delete the last hour; it applies to every character. Why she speaks up holds the edited character's reasons as rows that open in place, with her own marked.
+Two Disclosure rows in one group of Settings › Talk first. Remembers and speaks first holds the setup until it is first turned on, then the switch, the AI and its key, the excluded apps, the two deletes and a Caution row on what is sent; it applies to every character. Why {name} speaks up holds the edited character's reasons, each a name and a switch that opens in place.
 
 - **Spec:** [`docs/agent-guide/design/noticing-sections.md`](docs/agent-guide/design/noticing-sections.md)
 - **Surface:** `src/features/quick-controls/ui/proactive`

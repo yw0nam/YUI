@@ -8,7 +8,7 @@ Each row shows its name and its value, and opens in place. Rare rows sit under *
 
 | Tab | What it holds |
 | --- | --- |
-| Talk first | When she speaks up: **Greetings**, **Quiet for a while**, **On app switches and long stretches**, and **Sit on Threads when they pile up**, with **How often she speaks up** and **Active hours** above them. **Advanced** holds the counts and pauses, and **Signals from other programs** with **Workflows** |
+| Talk first | When she speaks up: **Greetings**, **Quiet for a while**, **On app switches and long stretches**, and **Sit on Threads when they pile up**, with **How often she speaks up** and **Active hours** above them. **Remembers and speaks first** and **Why {name} speaks up** hold [noticing](../reference/noticing.md). **Advanced** holds the counts and pauses, and **Signals from other programs** with **Workflows** |
 | Voice | **Speak replies aloud**, **Listen on the mic** and **Push to talk**. **Advanced** holds the speaking server with its tuning, the listening server, and the pronunciation list ([Voice in and out](voice.md)) |
 | Character | **Name**, **Look**, **Personality** and **How she feels**. Then **Characters with you**, with **One chat for everyone**, **Show mood** and **Build relations**. **Advanced** holds her card under **{name}'s details** and the motion rows ([Cards](cards.md)) |
 | Movement | **Follow cursor**, **Fall when let go**, **Hide while presenting** and **Bubble**. **Advanced** holds **Expression and motion** and **Don't disturb** |

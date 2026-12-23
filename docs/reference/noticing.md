@@ -71,14 +71,24 @@ Each request carries the state:
 - Up to 20 windows of the last 30 minutes, each with its minutes ago.
 - Up to 5 similar windows from earlier days, each with its day.
 - Up to 10 waiting Thread titles.
-- The character's card text, cut at 1,000 characters. Only its system part is sent.
+- The character's card text, cut at 1,000 characters. Only its system part is sent. It holds your name where the card uses it.
 - Her last 5 lines from noticing, each with its reason and minutes ago.
 
 The options are the enabled reasons. Each option text is its `applies`, followed by `Not when:` and its `skips` when that is not empty. The model also gets `z_none`, with a fixed criterion.
 
-Not sent: excluded apps, which the record never returns. The key goes only in the request header, and no log line holds it.
+Not sent: excluded apps, which the record never returns, and the conversation, apart from those last lines. The key goes only in the request header, and no log line holds it.
 
 Each open character asks on its own, with its own card and reasons, so the same windows can be sent once per character. Only the main character sends Thread titles and has `news` moments.
+
+The statement in Settings, "Caution · Some information goes to {company}", tells this to the user. Each line has its source:
+
+| Line | Source |
+| --- | --- |
+| When she asks | `onTick`, `news` and `quiet` in `noticing-source.ts` |
+| What is sent | `buildDecisionState` in `decision-state.ts`, `waiting-threads.ts`, and the card's system part from `wire-noticing.ts` |
+| What is not sent | `last-assistant-line.ts`, and `excludedFront` in `noticing-source.ts` with `is_excluded` in `activity_record/store.rs` |
+| On this computer | `src-tauri/src/activity_record/`, encrypted and pruned after 14 days |
+| To your agent | `noticedOf` in `context-builder.ts`, and the agent's own search of the record |
 
 The connected agent also receives titles. When a reason is picked, its turn carries the app and title of the current window and, when there is one, of an earlier window from a past day.
 
@@ -124,7 +134,7 @@ The bubble's trigger line is the reason's label. The fields are in [Client conte
 Noticing takes over only while it can ask. These sources change:
 
 - **Screen changes.** The screen source is off.
-- **Idle cues.** A due idle cue goes to noticing as a `quiet` moment. With `character.speaks_when_quiet` off, nothing fires.
+- **Idle cues.** A due idle cue goes to noticing as a `quiet` moment. With `character.speaks_when_quiet` off, nothing fires. This holds with the **Quiet for a while** switch off too, since that row is locked meanwhile.
 - **Thread groups.** A batched Thread group never leaves alone on the batch timer or the free-slot edge. A Thread group that becomes deliverable is a `news` moment.
 - **Other producers.** Their batched groups go out as usual.
 
@@ -158,4 +168,4 @@ No line holds a key, a window title or a body. The stored context and the turn r
 
 ## Settings
 
-The rows are in [Configuration](configuration.md#noticing).
+**Remembers and speaks first** and **Why {name} speaks up** on **Talk first** hold the switch, the provider with its key, the excluded apps, the deletes and the reasons. While noticing takes over, the rows of the sources it replaces say so and are locked. The stored rows are in [Configuration](configuration.md#noticing).

@@ -327,8 +327,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
           plugins/                     # The plugins on the Connection tab: a row per installed plugin, and the row that adds one from the catalog
           proactive/                   # The Talk first tab's sections, rendered with React
             pace/                      # How often she speaks up, her day strip, and the day row with the span editor
-            noticing/                  # What she notices: the company, the statement, the key and its check, remembering, and the last hour's delete
-            reasons/                   # Why she speaks up: the edited character's speaking reasons and the quiet switch
+            noticing/                  # Remembers and speaks first: the setup, the switch, the AI and its key, what is wrong, the deletes and the statement
+            reasons/                   # Why {name} speaks up: the edited character's speaking reasons, and the quiet switch that Quiet for a while holds
             advanced/                  # The wait, presence and hourly limits rows in Advanced
             screen/                    # Screen changes row
             threads/                   # Thread reactions row
