@@ -43,15 +43,6 @@
   text-wrap: balance;
 }
 
-.yui-root-fallback__line {
-  max-width: 60ch;
-  margin: 6px 0 0;
-  color: var(--yui-text-dim);
-  font-size: var(--yui-fs-body);
-  line-height: 1.5;
-  text-wrap: pretty;
-}
-
 .yui-root-fallback__actions {
   display: flex;
   flex-wrap: wrap;

@@ -30,6 +30,8 @@ export function createPetMenuOpener(deps: {
   ports: { read(sessionId?: string): MenuState; actions: MenuActions };
   /** Rest's changes, which redraw a shown menu without a click. */
   subscribeRest(cb: () => void): () => void;
+  /** Her body's, voice's and base pace's changes, which redraw a shown menu without a click. */
+  subscribeChoices(cb: () => void): () => void;
   /** Her attitude's changes, which redraw a shown menu without a click. */
   subscribeAttitude(cb: () => void): () => void;
   /** The Quit take's changes, which redraw a shown menu without a click. */
@@ -53,14 +55,19 @@ export function createPetMenuOpener(deps: {
   /** The open asked for and not yet reported closed. */
   let current: string | null = null;
   let shown = false;
+  /** How many states went out, so a pick whose store already sent one sends no second. */
+  let statesSent = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let onEnd: (() => void) | null = null;
 
   const ours = (id: string): boolean => id.startsWith(`${deps.label}#`);
   const sendState = (): void => {
-    if (current && shown) emit({ type: "state", id: current, state: ports.read(current) });
+    if (!current || !shown) return;
+    statesSent += 1;
+    emit({ type: "state", id: current, state: ports.read(current) });
   };
   const offRest = deps.subscribeRest(sendState);
+  const offChoices = deps.subscribeChoices(sendState);
   const offAttitude = deps.subscribeAttitude(sendState);
   const offHold = deps.subscribeHold?.(sendState);
 
@@ -138,6 +145,7 @@ export function createPetMenuOpener(deps: {
   }
 
   async function run(message: Extract<CharacterMenu, { type: "action" }>): Promise<void> {
+    const before = statesSent;
     try {
       // Each pick's value matches its action, as the bridge checked.
       await (ports.actions[message.action] as (value: unknown) => void | Promise<void>)(
@@ -146,7 +154,7 @@ export function createPetMenuOpener(deps: {
     } catch (err) {
       log.warn("action_failed", { action: message.action, error: String(err) });
     }
-    sendState();
+    if (statesSent === before) sendState();
   }
 
   return {
@@ -176,6 +184,7 @@ export function createPetMenuOpener(deps: {
     },
     dispose() {
       offRest();
+      offChoices();
       offAttitude();
       offHold?.();
       if (!current) return;

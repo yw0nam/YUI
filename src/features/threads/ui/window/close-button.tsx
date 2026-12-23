@@ -1,6 +1,8 @@
 /** The Threads window's × button, shared by the window head and the render-failure head. */
 
-import { CROSS_SVG } from "../../../../ui/glyph/glyph-markup";
+import { Button } from "../../../../ui/controls/button/button";
+import { Glyph } from "../../../../ui/glyph/glyph";
+import { CROSS_PATHS, ICON_ATTRS } from "../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../ui/i18n";
 
 export interface CloseButtonProps {
@@ -9,13 +11,14 @@ export interface CloseButtonProps {
 
 export function CloseButton({ onClose }: CloseButtonProps) {
   return (
-    <button
-      type="button"
+    <Button
       className="yui-threads__close"
+      variant="quiet"
+      iconOnly
       aria-label={t("threads.close")}
       onClick={onClose}
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant glyph shared with other surfaces
-      dangerouslySetInnerHTML={{ __html: CROSS_SVG }}
-    />
+    >
+      <Glyph attrs={ICON_ATTRS} paths={CROSS_PATHS} />
+    </Button>
   );
 }

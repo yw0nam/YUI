@@ -44,7 +44,7 @@ async function boot(): Promise<void> {
 }
 
 const chipNames = () =>
-  [...document.querySelectorAll(".yui-uc__chip-name")].map((el) => el.textContent as string);
+  [...document.querySelectorAll(".yui-uc__chip")].map((el) => el.textContent as string);
 
 beforeEach(() => {
   vi.resetModules();

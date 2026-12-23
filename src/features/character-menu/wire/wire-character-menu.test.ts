@@ -135,6 +135,7 @@ function wired() {
       } as unknown as Deps["bridge"],
       ports: { read: () => state, actions },
       subscribeRest: () => () => {},
+      subscribeChoices: () => () => {},
       subscribeAttitude: () => () => {},
       isTauri: () => true,
     }),

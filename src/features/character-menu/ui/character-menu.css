@@ -36,16 +36,42 @@
     transform var(--yui-dur) var(--yui-ease);
 }
 
+/* Two columns bow around her: the pills beside her waist stand out, the first and the last lean in. */
+.yui-cmenu__col > * {
+  --yui-cmenu-bow: 18px;
+  translate: var(--yui-cmenu-bow);
+}
+
+.yui-cmenu__col > :is(:nth-child(1), :nth-child(6)) {
+  --yui-cmenu-bow: 10px;
+}
+
+.yui-cmenu__col > :is(:nth-child(2), :nth-child(5)) {
+  --yui-cmenu-bow: 2px;
+}
+
+.yui-cmenu__col > :is(:nth-child(3), :nth-child(4)) {
+  --yui-cmenu-bow: -4px;
+}
+
+.yui-cmenu__col.is-on-right > * {
+  translate: calc(var(--yui-cmenu-bow) * -1);
+}
+
+/* One height with and without a value line, so a value that comes or goes moves no pill. */
 .yui-cmenu__pill {
+  --yui-cmenu-pill-height: max(
+    46px,
+    calc((var(--yui-fs-body) + var(--yui-fs-caption)) * 1.25 + 10px)
+  );
   position: relative;
   isolation: isolate;
-  overflow: hidden;
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 36px;
+  gap: 9px;
+  min-height: var(--yui-cmenu-pill-height);
   box-sizing: border-box;
-  padding: 0 14px 0 12px;
+  padding: 4px 14px 4px 11px;
   border-radius: var(--yui-radius-pill);
   border: 1px solid var(--yui-edge);
   background: var(--yui-panel-bg);
@@ -54,19 +80,22 @@
   font: inherit;
   font-size: var(--yui-fs-body);
   font-weight: 600;
-  line-height: 1;
+  line-height: 1.25;
   white-space: nowrap;
   text-align: left;
   cursor: pointer;
   pointer-events: auto;
   transition:
     background-color var(--yui-dur-fast) var(--yui-ease),
-    opacity var(--yui-dur) var(--yui-ease);
+    border-color var(--yui-dur-fast) var(--yui-ease),
+    opacity var(--yui-dur) var(--yui-ease),
+    scale var(--yui-dur-fast) var(--yui-ease);
 }
 
 /* The hover wash fades over the fill, so the tint never snaps in; it sits behind the pill's text
    and icons instead of tinting them. */
-.yui-cmenu__pill::before {
+.yui-cmenu__pill::before,
+.yui-cmenu__held::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -78,48 +107,76 @@
   transition: opacity var(--yui-dur-fast) var(--yui-ease);
 }
 
-.yui-cmenu__pill:hover::before {
-  opacity: 1;
+@media (hover: hover) and (pointer: fine) {
+  .yui-cmenu__pill:hover::before,
+  .yui-cmenu__held:hover::before {
+    opacity: 1;
+  }
 }
 
-/* An ON pill keeps its accent fill: the wash would tint it. */
-.yui-cmenu__pill.is-on::before {
-  display: none;
-}
-
-.yui-cmenu__pill:focus {
+.yui-cmenu__pill:focus,
+.yui-cmenu__held:focus {
   outline: none;
 }
 
-.yui-cmenu__pill:focus-visible {
+.yui-cmenu__pill:focus-visible,
+.yui-cmenu__held:focus-visible {
   outline: 2px solid var(--yui-accent);
   outline-offset: 2px;
 }
 
 .yui-cmenu__pill > svg:where(:not(.yui-icon)) {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
 }
 
-.yui-cmenu__pill > .yui-cmenu__chev {
+/* The trailing chevron or check. */
+.yui-cmenu__pill > .yui-cmenu__text ~ svg {
+  width: 14px;
+  height: 14px;
+  color: var(--yui-text-dim);
+}
+
+.yui-cmenu__pill > .yui-cmenu__text ~ .yui-cmenu__chev {
   width: 12px;
   height: 12px;
-  opacity: 0.6;
 }
 
-.yui-cmenu__label {
+.yui-cmenu__text {
   flex: 1;
   min-width: 0;
 }
 
+.yui-cmenu__label,
+.yui-cmenu__value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.yui-cmenu__value {
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-caption);
+  font-weight: 500;
+}
+
+/* No column widens for a value or for a name the user gave. */
+.yui-cmenu__measure :is(.yui-cmenu__value, .yui-cmenu__label.is-named) {
+  width: 0;
+}
+
 .yui-cmenu__pill.is-on {
-  background: var(--yui-accent);
-  color: var(--yui-on-accent);
-  border-color: transparent;
+  background: color-mix(in oklab, var(--yui-accent) 16%, var(--yui-panel-bg));
+  border-color: var(--yui-accent);
+}
+
+.yui-cmenu__pill.is-on .yui-cmenu__value {
+  color: var(--yui-text);
 }
 
 .yui-cmenu__pill.is-back {
+  min-height: 38px;
   color: var(--yui-text-dim);
 }
 
@@ -130,8 +187,6 @@
 /* Quit's dashed slot while she holds the pill: the same element, keeping the pill's fill so the
    label reads over any desktop behind the window, with a dashed accent edge and no shadow. */
 .yui-cmenu__pill.is-slot {
-  justify-content: center;
-  padding: 0 14px;
   border: 1.5px dashed var(--yui-accent);
   box-shadow: none;
   text-align: center;
@@ -144,13 +199,10 @@
   cursor: default;
 }
 
-.yui-cmenu__pill.is-dim::before {
-  display: none;
-}
-
 /* Transparent Quit? target placed over the pill her scene draws. */
 .yui-cmenu__held {
   position: absolute;
+  isolation: isolate;
   box-sizing: border-box;
   padding: 0;
   border: 0;
@@ -160,36 +212,13 @@
   pointer-events: auto;
 }
 
-.yui-cmenu__held::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--yui-hover);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--yui-dur-fast) var(--yui-ease);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .yui-cmenu__held:hover::before {
-    opacity: 1;
-  }
-}
-
-.yui-cmenu__held:focus {
-  outline: none;
-}
-
-.yui-cmenu__held:focus-visible {
-  outline: 2px solid var(--yui-accent);
-  outline-offset: 2px;
-}
-
 /* Label-only Quit pill flying between its slot and her hands on transform and opacity only. */
 .yui-cmenu__flying {
   position: absolute;
-  padding: 0 14px;
+  /* The 28:11 shape of the pill she takes (src/renderer/held-pill/presentation.ts). */
+  min-width: calc(var(--yui-cmenu-pill-height) * 28 / 11);
+  justify-content: center;
+  padding: 4px 14px;
   pointer-events: none;
   cursor: default;
   transform-origin: center;
@@ -204,46 +233,25 @@
   }
 }
 
-.yui-cmenu__on {
-  flex: none;
-  font-size: var(--yui-fs-caption);
-}
-
-.yui-cmenu__badge {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  box-sizing: border-box;
-  border-radius: var(--yui-radius-pill);
-  background: var(--yui-text-dim);
-  color: var(--yui-panel-bg);
-  font-size: var(--yui-fs-caption);
-}
-
-/* A divider between the Rest choices and Focus, on the pills' edge colour. */
+/* A wider gap between groups of picks. */
 .yui-cmenu__sep {
-  height: 1px;
-  margin: 0 14px;
-  background: var(--yui-edge-strong);
+  height: 0;
 }
 
-/* The running Rest or Focus: a pill-shaped text row that takes no pointer or focus. */
+/* What runs now: a lower, flat text row that takes no pointer or focus. */
 .yui-cmenu__status {
   display: flex;
   align-items: center;
-  height: 36px;
+  min-height: 34px;
   box-sizing: border-box;
-  padding: 0 14px 0 12px;
+  padding: 4px 14px;
   border-radius: var(--yui-radius-pill);
   border: 1px solid var(--yui-edge);
   background: var(--yui-panel-bg);
   color: var(--yui-text-dim);
-  box-shadow: var(--yui-float);
   font-size: var(--yui-fs-sub);
   font-weight: 600;
+  line-height: 1.25;
   white-space: nowrap;
 }
 
@@ -254,75 +262,88 @@
 
 .yui-cmenu__sure {
   flex: 1;
-  background: var(--yui-danger);
-  color: var(--yui-panel-bg);
-  border-color: transparent;
+  border-color: var(--yui-danger-soft);
+  background: color-mix(in oklab, var(--yui-danger) 14%, var(--yui-panel-bg));
+  color: var(--yui-danger);
 }
 
-/* Her name plate and the attitude line under it: one block whose bottom sits 8px above her head. */
+.yui-cmenu__cancel {
+  padding-left: 14px;
+}
+
+/* Her name over the attitude line, on one plate whose bottom sits 8px above her head. */
 .yui-cmenu__plate {
   position: absolute;
   left: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  transform: translate(-50%, calc(-100% - 8px));
-}
-
-.yui-cmenu__name {
-  margin: 0;
-  height: 24px;
-  padding: 0 12px;
-  display: flex;
-  align-items: center;
-  border-radius: var(--yui-radius-pill);
+  gap: 2px;
+  max-width: 240px;
+  box-sizing: border-box;
+  padding: 6px 16px 8px;
+  border-radius: var(--yui-radius-group);
   border: 1px solid var(--yui-edge);
   background: var(--yui-panel-bg);
-  color: var(--yui-text);
   box-shadow: var(--yui-float);
-  font-size: var(--yui-fs-sub);
   font-weight: 600;
+  line-height: 1.25;
   white-space: nowrap;
+  transform: translate(-50%, calc(-100% - 8px));
   transition: opacity var(--yui-dur) var(--yui-ease);
 }
 
-/* Her attitude toward the user: a second plate under her name, the heart count and the attitude word. */
+/* Beside a column raised to its height, the plate ends 8px short of it and grows to the free side. */
+.yui-cmenu__plate--left {
+  transform: translate(max(-50%, -70px), calc(-100% - 8px));
+}
+
+.yui-cmenu__plate--right {
+  transform: translate(min(-50%, 70px - 100%), calc(-100% - 8px));
+}
+
+/* Between two raised columns there is room for her name and the hearts alone. */
+.yui-cmenu__plate--both {
+  max-width: 140px;
+}
+
+.yui-cmenu__plate--both .yui-cmenu__attitude-word {
+  display: none;
+}
+
+.yui-cmenu__name {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--yui-text);
+  font-size: var(--yui-fs-head);
+}
+
 .yui-cmenu__attitude {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 22px;
-  padding: 0 10px;
-  box-sizing: border-box;
-  border-radius: var(--yui-radius-pill);
-  border: 1px solid var(--yui-edge);
-  background: var(--yui-panel-bg);
   color: var(--yui-text-dim);
-  box-shadow: var(--yui-float);
   font-size: var(--yui-fs-sub);
-  font-weight: 600;
-  white-space: nowrap;
-  transition: opacity var(--yui-dur) var(--yui-ease);
+  font-weight: 500;
 }
 
 .yui-cmenu__attitude .yui-hearts {
-  --yui-hearts-size: 16px;
+  --yui-hearts-size: 20px;
 }
 
 /* is-out: before the open and during the exit; is-leaving and is-entering: a list swap's two columns. */
 .yui-cmenu__col.is-out,
 .yui-cmenu__col.is-leaving,
 .yui-cmenu__col.is-entering,
-.yui-cmenu__name.is-out,
-.yui-cmenu__attitude.is-out {
+.yui-cmenu__plate.is-out {
   opacity: 0;
 }
 
 .yui-cmenu__col.is-leaving,
 .yui-cmenu.is-closing .yui-cmenu__col,
-.yui-cmenu.is-closing .yui-cmenu__name,
-.yui-cmenu.is-closing .yui-cmenu__attitude {
+.yui-cmenu.is-closing .yui-cmenu__plate {
   transition-duration: var(--yui-dur-fast);
 }
 
@@ -376,12 +397,16 @@
 
 /* Under reduced motion the same states only fade. */
 @media (prefers-reduced-motion: no-preference) {
-  .yui-cmenu__col--left .yui-cmenu__pill.is-resisted {
+  .yui-cmenu__pill:active {
+    scale: 0.97;
+  }
+
+  .yui-cmenu__col.is-on-left .yui-cmenu__pill.is-resisted {
     animation: yui-cmenu-resist-left var(--yui-cmenu-resist-dur) cubic-bezier(0.22, 1, 0.36, 1) 1
       both;
   }
 
-  .yui-cmenu__col--right .yui-cmenu__pill.is-resisted {
+  .yui-cmenu__col.is-on-right .yui-cmenu__pill.is-resisted {
     animation: yui-cmenu-resist-right var(--yui-cmenu-resist-dur) cubic-bezier(0.22, 1, 0.36, 1) 1
       both;
   }

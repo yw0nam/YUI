@@ -23,8 +23,8 @@ const STATE = {
   attitude: null,
 };
 
-// Her 100x200 window: the columns, unmeasured in jsdom, reach 104px each side of her centre and,
-// nine rows tall (the Rest list while she rests), need the window grown 204px above hers.
+// Her 100x200 window: the columns, unmeasured in jsdom, reach 88px each side of her centre with 36px
+// for the bow and the shadow, and her name block needs the window grown 78px above hers.
 const open = (n: number) => ({
   type: "open",
   id: `main#${n}`,
@@ -43,7 +43,7 @@ const open = (n: number) => ({
     alpha_threshold: 0.1,
   },
 });
-const RECT = { x: 616, y: 96, width: 208, height: 404 };
+const RECT = { x: 596, y: 222, width: 248, height: 278 };
 
 let app: HTMLElement;
 const sessions: ReturnType<typeof createMenuWindowSession>[] = [];
@@ -126,8 +126,8 @@ it("places its window beside her while hidden, then shows it, takes focus, start
     ["emit", { type: "shown", id: "main#1" }],
   ]);
   expect([app.style.left, app.style.top, app.style.width, app.style.height]).toEqual([
-    "54px",
-    "204px",
+    "74px",
+    "78px",
     "100px",
     "200px",
   ]);

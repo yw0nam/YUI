@@ -1,4 +1,4 @@
-/** The backlog panel's children as drawn: the title and the current session's earlier lines. */
+/** The backlog panel's children as drawn: the current session's earlier lines. */
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { type Locale, t } from "../i18n";
@@ -11,7 +11,7 @@ export interface BacklogDraw {
   open: boolean;
   /** The session's lines at the last open, oldest first. */
   lines: readonly BacklogLine[];
-  /** Changes on a locale switch, so the labels render again. */
+  /** Changes on a locale switch, so the list's name renders again. */
   locale: Locale;
 }
 
@@ -22,15 +22,12 @@ interface BacklogViewProps {
 export function BacklogView({ store }: BacklogViewProps) {
   const { lines } = useSyncExternalStore(store.subscribe, store.get);
   return (
-    <>
-      <div className="yui-bubble__backlog-title">{t("bubble.backlog")}</div>
-      <ol className="yui-bubble__backlog-list">
-        {lines.map((line, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a line is its position in the session
-          <LineRow key={i} line={line} />
-        ))}
-      </ol>
-    </>
+    <ol className="yui-bubble__backlog-list" aria-label={t("bubble.backlog")}>
+      {lines.map((line, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a line is its position in the session
+        <LineRow key={i} line={line} />
+      ))}
+    </ol>
   );
 }
 

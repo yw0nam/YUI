@@ -654,7 +654,7 @@ describe("speech actions — in-place buttons under the speech text", () => {
     return mount.querySelector<HTMLButtonElement>(".yui-bubble__speech-action button");
   }
 
-  it("renders each action as a button in order, outside the scroller, and runs only the clicked one", () => {
+  it("renders each action as a button in order, the first one soft, outside the scroller, and runs only the clicked one", () => {
     const first = vi.fn();
     const second = vi.fn();
     s.beginSpeech();
@@ -667,9 +667,9 @@ describe("speech actions — in-place buttons under the speech text", () => {
 
     const slot = mount.querySelector<HTMLElement>(".yui-bubble__speech-action")!;
     const buttons = [...slot.querySelectorAll("button")];
-    expect(buttons.map((b) => [b.type, b.textContent])).toEqual([
-      ["button", "Hear the controls"],
-      ["button", "Hear what she can do"],
+    expect(buttons.map((b) => [b.type, b.textContent, b.dataset.variant])).toEqual([
+      ["button", "Hear the controls", "soft"],
+      ["button", "Hear what she can do", "quiet"],
     ]);
     expect(mount.querySelector(".yui-bubble__scroll")!.contains(slot)).toBe(false);
     buttons[1]!.click();
@@ -1564,7 +1564,7 @@ describe("backlog — receded Backlog pill in compact (character-window) variant
       visible: false,
       receded: true,
       toggleHidden: false,
-      targets: ["yui-bubble__backlog-toggle"],
+      targets: ["yui-floating-chip yui-bubble__backlog-toggle"],
     });
 
     // A dismiss leaves no pill behind.
@@ -1669,7 +1669,7 @@ describe("backlog — receded Backlog pill in compact (character-window) variant
     }).toEqual({
       panelHidden: false,
       receded: true,
-      targets: ["yui-bubble__backlog-toggle", "yui-bubble__backlog"],
+      targets: ["yui-floating-chip yui-bubble__backlog-toggle", "yui-bubble__backlog"],
     });
 
     // Closing returns to pill-only state.

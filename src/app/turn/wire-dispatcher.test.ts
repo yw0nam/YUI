@@ -426,7 +426,7 @@ describe("wireDispatcher", () => {
     [
       "http_4xx_drop",
       undefined,
-      "Auth failed · check API key",
+      "Auth failed",
       { label: "Change key", onClick: expect.any(Function) },
     ],
     [
@@ -462,7 +462,7 @@ describe("wireDispatcher", () => {
       "voice",
       "http_4xx_drop",
       undefined,
-      { message: "Auth failed · check API key", action: { label: "Change key" } },
+      { message: "Auth failed", action: { label: "Change key" } },
     ],
     [
       "text",

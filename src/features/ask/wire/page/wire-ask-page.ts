@@ -45,7 +45,7 @@ export async function wireAskPage(deps: {
   const settingsBridge = createSettingsBridge(undefined, { windowKind: "ask" });
   const view = createAskWindowView({
     mount: deps.app,
-    face: avatarEl(presetEntryFor(registry.get(), boundId), 32),
+    face: avatarEl(presetEntryFor(registry.get(), boundId), 16),
     startDragging: () => void startDragging("ask"),
     answerLocalAccess: deps.answerLocalAccess,
   });

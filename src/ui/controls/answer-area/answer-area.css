@@ -156,15 +156,6 @@
   color: var(--yui-danger);
 }
 
-.yui-answer__composer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: minmax(0, 1fr);
-  min-height: 44px;
-  align-items: end;
-  gap: 8px;
-}
-
 /* One line that grows with the reply up to 200px or the room left, then scrolls. */
 .yui-answer textarea {
   box-sizing: border-box;
@@ -192,11 +183,7 @@
   color: var(--yui-text-mute);
 }
 
-.yui-answer__composer > .yui-answer__send:only-child {
-  grid-column: 2;
-}
-
-/* Send fills the composer's 44px row; the variant sets its look. */
+/* Send is as tall as the one-line field; the variant sets its look. */
 .yui-answer__send {
   min-height: 44px;
   white-space: nowrap;

@@ -117,7 +117,6 @@ export function createSignalChips({
     list.className = "yui-sigchips__list";
     const more = document.createElement("button");
     more.type = "button";
-    more.className = "yui-sigchip__more";
     more.addEventListener("click", () => toggle(key));
     box.append(list);
     return { box, list, more };
@@ -212,7 +211,7 @@ export function createSignalChips({
     const pill = pills.get(id) ?? createPill(key);
     pills.set(id, pill);
     pill.key = key;
-    pill.host.className = `yui-sigchip yui-sigchip--${item.delivery}`;
+    pill.host.className = `yui-floating-chip yui-floating-chip--split yui-sigchip yui-sigchip--${item.delivery}`;
     drawn.push({ host: pill.host, item, expanded: openId === id, more });
     return pill;
   }
@@ -228,6 +227,7 @@ export function createSignalChips({
       unfolded ? t("sigchip.collapse") : t("sigchip.more_aria", { n }),
     );
     row.more.setAttribute("aria-expanded", String(unfolded));
+    row.more.className = unfolded ? "yui-floating-chip yui-sigchip__more" : "yui-sigchip__more";
     if (n > 0) drawn.mores.push({ key, host: row.more, n, unfolded });
     if (unfolded) {
       items.forEach((item, index) => {
@@ -336,6 +336,8 @@ export function createSignalChips({
     if (e.key === "Escape" && openId !== null) closeDetails();
   }
   document.addEventListener("keydown", onKeydown);
+  // Capture, since a disclosure's toggle does not bubble: the unfolded raw data grows the sheet.
+  el.addEventListener("toggle", refit, true);
 
   // The column's height, its move, and the window size move the sheet's anchor.
   const resizes = new ResizeObserver(refit);

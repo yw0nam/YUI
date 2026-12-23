@@ -94,14 +94,12 @@ it("opens a focused note with Add a note, and Deny carries the trimmed note", as
 it.each([
   [[0, 1], "Allow 2", ["privacy.screenshot", "privacy.screen_requests"]],
   [[], "Deny", []],
-])("sends on Enter in the note with %j checked what the hint names, %s", async (checks, action, allow) => {
+])("sends on Enter in the note with %j checked what its enabled button says, %s", async (checks, action, allow) => {
   const w = buildAskCard();
   const result = w.request(THREE);
   w.check(...checks);
   w.note("keep the wait at 10");
-  expect(w.card()?.querySelector(".yui-settings-card__hint")?.textContent).toBe(
-    `Enter sends ${action}, Shift+Enter starts a new line`,
-  );
+  expect(w.button(action)?.disabled).toBe(false);
   w.enter();
   await vi.waitFor(() => expect(result.value).toEqual({ allow, note: "keep the wait at 10" }));
   w.dispose();

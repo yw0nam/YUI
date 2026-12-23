@@ -5,6 +5,7 @@ import { Glyph } from "../../../ui/glyph/glyph";
 import {
   BOLD_ICON_ATTRS,
   CHECK_PATHS,
+  DOTS_PATHS,
   FILL_ICON_ATTRS,
   ICON_ATTRS,
   PLUS_PATHS,
@@ -12,7 +13,7 @@ import {
   RENAME_PATHS,
 } from "../../../ui/glyph/glyph-markup";
 import type { IconName } from "../../../ui/glyph/icon/icon-art";
-import { COPY_PATHS, DOTS_PATHS, PHOTO_PATHS } from "./glyph-markup";
+import { COPY_PATHS, PHOTO_PATHS } from "./glyph-markup";
 
 /** The check of a done line and of a Copied pill. */
 export const DONE_GLYPH = <Glyph attrs={ICON_ATTRS} paths={CHECK_PATHS} />;

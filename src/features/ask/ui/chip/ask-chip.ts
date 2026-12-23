@@ -47,9 +47,14 @@ export function createAskChip({
 }): AskChip {
   const el = document.createElement("button");
   el.type = "button";
-  el.className = "yui-askchip";
+  el.className = "yui-floating-chip yui-askchip";
   el.hidden = true;
-  const draw = createDrawStore<AskChipDraw>({ label: "", arrow: "", time: "" });
+  const draw = createDrawStore<AskChipDraw>({
+    label: "",
+    arrow: "",
+    time: "",
+    failed: false,
+  });
   const view = mountReactRoot(el, createElement(AskChipView, { store: draw }), {
     name: "ask-chip",
   });
@@ -105,7 +110,7 @@ export function createAskChip({
         arrow = knownSide === "left" ? "←" : "→";
       }
     }
-    draw.set({ label, arrow, time });
+    draw.set({ label, arrow, time, failed });
     el.setAttribute("aria-label", label);
     if (knownSide === undefined) delete el.dataset.side;
     else el.dataset.side = knownSide;

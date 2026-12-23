@@ -81,20 +81,22 @@ export function ThreadRail({ view, filter, selected, onSelect, onFilter }: Threa
           value={filter.tab}
           onValueChange={(next) => onFilter({ ...filter, tab: next })}
         />
-        <Select
-          className={`yui-threads-rail__kind${view.kind === null ? "" : " is-active"}`}
-          {...kindSelect({ view, filter, onFilter })}
-          tip={t("threads.kind")}
-          valueLabel={(kind) => (
-            <span className="yui-threads-rail__kind-mark" aria-hidden="true">
-              {kind === "" ? (
-                <Glyph attrs={GLYPH_ATTRS} paths={FUNNEL_PATHS} />
-              ) : (
-                threadSource(kind).mark
-              )}
-            </span>
-          )}
-        />
+        {view.kinds.length > 1 && (
+          <Select
+            className={`yui-threads-rail__kind${view.kind === null ? "" : " is-active"}`}
+            {...kindSelect({ view, filter, onFilter })}
+            tip={t("threads.kind")}
+            valueLabel={(kind) => (
+              <span className="yui-threads-rail__kind-mark" aria-hidden="true">
+                {kind === "" ? (
+                  <Glyph attrs={GLYPH_ATTRS} paths={FUNNEL_PATHS} />
+                ) : (
+                  threadSource(kind).mark
+                )}
+              </span>
+            )}
+          />
+        )}
       </div>
       <div ref={list} className="yui-threads-rail__list" {...keepFocus}>
         {view.rows.length === 0 ? (

@@ -745,7 +745,7 @@ The block keeps its line breaks. The tag strip of [Sanitization](#sanitization) 
 
 A turn carrying a skill is measured before it is sent, without its images. WebSocket measures the turn frame against the backend's stated `max_turn_bytes`, else 256 KiB. Chat Completions measures the turn items against 256 KiB.
 
-A larger turn is not sent and does not count as a backend failure: the input shows "This skill is too large to send (N KB)." and gets the line back.
+A larger turn is not sent and does not count as a backend failure: the input shows "This skill is too large to send." and gets the line back.
 
 A body the host cannot read sends the line as plain text. While a body is read, the character's later messages wait behind it. Every transport sends the same block.
 

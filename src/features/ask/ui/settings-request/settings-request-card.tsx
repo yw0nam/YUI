@@ -84,7 +84,9 @@ export function SettingsRequestCard({ frame, onDecision }: SettingsRequestCardPr
             ))}
           </div>
         ) : (
-          <p className="yui-settings-card__change">{changeLine(frame.changes[0]!)}</p>
+          <p className="yui-ask-card__fact yui-settings-card__change">
+            {changeLine(frame.changes[0]!)}
+          </p>
         )}
         {why && <p className="yui-settings-card__why">{why}</p>}
         <p className="yui-settings-card__shared">{t("settings_request.shared")}</p>
@@ -97,7 +99,7 @@ export function SettingsRequestCard({ frame, onDecision }: SettingsRequestCardPr
           defaultValue=""
           placeholder={t("settings_request.note_placeholder")}
           aria-label={t("settings_request.note_aria", { name })}
-          aria-describedby={hintId}
+          aria-describedby={checked ? hintId : undefined}
           onInput={(e) => {
             const el = e.currentTarget;
             const cut = [...el.value].slice(0, NOTE_MAX).join("");
@@ -111,14 +113,19 @@ export function SettingsRequestCard({ frame, onDecision }: SettingsRequestCardPr
             emit(checked ? paths : []);
           }}
         />
-        <small id={hintId} className="yui-settings-card__hint">
-          {t("settings_request.enter_hint", { action: checked ? allow : deny })}
-        </small>
+        {checked && (
+          <small id={hintId} className="yui-settings-card__hint">
+            {t("settings_request.enter_allows")}
+          </small>
+        )}
       </div>
-      <div className="yui-settings-card__actions">
+      <div className="yui-ask-card__actions">
+        <Button onClick={() => emit([])}>{deny}</Button>
+        <Button variant="outline" disabled={paths.length === 0} onClick={() => emit(paths)}>
+          {allow}
+        </Button>
         <Button
           variant="link"
-          className="yui-settings-card__link"
           hidden={noteOpen}
           onClick={() => {
             flushSync(() => setNoteOpen(true));
@@ -126,15 +133,6 @@ export function SettingsRequestCard({ frame, onDecision }: SettingsRequestCardPr
           }}
         >
           {t("settings_request.add_note")}
-        </Button>
-        <Button onClick={() => emit([])}>{deny}</Button>
-        <Button
-          variant="outline"
-          className="yui-settings-card__allow"
-          disabled={paths.length === 0}
-          onClick={() => emit(paths)}
-        >
-          {allow}
         </Button>
       </div>
     </section>

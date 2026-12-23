@@ -85,6 +85,7 @@ function setup() {
     label: () => q<HTMLElement>(".yui-askchip__label"),
     arrow: () => q<HTMLElement>(".yui-askchip__arrow"),
     time: () => q<HTMLElement>(".yui-askchip__time"),
+    icon: () => mount.querySelector("[data-icon]")?.getAttribute("data-icon"),
   };
 }
 
@@ -102,6 +103,15 @@ describe("the Ask chip", () => {
     expect(button.tabIndex).toBe(0);
     act(() => button.focus());
     expect(document.activeElement).toBe(button);
+  });
+
+  it("leads with the request icon, and with the warning once an open failed", () => {
+    const chip = setup();
+    chip.setFrames([ask("a-1")]);
+    expect(chip.icon()).toBe("ask");
+
+    act(() => chip.askWindow.emit(false));
+    expect(chip.icon()).toBe("warn");
   });
 
   it("points the arrow at the side of her the shown window took", () => {

@@ -1,22 +1,23 @@
-/* The window head's Threads and Terminal tabs (threads-window.tsx): they take the title's place at its size, so the head keeps its height. */
+/* The window head's Threads and Terminal tabs (threads-window.tsx), drawn as the shared segment. */
 .yui-threads__tabs {
   display: flex;
-  align-items: center;
+  flex: none;
   gap: 2px;
-  margin-left: -8px;
+  padding: 3px;
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-field);
 }
 
 .yui-threads__tab {
   position: relative;
-  padding: 0 8px;
+  min-height: 1.75rem;
+  padding: 0 0.75rem;
   border: 0;
-  border-radius: var(--yui-radius-control);
+  border-radius: calc(var(--yui-radius-control) - 3px);
   background: none;
   color: var(--yui-text-mute);
   font: inherit;
-  font-size: var(--yui-fs-title);
   font-weight: 600;
-  line-height: 1.8;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -25,36 +26,28 @@
 }
 
 .yui-threads__tab:hover {
-  color: var(--yui-text-dim);
-  background: var(--yui-hover);
+  color: var(--yui-text);
 }
 
 /* 44px tall; the tabs' 2px gap is split, so neighbouring hit areas meet. */
 .yui-threads__tab::before {
   content: "";
   position: absolute;
-  inset: -4px -1px;
-}
-
-.yui-threads__tab:active {
-  background: var(--yui-selected);
+  inset: -8px -1px;
 }
 
 .yui-threads__tab[aria-selected="true"] {
+  background: var(--yui-selected);
   color: var(--yui-text);
-}
-
-.yui-threads__tab[aria-selected="true"]:hover {
-  background: none;
 }
 
 /* The rail's waiting dot, on the tab the user is not looking at. */
 .yui-threads__tab-dot {
   position: absolute;
-  top: 6px;
-  right: 1px;
-  width: 7px;
-  height: 7px;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--yui-accent);
 }

@@ -3,8 +3,7 @@
 import { clsx } from "clsx";
 import { Fragment, useEffect, useRef, useSyncExternalStore } from "react";
 import type { VoiceInputState } from "../../io/voice/stt-vad";
-import { Glyph } from "../glyph/glyph";
-import { ICON_ATTRS } from "../glyph/glyph-markup";
+import { Button } from "../controls/button/button";
 import { Icon } from "../glyph/icon/icon";
 import type { IconName } from "../glyph/icon/icon-art";
 import type { DrawStore } from "../react-root/draw-store";
@@ -15,8 +14,6 @@ export type ToolMark = "running" | "done" | "failed";
 export interface StatusSegmentAction {
   label: string;
   onClick: () => void;
-  /** Small settings glyph beside Open mic settings on macOS. */
-  glyph?: boolean;
   className?: string;
 }
 
@@ -39,9 +36,6 @@ export interface StatusSegmentDraw {
 export interface StatusLabelDraw {
   segments: StatusSegmentDraw[];
 }
-
-const ACTION_PATHS =
-  '<circle cx="8" cy="8" r="2.2"/><path d="M8 1.3v1.9M8 12.8v1.9M14.7 8h-1.9M3.2 8H1.3M12.74 3.26l-1.34 1.34M4.6 11.4l-1.34 1.34M12.74 12.74l-1.34-1.34M4.6 4.6L3.26 3.26"/>';
 
 const SEGMENT_ICONS: Record<StatusSegmentKey, IconName> = {
   allCommands: "padlock",
@@ -146,9 +140,9 @@ function StatusSegment({ seg, disclosure }: StatusSegmentProps) {
         <span className="yui-status__detail">
           <span className="yui-status__label">{seg.detail}</span>
           {seg.action && (
-            <button
+            <Button
+              variant="link"
               className={clsx("yui-status__action", seg.action.className)}
-              type="button"
               tabIndex={seg.tabIndex}
               // A double-click's second click may land on the next state's action, drawn in the same place.
               onClick={(e) => {
@@ -156,17 +150,7 @@ function StatusSegment({ seg, disclosure }: StatusSegmentProps) {
               }}
             >
               <span className="yui-status__action-label">{seg.action.label}</span>
-              {seg.action.glyph && (
-                <Glyph
-                  attrs={{
-                    className: "yui-status__action-glyph",
-                    ...ICON_ATTRS,
-                    viewBox: "0 0 16 16",
-                  }}
-                  paths={ACTION_PATHS}
-                />
-              )}
-            </button>
+            </Button>
           )}
         </span>
       )}

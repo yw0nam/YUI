@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** threads-chip.test.ts — the Threads chip drawn from the snapshot's Threads: count, source marks, visibility, and the arrival wiggle. */
+/** threads-chip.test.ts — the Threads chip drawn from the snapshot's Threads: count, icon, visibility, and the arrival wiggle. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -56,7 +56,7 @@ it("hides at zero waiting and shows the count otherwise", () => {
 
   chip.update([thread("a", "codex", 5)]);
   expect(button().hidden).toBe(false);
-  expect(button().querySelector(".yui-threadchip__count")!.textContent).toBe("1");
+  expect(button().querySelector(".yui-floating-chip__count")!.textContent).toBe("1");
 
   chip.update([{ ...thread("a", "codex", 6), read: true }]);
   expect(button().hidden).toBe(true);
@@ -71,7 +71,7 @@ it("hides while the window is open, at any count, and returns on close while som
 
   chip.setWindowOpen(false);
   expect(button().hidden).toBe(false);
-  expect(button().querySelector(".yui-threadchip__count")!.textContent).toBe("1");
+  expect(button().querySelector(".yui-floating-chip__count")!.textContent).toBe("1");
 
   chip.setWindowOpen(true);
   chip.update([thread("a", "codex", 6, false)]);
@@ -79,25 +79,20 @@ it("hides while the window is open, at any count, and returns on close while som
   expect(button().hidden).toBe(true);
 });
 
-it("marks the distinct sources of the newest waiting Threads, at most three", () => {
+it("draws one Threads icon, the label and the count, whatever sources wait", () => {
   const { chip, button } = build();
 
   chip.update([
     thread("ci", "github-ci", 10, false),
     thread("c1", "codex", 9),
     thread("cc", "claude-code", 8),
-    thread("c2", "codex", 7),
     thread("s", "slack", 6),
-    thread("m", "my-bot", 5),
   ]);
 
-  const marks = [...button().querySelectorAll(".yui-threadchip__mark")];
-  expect(marks.map((m) => [m.textContent, m.getAttribute("title")])).toEqual([
-    ["C", "Codex"],
-    ["✳", "Claude Code"],
-    ["#", "Slack"],
-  ]);
-  expect(button().querySelector(".yui-threadchip__count")!.textContent).toBe("5");
+  expect({
+    icons: [...button().querySelectorAll("[data-icon]")].map((i) => i.getAttribute("data-icon")),
+    text: [...button().querySelectorAll("span")].map((part) => part.textContent),
+  }).toEqual({ icons: ["threads"], text: ["Waiting for you", "3"] });
 });
 
 it("does not wiggle for a Thread that starts waiting during do-not-disturb", () => {
@@ -177,6 +172,8 @@ describe("slotRect", () => {
     expect(chip.slotRect()).toEqual(RECT);
     expect(seen).toEqual([{ hidden: false, measuring: true, mini: folded }]);
     expect(button.hidden).toBe(true);
-    expect(button.className).toBe(folded ? "yui-threadchip is-mini" : "yui-threadchip");
+    expect(button.className).toBe(
+      folded ? "yui-floating-chip yui-threadchip is-mini" : "yui-floating-chip yui-threadchip",
+    );
   });
 });

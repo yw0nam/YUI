@@ -119,7 +119,7 @@ The file tools are `yui_read_file`, `yui_write_file`, `yui_edit_file` and `yui_s
 - A read grant alone never releases a write.
 - Deny answers `denied`; with no answer in 60 s, the call answers `denied: no answer in 60 s`.
 - A call on a turn the user stopped answers `error: turn stopped`.
-- A command with no allowance asks the user for one of four answers on the command Ask card: Deny, Run once, Allow this command here for this session, or Allow every command until I quit.
+- A command with no allowance asks the user for one of four answers on the command Ask card: Deny, Run once, Don't ask again for this command, or Allow every command until I quit.
 - The command Ask card says the command runs with the user's account permissions.
 - An allowance covers one exact command in one folder; a changed command asks again.
 - A file the user dropped onto a character window and sent with a message is readable from that turn, with no Ask.

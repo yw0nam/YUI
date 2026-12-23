@@ -202,6 +202,7 @@ describe("wireTtsUnreachableNotice", () => {
     expect(s.turnNotice.get()).toMatchObject({
       message: "voice.unreachable_message",
       wrap: true,
+      closed: true,
       action: { label: "voice.unreachable_reconnect" },
     });
 
@@ -223,8 +224,10 @@ describe("wireTtsUnreachableNotice", () => {
     expect(s.reconnect).toHaveBeenCalledOnce();
     await s.settle(false);
 
+    // Pressed on the label itself, so its answer opens there.
     expect(s.turnNotice.get()).toMatchObject({
       message: "voice.unreachable_message",
+      closed: false,
       action: { label: "voice.unreachable_reconnect" },
     });
 
