@@ -511,3 +511,118 @@ it("lists other waiting exec commands in the allow-all warning, consumes Escape 
     "Time ran out. Allow all commands was not turned on, and nothing ran. Ask her again if you still want to run it.",
   );
 });
+
+const COMMAND: AskWindowFrame = {
+  type: "local_access_request",
+  request_id: "ex1",
+  name: "유이",
+  kind: "exec",
+  folder_path: "~/Desktop/app",
+  target_path: "",
+  command: "pnpm test",
+  expires_at: 60_000,
+};
+
+const headIcon = (w: AskWindowHarness) =>
+  w.mount.querySelector(".yui-ask-window__head [data-icon]")?.getAttribute("data-icon") ?? null;
+
+it.each<[string, string, AskWindowFrame]>([
+  ["a question", "ask", ASK],
+  [
+    "a Settings request",
+    "gear",
+    {
+      type: "settings_request",
+      request_id: "s1",
+      name: "유이",
+      changes: [{ path: "x", labelKey: "screenshot.label", from: false, to: true }],
+    },
+  ],
+  ["a Plugin request", "plugin", PLUGIN],
+  ["a folder request", "folder", { ...COMMAND, kind: "folder_read" } as AskWindowFrame],
+  ["a command", "term", COMMAND],
+])("heads %s with the %s icon", (_, icon, frame) => {
+  expect(headIcon(build([frame]))).toBe(icon);
+});
+
+it("turns the head into the allow-all question and back, each read from its top", () => {
+  const w = build([COMMAND]);
+  const pages = w.mount.querySelector(".yui-ask-window__pages")!;
+  const state = () => [headIcon(w), w.title()?.textContent, pages.scrollTop];
+  pages.scrollTop = 40;
+  w.click(w.button("종료할 때까지 모든 명령 허용…"));
+  const warned = state();
+  pages.scrollTop = 40;
+  w.key("Escape");
+  expect([warned, state()]).toEqual([
+    ["warn", "유이의 모든 명령을 허용할까요?", 0],
+    ["term", "유이가 명령을 실행하고 싶어 해요", 0],
+  ]);
+});
+
+it("names her beside the time left, whose last 10 s take the warn icon", () => {
+  const w = build([ASK]);
+  const low = () => w.timer()?.querySelector("[data-icon=warn]") != null;
+  const early = low();
+  w.advance(290_000);
+  w.advance(1_000);
+  expect([w.screen.queryByText("유이") !== null, early, low()]).toEqual([true, false, true]);
+});
+
+it("scrolls the card with the up and down arrows, but not from the text field", () => {
+  const w = build([ASK]);
+  const pages = w.mount.querySelector(".yui-ask-window__pages")!;
+  const after = (key: string, target?: Element) => {
+    w.key(key, target);
+    return pages.scrollTop;
+  };
+  expect([after("ArrowDown"), after("ArrowDown", w.field()!), after("ArrowUp")]).toEqual([
+    56, 56, 0,
+  ]);
+});
+
+it("marks the card while more of it sits below", () => {
+  const w = build([ASK]);
+  const pages = w.mount.querySelector<HTMLElement>(".yui-ask-window__pages")!;
+  Object.defineProperties(pages, { scrollHeight: { value: 300 }, clientHeight: { value: 100 } });
+  const scrollTo = (top: number) => {
+    pages.scrollTop = top;
+    pages.dispatchEvent(new Event("scroll"));
+    return pages.classList.contains("has-more");
+  };
+  expect([scrollTo(0), scrollTo(200)]).toEqual([true, false]);
+});
+
+it("asks for no new height when a fractional one rounds the other way in its own window", () => {
+  const measure: (() => void)[] = [];
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(cb: () => void) {
+        measure.push(cb);
+      }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    },
+  );
+  const layout = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(436);
+  try {
+    const w = build([ASK]);
+    const heights: number[] = [];
+    w.view.onHeight((px) => heights.push(px));
+    const cut = (px: number) => {
+      const pages = w.mount.querySelector(".yui-ask-window__pages")!;
+      Object.defineProperty(pages, "scrollHeight", { configurable: true, value: px });
+      act(() => {
+        for (const cb of measure) cb();
+      });
+    };
+    // The page's 436.4px show whole, then lose their fraction to a window of 436px, then outgrow it.
+    for (const px of [0, 1, 0, 40]) cut(px);
+    expect(heights).toEqual([436, 476]);
+  } finally {
+    layout.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});

@@ -87,6 +87,23 @@ it("weights the answers: Deny soft and Allow outline", () => {
   expect([variant("Deny"), variant("Allow")]).toEqual(["soft", "outline"]);
 });
 
+it("reads as the changes, why and every character, then Deny, Allow and Add a note", () => {
+  const c = build();
+  c.show(frame({ why: "To help with the screen" }));
+  expect(c.card()?.textContent).toBe(
+    [
+      "Attach screenshot (off → on)",
+      "Allow screen requests (off → on)",
+      "“To help with the screen”",
+      "Applies to every character",
+      "Enter sends Deny, Shift+Enter starts a new line",
+      "Deny",
+      "Allow",
+      "Add a note",
+    ].join(""),
+  );
+});
+
 it("turns the time left the danger color under 10 s", () => {
   const c = build();
   c.show(frame());
