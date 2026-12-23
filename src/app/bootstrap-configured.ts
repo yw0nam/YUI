@@ -290,7 +290,11 @@ const realFactories: ConfiguredBootstrapFactories = {
     });
     const mcpHost = createMcpHost();
     register(mcpHost.dispose);
-    register(mcpHost.subscribe(() => phase1.webSocketClient?.sendTools()));
+    const sendTools = (): void => {
+      phase1.webSocketClient?.sendTools();
+    };
+    register(mcpHost.subscribe(sendTools));
+    register(settings.noticingSettings.subscribe(sendTools));
     register(watchSkillCommands(mcpHost, surfaces.setSkills));
     const stepAside = createStepAsideClient();
     register(stepAside.dispose);
