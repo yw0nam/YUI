@@ -437,6 +437,33 @@ it("focuses the active head title when an exec request becomes current and route
   expect(w.localAccessAnswers).toHaveBeenCalledExactlyOnceWith("ex1", "once");
 });
 
+it("ignores a double-click's second click on an answer drawn where the first one was", async () => {
+  setLocale("en");
+  const exec = (id: string): AskWindowFrame => ({
+    type: "local_access_request",
+    request_id: id,
+    name: "Yui",
+    kind: "exec",
+    folder_path: "~/Desktop",
+    target_path: "",
+    command: "pnpm test",
+    expires_at: 60_000,
+  });
+  const w = build([exec("e1"), exec("e2")]);
+  const secondClick = (el: HTMLElement | null) =>
+    act(async () => void fireEvent.click(el!, { detail: 2 }));
+
+  w.click(w.button("Allow every command until I quit…"));
+  await secondClick(w.button("Allow until I quit YUI"));
+  expect(w.localAccessAnswers.mock.calls).toEqual([]);
+
+  w.click(w.button("Cancel"));
+  await act(async () => w.click(w.button("Run once")));
+  w.set([exec("e2")]);
+  await secondClick(w.button("Run once"));
+  expect(w.localAccessAnswers.mock.calls).toEqual([["e1", "once"]]);
+});
+
 it("lists other waiting exec commands in the allow-all warning, consumes Escape until confirm settles, and shows warning expiry", async () => {
   setLocale("en");
   const exec1: AskWindowFrame = {
