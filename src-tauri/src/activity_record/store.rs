@@ -1148,7 +1148,10 @@ mod tests {
             !files(&dir).iter().any(|name| name.contains("2026-12-01")),
             "old day files leave disk on the day roll"
         );
-        assert_eq!(titles(store.search("New Window", 5).unwrap()), vec!["New Window"]);
+        assert_eq!(
+            titles(store.search("New Window", 5).unwrap()),
+            vec!["New Window"]
+        );
     }
 
     #[test]
@@ -1191,7 +1194,10 @@ mod tests {
             reopened.search("Future", 5).unwrap().is_empty(),
             "a later day file is rewritten too"
         );
-        assert_eq!(titles(reopened.search("Regular", 5).unwrap()), vec!["Regular"]);
+        assert_eq!(
+            titles(reopened.search("Regular", 5).unwrap()),
+            vec!["Regular"]
+        );
     }
 
     #[cfg(unix)]
@@ -1450,7 +1456,6 @@ mod tests {
             "a failed save leaves no generation folder"
         );
     }
-
 
     #[test]
     fn search_errors_while_the_record_is_on_but_not_open() {
