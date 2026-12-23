@@ -15,37 +15,6 @@
   container-type: inline-size;
 }
 
-.yui-iconbtn {
-  display: grid;
-  place-items: center;
-  width: 1.7rem;
-  height: 1.7rem;
-  padding: 0;
-  border: 0;
-  border-radius: var(--yui-radius-control);
-  background: transparent;
-  color: var(--yui-text-mute);
-  cursor: pointer;
-  transition:
-    background var(--yui-dur-fast) var(--yui-ease),
-    color var(--yui-dur-fast) var(--yui-ease);
-}
-
-.yui-iconbtn:hover {
-  background: var(--yui-hover);
-  color: var(--yui-text-dim);
-}
-
-.yui-iconbtn svg {
-  width: 1rem;
-  height: 1rem;
-}
-
-.yui-iconbtn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
-}
-
 /* ── Two-column layout — tab rail + scrollable content ── */
 .yui-quick__cols {
   display: flex;
@@ -212,7 +181,7 @@
 }
 
 /* ── `?` after a section title ── */
-.yui-hint-dot {
+.yui-btn.yui-hint-dot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -234,8 +203,8 @@
     border-color var(--yui-dur-fast) var(--yui-ease);
 }
 
-.yui-hint-dot:hover,
-.yui-hint-dot:focus-visible {
+.yui-btn.yui-hint-dot:hover,
+.yui-btn.yui-hint-dot:focus-visible {
   color: var(--yui-accent-ink);
   border-color: var(--yui-accent-soft);
 }

@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
 import { WARN_GLYPH } from "../../glyphs";
@@ -118,14 +119,15 @@ export function PasteKeyRow({
           onToggle={() => setRevealed((shown) => !shown)}
         />
       </div>
-      <button
-        className={clsx("yui-pill yui-pill--ok yui-key-entry__action", classes.action)}
-        type="button"
+      <Button
+        variant="primary"
+        size="sm"
+        className={clsx("yui-key-entry__action", classes.action)}
         disabled={busy}
         onClick={onAction}
       >
         {t(actionKey)}
-      </button>
+      </Button>
       {checkingKey ? (
         <p className={classes.checking} role="status" hidden={!busy}>
           <i className="yui-check__dot" />

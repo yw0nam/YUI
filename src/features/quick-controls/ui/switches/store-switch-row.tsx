@@ -2,6 +2,7 @@
 
 import { type ReactNode, useSyncExternalStore } from "react";
 import type { Logger } from "../../../../logger";
+import { Button } from "../../../../ui/controls/button/button";
 import { t } from "../../../../ui/i18n";
 import { SwitchRow } from "./switch-row";
 
@@ -62,13 +63,9 @@ export function StoreSwitchRow({
         {lock.link ? (
           <>
             {" "}
-            <button
-              className="yui-link-btn yui-page-link"
-              type="button"
-              onClick={lock.link.onClick}
-            >
+            <Button variant="link" onClick={lock.link.onClick}>
               {t(lock.link.labelKey)}
-            </button>
+            </Button>
           </>
         ) : null}
       </>

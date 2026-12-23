@@ -15,6 +15,7 @@ import {
 } from "react";
 import type { Logger } from "../../../../../logger";
 import type { ApiKeySettingsStore } from "../../../../../settings/backend/api-key-settings";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Row } from "../../../../../ui/controls/row/row";
 import { Tip } from "../../../../../ui/controls/tooltip";
 import { Glyph } from "../../../../../ui/glyph/glyph";
@@ -108,14 +109,15 @@ export function KeyRow({
           onToggle={() => setRevealed((shown) => !shown)}
         />
         <Tip text={t(`${idPrefix}.clear`)}>
-          <button
-            className="yui-iconbtn yui-chatkey__clear"
-            type="button"
+          <Button
+            variant="quiet"
+            iconOnly
+            className="yui-chatkey__clear"
             aria-label={t(`${idPrefix}.clear`)}
             onClick={handleClear}
           >
             <Glyph attrs={ICON_ATTRS} paths={CROSS_PATHS} />
-          </button>
+          </Button>
         </Tip>
       </div>
     </Row>

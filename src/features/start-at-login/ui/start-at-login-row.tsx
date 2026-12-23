@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { Os } from "../../../tauri-env";
+import { Button } from "../../../ui/controls/button/button";
 import { Row } from "../../../ui/controls/row/row";
 import { Switch } from "../../../ui/controls/switch";
 import { Glyph } from "../../../ui/glyph/glyph";
@@ -24,9 +25,9 @@ function StartAtLoginRow({ loginItem, os }: StartAtLoginRowDeps): ReactNode {
   const system = os === "windows" ? "win" : "mac";
   const label = t(`start_at_login.label_${system}`);
   const openSettings = (
-    <button className="yui-link-btn yui-help-btn" type="button" onClick={loginItem.openSettings}>
+    <Button variant="link" onClick={loginItem.openSettings}>
       {t(`start_at_login.open_${system}`)}
-    </button>
+    </Button>
   );
   const detail =
     view === "blocked" ? (

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { AgentPreset } from "../../../../../settings/backend/chat-provider-presets";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Row } from "../../../../../ui/controls/row/row";
 import { useCopyText } from "../../../../../ui/copy-text/copy-text";
 import { t } from "../../../../../ui/i18n";
@@ -28,9 +29,10 @@ export function PromptRow({
       sub={t(copied ? "start.agent_next" : "start.agent_note")}
     >
       <span className="yui-agent__actions">
-        <button
-          className={copied ? "yui-pill is-copied" : "yui-pill"}
-          type="button"
+        <Button
+          variant="soft"
+          size="sm"
+          className={copied ? "is-copied" : undefined}
           onClick={async () => {
             const ok = await copy.copy(makePrompt());
             setCopied(ok);
@@ -38,7 +40,7 @@ export function PromptRow({
         >
           {copied ? DONE_GLYPH : null}
           {t(copied ? "start.prompt_copied" : "start.copy_prompt")}
-        </button>
+        </Button>
         <KeyLink url={skillPageUrl(agent, __APP_VERSION__)} labelKey="start.read_steps" />
       </span>
       {copy.shown === null ? null : <p className="yui-agent__copy-text">{copy.shown}</p>}

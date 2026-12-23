@@ -6,7 +6,7 @@
   gap: 8px;
 }
 
-.yui-agent__actions .yui-pill {
+.yui-agent__actions .yui-btn {
   min-width: 6.25rem;
   justify-content: center;
   text-align: center;
@@ -64,7 +64,7 @@
   user-select: text;
 }
 
-.yui-agent__wait > .yui-help-btn:first-of-type {
+.yui-agent__wait > .yui-btn:first-of-type {
   margin-left: auto;
 }
 
