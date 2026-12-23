@@ -18,6 +18,8 @@ export function isValidDecisionAddress(address: string): boolean {
     const url = new URL(address);
     return (
       url.protocol === "https:" &&
+      url.username === "" &&
+      url.password === "" &&
       url.hostname.endsWith(ADDRESS_SUFFIX) &&
       url.hostname.length > ADDRESS_SUFFIX.length
     );
@@ -36,7 +38,7 @@ export class AlibabaDecisionAdapter extends DecisionProviderAdapter {
 
   request(connection: DecisionConnection, input: DecisionRequestInput) {
     return {
-      url: joinUrl(connection.address ?? "", PATH),
+      url: joinUrl(new URL(connection.address ?? "").origin, PATH),
       headers: {
         Authorization: `Bearer ${connection.key}`,
         "Content-Type": "application/json",

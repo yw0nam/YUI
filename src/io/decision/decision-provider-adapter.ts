@@ -68,11 +68,15 @@ export abstract class DecisionProviderAdapter {
     const values: Record<string, number> = {};
     if (typeof probabilities === "object" && probabilities !== null) {
       for (const [option, value] of Object.entries(probabilities as Record<string, unknown>)) {
-        if (typeof value === "number") values[option] = value;
+        if (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1) {
+          values[option] = value;
+        }
       }
     }
+    const offered = Object.hasOwn(criteria, choice);
+    if (offered && !Object.hasOwn(values, choice)) return null;
     return {
-      choice: Object.hasOwn(criteria, choice) ? choice : DECISION_NONE,
+      choice: offered ? choice : DECISION_NONE,
       probabilities: values,
       inputTokens: this.inputTokens(body as Record<string, unknown>),
     };

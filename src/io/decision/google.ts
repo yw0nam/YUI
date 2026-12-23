@@ -80,6 +80,7 @@ export class GoogleDecisionAdapter extends DecisionProviderAdapter {
 
   failure(status: number, bodyText: string, now: number): DecisionFailure {
     if (status === 401 || status === 403) return { kind: "refused" };
+    if (status === 400 && bodyText.includes("API_KEY_INVALID")) return { kind: "refused" };
     if (status === 429 && PER_DAY_QUOTA.test(bodyText)) {
       return { kind: "used_up", resetsAt: nextMidnightPacific(now) };
     }

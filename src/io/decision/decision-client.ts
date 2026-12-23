@@ -18,6 +18,7 @@ export { DECISION_NONE, isValidDecisionAddress };
 
 // 8 s: one question with no retry; a moment that waits this long has passed.
 const TIMEOUT_MS = 8_000;
+const PRINTABLE_ASCII_KEY = /^[\x20-\x7e]+$/;
 const NONE_CRITERION =
   "None of the other options applies; there is nothing worth speaking up about.";
 
@@ -47,10 +48,17 @@ export function createDecisionClient(
   const fetchImpl = deps.fetch ?? globalThis.fetch;
   const adapter: DecisionProviderAdapter = DECISION_ADAPTERS[connection.provider];
 
-  function logCall(outcome: string, tokens: number, started: number): void {
-    log.info("decision_call", {
+  function logCall(
+    level: "info" | "warn",
+    outcome: string,
+    started: number,
+    tokens: number,
+    status?: number,
+  ): void {
+    log[level]("decision_call", {
       provider: connection.provider,
       outcome,
+      ...(status === undefined ? {} : { status }),
       tokens,
       ms: Date.now() - started,
     });
@@ -65,8 +73,8 @@ export function createDecisionClient(
       return { choice: DECISION_NONE, probabilities: {}, inputTokens: 0 };
     }
     const started = Date.now();
-    if (!connection.key || !adapter.accepts(connection)) {
-      logCall("refused", 0, started);
+    if (!PRINTABLE_ASCII_KEY.test(connection.key) || !adapter.accepts(connection)) {
+      logCall("warn", "refused", started, 0);
       return { kind: "refused" };
     }
     const criteria = {
@@ -88,12 +96,14 @@ export function createDecisionClient(
       redirect: "error",
       maxRedirections: 0,
     };
+    let status: number | undefined;
     try {
       const res = await untilAborted(fetchImpl(request.url, init), requestSignal);
+      status = res.status;
       const bodyText = await untilAborted(res.text(), requestSignal);
       if (!res.ok) {
-        const failure = adapter.failure(res.status, bodyText, Date.now());
-        logCall(failure.kind, 0, started);
+        const failure = adapter.failure(status, bodyText, Date.now());
+        logCall("warn", failure.kind, started, 0, status);
         return failure;
       }
       let body: unknown = null;
@@ -104,14 +114,14 @@ export function createDecisionClient(
       }
       const answer = adapter.readAnswer(body, input.question.id, criteria);
       if (answer === null) {
-        logCall("unreachable", 0, started);
+        logCall("warn", "unreachable", started, 0, status);
         return { kind: "unreachable" };
       }
-      logCall("ok", answer.inputTokens, started);
+      logCall("info", "ok", started, answer.inputTokens);
       return answer;
     } catch (err) {
       if (signal?.aborted) throw err;
-      logCall("unreachable", 0, started);
+      logCall("warn", "unreachable", started, 0, status);
       return { kind: "unreachable" };
     } finally {
       deadline.clear();
