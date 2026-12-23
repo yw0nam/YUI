@@ -132,6 +132,10 @@
   stroke-width: 1.5;
 }
 
+.yui-things-pop__row[aria-disabled="true"] > .yui-icon {
+  filter: grayscale(1);
+}
+
 .yui-things-pop__row--compact > svg {
   margin-top: 0;
 }

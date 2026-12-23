@@ -595,7 +595,7 @@ When her attitude toward the user crosses into another attitude, her pet window 
 
 **The Two-Stroke Rule.** Inline line icons draw at stroke 1.5 when rendered at 0.9rem or larger and at stroke 2 below that, so a 24-viewBox glyph keeps its weight down at 12px. A line glyph names an operation of a control: close, send, copy, search, a chevron.
 
-**The Sticker Icon Rule.** An icon that stands for a thing (a page, a mode, a state, a source) is a filled sticker from one module, `src/ui/glyph/icon/`: `<Icon>` in JSX, `iconMarkup` in a string.
+**The Sticker Icon Rule.** An icon that stands for a thing (a page, a mode, a state, a source) is a filled sticker from one module, `src/ui/glyph/icon/`: `<Icon>` in JSX, `iconMarkup` in a string. Corners, joins and line ends are round.
 - **One meaning.** A name stands for one thing on every surface, and a new meaning takes a new drawing. The icon is decoration: the text or `aria-label` beside it names it.
 - **Drawing.** A 32 grid, a 1.8 line in `--yui-icon-line` and the eleven colours `--yui-icon-rose` to `--yui-icon-sun`, the same in both themes. These colours belong to the drawing, so the Rose Fill Rule does not count them.
 - **Outline.** The art stands on itself drawn wider in `--yui-icon-outline`, light in both themes: it holds 3:1 on Hearth's dark grounds, and the dark line holds 3:1 on it. An open line's outline has no fill. Under forced colours the outline goes and the icon is a line drawing.
