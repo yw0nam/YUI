@@ -131,7 +131,7 @@ describe("Playful reactions and excluded apps", () => {
   const removeButton = (el: HTMLElement, app: string) =>
     within(el).queryByRole("button", { name: `Remove ${app} from excluded apps` });
 
-  it("shows Playful reactions ON by default and dims Excluded apps without disabling it when switched off", () => {
+  it("shows Playful reactions ON by default and leaves Excluded apps undimmed when switched off", () => {
     const { el, playfulReactionsSettings } = buildPlayful({ excluded: ["Blender"] });
 
     expect(within(el).queryByRole("heading", { name: "Playful reactions" })).not.toBeNull();
@@ -146,7 +146,7 @@ describe("Playful reactions and excluded apps", () => {
     fireEvent.click(sw!);
     expect(playfulReactionsSettings.get().enabled).toBe(false);
     expect(sw!.getAttribute("aria-checked")).toBe("false");
-    expect(group!.classList.contains("is-dim")).toBe(true);
+    expect(group!.classList.contains("is-dim")).toBe(false);
 
     const input = within(el).queryByRole("textbox", {
       name: "Excluded app name",
