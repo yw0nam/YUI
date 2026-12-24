@@ -34,6 +34,18 @@ export const TOOL_PANELS_LAYER = 1;
 /** Authored tool-panel clip ids registered in configs/motions.json. */
 export type ToolClipId = "tool_pull" | "tool_tap" | "tool_push" | "tool_puzzled" | "tool_solved";
 
+/** Seated twin of each standing tool-panel clip, authored in configs/motions.json. */
+const SEATED_TWIN = {
+  tool_pull: "tool_sit_pull",
+  tool_tap: "tool_sit_tap",
+  tool_push: "tool_sit_push",
+  tool_puzzled: "tool_sit_puzzled",
+  tool_solved: "tool_sit_solved",
+} as const satisfies Record<ToolClipId, string>;
+
+/** The seated tool clips a window pin admits. */
+export const SEATED_TOOL_CLIP_IDS: ReadonlySet<string> = new Set(Object.values(SEATED_TWIN));
+
 /** Authored frame rate of the tool-panel clips. */
 export const CLIP_FPS = 30;
 /** Frame of tool_pull where the sliding panel arrives at her side hand. */

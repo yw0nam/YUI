@@ -51,7 +51,7 @@ import { createRootYaw } from "./motion/yaw/root-yaw";
 import { createMouthTape } from "./mouth-tape/mouth-tape";
 import { createPinController, type PinController } from "./pin-controller";
 import { createReactionMarks } from "./reaction-marks/reaction-marks";
-import { TOOL_PANELS_LAYER } from "./tool-panels/presentation";
+import { SEATED_TOOL_CLIP_IDS, TOOL_PANELS_LAYER } from "./tool-panels/presentation";
 import { createDocumentThemeSource } from "./tool-panels/theme";
 import { createToolPanelsParticipant } from "./tool-panels/tool-panels";
 import type { BoneOffsetFn, Renderer, RendererOptions, TickFn, VrmLoadResult } from "./types";
@@ -159,7 +159,7 @@ export function createRenderer(options: RendererOptions): Renderer {
   const motion = createMotionPlayback({
     clips,
     registry: motionRegistry,
-    heldPosture: () => pinnedPosture(pins) ?? armchair.heldPosture(),
+    heldPosture: () => pinnedPosture(pins, SEATED_TOOL_CLIP_IDS) ?? armchair.heldPosture(),
     log,
   });
 
