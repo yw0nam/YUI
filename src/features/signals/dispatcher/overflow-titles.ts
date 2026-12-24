@@ -23,8 +23,10 @@ const keyOf = (group: SignalGroup): string =>
 export interface OverflowTitles {
   /** Adds one title-only entry; past the cap the oldest moves into the left-off count. */
   add(entry: OverflowEntry): void;
-  /** Puts a restored title back with the stamped count of titles left off. */
-  restore(entry: OverflowEntry, more: number): void;
+  /** Puts a restored title back; its stamped count returns through `addLeftOff`. */
+  restore(entry: OverflowEntry): void;
+  /** Adds a returned stamp's count of titles left off. */
+  addLeftOff(more: number): void;
   /** Drops matching titles without changing the left-off count. */
   remove(match: (entry: OverflowEntry) => boolean): void;
   /** Drops a replaced group from the left-off identities so an update counts once. */
@@ -65,8 +67,10 @@ export function createOverflowTitles(): OverflowTitles {
       entries.push({ ...entry, group: { ...entry.group, items: [], overflow: { more: 0 } } });
       sortAndCap();
     },
-    restore(entry, more) {
+    addLeftOff(more) {
       unknownLeftOff += more;
+    },
+    restore(entry) {
       leftOffKeys.delete(keyOf(entry.group));
       entry.group.overflow = { more: 0 };
       entries.push(entry);

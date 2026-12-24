@@ -258,6 +258,8 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
       group: entry.group,
       waitingSince: entry.waitingSince,
     });
+    const title = overflow.find(entry.group);
+    if (title !== undefined && unheld.has(entry.group)) unheld.add(title.group);
   }
 
   function tryFireNow(): void {
@@ -425,11 +427,12 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     let sequence = frontSequence;
     for (const group of groups) {
       const restoredSequence = sequence++;
+      if (group.overflow !== undefined) overflow.addLeftOff(group.overflow.more);
       if (holdsInAnyBuffer(group)) continue;
       const waitingSince = firstArrival.get(group) ?? now();
       if (group.overflow !== undefined) {
         unheld.add(group);
-        overflow.restore({ sequence: restoredSequence, group, waitingSince }, group.overflow.more);
+        overflow.restore({ sequence: restoredSequence, group, waitingSince });
         continue;
       }
       const buffer = buffers[laneOf(group)];
