@@ -114,8 +114,8 @@ export type Client = {
   close: () => void;
 };
 
-function connect(port: number, hello: Frame | null): Client {
-  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+function connect(port: number, hello: Frame | null, options: { autoPong?: boolean } = {}): Client {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, options);
   const frames: Frame[] = [];
   let ended = false;
   ws.on("error", () => {});
@@ -291,8 +291,8 @@ export async function startYui(options: { key?: string; dispatch?: Dispatch; acc
     handshake: (headers?: Record<string, string | string[]>, hello: Frame = HELLO) =>
       handshake(port, headers, hello),
     /** A connected client whose `ready` and delegation list have been read. */
-    ready: async (hello: Frame = HELLO) => {
-      const client = connect(port, hello);
+    ready: async (hello: Frame = HELLO, options?: { autoPong?: boolean }) => {
+      const client = connect(port, hello, options);
       await client.take(2);
       return client;
     },
