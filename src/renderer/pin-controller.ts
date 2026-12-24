@@ -50,7 +50,7 @@ export interface PinController {
   isPeeking(): boolean;
   /** True while either pin is still stepping toward its target or easing. */
   isConverging(): boolean;
-  /** One frame of both pins (`dt` in seconds) — no-op without an adopted VRM, hips bone, or target. */
+  /** One frame of both pins (`dt` in seconds) — no-op without an adopted VRM, hips bone, target, or fade. */
   step(camera: THREE.PerspectiveCamera, dt: number): void;
   /** World-Y offset the perch pin wants on vrm.scene; 0 when unperched and no fade runs. */
   perchOffsetY(): number;
@@ -105,7 +105,7 @@ export function createPinController(deps: {
    * The seat is read from the scene as last written, so the loop closes through whatever
    * writes scene.position.y. Time-based step (PIN_LAMBDA) ⇒ reaches 90 % of its target in
    * about 40 ms and re-pins for free across window_sit variant swaps (each new pose's seat
-   * re-aligns). No-op when unset.
+   * re-aligns). No-op when unset and no release fade runs.
    */
   function stepPerch(camera: THREE.PerspectiveCamera, dt: number): void {
     if (perchTargetYpx === null) {
