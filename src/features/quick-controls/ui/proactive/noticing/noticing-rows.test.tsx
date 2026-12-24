@@ -181,15 +181,20 @@ describe("Remembers what I'm doing — what is sent", () => {
 
   it("names the app alone while she cannot read titles", async () => {
     const { sees } = await openPanel({ stores: running, titlesReadable: false });
-    const lines = statement(sees().el);
-    expect(lines).toContain(
-      "- the app names of the window in front and recent ones, and when they were in front (no titles for windows she sees now)",
-    );
+    const row = sees();
+    const lines = statement(row.el);
+    expect(cautionTitle(row.el)).toBe("App names and message titles are sent to Google");
+    expect(lines).toContain("- App names of this window and the last few (no titles for now)");
     expect(lines).toContain(
       "Times, app names, and when you were away. Encrypted, deleted after 14 days. What you type in other apps isn't stored.",
     );
     expect(lines.at(-1)).toBe(
       "What she looks up in this record. When she speaks first, also that window's app name.",
+    );
+
+    await row.click("switch", TALK);
+    expect(cautionTitle(row.el)).toBe(
+      "App names, message titles, and recent chat are sent to Google",
     );
   });
 
@@ -615,6 +620,8 @@ describe("Remembers what I'm doing — the record, the clock and the live region
 
     expect(value(SEES)).toBe("Needs attention");
     expect(row.text()).toContain("Can't store what she remembers");
+    await row.click("button", "About Can't store what she remembers");
+    expect(document.body.textContent).toContain("Turn remembering off and on again.");
     expect(row.text()).not.toContain("Remembering Pause");
   });
 

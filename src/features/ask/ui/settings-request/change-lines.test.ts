@@ -143,7 +143,7 @@ it.each([
       readiness: "normal",
       enabled: true,
     },
-    "Reasons to speak up (Stuck · Do this: Open the tab again · rests until January 1 → Overdoing it · Do this: Suggest a break)",
+    "Reasons to speak up (Stuck · Do this: Open the tab again · Back on January 1 → Overdoing it · Do this: Suggest a break)",
   ],
   [
     "ko",
