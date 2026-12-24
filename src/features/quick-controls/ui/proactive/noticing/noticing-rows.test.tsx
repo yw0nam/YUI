@@ -317,7 +317,7 @@ describe("Remembers what I'm doing — when it fails while she remembers", () =>
       { kind: "refused" },
       "The Google key was refused",
       "Change key",
-      /Make sure you copied the whole key\. Until then she only speaks at set times\. Apps and windows are still remembered\./,
+      /Make sure you copied the whole key\. Until then she speaks the way she did before you turned this on\. Apps and windows are still remembered\./,
       "Needs attention",
     ],
     [
