@@ -17,7 +17,7 @@ export function Statement({ provider, titlesReadable, talk }: StatementProps) {
   const { company } = DECISION_PROVIDER_INFO[provider];
   const apps = titlesReadable ? "" : "_apps";
   return (
-    <CautionRow label={t(talk ? "noticing.caution_talk" : "noticing.caution", { company })}>
+    <CautionRow label={t(`noticing.caution${talk ? "_talk" : ""}${apps}`, { company })}>
       <dl className="yui-noticing__statement">
         <dt>{t("noticing.asks_term")}</dt>
         <dd>{t("noticing.asks")}</dd>

@@ -1612,6 +1612,9 @@ const ja: Record<string, string> = {
   "noticing.caution": "アプリ名とウィンドウ・メッセージのタイトルが {company} に送信されます",
   "noticing.caution_talk":
     "アプリ名、ウィンドウ・メッセージのタイトル、最近の会話が {company} に送信されます",
+  "noticing.caution_apps": "アプリ名とメッセージのタイトルが {company} に送信されます",
+  "noticing.caution_talk_apps":
+    "アプリ名、メッセージのタイトル、最近の会話が {company} に送信されます",
   "noticing.asks_term": "送るタイミング",
   "noticing.asks":
     "ウィンドウが変わったとき、新しい知らせが来たとき、席に戻ったとき、しばらく静かなとき。デスクトップにいるキャラクターごとに送ります。",
@@ -1619,8 +1622,7 @@ const ja: Record<string, string> = {
   "noticing.sends_time": "現在時刻、長く休まず作業しているか、同じウィンドウを何日も見ているか",
   "noticing.sends_windows":
     "今のウィンドウ、少し前のウィンドウ、以前の似たウィンドウのアプリ名とタイトル",
-  "noticing.sends_apps":
-    "今のウィンドウと少し前のウィンドウのアプリ名、見ていた時刻（今見ているウィンドウはタイトルなし）",
+  "noticing.sends_apps": "今のウィンドウと少し前のウィンドウのアプリ名（今はタイトルなし）",
   "noticing.sends_threads": "新着と未返信のメッセージのタイトル、送信元、直近7日間の回数",
   "noticing.sends_card": "キャラクターカードとそこに書かれたあなたの名前、話しかける理由",
   "noticing.sends_talk": "直近の会話10件",
@@ -1649,7 +1651,7 @@ const ja: Record<string, string> = {
   "noticing.google.rest_used_up": "{time}に再開します。",
   "noticing.alibaba.rest_used_up": "次の請求日からまた使えます。",
   "noticing.rest_until":
-    "それまでは決まった時間にだけ話しかけます。アプリとウィンドウは引き続き覚えます。",
+    "それまでは、この機能をオンにする前と同じように話しかけます。アプリとウィンドウは引き続き覚えます。",
   "noticing.rest_unreachable": "あとでもう一度試します。アプリとウィンドウは引き続き覚えます。",
   "noticing.rest_titles": "アプリ名だけを覚えます。どのファイルやページだったかはわかりません。",
   "noticing.rest_agent": "今は話しかけられません。アプリとウィンドウは引き続き覚えます。",
@@ -1674,6 +1676,7 @@ const ja: Record<string, string> = {
   "noticing.alibaba.trouble_used_up": "今月の利用枠を使い切りました",
   "noticing.trouble_unreachable": "{company} に接続できませんでした",
   "noticing.trouble_record": "記憶を保存できません",
+  "noticing.rest_record": "記憶をオフにしてから、もう一度オンにしてください。",
   "noticing.trouble_titles": "ウィンドウのタイトルが見えません",
   "noticing.fix_refused": "キーを変更",
   "noticing.fix_unchecked": "キーを確認",

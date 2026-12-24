@@ -109,7 +109,9 @@ export function NoticingRows({
 
   let blocked: ReactNode = null;
   if (running && !recordOpen) {
-    blocked = <TroubleLine danger text={t("noticing.trouble_record")} />;
+    blocked = (
+      <TroubleLine danger text={t("noticing.trouble_record")} rest={t("noticing.rest_record")} />
+    );
   } else if (running && !agentConnected) {
     blocked = (
       <TroubleLine

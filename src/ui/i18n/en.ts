@@ -1526,7 +1526,7 @@ const en: Record<string, string> = {
   "speaking_reasons.until": "Until {day}",
   "speaking_reasons.does": "Do this",
   "speaking_reasons.does_placeholder": "e.g. Pick a side dish that goes with it",
-  "speaking_reasons.rest_until": "rests until {day}",
+  "speaking_reasons.rest_until": "Back on {day}",
   "speaking_reasons.rests": "Back tomorrow",
   "speaking_reasons.rests_why": "You said it's fine, so she won't bring this up today.",
   "speaking_reasons.wake": "Turn back on",
@@ -1600,6 +1600,8 @@ const en: Record<string, string> = {
   "noticing.caution": "App names and window and message titles are sent to {company}",
   "noticing.caution_talk":
     "App names, window and message titles, and recent chat are sent to {company}",
+  "noticing.caution_apps": "App names and message titles are sent to {company}",
+  "noticing.caution_talk_apps": "App names, message titles, and recent chat are sent to {company}",
   "noticing.asks_term": "When",
   "noticing.asks":
     "When the window changes, news comes in, you come back, or it's been quiet for a while. Each character on the desktop sends its own.",
@@ -1608,8 +1610,7 @@ const en: Record<string, string> = {
     "The time, whether you've worked long without a break, whether you've had this window open on many days",
   "noticing.sends_windows":
     "App names and titles of this window, the last few, and similar ones from before",
-  "noticing.sends_apps":
-    "the app names of the window in front and recent ones, and when they were in front (no titles for windows she sees now)",
+  "noticing.sends_apps": "App names of this window and the last few (no titles for now)",
   "noticing.sends_threads":
     "Titles of new and unanswered messages, where they came from, and how often in the last 7 days",
   "noticing.sends_card": "Her character card, your name if it's in there, and her reasons to speak",
@@ -1639,7 +1640,7 @@ const en: Record<string, string> = {
   "noticing.google.rest_used_up": "Starts again at {time}.",
   "noticing.alibaba.rest_used_up": "Works again from your next billing date.",
   "noticing.rest_until":
-    "Until then she only speaks at set times. Apps and windows are still remembered.",
+    "Until then she speaks the way she did before you turned this on. Apps and windows are still remembered.",
   "noticing.rest_unreachable": "It'll try again later. Apps and windows are still remembered.",
   "noticing.rest_titles":
     "Only app names are remembered, so she can't tell which file or page it was.",
@@ -1665,6 +1666,7 @@ const en: Record<string, string> = {
   "noticing.alibaba.trouble_used_up": "This month's quota is used up",
   "noticing.trouble_unreachable": "Couldn't connect to {company}",
   "noticing.trouble_record": "Can't store what she remembers",
+  "noticing.rest_record": "Turn remembering off and on again.",
   "noticing.trouble_titles": "Can't see window titles",
   "noticing.fix_refused": "Change key",
   "noticing.fix_unchecked": "Check the key",
