@@ -465,11 +465,16 @@ describe("createArmchair", () => {
     expect(Math.max(...misses)).toBeLessThan(0.005);
   });
 
-  it("lets the wrist off the armrest over the chair's fade after a cut", async () => {
+  it.each([
+    ["while she watches", null],
+    ["as a tool clip begins", { id: "tool_sit_pull" }],
+  ])("lets the wrist off the armrest over the chair's fade after a cut %s", async (_when, clip) => {
     const h = await setup();
     await h.rest("watch");
+    if (clip) h.motion.playMotion(clip);
+    await flush();
     const misses: number[] = [];
-    await h.run(0.1, 1 / 60, (miss) => misses.push(miss));
+    await h.run(0.05, 1 / 60, (miss) => misses.push(miss));
     h.armchair.cut();
     await h.run(0.5, 1 / 60, (miss) => misses.push(miss));
 
@@ -557,12 +562,36 @@ describe("createArmchair", () => {
     expect(total).toBeGreaterThan(0.05);
     expect(Math.max(...steps)).toBeLessThan(total / 3);
 
+    h.motion.playMotion({ id: "tool_sit_tap" });
+    await flush();
+    await h.run(3 / 30, 1 / 30, (miss) => expect(miss).toBeCloseTo(misses.at(-1)!, 4));
+    h.motion.finishMotion("tool_sit_tap");
+
     let back = 1;
-    await h.run(1.5, 0.1, (miss) => {
+    await h.run(0.5, 0.1, (miss) => {
       back = miss;
     });
     expect(h.motion.current()?.id).toBe("chair_watch");
     expect(back).toBeLessThan(0.005);
+  });
+
+  it.each([
+    1, 3, 5,
+  ])("takes the armrest again without a jump when a tool clip ends after %i frames", async (frames) => {
+    const h = await setup({ durations: { chair_watch: 9 } });
+    await h.rest("watch");
+    const misses: number[] = [];
+    await h.run(1 / 30, 1 / 30, (miss) => misses.push(miss));
+    h.motion.playMotion({ id: "tool_sit_pull" });
+    await flush();
+    await h.run(frames / 30, 1 / 30, (miss) => misses.push(miss));
+    h.motion.finishMotion("tool_sit_pull");
+    await flush();
+    await h.run(8 / 30, 1 / 30, (miss) => misses.push(miss));
+
+    const steps = misses.slice(1).map((miss, i) => Math.abs(miss - misses[i]!));
+    expect(Math.max(...steps)).toBeLessThan(0.06);
+    expect(misses.at(-1)).toBeLessThan(0.005);
   });
 
   it("returns to the watching pose after a replaced registry put another state clip on her", async () => {

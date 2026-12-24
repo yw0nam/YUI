@@ -59,7 +59,7 @@ export interface ToolPanelsDeps {
   createArtKit?: (initialWidth: number, initialPalette: ToolPanelPalette) => ToolPanelArtKit;
   /** Source-bound marks port owned by the renderer participant. */
   marks: ToolPanelMarksPort;
-  /** Whether she sits on a window: she plays the seated twins and the panels hang on her live hips. */
+  /** Whether she sits: she plays the seated twins and the panels hang on her live hips. */
   isSeated(): boolean;
   random?: () => number;
   theme?: ThemeSource;
