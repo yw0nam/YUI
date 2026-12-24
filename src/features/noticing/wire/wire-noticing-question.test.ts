@@ -2,6 +2,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SpeechAction } from "../../../io/bridge/message/message-remote";
+import type { LoginItemState } from "../../../features/start-at-login/io/login-item";
+import { wireLoginQuestion } from "../../../features/start-at-login";
 import { setLocale } from "../../../ui/i18n";
 import { wireNoticingQuestion } from "./wire-noticing-question";
 
@@ -22,13 +24,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** A device where the login question cannot show and noticing is off. */
+/** A device whose login question reads its own mayShow and whose noticing question asks it. */
 function device(
   state: {
     loginAskedBefore?: boolean;
-    loginState?: string;
-    /** What the login question answers when asked whether it may still show. */
-    loginQuestionShows?: boolean;
+    loginState?: LoginItemState;
+    /** Whether the controls hint and pointer line were seen before this start. */
+    introducedBefore?: boolean;
     noticingOn?: boolean;
   } = {},
 ) {
@@ -46,16 +48,37 @@ function device(
     onScreen = shown;
   };
   const loginAskedBefore = state.loginAskedBefore ?? false;
-  const loginState = state.loginState ?? "on";
-  const legacyShows = loginAskedBefore ? false : loginState === "off";
   const world = {
     asked: false,
     free: true,
     chatOnBubble: true,
-    loginState,
-    loginQuestionShows: state.loginQuestionShows ?? legacyShows,
+    loginState: state.loginState ?? "on",
     noticingOn: state.noticingOn ?? false,
   };
+  const quietSurfaces = {
+    onShown: () => () => {},
+    isOnScreen: () => true,
+    beginSpeech() {},
+    pushSpeech() {},
+    endSpeech() {},
+    showSpeechActions() {},
+    hideSpeech() {},
+  };
+  const loginQuestion = wireLoginQuestion({
+    surfaces: quietSurfaces,
+    loginItem: {
+      read: async () => world.loginState,
+      set: async () => world.loginState,
+    },
+    os: "macos",
+    introducedBefore: state.introducedBefore ?? true,
+    asked: () => loginAskedBefore,
+    markAsked: () => {},
+    isFree: () => true,
+    isChatOnBubble: () => true,
+    openSettings: () => {},
+  });
+  wired.push(loginQuestion);
   const start = (): void => {
     wired.push(
       wireNoticingQuestion({
@@ -86,9 +109,7 @@ function device(
             report(false);
           },
         },
-        loginQuestion: { mayShow: async () => world.loginQuestionShows },
-        loginAskedBefore,
-        loginItem: { read: async () => world.loginState },
+        loginQuestion,
         noticingOn: () => world.noticingOn,
         asked: () => world.asked,
         markAsked: () => {
@@ -158,7 +179,6 @@ describe("wireNoticingQuestion", () => {
     expect(yui.world.asked).toBe(false);
 
     yui.world.loginState = "on";
-    yui.world.loginQuestionShows = false;
     await yui.settle();
     expect(yui.bubble).toEqual([]);
     expect(yui.world.asked).toBe(false);
@@ -205,7 +225,7 @@ describe("wireNoticingQuestion", () => {
     const yui = device({
       loginAskedBefore: false,
       loginState: "off",
-      loginQuestionShows: false,
+      introducedBefore: false,
     });
 
     await yui.settle();

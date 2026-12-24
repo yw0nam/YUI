@@ -17,10 +17,8 @@ interface NoticingQuestionDeps {
     showSpeechActions(actions: readonly SpeechAction[]): void;
     hideSpeech(): void;
   };
-  /** Whether the login question was answered on an earlier start. */
-  loginAskedBefore: boolean;
-  /** The system's start-at-login state; the login question shows only while it is "off". */
-  loginItem: { read(): Promise<string> };
+  /** Whether the login question may still show this start. */
+  loginQuestion: { mayShow(): Promise<boolean> };
   /** Whether remembering is switched on already. */
   noticingOn(): boolean;
   asked(): boolean;
@@ -34,13 +32,7 @@ interface NoticingQuestionDeps {
 
 export function wireNoticingQuestion(deps: NoticingQuestionDeps): { dispose(): void } {
   const { surfaces } = deps;
-  // Whether the login question holds this start: not answered before and the system reports off.
-  const loginShows = deps.loginAskedBefore
-    ? Promise.resolve(false)
-    : deps.loginItem.read().then(
-        (state) => state === "off",
-        () => false,
-      );
+  const loginShows = deps.loginQuestion.mayShow().catch(() => false);
   let next: (() => void) | null = () => void ask();
   const wait = createWaitAfterHide({
     surfaces,

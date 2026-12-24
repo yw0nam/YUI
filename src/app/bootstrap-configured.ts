@@ -838,25 +838,22 @@ const realFactories: ConfiguredBootstrapFactories = {
     );
     if (isTauri() && phase1.bound !== true) {
       const loginItem = createLoginItem();
-      const loginAskedBefore = loginQuestionSettings.get().enabled;
-      register(
-        wireLoginQuestion({
-          surfaces,
-          loginItem,
-          os: currentOs(),
-          introducedBefore,
-          asked: () => loginQuestionSettings.get().enabled,
-          markAsked: () => loginQuestionSettings.setEnabled(true),
-          isFree: () => availability.isConversationFree() && !hold.held(),
-          isChatOnBubble: () => phase1.getMode() === "docked" && !phase1.unifiedShown.get(),
-          openSettings: phase1.openSettings,
-        }).dispose,
-      );
+      const loginQuestion = wireLoginQuestion({
+        surfaces,
+        loginItem,
+        os: currentOs(),
+        introducedBefore,
+        asked: () => loginQuestionSettings.get().enabled,
+        markAsked: () => loginQuestionSettings.setEnabled(true),
+        isFree: () => availability.isConversationFree() && !hold.held(),
+        isChatOnBubble: () => phase1.getMode() === "docked" && !phase1.unifiedShown.get(),
+        openSettings: phase1.openSettings,
+      });
+      register(loginQuestion.dispose);
       register(
         wireNoticingQuestion({
           surfaces,
-          loginAskedBefore,
-          loginItem,
+          loginQuestion,
           noticingOn: () => settings.noticingSettings.get().enabled,
           asked: () => noticingAskedSettings.get().enabled,
           markAsked: () => noticingAskedSettings.setEnabled(true),
