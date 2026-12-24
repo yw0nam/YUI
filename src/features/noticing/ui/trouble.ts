@@ -1,6 +1,7 @@
 /** What keeps noticing from its work now, in one line with its fix: the notebook and its menu both tell it. */
 
 import { type DecisionHealth, mayAsk } from "../../../settings/noticing/decision-health-settings";
+import { DECISION_PROVIDER_INFO } from "../../../settings/noticing/decision-providers";
 import type { DecisionProvider } from "../../../settings/noticing/decision-key-settings";
 import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
 import { t } from "../../../ui/i18n";
@@ -23,8 +24,6 @@ export interface Trouble {
   /** The next moment asks again by itself, so the notebook stays as it is. */
   passing: boolean;
 }
-
-const COMPANY: Record<DecisionProvider, string> = { google: "Google", alibaba: "Alibaba Cloud" };
 
 function kindOf(
   { provider, accepted }: NoticingSettings,
@@ -49,7 +48,7 @@ const TEXTS: Record<TroubleKind, (provider: DecisionProvider) => [text: string, 
   record: () => [t("noticing.trouble_record")],
   titles: () => [t("noticing.trouble_titles"), t("capture.action_screen_settings")],
   refused: (provider) => [
-    t("noticing.trouble_refused", { company: COMPANY[provider] }),
+    t("noticing.trouble_refused", { company: DECISION_PROVIDER_INFO[provider].company }),
     t("noticing.fix_refused"),
   ],
   unchecked: () => [t("noticing.trouble_unchecked"), t("noticing.fix_unchecked")],
@@ -58,7 +57,7 @@ const TEXTS: Record<TroubleKind, (provider: DecisionProvider) => [text: string, 
     t(provider === "alibaba" ? "noticing.account_open" : "noticing.key_other"),
   ],
   unreachable: (provider) => [
-    t("noticing.trouble_unreachable", { company: COMPANY[provider] }),
+    t("noticing.trouble_unreachable", { company: DECISION_PROVIDER_INFO[provider].company }),
     t("noticing.check_again"),
   ],
 };

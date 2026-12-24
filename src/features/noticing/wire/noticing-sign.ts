@@ -5,6 +5,7 @@ import { type ForgetSpan, forget } from "../../../io/activity/forget";
 import type { MenuRows } from "../../../io/bridge/settings-bridge";
 import { createDecisionCheck } from "../../../io/decision/decision-check";
 import { createLogger } from "../../../logger";
+import { DECISION_PROVIDER_INFO } from "../../../settings/noticing/decision-providers";
 import type { SettingsFocus, SettingsTab } from "../../../settings/panels/settings-tabs";
 import type { SettingsStores } from "../../../settings/settings-stores";
 import type { NoticingTellSource } from "../../../ui/chips/noticing-tell";
@@ -54,9 +55,6 @@ export interface NoticingSign {
 
 /** The longest delay a timer takes. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
-/** The page the settings group links for the same plan. */
-const ALIBABA_URL = "https://www.alibabacloud.com/help/en/model-studio/get-api-key";
-
 const log = createLogger("noticing-sign");
 
 export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
@@ -155,7 +153,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
     if (kind === "agent") deps.openSettings("connection");
     else if (kind === "titles") deps.openScreenSettings?.();
     else if (kind === "used_up" && noticingSettings.get().provider === "alibaba")
-      deps.openUrl(ALIBABA_URL).catch((err) => log.warn("open_url_failed", { error: String(err) }));
+      deps.openUrl(DECISION_PROVIDER_INFO.alibaba.keyUrl).catch((err) => log.warn("open_url_failed", { error: String(err) }));
     else if (kind !== undefined && kind !== "unreachable" && kind !== "record")
       deps.openSettings(NOTICING_PAGE, NOTICING_KEY_FOCUS);
   }

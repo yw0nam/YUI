@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { PersistedStorage } from "../persisted-store";
-import { createNewsCountStore, type NewsCounts, normalizeNewsTitle } from "./news-count-settings";
+import { createNewsCountStore, type NewsCounts } from "./news-count-settings";
+import { normalizeTitle } from "./title-normalize";
 
 const day = (d: number, h = 12): number => new Date(2026, 11, d, h, 0).getTime();
 const HASH_MAIL_HELLO_WORLD = "a550274c21e577ffa917a3f578f4e85821a9a0ebddef3b25cdcd376a33699dac";
@@ -20,9 +21,9 @@ function memory(): PersistedStorage<NewsCounts> & { saved: NewsCounts | null } {
 
 describe("news-count store", () => {
   it("normalises a title by taking off a leading count, trimming and lowering it", () => {
-    expect(normalizeNewsTitle(" (2)  Hello World ")).toBe("hello world");
-    expect(normalizeNewsTitle("(12)Hello")).toBe("(12)hello");
-    expect(normalizeNewsTitle("HELLO")).toBe("hello");
+    expect(normalizeTitle(" (2)  Hello World ")).toBe("hello world");
+    expect(normalizeTitle("(12)Hello")).toBe("(12)hello");
+    expect(normalizeTitle("HELLO")).toBe("hello");
   });
 
   it("hashes the source and normalised title and keeps one number per new occurred_at", async () => {

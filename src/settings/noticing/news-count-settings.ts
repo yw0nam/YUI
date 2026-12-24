@@ -1,6 +1,7 @@
 /** Counts of the same source and title in the last seven local days, stored as hashes and numbers. */
 
 import { isPlainObject, localStorageStore, type PersistedStorage } from "../persisted-store";
+import { normalizeTitle } from "./title-normalize";
 
 const MAX_DAYS = 7;
 const HASH_KEY = /^[0-9a-f]{64}$/;
@@ -16,15 +17,8 @@ export interface NewsCountStore {
   read(): NewsCounts;
 }
 
-/** A leading unread count "(n) " comes off, then the title is trimmed and lowered. */
-export function normalizeNewsTitle(title: string): string {
-  const trimmed = title.trim();
-  const withoutCount = trimmed.replace(/^\(\d+\) /, "").trimStart();
-  return withoutCount.trim().toLowerCase();
-}
-
 async function hashNotice(source: string, title: string): Promise<string> {
-  const bytes = new TextEncoder().encode(`${source}\n${normalizeNewsTitle(title)}`);
+  const bytes = new TextEncoder().encode(`${source}\n${normalizeTitle(title)}`);
   const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
