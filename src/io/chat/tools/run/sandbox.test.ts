@@ -215,6 +215,11 @@ describe("runScript", () => {
     ["return 1n", BIGINT],
     ["await yui.v(); return 1n", BIGINT],
     ["return await yui.echo(1n)", BIGINT],
+    [
+      "return { h: help(), s: await yui.v() }",
+      'Error: the returned value holds a Promise at "h"; await it',
+    ],
+    ["return [1, yui.v()]", 'Error: the returned value holds a Promise at "1"; await it'],
     ["return await yui.big()", "a host function returned a value that is not JSON"],
     ['return "x".repeat(70000)', "result too large"],
     ['for (let i = 0; i < 100; i++) console.log("x".repeat(1000))', "result too large"],
