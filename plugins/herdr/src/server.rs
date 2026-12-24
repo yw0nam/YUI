@@ -213,7 +213,7 @@ mod tests {
                     },
                     "_meta": {
                         "io.github.yw0nam.yui/wait_ms": 20000,
-                        "io.github.yw0nam.yui/summary": "Send key presses (down, enter, esc, 1, ctrl+c) to a herdr pane, for a menu."
+                        "io.github.yw0nam.yui/summary": "Send keys (enter, esc, 1) to the menu in a herdr pane; for an approval, the choice the user made."
                     }
                 }
             ])
