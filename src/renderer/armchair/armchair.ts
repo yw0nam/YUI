@@ -184,9 +184,21 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     emit("sat");
   }
 
-  /** A swapped model starts over from the watching pose, at its own size. */
+  /**
+   * The body is not on the chair's clip: a one-shot went without ending, or nothing, an ambient clip
+   * or another chair clip plays (a replaced registry, or a clip override handing back past the hold).
+   */
+  function lost(): boolean {
+    const playing = motion.current();
+    if (running) return playing?.id !== running.clip;
+    if (!playing || playing.kind === "ambient") return true;
+    return CHAIR_CLIP_IDS.has(playing.id) && playing.id !== REST_LOOP[at as ArmchairRest];
+  }
+
+  /** Starts over from the watching pose at her model's size, for a swapped model or a lost clip. */
   function reseat(): void {
     swapped = false;
+    running = null;
     model.place(scale);
     enterLoop("watch", 0);
     advance(false);
@@ -199,7 +211,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     // She sits down only from an ambient clip; a clip that holds her body plays out first.
     if (!seated && motion.current()?.kind !== "ambient") return;
     if (!seated) sit();
-    else if (swapped) reseat();
+    else if (swapped || lost()) reseat();
 
     const current = motion.current()?.id;
     if (!running && (at === "light_doze" || at === "deep_doze") && current === REST_LOOP[at]) {
@@ -282,7 +294,9 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
       };
     },
 
-    heldPosture: () => (seated ? { posture: "sitting", admitted: CHAIR_CLIP_IDS } : null),
+    // Not held for a swapped model until it is re-seated, so idle poses it while the clips load.
+    heldPosture: () =>
+      seated && !swapped ? { posture: "sitting", admitted: CHAIR_CLIP_IDS } : null,
 
     dispose() {
       stopMotionWatch();
