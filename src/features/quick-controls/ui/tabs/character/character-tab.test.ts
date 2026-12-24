@@ -266,22 +266,10 @@ describe("createQuickControls — the Character tab", () => {
   });
 
   it.each([
-    [
-      "Unified chat",
-      "Group chat",
-      ".yui-unified-switch",
-      "unifiedChatSwitch",
-      "unified_chat_toggle",
-    ],
-    ["Mood", "Mood and relations", ".yui-mood-switch", "moodSwitch", "mood_toggle"],
-    [
-      "Relations",
-      "Mood and relations",
-      ".yui-relations-switch",
-      "relationsSwitch",
-      "relations_toggle",
-    ],
-  ] as const)("the %s switch flips its store and logs %s", (name, rowName, selector, storeKey, logKey) => {
+    ["Group chat", ".yui-unified-switch", "unifiedChatSwitch", "unified_chat_toggle"],
+    ["Mood and relations", ".yui-mood-switch", "moodSwitch", "mood_toggle"],
+    ["Mood and relations", ".yui-relations-switch", "relationsSwitch", "relations_toggle"],
+  ] as const)("clicking the %s row's switch flips its store and logs %s", (rowName, selector, storeKey, logKey) => {
     const stores = build();
     const store = stores[storeKey];
     const before = store.get().enabled;
@@ -292,7 +280,6 @@ describe("createQuickControls — the Character tab", () => {
 
     expect(store.get().enabled).toBe(!before);
     expect(log.info).toHaveBeenCalledWith(logKey, { enabled: !before });
-    void name;
   });
 
   it("keeps the Unified chat row on the WebSocket API", () => {
