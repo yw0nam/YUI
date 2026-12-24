@@ -1040,6 +1040,143 @@ describe("signals_source — delivery envelopes", () => {
     await vi.advanceTimersByTimeAsync(1_000);
     expect(s.pushed.map((e) => e.event_name)).toEqual(["signals.batch"]);
   });
+
+  function offerThread(s: ReturnType<typeof setup>, i: number, plugin?: string): void {
+    s.src.offer({
+      envelope: {
+        ...ENVELOPE,
+        event_type: "thread.input_required",
+        event_id: `thread:t${i}`,
+        label: `Title ${i}`,
+      },
+      items: [{ id: i }],
+      ...(plugin === undefined ? {} : { plugin }),
+    });
+  }
+
+  it("does not count a held Thread group toward the bound of a later group", async () => {
+    const s = setup();
+    await s.src.start();
+    s.emitIdle(idleTick(LOW_IDLE));
+    s.src.hold("thread:t1");
+    offerThread(s, 1);
+    await vi.advanceTimersByTimeAsync(31 * 60_000);
+    expect(s.pushed).toEqual([]);
+
+    s.emitInbox(batch([{ id: 2 }], 2, { ...ENVELOPE, event_id: "run-2" }));
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(s.pushed).toEqual([]);
+    await vi.advanceTimersByTimeAsync(29 * 60_000 + 58_000);
+    expect(s.pushed).toEqual([]);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(s.pushed.map((e) => [e.event_name, e.payload?.signals])).toEqual([
+      ["signals.batch", [{ envelope: { ...ENVELOPE, event_id: "run-2" }, items: [{ id: 2 }] }]],
+    ]);
+  });
+
+  it("keeps the first arrival as the bound when a group is restored or updated", async () => {
+    const s = setup();
+    await s.src.start();
+    s.emitIdle(idleTick(LOW_IDLE));
+    s.emitInbox(batch([{ id: 1 }], 1, { ...ENVELOPE, event_id: "a" }));
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    s.lull.start();
+    expect(s.pushed.map((e) => e.event_name)).toEqual(["signals.batch"]);
+    s.lull.end();
+    s.src.restore(s.pushed[0]!);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(s.pushed).toHaveLength(1);
+    s.emitInbox(batch([{ id: 2 }], 2, { ...ENVELOPE, event_id: "a" }));
+    await vi.advanceTimersByTimeAsync(10 * 60_000 - 1);
+    expect(s.pushed).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(s.pushed.map((e) => [e.event_name, e.payload?.signals])).toEqual([
+      ["signals.batch", [{ envelope: { ...ENVELOPE, event_id: "a" }, items: [{ id: 2 }] }]],
+    ]);
+  });
+
+  it("withdrawing an overflow title keeps the count left off the list and an update counts once", async () => {
+    const s = setup();
+    await s.src.start();
+    for (let i = 1; i <= 26; i++) offerThread(s, i);
+    s.src.withdraw("thread:t5", "thread.input_required");
+    offerThread(s, 5);
+
+    const drained = s.src.drain();
+    const titles = drained.filter((group) => group.overflow !== undefined);
+    const full = drained.filter((group) => group.overflow === undefined);
+    expect(titles).toHaveLength(20);
+    expect(titles[0]!.overflow).toEqual({ more: 1 });
+    expect(full.map((group) => group.items[0]!.id)).toEqual([23, 24, 25, 26, 5]);
+  });
+
+  it("purging a gated overflow title keeps the count left off the list", async () => {
+    let enabled = true;
+    const s = setup({ enabled: () => enabled });
+    await s.src.start();
+    for (let i = 1; i <= 26; i++) offerThread(s, i, i === 5 ? undefined : "p");
+    enabled = false;
+    s.emitIdle(idleTick(HIGH_IDLE));
+    enabled = true;
+
+    const drained = s.src.drain();
+    const titles = drained.filter((group) => group.overflow !== undefined);
+    expect(titles).toHaveLength(19);
+    expect(titles[0]!.overflow).toEqual({ more: 1 });
+  });
+
+  it("restoring overflow titles keeps the count left off and the first arrival time", async () => {
+    const s = setup();
+    await s.src.start();
+    s.emitIdle(idleTick(LOW_IDLE));
+    for (let i = 1; i <= 26; i++) offerThread(s, i);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    s.lull.start();
+    expect(s.pushed).toHaveLength(1);
+    s.lull.end();
+    s.src.restore(s.pushed[0]!);
+
+    await vi.advanceTimersByTimeAsync(19 * 60_000 + 59_000);
+    expect(s.pushed).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(s.pushed).toHaveLength(2);
+    const restored = s.pushed[1]!.payload!.signals as SignalGroup[];
+    const titles = restored.filter((group) => group.overflow !== undefined);
+    expect(titles).toHaveLength(20);
+    expect(titles[0]!.overflow).toEqual({ more: 1 });
+  });
+
+  it("fireHeld of an overflow title keeps the left-off count for the titles left behind", async () => {
+    const s = setup();
+    await s.src.start();
+    for (let i = 1; i <= 26; i++) offerThread(s, i);
+    expect(s.src.fireHeld(["thread:t5"])).toBe(true);
+    const sent = s.pushed[0]!.payload!.signals as SignalGroup[];
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.items).toEqual([]);
+    expect(sent[0]!.overflow).toEqual({ more: 0 });
+
+    const drained = s.src.drain();
+    const titles = drained.filter((group) => group.overflow !== undefined);
+    expect(titles).toHaveLength(19);
+    expect(titles[0]!.overflow).toEqual({ more: 1 });
+  });
+
+  it("a restored group does not retry on every tick; it waits for the next lull", async () => {
+    const s = setup();
+    await s.src.start();
+    s.emitIdle(idleTick(LOW_IDLE));
+    s.src.offer({ envelope: ENVELOPE, items: [{ id: 1 }] });
+    s.lull.start();
+    expect(s.pushed).toHaveLength(1);
+    s.src.restore(s.pushed[0]!);
+    s.emitIdle(idleTick(LOW_IDLE));
+    s.emitIdle(idleTick(LOW_IDLE));
+    expect(s.pushed).toHaveLength(1);
+    s.lull.end();
+    s.lull.start();
+    expect(s.pushed).toHaveLength(2);
+  });
 });
 
 describe("signals_source — onArrival", () => {

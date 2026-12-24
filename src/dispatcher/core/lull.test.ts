@@ -3,10 +3,10 @@ import { createLull } from "./lull";
 
 const PRESENT_MAX = 180_000;
 
-function setup() {
+function setup(presentMax = PRESENT_MAX) {
   let now = 1_000_000;
   const starts: number[] = [];
-  const lull = createLull({ presentMaxIdleMs: () => PRESENT_MAX, now: () => now });
+  const lull = createLull({ presentMaxIdleMs: () => presentMax, now: () => now });
   lull.subscribe(() => starts.push(now));
   return {
     lull,
@@ -37,20 +37,27 @@ describe("lull — when a lull starts", () => {
     expect(s.lull.isInLull()).toBe(true);
   });
 
-  it("coming back after at least 5 minutes away starts a lull; a shorter return does not", () => {
-    const s = setup();
+  it("coming back after at least 5 minutes without input starts a lull; a shorter return does not", () => {
+    // 5-minute presence threshold, and away time measured from the last input.
+    const s = setup(5 * 60_000);
     s.tick(0);
-    s.tick(PRESENT_MAX + 1, 1_000);
-    s.tick(500, 4 * 60_000 + 59_000);
+    // 4m59s without input, then input.
+    s.tick(100, 299_100);
     expect(s.starts).toEqual([]);
 
-    s.tick(PRESENT_MAX + 1, 1_000);
-    s.tick(500, 5 * 60_000);
-    expect(s.starts).toEqual([1_601_000]);
+    // 6 minutes without input: a tick over the 5-minute presence threshold, then input.
+    s.tick(300_100, 300_000);
+    s.tick(0, 60_000);
+    expect(s.starts).toEqual([1_659_100]);
     expect(s.lull.isInLull()).toBe(true);
+  });
 
-    s.tick(PRESENT_MAX + 1, 1_000);
-    expect(s.lull.isInLull()).toBe(false);
+  it("a lid closed for 10 minutes starts a lull when input returns", () => {
+    const s = setup();
+    s.tick(0);
+    s.tick(0, 10 * 60_000);
+    expect(s.starts).toEqual([1_600_000]);
+    expect(s.lull.isInLull()).toBe(true);
   });
 
   it("a Focus end starts a lull, and activity ends it", () => {

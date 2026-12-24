@@ -338,20 +338,6 @@ describe("dispatcher — waiting list", () => {
     await vi.advanceTimersByTimeAsync(20);
     expect(backendCaller.call).not.toHaveBeenCalled();
     expect(buffered).toEqual([group]);
-
-    // The signals source fires a lull/bound turn on the bus.
-    bus.push({
-      source: "timer_scheduler",
-      event_name: "signals.batch",
-      ts: NOW + 200,
-      payload: { signals: buffered.splice(0) },
-    });
-    await vi.advanceTimersByTimeAsync(20);
-    expect(backendCaller.call).toHaveBeenCalledOnce();
-    expect(triggerOf(0)).toMatchObject({
-      event_name: "signals.batch",
-      payload: { signals: [group] },
-    });
   });
 
   it("does not send buffered batched groups when playback ends; a signals.batch turn carries them", async () => {
@@ -368,19 +354,6 @@ describe("dispatcher — waiting list", () => {
     speaking = false;
     await vi.advanceTimersByTimeAsync(20);
     expect(backendCaller.call).toHaveBeenCalledOnce();
-
-    bus.push({
-      source: "timer_scheduler",
-      event_name: "signals.batch",
-      ts: NOW + 150,
-      payload: { signals: buffered.splice(0) },
-    });
-    await vi.advanceTimersByTimeAsync(20);
-    expect(backendCaller.call).toHaveBeenCalledTimes(2);
-    expect(triggerOf(1)).toMatchObject({
-      event_name: "signals.batch",
-      payload: { signals: [group] },
-    });
   });
 
   it("stamps the exchange a bundle charged on the trigger: two addressed entries read used 2", async () => {

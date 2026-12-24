@@ -390,7 +390,7 @@ it("a user turn in a Focus leaves the urgent and batched signals for one focus.e
       (g) => g.envelope.event_id,
     ),
   ).toEqual(["u1", "b2"]);
-  expect(boundWin.calls.map((c) => c.trigger.event_name).sort()).toEqual([
+  expect(boundWin.calls.map((c) => c.trigger.event_name)).toEqual([
     "signals.batch",
     "signals.urgent_catchup",
   ]);

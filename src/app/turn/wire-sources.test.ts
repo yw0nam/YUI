@@ -473,6 +473,38 @@ describe("wireDispatcherSources", () => {
     ]);
   });
 
+  it("OS idle ticks reach the lull and a waiting group goes out; a typing tick closes the lull before the source sees it", async () => {
+    const { result, pushed } = wire({
+      presenceSettings: { get: () => ({ value: 180_000 }) },
+    });
+    await ready();
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
+    channel.emit("os_event", idleTick(0));
+    const group = signalGroup("b1", "batched", [{ id: 1 }]);
+    result.signalsSource.offer(group);
+    await vi.advanceTimersByTimeAsync(30_000);
+    channel.emit("os_event", idleTick(30_000));
+    await vi.advanceTimersByTimeAsync(30_000);
+    channel.emit("os_event", idleTick(60_000));
+    expect(result.lull.isInLull()).toBe(true);
+    expect(pushed.map((e) => [e.event_name, e.payload?.signals])).toEqual([
+      ["signals.batch", [group]],
+    ]);
+
+    const givenBack = signalGroup("b2", "batched", [{ id: 2 }]);
+    result.signalsSource.restore({
+      source: "timer_scheduler",
+      event_name: "signals.batch",
+      ts: Date.now(),
+      payload: { signals: [givenBack] },
+    });
+    await vi.advanceTimersByTimeAsync(5_000);
+    channel.emit("os_event", idleTick(500));
+    expect(result.lull.isInLull()).toBe(false);
+    expect(pushed).toHaveLength(1);
+  });
+
   // The paced predicate reads the pacer as busy; the raw one the urgent instance takes does not.
   it("hands the signals source the raw busy predicate for its urgent instance beside the paced one", async () => {
     const pacer = fakePacer(false);

@@ -1670,7 +1670,7 @@ describe("renderClientContext — trigger: signals", () => {
     );
   });
 
-  it("bounds the overflow list at 20 titles and counts the rest", () => {
+  it("prints the overflow titles it is given and counts the left-off titles", () => {
     const overflow = Array.from({ length: 22 }, (_, i) => ({
       envelope: { ...SIGNAL_ENVELOPE, event_id: `old-${i + 1}`, label: `Item ${i + 1}` },
       items: [],
@@ -1680,9 +1680,22 @@ describe("renderClientContext — trigger: signals", () => {
     const line = text.split("\n").find((entry) => entry.startsWith("signals without items")) ?? "";
     expect(line).toContain("(27)");
     expect(line).toContain('n8n — "Item 1"');
-    expect(line).toContain('n8n — "Item 20"');
-    expect(line).not.toContain('"Item 21"');
-    expect(line).toContain("and 7 more");
+    expect(line).toContain('n8n — "Item 22"');
+    expect(line).toContain("and 5 more");
+  });
+
+  it("words a titles-only turn without saying 0 signals", () => {
+    const overflow = [
+      {
+        envelope: { ...SIGNAL_ENVELOPE, event_id: "old-1", label: "Nightly build" },
+        items: [],
+        overflow: { more: 1 },
+      },
+    ];
+    const text = renderClientContext(baseContext({ kind: "signals", signals: overflow }), NOW);
+    const lines = text.split("\n");
+    expect(lines).toContain("trigger: signals (2 titles only)");
+    expect(lines).toContain('signals without items (2): n8n — "Nightly build"; and 1 more');
   });
 
   it("sanitizes overflow sources and titles onto one line", () => {
@@ -1700,6 +1713,28 @@ describe("renderClientContext — trigger: signals", () => {
     const text = renderClientContext(baseContext({ kind: "signals", signals: overflow }), NOW);
     expect(text).toContain('signals without items (1): n8n — "Build done"');
     expect(text).not.toContain("</client_context>");
+  });
+
+  it("does not render overflow lines for a waited member, which holds no signals", () => {
+    const cc = baseContext({
+      kind: "schedule",
+      cue: { label: "Lunch" },
+      at: NOW,
+      waited: [
+        {
+          kind: "signals",
+          at: NOW - 60_000,
+          signals: [
+            {
+              envelope: { ...SIGNAL_ENVELOPE, event_id: "old-1", label: "Nightly build" },
+              items: [],
+              overflow: { more: 0 },
+            },
+          ],
+        },
+      ],
+    });
+    expect(renderClientContext(cc, NOW)).not.toContain("signals without items");
   });
 });
 
