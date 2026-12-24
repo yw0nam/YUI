@@ -1,16 +1,76 @@
-# herdr
+<h1 align="center">herdr for YUI</h1>
 
-An MCP server that lets a character watch and answer coding agents running in herdr panes, on this computer and on saved herdr SSH machines. If yui-notify is installed for the same agents, uninstall it: both would report the same session. It speaks MCP over stdio and opens no port. The backend reaches its four tools with `yui.plugins.call` in `yui_run`, and its skill with `help("plugin:<name>")`.
+<p align="center">
+  <strong>She keeps an eye on your coding agents, and tells you when one finishes or needs you.</strong>
+</p>
 
-While it is on, the watcher collects settled pane changes from this computer and saved machines and sends one signal group per 240 s window. A pane joins the group once its agent has stayed `done` or `blocked` for 30 s, and the group keeps only that pane's latest state; a pane that leaves the state or closes before the flush is dropped. The group is `batched` with event `agent_done` when every item is `done`, and `urgent` with `agent_blocked` when any item is `blocked`. Items list `blocked` panes first, then `done`, oldest change first. Each signal names the machine, pane, agent, status, title and cwd, plus `tail`: the newest plain-text output within 1.5 KiB under the untrusted line (blank and box-drawing-only lines dropped), omitted when its read fails or the output is empty. The group is labelled with the first item's `title · agent · machine label` (empty parts left out) plus ` +N` for the rest, and its `event_id` is `window:<flush_ms>`, unique per group. When a `blocked` pane of a sent group leaves `blocked`, the group is updated under its `event_id` with the panes that remain, or taken back when none does (`signals/updated`), so an approval answered at the terminal is not told later; an app older than v0.9.0 ignores the update. The 240 s window fits inside the 5-minute prompt-cache TTL. The skill states what the states mean and when to use each tool; what to send stays with the backend, except that an approval menu gets the user's choice.
+<p align="center">
+  <a href="https://herdr.dev">herdr.dev</a> ·
+  <a href="../../docs/guide/plugins.md">Plugins guide</a> ·
+  <a href="skills/herdr/SKILL.md">Skill</a> ·
+  <a href="https://github.com/yw0nam/YUI/releases?q=plugin-herdr">Releases</a>
+</p>
 
-## Requirement
+Run Claude Code, Codex or any other agent in [herdr](https://herdr.dev) panes, on this computer or over SSH. Your YUI character hears when one stops, reads what it says, and passes your answer back.
 
-herdr installed and its server running, so the `herdr` CLI is in `~/.local/bin` or on `PATH` and the local socket answers. The server looks for the CLI on every call; without it a call is a tool error naming the missing CLI, and the server keeps running.
+| | |
+|---|---|
+| **Tells you what finished** | Panes that stopped are gathered and told together, at most once every 240 seconds, with the newest output of each. |
+| **Brings you the approvals** | When an agent asks to run a command or edit a file, she is told to ask you and send the answer you pick. |
+| **Drops what you already answered** | Answer at the terminal, and the waiting news and its chip go away. Needs YUI v0.9.0 or later. |
+| **Reads and writes panes** | Ask what an agent is doing, or have her send it a prompt. |
+| **Reaches your other machines** | Every machine saved and enabled in herdr is watched over SSH. |
 
-A remote machine is saved with `herdr machine add` and enabled. It runs a Unix OS, is reachable by `ssh` with key auth (the plugin passes `BatchMode=yes`, so no password prompt), its `sshd` allows stream-local forwarding (`AllowStreamLocalForwarding`, on by default), and the herdr socket belongs to the ssh user.
+> **Before you turn it on:** the backend can then type into your agent sessions with your rights, in any pane, on every watched machine. There is no sandbox. Asking you before an approval is an instruction to the model; the plugin does not enforce it.
 
-## The tools
+## Quick install
+
+1. Install [herdr](https://herdr.dev) and start it once.
+2. In YUI, open **Settings › Connection**, then **Add a plugin**, and pick **herdr** from the catalog.
+3. Turn it on and choose **Allow**.
+
+Watching runs on macOS and Linux. The Windows build carries the tools only.
+
+If yui-notify is installed for the same agents, uninstall it: both would report the same session.
+
+### Other machines
+
+Save a machine with `herdr machine add` and enable it. It runs a Unix OS, is reachable by `ssh` with key auth (the plugin passes `BatchMode=yes`, so no password prompt), its `sshd` allows stream-local forwarding (`AllowStreamLocalForwarding`, on by default), and the herdr socket belongs to the ssh user.
+
+The machine list is read once when the plugin starts, so turn the plugin off and on after you add one.
+
+## Try it
+
+- "What are my coding agents doing?"
+- "Codex looks stuck. What does it want?"
+- "Tell Claude to run the tests again."
+- "I'm out for two hours. Allow `npm test` if it asks."
+
+## Tools
+
+The backend calls these with `yui.plugins.call` in `yui_run`, and reads the skill with `help("plugin:herdr")`.
+
+| Tool | What it does |
+|---|---|
+| `herdr_agents` | Lists the agents on this computer and every enabled machine |
+| `herdr_read` | Reads the newest output of a pane |
+| `herdr_prompt` | Submits a prompt to a pane |
+| `herdr_keys` | Presses keys in a pane, for a menu |
+
+## Troubleshooting
+
+| You see | Do this |
+|---|---|
+| `error: herdr not found: install herdr and start it once` | Put the `herdr` CLI in `~/.local/bin` or on `PATH`. The plugin looks for it on every call. |
+| Nothing arrives from a remote machine | Check that `ssh` reaches it with a key and no password, and that herdr runs there as the same user. |
+| An agent that was already waiting is not told | A pane already `done` or `blocked` when the plugin starts sends nothing. Ask her what the agents are doing. |
+
+## Reference
+
+An MCP server over stdio; it opens no port.
+
+<details>
+<summary><strong>Arguments, answers and errors</strong></summary>
 
 `machine` is optional everywhere: absent or `local` means this computer; any other value is a saved machine's **id** from `herdr_agents`, passed as `--machine <id>`. Labels are for display only, since they can collide or read `local`. Inputs are checked against the schema (`additionalProperties: false`); a missing or wrong field answers `error: invalid field <name>`.
 
@@ -21,7 +81,17 @@ A remote machine is saved with `herdr machine add` and enabled. It runs a Unix O
 
 Every tool error text starts with `error:` and sets `isError`. Without the CLI every tool answers `error: herdr not found: install herdr and start it once`. A CLI error passes through as `error: <message>` (the JSON `error.message` from its stderr, else the stderr, else `exited with code N`); a CLI call is killed at 15 s and answers `error: herdr timed out`.
 
-## The watcher
+</details>
+
+<details>
+<summary><strong>What a signal group holds</strong></summary>
+
+While it is on, the watcher collects settled pane changes from this computer and saved machines and sends one signal group per 240 s window. A pane joins the group once its agent has stayed `done` or `blocked` for 30 s, and the group keeps only that pane's latest state; a pane that leaves the state or closes before the flush is dropped. The group is `batched` with event `agent_done` when every item is `done`, and `urgent` with `agent_blocked` when any item is `blocked`. Items list `blocked` panes first, then `done`, oldest change first. Each signal names the machine, pane, agent, status, title and cwd, plus `tail`: the newest plain-text output within 1.5 KiB under the untrusted line (blank and box-drawing-only lines dropped), omitted when its read fails or the output is empty. The group is labelled with the first item's `title · agent · machine label` (empty parts left out) plus ` +N` for the rest, and its `event_id` is `window:<flush_ms>`, unique per group. When a `blocked` pane of a sent group leaves `blocked`, the group is updated under its `event_id` with the panes that remain, or taken back when none does (`signals/updated`), so an approval answered at the terminal is not told later; an app older than v0.9.0 ignores the update. The 240 s window fits inside the 5-minute prompt-cache TTL. The skill states what the states mean and when to use each tool; what to send stays with the backend, except that an approval menu gets the user's choice.
+
+</details>
+
+<details>
+<summary><strong>How the watcher works</strong></summary>
 
 On unix, after the client's `notifications/initialized`, one task watches each server: local (`$HERDR_SOCKET_PATH` when set, else `~/.config/herdr/herdr.sock`) and every enabled machine from `herdr machine list --json`, read once at start. A machine added later is picked up at the next server start.
 
@@ -44,15 +114,10 @@ Each event logs one stderr line `<event> key=value`, with newlines in a value re
 - `herdr_tail_failed machine=<id> pane=<id> error=<text>`: a signal tail read failed; the group still goes out without that pane's `tail`.
 - `herdr_forward_ended machine=<id> error=<text>`: the last stderr line of an ssh forward that ended.
 
-## Windows
+</details>
 
-The Windows build carries the tools only; watching runs on macOS and Linux.
-
-## Warning
-
-While the plugin is enabled, the backend can type into the user's agent sessions with the user's rights: submit prompts and send key presses to any pane the tools name. There is no sandbox.
-
-## Limits
+<details>
+<summary><strong>Limits</strong></summary>
 
 - One CLI call is killed at 15 s; `herdr_agents` holds all its calls under one 15 s deadline, below the host's 20 s wait (`_meta` `wait_ms`).
 - A read keeps the newest 32 KiB of non-blank output (`--format text`).
@@ -60,7 +125,9 @@ While the plugin is enabled, the backend can type into the user's agent sessions
 - Every setup read on a socket and the remote home read wait at most 10 s; the forward's socket must accept within that wait.
 - The machine list is read once at watcher start.
 
-## Test
+</details>
+
+## Develop
 
 ```bash
 cargo fmt --check
