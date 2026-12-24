@@ -273,10 +273,14 @@ describe("createQuickControls — Talk first tab", () => {
     fireEvent.change(spans[0]!.querySelectorAll<HTMLInputElement>(".yui-time-input")[1]!, {
       target: { value: "18:00" },
     });
-    act(() => activeHoursSettings.setSpans([{ start: "09:00", end: "18:00", pace: "low" }]));
+    expect(activeHoursSettings.get().spans).toEqual([
+      { start: "08:00", end: "18:00", pace: "low" },
+      { start: "12:00", end: "22:00", pace: "normal" },
+      { start: "22:00", end: "03:00", pace: "high" },
+    ]);
     expect(
       [...panel().querySelectorAll<HTMLElement>(".yui-day__run")].map((el) => el.textContent),
-    ).toEqual(["Normal", "Less", "Normal"]);
+    ).toEqual(["More", "Normal", "Less", "Normal", "More"]);
     expect(button(row, "Reset to default")?.hidden).toBe(false);
   });
 

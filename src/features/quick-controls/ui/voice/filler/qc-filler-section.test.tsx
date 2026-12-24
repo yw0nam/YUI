@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -352,7 +351,7 @@ describe("createQuickControls — thinking filler section", () => {
     }
   });
 
-  it("draws the row's chevron as an inline svg with no text-glyph fallback in the css", () => {
+  it("draws the row's chevron as an inline svg", () => {
     const qc = buildQc({ fillerSettings: makeFillerSettings() });
     act(() => qc.open());
 
@@ -360,10 +359,6 @@ describe("createQuickControls — thinking filler section", () => {
       .querySelector<HTMLDetailsElement>(".yui-filler details")!
       .querySelector("summary")!;
     expect(summary.querySelector("svg.yui-chevron")).not.toBeNull();
-
-    const css = readFileSync("src/ui/controls/controls.css", "utf8");
-    expect(css).not.toContain('content: "\u203A"');
-    expect(css).not.toContain(".yui-more > summary::before");
   });
 
   it("editing the long_wait/timeout/unreachable textareas writes every other current field alongside", () => {

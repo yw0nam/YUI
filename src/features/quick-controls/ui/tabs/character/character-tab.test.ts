@@ -266,7 +266,13 @@ describe("createQuickControls — the Character tab", () => {
   });
 
   it.each([
-    ["Unified chat", "Group chat", ".yui-unified-switch", "unifiedChatSwitch", "unified_chat_toggle"],
+    [
+      "Unified chat",
+      "Group chat",
+      ".yui-unified-switch",
+      "unifiedChatSwitch",
+      "unified_chat_toggle",
+    ],
     ["Mood", "Mood and relations", ".yui-mood-switch", "moodSwitch", "mood_toggle"],
     [
       "Relations",
@@ -275,22 +281,19 @@ describe("createQuickControls — the Character tab", () => {
       "relationsSwitch",
       "relations_toggle",
     ],
-  ] as const)(
-    "the %s switch flips its store and logs %s",
-    (name, rowName, selector, storeKey, logKey) => {
-      const stores = build();
-      const store = stores[storeKey];
-      const before = store.get().enabled;
-      const sw = open(rowName).querySelector<HTMLButtonElement>(selector);
-      expect(sw).not.toBeNull();
+  ] as const)("the %s switch flips its store and logs %s", (name, rowName, selector, storeKey, logKey) => {
+    const stores = build();
+    const store = stores[storeKey];
+    const before = store.get().enabled;
+    const sw = open(rowName).querySelector<HTMLButtonElement>(selector);
+    expect(sw).not.toBeNull();
 
-      act(() => sw!.click());
+    act(() => sw!.click());
 
-      expect(store.get().enabled).toBe(!before);
-      expect(log.info).toHaveBeenCalledWith(logKey, { enabled: !before });
-      void name;
-    },
-  );
+    expect(store.get().enabled).toBe(!before);
+    expect(log.info).toHaveBeenCalledWith(logKey, { enabled: !before });
+    void name;
+  });
 
   it("the closed rows follow what changes in them", () => {
     const { unifiedChatSwitch, moodSwitch, vrmSelection, petWindows } = build();

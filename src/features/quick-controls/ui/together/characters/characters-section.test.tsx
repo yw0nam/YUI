@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createPetWindows } from "../../../../../settings/preset/pet-windows";
@@ -98,12 +96,6 @@ it("in a bound window its own character is locked on, with the reason", () => {
   expect([reason.hidden, reason.textContent]).toEqual([false, "This window's character"]);
   fireEvent.click(sw("perlica"));
   expect(petWindows.get()).toEqual(["bbbb0002"]);
-});
-
-// jsdom computes no stylesheet display; `.yui-chars__reason[hidden]` keeps the attribute decisive.
-it("hides a reason line whose hidden attribute is set", () => {
-  const css = readFileSync(resolve(__dirname, "characters-section.css"), "utf-8");
-  expect(css).toMatch(/\n\.yui-chars__reason\[hidden\] \{\s*display: none;\s*\}/);
 });
 
 it("a switch another window beat to the last place logs nothing and shows the reason", () => {

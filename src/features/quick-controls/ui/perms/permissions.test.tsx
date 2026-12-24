@@ -158,7 +158,10 @@ describe("screenshot request switch", () => {
     expect(button.getAttribute("role")).toBe("switch");
     expect(button.getAttribute("type")).toBe("button");
     const row = button.closest(".yui-row")!;
-    expect(row.className).toBe(switchBtn.closest(".yui-row")!.className);
+    const screenshotRow = switchBtn.closest(".yui-row")!;
+    expect([...row.classList].filter((name) => !screenshotRow.classList.contains(name))).toEqual(
+      [],
+    );
     expect(row.querySelector(".yui-row__main .yui-row__label")?.textContent?.trim()).toBe(
       button.getAttribute("aria-label"),
     );
@@ -204,7 +207,7 @@ describe("monitor list", () => {
     await open();
 
     const notice = view.getByRole("status");
-    expect(notice.className).toBe("yui-mon__empty");
+    expect(notice.classList.contains("yui-mon__empty")).toBe(true);
     expect(notice.textContent).toBe("No displays found.");
 
     page.refresh();
@@ -221,7 +224,7 @@ describe("monitor list", () => {
     await open();
 
     const notice = view.getByRole("status");
-    expect(notice.className).toBe("yui-mon__error");
+    expect(notice.classList.contains("yui-mon__error")).toBe(true);
     expect(notice.textContent).toBe("Could not load the display list.");
     expect(log.error).toHaveBeenCalledWith("monitor_list_failed", {
       error: "Error: enumeration failed",

@@ -82,7 +82,7 @@ function wired() {
     },
   };
   wirePetMenu({
-    register: (teardown) => void teardowns.push(teardown),
+    register: (teardown: () => void) => void teardowns.push(teardown),
     stage,
     surfaces: {
       el: overlay,
