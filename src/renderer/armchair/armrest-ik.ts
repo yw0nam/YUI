@@ -104,6 +104,7 @@ export function createArmrestIk(addRotation: BoneOffsets["add"]): ArmrestIk {
           }
           last.share = last.held * (1 - THREE.MathUtils.smoothstep(frame, 0, EASE_FRAMES));
           if (last.share > 0) place(chain, last.point, strength * last.share);
+          else delete rested[side];
         }
         return;
       }
