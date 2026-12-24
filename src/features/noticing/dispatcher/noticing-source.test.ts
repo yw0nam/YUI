@@ -1,6 +1,6 @@
 /**
- * noticing-source.test.ts — the noticing source's decisions and envelopes over ticks, news and a
- * quiet cue, with a fake bus, clock and decision client.
+ * noticing-source.test.ts — the noticing source's decisions and envelopes over ticks and a quiet
+ * cue, with a fake bus, clock and decision client.
  */
 
 import { describe, expect, it, type Mock, vi } from "vitest";
@@ -1273,7 +1273,7 @@ describe("noticing source — held reasons read again at release", () => {
 });
 
 describe("noticing source — stop, waited members, options and logs", () => {
-  it("starts no request from news or quiet after stop", async () => {
+  it("starts no request from a tick or quiet after stop", async () => {
     const h = make();
     h.reasons = { entries: [STUCK] };
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
