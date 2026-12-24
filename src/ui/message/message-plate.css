@@ -50,10 +50,6 @@
 .yui-plate__state:empty {
   display: none;
 }
-/* A lost connection outranks the turn, so its word takes Danger whatever the turn does. */
-.yui-plate:is([data-conn="reconnecting"], [data-conn="failed"]) .yui-plate__state {
-  color: var(--yui-danger);
-}
 
 /* The way back to the character takes no room until the plate is pointed at or the button has focus. */
 .yui-btn.yui-plate__dock {

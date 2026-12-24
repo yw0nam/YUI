@@ -192,12 +192,8 @@ describe("message-window.css — the plate is a chip, not a frosted panel", () =
     );
   });
 
-  it("turns a lost connection's word to the danger token, never a literal", () => {
-    const css = read("../message/message-plate.css");
-    expect(css).toMatch(
-      /^\.yui-plate:is\(\[data-conn="reconnecting"\], \[data-conn="failed"\]\) \.yui-plate__state\s*\{[^}]*var\(--yui-danger\)/m,
-    );
-    expect(css).not.toMatch(/oklch\(/);
+  it("takes no literal colour in the plate's and the message window's stylesheets", () => {
+    expect(read("../message/message-plate.css")).not.toMatch(/oklch\(/);
     expect(read("../message/message-window.css")).not.toMatch(/oklch\(/);
   });
 

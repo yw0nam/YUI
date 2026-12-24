@@ -11,11 +11,7 @@ import type { PresetEntry } from "../../settings/preset/active-preset";
 import { getLocale, subscribe as subscribeLocale } from "../i18n";
 import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
-import {
-  type MessagePlateDraw,
-  MessagePlateView,
-  type PlateConnection,
-} from "./message-plate-view";
+import { type MessagePlateDraw, MessagePlateView } from "./message-plate-view";
 
 export interface MessagePlate {
   readonly el: HTMLElement;
@@ -29,8 +25,6 @@ export interface MessagePlate {
   setWaiting(waiting: boolean): void;
   /** A turn runs — "thinking" while set, unless speech or a card outranks it. */
   setBusy(busy: boolean): void;
-  /** The transport behind this window — a non-"up" state outranks the turn state. */
-  setConnection(conn: PlateConnection): void;
   /** Hides the plate, or shows it again; shown until told otherwise. */
   setShown(shown: boolean): void;
   dispose(): void;
@@ -55,13 +49,11 @@ export function createMessagePlate({
   let live = false;
   let waiting = false;
   let busy = false;
-  let conn: PlateConnection = "up";
 
   const draw = createDrawStore<MessagePlateDraw>({
     name: "YUI",
     face: null,
     state: "idle",
-    conn,
     locale: getLocale(),
   });
   const view = mountReactRoot(el, createElement(MessagePlateView, { store: draw, onDock }), {
@@ -75,7 +67,7 @@ export function createMessagePlate({
   function applyState(): void {
     const state = live ? "responding" : waiting ? "waiting" : busy ? "thinking" : "idle";
     el.dataset.state = state;
-    draw.set({ state, conn });
+    draw.set({ state });
   }
   applyState();
   const unsubscribeLocale = subscribeLocale((locale) => draw.set({ locale }));
@@ -107,11 +99,6 @@ export function createMessagePlate({
     },
     setBusy(value) {
       busy = value;
-      applyState();
-    },
-    setConnection(value) {
-      conn = value;
-      el.dataset.conn = value;
       applyState();
     },
     setShown(shown) {

@@ -59,14 +59,6 @@
   transform: none;
 }
 
-/* The plate beside it says how the connection was lost; the chip keeps the words as its name. */
-.yui-plate-row .yui-deleg.is-lost .yui-floating-chip__label {
-  display: none;
-}
-.yui-plate-row .yui-deleg.is-lost .yui-deleg__chip {
-  padding-inline: 0.5rem;
-}
-
 /* The list takes its own full-width line under the plate and chip. */
 .yui-ui--message .yui-deleg__list {
   position: static;

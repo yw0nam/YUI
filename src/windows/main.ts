@@ -229,6 +229,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
   register(
     wirePlateName({ registry: presetRegistry, plate: local.plate, boundId, name: characterName }),
   );
+  register(wirePlateShown({ plate: local.plate, petWindows: role.petWindows }));
   register(
     wireInputAnchor({
       renderer,
@@ -273,13 +274,6 @@ async function bootstrap(): Promise<BootstrapHandle> {
     register,
   });
   publishWebSocketStores(webSocket, windowBridge, register);
-  register(
-    wirePlateShown({
-      plate: local.plate,
-      socket: webSocket.webSocketClient,
-      petWindows: role.petWindows,
-    }),
-  );
   // A preset switch stops the turn and speech the way the stop button does, then reloads.
   register(
     wirePresetSwitch({

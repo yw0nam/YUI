@@ -32,7 +32,7 @@ Every key, click, and menu that moves her.
 
 | Action | What happens |
 | --- | --- |
-| The bubble | A dialogue box, with her name on its edge while another character is open or her connection is lost; **Bubble** on **Movement** picks Recede, Keep until dismissed, or Voice only, and × closes it for that reply |
+| The bubble | A dialogue box, with her name on its edge while another character is open; **Bubble** on **Movement** picks Recede, Keep until dismissed, or Voice only, and × closes it for that reply |
 | Type | Sends a message; the send button turns into stop while she replies |
 | Attach | Images by the clip button, paste, or drag-and-drop, up to 6 |
 | **Backlog** | Opens the current session's earlier lines |

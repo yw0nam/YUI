@@ -168,32 +168,6 @@ describe("createMessagePlate", () => {
     act(() => plate.dispose());
     expect(mount.querySelector(".yui-plate")).toBeNull();
   });
-
-  it("shows the reconnecting label over the turn state", () => {
-    act(() => plate.setBusy(true));
-    act(() => plate.setConnection("reconnecting"));
-    expect(el().getAttribute("data-conn")).toBe("reconnecting");
-    expect(stateLabel().textContent).toBe(t("plate.reconnecting"));
-
-    act(() => plate.setLive(true));
-    expect(stateLabel().textContent).toBe(t("plate.reconnecting"));
-  });
-
-  it("shows the key-rejected label over responding and thinking", () => {
-    act(() => plate.setBusy(true));
-    act(() => plate.setLive(true));
-    act(() => plate.setConnection("failed"));
-    expect(el().getAttribute("data-conn")).toBe("failed");
-    expect(stateLabel().textContent).toBe(t("plate.key_rejected"));
-  });
-
-  it("hands the label back to the turn state once the connection is up", () => {
-    act(() => plate.setLive(true));
-    act(() => plate.setConnection("failed"));
-    act(() => plate.setConnection("up"));
-    expect(el().getAttribute("data-conn")).toBe("up");
-    expect(stateLabel().textContent).toBe(t("plate.responding"));
-  });
 });
 
 describe("createMessagePlate without the window options", () => {
