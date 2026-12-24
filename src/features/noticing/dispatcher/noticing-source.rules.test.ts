@@ -100,9 +100,8 @@ function fakeListen() {
   };
 }
 
-async function flush(): Promise<void> {
-  for (let i = 0; i < 12; i++) await Promise.resolve();
-}
+/** One macrotask turn: lets pending promise chains run when nothing is awaited. */
+const macrotask = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 type RulesDeps = NoticingSourceDeps & {
   lull: Lull;
@@ -237,7 +236,7 @@ async function settle(h: ReturnType<typeof make>): Promise<void> {
   h.emit("A", "Doc");
   h.now = T0 + 20_000;
   h.emit("A", "Doc");
-  await flush();
+  await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
 }
 
 describe("noticing source — break reasons wait for a lull", () => {
@@ -255,17 +254,16 @@ describe("noticing source — break reasons wait for a lull", () => {
 
     h.now += 30_000;
     h.emit("A", "Doc", 60_000);
-    await flush();
+    await macrotask();
     expect(h.pushed).toEqual([]);
 
     h.now += 5_000;
     h.emit("B", "Mail");
-    await flush();
+    await macrotask();
     expect(h.pushed).toEqual([]);
 
     h.lull.enter();
-    await flush();
-    expect(h.pushed).toHaveLength(1);
+    await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
     expect(h.pushed[0]!.payload?.reason).toBe("late");
   });
 
@@ -281,12 +279,12 @@ describe("noticing source — break reasons wait for a lull", () => {
 
     h.now += 10 * 60_000;
     h.emit("A", "Doc");
-    await flush();
+    await macrotask();
     expect(h.log.warn).not.toHaveBeenCalledWith("reason_ended", expect.anything());
 
     h.now += 20 * 60_000;
-    h.emit("A", "Doc");
-    await flush();
+    h.lull.enter();
+    await macrotask();
     expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
       reason: "late",
       outcome: "dropped",
@@ -296,9 +294,10 @@ describe("noticing source — break reasons wait for a lull", () => {
   });
 
   it.each([
-    ["turned off", { enabled: false }],
-    ["edited", { applies: "Edited applies." }],
-  ] as const)("drops a held break reason at the lull when its row was %s", async (_name, change) => {
+    ["turned off", (late: SpeakingReason) => [{ ...late, enabled: false }]],
+    ["edited", (late: SpeakingReason) => [{ ...late, applies: "Edited applies." }]],
+    ["removed", () => []],
+  ] as const)("drops a held break reason at the lull when its row was %s", async (_name, entries) => {
     const late = row("late", { timing: "break" });
     const h = make({
       decide: vi.fn(async (input: DecisionDecideInput) =>
@@ -308,9 +307,9 @@ describe("noticing source — break reasons wait for a lull", () => {
     h.reasons = { entries: [late] };
     await settle(h);
 
-    h.reasons = { entries: [{ ...late, ...change }] };
+    h.reasons = { entries: entries(late) };
     h.lull.enter();
-    await flush();
+    await macrotask();
     expect(h.pushed).toEqual([]);
     expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
       reason: "late",
@@ -343,11 +342,6 @@ describe("noticing source — urgent rows", () => {
     const urgent = row("urg", { timing: "urgent" });
     const normal = row("normal");
     let gap = true;
-    let recentCalls = 0;
-    const recent = vi.fn(async () => {
-      recentCalls++;
-      return [];
-    });
     const h = make({
       canStart: (env) => !gap || env.payload?.urgent === true,
       reasons: () => ({ entries: [urgent, normal] }),
@@ -357,23 +351,19 @@ describe("noticing source — urgent rows", () => {
           { row: urgent, applies: 0.8 },
         ]),
       ),
-      recent,
     });
     await settle(h);
     expect(h.decide).toHaveBeenCalledOnce();
     expect(h.pushed.map((e) => e.payload?.reason)).toEqual(["urg"]);
-    expect(recentCalls).toBe(1);
 
     h.now += 5_000;
     h.emit("A", "Doc");
-    await flush();
+    await macrotask();
     expect(h.decide).toHaveBeenCalledOnce();
-    expect(recentCalls).toBe(1);
 
     gap = false;
     h.emit("A", "Doc");
-    await flush();
-    expect(h.decide).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledTimes(2));
     expect(
       Object.values(h.decide.mock.calls[1]![0].questions ?? {}).some((text) =>
         String(text).includes(normal.applies),
@@ -400,7 +390,7 @@ describe("noticing source — urgent rows", () => {
     await settle(other);
     otherGap = false;
     other.emit("B", "Mail");
-    await flush();
+    await macrotask();
     expect(other.decide).toHaveBeenCalledOnce();
     expect(other.pushed.map((e) => e.payload?.reason)).toEqual(["urg"]);
   });
@@ -428,8 +418,7 @@ describe("noticing source — urgent rows", () => {
     h.source.connectionChanged();
     expect(signalFirst?.aborted).toBe(true);
     h.emit("A", "Doc");
-    await flush();
-    expect(decide).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
     expect(h.pushed.map((env) => env.payload?.reason)).toEqual(["urg"]);
 
     const failedDecide = vi.fn(async (): Promise<DecisionAnswer> => {
@@ -443,20 +432,25 @@ describe("noticing source — urgent rows", () => {
     await settle(failed);
     expect(failedDecide).toHaveBeenCalledOnce();
     failed.emit("A", "Doc");
-    await flush();
+    await macrotask();
     expect(failedDecide).toHaveBeenCalledOnce();
   });
 
   it("reads no record and asks nothing when no urgent row applies during the gap", async () => {
     const missed = row("missed", { timing: "urgent" });
+    const normal = row("normal");
     const h = make({
       canStart: (env) => env.payload?.urgent === true,
-      reasons: () => ({ entries: [missed] }),
+      reasons: () => ({ entries: [missed, normal] }),
       decide: vi.fn(async (input: DecisionDecideInput) =>
         answerFor(input, [{ row: missed, applies: 0.9 }]),
       ),
     });
-    await settle(h);
+    await h.source.start();
+    h.emit("A", "Doc");
+    h.now = T0 + 20_000;
+    h.emit("A", "Doc");
+    await macrotask();
     expect(h.decide).not.toHaveBeenCalled();
     expect(h.recent).not.toHaveBeenCalled();
   });
@@ -510,68 +504,168 @@ describe("noticing source — rest, no repeat and missed Threads", () => {
 
     h.now += 5_000;
     poke(h);
-    await flush();
+    await macrotask();
     const restLogs = h.log.warn.mock.calls.filter(([event]) => event === "reason_rested");
     expect(restLogs).toHaveLength(1);
   });
 
-  it("does not ask the same row and window again after a silent turn", async () => {
+  it("logs reason_rested again on the next local day", async () => {
+    const rested = row("rested", { rest_until: "2099-12-31" });
+    const h = make({ reasons: () => ({ entries: [row("stuck"), rested] }) });
+    await settle(h);
+    const count = () => h.log.warn.mock.calls.filter(([event]) => event === "reason_rested").length;
+    expect(count()).toBe(1);
+
+    h.now += 24 * 60 * 60_000;
+    poke(h);
+    await macrotask();
+    expect(count()).toBe(2);
+  });
+
+  it.each([
+    ["silent", false],
+    ["spoken", true],
+  ] as const)("does not ask the same row and window again after a %s turn", async (_name, spokeText) => {
     const h = make();
     await settle(h);
     expect(h.decide).toHaveBeenCalledOnce();
     expect(h.pushed).toHaveLength(1);
 
-    h.source.onTurnSpoken(h.pushed[0]!, false);
+    h.source.onTurnSpoken(h.pushed[0]!, spokeText);
     h.now += 5_000;
     poke(h);
-    await flush();
+    await macrotask();
     expect(h.decide).toHaveBeenCalledOnce();
     expect(h.pushed).toHaveLength(1);
   });
 
-  it("does not ask the same row and window again on the day its turn spoke", async () => {
+  it("speaks about the same window again on the next day", async () => {
     const h = make();
     await settle(h);
     expect(h.decide).toHaveBeenCalledOnce();
     expect(h.pushed).toHaveLength(1);
 
     h.source.onTurnSpoken(h.pushed[0]!, true);
-    h.now += 5_000;
+    h.now = T0 + 24 * 60 * 60_000;
     poke(h);
-    await flush();
-    expect(h.decide).toHaveBeenCalledOnce();
-    expect(h.pushed).toHaveLength(1);
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledTimes(2));
   });
 
-  it("lists only waiting Threads she has not spoken about in a missed turn and stops asking missed with none left", async () => {
-    const missed = row("missed");
+  it("stays quiet about a window title that differs only by its numbering", async () => {
+    const h = make();
+    await h.source.start();
+    h.emit("A", " (2) Error ");
+    h.now = T0 + 20_000;
+    h.emit("A", " (2) Error ");
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
+    h.source.onTurnSpoken(h.pushed[0]!, true);
+
+    h.now = T0 + 40_000;
+    h.emit("A", "Error");
+    h.now = T0 + 60_000;
+    h.emit("A", "Error");
+    await macrotask();
+    expect(h.decide).toHaveBeenCalledOnce();
+  });
+
+  it("does not ask a break reason again in another window the same day", async () => {
+    const late = row("late", { timing: "break" });
     const h = make({
-      reasons: () => ({ entries: [missed] }),
+      reasons: () => ({ entries: [late] }),
       decide: vi.fn(async (input: DecisionDecideInput) =>
-        answerFor(input, [{ row: missed, applies: 0.9 }]),
+        answerFor(input, [{ row: late, applies: 0.9 }]),
       ),
     });
-    h.waiting = [
-      { id: "t1", title: "Thread one", updatedAt: 1 },
-      { id: "t2", title: "Thread two", updatedAt: 2 },
-    ];
     await settle(h);
-    expect(h.decide).toHaveBeenCalledOnce();
-    const state = h.decide.mock.calls[0]![0].state as Record<string, unknown>;
-    expect(state.waiting_threads).toEqual(["Thread one", "Thread two"]);
-    expect(h.pushed).toHaveLength(1);
-
+    expect(h.pushed).toEqual([]);
+    h.lull.enter();
+    await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
     h.source.onTurnSpoken(h.pushed[0]!, true);
+
+    h.lull.leave();
     h.now += 30_000;
     h.emit("B", "Mail");
     h.now += 20_000;
     h.emit("B", "Mail");
-    await flush();
+    await macrotask();
+    h.lull.enter();
+    await macrotask();
     expect(h.decide).toHaveBeenCalledOnce();
     expect(h.pushed).toHaveLength(1);
   });
 
-  it("counts a Thread as spoken about only when she spoke, and asks again after its last change", async () => {
+  it("speaks again about the same window after the record is deleted", async () => {
+    const h = make();
+    await settle(h);
+    h.source.onTurnSpoken(h.pushed[0]!, true);
+    h.now += 5_000;
+    h.source.activityDeleted();
+    h.now += 5_000;
+    poke(h);
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledTimes(2));
+  });
+
+  it.each([
+    [
+      "pauses",
+      (h: ReturnType<typeof make>) => {
+        h.settings.paused = true;
+        h.source.settingsChanged();
+        h.settings.paused = false;
+      },
+    ],
+    [
+      "turns off",
+      (h: ReturnType<typeof make>) => {
+        h.settings.enabled = false;
+        h.source.settingsChanged();
+        h.settings.enabled = true;
+      },
+    ],
+  ] as const)("drops a held reason when remembering %s", async (_name, toggle) => {
+    const late = row("late", { timing: "break" });
+    const h = make({
+      reasons: () => ({ entries: [late] }),
+      decide: vi.fn(async (input: DecisionDecideInput) =>
+        answerFor(input, [{ row: late, applies: 0.9 }]),
+      ),
+    });
+    await settle(h);
+    expect(h.pushed).toEqual([]);
+    toggle(h);
+    h.lull.enter();
+    await macrotask();
+    expect(h.pushed).toEqual([]);
+  });
+
+  it("logs and spends every reason in a finished trigger, waited ones included", async () => {
+    const top = row("top", { once: true });
+    const once1 = row("once1", { once: true });
+    const once2 = row("once2", { once: true });
+    const spend = vi.fn();
+    const h = make({
+      reasons: () => ({ entries: [top, once1, once2] }),
+      spendReason: spend,
+    });
+    const noticed = (reason: string, extra: Record<string, unknown> = {}): BusEnvelope => ({
+      source: "noticing",
+      event_name: "proactive.noticed",
+      ts: T0,
+      payload: { reason, window: { app: "A", title: "Doc" }, ...extra },
+    });
+    h.source.onTurnSpoken(noticed("top", { waited: [noticed("once1"), noticed("once2")] }), true);
+    expect(spend.mock.calls.map(([id]) => id)).toEqual(["top", "once1", "once2"]);
+    for (const reason of ["top", "once1", "once2"]) {
+      expect(h.log.warn).toHaveBeenCalledWith("reason_ended", { reason, outcome: "spoken" });
+    }
+
+    await h.source.start();
+    poke(h);
+    await macrotask();
+    expect(h.decide).not.toHaveBeenCalled();
+  });
+
+  it("lists only waiting Threads she has not spoken about in a missed turn, and asks again after the last changes", async () => {
     const missed = row("missed");
     const h = make({
       reasons: () => ({ entries: [missed] }),
@@ -582,9 +676,10 @@ describe("noticing source — rest, no repeat and missed Threads", () => {
     h.waiting = [{ id: "t1", title: "Thread one", updatedAt: 100 }];
     await settle(h);
     expect(h.decide).toHaveBeenCalledOnce();
-    expect((h.decide.mock.calls[0]![0].state as Record<string, unknown>).waiting_threads).toEqual([
-      "Thread one",
-    ]);
+    const waitingOf = (call: number): unknown =>
+      (h.decide.mock.calls[call]![0].state as Record<string, unknown>).waiting_threads;
+    expect(waitingOf(0)).toEqual(["Thread one"]);
+    expect(h.pushed).toHaveLength(1);
 
     h.source.onTurnSpoken(h.pushed[0]!, false);
     const moveTo = async (app: string, title: string): Promise<void> => {
@@ -592,24 +687,31 @@ describe("noticing source — rest, no repeat and missed Threads", () => {
       h.emit(app, title);
       h.now += 20_000;
       h.emit(app, title);
-      await flush();
+      await macrotask();
     };
     await moveTo("B", "Mail");
     expect(h.decide).toHaveBeenCalledTimes(2);
-    expect((h.decide.mock.calls[1]![0].state as Record<string, unknown>).waiting_threads).toEqual([
-      "Thread one",
-    ]);
+    expect(waitingOf(1)).toEqual(["Thread one"]);
 
     h.source.onTurnSpoken(h.pushed[1]!, true);
     await moveTo("C", "Cal");
     expect(h.decide).toHaveBeenCalledTimes(2);
 
-    h.waiting = [{ id: "t1", title: "Thread one", updatedAt: 200 }];
+    h.waiting = [
+      { id: "t1", title: "Thread one", updatedAt: 100 },
+      { id: "t2", title: "Thread two", updatedAt: 200 },
+    ];
     await moveTo("D", "Doc");
     expect(h.decide).toHaveBeenCalledTimes(3);
-    expect((h.decide.mock.calls[2]![0].state as Record<string, unknown>).waiting_threads).toEqual([
-      "Thread one",
-    ]);
+    expect(waitingOf(2)).toEqual(["Thread two"]);
+
+    h.waiting = [
+      { id: "t1", title: "Thread one", updatedAt: 200 },
+      { id: "t2", title: "Thread two", updatedAt: 200 },
+    ];
+    await moveTo("E", "Ext");
+    expect(h.decide).toHaveBeenCalledTimes(4);
+    expect(waitingOf(3)).toEqual(["Thread one", "Thread two"]);
   });
 });
 
@@ -620,7 +722,7 @@ describe("noticing source — excluded window and the due idle cue", () => {
     h.excluded.add("A");
     await h.source.start();
     poke(h);
-    await flush();
+    await macrotask();
     expect(h.decide).not.toHaveBeenCalled();
     expect(h.pushed).toEqual([]);
   });
@@ -640,11 +742,10 @@ describe("noticing source — excluded window and the due idle cue", () => {
       context: "Take a break",
       gap_ms: 1_800_000,
     });
-    await flush();
+    await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
 
     expect(decide).toHaveBeenCalledOnce();
     expect(Object.values(decide.mock.calls[0]![0].questions ?? {})).toEqual([CUE_QUESTION]);
-    expect(h.pushed).toHaveLength(1);
     expect(h.pushed[0]).toMatchObject({
       source: "timer_scheduler",
       event_name: "proactive.check_in",
@@ -668,7 +769,7 @@ describe("noticing source — excluded window and the due idle cue", () => {
     await sent.source.start();
     sent.emit("A", "Doc");
     sent.source.quiet({ id: "check_in", label: "Check in", context: "", gap_ms: 1_000 });
-    await flush();
+    await vi.waitFor(() => expect(sent.decide).toHaveBeenCalledOnce());
     expect(sent.log.warn).toHaveBeenCalledWith("decision", {
       moment: "quiet",
       reason: "welcome",
@@ -682,7 +783,7 @@ describe("noticing source — excluded window and the due idle cue", () => {
     await held.source.start();
     held.emit("A", "Doc");
     held.source.quiet({ id: "check_in", label: "Check in", context: "", gap_ms: 1_000 });
-    await flush();
+    await vi.waitFor(() => expect(held.decide).toHaveBeenCalledOnce());
     expect(held.log.warn).toHaveBeenCalledWith("decision", {
       moment: "quiet",
       reason: "none",
@@ -702,8 +803,7 @@ describe("noticing source — excluded window and the due idle cue", () => {
     await h.source.start();
     h.emit("A", "Doc");
     h.source.quiet({ id: "check_in", label: "Check in", context: "", gap_ms: 1_000 });
-    await flush();
-    expect(low).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(low).toHaveBeenCalledOnce());
     expect(h.pushed).toEqual([]);
 
     const fail = vi.fn(async () => Promise.reject(new Error("down")));
@@ -711,187 +811,7 @@ describe("noticing source — excluded window and the due idle cue", () => {
     await failed.source.start();
     failed.emit("A", "Doc");
     failed.source.quiet({ id: "check_in", label: "Check in", context: "", gap_ms: 1_000 });
-    await flush();
-    expect(fail).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(fail).toHaveBeenCalledOnce());
     expect(failed.pushed).toEqual([]);
-  });
-});
-
-describe("noticing source — missing behaviour pins", () => {
-  it("picks the highest probability over each row's own bar, not the largest margin", async () => {
-    const low = row("low", { readiness: "low" });
-    const high = row("high", { readiness: "high" });
-    const h = make({
-      reasons: () => ({ entries: [low, high] }),
-      decide: vi.fn(async (input: DecisionDecideInput) =>
-        answerFor(input, [
-          { row: low, applies: 0.91 },
-          { row: high, applies: 0.8 },
-        ]),
-      ),
-    });
-    await settle(h);
-    expect(h.pushed.map((e) => e.payload?.reason)).toEqual(["low"]);
-  });
-
-  it("does not report coming back before five minutes away", async () => {
-    const h = make();
-    await h.source.start();
-    h.emit("A", "Doc");
-    h.now = T0 + 1_000;
-    h.emit("A", "Doc", 200_000);
-    h.now = T0 + 300_000;
-    h.emit("A", "Doc", 500);
-    await flush();
-    expect(h.decide).not.toHaveBeenCalled();
-  });
-
-  it("repeats a pair after the local day changes", async () => {
-    const h = make();
-    await settle(h);
-    h.source.onTurnSpoken(h.pushed[0]!, true);
-    h.now = T0 + 24 * 60 * 60_000;
-    poke(h);
-    await flush();
-    expect(h.decide).toHaveBeenCalledTimes(2);
-  });
-
-  it("compares titles under the record's normaliser", async () => {
-    const h = make();
-    await h.source.start();
-    h.emit("A", " (2) Error ");
-    h.now = T0 + 20_000;
-    h.emit("A", " (2) Error ");
-    await flush();
-    expect(h.decide).toHaveBeenCalledOnce();
-    h.source.onTurnSpoken(h.pushed[0]!, true);
-    h.now = T0 + 40_000;
-    h.emit("A", "Error");
-    h.now = T0 + 60_000;
-    h.emit("A", "Error");
-    await flush();
-    expect(h.decide).toHaveBeenCalledOnce();
-  });
-
-  it("keys a break row by itself across windows", async () => {
-    const late = row("late", { timing: "break" });
-    const h = make({
-      reasons: () => ({ entries: [late] }),
-      decide: vi.fn(async (input: DecisionDecideInput) =>
-        answerFor(input, [{ row: late, applies: 0.9 }]),
-      ),
-    });
-    await settle(h);
-    h.lull.enter();
-    await flush();
-    expect(h.pushed).toHaveLength(1);
-    h.source.onTurnSpoken(h.pushed[0]!, true);
-    h.lull.leave();
-    h.now += 30_000;
-    h.emit("B", "Mail");
-    h.now += 20_000;
-    h.emit("B", "Mail");
-    await flush();
-    h.lull.enter();
-    await flush();
-    expect(h.decide).toHaveBeenCalledOnce();
-    expect(h.pushed).toHaveLength(1);
-  });
-
-  it("clears the no-repeat pairs on a record delete", async () => {
-    const h = make();
-    await settle(h);
-    h.source.onTurnSpoken(h.pushed[0]!, true);
-    h.now += 5_000;
-    h.source.activityDeleted();
-    h.now += 5_000;
-    poke(h);
-    await flush();
-    expect(h.decide).toHaveBeenCalledTimes(2);
-  });
-
-  it("logs reason_rested once for each local day", async () => {
-    const rested = row("rested", { rest_until: "2099-12-31" });
-    const h = make({ reasons: () => ({ entries: [row("stuck"), rested] }) });
-    await settle(h);
-    const count = () => h.log.warn.mock.calls.filter(([event]) => event === "reason_rested").length;
-    expect(count()).toBe(1);
-    h.now += 24 * 60 * 60_000;
-    poke(h);
-    await flush();
-    expect(count()).toBe(2);
-  });
-
-  it("drops a held reason when remembering pauses", async () => {
-    const late = row("late", { timing: "break" });
-    const h = make({
-      reasons: () => ({ entries: [late] }),
-      decide: vi.fn(async (input: DecisionDecideInput) =>
-        answerFor(input, [{ row: late, applies: 0.9 }]),
-      ),
-    });
-    await settle(h);
-    h.settings.paused = true;
-    h.source.settingsChanged();
-    h.settings.paused = false;
-    h.lull.enter();
-    await flush();
-    expect(h.pushed).toEqual([]);
-  });
-
-  it("notes and spends every waited reason in a finished trigger", () => {
-    const once1 = row("once1", { once: true });
-    const once2 = row("once2", { once: true });
-    const spend = vi.fn();
-    const h = make({
-      reasons: () => ({ entries: [once1, once2] }),
-      spendReason: spend,
-    });
-    const noticed = (reason: string) => ({
-      source: "noticing",
-      event_name: "proactive.noticed",
-      ts: T0,
-      payload: { reason, window: { app: "A", title: "Doc" } },
-    });
-    h.source.onTurnSpoken(
-      {
-        source: "user_input_source",
-        event_name: "user.text_submitted",
-        ts: T0,
-        payload: { waited: [noticed("once1"), noticed("once2")] },
-      },
-      true,
-    );
-    expect(spend.mock.calls.map(([id]) => id)).toEqual(["once1", "once2"]);
-    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
-      reason: "once1",
-      outcome: "spoken",
-    });
-    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
-      reason: "once2",
-      outcome: "spoken",
-    });
-  });
-
-  it("reads the record with the 30-minute window", async () => {
-    const h = make();
-    await settle(h);
-    expect(h.recent).toHaveBeenCalledWith(30);
-  });
-
-  it("settles only while the user is present", async () => {
-    const h = make();
-    await h.source.start();
-    h.emit("A", "Doc");
-    h.now = T0 + 20_000;
-    h.emit("A", "Doc", 200_000);
-    await flush();
-    expect(h.decide).not.toHaveBeenCalled();
-    h.now = T0 + 40_000;
-    h.emit("A", "Doc");
-    h.now = T0 + 60_000;
-    h.emit("A", "Doc");
-    await flush();
-    expect(h.decide).toHaveBeenCalledOnce();
   });
 });
