@@ -2,8 +2,8 @@
  * Tier 1 ambient engine — local liveliness such as blink / idle sway / breath / look-around.
  *
  * Always on, **backend-independent** (no network). It uses renderer hooks: `onTick`, before the mixer,
- * sets the ambient blink pulse on the renderer (face-blink writes the lids, and a clip's expression
- * track then wins over it); `onBoneOffsets`, after the mixer, adds bone (head/spine/chest) rotations
+ * sets the ambient blink pulse on the renderer (face-blink writes the lids, the most closed of the
+ * pulse, the face and a clip's lid track); `onBoneOffsets`, after the mixer, adds bone (head/spine/chest) rotations
  * on top of what the motion wrote; `onGazeShift` starts a blink; `onAttentionNod` queues a listening
  * nod. The frame hooks run just before vrm.update.
  *
@@ -157,7 +157,7 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
     return caps!;
   }
 
-  /** Pre-mixer: the ambient blink pulse, so a clip's own expression track still wins over it. */
+  /** Pre-mixer: the ambient blink pulse face-blink reads this frame. */
   const blinkTick: TickFn = (ctx) => {
     if (!knobs) return;
     const k = knobs;

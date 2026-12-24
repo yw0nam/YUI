@@ -390,7 +390,7 @@ While a turn uses tools, stylized 3D panels stand for the kinds of work: a web p
 
 ### Reaction marks
 
-A single camera-facing canvas mesh beside her head (or cheek height for blush) renders ten manpu-derived symbols (`anger`, `exclamation`, `ellipsis`, `blush`, `sweat`, `zzz`, `note`, `heart`, `question`, `bulb`) on the hit-test-skipped layer. Speech, touch and Look-away marks enter in 0.2 s, hold 1.2 s, and exit in 0.16 s; Express cues override Puzzled marks.
+A single camera-facing canvas mesh beside her head (or cheek height for blush) renders ten manpu-derived symbols (`anger`, `exclamation`, `ellipsis`, `blush`, `sweat`, `zzz`, `note`, `heart`, `question`, `bulb`) on the hit-test-skipped layer. Speech, touch, Look-away and armchair marks enter in 0.2 s, hold 1.2 s, and exit in 0.16 s; Express cues override Puzzled marks.
 
 - **Spec:** [`docs/agent-guide/design/reaction-marks.md`](docs/agent-guide/design/reaction-marks.md)
 - **Surface:** `src/renderer/reaction-marks`
@@ -410,6 +410,13 @@ An opaque paper sheet with wire rings along its left edge and a few scribble str
 
 - **Spec:** [`docs/agent-guide/design/notepad.md`](docs/agent-guide/design/notepad.md)
 - **Surface:** `src/renderer/held-notepad`
+
+### Armchair
+
+While a Focus runs, an armchair appears under her and she sits in it. Her body says whether she keeps watch or dozes. It shows in every character window, during a Focus only.
+
+- **Spec:** [`docs/agent-guide/design/armchair.md`](docs/agent-guide/design/armchair.md)
+- **Surface:** `src/renderer/armchair`
 
 ### Boot-failure notice
 

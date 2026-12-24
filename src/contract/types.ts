@@ -272,6 +272,8 @@ export type ScreenSource =
 
 export interface Posture {
   state: "standing" | "sitting" | "peeking" | "dragging" | "walking" | "climbing" | "falling";
+  /** What she sits on when it is no window. */
+  seat?: "armchair";
   perched_on?: {
     /** Stable app-owner name. */
     app?: string;

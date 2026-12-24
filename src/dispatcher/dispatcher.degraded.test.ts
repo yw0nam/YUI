@@ -41,6 +41,7 @@ let renderer: {
   applyDirective: typeof applyDirective;
   setPerchTarget: typeof setPerchTarget;
   setPeekTarget: typeof setPeekTarget;
+  cutArmchair: () => void;
   playMotion: typeof playMotion;
 };
 let peekEnter: ReturnType<typeof vi.fn<() => Promise<void>>>;
@@ -64,6 +65,7 @@ beforeEach(() => {
   peekEnter = vi.fn().mockResolvedValue(undefined);
   peekExit = vi.fn().mockResolvedValue(undefined);
   renderer = {
+    cutArmchair: vi.fn(),
     applyDirective,
     setPerchTarget,
     setPeekTarget,

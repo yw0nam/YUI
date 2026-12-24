@@ -76,6 +76,8 @@ interface VrmParticipantSubControllers {
   heldPill: VrmParticipant;
   /** Places the held Notepad mesh, plays its clips, and advances its fade. */
   heldNotepad: VrmParticipant;
+  /** Plays the armchair scene's clips, fades the chair, and holds her wrists on its armrests. */
+  armchair: VrmParticipant;
   /** Shows the Mouth tape mesh on her head bone and advances its fade. */
   mouthTape: VrmParticipant;
   /** Pins both middle fingers to the canvas bottom while the launch entrance grips. */
@@ -104,6 +106,7 @@ export function buildVrmParticipants(deps: VrmParticipantSubControllers): VrmPar
     reactionMarks,
     heldPill,
     heldNotepad,
+    armchair,
     mouthTape,
     bottomEdgeIk,
     gaze,
@@ -145,6 +148,7 @@ export function buildVrmParticipants(deps: VrmParticipantSubControllers): VrmPar
     reactionMarks,
     heldPill,
     heldNotepad,
+    armchair,
     mouthTape,
     bottomEdgeIk,
     gazeParticipant,

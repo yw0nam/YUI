@@ -99,6 +99,7 @@ import { quickControlsConfigDefaults } from "./settings/config-defaults";
 import { wireMotionCatalog } from "./settings/wire-motion-catalog";
 import { createPetHold } from "./stage/pet-hold";
 import { claimEntranceLaunch, planEntrance, wireEntrance } from "./stage/wire-entrance";
+import { wireFocusChair } from "./stage/wire-focus-chair";
 import { wireStageGestures } from "./stage/wire-gestures";
 import { wireLocomotion } from "./stage/wire-locomotion";
 import { wireMood } from "./stage/wire-mood";
@@ -688,6 +689,17 @@ const realFactories: ConfiguredBootstrapFactories = {
       register,
     });
     stateReader.bindPlace(settingsVisit.place);
+    wireFocusChair({
+      activeHours: phase1.activeHours,
+      availability,
+      renderer,
+      stage,
+      voice,
+      bus,
+      gaze,
+      isEntranceRunning: () => entrance?.isRunning() ?? false,
+      register,
+    });
 
     await wireStageGestures({
       stage,

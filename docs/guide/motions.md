@@ -88,6 +88,16 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 | `note_raise` | oneshot | no | Her right hand brings a small Notepad in from her right and both hands take it at her chest. Priority 60, `interrupt_policy: ignore`, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 2.33s |
 | `note_hold` | reactive | yes | Both hands hold the Notepad at her chest while she breathes. Priority 60, `interrupt_policy: ignore`, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 3.6s |
 | `note_lower` | oneshot | no | Her left arm drops, her right hand takes the Notepad out to her right, then lowers it. Priority 60, `interrupt_policy: ignore`, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 2.83s |
+| `chair_sit_down` | oneshot | no | She reaches back for both armrests and sits down. Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 3s |
+| `chair_watch_in` | oneshot | no | From sitting down she leans back into the watching pose. Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 2s |
+| `chair_watch` | state | yes | She leans on the backrest, facing the user, one hand on the armrest and one on her lap. Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 9s |
+| `chair_doze_in_01` | oneshot | no | Her head sinks from the watching pose into the light doze. Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 3.5s |
+| `chair_doze_01` | reactive | yes | The light doze: upright, head low, slow breathing. Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 5.5s |
+| `chair_wake_01` | oneshot | no | She starts awake from the light doze and settles into the watching pose. Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 5s |
+| `chair_doze_in_02` | oneshot | no | She slides from the watching pose toward the armrest and stretches her legs out. Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 5s |
+| `chair_doze_02` | reactive | yes | The deep doze: leaning to one side with her legs out, slow breathing. Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 8s |
+| `chair_wake_02` | oneshot | no | She sits up from the deep doze into the watching pose. Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 1.53s |
+| `chair_stand_up` | oneshot | no | She pushes up from both armrests, stands and stretches. Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 5.33s |
 
 Touch reactions also read `tap.closeness_emotions`, `tap.region_marks`, `tap.closeness_marks`, and `tap.spam_mark` in `configs/avatar.json` (showing `angry` face and `anger` mark at `distant`, and `anger` on the fourth tap inside `spam_window_ms`).
 
@@ -359,6 +369,7 @@ The agent-selectable set is `happy, laugh, embarrassed, sheepish, calm, idle_liv
 | `guide` | `broker_publish: false`, the client's point toward her Ask window |
 | `quit_take`, `quit_return` | `broker_publish: false`, client-played Quit take and put-back clips |
 | `note_raise`, `note_hold`, `note_lower` | `broker_publish: false`, client-played Notepad clips |
+| `chair_sit_down`, `chair_watch_in`, `chair_watch`, `chair_doze_in_01`, `chair_doze_01`, `chair_wake_01`, `chair_doze_in_02`, `chair_doze_02`, `chair_wake_02`, `chair_stand_up` | `broker_publish: false`, client-played armchair clips |
 | `tool_pull`, `tool_tap`, `tool_push`, `tool_puzzled`, `tool_solved` | `broker_publish: false`, client-played tool-panel chain |
 | `entrance_peek`, `entrance_pop` | `broker_publish: false`, client-played launch Entrance clips |
 | `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy`, `sleep` | `broker_publish: false`, client-played stage reactions and entry sets |
@@ -405,7 +416,7 @@ A sole is a skinned vertex whose strongest skin weight is on `leftFoot`, `rightF
 
 No smoothing filter runs while a grounded motion plays. When the playing motion changes between grounded and not grounded, the applied share of the offset follows the mixer's crossfade over the incoming motion's `fade_ms`. A motion that is not grounded keeps the scene height the perch gives it.
 
-The grounded entries are `idle`, `idle_lively`, `head_pat`, `head_pat_closer`, `head_pat_distant`, `body_tap`, `body_tap_closer`, `body_tap_distant`, `happy`, `laugh`, `embarrassed`, `sheepish`, `calm`, `thinking`, `thinking_free`, `walk`, `sulk`, `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy`, `sleep`, `dance`, `tool_pull`, `tool_tap`, `tool_push`, `tool_puzzled`, `tool_solved`, `quit_take`, `quit_return`, `note_raise`, `note_hold` and `note_lower`.
+The grounded entries are `idle`, `idle_lively`, `head_pat`, `head_pat_closer`, `head_pat_distant`, `body_tap`, `body_tap_closer`, `body_tap_distant`, `happy`, `laugh`, `embarrassed`, `sheepish`, `calm`, `thinking`, `thinking_free`, `walk`, `sulk`, `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy`, `sleep`, `dance`, `tool_pull`, `tool_tap`, `tool_push`, `tool_puzzled`, `tool_solved`, `quit_take`, `quit_return`, `note_raise`, `note_hold`, `note_lower`, `chair_sit_down`, `chair_watch_in`, `chair_watch`, `chair_doze_in_01`, `chair_doze_01`, `chair_wake_01`, `chair_doze_in_02`, `chair_doze_02`, `chair_wake_02` and `chair_stand_up`.
 
 The clips sink without it because `createVRMAnimationClip` scales only the hips translation to the model and copies the leg rotations as authored. A model whose leg length or sole height differs from the clip's source rig sinks or floats.
 

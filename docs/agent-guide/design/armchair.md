@@ -1,0 +1,52 @@
+# Armchair
+
+While a Focus runs, an armchair appears under her and she sits in it. Her body says whether she keeps watch or dozes. It shows in every character window, during a Focus only.
+
+## Beats
+
+| Beat | What plays | Timing |
+|---|---|---|
+| Sit down | The chair fades in as she sits down, then leans back into the watching pose | Chair 0.2 s; `chair_sit_down` 3 s, `chair_watch_in` 2 s |
+| Watch | `chair_watch` loops: she faces the user | While the conversation or a press keeps her up |
+| Light doze | `chair_doze_in_01`, then `chair_doze_01` | After 2 min with nothing going on |
+| Deep doze | `chair_doze_in_02`, then `chair_doze_02` | After 5 min in all |
+| Wake | `chair_wake_01` from the light doze, `chair_wake_02` from the deep doze | 5 s, 1.5 s |
+| Stand up | `chair_stand_up` with a stretch, then the chair fades out | 5.3 s; chair 0.2 s. From the deep doze she wakes first |
+
+A turn that runs, speech still owed, a line from the backend in her bubble or a press on her wakes her, and the quiet time starts again. The cursor gaze is off while she dozes.
+
+She sits once all of these have held for 1.5 s: she is standing, her body is free, an ambient clip plays and the launch Entrance is over. A one-shot plays to its end before the next beat; a doze or the watching loop is left at once.
+
+## Situations
+
+| Situation | What she does |
+|---|---|
+| She sits on a window when the Focus starts | She stays there. The chair comes once she stands free. |
+| She is picked up from the chair | She dangles and the chair fades out. Put down on the floor, the chair comes back and she sits again. |
+| The backend moves her, or a Settings visit takes her | The chair fades out. She sits again once she stands free. |
+| Nothing goes on for 2 minutes | Light doze. After 5 minutes in all, the deep doze. |
+| A reply carries an emotion or a motion | The face plays and the pose holds, as on a window. Its Reaction mark shows. |
+| The Focus ends, by timer or End now | She stands up and the chair fades out. |
+| A new Focus starts while she stands up | She finishes the clip in hand and sits again. |
+| Step aside, a presentation, a locked screen | She leaves the screen as usual. Back from it during the Focus, she sits in the chair. |
+| The chair or one of its clips does not load | She stays standing until the next Focus. |
+
+## Size and place
+
+The chair scales with the model's rest hip height and stands on her floor spot, so one size holds while clips change. No value is stored per model. A press on the chair grabs her.
+
+## Hands on the armrests
+
+Each chair clip says when a hand rests on an armrest and where. Arm IK brings the wrist there with the model's own arm lengths, and the hand keeps the turn the clip gave it. The correction comes in and leaves over 6 frames at 30 fps. A resting wrist moves to the next clip's point over the same 6 frames, and a cut lets the correction go as the chair fades.
+
+## Marks
+
+`zzz` shows as she falls asleep and about every 30 s while she dozes. `exclamation` shows as she starts awake from the light doze. The Reaction marks switch turns both off.
+
+## Reduced motion
+
+The chair and the watching pose show at once, with no sitting down, dozing, standing up or marks. Turned on while she dozes, it puts her in the watching pose at once. When the Focus ends, the chair and the pose leave at once.
+
+## Art
+
+Arm Chair 01 with cream fabric and brown wood, and a plush cushion squished behind her back, in soft toon shading with a thin outline. Sources and licences are in [`public/props/armchair.PROVENANCE.md`](../../../public/props/armchair.PROVENANCE.md).

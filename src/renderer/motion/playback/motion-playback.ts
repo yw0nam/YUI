@@ -20,7 +20,7 @@ import {
   shouldRestartIdle,
 } from "./motion-controller";
 import { createMotionStartGeneration } from "./motion-start-generation";
-import { baselineWhileHeld, suppressWhileHeld } from "./perch-hold";
+import { baselineWhileHeld, type HeldPosture, suppressWhileHeld } from "./perch-hold";
 
 /** Ambient baseline pool id — the only pool whose variants the user selects. */
 const IDLE_POOL_ID = "idle";
@@ -54,8 +54,8 @@ export interface MotionPlayback extends VrmParticipant {
   onMotionChange(listener: (event: MotionChangeEvent) => void): () => void;
   /** Ends a kept oneshot's keep; a return to baseline asked while it was kept plays now. */
   releaseKept(): void;
-  /** Ends a state motion: back to baseline where it plays, else no longer the return target of a clip covering it. */
-  endStateMotion(id: string): void;
+  /** Ends a state motion: back to baseline (over `fadeMs`, else its own fade) where it plays, else no longer the return target of a clip covering it. */
+  endStateMotion(id: string, fadeMs?: number): void;
   current(): ResolvedMotion | null;
   /** Clip-local playhead (s) of the committed motion; null when the running action is not its own. */
   currentTime(): number | null;
@@ -68,8 +68,8 @@ export interface MotionPlayback extends VrmParticipant {
 export function createMotionPlayback(deps: {
   clips: Pick<ClipLibrary, "load" | "isDead">;
   registry: MotionRegistry | undefined;
-  /** "sitting" | "peeking" while a pin holds the posture, else null. */
-  heldPosture: () => "sitting" | "peeking" | null;
+  /** The posture a holder keeps her in, else null. */
+  heldPosture: () => HeldPosture | null;
   log: Pick<Logger, "debug" | "info" | "warn" | "error">;
 }): MotionPlayback {
   const { log } = deps;
@@ -294,26 +294,33 @@ export function createMotionPlayback(deps: {
   }
 
   /** playMotion implementation — request → (play/queue/ignore) → commit + actual playback. */
-  function playMotion(motion: RenderMotionSignal | null): MotionClaim | null {
+  function playMotion(
+    motion: RenderMotionSignal | null,
+    returnFadeMs?: number,
+  ): MotionClaim | null {
     if (!controller) {
       log.warn("play_motion_no_registry");
       return null;
     }
     if (!vrm || !mixer) return null; // Playback not possible if VRM not loaded.
     if (motion === null && kept.deferReturn()) return null;
-    const posture = deps.heldPosture();
-    if (suppressWhileHeld(motion, posture !== null, (id) => motionRegistry?.[id]?.kind)) {
+    const held = deps.heldPosture();
+    const kindOf = (id: string) => motionRegistry?.[id]?.kind;
+    if (suppressWhileHeld(motion, held !== null, kindOf, held?.admitted ?? new Set())) {
       if (motion) {
         log.info("motion_dropped_held_posture", {
           id: motion.id,
-          posture,
+          posture: held?.posture,
         });
       }
       return null;
     }
     try {
       const prevId = controller.current()?.id;
-      const decision = controller.request(motion);
+      let decision = controller.request(motion);
+      if (returnFadeMs !== undefined && decision.action === "play") {
+        decision = { ...decision, motion: { ...decision.motion, fade_ms: returnFadeMs } };
+      }
       controller.commit(decision);
       // "ignore" starts no clip, so the held claim stays.
       if (decision.action !== "play") return null;
@@ -341,13 +348,13 @@ export function createMotionPlayback(deps: {
   }
 
   /** Ends a state motion: back to baseline where it plays, else no longer the return target of a covering clip. */
-  function endStateMotion(id: string): void {
+  function endStateMotion(id: string, fadeMs?: number): void {
     if (!controller) return;
     const fallback = motionRegistry?.[id]?.fallback;
     const ids = fallback === undefined ? [id] : [id, fallback];
     const currentId = controller.current()?.id;
     if (currentId !== undefined && ids.includes(currentId)) {
-      playMotion(null);
+      playMotion(null, fadeMs);
       return;
     }
     // A covering clip hands the body to its own return target when it ends, never back to this state.

@@ -304,6 +304,7 @@ The line says where the avatar body is. It is always present.
 body: peeking from the left edge of Orca (for 2min); the pose holds: a cue's emotion_id plays, its motion_id is dropped
 body: sitting on the top edge of Notes, holding the Quit pill (for 4min); the pose holds: a cue's emotion_id plays, its motion_id is dropped
 body: sitting (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped
+body: sitting in an armchair (for 3min); the pose holds: a cue's emotion_id plays, its motion_id is dropped
 body: standing on the Settings stage (for 1min)
 body: walking (for 0min)
 body: climbing (for 0min)
@@ -318,7 +319,9 @@ body: standing (for 12min)
 
 The state is `body_state.posture.state`, one of `standing`, `sitting`, `peeking`, `dragging`, `walking`, `climbing`, or `falling`.
 
-A sitting character reads `sitting on the top edge of <label>`. A host with no recorded `edge` defaults to `top`. A bare sit with neither a host nor an edge, such as `user.window_sit_enter`, reads `sitting`. A peeking character reads `peeking from the left edge of <label>` or `peeking from the right edge of <label>`.
+A sitting character reads `sitting on the top edge of <label>`. A host with no recorded `edge` defaults to `top`. A bare sit with neither a host nor an edge, such as `user.window_sit_enter`, reads `sitting`. A character in the armchair (`posture.seat` is `armchair`) reads `sitting in an armchair`.
+
+A peeking character reads `peeking from the left edge of <label>` or `peeking from the right edge of <label>`.
 
 `<label>` is `posture.perched_on.app`, falling back to `window_title`; without a window the edge clause stands alone. On the Threads window the app is `YUI`, so the clause reads `of YUI`.
 
@@ -358,6 +361,12 @@ While the posture is `sitting` or `peeking`, the line ends with `; the pose hold
 `walking` holds for the length of one ambient stroll along the work-area bottom. It returns to `standing` when the stroll ends. The stroll itself fires no turn.
 
 `climbing` holds for the length of one ambient climb up or down a foreign window's side edge. An ascent ends in `sitting` on that window. A descent ends in `standing` on the floor. Neither fires a turn.
+
+#### The armchair
+
+`sitting` with `posture.seat: "armchair"` starts at `avatar.armchair_sit`, when the armchair seats her during a Focus. It applies only while her posture is `standing`; a drag or a window sit that took her first keeps its posture.
+
+`avatar.armchair_leave`, when she no longer sits in it, returns her to `standing` only while her posture still has that seat; a drag or a window sit that took her keeps its posture. An agent-driven `move_to` returns her to `standing`. Neither event fires a turn.
 
 #### `falling`
 

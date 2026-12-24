@@ -281,6 +281,11 @@ describe("renderClientContext — body line", () => {
       "body: sitting (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
     ],
     [
+      "sitting in an armchair",
+      { posture: { state: "sitting" as const, seat: "armchair" as const }, since: SINCE, ...STILL },
+      "body: sitting in an armchair (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    ],
+    [
       "a left-edge peek",
       {
         posture: {

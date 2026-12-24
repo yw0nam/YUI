@@ -172,7 +172,7 @@ Strings covered: window title, app name, cue label, signal summary, thread title
 
 ### Held poses
 
-`sitting` and `peeking` are reported the same way on every surface.
+`sitting` and `peeking` are reported the same way on every surface. A sit in the armchair is `sitting` with `seat: "armchair"`, and holds the pose as a window sit does.
 
 | Surface | Report |
 |---|---|

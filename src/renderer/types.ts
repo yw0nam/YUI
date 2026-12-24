@@ -9,6 +9,7 @@ import type {
   MotionRegistry,
   ReactionMarkId,
 } from "../contract";
+import type { ArmchairEvent, ArmchairPresentation } from "./armchair/presentation";
 import type { OrbitAngles } from "./camera/camera-fit";
 import type { RenderEmotionSignal } from "./expression/emotion-resolver";
 import type { FaceLease } from "./expression/face-leases";
@@ -362,6 +363,12 @@ export interface Renderer {
   setHeldPill(presentation: HeldPillPresentation | null): boolean;
   /** Subscribes to the held pill's contact, at_chest, release, done and dropped beats; returns an unsubscribe function. */
   onHeldPill(listener: (event: HeldPillEvent) => void): () => void;
+  /** Seats her in the armchair at the rest asked for, or (null) stands her up out of it. */
+  setArmchair(presentation: ArmchairPresentation | null): void;
+  /** Takes her out of the armchair at once: no stand-up, and no later clip returns to it. */
+  cutArmchair(): void;
+  /** Subscribes to her sitting in the armchair, leaving it, and its failing to load; returns an unsubscribe function. */
+  onArmchair(listener: (event: ArmchairEvent) => void): () => void;
   /** Shows or hides the Mouth tape on her mouth; no-op while the loaded VRM gave no mouth. */
   setMouthTape(on: boolean): void;
   /** Whether the Mouth tape is on her mouth: asked for, and the loaded VRM gave a mouth. */

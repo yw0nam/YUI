@@ -163,8 +163,11 @@ Where she stands in screen points: her feet, her body box and her seat, read thr
 _Avoid_: anchor, window position
 
 **Posture**:
-The character's current physical state: `standing`, `sitting`, `peeking`, `dragging`, `walking`, `climbing`, or `falling`. Sent to the brain as context on the `body:` line.
+The character's current physical state: `standing`, `sitting`, `peeking`, `dragging`, `walking`, `climbing`, or `falling`. A sit in the Armchair is `sitting` too. Sent to the brain as context on the `body:` line.
 _Avoid_: state, pose, stance
+
+**Armchair**:
+The chair she sits in on the floor during a Focus. While she sits in it, her `sitting` posture names it on the `body:` line (`docs/reference/client-context.md`).
 
 **Perch**:
 The character resting on a foreign window's edge or the Threads window's; the supporting window is reported as `perched_on`.
@@ -411,7 +414,7 @@ Client staging at a tool panel when a call of the held kind fails or runs 10 s: 
 _Avoid_: confused loop, error reaction, thinking loop
 
 **Reaction mark**:
-A small manpu-derived symbol beside her head or cheek when the feeling in her speech changes, when you touch her, during a Look-away, or during the Puzzled reaction (the question mark and light bulb are members).
+A small manpu-derived symbol beside her head or cheek when the feeling in her speech changes, when you touch her, during a Look-away, as she dozes and wakes in the armchair, or during the Puzzled reaction (the question mark and light bulb are members).
 _Avoid_: emote, emoji, sticker, effect
 
 **Mouth tape**:

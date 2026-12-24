@@ -261,6 +261,20 @@ describe("createReactionMarks", () => {
     expect(markX).toBeLessThan(headX);
   });
 
+  it("stays on her hand's side while her head sways with room on both sides", () => {
+    const h = makeHarness();
+    h.marks.setHand("right");
+    h.marks.show("zzz", "free");
+    const swaysM = Array.from({ length: 41 }, (_, i) => -0.05 + i * 0.0025);
+    const leftOfHead = swaysM.filter((x) => {
+      h.head.position.x = x;
+      h.head.updateMatrixWorld(true);
+      h.marks.step(1 / 60, h.camera);
+      return onlyMesh(h.scene).position.x < x;
+    });
+    expect(leftOfHead).toEqual([]);
+  });
+
   it("harmonizes bulb core stroke width to 34 units for 21 px legibility", () => {
     const widths: number[] = [];
     const props: Record<string, unknown> = {};

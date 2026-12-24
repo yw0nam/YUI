@@ -83,7 +83,12 @@ export interface DispatcherDeps {
   bus: EventBus;
   renderer: Pick<
     Renderer,
-    "applyDirective" | "setPerchTarget" | "setPeekTarget" | "playMotion" | "getCurrentMotion"
+    | "applyDirective"
+    | "setPerchTarget"
+    | "setPeekTarget"
+    | "playMotion"
+    | "getCurrentMotion"
+    | "cutArmchair"
   >;
   peekConfig: () => PeekConfig;
   peek?: { enter(): Promise<void>; exit(): Promise<void> };

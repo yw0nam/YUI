@@ -150,8 +150,13 @@ function createRenderer(probe: PerchProbe | null = null) {
     kind: "ambient",
   };
   let claim: MotionClaim | null = null;
+  const armchairCuts: string[] = [];
 
   return {
+    armchairCuts,
+    cutArmchair() {
+      armchairCuts.push("cut");
+    },
     ticks,
     motions,
     viewWindows,
@@ -502,6 +507,21 @@ describe("wireLocomotion", () => {
     s.locomotion.hold("menu", false);
     s.tick(500);
     await vi.waitFor(() => expect(walkStarts()).toBe(2));
+  });
+
+  it.each([
+    [
+      "an agent move",
+      (s: Harness) =>
+        s.deliverRpc({ id: "stand-1", method: "command", params: { action: "stand" } }),
+    ],
+    ["release()", (s: Harness) => s.locomotion.release()],
+  ])("takes her out of the armchair on %s", async (_, move) => {
+    const s = await setup();
+
+    move(s);
+
+    await vi.waitFor(() => expect(s.renderer.armchairCuts).toEqual(["cut"]));
   });
 
   it("cancel() ends a running stroll", async () => {
