@@ -36,8 +36,8 @@ export interface WireNoticingDeps {
   settings: {
     noticingSettings: Pick<NoticingSettingsStore, "get" | "subscribe">;
     decisionKeySettings: Pick<DecisionKeySettings, "get" | "subscribe">;
-    decisionHealthSettings: Pick<DecisionHealthSettingsStore, "get" | "set">;
-    speakingReasonsSettings: Pick<SpeakingReasonsSettingsStore, "get" | "spend">;
+    decisionHealthSettings: Pick<DecisionHealthSettingsStore, "get" | "set" | "subscribe">;
+    speakingReasonsSettings: Pick<SpeakingReasonsSettingsStore, "get" | "spend" | "subscribe">;
     excludedAppsSettings: Pick<ExcludedAppsSettings, "get" | "includes" | "subscribe">;
     presenceSettings: Pick<ClampedIntSettingsStore, "get">;
   };
@@ -59,6 +59,7 @@ export interface WireNoticingDeps {
   logger?: Logger;
   lull: Pick<Lull, "isInLull" | "subscribe">;
   agentConnected: () => boolean;
+  subscribeAgentConnected?: (cb: () => void) => () => void;
   register: (dispose: () => void) => void;
 }
 
@@ -145,6 +146,7 @@ export function wireNoticing(deps: WireNoticingDeps): { source: WiredNoticingSou
     if (nextConnection === lastConnection) return;
     lastConnection = nextConnection;
     source.connectionChanged();
+    newsTiming.connectionChanged();
   };
   const withdrawUnsendable = (): void => {
     deps.withdrawWaiting((env) => env.source === "noticing" && !source.maySend(env));
@@ -159,6 +161,13 @@ export function wireNoticing(deps: WireNoticingDeps): { source: WiredNoticingSou
     withdrawUnsendable();
   });
   const unsubscribeKeys = settings.decisionKeySettings.subscribe(checkConnection);
+  const unsubscribeHealth = settings.decisionHealthSettings.subscribe(() =>
+    newsTiming.conditionsChanged(),
+  );
+  const unsubscribeReasons = settings.speakingReasonsSettings.subscribe(() =>
+    newsTiming.conditionsChanged(),
+  );
+  const unsubscribeAgent = deps.subscribeAgentConnected?.(() => newsTiming.conditionsChanged());
   const unsubscribeDeleted = activity.onDeleted(() => {
     source.activityDeleted();
     newsTiming.activityDeleted();
@@ -168,6 +177,9 @@ export function wireNoticing(deps: WireNoticingDeps): { source: WiredNoticingSou
     unsubscribeNoticing();
     unsubscribeExcluded();
     unsubscribeKeys();
+    unsubscribeHealth();
+    unsubscribeReasons();
+    unsubscribeAgent?.();
     unsubscribeDeleted();
     source.stop();
   });

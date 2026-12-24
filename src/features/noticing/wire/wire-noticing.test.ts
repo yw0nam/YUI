@@ -68,6 +68,7 @@ function setup(
     set: vi.fn((next: typeof health) => {
       health = next;
     }),
+    subscribe: () => () => {},
   };
   const reasons = store<SpeakingReasonsSettings>({
     entries: [
@@ -129,6 +130,7 @@ function setup(
       decisionHealthSettings: healthStore,
       speakingReasonsSettings: {
         get: reasons.get,
+        subscribe: reasons.subscribe,
         spend: vi.fn((id: string) => {
           reasons.set({
             ...reasons.get(),

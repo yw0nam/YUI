@@ -68,6 +68,7 @@ export function wirePetSources(deps: {
   activeHours: Pick<WindowActiveHours, "subscribeFocusEnded">;
   /** Whether this window's character agent can write her lines now. */
   agentConnected: () => boolean;
+  subscribeAgentConnected?: (cb: () => void) => () => void;
   register: (dispose: () => void) => void;
 }): Pick<
   ReturnType<typeof wireDispatcherSources>,
@@ -146,10 +147,12 @@ export function wirePetSources(deps: {
     isMain: readBoundPresetId() === null,
     lull,
     agentConnected: deps.agentConnected,
+    subscribeAgentConnected: deps.subscribeAgentConnected,
     register,
   });
   noticingSource = wiredNoticing.source;
   noticingSource.newsTiming.bindPromote(signalsSource.promote);
+  noticingSource.newsTiming.bindUnpromote(signalsSource.unpromoteAll);
   deps.core.setSources({
     signals: signalsSource,
     schedule: scheduleSource,

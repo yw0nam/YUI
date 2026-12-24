@@ -81,6 +81,8 @@ export interface SignalsSource {
   fireHeld(eventIds: readonly string[], byUser?: boolean): boolean;
   /** Marks the buffered batched group with this event id and occurred_at to leave under the urgent rules. */
   promote(eventId: string, occurredAt: number): void;
+  /** Drops every promotion; buffered groups wait for the lull or bound again. */
+  unpromoteAll(): void;
 }
 
 /** The core a group belongs to: its delivery class, unless the user asked for it. */
@@ -452,6 +454,10 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     tryFirePromoted();
   }
 
+  function unpromoteAll(): void {
+    promoted.clear();
+  }
+
   // Ungated: the reaction that fires it already waited for an idle pipeline.
   function fireHeld(eventIds: readonly string[], byUser = false): boolean {
     const ids = new Set(eventIds);
@@ -607,5 +613,6 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     release,
     fireHeld,
     promote,
+    unpromoteAll,
   };
 }

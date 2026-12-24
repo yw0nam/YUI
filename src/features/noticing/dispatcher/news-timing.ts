@@ -39,6 +39,7 @@ export interface NewsTimingDeps {
   /** Whether the conversation switch is on. */
   conversationOn: () => boolean;
   promote?: (eventId: string, occurredAt: number) => void;
+  unpromote?: () => void;
   now?: () => number;
   logger?: Logger;
 }
@@ -46,6 +47,11 @@ export interface NewsTimingDeps {
 export interface NewsTiming {
   onGroup(group: SignalGroup): void;
   bindPromote(promote: (eventId: string, occurredAt: number) => void): void;
+  bindUnpromote(unpromote: () => void): void;
+  /** Drops promotion when noticing no longer may ask. */
+  conditionsChanged(): void;
+  /** Aborts and forgets the request in flight on a connection change. */
+  connectionChanged(): void;
   settingsChanged(): void;
   activityDeleted(): void;
   stop(): void;
@@ -61,6 +67,7 @@ export function createNewsTiming(deps: NewsTimingDeps): NewsTiming {
   const now = deps.now ?? Date.now;
   const health = createNoticingHealth({ get: deps.health.get, set: deps.health.set, now });
   let promote = deps.promote ?? (() => {});
+  let unpromote = deps.unpromote ?? (() => {});
   let stopped = false;
   let inFlight: {
     controller: AbortController;
@@ -73,6 +80,10 @@ export function createNewsTiming(deps: NewsTimingDeps): NewsTiming {
   const asked = new Set<string>();
 
   const canAsk = (): boolean => !stopped && deps.isActive() && deps.takesOver() && health.canAsk();
+
+  function demoteIfCannotAsk(): void {
+    if (!canAsk()) unpromote();
+  }
 
   function forget(): void {
     inFlight?.controller.abort();
@@ -122,6 +133,7 @@ export function createNewsTiming(deps: NewsTimingDeps): NewsTiming {
       if (controller.signal.aborted || !canAsk()) return;
       if ("kind" in result) {
         health.noteFailure(result);
+        demoteIfCannotAsk();
         return;
       }
       health.noteOk();
@@ -175,6 +187,15 @@ export function createNewsTiming(deps: NewsTimingDeps): NewsTiming {
     bindPromote(next) {
       promote = next;
     },
+    bindUnpromote(next) {
+      unpromote = next;
+    },
+    conditionsChanged() {
+      demoteIfCannotAsk();
+    },
+    connectionChanged() {
+      forget();
+    },
     settingsChanged() {
       if (!deps.isActive()) forget();
       else if (inFlight?.withConversation && !deps.conversationOn()) {
@@ -187,6 +208,7 @@ export function createNewsTiming(deps: NewsTimingDeps): NewsTiming {
         if (!pumping) void pump();
       }
       if (!deps.isEnabled()) deps.counts.clear();
+      demoteIfCannotAsk();
     },
     activityDeleted() {
       forget();

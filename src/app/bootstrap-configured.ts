@@ -572,6 +572,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         candidates: phase1.candidates,
         activeHours: phase1.activeHours,
         agentConnected: () => agentConnected.get(),
+        subscribeAgentConnected: (cb) => agentConnected.subscribe(cb),
         register,
       });
     const things = wireThingsToDo({

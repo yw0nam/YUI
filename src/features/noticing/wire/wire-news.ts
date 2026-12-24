@@ -24,6 +24,9 @@ import { createNewsTiming } from "../dispatcher/news-timing";
 export interface NewsTimingPort {
   onGroup(group: SignalGroup): void;
   bindPromote(promote: (eventId: string, occurredAt: number) => void): void;
+  bindUnpromote(unpromote: () => void): void;
+  conditionsChanged(): void;
+  connectionChanged(): void;
   activityDeleted(): void;
 }
 
@@ -94,6 +97,9 @@ export function wireNews(deps: WireNewsDeps): NewsTimingPort {
   return {
     onGroup: (group) => timing.onGroup(group),
     bindPromote: (promote) => timing.bindPromote(promote),
+    bindUnpromote: (unpromote) => timing.bindUnpromote(unpromote),
+    conditionsChanged: () => timing.conditionsChanged(),
+    connectionChanged: () => timing.connectionChanged(),
     activityDeleted: () => timing.activityDeleted(),
   };
 }
