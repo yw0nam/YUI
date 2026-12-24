@@ -150,6 +150,8 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
         next = { state: "sitting" };
         break;
       case "avatar.armchair_sit":
+        // A drag or a window that took her first keeps its posture.
+        if (bodyState.posture.state !== "standing") return;
         next = { state: "sitting", seat: "armchair" };
         break;
       case "avatar.armchair_leave":
