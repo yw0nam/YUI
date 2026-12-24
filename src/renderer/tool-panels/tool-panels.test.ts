@@ -28,7 +28,7 @@ const TEST_THEME: ThemeSource = {
   toThreeColor: (css, out = new THREE.Color()) => out.setStyle(css),
 };
 
-function makeVrmRig(): {
+function makeVrmRig(armScale = 1): {
   vrm: VRM;
   hips: THREE.Object3D;
   upper: THREE.Object3D;
@@ -45,15 +45,15 @@ function makeVrmRig(): {
   function makeArm(side: "right" | "left") {
     const sign = side === "left" ? 1 : -1;
     const upper = new THREE.Object3D();
-    upper.position.set(0.12 * sign, 1.4, 0);
+    upper.position.set(0.12 * sign * armScale, 1.4, 0);
     const lower = new THREE.Object3D();
-    lower.position.set(0.26 * sign, 0, 0);
+    lower.position.set(0.26 * sign * armScale, 0, 0);
     const hand = new THREE.Object3D();
-    hand.position.set(0.24 * sign, 0, 0);
+    hand.position.set(0.24 * sign * armScale, 0, 0);
     const indexIntermediate = new THREE.Object3D();
-    indexIntermediate.position.set(0.07 * sign, 0, 0);
+    indexIntermediate.position.set(0.07 * sign * armScale, 0, 0);
     const indexDistal = new THREE.Object3D();
-    indexDistal.position.set(0.03 * sign, 0, 0);
+    indexDistal.position.set(0.03 * sign * armScale, 0, 0);
 
     scene.add(upper);
     upper.add(lower);
@@ -895,6 +895,47 @@ describe("createToolPanelsParticipant", () => {
       "tool_pull",
     ]);
     expect([pos.x, pos.y, pos.z].map((n) => Number(n.toFixed(4)))).toEqual([-0.313, 1, 0.1819]);
+    h.participant.dispose();
+  });
+
+  it("starts a re-pull from the panel's place on the seated ring", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.participant.setPresentation(present());
+    h.motion.setFrame(10);
+    h.step(0.05);
+
+    h.setSeated(true);
+    h.motion.port.playMotion({ id: "window_sit" });
+    h.motion.setFrame(0);
+    h.step(0.016);
+
+    const pos = h.kit().byKind("terminal").group.position;
+    expect([pos.x, pos.y, pos.z].map((n) => Number(n.toFixed(4)))).toEqual([
+      -0.5175, 1.3352, 0.1436,
+    ]);
+    h.participant.dispose();
+  });
+
+  it("builds the seated placement anew on a model swap while she sits", () => {
+    const h = createHarness();
+    h.setSeated(true);
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.participant.setPresentation(present());
+    const swappedRig = makeVrmRig(1.2);
+    h.participant.onVrmDisposed();
+    h.participant.onVrmLoaded(swappedRig.vrm);
+    h.motion.port.playMotion(null);
+    h.motion.setFrame(10);
+    h.participant.step({ vrm: swappedRig.vrm, dt: 0.05, elapsed: 0.05 });
+    h.motion.port.playMotion({ id: "window_sit" });
+    h.motion.setFrame(0);
+    h.participant.step({ vrm: swappedRig.vrm, dt: 0.016, elapsed: 0.066 });
+
+    const pos = h.kit().byKind("terminal").group.position;
+    expect([pos.x, pos.y, pos.z].map((n) => Number(n.toFixed(4)))).toEqual([
+      -0.6199, 1.3448, 0.1303,
+    ]);
     h.participant.dispose();
   });
 
