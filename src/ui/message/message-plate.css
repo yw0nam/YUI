@@ -16,6 +16,10 @@
   border: 1px solid var(--yui-edge);
   box-shadow: var(--yui-float);
 }
+/* display: inline-flex beats the UA's [hidden] rule. */
+.yui-plate[hidden] {
+  display: none;
+}
 .yui-plate[data-draggable] {
   cursor: grab;
 }

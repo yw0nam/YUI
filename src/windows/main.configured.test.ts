@@ -387,3 +387,21 @@ it("hides the bubble's name plate while she is the one character open, and shows
 
   expect([up, plateState()]).toEqual([null, "Reconnecting"]);
 });
+
+it("shows the bubble's name plate while a second character is open", async () => {
+  localStorage.setItem(
+    "yui.presets",
+    JSON.stringify({
+      active: "default",
+      list: [
+        { id: "default", name: "YUI" },
+        { id: "natsume", name: "Natsume" },
+      ],
+    }),
+  );
+  localStorage.setItem("yui.windows", JSON.stringify({ open: ["natsume"] }));
+
+  await bootToReady();
+
+  expect(plateState()).toBe("");
+});

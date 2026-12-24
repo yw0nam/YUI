@@ -796,7 +796,7 @@
   pointer-events: auto;
 }
 /* Clear of the docked plate, which rides 15px above the box. */
-.yui-bubble:has(.yui-bubble__frame > .yui-plate) .yui-bubble__backlog {
+.yui-bubble:has(.yui-bubble__frame > .yui-plate:not([hidden])) .yui-bubble__backlog {
   margin-bottom: 23px;
 }
 .yui-bubble__backlog-list {

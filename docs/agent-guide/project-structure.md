@@ -46,7 +46,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       controls/                      # The pet window's status label, Threads chip, chip column, shortcuts, Character menu, help guide, the asks of its popped-out surfaces and of Developer Tools, and what main alone owns: the unified window, the tray and the presentation hold
       settings/                      # Selections and conversation state applied to the running app
       pet-windows/                   # Windows bound to one preset: the shared open list, their lifecycle, and the windows each one opens
-      message/                       # The message window's wiring, and the character's name both windows' plates and backlogs show
+      message/                       # The message window's wiring, the character's name both windows' plates and backlogs show, and when the pet window's plate shows
       settings-window/               # The settings window's wiring
     windows/                         # One HTML page and its entry file per window; Vite serves the folder as its root, so a page's URL is its bare name
     contract/                        # TS contract types — the wire schema source of truth

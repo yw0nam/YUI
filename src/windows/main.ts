@@ -35,6 +35,7 @@ import { wireDevGlobals } from "../app/dev/wire-dev-globals";
 import { createDisposers } from "../app/disposers";
 import { createCharacterName } from "../app/message/character-name";
 import { wirePlateName } from "../app/message/wire-plate-name";
+import { wirePlateShown } from "../app/message/wire-plate-shown";
 import { createPetWindowRole } from "../app/pet-windows/pet-window-role";
 import { createWindowStores } from "../app/settings/window-stores";
 import { wireAvatarSelection } from "../app/settings/wire-avatar";
@@ -272,6 +273,13 @@ async function bootstrap(): Promise<BootstrapHandle> {
     register,
   });
   publishWebSocketStores(webSocket, windowBridge, register);
+  register(
+    wirePlateShown({
+      plate: local.plate,
+      socket: webSocket.webSocketClient,
+      petWindows: role.petWindows,
+    }),
+  );
   // A preset switch stops the turn and speech the way the stop button does, then reloads.
   register(
     wirePresetSwitch({

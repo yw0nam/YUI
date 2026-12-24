@@ -31,6 +31,8 @@ export interface MessagePlate {
   setBusy(busy: boolean): void;
   /** The transport behind this window — a non-"up" state outranks the turn state. */
   setConnection(conn: PlateConnection): void;
+  /** Hides the plate, or shows it again; shown until told otherwise. */
+  setShown(shown: boolean): void;
   dispose(): void;
 }
 
@@ -111,6 +113,9 @@ export function createMessagePlate({
       conn = value;
       el.dataset.conn = value;
       applyState();
+    },
+    setShown(shown) {
+      el.hidden = !shown;
     },
     dispose() {
       unsubscribeLocale();

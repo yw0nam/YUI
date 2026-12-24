@@ -151,7 +151,6 @@ export function attachChipColumn(
 
   /** How far the bubble's name plate rises above the bubble where the chips stand, else 0. */
   function plateOverhang(): number {
-    const plate = bubble.querySelector(".yui-plate");
     if (!plate || plate.getClientRects().length === 0) return 0;
     const box = plate.getBoundingClientRect();
     const style = getComputedStyle(column);
@@ -256,7 +255,9 @@ export function attachChipColumn(
   }
   mutations.observe(statusLabel, { attributes: true, attributeFilter: ["hidden", "class"] });
   const resizes = new ResizeObserver(schedule);
-  for (const el of [root, column, bubble, statusLabel]) resizes.observe(el);
+  // The name plate hides and grows with its words, and hangs over the bubble where a left column stands.
+  const plate = bubble.querySelector(".yui-plate");
+  for (const el of [root, column, bubble, statusLabel, plate]) if (el) resizes.observe(el);
   schedule();
 
   return () => {
