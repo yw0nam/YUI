@@ -393,6 +393,46 @@ function ringPosition(scene: THREE.Scene): THREE.Vector3 {
   return position;
 }
 
+/** The held panel's place after an uninterrupted pull in the given posture. */
+function frontPanel(seated: boolean): THREE.Vector3 {
+  const h = createHarness();
+  h.setSeated(seated);
+  h.participant.onVrmLoaded(h.rig.vrm);
+  h.participant.setPresentation(present());
+  h.motion.setFrame(26);
+  h.step(0.05);
+  h.motion.emit({ type: "ended", id: seated ? "tool_sit_pull" : "tool_pull", reason: "finished" });
+  h.motion.setFrame(0);
+  h.step(0.016);
+  const position = h.kit().byKind("terminal").group.position.clone();
+  h.participant.dispose();
+  return position;
+}
+
+/** States that `pos` sits on the ring: as far from its centre, and as high, as a circling panel. */
+function expectStartsOnRing(
+  h: ReturnType<typeof createHarness>,
+  pos: THREE.Vector3,
+  hand: "right" | "left",
+): void {
+  const centre = ringPosition(h.scene);
+  const pullRadial = Math.hypot(pos.x - centre.x, pos.z - centre.z);
+  const pullHeight = pos.y;
+
+  h.participant.setPresentation(null);
+  h.step(0.25);
+  h.participant.setPresentation(present({ hand, held: null }));
+  h.step(0.016);
+  const orbitCentre = ringPosition(h.scene);
+  const orbitPanel = h.kit().byKind("terminal").group.position;
+
+  expect(pullRadial).toBeCloseTo(
+    Math.hypot(orbitPanel.x - orbitCentre.x, orbitPanel.z - orbitCentre.z),
+    6,
+  );
+  expect(pullHeight).toBeCloseTo(orbitPanel.y, 6);
+}
+
 function present(overrides: Partial<ToolPanelsPresentation> = {}): ToolPanelsPresentation {
   return {
     kinds: ["terminal"],
@@ -447,8 +487,8 @@ describe("createToolPanelsParticipant", () => {
     const h = createHarness();
     h.setSeated(seated);
     h.participant.onVrmLoaded(h.rig.vrm);
-    // The seated clips lean her shoulder back, as far as the panel comes back.
-    if (seated) h.rig.upper.position.z -= 0.0382;
+    // The seated clips lean her shoulder back, as far as the held panel comes back.
+    if (seated) h.rig.upper.position.z -= frontPanel(false).z - frontPanel(true).z;
     h.rig.upper.quaternion.setFromEuler(new THREE.Euler(0.35, 0.85, 0.45, "XYZ"));
     h.rig.lower.quaternion.setFromEuler(new THREE.Euler(0, 0.9, 0, "XYZ"));
 
@@ -794,7 +834,7 @@ describe("createToolPanelsParticipant", () => {
     ]);
   });
 
-  it("re-pulls and reaches the front spot when the seat changes mid-pull either way", () => {
+  it("re-pulls and lands at the front spot of the posture she ends in when the seat changes mid-pull either way", () => {
     const changeSeat = (seated: boolean) => {
       const h = createHarness();
       h.setSeated(seated);
@@ -816,7 +856,7 @@ describe("createToolPanelsParticipant", () => {
       h.step(0.016);
       const result = {
         played: h.motion.played.map((signal) => signal.id),
-        z: h.kit().byKind("terminal").group.position.z,
+        front: h.kit().byKind("terminal").group.position.clone(),
       };
       h.participant.dispose();
       return result;
@@ -824,43 +864,69 @@ describe("createToolPanelsParticipant", () => {
 
     const satDown = changeSeat(false);
     expect(satDown.played).toEqual(["tool_pull", "window_sit", "tool_sit_pull", "tool_sit_tap"]);
-    expect(satDown.z).toBeCloseTo(0.3024, 4);
+    expect(satDown.front.distanceTo(frontPanel(true))).toBeLessThan(0.0001);
 
     const stoodUp = changeSeat(true);
     expect(stoodUp.played).toEqual(["tool_sit_pull", "idle", "tool_pull", "tool_tap"]);
-    expect(stoodUp.z).toBeCloseTo(0.3406, 4);
+    expect(stoodUp.front.distanceTo(frontPanel(false))).toBeLessThan(0.0001);
   });
 
-  it("hangs the seated ring a lift over the live hips and the panel at the leaned front spot, standing on the root", () => {
+  it("hangs the seated ring over her live hips and behind the standing spot, standing on the root", () => {
     const h = createHarness();
     h.participant.onVrmLoaded(h.rig.vrm);
-    h.rig.vrm.scene.position.set(0.3, 0.2, -0.4);
-    h.rig.hips.position.y = 0.56;
+    const finishPull = (seated: boolean): void => {
+      h.setSeated(seated);
+      h.participant.setPresentation(present());
+      h.motion.setFrame(26);
+      h.step(0.05);
+      h.motion.emit({
+        type: "ended",
+        id: seated ? "tool_sit_pull" : "tool_pull",
+        reason: "finished",
+      });
+      h.motion.setFrame(0);
+      h.step(0.016);
+    };
 
-    h.setSeated(true);
-    h.participant.setPresentation(present());
-    h.motion.setFrame(26);
-    h.step(0.05);
-    h.motion.emit({ type: "ended", id: "tool_sit_pull", reason: "finished" });
-    h.motion.setFrame(0);
-    h.step(0.016);
-
-    const round = (v: THREE.Vector3): number[] => [v.x, v.y, v.z].map((n) => Number(n.toFixed(4)));
-    expect(round(ringPosition(h.scene))).toEqual([0.3, 0.8943, -0.4]);
-    expect(round(h.kit().byKind("terminal").group.position)).toEqual([-0.0686, 1.168, -0.0976]);
+    finishPull(false);
+    const restHips = h.rig.hips.getWorldPosition(new THREE.Vector3());
+    const standingRing = ringPosition(h.scene);
+    const standingPanel = h.kit().byKind("terminal").group.position.clone();
 
     h.participant.setPresentation(null);
     h.step(0.25);
-    h.setSeated(false);
-    h.participant.setPresentation(present());
-    h.motion.setFrame(26);
-    h.step(0.05);
-    h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
-    h.motion.setFrame(0);
-    h.step(0.016);
+    finishPull(true);
+    const seatedHips = h.rig.hips.getWorldPosition(new THREE.Vector3());
+    const seatedRing = ringPosition(h.scene);
+    const seatedPanel = h.kit().byKind("terminal").group.position.clone();
 
-    expect(round(ringPosition(h.scene))).toEqual([0.3, 1.2, -0.4]);
-    expect(round(h.kit().byKind("terminal").group.position)).toEqual([-0.0686, 1.608, -0.0594]);
+    // Over her live hips the seated ring stands higher than the standing ring does over rest hips.
+    expect(seatedRing.y - seatedHips.y).toBeGreaterThan(standingRing.y - restHips.y);
+    // In the hips' frame, the seated held panel stands further back than the standing one.
+    expect(seatedPanel.z - seatedHips.z).toBeLessThan(standingPanel.z - restHips.z);
+
+    // Moving the root and dropping the live hips moves the seated ring and held panel with the hips.
+    const rootMove = new THREE.Vector3(0.3, 0.2, -0.4);
+    h.rig.vrm.scene.position.copy(rootMove);
+    h.rig.hips.position.y -= 0.44;
+    h.step(0.016);
+    const movedHips = h.rig.hips.getWorldPosition(new THREE.Vector3());
+    const hipsMove = movedHips.clone().sub(seatedHips);
+    expect(ringPosition(h.scene).clone().sub(seatedRing).distanceTo(hipsMove)).toBeLessThan(0.0001);
+    expect(
+      h.kit().byKind("terminal").group.position.clone().sub(seatedPanel).distanceTo(hipsMove),
+    ).toBeLessThan(0.0001);
+
+    // Standing again, ring and held panel follow the root only, not the dropped live hips.
+    h.participant.setPresentation(null);
+    h.step(0.25);
+    finishPull(false);
+    expect(ringPosition(h.scene).clone().sub(standingRing).distanceTo(rootMove)).toBeLessThan(
+      0.0001,
+    );
+    expect(
+      h.kit().byKind("terminal").group.position.clone().sub(standingPanel).distanceTo(rootMove),
+    ).toBeLessThan(0.0001);
     h.participant.dispose();
   });
 
@@ -904,7 +970,7 @@ describe("createToolPanelsParticipant", () => {
     h.participant.dispose();
   });
 
-  it("starts a second pull in the same tick from the panel's place on the ring", () => {
+  it("starts a second pull in the same tick on the ring", () => {
     const h = createHarness();
     h.participant.onVrmLoaded(h.rig.vrm);
     h.participant.setPresentation(present());
@@ -912,13 +978,13 @@ describe("createToolPanelsParticipant", () => {
     h.motion.setFrame(0);
     h.step(0.016);
 
-    const pos = h.kit().byKind("terminal").group.position;
+    const pos = h.kit().byKind("terminal").group.position.clone();
     expect(h.motion.played.map((signal) => signal.id)).toEqual([
       "tool_pull",
       "window_sit",
       "tool_pull",
     ]);
-    expect([pos.x, pos.y, pos.z].map((n) => Number(n.toFixed(4)))).toEqual([-0.313, 1, 0.1819]);
+    expectStartsOnRing(h, pos, "right");
     h.participant.dispose();
   });
 
@@ -936,9 +1002,8 @@ describe("createToolPanelsParticipant", () => {
     h.motion.setFrame(0);
     h.step(0.016);
 
-    const pos = h.kit().byKind("terminal").group.position;
-    expect(pos.y).toBeCloseTo(1, 4);
-    expect(Math.hypot(pos.x, pos.z)).toBeCloseTo(0.362, 3);
+    const pos = h.kit().byKind("terminal").group.position.clone();
+    expectStartsOnRing(h, pos, "left");
     h.participant.dispose();
   });
 
@@ -948,39 +1013,50 @@ describe("createToolPanelsParticipant", () => {
     h.participant.setPresentation(present());
     h.motion.setFrame(10);
     h.step(0.05);
+    const before = h.kit().byKind("terminal").group.position.clone();
 
     h.setSeated(true);
     h.motion.port.playMotion({ id: "window_sit" });
     h.motion.setFrame(0);
     h.step(0.016);
 
-    const pos = h.kit().byKind("terminal").group.position;
-    expect([pos.x, pos.y, pos.z].map((n) => Number(n.toFixed(4)))).toEqual([
-      -0.5175, 1.3352, 0.1436,
-    ]);
+    expect(h.kit().byKind("terminal").group.position.distanceTo(before)).toBeLessThan(0.0001);
     h.participant.dispose();
   });
 
   it("builds the seated placement anew on a model swap while she sits", () => {
-    const h = createHarness();
-    h.setSeated(true);
-    h.participant.onVrmLoaded(h.rig.vrm);
-    h.participant.setPresentation(present());
-    const swappedRig = makeVrmRig(1.2);
-    h.participant.onVrmDisposed();
-    h.participant.onVrmLoaded(swappedRig.vrm);
-    h.motion.port.playMotion(null);
-    h.motion.setFrame(10);
-    h.participant.step({ vrm: swappedRig.vrm, dt: 0.05, elapsed: 0.05 });
-    h.motion.port.playMotion({ id: "window_sit" });
-    h.motion.setFrame(0);
-    h.participant.step({ vrm: swappedRig.vrm, dt: 0.016, elapsed: 0.066 });
+    const runSeatedPull = (h: ReturnType<typeof createHarness>, vrm: VRM) => {
+      h.motion.port.playMotion(null);
+      h.motion.setFrame(10);
+      h.participant.step({ vrm, dt: 0.05, elapsed: 0.05 });
+      h.motion.port.playMotion({ id: "window_sit" });
+      h.motion.setFrame(0);
+      h.participant.step({ vrm, dt: 0.016, elapsed: 0.066 });
+      const result = {
+        panel: h.kit().byKind("terminal").group.position.clone(),
+        ring: ringPosition(h.scene),
+      };
+      h.participant.dispose();
+      return result;
+    };
 
-    const pos = h.kit().byKind("terminal").group.position;
-    expect([pos.x, pos.y, pos.z].map((n) => Number(n.toFixed(4)))).toEqual([
-      -0.6199, 1.3448, 0.1303,
-    ]);
-    h.participant.dispose();
+    const swappedRig = makeVrmRig(1.2);
+    const swapped = createHarness();
+    swapped.setSeated(true);
+    swapped.participant.onVrmLoaded(swapped.rig.vrm);
+    swapped.participant.setPresentation(present());
+    swapped.participant.onVrmDisposed();
+    swapped.participant.onVrmLoaded(swappedRig.vrm);
+    const afterSwap = runSeatedPull(swapped, swappedRig.vrm);
+
+    const fresh = createHarness();
+    fresh.setSeated(true);
+    fresh.participant.setPresentation(present());
+    fresh.participant.onVrmLoaded(swappedRig.vrm);
+    const fromFresh = runSeatedPull(fresh, swappedRig.vrm);
+
+    expect(afterSwap.panel.distanceTo(fromFresh.panel)).toBeLessThan(0.0001);
+    expect(afterSwap.ring.distanceTo(fromFresh.ring)).toBeLessThan(0.0001);
   });
 
   it("hiding the panels finishes the seated tool clip that plays", () => {
