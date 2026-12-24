@@ -38,6 +38,7 @@ const registry: MotionRegistry = {
   chair_doze_02: motionOf("chair_doze_02", "reactive", true),
   chair_wake_02: motionOf("chair_wake_02", "oneshot"),
   chair_stand_up: motionOf("chair_stand_up", "oneshot"),
+  tool_sit_pull: realRegistry.tool_sit_pull!,
 };
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -73,6 +74,8 @@ async function setup(
     registry?: MotionRegistry;
     /** Holds each chair file load until it is released. */
     holdChair?: boolean;
+    /** How large the model is against the authoring model. */
+    scale?: number;
   } = {},
 ) {
   const lengthOf = (id: string) => options.durations?.[id] ?? CLIP_S;
@@ -91,9 +94,16 @@ async function setup(
   };
 
   const loaded = new Set<string>();
+  const loads: unknown[][] = [];
   const clips = {
-    load: async (path: string) =>
-      new THREE.AnimationClip(path, lengthOf(path.slice("/motions/".length, -".vrma".length)), []),
+    load: async (path: string, ...flags: unknown[]) => {
+      loads.push([path, ...flags]);
+      return new THREE.AnimationClip(
+        path,
+        lengthOf(path.slice("/motions/".length, -".vrma".length)),
+        [],
+      );
+    },
     isDead: () => false,
     preload: async (id: string) => {
       if (id !== options.deadClip) loaded.add(id);
@@ -130,7 +140,7 @@ async function setup(
   });
   chairScene.on((event) => events.push(event));
 
-  let vrm = makeVrm(1);
+  let vrm = makeVrm(options.scale ?? 1);
   const load = (next: VRM) => {
     vrm = next;
     chairScene.onVrmLoaded?.(next);
@@ -203,6 +213,7 @@ async function setup(
     swap,
     release,
     loaded,
+    loads,
   };
 }
 
@@ -477,6 +488,52 @@ describe("createArmchair", () => {
     expect(early).toEqual([false, []]);
     expect(h.events).toEqual(["sat"]);
     expect(ids(h.started)).toEqual(["wave", "idle", "chair_sit_down"]);
+  });
+
+  it("plays a seated tool clip only while she watches, at the chair's hips point, and hands back", async () => {
+    const h = await setup({ scale: 1.2 });
+    await h.rest("watch");
+    h.motion.playMotion({ id: "tool_sit_pull" });
+    await h.run(0.5);
+    const playing = h.motion.current()?.id;
+    const placed = h.loads.filter(([path]) => path === "/motions/tool_sit_pull.vrma").at(-1);
+    await h.run(1);
+    const back = h.motion.current()?.id;
+    expect([playing, placed, back]).toEqual([
+      "tool_sit_pull",
+      ["/motions/tool_sit_pull.vrma", false, false, false, { y: 0.6276, z: -0.4668 }],
+      "chair_watch",
+    ]);
+
+    const refused = async (made: Awaited<ReturnType<typeof setup>>) => {
+      const claim = made.motion.playMotion({ id: "tool_sit_pull" });
+      await made.run(0.1);
+      return [claim === null, made.motion.current()?.id];
+    };
+    const sitDown = await setup();
+    sitDown.show("watch");
+    await sitDown.run(0.5);
+    const doze = await setup();
+    await doze.rest("light_doze");
+    const wake = await setup();
+    await wake.rest("light_doze");
+    wake.show("watch");
+    await wake.run(0.5);
+    const standUp = await setup();
+    await standUp.rest("watch");
+    standUp.show(null);
+    await standUp.run(0.5);
+    expect([
+      await refused(sitDown),
+      await refused(doze),
+      await refused(wake),
+      await refused(standUp),
+    ]).toEqual([
+      [true, "chair_sit_down"],
+      [true, "chair_doze_01"],
+      [true, "chair_wake_01"],
+      [true, "chair_stand_up"],
+    ]);
   });
 
   it("returns to the doze asked after the motion registry is replaced", async () => {
