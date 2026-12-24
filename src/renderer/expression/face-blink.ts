@@ -108,12 +108,18 @@ export function createFaceBlink(deps: FaceBlinkDeps): FaceBlink {
       const overrideSum = overrideBlinkSum(em.expressions, sample.nonLid);
       for (const name of LID_EXPRESSION_KEYS) {
         const expression = em.getExpression(name);
+        if (expression && !mixed.has(expression)) mixed.set(expression, expression.weight);
+      }
+      // Side lids are morphs of their own that add up, so a clip that shuts both leaves the pulse no room.
+      const bothLids = em.getExpression("blink");
+      const pulse = ambientPulse * (1 - ((bothLids && mixed.get(bothLids)) ?? 0));
+      for (const name of LID_EXPRESSION_KEYS) {
+        const expression = em.getExpression(name);
         if (!expression) continue;
-        if (!mixed.has(expression)) mixed.set(expression, expression.weight);
         expression.weight = lidWeight({
           faceLid: sample.lids[name] ?? 0,
           clipLid: mixed.get(expression),
-          ambientPulse,
+          ambientPulse: pulse,
           gate: sample.gate,
           comp: sample.comp,
           overrideSum,

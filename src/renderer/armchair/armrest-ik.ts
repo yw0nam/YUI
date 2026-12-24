@@ -18,12 +18,18 @@ export interface ArmrestIk {
   apply(vrm: VRM, clipId: string, timeS: number, durationS: number, strength?: number): void;
 }
 
-/** How much of the contact holds at `frame`; a window on a clip's edge carries on from its neighbour. */
-function weightAt(window: ContactWindow, frame: number, lastFrame: number): number {
+/** How much of the contact holds at `frame`; a window on a clip's edge goes on into its neighbour, and `carriesOn` says the hand came resting. */
+function weightAt(
+  window: ContactWindow,
+  frame: number,
+  lastFrame: number,
+  carriesOn: boolean,
+): number {
   const from = window[0]![0];
   const to = window[window.length - 1]![0];
   if (frame < from || frame > to) return 0;
-  const enter = from <= 0 ? 1 : THREE.MathUtils.smoothstep(frame, from, from + EASE_FRAMES);
+  const enter =
+    from <= 0 && carriesOn ? 1 : THREE.MathUtils.smoothstep(frame, from, from + EASE_FRAMES);
   const leave = to >= lastFrame ? 1 : 1 - THREE.MathUtils.smoothstep(frame, to - EASE_FRAMES, to);
   return enter * leave;
 }
@@ -44,7 +50,15 @@ export function createArmrestIk(addRotation: BoneOffsets["add"]): ArmrestIk {
   const rested: Partial<
     Record<
       (typeof SIDES)[number],
-      { clip: string; point: THREE.Vector3; from: THREE.Vector3 | null; since: number }
+      {
+        clip: string;
+        frame: number;
+        /** Still easing onto a contact that began with the clip. */
+        entering: boolean;
+        point: THREE.Vector3;
+        from: THREE.Vector3 | null;
+        since: number;
+      }
     >
   > = {};
   const target = new THREE.Vector3();
@@ -74,14 +88,16 @@ export function createArmrestIk(addRotation: BoneOffsets["add"]): ArmrestIk {
         if (!chain) continue;
         const last = rested[side];
         delete rested[side];
+        const changed = last !== undefined && last.clip !== clipId;
+        // A loop that wraps back to its first frame comes resting too.
+        const entering = !last || (!changed && last.entering && frame >= last.frame);
         for (const window of contacts[side] ?? []) {
-          const weight = strength * weightAt(window, frame, lastFrame);
+          const weight = strength * weightAt(window, frame, lastFrame, !entering);
           if (weight <= 0) continue;
           const hand = chain.handBone;
           hand.getWorldQuaternion(handWorld);
           hand.getWorldPosition(wrist);
           pointAt(window, frame, target);
-          const changed = last !== undefined && last.clip !== clipId;
           let from = changed ? last.point : (last?.from ?? null);
           const since = changed ? frame : (last?.since ?? frame);
           // Over once the frames are up, or a loop wraps back past the change.
@@ -90,7 +106,7 @@ export function createArmrestIk(addRotation: BoneOffsets["add"]): ArmrestIk {
             const moved = THREE.MathUtils.smoothstep(frame, since, since + EASE_FRAMES);
             target.lerpVectors(from, target, moved);
           }
-          rested[side] = { clip: clipId, point: target.clone(), from, since };
+          rested[side] = { clip: clipId, frame, entering, point: target.clone(), from, since };
           target.multiplyScalar(size);
           const deltas = correctArmToPoint(chain, wrist, target, weight);
           addRotation(chain.upper, deltas.upper);
