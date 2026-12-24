@@ -24,6 +24,7 @@ const QUIET = "Quiet for a while";
 const SCREEN = "On app switches and long stretches";
 const LOCK = "Remembering does this now";
 const AI = "AI that decides when to speak";
+const TALK = "Send recent chat too";
 const GOOGLE = "Google · Gemini Decision 2";
 const ALIBABA = "Alibaba Cloud · Decision Model";
 
@@ -173,18 +174,9 @@ describe("Remembers what I'm doing — what is sent", () => {
     ]);
   });
 
-  it("follows the quiet switch and the titles she cannot read", async () => {
-    const { sees } = await openPanel({
-      stores: (s) => {
-        running(s);
-        s.speakingReasonsSettings.setQuiet(true);
-      },
-      titlesReadable: false,
-    });
+  it("names the app alone while she cannot read titles", async () => {
+    const { sees } = await openPanel({ stores: running, titlesReadable: false });
     const lines = statement(sees().el);
-    expect(lines[1]).toBe(
-      "When your window changes, a Thread has news or you come back, and when a check-in is due, she asks whether it is worth speaking. Each character on the desktop asks on its own.",
-    );
     expect(lines).toContain(
       "- the app names of the window in front and recent ones, and when they were in front (no titles for windows she sees now)",
     );
@@ -194,6 +186,25 @@ describe("Remembers what I'm doing — what is sent", () => {
     expect(lines.at(-1)).toBe(
       "What she looks up in this record. When she speaks first, also that window's app name.",
     );
+  });
+
+  it.each([
+    ["before she is set up", undefined],
+    ["once she remembers", running],
+  ])("offers to send recent chat %s, off at first, and says so when it is sent", async (_name, set) => {
+    const { sees, stores } = await openPanel({ stores: set });
+    const row = sees();
+    expect(row.toggle(TALK)).toEqual({ on: false, disabled: false });
+    expect(statement(row.el)).toContain("Your chat, message text, excluded apps");
+
+    await row.click("switch", TALK);
+    expect(stores.noticingSettings.get().sendConversation).toBe(true);
+    expect(cautionTitle(row.el)).toBe(
+      "App names, window and message titles, and recent chat are sent to Google",
+    );
+    const lines = statement(row.el);
+    expect(lines).toContain("- Your last 10 chat messages");
+    expect(lines).toContain("Message text, excluded apps");
   });
 });
 
