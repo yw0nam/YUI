@@ -323,6 +323,82 @@ describe("wireNoticing", () => {
     h.dispose();
   });
 
+  it("sends the last 10 chat lines when conversation is on and leaves the key out when off", async () => {
+    const decide = vi.fn(async (_input: unknown) => ({ kind: "refused" as const }));
+    const createDecisionClient = vi.fn(
+      () => ({ decide }) as unknown as Pick<DecisionClient, "decide">,
+    );
+    const history = Array.from({ length: 12 }, (_, i) => ({
+      role: i % 2 === 0 ? ("user" as const) : ("assistant" as const),
+      text: i === 11 ? "x".repeat(600) : `m${i}`,
+      ts: T0 + i,
+    }));
+    const base = {
+      recent: [{ ts: T0, type: "app_change" as const, app: "A", title: "Doc" }],
+      createDecisionClient,
+      chatHistory: { entriesAfterLastBoundary: () => history },
+      getConversationName: () => "Yui",
+    };
+    const on = setup({
+      ...base,
+      noticing: { enabled: true, accepted: { google: true, alibaba: false }, sendConversation: true },
+    });
+    poke(on);
+    await flush();
+    const state = (decide.mock.calls[0]![0] as { state: Record<string, unknown> }).state;
+    expect(state.recent_conversation).toEqual([
+      "user: m2",
+      "Yui: m3",
+      "user: m4",
+      "Yui: m5",
+      "user: m6",
+      "Yui: m7",
+      "user: m8",
+      "Yui: m9",
+      "user: m10",
+      `Yui: ${"x".repeat(500)}`,
+    ]);
+    on.dispose();
+
+    const off = setup({
+      ...base,
+      noticing: { enabled: true, accepted: { google: true, alibaba: false }, sendConversation: false },
+    });
+    poke(off);
+    await flush();
+    const offState = (decide.mock.calls[1]![0] as { state: Record<string, unknown> }).state;
+    expect(offState).not.toHaveProperty("recent_conversation");
+    off.dispose();
+  });
+
+  it("aborts a decision request when the conversation switch turns off", async () => {
+    const signals: AbortSignal[] = [];
+    const decide = vi.fn((_input: unknown, signal?: AbortSignal) => {
+      signals.push(signal!);
+      return new Promise(() => {});
+    });
+    const createDecisionClient = vi.fn(
+      () => ({ decide }) as unknown as Pick<DecisionClient, "decide">,
+    );
+    const h = setup({
+      noticing: { enabled: true, accepted: { google: true, alibaba: false }, sendConversation: true },
+      recent: [{ ts: T0, type: "app_change", app: "A", title: "Doc" }],
+      createDecisionClient,
+      chatHistory: {
+        entriesAfterLastBoundary: () => [{ role: "user" as const, text: "hi", ts: T0 }],
+      },
+      getConversationName: () => "Yui",
+    });
+    poke(h);
+    await flush();
+    expect(signals[0]!.aborted).toBe(false);
+
+    h.noticing.set({ ...h.noticing.get(), sendConversation: false });
+    await flush();
+    expect(signals[0]!.aborted).toBe(true);
+    h.dispose();
+  });
+
   it("leaves waiting Threads with an unsent signal group out of missed", async () => {
     const decide = vi.fn(async (_input: unknown) => ({ kind: "refused" as const }));
     const createDecisionClient = vi.fn(

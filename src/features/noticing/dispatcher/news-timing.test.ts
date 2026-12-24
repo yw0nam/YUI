@@ -70,7 +70,7 @@ function make(over: Partial<NewsTimingDeps> = {}) {
   let enabled = true;
   let takingOver = true;
   let window: { app: string; title: string } | null = { app: "VS Code", title: "refund.ts" };
-  let conversation = ["사용자: 환불 API 끝나면 바로 알려줘."];
+  let conversation: string[] | undefined = ["사용자: 환불 API 끝나면 바로 알려줘."];
   let excluded = false;
   let health: DecisionHealth = { kind: "ok" };
   const healthStore = {
@@ -106,6 +106,7 @@ function make(over: Partial<NewsTimingDeps> = {}) {
     isExcluded: () => excluded,
     getWindow: () => window,
     getConversation: () => conversation,
+    conversationOn: () => conversation !== undefined,
     promote,
     now: () => T0,
     logger: log,
@@ -130,7 +131,7 @@ function make(over: Partial<NewsTimingDeps> = {}) {
     setWindow: (next: { app: string; title: string } | null) => {
       window = next;
     },
-    setConversation: (next: string[]) => {
+    setConversation: (next: string[] | undefined) => {
       conversation = next;
     },
     setExcluded: (next: boolean) => {
@@ -163,6 +164,33 @@ describe("news timing", () => {
     expect(h.counts.record).toHaveBeenCalledWith("메일", "긴급: 결제", OCC1);
     expect(h.promote).toHaveBeenCalledWith("m1", OCC1);
     expect(h.log.warn).toHaveBeenCalledWith("news_timing", { probability: 0.8, now: true });
+  });
+
+  it("leaves recent_conversation out when no conversation is offered", async () => {
+    const h = make();
+    h.setConversation(undefined);
+    h.timing.onGroup(group());
+    await flush();
+
+    const state = h.decide.mock.calls[0]![0].state as Record<string, unknown>;
+    expect(state).not.toHaveProperty("recent_conversation");
+  });
+
+  it("aborts a request in flight when the conversation switch turns off", async () => {
+    const signals: AbortSignal[] = [];
+    const h = make({
+      decide: vi.fn((_input: DecisionDecideInput, signal?: AbortSignal) => {
+        signals.push(signal!);
+        return new Promise<DecisionAnswer>(() => {});
+      }) as never,
+    });
+    h.timing.onGroup(group());
+    await flush();
+    expect(signals[0]!.aborted).toBe(false);
+
+    h.setConversation(undefined);
+    h.timing.settingsChanged();
+    expect(signals[0]!.aborted).toBe(true);
   });
 
   it("leaves window_now out when the front app is excluded", async () => {

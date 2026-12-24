@@ -142,6 +142,28 @@ describe("wireNews", () => {
     h.dispose();
   });
 
+  it("aborts an answer when the conversation switch turns off", async () => {
+    const signals: AbortSignal[] = [];
+    let on = true;
+    const h = setup({
+      getConversation: () => (on ? ["user: hi"] : undefined),
+      decide: vi.fn((_input: DecisionDecideInput, signal?: AbortSignal) => {
+        signals.push(signal!);
+        return new Promise<DecisionAnswer>(() => {});
+      }),
+    });
+    h.notices.set({ ...h.notices.get(), sendConversation: true });
+    h.port.onGroup(GROUP);
+    await flush();
+    expect(signals[0]!.aborted).toBe(false);
+
+    on = false;
+    h.notices.set({ ...h.notices.get(), sendConversation: false });
+    await flush();
+    expect(signals[0]!.aborted).toBe(true);
+    h.dispose();
+  });
+
   it("aborts and forgets with the record delete and clears the counts", async () => {
     const answer = deferred<DecisionAnswer>();
     let signal: AbortSignal | undefined;

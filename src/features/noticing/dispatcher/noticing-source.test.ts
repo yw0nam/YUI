@@ -1332,6 +1332,37 @@ describe("noticing source — stop, waited members, options and logs", () => {
     });
   });
 
+  it("puts the recent conversation in the idle cue state only when it is offered", async () => {
+    const decide = vi.fn(async () => ({ probabilities: {}, inputTokens: 1 }));
+    const line = ["user: hi", "Yui: hello"];
+    const cue = { id: "check_in", label: "Check in", context: "", gap_ms: 1_000 };
+    const on = make({
+      decide: decide as never,
+      getConversation: () => line,
+    } as never);
+    await on.source.start();
+    on.emit("A", "Doc");
+    on.source.quiet(cue);
+    await flush();
+    expect(
+      (decide.mock.calls[0]![0] as { state: Record<string, unknown> }).state.recent_conversation,
+    ).toEqual(line);
+    on.source.stop();
+
+    const off = make({
+      decide: decide as never,
+      getConversation: () => undefined,
+    } as never);
+    await off.source.start();
+    off.emit("A", "Doc");
+    off.source.quiet(cue);
+    await flush();
+    expect(
+      (decide.mock.calls[1]![0] as { state: Record<string, unknown> }).state,
+    ).not.toHaveProperty("recent_conversation");
+    off.source.stop();
+  });
+
   it("asks only whether a row applies when its when-not text is blank", async () => {
     const plain: SpeakingReason = { ...STUCK, id: "plain", skips: "   " };
     const h = make({
