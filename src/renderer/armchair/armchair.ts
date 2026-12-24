@@ -108,7 +108,10 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
       fade(0, reducedMotion);
       const current = motion.current()?.id;
       // Under a covering clip, ending the watch keeps any later clip from returning to it.
-      const clip = current && CHAIR_CLIP_IDS.has(current) ? current : CHAIR_CLIP.watch;
+      const clip =
+        current && (CHAIR_CLIP_IDS.has(current) || SEATED_TOOL_CLIP_IDS.has(current))
+          ? current
+          : CHAIR_CLIP.watch;
       motion.endStateMotion(clip, reducedMotion ? 0 : undefined);
     }
     emit(event);
