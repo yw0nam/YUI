@@ -437,16 +437,25 @@ function reachSolvedClip() {
 }
 
 describe("createToolPanelsParticipant", () => {
-  it("keeps tapping past first contact without releasing tool_tap or zeroing the arm rotation", () => {
+  it.each([
+    { posture: "stands", seated: false, pull: "tool_pull" },
+    { posture: "sits", seated: true, pull: "tool_sit_pull" },
+  ])("keeps correcting the tapping arm past first contact while she $posture", ({
+    seated,
+    pull,
+  }) => {
     const h = createHarness();
+    h.setSeated(seated);
     h.participant.onVrmLoaded(h.rig.vrm);
+    // The seated clips lean her shoulder back, as far as the panel comes back.
+    if (seated) h.rig.upper.position.z -= 0.0382;
     h.rig.upper.quaternion.setFromEuler(new THREE.Euler(0.35, 0.85, 0.45, "XYZ"));
     h.rig.lower.quaternion.setFromEuler(new THREE.Euler(0, 0.9, 0, "XYZ"));
 
     h.participant.setPresentation(present());
     h.motion.setFrame(26);
     h.step(0.05);
-    h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
+    h.motion.emit({ type: "ended", id: pull, reason: "finished" });
 
     // Advance tool_tap past the first contact frame (14).
     h.motion.setFrame(10);
@@ -815,11 +824,11 @@ describe("createToolPanelsParticipant", () => {
 
     const satDown = changeSeat(false);
     expect(satDown.played).toEqual(["tool_pull", "window_sit", "tool_sit_pull", "tool_sit_tap"]);
-    expect(satDown.z).toBeGreaterThan(0.3);
+    expect(satDown.z).toBeCloseTo(0.3024, 4);
 
     const stoodUp = changeSeat(true);
     expect(stoodUp.played).toEqual(["tool_sit_pull", "idle", "tool_pull", "tool_tap"]);
-    expect(stoodUp.z).toBeGreaterThan(0.3);
+    expect(stoodUp.z).toBeCloseTo(0.3406, 4);
   });
 
   it("hangs the seated ring a lift over the live hips and the panel at the leaned front spot, standing on the root", () => {
@@ -910,6 +919,26 @@ describe("createToolPanelsParticipant", () => {
       "tool_pull",
     ]);
     expect([pos.x, pos.y, pos.z].map((n) => Number(n.toFixed(4)))).toEqual([-0.313, 1, 0.1819]);
+    h.participant.dispose();
+  });
+
+  it("starts from the ring when the first pull of the other hand is cut before a frame", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.participant.setPresentation(present());
+    h.motion.setFrame(26);
+    h.step(0.05);
+    h.participant.setPresentation(null);
+    h.step(0.25);
+
+    h.participant.setPresentation(present({ hand: "left" }));
+    h.motion.port.playMotion({ id: "window_sit" });
+    h.motion.setFrame(0);
+    h.step(0.016);
+
+    const pos = h.kit().byKind("terminal").group.position;
+    expect(pos.y).toBeCloseTo(1, 4);
+    expect(Math.hypot(pos.x, pos.z)).toBeCloseTo(0.362, 3);
     h.participant.dispose();
   });
 
