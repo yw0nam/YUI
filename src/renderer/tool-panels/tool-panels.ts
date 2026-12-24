@@ -96,13 +96,13 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   const chains: Record<Hand, ArmChain | null> = { right: null, left: null };
   let placement: PanelPlacement | null = null;
   let seatedPlacement: PanelPlacement | null = null;
-  const restHipsOffset = new THREE.Vector3(0, DEFAULT_REST_HIPS_Y, 0);
+  let restHipsY = DEFAULT_REST_HIPS_Y;
   const vrmOrigin = new THREE.Vector3();
 
   function buildPlacements(): void {
     const chain = chains[hand];
-    placement = chain ? computeArmRelativePlacement(chain, restHipsOffset.y, false) : null;
-    seatedPlacement = chain ? computeArmRelativePlacement(chain, restHipsOffset.y, true) : null;
+    placement = chain ? computeArmRelativePlacement(chain, restHipsY) : null;
+    seatedPlacement = chain ? computeArmRelativePlacement(chain, restHipsY, true) : null;
   }
 
   function activePlacement(): PanelPlacement | null {
@@ -123,7 +123,9 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
     if (!currentVrm) return vrmOrigin.set(0, 0, 0);
     const hips = isSeated() ? currentVrm.humanoid?.getNormalizedBoneNode("hips") : null;
     if (!hips) return vrmOrigin.copy(currentVrm.scene.position);
-    return hips.getWorldPosition(vrmOrigin).sub(restHipsOffset);
+    // A loaded clip carries her hips over the root, so only their height differs from the rest pose.
+    hips.getWorldPosition(vrmOrigin).y -= restHipsY;
+    return vrmOrigin;
   }
 
   /** Whether `clip` or its seated twin is the motion that plays. */
@@ -270,12 +272,9 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       chains.right = buildHandArmChain(vrm, "right");
       chains.left = buildHandArmChain(vrm, "left");
       const hips = vrm.humanoid?.getNormalizedBoneNode("hips");
-      if (hips) {
-        hips.getWorldPosition(restHipsOffset);
-        restHipsOffset.sub(vrm.scene.position);
-      } else {
-        restHipsOffset.set(0, DEFAULT_REST_HIPS_Y, 0);
-      }
+      restHipsY = hips
+        ? hips.getWorldPosition(new THREE.Vector3()).y - vrm.scene.position.y
+        : DEFAULT_REST_HIPS_Y;
       buildPlacements();
       fadeState.reset();
       slotMotion.reset(hand);
