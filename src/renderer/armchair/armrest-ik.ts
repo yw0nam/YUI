@@ -18,18 +18,13 @@ export interface ArmrestIk {
   apply(vrm: VRM, clipId: string, timeS: number, durationS: number, strength?: number): void;
 }
 
-/** How much of the contact holds at `frame`; a window on a clip's edge goes on into its neighbour, and `carriesOn` says the hand came resting. */
-function weightAt(
-  window: ContactWindow,
-  frame: number,
-  lastFrame: number,
-  carriesOn: boolean,
-): number {
+/** How much of the contact holds at `frame`; a window on a clip's edge goes on into its neighbour, and `held` is the share the hand came with. */
+function weightAt(window: ContactWindow, frame: number, lastFrame: number, held: number): number {
   const from = window[0]![0];
   const to = window[window.length - 1]![0];
   if (frame < from || frame > to) return 0;
-  const enter =
-    from <= 0 && carriesOn ? 1 : THREE.MathUtils.smoothstep(frame, from, from + EASE_FRAMES);
+  const eased = THREE.MathUtils.smoothstep(frame, from, from + EASE_FRAMES);
+  const enter = from <= 0 ? Math.max(held, eased) : eased;
   const leave = to >= lastFrame ? 1 : 1 - THREE.MathUtils.smoothstep(frame, to - EASE_FRAMES, to);
   return enter * leave;
 }
@@ -53,8 +48,9 @@ export function createArmrestIk(addRotation: BoneOffsets["add"]): ArmrestIk {
       {
         clip: string;
         frame: number;
-        /** Still easing onto a contact that began with the clip. */
-        entering: boolean;
+        /** The share of the correction that was on as the clip began, and the share on now. */
+        held: number;
+        share: number;
         point: THREE.Vector3;
         from: THREE.Vector3 | null;
         since: number;
@@ -98,12 +94,16 @@ export function createArmrestIk(addRotation: BoneOffsets["add"]): ArmrestIk {
       vrm.scene.updateMatrixWorld(true);
       if (!contacts) {
         // A clip without contacts lets a resting wrist go over its opening frames.
-        const weight = strength * (1 - THREE.MathUtils.smoothstep(frame, 0, EASE_FRAMES));
         for (const side of SIDES) {
           const chain = chains[side];
           const last = rested[side];
           if (!chain || !last) continue;
-          if (weight > 0) place(chain, last.point, weight);
+          if (last.clip !== clipId) {
+            last.clip = clipId;
+            last.held = last.share;
+          }
+          last.share = last.held * (1 - THREE.MathUtils.smoothstep(frame, 0, EASE_FRAMES));
+          if (last.share > 0) place(chain, last.point, strength * last.share);
           else delete rested[side];
         }
         return;
@@ -115,10 +115,11 @@ export function createArmrestIk(addRotation: BoneOffsets["add"]): ArmrestIk {
         delete rested[side];
         const changed = last !== undefined && last.clip !== clipId;
         // A loop that wraps back to its first frame comes resting too.
-        const entering = !last || (!changed && last.entering && frame >= last.frame);
+        const began = changed || (last !== undefined && frame < last.frame);
+        const held = began ? last.share : (last?.held ?? 0);
         for (const window of contacts[side] ?? []) {
-          const weight = strength * weightAt(window, frame, lastFrame, !entering);
-          if (weight <= 0) continue;
+          const share = weightAt(window, frame, lastFrame, held);
+          if (share <= 0) continue;
           pointAt(window, frame, target);
           let from = changed ? last.point : (last?.from ?? null);
           const since = changed ? frame : (last?.since ?? frame);
@@ -129,8 +130,8 @@ export function createArmrestIk(addRotation: BoneOffsets["add"]): ArmrestIk {
             target.lerpVectors(from, target, moved);
           }
           const point = target.clone();
-          rested[side] = { clip: clipId, frame, entering, point, from, since };
-          place(chain, point, weight);
+          rested[side] = { clip: clipId, frame, held, share, point, from, since };
+          place(chain, point, strength * share);
         }
       }
     },

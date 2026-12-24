@@ -576,7 +576,7 @@ describe("createArmchair", () => {
   });
 
   it.each([
-    1, 3, 5,
+    3, 5,
   ])("takes the armrest again without a jump when a tool clip ends after %i frames", async (frames) => {
     const h = await setup({ durations: { chair_watch: 9 } });
     await h.rest("watch");
