@@ -418,7 +418,6 @@ describe("wireLoginQuestion", () => {
 
   it("owns whether the login question may still show", async () => {
     const fresh = device("macos", false);
-    expect(typeof fresh.mayShow).toBe("function");
     expect(await fresh.mayShow!()).toBe(false);
 
     const off = device("macos", true);

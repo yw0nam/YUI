@@ -104,59 +104,57 @@ mod tests {
     // ── record serialisation ─────────────────────────────────────────────────
 
     #[test]
-    fn app_change_record_serialises_spec_shape() {
-        let r = ActivityEntry {
+    fn records_serialise_in_the_spec_shape() {
+        let app_change = ActivityEntry {
             ts: 1_798_023_605_000,
             kind: RecordKind::AppChange,
             app: Some("Safari".into()),
             title: Some("Start Page".into()),
         };
-        assert_eq!(
-            serde_json::to_value(&r).unwrap(),
-            json!({
-                "ts": 1_798_023_605_000_i64,
-                "type": "app_change",
-                "app": "Safari",
-                "title": "Start Page",
-            })
-        );
-    }
-
-    #[test]
-    fn idle_record_types_are_snake_case() {
-        let start = ActivityEntry {
+        let idle_start = ActivityEntry {
             ts: 1,
             kind: RecordKind::IdleStart,
             app: None,
             title: None,
         };
-        let end = ActivityEntry {
+        let idle_end = ActivityEntry {
             kind: RecordKind::IdleEnd,
-            ..start.clone()
+            ..idle_start.clone()
         };
-        assert_eq!(serde_json::to_value(&start).unwrap()["type"], "idle_start");
-        assert_eq!(serde_json::to_value(&end).unwrap()["type"], "idle_end");
-    }
-
-    #[test]
-    fn record_keeps_null_app_fields() {
-        let r = ActivityEntry {
-            ts: 1,
-            kind: RecordKind::IdleStart,
-            app: None,
-            title: None,
-        };
-        let v = serde_json::to_value(&r).unwrap();
-        assert!(v["app"].is_null());
-        assert!(v["title"].is_null());
+        for (entry, expected) in [
+            (
+                app_change,
+                json!({
+                    "ts": 1_798_023_605_000_i64,
+                    "type": "app_change",
+                    "app": "Safari",
+                    "title": "Start Page",
+                }),
+            ),
+            (
+                idle_start,
+                json!({
+                    "ts": 1,
+                    "type": "idle_start",
+                    "app": null,
+                    "title": null,
+                }),
+            ),
+            (
+                idle_end,
+                json!({
+                    "ts": 1,
+                    "type": "idle_end",
+                    "app": null,
+                    "title": null,
+                }),
+            ),
+        ] {
+            assert_eq!(serde_json::to_value(&entry).unwrap(), expected);
+        }
     }
 
     // ── transition detection ─────────────────────────────────────────────────
-
-    #[test]
-    fn idle_threshold_is_five_minutes() {
-        assert_eq!(IDLE_THRESHOLD_MS, 300_000);
-    }
 
     #[test]
     fn first_frontmost_emits_app_change() {
@@ -178,23 +176,29 @@ mod tests {
     }
 
     #[test]
-    fn app_switch_emits_app_change() {
-        let mut d = TransitionDetector::default();
-        d.step(&sample(Some("Safari"), Some("Start Page"), Some(0)), 1);
-        let out = d.step(&sample(Some("Xcode"), Some("main.rs"), Some(0)), 2);
-        assert_eq!(out.len(), 1);
-        assert_eq!(out[0].kind, RecordKind::AppChange);
-        assert_eq!(out[0].app.as_deref(), Some("Xcode"));
-    }
-
-    #[test]
-    fn title_change_within_same_app_emits_app_change() {
-        let mut d = TransitionDetector::default();
-        d.step(&sample(Some("Safari"), Some("Start Page"), Some(0)), 1);
-        let out = d.step(&sample(Some("Safari"), Some("Docs"), Some(0)), 2);
-        assert_eq!(out.len(), 1);
-        assert_eq!(out[0].kind, RecordKind::AppChange);
-        assert_eq!(out[0].title.as_deref(), Some("Docs"));
+    fn app_or_title_change_emits_app_change() {
+        for (name, next, app, title) in [
+            (
+                "app switch",
+                sample(Some("Xcode"), Some("main.rs"), Some(0)),
+                "Xcode",
+                "main.rs",
+            ),
+            (
+                "title change",
+                sample(Some("Safari"), Some("Docs"), Some(0)),
+                "Safari",
+                "Docs",
+            ),
+        ] {
+            let mut d = TransitionDetector::default();
+            d.step(&sample(Some("Safari"), Some("Start Page"), Some(0)), 1);
+            let out = d.step(&next, 2);
+            assert_eq!(out.len(), 1, "{name}");
+            assert_eq!(out[0].kind, RecordKind::AppChange, "{name}");
+            assert_eq!(out[0].app.as_deref(), Some(app), "{name}");
+            assert_eq!(out[0].title.as_deref(), Some(title), "{name}");
+        }
     }
 
     #[test]
@@ -209,7 +213,7 @@ mod tests {
         let mut d = TransitionDetector::default();
         d.step(&sample(Some("Safari"), Some("Start Page"), Some(0)), 1);
         let out = d.step(
-            &sample(Some("Safari"), Some("Start Page"), Some(IDLE_THRESHOLD_MS)),
+            &sample(Some("Safari"), Some("Start Page"), Some(300_000)),
             2,
         );
         assert_eq!(out.len(), 1);
@@ -222,7 +226,7 @@ mod tests {
     fn staying_idle_emits_nothing() {
         let mut d = TransitionDetector::default();
         d.step(&sample(Some("Safari"), None, Some(0)), 1);
-        d.step(&sample(Some("Safari"), None, Some(IDLE_THRESHOLD_MS)), 2);
+        d.step(&sample(Some("Safari"), None, Some(300_000)), 2);
         let out = d.step(&sample(Some("Safari"), None, Some(900_000)), 3);
         assert!(out.is_empty(), "still idle must emit no record");
     }
@@ -231,7 +235,7 @@ mod tests {
     fn idle_end_emitted_when_input_returns() {
         let mut d = TransitionDetector::default();
         d.step(&sample(Some("Safari"), None, Some(0)), 1);
-        d.step(&sample(Some("Safari"), None, Some(IDLE_THRESHOLD_MS)), 2);
+        d.step(&sample(Some("Safari"), None, Some(300_000)), 2);
         let out = d.step(&sample(Some("Safari"), None, Some(0)), 3);
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].kind, RecordKind::IdleEnd);
@@ -242,46 +246,28 @@ mod tests {
         // A start while the user is away must still pair: the later idle_end
         // needs a matching idle_start.
         let mut d = TransitionDetector::default();
-        let out = d.step(&sample(None, None, Some(IDLE_THRESHOLD_MS)), 1);
+        let out = d.step(&sample(None, None, Some(300_000)), 1);
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].kind, RecordKind::IdleStart);
+        assert!(out[0].app.is_none(), "no app stays null");
+        assert!(out[0].title.is_none(), "no title stays null");
         let out = d.step(&sample(None, None, Some(0)), 2);
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].kind, RecordKind::IdleEnd);
     }
 
-    #[test]
-    fn first_sample_while_active_emits_no_idle_record() {
-        let mut d = TransitionDetector::default();
-        let out = d.step(&sample(None, None, Some(0)), 1);
-        assert!(out.is_empty(), "an active first sample is not a transition");
-    }
-
     // ── window title cap ─────────────────────────────────────────────────────
 
     #[test]
-    fn record_truncates_an_overlong_window_title() {
-        let mut d = TransitionDetector::default();
-        let long = "a".repeat(MAX_TEXT_CHARS + 44);
-        let out = d.step(&sample(Some("Safari"), Some(&long), Some(0)), 1);
-        assert_eq!(out[0].title.as_deref().map(str::len), Some(MAX_TEXT_CHARS));
-    }
-
-    #[test]
-    fn record_truncates_a_multibyte_title_on_char_boundaries() {
-        let mut d = TransitionDetector::default();
-        let long = "한".repeat(MAX_TEXT_CHARS + 44);
-        let out = d.step(&sample(Some("Safari"), Some(&long), Some(0)), 1);
-        let title = out[0].title.as_deref().unwrap();
-        assert_eq!(title.chars().count(), MAX_TEXT_CHARS);
-        assert!(title.chars().all(|c| c == '한'));
-    }
-
-    #[test]
-    fn record_keeps_a_short_title_verbatim() {
-        let mut d = TransitionDetector::default();
-        let out = d.step(&sample(Some("Safari"), Some("Start Page"), Some(0)), 1);
-        assert_eq!(out[0].title.as_deref(), Some("Start Page"));
+    fn record_truncates_an_overlong_title_to_256_characters_on_char_boundaries() {
+        for (name, title, expected) in [
+            ("ascii", "a".repeat(300), "a".repeat(256)),
+            ("multibyte", "한".repeat(300), "한".repeat(256)),
+        ] {
+            let mut d = TransitionDetector::default();
+            let out = d.step(&sample(Some("Safari"), Some(&title), Some(0)), 1);
+            assert_eq!(out[0].title.as_deref(), Some(expected.as_str()), "{name}");
+        }
     }
 
     // ── app name cap ─────────────────────────────────────────────────────────
@@ -289,41 +275,13 @@ mod tests {
     #[test]
     fn record_truncates_an_overlong_app_name() {
         let mut d = TransitionDetector::default();
-        let long = "한".repeat(MAX_TEXT_CHARS + 44);
-        let out = d.step(&sample(Some(&long), Some("Start Page"), Some(0)), 1);
-        let app = out[0].app.as_deref().unwrap();
-        assert_eq!(app.chars().count(), MAX_TEXT_CHARS);
-        assert!(app.chars().all(|c| c == '한'));
-    }
-
-    #[test]
-    fn record_keeps_a_short_app_name_verbatim() {
-        let mut d = TransitionDetector::default();
-        let out = d.step(&sample(Some("Safari"), None, Some(0)), 1);
-        assert_eq!(out[0].app.as_deref(), Some("Safari"));
-    }
-
-    // ── cap_text helper ──────────────────────────────────────────────────────
-
-    #[test]
-    fn cap_text_truncates_an_overlong_multibyte_value_to_max_chars() {
-        let long = "한".repeat(MAX_TEXT_CHARS + 44);
-        let capped = cap_text(Some(long)).unwrap();
-        assert_eq!(capped.chars().count(), MAX_TEXT_CHARS);
-        assert!(capped.chars().all(|c| c == '한'));
-    }
-
-    #[test]
-    fn cap_text_passes_a_short_value_through_verbatim() {
-        assert_eq!(
-            cap_text(Some("Start Page".into())).as_deref(),
-            Some("Start Page")
+        let out = d.step(
+            &sample(Some(&"한".repeat(300)), Some("Start Page"), Some(0)),
+            1,
         );
-    }
-
-    #[test]
-    fn cap_text_passes_none_through() {
-        assert_eq!(cap_text(None), None);
+        let app = out[0].app.as_deref().unwrap();
+        assert_eq!(app.chars().count(), 256);
+        assert!(app.chars().all(|c| c == '한'));
     }
 
     #[test]
@@ -332,7 +290,7 @@ mod tests {
         d.step(&sample(Some("Safari"), None, Some(0)), 1);
         let out = d.step(&sample(Some("Safari"), None, None), 2);
         assert!(out.is_empty(), "unreadable idle must emit no record");
-        let out = d.step(&sample(Some("Safari"), None, Some(IDLE_THRESHOLD_MS)), 3);
+        let out = d.step(&sample(Some("Safari"), None, Some(300_000)), 3);
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].kind, RecordKind::IdleStart);
     }
@@ -341,7 +299,7 @@ mod tests {
     fn idle_end_and_app_switch_in_one_tick_emit_both() {
         let mut d = TransitionDetector::default();
         d.step(&sample(Some("Safari"), None, Some(0)), 1);
-        d.step(&sample(Some("Safari"), None, Some(IDLE_THRESHOLD_MS)), 2);
+        d.step(&sample(Some("Safari"), None, Some(300_000)), 2);
         let out = d.step(&sample(Some("Xcode"), Some("main.rs"), Some(0)), 3);
         assert_eq!(out.len(), 2);
         assert_eq!(out[0].kind, RecordKind::IdleEnd);

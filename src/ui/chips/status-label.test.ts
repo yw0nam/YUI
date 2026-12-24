@@ -1786,12 +1786,24 @@ describe("the notebook of the noticing feature", () => {
     expect(p.root().classList.contains("is-visible")).toBe(false);
   });
 
-  it("draws the paused notebook", () => {
-    const p = noticing({ ...ON, look: "paused", text: "Paused", coversScreen: false });
-    expect([p.icon(), p.btn("noticing")?.getAttribute("aria-label")]).toEqual([
-      "note-paused",
-      "Paused",
-    ]);
+  it.each([
+    [
+      "the paused notebook",
+      { ...ON, look: "paused", text: "Paused", coversScreen: false },
+      ["note-paused", "Paused", false],
+    ],
+    [
+      "the plain edge of a trouble that only waits",
+      { ...REFUSED, danger: false, text: "Today's free quota is used up" },
+      ["note-fail", "Needs attention", false],
+    ],
+  ] as const)("draws %s", (_name, tell, expected) => {
+    const p = noticing(tell);
+    expect([
+      p.icon(),
+      p.btn("noticing")?.getAttribute("aria-label"),
+      p.root().classList.contains("has-failure"),
+    ]).toEqual(expected);
   });
 
   it("opens a new trouble with its fix, on the failure edge, then folds to the icon", () => {
@@ -1820,11 +1832,6 @@ describe("the notebook of the noticing feature", () => {
     expect(onClick).toHaveBeenCalledOnce();
     vi.advanceTimersByTime(5000);
     expect([p.detail(), p.icon()]).toEqual([null, "note-fail"]);
-  });
-
-  it("keeps the plain edge for a trouble that only waits", () => {
-    const p = noticing({ ...REFUSED, danger: false, text: "Today's free quota is used up" });
-    expect([p.icon(), p.root().classList.contains("has-failure")]).toEqual(["note-fail", false]);
   });
 
   it("opens its menu on a press, and shows no words while the menu is open", () => {

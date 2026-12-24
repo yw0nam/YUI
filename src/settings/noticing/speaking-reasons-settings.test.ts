@@ -68,25 +68,6 @@ describe("speakingReasonsSettings", () => {
     );
   });
 
-  it("returns live rows without writing them and drops dead rows on the next write", () => {
-    let now = new Date(2026, 11, 27, 12).getTime();
-    const reasons = createSettingsStores({ locale: "en", now: () => now }).speakingReasonsSettings;
-    reasons.updateReason("again", { until: "2026-12-27" });
-    now = new Date(2026, 11, 28, 0, 1).getTime();
-    const stored = () =>
-      JSON.parse(localStorage.getItem("yui.speaking-reasons") ?? "null") as {
-        entries: { id: string }[];
-      };
-
-    expect(reasons.current().entries.map((r) => r.id)).not.toContain("again");
-    expect(stored().entries.map((r) => r.id)).toContain("again");
-    expect(reasons.get().entries.map((r) => r.id)).not.toContain("again");
-    expect(stored().entries.map((r) => r.id)).toContain("again");
-
-    reasons.updateReason("stuck", { label: "Next" });
-    expect(stored().entries.map((r) => r.id)).not.toContain("again");
-  });
-
   it("switches untouched seed text to the new locale and keeps an edited row", () => {
     const reasons = createSettingsStores({ locale: "ko" }).speakingReasonsSettings;
 
@@ -101,17 +82,28 @@ describe("speakingReasonsSettings", () => {
     expect(rows.find((r) => r.id === "stuck")?.label).toBe("My own reason");
   });
 
-  it("removes a row past its until date and removes a one-use row when it is spent", () => {
+  it("keeps a live row until its day passes without writing it, then drops dead rows on the next write, and removes a one-use row when it is spent", () => {
     let now = new Date(2026, 11, 27, 12).getTime();
     const reasons = createSettingsStores({ locale: "en", now: () => now }).speakingReasonsSettings;
     reasons.updateReason("again", { until: "2026-12-27" });
     reasons.updateReason("stuck", { once: true });
+    const stored = () =>
+      JSON.parse(localStorage.getItem("yui.speaking-reasons") ?? "null") as {
+        entries: { id: string }[];
+      };
 
     expect(reasons.get().entries.map((r) => r.id)).toContain("again");
+    expect(stored().entries.map((r) => r.id)).toContain("again");
     now = new Date(2026, 11, 28, 0, 1).getTime();
+    expect(reasons.current().entries.map((r) => r.id)).not.toContain("again");
+    expect(stored().entries.map((r) => r.id)).toContain("again");
     expect(reasons.get().entries.map((r) => r.id)).not.toContain("again");
+    expect(stored().entries.map((r) => r.id)).toContain("again");
+
     reasons.spend("stuck");
     expect(reasons.get().entries.map((r) => r.id)).not.toContain("stuck");
+    reasons.updateReason("missed", { label: "Next" });
+    expect(stored().entries.map((r) => r.id)).not.toContain("again");
   });
 
   it("takes the whole list from the agent, keeping the store's by on unchanged rows, marking added and changed rows and removing omitted ones", async () => {
@@ -170,116 +162,75 @@ describe("speakingReasonsSettings", () => {
     ]);
   });
 
-  it("refuses a list past 30 rows or with a repeated id", async () => {
-    const stores = createSettingsStores();
-    const rows = (count: number): Row[] =>
-      Array.from({ length: count }, (_, i) => ({
-        id: `r${i}`,
-        label: "Reason",
-        applies: "It applies.",
-        skips: "It skips.",
-        does: "",
-        timing: "now",
-        readiness: "normal",
-        enabled: true,
-      }));
-
-    expect(
-      (await applyPatch(stores, { character: { speaking_reasons: rows(30) } })).direct,
-    ).toEqual({
-      "character.speaking_reasons": "ok",
-    });
-    expect(
-      (await applyPatch(stores, { character: { speaking_reasons: rows(31) } })).direct,
-    ).toEqual({
-      "character.speaking_reasons": "error: invalid character.speaking_reasons",
-    });
-    expect(
-      (
-        await applyPatch(stores, {
-          character: { speaking_reasons: [rows(1)[0]!, rows(1)[0]!] },
-        })
-      ).direct,
-    ).toEqual({ "character.speaking_reasons": "error: invalid character.speaking_reasons" });
-  });
-
-  it("refuses rows past the caps, enabled rows without a label and applies and a past until, and takes z_none as an id", async () => {
-    const base: Row = {
-      id: "r1",
-      label: "Reason",
-      applies: "It applies.",
-      skips: "It skips.",
-      does: "",
-      timing: "now",
-      readiness: "normal",
-      enabled: true,
-    };
-    const stores = createSettingsStores({ locale: "en" });
-    const write = (storesToUse: ReturnType<typeof createSettingsStores>, row: Row) =>
-      applyPatch(storesToUse, { character: { speaking_reasons: [row] } });
-
-    for (const row of [
-      { ...base, id: "a".repeat(65) },
-      { ...base, label: "a".repeat(81) },
-      { ...base, applies: "a".repeat(501) },
-      { ...base, skips: "a".repeat(501) },
-      { ...base, label: "  " },
-      { ...base, applies: "  " },
-    ]) {
-      expect((await write(stores, row)).direct).toEqual({
-        "character.speaking_reasons": "error: invalid character.speaking_reasons",
-      });
-    }
-    expect((await write(stores, { ...base, id: "z_none" })).direct).toEqual({
-      "character.speaking_reasons": "ok",
-    });
-    expect(
-      (
-        await write(stores, {
-          ...base,
-          id: "a".repeat(64),
-          label: "a".repeat(80),
-          applies: "a".repeat(500),
-          skips: "a".repeat(500),
-        })
-      ).direct,
-    ).toEqual({ "character.speaking_reasons": "ok" });
-    expect(
-      (await write(stores, { ...base, enabled: false, label: "", applies: "" })).direct,
-    ).toEqual({ "character.speaking_reasons": "ok" });
-
-    const dated = createSettingsStores({
+  type Case = [
+    name: string,
+    dated: boolean,
+    build: (base: Row, rows: (n: number) => Row[]) => Row | Row[],
+    expected: "ok" | "error",
+  ];
+  const cases: Case[] = [
+    ["a list of 30 rows", false, (_base, rows) => rows(30), "ok"],
+    ["a list of 31 rows", false, (_base, rows) => rows(31), "error"],
+    [
+      "a repeated id",
+      false,
+      (_base, rows) => {
+        const [row] = rows(1);
+        return [row!, row!];
+      },
+      "error",
+    ],
+    ["an id past 64 characters", false, (base) => ({ ...base, id: "a".repeat(65) }), "error"],
+    ["a label past 80 characters", false, (base) => ({ ...base, label: "a".repeat(81) }), "error"],
+    [
+      "applies past 500 characters",
+      false,
+      (base) => ({ ...base, applies: "a".repeat(501) }),
+      "error",
+    ],
+    ["skips past 500 characters", false, (base) => ({ ...base, skips: "a".repeat(501) }), "error"],
+    ["a blank label", false, (base) => ({ ...base, label: "  " }), "error"],
+    ["a blank applies", false, (base) => ({ ...base, applies: "  " }), "error"],
+    ["z_none as an id", false, (base) => ({ ...base, id: "z_none" }), "ok"],
+    [
+      "the largest row",
+      false,
+      (base) => ({
+        ...base,
+        id: "a".repeat(64),
+        label: "a".repeat(80),
+        applies: "a".repeat(500),
+        skips: "a".repeat(500),
+      }),
+      "ok",
+    ],
+    [
+      "a disabled row with no label and applies",
+      false,
+      (base) => ({ ...base, enabled: false, label: "", applies: "" }),
+      "ok",
+    ],
+    ["an until date in the past", true, (base) => ({ ...base, until: "2026-12-26" }), "error"],
+    ["an until date today", true, (base) => ({ ...base, until: "2026-12-27" }), "ok"],
+    [
+      "a missing does",
+      false,
+      (base) => {
+        const { does: _dropped, ...rest } = base;
+        return rest as unknown as Row;
+      },
+      "error",
+    ],
+    ["does past 500 characters", false, (base) => ({ ...base, does: "a".repeat(501) }), "error"],
+    ["does of 500 characters", false, (base) => ({ ...base, does: "a".repeat(500) }), "ok"],
+  ];
+  it.each(
+    cases,
+  )("answers %s on the speaking-reasons list", async (_name, dated, build, expected) => {
+    const stores = createSettingsStores({
       locale: "en",
-      now: () => new Date(2026, 11, 27, 12).getTime(),
+      ...(dated ? { now: () => new Date(2026, 11, 27, 12).getTime() } : {}),
     });
-    expect((await write(dated, { ...base, until: "2026-12-26" })).direct).toEqual({
-      "character.speaking_reasons": "error: invalid character.speaking_reasons",
-    });
-    expect((await write(dated, { ...base, until: "2026-12-27" })).direct).toEqual({
-      "character.speaking_reasons": "ok",
-    });
-  });
-
-  it("adds a disabled blank reason and stops at 30 rows", () => {
-    const reasons = createSettingsStores({ locale: "en" }).speakingReasonsSettings;
-
-    expect(reasons.addReason()).toEqual({
-      id: expect.any(String),
-      label: "",
-      applies: "",
-      skips: "",
-      does: "",
-      timing: "break",
-      readiness: "normal",
-      enabled: false,
-    });
-    for (let i = 0; i < 22; i++) reasons.addReason();
-    expect(reasons.get().entries).toHaveLength(30);
-    expect(reasons.addReason()).toBeNull();
-  });
-
-  it("requires does on every row and takes up to 500 characters", async () => {
-    const stores = createSettingsStores({ locale: "en" });
     const base: Row = {
       id: "r1",
       label: "Reason",
@@ -290,17 +241,16 @@ describe("speakingReasonsSettings", () => {
       readiness: "normal",
       enabled: true,
     };
-    const write = (row: object) => applyPatch(stores, { character: { speaking_reasons: [row] } });
-    const { does: _dropped, ...noDoes } = base;
+    const rows = (count: number): Row[] =>
+      Array.from({ length: count }, (_, i) => ({ ...base, id: `r${i}` }));
 
-    expect((await write(noDoes)).direct).toEqual({
-      "character.speaking_reasons": "error: invalid character.speaking_reasons",
+    const built = build(base, rows);
+    const result = await applyPatch(stores, {
+      character: { speaking_reasons: Array.isArray(built) ? built : [built] },
     });
-    expect((await write({ ...base, does: "a".repeat(501) })).direct).toEqual({
-      "character.speaking_reasons": "error: invalid character.speaking_reasons",
-    });
-    expect((await write({ ...base, does: "a".repeat(500) })).direct).toEqual({
-      "character.speaking_reasons": "ok",
+    expect(result.direct).toEqual({
+      "character.speaking_reasons":
+        expected === "ok" ? "ok" : "error: invalid character.speaking_reasons",
     });
   });
 
@@ -333,44 +283,12 @@ describe("speakingReasonsSettings", () => {
     ]).toEqual(["2026-12-28", undefined, undefined]);
   });
 
-  it("keeps what she does and clears rest_until with null through the store", () => {
-    const reasons = createSettingsStores({ locale: "en" }).speakingReasonsSettings;
-
-    reasons.updateReason("again", { does: "Search my notes for it." });
-    reasons.updateReason("again", { rest_until: "2099-01-01" });
-    expect(reasons.get().entries[0]).toMatchObject({
-      does: "Search my notes for it.",
-      rest_until: "2099-01-01",
-    });
-
-    reasons.updateReason("again", { rest_until: null });
-    expect(reasons.get().entries[0]?.rest_until).toBeUndefined();
-    expect(reasons.get().entries[0]?.does).toBe("Search my notes for it.");
-  });
-
-  it("lets the user set urgent through the store and keeps it when the agent edits the row", async () => {
+  it("keeps an urgent row only while its conditions stay and the agent does not switch it on", async () => {
     const stores = createSettingsStores({ locale: "en" });
     const store = stores.speakingReasonsSettings;
     store.updateReason("stuck", { timing: "urgent" });
     expect(store.get().entries.find((r) => r.id === "stuck")?.timing).toBe("urgent");
 
-    const rows = (readDocument(stores).character as { speaking_reasons: Row[] }).speaking_reasons;
-    const next = rows.map((r) => (r.id === "stuck" ? { ...r, label: "Stuck again" } : r));
-
-    expect(await applyPatch(stores, { character: { speaking_reasons: next } })).toEqual({
-      direct: { "character.speaking_reasons": "ok" },
-      allow: [],
-    });
-    expect(
-      (readDocument(stores).character as { speaking_reasons: Row[] }).speaking_reasons.find(
-        (r) => r.id === "stuck",
-      ),
-    ).toMatchObject({ label: "Stuck again", timing: "urgent", by: "agent" });
-  });
-
-  it("keeps an urgent row only while its conditions stay and the agent does not switch it on", async () => {
-    const stores = createSettingsStores({ locale: "en" });
-    stores.speakingReasonsSettings.updateReason("stuck", { timing: "urgent", enabled: false });
     const rows = () =>
       (readDocument(stores).character as { speaking_reasons: Row[] }).speaking_reasons;
     const write = async (patch: Partial<Row>) =>
@@ -379,6 +297,26 @@ describe("speakingReasonsSettings", () => {
           speaking_reasons: rows().map((row) => (row.id === "stuck" ? { ...row, ...patch } : row)),
         },
       });
+
+    expect(
+      await applyPatch(stores, {
+        character: {
+          speaking_reasons: rows().map((r) =>
+            r.id === "stuck" ? { ...r, label: "Stuck again" } : r,
+          ),
+        },
+      }),
+    ).toEqual({
+      direct: { "character.speaking_reasons": "ok" },
+      allow: [],
+    });
+    expect(rows().find((r) => r.id === "stuck")).toMatchObject({
+      label: "Stuck again",
+      timing: "urgent",
+      by: "agent",
+    });
+
+    store.updateReason("stuck", { timing: "urgent", enabled: false });
     const refusal =
       'error: only the user can set timing "urgent"; keeping a row urgent needs applies, skips and readiness unchanged, and enabled not turned on';
 

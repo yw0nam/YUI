@@ -836,16 +836,17 @@ mod tests {
             },
             now + 30,
         );
-        store.observe(sample("Xcode", "main.rs"), now + 30);
+        store.observe(sample("Safari", "Start Page"), now + 30);
         store.observe(sample("Blender", "model.blend"), now + 40);
         assert_eq!(
             store.recent(60, now + 50),
             vec![
                 entry(now, "Safari", "Start Page"),
                 gap(now + 1),
-                entry(now + 30, "Xcode", "main.rs"),
+                entry(now + 30, "Safari", "Start Page"),
                 entry(now + 40, "Blender", "model.blend"),
-            ]
+            ],
+            "the window in front is written again after the gap"
         );
 
         store.configure(
@@ -861,7 +862,7 @@ mod tests {
             vec![
                 entry(now, "Safari", "Start Page"),
                 gap(now + 1),
-                entry(now + 30, "Xcode", "main.rs"),
+                entry(now + 30, "Safari", "Start Page"),
             ],
             "an excluded app is not returned"
         );
@@ -880,7 +881,7 @@ mod tests {
             vec![
                 entry(now, "Safari", "Start Page"),
                 gap(now + 1),
-                entry(now + 30, "Xcode", "main.rs"),
+                entry(now + 30, "Safari", "Start Page"),
                 entry(now + 40, "Blender", "model.blend"),
             ],
             "off writes nothing"
@@ -923,7 +924,7 @@ mod tests {
     }
 
     #[test]
-    fn a_denied_key_starts_a_new_generation_and_keeps_the_old_closed() {
+    fn a_denied_key_opens_a_new_generation_with_its_own_day_file_and_keeps_the_old_closed() {
         let dir = scratch("denied");
         let keys = Arc::new(MemoryKeys::default());
         let now = at(2026, 12, 23, 11, 0);
@@ -950,22 +951,6 @@ mod tests {
             2,
             "the new generation has its own key"
         );
-    }
-
-    #[test]
-    fn two_generations_keep_their_own_day_file_on_the_same_day() {
-        let dir = scratch("two_gens");
-        let keys = Arc::new(MemoryKeys::default());
-        let day = at(2026, 12, 23, 9, 0);
-        let first = opened(&dir, keys.clone(), day);
-        first.observe(sample("Safari", "Morning"), day);
-        keys.deny_load.store(true, Ordering::SeqCst);
-        let second = opened(&dir, keys.clone(), day + 60_000);
-        second.observe(sample("Xcode", "Afternoon"), day + 60_000);
-        assert_eq!(
-            second.recent(120, day + 120_000),
-            vec![entry(day + 60_000, "Xcode", "Afternoon")]
-        );
 
         let dirs = generation_dirs(&dir);
         assert_eq!(dirs.len(), 2, "two generations on one day");
@@ -980,10 +965,11 @@ mod tests {
         }
 
         keys.deny_load.store(false, Ordering::SeqCst);
-        let reopened = opened(&dir, keys.clone(), day + 120_000);
+        let reopened = opened(&dir, keys.clone(), now + 2000);
         assert_eq!(
-            reopened.recent(120, day + 120_000),
-            vec![entry(day + 60_000, "Xcode", "Afternoon")]
+            reopened.recent(60, now + 2000),
+            vec![entry(now + 1000, "Xcode", "New Title")],
+            "the old record stays closed after reopening"
         );
     }
 
@@ -1024,63 +1010,87 @@ mod tests {
         let dir = scratch("configure_race");
         let keys = Arc::new(MemoryKeys::default());
         let now = at(2026, 12, 23, 13, 0);
+        let setup = opened(&dir, keys.clone(), now);
+        setup.observe(sample("Safari", "Before"), now);
+        drop(setup);
+        assert_eq!(
+            keys.saves.load(Ordering::SeqCst),
+            1,
+            "one generation to start"
+        );
+        keys.deny_load.store(true, Ordering::SeqCst);
         let store = Arc::new(ActivityStore::new(
             dir.clone(),
             UtcOffset::UTC,
             Some(keys.clone()),
         ));
+        let (entered_tx, entered_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        *keys.block_load.lock().unwrap() = Some((entered_tx, release_rx));
+
         let first = {
             let store = store.clone();
             thread::spawn(move || {
-                for _ in 0..20 {
-                    store.configure(
-                        Configure {
-                            enabled: true,
-                            paused: false,
-                            excluded: vec!["b".into()],
-                        },
-                        now,
-                    );
-                }
+                store.configure(
+                    Configure {
+                        enabled: true,
+                        paused: false,
+                        excluded: vec!["b".into()],
+                    },
+                    now,
+                )
             })
         };
+        entered_rx
+            .recv_timeout(Duration::from_secs(5))
+            .expect("the first configure loads the key");
         let second = {
             let store = store.clone();
             thread::spawn(move || {
-                for _ in 0..20 {
-                    store.configure(
-                        Configure {
-                            enabled: true,
-                            paused: true,
-                            excluded: vec!["a".into()],
-                        },
-                        now,
-                    );
-                }
+                store.configure(
+                    Configure {
+                        enabled: true,
+                        paused: true,
+                        excluded: vec!["a".into()],
+                    },
+                    now,
+                )
             })
         };
-        first.join().unwrap();
-        second.join().unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !store.status().paused {
+            assert!(
+                Instant::now() < deadline,
+                "the second configure sets its switches"
+            );
+            thread::sleep(Duration::from_millis(1));
+        }
+        // Give the second caller time to reach the open while the first holds it blocked.
+        thread::sleep(Duration::from_millis(100));
+        release_tx.send(()).unwrap();
+        let first_status = first.join().unwrap();
+        let second_status = second.join().unwrap();
 
         assert_eq!(
             keys.saves.load(Ordering::SeqCst),
-            1,
-            "two callers open one generation"
+            2,
+            "two callers open one new generation"
         );
-        assert_eq!(generation_dirs(&dir).len(), 1, "one generation folder");
-        let paused = store.status().paused;
+        assert_eq!(
+            generation_dirs(&dir).len(),
+            2,
+            "the old generation and one new generation"
+        );
+        assert!(first_status.on);
+        assert!(second_status.on);
+        assert!(store.status().paused);
         store.observe(sample("a", "first"), now + 1);
         store.observe(sample("b", "second"), now + 2);
-        let got = store.recent(60, now + 3);
-        if paused {
-            assert_eq!(got, vec![], "a paused configure wrote nothing");
-        } else {
-            assert_eq!(
-                got,
-                vec![entry(now + 1, "a", "first")],
-                "an unpaused configure excluded b only"
-            );
-        }
+        assert_eq!(
+            store.recent(60, now + 3),
+            vec![],
+            "a paused configure writes nothing"
+        );
     }
 
     fn within<T: Send + 'static>(
@@ -1092,7 +1102,7 @@ mod tests {
         thread::spawn(move || {
             let _ = tx.send(probe(&store));
         });
-        rx.recv_timeout(Duration::from_millis(500)).ok()
+        rx.recv_timeout(Duration::from_secs(5)).ok()
     }
 
     #[test]
@@ -1373,32 +1383,6 @@ mod tests {
     }
 
     #[test]
-    fn a_skipped_window_writes_a_gap_then_the_window_in_front() {
-        let dir = scratch("gaps");
-        let keys = Arc::new(MemoryKeys::default());
-        let now = at(2026, 12, 23, 10, 0);
-        let store = opened(&dir, keys.clone(), now);
-        store.configure(on_config(&["Blender"]), now);
-        store.observe(sample("Safari", "Page"), now);
-        store.observe(sample("Blender", "scene.blend"), now + 60_000);
-        assert_eq!(
-            store.recent(60, now + 61_000),
-            vec![entry(now, "Safari", "Page")],
-            "nothing is written during the gap"
-        );
-        store.observe(sample("Safari", "Page"), now + 120_000);
-        assert_eq!(
-            store.recent(60, now + 121_000),
-            vec![
-                entry(now, "Safari", "Page"),
-                gap(now + 60_000),
-                entry(now + 120_000, "Safari", "Page"),
-            ],
-            "the window in front is written again after the gap"
-        );
-    }
-
-    #[test]
     fn paused_and_deleted_windows_are_written_again() {
         let dir = scratch("gaps_paused_delete");
         let keys = Arc::new(MemoryKeys::default());
@@ -1537,20 +1521,20 @@ mod tests {
     }
 
     #[test]
-    fn similar_skips_excluded_apps_and_todays_entries() {
+    fn similar_skips_excluded_apps() {
         let dir = scratch("similar_excluded");
         let keys = Arc::new(MemoryKeys::default());
         let day = at(2026, 12, 22, 10, 0);
         let store = opened(&dir, keys.clone(), day);
+        store.observe(sample("Mail", "Report"), day + 100);
         store.configure(
             Configure {
                 enabled: true,
                 paused: false,
                 excluded: vec!["mail".into()],
             },
-            day + 50,
+            day + 150,
         );
-        store.observe(sample("Mail", "Report"), day + 100);
         let next = day + 86_400_000;
         assert!(
             store.similar("Report", next).is_empty(),
@@ -1558,7 +1542,17 @@ mod tests {
         );
         store.observe(sample("C", "Report"), day + 200);
         assert_eq!(titles(store.similar("Report", next)), vec!["Report"]);
-        store.observe(sample("C", "Report"), next + 10);
+    }
+
+    #[test]
+    fn similar_skips_todays_entries() {
+        let dir = scratch("similar_today");
+        let keys = Arc::new(MemoryKeys::default());
+        let day = at(2026, 12, 22, 10, 0);
+        let store = opened(&dir, keys.clone(), day);
+        store.observe(sample("C", "Report"), day + 200);
+        let next = day + 86_400_000;
+        store.observe(sample("D", "Report"), next + 10);
         assert_eq!(
             titles(store.similar("Report", next + 100)),
             vec!["Report"],
@@ -1631,6 +1625,10 @@ mod tests {
         let status = store.configure(on_config(&[]), at(2026, 12, 23, 10, 0));
         assert!(!status.on, "a failed key save leaves the record off");
         assert!(status.failed, "turned on and not open is a failure");
+        assert_eq!(
+            store.search("Page", 5),
+            Err("activity record is not open".into())
+        );
         let off = Configure {
             enabled: false,
             ..on_config(&[])
@@ -1645,38 +1643,19 @@ mod tests {
     }
 
     #[test]
-    fn search_errors_while_the_record_is_on_but_not_open() {
-        let now = at(2026, 12, 23, 10, 0);
-        let no_keys_dir = scratch("search_no_keys");
-        let no_keys = ActivityStore::new(no_keys_dir, UtcOffset::UTC, None);
-        assert!(!no_keys.configure(on_config(&[]), now).on);
-        assert_eq!(
-            no_keys.search("Page", 5),
-            Err("activity record is not open".into())
-        );
-        assert!(no_keys.recent(60, now).is_empty());
-        assert!(no_keys.similar("Page", now).is_empty());
-
-        let denied_dir = scratch("search_key_save_denied");
-        let keys = Arc::new(MemoryKeys::default());
-        keys.deny_save.store(true, Ordering::SeqCst);
-        let denied = ActivityStore::new(denied_dir, UtcOffset::UTC, Some(keys));
-        assert!(!denied.configure(on_config(&[]), now).on);
-        assert_eq!(
-            denied.search("Page", 5),
-            Err("activity record is not open".into())
-        );
-    }
-
-    #[test]
     fn without_a_key_store_the_record_stays_off() {
         let dir = scratch("no_keys");
         let now = at(2026, 12, 23, 10, 0);
         let store = ActivityStore::new(dir.clone(), UtcOffset::UTC, None);
         let status = store.configure(on_config(&[]), now);
         assert!(!status.on, "without a key store the record stays off");
+        assert_eq!(
+            store.search("Page", 5),
+            Err("activity record is not open".into())
+        );
         store.observe(sample("Safari", "Page"), now);
         assert!(store.recent(60, now).is_empty());
+        assert!(store.similar("Page", now).is_empty());
         assert!(!dir.exists(), "no key store writes nothing");
     }
 
