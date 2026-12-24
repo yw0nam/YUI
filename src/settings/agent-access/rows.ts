@@ -86,8 +86,8 @@ export interface SettingRow {
   read(stores: SettingsStores): unknown;
   /** Applies the value; a row that loads first rejects and leaves the store unchanged. */
   write(stores: SettingsStores, value: unknown): void | Promise<void>;
-  /** The row's own acceptance check; table rows probe the store, io rows check their list. */
-  valid(stores: SettingsStores, value: unknown): boolean;
+  /** The row's own acceptance check; a string is the refusal sentence the agent reads. */
+  valid(stores: SettingsStores, value: unknown): boolean | string;
   factory(storage: PersistedStorage<any>): StoreGetter;
   /** Label key of each enum value, as the settings window names it. */
   valueLabels?: Readonly<Record<string, string>>;
@@ -238,8 +238,9 @@ export const ROWS: readonly SettingRow[] = [
     scope: "char",
     access: "direct",
     labelKey: "speaking_reasons.label",
-    type: '{ id: string; label: string; applies: string; skips: string; timing: "now" | "break"; readiness: "low" | "normal" | "high"; enabled: boolean; by?: "agent"; until?: string; once?: true }[]',
-    valid: (stores, value) => stores.speakingReasonsSettings.acceptsReasons(value),
+    note: "does is what she does about it with her own tools before she speaks; rest_until is set for a reason the user turned down; urgent is the user's to set",
+    type: '{ id: string; label: string; applies: string; skips: string; does: string; timing: "urgent" | "now" | "break"; readiness: "low" | "normal" | "high"; enabled: boolean; by?: "agent"; until?: string; rest_until?: string; once?: true }[]',
+    valid: (stores, value) => stores.speakingReasonsSettings.checkReasons(value),
     write: (stores, value) =>
       stores.speakingReasonsSettings.replaceReasons(value as SpeakingReason[]),
     factory: (storage) => createSpeakingReasonsSettings({ storage }),

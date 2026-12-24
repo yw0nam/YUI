@@ -1,6 +1,6 @@
 /** A reason's last day in the words of the page: today, a weekday within the week, else its date. */
 
-import { getLocale, t } from "../../../../../ui/i18n";
+import { getLocale, t } from "./i18n";
 
 const DAY_MS = 86_400_000;
 

@@ -173,8 +173,9 @@ describe("helpText", () => {
       },
       {
         path: "character.speaking_reasons",
-        type: '{ id: string; label: string; applies: string; skips: string; timing: "now" | "break"; readiness: "low" | "normal" | "high"; enabled: boolean; by?: "agent"; until?: string; once?: true }[]',
-        comment: "L(speaking_reasons.label) [char, direct]",
+        type: '{ id: string; label: string; applies: string; skips: string; does: string; timing: "urgent" | "now" | "break"; readiness: "low" | "normal" | "high"; enabled: boolean; by?: "agent"; until?: string; rest_until?: string; once?: true }[]',
+        comment:
+          "L(speaking_reasons.label) [char, direct]; does is what she does about it with her own tools before she speaks; rest_until is set for a reason the user turned down; urgent is the user's to set",
       },
       {
         path: "character.speaks_when_quiet",
@@ -458,7 +459,7 @@ describe("helpText", () => {
     );
   });
 
-  it("declares the yui API and nine rules in 13,673 bytes, under 13,678", () => {
+  it("declares the yui API and nine rules in 13,770 bytes, under 13,775", () => {
     expect(main).toContain("declare const yui:");
     expect(main).not.toContain("declare function help(): string;");
     expect(main).toContain("  waiting: {");
@@ -481,6 +482,6 @@ describe("helpText", () => {
       `9. Before calling a plugin tool, read each name in its skills with help("plugin:<name>"). To add a plugin, read help("plugin:add-plugin") first.`,
     );
     expect(main.match(/^\d\. /gm)).toHaveLength(9);
-    expect(new TextEncoder().encode(main).length).toBeLessThan(13678);
+    expect(new TextEncoder().encode(main).length).toBeLessThan(13775);
   });
 });

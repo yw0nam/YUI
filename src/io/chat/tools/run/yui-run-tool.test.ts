@@ -132,7 +132,7 @@ describe("createYuiRunTool", () => {
     const { run } = harness();
 
     const written = await run(
-      "return await yui.settings.write({ character: { speaks_when_quiet: true, speaking_reasons: [{ id: 'trip', label: 'A flight or hotel page is open', applies: 'A booking page is open.', skips: 'Already said.', timing: 'now', readiness: 'normal', enabled: true, until: '2099-01-01' }] } })",
+      "return await yui.settings.write({ character: { speaks_when_quiet: true, speaking_reasons: [{ id: 'trip', label: 'A flight or hotel page is open', applies: 'A booking page is open.', skips: 'Already said.', does: 'Check the booking page.', timing: 'now', readiness: 'normal', enabled: true, until: '2099-01-01' }] } })",
     );
 
     expect(written.result).toEqual({
@@ -152,6 +152,7 @@ describe("createYuiRunTool", () => {
         label: "A flight or hotel page is open",
         applies: "A booking page is open.",
         skips: "Already said.",
+        does: "Check the booking page.",
         timing: "now",
         readiness: "normal",
         enabled: true,

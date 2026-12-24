@@ -322,7 +322,9 @@ These are the device and per-character settings that noticing reads. Through `yu
 | `character.speaking_reasons` | five seed rows per language | One character's list of speaking reasons, at most 30, under **Why {name} speaks up** on **Talk first** |
 | `character.speaks_when_quiet` | `false` | While noticing takes over, a due idle cue asks the decision model when this is on, and does nothing when it is off. The switch is **Check in when it has been quiet** in **Quiet for a while** |
 
-Agent writes to `character.speaking_reasons` mark each new or changed row `by: "agent"`. Rows past their `until` date, and one-use rows once spoken, are removed.
+Each `character.speaking_reasons` row holds `{ id, label, applies, skips, does, timing, readiness, enabled, by?, until?, rest_until?, once? }`, with `timing` `urgent`, `now` or `break`. `applies`, `skips` and `does` hold up to 500 characters, and `until` and `rest_until` are local dates (`YYYY-MM-DD`).
+
+Agent writes to `character.speaking_reasons` mark each new or changed row `by: "agent"`. Rows past their `until` date, and one-use rows once spoken, are removed. A `rest_until` date of today or earlier is dropped when the list is read, and an agent write may leave a row `urgent` only if it was already `urgent` under the same id.
 
 The decision model's provider, address and key are not agent rows. They are set in Settings only.
 
