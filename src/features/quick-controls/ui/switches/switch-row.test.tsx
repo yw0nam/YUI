@@ -46,8 +46,8 @@ function build({
     <StoreSwitchRow
       className="yui-message-window-switch"
       labelKey="message_window.label"
-      subKey="message_window.sub"
-      ariaKey="message_window.aria"
+      subKey="message_window.label"
+      ariaKey="message_window.label"
       store={{
         get: () => ({ enabled: messageWindowSettings.get().mode === "popped" }),
         setEnabled: (on) => messageWindowSettings.setMode(on ? "popped" : "docked"),
@@ -80,7 +80,7 @@ describe("StoreSwitchRow — a lock", () => {
     unlock();
 
     expect(button.disabled).toBe(false);
-    expect(sub()).toBe("Speech and typing live in a window you can drag anywhere");
+    expect(sub()).toBe("Detach the bubble and input");
   });
 
   it("shows a locked row off and its stored on state again once unlocked", () => {

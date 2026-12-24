@@ -35,8 +35,6 @@ interface VoiceStepDeps {
   getFetch: () => Promise<typeof globalThis.fetch | undefined>;
   /** Voice was turned on; receives the default voice's name. */
   onTurnedOn: (name: string) => void;
-  /** A voice server is set: the step hides. */
-  hidden: boolean;
 }
 
 /** The step's two rows; hidden without the bundled default voices. */
@@ -89,10 +87,7 @@ export function VoiceStep(deps: VoiceStepDeps) {
   }
 
   return (
-    <div
-      className="yui-voice-step__form yui-voice-server"
-      hidden={deps.hidden || !deps.getDefaultVoices()}
-    >
+    <div className="yui-voice-step__form yui-voice-server" hidden={!deps.getDefaultVoices()}>
       <Row label={t("start.voice_make_label")}>
         <KeyLink url={FISH_KEY_URL} labelKey="start.voice_make_link" />
       </Row>

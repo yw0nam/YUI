@@ -96,7 +96,7 @@ Turning Relations off leaves any shift already waiting for the cross-window turn
 
 ## Relation events
 
-`io/chat/tools/relation.ts` (namespace `relation`), `io/bridge/inbox/relations-rpc.ts` (namespace `relations-rpc`), the Relations section under Character and the Build relations switch (namespace `quick-controls`, in the settings window), and `features/relation-shift/ambient/relation-shift.ts` (namespace `relation-shift`, in the pet window) log at `info`.
+`io/chat/tools/relation.ts` (namespace `relation`), `io/bridge/inbox/relations-rpc.ts` (namespace `relations-rpc`), the **How she feels** row on the Character tab and the Build relations switch (namespace `quick-controls`, in the settings window), and `features/relation-shift/ambient/relation-shift.ts` (namespace `relation-shift`, in the pet window) log at `info`.
 
 | Event | Fields | When |
 |---|---|---|
@@ -104,7 +104,7 @@ Turning Relations off leaves any shift already waiting for the cross-window turn
 | `relations_replaced` | `targets` | An ingress `PUT /relations` replaced the window's store; `targets` lists its keys. |
 | `relation_set` | `target`, `value`, `attitude` | The user released a Relations slider at a value other than the stored one. See the field notes below. |
 | `relations_toggle` | `enabled` | The user flipped the Build relations switch. |
-| `mood_toggle` | `enabled` | The user flipped the Mood switch. |
+| `mood_toggle` | `enabled` | The user flipped the Show mood switch. |
 | `relation_shift` | `from`, `to`, `cause`, `steps` | Her relation toward the user crossed into another attitude. See the field notes below. |
 
 Field notes for `relation_rated`:

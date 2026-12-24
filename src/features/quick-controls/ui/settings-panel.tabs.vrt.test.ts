@@ -48,6 +48,17 @@ function mount(scale: 1 | 1.4, locale: Locale) {
   return qc;
 }
 
+it("shows exactly one tab panel at rest", async () => {
+  await page.viewport(760, 680);
+  const qc = mount(1, "en");
+  await document.fonts.ready;
+
+  const shown = [...qc.el.querySelectorAll<HTMLElement>(".yui-tabpanel")]
+    .filter((panel) => getComputedStyle(panel).display !== "none")
+    .map((panel) => panel.id);
+  expect(shown).toEqual(["yui-panel-talk"]);
+});
+
 it.each([
   "en",
   "ko",

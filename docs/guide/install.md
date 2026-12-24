@@ -43,7 +43,7 @@ Done when `pnpm install` exits 0 and `resources/vrms/AvatarSample_A.vrm` exists.
 Ask first: does the user already run **OpenClaw** or **Hermes Agent**? That agent is the full backend — persistent memory, background work, Ask cards, backend commands and turns it starts on its own — so connect it over WebSocket. Still ask about TTS and STT below.
 
 - Leave chat unset here. After launch, the **Connection** tab is the setup path: pick that agent, choose **Copy prompt**, and give the prompt to the agent, which runs its own setup skill at the app's version ([OpenClaw](https://github.com/yw0nam/YUI/blob/main/integrations/openclaw/skills/yui-openclaw-setup/SKILL.md) or [Hermes Agent](https://github.com/yw0nam/YUI/blob/main/integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md)).
-- Tell the user to restart the gateway when asked, run the command the page shows in their own terminal, and paste the key into the **Connection** tab. Never run that command or ask for the key yourself.
+- Tell the user to restart the gateway when asked, run the command the tab shows in their own terminal, and paste the key into the **Connection** tab. Never run that command or ask for the key yourself.
 - To preconfigure the checkout instead, set `chat_api` to `websocket` and `chat_base_url` to the plugin's WebSocket base: `http://127.0.0.1:18647` for OpenClaw, `http://127.0.0.1:8646` for Hermes Agent.
 
 Ask once: "Do you want to connect a chat backend, TTS, or STT now, or set them later in the app (right-click the character → Settings: Connection for chat, Voice for TTS and STT)?" An agent connected above answers the chat part, so ask only about TTS and STT for that user. On "later", go to step 4.

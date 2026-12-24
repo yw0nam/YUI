@@ -91,12 +91,12 @@ import type { WebSocketClientPanelPort } from "./connection/websocket-client-por
 import { initialTabOf } from "./constants";
 import { createDelegationFeed } from "./delegations/delegation-feed";
 import { createPanelShell } from "./panel-shell";
-import type { CardIoPorts } from "./persona/card/card-io";
+import { type CardIoPorts, hasImportNotice } from "./persona/card/card-io";
 import { createEditedPreset } from "./preset/edited-preset";
 import type { NoticingDeps } from "./proactive/noticing/noticing-deps";
 import { DECISION_KEY_TARGET, NOTICING_TARGET } from "./proactive/noticing/noticing-focus";
 import { bindTransportLinks } from "./sections/websocket-reason/websocket-reason";
-import { SettingsPanel } from "./settings-panel";
+import { SettingsPanel, type SettingsSearchHandle } from "./settings-panel";
 import { createCharacterTab } from "./tabs/character/character-tab";
 import { createConnectionTab } from "./tabs/connection/connection-tab";
 import { createGeneralTab } from "./tabs/general/general-tab";
@@ -403,6 +403,7 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
   const tabs = createRef<TabsHandle>();
   const tooltip = createRef<TooltipHostHandle>();
   const dropHost = createRef<HTMLDivElement>();
+  const search = createRef<SettingsSearchHandle>();
 
   // Effective chat protocol: the user's override, else the bundled default.
   function isWebSocketMode(): boolean {
@@ -433,12 +434,15 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
     general: createGeneralTab(ctx),
   };
 
+  // An import reloads the window; what it could not bring is said on the Character tab.
+  const initialTab: SettingsTab = hasImportNotice() ? "character" : initialTabOf(openOnConnection);
+
   // ── The panel's one root: preset strip · six tabs · every tab's panel · the tooltip ──
   const root = mountReactRoot(
     el,
     createElement(SettingsPanel, {
       tabs: controllers,
-      initial: initialTabOf(openOnConnection),
+      initial: initialTab,
       root: el,
       preset: presetRegistry && {
         // The window reloads into the picked preset; until then it keeps showing this one.
@@ -454,6 +458,7 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
       onSelect: (id) => controllers[id].entered?.(),
       tooltip,
       dropHost,
+      search,
     }),
     { name: "settings-panel", title: "root_fallback.settings_title" },
   );
@@ -478,7 +483,7 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
     onOpen: () => {
       delegationFeed.sync();
       eachTab(controllers, "refresh");
-      const selected = (tabs.current?.selected() ?? initialTabOf(openOnConnection)) as SettingsTab;
+      const selected = (tabs.current?.selected() ?? initialTab) as SettingsTab;
       controllers[selected].entered?.();
       refreshVoiceList?.();
     },
@@ -491,6 +496,7 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
   function openPanel(request?: PageRequest): void {
     const tab = request?.page;
     const known = !!tab && !!tabs.current?.select(tab);
+    if (!known) search.current?.clear();
     shell.open();
     closeAdvanced(el);
     // open() lands focus on the first control; move it to the tab or field the caller asked for.
@@ -499,7 +505,7 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
   }
 
   function selectedTab(): SettingsTab {
-    return (tabs.current?.selected() ?? initialTabOf(openOnConnection)) as SettingsTab;
+    return (tabs.current?.selected() ?? initialTab) as SettingsTab;
   }
 
   // The panel fills its window, so it opens at once.

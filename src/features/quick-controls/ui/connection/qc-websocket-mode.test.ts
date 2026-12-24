@@ -83,11 +83,13 @@ describe("createQuickControls — WebSocket mode", () => {
   }
 
   function statusEl(qc: { el: HTMLElement }): HTMLElement {
-    return qc.el.querySelector<HTMLElement>(".yui-chat-status")!;
+    return [...qc.el.querySelectorAll<HTMLElement>(".yui-chat-status")].find(
+      (line) => !line.hidden,
+    )!;
   }
 
   function actionBtn(qc: { el: HTMLElement }): HTMLButtonElement {
-    return qc.el.querySelector<HTMLButtonElement>(".yui-chat-status__action")!;
+    return statusEl(qc).querySelector<HTMLButtonElement>(".yui-chat-status__action")!;
   }
 
   function modelRow(qc: { el: HTMLElement }): HTMLElement | null {

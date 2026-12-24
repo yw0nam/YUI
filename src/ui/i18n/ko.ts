@@ -55,7 +55,6 @@ const ko: Record<string, string> = {
   "voice.unreachable_reconnect": "다시 연결",
 
   // voice tuning rows on the Voice tab, one provider at a time
-  "voice_tuning.title": "목소리 조정",
   "voice_tuning.note": "{provider} 설정이에요. 제공자마다 따로 저장돼요.",
   "voice_tuning.style_weight.label": "스타일 강도",
   "voice_tuning.style_weight.sub": "스타일이 드러나는 정도예요. 1.0부터 시작해 보세요.",
@@ -710,7 +709,6 @@ const ko: Record<string, string> = {
   "voice_input.silence_aria": "말이 끝났다고 보는 시간",
   "voice_input.silence_unit": "초",
   "voice_input.bargein_label": "말하는 중에 끼어들기",
-  "voice_input.bargein_aria": "말하는 중에 끼어들기",
   "bubble_display.label": "말풍선",
   "bubble_display.when": "말이 끝나면",
   "bubble_display.recede": "알아서 사라짐",
@@ -766,7 +764,6 @@ const ko: Record<string, string> = {
   "endpoints.chat_model.label": "모델",
 
   // per-service sections (connection tab)
-  "svc.type_label": "유형",
   "svc.chat_type_label": "연결 방식",
   "svc.chat_aria": "채팅 API 종류",
   "svc.chat_name_chat_completions": "Chat Completions",
@@ -796,11 +793,7 @@ const ko: Record<string, string> = {
   "svc.chat_preset_custom": "직접 입력",
   "svc.chat_context_window_label": "기억하는 길이",
   "svc.chat_context_window_unit": "토큰",
-  "svc.stt": "STT",
-  "svc.stt_hint": "OpenAI 호환",
-  "svc.stt_type": "OpenAI 호환",
   "svc.tts": "TTS",
-  "svc.tts_hint": "OpenAI 호환",
   "svc.tts_type": "제공자",
   "svc.tts_preset_aria": "음성 서비스 선택",
   "svc.reset_chat": "연결 설정 되돌리기",

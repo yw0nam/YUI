@@ -73,7 +73,7 @@ it("shows three changes unchecked with Allow disabled, and Allow 2 writes the tw
     TITLE,
     "Send my screen with every message (off → on)",
     "Let her look at my screen (off → on)",
-    "Times she speaks up per hour (3 → 5)",
+    "Max times she speaks up per hour (3 → 5)",
     SHARED,
   ]);
   expect(w.button("Allow")?.disabled).toBe(true);

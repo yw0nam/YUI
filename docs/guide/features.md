@@ -56,7 +56,7 @@ The backend can pick all 10 emotions and the motions each character allows (8 sh
 | Delegated tasks | On WebSocket, a chip for background work, with saved history |
 | Backend commands | Slash commands a WebSocket backend offers, run from the text input |
 | Agent setup | The **Connection** tab connects OpenClaw or Hermes Agent through a copied setup prompt |
-| Reasoning effort | How deeply the model thinks, set on Connection; a WebSocket backend decides it itself |
+| Thinking depth | How deeply the model thinks, set on Connection; a WebSocket backend decides it itself |
 
 ## Proactive and context
 
@@ -73,7 +73,7 @@ The backend can pick all 10 emotions and the motions each character allows (8 sh
 | Daily briefing | Speaks dated briefings on first activity or on request, with Greetings on; ask her for a morning briefing in one sentence to set one up ([skill](https://github.com/yw0nam/YUI/blob/main/skills/yui-daily-briefing/SKILL.md)) |
 | Meeting reminders | A reminder five minutes before a meeting on your calendar, set up by asking her in one sentence; a meeting added, moved or cancelled less than an hour ahead can be missed or told at its old time ([skill](https://github.com/yw0nam/YUI/blob/main/skills/yui-routine/SKILL.md)) |
 | Noticing | Off by default, under **Remembers and speaks first**. She speaks first when your work matches one of her reasons, such as a recurring error. A decision model from Google or Alibaba Cloud, connected with your own key, picks the reason from app names and window titles. The record of them stays on this device, encrypted, for 14 days ([reference](../reference/noticing.md)) |
-| Workflows | Saved endpoints fired from a button under **Workflows** on **Talk first**; the first run is a connection test |
+| Workflows | Saved endpoints fired from a button under **Workflows** in **Advanced** on **Talk first**; the first run is a connection test |
 
 ## Extensibility
 

@@ -61,7 +61,7 @@ Turn on **Signals from other programs** in Settings → Talk first → Advanced.
 - `POST /signals` wakes the main window's character.
 - `POST /presets/<id>/signals` wakes the character bound to preset `<id>`.
 
-While **Signals from other programs** is on, **Add or manage characters** puts **Copy notification URL for** _name_ on each character row except the active one.
+While **Signals from other programs** is on, **Add or manage characters** on **Character** puts **Copy notification URL for** _name_ on each character row except the active one.
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' -X POST \

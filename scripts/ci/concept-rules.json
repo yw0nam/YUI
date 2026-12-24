@@ -37,31 +37,6 @@
     "reason": "https://github.com/yw0nam/YUI/issues/2142"
   },
   {
-    "id": "page-lifecycle",
-    "concept": "the lifecycle names of a settings page controller",
-    "owner": "src/features/quick-controls/ui/page-view.tsx:PageView",
-    "patterns": [
-      {
-        "regex": "(?:^|\\n)[ \\t]*(?:commit|reflect|loadMonitorsIfEnabled)\\s*[(:]",
-        "paths": ["src/features/quick-controls/ui/**/*-page.ts"]
-      },
-      {
-        "regex": "\\b\\w+Page\\??\\.\\s*(?:commit|reflect|loadMonitorsIfEnabled|refresh|entered|close|dispose)\\(",
-        "paths": [
-          "src/features/quick-controls/ui/**/*.ts",
-          "src/features/quick-controls/ui/**/*.tsx"
-        ],
-        "exclude": [
-          "src/features/quick-controls/ui/page-lifecycle.ts",
-          "src/features/quick-controls/ui/**/*.test.ts",
-          "src/features/quick-controls/ui/**/*.test.tsx"
-        ]
-      }
-    ],
-    "baseline": [],
-    "reason": "https://github.com/yw0nam/YUI/issues/2142"
-  },
-  {
     "id": "switch-row",
     "concept": "a settings on/off row: the label, the sub line and the switch",
     "owner": "src/features/quick-controls/ui/switches/switch-row.tsx:SwitchRow",
@@ -275,23 +250,6 @@
     ],
     "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/2430 — excluded: relation-row.tsx draws an imperative hearts icon, characters-section.tsx leads with a character face"
-  },
-  {
-    "id": "section-head",
-    "concept": "a settings section heading: the title, its right-side control and the note under it",
-    "owner": "src/features/quick-controls/ui/sections/section-head/section-head.tsx:SectionHead",
-    "patterns": [
-      {
-        "regex": "className=\"yui-sec__head\"",
-        "paths": ["src/features/quick-controls/ui/**/*.tsx"],
-        "exclude": [
-          "src/features/quick-controls/ui/sections/section-head/section-head.tsx",
-          "src/features/quick-controls/ui/**/*.test.tsx"
-        ]
-      }
-    ],
-    "baseline": [],
-    "reason": "https://github.com/yw0nam/YUI/issues/2430"
   },
   {
     "id": "number-row",

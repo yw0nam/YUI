@@ -116,9 +116,11 @@ describe("createPermissions", () => {
   it("renders the injected localAccessSection directly below the screen rows", () => {
     const { page } = build({
       localAccessSection: () => (
-        <div className="yui-sec" data-test-local-access="true">
-          <h2 className="yui-sec__title">Files and commands</h2>
-        </div>
+        <details className="yui-caution-row yui-local-access" data-test-local-access="true">
+          <summary className="yui-caution-row__head">
+            <span className="yui-caution-row__title">Files and commands</span>
+          </summary>
+        </details>
       ),
     });
 
@@ -319,9 +321,11 @@ describe("createQuickControls — monitor picker error/empty state", () => {
   it("threads localAccessSection from createQuickControls into the Connection tab", async () => {
     const qc = await openQc({
       localAccessSection: () => (
-        <div className="yui-sec" data-test-local-access="true">
-          <h2 className="yui-sec__title">Files and commands</h2>
-        </div>
+        <details className="yui-caution-row yui-local-access" data-test-local-access="true">
+          <summary className="yui-caution-row__head">
+            <span className="yui-caution-row__title">Files and commands</span>
+          </summary>
+        </details>
       ),
     });
     try {

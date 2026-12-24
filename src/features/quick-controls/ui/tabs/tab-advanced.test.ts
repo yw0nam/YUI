@@ -5,17 +5,19 @@
 import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createAgentNotifySettings } from "../../../../settings/backend/agent-notify-settings";
 import { setLocale } from "../../../../ui/i18n";
 import { createQuickControls } from "../quick-controls";
 import { defaultQcArgs } from "../test-helpers";
 
-/** The rows each tab's Advanced holds; General has none without Developer Tools, and no fold. */
+/** The rows each tab's Advanced holds. */
 const COUNTS = [
-  ["talk", 0],
-  ["voice", 0],
+  ["talk", 2],
+  ["voice", 5],
   ["character", 4],
-  ["movement", 0],
+  ["movement", 3],
   ["connection", 8],
+  ["general", 1],
 ] as const;
 
 describe("createQuickControls — Advanced", () => {
@@ -39,7 +41,11 @@ describe("createQuickControls — Advanced", () => {
   });
 
   function build() {
-    return createQuickControls(defaultQcArgs(mount));
+    return createQuickControls({
+      ...defaultQcArgs(mount),
+      agentNotifySettings: createAgentNotifySettings(),
+      onOpenDevtools: vi.fn(),
+    });
   }
 
   function advanced(qc: ReturnType<typeof createQuickControls>, tab: string): HTMLDetailsElement {
@@ -59,7 +65,6 @@ describe("createQuickControls — Advanced", () => {
       expect(details.querySelector("summary")?.textContent?.trim()).toBe(`Advanced · ${count}`);
       expect(details.closest(".yui-tabpanel")?.id).toBe(`yui-panel-${tab}`);
     }
-    expect(advanced(qc, "general")).toBeNull();
     qc.dispose();
   });
 
@@ -96,20 +101,20 @@ describe("createQuickControls — Advanced", () => {
       details.append(row);
       await Promise.resolve();
     });
-    expect(summary()).toBe("Advanced · 1");
+    expect(summary()).toBe("Advanced · 3");
 
     const second = row.cloneNode(true) as HTMLElement;
     await act(async () => {
       details.append(second);
       await Promise.resolve();
     });
-    expect(summary()).toBe("Advanced · 2");
+    expect(summary()).toBe("Advanced · 4");
 
     await act(async () => {
       second.remove();
       await Promise.resolve();
     });
-    expect(summary()).toBe("Advanced · 1");
+    expect(summary()).toBe("Advanced · 3");
     qc.dispose();
   });
 
@@ -130,7 +135,7 @@ describe("createQuickControls — Advanced", () => {
       await Promise.resolve();
     });
 
-    expect(details.querySelector("summary")!.textContent!.trim()).toBe("Advanced · 1");
+    expect(details.querySelector("summary")!.textContent!.trim()).toBe("Advanced · 3");
     qc.dispose();
   });
 

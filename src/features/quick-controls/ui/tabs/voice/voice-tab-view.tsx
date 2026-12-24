@@ -7,6 +7,8 @@ import type { TtsParamsSettingsStore } from "../../../../../settings/voice/tts-p
 import type { createVadSettings } from "../../../../../settings/voice/vad-settings";
 import { t } from "../../../../../ui/i18n";
 import type { SttRowDeps, SttRowHandle } from "../../listening/stt-server/stt-row";
+import { NO_ANSWER } from "../../sections/server-line/server-line";
+import { ServerTrouble } from "../../sections/server-line/server-trouble";
 import { StoreSwitchRow, type SwitchRowStore } from "../../switches/store-switch-row";
 import { FillerRow } from "../../voice/filler/filler-row";
 import type { VoiceServerDeps, VoiceServerHandle } from "../../voice/server/voice-server-row";
@@ -55,6 +57,8 @@ export function VoiceTabView({
 }: VoiceTabViewProps) {
   const { name } = useTabScope();
   const [turnedOn, setTurnedOn] = useState<string | null>(null);
+  const [ttsAnswer, setTtsAnswer] = useState(NO_ANSWER);
+  const [sttAnswer, setSttAnswer] = useState(NO_ANSWER);
   const title = name ? t("voice.group_voice", { name }) : t("voice.group_voice_generic");
   const focusSttUrl = (): void => {
     openAndFocus(document.getElementById("yui-ep-stt_base_url"));
@@ -73,6 +77,9 @@ export function VoiceTabView({
               logKey="tts_output_toggle"
               log={server.log}
             />
+          ) : null}
+          {server.ttsSettings ? (
+            <ServerTrouble answer={ttsAnswer} store={server.ttsSettings} />
           ) : null}
           <VoiceRow
             server={server}
@@ -96,6 +103,7 @@ export function VoiceTabView({
                 logKey="voice_input_toggle"
                 log={server.log}
               />
+              <ServerTrouble answer={sttAnswer} store={voiceInput} />
               {pushToTalkRow?.(focusSttUrl)}
             </>
           ) : null}
@@ -112,6 +120,9 @@ export function VoiceTabView({
           readingsSettings={readingsSettings}
           bargeIn={bargeIn}
           turnedOn={turnedOn}
+          ttsAnswer={ttsAnswer}
+          onTtsAnswer={setTtsAnswer}
+          onSttAnswer={setSttAnswer}
         />
       </TabAdvanced>
     </>

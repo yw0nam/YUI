@@ -22,7 +22,7 @@ port takes effect after YUI restarts.
 
 ### 1. Obtain the character's URL
 
-Ask the user to copy it from YUI: Settings → Character → Characters with you → Add or manage characters, then the copy button on the character's row. The URL has the form
+Ask the user to copy it from YUI: Settings → Character → Characters with you → Add or manage characters, then the copy button on the character's row (shown while **Signals from other programs** is on, on every row but the main window's). The URL has the form
 `http://127.0.0.1:<port>/presets/<id>/signals`. The default character's URL is
 `http://127.0.0.1:<port>/signals`. Store the URL in the producer's configuration
 (for example `YUI_SIGNALS_URL`); never derive `<id>` from the preset's name, because the

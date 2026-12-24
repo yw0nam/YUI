@@ -34,17 +34,7 @@ export interface ThreadsRowProps {
 }
 
 export function ThreadsRow({ settings, log, store }: ThreadsRowProps) {
-  return <ThreadsSource row={{ settings, log }} store={store} />;
-}
-
-function ThreadsSource({
-  row,
-  store,
-}: {
-  row: { settings: SwitchRowStore; log: Logger };
-  store?: ThreadReactionThresholdsSettingsStore;
-}) {
-  const enabled = useSyncExternalStore(row.settings.subscribe, () => row.settings.get().enabled);
+  const enabled = useSyncExternalStore(settings.subscribe, () => settings.get().enabled);
   const snapshot = useSnapshot(store?.get ?? EMPTY_GET, store?.subscribe ?? EMPTY_SUBSCRIBE);
   const parts: string[] = [];
   if (snapshot.count > 0) {
@@ -62,8 +52,8 @@ function ThreadsSource({
       switch={{
         checked: enabled,
         onCheckedChange: (next) => {
-          row.settings.setEnabled(next);
-          row.log.info("thread_reactions_toggle", { enabled: next });
+          settings.setEnabled(next);
+          log.info("thread_reactions_toggle", { enabled: next });
         },
         className: "yui-thread-reactions-switch",
       }}

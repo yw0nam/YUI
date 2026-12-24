@@ -151,15 +151,17 @@ function atRest(voice: HTMLElement) {
     groups: main.map((group) => ({
       title: group.querySelector(".yui-tabgroup__title")?.textContent,
       scope: group.querySelector(".yui-tabgroup__scope")?.textContent ?? null,
-      rows: [...group.querySelectorAll<HTMLElement>(".yui-group > *")].map((row) => {
-        const label = row.querySelector(".yui-row__label")?.textContent;
-        const sw = row.querySelector<HTMLElement>('[role="switch"]');
-        if (sw) return [label, sw.getAttribute("aria-checked") === "true" ? "on" : "off"];
-        const value =
-          row.querySelector(".yui-disclosure-row__value")?.textContent ??
-          row.querySelector(".yui-push-to-talk__trigger")?.textContent;
-        return [label, value];
-      }),
+      rows: [...group.querySelectorAll<HTMLElement>(".yui-group > *")]
+        .filter((row) => !row.hidden)
+        .map((row) => {
+          const label = row.querySelector(".yui-row__label")?.textContent;
+          const sw = row.querySelector<HTMLElement>('[role="switch"]');
+          if (sw) return [label, sw.getAttribute("aria-checked") === "true" ? "on" : "off"];
+          const value =
+            row.querySelector(".yui-disclosure-row__value")?.textContent ??
+            row.querySelector(".yui-push-to-talk__trigger")?.textContent;
+          return [label, value];
+        }),
     })),
     advanced: voice.querySelector(".yui-tabadvanced__fold > summary")?.textContent?.trim(),
   };
@@ -318,7 +320,7 @@ describe("what each kind of row opens or flips", () => {
     ).toBe("Applies to every character");
     expect(
       advanced.querySelector(".yui-voice-server .yui-disclosure-row__value")?.textContent,
-    ).toBe("Fish Audio connected");
+    ).toBe("Fish Audio");
     expect([...advanced.querySelectorAll(".yui-gain__label")].map((el) => el.textContent)).toEqual([
       "Speed",
       "Variation",
@@ -368,7 +370,7 @@ describe("a changed value shows on the closed row", () => {
       }),
     );
     expect(voice.querySelector(".yui-voice-server .yui-disclosure-row__value")?.textContent).toBe(
-      "OpenAI connected",
+      "OpenAI",
     );
   });
 });

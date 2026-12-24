@@ -52,16 +52,6 @@ const subscribeNever = () => () => {};
 const MINUTES: CueTrigger<ProactiveCue> = { kind: "minutes", field: "idle_min" };
 const TIME: CueTrigger<ScheduledCue> = { kind: "time", field: "time" };
 
-/** Joins the sentences a group's help holds, or undefined when it has none. */
-function helpOf(...notes: (string | false)[]): string | undefined {
-  let text = "";
-  for (const note of notes) {
-    if (!note) continue;
-    text = text ? `${text} ${note}` : note;
-  }
-  return text || undefined;
-}
-
 export interface TalkTabViewProps {
   basePaceSettings?: BasePaceSettingsStore;
   activeHoursSettings?: ActiveHoursSettingsStore;
@@ -124,20 +114,23 @@ export function TalkTabView({
   const heldBy = useStandsIn(noticing?.deps) ? t("noticing.stands_in") : undefined;
 
   const showsScreen = Boolean(screenSettings && screenKnobSettings);
-  const whenHelp = helpOf(
-    showsScreen && t("screen.foot"),
-    Boolean(threadReactionsSettings) && t("threadReactions.help"),
-  );
-  const countsHelp = helpOf(
-    Boolean(proactiveGapSettings) && t("reactions.pacer_gap_sub"),
-    Boolean(proactiveGapSettings) && t("reactions.pacer_gap_hint"),
-    Boolean(rateLimitSettings) && t("reactions.rate_tier2_sub"),
-    Boolean(rateLimitSettings) && t("reactions.rate_addressed_sub"),
-  );
-  const signalsHelp = helpOf(
-    Boolean(agentNotifySettings) && t("agentNotify.sub"),
-    Boolean(agentNotifySettings) && t("workflows.sub"),
-  );
+  const whenHelp =
+    [showsScreen && t("screen.foot"), threadReactionsSettings && t("threadReactions.help")]
+      .filter((note): note is string => Boolean(note))
+      .join(" ") || undefined;
+  const countsHelp =
+    [
+      proactiveGapSettings && t("reactions.pacer_gap_sub"),
+      proactiveGapSettings && t("reactions.pacer_gap_hint"),
+      rateLimitSettings && t("reactions.rate_tier2_sub"),
+      rateLimitSettings && t("reactions.rate_addressed_sub"),
+    ]
+      .filter((note): note is string => Boolean(note))
+      .join(" ") || undefined;
+  const signalsHelp =
+    [agentNotifySettings && t("agentNotify.sub"), agentNotifySettings && t("workflows.sub")]
+      .filter((note): note is string => Boolean(note))
+      .join(" ") || undefined;
   const hasCounts = Boolean(proactiveGapSettings || presenceSettings || rateLimitSettings);
   const hasAdvanced = hasCounts || Boolean(agentNotifySettings);
 

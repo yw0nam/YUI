@@ -6,6 +6,15 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EndpointsConfig } from "../../../contract";
 import { createChatHistoryStore } from "../../../io/chat/conversation/chat-history-store";
+import { createSessionDiagnosticsStore } from "../../../io/chat/conversation/session-diagnostics";
+import type { PluginHostPlugin } from "../../../io/mcp-host/mcp-host";
+import { createActiveHoursSettings } from "../../../settings/active-hours/active-hours-settings";
+import { createBasePaceSettings } from "../../../settings/active-hours/base-pace-settings";
+import { createBubbleDisplaySettings } from "../../../settings/appearance/bubble-display-settings";
+import { createAgentNotifySettings } from "../../../settings/backend/agent-notify-settings";
+import { createGuardrailsSettings } from "../../../settings/backend/guardrails-settings";
+import { createWorkflowSettings } from "../../../settings/backend/workflow-settings";
+import { createMessageWindowSettings } from "../../../settings/panels/message-window-settings";
 import { createPresetRegistry } from "../../../settings/preset/preset-registry";
 import { createVadSettings } from "../../../settings/voice/vad-settings";
 import { setLocale } from "../../../ui/i18n";
@@ -46,6 +55,7 @@ describe("createQuickControls — the six tabs", () => {
 
   afterEach(() => {
     document.body.innerHTML = "";
+    delete (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
     vi.restoreAllMocks();
     setLocale("en");
   });
@@ -287,6 +297,88 @@ describe("createQuickControls — the six tabs", () => {
         (h) => h.textContent,
       ),
     ).toContain("Plugins");
+
+    qc.dispose();
+  });
+
+  /** The panel with every feature's stores and rows wired in. */
+  function buildFullPanel() {
+    (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+    const { host, manage } = fakePlugins({ revision: 1, plugins: [INSTALLED_PLUGIN] });
+    const workflowSettings = createWorkflowSettings();
+    workflowSettings.addWorkflow({
+      label: "Build",
+      url: "https://example.com/hook",
+    });
+    return buildQc({
+      activeHoursSettings: createActiveHoursSettings({
+        storage: { load: () => null, save: () => {} },
+      }),
+      basePaceSettings: createBasePaceSettings(),
+      bubbleDisplaySettings: createBubbleDisplaySettings(),
+      agentNotifySettings: createAgentNotifySettings(),
+      rateLimitSettings: createGuardrailsSettings(),
+      messageWindowSettings: createMessageWindowSettings(),
+      workflowSettings,
+      plugins: { host, manage },
+      transcript: createChatHistoryStore(),
+      sessionDiagnostics: createSessionDiagnosticsStore(),
+      onOpenDevtools: vi.fn(),
+      onReplayFirstConversation: vi.fn(),
+    });
+  }
+
+  const INSTALLED_PLUGIN: PluginHostPlugin = {
+    id: "probe",
+    version: "0.1.0",
+    description: "A plugin.",
+    source: "official",
+    path: "/plugins/probe",
+    enabled: true,
+    consented: true,
+    error: null,
+    servers: [],
+    tools: [],
+    skills: [],
+    hidden: [],
+  };
+
+  it.each([
+    ["active hours", ".yui-day-row", "talk"],
+    ["the cap on character-to-character replies", "#yui-rate-addressed", "talk"],
+    ["the bubble display choice", ".yui-bubble-display", "movement"],
+    ["the detached bubble switch", ".yui-message-window-switch", "character"],
+    ["playful's excluded apps", ".yui-excluded-apps", "movement"],
+    ["workflows", ".yui-wf", "talk"],
+    ["the silence threshold", ".yui-silence-row", "voice"],
+    ["pronunciation", ".yui-reading", "voice"],
+    ["the plugin catalog", ".yui-plg-catalog", "connection"],
+    ["start fresh", ".yui-hist__action", "general"],
+    ["Developer Tools", ".yui-devtools-open", "general"],
+  ] as const)("puts %s on the %s tab alone", (_name, selector, tab) => {
+    const qc = buildFullPanel();
+    qc.open();
+
+    const owners = [...qc.el.querySelectorAll<HTMLElement>(".yui-tabpanel")]
+      .filter((panel) => panel.querySelector(selector))
+      .map((panel) => panel.id);
+    expect(owners).toEqual([`yui-panel-${tab}`]);
+
+    qc.dispose();
+  });
+
+  it("gives every element id in the panel to one element", () => {
+    const qc = buildFullPanel();
+    qc.open();
+
+    const ids = [...qc.el.querySelectorAll<HTMLElement>("[id]")].map((el) => el.id).filter(Boolean);
+    const seen = new Set<string>();
+    const repeated = new Set<string>();
+    for (const id of ids) {
+      if (seen.has(id)) repeated.add(id);
+      seen.add(id);
+    }
+    expect([...repeated]).toEqual([]);
 
     qc.dispose();
   });

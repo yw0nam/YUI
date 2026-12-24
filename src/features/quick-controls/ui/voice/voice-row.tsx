@@ -72,7 +72,6 @@ export function VoiceRow({ server, speaker, turnedOn, onTurnedOn, revision }: Vo
             getDefaultVoices={server.getDefaultVoices ?? (() => undefined)}
             getFetch={async () => server.getFetch?.()}
             onTurnedOn={onTurnedOn}
-            hidden={false}
           />
         </>
       ) : null}

@@ -158,7 +158,7 @@ This loads the plugin module and lists its registered tools and hooks (`plugins/
 
 ## 6. In YUI
 
-Ask the user to open YUI: right-click the character, choose **Settings**, open **Connection**, and pick **OpenClaw** under "Who do you want to connect with?". The tab shows the socket address and the step "2. Paste the key", with this command:
+Ask the user to open YUI: right-click the character, choose **Settings**, open **Connection**, and pick **OpenClaw** under "Who do you want to connect with?". The tab shows the step "2. Paste the key", with this command:
 
 ```bash
 openclaw config get channels.yui.key

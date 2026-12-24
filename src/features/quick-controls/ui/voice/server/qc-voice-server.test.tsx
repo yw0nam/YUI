@@ -134,9 +134,7 @@ describe("createQuickControls — the Voice server section", () => {
     const hand = section!.querySelector<HTMLDetailsElement>("details")!;
 
     expect(section!.querySelector(".yui-row__label")?.textContent).toBe("Voice server");
-    expect(section!.querySelector(".yui-disclosure-row__value")?.textContent).toBe(
-      "Fish Audio connected",
-    );
+    expect(section!.querySelector(".yui-disclosure-row__value")?.textContent).toBe("Fish Audio");
     expect(s.shown("#yui-voice-step-key")).toEqual([]);
     expect(hand.open).toBe(false);
 

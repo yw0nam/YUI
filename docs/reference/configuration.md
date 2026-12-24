@@ -11,7 +11,7 @@ Every address in the bundled `configs/endpoints.json` is unset. An unset address
 | Service | Key | Without it |
 | --- | --- | --- |
 | Chat backend | `chat_base_url` | The character appears and idles. A chat turn answers "Not connected yet". |
-| Chat API key | **Chat API key** field | Only needed when the endpoint enforces one. |
+| Chat API key | **Key** field on **Connection** | Only needed when the endpoint enforces one. |
 | TTS | `tts_base_url` | The speech bubble works, but there is no audio. |
 | STT | `stt_base_url` | Text input works, but there is no voice input. |
 | Screenshot context | **Send my screen with every message** switch | The agent receives no screen context. |
@@ -71,15 +71,15 @@ See [The messages array](../reference/client-context.md#the-messages-array) and 
 
 ### Reasoning effort
 
-The **Reasoning effort** control offers `Default`, `None`, `Minimal`, `Low` and `Medium`, the depth of thought before an answer.
+The **Thinking depth** control offers `Default`, `None`, `Minimal`, `Low` and `Medium`, the depth of thought before an answer.
 
 `Default` is the starting value. It sends no effort, so the model's own default applies. Under `Default`, a model that rejects some values (GPT-OSS rejects `none`) still answers.
 
 Any other value is sent as the top-level `reasoning_effort` on Chat Completions.
 
-The control appears in Chat Completions mode. On WebSocket it stays in place, disabled, with a line under it that says the backend decides how long to think on WebSocket.
+The control shows on Chat Completions. On WebSocket one line stands in place of the model and this control and says that the agent decides both.
 
-The **Card** section works the same way: its fields stay in place, disabled, with a reason line, because a WebSocket backend uses its own persona. **Import…**, **Export preset (.yui)**, and **Export card only (PNG)…** stay usable.
+The card rows work the same way: their fields stay in place, disabled, with a reason line, because a WebSocket backend uses its own persona. **Import…** and **Export…** stay usable, with **Export card only (PNG)…** inside **Export…**.
 
 ## Voice
 
@@ -141,7 +141,7 @@ When the server lists no voice that a local clip was imported under, the voice l
 ### OpenAI
 
 1. Create a key at [https://platform.openai.com/api-keys](https://platform.openai.com/api-keys).
-2. On **Voice**, open **Advanced**, then **Speaking server**, then **Voice server**, and pick **OpenAI** as the **Provider**. The server URL becomes `https://api.openai.com` and the model `gpt-4o-mini-tts`.
+2. On **Voice**, open **Advanced**, then the **Voice server** row under **Speaking server**, and pick **OpenAI** as the **Provider**. The server URL becomes `https://api.openai.com` and the model `gpt-4o-mini-tts`.
 3. Paste the key into the **TTS API key** field.
 
 At `https://api.openai.com`, the voice section lists OpenAI's 13 built-in voices: `alloy`, `ash`, `ballad`, `coral`, `echo`, `fable`, `nova`, `onyx`, `sage`, `shimmer`, `verse`, `marin`, `cedar`.
@@ -171,7 +171,7 @@ On **Voice**, drop a clip or choose **Add from file**. The registration sends th
 Fish Audio is a hosted service. To set it up:
 
 1. Sign in at [https://fish.audio/](https://fish.audio/) and create an API key.
-2. On **Voice**, open **Advanced**, then **Speaking server**, then **Voice server**, and pick **Fish Audio** as the **Provider**. The server URL becomes `https://api.fish.audio` and the model `s2.1-pro-free`.
+2. On **Voice**, open **Advanced**, then the **Voice server** row under **Speaking server**, and pick **Fish Audio** as the **Provider**. The server URL becomes `https://api.fish.audio` and the model `s2.1-pro-free`.
 3. Paste the key into the **TTS API key** field.
 
 The model field takes any S2-family model id (`s2-pro`, `s2.1-pro`, `s2.1-pro-free`, `drama-3-preview`). An unknown id falls back to `s2.1-pro` on Fish's side.
@@ -210,7 +210,7 @@ The address, model, and language entered under **Listening server** on **Voice**
 
 | Variable | Service | Where the panel field sits |
 | --- | --- | --- |
-| `VITE_YUI_CHAT_KEY` | Chat | **Connection**, **Chat API key** |
+| `VITE_YUI_CHAT_KEY` | Chat | **Connection**, **Advanced**, **Key** |
 | `VITE_YUI_STT_KEY` | STT | **Voice**, **Listening server**, **STT API key** |
 | `VITE_YUI_TTS_KEY` | TTS | **Voice**, **TTS API key** |
 
@@ -277,7 +277,7 @@ A Push to talk shortcut set or cleared in the **Push to talk** row on **Voice** 
 - The break-off lines sit in the same pools: `ask_allow_interject` and `ask_choose_interject` for an Ask card that arrives while she speaks, and `resume` for the line she picks her speech up with.
 - The quit-confirm line sits in the same pools: `quit_confirm` is the line she says while she holds the Quit pill and asks before YUI quits.
 
-The **Fillers while thinking** row under **Her voice** on the **Voice** tab edits these lists per language. An empty list uses the default from this file. A character's agent can rewrite the same lists, except the per-tool lines, for her current filler language through `yui_run` (`voice.filler.phrases.<tier>`, at most 10 lines of 80 characters each).
+The **Fillers while thinking** row under **{name}'s voice** on the **Voice** tab edits these lists per language. An empty list uses the default from this file. A character's agent can rewrite the same lists, except the per-tool lines, for her current filler language through `yui_run` (`voice.filler.phrases.<tier>`, at most 10 lines of 80 characters each).
 
 ## Screen changes
 
@@ -291,7 +291,7 @@ The **Fillers while thinking** row under **Her voice** on the **Voice** tab edit
 
 ## Guardrails
 
-`configs/guardrails.json` holds the guardrails: per-source debounce, hourly caps and attachment limits. The hourly cap fields under **Advanced** on **Talk first** override the caps, and the chain cap is set by **Max replies between characters** on **Talk first**. An empty field uses the file.
+`configs/guardrails.json` holds the guardrails: per-source debounce, hourly caps and attachment limits. The hourly cap fields under **Advanced** on **Talk first** override the caps, and the chain cap is set by **Max replies between characters** under **Advanced** on **Talk first**. An empty field uses the file.
 
 | Setting | Shipped default | Meaning |
 | --- | --- | --- |
@@ -335,7 +335,7 @@ The loopback listener takes external signals and the avatar RPC routes.
 | Setting | Shipped default | Meaning |
 | --- | --- | --- |
 | **Signals from other programs** | off | Turns the listener on; a change applies at the next launch |
-| **Listener port** | `8770` | Port the listener binds on loopback |
+| **Local notification port** | `8770` | Port the listener binds on loopback |
 | Request limits | Not configurable | 5 s to read the headers, 10 s to read the body, a 64 KiB body, and 64 connections at once |
 
 Bare paths (`/signals`, `/avatar/state`, `/avatar/perch-targets`, `/avatar/command`, `/relations`) reach the active character in the main window. The `/presets/<id>/` paths reach the pet window bound to preset `<id>`. The route table, the replies and the envelope are in [Signals ingress](../reference/signals-ingress.md).

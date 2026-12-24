@@ -13,16 +13,16 @@ import { Row } from "../../../../../ui/controls/row/row";
 import { Select } from "../../../../../ui/controls/select";
 import { t } from "../../../../../ui/i18n";
 import type { EndpointForm } from "../../sections/endpoint-fields/endpoint-form";
+import { EndpointRow } from "../../sections/endpoint-fields/endpoint-row";
 import { ResetRow } from "../../sections/endpoint-fields/reset-row";
-import { EndpointFieldRow } from "../fields/endpoint-field-row";
-import { KeyField, type KeyFieldCommit } from "../fields/key-field";
+import { KeyRow, type KeyRowCommit } from "../../sections/key-row/key-row";
 
 export interface TtsFieldsProps {
   endpointsSettings: ReturnType<typeof createEndpointsSettings>;
   ttsKeySettings: ApiKeySettingsStore;
   form: EndpointForm;
   defaults?: EndpointOverrides;
-  keyCommit: Ref<KeyFieldCommit>;
+  keyCommit: Ref<KeyRowCommit>;
   log: Logger;
 }
 
@@ -64,28 +64,26 @@ export function TtsFields({
           onValueChange={pickProvider}
         />
       </Row>
-      <EndpointFieldRow
+      <EndpointRow
         field="tts_base_url"
-        id="yui-ep-tts_base_url"
-        label={t("endpoints.tts_base_url.label")}
-        value={form.value("tts_base_url")}
+        form={form}
+        subKey=""
         placeholder={t("endpoints.placeholder_default")}
-        url
-        onChange={(value) => form.type("tts_base_url", value)}
-        onCommit={() => form.commitDraft("tts_base_url")}
-        onBlur={() => form.commitDirty()}
       />
-      <EndpointFieldRow
+      <EndpointRow
         field="tts_model"
-        id="yui-ep-tts_model"
-        label={t("endpoints.tts_model.label")}
-        value={form.value("tts_model")}
+        form={form}
+        subKey=""
         placeholder={t("endpoints.placeholder_default")}
-        onChange={(value) => form.type("tts_model", value)}
-        onCommit={() => form.commitDraft("tts_model")}
-        onBlur={() => form.commitDirty()}
       />
-      <KeyField idPrefix="ttskey" store={ttsKeySettings} log={log} commit={keyCommit} />
+      <KeyRow
+        idPrefix="ttskey"
+        store={ttsKeySettings}
+        log={log}
+        commit={keyCommit}
+        sub={false}
+        placeholder={{ saved: "key.placeholder_saved", empty: "key.placeholder_default" }}
+      />
       <ResetRow svc="tts" form={form} />
     </div>
   );

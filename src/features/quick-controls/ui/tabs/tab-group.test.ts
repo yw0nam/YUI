@@ -58,9 +58,9 @@ describe("createQuickControls — tab groups", () => {
     qc.open();
 
     expect(groups(qc, "talk")).toHaveLength(1);
-    expect(groups(qc, "voice")).toHaveLength(2);
+    expect(groups(qc, "voice")).toHaveLength(4);
     expect(groups(qc, "character")).toHaveLength(3);
-    expect(groups(qc, "movement")).toHaveLength(1);
+    expect(groups(qc, "movement")).toHaveLength(3);
     expect(groups(qc, "connection")).toHaveLength(4);
     expect(groups(qc, "general")).toHaveLength(3);
     for (const tab of ["talk", "voice", "character", "movement", "connection", "general"]) {

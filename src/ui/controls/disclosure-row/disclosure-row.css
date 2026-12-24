@@ -111,6 +111,11 @@
   border-top: 1px solid var(--yui-edge);
 }
 
+/* Switched off: its fields dim but stay editable. */
+.yui-disclosure-row[data-off] > details > .yui-disclosure-row__body > * {
+  opacity: 0.5;
+}
+
 /* At a group's ends the row's fills follow the group's corners. */
 .yui-group > .yui-disclosure-row:first-child > details > .yui-disclosure-row__head {
   border-top-left-radius: var(--yui-radius-group);

@@ -123,6 +123,7 @@ export function PluginRow({ plugin, state }: PluginRowProps) {
   return (
     <DisclosureRow
       ref={row}
+      className="yui-plg-row"
       label={plugin.id}
       value={[sourceText(plugin), stateText(plugin, busy), to && t("plugins.update_to", { v: to })]
         .filter(Boolean)

@@ -30,7 +30,7 @@ export interface ExcludedAppsListProps {
   named?: boolean;
 }
 
-/** The list alone, free of the row that holds it, so another page can show the same list. */
+/** The list alone, free of the row that holds it. */
 export function ExcludedAppsList({
   excludedApps,
   listOpenApps,

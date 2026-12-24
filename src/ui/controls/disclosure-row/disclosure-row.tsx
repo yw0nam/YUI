@@ -26,7 +26,10 @@ export function DisclosureRow({
   children,
 }: DisclosureRowProps) {
   return (
-    <div className={clsx("yui-disclosure-row", className)}>
+    <div
+      className={clsx("yui-disclosure-row", className)}
+      data-off={rowSwitch && !rowSwitch.checked ? "" : undefined}
+    >
       {/* First, so Tab reaches it before the open fields; a summary holds no control. */}
       {rowSwitch ? (
         <div className="yui-disclosure-row__switch">
