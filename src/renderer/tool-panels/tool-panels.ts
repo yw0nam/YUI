@@ -95,18 +95,24 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   let hand: Hand = "right";
   const chains: Record<Hand, ArmChain | null> = { right: null, left: null };
   let placement: PanelPlacement | null = null;
-  let restHipsY = DEFAULT_REST_HIPS_Y;
+  let seatedPlacement: PanelPlacement | null = null;
+  const restHipsOffset = new THREE.Vector3(0, DEFAULT_REST_HIPS_Y, 0);
   const vrmOrigin = new THREE.Vector3();
 
-  function buildPlacement(): PanelPlacement | null {
+  function buildPlacement(seated: boolean): PanelPlacement | null {
     const chain = chains[hand];
-    return chain ? computeArmRelativePlacement(chain, restHipsY) : null;
+    return chain ? computeArmRelativePlacement(chain, restHipsOffset.y, seated) : null;
+  }
+
+  function activePlacement(): PanelPlacement | null {
+    return isSeated() ? seatedPlacement : placement;
   }
 
   /** Switches to `next`'s chain and placement, tearing down the other hand's ring. */
   function adoptHand(next: Hand): void {
     hand = next;
-    placement = buildPlacement();
+    placement = buildPlacement(false);
+    seatedPlacement = buildPlacement(true);
     fadeState.reset();
     slotMotion.reset(hand);
     armDriver.reset();
@@ -114,7 +120,10 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   }
 
   function readOrigin(): THREE.Vector3 {
-    return currentVrm ? vrmOrigin.copy(currentVrm.scene.position) : vrmOrigin.set(0, 0, 0);
+    if (!currentVrm) return vrmOrigin.set(0, 0, 0);
+    const hips = isSeated() ? currentVrm.humanoid?.getNormalizedBoneNode("hips") : null;
+    if (!hips) return vrmOrigin.copy(currentVrm.scene.position);
+    return hips.getWorldPosition(vrmOrigin).sub(restHipsOffset);
   }
 
   function currentClipFrame(clip: ToolClipId): number | null {
@@ -208,6 +217,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
     chains.right = null;
     chains.left = null;
     placement = null;
+    seatedPlacement = null;
     fadeState.reset();
     slotMotion.reset(hand);
     armDriver.reset();
@@ -253,10 +263,15 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       hand = presentation?.hand ?? "right";
       chains.right = buildHandArmChain(vrm, "right");
       chains.left = buildHandArmChain(vrm, "left");
-      restHipsY =
-        vrm.humanoid?.getNormalizedBoneNode("hips")?.getWorldPosition(new THREE.Vector3()).y ??
-        DEFAULT_REST_HIPS_Y;
-      placement = buildPlacement();
+      const hips = vrm.humanoid?.getNormalizedBoneNode("hips");
+      if (hips) {
+        hips.getWorldPosition(restHipsOffset);
+        restHipsOffset.sub(vrm.scene.position);
+      } else {
+        restHipsOffset.set(0, DEFAULT_REST_HIPS_Y, 0);
+      }
+      placement = buildPlacement(false);
+      seatedPlacement = buildPlacement(true);
       fadeState.reset();
       slotMotion.reset(hand);
       armDriver.reset();
@@ -275,7 +290,8 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
     step(ctx) {
       const artKit = visuals.artKit();
-      if (!currentVrm || !placement || !artKit) {
+      const currentPlacement = activePlacement();
+      if (!currentVrm || !currentPlacement || !artKit) {
         setGazeWorldTarget(null);
         return;
       }
@@ -299,7 +315,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         standingAngle: reducedMotion ? REDUCED_MOTION_ORBIT_ANGLE : null,
         activeClip,
         clipFrame,
-        placement,
+        placement: currentPlacement,
         artKit,
         origin,
         cameraPosition: camera.position,
@@ -320,7 +336,12 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         panel.group.visible = opacity > VISIBLE_ALPHA_THRESHOLD;
       }
 
-      visuals.updateRing(origin, placement.restHipsY, fadeStep.ringAlpha, fadeStep.ringVisible);
+      visuals.updateRing(
+        origin,
+        currentPlacement.restHipsY,
+        fadeStep.ringAlpha,
+        fadeStep.ringVisible,
+      );
       artKit.tick(dt);
 
       // The loop leaves at a beat end the frame feed crosses, never mid-beat.
