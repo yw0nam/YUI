@@ -108,7 +108,7 @@ fn specs() -> Vec<Spec> {
             fields: &["machine", "pane", "keys"],
             definition: json!({
                 "name": "herdr_keys",
-                "description": "Send key presses (down, enter, esc, 1, ctrl+c) to a herdr pane, for a menu. A menu that asks to approve something, such as a command or an edit, gets the user's choice: tell them what it asks, and send the keys once they choose. pane and keys are required; keys is a non-empty array of logical key names. machine is a saved machine's id; absent or local means this computer.",
+                "description": "Send key presses (down, enter, esc, 1, ctrl+c) to a herdr pane, for a menu. A menu that asks to approve something, such as a command or an edit, gets the user's choice: unless they made it in advance, tell them what it asks and send the keys once they choose. pane and keys are required; keys is a non-empty array of logical key names. machine is a saved machine's id; absent or local means this computer.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {

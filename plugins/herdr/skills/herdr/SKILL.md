@@ -22,9 +22,10 @@ A herdr signal names one pane by `machine` and `pane`; pane ids repeat across ma
 ## Answering a blocked agent
 1. `herdr_read` the pane until the menu or question is in view.
 2. Find whose answer it is.
-   - An approval (to run a command, edit a file, push, or do anything else the agent stops to ask about) and a decision about the work are the user's. Tell them what the agent asks, quoting the command, and end your turn there. Go on when they have chosen for this menu. "Get it going" is no choice yet: they have not seen what it asks.
+   - An approval (to run a command, edit a file, push, or do anything else the agent stops to ask about) and a decision about the work are the user's. Tell them what the agent asks, quoting the command, and send no key to that menu until they choose. "Get it going" is no choice yet: they have not seen what it asks.
+   - A choice made in advance counts for the menus it covers: "allow `npm test`", or "allow whatever it asks while I'm out". Under such a broad one, still ask before what is hard to undo, such as deleting, force-pushing or publishing.
    - A notice, such as "press enter to continue", is yours to answer.
-3. Send the answer with `herdr_keys`: arrow keys and `enter`, or the option's digit. An option that also covers later requests ("don't ask again") is sent only when the user names it.
+3. When their choice came in a later turn, read the pane again: it answers only the menu they chose for. Send the answer with `herdr_keys`: arrow keys and `enter`, or the option's digit. An option that also covers later requests ("don't ask again") is sent only when the user names it.
 4. Done when `herdr_agents` shows the pane `working`, `idle` or `done`. When the UI needs typed text that keys cannot give, the pane stays `blocked`: tell the user it is waiting on them.
 
 ## Prompting
@@ -34,4 +35,4 @@ After `herdr_prompt`, the pane's next `done` or `blocked` arrives as a herdr sig
 The newest output sits at the bottom of the read. When the reply is not in view, read again with more `lines`.
 
 ## After a timeout or connection error
-The input may still have arrived: read the pane, then decide.
+The input may still have arrived: read the pane, and send again only when the same menu or prompt still waits.
