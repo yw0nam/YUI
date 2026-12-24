@@ -87,6 +87,16 @@ describe("createSignalChipsModel", () => {
     );
   });
 
+  it("an update that calls a batched group urgent keeps its chip batched", () => {
+    const model = createSignalChipsModel({ history: fakeHistory() });
+    model.add(group("a"));
+    model.update(group("a", { delivery: "urgent", label: "updated" }));
+
+    expect(model.list().map((i) => [i.group.envelope.label, i.delivery])).toEqual([
+      ["updated", "batched"],
+    ]);
+  });
+
   it("dismiss removes the chip and tells subscribers", () => {
     const model = createSignalChipsModel({ history: fakeHistory() });
     const seen = vi.fn();

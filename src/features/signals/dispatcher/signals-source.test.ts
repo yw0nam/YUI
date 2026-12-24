@@ -1283,36 +1283,63 @@ describe("signals_source — a plugin updates a held group", () => {
     return { src, pushed, emitIdle, emitInbox, lull, onArrival, onUpdate };
   }
 
-  it("while away, an urgent group whose update has no items does not fire on return", async () => {
+  it.each([
+    ["no items does not fire", [], []],
+    [
+      "one item fires with that item only",
+      [{ id: 2 }],
+      [
+        [
+          "signals.urgent_catchup",
+          [{ envelope: { ...URGENT, event_id: "u-1" }, items: [{ id: 2 }], plugin: "p" }],
+        ],
+      ],
+    ],
+  ])("while away, an urgent group updated to %s on return", async (_name, items, expected) => {
     const s = start();
     await s.src.start();
     s.emitIdle(idleTick(HIGH_IDLE));
     s.emitInbox(arrived({ ...URGENT, event_id: "u-1" }));
-    s.emitInbox(updated({ ...URGENT, event_id: "u-1" }, []));
+    s.emitInbox(updated({ ...URGENT, event_id: "u-1" }, items));
     s.emitIdle(idleTick(LOW_IDLE));
 
-    expect(s.pushed).toEqual([]);
+    expect(fired(s.pushed)).toEqual(expected);
+    expect(s.onArrival).toHaveBeenCalledOnce();
     expect(s.onUpdate).toHaveBeenCalledOnce();
     s.src.stop();
   });
 
-  it("while away, an urgent group whose update keeps an item fires with that item only", async () => {
+  it.each([
+    ["an urgent group moves to the batched ones", "urgent", "batched"],
+    ["a batched group stays one", "batched", "urgent"],
+  ] as const)("an update never raises delivery: %s", async (_name, sent, next) => {
     const s = start();
     await s.src.start();
     s.emitIdle(idleTick(HIGH_IDLE));
-    s.emitInbox(arrived({ ...URGENT, event_id: "u-2" }, [{ id: 1 }]));
-    s.emitInbox(updated({ ...URGENT, event_id: "u-2" }, [{ id: 2 }]));
-    s.emitIdle(idleTick(LOW_IDLE));
+    s.emitInbox(arrived({ ...ENVELOPE, event_id: "d", delivery: sent }));
+    s.emitInbox(updated({ ...ENVELOPE, event_id: "d", delivery: next }, [{ id: 2 }]));
 
-    expect(fired(s.pushed)).toEqual([
-      [
-        "signals.urgent_catchup",
-        [{ envelope: { ...URGENT, event_id: "u-2" }, items: [{ id: 2 }], plugin: "p" }],
-      ],
+    expect(s.src.drainUrgent()).toEqual([]);
+    expect(s.src.drain()).toEqual([
+      {
+        envelope: { ...ENVELOPE, event_id: "d", delivery: "batched" },
+        items: [{ id: 2 }],
+        plugin: "p",
+      },
     ]);
-    expect(s.onArrival.mock.calls).toEqual([
-      [{ envelope: { ...URGENT, event_id: "u-2" }, items: [{ id: 1 }], plugin: "p" }],
-    ]);
+    s.src.stop();
+  });
+
+  it("a group taken back after its title was left off leaves the count of them", async () => {
+    const s = start();
+    await s.src.start();
+    s.emitIdle(idleTick(HIGH_IDLE));
+    for (let n = 1; n <= 26; n++) s.emitInbox(arrived({ ...ENVELOPE, event_id: `r-${n}` }));
+    s.emitInbox(updated({ ...ENVELOPE, event_id: "r-1" }, []));
+
+    const sent = s.src.drain();
+    expect(sent).toHaveLength(25);
+    expect(sent[0]!.overflow).toEqual({ more: 0 });
     s.src.stop();
   });
 
