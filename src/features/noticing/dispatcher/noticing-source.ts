@@ -163,6 +163,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   const restLogged = new Map<string, string>();
   let currentWindow: WindowNow | null = null;
   let lastFrontApp: string | null = null;
+  let lastDeletedAt: number | null = null;
   let pendingMoment: MomentKind | null = null;
   let pendingCue: IdleCue | null = null;
   let inFlight: InFlight | null = null;
@@ -196,6 +197,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   function maySend(env: BusEnvelope): boolean {
     if (env.source !== "noticing") return true;
     if (!active() || !agentReady()) return false;
+    if (lastDeletedAt !== null && env.ts <= lastDeletedAt) return false;
     const window = windowOfPayload(env.payload?.window);
     const earlier = earlierOfPayload(env.payload?.earlier);
     if (window === null) return true;
@@ -603,6 +605,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       }
     },
     activityDeleted(): void {
+      lastDeletedAt = now();
       if (held.get()) held.drop("deleted");
       clearWork();
       currentWindow = null;
