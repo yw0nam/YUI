@@ -1,0 +1,177 @@
+// @vitest-environment jsdom
+/** The pet window's Character menu wiring: an open menu follows a change of body, voice and base pace. */
+
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createVrmSelection } from "../../io/assets/vrm-selection";
+import { createSpeakerSelection } from "../../io/voice/voices/speaker-selection";
+import { createBasePaceSettings } from "../../settings/active-hours/base-pace-settings";
+import { createEndpointsSettings } from "../../settings/backend/endpoints-settings";
+import { createFlagSettings } from "../../settings/persisted-store";
+import { createRestSettings } from "../../settings/rest/rest-settings";
+import { wirePetMenu } from "./wire-pet-menu";
+
+const MONITOR = { bounds: { x: 0, y: 0, width: 1440, height: 900 }, scaleFactor: 2 };
+const KNOBS = {
+  hysteresis_margin_px: 12,
+  poll_interval_ms: 50,
+  debounce_samples: 2,
+  alpha_threshold: 0.1,
+};
+const FRAME = { x: 300, y: 517, width: 400, height: 600 };
+
+let stage: HTMLElement;
+let overlay: HTMLElement;
+const teardowns: Array<() => void> = [];
+
+beforeEach(() => {
+  document.body.innerHTML = "";
+  stage = document.body.appendChild(document.createElement("div"));
+  overlay = document.body.appendChild(document.createElement("div"));
+  (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+});
+
+afterEach(() => {
+  for (const teardown of teardowns.splice(0)) teardown();
+  delete (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+  vi.useRealTimers();
+});
+
+function wired() {
+  const vrmSelection = createVrmSelection({
+    available: [
+      { id: "yui", label: "Yui", url: "/vrms/yui.vrm", source: "bundled" },
+      { id: "aria", label: "Aria", url: "/vrms/aria.vrm", source: "bundled" },
+    ],
+    defaultValue: "/vrms/yui.vrm",
+  });
+  const speakerSelection = createSpeakerSelection({
+    available: [
+      { id: "natsume", label: "Natsume", ref_url: "/references/natsume.wav" },
+      { id: "ayase", label: "Ayase", ref_url: "/references/ayase.wav" },
+    ],
+    defaultValue: "natsume",
+  });
+  const basePaceSettings = createBasePaceSettings();
+  const restSettings = createRestSettings();
+  const endpointsSettings = createEndpointsSettings();
+  const unifiedChatSwitch = createFlagSettings(false);
+  const emitted: Array<{ type: string; id?: string; state?: Record<string, unknown> }> = [];
+  let receive: ((message: never) => void) | null = null;
+  const bridge = {
+    emitCharacterMenu: (message: { type: string; id?: string; state?: Record<string, unknown> }) =>
+      void emitted.push(message),
+    onCharacterMenu: (callback: (message: never) => void) => {
+      receive = callback;
+      return () => {
+        receive = null;
+      };
+    },
+  };
+  const locomotion = {
+    hold: vi.fn(),
+    abortTravel: vi.fn(async () => {}),
+    frame: {
+      frameWindow: () => ({
+        frame: async () => FRAME,
+        moveTo: vi.fn(async () => {}),
+        setFrame: vi.fn(async () => {}),
+      }),
+      listMonitors: async () => [
+        { ...MONITOR, workArea: { x: 0, y: 25, width: 1440, height: 875 } },
+      ],
+    },
+  };
+  wirePetMenu({
+    register: (teardown) => void teardowns.push(teardown),
+    stage,
+    surfaces: {
+      el: overlay,
+      isInputOpen: () => false,
+      summonInput: vi.fn(),
+      dismissInput: vi.fn(),
+    },
+    host: {
+      boundId: null,
+      name: () => "Yui",
+      petWindows: { close: vi.fn() },
+      threadsWindow: null,
+      emitThreadsOpenRequest: vi.fn(),
+      announceSessionReset: vi.fn(),
+    },
+    renderer: {
+      getTapPoints: () => ({
+        head: { x: 200, y: 150 },
+        chest: { x: 200, y: 260 },
+        hips: null,
+        charHpx: 400,
+      }),
+      getSilhouetteBounds: () => ({ left: 120, top: 90, right: 280, bottom: 600 }),
+    },
+    locomotion: locomotion as never,
+    config: {
+      get: () => ({ avatar: { hit_test: KNOBS }, endpoints: { chat_api: "chat_completions" } }),
+    } as never,
+    bridge: bridge as never,
+    activeHours: { rest: () => null, subscribeRest: () => () => {} },
+    relationShift: { shown: () => null, subscribeShown: () => () => {} },
+    settings: { restSettings, basePaceSettings, unifiedChatSwitch, endpointsSettings },
+    stepAside: vi.fn(),
+    clickThrough: { get: () => ({ enabled: false }), setEnabled: vi.fn() },
+    voiceInputStatus: { get: () => ({ state: "idle" }), set: vi.fn() },
+    openSettings: vi.fn(),
+    vrm: { vrmSelection, swapVrm: vi.fn(async () => {}) },
+    speaker: { speakerSelection, swapSpeaker: vi.fn(async () => {}) },
+    conversation: { sessionDiagnostics: {} as never, chatHistoryStore: {} as never },
+    webSocketClient: undefined,
+    threads: null,
+    stopTurn: vi.fn(),
+    clearLocalAccess: vi.fn(),
+    playful: {
+      handleResisted: vi.fn(),
+      getResistibleActions: () => [],
+      quitTake: {
+        request: vi.fn(async () => {}),
+        putBack: vi.fn(),
+        hover: vi.fn(),
+        drop: vi.fn(),
+        hold: () => undefined,
+        holding: () => ({ kind: null }),
+        subscribe: () => () => {},
+        dispose: vi.fn(),
+      },
+    },
+    notice: { show: vi.fn(), clear: vi.fn() },
+  } as never);
+  const openMenu = async () => {
+    stage.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(emitted.some((m) => m.type === "open")).toBe(true));
+    const open = emitted.find((m) => m.type === "open")!;
+    receive?.({ type: "shown", id: open.id } as never);
+    return open.id!;
+  };
+  return {
+    emitted,
+    vrmSelection,
+    speakerSelection,
+    basePaceSettings,
+    openMenu,
+  };
+}
+
+it("an open Character menu follows a change of the body, the voice and the base pace", async () => {
+  const { emitted, vrmSelection, speakerSelection, basePaceSettings, openMenu } = wired();
+  const id = await openMenu();
+  const lastState = () =>
+    emitted.filter((m) => m.type === "state" && m.id === id).at(-1)?.state as
+      | { body: string; voice: string; pace: string }
+      | undefined;
+
+  vrmSelection.select("aria");
+  expect(lastState()?.body).toBe("aria");
+
+  speakerSelection.select("ayase");
+  expect(lastState()?.voice).toBe("ayase");
+
+  basePaceSettings.setPace("high");
+  expect(lastState()?.pace).toBe("high");
+});
