@@ -20,6 +20,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { MotionRegistry } from "../contract";
 import { createLogger } from "../logger";
 import { routeDirective } from "./apply-directive";
+import { createArmchair } from "./armchair/armchair";
 import { clampPixelRatio, watchPixelRatio } from "./camera/pixel-ratio";
 import { createCameraRig } from "./camera/rig";
 import type { ViewWindow } from "./camera/view-window";
@@ -65,6 +66,11 @@ const log = createLogger("renderer");
  */
 const SEAT_DROP = SEAT_DROP_DEFAULT;
 
+export type {
+  ArmchairEvent,
+  ArmchairPresentation,
+  ArmchairRest,
+} from "./armchair/presentation";
 export type { RenderEmotionSignal } from "./expression/emotion-resolver";
 export type { AttentionPhase } from "./expression/gaze/attention";
 export { downPitchSign } from "./expression/gaze/bone-pitch";
@@ -153,7 +159,7 @@ export function createRenderer(options: RendererOptions): Renderer {
   const motion = createMotionPlayback({
     clips,
     registry: motionRegistry,
-    heldPosture: () => pinnedPosture(pins),
+    heldPosture: () => pinnedPosture(pins) ?? armchair.heldPosture(),
     log,
   });
 
@@ -292,6 +298,15 @@ export function createRenderer(options: RendererOptions): Renderer {
     log,
   });
   const heldNotepad = createHeldNotepad({ scene, motion, clips });
+  const armchair = createArmchair({
+    scene,
+    loader,
+    motion,
+    clips,
+    marks: reactionMarks,
+    addRotation: boneOffsets.add,
+    log,
+  });
   const mouthTape = createMouthTape();
   const bottomEdgeIk = createBottomEdgeIk({
     camera,
@@ -306,6 +321,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     reactionMarks: reactionMarks.participant(camera),
     heldPill,
     heldNotepad,
+    armchair,
     mouthTape,
     bottomEdgeIk,
     gaze,
@@ -562,6 +578,9 @@ export function createRenderer(options: RendererOptions): Renderer {
     onHeldPill: heldPill.on,
     setMouthTape: mouthTape.set,
     isMouthTaped: mouthTape.isOn,
+    setArmchair: armchair.set,
+    cutArmchair: armchair.cut,
+    onArmchair: armchair.on,
     setNotepad: heldNotepad.set,
     isNotepadHeld: heldNotepad.isHeld,
     dispose() {
@@ -574,6 +593,7 @@ export function createRenderer(options: RendererOptions): Renderer {
       reactionMarks.dispose();
       heldPill.dispose();
       heldNotepad.dispose();
+      armchair.dispose();
       mouthTape.dispose();
       alphaHitTest.dispose();
       renderer.dispose();
