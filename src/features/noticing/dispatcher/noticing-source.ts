@@ -43,7 +43,11 @@ const CUE_BAR = 0.75;
 export interface WaitingThread {
   id: string;
   title: string;
+  /** Epoch ms of the Thread's last change; a newer change is a new waiting Thread. */
+  updatedAt?: number;
 }
+
+const threadKey = (thread: WaitingThread): string => `${thread.id}\n${thread.updatedAt ?? ""}`;
 
 export interface NoticingSourceDeps {
   bus: Pick<{ push(env: BusEnvelope): boolean }, "push">;
@@ -333,7 +337,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
 
       const waiting = deps
         .getWaitingThreadTitles()
-        .filter((thread) => !spokenThreads.has(thread.id));
+        .filter((thread) => !spokenThreads.has(threadKey(thread)));
       const waitingTitles = waiting.map((thread) => thread.title);
 
       let questions: Record<string, string>;
@@ -457,7 +461,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
           window,
           ...(earlier === undefined ? {} : { earlier }),
           pickedAt: now(),
-          threadIds: waiting.map((thread) => thread.id),
+          threadIds: waiting.map(threadKey),
         });
         return;
       }
@@ -480,7 +484,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         moment,
         window,
         earlier,
-        waiting.map((thread) => thread.id),
+        waiting.map(threadKey),
       );
     } catch (err) {
       if (!run.controller.signal.aborted) {
@@ -586,7 +590,6 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       for (const { reason } of entries) {
         log.warn("reason_ended", { reason, outcome: spokeText ? "spoken" : "silent" });
       }
-      if (!spokeText) return;
       for (const { reason, env: member } of entries) {
         const row = deps.reasons().entries.find((item) => item.id === reason);
         if (row) {
@@ -594,6 +597,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
             currentWindow ?? { app: "", title: "" };
           repeat.note(row, window, now());
         }
+        if (!spokeText) continue;
         if (reason === "missed") forgetMissed(member, reason);
         if (row?.once === true) deps.spendReason?.(row.id);
       }

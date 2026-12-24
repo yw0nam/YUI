@@ -6,6 +6,8 @@ import { isWaiting } from "../../../io/threads/threads-waiting";
 export interface WaitingThread {
   id: string;
   title: string;
+  /** Epoch ms of the Thread's last change. */
+  updatedAt: number;
 }
 
 export function waitingThreads(threads: Pick<ThreadsClient, "threads"> | null): WaitingThread[] {
@@ -13,5 +15,5 @@ export function waitingThreads(threads: Pick<ThreadsClient, "threads"> | null): 
   return threads
     .threads()
     .filter(isWaiting)
-    .map((thread) => ({ id: thread.id, title: thread.title }));
+    .map((thread) => ({ id: thread.id, title: thread.title, updatedAt: thread.updated_at }));
 }
