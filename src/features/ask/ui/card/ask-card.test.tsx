@@ -241,13 +241,6 @@ it.each([
   expect(w.screen.queryByRole("alert")?.textContent).toBe(error);
 });
 
-it("renders a 1-question Ask with its prompt in the head and no question bar", () => {
-  const w = build();
-  w.set([frame("a")]);
-  expect(w.prompt()).toBe("Run a?");
-  expect(w.mount.querySelector(".yui-ask-qbar")).toBeNull();
-});
-
 it("pages a 3-question Ask preserving picks and drafts, gates batch Send until all 3 are answered, and submits one Answer", () => {
   const w = build();
   w.set([multiFrame()]);

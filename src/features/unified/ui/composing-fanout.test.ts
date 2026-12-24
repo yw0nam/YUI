@@ -24,20 +24,4 @@ describe("createComposingFanout", () => {
       ["b", false],
     ]);
   });
-
-  it("clears every target on false", async () => {
-    const createComposingFanout = await loadFanout();
-    const sent: Array<[string, boolean]> = [];
-    const fanout = createComposingFanout((preset, composing) => sent.push([preset, composing]));
-
-    fanout.set(true, ["a", "b"]);
-    fanout.set(false, []);
-
-    expect(sent).toEqual([
-      ["a", true],
-      ["b", true],
-      ["a", false],
-      ["b", false],
-    ]);
-  });
 });

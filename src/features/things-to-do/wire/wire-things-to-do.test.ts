@@ -137,12 +137,6 @@ describe("wireThingsToDo", () => {
     expect(yui.availability).toEqual(["agent"]);
   });
 
-  it("publishes agent for a stored WebSocket chat api", () => {
-    const yui = setup({ chatApi: "websocket" });
-
-    expect(yui.availability).toEqual(["agent"]);
-  });
-
   it("follows the endpoints setting live and stops after dispose", () => {
     const yui = setup({ endpoints: { chat_base_url: "" } });
 

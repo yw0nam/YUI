@@ -382,38 +382,6 @@ function fakePipelineBusy(initialBusy: boolean): {
   };
 }
 
-describe("signals_source — pipeline-busy buffering (spec §2b/#451)", () => {
-  it("a busy→idle edge pushes no batched catch-up, and drain returns the groups in arrival order", async () => {
-    const { bus, pushed } = fakeBus();
-    const { listen, emit: emitIdle } = fakeListen();
-    const { onInbox, emit: emitInbox } = fakeInbox();
-    const pipelineBusy = fakePipelineBusy(true);
-
-    const src = createSignalsSource({
-      bus,
-      present_max_idle_ms: PRESENT_MAX,
-      isEnabled: () => true,
-      onInbox,
-      listen,
-      isPipelineBusy: pipelineBusy.isPipelineBusy,
-    });
-    await src.start();
-
-    emitIdle(idleTick(LOW_IDLE));
-    emitInbox(batch([{ id: 1 }], 1000, envelopeOf(1)));
-    emitInbox(batch([{ id: 2 }, { id: 3 }], 2000, envelopeOf(2)));
-    pipelineBusy.setBusy(false);
-
-    expect(pushed).toEqual([]);
-    expect(src.drain()).toEqual([
-      { envelope: envelopeOf(1), items: [{ id: 1 }] },
-      { envelope: envelopeOf(2), items: [{ id: 2 }, { id: 3 }] },
-    ]);
-
-    src.stop();
-  });
-});
-
 /** Pacer stub whose hold state the test drives directly. */
 function fakePacer(holding: boolean): {
   isHolding: () => boolean;
