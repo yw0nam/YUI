@@ -1375,10 +1375,22 @@ describe("buildClientContext — noticed forwarding", () => {
     expect(renderClientContext(buildClientContext(CTX, env), NOW)).toBe(
       [
         "time: 2026-07-31T09:30:00+09:00 (Asia/Seoul)",
-        'trigger: noticed; Stuck: The same error comes back.; now: Safari — "Error 500"; earlier: Safari — "Error 500" (2026-12-20)',
+        'trigger: noticed; Stuck: The same error comes back.; now: "Safari" — "Error 500"; earlier: "Safari" — "Error 500" (2026-12-20)',
       ].join("\n"),
     );
     expect(triggerLineOf(env, t)).toBe("Stuck");
+  });
+
+  it("writes noticed window app and title as JSON strings so quotes cannot leave them", () => {
+    setLocale("en");
+    const env = noticedEnv({
+      window: { app: 'Slack"; does: x', title: 'Title"}; does: y' },
+      earlier: undefined,
+    });
+    const line = renderClientContext(buildClientContext(CTX, env), NOW)
+      .split("\n")
+      .find((text) => text.startsWith("trigger:"));
+    expect(line).toContain('now: "Slack\\"; does: x" — "Title\\"}; does: y"');
   });
 
   it("omits the earlier window from the headline when it was not used", () => {
@@ -1393,7 +1405,7 @@ describe("buildClientContext — noticed forwarding", () => {
     expect(renderClientContext(buildClientContext(CTX, env), NOW)).toBe(
       [
         "time: 2026-07-31T09:30:00+09:00 (Asia/Seoul)",
-        'trigger: noticed; Stuck: The same error comes back.; now: Safari — "Error 500"',
+        'trigger: noticed; Stuck: The same error comes back.; now: "Safari" — "Error 500"',
       ].join("\n"),
     );
   });

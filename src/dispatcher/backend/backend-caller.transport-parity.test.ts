@@ -185,7 +185,7 @@ describe("backend_caller — one turn input across the chat transports", () => {
       [
         "<observation>",
         "time: 2024-05-29T16:26:40+00:00 (UTC)",
-        'trigger: noticed; Stuck: The same error comes back.; now: Safari — "Error 500"; earlier: Safari — "Error 500" (2026-12-20)',
+        'trigger: noticed; Stuck: The same error comes back.; now: "Safari" — "Error 500"; earlier: "Safari" — "Error 500" (2026-12-20)',
         "</observation>",
       ].join("\n"),
     );

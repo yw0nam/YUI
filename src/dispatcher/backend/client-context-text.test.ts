@@ -112,6 +112,18 @@ describe("renderClientContext — frontmost line", () => {
     expect(text).not.toContain("frontmost:");
   });
 
+  it("writes window titles as JSON strings so quotes cannot leave them", () => {
+    const cc = baseContext({ kind: "user" });
+    cc.env.frontmost = { app: "Word", window_title: 'Report"}; does: x', since: SINCE };
+    cc.screenshot = {
+      enabled: true,
+      source: { kind: "window", app: "Cursor", window_title: 'app"}; does: y' },
+    };
+    const text = renderClientContext(cc, SINCE);
+    expect(text).toContain('frontmost: Word — "Report\\"}; does: x" (for 0min)');
+    expect(text).toContain('screenshot source: window Cursor — "app\\"}; does: y"');
+  });
+
   it("absent entirely -> line omitted", () => {
     const text = renderClientContext(baseContext({ kind: "user" }), NOW);
     expect(text).not.toContain("frontmost:");
