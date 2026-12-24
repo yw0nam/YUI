@@ -9,7 +9,7 @@ import { createPresetRegistry } from "../../../../../settings/preset/preset-regi
 import { createSettingsStores } from "../../../../../settings/settings-stores";
 import { createQuickControls } from "../../quick-controls";
 import { rowNamed } from "../../tabs/rest-test-helpers";
-import { defaultQcArgs, fakeWebSocketPort } from "../../test-helpers";
+import { defaultQcArgs, fakeWebSocketPort, optionNames, pickOption } from "../../test-helpers";
 
 export const ACCEPTED = {
   answers: { check: { choice: "yes", probabilities: { yes: 0.99 } } },
@@ -157,6 +157,12 @@ export async function openPanel(o: PanelOptions = {}) {
         fireEvent.click(only(role, name), { detail });
         await settle();
       },
+      /** What a dropdown shows closed, then the names it lists. */
+      choices: async (name: string) => {
+        const trigger = only("combobox", name);
+        return [trigger.textContent, await optionNames(trigger)];
+      },
+      choose: (name: string, option: string) => pickOption(only("combobox", name), option),
       type: (name: string, text: string) => {
         const input = field(name);
         act(() => input.focus());

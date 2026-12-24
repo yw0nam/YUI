@@ -24,6 +24,8 @@ const QUIET = "Quiet for a while";
 const SCREEN = "On app switches and long stretches";
 const LOCK = "Remembering does this now";
 const AI = "AI that decides when to speak";
+const GOOGLE = "Google · Gemini Decision 2";
+const ALIBABA = "Alibaba Cloud · Decision Model";
 
 const alibaba = (stores: Stores): void => {
   stores.noticingSettings.setProvider("alibaba");
@@ -142,7 +144,7 @@ describe("Remembers what I'm doing — what is sent", () => {
     const row = sees();
     expect(cautionTitle(row.el)).toBe("App names and window and message titles are sent to Google");
 
-    await row.click("radio", "Alibaba Cloud");
+    await row.choose(AI, ALIBABA);
     expect(stores.noticingSettings.get().provider).toBe("alibaba");
     expect(cautionTitle(row.el)).toBe(
       "App names and window and message titles are sent to Alibaba Cloud",
@@ -262,7 +264,7 @@ describe("Remembers what I'm doing — when a check fails", () => {
     [
       "the company changed",
       async (row: ReturnType<Awaited<ReturnType<typeof openPanel>>["sees"]>) =>
-        row.click("radio", "Alibaba Cloud"),
+        row.choose(AI, ALIBABA),
     ],
   ])("drops the answer of a check when %s meanwhile", async (_name, change) => {
     let reply = (_: Response): void => {};
@@ -545,9 +547,15 @@ describe("Remembers what I'm doing — a request that lands on it", () => {
   });
 });
 
-it("names the row that opens the AI settings, once she remembers", async () => {
-  const { sees, value } = await openPanel({ stores: onAlibaba });
-  expect(value(AI, sees().el)).toBe("Alibaba Cloud");
+it("names each AI by its company and model, in the dropdown and on the row that holds it", async () => {
+  const { sees, value, open, inside } = await openPanel({ stores: onAlibaba });
+  const row = sees();
+  expect(value(AI, row.el)).toBe(ALIBABA);
+
+  const ai = inside(open(AI, row.el));
+  expect(await ai.choices(AI)).toEqual([ALIBABA, [GOOGLE, ALIBABA]]);
+  await ai.choose(AI, GOOGLE);
+  expect(value(AI, row.el)).toBe(GOOGLE);
 });
 
 describe("Remembers what I'm doing — the record, the clock and the live regions", () => {
