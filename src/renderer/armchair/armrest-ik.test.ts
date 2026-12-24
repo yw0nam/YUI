@@ -1,0 +1,113 @@
+/** Tests for src/renderer/armchair/armrest-ik.ts: where the wrists land on skeletons of other arm lengths. */
+
+import type { VRM } from "@pixiv/three-vrm";
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import { createBoneOffsets } from "../motion/bone-offsets/bone-offsets";
+import { createArmrestIk } from "./armrest-ik";
+
+/** The chair's size on this skeleton: its hips rest at 0.9 of the authoring model's. */
+const SCALE = 0.9;
+/** AvatarSample_A's upper arm and forearm, about 0.22 m each. */
+const AUTHORING_SEGMENT_M = 0.22;
+
+type Side = "left" | "right";
+
+function makeArms(armRatio: number) {
+  const scene = new THREE.Group();
+  const bones: Record<string, THREE.Object3D> = {};
+  const length = AUTHORING_SEGMENT_M * armRatio;
+  const add = (name: string, parent: THREE.Object3D, x: number, y: number, z: number) => {
+    const bone = new THREE.Object3D();
+    bone.position.set(x, y, z);
+    parent.add(bone);
+    bones[name] = bone;
+    return bone;
+  };
+  for (const [side, sign] of [
+    ["left", 1],
+    ["right", -1],
+  ] as const) {
+    const upper = add(`${side}UpperArm`, scene, sign * 0.13, 0.78, -0.2);
+    const lower = add(`${side}LowerArm`, upper, sign * length, 0, 0);
+    add(`${side}Hand`, lower, sign * length, 0, 0);
+  }
+  const vrm = {
+    scene,
+    humanoid: { getNormalizedBoneNode: (name: string) => bones[name] ?? null },
+  } as unknown as VRM;
+  return { vrm, bones };
+}
+
+/** A skeleton in the armchair's rest, arms bent the way a clip would leave them: near the armrest, not on it. */
+function seated(armRatio: number) {
+  const { vrm, bones } = makeArms(armRatio);
+  const offsets = createBoneOffsets();
+  const ik = createArmrestIk(offsets.add);
+  ik.onVrmLoaded(vrm, SCALE);
+  for (const [side, sign] of [
+    ["left", 1],
+    ["right", -1],
+  ] as const) {
+    bones[`${side}UpperArm`]!.rotation.z = sign * -1.2;
+    bones[`${side}LowerArm`]!.rotation.y = sign * -0.9;
+    bones[`${side}Hand`]!.rotation.x = 0.3;
+  }
+  vrm.scene.updateMatrixWorld(true);
+
+  const wrist = (side: Side) => bones[`${side}Hand`]!.getWorldPosition(new THREE.Vector3());
+  const handTurn = (side: Side) => bones[`${side}Hand`]!.getWorldQuaternion(new THREE.Quaternion());
+  const apply = (clipId: string, frame: number, lastFrame: number) => {
+    ik.apply(vrm, clipId, frame / 30, lastFrame / 30);
+    vrm.scene.updateMatrixWorld(true);
+  };
+  return { wrist, handTurn, apply };
+}
+
+/** Metres from the wrist to a contact point of the authoring model, at this skeleton's scale. */
+const missM = (wrist: THREE.Vector3, [x, y, z]: readonly [number, number, number]) =>
+  wrist.distanceTo(new THREE.Vector3(x, y, z).multiplyScalar(SCALE));
+
+describe("createArmrestIk", () => {
+  it.each([
+    0.8, 1.25,
+  ])("lands both wrists within 5 mm of the armrests, arms %s of the authoring arm", (ratio) => {
+    const h = seated(ratio);
+    const turns = [h.handTurn("left"), h.handTurn("right")];
+    h.apply("chair_sit_down", 42, 90);
+    const misses = [
+      missM(h.wrist("left"), [0.2843, 0.58024, -0.18224]),
+      missM(h.wrist("right"), [-0.2832, 0.5825, -0.1821]),
+    ];
+    expect(misses.map((m) => m < 0.005)).toEqual([true, true]);
+    const turned = [h.handTurn("left"), h.handTurn("right")].map((q, i) => q.angleTo(turns[i]!));
+    expect(turned.map((rad) => rad < 0.01)).toEqual([true, true]);
+  });
+
+  it.each([
+    ["before the window", "chair_watch_in", 10, 60, false],
+    ["at the first frame of a window inside the clip", "chair_sit_down", 30, 90, false],
+    ["in a clip with no contact", "idle", 10, 60, false],
+    ["at frame 0 of a window the clip before continues", "chair_watch", 0, 270, true],
+    ["at the last frame of a window the clip after continues", "chair_watch", 270, 270, true],
+  ] as const)("moves the left arm only on a contact: %s", (_name, clip, frame, last, moved) => {
+    const movedAt = (clipId: string, at: number, end: number) => {
+      const h = seated(1);
+      const before = h.wrist("left");
+      h.apply(clipId, at, end);
+      return h.wrist("left").distanceTo(before) > 0.001;
+    };
+    expect([movedAt(clip, frame, last), movedAt("chair_watch", 100, 270)]).toEqual([moved, true]);
+  });
+
+  it("eases the correction in over 6 frames", () => {
+    const atFrame = (frame: number) => {
+      const h = seated(1);
+      const before = h.wrist("left");
+      h.apply("chair_watch_in", frame, 60);
+      return h.wrist("left").distanceTo(before);
+    };
+    const [half, full] = [atFrame(27), atFrame(30)];
+    expect(half > 0.2 * full && half < 0.8 * full).toBe(true);
+  });
+});
