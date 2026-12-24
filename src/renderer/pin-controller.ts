@@ -41,8 +41,8 @@ export interface PinController {
   onVrmDisposed(): void;
   /** Cached hips bone — shared with the probe/tap projections. Null when unloaded. */
   hipsBone(): THREE.Object3D | null;
-  /** Set or clear the window-sit vertical pin. Returns whether the perched state changed. */
-  setPerchTarget(target: { edgeLocalYpx: number } | null): boolean;
+  /** Set or clear the window-sit vertical pin, easing a clear over `release`; true if the perched state changed. */
+  setPerchTarget(target: { edgeLocalYpx: number } | null, release?: { easeMs: number }): boolean;
   /** Set or clear the side-peek pin, easing a clear over `release`; false if a perch refuses it. */
   setPeekTarget(target: PeekTarget | null, release?: { easeMs: number }): boolean;
   isPerched(): boolean;
@@ -50,9 +50,9 @@ export interface PinController {
   isPeeking(): boolean;
   /** True while either pin is still stepping toward its target or easing. */
   isConverging(): boolean;
-  /** One frame of both pins (`dt` in seconds) — no-op without an adopted VRM, hips bone, or target. */
+  /** One frame of both pins (`dt` in seconds) — no-op without an adopted VRM, hips bone, target, or fade. */
   step(camera: THREE.PerspectiveCamera, dt: number): void;
-  /** World-Y offset the perch pin wants on vrm.scene; 0 when not perched. */
+  /** World-Y offset the perch pin wants on vrm.scene; 0 when unperched and no fade runs. */
   perchOffsetY(): number;
 }
 
@@ -76,6 +76,8 @@ export function createPinController(deps: {
   let perchHipsBone: THREE.Object3D | null = null;
   // True while the seat-pin offset is still stepping toward the target (not settled).
   let perchConverging = false;
+  // Perch release fade: the applied offset eases from `from` to 0 over `ms`; null once settled.
+  let perchFade: { from: number; ms: number; elapsedMs: number } | null = null;
   // Scratch vectors reused every frame — no per-frame allocation in the pin path.
   const perchHipsWorld = new THREE.Vector3();
   const perchSeatWorld = new THREE.Vector3();
@@ -103,10 +105,21 @@ export function createPinController(deps: {
    * The seat is read from the scene as last written, so the loop closes through whatever
    * writes scene.position.y. Time-based step (PIN_LAMBDA) ⇒ reaches 90 % of its target in
    * about 40 ms and re-pins for free across window_sit variant swaps (each new pose's seat
-   * re-aligns). No-op when unset.
+   * re-aligns). No-op when unset and no release fade runs.
    */
   function stepPerch(camera: THREE.PerspectiveCamera, dt: number): void {
-    if (perchTargetYpx === null || !currentVrm || !perchHipsBone) return;
+    if (perchTargetYpx === null) {
+      if (!perchFade) return;
+      perchFade.elapsedMs += dt * 1000;
+      if (perchFade.elapsedMs >= perchFade.ms) {
+        perchFade = null;
+        perchOffsetY = 0;
+      } else {
+        perchOffsetY = perchFade.from * (1 - perchFade.elapsedMs / perchFade.ms);
+      }
+      return;
+    }
+    if (!currentVrm || !perchHipsBone) return;
     try {
       const w = mountWidth();
       const h = mountHeight();
@@ -209,25 +222,32 @@ export function createPinController(deps: {
       perchHipsBone = null;
       perchOffsetY = 0;
       perchConverging = false;
+      perchFade = null;
       resetPeek();
       currentVrm = null;
     },
     hipsBone() {
       return perchHipsBone;
     },
-    setPerchTarget(target) {
+    setPerchTarget(target, release) {
       const wasPerched = perchTargetYpx !== null;
       if (target === null) {
+        if (!wasPerched) return false;
         perchTargetYpx = null;
-        perchOffsetY = 0;
         perchConverging = false;
-        return wasPerched;
+        if (release) {
+          perchFade = { from: perchOffsetY, ms: release.easeMs, elapsedMs: 0 };
+          return true;
+        }
+        perchOffsetY = 0;
+        return true;
       }
       if (peekTarget !== null) {
         log.warn("perch_pin_conflict", { active: "peek", requested: "perch" });
         return false;
       }
       perchTargetYpx = target.edgeLocalYpx;
+      perchFade = null;
       return !wasPerched;
     },
     setPeekTarget(target, release) {
@@ -257,7 +277,7 @@ export function createPinController(deps: {
     },
     isPeeking: holdsPosture,
     isConverging() {
-      return perchConverging || peekConverging || peekEase !== null;
+      return perchConverging || perchFade !== null || peekConverging || peekEase !== null;
     },
     step(camera, dt) {
       stepPerch(camera, dt);

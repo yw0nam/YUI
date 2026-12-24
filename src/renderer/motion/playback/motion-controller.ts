@@ -177,7 +177,7 @@ export function shouldRestartIdle(
 
 const SPEED_MIN = 0.25;
 const SPEED_MAX = 2.5;
-const DEFAULT_FADE_MS = 500;
+export const DEFAULT_FADE_MS = 500;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Factory

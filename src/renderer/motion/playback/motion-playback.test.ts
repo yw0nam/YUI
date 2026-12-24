@@ -472,6 +472,8 @@ describe("groundedWeight", () => {
       [0.75, 0.8125],
     ],
     ["a zero-fade switch to an ungrounded motion", [0.1, "wave", 0.1], [1, 0]],
+    // sit never drew a frame: only idle and nod, both grounded, make the pose.
+    ["a motion replaced before its first frame", [0.1, "sit", "nod", 0.01], [1, 1]],
   ] as const)("follows the crossfade: %s", async (_title, steps, expected) => {
     const { motion, vrm } = makePlayback();
     motion.onVrmLoaded(vrm);

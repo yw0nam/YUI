@@ -45,6 +45,7 @@ import { createBoneOffsets } from "./motion/bone-offsets/bone-offsets";
 import { createClipLibrary } from "./motion/clip/clip-library";
 import { createGrounding } from "./motion/grounding/grounding";
 import { createBottomEdgeIk } from "./motion/ik/bottom-edge-ik";
+import { DEFAULT_FADE_MS } from "./motion/playback/motion-controller";
 import { createMotionPlayback } from "./motion/playback/motion-playback";
 import { pinnedPosture } from "./motion/playback/perch-hold";
 import { createRootYaw } from "./motion/yaw/root-yaw";
@@ -507,7 +508,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     getTapPoints: probes.getTapPoints,
     getHandAnchors: probes.getHandAnchors,
     setPerchTarget(target) {
-      const changed = pins.setPerchTarget(target);
+      const changed = pins.setPerchTarget(target, { easeMs: DEFAULT_FADE_MS });
       if (!changed) return;
       if (target === null) {
         rig.startEase(); // ease the polar back to the stored free angle.

@@ -164,6 +164,87 @@ describe("createPinController — stepping", () => {
     expect(scene.position.z).toBeCloseTo(0);
   });
 
+  it("eases a cleared perch offset to 0 over release.easeMs", () => {
+    const { camera, pins, scene } = createFixture();
+    pins.setPerchTarget({ edgeLocalYpx: 10 });
+    for (let i = 0; i < 20; i += 1) stepPins(pins, camera, scene);
+    expect(pins.isConverging()).toBe(false);
+    const perchedY = scene.position.y;
+    expect(perchedY).toBeGreaterThan(0);
+
+    const easeMs = 200;
+    const frameMs = 10;
+    pins.setPerchTarget(null, { easeMs });
+    expect(pins.isPerched()).toBe(false);
+    expect(pins.isConverging()).toBe(true);
+
+    stepPins(pins, camera, scene, frameMs / 1000);
+    expect(scene.position.y).toBeCloseTo(perchedY * (1 - frameMs / easeMs), 4);
+    expect(pins.isConverging()).toBe(true);
+
+    for (let i = 0; i < 9; i += 1) stepPins(pins, camera, scene, frameMs / 1000);
+    expect(scene.position.y).toBeCloseTo(perchedY / 2, 3);
+    expect(pins.isConverging()).toBe(true);
+
+    for (let i = 0; i < 9; i += 1) stepPins(pins, camera, scene, frameMs / 1000);
+    expect(scene.position.y).toBeGreaterThan(0);
+    expect(pins.isConverging()).toBe(true);
+
+    stepPins(pins, camera, scene, frameMs / 1000);
+    expect(scene.position.y).toBe(0);
+    expect(pins.isConverging()).toBe(false);
+  });
+
+  it.each([
+    ["with release", { easeMs: 200 }],
+    ["without release", undefined],
+  ] as const)("leaves a running release fade unchanged on a second clear %s", (_label, secondRelease) => {
+    const { camera, pins, scene } = createFixture();
+    pins.setPerchTarget({ edgeLocalYpx: 10 });
+    for (let i = 0; i < 20; i += 1) stepPins(pins, camera, scene);
+    const perchedY = scene.position.y;
+
+    const easeMs = 200;
+    const frameMs = 10;
+    pins.setPerchTarget(null, { easeMs });
+    for (let i = 0; i < 10; i += 1) stepPins(pins, camera, scene, frameMs / 1000);
+    const midY = scene.position.y;
+    expect(midY).toBeCloseTo(perchedY / 2, 3);
+
+    expect(pins.setPerchTarget(null, secondRelease)).toBe(false);
+    expect(pins.isPerched()).toBe(false);
+    expect(pins.isConverging()).toBe(true);
+    expect(pins.perchOffsetY()).toBeCloseTo(midY, 5);
+
+    stepPins(pins, camera, scene, frameMs / 1000);
+    expect(scene.position.y).toBeCloseTo(midY - perchedY * (frameMs / easeMs), 3);
+  });
+
+  it("starts a new perch target from the offset a release fade reached", () => {
+    const { camera, pins, scene } = createFixture();
+    pins.setPerchTarget({ edgeLocalYpx: 10 });
+    for (let i = 0; i < 20; i += 1) stepPins(pins, camera, scene);
+    const perchedY = scene.position.y;
+
+    const frameMs = 10;
+    pins.setPerchTarget(null, { easeMs: 200 });
+    for (let i = 0; i < 10; i += 1) stepPins(pins, camera, scene, frameMs / 1000);
+    const midY = scene.position.y;
+    expect(midY).toBeCloseTo(perchedY / 2, 3);
+
+    expect(pins.setPerchTarget({ edgeLocalYpx: 10 })).toBe(true);
+    expect(pins.isPerched()).toBe(true);
+    expect(pins.perchOffsetY()).toBeCloseTo(midY, 5);
+
+    stepPins(pins, camera, scene, 0.001);
+    expect(scene.position.y).toBeGreaterThan(midY);
+    expect(scene.position.y - midY).toBeLessThan((perchedY - midY) / 2);
+
+    for (let i = 0; i < 20; i += 1) stepPins(pins, camera, scene);
+    expect(scene.position.y).toBeCloseTo(perchedY, 2);
+    expect(pins.isConverging()).toBe(false);
+  });
+
   it("converges the perch to the same offset after the same elapsed time at 60 and 120 Hz", () => {
     const offsetAt = (dt: number, steps: number): number => {
       const { camera, pins, scene } = createFixture();
@@ -340,5 +421,30 @@ describe("createPinController — lifecycle", () => {
     pins.setPeekTarget({ targetXpx: 90 });
     stepPins(pins, camera, finalScene);
     expect(finalScene.position.x).toBeCloseTo(peekFirstX);
+  });
+
+  it("starts the next model at 0 with no fade after disposing mid-release", () => {
+    const { camera, pins, scene } = createFixture();
+    pins.setPerchTarget({ edgeLocalYpx: 10 });
+    for (let i = 0; i < 20; i += 1) stepPins(pins, camera, scene);
+    pins.setPerchTarget(null, { easeMs: 200 });
+    stepPins(pins, camera, scene, 0.01);
+
+    pins.onVrmDisposed();
+
+    expect(pins.perchOffsetY()).toBe(0);
+    expect(pins.isConverging()).toBe(false);
+
+    const nextHips = new THREE.Object3D();
+    const nextScene = new THREE.Object3D();
+    nextScene.add(nextHips);
+    pins.onVrmLoaded({
+      scene: nextScene,
+      humanoid: { getNormalizedBoneNode: () => nextHips },
+    } as unknown as VRM);
+    nextScene.updateWorldMatrix(true, true);
+    stepPins(pins, camera, nextScene);
+
+    expect(nextScene.position.y).toBe(0);
   });
 });
