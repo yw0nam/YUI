@@ -228,6 +228,27 @@ async def test_a_reset_fails_every_pending_call_of_the_chat(monkeypatch):
     assert await asyncio.wait_for(asyncio.shield(task), 2.0) == "error: turn stopped"
 
 
+async def test_a_reset_fails_the_call_the_old_turn_places_before_the_gateway_ends_it(monkeypatch):
+    made = made_adapter(monkeypatch, answers=False)
+    handler.set_sink(made)
+    state.open_turn(CHAT, "t1")
+    STUB_ENV["HERMES_SESSION_CHAT_ID"] = CHAT
+
+    async def interrupts(event):
+        await asyncio.sleep(0.2)
+
+    monkeypatch.setattr(made, "handle_message", interrupts)
+
+    def batch():
+        return [handler.handle("body_action")({"action": "stand"}) for _ in range(2)]
+
+    task = asyncio.create_task(asyncio.to_thread(batch))
+    await asyncio.sleep(0.05)
+    await made._on_reset(CHAT)
+
+    assert await asyncio.wait_for(asyncio.shield(task), 2.0) == ["error: turn stopped"] * 2
+
+
 async def test_a_close_fails_every_pending_call_of_the_chat(monkeypatch):
     made = made_adapter(monkeypatch, answers=False)
     handler.set_sink(made)
