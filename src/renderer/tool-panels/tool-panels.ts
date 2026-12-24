@@ -99,11 +99,12 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   const restHipsOffset = new THREE.Vector3(0, DEFAULT_REST_HIPS_Y, 0);
   const vrmOrigin = new THREE.Vector3();
   // The ring stays where it was while it fades out, as the panels do.
-  const ringHold = { origin: new THREE.Vector3(), restHipsY: 0 };
+  const ringHold = { origin: new THREE.Vector3(), ringY: 0 };
 
-  function buildPlacement(seated: boolean): PanelPlacement | null {
+  function buildPlacements(): void {
     const chain = chains[hand];
-    return chain ? computeArmRelativePlacement(chain, restHipsOffset.y, seated) : null;
+    placement = chain ? computeArmRelativePlacement(chain, restHipsOffset.y, false) : null;
+    seatedPlacement = chain ? computeArmRelativePlacement(chain, restHipsOffset.y, true) : null;
   }
 
   function activePlacement(): PanelPlacement | null {
@@ -113,8 +114,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   /** Switches to `next`'s chain and placement, tearing down the other hand's ring. */
   function adoptHand(next: Hand): void {
     hand = next;
-    placement = buildPlacement(false);
-    seatedPlacement = buildPlacement(true);
+    buildPlacements();
     fadeState.reset();
     slotMotion.reset(hand);
     armDriver.reset();
@@ -147,9 +147,10 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
   function executeCommands(commands: SequenceCommand[]): void {
     for (const cmd of commands) {
+      const placementNow = activePlacement();
       if (cmd.type === "returnPanel") {
         releaseArmOnCut(XFADE_RELEASE_MS);
-        slotMotion.returnKind(cmd.kind, placement, visuals.artKit(), readOrigin());
+        slotMotion.returnKind(cmd.kind, placementNow, visuals.artKit(), readOrigin());
         continue;
       }
 
@@ -160,12 +161,12 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         continue;
       }
 
-      if (cmd.id === "tool_pull" && placement) {
+      if (cmd.id === "tool_pull" && placementNow) {
         const targetKind = sequence.state().inHand;
         if (targetKind) {
           slotMotion.beginPull(
             targetKind,
-            placement,
+            placementNow,
             visuals.artKit(),
             readOrigin(),
             camera.position,
@@ -272,8 +273,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       } else {
         restHipsOffset.set(0, DEFAULT_REST_HIPS_Y, 0);
       }
-      placement = buildPlacement(false);
-      seatedPlacement = buildPlacement(true);
+      buildPlacements();
       fadeState.reset();
       slotMotion.reset(hand);
       armDriver.reset();
@@ -341,11 +341,11 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       const exiting = fadeState.isExiting();
       if (!exiting) {
         ringHold.origin.copy(origin);
-        ringHold.restHipsY = currentPlacement.restHipsY;
+        ringHold.ringY = currentPlacement.ringY;
       }
       visuals.updateRing(
         exiting ? ringHold.origin : origin,
-        exiting ? ringHold.restHipsY : currentPlacement.restHipsY,
+        exiting ? ringHold.ringY : currentPlacement.ringY,
         fadeStep.ringAlpha,
         fadeStep.ringVisible,
       );

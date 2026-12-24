@@ -21,7 +21,7 @@ const VISIBLE_ALPHA_THRESHOLD = 0.012;
 export interface RingVisuals {
   artKit(): ToolPanelArtKit | null;
   build(placement: PanelPlacement): void;
-  updateRing(origin: THREE.Vector3, restHipsY: number, alpha: number, visible: boolean): void;
+  updateRing(origin: THREE.Vector3, ringY: number, alpha: number, visible: boolean): void;
   clear(): void;
   dispose(): void;
 }
@@ -135,8 +135,8 @@ export function createRingVisuals(deps: RingVisualsDeps): RingVisuals {
   return {
     artKit: () => artKit,
     build,
-    updateRing(origin, restHipsY, alpha, visible) {
-      ringGroup.position.set(origin.x, origin.y + restHipsY, origin.z);
+    updateRing(origin, ringY, alpha, visible) {
+      ringGroup.position.set(origin.x, origin.y + ringY, origin.z);
       ringGroup.visible = visible && alpha > VISIBLE_ALPHA_THRESHOLD;
       if (ringUnderMat && ringMainMat) {
         ringUnderMat.opacity = RING_UNDER_ALPHA * alpha;

@@ -45,7 +45,7 @@ export interface PanelPlacement {
   readonly orbitRadius: number;
   readonly orbitPanelW: number;
   readonly activePanelW: number;
-  readonly restHipsY: number;
+  readonly ringY: number;
   readonly frontSpot: THREE.Vector3;
   readonly sideCatch: THREE.Vector3;
   readonly frontPanelQuat: THREE.Quaternion;
@@ -93,7 +93,7 @@ export function computeArmRelativePlacement(
     orbitRadius: BASE_ORBIT_RADIUS_M * scale,
     orbitPanelW: BASE_ORBIT_PANEL_W_M * scale,
     activePanelW: BASE_ACTIVE_PANEL_W_M * scale,
-    restHipsY: restHipsY + (seated ? SEAT_RING_LIFT_M * scale : 0),
+    ringY: restHipsY + (seated ? SEAT_RING_LIFT_M * scale : 0),
     frontSpot,
     sideCatch,
     frontPanelQuat: quatFromNormal(facing(REF_FRONT_NORMAL, chain.hand)),

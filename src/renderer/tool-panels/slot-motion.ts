@@ -179,7 +179,7 @@ export function createSlotMotion(): SlotMotion {
       if (slot.mode === "orbit" || !slot.placed || !panel) {
         ringPoint(
           placement.orbitRadius,
-          placement.restHipsY,
+          placement.ringY,
           orbitAngle + slot.slotOffset,
           origin,
           startPos,
@@ -195,7 +195,7 @@ export function createSlotMotion(): SlotMotion {
       const sideAngle = Math.atan2(sideWorld.x - origin.x, sideWorld.z - origin.z);
       const startRingPos = ringPoint(
         placement.orbitRadius,
-        placement.restHipsY,
+        placement.ringY,
         startAngle,
         origin,
         new THREE.Vector3(),
@@ -303,7 +303,7 @@ export function createSlotMotion(): SlotMotion {
           const delta = flight.delta0 + (orbitAngle - flight.orbit0);
           ringPoint(
             placement.orbitRadius,
-            placement.restHipsY,
+            placement.ringY,
             flight.startAngle,
             origin,
             scratchPos,
@@ -311,7 +311,7 @@ export function createSlotMotion(): SlotMotion {
           flightLift.copy(flight.from).sub(scratchPos);
           ringPoint(
             placement.orbitRadius,
-            placement.restHipsY,
+            placement.ringY,
             flight.startAngle + delta * eased,
             origin,
             group.position,
@@ -329,9 +329,9 @@ export function createSlotMotion(): SlotMotion {
           const eased = easeInOut(clamp01(clipFrame / PULL_SIDE_FRAME));
           const angle = slide.startAngle + slide.deltaAngle * eased;
           const sideAngle = slide.startAngle + slide.deltaAngle;
-          ringPoint(placement.orbitRadius, placement.restHipsY, sideAngle, origin, sideRingPos);
+          ringPoint(placement.orbitRadius, placement.ringY, sideAngle, origin, sideRingPos);
           sideLift.copy(sideWorld).sub(sideRingPos);
-          ringPoint(placement.orbitRadius, placement.restHipsY, angle, origin, group.position)
+          ringPoint(placement.orbitRadius, placement.ringY, angle, origin, group.position)
             .addScaledVector(slide.startLift, 1 - eased)
             .addScaledVector(sideLift, eased);
           group.quaternion.copy(slide.fromQuat).slerp(placement.sidePanelQuat, eased);
@@ -371,7 +371,7 @@ export function createSlotMotion(): SlotMotion {
         } else {
           ringPoint(
             placement.orbitRadius,
-            placement.restHipsY,
+            placement.ringY,
             orbitAngle + slot.slotOffset,
             origin,
             group.position,
