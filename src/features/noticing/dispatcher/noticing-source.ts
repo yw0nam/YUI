@@ -16,6 +16,7 @@ import {
   isNoticingActive,
   type NoticingSettings,
 } from "../../../settings/noticing/noticing-settings";
+import { noticingTakesOver } from "../../../settings/noticing/noticing-takes-over";
 import {
   type SpeakingReason,
   type SpeakingReasonsSettings,
@@ -33,7 +34,7 @@ import {
   type WindowNow,
 } from "./moments";
 import { createRepeatGuard, type RepeatGuard } from "./no-repeat";
-import { askableRows, isResting, pickAnswer } from "./reason-pick";
+import { askableRows, pickAnswer } from "./reason-pick";
 import { buildReasonQuestions } from "./reason-questions";
 
 const CUE_QUESTION = "Would a word from her be welcome now?";
@@ -185,11 +186,6 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   const excludedFront = (): boolean => deps.isExcluded(lastFrontApp);
   const canAsk = (): boolean => health.canAsk();
 
-  const hasUnrestedRow = (): boolean => {
-    const today = localDay(now());
-    return deps.reasons().entries.some((row) => row.enabled && !isResting(row, today));
-  };
-
   const waitingNow = (): WaitingThread[] =>
     deps.getWaitingThreadTitles().filter((thread) => !spokenThreads.has(threadKey(thread)));
 
@@ -213,7 +209,14 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   const sameWindow = (a: WindowNow | undefined, b: WindowNow | null): boolean =>
     a !== undefined && b !== null && a.app === b.app && a.title === b.title;
 
-  const takesOver = (): boolean => active() && agentReady() && canAsk() && hasUnrestedRow();
+  const takesOver = (): boolean =>
+    noticingTakesOver({
+      settings: deps.settings(),
+      health: deps.health.get(),
+      agentConnected: deps.agentConnected(),
+      reasons: deps.reasons().entries,
+      now: now(),
+    });
   const cueAskable = (): boolean => active() && agentReady() && canAsk();
 
   const windowsAllowed = (window: WindowNow, earlier?: Earlier): boolean => {

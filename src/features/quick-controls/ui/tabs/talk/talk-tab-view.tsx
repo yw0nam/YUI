@@ -102,7 +102,7 @@ export function TalkTabView({
   const proactive = useSnapshot(proactiveSettings.get, proactiveSettings.subscribe);
   const schedule = useSnapshot(scheduleSettings.get, scheduleSettings.subscribe);
 
-  const heldBy = useStandsIn(noticing?.deps) ? t("noticing.stands_in") : undefined;
+  const heldBy = useStandsIn(noticing) ? t("noticing.stands_in") : undefined;
 
   const showsScreen = Boolean(screenSettings && screenKnobSettings);
   const whenHelp =
