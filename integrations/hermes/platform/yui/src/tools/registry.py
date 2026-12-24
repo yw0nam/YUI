@@ -2,8 +2,8 @@
 
 Hermes keeps one schema per tool name, so a tool whose schema differs per client is registered
 again with the chat's own schema when that chat's turn starts, the way ``generate_express`` is.
-Every call registers the tools again; the fingerprint only gates the log, so a Hermes plugin reload
-that dropped them is repaired at the next turn start.
+Every call registers the tools again; the fingerprint only gates the log. The adapter calls it at
+every turn start, and for each running turn after a Hermes plugin reload dropped them.
 """
 
 from __future__ import annotations

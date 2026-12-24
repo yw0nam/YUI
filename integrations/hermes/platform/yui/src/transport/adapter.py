@@ -250,10 +250,23 @@ class YuiAdapter(BasePlatformAdapter):
         return True
 
     def _after_reload(self) -> None:
-        """A plugin reload dropped the hooks; it runs on another thread, so the loop puts them back."""
+        """A plugin reload dropped the hooks and tools; it runs on another thread, so the loop puts them back."""
         loop = self._loop
         if loop is not None and not loop.is_closed():
-            loop.call_soon_threadsafe(loop.call_later, hooks.RELOAD_SETTLE_S, hooks.declare)
+            loop.call_soon_threadsafe(loop.call_later, hooks.RELOAD_SETTLE_S, self._declare_again)
+
+    def _declare_again(self) -> None:
+        """The hooks, and the tools of every chat whose turn is still running."""
+        hooks.declare()
+        for chat_id in state.chats_in_turn():
+            self._declare_tools(chat_id)
+
+    def _declare_tools(self, chat_id: str) -> None:
+        vocab = state.vocabulary(chat_id)
+        # ponytail: one schema per process; chats whose turns overlap can read each other's ids
+        if vocab is not None:
+            tools.declare(vocab, chat_id)
+        registry.declare(state.client_tools(chat_id), chat_id)
 
     async def disconnect(self) -> None:
         self._mark_disconnected()
@@ -1063,11 +1076,7 @@ class YuiAdapter(BasePlatformAdapter):
             # A minted id has nowhere else to live, and the completion of that event has to find it.
             event._yui_turn_id = turn_id
             state.open_turn(chat_id, turn_id)
-        vocab = state.vocabulary(chat_id)
-        # ponytail: one schema per process; chats whose turns overlap can read each other's ids
-        if vocab is not None:
-            tools.declare(vocab, chat_id)
-        registry.declare(state.client_tools(chat_id), chat_id)
+        self._declare_tools(chat_id)
         hooks.declare()
 
     async def on_processing_complete(self, event: MessageEvent, outcome: ProcessingOutcome) -> None:
