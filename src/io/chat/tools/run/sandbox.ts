@@ -94,7 +94,7 @@ export async function runScript(
 
   const helper = {} as Record<(typeof HELPER_NAMES)[number], QuickJSHandle>;
   const pending = new Set<QuickJSDeferredPromise>();
-  let timers: ReturnType<typeof createScriptTimers>;
+  const timers = createScriptTimers(context);
   let outer: QuickJSHandle | undefined;
   let done = false;
 
@@ -182,13 +182,6 @@ export async function runScript(
       if (outcome) end(outcome);
     };
 
-    timers = createScriptTimers(context, (due) =>
-      advance(() => {
-        const error = due();
-        return error ? fail(error) : check();
-      }),
-    );
-
     const resolve = (deferred: QuickJSDeferredPromise, value: unknown): Outcome | undefined => {
       let json: string | undefined;
       try {
@@ -255,7 +248,12 @@ export async function runScript(
       const help = context.newFunction("help", (...args) => call(host.help, args));
       context.setProp(context.global, "help", help);
       help.dispose();
-      timers.install();
+      timers.install((due) =>
+        advance(() => {
+          const error = due();
+          return error ? fail(error) : check();
+        }),
+      );
       const consoleObject = context.newObject();
       const log = context.newFunction("log", (...args) => {
         const line = context.callFunction(helper.line, context.undefined, ...args);

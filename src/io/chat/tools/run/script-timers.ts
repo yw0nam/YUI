@@ -2,10 +2,7 @@
 
 import type { QuickJSContext, QuickJSHandle } from "quickjs-emscripten-core";
 
-export function createScriptTimers(
-  context: QuickJSContext,
-  runDue: (due: () => QuickJSHandle | undefined) => void,
-) {
+export function createScriptTimers(context: QuickJSContext) {
   const timers = new Map<number, { timer: ReturnType<typeof setTimeout>; held: QuickJSHandle[] }>();
   const returned = new Set<QuickJSHandle>();
   let lastTimer = 0;
@@ -31,7 +28,7 @@ export function createScriptTimers(
     return undefined;
   };
 
-  const install = () => {
+  const install = (runDue: (due: () => QuickJSHandle | undefined) => void) => {
     const set = context.newFunction("setTimeout", (callback, delay, ...args) => {
       if (!callback || context.typeof(callback) !== "function") {
         throw new TypeError("setTimeout: the first argument must be a function");

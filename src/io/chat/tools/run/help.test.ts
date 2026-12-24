@@ -421,7 +421,7 @@ describe("helpText", () => {
     }>();
   });
 
-  it("declares the window's namespaces inside yui, then the image handle, help and console", () => {
+  it("declares the window's namespaces inside yui, then the image handle, timers, help and console", () => {
     expect(joined).toContain(
       '  info: { read(): Promise<{ os: "macos" | "windows" | "other"; bodies: { id: string; label: string }[]; voices: { id: string; label: string }[]; monitors: { index: number; name?: string; width?: number; height?: number }[] }> };\n  a: {};\n  b: {};\n};\n',
     );
