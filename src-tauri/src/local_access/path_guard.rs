@@ -1,6 +1,8 @@
 //! Path validation, canonicalization, symlink containment, and display formatting.
 
 use super::fs_ops::LocalOpResponse;
+use cap_fs_ext::DirExt;
+use cap_std::fs::Dir;
 use std::ffi::OsString;
 use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
@@ -58,29 +60,66 @@ pub fn resolve_parent_and_name(
     }
 }
 
-/// Resolves a write or edit target whose parent must already be a directory.
-pub fn resolve_existing_parent(raw: &str) -> Result<(PathBuf, OsString), Box<LocalOpResponse>> {
+/// Resolves a write or edit target. Folders of the path that do not exist yet stay in the returned
+/// parent as given, below the canonical path of the nearest folder that does.
+pub fn resolve_write_parent(raw: &str) -> Result<(PathBuf, OsString), Box<LocalOpResponse>> {
     let path =
         validate_raw_path(raw).map_err(|message| Box::new(LocalOpResponse::Error { message }))?;
-    let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
-        return Err(Box::new(parent_missing()));
+    let (Some(mut folder), Some(name)) = (path.parent(), path.file_name()) else {
+        return Err(Box::new(parent_not_a_directory()));
     };
-    let canonical_parent = std::fs::canonicalize(parent).map_err(|err| {
-        if matches!(err.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) {
-            Box::new(parent_missing())
-        } else {
-            Box::new(map_io_error(path, err))
+    let mut missing = Vec::new();
+    let mut resolved = loop {
+        match std::fs::canonicalize(folder) {
+            Ok(existing) if existing.is_dir() => break existing,
+            Ok(_) => return Err(Box::new(parent_not_a_directory())),
+            Err(err) if err.kind() == ErrorKind::NotFound => {
+                // A symlink whose target is missing exists itself: a folder never goes through it.
+                let (Err(_), Some(parent), Some(folder_name)) = (
+                    std::fs::symlink_metadata(folder),
+                    folder.parent(),
+                    folder.file_name(),
+                ) else {
+                    return Err(Box::new(parent_not_a_directory()));
+                };
+                missing.push(folder_name);
+                folder = parent;
+            }
+            Err(err) if err.kind() == ErrorKind::NotADirectory => {
+                return Err(Box::new(parent_not_a_directory()));
+            }
+            Err(err) => return Err(Box::new(map_io_error(path, err))),
         }
-    })?;
-    if !canonical_parent.is_dir() {
-        return Err(Box::new(parent_missing()));
-    }
-    Ok((canonical_parent, name.to_os_string()))
+    };
+    resolved.extend(missing.iter().rev());
+    Ok((resolved, name.to_os_string()))
 }
 
-fn parent_missing() -> LocalOpResponse {
+/// Opens a folder the preset may edit, creating the parts of it that do not exist yet. Each part is
+/// created and opened from the handle above it and never through a symlink, so a link that takes the
+/// place of a part leaves nothing outside the folder.
+pub fn open_or_create_folder(folder: &Path) -> Result<Dir, Box<LocalOpResponse>> {
+    let failed = |err| Box::new(map_io_error(folder, err));
+    let existing = folder
+        .ancestors()
+        .find(|part| std::fs::symlink_metadata(part).is_ok())
+        .unwrap_or(folder);
+    if !std::fs::canonicalize(existing).is_ok_and(|real| real == existing) {
+        return Err(Box::new(parent_not_a_directory()));
+    }
+    let mut dir = Dir::open_ambient_dir(existing, cap_std::ambient_authority()).map_err(failed)?;
+    for part in folder.strip_prefix(existing).into_iter().flatten() {
+        match dir.create_dir(part) {
+            Err(err) if err.kind() != ErrorKind::AlreadyExists => return Err(failed(err)),
+            _ => dir = dir.open_dir_nofollow(part).map_err(failed)?,
+        }
+    }
+    Ok(dir)
+}
+
+fn parent_not_a_directory() -> LocalOpResponse {
     LocalOpResponse::Error {
-        message: "error: parent directory does not exist".into(),
+        message: "error: parent is not a directory".into(),
     }
 }
 
@@ -142,6 +181,21 @@ mod tests {
             r"\\server\share\file.txt"
         );
         assert_eq!(display_path(Path::new("/tmp/plain")), "/tmp/plain");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_in_place_of_a_missing_folder_creates_nothing_behind_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let root = std::fs::canonicalize(dir.path()).unwrap();
+        std::os::unix::fs::symlink(outside.path(), root.join("new")).unwrap();
+
+        assert!(open_or_create_folder(&root.join("new").join("sub")).is_err());
+        assert!(!outside.path().join("sub").exists());
+
+        assert!(open_or_create_folder(&root.join("a").join("b")).is_ok());
+        assert!(root.join("a").join("b").is_dir());
     }
 
     #[cfg(unix)]

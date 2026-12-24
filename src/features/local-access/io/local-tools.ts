@@ -310,7 +310,7 @@ export function createLocalAccessTools({
       name: "yui_write_file",
       definition: definition(
         "yui_write_file",
-        "Create or overwrite a text file in an existing folder on the user's computer. When the folder is new, make it first with yui_exec.",
+        "Create or overwrite a text file on the user's computer. Missing folders are created.",
         {
           path: { type: "string", description: "absolute file path" },
           content: { type: "string", description: "the UTF-8 text to write" },
