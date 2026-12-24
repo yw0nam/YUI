@@ -55,7 +55,8 @@ export function WorkflowList({
 
   // Cancel hands the focus back to the row's ×.
   useEffect(() => {
-    if (!confirming && wasConfirming.current) deleteRefs.current.get(wasConfirming.current)?.focus();
+    if (!confirming && wasConfirming.current)
+      deleteRefs.current.get(wasConfirming.current)?.focus();
     wasConfirming.current = confirming;
   }, [confirming]);
 
