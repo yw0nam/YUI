@@ -260,7 +260,10 @@ export function createLocalAccessTools({
         "yui_read_file",
         "Read a text file, a directory or a PNG/JPEG image on the user's computer.",
         {
-          path: { type: "string", description: "absolute file or directory path" },
+          path: {
+            type: "string",
+            description: "absolute file or directory path, or ~/ for the user's home folder",
+          },
           offset: { type: "integer", description: "1-based first line, or first directory entry" },
           limit: { type: "integer", description: "most lines or directory entries to return" },
         },
@@ -286,7 +289,10 @@ export function createLocalAccessTools({
         "yui_search_files",
         "Search file names and UTF-8 lines under a folder on the user's computer. Literal text by default. It leaves out .git, node_modules and target; search those with yui_exec.",
         {
-          path: { type: "string", description: "absolute directory path" },
+          path: {
+            type: "string",
+            description: "absolute directory path, or ~/ for the user's home folder",
+          },
           query: { type: "string", description: "the text or pattern to find" },
           regex: { type: "boolean", description: "treat query as a regular expression" },
         },
@@ -312,7 +318,10 @@ export function createLocalAccessTools({
         "yui_write_file",
         "Create or overwrite a text file on the user's computer. Missing folders are created.",
         {
-          path: { type: "string", description: "absolute file path" },
+          path: {
+            type: "string",
+            description: "absolute file path, or ~/ for the user's home folder",
+          },
           content: { type: "string", description: "the UTF-8 text to write" },
         },
         ["path", "content"],
@@ -331,7 +340,10 @@ export function createLocalAccessTools({
         "yui_edit_file",
         "Replace one exact, unique substring in a text file on the user's computer.",
         {
-          path: { type: "string", description: "absolute file path" },
+          path: {
+            type: "string",
+            description: "absolute file path, or ~/ for the user's home folder",
+          },
           old_string: { type: "string", description: "the exact text to replace" },
           new_string: { type: "string", description: "the text that replaces it" },
         },
@@ -352,10 +364,13 @@ export function createLocalAccessTools({
       name: "yui_exec",
       definition: definition(
         "yui_exec",
-        "Run a non-interactive shell command on the user's computer. Returns its exit code and output. Unix runs /bin/sh -c, Windows cmd.exe /d /s /c. stdin is empty. Default timeout 30 s, max 60 s.",
+        "Run a non-interactive shell command on the user's computer. Returns its exit code and output. Unix runs /bin/sh -c, Windows cmd.exe /d /s /c. stdin is empty. Default timeout 30 s, max 60 s; the command ends with the call, so start a server or a longer job in yui.terminal, through yui_run. Every new command asks the user, while yui_read_file and yui_search_files ask once per folder: list, read and find files with those. When the folder is unknown, list ~ and search the folder you find there.",
         {
           command: { type: "string", description: "the shell command line" },
-          cwd: { type: "string", description: "absolute folder to run in" },
+          cwd: {
+            type: "string",
+            description: "absolute folder to run in, or ~/ for the user's home folder",
+          },
           timeout_ms: { type: "integer", description: "1 to 60000; default 30000" },
         },
         ["command", "cwd"],

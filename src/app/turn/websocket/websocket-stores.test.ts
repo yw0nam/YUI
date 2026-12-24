@@ -61,7 +61,10 @@ describe("createWebSocketStores", () => {
 
   it("declares no tools until bind, then the schemas of the bound avatar tools", () => {
     const { stores, socketDeps } = createStores();
-    const avatarTools = createAvatarTools(() => null);
+    const avatarTools = createAvatarTools(
+      () => null,
+      async () => [],
+    );
 
     expect(socketDeps.tools()).toEqual([]);
 

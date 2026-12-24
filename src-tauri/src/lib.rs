@@ -58,6 +58,10 @@ mod process;
 #[cfg(desktop)]
 mod mcp_host;
 
+// The home folder of a path a backend names, shared by local access and the terminals.
+#[cfg(desktop)]
+mod home_path;
+
 // PTY terminals the user and the backend share.
 #[cfg(desktop)]
 mod terminal;

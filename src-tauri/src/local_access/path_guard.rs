@@ -1,6 +1,7 @@
 //! Path validation, canonicalization, symlink containment, and display formatting.
 
 use super::fs_ops::LocalOpResponse;
+use crate::home_path::expand_home;
 use cap_fs_ext::DirExt;
 use cap_std::fs::Dir;
 use std::ffi::OsString;
@@ -19,15 +20,16 @@ pub fn display_path(path: &Path) -> String {
     }
 }
 
-/// Validates a raw path string (nonempty, no NUL, absolute, no `..` traversal).
-pub fn validate_raw_path(raw: &str) -> Result<&Path, String> {
+/// The path a raw string names, `~` standing for the home folder: nonempty, no NUL, absolute, no
+/// `..` traversal.
+pub fn validate_raw_path(raw: &str) -> Result<PathBuf, String> {
     if raw.is_empty() {
         return Err("error: path must not be empty".into());
     }
     if raw.contains('\0') {
         return Err("error: path contains NUL byte".into());
     }
-    let path = Path::new(raw);
+    let path = expand_home(raw);
     if !path.is_absolute() {
         return Err("error: path must be absolute".into());
     }
@@ -49,12 +51,12 @@ pub fn resolve_parent_and_name(
     match (path.parent(), path.file_name()) {
         (Some(parent), Some(name)) => {
             let canonical_parent =
-                std::fs::canonicalize(parent).map_err(|err| Box::new(map_io_error(path, err)))?;
+                std::fs::canonicalize(parent).map_err(|err| Box::new(map_io_error(&path, err)))?;
             Ok((canonical_parent, Some(name.to_os_string())))
         }
         _ => {
             let canonical =
-                std::fs::canonicalize(path).map_err(|err| Box::new(map_io_error(path, err)))?;
+                std::fs::canonicalize(&path).map_err(|err| Box::new(map_io_error(&path, err)))?;
             Ok((canonical, None))
         }
     }
@@ -88,7 +90,7 @@ pub fn resolve_write_parent(raw: &str) -> Result<(PathBuf, OsString), Box<LocalO
             Err(err) if err.kind() == ErrorKind::NotADirectory => {
                 return Err(Box::new(parent_not_a_directory()));
             }
-            Err(err) => return Err(Box::new(map_io_error(path, err))),
+            Err(err) => return Err(Box::new(map_io_error(&path, err))),
         }
     };
     resolved.extend(missing.iter().rev());

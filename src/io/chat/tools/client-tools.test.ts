@@ -211,7 +211,10 @@ describe("createClientToolRegistry", () => {
 
 describe("createClientTools", () => {
   it("declares generate_express then the avatar tools it is given", () => {
-    const avatarTools = createAvatarTools(() => null);
+    const avatarTools = createAvatarTools(
+      () => null,
+      async () => [],
+    );
     expect(createClientTools(() => vocab(), avatarTools).map((tool) => tool.name)).toEqual([
       "generate_express",
       "body_action",
@@ -242,7 +245,10 @@ describe("docs/reference/client-tools.md catalog", () => {
         createRateRelationTool({ store: { rate: vi.fn() }, targets: () => [] }),
         createSetMoodTool({ store: { set: vi.fn(), clear: vi.fn() } }),
         createAddressCharacterTool({ targets: () => [], record: vi.fn() }),
-        ...createAvatarTools(() => null),
+        ...createAvatarTools(
+          () => null,
+          async () => [],
+        ),
         createYuiRunTool(stubYuiRunPorts()),
       ],
     ).map((tool) => tool.name);

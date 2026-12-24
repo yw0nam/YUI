@@ -10,7 +10,7 @@ export type TerminalInvoke = (command: string, args?: Record<string, unknown>) =
 const MAX_LINES = 0xffffffff;
 
 const TERMINAL_DECLARATION = `  terminal: {
-    /** Opens a terminal this character owns, without asking: "opened <id> (<title>)" or "error: …". */
+    /** Opens a terminal this character owns, without asking; cwd takes ~/: "opened <id> (<title>)" or "error: …". */
     open(opts?: { cwd?: string }): Promise<string>;
     /** One line per terminal: id | owner | title | running or exited <code> | access: <preset id or none>. */
     list(): Promise<string>;

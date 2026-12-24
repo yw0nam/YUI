@@ -2854,6 +2854,32 @@ mod tests {
     }
 
     #[test]
+    fn a_path_under_the_home_folder_asks_with_its_full_path() {
+        let home = std::fs::canonicalize(std::env::home_dir().unwrap()).unwrap();
+        let store = store(Duration::from_secs(5));
+
+        let list = require_needs_access(store.read_file("p1", "main", "~", None, None, None));
+        assert_eq!(list.folder_path, display_path(&home));
+        // The write names a folder that does not exist, so nothing in the home folder is touched.
+        let write = require_needs_access(store.write_file(
+            "p1",
+            "main",
+            "~/yui-test-absent/a.txt",
+            "x",
+            None,
+        ));
+        let folder = home.join("yui-test-absent");
+        assert_eq!(write.folder_path, display_path(&folder));
+        assert_eq!(write.target_path, display_path(&folder.join("a.txt")));
+        assert_eq!(
+            store.read_file("p1", "main", "~root/a.txt", None, None, None),
+            LocalOpResponse::Error {
+                message: "error: path must be absolute".into()
+            }
+        );
+    }
+
+    #[test]
     fn a_write_below_a_read_and_edit_folder_creates_missing_folders_without_asking() {
         let dir = tempdir().unwrap();
         let root = std::fs::canonicalize(dir.path()).unwrap();
