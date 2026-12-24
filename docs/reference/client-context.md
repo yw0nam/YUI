@@ -200,7 +200,7 @@ time: 2026-06-15T19:30:00+09:00 (Asia/Seoul)
 
 ### `frontmost`
 
-The line says what the user has in the foreground. It is present once an OS frontmost sample exists. It is absent on unsupported platforms, and before the watcher's first tick.
+The line says what the user has in the foreground. It is present once an OS frontmost sample exists. It is absent on unsupported platforms, and before the watcher's first tick. While noticing is on, an excluded app is left out of `frontmost`, `posture.perched_on`, `screenshot.source`, `screen`, `landing` and the noticed windows, as if nothing were known. While noticing is off they stay.
 
 ```text
 frontmost: Google Chrome — "H-Index | Programmers" (for 4min)

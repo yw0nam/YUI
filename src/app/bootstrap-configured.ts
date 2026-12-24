@@ -361,6 +361,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       surfaces,
     });
     register(playful.dispose);
+    const hiddenApp = (app?: string): boolean =>
+      settings.noticingSettings.hidesApp(settings.excludedAppsSettings, app);
     // Late-bound: the turn core, stage and Settings visit are built below this reader.
     const stateReader = wireStateReader({
       frontmost: () => frontmostTracker.get(),
@@ -391,6 +393,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       floorTolerancePx: () => config.get().avatar.walk.floor_tolerance_px,
       noticing: () => settings.noticingSettings.get(),
       decisionHealth: () => settings.decisionHealthSettings.get(),
+      hiddenApp,
     });
     const petTools = wirePetTools({
       bound: phase1.bound === true,
@@ -457,6 +460,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       contextProviders: {
         reader: stateReader.reader,
         getThreadsWaiting: threadsWaitingProvider(phase1.threads),
+        hiddenApp,
       },
       screenCapturer: phase1.screenCapturer,
       openSettings: phase1.openSettings,
