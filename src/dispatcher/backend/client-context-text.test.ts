@@ -176,23 +176,18 @@ describe("renderClientContext — screenshot line", () => {
     expect(text).not.toContain("screenshot source:");
   });
 
-  it("renders a stored window screenshot whose title was dropped", () => {
+  it.each([
+    ["window", { kind: "window", app: "Cursor" }, "screenshot source: window Cursor"],
+    [
+      "browser tab",
+      { kind: "browser_tab", browser: "Chrome", tab_title: "", url: undefined },
+      "screenshot source: browser_tab Chrome",
+    ],
+  ] as const)("renders a stored %s screenshot whose title was dropped", (_name, source, line) => {
     const cc = baseContext({ kind: "user" });
-    cc.screenshot = {
-      enabled: true,
-      source: { kind: "window", app: "Cursor" } as never,
-    };
+    cc.screenshot = { enabled: true, source: source as never };
     expect(() => renderClientContext(cc, NOW)).not.toThrow();
-    expect(renderClientContext(cc, NOW)).toContain("screenshot source: window Cursor");
-  });
-
-  it("renders a stored browser tab screenshot whose title was dropped", () => {
-    const cc = baseContext({ kind: "user" });
-    cc.screenshot = {
-      enabled: true,
-      source: { kind: "browser_tab", browser: "Chrome", tab_title: "", url: undefined },
-    };
-    expect(renderClientContext(cc, NOW)).toMatch(/screenshot source: browser_tab Chrome$/m);
+    expect(renderClientContext(cc, NOW).split("\n")).toContain(line);
   });
 
   it("absent entirely -> line omitted", () => {

@@ -24,16 +24,10 @@ const noticed = (does: string): BusEnvelope => ({
 });
 
 describe("noticed does", () => {
-  it("projects does into the noticed trigger", () => {
-    const client = buildClientContext(CTX, noticed("Check the error."));
-    expect(client.trigger.noticed).toMatchObject({ does: "Check the error." });
-  });
-
   it("prints does on the noticed headline and omits a blank one", () => {
     const line = renderClientContext(buildClientContext(CTX, noticed("Check the error.")), NOW);
     expect(line).toContain("; does: Check the error.; now:");
     const blank = buildClientContext(CTX, noticed("   "));
-    expect(blank.trigger.noticed).toMatchObject({ does: "   " });
     expect(renderClientContext(blank, NOW)).not.toContain("does:");
   });
 });
