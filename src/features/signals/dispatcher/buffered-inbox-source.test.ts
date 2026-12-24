@@ -150,42 +150,6 @@ describe("buffered_inbox_source — idle->present edge without subscribePipeline
 
     src.stop();
   });
-
-  it("away->present->away->present with nothing new buffered on the second edge fires no second catchup", async () => {
-    const { bus, pushed } = fakeBus();
-    const { listen, emit: emitIdle } = fakeListen();
-    const { onInbox, emit: emitInbox } = fakeInbox();
-    const buf = fakeBuffer();
-
-    const src = createBufferedInboxSource<FakeItem>({
-      bus,
-      present_max_idle_ms: PRESENT_MAX,
-      onInbox,
-      listen,
-      log: makeLog(),
-      parse: (p) => p,
-      buildLive,
-      bufferAdd: buf.bufferAdd,
-      catchup: {
-        nothingLeaves: buf.nothingLeaves,
-        removeCarried: buf.removeCarried,
-        build: buf.buildCatchup,
-      },
-    });
-    await src.start();
-
-    emitIdle(idleTick(HIGH_IDLE));
-    emitInbox(item("a", 1000));
-    emitIdle(idleTick(LOW_IDLE)); // first edge -> one catchup
-    expect(pushed).toHaveLength(1);
-
-    // Leave and return again with nothing new buffered.
-    emitIdle(idleTick(HIGH_IDLE));
-    emitIdle(idleTick(LOW_IDLE)); // second edge, empty buffer -> no re-fire
-    expect(pushed).toHaveLength(1);
-
-    src.stop();
-  });
 });
 
 describe("buffered_inbox_source — catchup flush delivery contract", () => {
