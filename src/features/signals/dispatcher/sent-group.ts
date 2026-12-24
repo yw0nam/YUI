@@ -8,12 +8,16 @@ export const groupKey = (group: SignalGroup): string =>
 
 export const sameGroup = (a: SignalGroup, b: SignalGroup): boolean => groupKey(a) === groupKey(b);
 
-/** The update as the group it changes takes it: only the first send says whether the user asked for a reminder. */
+/** The update as the group it changes takes it: never more urgent than the group was sent, so it brings no turn forward. */
 export function updateFor(sent: SignalGroup, update: SignalGroup): SignalGroup {
   const { interruption_level: _ignored, ...envelope } = update.envelope;
-  const { interruption_level } = sent.envelope;
+  const { delivery, interruption_level } = sent.envelope;
   return {
     ...update,
-    envelope: interruption_level === undefined ? envelope : { ...envelope, interruption_level },
+    envelope: {
+      ...envelope,
+      ...(delivery === "batched" ? { delivery } : {}),
+      ...(interruption_level === undefined ? {} : { interruption_level }),
+    },
   };
 }

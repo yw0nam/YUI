@@ -286,12 +286,13 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     updates.set(key, group);
     if (updates.size > UPDATES_KEPT) updates.delete(updates.keys().next().value!);
     const waiting = findEntry(group);
-    if (waiting === undefined) return;
+    // No entry holds a title left off past the cap, yet the count of them can still lose it.
+    if (waiting === undefined && group.items.length > 0) return;
     for (const buffer of Object.values(buffers)) {
       keepRaw(buffer, (entry) => !sameGroup(entry.group, group));
     }
     overflow.remove((entry) => sameGroup(entry.group, group));
-    if (group.items.length > 0) {
+    if (waiting !== undefined && group.items.length > 0) {
       const next = updateFor(waiting.group, group);
       insertInOrder(buffers[laneOf(next)], { ...waiting, group: next });
     }

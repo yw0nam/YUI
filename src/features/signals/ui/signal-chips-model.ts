@@ -4,7 +4,7 @@ import type { SignalGroup } from "../../../contract";
 import { DELEGATION_DONE_TTL_MS } from "../../../io/bridge/delegations/delegations-store";
 import type { SignalRecord } from "../../../io/chat/conversation/signal-history-store";
 import { DELEGATION_REFRESH_MS } from "../../../ui/chips/delegation-rows";
-import { sameGroup } from "../dispatcher/sent-group";
+import { sameGroup, updateFor } from "../dispatcher/sent-group";
 
 export interface SignalChipItem {
   group: SignalGroup;
@@ -94,7 +94,7 @@ export function createSignalChipsModel({
       const old = held[at];
       if (!old) return;
       if (group.items.length === 0) held = held.filter((h) => h !== old);
-      else held[at] = { group, received_at: old.received_at };
+      else held[at] = { group: updateFor(old.group, group), received_at: old.received_at };
       syncTimer();
       emit();
     },
