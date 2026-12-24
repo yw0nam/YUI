@@ -14,11 +14,13 @@ interface Row {
   label: string;
   applies: string;
   skips: string;
-  timing: "now" | "break";
+  does?: string;
+  timing: "urgent" | "now" | "break";
   readiness: "low" | "normal" | "high";
   enabled: boolean;
   by?: "agent";
   until?: string;
+  rest_until?: string;
   once?: true;
 }
 
@@ -28,6 +30,7 @@ const SEED_EN: Row[] = [
     label: "What you were looking for",
     applies: "You search for a document, tab or note you had open a few days ago.",
     skips: "You are skimming pages you have never opened.",
+    does: "",
     timing: "now",
     readiness: "normal",
     enabled: true,
@@ -37,6 +40,7 @@ const SEED_EN: Row[] = [
     label: "Where you are stuck",
     applies: "The same error comes back, or you go back and forth between the same two windows.",
     skips: "You are in a call or presenting, or you compare two files on purpose.",
+    does: "",
     timing: "now",
     readiness: "normal",
     enabled: true,
@@ -46,6 +50,7 @@ const SEED_EN: Row[] = [
     label: "Something you missed",
     applies: "An unread message is about the work on your screen.",
     skips: "A Focus is running.",
+    does: "",
     timing: "now",
     readiness: "normal",
     enabled: true,
@@ -55,6 +60,7 @@ const SEED_EN: Row[] = [
     label: "Time for a rest",
     applies: "You work far later than on other days, or for hours without a break.",
     skips: "You told me about a deadline today.",
+    does: "",
     timing: "break",
     readiness: "normal",
     enabled: true,
@@ -64,6 +70,7 @@ const SEED_EN: Row[] = [
     label: "Something to chat about",
     applies: "You open the same game again, or something I like is on the screen.",
     skips: "You are working.",
+    does: "",
     timing: "break",
     readiness: "low",
     enabled: true,
@@ -222,6 +229,7 @@ describe("speakingReasonsSettings", () => {
       label: "A flight or hotel page is open",
       applies: "A page for booking a flight or a hotel is open.",
       skips: "I already told you once.",
+      does: "Check the booking page again.",
       timing: "now",
       readiness: "normal",
       enabled: true,
@@ -274,6 +282,7 @@ describe("speakingReasonsSettings", () => {
         label: "Reason",
         applies: "It applies.",
         skips: "It skips.",
+        does: "",
         timing: "now",
         readiness: "normal",
         enabled: true,
@@ -298,12 +307,13 @@ describe("speakingReasonsSettings", () => {
     ).toEqual({ "character.speaking_reasons": "error: invalid character.speaking_reasons" });
   });
 
-  it("refuses rows past the caps, enabled rows without a label and applies, the z_none id and a past until", async () => {
+  it("refuses rows past the caps, enabled rows without a label and applies and a past until, and takes z_none as an id", async () => {
     const base: Row = {
       id: "r1",
       label: "Reason",
       applies: "It applies.",
       skips: "It skips.",
+      does: "",
       timing: "now",
       readiness: "normal",
       enabled: true,
@@ -319,12 +329,14 @@ describe("speakingReasonsSettings", () => {
       { ...base, skips: "a".repeat(501) },
       { ...base, label: "  " },
       { ...base, applies: "  " },
-      { ...base, id: "z_none" },
     ]) {
       expect((await write(stores, row)).direct).toEqual({
         "character.speaking_reasons": "error: invalid character.speaking_reasons",
       });
     }
+    expect((await write(stores, { ...base, id: "z_none" })).direct).toEqual({
+      "character.speaking_reasons": "ok",
+    });
     expect(
       (
         await write(stores, {
@@ -374,6 +386,7 @@ describe("speakingReasonsSettings", () => {
       label: "",
       applies: "",
       skips: "",
+      does: "",
       timing: "break",
       readiness: "normal",
       enabled: false,
@@ -381,5 +394,131 @@ describe("speakingReasonsSettings", () => {
     for (let i = 0; i < 25; i++) reasons.addReason();
     expect(reasons.get().entries).toHaveLength(30);
     expect(reasons.addReason()).toBeNull();
+  });
+
+  it("requires does on every row and takes up to 500 characters", async () => {
+    const stores = createSettingsStores({ locale: "en" });
+    const base: Row = {
+      id: "r1",
+      label: "Reason",
+      applies: "It applies.",
+      skips: "It skips.",
+      does: "",
+      timing: "now",
+      readiness: "normal",
+      enabled: true,
+    };
+    const write = (row: object) => applyPatch(stores, { character: { speaking_reasons: [row] } });
+    const { does: _dropped, ...noDoes } = base;
+
+    expect((await write(noDoes)).direct).toEqual({
+      "character.speaking_reasons": "error: invalid character.speaking_reasons",
+    });
+    expect((await write({ ...base, does: "a".repeat(501) })).direct).toEqual({
+      "character.speaking_reasons": "error: invalid character.speaking_reasons",
+    });
+    expect((await write({ ...base, does: "a".repeat(500) })).direct).toEqual({
+      "character.speaking_reasons": "ok",
+    });
+  });
+
+  it("drops a rest date of today or earlier when the list is read and keeps a later one", async () => {
+    const now = new Date(2026, 11, 27, 12).getTime();
+    const stores = createSettingsStores({ locale: "en", now: () => now });
+    const base: Row = {
+      id: "rest",
+      label: "Reason",
+      applies: "It applies.",
+      skips: "It skips.",
+      does: "",
+      timing: "now",
+      readiness: "normal",
+      enabled: true,
+    };
+    const restOf = async (rest_until: string) => {
+      expect(
+        (await applyPatch(stores, { character: { speaking_reasons: [{ ...base, rest_until }] } }))
+          .direct,
+      ).toEqual({ "character.speaking_reasons": "ok" });
+      return (readDocument(stores).character as { speaking_reasons: Row[] }).speaking_reasons[0]
+        ?.rest_until;
+    };
+
+    expect([
+      await restOf("2026-12-28"),
+      await restOf("2026-12-27"),
+      await restOf("2026-12-26"),
+    ]).toEqual(["2026-12-28", undefined, undefined]);
+  });
+
+  it("keeps what she does and clears rest_until with null through the store", () => {
+    const reasons = createSettingsStores({ locale: "en" }).speakingReasonsSettings;
+
+    reasons.updateReason("again", { does: "Search my notes for it." });
+    reasons.updateReason("again", { rest_until: "2099-01-01" });
+    expect(reasons.get().entries[0]).toMatchObject({
+      does: "Search my notes for it.",
+      rest_until: "2099-01-01",
+    });
+
+    reasons.updateReason("again", { rest_until: null });
+    expect(reasons.get().entries[0]?.rest_until).toBeUndefined();
+    expect(reasons.get().entries[0]?.does).toBe("Search my notes for it.");
+  });
+
+  it("lets the user set urgent through the store and keeps it when the agent edits the row", async () => {
+    const stores = createSettingsStores({ locale: "en" });
+    const store = stores.speakingReasonsSettings;
+    store.updateReason("stuck", { timing: "urgent" });
+    expect(store.get().entries.find((r) => r.id === "stuck")?.timing).toBe("urgent");
+
+    const rows = (readDocument(stores).character as { speaking_reasons: Row[] }).speaking_reasons;
+    const next = rows.map((r) => (r.id === "stuck" ? { ...r, label: "Stuck again" } : r));
+
+    expect(await applyPatch(stores, { character: { speaking_reasons: next } })).toEqual({
+      direct: { "character.speaking_reasons": "ok" },
+      allow: [],
+    });
+    expect(
+      (readDocument(stores).character as { speaking_reasons: Row[] }).speaking_reasons.find(
+        (r) => r.id === "stuck",
+      ),
+    ).toMatchObject({ label: "Stuck again", timing: "urgent", by: "agent" });
+  });
+
+  it("refuses an agent write that makes a row urgent, naming the rule in one sentence", async () => {
+    const stores = createSettingsStores({ locale: "en" });
+    const rows = (readDocument(stores).character as { speaking_reasons: Row[] }).speaking_reasons;
+    const refusal =
+      'error: only the user can set timing "urgent"; keep urgent only on rows that were already urgent under the same id';
+    const promoted = rows.map((r) => (r.id === "again" ? { ...r, timing: "urgent" as const } : r));
+
+    expect(await applyPatch(stores, { character: { speaking_reasons: promoted } })).toEqual({
+      direct: { "character.speaking_reasons": refusal },
+      allow: [],
+    });
+    expect(
+      (
+        await applyPatch(stores, {
+          character: {
+            speaking_reasons: [
+              {
+                id: "new",
+                label: "Reason",
+                applies: "It applies.",
+                skips: "It skips.",
+                does: "",
+                timing: "urgent",
+                readiness: "normal",
+                enabled: true,
+              },
+            ],
+          },
+        })
+      ).direct,
+    ).toEqual({ "character.speaking_reasons": refusal });
+    expect(
+      (readDocument(stores).character as { speaking_reasons: Row[] }).speaking_reasons,
+    ).toEqual(rows);
   });
 });

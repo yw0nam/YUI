@@ -173,8 +173,9 @@ describe("helpText", () => {
       },
       {
         path: "character.speaking_reasons",
-        type: '{ id: string; label: string; applies: string; skips: string; timing: "now" | "break"; readiness: "low" | "normal" | "high"; enabled: boolean; by?: "agent"; until?: string; once?: true }[]',
-        comment: "L(speaking_reasons.label) [char, direct]",
+        type: '{ id: string; label: string; applies: string; skips: string; does: string; timing: "urgent" | "now" | "break"; readiness: "low" | "normal" | "high"; enabled: boolean; by?: "agent"; until?: string; rest_until?: string; once?: true }[]',
+        comment:
+          "L(speaking_reasons.label) [char, direct]; does is what she does about it with her own tools before she speaks; rest_until is set for a reason the user turned down; urgent is the user's to set",
       },
       {
         path: "character.speaks_when_quiet",

@@ -87,6 +87,7 @@ it("prints arrays as items joined by a comma, an empty list as none, and reasons
     label,
     applies: "It applies.",
     skips: "It skips.",
+    does: "",
     timing: "now",
     readiness: "normal",
     enabled: true,
@@ -116,6 +117,94 @@ it("prints arrays as items joined by a comma, an empty list as none, and reasons
       to: [reason("late", "Overdoing it")],
     }),
   ).toBe("Reasons to speak up (Stuck, Looking for it again → Overdoing it)");
+});
+
+it.each([
+  [
+    "en",
+    {
+      id: "stuck",
+      label: "Stuck",
+      applies: "It applies.",
+      skips: "It skips.",
+      does: "Open the tab again",
+      timing: "now",
+      readiness: "normal",
+      enabled: true,
+      rest_until: "2099-01-01",
+    },
+    {
+      id: "late",
+      label: "Overdoing it",
+      applies: "It applies.",
+      skips: "It skips.",
+      does: "Suggest a break",
+      timing: "break",
+      readiness: "normal",
+      enabled: true,
+    },
+    "Reasons to speak up (Stuck · What she does: Open the tab again · rests until January 1 → Overdoing it · What she does: Suggest a break)",
+  ],
+  [
+    "ko",
+    {
+      id: "stuck",
+      label: "막힌 것",
+      applies: "그런 상황일 때",
+      skips: "이럴 땐 넘어가기",
+      does: "탭을 다시 열어요",
+      timing: "now",
+      readiness: "normal",
+      enabled: true,
+      rest_until: "2099-01-01",
+    },
+    {
+      id: "late",
+      label: "쉬어야 할 때",
+      applies: "그런 상황일 때",
+      skips: "이럴 땐 넘어가기",
+      does: "쉬자고 해요",
+      timing: "break",
+      readiness: "normal",
+      enabled: true,
+    },
+    "말을 거는 이유 (막힌 것 · 하는 일: 탭을 다시 열어요 · 1월 1일까지 쉬어요 → 쉬어야 할 때 · 하는 일: 쉬자고 해요)",
+  ],
+  [
+    "ja",
+    {
+      id: "stuck",
+      label: "行き詰まっているところ",
+      applies: "こんなとき",
+      skips: "こんなときは見送る",
+      does: "タブをもう一度開く",
+      timing: "now",
+      readiness: "normal",
+      enabled: true,
+      rest_until: "2099-01-01",
+    },
+    {
+      id: "late",
+      label: "休んだほうがいいとき",
+      applies: "こんなとき",
+      skips: "こんなときは見送る",
+      does: "休もうと伝える",
+      timing: "break",
+      readiness: "normal",
+      enabled: true,
+    },
+    "話しかける理由（行き詰まっているところ · すること: タブをもう一度開く · 1月1日まで休む → 休んだほうがいいとき · すること: 休もうと伝える）",
+  ],
+])("names what she does and when she rests on the change line in %s", (locale, from, to, line) => {
+  setLocale(locale as "en" | "ko" | "ja");
+  expect(
+    changeLine({
+      path: "character.speaking_reasons",
+      labelKey: "speaking_reasons.label",
+      from: [from],
+      to: [to],
+    }),
+  ).toBe(line);
 });
 
 it("prints each duration row in the unit its settings window row uses", () => {
