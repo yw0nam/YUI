@@ -103,6 +103,8 @@ export interface WindowDropSourceDeps {
   listMonitors: () => Promise<ScreenMonitor[]>;
   /** Pause the keep-on-screen guard while a seated character follows her host. */
   setGuardPaused: (paused: boolean) => void;
+  /** Whether an app's windows are hidden while noticing is on. */
+  hiddenApp?: (app?: string) => boolean;
   /** Injectable timer fns (fake timers in tests). */
   setInterval?: typeof setInterval;
   clearInterval?: typeof clearInterval;
@@ -415,7 +417,7 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
   });
 
   async function perchTargets(): Promise<PerchTargets> {
-    const windows = await invoke("list_windows");
+    const windows = (await invoke("list_windows")).filter((w) => !deps.hiddenApp?.(w.ownerName));
     return {
       windows: windows.map((w) => ({
         app: w.ownerName,

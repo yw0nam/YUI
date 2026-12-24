@@ -621,6 +621,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       isFree: () => availability.isFree(),
       skipInitialPlace: willAttemptEntrance,
       agentNotifySettings,
+      hiddenApp,
       state: stateReader.reader,
       onStrollEnd: (bodyReleased) => {
         if (bodyReleased) voice.resumeThinking();
