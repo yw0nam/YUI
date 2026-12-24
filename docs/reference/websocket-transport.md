@@ -670,7 +670,7 @@ For an image result, the client fits the images into the remaining frame budget 
 
 1. The handler of a declared tool sends `tool_call` and blocks on `tool_result` for the wait in the limits table, counted from the send.
 2. The adapter sends one call at a time per chat. A handler whose chat has a call in flight waits for its turn, so the client never holds a queue in practice.
-3. On `stop` naming the turn, on socket close and on socket replacement, every waiting and in-flight call of that chat or turn is answered `error: client disconnected` (or `error: turn stopped`) at once. It is never sent later.
+3. On `stop` naming the turn, on `reset`, on socket close and on socket replacement, every waiting and in-flight call of that chat or turn is answered `error: client disconnected` (or `error: turn stopped`) at once. It is never sent later.
 4. A `tool_result` whose `id` is absent from the pending table is ignored.
 5. A wait that passes answers `error: no reply from the client within <n> s`.
 

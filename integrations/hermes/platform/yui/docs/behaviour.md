@@ -163,7 +163,7 @@
 - The waits are: 20 s for `body_action` and `show_artifact`, 7 s for `rate_relation`, `set_mood` and `address_character`, 80 s for `yui_look_screen`, 75 s for `yui_read_file`, `yui_search_files`, `yui_write_file` and `yui_edit_file`, 135 s for `yui_exec`, and 125 s for `yui_run`.
 - The client's own bound is 5 s lower for every tool but `yui_run`, which is 4 s lower.
 - One call runs at a time per chat; a second waits for the first.
-- A call answers `error: client disconnected` at once when no ready socket can take it, when the socket closes, or when a second hello replaces it, and `error: turn stopped` when the client stops the turn the call belongs to.
+- A call answers `error: client disconnected` at once when no ready socket can take it, when the socket closes, or when a second hello replaces it, and `error: turn stopped` when the client stops the turn the call belongs to or resets the conversation.
 - A wait that passes answers `error: no reply from the client within <n> s`.
 - The `post_tool_call` hook sends `tool_status` `failed` instead of `done` when the call errored, Hermes refused it (status `blocked`), or a `body_action` result is not `ok`.
 
