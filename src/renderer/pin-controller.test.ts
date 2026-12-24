@@ -422,4 +422,29 @@ describe("createPinController — lifecycle", () => {
     stepPins(pins, camera, finalScene);
     expect(finalScene.position.x).toBeCloseTo(peekFirstX);
   });
+
+  it("starts the next model at 0 with no fade after disposing mid-release", () => {
+    const { camera, pins, scene } = createFixture();
+    pins.setPerchTarget({ edgeLocalYpx: 10 });
+    for (let i = 0; i < 20; i += 1) stepPins(pins, camera, scene);
+    pins.setPerchTarget(null, { easeMs: 200 });
+    stepPins(pins, camera, scene, 0.01);
+
+    pins.onVrmDisposed();
+
+    expect(pins.perchOffsetY()).toBe(0);
+    expect(pins.isConverging()).toBe(false);
+
+    const nextHips = new THREE.Object3D();
+    const nextScene = new THREE.Object3D();
+    nextScene.add(nextHips);
+    pins.onVrmLoaded({
+      scene: nextScene,
+      humanoid: { getNormalizedBoneNode: () => nextHips },
+    } as unknown as VRM);
+    nextScene.updateWorldMatrix(true, true);
+    stepPins(pins, camera, nextScene);
+
+    expect(nextScene.position.y).toBe(0);
+  });
 });
