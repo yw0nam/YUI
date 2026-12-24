@@ -158,6 +158,10 @@ A web page the user opens can reach a loopback listener. The backend needs a key
 
 The YUI app's webview sends one of the `tauri` origins, and the browser dev build a loopback one. Any other web app served on a loopback port is accepted too, so the key is what keeps it out.
 
+### Keepalive
+
+The backend pings every open socket every 30 s (RFC 6455 ping and pong frames) and ends one that has not answered the last ping. A socket whose client is gone without a close then reads as closed within 60 s. The client's WebSocket answers pings by itself.
+
 ### Reconnect
 
 The client reconnects on the delay schedule in the limits table after every close except `4401`. It resets the delay to the first value once a `ready` arrives.

@@ -7,6 +7,8 @@ import { type Frame, inboundFrameCap, MAX_TURN_BYTES } from "./frames.js";
 
 const CLOSE_UNAUTHORIZED = 4401;
 const CLOSE_NO_HELLO = 1008;
+// The interval of the ws README's broken-connection check, and of the Hermes adapter.
+const PING_INTERVAL_MS = 30_000;
 // The Tauri webview origins and loopback http(s) on any port.
 const ALLOWED_ORIGIN =
   /^(?:tauri:\/\/localhost|https?:\/\/tauri\.localhost|https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?)$/i;
@@ -80,8 +82,19 @@ export async function serveSockets(options: SocketOptions): Promise<{ close: () 
     return chatId;
   };
 
+  // A half-open socket reads as open and swallows every frame, so one that missed a ping is ended and its chat holds again.
+  const alive = new WeakSet<WebSocket>();
+  const heartbeat = setInterval(() => {
+    for (const socket of server.clients) {
+      if (alive.delete(socket)) socket.ping();
+      else socket.terminate();
+    }
+  }, PING_INTERVAL_MS);
+
   server.on("connection", (socket: WebSocket) => {
     let chatId = "";
+    alive.add(socket);
+    socket.on("pong", () => alive.add(socket));
     socket.on("error", (error: Error) => log?.warn?.(`yui: socket error: ${error.message}`));
     socket.on("close", () => {
       if (chatId) chats.leave(chatId, socket);
@@ -101,6 +114,7 @@ export async function serveSockets(options: SocketOptions): Promise<{ close: () 
   return {
     close: () =>
       new Promise<void>((resolve) => {
+        clearInterval(heartbeat);
         for (const client of server.clients) client.terminate();
         server.close(() => resolve());
       }),
