@@ -57,10 +57,6 @@
 }
 
 /* Folded (is-mini): the chip shrinks to its dot and the running count. */
-.yui-deleg.is-mini .yui-floating-chip__label {
-  display: none;
-}
-
 .yui-deleg.is-mini .yui-deleg__chip {
   padding-inline: 0.5rem 0.3125rem;
 }
@@ -73,23 +69,10 @@
   display: inline;
 }
 
-/* In a chip column under 9rem (surfaces.css), the dot then a plain count; the message window keeps the label. */
+/* In a chip column under 9rem (surfaces.css), the dot then its count; the message window keeps the label. */
 @container (width < 9rem) {
-  .yui-chip-column .yui-deleg__chip .yui-floating-chip__label {
-    display: none;
-  }
-
   .yui-chip-column .yui-deleg__chip.yui-floating-chip {
     padding-inline: 0.4rem 0.5rem;
-  }
-
-  .yui-chip-column .yui-deleg__chip .yui-floating-chip__count {
-    display: inline;
-    min-width: 0;
-    padding: 0;
-    background: none;
-    color: inherit;
-    font-size: inherit;
   }
 }
 
