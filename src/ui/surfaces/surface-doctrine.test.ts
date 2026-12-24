@@ -563,7 +563,7 @@ describe("bubble, composer and plate — no text shadow", () => {
 
 // Composer shares the speech bubble's cloud-family material and border, stepping to full accent on focus.
 describe("composer — cloud-family styling", () => {
-  it("styles .yui-input as a 20px cloud-plate composer with a 1.5px cloud-line border and accent focus ring", () => {
+  it("styles .yui-input as a 20px cloud-plate composer with a 1.5px cloud-line border that turns accent on focus, with no ring outside it", () => {
     const css = read("surfaces.css");
     const block = extractBlock(css, ".yui-input");
     expect(block).toMatch(/border-radius:\s*var\(--yui-radius-group\)/);
@@ -572,7 +572,7 @@ describe("composer — cloud-family styling", () => {
 
     const focused = extractBlock(css, ".yui-input:focus-within,\n.yui-input.is-dragover");
     expect(focused).toMatch(/border-color:\s*var\(--yui-accent\)/);
-    expect(focused).toMatch(/0 0 0 1px var\(--yui-accent-soft\)/);
+    expect(focused).not.toMatch(/box-shadow/);
   });
 
   it("uses accent-ink caret and accent-faint selection on .yui-input__field", () => {
