@@ -968,7 +968,7 @@ h2.mock-h2 { margin: 20px 0 6px; font-size: var(--yui-fs-head); font-weight: 600
     if (os !== "mac") return esc(toks.map((t) => t.text).join("+"));
     return toks.map((t) => {
       if (!t.sym) return esc(t.text);
-      return `<span class="yui-ptt-sym${t.ctrl ?" yui-ptt-sym--ctrl" : ""}">${esc(t.text)}</span>`;
+      return `<span class="yui-ptt-sym${t.ctrl ? " yui-ptt-sym--ctrl" : ""}">${esc(t.text)}</span>`;
     }).join("");
   }
 

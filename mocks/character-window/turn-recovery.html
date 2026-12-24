@@ -187,12 +187,12 @@ tr:last-child td { border-bottom: 0; }
   };
   const TYPED = "Can you look over the notes I left on the desktop?";
 
-  const cap = (text, kind) => `<span class="cap"><span class="tag${kind ==="after" ? " tag--after" : kind === "open" ? " tag--open" : ""}">${kind === "after" ? "After" : kind === "open" ? "Option" : "Today"}</span>${text}</span>`;
+  const cap = (text, kind) => `<span class="cap"><span class="tag${kind === "after" ? " tag--after" : kind === "open" ? " tag--open" : ""}">${kind === "after" ? "After" : kind === "open" ? "Option" : "Today"}</span>${text}</span>`;
 
   // The input as surfaces.ts builds it, open, with the inline error text-input.ts appends.
   function input({ error, action, field = TYPED, pop = true }) {
     const act = action ? ` <button type="button" class="yui-input__error-action">${action}</button>` : "";
-    return `<form class="yui-input is-open${error ?" is-error" : ""}" novalidate>
+    return `<form class="yui-input is-open${error ? " is-error" : ""}" novalidate>
       <div class="yui-input__tray"></div>
       <div class="yui-input__row">
         <button type="button" class="yui-input__btn yui-input__attach" aria-label="Attach">${CLIP}</button>
@@ -203,7 +203,7 @@ tr:last-child td { border-bottom: 0; }
       </div>
     </form>`;
   }
-  const pet = (inner, top = false) => `<div class="desk petwin${top ?" petwin--top" : ""}"><div class="petwin__b"></div>${SIL}<div class="yui-ui">${inner}</div></div>`;
+  const pet = (inner, top = false) => `<div class="desk petwin${top ? " petwin--top" : ""}"><div class="petwin__b"></div>${SIL}<div class="yui-ui">${inner}</div></div>`;
   const plate = `<div class="yui-plate-row"><div class="yui-plate" data-draggable><span class="yui-plate__face"><span class="yui-uc__dot" style="--yui-uc-size:20px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 40)"></span></span><span class="yui-plate__name">Yui</span><span class="yui-plate__dot" aria-hidden="true"></span><span class="yui-plate__state"></span></div></div>`;
   const msg = (inner) => `<div class="desk msgwin"><div class="yui-ui yui-ui--message">${plate}${inner}</div></div>`;
   const frame = (caption, body) => `<div class="frame">${caption}${body}</div>`;

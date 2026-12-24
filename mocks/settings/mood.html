@@ -1562,7 +1562,7 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
     const srName = mood.reason ? `${label}, ${mood.reason}` : label;
     const hasPopover = readMode === "b" && !!mood.reason;
     const popMarkup = hasPopover
-      ? `<div class="yui-settings-stage__mood-pop ${popOpen ?"is-open" : ""}" id="${esc(popId)}" role="dialog" aria-labelledby="${esc(popId)}-title" ${popOpen ? "" : "hidden"}>
+      ? `<div class="yui-settings-stage__mood-pop ${popOpen ? "is-open" : ""}" id="${esc(popId)}" role="dialog" aria-labelledby="${esc(popId)}-title" ${popOpen ? "" : "hidden"}>
           <p class="yui-settings-stage__mood-pop-title" id="${esc(popId)}-title">${esc(label)}</p>
           <p class="yui-settings-stage__mood-pop-reason">${esc(mood.reason)}</p>
         </div>`
@@ -1636,7 +1636,7 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
             <span class="yui-uc__dot" style="--yui-uc-size:28px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 32)"></span>
             <span class="yui-chead__text"><span class="yui-chead__name">Yui</span><span class="yui-chead__meta">${esc(loc.headMain)}</span></span>
           </button>
-          <button type="button" class="yui-chead__item ${mioOpen ?"" : "is-off"}" aria-current="${!yuiSel}">
+          <button type="button" class="yui-chead__item ${mioOpen ? "" : "is-off"}" aria-current="${!yuiSel}">
             <span class="yui-uc__dot" style="--yui-uc-size:28px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 205)"></span>
             <span class="yui-chead__text"><span class="yui-chead__name">Mio</span><span class="yui-chead__meta">${esc(mioOpen ? loc.headOpen : loc.headOff)}</span></span>
           </button>
@@ -1841,7 +1841,7 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
       `trigger: user message`,
     ].join("\n");
 
-    return `<div class="mock-win mock-win--devtools ${isNarrow ?"is-narrow" : ""}" id="activeWin" style="width:${winW}px;height:${winH}px">
+    return `<div class="mock-win mock-win--devtools ${isNarrow ? "is-narrow" : ""}" id="activeWin" style="width:${winW}px;height:${winH}px">
       <div class="devtools">
         <header class="devtools-header">Developer Tools</header>
         <div class="devtools-body">
@@ -2176,8 +2176,8 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
     out.innerHTML =
       `<span>foot outer: ${Math.round(footRect.width)} × ${Math.round(footRect.height)} px</span>` +
       `<span>text stack: ${stackH} px</span>` +
-      `<span>bottom headroom: <b class="${bottomHeadroom < 4 ?"is-warn" : ""}">${bottomHeadroom} px</b></span>` +
-      `<span>horizontal overflow: <b class="${hOverflow ?"is-warn" : ""}">${hOverflow ? "YES" : "0 px"}</b></span>`;
+      `<span>bottom headroom: <b class="${bottomHeadroom < 4 ? "is-warn" : ""}">${bottomHeadroom} px</b></span>` +
+      `<span>horizontal overflow: <b class="${hOverflow ? "is-warn" : ""}">${hOverflow ? "YES" : "0 px"}</b></span>`;
   }
 
   function fitScaler() {

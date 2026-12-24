@@ -307,18 +307,18 @@ body {
   const linkBtn = (text, attrs = "") => `<button class="yui-link-btn" type="button"${attrs ? ` ${attrs}` : ""}>${text}</button>`;
   /** A secondary action in a row or a line: the link button General's Ask and Replay use (controls.css .yui-help-btn). */
   const act = (text, attrs = "") => `<button class="yui-link-btn yui-help-btn" type="button"${attrs ? ` ${attrs}` : ""}>${text}</button>`;
-  const keyLink = (text, url, cls = "", attrs = "") => `<a class="yui-link${cls ? ` ${cls}` :""}"${attrs ? ` ${attrs}` : ""} href="${url}" target="_blank" rel="noopener noreferrer" tabindex="0">${text}</a>`;
-  const inLink = (text, go = "", cls = "", attrs = "") => `<a class="yui-link${cls ? ` ${cls}` :""}" href="#" tabindex="0"${go ? ` data-go="${go}"` : ""}${attrs ? ` ${attrs}` : ""}>${text}</a>`;
+  const keyLink = (text, url, cls = "", attrs = "") => `<a class="yui-link${cls ? ` ${cls}` : ""}"${attrs ? ` ${attrs}` : ""} href="${url}" target="_blank" rel="noopener noreferrer" tabindex="0">${text}</a>`;
+  const inLink = (text, go = "", cls = "", attrs = "") => `<a class="yui-link${cls ? ` ${cls}` : ""}" href="#" tabindex="0"${go ? ` data-go="${go}"` : ""}${attrs ? ` ${attrs}` : ""}>${text}</a>`;
   const select = (value, cls, anchor = false) => `<button type="button" class="yui-select ${cls}" role="combobox" aria-expanded="${anchor}"${anchor ? " data-popup-anchor" : ""}><span>${value}</span></button>`;
   /** Today's StatusLine (sections/status-line/status-line.tsx): hidden with no view, else the dot's state, the text and an optional action. */
   //  Where this mock draws a line with an action, the action takes the link-button look (act), as every secondary action here does.
-  const statusLine = (view = null) => `<p class="yui-chat-status${view ? ` ${view.dot} mock-result` :""}"${view ? "" : ' hidden=""'}><span class="yui-chat-status__dot" aria-hidden="true"></span><span class="yui-chat-status__text" role="status" aria-live="polite" aria-atomic="true">${view ? view.text : ""}</span>${view?.action ? act(view.action, view.attrs) : '<button class="yui-chat-status__action" type="button" hidden=""></button>'}</p>`;
+  const statusLine = (view = null) => `<p class="yui-chat-status${view ? ` ${view.dot} mock-result` : ""}"${view ? "" : ' hidden=""'}><span class="yui-chat-status__dot" aria-hidden="true"></span><span class="yui-chat-status__text" role="status" aria-live="polite" aria-atomic="true">${view ? view.text : ""}</span>${view?.action ? act(view.action, view.attrs) : '<button class="yui-chat-status__action" type="button" hidden=""></button>'}</p>`;
   const resetRow = (svc, text) => `<div class="yui-row yui-row--action"><button class="yui-link-btn yui-svc-reset" type="button" data-svc-reset="${svc}">${text}</button></div>`;
   const pushReason = (text, shown = false) => `<span class="yui-row__sub yui-push-reason"${shown ? "" : " hidden"}>${text} <button class="yui-link-btn yui-push-reason__link" type="button">${s("toTransport")}</button></span>`;
-  const epRow = (field, label, { url = false, value = "", ph = "", sub = s("fieldSub"), list = "", labelId = "", extra = "" } = {}) => `<div class="yui-row yui-input-row" data-ep-field="${field}"><div class="yui-row__main"><label class="yui-input-row__label" for="yui-ep-${field}"${labelId ? ` id="${labelId}"` : ""}>${label}</label><span class="yui-row__sub">${sub}</span>${extra}</div><div class="yui-input-wrap"><input class="yui-ep-input${url ?" yui-ep-input--url" : ""}" id="yui-ep-${field}" spellcheck="false" inputmode="${url ? "url" : "text"}" autocapitalize="off" autocomplete="off"${url ? ' aria-invalid="false"' : ""}${list ? ` list="${list}"` : ""} placeholder="${esc(ph)}" type="text" value="${esc(value)}">${list ? `<datalist id="${list}"><option value="auto">${s("langAuto")}</option><option value="en">${s("langEn")}</option><option value="ja">${s("langJa")}</option></datalist>` : ""}</div>${url ? `<p class="yui-input-row__error" id="yui-ep-err-${field}" role="status">${s("urlError")}</p>` : ""}</div>`;
+  const epRow = (field, label, { url = false, value = "", ph = "", sub = s("fieldSub"), list = "", labelId = "", extra = "" } = {}) => `<div class="yui-row yui-input-row" data-ep-field="${field}"><div class="yui-row__main"><label class="yui-input-row__label" for="yui-ep-${field}"${labelId ? ` id="${labelId}"` : ""}>${label}</label><span class="yui-row__sub">${sub}</span>${extra}</div><div class="yui-input-wrap"><input class="yui-ep-input${url ? " yui-ep-input--url" : ""}" id="yui-ep-${field}" spellcheck="false" inputmode="${url ? "url" : "text"}" autocapitalize="off" autocomplete="off"${url ? ' aria-invalid="false"' : ""}${list ? ` list="${list}"` : ""} placeholder="${esc(ph)}" type="text" value="${esc(value)}">${list ? `<datalist id="${list}"><option value="auto">${s("langAuto")}</option><option value="en">${s("langEn")}</option><option value="ja">${s("langJa")}</option></datalist>` : ""}</div>${url ? `<p class="yui-input-row__error" id="yui-ep-err-${field}" role="status">${s("urlError")}</p>` : ""}</div>`;
   /** One secret key row (sections/key-row/key-row.tsx). */
   const keyRow = (prefix, label, sub) => `<div class="yui-row yui-input-row yui-chatkey" data-key-prefix="${prefix}"><div class="yui-row__main"><label class="yui-input-row__label" for="yui-${prefix}-input">${label}</label><span class="yui-row__sub">${sub}</span></div><div class="yui-input-wrap yui-chatkey__wrap"><input class="yui-ep-input yui-chatkey__input" id="yui-${prefix}-input" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${label}" type="password"><button class="yui-iconbtn yui-chatkey__toggle" type="button" aria-pressed="false" aria-label="${s("showKey")}">${EYE}</button><button class="yui-iconbtn yui-chatkey__clear" type="button" aria-label="${s("clearKey")}">${CLEAR}</button></div></div>`;
-  const byHand = (inner, open, enter = false) => `<details class="yui-more yui-conn-hand"${open ? " open" : ""}><summary>${CHEVRON}${s("byHand")}</summary><div class="yui-tab-stack${enter ?" mock-enter" : ""}">${inner}</div></details>`;
+  const byHand = (inner, open, enter = false) => `<details class="yui-more yui-conn-hand"${open ? " open" : ""}><summary>${CHEVRON}${s("byHand")}</summary><div class="yui-tab-stack${enter ? " mock-enter" : ""}">${inner}</div></details>`;
   // ── The settings window: the stage (her docked window on its stage spot, the foot) beside the panel. ──
   function spotSize(w, h) { const fits = Math.min(h - 80, (w - 480) * 1.5); const height = Math.round(Math.min(900, Math.max(560, fits))); return { width: Math.round((height * 2) / 3), height }; }
   function bubble(text, action = "", plateState = "") {
@@ -365,7 +365,7 @@ body {
   const statusNotice = (folded = false) => {
     const msg = s("relNotice", { name: AGENT_NAME });
     const detail = folded ? "" : `<span class="yui-status__detail"><span class="yui-status__label">${esc(msg)}</span><button class="yui-status__action" type="button"><span class="yui-status__action-label">${s("relAction")}</span></button></span>`;
-    return `<div class="yui-status is-visible" role="status" aria-live="polite"${folded ? "" : ' data-wrap="true"'} id="notice"><span class="yui-status__seg${folded ?"" : " is-open"}" data-status-seg="failure"><button class="yui-status__btn" data-status-btn="failure" type="button" aria-label="${esc(msg)}" title="${esc(msg)}" aria-expanded="${!folded}">${NOTICE_ICON}</button>${detail}</span></div>`;
+    return `<div class="yui-status is-visible" role="status" aria-live="polite"${folded ? "" : ' data-wrap="true"'} id="notice"><span class="yui-status__seg${folded ? "" : " is-open"}" data-status-seg="failure"><button class="yui-status__btn" data-status-btn="failure" type="button" aria-label="${esc(msg)}" title="${esc(msg)}" aria-expanded="${!folded}">${NOTICE_ICON}</button>${detail}</span></div>`;
   };
   function petDoc(build, theme) {
     const b = build();
@@ -378,7 +378,7 @@ body {
   const releaseRow = ({ theirs = SIDE, mine = APP, copied = false, host = false, newer = false } = {}) => {
     const label = s(host ? "relLineHost" : "relLine", { name: AGENT_NAME, theirs, mine });
     if (host) return row(label, s("relNextHost", { mine }), "", "mock-result");
-    const pill = `<span class="yui-agent__actions"><button class="yui-pill${copied ?" is-copied" : ""}" type="button" data-copy-prompt>${copied ? DONE + s("copied") : s("copyPrompt")}</button></span>`;
+    const pill = `<span class="yui-agent__actions"><button class="yui-pill${copied ? " is-copied" : ""}" type="button" data-copy-prompt>${copied ? DONE + s("copied") : s("copyPrompt")}</button></span>`;
     return row(label, copied ? s("agentNext") : s(newer ? "relNextNewer" : "relNext", { mine, theirs }), pill, "yui-agent__row mock-result");
   };
   /** The done line (connected/connected-state.tsx:58-62, connected.css:29-46): the Ok check and one sentence, at the top of the stack. */
@@ -526,7 +526,7 @@ body {
     const i = list.indexOf(f);
     document.documentElement.dataset.theme = S.theme;
     $("segJourney").innerHTML = JOURNEYS.map(([j, n]) => `<button type="button" data-j="${j}" aria-pressed="${j === f.j}">${n}</button>`).join("");
-    $("chips").innerHTML = list.map((x) => `<button type="button" class="mock-chip${x.fail ?" is-fail" : ""}" data-id="${x.id}" aria-current="${x === f}" title="#${x.id}">${x.label}</button>`).join("");
+    $("chips").innerHTML = list.map((x) => `<button type="button" class="mock-chip${x.fail ? " is-fail" : ""}" data-id="${x.id}" aria-current="${x === f}" title="#${x.id}">${x.label}</button>`).join("");
     $("count").textContent = `${i + 1} / ${list.length}`;
     $("btnPrev").disabled = i === 0; $("btnNext").disabled = i === list.length - 1;
     for (const b of $("segTheme").children) b.setAttribute("aria-pressed", String(b.dataset.v === S.theme));

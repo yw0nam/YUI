@@ -1583,7 +1583,7 @@ function renderInputPopover(mode) {
     const disabled = isDisabledIn(item, mode);
     const reason = unmetReason(item, mode);
     const sub = reason ?? item.sub;
-    html += `<button type="button" role="menuitem" class="yui-cmd-list__row m-todo-row${disabled ?" is-disabled" : ""}"${disabled ? " disabled aria-disabled=\"true\"" : ` data-pick="${item.id}"`}>
+    html += `<button type="button" role="menuitem" class="yui-cmd-list__row m-todo-row${disabled ? " is-disabled" : ""}"${disabled ? " disabled aria-disabled=\"true\"" : ` data-pick="${item.id}"`}>
       ${svgIcon(G[item.icon])}
       <span class="m-todo-row__body">
         <span class="m-todo-row__title">${item.title}</span>
@@ -1643,7 +1643,7 @@ function renderCharMenu(mode) {
   for (const item of l.items) {
     const disabled = isDisabledIn(item, mode);
     const sub = unmetReason(item, mode) ?? item.sub;
-    parts.push(`<button type="button" role="menuitem" class="yui-cmenu__pill m-cmenu-item${disabled ?" is-unavailable" : ""}"${disabled ? " disabled aria-disabled=\"true\"" : ` data-pick="${item.id}"`}>${svgIcon(G[item.icon])}<span class="m-cmenu-item__text"><span class="m-cmenu-item__title">${item.title}</span><span class="m-cmenu-item__sub">${sub}</span></span></button>`);
+    parts.push(`<button type="button" role="menuitem" class="yui-cmenu__pill m-cmenu-item${disabled ? " is-unavailable" : ""}"${disabled ? " disabled aria-disabled=\"true\"" : ` data-pick="${item.id}"`}>${svgIcon(G[item.icon])}<span class="m-cmenu-item__text"><span class="m-cmenu-item__title">${item.title}</span><span class="m-cmenu-item__sub">${sub}</span></span></button>`);
   }
   if (mode === "plain" || mode === "none") {
     parts.push(`<button type="button" role="menuitem" class="yui-cmenu__pill m-cmenu-link" data-act="conn">${svgIcon(G.conn)}<span class="yui-cmenu__label">${l.connectAgent}</span></button>`);
@@ -1691,7 +1691,7 @@ function renderSettings(mode) {
     const disabled = isDisabledIn(item, mode);
     const reason = unmetReason(item, mode);
     const right = disabled ? "" : `<button type="button" class="yui-btn" data-variant="link" data-pick="${item.id}">${item.cta}</button>`;
-    return `<div class="yui-row${disabled ?" is-dim" : ""}">
+    return `<div class="yui-row${disabled ? " is-dim" : ""}">
       <div class="yui-row__main">
         <span class="yui-row__label">${svgIcon(G[item.icon])}<span>${item.title}</span></span>
         <span class="yui-row__sub">${item.sub}</span>
@@ -1742,7 +1742,7 @@ function renderSubbar() {
     const steps = l.seqSteps[S.pointer];
     const active = l.seqActiveIdx[S.pointer];
     $("subbar").innerHTML = steps.map((label, idx) =>
-      `${idx > 0 ? '<span class="m-seq__arrow" aria-hidden="true">→</span>' : ""}<span class="m-seq__step${idx === active ?" is-now" : ""}">${label}</span>`
+      `${idx > 0 ? '<span class="m-seq__arrow" aria-hidden="true">→</span>' : ""}<span class="m-seq__step${idx === active ? " is-now" : ""}">${label}</span>`
     ).join("");
   } else if (kind === "menu") {
     $("subbar").innerHTML = `<span class="m-subbar__lbl">Menu view (mock control):</span>

@@ -1350,7 +1350,7 @@ h1 {
         </span>`
       : "";
     return `<div class="yui-status is-visible has-failure"${wrapAttr} role="status" data-fr-status>
-      <span class="yui-status__seg${open ?" is-open" : ""}" data-status-seg="failure">
+      <span class="yui-status__seg${open ? " is-open" : ""}" data-status-seg="failure">
         <button class="yui-status__btn yui-status__failure js-status-toggle" data-status-btn="failure" type="button" aria-label="${T.statusFailureIcon}" title="${T.statusFailureIcon}" aria-expanded="${open ? "true" : "false"}">
           ${STATUS_WARN_GLYPH}
         </button>

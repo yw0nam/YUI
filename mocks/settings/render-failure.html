@@ -815,7 +815,7 @@ details summary { cursor: pointer; font-size: 13px; color: var(--pg-dim); }
   // strip
   $("strip").innerHTML = STEPS.map((s, i) => {
     const sep = i > 0 && STEPS[i - 1].n !== s.n && !(STEPS[i - 1].n === "1" && s.n === "1b") ? `<span class="gap"></span>` : "";
-    return `${sep}<button type="button" class="${s.before ?"is-before" : ""}" data-i="${i}">${s.before ? `${s.n} before` : s.n}${s.size === "min" ? " · min" : ""}</button>`;
+    return `${sep}<button type="button" class="${s.before ? "is-before" : ""}" data-i="${i}">${s.before ? `${s.n} before` : s.n}${s.size === "min" ? " · min" : ""}</button>`;
   }).join("");
 
   // copy table

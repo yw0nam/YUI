@@ -1523,9 +1523,9 @@ html, body {
   function traySketchesHTML(tray, t, clock) {
     const toggleLabel = tray.steppedAside ? t.resume : t.stepAside;
     const macItem = (text, check, hi) =>
-      `<div class="mock-macmenu__item${hi ?" is-hi" : ""}">${check ? CHECK_MAC : ""}${esc(text)}</div>`;
+      `<div class="mock-macmenu__item${hi ? " is-hi" : ""}">${check ? CHECK_MAC : ""}${esc(text)}</div>`;
     const winItem = (text, check, hi) =>
-      `<div class="mock-winmenu__item${hi ?" is-hi" : ""}">${check ? CHECK_WIN : ""}${esc(text)}</div>`;
+      `<div class="mock-winmenu__item${hi ? " is-hi" : ""}">${check ? CHECK_WIN : ""}${esc(text)}</div>`;
 
     return `<div class="mock-trays-grid">
       <div class="mock-tray-sketch">
@@ -1765,7 +1765,7 @@ html, body {
     return {
       width: g.w + 2,
       height: g.h + 2,
-      html: `<div class="mock-settings-win ${state.winSize ==="min" ? "mock-settings-win--min" : ""}" style="width:${g.w + 2}px;height:${g.h + 2}px">
+      html: `<div class="mock-settings-win ${state.winSize === "min" ? "mock-settings-win--min" : ""}" style="width:${g.w + 2}px;height:${g.h + 2}px">
         <div class="mock-settings-app">
           <div class="yui-settings-stage mock-stage" style="--yui-stage-spot-w:${spotW}px;--yui-stage-spot-h:${spotH}px">
             <div class="mock-stage__spot">${SILHOUETTE_SVG("mock-stage__sil")}</div>
@@ -1926,7 +1926,7 @@ html, body {
 
       const menubarHTML = `<div class="mock-menubar">
         <span>Wi-Fi</span>
-        <span class="mock-menubar__tray${f.tray || f.trayTooltip || f.trayHighlightIcon ?" is-open" : ""}${f.trayHighlightIcon ? " mock-target" : ""}" aria-label="YUI menu bar icon">${TRAY_GLYPH}</span>
+        <span class="mock-menubar__tray${f.tray || f.trayTooltip || f.trayHighlightIcon ? " is-open" : ""}${f.trayHighlightIcon ? " mock-target" : ""}" aria-label="YUI menu bar icon">${TRAY_GLYPH}</span>
         <span>${esc(f.clock || "10:00")}</span>
       </div>`;
 
@@ -1969,7 +1969,7 @@ html, body {
 
         // Frame 1.3 resting end state is an empty desktop (is-hidden-slot); Replay plays leave beats live.
         const hiddenAtRest = f.motion === "leave" && !opts.playMotion;
-        winHTML = `<div class="mock-win${f.motion && state.v.c4 ==="B" ? " is-cut" : ""}${hiddenAtRest ? " is-hidden-slot" : ""}" id="petWin" style="left:${winLeft}px;top:36px;width:${winW}px">
+        winHTML = `<div class="mock-win${f.motion && state.v.c4 === "B" ? " is-cut" : ""}${hiddenAtRest ? " is-hidden-slot" : ""}" id="petWin" style="left:${winLeft}px;top:36px;width:${winW}px">
           <div class="mock-root" style="--yui-box-left:${boxLeft}px;--yui-box-width:${BOX_W}px">
             ${SILHOUETTE_SVG("mock-sil")}
             ${statusLabelHTML(f.status, t)}
@@ -1985,7 +1985,7 @@ html, body {
       const hitX = winLeft + boxLeft + 200;
       const hitY = 36 + 290;
       const hitHTML = f.hit
-        ? `<div class="mock-hit${f.hit.pass ?" mock-hit--pass" : ""}" style="left:${hitX}px;top:${hitY}px" data-label="${esc(f.hit.label)}"></div>`
+        ? `<div class="mock-hit${f.hit.pass ? " mock-hit--pass" : ""}" style="left:${hitX}px;top:${hitY}px" data-label="${esc(f.hit.label)}"></div>`
         : "";
       const ptrCueHTML = f.id === "3.3" && state.v.c3b === "B"
         ? `<div class="mock-ptr-cue" style="left:${hitX + 24}px;top:${hitY + 26}px">${PASS_STATUS}<span>${esc(t.ptrCue)}</span></div>`
