@@ -150,6 +150,16 @@ describe("dispatcher — urgent noticed", () => {
       },
     ],
     ["the user is away", { isPresent: () => false }, async () => {}],
+    ["her speech is still owed", { hasOutstandingSpeech: () => true }, async () => {}],
+    [
+      "another turn runs",
+      {},
+      async () => {
+        bus.push(tap(NOW));
+        await vi.advanceTimersByTimeAsync(20);
+        expect(callDeferred).toHaveLength(1);
+      },
+    ],
     ["a Focus runs", { isDndOn: () => true, isFocusOn: () => true }, async () => {}],
     [
       "a Focus end waits for its retry",
