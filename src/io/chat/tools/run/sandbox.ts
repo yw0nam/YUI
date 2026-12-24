@@ -47,15 +47,18 @@ const NO_RETURN = "the script returned nothing; end it with return and a JSON va
 const TOO_LARGE = "result too large";
 const HOST_NOT_JSON = "a host function returned a value that is not JSON";
 
-// JSON, Error and AsyncFunction are captured before the script runs; a script that replaces String or Array methods only garbles its own output.
-const HELPERS = `((stringify, parse, Err, AsyncFunction) => ({
-  stringify,
+// JSON, Error, AsyncFunction and Promise are captured before the script runs; a script that replaces String or Array methods only garbles its own output.
+const HELPERS = `((stringify, parse, Err, AsyncFunction, Promise) => ({
+  stringify: (result) => stringify(result, (key, value) => {
+    if (value instanceof Promise) throw new Err('the returned value holds a Promise at "' + key + '"; await it');
+    return value;
+  }),
   parse,
   AsyncFunction,
   args: (...a) => stringify(a),
   line: (...a) => a.map((v) => (typeof v === "string" ? v : String(stringify(v)))).join(" "),
   describe: (e) => (e instanceof Err ? e.name + ": " + e.message : String(e)),
-}))(JSON.stringify, JSON.parse, Error, (async () => {}).constructor)`;
+}))(JSON.stringify, JSON.parse, Error, (async () => {}).constructor, Promise)`;
 const HELPER_NAMES = ["stringify", "parse", "AsyncFunction", "args", "line", "describe"] as const;
 
 export async function runScript(
