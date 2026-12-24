@@ -880,6 +880,24 @@ describe("createToolPanelsParticipant", () => {
     h.participant.dispose();
   });
 
+  it("starts a second pull in the same tick from the panel's place on the ring", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.participant.setPresentation(present());
+    h.motion.port.playMotion({ id: "window_sit" });
+    h.motion.setFrame(0);
+    h.step(0.016);
+
+    const pos = h.kit().byKind("terminal").group.position;
+    expect(h.motion.played.map((signal) => signal.id)).toEqual([
+      "tool_pull",
+      "window_sit",
+      "tool_pull",
+    ]);
+    expect([pos.x, pos.y, pos.z].map((n) => Number(n.toFixed(4)))).toEqual([-0.313, 1, 0.1819]);
+    h.participant.dispose();
+  });
+
   it("hiding the panels finishes the seated tool clip that plays", () => {
     const h = createHarness();
     h.setSeated(true);
