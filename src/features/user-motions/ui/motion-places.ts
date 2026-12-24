@@ -87,7 +87,7 @@ const CATALOG_ORDER: readonly { id: string; group: SituationGroupId }[] = [
   { id: "tool_push", group: "working" },
   { id: "tool_puzzled", group: "working" },
   { id: "tool_solved", group: "working" },
-  // Other (12)
+  // Other (22)
   { id: "banzai", group: "other" },
   { id: "peace", group: "other" },
   { id: "flustered", group: "other" },
@@ -100,6 +100,16 @@ const CATALOG_ORDER: readonly { id: string; group: SituationGroupId }[] = [
   { id: "note_raise", group: "other" },
   { id: "note_hold", group: "other" },
   { id: "note_lower", group: "other" },
+  { id: "chair_sit_down", group: "other" },
+  { id: "chair_watch_in", group: "other" },
+  { id: "chair_watch", group: "other" },
+  { id: "chair_doze_in_01", group: "other" },
+  { id: "chair_doze_01", group: "other" },
+  { id: "chair_wake_01", group: "other" },
+  { id: "chair_doze_in_02", group: "other" },
+  { id: "chair_doze_02", group: "other" },
+  { id: "chair_wake_02", group: "other" },
+  { id: "chair_stand_up", group: "other" },
 ];
 
 const KNOWN_IDS = new Set(CATALOG_ORDER.map((item) => item.id));

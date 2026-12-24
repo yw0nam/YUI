@@ -601,5 +601,105 @@
     "priority": 60,
     "interrupt_policy": "ignore",
     "broker_publish": false
+  },
+  "chair_sit_down": {
+    "vrma_path": "/motions/chair_sit_down.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "chair_watch_in": {
+    "vrma_path": "/motions/chair_watch_in.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "chair_watch": {
+    "vrma_path": "/motions/chair_watch.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "state",
+    "loop": true,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "chair_doze_in_01": {
+    "vrma_path": "/motions/chair_doze_in_01.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "chair_doze_01": {
+    "vrma_path": "/motions/chair_doze_01.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "state",
+    "loop": true,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "chair_wake_01": {
+    "vrma_path": "/motions/chair_wake_01.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "chair_doze_in_02": {
+    "vrma_path": "/motions/chair_doze_in_02.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "chair_doze_02": {
+    "vrma_path": "/motions/chair_doze_02.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "state",
+    "loop": true,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "chair_wake_02": {
+    "vrma_path": "/motions/chair_wake_02.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "chair_stand_up": {
+    "vrma_path": "/motions/chair_stand_up.vrma",
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 55,
+    "interrupt_policy": "replace",
+    "broker_publish": false
   }
 }
