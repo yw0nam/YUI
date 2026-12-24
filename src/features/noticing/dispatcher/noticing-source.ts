@@ -11,6 +11,7 @@ import type {
 } from "../../../io/decision/decision-client";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import { createLogger, type Logger } from "../../../logger";
+import { localDay } from "../../../settings/local-day";
 import type { DecisionHealth } from "../../../settings/noticing/decision-health-settings";
 import {
   isNoticingActive,
@@ -23,7 +24,7 @@ import {
   sameReason,
 } from "../../../settings/noticing/speaking-reasons-settings";
 import { createNoticingHealth } from "./decision-health";
-import { buildDecisionState, localDay, RECENT_WINDOW_MINUTES } from "./decision-state";
+import { buildDecisionState, RECENT_WINDOW_MINUTES } from "./decision-state";
 import { keepIncluded } from "./exclude";
 import { createHeldReason, type HeldReason } from "./held-reason";
 import {

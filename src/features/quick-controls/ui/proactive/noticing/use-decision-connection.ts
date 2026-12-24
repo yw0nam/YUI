@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createDecisionCheck } from "../../../../../io/decision/decision-check";
 import {
   type DecisionHealth,
-  mayAsk,
+  effectiveHealth,
 } from "../../../../../settings/noticing/decision-health-settings";
 import type { DecisionProvider } from "../../../../../settings/noticing/decision-key-settings";
 import { useNotify } from "../../../../../ui/use-snapshot/use-notify";
@@ -48,10 +48,7 @@ export function useDecisionConnection({
     setChecking(false);
   }
 
-  const answered =
-    health.kind === "ok" || (health.kind === "used_up" && mayAsk(health, Date.now()))
-      ? null
-      : health;
+  const answered = effectiveHealth(health, Date.now()).kind === "ok" ? null : health;
   const state: KeyState = checking
     ? "checking"
     : (answered?.kind ?? (accepted[provider] ? "ok" : "unchecked"));

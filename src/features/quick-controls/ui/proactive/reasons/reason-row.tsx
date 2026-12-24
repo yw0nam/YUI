@@ -2,10 +2,11 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import type {
-  SpeakingReason,
-  SpeakingReasonPatch,
-  SpeakingReasonsSettingsStore,
+import {
+  isReasonComplete,
+  type SpeakingReason,
+  type SpeakingReasonPatch,
+  type SpeakingReasonsSettingsStore,
 } from "../../../../../settings/noticing/speaking-reasons-settings";
 import { Button } from "../../../../../ui/controls/button/button";
 import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
@@ -13,9 +14,6 @@ import { t } from "../../../../../ui/i18n";
 import { isTomorrow, untilDay } from "../../../../../ui/until-day";
 import { ConfirmBox, ignoreRepeatedClick } from "../../sections/confirm-box/confirm-box";
 import { ReasonEditor } from "./reason-editor";
-
-const isComplete = (r: Pick<SpeakingReason, "label" | "applies">): boolean =>
-  r.label.trim() !== "" && r.applies.trim() !== "";
 
 /** What a reason says: when it applies and when not, what she does, and when she says it, with its end. */
 function ReasonText({ reason, onKeep }: { reason: SpeakingReason; onKeep(): void }) {
@@ -97,8 +95,8 @@ export function ReasonRow({ reason, characterName, fresh, store, onRemove }: Rea
   }, []);
 
   function edit(patch: SpeakingReasonPatch): void {
-    const was = isComplete(reason);
-    const is = isComplete({ ...reason, ...patch });
+    const was = isReasonComplete(reason);
+    const is = isReasonComplete({ ...reason, ...patch });
     let enabled: boolean;
     if (!is) {
       if (reason.enabled) resume.current = true;
@@ -141,7 +139,7 @@ export function ReasonRow({ reason, characterName, fresh, store, onRemove }: Rea
       value={value}
       switch={{
         checked: reason.enabled,
-        disabled: !isComplete(reason),
+        disabled: !isReasonComplete(reason),
         onCheckedChange: (enabled) => {
           switchedOff.current = !enabled;
           resume.current = false;

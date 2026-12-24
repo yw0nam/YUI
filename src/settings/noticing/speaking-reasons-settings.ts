@@ -1,6 +1,7 @@
 /** Each character's speaking reasons under yui.speaking-reasons. */
 
 import type { CueLocale } from "../cues/cue-list-settings";
+import { localDay } from "../local-day";
 import {
   createPersistedStore,
   isPlainObject,
@@ -48,6 +49,11 @@ export interface SpeakingReasonsSettings {
 
 export type SpeakingReasonsStorage = PersistedStorage<SpeakingReasonsSettings>;
 
+/** Whether a reason has the name and applies text an enabled row needs. */
+export function isReasonComplete(reason: Pick<SpeakingReason, "label" | "applies">): boolean {
+  return reason.label.trim() !== "" && reason.applies.trim() !== "";
+}
+
 export const MAX_SPEAKING_REASONS = 30;
 export const MAX_REASON_LABEL = 80;
 export const MAX_REASON_TEXT = 500;
@@ -84,7 +90,7 @@ export function isValidSpeakingReason(v: unknown): v is SpeakingReason {
     TIMINGS.includes(r.timing as SpeakingTiming) &&
     READINESSES.includes(r.readiness as SpeakingReadiness) &&
     typeof enabled === "boolean" &&
-    (!enabled || (r.label.trim() !== "" && r.applies.trim() !== "")) &&
+    (!enabled || isReasonComplete({ label: r.label as string, applies: r.applies as string })) &&
     (r.by === undefined || r.by === "agent") &&
     (r.until === undefined || isValidDate(r.until)) &&
     (r.rest_until === undefined || isValidDate(r.rest_until)) &&
@@ -104,7 +110,7 @@ function isValidListShape(v: unknown): v is SpeakingReason[] {
 
 export function isValidSpeakingReasonList(
   v: unknown,
-  today = localDate(Date.now()),
+  today = localDay(Date.now()),
 ): v is SpeakingReason[] {
   if (!isValidListShape(v)) return false;
   return v.every((reason) => reason.until === undefined || reason.until >= today);
@@ -142,13 +148,6 @@ export function sameReason(a: SpeakingReason, b: SpeakingReason): boolean {
   );
 }
 
-function localDate(ms: number): string {
-  const date = new Date(ms);
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
 export function defaultSpeakingReasons(locale: CueLocale): SpeakingReasonsSettings {
   return { entries: structuredClone(SPEAKING_REASON_SEEDS[locale]) };
 }
@@ -160,7 +159,7 @@ export function createSpeakingReasonsSettings(opts?: {
 }) {
   const now = opts?.now ?? Date.now;
   const live = (entries: SpeakingReason[]): SpeakingReason[] => {
-    const day = localDate(now());
+    const day = localDay(now());
     return entries
       .filter((r) => r.until === undefined || r.until >= day)
       .map((r) => {
@@ -186,7 +185,7 @@ export function createSpeakingReasonsSettings(opts?: {
 
   /** True for a valid agent list; false when malformed; a sentence when a row may not be urgent. */
   const checkReasons = (value: unknown): true | false | string => {
-    if (!isValidSpeakingReasonList(value, localDate(now()))) return false;
+    if (!isValidSpeakingReasonList(value, localDay(now()))) return false;
     const existing = new Map(live(core.current().entries).map((row) => [row.id, row]));
     for (const row of value) {
       if (row.timing !== "urgent") continue;

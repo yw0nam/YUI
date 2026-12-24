@@ -1,6 +1,7 @@
 /** Builds the state sent to the decision model: local time, windows, facts, Threads and card. */
 
 import type { ActivityEntry, ActivityFacts } from "../../../io/activity/activity-client";
+import { localDay } from "../../../settings/local-day";
 import type { WindowNow } from "./moments";
 
 export const CARD_CUT = 1000;
@@ -21,12 +22,6 @@ export interface DecisionStateInput {
 }
 
 const pad = (value: number): string => String(value).padStart(2, "0");
-
-/** Local calendar day as `YYYY-MM-DD`. */
-export function localDay(ts: number): string {
-  const date = new Date(ts);
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
 
 function localStamp(ts: number): string {
   const date = new Date(ts);

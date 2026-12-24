@@ -1,5 +1,6 @@
 /** How the decision model last answered, under yui.decision-health: the noticing requests and a key check write it. */
 
+import { localDay } from "../local-day";
 import { createPersistedStore, isPlainObject, localStorageStore } from "../persisted-store";
 
 const KINDS = ["ok", "refused", "used_up", "unreachable"] as const;
@@ -11,13 +12,6 @@ export interface DecisionHealth {
   /** When a used-up quota without a reset time was stamped; it opens on the next local day. */
   usedUpAt?: string;
 }
-
-const localDay = (ms: number): string => {
-  const date = new Date(ms);
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
-};
 
 /** Whether the decision model may be asked at `now` from the stored health. */
 export function mayAsk(health: Readonly<DecisionHealth>, now: number): boolean {
@@ -32,6 +26,14 @@ export function mayAsk(health: Readonly<DecisionHealth>, now: number): boolean {
     return Number.isNaN(at) || localDay(now) > localDay(at);
   }
   return false;
+}
+
+/** The health as the next request reads it: a used-up quota that may be asked again counts as okay. */
+export function effectiveHealth(
+  health: Readonly<DecisionHealth>,
+  now: number,
+): Readonly<DecisionHealth> {
+  return health.kind === "used_up" && mayAsk(health, now) ? { kind: "ok" } : health;
 }
 
 function parse(v: unknown): DecisionHealth | null {

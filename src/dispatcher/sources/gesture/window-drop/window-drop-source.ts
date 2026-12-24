@@ -417,7 +417,9 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
   });
 
   async function perchTargets(): Promise<PerchTargets> {
-    const windows = (await invoke("list_windows")).filter((w) => !deps.hiddenApp?.(w.ownerName));
+    const windows = (await invoke("list_windows")).filter(
+      (w) => !deps.hiddenApp?.(w.ownerName ?? undefined),
+    );
     return {
       windows: windows.map((w) => ({
         app: w.ownerName,

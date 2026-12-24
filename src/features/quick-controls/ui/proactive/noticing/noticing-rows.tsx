@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import type { Logger } from "../../../../../logger";
 import { mayAsk } from "../../../../../settings/noticing/decision-health-settings";
 import { decisionModelName } from "../../../../../settings/noticing/decision-providers";
+import { firstBlockedTrouble } from "../../../../../settings/noticing/trouble-order";
 import { Button } from "../../../../../ui/controls/button/button";
 import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
 import { t } from "../../../../../ui/i18n";
@@ -109,11 +110,10 @@ export function NoticingRows({
   );
 
   let blocked: ReactNode = null;
-  if (running && !recordOpen) {
-    blocked = (
-      <TroubleLine danger text={t("noticing.trouble_record")} rest={t("noticing.rest_record")} />
-    );
-  } else if (running && !agentConnected) {
+  const blockedKind = running
+    ? firstBlockedTrouble({ agentConnected, recordOn: recordOpen, titlesReadable })
+    : null;
+  if (blockedKind === "agent") {
     blocked = (
       <TroubleLine
         danger
@@ -126,7 +126,11 @@ export function NoticingRows({
         rest={t("noticing.rest_agent")}
       />
     );
-  } else if (running && !titlesReadable) {
+  } else if (blockedKind === "record") {
+    blocked = (
+      <TroubleLine danger text={t("noticing.trouble_record")} rest={t("noticing.rest_record")} />
+    );
+  } else if (blockedKind === "titles") {
     blocked = (
       <TroubleLine
         danger

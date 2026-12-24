@@ -1,19 +1,19 @@
 /** What keeps noticing from its work now, in one line with its fix: the notebook and its menu both tell it. */
 
-import { type DecisionHealth, mayAsk } from "../../../settings/noticing/decision-health-settings";
+import {
+  type DecisionHealth,
+  effectiveHealth,
+} from "../../../settings/noticing/decision-health-settings";
 import type { DecisionProvider } from "../../../settings/noticing/decision-key-settings";
 import { DECISION_PROVIDER_INFO } from "../../../settings/noticing/decision-providers";
 import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
+import {
+  type BlockedTroubleKind,
+  firstBlockedTrouble,
+} from "../../../settings/noticing/trouble-order";
 import { t } from "../../../ui/i18n";
 
-export type TroubleKind =
-  | "agent"
-  | "record"
-  | "titles"
-  | "refused"
-  | "unchecked"
-  | "used_up"
-  | "unreachable";
+export type TroubleKind = BlockedTroubleKind | "refused" | "unchecked" | "used_up" | "unreachable";
 
 export interface Trouble {
   kind: TroubleKind;
@@ -35,14 +35,12 @@ function kindOf(
   agentConnected: boolean,
   now: number,
 ): TroubleKind | null {
-  if (!agentConnected) return "agent";
-  if (!recordOn) return "record";
-  if (!titlesReadable) return "titles";
+  const blocked = firstBlockedTrouble({ agentConnected, recordOn, titlesReadable });
+  if (blocked) return blocked;
   if (health.kind === "refused") return "refused";
   if (!accepted[provider]) return "unchecked";
-  if (health.kind === "ok") return null;
-  if (health.kind === "used_up" && mayAsk(health, now)) return null;
-  return health.kind;
+  const effective = effectiveHealth(health, now);
+  return effective.kind === "ok" ? null : effective.kind;
 }
 
 const TEXTS: Record<

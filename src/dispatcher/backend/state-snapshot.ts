@@ -17,7 +17,10 @@ import type {
   StateSnapshot,
 } from "../../contract";
 import type { ActiveMood } from "../../settings/mood/mood-store";
-import { type DecisionHealth, mayAsk } from "../../settings/noticing/decision-health-settings";
+import {
+  type DecisionHealth,
+  effectiveHealth,
+} from "../../settings/noticing/decision-health-settings";
 import { isNoticingActive, type NoticingSettings } from "../../settings/noticing/noticing-settings";
 import type { PresetEntry } from "../../settings/preset/active-preset";
 import type { RestState } from "../../settings/rest/rest-choices";
@@ -150,8 +153,8 @@ function decisionModelOf(
   now: number,
 ): DecisionModelState {
   if (!isNoticingActive(noticing)) return "off";
-  if (health.kind === "ok") return "connected";
-  return health.kind === "used_up" && mayAsk(health, now) ? "connected" : health.kind;
+  const kind = effectiveHealth(health, now).kind;
+  return kind === "ok" ? "connected" : kind;
 }
 
 export function createStateReader(ports: StateReaderPorts): StateReader {

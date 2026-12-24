@@ -279,11 +279,13 @@ describe("news timing", () => {
     const signals: AbortSignal[] = [];
     const h0 = make();
     expect(h0.timing.connectionChanged).toBeTypeOf("function");
-    let resolve!: (answer: DecisionAnswer) => void;
+    let resolve!: (answer: DecisionAnswer | DecisionFailure) => void;
     const h = make({
       decide: vi.fn((_input: DecisionDecideInput, signal?: AbortSignal) => {
         signals.push(signal!);
-        if (signals.length === 1) return new Promise<DecisionAnswer>((r) => (resolve = r));
+        if (signals.length === 1) {
+          return new Promise<DecisionAnswer | DecisionFailure>((r) => (resolve = r));
+        }
         return Promise.resolve({ probabilities: { now: 0.2 }, inputTokens: 1 });
       }) as never,
     });

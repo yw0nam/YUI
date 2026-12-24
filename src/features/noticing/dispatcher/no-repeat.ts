@@ -1,8 +1,8 @@
 /** One row and one matter are asked and fired once a local day; kept in memory only. */
 
+import { localDay } from "../../../settings/local-day";
 import type { SpeakingReason } from "../../../settings/noticing/speaking-reasons-settings";
 import { normalizeTitle } from "../../../settings/noticing/title-normalize";
-import { localDay } from "./decision-state";
 import type { WindowNow } from "./moments";
 
 export interface RepeatGuard {

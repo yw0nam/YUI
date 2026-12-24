@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import {
+  isReasonComplete,
   MAX_REASON_LABEL,
   MAX_REASON_TEXT,
   type SpeakingReadiness,
@@ -71,7 +72,7 @@ interface ReasonEditorProps {
 export function ReasonEditor({ reason, onEdit, onDone }: ReasonEditorProps) {
   const name = useRef<HTMLInputElement>(null);
   const id = `yui-reason-${reason.id}`;
-  const complete = reason.label.trim() !== "" && reason.applies.trim() !== "";
+  const complete = isReasonComplete(reason);
 
   useLayoutEffect(() => name.current?.focus(), []);
 
