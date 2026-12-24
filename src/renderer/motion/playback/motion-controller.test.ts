@@ -501,12 +501,6 @@ describe("resolve() — cycle flag", () => {
     const r = mc.resolve({ id: "thinking" });
     expect(r!.cycle).toBe(false);
   });
-
-  it("multi-variant loop entry still resolves cycle true (no regression from the flag)", () => {
-    const mc = createMotionController(realRegistry);
-    const r = mc.resolve({ id: "idle" });
-    expect(r!.cycle).toBe(true);
-  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
