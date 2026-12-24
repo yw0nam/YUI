@@ -553,6 +553,7 @@ export function createRenderer(options: RendererOptions): Renderer {
       gaze.setCursorCss(pos && clientToStage(pos.x, pos.y, mountRect));
     },
     setToolPanels: toolPanels.setPresentation,
+    cutArmchair() {},
     markToolPanelOutcome: toolPanels.markOutcome,
     showReactionMark: reactionMarks.showCue,
     setReactionMarksEnabled: reactionMarks.setEnabled,

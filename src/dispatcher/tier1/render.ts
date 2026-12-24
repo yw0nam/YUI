@@ -17,7 +17,12 @@ import {
 export interface Tier1RenderDeps {
   renderer: Pick<
     Renderer,
-    "applyDirective" | "setPerchTarget" | "setPeekTarget" | "playMotion" | "getCurrentMotion"
+    | "applyDirective"
+    | "setPerchTarget"
+    | "setPeekTarget"
+    | "playMotion"
+    | "getCurrentMotion"
+    | "cutArmchair"
   >;
   peekConfig: () => PeekConfig;
   peek?: { enter(): Promise<void>; exit(): Promise<void> };
@@ -144,6 +149,14 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
       case "user.window_sit_enter":
         next = { state: "sitting" };
         break;
+      case "avatar.armchair_sit":
+        next = { state: "sitting", seat: "armchair" };
+        break;
+      case "avatar.armchair_leave":
+        // A drag or a window sit that took her keeps its posture.
+        if (bodyState.posture.seat !== "armchair") return;
+        next = { state: "standing" };
+        break;
       case "user.peek_drop":
         next = {
           state: "peeking",
@@ -208,6 +221,9 @@ export function createTier1Render(deps: Tier1RenderDeps): Tier1Render {
     sitDropEdge: number | null,
   ): void {
     try {
+      // Before the drag clip is asked for: the armchair's pose hold drops it.
+      if (env.event_name === "user.drag_start") renderer.cutArmchair();
+
       if (peekDrop) {
         renderer.setPerchTarget(null);
         renderer.setPeekTarget({ targetXpx: peekDrop.targetLocalXpx });

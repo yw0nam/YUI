@@ -33,6 +33,7 @@ function harness(opts: { dropsMotion?: boolean } = {}) {
   });
   const renderer: Tier1RenderDeps["renderer"] = {
     applyDirective,
+    cutArmchair: vi.fn(),
     setPerchTarget: vi.fn(),
     setPeekTarget: vi.fn(),
     playMotion: vi.fn((_motion: RenderMotionSignal | null) => null),
@@ -43,7 +44,7 @@ function harness(opts: { dropsMotion?: boolean } = {}) {
     peekConfig: () => PEEK_CONFIG,
     log: noopLog,
   });
-  return { render, applyDirective };
+  return { render, applyDirective, cutArmchair: vi.mocked(renderer.cutArmchair) };
 }
 
 function env(over: Partial<BusEnvelope> & Pick<BusEnvelope, "event_name">): BusEnvelope {
@@ -122,5 +123,50 @@ describe("createTier1Render — reaction marks", () => {
     h.render.render(env({ event_name, payload }));
 
     expect(h.applyDirective).toHaveBeenCalledWith(expected);
+  });
+});
+
+describe("createTier1Render — the armchair", () => {
+  const armchair = { state: "sitting", seat: "armchair" };
+
+  it.each([
+    ["a sit", ["avatar.armchair_sit"], [armchair]],
+    [
+      "a sit and a leave",
+      ["avatar.armchair_sit", "avatar.armchair_leave"],
+      [armchair, { state: "standing" }],
+    ],
+    [
+      "a leave after a drag took her",
+      ["avatar.armchair_sit", "user.drag_start", "avatar.armchair_leave"],
+      [armchair, { state: "dragging" }],
+    ],
+    [
+      "a leave after a window sit took her",
+      ["avatar.armchair_sit", "user.window_sit_enter", "avatar.armchair_leave"],
+      [armchair, { state: "sitting" }],
+    ],
+  ])("records the postures of %s", (_case, events, expected) => {
+    const h = harness();
+    const postures: unknown[] = [];
+    h.render.onPosture((posture) => postures.push(posture));
+
+    for (const event_name of events) h.render.render(env({ event_name }));
+
+    expect(postures).toEqual(expected);
+  });
+
+  it("takes the armchair away before the drag clip is asked for", () => {
+    const h = harness();
+    const calls: string[] = [];
+    h.cutArmchair.mockImplementation(() => calls.push("cutArmchair"));
+    h.applyDirective.mockImplementation((directive) => {
+      calls.push(`motion:${directive.motion?.id}`);
+      return null;
+    });
+
+    h.render.render(env({ event_name: "user.drag_start" }));
+
+    expect(calls).toEqual(["cutArmchair", "motion:drag"]);
   });
 });

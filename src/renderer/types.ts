@@ -350,6 +350,8 @@ export interface Renderer {
   setGazeCursor(pos: { x: number; y: number } | null): void;
   /** Shows these tool panels, or none. Safe to call at any time, with any presentation. */
   setToolPanels(presentation: ToolPanelsPresentation | null): void;
+  /** Takes the armchair away from her at once, with no clip of its own. */
+  cutArmchair(): void;
   /** Flashes the done or failed mark on this kind's panel. Safe to call at any time. */
   markToolPanelOutcome(kind: ToolKind, outcome: ToolPanelOutcome): void;
   /** Shows a speech or touch Reaction mark beside her head or cheek, replacing any active mark. */

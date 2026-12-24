@@ -183,6 +183,7 @@ describe("dispatcher — turn admission across the amplitude flag (#512)", () =>
         applyDirective: vi.fn(),
         setPerchTarget: vi.fn(),
         setPeekTarget: vi.fn(),
+        cutArmchair: vi.fn(),
         playMotion: vi.fn(() => null),
         getCurrentMotion: vi.fn(() => null),
       },

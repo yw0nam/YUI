@@ -26,6 +26,7 @@ export function isSeatEntry(eventName: string): boolean {
 export function samePosture(a: Posture, b: Posture): boolean {
   return (
     a.state === b.state &&
+    a.seat === b.seat &&
     a.perched_on?.app === b.perched_on?.app &&
     a.perched_on?.window_title === b.perched_on?.window_title &&
     a.perched_on?.edge === b.perched_on?.edge
@@ -39,6 +40,7 @@ export function samePosture(a: Posture, b: Posture): boolean {
  *  - pat_end → return to idle (motion null).
  *  - avatar.walk_* → no render; the ambient walker owns the walk clip and only the posture moves.
  *  - avatar.climb_* → no render; the climber owns the climb clips and only the posture moves.
+ *  - avatar.armchair_* → no render; the renderer plays the armchair clips and only the posture moves.
  *  - avatar.window_sit → the sit the climber reached on its own, rendered like a drop.
  *  - user.fall_land, avatar.fall_start, avatar.fall_end → no render; the faller owns the clips and the posture moves.
  *  - avatar.jump → no render; the jumper owns the jump clip and the posture stays walking.

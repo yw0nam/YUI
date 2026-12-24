@@ -11,6 +11,13 @@ import {
 const env = (payload: Record<string, unknown> | undefined) => ({ payload });
 
 describe("classify", () => {
+  it.each(["avatar.armchair_sit", "avatar.armchair_leave"])("routes %s to tier1", (event_name) => {
+    expect(classify({ source: "os_event_watcher", event_name, ts: 0 })).toEqual({
+      tier: 1,
+      target: "tier1",
+    });
+  });
+
   it("routes user.tap_spam to tier 1", () => {
     expect(classify({ source: "os_event_watcher", event_name: "user.tap_spam", ts: 0 })).toEqual({
       tier: 1,
