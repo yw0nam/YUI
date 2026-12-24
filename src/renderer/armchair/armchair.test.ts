@@ -22,6 +22,7 @@ const motionOf = (id: string, kind: MotionKind, loop = false, priority = 55) => 
   priority,
   interrupt_policy: "replace" as const,
   fade_ms: 0,
+  grounded: true,
 });
 
 const registry: MotionRegistry = {
@@ -144,7 +145,8 @@ async function setup(
   chairScene.on((event) => events.push(event));
 
   let vrm = makeVrm(options.scale ?? 1);
-  vrm.scene.position.y = options.lift ?? 0;
+  let lift = options.lift ?? 0;
+  vrm.scene.position.y = lift;
   const load = (next: VRM) => {
     vrm = next;
     chairScene.onVrmLoaded?.(next);
@@ -159,6 +161,8 @@ async function setup(
   async function run(seconds: number, dt = 0.1, drawn?: (missM: number) => void) {
     for (let i = 0; i < Math.round(seconds / dt); i++) {
       motion.step({ dt });
+      // The grounding lifts the model by the grounded share of the pose, before the armchair steps.
+      vrm.scene.position.y = lift * motion.groundedWeight();
       chairScene.step({ vrm, dt, elapsed: 0 });
       const hand = vrm.humanoid.getNormalizedBoneNode("leftHand")!;
       miss = hand.getWorldPosition(new THREE.Vector3()).distanceTo(armrest);
@@ -189,12 +193,15 @@ async function setup(
     releases[load]!();
     await flush();
   };
-  const swap = async (scale: number) => {
+  const swap = async (scale: number, nextLift = 0) => {
     // A swapped model has none of the clips of the one before.
     loaded.clear();
     chairScene.onVrmDisposed?.();
     motion.onVrmDisposed();
-    load(makeVrm(scale));
+    lift = nextLift;
+    const next = makeVrm(scale);
+    next.scene.position.y = lift;
+    load(next);
     await flush();
   };
   const chairSeen = () => scene.children.includes(chair) && chair.visible;
@@ -498,6 +505,35 @@ describe("createArmchair", () => {
     expect(early).toEqual([false, []]);
     expect(h.events).toEqual(["sat"]);
     expect(ids(h.started)).toEqual(["wave", "idle", "chair_sit_down"]);
+  });
+
+  it("places a tool clip at the lift of the model she swapped to once the watch poses her fully", async () => {
+    const pointOf = async (h: Awaited<ReturnType<typeof setup>>) => {
+      h.motion.playMotion({ id: "tool_sit_pull" });
+      await h.run(0.5);
+      return h.loads.filter(([path]) => path === "/motions/tool_sit_pull.vrma").at(-1)?.[4];
+    };
+    const base = await setup({ scale: 1.2 });
+    await base.rest("watch");
+    const first = (await pointOf(base)) as { y: number; z: number };
+    await base.swap(1.2, 0.02);
+    await base.run(2);
+    const second = (await pointOf(base)) as { y: number; z: number };
+
+    const faded = await setup({
+      scale: 1.2,
+      lift: 0.02,
+      registry: { ...registry, chair_sit_down: { ...registry.chair_sit_down!, grounded: false } },
+    });
+    faded.show("watch");
+    await faded.run(2.5, 1 / 60);
+    const third = (await pointOf(faded)) as { y: number; z: number };
+
+    expect([second.y, third.y].map((y) => y - first.y)).toEqual([
+      expect.closeTo(0.02, 6),
+      expect.closeTo(0.02, 6),
+    ]);
+    expect([second.z, third.z]).toEqual([first.z, first.z]);
   });
 
   it.each([
