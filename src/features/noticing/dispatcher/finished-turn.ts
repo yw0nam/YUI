@@ -10,17 +10,25 @@ export interface WaitingThread {
   id: string;
   title: string;
   /** Epoch ms of the Thread's last change; a newer change is a new waiting Thread. */
-  updatedAt?: number;
+  updatedAt: number;
 }
 
-export const threadKey = (thread: WaitingThread): string =>
-  `${thread.id}\n${thread.updatedAt ?? ""}`;
+export const threadKey = (thread: WaitingThread): string => `${thread.id}\n${thread.updatedAt}`;
 
 export function windowOfPayload(value: unknown): WindowNow | null {
   if (value === null || typeof value !== "object") return null;
   const { app, title } = value as { app?: unknown; title?: unknown };
   if (typeof app !== "string" || typeof title !== "string") return null;
   return { app, title };
+}
+
+export function earlierOfPayload(
+  value: unknown,
+): { app: string; title: string; day: string } | null {
+  const window = windowOfPayload(value);
+  const day =
+    value !== null && typeof value === "object" ? (value as { day?: unknown }).day : undefined;
+  return window && typeof day === "string" ? { ...window, day } : null;
 }
 
 function noticedReasonOf(env: unknown): string | null {
