@@ -29,7 +29,12 @@ export interface ArmchairDeps {
   loader: Pick<GLTFLoader, "loadAsync">;
   motion: Pick<
     MotionPlayback,
-    "playMotion" | "current" | "currentTime" | "onMotionChange" | "endStateMotion"
+    | "playMotion"
+    | "current"
+    | "currentTime"
+    | "onMotionChange"
+    | "endStateMotion"
+    | "groundedWeight"
   >;
   clips: Pick<ClipLibrary, "preload" | "duration">;
   marks: Pick<ReactionMarks, "showCue">;
@@ -142,10 +147,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     }
     const step = armchairStep(at, rest);
     if (!step) {
-      if (joining) {
-        if (rest === "watch") soleLift ??= vrm?.scene.position.y ?? null;
-        enterLoop(rest!, XFADE_CLIP_JOIN_MS);
-      }
+      if (joining) enterLoop(rest!, XFADE_CLIP_JOIN_MS);
       return;
     }
     running = step;
@@ -168,6 +170,15 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
         deps.log.warn("armchair_failed", { error: String(err) });
         leave("failed");
       });
+  }
+
+  /** Reads the grounding's lift once this model's watch poses her fully; a fade from a tool clip does not count. */
+  function noteSoleLift(): void {
+    if (!seated || !vrm || soleLift !== null) return;
+    const current = motion.current()?.id;
+    if (current !== CHAIR_CLIP.watchIn && current !== CHAIR_CLIP.watch) return;
+    if (motion.currentTime() === null || motion.groundedWeight() < 1) return;
+    soleLift = vrm.scene.position.y;
   }
 
   /** Holds her wrists on the armrests, letting go as the chair fades. */
@@ -290,6 +301,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
         model.setOpacity(opacity);
       }
       if (vrm && (wanted || seated)) play(ctx.dt);
+      noteSoleLift();
       correctArms();
     },
 
