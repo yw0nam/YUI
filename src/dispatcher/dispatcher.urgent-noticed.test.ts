@@ -12,6 +12,7 @@ import {
   makeLogger,
   NOW,
   permissiveGuardrailsConfig,
+  userEnv,
 } from "./test-helpers";
 import { createTurnLog } from "./turn/turn";
 
@@ -77,6 +78,28 @@ describe("dispatcher — urgent noticed", () => {
 
     expect(vi.mocked(backendCaller.call)).toHaveBeenCalledOnce();
     expect(dispatcher.waiting()).toEqual([]);
+    dispatcher.stop();
+  });
+
+  it("drops an urgent noticed turn arriving in the same pump as a user message", async () => {
+    const { dispatcher, logger } = make();
+
+    bus.push(urgentNoticed());
+    bus.push(userEnv("hello"));
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+    const trigger = vi.mocked(backendCaller.call).mock.calls[0]![0].trigger;
+    expect(trigger.event_name).toBe("user.text_submitted");
+    expect(trigger.payload?.waited).toBeUndefined();
+    expect(dispatcher.waiting()).toEqual([]);
+    expect(vi.mocked(logger.warn)).toHaveBeenCalledWith("reason_ended", {
+      reason: "danger",
+      outcome: "dropped",
+      why: "cannot start at once",
+    });
+    callDeferred[0]?.resolve("ok");
+    await vi.advanceTimersByTimeAsync(20);
     dispatcher.stop();
   });
 
