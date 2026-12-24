@@ -44,6 +44,73 @@ struct Flight {
     flush_ms: u64,
 }
 
+/// One item of a sent group, kept so an answered approval can be taken back.
+struct KeptItem {
+    settled: Settled,
+    tail: Option<String>,
+}
+
+/// A sent group with a blocked pane, until no blocked item remains.
+struct KeptGroup {
+    items: Vec<KeptItem>,
+    envelope: serde_json::Value,
+}
+
+impl KeptGroup {
+    fn has_blocked(&self, key: &Key) -> bool {
+        self.items.iter().any(|i| {
+            i.settled.machine == key.0
+                && i.settled.row.id == key.1
+                && i.settled.row.status == "blocked"
+        })
+    }
+
+    fn has_blocked_left(&self) -> bool {
+        self.items.iter().any(|i| i.settled.row.status == "blocked")
+    }
+
+    fn take_answer(&mut self, key: &Key) -> serde_json::Value {
+        self.items
+            .retain(|i| i.settled.machine != key.0 || i.settled.row.id != key.1);
+        if self.items.is_empty() {
+            return serde_json::json!({"signals": [], "envelope": self.envelope.clone()});
+        }
+        let group: Vec<signal::Item> = self
+            .items
+            .iter()
+            .map(|i| signal::Item {
+                machine: &i.settled.machine,
+                machine_label: &i.settled.label,
+                row: &i.settled.row,
+                occurred_at: i.settled.occurred_at,
+                tail: i.tail.as_deref(),
+            })
+            .collect();
+        let event_id = self.envelope["event_id"].as_str().unwrap_or_default();
+        let mut params = signal::group_params(&group, event_id);
+        params["envelope"]["occurred_at"] = self.envelope["occurred_at"].clone();
+        params
+    }
+}
+
+/// The sent groups that still hold a blocked pane, with the notify they answer through.
+struct Kept {
+    groups: Vec<KeptGroup>,
+    notify: Notify,
+}
+
+impl Kept {
+    fn answer(&mut self, key: &Key) {
+        if let Some(index) = self.groups.iter().position(|g| g.has_blocked(key)) {
+            let params = self.groups[index].take_answer(key);
+            (self.notify)(crate::watch::SIGNALS_UPDATED_METHOD, params);
+            if !self.groups[index].has_blocked_left() {
+                self.groups.remove(index);
+            }
+        }
+    }
+}
+
 /// Starts the one batcher task; it owns every machine's settled panes.
 pub fn spawn(
     window: Duration,
@@ -55,6 +122,10 @@ pub fn spawn(
     tokio::spawn(async move {
         let mut settled: HashMap<Key, Settled> = HashMap::new();
         let mut flight: Option<Flight> = None;
+        let mut kept = Kept {
+            groups: Vec::new(),
+            notify: notify.clone(),
+        };
         let mut tail_rx: Option<oneshot::Receiver<TailMap>> = None;
         let mut due: Option<Instant> = None;
         let mut last_flush: Option<Instant> = None;
@@ -63,7 +134,7 @@ pub fn spawn(
             tokio::select! {
                 report = rx.recv() => {
                     let Some(report) = report else { break };
-                    apply(report, &mut settled, &mut flight, &mut due, last_flush, window);
+                    apply(report, &mut settled, &mut flight, &mut kept, &mut due, last_flush, window);
                 }
                 _ = sleep_until(due), if flight.is_none() => {
                     if settled.is_empty() {
@@ -86,7 +157,7 @@ pub fn spawn(
                 }
                 done = recv_tails(&mut tail_rx) => {
                     while let Ok(report) = rx.try_recv() {
-                        apply(report, &mut settled, &mut flight, &mut due, last_flush, window);
+                        apply(report, &mut settled, &mut flight, &mut kept, &mut due, last_flush, window);
                     }
                     tail_rx = None;
                     let Some(flushed) = flight.take() else { continue };
@@ -95,21 +166,41 @@ pub fn spawn(
                     }
                     let mut items: Vec<Settled> = flushed.items.into_values().collect();
                     sort(&mut items);
-                    let group: Vec<signal::Item> = items
-                        .iter()
-                        .map(|s| {
-                            let key = (s.machine.clone(), s.row.id.clone());
-                            signal::Item {
-                                machine: &s.machine,
-                                machine_label: &s.label,
-                                row: &s.row,
-                                occurred_at: s.occurred_at,
-                                tail: done.get(&key).and_then(|t| t.as_deref()),
-                            }
-                        })
-                        .collect();
                     let id = next_event_id(&mut last_id_ms, flushed.flush_ms);
-                    (notify)(signal::group_params(&group, &id));
+                    let params = {
+                        let group: Vec<signal::Item> = items
+                            .iter()
+                            .map(|s| {
+                                let key = (s.machine.clone(), s.row.id.clone());
+                                signal::Item {
+                                    machine: &s.machine,
+                                    machine_label: &s.label,
+                                    row: &s.row,
+                                    occurred_at: s.occurred_at,
+                                    tail: done.get(&key).and_then(|t| t.as_deref()),
+                                }
+                            })
+                            .collect();
+                        signal::group_params(&group, &id)
+                    };
+                    if items.iter().any(|s| s.row.status == "blocked") {
+                        let kept_items = items
+                            .into_iter()
+                            .map(|s| {
+                                let key = (s.machine.clone(), s.row.id.clone());
+                                let tail = done.get(&key).and_then(|t| t.clone());
+                                KeptItem {
+                                    settled: s,
+                                    tail,
+                                }
+                            })
+                            .collect();
+                        kept.groups.push(KeptGroup {
+                            items: kept_items,
+                            envelope: params["envelope"].clone(),
+                        });
+                    }
+                    (notify)(crate::watch::SIGNALS_METHOD, params);
                 }
             }
         }
@@ -122,6 +213,7 @@ fn apply(
     report: Report,
     settled: &mut HashMap<Key, Settled>,
     flight: &mut Option<Flight>,
+    kept: &mut Kept,
     due: &mut Option<Instant>,
     last_flush: Option<Instant>,
     window: Duration,
@@ -151,16 +243,16 @@ fn apply(
         }
         Report::Left { machine, pane } => {
             let key = (machine, pane);
-            if flight
+            let in_flight = flight
                 .as_mut()
-                .is_some_and(|f| f.items.remove(&key).is_some())
-            {
-                return;
+                .is_some_and(|f| f.items.remove(&key).is_some());
+            if !in_flight {
+                settled.remove(&key);
+                if settled.is_empty() {
+                    *due = None;
+                }
             }
-            settled.remove(&key);
-            if settled.is_empty() {
-                *due = None;
-            }
+            kept.answer(&key);
         }
     }
 }
@@ -272,7 +364,7 @@ mod tests {
     use crate::cli::tests::{fake_herdr, locate_fake};
     use crate::pane;
     use crate::parse::AgentRow;
-    use crate::watch::Notify;
+    use crate::watch::{Notify, SIGNALS_METHOD, SIGNALS_UPDATED_METHOD};
     use serde_json::{json, Value};
     use std::path::PathBuf;
     use std::sync::Arc;
@@ -306,7 +398,7 @@ mod tests {
         locate: fn() -> Option<PathBuf>,
     ) -> (UnboundedSender<Report>, mpsc::UnboundedReceiver<Value>) {
         let (tx, rx) = mpsc::unbounded_channel();
-        let notify: Notify = Arc::new(move |v| {
+        let notify: Notify = Arc::new(move |_, v| {
             let _ = tx.send(v);
         });
         (spawn(window, tail_deadline, notify, locate), rx)
@@ -719,5 +811,125 @@ mod tests {
                 "cwd": "/tmp"
             }])
         );
+    }
+
+    enum Expect {
+        Update {
+            panes: &'static [&'static str],
+            delivery: &'static str,
+            event_type: &'static str,
+        },
+        EmptyEnvelope,
+        Silent,
+    }
+
+    #[tokio::test]
+    async fn an_answered_blocked_pane_leaves_the_kept_group() {
+        let cases = [
+            (
+                "blocked and done",
+                vec![
+                    row("p1", "claude", "blocked", "T1", "/tmp"),
+                    row("p2", "claude", "done", "T2", "/tmp"),
+                ],
+                "p1",
+                Expect::Update {
+                    panes: &["p2"],
+                    delivery: "batched",
+                    event_type: "agent_done",
+                },
+            ),
+            (
+                "only blocked",
+                vec![row("p1", "claude", "blocked", "T1", "/tmp")],
+                "p1",
+                Expect::EmptyEnvelope,
+            ),
+            (
+                "only done",
+                vec![row("p2", "claude", "done", "T2", "/tmp")],
+                "p2",
+                Expect::Silent,
+            ),
+        ];
+        for (name, rows, left, expect) in cases {
+            let (tx, mut rx) = mpsc::unbounded_channel::<(&'static str, Value)>();
+            let notify: Notify = Arc::new(move |method, v| {
+                let _ = tx.send((method, v));
+            });
+            let reports = spawn(
+                Duration::from_millis(50),
+                pane::TAIL_DEADLINE,
+                notify,
+                no_cli,
+            );
+            for (index, r) in rows.into_iter().enumerate() {
+                reports
+                    .send(settled("local", "local", r, index as u64 + 1))
+                    .unwrap();
+            }
+            let (method, first) = tokio::time::timeout(Duration::from_secs(5), rx.recv())
+                .await
+                .unwrap_or_else(|_| panic!("{name}: first group missing"))
+                .unwrap_or_else(|| panic!("{name}: first value missing"));
+            assert_eq!(method, SIGNALS_METHOD, "{name}");
+            reports
+                .send(Report::Left {
+                    machine: "local".into(),
+                    pane: left.into(),
+                })
+                .unwrap();
+            let update = match expect {
+                Expect::Update { .. } | Expect::EmptyEnvelope => {
+                    let (method, update) = tokio::time::timeout(Duration::from_secs(5), rx.recv())
+                        .await
+                        .unwrap_or_else(|_| panic!("{name}: update missing"))
+                        .unwrap_or_else(|| panic!("{name}: update value missing"));
+                    assert_eq!(method, SIGNALS_UPDATED_METHOD, "{name}");
+                    Some(update)
+                }
+                Expect::Silent => None,
+            };
+            match (expect, update) {
+                (
+                    Expect::Update {
+                        panes,
+                        delivery,
+                        event_type,
+                    },
+                    Some(update),
+                ) => {
+                    assert_eq!(
+                        update["envelope"]["event_id"], first["envelope"]["event_id"],
+                        "{name}"
+                    );
+                    assert_eq!(
+                        update["envelope"]["occurred_at"], first["envelope"]["occurred_at"],
+                        "{name}"
+                    );
+                    assert_eq!(update["envelope"]["delivery"], json!(delivery), "{name}");
+                    assert_eq!(
+                        update["envelope"]["event_type"],
+                        json!(event_type),
+                        "{name}"
+                    );
+                    let got: Vec<&str> = update["signals"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|s| s["pane"].as_str().unwrap())
+                        .collect();
+                    assert_eq!(got, panes, "{name}");
+                }
+                (Expect::EmptyEnvelope, Some(update)) => {
+                    assert_eq!(update["signals"], json!([]), "{name}");
+                    assert_eq!(update["envelope"], first["envelope"], "{name}");
+                }
+                (Expect::Silent, None) => {}
+                _ => unreachable!("{name}"),
+            }
+            let idle = tokio::time::timeout(Duration::from_millis(250), rx.recv()).await;
+            assert!(idle.is_err(), "{name}: unexpected extra message");
+        }
     }
 }

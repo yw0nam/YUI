@@ -608,7 +608,7 @@ mod tests {
 
     fn notifier() -> (Notify, mpsc::UnboundedReceiver<Value>) {
         let (tx, rx) = mpsc::unbounded_channel();
-        let notify: Notify = Arc::new(move |v| {
+        let notify: Notify = Arc::new(move |_method, v| {
             let _ = tx.send(v);
         });
         (notify, rx)
