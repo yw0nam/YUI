@@ -8,19 +8,19 @@ import { t } from "../../../../../ui/i18n";
 interface StatementProps {
   provider: DecisionProvider;
   titlesReadable: boolean;
-  /** The edited character asks at a due check-in too. */
-  quiet: boolean;
+  /** The recent conversation goes too. */
+  talk: boolean;
 }
 
 /** Each line states what the code sends or keeps; docs/reference/noticing.md § What is sent names the source of each. */
-export function Statement({ provider, titlesReadable, quiet }: StatementProps) {
+export function Statement({ provider, titlesReadable, talk }: StatementProps) {
   const { company } = DECISION_PROVIDER_INFO[provider];
   const apps = titlesReadable ? "" : "_apps";
   return (
-    <CautionRow label={t("noticing.caution", { company })}>
+    <CautionRow label={t(talk ? "noticing.caution_talk" : "noticing.caution", { company })}>
       <dl className="yui-noticing__statement">
         <dt>{t("noticing.asks_term")}</dt>
-        <dd>{t(quiet ? "noticing.asks_quiet" : "noticing.asks")}</dd>
+        <dd>{t("noticing.asks")}</dd>
         <dt>{t("noticing.sends_term")}</dt>
         <dd>
           <ul>
@@ -28,10 +28,11 @@ export function Statement({ provider, titlesReadable, quiet }: StatementProps) {
             <li>{t(titlesReadable ? "noticing.sends_windows" : "noticing.sends_apps")}</li>
             <li>{t("noticing.sends_threads")}</li>
             <li>{t("noticing.sends_card")}</li>
+            {talk ? <li>{t("noticing.sends_talk")}</li> : null}
           </ul>
         </dd>
         <dt>{t("noticing.not_term")}</dt>
-        <dd>{t("noticing.not_sent")}</dd>
+        <dd>{t(talk ? "noticing.not_sent_talk" : "noticing.not_sent")}</dd>
         <dt>{t("noticing.use_term", { company })}</dt>
         <dd>{t(`noticing.${provider}.use`)}</dd>
         <dt>{t("noticing.stays_term")}</dt>

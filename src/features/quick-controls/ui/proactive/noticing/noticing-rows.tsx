@@ -12,6 +12,7 @@ import {
   ExcludedAppsList,
   type ExcludedAppsListProps,
 } from "../../excluded-apps/excluded-apps-list";
+import { SwitchRow } from "../../switches/switch-row";
 import { openAndFocus } from "../../tabs/open-and-focus";
 import { ReasonsRow } from "../reasons/reasons-row";
 import type { AgentConnected } from "./agent-connected";
@@ -50,8 +51,10 @@ export function NoticingRows({
   log,
 }: NoticingRowsProps) {
   const { settings, reasons, activity, openScreenSettings } = deps;
-  const { enabled, paused, setUp } = useSnapshot(settings.get, settings.subscribe);
-  const { quiet } = useSnapshot(reasons.get, reasons.subscribe);
+  const { enabled, paused, setUp, sendConversation } = useSnapshot(
+    settings.get,
+    settings.subscribe,
+  );
   const apps = useSnapshot(excludedApps.get, excludedApps.subscribe);
   const agentConnected = useSyncExternalStore(agent.subscribe, agent.get);
   const connection = useDecisionConnection(deps);
@@ -70,12 +73,24 @@ export function NoticingRows({
     openAndFocus(group.current?.querySelector(target));
   };
 
-  const statement = <Statement provider={provider} titlesReadable={titlesReadable} quiet={quiet} />;
+  const statement = (
+    <Statement provider={provider} titlesReadable={titlesReadable} talk={sendConversation} />
+  );
+  const talk = (
+    <SwitchRow
+      label={t("noticing.talk_label")}
+      ariaLabel={t("noticing.talk_label")}
+      sub={t("noticing.talk_sub")}
+      checked={sendConversation}
+      onCheckedChange={settings.setSendConversation}
+    />
+  );
 
   const setup = (
     <>
       <ConnectionFields connection={connection} named />
       <KeyTrouble connection={connection} running={false} />
+      {talk}
       {statement}
       <div className="yui-noticing__start">
         <Button
@@ -141,6 +156,7 @@ export function NoticingRows({
         running={running}
         onKey={() => land(DECISION_KEY_TARGET)}
       />
+      {talk}
       <DisclosureRow
         label={t("excluded_apps.label")}
         value={apps.length > 0 ? apps.join(", ") : t("playful.excluded_none")}

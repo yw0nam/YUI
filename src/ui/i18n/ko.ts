@@ -1595,8 +1595,6 @@ const ko: Record<string, string> = {
   "noticing.asks_term": "보내는 시점",
   "noticing.asks":
     "창이 바뀔 때, 새 소식이 올 때, 자리에 돌아왔을 때, 한동안 조용할 때. 바탕화면에 있는 캐릭터마다 따로 보내요.",
-  "noticing.asks_quiet":
-    "창이 바뀌거나, 스레드에 새 소식이 오거나, 자리에 돌아왔을 때, 그리고 안부를 물을 때 말을 걸 만한지 물어봐요. 바탕화면에 나온 캐릭터마다 따로 물어봐요.",
   "noticing.sends_term": "보내는 정보",
   "noticing.sends_time": "현재 시각, 오래 안 쉬고 일했는지, 같은 창을 여러 날 봤는지",
   "noticing.sends_windows": "지금 창, 조금 전 창, 전에 본 비슷한 창의 앱 이름과 제목",

@@ -1616,8 +1616,6 @@ const ja: Record<string, string> = {
   "noticing.asks_term": "送るタイミング",
   "noticing.asks":
     "ウィンドウが変わったとき、新しい知らせが来たとき、席に戻ったとき、しばらく静かなとき。デスクトップにいるキャラクターごとに送ります。",
-  "noticing.asks_quiet":
-    "ウィンドウが変わったとき、スレッドに知らせが届いたとき、席に戻ったとき、声をかける時間になったときに、話しかけてよいかを尋ねます。デスクトップにいるキャラクターごとに尋ねます。",
   "noticing.sends_term": "送る情報",
   "noticing.sends_time": "現在時刻、長く休まず作業しているか、同じウィンドウを何日も見ているか",
   "noticing.sends_windows":

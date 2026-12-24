@@ -1604,8 +1604,6 @@ const en: Record<string, string> = {
   "noticing.asks_term": "When",
   "noticing.asks":
     "When the window changes, news comes in, you come back, or it's been quiet for a while. Each character on the desktop sends its own.",
-  "noticing.asks_quiet":
-    "When your window changes, a Thread has news or you come back, and when a check-in is due, she asks whether it is worth speaking. Each character on the desktop asks on its own.",
   "noticing.sends_term": "Sent",
   "noticing.sends_time":
     "The time, whether you've worked long without a break, whether you've had this window open on many days",
