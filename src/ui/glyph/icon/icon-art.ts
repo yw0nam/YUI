@@ -60,6 +60,18 @@ export const ICON_ART = {
   term: '<rect x="5" y="7" width="22" height="18" rx="3.8" fill="var(--yui-icon-plum)"/><path d="M10 12.6l3.4 3-3.4 3" stroke="var(--yui-icon-butter)" stroke-width="2.4"/><path d="M16.4 19.4h5.2" stroke="var(--yui-icon-cream)" stroke-width="2.4"/>',
   break:
     '<path d="M20.6 15h2.2a3.2 3.2 0 0 1 0 6.4h-2.6" stroke-width="2.4"/><path d="M5.6 12.4h15.2v7.2a6.4 6.4 0 0 1-6.4 6.4H12a6.4 6.4 0 0 1-6.4-6.4z" fill="var(--yui-icon-peach)"/><path d="M6.5 13.3h13.4v2.8H6.5z" fill="var(--yui-icon-cream)" stroke="none"/><path d="M10.6 8.8c-1.2-1.4 1.2-2.2 0-3.8M15.8 8.8c-1.2-1.4 1.2-2.2 0-3.8" stroke="var(--yui-icon-rose)" stroke-width="2.2"/>',
+  // The notebook above her head: remembering, paused, and in need of a look
+  note: '<rect x="7" y="4.8" width="17" height="21.8" rx="3" fill="var(--yui-icon-sky)"/><path d="M12.6 10h7M12.6 14.6h4.4" stroke-width="2.1"/><path d="M4.8 10h4.4M4.8 15.7h4.4M4.8 21.4h4.4" stroke-width="2.3"/><path d="M15.6 27.2l1.3-5 7.6-7.6a2.35 2.35 0 0 1 3.4 3.4l-7.6 7.6z" fill="var(--yui-icon-butter)"/><path d="M22.7 16.4l3.4 3.4"/>',
+  "note-paused":
+    '<rect x="7" y="4.8" width="17" height="21.8" rx="3" fill="var(--yui-icon-cream)"/><path d="M4.8 10h4.4M4.8 15.7h4.4M4.8 21.4h4.4" stroke-width="2.3"/><path d="M13.6 11.4v8.6M19.2 11.4v8.6" stroke-width="3.2"/>',
+  "note-fail":
+    '<rect x="7" y="4.8" width="17" height="21.8" rx="3" fill="var(--yui-icon-sky)"/><path d="M12.6 10h7" stroke-width="2.1"/><path d="M4.8 10h4.4M4.8 15.7h4.4M4.8 21.4h4.4" stroke-width="2.3"/><path d="M19.6 14.6a2 2 0 0 1 3.5 0l5.4 9.7a2 2 0 0 1-1.7 3H15.9a2 2 0 0 1-1.7-3z" fill="var(--yui-icon-ember)"/><path d="M21.35 18v3.4" stroke="var(--yui-icon-cream)" stroke-width="2.4"/><circle cx="21.35" cy="24.4" r="1.3" fill="var(--yui-icon-cream)" stroke="none"/>',
+  // Its menu
+  pause:
+    '<rect x="8" y="6.4" width="5.8" height="19.2" rx="2.4" fill="var(--yui-icon-lilac)"/><rect x="18.2" y="6.4" width="5.8" height="19.2" rx="2.4" fill="var(--yui-icon-lilac)"/>',
+  play: '<path d="M10 7.6c0-1.6 1.7-2.5 3-1.7l12 8.4c1.1.8 1.1 2.6 0 3.4l-12 8.4c-1.3.8-3-.1-3-1.7z" fill="var(--yui-icon-mint)"/>',
+  bin: '<path d="M8.4 11h15.2l-1.2 13a2.8 2.8 0 0 1-2.8 2.6h-7.2A2.8 2.8 0 0 1 9.6 24z" fill="var(--yui-icon-blush)"/><path d="M13.4 15.2l.4 7M18.6 15.2l-.4 7" stroke-width="2"/><path d="M12.6 7.4V6.8A1.8 1.8 0 0 1 14.4 5h3.2a1.8 1.8 0 0 1 1.8 1.8v.6"/><rect x="6" y="7.4" width="20" height="4" rx="1.9" fill="var(--yui-icon-rose)"/>',
+  hide: '<rect x="5" y="6.4" width="19.6" height="16.4" rx="3.2" fill="var(--yui-icon-sky)"/><path d="M5 11.6h19.6"/><circle cx="22" cy="21.6" r="5.6" fill="var(--yui-icon-cream)"/><path d="M18.2 25.4l7.6-7.6" stroke="var(--yui-icon-rose)" stroke-width="2.6"/><circle cx="22" cy="21.6" r="5.6"/>',
   // Plugins, requests and warnings
   seal: '<path d="M11.2 18.4l-2.2 8 3.8-1.2 2.4 2 .8-5.4.8 5.4 2.4-2 3.8 1.2-2.2-8z" fill="var(--yui-icon-blush)"/><path d="M13.5 6.6A2.7 2.7 0 0 1 18.5 6.6A2.7 2.7 0 0 1 22.4 9.9A2.7 2.7 0 0 1 23.3 14.9A2.7 2.7 0 0 1 20.8 19.3A2.7 2.7 0 0 1 16 21A2.7 2.7 0 0 1 11.2 19.3A2.7 2.7 0 0 1 8.7 14.9A2.7 2.7 0 0 1 9.6 9.9A2.7 2.7 0 0 1 13.5 6.6z" fill="var(--yui-icon-rose)"/><path d="M12.4 13.6l2.6 2.6 4.6-5" stroke="var(--yui-icon-cream)" stroke-width="2.6"/>',
   folder:

@@ -1864,6 +1864,28 @@ describe("window-drop-source — perch targets + release", () => {
     });
   });
 
+  it("leaves windows of hidden apps out of perch targets", async () => {
+    const renderer = { isPerched: vi.fn(() => true) };
+    const invoke = vi.fn(async () => [
+      win({ name: "Notes", ownerName: "Notes" }),
+      win({ name: "Slack", ownerName: "Slack", windowNumber: 8 }),
+    ]);
+    const getWindow = () => makeWindow({ x: 260, y: 370 });
+    const { listen } = makeListen();
+
+    const source = createWindowDropSource({
+      bus,
+      renderer,
+      invoke,
+      getWindow,
+      listen,
+      hiddenApp: (app) => app === "Slack",
+    });
+    const targets = await source.perchTargets();
+
+    expect(targets.windows.map((target) => target.app)).toEqual(["Notes"]);
+  });
+
   it("release pushes nothing when nothing is armed", () => {
     const renderer = {
       isPerched: vi.fn(() => false),

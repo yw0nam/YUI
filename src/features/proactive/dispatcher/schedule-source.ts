@@ -13,12 +13,12 @@
  */
 
 import type { BusEnvelope, EventBus } from "../../../dispatcher/core/event-bus";
+import { createIdleTickRunner } from "../../../dispatcher/sources/idle-tick-runner";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import { createLogger } from "../../../logger";
 import type { ScheduledCue } from "../../../settings/cues/schedule-settings";
 import type { PersistedStorage } from "../../../settings/persisted-store";
 import { createFiredDayStore, dayKeyOf } from "./fired-day-store";
-import { createIdleTickRunner } from "./idle-tick-runner";
 
 const log = createLogger("schedule-source");
 

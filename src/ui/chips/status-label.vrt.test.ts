@@ -271,3 +271,46 @@ it.each([
   expect(rect.width).toBeLessThanOrEqual(377);
   expect(statusLabel.el.querySelector(".yui-status__action")).not.toBeNull();
 });
+
+it.each([
+  ["en", "Today's free requests are used up", "Use another key"],
+  ["ko", "창 제목을 볼 수 없어요", "화면 기록 설정 열기"],
+  ["ja", "ウィンドウのタイトルが見えません", "画面収録の設定を開く"],
+] as const)("opens the notebook's trouble and its fix whole inside 400px at 140%, beside a second icon (%s)", async (locale, text, fix) => {
+  setLocale(locale);
+  document.documentElement.style.setProperty("--yui-text-scale", "1.4");
+  const voice = createVoiceInputStatus();
+  const statusLabel = createStatusLabel({
+    mount: document.querySelector<HTMLElement>(".yui-root")!,
+    voice,
+  });
+  disposers.push(() => statusLabel.dispose());
+  voice.set("listening");
+  statusLabel.setNoticing({
+    get: () => ({
+      look: "trouble",
+      text,
+      danger: true,
+      action: { label: fix, onClick() {} },
+      menuOpen: false,
+      coversScreen: false,
+    }),
+    subscribe: () => () => {},
+    onPress() {},
+  });
+  await settle();
+
+  const root = statusLabel.el;
+  const cut = [
+    ...root.querySelectorAll<HTMLElement>(".yui-status__label, .yui-status__action"),
+  ].map((el) => [el.textContent, el.scrollWidth > el.clientWidth + 1]);
+  const rect = root.getBoundingClientRect();
+  expect([cut, rect.left >= 0, rect.right <= 400]).toEqual([
+    [
+      [text, false],
+      [fix, false],
+    ],
+    true,
+    true,
+  ]);
+});

@@ -4,6 +4,7 @@ import type { StateReader } from "../../contract";
 import { type AskQueue, createPluginRequest } from "../../features/ask";
 import { execEndMessage, type PetLocalAccessClient } from "../../features/local-access";
 import type { PlayfulWiring } from "../../features/playful";
+import { createActivityClient } from "../../io/activity/activity-client";
 import type { McpHost } from "../../io/mcp-host/mcp-host";
 import { privacySettingsOpener } from "../../io/window/capture/open-screen-settings";
 import type { ReadFootprint } from "../../io/window/geometry/footprint";
@@ -56,6 +57,8 @@ export function wirePetTools(deps: {
     recordAddressed: deps.recordAddressed,
     mcpHost: deps.mcpHost,
     threads: deps.threads,
+    activity: createActivityClient(),
+    noticing: () => deps.settings.noticingSettings.get(),
     requestPlugin: createPluginRequest({
       asks: deps.asks,
       name: deps.name,

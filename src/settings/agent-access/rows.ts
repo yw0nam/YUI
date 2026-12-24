@@ -30,7 +30,14 @@ import { createGuardrailsSettings, RATE_LIMIT_MAX } from "../backend/guardrails-
 import { createScreenKnobSettings, SCREEN_MS_MAX } from "../capture/screen-settings";
 import { createScreenshotSettings } from "../capture/screenshot-settings";
 import { createUserNameSettings, MAX_LEN } from "../identity/user-name-settings";
+import { createDecisionKeySettings } from "../noticing/decision-key-settings";
+import { createNoticingSettings } from "../noticing/noticing-settings";
+import {
+  createSpeakingReasonsSettings,
+  type SpeakingReason,
+} from "../noticing/speaking-reasons-settings";
 import { createFlagSettings, type PersistedStorage } from "../persisted-store";
+import { createExcludedAppsSettings } from "../playful/excluded-apps-settings";
 import { createRelationsSwitch } from "../relations/relations-switch";
 import { REST_CHOICES, type RestChoice } from "../rest/rest-choices";
 import { restChoicesAt } from "../rest/rest-end";
@@ -79,8 +86,8 @@ export interface SettingRow {
   read(stores: SettingsStores): unknown;
   /** Applies the value; a row that loads first rejects and leaves the store unchanged. */
   write(stores: SettingsStores, value: unknown): void | Promise<void>;
-  /** The row's own acceptance check; table rows probe the store, io rows check their list. */
-  valid(stores: SettingsStores, value: unknown): boolean;
+  /** The row's own acceptance check; a string is the refusal sentence the agent reads. */
+  valid(stores: SettingsStores, value: unknown): boolean | string;
   factory(storage: PersistedStorage<any>): StoreGetter;
   /** Label key of each enum value, as the settings window names it. */
   valueLabels?: Readonly<Record<string, string>>;
@@ -223,6 +230,20 @@ export const ROWS: readonly SettingRow[] = [
         ? stores.activeHoursSettings.reset()
         : stores.activeHoursSettings.setSpans(value as Span[]),
     factory: (storage) => createActiveHoursSettings({ storage }),
+  }),
+  row({
+    path: "character.speaking_reasons",
+    store: "speakingReasonsSettings",
+    field: ["entries"],
+    scope: "char",
+    access: "direct",
+    labelKey: "speaking_reasons.label",
+    note: "does is what she does about it with her own tools before she speaks; rest_until is set for a reason the user turned down; urgent is the user's to set",
+    type: '{ id: string; label: string; applies: string; skips: string; does: string; timing: "urgent" | "now" | "break"; readiness: "low" | "normal" | "high"; enabled: boolean; by?: "agent"; until?: string; rest_until?: string; once?: true }[]',
+    valid: (stores, value) => stores.speakingReasonsSettings.checkReasons(value),
+    write: (stores, value) =>
+      stores.speakingReasonsSettings.replaceReasons(value as SpeakingReason[]),
+    factory: (storage) => createSpeakingReasonsSettings({ storage }),
   }),
   row({
     path: "user.name",
@@ -527,6 +548,50 @@ export const ROWS: readonly SettingRow[] = [
       every: "threadTurns.every",
     },
     factory: (storage) => createThreadTurnsSettings({ storage }),
+  }),
+  row({
+    path: "privacy.noticing.enabled",
+    store: "noticingSettings",
+    field: ["enabled"],
+    scope: "global",
+    access: "allow",
+    labelKey: "noticing.label",
+    valid: (stores, value) =>
+      typeof value === "boolean" &&
+      (!value || stores.noticingSettings.get().accepted[stores.noticingSettings.get().provider]),
+    write: (stores, value) => stores.noticingSettings.setEnabled(value as boolean),
+    factory: (storage) => createNoticingSettings({ keys: createDecisionKeySettings(), storage }),
+  }),
+  row({
+    path: "privacy.noticing.paused",
+    store: "noticingSettings",
+    field: ["paused"],
+    scope: "global",
+    access: "allow",
+    labelKey: "noticing.paused_label",
+    write: (stores, value) => stores.noticingSettings.setPaused(value as boolean),
+    factory: (storage) => createNoticingSettings({ keys: createDecisionKeySettings(), storage }),
+  }),
+  row({
+    path: "privacy.noticing.send_conversation",
+    store: "noticingSettings",
+    field: ["sendConversation"],
+    scope: "global",
+    access: "allow",
+    labelKey: "noticing.talk_label",
+    write: (stores, value) => stores.noticingSettings.setSendConversation(value as boolean),
+    factory: (storage) => createNoticingSettings({ keys: createDecisionKeySettings(), storage }),
+  }),
+  row({
+    path: "privacy.excluded_apps",
+    store: "excludedAppsSettings",
+    field: [],
+    scope: "global",
+    access: "allow",
+    labelKey: "excluded_apps.label",
+    type: "string[]",
+    write: (stores, value) => stores.excludedAppsSettings.set(value as string[]),
+    factory: (storage) => createExcludedAppsSettings({ storage }),
   }),
   row({
     path: "limits.tier2_max",

@@ -36,25 +36,26 @@ afterEach(() => {
 describe("createSignalSourceLines", () => {
   beforeEach(() => setLocale("en"));
 
-  it("shows two rows and a more-row for four lines, holding the bubble without revealing", () => {
+  it("folds a bundle into its first title and a count, holding the bubble without revealing", () => {
     const { el, bubble, sources } = build();
-    act(() => sources.show([line(1), line(2), line(3), line(4)]));
+    act(() => sources.show([line(1), line(2), line(3)]));
 
     expect(el.hidden).toBe(false);
-    expect(el.classList.contains("is-sources")).toBe(true);
-    expect(el.querySelectorAll(".yui-signal-line")).toHaveLength(2);
-    within(el).getByText("+2 more");
+    expect(within(el).queryByText("line 1")).not.toBeNull();
+    expect(within(el).queryByText("+2")).not.toBeNull();
+    expect(within(el).queryByText("line 2")).toBeNull();
     expect(bubble.holdForTurn).toHaveBeenCalledWith(true);
     expect(bubble.measure).toHaveBeenCalledTimes(1);
     expect(bubble.reveal).not.toHaveBeenCalled();
   });
 
-  it("shows no more-row for two lines", () => {
+  it("counts the news its batch left off the list, and gives one piece of news no count", () => {
     const { el, sources } = build();
-    act(() => sources.show([line(1), line(2)]));
+    act(() => sources.show([{ ...line(1), more: 4 }, line(2)]));
+    expect(within(el).queryByText("+5")).not.toBeNull();
 
-    expect(el.querySelectorAll(".yui-signal-line")).toHaveLength(2);
-    expect(el.querySelector(".yui-bubble__sources-more")).toBeNull();
+    act(() => sources.show([line(1)]));
+    expect(within(el).queryByText(/^\+/)).toBeNull();
   });
 
   it("hands the slot back to the user quote, which replaces the source lines outright", () => {

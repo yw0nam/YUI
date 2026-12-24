@@ -252,6 +252,37 @@ describe("screen_source — suppression", () => {
     expect(s.pushed).toHaveLength(0);
   });
 
+  it("gives no moment for a hidden app, never uses it as from_app, and logs no app name", async () => {
+    const debug = vi.spyOn(console, "debug").mockImplementation(() => {});
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const s = setup({ hiddenApp: (app) => app === "Slack" });
+    await s.src.start();
+
+    s.at(0, tick("Slack"));
+    s.at(45 * MIN, tick("Slack"));
+    expect(s.pushed).toHaveLength(0);
+
+    s.at(45 * MIN + 1_000, tick("Cursor"));
+    s.at(50 * MIN, tick("Cursor"));
+    s.at(55 * MIN, tick("Cursor"));
+    s.at(55 * MIN + 90_000, tick("Cursor"));
+    expect(s.pushed).toHaveLength(0);
+
+    s.at(60 * MIN, tick("Notes"));
+    s.at(60 * MIN + 90_000, tick("Notes"));
+    expect(s.pushed).toHaveLength(1);
+    expect(s.pushed[0]?.payload).toMatchObject({
+      transition: "app_switched",
+      app: "Notes",
+      from_app: "Cursor",
+    });
+
+    const logged = [...debug.mock.calls, ...info.mock.calls].flat().join(" ");
+    expect(logged).not.toMatch(/Slack|Cursor|Notes/);
+    debug.mockRestore();
+    info.mockRestore();
+  });
+
   it("never fires while the user is away", async () => {
     const s = setup();
     await s.src.start();

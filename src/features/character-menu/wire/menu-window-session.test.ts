@@ -279,3 +279,28 @@ it("emits take when Quit is clicked, treats the held Quit? button as interactive
     ]),
   );
 });
+
+it("carries a menu of rows in the same window, and hands it over to her Character menu", async () => {
+  const { emits, deliver, shown } = wired();
+  const rows = {
+    label: "Remembering menu",
+    status: "Paused",
+    rows: [{ id: "pause", icon: "play", label: "Resume" }],
+    announcement: "",
+  };
+  deliver({ ...open(1), state: rows });
+  await shown(1);
+  const first = [...app.querySelectorAll("button")].map((b) => b.textContent);
+
+  pill("pause")?.click();
+  deliver(open(2));
+  await shown(2);
+
+  expect([first, pill("pause"), pill("talk")?.textContent]).toEqual([["Resume"], null, "Talk"]);
+  expect(emits()).toEqual([
+    { type: "shown", id: "main#1" },
+    { type: "action", id: "main#1", action: "row", value: "pause" },
+    { type: "closed", id: "main#1", refocus: false },
+    { type: "shown", id: "main#2" },
+  ]);
+});

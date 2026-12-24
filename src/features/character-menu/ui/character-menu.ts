@@ -4,7 +4,7 @@ import "./character-menu.css";
 import { createElement } from "react";
 import { prefersReducedMotion } from "../../../ambient/liveliness/tier1";
 import type { ResistibleAction } from "../../../contract/types";
-import type { MenuKind, MenuState } from "../../../io/bridge/settings-bridge";
+import type { MenuKind, MenuRows, MenuState } from "../../../io/bridge/settings-bridge";
 import { createLogger } from "../../../logger";
 import type { BasePace } from "../../../settings/active-hours/base-pace-settings";
 import { isFocusChoice, type RestChoice } from "../../../settings/rest/rest-choices";
@@ -22,9 +22,10 @@ import {
 } from "./items";
 import { isActivateKey, menuKey } from "./keys";
 import type { MenuSizes, Side } from "./layout";
-import { createMenuDraw, drawMenu, type MenuPlacement } from "./menu-draw";
+import { createMenuDraw, drawMenu, type MeasureBox, type MenuPlacement } from "./menu-draw";
 import { MenuView } from "./menu-view";
 import { createMenuMotion, LIVE } from "./motion";
+import { createMenuRows } from "./rows";
 
 type Done = void | Promise<void>;
 
@@ -48,11 +49,13 @@ export interface MenuActions {
   putBack(): Done;
   hover(over: "slot" | "held" | null): Done;
   resisted?(action: ResistibleAction): Done;
+  /** A pick in a menu of rows. */
+  row?(id: string): Done;
 }
 
-/** The pills, which take the pointer, but for a column or a menu leaving. */
+/** The pills and what stands in their place, which take the pointer, but for a column or a menu leaving. */
 export const MENU_PILLS =
-  ".yui-cmenu:not([hidden]):not(.is-closing) .yui-cmenu__col:not(.is-leaving) .yui-cmenu__pill";
+  ".yui-cmenu:not([hidden]):not(.is-closing) .yui-cmenu__col:not(.is-leaving) :is(.yui-cmenu__pill, .yui-cmenu__plate-row)";
 
 /** The transparent Quit? target over her scene while she holds the pill. */
 export const MENU_HELD = ".yui-cmenu:not([hidden]):not(.is-closing) .yui-cmenu__held";
@@ -76,12 +79,22 @@ const columnKeys = (list: ListId | null): Record<Side, ColumnKey> => ({
   left: list ?? "left",
 });
 
+/** What a menu of rows leaves out of her Character menu's drawing. */
+const BARE = {
+  name: "",
+  attitude: null,
+  confirm: null,
+  resistedPill: null,
+  taken: false,
+  held: null,
+};
+
 export function createCharacterMenu(deps: {
   mount: HTMLElement;
   /** Read on each open: whose menu it is. */
   kind(): MenuKind;
   name(): string;
-  read(): MenuState;
+  read(): MenuState | MenuRows;
   /** Places and shows the window for the measured columns and says where the menu draws. */
   place(sizes: MenuSizes): Promise<MenuPlacement>;
   /** Hides the window once the menu has left the screen. */
@@ -139,6 +152,16 @@ export function createCharacterMenu(deps: {
     },
   });
 
+  const rows = createMenuRows({
+    read: deps.read,
+    render,
+    focusId: (id) => focusId(id),
+    run: (id, closes) => {
+      if (closes) closeThen(() => actions.row?.(id));
+      else actions.row?.(id);
+    },
+  });
+
   function columnItems(state: MenuState, now = Date.now()): Record<ColumnKey, MenuItem[]> {
     const kind = deps.kind();
     const listed = { ...state, ...options };
@@ -152,7 +175,7 @@ export function createCharacterMenu(deps: {
 
   /** Reads the state now, taking new options only for a current one the shown options miss. */
   function readState(): MenuState {
-    const state = deps.read();
+    const state = deps.read() as MenuState;
     const keep = <T extends { id: string }>(shown: readonly T[], all: readonly T[], id: string) =>
       shown.some((o) => o.id === id) ? shown : capped(all, id);
     options = {
@@ -162,18 +185,29 @@ export function createCharacterMenu(deps: {
     return state;
   }
 
+  /** The boxes' sizes, drawn hidden for one read. */
+  function sizesOf(boxes: MeasureBox[]): DOMRect[] {
+    store.set({ measuring: boxes });
+    const rects = [...mount.querySelectorAll(":scope > .yui-cmenu__measure")].map((box) =>
+      box.getBoundingClientRect(),
+    );
+    store.set({ measuring: [] });
+    return rects;
+  }
+
+  function measureRows(menu: MenuRows): MenuSizes {
+    const rects = sizesOf(rows.boxes(menu));
+    const most = (side: "width" | "height") => Math.max(...rects.map((r) => r[side]));
+    return { right: most("width"), left: 0, height: most("height") };
+  }
+
   /** The columns' widths and the tallest one across `sets`, with every check shown and each danger pill as its confirm row. */
   function measure(sets: readonly Record<ColumnKey, MenuItem[]>[]): MenuSizes {
     const keys = Object.keys(sets[0]!) as ColumnKey[];
     const boxes = sets.flatMap((items, n) =>
       keys.map((key) => ({ id: `${n}:${key}`, key, items: items[key] })),
     );
-    store.set({ measuring: boxes });
-    const drawn = [...mount.querySelectorAll(":scope > .yui-cmenu__measure")].map((box, i) => ({
-      key: boxes[i]!.key,
-      rect: box.getBoundingClientRect(),
-    }));
-    store.set({ measuring: [] });
+    const drawn = sizesOf(boxes).map((rect, i) => ({ key: boxes[i]!.key, rect }));
     const most = (side: "width" | "height", of: readonly ColumnKey[]): number =>
       Math.max(...drawn.filter((d) => of.includes(d.key)).map((d) => d.rect[side]));
     return {
@@ -182,6 +216,18 @@ export function createCharacterMenu(deps: {
       left: most("width", keys),
       height: most("height", keys),
     };
+  }
+
+  /** Her columns now and in every Rest state. */
+  function measureColumns(): MenuSizes {
+    const state = readState();
+    const samples = restSamples();
+    return measure([
+      columnItems(state),
+      ...samples.states.map((sample) =>
+        columnItems({ ...state, things: "ready", focusBreak: undefined, ...sample }, samples.now),
+      ),
+    ]);
   }
 
   /** The columns as drawn, in keyboard order: the right one first, so Talk leads. */
@@ -193,6 +239,13 @@ export function createCharacterMenu(deps: {
   /** Redraws the menu; a column leaving in a list swap stays until its exit ends. */
   function render(): void {
     if (!placement) return;
+    const menu = rows.shown();
+    if (menu) {
+      const columns = rows.columns(menu);
+      const statusAnnouncement = menu.announcement;
+      store.set({ ...drawMenu({ ...BARE, placement, columns, statusAnnouncement }), plate: null });
+      return;
+    }
     const state = readState();
     const items = columnItems(state);
     store.set(
@@ -223,16 +276,17 @@ export function createCharacterMenu(deps: {
 
   function focusRow(row: Element | null | undefined): void {
     const target = row?.classList.contains("yui-cmenu__confirm")
-      ? row.querySelector(".yui-cmenu__cancel")
+      ? (row.querySelector('[data-act="cancel"]') ?? row.querySelector("button"))
       : row;
     (target as HTMLElement | null | undefined)?.focus({ preventScroll: true });
   }
 
   const rowOf = (id: string): Element | null => mount.querySelector(`${LIVE} [data-id="${id}"]`);
   const focusId = (id: string): void => focusRow(rowOf(id));
-  /** Focuses a row; one that left with the state hands focus to End now, else Back, else Talk. */
+  const firstPill = (): Element | null => mount.querySelector(`${LIVE} > button`);
+  /** Focuses a row; one that left with the state hands focus to End now, else Back, else the first pill. */
   const focusKept = (id: string): void =>
-    focusRow(rowOf(id) ?? rowOf("rest:end") ?? rowOf("back") ?? rowOf("talk"));
+    focusRow(rowOf(id) ?? rowOf("rest:end") ?? rowOf("back") ?? firstPill());
 
   /** Swaps the columns that change with `next`; a mouse swap crossfades the old ones out and the new ones in. */
   function show(next: ListId | null, focus: string, animate: boolean, goingUp = false): void {
@@ -272,6 +326,11 @@ export function createCharacterMenu(deps: {
     mount.querySelector(`${LIVE} [data-id="${id}"] .yui-cmenu__label`)?.textContent ?? id;
 
   function pick(id: string, animate: boolean, viaKeyboard: boolean): void {
+    const menu = rows.shown();
+    if (menu) {
+      rows.pick(menu, id);
+      return;
+    }
     if (id === "quit") {
       hold.pickQuit(placement?.fold ?? "none");
       return;
@@ -346,6 +405,12 @@ export function createCharacterMenu(deps: {
   }
 
   function answer(sure: boolean): void {
+    const menu = rows.shown();
+    if (menu) {
+      if (sure) rows.confirm(menu);
+      else rows.back(menu);
+      return;
+    }
     const was = confirm;
     if (!was) return;
     confirm = null;
@@ -371,6 +436,8 @@ export function createCharacterMenu(deps: {
     }
     const button = (e.target as Element).closest<HTMLButtonElement>(`${LIVE} button`);
     if (!button || button.getAttribute("aria-disabled") === "true") return;
+    // A step draws its buttons where the last one's stood, so a double-click's second click is dropped.
+    if (e.detail > 1 && rows.shown()) return;
     if (button.dataset.act) {
       answer(button.dataset.act === "sure");
       return;
@@ -409,7 +476,7 @@ export function createCharacterMenu(deps: {
       column,
       row: rowEl ? rowsOf(colEl).indexOf(rowEl) : -1,
       listColumn: listCol < 0 ? null : listCol,
-      confirming: confirm !== null,
+      confirming: confirm !== null || rows.stepping(),
       inConfirm: rowEl?.classList.contains("yui-cmenu__confirm") ?? false,
     });
     if (!move) return;
@@ -419,8 +486,14 @@ export function createCharacterMenu(deps: {
         focusRow(rowsOf(cols[move.column])[move.row]);
         return;
       case "cancel": {
+        const menu = rows.shown();
+        if (menu && !move.to) {
+          rows.back(menu);
+          return;
+        }
         const was = confirm!;
         confirm = null;
+        rows.reset();
         render();
         if (!move.to) {
           focusId(was);
@@ -430,13 +503,7 @@ export function createCharacterMenu(deps: {
         return;
       }
       case "swap":
-        focusRow(
-          rowEl?.querySelector(
-            active?.classList.contains("yui-cmenu__cancel")
-              ? ".yui-cmenu__sure"
-              : ".yui-cmenu__cancel",
-          ),
-        );
+        focusRow([...(rowEl?.querySelectorAll("button") ?? [])].find((b) => b !== active));
         return;
       case "tab": {
         const all = [...mount.querySelectorAll<HTMLElement>(`${LIVE} button`)];
@@ -505,14 +572,9 @@ export function createCharacterMenu(deps: {
     resistedPill = null;
     statusAnnouncement = "";
     options = { bodies: [], voices: [] };
-    const state = readState();
-    const samples = restSamples();
-    const measured = measure([
-      columnItems(state),
-      ...samples.states.map((sample) =>
-        columnItems({ ...state, things: "ready", focusBreak: undefined, ...sample }, samples.now),
-      ),
-    ]);
+    rows.reset();
+    const menu = rows.shown();
+    const measured = menu ? measureRows(menu) : measureColumns();
     const opening = (async () => {
       let placed: MenuPlacement;
       try {
@@ -528,10 +590,11 @@ export function createCharacterMenu(deps: {
       }
       placement = placed;
       phase = "open";
-      store.set({ hidden: false, label: t("character_menu.label", { name: deps.name() }) });
+      const label = menu?.label ?? t("character_menu.label", { name: deps.name() });
+      store.set({ hidden: false, label });
       render();
       motion.enter();
-      focusId("talk");
+      focusRow(menu ? firstPill() : rowOf("talk"));
     })();
     // open() rejects when the menu cannot be placed; close() waiting on it never does.
     pending = opening.catch(() => {});
@@ -572,7 +635,7 @@ export function createCharacterMenu(deps: {
     refresh() {
       if (phase !== "open") return;
       const focused = document.activeElement?.closest<HTMLElement>(`${LIVE} [data-id]`)?.dataset.id;
-      if (hold.sync(readState().hold, focused)) return;
+      if (!rows.shown() && hold.sync(readState().hold, focused)) return;
       render();
       if (!focused) return;
       if (document.activeElement?.closest<HTMLElement>(`${LIVE} [data-id]`)?.dataset.id === focused)

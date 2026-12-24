@@ -6,7 +6,11 @@ import { createVrmSelection } from "../../io/assets/vrm-selection";
 import { createSpeakerSelection } from "../../io/voice/voices/speaker-selection";
 import { createBasePaceSettings } from "../../settings/active-hours/base-pace-settings";
 import { createEndpointsSettings } from "../../settings/backend/endpoints-settings";
+import { createDecisionHealthSettings } from "../../settings/noticing/decision-health-settings";
+import { createDecisionKeySettings } from "../../settings/noticing/decision-key-settings";
+import { createNoticingSettings } from "../../settings/noticing/noticing-settings";
 import { createFlagSettings } from "../../settings/persisted-store";
+import { createExcludedAppsSettings } from "../../settings/playful/excluded-apps-settings";
 import { createRestSettings } from "../../settings/rest/rest-settings";
 import { wirePetMenu } from "./wire-pet-menu";
 
@@ -133,7 +137,20 @@ function wired() {
     bridge: bridge as never,
     activeHours: { rest: () => null, subscribeRest: () => () => {} },
     relationShift: { shown: () => null, subscribeShown: () => () => {} },
-    settings: { restSettings, basePaceSettings, unifiedChatSwitch, endpointsSettings },
+    settings: {
+      restSettings,
+      basePaceSettings,
+      unifiedChatSwitch,
+      endpointsSettings,
+      noticingSettings: createNoticingSettings({ keys: createDecisionKeySettings() }),
+      decisionHealthSettings: createDecisionHealthSettings(),
+      decisionKeySettings: createDecisionKeySettings(),
+      excludedAppsSettings: createExcludedAppsSettings(),
+    },
+    noticing: { takesOver: () => false },
+    agentConnected: { get: () => true, subscribe: () => () => {} },
+    frontApp: () => undefined,
+    statusLabel: { setNoticing: vi.fn() },
     stepAside: vi.fn(),
     clickThrough: { get: () => ({ enabled: false }), setEnabled: vi.fn() },
     voiceInputStatus: { get: () => ({ state: "idle" }), set: vi.fn() },

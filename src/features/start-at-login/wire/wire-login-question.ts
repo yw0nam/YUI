@@ -36,7 +36,11 @@ export function loginQuestionIntroduced(hintSeen: boolean, pointerSeen: boolean)
   return hintSeen && pointerSeen;
 }
 
-export function wireLoginQuestion(deps: LoginQuestionDeps): { dispose(): void } {
+export function wireLoginQuestion(deps: LoginQuestionDeps): {
+  dispose(): void;
+  /** Whether the login question may still show this start. */
+  mayShow(): Promise<boolean>;
+} {
   const { surfaces, loginItem } = deps;
   const system = deps.os === "windows" ? "win" : "mac";
   // What shows once the bubble has been gone for the wait: the question, or a refusal that met her own line.
@@ -46,6 +50,11 @@ export function wireLoginQuestion(deps: LoginQuestionDeps): { dispose(): void } 
     mayShow: () => deps.isFree() && deps.isChatOnBubble(),
     ready: () => next?.(),
   });
+
+  async function mayShow(): Promise<boolean> {
+    if (!deps.introducedBefore || deps.asked()) return false;
+    return (await loginItem.read()) === "off";
+  }
 
   const say = (key: string, actions: readonly SpeechAction[] = []): void => {
     next = null;
@@ -87,8 +96,7 @@ export function wireLoginQuestion(deps: LoginQuestionDeps): { dispose(): void } 
   };
 
   const ask = async (): Promise<void> => {
-    if (!deps.introducedBefore || deps.asked()) return;
-    if ((await loginItem.read()) !== "off") return;
+    if (!(await mayShow())) return;
     // Another read may have asked meanwhile.
     if (next === null || !wait.canShow()) return;
     deps.markAsked();
@@ -98,5 +106,5 @@ export function wireLoginQuestion(deps: LoginQuestionDeps): { dispose(): void } 
     ]);
   };
 
-  return { dispose: wait.dispose };
+  return { dispose: wait.dispose, mayShow };
 }

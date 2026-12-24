@@ -417,6 +417,88 @@ describe("wireDispatcherSources", () => {
     expect(names()).toEqual(["proactive.screen_app_switched", "proactive.check_in"]);
   });
 
+  it("hands the screen transitions and due idle cues to noticing while it takes over", async () => {
+    const notice = { takingOver: true, quiet: vi.fn() };
+    const { pushed } = wire({
+      proactiveSettings: {
+        get: () => ({ enabled: true, entries: [proactiveCue("check_in", 30)] }),
+      },
+      screenSettings: { get: () => ({ enabled: true }) },
+      noticing: {
+        active: () => notice.takingOver,
+        takesOver: () => notice.takingOver,
+        cueAskable: () => notice.takingOver,
+        quiet: notice.quiet,
+      } as never,
+    });
+    await ready();
+
+    // A settled app switch is off while noticing takes over.
+    channel.emit("os_event", idleTick(500, "A"));
+    vi.advanceTimersByTime(600_000);
+    channel.emit("os_event", idleTick(500, "B"));
+    vi.advanceTimersByTime(90_000);
+    channel.emit("os_event", idleTick(500, "B"));
+    expect(pushed.filter((e) => e.event_name.startsWith("proactive.screen"))).toEqual([]);
+
+    // A due idle cue is handed to noticing instead of the bus.
+    vi.advanceTimersByTime(30 * 60_000 - 690_000);
+    channel.emit("os_event", idleTick(500, "B"));
+    expect(notice.quiet).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "check_in", label: "check_in", context: "ctx" }),
+    );
+    expect(pushed.some((e) => e.event_name === "proactive.check_in")).toBe(false);
+  });
+
+  it("leaves due idle cues alone while the character's own idle-cue switch is off, even while noticing takes over", async () => {
+    const notice = { takingOver: true, quiet: vi.fn() };
+    const { pushed } = wire({
+      proactiveSettings: {
+        get: () => ({ enabled: false, entries: [proactiveCue("check_in", 30)] }),
+      },
+      noticing: {
+        takesOver: () => notice.takingOver,
+        cueAskable: () => true,
+        quiet: notice.quiet,
+      } as never,
+    });
+    await ready();
+
+    vi.advanceTimersByTime(30 * 60_000);
+    channel.emit("os_event", idleTick(500, "A"));
+    expect(notice.quiet).not.toHaveBeenCalled();
+    expect(pushed).toEqual([]);
+  });
+
+  it("leaves the screen transitions and due idle cues alone while noticing is active but does not take over", async () => {
+    const notice = { takingOver: false, quiet: vi.fn() };
+    const { pushed } = wire({
+      proactiveSettings: {
+        get: () => ({ enabled: true, entries: [proactiveCue("check_in", 30)] }),
+      },
+      screenSettings: { get: () => ({ enabled: true }) },
+      noticing: {
+        takesOver: () => notice.takingOver,
+        cueAskable: () => notice.takingOver,
+        quiet: notice.quiet,
+      } as never,
+    });
+    await ready();
+
+    channel.emit("os_event", idleTick(500, "A"));
+    vi.advanceTimersByTime(600_000);
+    channel.emit("os_event", idleTick(500, "B"));
+    vi.advanceTimersByTime(90_000);
+    channel.emit("os_event", idleTick(500, "B"));
+    expect(pushed.filter((e) => e.event_name === "proactive.screen_app_switched")).toHaveLength(1);
+
+    // The screen fire re-anchored the idle-cue gap.
+    vi.advanceTimersByTime(30 * 60_000);
+    channel.emit("os_event", idleTick(500, "B"));
+    expect(notice.quiet).not.toHaveBeenCalled();
+    expect(pushed.some((e) => e.event_name === "proactive.check_in")).toBe(true);
+  });
+
   it("hands the screen source knob overrides layered on the bundled thresholds, read live", async () => {
     const knobs = createScreenKnobSettings();
     const { pushed } = wire({

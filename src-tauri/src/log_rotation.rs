@@ -29,7 +29,7 @@ impl DateRotatingFile {
         }
     }
 
-    fn dated_path(dir: &Path, base: &str, ext: &str, date: Date) -> PathBuf {
+    pub(crate) fn dated_path(dir: &Path, base: &str, ext: &str, date: Date) -> PathBuf {
         dir.join(format!(
             "{base}_{:04}-{:02}-{:02}.{ext}",
             date.year(),
@@ -55,7 +55,7 @@ impl DateRotatingFile {
 
 /// Deletes `{base}_YYYY-MM-DD.{ext}` files in `dir` whose date is strictly before `cutoff`.
 /// Best-effort: every fs error is swallowed so a sweep never breaks logging.
-fn prune_older_than(dir: &Path, base: &str, ext: &str, cutoff: Date) {
+pub(crate) fn prune_older_than(dir: &Path, base: &str, ext: &str, cutoff: Date) {
     let entries = match fs::read_dir(dir) {
         Ok(e) => e,
         Err(_) => return,
@@ -101,10 +101,16 @@ pub(crate) fn dated_files_since(
     ext: &str,
     since_date: Date,
 ) -> Vec<PathBuf> {
-    let entries = match fs::read_dir(dir) {
-        Ok(e) => e,
-        Err(_) => return Vec::new(),
-    };
+    try_dated_files_since(dir, base, ext, since_date).unwrap_or_default()
+}
+
+pub(crate) fn try_dated_files_since(
+    dir: &Path,
+    base: &str,
+    ext: &str,
+    since_date: Date,
+) -> io::Result<Vec<PathBuf>> {
+    let entries = fs::read_dir(dir)?;
     let mut found: Vec<(Date, PathBuf)> = entries
         .flatten()
         .filter(|e| e.file_type().map(|t| t.is_file()).unwrap_or(false))
@@ -114,7 +120,7 @@ pub(crate) fn dated_files_since(
         })
         .collect();
     found.sort_by_key(|(date, _)| *date);
-    found.into_iter().map(|(_, path)| path).collect()
+    Ok(found.into_iter().map(|(_, path)| path).collect())
 }
 
 impl io::Write for DateRotatingFile {

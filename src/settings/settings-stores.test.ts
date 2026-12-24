@@ -79,6 +79,11 @@ describe("createSettingsStores", () => {
       "playfulReactionsSettings",
       "excludedAppsSettings",
       "pushToTalkSettings",
+      "noticingSettings",
+      "decisionKeySettings",
+      "decisionHealthSettings",
+      "speakingReasonsSettings",
+      "noticingAskedSettings",
     ]);
   });
 
@@ -369,6 +374,29 @@ describe("createSettingsStores", () => {
     expect(broadcastStores).not.toContain(stores.sttSettings);
     expect(broadcastStores).not.toContain(stores.hintSettings);
     expect(broadcastStores).not.toContain(stores.loginQuestionSettings);
+  });
+
+  it("broadcasts noticing, its decision keys, health and speaking reasons, and keeps the ask flag local", () => {
+    const stores = createSettingsStores();
+
+    expect(broadcastSyncStores(stores)).toContain(stores.noticingSettings);
+    expect(broadcastSyncStores(stores)).toContain(stores.decisionKeySettings);
+    expect(broadcastSyncStores(stores)).toContain(stores.decisionHealthSettings);
+    expect(broadcastSyncStores(stores)).toContain(stores.speakingReasonsSettings);
+    expect(broadcastSyncStores(stores)).not.toContain(stores.noticingAskedSettings);
+    expect(reloadSyncStores(stores)).not.toContain(stores.noticingAskedSettings);
+  });
+
+  it("binds speakingReasonsSettings to yui.speaking-reasons", () => {
+    localStorage.clear();
+    const store = createSettingsStores({ locale: "en" }).speakingReasonsSettings;
+    store.updateReason("again", { label: "Next" });
+
+    const stored = JSON.parse(localStorage.getItem("yui.speaking-reasons") ?? "null") as {
+      entries?: { id: string; label: string }[];
+    } | null;
+    expect(stored?.entries?.find((r) => r.id === "again")?.label).toBe("Next");
+    localStorage.clear();
   });
 
   it("returns stores with the required sync interfaces", () => {

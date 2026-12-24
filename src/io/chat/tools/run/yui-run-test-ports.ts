@@ -27,6 +27,7 @@ const STATE: StateSnapshot = {
   characters: [{ name: "Yui", open: true, me: true }],
   running_since: "2026-11-26T09:00:00+09:00",
   permissions: { screen_recording: "granted" },
+  decision_model: "off",
 };
 
 export function stubYuiRunPorts(): YuiRunPorts {

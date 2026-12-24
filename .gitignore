@@ -45,8 +45,6 @@ docs/superpowers
 # Local reference clips are not repo content — never track them.
 resources/references/
 
-# Witness activity log (machine-local observation records)
-witness/
 
 map.base.js
 

@@ -72,7 +72,7 @@ fn permission_of(preflight: Option<bool>) -> &'static str {
 }
 
 #[cfg(target_os = "macos")]
-fn screen_capture_preflight() -> Option<bool> {
+pub(crate) fn screen_capture_preflight() -> Option<bool> {
     Some(ScreenCaptureAccess.preflight())
 }
 

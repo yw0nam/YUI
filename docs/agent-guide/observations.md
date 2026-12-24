@@ -19,13 +19,25 @@ The wire line catalog is in `docs/reference/client-context.md`. Tool schemas are
 
 ## 2. When an event fires a turn
 
-### Four event paths
+### Three kinds of moment
+
+One question sorts a new moment: did the user do it or ask for it, or does something wait for their answer; did someone or something send news; did the app watch and guess.
+
+| Kind | `decidedBy` | Meaning | Families |
+| --- | --- | --- | --- |
+| Always | `"always"` | The user did it or asked for it, or something waits for their answer | `user_turn`, `touch`, `moved`, `fell`, `self_fall_dropped`, `ui_resisted`, `ui_quit_cancelled`, `ui_control_changed`, `addressed`, `schedule_cue`, `first_activity`, `focus_ended`, `focus_break_ended`, `relation_shift`, `signals_urgent`, `signals_thread_reaction` |
+| Timing | `"timing"` | Someone or something sent news; the model picks now or later | `signals_timer_batch` |
+| Whether | `"whether"` | The app watched and guessed; the model picks whether at all | `idle_cue`, `screen_app_switched`, `screen_long_session`, `noticed`, `noticed_urgent` |
+
+`FAMILY_RULES` in `src/dispatcher/core/trigger-family.ts` carries the required `decidedBy` field for each family. One helper, `decidedByModel(family, takesOver)`, says whether the decision model decides a family now: noticing takes over and the family is not `always`. The idle-cue and screen sources ask it in `src/app/turn/wire-sources.ts`; each source keeps its own way of handing a moment over.
+
+### Event paths
 
 | Path | Use when | Examples |
-|---|---|---|
+| --- | --- | --- |
 | 1. Body-only (no turn) | A mechanical or transient change needs no judgment. | `drag_start`, mid-drag pointer move, attention gaze phases, ambient idle rotation, walk and climb transitions |
-| 2. Immediate Push turn | A person acted, or the user spoke, and a reply is due now. | User text or speech; completed `touch`, `moved`, `fell`; `menu` and `control` actions; `addressed`, `handed`, `relation`; `urgent` signals; reminders the user asked for (`interruption_level: "time-sensitive"`) |
-| 3. Paced or admitted Push turn | An ambient or background trigger can wait for a quiet moment. | `milestone first_activity`, `focus ended`, `focus break ended`, `idle cue`, `schedule cue`, `screen *`, regular `signals` |
+| 2. Immediate Push turn | A person acted, or the user spoke, and a reply is due now. | User text or speech; completed `touch`, `moved`, `fell`; `menu` and `control` actions; `addressed`, `handed`, `relation`; `urgent` signals; urgent `noticed`; reminders the user asked for (`interruption_level: "time-sensitive"`) |
+| 3. Paced or admitted Push turn | An ambient or background trigger can wait for a quiet moment. | `milestone first_activity`, `focus ended`, `focus break ended`, `idle cue`, `schedule cue`, `screen *`, regular `signals`, `noticed` (a speaking reason the decision model picked) |
 | 4. Coalesced into `waited:` or dropped | A candidate arrives during an in-flight turn or hold. | Transient noise drops. Any other candidate becomes a `WaitedItem`, shown as `waited:` on the next admitted turn. |
 
 ### Choosing a path
@@ -34,6 +46,7 @@ The wire line catalog is in `docs/reference/client-context.md`. Tool schemas are
 - Does a person expect an answer now? Use path 2.
 - Can the trigger wait for a quiet moment? Use path 3.
 - Would a repeat during a running turn be noise? Use path 4.
+- Is the question whether a moment matters to what the user is doing? Add a speaking reason row to the character's list, which the decision model answers, instead of code. The `noticed` trigger carries the picked reason ([Noticing](../reference/noticing.md)).
 
 Path 3 passes the gates of active hours, the Do-not-disturb and fullscreen hold, the proactive gap, and central family admission.
 
@@ -42,7 +55,7 @@ Path 3 passes the gates of active hours, the Do-not-disturb and fullscreen hold,
 A trigger fires only after its physical state or Tier-1 speech settles. Then the Push `<observation>` and the Pull `yui.state.read()` never disagree.
 
 | Trigger | Fires after |
-|---|---|
+| --- | --- |
 | `window_sit` | `user.window_sit_drop` commits `sitting` |
 | `ui_quit_cancelled` | `speakAsideAndWait` finishes |
 
@@ -70,7 +83,7 @@ One per-window reader, `StateSnapshot`, feeds three surfaces: `<observation>`, `
 
 | Field | Where |
 |---|---|
-| `vrm_id`, pixel `position`, full `output` object, `running_since`, `last_together`, full `relations`, `threads_waiting.by_source`, `recent_turns` | `yui.state.read()` only |
+| `vrm_id`, pixel `position`, full `output` object, `running_since`, `last_together`, full `relations`, `threads_waiting.by_source`, `recent_turns`, `decision_model` | `yui.state.read()` only |
 
 `GET /avatar/state` is an unauthenticated loopback route. It carries body and output state only: no relationships, mood reason or conversation text.
 
@@ -172,15 +185,16 @@ The companion contract for `vocabulary.motion_hold` lives in `docs/reference/web
 
 ## 6. Authoring backend prompts and speaking skills
 
-Prompts cover four situations. Each situation takes any of the answers below.
+Prompts cover five situations. Each situation takes any of the answers below.
 
-### Four situations
+### Five situations
 
 | Situation | Triggers | What fits |
 |---|---|---|
 | Someone is talking to her | `user message`, `addressed`, `handed over` | An answer. They are waiting. |
 | The user is handling her | `touch cue`, `moved cue`, `menu`, `control` | Something short and in the moment. Her body has often answered already, so a look can be enough. |
 | Something arrived | `signals`, `schedule cue`, `focus ended`, `focus break ended`, `milestone` | The useful part, in a sentence or two. Look deeper first when the detail matters. |
+| She has a reason to speak | `noticed` | What the reason asks of her, done first, then one line. |
 | She noticed something | `proactive cue`, `screen`, `fell`, `relation` | Quiet company by default. Speak when you have something worth the interruption. |
 
 ### Ways to answer

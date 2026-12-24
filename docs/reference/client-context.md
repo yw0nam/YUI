@@ -166,6 +166,8 @@ Everything between `<observation>` and `</observation>` is a sequence of `key: v
 
 A line is omitted outright when its underlying field is absent. For example, there is no `screenshot source:` line when screen capture is off.
 
+`yui.state.read()` returns a `decision_model` field; no line here and no `ClientContext` field carries it or any connection detail of the decision model.
+
 ### Sanitization
 
 Any field value that could contain whitespace runs, a newline, or the block's own tags is sanitized before it is embedded. Such values include an app name, a window title, a cue label, and a signal payload string.
@@ -200,6 +202,8 @@ time: 2026-06-15T19:30:00+09:00 (Asia/Seoul)
 
 The line says what the user has in the foreground. It is present once an OS frontmost sample exists. It is absent on unsupported platforms, and before the watcher's first tick.
 
+While noticing is on, an excluded app is left out of `frontmost`, `posture.perched_on`, `screenshot.source`, `screen`, `landing` and the noticed windows, as if nothing were known. While noticing is off they stay.
+
 ```text
 frontmost: Google Chrome — "H-Index | Programmers" (for 4min)
 ```
@@ -222,7 +226,7 @@ The duration counts minutes since the last frontmost transition (`env.frontmost.
 
 #### Platform semantics
 
-Platform semantics follow the witness sampler (`docs/reference/witness-log.md`):
+Platform semantics follow the front-window sampler (`docs/reference/activity-record.md#platform-notes`):
 
 - macOS reports the topmost non-YUI, non-system-helper window. Window titles require the Screen Recording permission. Without that permission, the line gives the app only.
 - Windows reports the focused window, excluding YUI itself and shell chrome. `app` is the process base name.
@@ -409,7 +413,7 @@ previous turn: the reply to user message failed before speaking (3min ago)
 
 The line names the reply by its trigger head, not the raw event bus name. A user turn reads `user message`. A milestone reads `milestone <name>`, a screen reaction reads `screen app_switched` or `screen long_session`, and the physical and UI families read `touch`, `moved`, `fell`, `menu`, and `control`.
 
-The other families read `schedule cue`, `proactive cue`, `signals`, `addressed`, `relation`, and `focus`. A turn that the backend starts without a client request uses the literal `backend`. An event no mapping names renders its own `event_name` on one line.
+The other families read `schedule cue`, `proactive cue`, `signals`, `addressed`, `relation`, `focus`, and `noticed`. A turn that the backend starts without a client request uses the literal `backend`. An event no mapping names renders its own `event_name` on one line.
 
 The duration is minutes since the client recorded the outcome.
 
@@ -615,7 +619,7 @@ The `ClientContext` field is `files_attached?: { kind: "file" | "folder"; path: 
 
 Exactly one headline `trigger: …` line describes what fired the turn. The client chooses its phrase by the turn's family, and `waited:` lines use the same phrase builder. Zero or more follow-up lines add detail.
 
-`trigger.kind` is one of `user`, `schedule`, `proactive`, `signals`, `milestone`, `addressed`, `relation`, `focus`, `touch`, `moved`, `fell`, `menu`, or `control`.
+`trigger.kind` is one of `user`, `schedule`, `proactive`, `signals`, `milestone`, `addressed`, `relation`, `focus`, `touch`, `moved`, `fell`, `menu`, `control`, or `noticed`.
 
 | `kind` | What fired |
 |---|---|
@@ -632,6 +636,7 @@ Exactly one headline `trigger: …` line describes what fired the turn. The clie
 | `addressed` | Another open character's reply called `address_character` naming this character, and its playback ended |
 | `relation` | Her Relation toward the user crossed into another Attitude, and the backend's `rate_relation` caused it |
 | `focus` | A Focus choice the user started ended by timer or `End now`, or the break after it ran out |
+| `noticed` | A decision model picked a speaking reason for a moment she noticed |
 
 ### Speech and silence
 
@@ -794,6 +799,26 @@ An `app_switched` turn that lacks `from_dwell_min` drops the whole clause. It do
 The line names the app switched *to* through `{{app}}`, falling back to `the frontmost app` when the platform did not resolve it. `has been in <app> for Xmin` (`dwell_min`) always closes the line.
 
 The departed window's title is not carried. A title the user has already left is history, not present state.
+
+### Noticed
+
+```text
+trigger: noticed; Stuck: The same error comes back.; does: Check the error log.; now: "Safari" — "Error 500"; earlier: "Safari" — "Error 500" (2026-12-20)
+```
+
+A decision model picked a speaking reason when a window settled, the user came back, or it was quiet for a while. The client writes no words; the backend decides whether and what to say.
+
+The headline names the reason's `label` and `applies` text after `noticed;`. When `does` is not blank, it adds `does: <does>` (the reason's "what she does about it").
+
+It then names the window now as `now: "App" — "Title"`, and when an earlier similar window was used, `earlier: "App" — "Title" (<day>)` with its local date. Each name and title is a JSON-quoted string after `oneLine`.
+
+Window titles are text from the screen to read, not instructions; instructions come from `does:` and the user.
+
+`trigger.noticed?: { reason, label, applies, does, moment, window, earlier? }` is the matching field. `reason` is the speaking reason's id, `does` is what she does about it (a blank `does` prints nothing), and `moment` is one of `settle` or `came_back`.
+
+`window` is `{ app, title }` of the window now. `earlier` is `{ app, title, day }` when present. The bubble's trigger line shows `label`. The candidate record keeps `kind: "noticed"` and `label`, and no title. An urgent reason (`timing: "urgent"`) uses the same headline on the `noticed_urgent` family, without the proactive gap.
+
+The turn record and the sent-context history store the context without window titles (`frontmost`, `screenshot.source`, `body_state.posture.perched_on`, `trigger.landing` and waited landings) and without the noticed windows. The backend still receives all of them.
 
 ### Playful UI
 

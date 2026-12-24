@@ -25,9 +25,9 @@
 
 import type { ScreenConfig } from "../../../config/validators/screen";
 import type { BusEnvelope, EventBus } from "../../../dispatcher/core/event-bus";
+import { createIdleTickRunner, type IdleTick } from "../../../dispatcher/sources/idle-tick-runner";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import { createLogger } from "../../../logger";
-import { createIdleTickRunner, type IdleTick } from "./idle-tick-runner";
 
 const log = createLogger("screen-source");
 
@@ -54,6 +54,8 @@ interface ScreenSourceDeps {
   onRefused?: (env: BusEnvelope) => void;
   /** Injectable channel listen; defaults to the resolved Tauri `listen`. */
   listen?: OsEventListen;
+  /** Whether an app's windows are hidden while noticing is on. */
+  hiddenApp?: (app?: string) => boolean;
   /** Injectable clock; defaults to Date.now. */
   now?: () => number;
 }
@@ -84,7 +86,7 @@ export function createScreenSource(deps: ScreenSourceDeps): ScreenSource {
   function fire(env: BusEnvelope, fields: Record<string, unknown>): void {
     bus.push(env);
     deps.noteInteraction?.();
-    log.info("fire", { app: currentApp, ...fields });
+    log.info("fire", fields);
   }
 
   function resetClocks(): void {
@@ -96,7 +98,12 @@ export function createScreenSource(deps: ScreenSourceDeps): ScreenSource {
 
   function onTick({ present, payload }: IdleTick): void {
     const ts = now();
-    const app = payload.data.frontmost_app ?? undefined;
+    const rawApp = payload.data.frontmost_app ?? undefined;
+    if (rawApp !== undefined && deps.hiddenApp?.(rawApp) === true) {
+      resetClocks();
+      return;
+    }
+    const app = rawApp;
     const cfg = getConfig();
 
     // App identity only; the window title never enters the comparison.
@@ -105,7 +112,7 @@ export function createScreenSource(deps: ScreenSourceDeps): ScreenSource {
         currentApp !== undefined && appSince !== undefined
           ? { app: currentApp, dwell_ms: ts - appSince }
           : undefined;
-      log.debug("transition", { from: currentApp, to: app, from_dwell_ms: pending?.dwell_ms });
+      log.debug("transition", { from_dwell_ms: pending?.dwell_ms });
       currentApp = app;
       appSince = ts;
       markedAt = ts;
@@ -115,7 +122,7 @@ export function createScreenSource(deps: ScreenSourceDeps): ScreenSource {
     let transition: ScreenTransition | undefined;
     let from: PendingSwitch | undefined;
     if (pending !== undefined && held >= cfg.settle_ms) {
-      if (pending.dwell_ms >= cfg.prev_dwell_ms) {
+      if (pending.dwell_ms >= cfg.prev_dwell_ms && deps.hiddenApp?.(pending.app) !== true) {
         transition = "app_switched";
         from = pending;
       }
@@ -137,7 +144,7 @@ export function createScreenSource(deps: ScreenSourceDeps): ScreenSource {
       };
       const reason = suppressionReason(present);
       if (reason) {
-        log.info("fire.suppressed", { transition, reason, app: currentApp });
+        log.info("fire.suppressed", { transition, reason });
         if (reason === "not_present") {
           try {
             deps.onRefused?.(env);
@@ -146,7 +153,11 @@ export function createScreenSource(deps: ScreenSourceDeps): ScreenSource {
           }
         }
       } else {
-        fire(env, { transition, dwell_min, ...fromFields });
+        fire(env, {
+          transition,
+          dwell_min,
+          ...(from ? { from_dwell_min: toMin(from.dwell_ms) } : {}),
+        });
       }
     }
 
