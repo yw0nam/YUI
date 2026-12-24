@@ -34,6 +34,31 @@ export const TOOL_PANELS_LAYER = 1;
 /** Authored tool-panel clip ids registered in configs/motions.json. */
 export type ToolClipId = "tool_pull" | "tool_tap" | "tool_push" | "tool_puzzled" | "tool_solved";
 
+/** The seated twin of each tool clip: the same length and contact frames, so the frame constants hold for both. */
+const SEATED_TWIN = {
+  tool_pull: "tool_sit_pull",
+  tool_tap: "tool_sit_tap",
+  tool_push: "tool_sit_push",
+  tool_puzzled: "tool_sit_puzzled",
+  tool_solved: "tool_sit_solved",
+} as const satisfies Record<ToolClipId, string>;
+
+/** The seated tool clips, which a window seat lets through its pose hold. */
+export const SEATED_TOOL_CLIP_IDS: ReadonlySet<string> = new Set(Object.values(SEATED_TWIN));
+
+/** The motion id that plays `clip` while she sits or stands. */
+export function playedClipId(clip: ToolClipId, seated: boolean): string {
+  return seated ? SEATED_TWIN[clip] : clip;
+}
+
+/** The tool clip a seated twin stands for; any other motion id is itself. */
+export function standingClipId(playedId: string): string {
+  for (const [standing, seated] of Object.entries(SEATED_TWIN)) {
+    if (seated === playedId) return standing;
+  }
+  return playedId;
+}
+
 /** Authored frame rate of the tool-panel clips. */
 export const CLIP_FPS = 30;
 /** Frame of tool_pull where the sliding panel arrives at her side hand. */

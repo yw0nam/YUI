@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { MotionKind, MotionSignal } from "../../../contract";
-import { baselineWhileHeld, suppressWhileHeld } from "./perch-hold";
+import { baselineWhileHeld, pinnedPosture, suppressWhileHeld } from "./perch-hold";
 
 const kinds: Record<string, MotionKind> = {
   happy: "oneshot",
@@ -16,6 +16,20 @@ const kinds: Record<string, MotionKind> = {
 };
 const kindOf = (id: string) => kinds[id];
 const NONE: ReadonlySet<string> = new Set();
+
+describe("pinnedPosture — a window pin names the clips it admits", () => {
+  it("admits the given ids while sitting and none while peeking", () => {
+    const admitted = new Set(["tool_sit_pull", "tool_sit_tap"]);
+    const sitting = pinnedPosture({ isPerched: () => true, isPeeking: () => false }, admitted);
+    const peeking = pinnedPosture({ isPerched: () => false, isPeeking: () => true }, admitted);
+
+    expect(sitting).toEqual({
+      posture: "sitting",
+      admitted: new Set(["tool_sit_pull", "tool_sit_tap"]),
+    });
+    expect(peeking).toEqual({ posture: "peeking", admitted: new Set() });
+  });
+});
 
 describe("suppressWhileHeld — held postures survive incoming motion cues", () => {
   it("suppresses an implicit idle return while any posture is held", () => {

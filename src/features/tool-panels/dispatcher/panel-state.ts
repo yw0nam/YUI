@@ -18,7 +18,7 @@ export interface PanelState {
   turnOver(owner: Owner): void;
   /** A source went away; its turn's panels go. */
   sourceLost(source: string): void;
-  setStanding(standing: boolean): void;
+  setPostureAllows(allowed: boolean): void;
   setEnabled(enabled: boolean): void;
   setReducedMotion(reducedMotion: boolean): void;
   /** Her dominant hand, which the renderer adopts when the next ring opens. */
@@ -59,7 +59,7 @@ export function createPanelState(deps: {
   let kinds: ToolKind[] = [];
   let held: ToolKind | null = null;
   let enabled = true;
-  let standing = true;
+  let postureAllows = true;
   let reducedMotion = false;
   let hand: Hand = "right";
   let puzzle: ToolPanelsPresentation["puzzle"] = "none";
@@ -72,7 +72,7 @@ export function createPanelState(deps: {
   let last: ToolPanelsPresentation | null = null;
 
   function visible(): boolean {
-    return enabled && standing;
+    return enabled && postureAllows;
   }
 
   function canPuzzle(): boolean {
@@ -183,9 +183,9 @@ export function createPanelState(deps: {
       if (turn?.startsWith(`${source}:`)) endTurn();
     },
 
-    setStanding(next) {
-      if (standing === next) return;
-      standing = next;
+    setPostureAllows(next) {
+      if (postureAllows === next) return;
+      postureAllows = next;
       if (!next) puzzle = "none";
       present();
     },

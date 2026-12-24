@@ -11,11 +11,12 @@ export interface HeldPosture {
 
 const NOTHING_ADMITTED: ReadonlySet<string> = new Set();
 
-/** The posture a window pin holds, or null. */
+/** The posture a window pin holds, or null; a peek admits nothing. */
 export function pinnedPosture(
   pins: Pick<PinController, "isPerched" | "isPeeking">,
+  admittedWhileSitting: ReadonlySet<string>,
 ): HeldPosture | null {
-  if (pins.isPerched()) return { posture: "sitting", admitted: NOTHING_ADMITTED };
+  if (pins.isPerched()) return { posture: "sitting", admitted: admittedWhileSitting };
   if (pins.isPeeking()) return { posture: "peeking", admitted: NOTHING_ADMITTED };
   return null;
 }
