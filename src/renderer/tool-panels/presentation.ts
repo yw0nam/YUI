@@ -43,7 +43,7 @@ const SEATED_TWIN = {
   tool_solved: "tool_sit_solved",
 } as const satisfies Record<ToolClipId, string>;
 
-/** The seated tool clips, which a window seat lets through its pose hold. */
+/** The seated tool clips, which a seat lets through its pose hold. */
 export const SEATED_TOOL_CLIP_IDS: ReadonlySet<string> = new Set(Object.values(SEATED_TWIN));
 
 /** The motion id that plays `clip` while she sits or stands. */

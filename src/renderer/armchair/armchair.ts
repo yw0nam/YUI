@@ -10,9 +10,10 @@ import type { MotionPlayback } from "../motion/playback/motion-playback";
 import type { HeldPosture } from "../motion/playback/perch-hold";
 import type { ReactionMarks } from "../reaction-marks/reaction-marks";
 import { surfaceEase } from "../tool-panels/easing";
+import { SEATED_TOOL_CLIP_IDS } from "../tool-panels/presentation";
 import { XFADE_CLIP_JOIN_MS } from "../tool-panels/sequence";
 import type { VrmParticipant } from "../vrm-participant";
-import { armchairScale, createArmchairModel } from "./armchair-model";
+import { ARMCHAIR_ROOT_AT, armchairScale, createArmchairModel } from "./armchair-model";
 import { createArmrestIk } from "./armrest-ik";
 import {
   type ArmchairEvent,
@@ -28,7 +29,12 @@ export interface ArmchairDeps {
   loader: Pick<GLTFLoader, "loadAsync">;
   motion: Pick<
     MotionPlayback,
-    "playMotion" | "current" | "currentTime" | "onMotionChange" | "endStateMotion"
+    | "playMotion"
+    | "current"
+    | "currentTime"
+    | "onMotionChange"
+    | "endStateMotion"
+    | "groundedWeight"
   >;
   clips: Pick<ClipLibrary, "preload" | "duration">;
   marks: Pick<ReactionMarks, "showCue">;
@@ -48,6 +54,10 @@ export interface ArmchairParticipant extends VrmParticipant {
 /** Seconds between two `zzz` marks of a doze. */
 const ZZZ_EVERY_S = 30;
 const FADE_S = 0.2;
+const CHAIR_AND_TOOL_CLIP_IDS: ReadonlySet<string> = new Set([
+  ...CHAIR_CLIP_IDS,
+  ...SEATED_TOOL_CLIP_IDS,
+]);
 
 export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
   const { motion, clips, marks } = deps;
@@ -67,6 +77,8 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
   let loadEpoch = 0;
   let vrm: VRM | null = null;
   let scale = 1;
+  /** How far the grounding lifts this model in the watching pose; null until she first comes to it. */
+  let soleLift: number | null = null;
   let at: ArmchairPose = "up";
   /** The one-shot she is in, until it ends. */
   let running: ArmchairStep | null = null;
@@ -103,7 +115,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
       fade(0, reducedMotion);
       const current = motion.current()?.id;
       // Under a covering clip, ending the watch keeps any later clip from returning to it.
-      const clip = current && CHAIR_CLIP_IDS.has(current) ? current : CHAIR_CLIP.watch;
+      const clip = current && CHAIR_AND_TOOL_CLIP_IDS.has(current) ? current : CHAIR_CLIP.watch;
       motion.endStateMotion(clip, reducedMotion ? 0 : undefined);
     }
     emit(event);
@@ -160,15 +172,23 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
       });
   }
 
+  /** Reads the grounding's lift once this model's watch poses her fully; a fade from a tool clip does not count. */
+  function noteSoleLift(): void {
+    if (!seated || !vrm || soleLift !== null) return;
+    const current = motion.current()?.id;
+    if (current !== CHAIR_CLIP.watchIn && current !== CHAIR_CLIP.watch) return;
+    if (motion.currentTime() === null || motion.groundedWeight() < 1) return;
+    soleLift = vrm.scene.position.y;
+  }
+
   /** Holds her wrists on the armrests, letting go as the chair fades. */
   function correctArms(): void {
     if (!vrm || opacity <= 0) return;
     if (seated) {
       const clip = motion.current()?.id;
       const timeS = motion.currentTime();
-      const durationS = clip ? clips.duration(clip) : null;
       // A clip has no time until it starts, and the one before still poses her then.
-      if (clip && timeS !== null && durationS !== null) posed = { clip, timeS, durationS };
+      if (clip && timeS !== null) posed = { clip, timeS, durationS: clips.duration(clip) ?? 0 };
     }
     if (posed) ik.apply(vrm, posed.clip, posed.timeS, posed.durationS, opacity);
   }
@@ -184,15 +204,13 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     emit("sat");
   }
 
-  /**
-   * The body is not on the chair's clip: a one-shot went without ending, or nothing, an ambient clip
-   * or another chair clip plays (a replaced registry, or a clip override handing back past the hold).
-   */
+  /** The body is off the chair's clip: a one-shot never ended, or the clip is not the rest loop, a tool clip or a preview. */
   function lost(): boolean {
     const playing = motion.current();
     if (running) return playing?.id !== running.clip;
-    if (!playing || playing.kind === "ambient") return true;
-    return CHAIR_CLIP_IDS.has(playing.id) && playing.id !== REST_LOOP[at as ArmchairRest];
+    if (!playing) return true;
+    if (CHAIR_CLIP_IDS.has(playing.id)) return playing.id !== REST_LOOP[at as ArmchairRest];
+    return !playing.transient && !SEATED_TOOL_CLIP_IDS.has(playing.id);
   }
 
   /** Starts over from the watching pose at her model's size, for a swapped model or a lost clip. */
@@ -242,6 +260,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     onVrmLoaded(next) {
       vrm = next;
       scale = armchairScale(next);
+      soleLift = null;
       ik.onVrmLoaded(next, scale);
     },
 
@@ -282,6 +301,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
         model.setOpacity(opacity);
       }
       if (vrm && (wanted || seated)) play(ctx.dt);
+      noteSoleLift();
       correctArms();
     },
 
@@ -295,8 +315,19 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     },
 
     // Not held for a swapped model until it is re-seated, so idle poses it while the clips load.
-    heldPosture: () =>
-      seated && !swapped ? { posture: "sitting", admitted: CHAIR_CLIP_IDS } : null,
+    heldPosture() {
+      if (!seated || swapped) return null;
+      const admitsTools = at === "watch" && !running;
+      return {
+        posture: "sitting",
+        admitted: admitsTools ? CHAIR_AND_TOOL_CLIP_IDS : CHAIR_CLIP_IDS,
+        // The tool clips hang her feet, so the grounding does not lift her in them.
+        rootAt: {
+          y: ARMCHAIR_ROOT_AT.y * scale + (soleLift ?? 0),
+          z: ARMCHAIR_ROOT_AT.z * scale,
+        },
+      };
+    },
 
     dispose() {
       stopMotionWatch();

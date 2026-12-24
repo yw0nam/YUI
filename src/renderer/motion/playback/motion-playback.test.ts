@@ -178,7 +178,48 @@ describe("createMotionPlayback — per-play mirror", () => {
     motion.playMotion({ id: "wave", mirror: true });
     await flush();
 
-    expect(clips.load).toHaveBeenLastCalledWith(WAVE_PATH, false, false, true);
+    expect(clips.load).toHaveBeenLastCalledWith(WAVE_PATH, false, false, true, undefined);
+  });
+});
+
+describe("createMotionPlayback — a hold's root point", () => {
+  const TAP_PATH = "/motions/tool_tap.vrma";
+  const heldRegistry: MotionRegistry = {
+    ...registry,
+    tool_tap: {
+      vrma_path: TAP_PATH,
+      kind: "reactive",
+      loop: true,
+      priority: 60,
+      interrupt_policy: "ignore",
+      fade_ms: 80,
+    },
+  };
+  const held: HeldPosture = {
+    posture: "sitting",
+    admitted: new Set(["tool_tap"]),
+    rootAt: { y: 0.6, z: -0.4 },
+  };
+
+  it("loads a clip under a hold with a point at that point, and at none without the hold", async () => {
+    const seated = makePlayback(undefined, heldRegistry, () => held);
+    seated.motion.onVrmLoaded(seated.vrm);
+    await flush();
+    seated.motion.playMotion({ id: "tool_tap" });
+    await flush();
+    const withHold = seated.clips.load.mock.calls.at(-1);
+
+    const free = makePlayback(undefined, heldRegistry);
+    free.motion.onVrmLoaded(free.vrm);
+    await flush();
+    free.motion.playMotion({ id: "tool_tap" });
+    await flush();
+    const withoutHold = free.clips.load.mock.calls.at(-1);
+
+    expect([withHold, withoutHold]).toEqual([
+      [TAP_PATH, false, false, false, { y: 0.6, z: -0.4 }],
+      [TAP_PATH, false, false, false, undefined],
+    ]);
   });
 });
 

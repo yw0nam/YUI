@@ -184,6 +184,7 @@ export function createMotionPlayback(deps: {
         motion.root_lock_y,
         motion.root_keep_xz,
         motion.mirror,
+        motion.root_at,
       );
       if (!motionStartGeneration.isCurrent(startToken)) return;
       if (!clip) {
@@ -318,8 +319,11 @@ export function createMotionPlayback(deps: {
     try {
       const prevId = controller.current()?.id;
       let decision = controller.request(motion);
-      if (returnFadeMs !== undefined && decision.action === "play") {
-        decision = { ...decision, motion: { ...decision.motion, fade_ms: returnFadeMs } };
+      if (decision.action === "play") {
+        const next = { ...decision.motion };
+        if (returnFadeMs !== undefined) next.fade_ms = returnFadeMs;
+        if (held?.rootAt) next.root_at = held.rootAt;
+        decision = { action: "play", motion: next };
       }
       controller.commit(decision);
       // "ignore" starts no clip, so the held claim stays.
