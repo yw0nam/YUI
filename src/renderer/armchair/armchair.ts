@@ -78,8 +78,6 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
   let fadeTo = 0;
   let fadeS = FADE_S;
 
-  const restAsked = (): ArmchairRest | null => wanted && (reducedMotion ? "watch" : wanted.rest);
-
   function fade(to: 0 | 1, atOnce: boolean): void {
     fadeFrom = atOnce ? to : opacity;
     fadeTo = to;
@@ -92,8 +90,8 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     for (const listener of listeners) listener(event);
   }
 
-  /** Drops the hold, ends the chair's motion and reports why. */
-  function leave(event: ArmchairEvent, atOnce = false): void {
+  /** Drops the hold, ends the chair's motion and reports why; at once under reduced motion. */
+  function leave(event: ArmchairEvent): void {
     const wasSeated = seated;
     seated = false;
     swapped = false;
@@ -102,10 +100,11 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     assets = "none";
     loadEpoch += 1;
     if (wasSeated) {
-      fade(0, atOnce);
+      fade(0, reducedMotion);
       const current = motion.current()?.id;
       // Under a covering clip, ending the watch keeps any later clip from returning to it.
-      motion.endStateMotion(current && CHAIR_CLIP_IDS.has(current) ? current : CHAIR_CLIP.watch);
+      const clip = current && CHAIR_CLIP_IDS.has(current) ? current : CHAIR_CLIP.watch;
+      motion.endStateMotion(clip, reducedMotion ? 0 : undefined);
     }
     emit(event);
   }
@@ -118,14 +117,20 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     at = rest;
     motion.playMotion({ id: REST_LOOP[rest], fade_ms: fadeMs });
     dozeS = 0;
-    if (rest !== "watch") marks.showCue("zzz");
+    if (rest !== "watch" && !reducedMotion) marks.showCue("zzz");
   }
 
   /** Moves her on toward what is asked, from a loop or from a one-shot that just ended. */
   function advance(joining: boolean): void {
-    const rest = restAsked();
+    const rest = wanted?.rest ?? null;
     if (at === "up" && !rest) {
       leave("left");
+      return;
+    }
+    // Under reduced motion a rest is taken at once, with no one-shot.
+    if (rest && reducedMotion) {
+      running = null;
+      if (at !== rest || motion.current()?.id !== REST_LOOP[rest]) enterLoop(rest, 0);
       return;
     }
     const step = armchairStep(at, rest);
@@ -174,11 +179,6 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     posed = null;
     model.place(scale);
     fade(1, reducedMotion);
-    if (reducedMotion) {
-      enterLoop("watch", 0);
-      emit("sat");
-      return;
-    }
     at = "up";
     advance(false);
     emit("sat");
@@ -203,7 +203,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
 
     const current = motion.current()?.id;
     if (!running && (at === "light_doze" || at === "deep_doze") && current === REST_LOOP[at]) {
-      dozeS += dt;
+      dozeS += reducedMotion ? 0 : dt;
       if (dozeS >= ZZZ_EVERY_S) {
         dozeS -= ZZZ_EVERY_S;
         marks.showCue("zzz");
@@ -253,11 +253,12 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
         if (!wanted) return;
         wanted = null;
         if (!seated || reducedMotion) {
-          leave("left", reducedMotion);
+          leave("left");
           return;
         }
       }
-      if (seated && assets === "ready" && !swapped && !running) advance(false);
+      // A one-shot plays out before the next ask is taken up, except under reduced motion.
+      if (seated && assets === "ready" && !swapped && (!running || reducedMotion)) advance(false);
     },
 
     cut,
