@@ -2100,8 +2100,8 @@ mod tests {
     #[test]
     fn search_files_supports_literal_regex_skips_ignored_dirs_and_reports_no_matches() {
         let dir = tempdir().unwrap();
-        std::fs::create_dir(dir.path().join(".git")).unwrap();
-        std::fs::write(dir.path().join(".git").join("config"), "needle").unwrap();
+        std::fs::create_dir(dir.path().join("node_modules")).unwrap();
+        std::fs::write(dir.path().join("node_modules").join("config"), "needle").unwrap();
         std::fs::write(dir.path().join("hello.txt"), "first\nneedle here\n").unwrap();
 
         let store = store(Duration::from_secs(5));
@@ -2117,7 +2117,7 @@ mod tests {
         ) {
             LocalOpResponse::Ok { text, .. } => {
                 assert!(text.contains("L\t\"hello.txt\"\t2\tneedle here"));
-                assert!(!text.contains(".git"));
+                assert!(!text.contains("node_modules"));
             }
             other => panic!("expected Ok, got {other:?}"),
         }
@@ -2147,6 +2147,73 @@ mod tests {
             LocalOpResponse::Ok { text, .. } => assert_eq!(text, "No matches."),
             other => panic!("expected Ok, got {other:?}"),
         }
+    }
+
+    fn search_text(store: &LocalAccessStore, path: &Path, query: &str) -> String {
+        match store.search_files("p1", "main", &path.to_string_lossy(), query, None, None) {
+            LocalOpResponse::Ok { text, .. } => text,
+            other => panic!("expected Ok, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn search_files_enters_a_hidden_folder_only_when_it_is_the_path() {
+        let dir = tempdir().unwrap();
+        let cache = dir.path().join(".cache");
+        std::fs::create_dir(&cache).unwrap();
+        std::fs::write(cache.join("receipt.txt"), "needle").unwrap();
+        std::fs::write(dir.path().join(".env"), "needle").unwrap();
+        let store = store(Duration::from_secs(5));
+        allow_folder_via_answer(&store, "p1", dir.path());
+
+        assert_eq!(
+            search_text(&store, dir.path(), "needle"),
+            "L\t\".env\"\t1\tneedle"
+        );
+        assert_eq!(
+            search_text(&store, dir.path(), "receipt"),
+            "No matches. Hidden folders were left out; search one by giving it as path."
+        );
+        assert_eq!(search_text(&store, &cache, "receipt"), "F\t\"receipt.txt\"");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn search_files_leaves_out_a_folder_finder_hides() {
+        let dir = tempdir().unwrap();
+        let library = dir.path().join("Library");
+        std::fs::create_dir(&library).unwrap();
+        std::fs::write(library.join("receipt.txt"), "").unwrap();
+        let flagged = std::process::Command::new("chflags")
+            .arg("hidden")
+            .arg(&library)
+            .status()
+            .unwrap();
+        assert!(flagged.success());
+        let store = store(Duration::from_secs(5));
+        allow_folder_via_answer(&store, "p1", dir.path());
+
+        assert_eq!(
+            search_text(&store, dir.path(), "receipt"),
+            "No matches. Hidden folders were left out; search one by giving it as path."
+        );
+    }
+
+    #[test]
+    fn search_files_visits_near_folders_before_deep_ones() {
+        let dir = tempdir().unwrap();
+        for file in ["a/b/deep.txt", "z/second.txt", "z/first.txt"] {
+            let path = dir.path().join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, "").unwrap();
+        }
+        let store = store(Duration::from_secs(5));
+        allow_folder_via_answer(&store, "p1", dir.path());
+
+        assert_eq!(
+            search_text(&store, dir.path(), ".txt"),
+            "F\t\"z/first.txt\"\nF\t\"z/second.txt\"\nF\t\"a/b/deep.txt\""
+        );
     }
 
     #[test]
