@@ -1615,6 +1615,7 @@ const ko: Record<string, string> = {
   "noticing.excluded_note":
     "기억하지도 보내지도 않아요. 앞에 있는 동안은 장난스러운 반응도 멈춰요. 지난 기억은 바로 숨기고, 14일이 지나면 지워요.",
   "noticing.trouble_agent": "에이전트가 연결되지 않았어요",
+  "noticing.trouble_record": "기억을 저장할 수 없어요",
   "noticing.fix_agent": "연결하기",
   "noticing.google.rest_refused": "키를 끝까지 복사했는지 봐 주세요.",
   "noticing.alibaba.rest_refused": "키가 맞는지, 주소와 같은 요금제에서 받았는지 봐 주세요.",

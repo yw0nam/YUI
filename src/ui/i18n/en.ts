@@ -1623,6 +1623,7 @@ const en: Record<string, string> = {
   "noticing.excluded_note":
     "Neither remembered nor sent. Playful reactions pause while one is in front. What she remembers of them is hidden at once and deleted after 14 days.",
   "noticing.trouble_agent": "Your agent isn't connected",
+  "noticing.trouble_record": "Can't store what she remembers",
   "noticing.fix_agent": "Connect",
   "noticing.google.rest_refused": "Check that you copied all of it.",
   "noticing.alibaba.rest_refused":

@@ -75,6 +75,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
   });
   const listeners = new Set<() => void>();
   let titlesReadable = true;
+  let recordOn = true;
   let menuOpen = false;
   let anchor = { head: 0, chest: { x: 0, y: 0 } };
   let app: string | undefined;
@@ -96,6 +97,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
       settings: noticingSettings.get(),
       health: decisionHealthSettings.get(),
       titlesReadable,
+      recordOn,
       agentConnected: deps.agentConnected.get(),
       now: Date.now(),
     });
@@ -103,9 +105,10 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
   /** The permission has no event of its own, so each change and each open asks again. */
   async function readTitles(): Promise<void> {
     if (!noticingSettings.get().enabled) return;
-    const { titles_readable } = await activity.status();
-    if (disposed || titles_readable === titlesReadable) return;
+    const { titles_readable, on } = await activity.status();
+    if (disposed || (titles_readable === titlesReadable && on === recordOn)) return;
     titlesReadable = titles_readable;
+    recordOn = on;
     changed();
   }
 
@@ -146,7 +149,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
     else if (kind === "titles") deps.openScreenSettings?.();
     else if (kind === "used_up" && noticingSettings.get().provider === "alibaba")
       deps.openUrl(ALIBABA_URL).catch((err) => log.warn("open_url_failed", { error: String(err) }));
-    else if (kind !== undefined && kind !== "unreachable")
+    else if (kind !== undefined && kind !== "unreachable" && kind !== "record")
       deps.openSettings(NOTICING_PAGE, NOTICING_KEY_FOCUS);
   }
 
@@ -232,7 +235,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
           look,
           text: shown?.text ?? t(settings.paused ? "noticing.sign_paused" : "noticing.sign_on"),
           danger: shown?.danger ?? false,
-          ...(shown ? { action: { label: shown.fix, onClick: fix } } : {}),
+          ...(shown?.fix ? { action: { label: shown.fix, onClick: fix } } : {}),
           menuOpen,
           coversScreen: deps.takesOver(),
         };

@@ -7,6 +7,7 @@ import { t } from "../../../ui/i18n";
 
 export type TroubleKind =
   | "agent"
+  | "record"
   | "titles"
   | "refused"
   | "unchecked"
@@ -16,7 +17,7 @@ export type TroubleKind =
 export interface Trouble {
   kind: TroubleKind;
   text: string;
-  fix: string;
+  fix?: string;
   /** She cannot work until the user acts. */
   danger: boolean;
   /** The next moment asks again by itself, so the notebook stays as it is. */
@@ -29,10 +30,12 @@ function kindOf(
   { provider, accepted }: NoticingSettings,
   health: Readonly<DecisionHealth>,
   titlesReadable: boolean,
+  recordOn: boolean,
   agentConnected: boolean,
   now: number,
 ): TroubleKind | null {
   if (!agentConnected) return "agent";
+  if (!recordOn) return "record";
   if (!titlesReadable) return "titles";
   if (health.kind === "refused") return "refused";
   if (!accepted[provider]) return "unchecked";
@@ -41,8 +44,12 @@ function kindOf(
   return opened ? null : health.kind;
 }
 
-const TEXTS: Record<TroubleKind, (provider: DecisionProvider) => [text: string, fix: string]> = {
+const TEXTS: Record<
+  TroubleKind,
+  (provider: DecisionProvider) => [text: string, fix?: string]
+> = {
   agent: () => [t("noticing.trouble_agent"), t("noticing.fix_agent")],
+  record: () => [t("noticing.trouble_record")],
   titles: () => [t("noticing.trouble_titles"), t("capture.action_screen_settings")],
   refused: (provider) => [
     t("noticing.trouble_refused", { company: COMPANY[provider] }),
@@ -64,6 +71,7 @@ export function readTrouble(input: {
   settings: NoticingSettings;
   health: Readonly<DecisionHealth>;
   titlesReadable: boolean;
+  recordOn: boolean;
   agentConnected: boolean;
   now: number;
 }): Trouble | null {
@@ -73,11 +81,18 @@ export function readTrouble(input: {
     settings,
     input.health,
     input.titlesReadable,
+    input.recordOn,
     input.agentConnected,
     input.now,
   );
   if (!kind) return null;
   const [text, fix] = TEXTS[kind](settings.provider);
   const passing = kind === "unreachable";
-  return { kind, text, fix, danger: !passing && kind !== "used_up", passing };
+  return {
+    kind,
+    text,
+    ...(fix === undefined ? {} : { fix }),
+    danger: !passing && kind !== "used_up",
+    passing,
+  };
 }

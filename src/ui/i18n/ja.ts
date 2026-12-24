@@ -1635,6 +1635,7 @@ const ja: Record<string, string> = {
   "noticing.excluded_note":
     "覚えず、送りません。最前面にある間は、いたずらな反応も止まります。これまで覚えたことはすぐに隠し、14日たつと削除します。",
   "noticing.trouble_agent": "エージェントが接続されていません",
+  "noticing.trouble_record": "記憶を保存できません",
   "noticing.fix_agent": "接続する",
   "noticing.google.rest_refused": "最後までコピーしたか確かめてください。",
   "noticing.alibaba.rest_refused": "キーが正しいか、アドレスと同じプランのものか確かめてください。",
