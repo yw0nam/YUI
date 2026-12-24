@@ -617,6 +617,17 @@ describe("createArmchair", () => {
     expect(back).toBeLessThan(0.005);
   });
 
+  it("keeps a hand let go off the armrest when a looping tool clip wraps", async () => {
+    const h = await setup();
+    await h.rest("watch");
+    h.motion.playMotion({ id: "tool_sit_tap" });
+    await flush();
+    const misses: number[] = [];
+    await h.run(2, 1 / 30, (miss) => misses.push(miss));
+
+    expect(Math.min(...misses.slice(8))).toBeGreaterThan(0.1);
+  });
+
   it.each([
     3, 5,
   ])("takes the armrest again without a jump when a tool clip ends after %i frames", async (frames) => {
