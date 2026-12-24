@@ -618,4 +618,40 @@ describe("wireDispatcherSources", () => {
     expect(names()).toEqual(["signals.urgent", "signals.urgent_catchup"]);
     expect(urgentIds()).toEqual([["u1"], ["u2"]]);
   });
+
+  it("hands a due idle cue to noticing with the cue while the character's own cue switch is on", async () => {
+    const quiet = vi.fn();
+    const { pushed } = wire({
+      proactiveSettings: {
+        get: () => ({ enabled: true, entries: [proactiveCue("check_in", 30)] }),
+      },
+      noticing: { takesOver: () => true, cueAskable: () => true, quiet } as never,
+    });
+    await ready();
+
+    vi.advanceTimersByTime(30 * 60_000);
+    channel.emit("os_event", idleTick(500, "A"));
+
+    expect(quiet).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "check_in", label: "check_in", context: "ctx" }),
+    );
+    expect(pushed.some((e) => e.event_name === "proactive.check_in")).toBe(false);
+  });
+
+  it("leaves a due idle cue alone when the character's own cue switch is off, even while noticing takes over", async () => {
+    const quiet = vi.fn();
+    const { pushed } = wire({
+      proactiveSettings: {
+        get: () => ({ enabled: false, entries: [proactiveCue("check_in", 30)] }),
+      },
+      noticing: { takesOver: () => true, cueAskable: () => true, quiet } as never,
+    });
+    await ready();
+
+    vi.advanceTimersByTime(30 * 60_000);
+    channel.emit("os_event", idleTick(500, "A"));
+
+    expect(quiet).not.toHaveBeenCalled();
+    expect(pushed).toEqual([]);
+  });
 });
