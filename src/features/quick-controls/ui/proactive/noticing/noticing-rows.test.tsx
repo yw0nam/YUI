@@ -655,6 +655,17 @@ describe("Remembers what I'm doing — the record, the clock and the live region
     expect(row.text()).not.toContain("Remembering Pause");
   });
 
+  it("shows the agent trouble before a closed record when both are wrong", async () => {
+    const { sees, value } = await openPanel({
+      stores: running,
+      recordOpen: false,
+      agent: { kind: "disconnected" },
+    });
+    expect(value(SEES)).toBe("Needs attention");
+    expect(sees().text()).toContain("Agent not connected");
+    expect(sees().text()).not.toContain("Can't store what she remembers");
+  });
+
   it("gives the record a moment to open after the switch turns, then says that it did not", async () => {
     const { sees, value, settle } = await openPanel({
       stores: (s) => {
