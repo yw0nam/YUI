@@ -197,6 +197,14 @@ describe("runScript", () => {
     ],
     ["await yui.fail()", "Error: nope"],
     ["await new Promise(() => setTimeout(() => { throw new Error('late') }, 1))", "Error: late"],
+    [
+      "return await new Promise((r) => setTimeout(async () => { r(1); throw new Error('lost') }, 1))",
+      "Error: lost",
+    ],
+    [
+      "await new Promise((r) => setTimeout(async () => { await yui.fail(); r() }, 1))",
+      "Error: nope",
+    ],
     ["setTimeout('1')", "TypeError: setTimeout: the first argument must be a function"],
     [
       "setTimeout(() => { for (;;); }, 1); await new Promise(() => {})",
