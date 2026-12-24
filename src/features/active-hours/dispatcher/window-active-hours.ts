@@ -15,7 +15,7 @@ import type {
 } from "../../../settings/rest/rest-settings";
 import { restAt, restDrawnKey, restWakeAt } from "../../../settings/rest/rest-state";
 import type { SettingsStores } from "../../../settings/settings-stores";
-import { getLocale } from "../../../ui/i18n";
+import { getLocale, subscribe as subscribeLocale } from "../../../ui/i18n";
 
 export interface FocusEnded {
   plannedMinutes: 25 | 50;
@@ -179,6 +179,7 @@ export function createWindowActiveHours(deps: {
     deps.agentSettings.subscribe(recompute),
     deps.proactiveGapSettings.subscribe(recompute),
     deps.restSettings.subscribe(recompute),
+    subscribeLocale(recompute),
   ];
 
   return {
