@@ -18,6 +18,18 @@ const MONITORS: ScreenMonitor[] = [
   },
 ];
 
+const DISPLAYS = [
+  { index: 0, name: "Built-in Retina Display" },
+  { index: 1, name: "LG ULTRAFINE" },
+];
+
+function lookScreen(
+  screen: ScreenQueryPorts,
+  allow: Parameters<typeof createLookScreenTool>[1]["allow"] = async () => "ok",
+) {
+  return createLookScreenTool(screen, { displays: async () => DISPLAYS, allow });
+}
+
 function ports(): ScreenQueryPorts {
   return {
     allowRequests: () => true,
@@ -30,8 +42,8 @@ function ports(): ScreenQueryPorts {
 }
 
 describe("createLookScreenTool", () => {
-  it("is a yui_look_screen function tool with an optional monitor and a 15 s wait", () => {
-    const look = createLookScreenTool(ports());
+  it("is a yui_look_screen function tool whose wait covers the 60 s Ask card", () => {
+    const look = lookScreen(ports());
 
     expect(look.name).toBe("yui_look_screen");
     expect(look.definition.function.name).toBe("yui_look_screen");
@@ -39,21 +51,25 @@ describe("createLookScreenTool", () => {
       type: "object",
       properties: {
         monitor: {
-          type: "integer",
-          minimum: 0,
-          description: "the display to capture; omit to capture the one she is on",
+          type: ["integer", "string"],
+          description:
+            "the display to capture, by index or a part of its name; omit to capture the one she is on",
+        },
+        why: {
+          type: "string",
+          description: "why this call is made, shown when the user is asked for access",
         },
       },
       additionalProperties: false,
     });
-    expect(look.waitMs).toBe(15_000);
+    expect(look.waitMs).toBe(75_000);
     expect(look.failed?.("error: screen capture is off")).toBe(true);
     expect(look.failed?.("ok")).toBe(false);
   });
 
   it("returns the screenshot's text and image for a chosen display", async () => {
     const screen = ports();
-    const look = createLookScreenTool(screen);
+    const look = lookScreen(screen);
 
     await expect(look.execute({ monitor: 1 })).resolves.toEqual({
       text: "screenshot of display 1",
@@ -64,7 +80,7 @@ describe("createLookScreenTool", () => {
 
   it("treats monitor: null as omitted and captures the display she is on", async () => {
     const screen = ports();
-    const look = createLookScreenTool(screen);
+    const look = lookScreen(screen);
 
     await expect(look.execute({ monitor: null })).resolves.toEqual({
       text: "screenshot of display 0",
@@ -73,17 +89,53 @@ describe("createLookScreenTool", () => {
     expect(screen.capturer.captureAt).toHaveBeenCalledWith({ x: 950, y: 400 }, 2);
   });
 
+  it.each(["LG", "ultrafine", "1"])("captures the display %s names", async (monitor) => {
+    await expect(lookScreen(ports()).execute({ monitor })).resolves.toMatchObject({
+      text: "screenshot of display 1",
+    });
+  });
+
   it.each([
     0.5,
     -1,
-    "1",
-  ])("answers error: yui_look_screen: monitor must be an integer for %s", async (monitor) => {
-    const screen = ports();
-    const look = createLookScreenTool(screen);
+    2,
+    "Dell",
+    "",
+    "L",
+  ])("answers the displays there are for %s, without asking the user", async (monitor) => {
+    const screen = { ...ports(), allowRequests: () => false };
+    const allow = vi.fn(async () => "ok");
 
-    await expect(look.execute({ monitor })).resolves.toBe(
-      "error: yui_look_screen: monitor must be an integer",
+    await expect(lookScreen(screen, allow).execute({ monitor })).resolves.toBe(
+      'error: no such display; displays: 0 "Built-in Retina Display", 1 "LG ULTRAFINE"',
     );
+    expect(allow).not.toHaveBeenCalled();
+    expect(screen.capturer.captureAt).not.toHaveBeenCalled();
+  });
+
+  it("asks the user once while screen requests are off, and looks after Allow", async () => {
+    let on = false;
+    const allow = vi.fn(async () => {
+      on = true;
+      return "ok";
+    });
+    const look = lookScreen({ ...ports(), allowRequests: () => on }, allow);
+
+    await expect(look.execute({ why: "to read the error" })).resolves.toMatchObject({
+      text: "screenshot of display 0",
+    });
+    expect(allow.mock.calls).toEqual([["to read the error", expect.any(AbortSignal)]]);
+  });
+
+  it.each([
+    ["denied", "denied"],
+    ["denied: not now", "denied: not now"],
+    ["no answer", "denied: no answer in 60 s"],
+    [undefined, "error: screen capture is off"],
+  ])("takes no screenshot when the request answers %s", async (answer, result) => {
+    const screen = { ...ports(), allowRequests: () => false };
+
+    await expect(lookScreen(screen, async () => answer).execute({})).resolves.toBe(result);
     expect(screen.capturer.captureAt).not.toHaveBeenCalled();
   });
 });

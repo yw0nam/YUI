@@ -36,13 +36,16 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function build(capturer = noopScreenCapturer, { bound = false } = {}) {
+function build(
+  capturer = noopScreenCapturer,
+  { bound = false, allowRequests = () => true, run = stubYuiRunPorts() } = {},
+) {
   return createPetWindowTools({
     bound,
     footprint: async () => null,
     floorTolerancePx: () => 24,
     screen: {
-      allowRequests: () => true,
+      allowRequests,
       capturer,
     },
     relations: createRelationsStore(),
@@ -65,7 +68,7 @@ function build(capturer = noopScreenCapturer, { bound = false } = {}) {
     },
     threads: { threads: () => [] },
     requestPlugin: vi.fn(),
-    run: stubYuiRunPorts(),
+    run,
     localAccess: {
       client: {
         readFile: vi.fn(async () => ({ status: "ok" as const, text: "" })),
@@ -240,4 +243,17 @@ it("declares the local tools in main and bound Tauri windows and runs a write th
     "wrote 2 bytes to /tmp/a.txt",
   );
   expect(writeFile).toHaveBeenCalledExactlyOnceWith("/tmp/a.txt", "hi", undefined);
+});
+
+it("raises the Settings request for screen requests when yui_look_screen finds them off", async () => {
+  const write = vi.fn(async () => ({ "privacy.screen_requests": "denied: later" as const }));
+  const run = { ...stubYuiRunPorts(), settings: { read: () => ({}), write } };
+  const { tools } = build(noopScreenCapturer, { allowRequests: () => false, run });
+
+  expect(await toolNamed(tools, "yui_look_screen").execute({ why: "to help" })).toBe(
+    "denied: later",
+  );
+  expect(write.mock.calls).toEqual([
+    [{ privacy: { screen_requests: true } }, "to help", expect.any(AbortSignal)],
+  ]);
 });

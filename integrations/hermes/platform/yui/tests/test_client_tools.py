@@ -344,7 +344,7 @@ def test_the_waits_name_only_tools_the_client_declares():
     [
         ("yui_run", 121.0),
         ("body_action", 15.0),
-        ("yui_look_screen", 15.0),
+        ("yui_look_screen", 75.0),
         ("show_artifact", 15.0),
         ("yui_read_file", 70.0),
         ("yui_search_files", 70.0),

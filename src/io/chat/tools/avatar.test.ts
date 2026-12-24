@@ -29,23 +29,32 @@ function executor(over: Partial<AvatarExecutor> = {}): AvatarExecutor {
   return { ...base, ...over } as AvatarExecutor;
 }
 
+const DISPLAYS = [
+  { index: 0, name: "Built-in Retina Display" },
+  { index: 1, name: "LG ULTRAFINE" },
+];
+
 const toolNamed = (name: string, getExecutor: () => AvatarExecutor | null): ClientTool =>
-  createAvatarTools(getExecutor).find((tool) => tool.name === name)!;
+  createAvatarTools(getExecutor, async () => DISPLAYS).find((tool) => tool.name === name)!;
 const createBodyActionTool = (getExecutor: () => AvatarExecutor | null) =>
   toolNamed("body_action", getExecutor);
 
 describe("createAvatarTools", () => {
   it("declares body_action alone", () => {
-    expect(createAvatarTools(() => null).map((tool) => tool.name)).toEqual(["body_action"]);
+    expect(
+      createAvatarTools(
+        () => null,
+        async () => [],
+      ).map((tool) => tool.name),
+    ).toEqual(["body_action"]);
   });
 });
 
 describe("body_action — schema", () => {
   const tool = createBodyActionTool(() => null);
 
-  it("tells the model to read perch targets through yui.look and the outcome through yui.state", () => {
+  it("tells the model to read the outcome of a timeout through yui.state", () => {
     const description = tool.definition.function.description;
-    expect(description).toContain("yui.look.perch_targets()");
     expect(description).toContain("yui.state.read()");
     expect(description).not.toContain("yui.look.body()");
   });
@@ -71,7 +80,7 @@ describe("body_action — schema", () => {
       type: "string",
       enum: ["center", "top-left", "top-right", "bottom-left", "bottom-right"],
     });
-    expect(props.monitor).toMatchObject({ type: "integer" });
+    expect(props.monitor).toMatchObject({ type: ["integer", "string"] });
   });
 
   it("counts any answer but ok as a failure", () => {
@@ -112,6 +121,42 @@ describe("body_action — execute", () => {
   it("resolves unsupported when no executor exists yet", async () => {
     const tool = createBodyActionTool(() => null);
     await expect(tool.execute({ action: "stand" })).resolves.toBe("unsupported");
+  });
+
+  it.each([1, "LG", "ultrafine"])("moves to the display %s names", async (monitor) => {
+    const exec = executor();
+    const tool = createBodyActionTool(() => exec);
+    await expect(tool.execute({ action: "move_to", spot: "center", monitor })).resolves.toBe("ok");
+    expect(exec.command).toHaveBeenCalledWith({ action: "move_to", spot: "center", monitor: 1 });
+  });
+
+  it("answers the displays there are when none matches, and does not move her", async () => {
+    const exec = executor();
+    const tool = createBodyActionTool(() => exec);
+    await expect(
+      tool.execute({ action: "move_to", spot: "center", monitor: "Dell" }),
+    ).resolves.toBe('not_found; displays: 0 "Built-in Retina Display", 1 "LG ULTRAFINE"');
+    expect(exec.command).not.toHaveBeenCalled();
+  });
+
+  it("answers the apps she can sit on when the named one has no window", async () => {
+    const window = (app: string | null) => ({
+      app,
+      title: null,
+      rect: { x: 0, y: 0, width: 10, height: 10 },
+    });
+    const tool = createBodyActionTool(() =>
+      executor({
+        command: vi.fn(async () => ({ ok: false, reason: "not_found" }) as const),
+        perchTargets: vi.fn(async () => ({
+          windows: [window("Code"), window(null), window("Notes"), window("Code")],
+          edges: [],
+        })),
+      }),
+    );
+    await expect(
+      tool.execute({ action: "sit_on_window", app: "Visual Studio Code" }),
+    ).resolves.toBe('not_found; windows: "Code", "Notes"');
   });
 });
 

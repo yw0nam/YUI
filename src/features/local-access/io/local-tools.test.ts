@@ -158,7 +158,10 @@ describe("createLocalAccessTools", () => {
         parameters: {
           type: "object",
           properties: {
-            path: { type: "string", description: "absolute file or directory path" },
+            path: {
+              type: "string",
+              description: "absolute file or directory path, or ~/ for the user's home folder",
+            },
             offset: {
               type: "integer",
               description: "1-based first line, or first directory entry",
@@ -184,7 +187,10 @@ describe("createLocalAccessTools", () => {
         parameters: {
           type: "object",
           properties: {
-            path: { type: "string", description: "absolute directory path" },
+            path: {
+              type: "string",
+              description: "absolute directory path, or ~/ for the user's home folder",
+            },
             query: { type: "string", description: "the text or pattern to find" },
             regex: { type: "boolean", description: "treat query as a regular expression" },
             why: {
@@ -207,7 +213,10 @@ describe("createLocalAccessTools", () => {
         parameters: {
           type: "object",
           properties: {
-            path: { type: "string", description: "absolute file path" },
+            path: {
+              type: "string",
+              description: "absolute file path, or ~/ for the user's home folder",
+            },
             content: { type: "string", description: "the UTF-8 text to write" },
             why: {
               type: "string",
@@ -228,7 +237,10 @@ describe("createLocalAccessTools", () => {
         parameters: {
           type: "object",
           properties: {
-            path: { type: "string", description: "absolute file path" },
+            path: {
+              type: "string",
+              description: "absolute file path, or ~/ for the user's home folder",
+            },
             old_string: { type: "string", description: "the exact text to replace" },
             new_string: { type: "string", description: "the text that replaces it" },
             why: {
@@ -247,12 +259,15 @@ describe("createLocalAccessTools", () => {
       function: {
         name: "yui_exec",
         description:
-          "Run a non-interactive shell command on the user's computer. Returns its exit code and output. Unix runs /bin/sh -c, Windows cmd.exe /d /s /c. stdin is empty. Default timeout 30 s, max 60 s.",
+          "Run a non-interactive shell command on the user's computer. Returns its exit code and output. Unix runs /bin/sh -c, Windows cmd.exe /d /s /c. stdin is empty. Default timeout 30 s, max 60 s; the command ends with the call, so start a server or a longer job in yui.terminal, through yui_run. Every new command asks the user, while yui_read_file and yui_search_files ask once per folder: list, read and find files with those, from ~ when the folder is unknown.",
         parameters: {
           type: "object",
           properties: {
             command: { type: "string", description: "the shell command line" },
-            cwd: { type: "string", description: "absolute folder to run in" },
+            cwd: {
+              type: "string",
+              description: "absolute folder to run in, or ~/ for the user's home folder",
+            },
             timeout_ms: { type: "integer", description: "1 to 60000; default 30000" },
             why: {
               type: "string",
