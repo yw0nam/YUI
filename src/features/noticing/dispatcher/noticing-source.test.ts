@@ -1213,6 +1213,22 @@ describe("noticing source — moments while busy, held or excluded", () => {
     h.excluded.add("Notes");
     expect(h.source.maySend?.(pending)).toBe(false);
   });
+
+  it("does not send a noticed envelope made at or before the last delete", () => {
+    const h = make();
+    const env = (ts: number): BusEnvelope => ({
+      source: "noticing",
+      event_name: "proactive.noticed",
+      ts,
+      payload: { reason: "stuck", window: { app: "A", title: "Doc" } },
+    });
+    h.now = T0 + 5_000;
+    h.source.activityDeleted();
+
+    expect(h.source.maySend(env(T0))).toBe(false);
+    expect(h.source.maySend(env(T0 + 5_000))).toBe(false);
+    expect(h.source.maySend(env(T0 + 5_001))).toBe(true);
+  });
 });
 
 describe("noticing source — held reasons read again at release", () => {
