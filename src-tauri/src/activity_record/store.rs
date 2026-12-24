@@ -570,6 +570,14 @@ mod tests {
         }
     }
 
+    fn idle_sample(app: &str, title: &str, idle_ms: Option<u64>) -> Sample {
+        Sample {
+            app: Some(app.into()),
+            title: Some(title.into()),
+            idle_ms,
+        }
+    }
+
     fn opened(dir: &Path, keys: Arc<MemoryKeys>, now_ms: i64) -> ActivityStore {
         let store = ActivityStore::new(dir.to_path_buf(), UtcOffset::UTC, Some(keys));
         store.configure(
@@ -1649,6 +1657,183 @@ mod tests {
         assert!(
             reopened.recent(60, now + 2).is_empty(),
             "disk keeps no line written during the delete"
+        );
+    }
+
+    #[test]
+    fn facts_worked_minutes_count_a_stretch_from_the_last_break() {
+        let dir = scratch("facts_worked");
+        let keys = Arc::new(MemoryKeys::default());
+        let now = at(2026, 12, 23, 9, 0);
+        let store = ActivityStore::new(dir.clone(), UtcOffset::UTC, Some(keys));
+        assert_eq!(
+            store.facts("Safari", "Doc").worked_minutes,
+            0,
+            "after an app start it is 0"
+        );
+        store.configure(on_config(&[]), now);
+        store.observe(idle_sample("Safari", "Doc", Some(0)), now);
+        store.observe(idle_sample("Safari", "Doc", Some(0)), now + 30 * 60_000);
+        assert_eq!(store.facts("Safari", "Doc").worked_minutes, 30);
+        store.observe(idle_sample("Safari", "Doc", None), now + 35 * 60_000);
+        assert_eq!(
+            store.facts("Safari", "Doc").worked_minutes,
+            30,
+            "a sample without idle time changes nothing"
+        );
+        store.observe(idle_sample("Safari", "Doc", Some(0)), now + 40 * 60_000);
+        assert_eq!(
+            store.facts("Safari", "Doc").worked_minutes,
+            0,
+            "a pause of 10 minutes or more between two inputs starts a new stretch"
+        );
+        store.observe(idle_sample("Safari", "Doc", Some(0)), now + 51 * 60_000);
+        assert_eq!(store.facts("Safari", "Doc").worked_minutes, 11);
+        store.observe(idle_sample("Safari", "Doc", Some(0)), now + 60 * 60_000);
+        assert_eq!(
+            store.facts("Safari", "Doc").worked_minutes,
+            20,
+            "a pause under 10 minutes keeps the stretch"
+        );
+        store.observe(idle_sample("Safari", "Doc", Some(0)), now + 70 * 60_000);
+        assert_eq!(
+            store.facts("Safari", "Doc").worked_minutes,
+            0,
+            "a pause of exactly 10 minutes starts a new stretch"
+        );
+    }
+
+    #[test]
+    fn facts_worked_minutes_ignore_short_exclusions_and_end_after_ten_minutes_without_a_counted_sample()
+    {
+        let dir = scratch("facts_gaps");
+        let keys = Arc::new(MemoryKeys::default());
+        let now = at(2026, 12, 23, 9, 0);
+        let store = opened(&dir, keys.clone(), now);
+        store.observe(idle_sample("Safari", "Doc", Some(0)), now);
+        store.observe(idle_sample("Safari", "Doc", Some(0)), now + 30 * 60_000);
+        store.configure(on_config(&["Slack"]), now + 30 * 60_000);
+        store.observe(idle_sample("Slack", "Doc", Some(0)), now + 31 * 60_000);
+        store.observe(idle_sample("Slack", "Doc", Some(0)), now + 35 * 60_000);
+        store.observe(idle_sample("Safari", "Doc", Some(0)), now + 39 * 60_000);
+        assert_eq!(
+            store.facts("Slack", "Doc").worked_minutes,
+            0,
+            "an excluded app gives 0"
+        );
+        assert_eq!(
+            store.facts("Safari", "Doc").worked_minutes,
+            39,
+            "a short excluded visit keeps the stretch"
+        );
+        store.observe(idle_sample("Slack", "Doc", Some(0)), now + 41 * 60_000);
+        store.observe(idle_sample("Safari", "Doc", Some(0)), now + 52 * 60_000);
+        assert_eq!(
+            store.facts("Safari", "Doc").worked_minutes,
+            0,
+            "10 minutes without a counted sample starts a new stretch"
+        );
+        store.observe(idle_sample("Safari", "Doc", Some(0)), now + 60 * 60_000);
+        assert_eq!(store.facts("Safari", "Doc").worked_minutes, 8);
+        store.configure(
+            Configure {
+                enabled: true,
+                paused: true,
+                excluded: vec![],
+            },
+            now + 61 * 60_000,
+        );
+        store.observe(idle_sample("Safari", "Doc", Some(0)), now + 62 * 60_000);
+        store.configure(on_config(&[]), now + 66 * 60_000);
+        store.observe(idle_sample("Safari", "Doc", Some(0)), now + 67 * 60_000);
+        assert_eq!(
+            store.facts("Safari", "Doc").worked_minutes,
+            15,
+            "a short pause keeps the stretch"
+        );
+        store.configure(
+            Configure {
+                enabled: true,
+                paused: true,
+                excluded: vec![],
+            },
+            now + 68 * 60_000,
+        );
+        store.observe(idle_sample("Safari", "Doc", Some(0)), now + 69 * 60_000);
+        store.configure(on_config(&[]), now + 78 * 60_000);
+        store.observe(idle_sample("Safari", "Doc", Some(0)), now + 79 * 60_000);
+        assert_eq!(
+            store.facts("Safari", "Doc").worked_minutes,
+            0,
+            "a long pause starts a new stretch"
+        );
+    }
+
+    #[test]
+    fn facts_delete_starts_the_worked_stretch_anew() {
+        let dir = scratch("facts_delete");
+        let keys = Arc::new(MemoryKeys::default());
+        let now = at(2026, 12, 23, 9, 0);
+        let store = opened(&dir, keys.clone(), now);
+        store.observe(idle_sample("Safari", "Doc", Some(0)), now);
+        store.observe(idle_sample("Safari", "Doc", Some(0)), now + 30 * 60_000);
+        assert_eq!(store.facts("Safari", "Doc").worked_minutes, 30);
+        store.delete_since(0).unwrap();
+        assert_eq!(
+            store.facts("Safari", "Doc").worked_minutes,
+            0,
+            "a delete starts the stretch anew"
+        );
+        store.observe(idle_sample("Safari", "Doc", Some(0)), now + 40 * 60_000);
+        store.observe(idle_sample("Safari", "Doc", Some(0)), now + 45 * 60_000);
+        assert_eq!(
+            store.facts("Safari", "Doc").worked_minutes,
+            5,
+            "a new stretch starts after the delete"
+        );
+    }
+
+    #[test]
+    fn facts_days_seen_counts_local_days_with_the_app_and_normalized_title() {
+        let dir = scratch("facts_days");
+        let keys = Arc::new(MemoryKeys::default());
+        let now = at(2026, 12, 23, 10, 0);
+        let store = opened(&dir, keys.clone(), now);
+        store.observe(
+            idle_sample("Safari", "Docs", Some(0)),
+            at(2026, 12, 20, 10, 0),
+        );
+        store.observe(
+            idle_sample("Safari", "(2) Docs", Some(0)),
+            at(2026, 12, 20, 11, 0),
+        );
+        store.observe(
+            idle_sample("Safari", "DOCS", Some(0)),
+            at(2026, 12, 21, 10, 0),
+        );
+        store.observe(
+            idle_sample("Xcode", "Docs", Some(0)),
+            at(2026, 12, 21, 11, 0),
+        );
+        store.observe(
+            idle_sample("Safari", "Other", Some(0)),
+            at(2026, 12, 22, 10, 0),
+        );
+        store.observe(
+            idle_sample("Safari", "  docs ", Some(0)),
+            at(2026, 12, 23, 10, 0),
+        );
+        assert_eq!(store.facts("Safari", "Docs").days_seen, 3);
+        assert_eq!(store.facts("Safari", "Other").days_seen, 1);
+        assert_eq!(store.facts("Safari", "Never").days_seen, 0);
+        store.configure(on_config(&["Safari"]), now);
+        assert_eq!(
+            store.facts("Safari", "Docs"),
+            ActivityFacts {
+                worked_minutes: 0,
+                days_seen: 0,
+            },
+            "an excluded app gives 0"
         );
     }
 }
