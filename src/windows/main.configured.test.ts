@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The pet window's boot with configs that load: the setup hint and its settings action, a typed turn's request and reply, the main window's global shortcut, and the Character menu's open request.
+// The pet window's boot with configs that load: the setup hint and its settings action, a typed turn's request and reply, when the bubble's name plate shows, the main window's global shortcut, and the Character menu's open request.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -354,4 +354,36 @@ it("shows Got it under a reminder the user asked for", async () => {
       [...document.querySelectorAll(".yui-bubble__speech-action button")].map((b) => b.textContent),
     ).toEqual(["Got it"]),
   );
+});
+
+/** The state word on the bubble's name plate; null while the plate is hidden. */
+function plateState(): string | null {
+  const plate = document.querySelector<HTMLElement>(".yui-bubble .yui-plate")!;
+  return plate.hidden ? null : plate.querySelector(".yui-plate__state")!.textContent;
+}
+
+it("hides the bubble's name plate while she is the one character open, and shows it once her connection is lost", async () => {
+  localStorage.setItem(
+    "yui.endpoints",
+    JSON.stringify({ chat_api: "websocket", chat_base_url: "http://127.0.0.1:4137" }),
+  );
+  const sockets: Pick<WebSocket, "onclose">[] = [];
+  vi.stubGlobal(
+    "WebSocket",
+    class {
+      onclose = null;
+      constructor() {
+        sockets.push(this);
+      }
+      send() {}
+      close() {}
+    },
+  );
+
+  await bootToReady();
+  await vi.waitFor(() => expect(sockets).toHaveLength(1));
+  const up = plateState();
+  sockets[0].onclose?.call({} as WebSocket, new CloseEvent("close", { code: 1006 }));
+
+  expect([up, plateState()]).toEqual([null, "Reconnecting"]);
 });
