@@ -281,7 +281,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
         ui/                          # The list popover view, its items, glyphs and styles
         wire/                        # The picks, live availability, pointer line and message-window popover wiring
       quick-controls/                # The settings window's panel and the stage beside it
-        index.ts                     # The settings window's entry: the panel, the stage, and the card's notice key and ports
+        index.ts                     # The character window's entry: the card's notice key and ports, and the agent-connected reader
+        settings-window.ts           # The settings window's entry: the panel, the stage and the open-apps list
         ui/                          # The panel's shell parts and sections, and the stage column beside it
           asset-list/                  # The state and rules the VRM and speaker radiogroups share
           voice/                       # The Voice tab's voice rows, rendered with React
