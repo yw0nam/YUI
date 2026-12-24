@@ -3,13 +3,16 @@ import type { AppConfig } from "../../config/load";
 import type { ConfigStore } from "../../config/store";
 import {
   type EndpointsConfig,
+  isSameUtterance,
   isTimeSensitive,
   isWebSocketApi,
+  type SignalGroup,
   type SkillCall,
   type Usage,
   type UtteranceIdentity,
 } from "../../contract";
 import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recorder";
+import { signalsOf } from "../../dispatcher/backend/context-builder";
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { Guardrails, GuardrailsConfig } from "../../dispatcher/core/guardrails";
 import type { ProactivePacer } from "../../dispatcher/core/proactive-pacer";
@@ -126,6 +129,8 @@ export interface TurnCore {
   turns: {
     identity(turnId: string): UtteranceIdentity;
     isUnsolicited(turnId: string): boolean;
+    /** The signal groups the current turn ran with, when `line` is its own line. */
+    signals(line: UtteranceIdentity): readonly SignalGroup[];
   };
   /** A user turn's submit that reads a Skill command's body first; the routed source submits through it too. */
   submitUser: SkillTurnSubmit;
@@ -387,6 +392,16 @@ export async function wireTurnCore(
       },
       isUnsolicited: (turnId) =>
         isWebSocketApi(getEndpoints().chat_api) && !webSocketTurns.isOpened(turnId),
+      signals: (line) => {
+        const current = turnLog.current();
+        const isOwn =
+          current !== null &&
+          isSameUtterance(line, {
+            turn_id: String(current.id),
+            event_name: current.trigger.event_name,
+          });
+        return isOwn ? (signalsOf(current.trigger) ?? []) : [];
+      },
     },
     submitUser: skillTurns.submit,
     dispatcher,

@@ -97,3 +97,19 @@ it("drops the chip when her line about its state begins, before the turn is reco
 
   expect([arrived, speaking, w.chips()]).toEqual([["github"], [], []]);
 });
+
+it("keeps the chip while its turn is silent, a reminder's line of another turn included", async () => {
+  const w = await open(() => new Promise<Outcome>(() => {}));
+
+  w.signal();
+  await w.settle();
+  w.push("onRender", {
+    type: "render",
+    turn_id: "r1",
+    source: "agent",
+    segments: [{ speech: "[TIME_SENSITIVE] It is 3. Time for the call." }],
+  });
+  await w.settle();
+
+  expect([w.told.length, w.synthesised.length > 0, w.chips()]).toEqual([1, true, ["github"]]);
+});
