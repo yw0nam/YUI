@@ -267,7 +267,7 @@ describe("wireDispatcherSources", () => {
     await ready();
 
     // One minute on. An away tick (> presentMaxIdleMs) still offers the schedule cue;
-    // proactive and milestone stay silent because the presence threshold was read as 5000.
+    // proactive and milestone stay silent because the presence threshold is 5000.
     vi.advanceTimersByTime(60_000);
     channel.emit("os_event", idleTick(PRESENT_MAX + 1000));
     expect(pushed.map((e) => e.event_name)).toEqual(["schedule.morning"]);
