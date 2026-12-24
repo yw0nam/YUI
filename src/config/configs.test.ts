@@ -210,6 +210,16 @@ describe("configs/motions.json", () => {
     ["jump", "oneshot", false],
     ["thinking", "state", true],
     ["head_pat", "reactive", true],
+    ["chair_sit_down", "oneshot", false],
+    ["chair_watch_in", "oneshot", false],
+    ["chair_watch", "state", true],
+    ["chair_doze_in_01", "oneshot", false],
+    ["chair_doze_01", "state", true],
+    ["chair_wake_01", "oneshot", false],
+    ["chair_doze_in_02", "oneshot", false],
+    ["chair_doze_02", "state", true],
+    ["chair_wake_02", "oneshot", false],
+    ["chair_stand_up", "oneshot", false],
   ])("registers %s, a clip the client plays, as kind %s with loop %s", (id, kind, loop) => {
     expect(m[id]?.kind, id).toBe(kind);
     expect(m[id]?.loop, id).toBe(loop);
@@ -272,6 +282,16 @@ describe("configs/motions.json", () => {
     for (const id of ["tool_pull", "tool_tap", "tool_push", "tool_puzzled", "tool_solved"]) {
       expect(vocabulary, id).not.toContain(id);
       expect(m[id]?.broker_publish, id).toBe(false);
+    }
+  });
+
+  it("keeps the chair clips off the agent vocabulary, with their travel into and out of the seat", () => {
+    const vocabulary = agentTriggerableMotionIds(m);
+    const ids = Object.keys(m).filter((id) => id.startsWith("chair_"));
+    expect(ids).toHaveLength(10);
+    for (const id of ids) {
+      expect(vocabulary, id).not.toContain(id);
+      expect(m[id].root_keep_xz, `${id}.root_keep_xz`).toBe(true);
     }
   });
 
