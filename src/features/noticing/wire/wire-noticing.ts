@@ -20,6 +20,9 @@ import type { ExcludedAppsSettings } from "../../../settings/playful/excluded-ap
 import { createNoticingSource, type NoticingSource } from "../dispatcher/noticing-source";
 import { wireActivityConfigure } from "./activity-configure";
 import { waitingThreadTitles } from "./waiting-threads";
+import { type NewsTimingPort, wireNews } from "./wire-news";
+
+export type WiredNoticingSource = NoticingSource & { newsTiming: NewsTimingPort };
 
 export interface WireNoticingDeps {
   bus: Pick<{ push(env: BusEnvelope): boolean }, "push">;
@@ -49,7 +52,7 @@ export interface WireNoticingDeps {
   register: (dispose: () => void) => void;
 }
 
-export function wireNoticing(deps: WireNoticingDeps): { source: NoticingSource } {
+export function wireNoticing(deps: WireNoticingDeps): { source: WiredNoticingSource } {
   const { settings } = deps;
   const activity = deps.activity ?? createActivityClient();
   const selectFetch = deps.selectFetch ?? defaultSelectFetch;
@@ -92,6 +95,25 @@ export function wireNoticing(deps: WireNoticingDeps): { source: NoticingSource }
     logger: deps.logger,
   });
 
+  const newsTiming = wireNews({
+    decide: async (input, signal) => {
+      const fetch = await selectFetch();
+      return createClient(connection(), { fetch, logger: deps.logger }).decide(input, signal);
+    },
+    health: {
+      get: () => settings.decisionHealthSettings.get(),
+      set: (health) => settings.decisionHealthSettings.set(health),
+    },
+    noticingSettings: settings.noticingSettings,
+    excludedAppsSettings: settings.excludedAppsSettings,
+    takesOver: () => source.takesOver(),
+    getConversation: () => [],
+    now: deps.now,
+    listen: deps.listen,
+    logger: deps.logger,
+    register: deps.register,
+  });
+
   wireActivityConfigure({
     isMain: deps.isMain,
     activity,
@@ -126,5 +148,14 @@ export function wireNoticing(deps: WireNoticingDeps): { source: NoticingSource }
     source.stop();
   });
   void source.start();
-  return { source };
+  const deleteFromSource = source.activityDeleted.bind(source);
+  return {
+    source: Object.assign(source, {
+      newsTiming,
+      activityDeleted: () => {
+        deleteFromSource();
+        newsTiming.activityDeleted();
+      },
+    }),
+  };
 }

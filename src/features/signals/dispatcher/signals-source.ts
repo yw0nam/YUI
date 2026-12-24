@@ -57,6 +57,10 @@ interface SignalsSourceDeps {
   subscribeTimeSensitivePipelineBusy?: (cb: (busy: boolean) => void) => () => void;
   /** The lull owner: subscribe fires at each start, and isInLull says whether it is still open. */
   lull?: Pick<Lull, "subscribe" | "isInLull">;
+  /** Called with each batched group as it arrives or changes state. */
+  onBatchedNews?: (group: SignalGroup) => void;
+  /** Receives the promote function to bind back to the news timing port. */
+  bindPromote?: (promote: (eventId: string, occurredAt: number) => void) => void;
 }
 
 export interface SignalsSource {
@@ -140,6 +144,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   let retryAt = 0;
   let lullUnsub: (() => void) | undefined;
   const heldIds = new Set<string>();
+  const promoted = new Set<string>();
   const now = deps.now ?? Date.now;
 
   // Thread and HTTP groups carry no plugin; External signals gates them.
@@ -151,6 +156,10 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   // A fired group the dispatcher hands back is ordinary; a newer group of its Thread is held again.
   const unheld = new WeakSet<SignalGroup>();
   const isHeld = (group: SignalGroup): boolean => threadMatch(group, heldIds) && !unheld.has(group);
+  const promotedKey = (eventId: string, occurredAt: number): string =>
+    `${eventId}\u0000${occurredAt}`;
+  const isPromoted = (group: SignalGroup): boolean =>
+    promoted.has(promotedKey(group.envelope.event_id, group.envelope.occurred_at));
   const batchMayLeave = ({ group }: { group: SignalGroup }): boolean =>
     !isHeld(group) && passesGate(group);
   const mayLeave = ({ group }: { group: SignalGroup }): boolean => passesGate(group);
@@ -226,6 +235,25 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     return { event_name: "signals.batch", payload: { signals: sendSignals() } };
   }
 
+  function tryFirePromoted(): void {
+    const titles = overflow
+      .entries()
+      .filter((entry) => isPromoted(entry.group) && batchMayLeave(entry));
+    const batch = batchBuffer.filter((entry) => isPromoted(entry.group) && batchMayLeave(entry));
+    if (titles.length === 0 && batch.length === 0) return;
+    markSent(titles);
+    markSent(batch);
+    const signals = [...overflow.stampForSend(titles, true), ...batch.map(({ group }) => group)];
+    // os_event_watcher is unpaced and keeps batched news out of the urgent headline.
+    const firing: InboxFiring = {
+      event_name: "signals.batch",
+      source: "os_event_watcher",
+      payload: { signals },
+    };
+    if (!urgentCore.fireIfEligible(firing)) return;
+    removeBatchedCarried(signals);
+  }
+
   function removeBatchedCarried(carried: readonly SignalGroup[]): void {
     overflow.consume(carried);
     const gone = new Set(carried);
@@ -278,6 +306,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     const same = batchBuffer.find((entry) => sameGroup(entry.group, group));
     if (same) {
       same.group = group;
+      deps.onBatchedNews?.(group);
       if (deps.lull?.isInLull() === true) tryFireNow();
       return;
     }
@@ -287,6 +316,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
       waitingSince: firstArrival.get(group) ?? now(),
     });
     if (batchBuffer.length > BUFFER_CAP) overflowGroup(batchBuffer.shift()!);
+    deps.onBatchedNews?.(group);
     armBoundTimer();
     if (deps.lull?.isInLull() === true) tryFireNow();
   }
@@ -387,6 +417,9 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   }
 
   function withdraw(eventId: string, eventType: string): void {
+    for (const key of [...promoted]) {
+      if (key.startsWith(`${eventId}\u0000`)) promoted.delete(key);
+    }
     const ids = new Set([eventId]);
     const matches = ({ group }: { group: SignalGroup }): boolean =>
       threadMatch(group, ids) && group.envelope.event_type === eventType;
@@ -398,7 +431,27 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   function release(eventId: string): void {
     heldIds.delete(eventId);
     armBoundTimer();
+    tryFirePromoted();
     if (dueNow()) tryFireNow();
+  }
+
+  function promote(eventId: string, occurredAt: number): void {
+    const waiting =
+      batchBuffer.some(
+        (entry) =>
+          entry.group.envelope.event_id === eventId &&
+          entry.group.envelope.occurred_at === occurredAt,
+      ) ||
+      overflow
+        .entries()
+        .some(
+          (entry) =>
+            entry.group.envelope.event_id === eventId &&
+            entry.group.envelope.occurred_at === occurredAt,
+        );
+    if (!waiting) return;
+    promoted.add(promotedKey(eventId, occurredAt));
+    tryFirePromoted();
   }
 
   // Ungated: the reaction that fires it already waited for an idle pipeline.
@@ -467,13 +520,20 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     listen: deps.listen,
     now: deps.now,
     isPipelineBusy: deps.isUrgentPipelineBusy,
-    subscribePipelineBusy: deps.subscribeUrgentPipelineBusy,
+    subscribePipelineBusy: deps.subscribeUrgentPipelineBusy
+      ? (cb) =>
+          deps.subscribeUrgentPipelineBusy!((busy) => {
+            cb(busy);
+            if (!busy) tryFirePromoted();
+          })
+      : undefined,
     log,
     parse: (group) => group,
     buildLive: buildUrgentDelivery,
     busSource: "urgent_signal_source",
     bufferAdd: (group) => appendCapped(urgentBuffer, group),
     catchup: catchupFrom(urgentBuffer, "signals.urgent_catchup"),
+    onTick: () => tryFirePromoted(),
   });
 
   const reminderCore = createBufferedInboxSource<SignalGroup>({
@@ -512,6 +572,8 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     onTick: purge,
   });
 
+  deps.bindPromote?.(promote);
+
   async function start(): Promise<void> {
     if (lullUnsub === undefined && deps.lull !== undefined) {
       lullUnsub = deps.lull.subscribe(() => tryFireNow());
@@ -546,6 +608,6 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     },
     release,
     fireHeld,
-    promote: () => {},
+    promote,
   };
 }

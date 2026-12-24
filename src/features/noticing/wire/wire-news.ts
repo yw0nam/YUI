@@ -6,12 +6,20 @@ import type {
   DecisionDecideInput,
   DecisionFailure,
 } from "../../../io/decision/decision-client";
-import type { OsEventListen } from "../../../io/window/tauri-listen";
-import type { Logger } from "../../../logger";
+import { createFrontmostTracker } from "../../../io/window/frontmost-tracker";
+import { type OsEventListen, subscribeOsEvent } from "../../../io/window/tauri-listen";
+import { createLogger, type Logger } from "../../../logger";
 import type { DecisionHealth } from "../../../settings/noticing/decision-health-settings";
-import type { NoticingSettingsStore } from "../../../settings/noticing/noticing-settings";
-import type { NewsCountStore } from "../../../settings/noticing/news-count-settings";
+import {
+  createNewsCountStore,
+  type NewsCountStore,
+} from "../../../settings/noticing/news-count-settings";
+import {
+  isNoticingActive,
+  type NoticingSettingsStore,
+} from "../../../settings/noticing/noticing-settings";
 import type { ExcludedAppsSettings } from "../../../settings/playful/excluded-apps-settings";
+import { createNewsTiming } from "../dispatcher/news-timing";
 
 export interface NewsTimingPort {
   onGroup(group: SignalGroup): void;
@@ -38,11 +46,53 @@ export interface WireNewsDeps {
 }
 
 export function wireNews(deps: WireNewsDeps): NewsTimingPort {
+  const log = deps.logger ?? createLogger("wire-news");
+  const now = deps.now ?? Date.now;
+  let getWindow = deps.getWindow;
+  let stopWindow = (): void => {};
+  let disposed = false;
+  if (!getWindow) {
+    const tracker = createFrontmostTracker();
+    getWindow = () => {
+      const state = tracker.get();
+      if (!state || state.app === undefined) return null;
+      return { app: state.app, title: state.window_title ?? "" };
+    };
+    void subscribeOsEvent({
+      listen: deps.listen,
+      onTick: tracker.onTick,
+      log,
+      subscribeTag: "subscribe_failed",
+    }).then((off) => {
+      if (!off) return;
+      if (disposed) off();
+      else stopWindow = off;
+    });
+  }
+  const timing = createNewsTiming({
+    decide: deps.decide,
+    health: deps.health,
+    counts: deps.counts ?? createNewsCountStore({ now }),
+    isActive: () => isNoticingActive(deps.noticingSettings.get()),
+    isEnabled: () => deps.noticingSettings.get().enabled,
+    takesOver: deps.takesOver,
+    isExcluded: (app) => deps.excludedAppsSettings.includes(app),
+    getWindow,
+    getConversation: deps.getConversation,
+    now,
+    logger: deps.logger,
+  });
+  timing.settingsChanged();
+  const unsubscribeSettings = deps.noticingSettings.subscribe(() => timing.settingsChanged());
+  deps.register(() => {
+    disposed = true;
+    unsubscribeSettings();
+    stopWindow();
+    timing.stop();
+  });
   return {
-    onGroup() {
-      void deps.decide({ state: {}, questions: {} }, new AbortController().signal);
-    },
-    bindPromote() {},
-    activityDeleted() {},
+    onGroup: (group) => timing.onGroup(group),
+    bindPromote: (promote) => timing.bindPromote(promote),
+    activityDeleted: () => timing.activityDeleted(),
   };
 }
