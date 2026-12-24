@@ -176,10 +176,12 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     fade(1, reducedMotion);
     if (reducedMotion) {
       enterLoop("watch", 0);
+      emit("sat");
       return;
     }
     at = "up";
     advance(false);
+    emit("sat");
   }
 
   /** A swapped model starts over from the watching pose, at its own size. */
@@ -194,6 +196,8 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
   function play(dt: number): void {
     if (assets === "none") load();
     if (assets !== "ready") return;
+    // She sits down only from an ambient clip; a clip that holds her body plays out first.
+    if (!seated && motion.current()?.kind !== "ambient") return;
     if (!seated) sit();
     else if (swapped) reseat();
 

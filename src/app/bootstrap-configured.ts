@@ -660,7 +660,6 @@ const realFactories: ConfiguredBootstrapFactories = {
     stateReader.bindPlace(settingsVisit.place);
     wireFocusChair({
       activeHours: phase1.activeHours,
-      dispatcher,
       availability,
       renderer,
       stage,

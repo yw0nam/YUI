@@ -24,7 +24,6 @@ function setup(over: Partial<ReturnType<typeof freeWorld>> = {}) {
   };
   chair = createFocusChair({
     isFocusOn: () => world.focus,
-    posture: () => world.posture,
     isStanding: () => world.posture === "standing" && !world.pinned,
     isBodyFree: () => world.bodyFree,
     isConversationFree: () => world.conversationFree,

@@ -1,11 +1,11 @@
 /** The Focus chair rule: when a Focus seats her in the armchair, and when she dozes, wakes and stands. */
 
-import type { Posture } from "../../../contract";
 import type { ArmchairRest, Renderer } from "../../../renderer";
 
 export interface FocusChairDeps {
   isFocusOn(): boolean;
-  posture(): Posture["state"];
+  /** Standing on her feet, no pin or peek holding her (CharacterAvailability.isStanding). */
+  isStanding(): boolean;
   /** Her body is free, her speech aside (CharacterAvailability.isInTurnBodyFree). */
   isBodyFree(): boolean;
   /** No turn runs and no speech is owed (CharacterAvailability.isConversationFree). */
@@ -38,8 +38,10 @@ const DEEP_DOZE_MS = 5 * 60_000;
 
 export function createFocusChair(deps: FocusChairDeps): FocusChair {
   const now = deps.now ?? Date.now;
-  /** She was asked into the chair and has not left it. */
-  let seated = false;
+  /** The renderer was asked to seat her and has not reported her out. */
+  let asked = false;
+  /** The renderer reported her in the chair. */
+  let sat = false;
   /** The chair failed during this Focus. */
   let failed = false;
   let readySince: number | null = null;
@@ -57,7 +59,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
 
   const canSit = (): boolean =>
     !failed &&
-    deps.posture() === "standing" &&
+    deps.isStanding() &&
     deps.isBodyFree() &&
     deps.isAmbient() &&
     !deps.isEntranceRunning();
@@ -75,13 +77,13 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
       readySince = null;
       // A Focus started while she stands up finds her awake.
       quietSince = at;
-      if (seated) {
+      if (asked) {
         holdGaze(false);
         deps.renderer.setArmchair(null);
       }
       return;
     }
-    if (!seated) {
+    if (!asked) {
       if (!canSit()) {
         readySince = null;
         return;
@@ -89,9 +91,12 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
       readySince ??= at;
       if (at - readySince < SETTLE_MS) return;
       readySince = null;
-      seated = true;
+      asked = true;
       quietSince = at;
-      deps.pushSit();
+    } else if (!sat && !canSit()) {
+      readySince = null;
+      deps.renderer.setArmchair(null);
+      return;
     } else if (!deps.isConversationFree()) {
       quietSince = at;
     }
@@ -106,10 +111,17 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
   };
 
   const offArmchair = deps.renderer.onArmchair((event) => {
-    seated = false;
+    if (event === "sat") {
+      sat = true;
+      quietSince = now();
+      deps.pushSit();
+      return;
+    }
+    if (sat) deps.pushLeave();
+    sat = false;
+    asked = false;
     failed = event === "failed";
     holdGaze(false);
-    deps.pushLeave();
   });
   deps.stage.addEventListener("pointerdown", onPress, true);
   const timer = setInterval(tick, TICK_MS);
