@@ -4,12 +4,15 @@ import { describe, expect, it, vi } from "vitest";
 import type { MotionRegistry } from "../../../contract";
 import type { ClipLibrary } from "../clip/clip-library";
 import { createMotionPlayback, type MotionChangeEvent, type MotionClaim } from "./motion-playback";
+import type { HeldPosture } from "./perch-hold";
 
 const IDLE_PATH = "/motions/idle.vrma";
 const WAVE_PATH = "/motions/wave.vrma";
 const BOW_PATH = "/motions/bow.vrma";
 const NOD_PATH = "/motions/nod.vrma";
 const SIT_PATH = "/motions/sit.vrma";
+const SITTING: HeldPosture = { posture: "sitting", admitted: new Set() };
+const PEEKING: HeldPosture = { posture: "peeking", admitted: new Set() };
 
 const registry: MotionRegistry = {
   idle: {
@@ -64,7 +67,7 @@ const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 
 function makePlayback(
   loadImpl?: (path: string) => Promise<THREE.AnimationClip | null>,
   motions: MotionRegistry = registry,
-  heldPosture: () => "sitting" | "peeking" | null = () => null,
+  heldPosture: () => HeldPosture | null = () => null,
 ) {
   /** Paths whose load failed; the real library never refetches one. */
   const dead = new Set<string>();
@@ -628,7 +631,7 @@ describe("createMotionPlayback — endStateMotion", () => {
 
   async function loaded(
     loadImpl?: (path: string) => Promise<THREE.AnimationClip | null>,
-    heldPosture?: () => "sitting" | "peeking" | null,
+    heldPosture?: () => HeldPosture | null,
   ) {
     const made = makePlayback(loadImpl, stateRegistry, heldPosture);
     made.motion.onVrmLoaded(made.vrm);
@@ -702,7 +705,7 @@ describe("createMotionPlayback — endStateMotion", () => {
   });
 
   it("leaves the state playing under a held posture, while a free one returns to baseline", async () => {
-    const held = await loaded(undefined, () => "sitting");
+    const held = await loaded(undefined, () => SITTING);
     held.motion.playMotion({ id: "thinking" });
     await flush();
     held.motion.endStateMotion("thinking");
@@ -759,7 +762,7 @@ describe("createMotionPlayback — the claim playMotion returns", () => {
 
   async function loaded(
     loadImpl?: (path: string) => Promise<THREE.AnimationClip | null>,
-    heldPosture?: () => "sitting" | "peeking" | null,
+    heldPosture?: () => HeldPosture | null,
   ) {
     const made = makePlayback(loadImpl, claimRegistry, heldPosture);
     made.motion.onVrmLoaded(made.vrm);
@@ -787,7 +790,7 @@ describe("createMotionPlayback — the claim playMotion returns", () => {
     ],
     [
       "a request while a held posture suppresses it",
-      async () => (await loaded(undefined, () => "sitting")).motion.playMotion({ id: "wave" }),
+      async () => (await loaded(undefined, () => SITTING)).motion.playMotion({ id: "wave" }),
     ],
     [
       "a return to baseline",
@@ -966,7 +969,7 @@ describe("createMotionPlayback — the claim playMotion returns", () => {
   });
 
   it("keeps mirroring a held-posture state clip when setRegistry restores baseline", async () => {
-    const { motion, clips } = await loaded(undefined, () => "peeking");
+    const { motion, clips } = await loaded(undefined, () => PEEKING);
     motion.playMotion({ id: "thinking", mirror: true });
     await flush();
     clips.load.mockClear();

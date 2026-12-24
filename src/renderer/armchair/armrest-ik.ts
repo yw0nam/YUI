@@ -1,0 +1,85 @@
+/** Arm IK that holds her wrists on the armrests while a chair clip rests them there. */
+
+import type { VRM } from "@pixiv/three-vrm";
+import * as THREE from "three";
+import type { BoneOffsets } from "../motion/bone-offsets/bone-offsets";
+import { type ArmChain, buildHandArmChain, correctArmToPoint } from "../motion/ik/arm-ik";
+import { ARMREST_CONTACT_FPS, ARMREST_CONTACTS, type ContactWindow } from "./armrest-contacts";
+
+/** Frames a correction takes to come in or leave at the end of a contact. */
+const EASE_FRAMES = 6;
+const SIDES = ["left", "right"] as const;
+
+export interface ArmrestIk {
+  /** Takes the arms of a VRM in rest pose; `scale` is the chair's size on it. */
+  onVrmLoaded(vrm: VRM, scale: number): void;
+  onVrmDisposed(): void;
+  /** Corrects the arms for the frame `timeS` of a clip `durationS` long. */
+  apply(vrm: VRM, clipId: string, timeS: number, durationS: number): void;
+}
+
+/** How much of the contact holds at `frame`; a window on a clip's edge carries on from its neighbour. */
+function weightAt(window: ContactWindow, frame: number, lastFrame: number): number {
+  const from = window[0]![0];
+  const to = window[window.length - 1]![0];
+  if (frame < from || frame > to) return 0;
+  const enter = from <= 0 ? 1 : THREE.MathUtils.smoothstep(frame, from, from + EASE_FRAMES);
+  const leave = to >= lastFrame ? 1 : 1 - THREE.MathUtils.smoothstep(frame, to - EASE_FRAMES, to);
+  return enter * leave;
+}
+
+function pointAt(window: ContactWindow, frame: number, out: THREE.Vector3): THREE.Vector3 {
+  const next = window.findIndex((key) => key[0] >= frame);
+  const [f1, x1, y1, z1] = window[next]!;
+  const [f0, x0, y0, z0] = window[Math.max(0, next - 1)]!;
+  const t = f1 > f0 ? (frame - f0) / (f1 - f0) : 1;
+  const { lerp } = THREE.MathUtils;
+  return out.set(lerp(x0, x1, t), lerp(y0, y1, t), lerp(z0, z1, t));
+}
+
+export function createArmrestIk(addRotation: BoneOffsets["add"]): ArmrestIk {
+  const chains: Partial<Record<(typeof SIDES)[number], ArmChain | null>> = {};
+  let size = 1;
+  const target = new THREE.Vector3();
+  const wrist = new THREE.Vector3();
+  const handWorld = new THREE.Quaternion();
+  const handDelta = new THREE.Quaternion();
+
+  return {
+    onVrmLoaded(vrm, scale) {
+      size = scale;
+      for (const side of SIDES) chains[side] = buildHandArmChain(vrm, side);
+    },
+
+    onVrmDisposed() {
+      for (const side of SIDES) chains[side] = null;
+    },
+
+    apply(vrm, clipId, timeS, durationS) {
+      const contacts = ARMREST_CONTACTS[clipId];
+      if (!contacts) return;
+      const frame = timeS * ARMREST_CONTACT_FPS;
+      const lastFrame = Math.round(durationS * ARMREST_CONTACT_FPS);
+      vrm.scene.updateMatrixWorld(true);
+      for (const side of SIDES) {
+        const chain = chains[side];
+        if (!chain) continue;
+        for (const window of contacts[side] ?? []) {
+          const weight = weightAt(window, frame, lastFrame);
+          if (weight <= 0) continue;
+          const hand = chain.handBone;
+          hand.getWorldQuaternion(handWorld);
+          hand.getWorldPosition(wrist);
+          pointAt(window, frame, target).multiplyScalar(size);
+          const deltas = correctArmToPoint(chain, wrist, target, weight);
+          addRotation(chain.upper, deltas.upper);
+          addRotation(chain.lower, deltas.lower);
+          chain.upper.updateWorldMatrix(false, true);
+          // The hand keeps the world rotation the clip gave it.
+          hand.parent!.getWorldQuaternion(handDelta).multiply(hand.quaternion).invert();
+          addRotation(hand, handDelta.multiply(handWorld));
+        }
+      }
+    },
+  };
+}
