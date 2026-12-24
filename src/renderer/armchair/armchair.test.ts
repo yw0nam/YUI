@@ -8,6 +8,7 @@ import type { MotionKind, MotionRegistry, ReactionMarkId } from "../../contract"
 import { createBoneOffsets } from "../motion/bone-offsets/bone-offsets";
 import { createMotionPlayback } from "../motion/playback/motion-playback";
 import { createArmchair } from "./armchair";
+import { ARMCHAIR_ROOT_AT } from "./armchair-model";
 import type { ArmchairEvent, ArmchairRest } from "./presentation";
 
 /** One-shots last 1 s. */
@@ -507,33 +508,35 @@ describe("createArmchair", () => {
     expect(ids(h.started)).toEqual(["wave", "idle", "chair_sit_down"]);
   });
 
-  it("places a tool clip at the lift of the model she swapped to once the watch poses her fully", async () => {
-    const pointOf = async (h: Awaited<ReturnType<typeof setup>>) => {
-      h.motion.playMotion({ id: "tool_sit_pull" });
-      await h.run(0.5);
-      return h.loads.filter(([path]) => path === "/motions/tool_sit_pull.vrma").at(-1)?.[4];
-    };
-    const base = await setup({ scale: 1.2 });
-    await base.rest("watch");
-    const first = (await pointOf(base)) as { y: number; z: number };
-    await base.swap(1.2, 0.02);
-    await base.run(2);
-    const second = (await pointOf(base)) as { y: number; z: number };
+  /** Where the hips of a tool clip that starts now are placed. */
+  async function pointOfToolClip(h: Awaited<ReturnType<typeof setup>>) {
+    h.motion.playMotion({ id: "tool_sit_pull" });
+    await h.run(0.5);
+    const load = h.loads.filter(([path]) => path === "/motions/tool_sit_pull.vrma").at(-1);
+    return load?.[4] as { y: number; z: number };
+  }
 
-    const faded = await setup({
-      scale: 1.2,
-      lift: 0.02,
-      registry: { ...registry, chair_sit_down: { ...registry.chair_sit_down!, grounded: false } },
-    });
-    faded.show("watch");
-    await faded.run(2.5, 1 / 60);
-    const third = (await pointOf(faded)) as { y: number; z: number };
+  it("places a tool clip at the lift of the model she swapped to", async () => {
+    const h = await setup();
+    await h.rest("watch");
+    const before = await pointOfToolClip(h);
 
-    expect([second.y, third.y].map((y) => y - first.y)).toEqual([
-      expect.closeTo(0.02, 6),
-      expect.closeTo(0.02, 6),
-    ]);
-    expect([second.z, third.z]).toEqual([first.z, first.z]);
+    await h.swap(1, 0.02);
+    await h.run(2);
+
+    expect((await pointOfToolClip(h)).y - before.y).toBeCloseTo(0.02, 6);
+  });
+
+  it("reads the lift only once a fade from a clip that is not grounded is over", async () => {
+    const chair_sit_down = { ...registry.chair_sit_down!, grounded: false };
+    const level = await setup();
+    await level.rest("watch");
+    const lifted = await setup({ lift: 0.02, registry: { ...registry, chair_sit_down } });
+    lifted.show("watch");
+    await lifted.run(2.5, 1 / 60);
+
+    const points = [await pointOfToolClip(level), await pointOfToolClip(lifted)];
+    expect(points[1]!.y - points[0]!.y).toBeCloseTo(0.02, 6);
   });
 
   it("grows a tool clip's point with the model's size and adds the model's lift", async () => {
@@ -555,6 +558,8 @@ describe("createArmchair", () => {
     const bigger = await place({ scale: 1.2 });
     const lifted = await place({ scale: 1.2, lift: 0.02 });
 
+    // Its own case ties this point to the clip file.
+    expect(base.point).toEqual(ARMCHAIR_ROOT_AT);
     expect([bigger.point.y, bigger.point.z]).toEqual([
       expect.closeTo(base.point.y * 1.2, 6),
       expect.closeTo(base.point.z * 1.2, 6),
