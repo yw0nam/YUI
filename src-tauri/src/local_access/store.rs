@@ -3,7 +3,7 @@
 use super::exec::ExecArgs;
 use super::fs_ops::{self, LocalOpResponse};
 use super::path_guard::{
-    create_granted_folder, display_path, folder_for_request, map_io_error, resolve_parent_and_name,
+    display_path, folder_for_request, map_io_error, open_or_create_folder, resolve_parent_and_name,
     resolve_write_parent,
 };
 use crate::process::tree::Tree;
@@ -747,11 +747,12 @@ impl LocalAccessStore {
             };
         if let Some((folder_root, rel)) = matched {
             drop(state);
-            if need == Need::Write && !must_exist {
-                create_granted_folder(&folder_root)?;
-            }
-            let dir = Dir::open_ambient_dir(&folder_root, cap_std::ambient_authority())
-                .map_err(|e| Box::new(map_io_error(&folder_root, e)))?;
+            let dir = if need == Need::Write && !must_exist {
+                open_or_create_folder(&folder_root)?
+            } else {
+                Dir::open_ambient_dir(&folder_root, cap_std::ambient_authority())
+                    .map_err(|e| Box::new(map_io_error(&folder_root, e)))?
+            };
             return Ok((dir, rel, display_target));
         }
         drop(state);

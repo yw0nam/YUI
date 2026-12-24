@@ -695,7 +695,7 @@ Creates or overwrites a local UTF-8 text file. Every Tauri pet window declares i
 
 ### Result
 
-`wrote <n> bytes to <path>`. Folders of the path that do not exist are created with the file, after the access is granted. A path that runs through a file, or through a symlink whose target is missing, answers `error: parent is not a directory`.
+`wrote <n> bytes to <path>`. Folders of the path that do not exist are created before the file, once the access is granted, and stay when the file cannot be written. A path that runs through a file, or through a symlink whose target is missing, answers `error: parent is not a directory`.
 
 ### Limits and refusals
 
