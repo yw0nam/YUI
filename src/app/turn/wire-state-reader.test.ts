@@ -96,7 +96,10 @@ describe("wireStateReader", () => {
           address: { google: "", alibaba: "" },
           accepted: { google: false, alibaba: true },
         }),
-        decisionHealth: () => ({ kind: "used_up", resetsAt: new Date(Date.now() + 3_600_000).toISOString() }),
+        decisionHealth: () => ({
+          kind: "used_up",
+          resetsAt: new Date(Date.now() + 3_600_000).toISOString(),
+        }),
       }),
     );
 
