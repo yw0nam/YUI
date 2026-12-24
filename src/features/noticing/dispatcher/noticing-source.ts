@@ -404,16 +404,16 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
 
       if (cue !== undefined) {
         const probability = result.probabilities[CUE_ID] ?? 0;
+        const send = probability >= CUE_BAR && active() && agentReady() && !excludedFront();
         log.warn("decision", {
           moment,
-          reason: "none",
+          reason: send ? "welcome" : "none",
           probability,
           tokens: result.inputTokens,
           ms,
           asked,
         });
-        if (probability < CUE_BAR) return;
-        if (!active() || !agentReady() || excludedFront()) return;
+        if (!send) return;
         deps.bus.push({
           source: "timer_scheduler",
           event_name: `proactive.${cue.id}`,
