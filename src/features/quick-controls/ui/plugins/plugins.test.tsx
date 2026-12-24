@@ -348,10 +348,10 @@ describe("createPlugins", () => {
     });
     const confirm = group(page.el, "browser").querySelector<HTMLElement>(".yui-confirm")!;
     const wrapper = confirm.parentElement!;
-    expect([
-      wrapper.getAttribute("role"),
-      wrapper.classList.contains("yui-keyed-enter"),
-    ]).toEqual(["group", true]);
+    expect([wrapper.getAttribute("role"), wrapper.classList.contains("yui-keyed-enter")]).toEqual([
+      "group",
+      true,
+    ]);
   });
 
   it("shows a failed delete at the foot of the Installed section after the plugin left the list", async () => {
