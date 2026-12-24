@@ -13,7 +13,7 @@ While a Focus runs, an armchair appears under her and she sits in it. Her body s
 | Wake | `chair_wake_01` from the light doze, `chair_wake_02` from the deep doze | 5 s, 1.5 s |
 | Stand up | `chair_stand_up` with a stretch, then the chair fades out | 5.3 s; chair 0.2 s. From the deep doze she wakes first |
 
-A turn that runs, speech still owed, a line of hers in the bubble or a press on her wakes her, and the quiet time starts again. The cursor gaze is off while she dozes.
+A turn that runs, speech still owed, a line from the backend in her bubble or a press on her wakes her, and the quiet time starts again. The cursor gaze is off while she dozes.
 
 She sits once all of these have held for 1.5 s: she is standing, her body is free, an ambient clip plays and the launch Entrance is over. A one-shot plays to its end before the next beat; a doze or the watching loop is left at once.
 

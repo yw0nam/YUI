@@ -15,7 +15,7 @@ export interface FocusChairDeps {
   isEntranceRunning(): boolean;
   /** Her stage, where a press on her lands. */
   stage: Pick<EventTarget, "addEventListener" | "removeEventListener">;
-  /** A line of hers opens in the bubble, voice on or off. */
+  /** A line from the backend opens in her bubble, voice on or off. */
   onLineStart(listener: () => void): () => void;
   renderer: Pick<Renderer, "setArmchair" | "onArmchair">;
   pushSit(): void;
