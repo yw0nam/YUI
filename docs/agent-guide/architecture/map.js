@@ -952,7 +952,7 @@ globalThis.YUI_MAP =
     {"id":"things-pointer-free","from":"features/things-to-do","to":"ambient/availability","carries":"isConversationFree() and not hold.held(), read before the pointer line and when its wait ends","kind":"call","transport":"shared","wiring":"src/app/bootstrap-configured.ts"},
     {"id":"lull-idle-tick","from":"io/window/os-events","to":"dispatcher/core/lull","kind":"callback","transport":"shared","wiring":"src/app/turn/wire-lull.ts","carries":"OS idle ticks → lull.idleTick: 60 s idle while present starts a lull, and a return after 5 minutes away starts one; activity or leaving ends it"},
     {"id":"lull-focus-ended","from":"app/active-hours","to":"dispatcher/core/lull","kind":"callback","transport":"shared","wiring":"src/app/turn/wire-lull.ts","carries":"activeHours.subscribeFocusEnded → lull.focusEnded for every pet window; a Focus end starts a lull"},
-    {"id":"lull-inbox","from":"dispatcher/core/lull","to":"dispatcher/sources/inbox","kind":"callback","transport":"shared","wiring":"src/app/turn/wire-lull.ts","carries":"lull.subscribe and lull.isInLull → the batched buffer fires signals.batch at a lull, or at a hold end while still in that lull; a 30-minute bound sends at the next moment a turn may start"}
+    {"id":"lull-inbox","from":"dispatcher/core/lull","to":"dispatcher/sources/inbox","kind":"callback","transport":"shared","wiring":"src/app/turn/wire-sources.ts","carries":"lull.subscribe and lull.isInLull → the batched buffer fires signals.batch at a lull, or at a hold end while still in that lull; a 30-minute bound sends at the next moment a turn may start"}
   ],
   "flows": [
     {

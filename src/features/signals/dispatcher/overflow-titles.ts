@@ -27,43 +27,40 @@ export interface OverflowTitles {
   restore(entry: OverflowEntry): void;
   /** Adds a returned stamp's count of titles left off. */
   addLeftOff(more: number): void;
-  /** Drops matching titles without changing the left-off count. */
+  /** Drops matching groups, listed or left off. */
   remove(match: (entry: OverflowEntry) => boolean): void;
-  /** Drops a replaced group from the left-off identities so an update counts once. */
-  forget(group: SignalGroup): void;
   has(group: SignalGroup): boolean;
   find(group: SignalGroup): OverflowEntry | undefined;
   entries(): readonly OverflowEntry[];
   groups(): SignalGroup[];
   earliestWaitingAt(allow: (entry: OverflowEntry) => boolean): number | undefined;
-  /** Stamps the left-off count on the first sent title when every title is leaving. */
-  stampForSend(leaving: readonly OverflowEntry[]): SignalGroup[];
-  /** Removes the sent titles; the count clears once no title remains. */
+  /** Stamps the first sent title with the left-off count, or with 0 when the count stays behind. */
+  stampForSend(leaving: readonly OverflowEntry[], withLeftOff: boolean): SignalGroup[];
+  /** Removes the sent titles, and the count when a stamp carried it. */
   consume(groups: readonly SignalGroup[]): void;
 }
 
 export function createOverflowTitles(): OverflowTitles {
   const entries: OverflowEntry[] = [];
-  const leftOffKeys = new Set<string>();
+  const leftOff = new Map<string, OverflowEntry>();
   let unknownLeftOff = 0;
-  const leftOffCount = (): number => unknownLeftOff + leftOffKeys.size;
 
   function sortAndCap(): void {
     entries.sort((left, right) => left.sequence - right.sequence);
     while (entries.length > TITLE_CAP) {
       const shifted = entries.shift()!;
-      leftOffKeys.add(keyOf(shifted.group));
+      leftOff.set(keyOf(shifted.group), shifted);
     }
   }
 
   function removeEntries(match: (entry: OverflowEntry) => boolean): void {
     const kept = entries.filter((entry) => !match(entry));
     entries.splice(0, entries.length, ...kept);
+    for (const [key, entry] of leftOff) if (match(entry)) leftOff.delete(key);
   }
 
   return {
     add(entry) {
-      leftOffKeys.delete(keyOf(entry.group));
       entries.push({ ...entry, group: { ...entry.group, items: [], overflow: { more: 0 } } });
       sortAndCap();
     },
@@ -71,15 +68,12 @@ export function createOverflowTitles(): OverflowTitles {
       unknownLeftOff += more;
     },
     restore(entry) {
-      leftOffKeys.delete(keyOf(entry.group));
+      leftOff.delete(keyOf(entry.group));
       entry.group.overflow = { more: 0 };
       entries.push(entry);
       sortAndCap();
     },
     remove: removeEntries,
-    forget(group) {
-      leftOffKeys.delete(keyOf(group));
-    },
     has: (group) => entries.some((entry) => sameGroup(entry.group, group)),
     find: (group) => entries.find((entry) => sameGroup(entry.group, group)),
     entries: () => entries,
@@ -92,22 +86,21 @@ export function createOverflowTitles(): OverflowTitles {
       }
       return earliest;
     },
-    stampForSend(leaving) {
-      const more = leaving.length === entries.length ? leftOffCount() : 0;
+    stampForSend(leaving, withLeftOff) {
+      const more = withLeftOff ? unknownLeftOff + leftOff.size : 0;
       return leaving.map((entry, index) => {
         entry.group.overflow = { more: index === 0 ? more : 0 };
         return entry.group;
       });
     },
     consume(groups) {
-      const gone = groups.filter((group) => group.overflow !== undefined);
-      if (gone.length === 0) return;
-      for (const group of gone) leftOffKeys.delete(keyOf(group));
-      removeEntries((entry) => gone.some((group) => sameGroup(entry.group, group)));
-      if (entries.length === 0) {
-        leftOffKeys.clear();
+      const gone = new Set(groups);
+      if (groups.some((group) => (group.overflow?.more ?? 0) > 0)) {
+        leftOff.clear();
         unknownLeftOff = 0;
       }
+      const kept = entries.filter((entry) => !gone.has(entry.group));
+      entries.splice(0, entries.length, ...kept);
     },
   };
 }

@@ -33,6 +33,8 @@ const log = createLogger("signals-source");
 const BUFFER_CAP = 5;
 const LABEL_MAX = 120;
 const BOUND_MS = 30 * 60_000;
+/** Wait before a refused bound send goes again: long enough to be no loop, short beside the bound. */
+const RETRY_MS = 60_000;
 
 interface SignalsSourceDeps {
   bus: Pick<EventBus, "push">;
@@ -132,6 +134,8 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   let nextSequence = 0;
   let frontSequence = 0;
   let boundTimer: ReturnType<typeof setTimeout> | undefined;
+  // A send the dispatcher hands back sets when the bound may try again.
+  let retryAt = 0;
   let lullUnsub: (() => void) | undefined;
   const heldIds = new Set<string>();
   const now = deps.now ?? Date.now;
@@ -200,7 +204,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     clearBoundTimer();
     const earliest = earliestWaitingAt();
     if (earliest === undefined) return;
-    const delay = earliest + BOUND_MS - now();
+    const delay = Math.max(earliest + BOUND_MS, retryAt) - now();
     if (delay <= 0) return;
     boundTimer = setTimeout(() => {
       boundTimer = undefined;
@@ -213,7 +217,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     const groups = batchLeaving();
     markSent(titles);
     markSent(groups);
-    return [...overflow.stampForSend(titles), ...groups.map(({ group }) => group)];
+    return [...overflow.stampForSend(titles, true), ...groups.map(({ group }) => group)];
   }
 
   function buildLoneSend(): InboxFiring {
@@ -323,7 +327,6 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     if (prior !== undefined && prior.group !== group) {
       firstArrival.set(group, prior.waitingSince);
     }
-    overflow.forget(group);
     // A newer state replaces the same source's group waiting in another buffer or overflow list.
     for (const buffer of Object.values(buffers)) {
       if (buffer !== buffers[lane]) keepRaw(buffer, (entry) => !sameGroup(entry.group, group));
@@ -404,7 +407,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     if (!deps.isEnabled() || titles.length + batch.length === 0) return false;
     markSent(titles);
     markSent(batch);
-    const signals = [...overflow.stampForSend(titles), ...batch.map(({ group }) => group)];
+    const signals = [...overflow.stampForSend(titles, false), ...batch.map(({ group }) => group)];
     // os_event_watcher is unpaced, so the proactive gap does not hold it; a drop (its guardrail debounce too) returns the groups through restoreSignals.
     const pushed = deps.bus.push({
       source: "os_event_watcher",
@@ -423,6 +426,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   function restore(env: BusEnvelope): void {
     const groups = signalsOf(env)?.filter(passesGate);
     if (!groups?.length) return;
+    retryAt = now() + RETRY_MS;
     frontSequence -= groups.length;
     let sequence = frontSequence;
     for (const group of groups) {

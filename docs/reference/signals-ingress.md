@@ -166,7 +166,7 @@ A lull that comes while a hold is on sends at the end of that hold only if the u
 
 #### 30-minute bound
 
-With no lull, the groups go out 30 minutes after the first waiting group came, at the next moment a turn may start. A bound that passes during a hold waits for the hold's end.
+With no lull, the groups go out 30 minutes after the first waiting group came, at the next moment a turn may start. A bound that passes during a hold waits for the hold's end. A bound send that starts no turn (the hourly cap, a backend in the degraded state) goes again a minute later.
 
 While the user is away or a hold is on, the groups wait. The end of either is followed by a lull or the bound.
 

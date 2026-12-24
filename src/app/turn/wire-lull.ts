@@ -8,7 +8,7 @@ export function wireLull(deps: {
   presentMaxIdleMs: () => number;
   subscribeFocusEnded?: (cb: () => void) => () => void;
 }): Lull {
-  const log = createLogger("lull");
+  const log = createLogger("wire-lull");
   const core = createLull({ presentMaxIdleMs: deps.presentMaxIdleMs });
   let disposed = false;
   let unlisten: (() => void) | undefined;
