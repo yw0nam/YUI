@@ -689,29 +689,28 @@ describe("noticing source — rest, no repeat and missed Threads", () => {
       h.emit(app, title);
       await macrotask();
     };
+    h.waiting = [
+      { id: "t1", title: "Thread one", updatedAt: 100 },
+      { id: "t2", title: "Thread two", updatedAt: 200 },
+    ];
     await moveTo("B", "Mail");
     expect(h.decide).toHaveBeenCalledTimes(2);
-    expect(waitingOf(1)).toEqual(["Thread one"]);
+    expect(waitingOf(1)).toEqual(["Thread one", "Thread two"]);
 
     h.source.onTurnSpoken(h.pushed[1]!, true);
     await moveTo("C", "Cal");
     expect(h.decide).toHaveBeenCalledTimes(2);
 
-    h.waiting = [
-      { id: "t1", title: "Thread one", updatedAt: 100 },
-      { id: "t2", title: "Thread two", updatedAt: 200 },
-    ];
+    const third = { id: "t3", title: "Thread three", updatedAt: 300 };
+    h.waiting = [...h.waiting, third];
     await moveTo("D", "Doc");
     expect(h.decide).toHaveBeenCalledTimes(3);
-    expect(waitingOf(2)).toEqual(["Thread two"]);
+    expect(waitingOf(2)).toEqual(["Thread three"]);
 
-    h.waiting = [
-      { id: "t1", title: "Thread one", updatedAt: 200 },
-      { id: "t2", title: "Thread two", updatedAt: 200 },
-    ];
+    h.waiting = [{ id: "t1", title: "Thread one", updatedAt: 200 }, third];
     await moveTo("E", "Ext");
     expect(h.decide).toHaveBeenCalledTimes(4);
-    expect(waitingOf(3)).toEqual(["Thread one", "Thread two"]);
+    expect(waitingOf(3)).toEqual(["Thread one", "Thread three"]);
   });
 });
 
@@ -804,6 +803,7 @@ describe("noticing source — excluded window and the due idle cue", () => {
     h.emit("A", "Doc");
     h.source.quiet({ id: "check_in", label: "Check in", context: "", gap_ms: 1_000 });
     await vi.waitFor(() => expect(low).toHaveBeenCalledOnce());
+    await macrotask();
     expect(h.pushed).toEqual([]);
 
     const fail = vi.fn(async () => Promise.reject(new Error("down")));
@@ -812,6 +812,7 @@ describe("noticing source — excluded window and the due idle cue", () => {
     failed.emit("A", "Doc");
     failed.source.quiet({ id: "check_in", label: "Check in", context: "", gap_ms: 1_000 });
     await vi.waitFor(() => expect(fail).toHaveBeenCalledOnce());
+    await macrotask();
     expect(failed.pushed).toEqual([]);
   });
 });

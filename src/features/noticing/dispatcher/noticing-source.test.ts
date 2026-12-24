@@ -908,12 +908,49 @@ describe("noticing source — moments while busy, held or excluded", () => {
     await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
   });
 
+  it("keeps the held reason for the lull when a later answer comes for a window that has gone", async () => {
+    let release!: (answer: DecisionAnswer) => void;
+    let secondInput!: DecisionDecideInput;
+    const decide = vi
+      .fn()
+      .mockImplementationOnce(async (input: DecisionDecideInput) =>
+        answerFor(input, [[LATE, 0.9]], 5),
+      )
+      .mockImplementationOnce(
+        (input: DecisionDecideInput) =>
+          new Promise<DecisionAnswer>((resolve) => {
+            secondInput = input;
+            release = resolve;
+          }),
+      );
+    const h = await heldBreak(decide);
+    poke(h);
+    await macrotask();
+    expect(decide).toHaveBeenCalledTimes(2);
+
+    h.now += 5_000;
+    h.emit("B", "Mail");
+    await macrotask();
+    expect(h.pushed).toEqual([]);
+
+    release(answerFor(secondInput, [[STUCK, 0.9]], 5));
+    await macrotask();
+    h.now += 5_000;
+    h.emit("B", "Mail");
+    await macrotask();
+    expect(h.pushed).toEqual([]);
+    h.lull.enter();
+    await macrotask();
+    expect(h.pushed.map((e) => e.payload?.reason)).toEqual(["late"]);
+  });
+
   it("keeps the first 30 minutes when a moment picks the held reason again", async () => {
     const decide = vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5));
     const h = await heldBreak(decide);
     h.now += 29 * 60_000;
     poke(h);
     await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
+    await macrotask();
     expect(h.log.warn).not.toHaveBeenCalledWith("reason_ended", expect.anything());
 
     h.now += 60_000;
@@ -966,6 +1003,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
 
     poke(h);
     await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
+    await macrotask();
     expect(h.pushed).toEqual([]);
     expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
       reason: "late",
@@ -989,6 +1027,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
 
     poke(h);
     await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
+    await macrotask();
     expect(h.pushed).toEqual([]);
     expect(h.log.warn).not.toHaveBeenCalledWith("reason_ended", expect.anything());
 

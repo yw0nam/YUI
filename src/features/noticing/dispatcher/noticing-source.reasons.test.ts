@@ -368,5 +368,6 @@ describe("noticing source — speaking reason questions", () => {
       same_window_seen_on_five_or_more_days: expected,
     });
     expect(facts).toHaveBeenCalledWith("A", "Doc");
+    expect(h.similar).toHaveBeenCalledWith("Doc");
   });
 });

@@ -98,3 +98,18 @@ describe("resolveTriggerFamily — playful UI triggers", () => {
     });
   });
 });
+
+describe("familyRulesOf — noticed", () => {
+  it("is paced, held by do-not-disturb, waits for presence, ranks in the room and has no expiry", () => {
+    const family = resolveTriggerFamily({ source: "noticing", event_name: "proactive.noticed" });
+    expect(family).toBe("noticed");
+    expect(familyRulesOf(family)).toEqual({
+      decidedBy: "whether",
+      paced: true,
+      dnd: "hold",
+      waitsForPresence: true,
+      waitClass: "room",
+      expiry: "none",
+    });
+  });
+});
