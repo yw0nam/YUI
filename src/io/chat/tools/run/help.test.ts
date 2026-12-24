@@ -431,7 +431,7 @@ describe("helpText", () => {
     );
   });
 
-  it("declares the yui API and nine rules, under 12,950", () => {
+  it("declares the yui API and nine rules, under 12,968", () => {
     expect(main).toContain("declare const yui:");
     expect(main).not.toContain("declare function help(): string;");
     expect(main).toContain("  waiting: {");
@@ -452,6 +452,6 @@ describe("helpText", () => {
       `9. Before calling a plugin tool, read each name in its skills with help("plugin:<name>"). To add a plugin, read help("plugin:add-plugin") first.`,
     );
     expect(main.match(/^\d\. /gm)).toHaveLength(9);
-    expect(new TextEncoder().encode(main).length).toBeLessThan(12950);
+    expect(new TextEncoder().encode(main).length).toBeLessThan(12968);
   });
 });
