@@ -98,6 +98,22 @@ it("drops the chip when her line about its state begins, before the turn is reco
   expect([arrived, speaking, w.chips()]).toEqual([["github"], [], []]);
 });
 
+it("drops the chip when her line about its state is marked time sensitive over WebSocket", async () => {
+  const w = await open(() => new Promise<Outcome>(() => {}));
+
+  w.signal();
+  await w.settle();
+  w.push("onRender", {
+    type: "render",
+    turn_id: w.turnIds[0],
+    source: "agent",
+    segments: [{ speech: "[TIME_SENSITIVE] CI failed." }],
+  });
+  await w.settle();
+
+  expect([w.synthesised.length > 0, w.chips()]).toEqual([true, []]);
+});
+
 it("keeps the chip while its turn is silent, a reminder's line of another turn included", async () => {
   const w = await open(() => new Promise<Outcome>(() => {}));
 
