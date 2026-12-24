@@ -1,7 +1,7 @@
 /** VrmParticipant composing the 3D tool-panel ring, sequence, slot motion, arm IK driver, and panel gaze. */
 
 import type { VRM } from "@pixiv/three-vrm";
-import * as THREE from "three";
+import type * as THREE from "three";
 import { TOOL_KINDS, type ToolKind } from "../../contract";
 import type { RenderEmotionSignal } from "../expression/emotion-resolver";
 import type { FaceLease } from "../expression/face-leases";
@@ -10,32 +10,28 @@ import type { MotionPlayback } from "../motion/playback/motion-playback";
 import type { ToolPanelMarksPort } from "../reaction-marks/reaction-marks";
 import type { VrmParticipant } from "../vrm-participant";
 import { createArmDriver } from "./arm-driver";
-import { type ArmChain, buildHandArmChain } from "./arm-ik";
 import { createPanelFadeState, VISIBLE_ALPHA_THRESHOLD } from "./fade-state";
 import type { ToolPanelPalette } from "./palette";
+import { createPanelAnchor } from "./panel-anchor";
 import type { ToolPanelArtKit } from "./panel-art";
 import { selectPanelGazeTarget } from "./panel-gaze";
 import {
   CLIP_FPS,
   type Hand,
   PUZZLED_FRAMES,
+  playedClipId,
+  standingClipId,
   TAP_FRAMES,
   type ToolClipId,
   type ToolPanelOutcome,
   type ToolPanelsPresentation,
 } from "./presentation";
 import { createToolReaction } from "./reaction";
-import {
-  computeArmRelativePlacement,
-  type PanelPlacement,
-  REDUCED_MOTION_ORBIT_ANGLE,
-} from "./ring-layout";
+import { REDUCED_MOTION_ORBIT_ANGLE } from "./ring-layout";
 import { createRingVisuals } from "./ring-visuals";
 import { createToolPanelSequence, type SequenceCommand, XFADE_RELEASE_MS } from "./sequence";
 import { createSlotMotion } from "./slot-motion";
 import { createDocumentThemeSource, type ThemeSource } from "./theme";
-
-const DEFAULT_REST_HIPS_Y = 1.0;
 
 export interface ToolPanelsParticipant extends VrmParticipant {
   onVrmLoaded(vrm: VRM): void;
@@ -63,19 +59,22 @@ export interface ToolPanelsDeps {
   createArtKit?: (initialWidth: number, initialPalette: ToolPanelPalette) => ToolPanelArtKit;
   /** Source-bound marks port owned by the renderer participant. */
   marks: ToolPanelMarksPort;
+  /** Whether she sits on a window: she plays the seated twins and the panels hang on her live hips. */
+  isSeated(): boolean;
   random?: () => number;
   theme?: ThemeSource;
 }
 
 /** Composes tool-panel visuals, clip sequence, slot motion, arm correction, and panel gaze. */
 export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsParticipant {
-  const { scene, camera, motion, addRotation, setGazeWorldTarget } = deps;
+  const { scene, camera, motion, addRotation, setGazeWorldTarget, isSeated } = deps;
   const theme = deps.theme ?? createDocumentThemeSource();
   const visuals = createRingVisuals({ scene, theme, createArtKit: deps.createArtKit });
   const sequence = createToolPanelSequence();
   const fadeState = createPanelFadeState();
   const slotMotion = createSlotMotion();
   const armDriver = createArmDriver();
+  const anchor = createPanelAnchor(isSeated);
   const marksPort: ToolPanelMarksPort = deps.marks;
   const reaction = createToolReaction({
     marks: {
@@ -89,32 +88,25 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   let presentation: ToolPanelsPresentation | null = null;
   let currentVrm: VRM | null = null;
   let hand: Hand = "right";
-  const chains: Record<Hand, ArmChain | null> = { right: null, left: null };
-  let placement: PanelPlacement | null = null;
-  let restHipsY = DEFAULT_REST_HIPS_Y;
-  const vrmOrigin = new THREE.Vector3();
 
-  function buildPlacement(): PanelPlacement | null {
-    const chain = chains[hand];
-    return chain ? computeArmRelativePlacement(chain, restHipsY) : null;
-  }
-
-  /** Switches to `next`'s chain and placement, tearing down the other hand's ring. */
+  /** Switches to `next`'s arm and spots, tearing down the other hand's ring. */
   function adoptHand(next: Hand): void {
     hand = next;
-    placement = buildPlacement();
+    const placement = anchor.placement(hand);
     fadeState.reset();
     slotMotion.reset(hand);
     armDriver.reset();
     if (placement) visuals.build(placement);
   }
 
-  function readOrigin(): THREE.Vector3 {
-    return currentVrm ? vrmOrigin.copy(currentVrm.scene.position) : vrmOrigin.set(0, 0, 0);
+  /** Whether `clip` or its seated twin is the motion that plays. */
+  function plays(clip: ToolClipId): boolean {
+    const current = motion.current()?.id;
+    return current !== undefined && standingClipId(current) === clip;
   }
 
   function currentClipFrame(clip: ToolClipId): number | null {
-    if (motion.current()?.id !== clip) return null;
+    if (!plays(clip)) return null;
     const time = motion.currentTime();
     if (time === null) return null;
     const frame = time * CLIP_FPS;
@@ -131,15 +123,17 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
   function executeCommands(commands: SequenceCommand[]): void {
     for (const cmd of commands) {
+      const placement = anchor.placement(hand);
       if (cmd.type === "returnPanel") {
         releaseArmOnCut(XFADE_RELEASE_MS);
-        slotMotion.returnKind(cmd.kind, placement, visuals.artKit(), readOrigin());
+        slotMotion.returnKind(cmd.kind, placement, visuals.artKit(), anchor.origin());
         continue;
       }
 
       if (cmd.type === "finish") {
         releaseArmOnCut(cmd.fadeMs ?? 0);
-        motion.finishMotion(cmd.id, cmd.fadeMs);
+        const current = motion.current()?.id;
+        if (current !== undefined && plays(cmd.id)) motion.finishMotion(current, cmd.fadeMs);
         continue;
       }
 
@@ -150,7 +144,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
             targetKind,
             placement,
             visuals.artKit(),
-            readOrigin(),
+            anchor.origin(),
             camera.position,
           );
         }
@@ -159,7 +153,11 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       }
       if (cmd.id !== "tool_tap") armDriver.resetTapTracker();
 
-      const claim = motion.playMotion({ id: cmd.id, fade_ms: cmd.fadeMs, mirror: hand === "left" });
+      const claim = motion.playMotion({
+        id: playedClipId(cmd.id, isSeated()),
+        fade_ms: cmd.fadeMs,
+        mirror: hand === "left",
+      });
       if (!claim) {
         const followUp = sequence.onClipIgnored();
         if (followUp.length > 0) executeCommands(followUp);
@@ -195,9 +193,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
     setGazeWorldTarget(null);
     visuals.clear();
     currentVrm = null;
-    chains.right = null;
-    chains.left = null;
-    placement = null;
+    anchor.clear();
     fadeState.reset();
     slotMotion.reset(hand);
     armDriver.reset();
@@ -206,10 +202,16 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
   const stopMotionWatch = motion.onMotionChange((event) => {
     if (!currentVrm) return;
-    if (event.type === "ended" && event.id === "tool_pull" && event.reason === "finished") {
+    const sequenceEvent =
+      event.type === "ended" ? { ...event, id: standingClipId(event.id) } : event;
+    if (
+      sequenceEvent.type === "ended" &&
+      sequenceEvent.id === "tool_pull" &&
+      sequenceEvent.reason === "finished"
+    ) {
       slotMotion.lockActiveFront();
     }
-    const cmds = sequence.onMotionEvent(event);
+    const cmds = sequence.onMotionEvent(sequenceEvent);
     if (cmds.length > 0) executeCommands(cmds);
   });
 
@@ -235,12 +237,8 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       currentVrm = vrm;
       vrm.scene.updateMatrixWorld(true);
       hand = presentation?.hand ?? "right";
-      chains.right = buildHandArmChain(vrm, "right");
-      chains.left = buildHandArmChain(vrm, "left");
-      restHipsY =
-        vrm.humanoid?.getNormalizedBoneNode("hips")?.getWorldPosition(new THREE.Vector3()).y ??
-        DEFAULT_REST_HIPS_Y;
-      placement = buildPlacement();
+      anchor.load(vrm);
+      const placement = anchor.placement(hand);
       fadeState.reset();
       slotMotion.reset(hand);
       armDriver.reset();
@@ -259,6 +257,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
     step(ctx) {
       const artKit = visuals.artKit();
+      const placement = anchor.placement(hand);
       if (!currentVrm || !placement || !artKit) {
         setGazeWorldTarget(null);
         return;
@@ -275,7 +274,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       const seqState = sequence.state();
       const activeClip = seqState.clip;
       const clipFrame = activeClip ? (currentClipFrame(activeClip) ?? 0) : 0;
-      const origin = readOrigin();
+      const origin = anchor.origin();
 
       slotMotion.step({
         dt,
@@ -304,7 +303,9 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         panel.group.visible = opacity > VISIBLE_ALPHA_THRESHOLD;
       }
 
-      visuals.updateRing(origin, placement.restHipsY, fadeStep.ringAlpha, fadeStep.ringVisible);
+      // The ring stays where it was while it fades out, as the panels do.
+      if (!fadeState.isExiting()) visuals.placeRing(origin, placement.ringY);
+      visuals.fadeRing(fadeStep.ringAlpha, fadeStep.ringVisible);
       artKit.tick(dt);
 
       // The loop leaves at a beat end the frame feed crosses, never mid-beat.
@@ -334,10 +335,10 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       armDriver.step({
         vrm: ctx.vrm,
         dt,
-        chain: chains[hand],
+        chain: anchor.chain(hand),
         reducedMotion,
         activeClip: postClip,
-        clipMatchesCurrent: postClip !== null && motion.current()?.id === postClip,
+        clipMatchesCurrent: postClip !== null && plays(postClip),
         clipFrame: postFrame ?? 0,
         heldPanel,
         artKit,

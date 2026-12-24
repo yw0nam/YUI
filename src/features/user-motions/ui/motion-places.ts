@@ -1,4 +1,4 @@
-/** Situation grouping, 53-entry catalog labels, usage lookup and changed-count helpers for the places row. */
+/** Situation grouping, catalog labels, usage lookup and changed-count helpers for the places row. */
 
 import type { MotionRegistry } from "../../../contract/types";
 import {
@@ -35,7 +35,7 @@ export const IDLE_CLOSENESS_GROUPS: readonly { groupKey: string; labelKey: strin
   { groupKey: "idle.distant", labelKey: "motions.closeness.distant" },
 ];
 
-/** Ordered 53-entry map matching configs/motions.json; unlisted built-in ids fall into `other`. */
+/** Ordered map matching configs/motions.json; unlisted built-in ids fall into `other`. */
 const CATALOG_ORDER: readonly { id: string; group: SituationGroupId }[] = [
   // Touch (7)
   { id: "head_pat_closer", group: "touch" },
@@ -81,12 +81,17 @@ const CATALOG_ORDER: readonly { id: string; group: SituationGroupId }[] = [
   { id: "climb_down_landing", group: "moving" },
   { id: "entrance_peek", group: "moving" },
   { id: "entrance_pop", group: "moving" },
-  // Working (5)
+  // Working (10)
   { id: "tool_pull", group: "working" },
   { id: "tool_tap", group: "working" },
   { id: "tool_push", group: "working" },
   { id: "tool_puzzled", group: "working" },
   { id: "tool_solved", group: "working" },
+  { id: "tool_sit_pull", group: "working" },
+  { id: "tool_sit_tap", group: "working" },
+  { id: "tool_sit_push", group: "working" },
+  { id: "tool_sit_puzzled", group: "working" },
+  { id: "tool_sit_solved", group: "working" },
   // Other (22)
   { id: "banzai", group: "other" },
   { id: "peace", group: "other" },

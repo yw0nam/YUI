@@ -1,5 +1,6 @@
 /** Draws what the panel state decides, and feeds it her posture, the switch, her hand and reduced motion. */
 import { prefersReducedMotion } from "../../../ambient/liveliness/tier1";
+import type { Posture } from "../../../contract";
 import type { Dispatcher } from "../../../dispatcher/dispatcher";
 import type { Renderer } from "../../../renderer";
 import type { DominantHandSettingsStore } from "../../../settings/avatar/dominant-hand-settings";
@@ -24,6 +25,13 @@ export function createToolPanels(deps: {
   });
 }
 
+/** Panels show while she stands or sits on a window, not in the armchair or any other posture. */
+function panelsAllowed(posture: Posture): boolean {
+  return (
+    posture.state === "standing" || (posture.state === "sitting" && posture.seat !== "armchair")
+  );
+}
+
 /** Follows her posture, the Show tool panels switch, her dominant hand and the OS reduced-motion preference. */
 export function wireToolPanels(deps: {
   panels: PanelState;
@@ -34,12 +42,12 @@ export function wireToolPanels(deps: {
 }): void {
   const { panels, dispatcher, enabled, hand, register } = deps;
 
-  panels.setStanding(dispatcher.getBodyState().posture.state === "standing");
+  panels.setPostureAllows(panelsAllowed(dispatcher.getBodyState().posture));
   panels.setEnabled(enabled.get().enabled);
   panels.setHand(hand.get().hand);
   register(
     dispatcher.onPosture((posture) => {
-      panels.setStanding(posture.state === "standing");
+      panels.setPostureAllows(panelsAllowed(posture));
     }),
   );
   register(

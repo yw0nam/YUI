@@ -218,8 +218,8 @@ describe("panel state", () => {
     const { state, presented } = setup();
 
     state.activity(at("running", "web"));
-    state.setStanding(false);
-    state.setStanding(true);
+    state.setPostureAllows(false);
+    state.setPostureAllows(true);
 
     expect(presented).toEqual([
       {
@@ -417,10 +417,10 @@ describe("panel state", () => {
     state.speechOwed(true);
     state.activity(at("running", "web", "tool:web_fetch"));
     state.activity(at("failed", "web", "tool:web_fetch"));
-    state.setStanding(false);
+    state.setPostureAllows(false);
     state.activity(at("running", "web", "tool:web_fetch_2"));
     state.activity(at("failed", "web", "tool:web_fetch_2"));
-    state.setStanding(true);
+    state.setPostureAllows(true);
 
     expect(presented.map((p) => p?.puzzle ?? null)).toEqual([
       "none",
@@ -448,9 +448,9 @@ describe("panel state", () => {
     ]);
 
     state.activity(at("running", "web", "id:c3"));
-    state.setStanding(false);
+    state.setPostureAllows(false);
     state.activity(at("done", "web", "id:c3"));
-    state.setStanding(true);
+    state.setPostureAllows(true);
 
     expect(outcomes).toHaveLength(2);
   });
@@ -470,10 +470,10 @@ describe("panel state", () => {
       ["web", "done"],
     ]);
 
-    state.setStanding(false);
+    state.setPostureAllows(false);
     state.activity(at("failed", "terminal", "tool:terminal"));
     expect(outcomes).toHaveLength(2);
-    state.setStanding(true);
+    state.setPostureAllows(true);
     expect(outcomes).toHaveLength(2);
   });
 });

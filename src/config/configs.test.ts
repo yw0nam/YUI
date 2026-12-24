@@ -277,9 +277,11 @@ describe("configs/motions.json", () => {
     expect(vocabulary).toContain("embarrassed");
   });
 
-  it("keeps the tool clips off the agent vocabulary", () => {
+  it("keeps the tool clips and their seated twins off the agent vocabulary", () => {
     const vocabulary = agentTriggerableMotionIds(m);
-    for (const id of ["tool_pull", "tool_tap", "tool_push", "tool_puzzled", "tool_solved"]) {
+    const standing = ["tool_pull", "tool_tap", "tool_push", "tool_puzzled", "tool_solved"];
+    const seated = standing.map((id) => id.replace("tool_", "tool_sit_"));
+    for (const id of [...standing, ...seated]) {
       expect(vocabulary, id).not.toContain(id);
       expect(m[id]?.broker_publish, id).toBe(false);
     }

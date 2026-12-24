@@ -528,6 +528,50 @@
     "interrupt_policy": "ignore",
     "broker_publish": false
   },
+  "tool_sit_pull": {
+    "vrma_path": "/motions/tool_sit_pull.vrma",
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "tool_sit_tap": {
+    "vrma_path": "/motions/tool_sit_tap.vrma",
+    "fade_ms": 80,
+    "kind": "reactive",
+    "loop": true,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "tool_sit_push": {
+    "vrma_path": "/motions/tool_sit_push.vrma",
+    "fade_ms": 80,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "tool_sit_puzzled": {
+    "vrma_path": "/motions/tool_sit_puzzled.vrma",
+    "fade_ms": 200,
+    "kind": "reactive",
+    "loop": true,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "tool_sit_solved": {
+    "vrma_path": "/motions/tool_sit_solved.vrma",
+    "fade_ms": 80,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 60,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
   "entrance_peek": {
     "vrma_path": "/motions/entrance_peek.vrma",
     "grounded": false,

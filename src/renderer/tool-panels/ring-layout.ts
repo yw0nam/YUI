@@ -7,6 +7,10 @@ import type { Hand } from "./presentation";
 
 /** Reference arm length (metres) measured on the calibration rig; scales ring and panel dimensions. */
 const REF_ARM_LEN_M = 0.633179;
+/** How far the seated ring circles above her hips; 0.13 m on AvatarSample_A, whose arm is 0.5923 m. */
+const SEAT_RING_LIFT_M = 0.1389707;
+/** How far her shoulder leans back in the seated clips; 0.037 m on AvatarSample_A, whose arm is 0.5923 m. */
+const SEAT_SHOULDER_LEAN_M = 0.0395532;
 const BASE_ORBIT_RADIUS_M = 0.36;
 const BASE_ORBIT_PANEL_W_M = 0.25;
 const BASE_ACTIVE_PANEL_W_M = 0.38;
@@ -41,7 +45,7 @@ export interface PanelPlacement {
   readonly orbitRadius: number;
   readonly orbitPanelW: number;
   readonly activePanelW: number;
-  readonly restHipsY: number;
+  readonly ringY: number;
   readonly frontSpot: THREE.Vector3;
   readonly sideCatch: THREE.Vector3;
   readonly frontPanelQuat: THREE.Quaternion;
@@ -68,7 +72,11 @@ function facing(offset: THREE.Vector3, hand: Hand): THREE.Vector3 {
 }
 
 /** Computes arm-relative ring dimensions and front/side anchor poses from the chain's hand. */
-export function computeArmRelativePlacement(chain: ArmChain, restHipsY: number): PanelPlacement {
+export function computeArmRelativePlacement(
+  chain: ArmChain,
+  restHipsY: number,
+  seated = false,
+): PanelPlacement {
   const scale = chain.armLen / REF_ARM_LEN_M;
   const frontSpot = chain.restShoulderWorld
     .clone()
@@ -76,11 +84,16 @@ export function computeArmRelativePlacement(chain: ArmChain, restHipsY: number):
   const sideCatch = chain.restShoulderWorld
     .clone()
     .addScaledVector(facing(REF_SIDE_OFFSET_NORM, chain.hand), chain.armLen);
+  if (seated) {
+    const lean = SEAT_SHOULDER_LEAN_M * scale;
+    frontSpot.z -= lean;
+    sideCatch.z -= lean;
+  }
   return {
     orbitRadius: BASE_ORBIT_RADIUS_M * scale,
     orbitPanelW: BASE_ORBIT_PANEL_W_M * scale,
     activePanelW: BASE_ACTIVE_PANEL_W_M * scale,
-    restHipsY,
+    ringY: restHipsY + (seated ? SEAT_RING_LIFT_M * scale : 0),
     frontSpot,
     sideCatch,
     frontPanelQuat: quatFromNormal(facing(REF_FRONT_NORMAL, chain.hand)),
