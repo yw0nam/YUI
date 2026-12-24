@@ -174,9 +174,8 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     if (seated) {
       const clip = motion.current()?.id;
       const timeS = motion.currentTime();
-      const durationS = clip ? clips.duration(clip) : null;
       // A clip has no time until it starts, and the one before still poses her then.
-      if (clip && timeS !== null && durationS !== null) posed = { clip, timeS, durationS };
+      if (clip && timeS !== null) posed = { clip, timeS, durationS: clips.duration(clip) ?? 0 };
     }
     if (posed) ik.apply(vrm, posed.clip, posed.timeS, posed.durationS, opacity);
   }

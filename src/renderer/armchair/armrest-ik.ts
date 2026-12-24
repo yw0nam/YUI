@@ -66,6 +66,20 @@ export function createArmrestIk(addRotation: BoneOffsets["add"]): ArmrestIk {
   const handWorld = new THREE.Quaternion();
   const handDelta = new THREE.Quaternion();
 
+  /** Corrects `chain`'s arm to `target` (authoring metres) at `weight`. */
+  function place(chain: ArmChain, weight: number): void {
+    const hand = chain.handBone;
+    hand.getWorldQuaternion(handWorld);
+    hand.getWorldPosition(wrist);
+    const deltas = correctArmToPoint(chain, wrist, target.multiplyScalar(size), weight);
+    addRotation(chain.upper, deltas.upper);
+    addRotation(chain.lower, deltas.lower);
+    chain.upper.updateWorldMatrix(false, true);
+    // The hand keeps the world rotation the clip gave it.
+    hand.parent!.getWorldQuaternion(handDelta).multiply(hand.quaternion).invert();
+    addRotation(hand, handDelta.multiply(handWorld));
+  }
+
   return {
     onVrmLoaded(vrm, scale) {
       size = scale;
@@ -79,10 +93,32 @@ export function createArmrestIk(addRotation: BoneOffsets["add"]): ArmrestIk {
 
     apply(vrm, clipId, timeS, durationS, strength = 1) {
       const contacts = ARMREST_CONTACTS[clipId];
-      if (!contacts) return;
       const frame = timeS * ARMREST_CONTACT_FPS;
       const lastFrame = Math.round(durationS * ARMREST_CONTACT_FPS);
       vrm.scene.updateMatrixWorld(true);
+      if (!contacts) {
+        // A clip without contacts lets a resting wrist go over its opening frames.
+        for (const side of SIDES) {
+          const last = rested[side];
+          if (!last) continue;
+          delete rested[side];
+          const weight = strength * (1 - THREE.MathUtils.smoothstep(frame, 0, EASE_FRAMES));
+          if (weight <= 0) continue;
+          const chain = chains[side];
+          if (!chain) continue;
+          target.copy(last.point);
+          rested[side] = {
+            clip: clipId,
+            frame,
+            entering: false,
+            point: last.point,
+            from: null,
+            since: 0,
+          };
+          place(chain, weight);
+        }
+        return;
+      }
       for (const side of SIDES) {
         const chain = chains[side];
         if (!chain) continue;
@@ -94,9 +130,6 @@ export function createArmrestIk(addRotation: BoneOffsets["add"]): ArmrestIk {
         for (const window of contacts[side] ?? []) {
           const weight = strength * weightAt(window, frame, lastFrame, !entering);
           if (weight <= 0) continue;
-          const hand = chain.handBone;
-          hand.getWorldQuaternion(handWorld);
-          hand.getWorldPosition(wrist);
           pointAt(window, frame, target);
           let from = changed ? last.point : (last?.from ?? null);
           const since = changed ? frame : (last?.since ?? frame);
@@ -107,14 +140,7 @@ export function createArmrestIk(addRotation: BoneOffsets["add"]): ArmrestIk {
             target.lerpVectors(from, target, moved);
           }
           rested[side] = { clip: clipId, frame, entering, point: target.clone(), from, since };
-          target.multiplyScalar(size);
-          const deltas = correctArmToPoint(chain, wrist, target, weight);
-          addRotation(chain.upper, deltas.upper);
-          addRotation(chain.lower, deltas.lower);
-          chain.upper.updateWorldMatrix(false, true);
-          // The hand keeps the world rotation the clip gave it.
-          hand.parent!.getWorldQuaternion(handDelta).multiply(hand.quaternion).invert();
-          addRotation(hand, handDelta.multiply(handWorld));
+          place(chain, weight);
         }
       }
     },
