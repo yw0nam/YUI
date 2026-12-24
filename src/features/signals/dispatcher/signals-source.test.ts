@@ -1244,6 +1244,118 @@ describe("signals_source — delivery envelopes", () => {
   });
 });
 
+describe("signals_source — a plugin updates a held group", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const URGENT = { ...ENVELOPE, delivery: "urgent" as const };
+  const arrived = (envelope: unknown, items = [{ id: 1 }], plugin = "p"): SignalsBatch => ({
+    signals: items,
+    envelope,
+    ts: 1,
+    plugin,
+  });
+  const updated = (envelope: unknown, items: unknown[], plugin = "p"): SignalsBatch => ({
+    signals: items as SignalsBatch["signals"],
+    envelope,
+    ts: 1,
+    plugin,
+    update: true,
+  });
+
+  function start() {
+    const { bus, pushed } = fakeBus();
+    const { listen, emit: emitIdle } = fakeListen();
+    const { onInbox, emit: emitInbox } = fakeInbox();
+    const lull = fakeLull();
+    const onArrival = vi.fn();
+    const onUpdate = vi.fn();
+    const src = createSignalsSource({
+      bus,
+      present_max_idle_ms: PRESENT_MAX,
+      isEnabled: () => true,
+      onInbox,
+      listen,
+      onArrival,
+      onUpdate,
+      lull: lull.lull,
+    });
+    return { src, pushed, emitIdle, emitInbox, lull, onArrival, onUpdate };
+  }
+
+  it("while away, an urgent group whose update has no items does not fire on return", async () => {
+    const s = start();
+    await s.src.start();
+    s.emitIdle(idleTick(HIGH_IDLE));
+    s.emitInbox(arrived({ ...URGENT, event_id: "u-1" }));
+    s.emitInbox(updated({ ...URGENT, event_id: "u-1" }, []));
+    s.emitIdle(idleTick(LOW_IDLE));
+
+    expect(s.pushed).toEqual([]);
+    expect(s.onUpdate).toHaveBeenCalledOnce();
+    s.src.stop();
+  });
+
+  it("while away, an urgent group whose update keeps an item fires with that item only", async () => {
+    const s = start();
+    await s.src.start();
+    s.emitIdle(idleTick(HIGH_IDLE));
+    s.emitInbox(arrived({ ...URGENT, event_id: "u-2" }, [{ id: 1 }]));
+    s.emitInbox(updated({ ...URGENT, event_id: "u-2" }, [{ id: 2 }]));
+    s.emitIdle(idleTick(LOW_IDLE));
+
+    expect(fired(s.pushed)).toEqual([
+      [
+        "signals.urgent_catchup",
+        [{ envelope: { ...URGENT, event_id: "u-2" }, items: [{ id: 2 }], plugin: "p" }],
+      ],
+    ]);
+    expect(s.onArrival.mock.calls).toEqual([
+      [{ envelope: { ...URGENT, event_id: "u-2" }, items: [{ id: 1 }], plugin: "p" }],
+    ]);
+    s.src.stop();
+  });
+
+  it("an update for a group that is not held pushes nothing", async () => {
+    const s = start();
+    await s.src.start();
+    s.emitIdle(idleTick(LOW_IDLE));
+    s.emitInbox(updated({ ...URGENT, event_id: "ghost" }, [{ id: 9 }]));
+    s.emitIdle(idleTick(LOW_IDLE));
+
+    expect(s.pushed).toEqual([]);
+    expect(s.src.peek()).toEqual([]);
+    expect(s.onArrival).not.toHaveBeenCalled();
+    expect(s.onUpdate.mock.calls).toEqual([
+      [{ envelope: { ...URGENT, event_id: "ghost" }, items: [{ id: 9 }], plugin: "p" }],
+    ]);
+    s.src.stop();
+  });
+
+  it.each([
+    [
+      "items",
+      [{ id: 2 }],
+      [{ envelope: { ...ENVELOPE, event_id: "a" }, items: [{ id: 2 }], plugin: "p" }],
+    ],
+    ["no items", [], []],
+  ])("a restored group follows its update with %s", async (_name, nextItems, expected) => {
+    const s = start();
+    await s.src.start();
+    s.emitIdle(idleTick(LOW_IDLE));
+    s.emitInbox(arrived({ ...ENVELOPE, event_id: "a" }));
+    s.lull.start();
+    s.lull.end();
+    const sent = s.pushed[0]!;
+    s.emitInbox(updated({ ...ENVELOPE, event_id: "a" }, nextItems));
+    s.src.restore(sent);
+
+    expect(s.src.drain()).toEqual(expected);
+    expect(s.onArrival).toHaveBeenCalledOnce();
+    s.src.stop();
+  });
+});
+
 describe("signals_source — onArrival", () => {
   async function started(isEnabled: () => boolean, onArrival: (group: unknown) => void) {
     const { bus } = fakeBus();

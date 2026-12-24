@@ -25,6 +25,10 @@ const LOG_LENGTH: usize = 20;
 const WHY_CHARS: usize = 80;
 const NOTE_CHARS: usize = 200;
 
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
 /// `signals-inbox` event payload — fired when a producer posts to `/signals` or a
 /// plugin's MCP server sends a signals notification. `signals` is treated as opaque
 /// JSON; the client does not interpret its contents. An `envelope` is required.
@@ -36,6 +40,9 @@ pub struct SignalsPayload {
     /// Id of the plugin whose MCP server sent the payload; `None` on the HTTP path.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub plugin: Option<String>,
+    /// A plugin updates or takes back a group it sent before.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub update: bool,
 }
 
 /// Wire shape of a `/signals` POST body and of a plugin's signals notification params.
@@ -78,6 +85,7 @@ pub(crate) fn validate_signals(
         envelope,
         ts: epoch_ms(),
         plugin,
+        update: false,
     })
 }
 

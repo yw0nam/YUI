@@ -87,6 +87,12 @@ export function createSignalChipsModel({
       emit();
     },
 
+    update(group: SignalGroup): void {
+      held = [{ group, received_at: now() }, ...held];
+      syncTimer();
+      emit();
+    },
+
     /** A line of a turn that ran with `groups` began: the chips of their states leave. */
     lineBegan(groups: readonly SignalGroup[]): void {
       if (groups.length === 0) return;

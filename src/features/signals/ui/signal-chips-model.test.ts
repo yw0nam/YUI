@@ -163,4 +163,38 @@ describe("createSignalChipsModel", () => {
 
     expect(model.list().map((i) => i.group.envelope.label)).toEqual(["newer"]);
   });
+
+  it.each([
+    ["an unheld event id leaves the chips", group("c"), ["b", "a"], undefined, [{ run: "a" }]],
+    [
+      "another plugin's group leaves the chips",
+      { ...group("a"), plugin: "q" },
+      ["b", "a"],
+      undefined,
+      [{ run: "a" }],
+    ],
+    ["no items removes the chip", { ...group("a"), items: [] }, ["b"], undefined, []],
+    [
+      "items replace the group in place keeping received_at",
+      { ...group("a", { label: "updated" }), items: [{ run: "new" }] },
+      ["b", "a"],
+      "updated",
+      [{ run: "new" }],
+    ],
+  ])("update: %s", (_name, next, ids, label, items) => {
+    const model = createSignalChipsModel({ history: fakeHistory() });
+    model.add(group("a"));
+    model.add(group("b"));
+    vi.advanceTimersByTime(5 * MIN);
+    model.update(next);
+
+    const list = model.list();
+    expect(list.map((i) => i.group.envelope.event_id)).toEqual(ids);
+    const a = list.find((i) => i.group.envelope.event_id === "a");
+    if (ids.includes("a")) {
+      expect(a!.group.envelope.label).toBe(label);
+      expect(a!.group.items).toEqual(items);
+      expect(a!.received_at).toBe(1_000_000);
+    }
+  });
 });

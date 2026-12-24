@@ -44,6 +44,8 @@ interface SignalsSourceDeps {
   listen?: OsEventListen;
   /** Called with every parsed group before routing, buffered or not. */
   onArrival?: (group: SignalGroup) => void;
+  /** Called with every update notification. */
+  onUpdate?: (group: SignalGroup) => void;
   now?: () => number;
   /** Paced busy predicate for batched sends — the proactive gap reads as busy. */
   isPipelineBusy?: () => boolean;

@@ -12,6 +12,7 @@ use std::sync::{Arc, Weak};
 pub type SignalsSink = Arc<dyn Fn(SignalsPayload) + Send + Sync>;
 
 const SIGNALS_METHOD: &str = "notifications/io.github.yw0nam.yui/signals";
+const SIGNALS_UPDATED_METHOD: &str = "notifications/io.github.yw0nam.yui/signals/updated";
 const SIGNALS_EXTENSION_ID: &str = "io.github.yw0nam.yui/signals";
 
 pub struct HostClient {
@@ -46,6 +47,12 @@ impl HostClient {
                 .line(&self.server, &format!("signals refused: {reason}")),
         }
     }
+
+    fn handle_notification(&self, method: &str, params: Option<serde_json::Value>) {
+        if method == SIGNALS_METHOD {
+            self.signals(params);
+        }
+    }
 }
 
 impl ClientHandler for HostClient {
@@ -65,9 +72,7 @@ impl ClientHandler for HostClient {
         notification: CustomNotification,
         _: NotificationContext<RoleClient>,
     ) -> impl Future<Output = ()> + Send + '_ {
-        if notification.method == SIGNALS_METHOD {
-            self.signals(notification.params);
-        }
+        self.handle_notification(&notification.method, notification.params);
         std::future::ready(())
     }
 }
@@ -75,8 +80,8 @@ impl ClientHandler for HostClient {
 #[cfg(all(test, unix))]
 mod tests {
     use super::super::test_support::{
-        eventually, fixture_copy, host_sinks, no_catalog, require_python, set_mode, temp_dir,
-        Signals,
+        eventually, fixture_copy, host_sinks, no_catalog, require_python, running, set_mode,
+        temp_dir, Signals,
     };
     use super::*;
     use serde_json::{json, Value};
@@ -140,9 +145,43 @@ mod tests {
         let payload = &received[0];
         assert_eq!(received.len(), 1);
         assert_eq!(payload.plugin.as_deref(), Some("yui-test"));
+        assert!(!payload.update);
         assert_eq!(payload.signals, vec![json!({"kind": "ping"})]);
         assert_eq!(payload.envelope, envelope);
         assert!(payload.ts > 0);
+    }
+
+    #[tokio::test]
+    async fn an_updated_notification_reaches_the_sink_with_update_and_a_signals_one_without() {
+        require_python();
+        let host = running("yui-test").await;
+        let (epoch, log) = {
+            let inner = host.lock();
+            let live = &inner.live["yui-test"];
+            (live.servers[0].epoch, live.log.clone())
+        };
+        let delivered = Signals::default();
+        let sink = delivered.clone();
+        let client = HostClient {
+            plugin_id: "yui-test".into(),
+            server: "main".into(),
+            server_id: "yui-test/main".into(),
+            epoch,
+            log,
+            host: Arc::downgrade(&host),
+            signals: Arc::new(move |p| sink.lock().unwrap().push(p)),
+        };
+        let envelope = json!({"source": "fixture", "event_type": "ping", "delivery": "urgent",
+            "event_id": "n-1", "occurred_at": 1});
+        let params = json!({"signals": [{"kind": "ping"}], "envelope": envelope});
+        client.handle_notification(SIGNALS_UPDATED_METHOD, Some(params.clone()));
+        client.handle_notification(SIGNALS_METHOD, Some(params));
+        let received = delivered.lock().unwrap();
+        assert_eq!(received.len(), 2);
+        assert!(received[0].update);
+        assert!(!received[1].update);
+        drop(received);
+        host.shutdown().await;
     }
 
     #[tokio::test]
