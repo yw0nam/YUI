@@ -83,6 +83,7 @@ describe("Why she speaks up", () => {
     const reason = inside(open(STUCK, why().el));
     expect(reason.text()).toContain("WhenI'm still on something I said won't work");
     expect(reason.text()).toContain("Except whenI said it's solved");
+    expect(reason.text()).toContain("Do thisLook for a fix");
     expect(reason.text()).toContain("TimingAs usual");
     expect(reason.el.querySelector("textarea")).toBeNull();
 
@@ -90,6 +91,7 @@ describe("Why she speaks up", () => {
     expect(document.activeElement).toBe(reason.field("Name"));
     reason.type("Name", "Going in circles");
     reason.type("Except when", "I am in a call.");
+    reason.type("Do this", "Look it up.");
     await reason.click("radio", "On a break");
     await reason.click("radio", "Often");
     await reason.click("button", "Done");
@@ -102,11 +104,51 @@ describe("Why she speaks up", () => {
       applies:
         "I'm still on something I said won't work or I can't figure out, or I keep searching for the same problem",
       skips: "I am in a call.",
-      does: "Look for a fix and show me only what's worth trying, in short",
+      does: "Look it up.",
       timing: "break",
       readiness: "high",
       enabled: true,
     });
+  });
+
+  it("lets the user make a reason urgent, and says what that means only then", async () => {
+    const { why, open, inside, stores } = await openPanel({ stores: running });
+    const reason = inside(open(STUCK, why().el));
+    const hint = "Only for urgent things. She stays quiet during Focus and do not disturb.";
+
+    await reason.click("button", "Edit");
+    expect(reason.text()).not.toContain(hint);
+    await reason.click("radio", "Right away");
+
+    expect(reason.text()).toContain(hint);
+    expect(stores.speakingReasonsSettings.get().entries[1]?.timing).toBe("urgent");
+  });
+
+  it.each([
+    ["tomorrow", "2026-12-24", "Back tomorrow", true],
+    ["a later day", "2026-12-27", "rests until Sunday", false],
+  ])("says that a reason rests until %s, and turns it back on when asked", async (_day, rest_until, said, today) => {
+    const { why, open, inside, stores } = await openPanel({
+      stores: (s) => {
+        running(s);
+        s.speakingReasonsSettings.updateReason("stuck", { rest_until });
+      },
+    });
+    const row = why();
+    expect(lines(row.el)[1]).toBe(`Stuck | ${said} | on`);
+
+    const reason = inside(open(STUCK, row.el));
+    const sentence = "You said it's fine, so she won't bring this up today.";
+    expect(reason.text().includes(sentence)).toBe(today);
+
+    await row.click("switch", STUCK);
+    expect(lines(row.el)[1]).toBe("Stuck | off");
+    await row.click("switch", STUCK);
+    await reason.click("button", "Turn back on");
+
+    expect(lines(row.el)[1]).toBe("Stuck | on");
+    expect(stores.speakingReasonsSettings.get().entries[1]?.rest_until).toBeUndefined();
+    expect(document.activeElement?.textContent).toContain(STUCK);
   });
 
   it("adds a reason that turns on once it has a name and says when it applies", async () => {
