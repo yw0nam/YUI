@@ -920,7 +920,9 @@ mod tests {
 
     #[tokio::test]
     async fn a_group_with_two_blocked_panes_is_updated_until_both_are_answered() {
-        let (reports, mut rx) = start(Duration::from_millis(50), no_cli);
+        let fake = fake_herdr().await;
+        fake.write_config("read.txt", "hello\n");
+        let (reports, mut rx) = start(Duration::from_millis(50), locate_fake);
         for (pane, at) in [("p1", 1), ("p2", 2)] {
             let blocked = row(pane, "claude", "blocked", pane, "/tmp");
             reports
@@ -937,14 +939,22 @@ mod tests {
                 .await
                 .expect("a group in time")
                 .expect("a group");
-            let panes: Vec<String> = group["signals"]
-                .as_array()
-                .unwrap()
+            seen.push(group);
+        }
+        let panes = |group: &Value| -> Vec<String> {
+            let signals = group["signals"].as_array().unwrap();
+            signals
                 .iter()
                 .map(|s| s["pane"].as_str().unwrap().to_string())
-                .collect();
-            seen.push(panes.join(","));
-        }
-        assert_eq!(seen, ["p1,p2", "p2", ""]);
+                .collect()
+        };
+        assert_eq!(panes(&seen[0]), ["p1", "p2"]);
+        assert_eq!(panes(&seen[1]), ["p2"]);
+        assert_eq!(seen[1]["envelope"]["label"], json!("p2 · claude · local"));
+        assert_eq!(
+            seen[1]["signals"][0]["tail"],
+            json!(format!("{UNTRUSTED_TAIL}\nhello"))
+        );
+        assert_eq!(seen[2]["signals"], json!([]));
     }
 }
