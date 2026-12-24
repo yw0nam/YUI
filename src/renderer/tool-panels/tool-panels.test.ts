@@ -855,6 +855,22 @@ describe("createToolPanelsParticipant", () => {
     h.participant.dispose();
   });
 
+  it("centres the seated ring on her hips on a model whose rest hips stand off its root", () => {
+    const h = createHarness();
+    h.rig.hips.position.set(0.01, 1.0, 0.03);
+    h.participant.onVrmLoaded(h.rig.vrm);
+    // A loaded clip carries its hips over the root.
+    h.rig.hips.position.set(0, 0.56, 0);
+
+    h.setSeated(true);
+    h.participant.setPresentation(present());
+    h.step(0.05);
+
+    const { x, z } = ringPosition(h.scene);
+    expect([x, z]).toEqual([0, 0]);
+    h.participant.dispose();
+  });
+
   it("holds the ring and panels in place through the 200 ms exit when the seat goes", () => {
     const h = createHarness();
     h.participant.onVrmLoaded(h.rig.vrm);
