@@ -340,7 +340,7 @@ Models weaker at tool calling and code lose their results more often. On the sam
 
 The script reaches these host globals: `yui`, `help()`, `console.log`, `setTimeout` and `clearTimeout`. The QuickJS built-ins such as `JSON`, `Math` and `Promise` remain ([`sandbox.ts`](../../src/io/chat/tools/run/sandbox.ts)). Each call runs in a fresh module with 1000 ms of CPU, a 256 KiB stack and a 64 MiB heap.
 
-A script waits with `await new Promise((r) => setTimeout(r, 4000))`. The wait uses no CPU time and counts toward the call's 121 s. A timer still waiting when the script returns or is stopped never fires, and an error its callback throws ends the script with that error.
+A script waits with `await new Promise((r) => setTimeout(r, 4000))`. The wait uses no CPU time and counts toward the call's 121 s. A timer still waiting when the script returns or is stopped never fires, and an error its callback throws, or a promise it returns that rejects before the run ends, ends the script with that error.
 
 The JSON of its logs and its result together may total 64 Ki (65 536) characters; a larger result answers `error`. The defaults are `DEFAULT_LIMITS` in `src/io/chat/tools/run/sandbox.ts`.
 

@@ -118,7 +118,6 @@ describe("runScript", () => {
   it("waits for a setTimeout without spending the CPU budget", async () => {
     vi.useFakeTimers();
     const at = vi.fn(async () => Date.now());
-    const start = Date.now();
     const result = run(
       "const a = await yui.at(); const v = await new Promise((r) => setTimeout(r, 4000, 'up')); return [v, (await yui.at()) - a]",
       { at },
@@ -128,7 +127,6 @@ describe("runScript", () => {
     await vi.advanceTimersByTimeAsync(5000);
 
     expect(await result).toEqual({ status: "completed", result: ["up", 4000], logs: [] });
-    expect(Date.now() - start).toBeGreaterThanOrEqual(4000);
   });
 
   it("runs callbacks by their time, and none that clearTimeout dropped", async () => {

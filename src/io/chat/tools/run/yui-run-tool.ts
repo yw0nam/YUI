@@ -4,6 +4,7 @@ import type { StateSnapshot } from "../../../../contract";
 import { isPlainObject } from "../../../../settings/persisted-store";
 import type { ClientTool, ClientToolDefinition } from "../client-tools";
 import { bindNamespace } from "./bind-namespace";
+import { RUN_WAIT_MS } from "./help";
 import { createHelp } from "./help-topic";
 import { createImageTable } from "./images";
 import type { InfoDoc } from "./info-api";
@@ -69,7 +70,7 @@ export function createYuiRunTool(ports: YuiRunPorts): ClientTool {
         },
       };
     },
-    waitMs: 121_000,
+    waitMs: RUN_WAIT_MS,
     localStatus: true,
     execute: async (args, signal, call) => {
       const code = args.code;
