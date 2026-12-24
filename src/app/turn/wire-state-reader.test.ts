@@ -96,13 +96,10 @@ describe("wireStateReader", () => {
           address: { google: "", alibaba: "" },
           accepted: { google: false, alibaba: true },
         }),
-        decisionHealth: () => ({
-          kind: "used_up",
-          resetsAt: new Date(Date.now() + 3_600_000).toISOString(),
-        }),
+        decisionHealth: () => ({ kind: "refused" }),
       }),
     );
 
-    expect((await wiring.reader.read()).decision_model).toBe("used_up");
+    expect((await wiring.reader.read()).decision_model).toBe("refused");
   });
 });
