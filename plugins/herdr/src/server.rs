@@ -143,7 +143,7 @@ mod tests {
                             },
                             "pane": {
                                 "type": "string",
-                                "description": "the pane id"
+                                "description": "the pane id, from herdr_agents or a herdr signal"
                             },
                             "lines": {
                                 "type": "integer",
@@ -172,7 +172,7 @@ mod tests {
                             },
                             "pane": {
                                 "type": "string",
-                                "description": "the pane id"
+                                "description": "the pane id, from herdr_agents or a herdr signal"
                             },
                             "text": {
                                 "type": "string",
@@ -189,7 +189,7 @@ mod tests {
                 },
                 {
                     "name": "herdr_keys",
-                    "description": "Send key presses (down, enter, esc, 1, ctrl+c) to a herdr pane, for a menu. pane and keys are required; keys is a non-empty array of logical key names. machine is a saved machine's id; absent or local means this computer.",
+                    "description": "Send key presses (down, enter, esc, 1, ctrl+c) to a herdr pane, for a menu. A menu that asks to approve something, such as a command or an edit, gets the user's choice: tell them what it asks, and send the keys once they choose. pane and keys are required; keys is a non-empty array of logical key names. machine is a saved machine's id; absent or local means this computer.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -199,7 +199,7 @@ mod tests {
                             },
                             "pane": {
                                 "type": "string",
-                                "description": "the pane id"
+                                "description": "the pane id, from herdr_agents or a herdr signal"
                             },
                             "keys": {
                                 "type": "array",
