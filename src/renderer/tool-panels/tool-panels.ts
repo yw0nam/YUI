@@ -216,11 +216,15 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
   const stopMotionWatch = motion.onMotionChange((event) => {
     if (!currentVrm) return;
-    if (event.type === "ended" && event.id === "tool_pull" && event.reason === "finished") {
-      slotMotion.lockActiveFront();
-    }
     const sequenceEvent =
       event.type === "ended" ? { ...event, id: standingClipId(event.id) } : event;
+    if (
+      sequenceEvent.type === "ended" &&
+      sequenceEvent.id === "tool_pull" &&
+      sequenceEvent.reason === "finished"
+    ) {
+      slotMotion.lockActiveFront();
+    }
     const cmds = sequence.onMotionEvent(sequenceEvent);
     if (cmds.length > 0) executeCommands(cmds);
   });
