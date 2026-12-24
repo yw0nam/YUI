@@ -203,6 +203,7 @@ describe("dispatcher — the noticed family", () => {
   it("puts the other candidate back and restores its groups once when the top may no longer go", async () => {
     let releaseGate!: () => void;
     let allowed = true;
+    let dndOn = false;
     const end = vi.fn();
     const groups: SignalGroup[] = [
       {
@@ -213,6 +214,7 @@ describe("dispatcher — the noticed family", () => {
     const restoreSignals = vi.fn();
     make({
       isPresent: () => true,
+      isDndOn: () => dndOn,
       turnGate: {
         acquire: () =>
           new Promise<void>((resolve) => {
@@ -231,6 +233,7 @@ describe("dispatcher — the noticed family", () => {
     bus.push(noticed({ reason: "good", ts: NOW + 1 }));
     await vi.advanceTimersByTimeAsync(20);
     allowed = false;
+    dndOn = true;
     releaseGate();
 
     await vi.advanceTimersByTimeAsync(20);
