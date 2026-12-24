@@ -346,8 +346,6 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
           }
           return;
         }
-        slot.urgentAsked = true;
-        slot.window = currentWindow ?? undefined;
         void ask(slot.moment, undefined, { urgentOnly: true, slot });
         return;
       }
@@ -407,6 +405,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
 
       let questions: Record<string, string> = {};
       let rows: SpeakingReason[] = [];
+      let urgentOnlyAsk = false;
       const slot =
         cue === undefined
           ? (options.slot ??
@@ -432,11 +431,8 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
           return;
         }
         const urgentOnly = options.urgentOnly === true || (!options.skipUrgent && !normalOk);
-        if (urgentOnly && slot) {
-          slot.urgentAsked = true;
-          slot.window = slot.window ?? window;
-          pendingMoment = pendingMoment ?? slot;
-        }
+        urgentOnlyAsk = urgentOnly;
+        if (urgentOnly && slot) pendingMoment = pendingMoment ?? slot;
         const inputRows = options.skipUrgent
           ? deps.reasons().entries.filter((row) => row.timing !== "urgent")
           : deps.reasons().entries;
@@ -490,10 +486,18 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         result = await deps.decide({ state, questions }, run.controller.signal);
       } catch (err) {
         if (run.controller.signal.aborted) return;
+        if (slot && urgentOnlyAsk) {
+          slot.urgentAsked = true;
+          slot.window = window;
+        }
         log.warn("decision_failed", { moment, error: String(err) });
         return;
       }
       if (run.controller.signal.aborted) return;
+      if (slot && urgentOnlyAsk) {
+        slot.urgentAsked = true;
+        slot.window = window;
+      }
       const ms = now() - started;
       if (!active() || excludedFront() || !agentReady()) return;
       const asked = Object.keys(questions).length;
