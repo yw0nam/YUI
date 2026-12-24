@@ -263,6 +263,7 @@ export async function petWindow(silent?: () => Outcome | Promise<Outcome>) {
     stateReader,
     threads: null,
     chatHistory: conversation.chatHistoryStore,
+    characterName: () => "Yui",
     candidates: { held: () => {}, end: () => {} },
     activeHours,
     agentConnected: () => true,

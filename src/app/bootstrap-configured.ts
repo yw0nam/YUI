@@ -568,6 +568,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         stateReader,
         threads: phase1.threads,
         chatHistory: phase1.conversation.chatHistoryStore,
+        characterName: phase1.menuHost.name,
         candidates: phase1.candidates,
         activeHours: phase1.activeHours,
         agentConnected: () => agentConnected.get(),
