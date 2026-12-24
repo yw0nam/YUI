@@ -3,10 +3,12 @@
 
 import { fireEvent, within } from "@testing-library/react";
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSettingsStores } from "../../../../../settings/settings-stores";
 import { setLocale } from "../../../../../ui/i18n";
+import { inView } from "../../tabs/rest-test-helpers";
 import {
+  ACCEPTED,
   closePanels,
   openPanel,
   REMEMBER,
@@ -58,7 +60,10 @@ beforeEach(() => {
   setLocale("en");
 });
 
-afterEach(closePanels);
+afterEach(() => {
+  vi.useRealTimers();
+  closePanels();
+});
 
 describe("Remembers what I'm doing — at rest and set up", () => {
   it("shows two folded rows with a name and a value", async () => {
@@ -371,6 +376,49 @@ describe("Remembers what I'm doing — when it fails while she remembers", () =>
     expect(value(SEES)).toBe("Needs attention");
   });
 
+  it.each([
+    ["the key works", () => Response.json(ACCEPTED), "Key checked", null, "On"],
+    [
+      "the key is refused",
+      () => new Response("{}", { status: 401 }),
+      "The Google key was refused",
+      "Change key",
+      "Needs attention",
+    ],
+    [
+      "there is still no answer",
+      () => new Response("{}", { status: 503 }),
+      "Couldn't connect to Google",
+      "Check again",
+      "On",
+    ],
+  ])("checks the key on Check again and shows that %s", async (_name, reply, said, fix, state) => {
+    let answer = (_: Response): void => {};
+    const { sees, value, requests, settle } = await openPanel({
+      stores: (s) => {
+        running(s);
+        s.decisionHealthSettings.set({ kind: "unreachable" });
+      },
+      answer: () => new Promise<Response>((r) => (answer = r)),
+    });
+    const row = sees();
+    /** What is read out in view, outside the closed AI row. */
+    const told = () =>
+      [...row.el.querySelectorAll('[role="status"], [role="alert"]')]
+        .filter(inView)
+        .map((el) => el.textContent);
+
+    await row.click("button", "Check again");
+    expect(requests).toHaveLength(1);
+    expect(told()).toEqual(["Checking…"]);
+
+    answer(reply());
+    await settle();
+    expect(told()).toEqual([said]);
+    if (fix) expect(row.button(fix)).not.toBeNull();
+    expect(value(SEES)).toBe(state);
+  });
+
   it("takes a quota that has opened again for a working key", async () => {
     const { sees, value } = await openPanel({
       stores: (s) => {
@@ -565,6 +613,27 @@ describe("Remembers what I'm doing — the record, the clock and the live region
     const { sees, value } = await openPanel({ stores: running, recordOpen: false });
     const row = sees();
 
+    expect(value(SEES)).toBe("Needs attention");
+    expect(row.text()).toContain("Can't store what she remembers");
+    expect(row.text()).not.toContain("Remembering Pause");
+  });
+
+  it("gives the record a moment to open after the switch turns, then says that it did not", async () => {
+    const { sees, value, settle } = await openPanel({
+      stores: (s) => {
+        running(s);
+        s.noticingSettings.setEnabled(false);
+      },
+      recordOpen: false,
+    });
+    const row = sees();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    act(() => fireEvent.click(row.el.querySelector(".yui-noticing-switch")!));
+    expect(value(SEES)).toBe("On");
+
+    act(() => vi.advanceTimersByTime(5_000));
+    vi.useRealTimers();
+    await settle();
     expect(value(SEES)).toBe("Needs attention");
     expect(row.text()).toContain("Can't store what she remembers");
   });
