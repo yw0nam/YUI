@@ -72,7 +72,7 @@ it("restores signals after a failed milestone turn is dropped", async () => {
   const paced = composePacedPipelineBusy({ pipelineBusy, hold: pacer });
   signalsSource = createSignalsSource({
     bus,
-    present_max_idle_ms: 10_000,
+    presentMaxIdleMs: () => 10_000,
     isEnabled: () => true,
     listen,
     onInbox: (cb) => {
@@ -90,7 +90,7 @@ it("restores signals after a failed milestone turn is dropped", async () => {
   acceptSignals?.({ signals: group.items, envelope: group.envelope, ts: NOW });
   const milestone = createMilestoneSource({
     bus,
-    present_max_idle_ms: 10_000,
+    presentMaxIdleMs: () => 10_000,
     isEnabled: () => true,
     drainSignals: signalsSource.drain,
     lastTogether: { get: () => ({ at: null }), record: () => {} },
@@ -152,14 +152,14 @@ it("sends the batched groups with the turn that takes the free slot, and keeps t
   const paced = composePacedPipelineBusy({ pipelineBusy, hold: pacer });
   const proactive = createProactiveSource({
     bus,
-    present_max_idle_ms: 10_000,
+    presentMaxIdleMs: () => 10_000,
     getCues: () => [{ id: "mid_check", label: "mid", context: "", idle_min: 1, enabled: true }],
     isEnabled: () => true,
     listen,
   });
   signalsSource = createSignalsSource({
     bus,
-    present_max_idle_ms: 10_000,
+    presentMaxIdleMs: () => 10_000,
     isEnabled: () => true,
     listen,
     onInbox: (cb) => {
@@ -217,7 +217,7 @@ function setupRestore() {
         return true;
       },
     },
-    present_max_idle_ms: 10_000,
+    presentMaxIdleMs: () => 10_000,
     isEnabled: () => true,
     listen,
     onInbox: (cb) => {
