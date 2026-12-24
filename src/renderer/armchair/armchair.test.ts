@@ -3,6 +3,7 @@
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import shipped from "../../../configs/motions.json";
 import type { MotionKind, MotionRegistry, ReactionMarkId } from "../../contract";
 import { createBoneOffsets } from "../motion/bone-offsets/bone-offsets";
 import { createMotionPlayback } from "../motion/playback/motion-playback";
@@ -37,6 +38,8 @@ const registry: MotionRegistry = {
   chair_stand_up: motionOf("chair_stand_up", "oneshot"),
 };
 
+const realRegistry = shipped as unknown as MotionRegistry;
+
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** Hips at the authoring model's height times `scale`, and a left arm 0.8 of AvatarSample_A's, bent near the armrest. */
@@ -63,7 +66,12 @@ function makeVrm(scale: number): VRM {
 }
 
 async function setup(
-  options: { chairFails?: boolean; deadClip?: string; durations?: Record<string, number> } = {},
+  options: {
+    chairFails?: boolean;
+    deadClip?: string;
+    durations?: Record<string, number>;
+    registry?: MotionRegistry;
+  } = {},
 ) {
   const lengthOf = (id: string) => options.durations?.[id] ?? CLIP_S;
   const scene = new THREE.Scene();
@@ -99,7 +107,7 @@ async function setup(
   let armchair: ReturnType<typeof createArmchair> | undefined;
   const motion = createMotionPlayback({
     clips,
-    registry,
+    registry: options.registry ?? registry,
     heldPosture: () => armchair?.heldPosture() ?? null,
     log,
   });
@@ -338,6 +346,31 @@ describe("createArmchair", () => {
     expect(shown).toEqual([true, 1]);
     expect(ids(h.started)).toEqual(["chair_watch", "idle"]);
     expect([h.chairSeen(), h.events]).toEqual([false, ["sat", "left"]]);
+  });
+
+  it("returns to idle with no fade when the scene ends under reduced motion", async () => {
+    const h = await setup({ registry: realRegistry });
+    h.show("watch", true);
+    await h.run(0.3);
+    h.show(null);
+
+    expect(h.started.at(-1)).toEqual(["idle", 0]);
+  });
+
+  it.each([
+    "a doze loop",
+    "the one-shot into it",
+  ])("goes to the watching pose alone when reduced motion comes on during %s", async (during) => {
+    const h = await setup();
+    await h.rest("watch");
+    h.show("light_doze");
+    await h.run(during === "a doze loop" ? 3 : 0.5);
+    h.started.length = 0;
+    h.marks.length = 0;
+    h.show("watch", true);
+    await h.run(2);
+
+    expect([h.started, h.marks]).toEqual([[["chair_watch", 0]], []]);
   });
 
   it("a cut while watching leaves her standing and fades the chair out", async () => {
