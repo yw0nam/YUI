@@ -58,6 +58,7 @@ pub(super) struct State {
     excluded: Vec<String>,
     pub(super) opened: Option<Opened>,
     pub(super) opened_new: bool,
+    failed: bool,
     last_prune: Option<Date>,
     worked: WorkStreak,
 }
@@ -79,6 +80,7 @@ impl ActivityStore {
                 excluded: Vec::new(),
                 opened: None,
                 opened_new: false,
+                failed: false,
                 last_prune: None,
                 worked: WorkStreak::default(),
             }),
@@ -105,7 +107,9 @@ impl ActivityStore {
         let _opening = self.lock_opening();
         self.prune_locked(now_ms);
         self.open_if_needed(now_ms);
-        self.status()
+        let mut state = self.lock_state();
+        state.failed = state.enabled && state.opened.is_none();
+        status_of(&state)
     }
 
     /// Records the transitions of one poll sample while the record is on, not paused and not excluded.
@@ -242,8 +246,8 @@ impl ActivityStore {
                 }
             }
         }
-        exact.sort_by(|a, b| b.2.ts.cmp(&a.2.ts));
-        shared.sort_by(|a, b| b.2.ts.cmp(&a.2.ts));
+        exact.sort_by_key(|a| std::cmp::Reverse(a.2.ts));
+        shared.sort_by_key(|a| std::cmp::Reverse(a.2.ts));
         let mut seen = HashSet::new();
         exact
             .into_iter()
@@ -497,7 +501,7 @@ impl ActivityStore {
 fn status_of(state: &State) -> ActivityStatus {
     ActivityStatus {
         on: state.enabled && state.opened.is_some(),
-        failed: false,
+        failed: state.failed,
         paused: state.paused,
         opened_new: state.opened_new,
         titles_readable: titles_readable(),
@@ -1590,11 +1594,17 @@ mod tests {
         let keys = Arc::new(MemoryKeys::default());
         keys.deny_save.store(true, Ordering::SeqCst);
         let store = ActivityStore::new(dir.clone(), UtcOffset::UTC, Some(keys.clone()));
-        assert!(!store.status().failed, "nothing failed before main configures it");
+        assert!(
+            !store.status().failed,
+            "nothing failed before main configures it"
+        );
         let status = store.configure(on_config(&[]), at(2026, 12, 23, 10, 0));
         assert!(!status.on, "a failed key save leaves the record off");
         assert!(status.failed, "turned on and not open is a failure");
-        let off = Configure { enabled: false, ..on_config(&[]) };
+        let off = Configure {
+            enabled: false,
+            ..on_config(&[])
+        };
         assert!(!store.configure(off, at(2026, 12, 23, 10, 1)).failed);
         store.observe(sample("Safari", "Page"), at(2026, 12, 23, 10, 0));
         assert!(store.recent(60, at(2026, 12, 23, 10, 0)).is_empty());

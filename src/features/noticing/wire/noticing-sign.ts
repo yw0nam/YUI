@@ -1,6 +1,6 @@
 /** The notebook above her head and its menu: what both tell now, and what their picks do. */
 
-import type { ActivityClient } from "../../../io/activity/activity-client";
+import type { ActivityClient, ActivityStatus } from "../../../io/activity/activity-client";
 import { type ForgetSpan, forget } from "../../../io/activity/forget";
 import type { MenuRows } from "../../../io/bridge/settings-bridge";
 import { createDecisionCheck } from "../../../io/decision/decision-check";
@@ -69,7 +69,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
   });
   const listeners = new Set<() => void>();
   let titlesReadable = true;
-  let recordOn = true;
+  let recordFailed = false;
   let menuOpen = false;
   let anchor = { head: 0, chest: { x: 0, y: 0 } };
   let app: string | undefined;
@@ -91,20 +91,17 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
       settings: noticingSettings.get(),
       health: decisionHealthSettings.get(),
       titlesReadable,
-      recordOn,
+      recordOn: !recordFailed,
       agentConnected: deps.agentConnected.get(),
       now: Date.now(),
     });
 
-  /** The permission has no event of its own, so each change and each open asks again. */
-  async function readTitles(): Promise<void> {
-    if (!noticingSettings.get().enabled) return;
-    const { titles_readable, on } = await activity.status();
-    if (disposed || (titles_readable === titlesReadable && on === recordOn)) return;
+  const heardStatus = ({ titles_readable, failed }: ActivityStatus): void => {
+    if (disposed || (titles_readable === titlesReadable && failed === recordFailed)) return;
     titlesReadable = titles_readable;
-    recordOn = on;
+    recordFailed = failed;
     changed();
-  }
+  };
 
   /** A used-up day ends by the clock, with no store change to redraw on. */
   function awaitQuota(): void {
@@ -181,10 +178,8 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
 
   const offs = [
     deps.agentConnected.subscribe(changed),
-    noticingSettings.subscribe(() => {
-      changed();
-      void readTitles();
-    }),
+    noticingSettings.subscribe(changed),
+    activity.onStatus(heardStatus),
     decisionHealthSettings.subscribe(() => {
       awaitQuota();
       changed();
@@ -192,7 +187,6 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
     excludedAppsSettings.subscribe(changed),
   ];
   awaitQuota();
-  void readTitles();
   register(() => {
     disposed = true;
     clearTimeout(quotaTimer);
@@ -224,7 +218,8 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
         menuOpen = true;
         app = deps.frontApp();
         changed();
-        void readTitles();
+        // The permission for titles has no event of its own, so each open asks again.
+        void activity.status().then(heardStatus);
       },
       closed() {
         menuOpen = false;

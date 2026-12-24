@@ -666,22 +666,18 @@ describe("Remembers what I'm doing — the record, the clock and the live region
     expect(sees().text()).not.toContain("Can't store what she remembers");
   });
 
-  it("gives the record a moment to open after the switch turns, then says that it did not", async () => {
-    const { sees, value, settle } = await openPanel({
+  it("reads as on once the switch turns, and as trouble once the record says it could not open", async () => {
+    const { sees, value, activity } = await openPanel({
       stores: (s) => {
         running(s);
         s.noticingSettings.setEnabled(false);
       },
-      recordOpen: false,
     });
     const row = sees();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     act(() => fireEvent.click(row.el.querySelector(".yui-noticing-switch")!));
     expect(value(SEES)).toBe("On");
 
-    act(() => vi.advanceTimersByTime(5_000));
-    vi.useRealTimers();
-    await settle();
+    act(() => activity.report(true));
     expect(value(SEES)).toBe("Needs attention");
     expect(row.text()).toContain("Can't store what she remembers");
   });

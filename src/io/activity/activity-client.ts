@@ -89,7 +89,35 @@ export function createActivityClient(
   },
 ): ActivityClient {
   const listen = deps.listen ?? defaultListen;
-  return {
+
+  /** Listens until the returned call; `ready` runs once the shell's event is heard. */
+  function subscribe<T>(
+    event: string,
+    handler: (payload: T) => void,
+    ready?: (live: () => boolean) => Promise<void>,
+  ): () => void {
+    let unlisten: (() => void) | undefined;
+    let disposed = false;
+    void listen(event, (e) => {
+      if (!disposed) handler(e.payload as T);
+    })
+      .then((fn) => {
+        if (disposed) {
+          fn();
+          return;
+        }
+        unlisten = fn;
+        return ready?.(() => !disposed);
+      })
+      .catch((err) => log.warn("listen_failed", { event, error: String(err) }));
+    return () => {
+      disposed = true;
+      unlisten?.();
+      unlisten = undefined;
+    };
+  }
+
+  const client: ActivityClient = {
     async status() {
       if (!deps.isTauri()) return OFF;
       try {
@@ -147,24 +175,26 @@ export function createActivityClient(
       if (!deps.isTauri()) return;
       await deps.invoke("activity_delete_since", { ms: 0 });
     },
-    onStatus() {
-      return () => {};
+    onStatus(listener) {
+      if (!deps.isTauri()) return () => {};
+      let heard = false;
+      return subscribe<ActivityStatus>(
+        "activity-status",
+        (status) => {
+          heard = true;
+          listener(status);
+        },
+        // A configure may have ended before this listened; one that ended since is newer than this answer.
+        async (live) => {
+          const status = await client.status();
+          if (live() && !heard) listener(status);
+        },
+      );
     },
     onDeleted(listener) {
       if (!deps.isTauri()) return () => {};
-      let unlisten: (() => void) | undefined;
-      let disposed = false;
-      void listen("activity-deleted", () => listener())
-        .then((fn) => {
-          if (disposed) fn();
-          else unlisten = fn;
-        })
-        .catch((err) => log.warn("delete_listen_failed", { error: String(err) }));
-      return () => {
-        disposed = true;
-        unlisten?.();
-        unlisten = undefined;
-      };
+      return subscribe("activity-deleted", () => listener());
     },
   };
+  return client;
 }

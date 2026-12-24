@@ -199,8 +199,9 @@ beforeEach(() => {
 });
 
 describe("wireNoticing", () => {
-  it("main configures the activity record at boot and on each switch, pause and excluded-app change, and other windows never do", () => {
+  it("main configures the activity record at boot and on each switch, pause and excluded-app change, and other windows never do", async () => {
     const main = setup({ isMain: true });
+    await flush();
     expect(main.activity.configure).toHaveBeenCalledTimes(1);
     expect(main.activity.configure).toHaveBeenLastCalledWith({
       enabled: false,
@@ -209,18 +210,21 @@ describe("wireNoticing", () => {
     });
 
     main.noticing.set({ ...main.noticing.get(), enabled: true });
+    await flush();
     expect(main.activity.configure).toHaveBeenLastCalledWith({
       enabled: true,
       paused: false,
       excluded: [],
     });
     main.noticing.set({ ...main.noticing.get(), paused: true });
+    await flush();
     expect(main.activity.configure).toHaveBeenLastCalledWith({
       enabled: true,
       paused: true,
       excluded: [],
     });
     main.excluded.set(["Slack"]);
+    await flush();
     expect(main.activity.configure).toHaveBeenLastCalledWith({
       enabled: true,
       paused: true,
@@ -229,11 +233,13 @@ describe("wireNoticing", () => {
 
     const calls = main.activity.configure.mock.calls.length;
     main.noticing.set({ ...main.noticing.get(), provider: "alibaba" });
+    await flush();
     expect(main.activity.configure).toHaveBeenCalledTimes(calls);
 
     const other = setup({ isMain: false });
     other.noticing.set({ ...other.noticing.get(), enabled: true });
     other.excluded.set(["Slack"]);
+    await flush();
     expect(other.activity.configure).not.toHaveBeenCalled();
     main.dispose();
     other.dispose();

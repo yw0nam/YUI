@@ -3,6 +3,7 @@
 import { fireEvent, within } from "@testing-library/react";
 import { act } from "react";
 import { expect, vi } from "vitest";
+import type { ActivityStatus } from "../../../../../io/activity/activity-client";
 import type { WebSocketClientState } from "../../../../../io/chat/websocket/websocket-client";
 import type { PageRequest } from "../../../../../settings/panels/settings-tabs";
 import { createPresetRegistry } from "../../../../../settings/preset/preset-registry";
@@ -65,11 +66,25 @@ export async function openPanel(o: PanelOptions = {}) {
   stores.endpointsSettings.set({ chat_api: "websocket", chat_base_url: AGENT_URL });
   o.stores?.(stores);
   const requests: { url: string; key: string | null }[] = [];
+  const statusListeners = new Set<(status: ActivityStatus) => void>();
   const activity = {
     readable: o.titlesReadable ?? true,
     deletedSince: [] as number[],
     refuseDelete: false,
+    failed: o.recordOpen === false,
+    /** The shell reports after a configure. */
+    report(failed: boolean): void {
+      activity.failed = failed;
+      for (const listener of statusListeners) listener(status());
+    },
   };
+  const status = (): ActivityStatus => ({
+    on: !activity.failed && stores.noticingSettings.get().enabled,
+    failed: activity.failed,
+    paused: false,
+    opened_new: false,
+    titles_readable: activity.readable,
+  });
   const remove = async (ms: number): Promise<void> => {
     await o.deleteGate;
     if (activity.refuseDelete) throw new Error("incomplete");
@@ -91,13 +106,12 @@ export async function openPanel(o: PanelOptions = {}) {
       health: stores.decisionHealthSettings,
       reasons: stores.speakingReasonsSettings,
       activity: {
-        status: async () => ({
-          on: o.recordOpen ?? stores.noticingSettings.get().enabled,
-          failed: o.recordOpen === false,
-          paused: false,
-          opened_new: false,
-          titles_readable: activity.readable,
-        }),
+        status: async () => status(),
+        onStatus(listener) {
+          statusListeners.add(listener);
+          void Promise.resolve().then(() => listener(status()));
+          return () => void statusListeners.delete(listener);
+        },
         deleteSince: remove,
         deleteAll: () => remove(0),
       },

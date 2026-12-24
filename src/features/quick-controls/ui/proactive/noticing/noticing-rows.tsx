@@ -65,7 +65,7 @@ export function NoticingRows({
   const { provider, accepted } = connection;
 
   const running = enabled && !paused;
-  const { recordOpen, titlesReadable } = useActivityStatus(activity, running, revision);
+  const { recordOpen, titlesReadable } = useActivityStatus(activity, revision);
   const cannotAsk = !accepted || !mayAsk(deps.health.current(), Date.now());
   const needsLook = running && (cannotAsk || !recordOpen || !agentConnected || !titlesReadable);
   const value = needsLook

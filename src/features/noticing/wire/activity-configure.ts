@@ -14,12 +14,20 @@ export function wireActivityConfigure(deps: {
   if (!deps.isMain) return;
   const { activity, noticingSettings, excludedAppsSettings } = deps;
   let last = { enabled: false, paused: false };
+  // The shell runs commands side by side, so each configure waits for the one before and reads the settings then.
+  let lastSent: Promise<unknown> = Promise.resolve();
+  let waiting = false;
   const configure = (): void => {
-    const noticing = noticingSettings.get();
-    void activity.configure({
-      enabled: noticing.enabled,
-      paused: noticing.paused,
-      excluded: excludedAppsSettings.get(),
+    if (waiting) return;
+    waiting = true;
+    lastSent = lastSent.then(() => {
+      waiting = false;
+      const noticing = noticingSettings.get();
+      return activity.configure({
+        enabled: noticing.enabled,
+        paused: noticing.paused,
+        excluded: excludedAppsSettings.get(),
+      });
     });
   };
   const initial = noticingSettings.get();

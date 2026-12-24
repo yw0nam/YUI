@@ -71,7 +71,7 @@ On macOS, window titles need the Screen Recording permission. Without it, entrie
 - `activity_recent(minutes)` returns the entries of the current generation in the span, without excluded apps.
 - `activity_similar(title)` returns up to 5 window entries from earlier days. An exact title match comes first. For a title of at least 3 words, entries that share at least half of its words follow. A leading unread count such as `(3)` is ignored.
 - `activity_search(query, limit)` returns window entries whose app or title contains the query, ignoring case, newest first. Excluded apps never match.
-- `activity_status()` returns `on`, `paused`, `opened_new` and `titles_readable`.
+- `activity_status()` returns `on`, `failed`, `paused`, `opened_new` and `titles_readable`. `failed` says that the record was turned on and could not open. The `activity-status` event carries the same fields after each configure.
 - `activity_facts({ app, title })` returns `{ worked_minutes, days_seen }` for the front window.
 
 Who reads:

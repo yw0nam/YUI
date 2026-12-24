@@ -7,6 +7,7 @@ use tauri::{command, AppHandle, Emitter, State};
 /// Main alone sets the switch, pause and excluded apps; the first keychain access happens here.
 #[command(async)]
 pub fn activity_configure(
+    app: AppHandle,
     window: tauri::Window,
     store: State<'_, Arc<ActivityStore>>,
     enabled: bool,
@@ -16,14 +17,18 @@ pub fn activity_configure(
     if window.label() != "main" {
         return Err("only main configures the activity record".into());
     }
-    Ok(store.configure(
+    let status = store.configure(
         Configure {
             enabled,
             paused,
             excluded,
         },
         crate::os_event_watcher::epoch_ms(),
-    ))
+    );
+    if let Err(error) = app.emit("activity-status", &status) {
+        log::warn!("activity_status_event_failed error={error}");
+    }
+    Ok(status)
 }
 
 #[command(async)]

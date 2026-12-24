@@ -1,36 +1,29 @@
-/** Whether the activity record opened and window titles can be read: asked when the page opens, when remembering turns on, and when the window takes focus, as after System Settings. */
+/** Whether the activity record could open and window titles can be read: told by the record, and asked again when the window takes focus, as after System Settings. */
 
-import { useEffect, useRef, useState } from "react";
-import type { ActivityClient } from "../../../../../io/activity/activity-client";
-
-/** The pet window opens the record after the switch turns. */
-const OPENING_MS = 1_500;
+import { useEffect, useState } from "react";
+import type { ActivityClient, ActivityStatus } from "../../../../../io/activity/activity-client";
 
 export function useActivityStatus(
-  activity: Pick<ActivityClient, "status">,
-  running: boolean,
+  activity: Pick<ActivityClient, "status" | "onStatus">,
   revision: number,
 ) {
   const [status, setStatus] = useState({ recordOpen: true, titlesReadable: true });
-  const wasRunning = useRef(running);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the page open asks again.
   useEffect(() => {
     let active = true;
-    const read = async (): Promise<void> => {
-      const { on, titles_readable } = await activity.status();
-      if (active) setStatus({ recordOpen: on || !running, titlesReadable: titles_readable });
+    const heard = ({ failed, titles_readable }: ActivityStatus): void => {
+      if (active) setStatus({ recordOpen: !failed, titlesReadable: titles_readable });
     };
-    const turnedOn = running && !wasRunning.current;
-    wasRunning.current = running;
-    const timer = setTimeout(read, turnedOn ? OPENING_MS : 0);
+    const read = (): void => void activity.status().then(heard);
+    const off = activity.onStatus(heard);
     window.addEventListener("focus", read);
     return () => {
       active = false;
-      clearTimeout(timer);
+      off();
       window.removeEventListener("focus", read);
     };
-  }, [activity, running, revision]);
+  }, [activity, revision]);
 
   return status;
 }
