@@ -10,7 +10,7 @@ import {
 import { reseedLocale } from "../seeded-locale";
 import { SPEAKING_REASON_SEEDS } from "./speaking-reason-seeds";
 
-export type SpeakingTiming = "now" | "break";
+export type SpeakingTiming = "urgent" | "now" | "break";
 export type SpeakingReadiness = "low" | "normal" | "high";
 
 export interface SpeakingReason {
@@ -18,11 +18,14 @@ export interface SpeakingReason {
   label: string;
   applies: string;
   skips: string;
+  /** What she does about it before she speaks; every stored row holds a string. */
+  does?: string;
   timing: SpeakingTiming;
   readiness: SpeakingReadiness;
   enabled: boolean;
   by?: "agent";
   until?: string;
+  rest_until?: string;
   once?: true;
 }
 
@@ -30,10 +33,12 @@ export interface SpeakingReasonPatch {
   label?: string;
   applies?: string;
   skips?: string;
+  does?: string;
   timing?: SpeakingTiming;
   readiness?: SpeakingReadiness;
   enabled?: boolean;
   until?: string | null;
+  rest_until?: string | null;
   once?: true | null;
 }
 
@@ -49,10 +54,11 @@ export const MAX_REASON_LABEL = 80;
 export const MAX_REASON_TEXT = 500;
 
 const MAX_ID = 64;
-const TIMINGS: readonly SpeakingTiming[] = ["now", "break"];
+const TIMINGS: readonly SpeakingTiming[] = ["urgent", "now", "break"];
 const READINESSES: readonly SpeakingReadiness[] = ["low", "normal", "high"];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const NONE_ID = "z_none";
+const URGENT_REFUSAL =
+  'only the user can set timing "urgent"; keep urgent only on rows that were already urgent under the same id';
 
 function isValidDate(value: unknown): value is string {
   if (typeof value !== "string" || !DATE_RE.test(value)) return false;
@@ -68,19 +74,21 @@ export function isValidSpeakingReason(v: unknown): v is SpeakingReason {
     typeof r.id === "string" &&
     r.id.length > 0 &&
     r.id.length <= MAX_ID &&
-    r.id !== NONE_ID &&
     typeof r.label === "string" &&
     r.label.length <= MAX_REASON_LABEL &&
     typeof r.applies === "string" &&
     r.applies.length <= MAX_REASON_TEXT &&
     typeof r.skips === "string" &&
     r.skips.length <= MAX_REASON_TEXT &&
+    typeof r.does === "string" &&
+    r.does.length <= MAX_REASON_TEXT &&
     TIMINGS.includes(r.timing as SpeakingTiming) &&
     READINESSES.includes(r.readiness as SpeakingReadiness) &&
     typeof enabled === "boolean" &&
     (!enabled || (r.label.trim() !== "" && r.applies.trim() !== "")) &&
     (r.by === undefined || r.by === "agent") &&
     (r.until === undefined || isValidDate(r.until)) &&
+    (r.rest_until === undefined || isValidDate(r.rest_until)) &&
     (r.once === undefined || r.once === true)
   );
 }
@@ -109,11 +117,13 @@ function normalizeReason(r: SpeakingReason): SpeakingReason {
     label: r.label,
     applies: r.applies,
     skips: r.skips,
+    does: r.does ?? "",
     timing: r.timing,
     readiness: r.readiness,
     enabled: r.enabled,
     ...(r.by === "agent" ? { by: "agent" as const } : {}),
     ...(r.until !== undefined ? { until: r.until } : {}),
+    ...(r.rest_until !== undefined ? { rest_until: r.rest_until } : {}),
     ...(r.once === true ? { once: true as const } : {}),
   };
 }
@@ -123,10 +133,12 @@ function sameReason(a: SpeakingReason, b: SpeakingReason): boolean {
     a.label === b.label &&
     a.applies === b.applies &&
     a.skips === b.skips &&
+    (a.does ?? "") === (b.does ?? "") &&
     a.timing === b.timing &&
     a.readiness === b.readiness &&
     a.enabled === b.enabled &&
     a.until === b.until &&
+    a.rest_until === b.rest_until &&
     a.once === b.once
   );
 }
@@ -150,7 +162,14 @@ export function createSpeakingReasonsSettings(opts?: {
   const now = opts?.now ?? Date.now;
   const live = (entries: SpeakingReason[]): SpeakingReason[] => {
     const day = localDate(now());
-    return entries.filter((r) => r.until === undefined || r.until >= day);
+    return entries
+      .filter((r) => r.until === undefined || r.until >= day)
+      .map((r) => {
+        if (r.rest_until === undefined || r.rest_until > day) return r;
+        const next = { ...r };
+        delete next.rest_until;
+        return next;
+      });
   };
 
   const core = createPersistedStore<SpeakingReasonsSettings>({
@@ -166,6 +185,17 @@ export function createSpeakingReasonsSettings(opts?: {
     clone: (v) => structuredClone(v),
   });
 
+  /** True for a valid agent list; false when malformed; a sentence when a row may not be urgent. */
+  const checkReasons = (value: unknown): true | false | string => {
+    if (!isValidSpeakingReasonList(value, localDate(now()))) return false;
+    const urgent = new Set(
+      live(core.current().entries)
+        .filter((r) => r.timing === "urgent")
+        .map((r) => r.id),
+    );
+    return value.some((r) => r.timing === "urgent" && !urgent.has(r.id)) ? URGENT_REFUSAL : true;
+  };
+
   return {
     get(): SpeakingReasonsSettings {
       const current = core.get();
@@ -175,13 +205,13 @@ export function createSpeakingReasonsSettings(opts?: {
     current(): Readonly<SpeakingReasonsSettings> {
       const current = core.current();
       const entries = live(current.entries);
-      return entries.length === current.entries.length ? current : { ...current, entries };
+      const unchanged =
+        entries.length === current.entries.length &&
+        entries.every((r, i) => r === current.entries[i]);
+      return unchanged ? current : { ...current, entries };
     },
 
-    /** True for an agent list that holds only valid rows and none past its `until` date. */
-    acceptsReasons(value: unknown): boolean {
-      return isValidSpeakingReasonList(value, localDate(now()));
-    },
+    checkReasons,
 
     /** Gives each row whose text still equals a seed row of any locale the text of `next`'s row of that id. */
     syncLocale(next: CueLocale): void {
@@ -213,6 +243,7 @@ export function createSpeakingReasonsSettings(opts?: {
           label: "",
           applies: "",
           skips: "",
+          does: "",
           timing: "break",
           readiness: "normal",
           enabled: false,
@@ -231,11 +262,14 @@ export function createSpeakingReasonsSettings(opts?: {
         if (patch.label !== undefined) merged.label = patch.label;
         if (patch.applies !== undefined) merged.applies = patch.applies;
         if (patch.skips !== undefined) merged.skips = patch.skips;
+        if (patch.does !== undefined) merged.does = patch.does;
         if (patch.timing !== undefined) merged.timing = patch.timing;
         if (patch.readiness !== undefined) merged.readiness = patch.readiness;
         if (patch.enabled !== undefined) merged.enabled = patch.enabled;
         if (patch.until !== undefined)
           merged.until = patch.until === null ? undefined : patch.until;
+        if (patch.rest_until !== undefined)
+          merged.rest_until = patch.rest_until === null ? undefined : patch.rest_until;
         if (patch.once !== undefined) merged.once = patch.once === null ? undefined : patch.once;
         if (!isValidSpeakingReason(merged)) return current;
         const next = normalizeReason(merged);
@@ -263,7 +297,7 @@ export function createSpeakingReasonsSettings(opts?: {
     },
 
     replaceReasons(reasons: readonly SpeakingReason[]): void {
-      if (!isValidSpeakingReasonList(reasons, localDate(now()))) return;
+      if (checkReasons(reasons) !== true) return;
       core.update((current) => {
         const existing = new Map(current.entries.map((r) => [r.id, r]));
         const entries = reasons.map((input) => {

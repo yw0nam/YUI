@@ -438,11 +438,21 @@ Writing `off` ends the running Rest or Focus, and writing a choice starts it fro
 
 #### Noticing and speaking reasons
 
-`character.speaking_reasons` is a direct row per character holding the whole list, at most 30 rows: `{ id, label, applies, skips, timing: "now" | "break", readiness: "low" | "normal" | "high", enabled, by?: "agent", until?: "YYYY-MM-DD", once?: true }`.
+##### Speaking reason rows
 
-`id` holds 1 to 64 characters and is never `z_none`; `label` holds up to 80, and `applies` and `skips` up to 500. An enabled row needs a non-blank `label` and `applies`, and a list holding a row whose `until` date is past is refused.
+`character.speaking_reasons` is a direct row per character holding the whole list, at most 30 rows: `{ id, label, applies, skips, does, timing: "urgent" | "now" | "break", readiness: "low" | "normal" | "high", enabled, by?: "agent", until?: "YYYY-MM-DD", rest_until?: "YYYY-MM-DD", once?: true }`.
+
+`id` holds 1 to 64 characters; `label` holds up to 80, and `applies`, `skips` and `does` up to 500. An enabled row needs a non-blank `label` and `applies`, and a list holding a row whose `until` date is past is refused.
+
+`does` is what she does about it with her own tools before she speaks. `rest_until` is an ISO date; the row is not asked before that local day, and an agent sets it for a reason the user turned down. A stored `rest_until` of today or earlier is dropped when the list is read.
+
+`timing` is `urgent`, `now` or `break`. Only the user sets `urgent`: an agent write that leaves a row urgent where it was not urgent under the same id answers `error: only the user can set timing "urgent"; keep urgent only on rows that were already urgent under the same id`.
+
+A row the agent edits keeps the urgent the user gave it.
 
 Rows the agent adds or changes get `by: "agent"`; an unchanged row keeps the store's `by`; a row the list leaves out is removed. A stored row whose `until` date passes, or one spent by its one use, is removed.
+
+##### Other noticing rows
 
 `character.speaks_when_quiet` is a direct boolean per character, off at first.
 

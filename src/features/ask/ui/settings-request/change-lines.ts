@@ -4,9 +4,22 @@ import { oneLine } from "../../../../io/chat/one-line";
 import type { SettingsChange } from "../../../../settings/agent-access/document";
 import { ROWS, type SettingRow } from "../../../../settings/agent-access/rows";
 import { t } from "../../../../ui/i18n";
+import { untilDay } from "../../../../ui/until-day";
 
 // A why is one sentence; 200 code points keep the card readable at a glance, as the WebSocket placeholder cap does.
 const WHY_MAX = 200;
+
+/** One reason on the card: its label, what she does about it, and when it rests. */
+function reasonLine(item: Record<string, unknown>): string {
+  const parts = [oneLine(String(item.label))];
+  if (typeof item.does === "string" && item.does.trim() !== "") {
+    parts.push(`${t("speaking_reasons.does")}: ${oneLine(item.does)}`);
+  }
+  if (typeof item.rest_until === "string" && item.rest_until !== "") {
+    parts.push(t("speaking_reasons.rest_until", { day: untilDay(item.rest_until, Date.now()) }));
+  }
+  return parts.join(" · ");
+}
 
 /** A value as the row's control in the settings window shows it. */
 function value(row: SettingRow | undefined, v: unknown): string {
@@ -19,7 +32,7 @@ function value(row: SettingRow | undefined, v: unknown): string {
       typeof item === "object" &&
       item !== null &&
       "label" in item
-        ? oneLine(String((item as { label: unknown }).label))
+        ? reasonLine(item as Record<string, unknown>)
         : oneLine(String(item)),
     );
     return items.join(", ");

@@ -1537,6 +1537,8 @@ const ja: Record<string, string> = {
   "speaking_reasons.unavailable": "今は AI に尋ねられません。",
   "speaking_reasons.by_agent": "{name}が追加",
   "speaking_reasons.until": "{day}まで",
+  "speaking_reasons.does": "すること",
+  "speaking_reasons.rest_until": "{day}まで休む",
   "speaking_reasons.today": "今日",
   "speaking_reasons.once": "一度だけ",
   "speaking_reasons.keep": "残しておく",

@@ -10,9 +10,9 @@ import type {
 import { Button } from "../../../../../ui/controls/button/button";
 import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
 import { t } from "../../../../../ui/i18n";
+import { untilDay } from "../../../../../ui/until-day";
 import { ConfirmBox, ignoreRepeatedClick } from "../../sections/confirm-box/confirm-box";
 import { ReasonEditor } from "./reason-editor";
-import { untilDay } from "./until-day";
 
 const isComplete = (r: Pick<SpeakingReason, "label" | "applies">): boolean =>
   r.label.trim() !== "" && r.applies.trim() !== "";

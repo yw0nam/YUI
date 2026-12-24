@@ -1525,6 +1525,8 @@ const en: Record<string, string> = {
   "speaking_reasons.unavailable": "The AI can't be asked right now.",
   "speaking_reasons.by_agent": "{name} added this",
   "speaking_reasons.until": "Until {day}",
+  "speaking_reasons.does": "What she does",
+  "speaking_reasons.rest_until": "rests until {day}",
   "speaking_reasons.today": "today",
   "speaking_reasons.once": "Only once",
   "speaking_reasons.keep": "Keep it",

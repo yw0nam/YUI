@@ -1518,6 +1518,8 @@ const ko: Record<string, string> = {
   "speaking_reasons.unavailable": "지금은 AI에 물어볼 수 없어요.",
   "speaking_reasons.by_agent": "{name}이(가) 추가함",
   "speaking_reasons.until": "{day}까지",
+  "speaking_reasons.does": "하는 일",
+  "speaking_reasons.rest_until": "{day}까지 쉬어요",
   "speaking_reasons.today": "오늘",
   "speaking_reasons.once": "한 번만",
   "speaking_reasons.keep": "계속 두기",
