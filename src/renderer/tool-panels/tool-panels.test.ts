@@ -219,21 +219,24 @@ function makeFakeMotion() {
     emit,
     port: {
       playMotion(signal: RenderMotionSignal | null): MotionClaim | null {
-        if (!signal) return null;
-        played.push({ ...signal });
+        const next = signal ?? { id: "idle" };
+        played.push({ ...next });
         if (ignoreRequests) return null;
         const prev = current?.id;
+        const baseId = next.id.replace(/^tool_sit_/, "tool_");
         const nextKind: ResolvedMotion["kind"] =
-          signal.id === "tool_tap"
+          baseId === "tool_tap"
             ? "reactive"
-            : signal.id === "tool_pull" || signal.id === "tool_push"
+            : baseId === "tool_pull" || baseId === "tool_push"
               ? "oneshot"
-              : "state";
-        current = resolvedOf(signal.id, nextKind);
+              : next.id === "idle"
+                ? "ambient"
+                : "state";
+        current = resolvedOf(next.id, nextKind);
         timeS = 0;
         if (prev) emit({ type: "ended", id: prev, reason: "replaced" });
         emit({ type: "started", motion: current });
-        return { id: signal.id, isActive: () => current?.id === signal.id, release: () => false };
+        return { id: next.id, isActive: () => current?.id === next.id, release: () => false };
       },
       finishMotion(id: string, fadeMs?: number) {
         finished.push({ id, fadeMs });
@@ -309,6 +312,7 @@ function createHarness() {
   const marks = makeFakeMarks();
   let kit: ToolPanelArtKit | null = null;
   const outcomes: Array<[ToolKind, ToolPanelOutcome]> = [];
+  let seated = false;
 
   const participant = createToolPanelsParticipant({
     scene,
@@ -330,6 +334,7 @@ function createHarness() {
     },
     marks: marks.port,
     theme: TEST_THEME,
+    isSeated: () => seated,
   });
 
   const rig = makeVrmRig();
@@ -352,6 +357,9 @@ function createHarness() {
     kit: () => kit!,
     outcomes,
     step,
+    setSeated(next: boolean) {
+      seated = next;
+    },
   };
 }
 
@@ -734,6 +742,42 @@ describe("createToolPanelsParticipant", () => {
       ["tool_tap", false],
       ["tool_push", false],
     ]);
+  });
+
+  it("plays the seated twin clips with the hand's mirror flag while she sits", () => {
+    const playedFor = (hand: "right" | "left"): Array<[string, boolean | undefined]> => {
+      const h = createHarness();
+      h.setSeated(true);
+      h.participant.onVrmLoaded(h.rig.vrm);
+      h.participant.setPresentation(present({ hand }));
+      h.motion.emit({ type: "ended", id: "tool_sit_pull", reason: "finished" });
+      h.participant.setPresentation(present({ hand, held: null }));
+      const played = h.motion.played.map((s): [string, boolean | undefined] => [s.id, s.mirror]);
+      h.participant.dispose();
+      return played;
+    };
+
+    expect(playedFor("left")).toEqual([
+      ["tool_sit_pull", true],
+      ["tool_sit_tap", true],
+      ["tool_sit_push", true],
+    ]);
+    expect(playedFor("right")).toEqual([
+      ["tool_sit_pull", false],
+      ["tool_sit_tap", false],
+      ["tool_sit_push", false],
+    ]);
+  });
+
+  it("hiding the panels finishes the seated tool clip that plays", () => {
+    const h = createHarness();
+    h.setSeated(true);
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.participant.setPresentation(present());
+    h.participant.setPresentation(null);
+
+    expect(h.motion.finished).toEqual([{ id: "tool_sit_pull", fadeMs: 300 }]);
+    h.participant.dispose();
   });
 
   it("opens the left ring where the right ring opens, mirrored", () => {
