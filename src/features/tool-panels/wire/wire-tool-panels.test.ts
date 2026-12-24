@@ -60,7 +60,7 @@ describe("wireToolPanels", () => {
   it.each([
     ["standing", { state: "standing" }, true],
     ["sitting on a window", { state: "sitting" }, true],
-    ["sitting in the armchair", { state: "sitting", seat: "armchair" }, false],
+    ["sitting in the armchair", { state: "sitting", seat: "armchair" }, true],
     ["peeking", { state: "peeking" }, false],
     ["dragging", { state: "dragging" }, false],
     ["walking", { state: "walking" }, false],
