@@ -46,6 +46,7 @@ export function ConfirmRow({
   }, [hidden]);
 
   return (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: a labelled confirm is a group; without one it keeps no role
     <div
       className={className ? `yui-confirm ${className}` : "yui-confirm"}
       hidden={hidden}
