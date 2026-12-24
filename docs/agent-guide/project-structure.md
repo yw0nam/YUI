@@ -97,7 +97,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       appearance/                    # The window theme
       backend/                       # What the backend connection uses
       cues/                          # Proactive and schedule cue lists
-      noticing/                      # Noticing under yui.noticing: the switch, the per-provider decision keys, the decision model's last answer, and each character's speaking reasons and quiet switch
+      noticing/                      # Noticing under yui.noticing: the switch, the decision providers with their names and links, their keys, the decision model's last answer, and each character's speaking reasons and quiet switch
       active-hours/                  # Each character's active-hours spans and the card's spans they fall back to
       rest/                          # The Rest record under yui.dnd: a choice and its end, the choices offered at a time, and the state every surface reads
       capture/                       # Screen watching and screenshots
@@ -327,8 +327,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
           plugins/                     # The plugins on the Connection tab: a row per installed plugin, and the row that adds one from the catalog
           proactive/                   # The Talk first tab's sections, rendered with React
             pace/                      # How often she speaks up, her day strip, and the day row with the span editor
-            noticing/                  # Remembers and speaks first: the setup, the switch, the AI and its key, what is wrong, the deletes and the statement
-            reasons/                   # Why {name} speaks up: the edited character's speaking reasons, and the quiet switch that Quiet for a while holds
+            noticing/                  # Remembers what I'm doing: the setup, the switch, the AI and its key, what is wrong, the deletes and the statement
+            reasons/                   # Why {name} speaks up: the edited character's speaking reasons
             advanced/                  # The wait, presence and hourly limits rows in Advanced
             screen/                    # Screen changes row
             threads/                   # Thread reactions row
