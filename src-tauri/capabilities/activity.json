@@ -9,6 +9,7 @@
   "permissions": [
     "allow-activity-recent",
     "allow-activity-similar",
+    "allow-activity-facts",
     "allow-activity-search",
     "allow-activity-delete-since",
     "allow-activity-status"

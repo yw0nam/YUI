@@ -46,6 +46,7 @@ const COMMANDS: &[&str] = &[
     "activity_status",
     "activity_recent",
     "activity_similar",
+    "activity_facts",
     "activity_search",
     "activity_delete_since",
     "append_turn_record",
