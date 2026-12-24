@@ -49,4 +49,32 @@ describe("createHistory", () => {
     expect(page.el.querySelector<HTMLElement>(".yui-hist__action .yui-confirm")!.hidden).toBe(true);
     expect(page.el.querySelector<HTMLButtonElement>(".yui-session__reset")!.hidden).toBe(false);
   });
+
+  it("moves focus to Cancel when Start fresh asks, and back to its button when cancelled", () => {
+    const page = renderPage(
+      createHistory({
+        transcript: createChatHistoryStore(),
+        sessionDiagnostics: createSessionDiagnosticsStore(),
+        isWebSocketMode: () => false,
+        delegations: createDelegationFeed(),
+        agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
+        log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+      }),
+    );
+    pages.push(page);
+    const reset = page.el.querySelector<HTMLButtonElement>(".yui-session__reset")!;
+    act(() => {
+      fireEvent.click(reset);
+    });
+    const cancel = page.el.querySelector<HTMLButtonElement>(".yui-session__cancel")!;
+
+    expect(document.activeElement).toBe(cancel);
+
+    act(() => {
+      fireEvent.click(cancel);
+    });
+
+    expect(document.activeElement).toBe(reset);
+    expect(page.el.querySelector<HTMLElement>(".yui-hist__action .yui-confirm")!.hidden).toBe(true);
+  });
 });
