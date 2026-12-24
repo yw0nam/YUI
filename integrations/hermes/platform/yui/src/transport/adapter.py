@@ -581,6 +581,8 @@ class YuiAdapter(BasePlatformAdapter):
                 source=self._source(chat_id),
             )
         )
+        # The old turn may have placed one more call before /new ended it.
+        pending.fail(chat_id, pending.TURN_STOPPED)
         # /new ends the delegations still running for this chat.
         delegations.forget(chat_id)
         await self._send_delegations(chat_id)
