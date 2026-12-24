@@ -285,6 +285,71 @@ describe("wireNoticing", () => {
     h.dispose();
   });
 
+  it("leaves waiting Threads with an unsent signal group out of missed", async () => {
+    const decide = vi.fn(async (_input: unknown) => ({ kind: "refused" as const }));
+    const createDecisionClient = vi.fn(
+      () => ({ decide }) as unknown as Pick<DecisionClient, "decide">,
+    );
+    const h = setup({
+      noticing: { enabled: true, accepted: { google: true, alibaba: false } },
+      recent: [{ ts: T0, type: "app_change", app: "A", title: "Doc" }],
+      createDecisionClient,
+      threads: {
+        threads: () => [
+          {
+            id: "t1",
+            title: "Thread one",
+            source: "mail",
+            state: "input-required" as const,
+            entries: [],
+            created_at: T0,
+            updated_at: 100,
+            entry_count: 0,
+          },
+          {
+            id: "t2",
+            title: "Thread two",
+            source: "mail",
+            state: "input-required" as const,
+            entries: [],
+            created_at: T0,
+            updated_at: 200,
+            entry_count: 0,
+          },
+        ],
+      },
+      signalsBuffered: () => [
+        {
+          envelope: { event_id: "thread:t2" } as never,
+          items: [],
+        },
+      ],
+    });
+    h.reasons.set({
+      quiet: false,
+      entries: [
+        {
+          id: "missed",
+          label: "Missed",
+          applies: "Something waited.",
+          skips: "",
+          does: "",
+          timing: "now",
+          readiness: "normal",
+          enabled: true,
+        },
+      ],
+    });
+
+    h.source.news();
+    await flush();
+
+    expect(decide).toHaveBeenCalledOnce();
+    const state = (decide.mock.calls[0]![0] as { state: Record<string, unknown> }).state;
+    expect(state.waiting_threads).toEqual(["Thread one"]);
+    h.dispose();
+  });
+
   it("withdraws waiting noticed turns when noticing pauses, turns off, or excludes their app", async () => {
     const h = setup({
       noticing: { enabled: true, accepted: { google: true, alibaba: false } },
