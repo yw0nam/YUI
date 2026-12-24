@@ -1604,7 +1604,7 @@ const en: Record<string, string> = {
   "noticing.caution_talk_apps": "App names, message titles, and recent chat are sent to {company}",
   "noticing.asks_term": "When",
   "noticing.asks":
-    "When the window changes, news comes in, you come back, or it's been quiet for a while. Each character on the desktop sends its own.",
+    "When the window changes, you come back, or it's been quiet for a while. Each character on the desktop sends its own.",
   "noticing.sends_term": "Sent",
   "noticing.sends_time":
     "The time, whether you've worked long without a break, whether you've had this window open on many days",

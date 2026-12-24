@@ -41,7 +41,6 @@ A moment is a change that may ask the model.
 | --- | --- |
 | `settle` | The front app and title have not changed for 20 seconds, while you are present |
 | `came_back` | You are present again after at least 5 minutes away |
-| `news` | A Thread group becomes deliverable while noticing takes over |
 
 A due idle cue is not a moment: it asks one question of its own, below. You are present when the idle time is at or below the presence setting.
 
@@ -91,7 +90,7 @@ The statement in Settings, "Caution · Some information goes to {company}", tell
 
 | Line | Source |
 | --- | --- |
-| When she asks | `onTick`, the due idle cue and `news` in `noticing-source.ts` |
+| When she asks | `onTick` and the due idle cue in `noticing-source.ts`, and the news timing in `wire-news.ts` |
 | What is sent | `buildDecisionState` in `decision-state.ts`, `waiting-threads.ts`, `activity_facts` in `store.rs`, and the card's system part from `wire-noticing.ts` |
 | What is not sent | `keepIncluded` in `exclude.ts` with `is_excluded` in `activity_record/store.rs` |
 | On this computer | `src-tauri/src/activity_record/`, encrypted and pruned after 14 days |

@@ -806,11 +806,11 @@ The departed window's title is not carried. A title the user has already left is
 trigger: noticed; Stuck: The same error comes back.; does: Check the error log.; now: Safari — "Error 500"; earlier: Safari — "Error 500" (2026-12-20)
 ```
 
-A decision model picked a speaking reason when a window settled, news arrived, or the user came back. The client writes no words; the backend decides whether and what to say.
+A decision model picked a speaking reason when a window settled, the user came back, or it was quiet for a while. The client writes no words; the backend decides whether and what to say.
 
 The headline names the reason's `label` and `applies` text after `noticed;`. When `does` is not blank, it adds `does: <does>` (the reason's "what she does about it"). It then names the window now as `now: <app> — "<title>"`, and when an earlier similar window was used, `earlier: <app> — "<title>" (<day>)` with its local date.
 
-`trigger.noticed?: { reason, label, applies, does, moment, window, earlier? }` is the matching field. `reason` is the speaking reason's id, `does` is what she does about it (a blank `does` prints nothing), and `moment` is one of `settle`, `came_back`, `news` or `quiet`.
+`trigger.noticed?: { reason, label, applies, does, moment, window, earlier? }` is the matching field. `reason` is the speaking reason's id, `does` is what she does about it (a blank `does` prints nothing), and `moment` is one of `settle`, `came_back` or `quiet`.
 
 `window` is `{ app, title }` of the window now. `earlier` is `{ app, title, day }` when present. The bubble's trigger line shows `label`. The candidate record keeps `kind: "noticed"` and `label`, and no title.
 

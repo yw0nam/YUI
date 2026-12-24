@@ -89,8 +89,6 @@ export interface NoticingSource {
   maySend(env: BusEnvelope): boolean;
   /** A due idle cue handed over by the proactive source. */
   quiet(cue: IdleCue): void;
-  /** A newly deliverable Thread group arrived. */
-  news(): void;
   /** Settings changed: aborts and clears work when inactive. */
   settingsChanged(): void;
   /** The connection changed: a request in flight is aborted, an answer from earlier is forgotten. */
@@ -554,9 +552,6 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       if (stopped || !active()) return;
       pendingCue = cue;
       noteMoment("quiet");
-    },
-    news(): void {
-      noteMoment("news");
     },
     settingsChanged(): void {
       if (!active()) {

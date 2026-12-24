@@ -699,7 +699,7 @@ export interface TriggerMeta {
     applies: string;
     /** What she does about it; blank prints nothing. */
     does: string;
-    moment: "settle" | "came_back" | "news" | "quiet";
+    moment: "settle" | "came_back" | "quiet";
     /** The window now; absent from a stored context with titles removed. */
     window?: { app: string; title: string };
     earlier?: { app: string; title: string; day: string };
