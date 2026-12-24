@@ -1147,6 +1147,22 @@ describe("signals_source — delivery envelopes", () => {
     expect(titles[0]!.overflow).toEqual({ more: 1 });
   });
 
+  it("restoring keeps the count left off when the first title was updated while its turn was out", async () => {
+    const s = setup();
+    await s.src.start();
+    s.emitIdle(idleTick(LOW_IDLE));
+    for (let i = 1; i <= 26; i++) offerThread(s, i);
+    s.lull.start();
+    s.lull.end();
+    const first = (s.pushed[0]!.payload!.signals as SignalGroup[])[0]!;
+    s.src.offer({ ...first, items: [{ id: "newer" }], overflow: undefined });
+    s.src.restore(s.pushed[0]!);
+
+    const titles = s.src.drain().filter((group) => group.overflow !== undefined);
+    const more = titles.reduce((total, group) => total + group.overflow!.more, 0);
+    expect(titles.length + more).toBe(21);
+  });
+
   it("fireHeld of an overflow title keeps the left-off count for the titles left behind", async () => {
     const s = setup();
     await s.src.start();
@@ -1385,6 +1401,19 @@ describe("signals_source — a reacting Thread's group", () => {
         payload: { signals: [group("thread:t2")] },
       },
     ]);
+  });
+
+  it("a fired Thread group restored behind five newer groups leaves on the next drain as a title", async () => {
+    const s = await started();
+    s.src.hold("thread:t1");
+    s.src.offer(group("thread:t1"));
+    s.src.fireHeld(["thread:t1"]);
+    for (let i = 2; i <= 6; i++) s.src.offer(group(`thread:t${i}`));
+    s.src.restore(s.pushed[0]!);
+
+    expect(s.src.drain().map((g) => g.envelope.event_id)).toEqual(
+      [1, 2, 3, 4, 5, 6].map((i) => `thread:t${i}`),
+    );
   });
 
   it("a refused fireHeld push leaves both held groups buffered for the next reaction", async () => {
