@@ -1,11 +1,10 @@
 /** The notebook's menu as rows: what is wrong or what she does now, then pause, delete, this app and Settings. */
 
+import type { ForgetSpan } from "../../../io/activity/forget";
 import type { MenuRow, MenuRows } from "../../../io/bridge/settings-bridge";
 import type { IconName } from "../../../ui/glyph/icon/icon-art";
 import { t } from "../../../ui/i18n";
 import type { Trouble } from "./trouble";
-
-export type ForgetSpan = "hour" | "all";
 
 export interface SignMenuInput {
   paused: boolean;

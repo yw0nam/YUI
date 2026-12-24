@@ -1,6 +1,7 @@
 /** The notebook above her head and its menu: what both tell now, and what their picks do. */
 
 import type { ActivityClient } from "../../../io/activity/activity-client";
+import { forget, type ForgetSpan } from "../../../io/activity/forget";
 import type { MenuRows } from "../../../io/bridge/settings-bridge";
 import { createDecisionCheck } from "../../../io/decision/decision-check";
 import { createLogger } from "../../../logger";
@@ -9,7 +10,7 @@ import type { SettingsStores } from "../../../settings/settings-stores";
 import type { NoticingTellSource } from "../../../ui/chips/noticing-tell";
 import { t } from "../../../ui/i18n";
 import { NOTICING_FOCUS, NOTICING_KEY_FOCUS, NOTICING_PAGE } from "../ui/noticing-page";
-import { type ForgetSpan, forgetText, type SignMenuInput, signMenu } from "../ui/sign-menu";
+import { forgetText, type SignMenuInput, signMenu } from "../ui/sign-menu";
 import { readTrouble, type Trouble } from "../ui/trouble";
 
 export interface AgentConnected {
@@ -51,7 +52,6 @@ export interface NoticingSign {
   tell(openMenu: () => void): NoticingTellSource;
 }
 
-const HOUR_MS = 3_600_000;
 /** The longest delay a timer takes. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
 /** The page the settings group links for the same plan. */
@@ -79,7 +79,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
   let menuOpen = false;
   let anchor = { head: 0, chest: { x: 0, y: 0 } };
   let app: string | undefined;
-  let forget: SignMenuInput["forget"] = "idle";
+  let forgetState: SignMenuInput["forget"] = "idle";
   let announcement = "";
   let quotaTimer: ReturnType<typeof setTimeout> | undefined;
   let disposed = false;
@@ -122,19 +122,17 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
   }
 
   async function remove(span: ForgetSpan): Promise<void> {
-    if (forget === "deleting") return;
-    forget = "deleting";
+    if (forgetState === "deleting") return;
+    forgetState = "deleting";
     announcement = "";
     changed();
     try {
-      await (span === "hour" ? activity.deleteSince(Date.now() - HOUR_MS) : activity.deleteAll());
-      forget = span;
+      await forget(span, activity, log);
+      forgetState = span;
     } catch {
-      // The error may name a file; the span alone is logged.
-      log.warn("delete_incomplete", { span });
-      forget = "failed";
+      forgetState = "failed";
     }
-    announcement = forgetText(forget) ?? "";
+    announcement = forgetText(forgetState) ?? "";
     changed();
   }
 
@@ -196,7 +194,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
         signMenu({
           paused: noticingSettings.get().paused,
           trouble: trouble(),
-          forget,
+          forget: forgetState,
           app:
             app === undefined ? null : { name: app, excluded: excludedAppsSettings.includes(app) },
           announcement,
@@ -220,7 +218,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
         menuOpen = false;
         announcement = "";
         // A delete still running tells its end at the next open.
-        if (forget !== "deleting") forget = "idle";
+        if (forgetState !== "deleting") forgetState = "idle";
         changed();
       },
     },
