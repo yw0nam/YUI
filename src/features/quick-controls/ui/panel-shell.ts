@@ -4,6 +4,8 @@
  * each page's close (committing drafts, stopping the gain preview and the audition) to the onClose callback.
  */
 
+import { isImeComposing } from "../../../ui/ime/is-ime-composing";
+
 interface PanelShellDeps {
   /** Panel root node (el), already in the document. */
   root: HTMLElement;
@@ -45,7 +47,7 @@ export function createPanelShell(deps: PanelShellDeps): PanelShell {
     // An open layer that took the Escape (a popover, a listbox) closes instead of the window.
     if (e.defaultPrevented) return;
     // An Escape that cancels an IME composition belongs to the IME (WKWebView reports keyCode 229).
-    if (e.isComposing || e.keyCode === 229) return;
+    if (isImeComposing(e)) return;
     // A modal dialog over the panel owns its keys.
     if ((e.target as Element | null)?.closest?.("dialog[open]")) return;
     e.preventDefault();

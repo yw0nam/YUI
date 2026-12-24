@@ -119,7 +119,7 @@ describe("signals_source — away: buffer + catch-up (spec §2–3)", () => {
     const { onInbox, emit: emitInbox } = fakeInbox();
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => true,
       onInbox,
       listen,
@@ -148,7 +148,7 @@ describe("signals_source — away: buffer + catch-up (spec §2–3)", () => {
     const { onInbox, emit: emitInbox } = fakeInbox();
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => true,
       onInbox,
       listen,
@@ -181,7 +181,7 @@ describe("signals_source — away: buffer + catch-up (spec §2–3)", () => {
 
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => true,
       onInbox,
       listen,
@@ -209,7 +209,7 @@ describe("signals_source — away: buffer + catch-up (spec §2–3)", () => {
 
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => true,
       onInbox,
       listen,
@@ -236,7 +236,7 @@ describe("signals_source — overflow past five groups (spec §5)", () => {
 
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => true,
       onInbox,
       listen,
@@ -271,7 +271,7 @@ describe("signals_source — overflow past five groups (spec §5)", () => {
 
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => true,
       onInbox,
       listen,
@@ -304,7 +304,7 @@ describe("signals_source — isEnabled gate (spec §6)", () => {
 
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => false,
       onInbox,
       listen,
@@ -329,7 +329,7 @@ describe("signals_source — isEnabled gate (spec §6)", () => {
 
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => enabled,
       onInbox,
       listen,
@@ -426,7 +426,7 @@ describe("signals_source — global pacer composed into the busy predicate (#689
     const lull = fakeLull();
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => true,
       onInbox,
       listen,
@@ -492,7 +492,7 @@ describe("signals_source — urgent delivery class", () => {
     });
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => true,
       onInbox,
       listen,
@@ -579,7 +579,7 @@ describe("signals_source — malformed payload (spec §7)", () => {
 
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => true,
       onInbox,
       listen,
@@ -603,7 +603,7 @@ describe("signals_source — lifecycle (spec §8)", () => {
 
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => true,
       onInbox,
       listen,
@@ -619,7 +619,7 @@ describe("signals_source — lifecycle (spec §8)", () => {
     const { bus } = fakeBus();
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => true,
       listen: undefined,
     });
@@ -647,7 +647,7 @@ describe("signals_source — delivery envelopes", () => {
     const lull = fakeLull();
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: options.enabled ?? (() => true),
       onInbox,
       listen,
@@ -898,7 +898,7 @@ describe("signals_source — delivery envelopes", () => {
     const { onInbox, emit: emitInbox } = fakeInbox();
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => true,
       onInbox,
       listen,
@@ -1240,7 +1240,7 @@ describe("signals_source — a plugin updates a held group", () => {
     const onUpdate = vi.fn();
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => true,
       onInbox,
       listen,
@@ -1403,7 +1403,7 @@ describe("signals_source — onArrival", () => {
     const { onInbox, emit: emitInbox } = fakeInbox();
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled,
       onInbox,
       listen,
@@ -1454,7 +1454,7 @@ describe("signals_source — offer", () => {
     const lull = fakeLull();
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled,
       onInbox,
       listen,
@@ -1512,7 +1512,7 @@ describe("signals_source — a reacting Thread's group", () => {
     const lull = fakeLull();
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled,
       onInbox,
       listen,
@@ -1655,7 +1655,7 @@ describe("signals_source — a reacting Thread's group", () => {
     };
     src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled: () => true,
       onInbox: fakeInbox().onInbox,
       listen: fakeListen().listen,
@@ -1700,7 +1700,7 @@ describe("signals_source — a plugin's group is ungated", () => {
     const { onInbox, emit: emitInbox } = fakeInbox();
     const src = createSignalsSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       isEnabled,
       onInbox,
       listen,

@@ -5,6 +5,7 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { isValidEndpointUrl } from "../../../../../settings/backend/endpoints-settings";
 import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
+import { isImeComposing } from "../../../../../ui/ime/is-ime-composing";
 import { ENDPOINT_FIELDS } from "../../constants";
 import { registerSearchMatch } from "../../search/settings-search";
 import type { EndpointForm } from "./endpoint-form";
@@ -12,7 +13,7 @@ import "./endpoints-section.css";
 
 /** Enter commits a changed field, as a native change would; an IME's Enter confirms its text instead. */
 export function isCommitEnter(e: { key: string; nativeEvent: KeyboardEvent }): boolean {
-  return e.key === "Enter" && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229;
+  return e.key === "Enter" && !isImeComposing(e.nativeEvent);
 }
 
 export function EndpointRow<K extends string>({
