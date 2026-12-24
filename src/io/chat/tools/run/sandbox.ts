@@ -1,6 +1,7 @@
 /**
  * Runs a backend script in a fresh QuickJS module: the code is the body of an async function, its
- * globals are the host's `yui` API, `help()` and `console.log`, and nothing else reaches the client.
+ * globals are the host's `yui` API, `help()`, `console.log`, `setTimeout` and `clearTimeout`, and
+ * nothing else reaches the client.
  */
 
 import releaseSync from "@jitl/quickjs-wasmfile-release-sync";
@@ -92,6 +93,9 @@ export async function runScript(
 
   const helper = {} as Record<(typeof HELPER_NAMES)[number], QuickJSHandle>;
   const pending = new Set<QuickJSDeferredPromise>();
+  /** The script's waiting timers by id, each with its callback and arguments. */
+  const timers = new Map<number, { timer: ReturnType<typeof setTimeout>; held: QuickJSHandle[] }>();
+  let lastTimer = 0;
   let outer: QuickJSHandle | undefined;
   let done = false;
 
@@ -131,7 +135,15 @@ export async function runScript(
       if (!state.notAPromise) state.value.dispose();
       return outcome;
     }
-    return pending.size === 0 ? { error: NEVER_SETTLES } : undefined;
+    return pending.size === 0 && timers.size === 0 ? { error: NEVER_SETTLES } : undefined;
+  };
+
+  const dropTimer = (id: number) => {
+    const entry = timers.get(id);
+    if (!entry) return;
+    clearTimeout(entry.timer);
+    for (const handle of entry.held) handle.dispose();
+    timers.delete(id);
   };
 
   return new Promise<RunResult>((finish) => {
@@ -141,6 +153,7 @@ export async function runScript(
       signal.removeEventListener("abort", onAbort);
       let ended = outcome;
       try {
+        for (const id of [...timers.keys()]) dropTimer(id);
         for (const deferred of pending) deferred.dispose();
         outer?.dispose();
         for (const handle of Object.values(helper)) handle.dispose();
@@ -218,6 +231,39 @@ export async function runScript(
         );
       return deferred.handle;
     };
+    const fire = (id: number): Outcome | undefined => {
+      const held = timers.get(id)?.held ?? [];
+      const [callback, ...args] = held;
+      if (!callback) return undefined;
+      // Out of the map first: a callback that clears its own timer must not free itself.
+      timers.delete(id);
+      const called = context.callFunction(callback, context.undefined, ...args);
+      for (const handle of held) handle.dispose();
+      if (called.error) return fail(called.error);
+      called.value.dispose();
+      return check();
+    };
+    const installTimers = () => {
+      const set = context.newFunction("setTimeout", (callback, delay, ...args) => {
+        if (!callback || context.typeof(callback) !== "function") {
+          throw new TypeError("setTimeout: the first argument must be a function");
+        }
+        const id = ++lastTimer;
+        const ms = delay ? context.getNumber(delay) : 0;
+        timers.set(id, {
+          timer: setTimeout(() => advance(() => fire(id)), ms),
+          held: [callback, ...args].map((handle) => handle.dup()),
+        });
+        return context.newNumber(id);
+      });
+      const clear = context.newFunction("clearTimeout", (id) => {
+        if (id) dropTimer(context.getNumber(id));
+      });
+      context.setProp(context.global, "setTimeout", set);
+      context.setProp(context.global, "clearTimeout", clear);
+      set.dispose();
+      clear.dispose();
+    };
     const install = (target: QuickJSHandle, api: HostApi) => {
       for (const [name, member] of Object.entries(api)) {
         const handle =
@@ -242,6 +288,7 @@ export async function runScript(
       const help = context.newFunction("help", (...args) => call(host.help, args));
       context.setProp(context.global, "help", help);
       help.dispose();
+      installTimers();
       const consoleObject = context.newObject();
       const log = context.newFunction("log", (...args) => {
         const line = context.callFunction(helper.line, context.undefined, ...args);
