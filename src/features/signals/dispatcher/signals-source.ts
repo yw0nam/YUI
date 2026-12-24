@@ -27,6 +27,7 @@ import type { OsEventListen } from "../../../io/window/tauri-listen";
 import { createLogger } from "../../../logger";
 import { createBufferedInboxSource, type InboxFiring } from "./buffered-inbox-source";
 import { createOverflowTitles, type OverflowEntry } from "./overflow-titles";
+import { groupKey, sameGroup, updateFor } from "./sent-group";
 
 const log = createLogger("signals-source");
 
@@ -44,7 +45,7 @@ interface SignalsSourceDeps {
   isEnabled: () => boolean;
   onInbox?: (cb: (p: SignalsBatch) => void, deps?: { listen?: OsEventListen }) => () => void;
   listen?: OsEventListen;
-  /** Called with every parsed group before routing, buffered or not. */
+  /** Called with every group sent, not with an update of one, before routing, buffered or not. */
   onArrival?: (group: SignalGroup) => void;
   /** Called with a plugin's update of a group it sent before; no items take the group back. */
   onUpdate?: (group: SignalGroup) => void;
@@ -96,16 +97,6 @@ function cutLabel(envelope: SignalEnvelope): SignalEnvelope {
   return label !== undefined && [...label].length > LABEL_MAX
     ? { ...envelope, label: `${[...label].slice(0, LABEL_MAX - 1).join("")}…` }
     : envelope;
-}
-
-/** The update as the group it changes takes it: only the first send says whether the user asked for a reminder. */
-function updateFor(sent: SignalGroup, update: SignalGroup): SignalGroup {
-  const { interruption_level: _ignored, ...envelope } = update.envelope;
-  const { interruption_level } = sent.envelope;
-  return {
-    ...update,
-    envelope: interruption_level === undefined ? envelope : { ...envelope, interruption_level },
-  };
 }
 
 function validEnvelope(value: unknown): value is SignalEnvelope {
@@ -168,10 +159,6 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   const batchMayLeave = ({ group }: { group: SignalGroup }): boolean =>
     !isHeld(group) && passesGate(group);
   const mayLeave = ({ group }: { group: SignalGroup }): boolean => passesGate(group);
-  const sameGroup = (a: SignalGroup, b: SignalGroup): boolean =>
-    a.envelope.event_id === b.envelope.event_id && a.plugin === b.plugin;
-  const updateKey = (group: SignalGroup): string =>
-    `${group.plugin ?? ""}\u0000${group.envelope.event_id}`;
   const holdsGroup = (buffer: BufferedGroup[], group: SignalGroup): boolean =>
     buffer.some((entry) => sameGroup(entry.group, group));
   const holdsInAnyBuffer = (group: SignalGroup): boolean =>
@@ -294,7 +281,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
 
   /** Changes or removes a group that still waits; it never fires. */
   function applyUpdate(group: SignalGroup): void {
-    const key = updateKey(group);
+    const key = groupKey(group);
     updates.delete(key);
     updates.set(key, group);
     if (updates.size > UPDATES_KEPT) updates.delete(updates.keys().next().value!);
@@ -373,7 +360,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     const lane = laneOf(group);
     const sink = sinks.find((entry) => entry.lane === lane)?.sink;
     if (sink === undefined) return;
-    updates.delete(updateKey(group));
+    updates.delete(groupKey(group));
     const prior = findEntry(group);
     if (prior !== undefined && prior.group !== group) {
       firstArrival.set(group, prior.waitingSince);
@@ -483,7 +470,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     for (const returned of groups) {
       const restoredSequence = sequence++;
       if (returned.overflow !== undefined) overflow.addLeftOff(returned.overflow.more);
-      const update = updates.get(updateKey(returned));
+      const update = updates.get(groupKey(returned));
       if (update?.items.length === 0) continue;
       const group = update === undefined ? returned : updateFor(returned, update);
       if (holdsInAnyBuffer(group)) continue;
