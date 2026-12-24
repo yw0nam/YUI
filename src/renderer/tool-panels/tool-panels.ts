@@ -98,6 +98,8 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   let seatedPlacement: PanelPlacement | null = null;
   const restHipsOffset = new THREE.Vector3(0, DEFAULT_REST_HIPS_Y, 0);
   const vrmOrigin = new THREE.Vector3();
+  // The ring stays where it was while it fades out, as the panels do.
+  const ringHold = { origin: new THREE.Vector3(), restHipsY: 0 };
 
   function buildPlacement(seated: boolean): PanelPlacement | null {
     const chain = chains[hand];
@@ -336,9 +338,14 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         panel.group.visible = opacity > VISIBLE_ALPHA_THRESHOLD;
       }
 
+      const exiting = fadeState.isExiting();
+      if (!exiting) {
+        ringHold.origin.copy(origin);
+        ringHold.restHipsY = currentPlacement.restHipsY;
+      }
       visuals.updateRing(
-        origin,
-        currentPlacement.restHipsY,
+        exiting ? ringHold.origin : origin,
+        exiting ? ringHold.restHipsY : currentPlacement.restHipsY,
         fadeStep.ringAlpha,
         fadeStep.ringVisible,
       );
