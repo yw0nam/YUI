@@ -769,6 +769,43 @@ describe("createToolPanelsParticipant", () => {
     ]);
   });
 
+  it("re-pulls and reaches the front spot when the seat changes mid-pull either way", () => {
+    const changeSeat = (seated: boolean) => {
+      const h = createHarness();
+      h.setSeated(seated);
+      h.participant.onVrmLoaded(h.rig.vrm);
+      h.participant.setPresentation(present());
+      h.motion.setFrame(10);
+      h.step(0.05);
+
+      h.setSeated(!seated);
+      h.motion.port.playMotion(seated ? null : { id: "window_sit" });
+      h.motion.setFrame(16);
+      h.step(0.05);
+      h.motion.emit({
+        type: "ended",
+        id: seated ? "tool_pull" : "tool_sit_pull",
+        reason: "finished",
+      });
+      h.motion.setFrame(0);
+      h.step(0.016);
+      const result = {
+        played: h.motion.played.map((signal) => signal.id),
+        z: h.kit().byKind("terminal").group.position.z,
+      };
+      h.participant.dispose();
+      return result;
+    };
+
+    const satDown = changeSeat(false);
+    expect(satDown.played).toEqual(["tool_pull", "window_sit", "tool_sit_pull", "tool_sit_tap"]);
+    expect(satDown.z).toBeGreaterThan(0.3);
+
+    const stoodUp = changeSeat(true);
+    expect(stoodUp.played).toEqual(["tool_sit_pull", "idle", "tool_pull", "tool_tap"]);
+    expect(stoodUp.z).toBeGreaterThan(0.3);
+  });
+
   it("hiding the panels finishes the seated tool clip that plays", () => {
     const h = createHarness();
     h.setSeated(true);
