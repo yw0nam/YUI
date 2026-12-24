@@ -554,6 +554,18 @@ describe("createArmchair", () => {
     ]);
   });
 
+  it("returns to the watching pose after a replaced registry put another state clip on her", async () => {
+    const h = await setup();
+    await h.rest("watch");
+    h.motion.playMotion({ id: "window_sit" });
+    await flush();
+    h.motion.setRegistry(registry);
+    const covered = h.motion.current()?.id;
+    await h.run(0.5);
+
+    expect([covered, h.motion.current()?.id]).toEqual(["window_sit", "chair_watch"]);
+  });
+
   it("returns to the doze asked after the motion registry is replaced", async () => {
     const h = await setup();
     await h.rest("light_doze");
