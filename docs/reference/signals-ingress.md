@@ -124,6 +124,8 @@ A group replaces a buffered group with the same `event_id` and the same sending 
 
 A group with the same `event_id` from the same plugin waiting in another buffer is removed; a group with the same `event_id` from another plugin, or from none, stays. A restored group is dropped when any buffer already holds its same-id group. A delivered group is not compared.
 
+A plugin can also change or take back a group that still waits, without starting a turn ([Update a sent group](#update-a-sent-group)).
+
 ### The label field
 
 The `label` is the producer's one-line origin, for example `devbox · tmux yui:2 · YUI (main)`. Over 120 code points it is cut to 119 code points plus `…` and the request is accepted; a non-string label makes the envelope invalid.
@@ -267,6 +269,16 @@ The host stamps the payload with server time and the plugin's id, then emits it 
 A refused notification whose `params` is absent, `null`, or an object is one `signals refused: <reason>` line in the plugin log; scalar or array `params` are refused while the frame is decoded and leave no line.
 
 A notification sent before the handshake completes, or after the plugin is turned off, is dropped without a line. **Signals from other programs** does not gate the group ([Disabled signals](#disabled-signals)).
+
+### Update a sent group
+
+A plugin whose news went out of date sends `notifications/io.github.yw0nam.yui/signals/updated`, for example when the user answered an approval at the terminal. Its `params` has the shape of the signals notification and passes the same checks. `envelope.event_id` names a group the same plugin sent before, and `signals` holds the items that remain; an empty array takes the group back.
+
+The client changes the group where it still holds it: in a buffer, and as a chip. A group whose `delivery` changed moves to that class's buffer. A group the client no longer holds is left alone. An update never starts a turn and never adds a chip.
+
+When the backend call that carried the group fails and the group returns to its buffer, it returns in its updated state, or not at all when it was taken back.
+
+There is no HTTP form. A client that does not know the method ignores it, so a producer sends an update without checking for it.
 
 ## Relations
 

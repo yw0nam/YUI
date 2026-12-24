@@ -240,6 +240,8 @@ An MCP server shared across hosts checks `capabilities.extensions["io.github.yw0
 
 The group goes to the main window's character and becomes a turn under the usual delivery rules. The **Signals from other programs** switch does not gate it: turning the plugin on is the consent.
 
+When the news goes out of date before she told it, send `notifications/io.github.yw0nam.yui/signals/updated` with the same `event_id` and the items that remain, or `[]` to take it back ([Update a sent group](../reference/signals-ingress.md#update-a-sent-group)).
+
 - Send after the client's `notifications/initialized`. A notification sent before the handshake completes is dropped.
 - A notification sent before the main window listens, early in app start, is lost.
 - A notification that arrives after the plugin is turned off is dropped.
