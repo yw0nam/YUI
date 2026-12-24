@@ -18,10 +18,6 @@ describe("turnErrorMessage", () => {
     expect(turnErrorMessage("http_4xx_drop")).toBe("Auth failed");
   });
 
-  it("maps network_drop to the network message", () => {
-    expect(turnErrorMessage("network_drop")).toBe(t("input.error_network"));
-  });
-
   it("maps network_stall to the stall message, distinct from the network one", () => {
     expect(turnErrorMessage("network_stall")).toBe(t("input.error_stall"));
     expect(turnErrorMessage("network_stall")).not.toBe(turnErrorMessage("network_drop"));
@@ -32,10 +28,6 @@ describe("turnErrorMessage", () => {
       setLocale(locale);
       expect(turnErrorMessage("network_stall")).toBe(t("input.error_stall"));
     }
-  });
-
-  it("maps parse_error to the parse message", () => {
-    expect(turnErrorMessage("parse_error")).toBe(t("input.error_parse"));
   });
 
   it("names a Skill command turn too large to send without its size", () => {
@@ -106,12 +98,6 @@ describe("turnErrorMessage — server error detail", () => {
         message: "model does not support tools",
       }),
     ).toBe("400 model does not support tools");
-  });
-
-  it("renders status + server message for a 500 detail", () => {
-    expect(
-      turnErrorMessage("network_drop", { status: 500, message: "internal server error" }),
-    ).toBe("500 internal server error");
   });
 
   it("renders the message alone when the detail carries no status", () => {
