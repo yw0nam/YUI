@@ -393,9 +393,9 @@ describe("createSettingsStores", () => {
     store.updateReason("again", { label: "Next" });
 
     const stored = JSON.parse(localStorage.getItem("yui.speaking-reasons") ?? "null") as {
-      entries: { id: string; label: string }[];
-    };
-    expect(stored.entries.find((r) => r.id === "again")?.label).toBe("Next");
+      entries?: { id: string; label: string }[];
+    } | null;
+    expect(stored?.entries?.find((r) => r.id === "again")?.label).toBe("Next");
     localStorage.clear();
   });
 
