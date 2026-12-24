@@ -77,6 +77,8 @@ async function setup(
     holdChair?: boolean;
     /** How large the model is against the authoring model. */
     scale?: number;
+    /** How far the grounding has lifted the model to stand its soles on the floor. */
+    lift?: number;
   } = {},
 ) {
   const lengthOf = (id: string) => options.durations?.[id] ?? CLIP_S;
@@ -142,6 +144,7 @@ async function setup(
   chairScene.on((event) => events.push(event));
 
   let vrm = makeVrm(options.scale ?? 1);
+  vrm.scene.position.y = options.lift ?? 0;
   const load = (next: VRM) => {
     vrm = next;
     chairScene.onVrmLoaded?.(next);
@@ -497,8 +500,11 @@ describe("createArmchair", () => {
     expect(ids(h.started)).toEqual(["wave", "idle", "chair_sit_down"]);
   });
 
-  it("plays a tool clip at the chair's hips point while she watches, and hands back", async () => {
-    const h = await setup({ scale: 1.2 });
+  it.each([
+    [0, 0.6276],
+    [0.02, 0.6476],
+  ])("plays a tool clip where a model lifted %f m watches from, and hands back", async (lift, y) => {
+    const h = await setup({ scale: 1.2, lift });
     await h.rest("watch");
     h.motion.playMotion({ id: "tool_sit_pull" });
     await h.run(0.5);
@@ -508,7 +514,7 @@ describe("createArmchair", () => {
 
     expect([playing, placed, h.motion.current()?.id]).toEqual([
       "tool_sit_pull",
-      ["/motions/tool_sit_pull.vrma", false, false, false, { y: 0.6276, z: -0.4668 }],
+      ["/motions/tool_sit_pull.vrma", false, false, false, { y: expect.closeTo(y, 6), z: -0.4668 }],
       "chair_watch",
     ]);
   });
