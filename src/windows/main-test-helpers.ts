@@ -72,7 +72,6 @@ export const testRenderer = {
   setGazeSaccades() {},
   setGazeCursor() {},
   setToolPanels() {},
-  cutArmchair() {},
   markToolPanelOutcome() {},
   showReactionMark() {},
   setReactionMarksEnabled() {},
