@@ -21,8 +21,8 @@ interface FrameStepper {
 
 interface FrameLoopDeps {
   participants: readonly VrmParticipant[];
-  /** Writes the lid expressions after the tick hooks and before the mixer. */
-  faceBlink: { step(): void };
+  /** Writes the lid expressions over what the mixer left, and puts that back after the frame. */
+  faceBlink: { step(): void; restore(): void };
   motion: FrameStepper & { step(ctx: TickContext): void };
   rig: FrameStepper & { step(dt: number): void };
   rootYaw: FrameStepper & { step(ctx: TickContext): void };
@@ -118,14 +118,14 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
             }
           }
         }
-        // Face-blink writes the lids before the mixer so a clip's expression track still wins.
+        // Mixer first — it overwrites bone rotations, so a turn on top of its rotation waits for it.
+        motion.step(ctx);
+        // After the mixer, so a clip's lid track is one of the inputs the lids take the most closed of.
         try {
           faceBlink.step();
         } catch (err) {
           log.error("face_blink_error", { error: String(err) });
         }
-        // Mixer first — it overwrites bone rotations, so a turn on top of its rotation waits for it.
-        motion.step(ctx);
         rootYaw.step(ctx);
         for (const fn of offsetHooks) {
           try {
@@ -144,6 +144,8 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
     } finally {
       // The mixer skips a bone whose clip value is unchanged, so the rotation must be back before the next frame.
       boneOffsets.restore();
+      // The same holds for a lid, and a clip that starts between frames returns to the weight it finds.
+      faceBlink.restore();
     }
   }
 
