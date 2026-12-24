@@ -5,9 +5,9 @@ import type { Logger } from "../../../../../logger";
 import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
 import { t } from "../../../../../ui/i18n";
 import { useSnapshot } from "../../../../../ui/use-snapshot/use-snapshot";
+import { ExcludedAppsList } from "../../excluded-apps/excluded-apps-list";
 import type { SwitchRowStore } from "../../switches/store-switch-row";
 import type { MotionPorts } from "../motion-ports";
-import { ExcludedAppsList } from "./excluded-apps-list";
 
 export interface PlayfulRowProps {
   playfulReactions: SwitchRowStore;
@@ -52,7 +52,6 @@ export function PlayfulRow({
         excludedApps={excludedApps}
         listOpenApps={listOpenApps}
         revision={revision}
-        dimmed={!enabled}
       />
     </DisclosureRow>
   );

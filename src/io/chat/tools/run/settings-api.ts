@@ -52,8 +52,14 @@ export function createSettingsApi(deps: {
           continue;
         }
         const row = rows.find((entry) => entry.path === change.path);
-        if (!row?.valid(deps.stores, change.to)) {
+        if (!row) {
           results[change.path] = `error: invalid ${change.path}`;
+          continue;
+        }
+        const valid = row.valid(deps.stores, change.to);
+        if (valid !== true) {
+          results[change.path] =
+            `error: ${typeof valid === "string" ? valid : `invalid ${change.path}`}`;
           continue;
         }
         const written = await runWrite(() => writeRow(row, deps.stores, change.to));

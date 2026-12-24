@@ -6,6 +6,7 @@ import type {
   BodyState,
   CharacterEntry,
   ClientContext,
+  DecisionModelState,
   FrontmostState,
   Holding,
   Mouth,
@@ -16,6 +17,11 @@ import type {
   StateSnapshot,
 } from "../../contract";
 import type { ActiveMood } from "../../settings/mood/mood-store";
+import {
+  type DecisionHealth,
+  effectiveHealth,
+} from "../../settings/noticing/decision-health-settings";
+import { isNoticingActive, type NoticingSettings } from "../../settings/noticing/noticing-settings";
 import type { PresetEntry } from "../../settings/preset/active-preset";
 import type { RestState } from "../../settings/rest/rest-choices";
 import { clockOf } from "../../settings/rest/rest-end";
@@ -55,6 +61,12 @@ export interface StateReaderPorts {
   startedAt(): Promise<number>;
   screenRecording(): Promise<string>;
   threadsWaiting?: () => ClientContext["threads_waiting"];
+  /** The noticing switch and accepted keys. */
+  noticing(): NoticingSettings;
+  /** The decision model's last recorded health. */
+  decisionHealth(): DecisionHealth;
+  /** Whether this app's window names are left out of the state now. */
+  hiddenApp?: (app?: string) => boolean;
 }
 
 const MINUTE = 60_000;
@@ -135,6 +147,16 @@ function charactersOf(
 /** Epoch ms for running_since when the boot probe rejects. */
 const BOOT_FALLBACK_MS = 0;
 
+function decisionModelOf(
+  noticing: NoticingSettings,
+  health: DecisionHealth,
+  now: number,
+): DecisionModelState {
+  if (!isNoticingActive(noticing)) return "off";
+  const kind = effectiveHealth(health, now).kind;
+  return kind === "ok" ? "connected" : kind;
+}
+
 export function createStateReader(ports: StateReaderPorts): StateReader {
   const now = ports.now ?? Date.now;
   const timezone = () => ports.timezone?.() ?? resolveTimezone();
@@ -143,15 +165,23 @@ export function createStateReader(ports: StateReaderPorts): StateReader {
     const at = nowMs ?? now();
     const zone = timezone();
     const ledger = ports.body();
+    const hidden = (app?: string): boolean => ports.hiddenApp?.(app) ?? false;
+    const posture = ledger.posture;
+    const perchedOn = posture.perched_on;
+    const shownPosture =
+      perchedOn && hidden(perchedOn.app)
+        ? (({ perched_on: _perched, ...rest }) => rest)(posture)
+        : posture;
     const mood = ports.mood(at);
     const rest = ports.rest();
-    const frontmost = ports.frontmost();
+    const held = ports.frontmost();
+    const frontmost = held && hidden(held.app) ? undefined : held;
     const last = ports.lastTogether();
     return {
       time: localIso(at, zone),
       timezone: zone,
       body: {
-        posture: ledger.posture,
+        posture: shownPosture,
         since: ledger.since,
         for_min: minutesSince(ledger.since, at),
         place: ports.place(),
@@ -201,6 +231,7 @@ export function createStateReader(ports: StateReaderPorts): StateReader {
       mood: base.mood ? { ...base.mood, for_min: minutesSince(base.mood.updated_at, at) } : null,
       running_since: localIso(startedAt, base.timezone),
       permissions: { screen_recording: screenRecordingOf(permission) },
+      decision_model: decisionModelOf(ports.noticing(), ports.decisionHealth(), at),
       ...(waiting && waiting.total > 0 ? { threads_waiting: waiting } : {}),
     };
   }

@@ -4,8 +4,9 @@ import { clsx } from "clsx";
 import { Glyph } from "../../../ui/glyph/glyph";
 import { Icon } from "../../../ui/glyph/icon/icon";
 import { t } from "../../../ui/i18n";
-import { CHECK, CHEVRON, GLYPHS, type MenuGlyph } from "./glyphs";
+import { CHECK, CHEVRON, GLYPHS, iconOf, type MenuGlyph } from "./glyphs";
 import type { MenuItem } from "./items";
+import { ChoicesRow, QuestionRow } from "./step-rows";
 
 function PillGlyph({ glyph }: { glyph: MenuGlyph }) {
   if ("icon" in glyph) return <Icon name={glyph.icon} size={24} />;
@@ -52,6 +53,10 @@ interface MenuPillProps {
 
 export function MenuPill({ item, variant = "pill", state }: MenuPillProps) {
   if (variant === "confirm") return <ConfirmRow item={item} />;
+  const icon = iconOf(item.glyph);
+  if (item.asks) return <QuestionRow choice={item.asks} />;
+  if (item.choices)
+    return <ChoicesRow id={item.id} label={item.label} icon={icon} choices={item.choices} />;
   if (item.role === "divider")
     return (
       // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive lint/a11y/useAriaPropsForRole: a static divider the menu's CSS draws, which the keyboard passes by
@@ -67,7 +72,7 @@ export function MenuPill({ item, variant = "pill", state }: MenuPillProps) {
   const slot = state === "slot";
   const label = slot ? t("character_menu.put_back") : item.label;
   const checkable = item.role === "toggle" || item.role === "choice";
-  const glyph = slot ? undefined : GLYPHS[item.glyph];
+  const glyph = slot ? undefined : (GLYPHS[item.glyph] ?? (icon && { icon }));
   return (
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-checked is set only with the menuitemcheckbox and menuitemradio roles
     <button
@@ -77,6 +82,7 @@ export function MenuPill({ item, variant = "pill", state }: MenuPillProps) {
         item.on && "is-on",
         item.role === "back" && "is-back",
         item.role === "danger" && !slot && "is-danger",
+        item.tone && `is-${item.tone}`,
         state && `is-${state}`,
       )}
       data-id={item.id}
@@ -101,7 +107,7 @@ export function MenuPill({ item, variant = "pill", state }: MenuPillProps) {
         <span className={clsx("yui-cmenu__label", item.named && "is-named")}>{label}</span>
         {item.value !== undefined && <span className="yui-cmenu__value">{item.value}</span>}
       </span>
-      {item.role === "list" && <Glyph {...CHEVRON} />}
+      {(item.role === "list" || item.tone === "trouble") && <Glyph {...CHEVRON} />}
       {item.role === "choice" && (item.on || variant === "measure") && <Glyph {...CHECK} />}
     </button>
   );

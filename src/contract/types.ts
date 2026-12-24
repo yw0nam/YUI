@@ -375,12 +375,17 @@ export interface StateMoodSnapshot extends MoodFact {
   for_min: number;
 }
 
+/** The decision model's state the agent may read; connection details stay out. */
+export type DecisionModelState = "connected" | "off" | "refused" | "used_up" | "unreachable";
+
 /** Everything Pull and loopback HTTP read: the core plus the async facts only they need. */
 export interface StateSnapshot extends StateCore {
   body: StateBodySnapshot;
   mood: StateMoodSnapshot | null;
   running_since: string;
   permissions: { screen_recording: "granted" | "denied" | "unknown" };
+  /** Off while the switch is off, paused or the accepted key is missing; otherwise the recorded health. */
+  decision_model: DecisionModelState;
   /** Main's window only, when a Thread waits. */
   threads_waiting?: ClientContext["threads_waiting"];
 }
@@ -628,7 +633,8 @@ export interface TriggerMeta {
     | "moved"
     | "fell"
     | "menu"
-    | "control";
+    | "control"
+    | "noticed";
   /** user only: the in-app help button that asked, naming the guide that answers it. */
   guide?: GuideKey;
   /** user only: the unified chat window's recipient pick — one preset, or everyone. */
@@ -686,6 +692,18 @@ export interface TriggerMeta {
   reacted?: Reacted;
   /** signals.batch / signals.urgent / signals.urgent_catchup / signals.time_sensitive — grouped opaque items forwarded from the /signals ingress. */
   signals?: SignalGroup[];
+  /** proactive.noticed — a decision model picked a speaking reason for a moment. */
+  noticed?: {
+    reason: string;
+    label: string;
+    applies: string;
+    /** What she does about it; blank prints nothing. */
+    does: string;
+    moment: "settle" | "came_back";
+    /** The window now; absent from a stored context with titles removed. */
+    window?: { app: string; title: string };
+    earlier?: { app: string; title: string; day: string };
+  };
   /** proactive.screen_* — a frontmost-app transition fired this turn. */
   screen?: {
     transition: "app_switched" | "long_session";
@@ -709,6 +727,7 @@ export type WaitedItem = Pick<
   | "milestone"
   | "addressed"
   | "screen"
+  | "noticed"
   | "idle_elapsed_min"
   | "relation"
   | "focus"

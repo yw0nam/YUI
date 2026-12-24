@@ -137,6 +137,10 @@ export interface TurnCore {
   dispatcher: Dispatcher;
   guardrails: Guardrails;
   pacer: ProactivePacer;
+  /** The preset's transcript store, read by the noticing state. */
+  chatHistoryStore: ConversationStores["chatHistoryStore"];
+  /** The assembled card the backend caller reads, when this window sends one. */
+  getCardText?: DispatcherDeps["getCardText"];
   setPeek(peek: { enter(): Promise<void>; exit(): Promise<void> }): void;
   setSources(sources: DispatcherSources): void;
   setProactiveSource(source: { noteInteraction(ts?: number): void }): void;
@@ -406,6 +410,8 @@ export async function wireTurnCore(
     dispatcher,
     guardrails,
     pacer,
+    chatHistoryStore,
+    getCardText: deps.getCardText,
     setPeek: turnWiring.setPeek,
     setSources: turnWiring.setSources,
     setProactiveSource: turnVoice.setProactiveSource,

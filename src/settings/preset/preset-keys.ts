@@ -26,6 +26,8 @@ export const PRESET_KEYS: readonly string[] = [
   "yui.speaker.endpoints",
   // A preset made from another does not copy it; the card carries the spans instead.
   "yui.active-hours",
+  // Each character's own speaking reasons; a new preset starts from the seeds.
+  "yui.speaking-reasons",
   "yui.message-window",
   "yui.chat-id",
   "yui.chat_transcript",

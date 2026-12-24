@@ -158,6 +158,10 @@ A web page the user opens can reach a loopback listener. The backend needs a key
 
 The YUI app's webview sends one of the `tauri` origins, and the browser dev build a loopback one. Any other web app served on a loopback port is accepted too, so the key is what keeps it out.
 
+### Keepalive
+
+The backend sends an RFC 6455 ping on a socket that has been quiet for 30 s and ends one that stays silent after it. A socket whose client is gone without a close then reads as closed within 60 s. The client's WebSocket answers pings by itself.
+
 ### Reconnect
 
 The client reconnects on the delay schedule in the limits table after every close except `4401`. It resets the delay to the first value once a `ready` arrives.
@@ -289,7 +293,7 @@ Anything else, or a `voice_spec_id` that is not a string, leaves the chat with n
 
 ### `tools` (client → backend)
 
-The declared function schemas, in the shape of `hello.tools`, sent whenever the declared tools change while connected, and on `ready` when they changed during the handshake. A plugin turned on or off changes the description of `yui_run`. The frame carries the full list, `[]` when the client declares none, and applies to turns the backend starts after it.
+The declared function schemas, in the shape of `hello.tools`, sent whenever the declared tools change while connected, and on `ready` when they changed during the handshake. A plugin or the noticing switch changes the description of `yui_run`. The frame carries the full list, `[]` when the client declares none, and applies to later turns.
 
 ```json
 { "type": "tools", "tools": [{ "type": "function", "function": { "name": "yui_run", "description": "YUI: see the body, Threads, terminals, add plugins, guides, settings. Run JavaScript against YUI's yui API and get its result. Start with return await help(): it returns the API as text. The code is an async function body: use await, and end with return and a JSON value. It changes her text size, theme and voice, what she calls the user, and how often she speaks first.", "parameters": { "type": "object", "properties": { "code": { "type": "string" } }, "additionalProperties": false, "required": ["code"] } } }] }
@@ -670,7 +674,7 @@ For an image result, the client fits the images into the remaining frame budget 
 
 1. The handler of a declared tool sends `tool_call` and blocks on `tool_result` for the wait in the limits table, counted from the send.
 2. The adapter sends one call at a time per chat. A handler whose chat has a call in flight waits for its turn, so the client never holds a queue in practice.
-3. On `stop` naming the turn, on socket close and on socket replacement, every waiting and in-flight call of that chat or turn is answered `error: client disconnected` (or `error: turn stopped`) at once. It is never sent later.
+3. On `stop` naming the turn, on `reset`, on socket close and on socket replacement, every waiting and in-flight call of that chat or turn is answered `error: client disconnected` (or `error: turn stopped`) at once. It is never sent later.
 4. A `tool_result` whose `id` is absent from the pending table is ignored.
 5. A wait that passes answers `error: no reply from the client within <n> s`.
 

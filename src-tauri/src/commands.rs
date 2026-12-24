@@ -66,6 +66,13 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::agent_ingress::avatar_rpc::avatar_rpc_response,
         crate::threads::commands::threads_snapshot,
         crate::threads::commands::thread_read,
+        crate::activity_record::commands::activity_configure,
+        crate::activity_record::commands::activity_status,
+        crate::activity_record::commands::activity_recent,
+        crate::activity_record::commands::activity_similar,
+        crate::activity_record::commands::activity_facts,
+        crate::activity_record::commands::activity_search,
+        crate::activity_record::commands::activity_delete_since,
         crate::turn_log::append_turn_record,
         #[cfg(desktop)]
         crate::turn_log::read_candidate_records,

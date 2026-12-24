@@ -376,7 +376,7 @@ A frameless, transparent, always-on-top window (`unified-window.css`) holding on
 
 ### Status label
 
-One label at the top edge of the character window (`chips/status-label.css`) carries the tells above the character as small icons with no words at rest: Allow all commands, screen watch, screen capture, voice input, the running tool (drawn only while tool panels do not show), Rest/Focus/Break/Quiet, Click-through, failure notices and a neutral notice for a backend on another release. Each icon keeps its drawing's colours in every state. Hovering or focusing an icon reveals its detail and action in place (one segment at a time), and clicking reveals it for any segment without its own click action; every icon button carries an accessible name and native `title`.
+One label at the top edge of the character window (`chips/status-label.css`) carries the tells above the character as small icons with no words at rest: Allow all commands, screen watch, the noticing notebook, screen capture, voice input, the running tool (drawn only while tool panels do not show), Rest/Focus/Break/Quiet, Click-through, failure notices and a neutral notice for a backend on another release. Each icon keeps its drawing's colours in every state. Hovering or focusing an icon reveals its detail and action in place (one segment at a time), and clicking reveals it for any segment without its own click action; every icon button carries an accessible name and native `title`.
 
 - **Spec:** [`docs/agent-guide/design/status-label.md`](docs/agent-guide/design/status-label.md)
 - **Surface:** `src/ui/chips`
@@ -430,7 +430,7 @@ A settings tab that fails shows the fallback in its tab area under the tab title
 
 ### Character menu
 
-A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. Round pills bow around her in two columns, each an icon and a label; a small value line under a label shows what is chosen or On, and no name the user gave widens a column.
+A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. Round pills bow around her in two columns, each an icon and a label; a small value line under a label shows what is chosen or On, and no name the user gave widens a column. The notebook on the status label opens a menu of its own in the same window: one column that pauses remembering, deletes it, leaves out the app in front, or opens Settings.
 
 - **Spec:** [`docs/agent-guide/design/character-menu.md`](docs/agent-guide/design/character-menu.md)
 - **Surface:** `src/features/character-menu/ui`
@@ -448,6 +448,13 @@ The settings panel (`quick-controls.css` and the tab shell's stylesheets in `tab
 
 - **Spec:** [`docs/agent-guide/design/settings-row-switch.md`](docs/agent-guide/design/settings-row-switch.md)
 - **Surface:** `src/features/quick-controls/ui`
+
+### Noticing and speaking reasons
+
+Two Disclosure rows in one group of Settings › Talk first. Remembers what I'm doing holds the setup until it is first turned on, then the switch, the AI and its key, the recent chat switch, the excluded apps, the two deletes and a Caution row on what is sent; it applies to every character. Why {name} speaks up holds the edited character's reasons, each a name and a switch that opens in place.
+
+- **Spec:** [`docs/agent-guide/design/noticing-sections.md`](docs/agent-guide/design/noticing-sections.md)
+- **Surface:** `src/features/quick-controls/ui/proactive`
 
 ### Disclosure row
 

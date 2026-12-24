@@ -68,6 +68,8 @@ export function wireLocomotion(deps: {
   /** The launch Entrance owns the boot placement when set, so the faller must not place her. */
   skipInitialPlace?: boolean;
   agentNotifySettings: ReturnType<typeof createAgentNotifySettings>;
+  /** Whether an app's windows are hidden while noticing is on. */
+  hiddenApp?: (app?: string) => boolean;
   /** The window's StateSnapshot reader, for the avatar RPC state answer. */
   state: Pick<StateReader, "read">;
   onStrollEnd: (bodyReleased: boolean) => void;
@@ -216,6 +218,7 @@ export function wireLocomotion(deps: {
     peekActive: () => peekActive(),
     getPeekConfig: () => getConfig().avatar.peek,
     getGestureCues: () => getConfig().avatar.gesture_cues,
+    hiddenApp: deps.hiddenApp,
     agentNotifySettings,
     state,
     noteAvatarMoved: () => dispatcher.noteAvatarMoved(),

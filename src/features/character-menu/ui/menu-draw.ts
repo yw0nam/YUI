@@ -45,10 +45,13 @@ export interface DrawColumn {
   resistedPill: string | null;
   /** True while she holds Quit: Quit draws as the slot and every other pill dims inert. */
   taken: boolean;
+  /** A column of rows, whose one width wraps their words. */
+  rows?: boolean;
 }
 
 export interface MeasureBox {
   id: string;
+  rows?: boolean;
   items: MenuItem[];
 }
 
@@ -99,7 +102,7 @@ export interface DrawInput {
   taken: boolean;
   held: HeldTarget | null;
   /** In keyboard order: each column's side, its column state's key, and its rows. */
-  columns: Pick<DrawColumn, "side" | "key" | "list" | "items">[];
+  columns: Pick<DrawColumn, "side" | "key" | "list" | "items" | "rows">[];
 }
 
 /** The plate and the live columns for `input`, placed on the grid beside her. */
@@ -113,7 +116,7 @@ export function drawMenu(
     resistedPill: input.resistedPill,
     statusAnnouncement: input.statusAnnouncement,
     held: input.held,
-    columns: input.columns.map(({ side, key, list, items }) => {
+    columns: input.columns.map(({ side, key, list, items, rows }) => {
       const { left, width } = input.placement.columns[side];
       return {
         key: `${side}:${key}`,
@@ -128,6 +131,7 @@ export function drawMenu(
         confirm: input.confirm,
         resistedPill: input.resistedPill,
         taken: input.taken,
+        rows,
       };
     }),
   };

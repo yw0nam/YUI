@@ -172,6 +172,42 @@ With no lull, the groups go out 30 minutes after the first waiting group came, a
 
 While the user is away or a hold is on, the groups wait. The end of either is followed by a lull or the bound.
 
+### News timing
+
+#### The question
+
+While noticing takes over, each labelled `batched` group that arrives or changes state asks the decision model one question: whether the user must know this news now, stopping what they are doing. The question carries what yes and no mean. A group with no label is not asked and waits as batched.
+
+What is sent:
+
+- `message.from`: the envelope's `source`.
+- `message.title`: the envelope's `label`.
+- `message.times_same_notice_came_in_7_days`: how often that source and title came in the last seven local days, this occurrence excluded.
+- `window_now`: the front app and title, omitted while the front app is an excluded app.
+- `recent_conversation`: the last 10 chat lines while the conversation switch is on; absent while it is off.
+
+The signal items are never sent.
+
+#### Promotion
+
+A `now` answer of 0.5 or more promotes the group. It stays in the batch buffer with its `occurred_at` and unchanged `delivery`, and leaves alone as a `signals.batch` turn from `urgent_signal_source` when the urgent rules allow: the urgent busy predicate, presence, and do-not-disturb.
+
+It takes the urgent hourly limit and no gesture debounce, and its headline stays a plain signal count.
+
+A group a Thread reaction holds waits for its release. An overflow group stays an overflow title. A refused push or a restored group keeps its promotion. Urgent catch-up and promoted groups never send one group twice.
+
+A lower answer, no answer, or a failed request leaves the group to wait for a lull or the 30-minute bound. A failure is recorded in the decision health the speaking reasons share.
+
+News has its own request in flight. Groups arriving during a request wait their turn, keeping only the newest state for each group, and one group's `occurred_at` is asked at most once.
+
+Turning noticing off, pausing it, turning the conversation switch off, or deleting the activity record aborts the request. The queue is forgotten except when only the conversation switch changed.
+
+#### Counts and logs
+
+The count stores SHA-256 of the source and the normalised title for each new `occurred_at`, per local day for seven days. The title is trimmed, lower-cased, and has a leading `(n) ` removed. Only hashes and numbers are stored. The counts are cleared when noticing turns off and when the activity record is deleted.
+
+Each answer logs `news_timing` with `probability` and `now`; the line holds no title and no source.
+
 ### Requested reminders
 
 `interruption_level: "time-sensitive"` marks a reminder the user asked for, such as "remind me at 3". Use it for nothing else: a briefing, news, or a check-in the agent thought of carries no mark.

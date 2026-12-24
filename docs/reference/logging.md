@@ -37,6 +37,8 @@ A namespace may differ from its file name only in the file that `KNOWN` in `scri
 | `info` | State transitions and lifecycle milestones | `vrm_loaded`, `state_change`, `backend_call`, `fire`, `turn` |
 | `debug` | High-frequency or per-item detail | per-segment `synth`, per-frame work, poll ticks |
 
+Noticing writes `decision`, `decision_failed`, `reason_ended`, `reason_rested`, `news_timing` and `delete_incomplete` at `warn`. Release builds keep `warn` and above, and the week of use is read from these lines.
+
 ## Turn gate events
 
 `dispatcher/core/turn-gate.ts` logs at `info`.

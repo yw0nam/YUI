@@ -35,6 +35,8 @@ export interface SourceLine {
   source: string;
   /** The producer's label, or the event type when it gave none. */
   text: string;
+  /** Groups its batch left off the list, behind this one. */
+  more?: number;
 }
 
 export type CommandReplyState =

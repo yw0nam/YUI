@@ -1,14 +1,16 @@
 //! OS event watcher — Tauri main(Rust) side OS API access.
 //!
 //! Polls OS-wide idle state and the frontmost window, watches screen lock and
-//! presentation mode, appends the transitions to the witness log, then emits
-//! `os_event` IPC events to the webview.
+//! presentation mode, feeds the activity record, then emits `os_event` IPC
+//! events to the webview.
 //!
 //! Platform support:
 //!   macOS  — fully implemented (CGEventSource, CGWindowList)
 //!   Windows — fully implemented (GetLastInputInfo, EnumWindows)
 //!   other  — idle-source error emitted, no panic
 
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+use crate::activity_record::{cap_text, Sample};
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -17,8 +19,6 @@ use std::{thread, time::Duration};
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use tauri::Manager;
 use tauri::{command, AppHandle, Emitter};
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-use witness::{Sample, WitnessLog};
 
 pub const OS_EVENT_CHANNEL: &str = "os_event";
 
@@ -165,9 +165,6 @@ pub async fn window_bounds(window_number: u32) -> Option<WindowAtPoint> {
     }
 }
 
-#[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
-mod witness;
-
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) mod drop_release;
 mod pure_helpers;
@@ -200,11 +197,11 @@ pub(super) struct FrontmostSample {
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 fn polling_loop(app: AppHandle) {
-    let mut witness = app
-        .path()
-        .app_data_dir()
-        .ok()
-        .map(|dir| WitnessLog::new(dir.join("witness"), crate::app_log::resolve_log_offset()));
+    let activity = app
+        .try_state::<std::sync::Arc<crate::activity_record::ActivityStore>>()
+        .map(|store| store.inner().clone());
+    // The permission for titles has no event, so each poll of a running record compares it.
+    let mut titles_told = None;
 
     loop {
         let now = epoch_ms();
@@ -213,12 +210,12 @@ fn polling_loop(app: AppHandle) {
         let idle = platform_idle_ms();
         let frontmost = sample_frontmost_and_fullscreen();
         let fullscreen = frontmost.fullscreen;
-        // Cap at the sampler so the IPC payload and the witness log share one bound.
-        let frontmost_app = witness::cap_text(frontmost.app);
-        let frontmost_title = witness::cap_text(frontmost.title);
+        // Cap at the sampler so the IPC payload and the activity record share one bound.
+        let frontmost_app = cap_text(frontmost.app);
+        let frontmost_title = cap_text(frontmost.title);
         let sample = Sample {
             app: frontmost_app.clone(),
-            window_title: frontmost_title.clone(),
+            title: frontmost_title.clone(),
             idle_ms: idle,
         };
 
@@ -238,8 +235,13 @@ fn polling_loop(app: AppHandle) {
         );
 
         // Disk write trails the tick: fs latency must not delay the dispatcher.
-        if let Some(witness) = witness.as_mut() {
-            witness.observe(sample);
+        if let Some(activity) = &activity {
+            activity.observe(sample, now);
+            let status = activity.status();
+            if status.on && titles_told != Some(status.titles_readable) {
+                titles_told = Some(status.titles_readable);
+                crate::activity_record::commands::tell_status(&app, &status);
+            }
         }
 
         thread::sleep(POLL_INTERVAL);

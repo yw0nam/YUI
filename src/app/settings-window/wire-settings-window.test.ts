@@ -9,6 +9,7 @@ import { createSttServerSettings } from "../../settings/backend/stt-server-setti
 import { createProactiveSettings } from "../../settings/cues/proactive-settings";
 import { createScheduleSettings } from "../../settings/cues/schedule-settings";
 import { createMoodStore } from "../../settings/mood/mood-store";
+import { createSpeakingReasonsSettings } from "../../settings/noticing/speaking-reasons-settings";
 import { createFlagSettings } from "../../settings/persisted-store";
 import { createPetWindows } from "../../settings/preset/pet-windows";
 import { createPresetRegistry } from "../../settings/preset/preset-registry";
@@ -45,6 +46,7 @@ async function open(chatUrl: () => string) {
       pushToTalkSettings: createPushToTalkSettings(),
       proactiveSettings: createProactiveSettings({ locale: "en" }),
       scheduleSettings: createScheduleSettings({ locale: "en" }),
+      speakingReasonsSettings: createSpeakingReasonsSettings({ locale: "en" }),
     },
     conversationStores: {
       moodStore: createMoodStore(),

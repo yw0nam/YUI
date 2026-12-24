@@ -24,6 +24,7 @@ async function bootstrap(): Promise<void> {
   if (!app) {
     throw new Error("#app mount point not found");
   }
+  document.documentElement.lang = getLocale();
 
   const lifecycle = createDisposers();
   const companion = await bootCompanion("settings", lifecycle, log);

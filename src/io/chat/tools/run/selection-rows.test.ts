@@ -37,6 +37,7 @@ describe("selectionRows", () => {
     expect(settings.read().character).toEqual({
       reasoning_effort: "default",
       active_hours: null,
+      speaking_reasons: expect.any(Array),
       body: "yui",
       voice: "soft",
     });

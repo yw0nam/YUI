@@ -168,6 +168,8 @@ export async function petWindow(silent?: () => Outcome | Promise<Outcome>) {
     threads: null,
     footprint: async () => null,
     floorTolerancePx: () => 0,
+    noticing: () => settings.noticingSettings.get(),
+    decisionHealth: () => settings.decisionHealthSettings.get(),
   });
   const told: { doNotDisturb: ClientContext["do_not_disturb"]; payload: unknown }[] = [];
   const turnIds: string[] = [];
@@ -260,8 +262,11 @@ export async function petWindow(silent?: () => Outcome | Promise<Outcome>) {
     petTools: { setWaiting: () => {} },
     stateReader,
     threads: null,
+    chatHistory: conversation.chatHistoryStore,
+    characterName: () => "Yui",
     candidates: { held: () => {}, end: () => {} },
     activeHours,
+    agentConnected: () => true,
     register,
   });
   const { stopTurn, cutTurn } = await core.connect({

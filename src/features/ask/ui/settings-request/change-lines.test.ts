@@ -81,6 +81,132 @@ it.each([
   expect(changeLine(change)).toBe(`Send my screen with every message (a → ${text})`);
 });
 
+it("prints arrays as items joined by a comma, an empty list as none, and reasons as labels only", () => {
+  const reason = (id: string, label: string) => ({
+    id,
+    label,
+    applies: "It applies.",
+    skips: "It skips.",
+    does: "",
+    timing: "now",
+    readiness: "normal",
+    enabled: true,
+  });
+
+  expect(
+    changeLine({
+      path: "privacy.excluded_apps",
+      labelKey: "excluded_apps.label",
+      from: [],
+      to: ["Slack", "Blender"],
+    }),
+  ).toBe("Excluded apps (None → Slack, Blender)");
+  expect(
+    changeLine({
+      path: "privacy.excluded_apps",
+      labelKey: "excluded_apps.label",
+      from: ["Slack", "Blender"],
+      to: [],
+    }),
+  ).toBe("Excluded apps (Slack, Blender → None)");
+  expect(
+    changeLine({
+      path: "character.speaking_reasons",
+      labelKey: "speaking_reasons.label",
+      from: [reason("stuck", "Stuck"), reason("again", "Looking\nfor it again")],
+      to: [reason("late", "Overdoing it")],
+    }),
+  ).toBe("Reasons to speak up (Stuck, Looking for it again → Overdoing it)");
+});
+
+it.each([
+  [
+    "en",
+    {
+      id: "stuck",
+      label: "Stuck",
+      applies: "It applies.",
+      skips: "It skips.",
+      does: "Open the tab again",
+      timing: "now",
+      readiness: "normal",
+      enabled: true,
+      rest_until: "2099-01-01",
+    },
+    {
+      id: "late",
+      label: "Overdoing it",
+      applies: "It applies.",
+      skips: "It skips.",
+      does: "Suggest a break",
+      timing: "break",
+      readiness: "normal",
+      enabled: true,
+    },
+    "Reasons to speak up (Stuck · Do this: Open the tab again · Back on January 1 → Overdoing it · Do this: Suggest a break)",
+  ],
+  [
+    "ko",
+    {
+      id: "stuck",
+      label: "막힌 것",
+      applies: "그런 상황일 때",
+      skips: "이럴 땐 넘어가기",
+      does: "탭을 다시 열어요",
+      timing: "now",
+      readiness: "normal",
+      enabled: true,
+      rest_until: "2099-01-01",
+    },
+    {
+      id: "late",
+      label: "쉬어야 할 때",
+      applies: "그런 상황일 때",
+      skips: "이럴 땐 넘어가기",
+      does: "쉬자고 해요",
+      timing: "break",
+      readiness: "normal",
+      enabled: true,
+    },
+    "말 거는 이유 (막힌 것 · 이렇게 해줘: 탭을 다시 열어요 · 1월 1일까지 쉬어요 → 쉬어야 할 때 · 이렇게 해줘: 쉬자고 해요)",
+  ],
+  [
+    "ja",
+    {
+      id: "stuck",
+      label: "行き詰まっているところ",
+      applies: "こんなとき",
+      skips: "こんなときは見送る",
+      does: "タブをもう一度開く",
+      timing: "now",
+      readiness: "normal",
+      enabled: true,
+      rest_until: "2099-01-01",
+    },
+    {
+      id: "late",
+      label: "休んだほうがいいとき",
+      applies: "こんなとき",
+      skips: "こんなときは見送る",
+      does: "休もうと伝える",
+      timing: "break",
+      readiness: "normal",
+      enabled: true,
+    },
+    "話しかける理由（行き詰まっているところ · こうして: タブをもう一度開く · 1月1日まで休む → 休んだほうがいいとき · こうして: 休もうと伝える）",
+  ],
+])("names what she does and when she rests on the change line in %s", (locale, from, to, line) => {
+  setLocale(locale as "en" | "ko" | "ja");
+  expect(
+    changeLine({
+      path: "character.speaking_reasons",
+      labelKey: "speaking_reasons.label",
+      from: [from],
+      to: [to],
+    }),
+  ).toBe(line);
+});
+
 it("prints each duration row in the unit its settings window row uses", () => {
   const unitOf = (path: string) => ROWS.find((row) => row.path === path)?.unit;
   const drift = SCREEN_KNOB_FIELDS.filter((field) => {
@@ -100,4 +226,26 @@ it.each([
   ["a".repeat(300), `“${"a".repeat(200)}”`],
 ])("prints the why %j as %j, one line of at most 200 characters", (why, line) => {
   expect(whyLine(why)).toBe(line);
+});
+
+it("names only the reasons a write changes, adds or removes", () => {
+  setLocale("en");
+  const row = (id: string, label: string, does = "") => ({
+    id,
+    label,
+    applies: "It applies.",
+    skips: "",
+    does,
+    timing: "now",
+    readiness: "normal",
+    enabled: true,
+  });
+  expect(
+    changeLine({
+      path: "character.speaking_reasons",
+      labelKey: "speaking_reasons.label",
+      from: [row("again", "Again"), row("stuck", "Stuck"), row("late", "Late")],
+      to: [row("again", "Again"), row("stuck", "Stuck", "Search"), row("tea", "Tea")],
+    }),
+  ).toBe("Reasons to speak up (Stuck, Late → Stuck · Do this: Search, Tea)");
 });

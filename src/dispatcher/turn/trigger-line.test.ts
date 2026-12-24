@@ -74,6 +74,26 @@ describe("triggerLineOf", () => {
     ).toBe("Switched to Slack");
   });
 
+  it("names a noticed turn by its label", () => {
+    expect(
+      triggerLineOf(
+        envOf({
+          source: "noticing",
+          event_name: "proactive.noticed",
+          payload: {
+            reason: "stuck",
+            label: "Stuck",
+            applies: "The same error comes back.",
+            moment: "settle",
+            window: { app: "Safari", title: "Error 500" },
+            earlier: { app: "Safari", title: "Error 500", day: "2026-12-20" },
+          },
+        }),
+        t,
+      ),
+    ).toBe("Stuck");
+  });
+
   it("names the character that spoke to her", () => {
     expect(
       triggerLineOf(

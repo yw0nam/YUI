@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { createLocalAccessTools, type LocalAccessToolsDeps } from "../../features/local-access";
 import { createPluginsApi } from "../../features/plugins";
 import { createTerminalApi, createThreadsApi } from "../../features/threads";
+import type { ActivityClient } from "../../io/activity/activity-client";
 import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
 import type { CandidateRecord } from "../../io/chat/record/turn-record-log";
 import { createAddressCharacterTool } from "../../io/chat/tools/address-character";
@@ -12,6 +13,7 @@ import type { ClientTool } from "../../io/chat/tools/client-tools";
 import { createLookScreenTool } from "../../io/chat/tools/look-screen";
 import { createSetMoodTool } from "../../io/chat/tools/mood";
 import { createRateRelationTool } from "../../io/chat/tools/relation";
+import { createActivityApi } from "../../io/chat/tools/run/activity-api";
 import type { RequestPlugin } from "../../io/chat/tools/run/plugin-request-frame";
 import { createWaitingApi, type WaitingItem } from "../../io/chat/tools/run/waiting-api";
 import { createYuiRunTool, type YuiRunWindowPorts } from "../../io/chat/tools/run/yui-run-tool";
@@ -22,6 +24,7 @@ import type { ThreadsClient } from "../../io/threads/threads-client";
 import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import type { ScreenMonitor } from "../../io/window/geometry/screen-geometry";
 import type { MoodStore } from "../../settings/mood/mood-store";
+import type { NoticingSettings } from "../../settings/noticing/noticing-settings";
 import type { PresetEntry } from "../../settings/preset/active-preset";
 import type { RelationsStore } from "../../settings/relations/relations-store";
 import { isTauri } from "../../tauri-env";
@@ -57,6 +60,10 @@ export function createPetWindowTools(deps: {
   mcpHost: McpHost;
   /** The window's Thread store reader; null outside main's window. */
   threads: Pick<ThreadsClient, "threads"> | null;
+  /** The activity record's search; null outside the desktop app. */
+  activity: Pick<ActivityClient, "search"> | null;
+  /** The noticing switch, read when a declaration or call runs; pause keeps the activity namespace. */
+  noticing: () => Pick<NoticingSettings, "enabled">;
   /** The Plugin request yui.plugins.add and remove ask with. */
   requestPlugin: RequestPlugin;
   /** What a yui_run script reaches. */
@@ -97,6 +104,7 @@ export function createPetWindowTools(deps: {
     record: deps.recordAddressed,
   });
   if (!isTauri()) return { tools: [rate, mood, address], setLocomotion() {}, setWaiting() {} };
+  const activity = deps.activity;
   const namespaces = {
     guide: createGuideApi(),
     terminal: createTerminalApi({ invoke }),
@@ -106,6 +114,14 @@ export function createPetWindowTools(deps: {
     }),
     ...(deps.bound ? {} : { look: createLookApi(getExecutor) }),
     ...(deps.threads ? { threads: createThreadsApi(deps.threads) } : {}),
+    ...(activity
+      ? {
+          activity: createActivityApi({
+            search: (query, limit) => activity.search(query, limit),
+            noticing: deps.noticing,
+          }),
+        }
+      : {}),
     waiting: createWaitingApi({
       waiting: () => waitingRows?.() ?? [],
       ended: async (sinceMs) => {
