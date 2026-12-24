@@ -375,7 +375,9 @@ A yui call that fails returns its error text as a value. Only a wrong argument t
 
 ### Result
 
-A script that returns gives `{ "status": "completed", "result": <value>, "logs": [...] }`. A script that ends without a return gets `"note": "the script returned nothing; end it with return and a JSON value"` beside `result: null`. A script that throws, runs past a limit or never settles gives `{ "status": "error", "error": "<text>", "logs": [...] }`.
+A script that returns gives `{ "status": "completed", "result": <value>, "logs": [...] }`. A script that ends without a return gets `"note": "the script returned nothing; end it with return and a JSON value"` beside `result: null`.
+
+A script that throws, runs past a limit, never settles, or returns a value holding a Promise it did not await gives `{ "status": "error", "error": "<text>", "logs": [...] }`.
 
 An uncaught throw reads `Error: <message>`.
 
