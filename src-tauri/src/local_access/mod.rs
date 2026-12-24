@@ -9,6 +9,7 @@ pub mod store;
 use store::LocalAccessStore;
 
 use crate::process::shell_path::LoginPath;
+use crate::window_create::is_pet;
 use std::sync::Arc;
 use std::time::Duration;
 use tauri::{App, Emitter, Manager, RunEvent, Window, WindowEvent};
@@ -42,7 +43,7 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
         return;
     }
     let label = window.label();
-    if label == "main" || label.starts_with("pet-") || label == "ask" || label.starts_with("ask-") {
+    if is_pet(label) || label == "ask" || label.starts_with("ask-") {
         if let Some(store) = window.try_state::<Arc<LocalAccessStore>>() {
             store.window_closed(label);
         }

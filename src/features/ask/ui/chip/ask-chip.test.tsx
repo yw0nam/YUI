@@ -153,6 +153,27 @@ describe("the Ask chip", () => {
     expect(chip.time().textContent).toBe(" · 0:00");
   });
 
+  it("ignores a card past its answer when picking the nearest deadline", () => {
+    const chip = setup();
+    chip.setFrames([
+      ask("a-1", 65_688),
+      {
+        type: "local_access_request",
+        request_id: "l-1",
+        name: "Rin",
+        kind: "folder_read",
+        folder_path: "/tmp",
+        target_path: "/tmp/notes",
+        phase: "expired",
+        expires_at: 1_000,
+      },
+    ]);
+    chip.askWindow.open();
+    act(() => chip.askWindow.emit(false));
+
+    expect(chip.time().textContent).toBe(" · 1:06");
+  });
+
   it("marks a failed open as retry and re-sends the cards on a click", () => {
     const chip = setup();
     const frames = [ask("a-1")];

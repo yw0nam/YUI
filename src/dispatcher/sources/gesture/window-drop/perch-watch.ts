@@ -14,7 +14,7 @@ import type { WindowRect } from "../../../../contract";
 import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
 import {
   containsSeat,
-  MOVE_TH,
+  hasMoved,
   PERCH_AMBIGUOUS_LOST_TICKS,
   PERCH_POLL_MS,
 } from "../../../../io/window/geometry/perch";
@@ -231,8 +231,7 @@ export function createPerchWatch(deps: PerchWatchDeps): PerchWatch {
       const w = windows[armedIdx];
       dx = armedRect ? w.x - armedRect.x : 0;
       dy = armedRect ? w.y - armedRect.y : 0;
-      const moved =
-        kind === "peek" && armedRect != null && (Math.abs(dx) > MOVE_TH || Math.abs(dy) > MOVE_TH);
+      const moved = kind === "peek" && armedRect != null && hasMoved(w, armedRect);
       if (kind === "sit" && seat) {
         // A window earlier in the front-to-back list (above the armed one) covers the seat.
         covering = windows.some((candidate, i) => i < armedIdx && containsSeat(candidate, seat));

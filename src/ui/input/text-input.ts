@@ -13,6 +13,7 @@ import type { InputErrorOffer } from "../../io/bridge/message/message-remote";
 import { BOLD_ICON_ATTRS, glyph, SMALL_CROSS_PATHS } from "../glyph/glyph-markup";
 import type { IconName } from "../glyph/icon/icon-art";
 import { getLocale, subscribe as subscribeLocale, t } from "../i18n";
+import { isImeComposing } from "../ime/is-ime-composing";
 import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
 import { createComposing } from "./composing";
@@ -522,7 +523,7 @@ export function createTextInput(
       return;
     }
     // Textarea has no implicit submit; WebKit reports the IME-committing Enter as keyCode 229.
-    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+    if (e.key === "Enter" && !e.shiftKey && !isImeComposing(e)) {
       e.preventDefault();
       submitCurrent();
     }
