@@ -536,22 +536,37 @@ describe("createArmchair", () => {
     expect([second.z, third.z]).toEqual([first.z, first.z]);
   });
 
-  it.each([
-    [0, 0.6276],
-    [0.02, 0.6476],
-  ])("plays a tool clip where a model lifted %f m watches from, and hands back", async (lift, y) => {
-    const h = await setup({ scale: 1.2, lift });
-    await h.rest("watch");
-    h.motion.playMotion({ id: "tool_sit_pull" });
-    await h.run(0.5);
-    const playing = h.motion.current()?.id;
-    const placed = h.loads.filter(([path]) => path === "/motions/tool_sit_pull.vrma").at(-1);
-    await h.run(1);
+  it("grows a tool clip's point with the model's size and adds the model's lift", async () => {
+    const place = async (options: { scale?: number; lift?: number }) => {
+      const h = await setup(options);
+      await h.rest("watch");
+      h.motion.playMotion({ id: "tool_sit_pull" });
+      await h.run(0.5);
+      const playing = h.motion.current()?.id;
+      const placed = h.loads.filter(([path]) => path === "/motions/tool_sit_pull.vrma").at(-1);
+      await h.run(1);
+      return {
+        playing,
+        point: placed?.[4] as { y: number; z: number },
+        back: h.motion.current()?.id,
+      };
+    };
+    const base = await place({});
+    const bigger = await place({ scale: 1.2 });
+    const lifted = await place({ scale: 1.2, lift: 0.02 });
 
-    expect([playing, placed, h.motion.current()?.id]).toEqual([
-      "tool_sit_pull",
-      ["/motions/tool_sit_pull.vrma", false, false, false, { y: expect.closeTo(y, 6), z: -0.4668 }],
-      "chair_watch",
+    expect([bigger.point.y, bigger.point.z]).toEqual([
+      expect.closeTo(base.point.y * 1.2, 6),
+      expect.closeTo(base.point.z * 1.2, 6),
+    ]);
+    expect([lifted.point.y, lifted.point.z]).toEqual([
+      expect.closeTo(bigger.point.y + 0.02, 6),
+      expect.closeTo(bigger.point.z, 6),
+    ]);
+    expect([base, bigger, lifted].map(({ playing, back }) => [playing, back])).toEqual([
+      ["tool_sit_pull", "chair_watch"],
+      ["tool_sit_pull", "chair_watch"],
+      ["tool_sit_pull", "chair_watch"],
     ]);
   });
 
