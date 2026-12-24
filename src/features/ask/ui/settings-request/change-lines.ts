@@ -49,13 +49,21 @@ function value(row: SettingRow | undefined, v: unknown): string {
   return t("settings_request.amount", { n, unit });
 }
 
-/** One change as "label (from → to)". */
+/** The items of `list` that `other` does not hold as they are. */
+function changedItems(list: unknown, other: unknown): unknown {
+  if (!Array.isArray(list) || !Array.isArray(other)) return list;
+  const same = new Set(other.map((item) => JSON.stringify(item)));
+  return list.filter((item) => !same.has(JSON.stringify(item)));
+}
+
+/** One change as "label (from → to)"; a change of the reasons names only those that differ. */
 export function changeLine(change: SettingsChange): string {
   const row = ROWS.find((r) => r.path === change.path);
+  const reasons = change.path === "character.speaking_reasons";
   return t("settings_request.change", {
     label: t(change.labelKey),
-    from: value(row, change.from),
-    to: value(row, change.to),
+    from: value(row, reasons ? changedItems(change.from, change.to) : change.from),
+    to: value(row, reasons ? changedItems(change.to, change.from) : change.to),
   });
 }
 
