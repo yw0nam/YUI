@@ -2,6 +2,8 @@
 
 A TTS provider is one adapter class. YUI ships Irodori, OpenAI, Fish Audio, Qwen3-TTS and Style-Bert-VITS2, each a subclass of `TtsProviderAdapter` in `src/io/voice/tts-providers/`. A new provider follows the same steps and touches the same files.
 
+Everything that differs by provider lives in its subclass: the speech request, the voice schema, the health check, the display name, the default URL and model, and the voice operations, which call the vendor's HTTP module in `src/io/voice/voices/`. Code that needs one of them asks the adapter.
+
 Open the issue first, from the [feature task template](https://github.com/yw0nam/YUI/blob/main/.github/ISSUE_TEMPLATE/feature_task.md), so a maintainer can agree that YUI ships this provider. Provider issues carry the `help wanted` label. To claim one, comment `/take`.
 
 ## 1. Name the provider

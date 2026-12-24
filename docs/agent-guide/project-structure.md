@@ -117,7 +117,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     io/                              # I/O layer: chat, voice, window and OS seams
       chat/                            # The chat I/O: the transports, client tools, vocabulary, card, conversation state, records, and the last emotion
         stream/                        # Streaming model calls and the silence filter
-          tool-results/                # Tool results encoded for each request transport
+          tool-results/                # Tool results encoded for Chat Completions
         websocket/                     # The WebSocket transport's turn and reply client
           tool-results/                # Tool results encoded for WebSocket frames
         tools/                         # Declared client tools and the yui API namespaces a window has
@@ -484,15 +484,27 @@ Known limits (#2396): on Windows, monitors of different scale give logical recta
 
 ## Feature slices
 
-A product feature lives in one slice, `src/features/<name>/`; [`AGENTS.md`](../../AGENTS.md) § Engineering principles holds the rule. `pnpm slices:check` (`scripts/ci/feature-slices.mjs`) checks it, and `scripts/ci/feature-slices.json` lists the folders that keep their layer (`stay`) and those that move into slices (`legacy`).
+`src/` is ordered `contract`, `tauri-env`, `logger` → `config` → `renderer` → `settings` → `io` → `dispatcher` → `ambient` → `ui` → `features` → `app` → `windows`, and a folder or root file imports only from what sits to its left.
+
+A product feature lives in one slice, `src/features/<name>/`, and a new feature opens its slice.
+
+- **Segments.** Its files sit in the segments it uses: `io/`, `dispatcher/`, `ambient/`, `ui/`, `wire/`, each importing only those to its left.
+- **Entries.** Its root `index.ts`, plus one root `<window>-window.ts` for each further window entry it serves, names what `app/`, `windows/` and the landing demo may use, in named re-exports only. A window then links only its own modules and stylesheets.
+- **Imports.** A slice imports no other slice; `app/` composes slices.
+
+Code with no product meaning stays in its layer: the stores in `settings/`, the transports in `io/`, the renderer, shared controls.
+
+Any folder holds one feature's files or one sub-folder per feature, nested until a folder holds one feature (`io/window/pet/`). A flat folder that lists the files of two or more features side by side and tells them apart by a name prefix or suffix (`filler-*`, `*-section`) is an anti-pattern: split it before adding to it. A folder holding one feature's `wire-*` files in `app/`, or one `*-settings.ts` per backend under `settings/backend/`, is one feature's files.
+
+Biome checks the import order among the layers, and `pnpm slices:check` (`scripts/ci/feature-slices.mjs`) checks the slices. `scripts/ci/feature-slices.json` lists the folders that keep their layer under `stay`; a new folder beside them opens a slice, or is listed with the `rule-change` label.
 
 ### Moving a feature into its slice
 
-- `git mv` the folders into their segments.
+- `git mv` each folder whole into its segment, in a move-only commit.
 - Fix relative imports.
 - Add `index.ts`, and one `<window>-window.ts` per further window entry the feature serves, with named re-exports for what `app/`, `windows/` and `docs/landing/` import; a window's modules and stylesheets go only in its own entry.
 - Point each importer at the index.
-- Remove the moved folders from `legacy` in `scripts/ci/feature-slices.json`.
+- Remove the moved folders from `stay` in `scripts/ci/feature-slices.json`.
 - In `docs/agent-guide/architecture/map.js`, update `paths` and `wiring` strings (part ids stay) and claim `index.ts` in the slice's wiring part, then `pnpm map:fmt`.
 - Update the `- **Surface:**` path in `DESIGN.md`.
 - Update `<link href="../../src/…">` lines in `mocks/`.

@@ -9,7 +9,7 @@ Two shipped integrations are worked examples. Each one serves the WebSocket cont
 
 ## 1. When to speak the WebSocket transport
 
-WebSocket is for a backend that can start a reply without a request. An agent that speaks first should use WebSocket ([Which protocol](connect-a-backend.md#which-protocol)). A backend that only answers requests can use the request transports instead.
+WebSocket is for a backend that can start a reply without a request. An agent that speaks first should use WebSocket ([Which protocol](connect-a-backend.md#which-protocol)). A backend that only answers requests can use Chat Completions instead.
 
 - WebSocket keeps one socket open, so a reply arrives with no request. This includes a report on work the backend finished on its own ([Connection](../reference/websocket-transport.md#connection)).
 - WebSocket is an optional extension for backends that can deliver without a request ([What each chat transport carries](../reference/websocket-transport.md#what-each-chat-transport-carries)).
@@ -89,7 +89,7 @@ YUI declares its tools in `hello.tools`, and sends a `tools` frame when the list
 
 ## 7. What only WebSocket carries
 
-These features exist only on WebSocket. The request transports have no frame for them.
+These features exist only on WebSocket. Chat Completions has no frame for them.
 
 | Feature | Frames | Reference |
 |---|---|---|
