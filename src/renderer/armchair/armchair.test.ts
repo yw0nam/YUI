@@ -554,6 +554,33 @@ describe("createArmchair", () => {
     ]);
   });
 
+  it("lets the wrist leave the armrest over 6 frames when a tool clip takes over, and puts it back when she watches again", async () => {
+    const h = await setup({ durations: { chair_watch: 9 } });
+    await h.rest("watch");
+    let resting = 0;
+    await h.run(1 / 30, 1 / 30, (miss) => {
+      resting = miss;
+    });
+    h.motion.playMotion({ id: "tool_sit_pull" });
+    await flush();
+    const misses: number[] = [];
+    await h.run(6 / 30, 1 / 30, (miss) => misses.push(miss));
+    const steps = [misses[0]! - resting, ...misses.slice(1).map((miss, i) => miss - misses[i]!)];
+    const total = misses.at(-1)! - resting;
+    const left = [total > 0.05, Math.max(...steps) < total / 3];
+
+    let after = 0;
+    await h.run(1.5, 0.1, (miss) => {
+      after = miss;
+    });
+
+    expect([left, h.motion.current()?.id, after < 0.005]).toEqual([
+      [true, true],
+      "chair_watch",
+      true,
+    ]);
+  });
+
   it("returns to the watching pose after a replaced registry put another state clip on her", async () => {
     const h = await setup();
     await h.rest("watch");
