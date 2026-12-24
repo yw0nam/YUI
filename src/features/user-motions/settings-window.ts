@@ -1,4 +1,1 @@
-export {
-  createSettingsMotionsSection,
-  type SettingsMotionsSectionDeps,
-} from "./ui/settings-motions-section";
+export { createSettingsMotionsSection } from "./ui/settings-motions-section";
