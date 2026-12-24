@@ -918,6 +918,8 @@ Its `/v1/chat/completions` surfaces no tool calls and emits a `hermes.tool.progr
 
 ① Export a `create<Name>Tool` factory from `src/io/chat/tools/` that returns a `ClientTool`. `client-tools.ts` holds the registry and the `ClientTool` type, one file per tool otherwise. Set `oneWay: true` only on a tool whose result tells the model nothing, and `failed` on a tool whose failure results do not start with `error:`.
 
+The description's first sentence says what the tool does or when to use it, within 80 characters, because a backend may list a tool by that sentence alone. A limit the model cannot see from a result, such as folders a search leaves out, is stated after it.
+
 ② Add the tool to the list `createClientTools` returns in `src/io/chat/tools/client-tools.ts`. `src/app/turn/wire-dispatcher.ts` declares that list on every turn. A tool that needs a handle only one window owns joins the array that window hands to `createClientTools`, as the avatar tools do; the WebSocket declares that array in `hello.tools`.
 
 ③ Add its row to the catalog table at the top of this page. `src/io/chat/tools/client-tools.test.ts` fails while a tool in that list has no row.

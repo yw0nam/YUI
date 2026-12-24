@@ -21,7 +21,7 @@ const GUIDE_HINT = 'see yui.guide.read("artifact-html")';
 const encoder = new TextEncoder();
 
 const DESCRIPTION =
-  "Show a read-only Markdown, code, plain-text or HTML artifact in a companion window beside the character. " +
+  "Show a read-only Markdown, code, text or HTML artifact in a window beside her. " +
   "Use html for a visual report (timeline, chart, key figures), written with YUI's class kit; before the first one, " +
   'read the kit with yui_run: return await yui.guide.read("artifact-html"). ' +
   "Pass the same artifact_id to update an open sheet in place; the same kind keeps the scroll position. " +
