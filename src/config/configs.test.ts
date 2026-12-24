@@ -214,10 +214,10 @@ describe("configs/motions.json", () => {
     ["chair_watch_in", "oneshot", false],
     ["chair_watch", "state", true],
     ["chair_doze_in_01", "oneshot", false],
-    ["chair_doze_01", "state", true],
+    ["chair_doze_01", "reactive", true],
     ["chair_wake_01", "oneshot", false],
     ["chair_doze_in_02", "oneshot", false],
-    ["chair_doze_02", "state", true],
+    ["chair_doze_02", "reactive", true],
     ["chair_wake_02", "oneshot", false],
     ["chair_stand_up", "oneshot", false],
   ])("registers %s, a clip the client plays, as kind %s with loop %s", (id, kind, loop) => {
