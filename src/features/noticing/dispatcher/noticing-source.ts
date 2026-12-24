@@ -104,8 +104,11 @@ export interface NoticingSource {
 interface InFlight {
   controller: AbortController;
   moment: MomentKind;
+  cue?: IdleCue;
   withConversation: boolean;
 }
+
+type WindowMoment = Exclude<MomentKind, "quiet">;
 
 type Earlier = NonNullable<HeldReason["earlier"]>;
 
@@ -164,7 +167,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   let currentWindow: WindowNow | null = null;
   let lastFrontApp: string | null = null;
   let lastDeletedAt: number | null = null;
-  let pendingMoment: MomentKind | null = null;
+  let pendingMoment: WindowMoment | null = null;
   let pendingCue: IdleCue | null = null;
   let inFlight: InFlight | null = null;
   let stopped = false;
@@ -266,7 +269,10 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
     if (!current) return;
     inFlight = null;
     current.controller.abort();
-    if (requeue) pendingMoment = pendingMoment ?? current.moment;
+    if (requeue) {
+      if (current.cue !== undefined) pendingCue = pendingCue ?? current.cue;
+      else pendingMoment = pendingMoment ?? (current.moment as WindowMoment);
+    }
   }
 
   function clearWork(): void {
@@ -296,30 +302,35 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       const outcome = held.release();
       if (outcome === "pushed") return;
     }
-    if (pendingMoment === null) return;
+    if (pendingMoment === null && pendingCue === null) return;
     if (!canAsk()) return;
-    if (pendingMoment === "quiet") {
-      if (pendingCue === null || !canStartFamily(false)) return;
-    } else {
+    if (pendingMoment !== null) {
       if (!canStartFamily(true)) return;
       if (!canStartFamily(false) && !hasUrgentRow()) return;
+      const moment = pendingMoment;
+      pendingMoment = null;
+      void ask(moment);
+      return;
     }
-    const moment = pendingMoment;
-    const cue = moment === "quiet" ? (pendingCue ?? undefined) : undefined;
-    pendingMoment = null;
-    if (moment === "quiet") pendingCue = null;
-    void ask(moment, cue);
+    if (pendingCue === null || !canStartFamily(false)) return;
+    const cue = pendingCue;
+    pendingCue = null;
+    void ask("quiet", cue);
   }
 
-  function noteMoment(moment: MomentKind): void {
+  function noteMoment(moment: WindowMoment): void {
     if (stopped || !active()) return;
     pendingMoment = moment;
-    if (moment !== "quiet") pendingCue = null;
     flush();
   }
 
   async function ask(moment: MomentKind, cue?: IdleCue): Promise<void> {
-    const run: InFlight = { controller: new AbortController(), moment, withConversation: false };
+    const run: InFlight = {
+      controller: new AbortController(),
+      moment,
+      ...(cue === undefined ? {} : { cue }),
+      withConversation: false,
+    };
     inFlight = run;
     try {
       const rawRecent = await deps.recent(RECENT_WINDOW_MINUTES);
@@ -347,8 +358,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       let rows: SpeakingReason[] = [];
       if (cue !== undefined) {
         if (!canStartFamily(false)) {
-          pendingMoment = pendingMoment ?? moment;
-          pendingCue = cue;
+          pendingCue = pendingCue ?? cue;
           return;
         }
         questions = { [CUE_ID]: CUE_QUESTION };
@@ -491,7 +501,10 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         log.warn("decision_failed", { moment, error: String(err) });
       }
     } finally {
-      if (inFlight === run) inFlight = null;
+      if (inFlight === run) {
+        inFlight = null;
+        if (!stopped && pendingMoment === null && pendingCue !== null) flush();
+      }
     }
   }
 
@@ -553,7 +566,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
     quiet(cue: IdleCue): void {
       if (stopped || !active()) return;
       pendingCue = cue;
-      noteMoment("quiet");
+      flush();
     },
     settingsChanged(): void {
       if (!active()) {
