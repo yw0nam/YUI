@@ -14,9 +14,10 @@ import type { StepAsideClient } from "../../features/step-aside";
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
 import { windowLabel } from "../../settings/preset/pet-windows";
 import type { SettingsStores } from "../../settings/settings-stores";
+import type { UnifiedShown } from "../../settings/unified/unified-shown";
 import { isTauri } from "../../tauri-env";
 import type { TurnNoticeStore } from "../../ui/chips/turn-notice";
-import type { Surfaces } from "../../ui/surfaces/surfaces";
+import type { RoutedSurfaces } from "../../ui/surfaces/surfaces-router";
 import { quickControlsConfigDefaults } from "../settings/config-defaults";
 
 interface Changing {
@@ -26,7 +27,8 @@ interface Changing {
 export function wirePetMenu(deps: {
   register: (dispose: () => void) => void;
   stage: HTMLElement;
-  surfaces: Pick<Surfaces, "el" | "isInputOpen" | "summonInput" | "dismissInput">;
+  surfaces: Pick<RoutedSurfaces, "el" | "isInputOpen" | "summonInput" | "dismissInput" | "popover">;
+  unifiedShown: UnifiedShown;
   host: CharacterMenuHost;
   renderer: Parameters<typeof wireCharacterMenu>[0]["renderer"];
   locomotion: Parameters<typeof wireCharacterMenu>[0]["locomotion"];
@@ -52,6 +54,7 @@ export function wirePetMenu(deps: {
   stopTurn: () => void;
   clearLocalAccess: () => Promise<void> | void;
   playful: Pick<PlayfulWiring, "handleResisted" | "getResistibleActions" | "quitTake">;
+  openThings: Parameters<typeof createCharacterMenuPorts>[0]["openThings"];
   notice: Pick<TurnNoticeStore, "show" | "clear">;
 }): void {
   const { boundId } = deps.host;
@@ -83,6 +86,12 @@ export function wirePetMenu(deps: {
         };
       },
       subscribeAttitude: deps.relationShift.subscribeShown,
+      subscribeThings: (cb) => {
+        const offs = [deps.surfaces.popover?.onBusyChange(cb), deps.unifiedShown.subscribe(cb)];
+        return () => {
+          for (const off of offs) off?.();
+        };
+      },
       subscribeHold: deps.playful.quitTake.subscribe,
       onClosed: deps.playful.quitTake.drop,
       ports: createCharacterMenuPorts({
@@ -93,6 +102,11 @@ export function wirePetMenu(deps: {
         clickThrough: deps.clickThrough,
         attitude: deps.relationShift.shown,
         surfaces: deps.surfaces,
+        things: () => {
+          if (deps.unifiedShown.get()) return null;
+          return deps.surfaces.popover?.isBusy() ? "busy" : "ready";
+        },
+        openThings: deps.openThings,
         voiceInputStatus: deps.voiceInputStatus,
         openSettings: deps.openSettings,
         vrm: deps.vrm,

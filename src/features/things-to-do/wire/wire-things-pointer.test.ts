@@ -74,9 +74,6 @@ function device() {
             order.push("hideSpeech");
             report(false);
           },
-          summonInput() {
-            order.push("summonInput");
-          },
         },
         hintSeen: () => state.hintSeen,
         seen: () => state.seen,
@@ -187,7 +184,7 @@ describe("wireThingsPointer", () => {
   });
 
   it.each<[string, string[]]>([
-    ["Open", ["hideSpeech", "summonInput", "openList"]],
+    ["Open", ["hideSpeech", "openList"]],
     ["Later", ["hideSpeech"]],
   ])("%s runs its actions in order and hides the pointer", async (label, expected) => {
     const yui = device();

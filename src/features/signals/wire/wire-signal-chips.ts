@@ -16,6 +16,8 @@ import { createSignalChipsModel } from "../ui/signal-chips-model";
 export function wireSignalChips(deps: {
   mount: HTMLElement;
   signalHistory: { records(): SignalRecord[]; subscribe(cb: () => void): () => void };
+  /** Calls back when a line of hers begins, with the signal groups its turn ran with. */
+  onLineBegin: (cb: (groups: readonly SignalGroup[]) => void) => () => void;
   register: (dispose: () => void) => void;
 }): { onArrival: (group: SignalGroup) => void; collapsed: DelegationChipSettingsStore } {
   const collapsed = createDelegationChipSettings({ storage: localStorageDelegationChipStorage() });
@@ -25,5 +27,6 @@ export function wireSignalChips(deps: {
   deps.register(collapsed.dispose);
   deps.register(model.dispose);
   deps.register(chips.dispose);
+  deps.register(deps.onLineBegin(model.lineBegan));
   return { onArrival: model.add, collapsed };
 }

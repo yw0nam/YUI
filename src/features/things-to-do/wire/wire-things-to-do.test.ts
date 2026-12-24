@@ -51,8 +51,14 @@ function setup(
   const listeners = new Set<() => void>();
   let inFlight = false;
   const interactions: string[] = [];
+  /** The input the list opens beside, which each test may point at another window. */
+  const input = { summoned: 0, isHere: true };
   const yui = wireThingsToDo({
     host,
+    summonThings(openHere) {
+      input.summoned += 1;
+      if (input.isHere) openHere();
+    },
     onWindowBlur: () => Promise.resolve(() => {}),
     userInput: {
       submit(text) {
@@ -99,6 +105,7 @@ function setup(
     logs,
     availability,
     interactions,
+    input,
     setInFlight(value: boolean) {
       inFlight = value;
     },
@@ -168,6 +175,23 @@ describe("wireThingsToDo", () => {
       });
       expect(yui.availability).toEqual(["plain", "none"]);
       expect(form.textContent).not.toContain("Using a chat model without tools.");
+    } finally {
+      yui.yui.dispose();
+      form.remove();
+    }
+  });
+
+  it.each([
+    ["opens the input with its list beside it", true, "true"],
+    ["opens no list here while her chat's input is in another window", false, "false"],
+  ])("%s", (_name, isHere, expanded) => {
+    const { host, form, button } = createHost();
+    const yui = setup({}, host);
+    yui.input.isHere = isHere;
+    try {
+      act(() => yui.yui.open());
+
+      expect([yui.input.summoned, button.getAttribute("aria-expanded")]).toEqual([1, expanded]);
     } finally {
       yui.yui.dispose();
       form.remove();

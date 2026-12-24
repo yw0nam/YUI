@@ -60,6 +60,7 @@ async function openMenu(
     name: "Yui",
     state: {
       talk: false,
+      things: "ready",
       rest: null,
       clickThrough: false,
       listen: false,
@@ -88,21 +89,25 @@ async function openMenu(
   await vi.waitFor(() => expect(mount.querySelector('[data-id="talk"]')).not.toBeNull());
   const click = (id: string) => mount.querySelector<HTMLElement>(`[data-id="${id}"]`)?.click();
   const columns = () => [...mount.querySelectorAll<HTMLElement>(".yui-cmenu__col")];
-  /** Reads the top level, each list and the confirm row in turn. */
+  /** Reads the top level, each list, More and its confirm row in turn. */
   const everywhere = <T>(read: () => T[]): T[] => {
     const seen = read();
-    for (const list of ["body", "voice", "pace", "more", "rest"]) {
-      click(list);
+    const step = (id: string): void => {
+      click(id);
       seen.push(...read());
-      if (list === "more") {
-        click("reset");
-        seen.push(...read());
-      }
+    };
+    step("rest");
+    click("back");
+    step("more");
+    step("reset");
+    for (const list of ["body", "voice", "pace"]) {
+      step(list);
       click("back");
     }
+    click("back");
     return seen;
   };
-  return { mount, columns, everywhere, rect };
+  return { mount, click, columns, everywhere, rect };
 }
 
 const scaled = (scale: string) =>
@@ -124,7 +129,7 @@ it.each([
 ] as const)("shows each of its own words whole, a running break's too (%s, %s)", async (locale, scale) => {
   setLocale(locale);
   scaled(scale);
-  const { mount, everywhere } = await openMenu({
+  const { mount, click, everywhere } = await openMenu({
     ...named("Yui"),
     focusBreak: { endsAt: Date.now() + 10 * MIN },
     clickThrough: true,
@@ -140,7 +145,10 @@ it.each([
       .map((el) => el.textContent),
   );
 
-  expect([mount.querySelectorAll(".yui-cmenu__value").length, cut]).toEqual([6, []]);
+  const values = () => mount.querySelectorAll(".yui-cmenu__value").length;
+  const top = values();
+  click("more");
+  expect([top, values(), cut]).toEqual([2, 6, []]);
 });
 
 it.each([
@@ -152,8 +160,9 @@ it.each([
   setLocale("en");
   scaled(scale);
   const read = async (label: string) => {
-    const { columns, everywhere, mount } = await openMenu(named(label), frame);
+    const { click, columns, everywhere, mount } = await openMenu(named(label), frame);
     const drawn = everywhere(() => columns().map((c) => `${c.offsetLeft} ${c.offsetWidth}`));
+    click("more");
     return { drawn, voice: mount.querySelector<HTMLElement>('[data-id="voice"]')!.title };
   };
 
@@ -181,8 +190,11 @@ it.each([
   ["at the bottom edge", { ...MID, y: 330 }, 2],
   ["in the bottom right corner", { ...MID, x: 1100, y: 560 }, 2],
 ] as const)("holds every pill and her name with their shadows in the window it plans %s, at 100 and 140 percent", async (_name, frame, count) => {
-  setLocale("ko");
-  for (const scale of ["1", "1.4"]) {
+  const cases = (["en", "ko", "ja"] as const).flatMap((locale) =>
+    ["1", "1.4"].map((scale) => [locale, scale] as const),
+  );
+  for (const [locale, scale] of cases) {
+    setLocale(locale);
     scaled(scale);
     const { columns, everywhere, mount, rect } = await openMenu(RESTING, frame);
     const floating = ".yui-cmenu__pill, .yui-cmenu__status, .yui-cmenu__plate";
@@ -203,7 +215,7 @@ it.each([
         })
         .map((el) => el.textContent),
     );
-    expect([scale, columns().length, outside]).toEqual([scale, count, []]);
+    expect([locale, scale, columns().length, outside]).toEqual([locale, scale, count, []]);
   }
 });
 
@@ -244,11 +256,25 @@ it("slides both columns over her, whole on the screen, where a narrow screen hol
   expect([columns().length, left >= 0, right <= 800]).toEqual([2, true, true]);
 });
 
+it("holds no more than seven rows in a column of the top level or More", async () => {
+  setLocale("en");
+  const { click, columns } = await openMenu({ rest: null });
+  const rows = () => columns().map((column) => column.querySelectorAll(".yui-cmenu__pill").length);
+  const top = rows();
+  click("more");
+
+  expect([top, rows()]).toEqual([
+    [3, 3],
+    [5, 6],
+  ]);
+});
+
 it("keeps her name plate clear of the columns raised beside it at 140 percent, around her and at either edge", async () => {
   setLocale("en");
   scaled("1.4");
   const nearest = async (x: number) => {
-    const { columns, mount } = await openMenu({ attitude: "none" }, { ...MID, x, y: 640 });
+    const { click, columns, mount } = await openMenu({ attitude: "none" }, { ...MID, x, y: 640 });
+    click("more");
     const plate = edges(mount.querySelector(".yui-cmenu__plate")!);
     const gaps = columns()
       .flatMap((c) => [...c.children].map(edges))
@@ -260,14 +286,33 @@ it("keeps her name plate clear of the columns raised beside it at 140 percent, a
   expect([await nearest(520), await nearest(-60), await nearest(1100)]).toEqual([true, true, true]);
 });
 
+it("dims a disabled Things to do with muted words and a faded icon, unlike Talk above it", async () => {
+  setLocale("en");
+  const { mount } = await openMenu({ things: "busy" });
+  const look = (id: string) => {
+    const pill = mount.querySelector(`[data-id="${id}"]`)!;
+    return [getComputedStyle(pill).color, getComputedStyle(pill.querySelector("svg")!).opacity];
+  };
+  const probe = mount.appendChild(document.createElement("i"));
+  probe.style.color = "var(--yui-text-mute)";
+
+  expect(look("things")).toEqual([getComputedStyle(probe).color, "0.4"]);
+  expect(look("talk")[1]).toBe("1");
+});
+
 it("bows both columns away from her, around her and on either side", async () => {
   setLocale("en");
+  /** Each column's bow at the top level, then in More. */
   const bows = async (frame: ScreenRect) => {
-    const { columns } = await openMenu({}, frame);
-    return columns().map((column) => {
-      const lefts = [...column.children].map((el) => edges(el).left);
-      return lefts.map((x) => Math.round(x - lefts[0]!));
-    });
+    const { click, columns } = await openMenu({}, frame);
+    const read = () =>
+      columns().map((column) => {
+        const lefts = [...column.children].map((el) => edges(el).left);
+        return lefts.map((x) => Math.round(x - lefts[0]!));
+      });
+    const top = read();
+    click("more");
+    return [...top, ...read()];
   };
   const toRight = [0, 8, 14, 14, 8, 0];
   const toLeft = [0, -8, -14, -14, -8, 0];
@@ -277,15 +322,16 @@ it("bows both columns away from her, around her and on either side", async () =>
     await bows({ ...MID, x: -60 }),
     await bows({ ...MID, x: 1100 }),
   ]).toEqual([
-    [toRight, toLeft.slice(0, 4)],
-    [toRight, toRight.slice(0, 4)],
-    [toLeft, toLeft.slice(0, 4)],
+    [toRight.slice(0, 3), toLeft.slice(0, 3), toRight, toLeft],
+    [toRight.slice(0, 3), toRight.slice(0, 3), toRight, toRight],
+    [toLeft.slice(0, 3), toLeft.slice(0, 3), toLeft, toLeft],
   ]);
 });
 
 it("draws a list pill's chevron smaller than its icon", async () => {
   setLocale("en");
-  const { mount } = await openMenu({});
+  const { mount, click } = await openMenu({});
+  click("more");
   const pill = mount.querySelector('[data-id="pace"]')!;
   const width = (sel: string) => getComputedStyle(pill.querySelector(sel)!).width;
   expect([width("[data-icon]"), width(".yui-cmenu__chev")]).toEqual(["24px", "12px"]);

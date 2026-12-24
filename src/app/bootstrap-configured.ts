@@ -545,6 +545,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     });
     const things = wireThingsToDo({
       host: surfaces.popover,
+      summonThings: surfaces.summonThings,
       onWindowBlur: listenCurrentWindowBlur,
       userInput: phase1.userInput,
       restSettings: settings.restSettings,
@@ -765,6 +766,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       register,
       stage,
       surfaces,
+      unifiedShown: phase1.unifiedShown,
       host: phase1.menuHost,
       renderer,
       locomotion,
@@ -785,6 +787,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       stopTurn: () => void stopTurn(),
       clearLocalAccess: () => localAccess.clearCaller(),
       playful,
+      openThings: things.open,
       notice: phase1.turnNotice,
     });
     register(

@@ -46,7 +46,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       controls/                      # The pet window's status label, Threads chip, chip column, shortcuts, Character menu, help guide, the asks of its popped-out surfaces and of Developer Tools, and what main alone owns: the unified window, the tray and the presentation hold
       settings/                      # Selections and conversation state applied to the running app
       pet-windows/                   # Windows bound to one preset: the shared open list, their lifecycle, and the windows each one opens
-      message/                       # The message window's wiring, and the character's name both windows' plates and backlogs show
+      message/                       # The message window's wiring, the character's name both windows' plates and backlogs show, and when the pet window's plate shows
       settings-window/               # The settings window's wiring
     windows/                         # One HTML page and its entry file per window; Vite serves the folder as its root, so a page's URL is its bare name
     contract/                        # TS contract types — the wire schema source of truth
@@ -232,7 +232,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       character-menu/                # The pill menu a right-click on her opens, drawn in the Character menu window, and the pet side that opens it
         index.ts                     # The pet window's and app's entry: the right-click's wiring and the ports for its picks
         character-menu-window.ts     # The Character menu window's entry: its open sessions, theme and language
-        ui/                          # The pill menu's columns, the Rest list, Back, Reset chat and Turn off, its draw and React view, and how it closes
+        ui/                          # The pill menu's columns, More and the lists, Back, Reset chat and Turn off, its draw and React view, and how it closes
         wire/                        # The pet side: the right-click, its ports for the picks, the hold while it is open, and the window's sessions
       devtools/                      # Developer Tools window, one React root
         ui/                          # The window's tabs, wording overrides, and the motion preview that loads on first use

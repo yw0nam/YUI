@@ -170,9 +170,11 @@ export async function petWindow(silent?: () => Outcome | Promise<Outcome>) {
     floorTolerancePx: () => 0,
   });
   const told: { doNotDisturb: ClientContext["do_not_disturb"]; payload: unknown }[] = [];
+  const turnIds: string[] = [];
   // The backend at the call's edge: it reads the state a turn is sent with and speaks one line.
   const fakeCaller = ((deps: Parameters<typeof createBackendCaller>[0]) => ({
     async call(turn: { id: number; trigger: { event_name: string; payload?: unknown } }) {
+      turnIds.push(String(turn.id));
       told.push({
         doNotDisturb: deps.contextProviders?.reader?.core().do_not_disturb,
         payload: turn.trigger.payload,
@@ -292,5 +294,6 @@ export async function petWindow(silent?: () => Outcome | Promise<Outcome>) {
     surfaces,
     synthesised,
     told,
+    turnIds,
   };
 }

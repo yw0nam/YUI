@@ -165,6 +165,8 @@ export type MenuHold =
 /** What the Character menu shows of her pet window's stores. */
 export interface MenuState {
   talk: boolean;
+  /** Things to do beside her input: busy while a turn runs, null while the Unified chat window shows, whose composer has no list. */
+  things: "ready" | "busy" | null;
   /** What holds her own turns now; null while nothing does. */
   rest: RestState | null;
   /** The break after a Focus; absent while none runs. */
@@ -195,7 +197,7 @@ export type CharacterMenuAction =
   | { action: "pace"; value: BasePace }
   | { action: "settings"; value?: "character" | "voice" }
   | { action: "threads"; value: ThreadsTab }
-  | { action: "stepAside" | "reset" | "turnOff" | "quit"; value?: undefined }
+  | { action: "things" | "stepAside" | "reset" | "turnOff" | "quit"; value?: undefined }
   | { action: "take"; value: "left" | "right" }
   | { action: "putBack"; value?: undefined }
   | { action: "hover"; value: "slot" | "held" | null };
@@ -301,9 +303,10 @@ function menuState(v: unknown): MenuState | undefined {
   const bodies = menuOptions(s.bodies);
   const voices = menuOptions(s.voices);
   const rest = restState(s.rest);
-  const { talk, clickThrough, listen, unified, body, voice, pace, waiting, attitude } = s;
+  const { talk, things, clickThrough, listen, unified, body, voice, pace, waiting, attitude } = s;
   const { resistibleActions, hold, focusBreak } = s;
   if (rest === undefined || ![talk, clickThrough, listen, unified].every(isBool)) return undefined;
+  if (things !== null && things !== "ready" && things !== "busy") return undefined;
   if (!bodies || !voices || !isString(body) || !isString(voice)) return undefined;
   if (!isBasePace(pace) || !isFiniteNumber(waiting)) return undefined;
   if (attitude !== null && attitude !== "none" && !isAttitude(attitude)) return undefined;
@@ -318,6 +321,7 @@ function menuState(v: unknown): MenuState | undefined {
   if (focusBreak !== undefined && parsedBreak === undefined) return undefined;
   return {
     talk,
+    things,
     rest,
     clickThrough,
     listen,
@@ -356,6 +360,7 @@ function hitTestKnobs(v: unknown): HitTestKnobs | undefined {
 const MENU_ACTION_VALUES: Record<CharacterMenuAction["action"], (v: unknown) => boolean> = {
   talk: isBool,
   rest: (v) => v === "end" || isRestChoice(v),
+  things: (v) => v === undefined,
   stepAside: (v) => v === undefined,
   clickThrough: isBool,
   listen: isBool,

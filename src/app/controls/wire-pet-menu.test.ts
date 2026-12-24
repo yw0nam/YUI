@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** The pet window's Character menu wiring: an open menu follows a change of body, voice and base pace. */
+/** The pet window's Character menu wiring: an open menu follows a change of body, voice, base pace, and what Things to do can open. */
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createVrmSelection } from "../../io/assets/vrm-selection";
@@ -36,6 +36,21 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+function observable(value: boolean) {
+  const listeners = new Set<(value: boolean) => void>();
+  return {
+    get: () => value,
+    set(next: boolean) {
+      value = next;
+      for (const cb of listeners) cb(next);
+    },
+    subscribe(cb: (value: boolean) => void) {
+      listeners.add(cb);
+      return () => void listeners.delete(cb);
+    },
+  };
+}
+
 function wired() {
   const vrmSelection = createVrmSelection({
     available: [
@@ -55,6 +70,8 @@ function wired() {
   const restSettings = createRestSettings();
   const endpointsSettings = createEndpointsSettings();
   const unifiedChatSwitch = createFlagSettings(false);
+  const busy = observable(false);
+  const unified = observable(false);
   const emitted: Array<{ type: string; id?: string; state?: Record<string, unknown> }> = [];
   let receive: ((message: never) => void) | null = null;
   const bridge = {
@@ -89,7 +106,9 @@ function wired() {
       isInputOpen: () => false,
       summonInput: vi.fn(),
       dismissInput: vi.fn(),
+      popover: { isBusy: busy.get, onBusyChange: busy.subscribe },
     },
+    unifiedShown: { get: unified.get, subscribe: unified.subscribe },
     host: {
       boundId: null,
       name: () => "Yui",
@@ -154,6 +173,8 @@ function wired() {
     vrmSelection,
     speakerSelection,
     basePaceSettings,
+    busy,
+    unified,
     openMenu,
   };
 }
@@ -174,4 +195,17 @@ it("an open Character menu follows a change of the body, the voice and the base 
 
   basePaceSettings.setPace("high");
   expect(lastState()?.pace).toBe("high");
+});
+
+it("an open Character menu follows a running turn and the Unified chat window for Things to do", async () => {
+  const { emitted, busy, unified, openMenu } = wired();
+  const id = await openMenu();
+  const things = () =>
+    emitted.filter((m) => m.type === "state" && m.id === id).map((m) => m.state?.things);
+
+  busy.set(true);
+  busy.set(false);
+  unified.set(true);
+
+  expect(things()).toEqual(["ready", "busy", "ready", null]);
 });

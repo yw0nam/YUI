@@ -10,6 +10,8 @@ import { createThingsPopover } from "../ui/things-popover";
 
 export interface ThingsToDoDeps {
   host: PopoverHost | null;
+  /** Opens the input her chat uses with its list beside it; calls `openHere` when that input is this window's. */
+  summonThings(openHere: () => void): void;
   onWindowBlur(onBlur: () => void): Promise<() => void>;
   userInput: { submit(text: string): void };
   restSettings: { start(choice: RestChoice): void };
@@ -28,6 +30,7 @@ export interface ThingsToDoDeps {
 }
 
 export interface ThingsToDo {
+  /** Opens the input and the list beside it; a running turn keeps the list closed, as it disables the list's button. */
   open(): void;
   run(pick: ThingsPick): void;
   dispose(): void;
@@ -74,7 +77,7 @@ export function wireThingsToDo(deps: ThingsToDoDeps): ThingsToDo {
   const off = deps.endpointsSettings.subscribe(publish);
   return {
     open() {
-      popover?.open();
+      deps.summonThings(() => popover?.open());
     },
     run,
     dispose() {
