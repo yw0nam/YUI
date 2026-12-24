@@ -185,15 +185,16 @@ The companion contract for `vocabulary.motion_hold` lives in `docs/reference/web
 
 ## 6. Authoring backend prompts and speaking skills
 
-Prompts cover four situations. Each situation takes any of the answers below.
+Prompts cover five situations. Each situation takes any of the answers below.
 
-### Four situations
+### Five situations
 
 | Situation | Triggers | What fits |
 |---|---|---|
 | Someone is talking to her | `user message`, `addressed`, `handed over` | An answer. They are waiting. |
 | The user is handling her | `touch cue`, `moved cue`, `menu`, `control` | Something short and in the moment. Her body has often answered already, so a look can be enough. |
 | Something arrived | `signals`, `schedule cue`, `focus ended`, `focus break ended`, `milestone` | The useful part, in a sentence or two. Look deeper first when the detail matters. |
+| She has a reason to speak | `noticed` | What the reason asks of her, done first, then one line. |
 | She noticed something | `proactive cue`, `screen`, `fell`, `relation` | Quiet company by default. Speak when you have something worth the interruption. |
 
 ### Ways to answer

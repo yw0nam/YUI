@@ -182,7 +182,7 @@ What is sent:
 - `message.title`: the envelope's `label`.
 - `message.times_same_notice_came_in_7_days`: how often that source and title came in the last seven local days, this occurrence excluded.
 - `window_now`: the front app and title, omitted while the front app is an excluded app.
-- `recent_conversation`: recent lines from the conversation switch, empty while it is off.
+- `recent_conversation`: the last 10 chat lines while the conversation switch is on; absent while it is off.
 
 The signal items are never sent.
 
@@ -194,7 +194,9 @@ A group a Thread reaction holds waits for its release. An overflow group stays a
 
 A lower answer, no answer, or a failed request leaves the group to wait for a lull or the 30-minute bound. A failure is recorded in the decision health the speaking reasons share.
 
-News has its own request in flight. Groups arriving during a request wait their turn, keeping only the newest state for each group, and one group's `occurred_at` is asked at most once. Turning noticing off or pausing it, or deleting the activity record, aborts the request and forgets the queue.
+News has its own request in flight. Groups arriving during a request wait their turn, keeping only the newest state for each group, and one group's `occurred_at` is asked at most once.
+
+Turning noticing off, pausing it, turning the conversation switch off, or deleting the activity record aborts the request. The queue is forgotten except when only the conversation switch changed.
 
 #### Counts and logs
 

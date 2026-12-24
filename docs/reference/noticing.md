@@ -52,7 +52,7 @@ A due idle cue is not a moment: it asks one question of its own, below. You are 
 - While the proactive gap runs, only urgent rows are asked; with no urgent row, nothing is asked. When nothing else holds, all rows are asked.
 - The check runs before the request, after the answer, when a break reason is released, and right before a waiting reason is sent.
 - A moment that meets a hold waits as one pending flag, and it is asked again later.
-- One request is in flight per character. Pausing, turning off, or an excluded app in front stops it.
+- One request is in flight per character. Pausing, turning off, the conversation switch turning off, or an excluded app in front stops it.
 - With no agent connected, nothing is asked and noticing does not take over.
 
 ### A due idle cue
@@ -75,24 +75,30 @@ Each request carries the state:
 - Up to 10 waiting Thread titles, only those she has not spoken about in a `missed` turn.
 - The character's card text, cut at 1,000 characters. Only its system part is sent. It holds your name where the card uses it.
 - `worked_over_three_hours_without_a_break` (`worked_minutes` at least 180), `past_midnight` (local hour 0 to 4), and `same_window_seen_on_five_or_more_days` (`days_seen` at least 5). The record answers `worked_minutes` and `days_seen` in [`activity_facts`](activity-record.md#facts).
+- While the conversation switch (`privacy.noticing.send_conversation`) is on, `recent_conversation`: the last 10 messages of the current session, oldest first. Each is `user: <text>` or `<her name>: <text>`, cut at 500 characters.
+- The chat history is read when each request is built. While the switch is off, the `recent_conversation` key is absent from reason, idle-cue and news requests.
 
 ### The questions
 
 Each enabled, unrested reason asks one noul question: `Does the following describe the user's situation now? <applies>` and, when `skips` is not blank, `Is the following true? <skips>`. Each goes out as `{ type: "noul", instructions }`.
 
-A row with a `rest_until` after today is not asked; `reason_rested { reason }` is logged once a local day when it is left out.
+### News timing
 
-Not sent: excluded apps, which the record never returns, and the conversation. The key goes only in the request header, and no log line holds it.
+While noticing takes over, a labelled batched signal group asks whether the user must know this news now. A `now` answer of 0.5 or more promotes the group; a lower answer or a failure leaves it to wait. The question, what is sent, counts and logs are in [Signals ingress](signals-ingress.md#news-timing).
+
+`recent_conversation` in this request follows the same conversation switch and is absent while it is off.
+
+Not sent: excluded apps, which the record never returns. The key goes only in the request header, and no log line holds it or the conversation.
 
 Each open character asks on its own, with its own card and reasons, so the same windows can be sent once per character.
 
-The statement in Settings, "Caution · Some information goes to {company}", tells this to the user. Each line has its source:
+The Caution row in Settings, "App names and window and message titles are sent to {company}", tells this to the user; the recent-chat and title-less variants name their difference. Each line has its source:
 
 | Line | Source |
 | --- | --- |
 | When she asks | `onTick` and the due idle cue in `noticing-source.ts`, and the news timing in `wire-news.ts` |
-| What is sent | `buildDecisionState` in `decision-state.ts`, `waiting-threads.ts`, `activity_facts` in `store.rs`, and the card's system part from `wire-noticing.ts` |
-| What is not sent | `keepIncluded` in `exclude.ts` with `is_excluded` in `activity_record/store.rs` |
+| What is sent | `buildDecisionState` in `decision-state.ts`, `conversation.ts`, `waiting-threads.ts`, `activity_facts` in `store.rs`, the card from `wire-noticing.ts`, and the news timing state in `news-timing.ts` |
+| What is not sent | `keepIncluded` in `exclude.ts` with `is_excluded` in `activity_record/store.rs`, and `conversation.ts` while its switch is off |
 | On this computer | `src-tauri/src/activity_record/`, encrypted and pruned after 14 days |
 | To your agent | `noticedOf` in `context-builder.ts`, and the agent's own search of the record |
 
@@ -126,15 +132,20 @@ More questions than one request takes go out in parallel requests under one dead
 
 A row and one matter are asked and fired once a local day. The matter is the row itself for a `break` row, and the app plus the title under the record's normaliser (leading `(n) ` off, trimmed, lower case, other digits kept) for the others.
 
-The pair is noted when the turn was started and was not silent. It lives in memory and is cleared by a record delete.
+The pair is noted when its turn ended ok, spoken or silent. It lives in memory and is cleared by a record delete.
 
-For `missed`, the state lists only waiting Threads she has not spoken about in a `missed` turn; with none the row is not asked.
+For `missed`, the state lists only waiting Threads she has not spoken about in a `missed` turn. With none the row is not asked.
+
+A Thread counts as spoken about only when the turn spoke text, by its id and its last change. A newer message brings it up again.
+
+A waiting Thread with an unsent signal group is left out, since news timing tells it.
 
 ### Timing and holds
 
 - **Urgent** (`timing: "urgent"`): the `noticed_urgent` family. It is not paced by the proactive gap, is held by do-not-disturb and a Focus, waits for presence, and is dispatched directly like urgent signals rather than waiting in the list. It is dropped with a `reason_ended` line when it cannot start at once.
 - **Now** (`timing: "now"`): pushed after the answer as `proactive.noticed`. The `noticed` family is paced, holds in do-not-disturb, and waits for presence.
 - **At a lull** (`timing: "break"`): held until a lull from the shared `lull` (60 seconds idle while present, a return after 5 minutes away, or a Focus end; an app change is not a lull). It is dropped after 30 minutes.
+- **Rest** (`rest_until`): a row with a `rest_until` after today is not asked, and `reason_rested { reason }` is logged once a local day. A `rest_until` of today or earlier is dropped when the list is read.
 - **Before a held reason goes out**: its row is on and unedited, its app and `earlier` app are not excluded, and a turn may start.
 - A held reason is also dropped when its row is gone or edited, its window or `earlier` app is excluded (`excluded`), another picked reason replaces it, the record is deleted, or noticing turns off or pauses. A waiting reason is withdrawn when noticing turns off or pauses, its app is excluded, or it may no longer be sent.
 - A one-use row (`once`) is spent when its turn speaks, not when it is picked.
@@ -161,9 +172,9 @@ While the key is refused or the quota is used up, noticing does not take over. T
 
 ## Failures and asking again
 
-- **Refused** (401 or 403 from Google, `API_KEY_INVALID`, or 401 from Alibaba). No asks until the connection changes. A change of key or provider resets it, and so does a key check that succeeds.
+- **Refused** (401 or 403 from Google, `API_KEY_INVALID`, or 401 from Alibaba). No asks until the connection changes. A change of provider, key or address resets it, and so does a key check that succeeds.
 - **Quota used up, with a reset time** (Google's per-day quota). Asks again after midnight Pacific.
-- **Quota used up, with no reset time** (Alibaba `insufficient_quota`). Stamped when recorded; stays used up until a check succeeds, the key or provider changes, or the next local day begins.
+- **Quota used up, with no reset time** (Alibaba `insufficient_quota`). Stamped when recorded; stays used up until a check succeeds, the provider, key or address changes, or the next local day begins.
 - **Unreachable.** Timeouts, other errors, and answers that cannot be read. Asks again at the next moment.
 - A good answer clears the state.
 
@@ -177,14 +188,17 @@ The failures above show there with their fix. So do a key not checked since it c
 
 ## Log lines
 
-- `decision`, one per answer. Fields: `moment`, `reason` (a reason id, or `none`), `probability`, `tokens`, `ms` and `asked` (the number of questions asked). An idle-cue answer logs reason `none`. A failed call logs `kind` with probability 0 and tokens 0.
+- `decision`, one per answer. Fields: `moment`, `reason` (a reason id, `welcome` for a sent idle cue, or `none`), `probability`, `tokens`, `ms` and `asked`. A sent idle cue logs `welcome`. One under 0.75 logs `none`; a failed call logs `kind` with probability 0 and tokens 0.
 - `reason_ended`, for each reason of a trigger that noticing made. Fields: `reason` and `outcome`, which is `spoken` or `silent`. A dropped reason logs `outcome: "dropped"` and `why`, one of `after 30 minutes`, `row gone`, `excluded`, `replaced`, `deleted` or `cannot start at once`.
 - `reason_rested`, once a local day when a resting row is left out. Field: `reason`.
+- `news_timing`, one per news timing answer. Fields: `probability` and `now`.
 - `decision_call`, from the client: `provider`, `outcome`, `status`, `tokens` and `ms`.
 - `delete_incomplete`, from the notebook's menu when not everything was deleted: `span`, which is `hour` or `all`.
 
-No line holds a key, a window title or a body. The stored context and the turn records also leave out window titles and the noticed windows.
+No line holds a key, conversation text, a window title or a body. The stored context and the turn records also leave out window titles and the noticed windows.
 
 ## Settings
 
-**Remembers and speaks first** and **Why {name} speaks up** on **Talk first** hold the switch, the provider with its key, the excluded apps, the deletes and the reasons. While noticing takes over, the rows of the sources it replaces say so and are locked. The stored rows are in [Configuration](configuration.md#noticing).
+**Remembers what I'm doing** and **Why {name} speaks up** on **Talk first** hold the **Remember open apps and windows** switch, provider, key, **Send recent chat too**, excluded apps, deletes and reasons. Turning remembering on also resumes when paused.
+
+While noticing takes over, the rows of the sources it replaces say so and are locked. The stored rows are in [Configuration](configuration.md#noticing).

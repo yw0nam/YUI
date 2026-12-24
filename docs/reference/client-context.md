@@ -812,7 +812,7 @@ The headline names the reason's `label` and `applies` text after `noticed;`. Whe
 
 `trigger.noticed?: { reason, label, applies, does, moment, window, earlier? }` is the matching field. `reason` is the speaking reason's id, `does` is what she does about it (a blank `does` prints nothing), and `moment` is one of `settle`, `came_back` or `quiet`.
 
-`window` is `{ app, title }` of the window now. `earlier` is `{ app, title, day }` when present. The bubble's trigger line shows `label`. The candidate record keeps `kind: "noticed"` and `label`, and no title.
+`window` is `{ app, title }` of the window now. `earlier` is `{ app, title, day }` when present. The bubble's trigger line shows `label`. The candidate record keeps `kind: "noticed"` and `label`, and no title. An urgent reason (`timing: "urgent"`) uses the same headline on the `noticed_urgent` family, without the proactive gap.
 
 The turn record and the sent-context history store the context without window titles (`frontmost`, `screenshot.source`, `body_state.posture.perched_on`, `trigger.landing` and waited landings) and without the noticed windows. The backend still receives all of them.
 

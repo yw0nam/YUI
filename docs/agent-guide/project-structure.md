@@ -255,9 +255,9 @@ YUI/                                 # The repository: the app, the Rust shell, 
         wire/                        # The pet window's playful wiring: its gate, its store observers, and the menu picks it serves
         index.ts                     # The slice's entry: the gate, the reactions and the wiring that app/ and the windows import
       noticing/                      # Noticing: the gate that asks the decision model for a speaking reason
-        dispatcher/                  # Whether noticing is active or takes over, its decision health, the moment detectors, the state sent, and the source that asks and emits proactive.noticed
+        dispatcher/                  # Whether noticing is active or takes over, its decision health, the moment detectors, the state sent with recent conversation, the news timing, and the source that asks and emits proactive.noticed
         ui/                          # What the notebook and its menu tell: the trouble with its fix, the menu's rows, and the settings page they open
-        wire/                        # The source's store and decision-client wiring, main's activity record configure, the notebook above her head with its menu's picks, the one-time question in the speech bubble, waiting Thread titles, her last assistant line and the decision fetch selection
+        wire/                        # The source's store, conversation and decision-client wiring, main's activity record configure, the notebook above her head with its menu's picks, the one-time question in the speech bubble, waiting Thread titles, her last assistant line and the decision fetch selection
       plugins/                       # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins
         io/                          # The yui.plugins namespace: the argument checks, the plugin tools' calls, and add and remove for agent plugins
       proactive/                     # The self-started firing sources the Talk first tab configures, driven by the OS idle tick
@@ -464,7 +464,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       skills/yui-openclaw-setup/     # Step-by-step gateway and YUI connection setup with a check per step, and a symptom table
   skills/                            # Skill folders for the character's backend agent, copied into the agent's skill folder or fetched by raw URL
     README.md                        # The skills for readers: what each one teaches and how an agent takes it
-    yui-speaking/                    # Backend-agnostic skill: reading the observation block, the four situations and answers, observation continuation, and the mood, relation and addressing tools
+    yui-speaking/                    # Backend-agnostic skill: reading the observation block, the five situations and answers, observation continuation, and the mood, relation and addressing tools
     yui-profile-build/               # Backend-agnostic skill: turn a character card into an agent profile (SOUL.md and a tastes skill) and place it on the backend agent
     thread-producer/                 # Backend-agnostic skill: a producer posts outside conversations (PRs, mail, chat) as view-only Threads, and the backend acts in the source when the user asks
     yui-control/                     # Backend-agnostic skill: the `yui_look_screen` and `yui_run` playbooks — screen, signed-in pages through the browser plugin, local MCP apps, terminals, Threads, settings, and file and command consent
