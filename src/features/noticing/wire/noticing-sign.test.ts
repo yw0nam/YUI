@@ -347,6 +347,20 @@ it.each(
   expect(w.did).toEqual([row.does, row.does]);
 });
 
+it("opens a used-up Alibaba plan without a reset time on the next local day", async () => {
+  const w = world({ provider: "alibaba" });
+  await w.ready();
+  const yesterday = new Date(NOW);
+  yesterday.setDate(yesterday.getDate() - 1);
+  w.decisionHealthSettings.set({ kind: "used_up", usedUpAt: yesterday.toISOString() });
+  expect(w.tell.get()?.look).toBe("on");
+
+  w.decisionHealthSettings.set({ kind: "used_up" });
+  expect(w.tell.get()?.look).toBe("trouble");
+  await vi.advanceTimersByTimeAsync(9 * 60 * 60_000);
+  expect(w.tell.get()?.look).toBe("on");
+});
+
 it("leaves the notebook as it is after no answer, and tells it in the menu alone", async () => {
   const w = world();
   await w.ready();
