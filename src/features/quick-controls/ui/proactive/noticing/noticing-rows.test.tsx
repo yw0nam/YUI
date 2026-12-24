@@ -564,6 +564,36 @@ describe("Remembers what I'm doing — deleting", () => {
 });
 
 describe("Remembers what I'm doing — the row it stands in for", () => {
+  it("locks screen changes only while noticing takes over through the agent and reasons", async () => {
+    const { tab, inside, value, stores, agent } = await openPanel({
+      stores: (s) => {
+        running(s);
+        s.screenSettings.setEnabled(true);
+      },
+    });
+    const all = inside(tab);
+    expect([value(SCREEN), all.toggle(SCREEN)]).toEqual([LOCK, { on: false, disabled: true }]);
+
+    agent.emit({ kind: "disconnected" });
+    expect([value(SCREEN), all.toggle(SCREEN)]).toEqual([null, { on: true, disabled: false }]);
+
+    agent.emit({ kind: "ready", chat_id: "c", base_url: "http://127.0.0.1:8642" });
+    expect(value(SCREEN)).toBe(LOCK);
+
+    act(() => {
+      for (const row of stores.speakingReasonsSettings.get().entries) {
+        if (row.enabled) stores.speakingReasonsSettings.updateReason(row.id, { enabled: false });
+      }
+    });
+    expect([value(SCREEN), all.toggle(SCREEN)]).toEqual([null, { on: true, disabled: false }]);
+
+    act(() => stores.speakingReasonsSettings.updateReason("danger", { enabled: true }));
+    expect(value(SCREEN)).toBe(LOCK);
+
+    act(() => stores.speakingReasonsSettings.updateReason("danger", { rest_until: "2099-12-31" }));
+    expect(value(SCREEN)).toBeNull();
+  });
+
   it("takes over screen changes only while it can ask, and leaves Quiet for a while its own switch", async () => {
     const { tab, inside, value, stores } = await openPanel({
       stores: (s) => {
