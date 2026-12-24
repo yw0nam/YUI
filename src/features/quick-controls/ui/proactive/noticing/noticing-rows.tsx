@@ -61,7 +61,7 @@ export function NoticingRows({
   const connection = useDecisionConnection(deps);
   const forget = useForget(activity, log);
   const group = useRef<HTMLDivElement>(null);
-  const { provider, state, accepted } = connection;
+  const { provider, accepted } = connection;
 
   const running = enabled && !paused;
   const { recordOpen, titlesReadable } = useActivityStatus(activity, running, revision);

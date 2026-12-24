@@ -4,13 +4,13 @@ import type { SignalGroup } from "../../../contract";
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import type { Lull } from "../../../dispatcher/core/lull";
 import { type ActivityClient, createActivityClient } from "../../../io/activity/activity-client";
+import type { ChatHistoryEntry } from "../../../io/chat/conversation/chat-history-store";
 import {
   createDecisionClient as createDefaultDecisionClient,
   type DecisionClient,
   type DecisionConnection,
 } from "../../../io/decision/decision-client";
 import { selectFetch as defaultSelectFetch } from "../../../io/http/select-fetch";
-import type { ChatHistoryEntry } from "../../../io/chat/conversation/chat-history-store";
 import type { ThreadsClient } from "../../../io/threads/threads-client";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import type { Logger } from "../../../logger";

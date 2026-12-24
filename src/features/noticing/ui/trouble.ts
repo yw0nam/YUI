@@ -1,8 +1,8 @@
 /** What keeps noticing from its work now, in one line with its fix: the notebook and its menu both tell it. */
 
 import { type DecisionHealth, mayAsk } from "../../../settings/noticing/decision-health-settings";
-import { DECISION_PROVIDER_INFO } from "../../../settings/noticing/decision-providers";
 import type { DecisionProvider } from "../../../settings/noticing/decision-key-settings";
+import { DECISION_PROVIDER_INFO } from "../../../settings/noticing/decision-providers";
 import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
 import { t } from "../../../ui/i18n";
 

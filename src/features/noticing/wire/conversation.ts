@@ -19,5 +19,7 @@ export function createConversationReader(deps: {
   enabled: () => boolean;
 }): () => string[] | undefined {
   return () =>
-    deps.enabled() ? conversationLines(deps.history.entriesAfterLastBoundary(), deps.name()) : undefined;
+    deps.enabled()
+      ? conversationLines(deps.history.entriesAfterLastBoundary(), deps.name())
+      : undefined;
 }

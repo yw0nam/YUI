@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createDecisionCheck } from "../../../../../io/decision/decision-check";
-import { type DecisionHealth, mayAsk } from "../../../../../settings/noticing/decision-health-settings";
+import {
+  type DecisionHealth,
+  mayAsk,
+} from "../../../../../settings/noticing/decision-health-settings";
 import type { DecisionProvider } from "../../../../../settings/noticing/decision-key-settings";
 import { useNotify } from "../../../../../ui/use-snapshot/use-notify";
 import type { NoticingDeps } from "./noticing-deps";

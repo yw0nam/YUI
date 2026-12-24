@@ -62,8 +62,11 @@ export function createNewsTiming(deps: NewsTimingDeps): NewsTiming {
   const health = createNoticingHealth({ get: deps.health.get, set: deps.health.set, now });
   let promote = deps.promote ?? (() => {});
   let stopped = false;
-  let inFlight: { controller: AbortController; group: SignalGroup; withConversation: boolean } | null =
-    null;
+  let inFlight: {
+    controller: AbortController;
+    group: SignalGroup;
+    withConversation: boolean;
+  } | null = null;
   let pumping = false;
   let recordChain: Promise<void> = Promise.resolve();
   const queue: SignalGroup[] = [];

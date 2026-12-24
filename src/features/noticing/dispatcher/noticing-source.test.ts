@@ -136,16 +136,6 @@ function poke(h: ReturnType<typeof make>): void {
   h.emit(app, title);
 }
 
-/** Starts a came-back moment on the A window at the current clock. */
-function sameMoment(h: ReturnType<typeof make>): void {
-  const at = h.now;
-  h.now = at - 200_000;
-  h.emit("A", "Doc", 200_000);
-  h.now = at + 300_000;
-  h.emit("A", "Doc", 500);
-  h.now = at;
-}
-
 function make(over: Partial<NoticingSourceDeps> = {}) {
   let clock = T0;
   const pushed: BusEnvelope[] = [];
@@ -1333,7 +1323,10 @@ describe("noticing source — stop, waited members, options and logs", () => {
   });
 
   it("puts the recent conversation in the idle cue state only when it is offered", async () => {
-    const decide = vi.fn(async () => ({ probabilities: {}, inputTokens: 1 }));
+    const decide = vi.fn(async (_input: DecisionDecideInput) => ({
+      probabilities: {},
+      inputTokens: 1,
+    }));
     const line = ["user: hi", "Yui: hello"];
     const cue = { id: "check_in", label: "Check in", context: "", gap_ms: 1_000 };
     const on = make({

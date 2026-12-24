@@ -3,6 +3,7 @@
 import { threadEventId } from "../../../io/threads/thread-event-id";
 
 export { threadEventId };
+
 import type { SignalGroup, SignalItem, Thread, ThreadsSnapshot } from "../../../contract";
 import { oneLine } from "../../../io/chat/one-line";
 import type { ThreadTurnsLevel } from "../../../settings/threads/thread-turns-settings";

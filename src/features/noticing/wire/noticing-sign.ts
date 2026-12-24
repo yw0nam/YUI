@@ -121,10 +121,13 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
     if (at === undefined) return;
     const left = at - Date.now();
     if (left > 0) {
-      quotaTimer = setTimeout(() => {
-        awaitQuota();
-        changed();
-      }, Math.min(left, MAX_TIMER_MS));
+      quotaTimer = setTimeout(
+        () => {
+          awaitQuota();
+          changed();
+        },
+        Math.min(left, MAX_TIMER_MS),
+      );
     }
   }
 
@@ -153,7 +156,9 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
     if (kind === "agent") deps.openSettings("connection");
     else if (kind === "titles") deps.openScreenSettings?.();
     else if (kind === "used_up" && noticingSettings.get().provider === "alibaba")
-      deps.openUrl(DECISION_PROVIDER_INFO.alibaba.keyUrl).catch((err) => log.warn("open_url_failed", { error: String(err) }));
+      deps
+        .openUrl(DECISION_PROVIDER_INFO.alibaba.keyUrl)
+        .catch((err) => log.warn("open_url_failed", { error: String(err) }));
     else if (kind !== undefined && kind !== "unreachable" && kind !== "record")
       deps.openSettings(NOTICING_PAGE, NOTICING_KEY_FOCUS);
   }

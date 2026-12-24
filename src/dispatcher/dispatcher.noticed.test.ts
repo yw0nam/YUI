@@ -4,8 +4,8 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { SignalGroup } from "../contract";
 import type { PeekConfig } from "../config/validators/avatar/types";
+import type { SignalGroup } from "../contract";
 import type { BackendCaller } from "./backend/backend-caller";
 import { type BusEnvelope, createEventBus, type EventBus } from "./core/event-bus";
 import { createGuardrails } from "./core/guardrails";
@@ -207,7 +207,12 @@ describe("dispatcher — the noticed family", () => {
     const end = vi.fn();
     const groups: SignalGroup[] = [
       {
-        envelope: { source: "plugin", title: "Mail", delivery: "batch", event_id: "sig:1" } as never,
+        envelope: {
+          source: "plugin",
+          title: "Mail",
+          delivery: "batch",
+          event_id: "sig:1",
+        } as never,
         items: [{ text: "one" }],
       },
     ];

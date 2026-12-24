@@ -342,7 +342,11 @@ describe("wireNoticing", () => {
     };
     const on = setup({
       ...base,
-      noticing: { enabled: true, accepted: { google: true, alibaba: false }, sendConversation: true },
+      noticing: {
+        enabled: true,
+        accepted: { google: true, alibaba: false },
+        sendConversation: true,
+      },
     });
     poke(on);
     await flush();
@@ -363,7 +367,11 @@ describe("wireNoticing", () => {
 
     const off = setup({
       ...base,
-      noticing: { enabled: true, accepted: { google: true, alibaba: false }, sendConversation: false },
+      noticing: {
+        enabled: true,
+        accepted: { google: true, alibaba: false },
+        sendConversation: false,
+      },
     });
     poke(off);
     await flush();
@@ -382,7 +390,11 @@ describe("wireNoticing", () => {
       () => ({ decide }) as unknown as Pick<DecisionClient, "decide">,
     );
     const h = setup({
-      noticing: { enabled: true, accepted: { google: true, alibaba: false }, sendConversation: true },
+      noticing: {
+        enabled: true,
+        accepted: { google: true, alibaba: false },
+        sendConversation: true,
+      },
       recent: [{ ts: T0, type: "app_change", app: "A", title: "Doc" }],
       createDecisionClient,
       chatHistory: {

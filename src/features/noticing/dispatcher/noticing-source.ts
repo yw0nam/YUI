@@ -483,13 +483,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         return;
       }
       if (held.get()) held.drop("replaced");
-      pushReason(
-        picked.row,
-        moment,
-        window,
-        earlier,
-        waiting.map(threadKey),
-      );
+      pushReason(picked.row, moment, window, earlier, waiting.map(threadKey));
     } catch (err) {
       if (!run.controller.signal.aborted) {
         log.warn("decision_failed", { moment, error: String(err) });
