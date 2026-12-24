@@ -273,20 +273,13 @@ export function createReactionMarks(deps: {
     width: number,
     preferredRight: boolean,
   ): number {
-    const clampRight = (x: number) => Math.min(x, width - WINDOW_MARGIN_PX - innerHalfPx);
-    const clampLeft = (x: number) => Math.max(x, WINDOW_MARGIN_PX + innerHalfPx);
-
-    const rightX = clampRight(silhouette.maxX + HEAD_CLEARANCE_PX + innerHalfPx);
-    const leftX = clampLeft(silhouette.minX - HEAD_CLEARANCE_PX - innerHalfPx);
-    const rightClearance = rightX - innerHalfPx - silhouette.maxX;
-    const leftClearance = silhouette.minX - (leftX + innerHalfPx);
-
-    if (preferredRight) {
-      if (rightClearance < HEAD_CLEARANCE_PX && leftClearance > rightClearance) return leftX;
-      return rightX;
-    }
-    if (leftClearance < HEAD_CLEARANCE_PX && rightClearance > leftClearance) return rightX;
-    return leftX;
+    const rightX = silhouette.maxX + HEAD_CLEARANCE_PX + innerHalfPx;
+    const leftX = silhouette.minX - HEAD_CLEARANCE_PX - innerHalfPx;
+    // How far the window's edge pushes the mark back toward her head: exactly 0 where it fits.
+    const rightPush = Math.max(0, rightX - (width - WINDOW_MARGIN_PX - innerHalfPx));
+    const leftPush = Math.max(0, WINDOW_MARGIN_PX + innerHalfPx - leftX);
+    const onRight = preferredRight ? rightPush <= leftPush : rightPush < leftPush;
+    return onRight ? rightX - rightPush : leftX + leftPush;
   }
 
   function place(camera: THREE.PerspectiveCamera, opacity: number): void {
