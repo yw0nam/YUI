@@ -227,3 +227,25 @@ it.each([
 ])("prints the why %j as %j, one line of at most 200 characters", (why, line) => {
   expect(whyLine(why)).toBe(line);
 });
+
+it("names only the reasons a write changes, adds or removes", () => {
+  setLocale("en");
+  const row = (id: string, label: string, does = "") => ({
+    id,
+    label,
+    applies: "It applies.",
+    skips: "",
+    does,
+    timing: "now",
+    readiness: "normal",
+    enabled: true,
+  });
+  expect(
+    changeLine({
+      path: "character.speaking_reasons",
+      labelKey: "speaking_reasons.label",
+      from: [row("again", "Again"), row("stuck", "Stuck"), row("late", "Late")],
+      to: [row("again", "Again"), row("stuck", "Stuck", "Search"), row("tea", "Tea")],
+    }),
+  ).toBe("Reasons to speak up (Stuck, Late → Stuck · What she does: Search, Tea)");
+});
