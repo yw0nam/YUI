@@ -1,7 +1,7 @@
 /** The Focus chair rule: when a Focus seats her in the armchair, and when she dozes, wakes and stands. */
 
 import type { Posture } from "../../../contract";
-import type { Renderer } from "../../../renderer";
+import type { ArmchairRest, Renderer } from "../../../renderer";
 
 export interface FocusChairDeps {
   isFocusOn(): boolean;
@@ -27,6 +27,99 @@ export interface FocusChair {
   dispose(): void;
 }
 
-export function createFocusChair(_deps: FocusChairDeps): FocusChair {
-  return { dispose() {} };
+/** The Notepad rule's pace: a change shows within a blink. */
+const TICK_MS = 250;
+/** Long enough for a landing or a hand-back to idle to pass before the chair shows. */
+const SETTLE_MS = 1_500;
+/** Soon enough that a short quiet stretch of one Focus shows the doze. */
+const LIGHT_DOZE_MS = 2 * 60_000;
+/** Late enough that a pause to read or think does not sink her this far. */
+const DEEP_DOZE_MS = 5 * 60_000;
+
+export function createFocusChair(deps: FocusChairDeps): FocusChair {
+  const now = deps.now ?? Date.now;
+  /** She was asked into the chair and has not left it. */
+  let seated = false;
+  /** The chair failed during this Focus. */
+  let failed = false;
+  let readySince: number | null = null;
+  let quietSince = 0;
+  let releaseGaze: (() => void) | null = null;
+
+  const holdGaze = (held: boolean): void => {
+    if (held) {
+      releaseGaze ??= deps.holdGazeDisabled("focus-chair");
+      return;
+    }
+    releaseGaze?.();
+    releaseGaze = null;
+  };
+
+  const canSit = (): boolean =>
+    !failed &&
+    deps.posture() === "standing" &&
+    deps.isBodyFree() &&
+    deps.isAmbient() &&
+    !deps.isEntranceRunning();
+
+  const restAt = (at: number, reducedMotion: boolean): ArmchairRest => {
+    const quiet = at - quietSince;
+    if (reducedMotion || quiet < LIGHT_DOZE_MS) return "watch";
+    return quiet < DEEP_DOZE_MS ? "light_doze" : "deep_doze";
+  };
+
+  const tick = (): void => {
+    const at = now();
+    if (!deps.isFocusOn()) {
+      failed = false;
+      readySince = null;
+      // A Focus started while she stands up finds her awake.
+      quietSince = at;
+      if (seated) {
+        holdGaze(false);
+        deps.renderer.setArmchair(null);
+      }
+      return;
+    }
+    if (!seated) {
+      if (!canSit()) {
+        readySince = null;
+        return;
+      }
+      readySince ??= at;
+      if (at - readySince < SETTLE_MS) return;
+      readySince = null;
+      seated = true;
+      quietSince = at;
+      deps.pushSit();
+    } else if (!deps.isConversationFree()) {
+      quietSince = at;
+    }
+    const reducedMotion = deps.reducedMotion();
+    const rest = restAt(at, reducedMotion);
+    holdGaze(rest !== "watch");
+    deps.renderer.setArmchair({ rest, reducedMotion });
+  };
+
+  const onPress = (): void => {
+    quietSince = now();
+  };
+
+  const offArmchair = deps.renderer.onArmchair((event) => {
+    seated = false;
+    failed = event === "failed";
+    holdGaze(false);
+    deps.pushLeave();
+  });
+  deps.stage.addEventListener("pointerdown", onPress, true);
+  const timer = setInterval(tick, TICK_MS);
+
+  return {
+    dispose() {
+      clearInterval(timer);
+      deps.stage.removeEventListener("pointerdown", onPress, true);
+      offArmchair();
+      holdGaze(false);
+    },
+  };
 }
