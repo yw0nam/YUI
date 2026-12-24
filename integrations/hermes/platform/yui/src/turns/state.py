@@ -62,6 +62,12 @@ def open_turns(chat_id: str) -> list[str]:
         return list(_open_turns.get(chat_id, ()))
 
 
+def chats_in_turn() -> list[str]:
+    """The chats with an open turn."""
+    with _lock:
+        return list(_open_turns)
+
+
 def close_turns(chat_id: str) -> list[str]:
     """Every open turn most recently opened first, then the turns that joined them, cleared."""
     with _lock:

@@ -681,11 +681,12 @@ async def test_a_turn_start_registers_the_tools_again_after_hermes_dropped_them(
 
 
 class ReloadingHermes:
-    """Hermes's hook table: a plugin reload drops every registration, then calls the unload callbacks."""
+    """Hermes's hook and tool tables: a plugin reload drops every registration, then calls the unload callbacks."""
 
     def __init__(self) -> None:
         self.hooks: list[SimpleNamespace] = []
         self.unloads: list[SimpleNamespace] = []
+        self.tools: dict[str, dict] = {}
 
     def _track(self, table, **fields):
         handle = SimpleNamespace(active=True, **fields)
@@ -702,6 +703,9 @@ class ReloadingHermes:
     def register_hook(self, name, callback):
         return self._track(self.hooks, name=name, callback=callback)
 
+    def register_tool(self, name, schema, **_kwargs):
+        self.tools[name] = schema
+
     def on_unload(self, callback):
         return self._track(self.unloads, callback=callback)
 
@@ -711,6 +715,7 @@ class ReloadingHermes:
             handle.active = False
         self.hooks.clear()
         self.unloads.clear()
+        self.tools.clear()
         for handle in unloads:
             handle.callback()
 
@@ -769,6 +774,31 @@ async def test_a_delegation_that_ends_after_a_reload_closes_with_no_turn_between
     hermes.fire("subagent_stop", child_session_id="s-1", child_status="completed")
 
     assert await delegation_states(ws) == ["done"]
+
+
+async def test_a_running_turn_has_its_own_tools_back_after_a_reload(client, adapter, hermes, monkeypatch):
+    for module in (registry, tools):
+        monkeypatch.setattr(module, "_ctx", hermes)
+    other = "yui-other"
+    for chat_id, emotion in ((CHAT, "curious"), (other, "sad")):
+        ws = await client.ws_connect("/ws")
+        hello = {"type": "hello", "key": KEY, "chat_id": chat_id}
+        hello["tools"] = [
+            {"type": "function", "function": {"name": name, "description": f"runs for {chat_id}"}}
+            for name in ("yui_run", f"only_{emotion}")
+        ]
+        await ws.send_json({**hello, "vocabulary": {"emotion_ids": [emotion]}})
+        assert (await recv(ws))["type"] == "ready"
+    await adapter.on_processing_start(user_turn(adapter, "1789365854947"))
+
+    hermes.reload()
+    assert hermes.tools == {}
+    await asyncio.sleep(0.05)
+
+    assert set(hermes.tools) == {"yui_run", "only_curious", "generate_express"}
+    assert hermes.tools["yui_run"]["description"] == f"runs for {CHAT}"
+    cues = hermes.tools["generate_express"]["parameters"]["properties"]["cues"]
+    assert cues["items"]["properties"]["emotion_id"]["enum"] == ["curious"]
 
 
 async def test_a_turn_start_repairs_a_hook_whose_handle_still_reads_active(client, adapter, hermes):
