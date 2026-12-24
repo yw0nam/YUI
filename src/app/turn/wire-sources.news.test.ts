@@ -149,7 +149,7 @@ describe("wireDispatcherSources — news timing", () => {
     const batches = pushed.filter((e) => e.event_name === "signals.batch");
     expect(batches).toHaveLength(1);
     expect(batches[0]).toEqual({
-      source: "os_event_watcher",
+      source: "urgent_signal_source",
       event_name: "signals.batch",
       ts: expect.any(Number),
       payload: { signals: [news] },

@@ -1556,6 +1556,22 @@ describe("renderClientContext — trigger: signals", () => {
     expect(text.split("\n")).toContain("trigger: signals (0 signals)");
   });
 
+  it("does not call a promoted news batch from the urgent source urgent", () => {
+    const cc = buildClientContext(
+      { env: { timestamp: "2026-08-18T10:17:05+09:00", timezone: "Asia/Seoul" } },
+      {
+        source: "urgent_signal_source",
+        event_name: "signals.batch",
+        ts: NOW,
+        payload: {
+          signals: [{ envelope: { ...SIGNAL_ENVELOPE, delivery: "batched" }, items: [{ a: 1 }] }],
+        },
+      },
+    );
+    expect(cc.trigger.urgent).toBeUndefined();
+    expect(renderClientContext(cc, NOW).split("\n")).toContain("trigger: signals (1 signal)");
+  });
+
   it("renders urgent delivery and a catch-up hold in the signal headline", () => {
     const CASES: Array<[ClientContext["trigger"], string]> = [
       [

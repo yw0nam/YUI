@@ -146,7 +146,7 @@ describe("signals source — promoted news", () => {
     s.busy.set(false);
     expect(s.pushed).toHaveLength(1);
     expect(s.pushed[0]).toEqual({
-      source: "os_event_watcher",
+      source: "urgent_signal_source",
       event_name: "signals.batch",
       ts: expect.any(Number),
       payload: { signals: [g] },
@@ -186,7 +186,7 @@ describe("signals source — promoted news", () => {
 
     s.emitIdle(idleTick(500));
     expect(s.pushed.map((e) => [e.source, e.event_name])).toEqual([
-      ["os_event_watcher", "signals.batch"],
+      ["urgent_signal_source", "signals.batch"],
     ]);
     expect(s.src.peek()).toEqual([]);
     s.src.stop();
