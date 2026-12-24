@@ -461,6 +461,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       else if (userTurnSourceOf(env)) recordDrop(env, "superseded_by_user");
       else if (env.source === "focus_source") focusQueue.push(env);
       else if (isSignalsEvent(env)) deps.restoreSignals?.(env);
+      else if (isNoticedUrgent(env)) dropUrgentNoticed(env);
       else if (admission.droppedByDnd(env)) continue;
       else enterList(env);
     }

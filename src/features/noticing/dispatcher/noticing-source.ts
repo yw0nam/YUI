@@ -566,16 +566,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         });
         return;
       }
-      if (picked.row.timing === "urgent") {
-        if (!canStartFamily(true)) {
-          log.warn("reason_ended", {
-            reason: picked.row.id,
-            outcome: "dropped",
-            why: "cannot start at once",
-          });
-          return;
-        }
-      } else if (!canStartFamily(false)) {
+      if (picked.row.timing !== "urgent" && !canStartFamily(false)) {
         if (slot) pendingMoment = pendingMoment ?? slot;
         return;
       }
