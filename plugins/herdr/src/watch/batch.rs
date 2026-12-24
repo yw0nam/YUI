@@ -36,6 +36,8 @@ struct Settled {
     label: String,
     row: AgentRow,
     occurred_at: u64,
+    /// The pane's last lines, read at the flush.
+    tail: Option<String>,
 }
 
 /// The group being read at a flush, while reports still arrive.
@@ -44,50 +46,31 @@ struct Flight {
     flush_ms: u64,
 }
 
-/// One item of a sent group, kept so an answered approval can be taken back.
-struct KeptItem {
-    settled: Settled,
-    tail: Option<String>,
-}
-
 /// A sent group with a blocked pane, until no blocked item remains.
 struct KeptGroup {
-    items: Vec<KeptItem>,
+    items: Vec<Settled>,
     envelope: serde_json::Value,
 }
 
 impl KeptGroup {
     fn has_blocked(&self, key: &Key) -> bool {
-        self.items.iter().any(|i| {
-            i.settled.machine == key.0
-                && i.settled.row.id == key.1
-                && i.settled.row.status == "blocked"
-        })
+        self.items
+            .iter()
+            .any(|i| i.machine == key.0 && i.row.id == key.1 && i.row.status == "blocked")
     }
 
     fn has_blocked_left(&self) -> bool {
-        self.items.iter().any(|i| i.settled.row.status == "blocked")
+        self.items.iter().any(|i| i.row.status == "blocked")
     }
 
     fn take_answer(&mut self, key: &Key) -> serde_json::Value {
         self.items
-            .retain(|i| i.settled.machine != key.0 || i.settled.row.id != key.1);
+            .retain(|i| i.machine != key.0 || i.row.id != key.1);
         if self.items.is_empty() {
             return serde_json::json!({"signals": [], "envelope": self.envelope.clone()});
         }
-        let group: Vec<signal::Item> = self
-            .items
-            .iter()
-            .map(|i| signal::Item {
-                machine: &i.settled.machine,
-                machine_label: &i.settled.label,
-                row: &i.settled.row,
-                occurred_at: i.settled.occurred_at,
-                tail: i.tail.as_deref(),
-            })
-            .collect();
         let event_id = self.envelope["event_id"].as_str().unwrap_or_default();
-        let mut params = signal::group_params(&group, event_id);
+        let mut params = group_params(&self.items, event_id);
         params["envelope"]["occurred_at"] = self.envelope["occurred_at"].clone();
         params
     }
@@ -155,7 +138,7 @@ pub fn spawn(
                     tail_rx = Some(rx_tails);
                     flight = Some(Flight { items, flush_ms });
                 }
-                done = recv_tails(&mut tail_rx) => {
+                mut done = recv_tails(&mut tail_rx) => {
                     while let Ok(report) = rx.try_recv() {
                         apply(report, &mut settled, &mut flight, &mut kept, &mut due, last_flush, window);
                     }
@@ -166,37 +149,15 @@ pub fn spawn(
                     }
                     let mut items: Vec<Settled> = flushed.items.into_values().collect();
                     sort(&mut items);
+                    for item in &mut items {
+                        let key = (item.machine.clone(), item.row.id.clone());
+                        item.tail = done.remove(&key).flatten();
+                    }
                     let id = next_event_id(&mut last_id_ms, flushed.flush_ms);
-                    let params = {
-                        let group: Vec<signal::Item> = items
-                            .iter()
-                            .map(|s| {
-                                let key = (s.machine.clone(), s.row.id.clone());
-                                signal::Item {
-                                    machine: &s.machine,
-                                    machine_label: &s.label,
-                                    row: &s.row,
-                                    occurred_at: s.occurred_at,
-                                    tail: done.get(&key).and_then(|t| t.as_deref()),
-                                }
-                            })
-                            .collect();
-                        signal::group_params(&group, &id)
-                    };
+                    let params = group_params(&items, &id);
                     if items.iter().any(|s| s.row.status == "blocked") {
-                        let kept_items = items
-                            .into_iter()
-                            .map(|s| {
-                                let key = (s.machine.clone(), s.row.id.clone());
-                                let tail = done.get(&key).and_then(|t| t.clone());
-                                KeptItem {
-                                    settled: s,
-                                    tail,
-                                }
-                            })
-                            .collect();
                         kept.groups.push(KeptGroup {
-                            items: kept_items,
+                            items,
                             envelope: params["envelope"].clone(),
                         });
                     }
@@ -231,6 +192,7 @@ fn apply(
                 label,
                 row,
                 occurred_at,
+                tail: None,
             };
             if let Some(item) = flight.as_mut().and_then(|f| f.items.get_mut(&key)) {
                 *item = entry;
@@ -274,6 +236,20 @@ fn next_event_id(last_id_ms: &mut Option<u64>, flush_ms: u64) -> String {
     };
     *last_id_ms = Some(ms);
     format!("window:{ms}")
+}
+
+fn group_params(items: &[Settled], event_id: &str) -> serde_json::Value {
+    let group: Vec<signal::Item> = items
+        .iter()
+        .map(|i| signal::Item {
+            machine: &i.machine,
+            machine_label: &i.label,
+            row: &i.row,
+            occurred_at: i.occurred_at,
+            tail: i.tail.as_deref(),
+        })
+        .collect();
+    signal::group_params(&group, event_id)
 }
 
 fn priority(status: &str) -> u8 {
