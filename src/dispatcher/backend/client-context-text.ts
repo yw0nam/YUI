@@ -17,7 +17,7 @@ import type {
   TurnEnded,
 } from "../../contract";
 import { poseHolds } from "../../contract";
-import { oneLine, stripContextTags } from "../../io/chat/one-line";
+import { oneLine, quoted, stripContextTags } from "../../io/chat/one-line";
 import { renderGuideBlock } from "../../io/guide/guide-docs";
 import type { ContextWordingOverrides } from "../../settings/backend/context-wording-settings";
 import { isRequestedReminder } from "../core/requested-reminder";
@@ -46,7 +46,7 @@ function renderFrontmost(
   if (frontmost.app) {
     const title =
       frontmost.window_title && frontmost.window_title !== frontmost.app
-        ? ` — "${oneLine(frontmost.window_title)}"`
+        ? ` — ${quoted(frontmost.window_title)}`
         : "";
     return `frontmost: ${oneLine(frontmost.app)}${title} (for ${mins}min)`;
   }
@@ -104,12 +104,12 @@ function renderScreenshot(
   }
   if (source.kind === "browser_tab") {
     const url = source.url ? ` (${oneLine(source.url)})` : "";
-    const tab = source.tab_title ? ` — "${oneLine(source.tab_title)}"` : "";
+    const tab = source.tab_title ? ` — ${quoted(source.tab_title)}` : "";
     return `screenshot source: browser_tab ${oneLine(source.browser)}${tab}${url}${blocked}`;
   }
   const title = source.window_title;
   return title
-    ? `screenshot source: window ${oneLine(source.app)} — "${oneLine(title)}"${blocked}`
+    ? `screenshot source: window ${oneLine(source.app)} — ${quoted(title)}${blocked}`
     : `screenshot source: window ${oneLine(source.app)}${blocked}`;
 }
 

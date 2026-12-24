@@ -155,7 +155,7 @@ A waiting Thread with an unsent signal group is left out, since news timing tell
 The trigger headline names the reason, its `does` text when not blank, then the current window and, when one applies, the earlier window with its day:
 
 ```
-trigger: noticed; <label>: <applies>; does: <does>; now: <app> — "<title>"; earlier: <app> — "<title>" (<day>)
+trigger: noticed; <label>: <applies>; does: <does>; now: "<app>" — "<title>"; earlier: "<app>" — "<title>" (<day>)
 ```
 
 The bubble's trigger line is the reason's label. The fields are in [Client context](client-context.md).

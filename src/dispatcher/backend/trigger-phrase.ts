@@ -7,7 +7,7 @@ import type {
   WaitedItem,
 } from "../../contract";
 import { isBackendLine } from "../../contract";
-import { oneLine } from "../../io/chat/one-line";
+import { oneLine, quoted } from "../../io/chat/one-line";
 import {
   CONTEXT_WORDING_FIELDS,
   type ContextWordingKey,
@@ -186,8 +186,9 @@ function addressedPhrase(
 function windowLabel(window: { app: string; title: string }): string {
   const app = oneLine(window.app);
   const title = oneLine(window.title);
-  if (app && title) return `${app} — "${title}"`;
-  return app || title;
+  if (app && title) return `${quoted(app)} — ${quoted(title)}`;
+  const only = app || title;
+  return only ? quoted(only) : "";
 }
 
 function noticedPhrase(item: TriggerItem): string {
