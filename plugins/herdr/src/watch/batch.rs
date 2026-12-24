@@ -720,4 +720,103 @@ mod tests {
             }])
         );
     }
+
+    enum Expect {
+        Update {
+            panes: &'static [&'static str],
+            delivery: &'static str,
+            event_type: &'static str,
+        },
+        EmptyEnvelope,
+        Silent,
+    }
+
+    #[tokio::test]
+    async fn an_answered_blocked_pane_leaves_the_kept_group() {
+        let cases = [
+            (
+                "blocked and done",
+                vec![
+                    row("p1", "claude", "blocked", "T1", "/tmp"),
+                    row("p2", "claude", "done", "T2", "/tmp"),
+                ],
+                "p1",
+                Expect::Update {
+                    panes: &["p2"],
+                    delivery: "batched",
+                    event_type: "agent_done",
+                },
+            ),
+            (
+                "only blocked",
+                vec![row("p1", "claude", "blocked", "T1", "/tmp")],
+                "p1",
+                Expect::EmptyEnvelope,
+            ),
+            (
+                "only done",
+                vec![row("p2", "claude", "done", "T2", "/tmp")],
+                "p2",
+                Expect::Silent,
+            ),
+        ];
+        for (name, rows, left, expect) in cases {
+            let (reports, mut rx) = start(Duration::from_millis(50), no_cli);
+            for (index, r) in rows.into_iter().enumerate() {
+                reports
+                    .send(settled("local", "local", r, index as u64 + 1))
+                    .unwrap();
+            }
+            let first = tokio::time::timeout(Duration::from_secs(5), rx.recv())
+                .await
+                .unwrap_or_else(|_| panic!("{name}: first group missing"))
+                .unwrap_or_else(|| panic!("{name}: first value missing"));
+            reports
+                .send(Report::Left {
+                    machine: "local".into(),
+                    pane: left.into(),
+                })
+                .unwrap();
+            match expect {
+                Expect::Update {
+                    panes,
+                    delivery,
+                    event_type,
+                } => {
+                    let update = tokio::time::timeout(Duration::from_secs(5), rx.recv())
+                        .await
+                        .unwrap_or_else(|_| panic!("{name}: update missing"))
+                        .unwrap_or_else(|| panic!("{name}: update value missing"));
+                    assert_eq!(
+                        update["envelope"]["event_id"], first["envelope"]["event_id"],
+                        "{name}"
+                    );
+                    assert_eq!(
+                        update["envelope"]["occurred_at"], first["envelope"]["occurred_at"],
+                        "{name}"
+                    );
+                    assert_eq!(update["envelope"]["delivery"], json!(delivery), "{name}");
+                    assert_eq!(update["envelope"]["event_type"], json!(event_type), "{name}");
+                    let got: Vec<&str> = update["signals"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|s| s["pane"].as_str().unwrap())
+                        .collect();
+                    assert_eq!(got, panes, "{name}");
+                    nothing_arrives(&mut rx, name).await;
+                }
+                Expect::EmptyEnvelope => {
+                    let update = tokio::time::timeout(Duration::from_secs(5), rx.recv())
+                        .await
+                        .unwrap_or_else(|_| panic!("{name}: update missing"))
+                        .unwrap_or_else(|| panic!("{name}: update value missing"));
+                    assert_eq!(update["signals"], json!([]), "{name}");
+                    assert_eq!(update["envelope"], first["envelope"], "{name}");
+                    nothing_arrives(&mut rx, name).await;
+                }
+                Expect::Silent => nothing_arrives(&mut rx, name).await,
+            }
+        }
+    }
 }
