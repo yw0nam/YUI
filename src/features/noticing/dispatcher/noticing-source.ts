@@ -101,10 +101,17 @@ export interface NoticingSource {
   activityDeleted(): void;
 }
 
+interface MomentSlot {
+  moment: WindowMoment;
+  urgentAsked: boolean;
+  window?: WindowNow;
+}
+
 interface InFlight {
   controller: AbortController;
   moment: MomentKind;
   cue?: IdleCue;
+  slot?: MomentSlot;
   withConversation: boolean;
 }
 
@@ -167,7 +174,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   let currentWindow: WindowNow | null = null;
   let lastFrontApp: string | null = null;
   let lastDeletedAt: number | null = null;
-  let pendingMoment: WindowMoment | null = null;
+  let pendingMoment: MomentSlot | null = null;
   let pendingCue: IdleCue | null = null;
   let inFlight: InFlight | null = null;
   let stopped = false;
@@ -182,12 +189,29 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
     const today = localDay(now());
     return deps.reasons().entries.some((row) => row.enabled && !isResting(row, today));
   };
-  const hasUrgentRow = (): boolean => {
-    const today = localDay(now());
-    return deps
+
+  const waitingNow = (): WaitingThread[] =>
+    deps.getWaitingThreadTitles().filter((thread) => !spokenThreads.has(threadKey(thread)));
+
+  function askableNow(opts: { urgentOnly?: boolean; skipUrgent?: boolean } = {}) {
+    const rows = deps
       .reasons()
-      .entries.some((row) => row.enabled && row.timing === "urgent" && !isResting(row, today));
-  };
+      .entries.filter((row) => !opts.skipUrgent || row.timing !== "urgent");
+    return askableRows({
+      rows,
+      today: localDay(now()),
+      window: currentWindow ?? { app: "", title: "" },
+      now: now(),
+      repeat,
+      waitingThreadTitles: waitingNow().map((thread) => thread.title),
+      urgentOnly: opts.urgentOnly === true,
+    });
+  }
+
+  const hasUrgentRow = (): boolean => askableNow({ urgentOnly: true }).rows.length > 0;
+
+  const sameWindow = (a: WindowNow | undefined, b: WindowNow | null): boolean =>
+    a !== undefined && b !== null && a.app === b.app && a.title === b.title;
 
   const takesOver = (): boolean => active() && agentReady() && canAsk() && hasUnrestedRow();
   const cueAskable = (): boolean => active() && agentReady() && canAsk();
@@ -271,7 +295,12 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
     current.controller.abort();
     if (requeue) {
       if (current.cue !== undefined) pendingCue = pendingCue ?? current.cue;
-      else pendingMoment = pendingMoment ?? (current.moment as WindowMoment);
+      else if (current.slot) pendingMoment = pendingMoment ?? current.slot;
+      else
+        pendingMoment = pendingMoment ?? {
+          moment: current.moment as WindowMoment,
+          urgentAsked: false,
+        };
     }
   }
 
@@ -305,11 +334,43 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
     if (pendingMoment === null && pendingCue === null) return;
     if (!canAsk()) return;
     if (pendingMoment !== null) {
+      const slot = pendingMoment;
       if (!canStartFamily(true)) return;
-      if (!canStartFamily(false) && !hasUrgentRow()) return;
-      const moment = pendingMoment;
+      const normalOk = canStartFamily(false);
+      if (slot.urgentAsked) {
+        if (!normalOk) return;
+        if (!sameWindow(slot.window, currentWindow)) {
+          pendingMoment = null;
+          return;
+        }
+        if (askableNow({ skipUrgent: true }).rows.length === 0) {
+          pendingMoment = null;
+          return;
+        }
+        pendingMoment = null;
+        void ask(slot.moment, undefined, { skipUrgent: true, slot });
+        return;
+      }
+      if (!normalOk) {
+        if (!hasUrgentRow()) {
+          if (askableNow({}).rows.length === 0) pendingMoment = null;
+          else {
+            slot.urgentAsked = true;
+            slot.window = currentWindow ?? undefined;
+          }
+          return;
+        }
+        slot.urgentAsked = true;
+        slot.window = currentWindow ?? undefined;
+        void ask(slot.moment, undefined, { urgentOnly: true, slot });
+        return;
+      }
+      if (currentWindow !== null && askableNow({}).rows.length === 0) {
+        pendingMoment = null;
+        return;
+      }
       pendingMoment = null;
-      void ask(moment);
+      void ask(slot.moment, undefined, { slot });
       return;
     }
     if (pendingCue === null || !canStartFamily(false)) return;
@@ -320,15 +381,20 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
 
   function noteMoment(moment: WindowMoment): void {
     if (stopped || !active()) return;
-    pendingMoment = moment;
+    pendingMoment = { moment, urgentAsked: false };
     flush();
   }
 
-  async function ask(moment: MomentKind, cue?: IdleCue): Promise<void> {
+  async function ask(
+    moment: MomentKind,
+    cue?: IdleCue,
+    options: { urgentOnly?: boolean; skipUrgent?: boolean; slot?: MomentSlot } = {},
+  ): Promise<void> {
     const run: InFlight = {
       controller: new AbortController(),
       moment,
       ...(cue === undefined ? {} : { cue }),
+      ...(options.slot === undefined ? {} : { slot: options.slot }),
       withConversation: false,
     };
     inFlight = run;
@@ -339,6 +405,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       const window = currentWindow ?? lastWindowOf(recentNow);
       if (!window) return;
       if (!windowsAllowed(window)) return;
+      if (options.slot && options.slot.window === undefined) options.slot.window = window;
       const rawSimilar = window.title === "" ? [] : await deps.similar(window.title);
       if (run.controller.signal.aborted) return;
       const facts = await deps.facts(window.app, window.title);
@@ -349,13 +416,16 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       if (!active() || excludedFront() || !agentReady()) return;
       if (!canAsk()) return;
 
-      const waiting = deps
-        .getWaitingThreadTitles()
-        .filter((thread) => !spokenThreads.has(threadKey(thread)));
+      const waiting = waitingNow();
       const waitingTitles = waiting.map((thread) => thread.title);
 
       let questions: Record<string, string>;
       let rows: SpeakingReason[] = [];
+      const slot =
+        cue === undefined
+          ? (options.slot ??
+            ({ moment: moment as WindowMoment, urgentAsked: false } satisfies MomentSlot))
+          : undefined;
       if (cue !== undefined) {
         if (!canStartFamily(false)) {
           pendingCue = pendingCue ?? cue;
@@ -366,22 +436,37 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         const urgentOk = canStartFamily(true);
         const normalOk = canStartFamily(false);
         if (!urgentOk) {
-          pendingMoment = pendingMoment ?? moment;
+          if (slot) pendingMoment = pendingMoment ?? slot;
           return;
         }
+        if (options.skipUrgent && !normalOk) {
+          if (slot) {
+            slot.urgentAsked = true;
+            pendingMoment = pendingMoment ?? slot;
+          }
+          return;
+        }
+        const urgentOnly = options.urgentOnly === true || (!options.skipUrgent && !normalOk);
+        if (urgentOnly && slot) {
+          slot.urgentAsked = true;
+          slot.window = slot.window ?? window;
+          pendingMoment = pendingMoment ?? slot;
+        }
+        const inputRows = options.skipUrgent
+          ? deps.reasons().entries.filter((row) => row.timing !== "urgent")
+          : deps.reasons().entries;
         const askable = askableRows({
-          rows: deps.reasons().entries,
+          rows: inputRows,
           today: localDay(now()),
           window,
           now: now(),
           repeat,
           waitingThreadTitles: waitingTitles,
-          urgentOnly: !normalOk,
+          urgentOnly,
         });
         logResting(askable.resting);
         rows = askable.rows;
         if (rows.length === 0) {
-          if (!normalOk) pendingMoment = pendingMoment ?? moment;
           return;
         }
         questions = buildReasonQuestions(rows);
@@ -466,7 +551,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
 
       if (picked.row.timing === "break") {
         if (!canStartFamily(false)) {
-          pendingMoment = pendingMoment ?? moment;
+          if (slot) pendingMoment = pendingMoment ?? slot;
           return;
         }
         if (held.same(picked.row.id)) return;
@@ -491,7 +576,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
           return;
         }
       } else if (!canStartFamily(false)) {
-        pendingMoment = pendingMoment ?? moment;
+        if (slot) pendingMoment = pendingMoment ?? slot;
         return;
       }
       if (held.get()) held.drop("replaced");
