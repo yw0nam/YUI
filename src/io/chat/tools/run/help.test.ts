@@ -421,16 +421,16 @@ describe("helpText", () => {
     }>();
   });
 
-  it("declares the window's namespaces inside yui, then the image handle, help and console", () => {
+  it("declares the window's namespaces inside yui, then the image handle, timers, help and console", () => {
     expect(joined).toContain(
       '  info: { read(): Promise<{ os: "macos" | "windows" | "other"; bodies: { id: string; label: string }[]; voices: { id: string; label: string }[]; monitors: { index: number; name?: string; width?: number; height?: number }[] }> };\n  a: {};\n  b: {};\n};\n',
     );
     expect(joined).toContain(
-      `};\n/** An image a yui call made; it reaches the model only when the returned value holds it. */\ntype ImageHandle = { image: number };\ndeclare function help(topic?: \`plugin:\${string}\`): Promise<string>;\ndeclare const console: { log(...a: unknown[]): void };\n`,
+      `};\n/** An image a yui call made; it reaches the model only when the returned value holds it. */\ntype ImageHandle = { image: number };\n/** Waits count: the whole call ends after 121 s, and its logs and answers are then lost. */\ndeclare function setTimeout(fn: (...a: any[]) => void, ms?: number, ...a: unknown[]): number;\ndeclare function clearTimeout(id?: number): void;\ndeclare function help(topic?: \`plugin:\${string}\`): Promise<string>;\ndeclare const console: { log(...a: unknown[]): void };\n`,
     );
   });
 
-  it("declares the yui API and nine rules, under 12,711", () => {
+  it("declares the yui API and nine rules, under 12,950", () => {
     expect(main).toContain("declare const yui:");
     expect(main).not.toContain("declare function help(): string;");
     expect(main).toContain("  waiting: {");
@@ -451,6 +451,6 @@ describe("helpText", () => {
       `9. Before calling a plugin tool, read each name in its skills with help("plugin:<name>"). To add a plugin, read help("plugin:add-plugin") first.`,
     );
     expect(main.match(/^\d\. /gm)).toHaveLength(9);
-    expect(new TextEncoder().encode(main).length).toBeLessThan(12711);
+    expect(new TextEncoder().encode(main).length).toBeLessThan(12950);
   });
 });

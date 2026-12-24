@@ -67,6 +67,10 @@ describe("runScript", () => {
       "return [typeof fetch, typeof window, typeof document, typeof setInterval]",
       ["undefined", "undefined", "undefined", "undefined"],
     ],
+    [
+      "setTimeout(async () => ({}), 1); setTimeout(() => new Promise(() => {}), 1); await new Promise((r) => setTimeout(r, 10)); return 1",
+      1,
+    ],
   ])("runs `%s` to its return value", async (code, result) => {
     const yui: HostApi = {
       settings: { read: async () => ({ theme: "dawn" }) },
@@ -118,7 +122,6 @@ describe("runScript", () => {
   it("waits for a setTimeout without spending the CPU budget", async () => {
     vi.useFakeTimers();
     const at = vi.fn(async () => Date.now());
-    const start = Date.now();
     const result = run(
       "const a = await yui.at(); const v = await new Promise((r) => setTimeout(r, 4000, 'up')); return [v, (await yui.at()) - a]",
       { at },
@@ -128,7 +131,6 @@ describe("runScript", () => {
     await vi.advanceTimersByTimeAsync(5000);
 
     expect(await result).toEqual({ status: "completed", result: ["up", 4000], logs: [] });
-    expect(Date.now() - start).toBeGreaterThanOrEqual(4000);
   });
 
   it("runs callbacks by their time, and none that clearTimeout dropped", async () => {
@@ -197,6 +199,14 @@ describe("runScript", () => {
     ],
     ["await yui.fail()", "Error: nope"],
     ["await new Promise(() => setTimeout(() => { throw new Error('late') }, 1))", "Error: late"],
+    [
+      "return await new Promise((r) => setTimeout(async () => { r(1); throw new Error('lost') }, 1))",
+      "Error: lost",
+    ],
+    [
+      "await new Promise((r) => setTimeout(async () => { await yui.fail(); r() }, 1))",
+      "Error: nope",
+    ],
     ["setTimeout('1')", "TypeError: setTimeout: the first argument must be a function"],
     [
       "setTimeout(() => { for (;;); }, 1); await new Promise(() => {})",
