@@ -322,7 +322,7 @@ describe("dispatcher — waiting list", () => {
     expect(pipelineBusy).not.toHaveBeenCalledWith(false);
   });
 
-  it("never sends buffered batched groups alone when a hold ends; a signals.batch turn carries them", async () => {
+  it("never sends buffered batched groups alone when a hold ends", async () => {
     make();
     await vi.advanceTimersByTimeAsync(20);
     buffered = [group];
@@ -340,7 +340,7 @@ describe("dispatcher — waiting list", () => {
     expect(buffered).toEqual([group]);
   });
 
-  it("does not send buffered batched groups when playback ends; a signals.batch turn carries them", async () => {
+  it("does not send buffered batched groups when playback ends", async () => {
     make();
     bus.push(userEnv("hi"));
     await vi.advanceTimersByTimeAsync(20);

@@ -278,12 +278,12 @@ describe("backend_caller — cue context forwarding (trigger.cue)", () => {
 
 // ── signals ingress (signals.* payloads → trigger.kind/signals, opaque passthrough) ──
 describe("backend_caller — signals trigger forwarding", () => {
-  it("(b) signals.catchup → 'trigger: signals (N signals)' headline + 'signal:' lines (flattened, unmodified)", async () => {
+  it("(b) signals.batch → 'trigger: signals (N signals)' headline + 'signal:' lines (flattened, unmodified)", async () => {
     script.events = [completedEvent({ speech_text: "" })];
     const env: BusEnvelope = {
       seq_id: 41,
       source: "timer_scheduler",
-      event_name: "signals.catchup",
+      event_name: "signals.batch",
       ts: 1_717_000_000_000,
       payload: {
         count: 2,
@@ -297,7 +297,7 @@ describe("backend_caller — signals trigger forwarding", () => {
     const [, request] = script.spy.mock.calls[0];
     const text = clientContextOf(request.messages);
     const lines = text.split("\n");
-    expect(lines).toContain("trigger: signals (2 signals, held until now)");
+    expect(lines).toContain("trigger: signals (2 signals)");
     expect(lines).toContain(`signal [n8n/workflow_done ${SIGNAL_STAMP}, id run-8812]: {"id":1}`);
     expect(lines).toContain(`signal [n8n/workflow_done ${SIGNAL_STAMP}, id run-8812]: {"id":2}`);
     expect(trailingUserContentOf(request.messages)).toMatch(/^<observation>\n/);

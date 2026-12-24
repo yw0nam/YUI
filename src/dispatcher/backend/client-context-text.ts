@@ -295,20 +295,18 @@ function introOf(count: number, wording: ContextWordingOverrides | undefined): s
     : renderWordingLine("waited_intro", { count: String(count) }, wording);
 }
 
-/** The short list of overflowed groups: source and title, at most 20 titles, the rest counted. */
+/** The short list of overflowed groups: source and title, and the left-off count it is given. */
 function overflowLine(groups: readonly SignalGroup[]): string | undefined {
   const overflow = groups.filter((group) => group.overflow !== undefined);
   if (overflow.length === 0) return undefined;
   const more = overflow.reduce((total, group) => total + (group.overflow?.more ?? 0), 0);
   const total = overflow.length + more;
-  const listed = overflow.slice(0, 20);
-  const rest = total - listed.length;
-  const titles = listed.map(({ envelope }) => {
+  const titles = overflow.map(({ envelope }) => {
     const source = oneLine(envelope.source);
     const title = oneLine(envelope.label ?? envelope.event_type);
     return `${source} — "${title}"`;
   });
-  const tail = rest > 0 ? `; and ${rest} more` : "";
+  const tail = more > 0 ? `; and ${more} more` : "";
   return `signals without items (${total}): ${titles.join("; ")}${tail}`;
 }
 
@@ -325,8 +323,6 @@ function waitedLines(
     const lastTogether = lastTogetherOf(item.milestone, nowMs);
     if (lastTogether) lines.push(lastTogether);
   }
-  const overflow = item.signals ? overflowLine(item.signals) : undefined;
-  if (overflow) lines.push(overflow);
   return lines;
 }
 

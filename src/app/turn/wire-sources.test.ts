@@ -228,7 +228,7 @@ function wire(over: Partial<Parameters<typeof wireDispatcherSources>[0]> = {}) {
 
 /** Wait until every real source has subscribed to the fake Tauri channel. */
 async function ready(): Promise<void> {
-  await channel.waitFor("os_event", 6);
+  await channel.waitFor("os_event", 8);
   await channel.waitFor("signals-inbox", 1);
 }
 

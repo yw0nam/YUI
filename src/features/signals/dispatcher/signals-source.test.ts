@@ -1090,9 +1090,10 @@ describe("signals_source — delivery envelopes", () => {
     await vi.advanceTimersByTimeAsync(10 * 60_000 - 1);
     expect(s.pushed).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(1);
-    expect(s.pushed.map((e) => [e.event_name, e.payload?.signals])).toEqual([
-      ["signals.batch", [{ envelope: { ...ENVELOPE, event_id: "a" }, items: [{ id: 2 }] }]],
-    ]);
+    expect(s.pushed).toHaveLength(2);
+    expect(s.pushed[1]!.payload).toEqual({
+      signals: [{ envelope: { ...ENVELOPE, event_id: "a" }, items: [{ id: 2 }] }],
+    });
   });
 
   it("withdrawing an overflow title keeps the count left off the list and an update counts once", async () => {
@@ -1553,7 +1554,7 @@ describe("signals_source — a plugin's group is ungated", () => {
     };
     s.src.restore({
       source: "timer_scheduler",
-      event_name: "signals.catchup",
+      event_name: "signals.batch",
       ts: 1,
       payload: { signals: [gated, ungated] },
     });

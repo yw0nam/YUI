@@ -32,9 +32,9 @@ export function withoutSaid(env: BusEnvelope, spoke: boolean): BusEnvelope {
 }
 
 /** The envelope shape every restore hands back to the signal buffers. */
-export const catchupOf = (signals: SignalGroup[], ts: number): BusEnvelope => ({
+export const restoreEnvelope = (signals: SignalGroup[], ts: number): BusEnvelope => ({
   source: "timer_scheduler",
-  event_name: "signals.catchup",
+  event_name: "signals.batch",
   ts,
   payload: { signals },
 });

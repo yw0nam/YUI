@@ -1187,16 +1187,16 @@ describe("buildClientContext — playful UI forwarding", () => {
     expect(urgent.trigger.urgent).toBe(true);
     expect(urgent.trigger.held_until_now).toBeUndefined();
 
-    const catchup = buildClientContext(CTX, {
-      source: "timer_scheduler",
-      event_name: "signals.catchup",
+    const heldCatchup = buildClientContext(CTX, {
+      source: "urgent_signal_source",
+      event_name: "signals.urgent_catchup",
       ts: 1_717_000_000_000,
       payload: {
         signals: [{ ...groups[0], envelope: { ...groups[0].envelope, delivery: "batched" } }],
       },
     });
-    expect(catchup.trigger.urgent).toBeUndefined();
-    expect(catchup.trigger.held_until_now).toBe(true);
+    expect(heldCatchup.trigger.urgent).toBe(true);
+    expect(heldCatchup.trigger.held_until_now).toBe(true);
   });
 
   it.each([

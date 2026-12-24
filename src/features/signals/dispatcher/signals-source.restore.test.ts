@@ -269,7 +269,7 @@ it("restores groups ahead of existing groups by delivery and keeps newer duplica
   const thirdBatched = { envelope: envelopeOf(5), items: [{ id: 5 }] };
   s.src.restore({
     source: "timer_scheduler",
-    event_name: "signals.catchup",
+    event_name: "signals.batch",
     ts: NOW,
     payload: {
       signals: [urgent, restoredBatch, thirdBatched, { ...firstBatched, items: [{ id: 99 }] }],
@@ -296,7 +296,7 @@ it("drops a restored batched group while the same plugin's same-id group waits i
   const stale = { envelope: envelopeOf(1), items: [{ id: 99 }], plugin: "p" };
   s.src.restore({
     source: "timer_scheduler",
-    event_name: "signals.catchup",
+    event_name: "signals.batch",
     ts: NOW,
     payload: { signals: [stale] },
   });

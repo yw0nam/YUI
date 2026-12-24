@@ -3,7 +3,7 @@ import type { ScreenConfig } from "../../config/validators/screen";
 import type { SignalGroup } from "../../contract";
 import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recorder";
 import type { EventBus } from "../../dispatcher/core/event-bus";
-import { createLull, type Lull } from "../../dispatcher/core/lull";
+import type { Lull } from "../../dispatcher/core/lull";
 import {
   composePacedPipelineBusy,
   type PacedPipelineBusy,
@@ -25,13 +25,12 @@ import { createSignalsSource, type SignalsSource } from "../../features/signals"
 import type { EffectiveHold } from "../../features/step-aside";
 import { createRoutedUserSource } from "../../features/unified";
 import type { CharacterAddressed, UserTurnRouted } from "../../io/bridge/settings-bridge";
-import { subscribeOsEvent } from "../../io/window/tauri-listen";
-import { createLogger } from "../../logger";
 import type { AgentNotifySettings } from "../../settings/backend/agent-notify-settings";
 import type { ProactiveSettings } from "../../settings/cues/proactive-settings";
 import type { ScheduleSettings } from "../../settings/cues/schedule-settings";
 import type { ClampedIntSettingsStore } from "../../settings/persisted-store";
 import type { LastTogetherStore } from "../../settings/presence/last-together-settings";
+import { wireLull } from "./wire-lull";
 
 /**
  * Wires the tier-2 sources: proactiveSource (idle cues), scheduleSource (time-of-day cues),
@@ -134,25 +133,10 @@ export function wireDispatcherSources(deps: {
     isEnabled: () => scheduleSettings.get().enabled,
   });
   void scheduleSource.start();
-  const lullLog = createLogger("lull");
-  const lullCore = createLull({ presentMaxIdleMs: () => presenceSettings.get().value });
-  let lullDisposed = false;
-  let unlistenLull: (() => void) | undefined;
-  let stopFocusEnded: (() => void) | undefined;
-  const lull: Lull = {
-    subscribe: (cb) => lullCore.subscribe(cb),
-    idleTick: (idleMs) => lullCore.idleTick(idleMs),
-    focusEnded: () => lullCore.focusEnded(),
-    isInLull: () => lullCore.isInLull(),
-    dispose: () => {
-      lullDisposed = true;
-      stopFocusEnded?.();
-      unlistenLull?.();
-      unlistenLull = undefined;
-      lullCore.dispose();
-    },
-  };
-  stopFocusEnded = deps.subscribeFocusEnded?.(() => lullCore.focusEnded());
+  const lull = wireLull({
+    presentMaxIdleMs: () => presenceSettings.get().value,
+    subscribeFocusEnded: deps.subscribeFocusEnded,
+  });
   const signalsSource = createSignalsSource({
     bus,
     present_max_idle_ms: presenceSettings.get().value,
@@ -166,20 +150,7 @@ export function wireDispatcherSources(deps: {
     onArrival: deps.onSignalArrival,
     lull,
   });
-  void signalsSource.start().then(() => {
-    if (lullDisposed) return;
-    void subscribeOsEvent({
-      log: lullLog,
-      subscribeTag: "subscribe_lull_failed",
-      onTick: (payload) => {
-        if (payload.event_name !== "os_idle_tick") return;
-        lullCore.idleTick(payload.data.os_idle_ms ?? null);
-      },
-    }).then((unlisten) => {
-      if (lullDisposed) unlisten?.();
-      else unlistenLull = unlisten;
-    });
-  });
+  void signalsSource.start();
   const milestoneSource = createMilestoneSource({
     bus,
     present_max_idle_ms: presenceSettings.get().value,

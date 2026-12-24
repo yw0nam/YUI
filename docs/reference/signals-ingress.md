@@ -160,7 +160,7 @@ A lull starts on one of three events:
 
 A change of the frontmost window is not a lull. An idle stretch gives one lull: more idle ticks in the same stretch start none.
 
-At a lull, the deliverable groups fire together as one `signals.batch` turn when the user is present and no hold is on. The holds are a running turn, do-not-disturb, and the proactive gap.
+At a lull, the deliverable groups fire together as one `signals.batch` turn when the user is present and no hold is on. The holds are a running turn, do-not-disturb, Step aside, the screen lock, and the proactive gap.
 
 A lull that comes while a hold is on sends at the end of that hold only if the user is still in that lull or the 30 minutes are over. If the user left the lull before the hold ended, the groups stay buffered.
 
@@ -168,7 +168,7 @@ A lull that comes while a hold is on sends at the end of that hold only if the u
 
 With no lull, the groups go out 30 minutes after the first waiting group came, at the next moment a turn may start. A bound that passes during a hold waits for the hold's end.
 
-While the user is away or do-not-disturb holds, the groups wait. The end of either is followed by a lull or the bound.
+While the user is away or a hold is on, the groups wait. The end of either is followed by a lull or the bound.
 
 ### Requested reminders
 

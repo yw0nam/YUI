@@ -684,7 +684,7 @@ export interface TriggerMeta {
   held_until_now?: boolean;
   /** What the local Tier 1 reaction or the Quit take realized for the gesture. */
   reacted?: Reacted;
-  /** signals.batch / signals.catchup / signals.urgent / signals.urgent_catchup / signals.time_sensitive — grouped opaque items forwarded from the /signals ingress. */
+  /** signals.batch / signals.urgent / signals.urgent_catchup / signals.time_sensitive — grouped opaque items forwarded from the /signals ingress. */
   signals?: SignalGroup[];
   /** proactive.screen_* — a frontmost-app transition fired this turn. */
   screen?: {

@@ -858,7 +858,9 @@ signals without items (2): n8n — "Nightly build"; calendar — "sync"
 signals without items (25): n8n — "Nightly build"; calendar — "sync"; …; and 5 more
 ```
 
-Signals are grouped by ingress batch. The headline counts items across all groups. An urgent delivery adds `urgent` before `signal`. A `signals.catchup` or `signals.urgent_catchup` turn adds `, held until now`. Each item in an enveloped group renders with its normalized `source/event_type`, its local occurrence clock as `HH:MM local`, its age, and its normalized event id.
+Signals are grouped by ingress batch. The headline counts items across all groups. An urgent delivery adds `urgent` before `signal`. A `signals.urgent_catchup` turn adds `, held until now`. Each item in an enveloped group renders with its normalized `source/event_type`, its local occurrence clock as `HH:MM local`, its age, and its normalized event id.
+
+A turn whose groups are all overflow titles reads `trigger: signals (1 title only)` or `trigger: signals (2 titles only)`, never `0 signals`.
 
 A group whose envelope carries `interruption_level: "time-sensitive"` adds `requested reminder` after the age: the user asked for it.
 
@@ -870,9 +872,9 @@ An enveloped group with no items renders one `(no payload)` line. It contributes
 
 Past five groups in the batch buffer, the oldest lose their items and keep their source and title. They render as one `signals without items` line after the `signal` lines. The number in parentheses is how many older groups overflowed.
 
-Each title is the group's label, or its event type when it has no label, quoted after its source on one line. The line lists at most 20 titles; when more overflowed, it ends with `and N more` for the rest.
+Each title is the group's label, or its event type when it has no label, quoted after its source on one line. The batch buffer keeps at most 20 titles; the line prints the titles it is given and ends with `and N more` for the titles left off the list.
 
-An overflowed group in `trigger.signals` carries an empty `items` array and `overflow: { more }`. The first listed group carries the count of titles left off the line.
+An overflowed group in `trigger.signals` carries an empty `items` array and `overflow: { more }`. The first listed group carries the count of titles left off the list when all titles leave together.
 
 Signal items remain opaque, heterogeneous objects with no client-known shape, so JSON preserves their structure. Signal lines are independent of the headline. They also appear alongside a cue headline, under a [`waited:`](#a-turn-that-waited) bundle, and under a `trigger: user message` turn whose input carried buffered groups. Every group carries an envelope. The required request contract lives in [Signals ingress](./signals-ingress.md).
 

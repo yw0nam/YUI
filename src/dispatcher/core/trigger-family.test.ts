@@ -20,7 +20,7 @@ describe("resolveTriggerFamily — the producer splits an event family", () => {
     ["urgent_signal_source", "signals.urgent", "signals_urgent"],
     ["os_event_watcher", "signals.batch", "signals_thread_reaction"],
     ["timer_scheduler", "signals.batch", "signals_timer_batch"],
-    ["timer_scheduler", "signals.catchup", "signals_timer_batch"],
+    ["urgent_signal_source", "signals.urgent_catchup", "signals_urgent"],
     ["timer_scheduler", "avatar.jump", null],
   ] as const satisfies readonly (readonly [
     BusEnvelope["source"],

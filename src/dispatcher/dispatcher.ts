@@ -63,11 +63,11 @@ import type { TurnGate } from "./core/turn-gate";
 import { createWaitingList, type WaitingEntry } from "./core/waiting-list";
 import {
   addressedIn,
-  catchupOf,
   groupsOf,
   groupsToPutBack,
   isReminderTurn,
   planRelease,
+  restoreEnvelope,
   urgentCatchupOf,
   withoutSaid,
   withoutSignals,
@@ -360,7 +360,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
   });
 
   function restoreGroups(groups: SignalGroup[]): void {
-    if (groups.length > 0) deps.restoreSignals?.(catchupOf(groups, Date.now()));
+    if (groups.length > 0) deps.restoreSignals?.(restoreEnvelope(groups, Date.now()));
   }
 
   /** A candidate joins the waiting list; its own signal groups go back to their buffers. */
@@ -659,6 +659,10 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       // During degraded, drop non-user (not dnd_override) tier2 before gate —
       // keep passing user-initiated turns to delegate judgment to backend.
       if (state === "degraded" && env.dnd_override !== true) {
+        if (isSignalsEvent(env)) {
+          deps.restoreSignals?.(env);
+          return;
+        }
         deps.candidates?.end(env, "dropped", "degraded_drop");
         recordDrop(env, "degraded_drop");
         return;
