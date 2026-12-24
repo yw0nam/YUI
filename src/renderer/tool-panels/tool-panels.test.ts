@@ -303,7 +303,7 @@ function makeFakeMarks() {
   return { shown, hidden, hands, port };
 }
 
-function createHarness() {
+function createHarness(armScale = 1) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 400 / 600, 0.1, 20);
   camera.position.set(0, 1.3, 2.5);
@@ -339,7 +339,7 @@ function createHarness() {
     isSeated: () => seated,
   });
 
-  const rig = makeVrmRig();
+  const rig = makeVrmRig(armScale);
   let elapsed = 0;
   const step = (dt: number): void => {
     elapsed += dt;
@@ -394,8 +394,8 @@ function ringPosition(scene: THREE.Scene): THREE.Vector3 {
 }
 
 /** The held panel's place after an uninterrupted pull in the given posture. */
-function frontPanel(seated: boolean): THREE.Vector3 {
-  const h = createHarness();
+function frontPanel(seated: boolean, armScale = 1): THREE.Vector3 {
+  const h = createHarness(armScale);
   h.setSeated(seated);
   h.participant.onVrmLoaded(h.rig.vrm);
   h.participant.setPresentation(present());
@@ -407,6 +407,31 @@ function frontPanel(seated: boolean): THREE.Vector3 {
   const position = h.kit().byKind("terminal").group.position.clone();
   h.participant.dispose();
   return position;
+}
+
+/** The held panel's place at the frame where the pull reaches her side. */
+function sidePanel(seated: boolean): THREE.Vector3 {
+  const h = createHarness();
+  h.setSeated(seated);
+  h.participant.onVrmLoaded(h.rig.vrm);
+  h.participant.setPresentation(present());
+  h.motion.setFrame(14);
+  h.step(0.05);
+  const position = h.kit().byKind("terminal").group.position.clone();
+  h.participant.dispose();
+  return position;
+}
+
+/** The seated ring's height over her live hips on arms scaled by `armScale`. */
+function seatedRingHeight(armScale: number): number {
+  const h = createHarness(armScale);
+  h.setSeated(true);
+  h.participant.onVrmLoaded(h.rig.vrm);
+  h.participant.setPresentation(present());
+  h.step(0.016);
+  const height = ringPosition(h.scene).y - h.rig.hips.getWorldPosition(new THREE.Vector3()).y;
+  h.participant.dispose();
+  return height;
 }
 
 /** States that `pos` sits on the ring: as far from its centre, and as high, as a circling panel. */
@@ -905,6 +930,13 @@ describe("createToolPanelsParticipant", () => {
     // In the hips' frame, the seated held panel stands further back than the standing one.
     expect(seatedPanel.z - seatedHips.z).toBeLessThan(standingPanel.z - restHips.z);
 
+    // The ring lift and the panel lean grow with her arm length.
+    expect(seatedRingHeight(1.2) / (seatedRing.y - seatedHips.y)).toBeCloseTo(1.2, 2);
+    expect(
+      frontPanel(false, 1.2).distanceTo(frontPanel(true, 1.2)) /
+        standingPanel.distanceTo(seatedPanel),
+    ).toBeCloseTo(1.2, 2);
+
     // Moving the root and dropping the live hips moves the seated ring and held panel with the hips.
     const rootMove = new THREE.Vector3(0.3, 0.2, -0.4);
     h.rig.vrm.scene.position.copy(rootMove);
@@ -928,6 +960,13 @@ describe("createToolPanelsParticipant", () => {
       h.kit().byKind("terminal").group.position.clone().sub(standingPanel).distanceTo(rootMove),
     ).toBeLessThan(0.0001);
     h.participant.dispose();
+  });
+
+  it("brings the seated side spot back as far as the front spot", () => {
+    expect(sidePanel(false).z - sidePanel(true).z).toBeCloseTo(
+      frontPanel(false).z - frontPanel(true).z,
+      6,
+    );
   });
 
   it("centres the seated ring on her hips on a model whose rest hips stand off its root", () => {
