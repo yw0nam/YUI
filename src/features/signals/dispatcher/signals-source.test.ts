@@ -1330,6 +1330,27 @@ describe("signals_source — a plugin updates a held group", () => {
     s.src.stop();
   });
 
+  it("a restored urgent group stays batched once an update made it so, whatever the next one says", async () => {
+    const s = start();
+    await s.src.start();
+    s.emitIdle(idleTick(LOW_IDLE));
+    s.emitInbox(arrived({ ...URGENT, event_id: "f" }));
+    const sent = s.pushed[0]!;
+    s.emitInbox(updated({ ...URGENT, event_id: "f", delivery: "batched" }, [{ id: 2 }]));
+    s.emitInbox(updated({ ...URGENT, event_id: "f" }, [{ id: 3 }]));
+    s.src.restore(sent);
+
+    expect(s.src.drainUrgent()).toEqual([]);
+    expect(s.src.drain()).toEqual([
+      {
+        envelope: { ...URGENT, event_id: "f", delivery: "batched" },
+        items: [{ id: 3 }],
+        plugin: "p",
+      },
+    ]);
+    s.src.stop();
+  });
+
   it("a group taken back after its title was left off leaves the count of them", async () => {
     const s = start();
     await s.src.start();
