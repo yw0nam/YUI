@@ -1,4 +1,4 @@
-/** decision-client.noul.test.ts — noul questions, split requests and check acceptance. */
+/** decision-client.noul.test.ts — noul questions and split requests. */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -8,7 +8,6 @@ import {
 } from "./decision-client";
 
 const ALIBABA_ADDRESS = "https://token-plan.ap-southeast-1.maas.aliyuncs.com";
-const ALIBABA_URL = `${ALIBABA_ADDRESS}/compatible-mode/v1/systemone`;
 const KEY = "test-key";
 const signal = new AbortController().signal;
 
@@ -78,47 +77,6 @@ describe("decision noul questions", () => {
 
     expect(calls[0]?.body?.questions).toEqual({ now: { type: "noul", ...now } });
     expect(answer).toMatchObject({ probabilities: { now: 1 } });
-  });
-
-  it("posts each question as noul and reads its answer from the noul number", async () => {
-    const state = {
-      local_time: "2026-12-23T20:00:00+09:00",
-      window: { app: "Editor", title: "notes.md" },
-    };
-    const asked = {
-      again: "Does the following describe the user's situation now? Finding an old note.",
-      stuck: "Is the following true? Comparing two files.",
-    };
-    const { fetchImpl, calls } = recordFetch((body) => {
-      const ids = Object.keys((body?.questions as object) ?? {});
-      return jsonResponse({
-        answers: Object.fromEntries(
-          ids.map((id, index) => [id, { type: "noul", noul: index === 0 ? 0.93 : 0.12 }]),
-        ),
-        usage: { input_tokens: 226, total_input_tokens: 226 },
-      });
-    });
-
-    const outcome = await settle(
-      createDecisionClient(alibaba(), { fetch: fetchImpl }).decide(
-        { state, questions: asked },
-        signal,
-      ),
-    );
-
-    expect(outcome).toEqual({
-      value: { probabilities: { again: 0.93, stuck: 0.12 }, inputTokens: 226 },
-    });
-    expect(calls).toHaveLength(1);
-    expect(calls[0]?.url).toBe(ALIBABA_URL);
-    expect(calls[0]?.body).toEqual({
-      model: "decision-model",
-      state,
-      questions: {
-        again: { type: "noul", instructions: asked.again },
-        stuck: { type: "noul", instructions: asked.stuck },
-      },
-    });
   });
 
   it("leaves out an answer that is missing or not a number from 0 to 1", async () => {
@@ -220,9 +178,12 @@ describe("decision noul questions", () => {
     expect(requests.map((ids) => ids.length)).toEqual([16, 1]);
   });
 
-  it("puts parallel requests under one 8 s deadline with no retry", async () => {
+  it.each([
+    { count: 1, label: "one question" },
+    { count: 17, label: "seventeen questions" },
+  ])("puts $label under one 8 s deadline with no retry", async ({ count }) => {
     vi.useFakeTimers();
-    const asked = questions(17);
+    const asked = questions(count);
     const signals: AbortSignal[] = [];
     let fetches = 0;
     const fetchImpl: typeof globalThis.fetch = (_input, init) => {
@@ -238,9 +199,10 @@ describe("decision noul questions", () => {
         signal,
       ),
     );
-    for (let i = 0; i < 20 && fetches < 2; i++) await Promise.resolve();
+    const expectedFetches = count > 16 ? 2 : 1;
+    // The poll interval is 0 so waitFor does not advance the faked clock.
+    await vi.waitFor(() => expect(fetches).toBe(expectedFetches), { interval: 0 });
 
-    expect(fetches).toBe(2);
     let done = false;
     void outcome.then(() => {
       done = true;
@@ -249,7 +211,7 @@ describe("decision noul questions", () => {
     expect(done).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
     expect(await outcome).toEqual({ value: { kind: "unreachable" } });
-    expect(fetches).toBe(2);
+    expect(fetches).toBe(expectedFetches);
     expect(signals.every((entry) => entry.aborted)).toBe(true);
   });
 
@@ -297,40 +259,5 @@ describe("decision noul questions", () => {
     );
 
     expect(outcome).toEqual({ value: { kind: "unreachable" } });
-  });
-
-  it("check asks one noul question about the connection check and accepts any number", async () => {
-    let questionId = "";
-    const { fetchImpl, calls } = recordFetch((body) => {
-      questionId = Object.keys((body?.questions as object) ?? {})[0] ?? "";
-      return jsonResponse({
-        answers: { [questionId]: { type: "noul", noul: 0 } },
-        usage: { input_tokens: 5, total_input_tokens: 5 },
-      });
-    });
-
-    const outcome = await settle(
-      createDecisionClient(alibaba(), { fetch: fetchImpl }).check(signal),
-    );
-
-    expect(outcome).toEqual({
-      value: { probabilities: { [questionId]: 0 }, inputTokens: 5 },
-    });
-    expect(calls).toHaveLength(1);
-    expect(calls[0]?.body?.questions).toEqual({
-      [questionId]: { type: "noul", instructions: "Is this state the connection check?" },
-    });
-
-    const missing = recordFetch((body) => {
-      const id = Object.keys((body?.questions as object) ?? {})[0] ?? "";
-      return jsonResponse({
-        answers: { [id]: { type: "noul" } },
-        usage: { input_tokens: 3, total_input_tokens: 3 },
-      });
-    });
-    const missingOutcome = await settle(
-      createDecisionClient(alibaba(), { fetch: missing.fetchImpl }).check(signal),
-    );
-    expect(missingOutcome).toEqual({ value: { kind: "unreachable" } });
   });
 });

@@ -101,6 +101,28 @@ describe("createActivityClient", () => {
     expect(similar.calls).toEqual([["activity_similar", { title: "Error 500" }]]);
   });
 
+  it("asks the shell for the facts of the app and title, and answers zeros outside the desktop app and on an error", async () => {
+    const outer = build(false, () => Promise.reject(new Error("no shell")));
+    const broken = build(true, () => Promise.reject(new Error("unknown command")));
+    const inner = build(true, async () => ({ worked_minutes: 185, days_seen: 6 }));
+
+    expect(await outer.client.facts("Editor", "notes.md")).toEqual({
+      worked_minutes: 0,
+      days_seen: 0,
+    });
+    expect(outer.calls).toEqual([]);
+    expect(await broken.client.facts("Editor", "notes.md")).toEqual({
+      worked_minutes: 0,
+      days_seen: 0,
+    });
+    expect(broken.calls).toEqual([["activity_facts", { app: "Editor", title: "notes.md" }]]);
+    expect(await inner.client.facts("Editor", "notes.md")).toEqual({
+      worked_minutes: 185,
+      days_seen: 6,
+    });
+    expect(inner.calls).toEqual([["activity_facts", { app: "Editor", title: "notes.md" }]]);
+  });
+
   it("listens for the delete event only in the desktop app and unsubscribes", async () => {
     let handler: ((e: { payload: unknown }) => void) | undefined;
     const unlisten = vi.fn();
