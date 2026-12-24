@@ -249,6 +249,8 @@ mod tests {
         let out = d.step(&sample(None, None, Some(300_000)), 1);
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].kind, RecordKind::IdleStart);
+        assert!(out[0].app.is_none(), "no app stays null");
+        assert!(out[0].title.is_none(), "no title stays null");
         let out = d.step(&sample(None, None, Some(0)), 2);
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].kind, RecordKind::IdleEnd);
