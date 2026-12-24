@@ -1,12 +1,14 @@
 /** Held-posture suppression and baseline rules. */
 import type { MotionKind, MotionSignal } from "../../../contract";
 import type { PinController } from "../../pin-controller";
+import type { RootPoint } from "../clip/recenter-root-motion";
 import type { RenderMotionSignal } from "./motion-controller";
 
-/** A posture something holds her in, and the non-state clip ids its holder lets through. */
+/** A posture something holds her in, the non-state clip ids its holder lets through, and where they play. */
 export interface HeldPosture {
   posture: "sitting" | "peeking";
   admitted: ReadonlySet<string>;
+  rootAt?: RootPoint;
 }
 
 const NOTHING_ADMITTED: ReadonlySet<string> = new Set();

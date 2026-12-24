@@ -12,6 +12,7 @@
 
 import type { InterruptPolicy, MotionKind, MotionRegistry, MotionSignal } from "../../../contract";
 import { createLogger } from "../../../logger";
+import type { RootPoint } from "../clip/recenter-root-motion";
 
 const log = createLogger("motion-controller");
 
@@ -68,6 +69,8 @@ export interface ResolvedMotion {
   grounded: boolean;
   /** Play this motion's clip mirrored; false plays it upright. */
   mirror: boolean;
+  /** Where the clip's hips are recentred, when a held posture says so. */
+  root_at?: RootPoint;
   /** A clip override: plays once and never becomes the stable motion or the return target. */
   transient: boolean;
 }
