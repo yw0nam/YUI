@@ -413,7 +413,7 @@ An opaque paper sheet with wire rings along its left edge and a few scribble str
 
 ### Armchair
 
-While a Focus runs, an armchair in soft toon shading with a thin outline fades in under her and she sits in it, watching the user and dozing off when nothing goes on. It scales with her rest hip height, and her resting hands stay on its armrests. Under reduced motion the chair and the watching pose show at once.
+While a Focus runs, an armchair appears under her and she sits in it. Her body says whether she keeps watch or dozes. It shows in every character window, during a Focus only.
 
 - **Spec:** [`docs/agent-guide/design/armchair.md`](docs/agent-guide/design/armchair.md)
 - **Surface:** `src/renderer/armchair`
