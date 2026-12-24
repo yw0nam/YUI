@@ -846,6 +846,15 @@ mod tests {
                 Expect::EmptyEnvelope,
             ),
             (
+                "the done pane of a mixed group",
+                vec![
+                    row("p1", "claude", "blocked", "T1", "/tmp"),
+                    row("p2", "claude", "done", "T2", "/tmp"),
+                ],
+                "p2",
+                Expect::Silent,
+            ),
+            (
                 "only done",
                 vec![row("p2", "claude", "done", "T2", "/tmp")],
                 "p2",
@@ -931,5 +940,35 @@ mod tests {
             let idle = tokio::time::timeout(Duration::from_millis(250), rx.recv()).await;
             assert!(idle.is_err(), "{name}: unexpected extra message");
         }
+    }
+
+    #[tokio::test]
+    async fn a_group_with_two_blocked_panes_is_updated_until_both_are_answered() {
+        let (reports, mut rx) = start(Duration::from_millis(50), no_cli);
+        for (pane, at) in [("p1", 1), ("p2", 2)] {
+            let blocked = row(pane, "claude", "blocked", pane, "/tmp");
+            reports
+                .send(settled("local", "local", blocked, at))
+                .unwrap();
+        }
+        let mut seen = Vec::new();
+        for answered in [None, Some("p1"), Some("p2")] {
+            if let Some(pane) = answered {
+                let (machine, pane) = ("local".into(), pane.into());
+                reports.send(Report::Left { machine, pane }).unwrap();
+            }
+            let group = tokio::time::timeout(Duration::from_secs(5), rx.recv())
+                .await
+                .expect("a group in time")
+                .expect("a group");
+            let panes: Vec<String> = group["signals"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|s| s["pane"].as_str().unwrap().to_string())
+                .collect();
+            seen.push(panes.join(","));
+        }
+        assert_eq!(seen, ["p1,p2", "p2", ""]);
     }
 }
