@@ -1429,7 +1429,7 @@ body {
 
   // ── Shared component HTML builders ──
   function faceCropHTML(size, mina = false) {
-    return `<span class="mock-face-crop ${mina ? "mock-face-crop--mina" : ""}" style="--face-size:${size}px" aria-hidden="true"><img src="../../docs/public/shots/pet.png" alt=""></span>`;
+    return `<span class="mock-face-crop ${mina ?"mock-face-crop--mina" : ""}" style="--face-size:${size}px" aria-hidden="true"><img src="../../docs/public/shots/pet.png" alt=""></span>`;
   }
 
   function plateHTML(name = "Yui", mina = false) {
@@ -1441,7 +1441,7 @@ body {
       ? `<div class="yui-bubble__quote"><span class="yui-bubble__quote-who">You</span><span class="yui-bubble__quote-text">${esc(quote)}</span></div>`
       : "";
     return `
-      <div class="yui-bubble is-visible ${typing ? "is-typing" : ""} ${aboveInput ? "is-above-input" : ""}">
+      <div class="yui-bubble is-visible ${typing ?"is-typing" : ""} ${aboveInput ? "is-above-input" : ""}">
         <div class="yui-bubble__float">
           <div class="yui-bubble__tools">
             <button class="yui-bubble__pop" type="button" aria-label="Move speech to the message window">${POP_SVG}</button>
@@ -1464,7 +1464,7 @@ body {
   function composerHTML({ draft = "", running = false } = {}) {
     const t = T();
     return `
-      <div class="yui-input is-open ${running ? "is-running" : ""}" id="pet-composer">
+      <div class="yui-input is-open ${running ?"is-running" : ""}" id="pet-composer">
         <div class="yui-input__row">
           <button type="button" class="yui-input__btn yui-input__attach" aria-label="Attach image" ${running ? "disabled" : ""}>${ATTACH_SVG}</button>
           <textarea class="yui-input__field" rows="1" placeholder="${esc(t.inputPlaceholder)}" ${running ? "readonly" : ""}>${esc(draft)}</textarea>
@@ -1515,7 +1515,7 @@ body {
     const toolSeg = tool
       ? `<span class="yui-status__dot" data-tool="${esc(tool)}" aria-hidden="true"></span><span class="yui-status__label" data-kind="tool">${esc(toolText)}</span>`
       : "";
-    return `<div class="yui-status is-visible ${standingOnly ? "is-allow-all-only" : ""}" role="status">${allowSeg}${sep}${toolSeg}</div>`;
+    return `<div class="yui-status is-visible ${standingOnly ?"is-allow-all-only" : ""}" role="status">${allowSeg}${sep}${toolSeg}</div>`;
   }
 
   function askWindowHTML({ id = "ask-win", title, timeText = "", timeLow = false, showLater = true, pager = null, bodyHtml = "", expiredText = null, name = "Yui", mina = false, focusTitle = false }) {
@@ -1529,7 +1529,7 @@ body {
       : "";
     const timeRow = !expiredText && (timeText || pager)
       ? `<div class="yui-ask-window__time-row">
-          ${timeText ? `<span class="yui-ask-window__time ${timeLow ? "is-low" : ""}">${esc(timeText)}</span>` : ""}
+          ${timeText ? `<span class="yui-ask-window__time ${timeLow ?"is-low" : ""}">${esc(timeText)}</span>` : ""}
           ${pagerHtml}
         </div>`
       : "";
@@ -1545,7 +1545,7 @@ body {
           ${faceCropHTML(32, mina)}
           <div class="yui-ask-window__titles">
             <div class="yui-ask-window__title-row">
-              <h2 class="yui-ask-window__title yui-settings-card__title ${focusTitle ? "mock-initial-focus" : ""}" tabindex="-1">${esc(title)}</h2>
+              <h2 class="yui-ask-window__title yui-settings-card__title ${focusTitle ?"mock-initial-focus" : ""}" tabindex="-1">${esc(title)}</h2>
               ${laterBtn}
             </div>
             ${timeRow}
@@ -1575,7 +1575,7 @@ body {
           <button type="button" class="yui-btn yui-settings-card__allow" data-variant="outline">${esc(t.runOnce)}</button>
           <button type="button" class="yui-btn" data-variant="outline" data-role="allow-session">${esc(t.allowSession)}</button>
           <p class="yui-local-card__scope-note">${esc(t.allowSessionNote)}</p>
-          ${includeAllowAllLink ? `<div class="yui-local-card__allow-all-row"><button type="button" class="yui-local-card__allow-all-link ${focusAllowAllLink ? "mock-initial-focus" : ""}" data-act="open-warn">${esc(t.allowAllOpen)}</button></div>` : ""}
+          ${includeAllowAllLink ? `<div class="yui-local-card__allow-all-row"><button type="button" class="yui-local-card__allow-all-link ${focusAllowAllLink ?"mock-initial-focus" : ""}" data-act="open-warn">${esc(t.allowAllOpen)}</button></div>` : ""}
         </div>
       </section>`;
   }
@@ -1676,7 +1676,7 @@ body {
       : "";
 
     return `
-      <div class="mock-settings-win ${state.size === "min" ? "win--min" : ""}" lang="${esc(state.locale)}" style="width:${g.w + 2}px;height:${g.h + 2}px">
+      <div class="mock-settings-win ${state.size ==="min" ? "win--min" : ""}" lang="${esc(state.locale)}" style="width:${g.w + 2}px;height:${g.h + 2}px">
         <div class="mock-app">
           <div class="yui-settings-stage mock-stage" style="--yui-stage-spot-w:${spotW}px;--yui-stage-spot-h:${spotH}px">
             <div class="mock-stage__spot"><img class="mock-stage__her" src="../../docs/public/shots/pet.png" alt=""></div>
@@ -1694,7 +1694,7 @@ body {
                     <p class="yui-tabpanel__scope">${esc(t.scopeEvery)}</p>
                     <h1 class="yui-tabpanel__title">${esc(t.permsTitle)}</h1>
                     <div class="yui-tab-stack">
-                      <div class="yui-sec">
+                      <div>
                         <div class="yui-group">
                           <div class="yui-row">
                             <div class="yui-row__main">
@@ -1712,7 +1712,7 @@ body {
                           </div>
                         </div>
                       </div>
-                      <div class="yui-sec" id="sec-local-access">
+                      <div id="sec-local-access">
                         <div class="yui-sec__head">
                           <h2 class="yui-sec__title yui-local-access__title${headingFocusCls}" id="sec-local-access-title" tabindex="-1">${esc(t.sectionTitle)}</h2>
                           <button class="yui-btn yui-local-access__revoke-all" data-variant="link" id="btn-take-back-all" type="button" ${showAll ? "" : "hidden"}>${esc(t.takeBackAll)}</button>
@@ -1779,7 +1779,7 @@ body {
         <span class="mock-win-tag mock-win-tag--pet">${esc(petLabel)}</span>
         <span class="mock-win-tag mock-win-tag--ask" id="ask-tag" ${askHtml ? "" : "hidden"}>${esc(askLabel)}</span>
         <section class="mock-pet" lang="${esc(state.locale)}" aria-label="${esc(petLabel)}">
-          <img class="mock-pet__her ${mina ? "mock-pet__her--mina" : ""}" src="../../docs/public/shots/pet.png" alt="">
+          <img class="mock-pet__her ${mina ?"mock-pet__her--mina" : ""}" src="../../docs/public/shots/pet.png" alt="">
           <div class="yui-ui" id="pet-ui">${petHtml}</div>
         </section>
         <div class="mock-ask-host" id="ask-host" ${askHtml ? "" : "hidden"}>${askHtml}</div>

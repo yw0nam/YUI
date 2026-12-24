@@ -1523,9 +1523,9 @@ html, body {
   function traySketchesHTML(tray, t, clock) {
     const toggleLabel = tray.steppedAside ? t.resume : t.stepAside;
     const macItem = (text, check, hi) =>
-      `<div class="mock-macmenu__item${hi ? " is-hi" : ""}">${check ? CHECK_MAC : ""}${esc(text)}</div>`;
+      `<div class="mock-macmenu__item${hi ?" is-hi" : ""}">${check ? CHECK_MAC : ""}${esc(text)}</div>`;
     const winItem = (text, check, hi) =>
-      `<div class="mock-winmenu__item${hi ? " is-hi" : ""}">${check ? CHECK_WIN : ""}${esc(text)}</div>`;
+      `<div class="mock-winmenu__item${hi ?" is-hi" : ""}">${check ? CHECK_WIN : ""}${esc(text)}</div>`;
 
     return `<div class="mock-trays-grid">
       <div class="mock-tray-sketch">
@@ -1705,7 +1705,7 @@ html, body {
     // Choice 7 Variant A (macOS): row omitted completely.
 
     const motionBody = `
-      <div class="yui-sec">
+      <div>
         <div class="yui-sec__head"><h2 class="yui-sec__title">${esc(t.exprSection)}</h2></div>
         <div class="yui-group">
           <div class="yui-gain">
@@ -1715,11 +1715,11 @@ html, body {
             </div>
             <span class="yui-gain__sub">${esc(t.mouthSub)}</span>
             <div class="yui-slider" aria-hidden="true"><div class="yui-slider__control"><div class="yui-slider__track" style="position:relative"><div class="yui-slider__fill" style="position:absolute;inset:0 auto 0 0;width:35%"></div><div class="yui-slider__thumb" style="position:absolute;top:50%;left:35%;transform:translate(-50%,-50%)"></div></div></div></div>
-            <span class="yui-gain__hint">${esc(t.mouthHint)}</span>
+            <span>${esc(t.mouthHint)}</span>
           </div>
         </div>
       </div>
-      <div class="yui-sec yui-idle-motion">
+      <div class="yui-idle-motion">
         <div class="yui-sec__head"><h2 class="yui-sec__title">${esc(t.idleSection)}</h2></div>
         <div class="yui-group yui-express">
           <div class="yui-express__group"><div class="yui-express__head"><span class="yui-express__toggle"><span class="yui-express__chev">${SMALL_CHEV}</span><span class="yui-express__name">Close</span><span class="yui-express__count">4/4 on</span></span></div></div>
@@ -1727,7 +1727,7 @@ html, body {
           <div class="yui-express__group"><div class="yui-express__head"><span class="yui-express__toggle"><span class="yui-express__chev">${SMALL_CHEV}</span><span class="yui-express__name">Distant</span><span class="yui-express__count">3/3 on</span></span></div></div>
         </div>
       </div>
-      <div class="yui-sec yui-express-motion">
+      <div class="yui-express-motion">
         <div class="yui-sec__head"><h2 class="yui-sec__title">${esc(t.expressSection)}</h2></div>
         <p class="yui-sec__note">${esc(t.expressSub)}</p>
         <div class="yui-group yui-express">
@@ -1735,7 +1735,7 @@ html, body {
           <div class="yui-express__group"><div class="yui-express__head"><span class="yui-express__toggle"><span class="yui-express__chev">${SMALL_CHEV}</span><span class="yui-express__name">Actions · states</span><span class="yui-express__count">2/2 on</span></span></div></div>
         </div>
       </div>
-      <div class="yui-sec yui-motion-switches">
+      <div class="yui-motion-switches">
         <div class="yui-group">
           <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${esc(t.gazeLabel)}</span><span class="yui-row__sub">${esc(t.gazeSub)}</span></div><button class="yui-switch" type="button" role="switch" aria-checked="true" aria-label="${esc(t.gazeLabel)}"></button></div>
           <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${esc(t.climbLabel)}</span><span class="yui-row__sub">${esc(t.climbSub)}</span></div><button class="yui-switch" type="button" role="switch" aria-checked="false" aria-label="${esc(t.climbLabel)}"></button></div>
@@ -1746,13 +1746,13 @@ html, body {
       </div>`;
 
     const generalBody = `
-      <div class="yui-sec">
+      <div>
         <div class="yui-sec__head"><h2 class="yui-sec__title">${esc(t.genHelp)}</h2></div>
         <div class="yui-group">
           <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${esc(t.genControls)}</span><span class="yui-row__sub">${esc(t.genControlsSub)}</span></div><button class="yui-btn" data-variant="link" type="button">${esc(t.genAsk)}</button></div>
         </div>
       </div>
-      <div class="yui-sec">
+      <div>
         <div class="yui-group">
           <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${esc(t.genLang)}</span><span class="yui-row__sub">${esc(t.genLangSub)}</span></div><div class="yui-seg" role="radiogroup"><button type="button" class="yui-seg__item" aria-checked="true">English</button><button type="button" class="yui-seg__item" aria-checked="false">한국어</button><button type="button" class="yui-seg__item" aria-checked="false">日本語</button></div></div>
           <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${esc(t.genApp)}</span><span class="yui-row__sub">${esc(t.genAppSub)}</span></div><div class="yui-seg" role="radiogroup"><button type="button" class="yui-seg__item" aria-checked="${state.theme === "dawn"}">Dawn</button><button type="button" class="yui-seg__item" aria-checked="${state.theme === "hearth"}">Hearth</button><button type="button" class="yui-seg__item" aria-checked="false">Follow system</button></div></div>
@@ -1765,7 +1765,7 @@ html, body {
     return {
       width: g.w + 2,
       height: g.h + 2,
-      html: `<div class="mock-settings-win ${state.winSize === "min" ? "mock-settings-win--min" : ""}" style="width:${g.w + 2}px;height:${g.h + 2}px">
+      html: `<div class="mock-settings-win ${state.winSize ==="min" ? "mock-settings-win--min" : ""}" style="width:${g.w + 2}px;height:${g.h + 2}px">
         <div class="mock-settings-app">
           <div class="yui-settings-stage mock-stage" style="--yui-stage-spot-w:${spotW}px;--yui-stage-spot-h:${spotH}px">
             <div class="mock-stage__spot">${SILHOUETTE_SVG("mock-stage__sil")}</div>
@@ -1926,7 +1926,7 @@ html, body {
 
       const menubarHTML = `<div class="mock-menubar">
         <span>Wi-Fi</span>
-        <span class="mock-menubar__tray${f.tray || f.trayTooltip || f.trayHighlightIcon ? " is-open" : ""}${f.trayHighlightIcon ? " mock-target" : ""}" aria-label="YUI menu bar icon">${TRAY_GLYPH}</span>
+        <span class="mock-menubar__tray${f.tray || f.trayTooltip || f.trayHighlightIcon ?" is-open" : ""}${f.trayHighlightIcon ? " mock-target" : ""}" aria-label="YUI menu bar icon">${TRAY_GLYPH}</span>
         <span>${esc(f.clock || "10:00")}</span>
       </div>`;
 
@@ -1969,7 +1969,7 @@ html, body {
 
         // Frame 1.3 resting end state is an empty desktop (is-hidden-slot); Replay plays leave beats live.
         const hiddenAtRest = f.motion === "leave" && !opts.playMotion;
-        winHTML = `<div class="mock-win${f.motion && state.v.c4 === "B" ? " is-cut" : ""}${hiddenAtRest ? " is-hidden-slot" : ""}" id="petWin" style="left:${winLeft}px;top:36px;width:${winW}px">
+        winHTML = `<div class="mock-win${f.motion && state.v.c4 ==="B" ? " is-cut" : ""}${hiddenAtRest ? " is-hidden-slot" : ""}" id="petWin" style="left:${winLeft}px;top:36px;width:${winW}px">
           <div class="mock-root" style="--yui-box-left:${boxLeft}px;--yui-box-width:${BOX_W}px">
             ${SILHOUETTE_SVG("mock-sil")}
             ${statusLabelHTML(f.status, t)}
@@ -1985,7 +1985,7 @@ html, body {
       const hitX = winLeft + boxLeft + 200;
       const hitY = 36 + 290;
       const hitHTML = f.hit
-        ? `<div class="mock-hit${f.hit.pass ? " mock-hit--pass" : ""}" style="left:${hitX}px;top:${hitY}px" data-label="${esc(f.hit.label)}"></div>`
+        ? `<div class="mock-hit${f.hit.pass ?" mock-hit--pass" : ""}" style="left:${hitX}px;top:${hitY}px" data-label="${esc(f.hit.label)}"></div>`
         : "";
       const ptrCueHTML = f.id === "3.3" && state.v.c3b === "B"
         ? `<div class="mock-ptr-cue" style="left:${hitX + 24}px;top:${hitY + 26}px">${PASS_STATUS}<span>${esc(t.ptrCue)}</span></div>`

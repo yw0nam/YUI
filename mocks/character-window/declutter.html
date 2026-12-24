@@ -2115,8 +2115,8 @@ function buildIconStatusHtml(segDefs, scopeKey) {
       : "";
     const noteHtml = seg.detailNote ? ` <span class="yui-st-seg__note">${seg.detailNote}</span>` : "";
     const fullTitle = [seg.detail, seg.detailNote, seg.action].filter(Boolean).join(" · ").replace(" · · ", " · ");
-    return `${sepBefore}<span class="yui-st-seg ${isOpen ? "is-open" : ""}" data-st-seg="${seg.id}" data-st-scope="${scopeKey}">
-      <button class="yui-st-seg__btn ${seg.btnClass || ""}" type="button" title="${fullTitle}" aria-label="${fullTitle}" aria-expanded="${isOpen}" data-st-btn="${seg.id}" data-st-scope="${scopeKey}">${seg.icon}</button>
+    return `${sepBefore}<span class="yui-st-seg ${isOpen ?"is-open" : ""}" data-st-seg="${seg.id}" data-st-scope="${scopeKey}">
+      <button class="yui-st-seg__btn ${seg.btnClass ||""}" type="button" title="${fullTitle}" aria-label="${fullTitle}" aria-expanded="${isOpen}" data-st-btn="${seg.id}" data-st-scope="${scopeKey}">${seg.icon}</button>
       <span class="yui-st-seg__detail" role="region" aria-label="${seg.name}">
         <span class="yui-st-seg__text">${seg.detail}${noteHtml}</span>
         ${actionBtn}
@@ -2384,7 +2384,7 @@ function buildFrameWindowHtml(frameNum, variant) {
     <div class="mock-petwin" data-petwin="${variant}">
       ${desktopBackdropHtml(variant)}
       <img class="mock-petwin__her" src="../../docs/public/shots/pet.png" alt="Yui standing in the character window">
-      <div class="mock-root ${isToday ? "mock-root--today" : ""} yui-root">
+      <div class="mock-root ${isToday ?"mock-root--today" : ""} yui-root">
         <div class="yui-ui">
           ${statusHtml}
           ${toastHtml}
@@ -2422,7 +2422,7 @@ function buildFrame10Html() {
               <p class="mock-settings-win__scope">Applies to Yui only</p>
               <h2 class="yui-tabpanel__title">Listening and bubble</h2>
             </div>
-            <div class="yui-sec">
+            <div>
               <div class="yui-group">
                 <div class="yui-row">
                   <div class="yui-row__main">
@@ -2433,7 +2433,7 @@ function buildFrame10Html() {
                 </div>
               </div>
             </div>
-            <div class="yui-sec">
+            <div>
               <div class="yui-group">
                 <div class="yui-row">
                   <div class="yui-row__main">
@@ -2489,7 +2489,7 @@ function buildCaptionHtml(frame) {
         <button class="mock-btn" type="button" id="btnReplayRecede">↺ Replay (${holdSec} s hold)</button>
         <button class="mock-btn" type="button" id="btnFadeNow">▶ Fade now</button>
         <div class="mock-phases" role="group" aria-label="Recede phase">
-          ${phases.map(([p, lbl]) => `<button class="mock-phase-pill ${state.recedePhase === p ? "is-active" : ""}" type="button" data-phase="${p}">${lbl}</button>`).join("")}
+          ${phases.map(([p, lbl]) => `<button class="mock-phase-pill ${state.recedePhase === p ?"is-active" : ""}" type="button" data-phase="${p}">${lbl}</button>`).join("")}
         </div>
         <div class="mock-seg" role="group" aria-label="Exit animation comparison">
           <button type="button" data-exit-style="proposed" aria-pressed="${state.exitStyle === "proposed"}">Exit: Proposed (700 ms)</button>

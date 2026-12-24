@@ -10,7 +10,6 @@ import { CHEVRON_LEFT_PATHS, CHEVRON_PATHS, ICON_ATTRS } from "../../../ui/glyph
 import { Icon } from "../../../ui/glyph/icon/icon";
 import { type Locale, t } from "../../../ui/i18n";
 import type { DrawStore } from "../../../ui/react-root/draw-store";
-import { THINGS_GLYPHS } from "./glyphs";
 import {
   availabilityBannerKey,
   FOCUS_LENGTHS,
@@ -135,7 +134,7 @@ export function ThingsPopoverView({
                   if (!disabled) onSelectItem(item, e.detail > 0);
                 }}
               >
-                <Icon name={THINGS_GLYPHS[item.glyph]} size={24} />
+                <Icon name={item.glyph} size={24} />
                 <span className="yui-things-pop__row-title">{t(item.titleKey)}</span>
                 {item.kind === "focus" && <Glyph attrs={ICON_ATTRS} paths={CHEVRON_PATHS} />}
               </button>
@@ -173,7 +172,7 @@ export function ThingsPopoverView({
               onFocus={() => onActiveTargetChange(choice)}
               onClick={(e) => onSelectLength(choice, e.detail > 0)}
             >
-              <Icon name={THINGS_GLYPHS.focus} size={24} />
+              <Icon name="focus" size={24} />
               <span className="yui-things-pop__row-title">{t(labelKey)}</span>
             </button>
           ))}

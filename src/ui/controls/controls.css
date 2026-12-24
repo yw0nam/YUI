@@ -176,13 +176,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.yui-gain__hint {
-  display: block;
-  font-size: var(--yui-fs-sub);
-  line-height: 1.45;
-  color: var(--yui-text-mute);
-}
-
 .yui-gain__slider {
   --fill: 0.43;
   display: block;

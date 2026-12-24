@@ -56,7 +56,6 @@ export interface RateLimitFieldDef {
   key: keyof RateLimitOverrides;
   id: string;
   labelKey: string;
-  subKey: string;
 }
 
 /** The caps on the Talk first tab, speaking up first. */
@@ -65,23 +64,13 @@ export const PROACTIVE_CAP_FIELDS: readonly RateLimitFieldDef[] = [
     key: "tier2_max",
     id: "yui-rate-tier2",
     labelKey: "reactions.rate_tier2_label",
-    subKey: "reactions.rate_tier2_sub",
   },
   {
     key: "urgent_max",
     id: "yui-rate-urgent",
     labelKey: "reactions.rate_urgent_label",
-    subKey: "reactions.rate_urgent_sub",
   },
 ];
-
-/** The chain cap governs characters addressing each other, so it sits on the Talk first tab. */
-export const CHAIN_CAP_FIELD: RateLimitFieldDef = {
-  key: "addressed_chain_max",
-  id: "yui-rate-addressed",
-  labelKey: "reactions.rate_addressed_label",
-  subKey: "reactions.rate_addressed_sub",
-};
 
 /** The Talk first tab's wait after a conversation, shown in minutes. */
 export const PROACTIVE_GAP_UNIT = {
@@ -97,7 +86,6 @@ export interface ScreenKnobFieldDef {
   key: keyof ScreenOverrides;
   id: string;
   labelKey: string;
-  subKey: string;
   suffixKey: string;
   /** Display unit → milliseconds. */
   unitMs: number;
@@ -110,7 +98,6 @@ export const SCREEN_KNOB_FIELDS: readonly ScreenKnobFieldDef[] = [
     key: "prev_dwell_ms",
     id: "yui-screen-prev-dwell",
     labelKey: "screen.prev_dwell_label",
-    subKey: "screen.prev_dwell_sub",
     suffixKey: "screen.minutes_suffix",
     unitMs: 60_000,
     min: 1,
@@ -120,7 +107,6 @@ export const SCREEN_KNOB_FIELDS: readonly ScreenKnobFieldDef[] = [
     key: "settle_ms",
     id: "yui-screen-settle",
     labelKey: "screen.settle_label",
-    subKey: "screen.settle_sub",
     suffixKey: "screen.seconds_suffix",
     unitMs: 1_000,
     min: 5,
@@ -130,7 +116,6 @@ export const SCREEN_KNOB_FIELDS: readonly ScreenKnobFieldDef[] = [
     key: "long_session_ms",
     id: "yui-screen-long-session",
     labelKey: "screen.long_session_label",
-    subKey: "screen.long_session_sub",
     suffixKey: "screen.minutes_suffix",
     unitMs: 60_000,
     min: 5,

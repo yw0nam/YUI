@@ -1562,7 +1562,7 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
     const srName = mood.reason ? `${label}, ${mood.reason}` : label;
     const hasPopover = readMode === "b" && !!mood.reason;
     const popMarkup = hasPopover
-      ? `<div class="yui-settings-stage__mood-pop ${popOpen ? "is-open" : ""}" id="${esc(popId)}" role="dialog" aria-labelledby="${esc(popId)}-title" ${popOpen ? "" : "hidden"}>
+      ? `<div class="yui-settings-stage__mood-pop ${popOpen ?"is-open" : ""}" id="${esc(popId)}" role="dialog" aria-labelledby="${esc(popId)}-title" ${popOpen ? "" : "hidden"}>
           <p class="yui-settings-stage__mood-pop-title" id="${esc(popId)}-title">${esc(label)}</p>
           <p class="yui-settings-stage__mood-pop-reason">${esc(mood.reason)}</p>
         </div>`
@@ -1636,7 +1636,7 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
             <span class="yui-uc__dot" style="--yui-uc-size:28px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 32)"></span>
             <span class="yui-chead__text"><span class="yui-chead__name">Yui</span><span class="yui-chead__meta">${esc(loc.headMain)}</span></span>
           </button>
-          <button type="button" class="yui-chead__item ${mioOpen ? "" : "is-off"}" aria-current="${!yuiSel}">
+          <button type="button" class="yui-chead__item ${mioOpen ?"" : "is-off"}" aria-current="${!yuiSel}">
             <span class="yui-uc__dot" style="--yui-uc-size:28px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 205)"></span>
             <span class="yui-chead__text"><span class="yui-chead__name">Mio</span><span class="yui-chead__meta">${esc(mioOpen ? loc.headOpen : loc.headOff)}</span></span>
           </button>
@@ -1655,7 +1655,7 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
       <p class="yui-tabpanel__scope">${esc(loc.scopeEvery)}</p>
       <h1 class="yui-tabpanel__title">${esc(loc.tabTogether)}</h1>
       <div class="yui-tab-stack">
-        <div class="yui-sec">
+        <div>
           <div class="yui-group">
             <div class="yui-row">
               <div class="yui-row__main">
@@ -1693,7 +1693,7 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
             </div>
           </div>
         </div>
-        <div class="yui-sec yui-chars">
+        <div class="yui-chars">
           <div class="yui-sec__head">
             <h2 class="yui-sec__title">${esc(loc.charsSection)}</h2>
             <span class="yui-sec__state yui-chars__count">${esc(twoOpen ? loc.charsCountTwo : loc.charsCount)}</span>
@@ -1727,7 +1727,7 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
       <p class="yui-tabpanel__scope">${esc(loc.scopeOnly.replace("{name}", "Yui"))}</p>
       <h1 class="yui-tabpanel__title">${esc(loc.tabPersona)}</h1>
       <div class="yui-tab-stack">
-        <div class="yui-sec">
+        <div>
           <div class="yui-sec__head"><h2 class="yui-sec__title">Card</h2></div>
           <div class="yui-group">
             <div class="yui-row">
@@ -1743,7 +1743,7 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
             </div>
           </div>
         </div>
-        <div class="yui-sec">
+        <div>
           <div class="yui-sec__head"><h2 class="yui-sec__title">Active hours</h2></div>
           <p class="yui-sec__note">How often she speaks up first at each time of day.</p>
           <div class="yui-group">
@@ -1841,7 +1841,7 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
       `trigger: user message`,
     ].join("\n");
 
-    return `<div class="mock-win mock-win--devtools ${isNarrow ? "is-narrow" : ""}" id="activeWin" style="width:${winW}px;height:${winH}px">
+    return `<div class="mock-win mock-win--devtools ${isNarrow ?"is-narrow" : ""}" id="activeWin" style="width:${winW}px;height:${winH}px">
       <div class="devtools">
         <header class="devtools-header">Developer Tools</header>
         <div class="devtools-body">
@@ -2176,8 +2176,8 @@ html.mock-rm .yui-bubble__next { animation: none !important; }
     out.innerHTML =
       `<span>foot outer: ${Math.round(footRect.width)} × ${Math.round(footRect.height)} px</span>` +
       `<span>text stack: ${stackH} px</span>` +
-      `<span>bottom headroom: <b class="${bottomHeadroom < 4 ? "is-warn" : ""}">${bottomHeadroom} px</b></span>` +
-      `<span>horizontal overflow: <b class="${hOverflow ? "is-warn" : ""}">${hOverflow ? "YES" : "0 px"}</b></span>`;
+      `<span>bottom headroom: <b class="${bottomHeadroom < 4 ?"is-warn" : ""}">${bottomHeadroom} px</b></span>` +
+      `<span>horizontal overflow: <b class="${hOverflow ?"is-warn" : ""}">${hOverflow ? "YES" : "0 px"}</b></span>`;
   }
 
   function fitScaler() {

@@ -968,7 +968,7 @@ h2.mock-h2 { margin: 20px 0 6px; font-size: var(--yui-fs-head); font-weight: 600
     if (os !== "mac") return esc(toks.map((t) => t.text).join("+"));
     return toks.map((t) => {
       if (!t.sym) return esc(t.text);
-      return `<span class="yui-ptt-sym${t.ctrl ? " yui-ptt-sym--ctrl" : ""}">${esc(t.text)}</span>`;
+      return `<span class="yui-ptt-sym${t.ctrl ?" yui-ptt-sym--ctrl" : ""}">${esc(t.text)}</span>`;
     }).join("");
   }
 
@@ -1360,7 +1360,7 @@ h2.mock-h2 { margin: 20px 0 6px; font-size: var(--yui-fs-head); font-weight: 600
   }
 
   function voiceGroupHTML() {
-    return `<div class="yui-sec">
+    return `<div>
       <div class="yui-group">
         <div class="yui-row">
           <div class="yui-row__main">
@@ -1376,10 +1376,10 @@ h2.mock-h2 { margin: 20px 0 6px; font-size: var(--yui-fs-head); font-weight: 600
 
   function sttSectionHTML() {
     const hasUrl = state.sttUrl.trim() !== "";
-    return `<section class="yui-sec yui-endpoints yui-svc" data-svc="stt">
+    return `<section class="yui-endpoints yui-svc" data-svc="stt">
       <div class="yui-sec__head">
         <h2 class="yui-sec__title">${EN.svcStt}</h2>
-        <span class="yui-endpoints__hint">${EN.svcSttHint}</span>
+        <span>${EN.svcSttHint}</span>
       </div>
       <div class="yui-group">
         <div class="yui-row">
@@ -1426,7 +1426,7 @@ h2.mock-h2 { margin: 20px 0 6px; font-size: var(--yui-fs-head); font-weight: 600
 
   function pttOwnSectionHTML() {
     if (state.placement !== "B") return "";
-    return `<section class="yui-sec" data-ptt-section>
+    return `<section data-ptt-section>
       <div class="yui-sec__head">
         <h2 class="yui-sec__title">${esc(P["ptt.label"])}</h2>
       </div>
@@ -1443,7 +1443,7 @@ h2.mock-h2 { margin: 20px 0 6px; font-size: var(--yui-fs-head); font-weight: 600
       ["keep", EN.bubbleKeep, EN.bubbleKeepSub],
       ["voice_only", EN.bubbleVoiceOnly, EN.bubbleVoiceOnlySub],
     ];
-    return `<div class="yui-sec">
+    return `<div>
       <div class="yui-group">
         <div class="yui-row yui-input-row yui-chatkey" data-key-prefix="sttkey">
           <div class="yui-row__main">
@@ -1486,7 +1486,7 @@ h2.mock-h2 { margin: 20px 0 6px; font-size: var(--yui-fs-head); font-weight: 600
   }
 
   function readingsSectionHTML() {
-    return `<div class="yui-sec yui-reading">
+    return `<div class="yui-reading">
       <div class="yui-sec__head"><h2 class="yui-sec__title">${EN.readingSection}</h2></div>
       <p class="yui-sec__note">${EN.readingNote}</p>
       <div class="yui-group">

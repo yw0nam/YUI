@@ -308,9 +308,9 @@ function renderSettingsCard(kind) {
     <div class="mock-panel">
       <div class="mock-panel__cap">
         <span>${isBefore ? "Now (Before)" : "Proposed (After)"}</span>
-        <span class="${isBefore ? "mock-badge-old" : "mock-badge-new"}">${isBefore ? "2 names + code words" : "1 name + user words"}</span>
+        <span class="${isBefore ?"mock-badge-old" : "mock-badge-new"}">${isBefore ? "2 names + code words" : "1 name + user words"}</span>
       </div>
-      <div class="mock-qhost ${state.panelWidth === "narrow" ? "is-narrow" : ""}">
+      <div class="mock-qhost ${state.panelWidth ==="narrow" ? "is-narrow" : ""}">
         <div class="yui-quick">
           <div class="yui-preset">
             <div class="yui-preset__row">
@@ -383,7 +383,7 @@ function renderSurfacesCard(kind) {
     <div class="mock-panel">
       <div class="mock-panel__cap">
         <span>${isBefore ? "Now (Before)" : "Proposed (After)"}</span>
-        <span class="${isBefore ? "mock-badge-old" : "mock-badge-new"}">${isBefore ? "Shows 'default'" : "Shows card name everywhere"}</span>
+        <span class="${isBefore ?"mock-badge-old" : "mock-badge-new"}">${isBefore ? "Shows 'default'" : "Shows card name everywhere"}</span>
       </div>
       <div class="mock-stage-pair">
         <div class="mock-stage-frame mock-stage-frame--tall">
@@ -404,7 +404,7 @@ function renderSurfacesCard(kind) {
         </div>
       </div>
       <div style="padding:12px 16px">
-        <section class="yui-sec">
+        <section>
           <h3 class="yui-sec__title">${s.charsSec}</h3>
           <div class="yui-group">
             <div class="yui-row">

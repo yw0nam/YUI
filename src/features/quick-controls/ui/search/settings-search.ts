@@ -7,7 +7,7 @@ import "./settings-search.css";
 
 const ROWS = `${SETTINGS_ROW}, .yui-tabgroup__head, summary`;
 const ROW_ELEMENTS = SETTINGS_ROW;
-const GROUPS = ".yui-tabgroup, .yui-sec, .yui-group, .yui-disclosure-row, details";
+const GROUPS = ".yui-tabgroup, .yui-group, .yui-disclosure-row, details";
 /** Rows that open their fields in place: found by name, they stay closed and keep every field. */
 const FOLD_ROWS = SETTINGS_FOLD_ROW;
 const TEXTS =
