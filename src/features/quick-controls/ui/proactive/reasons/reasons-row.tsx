@@ -73,11 +73,9 @@ export function ReasonsRow({ store, rest }: ReasonsRowProps) {
           {PLUS_GLYPH}
           {t("speaking_reasons.add")}
         </Button>
-        {full ? (
-          <p className="yui-reason__line" role="status">
-            {t("speaking_reasons.limit_rows", { n: MAX_SPEAKING_REASONS })}
-          </p>
-        ) : null}
+        <p className="yui-reason__line" role="status">
+          {full ? t("speaking_reasons.limit_rows", { n: MAX_SPEAKING_REASONS }) : ""}
+        </p>
       </div>
     </DisclosureRow>
   );

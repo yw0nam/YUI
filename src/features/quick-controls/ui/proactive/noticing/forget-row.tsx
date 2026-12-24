@@ -59,6 +59,7 @@ export function ForgetRow({ forget }: { forget: ForgetView }) {
       {step === "failed" ? (
         <TroubleLine
           danger
+          announce={false}
           text={forget.result}
           fix={
             <Button

@@ -14,14 +14,22 @@ interface TroubleLineProps {
   /** The one next step, as a link. */
   fix?: ReactNode;
   rest?: string;
+  /** Whether the line itself announces to a screen reader; off where an outer live region does. */
+  announce?: boolean;
 }
 
-export function TroubleLine({ text, danger = false, fix, rest }: TroubleLineProps) {
+export function TroubleLine({
+  text,
+  danger = false,
+  fix,
+  rest,
+  announce = true,
+}: TroubleLineProps) {
   return (
     <div className="yui-noticing__trouble">
       <div className={clsx("yui-noticing__box yui-check__fade", danger && "is-danger")}>
         <Icon name={danger ? "warn" : "focus"} size={20} />
-        <b role={danger ? "alert" : "status"}>{text}</b> {fix}{" "}
+        <b role={announce ? (danger ? "alert" : "status") : undefined}>{text}</b> {fix}{" "}
         {rest ? <Toggletip label={t("settings.about", { title: text })}>{rest}</Toggletip> : null}
       </div>
     </div>

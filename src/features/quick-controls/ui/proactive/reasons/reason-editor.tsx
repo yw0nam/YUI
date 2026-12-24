@@ -55,11 +55,11 @@ function TextRow({
 }
 
 function Limit({ length, max }: { length: number; max: number }) {
-  return length >= max ? (
+  return (
     <p className="yui-reason__line" role="status">
-      {t("speaking_reasons.limit_text", { n: max })}
+      {length >= max ? t("speaking_reasons.limit_text", { n: max }) : ""}
     </p>
-  ) : null;
+  );
 }
 
 interface ReasonEditorProps {
@@ -99,11 +99,9 @@ export function ReasonEditor({ reason, onEdit, onDone }: ReasonEditorProps) {
         value={reason.applies}
         onChange={(applies) => onEdit({ applies })}
       />
-      {complete ? null : (
-        <p className="yui-reason__line" role="status">
-          {t("speaking_reasons.new_hint")}
-        </p>
-      )}
+      <p className="yui-reason__line" role="status">
+        {complete ? "" : t("speaking_reasons.new_hint")}
+      </p>
       <TextRow
         id={`${id}-skips`}
         field="skips"
@@ -128,11 +126,9 @@ export function ReasonEditor({ reason, onEdit, onDone }: ReasonEditorProps) {
             label={t("speaking_reasons.timing")}
             onValueChange={(timing) => onEdit({ timing })}
           />
-          {reason.timing === "urgent" ? (
-            <p className="yui-reason__line" role="status">
-              {t("speaking_reasons.urgent_hint")}
-            </p>
-          ) : null}
+          <p className="yui-reason__line" role="status">
+            {reason.timing === "urgent" ? t("speaking_reasons.urgent_hint") : ""}
+          </p>
         </div>
         <div className="yui-reason__field">
           <span aria-hidden="true">{t("speaking_reasons.readiness")}</span>

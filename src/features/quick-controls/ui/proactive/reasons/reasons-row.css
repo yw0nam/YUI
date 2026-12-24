@@ -85,3 +85,7 @@
   font-size: var(--yui-fs-sub);
   line-height: 1.45;
 }
+
+.yui-reason__line:empty {
+  display: none;
+}
