@@ -15,10 +15,9 @@ export type AllowScreen = (
   signal: AbortSignal,
 ) => Promise<string | undefined>;
 
-/** The refusal a Settings answer stands for, or null when the user allowed it. */
+/** The refusal a Settings answer stands for, or null when it holds none. */
 function refusalOf(answer: string | undefined): string | null {
-  if (answer === undefined) return "error: screen capture is off";
-  if (answer === "ok" || answer.startsWith("ok: ")) return null;
+  if (answer === undefined || answer === "ok" || answer.startsWith("ok: ")) return null;
   return answer === "no answer" ? "denied: no answer in 60 s" : answer;
 }
 

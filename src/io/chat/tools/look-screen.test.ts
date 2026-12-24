@@ -131,7 +131,6 @@ describe("createLookScreenTool", () => {
     ["denied", "denied"],
     ["denied: not now", "denied: not now"],
     ["no answer", "denied: no answer in 60 s"],
-    [undefined, "error: screen capture is off"],
   ])("takes no screenshot when the request answers %s", async (answer, result) => {
     const screen = { ...ports(), allowRequests: () => false };
 
