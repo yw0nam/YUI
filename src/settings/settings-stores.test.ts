@@ -386,14 +386,16 @@ describe("createSettingsStores", () => {
     expect(reloadSyncStores(stores)).not.toContain(stores.noticingAskedSettings);
   });
 
-  it("binds speakingReasonsSettings to yui.speaking-reasons, with quiet off and the seed rows", () => {
+  it("binds speakingReasonsSettings to yui.speaking-reasons with the seed rows and no quiet flag", () => {
     localStorage.clear();
     const store = createSettingsStores({ locale: "en" }).speakingReasonsSettings;
-    store.setQuiet(true);
+    store.updateReason("again", { label: "Next" });
 
-    expect(JSON.parse(localStorage.getItem("yui.speaking-reasons") ?? "null")).toMatchObject({
-      quiet: true,
-    });
+    const stored = JSON.parse(localStorage.getItem("yui.speaking-reasons") ?? "null") as Record<
+      string,
+      unknown
+    >;
+    expect(stored).not.toHaveProperty("quiet");
     expect(store.get().entries).toHaveLength(8);
     localStorage.clear();
   });

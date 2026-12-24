@@ -70,7 +70,6 @@ function setup(
     }),
   };
   const reasons = store<SpeakingReasonsSettings>({
-    quiet: false,
     entries: [
       {
         id: "stuck",
@@ -442,7 +441,6 @@ describe("wireNoticing", () => {
       ],
     });
     h.reasons.set({
-      quiet: false,
       entries: [
         {
           id: "missed",

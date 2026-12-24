@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** speaking-reasons-settings.test.ts — each character's speaking reasons: seeds, locale sync, expiry, the agent's whole-list write and the quiet switch. */
+/** speaking-reasons-settings.test.ts — each character's speaking reasons: seeds, locale sync, expiry, the agent's whole-list write without a quiet switch. */
 
 import { beforeEach, describe, expect, it } from "vitest";
 import { applyPatch, readDocument } from "../agent-access/document";
@@ -43,9 +43,8 @@ describe("speakingReasonsSettings", () => {
     "ja",
   ] as const)("seeds eight valid reasons in %s that each say what she does", async (locale) => {
     const stores = createSettingsStores({ locale });
-    const { quiet, entries } = stores.speakingReasonsSettings.get();
+    const { entries } = stores.speakingReasonsSettings.get();
 
-    expect(quiet).toBe(false);
     expect(entries.map((r) => [r.id, r.timing, r.readiness])).toEqual(SEEDS);
     expect(entries.filter((r) => !r.does?.trim() || !r.enabled)).toEqual([]);
     expect((await applyPatch(stores, { character: { speaking_reasons: entries } })).direct).toEqual(
@@ -57,11 +56,13 @@ describe("speakingReasonsSettings", () => {
     const first = createSettingsStores({ locale: "en" });
     const second = createSettingsStores({ locale: "en" });
 
-    first.speakingReasonsSettings.setQuiet(true);
+    first.speakingReasonsSettings.updateReason("stuck", { label: "Changed here" });
     second.speakingReasonsSettings.updateReason("again", { label: "Changed elsewhere" });
     const fresh = createSettingsStores({ locale: "en" });
 
-    expect(fresh.speakingReasonsSettings.get().quiet).toBe(true);
+    expect(fresh.speakingReasonsSettings.get().entries.find((r) => r.id === "stuck")?.label).toBe(
+      "Changed here",
+    );
     expect(fresh.speakingReasonsSettings.get().entries.find((r) => r.id === "again")?.label).toBe(
       "Changed elsewhere",
     );
@@ -82,8 +83,20 @@ describe("speakingReasonsSettings", () => {
     expect(reasons.get().entries.map((r) => r.id)).not.toContain("again");
     expect(stored().entries.map((r) => r.id)).toContain("again");
 
-    reasons.setQuiet(true);
+    reasons.updateReason("stuck", { label: "Next" });
     expect(stored().entries.map((r) => r.id)).not.toContain("again");
+  });
+
+  it("stores only the entries, with no quiet flag", () => {
+    const reasons = createSettingsStores({ locale: "en" }).speakingReasonsSettings;
+    reasons.updateReason("again", { label: "Next" });
+
+    const stored = JSON.parse(localStorage.getItem("yui.speaking-reasons") ?? "null") as Record<
+      string,
+      unknown
+    >;
+    expect(stored).not.toHaveProperty("quiet");
+    expect(reasons.get()).not.toHaveProperty("quiet");
   });
 
   it("switches untouched seed text to the new locale and keeps an edited row", () => {

@@ -157,7 +157,7 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     address: { google: "", alibaba: "" },
     accepted: { google: true, alibaba: false },
   };
-  let reasons: SpeakingReasonsSettings = { quiet: false, entries: [STUCK] };
+  let reasons: SpeakingReasonsSettings = { entries: [STUCK] };
   const connection = { provider: "google", key: "key-1" };
   let healthValue: DecisionHealth = { kind: "ok" };
   const lull = fakeLull();
@@ -466,7 +466,7 @@ describe("noticing source — active and taking over", () => {
 
   it("does not take over while no speaking reason is enabled, and offers its rows again", async () => {
     const h = make();
-    h.reasons = { quiet: false, entries: [{ ...STUCK, enabled: false }] };
+    h.reasons = { entries: [{ ...STUCK, enabled: false }] };
     await h.source.start();
 
     expect([h.source.active(), h.source.takesOver()]).toEqual([true, false]);
@@ -559,7 +559,7 @@ describe("noticing source — the state and question", () => {
       app: "App0",
       title: "Title0",
     }));
-    let stateReasons: SpeakingReasonsSettings = { quiet: false, entries: rows };
+    let stateReasons: SpeakingReasonsSettings = { entries: rows };
     const h = make({
       reasons: () => stateReasons,
       settings: () => ({
@@ -614,7 +614,7 @@ describe("noticing source — the state and question", () => {
     expect(state).not.toHaveProperty("recent_lines");
 
     // No enabled row asks nothing.
-    stateReasons = { quiet: false, entries: [{ ...STUCK, enabled: false }] };
+    stateReasons = { entries: [{ ...STUCK, enabled: false }] };
     poke(h);
     await flush();
     expect(h.decide).toHaveBeenCalledOnce();
@@ -757,7 +757,7 @@ describe("noticing source — a one-use row", () => {
   it("spends the row from onTurnSpoken only when its turn spoke text", async () => {
     const once: SpeakingReason = { ...STUCK, id: "once", once: true };
     const h = make({
-      reasons: () => ({ quiet: false, entries: [once] }),
+      reasons: () => ({ entries: [once] }),
       decide: vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[once, 0.9]], 5)),
     });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
@@ -864,7 +864,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
 
   async function heldBreak(decide: ReturnType<typeof vi.fn>): Promise<ReturnType<typeof make>> {
     const h = make({ decide: decide as never });
-    h.reasons = { quiet: false, entries: [STUCK, LATE, LATE2] };
+    h.reasons = { entries: [STUCK, LATE, LATE2] };
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
     h.emit("A", "Doc");
@@ -1137,7 +1137,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
   it("drops a held reason whose earlier window's app is excluded by now", async () => {
     const decide = vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5));
     const h = make({ decide });
-    h.reasons = { quiet: false, entries: [STUCK, LATE] };
+    h.reasons = { entries: [STUCK, LATE] };
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     h.similar.mockResolvedValue([
       {
@@ -1238,7 +1238,7 @@ describe("noticing source — held reasons read again at release", () => {
     const h = make({
       decide: vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5)),
     });
-    h.reasons = { quiet: false, entries: [LATE] };
+    h.reasons = { entries: [LATE] };
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
     h.emit("A", "Doc");
@@ -1251,7 +1251,6 @@ describe("noticing source — held reasons read again at release", () => {
   it("drops a held reason whose row was edited while it waited", async () => {
     const h = await held();
     h.reasons = {
-      quiet: false,
       entries: [{ ...LATE, label: "Still late", applies: "Edited applies." }],
     };
     h.now += 30_000;
@@ -1270,7 +1269,7 @@ describe("noticing source — held reasons read again at release", () => {
     ["turned off", [{ ...LATE, enabled: false }]],
   ] as const)("drops a held reason when its row is %s", async (_name, entries) => {
     const h = await held();
-    h.reasons = { quiet: false, entries: entries as unknown as SpeakingReason[] };
+    h.reasons = { entries: entries as unknown as SpeakingReason[] };
     h.now += 30_000;
     h.emit("A", "Doc", 60_000);
     await flush();
@@ -1286,7 +1285,7 @@ describe("noticing source — held reasons read again at release", () => {
 describe("noticing source — stop, waited members, options and logs", () => {
   it("starts no request from news or quiet after stop", async () => {
     const h = make();
-    h.reasons = { quiet: true, entries: [STUCK] };
+    h.reasons = { entries: [STUCK] };
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
     h.source.stop();
@@ -1367,7 +1366,7 @@ describe("noticing source — stop, waited members, options and logs", () => {
   it("asks only whether a row applies when its when-not text is blank", async () => {
     const plain: SpeakingReason = { ...STUCK, id: "plain", skips: "   " };
     const h = make({
-      reasons: () => ({ quiet: false, entries: [plain] }),
+      reasons: () => ({ entries: [plain] }),
     });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
@@ -1420,7 +1419,7 @@ describe("noticing source — after the record's deleted span", () => {
     const h = make({
       decide: vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5)),
     });
-    h.reasons = { quiet: false, entries: [LATE] };
+    h.reasons = { entries: [LATE] };
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
     h.emit("A", "Doc");
@@ -1450,7 +1449,7 @@ describe("noticing source — readiness bars", () => {
   ] as const)("checks the readiness bar for %s", async (_name, readiness, probability, pushes) => {
     const bar: SpeakingReason = { ...STUCK, id: "bar", label: "Bar", readiness };
     const h = make({
-      reasons: () => ({ quiet: false, entries: [bar] }),
+      reasons: () => ({ entries: [bar] }),
       decide: vi.fn(async (input: DecisionDecideInput) =>
         answerFor(input, [[bar, probability]], 5),
       ),

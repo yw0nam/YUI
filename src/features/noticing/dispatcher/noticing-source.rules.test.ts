@@ -121,7 +121,7 @@ function make(over: Partial<RulesDeps> = {}) {
     address: { google: "", alibaba: "" },
     accepted: { google: true, alibaba: false },
   };
-  let reasons: SpeakingReasonsSettings = { quiet: false, entries: [row("stuck")] };
+  let reasons: SpeakingReasonsSettings = { entries: [row("stuck")] };
   let healthValue: DecisionHealth = { kind: "ok" };
   const health = {
     get: () => healthValue,
@@ -244,7 +244,7 @@ describe("noticing source — break reasons wait for a lull", () => {
   it("holds a break reason until the shared lull, not an idle tick or an app change", async () => {
     const late = row("late", { timing: "break" });
     const h = make({
-      reasons: () => ({ quiet: false, entries: [late] }),
+      reasons: () => ({ entries: [late] }),
       decide: vi.fn(async (input: DecisionDecideInput) =>
         answerFor(input, [{ row: late, applies: 0.9 }]),
       ),
@@ -272,7 +272,7 @@ describe("noticing source — break reasons wait for a lull", () => {
   it("drops a held break reason after 30 minutes with the present log line", async () => {
     const late = row("late", { timing: "break" });
     const h = make({
-      reasons: () => ({ quiet: false, entries: [late] }),
+      reasons: () => ({ entries: [late] }),
       decide: vi.fn(async (input: DecisionDecideInput) =>
         answerFor(input, [{ row: late, applies: 0.9 }]),
       ),
@@ -305,10 +305,10 @@ describe("noticing source — break reasons wait for a lull", () => {
         answerFor(input, [{ row: late, applies: 0.9 }]),
       ),
     });
-    h.reasons = { quiet: false, entries: [late] };
+    h.reasons = { entries: [late] };
     await settle(h);
 
-    h.reasons = { quiet: false, entries: [{ ...late, ...change }] };
+    h.reasons = { entries: [{ ...late, ...change }] };
     h.lull.enter();
     await flush();
     expect(h.pushed).toEqual([]);
@@ -326,7 +326,7 @@ describe("noticing source — urgent rows", () => {
     const normal = row("normal");
     const h = make({
       canStart: (env) => env.payload?.urgent === true,
-      reasons: () => ({ quiet: false, entries: [urgent, normal] }),
+      reasons: () => ({ entries: [urgent, normal] }),
       decide: vi.fn(async (input: DecisionDecideInput) =>
         answerFor(input, [
           { row: normal, applies: 0.95 },
@@ -343,7 +343,7 @@ describe("noticing source — urgent rows", () => {
     const urgent = row("urg", { timing: "urgent" });
     const normal = row("normal");
     const h = make({
-      reasons: () => ({ quiet: false, entries: [urgent, normal] }),
+      reasons: () => ({ entries: [urgent, normal] }),
       decide: vi.fn(async (input: DecisionDecideInput) =>
         answerFor(input, [
           { row: normal, applies: 0.99 },
@@ -358,7 +358,7 @@ describe("noticing source — urgent rows", () => {
   it("carries what she does and the urgent mark in the noticed payload", async () => {
     const urgent = row("urg", { timing: "urgent", does: "Check the alert." });
     const h = make({
-      reasons: () => ({ quiet: false, entries: [urgent] }),
+      reasons: () => ({ entries: [urgent] }),
       decide: vi.fn(async (input: DecisionDecideInput) =>
         answerFor(input, [{ row: urgent, applies: 0.8 }]),
       ),
@@ -376,7 +376,7 @@ describe("noticing source — rest, no repeat and missed Threads", () => {
   it("does not ask a rested row and logs reason_rested once a local day", async () => {
     const rested = row("rested", { rest_until: "2099-12-31" });
     const h = make({
-      reasons: () => ({ quiet: false, entries: [row("stuck"), rested] }),
+      reasons: () => ({ entries: [row("stuck"), rested] }),
     });
     await settle(h);
     expect(h.decide).toHaveBeenCalledOnce();
@@ -424,7 +424,7 @@ describe("noticing source — rest, no repeat and missed Threads", () => {
   it("lists only waiting Threads she has not spoken about in a missed turn and stops asking missed with none left", async () => {
     const missed = row("missed");
     const h = make({
-      reasons: () => ({ quiet: false, entries: [missed] }),
+      reasons: () => ({ entries: [missed] }),
       decide: vi.fn(async (input: DecisionDecideInput) =>
         answerFor(input, [{ row: missed, applies: 0.9 }]),
       ),
@@ -452,7 +452,7 @@ describe("noticing source — rest, no repeat and missed Threads", () => {
   it("counts a Thread as spoken about only when she spoke, and asks again after its last change", async () => {
     const missed = row("missed");
     const h = make({
-      reasons: () => ({ quiet: false, entries: [missed] }),
+      reasons: () => ({ entries: [missed] }),
       decide: vi.fn(async (input: DecisionDecideInput) =>
         answerFor(input, [{ row: missed, applies: 0.9 }]),
       ),
@@ -576,7 +576,7 @@ describe("noticing source — excluded window and the due idle cue", () => {
       const [id] = questionIds(input, CUE_QUESTION);
       return { probabilities: id === undefined ? {} : { [id]: 0.74 }, inputTokens: 5 };
     });
-    const h = make({ decide: low as never, reasons: () => ({ quiet: false, entries: [] }) });
+    const h = make({ decide: low as never, reasons: () => ({ entries: [] }) });
     await h.source.start();
     h.emit("A", "Doc");
     h.source.quiet({ id: "check_in", label: "Check in", context: "", gap_ms: 1_000 });

@@ -91,7 +91,7 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     address: { google: "", alibaba: "" },
     accepted: { google: true, alibaba: false },
   };
-  let reasons: SpeakingReasonsSettings = { quiet: false, entries: [row("stuck")] };
+  let reasons: SpeakingReasonsSettings = { entries: [row("stuck")] };
   let healthValue: DecisionHealth = { kind: "ok" };
   const health = {
     get: () => healthValue,
@@ -183,7 +183,7 @@ describe("noticing source — speaking reason questions", () => {
         answerFor(input, [{ row: withSkips, applies: 0.9 }]),
       ) as never,
     });
-    h.reasons = { quiet: false, entries: [withSkips, withoutSkips] };
+    h.reasons = { entries: [withSkips, withoutSkips] };
     await h.source.start();
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
@@ -217,7 +217,7 @@ describe("noticing source — speaking reason questions", () => {
         ]),
       ) as never,
     });
-    h.reasons = { quiet: false, entries: [unanswered, cancelled, silent, winner, exact] };
+    h.reasons = { entries: [unanswered, cancelled, silent, winner, exact] };
     await h.source.start();
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
@@ -238,7 +238,7 @@ describe("noticing source — speaking reason questions", () => {
         ]),
       ) as never,
     });
-    h.reasons = { quiet: false, entries: [first, second] };
+    h.reasons = { entries: [first, second] };
     await h.source.start();
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
@@ -252,20 +252,19 @@ describe("noticing source — speaking reason questions", () => {
     [
       "removed",
       (h: ReturnType<typeof make>) => {
-        h.reasons = { quiet: false, entries: [] };
+        h.reasons = { entries: [] };
       },
     ],
     [
       "turned off",
       (h: ReturnType<typeof make>) => {
-        h.reasons = { quiet: false, entries: [{ ...row("stuck"), enabled: false }] };
+        h.reasons = { entries: [{ ...row("stuck"), enabled: false }] };
       },
     ],
     [
       "edited",
       (h: ReturnType<typeof make>) => {
         h.reasons = {
-          quiet: false,
           entries: [{ ...row("stuck"), applies: "Edited applies." }],
         };
       },
@@ -281,7 +280,7 @@ describe("noticing source — speaking reason questions", () => {
     });
     const h = make({ decide: decide as never });
     const stuck = row("stuck");
-    h.reasons = { quiet: false, entries: [stuck] };
+    h.reasons = { entries: [stuck] };
     await h.source.start();
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
@@ -311,7 +310,7 @@ describe("noticing source — speaking reason questions", () => {
     });
     const h = make({ decide: decide as never });
     const stuck = row("stuck");
-    h.reasons = { quiet: false, entries: [stuck] };
+    h.reasons = { entries: [stuck] };
     await h.source.start();
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
