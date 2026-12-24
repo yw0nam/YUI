@@ -274,13 +274,15 @@ A notification sent before the handshake completes, or after the plugin is turne
 
 A plugin whose news went out of date sends `notifications/io.github.yw0nam.yui/signals/updated`, for example when the user answered an approval at the terminal. Its `params` has the shape of the signals notification and passes the same checks. `envelope.event_id` names a group the same plugin sent before, and `signals` holds the items that remain; an empty array takes the group back.
 
-The client changes the group where it still holds it: in a buffer, and as a chip. A group whose `delivery` changed moves to that class's buffer. A group the client no longer holds is left alone. An update never starts a turn and never adds a chip.
+The client changes the group where it still holds it: in a buffer, and as a chip. A group the client no longer holds is left alone. An update never starts a turn and never adds a chip.
 
-The group keeps the `interruption_level` it was first sent with, whatever the update says: an update cannot make a [requested reminder](#requested-reminders) of it.
+An update never makes a group more urgent than it was sent. An `urgent` group updated to `batched` moves to the batched ones; a `batched` group stays `batched`. The group keeps the `interruption_level` it was first sent with, so an update neither makes nor ends a [requested reminder](#requested-reminders).
 
 When the backend call that carried the group fails and the group returns to its buffer, it returns in its updated state, or not at all when it was taken back. The client remembers the last 20 updates for this; an older one is lost, and the group returns as it was sent.
 
 There is no HTTP form. A client that does not know the method ignores it, so a producer sends an update without checking for it.
+
+The client handles each notification on its own, so two sent back to back can arrive in either order. An update that arrives before its group changes nothing.
 
 ## Relations
 
