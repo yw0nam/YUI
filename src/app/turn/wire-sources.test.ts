@@ -266,8 +266,8 @@ describe("wireDispatcherSources", () => {
     expect(result.drainSignals()).toEqual([]);
     await ready();
 
-    // One minute on. An away tick (> present_max_idle_ms) still offers the schedule cue;
-    // proactive and milestone stay silent because the presence threshold was read as 5000.
+    // One minute on. An away tick (> presentMaxIdleMs) still offers the schedule cue;
+    // proactive and milestone stay silent because the presence threshold is 5000.
     vi.advanceTimersByTime(60_000);
     channel.emit("os_event", idleTick(PRESENT_MAX + 1000));
     expect(pushed.map((e) => e.event_name)).toEqual(["schedule.morning"]);
@@ -303,6 +303,34 @@ describe("wireDispatcherSources", () => {
     expect(submitUser).toHaveBeenCalledTimes(1);
     expect(submitUser.mock.calls[0]?.[0]).toBe("hello");
     expect(submitUser.mock.calls[0]?.[2]).toMatchObject({ sendId: "s1" });
+  });
+
+  it("every source follows a change of the presence setting without a new window", async () => {
+    const presence = { value: PRESENT_MAX };
+    const { pushed } = wire({
+      presenceSettings: { get: () => presence },
+      proactiveSettings: { get: () => ({ enabled: true, entries: [proactiveCue("check_in", 1)] }) },
+      scheduleSettings: { get: () => ({ enabled: true, entries: [] }) },
+      screenSettings: { get: () => ({ enabled: true }) },
+    });
+    await ready();
+    channel.emit("os_event", idleTick(30_000, "A"));
+    emitInbox(signalGroup("u1", "urgent"));
+    expect(pushed).toEqual([]);
+
+    presence.value = 60_000;
+    channel.emit("os_event", idleTick(30_000, "A"));
+    vi.advanceTimersByTime(600_000);
+    channel.emit("os_event", idleTick(30_000, "B"));
+    vi.advanceTimersByTime(90_000);
+    channel.emit("os_event", idleTick(30_000, "B"));
+
+    expect([...new Set(pushed.map((e) => e.event_name))].sort()).toEqual([
+      "proactive.check_in",
+      "proactive.screen_app_switched",
+      "signals.urgent_catchup",
+      "time_milestone.first_activity",
+    ]);
   });
 
   it("gates the milestone source on the schedule setting, read live", async () => {

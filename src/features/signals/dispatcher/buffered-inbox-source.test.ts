@@ -113,7 +113,7 @@ describe("buffered_inbox_source — idle->present edge without subscribePipeline
 
     const src = createBufferedInboxSource<FakeItem>({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       onInbox,
       listen,
       log: makeLog(),
@@ -159,7 +159,7 @@ describe("buffered_inbox_source — idle->present edge without subscribePipeline
 
     const src = createBufferedInboxSource<FakeItem>({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       onInbox,
       listen,
       log: makeLog(),
@@ -197,7 +197,7 @@ describe("buffered_inbox_source — catchup flush delivery contract", () => {
 
     const src = createBufferedInboxSource<FakeItem>({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       onInbox,
       listen,
       log: makeLog(),
@@ -239,7 +239,7 @@ describe("buffered_inbox_source — catchup flush delivery contract", () => {
 
     const src = createBufferedInboxSource<FakeItem>({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       onInbox,
       listen,
       log: makeLog(),
@@ -281,7 +281,7 @@ it("retains a refused catch-up and flushes on the next edge", async () => {
   const buf = fakeBuffer();
   const src = createBufferedInboxSource<FakeItem>({
     bus,
-    present_max_idle_ms: PRESENT_MAX,
+    presentMaxIdleMs: () => PRESENT_MAX,
     onInbox,
     listen,
     log: makeLog(),
@@ -315,7 +315,7 @@ it("retains a catch-up that evicts itself at capacity and flushes on the next ed
   const buf = fakeBuffer();
   const src = createBufferedInboxSource<FakeItem>({
     bus,
-    present_max_idle_ms: PRESENT_MAX,
+    presentMaxIdleMs: () => PRESENT_MAX,
     onInbox,
     listen,
     log: makeLog(),

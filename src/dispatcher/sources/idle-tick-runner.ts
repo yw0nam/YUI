@@ -19,7 +19,7 @@ export interface IdleTick {
 export interface IdleTickRunnerDeps {
   listen?: OsEventListen;
   log: { debug: (msg: string, meta?: Record<string, unknown>) => void };
-  presentMaxIdleMs?: number;
+  presentMaxIdleMs?: () => number;
   /** Runs at the start of each `start()` that subscribes, before the subscription. */
   onStart?: () => void;
   onTick: (tick: IdleTick) => void;
@@ -59,7 +59,7 @@ export function createIdleTickRunner(deps: IdleTickRunnerDeps): IdleTickRunner {
         const idleMs = payload.data.os_idle_ms;
         // Null idle (e.g. Windows) carries no presence signal.
         if (idleMs == null) return;
-        const present = deps.presentMaxIdleMs !== undefined && idleMs <= deps.presentMaxIdleMs;
+        const present = deps.presentMaxIdleMs !== undefined && idleMs <= deps.presentMaxIdleMs();
         deps.onTick({ idleMs, present, payload });
       },
     });
