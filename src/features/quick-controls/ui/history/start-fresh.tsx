@@ -17,7 +17,7 @@ export function StartFresh({ onReset }: StartFreshProps) {
 
   // The confirm takes the focus while it is open, and hands it back to the button when it closes.
   useLayoutEffect(() => {
-    if (!confirming && wasConfirming.current) resetBtn.current?.focus({ preventScroll: true });
+    if (!confirming && wasConfirming.current) resetBtn.current?.focus();
     wasConfirming.current = confirming;
   }, [confirming]);
 

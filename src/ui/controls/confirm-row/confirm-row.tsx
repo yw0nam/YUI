@@ -42,7 +42,7 @@ export function ConfirmRow({
 
   // Cancel takes the focus when the row shows, so the safe answer is the one a keyboard user lands on.
   useLayoutEffect(() => {
-    if (!hidden) cancelRef.current?.focus({ preventScroll: true });
+    if (!hidden) cancelRef.current?.focus();
   }, [hidden]);
 
   return (
