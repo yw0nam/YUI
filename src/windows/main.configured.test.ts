@@ -327,7 +327,7 @@ function menuChannel() {
   const sent: { payload: { type: string; state?: { things: unknown } } }[] = [];
   const callbacks: Array<(event: { payload: unknown }) => void> = [];
   let hear: (typeof callbacks)[number] = () => {};
-  vi.stubGlobal("__TAURI_INTERNALS__", {
+  stubDesktop({
     transformCallback: (cb: (typeof callbacks)[number]) => callbacks.push(cb) - 1,
     invoke: async (
       command: string,
