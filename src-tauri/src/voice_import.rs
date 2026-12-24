@@ -391,18 +391,9 @@ mod tests {
     use std::path::PathBuf;
 
     #[test]
-    fn audio_ext_allowlist_has_eight_entries() {
-        assert_eq!(AUDIO_EXTS.len(), 8);
-    }
-
-    #[test]
-    fn is_allowed_accepts_all_listed_exts_lowercase() {
-        for ext in &AUDIO_EXTS {
-            assert!(
-                is_allowed_audio_ext(ext),
-                "expected '{}' to be allowed",
-                ext
-            );
+    fn is_allowed_accepts_the_eight_literal_extensions() {
+        for ext in ["mp3", "wav", "ogg", "m4a", "flac", "aac", "opus", "webm"] {
+            assert!(is_allowed_audio_ext(ext), "expected '{ext}' to be allowed");
         }
     }
 
