@@ -13,7 +13,7 @@ export interface BusyHold {
 /**
  * Compose pipeline-busy with a hold: the proactive gap or do-not-disturb. The buffered-inbox
  * sources hold their items instead of skipping them, so a hold reads as busy and its end is the
- * busy→idle edge that flushes one catchup.
+ * busy→idle edge that lets a due catch-up or lull send fire.
  */
 export function composePacedPipelineBusy(deps: {
   pipelineBusy: PacedPipelineBusy;

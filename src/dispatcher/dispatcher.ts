@@ -63,11 +63,11 @@ import type { TurnGate } from "./core/turn-gate";
 import { createWaitingList, type WaitingEntry } from "./core/waiting-list";
 import {
   addressedIn,
-  catchupOf,
   groupsOf,
   groupsToPutBack,
   isReminderTurn,
   planRelease,
+  restoreEnvelope,
   urgentCatchupOf,
   withoutSaid,
   withoutSignals,
@@ -260,8 +260,6 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
   });
   const reminderRetry = createReminderRetry();
   const list = createWaitingList();
-  // Whether a lone signals.catchup could go out at the last release; groups alone leave only on its rising edge.
-  let catchupFree = false;
   const drops: DropRecord[] = [];
   /** The turn whose summary line has not been emitted yet. */
   let openTurn: {
@@ -362,7 +360,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
   });
 
   function restoreGroups(groups: SignalGroup[]): void {
-    if (groups.length > 0) deps.restoreSignals?.(catchupOf(groups, Date.now()));
+    if (groups.length > 0) deps.restoreSignals?.(restoreEnvelope(groups, Date.now()));
   }
 
   /** A candidate joins the waiting list; its own signal groups go back to their buffers. */
@@ -573,9 +571,9 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     deps.isDeferringProactive?.() !== true;
 
   /**
-   * Sends what may go out now as one turn (see planRelease). Groups alone leave only on the edge
-   * into a free slot: busy → idle, a DnD or gap hold ending, away → present. `replacing` is the
-   * finishing call's finally, whose slot the next call takes over.
+   * Sends what may go out now as one turn (see planRelease). `replacing` is the finishing call's
+   * finally, whose slot the next call takes over. Buffered batched groups ride the turn a waiting
+   * entry or Focus end starts; alone, the signals source sends them at a lull or the bound.
    */
   function release(replacing = false): boolean {
     const now = Date.now();
@@ -610,8 +608,6 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       }
     }
     const retryPending = focusQueue.isRetryPending();
-    const wasFree = catchupFree;
-    catchupFree = slotFree(replacing) && !retryPending && admission.admissible(catchupOf([], now));
     if (!slotFree(replacing, isClosingTurn(nextFocus))) return false;
     // What waits rides the retry, so nothing else goes out before it.
     if (retryPending && !nextFocus) return false;
@@ -623,10 +619,8 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       canAdmit: deps.addressedChain.canAdmit,
       exchangeMax: deps.addressedChain.max,
       groupsJoin: !dndOn,
-      catchupEdge: catchupFree && !wasFree,
       drain: () => deps.drainSignals?.() ?? [],
       drainUrgent: deps.drainUrgentSignals,
-      now,
     });
     for (const e of plan.overCap) {
       deps.candidates?.end(e.env, "dropped", "addressed_cap", e.id);
@@ -665,6 +659,10 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       // During degraded, drop non-user (not dnd_override) tier2 before gate —
       // keep passing user-initiated turns to delegate judgment to backend.
       if (state === "degraded" && env.dnd_override !== true) {
+        if (isSignalsEvent(env)) {
+          deps.restoreSignals?.(env);
+          return;
+        }
         deps.candidates?.end(env, "dropped", "degraded_drop");
         recordDrop(env, "degraded_drop");
         return;

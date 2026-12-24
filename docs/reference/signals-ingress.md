@@ -23,7 +23,7 @@ flowchart TD
   V -->|"urgent"| N{"User present and pipeline idle?"}
   N -->|"yes"| T
   N -->|"no"| U["Urgent buffer"]
-  V -->|"batched"| B["Batch buffer, five-minute interval"]
+  V -->|"batched"| B["Batch buffer; leaves at a lull or after 30 minutes"]
   U --> T
   B --> T
 ```
@@ -51,8 +51,8 @@ sequenceDiagram
     C->>B: Otherwise hold in the urgent buffer
     B->>K: One urgent catch-up turn on the present or idle edge
   else batched
-    C->>B: Hold in the batch buffer, five-minute interval
-    B->>K: One turn at the boundary, or on a drain at a free slot
+    C->>B: Hold in the batch buffer
+    B->>K: One turn at a lull or the 30-minute bound; else it rides the next turn
   end
   K-->>C: Reply
 ```
@@ -148,15 +148,27 @@ Urgent groups never share a catch-up turn with `batched` groups. The drains belo
 
 ### Batched
 
-A `batched` group always waits in the batch buffer, where the first group starts a five-minute delivery interval.
+A `batched` group always waits in the batch buffer. Groups that may leave go out alone at a lull, or 30 minutes after the first waiting group came, at the next moment a turn may start. They ride any turn that starts before that: a user message, a turn of her own, or a client-fired candidate that drains the buffer.
 
-At the interval boundary, all pending batched groups that may leave fire together when the user is present and the pipeline is idle.
+#### Lulls
 
-If those conditions are not met, the groups remain buffered without another timer, and leave on the next drain.
+A lull starts on one of three events:
 
-::: tip
-A batched group that misses its deadline starts no second timer. It leaves on the next drain of the batch buffer.
-:::
+- The user has been idle for 60 seconds while present.
+- The user comes back after at least 5 minutes away.
+- A Focus ends.
+
+A change of the frontmost window is not a lull. An idle stretch gives one lull: more idle ticks in the same stretch start none.
+
+At a lull, the deliverable groups fire together as one `signals.batch` turn when the user is present and no hold is on. The holds are a running turn, do-not-disturb, Step aside, the screen lock, and the proactive gap.
+
+A lull that comes while a hold is on sends at the end of that hold only if the user is still in that lull or the 30 minutes are over. If the user left the lull before the hold ended, the groups stay buffered.
+
+#### 30-minute bound
+
+With no lull, the groups go out 30 minutes after the first waiting group came, at the next moment a turn may start. A bound that passes during a hold waits for the hold's end. A bound send that starts no turn (the hourly cap, a backend in the degraded state) goes again a minute later.
+
+While the user is away or a hold is on, the groups wait. The end of either is followed by a lull or the bound.
 
 ### Requested reminders
 
@@ -200,21 +212,15 @@ A group that waits lives in memory only: quitting YUI loses it.
 
 The **Signals from other programs** switch gates the groups of the HTTP routes and of Thread updates. A group a plugin's server sent is ungated: it arrives, buffers and leaves the same way whether the switch is on or off.
 
-While signals are disabled, the client drops every gated group that arrives, and every gated group stays out of catch-ups, timer firings, drains and restored turns. The next OS idle tick removes the gated groups already buffered.
+While signals are disabled, the client drops every gated group that arrives, and every gated group stays out of catch-ups, lull and bound sends, drains and restored turns. The next OS idle tick removes the gated groups already buffered.
 
 A group a Thread reaction holds survives that removal, and leaves when its reaction fires or releases it while signals are enabled.
 
 ### Drains
 
-The batch buffer has no catch-up of its own: the dispatcher drains it, in arrival order. At every free slot (no call in flight, no speech owed, do-not-disturb, Step aside and the screen lock all off), the drained groups ride the turn that slot starts, beside the self-started lines that waited for it.
+The dispatcher drains the batch buffer in arrival order when a turn starts. At every free slot (no call in flight, no speech owed, do-not-disturb, Step aside and the screen lock all off), the drained groups ride the turn that slot starts, beside the self-started lines that waited for it.
 
-With no line waiting, they go out alone as one `signals.catchup` turn, with room under the hourly cap, and only on the edge into a free slot:
-
-- the pipeline goes from busy to idle
-- a do-not-disturb, Step aside, screen-lock or proactive-gap hold ends
-- the user returns to present
-
-Inside a free stretch, a batched group waits for a turn to ride or for its batch timer.
+With no line waiting, a free-slot edge sends nothing by itself. The signals source sends the groups alone as one `signals.batch` turn at a lull or the 30-minute bound, as [Batched](#batched) describes.
 
 A user message drains the buffer too, and the groups ride the user's turn, do-not-disturb, Step aside and the screen lock included. During a Focus, and while the turn that closes one [waits to be sent again](client-context.md#when-the-backend-is-unreachable), a user message leaves the buffer as it is.
 
@@ -222,17 +228,17 @@ Two client-fired candidates also drain the buffer when they arise: a `proactive.
 
 #### Held and gated groups
 
-An urgent catch-up, a timer firing and a drain carry only the groups that may leave: none that a Thread reaction holds, and no gated group while signals are disabled. Each removes only the groups it carried.
+A lull send, a bound send and a drain carry only the groups that may leave: none that a Thread reaction holds, and no gated group while signals are disabled. Each removes only the groups it carried.
 
-With the Thread reactions switch on, a Thread reaction holds every Thread turn group. The held groups stay out of every timer firing and drain.
+With the Thread reactions switch on, a Thread reaction holds every Thread turn group. The held groups stay out of every lull send, bound send and drain.
 
 When a reaction finishes, every held, buffered group leaves together as one `signals.batch` turn; a turn the bus refuses leaves them held for the next reaction.
 
-The five-group cap of the batch buffer can still push a held group out, and the switch going off releases every held group to normal delivery ([Threads](./threads.md#withdrawn-groups-and-reactions)).
+The five-group cap of the batch buffer can still push a held group out of the five groups with items, leaving it as an overflow title, and the switch going off releases every held group to normal delivery ([Threads](./threads.md#withdrawn-groups-and-reactions)).
 
 ### Groups that go back
 
-Groups go back to the front of their buffers, and the next edge or drain that serves the buffer delivers them, when:
+Groups go back to the front of their buffers, and the next lull, bound or drain that serves the buffer delivers them, when:
 
 - a candidate that carries groups has to wait
 - a `signals.*` turn cannot go out now
@@ -244,7 +250,9 @@ Groups go back to the front of their buffers, and the next edge or drain that se
 
 ### Buffer and rate limits
 
-Each buffer retains at most five groups and drops its oldest group on overflow.
+The batch buffer keeps five groups with items. A newer group pushes the oldest out of those five. The pushed group loses its items and keeps its source and label, or its event type when it has no label, as one overflow title.
+
+The overflow list keeps the 20 newest titles and counts the rest. It travels in the same turn as the groups with items. The urgent and requested reminder buffers each retain at most five groups and drop the oldest on overflow.
 
 Urgent turns are capped by their own hourly rate limit, `rate_limit.urgent_max` (default 120), and they do not count toward the tier-2 cap. A requested reminder counts toward neither.
 

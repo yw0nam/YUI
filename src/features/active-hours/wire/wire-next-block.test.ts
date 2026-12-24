@@ -164,13 +164,13 @@ function interrupt(w: Window, opts?: { aside: true; parks: "new" }): void {
 
 it.each<[string, BubbleDisplay, (w: Window) => void]>([
   ["was cut off", "recede", (w) => w.end(w.begin(), "interrupted")],
-  ["answers another event", "recede", (w) => w.end(w.begin("signals.catchup"))],
+  ["answers another event", "recede", (w) => w.end(w.begin("signals.batch"))],
   [
     "ends after her next line began",
     "recede",
     (w) => {
       const question = w.begin();
-      w.begin("signals.catchup");
+      w.begin("signals.batch");
       w.end(question);
     },
   ],

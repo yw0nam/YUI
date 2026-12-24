@@ -793,7 +793,7 @@ describe("speech action — the bubble holds while an action is shown", () => {
 describe("speech action — of one line, for a time", () => {
   const DWELL = 5000;
   const LINE = { turn_id: "t1", event_name: "focus.break_ended" };
-  const OTHER = { turn_id: "t2", event_name: "signals.catchup" };
+  const OTHER = { turn_id: "t2", event_name: "signals.batch" };
   const ASK = [{ label: "Another 25 min", onClick: () => {} }];
   const FIX = [{ label: "Fix it", onClick: () => {} }];
   let mount: HTMLElement;

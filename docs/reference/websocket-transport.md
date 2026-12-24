@@ -504,7 +504,7 @@ A [marked reminder](#reminders-the-user-asked-for) is not dropped.
 
 The WebSocket wire carries no `hold` frame and stays connected during holds. Internal backend scheduler jobs run the model call before outbound delivery, so local playback suppression does not prevent backend spend.
 
-Workflows that want zero-cost deferral before a model runs post to [`POST /signals`](signals-ingress.md), where held signals buffer and drain on clear or on a direct user turn.
+Workflows that want zero-cost deferral before a model runs post to [`POST /signals`](signals-ingress.md), where held signals buffer and leave at a lull, the 30-minute bound, or a direct user turn.
 
 ### `speech` (backend → client)
 

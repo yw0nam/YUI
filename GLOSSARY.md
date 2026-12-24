@@ -460,6 +460,10 @@ _Avoid_: client line, system line
 She stops her own speech at the end of the sentence playing to say an aside, then picks it up again. An Ask card that arrives while she speaks starts one.
 _Avoid_: pause, interruption
 
+**Lull**:
+A quiet moment when she may bring up news that can wait: the user has been idle for a minute while present, has just come back after at least five minutes without input, or a Focus has ended. A change of the front window is not one; the rules are in `docs/reference/signals-ingress.md`.
+_Avoid_: idle, break, batch interval
+
 **Signals**:
 A burst of events from an external producer POSTed to the `/signals` ingress, sent by a YUI-hosted MCP server, or derived from a Thread update, flushed as one turn.
 
