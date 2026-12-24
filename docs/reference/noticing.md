@@ -143,6 +143,7 @@ A waiting Thread with an unsent signal group is left out, since news timing tell
 ### Timing and holds
 
 - **Urgent** (`timing: "urgent"`): the `noticed_urgent` family. It is not paced by the proactive gap, is held by do-not-disturb and a Focus, waits for presence, and is dispatched directly like urgent signals rather than waiting in the list. It is dropped with a `reason_ended` line when it cannot start at once.
+- Only the user sets an urgent timing. An agent write keeps a row urgent only on the same id, with `applies`, `skips` and `readiness` unchanged, and does not switch it on.
 - **Now** (`timing: "now"`): pushed after the answer as `proactive.noticed`. The `noticed` family is paced, holds in do-not-disturb, and waits for presence.
 - **At a lull** (`timing: "break"`): held until a lull from the shared `lull` (60 seconds idle while present, a return after 5 minutes away, or a Focus end; an app change is not a lull). It is dropped after 30 minutes.
 - **Rest** (`rest_until`): a row with a `rest_until` after today is not asked, and `reason_rested { reason }` is logged once a local day. A `rest_until` of today or earlier is dropped when the list is read.

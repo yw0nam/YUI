@@ -57,7 +57,7 @@ const TIMINGS: readonly SpeakingTiming[] = ["urgent", "now", "break"];
 const READINESSES: readonly SpeakingReadiness[] = ["low", "normal", "high"];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const URGENT_REFUSAL =
-  'only the user can set timing "urgent"; keep urgent only on rows that were already urgent under the same id';
+  'only the user can set timing "urgent"; keeping a row urgent needs applies, skips and readiness unchanged, and enabled not turned on';
 
 function isValidDate(value: unknown): value is string {
   if (typeof value !== "string" || !DATE_RE.test(value)) return false;
@@ -187,12 +187,21 @@ export function createSpeakingReasonsSettings(opts?: {
   /** True for a valid agent list; false when malformed; a sentence when a row may not be urgent. */
   const checkReasons = (value: unknown): true | false | string => {
     if (!isValidSpeakingReasonList(value, localDate(now()))) return false;
-    const urgent = new Set(
-      live(core.current().entries)
-        .filter((r) => r.timing === "urgent")
-        .map((r) => r.id),
-    );
-    return value.some((r) => r.timing === "urgent" && !urgent.has(r.id)) ? URGENT_REFUSAL : true;
+    const existing = new Map(live(core.current().entries).map((row) => [row.id, row]));
+    for (const row of value) {
+      if (row.timing !== "urgent") continue;
+      const previous = existing.get(row.id);
+      if (
+        previous?.timing !== "urgent" ||
+        previous.applies !== row.applies ||
+        previous.skips !== row.skips ||
+        previous.readiness !== row.readiness ||
+        (!previous.enabled && row.enabled)
+      ) {
+        return URGENT_REFUSAL;
+      }
+    }
+    return true;
   };
 
   return {
