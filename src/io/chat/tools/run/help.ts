@@ -38,9 +38,15 @@ const YUI_HEAD = `declare const yui: {
   info: { read(): Promise<{ os: "macos" | "windows" | "other"; bodies: { id: string; label: string }[]; voices: { id: string; label: string }[]; monitors: { index: number; name?: string; width?: number; height?: number }[] }> };
 `;
 
+/** The whole yui_run call ends after this wait. */
+export const RUN_WAIT_MS = 121_000;
+
 const YUI_TAIL = `};
 /** An image a yui call made; it reaches the model only when the returned value holds it. */
 type ImageHandle = { image: number };
+/** Waits count: the whole call ends after ${RUN_WAIT_MS / 1000} s, and its logs and answers are then lost. */
+declare function setTimeout(fn: (...a: any[]) => void, ms?: number, ...a: unknown[]): number;
+declare function clearTimeout(id?: number): void;
 declare function help(topic?: \`plugin:\${string}\`): Promise<string>;
 declare const console: { log(...a: unknown[]): void };
 `;

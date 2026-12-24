@@ -18,7 +18,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 
 ## 3. Folder layout
 
-- Group files by feature, inside the layered `src/` (AGENTS.md § Engineering principles).
+- Group files by feature, inside the layered `src/` ([project-structure.md](project-structure.md#feature-slices)).
 - Inside a feature folder, use these files:
   - `<x>.ts`: the `create*` facade.
   - `<x>-view.tsx`: the view. Example: `src/features/threads/ui/window/threads-tab.ts` with `threads-tab-view.tsx`.

@@ -15,7 +15,7 @@ Embodied desktop-pet frontend (the body) for the selected backend agent (the bra
 ### Split of responsibility
 
 **Body**:
-YUI itself — VRM rendering, sensing, I/O surfaces, and the card it sends on the request transports. Holds no judgment.
+YUI itself — VRM rendering, sensing, I/O surfaces, and the card it sends on Chat Completions. Holds no judgment.
 _Avoid_: head, client-side brain, frontend agent
 
 **Brain**:
