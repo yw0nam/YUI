@@ -15,34 +15,48 @@
 
 import type { AnimationClip } from "three";
 
-/** Recenter a flat [x,y,z, ...] buffer: subtract mean X and mean Z, keep Y. */
-export function recenterRootTranslation(values: ArrayLike<number>): Float32Array {
+/** A hips point a clip's root is recentred onto, in the model's authored frame. */
+export interface RootPoint {
+  y: number;
+  z: number;
+}
+
+/** Recenter a flat [x,y,z, ...] buffer: X to zero, Z to zero (or `at.z`), and Y kept (or mean to `at.y`). */
+export function recenterRootTranslation(values: ArrayLike<number>, at?: RootPoint): Float32Array {
   const out = new Float32Array(values);
 
   const count = Math.floor(values.length / 3);
   if (count === 0 || values.length % 3 !== 0) return out;
 
   let sumX = 0;
+  let sumY = 0;
   let sumZ = 0;
   for (let i = 0; i < count; i++) {
     sumX += out[i * 3];
+    sumY += out[i * 3 + 1];
     sumZ += out[i * 3 + 2];
   }
   const meanX = sumX / count;
+  const meanY = sumY / count;
   const meanZ = sumZ / count;
 
   for (let i = 0; i < count; i++) {
     out[i * 3] -= meanX;
-    out[i * 3 + 2] -= meanZ;
+    if (at) {
+      out[i * 3 + 1] += at.y - meanY;
+      out[i * 3 + 2] += at.z - meanZ;
+    } else {
+      out[i * 3 + 2] -= meanZ;
+    }
   }
   return out;
 }
 
-/** Recenter every translation (`*.position`) track of a clip in place. */
-export function recenterClipRootMotion(clip: AnimationClip): void {
+/** Recenter every translation (`*.position`) track of a clip in place, onto `at` when given. */
+export function recenterClipRootMotion(clip: AnimationClip, at?: RootPoint): void {
   for (const track of clip.tracks) {
     if (track.name.endsWith(".position")) {
-      track.values = recenterRootTranslation(track.values);
+      track.values = recenterRootTranslation(track.values, at);
     }
   }
 }
