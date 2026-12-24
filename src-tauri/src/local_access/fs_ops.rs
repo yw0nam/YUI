@@ -3,10 +3,11 @@
 use super::path_guard::{display_path, map_io_error};
 use super::store::LocalAccessRequest;
 use base64::{engine::general_purpose::STANDARD as BASE64_STANDARD, Engine as _};
-use cap_fs_ext::{FollowSymlinks, OpenOptionsFollowExt};
+use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
 use cap_std::fs::{Dir, Metadata, OpenOptions, Permissions};
 use regex::Regex;
 use serde::Serialize;
+use std::collections::VecDeque;
 use std::ffi::OsStr;
 use std::io::{BufRead, BufReader, Cursor, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
@@ -23,6 +24,7 @@ const MAX_SEARCH_FILE_BYTES: u64 = 1024 * 1024;
 const MAX_SEARCH_HITS: usize = 100;
 const MAX_SEARCH_FILES: usize = 5_000;
 const MAX_LINE_PREVIEW_CHARS: usize = 200;
+const HIDDEN_LEFT_OUT: &str = " Hidden folders were left out; search one by giving it as path.";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
@@ -573,6 +575,27 @@ fn atomic_replace(
     temp.replace(leaf)
 }
 
+/// Whether the system hides this folder whatever its name: `~/Library` on macOS, `AppData` on Windows.
+fn is_flagged_hidden(dir: &Dir) -> bool {
+    let Ok(meta) = dir
+        .try_clone()
+        .and_then(|dir| dir.into_std_file().metadata())
+    else {
+        return false;
+    };
+    #[cfg(target_os = "macos")]
+    let hidden = std::os::macos::fs::MetadataExt::st_flags(&meta) & nix::libc::UF_HIDDEN != 0;
+    // FILE_ATTRIBUTE_HIDDEN
+    #[cfg(windows)]
+    let hidden = std::os::windows::fs::MetadataExt::file_attributes(&meta) & 0x2 != 0;
+    #[cfg(not(any(target_os = "macos", windows)))]
+    let hidden = {
+        let _ = meta;
+        false
+    };
+    hidden
+}
+
 pub fn search_files(
     root: &Dir,
     rel: &Path,
@@ -615,22 +638,30 @@ pub fn search_files(
         Err(e) => return map_io_error(display_root, e),
     };
 
-    let mut stack: Vec<(Dir, PathBuf, bool)> = vec![(start_dir, PathBuf::new(), true)];
+    // Paths, not open folders: an app started from Finder may hold 256 files open.
+    let mut queue = VecDeque::from([PathBuf::new()]);
+    let mut left_hidden_out = false;
     let mut out = String::new();
     let mut hits = 0usize;
     let mut scanned_files = 0usize;
     let mut truncated = false;
 
-    while let Some((dir, rel_dir, is_root)) = stack.pop() {
-        let entries = match dir.entries() {
-            Ok(rd) => rd,
-            Err(e) => {
-                if is_root {
-                    return map_io_error(display_root, e);
-                }
-                continue;
-            }
+    while let Some(rel_dir) = queue.pop_front() {
+        let is_root = rel_dir.as_os_str().is_empty();
+        let opened = if is_root {
+            start_dir.try_clone()
+        } else {
+            start_dir.open_dir_nofollow(&rel_dir)
         };
+        let (dir, entries) = match opened.and_then(|dir| dir.entries().map(|found| (dir, found))) {
+            Ok(opened) => opened,
+            Err(e) if is_root => return map_io_error(display_root, e),
+            Err(_) => continue,
+        };
+        if !is_root && is_flagged_hidden(&dir) {
+            left_hidden_out = true;
+            continue;
+        }
         let mut children: Vec<(std::ffi::OsString, String, bool)> = Vec::new();
         for entry_res in entries {
             let Ok(entry) = entry_res else { continue };
@@ -640,20 +671,21 @@ pub fn search_files(
             }
             let name_os = entry.file_name();
             let name_str = name_os.to_string_lossy().into_owned();
-            if ft.is_dir() && matches!(name_str.as_str(), ".git" | "node_modules" | "target") {
+            if ft.is_dir() && matches!(name_str.as_str(), "node_modules" | "target") {
+                continue;
+            }
+            if ft.is_dir() && name_str.starts_with('.') {
+                left_hidden_out = true;
                 continue;
             }
             children.push((name_os, name_str, ft.is_dir()));
         }
         children.sort_by(|a, b| a.1.cmp(&b.1));
 
-        // Push in reverse so pop() visits in sorted order.
-        for (name_os, name_str, is_dir) in children.into_iter().rev() {
+        for (name_os, name_str, is_dir) in children {
             let child_rel = rel_dir.join(&name_os);
             if is_dir {
-                if let Ok(sub) = dir.open_dir(&name_os) {
-                    stack.push((sub, child_rel, false));
-                }
+                queue.push_back(child_rel);
                 continue;
             }
 
@@ -716,11 +748,14 @@ pub fn search_files(
     }
 
     if hits == 0 {
-        let text = if truncated {
+        let mut text = if truncated {
             format!("No matches in first {MAX_SEARCH_FILES} scanned files (search truncated).")
         } else {
             "No matches.".into()
         };
+        if left_hidden_out {
+            text.push_str(HIDDEN_LEFT_OUT);
+        }
         return LocalOpResponse::Ok { text, images: None };
     }
 
