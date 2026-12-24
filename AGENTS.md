@@ -76,7 +76,7 @@ Read these when the trigger applies; they are not loaded by default.
 - **Writing or changing React code (components, hooks, a facade that renders React)** → `docs/agent-guide/react.md`
 - **Adding or changing a proactive trigger, an `<observation>` line, a Tier-1 reflex (`reacted:`), or a body/world state field** → `docs/agent-guide/observations.md`
 - **`generate_express` Express cue contract, or the `<observation>` (`client_context`) prompt-text format sent to the backend** → `docs/reference/client-context.md`
-- **Adding or changing a tool the client exposes to the backend, or checking what each chat transport carries** → `docs/reference/client-tools.md`, `docs/reference/websocket-transport.md`
+- **Adding or changing a tool the client exposes to the backend, or checking what each chat transport carries** → `docs/reference/client-tools.md`, `docs/reference/websocket-transport.md`; a changed name, description, argument or result is measured with `scripts/tool-eval/README.md`
 - **`POST /signals` envelope, buffering, and delivery rules, and the `/presets/<id>/` routes** → `docs/reference/signals-ingress.md`
 - **Threads: the `/threads` routes, the store rules, and storage** → `docs/reference/threads.md`
 - **WebSocket transport (`chat_api: "websocket"`) frames, reconnect, and limits** → `docs/reference/websocket-transport.md`
