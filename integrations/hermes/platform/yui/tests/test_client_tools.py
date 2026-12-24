@@ -215,6 +215,19 @@ async def test_a_stop_fails_a_call_still_waiting_on_the_chat_lock_and_it_never_s
     assert pending._calls.get(CHAT) is None
 
 
+async def test_a_reset_fails_every_pending_call_of_the_chat(monkeypatch):
+    made = made_adapter(monkeypatch, answers=False)
+    handler.set_sink(made)
+    state.open_turn(CHAT, "t1")
+    STUB_ENV["HERMES_SESSION_CHAT_ID"] = CHAT
+
+    task = asyncio.create_task(asyncio.to_thread(handler.handle("body_action"), {"action": "stand"}))
+    await asyncio.sleep(0.05)
+    await made._on_reset(CHAT)
+
+    assert await asyncio.wait_for(asyncio.shield(task), 2.0) == "error: turn stopped"
+
+
 async def test_a_close_fails_every_pending_call_of_the_chat(monkeypatch):
     made = made_adapter(monkeypatch, answers=False)
     handler.set_sink(made)
