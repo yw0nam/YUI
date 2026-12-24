@@ -1537,6 +1537,36 @@ mod tests {
     }
 
     #[test]
+    fn similar_skips_excluded_apps_and_todays_entries() {
+        let dir = scratch("similar_excluded");
+        let keys = Arc::new(MemoryKeys::default());
+        let day = at(2026, 12, 22, 10, 0);
+        let store = opened(&dir, keys.clone(), day);
+        store.configure(
+            Configure {
+                enabled: true,
+                paused: false,
+                excluded: vec!["mail".into()],
+            },
+            day + 50,
+        );
+        store.observe(sample("Mail", "Report"), day + 100);
+        let next = day + 86_400_000;
+        assert!(
+            store.similar("Report", next).is_empty(),
+            "excluded app is skipped"
+        );
+        store.observe(sample("C", "Report"), day + 200);
+        assert_eq!(titles(store.similar("Report", next)), vec!["Report"]);
+        store.observe(sample("C", "Report"), next + 10);
+        assert_eq!(
+            titles(store.similar("Report", next + 100)),
+            vec!["Report"],
+            "todays entry is skipped"
+        );
+    }
+
+    #[test]
     fn similar_puts_exact_matches_first_and_caps_at_five() {
         let dir = scratch("similar_limit");
         let keys = Arc::new(MemoryKeys::default());

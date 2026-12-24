@@ -716,3 +716,182 @@ describe("noticing source — excluded window and the due idle cue", () => {
     expect(failed.pushed).toEqual([]);
   });
 });
+
+describe("noticing source — missing behaviour pins", () => {
+  it("picks the highest probability over each row's own bar, not the largest margin", async () => {
+    const low = row("low", { readiness: "low" });
+    const high = row("high", { readiness: "high" });
+    const h = make({
+      reasons: () => ({ entries: [low, high] }),
+      decide: vi.fn(async (input: DecisionDecideInput) =>
+        answerFor(input, [
+          { row: low, applies: 0.91 },
+          { row: high, applies: 0.8 },
+        ]),
+      ),
+    });
+    await settle(h);
+    expect(h.pushed.map((e) => e.payload?.reason)).toEqual(["low"]);
+  });
+
+  it("does not report coming back before five minutes away", async () => {
+    const h = make();
+    await h.source.start();
+    h.emit("A", "Doc");
+    h.now = T0 + 1_000;
+    h.emit("A", "Doc", 200_000);
+    h.now = T0 + 300_000;
+    h.emit("A", "Doc", 500);
+    await flush();
+    expect(h.decide).not.toHaveBeenCalled();
+  });
+
+  it("repeats a pair after the local day changes", async () => {
+    const h = make();
+    await settle(h);
+    h.source.onTurnSpoken(h.pushed[0]!, true);
+    h.now = T0 + 24 * 60 * 60_000;
+    poke(h);
+    await flush();
+    expect(h.decide).toHaveBeenCalledTimes(2);
+  });
+
+  it("compares titles under the record's normaliser", async () => {
+    const h = make();
+    await h.source.start();
+    h.emit("A", " (2) Error ");
+    h.now = T0 + 20_000;
+    h.emit("A", " (2) Error ");
+    await flush();
+    expect(h.decide).toHaveBeenCalledOnce();
+    h.source.onTurnSpoken(h.pushed[0]!, true);
+    h.now = T0 + 40_000;
+    h.emit("A", "Error");
+    h.now = T0 + 60_000;
+    h.emit("A", "Error");
+    await flush();
+    expect(h.decide).toHaveBeenCalledOnce();
+  });
+
+  it("keys a break row by itself across windows", async () => {
+    const late = row("late", { timing: "break" });
+    const h = make({
+      reasons: () => ({ entries: [late] }),
+      decide: vi.fn(async (input: DecisionDecideInput) =>
+        answerFor(input, [{ row: late, applies: 0.9 }]),
+      ),
+    });
+    await settle(h);
+    h.lull.enter();
+    await flush();
+    expect(h.pushed).toHaveLength(1);
+    h.source.onTurnSpoken(h.pushed[0]!, true);
+    h.lull.leave();
+    h.now += 30_000;
+    h.emit("B", "Mail");
+    h.now += 20_000;
+    h.emit("B", "Mail");
+    await flush();
+    h.lull.enter();
+    await flush();
+    expect(h.decide).toHaveBeenCalledOnce();
+    expect(h.pushed).toHaveLength(1);
+  });
+
+  it("clears the no-repeat pairs on a record delete", async () => {
+    const h = make();
+    await settle(h);
+    h.source.onTurnSpoken(h.pushed[0]!, true);
+    h.now += 5_000;
+    h.source.activityDeleted();
+    h.now += 5_000;
+    poke(h);
+    await flush();
+    expect(h.decide).toHaveBeenCalledTimes(2);
+  });
+
+  it("logs reason_rested once for each local day", async () => {
+    const rested = row("rested", { rest_until: "2099-12-31" });
+    const h = make({ reasons: () => ({ entries: [row("stuck"), rested] }) });
+    await settle(h);
+    const count = () => h.log.warn.mock.calls.filter(([event]) => event === "reason_rested").length;
+    expect(count()).toBe(1);
+    h.now += 24 * 60 * 60_000;
+    poke(h);
+    await flush();
+    expect(count()).toBe(2);
+  });
+
+  it("drops a held reason when remembering pauses", async () => {
+    const late = row("late", { timing: "break" });
+    const h = make({
+      reasons: () => ({ entries: [late] }),
+      decide: vi.fn(async (input: DecisionDecideInput) =>
+        answerFor(input, [{ row: late, applies: 0.9 }]),
+      ),
+    });
+    await settle(h);
+    h.settings.paused = true;
+    h.source.settingsChanged();
+    h.settings.paused = false;
+    h.lull.enter();
+    await flush();
+    expect(h.pushed).toEqual([]);
+  });
+
+  it("notes and spends every waited reason in a finished trigger", () => {
+    const once1 = row("once1", { once: true });
+    const once2 = row("once2", { once: true });
+    const spend = vi.fn();
+    const h = make({
+      reasons: () => ({ entries: [once1, once2] }),
+      spendReason: spend,
+    });
+    const noticed = (reason: string) => ({
+      source: "noticing",
+      event_name: "proactive.noticed",
+      ts: T0,
+      payload: { reason, window: { app: "A", title: "Doc" } },
+    });
+    h.source.onTurnSpoken(
+      {
+        source: "user_input_source",
+        event_name: "user.text_submitted",
+        ts: T0,
+        payload: { waited: [noticed("once1"), noticed("once2")] },
+      },
+      true,
+    );
+    expect(spend.mock.calls.map(([id]) => id)).toEqual(["once1", "once2"]);
+    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
+      reason: "once1",
+      outcome: "spoken",
+    });
+    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
+      reason: "once2",
+      outcome: "spoken",
+    });
+  });
+
+  it("reads the record with the 30-minute window", async () => {
+    const h = make();
+    await settle(h);
+    expect(h.recent).toHaveBeenCalledWith(30);
+  });
+
+  it("settles only while the user is present", async () => {
+    const h = make();
+    await h.source.start();
+    h.emit("A", "Doc");
+    h.now = T0 + 20_000;
+    h.emit("A", "Doc", 200_000);
+    await flush();
+    expect(h.decide).not.toHaveBeenCalled();
+    h.now = T0 + 40_000;
+    h.emit("A", "Doc");
+    h.now = T0 + 60_000;
+    h.emit("A", "Doc");
+    await flush();
+    expect(h.decide).toHaveBeenCalledOnce();
+  });
+});

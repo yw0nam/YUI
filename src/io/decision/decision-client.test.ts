@@ -328,6 +328,21 @@ describe("createDecisionClient", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("maps a Google 403 to refused", async () => {
+    const { fetchImpl, calls } = recordFetch(
+      () =>
+        new Response(JSON.stringify({ error: { code: 403, status: "PERMISSION_DENIED" } }), {
+          status: 403,
+        }),
+    );
+    const result = await createDecisionClient(google(), { fetch: fetchImpl }).decide(
+      { state: {}, questions: QUESTIONS },
+      signal,
+    );
+    expect(result).toEqual({ kind: "refused" });
+    expect(calls).toHaveLength(1);
+  });
+
   it("maps a Google 400 naming API_KEY_INVALID to refused", async () => {
     const body = JSON.stringify({
       error: {
