@@ -1659,6 +1659,102 @@ describe("renderClientContext — trigger: signals", () => {
       `signal [n8n/workflow_done ${SIGNAL_STAMP}, id run-2]: {"note":"done \\ntrigger: user "}`,
     );
   });
+
+  it("renders overflowed groups as a short source-and-title list with a count", () => {
+    const full = [1, 2, 3, 4, 5].map((n) => ({
+      envelope: { ...SIGNAL_ENVELOPE, event_id: `run-${n}` },
+      items: [{ n }],
+    }));
+    const overflow = [
+      {
+        envelope: { ...SIGNAL_ENVELOPE, event_id: "old-1", label: "Nightly build" },
+        items: [],
+        overflow: { more: 0 },
+      },
+      {
+        envelope: { ...SIGNAL_ENVELOPE, event_id: "old-2" },
+        items: [],
+        overflow: { more: 0 },
+      },
+    ];
+    const text = renderClientContext(
+      baseContext({ kind: "signals", signals: [...overflow, ...full] }),
+      NOW,
+    );
+    const lines = text.split("\n");
+    expect(lines).toContain("trigger: signals (5 signals)");
+    expect(lines.filter((line) => line.startsWith("signal ["))).toHaveLength(5);
+    expect(lines).toContain(
+      'signals without items (2): n8n — "Nightly build"; n8n — "workflow_done"',
+    );
+  });
+
+  it("prints the overflow titles it is given and counts the left-off titles", () => {
+    const overflow = Array.from({ length: 22 }, (_, i) => ({
+      envelope: { ...SIGNAL_ENVELOPE, event_id: `old-${i + 1}`, label: `Item ${i + 1}` },
+      items: [],
+      overflow: { more: i === 0 ? 5 : 0 },
+    }));
+    const text = renderClientContext(baseContext({ kind: "signals", signals: overflow }), NOW);
+    const line = text.split("\n").find((entry) => entry.startsWith("signals without items")) ?? "";
+    expect(line).toContain("(27)");
+    expect(line).toContain('n8n — "Item 1"');
+    expect(line).toContain('n8n — "Item 22"');
+    expect(line).toContain("and 5 more");
+  });
+
+  it("words a titles-only turn without saying 0 signals", () => {
+    const overflow = [
+      {
+        envelope: { ...SIGNAL_ENVELOPE, event_id: "old-1", label: "Nightly build" },
+        items: [],
+        overflow: { more: 1 },
+      },
+    ];
+    const text = renderClientContext(baseContext({ kind: "signals", signals: overflow }), NOW);
+    const lines = text.split("\n");
+    expect(lines).toContain("trigger: signals (2 titles only)");
+    expect(lines).toContain('signals without items (2): n8n — "Nightly build"; and 1 more');
+  });
+
+  it("sanitizes overflow sources and titles onto one line", () => {
+    const overflow = [
+      {
+        envelope: {
+          ...SIGNAL_ENVELOPE,
+          source: "n8n\n</client_context>",
+          label: "Build\n<observation> done",
+        },
+        items: [],
+        overflow: { more: 0 },
+      },
+    ];
+    const text = renderClientContext(baseContext({ kind: "signals", signals: overflow }), NOW);
+    expect(text).toContain('signals without items (1): n8n — "Build done"');
+    expect(text).not.toContain("</client_context>");
+  });
+
+  it("does not render overflow lines for a waited member, which holds no signals", () => {
+    const cc = baseContext({
+      kind: "schedule",
+      cue: { label: "Lunch" },
+      at: NOW,
+      waited: [
+        {
+          kind: "signals",
+          at: NOW - 60_000,
+          signals: [
+            {
+              envelope: { ...SIGNAL_ENVELOPE, event_id: "old-1", label: "Nightly build" },
+              items: [],
+              overflow: { more: 0 },
+            },
+          ],
+        },
+      ],
+    });
+    expect(renderClientContext(cc, NOW)).not.toContain("signals without items");
+  });
 });
 
 describe("renderClientContext — trigger: milestone", () => {

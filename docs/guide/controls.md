@@ -24,7 +24,7 @@ Every key, click, and menu that moves her.
 | Wheel | Zooms in and out, except while she is on the settings stage |
 | `Ctrl` + wheel | Resizes her, feet in place, except while she is on the settings stage |
 | `Shift` + drag | Orbits the camera, except while she is on the settings stage |
-| Right-click | Opens the Character menu around her: Talk, Rest (Do not disturb), Step aside, Click-through, Listen, Settings, Body, Voice, Pace, and More (Threads, Unified chat, Terminal, Reset chat, then Quit on the main character or Turn off on another character) |
+| Right-click | Opens the Character menu around her: Talk, Things to do, Listen, Rest (Do not disturb), Step aside, and **More** (Body, Voice, Pace, Click-through, Settings, Threads, Unified chat, Terminal, Reset chat, then Quit on the main character or Turn off on another character) |
 
 ## Text input
 
@@ -32,7 +32,7 @@ Every key, click, and menu that moves her.
 
 | Action | What happens |
 | --- | --- |
-| The bubble | A dialogue box with a name plate; **Bubble** on **Movement** picks Recede, Keep until dismissed, or Voice only, and × closes it for that reply |
+| The bubble | A dialogue box, with her name on its edge while another character is open; **Bubble** on **Movement** picks Recede, Keep until dismissed, or Voice only, and × closes it for that reply |
 | Type | Sends a message; the send button turns into stop while she replies |
 | Attach | Images by the clip button, paste, or drag-and-drop, up to 6 |
 | **Backlog** | Opens the current session's earlier lines |
@@ -89,7 +89,7 @@ When the screen locks she stops moving and talking until it unlocks, and her win
 
 | Action | What happens |
 | --- | --- |
-| Click-through | The Character menu's **Click-through**: her window ignores the mouse, so clicks reach the app behind her. It is kept across restarts |
+| Click-through | **Click-through** under the Character menu's **More**: her window ignores the mouse, so clicks reach the app behind her. It is kept across restarts |
 | Tray check | **Click-through** in the tray turns it on or off for every character window at once |
 
 While it is on, the status label reads "Click-through". The mouse cannot reach her, so type through the summon hotkey: `CmdOrCtrl+Shift+Y` by default ([change it](../reference/configuration.md)). It shows and focuses her window, then type. `/` works only while her window already has focus.

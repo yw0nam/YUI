@@ -3,6 +3,7 @@ import type { ScreenConfig } from "../../config/validators/screen";
 import type { SignalGroup } from "../../contract";
 import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recorder";
 import type { EventBus } from "../../dispatcher/core/event-bus";
+import type { Lull } from "../../dispatcher/core/lull";
 import {
   composePacedPipelineBusy,
   type PacedPipelineBusy,
@@ -29,6 +30,7 @@ import type { ProactiveSettings } from "../../settings/cues/proactive-settings";
 import type { ScheduleSettings } from "../../settings/cues/schedule-settings";
 import type { ClampedIntSettingsStore } from "../../settings/persisted-store";
 import type { LastTogetherStore } from "../../settings/presence/last-together-settings";
+import { wireLull } from "./wire-lull";
 
 /**
  * Wires the tier-2 sources: proactiveSource (idle cues), scheduleSource (time-of-day cues),
@@ -48,7 +50,7 @@ export function wireDispatcherSources(deps: {
   screenSettings: { get(): { enabled: boolean } };
   getScreenConfig: () => ScreenConfig;
   pipelineBusy: PacedPipelineBusy;
-  /** This pet window's proactive gap — a hold reads as busy to the batched signals timer. */
+  /** This pet window's proactive gap — a hold reads as busy to the batched lull and bound sends. */
   pacer: Pick<ProactivePacer, "isHolding" | "subscribe">;
   /** The effective hold — reads as busy to the batched and urgent inboxes, and empties the gestures' drain; only its suspension reaches a requested reminder. */
   hold: Pick<EffectiveHold, "held" | "suspended" | "subscribe">;
@@ -66,14 +68,15 @@ export function wireDispatcherSources(deps: {
   lastTogetherSettings: Pick<LastTogetherStore, "get" | "record">;
   /** Called with each parsed signal group as it arrives. */
   onSignalArrival?: (group: SignalGroup) => void;
-  /** Noticing owns screen transitions, idle cues and Thread arrivals while it takes over. */
+  /** Noticing owns screen transitions and idle cues while it takes over. */
   noticing?: {
     takesOver(): boolean;
     quiet(): void;
-    news(): void;
   };
   /** Records a screen reaction the presence gate refused. */
   candidates: CandidateRecorder;
+  /** This window's Focus end; a Focus end is a lull. */
+  subscribeFocusEnded?: (cb: () => void) => () => void;
 }): {
   proactiveSource: ProactiveSource;
   scheduleSource: ScheduleSource;
@@ -84,6 +87,7 @@ export function wireDispatcherSources(deps: {
   routedUserSource: ReturnType<typeof createRoutedUserSource>;
   /** The gestures' drain: empty during do-not-disturb, so the held signals wait in their buffer. */
   drainSignals: () => SignalGroup[];
+  lull: Lull;
 } {
   const {
     bus,
@@ -138,20 +142,22 @@ export function wireDispatcherSources(deps: {
     isEnabled: () => scheduleSettings.get().enabled,
   });
   void scheduleSource.start();
+  const lull = wireLull({
+    presentMaxIdleMs: () => presenceSettings.get().value,
+    subscribeFocusEnded: deps.subscribeFocusEnded,
+  });
   const signalsSource = createSignalsSource({
     bus,
     present_max_idle_ms: presenceSettings.get().value,
     isEnabled: () => agentNotifySettings.get().enabled,
     isPipelineBusy: pacedPipelineBusy.isBusy,
+    subscribePipelineBusy: pacedPipelineBusy.subscribe,
     isUrgentPipelineBusy: urgentPipelineBusy.isBusy,
     subscribeUrgentPipelineBusy: urgentPipelineBusy.subscribe,
     isTimeSensitivePipelineBusy: timeSensitivePipelineBusy.isBusy,
     subscribeTimeSensitivePipelineBusy: timeSensitivePipelineBusy.subscribe,
     onArrival: deps.onSignalArrival,
-    takesOver: noticingTakesOver,
-    onNews: () => {
-      if (noticingTakesOver()) deps.noticing?.news();
-    },
+    lull,
   });
   void signalsSource.start();
   const milestoneSource = createMilestoneSource({
@@ -195,5 +201,6 @@ export function wireDispatcherSources(deps: {
     addressedSource,
     routedUserSource,
     drainSignals: () => (hold.held() ? [] : signalsSource.drain()),
+    lull,
   };
 }

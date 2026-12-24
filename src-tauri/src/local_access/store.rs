@@ -3,8 +3,8 @@
 use super::exec::ExecArgs;
 use super::fs_ops::{self, LocalOpResponse};
 use super::path_guard::{
-    display_path, folder_for_request, map_io_error, resolve_existing_parent,
-    resolve_parent_and_name,
+    display_path, folder_for_request, map_io_error, open_or_create_folder, resolve_parent_and_name,
+    resolve_write_parent,
 };
 use crate::process::tree::Tree;
 use cap_std::fs::Dir;
@@ -705,7 +705,7 @@ impl LocalAccessStore {
         need: Need,
         must_exist: bool,
     ) -> Result<(Dir, PathBuf, PathBuf), Box<LocalOpResponse>> {
-        // A write resolves its existing parent and leaf; a read may target the folder itself.
+        // A write resolves its parent, which may not exist yet, and leaf; a read may target the folder itself.
         let (canonical_parent, name, display_target) = match need {
             Need::Read => {
                 let (parent, name) = resolve_parent_and_name(raw_path)?;
@@ -716,7 +716,7 @@ impl LocalAccessStore {
                 (parent, name, display)
             }
             Need::Write => {
-                let (parent, leaf) = resolve_existing_parent(raw_path)?;
+                let (parent, leaf) = resolve_write_parent(raw_path)?;
                 let display = parent.join(&leaf);
                 check_write_target(&parent, &leaf, &display, must_exist)?;
                 (parent, Some(leaf), display)
@@ -747,8 +747,12 @@ impl LocalAccessStore {
             };
         if let Some((folder_root, rel)) = matched {
             drop(state);
-            let dir = Dir::open_ambient_dir(&folder_root, cap_std::ambient_authority())
-                .map_err(|e| Box::new(map_io_error(&folder_root, e)))?;
+            let dir = if need == Need::Write && !must_exist {
+                open_or_create_folder(&folder_root)?
+            } else {
+                Dir::open_ambient_dir(&folder_root, cap_std::ambient_authority())
+                    .map_err(|e| Box::new(map_io_error(&folder_root, e)))?
+            };
             return Ok((dir, rel, display_target));
         }
         drop(state);
@@ -2812,15 +2816,107 @@ mod tests {
     }
 
     #[test]
-    fn a_write_with_a_missing_parent_is_refused_without_a_request() {
+    fn a_write_under_missing_folders_asks_for_its_own_folder_and_creates_it_after_allow() {
         let dir = tempdir().unwrap();
-        let target = dir.path().join("absent").join("file.txt");
+        let root = std::fs::canonicalize(dir.path()).unwrap();
+        let target = root.join("docs").join("notes").join("plan.md");
+        let store = store(Duration::from_secs(5));
+        let write =
+            |text: &str| store.write_file("p1", "main", &target.to_string_lossy(), text, None);
+
+        let denied = require_needs_access(write("x"));
+        assert_eq!(denied.folder_path, display_path(target.parent().unwrap()));
+        assert_eq!(denied.target_path, display_path(&target));
+        store.answer(&denied.id, "ask", Answer::Deny, None).unwrap();
+        assert!(!root.join("docs").exists());
+
+        allow_write(&store, "p1", &target);
+        assert!(!root.join("docs").exists());
+        assert_eq!(
+            write("hello"),
+            LocalOpResponse::Ok {
+                text: format!("wrote 5 bytes to {}", display_path(&target)),
+                images: None,
+            }
+        );
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "hello");
+        let rows = store.snapshot().folders;
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].display_path, display_path(target.parent().unwrap()));
+        // The access covers the new folder only, not the folder it was made in.
+        require_needs_access(store.write_file(
+            "p1",
+            "main",
+            &root.join("other.md").to_string_lossy(),
+            "x",
+            None,
+        ));
+    }
+
+    #[test]
+    fn a_path_under_the_home_folder_asks_with_its_full_path() {
+        let home = std::fs::canonicalize(std::env::home_dir().unwrap()).unwrap();
         let store = store(Duration::from_secs(5));
 
+        let list = require_needs_access(store.read_file("p1", "main", "~", None, None, None));
+        assert_eq!(list.folder_path, display_path(&home));
+        // The write names a folder that does not exist, so nothing in the home folder is touched.
+        let write = require_needs_access(store.write_file(
+            "p1",
+            "main",
+            "~/yui-test-absent/a.txt",
+            "x",
+            None,
+        ));
+        let folder = home.join("yui-test-absent");
+        assert_eq!(write.folder_path, display_path(&folder));
+        assert_eq!(write.target_path, display_path(&folder.join("a.txt")));
         assert_eq!(
-            store.write_file("p1", "main", &target.to_string_lossy(), "x", None),
+            store.read_file("p1", "main", "~root/a.txt", None, None, None),
             LocalOpResponse::Error {
-                message: "error: parent directory does not exist".into()
+                message: "error: path must be absolute".into()
+            }
+        );
+    }
+
+    #[test]
+    fn a_write_below_a_read_and_edit_folder_creates_missing_folders_without_asking() {
+        let dir = tempdir().unwrap();
+        let root = std::fs::canonicalize(dir.path()).unwrap();
+        let store = store(Duration::from_secs(5));
+        allow_write(&store, "p1", &root.join("top.txt"));
+
+        let target = root.join("a").join("b").join("c.txt");
+        assert_eq!(
+            store.write_file("p1", "main", &target.to_string_lossy(), "deep", None),
+            LocalOpResponse::Ok {
+                text: format!("wrote 4 bytes to {}", display_path(&target)),
+                images: None,
+            }
+        );
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "deep");
+    }
+
+    #[test]
+    fn a_write_through_a_file_or_an_edit_under_a_missing_folder_records_no_request() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("file.txt");
+        std::fs::write(&file, "x").unwrap();
+        let store = store(Duration::from_secs(5));
+
+        for under_file in [file.join("a.txt"), file.join("sub").join("a.txt")] {
+            assert_eq!(
+                store.write_file("p1", "main", &under_file.to_string_lossy(), "x", None),
+                LocalOpResponse::Error {
+                    message: "error: parent is not a directory".into()
+                }
+            );
+        }
+        let absent = dir.path().join("absent").join("a.txt");
+        assert_eq!(
+            store.edit_file("p1", "main", &absent.to_string_lossy(), "a", "b", None),
+            LocalOpResponse::Error {
+                message: "error: file does not exist".into()
             }
         );
         let req = require_needs_access(store.read_file(
@@ -2832,6 +2928,45 @@ mod tests {
             None,
         ));
         assert_eq!(req.id, "r1");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_write_never_creates_folders_through_a_symlink() {
+        let dir = tempdir().unwrap();
+        let outside = tempdir().unwrap();
+        let root = std::fs::canonicalize(dir.path()).unwrap();
+        let outside = std::fs::canonicalize(outside.path()).unwrap();
+        let store = store(Duration::from_secs(5));
+
+        // A link whose target is missing is refused before any request.
+        std::os::unix::fs::symlink(outside.join("gone"), root.join("link")).unwrap();
+        assert_eq!(
+            store.write_file(
+                "p1",
+                "main",
+                &root.join("link").join("a.txt").to_string_lossy(),
+                "x",
+                None,
+            ),
+            LocalOpResponse::Error {
+                message: "error: parent is not a directory".into()
+            }
+        );
+
+        // A link put in place of the folder after Allow does not carry the access outside.
+        let target = root.join("new").join("sub").join("a.txt");
+        allow_write(&store, "p1", &target);
+        std::os::unix::fs::symlink(&outside, root.join("new")).unwrap();
+        let req = require_needs_access(store.write_file(
+            "p1",
+            "main",
+            &target.to_string_lossy(),
+            "x",
+            None,
+        ));
+        assert_eq!(req.folder_path, display_path(&outside.join("sub")));
+        assert!(!outside.join("sub").exists());
     }
 
     #[test]

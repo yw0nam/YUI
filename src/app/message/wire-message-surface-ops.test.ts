@@ -116,7 +116,10 @@ function setup() {
     received.push(["focusWindow", ["message"]]);
   });
   const plate = { setWaiting: vi.fn(record("plate.setWaiting")) };
-  const things = { setAvailability: vi.fn(record("things.setAvailability")) };
+  const things = {
+    setAvailability: vi.fn(record("things.setAvailability")),
+    open: vi.fn(record("things.open")),
+  };
   wireMessageSurfaceOps({ bridge: messageBridge, surfaces: fake, plate, name, focus, things });
   sent.length = 0;
   return { sent, received, remote, petBridge, fake };
@@ -390,6 +393,9 @@ const ROWS: Record<keyof typeof surfaceOps, Row[]> = {
       received: [["setFilePills", [DROPPED]]],
     },
   ],
+  "open-things": [
+    { send: (r) => r.openThings(), wire: { op: "open-things" }, received: [["things.open", []]] },
+  ],
   "things-availability": [
     {
       send: (r) => r.setThingsAvailability("agent"),
@@ -411,6 +417,21 @@ it.each(
 
   expect(sent).toStrictEqual(row.reply ? [row.wire, row.reply] : [row.wire]);
   expect(received).toStrictEqual(row.received);
+});
+
+it("opens the list once the summoned input is open in the message window", async () => {
+  const { received, remote, fake } = setup();
+  vi.mocked(fake.isInputOpen).mockReturnValue(false);
+
+  remote.summonInput();
+  remote.openThings();
+  await vi.advanceTimersByTimeAsync(40);
+
+  expect(received).toEqual([
+    ["focusWindow", ["message"]],
+    ["summonInput", [undefined]],
+    ["things.open", []],
+  ]);
 });
 
 it.each([

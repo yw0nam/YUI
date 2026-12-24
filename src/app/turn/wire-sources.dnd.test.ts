@@ -325,6 +325,7 @@ function makeWindow(
     submitUser: vi.fn(),
     selfPresetId: mainWindow ? "natsume" : "bound_char",
     lastTogetherSettings: { get: () => ({ at: null }), record: () => {} },
+    subscribeFocusEnded: activeHours.subscribeFocusEnded,
   });
   signalsRef = sources.signalsSource as never;
   return {
@@ -390,8 +391,8 @@ it("a user turn in a Focus leaves the urgent and batched signals for one focus.e
     ),
   ).toEqual(["u1", "b2"]);
   expect(boundWin.calls.map((c) => c.trigger.event_name)).toEqual([
+    "signals.batch",
     "signals.urgent_catchup",
-    "signals.catchup",
   ]);
 
   mainWin.stop();

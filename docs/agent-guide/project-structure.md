@@ -4,9 +4,9 @@
 
 | Layer | Technology | Version |
 |---|---|---|
-| Shell / OS | Tauri v2 (Rust) | tauri 2.11.x |
+| Shell / OS | Tauri v2 (Rust) | tauri 2.13.x |
 | Build / dev server | Vite | 8.x (dev port `YUI_DEV_PORT`, default **1420**; auto-port launchers pick a free port per worktree) |
-| Language | TypeScript | 6.x (bundler mode, `noEmit`) |
+| Language | TypeScript | 7.x runs `tsc` (bundler mode, `noEmit`); scripts import the 6.x compiler API through `@typescript/typescript6` |
 | Render | three.js | 0.180.x |
 | Window UI | React 19 with `@vitejs/plugin-react` (Fast Refresh); the settings, Threads, Developer Tools and Character menu windows, and the input box, its `/` and `@` lists, the Command reply and the speech bubble's shell, quote, reasoning and backlog in the pet, message and unified windows, the name plate in the message and unified windows, the unified chat window's cast chips, and the status label, signal chips, delegation chip, Ask chip, chip column's fold button, Threads chip and boot-failure card in the pet window; other surfaces are imperative DOM | 19.3.x |
 | VRM / motion | `@pixiv/three-vrm`, `@pixiv/three-vrm-animation` | 3.5.x |
@@ -46,7 +46,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       controls/                      # The pet window's status label, Threads chip, chip column, shortcuts, Character menu, help guide, the asks of its popped-out surfaces and of Developer Tools, and what main alone owns: the unified window, the tray and the presentation hold
       settings/                      # Selections and conversation state applied to the running app
       pet-windows/                   # Windows bound to one preset: the shared open list, their lifecycle, and the windows each one opens
-      message/                       # The message window's wiring, and the character's name both windows' plates and backlogs show
+      message/                       # The message window's wiring, the character's name both windows' plates and backlogs show, and when the pet window's plate shows
       settings-window/               # The settings window's wiring
     windows/                         # One HTML page and its entry file per window; Vite serves the folder as its root, so a page's URL is its bare name
     contract/                        # TS contract types — the wire schema source of truth
@@ -235,7 +235,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       character-menu/                # The pill menu a right-click on her opens, drawn in the Character menu window, and the pet side that opens it
         index.ts                     # The pet window's and app's entry: the right-click's wiring and the ports for its picks
         character-menu-window.ts     # The Character menu window's entry: its open sessions, theme and language
-        ui/                          # The pill menu's columns, the Rest list, Back, Reset chat and Turn off, a menu of rows another feature writes, its draw and React view, and how it closes
+        ui/                          # The pill menu's columns, More and the lists, Back, Reset chat and Turn off, a menu of rows another feature writes, its draw and React view, and how it closes
         wire/                        # The pet side: the right-click, its ports for the picks, the menu of rows it opens for another feature, the hold while it is open, and the window's sessions
       devtools/                      # Developer Tools window, one React root
         ui/                          # The window's tabs, wording overrides, and the motion preview that loads on first use
@@ -337,7 +337,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
             cue-list/                  # The cue lists and their source rows
           search/                      # Settings search over the mounted tab panels
           together/                    # The rows of every character
-            chain-cap/                 # The cap on characters addressing each other
             characters/                # One row per character
             group-chat/                # The Group chat row: Unified chat and one voice at a time
             mood-relations/            # The Mood and relations row: the two switches

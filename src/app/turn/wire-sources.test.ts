@@ -172,6 +172,7 @@ function wire(over: Partial<Parameters<typeof wireDispatcherSources>[0]> = {}) {
   const pushed: BusEnvelope[] = [];
   let onAddressed: ((event: CharacterAddressed) => void) | null = null;
   let onRouted: ((event: UserTurnRouted) => void) | null = null;
+  let onFocusEnded: (() => void) | null = null;
   const submitUser = vi.fn();
   const result = wireDispatcherSources({
     bus: {
@@ -206,6 +207,12 @@ function wire(over: Partial<Parameters<typeof wireDispatcherSources>[0]> = {}) {
     submitUser,
     selfPresetId: "natsume",
     lastTogetherSettings: { get: () => ({ at: null }), record: () => {} },
+    subscribeFocusEnded: (cb) => {
+      onFocusEnded = cb;
+      return () => {
+        onFocusEnded = null;
+      };
+    },
     ...over,
   });
   active.push(result);
@@ -215,12 +222,13 @@ function wire(over: Partial<Parameters<typeof wireDispatcherSources>[0]> = {}) {
     submitUser,
     triggerAddressed: (event: CharacterAddressed) => onAddressed?.(event),
     triggerRouted: (event: UserTurnRouted) => onRouted?.(event),
+    triggerFocusEnded: () => onFocusEnded?.(),
   };
 }
 
 /** Wait until every real source has subscribed to the fake Tauri channel. */
 async function ready(): Promise<void> {
-  await channel.waitFor("os_event", 6);
+  await channel.waitFor("os_event", 8);
   await channel.waitFor("signals-inbox", 1);
 }
 
@@ -247,6 +255,7 @@ describe("wireDispatcherSources", () => {
     expect(Object.keys(result).sort()).toEqual([
       "addressedSource",
       "drainSignals",
+      "lull",
       "milestoneSource",
       "proactiveSource",
       "routedUserSource",
@@ -408,9 +417,9 @@ describe("wireDispatcherSources", () => {
     expect(names()).toEqual(["proactive.screen_app_switched", "proactive.check_in"]);
   });
 
-  it("hands the screen transitions, due idle cues and Thread news to noticing while it takes over", async () => {
-    const notice = { takingOver: true, quiet: vi.fn(), news: vi.fn() };
-    const { result, pushed } = wire({
+  it("hands the screen transitions and due idle cues to noticing while it takes over", async () => {
+    const notice = { takingOver: true, quiet: vi.fn() };
+    const { pushed } = wire({
       proactiveSettings: {
         get: () => ({ enabled: true, entries: [proactiveCue("check_in", 30)] }),
       },
@@ -419,7 +428,6 @@ describe("wireDispatcherSources", () => {
         active: () => notice.takingOver,
         takesOver: () => notice.takingOver,
         quiet: notice.quiet,
-        news: notice.news,
       } as never,
     });
     await ready();
@@ -437,32 +445,10 @@ describe("wireDispatcherSources", () => {
     channel.emit("os_event", idleTick(500, "B"));
     expect(notice.quiet).toHaveBeenCalledTimes(1);
     expect(pushed.some((e) => e.event_name === "proactive.check_in")).toBe(false);
-
-    // A newly deliverable Thread group is news from the inbox and from offer(), and not while not taking over.
-    const threadGroup = (id: string): SignalGroup => ({
-      envelope: {
-        source: "codex",
-        event_type: "thread.input_required",
-        delivery: "batched",
-        event_id: `thread:${id}`,
-        occurred_at: 1,
-      },
-      items: [{ thread_id: id }],
-    });
-    emitInbox(threadGroup("n1"));
-    expect(notice.news).toHaveBeenCalledTimes(1);
-    result.signalsSource.offer(threadGroup("n2"));
-    expect(notice.news).toHaveBeenCalledTimes(2);
-    const generic = signalGroup("n3", "batched");
-    emitInbox(generic);
-    expect(notice.news).toHaveBeenCalledTimes(2);
-    notice.takingOver = false;
-    result.signalsSource.offer(threadGroup("n4"));
-    expect(notice.news).toHaveBeenCalledTimes(2);
   });
 
   it("hands due idle cues to noticing while it takes over with check-ins switched off, and drops them once it does not", async () => {
-    const notice = { takingOver: true, quiet: vi.fn(), news: vi.fn() };
+    const notice = { takingOver: true, quiet: vi.fn() };
     const { pushed } = wire({
       proactiveSettings: {
         get: () => ({ enabled: false, entries: [proactiveCue("check_in", 30)] }),
@@ -483,7 +469,7 @@ describe("wireDispatcherSources", () => {
   });
 
   it("leaves the screen transitions, due idle cues and batched groups alone while noticing is active but does not take over", async () => {
-    const notice = { takingOver: false, quiet: vi.fn(), news: vi.fn() };
+    const notice = { takingOver: false, quiet: vi.fn() };
     const { pushed } = wire({
       proactiveSettings: {
         get: () => ({ enabled: true, entries: [proactiveCue("check_in", 30)] }),
@@ -493,7 +479,6 @@ describe("wireDispatcherSources", () => {
         active: () => true,
         takesOver: () => notice.takingOver,
         quiet: notice.quiet,
-        news: notice.news,
       } as never,
     });
     await ready();
@@ -550,26 +535,58 @@ describe("wireDispatcherSources", () => {
     knobs.dispose();
   });
 
-  // The batch timer holds its items instead of skipping them, so the pacer reaches it as busy.
+  // The paced predicate holds buffered batched groups across a lull until the pacer releases.
   it.each([
-    ["a free pacer lets the batch timer fire", false, true],
-    ["a holding pacer reads as busy to the batch timer", true, false],
-  ])("%s", async (_name, holding, fires) => {
-    const { result, pushed } = wire({ pacer: fakePacer(holding) });
+    ["a free pacer lets a focus lull send at once", false],
+    ["a holding pacer holds a focus lull until its end", true],
+  ])("%s", async (_name, holding) => {
+    const pacer = fakePacer(holding);
+    const { result, pushed, triggerFocusEnded } = wire({ pacer });
     await ready();
     channel.emit("os_event", idleTick(500));
     const group = signalGroup("b1", "batched", [{ id: 1 }]);
     result.signalsSource.offer(group);
 
-    await vi.advanceTimersByTimeAsync(5 * 60_000);
-
-    if (fires) {
-      expect(pushed.map((e) => e.event_name)).toEqual(["signals.batch"]);
-      expect(pushed[0]?.payload).toEqual({ signals: [group] });
-    } else {
+    triggerFocusEnded();
+    if (holding) {
       expect(pushed).toEqual([]);
-      expect(result.drainSignals()).toEqual([group]);
+      pacer.setHolding(false);
     }
+    expect(pushed.map((e) => [e.event_name, e.payload?.signals])).toEqual([
+      ["signals.batch", [group]],
+    ]);
+  });
+
+  it("OS idle ticks reach the lull and a waiting group goes out; a typing tick closes the lull before the source sees it", async () => {
+    const { result, pushed } = wire({
+      presenceSettings: { get: () => ({ value: 180_000 }) },
+    });
+    await ready();
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
+    channel.emit("os_event", idleTick(0));
+    const group = signalGroup("b1", "batched", [{ id: 1 }]);
+    result.signalsSource.offer(group);
+    await vi.advanceTimersByTimeAsync(30_000);
+    channel.emit("os_event", idleTick(30_000));
+    await vi.advanceTimersByTimeAsync(30_000);
+    channel.emit("os_event", idleTick(60_000));
+    expect(result.lull.isInLull()).toBe(true);
+    expect(pushed.map((e) => [e.event_name, e.payload?.signals])).toEqual([
+      ["signals.batch", [group]],
+    ]);
+
+    const givenBack = signalGroup("b2", "batched", [{ id: 2 }]);
+    result.signalsSource.restore({
+      source: "timer_scheduler",
+      event_name: "signals.batch",
+      ts: Date.now(),
+      payload: { signals: [givenBack] },
+    });
+    await vi.advanceTimersByTimeAsync(5_000);
+    channel.emit("os_event", idleTick(500));
+    expect(result.lull.isInLull()).toBe(false);
+    expect(pushed).toHaveLength(1);
   });
 
   // The paced predicate reads the pacer as busy; the raw one the urgent instance takes does not.

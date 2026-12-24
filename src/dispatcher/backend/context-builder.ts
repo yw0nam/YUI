@@ -347,7 +347,7 @@ function signalsUrgentOf(env: BusEnvelope, family: Tier2TriggerFamily): boolean 
 }
 
 function signalsHeldOf(env: BusEnvelope): boolean {
-  return env.event_name === "signals.catchup" || env.event_name === "signals.urgent_catchup";
+  return env.event_name === "signals.urgent_catchup";
 }
 
 function triggerKind(env: BusEnvelope): TriggerMeta["kind"] {

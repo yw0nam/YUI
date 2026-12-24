@@ -235,6 +235,11 @@ export const surfaceOps = {
     (p, s) => s.setThingsAvailability(p.value),
     { replay: true },
   ),
+  "open-things": entry(
+    "openThings",
+    () => ({}),
+    (_, s) => s.openThings(),
+  ),
 };
 
 type Table = typeof surfaceOps;

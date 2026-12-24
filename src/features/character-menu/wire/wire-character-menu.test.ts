@@ -34,6 +34,7 @@ afterEach(() => {
 });
 
 const STATE = {
+  things: "ready" as const,
   talk: false,
   rest: null,
   clickThrough: false,
@@ -94,6 +95,7 @@ function wired() {
   };
   const actions = {
     talk: vi.fn(),
+    things: vi.fn(),
     rest: vi.fn(),
     stepAside: vi.fn(),
     clickThrough: vi.fn(),
@@ -137,6 +139,7 @@ function wired() {
       subscribeRest: () => () => {},
       subscribeChoices: () => () => {},
       subscribeAttitude: () => () => {},
+      subscribeThings: () => () => {},
       isTauri: () => true,
     }).dispose,
   );

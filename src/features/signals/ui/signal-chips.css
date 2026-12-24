@@ -146,7 +146,6 @@
 }
 
 /* Folded (is-mini): every chip shrinks to its dot. */
-.yui-sigchips.is-mini .yui-floating-chip__label,
 .yui-sigchips.is-mini .yui-sigchip__x,
 .yui-sigchips.is-mini .yui-sigchip__more {
   display: none;
@@ -158,7 +157,6 @@
 
 /* In a chip column under 9rem (surfaces.css), pills show their dot, the grouped row its total, and Collapse a glyph. */
 @container (width < 9rem) {
-  .yui-sigchip .yui-floating-chip__label,
   .yui-sigchip__x,
   .yui-sigchip > .yui-sigchip__more {
     display: none;
@@ -170,15 +168,6 @@
 
   .yui-sigchip__open:has(.yui-floating-chip__count) {
     padding-right: 0.5rem;
-  }
-
-  .yui-sigchip .yui-floating-chip__count {
-    display: inline;
-    min-width: 0;
-    padding: 0;
-    background: none;
-    color: inherit;
-    font-size: inherit;
   }
 
   /* The word gives way to a minus; aria-label keeps the name. */

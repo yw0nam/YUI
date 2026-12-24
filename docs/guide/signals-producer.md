@@ -82,7 +82,7 @@ A `200` means the ingress accepted the wire shape and attempted to emit the batc
 |---|---|
 | The request body | 64 KiB; a larger body receives HTTP 400. |
 | One signal item | 16 KiB serialized; a larger item receives HTTP 400 and no item of that request is delivered. |
-| Each buffer (batched, urgent, requested reminders) | Five groups; the oldest drops on overflow. |
+| Buffers | Five groups. A batched overflow keeps source and title in a list of 20 titles with the rest counted; urgent and reminder drop the oldest. |
 | Connections | 64 open at once, with one request per connection. |
 | Connection timeouts | Headers within 5 seconds, body within 10. |
 

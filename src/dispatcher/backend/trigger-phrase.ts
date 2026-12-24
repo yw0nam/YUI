@@ -236,6 +236,11 @@ function signalsPhrase(item: TriggerItem, nowMs: number): string {
   const count = groups.reduce((total, group) => total + group.items.length, 0);
   const urgent = isUrgent(item) || groups.some((group) => group.envelope?.delivery === "urgent");
   const held = isHeld(item);
+  if (groups.length > 0 && groups.every((group) => group.overflow !== undefined)) {
+    const titles = groups.reduce((total, group) => total + 1 + (group.overflow?.more ?? 0), 0);
+    const noun = `${titles} title${titles === 1 ? "" : "s"} only`;
+    return `signals (${noun}${held ? ", held until now" : ""})${idleClause(item, nowMs)}`;
+  }
   const noun = `${count} ${urgent ? "urgent " : ""}signal${count === 1 ? "" : "s"}`;
   return `signals (${noun}${held ? ", held until now" : ""})${idleClause(item, nowMs)}`;
 }

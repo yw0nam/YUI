@@ -10,6 +10,7 @@ import type {
   ClientContext,
   Holding,
   Posture,
+  SignalGroup,
   StateBody,
   StateCore,
   TriggerMeta,
@@ -298,6 +299,21 @@ function introOf(count: number, wording: ContextWordingOverrides | undefined): s
     : renderWordingLine("waited_intro", { count: String(count) }, wording);
 }
 
+/** The short list of overflowed groups: source and title, and the left-off count it is given. */
+function overflowLine(groups: readonly SignalGroup[]): string | undefined {
+  const overflow = groups.filter((group) => group.overflow !== undefined);
+  if (overflow.length === 0) return undefined;
+  const more = overflow.reduce((total, group) => total + (group.overflow?.more ?? 0), 0);
+  const total = overflow.length + more;
+  const titles = overflow.map(({ envelope }) => {
+    const source = oneLine(envelope.source);
+    const title = oneLine(envelope.label ?? envelope.event_type);
+    return `${source} — "${title}"`;
+  });
+  const tail = more > 0 ? `; and ${more} more` : "";
+  return `signals without items (${total}): ${titles.join("; ")}${tail}`;
+}
+
 function waitedLines(
   item: NonNullable<TriggerMeta["waited"]>[number],
   nowMs: number,
@@ -337,6 +353,7 @@ function renderTrigger(
 
   if (trigger.signals) {
     for (const group of trigger.signals) {
+      if (group.overflow !== undefined) continue;
       const envelope = group.envelope;
       const prefix = `signal [${oneLine(envelope.source)}/${oneLine(envelope.event_type)} @${clockOf(envelope.occurred_at)} local, ${ageOf(envelope.occurred_at, nowMs)}${isRequestedReminder(group) ? ", requested reminder" : ""}, id ${oneLine(envelope.event_id)}]:`;
       if (group.items.length === 0) {
@@ -345,6 +362,8 @@ function renderTrigger(
         for (const item of group.items) lines.push(`${prefix} ${oneLine(JSON.stringify(item))}`);
       }
     }
+    const overflow = overflowLine(trigger.signals);
+    if (overflow) lines.push(overflow);
   }
 
   return lines;

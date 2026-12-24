@@ -118,6 +118,15 @@ describe("builtin-client-tools.json", () => {
     ]);
   });
 
+  // Hermes lists a deferred tool by its description's first sentence, cut at 80 characters.
+  it("opens every window tool's description with a sentence of at most 80 characters", () => {
+    const tooLong = windowTools()
+      .map((tool) => tool.definition.function)
+      .filter(({ description }) => (description.split(/(?<=[.!?])\s/)[0] ?? "").length > 80)
+      .map(({ name }) => name);
+    expect(tooLong).toEqual([]);
+  });
+
   it("names every client tool's panel", () => {
     const express = createGenerateExpressTool(() => ({
       emotionIds: [],

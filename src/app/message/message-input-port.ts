@@ -9,15 +9,25 @@ interface MessageInputPortOptions {
   focus(): Promise<void>;
   /** Answers a hand-over: its id and the draft, absent when the input held none. */
   emitDraft(id: number, draft: InputDraft | undefined): void;
+  /** Opens this window's Things to do list. */
+  openList(): void;
 }
 
-export function createMessageInputPort({ surfaces, focus, emitDraft }: MessageInputPortOptions) {
+export function createMessageInputPort({
+  surfaces,
+  focus,
+  emitDraft,
+  openList,
+}: MessageInputPortOptions) {
   // A summon waits for OS focus; a dismiss, hand-over or clear that arrives meanwhile cancels it.
   let summonToken = 0;
   let pendingSummon = false;
+  /** The list opens with the input the pending summon opens. */
+  let listAsked = false;
   const cancelSummon = (): void => {
     summonToken++;
     pendingSummon = false;
+    listAsked = false;
   };
   return {
     summonInput(draft?: InputDraft) {
@@ -27,7 +37,13 @@ export function createMessageInputPort({ surfaces, focus, emitDraft }: MessageIn
         if (token !== summonToken) return;
         pendingSummon = false;
         surfaces.summonInput(draft);
+        if (listAsked) openList();
+        listAsked = false;
       });
+    },
+    openThings() {
+      if (pendingSummon) listAsked = true;
+      else if (surfaces.isInputOpen()) openList();
     },
     dismissInput() {
       cancelSummon();

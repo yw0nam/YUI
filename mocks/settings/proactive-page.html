@@ -176,7 +176,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
 
   // ── Markup helpers, mirroring src/features/quick-controls/ui/markup.ts and switches/switch-rows.ts ──
   const head = (title, aside = "") => `<div class="yui-sec__head"><h2 class="yui-sec__title">${title}</h2>${aside}</div>`;
-  const hintDot = (text) => `<button type="button" class="yui-hint-dot" aria-label="${esc(text)}">?</button>`;
+  const hintDot = (text) => `<button type="button" aria-label="${esc(text)}">?</button>`;
   const sw = (label, on) => `<button class="yui-switch" type="button" role="switch" aria-checked="${on}" aria-label="${esc(label)}"></button>`;
   const switchRow = (label, sub, on, m = "switch row", icon = "", extraSub = "") =>
     `<div class="yui-row" data-m="${m}"><div class="yui-row__main"><span class="yui-row__label">${icon}${label}</span><span class="yui-row__sub">${sub}</span>${extraSub}</div>${sw(label, on)}</div>`;
@@ -208,7 +208,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
   // External signals is off by default, so Thread turns rests disabled with its reason.
   const turnsRow = () => segRow({ cls: "yui-threadturns-row", label: "Thread turns", sub: "Tell the main character about Thread updates. The character decides whether to speak.", cells: ["Off", "When it needs me", "Every message"], checked: "Off", reason: "Turn on External signals to use this.", disabled: true });
   const workflowsSec = () => `
-      <div class="yui-sec">${head("Workflows")}<p class="yui-sec__note">Fire a saved endpoint on demand; ▶ runs it, and the first run doubles as your connection test.</p>
+      <div>${head("Workflows")}<p class="yui-sec__note">Fire a saved endpoint on demand; ▶ runs it, and the first run doubles as your connection test.</p>
         <div class="yui-group yui-wf-list"><p class="yui-wf-empty">No workflows yet; add one below.</p></div>
         <div class="yui-group yui-wf-add">
           <div class="yui-row yui-input-row" data-m="text field row"><div class="yui-row__main"><label class="yui-input-row__label">Label</label></div><div class="yui-input-wrap"><input class="yui-ep-input" type="text" placeholder="e.g. Morning digest" /></div></div>
@@ -220,7 +220,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
   // ── Before: the react panel in template.ts order ──
   function beforePanel() {
     return `
-      <div class="yui-sec">${head(`Screen watch${hintDot("Notices when you move between apps or stay on one thing for a long stretch, and speaks up. Whether screen pixels are sent still follows the screenshot toggle on the Permissions page.")}`)}
+      <div>${head(`Screen watch${hintDot("Notices when you move between apps or stay on one thing for a long stretch, and speaks up. Whether screen pixels are sent still follows the screenshot toggle on the Permissions page.")}`)}
         <div class="yui-group">
           ${switchRow("React to screen changes", S.screenSub, true, "switch row", SCREEN_SVG)}
           <div class="yui-screen-knobs">
@@ -228,29 +228,29 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
             ${screenKnobs().join("")}
             ${numRow({ label: "Stay quiet after a turn for", sub: "So a cue never piles onto what was just said", value: 3, max: 120, suffix: "min" })}
             ${recentCap()}
-            <p class="yui-field-hint">${S.screenFoot}</p>
+            <p>${S.screenFoot}</p>
           </div>
         </div>
       </div>
-      <div class="yui-sec">${head(`${SPARKLE_SVG}Loop reaction`, sw("Loop reaction", true))}<p class="yui-sec__note">${S.loopSub}</p>
+      <div>${head(`${SPARKLE_SVG}Loop reaction`, sw("Loop reaction", true))}<p class="yui-sec__note">${S.loopSub}</p>
         <div class="yui-group">${cueRows(LOOP, "minutes")}${addRow("Add reaction")}</div>
       </div>
-      <div class="yui-sec">${head(`${CLOCK_SVG}Scheduled greeting`, sw("Scheduled greeting", true))}<p class="yui-sec__note">${S.schedSub}</p>
+      <div>${head(`${CLOCK_SVG}Scheduled greeting`, sw("Scheduled greeting", true))}<p class="yui-sec__note">${S.schedSub}</p>
         <div class="yui-group">${cueRows(SCHEDULE, "time")}${addRow("Add greeting")}</div>
       </div>
-      <div class="yui-sec">${head("Watchers")}
+      <div>${head("Watchers")}
         <div class="yui-group">
           ${switchRow("External signals", S.signalsSub, false)}${portRow()}${ingressRow()}
           ${switchRow("Thread reactions", S.threadsSub, true)}${waitingRow()}${longWaitRow()}${turnsRow()}
         </div>
       </div>${workflowsSec()}
-      <div class="yui-sec">${head("Shared")}
+      <div>${head("Shared")}
         <div class="yui-group">
           ${numRow({ label: "Present when idle for", sub: "Treat the session as present if the idle gap is below this", hints: [S.restart], value: 180, max: 3600, suffix: "s" })}
           ${numRow({ label: "Proactive gap", sub: "Minimum quiet gap after any turn before YUI speaks up on her own", hints: ["0 lets every source speak up without waiting.", "Each character's active hours scale this wait and the quiet-for-a-while reactions."], value: 10, max: 180, suffix: "min" })}
         </div>
       </div>
-      <div class="yui-sec">${head(`Limits${hintDot("Ceilings on how often YUI may speak up on her own. Turns you start are never counted.")}`)}<p class="yui-sec__note">Backstop on how often YUI speaks up on her own. Your own messages are never counted. Empty means the shipped default.</p>
+      <div>${head(`Limits${hintDot("Ceilings on how often YUI may speak up on her own. Turns you start are never counted.")}`)}<p class="yui-sec__note">Backstop on how often YUI speaks up on her own. Your own messages are never counted. Empty means the shipped default.</p>
         <div class="yui-group">
           ${numRow({ label: "Cues per hour", sub: "Proactive, schedule, agent, signal, milestone, and addressed turns together", value: 24, max: 999 })}
           ${numRow({ label: "Urgent signal turns per hour", sub: "Signals a producer marked urgent; the cooldown never holds them", value: 120, max: 999 })}
@@ -270,12 +270,12 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
   function afterPanel(open) {
     const q = open === "open";
     return `
-      <div class="yui-sec" data-speakup>${head("How often she speaks up")}
+      <div data-speakup>${head("How often she speaks up")}
         <div class="yui-group">${speakUpControl()}</div>
         <p class="yui-sec__foot">Changes the wait after a conversation and the quiet-for-a-while reactions. More: about twice as often when you're idle. Less: about a third as often.</p>
         <p class="yui-sec__foot">Per character and time of day: <button class="yui-btn yui-push-reason__link" data-variant="link" type="button">Persona › Active hours</button></p>
       </div>
-      <div class="yui-sec">${head("What she reacts to")}
+      <div>${head("What she reacts to")}
         <div class="yui-group">
           ${switchRow("Quiet for a while", S.loopSub, true, "source switch row")}
           ${fold("quiet", "Check-ins", "5 · 10 · 30 min", cueRows(LOOP, "minutes", true) + addRow("Add reaction"), q)}
@@ -286,7 +286,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
         </div>
         <div class="yui-group">
           ${switchRow("Screen changes", S.screenSub, true, "source switch row")}
-          ${fold("screen", "Timing", "4 settings", screenKnobs().join("") + recentCap() + `<p class="yui-field-hint">${S.screenFoot}</p>`, false)}
+          ${fold("screen", "Timing", "4 settings", screenKnobs().join("") + recentCap() + `<p>${S.screenFoot}</p>`, false)}
         </div>
         <div class="yui-group">
           ${switchRow("Thread reactions", S.threadsSub, true, "source switch row")}
@@ -297,7 +297,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
           ${fold("signals", "Port and address", "8770", portRow() + ingressRow(), false)}
         </div>
       </div>${workflowsSec()}
-      <div class="yui-sec">
+      <div>
         <details class="yui-more"${q ? " open" : ""}><summary data-m="advanced summary">${MORE_CHEV}Advanced</summary>
           <div class="yui-group">
             ${numRow({ label: "Wait after a conversation", sub: "How long she waits after any conversation before speaking up on her own. Normal uses this; Less and More scale it.", hints: ["0 lets every source speak up without waiting."], value: 10, max: 180, suffix: "min" })}

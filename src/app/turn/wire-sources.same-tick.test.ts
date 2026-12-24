@@ -236,7 +236,7 @@ it("a greeting due on the same tick as the idle check-in goes out with it as one
   );
   const { startOrder, drops, completeTurn, stop } = startPipeline();
   // Wait until every source has subscribed to the fake channel before emitting.
-  await channel.waitFor("os_event", 6);
+  await channel.waitFor("os_event", 8);
   await channel.waitFor("signals-inbox", 1);
   await vi.advanceTimersByTimeAsync(0);
 

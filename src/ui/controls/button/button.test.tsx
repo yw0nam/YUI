@@ -36,7 +36,8 @@ describe("Button", () => {
     expect(button.dataset.variant).toBe("danger");
     expect(button.dataset.size).toBe("sm");
     expect(button.getAttribute("type")).toBe("submit");
-    expect(button.className).toBe("yui-btn yui-cue__confirm");
+    expect(button.classList.contains("yui-btn")).toBe(true);
+    expect(button.classList.contains("yui-cue__confirm")).toBe(true);
   });
 
   it("names an icon-only button by its label, which the type requires", () => {

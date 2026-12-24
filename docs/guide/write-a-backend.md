@@ -110,7 +110,7 @@ A `tool_status` carries an optional `call_id`, unique within the turn, so an ove
 This test points one character at your backend. It needs your backend running with its WebSocket open.
 
 1. Start the backend. For a shipped integration, follow [the Hermes Agent README](https://github.com/yw0nam/YUI/blob/main/integrations/hermes/README.md) or [the OpenClaw README](https://github.com/yw0nam/YUI/blob/main/integrations/openclaw/README.md).
-2. In YUI, right-click the character, choose **Settings**, open **Connection**, then **Advanced**, and find **Set it by hand** ([Connect a backend](connect-a-backend.md#setup)).
+2. In YUI, right-click the character, choose **More**, then **Settings**, open **Connection**, then **Advanced**, and find **Set it by hand** ([Connect a backend](connect-a-backend.md#setup)).
 3. Set **Connection type** to WebSocket. OpenClaw and Hermes Agent fill it for you. In **Address**, enter the backend's base URL, for example `http://127.0.0.1:8646`. YUI derives the `ws://` or `wss://` address and the `/ws` path from it ([Connection](../reference/websocket-transport.md#connection), [Which protocol](connect-a-backend.md#which-protocol)).
 4. Enter the key your backend issues in **Key**. It travels in `hello` ([`hello`](../reference/websocket-transport.md#hello-client-%E2%86%92-backend)).
 5. Close the window and press `/`. Type one message and send it.

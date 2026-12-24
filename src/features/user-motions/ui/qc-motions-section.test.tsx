@@ -278,7 +278,6 @@ describe("createMotionsSection", () => {
     expect(alert).not.toBeNull();
     expect(alert?.textContent).toContain("broken.glb");
     expect(alert?.textContent).toContain("huge.vrma");
-    expect(alert?.querySelector('[data-icon="warn"]')?.getAttribute("width")).toBe("18");
 
     const dismiss = within(host).queryByRole("button", { name: "Dismiss error" });
     expect(dismiss).not.toBeNull();

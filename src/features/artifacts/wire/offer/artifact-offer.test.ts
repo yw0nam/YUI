@@ -344,7 +344,7 @@ it("a retry focus.ended turn replaces an offer whose buttons never showed", asyn
 it("rejects open false without a turn id, on another event, or with no break", () => {
   const s = setup();
   const noTurnId = s.offer.offer(INPUT, undefined);
-  s.setEvent("t2", "signals.catchup");
+  s.setEvent("t2", "signals.batch");
   const otherEvent = s.offer.offer(INPUT, "t2");
   s.setBreak(null);
   const noBreak = s.offer.offer(INPUT, "t1");

@@ -23,7 +23,7 @@ export type Fold = "none" | Side;
 
 /** The columns as measured in the DOM (px). */
 export interface MenuSizes {
-  /** The right column and its Rest list. */
+  /** The right column, at the top level and in More. */
   right: number;
   /** The left column and its lists. */
   left: number;

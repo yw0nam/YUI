@@ -1,6 +1,6 @@
 # Settings
 
-The settings window opens from **Settings…** in the tray menu or from **Settings** in her Character menu. It has six tabs beside her stage: **Talk first**, **Voice**, **Character**, **Movement**, **Connection** and **General**.
+The settings window opens from **Settings…** in the tray menu or from **More**, then **Settings**, in her Character menu. It has six tabs beside her stage: **Talk first**, **Voice**, **Character**, **Movement**, **Connection** and **General**.
 
 Each row shows its name and its value, and opens in place. Rare rows sit under **Advanced** at the end of a tab. The search box highlights the rows that match.
 

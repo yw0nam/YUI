@@ -451,7 +451,7 @@ The unified chat window's chip for one open preset in its cast row, the recipien
 _Avoid_: avatar pill, presence badge, recipient chip
 
 **Character menu**:
-The pill menu around her, opened by a right-click on her in the pet window and drawn in the Character menu window: two columns of pills beside her, where a Rest, Body, Voice, Pace or More pill replaces its column in place with its own list.
+The pill menu around her, opened by a right-click on her in the pet window and drawn in the Character menu window: two columns of pills beside her, six at the top level, where More replaces both columns with the rest of the pills, and a Rest, Body, Voice or Pace pill replaces the left column with its own list.
 _Avoid_: context menu, radial menu, pie menu, ring menu
 
 **Quit take**:
@@ -481,6 +481,10 @@ _Avoid_: client line, system line
 **Break-off**:
 She stops her own speech at the end of the sentence playing to say an aside, then picks it up again. An Ask card that arrives while she speaks starts one.
 _Avoid_: pause, interruption
+
+**Lull**:
+A quiet moment when she may bring up news that can wait: the user has been idle for a minute while present, has just come back after at least five minutes without input, or a Focus has ended. A change of the front window is not one; the rules are in `docs/reference/signals-ingress.md`.
+_Avoid_: idle, break, batch interval
 
 **Signals**:
 A burst of events from an external producer POSTed to the `/signals` ingress, sent by a YUI-hosted MCP server, or derived from a Thread update, flushed as one turn.

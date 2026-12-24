@@ -53,6 +53,7 @@ const none = { args: [], wire: undefined, delivered: [] };
 const THREAD = { id: "gmail:18c2", source: "gmail", title: "Quote reply" };
 const MENU_STATE = {
   talk: false,
+  things: "ready",
   rest: null,
   clickThrough: false,
   listen: false,
@@ -961,6 +962,8 @@ describe("Character menu channel", () => {
   it.each([
     MENU_OPEN,
     { type: "state", id: "main#1", state: MENU_STATE },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, things: "busy" } },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, things: null } },
     { type: "close", id: "main#1" },
     { type: "shown", id: "main#1" },
     {
@@ -983,6 +986,7 @@ describe("Character menu channel", () => {
     { type: "state", id: "main#1", state: { ...MENU_STATE, focusBreak: { endsAt: 300_000 } } },
     { type: "action", id: "main#1", action: "rest", value: "morning" },
     { type: "action", id: "main#1", action: "rest", value: "end" },
+    { type: "action", id: "main#1", action: "things" },
     { type: "action", id: "main#1", action: "stepAside" },
     { type: "action", id: "main#1", action: "clickThrough", value: true },
     { type: "action", id: "pet-mio#2", action: "body", value: "natsume" },
@@ -1190,6 +1194,7 @@ describe("Character menu channel", () => {
     { type: "state", id: "main#1", state: { ...MENU_STATE, rest: "yes" } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, rest: true } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, clickThrough: "yes" } },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, things: true } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, hold: null } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, hold: { phase: "carry" } } },
     {

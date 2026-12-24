@@ -4,14 +4,13 @@ import "./settings-request-card.css";
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { oneLine } from "../../../../io/chat/one-line";
-import {
-  NOTE_MAX,
-  type SettingsRequestDecision,
-  type SettingsRequestFrame,
+import type {
+  SettingsRequestDecision,
+  SettingsRequestFrame,
 } from "../../../../io/chat/tools/run/settings-request-frame";
 import { Button } from "../../../../ui/controls/button/button";
 import { t } from "../../../../ui/i18n";
-import { isImeComposing } from "../../../../ui/ime/is-ime-composing";
+import { NoteField, type NoteFieldHandle } from "../card/note-field";
 import { changeLine, whyLine } from "./change-lines";
 
 /** The request's title for the Ask window's head. */
@@ -27,7 +26,7 @@ export function SettingsRequestCard({ frame, onDecision }: SettingsRequestCardPr
   const hintId = useId();
   const [checks, setChecks] = useState(() => frame.changes.map(() => false));
   const [noteOpen, setNoteOpen] = useState(false);
-  const field = useRef<HTMLTextAreaElement>(null);
+  const noteField = useRef<NoteFieldHandle>(null);
   const several = frame.changes.length > 1;
   const name = oneLine(frame.name);
   const why = whyLine(frame.why);
@@ -43,19 +42,13 @@ export function SettingsRequestCard({ frame, onDecision }: SettingsRequestCardPr
     : t("settings_request.allow");
 
   function emit(allowed: string[]): void {
-    const note = field.current?.value.trim() ?? "";
+    const note = noteField.current?.text() ?? "";
     const decision = {
       type: "settings_request" as const,
       request_id: frame.request_id,
       allow: allowed,
     };
     onDecision(note ? { ...decision, note } : decision);
-  }
-
-  function grow(el: HTMLTextAreaElement): void {
-    el.style.height = "auto";
-    // An empty field keeps its one-line minimum; the stylesheet caps the height at four lines.
-    el.style.height = el.value ? `${el.scrollHeight + 2}px` : "";
   }
 
   return (
@@ -91,34 +84,14 @@ export function SettingsRequestCard({ frame, onDecision }: SettingsRequestCardPr
         {why && <p className="yui-settings-card__why">{why}</p>}
         <p className="yui-settings-card__shared">{t("settings_request.shared")}</p>
       </div>
-      <div className="yui-settings-card__note" hidden={!noteOpen}>
-        <textarea
-          ref={field}
-          className="yui-settings-card__field"
-          rows={1}
-          defaultValue=""
-          placeholder={t("settings_request.note_placeholder")}
-          aria-label={t("settings_request.note_aria", { name })}
-          aria-describedby={checked ? hintId : undefined}
-          onInput={(e) => {
-            const el = e.currentTarget;
-            const cut = [...el.value].slice(0, NOTE_MAX).join("");
-            if (cut !== el.value) el.value = cut;
-            grow(el);
-          }}
-          onKeyDown={(e) => {
-            const native = e.nativeEvent;
-            if (e.key !== "Enter" || e.shiftKey || isImeComposing(native)) return;
-            e.preventDefault();
-            emit(checked ? paths : []);
-          }}
-        />
-        {checked && (
-          <small id={hintId} className="yui-settings-card__hint">
-            {t("settings_request.enter_allows")}
-          </small>
-        )}
-      </div>
+      <NoteField
+        name={name}
+        open={noteOpen}
+        hintId={hintId}
+        hint={checked ? t("settings_request.enter_allows") : undefined}
+        onEnter={() => emit(checked ? paths : [])}
+        handle={noteField}
+      />
       <div className="yui-ask-card__actions">
         <Button onClick={() => emit([])}>{deny}</Button>
         <Button variant="outline" disabled={paths.length === 0} onClick={() => emit(paths)}>
@@ -129,7 +102,7 @@ export function SettingsRequestCard({ frame, onDecision }: SettingsRequestCardPr
           hidden={noteOpen}
           onClick={() => {
             flushSync(() => setNoteOpen(true));
-            field.current?.focus();
+            noteField.current?.focus();
           }}
         >
           {t("settings_request.add_note")}

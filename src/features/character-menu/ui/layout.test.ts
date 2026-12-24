@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { planMenu, planMenuWindow, planTop } from "./layout";
 
 const workArea = { x: 0, y: 25, width: 1440, height: 875 };
-// As measured: the right column with its Rest list, the left one with its lists, and the tallest one.
+// As measured: the right column at both levels, the left one with every list it opens, Rest's included, and the tallest one.
 const sizes = { right: 101, left: 171, height: 256 };
 
 it.each([

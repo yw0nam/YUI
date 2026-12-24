@@ -70,7 +70,6 @@ describe("wireDispatcher", () => {
           restoreSignals?: (env: BusEnvelope) => void;
           onTurnSpoken?: (env: BusEnvelope) => void;
           onTurnDropped?: (env: BusEnvelope, reason: string) => void;
-          batchAlone?: () => boolean;
         }
       | undefined;
     const previousTurn = { callFailed: vi.fn() };
@@ -242,7 +241,12 @@ describe("wireDispatcher", () => {
   });
 
   it("builds each turn's tools from generate_express and the avatar tools it was given", () => {
-    setup(createAvatarTools(() => null));
+    setup(
+      createAvatarTools(
+        () => null,
+        async () => [],
+      ),
+    );
 
     const { clientTools } = mocks.createBackendCaller.mock.calls.at(-1)![0];
     expect(
@@ -349,21 +353,16 @@ describe("wireDispatcher", () => {
     });
     const batched = group("e1");
     const urgent = group("e2");
-    let mayLeaveAlone = false;
     const signals = {
       drain: vi.fn(() => [batched]),
       drainUrgent: vi.fn(() => [urgent]),
       restore: vi.fn(() => order.push("restore")),
-      mayLeaveAlone: () => mayLeaveAlone,
     };
     const schedule = { markSpoken: vi.fn() };
     s.handle.setSources({ signals, schedule });
 
     expect(s.dispatcherDeps.drainSignals!()).toEqual([batched]);
     expect(s.dispatcherDeps.drainUrgentSignals!()).toEqual([urgent]);
-    expect(s.dispatcherDeps.batchAlone?.()).toBe(false);
-    mayLeaveAlone = true;
-    expect(s.dispatcherDeps.batchAlone?.()).toBe(true);
 
     const env: BusEnvelope = {
       seq_id: 1,

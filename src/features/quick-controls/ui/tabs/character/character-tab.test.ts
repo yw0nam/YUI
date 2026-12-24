@@ -23,6 +23,11 @@ import {
   pressSlider,
 } from "../../test-helpers";
 
+const { log } = vi.hoisted(() => ({
+  log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+}));
+vi.mock("../../../../../logger", () => ({ createLogger: () => log }));
+
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -60,6 +65,7 @@ describe("createQuickControls — the Character tab", () => {
         ],
       }),
     );
+    log.info.mockClear();
     setLocale("en");
     // The detached bubble's row renders only where a second window can exist.
     (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
@@ -257,6 +263,33 @@ describe("createQuickControls — the Character tab", () => {
     expect(dominantHandSettings.get().hand).toBe("right");
     fireEvent.click(within(row).getByRole("radio", { name: "Left" }));
     expect(dominantHandSettings.get().hand).toBe("left");
+  });
+
+  it.each([
+    ["Group chat", ".yui-unified-switch", "unifiedChatSwitch", "unified_chat_toggle"],
+    ["Mood and relations", ".yui-mood-switch", "moodSwitch", "mood_toggle"],
+    ["Mood and relations", ".yui-relations-switch", "relationsSwitch", "relations_toggle"],
+  ] as const)("clicking the %s row's switch flips its store and logs %s", (rowName, selector, storeKey, logKey) => {
+    const stores = build();
+    const store = stores[storeKey];
+    const before = store.get().enabled;
+    const sw = open(rowName).querySelector<HTMLButtonElement>(selector);
+    expect(sw).not.toBeNull();
+
+    act(() => sw!.click());
+
+    expect(store.get().enabled).toBe(!before);
+    expect(log.info).toHaveBeenCalledWith(logKey, { enabled: !before });
+  });
+
+  it("keeps the Unified chat row on the WebSocket API", () => {
+    const { endpointsSettings } = build();
+    act(() => endpointsSettings.set({ chat_api: "websocket" }));
+
+    const row = open("Group chat").querySelector(".yui-unified-switch");
+
+    expect(row).not.toBeNull();
+    expect(row?.closest("[hidden]")).toBeNull();
   });
 
   it("the closed rows follow what changes in them", () => {

@@ -325,7 +325,7 @@ it("retains a catch-up that evicts itself at capacity and flushes on the next ed
     catchup: {
       nothingLeaves: buf.nothingLeaves,
       removeCarried: buf.removeCarried,
-      build: () => ({ ...buf.buildCatchup(), event_name: "signals.catchup" }),
+      build: () => ({ ...buf.buildCatchup(), event_name: "signals.batch" }),
     },
   });
   await src.start();

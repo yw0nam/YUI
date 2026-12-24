@@ -793,7 +793,6 @@ const ko: Record<string, string> = {
   "svc.chat_preset_custom": "직접 입력",
   "svc.chat_context_window_label": "기억하는 길이",
   "svc.chat_context_window_unit": "토큰",
-  "svc.tts": "TTS",
   "svc.tts_type": "제공자",
   "svc.tts_preset_aria": "음성 서비스 선택",
   "svc.reset_chat": "연결 설정 되돌리기",

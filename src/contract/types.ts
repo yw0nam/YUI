@@ -453,7 +453,7 @@ export type SignalItem = Record<string, unknown>;
 export type SignalEnvelope = {
   source: string;
   event_type: string;
-  /** urgent: handle now, skips the proactive pacer; batched: wait for the interval. */
+  /** urgent: handle now, skips the proactive pacer; batched: wait for a lull or the bound. */
   delivery: "urgent" | "batched";
   /** A reminder the user asked for: it passes a Focus, a Rest and an off span, whatever its delivery. */
   interruption_level?: "time-sensitive";
@@ -468,6 +468,11 @@ export type SignalGroup = {
   items: SignalItem[];
   /** Id of the plugin whose MCP server sent the group; absent for HTTP and Thread groups. */
   plugin?: string;
+  /**
+   * Set when the batch buffer dropped this group's items at its five-group cap: the
+   * envelope keeps source and title, and `more` counts overflowed groups left off the list.
+   */
+  overflow?: { more: number };
 };
 
 // ── Asks (docs/reference/websocket-transport.md § Asks) ──
@@ -685,7 +690,7 @@ export interface TriggerMeta {
   held_until_now?: boolean;
   /** What the local Tier 1 reaction or the Quit take realized for the gesture. */
   reacted?: Reacted;
-  /** signals.batch / signals.catchup / signals.urgent / signals.urgent_catchup / signals.time_sensitive — grouped opaque items forwarded from the /signals ingress. */
+  /** signals.batch / signals.urgent / signals.urgent_catchup / signals.time_sensitive — grouped opaque items forwarded from the /signals ingress. */
   signals?: SignalGroup[];
   /** proactive.noticed — a decision model picked a speaking reason for a moment. */
   noticed?: {

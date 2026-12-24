@@ -5,11 +5,14 @@ import {
   type EndpointsConfig,
   isTimeSensitive,
   isWebSocketApi,
+  SIGNALS_TIME_SENSITIVE_EVENT_NAME,
+  type SignalGroup,
   type SkillCall,
   type Usage,
   type UtteranceIdentity,
 } from "../../contract";
 import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recorder";
+import { signalsOf } from "../../dispatcher/backend/context-builder";
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { Guardrails, GuardrailsConfig } from "../../dispatcher/core/guardrails";
 import type { ProactivePacer } from "../../dispatcher/core/proactive-pacer";
@@ -126,6 +129,8 @@ export interface TurnCore {
   turns: {
     identity(turnId: string): UtteranceIdentity;
     isUnsolicited(turnId: string): boolean;
+    /** The signal groups the current turn ran with, when `line` is its own line. */
+    signals(line: UtteranceIdentity): readonly SignalGroup[];
   };
   /** A user turn's submit that reads a Skill command's body first; the routed source submits through it too. */
   submitUser: SkillTurnSubmit;
@@ -391,6 +396,15 @@ export async function wireTurnCore(
       },
       isUnsolicited: (turnId) =>
         isWebSocketApi(getEndpoints().chat_api) && !webSocketTurns.isOpened(turnId),
+      signals: (line) => {
+        const current = turnLog.current();
+        if (current === null || line.turn_id !== String(current.id)) return [];
+        // A reminder's line carries the time-sensitive mark in place of its turn's event name.
+        const { event_name } = current.trigger;
+        const isOwn =
+          line.event_name === event_name || event_name === SIGNALS_TIME_SENSITIVE_EVENT_NAME;
+        return isOwn ? (signalsOf(current.trigger) ?? []) : [];
+      },
     },
     submitUser: skillTurns.submit,
     dispatcher,

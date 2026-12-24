@@ -793,7 +793,6 @@ const en: Record<string, string> = {
   "svc.chat_preset_custom": "Custom",
   "svc.chat_context_window_label": "Context length",
   "svc.chat_context_window_unit": "tokens",
-  "svc.tts": "TTS",
   "svc.tts_type": "Provider",
   "svc.tts_preset_aria": "Voice service option",
   "svc.reset_chat": "Reset the connection",

@@ -12,6 +12,7 @@ import type { PhotoCrop } from "../../../../settings/preset/photo-crop";
 import { DEFAULT_PRESET_ID } from "../../../../settings/preset/preset-keys";
 import { type PresetRegistry, RESERVED_NAMES } from "../../../../settings/preset/preset-registry";
 import { Button } from "../../../../ui/controls/button/button";
+import { ConfirmRow } from "../../../../ui/controls/confirm-row/confirm-row";
 import { t } from "../../../../ui/i18n";
 import { editablePresetName, presetDisplayName } from "../../../../ui/preset-display-name";
 import { COPY_GLYPH, PHOTO_GLYPH, PLUS_GLYPH, REMOVE_GLYPH, RENAME_GLYPH } from "../glyphs";
@@ -83,13 +84,11 @@ export function PresetManage(p: PresetManageProps) {
   const [urlText, setUrlText] = useState<Record<string, string>>({});
   // The control to focus after the next commit, so keyboard users stay where they acted.
   const focusSel = useRef<string | null>(null);
-  const confirmCancel = useRef<HTMLButtonElement>(null);
   const addBtn = useRef<HTMLButtonElement>(null);
 
   useLayoutEffect(() => {
     if (!focusSel.current) return;
-    if (focusSel.current === "confirm-cancel") confirmCancel.current?.focus();
-    else if (focusSel.current === "add") addBtn.current?.focus();
+    if (focusSel.current === "add") addBtn.current?.focus();
     else root.current?.querySelector<HTMLElement>(focusSel.current)?.focus();
     focusSel.current = null;
   });
@@ -195,7 +194,6 @@ export function PresetManage(p: PresetManageProps) {
               onClick={() => {
                 setConfirmId(entry.id);
                 setRenamingId(null);
-                focusSel.current = "confirm-cancel";
               }}
             >
               {REMOVE_GLYPH}
@@ -281,36 +279,25 @@ export function PresetManage(p: PresetManageProps) {
   function confirmRow(entry: PresetEntry) {
     const name = display(entry);
     return (
-      // biome-ignore lint/a11y/useSemanticElements: the confirm box the shared confirm CSS styles
-      <div
+      <ConfirmRow
         key={entry.id}
-        className="yui-confirm yui-preset-row__confirm"
-        role="group"
-        aria-label={t("preset.remove", { name })}
-      >
-        <span className="yui-confirm__q">{t("preset.confirm_q", { name })}</span>
-        <span className="yui-confirm__btns">
-          <Button ref={confirmCancel} size="sm" onClick={() => setConfirmId(null)}>
-            {t("preset.confirm_cancel")}
-          </Button>
-          <Button
-            variant="danger"
-            size="sm"
-            onClick={() => {
-              setConfirmId(null);
-              if (registry.remove(entry.id)) {
-                p.removeCardThumbnail?.(entry.id).catch((e) =>
-                  log.warn("thumbnail_remove_failed", { preset: entry.id, error: String(e) }),
-                );
-                log.info("preset_remove", { preset: entry.id });
-              }
-              focusSel.current = "add";
-            }}
-          >
-            {t("preset.confirm_go")}
-          </Button>
-        </span>
-      </div>
+        className="yui-preset-row__confirm"
+        label={t("preset.remove", { name })}
+        question={t("preset.confirm_q", { name })}
+        cancelLabel={t("preset.confirm_cancel")}
+        confirmLabel={t("preset.confirm_go")}
+        onCancel={() => setConfirmId(null)}
+        onConfirm={() => {
+          setConfirmId(null);
+          if (registry.remove(entry.id)) {
+            p.removeCardThumbnail?.(entry.id).catch((e) =>
+              log.warn("thumbnail_remove_failed", { preset: entry.id, error: String(e) }),
+            );
+            log.info("preset_remove", { preset: entry.id });
+          }
+          focusSel.current = "add";
+        }}
+      />
     );
   }
 

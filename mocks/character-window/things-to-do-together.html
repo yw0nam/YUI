@@ -1682,9 +1682,9 @@ function renderSettings(mode) {
 
   let notice = "";
   if (mode === "none") {
-    notice = `<div class="yui-sec"><div class="yui-group"><div class="m-notice-row"><span>${l.noConnState}</span><button type="button" class="yui-btn" data-variant="link" data-act="conn">${l.connectAgent}</button></div></div></div>`;
+    notice = `<div><div class="yui-group"><div class="m-notice-row"><span>${l.noConnState}</span><button type="button" class="yui-btn" data-variant="link" data-act="conn">${l.connectAgent}</button></div></div></div>`;
   } else if (mode === "plain") {
-    notice = `<div class="yui-sec"><div class="yui-group"><div class="m-notice-row"><span>${l.plainState}</span><button type="button" class="yui-btn" data-variant="link" data-act="conn">${l.connectAgent}</button></div></div></div>`;
+    notice = `<div><div class="yui-group"><div class="m-notice-row"><span>${l.plainState}</span><button type="button" class="yui-btn" data-variant="link" data-act="conn">${l.connectAgent}</button></div></div></div>`;
   }
 
   const rows = l.items.map((item) => {
@@ -1705,7 +1705,7 @@ function renderSettings(mode) {
     <p class="yui-tabpanel__scope">${l.scopeEvery}</p>
     <h1 class="yui-tabpanel__title">${name}</h1>
     ${notice}
-    <div class="yui-sec">
+    <div>
       <p class="yui-sec__note">${l.listNote}</p>
       <div class="yui-group">${rows}</div>
     </div>

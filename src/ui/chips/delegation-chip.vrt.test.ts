@@ -7,7 +7,7 @@ import { createDelegationChipSettings } from "../../settings/panels/delegation-c
 import { setLocale } from "../i18n";
 import { createDelegationChip } from "./delegation-chip";
 
-it("beside the plate a lost connection shows its dot alone, and the chip keeps the words as its name", () => {
+it("in the message window a lost connection shows its dot and its words beside the plate", () => {
   setLocale("en");
   document.body.innerHTML =
     '<div class="yui-ui yui-ui--message"><div class="yui-plate-row"></div></div>';
@@ -24,6 +24,6 @@ it("beside the plate a lost connection shows its dot alone, and the chip keeps t
     words: chip.el.querySelector(".yui-deleg__label")!.getClientRects().length,
     dot: chip.el.querySelector(".yui-deleg__dot")!.getClientRects().length,
     name: button.getAttribute("aria-label"),
-  }).toEqual({ words: 0, dot: 1, name: "Connecting…" });
+  }).toEqual({ words: 1, dot: 1, name: "Connecting…" });
   chip.dispose();
 });

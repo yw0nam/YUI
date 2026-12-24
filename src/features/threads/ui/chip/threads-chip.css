@@ -37,17 +37,13 @@
 }
 
 /* Folded with the other chips: the icon and the count. */
-.yui-threadchip.is-mini .yui-floating-chip__label {
-  display: none;
-}
-
 /* In a chip column under 9rem (surfaces.css), the chip shows its count alone; its label stays its name. */
 @container (width < 9rem) {
   .yui-threadchip {
     padding-left: 0.3125rem;
   }
 
-  .yui-threadchip :is(.yui-icon, .yui-floating-chip__label) {
+  .yui-threadchip .yui-icon {
     display: none;
   }
 }

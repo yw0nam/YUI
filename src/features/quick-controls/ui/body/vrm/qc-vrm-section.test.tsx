@@ -638,7 +638,6 @@ describe("createQuickControls — VRM section", () => {
     expect(err).not.toBeNull();
     expect(err.hidden).toBe(false);
     expect(err.textContent).toContain("불러올 수 없는 파일이에요");
-    expect(err.querySelector('[data-icon="warn"]')?.getAttribute("width")).toBe("18");
     // the transient loading row is gone once the import settles
     expect(qc.el.querySelector(".yui-vrm__loading")).toBeNull();
   });

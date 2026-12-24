@@ -8,11 +8,11 @@ export type ToolResult = { text: string; images: string[] };
 const DISCONNECTED = "error: client disconnected";
 const TURN_STOPPED = "error: turn stopped";
 
-// The client bounds its own run (15 s body_action, show_artifact and yui_look_screen, 2 s rate_relation, set_mood and address_character, 70 s yui_read_file, yui_search_files, yui_write_file and yui_edit_file, 130 s yui_exec, 121 s yui_run); the adapter waits past each.
+// The client bounds its own run (15 s body_action and show_artifact, 2 s rate_relation, set_mood and address_character, 75 s yui_look_screen, 70 s yui_read_file, yui_search_files, yui_write_file and yui_edit_file, 130 s yui_exec, 121 s yui_run); the adapter waits past each.
 const WAITS_MS: Record<string, number> = {
   body_action: 20_000,
   show_artifact: 20_000,
-  yui_look_screen: 20_000,
+  yui_look_screen: 80_000,
   rate_relation: 7_000,
   set_mood: 7_000,
   address_character: 7_000,

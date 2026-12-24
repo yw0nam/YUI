@@ -45,7 +45,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Content-Type: application/j
 
 Pick `delivery` by how soon the character should speak: `urgent` speaks now if the user is
 present and the character is idle, and otherwise waits for their return or the end of the
-current turn; `batched` waits for the next five-minute batch. The character decides what
+current turn; `batched` goes out at a lull, or within 30 minutes. The character decides what
 to say; the signal carries facts, not a script. The producer guide covers the delivery
 classes, the label, and the event id:
 https://github.com/yw0nam/YUI/blob/main/docs/guide/signals-producer.md

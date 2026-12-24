@@ -12,8 +12,9 @@ import { oneLine } from "../one-line";
 import { type ClientTool, TURN_STOPPED } from "./client-tools";
 
 const DESCRIPTION =
-  "Set the lasting Mood this character is in, with the reason, once per reply: it lasts from minutes to hours and " +
-  "fades by itself, and a new Mood replaces the old. Send emotion_id null, and nothing else, to clear it.";
+  "Set your lasting Mood when the talk leaves a feeling that outlasts this reply. " +
+  "Joy at good news, sadness at a loss, hurt at an insult. Once per reply, with intensity and reason. It lasts from minutes to hours and fades by itself, " +
+  "and a new Mood replaces the old. Send emotion_id null, and nothing else, to clear it.";
 
 /** The beat-only ids, which never become a lasting Mood. */
 const BEATS = ["surprised", "thinking", "curious"];
@@ -81,7 +82,11 @@ export function createSetMoodTool(deps: {
               description: "The lasting emotion, or null to clear the Mood.",
             },
             intensity: { type: "string", enum: [...MOOD_INTENSITIES] },
-            reason: { type: "string", maxLength: WHY_LENGTH },
+            reason: {
+              type: "string",
+              maxLength: WHY_LENGTH,
+              description: "what caused it, shown to the user in the settings",
+            },
           },
           additionalProperties: false as const,
           required: ["emotion_id"],

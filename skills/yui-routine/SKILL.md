@@ -182,7 +182,7 @@ group instead of adding one. `POST /signals` reaches the main window's character
 /presets/<id>/signals` reaches the pet window bound to that preset. `urgent` fires at once
 when the user is present and the character is idle; otherwise, or while a Rest, Focus, or
 Quiet hold is active, it waits in the buffer for the next present or idle edge after the
-hold clears. `batched` waits for the five-minute batch interval.
+hold clears. `batched` goes out at a lull, or within 30 minutes.
 
 For a reminder the user asked for at a set time, add `"interruption_level": "time-sensitive"`
 beside `delivery`. YUI then sends it at once, in a Rest, a Focus or Quiet too, whether or not

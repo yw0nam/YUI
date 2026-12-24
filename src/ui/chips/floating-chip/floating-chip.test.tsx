@@ -28,6 +28,7 @@ it("draws its icon, label and count in order, and leaves the count out of its na
   );
   const button = container.querySelector("button")!;
   expect([...button.children].map((part) => part.textContent)).toEqual(["*", "Waiting", "2"]);
-  expect(button.className).toBe("yui-floating-chip yui-threadchip");
+  expect(button.classList.contains("yui-floating-chip")).toBe(true);
+  expect(button.classList.contains("yui-threadchip")).toBe(true);
   expect(queryByRole("button", { name: /2/ })).toBe(null);
 });

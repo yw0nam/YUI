@@ -101,7 +101,7 @@ describe("wireSettingsWindow", () => {
     setLocale("ko");
     await settle();
 
-    expect(stage?.className).toBe("yui-settings-stage");
+    expect(stage?.classList.contains("yui-settings-stage")).toBe(true);
     expect([...app.children]).toEqual([stage, panelHost]);
     expect(createQuickControls.mock.calls.map(([deps]) => deps.mount)).toEqual([
       panelHost,

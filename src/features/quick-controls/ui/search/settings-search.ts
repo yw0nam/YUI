@@ -1,13 +1,15 @@
 /** Settings search over the mounted tab panels: matches show under their tab, non-matches hide, a fold with a match opens. */
 
 import { isSettingsTab, type SettingsTab } from "../../../../settings/panels/settings-tabs";
+import { SETTINGS_FOLD_ROW, SETTINGS_ROW } from "../settings-row";
+import { openClosedFolds } from "../tabs/open-and-focus";
 import "./settings-search.css";
 
-const ROWS = ".yui-row, .yui-stack, .yui-gain, .yui-tabgroup__head, summary";
-const ROW_ELEMENTS = ".yui-row, .yui-stack, .yui-gain";
-const GROUPS = ".yui-tabgroup, .yui-sec, .yui-group, .yui-disclosure-row, details";
+const ROWS = `${SETTINGS_ROW}, .yui-tabgroup__head, summary`;
+const ROW_ELEMENTS = SETTINGS_ROW;
+const GROUPS = ".yui-tabgroup, .yui-group, .yui-disclosure-row, details";
 /** Rows that open their fields in place: found by name, they stay closed and keep every field. */
-const FOLD_ROWS = ".yui-disclosure-row, .yui-caution-row";
+const FOLD_ROWS = SETTINGS_FOLD_ROW;
 const TEXTS =
   ".yui-row__label, .yui-input-row__label, .yui-gain__label, .yui-row__sub, .yui-gain__sub, .yui-tabgroup__title, .yui-viewpoint-reset";
 
@@ -104,17 +106,10 @@ export function applySettingsSearch(root: HTMLElement, query: string): Record<Se
     counts[tab] = matches.length;
     for (const row of matches) {
       setRowMatch(row, true);
-      for (
-        let fold = (row.matches("summary") ? row.closest(FOLD_ROWS)?.parentElement : row)?.closest(
-          "details",
-        );
-        fold;
-        fold = fold.parentElement?.closest("details") ?? null
-      ) {
-        if (fold.open) continue;
-        fold.open = true;
-        nextOpened.add(fold);
-      }
+      openClosedFolds(
+        row.matches("summary") ? row.closest(FOLD_ROWS)?.parentElement : row,
+        (fold) => nextOpened.add(fold),
+      );
     }
     // A row or a group found by its own name keeps everything it holds.
     const named = matches

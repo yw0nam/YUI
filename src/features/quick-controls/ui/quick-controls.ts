@@ -158,7 +158,7 @@ export interface QuickControlsOptions {
   proactiveSettings: ProactiveSettingsStore;
   /** Time-based schedule cue on/off + cue list store. */
   scheduleSettings: ScheduleSettingsStore;
-  /** Saved webhook workflows fired from the Reactions tab. */
+  /** Saved webhook workflows fired from the Talk tab. */
   workflowSettings: WorkflowSettingsStore;
   sourceProvider: ScreenSourceProvider;
   voiceStatus: VoiceInputStatus;
@@ -297,11 +297,11 @@ export interface QuickControlsOptions {
   bubbleDisplaySettings?: BubbleDisplaySettingsStore;
   /** Docked/popped message-window mode store. If absent, that toggle row won't render. */
   messageWindowSettings?: MessageWindowSettingsStore;
-  /** Away detection store. If absent, presence row in Reactions tab won't render. */
+  /** Away detection store. If absent, the presence row in the Talk tab won't render. */
   presenceSettings?: ClampedIntSettingsStore;
-  /** Global proactive gap store. If absent, that row in the Reactions tab won't render. */
+  /** Global proactive gap store. If absent, that row in the Talk tab won't render. */
   proactiveGapSettings?: ClampedIntSettingsStore;
-  /** Guardrail rate-limit overrides. If absent, the cap rows in Reactions tab won't render. */
+  /** Guardrail rate-limit overrides. If absent, the cap rows in the Talk tab won't render. */
   rateLimitSettings?: GuardrailsSettingsStore;
   /** Bundled config caps shown when a field carries no override (undefined if not loaded). */
   getRateLimitDefaults?: () => RateLimitDefaults | undefined;
@@ -332,11 +332,11 @@ export interface QuickControlsOptions {
   relationsStore?: RelationsStore;
   /** The Relations switch: the Relations section's toggle and the relation line's gate. */
   relationsSwitch: FlagSettingsStore;
-  /** The Mood switch: the Together-page row gating Mood across every character. */
+  /** The Mood switch: the Character tab's Mood and relations row gating Mood across every character. */
   moodSwitch?: FlagSettingsStore;
   /** The user row's attitude crossings, `{from, to}`, reach this preset's pet window. */
   onRelationPreview: (preview: RelationPreview) => void;
-  /** The Unified chat switch: a Together-page row; absent where the window cannot be opened. */
+  /** The Unified chat switch: the Character tab's Group chat row; absent where the window cannot be opened. */
   unifiedChatSwitch?: FlagSettingsStore;
   /** Whether the unified chat window shows; the message window row is locked off meanwhile. */
   unifiedShown?: UnifiedShown;

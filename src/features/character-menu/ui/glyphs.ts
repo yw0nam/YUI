@@ -22,6 +22,7 @@ export type MenuGlyph = { icon: IconName } | PlainGlyph;
 
 export const GLYPHS: Partial<Record<string, MenuGlyph>> = {
   talk: { icon: "talk" },
+  things: { icon: "together" },
   rest: { icon: "rest" },
   focus: { icon: "focus" },
   break: { icon: "break" },

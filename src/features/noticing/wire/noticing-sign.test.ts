@@ -80,7 +80,12 @@ function world(
     });
   };
   const sign = createNoticingSign({
-    settings: { noticingSettings, decisionHealthSettings, excludedAppsSettings, decisionKeySettings: keys },
+    settings: {
+      noticingSettings,
+      decisionHealthSettings,
+      excludedAppsSettings,
+      decisionKeySettings: keys,
+    },
     activity: {
       status: async () => ({
         on: opts.on ?? true,
@@ -95,7 +100,8 @@ function world(
     agentConnected: agent,
     getFetch: async () => fetchImpl,
     frontApp: () => front.app,
-    openSettings: (page, focus) => void did.push(focus ? `settings ${page} ${focus}` : `settings ${page}`),
+    openSettings: (page, focus) =>
+      void did.push(focus ? `settings ${page} ${focus}` : `settings ${page}`),
     openScreenSettings: () => void did.push("screen settings"),
     openUrl: async (url) => void did.push(url),
     register: (dispose) => void teardowns.push(dispose),

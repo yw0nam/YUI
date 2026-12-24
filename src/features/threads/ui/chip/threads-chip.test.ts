@@ -172,8 +172,8 @@ describe("slotRect", () => {
     expect(chip.slotRect()).toEqual(RECT);
     expect(seen).toEqual([{ hidden: false, measuring: true, mini: folded }]);
     expect(button.hidden).toBe(true);
-    expect(button.className).toBe(
-      folded ? "yui-floating-chip yui-threadchip is-mini" : "yui-floating-chip yui-threadchip",
-    );
+    expect(button.classList.contains("yui-floating-chip")).toBe(true);
+    expect(button.classList.contains("yui-threadchip")).toBe(true);
+    expect(button.classList.contains("is-mini")).toBe(folded);
   });
 });

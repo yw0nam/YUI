@@ -115,9 +115,6 @@ describe("createStartAtLoginRow", () => {
     expect(row.text()).toBe(
       "Start at loginYUI could not be added to the login items. Try the switch again.Open Login Items",
     );
-    expect(
-      row.container.querySelector('.yui-check__err [data-icon="warn"]')?.getAttribute("width"),
-    ).toBe("18");
     row.clickLink("Open Login Items");
     expect(row.openSettings).toHaveBeenCalledOnce();
 

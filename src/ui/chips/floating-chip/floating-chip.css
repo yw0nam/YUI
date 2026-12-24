@@ -114,3 +114,25 @@
   width: 0.625rem;
   height: 0.625rem;
 }
+
+/* Folded with the other chips (`is-mini` on the chip or its root): the pill keeps its icon or dot, not its label. */
+.is-mini .yui-floating-chip .yui-floating-chip__label,
+.yui-floating-chip.is-mini .yui-floating-chip__label {
+  display: none;
+}
+
+/* In a chip column under 9rem (surfaces.css), a pill gives up its label, and a signal or task pill shows a plain count. */
+@container (width < 9rem) {
+  .yui-chip-column .yui-floating-chip:not(.yui-chip-column__fold) .yui-floating-chip__label {
+    display: none;
+  }
+
+  .yui-chip-column :is(.yui-sigchip, .yui-deleg__chip) .yui-floating-chip__count {
+    display: inline;
+    min-width: 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+  }
+}

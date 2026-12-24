@@ -69,7 +69,6 @@ export type DispatcherSources = {
     drain: RequiredSources["drainSignals"];
     drainUrgent: RequiredSources["drainUrgentSignals"];
     restore: RequiredSources["restoreSignals"];
-    mayLeaveAlone?: () => boolean;
   };
   schedule: { markSpoken: RequiredSources["onTurnSpoken"] };
   noticing?: { onTurnSpoken(env: BusEnvelope, spokeText: boolean): void };
@@ -336,7 +335,6 @@ export function wireDispatcher(deps: {
     isPresent: presence.isPresent,
     drainSignals: () => sources?.signals.drain() ?? [],
     drainUrgentSignals: () => sources?.signals.drainUrgent() ?? [],
-    batchAlone: () => sources?.signals.mayLeaveAlone?.() ?? true,
     restoreSignals: (env) => sources?.signals.restore(env),
     onTurnSpoken: (env) => {
       sources?.schedule.markSpoken(env);

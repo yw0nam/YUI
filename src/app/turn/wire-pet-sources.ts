@@ -5,6 +5,7 @@ import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recor
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { ProactivePacer } from "../../dispatcher/core/proactive-pacer";
 import type { Dispatcher } from "../../dispatcher/dispatcher";
+import type { WindowActiveHours } from "../../features/active-hours";
 import { wireNoticing } from "../../features/noticing";
 import { wireSignalChips } from "../../features/signals";
 import type { EffectiveHold } from "../../features/step-aside";
@@ -53,12 +54,20 @@ export function wirePetSources(deps: {
   onUserTurnRouted: SettingsBridge["onUserTurnRouted"];
   core: Pick<
     TurnCore,
-    "submitUser" | "setSources" | "setProactiveSource" | "chatHistoryStore" | "getCardText"
+    | "submitUser"
+    | "setSources"
+    | "setProactiveSource"
+    | "voice"
+    | "turns"
+    | "chatHistoryStore"
+    | "getCardText"
   >;
   petTools: Pick<ReturnType<typeof createPetWindowTools>, "setWaiting">;
   stateReader: Pick<StateReaderWiring, "bindWaiting">;
   threads: Pick<ThreadsClient, "snapshot" | "subscribe" | "threads"> | null;
   candidates: CandidateRecorder;
+  /** This window's active hours: its Focus end is a lull. */
+  activeHours: Pick<WindowActiveHours, "subscribeFocusEnded">;
   register: (dispose: () => void) => void;
 }): Pick<
   ReturnType<typeof wireDispatcherSources>,
@@ -71,6 +80,8 @@ export function wirePetSources(deps: {
   const signalChips = wireSignalChips({
     mount: deps.mount,
     signalHistory: deps.signalHistory,
+    onLineBegin: (cb) =>
+      deps.core.voice.onUtteranceStart((line) => cb(deps.core.turns.signals(line))),
     register,
   });
   const { source: noticingSource } = wireNoticing({
@@ -100,6 +111,7 @@ export function wirePetSources(deps: {
     addressedSource,
     routedUserSource,
     drainSignals,
+    lull,
   } = wireDispatcherSources({
     bus: deps.bus,
     presenceSettings: settings.presenceSettings,
@@ -123,6 +135,7 @@ export function wirePetSources(deps: {
     onSignalArrival: signalChips.onArrival,
     noticing: noticingSource,
     candidates: deps.candidates,
+    subscribeFocusEnded: (cb) => deps.activeHours.subscribeFocusEnded(cb),
   });
   deps.core.setSources({
     signals: signalsSource,
@@ -137,6 +150,7 @@ export function wirePetSources(deps: {
   register(proactiveSource.stop);
   register(scheduleSource.stop);
   register(signalsSource.stop);
+  register(lull.dispose);
   register(
     wireThreadTurns({
       threads: deps.threads,

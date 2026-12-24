@@ -578,7 +578,7 @@ header h1 {
       { idx: 0, name: "Display 1", dims: "2560 × 1440", primary: true },
       { idx: 1, name: "Display 2", dims: "1920 × 1080", primary: false },
     ];
-    return `<div class="yui-sec">
+    return `<div>
       <div class="yui-group">
         <div class="yui-row">
           <div class="yui-row__main">
@@ -649,7 +649,7 @@ header h1 {
 
     const headingFocusCls = state.focusHintId === "__heading__" ? " mock-focus-ring" : "";
 
-    return `<div class="yui-sec" id="sec-local-access">
+    return `<div id="sec-local-access">
       <div class="yui-sec__head">
         <h2 class="yui-sec__title yui-local-access__title${headingFocusCls}" id="sec-local-access-title" tabindex="-1">${esc(T.sectionTitle)}</h2>
         <button class="yui-btn yui-local-access__revoke-all" data-variant="link" id="btn-take-back-all" type="button" ${showAll ? "" : "hidden"}>${esc(T.takeBackAll)}</button>

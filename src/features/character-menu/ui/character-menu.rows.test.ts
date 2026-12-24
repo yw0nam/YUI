@@ -62,6 +62,7 @@ async function open(first: MenuRows = MENU) {
     restore: async () => void calls.push("restored"),
     actions: {
       talk: nothing,
+      things: nothing,
       rest: nothing,
       stepAside: nothing,
       clickThrough: nothing,

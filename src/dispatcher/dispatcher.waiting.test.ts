@@ -322,7 +322,7 @@ describe("dispatcher — waiting list", () => {
     expect(pipelineBusy).not.toHaveBeenCalledWith(false);
   });
 
-  it("keeps a batched group that arrives while the slot is free buffered past the next tick", async () => {
+  it("never sends buffered batched groups alone when a hold ends", async () => {
     make();
     await vi.advanceTimersByTimeAsync(20);
     buffered = [group];
@@ -331,32 +331,16 @@ describe("dispatcher — waiting list", () => {
     expect(backendCaller.call).not.toHaveBeenCalled();
     expect(buffered).toEqual([group]);
 
-    // The next edge into a free slot: a do-not-disturb hold ends.
+    // A do-not-disturb hold ending is no longer a lone catch-up edge.
     dndOn = true;
     await vi.advanceTimersByTimeAsync(20);
     dndOn = false;
     await vi.advanceTimersByTimeAsync(20);
-    expect(backendCaller.call).toHaveBeenCalledOnce();
-    expect(triggerOf(0)).toMatchObject({
-      event_name: "signals.catchup",
-      payload: { signals: [group] },
-    });
-  });
-
-  it("holds the lone batched catch-up edge while batchAlone is false and keeps the groups buffered", async () => {
-    make(permissiveGuardrailsConfig(), { batchAlone: () => false });
-    await vi.advanceTimersByTimeAsync(20);
-    buffered = [group];
-    dndOn = true;
-    await vi.advanceTimersByTimeAsync(20);
-    dndOn = false;
-    await vi.advanceTimersByTimeAsync(20);
-
     expect(backendCaller.call).not.toHaveBeenCalled();
     expect(buffered).toEqual([group]);
   });
 
-  it("sends the buffered batched groups only through the release at playback end", async () => {
+  it("does not send buffered batched groups when playback ends", async () => {
     make();
     bus.push(userEnv("hi"));
     await vi.advanceTimersByTimeAsync(20);
@@ -369,11 +353,7 @@ describe("dispatcher — waiting list", () => {
 
     speaking = false;
     await vi.advanceTimersByTimeAsync(20);
-    expect(backendCaller.call).toHaveBeenCalledTimes(2);
-    expect(triggerOf(1)).toMatchObject({
-      event_name: "signals.catchup",
-      payload: { signals: [group] },
-    });
+    expect(backendCaller.call).toHaveBeenCalledOnce();
   });
 
   it("stamps the exchange a bundle charged on the trigger: two addressed entries read used 2", async () => {
@@ -1031,7 +1011,7 @@ describe("dispatcher — a closing turn that did not reach the backend", () => {
   it.each([
     ["the break stopped", () => void (breakOn = false)],
     ["Stop", () => dispatcher.cancel()],
-  ])("sends its urgent groups at once after %s, and its batched groups once the gap ends", async (_how, stop) => {
+  ])("sends its urgent groups at once after %s, and leaves its batched groups buffered when the gap ends", async (_how, stop) => {
     const pacer = createProactivePacer({ getIntervalMs: () => 60_000 });
     makeInBreak({ pacer });
     buffered = [group];
@@ -1049,8 +1029,8 @@ describe("dispatcher — a closing turn that did not reach the backend", () => {
     expect(events()).toHaveLength(2);
     await vi.advanceTimersByTimeAsync(60_000);
     pacer.stop();
-    expect(events().slice(2)).toEqual(["signals.catchup"]);
-    expect(triggerOf(2).payload?.signals).toEqual([group]);
+    expect(events()).toEqual(["focus.ended", "signals.urgent_catchup"]);
+    expect(buffered).toEqual([group]);
   });
 
   it("starts while degraded, and the question at the break's end does not and expires", async () => {

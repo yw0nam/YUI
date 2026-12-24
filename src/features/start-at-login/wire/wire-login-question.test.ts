@@ -45,50 +45,50 @@ function device(os: Os = "macos", introducedBefore = true) {
   let current: { dispose(): void; mayShow?(): Promise<boolean> } | undefined;
   const start = (): void => {
     current = wireLoginQuestion({
-        surfaces: {
-          onShown(cb) {
-            listeners.add(cb);
-            return () => listeners.delete(cb);
-          },
-          isOnScreen: () => onScreen,
-          beginSpeech() {
-            line = "";
-            buttons = [];
-            report(true);
-          },
-          pushSpeech(text) {
-            line += text;
-          },
-          endSpeech() {
-            bubble.push(line);
-          },
-          showSpeechActions(actions) {
-            buttons = actions;
-            bubble.push(actions.map((action) => `[${action.label}]`).join(" "));
-          },
-          hideSpeech() {
-            buttons = [];
-            bubble.push("(hidden)");
-            report(false);
-          },
+      surfaces: {
+        onShown(cb) {
+          listeners.add(cb);
+          return () => listeners.delete(cb);
         },
-        loginItem: {
-          read: () => system.read(),
-          set: (on) => {
-            sets.push(on);
-            return system.set();
-          },
+        isOnScreen: () => onScreen,
+        beginSpeech() {
+          line = "";
+          buttons = [];
+          report(true);
         },
-        os,
-        introducedBefore,
-        asked: () => state.asked,
-        markAsked: () => {
-          state.asked = true;
+        pushSpeech(text) {
+          line += text;
         },
-        isFree: () => state.free,
-        isChatOnBubble: () => state.chatOnBubble,
-        openSettings: (page) => opened.push(page),
-      } as never);
+        endSpeech() {
+          bubble.push(line);
+        },
+        showSpeechActions(actions) {
+          buttons = actions;
+          bubble.push(actions.map((action) => `[${action.label}]`).join(" "));
+        },
+        hideSpeech() {
+          buttons = [];
+          bubble.push("(hidden)");
+          report(false);
+        },
+      },
+      loginItem: {
+        read: () => system.read(),
+        set: (on) => {
+          sets.push(on);
+          return system.set();
+        },
+      },
+      os,
+      introducedBefore,
+      asked: () => state.asked,
+      markAsked: () => {
+        state.asked = true;
+      },
+      isFree: () => state.free,
+      isChatOnBubble: () => state.chatOnBubble,
+      openSettings: (page) => opened.push(page),
+    } as never);
     wired.push(current);
   };
   start();

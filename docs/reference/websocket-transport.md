@@ -132,7 +132,7 @@ The backend cuts `title` and `summary` to their limits, counting Unicode code po
 | `tool_call` wait, set_mood | 2 s on the client, 7 s on the backend adapter |
 | `tool_call` wait, address_character | 2 s on the client, 7 s on the backend adapter |
 | `tool_call` wait, show_artifact | 15 s on the client, 20 s on the backend adapter |
-| `tool_call` wait, yui_look_screen | 15 s on the client, 20 s on the backend adapter |
+| `tool_call` wait, yui_look_screen | 75 s on the client, 80 s on the backend adapter |
 | `tool_call` wait, yui_read_file | 70 s on the client, 75 s on the backend adapter |
 | `tool_call` wait, yui_search_files | 70 s on the client, 75 s on the backend adapter |
 | `tool_call` wait, yui_write_file | 70 s on the client, 75 s on the backend adapter |
@@ -292,7 +292,7 @@ Anything else, or a `voice_spec_id` that is not a string, leaves the chat with n
 The declared function schemas, in the shape of `hello.tools`, sent whenever the declared tools change while connected, and on `ready` when they changed during the handshake. A plugin or the noticing switch changes the description of `yui_run`. The frame carries the full list, `[]` when the client declares none, and applies to later turns.
 
 ```json
-{ "type": "tools", "tools": [{ "type": "function", "function": { "name": "yui_run", "description": "YUI: see the body, Threads, terminals, add plugins, guides, settings. Run JavaScript against YUI's yui API and get its result. Start with return help(): it returns the API as text. The code is an async function body: use await, and end with return and a JSON value.", "parameters": { "type": "object", "properties": { "code": { "type": "string" } }, "additionalProperties": false, "required": ["code"] } } }] }
+{ "type": "tools", "tools": [{ "type": "function", "function": { "name": "yui_run", "description": "YUI: see the body, Threads, terminals, add plugins, guides, settings. Run JavaScript against YUI's yui API and get its result. Start with return help(): it returns the API as text. The code is an async function body: use await, and end with return and a JSON value. It changes her text size, theme and voice, what she calls the user, and how often she speaks first.", "parameters": { "type": "object", "properties": { "code": { "type": "string" } }, "additionalProperties": false, "required": ["code"] } } }] }
 ```
 
 ## Turns
@@ -504,7 +504,7 @@ A [marked reminder](#reminders-the-user-asked-for) is not dropped.
 
 The WebSocket wire carries no `hold` frame and stays connected during holds. Internal backend scheduler jobs run the model call before outbound delivery, so local playback suppression does not prevent backend spend.
 
-Workflows that want zero-cost deferral before a model runs post to [`POST /signals`](signals-ingress.md), where held signals buffer and drain on clear or on a direct user turn.
+Workflows that want zero-cost deferral before a model runs post to [`POST /signals`](signals-ingress.md), where held signals buffer and leave at a lull, the 30-minute bound, or a direct user turn.
 
 ### `speech` (backend → client)
 

@@ -798,7 +798,6 @@ const ja: Record<string, string> = {
   "svc.chat_preset_custom": "カスタム",
   "svc.chat_context_window_label": "記憶する長さ",
   "svc.chat_context_window_unit": "トークン",
-  "svc.tts": "TTS",
   "svc.tts_type": "プロバイダー",
   "svc.tts_preset_aria": "音声サービス選択",
   "svc.reset_chat": "接続設定を元に戻す",

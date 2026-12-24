@@ -60,9 +60,9 @@ export function MenuView({ store }: MenuViewProps) {
   // One keyed list, so the plate stays put and a column keeps its node when it starts leaving.
   const children = [
     ...(draw.plate ? [<NamePlate key="plate" {...draw.plate} out={draw.leaving} />] : []),
-    ...(draw.outgoing
-      ? [<MenuColumn key={draw.outgoing.key} column={draw.outgoing} phase="leaving" />]
-      : []),
+    ...draw.outgoing.map((column) => (
+      <MenuColumn key={column.key} column={column} phase="leaving" />
+    )),
     ...draw.columns.map((column) => (
       <MenuColumn key={column.key} column={column} phase={draw.leaving ? "out" : "in"} />
     )),

@@ -414,6 +414,23 @@ it("for a left-handed character the column ends 8px above the bubble's name plat
     .toBe(8);
 });
 
+it("the column moves down to end 8px above the bubble once the name plate that hung over it hides", async () => {
+  await page.viewport(400, 460);
+  const built = build({ namePlate: true });
+  const hand = createDominantHandSettings();
+  hand.setHand("left");
+  disposers.push(wireChipColumnSide({ column: built.column, hand }));
+  await showBubble(built);
+  await settle();
+  const bubble = built.surfaces.el.querySelector(".yui-bubble")!;
+
+  built.surfaces.el.querySelector<HTMLElement>(".yui-plate")!.hidden = true;
+
+  await expect
+    .poll(() => Math.round(bubble.getBoundingClientRect().top - columnBottom(built.column)))
+    .toBe(8);
+});
+
 it("in a 190x284 window a held-press fold keeps the grouped row's count apart from its dot", async () => {
   await page.viewport(190, 284);
   const { column, collapsed } = build();

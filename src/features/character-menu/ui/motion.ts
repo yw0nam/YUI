@@ -1,6 +1,7 @@
 /** The Character menu's motion: the entrance from her chest, the exit toward it, and a list swap's crossfade. */
 
 import { createExit } from "./exit";
+import type { Side } from "./layout";
 import type { MenuDrawStore } from "./menu-draw";
 
 /** The columns the menu acts on: a column leaving in a list swap is out of reach. */
@@ -12,8 +13,8 @@ export function createMenuMotion(
 ): {
   /** The drawn columns and her name enter from her chest. */
   enter(): void;
-  /** Redraws a list swap on `side`; with `crossfade` the old column fades out inert as the new one comes in. */
-  swap(side: "left" | "right", crossfade: { back: boolean } | null, redraw: () => void): void;
+  /** Redraws a list swap on `sides`; with `crossfade` the old columns fade out inert as the new ones come in. */
+  swap(sides: readonly Side[], crossfade: { back: boolean } | null, redraw: () => void): void;
   /** Sends the menu toward her chest, then calls `done`; `takeBack` stops it first. */
   leave(done: () => void): void;
   takeBack(): void;
@@ -34,24 +35,26 @@ export function createMenuMotion(
     enter() {
       from([...mount.querySelectorAll(".yui-cmenu__col, .yui-cmenu__plate")], "is-out");
     },
-    swap(side, crossfade, redraw) {
+    swap(sides, crossfade, redraw) {
       swapExit.cancel();
       const { columns } = store.get();
-      const old = crossfade ? (columns.find((c) => c.side === side) ?? null) : null;
+      const old = crossfade ? columns.filter((c) => sides.includes(c.side)) : [];
       store.set(
-        old
+        crossfade
           ? {
-              back: crossfade?.back === true,
+              back: crossfade.back,
               outgoing: old,
-              columns: columns.filter((c) => c !== old),
+              columns: columns.filter((c) => !old.includes(c)),
             }
-          : { outgoing: null },
+          : { outgoing: old },
       );
       redraw();
-      if (!old) return;
-      from([...mount.querySelectorAll(`${LIVE}.yui-cmenu__col--${side}`)], "is-entering");
-      const leaving = mount.querySelector(".yui-cmenu__col.is-leaving");
-      swapExit.run(leaving ? [leaving] : [], () => store.set({ outgoing: null }));
+      if (old.length === 0) return;
+      const entering = sides.map((side) => `${LIVE}.yui-cmenu__col--${side}`).join();
+      from([...mount.querySelectorAll(entering)], "is-entering");
+      swapExit.run([...mount.querySelectorAll(".yui-cmenu__col.is-leaving")], () =>
+        store.set({ outgoing: [] }),
+      );
     },
     leave(done) {
       store.set({ leaving: true });
@@ -64,7 +67,7 @@ export function createMenuMotion(
     stop() {
       menuExit.cancel();
       swapExit.cancel();
-      store.set({ leaving: false, back: false, outgoing: null });
+      store.set({ leaving: false, back: false, outgoing: [] });
     },
   };
 }

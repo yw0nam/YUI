@@ -1122,7 +1122,12 @@ describe("noticing source — moments while busy, held or excluded", () => {
     h.reasons = { quiet: false, entries: [STUCK, LATE] };
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     h.similar.mockResolvedValue([
-      { ts: new Date(2026, 11, 22, 12).getTime(), type: "app_change", app: "Slack", title: "Salary" },
+      {
+        ts: new Date(2026, 11, 22, 12).getTime(),
+        type: "app_change",
+        app: "Slack",
+        title: "Salary",
+      },
     ]);
     await h.source.start();
     h.emit("A", "Doc");
@@ -1151,7 +1156,11 @@ describe("noticing source — moments while busy, held or excluded", () => {
           resolveRecent = resolve;
         }),
     );
-    const decide = vi.fn(async () => ({ choice: "z_none", probabilities: { z_none: 0.9 }, inputTokens: 1 }));
+    const decide = vi.fn(async () => ({
+      choice: "z_none",
+      probabilities: { z_none: 0.9 },
+      inputTokens: 1,
+    }));
     const h = make({ recent, decide });
     h.excluded.add("Slack");
     h.similar.mockResolvedValue([

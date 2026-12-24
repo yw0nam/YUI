@@ -144,9 +144,9 @@ Thread turns run in main's pet window only. Threads reach the client only while 
 
 A buffered `thread.input_required` group is dropped when the Thread leaves `input-required` before delivery, or the Thread is gone. A `thread.failed` group for the same Thread stays. The read mark drops no group.
 
-While the Thread reactions switch is on, every Thread turn group stays held in the batch buffer, counted or not: no catch-up, timer firing or drain carries it.
+While the Thread reactions switch is on, every Thread turn group stays held in the batch buffer, counted or not: no lull send, bound send, catch-up or drain carries it.
 
-A group the bus refuses, or one restored after a guardrail drop, stays held for the next reaction. The five-group cap of the batch buffer can still push a held group out.
+A group the bus refuses, or one restored after a guardrail drop, stays held for the next reaction. The five-group cap of the batch buffer can still push a held group out of the five groups with items, leaving it as an overflow title.
 
 The holds follow the snapshot. A Thread that leaves it releases its group to normal delivery, and so does the switch going off. A Thread marked read stays in the snapshot, so its group stays held.
 

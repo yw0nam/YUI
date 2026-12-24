@@ -64,7 +64,7 @@ describe("createMessagePlate", () => {
       plate.setFace({ id: "perlica", name: "Perlica", thumbnail: "data:image/png;base64,x" }),
     );
     const face = el().querySelector(".yui-plate__face")!.firstElementChild!;
-    expect(face.className).toBe("yui-uc__avatar");
+    expect(face.classList.contains("yui-uc__avatar")).toBe(true);
     expect(face.querySelector("img")!.getAttribute("src")).toBe("data:image/png;base64,x");
   });
 
@@ -76,7 +76,7 @@ describe("createMessagePlate", () => {
     const faces = el().querySelector(".yui-plate__face")!.children;
     expect(faces).toHaveLength(1);
     expect(faces[0].tagName).toBe("SPAN");
-    expect(faces[0].className).toBe("yui-uc__dot");
+    expect(faces[0].classList.contains("yui-uc__dot")).toBe(true);
   });
 
   it("shows YUI before setName and the set name after", () => {
@@ -167,32 +167,6 @@ describe("createMessagePlate", () => {
   it("removes itself and stops responding once disposed", () => {
     act(() => plate.dispose());
     expect(mount.querySelector(".yui-plate")).toBeNull();
-  });
-
-  it("shows the reconnecting label over the turn state", () => {
-    act(() => plate.setBusy(true));
-    act(() => plate.setConnection("reconnecting"));
-    expect(el().getAttribute("data-conn")).toBe("reconnecting");
-    expect(stateLabel().textContent).toBe(t("plate.reconnecting"));
-
-    act(() => plate.setLive(true));
-    expect(stateLabel().textContent).toBe(t("plate.reconnecting"));
-  });
-
-  it("shows the key-rejected label over responding and thinking", () => {
-    act(() => plate.setBusy(true));
-    act(() => plate.setLive(true));
-    act(() => plate.setConnection("failed"));
-    expect(el().getAttribute("data-conn")).toBe("failed");
-    expect(stateLabel().textContent).toBe(t("plate.key_rejected"));
-  });
-
-  it("hands the label back to the turn state once the connection is up", () => {
-    act(() => plate.setLive(true));
-    act(() => plate.setConnection("failed"));
-    act(() => plate.setConnection("up"));
-    expect(el().getAttribute("data-conn")).toBe("up");
-    expect(stateLabel().textContent).toBe(t("plate.responding"));
   });
 });
 

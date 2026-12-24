@@ -796,7 +796,7 @@
   pointer-events: auto;
 }
 /* Clear of the docked plate, which rides 15px above the box. */
-.yui-bubble:has(.yui-bubble__frame > .yui-plate) .yui-bubble__backlog {
+.yui-bubble:has(.yui-bubble__frame > .yui-plate:not([hidden])) .yui-bubble__backlog {
   margin-bottom: 23px;
 }
 .yui-bubble__backlog-list {
@@ -1173,9 +1173,6 @@
 .yui-input:focus-within,
 .yui-input.is-dragover {
   border-color: var(--yui-accent);
-  box-shadow:
-    var(--yui-float),
-    0 0 0 1px var(--yui-accent-soft);
 }
 
 /* Attachment tray — hidden when empty */

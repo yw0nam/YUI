@@ -125,7 +125,8 @@ export interface BootstrapCollaborators extends TurnCoreCollaborators {
 /** The pet window's own handles, on top of what the chat turn reads. */
 interface Phase1Handles extends TurnCorePhase1 {
   bound?: boolean;
-  activeHours: TurnCorePhase1["activeHours"] & Pick<WindowActiveHours, "subscribeBreakEnded">;
+  activeHours: TurnCorePhase1["activeHours"] &
+    Pick<WindowActiveHours, "subscribeBreakEnded" | "subscribeFocusEnded">;
   /** The window's Threads client, feeding the two tools and the waiting line; null outside main. */
   threads: ThreadsClient | null;
   ambient: Tier1Engine;
@@ -553,10 +554,12 @@ const realFactories: ConfiguredBootstrapFactories = {
         stateReader,
         threads: phase1.threads,
         candidates: phase1.candidates,
+        activeHours: phase1.activeHours,
         register,
       });
     const things = wireThingsToDo({
       host: surfaces.popover,
+      summonThings: surfaces.summonThings,
       onWindowBlur: listenCurrentWindowBlur,
       userInput: phase1.userInput,
       restSettings: settings.restSettings,
@@ -777,6 +780,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       register,
       stage,
       surfaces,
+      unifiedShown: phase1.unifiedShown,
       host: phase1.menuHost,
       renderer,
       locomotion,
@@ -797,6 +801,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       stopTurn: () => void stopTurn(),
       clearLocalAccess: () => localAccess.clearCaller(),
       playful,
+      openThings: things.open,
       notice: phase1.turnNotice,
       noticing: noticingSource,
       frontApp: frontmostTracker.lastApp,

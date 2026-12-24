@@ -44,7 +44,6 @@ describe("context history", () => {
     expect(store.get()[0]?.ts).toBe(2);
   });
 
-
   it("redacts window titles when it appends", () => {
     const storage: ContextHistoryStorage = { load: () => null, save: vi.fn() };
     const store = createContextHistory({ storage });
