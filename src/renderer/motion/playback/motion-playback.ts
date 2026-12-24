@@ -231,7 +231,7 @@ export function createMotionPlayback(deps: {
       if (prev && prev !== action) actionToId.delete(prev);
 
       const fade = fadeMs / 1000;
-      // Brings the weights up to now: an action started since the last frame still reads 1.
+      // three sets weights only in update(): a clip started since the last frame reads 1 though it drew nothing.
       if (fade > 0) mixer.update(0);
       action.reset();
       action.enabled = true;
