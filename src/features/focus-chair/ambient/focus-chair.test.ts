@@ -15,15 +15,26 @@ function setup(over: Partial<ReturnType<typeof freeWorld>> = {}) {
   const log: string[] = [];
   const stage = new EventTarget();
   const listeners = new Set<(event: ArmchairEvent) => void>();
+  const lineStarts = new Set<() => void>();
   let shown: string | null = null;
+  let sat = false;
+  const emit = (event: ArmchairEvent) => {
+    sat = event === "sat";
+    if (!sat) shown = null;
+    for (const listener of listeners) listener(event);
+  };
   chair = createFocusChair({
     isFocusOn: () => world.focus,
-    posture: () => world.posture,
+    isStanding: () => world.posture === "standing" && !world.pinned,
     isBodyFree: () => world.bodyFree,
     isConversationFree: () => world.conversationFree,
     isAmbient: () => world.ambient,
     isEntranceRunning: () => world.entrance,
     stage,
+    onLineStart(cb) {
+      lineStarts.add(cb);
+      return () => lineStarts.delete(cb);
+    },
     renderer: {
       setArmchair(presentation: ArmchairPresentation | null) {
         const next =
@@ -32,6 +43,12 @@ function setup(over: Partial<ReturnType<typeof freeWorld>> = {}) {
         if (next === shown) return;
         shown = next;
         log.push(next ?? "stand up");
+        // The renderer drops an ask it has not seated at once, and seats her when the body is its.
+        if (next === null) {
+          if (!sat) emit("left");
+        } else if (!sat && world.seats) {
+          emit("sat");
+        }
       },
       onArmchair(listener) {
         listeners.add(listener);
@@ -56,9 +73,9 @@ function setup(over: Partial<ReturnType<typeof freeWorld>> = {}) {
     world,
     log,
     press: () => stage.dispatchEvent(new Event("pointerdown")),
-    emit(event: ArmchairEvent) {
-      shown = null;
-      for (const listener of listeners) listener(event);
+    emit,
+    startLine: () => {
+      for (const listener of lineStarts) listener();
     },
   };
 }
@@ -71,6 +88,8 @@ const freeWorld = () => ({
   ambient: true,
   entrance: false,
   reducedMotion: false,
+  pinned: false,
+  seats: true,
 });
 
 let chair: FocusChair | null = null;
@@ -95,12 +114,12 @@ describe("createFocusChair", () => {
     expect(s.log).toEqual([]);
     wait(250);
     wait(2 * MINUTE - 250);
-    expect(s.log).toEqual(["sit", "watch"]);
+    expect(s.log).toEqual(["watch", "sit"]);
     wait(250);
     wait(3 * MINUTE - 250);
-    expect(s.log).toEqual(["sit", "watch", "gaze held", "light_doze"]);
+    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze"]);
     wait(MINUTE);
-    expect(s.log).toEqual(["sit", "watch", "gaze held", "light_doze", "deep_doze"]);
+    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze", "deep_doze"]);
   });
 
   it("wakes her for a turn and starts the quiet time again when it ends", () => {
@@ -111,8 +130,8 @@ describe("createFocusChair", () => {
     s.world.conversationFree = true;
     wait(2 * MINUTE);
     expect(s.log).toEqual([
-      "sit",
       "watch",
+      "sit",
       "gaze held",
       "light_doze",
       "gaze back",
@@ -128,13 +147,30 @@ describe("createFocusChair", () => {
     s.press();
     wait(250);
     expect(s.log).toEqual([
-      "sit",
       "watch",
+      "sit",
       "gaze held",
       "light_doze",
       "deep_doze",
       "gaze back",
       "watch",
+    ]);
+  });
+
+  it("wakes her for a line of hers, voice or no voice, and counts the quiet from it", () => {
+    const s = setup();
+    wait(SAT_MS + 3 * MINUTE);
+    s.startLine();
+    wait(2 * MINUTE);
+    expect(s.log).toEqual([
+      "watch",
+      "sit",
+      "gaze held",
+      "light_doze",
+      "gaze back",
+      "watch",
+      "gaze held",
+      "light_doze",
     ]);
   });
 
@@ -146,8 +182,8 @@ describe("createFocusChair", () => {
     s.emit("left");
     wait(10 * SECOND);
     expect(s.log).toEqual([
-      "sit",
       "watch",
+      "sit",
       "gaze held",
       "light_doze",
       "gaze back",
@@ -164,8 +200,8 @@ describe("createFocusChair", () => {
     s.world.focus = true;
     wait(SECOND);
     expect(s.log).toEqual([
-      "sit",
       "watch",
+      "sit",
       "gaze held",
       "light_doze",
       "gaze back",
@@ -177,6 +213,7 @@ describe("createFocusChair", () => {
   it.each([
     ["no Focus runs", { focus: false }, { focus: true }],
     ["she sits on a window", { posture: "sitting" as const }, { posture: "standing" as const }],
+    ["a pin still holds her", { pinned: true }, { pinned: false }],
     ["her body is busy", { bodyFree: false }, { bodyFree: true }],
     ["another clip holds her body", { ambient: false }, { ambient: true }],
     ["the Entrance runs", { entrance: true }, { entrance: false }],
@@ -188,7 +225,17 @@ describe("createFocusChair", () => {
     wait(SAT_MS - 250);
     expect(s.log).toEqual([]);
     wait(250);
-    expect(s.log).toEqual(["sit", "watch"]);
+    expect(s.log).toEqual(["watch", "sit"]);
+  });
+
+  it("withdraws the ask when her body gets busy before she sits, and asks again after a settle", () => {
+    const s = setup({ seats: false });
+    wait(SAT_MS);
+    s.world.bodyFree = false;
+    wait(250);
+    s.world.bodyFree = true;
+    wait(SAT_MS);
+    expect(s.log).toEqual(["watch", "stand up", "watch"]);
   });
 
   it("starts the settle over when she is busy inside it", () => {
@@ -200,7 +247,7 @@ describe("createFocusChair", () => {
     wait(SAT_MS - 250);
     expect(s.log).toEqual([]);
     wait(250);
-    expect(s.log).toEqual(["sit", "watch"]);
+    expect(s.log).toEqual(["watch", "sit"]);
   });
 
   it("sits her again once she stands, after she was taken out of the chair", () => {
@@ -209,10 +256,10 @@ describe("createFocusChair", () => {
     s.world.posture = "dragging";
     s.emit("left");
     wait(MINUTE);
-    expect(s.log).toEqual(["sit", "watch", "leave"]);
+    expect(s.log).toEqual(["watch", "sit", "leave"]);
     s.world.posture = "standing";
     wait(SAT_MS);
-    expect(s.log).toEqual(["sit", "watch", "leave", "sit", "watch"]);
+    expect(s.log).toEqual(["watch", "sit", "leave", "watch", "sit"]);
   });
 
   it("leaves her standing after the chair failed, until the next Focus", () => {
@@ -220,17 +267,26 @@ describe("createFocusChair", () => {
     wait(SAT_MS);
     s.emit("failed");
     wait(MINUTE);
-    expect(s.log).toEqual(["sit", "watch", "leave"]);
+    expect(s.log).toEqual(["watch", "sit", "leave"]);
     s.world.focus = false;
     wait(SECOND);
     s.world.focus = true;
     wait(SAT_MS);
-    expect(s.log).toEqual(["sit", "watch", "leave", "sit", "watch"]);
+    expect(s.log).toEqual(["watch", "sit", "leave", "watch", "sit"]);
+  });
+
+  it("stops its tick and gives the gaze back when it is disposed", () => {
+    const s = setup();
+    wait(SAT_MS + 3 * MINUTE);
+    chair?.dispose();
+    chair = null;
+    wait(10 * MINUTE);
+    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze", "gaze back"]);
   });
 
   it("never dozes under reduced motion", () => {
     const s = setup({ reducedMotion: true });
     wait(SAT_MS + 6 * MINUTE);
-    expect(s.log).toEqual(["sit", "watch (reduced motion)"]);
+    expect(s.log).toEqual(["watch (reduced motion)", "sit"]);
   });
 });

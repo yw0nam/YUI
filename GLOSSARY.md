@@ -392,7 +392,7 @@ Client staging at a tool panel when a call of the held kind fails or runs 10 s: 
 _Avoid_: confused loop, error reaction, thinking loop
 
 **Reaction mark**:
-A small manpu-derived symbol beside her head or cheek when the feeling in her speech changes, when you touch her, during a Look-away, or during the Puzzled reaction (the question mark and light bulb are members).
+A small manpu-derived symbol beside her head or cheek when the feeling in her speech changes, when you touch her, during a Look-away, as she dozes and wakes in the armchair, or during the Puzzled reaction (the question mark and light bulb are members).
 _Avoid_: emote, emoji, sticker, effect
 
 **Mouth tape**:

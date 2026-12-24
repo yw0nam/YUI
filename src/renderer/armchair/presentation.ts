@@ -8,8 +8,8 @@ export interface ArmchairPresentation {
   reducedMotion: boolean;
 }
 
-/** `left`: she no longer sits in it, whether she stood up or was taken. `failed`: the chair or a clip did not load, and she stands. */
-export type ArmchairEvent = "left" | "failed";
+/** `sat`: she is in the chair. `left`: she no longer sits in it, whether she stood up or was taken. `failed`: the chair or a clip did not load, and she stands. */
+export type ArmchairEvent = "sat" | "left" | "failed";
 
 /** Registered clip ids of the armchair scene. */
 export const CHAIR_CLIP = {

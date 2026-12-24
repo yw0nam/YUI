@@ -188,7 +188,7 @@ necocoya氏のクリップは、アンテナショップねここや氏の`Emote
 
 同梱している既定のVRMモデル(`resources/vrms/AvatarSample_A.vrm`)は AvatarSample_A です。ピクシブ株式会社の[AvatarSample利用条件](https://vroid.pixiv.help/hc/ja/articles/4402394424089)のもとで配布されています。CC0ではありません。クレジット表記は不要です。表記の全文は[`resources/vrms/AvatarSample_A.PROVENANCE.md`](resources/vrms/AvatarSample_A.PROVENANCE.md)をご覧ください。
 
-Focus中に座る肘掛け椅子は、Kirill Sannikov氏の[Arm Chair 01](https://polyhaven.com/a/ArmChair_01)(CC0)に、Rosbergen Designs氏の[Cloud Plush Cushion](https://sketchfab.com/3d-models/cloud-plush-cushion-01cebe814ca34b60867fe50d44ee023a)([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)、椅子に合わせて形を変更)を添えたものです。変更点は[`public/props/armchair.PROVENANCE.md`](public/props/armchair.PROVENANCE.md)をご覧ください。
+Focus中に座るアームチェアは、Kirill Sannikov氏の[Arm Chair 01](https://polyhaven.com/a/ArmChair_01)(CC0)に、Rosbergen Designs氏の[Cloud Plush Cushion](https://sketchfab.com/3d-models/cloud-plush-cushion-01cebe814ca34b60867fe50d44ee023a)([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)、アームチェアに合わせて形を変更)を添えたものです。変更点は[`public/props/armchair.PROVENANCE.md`](public/props/armchair.PROVENANCE.md)をご覧ください。
 
 `public/vad/`にある音声区間検出(VAD)のファイルは、[@ricky0123/vad-web](https://github.com/ricky0123/vad)(ISCライセンス)、[Silero VAD](https://github.com/snakers4/silero-vad)のモデル(MITライセンス)、[ONNX Runtime Web](https://www.npmjs.com/package/onnxruntime-web)(MITライセンス)のものです。著作権表示とライセンス本文は[`public/vad/LICENSE-VAD.txt`](public/vad/LICENSE-VAD.txt)にあります。
 

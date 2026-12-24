@@ -3,6 +3,7 @@
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import shipped from "../../../configs/motions.json";
 import type { MotionKind, MotionRegistry, ReactionMarkId } from "../../contract";
 import { createBoneOffsets } from "../motion/bone-offsets/bone-offsets";
 import { createMotionPlayback } from "../motion/playback/motion-playback";
@@ -11,6 +12,8 @@ import type { ArmchairEvent, ArmchairRest } from "./presentation";
 
 /** One-shots last 1 s. */
 const CLIP_S = 1;
+
+const realRegistry = shipped as unknown as MotionRegistry;
 
 const motionOf = (id: string, kind: MotionKind, loop = false, priority = 55) => ({
   vrma_path: `/motions/${id}.vrma`,
@@ -23,7 +26,8 @@ const motionOf = (id: string, kind: MotionKind, loop = false, priority = 55) => 
 
 const registry: MotionRegistry = {
   idle: motionOf("idle", "ambient", true, 0),
-  thinking: motionOf("thinking", "state", true, 50),
+  wave: motionOf("wave", "oneshot", false, 70),
+  window_sit: realRegistry.window_sit!,
   chair_sit_down: motionOf("chair_sit_down", "oneshot"),
   chair_watch_in: motionOf("chair_watch_in", "oneshot"),
   chair_watch: motionOf("chair_watch", "state", true),
@@ -38,26 +42,49 @@ const registry: MotionRegistry = {
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
-/** Hips at the authoring model's height times `scale`. */
+/** Hips at the authoring model's height times `scale`, and a left arm 0.8 of AvatarSample_A's, bent near the armrest. */
 function makeVrm(scale: number): VRM {
   const scene = new THREE.Group();
-  const hips = new THREE.Object3D();
-  hips.position.y = 0.8953759 * scale;
-  scene.add(hips);
+  const bones: Record<string, THREE.Object3D> = {};
+  const add = (name: string, parent: THREE.Object3D, x: number, y: number, z: number) => {
+    const bone = new THREE.Object3D();
+    bone.position.set(x, y, z);
+    parent.add(bone);
+    bones[name] = bone;
+    return bone;
+  };
+  add("hips", scene, 0, 0.8953759 * scale, 0);
+  const upper = add("leftUpperArm", scene, 0.13, 0.78, -0.2);
+  const lower = add("leftLowerArm", upper, 0.176, 0, 0);
+  add("leftHand", lower, 0.176, 0, 0);
+  upper.rotation.z = -1.2;
+  lower.rotation.y = -0.9;
   return {
     scene,
-    humanoid: { getNormalizedBoneNode: (name: string) => (name === "hips" ? hips : null) },
+    humanoid: { getNormalizedBoneNode: (name: string) => bones[name] ?? null },
   } as unknown as VRM;
 }
 
-async function setup(options: { chairFails?: boolean; deadClip?: string } = {}) {
+async function setup(
+  options: {
+    chairFails?: boolean;
+    deadClip?: string;
+    durations?: Record<string, number>;
+    registry?: MotionRegistry;
+    /** Holds each chair file load until it is released. */
+    holdChair?: boolean;
+  } = {},
+) {
+  const lengthOf = (id: string) => options.durations?.[id] ?? CLIP_S;
   const scene = new THREE.Scene();
   const surface = new THREE.MeshBasicMaterial();
   const outline = new THREE.MeshBasicMaterial();
   const chair = new THREE.Group();
   chair.add(new THREE.Mesh(new THREE.BoxGeometry(), [surface, outline]));
+  const releases: (() => void)[] = [];
   const loader = {
     loadAsync: async () => {
+      if (options.holdChair) await new Promise<void>((resolve) => releases.push(resolve));
       if (options.chairFails) throw new Error("404");
       return { scene: chair } as never;
     },
@@ -65,12 +92,13 @@ async function setup(options: { chairFails?: boolean; deadClip?: string } = {}) 
 
   const loaded = new Set<string>();
   const clips = {
-    load: async (path: string) => new THREE.AnimationClip(path, CLIP_S, []),
+    load: async (path: string) =>
+      new THREE.AnimationClip(path, lengthOf(path.slice("/motions/".length, -".vrma".length)), []),
     isDead: () => false,
     preload: async (id: string) => {
       if (id !== options.deadClip) loaded.add(id);
     },
-    duration: (id: string) => (loaded.has(id) ? CLIP_S : null),
+    duration: (id: string) => (loaded.has(id) ? lengthOf(id) : null),
   };
   const log = { debug() {}, info() {}, warn: () => {}, error() {} };
   const warnings: string[] = [];
@@ -78,10 +106,12 @@ async function setup(options: { chairFails?: boolean; deadClip?: string } = {}) 
   const marks: ReactionMarkId[] = [];
   const events: ArmchairEvent[] = [];
 
+  const offsets = createBoneOffsets();
+
   let armchair: ReturnType<typeof createArmchair> | undefined;
   const motion = createMotionPlayback({
     clips,
-    registry,
+    registry: options.registry ?? registry,
     heldPosture: () => armchair?.heldPosture() ?? null,
     log,
   });
@@ -91,7 +121,7 @@ async function setup(options: { chairFails?: boolean; deadClip?: string } = {}) 
     motion,
     clips,
     marks: { showCue: (kind) => marks.push(kind) },
-    addRotation: createBoneOffsets().add,
+    addRotation: offsets.add,
     log: { warn: (msg) => warnings.push(msg) },
   });
   const chairScene = armchair;
@@ -108,11 +138,18 @@ async function setup(options: { chairFails?: boolean; deadClip?: string } = {}) 
   };
   load(vrm);
 
-  /** Frames of 0.1 s, motion before participants as the frame loop steps them. */
-  async function run(seconds: number) {
-    for (let i = 0; i < Math.round(seconds * 10); i++) {
-      motion.step({ dt: 0.1 });
-      chairScene.step({ vrm, dt: 0.1, elapsed: 0 });
+  /** Metres from the left wrist to where `chair_watch` rests it, as the frame is drawn. */
+  let miss = 0;
+  const armrest = new THREE.Vector3(0.276, 0.5822, -0.2223);
+  /** Frames of `dt`, motion before participants as the frame loop steps them; `drawn` reads each one. */
+  async function run(seconds: number, dt = 0.1, drawn?: (missM: number) => void) {
+    for (let i = 0; i < Math.round(seconds / dt); i++) {
+      motion.step({ dt });
+      chairScene.step({ vrm, dt, elapsed: 0 });
+      const hand = vrm.humanoid.getNormalizedBoneNode("leftHand")!;
+      miss = hand.getWorldPosition(new THREE.Vector3()).distanceTo(armrest);
+      drawn?.(miss);
+      offsets.restore();
       await flush();
     }
   }
@@ -132,8 +169,15 @@ async function setup(options: { chairFails?: boolean; deadClip?: string } = {}) 
     }
     started.length = 0;
     marks.length = 0;
+    events.length = 0;
   }
+  const release = async (load: number) => {
+    releases[load]!();
+    await flush();
+  };
   const swap = async (scale: number) => {
+    // A swapped model has none of the clips of the one before.
+    loaded.clear();
     chairScene.onVrmDisposed?.();
     motion.onVrmDisposed();
     load(makeVrm(scale));
@@ -157,6 +201,8 @@ async function setup(options: { chairFails?: boolean; deadClip?: string } = {}) 
     rest,
     run,
     swap,
+    release,
+    loaded,
   };
 }
 
@@ -167,7 +213,7 @@ describe("createArmchair", () => {
     const h = await setup();
     h.show("watch");
     await h.run(0.2);
-    const early = h.materials.map((m) => [m.transparent, m.depthWrite, m.opacity < 1]);
+    const early = h.materials.map((m) => [m.transparent, m.opacity < 1]);
     await h.run(4);
 
     expect(h.started).toEqual([
@@ -176,8 +222,8 @@ describe("createArmchair", () => {
       ["chair_watch", 80],
     ]);
     expect(early).toEqual([
-      [true, true, true],
-      [true, true, true],
+      [true, true],
+      [true, true],
     ]);
     expect(h.materials.map((m) => [m.transparent, m.opacity])).toEqual([
       [false, 1],
@@ -190,7 +236,7 @@ describe("createArmchair", () => {
       0,
       -0.394,
     ]);
-    expect(h.events).toEqual([]);
+    expect(h.events).toEqual(["sat"]);
   });
 
   it.each([
@@ -311,7 +357,32 @@ describe("createArmchair", () => {
     expect(sat).toEqual([["chair_watch", 0]]);
     expect(shown).toEqual([true, 1]);
     expect(ids(h.started)).toEqual(["chair_watch", "idle"]);
-    expect([h.chairSeen(), h.events]).toEqual([false, ["left"]]);
+    expect([h.chairSeen(), h.events]).toEqual([false, ["sat", "left"]]);
+  });
+
+  it("returns to idle with no fade when the scene ends under reduced motion", async () => {
+    const h = await setup({ registry: realRegistry });
+    h.show("watch", true);
+    await h.run(0.3);
+    h.show(null);
+
+    expect(h.started.at(-1)).toEqual(["idle", 0]);
+  });
+
+  it.each([
+    "a doze loop",
+    "the one-shot into it",
+  ])("goes to the watching pose alone when reduced motion comes on during %s", async (during) => {
+    const h = await setup();
+    await h.rest("watch");
+    h.show("light_doze");
+    await h.run(during === "a doze loop" ? 3 : 0.5);
+    h.started.length = 0;
+    h.marks.length = 0;
+    h.show("watch", true);
+    await h.run(2);
+
+    expect([h.started, h.marks]).toEqual([[["chair_watch", 0]], []]);
   });
 
   it("a cut while watching leaves her standing and fades the chair out", async () => {
@@ -328,7 +399,7 @@ describe("createArmchair", () => {
     const h = await setup();
     await h.rest("watch");
     // A previewed clip covers the watch and hands back to it when it ends.
-    h.motion.playMotion({ id: "thinking", clip: "/motions/preview.vrma" });
+    h.motion.playMotion({ id: "window_sit", clip: "/motions/preview.vrma" });
     await h.run(0.3);
     h.armchair.cut();
     await h.run(2);
@@ -341,12 +412,12 @@ describe("createArmchair", () => {
     const h = await setup();
     h.show("watch");
     await h.run(0.5);
-    h.motion.playMotion({ id: "thinking" });
+    h.motion.playMotion({ id: "window_sit" });
     await h.run(2);
     h.show(null);
     await h.run(2);
 
-    expect(h.events).toEqual(["left"]);
+    expect(h.events).toEqual(["sat", "left"]);
   });
 
   it("seats the next VRM at its own size in the watching pose", async () => {
@@ -357,8 +428,153 @@ describe("createArmchair", () => {
     await h.run(2);
 
     expect(h.motion.current()?.id).toBe("chair_watch");
+    expect(h.loaded.size).toBe(10);
     expect(h.chair.scale.x).toBeCloseTo(0.984, 5);
+    expect(h.events).toEqual(["sat"]);
+  });
+
+  it("keeps the wrist on the armrest on every frame as one chair clip hands over to the next", async () => {
+    const h = await setup({
+      durations: { chair_sit_down: 3, chair_watch_in: 2, chair_watch: 9 },
+    });
+    h.show("watch");
+    const misses: number[] = [];
+    await h.run(5.4, 1 / 60, (miss) => {
+      const id = h.motion.current()?.id;
+      const timeS = h.motion.currentTime();
+      // Only the last part of `chair_watch_in` and the start of the watch rest on that point.
+      if (id === "chair_watch_in" && (timeS === null || timeS < 1.5)) return;
+      if (id === "chair_watch_in" || id === "chair_watch") misses.push(miss);
+    });
+
+    expect(h.motion.current()?.id).toBe("chair_watch");
+    expect(misses.length).toBeGreaterThan(30);
+    expect(Math.max(...misses)).toBeLessThan(0.005);
+  });
+
+  it("lets the wrist off the armrest over the chair's fade after a cut", async () => {
+    const h = await setup();
+    await h.rest("watch");
+    const misses: number[] = [];
+    await h.run(0.1, 1 / 60, (miss) => misses.push(miss));
+    h.armchair.cut();
+    await h.run(0.5, 1 / 60, (miss) => misses.push(miss));
+
+    const total = misses.at(-1)! - misses[0]!;
+    const steps = misses.slice(1).map((miss, i) => miss - misses[i]!);
+    expect(total).toBeGreaterThan(0.02);
+    expect(Math.max(...steps)).toBeLessThan(total / 2);
+  });
+
+  it("keeps the chair away until a clip that holds her body is over", async () => {
+    const h = await setup();
+    h.motion.playMotion({ id: "wave" });
+    h.show("watch");
+    await h.run(0.5);
+    const early = [h.chairSeen(), [...h.events]];
+    await h.run(1);
+
+    expect(early).toEqual([false, []]);
+    expect(h.events).toEqual(["sat"]);
+    expect(ids(h.started)).toEqual(["wave", "idle", "chair_sit_down"]);
+  });
+
+  it("returns to the doze asked after the motion registry is replaced", async () => {
+    const h = await setup();
+    await h.rest("light_doze");
+    h.motion.setRegistry(registry);
+    await h.run(3);
+
+    expect(h.motion.current()?.id).toBe("chair_doze_01");
+  });
+
+  it("stands her up after a registry replaced during the first sit-down", async () => {
+    const h = await setup();
+    h.show("watch");
+    await h.run(0.5);
+    h.motion.setRegistry(registry);
+    await h.run(2);
+    h.show(null);
+    await h.run(2);
+
+    expect(h.events).toEqual(["sat", "left"]);
+  });
+
+  it("sits in the chair again when a previewed clip over the sit-down is over", async () => {
+    const h = await setup({ registry: realRegistry });
+    h.show("watch");
+    await h.run(0.5);
+    h.motion.playMotion({ id: "window_sit", clip: "/motions/preview.vrma" });
+    await h.run(3);
+
+    expect(h.motion.current()?.id).toBe("chair_watch");
+  });
+
+  it("shows a clip, not her rest pose, on a model swapped in during the first sit-down", async () => {
+    const h = await setup();
+    h.show("watch");
+    await h.run(0.5);
+    await h.swap(1.2);
+
+    expect(h.motion.current()?.id).toBe("idle");
+  });
+
+  it("stops the doze loop on a cut", async () => {
+    const h = await setup();
+    await h.rest("light_doze");
+    h.armchair.cut();
+    await h.run(1);
+
+    expect(h.motion.current()?.id).toBe("idle");
+  });
+
+  it("seats her again, with no leave, when asked while she stands up", async () => {
+    const h = await setup();
+    await h.rest("watch");
+    h.show(null);
+    await h.run(0.5);
+    h.show("watch");
+    await h.run(4);
+
+    expect(ids(h.started)).toEqual([
+      "chair_stand_up",
+      "chair_sit_down",
+      "chair_watch_in",
+      "chair_watch",
+    ]);
     expect(h.events).toEqual([]);
+  });
+
+  it("does not seat her when the chair loads after a cut", async () => {
+    const h = await setup({ holdChair: true });
+    h.show("watch");
+    await h.run(0.2);
+    h.armchair.cut();
+    await h.release(0);
+    await h.run(1);
+
+    expect([h.events, ids(h.started), h.armchair.heldPosture()]).toEqual([["left"], [], null]);
+  });
+
+  it("does not seat her from a load begun for the model before", async () => {
+    const h = await setup({ holdChair: true });
+    h.show("watch");
+    await h.run(0.2);
+    await h.swap(1.2);
+    await h.release(0);
+    const early = [...h.events];
+    await h.run(1);
+
+    expect([early, h.events]).toEqual([[], ["sat"]]);
+  });
+
+  it("returns to the doze asked on a model swapped in while she dozes", async () => {
+    const h = await setup();
+    await h.rest("light_doze");
+    await h.swap(1.2);
+    await h.run(3);
+
+    expect(h.motion.current()?.id).toBe("chair_doze_01");
   });
 
   it.each([

@@ -65,7 +65,6 @@ export function createArmchairModel(deps: {
       for (const material of materials) {
         if (material.transparent !== transparent) material.needsUpdate = true;
         material.transparent = transparent;
-        material.depthWrite = true;
         material.opacity = opacity;
         // MToon copies opacity to its uniform in update(), which vrm.update calls only for the VRM.
         material.update?.(0);

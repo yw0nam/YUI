@@ -71,12 +71,12 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
   /** The one-shot she is in, until it ends. */
   let running: ArmchairStep | null = null;
   let dozeS = 0;
+  /** The last clip and time that posed her in the chair, which the armrest correction follows. */
+  let posed: { clip: string; timeS: number; durationS: number } | null = null;
   let opacity = 0;
   let fadeFrom = 0;
   let fadeTo = 0;
   let fadeS = FADE_S;
-
-  const restAsked = (): ArmchairRest | null => wanted && (reducedMotion ? "watch" : wanted.rest);
 
   function fade(to: 0 | 1, atOnce: boolean): void {
     fadeFrom = atOnce ? to : opacity;
@@ -90,8 +90,8 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     for (const listener of listeners) listener(event);
   }
 
-  /** Drops the hold, ends the chair's motion and reports why. */
-  function leave(event: ArmchairEvent, atOnce = false): void {
+  /** Drops the hold, ends the chair's motion and reports why; at once under reduced motion. */
+  function leave(event: ArmchairEvent): void {
     const wasSeated = seated;
     seated = false;
     swapped = false;
@@ -100,10 +100,11 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     assets = "none";
     loadEpoch += 1;
     if (wasSeated) {
-      fade(0, atOnce);
+      fade(0, reducedMotion);
       const current = motion.current()?.id;
       // Under a covering clip, ending the watch keeps any later clip from returning to it.
-      motion.endStateMotion(current && CHAIR_CLIP_IDS.has(current) ? current : CHAIR_CLIP.watch);
+      const clip = current && CHAIR_CLIP_IDS.has(current) ? current : CHAIR_CLIP.watch;
+      motion.endStateMotion(clip, reducedMotion ? 0 : undefined);
     }
     emit(event);
   }
@@ -116,14 +117,20 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     at = rest;
     motion.playMotion({ id: REST_LOOP[rest], fade_ms: fadeMs });
     dozeS = 0;
-    if (rest !== "watch") marks.showCue("zzz");
+    if (rest !== "watch" && !reducedMotion) marks.showCue("zzz");
   }
 
   /** Moves her on toward what is asked, from a loop or from a one-shot that just ended. */
   function advance(joining: boolean): void {
-    const rest = restAsked();
+    const rest = wanted?.rest ?? null;
     if (at === "up" && !rest) {
       leave("left");
+      return;
+    }
+    // Under reduced motion a rest is taken at once, with no one-shot.
+    if (rest && reducedMotion) {
+      running = null;
+      if (at !== rest || motion.current()?.id !== REST_LOOP[rest]) enterLoop(rest, 0);
       return;
     }
     const step = armchairStep(at, rest);
@@ -153,25 +160,67 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
       });
   }
 
+  /** Holds her wrists on the armrests, letting go as the chair fades. */
+  function correctArms(): void {
+    if (!vrm || opacity <= 0) return;
+    if (seated) {
+      const clip = motion.current()?.id;
+      const timeS = motion.currentTime();
+      const durationS = clip ? clips.duration(clip) : null;
+      // A clip has no time until it starts, and the one before still poses her then.
+      if (clip && timeS !== null && durationS !== null) posed = { clip, timeS, durationS };
+    }
+    if (posed) ik.apply(vrm, posed.clip, posed.timeS, posed.durationS, opacity);
+  }
+
   /** Puts her in the chair: a sit-down, or the watching pose at once. */
   function sit(): void {
     seated = true;
+    posed = null;
     model.place(scale);
     fade(1, reducedMotion);
-    if (reducedMotion) {
-      enterLoop("watch", 0);
-      return;
-    }
     at = "up";
     advance(false);
+    emit("sat");
   }
 
-  /** A swapped model starts over from the watching pose, at its own size. */
+  /**
+   * The body is not on the chair's clip: a one-shot went without ending, or nothing, an ambient clip
+   * or another chair clip plays (a replaced registry, or a clip override handing back past the hold).
+   */
+  function lost(): boolean {
+    const playing = motion.current();
+    if (running) return playing?.id !== running.clip;
+    if (!playing || playing.kind === "ambient") return true;
+    return CHAIR_CLIP_IDS.has(playing.id) && playing.id !== REST_LOOP[at as ArmchairRest];
+  }
+
+  /** Starts over from the watching pose at her model's size, for a swapped model or a lost clip. */
   function reseat(): void {
     swapped = false;
+    running = null;
     model.place(scale);
     enterLoop("watch", 0);
     advance(false);
+  }
+
+  /** One frame of the scene: seats or re-seats her once its chair and clips are in, and marks a doze. */
+  function play(dt: number): void {
+    if (assets === "none") load();
+    if (assets !== "ready") return;
+    // She sits down only from an ambient clip; a clip that holds her body plays out first.
+    if (!seated && motion.current()?.kind !== "ambient") return;
+    if (!seated) sit();
+    else if (swapped || lost()) reseat();
+
+    const current = motion.current()?.id;
+    if (!running && (at === "light_doze" || at === "deep_doze") && current === REST_LOOP[at]) {
+      dozeS += reducedMotion ? 0 : dt;
+      if (dozeS >= ZZZ_EVERY_S) {
+        dozeS -= ZZZ_EVERY_S;
+        marks.showCue("zzz");
+      }
+    }
   }
 
   const stopMotionWatch = motion.onMotionChange((event) => {
@@ -199,6 +248,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     onVrmDisposed() {
       vrm = null;
       ik.onVrmDisposed();
+      posed = null;
       swapped = seated;
       // Clips belong to the VRM: the next one loads its own on its first step.
       running = null;
@@ -215,11 +265,12 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
         if (!wanted) return;
         wanted = null;
         if (!seated || reducedMotion) {
-          leave("left", reducedMotion);
+          leave("left");
           return;
         }
       }
-      if (seated && assets === "ready" && !swapped && !running) advance(false);
+      // A one-shot plays out before the next ask is taken up, except under reduced motion.
+      if (seated && assets === "ready" && !swapped && (!running || reducedMotion)) advance(false);
     },
 
     cut,
@@ -230,24 +281,8 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
         opacity = fadeFrom + (fadeTo - fadeFrom) * surfaceEase(fadeS / FADE_S);
         model.setOpacity(opacity);
       }
-      if (!vrm || (!wanted && !seated)) return;
-      if (assets === "none") load();
-      if (assets !== "ready") return;
-      if (!seated) sit();
-      else if (swapped) reseat();
-
-      const current = motion.current()?.id;
-      if (!current) return;
-      if (!running && (at === "light_doze" || at === "deep_doze") && current === REST_LOOP[at]) {
-        dozeS += ctx.dt;
-        if (dozeS >= ZZZ_EVERY_S) {
-          dozeS -= ZZZ_EVERY_S;
-          marks.showCue("zzz");
-        }
-      }
-      const timeS = motion.currentTime();
-      const durationS = clips.duration(current);
-      if (timeS !== null && durationS !== null) ik.apply(vrm, current, timeS, durationS);
+      if (vrm && (wanted || seated)) play(ctx.dt);
+      correctArms();
     },
 
     isConverging: () => fadeS < FADE_S,
@@ -259,7 +294,9 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
       };
     },
 
-    heldPosture: () => (seated ? { posture: "sitting", admitted: CHAIR_CLIP_IDS } : null),
+    // Not held for a swapped model until it is re-seated, so idle poses it while the clips load.
+    heldPosture: () =>
+      seated && !swapped ? { posture: "sitting", admitted: CHAIR_CLIP_IDS } : null,
 
     dispose() {
       stopMotionWatch();

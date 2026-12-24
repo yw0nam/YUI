@@ -27,7 +27,6 @@ import type {
   ToolPanelsPresentation,
 } from "./tool-panels/presentation";
 
-export type { ArmchairEvent, ArmchairPresentation, ArmchairRest } from "./armchair/presentation";
 export { NOTEPAD_CLIP_IDS } from "./held-notepad/presentation";
 export { HELD_PILL_CLIP_IDS } from "./held-pill/presentation";
 export type { FaceLease, HeldPillEvent, HeldPillPresentation, MotionChangeEvent, MotionClaim };
@@ -368,7 +367,7 @@ export interface Renderer {
   setArmchair(presentation: ArmchairPresentation | null): void;
   /** Takes her out of the armchair at once: no stand-up, and no later clip returns to it. */
   cutArmchair(): void;
-  /** Subscribes to her leaving the armchair and to its failing to load; returns an unsubscribe function. */
+  /** Subscribes to her sitting in the armchair, leaving it, and its failing to load; returns an unsubscribe function. */
   onArmchair(listener: (event: ArmchairEvent) => void): () => void;
   /** Shows or hides the Mouth tape on her mouth; no-op while the loaded VRM gave no mouth. */
   setMouthTape(on: boolean): void;

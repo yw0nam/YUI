@@ -14,8 +14,8 @@ export interface ArmrestIk {
   /** Takes the arms of a VRM in rest pose; `scale` is the chair's size on it. */
   onVrmLoaded(vrm: VRM, scale: number): void;
   onVrmDisposed(): void;
-  /** Corrects the arms for the frame `timeS` of a clip `durationS` long. */
-  apply(vrm: VRM, clipId: string, timeS: number, durationS: number): void;
+  /** Corrects the arms for the frame `timeS` of a clip `durationS` long, `strength` (0..1) of the way. */
+  apply(vrm: VRM, clipId: string, timeS: number, durationS: number, strength?: number): void;
 }
 
 /** How much of the contact holds at `frame`; a window on a clip's edge carries on from its neighbour. */
@@ -40,6 +40,13 @@ function pointAt(window: ContactWindow, frame: number, out: THREE.Vector3): THRE
 export function createArmrestIk(addRotation: BoneOffsets["add"]): ArmrestIk {
   const chains: Partial<Record<(typeof SIDES)[number], ArmChain | null>> = {};
   let size = 1;
+  /** Where each resting wrist was last put (authoring metres), and the move on from there after a clip change. */
+  const rested: Partial<
+    Record<
+      (typeof SIDES)[number],
+      { clip: string; point: THREE.Vector3; from: THREE.Vector3 | null; since: number }
+    >
+  > = {};
   const target = new THREE.Vector3();
   const wrist = new THREE.Vector3();
   const handWorld = new THREE.Quaternion();
@@ -48,6 +55,7 @@ export function createArmrestIk(addRotation: BoneOffsets["add"]): ArmrestIk {
   return {
     onVrmLoaded(vrm, scale) {
       size = scale;
+      for (const side of SIDES) delete rested[side];
       for (const side of SIDES) chains[side] = buildHandArmChain(vrm, side);
     },
 
@@ -55,7 +63,7 @@ export function createArmrestIk(addRotation: BoneOffsets["add"]): ArmrestIk {
       for (const side of SIDES) chains[side] = null;
     },
 
-    apply(vrm, clipId, timeS, durationS) {
+    apply(vrm, clipId, timeS, durationS, strength = 1) {
       const contacts = ARMREST_CONTACTS[clipId];
       if (!contacts) return;
       const frame = timeS * ARMREST_CONTACT_FPS;
@@ -64,13 +72,26 @@ export function createArmrestIk(addRotation: BoneOffsets["add"]): ArmrestIk {
       for (const side of SIDES) {
         const chain = chains[side];
         if (!chain) continue;
+        const last = rested[side];
+        delete rested[side];
         for (const window of contacts[side] ?? []) {
-          const weight = weightAt(window, frame, lastFrame);
+          const weight = strength * weightAt(window, frame, lastFrame);
           if (weight <= 0) continue;
           const hand = chain.handBone;
           hand.getWorldQuaternion(handWorld);
           hand.getWorldPosition(wrist);
-          pointAt(window, frame, target).multiplyScalar(size);
+          pointAt(window, frame, target);
+          const changed = last !== undefined && last.clip !== clipId;
+          let from = changed ? last.point : (last?.from ?? null);
+          const since = changed ? frame : (last?.since ?? frame);
+          // Over once the frames are up, or a loop wraps back past the change.
+          if (frame < since || frame >= since + EASE_FRAMES) from = null;
+          if (from) {
+            const moved = THREE.MathUtils.smoothstep(frame, since, since + EASE_FRAMES);
+            target.lerpVectors(from, target, moved);
+          }
+          rested[side] = { clip: clipId, point: target.clone(), from, since };
+          target.multiplyScalar(size);
           const deltas = correctArmToPoint(chain, wrist, target, weight);
           addRotation(chain.upper, deltas.upper);
           addRotation(chain.lower, deltas.lower);
