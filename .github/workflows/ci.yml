@@ -259,6 +259,7 @@ jobs:
           filters: |
             rust:
               - 'src-tauri/**'
+              - 'fixtures/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'plugins/*/Cargo.toml'
