@@ -108,6 +108,8 @@ export function toolNamed(name: string): Tool | undefined {
 
 export type Client = {
   send: (frame: Frame) => Promise<void>;
+  /** Sends the next part of one message that never ends, as a long upload does. */
+  sendPart: (part: string) => Promise<void>;
   /** The next `count` frames, or fewer when they do not arrive within the wait. */
   take: (count: number, waitMs?: number) => Promise<Frame[]>;
   closed: Promise<number>;
@@ -137,6 +139,10 @@ function connect(port: number, hello: Frame | null, options: { autoPong?: boolea
     send: async (frame) => {
       await opened;
       if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(frame));
+    },
+    sendPart: async (part) => {
+      await opened;
+      if (ws.readyState === WebSocket.OPEN) ws.send(part, { fin: false });
     },
     take: async (count, waitMs = 1500) => {
       await until(() => frames.length >= count || ended, waitMs);

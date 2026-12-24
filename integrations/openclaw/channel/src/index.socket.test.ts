@@ -208,14 +208,14 @@ describe("the YUI socket", () => {
     expect(await Promise.race([other.closed, "open"])).toBe("open");
   });
 
-  it("keeps a client that still sends while its pong is late, as in a long upload", async () => {
+  it("keeps a client whose pong is late behind a message it is still sending", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     yui = await startYui();
     const client = await yui.ready(HELLO, { autoPong: false });
 
     for (let tick = 0; tick < 3; tick++) {
       vi.advanceTimersByTime(30_000);
-      await client.send({ type: "vocabulary", vocabulary: {} });
+      await client.sendPart("x");
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
 
