@@ -782,9 +782,11 @@ async def test_a_running_turn_has_its_own_tools_back_after_a_reload(client, adap
     other = "yui-other"
     for chat_id, emotion in ((CHAT, "curious"), (other, "sad")):
         ws = await client.ws_connect("/ws")
-        yui_run = {"name": "yui_run", "description": f"runs for {chat_id}", "parameters": {}}
         hello = {"type": "hello", "key": KEY, "chat_id": chat_id}
-        hello["tools"] = [{"type": "function", "function": yui_run}]
+        hello["tools"] = [
+            {"type": "function", "function": {"name": name, "description": f"runs for {chat_id}"}}
+            for name in ("yui_run", f"only_{emotion}")
+        ]
         await ws.send_json({**hello, "vocabulary": {"emotion_ids": [emotion]}})
         assert (await recv(ws))["type"] == "ready"
     await adapter.on_processing_start(user_turn(adapter, "1789365854947"))
@@ -793,7 +795,7 @@ async def test_a_running_turn_has_its_own_tools_back_after_a_reload(client, adap
     assert hermes.tools == {}
     await asyncio.sleep(0.05)
 
-    assert set(hermes.tools) == {"yui_run", "generate_express"}
+    assert set(hermes.tools) == {"yui_run", "only_curious", "generate_express"}
     assert hermes.tools["yui_run"]["description"] == f"runs for {CHAT}"
     cues = hermes.tools["generate_express"]["parameters"]["properties"]["cues"]
     assert cues["items"]["properties"]["emotion_id"]["enum"] == ["curious"]

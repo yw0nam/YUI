@@ -402,7 +402,7 @@ class YuiAdapter(BasePlatformAdapter):
         elif kind == "vocabulary":
             self._publish_vocabulary(chat_id, frame.get("vocabulary"))
         elif kind == "tools":
-            # The next turn start declares them; registering here would let one chat overwrite another's.
+            # A turn start or a plugin reload declares them; registering here would let one chat overwrite another's.
             state.set_client_tools(chat_id, frame.get("tools"))
         elif kind == "reset":
             await self._on_reset(chat_id)
