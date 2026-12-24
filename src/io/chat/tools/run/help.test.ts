@@ -321,6 +321,11 @@ describe("helpText", () => {
         comment: "L(noticing.paused_label) [global, allow]",
       },
       {
+        path: "privacy.noticing.send_conversation",
+        type: "boolean",
+        comment: "L(noticing.talk_label) [global, allow]",
+      },
+      {
         path: "privacy.excluded_apps",
         type: "string[]",
         comment: "L(excluded_apps.label) [global, allow]",

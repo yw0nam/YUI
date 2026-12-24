@@ -33,6 +33,7 @@ const EXPOSED_PATHS = [
   "privacy.external_signals",
   "privacy.noticing.enabled",
   "privacy.noticing.paused",
+  "privacy.noticing.send_conversation",
   "privacy.screen_display",
   "privacy.screen_requests",
   "privacy.screen_watch.enabled",
@@ -255,6 +256,7 @@ describe("applyPatch", () => {
       privacy: {
         noticing: {
           paused: true,
+          send_conversation: true,
           provider: "alibaba",
           address: "https://example.maas.aliyuncs.com",
           key: "key",
@@ -266,6 +268,12 @@ describe("applyPatch", () => {
 
     expect(result.allow).toEqual([
       { path: "privacy.noticing.paused", labelKey: "noticing.paused_label", from: false, to: true },
+      {
+        path: "privacy.noticing.send_conversation",
+        labelKey: "noticing.talk_label",
+        from: false,
+        to: true,
+      },
       { path: "privacy.excluded_apps", labelKey: "excluded_apps.label", from: [], to: ["Slack"] },
     ]);
     expect(result.direct).toEqual({
