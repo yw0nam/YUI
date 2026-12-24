@@ -7,6 +7,7 @@
  */
 
 import { type VRM, VRMExpression, VRMExpressionManager } from "@pixiv/three-vrm";
+import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { FaceSample } from "./emotion-crossfade";
 import { type BlinkExpression, createFaceBlink, lidWeight, overrideBlinkSum } from "./face-blink";
@@ -128,5 +129,60 @@ describe("createFaceBlink — real three-vrm expression manager", () => {
     manager.setValue("happy", 0.45);
     manager.update();
     expect(applied()).toBeCloseTo(1, 5);
+  });
+});
+
+describe("createFaceBlink — a clip that holds the lids", () => {
+  function setup() {
+    const manager = new VRMExpressionManager();
+    const blink = new VRMExpression("blink");
+    manager.registerExpression(blink);
+    let applied = 0;
+    blink.addBind({
+      applyWeight(weight: number) {
+        applied = weight;
+      },
+      clearAppliedWeight() {},
+    } as never);
+    const root = new THREE.Object3D();
+    root.add(blink);
+    const mixer = new THREE.AnimationMixer(root);
+    const faceBlink = createFaceBlink({
+      getVrm: () => ({ expressionManager: manager }) as unknown as VRM,
+      getElapsedMs: () => 0,
+      sampleFace: () => ({ nonLid: {}, lids: {}, gate: 1, comp: 0 }),
+    });
+    const shut = mixer.clipAction(
+      new THREE.AnimationClip("doze", 1, [
+        new THREE.NumberKeyframeTrack("VRMExpression_blink.weight", [0, 1], [1, 1]),
+      ]),
+    );
+    const open = mixer.clipAction(new THREE.AnimationClip("watch", 1, []));
+    /** One frame in the frame loop's order; the lid weight the model was drawn with. */
+    const frame = () => {
+      mixer.update(1 / 60);
+      faceBlink.step();
+      manager.update();
+      const drawn = applied;
+      faceBlink.restore();
+      return drawn;
+    };
+    return { faceBlink, shut, open, frame };
+  }
+
+  it("keeps the lid shut while the clip holds it, and leaves nothing behind after it", () => {
+    const h = setup();
+    h.open.play();
+    h.faceBlink.setAmbient(0.7);
+    h.frame();
+    h.shut.reset().play();
+    h.open.stop();
+    const held = Array.from({ length: 60 }, h.frame);
+    h.faceBlink.setAmbient(0);
+    h.open.reset().play();
+    h.open.crossFadeFrom(h.shut, 0.2, false);
+    const after = Array.from({ length: 30 }, h.frame);
+
+    expect([held[0], held[1], held[59], after[29]]).toEqual([1, 1, 1, 0]);
   });
 });

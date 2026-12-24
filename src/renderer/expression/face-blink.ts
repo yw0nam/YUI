@@ -84,6 +84,8 @@ interface FaceBlinkDeps {
 export interface FaceBlink {
   /** Write every lid expression the VRM has for this frame. */
   step(): void;
+  /** Puts the lids back to what the mixer left on them, once the frame is drawn. */
+  restore(): void;
   /** Set the ambient blink pulse from Tier 1, 0..1. */
   setAmbient(pulse: number): void;
   /** Clear the pulse when the VRM is dropped. */
@@ -110,6 +112,7 @@ export function createFaceBlink(deps: FaceBlinkDeps): FaceBlink {
         });
       }
     },
+    restore() {},
     setAmbient(pulse) {
       ambientPulse = Number.isFinite(pulse) ? Math.min(1, Math.max(0, pulse)) : 0;
     },

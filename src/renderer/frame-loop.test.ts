@@ -14,7 +14,7 @@ interface Harness {
   loop: ReturnType<typeof createFrameLoop>;
   hooks: Set<TickFn>;
   offsetHooks: Set<BoneOffsetFn>;
-  faceBlink: { step(): void };
+  faceBlink: { step(): void; restore(): void };
   dts: number[];
   log: Logger;
   setConverging(on: boolean): void;
@@ -46,7 +46,10 @@ function setup(): Harness {
   const hooks = new Set<TickFn>();
   const offsetHooks = new Set<BoneOffsetFn>();
   const log = { error: vi.fn(), info: vi.fn() } as unknown as Logger;
-  const faceBlink = { step: () => order.push("faceBlink") };
+  const faceBlink = {
+    step: () => order.push("faceBlink"),
+    restore: () => order.push("faceBlink.restore"),
+  };
   const loop = createFrameLoop({
     participants,
     faceBlink,
@@ -130,14 +133,15 @@ describe("createFrameLoop", () => {
     expect(h.order).toEqual([
       "rig",
       "hook",
-      "faceBlink",
       "motion",
+      "faceBlink",
       "rootYaw",
       "offsetHook",
       "participant",
       "vrm.update",
       "render",
       "restore",
+      "faceBlink.restore",
     ]);
     h.loop.dispose();
   });
@@ -158,7 +162,7 @@ describe("createFrameLoop", () => {
     expect(h.log.error).toHaveBeenCalledWith("face_blink_error", { error: "Error: boom" });
     expect(h.order).toContain("motion");
     expect(h.order).toContain("vrm.update");
-    expect(h.order.slice(-2)).toEqual(["render", "restore"]);
+    expect(h.order.slice(-3)).toEqual(["render", "restore", "faceBlink.restore"]);
   });
 
   it("a held clip keeps its rotation under two offsets every frame, and the bone holds the clip's rotation between frames", () => {
@@ -176,7 +180,7 @@ describe("createFrameLoop", () => {
     } as unknown as VRM;
     const loop = createFrameLoop({
       participants: [{ step: () => boneOffsets.add(head, xDeg(2)), isConverging: () => false }],
-      faceBlink: { step: () => {} },
+      faceBlink: { step: () => {}, restore: () => {} },
       motion: {
         isConverging: () => true,
         step: (ctx) => {
@@ -222,7 +226,7 @@ describe("createFrameLoop", () => {
           isConverging: () => false,
         },
       ],
-      faceBlink: { step: () => {} },
+      faceBlink: { step: () => {}, restore: () => {} },
       motion: { isConverging: () => true, step: (ctx) => mixer.update(ctx.dt) },
       rig: { isConverging: () => false, step: () => {} },
       rootYaw: { isConverging: () => false, step: () => {} },
@@ -252,7 +256,7 @@ describe("createFrameLoop", () => {
     h.loop.start();
     expect(h.log.error).toHaveBeenCalledWith("tick_hook_error", { error: "Error: boom" });
     expect(h.order).toContain("vrm.update");
-    expect(h.order.slice(-2)).toEqual(["render", "restore"]);
+    expect(h.order.slice(-3)).toEqual(["render", "restore", "faceBlink.restore"]);
     h.loop.dispose();
   });
 
