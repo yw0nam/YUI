@@ -130,7 +130,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         record/                        # The turn-record JSONL log
       http/                            # The shared HTTP helpers: the environment's fetch, the no-redirect request init, the request deadline, the model list read, and the server check
       activity/                        # The activity record's commands for the webview: its status, configure, recent, similar, search and deleting from a time on or everything
-      decision/                        # The decision model client: one choice question to Google or Alibaba Cloud, its typed failure, and the Alibaba address rule
+      decision/                        # The decision model client: yes-or-no noul questions to Google or Alibaba Cloud, its typed failure, and the Alibaba address rule
       threads/                         # The Thread store's client
       presence/                        # The user's presence for main's pet window
       mcp-host/                        # The MCP host client, enabled plugin summaries and skills, and the built-in add-plugin skill's name and description (builtin-skill.ts)
@@ -255,7 +255,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         wire/                        # The pet window's playful wiring: its gate, its store observers, and the menu picks it serves
         index.ts                     # The slice's entry: the gate, the reactions and the wiring that app/ and the windows import
       noticing/                      # Noticing: the gate that asks the decision model for a speaking reason
-        dispatcher/                  # Whether noticing is active or takes over, its decision health, the moment detectors, the state sent with recent conversation, the news timing, and the source that asks and emits proactive.noticed
+        dispatcher/                  # Whether noticing is active or takes over, its decision health, the moment detectors, the state sent with recent conversation, the news timing, the finished-turn notes and idle-cue asking, and the source that keeps ticks, slots and routing
         ui/                          # What the notebook and its menu tell: the trouble with its fix, the menu's rows, and the settings page they open
         wire/                        # The source's store, conversation and decision-client wiring, main's activity record configure, the notebook above her head with its menu's picks, the one-time question in the speech bubble, waiting Thread titles, her last assistant line and the decision fetch selection
       plugins/                       # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins

@@ -102,6 +102,7 @@ Who reads:
 - Entries at or after `ms` leave memory even when a file failed.
 - If the folder cannot be listed for another reason, the command answers the same error and memory is not changed.
 - Recording goes on after a delete. The transition detector resets, so the next sample is written.
+- A delete covers this record only. Turn records are kept separately for their own 14 days and keep app names without window titles.
 
 ## The plain-text folder
 

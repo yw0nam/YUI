@@ -112,7 +112,7 @@ In unified chat, while any chip is attached, a send goes to the main character, 
 
 Thread turns is the device-wide setting `yui.thread-turns`: `off` (the default), `notable`, or `every`. It decides which Thread updates give the main character a signals turn. A change applies without a restart.
 
-While noticing takes over, a Thread group that Thread turns produces is a moment for noticing, and a batched Thread group does not leave alone (see [Noticing](noticing.md)). With Thread turns `off`, a Thread's arrival is no moment, and its title is still among the waiting Threads that noticing sends.
+While noticing takes over, a Thread group that Thread turns produces goes out as any news does: it asks the news timing question and waits for the answer (see [Noticing](noticing.md)). With Thread turns `off`, a Thread's arrival gives no turn, and its title is still among the waiting Threads that noticing sends.
 
 Main's pet window compares each Threads snapshot with the one before. The first snapshot it sees is the baseline and gives no turn, so Threads kept on disk do not replay at launch. Every snapshot updates what was seen, whatever the level, so turning the setting on gives no turn for earlier updates.
 

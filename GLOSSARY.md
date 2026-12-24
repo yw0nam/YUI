@@ -317,7 +317,7 @@ The window `threads` where the user reads Threads and works in Terminals, on its
 _Avoid_: inbox, panel, dashboard
 
 **Thread turns**:
-The device-wide setting (`off`, `notable`, `every`) by which a Thread update gives the main character a signals turn. While noticing takes over, such a group does not leave alone; it is a moment for noticing instead.
+The device-wide setting (`off`, `notable`, `every`) by which a Thread update gives the main character a signals turn. Such a group goes out as any news does: a labelled batched group asks the news timing question while noticing takes over.
 
 **Thread reactions**:
 The device-wide switch `yui.thread-reactions`, on by default, and the client-side body reaction it governs: on a Threads-chip tap, or when Threads have waited past a threshold, the main character sits on the Threads window and shows an expression. The reaction itself gives no Turn; its rules are in `docs/reference/threads.md`.
@@ -338,11 +338,11 @@ The encrypted list of the front windows (time, app and title) and the idle perio
 _Avoid_: witness log, history, screen log
 
 **Decision model**:
-The vendor's model that answers one choice question with probabilities and writes no text. Sources: Google's Gemini Decision 2 (https://aistudio.google.com/docs/models/gemini-decision-2, read 2026-12-23) and Alibaba Cloud's decision-model API (https://www.alibabacloud.com/help/en/model-studio/decision-model-api, read 2026-12-23).
+The vendor's model that answers yes-or-no questions with probabilities and writes no text. Sources: Google's Gemini Decision 2 (https://aistudio.google.com/docs/models/gemini-decision-2, read 2026-12-23) and Alibaba Cloud's decision-model API (https://www.alibabacloud.com/help/en/model-studio/decision-model-api, read 2026-12-23).
 _Avoid_: classifier, judge, router
 
 **Moment**:
-A change that may ask the decision model: a window that has held for 20 seconds, the user's return after 5 minutes away, a Thread group that arrives, or a due idle cue while noticing takes over.
+A change that may ask the decision model: a window that has held for 20 seconds, the user's return after 5 minutes away, or a due idle cue while noticing takes over.
 _Avoid_: event, trigger
 
 **Speaking reason**:

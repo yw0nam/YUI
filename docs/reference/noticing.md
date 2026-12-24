@@ -46,12 +46,14 @@ A due idle cue is not a moment: it asks one question of its own, below. You are 
 
 ## When the model is asked
 
-- Noticing takes over when it is active, her agent is connected, the health allows asking (`mayAsk`), and an enabled row that does not rest today exists.
+- Noticing takes over when `noticingTakesOver` holds: active, health allows asking (`mayAsk`), her agent is connected, and an enabled row that does not rest today exists. The source and the Settings screen row read it.
 - It is active when the switch is on, not paused, and the chosen provider's key is accepted.
 - The model is asked only when the dispatcher could start a turn at that moment: a free slot, no Focus end or retry ahead, not degraded, and no hold.
-- While the proactive gap runs, only urgent rows are asked; with no urgent row, nothing is asked. When nothing else holds, all rows are asked.
+- Moments and idle cues have a slot each: neither replaces or clears the other. When both can go, the window moment goes first and the cue after it.
+- While the proactive gap runs, only urgent rows are asked. With none askable, nothing is read and no request is sent.
+- An urgent-only moment is not spent: when the gap ends, the other rows are asked about it if the same app and title are still in front. Urgent rows are asked once per moment.
 - The check runs before the request, after the answer, when a break reason is released, and right before a waiting reason is sent.
-- A moment that meets a hold waits as one pending flag, and it is asked again later.
+- A moment or cue that meets a hold waits in its slot, and it is asked again later.
 - One request is in flight per character. Pausing, turning off, the conversation switch turning off, or an excluded app in front stops it.
 - With no agent connected, nothing is asked and noticing does not take over.
 
@@ -88,6 +90,12 @@ While noticing takes over, a labelled batched signal group asks whether the user
 
 `recent_conversation` in this request follows the same conversation switch and is absent while it is off.
 
+A promoted group leaves as `signals.batch` from `urgent_signal_source` under the urgent hourly limit, with no debounce shared with her gestures and a plain signal headline. Turning noticing off, pausing it, or no longer taking over drops the promotion of groups that have not left, so they wait for the lull.
+
+A change of provider, key or address aborts and forgets the request in flight. Its old failure is never written to the new connection's health.
+
+### What is not sent
+
 Not sent: excluded apps, which the record never returns. The key goes only in the request header, and no log line holds it or the conversation.
 
 Each open character asks on its own, with its own card and reasons, so the same windows can be sent once per character.
@@ -96,7 +104,7 @@ The Caution row in Settings, "App names and window and message titles are sent t
 
 | Line | Source |
 | --- | --- |
-| When she asks | `onTick` and the due idle cue in `noticing-source.ts`, and the news timing in `wire-news.ts` |
+| When she asks | `onTick` in `noticing-source.ts`, the due idle cue in `idle-cue.ts`, and the news timing in `wire-news.ts` |
 | What is sent | `buildDecisionState` in `decision-state.ts`, `conversation.ts`, `waiting-threads.ts`, `activity_facts` in `store.rs`, the card from `wire-noticing.ts`, and the news timing state in `news-timing.ts` |
 | What is not sent | `keepIncluded` in `exclude.ts` with `is_excluded` in `activity_record/store.rs`, and `conversation.ts` while its switch is off |
 | On this computer | `src-tauri/src/activity_record/`, encrypted and pruned after 14 days |
@@ -148,6 +156,9 @@ A waiting Thread with an unsent signal group is left out, since news timing tell
 - **At a lull** (`timing: "break"`): held until a lull from the shared `lull` (60 seconds idle while present, a return after 5 minutes away, or a Focus end; an app change is not a lull). It is dropped after 30 minutes.
 - **Rest** (`rest_until`): a row with a `rest_until` after today is not asked, and `reason_rested { reason }` is logged once a local day. A `rest_until` of today or earlier is dropped when the list is read.
 - **Before a held reason goes out**: its row is on and unedited, its app and `earlier` app are not excluded, and a turn may start.
+
+#### Releasing and spending
+
 - A held reason is also dropped when its row is gone or edited, its window or `earlier` app is excluded (`excluded`), another picked reason replaces it, the record is deleted, or noticing turns off or pauses. A waiting reason is withdrawn when noticing turns off or pauses, its app is excluded, or it may no longer be sent.
 - A one-use row (`once`) is spent when its turn speaks, not when it is picked.
 
@@ -167,7 +178,7 @@ Noticing takes over only while it can ask. These sources change:
 
 - **Screen changes.** The screen source is off while the model decides that family (`decidedByModel`).
 - **Idle cues.** A due idle cue asks the one welcome question described above while the character's own idle-cue switch is on. With that switch off, nothing fires.
-- **Other producers.** Their batched groups go out as usual.
+- **Other producers.** Their labelled batched groups ask the news timing question before they go out.
 
 While the key is refused or the quota is used up, noticing does not take over. The sources above work as usual.
 
@@ -195,6 +206,8 @@ The failures above show there with their fix. So do a key not checked since it c
 - `news_timing`, one per news timing answer. Fields: `probability` and `now`.
 - `decision_call`, from the client: `provider`, `outcome`, `status`, `tokens` and `ms`.
 - `delete_incomplete`, from the notebook's menu when not everything was deleted: `span`, which is `hour` or `all`.
+
+These noticing lines are written at `warn`. Release builds keep `warn` and above, and the week of use is read from them.
 
 No line holds a key, conversation text, a window title or a body. The stored context and the turn records also leave out window titles and the noticed windows.
 

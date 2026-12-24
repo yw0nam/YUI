@@ -448,6 +448,8 @@ Writing `off` ends the running Rest or Focus, and writing a choice starts it fro
 
 `does` is what she does about it with her own tools before she speaks. `rest_until` is an ISO date; the row is not asked before that local day, and an agent sets it for a reason the user turned down. A stored `rest_until` of today or earlier is dropped when the list is read.
 
+##### Urgent timing
+
 `timing` is `urgent`, `now` or `break`. Only the user sets `urgent`: an agent write may leave a row urgent only when it was urgent under the same id and keeps `applies`, `skips` and `readiness` unchanged, and it does not switch the row on.
 
 It may change `label`, `does` and `rest_until`, switch the row off, or set another timing with any edit. Otherwise the write answers `error: only the user can set timing "urgent"; keeping a row urgent needs applies, skips and readiness unchanged, and enabled not turned on`.
