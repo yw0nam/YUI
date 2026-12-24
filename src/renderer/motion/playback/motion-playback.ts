@@ -20,7 +20,7 @@ import {
   shouldRestartIdle,
 } from "./motion-controller";
 import { createMotionStartGeneration } from "./motion-start-generation";
-import { baselineWhileHeld, suppressWhileHeld } from "./perch-hold";
+import { baselineWhileHeld, type HeldPosture, suppressWhileHeld } from "./perch-hold";
 
 /** Ambient baseline pool id — the only pool whose variants the user selects. */
 const IDLE_POOL_ID = "idle";
@@ -68,8 +68,8 @@ export interface MotionPlayback extends VrmParticipant {
 export function createMotionPlayback(deps: {
   clips: Pick<ClipLibrary, "load" | "isDead">;
   registry: MotionRegistry | undefined;
-  /** "sitting" | "peeking" while a pin holds the posture, else null. */
-  heldPosture: () => "sitting" | "peeking" | null;
+  /** The posture a holder keeps her in, else null. */
+  heldPosture: () => HeldPosture | null;
   log: Pick<Logger, "debug" | "info" | "warn" | "error">;
 }): MotionPlayback {
   const { log } = deps;
@@ -301,12 +301,13 @@ export function createMotionPlayback(deps: {
     }
     if (!vrm || !mixer) return null; // Playback not possible if VRM not loaded.
     if (motion === null && kept.deferReturn()) return null;
-    const posture = deps.heldPosture();
-    if (suppressWhileHeld(motion, posture !== null, (id) => motionRegistry?.[id]?.kind)) {
+    const held = deps.heldPosture();
+    const kindOf = (id: string) => motionRegistry?.[id]?.kind;
+    if (suppressWhileHeld(motion, held !== null, kindOf, held?.admitted ?? new Set())) {
       if (motion) {
         log.info("motion_dropped_held_posture", {
           id: motion.id,
-          posture,
+          posture: held?.posture,
         });
       }
       return null;

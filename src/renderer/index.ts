@@ -45,6 +45,7 @@ import { createClipLibrary } from "./motion/clip/clip-library";
 import { createGrounding } from "./motion/grounding/grounding";
 import { createBottomEdgeIk } from "./motion/ik/bottom-edge-ik";
 import { createMotionPlayback } from "./motion/playback/motion-playback";
+import { pinnedPosture } from "./motion/playback/perch-hold";
 import { createRootYaw } from "./motion/yaw/root-yaw";
 import { createMouthTape } from "./mouth-tape/mouth-tape";
 import { createPinController, type PinController } from "./pin-controller";
@@ -152,7 +153,7 @@ export function createRenderer(options: RendererOptions): Renderer {
   const motion = createMotionPlayback({
     clips,
     registry: motionRegistry,
-    heldPosture: () => (pins.isPerched() ? "sitting" : pins.isPeeking() ? "peeking" : null),
+    heldPosture: () => pinnedPosture(pins),
     log,
   });
 
