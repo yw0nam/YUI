@@ -10,9 +10,10 @@ import type { MotionPlayback } from "../motion/playback/motion-playback";
 import type { HeldPosture } from "../motion/playback/perch-hold";
 import type { ReactionMarks } from "../reaction-marks/reaction-marks";
 import { surfaceEase } from "../tool-panels/easing";
+import { SEATED_TOOL_CLIP_IDS } from "../tool-panels/presentation";
 import { XFADE_CLIP_JOIN_MS } from "../tool-panels/sequence";
 import type { VrmParticipant } from "../vrm-participant";
-import { armchairScale, createArmchairModel } from "./armchair-model";
+import { ARMCHAIR_ROOT_AT, armchairScale, createArmchairModel } from "./armchair-model";
 import { createArmrestIk } from "./armrest-ik";
 import {
   type ArmchairEvent,
@@ -48,6 +49,10 @@ export interface ArmchairParticipant extends VrmParticipant {
 /** Seconds between two `zzz` marks of a doze. */
 const ZZZ_EVERY_S = 30;
 const FADE_S = 0.2;
+const CHAIR_AND_TOOL_CLIP_IDS: ReadonlySet<string> = new Set([
+  ...CHAIR_CLIP_IDS,
+  ...SEATED_TOOL_CLIP_IDS,
+]);
 
 export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
   const { motion, clips, marks } = deps;
@@ -295,8 +300,15 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     },
 
     // Not held for a swapped model until it is re-seated, so idle poses it while the clips load.
-    heldPosture: () =>
-      seated && !swapped ? { posture: "sitting", admitted: CHAIR_CLIP_IDS } : null,
+    heldPosture() {
+      if (!seated || swapped) return null;
+      const admitsTools = at === "watch" && !running;
+      return {
+        posture: "sitting",
+        admitted: admitsTools ? CHAIR_AND_TOOL_CLIP_IDS : CHAIR_CLIP_IDS,
+        rootAt: { y: ARMCHAIR_ROOT_AT.y * scale, z: ARMCHAIR_ROOT_AT.z * scale },
+      };
+    },
 
     dispose() {
       stopMotionWatch();

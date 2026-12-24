@@ -10,6 +10,8 @@ const AUTHORING_HIPS_M = 0.8953759;
 /** The chair's size and place under the authoring model. */
 const SCALE = 0.82;
 const BACK_M = -0.394;
+/** Where `chair_watch` holds her hips, in authoring metres. */
+export const ARMCHAIR_ROOT_AT = { y: 0.523, z: -0.389 };
 
 /** How large the chair is for this VRM, against the authoring model; read in rest pose. */
 export function armchairScale(vrm: VRM): number {
