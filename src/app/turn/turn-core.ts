@@ -3,7 +3,6 @@ import type { AppConfig } from "../../config/load";
 import type { ConfigStore } from "../../config/store";
 import {
   type EndpointsConfig,
-  isSameUtterance,
   isTimeSensitive,
   isWebSocketApi,
   type SignalGroup,
@@ -394,13 +393,10 @@ export async function wireTurnCore(
         isWebSocketApi(getEndpoints().chat_api) && !webSocketTurns.isOpened(turnId),
       signals: (line) => {
         const current = turnLog.current();
-        const isOwn =
-          current !== null &&
-          isSameUtterance(line, {
-            turn_id: String(current.id),
-            event_name: current.trigger.event_name,
-          });
-        return isOwn ? (signalsOf(current.trigger) ?? []) : [];
+        // The turn id alone: a line marked time sensitive carries that mark in place of its event name.
+        return current !== null && line.turn_id === String(current.id)
+          ? (signalsOf(current.trigger) ?? [])
+          : [];
       },
     },
     submitUser: skillTurns.submit,
