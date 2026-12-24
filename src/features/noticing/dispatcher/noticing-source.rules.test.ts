@@ -535,6 +535,41 @@ describe("noticing source — excluded window and the due idle cue", () => {
     });
   });
 
+  it("logs a sent due idle cue as welcome and an unsent one as none", async () => {
+    const decide = (probability: number) =>
+      vi.fn(async (input: DecisionDecideInput): Promise<DecisionAnswer> => {
+        const [id] = questionIds(input, CUE_QUESTION);
+        return { probabilities: id === undefined ? {} : { [id]: probability }, inputTokens: 5 };
+      });
+    const sent = make({ decide: decide(0.75) as never });
+    await sent.source.start();
+    sent.emit("A", "Doc");
+    sent.source.quiet({ id: "check_in", label: "Check in", context: "", gap_ms: 1_000 });
+    await flush();
+    expect(sent.log.warn).toHaveBeenCalledWith("decision", {
+      moment: "quiet",
+      reason: "welcome",
+      probability: 0.75,
+      tokens: 5,
+      ms: 0,
+      asked: 1,
+    });
+
+    const held = make({ decide: decide(0.74) as never });
+    await held.source.start();
+    held.emit("A", "Doc");
+    held.source.quiet({ id: "check_in", label: "Check in", context: "", gap_ms: 1_000 });
+    await flush();
+    expect(held.log.warn).toHaveBeenCalledWith("decision", {
+      moment: "quiet",
+      reason: "none",
+      probability: 0.74,
+      tokens: 5,
+      ms: 0,
+      asked: 1,
+    });
+  });
+
   it("asks a due idle cue with no enabled reason, and sends nothing under 0.75 or on a failure", async () => {
     const low = vi.fn(async (input: DecisionDecideInput): Promise<DecisionAnswer> => {
       const [id] = questionIds(input, CUE_QUESTION);
