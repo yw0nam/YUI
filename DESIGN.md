@@ -411,6 +411,13 @@ An opaque paper sheet with wire rings along its left edge and a few scribble str
 - **Spec:** [`docs/agent-guide/design/notepad.md`](docs/agent-guide/design/notepad.md)
 - **Surface:** `src/renderer/held-notepad`
 
+### Armchair
+
+While a Focus runs, an armchair in soft toon shading with a thin outline fades in under her and she sits in it, watching the user and dozing off when nothing goes on. It scales with her rest hip height, and her resting hands stay on its armrests. Under reduced motion the chair and the watching pose show at once.
+
+- **Spec:** [`docs/agent-guide/design/armchair.md`](docs/agent-guide/design/armchair.md)
+- **Surface:** `src/renderer/armchair`
+
 ### Boot-failure notice
 
 A dismissible floating notice (`boot-error.css`) shown when config or VRM loading fails and the transparent window would otherwise stay blank. Plate, Text guidance, and a single Float shadow preserve the legible-on-anything doctrine; a Danger title at the head size names the failure, one line says what to do, the raw error is folded under Details, and a quiet × removes the notice.

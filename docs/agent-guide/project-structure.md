@@ -73,6 +73,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       reaction-marks/                # Camera-facing canvas Reaction marks (10 symbols), anchor/flip placement, and source arbitration
       held-pill/                     # 3D held Quit pill mesh, canvas art, clip beats, and VrmParticipant
       held-notepad/                  # The Notepad she holds in both hands: canvas art, raise/hold/lower clips, fade, and VrmParticipant
+      armchair/                      # The Focus armchair: its model and fade, the chair clip sequence, marks, armrest IK, and VrmParticipant
       mouth-tape/                    # The Mouth tape on her head bone: her mouth found from the aa morph, canvas art, fade, and VrmParticipant
     dispatcher/                      # Event bus + classify, guardrail, route
       core/                          # The dispatcher's shared machinery: the event bus, classification, admission, guardrails, the proactive pacer, the turn gate, and the waiting list
@@ -239,6 +240,9 @@ YUI/                                 # The repository: the app, the Rust shell, 
       entrance/                      # Launch entrance: holds competing loops, clips under the floor seam, climbs up from the bottom edge, and lands cleanly on the floor
         index.ts                     # The pet window's and app's entry: the entrance runner and the bottom-edge variant
         ambient/                     # Launch gating, holds/abort LIFO teardown, and the bottom-edge canvas/clip/pop sequence
+      focus-chair/                   # The armchair scene of a Focus: when she sits, dozes, wakes and stands
+        ambient/                     # The 250 ms rule over the Focus, her readiness and presses on her
+        index.ts                     # The slice's entry: the rule app/ wires
       local-access/                  # Local files and commands behind Rust's session consent: the file, search and exec tools, the Ask request, and the files and commands row
         index.ts                     # The pet window's and app's entry: the client, the two tools, and the Ask queue port
         ask-window.ts                # The Ask window's entry: the Allow and Deny answer that goes straight to Rust
