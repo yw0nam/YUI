@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
+use crate::window_create::is_pet;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Listener, Manager, Runtime, WebviewWindow};
 
@@ -228,10 +229,6 @@ fn show_pet_windows(app: &AppHandle) {
         }
         crate::window_dock::relink_after_show(&window);
     }
-}
-
-fn is_pet(label: &str) -> bool {
-    label == "main" || label.strip_prefix("pet-").is_some_and(|id| !id.is_empty())
 }
 
 fn is_companion(label: &str) -> bool {

@@ -10,7 +10,7 @@
 
 import type { ClimbConfig } from "../../../config/validators/avatar/types";
 import type { WindowRect } from "../../../contract";
-import { MOVE_TH } from "../../../io/window/geometry/perch";
+import { hasMoved } from "../../../io/window/geometry/perch";
 import {
   type DescentEdge,
   FLOOR_LINE_TOLERANCE_PX,
@@ -398,7 +398,7 @@ export function climbTargetLost(args: {
   const index = windows.findIndex((w) => w.windowNumber === target.windowNumber);
   if (index < 0) return true;
   const win = windows[index];
-  if (Math.abs(win.x - target.rect.x) > MOVE_TH || Math.abs(win.y - target.rect.y) > MOVE_TH) {
+  if (hasMoved(win, target.rect)) {
     return true;
   }
   const front = windows.slice(0, index);

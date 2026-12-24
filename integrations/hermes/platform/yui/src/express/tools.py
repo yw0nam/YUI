@@ -21,6 +21,7 @@ PLATFORM = "yui"
 
 _ctx: Any = None
 _declared: str = ""
+_handle: Any = None
 
 
 def set_context(ctx: Any) -> None:
@@ -122,13 +123,20 @@ def handler(args: dict, **_kwargs: Any) -> str:
 
 
 def declare(vocab: Vocabulary, chat_id: str = "") -> None:
-    """Register the tool with this vocabulary on every call; the fingerprint only gates the log."""
-    global _declared
+    """Register the tool with this vocabulary on every call; the fingerprint only gates the log.
+
+    The earlier registration goes first: Hermes keeps an entry it replaces behind the new one, so
+    disposing it afterwards would free nothing.
+    """
+    global _declared, _handle
     if _ctx is None:
         return
     schema = build_schema(vocab)
     fingerprint = json.dumps(schema, sort_keys=True, ensure_ascii=False)
-    _ctx.register_tool(
+    earlier, _handle = _handle, None
+    if earlier is not None:
+        earlier.dispose()
+    _handle = _ctx.register_tool(
         name=TOOL_NAME,
         toolset=TOOLSET,
         schema=schema,

@@ -18,7 +18,6 @@ import { CAPPED } from "../../../../ui/surfaces/chip-column";
 import { type ThreadsChipDraw, ThreadsChipView } from "./threads-chip-view";
 
 export interface ThreadsChip {
-  el: HTMLButtonElement;
   update(threads: Thread[]): void;
   /** The terminal store's pending access requests, counted as waiting. */
   updateRequests(requests: AccessRequest[]): void;
@@ -104,9 +103,8 @@ export function createThreadsChip({
   const offLocale = subscribeLocale(render);
 
   return {
-    el,
     update(threads) {
-      waiting = threads.filter(isWaiting).sort((a, b) => b.updated_at - a.updated_at);
+      waiting = threads.filter(isWaiting);
       track(
         "thread",
         waiting.map((th) => th.id),

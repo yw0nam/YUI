@@ -2,9 +2,11 @@
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { flushSync } from "react-dom";
-import type { AskWindowFrame } from "../../../../io/chat/tools/run/settings-request-frame";
+import {
+  type AskWindowFrame,
+  takesAnswer,
+} from "../../../../io/chat/tools/run/settings-request-frame";
 import type { AskCardHandle } from "../card/ask-card";
-import { waiting } from "./ask-window-store";
 
 export interface AskKeys {
   /** The shown page's frame. */
@@ -36,7 +38,7 @@ export function useAskKeys(doc: Document, keys: AskKeys): void {
         e.preventDefault();
         if (flushSync(() => latest.current.onEscape?.())) return;
         if (frame.type === "plugin_request" && frame.phase === "failed") dismiss(frame.request_id);
-        else if (waiting(frame)) later();
+        else if (takesAnswer(frame)) later();
         return;
       }
       const target = e.target as Element;
