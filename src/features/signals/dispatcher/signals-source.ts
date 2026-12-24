@@ -140,7 +140,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   let nextSequence = 0;
   let frontSequence = 0;
   let boundTimer: ReturnType<typeof setTimeout> | undefined;
-  // A send the dispatcher hands back sets when the bound may try again.
+  // A send the dispatcher hands back sets when the bound or promoted news may try again.
   let retryAt = 0;
   let lullUnsub: (() => void) | undefined;
   const heldIds = new Set<string>();
@@ -533,7 +533,9 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     busSource: "urgent_signal_source",
     bufferAdd: (group) => appendCapped(urgentBuffer, group),
     catchup: catchupFrom(urgentBuffer, "signals.urgent_catchup"),
-    onTick: () => tryFirePromoted(),
+    onTick: () => {
+      if (now() >= retryAt) tryFirePromoted();
+    },
   });
 
   const reminderCore = createBufferedInboxSource<SignalGroup>({

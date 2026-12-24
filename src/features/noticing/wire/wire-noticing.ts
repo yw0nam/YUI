@@ -138,6 +138,7 @@ export function wireNoticing(deps: WireNoticingDeps): { source: WiredNoticingSou
   const unsubscribeKeys = settings.decisionKeySettings.subscribe(checkConnection);
   const unsubscribeDeleted = activity.onDeleted(() => {
     source.activityDeleted();
+    newsTiming.activityDeleted();
     deps.withdrawWaiting((env) => env.source === "noticing");
   });
   deps.register(() => {
@@ -148,14 +149,5 @@ export function wireNoticing(deps: WireNoticingDeps): { source: WiredNoticingSou
     source.stop();
   });
   void source.start();
-  const deleteFromSource = source.activityDeleted.bind(source);
-  return {
-    source: Object.assign(source, {
-      newsTiming,
-      activityDeleted: () => {
-        deleteFromSource();
-        newsTiming.activityDeleted();
-      },
-    }),
-  };
+  return { source: Object.assign(source, { newsTiming }) };
 }
