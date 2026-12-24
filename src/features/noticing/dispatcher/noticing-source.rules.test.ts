@@ -339,6 +339,86 @@ describe("noticing source — urgent rows", () => {
     expect(h.pushed.map((e) => e.payload?.reason)).toEqual(["urg"]);
   });
 
+  it("does not spend a moment asked only for urgent rows and asks the others when the gap ends", async () => {
+    const urgent = row("urg", { timing: "urgent" });
+    const normal = row("normal");
+    let gap = true;
+    let recentCalls = 0;
+    const recent = vi.fn(async () => {
+      recentCalls++;
+      return [];
+    });
+    const h = make({
+      canStart: (env) => !gap || env.payload?.urgent === true,
+      reasons: () => ({ entries: [urgent, normal] }),
+      decide: vi.fn(async (input: DecisionDecideInput) =>
+        answerFor(input, [
+          { row: normal, applies: 0.95 },
+          { row: urgent, applies: 0.8 },
+        ]),
+      ),
+      recent,
+    });
+    await settle(h);
+    expect(h.decide).toHaveBeenCalledOnce();
+    expect(h.pushed.map((e) => e.payload?.reason)).toEqual(["urg"]);
+    expect(recentCalls).toBe(1);
+
+    h.now += 5_000;
+    h.emit("A", "Doc");
+    await flush();
+    expect(h.decide).toHaveBeenCalledOnce();
+    expect(recentCalls).toBe(1);
+
+    gap = false;
+    h.emit("A", "Doc");
+    await flush();
+    expect(h.decide).toHaveBeenCalledTimes(2);
+    expect(
+      Object.values(h.decide.mock.calls[1]![0].questions ?? {}).some((text) =>
+        String(text).includes(normal.applies),
+      ),
+    ).toBe(true);
+    expect(
+      Object.values(h.decide.mock.calls[1]![0].questions ?? {}).some((text) =>
+        String(text).includes(urgent.applies),
+      ),
+    ).toBe(false);
+    expect(h.pushed.map((e) => e.payload?.reason)).toEqual(["urg", "normal"]);
+
+    let otherGap = true;
+    const other = make({
+      canStart: (env) => !otherGap || env.payload?.urgent === true,
+      reasons: () => ({ entries: [urgent, normal] }),
+      decide: vi.fn(async (input: DecisionDecideInput) =>
+        answerFor(input, [
+          { row: normal, applies: 0.95 },
+          { row: urgent, applies: 0.8 },
+        ]),
+      ),
+    });
+    await settle(other);
+    otherGap = false;
+    other.emit("B", "Mail");
+    await flush();
+    expect(other.decide).toHaveBeenCalledOnce();
+    expect(other.pushed.map((e) => e.payload?.reason)).toEqual(["urg"]);
+  });
+
+  it("reads no record and asks nothing when no urgent row applies during the gap", async () => {
+    const missed = row("missed", { timing: "urgent" });
+    const h = make({
+      canStart: (env) => env.payload?.urgent === true,
+      reasons: () => ({ entries: [missed] }),
+      decide: vi.fn(async (input: DecisionDecideInput) =>
+        answerFor(input, [{ row: missed, applies: 0.9 }]),
+      ),
+    });
+    await settle(h);
+    expect(h.decide).not.toHaveBeenCalled();
+    expect(h.recent).not.toHaveBeenCalled();
+  });
+
   it("prefers an urgent row over a higher-probability row", async () => {
     const urgent = row("urg", { timing: "urgent" });
     const normal = row("normal");
