@@ -41,7 +41,7 @@ from ..asks.exec_approval import exec_approval_ask
 from ..commands.gateway import Commands
 from ..express import tools
 from ..express.gate import Vocabulary
-from ..express.segments import build_segments, place_matched
+from ..express.segments import build_segments, commentary_segments
 from ..speech import speech
 from ..tools import handler, pending, registry
 from ..turns import state
@@ -945,8 +945,8 @@ class YuiAdapter(BasePlatformAdapter):
                 if not segments and placements:
                     segments = [{"cues": [placement.cue for placement in placements], "speech": ""}]
             else:
-                # Mid-turn text takes only the cues it names; the rest belong to what comes after.
-                segments, waiting = place_matched(rest, placements)
+                # A cue naming a sentence this text does not hold belongs to what comes after.
+                segments, waiting = commentary_segments(rest, placements)
                 for placement in waiting:
                     state.append_cue(chat_id, placement.cue, placement.sentence)
             state.mark_delivered(chat_id)

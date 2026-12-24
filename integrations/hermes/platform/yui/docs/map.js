@@ -128,7 +128,7 @@ globalThis.YUI_MAP =
     {"id":"adapter-state","from":"transport/adapter","to":"turns/state","carries":"set_connected, set_vocabulary, set_client_tools, open_turn, mark_joined, turn_id, open_turns, close_turns, pop_cues, delivered, muted and closing marks","kind":"call","transport":"websocket"},
     {"id":"adapter-gate","from":"transport/adapter","to":"express/gate","carries":"Vocabulary.from_payload(vocabulary)","kind":"call","transport":"websocket"},
     {"id":"adapter-declare","from":"transport/adapter","to":"express/tools","carries":"declare(vocabulary, chat_id) as a turn opens, and one second after a plugin reload for each running turn","kind":"call","transport":"websocket"},
-    {"id":"adapter-segments","from":"transport/adapter","to":"express/segments","carries":"build_segments(rest, placements), place_matched(rest, placements)","kind":"call","transport":"websocket"},
+    {"id":"adapter-segments","from":"transport/adapter","to":"express/segments","carries":"build_segments(rest, placements), commentary_segments(rest, placements)","kind":"call","transport":"websocket"},
     {"id":"adapter-speaker","from":"transport/adapter","to":"speech","carries":"Speaker.speak(chat, turn, iteration, delta); stream(chat): begin, unspoken, seal, close; stop(chat)","kind":"call","transport":"websocket"},
     {"id":"adapter-reasoning","from":"transport/adapter","to":"activity/reasoning","carries":"Coalescer.collect, forget, close; live_text(chat), clear(chat)","kind":"call","transport":"websocket"},
     {"id":"adapter-usage","from":"transport/adapter","to":"activity/usage","carries":"take(chat) → usage for turn_end","kind":"call","transport":"websocket"},

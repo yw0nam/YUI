@@ -104,11 +104,8 @@ def _match(sentences: list[str], hint: str) -> int | None:
     return None
 
 
-def place_matched(speech: str, placements: list[Placement]) -> tuple[list[dict], list[Placement]]:
-    """Segments carrying only the cues this speech names, and the cues still waiting for theirs."""
-    sentences = split_sentences(speech)
-    if not sentences:
-        return [], list(placements)
+def _place_named(sentences: list[str], placements: list[Placement]) -> tuple[list[dict], list[Placement]]:
+    """Every sentence with the cues that name it, and the cues that name none of them."""
     cues: list[list[dict]] = [[] for _ in sentences]
     waiting: list[Placement] = []
     for placement in placements:
@@ -120,13 +117,29 @@ def place_matched(speech: str, placements: list[Placement]) -> tuple[list[dict],
     return [{"cues": cues[i], "speech": sentence} for i, sentence in enumerate(sentences)], waiting
 
 
-def build_segments(speech: str, placements: list[Placement]) -> list[dict]:
-    """The ``render`` frame's segments: every sentence, each carrying the cues that landed on it."""
-    segments, waiting = place_matched(speech, placements)
-    if not segments:
-        return []
+def _place_free(segments: list[dict], placements: list[Placement]) -> None:
+    """One cue each on the sentences no cue took, in order; the rest on the last sentence."""
     free = [index for index, segment in enumerate(segments) if not segment["cues"]]
-    for offset, placement in enumerate(waiting):
+    for offset, placement in enumerate(placements):
         target = free[offset] if offset < len(free) else len(segments) - 1
         segments[target]["cues"].append(placement.cue)
+
+
+def commentary_segments(speech: str, placements: list[Placement]) -> tuple[list[dict], list[Placement]]:
+    """Mid-turn text with the cues it names and those that name no sentence; a cue naming another one waits."""
+    sentences = split_sentences(speech)
+    if not sentences:
+        return [], list(placements)
+    segments, unplaced = _place_named(sentences, placements)
+    _place_free(segments, [p for p in unplaced if not _normalize(p.sentence)])
+    return segments, [p for p in unplaced if _normalize(p.sentence)]
+
+
+def build_segments(speech: str, placements: list[Placement]) -> list[dict]:
+    """The ``render`` frame's segments: every sentence, each carrying the cues that landed on it."""
+    sentences = split_sentences(speech)
+    if not sentences:
+        return []
+    segments, unplaced = _place_named(sentences, placements)
+    _place_free(segments, unplaced)
     return segments

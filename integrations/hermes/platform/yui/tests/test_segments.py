@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
-from yui.src.express.segments import Placement, build_segments, place_matched, split_finished, split_sentences
+from yui.src.express.segments import (
+    Placement,
+    build_segments,
+    commentary_segments,
+    split_finished,
+    split_sentences,
+)
 
 
 def test_the_terminator_stays_with_its_sentence():
@@ -116,14 +122,14 @@ def test_only_the_named_cues_ride_on_commentary():
         Placement({"emotion_id": "curious"}, "Let me check"),
         Placement({"emotion_id": "happy"}, "All green"),
     ]
-    segments, waiting = place_matched("Let me check the tests.", placements)
+    segments, waiting = commentary_segments("Let me check the tests.", placements)
     assert segments == [{"cues": [{"emotion_id": "curious"}], "speech": "Let me check the tests."}]
     assert waiting == [Placement({"emotion_id": "happy"}, "All green")]
 
 
 def test_commentary_with_no_sentences_keeps_every_cue_waiting():
     placements = [Placement({"emotion_id": "happy"}, "")]
-    assert place_matched("", placements) == ([], placements)
+    assert commentary_segments("", placements) == ([], placements)
 
 
 def test_a_streamed_sentence_is_finished_once_whitespace_follows_its_terminator():
