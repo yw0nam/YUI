@@ -33,7 +33,7 @@ export interface YuiRunPorts {
 export type YuiRunWindowPorts = Omit<YuiRunPorts, "namespaces">;
 
 const HOW =
-  "Run JavaScript against YUI's yui API and get its result. Start with return help(): it returns the API as text. The code is an async function body: use await, and end with return and a JSON value. It changes her text size, theme and voice, what she calls the user, and how often she speaks first.";
+  "Run JavaScript against YUI's yui API and get its result. Start with return await help(): it returns the API as text. The code is an async function body: use await, and end with return and a JSON value. It changes her text size, theme and voice, what she calls the user, and how often she speaks first.";
 
 // Hermes's tool search shows only a description's first sentence, cut at 80 characters, so it names what the window can do.
 const CAN = [
