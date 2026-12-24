@@ -34,7 +34,7 @@ export const TOOL_PANELS_LAYER = 1;
 /** Authored tool-panel clip ids registered in configs/motions.json. */
 export type ToolClipId = "tool_pull" | "tool_tap" | "tool_push" | "tool_puzzled" | "tool_solved";
 
-/** Seated twin of each standing tool-panel clip, authored in configs/motions.json. */
+/** The seated twin of each tool clip: the same length and contact frames, so the frame constants hold for both. */
 const SEATED_TWIN = {
   tool_pull: "tool_sit_pull",
   tool_tap: "tool_sit_tap",
@@ -43,15 +43,15 @@ const SEATED_TWIN = {
   tool_solved: "tool_sit_solved",
 } as const satisfies Record<ToolClipId, string>;
 
-/** The seated tool clips a window pin admits. */
+/** The seated tool clips, which a seat lets through its pose hold. */
 export const SEATED_TOOL_CLIP_IDS: ReadonlySet<string> = new Set(Object.values(SEATED_TWIN));
 
-/** The clip id to play for a standing tool clip id, seated or standing. */
+/** The motion id that plays `clip` while she sits or stands. */
 export function playedClipId(clip: ToolClipId, seated: boolean): string {
   return seated ? SEATED_TWIN[clip] : clip;
 }
 
-/** The standing tool clip id a played clip id stands for; a seated twin maps to its standing id. */
+/** The tool clip a seated twin stands for; any other motion id is itself. */
 export function standingClipId(playedId: string): string {
   for (const [standing, seated] of Object.entries(SEATED_TWIN)) {
     if (seated === playedId) return standing;

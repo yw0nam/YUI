@@ -7,9 +7,9 @@ import type { Hand } from "./presentation";
 
 /** Reference arm length (metres) measured on the calibration rig; scales ring and panel dimensions. */
 const REF_ARM_LEN_M = 0.633179;
-/** Seated ring lift at the reference arm length: 0.13 m read on AvatarSample_A's 0.5923 m arm. */
+/** How far the seated ring circles above her hips; 0.13 m on AvatarSample_A, whose arm is 0.5923 m. */
 const SEAT_RING_LIFT_M = 0.1389707;
-/** Seated shoulder lean at the reference arm length: 0.037 m read on AvatarSample_A's 0.5923 m arm. */
+/** How far her shoulder leans back in the seated clips; 0.037 m on AvatarSample_A, whose arm is 0.5923 m. */
 const SEAT_SHOULDER_LEAN_M = 0.0395532;
 const BASE_ORBIT_RADIUS_M = 0.36;
 const BASE_ORBIT_PANEL_W_M = 0.25;

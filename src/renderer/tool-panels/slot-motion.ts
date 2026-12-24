@@ -59,7 +59,7 @@ interface OrbitSlot {
   mode: SlotMode;
   pullSlide: PullSlide | null;
   flight: ReturnFlight | null;
-  /** Whether the panel has been drawn at its current place yet. */
+  /** A step has placed the panel, so a pull may start from where it is. */
   placed: boolean;
 }
 

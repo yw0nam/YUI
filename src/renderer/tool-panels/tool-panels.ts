@@ -65,7 +65,7 @@ export interface ToolPanelsDeps {
   createArtKit?: (initialWidth: number, initialPalette: ToolPanelPalette) => ToolPanelArtKit;
   /** Source-bound marks port owned by the renderer participant. */
   marks: ToolPanelMarksPort;
-  /** Her renderer pose hold says whether she sits, so clips and placements follow the pin. */
+  /** Whether a seat holds her: she plays the seated twins and the panels hang on her live hips. */
   isSeated(): boolean;
   random?: () => number;
   theme?: ThemeSource;
@@ -98,8 +98,6 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   let seatedPlacement: PanelPlacement | null = null;
   const restHipsOffset = new THREE.Vector3(0, DEFAULT_REST_HIPS_Y, 0);
   const vrmOrigin = new THREE.Vector3();
-  // The ring stays where it was while it fades out, as the panels do.
-  const ringHold = { origin: new THREE.Vector3(), ringY: 0 };
 
   function buildPlacements(): void {
     const chain = chains[hand];
@@ -128,9 +126,14 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
     return hips.getWorldPosition(vrmOrigin).sub(restHipsOffset);
   }
 
+  /** Whether `clip` or its seated twin is the motion that plays. */
+  function plays(clip: ToolClipId): boolean {
+    const current = motion.current()?.id;
+    return current !== undefined && standingClipId(current) === clip;
+  }
+
   function currentClipFrame(clip: ToolClipId): number | null {
-    const currentId = motion.current()?.id;
-    if (currentId !== clip && currentId !== playedClipId(clip, true)) return null;
+    if (!plays(clip)) return null;
     const time = motion.currentTime();
     if (time === null) return null;
     const frame = time * CLIP_FPS;
@@ -156,8 +159,8 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
       if (cmd.type === "finish") {
         releaseArmOnCut(cmd.fadeMs ?? 0);
-        const seatedTwin = playedClipId(cmd.id, true);
-        motion.finishMotion(motion.current()?.id === seatedTwin ? seatedTwin : cmd.id, cmd.fadeMs);
+        const current = motion.current()?.id;
+        if (current !== undefined && plays(cmd.id)) motion.finishMotion(current, cmd.fadeMs);
         continue;
       }
 
@@ -338,17 +341,9 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         panel.group.visible = opacity > VISIBLE_ALPHA_THRESHOLD;
       }
 
-      const exiting = fadeState.isExiting();
-      if (!exiting) {
-        ringHold.origin.copy(origin);
-        ringHold.ringY = currentPlacement.ringY;
-      }
-      visuals.updateRing(
-        exiting ? ringHold.origin : origin,
-        exiting ? ringHold.ringY : currentPlacement.ringY,
-        fadeStep.ringAlpha,
-        fadeStep.ringVisible,
-      );
+      // The ring stays where it was while it fades out, as the panels do.
+      if (!fadeState.isExiting()) visuals.placeRing(origin, currentPlacement.ringY);
+      visuals.fadeRing(fadeStep.ringAlpha, fadeStep.ringVisible);
       artKit.tick(dt);
 
       // The loop leaves at a beat end the frame feed crosses, never mid-beat.
@@ -381,10 +376,7 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         chain: chains[hand],
         reducedMotion,
         activeClip: postClip,
-        clipMatchesCurrent:
-          postClip !== null &&
-          (motion.current()?.id === postClip ||
-            motion.current()?.id === playedClipId(postClip, true)),
+        clipMatchesCurrent: postClip !== null && plays(postClip),
         clipFrame: postFrame ?? 0,
         heldPanel,
         artKit,
