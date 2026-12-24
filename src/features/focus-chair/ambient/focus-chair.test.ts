@@ -275,6 +275,15 @@ describe("createFocusChair", () => {
     expect(s.log).toEqual(["watch", "sit", "leave", "watch", "sit"]);
   });
 
+  it("stops its tick and gives the gaze back when it is disposed", () => {
+    const s = setup();
+    wait(SAT_MS + 3 * MINUTE);
+    chair?.dispose();
+    chair = null;
+    wait(10 * MINUTE);
+    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze", "gaze back"]);
+  });
+
   it("never dozes under reduced motion", () => {
     const s = setup({ reducedMotion: true });
     wait(SAT_MS + 6 * MINUTE);
