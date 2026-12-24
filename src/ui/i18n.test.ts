@@ -198,8 +198,14 @@ describe("reloadFromStorage — cross-window sync", () => {
     const { setLocale, reloadFromStorage } = await import("./i18n");
     setLocale("en");
     globalThis.localStorage.setItem("yui.locale", JSON.stringify("ko"));
-    reloadFromStorage();
-    expect(globalThis.localStorage.getItem("yui.locale")).toBe(JSON.stringify("ko"));
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    try {
+      reloadFromStorage();
+      expect(setItem).not.toHaveBeenCalled();
+      expect(globalThis.localStorage.getItem("yui.locale")).toBe(JSON.stringify("ko"));
+    } finally {
+      setItem.mockRestore();
+    }
   });
 });
 
