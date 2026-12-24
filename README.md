@@ -198,4 +198,4 @@ The voice-activity detection files in `public/vad/` come from [@ricky0123/vad-we
 
 YUI is source-available. Its source code is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for noncommercial use, modification, and redistribution with attribution. **Commercial use requires permission from the author** ([https://github.com/yw0nam](https://github.com/yw0nam)).
 
-The bundled motion assets (`public/motions/*.vrma`) are not covered by this license. Each follows its original author's terms. See [Credits](#credits) above. The voice-activity detection files in `public/vad/` are not covered either; each follows its original license, listed under [Credits](#credits).
+The bundled motion assets (`public/motions/*.vrma`) are not covered by this license. Each follows its original author's terms. See [Credits](#credits) above. The armchair model (`public/props/armchair.glb`) and the voice-activity detection files in `public/vad/` are not covered either; each follows its original license, listed under [Credits](#credits).
