@@ -107,7 +107,7 @@ async function flush(): Promise<void> {
 type RulesDeps = NoticingSourceDeps & {
   lull: Lull;
   agentConnected: () => boolean;
-  getWaitingThreadTitles: () => { id: string; title: string }[];
+  getWaitingThreadTitles: () => { id: string; title: string; updatedAt?: number }[];
 };
 
 function make(over: Partial<RulesDeps> = {}) {
@@ -130,7 +130,7 @@ function make(over: Partial<RulesDeps> = {}) {
     }),
   };
   let connected = true;
-  let waiting: { id: string; title: string }[] = [];
+  let waiting: { id: string; title: string; updatedAt?: number }[] = [];
   const excluded = new Set<string>();
   const lull = fakeLull();
   const decide = vi.fn(async (input: DecisionDecideInput) =>
@@ -212,7 +212,7 @@ function make(over: Partial<RulesDeps> = {}) {
     get waiting() {
       return waiting;
     },
-    set waiting(value: { id: string; title: string }[]) {
+    set waiting(value: { id: string; title: string; updatedAt?: number }[]) {
       waiting = value;
     },
     set connected(value: boolean) {
@@ -382,6 +382,20 @@ describe("noticing source — rest, no repeat and missed Threads", () => {
     expect(restLogs).toHaveLength(1);
   });
 
+  it("does not ask the same row and window again after a silent turn", async () => {
+    const h = make();
+    await settle(h);
+    expect(h.decide).toHaveBeenCalledOnce();
+    expect(h.pushed).toHaveLength(1);
+
+    h.source.onTurnSpoken(h.pushed[0]!, false);
+    h.now += 5_000;
+    h.source.news();
+    await flush();
+    expect(h.decide).toHaveBeenCalledOnce();
+    expect(h.pushed).toHaveLength(1);
+  });
+
   it("does not ask the same row and window again on the day its turn spoke", async () => {
     const h = make();
     await settle(h);
@@ -422,6 +436,47 @@ describe("noticing source — rest, no repeat and missed Threads", () => {
     await flush();
     expect(h.decide).toHaveBeenCalledOnce();
     expect(h.pushed).toHaveLength(1);
+  });
+
+  it("counts a Thread as spoken about only when she spoke, and asks again after its last change", async () => {
+    const missed = row("missed");
+    const h = make({
+      reasons: () => ({ quiet: false, entries: [missed] }),
+      decide: vi.fn(async (input: DecisionDecideInput) =>
+        answerFor(input, [{ row: missed, applies: 0.9 }]),
+      ),
+    });
+    h.waiting = [{ id: "t1", title: "Thread one", updatedAt: 100 }];
+    await settle(h);
+    expect(h.decide).toHaveBeenCalledOnce();
+    expect((h.decide.mock.calls[0]![0].state as Record<string, unknown>).waiting_threads).toEqual([
+      "Thread one",
+    ]);
+
+    h.source.onTurnSpoken(h.pushed[0]!, false);
+    const moveTo = async (app: string, title: string): Promise<void> => {
+      h.now += 30_000;
+      h.emit(app, title);
+      h.now += 20_000;
+      h.emit(app, title);
+      await flush();
+    };
+    await moveTo("B", "Mail");
+    expect(h.decide).toHaveBeenCalledTimes(2);
+    expect((h.decide.mock.calls[1]![0].state as Record<string, unknown>).waiting_threads).toEqual([
+      "Thread one",
+    ]);
+
+    h.source.onTurnSpoken(h.pushed[1]!, true);
+    await moveTo("C", "Cal");
+    expect(h.decide).toHaveBeenCalledTimes(2);
+
+    h.waiting = [{ id: "t1", title: "Thread one", updatedAt: 200 }];
+    await moveTo("D", "Doc");
+    expect(h.decide).toHaveBeenCalledTimes(3);
+    expect((h.decide.mock.calls[2]![0].state as Record<string, unknown>).waiting_threads).toEqual([
+      "Thread one",
+    ]);
   });
 });
 
