@@ -72,6 +72,8 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
   let loadEpoch = 0;
   let vrm: VRM | null = null;
   let scale = 1;
+  /** How far the grounding lifts this model in the watching pose; null until she first comes to it. */
+  let soleLift: number | null = null;
   let at: ArmchairPose = "up";
   /** The one-shot she is in, until it ends. */
   let running: ArmchairStep | null = null;
@@ -140,7 +142,10 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     }
     const step = armchairStep(at, rest);
     if (!step) {
-      if (joining) enterLoop(rest!, XFADE_CLIP_JOIN_MS);
+      if (joining) {
+        if (rest === "watch") soleLift ??= vrm?.scene.position.y ?? null;
+        enterLoop(rest!, XFADE_CLIP_JOIN_MS);
+      }
       return;
     }
     running = step;
@@ -244,6 +249,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     onVrmLoaded(next) {
       vrm = next;
       scale = armchairScale(next);
+      soleLift = null;
       ik.onVrmLoaded(next, scale);
     },
 
@@ -303,7 +309,11 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
       return {
         posture: "sitting",
         admitted: admitsTools ? CHAIR_AND_TOOL_CLIP_IDS : CHAIR_CLIP_IDS,
-        rootAt: { y: ARMCHAIR_ROOT_AT.y * scale, z: ARMCHAIR_ROOT_AT.z * scale },
+        // The tool clips hang her feet, so the grounding does not lift her in them.
+        rootAt: {
+          y: ARMCHAIR_ROOT_AT.y * scale + (soleLift ?? 0),
+          z: ARMCHAIR_ROOT_AT.z * scale,
+        },
       };
     },
 
