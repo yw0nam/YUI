@@ -59,11 +59,15 @@
 }
 
 /* One height with and without a value line, so a value that comes or goes moves no pill. */
-.yui-cmenu__pill {
+.yui-cmenu__pill,
+.yui-cmenu__plate-row {
   --yui-cmenu-pill-height: max(
     46px,
     calc((var(--yui-fs-body) + var(--yui-fs-caption)) * 1.25 + 10px)
   );
+}
+
+.yui-cmenu__pill {
   position: relative;
   isolation: isolate;
   display: flex;
@@ -278,6 +282,113 @@
 
 .yui-cmenu__cancel {
   padding-left: 14px;
+}
+
+/* ── A menu of rows: one column of one width, whose words wrap ── */
+.yui-cmenu__measure.is-rows {
+  width: calc(64px + 172px * var(--yui-text-scale, 1));
+}
+
+.is-rows .yui-cmenu__label,
+.is-rows .is-trouble .yui-cmenu__value {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.is-rows :is(.yui-cmenu__label, .yui-cmenu__value, .yui-cmenu__plate-row):lang(ko) {
+  word-break: keep-all;
+}
+
+.yui-cmenu__measure.is-rows .yui-cmenu__value {
+  width: auto;
+}
+
+/* The state, as a small line over the pills. */
+.is-rows > .yui-cmenu__status {
+  align-self: flex-start;
+  min-height: 0;
+  margin-left: 6px;
+  padding: 2px 9px;
+  border: 0;
+  border-radius: var(--yui-radius-control);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* The round ends of one line of pill, also on one whose words take three. */
+.is-rows .yui-cmenu__pill {
+  border-radius: calc(var(--yui-cmenu-pill-height) / 2);
+}
+
+.yui-cmenu__pill.is-trouble {
+  border-color: var(--yui-danger-soft);
+}
+
+/* The fix reads as a link; the whole pill takes the press. */
+.is-trouble .yui-cmenu__value {
+  color: var(--yui-accent-ink);
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--yui-accent-soft);
+  text-underline-offset: 0.18em;
+}
+
+.is-failed .yui-cmenu__value {
+  color: var(--yui-danger);
+}
+
+/* What stands in a pill's place: its choices, or the question one of them asks. */
+.yui-cmenu__plate-row {
+  box-sizing: border-box;
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  box-shadow: var(--yui-float);
+  pointer-events: auto;
+}
+
+.yui-cmenu__choices {
+  align-items: center;
+  min-height: var(--yui-cmenu-pill-height);
+  padding: 4px 8px 4px 11px;
+  border-radius: var(--yui-radius-pill);
+}
+
+.yui-cmenu__choices > button {
+  flex: 1;
+}
+
+.yui-cmenu__question {
+  flex-direction: column;
+  gap: 1px;
+  padding: 12px 14px;
+  border-radius: var(--yui-radius-group);
+}
+
+.yui-cmenu__asks,
+.yui-cmenu__note {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.yui-cmenu__asks {
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.yui-cmenu__note {
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.5;
+}
+
+.yui-cmenu__answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 9px;
 }
 
 /* Her name over the attitude line, on one plate whose bottom sits 8px above her head. */

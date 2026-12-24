@@ -2,6 +2,7 @@
 
 import { NumberField as BaseNumberField } from "@base-ui/react/number-field";
 import type { ReactNode } from "react";
+import { isImeComposing } from "../../ime/is-ime-composing";
 
 const NO_GROUPING = { useGrouping: false } as const;
 
@@ -54,7 +55,7 @@ export function NumberField({
             return;
           }
           if (event.key !== "Enter") return;
-          if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+          if (isImeComposing(event.nativeEvent)) return;
           // Base UI commits on blur; keep the field focused after the commit.
           event.preventDefault();
           event.currentTarget.blur();

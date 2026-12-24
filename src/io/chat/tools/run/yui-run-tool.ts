@@ -26,6 +26,7 @@ export interface YuiRunPorts {
     look?: YuiNamespace;
     threads?: YuiNamespace;
     waiting?: YuiNamespace;
+    activity?: YuiNamespace;
   };
 }
 
@@ -39,28 +40,36 @@ const HOW =
 const CAN = [
   ["look", "see the body"],
   ["threads", "Threads"],
+  ["activity", "activity"],
   ["terminal", "terminals"],
   ["plugins", "add plugins"],
   ["guide", "guides"],
 ] as const;
 
 /** help() prints the namespace blocks in this order. */
-const ORDER = ["guide", "terminal", "plugins", "look", "threads", "waiting"] as const;
+const ORDER = ["guide", "terminal", "plugins", "look", "threads", "waiting", "activity"] as const;
 
 export function createYuiRunTool(ports: YuiRunPorts): ClientTool {
-  const present = ORDER.filter((name) => ports.namespaces[name]);
-  const can = CAN.filter(([name]) => ports.namespaces[name]).map(([, words]) => words);
-  const lead = `YUI: ${[...can, "settings"].join(", ")}.`;
+  const present = () =>
+    ORDER.filter((name) => {
+      const namespace = ports.namespaces[name];
+      return namespace !== undefined && (namespace.present?.() ?? true);
+    });
+  const lead = () => {
+    const names = present();
+    const can = CAN.filter(([name]) => names.includes(name)).map(([, words]) => words);
+    return `YUI: ${[...can, "settings"].join(", ")}.`;
+  };
   return {
     name: "yui_run",
-    // A getter: each read lists the plugins enabled at that moment.
+    // A getter: each read lists the plugins enabled and the namespaces the window has at that moment.
     get definition(): ClientToolDefinition {
       const listing = ports.namespaces.plugins?.listing() ?? "";
       return {
         type: "function",
         function: {
           name: "yui_run",
-          description: [lead, HOW, listing].filter(Boolean).join(" "),
+          description: [lead(), HOW, listing].filter(Boolean).join(" "),
           parameters: {
             type: "object",
             properties: { code: { type: "string" } },
@@ -83,6 +92,7 @@ export function createYuiRunTool(ports: YuiRunPorts): ClientTool {
       const writes: WriteResults[] = [];
       const images = createImageTable();
       const run = { signal: stop, status: call?.status, keep: images.keep };
+      const names = present();
       const host: ScriptHost = {
         yui: {
           settings: {
@@ -104,11 +114,11 @@ export function createYuiRunTool(ports: YuiRunPorts): ClientTool {
           state: { read: async () => ports.state() },
           info: { read: async () => ports.info() },
           ...Object.fromEntries(
-            present.map((name) => [name, bindNamespace(name, ports.namespaces[name]!, run)]),
+            names.map((name) => [name, bindNamespace(name, ports.namespaces[name]!, run)]),
           ),
         },
         help: createHelp(
-          () => ports.help(present.map((name) => ports.namespaces[name]!.declaration)),
+          () => ports.help(names.map((name) => ports.namespaces[name]!.declaration)),
           ports.namespaces.plugins,
         ),
       };

@@ -8,7 +8,12 @@ export const PERCH_POLL_MS = 700;
 /** Consecutive lost ticks required for an *ambiguous* loss (covered / moved). */
 export const PERCH_AMBIGUOUS_LOST_TICKS = 2;
 /** Px threshold below which armed-window movement is treated as jitter, not a move. */
-export const MOVE_TH = 12;
+const MOVE_TH = 12;
+
+/** Whether a window has slid far enough to no longer be the one a plan was made on. */
+export function hasMoved(now: { x: number; y: number }, then: { x: number; y: number }): boolean {
+  return Math.abs(now.x - then.x) > MOVE_TH || Math.abs(now.y - then.y) > MOVE_TH;
+}
 
 /** Point-in-rect: is the seat actually over this window's surface (points). */
 export function containsSeat(win: ScreenRect, seat: ScreenPoint): boolean {

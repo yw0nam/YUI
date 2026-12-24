@@ -83,7 +83,7 @@ export function MenuView({ store }: MenuViewProps) {
         {draw.statusAnnouncement}
       </div>
       {draw.measuring.map((box) => (
-        <div key={box.id} className="yui-cmenu__measure">
+        <div key={box.id} className={clsx("yui-cmenu__measure", box.rows && "is-rows")}>
           {box.items.map((item) => (
             <MenuPill
               key={item.id}

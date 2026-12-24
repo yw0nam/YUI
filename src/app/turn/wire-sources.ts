@@ -9,6 +9,7 @@ import {
   type PacedPipelineBusy,
 } from "../../dispatcher/core/paced-pipeline-busy";
 import type { ProactivePacer } from "../../dispatcher/core/proactive-pacer";
+import { decidedByModel } from "../../dispatcher/core/trigger-family";
 import type { SkillTurnSubmit } from "../../dispatcher/sources/skill-turns";
 import { type AddressedSource, createAddressedSource } from "../../features/addressed";
 import {
@@ -16,6 +17,7 @@ import {
   createProactiveSource,
   createScheduleSource,
   createScreenSource,
+  type DueCue,
   type MilestoneSource,
   type ProactiveSource,
   type ScheduleSource,
@@ -68,6 +70,17 @@ export function wireDispatcherSources(deps: {
   lastTogetherSettings: Pick<LastTogetherStore, "get" | "record">;
   /** Called with each parsed signal group as it arrives. */
   onSignalArrival?: (group: SignalGroup) => void;
+  /** Noticing owns screen transitions and idle cues while the model decides those families. */
+  noticing?: {
+    takesOver(): boolean;
+    cueAskable(): boolean;
+    quiet(cue: DueCue): void;
+    newsTiming?: { onGroup(group: SignalGroup): void };
+  };
+  /** Whether an app's windows are hidden while noticing is on. */
+  hiddenApp?: (app?: string) => boolean;
+  /** Called with a plugin's update of a group it sent before. */
+  onSignalUpdate?: (group: SignalGroup) => void;
   /** Records a screen reaction the presence gate refused. */
   candidates: CandidateRecorder;
   /** This window's Focus end; a Focus end is a lull. */
@@ -115,6 +128,7 @@ export function wireDispatcherSources(deps: {
       subscribe: (cb) => hold.subscribe(() => cb(hold.suspended())),
     },
   });
+  const noticingTakesOver = (): boolean => deps.noticing?.takesOver() === true;
   const proactiveSource = createProactiveSource({
     bus,
     present_max_idle_ms: presenceSettings.get().value,
@@ -124,7 +138,10 @@ export function wireDispatcherSources(deps: {
         .get()
         .entries.map((cue) => ({ ...cue, idle_min: cue.idle_min * factor }));
     },
+    // The character's own idle-cue switch decides whether a cue exists at all.
     isEnabled: () => proactiveSettings.get().enabled,
+    isNoticingActive: () => decidedByModel("idle_cue", deps.noticing?.cueAskable() === true),
+    onDueCue: (cue) => deps.noticing?.quiet(cue),
   });
   void proactiveSource.start();
   const scheduleSource = createScheduleSource({
@@ -148,6 +165,8 @@ export function wireDispatcherSources(deps: {
     isTimeSensitivePipelineBusy: timeSensitivePipelineBusy.isBusy,
     subscribeTimeSensitivePipelineBusy: timeSensitivePipelineBusy.subscribe,
     onArrival: deps.onSignalArrival,
+    onBatchedNews: deps.noticing?.newsTiming?.onGroup,
+    onUpdate: deps.onSignalUpdate,
     lull,
   });
   void signalsSource.start();
@@ -163,7 +182,9 @@ export function wireDispatcherSources(deps: {
     bus,
     present_max_idle_ms: presenceSettings.get().value,
     getConfig: getScreenConfig,
-    isEnabled: () => screenSettings.get().enabled,
+    isEnabled: () =>
+      screenSettings.get().enabled && !decidedByModel("screen_app_switched", noticingTakesOver()),
+    hiddenApp: deps.hiddenApp,
     noteInteraction: proactiveSource.noteInteraction,
     onRefused: (env) => candidates.end(env, "dropped", "not_present"),
   });

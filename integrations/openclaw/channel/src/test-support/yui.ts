@@ -108,14 +108,16 @@ export function toolNamed(name: string): Tool | undefined {
 
 export type Client = {
   send: (frame: Frame) => Promise<void>;
+  /** Sends the next part of one message that never ends, as a long upload does. */
+  sendPart: (part: string) => Promise<void>;
   /** The next `count` frames, or fewer when they do not arrive within the wait. */
   take: (count: number, waitMs?: number) => Promise<Frame[]>;
   closed: Promise<number>;
   close: () => void;
 };
 
-function connect(port: number, hello: Frame | null): Client {
-  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+function connect(port: number, hello: Frame | null, options: { autoPong?: boolean } = {}): Client {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, options);
   const frames: Frame[] = [];
   let ended = false;
   ws.on("error", () => {});
@@ -137,6 +139,10 @@ function connect(port: number, hello: Frame | null): Client {
     send: async (frame) => {
       await opened;
       if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(frame));
+    },
+    sendPart: async (part) => {
+      await opened;
+      if (ws.readyState === WebSocket.OPEN) ws.send(part, { fin: false });
     },
     take: async (count, waitMs = 1500) => {
       await until(() => frames.length >= count || ended, waitMs);
@@ -291,8 +297,8 @@ export async function startYui(options: { key?: string; dispatch?: Dispatch; acc
     handshake: (headers?: Record<string, string | string[]>, hello: Frame = HELLO) =>
       handshake(port, headers, hello),
     /** A connected client whose `ready` and delegation list have been read. */
-    ready: async (hello: Frame = HELLO) => {
-      const client = connect(port, hello);
+    ready: async (hello: Frame = HELLO, options?: { autoPong?: boolean }) => {
+      const client = connect(port, hello, options);
       await client.take(2);
       return client;
     },

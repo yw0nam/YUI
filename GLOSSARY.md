@@ -320,7 +320,7 @@ The window `threads` where the user reads Threads and works in Terminals, on its
 _Avoid_: inbox, panel, dashboard
 
 **Thread turns**:
-The device-wide setting (`off`, `notable`, `every`) by which a Thread update gives the main character a signals turn.
+The device-wide setting (`off`, `notable`, `every`) by which a Thread update gives the main character a signals turn. Such a group goes out as any news does: a labelled batched group asks the news timing question while noticing takes over.
 
 **Thread reactions**:
 The device-wide switch `yui.thread-reactions`, on by default, and the client-side body reaction it governs: on a Threads-chip tap, or when Threads have waited past a threshold, the main character sits on the Threads window and shows an expression. The reaction itself gives no Turn; its rules are in `docs/reference/threads.md`.
@@ -333,6 +333,28 @@ _Avoid_: trigger (a Trigger is a turn's cause), summon
 **Threads chip**:
 The pill in the main window's chip column that counts waiting Threads and Terminal Access requests; tapping it opens the Threads window and starts a Thread reaction; it hides while that window is open.
 _Avoid_: badge, notification pill
+
+### Noticing
+
+**Activity record**:
+The encrypted list of the front windows (time, app and title) and the idle periods on this computer, kept 14 days. Its rules are in `docs/reference/activity-record.md`.
+_Avoid_: witness log, history, screen log
+
+**Decision model**:
+The vendor's model that answers yes-or-no questions with probabilities and writes no text. Sources: Google's Gemini Decision 2 (https://aistudio.google.com/docs/models/gemini-decision-2, read 2026-12-23) and Alibaba Cloud's decision-model API (https://www.alibabacloud.com/help/en/model-studio/decision-model-api, read 2026-12-23).
+_Avoid_: classifier, judge, router
+
+**Moment**:
+A change that may ask the decision model: a window that has held for 20 seconds, the user's return after 5 minutes away, or a due idle cue while noticing takes over.
+_Avoid_: event, trigger
+
+**Speaking reason**:
+One row of a character's list that says when she may speak first, and when she may not. A reason with timing `break` waits for a lull in the work.
+_Avoid_: reason (alone), trigger line, rule
+
+**Noticing**:
+The feature as a whole: she speaks first when what you are doing meets one of her speaking reasons, as the decision model judges it.
+_Avoid_: screen watch, screen log, spying
 
 ### Terminal
 

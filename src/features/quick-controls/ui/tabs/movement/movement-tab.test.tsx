@@ -231,18 +231,17 @@ describe("createQuickControls — Movement tab", () => {
     expect(document.activeElement).toBe(input);
   });
 
-  it("dims the excluded-apps list and Mouth tape while Playful reactions is off, keeping them editable", () => {
+  it("dims Mouth tape but not the excluded-apps list, which noticing shares, while Playful reactions is off", () => {
     const { panel, advanced, qc, playfulReactionsSettings } = buildMovement();
     const row = disclosureByLabel(panel, "Playful reactions");
     expect(row).toBeDefined();
     if (!row) return;
     fireEvent.click(summaryOf(row)!);
     const list = row.querySelector<HTMLElement>(".yui-excluded-apps");
-    expect(list?.classList.contains("is-dim")).toBe(false);
     const sw = switchByLabel(row, "Playful reactions");
     fireEvent.click(sw!);
     expect(playfulReactionsSettings.get().enabled).toBe(false);
-    expect(list?.classList.contains("is-dim")).toBe(true);
+    expect(list?.classList.contains("is-dim")).toBe(false);
     expect(
       row.querySelector<HTMLInputElement>('input[aria-label="Excluded app name"]')?.disabled,
     ).toBe(false);

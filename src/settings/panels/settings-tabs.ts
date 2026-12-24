@@ -7,8 +7,9 @@ export function isSettingsTab(v: unknown): v is SettingsTab {
   return typeof v === "string" && (TABS as readonly string[]).includes(v);
 }
 
-/** A field a settings request asks the tab to focus, opening a closed disclosure that holds it. */
-export type SettingsFocus = "chat_key" | "permissions" | "voice_input";
+// Fields a settings request can ask the tab to focus, opening a closed disclosure that holds them.
+const FOCUSES = ["chat_key", "permissions", "voice_input", "noticing", "noticing_key"] as const;
+export type SettingsFocus = (typeof FOCUSES)[number];
 
 /** A settings tab to show and the field to focus there. */
 export interface PageRequest {
@@ -18,5 +19,5 @@ export interface PageRequest {
 
 /** True when `v` is a field a settings request can ask to focus. */
 export function isSettingsFocus(v: unknown): v is SettingsFocus {
-  return v === "chat_key" || v === "permissions" || v === "voice_input";
+  return typeof v === "string" && (FOCUSES as readonly string[]).includes(v);
 }

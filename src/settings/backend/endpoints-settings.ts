@@ -13,7 +13,6 @@ import {
   type PersistedStorage,
   projectOverrides,
 } from "../persisted-store";
-import { resolveStorageKey } from "../preset/preset-keys";
 
 /** Max length per field (overly long storage values are capped, not reset to ""). */
 export const ENDPOINT_VALUE_MAX_LEN = 2048;
@@ -206,17 +205,6 @@ export function createEndpointsSettings(opts?: { storage?: EndpointsStorage }) {
 export function effectiveChatApi(override: string, bundled: string | undefined): ChatApi {
   if (isChatApi(override)) return override;
   return isChatApi(bundled) ? bundled : "chat_completions";
-}
-
-/** `presetId`'s stored chat_api override, coerced as the store coerces it; "" when it has none. */
-export function readChatApiOverride(presetId: string): string {
-  const stored = localStorageStore<EndpointOverrides>(
-    resolveStorageKey("yui.endpoints", presetId),
-    {
-      resolve: false,
-    },
-  ).load();
-  return coerceFor("chat_api", stored?.chat_api);
 }
 
 /** localStorage-based EndpointsStorage adapter. Gracefully ignored in environments without localStorage. */

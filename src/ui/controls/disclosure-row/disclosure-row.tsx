@@ -8,8 +8,10 @@ import "../row/row.css";
 import "./disclosure-row.css";
 
 export interface DisclosureRowProps extends DisclosureProps {
-  /** What is set now, on one line; a long one ends in an ellipsis. */
+  /** What is set now, on one line; a long one ends in an ellipsis, but beside a held switch it shows in full. */
   value?: string;
+  /** Marks a value that asks for the user; its words say so too. */
+  tone?: "danger";
   /** The row's own on/off, named by `label`. */
   switch?: Omit<SwitchProps, "label">;
 }
@@ -17,6 +19,7 @@ export interface DisclosureRowProps extends DisclosureProps {
 export function DisclosureRow({
   label,
   value,
+  tone,
   switch: rowSwitch,
   className,
   ref,
@@ -40,7 +43,10 @@ export function DisclosureRow({
             {value ? (
               <>
                 {" "}
-                <span className="yui-disclosure-row__value" title={value}>
+                <span
+                  className={clsx("yui-disclosure-row__value", tone && `is-${tone}`)}
+                  title={value}
+                >
                   {value}
                 </span>
               </>

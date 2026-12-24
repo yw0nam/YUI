@@ -22,7 +22,7 @@ import type { MotionKind, WindowRect } from "../../../contract";
 import type { WindowDropSource } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
 import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import {
-  MOVE_TH,
+  hasMoved,
   PERCH_AMBIGUOUS_LOST_TICKS,
   PERCH_MOTION_ID,
   PERCH_POLL_MS,
@@ -150,11 +150,6 @@ export function walkableLedge(args: {
     surfaces.push(windows[next.index]);
   }
   return { left, right, surfaces };
-}
-
-/** Whether a window has slid far enough to no longer be the one a plan was made on. */
-function hasMoved(now: WindowRect, then: { x: number; y: number }): boolean {
-  return Math.abs(now.x - then.x) > MOVE_TH || Math.abs(now.y - then.y) > MOVE_TH;
 }
 
 /** The window the perch loop drives: reads its frame, writes its origin. */

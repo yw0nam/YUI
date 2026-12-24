@@ -1,5 +1,6 @@
 /** Bridges the speech-bubble pager to DOM measurement, cap-change observers, the page renderer and snapshot restore. */
 
+import { prefersReducedMotion } from "../../ambient/liveliness/tier1";
 import type { SentencePlayback } from "../../contract";
 import { isPlainProse, renderMarkdownInline } from "../markdown/markdown";
 import { createBubblePageRenderer } from "./bubble-page-renderer";
@@ -93,10 +94,6 @@ function readLayout(el: HTMLElement): { width: number; cap: number; fontSize: nu
     cap: readPx(style.maxHeight),
     fontSize: readPx(style.fontSize),
   };
-}
-
-function isReducedMotion(): boolean {
-  return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 }
 
 export function createBubblePaging({
@@ -282,7 +279,7 @@ export function createBubblePaging({
       syncClasses(state);
       renderer.swap(state.raw, {
         closed,
-        whole: state.typed || host.isHidden() || isReducedMotion(),
+        whole: state.typed || host.isHidden() || prefersReducedMotion(),
         animate: animateSwap && state.page > 0 && !host.isHidden(),
       });
     } else {
@@ -401,7 +398,7 @@ export function createBubblePaging({
       unmeasured = false;
       pager = makePager();
       pager.pointer(paused);
-      renderer.begin(suppress || isReducedMotion());
+      renderer.begin(suppress || prefersReducedMotion());
     },
     push(text, sentence) {
       if (text === "") return;

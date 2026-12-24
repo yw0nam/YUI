@@ -35,6 +35,15 @@ function deps(over: Partial<WiringDeps> = {}): WiringDeps {
     threads: null,
     footprint: async () => null,
     floorTolerancePx: () => 24,
+    noticing: () => ({
+      enabled: false,
+      paused: false,
+      sendConversation: false,
+      provider: "google",
+      address: { google: "", alibaba: "" },
+      accepted: { google: false, alibaba: false },
+    }),
+    decisionHealth: () => ({ kind: "ok" }),
     ...over,
   };
 }
@@ -74,5 +83,23 @@ describe("wireStateReader", () => {
     expect(snapshot.body.moving).toBe(true);
     expect(snapshot.threads_waiting).toBeUndefined();
     expect("threads_waiting" in snapshot).toBe(false);
+  });
+
+  it("reads decision_model from the noticing settings and the decision health", async () => {
+    const wiring = wireStateReader(
+      deps({
+        noticing: () => ({
+          enabled: true,
+          paused: false,
+          sendConversation: false,
+          provider: "alibaba",
+          address: { google: "", alibaba: "" },
+          accepted: { google: false, alibaba: true },
+        }),
+        decisionHealth: () => ({ kind: "refused" }),
+      }),
+    );
+
+    expect((await wiring.reader.read()).decision_model).toBe("refused");
   });
 });

@@ -80,7 +80,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       tier1/                         # Tier 1: the local control directives and their rendering, with no backend involved
       turn/                          # The turn's shared state: identity, output, the quoted trigger, websocket-stop, and the render of a finished turn
       backend/                       # The backend side of a turn: the caller, the stream attempt, the client context, and how the reply settles and records
-      sources/                       # The firing sources: typed and spoken user input, and each surface's self-started candidates
+      sources/                       # The firing sources: typed and spoken user input, the shared os_idle_tick subscription, and each surface's self-started candidates
         gesture/                     # Tap, drag-hold, and window-drop firing sources
           window-drop/               # Drag-release perch settle, armed-perch poll, and placement
     ambient/                         # Backend-independent local liveliness and movement
@@ -98,6 +98,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       appearance/                    # The window theme
       backend/                       # What the backend connection uses
       cues/                          # Proactive and schedule cue lists
+      noticing/                      # Noticing under yui.noticing: the switch, the decision providers with their names and links, their keys, the decision model's last answer, and each character's speaking reasons
       active-hours/                  # Each character's active-hours spans and the card's spans they fall back to
       rest/                          # The Rest record under yui.dnd: a choice and its end, the choices offered at a time, and the state every surface reads
       capture/                       # Screen watching and screenshots
@@ -122,13 +123,15 @@ YUI/                                 # The repository: the app, the Rust shell, 
         websocket/                     # The WebSocket transport's turn and reply client
           tool-results/                # Tool results encoded for WebSocket frames
         tools/                         # Declared client tools and the yui API namespaces a window has
-          run/                         # yui_run: a backend script in a QuickJS sandbox over the yui API
+          run/                         # yui_run: a backend script in a QuickJS sandbox over the yui API, with the activity search namespace
         vocabulary/                    # The emotion and motion ids, and the voice schema, the agent may cue with
         card/                          # The card a preset sends: resolution, assembly with macros, and the greeting pick
         conversation/                  # Transcript, context, and session state for conversation continuation
           overheard/                   # What this window has heard of the other open presets
         record/                        # The turn-record JSONL log
-      http/                            # The shared HTTP helpers: the environment's fetch, the request deadline, the model list read, and the server check
+      http/                            # The shared HTTP helpers: the environment's fetch, the no-redirect request init, the request deadline, the model list read, and the server check
+      activity/                        # The activity record's commands for the webview: its status, configure, recent, similar, search and deleting from a time on or everything
+      decision/                        # The decision model client: yes-or-no noul questions to Google or Alibaba Cloud, its typed failure, and the Alibaba address rule
       threads/                         # The Thread store's client
       presence/                        # The user's presence for main's pet window
       mcp-host/                        # The MCP host client, enabled plugin summaries and skills, and the built-in add-plugin skill's name and description (builtin-skill.ts)
@@ -233,8 +236,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
       character-menu/                # The pill menu a right-click on her opens, drawn in the Character menu window, and the pet side that opens it
         index.ts                     # The pet window's and app's entry: the right-click's wiring and the ports for its picks
         character-menu-window.ts     # The Character menu window's entry: its open sessions, theme and language
-        ui/                          # The pill menu's columns, More and the lists, Back, Reset chat and Turn off, its draw and React view, and how it closes
-        wire/                        # The pet side: the right-click, its ports for the picks, the hold while it is open, and the window's sessions
+        ui/                          # The pill menu's columns, More and the lists, Back, Reset chat and Turn off, a menu of rows another feature writes, its draw and React view, and how it closes
+        wire/                        # The pet side: the right-click, its ports for the picks, the menu of rows it opens for another feature, the hold while it is open, and the window's sessions
       devtools/                      # Developer Tools window, one React root
         ui/                          # The window's tabs, wording overrides, and the motion preview that loads on first use
       entrance/                      # Launch entrance: holds competing loops, clips under the floor seam, climbs up from the bottom edge, and lands cleanly on the floor
@@ -255,6 +258,10 @@ YUI/                                 # The repository: the app, the Rust shell, 
         ambient/                     # The Quit take: her side of the take
         wire/                        # The pet window's playful wiring: its gate, its store observers, and the menu picks it serves
         index.ts                     # The slice's entry: the gate, the reactions and the wiring that app/ and the windows import
+      noticing/                      # Noticing: the gate that asks the decision model for a speaking reason
+        dispatcher/                  # Whether noticing is active or takes over, its decision health, the moment detectors, the state sent with recent conversation, the news timing, the finished-turn notes and idle-cue asking, and the source that keeps ticks, slots and routing
+        ui/                          # What the notebook and its menu tell: the trouble with its fix, the menu's rows, and the settings page they open
+        wire/                        # The source's store, conversation and decision-client wiring, main's activity record configure, the notebook above her head with its menu's picks, the one-time question in the speech bubble, waiting Thread titles, her last assistant line and the decision fetch selection
       plugins/                       # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins
         io/                          # The yui.plugins namespace: the argument checks, the plugin tools' calls, and add and remove for agent plugins
       proactive/                     # The self-started firing sources the Talk first tab configures, driven by the OS idle tick
@@ -292,13 +299,14 @@ YUI/                                 # The repository: the app, the Rust shell, 
             hand/                      # The Dominant hand row
             relations/                 # The feeling row: a slider per target
             viewpoint/                 # Camera view reset
+          excluded-apps/               # The excluded apps list and its open-app quick picks, shared by the Playful reactions row and the noticing row
           motion/                      # The Movement tab's sections, rendered with React
             bubble/                    # The bubble display row
             gain/                      # Mouth gain
+            playful/                   # The Playful reactions row
           connection/                  # The character's connection: the one write of its type, address, model and key, the group on the Connection tab, and its fields in Advanced
             setup/                     # The connect card: the three choices and the picked one's path, or the connection in use
             agent/                     # An agent's path: a copied setup prompt and the key the card waits for the socket on
-            playful/                   # Playful reactions row, excluded apps list and open-app picks
               socket/                  # The socket path
             quick-start/               # No agent yet: a server's address and key, read before anything is written
             connected/                 # The connection in use: its row, the release row, and what is next right after a connect
@@ -323,6 +331,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
           plugins/                     # The plugins on the Connection tab: a row per installed plugin, and the row that adds one from the catalog
           proactive/                   # The Talk first tab's sections, rendered with React
             pace/                      # How often she speaks up, her day strip, and the day row with the span editor
+            noticing/                  # Remembers what I'm doing: the setup, the switch, the AI and its key, what is wrong, the deletes and the statement
+            reasons/                   # Why {name} speaks up: the edited character's speaking reasons
             advanced/                  # The wait, presence and hourly limits rows in Advanced
             screen/                    # Screen changes row
             threads/                   # Thread reactions row
@@ -427,7 +437,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
       terminal/                      # The PTY terminals: the terminal_* commands, one Pty per terminal, its ordered input, and the screen reads
       threads/                       # The user's Threads: the model and store, the snapshot commands, and the dated jsonl disk
       preset_file/                   # The preset file (.yui): its manifest and validation, the VRM license inspection, and the PNG card export
-      os_event_watcher/              # The OS polling loop: os_event to the webview, the frontmost and idle witness, and the drop-release probe
+      activity_record/               # The encrypted activity record: the transition detector, line cipher, keychain key, generation and day files, store and commands
+      os_event_watcher/              # The OS polling loop: os_event to the webview, the frontmost and idle sample, and the drop-release probe
       login_item.rs                  # Start at login: reads and sets the login item (SMAppService on macOS, the Run key on Windows)
       step_aside.rs                  # Step aside: the manual and presentation holds, the delayed hide of her windows, and Resume
     tests/                           # The built app's guard mode, run as a real process
@@ -457,7 +468,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       skills/yui-openclaw-setup/     # Step-by-step gateway and YUI connection setup with a check per step, and a symptom table
   skills/                            # Skill folders for the character's backend agent, copied into the agent's skill folder or fetched by raw URL
     README.md                        # The skills for readers: what each one teaches and how an agent takes it
-    yui-speaking/                    # Backend-agnostic skill: reading the observation block, the four situations and answers, observation continuation, and the mood, relation and addressing tools
+    yui-speaking/                    # Backend-agnostic skill: reading the observation block, the five situations and answers, observation continuation, and the mood, relation and addressing tools
     yui-profile-build/               # Backend-agnostic skill: turn a character card into an agent profile (SOUL.md and a tastes skill) and place it on the backend agent
     thread-producer/                 # Backend-agnostic skill: a producer posts outside conversations (PRs, mail, chat) as view-only Threads, and the backend acts in the source when the user asks
     yui-control/                     # Backend-agnostic skill: the `yui_look_screen` and `yui_run` playbooks — screen, signed-in pages through the browser plugin, local MCP apps, terminals, Threads, settings, and file and command consent

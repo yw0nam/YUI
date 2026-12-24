@@ -5,7 +5,6 @@ import {
   bobEnvelope,
   breathOffset,
   damp,
-  IDLE_RETURNED_MS,
   nextBlinkDelay,
   nextLookDelay,
   nextLookTarget,
@@ -95,11 +94,11 @@ describe("ambient/cues — sway", () => {
 
 describe("ambient/cues — one-shot bob", () => {
   it("is a single 0→1→0 hump, 0 outside the window", () => {
-    expect(bobEnvelope(-1, IDLE_RETURNED_MS)).toBe(0);
-    expect(bobEnvelope(0, IDLE_RETURNED_MS)).toBe(0);
-    expect(bobEnvelope(IDLE_RETURNED_MS / 2, IDLE_RETURNED_MS)).toBeCloseTo(1);
-    expect(bobEnvelope(IDLE_RETURNED_MS, IDLE_RETURNED_MS)).toBe(0);
-    expect(bobEnvelope(IDLE_RETURNED_MS + 1, IDLE_RETURNED_MS)).toBe(0);
+    expect(bobEnvelope(-1, 900)).toBe(0);
+    expect(bobEnvelope(0, 900)).toBe(0);
+    expect(bobEnvelope(900 / 2, 900)).toBeCloseTo(1);
+    expect(bobEnvelope(900, 900)).toBe(0);
+    expect(bobEnvelope(900 + 1, 900)).toBe(0);
   });
 });
 

@@ -7,7 +7,7 @@ import type {
   WaitedItem,
 } from "../../contract";
 import { isBackendLine } from "../../contract";
-import { oneLine } from "../../io/chat/one-line";
+import { oneLine, quoted } from "../../io/chat/one-line";
 import {
   CONTEXT_WORDING_FIELDS,
   type ContextWordingKey,
@@ -183,6 +183,26 @@ function addressedPhrase(
   return renderWordingPhrase("addressed", { from, text, age_min: ageMin }, wording);
 }
 
+function windowLabel(window: { app: string; title: string }): string {
+  const app = oneLine(window.app);
+  const title = oneLine(window.title);
+  if (app && title) return `${quoted(app)} — ${quoted(title)}`;
+  const only = app || title;
+  return only ? quoted(only) : "";
+}
+
+function noticedPhrase(item: TriggerItem): string {
+  const noticed = item.noticed;
+  if (!noticed) return "noticed";
+  const does = noticed.does.trim() === "" ? "" : `; does: ${oneLine(noticed.does)}`;
+  const head = `noticed; ${oneLine(noticed.label)}: ${oneLine(noticed.applies)}${does}`;
+  if (!noticed.window) return head;
+  const earlier = noticed.earlier
+    ? `; earlier: ${windowLabel(noticed.earlier)} (${oneLine(noticed.earlier.day)})`
+    : "";
+  return `${head}; now: ${windowLabel(noticed.window)}${earlier}`;
+}
+
 function relationPhrase(
   item: TriggerItem,
   _nowMs: number,
@@ -309,6 +329,8 @@ function familyOf(item: TriggerItem): Tier2TriggerFamily {
       return "relation_shift";
     case "focus":
       return item.focus_break_ended ? "focus_break_ended" : "focus_ended";
+    case "noticed":
+      return "noticed";
   }
 }
 
@@ -339,6 +361,8 @@ const PHRASES = {
   ui_resisted: uiResistedPhrase,
   ui_quit_cancelled: uiQuitCancelledPhrase,
   ui_control_changed: uiControlPhrase,
+  noticed: noticedPhrase,
+  noticed_urgent: noticedPhrase,
 } satisfies Record<Tier2TriggerFamily, PhraseFn>;
 
 /** The shared event phrase for a trigger or a waited item. */
@@ -384,6 +408,7 @@ export function previousTurnHead(eventName: string): string {
     return `milestone ${oneLine(eventName.slice("time_milestone.".length))}`;
   }
   if (eventName.startsWith("schedule.")) return "schedule cue";
+  if (eventName === "proactive.noticed") return "noticed";
   if (eventName === "proactive.screen_app_switched") return "screen app_switched";
   if (eventName === "proactive.screen_long_session") return "screen long_session";
   if (eventName === "proactive.ui_resisted" || eventName === "proactive.ui_quit_cancelled") {

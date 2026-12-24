@@ -2,7 +2,7 @@
 
 A client tool is a tool YUI runs itself when the backend calls it, and this page is the contract for its built-in tools: arguments, results, the transports that carry each call, and the code that declares and runs it. A backend author reads it to make a call; a client author reads it to add a tool.
 
-Facts the backend needs to judge a turn arrive in `client_context` ([client-context.md](client-context.md)). Declared tools are the actions a reply performs: `generate_express`, `body_action`, `address_character`, `rate_relation`, `set_mood`, `show_artifact`, `yui_look_screen`, `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec`. `yui_run` reaches everything else through the `yui` API: YUI's settings, state, info, Threads, terminals, plugins and guides.
+Facts the backend needs to judge a turn arrive in `client_context` ([client-context.md](client-context.md)). Declared tools are the actions a reply performs: `generate_express`, `body_action`, `address_character`, `rate_relation`, `set_mood`, `show_artifact`, `yui_look_screen`, `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec`. `yui_run` reaches everything else through the `yui` API: YUI's settings, state, info, Threads, terminals, plugins, guides and, while noticing is on, the activity record.
 
 ```mermaid
 flowchart TB
@@ -324,7 +324,7 @@ The tool has no switch, so `tool switches:` does not list it, and it stays decla
 
 `yui_run` runs a script the backend writes against the `yui` API: the namespaces its window has, listed under [The yui API](#the-yui-api). `code` is the body of an async function, so the script uses `await` and returns a JSON value.
 
-The description's first sentence names what the window can do, from its namespaces. In `main` it reads `YUI: see the body, Threads, terminals, add plugins, guides, settings.` It stays within 80 characters, because a backend may show only a tool's first sentence; Hermes's tool search cuts it there.
+The description's first sentence names what the window can do, from its namespaces. In `main` it reads `YUI: see the body, Threads, terminals, add plugins, guides, settings.`, and adds `activity` after `Threads` while noticing is on. It stays within 80 characters, because a backend may show only a tool's first sentence; Hermes's tool search cuts it there.
 
 The rest of the description tells the backend to call `help()` first, which returns the API as text, and names the settings a user asks for most.
 
@@ -346,13 +346,14 @@ The JSON of its logs and its result together may total 64 Ki (65 536) characters
 
 ### The yui API
 
-Each window has these namespaces. `help()` prints the blocks of the namespaces the window has, in the order settings, state, info, guide, terminal, plugins, look, threads, waiting (`src/io/chat/tools/run/help.ts`; `src/io/chat/tools/run/yui-run-tool.ts`).
+Each window has these namespaces. `help()` prints the blocks of the namespaces the window has, in the order settings, state, info, guide, terminal, plugins, look, threads, waiting, activity (`src/io/chat/tools/run/help.ts`; `src/io/chat/tools/run/yui-run-tool.ts`).
 
 | Namespace | Window |
 |---|---|
 | `settings`, `state`, `info` | every pet window under Tauri |
 | `guide`, `terminal`, `plugins` | every pet window under Tauri |
 | `waiting` | every pet window under Tauri |
+| `activity` | every pet window under Tauri while `privacy.noticing.enabled` is on |
 | `look`, `threads` | `main` only |
 
 The browser build has no `yui_run`, so it has none of these.
@@ -362,7 +363,7 @@ The browser build has no `yui_run`, so it has none of these.
 
 #### The state snapshot
 
-- `yui.state.read()` returns the window's one `StateSnapshot`: `time`, `timezone`, `body`, `output`, `frontmost`, `do_not_disturb`, `mood`, `relations`, `together`, `last_together`, `characters`, `running_since` and `permissions`, plus `threads_waiting` in `main` when a Thread waits.
+- `yui.state.read()` returns the window's one `StateSnapshot`: `time`, `timezone`, `body`, `output`, `frontmost`, `do_not_disturb`, `mood`, `relations`, `together`, `last_together`, `characters`, `running_since`, `permissions` and `decision_model`, plus `threads_waiting` in `main` when a Thread waits.
 - `body` is `{ posture, since, for_min, place, holding, mouth, away, position, moving, vrm_id, vrm_label }`. `posture` carries the held posture, `seat` in the armchair, and any `perched_on` window and `edge`.
 - `place` is `desktop` or `settings_stage`, `holding` is `quit_pill`, `notepad` or `null`, `mouth` is `taped` or `null`, and `away` is `stepped_aside`, `presenting`, `screen_locked` or `null`.
 - `output` is `{ voice, bubble }`: `voice` is `on`, `off` or `unreachable`, and `bubble` is `always` or `voice_only`. `body.position` is the pet window's origin and monitor.
@@ -372,6 +373,11 @@ The browser build has no `yui_run`, so it has none of these.
 - `yui.info.read()` returns `os` as `"macos"`, `"windows"` or `"other"`, and the `bodies`, `voices` and `monitors` a setting can name, each with its id or index.
 
 A yui call that fails returns its error text as a value. Only a wrong argument throws: each namespace checks its own arguments and throws a `TypeError` whose message starts `yui.<namespace>.<method>:`. The guest reads that as `Error: yui.<namespace>.<method>: …`, because the sandbox hands a host rejection over as a plain `Error`.
+
+##### Decision model
+
+- `decision_model` is `connected`, `off`, `refused`, `used_up` or `unreachable`; it is not sent in the per-turn client context.
+- It is `off` while the noticing switch is off or paused, or no accepted key is held for the chosen provider. Otherwise it is the recorded decision health, where `ok` reads `connected`; it carries no provider, address, key or reset time.
 
 ### Result
 
@@ -433,6 +439,32 @@ A note rides every allow path of its request that answers `ok` or `denied`. An a
 `pace.rest` is an allow row that holds a Rest choice: `hour`, `tonight`, `morning`, `until_off`, `focus_25`, `focus_50`, or `off`. It reads the running choice, or `off` while no Rest or Focus runs. An active-hours off span belongs to one character and reads `off`.
 
 Writing `off` ends the running Rest or Focus, and writing a choice starts it from now. From 00:00 to 07:59 local, `tonight` answers `error: invalid pace.rest`, as the menu does not offer it then. Writing the value the row already reads changes nothing, so it answers `ok` and raises no Settings request.
+
+#### Noticing and speaking reasons
+
+##### Speaking reason rows
+
+`character.speaking_reasons` is a direct row per character holding the whole list, at most 30 rows: `{ id, label, applies, skips, does, timing: "urgent" | "now" | "break", readiness: "low" | "normal" | "high", enabled, by?: "agent", until?: "YYYY-MM-DD", rest_until?: "YYYY-MM-DD", once?: true }`.
+
+`id` holds 1 to 64 characters; `label` holds up to 80, and `applies`, `skips` and `does` up to 500. An enabled row needs a non-blank `label` and `applies`, and a list holding a row whose `until` date is past is refused.
+
+`does` is what she does about it with her own tools before she speaks. `rest_until` is an ISO date; the row is not asked before that local day, and an agent sets it for a reason the user turned down. A stored `rest_until` of today or earlier is dropped when the list is read.
+
+##### Urgent timing
+
+`timing` is `urgent`, `now` or `break`. Only the user sets `urgent`: an agent write may leave a row urgent only when it was urgent under the same id and keeps `applies`, `skips` and `readiness` unchanged, and it does not switch the row on.
+
+It may change `label`, `does` and `rest_until`, switch the row off, or set another timing with any edit. Otherwise the write answers `error: only the user can set timing "urgent"; keeping a row urgent needs applies, skips and readiness unchanged, and enabled not turned on`.
+
+Rows the agent adds or changes get `by: "agent"`; an unchanged row keeps the store's `by`; a row the list leaves out is removed. A stored row whose `until` date passes, or one spent by its one use, is removed.
+
+##### Other noticing rows
+
+`privacy.noticing.enabled`, `privacy.noticing.paused` and `privacy.noticing.send_conversation` are allow rows. `enabled` answers `error: invalid privacy.noticing.enabled` until the chosen provider's key is accepted.
+
+Changing that provider's key or address clears its acceptance. `privacy.excluded_apps` is an allow row holding the device-wide list of app names; a list with an untrimmed, blank or repeated name, or more than 64 names, is refused.
+
+The decision model's provider, address, keys and acceptance have no row. A patch naming one answers `error: unknown <path>`, and the document holds none of them.
 
 ### Settings request
 
@@ -498,6 +530,16 @@ The tool waits 75 s on the client: the 60 s card and 15 s for the capture. The b
 A `state` other than `"waiting"` or `"all"`, a `source` or `id` that is not a non-empty string, an `opts` that is not an object, and a `search` query that is not a non-empty string all throw.
 
 A turn's [`threads attached:`](client-context.md#threads-attached) block names the ids of the Threads the user attached to the message.
+
+### yui.activity
+
+`yui.activity` is in every pet window under Tauri while `privacy.noticing.enabled` is on. The switch is read again at each call: off leaves the namespace out of `yui` and `help()`, and a bound call answers `error: the activity record is off`. Pause keeps it, so what was recorded can still be found.
+
+- `search(query)` returns the recorded windows whose app or title holds `query`, case-insensitively, newest first, at most 20 rows: `YYYY-MM-DD HH:MM | app | title`, in local time. An empty result answers `no activity matches "<query>"`.
+- The shell's `activity_search` command leaves out excluded apps and idle gaps, and returns the newest entries first. A failed command answers `error: <message>`, never an empty result.
+- A record switched on but not open, such as with no key store or a denied keychain key, answers `error: activity record is not open`.
+
+A `search` query that is not a non-empty string throws. A search result goes to the backend as the tool result, so the model reads the matched titles.
 
 ### yui.waiting
 

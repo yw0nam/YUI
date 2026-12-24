@@ -5,7 +5,7 @@ import { createLogger } from "../../../logger";
 
 const log = createLogger("open-screen-settings");
 
-// Privacy-pane URLs the pet window's capability lets the opener plugin open.
+// Privacy-pane URLs the pet window's capability lets the opener plugin open; the settings window's lets it open `screen`.
 const PRIVACY_PANE_URLS = {
   screen: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
   files: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders",
@@ -20,7 +20,7 @@ export function openPrivacySettings(pane: PrivacyPane): void {
   );
 }
 
-/** The privacy-pane opener for the status label, or undefined outside the desktop app or off macOS. */
+/** The privacy-pane opener for a notice or a settings row, or undefined outside the desktop app or off macOS. */
 export function privacySettingsOpener(
   pane: PrivacyPane,
   env: { tauri: boolean; mac: boolean },

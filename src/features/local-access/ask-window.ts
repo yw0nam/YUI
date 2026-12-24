@@ -1,1 +1,1 @@
-export { createLocalAccessAnswer, type LocalAccessAnswer } from "./io/local-access-client";
+export { createLocalAccessAnswer } from "./io/local-access-client";

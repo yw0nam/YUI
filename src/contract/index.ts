@@ -41,6 +41,7 @@ export type {
   Closeness,
   ControlEnvelope,
   ControlReactionKind,
+  DecisionModelState,
   // Emotion
   EmotionCandidate,
   EmotionId,

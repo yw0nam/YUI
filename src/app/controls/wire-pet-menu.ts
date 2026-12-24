@@ -1,4 +1,4 @@
-/** Wires the pet window's Character menu: the right-click opening its window and the ports its picks run on. */
+/** Wires the pet window's two menus: the right-click's Character menu with the ports its picks run on, and the notebook's own beside her. */
 
 import type { ConfigStore } from "../../config/store";
 import type { WindowActiveHours } from "../../features/active-hours";
@@ -8,14 +8,19 @@ import {
   quitApp,
   wireCharacterMenu,
 } from "../../features/character-menu";
+import { createNoticingSign } from "../../features/noticing";
 import type { PlayfulWiring } from "../../features/playful";
 import type { wireRelationShift } from "../../features/relation-shift";
 import type { StepAsideClient } from "../../features/step-aside";
+import { createActivityClient } from "../../io/activity/activity-client";
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
+import { privacySettingsOpener } from "../../io/window/capture/open-screen-settings";
+import { openHttpsUrl } from "../../io/window/open-https-url";
 import { windowLabel } from "../../settings/preset/pet-windows";
 import type { SettingsStores } from "../../settings/settings-stores";
 import type { UnifiedShown } from "../../settings/unified/unified-shown";
-import { isTauri } from "../../tauri-env";
+import { isMacOS, isTauri } from "../../tauri-env";
+import type { StatusLabel } from "../../ui/chips/status-label";
 import type { TurnNoticeStore } from "../../ui/chips/turn-notice";
 import type { RoutedSurfaces } from "../../ui/surfaces/surfaces-router";
 import { quickControlsConfigDefaults } from "../settings/config-defaults";
@@ -38,7 +43,14 @@ export function wirePetMenu(deps: {
   relationShift: Pick<ReturnType<typeof wireRelationShift>, "shown" | "subscribeShown">;
   settings: Pick<
     SettingsStores,
-    "restSettings" | "basePaceSettings" | "unifiedChatSwitch" | "endpointsSettings"
+    | "restSettings"
+    | "basePaceSettings"
+    | "unifiedChatSwitch"
+    | "endpointsSettings"
+    | "noticingSettings"
+    | "decisionHealthSettings"
+    | "excludedAppsSettings"
+    | "decisionKeySettings"
   >;
   stepAside: StepAsideClient["stepAside"];
   clickThrough: Parameters<typeof createCharacterMenuPorts>[0]["clickThrough"];
@@ -56,72 +68,92 @@ export function wirePetMenu(deps: {
   playful: Pick<PlayfulWiring, "handleResisted" | "getResistibleActions" | "quitTake">;
   openThings: Parameters<typeof createCharacterMenuPorts>[0]["openThings"];
   notice: Pick<TurnNoticeStore, "show" | "clear">;
+  noticing: { takesOver(): boolean };
+  /** The app last in front that is not YUI. */
+  frontApp: () => string | undefined;
+  /** Whether the character's agent can write her lines now. */
+  agentConnected: { get(): boolean; subscribe(cb: () => void): () => void };
+  getFetch?: () => Promise<typeof globalThis.fetch | undefined>;
+  statusLabel: Pick<StatusLabel, "setNoticing">;
 }): void {
   const { boundId } = deps.host;
   const menuWindow =
     boundId === null
       ? ({ label: "main", kind: "main" } as const)
       : ({ label: windowLabel("pet", boundId), kind: "bound" } as const);
-  deps.register(
-    wireCharacterMenu({
-      stage: deps.stage,
-      overlay: deps.surfaces.el,
-      ...menuWindow,
-      name: deps.host.name,
-      renderer: deps.renderer,
-      locomotion: deps.locomotion,
-      hitTest: () => deps.config.get().avatar.hit_test,
-      bridge: deps.bridge,
-      isTauri,
-      onResisted: deps.playful.handleResisted,
-      subscribeRest: deps.activeHours.subscribeRest,
-      subscribeChoices: (cb) => {
-        const offs = [
-          deps.vrm.vrmSelection,
-          deps.speaker.speakerSelection,
-          deps.settings.basePaceSettings,
-        ].map((store) => store.subscribe(cb));
-        return () => {
-          for (const off of offs) off();
-        };
+  const sign = createNoticingSign({
+    settings: deps.settings,
+    activity: createActivityClient(),
+    takesOver: deps.noticing.takesOver,
+    frontApp: deps.frontApp,
+    agentConnected: deps.agentConnected,
+    getFetch: deps.getFetch,
+    openSettings: deps.openSettings,
+    openScreenSettings: privacySettingsOpener("screen", { tauri: isTauri(), mac: isMacOS() }),
+    openUrl: openHttpsUrl,
+    register: deps.register,
+  });
+  const menu = wireCharacterMenu({
+    stage: deps.stage,
+    overlay: deps.surfaces.el,
+    ...menuWindow,
+    name: deps.host.name,
+    renderer: deps.renderer,
+    locomotion: deps.locomotion,
+    hitTest: () => deps.config.get().avatar.hit_test,
+    bridge: deps.bridge,
+    isTauri,
+    onResisted: deps.playful.handleResisted,
+    subscribeRest: deps.activeHours.subscribeRest,
+    subscribeChoices: (cb) => {
+      const offs = [
+        deps.vrm.vrmSelection,
+        deps.speaker.speakerSelection,
+        deps.settings.basePaceSettings,
+      ].map((store) => store.subscribe(cb));
+      return () => {
+        for (const off of offs) off();
+      };
+    },
+    subscribeAttitude: deps.relationShift.subscribeShown,
+    subscribeThings: (cb) => {
+      const offs = [deps.surfaces.popover?.onBusyChange(cb), deps.unifiedShown.subscribe(cb)];
+      return () => {
+        for (const off of offs) off?.();
+      };
+    },
+    subscribeHold: deps.playful.quitTake.subscribe,
+    onClosed: deps.playful.quitTake.drop,
+    ports: createCharacterMenuPorts({
+      host: deps.host,
+      stores: deps.settings,
+      rest: deps.activeHours.rest,
+      stepAside: deps.stepAside,
+      clickThrough: deps.clickThrough,
+      attitude: deps.relationShift.shown,
+      surfaces: deps.surfaces,
+      things: () => {
+        if (deps.unifiedShown.get()) return null;
+        return deps.surfaces.popover?.isBusy() ? "busy" : "ready";
       },
-      subscribeAttitude: deps.relationShift.subscribeShown,
-      subscribeThings: (cb) => {
-        const offs = [deps.surfaces.popover?.onBusyChange(cb), deps.unifiedShown.subscribe(cb)];
-        return () => {
-          for (const off of offs) off?.();
-        };
-      },
-      subscribeHold: deps.playful.quitTake.subscribe,
-      onClosed: deps.playful.quitTake.drop,
-      ports: createCharacterMenuPorts({
-        host: deps.host,
-        stores: deps.settings,
-        rest: deps.activeHours.rest,
-        stepAside: deps.stepAside,
-        clickThrough: deps.clickThrough,
-        attitude: deps.relationShift.shown,
-        surfaces: deps.surfaces,
-        things: () => {
-          if (deps.unifiedShown.get()) return null;
-          return deps.surfaces.popover?.isBusy() ? "busy" : "ready";
-        },
-        openThings: deps.openThings,
-        voiceInputStatus: deps.voiceInputStatus,
-        openSettings: deps.openSettings,
-        vrm: deps.vrm,
-        speaker: deps.speaker,
-        conversation: deps.conversation,
-        getDefaultChatApi: quickControlsConfigDefaults(deps.config).getDefaultChatApi,
-        webSocketClient: deps.webSocketClient,
-        threads: deps.threads,
-        stopTurn: deps.stopTurn,
-        clearLocalAccess: deps.clearLocalAccess,
-        getResistibleActions: deps.playful.getResistibleActions,
-        quitApp,
-        quitTake: deps.playful.quitTake,
-        notice: deps.notice,
-      }),
+      openThings: deps.openThings,
+      voiceInputStatus: deps.voiceInputStatus,
+      openSettings: deps.openSettings,
+      vrm: deps.vrm,
+      speaker: deps.speaker,
+      conversation: deps.conversation,
+      getDefaultChatApi: quickControlsConfigDefaults(deps.config).getDefaultChatApi,
+      webSocketClient: deps.webSocketClient,
+      threads: deps.threads,
+      stopTurn: deps.stopTurn,
+      clearLocalAccess: deps.clearLocalAccess,
+      getResistibleActions: deps.playful.getResistibleActions,
+      quitApp,
+      quitTake: deps.playful.quitTake,
+      notice: deps.notice,
     }),
-  );
+    rows: sign.menu,
+  });
+  deps.register(menu.dispose);
+  deps.statusLabel.setNoticing(sign.tell(menu.openRows));
 }

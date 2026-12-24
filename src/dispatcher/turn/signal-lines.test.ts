@@ -43,6 +43,20 @@ describe("sourceLinesOf", () => {
     ]);
   });
 
+  it("a title-only group carries the count of the groups left off its list", () => {
+    expect(
+      sourceLinesOf(
+        signalsEnv([
+          { ...group("a", { label: "PR merged" }), overflow: { more: 3 } },
+          { ...group("b"), overflow: { more: 0 } },
+        ]),
+      ),
+    ).toEqual([
+      { delivery: "batched", source: "a", text: "PR merged", more: 3 },
+      { delivery: "batched", source: "b", text: "b.event" },
+    ]);
+  });
+
   it("a user turn trigger carries no source lines", () => {
     expect(
       sourceLinesOf({

@@ -4,7 +4,7 @@
 
 ## Core Principle: firing ≠ judgment
 
-The client handles **firing**: it detects a candidate event, chooses which character receives a turn for it and in what order, and names the topic or direction the backend is told to address. The client never writes the reply. **Judgment** belongs to the backend: the words a character speaks, and whether a character that received a turn speaks at all. The backend expresses silence by sending no/empty speech text or the bare `[SILENT]` token, and the client renders whatever text arrives. No brain lives in the client. A greeting is card text performed verbatim; the client writes no words.
+The client handles **firing**: it detects a candidate event, chooses which character receives a turn for it and in what order, and names the topic or direction the backend is told to address. The client never writes the reply. The client may ask a decision model whether a moment is worth a turn, and for which of the character's speaking reasons; it writes no words, and the backend still decides what is said and whether anything is. **Judgment** belongs to the backend: the words a character speaks, and whether a character that received a turn speaks at all. The backend expresses silence by sending no/empty speech text or the bare `[SILENT]` token, and the client renders whatever text arrives. No brain lives in the client. A greeting is card text performed verbatim; the client writes no words.
 
 Character relationship state lives only in YUI (`Relation`), and external GitHub/PR notifications belong to `skills/thread-producer/SKILL.md`.
 
@@ -83,6 +83,7 @@ Read these when the trigger applies; they are not loaded by default.
 - **Motion catalog** → `docs/guide/motions.md`
 - **Voice direction per TTS provider** → `docs/guide/tts-emotion/`
 - **Logging convention** → `docs/reference/logging.md`
-- **Witness activity log (format, location, retention)** → `docs/reference/witness-log.md`
+- **Activity record (encrypted front-window log, key, retention, deletion)** → `docs/reference/activity-record.md`
+- **Noticing (moments, speaking reasons, decision model, what is sent)** → `docs/reference/noticing.md`
 - **Keys in `configs/*.json` and `.env.local`, and what the settings window overrides** → `docs/reference/configuration.md`
 - **TS contract shapes** → `src/contract/types.ts`

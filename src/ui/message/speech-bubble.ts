@@ -15,6 +15,7 @@ import {
 import type { SpeechAction, SpeechActionOptions } from "../../io/bridge/message/message-remote";
 import type { BubbleDisplay } from "../../settings/appearance/bubble-display-settings";
 import { afterFadeOut } from "../fade-out/fade-out";
+import { readDurationMs } from "../fade-out/read-duration-ms";
 import { getLocale, subscribe as subscribeLocale } from "../i18n";
 import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
@@ -155,9 +156,9 @@ export function createSpeechBubble(
     compact = false,
   }: SpeechBubbleOptions = {},
 ): SpeechBubble & SpeechBubbleParts {
-  const dwell = dwellMs ?? readDurationToken(root, "--yui-dwell") ?? DEFAULT_DWELL;
+  const dwell = dwellMs ?? readDurationMs(root, "--yui-dwell") ?? DEFAULT_DWELL;
   const recedeFallbackMs =
-    (readDurationToken(root, "--yui-dur-recede") ?? DEFAULT_RECEDE) + RECEDE_FALLBACK_MARGIN_MS;
+    (readDurationMs(root, "--yui-dur-recede") ?? DEFAULT_RECEDE) + RECEDE_FALLBACK_MARGIN_MS;
   const readDisplay = (): BubbleDisplay => {
     const mode = display?.() ?? "recede";
     return !compact && mode === "voice_only" ? "recede" : mode;
@@ -915,16 +916,4 @@ export function createSpeechBubble(
       recede?.setHasBacklog(fn);
     },
   };
-}
-
-/** Read a CSS duration token (ms). null if absent. */
-function readDurationToken(el: HTMLElement, name: string): number | null {
-  const raw = getComputedStyle(el).getPropertyValue(name).trim();
-  if (raw === "") return null;
-  const ms = raw.endsWith("ms")
-    ? parseFloat(raw)
-    : raw.endsWith("s")
-      ? parseFloat(raw) * 1000
-      : parseFloat(raw);
-  return Number.isFinite(ms) ? ms : null;
 }

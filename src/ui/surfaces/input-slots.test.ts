@@ -109,6 +109,26 @@ afterEach(() => {
 });
 
 describe("the Ask chip clearance — one glide over the settled bottom", () => {
+  it.each([
+    ["the source stylesheet", "200ms"],
+    ["the release build, whose minifier writes seconds", ".2s"],
+  ])("glides for 200 ms with the token of %s", async (_name, token) => {
+    vi.stubGlobal("getComputedStyle", (el: Element) => ({
+      bottom: bottomOf(el),
+      transform: "none",
+      getPropertyValue: (prop: string) => (prop === "--yui-dur" ? token : ""),
+    }));
+    stage = makeStage();
+    attach();
+    const chip = addChip();
+    await flush();
+
+    chip.hidden = false;
+    await flush();
+
+    expect(stage.animate.mock.calls.map(([, options]) => options.duration)).toEqual([200]);
+  });
+
   it("does not glide while the bubble is hidden", async () => {
     stage = makeStage();
     stage.bubble.hidden = true;

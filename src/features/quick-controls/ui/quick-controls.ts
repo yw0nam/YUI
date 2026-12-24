@@ -93,6 +93,8 @@ import { createDelegationFeed } from "./delegations/delegation-feed";
 import { createPanelShell } from "./panel-shell";
 import { type CardIoPorts, hasImportNotice } from "./persona/card/card-io";
 import { createEditedPreset } from "./preset/edited-preset";
+import type { NoticingDeps } from "./proactive/noticing/noticing-deps";
+import { DECISION_KEY_TARGET, NOTICING_TARGET } from "./proactive/noticing/noticing-focus";
 import { bindTransportLinks } from "./sections/websocket-reason/websocket-reason";
 import { SettingsPanel, type SettingsSearchHandle } from "./settings-panel";
 import { createCharacterTab } from "./tabs/character/character-tab";
@@ -289,6 +291,8 @@ export interface QuickControlsOptions {
   threadReactionsSettings?: FlagSettingsStore;
   /** Reaction thresholds store. With threadReactionsSettings, renders the Reaction thresholds rows under Threads. */
   threadReactionThresholdsSettings?: ThreadReactionThresholdsSettingsStore;
+  /** What she remembers and why she speaks up. If absent, those Talk first rows won't render. */
+  noticing?: NoticingDeps;
   /** Bubble display mode store. If absent, the radio group won't render. */
   bubbleDisplaySettings?: BubbleDisplaySettingsStore;
   /** Docked/popped message-window mode store. If absent, that toggle row won't render. */
@@ -468,6 +472,8 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
     chat_key: "#yui-chatkey-input",
     permissions: ".yui-screenshot-switch",
     voice_input: ".yui-voice-switch",
+    noticing: NOTICING_TARGET,
+    noticing_key: DECISION_KEY_TARGET,
   };
 
   // ── shell (open/close lifecycle) ──

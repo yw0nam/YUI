@@ -35,6 +35,8 @@ export interface ContextProviders {
   getOverheard?: () => OverheardBlock[];
   /** The waiting Threads, read once per turn. */
   getThreadsWaiting?: () => ClientContext["threads_waiting"];
+  /** Whether this app's window names are left out of the context now. */
+  hiddenApp?: (app?: string) => boolean;
 }
 
 /** The other open characters' names as the prompt shows them: open presets except this window's own. */
@@ -107,7 +109,8 @@ interface Projection {
     | "focus_break_ended"
     | "ui_resisted"
     | "ui_quit_cancelled"
-    | "ui_control_changed";
+    | "ui_control_changed"
+    | "noticed";
 }
 
 const TRIGGER_PROJECTION = {
@@ -131,6 +134,8 @@ const TRIGGER_PROJECTION = {
   ui_resisted: { kind: "menu", signals: "waited_only", field: "ui_resisted" },
   ui_quit_cancelled: { kind: "menu", signals: "waited_only", field: "ui_quit_cancelled" },
   ui_control_changed: { kind: "control", signals: "waited_only", field: "ui_control_changed" },
+  noticed: { kind: "noticed", signals: "waited_only", field: "noticed" },
+  noticed_urgent: { kind: "noticed", signals: "waited_only", field: "noticed" },
 } satisfies Record<Tier2TriggerFamily, Projection>;
 
 function projectionOf(env: BusEnvelope): Projection | undefined {
@@ -240,6 +245,48 @@ function promptText(value: unknown): string | undefined {
   return undefined;
 }
 
+const NOTICED_MOMENTS = ["settle", "came_back"] as const;
+
+function noticedWindowOf(value: unknown): { app: string; title: string } | undefined {
+  if (value === null || typeof value !== "object") return undefined;
+  const { app, title } = value as { app?: unknown; title?: unknown };
+  return typeof app === "string" && typeof title === "string" ? { app, title } : undefined;
+}
+
+function noticedOf(env: BusEnvelope): TriggerMeta["noticed"] | undefined {
+  if (fieldOf(env) !== "noticed") return undefined;
+  const payload = env.payload;
+  if (payload === undefined) return undefined;
+  const { reason, label, applies, does, moment, window, earlier } = payload;
+  const seen = NOTICED_MOMENTS.find((m) => m === moment);
+  if (
+    typeof reason !== "string" ||
+    typeof label !== "string" ||
+    typeof applies !== "string" ||
+    !seen
+  ) {
+    return undefined;
+  }
+  const text = typeof does === "string" ? does : "";
+  const now = noticedWindowOf(window);
+  if (!now) return undefined;
+  if (earlier === undefined) {
+    return { reason, label, applies, does: text, moment: seen, window: now };
+  }
+  const past = noticedWindowOf(earlier);
+  const day = (earlier as { day?: unknown }).day;
+  if (!past || typeof day !== "string") return undefined;
+  return {
+    reason,
+    label,
+    applies,
+    does: text,
+    moment: seen,
+    window: now,
+    earlier: { ...past, day },
+  };
+}
+
 function uiResistedOf(env: BusEnvelope): TriggerMeta["ui_resisted"] | undefined {
   if (fieldOf(env) !== "ui_resisted") return undefined;
   const action = promptText(env.payload?.action);
@@ -300,7 +347,8 @@ function reactedOf(env: BusEnvelope): TriggerMeta["reacted"] | undefined {
 }
 
 function signalsUrgentOf(env: BusEnvelope, family: Tier2TriggerFamily): boolean {
-  if (family === "signals_urgent" || env.event_name.startsWith("signals.urgent")) return true;
+  if (family === "signals_urgent" && env.event_name !== "signals.batch") return true;
+  if (env.event_name.startsWith("signals.urgent")) return true;
   const groups = env.payload?.signals;
   return (
     Array.isArray(groups) &&
@@ -345,6 +393,7 @@ export function labelOf(item: WaitedItem): string | undefined {
   if (item.screen) return item.screen.app ?? item.screen.transition;
   if (item.milestone) return item.milestone.name;
   if (item.addressed) return item.addressed.from;
+  if (item.noticed) return item.noticed.label;
   return item.cue?.label;
 }
 
@@ -353,6 +402,7 @@ export function waitedItemOf(env: BusEnvelope): WaitedItem {
   const cue = cueOf(env);
   const milestone = milestoneOf(env);
   const screen = screenOf(env);
+  const noticed = noticedOf(env);
   const addressed = addressedOf(env);
   const relation = relationOf(env);
   const focus = focusPayloadOf(env);
@@ -376,6 +426,7 @@ export function waitedItemOf(env: BusEnvelope): WaitedItem {
     ...(cue ? { cue } : {}),
     ...(milestone ? { milestone } : {}),
     ...(screen ? { screen } : {}),
+    ...(noticed ? { noticed } : {}),
     ...(addressed ? { addressed } : {}),
     ...(relation ? { relation } : {}),
     ...(focus ? { focus } : {}),
@@ -407,6 +458,71 @@ function waitedOf(env: BusEnvelope): NonNullable<TriggerMeta["waited"]> | undefi
   });
 }
 
+function hideScreen(
+  screen: NonNullable<ClientContext["trigger"]["screen"]>,
+  hidden: (app?: string) => boolean,
+): NonNullable<ClientContext["trigger"]["screen"]> {
+  const next = { ...screen };
+  if (next.app !== undefined && hidden(next.app)) delete next.app;
+  if (next.from_app !== undefined && hidden(next.from_app)) delete next.from_app;
+  return next;
+}
+
+function hideNoticed(
+  noticed: NonNullable<ClientContext["trigger"]["noticed"]>,
+  hidden: (app?: string) => boolean,
+): NonNullable<ClientContext["trigger"]["noticed"]> {
+  const { window, earlier, ...kept } = noticed;
+  return {
+    ...kept,
+    ...(window && !hidden(window.app) ? { window } : {}),
+    ...(earlier && !hidden(earlier.app) ? { earlier } : {}),
+  };
+}
+
+function hideTriggerWindows<T extends ClientContext["trigger"] | WaitedItem>(
+  trigger: T,
+  hidden: (app?: string) => boolean,
+): T {
+  const out: Record<string, unknown> = { ...trigger };
+  if (out.landing && hidden((out.landing as { app?: string }).app)) delete out.landing;
+  if (out.screen) {
+    out.screen = hideScreen(out.screen as NonNullable<ClientContext["trigger"]["screen"]>, hidden);
+  }
+  if (out.noticed) {
+    out.noticed = hideNoticed(
+      out.noticed as NonNullable<ClientContext["trigger"]["noticed"]>,
+      hidden,
+    );
+  }
+  if (Array.isArray(out.waited)) {
+    out.waited = out.waited.map((item) => hideTriggerWindows(item as WaitedItem, hidden));
+  }
+  return out as T;
+}
+
+function hideExcludedWindows(
+  context: ClientContext,
+  hidden: (app?: string) => boolean,
+): ClientContext {
+  const out = { ...context };
+  const frontmost = out.env.frontmost;
+  if (frontmost && hidden(frontmost.app)) {
+    const { frontmost: _frontmost, ...env } = out.env;
+    out.env = env;
+  }
+  const posture = out.body_state?.posture;
+  if (posture?.perched_on && hidden(posture.perched_on.app)) {
+    const { perched_on: _perched, ...keptPosture } = posture;
+    out.body_state = { ...out.body_state!, posture: keptPosture };
+  }
+  if (out.screenshot?.source.kind === "window" && hidden(out.screenshot.source.app)) {
+    delete out.screenshot;
+  }
+  out.trigger = hideTriggerWindows(out.trigger, hidden);
+  return out;
+}
+
 export function buildClientContext(
   ctx: InputContext,
   env: BusEnvelope,
@@ -418,6 +534,7 @@ export function buildClientContext(
   const milestone = milestoneOf(env);
   const signals = signalsOf(env);
   const screen = screenOf(env);
+  const noticed = noticedOf(env);
   const addressed = addressedOf(env);
   const relation = relationOf(env);
   const focus = focusPayloadOf(env);
@@ -463,6 +580,7 @@ export function buildClientContext(
       ...(milestone ? { milestone } : {}),
       ...(signals ? { signals } : {}),
       ...(screen ? { screen } : {}),
+      ...(noticed ? { noticed } : {}),
       ...(addressed ? { addressed } : {}),
       ...(relation ? { relation } : {}),
       ...(focus ? { focus } : {}),
@@ -516,12 +634,17 @@ export async function buildContext(
   const attached = userTurn ? threadsAttachedOf(env) : undefined;
   const filesAttached = userTurn ? filesAttachedOf(env) : undefined;
   const skill = userTurn ? skillOf(env) : undefined;
+  const hidden = providers.hiddenApp;
+  if (hidden && ctx.screenshot?.source.kind === "window" && hidden(ctx.screenshot.source.app)) {
+    ctx.screenshot = undefined;
+  }
+  const built = buildClientContext(ctx, env, {
+    body: core?.body,
+    frontmost: core?.frontmost,
+    previous: providers.getPrevious?.(),
+  });
   const clientContext = {
-    ...buildClientContext(ctx, env, {
-      body: core?.body,
-      frontmost: core?.frontmost,
-      previous: providers.getPrevious?.(),
-    }),
+    ...(hidden ? hideExcludedWindows(built, hidden) : built),
     ...(core?.do_not_disturb ? { do_not_disturb: core.do_not_disturb } : {}),
     ...(core?.output ? { output: core.output } : {}),
     ...(switches?.length ? { tool_switches: switches } : {}),

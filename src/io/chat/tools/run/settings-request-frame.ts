@@ -39,3 +39,11 @@ export type AskWindowFrame =
   | LocalAccessRequestFrame;
 /** What the Ask window answers through the bridge: an Ask's Answer or a settings/plugin decision. */
 export type AskWindowAnswer = AskAnswer | SettingsRequestDecision | PluginRequestDecision;
+
+/** Whether a card still takes the user's answer: an Ask, or a request outside a phase. */
+export function takesAnswer(frame: AskWindowFrame): boolean {
+  return (
+    (frame.type !== "plugin_request" && frame.type !== "local_access_request") ||
+    frame.phase === undefined
+  );
+}

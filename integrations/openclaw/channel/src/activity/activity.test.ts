@@ -1,6 +1,20 @@
 import { afterEach, describe, expect, it } from "vitest";
 import entry from "../index.js";
-import { CHAT, gate, SESSION, startYui, turn, until, type Frame, type Yui } from "../test-support/yui.js";
+import {
+  CHAT,
+  gate,
+  MINTED,
+  NO_DELEGATIONS,
+  READY,
+  render,
+  SESSION,
+  startYui,
+  turn,
+  turnEnd,
+  until,
+  type Frame,
+  type Yui,
+} from "../test-support/yui.js";
 
 type Handler = (event: Record<string, unknown>, ctx: Record<string, unknown>) => unknown;
 
@@ -268,6 +282,25 @@ describe("tool status", () => {
       { type: "tool_status", turn_id: "1", state: "running", tool_id: "exec", kind: "terminal" },
       { type: "tool_status", turn_id: "1", state: "running", tool_id: "read", call_id: "c-3", kind: "files" },
       { type: "tool_status", turn_id: "1", state: "running", tool_id: "read_file", call_id: "c-4" },
+    ]);
+  });
+
+  it("keeps a reply the client missed through a long run of tool calls while it is away", async () => {
+    const { hooks, client } = await runningChat();
+    client.close();
+    await client.closed;
+    await yui?.sendText("The nightly job passed.", OTHER);
+    const ctx = { sessionKey: SESSION, toolName: "read" };
+    for (let n = 0; n < 20; n++) {
+      await hooks.before_tool_call?.({ toolName: "read", params: {} }, ctx);
+      await hooks.after_tool_call?.({ toolName: "read", params: {} }, ctx);
+    }
+    const back = yui?.connect();
+    expect(await back?.take(4)).toEqual([
+      READY,
+      render(MINTED, ["The nightly job passed."]),
+      turnEnd(MINTED),
+      NO_DELEGATIONS,
     ]);
   });
 
