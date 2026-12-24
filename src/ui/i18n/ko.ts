@@ -1550,6 +1550,7 @@ const ko: Record<string, string> = {
   // Remembers and speaks first on the Talk first tab, and the agent settings rows
   "noticing.label": "열어 둔 앱과 창 기억하기",
   "noticing.paused_label": "기억하기 잠시 멈추기",
+  "noticing.talk_label": "최근 대화도 보내기",
   "noticing.title": "기억했다가 먼저 말 걸기",
   "noticing.state_off": "꺼짐",
   "noticing.state_on": "켜짐",

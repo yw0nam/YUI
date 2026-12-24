@@ -1557,6 +1557,7 @@ const en: Record<string, string> = {
   // Remembers and speaks first on the Talk first tab, and the agent settings rows
   "noticing.label": "Remember open apps and windows",
   "noticing.paused_label": "Pause remembering",
+  "noticing.talk_label": "Send recent chat too",
   "noticing.title": "Remembers and speaks first",
   "noticing.state_off": "Off",
   "noticing.state_on": "On",

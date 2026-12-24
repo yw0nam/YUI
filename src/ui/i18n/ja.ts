@@ -1569,6 +1569,7 @@ const ja: Record<string, string> = {
   // Remembers and speaks first on the Talk first tab, and the agent settings rows
   "noticing.label": "開いたアプリとウィンドウを覚える",
   "noticing.paused_label": "覚えるのを一時停止",
+  "noticing.talk_label": "最近の会話も送る",
   "noticing.title": "覚えておいて先に話しかける",
   "noticing.state_off": "オフ",
   "noticing.state_on": "オン",

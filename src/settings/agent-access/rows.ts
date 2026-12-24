@@ -583,6 +583,16 @@ export const ROWS: readonly SettingRow[] = [
     factory: (storage) => createNoticingSettings({ keys: createDecisionKeySettings(), storage }),
   }),
   row({
+    path: "privacy.noticing.send_conversation",
+    store: "noticingSettings",
+    field: ["sendConversation"],
+    scope: "global",
+    access: "allow",
+    labelKey: "noticing.talk_label",
+    write: (stores, value) => stores.noticingSettings.setSendConversation(value as boolean),
+    factory: (storage) => createNoticingSettings({ keys: createDecisionKeySettings(), storage }),
+  }),
+  row({
     path: "privacy.excluded_apps",
     store: "excludedAppsSettings",
     field: [],
