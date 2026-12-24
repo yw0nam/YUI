@@ -52,9 +52,8 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-async function flush(): Promise<void> {
-  for (let i = 0; i < 30; i++) await Promise.resolve();
-}
+/** One macrotask turn, for asserting that nothing happened. */
+const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 function logger(): Logger & { warn: ReturnType<typeof vi.fn> } {
   return { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } as never;
@@ -144,7 +143,7 @@ describe("news timing", () => {
   it("asks the now question with the message, window and conversation, and promotes the group", async () => {
     const h = make();
     h.timing.onGroup(group());
-    await flush();
+    await vi.waitFor(() => expect(h.promote).toHaveBeenCalledWith("m1", OCC1));
 
     expect(h.decide).toHaveBeenCalledOnce();
     const input = h.decide.mock.calls[0]![0];
@@ -166,44 +165,31 @@ describe("news timing", () => {
     expect(h.log.warn).toHaveBeenCalledWith("news_timing", { probability: 0.8, now: true });
   });
 
-  it("leaves recent_conversation out when no conversation is offered", async () => {
+  it.each([
+    [
+      "recent_conversation when no conversation is offered",
+      (h: ReturnType<typeof make>) => h.setConversation(undefined),
+      {
+        message: { from: "메일", title: "긴급: 결제", times_same_notice_came_in_7_days: 2 },
+        window_now: { app: "VS Code", title: "refund.ts" },
+      },
+    ],
+    [
+      "window_now when the front app is excluded",
+      (h: ReturnType<typeof make>) => h.setExcluded(true),
+      {
+        message: { from: "메일", title: "긴급: 결제", times_same_notice_came_in_7_days: 2 },
+        recent_conversation: ["사용자: 환불 API 끝나면 바로 알려줘."],
+      },
+    ],
+  ])("leaves %s out of the state", async (_name, arrange, expected) => {
     const h = make();
-    h.setConversation(undefined);
+    arrange(h);
     h.timing.onGroup(group());
-    await flush();
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
 
     const state = h.decide.mock.calls[0]![0].state as Record<string, unknown>;
-    expect(state).not.toHaveProperty("recent_conversation");
-  });
-
-  it("aborts a request in flight when the conversation switch turns off", async () => {
-    const signals: AbortSignal[] = [];
-    const h = make({
-      decide: vi.fn((_input: DecisionDecideInput, signal?: AbortSignal) => {
-        signals.push(signal!);
-        return new Promise<DecisionAnswer>(() => {});
-      }) as never,
-    });
-    h.timing.onGroup(group());
-    await flush();
-    expect(signals[0]!.aborted).toBe(false);
-
-    h.setConversation(undefined);
-    h.timing.settingsChanged();
-    expect(signals[0]!.aborted).toBe(true);
-  });
-
-  it("leaves window_now out when the front app is excluded", async () => {
-    const h = make();
-    h.setExcluded(true);
-    h.timing.onGroup(group());
-    await flush();
-
-    const state = h.decide.mock.calls[0]![0].state as Record<string, unknown>;
-    expect(state).toEqual({
-      message: { from: "메일", title: "긴급: 결제", times_same_notice_came_in_7_days: 2 },
-      recent_conversation: ["사용자: 환불 API 끝나면 바로 알려줘."],
-    });
+    expect(state).toEqual(expected);
   });
 
   it("does not ask for a group with no label, or when noticing is off or not taking over", async () => {
@@ -211,23 +197,22 @@ describe("news timing", () => {
       decide: vi.fn(async () => ({ probabilities: { now: 0.1 }, inputTokens: 1 })),
     });
     h.timing.onGroup(group());
-    await flush();
-    expect(h.decide).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledTimes(1));
 
     h.timing.onGroup(group({ event_id: "m2", occurred_at: OCC2, label: undefined }));
-    await flush();
+    await tick();
     expect(h.decide).toHaveBeenCalledTimes(1);
 
     h.setActive(false);
     h.timing.onGroup(group({ event_id: "m3", occurred_at: OCC2 }));
-    await flush();
+    await tick();
     expect(h.decide).toHaveBeenCalledTimes(1);
     expect(h.counts.record).toHaveBeenCalledTimes(1);
 
     h.setActive(true);
     h.setTakingOver(false);
     h.timing.onGroup(group({ event_id: "m4", occurred_at: OCC2 }));
-    await flush();
+    await tick();
     expect(h.decide).toHaveBeenCalledTimes(1);
   });
 
@@ -243,7 +228,9 @@ describe("news timing", () => {
         ),
       });
       h.timing.onGroup(group());
-      await flush();
+      await vi.waitFor(() =>
+        expect(h.log.warn).toHaveBeenCalledWith("news_timing", expect.anything()),
+      );
       outcomes.push({
         probability,
         promoted: h.promote.mock.calls.length > 0,
@@ -263,7 +250,7 @@ describe("news timing", () => {
     for (const failure of cases) {
       const h = make({ decide: vi.fn(async () => failure) });
       h.timing.onGroup(group());
-      await flush();
+      await vi.waitFor(() => expect(h.healthStore.set).toHaveBeenCalled());
       seen.push({
         health: h.healthStore.set.mock.calls[0]?.[0],
         promoted: h.promote.mock.calls.length > 0,
@@ -277,8 +264,6 @@ describe("news timing", () => {
 
   it("aborts and forgets on a connection change without writing the old failure to health", async () => {
     const signals: AbortSignal[] = [];
-    const h0 = make();
-    expect(h0.timing.connectionChanged).toBeTypeOf("function");
     let resolve!: (answer: DecisionAnswer | DecisionFailure) => void;
     const h = make({
       decide: vi.fn((_input: DecisionDecideInput, signal?: AbortSignal) => {
@@ -290,42 +275,17 @@ describe("news timing", () => {
       }) as never,
     });
     h.timing.onGroup(group());
-    await flush();
+    await vi.waitFor(() => expect(signals).toHaveLength(1));
     expect(signals[0]!.aborted).toBe(false);
 
     h.timing.connectionChanged();
     expect(signals[0]!.aborted).toBe(true);
     resolve({ kind: "refused" });
-    await flush();
+    await tick();
     expect(h.healthStore.set).not.toHaveBeenCalled();
 
     h.timing.onGroup(group());
-    await flush();
-    expect(h.decide).toHaveBeenCalledTimes(2);
-  });
-
-  it("loses promotion when noticing no longer may ask", async () => {
-    const unpromote = vi.fn();
-    const h = make();
-    expect(h.timing.bindUnpromote).toBeTypeOf("function");
-    h.timing.bindUnpromote(unpromote);
-    h.timing.onGroup(group());
-    await flush();
-    expect(h.promote).toHaveBeenCalledWith("m1", OCC1);
-    expect(unpromote).not.toHaveBeenCalled();
-
-    h.setTakingOver(false);
-    h.timing.conditionsChanged();
-    expect(unpromote).toHaveBeenCalledOnce();
-
-    const stopped = make();
-    const unpromoteStopped = vi.fn();
-    stopped.timing.bindUnpromote(unpromoteStopped);
-    stopped.timing.onGroup(group());
-    await flush();
-    stopped.setActive(false);
-    stopped.timing.settingsChanged();
-    expect(unpromoteStopped).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledTimes(2));
   });
 
   it("asks one group at a time, uses the newest state queued for it, and asks once per occurred_at", async () => {
@@ -341,70 +301,32 @@ describe("news timing", () => {
     });
 
     h.timing.onGroup(group({ event_id: "m1", label: "one" }));
-    await flush();
-    expect(h.decide).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledTimes(1));
 
     h.timing.onGroup(group({ event_id: "m2", label: "two", occurred_at: OCC2 }));
     h.timing.onGroup(group({ event_id: "m2", label: "two newest", occurred_at: OCC2 }));
-    await flush();
+    await tick();
     expect(h.decide).toHaveBeenCalledTimes(1);
 
     first.resolve({ probabilities: { now: 0.8 }, inputTokens: 1 });
-    await flush();
-    expect(h.decide).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledTimes(2));
     const secondState = h.decide.mock.calls[1]![0].state as {
       message: { title: string };
     };
     expect(secondState.message.title).toBe("two newest");
     second.resolve({ probabilities: { now: 0.8 }, inputTokens: 1 });
-    await flush();
-    expect(h.promote.mock.calls).toEqual([
-      ["m1", OCC1],
-      ["m2", OCC2],
-    ]);
+    await vi.waitFor(() =>
+      expect(h.promote.mock.calls).toEqual([
+        ["m1", OCC1],
+        ["m2", OCC2],
+      ]),
+    );
 
     h.timing.onGroup(group({ event_id: "m1", label: "one changed", occurred_at: OCC1 }));
-    await flush();
+    await tick();
     expect(h.decide).toHaveBeenCalledTimes(2);
 
     h.timing.onGroup(group({ event_id: "m1", label: "one again", occurred_at: OCC2 }));
-    await flush();
-    expect(h.decide).toHaveBeenCalledTimes(3);
-  });
-
-  it("aborts and forgets on pause, off, or an activity delete, and clears counts only when off or deleted", async () => {
-    const scenarios = ["paused", "off", "deleted"] as const;
-    const outcomes: Array<{ aborted: boolean; cleared: number; promoted: number }> = [];
-    for (const scenario of scenarios) {
-      const answer = deferred<DecisionAnswer>();
-      let signal: AbortSignal | undefined;
-      const h = make({
-        decide: vi.fn(async (_input: DecisionDecideInput, s?: AbortSignal) => {
-          signal = s;
-          return answer.promise;
-        }),
-      });
-      h.timing.onGroup(group());
-      await flush();
-      if (scenario === "deleted") {
-        h.timing.activityDeleted();
-      } else {
-        h.setActive(false);
-        if (scenario === "off") h.setEnabled(false);
-        h.timing.settingsChanged();
-      }
-      answer.resolve({ probabilities: { now: 0.9 }, inputTokens: 1 });
-      await flush();
-      outcomes.push({
-        aborted: signal?.aborted === true,
-        cleared: h.counts.clear.mock.calls.length,
-        promoted: h.promote.mock.calls.length,
-      });
-    }
-    expect(outcomes).toEqual([
-      { aborted: true, cleared: 0, promoted: 0 },
-      { aborted: true, cleared: 1, promoted: 0 },
-      { aborted: true, cleared: 1, promoted: 0 },
-    ]);
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledTimes(3));
   });
 });

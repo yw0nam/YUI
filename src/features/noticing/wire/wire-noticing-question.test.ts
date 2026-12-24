@@ -188,14 +188,15 @@ describe("wireNoticingQuestion", () => {
     expect(yui.bubble).toEqual(QUESTION);
   });
 
-  it.each<[string, boolean, LoginItemState]>([
-    ["the login question was answered before this start", true, "off"],
-    ["start at login is already on", false, "on"],
-    ["start at login is not supported", false, "unsupported"],
-    ["start at login is unavailable", false, "unavailable"],
-    ["start at login is blocked", false, "blocked"],
-  ])("asks when %s", async (_name, loginAskedBefore, loginState) => {
-    const yui = device({ loginAskedBefore, loginState });
+  it.each<[string, boolean, LoginItemState, boolean]>([
+    ["the login question was answered before this start", true, "off", true],
+    ["start at login is already on", false, "on", true],
+    ["start at login is not supported", false, "unsupported", true],
+    ["start at login is unavailable", false, "unavailable", true],
+    ["start at login is blocked", false, "blocked", true],
+    ["the earlier hints were not seen", false, "off", false],
+  ])("asks when %s", async (_name, loginAskedBefore, loginState, introducedBefore) => {
+    const yui = device({ loginAskedBefore, loginState, introducedBefore });
 
     await yui.settle();
     expect(yui.bubble).toEqual(QUESTION);
@@ -218,18 +219,6 @@ describe("wireNoticingQuestion", () => {
     await yui.settle();
     await yui.press("No thanks");
     expect(yui.bubble).toEqual([...QUESTION, ANSWERED]);
-    expect(yui.world.asked).toBe(true);
-  });
-
-  it("asks when the login question cannot show because the earlier hints were not seen", async () => {
-    const yui = device({
-      loginAskedBefore: false,
-      loginState: "off",
-      introducedBefore: false,
-    });
-
-    await yui.settle();
-    expect(yui.bubble).toEqual(QUESTION);
     expect(yui.world.asked).toBe(true);
   });
 });

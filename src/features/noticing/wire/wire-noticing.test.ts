@@ -1,16 +1,29 @@
 /** wire-noticing.test.ts — main's activity configure calls and the decision client's fetch selection. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { SignalGroup } from "../../../contract";
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import type { ActivityClient, ActivityEntry } from "../../../io/activity/activity-client";
 import type { DecisionClient } from "../../../io/decision/decision-client";
 import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
+import type { DecisionHealth } from "../../../settings/noticing/decision-health-settings";
 import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
 import type { SpeakingReasonsSettings } from "../../../settings/noticing/speaking-reasons-settings";
 import { type WireNoticingDeps, wireNoticing } from "./wire-noticing";
 
 const T0 = new Date(2026, 11, 23, 15, 30).getTime();
 const OFF = { on: false, failed: false, paused: false, opened_new: false, titles_readable: true };
+const NEWS_GROUP: SignalGroup = {
+  envelope: {
+    source: "mail",
+    event_type: "mail_received",
+    delivery: "batched",
+    event_id: "m1",
+    occurred_at: T0 - 60_000,
+    label: "invoice",
+  },
+  items: [{ id: 1 }],
+};
 
 function store<T>(initial: T) {
   let value = initial;
@@ -30,9 +43,8 @@ function store<T>(initial: T) {
   };
 }
 
-async function flush(): Promise<void> {
-  for (let i = 0; i < 12; i++) await Promise.resolve();
-}
+/** One macrotask turn, for asserting that nothing happened. */
+const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** Starts a settle moment on the A window at the current clock. */
 function poke(h: ReturnType<typeof setup>): void {
@@ -62,13 +74,20 @@ function setup(
     ...over.noticing,
   });
   const keys = store({ google: "key-1", alibaba: "" });
-  let health = { kind: "ok" } as { kind: "ok" | "refused" | "used_up" | "unreachable" };
+  let health: DecisionHealth = { kind: "ok" };
+  const healthListeners = new Set<(value: DecisionHealth) => void>();
   const healthStore = {
     get: () => health,
-    set: vi.fn((next: typeof health) => {
+    set: vi.fn((next: DecisionHealth) => {
       health = next;
+      for (const cb of [...healthListeners]) cb(health);
     }),
-    subscribe: () => () => {},
+    subscribe: (cb: (value: DecisionHealth) => void) => {
+      healthListeners.add(cb);
+      return () => {
+        healthListeners.delete(cb);
+      };
+    },
   };
   const reasons = store<SpeakingReasonsSettings>({
     entries: [
@@ -121,6 +140,8 @@ function setup(
       };
     });
   let clock = T0;
+  let connected = true;
+  const agentListeners = new Set<() => void>();
   const deps: WireNoticingDeps = {
     bus: { push: vi.fn(() => true) },
     canStart: () => true,
@@ -148,7 +169,13 @@ function setup(
     getCardText: () => ({ system: "card", postHistory: "" }),
     isMain: true,
     activity,
-    agentConnected: () => true,
+    agentConnected: () => connected,
+    subscribeAgentConnected: (cb) => {
+      agentListeners.add(cb);
+      return () => {
+        agentListeners.delete(cb);
+      };
+    },
     selectFetch: async () => undefined,
     listen,
     now: () => clock,
@@ -184,6 +211,10 @@ function setup(
     health: healthStore,
     reasons,
     excluded,
+    setAgentConnected: (next: boolean) => {
+      connected = next;
+      for (const cb of [...agentListeners]) cb();
+    },
     emitDeleted: () => deletedListener?.(),
     dispose: () => {
       for (const dispose of disposers.splice(0)) dispose();
@@ -201,45 +232,49 @@ beforeEach(() => {
 describe("wireNoticing", () => {
   it("main configures the activity record at boot and on each switch, pause and excluded-app change, and other windows never do", async () => {
     const main = setup({ isMain: true });
-    await flush();
+    await vi.waitFor(() =>
+      expect(main.activity.configure).toHaveBeenLastCalledWith({
+        enabled: false,
+        paused: false,
+        excluded: [],
+      }),
+    );
     expect(main.activity.configure).toHaveBeenCalledTimes(1);
-    expect(main.activity.configure).toHaveBeenLastCalledWith({
-      enabled: false,
-      paused: false,
-      excluded: [],
-    });
 
     main.noticing.set({ ...main.noticing.get(), enabled: true });
-    await flush();
-    expect(main.activity.configure).toHaveBeenLastCalledWith({
-      enabled: true,
-      paused: false,
-      excluded: [],
-    });
+    await vi.waitFor(() =>
+      expect(main.activity.configure).toHaveBeenLastCalledWith({
+        enabled: true,
+        paused: false,
+        excluded: [],
+      }),
+    );
     main.noticing.set({ ...main.noticing.get(), paused: true });
-    await flush();
-    expect(main.activity.configure).toHaveBeenLastCalledWith({
-      enabled: true,
-      paused: true,
-      excluded: [],
-    });
+    await vi.waitFor(() =>
+      expect(main.activity.configure).toHaveBeenLastCalledWith({
+        enabled: true,
+        paused: true,
+        excluded: [],
+      }),
+    );
     main.excluded.set(["Slack"]);
-    await flush();
-    expect(main.activity.configure).toHaveBeenLastCalledWith({
-      enabled: true,
-      paused: true,
-      excluded: ["Slack"],
-    });
+    await vi.waitFor(() =>
+      expect(main.activity.configure).toHaveBeenLastCalledWith({
+        enabled: true,
+        paused: true,
+        excluded: ["Slack"],
+      }),
+    );
 
     const calls = main.activity.configure.mock.calls.length;
     main.noticing.set({ ...main.noticing.get(), provider: "alibaba" });
-    await flush();
+    await tick();
     expect(main.activity.configure).toHaveBeenCalledTimes(calls);
 
     const other = setup({ isMain: false });
     other.noticing.set({ ...other.noticing.get(), enabled: true });
     other.excluded.set(["Slack"]);
-    await flush();
+    await tick();
     expect(other.activity.configure).not.toHaveBeenCalled();
     main.dispose();
     other.dispose();
@@ -261,14 +296,13 @@ describe("wireNoticing", () => {
     });
 
     poke(h);
-    await flush();
+    await vi.waitFor(() => expect(h.health.set).toHaveBeenCalledWith({ kind: "refused" }));
 
     expect(createDecisionClient).toHaveBeenCalledWith(
       { provider: "google", address: "", key: "key-1" },
       { fetch: fakeFetch, logger: undefined },
     );
     expect(decide).toHaveBeenCalledOnce();
-    expect(h.health.set).toHaveBeenCalledWith({ kind: "refused" });
     h.dispose();
   });
 
@@ -287,16 +321,56 @@ describe("wireNoticing", () => {
       createDecisionClient,
     });
     poke(h);
-    await flush();
+    await vi.waitFor(() => expect(signals).toHaveLength(1));
     expect(decide).toHaveBeenCalledOnce();
 
     h.keys.set({ google: "key-1", alibaba: "other-key" });
-    await flush();
+    await tick();
     expect(signals[0]!.aborted).toBe(false);
 
     h.keys.set({ google: "key-2", alibaba: "other-key" });
-    await flush();
-    expect(signals[0]!.aborted).toBe(true);
+    await vi.waitFor(() => expect(signals[0]!.aborted).toBe(true));
+    h.dispose();
+  });
+
+  it("aborts the news request in flight when the connection changes", async () => {
+    const signals: AbortSignal[] = [];
+    const decide = vi.fn((_input: unknown, signal?: AbortSignal) => {
+      signals.push(signal!);
+      return new Promise(() => {});
+    });
+    const createDecisionClient = vi.fn(
+      () => ({ decide }) as unknown as Pick<DecisionClient, "decide">,
+    );
+    const h = setup({
+      noticing: { enabled: true, accepted: { google: true, alibaba: false } },
+      createDecisionClient,
+    });
+    h.source.newsTiming.onGroup(NEWS_GROUP);
+    await vi.waitFor(() => expect(signals).toHaveLength(1));
+    expect(signals[0]!.aborted).toBe(false);
+
+    h.keys.set({ google: "key-2", alibaba: "" });
+    await vi.waitFor(() => expect(signals[0]!.aborted).toBe(true));
+    h.dispose();
+  });
+
+  it.each([
+    [
+      "the decision health stops asking",
+      (h: ReturnType<typeof setup>) => h.health.set({ kind: "refused" }),
+    ],
+    [
+      "no enabled speaking reason is left",
+      (h: ReturnType<typeof setup>) => h.reasons.set({ entries: [] }),
+    ],
+    ["her agent disconnects", (h: ReturnType<typeof setup>) => h.setAgentConnected(false)],
+  ])("drops promotion when %s", (_name, change) => {
+    const unpromote = vi.fn();
+    const h = setup({ noticing: { enabled: true, accepted: { google: true, alibaba: false } } });
+    h.source.newsTiming.bindUnpromote(unpromote);
+    change(h);
+    expect(unpromote).toHaveBeenCalledOnce();
     h.dispose();
   });
 
@@ -316,12 +390,11 @@ describe("wireNoticing", () => {
     });
     expect(h.activity.onDeleted).toHaveBeenCalledOnce();
     poke(h);
-    await flush();
+    await vi.waitFor(() => expect(signals).toHaveLength(1));
     expect(decide).toHaveBeenCalledOnce();
 
     h.emitDeleted();
-    await flush();
-    expect(signals[0]!.aborted).toBe(true);
+    await vi.waitFor(() => expect(signals[0]!.aborted).toBe(true));
     const withdrawn = vi.mocked(h.deps.withdrawWaiting).mock.calls[0]?.[0];
     const waiting = (source: BusEnvelope["source"], event_name: string): BusEnvelope => ({
       source,
@@ -358,7 +431,7 @@ describe("wireNoticing", () => {
       },
     });
     poke(on);
-    await flush();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledOnce());
     const state = (decide.mock.calls[0]![0] as { state: Record<string, unknown> }).state;
     expect(state.recent_conversation).toEqual([
       "user: m2",
@@ -383,7 +456,7 @@ describe("wireNoticing", () => {
       },
     });
     poke(off);
-    await flush();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
     const offState = (decide.mock.calls[1]![0] as { state: Record<string, unknown> }).state;
     expect(offState).not.toHaveProperty("recent_conversation");
     off.dispose();
@@ -412,12 +485,11 @@ describe("wireNoticing", () => {
       getConversationName: () => "Yui",
     });
     poke(h);
-    await flush();
+    await vi.waitFor(() => expect(signals).toHaveLength(1));
     expect(signals[0]!.aborted).toBe(false);
 
     h.noticing.set({ ...h.noticing.get(), sendConversation: false });
-    await flush();
-    expect(signals[0]!.aborted).toBe(true);
+    await vi.waitFor(() => expect(signals[0]!.aborted).toBe(true));
     h.dispose();
   });
 
@@ -477,9 +549,8 @@ describe("wireNoticing", () => {
     });
 
     poke(h);
-    await flush();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledOnce());
 
-    expect(decide).toHaveBeenCalledOnce();
     const state = (decide.mock.calls[0]![0] as { state: Record<string, unknown> }).state;
     expect(state.waiting_threads).toEqual(["Thread one"]);
     h.dispose();

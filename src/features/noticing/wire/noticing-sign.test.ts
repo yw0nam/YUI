@@ -19,6 +19,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   for (const teardown of teardowns.splice(0)) teardown();
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -220,7 +221,8 @@ it.each([
   ]);
 });
 
-it("tells that not everything was deleted, and starts clean at the next open", async () => {
+it("tells that not everything was deleted, logs the span and starts clean at the next open", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   const w = world();
   w.sign.menu.opened();
   void w.sign.menu.pick("all");
@@ -231,6 +233,10 @@ it("tells that not everything was deleted, and starts clean at the next open", a
     ["forget", "Delete memories", "Some of it couldn't be deleted"],
     "failed",
     "Some of it couldn't be deleted",
+  ]);
+  expect(warn.mock.calls).toContainEqual([
+    "[YUI][noticing-sign] delete_incomplete",
+    { span: "all" },
   ]);
 
   w.sign.menu.closed();
@@ -465,7 +471,7 @@ it("tells her agent is not connected on the notebook and menu, with Connect open
   expect(w.tell.get()?.look).toBe("on");
 });
 
-it("tells that she can't store what she remembers when the record did not open", async () => {
+it("tells that she can't store what she remembers when the record did not open, and drops it once it does", async () => {
   const w = world({ recordOn: false });
   await w.ready();
   w.sign.menu.opened();
@@ -482,57 +488,57 @@ it("tells that she can't store what she remembers when the record did not open",
     "Can't store what she remembers",
     "Turn remembering off and on again.",
   ]);
-});
 
-it("runs the key check on Check again and shows the outcome in the menu without opening Settings", async () => {
-  const w = world();
-  await w.ready();
-  w.decisionHealthSettings.set({ kind: "unreachable" });
-  w.sign.menu.opened();
-  expect(w.rows()[0]).toEqual(["fix", "Couldn't connect to Google", "Check again"]);
-
-  await w.sign.menu.pick("fix");
-
-  expect(w.requests).toHaveLength(1);
-  expect(w.did).toEqual([]);
-  expect(w.sign.menu.read().status).toBe("Remembering apps and windows");
-  expect(w.rows()[0]?.[0]).toBe("pause");
-  expect(w.tell.get()?.look).toBe("on");
-});
-
-it("opens Settings when Check again fails because the key was refused", async () => {
-  const w = world({ answer: () => new Response("{}", { status: 401 }) });
-  await w.ready();
-  w.decisionHealthSettings.set({ kind: "unreachable" });
-  w.sign.menu.opened();
-
-  await w.sign.menu.pick("fix");
-
-  expect(w.requests).toHaveLength(1);
-  expect(w.did).toEqual(["settings talk noticing_key"]);
-  expect(w.rows()[0]).toEqual(["fix", "The Google key was refused", "Change key"]);
-});
-
-it("keeps the menu open with the outcome when Check again still cannot be reached", async () => {
-  const w = world({ answer: () => new Response("{}", { status: 503 }) });
-  await w.ready();
-  w.decisionHealthSettings.set({ kind: "unreachable" });
-  w.sign.menu.opened();
-
-  await w.sign.menu.pick("fix");
-
-  expect(w.requests).toHaveLength(1);
-  expect(w.did).toEqual([]);
-  expect(w.rows()[0]).toEqual(["fix", "Couldn't connect to Google", "Check again"]);
-});
-
-it("shows the record's trouble once the record could not open, and drops it once it did", async () => {
-  const w = world();
-  await vi.advanceTimersByTimeAsync(0);
-  expect(w.tell.get()?.look).toBe("on");
-
-  w.recordTold(true);
-  expect(w.tell.get()?.look).toBe("trouble");
   w.recordTold(false);
-  expect(w.tell.get()?.look).toBe("on");
+  expect([w.tell.get()?.look, w.tell.get()?.text]).toEqual(["on", "Remembering apps and windows"]);
+  w.recordTold(true);
+  expect([w.tell.get()?.look, w.tell.get()?.text]).toEqual([
+    "trouble",
+    "Can't store what she remembers",
+  ]);
+});
+
+it.each<[string, () => Response, string[], "on" | "trouble", string | undefined, string[]]>([
+  [
+    "succeeds",
+    () => Response.json(ACCEPTED),
+    [],
+    "on",
+    "Remembering apps and windows",
+    ["pause", "Pause"],
+  ],
+  [
+    "fails because the key was refused",
+    () => new Response("{}", { status: 401 }),
+    ["settings talk noticing_key"],
+    "trouble",
+    undefined,
+    ["fix", "The Google key was refused", "Change key"],
+  ],
+  [
+    "still cannot be reached",
+    () => new Response("{}", { status: 503 }),
+    [],
+    "on",
+    undefined,
+    ["fix", "Couldn't connect to Google", "Check again"],
+  ],
+])("runs the key check on Check again and shows the outcome in the menu: %s", async (_name, answer, did, look, status, firstRow) => {
+  const w = world({ answer });
+  await w.ready();
+  w.decisionHealthSettings.set({ kind: "unreachable" });
+  w.sign.menu.opened();
+  expect(w.rows()[0]).toEqual(["fix", "Couldn't connect to Google", "Check again"]);
+
+  await w.sign.menu.pick("fix");
+
+  const tell = w.tell.get();
+  expect(w.requests).toHaveLength(1);
+  expect([w.did, tell?.look, tell?.menuOpen, w.sign.menu.read().status, w.rows()[0]]).toEqual([
+    did,
+    look,
+    true,
+    status,
+    firstRow,
+  ]);
 });
