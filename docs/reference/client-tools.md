@@ -695,7 +695,7 @@ Creates or overwrites a local UTF-8 text file. Every Tauri pet window declares i
 
 ### Result
 
-`wrote <n> bytes to <path>`. The parent folder must exist; otherwise the call answers `error: parent directory does not exist`.
+`wrote <n> bytes to <path>`. Folders of the path that do not exist are created with the file, after the access is granted. A path that runs through a file, or through a symlink whose target is missing, answers `error: parent is not a directory`.
 
 ### Limits and refusals
 
@@ -705,7 +705,7 @@ A path that is relative, empty, holds a NUL byte or holds a `..` component is re
 
 The write commits through a temporary file in the same folder and an atomic replace, and an existing file keeps its permissions.
 
-The first write inside a folder the preset cannot edit asks in the Ask window for `Read & edit` in that folder for the session ([Folder access](#folder-access-commands-and-the-ask-card)). A read grant alone never releases a write.
+The first write inside a folder the preset cannot edit asks in the Ask window for `Read & edit` in that folder for the session ([Folder access](#folder-access-commands-and-the-ask-card)). For a folder that does not exist yet, the Ask card names that folder, not the one above it, and nothing is created before Allow. A read grant alone never releases a write.
 
 ## yui_edit_file
 

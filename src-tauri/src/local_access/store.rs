@@ -3,8 +3,8 @@
 use super::exec::ExecArgs;
 use super::fs_ops::{self, LocalOpResponse};
 use super::path_guard::{
-    display_path, folder_for_request, map_io_error, resolve_existing_parent,
-    resolve_parent_and_name,
+    create_granted_folder, display_path, folder_for_request, map_io_error, resolve_parent_and_name,
+    resolve_write_parent,
 };
 use crate::process::tree::Tree;
 use cap_std::fs::Dir;
@@ -705,7 +705,7 @@ impl LocalAccessStore {
         need: Need,
         must_exist: bool,
     ) -> Result<(Dir, PathBuf, PathBuf), Box<LocalOpResponse>> {
-        // A write resolves its existing parent and leaf; a read may target the folder itself.
+        // A write resolves its parent, which may not exist yet, and leaf; a read may target the folder itself.
         let (canonical_parent, name, display_target) = match need {
             Need::Read => {
                 let (parent, name) = resolve_parent_and_name(raw_path)?;
@@ -716,7 +716,7 @@ impl LocalAccessStore {
                 (parent, name, display)
             }
             Need::Write => {
-                let (parent, leaf) = resolve_existing_parent(raw_path)?;
+                let (parent, leaf) = resolve_write_parent(raw_path)?;
                 let display = parent.join(&leaf);
                 check_write_target(&parent, &leaf, &display, must_exist)?;
                 (parent, Some(leaf), display)
@@ -747,6 +747,9 @@ impl LocalAccessStore {
             };
         if let Some((folder_root, rel)) = matched {
             drop(state);
+            if need == Need::Write && !must_exist {
+                create_granted_folder(&folder_root)?;
+            }
             let dir = Dir::open_ambient_dir(&folder_root, cap_std::ambient_authority())
                 .map_err(|e| Box::new(map_io_error(&folder_root, e)))?;
             return Ok((dir, rel, display_target));

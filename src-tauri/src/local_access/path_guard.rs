@@ -58,29 +58,57 @@ pub fn resolve_parent_and_name(
     }
 }
 
-/// Resolves a write or edit target whose parent must already be a directory.
-pub fn resolve_existing_parent(raw: &str) -> Result<(PathBuf, OsString), Box<LocalOpResponse>> {
+/// Resolves a write or edit target. Folders of the path that do not exist yet stay in the returned
+/// parent as given, below the canonical path of the nearest folder that does.
+pub fn resolve_write_parent(raw: &str) -> Result<(PathBuf, OsString), Box<LocalOpResponse>> {
     let path =
         validate_raw_path(raw).map_err(|message| Box::new(LocalOpResponse::Error { message }))?;
-    let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
-        return Err(Box::new(parent_missing()));
+    let (Some(mut folder), Some(name)) = (path.parent(), path.file_name()) else {
+        return Err(Box::new(parent_not_a_directory()));
     };
-    let canonical_parent = std::fs::canonicalize(parent).map_err(|err| {
-        if matches!(err.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) {
-            Box::new(parent_missing())
-        } else {
-            Box::new(map_io_error(path, err))
+    let mut missing = Vec::new();
+    let mut resolved = loop {
+        match std::fs::canonicalize(folder) {
+            Ok(existing) if existing.is_dir() => break existing,
+            Ok(_) => return Err(Box::new(parent_not_a_directory())),
+            Err(err) if err.kind() == ErrorKind::NotFound => {
+                // A symlink whose target is missing exists itself: a folder never goes through it.
+                let (Err(_), Some(parent), Some(folder_name)) = (
+                    std::fs::symlink_metadata(folder),
+                    folder.parent(),
+                    folder.file_name(),
+                ) else {
+                    return Err(Box::new(parent_not_a_directory()));
+                };
+                missing.push(folder_name);
+                folder = parent;
+            }
+            Err(err) if err.kind() == ErrorKind::NotADirectory => {
+                return Err(Box::new(parent_not_a_directory()));
+            }
+            Err(err) => return Err(Box::new(map_io_error(path, err))),
         }
-    })?;
-    if !canonical_parent.is_dir() {
-        return Err(Box::new(parent_missing()));
-    }
-    Ok((canonical_parent, name.to_os_string()))
+    };
+    resolved.extend(missing.iter().rev());
+    Ok((resolved, name.to_os_string()))
 }
 
-fn parent_missing() -> LocalOpResponse {
+/// Creates a folder the preset may edit when it does not exist yet. A path that no longer resolves
+/// to itself, because a symlink took the place of a part of it, is refused.
+pub fn create_granted_folder(folder: &Path) -> Result<(), Box<LocalOpResponse>> {
+    if folder.is_dir() {
+        return Ok(());
+    }
+    std::fs::create_dir_all(folder).map_err(|err| Box::new(map_io_error(folder, err)))?;
+    match std::fs::canonicalize(folder) {
+        Ok(resolved) if resolved == folder => Ok(()),
+        _ => Err(Box::new(parent_not_a_directory())),
+    }
+}
+
+fn parent_not_a_directory() -> LocalOpResponse {
     LocalOpResponse::Error {
-        message: "error: parent directory does not exist".into(),
+        message: "error: parent is not a directory".into(),
     }
 }
 
