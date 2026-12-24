@@ -360,7 +360,7 @@ While the posture is `sitting` or `peeking`, the line ends with `; the pose hold
 
 #### The armchair
 
-`sitting` with `posture.seat: "armchair"` starts at `avatar.armchair_sit`, when she sits down in the armchair on the floor during a Focus.
+`sitting` with `posture.seat: "armchair"` starts at `avatar.armchair_sit`, when the armchair seats her during a Focus. It applies only while her posture is `standing`; a drag or a window sit that took her first keeps its posture.
 
 `avatar.armchair_leave`, when she no longer sits in it, returns her to `standing` only while her posture still has that seat; a drag or a window sit that took her keeps its posture. An agent-driven `move_to` returns her to `standing`. Neither event fires a turn.
 
