@@ -99,7 +99,6 @@ function world(
       decisionKeySettings: keys,
     },
     activity: {
-      status: async () => status(),
       onStatus(listener) {
         statusListeners.add(listener);
         void Promise.resolve().then(() => listener(status()));

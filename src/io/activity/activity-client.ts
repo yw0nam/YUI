@@ -60,7 +60,7 @@ export interface ActivityClient {
   deleteAll(): Promise<void>;
   /** Calls `listener` after each delete, a partial one included; returns an unsubscribe. */
   onDeleted(listener: () => void): () => void;
-  /** Calls `listener` with the status once it listens, then after each configure; returns an unsubscribe. */
+  /** Calls `listener` with the status once it listens, then each time the shell tells it anew; returns an unsubscribe. */
   onStatus(listener: (status: ActivityStatus) => void): () => void;
 }
 

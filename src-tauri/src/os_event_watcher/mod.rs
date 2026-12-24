@@ -200,6 +200,8 @@ fn polling_loop(app: AppHandle) {
     let activity = app
         .try_state::<std::sync::Arc<crate::activity_record::ActivityStore>>()
         .map(|store| store.inner().clone());
+    // The permission for titles has no event, so each poll of a running record compares it.
+    let mut titles_told = None;
 
     loop {
         let now = epoch_ms();
@@ -235,6 +237,11 @@ fn polling_loop(app: AppHandle) {
         // Disk write trails the tick: fs latency must not delay the dispatcher.
         if let Some(activity) = &activity {
             activity.observe(sample, now);
+            let status = activity.status();
+            if status.on && titles_told != Some(status.titles_readable) {
+                titles_told = Some(status.titles_readable);
+                crate::activity_record::commands::tell_status(&app, &status);
+            }
         }
 
         thread::sleep(POLL_INTERVAL);

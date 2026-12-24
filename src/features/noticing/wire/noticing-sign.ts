@@ -24,7 +24,7 @@ export interface NoticingSignDeps {
     SettingsStores,
     "noticingSettings" | "decisionHealthSettings" | "excludedAppsSettings" | "decisionKeySettings"
   >;
-  activity: Pick<ActivityClient, "onStatus" | "status" | "deleteSince" | "deleteAll">;
+  activity: Pick<ActivityClient, "onStatus" | "deleteSince" | "deleteAll">;
   /** Whether noticing stands in for the screen changes now. */
   takesOver(): boolean;
   /** Whether the character's agent can write her lines now. */
@@ -218,8 +218,6 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
         menuOpen = true;
         app = deps.frontApp();
         changed();
-        // The permission for titles has no event of its own, so each open asks again.
-        void activity.status().then(heardStatus);
       },
       closed() {
         menuOpen = false;

@@ -4,6 +4,13 @@ use super::ActivityEntry;
 use std::sync::Arc;
 use tauri::{command, AppHandle, Emitter, State};
 
+/// Tells every window the record's status, after a configure or a change of the title permission.
+pub(crate) fn tell_status(app: &AppHandle, status: &ActivityStatus) {
+    if let Err(error) = app.emit("activity-status", status) {
+        log::warn!("activity_status_event_failed error={error}");
+    }
+}
+
 /// Main alone sets the switch, pause and excluded apps; the first keychain access happens here.
 #[command(async)]
 pub fn activity_configure(
@@ -25,9 +32,7 @@ pub fn activity_configure(
         },
         crate::os_event_watcher::epoch_ms(),
     );
-    if let Err(error) = app.emit("activity-status", &status) {
-        log::warn!("activity_status_event_failed error={error}");
-    }
+    tell_status(&app, &status);
     Ok(status)
 }
 
