@@ -231,14 +231,16 @@ export function createPinController(deps: {
     setPerchTarget(target, release) {
       const wasPerched = perchTargetYpx !== null;
       if (target === null) {
+        if (!wasPerched) return false;
         perchTargetYpx = null;
         perchConverging = false;
-        if (release && wasPerched) {
+        if (release) {
           perchFade = { from: perchOffsetY, ms: release.easeMs, elapsedMs: 0 };
           return true;
         }
+        perchFade = null;
         perchOffsetY = 0;
-        return wasPerched;
+        return true;
       }
       if (peekTarget !== null) {
         log.warn("perch_pin_conflict", { active: "peek", requested: "perch" });
