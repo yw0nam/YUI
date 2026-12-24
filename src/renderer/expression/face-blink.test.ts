@@ -137,10 +137,19 @@ describe("createFaceBlink — a clip that holds the lids", () => {
     const manager = new VRMExpressionManager();
     const blink = new VRMExpression("blink");
     manager.registerExpression(blink);
+    const left = new VRMExpression("blinkLeft");
+    manager.registerExpression(left);
     let applied = 0;
     blink.addBind({
       applyWeight(weight: number) {
         applied = weight;
+      },
+      clearAppliedWeight() {},
+    } as never);
+    let appliedLeft = 0;
+    left.addBind({
+      applyWeight(weight: number) {
+        appliedLeft = weight;
       },
       clearAppliedWeight() {},
     } as never);
@@ -167,8 +176,20 @@ describe("createFaceBlink — a clip that holds the lids", () => {
       faceBlink.restore();
       return drawn;
     };
-    return { faceBlink, shut, open, frame };
+    return { faceBlink, shut, open, frame, drawnLeft: () => appliedLeft };
   }
+
+  it("adds no ambient blink of one eye to a lid the clip holds shut", () => {
+    const h = setup();
+    h.faceBlink.setAmbient(1);
+    h.open.play();
+    h.frame();
+    const awake = h.drawnLeft();
+    h.shut.reset().play();
+    h.open.stop();
+    h.frame();
+    expect([awake, h.drawnLeft()]).toEqual([1, 0]);
+  });
 
   it("keeps the lid shut while the clip holds it, and leaves nothing behind after it", () => {
     const h = setup();

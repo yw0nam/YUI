@@ -90,7 +90,6 @@ describe("createArmrestIk", () => {
     ["before the window", "chair_watch_in", 10, 60, false],
     ["at the first frame of a window inside the clip", "chair_sit_down", 30, 90, false],
     ["in a clip with no contact", "idle", 10, 60, false],
-    ["at frame 0 of a window the clip before continues", "chair_watch", 0, 270, true],
     ["at the last frame of a window the clip after continues", "chair_watch", 270, 270, true],
   ] as const)("moves the left arm only on a contact: %s", (_name, clip, frame, last, moved) => {
     const movedAt = (clipId: string, at: number, end: number) => {
@@ -116,6 +115,27 @@ describe("createArmrestIk", () => {
 
     expect(Math.max(...steps)).toBeLessThan(0.005);
     expect(missM(before, [0.2761, 0.585267, -0.140133])).toBeLessThan(0.002);
+  });
+
+  it("keeps a resting wrist on the armrest at frame 0 of the clip that carries on", () => {
+    const h = seated(1);
+    const before = h.wrist("left");
+    h.apply("chair_watch_in", 60, 60);
+    h.apply("chair_watch", 0, 270);
+    expect(h.wrist("left").distanceTo(before)).toBeGreaterThan(0.05);
+  });
+
+  it("eases a hand that did not rest onto a contact that starts with its clip", () => {
+    const h = seated(1);
+    // The left hand has left the armrest by the end of the sit-down, and the stand-up starts on it.
+    h.apply("chair_sit_down", 88, 90);
+    const start = h.wrist("left");
+    const moved = Array.from({ length: 7 }, (_, frame) => {
+      h.apply("chair_stand_up", frame, 160);
+      return h.wrist("left").distanceTo(start);
+    });
+    const full = moved[6]!;
+    expect([moved[0]! < 0.001, moved[1]! < 0.2 * full, full > 0.05]).toEqual([true, true, true]);
   });
 
   it("eases the correction in over 6 frames", () => {
