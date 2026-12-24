@@ -1616,7 +1616,7 @@ const ja: Record<string, string> = {
     "アプリ名、メッセージのタイトル、最近の会話が {company} に送信されます",
   "noticing.asks_term": "送るタイミング",
   "noticing.asks":
-    "ウィンドウが変わったとき、席に戻ったとき、しばらく静かなとき。デスクトップにいるキャラクターごとに送ります。",
+    "ウィンドウが変わったとき、新しい知らせが来たとき、席に戻ったとき、しばらく静かなとき。デスクトップにいるキャラクターごとに送ります。",
   "noticing.sends_term": "送る情報",
   "noticing.sends_time": "現在時刻、長く休まず作業しているか、同じウィンドウを何日も見ているか",
   "noticing.sends_windows":

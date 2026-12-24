@@ -1594,7 +1594,7 @@ const ko: Record<string, string> = {
   "noticing.caution_talk_apps": "앱 이름, 메시지 제목, 최근 대화가 {company}로 전송돼요",
   "noticing.asks_term": "보내는 시점",
   "noticing.asks":
-    "창이 바뀔 때, 자리에 돌아왔을 때, 한동안 조용할 때. 바탕화면에 있는 캐릭터마다 따로 보내요.",
+    "창이 바뀔 때, 새 소식이 올 때, 자리에 돌아왔을 때, 한동안 조용할 때. 바탕화면에 있는 캐릭터마다 따로 보내요.",
   "noticing.sends_term": "보내는 정보",
   "noticing.sends_time": "현재 시각, 오래 안 쉬고 일했는지, 같은 창을 여러 날 봤는지",
   "noticing.sends_windows": "지금 창, 조금 전 창, 전에 본 비슷한 창의 앱 이름과 제목",
