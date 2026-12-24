@@ -71,7 +71,10 @@ export type DispatcherSources = {
     restore: RequiredSources["restoreSignals"];
   };
   schedule: { markSpoken: RequiredSources["onTurnSpoken"] };
-  noticing?: { onTurnSpoken(env: BusEnvelope, spokeText: boolean): void };
+  noticing?: {
+    onTurnSpoken(env: BusEnvelope, spokeText: boolean): void;
+    maySend?(env: BusEnvelope): boolean;
+  };
 };
 
 export function wireDispatcher(deps: {
@@ -340,6 +343,7 @@ export function wireDispatcher(deps: {
       sources?.schedule.markSpoken(env);
       sources?.noticing?.onTurnSpoken(env, deps.turnLog.didSpeakText());
     },
+    maySend: (env) => sources?.noticing?.maySend?.(env) ?? true,
     candidates,
     onTurnAdmitted: quotedTurn.admitted,
     onTurnDropped: (env, reason) => {

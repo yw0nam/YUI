@@ -29,13 +29,21 @@ interface ProactiveSourceDeps {
   getCues: () => ProactiveCue[];
   /** Read inside the tick handler — gates firing without stopping the source. */
   isEnabled: () => boolean;
-  /** While noticing is active, each due cue is handed to it instead of the bus. */
+  /** While the decision model decides this family now, each due cue is handed to it instead of the bus. */
   isNoticingActive?: () => boolean;
-  onDueCue?: () => void;
+  onDueCue?: (cue: DueCue) => void;
   /** Injectable channel listen; defaults to the resolved Tauri `listen`. */
   listen?: OsEventListen;
   /** Injectable clock; defaults to Date.now. */
   now?: () => number;
+}
+
+/** A due idle cue as handed to the decision model. */
+export interface DueCue {
+  id: string;
+  label: string;
+  context: string;
+  gap_ms: number;
 }
 
 export interface ProactiveSource {
@@ -71,7 +79,7 @@ export function createProactiveSource(deps: ProactiveSourceDeps): ProactiveSourc
       if (tickNow - anchor < cue.idle_min * 60_000) continue;
       lastFired.set(cue.id, tickNow);
       if (deps.isNoticingActive?.() === true) {
-        deps.onDueCue?.();
+        deps.onDueCue?.({ id: cue.id, label: cue.label, context: cue.context, gap_ms: gap });
         continue;
       }
       const env: BusEnvelope = {

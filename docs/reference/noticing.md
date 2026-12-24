@@ -12,12 +12,10 @@ flowchart TB
   wait["Keep one pending moment"]
   ask["Ask the decision model"]
   bar{"A reason reaches its bar"}
-  still{"A turn could still start"}
   timing{"The reason's timing"}
-  hold["Hold until a lull"]
-  lull{"Lull within 10 minutes"}
-  free{"A turn could start"}
   push["proactive.noticed: the backend writes the line"]
+  hold["Hold a break reason"]
+  lull{"A lull begins"}
   none["No turn"]
 
   moment --> takes
@@ -28,39 +26,44 @@ flowchart TB
   can -->|"yes"| ask
   ask --> bar
   bar -->|"no"| none
-  bar -->|"yes"| still
-  still -->|"no"| wait
-  still -->|"yes"| timing
-  timing -->|"at once"| push
-  timing -->|"at a lull"| hold
-  hold --> lull
-  lull -->|"no"| none
-  lull -->|"yes"| free
-  free -->|"yes"| push
-  free -->|"no"| wait
+  bar -->|"yes"| timing
+  timing -->|"urgent or now"| push
+  timing -->|"break"| hold
+  hold -->|"at a lull"| push
+  hold -->|"30 minutes"| none
 ```
 
 ## Moments
 
-A moment is a change that may ask the model. There are four.
+A moment is a change that may ask the model.
 
 | Moment | Happens when |
 | --- | --- |
 | `settle` | The front app and title have not changed for 20 seconds, while you are present |
 | `came_back` | You are present again after at least 5 minutes away |
 | `news` | A Thread group becomes deliverable while noticing takes over |
-| `quiet` | A due idle cue, while noticing takes over and `character.speaks_when_quiet` is on |
 
-You are present when the idle time is at or below the presence setting.
+A due idle cue is not a moment: it asks one question of its own, below. You are present when the idle time is at or below the presence setting.
 
 ## When the model is asked
 
-- Noticing takes over when it is on, not paused, the chosen provider's key is accepted, and the health allows asking.
-- The model is asked only when the dispatcher could start a turn at that moment. That is a free slot, no Focus end or retry ahead, not degraded, and no hold.
-- The check runs before the request, after the answer, and when a held break reason is released.
+- Noticing takes over when it is active, her agent is connected, the health allows asking (`mayAsk`), and an enabled row that does not rest today exists.
+- It is active when the switch is on, not paused, and the chosen provider's key is accepted.
+- The model is asked only when the dispatcher could start a turn at that moment: a free slot, no Focus end or retry ahead, not degraded, and no hold.
+- While the proactive gap runs, only urgent rows are asked; with no urgent row, nothing is asked. When nothing else holds, all rows are asked.
+- The check runs before the request, after the answer, when a break reason is released, and right before a waiting reason is sent.
 - A moment that meets a hold waits as one pending flag, and it is asked again later.
 - One request is in flight per character. Pausing, turning off, or an excluded app in front stops it.
-- With no enabled reason, there is no request.
+- With no agent connected, nothing is asked and noticing does not take over.
+
+### A due idle cue
+
+With noticing active, a due idle cue asks one question of its own instead of the reasons: `Would a word from her be welcome now?`
+
+- The question is asked only while the character's own idle-cue switch is on, and while noticing is active, the agent is connected, and the health allows asking. It is asked even with no enabled reason.
+- A `0.75` or higher answer sends that very cue as `proactive.<id>` with the time of the answer.
+- A lower answer, a missing answer or a failure sends nothing; the cue waits for its next period.
+- The due cue travels with the question.
 
 ## What is sent
 
@@ -70,23 +73,27 @@ Each request carries the state:
 - The current window: app and title.
 - Up to 20 windows of the last 30 minutes, each with its minutes ago.
 - Up to 5 similar windows from earlier days, each with its day.
-- Up to 10 waiting Thread titles.
+- Up to 10 waiting Thread titles, only those she has not spoken about in a `missed` turn.
 - The character's card text, cut at 1,000 characters. Only its system part is sent. It holds your name where the card uses it.
 - `worked_over_three_hours_without_a_break` (`worked_minutes` at least 180), `past_midnight` (local hour 0 to 4), and `same_window_seen_on_five_or_more_days` (`days_seen` at least 5). The record answers `worked_minutes` and `days_seen` in [`activity_facts`](activity-record.md#facts).
 
-The questions are one noul question per enabled reason: `Does the following describe the user's situation now? <applies>` and, when `skips` is not blank, `Is the following true? <skips>`. Each goes out as `{ type: "noul", instructions }`.
+### The questions
+
+Each enabled, unrested reason asks one noul question: `Does the following describe the user's situation now? <applies>` and, when `skips` is not blank, `Is the following true? <skips>`. Each goes out as `{ type: "noul", instructions }`.
+
+A row with a `rest_until` after today is not asked; `reason_rested { reason }` is logged once a local day when it is left out.
 
 Not sent: excluded apps, which the record never returns, and the conversation. The key goes only in the request header, and no log line holds it.
 
-Each open character asks on its own, with its own card and reasons, so the same windows can be sent once per character. Only the main character sends Thread titles and has `news` moments.
+Each open character asks on its own, with its own card and reasons, so the same windows can be sent once per character.
 
 The statement in Settings, "Caution · Some information goes to {company}", tells this to the user. Each line has its source:
 
 | Line | Source |
 | --- | --- |
-| When she asks | `onTick`, `news` and `quiet` in `noticing-source.ts` |
+| When she asks | `onTick`, the due idle cue and `news` in `noticing-source.ts` |
 | What is sent | `buildDecisionState` in `decision-state.ts`, `waiting-threads.ts`, `activity_facts` in `store.rs`, and the card's system part from `wire-noticing.ts` |
-| What is not sent | `excludedFront` in `noticing-source.ts` with `is_excluded` in `activity_record/store.rs` |
+| What is not sent | `keepIncluded` in `exclude.ts` with `is_excluded` in `activity_record/store.rs` |
 | On this computer | `src-tauri/src/activity_record/`, encrypted and pruned after 14 days |
 | To your agent | `noticedOf` in `context-builder.ts`, and the agent's own search of the record |
 
@@ -111,23 +118,34 @@ More questions than one request takes go out in parallel requests under one dead
 
 - Each request has an 8-second limit and no retry. Redirects are refused.
 - An answer is read from `answers.<id>.noul`, a number from 0 to 1. A missing answer or a value outside that range is left out.
-- A row counts when its applies answer reaches its readiness bar: `low` 0.90, `normal` 0.75, `high` 0.60. A skip answer of 0.5 or more drops the row, and a missing answer to either question drops it. Of the rows left, the one with the highest probability above its bar wins; a tie goes to list order.
+- A row counts when its applies answer reaches its readiness bar: `low` 0.90, `normal` 0.75, `high` 0.60. A skip answer of 0.5 or more drops the row, and a missing answer to either question drops it.
+- Of the rows that count, an urgent row goes first, then the one with the highest probability above its bar; a tie goes to list order.
 - After the answer the source reads the rows again and drops one that is gone, turned off or edited since. It drops the answer when the front window is another app than the one asked about.
-- A reason at once goes to the bus right away as `proactive.noticed`.
+- Recent and similar entries, and a picked or held reason's window and `earlier` window, are checked against the excluded apps again right before the request and before the reason goes out.
 
-### At once and at a lull
+### No repeat
 
-- **At once** (`timing: "now"`) is pushed right after the answer. The `noticed` family is paced, holds in do-not-disturb, and waits for presence.
-- **At a lull** (`timing: "break"`) is held. It is released when you have been idle for 60 seconds while present, or when the front app changes.
-- A held reason is dropped after 10 minutes. Any other picked reason replaces it. It is also dropped when its row is gone or disabled, when the record is deleted, and when noticing is turned off or paused.
+A row and one matter are asked and fired once a local day. The matter is the row itself for a `break` row, and the app plus the title under the record's normaliser (leading `(n) ` off, trimmed, lower case, other digits kept) for the others.
+
+The pair is noted when the turn was started and was not silent. It lives in memory and is cleared by a record delete.
+
+For `missed`, the state lists only waiting Threads she has not spoken about in a `missed` turn; with none the row is not asked.
+
+### Timing and holds
+
+- **Urgent** (`timing: "urgent"`): the `noticed_urgent` family. It is not paced by the proactive gap, is held by do-not-disturb and a Focus, waits for presence, and is dispatched directly like urgent signals rather than waiting in the list. It is dropped with a `reason_ended` line when it cannot start at once.
+- **Now** (`timing: "now"`): pushed after the answer as `proactive.noticed`. The `noticed` family is paced, holds in do-not-disturb, and waits for presence.
+- **At a lull** (`timing: "break"`): held until a lull from the shared `lull` (60 seconds idle while present, a return after 5 minutes away, or a Focus end; an app change is not a lull). It is dropped after 30 minutes.
+- **Before a held reason goes out**: its row is on and unedited, its app and `earlier` app are not excluded, and a turn may start.
+- A held reason is also dropped when its row is gone or edited, its window or `earlier` app is excluded (`excluded`), another picked reason replaces it, the record is deleted, or noticing turns off or pauses. A waiting reason is withdrawn when noticing turns off or pauses, its app is excluded, or it may no longer be sent.
 - A one-use row (`once`) is spent when its turn speaks, not when it is picked.
 
 ## The trigger
 
-The trigger headline names the reason, then the current window and, when one applies, the earlier window with its day:
+The trigger headline names the reason, its `does` text when not blank, then the current window and, when one applies, the earlier window with its day:
 
 ```
-trigger: noticed; <label>: <applies>; now: <app> — "<title>"; earlier: <app> — "<title>" (<day>)
+trigger: noticed; <label>: <applies>; does: <does>; now: <app> — "<title>"; earlier: <app> — "<title>" (<day>)
 ```
 
 The bubble's trigger line is the reason's label. The fields are in [Client context](client-context.md).
@@ -136,18 +154,17 @@ The bubble's trigger line is the reason's label. The fields are in [Client conte
 
 Noticing takes over only while it can ask. These sources change:
 
-- **Screen changes.** The screen source is off.
-- **Idle cues.** A due idle cue goes to noticing as a `quiet` moment. With `character.speaks_when_quiet` off, nothing fires. This holds with the **Quiet for a while** switch off too, since that row is locked meanwhile.
-- **Thread groups.** A batched Thread group never leaves alone on the batch timer or the free-slot edge. A Thread group that becomes deliverable is a `news` moment.
+- **Screen changes.** The screen source is off while the model decides that family (`decidedByModel`).
+- **Idle cues.** A due idle cue asks the one welcome question described above while the character's own idle-cue switch is on. With that switch off, nothing fires.
 - **Other producers.** Their batched groups go out as usual.
 
 While the key is refused or the quota is used up, noticing does not take over. The sources above work as usual.
 
 ## Failures and asking again
 
-- **Refused** (401 or 403 from Google, `API_KEY_INVALID`, or 401 from Alibaba). No asks until the connection changes. A change of key, address or provider resets it, and so does a key check that succeeds.
+- **Refused** (401 or 403 from Google, `API_KEY_INVALID`, or 401 from Alibaba). No asks until the connection changes. A change of key or provider resets it, and so does a key check that succeeds.
 - **Quota used up, with a reset time** (Google's per-day quota). Asks again after midnight Pacific.
-- **Quota used up, with no reset time** (Alibaba `insufficient_quota`). Asks again after one hour.
+- **Quota used up, with no reset time** (Alibaba `insufficient_quota`). Stamped when recorded; stays used up until a check succeeds, the key or provider changes, or the next local day begins.
 - **Unreachable.** Timeouts, other errors, and answers that cannot be read. Asks again at the next moment.
 - A good answer clears the state.
 
@@ -161,10 +178,10 @@ The failures above show there with their fix. So do a key not checked since it c
 
 ## Log lines
 
-- `decision`, one per answer. Fields: `moment`, `reason` (a reason id, or `none`), `probability`, `tokens`, `ms` and `asked` (the number of questions asked). A failed call logs `kind` with probability 0 and tokens 0.
-- `reason_ended`, for each reason of a trigger that noticing made. Fields: `reason` and `outcome`, which is `spoken` or `silent`. A dropped reason logs `outcome: "dropped"` and `why`, one of `after 10 minutes`, `row gone`, `replaced` or `deleted`.
+- `decision`, one per answer. Fields: `moment`, `reason` (a reason id, or `none`), `probability`, `tokens`, `ms` and `asked` (the number of questions asked). An idle-cue answer logs reason `none`. A failed call logs `kind` with probability 0 and tokens 0.
+- `reason_ended`, for each reason of a trigger that noticing made. Fields: `reason` and `outcome`, which is `spoken` or `silent`. A dropped reason logs `outcome: "dropped"` and `why`, one of `after 30 minutes`, `row gone`, `excluded`, `replaced`, `deleted` or `cannot start at once`.
+- `reason_rested`, once a local day when a resting row is left out. Field: `reason`.
 - `decision_call`, from the client: `provider`, `outcome`, `status`, `tokens` and `ms`.
-
 - `delete_incomplete`, from the notebook's menu when not everything was deleted: `span`, which is `hour` or `all`.
 
 No line holds a key, a window title or a body. The stored context and the turn records also leave out window titles and the noticed windows.

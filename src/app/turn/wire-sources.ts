@@ -9,6 +9,7 @@ import {
   type PacedPipelineBusy,
 } from "../../dispatcher/core/paced-pipeline-busy";
 import type { ProactivePacer } from "../../dispatcher/core/proactive-pacer";
+import { decidedByModel } from "../../dispatcher/core/trigger-family";
 import type { SkillTurnSubmit } from "../../dispatcher/sources/skill-turns";
 import { type AddressedSource, createAddressedSource } from "../../features/addressed";
 import {
@@ -16,6 +17,7 @@ import {
   createProactiveSource,
   createScheduleSource,
   createScreenSource,
+  type DueCue,
   type MilestoneSource,
   type ProactiveSource,
   type ScheduleSource,
@@ -68,10 +70,11 @@ export function wireDispatcherSources(deps: {
   lastTogetherSettings: Pick<LastTogetherStore, "get" | "record">;
   /** Called with each parsed signal group as it arrives. */
   onSignalArrival?: (group: SignalGroup) => void;
-  /** Noticing owns screen transitions and idle cues while it takes over. */
+  /** Noticing owns screen transitions and idle cues while the model decides those families. */
   noticing?: {
     takesOver(): boolean;
-    quiet(): void;
+    cueAskable(): boolean;
+    quiet(cue: DueCue): void;
   };
   /** Records a screen reaction the presence gate refused. */
   candidates: CandidateRecorder;
@@ -130,10 +133,10 @@ export function wireDispatcherSources(deps: {
         .get()
         .entries.map((cue) => ({ ...cue, idle_min: cue.idle_min * factor }));
     },
-    // Noticing stands in for the whole row: her own quiet switch decides then.
-    isEnabled: () => proactiveSettings.get().enabled || noticingTakesOver(),
-    isNoticingActive: noticingTakesOver,
-    onDueCue: () => deps.noticing?.quiet(),
+    // The character's own idle-cue switch decides whether a cue exists at all.
+    isEnabled: () => proactiveSettings.get().enabled,
+    isNoticingActive: () => decidedByModel("idle_cue", deps.noticing?.cueAskable() === true),
+    onDueCue: (cue) => deps.noticing?.quiet(cue),
   });
   void proactiveSource.start();
   const scheduleSource = createScheduleSource({
@@ -172,7 +175,8 @@ export function wireDispatcherSources(deps: {
     bus,
     present_max_idle_ms: presenceSettings.get().value,
     getConfig: getScreenConfig,
-    isEnabled: () => screenSettings.get().enabled && !noticingTakesOver(),
+    isEnabled: () =>
+      screenSettings.get().enabled && !decidedByModel("screen_app_switched", noticingTakesOver()),
     noteInteraction: proactiveSource.noteInteraction,
     onRefused: (env) => candidates.end(env, "dropped", "not_present"),
   });

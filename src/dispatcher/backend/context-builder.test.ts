@@ -1344,6 +1344,7 @@ describe("buildClientContext — noticed forwarding", () => {
     reason: "stuck",
     label: "Stuck",
     applies: "The same error comes back.",
+    does: "",
     moment: "settle",
     window: { app: "Safari", title: "Error 500" },
     earlier: { app: "Safari", title: "Error 500", day: "2026-12-20" },

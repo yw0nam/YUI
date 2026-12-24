@@ -79,6 +79,7 @@ describe("resolveTriggerFamily — playful UI triggers", () => {
     "fell",
   ] as const)("%s delivers immediately without pacing, do-not-disturb hold, or presence wait", (family) => {
     expect(familyRulesOf(family)).toEqual({
+      decidedBy: "always",
       paced: false,
       dnd: "pass",
       waitsForPresence: false,
@@ -93,6 +94,7 @@ describe("familyRulesOf — noticed", () => {
     const family = resolveTriggerFamily({ source: "noticing", event_name: "proactive.noticed" });
     expect(family).toBe("noticed");
     expect(familyRulesOf(family)).toEqual({
+      decidedBy: "whether",
       paced: true,
       dnd: "hold",
       waitsForPresence: true,

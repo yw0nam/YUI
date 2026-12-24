@@ -228,7 +228,7 @@ describe("Remembers and speaks first — when a check fails", () => {
       "Alibaba Cloud key",
       () => new Response("insufficient_quota", { status: 429 }),
       "This month's plan is used up Open Alibaba Cloud",
-      { kind: "used_up" },
+      { kind: "used_up", usedUpAt: expect.any(String) },
       true,
     ],
     [

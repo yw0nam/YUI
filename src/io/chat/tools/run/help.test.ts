@@ -178,11 +178,6 @@ describe("helpText", () => {
           "L(speaking_reasons.label) [char, direct]; does is what she does about it with her own tools before she speaks; rest_until is set for a reason the user turned down; urgent is the user's to set",
       },
       {
-        path: "character.speaks_when_quiet",
-        type: "boolean",
-        comment: "L(speaks_when_quiet.label) [char, direct]",
-      },
-      {
         path: "character.body",
         type: "string",
         comment: "L(run.body_label) [char, direct]; id from yui.info.read().bodies",

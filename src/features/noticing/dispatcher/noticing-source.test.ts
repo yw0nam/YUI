@@ -85,6 +85,36 @@ function fakeListen() {
   };
 }
 
+function fakeLull() {
+  let inLull = false;
+  const listeners = new Set<() => void>();
+  return {
+    lull: {
+      subscribe(cb: () => void) {
+        listeners.add(cb);
+        return () => {
+          listeners.delete(cb);
+        };
+      },
+      idleTick: () => {},
+      focusEnded: () => {},
+      isInLull: () => inLull,
+      dispose: () => {
+        listeners.clear();
+        inLull = false;
+      },
+    },
+    enter() {
+      if (inLull) return;
+      inLull = true;
+      for (const cb of [...listeners]) cb();
+    },
+    leave() {
+      inLull = false;
+    },
+  };
+}
+
 function logger(): Logger & { warn: ReturnType<typeof vi.fn> } {
   return { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } as never;
 }
@@ -106,6 +136,7 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
   let reasons: SpeakingReasonsSettings = { quiet: false, entries: [STUCK] };
   const connection = { provider: "google", key: "key-1" };
   let healthValue: DecisionHealth = { kind: "ok" };
+  const lull = fakeLull();
   const health = {
     get: () => healthValue,
     set: vi.fn((next: DecisionHealth) => {
@@ -157,6 +188,8 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     getCardText: () => "",
     spendReason,
     logger: chosenLog,
+    lull: lull.lull,
+    agentConnected: () => true,
     ...over,
   });
   const emit = (app: string | null, title: string | null, idle = 500) =>
@@ -181,6 +214,7 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     settings,
     connection,
     excluded,
+    lull,
     emit,
     get now() {
       return clock;
@@ -301,52 +335,6 @@ describe("noticing source — the decision gate", () => {
 
     expect(h.decide).toHaveBeenCalledOnce();
     expect(h.pushed).toEqual([]);
-  });
-
-  it.each([
-    [
-      "idle 60 s while present",
-      (h: ReturnType<typeof make>) => {
-        h.now += 30_000;
-        h.emit("A", "Doc", 60_000);
-      },
-    ],
-    [
-      "the front app changes",
-      (h: ReturnType<typeof make>) => {
-        h.now += 5_000;
-        h.emit("B", "Mail", 500);
-      },
-    ],
-  ] as const)("holds a break reason until %s", async (_name, release) => {
-    const late: SpeakingReason = {
-      ...STUCK,
-      id: "late",
-      label: "Overdoing it",
-      applies: "You work late.",
-      timing: "break",
-    };
-    const h = make({
-      reasons: () => ({ quiet: false, entries: [late] }),
-      decide: vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[late, 0.8]], 5)),
-    });
-    await h.source.start();
-    h.emit("A", "Doc");
-    h.now = T0 + 20_000;
-    h.emit("A", "Doc");
-    await flush();
-    expect(h.decide).toHaveBeenCalledOnce();
-    expect(h.pushed).toEqual([]);
-
-    h.now += 30_000;
-    h.emit("A", "Doc", 30_000);
-    await flush();
-    expect(h.pushed).toEqual([]);
-
-    release(h);
-    await flush();
-    expect(h.pushed).toHaveLength(1);
-    expect(h.pushed[0]!.payload?.reason).toBe("late");
   });
 
   it.each([
@@ -514,21 +502,6 @@ describe("noticing source — the moments", () => {
     expect(h.decide).toHaveBeenCalledOnce();
     expect(h.pushed[0]!.payload?.moment).toBe("news");
   });
-
-  it("reports a quiet cue only when the character's quiet flag is on", async () => {
-    const h = make();
-    await h.source.start();
-    h.emit("A", "Doc");
-    h.source.quiet();
-    await flush();
-    expect(h.decide).not.toHaveBeenCalled();
-
-    h.reasons = { quiet: true, entries: [STUCK] };
-    h.source.quiet();
-    await flush();
-    expect(h.decide).toHaveBeenCalledOnce();
-    expect(h.pushed[0]!.payload?.moment).toBe("quiet");
-  });
 });
 
 describe("noticing source — the state and question", () => {
@@ -569,7 +542,8 @@ describe("noticing source — the state and question", () => {
         address: { google: "", alibaba: "" },
         accepted: { google: true, alibaba: false },
       }),
-      getWaitingThreadTitles: () => Array.from({ length: 12 }, (_, i) => `Thread ${i}`),
+      getWaitingThreadTitles: () =>
+        Array.from({ length: 12 }, (_, i) => ({ id: `t${i}`, title: `Thread ${i}` })),
       getCardText: () => "가".repeat(1200),
     });
     h.recent.mockResolvedValue(recentEntries);
@@ -653,7 +627,7 @@ describe("noticing source — health and logging", () => {
     expect(failed.pushed).toEqual([]);
   });
 
-  it("blocks a refused answer until the key changes", async () => {
+  it("blocks a refused answer until the health allows asking again", async () => {
     const decide = vi
       .fn()
       .mockResolvedValueOnce({ kind: "refused" })
@@ -674,8 +648,12 @@ describe("noticing source — health and logging", () => {
     h.source.connectionChanged();
     h.source.news();
     await flush();
+    expect(decide).toHaveBeenCalledTimes(1);
+
+    h.health.set({ kind: "ok" });
+    h.source.news();
+    await flush();
     expect(decide).toHaveBeenCalledTimes(2);
-    expect(h.health.set).toHaveBeenLastCalledWith({ kind: "ok" });
   });
 
   it.each([
@@ -815,7 +793,7 @@ describe("noticing source — connection changes", () => {
 
     unreachable.connection.key = "key-2";
     unreachable.source.connectionChanged();
-    expect(unreachable.health.set).toHaveBeenLastCalledWith({ kind: "ok" });
+    expect(unreachable.health.set).toHaveBeenLastCalledWith({ kind: "unreachable" });
 
     const resetsAt = new Date(T0 + 3_600_000).toISOString();
     const usedUp = make({
@@ -937,13 +915,16 @@ describe("noticing source — moments while busy, held or excluded", () => {
     h.now += 5_000;
     h.emit("B", "Mail");
     await flush();
+    expect(h.pushed).toEqual([]);
+    h.lull.enter();
+    await flush();
     expect(h.pushed.map((e) => e.payload?.reason)).toEqual(["late"]);
   });
 
-  it("keeps the first 10 minutes when a moment picks the held reason again", async () => {
+  it("keeps the first 30 minutes when a moment picks the held reason again", async () => {
     const decide = vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5));
     const h = await heldBreak(decide);
-    h.now += 9 * 60_000;
+    h.now += 29 * 60_000;
     h.source.news();
     await flush();
     expect(decide).toHaveBeenCalledTimes(2);
@@ -955,7 +936,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
     expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
       reason: "late",
       outcome: "dropped",
-      why: "after 10 minutes",
+      why: "after 30 minutes",
     });
   });
 
@@ -1008,8 +989,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
       why: "replaced",
     });
 
-    h.now += 30_000;
-    h.emit("A", "Doc", 60_000);
+    h.lull.enter();
     await flush();
     expect(h.pushed).toHaveLength(1);
     expect(h.pushed[0]!.payload).toMatchObject({ reason: "late2", label: "Still late" });
@@ -1030,8 +1010,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
     expect(h.pushed).toEqual([]);
     expect(h.log.warn).not.toHaveBeenCalledWith("reason_ended", expect.anything());
 
-    h.now += 30_000;
-    h.emit("A", "Doc", 60_000);
+    h.lull.enter();
     await flush();
     expect(h.pushed).toHaveLength(1);
     expect(h.pushed[0]!.payload?.reason).toBe("late");
@@ -1069,7 +1048,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
     expect(h.pushed).toHaveLength(1);
   });
 
-  it("keeps a held reason while an excluded app is in front, and drops it after 10 minutes", async () => {
+  it("keeps a held reason while an excluded app is in front, and drops it after 30 minutes", async () => {
     const decide = vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5));
     const h = await heldBreak(decide);
 
@@ -1079,36 +1058,34 @@ describe("noticing source — moments while busy, held or excluded", () => {
     await flush();
     expect(h.log.warn).not.toHaveBeenCalledWith("reason_ended", expect.anything());
 
-    h.now = T0 + 20_000 + 600_000;
+    h.now = T0 + 20_000 + 30 * 60_000;
     h.emit("Slack", "Chat");
     await flush();
     expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
       reason: "late",
       outcome: "dropped",
-      why: "after 10 minutes",
+      why: "after 30 minutes",
     });
 
-    h.now += 30_000;
-    h.emit("A", "Doc", 60_000);
+    h.lull.enter();
     await flush();
     expect(h.pushed).toEqual([]);
   });
 
-  it("drops a held reason after 10 minutes and logs it", async () => {
+  it("drops a held reason after 30 minutes and logs it", async () => {
     const decide = vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5));
     const h = await heldBreak(decide);
 
-    h.now = T0 + 20_000 + 600_000;
+    h.now = T0 + 20_000 + 30 * 60_000;
     h.emit("A", "Doc", 500);
     await flush();
     expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
       reason: "late",
       outcome: "dropped",
-      why: "after 10 minutes",
+      why: "after 30 minutes",
     });
 
-    h.now += 30_000;
-    h.emit("A", "Doc", 60_000);
+    h.lull.enter();
     await flush();
     expect(h.pushed).toEqual([]);
   });
@@ -1243,7 +1220,7 @@ describe("noticing source — held reasons read again at release", () => {
     return h;
   }
 
-  it("speaks an edited row with its current text at release", async () => {
+  it("drops a held reason whose row was edited while it waited", async () => {
     const h = await held();
     h.reasons = {
       quiet: false,
@@ -1252,11 +1229,11 @@ describe("noticing source — held reasons read again at release", () => {
     h.now += 30_000;
     h.emit("A", "Doc", 60_000);
     await flush();
-    expect(h.pushed).toHaveLength(1);
-    expect(h.pushed[0]!.payload).toMatchObject({
+    expect(h.pushed).toEqual([]);
+    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
       reason: "late",
-      label: "Still late",
-      applies: "Edited applies.",
+      outcome: "dropped",
+      why: "row gone",
     });
   });
 
@@ -1286,7 +1263,7 @@ describe("noticing source — stop, waited members, options and logs", () => {
     await h.source.start();
     h.source.stop();
     h.source.news();
-    h.source.quiet();
+    h.source.quiet({ id: "check_in", label: "Check in", context: "", gap_ms: 1_000 });
     await flush();
     expect(h.decide).not.toHaveBeenCalled();
     expect(h.log.warn).not.toHaveBeenCalled();

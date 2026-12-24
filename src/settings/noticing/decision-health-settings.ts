@@ -8,30 +8,89 @@ export interface DecisionHealth {
   kind: (typeof KINDS)[number];
   /** When a used-up daily quota opens again, as an ISO time. */
   resetsAt?: string;
+  /** When a used-up quota without a reset time was stamped; it opens on the next local day. */
+  usedUpAt?: string;
+}
+
+const localDay = (ms: number): string => {
+  const date = new Date(ms);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+};
+
+/** Whether the decision model may be asked at `now` from the stored health. */
+export function mayAsk(health: Readonly<DecisionHealth>, now: number): boolean {
+  if (health.kind === "refused") return false;
+  if (health.kind !== "used_up") return true;
+  if (health.resetsAt !== undefined) {
+    const at = Date.parse(health.resetsAt);
+    return Number.isNaN(at) || now >= at;
+  }
+  if (health.usedUpAt !== undefined) {
+    const at = Date.parse(health.usedUpAt);
+    return Number.isNaN(at) || localDay(now) > localDay(at);
+  }
+  return false;
 }
 
 function parse(v: unknown): DecisionHealth | null {
   if (!isPlainObject(v)) return null;
-  const { kind, resetsAt } = v as { kind?: unknown; resetsAt?: unknown };
+  const { kind, resetsAt, usedUpAt } = v as {
+    kind?: unknown;
+    resetsAt?: unknown;
+    usedUpAt?: unknown;
+  };
   const known = KINDS.find((k) => k === kind);
   if (!known) return null;
-  if (resetsAt === undefined) return { kind: known };
-  if (typeof resetsAt !== "string" || Number.isNaN(Date.parse(resetsAt))) return null;
-  return { kind: known, resetsAt };
+  if (
+    resetsAt !== undefined &&
+    (typeof resetsAt !== "string" || Number.isNaN(Date.parse(resetsAt)))
+  ) {
+    return null;
+  }
+  if (
+    usedUpAt !== undefined &&
+    (typeof usedUpAt !== "string" || Number.isNaN(Date.parse(usedUpAt)))
+  ) {
+    return null;
+  }
+  return {
+    kind: known,
+    ...(resetsAt === undefined ? {} : { resetsAt: resetsAt as string }),
+    ...(usedUpAt === undefined ? {} : { usedUpAt: usedUpAt as string }),
+  };
 }
 
-export function createDecisionHealthSettings() {
+export function createDecisionHealthSettings(
+  opts: { now?: () => number; storage?: ReturnType<typeof localStorageStore<DecisionHealth>> } = {},
+) {
+  const now = opts.now ?? Date.now;
   const core = createPersistedStore<DecisionHealth>({
-    storage: localStorageStore("yui.decision-health"),
+    storage: opts.storage ?? localStorageStore("yui.decision-health"),
     defaults: { kind: "ok" },
     parse,
-    equals: (a, b) => a.kind === b.kind && a.resetsAt === b.resetsAt,
+    equals: (a, b) => a.kind === b.kind && a.resetsAt === b.resetsAt && a.usedUpAt === b.usedUpAt,
   });
+  const set = (health: DecisionHealth): void => {
+    if (health.kind !== "used_up") {
+      core.commit({ kind: health.kind });
+      return;
+    }
+    if (health.resetsAt !== undefined) {
+      core.commit({ kind: "used_up", resetsAt: health.resetsAt });
+      return;
+    }
+    core.commit({
+      kind: "used_up",
+      usedUpAt: health.usedUpAt ?? new Date(now()).toISOString(),
+    });
+  };
   return {
     get: core.get,
     /** The live state without a copy; a render reads it. */
     current: core.current as () => Readonly<DecisionHealth>,
-    set: core.commit,
+    set,
     reloadFromStorage: core.reloadFromStorage,
     subscribe: core.subscribe,
     dispose: core.dispose,

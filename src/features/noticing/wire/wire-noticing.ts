@@ -1,6 +1,7 @@
 /** Wires the noticing source to the stores, decision client, activity record and main's configure command. */
 
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
+import type { Lull } from "../../../dispatcher/core/lull";
 import { type ActivityClient, createActivityClient } from "../../../io/activity/activity-client";
 import {
   createDecisionClient as createDefaultDecisionClient,
@@ -19,7 +20,7 @@ import type { ClampedIntSettingsStore } from "../../../settings/persisted-store"
 import type { ExcludedAppsSettings } from "../../../settings/playful/excluded-apps-settings";
 import { createNoticingSource, type NoticingSource } from "../dispatcher/noticing-source";
 import { wireActivityConfigure } from "./activity-configure";
-import { waitingThreadTitles } from "./waiting-threads";
+import { waitingThreads } from "./waiting-threads";
 
 export interface WireNoticingDeps {
   bus: Pick<{ push(env: BusEnvelope): boolean }, "push">;
@@ -46,6 +47,8 @@ export interface WireNoticingDeps {
   listen?: OsEventListen;
   now?: () => number;
   logger?: Logger;
+  lull: Pick<Lull, "isInLull" | "subscribe">;
+  agentConnected: () => boolean;
   register: (dispose: () => void) => void;
 }
 
@@ -86,10 +89,12 @@ export function wireNoticing(deps: WireNoticingDeps): { source: NoticingSource }
     recent: (minutes) => activity.recent(minutes),
     similar: (title) => activity.similar(title),
     facts: (app, title) => activity.facts(app, title),
-    getWaitingThreadTitles: () => waitingThreadTitles(deps.threads),
+    getWaitingThreadTitles: () => waitingThreads(deps.threads),
     getCardText: () => deps.getCardText?.()?.system ?? "",
     spendReason: (id) => settings.speakingReasonsSettings.spend(id),
     logger: deps.logger,
+    lull: deps.lull,
+    agentConnected: deps.agentConnected,
   });
 
   wireActivityConfigure({
@@ -106,12 +111,17 @@ export function wireNoticing(deps: WireNoticingDeps): { source: NoticingSource }
     lastConnection = nextConnection;
     source.connectionChanged();
   };
+  const withdrawUnsendable = (): void => {
+    deps.withdrawWaiting((env) => env.source === "noticing" && !source.maySend(env));
+  };
   const unsubscribeNoticing = settings.noticingSettings.subscribe(() => {
     checkConnection();
     source.settingsChanged();
+    withdrawUnsendable();
   });
   const unsubscribeExcluded = settings.excludedAppsSettings.subscribe(() => {
     source.settingsChanged();
+    withdrawUnsendable();
   });
   const unsubscribeKeys = settings.decisionKeySettings.subscribe(checkConnection);
   const unsubscribeDeleted = activity.onDeleted(() => {

@@ -128,7 +128,7 @@ function normalizeReason(r: SpeakingReason): SpeakingReason {
   };
 }
 
-function sameReason(a: SpeakingReason, b: SpeakingReason): boolean {
+export function sameReason(a: SpeakingReason, b: SpeakingReason): boolean {
   return (
     a.label === b.label &&
     a.applies === b.applies &&

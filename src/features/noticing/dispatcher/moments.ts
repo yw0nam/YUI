@@ -9,11 +9,17 @@ export interface WindowNow {
   title: string;
 }
 
+/** A due idle cue handed to the noticing source with its decision question. */
+export interface IdleCue {
+  id: string;
+  label: string;
+  context: string;
+  gap_ms: number;
+}
+
 /** Four 5 s polls: a window has settled when app and title have not changed for 20 s. */
 export const SETTLE_MS = 20_000;
 export const CAME_BACK_MS = 5 * 60_000;
-export const BREAK_IDLE_MS = 60_000;
-export const BREAK_DROP_MS = 10 * 60_000;
 
 /** Reports a window once it has held its app and title for `settleMs`. */
 export function createSettleDetector(settleMs = SETTLE_MS) {

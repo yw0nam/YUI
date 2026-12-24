@@ -427,6 +427,7 @@ describe("wireDispatcherSources", () => {
       noticing: {
         active: () => notice.takingOver,
         takesOver: () => notice.takingOver,
+        cueAskable: () => notice.takingOver,
         quiet: notice.quiet,
       } as never,
     });
@@ -443,28 +444,29 @@ describe("wireDispatcherSources", () => {
     // A due idle cue is handed to noticing instead of the bus.
     vi.advanceTimersByTime(30 * 60_000 - 690_000);
     channel.emit("os_event", idleTick(500, "B"));
-    expect(notice.quiet).toHaveBeenCalledTimes(1);
+    expect(notice.quiet).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "check_in", label: "check_in", context: "ctx" }),
+    );
     expect(pushed.some((e) => e.event_name === "proactive.check_in")).toBe(false);
   });
 
-  it("hands due idle cues to noticing while it takes over with check-ins switched off, and drops them once it does not", async () => {
+  it("leaves due idle cues alone while the character's own idle-cue switch is off, even while noticing takes over", async () => {
     const notice = { takingOver: true, quiet: vi.fn() };
     const { pushed } = wire({
       proactiveSettings: {
         get: () => ({ enabled: false, entries: [proactiveCue("check_in", 30)] }),
       },
-      noticing: { ...notice, takesOver: () => notice.takingOver },
+      noticing: {
+        takesOver: () => notice.takingOver,
+        cueAskable: () => true,
+        quiet: notice.quiet,
+      } as never,
     });
     await ready();
 
     vi.advanceTimersByTime(30 * 60_000);
     channel.emit("os_event", idleTick(500, "A"));
-    expect(notice.quiet).toHaveBeenCalledTimes(1);
-
-    notice.takingOver = false;
-    vi.advanceTimersByTime(30 * 60_000);
-    channel.emit("os_event", idleTick(500, "A"));
-    expect(notice.quiet).toHaveBeenCalledTimes(1);
+    expect(notice.quiet).not.toHaveBeenCalled();
     expect(pushed).toEqual([]);
   });
 
@@ -478,6 +480,7 @@ describe("wireDispatcherSources", () => {
       noticing: {
         active: () => true,
         takesOver: () => notice.takingOver,
+        cueAskable: () => notice.takingOver,
         quiet: notice.quiet,
       } as never,
     });

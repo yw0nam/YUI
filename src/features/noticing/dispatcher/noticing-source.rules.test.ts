@@ -1,8 +1,8 @@
 /** noticing-source.rules.test.ts — lull holds, no repeat, rest, missed Threads, urgent rows and the due idle cue. */
 
 import { describe, expect, it, type Mock, vi } from "vitest";
-import type { Lull } from "../../../dispatcher/core/lull";
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
+import type { Lull } from "../../../dispatcher/core/lull";
 import type { ActivityEntry, ActivityFacts } from "../../../io/activity/activity-client";
 import type { DecisionAnswer, DecisionDecideInput } from "../../../io/decision/decision-client";
 import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
@@ -233,7 +233,9 @@ describe("noticing source — break reasons wait for a lull", () => {
     const late = row("late", { timing: "break" });
     const h = make({
       reasons: () => ({ quiet: false, entries: [late] }),
-      decide: vi.fn(async (input: DecisionDecideInput) => answerFor(input, [{ row: late, applies: 0.9 }])),
+      decide: vi.fn(async (input: DecisionDecideInput) =>
+        answerFor(input, [{ row: late, applies: 0.9 }]),
+      ),
     });
     await settle(h);
     expect(h.decide).toHaveBeenCalledOnce();
@@ -259,7 +261,9 @@ describe("noticing source — break reasons wait for a lull", () => {
     const late = row("late", { timing: "break" });
     const h = make({
       reasons: () => ({ quiet: false, entries: [late] }),
-      decide: vi.fn(async (input: DecisionDecideInput) => answerFor(input, [{ row: late, applies: 0.9 }])),
+      decide: vi.fn(async (input: DecisionDecideInput) =>
+        answerFor(input, [{ row: late, applies: 0.9 }]),
+      ),
     });
     await settle(h);
 
@@ -285,9 +289,11 @@ describe("noticing source — break reasons wait for a lull", () => {
   ] as const)("drops a held break reason at the lull when its row was %s", async (_name, change) => {
     const late = row("late", { timing: "break" });
     const h = make({
-      reasons: () => ({ quiet: false, entries: [late] }),
-      decide: vi.fn(async (input: DecisionDecideInput) => answerFor(input, [{ row: late, applies: 0.9 }])),
+      decide: vi.fn(async (input: DecisionDecideInput) =>
+        answerFor(input, [{ row: late, applies: 0.9 }]),
+      ),
     });
+    h.reasons = { quiet: false, entries: [late] };
     await settle(h);
 
     h.reasons = { quiet: false, entries: [{ ...late, ...change }] };
@@ -341,7 +347,9 @@ describe("noticing source — urgent rows", () => {
     const urgent = row("urg", { timing: "urgent", does: "Check the alert." });
     const h = make({
       reasons: () => ({ quiet: false, entries: [urgent] }),
-      decide: vi.fn(async (input: DecisionDecideInput) => answerFor(input, [{ row: urgent, applies: 0.8 }])),
+      decide: vi.fn(async (input: DecisionDecideInput) =>
+        answerFor(input, [{ row: urgent, applies: 0.8 }]),
+      ),
     });
     await settle(h);
     expect(h.pushed[0]!.payload).toMatchObject({
@@ -361,7 +369,9 @@ describe("noticing source — rest, no repeat and missed Threads", () => {
     await settle(h);
     expect(h.decide).toHaveBeenCalledOnce();
     const questions = h.decide.mock.calls[0]![0].questions ?? {};
-    expect(Object.values(questions).some((text) => String(text).includes(rested.applies))).toBe(false);
+    expect(Object.values(questions).some((text) => String(text).includes(rested.applies))).toBe(
+      false,
+    );
     expect(h.log.warn).toHaveBeenCalledWith("reason_rested", { reason: "rested" });
 
     h.now += 5_000;
@@ -389,7 +399,9 @@ describe("noticing source — rest, no repeat and missed Threads", () => {
     const missed = row("missed");
     const h = make({
       reasons: () => ({ quiet: false, entries: [missed] }),
-      decide: vi.fn(async (input: DecisionDecideInput) => answerFor(input, [{ row: missed, applies: 0.9 }])),
+      decide: vi.fn(async (input: DecisionDecideInput) =>
+        answerFor(input, [{ row: missed, applies: 0.9 }]),
+      ),
     });
     h.waiting = [
       { id: "t1", title: "Thread one" },
@@ -432,8 +444,13 @@ describe("noticing source — excluded window and the due idle cue", () => {
     });
     const h = make({ decide: decide as never });
     await h.source.start();
-    await h.source.start();
-    h.source.quiet({ id: "check_in", label: "Check in", context: "Take a break", gap_ms: 1_800_000 });
+    h.emit("A", "Doc");
+    h.source.quiet({
+      id: "check_in",
+      label: "Check in",
+      context: "Take a break",
+      gap_ms: 1_800_000,
+    });
     await flush();
 
     expect(decide).toHaveBeenCalledOnce();
@@ -443,7 +460,12 @@ describe("noticing source — excluded window and the due idle cue", () => {
       source: "timer_scheduler",
       event_name: "proactive.check_in",
       ts: T0 + 7_000,
-      payload: { cue_id: "check_in", label: "Check in", context: "Take a break", gap_ms: 1_800_000 },
+      payload: {
+        cue_id: "check_in",
+        label: "Check in",
+        context: "Take a break",
+        gap_ms: 1_800_000,
+      },
     });
   });
 
@@ -454,6 +476,7 @@ describe("noticing source — excluded window and the due idle cue", () => {
     });
     const h = make({ decide: low as never, reasons: () => ({ quiet: false, entries: [] }) });
     await h.source.start();
+    h.emit("A", "Doc");
     h.source.quiet({ id: "check_in", label: "Check in", context: "", gap_ms: 1_000 });
     await flush();
     expect(low).toHaveBeenCalledOnce();
@@ -462,6 +485,7 @@ describe("noticing source — excluded window and the due idle cue", () => {
     const fail = vi.fn(async () => Promise.reject(new Error("down")));
     const failed = make({ decide: fail as never });
     await failed.source.start();
+    failed.emit("A", "Doc");
     failed.source.quiet({ id: "check_in", label: "Check in", context: "", gap_ms: 1_000 });
     await flush();
     expect(fail).toHaveBeenCalledOnce();

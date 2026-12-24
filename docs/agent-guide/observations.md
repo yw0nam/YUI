@@ -19,12 +19,24 @@ The wire line catalog is in `docs/reference/client-context.md`. Tool schemas are
 
 ## 2. When an event fires a turn
 
-### Four event paths
+### Three kinds of moment
+
+One question sorts a new moment: did the user do it or ask for it, or does something wait for their answer; did someone or something send news; did the app watch and guess.
+
+| Kind | `decidedBy` | Meaning | Families |
+| --- | --- | --- | --- |
+| Always | `"always"` | The user did it or asked for it, or something waits for their answer | `user_turn`, `touch`, `moved`, `fell`, `self_fall_dropped`, `ui_resisted`, `ui_quit_cancelled`, `ui_control_changed`, `addressed`, `schedule_cue`, `first_activity`, `focus_ended`, `focus_break_ended`, `relation_shift`, `signals_urgent`, `signals_thread_reaction` |
+| Timing | `"timing"` | Someone or something sent news; the model picks now or later | `signals_timer_batch` |
+| Whether | `"whether"` | The app watched and guessed; the model picks whether at all | `idle_cue`, `screen_app_switched`, `screen_long_session`, `noticed`, `noticed_urgent` |
+
+`FAMILY_RULES` in `src/dispatcher/core/trigger-family.ts` carries the required `decidedBy` field for each family. One helper, `decidedByModel(family, takesOver)`, says whether the decision model decides a family now: noticing takes over and the family is not `always`. The idle-cue and screen sources ask it in `src/app/turn/wire-sources.ts`; each source keeps its own way of handing a moment over.
+
+### Event paths
 
 | Path | Use when | Examples |
-|---|---|---|
+| --- | --- | --- |
 | 1. Body-only (no turn) | A mechanical or transient change needs no judgment. | `drag_start`, mid-drag pointer move, attention gaze phases, ambient idle rotation, walk and climb transitions |
-| 2. Immediate Push turn | A person acted, or the user spoke, and a reply is due now. | User text or speech; completed `touch`, `moved`, `fell`; `menu` and `control` actions; `addressed`, `handed`, `relation`; `urgent` signals; reminders the user asked for (`interruption_level: "time-sensitive"`) |
+| 2. Immediate Push turn | A person acted, or the user spoke, and a reply is due now. | User text or speech; completed `touch`, `moved`, `fell`; `menu` and `control` actions; `addressed`, `handed`, `relation`; `urgent` signals; urgent `noticed`; reminders the user asked for (`interruption_level: "time-sensitive"`) |
 | 3. Paced or admitted Push turn | An ambient or background trigger can wait for a quiet moment. | `milestone first_activity`, `focus ended`, `focus break ended`, `idle cue`, `schedule cue`, `screen *`, regular `signals`, `noticed` (a speaking reason the decision model picked) |
 | 4. Coalesced into `waited:` or dropped | A candidate arrives during an in-flight turn or hold. | Transient noise drops. Any other candidate becomes a `WaitedItem`, shown as `waited:` on the next admitted turn. |
 
@@ -43,7 +55,7 @@ Path 3 passes the gates of active hours, the Do-not-disturb and fullscreen hold,
 A trigger fires only after its physical state or Tier-1 speech settles. Then the Push `<observation>` and the Pull `yui.state.read()` never disagree.
 
 | Trigger | Fires after |
-|---|---|
+| --- | --- |
 | `window_sit` | `user.window_sit_drop` commits `sitting` |
 | `ui_quit_cancelled` | `speakAsideAndWait` finishes |
 

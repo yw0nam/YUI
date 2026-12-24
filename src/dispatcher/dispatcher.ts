@@ -58,7 +58,7 @@ import { createFocusQueue, isClosingTurn } from "./core/focus-queue";
 import type { Guardrails } from "./core/guardrails";
 import type { ProactivePacer } from "./core/proactive-pacer";
 import { createReminderRetry, isRequestedReminder } from "./core/requested-reminder";
-import type { WaitClass } from "./core/trigger-family";
+import { resolveTriggerFamily, type WaitClass } from "./core/trigger-family";
 import type { TurnGate } from "./core/turn-gate";
 import { createWaitingList, type WaitingEntry } from "./core/waiting-list";
 import {
@@ -121,6 +121,8 @@ export interface DispatcherDeps {
   restoreSignals?: (env: BusEnvelope) => void;
   /** A turn ended ok, reported with its trigger envelope. */
   onTurnSpoken?: (env: BusEnvelope) => void;
+  /** Whether an envelope may still be sent now; noticing withdraws a waiting reason that may not. */
+  maySend?: (env: BusEnvelope) => boolean;
   /** Candidate-record sink — one line per self-started candidate when it ended. */
   candidates?: CandidateRecorder;
   /**
@@ -354,6 +356,27 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     deps.onTurnDropped?.(env, reason);
   }
 
+  const isNoticedUrgent = (env: BusEnvelope): boolean =>
+    resolveTriggerFamily(env) === "noticed_urgent";
+  const maySend = (env: BusEnvelope): boolean => deps.maySend?.(env) ?? true;
+
+  function dropUrgentNoticed(env: BusEnvelope): void {
+    const reason = env.payload?.reason;
+    log.warn("reason_ended", {
+      ...(typeof reason === "string" && reason !== "" ? { reason } : {}),
+      outcome: "dropped",
+      why: "cannot start at once",
+    });
+  }
+
+  /** Withdraws the waiting entries that may no longer be sent. */
+  function withdrawUnsendable(): void {
+    for (const { id, env } of list.take((entry) => !maySend(entry.env))) {
+      deps.candidates?.end(env, "dropped", "withdrawn", id);
+      recordDrop(env, "waiting_expired");
+    }
+  }
+
   const admission = createAdmission({
     guardrails,
     pacer: deps.pacer,
@@ -480,6 +503,12 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         // An abort while the gate waited means the turn was superseded before it began.
         if (abort.signal.aborted) return "superseded_by_user";
         gateHeld = true;
+        if (!maySend(env) || members.some((m) => !maySend(m.env))) {
+          for (const m of members) deps.candidates?.end(m.env, "dropped", "withdrawn", m.id);
+          members.length = 0;
+          restoreGroups(groupsOf(env));
+          return "dnd";
+        }
         // Do-not-disturb turned on, or the Focus end went past, while the turn waited for the lock.
         if (
           (focus && focusQueue.isPast(focus, Date.now())) ||
@@ -592,6 +621,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       recordDrop(e.env, "waiting_expired");
     }
     for (const env of focusQueue.expire(now)) recordDrop(env, "waiting_expired");
+    withdrawUnsendable();
     const dndOn = deps.isDndOn?.() === true;
     if (
       focusQueue.snapshot().length === 0 &&
@@ -669,6 +699,10 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       // During degraded, drop non-user (not dnd_override) tier2 before gate —
       // keep passing user-initiated turns to delegate judgment to backend.
       if (state === "degraded" && env.dnd_override !== true) {
+        if (isNoticedUrgent(env)) {
+          dropUrgentNoticed(env);
+          return;
+        }
         if (isSignalsEvent(env)) {
           deps.restoreSignals?.(env);
           return;
@@ -698,8 +732,23 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         );
       } else if (env.source === "focus_source") {
         focusQueue.push(env);
-      } else if (!isSignalsEvent(env)) enterList(env);
-      else if (
+      } else if (isNoticedUrgent(env)) {
+        if (
+          (focusQueue.snapshot().length === 0 || env.dnd_override === true) &&
+          slotFree(false) &&
+          admission.admissible(env)
+        ) {
+          startBackendCall(env, []);
+        } else {
+          dropUrgentNoticed(env);
+        }
+      } else if (!isSignalsEvent(env)) {
+        if (maySend(env)) enterList(env);
+        else {
+          deps.candidates?.end(env, "dropped", "withdrawn");
+          recordDrop(env, "waiting_expired");
+        }
+      } else if (
         (focusQueue.snapshot().length === 0 || env.dnd_override === true) &&
         slotFree(false, isReminderTurn(env)) &&
         admission.admissible(env) &&

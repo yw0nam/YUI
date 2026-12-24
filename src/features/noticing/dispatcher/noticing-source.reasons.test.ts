@@ -136,6 +136,8 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     getCardText: () => "",
     spendReason: vi.fn(),
     logger: log,
+    lull: { isInLull: () => false, subscribe: () => () => {} },
+    agentConnected: () => true,
     ...over,
   });
   return {

@@ -318,7 +318,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale; now?: () => nu
     keys: decisionKeySettings,
     storage: localStorageNoticingStorage(),
   });
-  const decisionHealthSettings = createDecisionHealthSettings();
+  const decisionHealthSettings = createDecisionHealthSettings({ now: opts?.now });
   const speakingReasonsSettings = createSpeakingReasonsSettings({
     storage: localStorageSpeakingReasonsStorage(),
     locale: opts?.locale,

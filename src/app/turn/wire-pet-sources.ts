@@ -78,23 +78,7 @@ export function wirePetSources(deps: {
       deps.core.voice.onUtteranceStart((line) => cb(deps.core.turns.signals(line))),
     register,
   });
-  const { source: noticingSource } = wireNoticing({
-    bus: deps.bus,
-    canStart: deps.dispatcher.canStart,
-    withdrawWaiting: deps.dispatcher.withdrawWaiting,
-    settings: {
-      noticingSettings: settings.noticingSettings,
-      decisionKeySettings: settings.decisionKeySettings,
-      decisionHealthSettings: settings.decisionHealthSettings,
-      speakingReasonsSettings: settings.speakingReasonsSettings,
-      excludedAppsSettings: settings.excludedAppsSettings,
-      presenceSettings: settings.presenceSettings,
-    },
-    threads: deps.threads,
-    getCardText: deps.core.getCardText,
-    isMain: readBoundPresetId() === null,
-    register,
-  });
+  let noticingSource: ReturnType<typeof wireNoticing>["source"] | undefined;
   const {
     proactiveSource,
     scheduleSource,
@@ -126,14 +110,38 @@ export function wirePetSources(deps: {
     submitUser: deps.core.submitUser,
     selfPresetId: presetIdForWindow(),
     onSignalArrival: signalChips.onArrival,
-    noticing: noticingSource,
+    noticing: {
+      takesOver: () => noticingSource?.takesOver() === true,
+      cueAskable: () => noticingSource?.cueAskable() === true,
+      quiet: (cue) => noticingSource?.quiet(cue),
+    },
     candidates: deps.candidates,
     subscribeFocusEnded: (cb) => deps.activeHours.subscribeFocusEnded(cb),
   });
+  const wiredNoticing = wireNoticing({
+    bus: deps.bus,
+    canStart: deps.dispatcher.canStart,
+    withdrawWaiting: deps.dispatcher.withdrawWaiting,
+    settings: {
+      noticingSettings: settings.noticingSettings,
+      decisionKeySettings: settings.decisionKeySettings,
+      decisionHealthSettings: settings.decisionHealthSettings,
+      speakingReasonsSettings: settings.speakingReasonsSettings,
+      excludedAppsSettings: settings.excludedAppsSettings,
+      presenceSettings: settings.presenceSettings,
+    },
+    threads: deps.threads,
+    getCardText: deps.core.getCardText,
+    isMain: readBoundPresetId() === null,
+    lull,
+    agentConnected: () => true,
+    register,
+  });
+  noticingSource = wiredNoticing.source;
   deps.core.setSources({
     signals: signalsSource,
     schedule: scheduleSource,
-    noticing: noticingSource,
+    noticing: wiredNoticing.source,
   });
   const waitingItems = () =>
     waitingItemsOf({ dispatcher: deps.dispatcher, signals: signalsSource });
@@ -156,5 +164,11 @@ export function wirePetSources(deps: {
   register(screenSource.stop);
   register(addressedSource.stop);
   register(routedUserSource.stop);
-  return { signalChips, noticingSource, proactiveSource, signalsSource, drainSignals };
+  return {
+    signalChips,
+    noticingSource: wiredNoticing.source,
+    proactiveSource,
+    signalsSource,
+    drainSignals,
+  };
 }

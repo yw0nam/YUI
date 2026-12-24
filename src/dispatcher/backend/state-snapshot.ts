@@ -17,7 +17,7 @@ import type {
   StateSnapshot,
 } from "../../contract";
 import type { ActiveMood } from "../../settings/mood/mood-store";
-import type { DecisionHealth } from "../../settings/noticing/decision-health-settings";
+import { type DecisionHealth, mayAsk } from "../../settings/noticing/decision-health-settings";
 import { isNoticingActive, type NoticingSettings } from "../../settings/noticing/noticing-settings";
 import type { PresetEntry } from "../../settings/preset/active-preset";
 import type { RestState } from "../../settings/rest/rest-choices";
@@ -142,9 +142,14 @@ function charactersOf(
 /** Epoch ms for running_since when the boot probe rejects. */
 const BOOT_FALLBACK_MS = 0;
 
-function decisionModelOf(noticing: NoticingSettings, health: DecisionHealth): DecisionModelState {
+function decisionModelOf(
+  noticing: NoticingSettings,
+  health: DecisionHealth,
+  now: number,
+): DecisionModelState {
   if (!isNoticingActive(noticing)) return "off";
-  return health.kind === "ok" ? "connected" : health.kind;
+  if (health.kind === "ok") return "connected";
+  return health.kind === "used_up" && mayAsk(health, now) ? "connected" : health.kind;
 }
 
 export function createStateReader(ports: StateReaderPorts): StateReader {
@@ -213,7 +218,7 @@ export function createStateReader(ports: StateReaderPorts): StateReader {
       mood: base.mood ? { ...base.mood, for_min: minutesSince(base.mood.updated_at, at) } : null,
       running_since: localIso(startedAt, base.timezone),
       permissions: { screen_recording: screenRecordingOf(permission) },
-      decision_model: decisionModelOf(ports.noticing(), ports.decisionHealth()),
+      decision_model: decisionModelOf(ports.noticing(), ports.decisionHealth(), at),
       ...(waiting && waiting.total > 0 ? { threads_waiting: waiting } : {}),
     };
   }

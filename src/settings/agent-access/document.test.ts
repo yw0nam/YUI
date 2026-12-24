@@ -21,7 +21,6 @@ const EXPOSED_PATHS = [
   "character.active_hours",
   "character.reasoning_effort",
   "character.speaking_reasons",
-  "character.speaks_when_quiet",
   "limits.addressed_chain_max",
   "limits.proactive_gap_ms",
   "limits.tier2_max",

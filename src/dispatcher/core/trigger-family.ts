@@ -22,7 +22,8 @@ export type Tier2TriggerFamily =
   | "ui_resisted"
   | "ui_quit_cancelled"
   | "ui_control_changed"
-  | "noticed";
+  | "noticed"
+  | "noticed_urgent";
 
 /** What do-not-disturb does to a family: lets it through, holds it for later, or drops it for good. */
 export type DndPolicy = "pass" | "hold" | "drop";
@@ -32,7 +33,11 @@ export type WaitClass = "now" | "scheduled" | "room";
 
 export type WaitExpiryKind = "none" | "end_of_day" | "payload_expires_at" | "relation_shift";
 
+export type DecidedBy = "always" | "timing" | "whether";
+
 export interface FamilyRules {
+  /** Who decides whether the moment gets a turn, by where it comes from. */
+  readonly decidedBy: DecidedBy;
   /** The proactive gap holds it. */
   readonly paced: boolean;
   /** What do-not-disturb does to it. */
@@ -45,6 +50,7 @@ export interface FamilyRules {
 
 /** An envelope no family claims waits in the room, without pacing, a do-not-disturb hold, or expiry. */
 const DEFAULT_FAMILY_RULES: FamilyRules = {
+  decidedBy: "always",
   paced: false,
   dnd: "pass",
   waitsForPresence: true,
@@ -58,6 +64,7 @@ export function familyRulesOf(family: Tier2TriggerFamily | null): FamilyRules {
 
 export const FAMILY_RULES = {
   user_turn: {
+    decidedBy: "always",
     paced: false,
     dnd: "pass",
     waitsForPresence: false,
@@ -65,6 +72,7 @@ export const FAMILY_RULES = {
     expiry: "none",
   },
   idle_cue: {
+    decidedBy: "whether",
     paced: true,
     dnd: "hold",
     waitsForPresence: true,
@@ -72,6 +80,7 @@ export const FAMILY_RULES = {
     expiry: "none",
   },
   schedule_cue: {
+    decidedBy: "always",
     paced: true,
     dnd: "hold",
     waitsForPresence: true,
@@ -79,6 +88,7 @@ export const FAMILY_RULES = {
     expiry: "payload_expires_at",
   },
   screen_app_switched: {
+    decidedBy: "whether",
     paced: true,
     dnd: "hold",
     waitsForPresence: true,
@@ -86,6 +96,7 @@ export const FAMILY_RULES = {
     expiry: "none",
   },
   screen_long_session: {
+    decidedBy: "whether",
     paced: true,
     dnd: "hold",
     waitsForPresence: true,
@@ -93,6 +104,7 @@ export const FAMILY_RULES = {
     expiry: "none",
   },
   touch: {
+    decidedBy: "always",
     paced: false,
     dnd: "pass",
     waitsForPresence: false,
@@ -100,6 +112,7 @@ export const FAMILY_RULES = {
     expiry: "none",
   },
   moved: {
+    decidedBy: "always",
     paced: false,
     dnd: "pass",
     waitsForPresence: false,
@@ -107,6 +120,7 @@ export const FAMILY_RULES = {
     expiry: "none",
   },
   fell: {
+    decidedBy: "always",
     paced: false,
     dnd: "pass",
     waitsForPresence: false,
@@ -114,6 +128,7 @@ export const FAMILY_RULES = {
     expiry: "none",
   },
   self_fall_dropped: {
+    decidedBy: "always",
     paced: false,
     dnd: "drop",
     waitsForPresence: false,
@@ -121,6 +136,7 @@ export const FAMILY_RULES = {
     expiry: "none",
   },
   first_activity: {
+    decidedBy: "always",
     paced: false,
     dnd: "hold",
     waitsForPresence: true,
@@ -128,6 +144,7 @@ export const FAMILY_RULES = {
     expiry: "end_of_day",
   },
   signals_timer_batch: {
+    decidedBy: "timing",
     paced: true,
     dnd: "hold",
     waitsForPresence: true,
@@ -135,6 +152,7 @@ export const FAMILY_RULES = {
     expiry: "none",
   },
   signals_thread_reaction: {
+    decidedBy: "always",
     paced: false,
     dnd: "hold",
     waitsForPresence: true,
@@ -142,6 +160,7 @@ export const FAMILY_RULES = {
     expiry: "none",
   },
   signals_urgent: {
+    decidedBy: "always",
     paced: false,
     dnd: "hold",
     waitsForPresence: true,
@@ -149,6 +168,7 @@ export const FAMILY_RULES = {
     expiry: "none",
   },
   addressed: {
+    decidedBy: "always",
     paced: false,
     dnd: "pass",
     waitsForPresence: false,
@@ -156,6 +176,7 @@ export const FAMILY_RULES = {
     expiry: "end_of_day",
   },
   relation_shift: {
+    decidedBy: "always",
     paced: false,
     dnd: "hold",
     waitsForPresence: true,
@@ -163,6 +184,7 @@ export const FAMILY_RULES = {
     expiry: "relation_shift",
   },
   focus_ended: {
+    decidedBy: "always",
     paced: false,
     dnd: "pass",
     waitsForPresence: false,
@@ -170,6 +192,7 @@ export const FAMILY_RULES = {
     expiry: "none",
   },
   focus_break_ended: {
+    decidedBy: "always",
     paced: false,
     dnd: "pass",
     waitsForPresence: false,
@@ -177,6 +200,7 @@ export const FAMILY_RULES = {
     expiry: "none",
   },
   ui_resisted: {
+    decidedBy: "always",
     paced: false,
     dnd: "pass",
     waitsForPresence: false,
@@ -184,6 +208,7 @@ export const FAMILY_RULES = {
     expiry: "none",
   },
   ui_quit_cancelled: {
+    decidedBy: "always",
     paced: false,
     dnd: "pass",
     waitsForPresence: false,
@@ -191,6 +216,7 @@ export const FAMILY_RULES = {
     expiry: "none",
   },
   ui_control_changed: {
+    decidedBy: "always",
     paced: false,
     dnd: "pass",
     waitsForPresence: false,
@@ -198,13 +224,30 @@ export const FAMILY_RULES = {
     expiry: "none",
   },
   noticed: {
+    decidedBy: "whether",
     paced: true,
     dnd: "hold",
     waitsForPresence: true,
     waitClass: "room",
     expiry: "none",
   },
+  noticed_urgent: {
+    decidedBy: "whether",
+    paced: false,
+    dnd: "hold",
+    waitsForPresence: true,
+    waitClass: "room",
+    expiry: "none",
+  },
 } satisfies Record<Tier2TriggerFamily, FamilyRules>;
+
+/** Whether the decision model decides this family now: noticing takes over and the family is not always. */
+export function decidedByModel(
+  family: Tier2TriggerFamily | null,
+  noticingTakesOver: boolean,
+): boolean {
+  return noticingTakesOver && family !== null && FAMILY_RULES[family].decidedBy !== "always";
+}
 
 /**
  * Reads the family from the producer and the event family, never the bare event name: an idle cue
@@ -217,7 +260,9 @@ export function resolveTriggerFamily(
   const n = env.event_name;
   if (n === "user.text_submitted" || n === "user.voice_segment_ready") return "user_turn";
   if (n.startsWith("time_milestone.")) return "first_activity";
-  if (n === "proactive.noticed" && env.source === "noticing") return "noticed";
+  if (n === "proactive.noticed" && env.source === "noticing") {
+    return env.payload?.urgent === true ? "noticed_urgent" : "noticed";
+  }
   if (n.startsWith("schedule.")) return "schedule_cue";
   if (n.startsWith("addressed.")) return "addressed";
   if (n.startsWith("relation.")) return "relation_shift";

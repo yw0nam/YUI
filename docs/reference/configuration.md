@@ -312,7 +312,7 @@ Each pace is a factor: Less 3, Normal 1, More 0.5. An Off span contributes 1, so
 
 ## Noticing
 
-These are the device and per-character settings that noticing reads. Through `yui_run` the agent writes the two `character.` rows directly, and the `privacy.` rows only after you allow it. The rules are in [Noticing](noticing.md) and [Activity record](activity-record.md).
+These are the device and per-character settings that noticing reads. Through `yui_run` the agent writes the `character.speaking_reasons` row directly, and the `privacy.` rows only after you allow it. The rules are in [Noticing](noticing.md) and [Activity record](activity-record.md).
 
 | Row | Shipped default | Meaning |
 | --- | --- | --- |
@@ -320,7 +320,6 @@ These are the device and per-character settings that noticing reads. Through `yu
 | `privacy.noticing.paused` | `false` | Stops both without turning them off |
 | `privacy.excluded_apps` | empty | Apps the record never writes or returns, and in front of which noticing asks nothing |
 | `character.speaking_reasons` | five seed rows per language | One character's list of speaking reasons, at most 30, under **Why {name} speaks up** on **Talk first** |
-| `character.speaks_when_quiet` | `false` | While noticing takes over, a due idle cue asks the decision model when this is on, and does nothing when it is off. The switch is **Check in when it has been quiet** in **Quiet for a while** |
 
 Each `character.speaking_reasons` row holds `{ id, label, applies, skips, does, timing, readiness, enabled, by?, until?, rest_until?, once? }`, with `timing` `urgent`, `now` or `break`. `applies`, `skips` and `does` hold up to 500 characters, and `until` and `rest_until` are local dates (`YYYY-MM-DD`).
 

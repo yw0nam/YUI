@@ -697,6 +697,8 @@ export interface TriggerMeta {
     reason: string;
     label: string;
     applies: string;
+    /** What she does about it; blank prints nothing. */
+    does: string;
     moment: "settle" | "came_back" | "news" | "quiet";
     /** The window now; absent from a stored context with titles removed. */
     window?: { app: string; title: string };

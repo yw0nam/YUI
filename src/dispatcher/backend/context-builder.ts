@@ -133,6 +133,7 @@ const TRIGGER_PROJECTION = {
   ui_quit_cancelled: { kind: "menu", signals: "waited_only", field: "ui_quit_cancelled" },
   ui_control_changed: { kind: "control", signals: "waited_only", field: "ui_control_changed" },
   noticed: { kind: "noticed", signals: "waited_only", field: "noticed" },
+  noticed_urgent: { kind: "noticed", signals: "waited_only", field: "noticed" },
 } satisfies Record<Tier2TriggerFamily, Projection>;
 
 function projectionOf(env: BusEnvelope): Projection | undefined {
@@ -254,7 +255,7 @@ function noticedOf(env: BusEnvelope): TriggerMeta["noticed"] | undefined {
   if (fieldOf(env) !== "noticed") return undefined;
   const payload = env.payload;
   if (payload === undefined) return undefined;
-  const { reason, label, applies, moment, window, earlier } = payload;
+  const { reason, label, applies, does, moment, window, earlier } = payload;
   const seen = NOTICED_MOMENTS.find((m) => m === moment);
   if (
     typeof reason !== "string" ||
@@ -264,13 +265,24 @@ function noticedOf(env: BusEnvelope): TriggerMeta["noticed"] | undefined {
   ) {
     return undefined;
   }
+  const text = typeof does === "string" ? does : "";
   const now = noticedWindowOf(window);
   if (!now) return undefined;
-  if (earlier === undefined) return { reason, label, applies, moment: seen, window: now };
+  if (earlier === undefined) {
+    return { reason, label, applies, does: text, moment: seen, window: now };
+  }
   const past = noticedWindowOf(earlier);
   const day = (earlier as { day?: unknown }).day;
   if (!past || typeof day !== "string") return undefined;
-  return { reason, label, applies, moment: seen, window: now, earlier: { ...past, day } };
+  return {
+    reason,
+    label,
+    applies,
+    does: text,
+    moment: seen,
+    window: now,
+    earlier: { ...past, day },
+  };
 }
 
 function uiResistedOf(env: BusEnvelope): TriggerMeta["ui_resisted"] | undefined {

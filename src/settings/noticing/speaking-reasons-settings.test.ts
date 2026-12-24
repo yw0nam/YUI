@@ -364,20 +364,6 @@ describe("speakingReasonsSettings", () => {
     });
   });
 
-  it("reads and writes the quiet switch beside the rows", async () => {
-    const stores = createSettingsStores();
-    const character = readDocument(stores).character as { speaks_when_quiet: boolean };
-    expect(character.speaks_when_quiet).toBe(false);
-
-    expect(await applyPatch(stores, { character: { speaks_when_quiet: true } })).toEqual({
-      direct: { "character.speaks_when_quiet": "ok" },
-      allow: [],
-    });
-    expect(
-      (readDocument(stores).character as { speaks_when_quiet: boolean }).speaks_when_quiet,
-    ).toBe(true);
-  });
-
   it("adds a disabled blank reason and stops at 30 rows", () => {
     const reasons = createSettingsStores({ locale: "en" }).speakingReasonsSettings;
 

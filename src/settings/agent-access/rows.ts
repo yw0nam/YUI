@@ -246,16 +246,6 @@ export const ROWS: readonly SettingRow[] = [
     factory: (storage) => createSpeakingReasonsSettings({ storage }),
   }),
   row({
-    path: "character.speaks_when_quiet",
-    store: "speakingReasonsSettings",
-    field: ["quiet"],
-    scope: "char",
-    access: "direct",
-    labelKey: "speaks_when_quiet.label",
-    write: (stores, value) => stores.speakingReasonsSettings.setQuiet(value as boolean),
-    factory: (storage) => createSpeakingReasonsSettings({ storage }),
-  }),
-  row({
     path: "user.name",
     store: "userNameSettings",
     field: ["name"],

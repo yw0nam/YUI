@@ -126,6 +126,7 @@ function setup(
     selectFetch: async () => undefined,
     listen,
     now: () => T0,
+    lull: { isInLull: () => false, subscribe: () => () => {} },
     register: (dispose) => disposers.push(dispose),
     ...over,
   };

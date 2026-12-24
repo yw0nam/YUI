@@ -193,7 +193,8 @@ function windowLabel(window: { app: string; title: string }): string {
 function noticedPhrase(item: TriggerItem): string {
   const noticed = item.noticed;
   if (!noticed) return "noticed";
-  const head = `noticed; ${oneLine(noticed.label)}: ${oneLine(noticed.applies)}`;
+  const does = noticed.does.trim() === "" ? "" : `; does: ${oneLine(noticed.does)}`;
+  const head = `noticed; ${oneLine(noticed.label)}: ${oneLine(noticed.applies)}${does}`;
   if (!noticed.window) return head;
   const earlier = noticed.earlier
     ? `; earlier: ${windowLabel(noticed.earlier)} (${oneLine(noticed.earlier.day)})`
@@ -360,6 +361,7 @@ const PHRASES = {
   ui_quit_cancelled: uiQuitCancelledPhrase,
   ui_control_changed: uiControlPhrase,
   noticed: noticedPhrase,
+  noticed_urgent: noticedPhrase,
 } satisfies Record<Tier2TriggerFamily, PhraseFn>;
 
 /** The shared event phrase for a trigger or a waited item. */

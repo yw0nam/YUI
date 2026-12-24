@@ -1,12 +1,17 @@
-/** The titles of the waiting Threads the noticing state carries. */
+/** The waiting Threads the noticing state carries, by id and title. */
 
 import type { ThreadsClient } from "../../../io/threads/threads-client";
 import { isWaiting } from "../../../io/threads/threads-waiting";
 
-export function waitingThreadTitles(threads: Pick<ThreadsClient, "threads"> | null): string[] {
+export interface WaitingThread {
+  id: string;
+  title: string;
+}
+
+export function waitingThreads(threads: Pick<ThreadsClient, "threads"> | null): WaitingThread[] {
   if (threads === null) return [];
   return threads
     .threads()
     .filter(isWaiting)
-    .map((thread) => thread.title);
+    .map((thread) => ({ id: thread.id, title: thread.title }));
 }

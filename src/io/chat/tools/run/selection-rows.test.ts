@@ -38,7 +38,6 @@ describe("selectionRows", () => {
       reasoning_effort: "default",
       active_hours: null,
       speaking_reasons: expect.any(Array),
-      speaks_when_quiet: false,
       body: "yui",
       voice: "soft",
     });
