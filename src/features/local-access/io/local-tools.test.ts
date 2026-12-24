@@ -259,7 +259,7 @@ describe("createLocalAccessTools", () => {
       function: {
         name: "yui_exec",
         description:
-          "Run a non-interactive shell command on the user's computer. Returns its exit code and output. Unix runs /bin/sh -c, Windows cmd.exe /d /s /c. stdin is empty. Default timeout 30 s, max 60 s; the command ends with the call, so start a server or a longer job in yui.terminal, through yui_run. Every new command asks the user, while yui_read_file and yui_search_files ask once per folder: list, read and find files with those, from ~ when the folder is unknown.",
+          "Run a non-interactive shell command on the user's computer. Returns its exit code and output. Unix runs /bin/sh -c, Windows cmd.exe /d /s /c. stdin is empty. Default timeout 30 s, max 60 s; the command ends with the call, so start a server or a longer job in yui.terminal, through yui_run. Every new command asks the user, while yui_read_file and yui_search_files ask once per folder: list, read and find files with those. When the folder is unknown, list ~ and search the folder you find there.",
         parameters: {
           type: "object",
           properties: {

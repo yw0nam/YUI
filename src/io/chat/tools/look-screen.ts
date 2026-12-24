@@ -23,7 +23,12 @@ function refusalOf(answer: string | undefined): string | null {
 
 export function createLookScreenTool(
   screen: ScreenQueryPorts,
-  deps: { displays(): Promise<readonly NamedDisplay[]>; allow: AllowScreen },
+  deps: {
+    displays(): Promise<readonly NamedDisplay[]>;
+    /** Whether the OS denies the capture, so asking the user for the setting would not help. */
+    recordingDenied(): Promise<boolean>;
+    allow: AllowScreen;
+  },
 ): ClientTool {
   return {
     name: "yui_look_screen",
@@ -50,20 +55,33 @@ export function createLookScreenTool(
       },
     },
     execute: async (args, signal = new AbortController().signal) => {
+      const named = args.monitor ?? undefined;
       let monitor: number | undefined;
-      if (args.monitor !== undefined && args.monitor !== null) {
+      /** Finds the named display; the refusal when there is none. */
+      const locate = async (): Promise<string | null> => {
+        if (named === undefined) return null;
         const displays = await deps.displays();
-        const found = findDisplay(args.monitor, displays);
-        if (found === null) return `error: no such display; ${listDisplays(displays)}`;
-        monitor = found;
-      }
+        monitor = findDisplay(named, displays) ?? undefined;
+        return monitor === undefined ? `error: no such display; ${listDisplays(displays)}` : null;
+      };
+      const missing = await locate();
+      if (missing !== null) return missing;
+      let note = "";
       if (!screen.allowRequests()) {
+        if (await deps.recordingDenied()) return "error: screen recording permission is off";
         const why = typeof args.why === "string" && args.why !== "" ? args.why : undefined;
-        const refusal = refusalOf(await deps.allow(why, signal));
+        const answer = await deps.allow(why, signal);
         if (signal.aborted) return TURN_STOPPED;
+        const refusal = refusalOf(answer);
         if (refusal !== null) return refusal;
+        note = answer?.startsWith("ok: ") ? `; the user's note: ${answer.slice(4)}` : "";
+        // The displays may have changed while the card was open.
+        const gone = await locate();
+        if (gone !== null) return gone;
       }
-      return queryScreen(screen, monitor);
+      if (signal.aborted) return TURN_STOPPED;
+      const result = await queryScreen(screen, monitor);
+      return typeof result === "string" ? result : { ...result, text: `${result.text}${note}` };
     },
     // The 60 s Ask card, then 15 s for the capture.
     waitMs: 75_000,

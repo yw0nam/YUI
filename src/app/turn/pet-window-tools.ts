@@ -132,6 +132,8 @@ export function createPetWindowTools(deps: {
           ...createAvatarTools(getExecutor, displays),
           createLookScreenTool(screen, {
             displays,
+            recordingDenied: async () =>
+              (await deps.run.state()).permissions.screen_recording === "denied",
             allow: async (why, signal) =>
               (await deps.run.settings.write({ privacy: { screen_requests: true } }, why, signal))[
                 "privacy.screen_requests"

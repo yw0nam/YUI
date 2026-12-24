@@ -160,7 +160,7 @@
 ## Tool calls to the client
 
 - Each call sends one `tool_call` frame and blocks the handler's worker thread on the `tool_result`, counted from the send.
-- The waits are: 20 s for `body_action`, `show_artifact` and `yui_look_screen`, 7 s for `rate_relation`, `set_mood` and `address_character`, 75 s for `yui_read_file`, `yui_search_files`, `yui_write_file` and `yui_edit_file`, 135 s for `yui_exec`, and 125 s for `yui_run`.
+- The waits are: 20 s for `body_action` and `show_artifact`, 7 s for `rate_relation`, `set_mood` and `address_character`, 80 s for `yui_look_screen`, 75 s for `yui_read_file`, `yui_search_files`, `yui_write_file` and `yui_edit_file`, 135 s for `yui_exec`, and 125 s for `yui_run`.
 - The client's own bound is 5 s lower for every tool but `yui_run`, which is 4 s lower.
 - One call runs at a time per chat; a second waits for the first.
 - A call answers `error: client disconnected` at once when no ready socket can take it, when the socket closes, or when a second hello replaces it, and `error: turn stopped` when the client stops the turn the call belongs to.

@@ -27,7 +27,11 @@ function lookScreen(
   screen: ScreenQueryPorts,
   allow: Parameters<typeof createLookScreenTool>[1]["allow"] = async () => "ok",
 ) {
-  return createLookScreenTool(screen, { displays: async () => DISPLAYS, allow });
+  return createLookScreenTool(screen, {
+    displays: async () => DISPLAYS,
+    recordingDenied: async () => false,
+    allow,
+  });
 }
 
 function ports(): ScreenQueryPorts {
@@ -125,6 +129,77 @@ describe("createLookScreenTool", () => {
       text: "screenshot of display 0",
     });
     expect(allow.mock.calls).toEqual([["to read the error", expect.any(AbortSignal)]]);
+  });
+
+  it("does not ask while macOS denies Screen Recording, since the look would fail after Allow", async () => {
+    const allow = vi.fn(async () => "ok");
+    const look = createLookScreenTool(
+      { ...ports(), allowRequests: () => false },
+      { displays: async () => DISPLAYS, recordingDenied: async () => true, allow },
+    );
+
+    await expect(look.execute({})).resolves.toBe("error: screen recording permission is off");
+    expect(allow).not.toHaveBeenCalled();
+  });
+
+  it("captures the display the name means after Allow, when the displays changed meanwhile", async () => {
+    let displays = [
+      { index: 0, name: "Built-in" },
+      { index: 1, name: "LG" },
+    ];
+    let on = false;
+    const screen = { ...ports(), allowRequests: () => on };
+    const look = createLookScreenTool(screen, {
+      displays: async () => displays,
+      recordingDenied: async () => false,
+      allow: async () => {
+        on = true;
+        displays = [
+          { index: 0, name: "Built-in" },
+          { index: 1, name: "Dell" },
+        ];
+        return "ok";
+      },
+    });
+
+    await expect(look.execute({ monitor: "LG" })).resolves.toBe(
+      'error: no such display; displays: 0 "Built-in", 1 "Dell"',
+    );
+    expect(screen.capturer.captureAt).not.toHaveBeenCalled();
+  });
+
+  it("hands the user's note on Allow to the model", async () => {
+    let on = false;
+    const look = lookScreen({ ...ports(), allowRequests: () => on }, async () => {
+      on = true;
+      return "ok: only this once";
+    });
+
+    await expect(look.execute({})).resolves.toMatchObject({
+      text: "screenshot of display 0; the user's note: only this once",
+    });
+  });
+
+  it.each([
+    ["while the card is open", false],
+    ["while the displays are read", true],
+  ])("takes no screenshot for a turn stopped %s", async (_when, on) => {
+    const stop = new AbortController();
+    const screen = { ...ports(), allowRequests: () => on };
+    const look = createLookScreenTool(screen, {
+      displays: async () => {
+        if (on) stop.abort();
+        return DISPLAYS;
+      },
+      recordingDenied: async () => false,
+      allow: async () => {
+        stop.abort();
+        return "no answer";
+      },
+    });
+
+    await expect(look.execute({ monitor: 0 }, stop.signal)).resolves.toBe("error: turn stopped");
+    expect(screen.capturer.captureAt).not.toHaveBeenCalled();
   });
 
   it.each([

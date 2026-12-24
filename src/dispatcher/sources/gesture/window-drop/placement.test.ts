@@ -46,15 +46,6 @@ describe("placement", () => {
     expect(result).toEqual({ ok: true, kind: "sit" });
   });
 
-  it.each([
-    ["Visual Studio Code", { ok: true, kind: "sit" }],
-    ["Xcode", { ok: false, reason: "not_found" }],
-  ])("looks for %s on the window whose app name is Code", async (app, result) => {
-    const { deps } = makeDeps([win({ ownerName: "Code" })]);
-
-    expect(await createPlacement(deps)({ kind: "sit", app })).toEqual(result);
-  });
-
   it("commits with the window's frame read after the move", async () => {
     // Starts at (520, 740); the move lands it at (520, 370).
     let landed = false;

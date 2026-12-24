@@ -8,7 +8,7 @@ import type { YuiNamespace } from "./run/namespace";
 /** The moves the executor parses, in the words the model reads. */
 const BODY_ACTION_DESCRIPTION =
   "Move the character's body. sit_on_window: sit on the top edge of that app's window — the " +
-  "frontmost one whose top edge is reachable; needs app, the app's name. " +
+  "frontmost one whose top edge is reachable; needs app, the name the system gives it, such as Code for VS Code. " +
   "peek: peek around the left or right edge of the frontmost window; needs side. " +
   "move_to: move to center or a named corner of the work area; needs spot, and takes monitor to " +
   "move to another display — omit it to stay on the current one. stand: return to the standing " +
@@ -23,7 +23,7 @@ type Displays = () => Promise<readonly NamedDisplay[]>;
 async function listWindows(executor: AvatarExecutor): Promise<string> {
   const { windows } = await executor.perchTargets();
   const apps = new Set(windows.flatMap(({ app }) => (app ? [`"${app}"`] : [])));
-  return `windows: ${[...apps].join(", ")}`;
+  return `windows: ${[...apps].join(", ") || "none"}`;
 }
 
 function createBodyActionTool(

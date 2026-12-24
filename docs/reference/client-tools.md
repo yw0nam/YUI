@@ -462,9 +462,12 @@ Any other name throws, and the script reads `Error: yui.guide.read: name must be
 
 `yui_look_screen` is a declared tool in `main` only: it screenshots a display and returns the image with the model's call. The result is `{ "text": "screenshot of display <n>", "images": [<data URL>] }`.
 
-- `monitor` names the display by its index or by a part of its name in any case, as `yui.info.read().monitors` lists them (`src/io/chat/tools/displays.ts`). Omitted, the call captures the display under her feet or her window's centre. A value that names no display, or more than one, answers `error: no such display; displays: 0 "<name>", 1 "<name>"`.
-- While `privacy.screen_requests` is off, the call raises the [Settings request](#settings-request) for it, with the optional `why`, and looks once the user allows it. The setting stays on afterwards. Deny answers `denied` or `denied: <note>`, no answer in 60 s answers `denied: no answer in 60 s`, and neither takes a screenshot.
-- When macOS denies Screen Recording permission, a capture attempt answers `error: screen recording permission is off`.
+- `monitor` names the display by its index or by its name in any case, a whole name before a part of one, as `yui.info.read().monitors` lists them (`src/io/chat/tools/displays.ts`). Digits alone are an index.
+- With no `monitor`, the call captures the display under her feet or her window's centre.
+- A `monitor` that names no display, or more than one, answers `error: no such display; displays: 0 "<name>", 1 "<name>"`.
+- While `privacy.screen_requests` is off, the call raises the [Settings request](#settings-request) for it, with the optional `why`, and looks once the user allows it. The setting stays on afterwards, and a note the user wrote follows the result's text as `; the user's note: <note>`.
+- Deny answers `denied` or `denied: <note>`, and no answer in 60 s answers `denied: no answer in 60 s`. Neither takes a screenshot.
+- When macOS denies Screen Recording permission, the call answers `error: screen recording permission is off`, and raises no request.
 
 The tool waits 75 s on the client: the 60 s card and 15 s for the capture. The backend adapters wait 80 s.
 
@@ -472,7 +475,7 @@ The tool waits 75 s on the client: the 60 s card and 15 s for the capture. The b
 
 `monitor` of `move_to` names a display the way `yui_look_screen` takes it. A value that names none answers `not_found; displays: 0 "<name>", 1 "<name>"` and does not move her.
 
-`sit_on_window` matches `app` against the windows' app names in any case: a whole name, then a part of one, then an app name that `app` holds as whole words, so `Visual Studio Code` finds the app `Code`. With no match it answers `not_found; windows: "<app>", "<app>"`, the apps `yui.look.perch_targets()` lists.
+`sit_on_window` matches `app` against the windows' app names in any case, a whole name before a part of one. With no match it answers `not_found; windows: "<app>", "<app>"`, the apps `yui.look.perch_targets()` lists.
 
 ### yui.look
 
