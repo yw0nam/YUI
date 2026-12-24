@@ -10,10 +10,11 @@ import type {
   DecisionConnection,
   DecisionFailure,
   DecisionProviderAdapter,
+  DecisionQuestion,
 } from "./decision-provider-adapter";
 import { nextMidnightPacific } from "./google";
 
-export type { DecisionAnswer, DecisionConnection, DecisionFailure };
+export type { DecisionAnswer, DecisionConnection, DecisionFailure, DecisionQuestion };
 export { isValidDecisionAddress, nextMidnightPacific };
 
 // 8 s: all questions of one call with no retry; a moment that waits this long has passed.
@@ -23,7 +24,7 @@ const CHECK_QUESTION = "Is this state the connection check?";
 
 export type DecisionDecideInput = {
   state: unknown;
-  questions: Record<string, string>;
+  questions: Record<string, DecisionQuestion>;
 };
 
 export interface DecisionClient {
@@ -62,7 +63,7 @@ export function createDecisionClient(
 
   async function send(
     state: unknown,
-    questions: Record<string, string>,
+    questions: Record<string, DecisionQuestion>,
     started: number,
     deadline: AbortSignal,
     signal?: AbortSignal,
@@ -113,7 +114,7 @@ export function createDecisionClient(
       logCall("warn", "refused", started, 0);
       return { kind: "refused" };
     }
-    const chunks: Record<string, string>[] = [];
+    const chunks: Record<string, DecisionQuestion>[] = [];
     for (let i = 0; i < entries.length; i += adapter.maxQuestions) {
       chunks.push(Object.fromEntries(entries.slice(i, i + adapter.maxQuestions)));
     }

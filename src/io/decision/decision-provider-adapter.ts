@@ -23,10 +23,15 @@ export type DecisionAnswer = {
   inputTokens: number;
 };
 
+/** One yes-or-no question, alone or with what yes and no mean. */
+export type DecisionQuestion =
+  | string
+  | { instructions: string; criteria: { true: string; false: string } };
+
 /** The request inputs shared by every provider. */
 export interface DecisionRequestInput {
   state: unknown;
-  questions: Record<string, string>;
+  questions: Record<string, DecisionQuestion>;
 }
 
 export abstract class DecisionProviderAdapter {
@@ -43,18 +48,21 @@ export abstract class DecisionProviderAdapter {
 
   /** Each question as a noul question with its instructions. */
   protected requestQuestions(
-    questions: Record<string, string>,
+    questions: Record<string, DecisionQuestion>,
   ): Record<string, { type: "noul"; instructions: string }> {
     return Object.fromEntries(
-      Object.entries(questions).map(([id, instructions]) => [
+      Object.entries(questions).map(([id, question]) => [
         id,
-        { type: "noul" as const, instructions },
+        {
+          type: "noul" as const,
+          ...(typeof question === "string" ? { instructions: question } : question),
+        },
       ]),
     );
   }
 
   /** Reads the noul answers; a missing answer or a value outside 0 to 1 is left out. */
-  readAnswers(body: unknown, questions: Record<string, string>): DecisionAnswer | null {
+  readAnswers(body: unknown, questions: Record<string, DecisionQuestion>): DecisionAnswer | null {
     if (typeof body !== "object" || body === null) return null;
     const answers = (body as { answers?: unknown }).answers;
     if (typeof answers !== "object" || answers === null) return null;
