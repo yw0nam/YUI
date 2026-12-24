@@ -2,11 +2,10 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { DECISION_PROVIDER_INFO } from "../../../../../settings/noticing/decision-providers";
-import { t } from "../../../../../ui/i18n";
-import { DONE_GLYPH } from "../../glyphs";
 import { KeyLink } from "../../sections/key-entry/key-link";
 import { PasteKeyRow, usePasteKey } from "../../sections/key-entry/paste-key-row";
 import { setValue } from "../../sections/set-value/set-value";
+import { KeyOk } from "./key-ok";
 import { DECISION_KEY_ID } from "./noticing-focus";
 import type { DecisionConnectionView } from "./use-decision-connection";
 
@@ -66,12 +65,7 @@ export function DecisionKeyRow({ connection, confirmAddress }: DecisionKeyRowPro
         }}
         onBlur={() => saveKey(paste.typedKey())}
       >
-        {state === "ok" && !edited ? (
-          <p className="yui-noticing__ok yui-check__fade" role="status">
-            {DONE_GLYPH}
-            <span>{t("noticing.key_ok")}</span>
-          </p>
-        ) : null}
+        {state === "ok" && !edited ? <KeyOk /> : null}
       </PasteKeyRow>
     </div>
   );

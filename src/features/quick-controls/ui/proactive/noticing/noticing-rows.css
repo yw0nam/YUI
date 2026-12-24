@@ -52,6 +52,11 @@
   margin-top: 0.05rem;
 }
 
+.yui-disclosure-row__body > .yui-noticing__ok {
+  padding: 0 0.875rem 0.625rem;
+  border-top: 0;
+}
+
 .yui-disclosure-row__body > .yui-noticing__start {
   display: grid;
   padding: 0 0.875rem 0.875rem;

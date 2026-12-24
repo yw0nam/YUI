@@ -1674,6 +1674,7 @@ const ja: Record<string, string> = {
   "noticing.google.trouble_used_up": "今日の無料枠を使い切りました",
   "noticing.alibaba.trouble_used_up": "今月の利用枠を使い切りました",
   "noticing.trouble_unreachable": "{company} に接続できませんでした",
+  "noticing.trouble_record": "記憶を保存できません",
   "noticing.trouble_titles": "ウィンドウのタイトルが見えません",
   "noticing.fix_refused": "キーを変更",
   "noticing.fix_unchecked": "キーを確認",

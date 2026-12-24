@@ -1665,6 +1665,7 @@ const en: Record<string, string> = {
   "noticing.google.trouble_used_up": "Today's free quota is used up",
   "noticing.alibaba.trouble_used_up": "This month's quota is used up",
   "noticing.trouble_unreachable": "Couldn't connect to {company}",
+  "noticing.trouble_record": "Can't store what she remembers",
   "noticing.trouble_titles": "Can't see window titles",
   "noticing.fix_refused": "Change key",
   "noticing.fix_unchecked": "Check the key",

@@ -1650,6 +1650,7 @@ const ko: Record<string, string> = {
   "noticing.google.trouble_used_up": "오늘 무료 사용량을 다 썼어요",
   "noticing.alibaba.trouble_used_up": "이번 달 사용량을 다 썼어요",
   "noticing.trouble_unreachable": "{company}에 연결하지 못했어요",
+  "noticing.trouble_record": "기억을 저장할 수 없어요",
   "noticing.trouble_titles": "창 제목을 볼 수 없어요",
   "noticing.fix_refused": "키 변경",
   "noticing.fix_unchecked": "키 확인",

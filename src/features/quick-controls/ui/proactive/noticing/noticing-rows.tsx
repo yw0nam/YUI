@@ -24,9 +24,9 @@ import { DECISION_KEY_TARGET, NOTICING_TARGET } from "./noticing-focus";
 import { RememberRow } from "./remember-row";
 import { Statement } from "./statement";
 import { TroubleLine } from "./trouble-line";
+import { useActivityStatus } from "./use-activity-status";
 import { useDecisionConnection } from "./use-decision-connection";
 import { useForget } from "./use-forget";
-import { useTitlesReadable } from "./use-titles-readable";
 import "./noticing-rows.css";
 
 export interface NoticingRowsProps {
@@ -58,14 +58,14 @@ export function NoticingRows({
   const apps = useSnapshot(excludedApps.get, excludedApps.subscribe);
   const agentConnected = useSyncExternalStore(agent.subscribe, agent.get);
   const connection = useDecisionConnection(deps);
-  const titlesReadable = useTitlesReadable(activity, revision);
   const forget = useForget(activity, log);
   const group = useRef<HTMLDivElement>(null);
   const { provider, state, accepted } = connection;
 
   const running = enabled && !paused;
+  const { recordOpen, titlesReadable } = useActivityStatus(activity, running, revision);
   const cannotAsk = !accepted || state === "refused" || state === "used_up";
-  const needsLook = running && (cannotAsk || !agentConnected || !titlesReadable);
+  const needsLook = running && (cannotAsk || !recordOpen || !agentConnected || !titlesReadable);
   const value = needsLook
     ? "noticing.sign_trouble"
     : `noticing.state_${running ? "on" : enabled ? "paused" : "off"}`;
@@ -89,7 +89,7 @@ export function NoticingRows({
   const setup = (
     <>
       <ConnectionFields connection={connection} named />
-      <KeyTrouble connection={connection} running={false} />
+      <KeyTrouble connection={connection} running={false} remembers={false} />
       {talk}
       {statement}
       <div className="yui-noticing__start">
@@ -108,7 +108,9 @@ export function NoticingRows({
   );
 
   let blocked: ReactNode = null;
-  if (running && !agentConnected) {
+  if (running && !recordOpen) {
+    blocked = <TroubleLine danger text={t("noticing.trouble_record")} />;
+  } else if (running && !agentConnected) {
     blocked = (
       <TroubleLine
         danger
@@ -144,6 +146,7 @@ export function NoticingRows({
         settings={settings}
         state={{ enabled, paused }}
         accepted={accepted}
+        recordOpen={recordOpen}
         keeps={!(forget.step === "done" && forget.span === "all")}
         onDelete={() => land(".yui-noticing__forget button")}
       />
@@ -154,6 +157,7 @@ export function NoticingRows({
       <KeyTrouble
         connection={connection}
         running={running}
+        remembers={running && recordOpen}
         onKey={() => land(DECISION_KEY_TARGET)}
       />
       {talk}
