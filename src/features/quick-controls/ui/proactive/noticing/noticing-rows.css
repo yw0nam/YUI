@@ -95,6 +95,11 @@
   font-weight: 600;
 }
 
+/* Alone on its line, a link's text starts where the line does. */
+.yui-noticing .yui-row__sub > [data-variant="link"]:first-child {
+  margin-left: -0.25rem;
+}
+
 /* ── Notes and the deletes ── */
 .yui-noticing__note,
 .yui-noticing__keeps {

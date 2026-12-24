@@ -63,7 +63,7 @@ function ReasonText({ reason, onKeep }: { reason: SpeakingReason; onKeep(): void
 function RestLine({ until, onWake }: { until: string; onWake(): void }) {
   return (
     <p className="yui-reason__line">
-      {isTomorrow(until, Date.now()) ? `${t("speaking_reasons.rests_why")} ` : null}
+      {isTomorrow(until, Date.now()) ? <span>{t("speaking_reasons.rests_why")} </span> : null}
       <Button variant="link" onClick={onWake}>
         {t("speaking_reasons.wake")}
       </Button>

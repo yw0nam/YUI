@@ -35,7 +35,7 @@ export function RememberRow({
       sub={
         enabled ? (
           <>
-            {sub}{" "}
+            {sub ? <span>{sub} </span> : null}
             <Button variant="link" onClick={() => settings.setPaused(!paused)}>
               {t(paused ? "noticing.resume" : "noticing.pause")}
             </Button>

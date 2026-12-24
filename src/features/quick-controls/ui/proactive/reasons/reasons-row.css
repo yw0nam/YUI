@@ -38,6 +38,11 @@
   gap: 0.5rem;
 }
 
+/* Alone on its line, a link's text starts where the line does. */
+.yui-reason__line > [data-variant="link"]:first-child {
+  margin-left: -0.25rem;
+}
+
 /* ── Fields ── */
 .yui-reason__editor {
   display: grid;
