@@ -1,13 +1,13 @@
 /** The picked company's key: saved on blur or by Check, which asks the company one made-up question. */
 
 import { useLayoutEffect, useRef } from "react";
+import { DECISION_PROVIDER_INFO } from "../../../../../settings/noticing/decision-providers";
 import { t } from "../../../../../ui/i18n";
 import { DONE_GLYPH } from "../../glyphs";
 import { KeyLink } from "../../sections/key-entry/key-link";
 import { PasteKeyRow, usePasteKey } from "../../sections/key-entry/paste-key-row";
 import { setValue } from "../../sections/set-value/set-value";
 import { DECISION_KEY_ID } from "./noticing-focus";
-import { PROVIDER_INFO } from "./providers";
 import type { DecisionConnectionView } from "./use-decision-connection";
 
 interface DecisionKeyRowProps {
@@ -45,7 +45,9 @@ export function DecisionKeyRow({ connection, confirmAddress }: DecisionKeyRowPro
       <PasteKeyRow
         id={DECISION_KEY_ID}
         labelKey={`noticing.${provider}.key_label`}
-        detail={<KeyLink url={PROVIDER_INFO[provider].keyUrl} labelKey="noticing.key_where" />}
+        detail={
+          <KeyLink url={DECISION_PROVIDER_INFO[provider].keyUrl} labelKey="noticing.key_where" />
+        }
         actionKey="noticing.check"
         actionVariant={state === "ok" ? "soft" : "primary"}
         checkingKey="noticing.checking"

@@ -1,9 +1,9 @@
 /** What the decision model's last answer says about the key, while it is not a working one. */
 
+import { DECISION_PROVIDER_INFO } from "../../../../../settings/noticing/decision-providers";
 import { Button } from "../../../../../ui/controls/button/button";
 import { t } from "../../../../../ui/i18n";
 import { KeyLink } from "../../sections/key-entry/key-link";
-import { PROVIDER_INFO } from "./providers";
 import { quotaTime } from "./quota-time";
 import { TroubleLine } from "./trouble-line";
 import type { DecisionConnectionView } from "./use-decision-connection";
@@ -18,7 +18,7 @@ interface KeyTroubleProps {
 
 export function KeyTrouble({ connection, running, onKey }: KeyTroubleProps) {
   const { provider, state, resetsAt, edited, check } = connection;
-  const { company, keyUrl } = PROVIDER_INFO[provider];
+  const { company, keyUrl } = DECISION_PROVIDER_INFO[provider];
   const until = running ? ` ${t("noticing.rest_until")}` : "";
   const toKey = (label: string) =>
     onKey ? (

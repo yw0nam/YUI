@@ -3,6 +3,7 @@
 import { type ReactNode, useRef, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { Logger } from "../../../../../logger";
+import { decisionModelName } from "../../../../../settings/noticing/decision-providers";
 import { Button } from "../../../../../ui/controls/button/button";
 import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
 import { t } from "../../../../../ui/i18n";
@@ -19,7 +20,6 @@ import { ForgetRow } from "./forget-row";
 import { KeyTrouble } from "./key-trouble";
 import type { NoticingDeps } from "./noticing-deps";
 import { DECISION_KEY_TARGET, NOTICING_TARGET } from "./noticing-focus";
-import { PROVIDER_INFO } from "./providers";
 import { RememberRow } from "./remember-row";
 import { Statement } from "./statement";
 import { TroubleLine } from "./trouble-line";
@@ -59,7 +59,6 @@ export function NoticingRows({
   const forget = useForget(activity, log);
   const group = useRef<HTMLDivElement>(null);
   const { provider, state, accepted } = connection;
-  const { company } = PROVIDER_INFO[provider];
 
   const running = enabled && !paused;
   const cannotAsk = !accepted || state === "refused" || state === "used_up";
@@ -134,7 +133,7 @@ export function NoticingRows({
         onDelete={() => land(".yui-noticing__forget button")}
       />
       {blocked}
-      <DisclosureRow label={t("noticing.who_label")} value={company}>
+      <DisclosureRow label={t("noticing.who_label")} value={decisionModelName(provider)}>
         <ConnectionFields connection={connection} named={false} />
       </DisclosureRow>
       <KeyTrouble

@@ -1,9 +1,9 @@
 /** What is sent, when and to whom, and what stays: a caution row whose closed title tells the fact. */
 
 import type { DecisionProvider } from "../../../../../settings/noticing/decision-key-settings";
+import { DECISION_PROVIDER_INFO } from "../../../../../settings/noticing/decision-providers";
 import { CautionRow } from "../../../../../ui/controls/caution-row/caution-row";
 import { t } from "../../../../../ui/i18n";
-import { PROVIDER_INFO } from "./providers";
 
 interface StatementProps {
   provider: DecisionProvider;
@@ -14,7 +14,7 @@ interface StatementProps {
 
 /** Each line states what the code sends or keeps; docs/reference/noticing.md § What is sent names the source of each. */
 export function Statement({ provider, titlesReadable, quiet }: StatementProps) {
-  const { company } = PROVIDER_INFO[provider];
+  const { company } = DECISION_PROVIDER_INFO[provider];
   const apps = titlesReadable ? "" : "_apps";
   return (
     <CautionRow label={t("noticing.caution", { company })}>
