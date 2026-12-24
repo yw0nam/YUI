@@ -362,11 +362,14 @@ export function createMotionPlayback(deps: {
   }
 
   function setRegistry(registry: MotionRegistry): void {
+    const cutId = controller?.current()?.id;
     motionRegistry = registry;
     controller = newMotionController(registry);
     activeClaim = null;
     // If VRM is already loaded, immediately start idle baseline.
-    if (vrm && mixer) playIdleBaseline();
+    if (!vrm || !mixer) return;
+    if (cutId !== undefined) emitMotionChange({ type: "ended", id: cutId, reason: "replaced" });
+    playIdleBaseline();
   }
 
   function setIdleVariants(paths: readonly string[]): void {

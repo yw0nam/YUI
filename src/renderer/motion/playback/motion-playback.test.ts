@@ -506,6 +506,22 @@ describe("createMotionPlayback — motion changes and finishMotion", () => {
     ]);
   });
 
+  it("the listener hears the clip a replaced registry cuts end, then the baseline start", async () => {
+    const { motion, vrm } = makePlayback(undefined, toolRegistry);
+    motion.onVrmLoaded(vrm);
+    motion.playMotion({ id: "tool_tap" });
+    await flush();
+    const events: string[] = [];
+    motion.onMotionChange((ev) => {
+      if (ev.type === "started") events.push(`started:${ev.motion.id}`);
+      else events.push(`ended:${ev.id}:${ev.reason}`);
+    });
+
+    motion.setRegistry({ ...toolRegistry });
+
+    expect(events).toEqual(["ended:tool_tap:replaced", "started:idle"]);
+  });
+
   it("ending tool_tap by id returns to thinking rather than baseline, while ending a non-current motion changes nothing", async () => {
     const { motion, vrm } = makePlayback(undefined, toolRegistry);
     motion.onVrmLoaded(vrm);

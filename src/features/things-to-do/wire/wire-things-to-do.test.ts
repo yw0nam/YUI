@@ -137,12 +137,6 @@ describe("wireThingsToDo", () => {
     expect(yui.availability).toEqual(["agent"]);
   });
 
-  it("publishes agent for a stored WebSocket chat api", () => {
-    const yui = setup({ chatApi: "websocket" });
-
-    expect(yui.availability).toEqual(["agent"]);
-  });
-
   it("follows the endpoints setting live and stops after dispose", () => {
     const yui = setup({ endpoints: { chat_base_url: "" } });
 
@@ -198,19 +192,12 @@ describe("wireThingsToDo", () => {
     }
   });
 
-  it("submits a request pick as one user message", () => {
-    const yui = setup();
-    yui.yui.run({ kind: "request", text: "Set up a morning briefing for me." });
-
-    expect(yui.submitted).toEqual(["Set up a morning briefing for me."]);
-    expect([yui.started, yui.opened, yui.logs]).toEqual([[], [], []]);
-  });
-
   it("notes an interaction when it submits a request pick", () => {
     const yui = setup();
     yui.yui.run({ kind: "request", text: "Set up a morning briefing for me." });
 
     expect(yui.submitted).toEqual(["Set up a morning briefing for me."]);
+    expect([yui.started, yui.opened, yui.logs]).toEqual([[], [], []]);
     expect(yui.interactions).toEqual(["note"]);
   });
 

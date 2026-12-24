@@ -15,6 +15,7 @@ import type { FlagSettingsStore } from "../../settings/persisted-store";
 import type { RestState } from "../../settings/rest/rest-choices";
 import type { FocusBreak } from "../../settings/rest/rest-settings";
 import { afterFadeOut } from "../fade-out/fade-out";
+import { readDurationMs } from "../fade-out/read-duration-ms";
 import { subscribe as subscribeLocale } from "../i18n";
 import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
@@ -95,18 +96,6 @@ const TOOL_DONE_HOLD_MS = 1500;
 const DEFAULT_DWELL_MS = 5000;
 const DEFAULT_HIDE_DELAY_MS = 200;
 
-/** Reads a CSS duration token in ms, falling back when stylesheets are absent. */
-function readDurationMs(el: HTMLElement, token: string, fallback: number): number {
-  const raw = getComputedStyle(el).getPropertyValue(token).trim();
-  if (raw === "") return fallback;
-  const ms = raw.endsWith("ms")
-    ? parseFloat(raw)
-    : raw.endsWith("s")
-      ? parseFloat(raw) * 1000
-      : parseFloat(raw);
-  return Number.isFinite(ms) && ms > 0 ? ms : fallback;
-}
-
 export function createStatusLabel({
   mount,
   settings,
@@ -147,10 +136,13 @@ export function createStatusLabel({
   let cancelFade: (() => void) | null = null;
   let disposed = false;
 
+  // A zero token reads as absent, so a label never leaves the moment it opens.
+  const dwellMs = (): number => readDurationMs(el, "--yui-dwell") || DEFAULT_DWELL_MS;
+
   const disclosure = createStatusDisclosure({
     el,
     onChange: () => render(),
-    readHideDelayMs: () => readDurationMs(el, "--yui-dur", DEFAULT_HIDE_DELAY_MS),
+    readHideDelayMs: () => readDurationMs(el, "--yui-dur") || DEFAULT_HIDE_DELAY_MS,
   });
   const allCommandsCue = createAllCommandsCue(allCommands, () => render(), disclosure);
 
@@ -227,19 +219,19 @@ export function createStatusLabel({
 
     // An open failure notice keeps the slot; the block's icon still shows beside it.
     if (blockStarted && disclosure.expanded() !== "failure") {
-      disclosure.autoReveal("rest", readDurationMs(el, "--yui-dwell", DEFAULT_DWELL_MS));
+      disclosure.autoReveal("rest", dwellMs());
     }
 
     // Click-through ignores OS cursor events, so its tray hint auto-reveals on onset for --yui-dwell.
     if (passthroughOn && !prevPassthroughOn) {
-      disclosure.autoReveal("passthrough", readDurationMs(el, "--yui-dwell", DEFAULT_DWELL_MS));
+      disclosure.autoReveal("passthrough", dwellMs());
     }
     prevPassthroughOn = passthroughOn;
 
     // The notebook's trouble opens like a failure notice, and leaves the slot to one that is open.
     const trouble = tell?.look === "trouble" ? tell.text : null;
     if (trouble !== null && trouble !== prevTrouble && disclosure.expanded() !== "failure") {
-      disclosure.autoReveal("noticing", readDurationMs(el, "--yui-dwell", DEFAULT_DWELL_MS));
+      disclosure.autoReveal("noticing", dwellMs());
     }
     prevTrouble = trouble;
 
@@ -250,13 +242,13 @@ export function createStatusLabel({
       nextFailureToken !== prevFailureToken &&
       !activeFailure?.closed
     ) {
-      disclosure.autoReveal("failure", readDurationMs(el, "--yui-dwell", DEFAULT_DWELL_MS));
+      disclosure.autoReveal("failure", dwellMs());
     }
     prevFailureToken = nextFailureToken;
 
     const nextInfoToken = activeInfo?.token ?? null;
     if (nextInfoToken !== null && nextInfoToken !== prevInfoToken) {
-      disclosure.autoReveal("info", readDurationMs(el, "--yui-dwell", DEFAULT_DWELL_MS));
+      disclosure.autoReveal("info", dwellMs());
     }
     prevInfoToken = nextInfoToken;
 

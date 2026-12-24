@@ -102,7 +102,7 @@ function setup(over: { busy?: boolean; onBatchedNews?: (group: SignalGroup) => v
         return true;
       },
     },
-    present_max_idle_ms: PRESENT_MAX,
+    presentMaxIdleMs: () => PRESENT_MAX,
     isEnabled: () => true,
     onInbox,
     listen,

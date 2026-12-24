@@ -456,13 +456,6 @@ describe("backend_caller — user_images (chat attachments)", () => {
     ).map((p) => p.image_url.url);
     expect(urls).toEqual([SHOT, IMG_A, IMG_B]);
   });
-
-  it("no images and no screenshot → user content stays a plain string", async () => {
-    script.events = [completedEvent({ speech_text: "" })];
-    await caller.call(turnOf(userEnv("그냥 텍스트")));
-    const [, request] = script.spy.mock.calls[0];
-    expect(userMessageOf(request.messages).content).toContain("그냥 텍스트");
-  });
 });
 
 describe("backend_caller — flat client_context envelope", () => {

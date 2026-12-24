@@ -70,7 +70,7 @@ describe("proactive_source — re-fires every idle_min while present", () => {
     let t = 0;
     const src = createProactiveSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       getCues: () => [cue({ idle_min: 10 })],
       isEnabled: () => true,
       listen,
@@ -112,7 +112,7 @@ describe("proactive_source — gating", () => {
     let t = 0;
     const src = createProactiveSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       getCues: () => [cue({ idle_min: 10 })],
       isEnabled: () => true,
       listen,
@@ -130,7 +130,7 @@ describe("proactive_source — gating", () => {
     let t = 0;
     const src = createProactiveSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       getCues: () => [cue({ idle_min: 10 })],
       isEnabled: () => true,
       listen,
@@ -148,7 +148,7 @@ describe("proactive_source — gating", () => {
     let t = 0;
     const src = createProactiveSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       getCues: () => [cue({ idle_min: 10 })],
       isEnabled: () => false,
       listen,
@@ -166,7 +166,7 @@ describe("proactive_source — gating", () => {
     let t = 0;
     const src = createProactiveSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       getCues: () => [cue({ idle_min: 10, enabled: false })],
       isEnabled: () => true,
       listen,
@@ -186,7 +186,7 @@ describe("proactive_source — noteInteraction resets", () => {
     let t = 0;
     const src = createProactiveSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       getCues: () => [cue({ idle_min: 10 })],
       isEnabled: () => true,
       listen,
@@ -216,7 +216,7 @@ describe("proactive_source — noteInteraction resets", () => {
     let t = 0;
     const src = createProactiveSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       getCues: () => [cue({ idle_min: 10 })],
       isEnabled: () => true,
       listen,
@@ -247,7 +247,7 @@ describe("proactive_source — multiple thresholds", () => {
     ];
     const src = createProactiveSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       getCues: () => cues,
       isEnabled: () => true,
       listen,
@@ -283,7 +283,7 @@ describe("proactive_source — multiple thresholds", () => {
     ];
     const src = createProactiveSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       getCues: () => cues,
       isEnabled: () => true,
       listen,
@@ -311,7 +311,7 @@ describe("proactive_source — payload shape", () => {
     let t = 0;
     const src = createProactiveSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       getCues: () => [cue({ id: "mid_check", label: "체크", context: "ctx", idle_min: 10 })],
       isEnabled: () => true,
       listen,
@@ -341,7 +341,7 @@ describe("proactive_source — live getCues edits", () => {
     const cues: ProactiveCue[] = [];
     const src = createProactiveSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       getCues: () => cues,
       isEnabled: () => true,
       listen,
@@ -366,7 +366,7 @@ describe("proactive_source — start idempotency", () => {
     const { listen } = fakeListen();
     const src = createProactiveSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       getCues: () => [cue()],
       isEnabled: () => true,
       listen,
@@ -382,7 +382,7 @@ describe("proactive_source — off-Tauri degrade", () => {
     const { bus, pushed } = fakeBus();
     const src = createProactiveSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       getCues: () => [cue()],
       isEnabled: () => true,
       listen: undefined,
@@ -415,7 +415,7 @@ function lifecycleSource(listen: OsEventListen) {
   const clock = { t: 0 };
   const src = createProactiveSource({
     bus,
-    present_max_idle_ms: PRESENT_MAX,
+    presentMaxIdleMs: () => PRESENT_MAX,
     getCues: () => [cue({ idle_min: 10 })],
     isEnabled: () => true,
     listen,
@@ -517,7 +517,7 @@ describe("proactive_source — noticing handoff", () => {
     const onDueCue = vi.fn();
     const src = createProactiveSource({
       bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       getCues: () => [cue({ idle_min: 10 })],
       isEnabled: () => true,
       isNoticingActive: () => active,
