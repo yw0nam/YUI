@@ -161,9 +161,7 @@ describe("decision noul questions", () => {
       signal,
     );
     const outcome = settle(running);
-    for (let i = 0; i < 20 && pending.length < 2; i++) await Promise.resolve();
-
-    expect(pending).toHaveLength(2);
+    await vi.waitFor(() => expect(pending).toHaveLength(2));
     for (const resolve of pending) resolve();
 
     expect(await outcome).toEqual({

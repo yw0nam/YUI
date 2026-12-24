@@ -1356,6 +1356,19 @@ describe("buildClientContext — noticed forwarding", () => {
     payload: { ...PAYLOAD, ...over },
   });
 
+  it("tells the agent the reason's id and the moment, which the headline does not print", () => {
+    const { trigger } = buildClientContext(CTX, noticedEnv({ moment: "came_back" }));
+    expect(trigger.noticed).toEqual({
+      reason: "stuck",
+      label: "Stuck",
+      applies: "The same error comes back.",
+      does: "",
+      moment: "came_back",
+      window: { app: "Safari", title: "Error 500" },
+      earlier: { app: "Safari", title: "Error 500", day: "2026-12-20" },
+    });
+  });
+
   it("keeps the kind and omits noticed when the payload is malformed", () => {
     setLocale("en");
     expect(

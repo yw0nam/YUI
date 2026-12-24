@@ -140,8 +140,9 @@ it("keeps the chip while its turn is silent, a reminder's line of another turn i
   expect([w.told.length, w.synthesised.length > 0, w.chips()]).toEqual([1, true, ["github"]]);
 });
 
-it("leaves a batched group the model judges now as a turn while the user types", async () => {
-  const w = await petWindow();
+/** Noticing on with a model that judges every batched group "now", and a mail that arrives while the user types. */
+async function mailJudgedNow(silent?: () => Outcome | Promise<Outcome>) {
+  const w = await petWindow(silent);
   w.settings.agentNotifySettings.setEnabled(true);
   w.settings.scheduleSettings.setEnabled(false);
   w.settings.proactiveSettings.setEnabled(false);
@@ -150,10 +151,12 @@ it("leaves a batched group the model judges now as a turn while the user types",
   w.settings.noticingSettings.setEnabled(true);
   await vi.advanceTimersByTimeAsync(0);
   const baseFetch = globalThis.fetch;
+  const asked = vi.fn();
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).includes("generativelanguage.googleapis.com")) {
+        asked();
         return Response.json({
           answers: { now: { type: "noul", noul: 0.9 } },
           usage: { total_input_tokens: 5 },
@@ -162,7 +165,6 @@ it("leaves a batched group the model judges now as a turn while the user types",
       return baseFetch(input, init);
     }),
   );
-
   const envelope = {
     source: "mail",
     event_type: "mail_received",
@@ -173,10 +175,60 @@ it("leaves a batched group the model judges now as a turn while the user types",
   };
   const group = { envelope, items: [{ id: 1 }] };
   // Typing: a present tick keeps the lull shut.
-  channel.emit("os_event", { event_name: "os_idle_tick", ts: 0, data: { os_idle_ms: 500 } });
-  channel.emit("signals-inbox", { signals: group.items, ts: Date.now(), envelope });
+  const type = (): void =>
+    channel.emit("os_event", { event_name: "os_idle_tick", ts: 0, data: { os_idle_ms: 500 } });
+  type();
+  return {
+    ...w,
+    asked,
+    group,
+    type,
+    arrive: () => channel.emit("signals-inbox", { signals: group.items, ts: Date.now(), envelope }),
+  };
+}
+
+it("leaves a batched group the model judges now as a turn while the user types", async () => {
+  const w = await mailJudgedNow();
+
+  w.arrive();
 
   await vi.waitFor(() => expect(w.told).toHaveLength(1));
-  expect(w.told[0]?.payload).toEqual({ signals: [group] });
+  expect(w.told[0]?.payload).toEqual({ signals: [w.group] });
   expect(w.signalsSource.peek()).toEqual([]);
+});
+
+it.each([
+  ["goes when that turn ends", false, []],
+  ["waits for a lull once noticing pauses", true, ["m1"]],
+])("news judged now behind a running turn %s", async (_name, paused, waiting) => {
+  let endFirst!: (outcome: Outcome) => void;
+  const first = new Promise<Outcome>((resolve) => {
+    endFirst = resolve;
+  });
+  let calls = 0;
+  const w = await mailJudgedNow(() => (calls++ === 0 ? first : "ok"));
+  channel.emit("signals-inbox", {
+    signals: [{ run: 1 }],
+    ts: Date.now(),
+    envelope: {
+      source: "github",
+      event_type: "ci.failed",
+      delivery: "urgent",
+      event_id: "run-1",
+      occurred_at: 1_781_485_200_000,
+    },
+  });
+  await vi.waitFor(() => expect(w.told).toHaveLength(1));
+
+  w.arrive();
+  await vi.waitFor(() => expect(w.asked).toHaveBeenCalledOnce());
+  await vi.advanceTimersByTimeAsync(0);
+  w.settings.noticingSettings.setPaused(paused);
+  endFirst("ok");
+  for (let i = 0; i < 5; i++) {
+    await vi.advanceTimersByTimeAsync(1_000);
+    w.type();
+  }
+
+  expect(w.signalsSource.peek().map((group) => group.envelope.event_id)).toEqual(waiting);
 });

@@ -96,7 +96,7 @@ function setup(over: Partial<WireNewsDeps> = {}) {
       const s = notices.get();
       return s.enabled && !s.paused && s.accepted[s.provider];
     },
-    getConversation: () => [],
+    getConversation: () => undefined,
     counts,
     getWindow: () => ({ app: "VS Code", title: "refund.ts" }),
     now: () => T0,
