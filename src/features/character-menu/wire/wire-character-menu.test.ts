@@ -94,6 +94,7 @@ function wired() {
   };
   const actions = {
     talk: vi.fn(),
+    things: vi.fn(),
     rest: vi.fn(),
     stepAside: vi.fn(),
     clickThrough: vi.fn(),

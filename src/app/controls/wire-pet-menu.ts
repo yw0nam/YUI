@@ -52,6 +52,7 @@ export function wirePetMenu(deps: {
   stopTurn: () => void;
   clearLocalAccess: () => Promise<void> | void;
   playful: Pick<PlayfulWiring, "handleResisted" | "getResistibleActions" | "quitTake">;
+  openThings: Parameters<typeof createCharacterMenuPorts>[0]["openThings"];
   notice: Pick<TurnNoticeStore, "show" | "clear">;
 }): void {
   const { boundId } = deps.host;
@@ -93,6 +94,7 @@ export function wirePetMenu(deps: {
         clickThrough: deps.clickThrough,
         attitude: deps.relationShift.shown,
         surfaces: deps.surfaces,
+        openThings: deps.openThings,
         voiceInputStatus: deps.voiceInputStatus,
         openSettings: deps.openSettings,
         vrm: deps.vrm,

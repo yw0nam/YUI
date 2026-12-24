@@ -110,6 +110,8 @@ export interface RemoteSurfaces {
   setBusy(busy: boolean): void;
   /** The character window's Things to do availability, for the message window's list. */
   setThingsAvailability(value: ThingsAvailability): void;
+  /** Opens the Things to do list beside the message window's input once that input is open. */
+  openThings(): void;
   /** A Things to do pick the message window sent. */
   onThingsPick(cb: (pick: ThingsPick) => void): void;
   /** The character's name the message window's plate and backlog show. */

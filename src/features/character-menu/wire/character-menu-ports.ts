@@ -76,6 +76,8 @@ export function createCharacterMenuPorts(deps: {
   /** Her attitude toward the user; null while Relations are off. */
   attitude: () => MenuState["attitude"];
   surfaces: Pick<Surfaces, "isInputOpen" | "summonInput" | "dismissInput">;
+  /** Opens her input with the Things to do list beside it. */
+  openThings: () => void;
   voiceInputStatus: Pick<VoiceInputStatus, "get" | "set">;
   openSettings: (page?: SettingsTab) => void;
   vrm: {
@@ -141,6 +143,7 @@ export function createCharacterMenuPorts(deps: {
     },
     actions: {
       talk: (open) => (open ? surfaces.summonInput() : surfaces.dismissInput()),
+      things: deps.openThings,
       rest: (choice) => {
         if (choice === "end") stores.restSettings.end();
         else stores.restSettings.start(choice);

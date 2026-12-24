@@ -33,6 +33,8 @@ export interface RoutedSurfaces extends Omit<Surfaces, "onSubmit"> {
   readonly popover: SurfacesPopover["popover"];
   /** The character window's Things to do availability, for the message window's list. */
   setThingsAvailability(value: ThingsAvailability): void;
+  /** Opens the input her chat uses with the Things to do list beside it; `openHere` opens the character window's list. The unified composer has no list. */
+  summonThings(openHere: () => void): void;
   /** Registers a listener for a Things to do pick the message window sends. */
   onThingsPick(cb: (pick: ThingsPick) => void): void;
 }
@@ -257,6 +259,12 @@ export function createSurfacesRouter({
 
     // The unified composer is always open, so it takes the summons, the errors and a failed send; there is nothing to dismiss.
     summonInput: () => (shown.get() ? stream : input()).summonInput(),
+    summonThings(openHere) {
+      const side = routeOf(true);
+      sideFor(side).summonInput();
+      if (side === "remote") remote.openThings();
+      if (side === "local") openHere();
+    },
     dismissInput() {
       if (!shown.get()) input().dismissInput();
     },

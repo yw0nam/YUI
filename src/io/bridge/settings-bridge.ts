@@ -195,7 +195,7 @@ export type CharacterMenuAction =
   | { action: "pace"; value: BasePace }
   | { action: "settings"; value?: "character" | "voice" }
   | { action: "threads"; value: ThreadsTab }
-  | { action: "stepAside" | "reset" | "turnOff" | "quit"; value?: undefined }
+  | { action: "things" | "stepAside" | "reset" | "turnOff" | "quit"; value?: undefined }
   | { action: "take"; value: "left" | "right" }
   | { action: "putBack"; value?: undefined }
   | { action: "hover"; value: "slot" | "held" | null };
@@ -356,6 +356,7 @@ function hitTestKnobs(v: unknown): HitTestKnobs | undefined {
 const MENU_ACTION_VALUES: Record<CharacterMenuAction["action"], (v: unknown) => boolean> = {
   talk: isBool,
   rest: (v) => v === "end" || isRestChoice(v),
+  things: (v) => v === undefined,
   stepAside: (v) => v === undefined,
   clickThrough: isBool,
   listen: isBool,

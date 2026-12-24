@@ -185,6 +185,7 @@ function makeRemote(): RemoteSurfaces & SideFake {
     setBusy: record("setBusy"),
     setName: record("setName"),
     setThingsAvailability: record("setThingsAvailability"),
+    openThings: record("openThings"),
     showInputError: record("showInputError"),
     showSpeechActions: record("showSpeechActions"),
     setAttachmentLimits: record("setAttachmentLimits"),
@@ -572,6 +573,24 @@ describe("createSurfacesRouter", () => {
     expect(remote.ops).toEqual([{ op: "dispose", args: [] }]);
     expect(stream.ops).toEqual([]);
     expect(router.el).toBe(local.el);
+  });
+
+  it.each([
+    ["docked", false, ["local.summonInput", "openHere"]],
+    ["popped", false, ["remote.summonInput", "remote.openThings"]],
+    ["popped", true, ["stream.summonInput"]],
+  ] as const)("opens Things to do beside the input her chat uses while %s, the unified window shown: %s", (side, on, calls) => {
+    setMode(side);
+    setShown(on);
+    for (const surface of [local, remote, stream]) surface.ops.length = 0;
+    const seen: string[] = [];
+
+    router.summonThings(() => seen.push("openHere"));
+
+    const named = { local, remote, stream };
+    for (const [name, { ops }] of Object.entries(named))
+      seen.unshift(...ops.map(({ op }) => `${name}.${op}`));
+    expect(seen).toEqual(calls);
   });
 
   it("reads isInputOpen from the side the mode names", () => {

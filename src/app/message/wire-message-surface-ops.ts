@@ -27,8 +27,8 @@ export function wireMessageSurfaceOps({
   name: Pick<MirroredName, "set">;
   /** Takes OS focus for this window before its input opens. */
   focus?: () => Promise<void>;
-  /** The message window's Things to do popover, which draws the availability it replays. */
-  things: { setAvailability(value: ThingsAvailability): void } | null;
+  /** The message window's Things to do popover, which draws the availability it replays and opens when asked. */
+  things: { setAvailability(value: ThingsAvailability): void; open(): void } | null;
 }): void {
   surfaces.onCommandReplyClose(() => bridge.emitControl({ op: "command-reply-close" }));
   const port: SurfacePort = {
@@ -39,6 +39,7 @@ export function wireMessageSurfaceOps({
       focus,
       emitDraft: (id, draft) =>
         bridge.emitControl({ op: "input-draft", id, ...(draft ? { draft } : {}) }),
+      openList: () => things?.open(),
     }),
     setName: (n) => name.set(n),
     setWaiting: (waiting) => plate.setWaiting(waiting),

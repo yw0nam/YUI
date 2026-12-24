@@ -27,6 +27,7 @@ function portsWith(over: Record<string, unknown> = {}) {
     clickThrough: { get: () => ({ enabled: false }), setEnabled: vi.fn() },
     attitude: () => null,
     surfaces: { isInputOpen: () => false, summonInput: vi.fn(), dismissInput: vi.fn() },
+    openThings: vi.fn(),
     voiceInputStatus: { get: () => ({ state: "idle" }), set: vi.fn() },
     openSettings: vi.fn(),
     vrm: {

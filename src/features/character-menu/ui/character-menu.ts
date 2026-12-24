@@ -22,6 +22,7 @@ type Done = void | Promise<void>;
 
 export interface MenuActions {
   talk(open: boolean): Done;
+  things(): Done;
   rest(choice: RestChoice | "end"): Done;
   stepAside(): Done;
   clickThrough(on: boolean): Done;

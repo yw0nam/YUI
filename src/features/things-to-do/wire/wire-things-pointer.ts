@@ -15,7 +15,6 @@ interface ThingsPointerDeps {
     endSpeech(): void;
     showSpeechActions(actions: readonly SpeechAction[]): void;
     hideSpeech(): void;
-    summonInput(): void;
   };
   hintSeen(): boolean;
   seen(): boolean;
@@ -25,6 +24,7 @@ interface ThingsPointerDeps {
   isFree(): boolean;
   /** Her chat shows on her own bubble, not in the message window or the unified window. */
   isChatOnBubble(): boolean;
+  /** Opens the input with the list beside it. */
   openList(): void;
 }
 
@@ -50,7 +50,6 @@ export function wireThingsPointer(deps: ThingsPointerDeps): { dispose(): void } 
         label: t("things.pointer_open"),
         onClick: () => {
           deps.surfaces.hideSpeech();
-          deps.surfaces.summonInput();
           deps.openList();
         },
       },

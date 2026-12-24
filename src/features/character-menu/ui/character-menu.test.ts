@@ -54,6 +54,7 @@ function build(over: Partial<TestState> = {}, opts: { fold?: "none" | "left" | "
   let blur = (): void => {};
   const actions = {
     talk: vi.fn(),
+    things: vi.fn(),
     rest: vi.fn(),
     stepAside: vi.fn(() => void order.push("stepAside")),
     clickThrough: vi.fn(),
