@@ -77,6 +77,8 @@ export function wireDispatcherSources(deps: {
     quiet(cue: DueCue): void;
     newsTiming?: { onGroup(group: SignalGroup): void };
   };
+  /** Whether an app's windows are hidden while noticing is on. */
+  hiddenApp?: (app?: string) => boolean;
   /** Records a screen reaction the presence gate refused. */
   candidates: CandidateRecorder;
   /** This window's Focus end; a Focus end is a lull. */
@@ -179,6 +181,7 @@ export function wireDispatcherSources(deps: {
     getConfig: getScreenConfig,
     isEnabled: () =>
       screenSettings.get().enabled && !decidedByModel("screen_app_switched", noticingTakesOver()),
+    hiddenApp: deps.hiddenApp,
     noteInteraction: proactiveSource.noteInteraction,
     onRefused: (env) => candidates.end(env, "dropped", "not_present"),
   });

@@ -271,8 +271,11 @@ describe("screen_source — suppression", () => {
     s.at(60 * MIN, tick("Notes"));
     s.at(60 * MIN + 90_000, tick("Notes"));
     expect(s.pushed).toHaveLength(1);
-    expect(s.pushed[0]?.payload).toMatchObject({ transition: "app_switched", app: "Notes" });
-    expect(s.pushed[0]?.payload?.from_app).toBeUndefined();
+    expect(s.pushed[0]?.payload).toMatchObject({
+      transition: "app_switched",
+      app: "Notes",
+      from_app: "Cursor",
+    });
 
     const logged = [...debug.mock.calls, ...info.mock.calls].flat().join(" ");
     expect(logged).not.toMatch(/Slack|Cursor|Notes/);
