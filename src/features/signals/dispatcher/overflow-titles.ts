@@ -6,6 +6,7 @@
  */
 
 import type { SignalGroup } from "../../../contract";
+import { groupKey, sameGroup } from "./sent-group";
 
 const TITLE_CAP = 20;
 
@@ -14,11 +15,6 @@ export type OverflowEntry = {
   group: SignalGroup;
   waitingSince: number;
 };
-
-const sameGroup = (a: SignalGroup, b: SignalGroup): boolean =>
-  a.envelope.event_id === b.envelope.event_id && a.plugin === b.plugin;
-const keyOf = (group: SignalGroup): string =>
-  `${group.plugin ?? ""}\u0000${group.envelope.event_id}`;
 
 export interface OverflowTitles {
   /** Adds one title-only entry; past the cap the oldest moves into the left-off count. */
@@ -49,7 +45,7 @@ export function createOverflowTitles(): OverflowTitles {
     entries.sort((left, right) => left.sequence - right.sequence);
     while (entries.length > TITLE_CAP) {
       const shifted = entries.shift()!;
-      leftOff.set(keyOf(shifted.group), shifted);
+      leftOff.set(groupKey(shifted.group), shifted);
     }
   }
 
@@ -68,7 +64,7 @@ export function createOverflowTitles(): OverflowTitles {
       unknownLeftOff += more;
     },
     restore(entry) {
-      leftOff.delete(keyOf(entry.group));
+      leftOff.delete(groupKey(entry.group));
       entry.group.overflow = { more: 0 };
       entries.push(entry);
       sortAndCap();

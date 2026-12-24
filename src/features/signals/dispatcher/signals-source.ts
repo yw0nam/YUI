@@ -27,10 +27,13 @@ import type { OsEventListen } from "../../../io/window/tauri-listen";
 import { createLogger } from "../../../logger";
 import { createBufferedInboxSource, type InboxFiring } from "./buffered-inbox-source";
 import { createOverflowTitles, type OverflowEntry } from "./overflow-titles";
+import { groupKey, sameGroup, updateFor } from "./sent-group";
 
 const log = createLogger("signals-source");
 
 const BUFFER_CAP = 5;
+/** Updates remembered for groups a turn still carries. */
+const UPDATES_KEPT = 20;
 const LABEL_MAX = 120;
 const BOUND_MS = 30 * 60_000;
 /** Wait before a refused bound send goes again: long enough to be no loop, short beside the bound. */
@@ -42,8 +45,10 @@ interface SignalsSourceDeps {
   isEnabled: () => boolean;
   onInbox?: (cb: (p: SignalsBatch) => void, deps?: { listen?: OsEventListen }) => () => void;
   listen?: OsEventListen;
-  /** Called with every parsed group before routing, buffered or not. */
+  /** Called with every group sent, not with an update of one, before routing, buffered or not. */
   onArrival?: (group: SignalGroup) => void;
+  /** Called with a plugin's update of a group it sent before; no items take the group back. */
+  onUpdate?: (group: SignalGroup) => void;
   now?: () => number;
   /** Paced busy predicate for batched sends — the proactive gap reads as busy. */
   isPipelineBusy?: () => boolean;
@@ -145,6 +150,8 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   let lullUnsub: (() => void) | undefined;
   const heldIds = new Set<string>();
   const promoted = new Set<string>();
+  /** The latest updates by group, for a group a failed turn hands back later. */
+  const updates = new Map<string, SignalGroup>();
   const now = deps.now ?? Date.now;
 
   // Thread and HTTP groups carry no plugin; External signals gates them.
@@ -163,8 +170,6 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   const batchMayLeave = ({ group }: { group: SignalGroup }): boolean =>
     !isHeld(group) && passesGate(group);
   const mayLeave = ({ group }: { group: SignalGroup }): boolean => passesGate(group);
-  const sameGroup = (a: SignalGroup, b: SignalGroup): boolean =>
-    a.envelope.event_id === b.envelope.event_id && a.plugin === b.plugin;
   const holdsGroup = (buffer: BufferedGroup[], group: SignalGroup): boolean =>
     buffer.some((entry) => sameGroup(entry.group, group));
   const holdsInAnyBuffer = (group: SignalGroup): boolean =>
@@ -296,6 +301,35 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     if (title !== undefined && unheld.has(entry.group)) unheld.add(title.group);
   }
 
+  function insertInOrder(buffer: BufferedGroup[], entry: BufferedGroup): void {
+    buffer.push(entry);
+    buffer.sort((left, right) => left.sequence - right.sequence);
+    if (buffer.length <= BUFFER_CAP) return;
+    const evicted = buffer.shift()!;
+    if (buffer === batchBuffer) overflowGroup(evicted);
+  }
+
+  /** Changes or removes a group that still waits; it never fires. */
+  function applyUpdate(group: SignalGroup): void {
+    const key = groupKey(group);
+    const earlier = updates.get(key);
+    updates.delete(key);
+    updates.set(key, earlier === undefined ? group : updateFor(earlier, group));
+    if (updates.size > UPDATES_KEPT) updates.delete(updates.keys().next().value!);
+    const waiting = findEntry(group);
+    // No entry holds a title left off past the cap, yet the count of them can still lose it.
+    if (waiting === undefined && group.items.length > 0) return;
+    for (const buffer of Object.values(buffers)) {
+      keepRaw(buffer, (entry) => !sameGroup(entry.group, group));
+    }
+    overflow.remove((entry) => sameGroup(entry.group, group));
+    if (waiting !== undefined && group.items.length > 0) {
+      const next = updateFor(waiting.group, group);
+      insertInOrder(buffers[laneOf(next)], { ...waiting, group: next });
+    }
+    armBoundTimer();
+  }
+
   function tryFireNow(): void {
     const firing = buildLoneSend();
     if (carriedBy(firing).length === 0) return;
@@ -347,6 +381,11 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     if (pluginOf(raw) === undefined && !deps.isEnabled()) return;
     const group = parse(raw);
     if (group === undefined) return;
+    if (raw.update === true) {
+      applyUpdate(group);
+      deps.onUpdate?.(group);
+      return;
+    }
     deps.onArrival?.(group);
     route(group);
   }
@@ -355,6 +394,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     const lane = laneOf(group);
     const sink = sinks.find((entry) => entry.lane === lane)?.sink;
     if (sink === undefined) return;
+    updates.delete(groupKey(group));
     const prior = findEntry(group);
     if (prior !== undefined && prior.group !== group) {
       firstArrival.set(group, prior.waitingSince);
@@ -488,24 +528,21 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     retryAt = now() + RETRY_MS;
     frontSequence -= groups.length;
     let sequence = frontSequence;
-    for (const group of groups) {
+    for (const returned of groups) {
       const restoredSequence = sequence++;
-      if (group.overflow !== undefined) overflow.addLeftOff(group.overflow.more);
+      if (returned.overflow !== undefined) overflow.addLeftOff(returned.overflow.more);
+      const update = updates.get(groupKey(returned));
+      if (update?.items.length === 0) continue;
+      const group = update === undefined ? returned : updateFor(returned, update);
       if (holdsInAnyBuffer(group)) continue;
-      const waitingSince = firstArrival.get(group) ?? now();
+      const waitingSince = firstArrival.get(returned) ?? now();
       if (group.overflow !== undefined) {
         unheld.add(group);
         overflow.restore({ sequence: restoredSequence, group, waitingSince });
         continue;
       }
-      const buffer = buffers[laneOf(group)];
       unheld.add(group);
-      buffer.push({ sequence: restoredSequence, group, waitingSince });
-      buffer.sort((left, right) => left.sequence - right.sequence);
-      if (buffer.length > BUFFER_CAP) {
-        const evicted = buffer.shift()!;
-        if (buffer === batchBuffer) overflowGroup(evicted);
-      }
+      insertInOrder(buffers[laneOf(group)], { sequence: restoredSequence, group, waitingSince });
     }
     armBoundTimer();
   }

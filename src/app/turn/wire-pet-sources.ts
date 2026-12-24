@@ -124,6 +124,7 @@ export function wirePetSources(deps: {
       newsTiming: { onGroup: (group) => noticingSource?.newsTiming.onGroup(group) },
     },
     hiddenApp: (app) => settings.noticingSettings.hidesApp(settings.excludedAppsSettings, app),
+    onSignalUpdate: signalChips.onUpdate,
     candidates: deps.candidates,
     subscribeFocusEnded: (cb) => deps.activeHours.subscribeFocusEnded(cb),
   });

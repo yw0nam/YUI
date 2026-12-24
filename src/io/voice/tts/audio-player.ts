@@ -8,7 +8,8 @@ const audioGlobal = globalThis as unknown as {
 export interface AudioSink {
   /**
    * onAmplitude receives the normalized mouth-open value (0..1) every frame; onStart fires once
-   * playback starts, with the clip's decoded length. A sink with no audio device never calls it.
+   * playback starts, with the clip's decoded length. A sink with no audio device never calls it,
+   * nor does a clip stopped before it starts.
    */
   play(
     wav: ArrayBuffer,
@@ -61,6 +62,8 @@ export function createWebAudioSink(opts?: { getGain?: () => number }): AudioSink
   let current: AudioBufferSourceNode | null = null;
   let currentAnalyser: AnalyserNode | null = null;
   let rafId: number | null = null;
+  // Raised by stop(), so a clip still decoding knows it was cut.
+  let stops = 0;
 
   function ensureCtx(): AudioContext {
     if (!ctx) ctx = new Ctor();
@@ -77,8 +80,10 @@ export function createWebAudioSink(opts?: { getGain?: () => number }): AudioSink
   return {
     async play(wav, onAmplitude, onStart) {
       const audioCtx = ensureCtx();
+      const issuedAt = stops;
       // decodeAudioData detaches the ArrayBuffer, so pass a copy.
       const buffer = await audioCtx.decodeAudioData(wav.slice(0));
+      if (issuedAt !== stops) return;
 
       return new Promise<void>((resolve) => {
         const source = audioCtx.createBufferSource();
@@ -129,6 +134,7 @@ export function createWebAudioSink(opts?: { getGain?: () => number }): AudioSink
     },
 
     stop() {
+      stops++;
       cancelRaf();
       if (current) {
         const s = current;

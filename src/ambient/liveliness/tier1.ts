@@ -14,8 +14,7 @@
  *  - look_around   : 15~40s wait, 2~4s target hold, then back to centre; yields while attention is active
  *  - sentence_start: one-shot nod or tilt on each sentence start (600ms cooldown)
  *  - listening_nod : one-shot pitch nod signal from attention, outside the sentence cooldown
- *  - idle_returned : one slight upward gaze ~900ms
- *  - clip          : sway, look-around, accent and idle_return fade out under a oneshot/reactive clip
+ *  - clip          : sway, look-around and accent fade out under a oneshot/reactive clip
  *
  * Pure cue math lives in ./cues.ts. Here we only handle timers, state, and VRM writes.
  */
@@ -26,27 +25,20 @@ import type { LivelinessKnobs } from "../../config/validators/avatar/types";
 import { type BoneOffsetFn, downPitchSign, type Renderer, type TickFn } from "../../renderer";
 import * as cues from "./cues";
 
-type AmbientCue =
-  | "blink"
-  | "idle_sway"
-  | "breath"
-  | "look_around"
-  | "idle_returned"
-  | "sentence_start";
+type AmbientCue = "blink" | "idle_sway" | "breath" | "look_around" | "sentence_start";
 
 export interface Tier1Engine {
   /** Apply the avatar config's liveliness knobs. */
   setConfig(knobs: LivelinessKnobs): void;
   /** Register the renderer hooks (blink on onTick, bones on onBoneOffsets) + start periodic cues. */
   start(): void;
-  /** Trigger a one-shot cue (idle_returned, sentence_start). */
+  /** Trigger a one-shot cue (sentence_start). */
   trigger(cue: AmbientCue): void;
   /** Unregister both hooks + stop. */
   stop(): void;
 }
 
 const DEG = Math.PI / 180;
-const IDLE_RETURN_AMP = -0.09; // slight upward on idle return
 
 /** Moves a value toward target by at most step. */
 const moveToward = (current: number, target: number, step: number): number =>
@@ -59,11 +51,6 @@ interface Caps {
   pitchSign: 1 | -1;
   spine: Object3D | null;
   chest: Object3D | null;
-}
-
-interface OneShot {
-  /** Fixed within a tick. -1 = not yet started (fixed to the next tick's tMs). */
-  startMs: number;
 }
 
 /** Live OS reduced-motion preference. False where matchMedia is unavailable. */
@@ -121,9 +108,6 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
   // clip attenuation: 1 = full ambient liveliness, 0 = fully yielded to a clip
   let driftWeight = 1;
   let breathWeight = 1;
-
-  // one-shot cues
-  const oneShots: OneShot[] = [];
 
   /** Starts a nod accent with the accent knobs, stamping the sentence-accent cooldown. */
   const startNod = (tMs: number, durationMs?: number): void => {
@@ -304,16 +288,6 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
       }
     }
 
-    // ── Compose one-shot cues + drop expired ones ──
-    let bobPitch = 0;
-    for (let i = oneShots.length - 1; i >= 0; i--) {
-      const os = oneShots[i];
-      if (os.startMs < 0) os.startMs = tMs; // fix the start time on the first tick
-      const e = tMs - os.startMs;
-      bobPitch += IDLE_RETURN_AMP * cues.bobEnvelope(e, cues.IDLE_RETURNED_MS);
-      if (e >= cues.IDLE_RETURNED_MS) oneShots.splice(i, 1);
-    }
-
     // ── After composing, add the turns on top of what the motion wrote ──
     if (c.head) {
       add(
@@ -321,7 +295,7 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
         quat.setFromEuler(
           euler.set(
             c.pitchSign *
-              ((sway.headPitch * k.sway_head_pitch_deg * DEG + lookPitch + bobPitch + accentPitch) *
+              ((sway.headPitch * k.sway_head_pitch_deg * DEG + lookPitch + accentPitch) *
                 driftWeight), // x = pitch
             (sway.headYaw * k.sway_head_yaw_deg * DEG + lookYaw) * driftWeight, // y = yaw
             (sway.headRoll * k.sway_head_roll_deg * DEG + accentRoll) * driftWeight, // z = roll
@@ -376,8 +350,6 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
       unsubAttentionNod = renderer.onAttentionNod(onAttentionNod);
     },
     trigger(cue) {
-      // Queue one-shots only (periodic cues are automatic). startMs is fixed on the next tick (-1 sentinel).
-      if (cue === "idle_returned") oneShots.push({ startMs: -1 });
       if (cue === "sentence_start" && !reduce && knobs) accentPending = true;
       // blink/idle_sway/breath/look_around are handled by the periodic engine — no-op.
     },
@@ -421,7 +393,6 @@ export function createTier1Engine(renderer: Renderer, rng: cues.Rng = Math.rando
       lookPitch = 0;
       driftWeight = 1;
       breathWeight = 1;
-      oneShots.length = 0;
       renderer.setAmbientBlink(0);
     },
   };

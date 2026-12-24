@@ -1244,6 +1244,190 @@ describe("signals_source — delivery envelopes", () => {
   });
 });
 
+describe("signals_source — a plugin updates a held group", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const URGENT = { ...ENVELOPE, delivery: "urgent" as const };
+  const arrived = (envelope: unknown, items = [{ id: 1 }], plugin = "p"): SignalsBatch => ({
+    signals: items,
+    envelope,
+    ts: 1,
+    plugin,
+  });
+  const updated = (envelope: unknown, items: unknown[], plugin = "p"): SignalsBatch => ({
+    signals: items as SignalsBatch["signals"],
+    envelope,
+    ts: 1,
+    plugin,
+    update: true,
+  });
+
+  function start() {
+    const { bus, pushed } = fakeBus();
+    const { listen, emit: emitIdle } = fakeListen();
+    const { onInbox, emit: emitInbox } = fakeInbox();
+    const lull = fakeLull();
+    const onArrival = vi.fn();
+    const onUpdate = vi.fn();
+    const src = createSignalsSource({
+      bus,
+      present_max_idle_ms: PRESENT_MAX,
+      isEnabled: () => true,
+      onInbox,
+      listen,
+      onArrival,
+      onUpdate,
+      lull: lull.lull,
+    });
+    return { src, pushed, emitIdle, emitInbox, lull, onArrival, onUpdate };
+  }
+
+  it.each([
+    ["no items does not fire", [], []],
+    [
+      "one item fires with that item only",
+      [{ id: 2 }],
+      [
+        [
+          "signals.urgent_catchup",
+          [{ envelope: { ...URGENT, event_id: "u-1" }, items: [{ id: 2 }], plugin: "p" }],
+        ],
+      ],
+    ],
+  ])("while away, an urgent group updated to %s on return", async (_name, items, expected) => {
+    const s = start();
+    await s.src.start();
+    s.emitIdle(idleTick(HIGH_IDLE));
+    s.emitInbox(arrived({ ...URGENT, event_id: "u-1" }));
+    s.emitInbox(updated({ ...URGENT, event_id: "u-1" }, items));
+    s.emitIdle(idleTick(LOW_IDLE));
+
+    expect(fired(s.pushed)).toEqual(expected);
+    expect(s.onArrival).toHaveBeenCalledOnce();
+    expect(s.onUpdate).toHaveBeenCalledOnce();
+    s.src.stop();
+  });
+
+  it.each([
+    ["an urgent group moves to the batched ones", "urgent", "batched"],
+    ["a batched group stays one", "batched", "urgent"],
+  ] as const)("an update never raises delivery: %s", async (_name, sent, next) => {
+    const s = start();
+    await s.src.start();
+    s.emitIdle(idleTick(HIGH_IDLE));
+    s.emitInbox(arrived({ ...ENVELOPE, event_id: "d", delivery: sent }));
+    s.emitInbox(updated({ ...ENVELOPE, event_id: "d", delivery: next }, [{ id: 2 }]));
+
+    expect(s.src.drainUrgent()).toEqual([]);
+    expect(s.src.drain()).toEqual([
+      {
+        envelope: { ...ENVELOPE, event_id: "d", delivery: "batched" },
+        items: [{ id: 2 }],
+        plugin: "p",
+      },
+    ]);
+    s.src.stop();
+  });
+
+  it("a restored urgent group stays batched once an update made it so, whatever the next one says", async () => {
+    const s = start();
+    await s.src.start();
+    s.emitIdle(idleTick(LOW_IDLE));
+    s.emitInbox(arrived({ ...URGENT, event_id: "f" }));
+    const sent = s.pushed[0]!;
+    s.emitInbox(updated({ ...URGENT, event_id: "f", delivery: "batched" }, [{ id: 2 }]));
+    s.emitInbox(updated({ ...URGENT, event_id: "f" }, [{ id: 3 }]));
+    s.src.restore(sent);
+
+    expect(s.src.drainUrgent()).toEqual([]);
+    expect(s.src.drain()).toEqual([
+      {
+        envelope: { ...URGENT, event_id: "f", delivery: "batched" },
+        items: [{ id: 3 }],
+        plugin: "p",
+      },
+    ]);
+    s.src.stop();
+  });
+
+  it("a group taken back after its title was left off leaves the count of them", async () => {
+    const s = start();
+    await s.src.start();
+    s.emitIdle(idleTick(HIGH_IDLE));
+    for (let n = 1; n <= 26; n++) s.emitInbox(arrived({ ...ENVELOPE, event_id: `r-${n}` }));
+    s.emitInbox(updated({ ...ENVELOPE, event_id: "r-1" }, []));
+
+    const sent = s.src.drain();
+    expect(sent).toHaveLength(25);
+    expect(sent[0]!.overflow).toEqual({ more: 0 });
+    s.src.stop();
+  });
+
+  it("while away, an update that calls its group time-sensitive leaves it waiting", async () => {
+    const s = start();
+    await s.src.start();
+    s.emitIdle(idleTick(HIGH_IDLE));
+    s.emitInbox(arrived({ ...URGENT, event_id: "u-3" }));
+    s.emitInbox(
+      updated({ ...URGENT, event_id: "u-3", interruption_level: "time-sensitive" }, [{ id: 2 }]),
+    );
+    s.emitIdle(idleTick(HIGH_IDLE));
+
+    expect(s.pushed).toEqual([]);
+    expect(s.src.drainUrgent()).toEqual([
+      { envelope: { ...URGENT, event_id: "u-3" }, items: [{ id: 2 }], plugin: "p" },
+    ]);
+    s.src.stop();
+  });
+
+  it("an update for a group that is not held pushes nothing", async () => {
+    const s = start();
+    await s.src.start();
+    s.emitIdle(idleTick(LOW_IDLE));
+    s.emitInbox(updated({ ...URGENT, event_id: "ghost" }, [{ id: 9 }]));
+    s.emitIdle(idleTick(LOW_IDLE));
+
+    expect(s.pushed).toEqual([]);
+    expect(s.src.peek()).toEqual([]);
+    expect(s.onArrival).not.toHaveBeenCalled();
+    expect(s.onUpdate.mock.calls).toEqual([
+      [{ envelope: { ...URGENT, event_id: "ghost" }, items: [{ id: 9 }], plugin: "p" }],
+    ]);
+    s.src.stop();
+  });
+
+  it.each([
+    [
+      "items",
+      {},
+      [{ id: 2 }],
+      [{ envelope: { ...ENVELOPE, event_id: "a" }, items: [{ id: 2 }], plugin: "p" }],
+    ],
+    [
+      "a time-sensitive level, which it does not take",
+      { interruption_level: "time-sensitive" },
+      [{ id: 2 }],
+      [{ envelope: { ...ENVELOPE, event_id: "a" }, items: [{ id: 2 }], plugin: "p" }],
+    ],
+    ["no items", {}, [], []],
+  ])("a restored group follows its update with %s", async (_name, level, nextItems, expected) => {
+    const s = start();
+    await s.src.start();
+    s.emitIdle(idleTick(LOW_IDLE));
+    s.emitInbox(arrived({ ...ENVELOPE, event_id: "a" }));
+    s.lull.start();
+    s.lull.end();
+    const sent = s.pushed[0]!;
+    s.emitInbox(updated({ ...ENVELOPE, event_id: "a", ...level }, nextItems));
+    s.src.restore(sent);
+
+    expect(s.src.drain()).toEqual(expected);
+    expect(s.onArrival).toHaveBeenCalledOnce();
+    s.src.stop();
+  });
+});
+
 describe("signals_source — onArrival", () => {
   async function started(isEnabled: () => boolean, onArrival: (group: unknown) => void) {
     const { bus } = fakeBus();

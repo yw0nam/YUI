@@ -59,6 +59,14 @@
   },
   "overrides": [
     {
+      "includes": ["plugins/catalog.json"],
+      "json": {
+        "formatter": {
+          "expand": "always"
+        }
+      }
+    },
+    {
       "includes": ["src/logger.ts", "scripts/**", "src/**/*.live.test.ts"],
       "linter": {
         "rules": {

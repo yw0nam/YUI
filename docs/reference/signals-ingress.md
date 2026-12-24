@@ -124,6 +124,8 @@ A group replaces a buffered group with the same `event_id` and the same sending 
 
 A group with the same `event_id` from the same plugin waiting in another buffer is removed; a group with the same `event_id` from another plugin, or from none, stays. A restored group is dropped when any buffer already holds its same-id group. A delivered group is not compared.
 
+A plugin can also change or take back a group that still waits, without starting a turn ([Update a sent group](#update-a-sent-group)).
+
 ### The label field
 
 The `label` is the producer's one-line origin, for example `devbox · tmux yui:2 · YUI (main)`. Over 120 code points it is cut to 119 code points plus `…` and the request is accepted; a non-string label makes the envelope invalid.
@@ -303,6 +305,20 @@ The host stamps the payload with server time and the plugin's id, then emits it 
 A refused notification whose `params` is absent, `null`, or an object is one `signals refused: <reason>` line in the plugin log; scalar or array `params` are refused while the frame is decoded and leave no line.
 
 A notification sent before the handshake completes, or after the plugin is turned off, is dropped without a line. **Signals from other programs** does not gate the group ([Disabled signals](#disabled-signals)).
+
+### Update a sent group
+
+A plugin whose news went out of date sends `notifications/io.github.yw0nam.yui/signals/updated`, for example when the user answered an approval at the terminal. Its `params` has the shape of the signals notification and passes the same checks. `envelope.event_id` names a group the same plugin sent before, and `signals` holds the items that remain; an empty array takes the group back.
+
+The client changes the group where it still holds it: in a buffer, and as a chip. A group the client no longer holds is left alone. An update never starts a turn and never adds a chip.
+
+An update never makes a group more urgent than it was sent. An `urgent` group updated to `batched` moves to the batched ones; a `batched` group stays `batched`. The group keeps the `interruption_level` it was first sent with, so an update neither makes nor ends a [requested reminder](#requested-reminders).
+
+When the backend call that carried the group fails and the group returns to its buffer, it returns in its updated state, or not at all when it was taken back. The client remembers the last 20 updates for this; an older one is lost, and the group returns as it was sent.
+
+There is no HTTP form. A client that does not know the method ignores it, so a producer sends an update without checking for it.
+
+The client handles each notification on its own, so two sent back to back can arrive in either order. An update that arrives before its group changes nothing.
 
 ## Relations
 

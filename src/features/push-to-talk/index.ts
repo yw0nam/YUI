@@ -1,10 +1,4 @@
-export {
-  createPushToTalk,
-  openMicOwnsMic,
-  type PushToTalk,
-  type PushToTalkDeps,
-  type PushToTalkState,
-} from "./dispatcher/push-to-talk";
+export { openMicOwnsMic } from "./dispatcher/push-to-talk";
 export {
   createRefusedShortcut,
   type RefusedShortcutBridge,

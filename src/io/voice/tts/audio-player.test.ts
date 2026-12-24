@@ -374,6 +374,30 @@ describe("createWebAudioSink — node cleanup", () => {
     expect(analysers[0].disconnect).toHaveBeenCalled();
   });
 
+  it("a clip stopped while it decodes never starts, and the next clip plays", async () => {
+    const decodes: (() => void)[] = [];
+    (globalThis as any).AudioContext = class extends TrackingAudioContext {
+      decodeAudioData() {
+        return new Promise<unknown>((resolve) => {
+          decodes.push(() => resolve({ duration: 0.1 }));
+        });
+      }
+    };
+    const sink = createWebAudioSink();
+    const wav = new Uint8Array([1, 2, 3, 4]).buffer;
+    const started: string[] = [];
+
+    const cut = sink.play(wav, undefined, () => started.push("cut"));
+    sink.stop();
+    const next = sink.play(wav, undefined, () => started.push("next"));
+    decodes[1]();
+    decodes[0]();
+    await Promise.all([cut, next]);
+
+    expect(started).toEqual(["next"]);
+    expect(sources.length).toBe(1);
+  });
+
   it("disconnects source and analyser when stop() cuts playback short", async () => {
     const sink = createWebAudioSink();
     const wav = new Uint8Array([1, 2, 3, 4]).buffer;

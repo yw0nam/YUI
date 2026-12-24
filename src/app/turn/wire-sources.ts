@@ -79,6 +79,8 @@ export function wireDispatcherSources(deps: {
   };
   /** Whether an app's windows are hidden while noticing is on. */
   hiddenApp?: (app?: string) => boolean;
+  /** Called with a plugin's update of a group it sent before. */
+  onSignalUpdate?: (group: SignalGroup) => void;
   /** Records a screen reaction the presence gate refused. */
   candidates: CandidateRecorder;
   /** This window's Focus end; a Focus end is a lull. */
@@ -164,6 +166,7 @@ export function wireDispatcherSources(deps: {
     subscribeTimeSensitivePipelineBusy: timeSensitivePipelineBusy.subscribe,
     onArrival: deps.onSignalArrival,
     onBatchedNews: deps.noticing?.newsTiming?.onGroup,
+    onUpdate: deps.onSignalUpdate,
     lull,
   });
   void signalsSource.start();

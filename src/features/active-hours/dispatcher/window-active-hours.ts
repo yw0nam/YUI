@@ -15,7 +15,7 @@ import type {
 } from "../../../settings/rest/rest-settings";
 import { restAt, restDrawnKey, restWakeAt } from "../../../settings/rest/rest-state";
 import type { SettingsStores } from "../../../settings/settings-stores";
-import { getLocale } from "../../../ui/i18n";
+import { getLocale, subscribe as subscribeLocale } from "../../../ui/i18n";
 
 export interface FocusEnded {
   plannedMinutes: 25 | 50;
@@ -36,9 +36,12 @@ export interface WindowActiveHours {
   paceFactor(): number;
   /** Called whenever gapMs() changes value: a gap edit, a spans or card change, a span boundary crossed. */
   subscribeGap(cb: () => void): () => void;
-  /** Do-not-disturb for this pet window: rest() is set, read fresh; subscribe fires only when enabled changes. */
+  /** Do-not-disturb for this pet window: rest() is set; subscribe fires only when enabled changes. */
   dnd: Pick<FlagSettingsStore, "get" | "subscribe">;
-  /** What holds her own turns at `now`, read fresh: a running Rest or Focus, else an off span, else null. */
+  /**
+   * What holds her own turns at `now`: a running Rest or Focus, read on every call, else an off span,
+   * else null. An off span's answer is one object for the whole minute, until an input changes.
+   */
   rest(now?: number): RestState | null;
   /** Whether a Focus the user started runs, read fresh. */
   isFocusOn(): boolean;
@@ -94,8 +97,15 @@ export function createWindowActiveHours(deps: {
     return spansInUse(deps.activeHoursSettings.get().spans, card);
   };
 
-  const rest = (now = Date.now()): RestState | null =>
-    restAt(deps.restSettings.get(now), spansNow(), now);
+  // The dispatcher asks on every 16 ms tick, and spans hold whole minutes: one answer serves a minute.
+  let quiet: { minute: number; state: RestState | null } | undefined;
+  const rest = (now = Date.now()): RestState | null => {
+    const running = deps.restSettings.get(now);
+    if (running) return restAt(running, [], now);
+    const minute = Math.floor(now / MIN_MS);
+    if (quiet?.minute !== minute) quiet = { minute, state: restAt(null, spansNow(), now) };
+    return quiet.state;
+  };
 
   let pace: Pace;
   let factor: number;
@@ -104,6 +114,7 @@ export function createWindowActiveHours(deps: {
   let shownKey: string;
 
   const recompute = (): void => {
+    quiet = undefined;
     const now = Date.now();
     pace = paceAt(spansNow(), minuteOf(new Date(now)));
     const base = deps.basePaceSettings.get().pace;
@@ -171,6 +182,7 @@ export function createWindowActiveHours(deps: {
     deps.agentSettings.subscribe(recompute),
     deps.proactiveGapSettings.subscribe(recompute),
     deps.restSettings.subscribe(recompute),
+    subscribeLocale(recompute),
   ];
 
   return {
