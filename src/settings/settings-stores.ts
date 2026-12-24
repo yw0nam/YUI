@@ -314,11 +314,12 @@ export function createSettingsStores(opts?: { locale?: CueLocale; now?: () => nu
   });
   // Device-wide noticing switch, its per-provider decision keys and each character's speaking reasons.
   const decisionKeySettings = createDecisionKeySettings();
+  const decisionHealthSettings = createDecisionHealthSettings({ now: opts?.now });
   const noticingSettings = createNoticingSettings({
     keys: decisionKeySettings,
+    health: decisionHealthSettings,
     storage: localStorageNoticingStorage(),
   });
-  const decisionHealthSettings = createDecisionHealthSettings({ now: opts?.now });
   const speakingReasonsSettings = createSpeakingReasonsSettings({
     storage: localStorageSpeakingReasonsStorage(),
     locale: opts?.locale,

@@ -111,10 +111,23 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
   /** A used-up day ends by the clock, with no store change to redraw on. */
   function awaitQuota(): void {
     clearTimeout(quotaTimer);
-    const { kind, resetsAt } = decisionHealthSettings.get();
-    if (kind !== "used_up" || resetsAt === undefined) return;
-    const left = Date.parse(resetsAt) - Date.now();
-    if (left > 0) quotaTimer = setTimeout(changed, Math.min(left, MAX_TIMER_MS));
+    const { kind, resetsAt, usedUpAt } = decisionHealthSettings.get();
+    if (kind !== "used_up") return;
+    let at: number | undefined;
+    if (resetsAt !== undefined) at = Date.parse(resetsAt);
+    else if (usedUpAt !== undefined) {
+      const day = new Date(usedUpAt);
+      day.setHours(24, 0, 0, 0);
+      at = day.getTime();
+    }
+    if (at === undefined) return;
+    const left = at - Date.now();
+    if (left > 0) {
+      quotaTimer = setTimeout(() => {
+        awaitQuota();
+        changed();
+      }, Math.min(left, MAX_TIMER_MS));
+    }
   }
 
   async function remove(span: ForgetSpan): Promise<void> {

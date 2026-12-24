@@ -2,11 +2,10 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createDecisionCheck } from "../../../../../io/decision/decision-check";
-import type { DecisionHealth } from "../../../../../settings/noticing/decision-health-settings";
+import { type DecisionHealth, mayAsk } from "../../../../../settings/noticing/decision-health-settings";
 import type { DecisionProvider } from "../../../../../settings/noticing/decision-key-settings";
 import { useNotify } from "../../../../../ui/use-snapshot/use-notify";
 import type { NoticingDeps } from "./noticing-deps";
-import { quotaIsOpen } from "./use-stands-in";
 
 /** What the row says of the key: `unchecked` until a check is made of the key in use. */
 export type KeyState = "checking" | "unchecked" | DecisionHealth["kind"];
@@ -46,7 +45,10 @@ export function useDecisionConnection({
     setChecking(false);
   }
 
-  const answered = health.kind === "ok" || quotaIsOpen(health) ? null : health;
+  const answered =
+    health.kind === "ok" || (health.kind === "used_up" && mayAsk(health, Date.now()))
+      ? null
+      : health;
   const state: KeyState = checking
     ? "checking"
     : (answered?.kind ?? (accepted[provider] ? "ok" : "unchecked"));

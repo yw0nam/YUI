@@ -7,6 +7,7 @@ import {
   type PersistedStorage,
 } from "../persisted-store";
 import type { ExcludedAppsSettings } from "../playful/excluded-apps-settings";
+import type { DecisionHealthSettingsStore } from "./decision-health-settings";
 import {
   DECISION_PROVIDERS,
   type DecisionKeySettings,
@@ -83,6 +84,7 @@ function parse(v: unknown): NoticingSettings | null {
 
 export function createNoticingSettings(opts: {
   keys: DecisionKeySettings;
+  health?: Pick<DecisionHealthSettingsStore, "set">;
   storage?: NoticingStorage;
 }) {
   const core = createPersistedStore<NoticingSettings>({
@@ -93,13 +95,21 @@ export function createNoticingSettings(opts: {
     clone: (v) => structuredClone(v),
   });
 
+  const forgetHealth = (): void => {
+    opts.health?.set({ kind: "ok" });
+  };
+
   return {
     get: core.get,
     setEnabled(enabled: boolean): void {
       if (typeof enabled !== "boolean") return;
       core.update((current) => {
         if (enabled && !current.accepted[current.provider]) return current;
-        return { ...current, enabled, ...(enabled ? { setUp: true as const } : {}) };
+        return {
+          ...current,
+          enabled,
+          ...(enabled ? { paused: false, setUp: true as const } : {}),
+        };
       });
     },
     setPaused(paused: boolean): void {
@@ -112,7 +122,9 @@ export function createNoticingSettings(opts: {
     },
     setProvider(provider: DecisionProvider): void {
       if (!isProvider(provider)) return;
+      if (core.get().provider === provider) return;
       core.update((current) => ({ ...current, provider }));
+      forgetHealth();
     },
     setKey(provider: DecisionProvider, key: string): void {
       if (!isProvider(provider) || typeof key !== "string") return;
@@ -121,18 +133,18 @@ export function createNoticingSettings(opts: {
         ...current,
         accepted: { ...current.accepted, [provider]: false },
       }));
+      forgetHealth();
     },
     setAddress(provider: DecisionProvider, address: string): void {
       if (!isProvider(provider) || typeof address !== "string") return;
       const value = address.trim();
-      core.update((current) => {
-        if (current.address[provider] === value) return current;
-        return {
-          ...current,
-          address: { ...current.address, [provider]: value },
-          accepted: { ...current.accepted, [provider]: false },
-        };
-      });
+      if (core.get().address[provider] === value) return;
+      core.update((current) => ({
+        ...current,
+        address: { ...current.address, [provider]: value },
+        accepted: { ...current.accepted, [provider]: false },
+      }));
+      forgetHealth();
     },
     hidesApp(excludedApps: Pick<ExcludedAppsSettings, "includes">, app?: string): boolean {
       return core.get().enabled && excludedApps.includes(app);

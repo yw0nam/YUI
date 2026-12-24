@@ -1,6 +1,6 @@
 /** What keeps noticing from its work now, in one line with its fix: the notebook and its menu both tell it. */
 
-import type { DecisionHealth } from "../../../settings/noticing/decision-health-settings";
+import { type DecisionHealth, mayAsk } from "../../../settings/noticing/decision-health-settings";
 import type { DecisionProvider } from "../../../settings/noticing/decision-key-settings";
 import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
 import { t } from "../../../ui/i18n";
@@ -40,8 +40,8 @@ function kindOf(
   if (health.kind === "refused") return "refused";
   if (!accepted[provider]) return "unchecked";
   if (health.kind === "ok") return null;
-  const opened = health.resetsAt !== undefined && now >= Date.parse(health.resetsAt);
-  return opened ? null : health.kind;
+  if (health.kind === "used_up" && mayAsk(health, now)) return null;
+  return health.kind;
 }
 
 const TEXTS: Record<TroubleKind, (provider: DecisionProvider) => [text: string, fix?: string]> = {

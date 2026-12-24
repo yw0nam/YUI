@@ -3,6 +3,7 @@
 import { type ReactNode, useRef, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { Logger } from "../../../../../logger";
+import { mayAsk } from "../../../../../settings/noticing/decision-health-settings";
 import { decisionModelName } from "../../../../../settings/noticing/decision-providers";
 import { Button } from "../../../../../ui/controls/button/button";
 import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
@@ -64,7 +65,7 @@ export function NoticingRows({
 
   const running = enabled && !paused;
   const { recordOpen, titlesReadable } = useActivityStatus(activity, running, revision);
-  const cannotAsk = !accepted || state === "refused" || state === "used_up";
+  const cannotAsk = !accepted || !mayAsk(deps.health.current(), Date.now());
   const needsLook = running && (cannotAsk || !recordOpen || !agentConnected || !titlesReadable);
   const value = needsLook
     ? "noticing.sign_trouble"
