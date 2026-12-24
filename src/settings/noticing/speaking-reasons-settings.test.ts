@@ -380,11 +380,51 @@ describe("speakingReasonsSettings", () => {
     ).toMatchObject({ label: "Stuck again", timing: "urgent", by: "agent" });
   });
 
+  it("keeps an urgent row only while its conditions stay and the agent does not switch it on", async () => {
+    const stores = createSettingsStores({ locale: "en" });
+    stores.speakingReasonsSettings.updateReason("stuck", { timing: "urgent", enabled: false });
+    const rows = () =>
+      (readDocument(stores).character as { speaking_reasons: Row[] }).speaking_reasons;
+    const write = async (patch: Partial<Row>) =>
+      applyPatch(stores, {
+        character: {
+          speaking_reasons: rows().map((row) =>
+            row.id === "stuck" ? { ...row, ...patch } : row,
+          ),
+        },
+      });
+    const refusal =
+      'error: only the user can set timing "urgent"; keeping a row urgent needs applies, skips and readiness unchanged, and enabled not turned on';
+
+    for (const patch of [
+      { applies: "Other applies." },
+      { skips: "Other skips." },
+      { readiness: "low" as const },
+      { enabled: true },
+    ]) {
+      expect((await write(patch)).direct).toEqual({ "character.speaking_reasons": refusal });
+    }
+
+    expect(
+      (await write({ label: "New", does: "Do it.", rest_until: "2099-01-01" })).direct,
+    ).toEqual({ "character.speaking_reasons": "ok" });
+    expect(
+      (
+        await write({
+          timing: "now",
+          applies: "Other applies.",
+          skips: "Other skips.",
+          readiness: "high",
+        })
+      ).direct,
+    ).toEqual({ "character.speaking_reasons": "ok" });
+  });
+
   it("refuses an agent write that makes a row urgent, naming the rule in one sentence", async () => {
     const stores = createSettingsStores({ locale: "en" });
     const rows = (readDocument(stores).character as { speaking_reasons: Row[] }).speaking_reasons;
     const refusal =
-      'error: only the user can set timing "urgent"; keep urgent only on rows that were already urgent under the same id';
+      'error: only the user can set timing "urgent"; keeping a row urgent needs applies, skips and readiness unchanged, and enabled not turned on';
     const promoted = rows.map((r) => (r.id === "again" ? { ...r, timing: "urgent" as const } : r));
 
     expect(await applyPatch(stores, { character: { speaking_reasons: promoted } })).toEqual({
