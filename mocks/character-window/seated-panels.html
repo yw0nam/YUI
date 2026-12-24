@@ -1,0 +1,67 @@
+<!doctype html>
+<!-- #2606: where the tool-panel ring sits while she is seated. Real panel code and clip, rendered into ./seated-panels-assets/. Open straight from disk. -->
+<html lang="en" data-theme="dawn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seated tool panels: the ring's height (#2606)</title>
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<style>
+  body { margin: 0; padding: 28px 32px 48px; background: var(--yui-panel-bg); color: var(--yui-text); font: 400 15px/1.5 var(--yui-font); }
+  h1 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+  .lede { margin: 0 0 18px; max-width: 72ch; color: var(--yui-text-dim); }
+  .seg { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 20px; border-radius: 999px; background: var(--yui-selected); }
+  .seg button { border: 0; padding: 7px 16px; border-radius: 999px; background: none; color: var(--yui-text-dim); font: 500 14px/1.3 var(--yui-font); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--yui-group-bg); color: var(--yui-text); }
+  .seg button:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+  figure { margin: 0; width: 400px; }
+  .win { position: relative; width: 400px; height: 600px; overflow: hidden; border-radius: 10px; background: oklch(0.72 0.035 230); }
+  .ledge { position: absolute; left: 0; right: 0; top: 380px; bottom: 0; background: oklch(0.97 0.006 230); }
+  .ledge::before { content: ""; position: absolute; inset: 0 0 auto; height: 28px; background: oklch(0.91 0.01 230); }
+  .ledge i { position: absolute; left: 24px; height: 9px; border-radius: 5px; background: oklch(0.86 0.012 230); }
+  .win[data-seat="chair"] .ledge { display: none; }
+  .win img { position: absolute; inset: 0; width: 400px; height: 600px; }
+  .none { position: absolute; inset: auto 24px 40px; color: oklch(0.28 0.03 230); }
+  figcaption { padding-top: 12px; }
+  figcaption b { font-weight: 600; }
+  figcaption p { margin: 4px 0 0; color: var(--yui-text-dim); }
+</style>
+</head>
+<body>
+<h1>Where the ring goes while she sits</h1>
+<p class="lede">She works on the panel in her hand. The other panels circle her on the ring. Each loop is 7.2 s, so the ring jumps once where the loop restarts; in the app it turns without a break.</p>
+<div class="seg" role="group" aria-label="Where she sits">
+  <button type="button" data-seat="window" aria-pressed="true">On a window</button>
+  <button type="button" data-seat="chair" aria-pressed="false">In the armchair</button>
+</div>
+<div class="row">
+  <figure>
+    <div class="win" data-seat="window"><div class="ledge"><i style="top:60px;width:58%"></i><i style="top:84px;width:74%"></i><i style="top:108px;width:41%"></i></div><img data-window="lap" data-chair="lap-chair" alt="The ring circles her waist just above her lap"></div>
+    <figcaption><b>A. Above her lap (picked)</b><p>The waist ring she has while standing. It clears her thighs, the held panel and the armrests. A panel passes in front of her waist.</p></figcaption>
+  </figure>
+  <figure>
+    <div class="win" data-seat="window"><div class="ledge"><i style="top:60px;width:58%"></i><i style="top:84px;width:74%"></i><i style="top:108px;width:41%"></i></div><img data-window="legs" data-chair="legs-chair" alt="The ring circles her lower legs"></div>
+    <figcaption><b>B. Around her legs</b><p>Leaves her body clear. It covers the window she sits on, and in the armchair the panels cut into the chair's legs.</p></figcaption>
+  </figure>
+  <figure>
+    <div class="win" data-seat="window"><div class="ledge"><i style="top:60px;width:58%"></i><i style="top:84px;width:74%"></i><i style="top:108px;width:41%"></i></div><img data-window="hip" data-chair="" alt="The ring runs through her thighs"><p class="none" hidden>Not rendered in the armchair: it already fails on a window.</p></div>
+    <figcaption><b>Today's height, for comparison</b><p>At her hips the panels pass through her thighs.</p></figcaption>
+  </figure>
+</div>
+<script>
+  const show = (seat) => {
+    for (const b of document.querySelectorAll(".seg button")) b.setAttribute("aria-pressed", String(b.dataset.seat === seat));
+    for (const win of document.querySelectorAll(".win")) {
+      win.dataset.seat = seat;
+      const img = win.querySelector("img"), name = img.dataset[seat], none = win.querySelector(".none");
+      img.hidden = !name;
+      if (name) img.src = `seated-panels-assets/${name}.webp`;
+      if (none) none.hidden = Boolean(name);
+    }
+  };
+  for (const b of document.querySelectorAll(".seg button")) b.addEventListener("click", () => show(b.dataset.seat));
+  show(location.hash === "#chair" ? "chair" : "window");
+</script>
+</body>
+</html>
