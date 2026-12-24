@@ -30,6 +30,7 @@ const TEST_THEME: ThemeSource = {
 
 function makeVrmRig(): {
   vrm: VRM;
+  hips: THREE.Object3D;
   upper: THREE.Object3D;
   lower: THREE.Object3D;
   rightHand: THREE.Object3D;
@@ -85,6 +86,7 @@ function makeVrmRig(): {
   } as unknown as VRM;
   return {
     vrm,
+    hips,
     upper: right.upper,
     lower: right.lower,
     rightHand: right.hand,
@@ -375,6 +377,20 @@ function ringOpacity(scene: THREE.Scene): number {
     }
   });
   return maxOpacity;
+}
+
+function ringPosition(scene: THREE.Scene): THREE.Vector3 {
+  let position = new THREE.Vector3();
+  scene.traverse((obj) => {
+    if (
+      obj instanceof THREE.Mesh &&
+      obj.geometry instanceof THREE.TorusGeometry &&
+      obj.material instanceof THREE.MeshBasicMaterial
+    ) {
+      position = obj.getWorldPosition(new THREE.Vector3());
+    }
+  });
+  return position;
 }
 
 function present(overrides: Partial<ToolPanelsPresentation> = {}): ToolPanelsPresentation {
@@ -804,6 +820,40 @@ describe("createToolPanelsParticipant", () => {
     const stoodUp = changeSeat(true);
     expect(stoodUp.played).toEqual(["tool_sit_pull", "idle", "tool_pull", "tool_tap"]);
     expect(stoodUp.z).toBeGreaterThan(0.3);
+  });
+
+  it("hangs the seated ring a lift over the live hips and the panel at the leaned front spot, standing on the root", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.rig.vrm.scene.position.set(0.3, 0.2, -0.4);
+    h.rig.hips.position.y = 0.56;
+
+    h.setSeated(true);
+    h.participant.setPresentation(present());
+    h.motion.setFrame(26);
+    h.step(0.05);
+    h.motion.emit({ type: "ended", id: "tool_sit_pull", reason: "finished" });
+    h.motion.setFrame(0);
+    h.step(0.016);
+
+    const round = (v: THREE.Vector3): number[] =>
+      [v.x, v.y, v.z].map((n) => Number(n.toFixed(4)));
+    expect(round(ringPosition(h.scene))).toEqual([0.3, 0.8943, -0.4]);
+    expect(round(h.kit().byKind("terminal").group.position)).toEqual([-0.0686, 1.168, -0.0976]);
+
+    h.participant.setPresentation(null);
+    h.step(0.25);
+    h.setSeated(false);
+    h.participant.setPresentation(present());
+    h.motion.setFrame(26);
+    h.step(0.05);
+    h.motion.emit({ type: "ended", id: "tool_pull", reason: "finished" });
+    h.motion.setFrame(0);
+    h.step(0.016);
+
+    expect(round(ringPosition(h.scene))).toEqual([0.3, 1.2, -0.4]);
+    expect(round(h.kit().byKind("terminal").group.position)).toEqual([-0.0686, 1.608, -0.0594]);
+    h.participant.dispose();
   });
 
   it("hiding the panels finishes the seated tool clip that plays", () => {
