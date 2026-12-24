@@ -215,6 +215,7 @@ jobs:
             rust:
               - 'src-tauri/**'
               - 'fixtures/**'
+              - 'src/contract/builtin-client-tools.json'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'plugins/*/Cargo.toml'
@@ -260,9 +261,11 @@ jobs:
             rust:
               - 'src-tauri/**'
               - 'fixtures/**'
+              - 'src/contract/builtin-client-tools.json'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'plugins/*/Cargo.toml'
+              - 'plugins/catalog.json'
               - '.github/workflows/ci.yml'
       - uses: dtolnay/rust-toolchain@stable
         if: github.event_name != 'pull_request' || steps.chg.outputs.rust == 'true'
