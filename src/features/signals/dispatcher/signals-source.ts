@@ -282,8 +282,9 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   /** Changes or removes a group that still waits; it never fires. */
   function applyUpdate(group: SignalGroup): void {
     const key = groupKey(group);
+    const earlier = updates.get(key);
     updates.delete(key);
-    updates.set(key, group);
+    updates.set(key, earlier === undefined ? group : updateFor(earlier, group));
     if (updates.size > UPDATES_KEPT) updates.delete(updates.keys().next().value!);
     const waiting = findEntry(group);
     // No entry holds a title left off past the cap, yet the count of them can still lose it.
