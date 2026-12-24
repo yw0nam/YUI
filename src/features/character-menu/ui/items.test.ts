@@ -31,20 +31,26 @@ const state = (over: Partial<MenuState> = {}): MenuState => ({
 const ids = (items: { id: string }[]) => items.map((i) => i.id);
 
 it.each([
-  ["main", ["talk", "rest", "step_aside", "click_through", "listen", "settings"]],
-  ["bound", ["talk", "rest", "step_aside", "click_through", "settings"]],
+  ["main", ["talk", "things", "listen"]],
+  ["bound", ["talk", "things"]],
 ] as const)("the %s window's right column holds %j", (kind, right) => {
   const top = topItems(kind, state());
 
   expect(ids(top.right)).toEqual(right);
-  expect(ids(top.left)).toEqual(["body", "voice", "pace", "more"]);
+  expect(ids(top.left)).toEqual(["rest", "step_aside", "more"]);
+});
+
+it("names Things to do as the input's list button does", () => {
+  const item = topItems("main", state()).right.find((i) => i.id === "things");
+
+  expect(item).toMatchObject({ label: "Things to do", glyph: "things", role: "action" });
 });
 
 it("gives step_aside role action and sets click_through on from state", () => {
-  const off = topItems("main", state({ clickThrough: false })).right;
-  const on = topItems("main", state({ clickThrough: true })).right;
+  const off = listItems("more", "main", state({ clickThrough: false }));
+  const on = listItems("more", "main", state({ clickThrough: true }));
 
-  expect(off.find((i) => i.id === "step_aside")?.role).toBe("action");
+  expect(topItems("main", state()).left.find((i) => i.id === "step_aside")?.role).toBe("action");
   expect([
     off.find((i) => i.id === "click_through")?.role,
     off.find((i) => i.id === "click_through")?.on,
@@ -53,27 +59,26 @@ it("gives step_aside role action and sets click_through on from state", () => {
 });
 
 it("marks each top-level toggle with its state", () => {
-  const top = topItems("main", state({ talk: true, clickThrough: true, listen: false }));
+  const top = topItems("main", state({ talk: true, listen: false }));
 
-  expect(top.right.map((i) => [i.label, i.on])).toEqual([
+  expect([...top.right, ...top.left].map((i) => [i.label, i.on])).toEqual([
     ["Talk", true],
+    ["Things to do", undefined],
+    ["Listen", false],
     ["Rest", false],
     ["Step aside", undefined],
-    ["Click-through", true],
-    ["Listen", false],
-    ["Settings", undefined],
+    ["More", undefined],
   ]);
 });
 
 it("writes On under a toggle that is on, but not under Talk, whose open input shows it", () => {
-  const on = state({ talk: true, clickThrough: true, listen: true, unified: true });
+  const on = state({ talk: true, clickThrough: true, listen: true });
   const items = [...topItems("main", on).right, ...listItems("more", "main", on)];
 
   expect(items.filter((i) => i.role === "toggle").map((i) => [i.id, i.value])).toEqual([
     ["talk", undefined],
-    ["click_through", "On"],
     ["listen", "On"],
-    ["unified", "On"],
+    ["click_through", "On"],
   ]);
 });
 
@@ -86,9 +91,9 @@ it.each([
     [undefined, undefined, "Normal"],
   ],
 ] as const)("shows %s under Body, Voice and Pace", (_name, over, values) => {
-  const { left } = topItems("main", state(over));
+  const items = listItems("more", "main", state(over));
 
-  expect(left.map((i) => i.value)).toEqual([...values, undefined]);
+  expect(items.filter((i) => i.role === "list").map((i) => i.value)).toEqual(values);
 });
 
 const clock = (h: number, m: number, day = 26) => new Date(2026, 10, day, h, m).getTime();
@@ -121,7 +126,7 @@ it.each([
   ],
   ["in an all-day quiet span", { kind: "quiet" }, clock(10, 20), ["Quiet", undefined, false]],
 ] as const)("labels Rest %s and opens its list", (_name, rest, now, [label, value, on]) => {
-  const item = topItems("main", state({ rest: rest as RestState | null }), now).right[1]!;
+  const item = topItems("main", state({ rest: rest as RestState | null }), now).left[0]!;
 
   expect([item.role, item.label, item.value, item.on === true]).toEqual(["list", label, value, on]);
 });
@@ -132,7 +137,7 @@ it("labels Rest with the break's time left, in the off look, over a quiet span",
     focusBreak: { endsAt: clock(15, 0) },
   };
 
-  const item = topItems("main", state(over), clock(14, 57)).right[1]!;
+  const item = topItems("main", state(over), clock(14, 57)).left[0]!;
 
   expect([item.label, item.value, item.on === true]).toEqual(["Break", "3 min left", false]);
 });
@@ -222,33 +227,17 @@ it("the Rest list in a break holds its time, End now and both Focus rows", () =>
 });
 
 it.each([
-  [
-    "main",
-    ["back", "threads", "unified", "terminal", "more-divider", "reset", "quit"],
-    "2 waiting",
-  ],
-  [
-    "bound",
-    ["back", "threads", "unified", "terminal", "more-divider", "reset", "turn-off"],
-    undefined,
-  ],
-] as const)("the %s window's More list holds %j, with the waiting Threads as %s", (kind, more, waiting) => {
-  const items = listItems("more", kind, state({ unified: true }));
-
-  expect(ids(items)).toEqual(more);
-  expect(items.find((i) => i.id === "threads")!.value).toBe(waiting);
-  expect(items.find((i) => i.id === "unified")!.on).toBe(true);
-  expect(items.filter((i) => i.role === "danger").map((i) => i.id)).toEqual(
-    more.filter((id) => id === "reset" || id === "turn-off" || id === "quit"),
-  );
-});
-
-it("puts Quit at the bottom of main's More with the power glyph, and only on main", () => {
-  const main = listItems("more", "main", state()).find((i) => i.id === "quit");
-  const bound = listItems("more", "bound", state()).find((i) => i.id === "quit");
-
-  expect(main).toMatchObject({ label: "Quit", glyph: "quit", role: "danger" });
-  expect(bound).toBeUndefined();
+  "main",
+  "bound",
+] as const)("the %s window's More holds her choices, Click-through and Settings under Back", (kind) => {
+  expect(ids(listItems("more", kind, state()))).toEqual([
+    "back",
+    "body",
+    "voice",
+    "pace",
+    "click_through",
+    "settings",
+  ]);
 });
 
 it.each([
@@ -284,7 +273,7 @@ it("names the Settings, Back and More… pills by what they do", () => {
   const aria = (items: { id: string; aria?: string }[], id: string) =>
     items.find((i) => i.id === id)?.aria;
 
-  expect(aria(topItems("main", state()).right, "settings")).toBe(
+  expect(aria(listItems("more", "main", state()), "settings")).toBe(
     "Settings, opens the settings window",
   );
   expect(aria(listItems("body", "main", state()), "back")).toBe("Back to the menu");

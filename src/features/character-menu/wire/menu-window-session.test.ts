@@ -198,14 +198,14 @@ it("sends a closing pick to the first pet after another open took the window", a
   deliver(open(1));
   await shown(1);
 
-  pill("settings")?.click();
+  pill("things")?.click();
   deliver(open(2));
 
   await shown(2);
   expect(emits()).toEqual([
     { type: "shown", id: "main#1" },
     { type: "closed", id: "main#1", refocus: true },
-    { type: "action", id: "main#1", action: "settings" },
+    { type: "action", id: "main#1", action: "things" },
     { type: "shown", id: "main#2" },
   ]);
 });
@@ -247,7 +247,7 @@ it("emits take when Quit is clicked, treats the held Quit? button as interactive
 
   pill("more")?.click();
   pill("quit")?.click();
-  expect(emits()).toContainEqual({ type: "action", id: "main#1", action: "take", value: "left" });
+  expect(emits()).toContainEqual({ type: "action", id: "main#1", action: "take", value: "right" });
 
   deliver({
     type: "state",

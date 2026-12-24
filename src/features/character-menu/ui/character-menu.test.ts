@@ -54,7 +54,7 @@ function build(over: Partial<TestState> = {}, opts: { fold?: "none" | "left" | "
   let blur = (): void => {};
   const actions = {
     talk: vi.fn(),
-    things: vi.fn(),
+    things: vi.fn(() => void order.push("things")),
     rest: vi.fn(),
     stepAside: vi.fn(() => void order.push("stepAside")),
     clickThrough: vi.fn(),
@@ -113,6 +113,12 @@ function build(over: Partial<TestState> = {}, opts: { fold?: "none" | "left" | "
   return { menu, actions, restore, order, state, blur: () => blur(), setKind, setReduced, advance };
 }
 
+const TOP = { right: ["Talk", "Things to do", "Listen"], left: ["Rest", "Step aside", "More"] };
+const MORE = {
+  right: ["Threads", "Unified chat", "Terminal", "Reset chat", "Quit"],
+  left: ["Back", "Body", "Voice", "Pace", "Click-through", "Settings"],
+};
+const shown = () => ({ right: labels("right"), left: labels("left") });
 const labels = (side: "left" | "right") =>
   [...mount.querySelectorAll(`.yui-cmenu__col--${side} .yui-cmenu__label`)].map(
     (e) => e.textContent,
@@ -143,15 +149,7 @@ it("opens with focus on Talk and her name above her", async () => {
 
   expect(menu.isOpen()).toBe(true);
   expect(focused()).toBe("talk");
-  expect(labels("right")).toEqual([
-    "Talk",
-    "Rest",
-    "Step aside",
-    "Click-through",
-    "Listen",
-    "Settings",
-  ]);
-  expect(labels("left")).toEqual(["Body", "Voice", "Pace", "More"]);
+  expect(shown()).toEqual(TOP);
   expect(mount.querySelector(".yui-cmenu__name")?.textContent).toBe("Yui");
 });
 
@@ -162,6 +160,7 @@ it.each([
 ] as const)("draws the Pace pill at 24px with the %s pace's bars", async (pace, icon) => {
   const { menu } = build({ pace });
   await menu.open();
+  click("more");
 
   const drawn = mount
     .querySelector('.yui-cmenu__col--left [data-id="pace"] [data-icon]')
@@ -176,6 +175,7 @@ it("draws the None voice choice with voice-off", async () => {
   const { menu } = build({ voices: [{ id: "", label: "" }], voice: "" });
   await menu.open();
 
+  click("more");
   tap("voice");
   const none = mount.querySelector(
     '.yui-cmenu__col--left:not(.is-leaving) [data-id="voice:"] [data-icon]',
@@ -267,8 +267,8 @@ it("reads her kind on each open, so one menu serves every character", async () =
   await menu.open();
 
   expect([main, labels("right")]).toEqual([
-    ["Talk", "Rest", "Step aside", "Click-through", "Listen", "Settings"],
-    ["Talk", "Rest", "Step aside", "Click-through", "Settings"],
+    ["Talk", "Things to do", "Listen"],
+    ["Talk", "Things to do"],
   ]);
 });
 
@@ -283,25 +283,74 @@ it("redraws from the state it reads on refresh, focus staying on its row", async
   expect([pill("listen")?.getAttribute("aria-checked"), focused()]).toEqual(["true", "listen"]);
 });
 
-it("replaces the left column in place with a list and Back, and Back returns to Body", async () => {
+it("fills both columns with More, and Back returns to More's pill at the top", async () => {
   const { menu } = build();
   await menu.open();
 
-  click("body");
-  expect(labels("left")).toEqual(["Back", "Yui", "Natsume", "More…"]);
-  expect(labels("right")).toEqual([
-    "Talk",
-    "Rest",
-    "Step aside",
-    "Click-through",
-    "Listen",
-    "Settings",
-  ]);
-  expect(focused()).toBe("body:yui");
+  click("more");
+  expect(shown()).toEqual(MORE);
+  expect(focused()).toBe("body");
 
   click("back");
-  expect(labels("left")).toEqual(["Body", "Voice", "Pace", "More"]);
-  expect(focused()).toBe("body");
+  expect(shown()).toEqual(TOP);
+  expect(focused()).toBe("more");
+});
+
+it.each([
+  ["main", { waiting: 2, unified: true }, "2 waiting", ["reset", "quit"]],
+  ["bound", { waiting: 2 }, null, ["reset", "turn-off"]],
+] as const)("ends the %s window's More with its danger picks, the waiting Threads under Threads in main alone", async (kind, over, waiting, danger) => {
+  const { menu, setKind } = build(over);
+  setKind(kind);
+  await menu.open();
+  click("more");
+
+  expect(value("threads")).toBe(waiting);
+  expect(value("unified")).toBe("unified" in over ? "On" : null);
+  expect(
+    [...mount.querySelectorAll<HTMLElement>(".yui-cmenu__col--right .is-danger")].map(
+      (e) => e.dataset.id,
+    ),
+  ).toEqual(danger);
+  expect(rows("right")[3]).toBe("separator");
+});
+
+it.each([
+  ["body", ["Back", "Yui", "Natsume", "More…"], "body:yui"],
+  ["voice", ["Back", "None", "More…"], "voice:"],
+  ["pace", ["Back", "Less", "Normal", "More"], "pace:normal"],
+] as const)("opens %s over More's left column alone, and Back, Escape and a pick return to More", async (list, items, chosen) => {
+  const { menu } = build({ voices: [{ id: "", label: "" }] });
+  await menu.open();
+  click("more");
+
+  click(list);
+  expect([shown(), focused()]).toEqual([{ right: MORE.right, left: items }, chosen]);
+
+  for (const leave of [
+    () => click("back"),
+    () => press("Escape"),
+    () => press("ArrowLeft"),
+    () => click(chosen),
+  ]) {
+    leave();
+    expect([shown(), focused()]).toEqual([MORE, list]);
+    click(list);
+  }
+});
+
+it("moves between More's columns with ← and →, ← from the left one going back", async () => {
+  const { menu } = build();
+  await menu.open();
+  click("more");
+
+  press("ArrowRight");
+  const right = focused();
+  press("ArrowLeft");
+  const left = focused();
+  press("ArrowLeft");
+
+  expect([right, left, focused()]).toEqual(["unified", "body", "more"]);
 });
 
 const LONG = "A calm voice, low and slow, recorded at dawn";
@@ -315,7 +364,8 @@ it("shows the chosen body, voice and pace under their names, a pick changing the
     voice: "v1",
   });
   await menu.open();
-  const values = () => ["body", "voice", "pace", "more"].map(value);
+  click("more");
+  const values = () => ["body", "voice", "pace"].map(value);
   const before = values();
 
   click("voice");
@@ -325,9 +375,9 @@ it("shows the chosen body, voice and pace under their names, a pick changing the
   menu.refresh();
 
   expect([before, picked, values()]).toEqual([
-    ["Yui", "Soft", "Normal", null],
-    ["Yui", "Soft", "Normal", null],
-    ["Yui", LONG, "Normal", null],
+    ["Yui", "Soft", "Normal"],
+    ["Yui", "Soft", "Normal"],
+    ["Yui", LONG, "Normal"],
   ]);
   expect(pill("voice")?.title).toBe(LONG);
   click("voice");
@@ -338,6 +388,7 @@ it("names and checks a voice chosen elsewhere from past the five its list opened
   const voices = Array.from({ length: 9 }, (_, i) => ({ id: `v${i + 1}`, label: `V${i + 1}` }));
   const { menu, state } = build({ voices, voice: "v1" });
   await menu.open();
+  click("more");
   click("voice");
 
   state.voice = "v8";
@@ -355,6 +406,7 @@ it("keeps the five bodies it opened with until it closes, a pick only moving the
     state.body = id;
   });
   await menu.open();
+  click("more");
 
   click("body");
   click("body:o2");
@@ -421,7 +473,7 @@ it.each([
 
 it.each([
   ["Esc", () => press("Escape")],
-  ["a closing pick", () => click("settings")],
+  ["a closing pick", () => click("things")],
 ])("closes at once on %s and restores the window at once", async (_name, act) => {
   const { menu, restore } = build();
   await menu.open();
@@ -466,39 +518,41 @@ it("closes at once and restores once when an agent move ends it during its exit"
   expect(restore).toHaveBeenCalledOnce();
 });
 
-it("keeps the old column inert and out of reach while a list swap crossfades, until its exit ends", async () => {
+it("keeps the old columns inert and out of reach while a list swap crossfades, until their exit ends", async () => {
   const { menu } = build();
   await menu.open();
 
   tap("more");
 
-  const [old] = leaving();
-  expect(leaving()).toHaveLength(1);
-  expect(old!.hasAttribute("inert")).toBe(true);
-  expect([...old!.querySelectorAll<HTMLElement>("[data-id]")].map((e) => e.dataset.id)).toEqual([
-    "body",
-    "voice",
-    "pace",
-    "more",
+  const old = leaving();
+  const idsIn = (column: HTMLElement) =>
+    [...column.querySelectorAll<HTMLElement>("[data-id]")].map((e) => e.dataset.id);
+  expect(old.map((column) => [column.hasAttribute("inert"), idsIn(column)])).toEqual([
+    [true, ["talk", "things", "listen"]],
+    [true, ["rest", "step_aside", "more"]],
   ]);
   const targets = [...mount.querySelectorAll(MENU_PILLS)];
-  expect(targets.filter((el) => old!.contains(el))).toEqual([]);
-  expect(focused()).toBe("threads");
+  expect(targets.filter((el) => old.some((column) => column.contains(el)))).toEqual([]);
+  expect(focused()).toBe("body");
 
-  // A second swap within the exit drops the first old column at once.
+  // A second swap within the exit drops the first old columns at once.
   tap("back");
-  expect(leaving().map((c) => c.dataset.list)).toEqual(["more"]);
+  expect(leaving().map((c) => c.dataset.list)).toEqual([undefined, "more"]);
   expect(focused()).toBe("more");
 
   opacityEnded(leaving()[0]!);
+  expect(leaving()).toHaveLength(2);
+  opacityEnded(leaving()[1]!);
   expect(leaving()).toEqual([]);
 });
 
 it("acts on the incoming column when Enter picks during a swap, with no crossfade", async () => {
   const { menu, actions } = build();
   await menu.open();
+  click("more");
   tap("body");
-  expect(leaving()).toHaveLength(1);
+  // Her body's list swaps the left column alone.
+  expect(leaving().map((c) => c.dataset.list)).toEqual(["more"]);
   expect(focused()).toBe("body:yui");
 
   // Enter on the focused pill clicks it.
@@ -506,7 +560,7 @@ it("acts on the incoming column when Enter picks during a swap, with no crossfad
 
   expect(actions.body).toHaveBeenCalledExactlyOnceWith("yui");
   expect(leaving()).toEqual([]);
-  expect(labels("left")).toEqual(["Body", "Voice", "Pace", "More"]);
+  expect(shown()).toEqual(MORE);
   expect(focused()).toBe("body");
 });
 
@@ -525,12 +579,15 @@ it("writes On under an ON toggle's name, and its pick keeps the menu open", asyn
 
 it("runs a closing pick once the window is restored", async () => {
   const { menu, order } = build();
-  await menu.open();
 
-  click("settings");
-
-  await vi.waitFor(() => expect(order).toEqual(["restore", "settings"]));
-  expect(menu.isOpen()).toBe(false);
+  for (const id of ["things", "settings"]) {
+    await menu.open();
+    click("more");
+    if (id === "things") click("back");
+    click(id);
+    await vi.waitFor(() => expect(order.splice(0)).toEqual(["restore", id]));
+    expect(menu.isOpen()).toBe(false);
+  }
 });
 
 it("runs a closing pick even when the window fails to restore", async () => {
@@ -540,9 +597,9 @@ it("runs a closing pick even when the window fails to restore", async () => {
   });
   await menu.open();
 
-  click("settings");
+  click("things");
 
-  await vi.waitFor(() => expect(actions.settings).toHaveBeenCalledOnce());
+  await vi.waitFor(() => expect(actions.things).toHaveBeenCalledOnce());
   expect(menu.isOpen()).toBe(false);
 });
 
@@ -573,7 +630,7 @@ const rows = (side: "left" | "right") =>
     (e) => e.getAttribute("role") ?? "",
   );
 
-it("opens Rest in the right column with a divider before Focus, the left column staying", async () => {
+it("opens Rest in the left column with a divider before Focus, the right column staying", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(clock(21, 10, 26));
   const { menu } = build();
@@ -581,7 +638,7 @@ it("opens Rest in the right column with a divider before Focus, the left column 
 
   click("rest");
 
-  expect(labels("right")).toEqual([
+  expect(labels("left")).toEqual([
     "Back",
     "For 1 hour",
     "Until tonight",
@@ -590,8 +647,8 @@ it("opens Rest in the right column with a divider before Focus, the left column 
     "Focus 25 min",
     "Focus 50 min",
   ]);
-  expect(rows("right")[5]).toBe("separator");
-  expect(labels("left")).toEqual(["Body", "Voice", "Pace", "More"]);
+  expect(rows("left")[5]).toBe("separator");
+  expect(labels("right")).toEqual(TOP.right);
   expect(focused()).toBe("rest:hour");
 });
 
@@ -601,7 +658,7 @@ it("draws Rest in the On look with its end under it while she rests", async () =
   const { menu } = build({ rest: RESTING });
   await menu.open();
 
-  expect([pill("rest")?.classList.contains("is-on"), labels("right")[1], value("rest")]).toEqual([
+  expect([pill("rest")?.classList.contains("is-on"), labels("left")[0], value("rest")]).toEqual([
     true,
     "Rest",
     "Until 08:00",
@@ -635,16 +692,13 @@ it("starts or ends Rest on a pick and returns to the top level on Rest", async (
 
   click("rest");
   click("rest:end");
-  const after = [labels("right"), focused()];
+  const after = [shown(), focused()];
   state.rest = null;
   click("rest");
   click("rest:hour");
 
   expect(actions.rest.mock.calls).toEqual([["end"], ["hour"]]);
-  expect(after).toEqual([
-    ["Talk", "Rest", "Step aside", "Click-through", "Listen", "Settings"],
-    "rest",
-  ]);
+  expect(after).toEqual([TOP, "rest"]);
 });
 
 it("starts a Focus at once when a Focus length is picked, and closes the menu", async () => {
@@ -684,12 +738,12 @@ it("redraws an open Rest list at 08:00 without a click, offering Until tonight a
   const { menu } = build();
   await menu.open();
   click("rest");
-  const before = labels("right").includes("Until tonight");
+  const before = labels("left").includes("Until tonight");
 
   vi.setSystemTime(clock(8, 0));
   menu.refresh();
 
-  expect([before, labels("right").includes("Until tonight")]).toEqual([false, true]);
+  expect([before, labels("left").includes("Until tonight")]).toEqual([false, true]);
 });
 
 it("closes with refocus false and then calls stepAside when Step aside is picked", async () => {
@@ -707,6 +761,7 @@ it("closes with refocus false and then calls stepAside when Step aside is picked
 it("sets clickThrough and closes the menu when Click-through is picked", async () => {
   const { menu, actions, restore } = build({ clickThrough: false });
   await menu.open();
+  click("more");
 
   click("click_through");
 
@@ -726,7 +781,7 @@ it("opens Sure?/Cancel on a pointer pick on Quit without resisting, and quits on
 
   tap("quit");
   expect(actions.resisted).not.toHaveBeenCalled();
-  expect(actions.take).toHaveBeenCalledExactlyOnceWith("left");
+  expect(actions.take).toHaveBeenCalledExactlyOnceWith("right");
   expect(sure()).toBeNull();
   state.hold = { phase: "in_place" };
   menu.refresh();
@@ -748,7 +803,7 @@ it("opens Sure?/Cancel on a keyboard pick on Quit without resisting, with focus 
   // Programmatic activation has no click count, like Enter and Space.
   click("quit");
   expect(actions.resisted).not.toHaveBeenCalled();
-  expect(actions.take).toHaveBeenCalledExactlyOnceWith("left");
+  expect(actions.take).toHaveBeenCalledExactlyOnceWith("right");
   expect(sure()).toBeNull();
   state.hold = { phase: "in_place" };
   menu.refresh();
@@ -998,7 +1053,7 @@ const pointer = (el: Element, type: "pointerenter" | "pointerleave", pointerType
   );
 
 it.each([
-  ["none", "left"],
+  ["none", "right"],
   ["right", "right"],
   ["left", "left"],
 ] as const)("asks to take Quit with the column side when fold is %s and ignores repeats while asking or reaching", async (fold, side) => {
@@ -1335,7 +1390,7 @@ it("moves focus to the slot on carry when focus sat on another pill", async () =
   const { menu, state } = build();
   await menu.open();
   click("more");
-  pill("talk")?.focus();
+  pill("threads")?.focus();
 
   tap("quit");
   state.hold = { phase: "reach" };
@@ -1420,16 +1475,16 @@ it("sends putBack once on Esc during reach and leaves Quit pickable again when r
   expect(mount.querySelector(".yui-cmenu__pill.is-dim")).toBeNull();
 
   tap("quit");
-  expect(actions.take.mock.calls).toEqual([["left"], ["left"]]);
+  expect(actions.take.mock.calls).toEqual([["right"], ["right"]]);
 });
 
 it.each([
   ["right", "ArrowRight", "ArrowLeft"],
   ["left", "ArrowLeft", "ArrowRight"],
-] as const)("moves from the column next to her to the outer one as they stand on her %s, and swaps each list in its own column", async (fold, out, back) => {
+] as const)("moves from the column next to her to the outer one as they stand on her %s, and opens Rest in the outer one", async (fold, out, back) => {
   const { menu } = build({}, { fold });
   await menu.open();
-  const opened = [labels("right"), labels("left"), focused()];
+  const opened = [shown(), focused()];
 
   press(out);
   const outer = focused();
@@ -1438,22 +1493,14 @@ it.each([
   press("Tab");
   const tabbed = focused();
   click("rest");
-  const rest = [labels("right")[0], labels("left")];
-  click("back");
-  click("more");
 
-  expect(opened).toEqual([
-    ["Talk", "Rest", "Step aside", "Click-through", "Listen", "Settings"],
-    ["Body", "Voice", "Pace", "More"],
-    "talk",
-  ]);
-  expect([outer, inner, tabbed]).toEqual(["body", "talk", "rest"]);
-  expect(rest).toEqual(["Back", ["Body", "Voice", "Pace", "More"]]);
-  expect([labels("right")[0], labels("left")[0]]).toEqual(["Talk", "Back"]);
+  expect(opened).toEqual([TOP, "talk"]);
+  expect([outer, inner, tabbed]).toEqual(["rest", "talk", "things"]);
+  expect([labels("right"), labels("left")[0]]).toEqual([TOP.right, "Back"]);
 });
 
-it("draws the Put it back slot in the outer column, every other pill of both columns inert, while both stand on her right", async () => {
-  const { menu, actions, state } = build({}, { fold: "right" });
+it("draws the Put it back slot in the column next to her, every other pill of both columns inert, while both stand on her left", async () => {
+  const { menu, actions, state } = build({}, { fold: "left" });
   await menu.open();
   click("more");
   tap("quit");
@@ -1461,10 +1508,10 @@ it("draws the Put it back slot in the outer column, every other pill of both col
   state.hold = { phase: "carry", rect: { x: 160, y: 230, width: 80, height: 36 } };
   menu.refresh();
 
-  expect(actions.take.mock.calls).toEqual([["right"]]);
-  const slot = mount.querySelector(".yui-cmenu__col--left [data-id='quit']");
+  expect(actions.take.mock.calls).toEqual([["left"]]);
+  const slot = mount.querySelector(".yui-cmenu__col--right [data-id='quit']");
   expect([slot?.classList.contains("is-slot"), slot?.textContent]).toEqual([true, "Put it back"]);
   const live = [...mount.querySelectorAll<HTMLButtonElement>(".yui-cmenu__col button")];
   expect(live.filter((b) => !b.hasAttribute("inert")).map((b) => b.dataset.id)).toEqual(["quit"]);
-  expect(pill("talk")?.classList.contains("is-dim")).toBe(true);
+  expect(pill("body")?.classList.contains("is-dim")).toBe(true);
 });
