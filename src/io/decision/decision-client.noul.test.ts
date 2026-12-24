@@ -61,6 +61,25 @@ describe("decision noul questions", () => {
     vi.useRealTimers();
   });
 
+  it.each([
+    ["Google", google()],
+    ["Alibaba Cloud", alibaba()],
+  ])("sends %s what yes and no mean beside a question that says so", async (_name, connection) => {
+    const { fetchImpl, calls } = recordFetch(() => jsonResponse({ answers: { now: { noul: 1 } } }));
+    const now = {
+      instructions: "Must the user know now?",
+      criteria: { true: "Someone waits.", false: "It can wait." },
+    };
+
+    const answer = await createDecisionClient(connection, { fetch: fetchImpl }).decide(
+      { state: {}, questions: { now } },
+      signal,
+    );
+
+    expect(calls[0]?.body?.questions).toEqual({ now: { type: "noul", ...now } });
+    expect(answer).toMatchObject({ probabilities: { now: 1 } });
+  });
+
   it("posts each question as noul and reads its answer from the noul number", async () => {
     const state = {
       local_time: "2026-12-23T20:00:00+09:00",
