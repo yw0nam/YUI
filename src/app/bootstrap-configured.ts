@@ -663,6 +663,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       availability,
       renderer,
       stage,
+      voice,
       bus,
       gaze,
       isEntranceRunning: () => entrance?.isRunning() ?? false,

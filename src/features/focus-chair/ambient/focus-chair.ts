@@ -15,6 +15,8 @@ export interface FocusChairDeps {
   isEntranceRunning(): boolean;
   /** Her stage, where a press on her lands. */
   stage: Pick<EventTarget, "addEventListener" | "removeEventListener">;
+  /** A line of hers opens in the bubble, voice on or off. */
+  onLineStart(listener: () => void): () => void;
   renderer: Pick<Renderer, "setArmchair" | "onArmchair">;
   pushSit(): void;
   pushLeave(): void;
@@ -106,7 +108,8 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     deps.renderer.setArmchair({ rest, reducedMotion });
   };
 
-  const onPress = (): void => {
+  /** A press on her or a line of hers. */
+  const restartQuiet = (): void => {
     quietSince = now();
   };
 
@@ -123,13 +126,15 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     failed = event === "failed";
     holdGaze(false);
   });
-  deps.stage.addEventListener("pointerdown", onPress, true);
+  const offLineStart = deps.onLineStart(restartQuiet);
+  deps.stage.addEventListener("pointerdown", restartQuiet, true);
   const timer = setInterval(tick, TICK_MS);
 
   return {
     dispose() {
       clearInterval(timer);
-      deps.stage.removeEventListener("pointerdown", onPress, true);
+      deps.stage.removeEventListener("pointerdown", restartQuiet, true);
+      offLineStart();
       offArmchair();
       holdGaze(false);
     },
