@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import entry from "./index.js";
 import {
   CHAT,
@@ -8,10 +8,15 @@ import {
   fixtures,
   gate,
   HELLO,
+  NO_DELEGATIONS,
+  MINTED,
   READY,
+  render,
+  SESSION,
   startYui,
   toolNamed,
   turn,
+  turnEnd,
   until,
   VERSION,
   type Yui,
@@ -21,6 +26,7 @@ let yui: Yui | undefined;
 afterEach(async () => {
   await yui?.close();
   yui = undefined;
+  vi.useRealTimers();
 });
 
 const SIZE = 300_000;
@@ -182,6 +188,38 @@ describe("the YUI socket", () => {
     const client = yui.connect(null);
     await client.send(turn("1"));
     expect(await client.closed).toBe(1008);
+  });
+
+  it("drops a client that answers no ping within 60 s, keeps one that does, and gives the reply to the next socket", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    yui = await startYui();
+    const other = await yui.ready({ ...HELLO, chat_id: "yui-other" });
+    const silent = await yui.ready(HELLO, { autoPong: false });
+
+    vi.advanceTimersByTime(30_000);
+    // The pong of the live client is on the wire before the next ping.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    vi.advanceTimersByTime(30_000);
+    expect(await Promise.race([silent.closed, new Promise((resolve) => setTimeout(() => resolve("open"), 1000))])).toBe(1006);
+
+    await yui.sendText("Build finished.", SESSION);
+    const next = yui.connect();
+    expect(await next.take(4)).toEqual([READY, render(MINTED, ["Build finished."]), turnEnd(MINTED), NO_DELEGATIONS]);
+    expect(await Promise.race([other.closed, "open"])).toBe("open");
+  });
+
+  it("keeps a client whose pong is late behind a message it is still sending", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    yui = await startYui();
+    const client = await yui.ready(HELLO, { autoPong: false });
+
+    for (let tick = 0; tick < 3; tick++) {
+      vi.advanceTimersByTime(30_000);
+      await client.sendPart("x");
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+
+    expect(await Promise.race([client.closed, "open"])).toBe("open");
   });
 
   it.each(REFUSED)("refuses a handshake from $title", async ({ headers }) => {
