@@ -294,6 +294,73 @@ describe("noticing source — the decision gate", () => {
     });
   });
 
+  it("keeps a moment and an idle cue in their own slots and asks the moment first", async () => {
+    const CUE_QUESTION = "Would a word from her be welcome now?";
+    const decide = vi.fn(async (input: DecisionDecideInput): Promise<DecisionAnswer> => {
+      if (Object.values(input.questions ?? {}).includes(CUE_QUESTION)) {
+        const [id] = questionIds(input, CUE_QUESTION);
+        return { probabilities: id === undefined ? {} : { [id]: 0.75 }, inputTokens: 5 };
+      }
+      return stuckAnswer(input);
+    });
+    const h = make({ decide });
+    await h.source.start();
+    h.canStart = false;
+    h.emit("A", "Doc");
+    h.now = T0 + 20_000;
+    h.emit("A", "Doc");
+    h.source.quiet({ id: "check_in", label: "Check in", context: "", gap_ms: 1_000 });
+    expect(decide).not.toHaveBeenCalled();
+
+    h.canStart = true;
+    h.emit("A", "Doc");
+    await flush();
+
+    expect(decide).toHaveBeenCalledTimes(2);
+    expect(
+      decide.mock.calls.map(([input]) =>
+        Object.values(input.questions ?? {}).includes(CUE_QUESTION) ? "quiet" : "settle",
+      ),
+    ).toEqual(["settle", "quiet"]);
+    expect(h.pushed.map((env) => env.event_name)).toEqual([
+      "proactive.noticed",
+      "proactive.check_in",
+    ]);
+  });
+
+  it("keeps a pending cue when a moment arrives after it", async () => {
+    const CUE_QUESTION = "Would a word from her be welcome now?";
+    const decide = vi.fn(async (input: DecisionDecideInput): Promise<DecisionAnswer> => {
+      if (Object.values(input.questions ?? {}).includes(CUE_QUESTION)) {
+        const [id] = questionIds(input, CUE_QUESTION);
+        return { probabilities: id === undefined ? {} : { [id]: 0.75 }, inputTokens: 5 };
+      }
+      return stuckAnswer(input);
+    });
+    const h = make({ decide });
+    await h.source.start();
+    h.canStart = false;
+    h.emit("A", "Doc");
+    h.source.quiet({ id: "check_in", label: "Check in", context: "", gap_ms: 1_000 });
+    h.now = T0 + 20_000;
+    h.emit("A", "Doc");
+
+    h.canStart = true;
+    h.emit("A", "Doc");
+    await flush();
+
+    expect(decide).toHaveBeenCalledTimes(2);
+    expect(
+      decide.mock.calls.map(([input]) =>
+        Object.values(input.questions ?? {}).includes(CUE_QUESTION) ? "quiet" : "settle",
+      ),
+    ).toEqual(["settle", "quiet"]);
+    expect(h.pushed.map((env) => env.event_name)).toEqual([
+      "proactive.noticed",
+      "proactive.check_in",
+    ]);
+  });
+
   it("discards an answer that arrives after a hold began and asks again with the new state", async () => {
     let release!: (answer: DecisionAnswer) => void;
     let first = true;
