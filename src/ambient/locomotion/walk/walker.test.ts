@@ -86,10 +86,6 @@ describe("canStartStroll", () => {
     expect(canStartStroll(ok)).toBe(true);
   });
 
-  it("does not read the pipeline: a turn in flight or speech playing is not a gate", () => {
-    expect(canStartStroll(ok)).toBe(true);
-  });
-
   it.each([
     ["off the floor", { onFloor: false }],
     ["perched", { perched: true }],

@@ -39,7 +39,7 @@ import { wireLull } from "./wire-lull";
  * signalsSource (batch, catchup, urgent, requested reminders), milestoneSource (the once-a-day first activity),
  * screenSource (screen transitions), addressedSource and routedUserSource (turns for her),
  * with drainSignals handing the signals buffers to the milestone turn. Admission gates presence
- * and the proactive gap centrally; `present_max_idle_ms` only tells a source when the user
+ * and the proactive gap centrally; `presentMaxIdleMs` only tells a source when the user
  * counts as present, and the schedule source offers its due cues while the user is away.
  * Created and started; the started refs are returned for interaction-notes and teardown.
  */
@@ -129,9 +129,10 @@ export function wireDispatcherSources(deps: {
     },
   });
   const noticingTakesOver = (): boolean => deps.noticing?.takesOver() === true;
+  const presentMaxIdleMs = (): number => presenceSettings.get().value;
   const proactiveSource = createProactiveSource({
     bus,
-    present_max_idle_ms: presenceSettings.get().value,
+    presentMaxIdleMs,
     getCues: () => {
       const factor = paceFactor();
       return proactiveSettings
@@ -151,12 +152,12 @@ export function wireDispatcherSources(deps: {
   });
   void scheduleSource.start();
   const lull = wireLull({
-    presentMaxIdleMs: () => presenceSettings.get().value,
+    presentMaxIdleMs,
     subscribeFocusEnded: deps.subscribeFocusEnded,
   });
   const signalsSource = createSignalsSource({
     bus,
-    present_max_idle_ms: presenceSettings.get().value,
+    presentMaxIdleMs,
     isEnabled: () => agentNotifySettings.get().enabled,
     isPipelineBusy: pacedPipelineBusy.isBusy,
     subscribePipelineBusy: pacedPipelineBusy.subscribe,
@@ -172,7 +173,7 @@ export function wireDispatcherSources(deps: {
   void signalsSource.start();
   const milestoneSource = createMilestoneSource({
     bus,
-    present_max_idle_ms: presenceSettings.get().value,
+    presentMaxIdleMs,
     isEnabled: () => scheduleSettings.get().enabled,
     drainSignals: () => signalsSource.drain(),
     lastTogether: lastTogetherSettings,
@@ -180,7 +181,7 @@ export function wireDispatcherSources(deps: {
   void milestoneSource.start();
   const screenSource = createScreenSource({
     bus,
-    present_max_idle_ms: presenceSettings.get().value,
+    presentMaxIdleMs,
     getConfig: getScreenConfig,
     isEnabled: () =>
       screenSettings.get().enabled && !decidedByModel("screen_app_switched", noticingTakesOver()),

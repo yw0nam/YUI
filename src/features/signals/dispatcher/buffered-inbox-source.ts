@@ -40,7 +40,7 @@ export interface InboxFiring {
 interface BufferedInboxSourceConfig<TRaw, TItem = TRaw> {
   bus: Pick<EventBus, "push">;
   /** Present iff cached OS idle ≤ this. */
-  present_max_idle_ms: number;
+  presentMaxIdleMs: () => number;
   /** Inbox subscriber (default already resolved by the caller). */
   onInbox: (cb: (p: TRaw) => void, deps?: { listen?: OsEventListen }) => () => void;
   /** Injectable channel listen; defaults to the resolved Tauri listen. */
@@ -82,7 +82,7 @@ export function createBufferedInboxSource<TRaw, TItem = TRaw>(
   stop(): void;
   fireIfEligible(firing: InboxFiring): boolean;
 } {
-  const { bus, present_max_idle_ms, log } = config;
+  const { bus, presentMaxIdleMs, log } = config;
   const now = config.now ?? Date.now;
 
   let lastIdleMs: number | null = null;
@@ -95,7 +95,7 @@ export function createBufferedInboxSource<TRaw, TItem = TRaw>(
 
   function isPresent(): boolean {
     return (
-      config.timeSensitive === true || (lastIdleMs != null && lastIdleMs <= present_max_idle_ms)
+      config.timeSensitive === true || (lastIdleMs != null && lastIdleMs <= presentMaxIdleMs())
     );
   }
 

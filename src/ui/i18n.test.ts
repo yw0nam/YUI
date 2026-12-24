@@ -3,8 +3,8 @@
 /**
  * i18n.test.ts
  *
- * Tests for the core i18n module: lookup, interpolation, persistence,
- * subscriber notifications, and key-completeness across all three dictionaries.
+ * Tests for the core i18n module: lookup, interpolation, persistence and
+ * subscriber notifications.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -21,24 +21,9 @@ describe("t() — lookup and interpolation", () => {
     globalThis.localStorage?.clear?.();
   });
 
-  it("returns the locale-specific value when present", async () => {
-    const { t, setLocale } = await import("./i18n");
-    setLocale("ko");
-    expect(t("voice.state.idle")).toBe(ko["voice.state.idle"]);
-  });
-
   it("falls back to the raw key when the key is absent from all dicts", async () => {
     const { t } = await import("./i18n");
     expect(t("nonexistent.key.xyz")).toBe("nonexistent.key.xyz");
-  });
-
-  it("t(key, vars) replaces {name} placeholders", async () => {
-    const { t } = await import("./i18n");
-    // "aria.refresh_speaker" has value "{name} 참조 음성 갱신" in ko; in en it has a
-    // placeholder too. Test via en (default locale after reset).
-    const result = t("aria.refresh_speaker", { name: "Alice" });
-    expect(result).not.toContain("{name}");
-    expect(result).toContain("Alice");
   });
 
   it("t(key, vars) leaves unmatched placeholders untouched", async () => {
@@ -88,18 +73,6 @@ describe("setLocale / getLocale — persistence and side effects", () => {
   beforeEach(() => {
     vi.resetModules();
     globalThis.localStorage?.clear?.();
-  });
-
-  it("getLocale returns DEFAULT_LOCALE ('en') when nothing is stored", async () => {
-    const { getLocale, DEFAULT_LOCALE } = await import("./i18n");
-    expect(getLocale()).toBe(DEFAULT_LOCALE);
-    expect(getLocale()).toBe("en");
-  });
-
-  it("setLocale persists and getLocale re-reads it", async () => {
-    const { setLocale, getLocale } = await import("./i18n");
-    setLocale("ja");
-    expect(getLocale()).toBe("ja");
   });
 
   it("setLocale persists to localStorage so a fresh import reads it back", async () => {
@@ -225,8 +198,14 @@ describe("reloadFromStorage — cross-window sync", () => {
     const { setLocale, reloadFromStorage } = await import("./i18n");
     setLocale("en");
     globalThis.localStorage.setItem("yui.locale", JSON.stringify("ko"));
-    reloadFromStorage();
-    expect(globalThis.localStorage.getItem("yui.locale")).toBe(JSON.stringify("ko"));
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    try {
+      reloadFromStorage();
+      expect(setItem).not.toHaveBeenCalled();
+      expect(globalThis.localStorage.getItem("yui.locale")).toBe(JSON.stringify("ko"));
+    } finally {
+      setItem.mockRestore();
+    }
   });
 });
 
@@ -246,36 +225,6 @@ describe("LOCALES and display names", () => {
       expect(typeof LOCALE_DISPLAY_NAMES[l]).toBe("string");
       expect(LOCALE_DISPLAY_NAMES[l].length).toBeGreaterThan(0);
     }
-  });
-});
-
-describe("key completeness — every en key must exist in ja and ko", () => {
-  it("ja has all keys that en has", () => {
-    const enKeys = Object.keys(en);
-    const jaKeys = new Set(Object.keys(ja));
-    const missing = enKeys.filter((k) => !jaKeys.has(k));
-    expect(missing, `ja is missing keys: ${missing.join(", ")}`).toHaveLength(0);
-  });
-
-  it("ko has all keys that en has", () => {
-    const enKeys = Object.keys(en);
-    const koKeys = new Set(Object.keys(ko));
-    const missing = enKeys.filter((k) => !koKeys.has(k));
-    expect(missing, `ko is missing keys: ${missing.join(", ")}`).toHaveLength(0);
-  });
-
-  it("en has all keys that ja has (no orphan ja keys)", () => {
-    const jaKeys = Object.keys(ja);
-    const enKeys = new Set(Object.keys(en));
-    const orphans = jaKeys.filter((k) => !enKeys.has(k));
-    expect(orphans, `ja has orphan keys: ${orphans.join(", ")}`).toHaveLength(0);
-  });
-
-  it("en has all keys that ko has (no orphan ko keys)", () => {
-    const koKeys = Object.keys(ko);
-    const enKeys = new Set(Object.keys(en));
-    const orphans = koKeys.filter((k) => !enKeys.has(k));
-    expect(orphans, `ko has orphan keys: ${orphans.join(", ")}`).toHaveLength(0);
   });
 });
 

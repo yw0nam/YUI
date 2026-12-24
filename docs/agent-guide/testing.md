@@ -30,7 +30,7 @@ A test is written at a seam: the public interface where a behaviour is observed 
 ## Assertions
 
 4. Call the public entry: the exported function, the `create*` factory, the DOM event. A test of the helper behind it stays green when the entry stops calling the helper.
-5. Expected values are literals. A value computed by the code under test, or read from a production constant, moves with that code.
+5. Expected values are literals a reader can work out from the test's own inputs or from a documented value. A value computed by the code under test, or read from a production constant, moves with that code. A number copied from a run does not say why it is right, and it breaks when a constant is tuned. Where no readable literal exists, assert the relation: after against before, left against right, a model 1.2 times as large against the first. A tuned constant leaves such a test green; a lost behaviour fails it.
 6. Assert the exact value. `toBeDefined()`, `toBeTruthy()` and a bare `toThrow()` also pass for a wrong value, so `toThrow` names the message or the error class.
 
 ## Red before green

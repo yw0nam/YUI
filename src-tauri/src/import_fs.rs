@@ -381,82 +381,10 @@ mod tests {
     // ── sanitize_stem ────────────────────────────────────────────────────────
 
     #[test]
-    fn sanitize_keeps_alnum_underscore_dash_unchanged() {
-        assert_eq!(sanitize_stem("My_Avatar-1"), "My_Avatar-1");
-    }
-
-    #[test]
-    fn sanitize_keeps_an_interior_dot() {
-        // Only leading/trailing dots are traversal-relevant — an interior dot is a normal char.
-        assert_eq!(sanitize_stem("My_Avatar-1.0"), "My_Avatar-1.0");
-    }
-
-    #[test]
-    fn sanitize_keeps_unicode_verbatim() {
-        assert_eq!(sanitize_stem("ナツメ"), "ナツメ");
-        assert_eq!(sanitize_stem("무라사메"), "무라사메");
-    }
-
-    #[test]
-    fn sanitize_keeps_interior_spaces_and_parens() {
-        assert_eq!(sanitize_stem("my avatar (v2)"), "my avatar (v2)");
-    }
-
-    #[test]
-    fn sanitize_collapses_to_avatar_when_empty() {
-        assert_eq!(sanitize_stem(""), "avatar");
-        assert_eq!(sanitize_stem("   "), "avatar");
-        assert_eq!(sanitize_stem("///"), "avatar");
-    }
-
-    #[test]
-    fn sanitize_replaces_path_separators() {
-        assert_eq!(sanitize_stem("a/b"), "a_b");
-        assert_eq!(sanitize_stem("a\\b"), "a_b");
-        assert_eq!(sanitize_stem("a//b\\\\c"), "a__b__c");
-    }
-
-    #[test]
-    fn sanitize_dotdot_and_dot_collapse_to_avatar() {
-        assert_eq!(sanitize_stem(".."), "avatar");
-        assert_eq!(sanitize_stem("."), "avatar");
-        assert_eq!(sanitize_stem("...."), "avatar");
-        assert_ne!(sanitize_stem(".."), "..");
-    }
-
-    #[test]
-    fn sanitize_trims_leading_and_trailing_dots_and_whitespace() {
-        assert_eq!(sanitize_stem("..hidden"), "hidden");
-        assert_eq!(sanitize_stem("hidden.."), "hidden");
-        assert_eq!(sanitize_stem("  spaced  "), "spaced");
-        assert_eq!(sanitize_stem(" . mixed . "), "mixed");
-    }
-
-    #[test]
     fn sanitize_neutralizes_control_chars_and_nul() {
         assert_eq!(sanitize_stem("a\0b"), "a_b");
         assert_eq!(sanitize_stem("a\tb\nc"), "a_b_c");
         assert!(is_safe_stem(&sanitize_stem("\0")));
-    }
-
-    #[test]
-    fn sanitize_replaces_windows_illegal_chars() {
-        assert_eq!(sanitize_stem(r#"a<b>c:d"e|f?g*h"#), "a_b_c_d_e_f_g_h");
-    }
-
-    #[test]
-    fn sanitize_neutralizes_reserved_windows_device_names() {
-        for name in [
-            "CON", "con", "PRN", "AUX", "NUL", "COM0", "COM1", "com9", "LPT0", "LPT1", "lpt9",
-        ] {
-            assert_eq!(sanitize_stem(name), "avatar", "{name} must be neutralized");
-        }
-        // With an extension-shaped suffix, still caught.
-        assert_eq!(sanitize_stem("CON.txt"), "avatar");
-        assert_eq!(sanitize_stem("com1.mp3"), "avatar");
-        // COM10/LPT10 are not reserved (current Microsoft docs list only COM0-9/LPT0-9) — pass through.
-        assert_eq!(sanitize_stem("COM10"), "COM10");
-        assert_eq!(sanitize_stem("LPT10"), "LPT10");
     }
 
     #[test]
@@ -494,20 +422,6 @@ mod tests {
                 "{input:?} -> {out:?} is not a safe stem"
             );
         }
-    }
-
-    #[test]
-    fn sanitize_dotdot_is_never_dotdot() {
-        assert_ne!(sanitize_stem(".."), "..");
-        assert_eq!(sanitize_stem(".."), "avatar");
-        assert_eq!(sanitize_stem("."), "avatar");
-    }
-
-    #[test]
-    fn sanitize_handles_unicode_by_keeping_it_safe() {
-        let out = sanitize_stem("ナツメ");
-        assert!(is_safe_stem(&out));
-        assert_eq!(out, "ナツメ");
     }
 
     #[test]

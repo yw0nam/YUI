@@ -9,7 +9,7 @@
  * The key value is a secret — never logged.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { CHAT_API_KEY_SECRET, STT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../../config/secrets";
 import {
   createApiKeySettings,
@@ -105,25 +105,10 @@ describe("createSettingsSecretProvider — names without a store", () => {
     expect(await provider.get("other_secret")).toBeUndefined();
   });
 
-  it("does not consult an unrelated store", async () => {
+  it("does not answer a name without a store from another service's store", async () => {
     const chatKey = createChatKeySettings();
     chatKey.setApiKey("sk-runtime");
-    const getSpy = vi.spyOn(chatKey, "get");
     const provider = createSettingsSecretProvider({ stores: { [CHAT_API_KEY_SECRET]: chatKey } });
-    await provider.get("other_secret");
-    expect(getSpy).not.toHaveBeenCalled();
-  });
-});
-
-describe("createSettingsSecretProvider — async SecretProvider shape", () => {
-  it("get() returns a promise", () => {
-    const provider = createSettingsSecretProvider({ stores: {} });
-    expect(provider.get(CHAT_API_KEY_SECRET)).toBeInstanceOf(Promise);
-  });
-
-  it("never throws for any name", async () => {
-    const provider = createSettingsSecretProvider({ stores: {} });
-    await expect(provider.get(CHAT_API_KEY_SECRET)).resolves.toBeUndefined();
-    await expect(provider.get("anything")).resolves.toBeUndefined();
+    expect(await provider.get("other_secret")).toBeUndefined();
   });
 });

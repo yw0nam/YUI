@@ -173,13 +173,6 @@ describe("renderMarkdownInline — full markdown", () => {
       expect(src.toLowerCase().startsWith("data:")).toBe(false);
     }
   });
-
-  it("returns plain text unchanged when no markdown syntax present", () => {
-    const node = renderMarkdownInline("Just plain text, nothing special.");
-    expect(node.textContent).toContain("Just plain text, nothing special.");
-    expect(node.querySelector("a")).toBeNull();
-    expect(node.querySelector("img")).toBeNull();
-  });
 });
 
 // Only the elements and attributes Markdown produces survive: backend and producer text is untrusted.

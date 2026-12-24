@@ -3,7 +3,7 @@
  *
  * Subscribes to the shared `os_event` channel, reads bare `os_idle_tick`, and fires
  * `time_milestone.first_activity` (tier2) on the first tick of the local day that finds
- * the user "present" (OS idle within `present_max_idle_ms`). Every present tick records
+ * the user "present" (OS idle within `presentMaxIdleMs`). Every present tick records
  * the user's presence into `yui.last-together` through the store's once-a-minute
  * `record`; the day's first present tick snapshots the store, and the fired payload
  * carries that snapshot as `last_together` until the fire marks the day fired. The day key is
@@ -29,7 +29,7 @@ const MILESTONE_NAME = "first_activity" as const;
 
 interface MilestoneSourceDeps {
   bus: Pick<EventBus, "push">;
-  present_max_idle_ms: number;
+  presentMaxIdleMs: () => number;
   /** Read inside the tick handler — gates firing without stopping the source. */
   isEnabled: () => boolean;
   /** Takes every buffered `/signals` group and empties the buffers. */
@@ -55,7 +55,7 @@ export interface MilestoneSource {
 }
 
 export function createMilestoneSource(deps: MilestoneSourceDeps): MilestoneSource {
-  const { bus, present_max_idle_ms, isEnabled, drainSignals } = deps;
+  const { bus, presentMaxIdleMs, isEnabled, drainSignals } = deps;
   const now = deps.now ?? Date.now;
   const fired = createFiredDayStore("yui.milestone-fired", deps.firedStorage);
   const lastTogether = deps.lastTogether;
@@ -114,7 +114,7 @@ export function createMilestoneSource(deps: MilestoneSourceDeps): MilestoneSourc
   const runner = createIdleTickRunner({
     listen: deps.listen,
     log,
-    presentMaxIdleMs: present_max_idle_ms,
+    presentMaxIdleMs,
     onTick,
   });
 

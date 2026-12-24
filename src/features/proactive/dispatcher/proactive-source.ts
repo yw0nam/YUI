@@ -3,7 +3,7 @@
  *
  * Subscribes to the shared `os_event` channel, reads bare `os_idle_tick`, and
  * fires `proactive.<cue_id>` (tier2) when the user is "present" (OS idle within
- * `present_max_idle_ms`) and a cue's gap has reached `cue.idle_min` minutes.
+ * `presentMaxIdleMs`) and a cue's gap has reached `cue.idle_min` minutes.
  * Each cue then re-fires on that same `cue.idle_min` period for as long as the
  * user stays present. When several cues come due in one tick they share a single
  * tick timestamp and push longest-`idle_min` first. `noteInteraction` re-anchors
@@ -25,7 +25,7 @@ const log = createLogger("proactive-source");
 
 interface ProactiveSourceDeps {
   bus: Pick<EventBus, "push">;
-  present_max_idle_ms: number;
+  presentMaxIdleMs: () => number;
   getCues: () => ProactiveCue[];
   /** Read inside the tick handler — gates firing without stopping the source. */
   isEnabled: () => boolean;
@@ -54,7 +54,7 @@ export interface ProactiveSource {
 }
 
 export function createProactiveSource(deps: ProactiveSourceDeps): ProactiveSource {
-  const { bus, present_max_idle_ms, getCues, isEnabled } = deps;
+  const { bus, presentMaxIdleMs, getCues, isEnabled } = deps;
   const now = deps.now ?? Date.now;
 
   let lastInteractionTs = 0;
@@ -100,7 +100,7 @@ export function createProactiveSource(deps: ProactiveSourceDeps): ProactiveSourc
   const runner = createIdleTickRunner({
     listen: deps.listen,
     log,
-    presentMaxIdleMs: present_max_idle_ms,
+    presentMaxIdleMs,
     onStart: () => {
       lastInteractionTs = now();
     },

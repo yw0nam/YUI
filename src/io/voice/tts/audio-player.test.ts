@@ -176,6 +176,15 @@ describe("createWebAudioSink — amplitude callback during playback", () => {
   });
 
   it("stop() halts playback without throwing", async () => {
+    const sources: FakeBufferSource[] = [];
+    class TrackingAudioContext extends FakeAudioContext {
+      createBufferSource() {
+        const s = super.createBufferSource() as FakeBufferSource;
+        sources.push(s);
+        return s;
+      }
+    }
+    (globalThis as any).AudioContext = TrackingAudioContext;
     const sink = createWebAudioSink();
     const wav = new Uint8Array([1, 2, 3, 4]).buffer;
     const playing = sink.play(wav);
@@ -183,6 +192,8 @@ describe("createWebAudioSink — amplitude callback during playback", () => {
     await Promise.resolve();
     expect(() => sink.stop()).not.toThrow();
     await playing;
+    expect(sources).toHaveLength(1);
+    expect(sources[0].stop).toHaveBeenCalledOnce();
   });
 
   it("returns a no-throw no-op sink when AudioContext is unavailable", async () => {
