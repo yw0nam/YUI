@@ -230,15 +230,16 @@ export function createCharacterMenu(deps: {
 
   const rowOf = (id: string): Element | null => mount.querySelector(`${LIVE} [data-id="${id}"]`);
   const focusId = (id: string): void => focusRow(rowOf(id));
-  /** Focuses a list row; one that left with the state hands focus to End now, else Back. */
-  const focusKept = (id: string): void => focusRow(rowOf(id) ?? rowOf("rest:end") ?? rowOf("back"));
+  /** Focuses a row; one that left with the state hands focus to End now, else Back, else Talk. */
+  const focusKept = (id: string): void =>
+    focusRow(rowOf(id) ?? rowOf("rest:end") ?? rowOf("back") ?? rowOf("talk"));
 
   /** Swaps the columns that change with `next`; a mouse swap crossfades the old ones out and the new ones in. */
-  function show(next: ListId | null, focus: string, animate: boolean, back = false): void {
+  function show(next: ListId | null, focus: string, animate: boolean, goingUp = false): void {
     const from = columnKeys(list);
     const to = columnKeys(next);
     const sides = (["right", "left"] as const).filter((side) => from[side] !== to[side]);
-    motion.swap(sides, animate ? { back } : null, () => {
+    motion.swap(sides, animate ? { back: goingUp } : null, () => {
       list = next;
       confirm = null;
       render();
@@ -369,7 +370,7 @@ export function createCharacterMenu(deps: {
       return;
     }
     const button = (e.target as Element).closest<HTMLButtonElement>(`${LIVE} button`);
-    if (!button) return;
+    if (!button || button.getAttribute("aria-disabled") === "true") return;
     if (button.dataset.act) {
       answer(button.dataset.act === "sure");
       return;
@@ -509,7 +510,7 @@ export function createCharacterMenu(deps: {
     const measured = measure([
       columnItems(state),
       ...samples.states.map((sample) =>
-        columnItems({ ...state, focusBreak: undefined, ...sample }, samples.now),
+        columnItems({ ...state, things: "ready", focusBreak: undefined, ...sample }, samples.now),
       ),
     ]);
     const opening = (async () => {

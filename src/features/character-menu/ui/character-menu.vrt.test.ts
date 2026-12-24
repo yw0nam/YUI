@@ -286,6 +286,20 @@ it("keeps her name plate clear of the columns raised beside it at 140 percent, a
   expect([await nearest(520), await nearest(-60), await nearest(1100)]).toEqual([true, true, true]);
 });
 
+it("dims a disabled Things to do with muted words and a faded icon, unlike Talk above it", async () => {
+  setLocale("en");
+  const { mount } = await openMenu({ things: "busy" });
+  const look = (id: string) => {
+    const pill = mount.querySelector(`[data-id="${id}"]`)!;
+    return [getComputedStyle(pill).color, getComputedStyle(pill.querySelector("svg")!).opacity];
+  };
+  const probe = mount.appendChild(document.createElement("i"));
+  probe.style.color = "var(--yui-text-mute)";
+
+  expect(look("things")).toEqual([getComputedStyle(probe).color, "0.4"]);
+  expect(look("talk")[1]).toBe("1");
+});
+
 it("bows both columns away from her, around her and on either side", async () => {
   setLocale("en");
   /** Each column's bow at the top level, then in More. */

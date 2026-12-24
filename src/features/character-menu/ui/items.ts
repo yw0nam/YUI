@@ -32,6 +32,8 @@ export interface MenuItem {
   on?: boolean;
   /** The small second line under the label: what is chosen, what is left, or On. */
   value?: string;
+  /** Dimmed: a pick does nothing, and the keyboard still reaches it. */
+  disabled?: boolean;
   /** The label is a name the user gave, which no column widens for. */
   named?: boolean;
 }
@@ -216,6 +218,20 @@ export function restSamples(): {
   };
 }
 
+/** Things to do: dimmed while a turn runs, absent while the Unified chat window shows. */
+const thingsItem = (things: MenuState["things"]): MenuItem[] =>
+  things === null
+    ? []
+    : [
+        {
+          id: "things",
+          label: t("things.name"),
+          glyph: "things",
+          role: "action",
+          disabled: things === "busy",
+        },
+      ];
+
 export function topItems(
   kind: MenuKind,
   state: MenuState,
@@ -224,7 +240,7 @@ export function topItems(
   return {
     right: [
       toggle("talk", "character_menu.talk", state.talk),
-      { id: "things", label: t("things.name"), glyph: "things", role: "action" },
+      ...thingsItem(state.things),
       // Voice input runs in the main window only.
       ...(kind === "main" ? [toggle("listen", "character_menu.listen", state.listen)] : []),
     ],

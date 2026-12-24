@@ -34,7 +34,7 @@ afterEach(() => {
 });
 
 const STATE = {
-  things: "ready",
+  things: "ready" as const,
   talk: false,
   rest: null,
   clickThrough: false,
@@ -139,6 +139,7 @@ function wired() {
       subscribeRest: () => () => {},
       subscribeChoices: () => () => {},
       subscribeAttitude: () => () => {},
+      subscribeThings: () => () => {},
       isTauri: () => true,
     }),
   );

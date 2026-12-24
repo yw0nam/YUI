@@ -576,20 +576,17 @@ describe("createSurfacesRouter", () => {
   });
 
   it.each([
-    ["docked", false, ["local.summonInput", "openHere"]],
-    ["popped", false, ["remote.summonInput", "remote.openThings"]],
-    ["popped", true, ["stream.summonInput"]],
-  ] as const)("opens Things to do beside the input her chat uses while %s, the unified window shown: %s", (side, on, calls) => {
+    ["docked", ["local.summonInput", "openHere"]],
+    ["popped", ["remote.summonInput", "remote.openThings"]],
+  ] as const)("opens the input her chat uses while %s, then Things to do beside it", (side, calls) => {
     setMode(side);
-    setShown(on);
-    for (const surface of [local, remote, stream]) surface.ops.length = 0;
     const seen: string[] = [];
+    vi.spyOn(local, "summonInput").mockImplementation(() => void seen.push("local.summonInput"));
+    vi.spyOn(remote, "summonInput").mockImplementation(() => void seen.push("remote.summonInput"));
+    vi.spyOn(remote, "openThings").mockImplementation(() => void seen.push("remote.openThings"));
 
     router.summonThings(() => seen.push("openHere"));
 
-    const named = { local, remote, stream };
-    for (const [name, { ops }] of Object.entries(named))
-      seen.unshift(...ops.map(({ op }) => `${name}.${op}`));
     expect(seen).toEqual(calls);
   });
 

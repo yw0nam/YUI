@@ -122,6 +122,7 @@ function wired() {
       return () => restListeners.delete(cb);
     },
     subscribeAttitude: () => () => {},
+    subscribeThings: () => () => {},
     subscribeChoices: (cb: () => void) => {
       choiceListeners.add(cb);
       return () => choiceListeners.delete(cb);

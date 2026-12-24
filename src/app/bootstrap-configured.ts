@@ -766,6 +766,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       register,
       stage,
       surfaces,
+      unifiedShown: phase1.unifiedShown,
       host: phase1.menuHost,
       renderer,
       locomotion,
