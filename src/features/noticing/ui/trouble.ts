@@ -19,6 +19,8 @@ export interface Trouble {
   kind: TroubleKind;
   text: string;
   fix?: string;
+  /** What still works, or the next step where there is no fix button. */
+  rest?: string;
   /** She cannot work until the user acts. */
   danger: boolean;
   /** The next moment asks again by itself, so the notebook stays as it is. */
@@ -43,9 +45,12 @@ function kindOf(
   return health.kind;
 }
 
-const TEXTS: Record<TroubleKind, (provider: DecisionProvider) => [text: string, fix?: string]> = {
+const TEXTS: Record<
+  TroubleKind,
+  (provider: DecisionProvider) => [text: string, fix?: string, rest?: string]
+> = {
   agent: () => [t("noticing.trouble_agent"), t("noticing.fix_agent")],
-  record: () => [t("noticing.trouble_record")],
+  record: () => [t("noticing.trouble_record"), undefined, t("noticing.rest_record")],
   titles: () => [t("noticing.trouble_titles"), t("capture.action_screen_settings")],
   refused: (provider) => [
     t("noticing.trouble_refused", { company: DECISION_PROVIDER_INFO[provider].company }),
@@ -82,12 +87,13 @@ export function readTrouble(input: {
     input.now,
   );
   if (!kind) return null;
-  const [text, fix] = TEXTS[kind](settings.provider);
+  const [text, fix, rest] = TEXTS[kind](settings.provider);
   const passing = kind === "unreachable";
   return {
     kind,
     text,
     ...(fix === undefined ? {} : { fix }),
+    ...(rest === undefined ? {} : { rest }),
     danger: !passing && kind !== "used_up",
     passing,
   };
