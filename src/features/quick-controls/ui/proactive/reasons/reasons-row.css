@@ -70,6 +70,7 @@
 .yui-reason__choices {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 0.625rem 1.25rem;
 }
 

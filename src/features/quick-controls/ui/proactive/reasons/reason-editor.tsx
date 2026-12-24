@@ -13,7 +13,7 @@ import { Button } from "../../../../../ui/controls/button/button";
 import { Segment } from "../../../../../ui/controls/segment/segment";
 import { t } from "../../../../../ui/i18n";
 
-const TIMINGS: readonly SpeakingTiming[] = ["now", "break"];
+const TIMINGS: readonly SpeakingTiming[] = ["urgent", "now", "break"];
 const READINESSES: readonly SpeakingReadiness[] = ["low", "normal", "high"];
 
 /** A one-line box that grows with its text. */
@@ -24,7 +24,7 @@ function TextRow({
   onChange,
 }: {
   id: string;
-  field: "applies" | "skips";
+  field: "applies" | "skips" | "does";
   value: string;
   onChange(value: string): void;
 }) {
@@ -110,6 +110,12 @@ export function ReasonEditor({ reason, onEdit, onDone }: ReasonEditorProps) {
         value={reason.skips}
         onChange={(skips) => onEdit({ skips })}
       />
+      <TextRow
+        id={`${id}-does`}
+        field="does"
+        value={reason.does}
+        onChange={(does) => onEdit({ does })}
+      />
       <div className="yui-reason__choices">
         <div className="yui-reason__field">
           <span aria-hidden="true">{t("speaking_reasons.timing")}</span>
@@ -122,6 +128,11 @@ export function ReasonEditor({ reason, onEdit, onDone }: ReasonEditorProps) {
             label={t("speaking_reasons.timing")}
             onValueChange={(timing) => onEdit({ timing })}
           />
+          {reason.timing === "urgent" ? (
+            <p className="yui-reason__line" role="status">
+              {t("speaking_reasons.urgent_hint")}
+            </p>
+          ) : null}
         </div>
         <div className="yui-reason__field">
           <span aria-hidden="true">{t("speaking_reasons.readiness")}</span>

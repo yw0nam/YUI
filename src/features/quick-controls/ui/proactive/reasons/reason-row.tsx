@@ -10,16 +10,16 @@ import type {
 import { Button } from "../../../../../ui/controls/button/button";
 import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
 import { t } from "../../../../../ui/i18n";
-import { untilDay } from "../../../../../ui/until-day";
+import { isTomorrow, untilDay } from "../../../../../ui/until-day";
 import { ConfirmBox, ignoreRepeatedClick } from "../../sections/confirm-box/confirm-box";
 import { ReasonEditor } from "./reason-editor";
 
 const isComplete = (r: Pick<SpeakingReason, "label" | "applies">): boolean =>
   r.label.trim() !== "" && r.applies.trim() !== "";
 
-/** What a reason says: when it applies and when not, and when she says it, with its end. */
+/** What a reason says: when it applies and when not, what she does, and when she says it, with its end. */
 function ReasonText({ reason, onKeep }: { reason: SpeakingReason; onKeep(): void }) {
-  const { applies, skips, timing, readiness, until, once } = reason;
+  const { applies, skips, does, timing, readiness, until, once } = reason;
   const when = [
     t(`speaking_reasons.timing_${timing}`),
     readiness !== "normal" && t(`speaking_reasons.readiness_${readiness}`),
@@ -40,6 +40,12 @@ function ReasonText({ reason, onKeep }: { reason: SpeakingReason; onKeep(): void
           <dd>{skips}</dd>
         </>
       ) : null}
+      {does ? (
+        <>
+          <dt>{t("speaking_reasons.does")}</dt>
+          <dd>{does}</dd>
+        </>
+      ) : null}
       <dt>{t("speaking_reasons.timing")}</dt>
       <dd>
         {when.join(" · ")}{" "}
@@ -50,6 +56,18 @@ function ReasonText({ reason, onKeep }: { reason: SpeakingReason; onKeep(): void
         ) : null}
       </dd>
     </dl>
+  );
+}
+
+/** A reason the user turned down, until its day: why, while that day is tomorrow, and the way back. */
+function RestLine({ until, onWake }: { until: string; onWake(): void }) {
+  return (
+    <p className="yui-reason__line">
+      {isTomorrow(until, Date.now()) ? `${t("speaking_reasons.rests_why")} ` : null}
+      <Button variant="link" onClick={onWake}>
+        {t("speaking_reasons.wake")}
+      </Button>
+    </p>
   );
 }
 
@@ -100,14 +118,27 @@ export function ReasonRow({ reason, characterName, fresh, store, onRemove }: Rea
     body.current?.querySelector<HTMLButtonElement>(`[data-act="${button}"]`)?.focus();
   }
 
+  function wake(): void {
+    flushSync(() => store.updateReason(reason.id, { rest_until: null }));
+    row.current?.querySelector("summary")?.focus();
+  }
+
+  // A reason switched off has no day to come back on.
+  const rest = reason.enabled ? reason.rest_until : undefined;
+  const value = rest
+    ? isTomorrow(rest, Date.now())
+      ? t("speaking_reasons.rests")
+      : t("speaking_reasons.rest_until", { day: untilDay(rest, Date.now()) })
+    : reason.by === "agent"
+      ? t("speaking_reasons.by_agent", { name: characterName })
+      : undefined;
+
   return (
     <DisclosureRow
       ref={row}
       className="yui-reason"
       label={reason.label.trim() || t("speaking_reasons.new")}
-      value={
-        reason.by === "agent" ? t("speaking_reasons.by_agent", { name: characterName }) : undefined
-      }
+      value={value}
       switch={{
         checked: reason.enabled,
         disabled: !isComplete(reason),
@@ -119,6 +150,7 @@ export function ReasonRow({ reason, characterName, fresh, store, onRemove }: Rea
       }}
     >
       <div className="yui-reason__body" ref={body} onClickCapture={ignoreRepeatedClick}>
+        {rest && view === "text" ? <RestLine until={rest} onWake={wake} /> : null}
         {view === "editing" ? (
           <ReasonEditor reason={reason} onEdit={edit} onDone={() => back("edit")} />
         ) : (
