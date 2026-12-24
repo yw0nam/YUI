@@ -1,4 +1,4 @@
-/** The Talk first tab: pace, the day row, the cue rows, then the rare rows in Advanced. */
+/** The Talk first tab: pace, the day row, the cue rows, noticing with her reasons, then the rare rows in Advanced. */
 
 import type { PersonaConfig } from "../../../../../config/validators/persona/types";
 import type { Logger } from "../../../../../logger";
@@ -34,6 +34,8 @@ import { useSnapshot } from "../../../../../ui/use-snapshot/use-snapshot";
 import { GapRow, LimitRows, PresenceRow } from "../../proactive/advanced/advanced-rows";
 import type { CueTrigger } from "../../proactive/cue-list/cue-row";
 import { CueSourceRow } from "../../proactive/cue-list/cue-source-row";
+import { NoticingRows, type NoticingRowsProps } from "../../proactive/noticing/noticing-rows";
+import { useStandsIn } from "../../proactive/noticing/use-stands-in";
 import { DayRow } from "../../proactive/pace/day-row";
 import { PaceGroup } from "../../proactive/pace/pace-group";
 import { ScreenRow } from "../../proactive/screen/screen-row";
@@ -64,6 +66,9 @@ export interface TalkTabViewProps {
   threadTurnsSettings?: ThreadTurnsSettingsStore;
   threadReactionsSettings?: FlagSettingsStore;
   threadReactionThresholdsSettings?: ThreadReactionThresholdsSettingsStore;
+  noticing?: Omit<NoticingRowsProps, "revision" | "log">;
+  /** Moves when Settings opens. */
+  revision: number;
   boundId?: string | null;
   workflowSettings: ReturnType<typeof createWorkflowSettings>;
   log: Logger;
@@ -87,6 +92,8 @@ export function TalkTabView({
   threadTurnsSettings,
   threadReactionsSettings,
   threadReactionThresholdsSettings,
+  noticing,
+  revision,
   boundId,
   workflowSettings,
   log,
@@ -94,6 +101,8 @@ export function TalkTabView({
   // One read per cue store, shared by everything on the tab that shows its entries.
   const proactive = useSnapshot(proactiveSettings.get, proactiveSettings.subscribe);
   const schedule = useSnapshot(scheduleSettings.get, scheduleSettings.subscribe);
+
+  const heldBy = useStandsIn(noticing) ? t("noticing.stands_in") : undefined;
 
   const showsScreen = Boolean(screenSettings && screenKnobSettings);
   const whenHelp =
@@ -156,6 +165,7 @@ export function TalkTabView({
               settings={screenSettings}
               store={screenKnobSettings}
               defaults={getScreenDefaults?.()}
+              heldBy={heldBy}
               log={log}
             />
           ) : null}
@@ -168,6 +178,11 @@ export function TalkTabView({
           ) : null}
         </div>
       </TabGroup>
+      {noticing ? (
+        <TabGroup scope="all">
+          <NoticingRows {...noticing} revision={revision} log={log} />
+        </TabGroup>
+      ) : null}
       {hasAdvanced ? (
         <TabAdvanced>
           {hasCounts ? (

@@ -22,8 +22,8 @@ export interface PatchRow {
   access: SettingAccess;
   labelKey: string;
   nullable?: boolean;
-  /** The row's own acceptance check; rows.ts rows probe the store, io rows check their list. */
-  valid(stores: SettingsStores, value: unknown): boolean;
+  /** The row's own acceptance check; a string is the refusal sentence the agent reads. */
+  valid(stores: SettingsStores, value: unknown): boolean | string;
   read(stores: SettingsStores): unknown;
   write(stores: SettingsStores, value: unknown): void | Promise<void>;
 }
@@ -86,8 +86,9 @@ export async function applyPatch(
       direct[path] = await writeRow(row, stores, null);
       continue;
     }
-    if (!row.valid(stores, leaf.value)) {
-      direct[path] = `error: invalid ${path}`;
+    const valid = row.valid(stores, leaf.value);
+    if (valid !== true) {
+      direct[path] = `error: ${typeof valid === "string" ? valid : `invalid ${path}`}`;
       continue;
     }
     if (row.access === "allow") {

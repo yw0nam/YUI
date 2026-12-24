@@ -570,6 +570,8 @@ class YuiAdapter(BasePlatformAdapter):
         await self._commands.expire(chat_id)
         # The client asked for the reset, so its acknowledgement is not worth speaking.
         state.set_muted(chat_id, True)
+        # A call the client's stop did not name would hold the chat's one call slot into the new conversation.
+        pending.fail(chat_id, pending.TURN_STOPPED)
         logger.info("yui: reset chat=%s", chat_id)
         await self.handle_message(
             MessageEvent(
@@ -579,6 +581,8 @@ class YuiAdapter(BasePlatformAdapter):
                 source=self._source(chat_id),
             )
         )
+        # The old turn may have placed one more call before /new ended it.
+        pending.fail(chat_id, pending.TURN_STOPPED)
         # /new ends the delegations still running for this chat.
         delegations.forget(chat_id)
         await self._send_delegations(chat_id)

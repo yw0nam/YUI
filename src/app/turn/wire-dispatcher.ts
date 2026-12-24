@@ -7,7 +7,7 @@ import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recor
 import type { ContextProviders } from "../../dispatcher/backend/context-builder";
 import type { PreviousTurnSlot } from "../../dispatcher/backend/previous-turn";
 import { createAddressedChain } from "../../dispatcher/core/addressed-chain";
-import type { EventBus } from "../../dispatcher/core/event-bus";
+import type { BusEnvelope, EventBus } from "../../dispatcher/core/event-bus";
 import {
   createGuardrails as createRealGuardrails,
   type Guardrails,
@@ -71,6 +71,10 @@ export type DispatcherSources = {
     restore: RequiredSources["restoreSignals"];
   };
   schedule: { markSpoken: RequiredSources["onTurnSpoken"] };
+  noticing?: {
+    onTurnSpoken(env: BusEnvelope, spokeText: boolean): void;
+    maySend?(env: BusEnvelope): boolean;
+  };
 };
 
 export function wireDispatcher(deps: {
@@ -132,7 +136,7 @@ export function wireDispatcher(deps: {
   screenCapturer: ScreenCapturer;
   contextProviders: { reader: NonNullable<ContextProviders["reader"]> } & Pick<
     ContextProviders,
-    "getThreadsWaiting"
+    "getThreadsWaiting" | "hiddenApp"
   >;
   voice: Pick<VoicePipeline, "turnOutput" | "speakFailure">;
   turnLog: TurnLog;
@@ -335,7 +339,11 @@ export function wireDispatcher(deps: {
     drainSignals: () => sources?.signals.drain() ?? [],
     drainUrgentSignals: () => sources?.signals.drainUrgent() ?? [],
     restoreSignals: (env) => sources?.signals.restore(env),
-    onTurnSpoken: (env) => sources?.schedule.markSpoken(env),
+    onTurnSpoken: (env) => {
+      sources?.schedule.markSpoken(env);
+      sources?.noticing?.onTurnSpoken(env, deps.turnLog.didSpeakText());
+    },
+    maySend: (env) => sources?.noticing?.maySend?.(env) ?? true,
     candidates,
     onTurnAdmitted: quotedTurn.admitted,
     onTurnDropped: (env, reason) => {

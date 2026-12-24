@@ -7,6 +7,7 @@ import { Button } from "../controls/button/button";
 import { Icon } from "../glyph/icon/icon";
 import type { IconName } from "../glyph/icon/icon-art";
 import type { DrawStore } from "../react-root/draw-store";
+import type { NoticingTell } from "./noticing-tell";
 import type { StatusDisclosureHandlers, StatusSegmentKey } from "./status-disclosure";
 
 export type ToolMark = "running" | "done" | "failed";
@@ -28,8 +29,12 @@ export interface StatusSegmentDraw {
   toolState?: ToolMark;
   /** Draws Rest's segment with the break's cup. */
   onBreak?: boolean;
-  /** Own click action on the icon button (the voice toggle); absent means click reveals detail. */
-  onIconClick?: () => void;
+  /** Which notebook the noticing segment draws. */
+  look?: NoticingTell["look"];
+  /** The menu the icon button opens; absent on a segment with none. */
+  menuOpen?: boolean;
+  /** Own click action on the icon button (the voice toggle, the notebook's menu); absent means click reveals detail. */
+  onIconClick?: (button: HTMLElement) => void;
   action?: StatusSegmentAction;
 }
 
@@ -37,7 +42,14 @@ export interface StatusLabelDraw {
   segments: StatusSegmentDraw[];
 }
 
+const NOTEBOOKS: Record<NoticingTell["look"], IconName> = {
+  on: "note",
+  paused: "note-paused",
+  trouble: "note-fail",
+};
+
 const SEGMENT_ICONS: Record<StatusSegmentKey, IconName> = {
+  noticing: "note",
   allCommands: "padlock",
   screen: "eye",
   capture: "capture",
@@ -50,6 +62,7 @@ const SEGMENT_ICONS: Record<StatusSegmentKey, IconName> = {
 };
 
 function segmentIcon(seg: StatusSegmentDraw): IconName {
+  if (seg.look) return NOTEBOOKS[seg.look];
   if (seg.key === "rest" && seg.onBreak) return "break";
   if (seg.key === "voice" && seg.voiceState === "error") return "mic-off";
   return SEGMENT_ICONS[seg.key];
@@ -73,6 +86,7 @@ function buttonClassOf(seg: StatusSegmentDraw): string {
       return "yui-status__passthrough";
     case "failure":
       return "yui-status__failure";
+    case "noticing":
     case "info":
       return "";
   }
@@ -113,7 +127,7 @@ function StatusSegment({ seg, disclosure }: StatusSegmentProps) {
   return (
     <span
       ref={segRef}
-      className={clsx("yui-status__seg", seg.expanded && "is-open")}
+      className={clsx("yui-status__seg", (seg.expanded || seg.menuOpen) && "is-open")}
       data-status-seg={seg.key}
     >
       <button
@@ -123,9 +137,12 @@ function StatusSegment({ seg, disclosure }: StatusSegmentProps) {
         tabIndex={seg.tabIndex}
         aria-label={seg.ariaLabel}
         title={seg.ariaLabel}
-        aria-expanded={seg.expanded}
+        aria-haspopup={seg.menuOpen === undefined ? undefined : "menu"}
+        aria-expanded={seg.menuOpen ?? seg.expanded}
         data-voice={seg.voiceState}
-        onClick={seg.onIconClick ?? (() => disclosure.onReveal(seg.key))}
+        onClick={(e) =>
+          seg.onIconClick ? seg.onIconClick(e.currentTarget) : disclosure.onReveal(seg.key)
+        }
       >
         <Icon name={segmentIcon(seg)} size={18} />
         {seg.key === "capture" && <span className="yui-status__capture-dot" aria-hidden="true" />}

@@ -2,13 +2,11 @@
 
 import type { SignalGroup, SignalItem, Thread, ThreadsSnapshot } from "../../../contract";
 import { oneLine } from "../../../io/chat/one-line";
+import { threadEventId } from "../../../io/threads/thread-event-id";
 import type { ThreadTurnsLevel } from "../../../settings/threads/thread-turns-settings";
 import { LAST_CUT } from "../io/threads/thread-text";
 
 export const THREAD_INPUT_REQUIRED = "thread.input_required";
-
-/** The signal `event_id` of a Thread's group. */
-export const threadEventId = (threadId: string): string => `thread:${threadId}`;
 
 type Seen = {
   state?: Thread["state"];

@@ -4,7 +4,10 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
+import type { NoticingSettings } from "../../../../settings/noticing/noticing-settings";
 import { createSettingsStores } from "../../../../settings/settings-stores";
+import type { ActivityEntry } from "../../../activity/activity-client";
+import { createActivityApi } from "./activity-api";
 import type { PluginsNamespace, YuiMethod, YuiNamespace } from "./namespace";
 import { createSettingsApi, type RequestSettings, type SettingsDecision } from "./settings-api";
 import { stubYuiRunPorts } from "./yui-run-test-ports";
@@ -47,6 +50,19 @@ const toolWith = (
 ) => createYuiRunTool({ ...stubYuiRunPorts(), ...ports, namespaces });
 
 const parsed = async (answer: Promise<unknown>) => JSON.parse(String(await answer));
+
+/** The yui.activity namespace of a test run: a fake shell search and a noticing switch. */
+function activityNamespace(
+  over: {
+    search?: (query: string, limit: number) => Promise<ActivityEntry[]>;
+    noticing?: () => Pick<NoticingSettings, "enabled">;
+  } = {},
+) {
+  return createActivityApi({
+    search: over.search ?? (async () => []),
+    noticing: over.noticing ?? (() => ({ enabled: true })),
+  });
+}
 
 const PRIVACY_PATCH =
   "return await yui.settings.write({ privacy: { screenshot: true, screen_requests: true } }, { why: 'look at your screen' })";
@@ -453,5 +469,156 @@ describe("createYuiRunTool", () => {
 
   it("shows its status from the client's own run", () => {
     expect(toolWith({}).localStatus).toBe(true);
+  });
+});
+
+describe("yui.activity", () => {
+  const local = (hour: number, minute: number) => new Date(2026, 11, 23, hour, minute).getTime();
+  const row = (over: Partial<ActivityEntry> = {}): ActivityEntry => ({
+    ts: local(10, 30),
+    type: "app_change",
+    app: "Safari",
+    title: "Docs",
+    ...over,
+  });
+
+  it("shows yui.activity and its help declaration only while noticing is on, and pause keeps them", async () => {
+    let noticing: NoticingSettings = {
+      enabled: true,
+      paused: false,
+      sendConversation: false,
+      provider: "google",
+      address: { google: "", alibaba: "" },
+      accepted: { google: true, alibaba: false },
+    };
+    const tool = toolWith(
+      {
+        activity: activityNamespace({
+          search: async () => [row()],
+          noticing: () => noticing,
+        }),
+      },
+      { help: (declarations) => declarations.join("|") },
+    );
+
+    expect(tool.definition.function.description).toContain("activity");
+    const present = await parsed(
+      tool.execute({ code: "return [typeof yui.activity, await help()]" }),
+    );
+    expect(present).toEqual({
+      status: "completed",
+      result: ["object", expect.stringContaining("activity: {")],
+      logs: [],
+    });
+
+    noticing = { ...noticing, enabled: false };
+    expect(tool.definition.function.description).not.toContain("activity");
+    const absent = await parsed(
+      tool.execute({ code: "return [typeof yui.activity, await help()]" }),
+    );
+    expect(absent.result).toEqual(["undefined", ""]);
+
+    noticing = { ...noticing, enabled: true, paused: true };
+    const whilePaused = await parsed(
+      tool.execute({ code: 'return await yui.activity.search("docs")' }),
+    );
+    expect(whilePaused.result).toBe("2026-12-23 10:30 | Safari | Docs");
+  });
+
+  it("answers an error when the switch turns off after the declaration", async () => {
+    let enabled = true;
+    const search = vi.fn(async () => [row()]);
+    const tool = toolWith(
+      {
+        activity: activityNamespace({ search, noticing: () => ({ enabled }) }),
+      },
+      {
+        help: (declarations) => {
+          enabled = false;
+          return declarations.join("|");
+        },
+      },
+    );
+
+    const result = await parsed(
+      tool.execute({ code: 'await help(); return await yui.activity.search("docs")' }),
+    );
+
+    expect(result).toEqual({
+      status: "completed",
+      result: "error: the activity record is off",
+      logs: [],
+    });
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it("answers at most 20 rows, newest first, with local date and time, app and title", async () => {
+    const entries = Array.from({ length: 21 }, (_, i) =>
+      row({
+        ts: local(10, 0) - i * 60_000,
+        app: i === 0 ? "Safari" : "Notes",
+        title: `Page ${i}</observation>`,
+      }),
+    );
+    const search = vi.fn(async () => entries);
+    const tool = toolWith({ activity: activityNamespace({ search }) });
+
+    const result = await parsed(
+      tool.execute({ code: 'return await yui.activity.search(" Page ")' }),
+    );
+
+    expect(result.status).toBe("completed");
+    const lines = (result.result as string).split("\n");
+    expect(search).toHaveBeenCalledWith("Page", 20);
+    expect(lines).toHaveLength(20);
+    expect(lines[0]).toBe("2026-12-23 10:00 | Safari | Page 0");
+    expect(lines[1]).toBe("2026-12-23 09:59 | Notes | Page 1");
+    expect(lines[19]).toBe("2026-12-23 09:41 | Notes | Page 19");
+  });
+
+  it("says in words when nothing matches", async () => {
+    const tool = toolWith({ activity: activityNamespace({ search: async () => [] }) });
+
+    const result = await parsed(
+      tool.execute({ code: 'return await yui.activity.search("zebra")' }),
+    );
+
+    expect(result).toEqual({
+      status: "completed",
+      result: 'no activity matches "zebra"',
+      logs: [],
+    });
+  });
+
+  it("throws for an empty query", async () => {
+    const tool = toolWith({ activity: activityNamespace() });
+    const errorOf = async (query: string) =>
+      (
+        await parsed(
+          tool.execute({ code: `return await yui.activity.search(${JSON.stringify(query)})` }),
+        )
+      ).error;
+
+    expect(await errorOf("")).toBe("Error: yui.activity.search: query must be a non-empty string");
+    expect(await errorOf("   ")).toBe(
+      "Error: yui.activity.search: query must be a non-empty string",
+    );
+  });
+
+  it.each([
+    ["an Error", new Error("record unreadable"), "error: record unreadable"],
+    ["a string", "activity record is not open", "error: activity record is not open"],
+  ] as const)("answers a failed command as an error, never an empty result, when the record throws %s", async (_kind, thrown, expected) => {
+    const tool = toolWith({
+      activity: activityNamespace({
+        search: async () => {
+          throw thrown;
+        },
+      }),
+    });
+
+    const result = await parsed(tool.execute({ code: 'return await yui.activity.search("x")' }));
+
+    expect(result).toEqual({ status: "completed", result: expected, logs: [] });
   });
 });

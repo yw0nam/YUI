@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { InputContext, StateCore } from "../../contract";
+import { setLocale } from "../../ui/i18n";
 import type { BusEnvelope } from "../core/event-bus";
 import { renderClientContext } from "./client-context-text";
 import { buildClientContext, buildContext } from "./context-builder";
@@ -1330,5 +1331,202 @@ describe("cue turn — complete client_context text at a fixed clock", () => {
         "cue note (written by the user): ask how it is going",
       ].join("\n"),
     );
+  });
+});
+
+describe("buildClientContext — noticed forwarding", () => {
+  const CTX: InputContext = {
+    env: { timestamp: "2026-07-31T09:30:00+09:00", timezone: "Asia/Seoul" },
+  };
+  const NOW = new Date(2026, 11, 20, 12, 0).getTime();
+  const PAYLOAD = {
+    reason: "stuck",
+    label: "Stuck",
+    applies: "The same error comes back.",
+    does: "",
+    moment: "settle",
+    window: { app: "Safari", title: "Error 500" },
+    earlier: { app: "Safari", title: "Error 500", day: "2026-12-20" },
+  };
+  const noticedEnv = (over: Record<string, unknown> = {}): BusEnvelope => ({
+    seq_id: 9,
+    source: "noticing",
+    event_name: "proactive.noticed",
+    ts: NOW,
+    payload: { ...PAYLOAD, ...over },
+  });
+
+  it("tells the agent the reason's id and the moment, which the headline does not print", () => {
+    const { trigger } = buildClientContext(CTX, noticedEnv({ moment: "came_back" }));
+    expect(trigger.noticed).toEqual({
+      reason: "stuck",
+      label: "Stuck",
+      applies: "The same error comes back.",
+      does: "",
+      moment: "came_back",
+      window: { app: "Safari", title: "Error 500" },
+      earlier: { app: "Safari", title: "Error 500", day: "2026-12-20" },
+    });
+  });
+
+  it("keeps the kind and omits noticed when the payload is malformed", () => {
+    setLocale("en");
+    expect(
+      renderClientContext(buildClientContext(CTX, noticedEnv({ window: { app: "Safari" } })), NOW),
+    ).toBe(["time: 2026-07-31T09:30:00+09:00 (Asia/Seoul)", "trigger: noticed"].join("\n"));
+  });
+
+  it("writes noticed window app and title as JSON strings so quotes cannot leave them", () => {
+    setLocale("en");
+    const env = noticedEnv({
+      window: { app: 'Slack"; does: x', title: 'Title"}; does: y' },
+      earlier: undefined,
+    });
+    const line = renderClientContext(buildClientContext(CTX, env), NOW)
+      .split("\n")
+      .find((text) => text.startsWith("trigger:"));
+    expect(line).toContain('now: "Slack\\"; does: x" — "Title\\"}; does: y"');
+  });
+
+  it("omits the earlier window from the headline when it was not used", () => {
+    const { earlier: _earlier, ...payload } = PAYLOAD;
+    const env: BusEnvelope = {
+      seq_id: 9,
+      source: "noticing",
+      event_name: "proactive.noticed",
+      ts: NOW,
+      payload,
+    };
+    expect(renderClientContext(buildClientContext(CTX, env), NOW)).toBe(
+      [
+        "time: 2026-07-31T09:30:00+09:00 (Asia/Seoul)",
+        'trigger: noticed; Stuck: The same error comes back.; now: "Safari" — "Error 500"',
+      ].join("\n"),
+    );
+  });
+
+  it("renders noticed in a waited member", () => {
+    expect(
+      renderClientContext(
+        buildClientContext(CTX, {
+          seq_id: 10,
+          source: "timer_scheduler",
+          event_name: "schedule.lunch",
+          ts: NOW,
+          payload: { cue_id: "lunch", label: "Lunch", time: "12:00", waited: [noticedEnv()] },
+        }),
+        NOW,
+      ),
+    ).toBe(
+      [
+        "time: 2026-07-31T09:30:00+09:00 (Asia/Seoul)",
+        'trigger: schedule cue "Lunch"',
+        "waited: 2 earlier candidates, not yet spoken to",
+        'waited: noticed; Stuck: The same error comes back.; now: "Safari" — "Error 500"; earlier: "Safari" — "Error 500" (2026-12-20) (0min ago, at 12:00 local)',
+      ].join("\n"),
+    );
+  });
+});
+
+describe("context builder — excluded apps while noticing is on", () => {
+  const NOTES: BusEnvelope = {
+    seq_id: 1,
+    source: "screen_watcher",
+    event_name: "proactive.screen_app_switched",
+    ts: 1_717_000_000_000,
+    payload: { transition: "app_switched", app: "Notes", from_app: "Notes", dwell_min: 5 },
+  };
+  const DROPPED: BusEnvelope = {
+    seq_id: 2,
+    source: "os_event_watcher",
+    event_name: "proactive.dropped",
+    ts: 1_717_000_000_000,
+    payload: {
+      landed_on: "window",
+      app: "Notes",
+      window_title: "Groceries",
+      height_px: 12,
+      by_user: false,
+    },
+  };
+  const reader = readerOf({
+    frontmost: { app: "Notes", window_title: "Groceries", since: 1 },
+    body: {
+      posture: {
+        state: "sitting",
+        perched_on: { app: "Notes", window_title: "Groceries", edge: "top" },
+      },
+      since: 1,
+      for_min: 2,
+      place: "desktop",
+      holding: null,
+      mouth: null,
+      away: null,
+    },
+  });
+
+  it("leaves an excluded app's windows out of the client context and keeps them while noticing is off", async () => {
+    const built = (isHidden: boolean) =>
+      buildContext(DROPPED, {
+        reader,
+        hiddenApp: (app) => isHidden && app === "Notes",
+        getScreenshot: async () => ({
+          enabled: true,
+          source: { kind: "window", app: "Notes", window_title: "Groceries" },
+        }),
+      });
+
+    const hidden = (await built(true)).clientContext;
+    expect(hidden.env).not.toHaveProperty("frontmost");
+    expect(hidden.body_state?.posture).not.toHaveProperty("perched_on");
+    expect(hidden.screenshot).toBeUndefined();
+    expect(hidden.trigger).not.toHaveProperty("landing");
+
+    const shown = (await built(false)).clientContext;
+    expect(shown.env.frontmost).toEqual({ app: "Notes", window_title: "Groceries", since: 1 });
+    expect(shown.body_state?.posture.perched_on).toEqual({
+      app: "Notes",
+      window_title: "Groceries",
+      edge: "top",
+    });
+    expect(shown.screenshot?.source).toEqual({
+      kind: "window",
+      app: "Notes",
+      window_title: "Groceries",
+    });
+    expect(shown.trigger.landing).toEqual({
+      surface: "window",
+      app: "Notes",
+      window_title: "Groceries",
+    });
+  });
+
+  it("leaves an excluded app's screen transition and noticed windows out of the client context", async () => {
+    const hidden = async (env: BusEnvelope) =>
+      (
+        await buildContext(env, {
+          reader,
+          hiddenApp: (app) => app === "Notes",
+        })
+      ).clientContext;
+    const screen = await hidden(NOTES);
+    expect(screen.trigger.screen).toEqual({ transition: "app_switched", dwell_min: 5 });
+
+    const noticed = await hidden({
+      seq_id: 3,
+      source: "noticing",
+      event_name: "proactive.noticed",
+      ts: 1_717_000_000_000,
+      payload: {
+        reason: "stuck",
+        label: "Stuck",
+        applies: "The same error comes back.",
+        moment: "settle",
+        window: { app: "Notes", title: "Groceries" },
+        earlier: { app: "Notes", title: "Groceries", day: "2026-12-20" },
+      },
+    });
+    expect(noticed.trigger.noticed?.window).toBeUndefined();
+    expect(noticed.trigger.noticed?.earlier).toBeUndefined();
   });
 });

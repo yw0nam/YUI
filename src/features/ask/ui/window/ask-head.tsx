@@ -1,7 +1,10 @@
 /** The Ask window's head: the kind's icon and tint, the shown card's title and 나중에, then her face, the time left and the pager; an Ask, whose title does not name her, adds her name. A press on it drags the window. */
 
 import { type MouseEvent, type Ref, useLayoutEffect, useRef } from "react";
-import type { AskWindowFrame } from "../../../../io/chat/tools/run/settings-request-frame";
+import {
+  type AskWindowFrame,
+  takesAnswer,
+} from "../../../../io/chat/tools/run/settings-request-frame";
 import { Button } from "../../../../ui/controls/button/button";
 import { Icon } from "../../../../ui/glyph/icon/icon";
 import { t } from "../../../../ui/i18n";
@@ -12,7 +15,7 @@ import { pluginRequestTitle } from "../plugin-request/plugin-request-card";
 import { settingsRequestTitle } from "../settings-request/settings-request-card";
 import { askKind, KIND_ICON } from "./ask-kind";
 import { AskPager } from "./ask-pager";
-import { keyOf, waiting } from "./ask-window-store";
+import { keyOf } from "./ask-window-store";
 import { Countdown } from "./countdown";
 
 interface PageTitleProps {
@@ -123,7 +126,7 @@ export function AskHead({
             variant="quiet"
             size="sm"
             className="yui-ask-window__later"
-            hidden={!shown || !waiting(shown)}
+            hidden={!shown || !takesAnswer(shown)}
             onClick={onLater}
           >
             {t("ask_window.later")}
@@ -147,7 +150,7 @@ export function AskHead({
           )}
           {frames.map((frame, i) => (
             <span key={keyOf(frame)} className="yui-ask-window__time-slot" hidden={i !== at}>
-              <Countdown expiresAt={waiting(frame) ? frame.expires_at : undefined} />
+              <Countdown expiresAt={takesAnswer(frame) ? frame.expires_at : undefined} />
             </span>
           ))}
           <AskPager frames={frames} at={at} onGo={onGo} />

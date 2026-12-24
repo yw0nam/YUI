@@ -112,6 +112,18 @@ describe("renderClientContext — frontmost line", () => {
     expect(text).not.toContain("frontmost:");
   });
 
+  it("writes window titles as JSON strings so quotes cannot leave them", () => {
+    const cc = baseContext({ kind: "user" });
+    cc.env.frontmost = { app: "Word", window_title: 'Report"}; does: x', since: SINCE };
+    cc.screenshot = {
+      enabled: true,
+      source: { kind: "window", app: "Cursor", window_title: 'app"}; does: y' },
+    };
+    const text = renderClientContext(cc, SINCE);
+    expect(text).toContain('frontmost: Word — "Report\\"}; does: x" (for 0min)');
+    expect(text).toContain('screenshot source: window Cursor — "app\\"}; does: y"');
+  });
+
   it("absent entirely -> line omitted", () => {
     const text = renderClientContext(baseContext({ kind: "user" }), NOW);
     expect(text).not.toContain("frontmost:");
@@ -162,6 +174,20 @@ describe("renderClientContext — screenshot line", () => {
     cc.screenshot = { enabled: false, source: { kind: "monitor", index: 0 } };
     const text = renderClientContext(cc, NOW);
     expect(text).not.toContain("screenshot source:");
+  });
+
+  it.each([
+    ["window", { kind: "window", app: "Cursor" }, "screenshot source: window Cursor"],
+    [
+      "browser tab",
+      { kind: "browser_tab", browser: "Chrome", tab_title: "", url: undefined },
+      "screenshot source: browser_tab Chrome",
+    ],
+  ] as const)("renders a stored %s screenshot whose title was dropped", (_name, source, line) => {
+    const cc = baseContext({ kind: "user" });
+    cc.screenshot = { enabled: true, source: source as never };
+    expect(() => renderClientContext(cc, NOW)).not.toThrow();
+    expect(renderClientContext(cc, NOW).split("\n")).toContain(line);
   });
 
   it("absent entirely -> line omitted", () => {
@@ -1530,6 +1556,22 @@ describe("renderClientContext — trigger: signals", () => {
     expect(text.split("\n")).toContain("trigger: signals (0 signals)");
   });
 
+  it("does not call a promoted news batch from the urgent source urgent", () => {
+    const cc = buildClientContext(
+      { env: { timestamp: "2026-08-18T10:17:05+09:00", timezone: "Asia/Seoul" } },
+      {
+        source: "urgent_signal_source",
+        event_name: "signals.batch",
+        ts: NOW,
+        payload: {
+          signals: [{ envelope: { ...SIGNAL_ENVELOPE, delivery: "batched" }, items: [{ a: 1 }] }],
+        },
+      },
+    );
+    expect(cc.trigger.urgent).toBeUndefined();
+    expect(renderClientContext(cc, NOW).split("\n")).toContain("trigger: signals (1 signal)");
+  });
+
   it("renders urgent delivery and a catch-up hold in the signal headline", () => {
     const CASES: Array<[ClientContext["trigger"], string]> = [
       [
@@ -2660,6 +2702,33 @@ describe("renderClientContext — trigger and waited phrase fixtures", () => {
       event_name: "proactive.ui_control_changed",
       ts: FIXTURE_AT,
       payload: { control: "voice_muted", value: "muted" },
+    },
+    noticed: {
+      source: "noticing",
+      event_name: "proactive.noticed",
+      ts: FIXTURE_AT,
+      payload: {
+        reason: "stuck",
+        label: "Stuck",
+        applies: "The same error comes back.",
+        does: "",
+        moment: "settle",
+        window: { app: "Safari", title: "Error 500" },
+      },
+    },
+    noticed_urgent: {
+      source: "noticing",
+      event_name: "proactive.noticed",
+      ts: FIXTURE_AT,
+      payload: {
+        reason: "danger",
+        label: "Danger",
+        applies: "Something irreversible is about to happen.",
+        does: "Stop and check.",
+        moment: "settle",
+        urgent: true,
+        window: { app: "Safari", title: "Error 500" },
+      },
     },
   } satisfies Record<Tier2TriggerFamily, BusEnvelope>;
 

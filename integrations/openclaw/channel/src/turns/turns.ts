@@ -174,7 +174,7 @@ export class Turns {
       settled();
     }
     // The images are on disk, but the client stopped this turn while they were saving.
-    if (run.stopped) return;
+    if (run.stopped) return finish(terminal);
     try {
       const result = await dispatchMessage({
         ...this.deps,

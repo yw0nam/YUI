@@ -66,6 +66,8 @@ export function wireWindowSources(deps: {
   onDragReleased?: () => Promise<void>;
   /** True while Ctrl+wheel is ignored: a travel parks the window, or a hold keeps her geometry. */
   isResizeLocked?: () => boolean;
+  /** Whether an app's windows are hidden while noticing is on. */
+  hiddenApp?: (app?: string) => boolean;
   /** Test seams for the collaborators the wiring constructs and the RPC channel. */
   createDropSource?: typeof createWindowDropSource;
   createResizeSource?: typeof createWindowResizeSource;
@@ -161,6 +163,7 @@ export function wireWindowSources(deps: {
       peekActive,
       getPeekConfig,
       getGestureCues,
+      hiddenApp: deps.hiddenApp,
       onDragMiss: deps.onDragMiss,
       onSettled: deps.onDropSettled,
       onDropped: deps.onDropped,

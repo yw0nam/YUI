@@ -42,54 +42,54 @@ function device(os: Os = "macos", introducedBefore = true) {
     read: async (): Promise<LoginItemState> => "off",
     set: async (): Promise<LoginItemState> => "on",
   };
+  let current: ReturnType<typeof wireLoginQuestion> | undefined;
   const start = (): void => {
-    wired.push(
-      wireLoginQuestion({
-        surfaces: {
-          onShown(cb) {
-            listeners.add(cb);
-            return () => listeners.delete(cb);
-          },
-          isOnScreen: () => onScreen,
-          beginSpeech() {
-            line = "";
-            buttons = [];
-            report(true);
-          },
-          pushSpeech(text) {
-            line += text;
-          },
-          endSpeech() {
-            bubble.push(line);
-          },
-          showSpeechActions(actions) {
-            buttons = actions;
-            bubble.push(actions.map((action) => `[${action.label}]`).join(" "));
-          },
-          hideSpeech() {
-            buttons = [];
-            bubble.push("(hidden)");
-            report(false);
-          },
+    current = wireLoginQuestion({
+      surfaces: {
+        onShown(cb) {
+          listeners.add(cb);
+          return () => listeners.delete(cb);
         },
-        loginItem: {
-          read: () => system.read(),
-          set: (on) => {
-            sets.push(on);
-            return system.set();
-          },
+        isOnScreen: () => onScreen,
+        beginSpeech() {
+          line = "";
+          buttons = [];
+          report(true);
         },
-        os,
-        introducedBefore,
-        asked: () => state.asked,
-        markAsked: () => {
-          state.asked = true;
+        pushSpeech(text) {
+          line += text;
         },
-        isFree: () => state.free,
-        isChatOnBubble: () => state.chatOnBubble,
-        openSettings: (page) => opened.push(page),
-      }),
-    );
+        endSpeech() {
+          bubble.push(line);
+        },
+        showSpeechActions(actions) {
+          buttons = actions;
+          bubble.push(actions.map((action) => `[${action.label}]`).join(" "));
+        },
+        hideSpeech() {
+          buttons = [];
+          bubble.push("(hidden)");
+          report(false);
+        },
+      },
+      loginItem: {
+        read: () => system.read(),
+        set: (on) => {
+          sets.push(on);
+          return system.set();
+        },
+      },
+      os,
+      introducedBefore,
+      asked: () => state.asked,
+      markAsked: () => {
+        state.asked = true;
+      },
+      isFree: () => state.free,
+      isChatOnBubble: () => state.chatOnBubble,
+      openSettings: (page) => opened.push(page),
+    });
+    wired.push(current);
   };
   start();
   return {
@@ -99,6 +99,7 @@ function device(os: Os = "macos", introducedBefore = true) {
     state,
     system,
     restart: start,
+    mayShow: () => current?.mayShow(),
     dispose: () => wired.at(-1)?.dispose(),
     bubbleShows: () => report(true),
     /** Hovering the pill or opening the Backlog brings the bubble back with no report. */
@@ -413,5 +414,16 @@ describe("wireLoginQuestion", () => {
     answer("off");
     await yui.wait(0);
     expect(yui.bubble).toEqual([]);
+  });
+
+  it("owns whether the login question may still show", async () => {
+    const fresh = device("macos", false);
+    expect(await fresh.mayShow!()).toBe(false);
+
+    const off = device("macos", true);
+    expect(await off.mayShow!()).toBe(true);
+
+    off.state.asked = true;
+    expect(await off.mayShow!()).toBe(false);
   });
 });

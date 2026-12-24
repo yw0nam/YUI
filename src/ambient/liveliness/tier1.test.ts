@@ -322,28 +322,29 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
     expect(samples[samples.length - 1].blink).toBeLessThan(0.1);
   });
 
-  /** Head pitch at the idle_returned peak, minus the same moment without the cue. */
-  function idleReturnedPitch(metaVersion: "0" | "1"): number {
+  /** Head pitch at the attention nod peak, minus the same moment without the cue. */
+  function attentionNodPitch(metaVersion: "0" | "1"): number {
     const headXAt = (withCue: boolean) => {
       const { renderer, hooks } = makeRenderer();
       const m = makeVrm({ metaVersion });
-      const engine = createTier1Engine(renderer);
+      const engine = createTier1Engine(renderer, () => 0.5);
       engine.setConfig(KNOBS);
       engine.start();
-      drive(hooks(), m, 2);
-      if (withCue) engine.trigger("idle_returned");
-      const peak = drive(hooks(), m, 0.45);
+      const h = hooks();
+      drive(h, m, 2);
+      if (withCue) h.attentionNod();
+      const peak = drive(h, m, 0.2);
       return peak[peak.length - 1].headX;
     };
     return headXAt(true) - headXAt(false);
   }
 
-  it("idle_returned tips the head upward on a VRM 1.0 model, which faces +Z", () => {
-    expect(idleReturnedPitch("1")).toBeLessThan(-0.05);
+  it("the attention nod tips the head downward on a VRM 1.0 model, which faces +Z", () => {
+    expect(attentionNodPitch("1")).toBeGreaterThan(0.05);
   });
 
-  it("idle_returned tips the head upward on a VRM 0.x model, whose native facing flips the pitch sign", () => {
-    expect(idleReturnedPitch("0")).toBeGreaterThan(0.05);
+  it("the attention nod tips the head downward on a VRM 0.x model, whose native facing flips the pitch sign", () => {
+    expect(attentionNodPitch("0")).toBeLessThan(-0.05);
   });
 
   it("gracefully no-ops on a VRM without a blink expression", () => {

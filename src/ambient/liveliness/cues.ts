@@ -10,8 +10,6 @@
 
 import type { LivelinessKnobs } from "../../config/validators/avatar/types";
 
-export const IDLE_RETURNED_MS = 900; // idle_returned slight upward gaze
-
 /** rng is injectable for determinism/testing (defaults to Math.random). */
 export type Rng = () => number;
 
@@ -100,7 +98,7 @@ export function swayOffsets(elapsedS: number, knobs: LivelinessKnobs): SwayOffse
 
 /**
  * One-shot bob (nod) peak — a single 0 → 1 → 0 hump. 0 outside the window.
- * Used by idle_returned (direction and amplitude decided by the engine).
+ * Used by the sentence-start accent and attention nod (direction and amplitude decided by the engine).
  */
 export function bobEnvelope(tMs: number, durationMs: number): number {
   if (tMs <= 0 || tMs >= durationMs) return 0;

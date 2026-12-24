@@ -8,12 +8,11 @@ import type { ScreenMonitor, ScreenWindow } from "../../../io/window/geometry/sc
 import { createLogger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
 import type { MenuActions } from "../ui/character-menu";
-import { createPetMenuOpener } from "./pet-menu-opener";
+import { createPetMenuOpener, type PetMenuRows } from "./pet-menu-opener";
 import { readMenuPlacement } from "./read-menu-placement";
 
 const log = createLogger("wire-character-menu");
 
-/** Returns the teardown. */
 export function wireCharacterMenu(deps: {
   stage: HTMLElement;
   /** The pet window's UI layer, marked while her menu shows. */
@@ -46,7 +45,13 @@ export function wireCharacterMenu(deps: {
   onResisted?: (sessionId: string, action: ResistibleAction) => void;
   /** The menu closes, so any running Quit take lets go. */
   onClosed?: () => void;
-}): () => void {
+  /** The menu `openRows` shows. */
+  rows?: PetMenuRows;
+}): {
+  /** Opens the menu of rows beside her. */
+  openRows(): void;
+  dispose(): void;
+} {
   const opener = createPetMenuOpener({
     label: deps.label,
     kind: deps.kind,
@@ -66,17 +71,24 @@ export function wireCharacterMenu(deps: {
     focusWindow: focusCurrentWindow,
     onResisted: deps.onResisted,
     onClosed: deps.onClosed,
+    rows: deps.rows,
   });
+  function open(menu: "character" | "rows"): void {
+    if (!deps.isTauri()) return;
+    opener.open(menu).catch((err) => log.warn("open_failed", { error: String(err) }));
+  }
   function onContextMenu(e: MouseEvent): void {
     e.preventDefault();
-    if (!deps.isTauri()) return;
-    opener.open().catch((err) => log.warn("open_failed", { error: String(err) }));
+    open("character");
   }
   const offMenu = deps.bridge.onCharacterMenu(opener.receive);
   deps.stage.addEventListener("contextmenu", onContextMenu);
-  return () => {
-    deps.stage.removeEventListener("contextmenu", onContextMenu);
-    offMenu();
-    opener.dispose();
+  return {
+    openRows: () => open("rows"),
+    dispose() {
+      deps.stage.removeEventListener("contextmenu", onContextMenu);
+      offMenu();
+      opener.dispose();
+    },
   };
 }

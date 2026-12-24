@@ -2,7 +2,11 @@
 
 import type { HitTestKnobs } from "../../../config/validators/avatar/types";
 import type { ScreenRect } from "../../../contract";
-import type { CharacterMenu, CharacterMenuAction } from "../../../io/bridge/settings-bridge";
+import type {
+  CharacterMenu,
+  CharacterMenuAction,
+  MenuState,
+} from "../../../io/bridge/settings-bridge";
 import { overSelectors } from "../../../io/window/pet/over-selectors";
 import { createLogger } from "../../../logger";
 import { createCharacterMenu, MENU_HELD, MENU_PILLS, type MenuActions } from "../ui/character-menu";
@@ -73,7 +77,7 @@ export function createMenuWindowSession(deps: {
   /** Sends a toggle's pick and draws it at once; the pet's state reply overwrites the guess. */
   const flip = (action: "listen" | "unified", on: boolean): void => {
     if (opening && opening.id === picksTo?.id)
-      opening = { ...opening, state: { ...opening.state, [action]: on } };
+      opening = { ...opening, state: { ...opening.state, [action]: on } as MenuState };
     send(action, on);
   };
   const actions: MenuActions = {
@@ -95,6 +99,7 @@ export function createMenuWindowSession(deps: {
     take: (side) => send("take", side),
     putBack: () => send("putBack"),
     hover: (over) => send("hover", over),
+    row: (id) => send("row", id),
     resisted: (action) => {
       if (picksTo) deps.emit({ type: "resisted", id: picksTo.id, action });
     },

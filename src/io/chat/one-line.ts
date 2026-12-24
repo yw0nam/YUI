@@ -13,3 +13,8 @@ export function stripContextTags(s: string): string {
 export function oneLine(s: string): string {
   return stripContextTags(s).replace(/\s+/g, " ").trim();
 }
+
+/** Collapses to one line and quotes it as a JSON string so data cannot leave its string. */
+export function quoted(s: string): string {
+  return JSON.stringify(oneLine(s));
+}

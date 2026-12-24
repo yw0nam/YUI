@@ -17,6 +17,8 @@ describe("resolveTriggerFamily — the producer splits an event family", () => {
     ["timer_scheduler", "proactive.dropped", "idle_cue"],
     ["timer_scheduler", "proactive.screen_app_switched", "idle_cue"],
     ["timer_scheduler", "proactive.tap_bored", "idle_cue"],
+    ["noticing", "proactive.noticed", "noticed"],
+    ["timer_scheduler", "proactive.noticed", "idle_cue"],
     ["urgent_signal_source", "signals.urgent", "signals_urgent"],
     ["os_event_watcher", "signals.batch", "signals_thread_reaction"],
     ["timer_scheduler", "signals.batch", "signals_timer_batch"],
@@ -28,6 +30,16 @@ describe("resolveTriggerFamily — the producer splits an event family", () => {
     string | null,
   ])[])("%s %s", (source, eventName, family) => {
     expect(resolveTriggerFamily({ source, event_name: eventName, payload: {} })).toBe(family);
+  });
+
+  it("reads an urgent noticed envelope as noticed_urgent", () => {
+    expect(
+      resolveTriggerFamily({
+        source: "noticing",
+        event_name: "proactive.noticed",
+        payload: { urgent: true },
+      }),
+    ).toBe("noticed_urgent");
   });
 });
 
@@ -77,10 +89,26 @@ describe("resolveTriggerFamily — playful UI triggers", () => {
     "fell",
   ] as const)("%s delivers immediately without pacing, do-not-disturb hold, or presence wait", (family) => {
     expect(familyRulesOf(family)).toEqual({
+      decidedBy: "always",
       paced: false,
       dnd: "pass",
       waitsForPresence: false,
       waitClass: "now",
+      expiry: "none",
+    });
+  });
+});
+
+describe("familyRulesOf — noticed", () => {
+  it("is paced, held by do-not-disturb, waits for presence, ranks in the room and has no expiry", () => {
+    const family = resolveTriggerFamily({ source: "noticing", event_name: "proactive.noticed" });
+    expect(family).toBe("noticed");
+    expect(familyRulesOf(family)).toEqual({
+      decidedBy: "whether",
+      paced: true,
+      dnd: "hold",
+      waitsForPresence: true,
+      waitClass: "room",
       expiry: "none",
     });
   });

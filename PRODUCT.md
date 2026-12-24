@@ -10,7 +10,7 @@ The first users are people who already run a personal agent (OpenClaw, Hermes Ag
 
 Usage context: in front of a computer all day. The YUI character **lives on the desktop** as a transparent, always-on-top overlay. The main experience is a presence in a corner of the workspace. Settings open in a separate utility window. She visits it.
 
-Job-to-be-done: a companion that is alive beside you. A character you can talk to via text and voice, that notices screen context, and occasionally initiates conversation. The brain (judgment · memory · tools) is handled by the selected backend; YUI is the **body** (rendering + sensing + I/O surfaces) and sends the persona text on Chat Completions.
+Job-to-be-done: a companion that is alive beside you. A character you can talk to via text and voice. She sees what you are working on; when you have forgotten something, she brings it up first; what she can take care of herself, she has already done; the rest of the time she plays beside you. The brain (judgment · memory · tools) is handled by the selected backend; YUI is the **body** (rendering + sensing + I/O surfaces) and sends the persona text on Chat Completions.
 
 ## Product Purpose
 

@@ -18,6 +18,7 @@ export function MenuColumn({ column, phase }: MenuColumnProps) {
         "yui-cmenu__col",
         `yui-cmenu__col--${column.side}`,
         `is-on-${column.stands}`,
+        column.rows && "is-rows",
         phase === "leaving" && "is-leaving",
         phase === "out" && "is-out",
       )}

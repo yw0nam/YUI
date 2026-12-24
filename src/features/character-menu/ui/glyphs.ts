@@ -9,7 +9,7 @@ import {
   FILL_ICON_ATTRS,
   ICON_ATTRS,
 } from "../../../ui/glyph/glyph-markup";
-import type { IconName } from "../../../ui/glyph/icon/icon-art";
+import { ICON_ART, type IconName } from "../../../ui/glyph/icon/icon-art";
 
 /** A plain line glyph: its attributes as React names them, and its inner markup. */
 export interface PlainGlyph {
@@ -53,6 +53,10 @@ export const GLYPHS: Partial<Record<string, MenuGlyph>> = {
     paths: '<path d="M13.5 5H19v5.5"/><path d="m19 5-8 8"/><path d="M17 13.5V19H5V7h5.5"/>',
   },
 };
+
+/** The sticker icon a menu of rows names; none for a name outside the family. */
+export const iconOf = (name: string): IconName | undefined =>
+  Object.hasOwn(ICON_ART, name) ? (name as IconName) : undefined;
 
 /** The trailing chevron on a pill that opens a list. */
 export const CHEVRON: PlainGlyph = {

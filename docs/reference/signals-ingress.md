@@ -124,6 +124,8 @@ A group replaces a buffered group with the same `event_id` and the same sending 
 
 A group with the same `event_id` from the same plugin waiting in another buffer is removed; a group with the same `event_id` from another plugin, or from none, stays. A restored group is dropped when any buffer already holds its same-id group. A delivered group is not compared.
 
+A plugin can also change or take back a group that still waits, without starting a turn ([Update a sent group](#update-a-sent-group)).
+
 ### The label field
 
 The `label` is the producer's one-line origin, for example `devbox · tmux yui:2 · YUI (main)`. Over 120 code points it is cut to 119 code points plus `…` and the request is accepted; a non-string label makes the envelope invalid.
@@ -169,6 +171,42 @@ A lull that comes while a hold is on sends at the end of that hold only if the u
 With no lull, the groups go out 30 minutes after the first waiting group came, at the next moment a turn may start. A bound that passes during a hold waits for the hold's end. A bound send that starts no turn (the hourly cap, a backend in the degraded state) goes again a minute later.
 
 While the user is away or a hold is on, the groups wait. The end of either is followed by a lull or the bound.
+
+### News timing
+
+#### The question
+
+While noticing takes over, each labelled `batched` group that arrives or changes state asks the decision model one question: whether the user must know this news now, stopping what they are doing. The question carries what yes and no mean. A group with no label is not asked and waits as batched.
+
+What is sent:
+
+- `message.from`: the envelope's `source`.
+- `message.title`: the envelope's `label`.
+- `message.times_same_notice_came_in_7_days`: how often that source and title came in the last seven local days, this occurrence excluded.
+- `window_now`: the front app and title, omitted while the front app is an excluded app.
+- `recent_conversation`: the last 10 chat lines while the conversation switch is on; absent while it is off.
+
+The signal items are never sent.
+
+#### Promotion
+
+A `now` answer of 0.5 or more promotes the group. It stays in the batch buffer with its `occurred_at` and unchanged `delivery`, and leaves alone as a `signals.batch` turn from `urgent_signal_source` when the urgent rules allow: the urgent busy predicate, presence, and do-not-disturb.
+
+It takes the urgent hourly limit and no gesture debounce, and its headline stays a plain signal count.
+
+A group a Thread reaction holds waits for its release. An overflow group stays an overflow title. A refused push or a restored group keeps its promotion. Urgent catch-up and promoted groups never send one group twice.
+
+A lower answer, no answer, or a failed request leaves the group to wait for a lull or the 30-minute bound. A failure is recorded in the decision health the speaking reasons share.
+
+News has its own request in flight. Groups arriving during a request wait their turn, keeping only the newest state for each group, and one group's `occurred_at` is asked at most once.
+
+Turning noticing off, pausing it, turning the conversation switch off, or deleting the activity record aborts the request. The queue is forgotten except when only the conversation switch changed.
+
+#### Counts and logs
+
+The count stores SHA-256 of the source and the normalised title for each new `occurred_at`, per local day for seven days. The title is trimmed, lower-cased, and has a leading `(n) ` removed. Only hashes and numbers are stored. The counts are cleared when noticing turns off and when the activity record is deleted.
+
+Each answer logs `news_timing` with `probability` and `now`; the line holds no title and no source.
 
 ### Requested reminders
 
@@ -267,6 +305,20 @@ The host stamps the payload with server time and the plugin's id, then emits it 
 A refused notification whose `params` is absent, `null`, or an object is one `signals refused: <reason>` line in the plugin log; scalar or array `params` are refused while the frame is decoded and leave no line.
 
 A notification sent before the handshake completes, or after the plugin is turned off, is dropped without a line. **Signals from other programs** does not gate the group ([Disabled signals](#disabled-signals)).
+
+### Update a sent group
+
+A plugin whose news went out of date sends `notifications/io.github.yw0nam.yui/signals/updated`, for example when the user answered an approval at the terminal. Its `params` has the shape of the signals notification and passes the same checks. `envelope.event_id` names a group the same plugin sent before, and `signals` holds the items that remain; an empty array takes the group back.
+
+The client changes the group where it still holds it: in a buffer, and as a chip. A group the client no longer holds is left alone. An update never starts a turn and never adds a chip.
+
+An update never makes a group more urgent than it was sent. An `urgent` group updated to `batched` moves to the batched ones; a `batched` group stays `batched`. The group keeps the `interruption_level` it was first sent with, so an update neither makes nor ends a [requested reminder](#requested-reminders).
+
+When the backend call that carried the group fails and the group returns to its buffer, it returns in its updated state, or not at all when it was taken back. The client remembers the last 20 updates for this; an older one is lost, and the group returns as it was sent.
+
+There is no HTTP form. A client that does not know the method ignores it, so a producer sends an update without checking for it.
+
+The client handles each notification on its own, so two sent back to back can arrive in either order. An update that arrives before its group changes nothing.
 
 ## Relations
 

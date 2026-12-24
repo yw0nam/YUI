@@ -39,6 +39,7 @@ const SNAPSHOT: StateSnapshot = {
   characters: [{ name: "Yui", open: true, me: true }],
   running_since: "2026-12-19T09:00:00+09:00",
   permissions: { screen_recording: "granted" },
+  decision_model: "off",
 };
 
 describe("selectionPort", () => {

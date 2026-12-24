@@ -1,6 +1,7 @@
 //! Native drag-drop recording: settings-window card files and character-window attachment paths.
 
 use crate::local_access::store::LocalAccessStore;
+use crate::window_create::is_pet;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -33,7 +34,7 @@ impl DroppedFiles {
 /// Records a native drop for its window: character windows append, settings windows replace.
 pub fn on_window_event(window: &Window, event: &WindowEvent) {
     let label = window.label();
-    if label == "main" || label.starts_with("pet-") {
+    if is_pet(label) {
         if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event {
             if let Some(store) = window.try_state::<Arc<LocalAccessStore>>() {
                 store.record_window_drop(label, paths.clone());
