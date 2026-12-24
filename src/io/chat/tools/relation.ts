@@ -14,8 +14,8 @@ import type { ClientTool } from "./client-tools";
 const log = createLogger("relation");
 
 const DESCRIPTION =
-  "Move how you feel toward the user or another character by one small step, with the reason, " +
-  "after something they did or said; once per target per reply.";
+  "After thanks, kindness, an insult or a rejection, move how you feel about them. " +
+  "One small step, warmer or colder, toward the user or another character, once per target per reply.";
 
 /** Turns whose rated targets are kept, so overlapping WebSocket turns stay apart. */
 const TURNS_KEPT = 8;
@@ -50,8 +50,16 @@ export function createRateRelationTool(deps: {
               type: "string",
               description: "user, or a name from the open characters: line.",
             },
-            delta: { type: "integer", enum: [...DELTAS] },
-            why: { type: "string", maxLength: WHY_LENGTH },
+            delta: {
+              type: "integer",
+              enum: [...DELTAS],
+              description: "above 0 is warmer, below 0 is colder",
+            },
+            why: {
+              type: "string",
+              maxLength: WHY_LENGTH,
+              description: "the reason, shown to the user in the settings",
+            },
           },
           additionalProperties: false as const,
           required: ["toward", "delta", "why"],

@@ -154,8 +154,7 @@ describe("createLocalAccessTools", () => {
       type: "function",
       function: {
         name: "yui_read_file",
-        description:
-          "Read a local UTF-8 text file, list a directory, or return a PNG/JPEG image. Paths are absolute.",
+        description: "Read a text file, a directory or a PNG/JPEG image on the user's computer.",
         parameters: {
           type: "object",
           properties: {
@@ -181,7 +180,7 @@ describe("createLocalAccessTools", () => {
       function: {
         name: "yui_search_files",
         description:
-          "Search file names and UTF-8 lines under a local folder. Literal text by default. Paths are absolute.",
+          "Search file names and UTF-8 lines under a folder on the user's computer. Literal text by default. It leaves out .git, node_modules and target; search those with yui_exec.",
         parameters: {
           type: "object",
           properties: {
@@ -203,7 +202,8 @@ describe("createLocalAccessTools", () => {
       type: "function",
       function: {
         name: "yui_write_file",
-        description: "Create or overwrite a local UTF-8 text file. Paths are absolute.",
+        description:
+          "Create or overwrite a text file in an existing folder on the user's computer. When the folder is new, make it first with yui_exec.",
         parameters: {
           type: "object",
           properties: {
@@ -224,8 +224,7 @@ describe("createLocalAccessTools", () => {
       type: "function",
       function: {
         name: "yui_edit_file",
-        description:
-          "Replace one exact, unique substring in a local UTF-8 text file. Paths are absolute.",
+        description: "Replace one exact, unique substring in a text file on the user's computer.",
         parameters: {
           type: "object",
           properties: {
@@ -248,7 +247,7 @@ describe("createLocalAccessTools", () => {
       function: {
         name: "yui_exec",
         description:
-          "Run a non-interactive shell command in a local folder and return its exit code and output. Unix runs /bin/sh -c, Windows cmd.exe /d /s /c. stdin is empty. Default timeout 30 s, max 60 s.",
+          "Run a non-interactive shell command on the user's computer. Returns its exit code and output. Unix runs /bin/sh -c, Windows cmd.exe /d /s /c. stdin is empty. Default timeout 30 s, max 60 s.",
         parameters: {
           type: "object",
           properties: {
