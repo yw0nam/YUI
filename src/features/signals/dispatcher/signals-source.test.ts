@@ -1179,6 +1179,54 @@ describe("signals_source — delivery envelopes", () => {
     expect(titles[0]!.overflow).toEqual({ more: 1 });
   });
 
+  it("a bound send the dispatcher hands back goes out again a minute later while the user works on", async () => {
+    const s = setup();
+    await s.src.start();
+    s.emitIdle(idleTick(LOW_IDLE));
+    offerThread(s, 1);
+    await vi.advanceTimersByTimeAsync(30 * 60_000);
+    expect(s.pushed).toHaveLength(1);
+    s.src.restore(s.pushed[0]!);
+
+    await vi.advanceTimersByTimeAsync(55_000);
+    s.emitIdle(idleTick(LOW_IDLE));
+    offerThread(s, 2);
+    expect(s.pushed).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(s.pushed).toHaveLength(2);
+  });
+
+  it("a held title stays behind while the count left off the list goes with the others, once", async () => {
+    const s = setup();
+    await s.src.start();
+    s.src.hold("thread:t10");
+    for (let i = 1; i <= 26; i++) offerThread(s, i);
+
+    const more = (groups: SignalGroup[]) =>
+      groups.reduce((total, group) => total + (group.overflow?.more ?? 0), 0);
+    const first = s.src.drain();
+    expect(first).toHaveLength(24);
+    expect(more(first)).toBe(1);
+    s.src.release("thread:t10");
+    const second = s.src.drain();
+    expect(second.map((group) => group.envelope.event_id)).toEqual(["thread:t10"]);
+    expect(more(second)).toBe(0);
+  });
+
+  it("a withdrawn Thread and a purged group leave the count left off the list", async () => {
+    let enabled = true;
+    const s = setup({ enabled: () => enabled });
+    await s.src.start();
+    for (let i = 1; i <= 28; i++) offerThread(s, i, i === 2 || i > 3 ? "p" : undefined);
+    s.src.withdraw("thread:t1", "thread.input_required");
+    enabled = false;
+    s.emitIdle(idleTick(HIGH_IDLE));
+
+    const titles = s.src.drain().filter((group) => group.overflow !== undefined);
+    expect(titles).toHaveLength(20);
+    expect(titles[0]!.overflow).toEqual({ more: 1 });
+  });
+
   it("a restored group does not retry on every tick; it waits for the next lull", async () => {
     const s = setup();
     await s.src.start();
