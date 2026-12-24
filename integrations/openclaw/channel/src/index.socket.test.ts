@@ -208,6 +208,20 @@ describe("the YUI socket", () => {
     expect(await Promise.race([other.closed, "open"])).toBe("open");
   });
 
+  it("keeps a client that still sends while its pong is late, as in a long upload", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    yui = await startYui();
+    const client = await yui.ready(HELLO, { autoPong: false });
+
+    for (let tick = 0; tick < 3; tick++) {
+      vi.advanceTimersByTime(30_000);
+      await client.send({ type: "vocabulary", vocabulary: {} });
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+
+    expect(await Promise.race([client.closed, "open"])).toBe("open");
+  });
+
   it.each(REFUSED)("refuses a handshake from $title", async ({ headers }) => {
     yui = await startYui();
     expect(await yui.handshake(headers, HELLO)).toEqual({ status: 403 });
