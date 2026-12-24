@@ -222,6 +222,7 @@ export function createPinController(deps: {
       perchHipsBone = null;
       perchOffsetY = 0;
       perchConverging = false;
+      perchFade = null;
       resetPeek();
       currentVrm = null;
     },
