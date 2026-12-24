@@ -72,6 +72,10 @@ export function wireDispatcherSources(deps: {
   noticing?: {
     takesOver(): boolean;
     quiet(): void;
+    newsTiming?: {
+      onGroup(group: SignalGroup): void;
+      bindPromote(promote: (eventId: string, occurredAt: number) => void): void;
+    };
   };
   /** Records a screen reaction the presence gate refused. */
   candidates: CandidateRecorder;
@@ -157,6 +161,8 @@ export function wireDispatcherSources(deps: {
     isTimeSensitivePipelineBusy: timeSensitivePipelineBusy.isBusy,
     subscribeTimeSensitivePipelineBusy: timeSensitivePipelineBusy.subscribe,
     onArrival: deps.onSignalArrival,
+    onBatchedNews: deps.noticing?.newsTiming?.onGroup,
+    bindPromote: deps.noticing?.newsTiming?.bindPromote,
     lull,
   });
   void signalsSource.start();

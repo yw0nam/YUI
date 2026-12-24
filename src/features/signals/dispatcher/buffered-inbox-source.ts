@@ -33,6 +33,8 @@ import type { Logger } from "../../../logger";
 export interface InboxFiring {
   event_name: string;
   payload: Record<string, unknown>;
+  /** Bus source for this firing; the core's own when absent. */
+  source?: BusEnvelope["source"];
 }
 
 interface BufferedInboxSourceConfig<TRaw, TItem = TRaw> {
@@ -103,7 +105,7 @@ export function createBufferedInboxSource<TRaw, TItem = TRaw>(
 
   function fire(firing: InboxFiring): boolean {
     return bus.push({
-      source: config.busSource ?? "timer_scheduler",
+      source: firing.source ?? config.busSource ?? "timer_scheduler",
       event_name: firing.event_name,
       ts: now(),
       payload: firing.payload,
