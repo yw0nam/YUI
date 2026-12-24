@@ -1,4 +1,4 @@
-/** Alibaba Cloud's decision model adapter: one choice question with the state object. */
+/** Alibaba Cloud's decision model adapter: noul questions with the state object. */
 
 import { joinUrl } from "../../config/server-url";
 import {
@@ -11,6 +11,8 @@ import {
 const PATH = "/compatible-mode/v1/systemone";
 const MODEL = "decision-model";
 const ADDRESS_SUFFIX = ".maas.aliyuncs.com";
+
+const MAX_QUESTIONS = 16;
 
 /** Whether an Alibaba Cloud decision-model address is https on a host under .maas.aliyuncs.com. */
 export function isValidDecisionAddress(address: string): boolean {
@@ -29,6 +31,8 @@ export function isValidDecisionAddress(address: string): boolean {
 }
 
 export class AlibabaDecisionAdapter extends DecisionProviderAdapter {
+  readonly maxQuestions = MAX_QUESTIONS;
+
   accepts(connection: DecisionConnection): boolean {
     return connection.address !== undefined && isValidDecisionAddress(connection.address);
   }
@@ -43,13 +47,7 @@ export class AlibabaDecisionAdapter extends DecisionProviderAdapter {
       body: {
         model: MODEL,
         state: input.state,
-        questions: {
-          [input.question.id]: {
-            type: "choice",
-            instructions: input.question.instructions,
-            criteria: input.criteria,
-          },
-        },
+        questions: this.requestQuestions(input.questions),
       },
     };
   }

@@ -1,4 +1,4 @@
-/** One decision-model provider: its request, failure mapping and shared answer reading. */
+/** One decision-model provider: its request, failure mapping and shared noul answer reading. */
 
 import type { DecisionProvider } from "../../settings/noticing/decision-key-settings";
 
@@ -10,12 +10,6 @@ export interface DecisionConnection {
   key: string;
 }
 
-/** The one choice question a request asks. */
-export interface DecisionQuestion {
-  id: string;
-  instructions: string;
-}
-
 /** Why the decision model gave no usable answer. */
 export type DecisionFailure = {
   kind: "refused" | "used_up" | "unreachable";
@@ -23,9 +17,8 @@ export type DecisionFailure = {
   resetsAt?: string;
 };
 
-/** The model's pick among the criteria and its usage. */
+/** The model's noul answers and its usage. */
 export type DecisionAnswer = {
-  choice: string;
   probabilities: Record<string, number>;
   inputTokens: number;
 };
@@ -33,13 +26,12 @@ export type DecisionAnswer = {
 /** The request inputs shared by every provider. */
 export interface DecisionRequestInput {
   state: unknown;
-  question: DecisionQuestion;
-  criteria: Record<string, string>;
+  questions: Record<string, string>;
 }
 
-export const DECISION_NONE = "z_none";
-
 export abstract class DecisionProviderAdapter {
+  /** Most questions this provider takes in one request. */
+  abstract readonly maxQuestions: number;
   /** Whether the connection holds an address this provider may send a key to. */
   abstract accepts(connection: DecisionConnection): boolean;
   abstract request(
@@ -49,33 +41,32 @@ export abstract class DecisionProviderAdapter {
   abstract failure(status: number, bodyText: string, now: number): DecisionFailure;
   protected abstract inputTokens(body: Record<string, unknown>): number;
 
-  /** Reads the answered choice question; a choice outside the criteria counts as none. */
-  readAnswer(
-    body: unknown,
-    questionId: string,
-    criteria: Record<string, string>,
-  ): DecisionAnswer | null {
+  /** Each question as a noul question with its instructions. */
+  protected requestQuestions(
+    questions: Record<string, string>,
+  ): Record<string, { type: "noul"; instructions: string }> {
+    return Object.fromEntries(
+      Object.entries(questions).map(([id, instructions]) => [
+        id,
+        { type: "noul" as const, instructions },
+      ]),
+    );
+  }
+
+  /** Reads the noul answers; a missing answer or a value outside 0 to 1 is left out. */
+  readAnswers(body: unknown, questions: Record<string, string>): DecisionAnswer | null {
     if (typeof body !== "object" || body === null) return null;
     const answers = (body as { answers?: unknown }).answers;
     if (typeof answers !== "object" || answers === null) return null;
-    const answer = (answers as Record<string, unknown>)[questionId];
-    if (typeof answer !== "object" || answer === null) return null;
-    const { choice, probabilities } = answer as { choice?: unknown; probabilities?: unknown };
-    if (typeof choice !== "string") return null;
-    const values: Record<string, number> = {};
-    if (typeof probabilities === "object" && probabilities !== null) {
-      for (const [option, value] of Object.entries(probabilities as Record<string, unknown>)) {
-        if (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1) {
-          values[option] = value;
-        }
+    const probabilities: Record<string, number> = {};
+    for (const id of Object.keys(questions)) {
+      const answer = (answers as Record<string, unknown>)[id];
+      if (typeof answer !== "object" || answer === null) continue;
+      const value = (answer as { noul?: unknown }).noul;
+      if (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1) {
+        probabilities[id] = value;
       }
     }
-    const offered = Object.hasOwn(criteria, choice);
-    if (offered && !Object.hasOwn(values, choice)) return null;
-    return {
-      choice: offered ? choice : DECISION_NONE,
-      probabilities: values,
-      inputTokens: this.inputTokens(body as Record<string, unknown>),
-    };
+    return { probabilities, inputTokens: this.inputTokens(body as Record<string, unknown>) };
   }
 }

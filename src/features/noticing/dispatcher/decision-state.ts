@@ -1,6 +1,6 @@
-/** Builds the state sent to the decision model: local time, windows, Threads, card and last lines. */
+/** Builds the state sent to the decision model: local time, windows, facts, Threads and card. */
 
-import type { ActivityEntry } from "../../../io/activity/activity-client";
+import type { ActivityEntry, ActivityFacts } from "../../../io/activity/activity-client";
 import type { WindowNow } from "./moments";
 
 export const CARD_CUT = 1000;
@@ -8,13 +8,6 @@ export const RECENT_WINDOW_MINUTES = 30;
 export const MAX_RECENT_WINDOWS = 20;
 export const MAX_SIMILAR_EARLIER = 5;
 export const MAX_WAITING_THREADS = 10;
-export const MAX_LAST_LINES = 5;
-
-export interface SpokenLine {
-  reason: string;
-  line: string;
-  at: number;
-}
 
 export interface DecisionStateInput {
   now: number;
@@ -23,7 +16,7 @@ export interface DecisionStateInput {
   similar: readonly ActivityEntry[];
   threadTitles: readonly string[];
   card: string;
-  lastLines: readonly SpokenLine[];
+  facts: ActivityFacts;
 }
 
 const pad = (value: number): string => String(value).padStart(2, "0");
@@ -53,10 +46,14 @@ const windowsOf = (entries: readonly ActivityEntry[]): ActivityEntry[] =>
 export function buildDecisionState(input: DecisionStateInput): Record<string, unknown> {
   const recent = windowsOf(input.recent).slice(-MAX_RECENT_WINDOWS);
   const similar = windowsOf(input.similar).slice(0, MAX_SIMILAR_EARLIER);
+  const hour = new Date(input.now).getHours();
   return {
     local_time: localStamp(input.now),
     weekday: new Intl.DateTimeFormat("en-US", { weekday: "long" }).format(new Date(input.now)),
     window_now: { app: input.window.app, title: input.window.title },
+    worked_over_three_hours_without_a_break: input.facts.worked_minutes >= 180,
+    past_midnight: hour <= 4,
+    same_window_seen_on_five_or_more_days: input.facts.days_seen >= 5,
     recent_windows: recent.map((entry) => ({
       ...windowOf(entry),
       minutes_ago: minutesAgo(input.now, entry.ts),
@@ -67,10 +64,5 @@ export function buildDecisionState(input: DecisionStateInput): Record<string, un
     })),
     waiting_threads: input.threadTitles.slice(0, MAX_WAITING_THREADS),
     card: Array.from(input.card).slice(0, CARD_CUT).join(""),
-    recent_lines: input.lastLines.slice(-MAX_LAST_LINES).map((line) => ({
-      reason: line.reason,
-      line: line.line,
-      minutes_ago: minutesAgo(input.now, line.at),
-    })),
   };
 }

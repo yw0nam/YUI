@@ -1,7 +1,11 @@
 /** decision-client.noul.test.ts — noul questions, split requests and check acceptance. */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createDecisionClient, type DecisionAnswer, type DecisionConnection } from "./decision-client";
+import {
+  createDecisionClient,
+  type DecisionAnswer,
+  type DecisionConnection,
+} from "./decision-client";
 
 const ALIBABA_ADDRESS = "https://token-plan.ap-southeast-1.maas.aliyuncs.com";
 const ALIBABA_URL = `${ALIBABA_ADDRESS}/compatible-mode/v1/systemone`;
@@ -149,9 +153,9 @@ describe("decision noul questions", () => {
     const answer = (outcome as { value: DecisionAnswer }).value;
     expect(Object.keys(answer.probabilities)).toHaveLength(total);
     expect(calls).toHaveLength(2);
-    expect(
-      calls.map((call) => Object.keys((call.body?.questions as object) ?? {}).length),
-    ).toEqual([limit, total - limit]);
+    expect(calls.map((call) => Object.keys((call.body?.questions as object) ?? {}).length)).toEqual(
+      [limit, total - limit],
+    );
   });
 
   it("sends questions past one request in parallel and sums their answers and tokens", async () => {

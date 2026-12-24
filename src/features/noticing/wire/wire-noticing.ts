@@ -19,7 +19,6 @@ import type { ClampedIntSettingsStore } from "../../../settings/persisted-store"
 import type { ExcludedAppsSettings } from "../../../settings/playful/excluded-apps-settings";
 import { createNoticingSource, type NoticingSource } from "../dispatcher/noticing-source";
 import { wireActivityConfigure } from "./activity-configure";
-import { lastAssistantLine } from "./last-assistant-line";
 import { waitingThreadTitles } from "./waiting-threads";
 
 export interface WireNoticingDeps {
@@ -36,7 +35,6 @@ export interface WireNoticingDeps {
     presenceSettings: Pick<ClampedIntSettingsStore, "get">;
   };
   threads: Pick<ThreadsClient, "threads"> | null;
-  chatHistoryStore: { entriesAfterLastBoundary(): { role: "user" | "assistant"; text: string }[] };
   getCardText?: () => { system: string; postHistory: string } | null;
   isMain: boolean;
   activity?: ActivityClient;
@@ -87,9 +85,9 @@ export function wireNoticing(deps: WireNoticingDeps): { source: NoticingSource }
     presentMaxIdleMs: () => settings.presenceSettings.get().value,
     recent: (minutes) => activity.recent(minutes),
     similar: (title) => activity.similar(title),
+    facts: (app, title) => activity.facts(app, title),
     getWaitingThreadTitles: () => waitingThreadTitles(deps.threads),
     getCardText: () => deps.getCardText?.()?.system ?? "",
-    getSpokenLine: () => lastAssistantLine(deps.chatHistoryStore),
     spendReason: (id) => settings.speakingReasonsSettings.spend(id),
     logger: deps.logger,
   });

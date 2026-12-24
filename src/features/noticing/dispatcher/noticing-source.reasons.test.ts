@@ -30,9 +30,9 @@ function row(id: string, over: Partial<SpeakingReason> = {}): SpeakingReason {
   };
 }
 
-function questionId(input: DecisionDecideInput, text: string): string | undefined {
+function questionIds(input: DecisionDecideInput, text: string): string[] {
   const questions = input.questions ?? {};
-  return Object.keys(questions).find((id) => questions[id] === text);
+  return Object.keys(questions).filter((id) => questions[id] === text);
 }
 
 interface AnswerPick {
@@ -49,12 +49,11 @@ function answerFor(
   const probabilities: Record<string, number> = {};
   for (const { row: item, applies, skips = 0 } of picks) {
     if (applies !== undefined && applies !== null) {
-      const id = questionId(input, `${APPLIES} ${item.applies}`);
-      if (id !== undefined) probabilities[id] = applies;
+      for (const id of questionIds(input, `${APPLIES} ${item.applies}`))
+        probabilities[id] = applies;
     }
     if (item.skips.trim() !== "" && skips !== null) {
-      const id = questionId(input, `${IS_TRUE} ${item.skips}`);
-      if (id !== undefined) probabilities[id] = skips;
+      for (const id of questionIds(input, `${IS_TRUE} ${item.skips}`)) probabilities[id] = skips;
     }
   }
   return { probabilities, inputTokens };
@@ -168,16 +167,6 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
       reasons = value;
     },
   };
-}
-
-async function settled(): Promise<ReturnType<typeof make>> {
-  const h = make();
-  await h.source.start();
-  h.emit("A", "Doc");
-  h.now = T0 + 20_000;
-  h.emit("A", "Doc");
-  await flush();
-  return h;
 }
 
 describe("noticing source — speaking reason questions", () => {

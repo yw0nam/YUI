@@ -18,6 +18,8 @@ import type {
 import { createNoticingSource, type NoticingSourceDeps } from "./noticing-source";
 
 const T0 = new Date(2026, 11, 23, 15, 30).getTime();
+const APPLIES = "Does the following describe the user's situation now?";
+const IS_TRUE = "Is the following true?";
 const STUCK: SpeakingReason = {
   id: "stuck",
   label: "Stuck",
@@ -27,11 +29,45 @@ const STUCK: SpeakingReason = {
   readiness: "normal",
   enabled: true,
 };
-const ANSWER: DecisionAnswer = {
-  choice: "stuck",
-  probabilities: { stuck: 0.9 },
-  inputTokens: 20,
-};
+
+function questionIds(input: DecisionDecideInput, text: string): string[] {
+  const questions = input.questions ?? {};
+  return Object.keys(questions).filter((id) => questions[id] === text);
+}
+
+function answerFor(
+  input: DecisionDecideInput,
+  picks: readonly (readonly [SpeakingReason, number])[],
+  inputTokens = 20,
+): DecisionAnswer {
+  const probabilities: Record<string, number> = {};
+  for (const [item, probability] of picks) {
+    for (const id of questionIds(input, `${APPLIES} ${item.applies}`)) {
+      probabilities[id] = probability;
+    }
+    if (item.skips.trim() !== "") {
+      for (const id of questionIds(input, `${IS_TRUE} ${item.skips}`)) probabilities[id] = 0;
+    }
+  }
+  return { probabilities, inputTokens };
+}
+
+function stuckAnswer(input: DecisionDecideInput): DecisionAnswer {
+  return answerFor(input, [[STUCK, 0.9]]);
+}
+
+const NOTICE_ENV = (ts: number, reason = "stuck"): BusEnvelope => ({
+  source: "noticing",
+  event_name: "proactive.noticed",
+  ts,
+  payload: {
+    reason,
+    label: "Stuck",
+    applies: "The same error comes back.",
+    moment: "settle",
+    window: { app: "A", title: "Doc" },
+  },
+});
 
 function fakeListen() {
   const handlers = new Set<(e: { payload: OsEventPayload }) => void>();
@@ -57,19 +93,6 @@ async function flush(): Promise<void> {
   for (let i = 0; i < 12; i++) await Promise.resolve();
 }
 
-const NOTICE_ENV = (ts: number, reason = "stuck"): BusEnvelope => ({
-  source: "noticing",
-  event_name: "proactive.noticed",
-  ts,
-  payload: {
-    reason,
-    label: "Stuck",
-    applies: "The same error comes back.",
-    moment: "settle",
-    window: { app: "A", title: "Doc" },
-  },
-});
-
 function make(over: Partial<NoticingSourceDeps> = {}) {
   let clock = T0;
   const pushed: BusEnvelope[] = [];
@@ -93,16 +116,22 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     }),
   };
   let canStartValue = true;
-  const decide = vi.fn(async (_input: DecisionDecideInput, _signal?: AbortSignal) => ANSWER);
+  const decide = vi.fn(async (input: DecisionDecideInput, _signal?: AbortSignal) =>
+    stuckAnswer(input),
+  );
   const recent = vi.fn(async (_minutes: number): Promise<ActivityEntry[]> => []);
   const similar = vi.fn(async (_title: string): Promise<ActivityEntry[]> => []);
+  const facts = vi.fn(async (_app: string, _title: string) => ({
+    worked_minutes: 0,
+    days_seen: 0,
+  }));
   const log = logger();
   const listen = fakeListen();
-  let line = "line";
   const excluded = new Set<string>();
   const chosenDecide = (over.decide ?? decide) as unknown as Mock & typeof decide;
   const chosenRecent = (over.recent ?? recent) as unknown as Mock & typeof recent;
   const chosenSimilar = (over.similar ?? similar) as unknown as Mock & typeof similar;
+  const chosenFacts = (over.facts ?? facts) as unknown as Mock & typeof facts;
   const chosenLog = (over.logger ?? log) as typeof log;
   const spendReason = (over.spendReason ?? vi.fn()) as unknown as Mock & ((id: string) => void);
   const source = createNoticingSource({
@@ -123,9 +152,9 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     presentMaxIdleMs: () => 180_000,
     recent: chosenRecent,
     similar: chosenSimilar,
+    facts: chosenFacts,
     getWaitingThreadTitles: () => [],
     getCardText: () => "",
-    getSpokenLine: () => line,
     spendReason,
     logger: chosenLog,
     ...over,
@@ -145,6 +174,7 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     decide: chosenDecide as unknown as Mock & typeof decide,
     recent: chosenRecent as unknown as Mock & typeof recent,
     similar: chosenSimilar as unknown as Mock & typeof similar,
+    facts: chosenFacts as unknown as Mock & typeof facts,
     health,
     log: chosenLog,
     spendReason,
@@ -169,9 +199,6 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     },
     set reasons(value: SpeakingReasonsSettings) {
       reasons = value;
-    },
-    set line(value: string) {
-      line = value;
     },
   };
 }
@@ -215,15 +242,17 @@ describe("noticing source — the decision gate", () => {
   it("discards an answer that arrives after a hold began and asks again with the new state", async () => {
     let release!: (answer: DecisionAnswer) => void;
     let first = true;
+    let firstInput!: DecisionDecideInput;
     const decide = vi.fn(
-      (_input: DecisionDecideInput, _signal?: AbortSignal): Promise<DecisionAnswer> => {
+      (input: DecisionDecideInput, _signal?: AbortSignal): Promise<DecisionAnswer> => {
         if (first) {
           first = false;
+          firstInput = input;
           return new Promise<DecisionAnswer>((resolve) => {
             release = resolve;
           });
         }
-        return Promise.resolve(ANSWER);
+        return Promise.resolve(stuckAnswer(input));
       },
     );
     const h = make({ decide });
@@ -235,7 +264,7 @@ describe("noticing source — the decision gate", () => {
     expect(decide).toHaveBeenCalledOnce();
 
     h.canStart = false;
-    release(ANSWER);
+    release(answerFor(firstInput, [[STUCK, 0.9]]));
     await flush();
     expect(h.pushed).toEqual([]);
 
@@ -256,13 +285,14 @@ describe("noticing source — the decision gate", () => {
   });
 
   it.each([
-    ["z_none", { choice: "z_none", probabilities: { z_none: 0.95 }, inputTokens: 10 }],
-    [
-      "a probability under the bar",
-      { choice: "stuck", probabilities: { stuck: 0.74 }, inputTokens: 10 },
-    ],
-  ] as const)("pushes no turn for %s", async (_name, answer) => {
-    const h = make({ decide: vi.fn(async () => answer as DecisionAnswer) });
+    ["a missing answer", { probabilities: {}, inputTokens: 10 }],
+    ["a probability under the bar", null],
+  ] as const)("pushes no turn for %s", async (_name, fixed) => {
+    const h = make({
+      decide: vi.fn(
+        async (input: DecisionDecideInput) => fixed ?? answerFor(input, [[STUCK, 0.74]], 10),
+      ),
+    });
     await h.source.start();
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
@@ -298,11 +328,7 @@ describe("noticing source — the decision gate", () => {
     };
     const h = make({
       reasons: () => ({ quiet: false, entries: [late] }),
-      decide: vi.fn(async () => ({
-        choice: "late",
-        probabilities: { late: 0.8 },
-        inputTokens: 5,
-      })),
+      decide: vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[late, 0.8]], 5)),
     });
     await h.source.start();
     h.emit("A", "Doc");
@@ -369,7 +395,7 @@ describe("noticing source — the decision gate", () => {
 
   it("lets two pet windows each decide once about the same moment", async () => {
     const shared = fakeListen();
-    const decide = vi.fn(async () => ANSWER);
+    const decide = vi.fn(async (input: DecisionDecideInput) => stuckAnswer(input));
     const sources = [
       make({ decide, listen: shared.listen }),
       make({ decide, listen: shared.listen }),
@@ -506,7 +532,7 @@ describe("noticing source — the moments", () => {
 });
 
 describe("noticing source — the state and question", () => {
-  it("sends the state with the caps, English question, and the user's row texts as they are", async () => {
+  it("sends the state with the caps and the user's row texts as they are", async () => {
     const now = T0;
     const rows: SpeakingReason[] = [
       {
@@ -549,11 +575,6 @@ describe("noticing source — the state and question", () => {
     h.recent.mockResolvedValue(recentEntries);
     h.similar.mockResolvedValue(similarEntries);
     await h.source.start();
-    for (let i = 0; i < 6; i++) {
-      h.now = now - (6 - i) * 60_000;
-      h.line = `line-${i}`;
-      h.source.onTurnSpoken(NOTICE_ENV(h.now, "again"), true);
-    }
     h.now = now - 20_000;
     h.emit("App24", "Title24");
     h.now = now;
@@ -562,14 +583,9 @@ describe("noticing source — the state and question", () => {
 
     expect(h.decide).toHaveBeenCalledOnce();
     const input = h.decide.mock.calls[0]![0];
-    expect(input.question).toEqual({
-      id: "reason",
-      instructions:
-        "Pick the one speaking reason that applies to what the user is doing now, or z_none if none applies. Do not pick a reason for something she has just spoken about.",
-    });
-    expect(input.options).toEqual({
-      again: "문서를 다시 찾고 있을 때 Not when: 처음 보는 페이지를 볼 때",
-    });
+    expect(Object.values(input.questions ?? {}).sort()).toEqual(
+      [`${APPLIES} 문서를 다시 찾고 있을 때`, `${IS_TRUE} 처음 보는 페이지를 볼 때`].sort(),
+    );
     const state = input.state as Record<string, unknown>;
     expect(state.local_time).toBe("2026-12-23 15:30");
     expect(state.weekday).toBe("Wednesday");
@@ -593,13 +609,7 @@ describe("noticing source — the state and question", () => {
     });
     expect(state.waiting_threads).toEqual(Array.from({ length: 10 }, (_, i) => `Thread ${i}`));
     expect(state.card).toBe("가".repeat(1000));
-    expect(state.recent_lines).toEqual([
-      { reason: "again", line: "line-1", minutes_ago: 5 },
-      { reason: "again", line: "line-2", minutes_ago: 4 },
-      { reason: "again", line: "line-3", minutes_ago: 3 },
-      { reason: "again", line: "line-4", minutes_ago: 2 },
-      { reason: "again", line: "line-5", minutes_ago: 1 },
-    ]);
+    expect(state).not.toHaveProperty("recent_lines");
 
     // No enabled row asks nothing.
     stateReasons = { quiet: false, entries: [{ ...STUCK, enabled: false }] };
@@ -612,9 +622,9 @@ describe("noticing source — the state and question", () => {
 describe("noticing source — health and logging", () => {
   it("logs each decision at warn with no title or label", async () => {
     let h: ReturnType<typeof make>;
-    const decide = vi.fn(async () => {
+    const decide = vi.fn(async (input: DecisionDecideInput) => {
       h.now += 50;
-      return { choice: "stuck", probabilities: { stuck: 0.82 }, inputTokens: 42 };
+      return answerFor(input, [[STUCK, 0.82]], 42);
     });
     h = make({ decide });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
@@ -628,6 +638,7 @@ describe("noticing source — health and logging", () => {
       probability: 0.82,
       tokens: 42,
       ms: 50,
+      asked: 2,
     });
 
     const failed = make({ decide: vi.fn().mockRejectedValue(new Error("boom")) });
@@ -643,7 +654,10 @@ describe("noticing source — health and logging", () => {
   });
 
   it("blocks a refused answer until the key changes", async () => {
-    const decide = vi.fn().mockResolvedValueOnce({ kind: "refused" }).mockResolvedValue(ANSWER);
+    const decide = vi
+      .fn()
+      .mockResolvedValueOnce({ kind: "refused" })
+      .mockImplementation(async (input: DecisionDecideInput) => stuckAnswer(input));
     const h = make({ decide });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
@@ -690,7 +704,10 @@ describe("noticing source — health and logging", () => {
     ],
   ])("blocks a used-up answer until %s passes", async (_name, build) => {
     const { first, health, advance } = build(T0);
-    const decide = vi.fn().mockResolvedValueOnce(first).mockResolvedValue(ANSWER);
+    const decide = vi
+      .fn()
+      .mockResolvedValueOnce(first)
+      .mockImplementation(async (input: DecisionDecideInput) => stuckAnswer(input));
     const h = make({ decide });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
@@ -712,7 +729,10 @@ describe("noticing source — health and logging", () => {
   });
 
   it("keeps asking after an unreachable answer", async () => {
-    const decide = vi.fn().mockResolvedValueOnce({ kind: "unreachable" }).mockResolvedValue(ANSWER);
+    const decide = vi
+      .fn()
+      .mockResolvedValueOnce({ kind: "unreachable" })
+      .mockImplementation(async (input: DecisionDecideInput) => stuckAnswer(input));
     const h = make({ decide });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
@@ -732,11 +752,7 @@ describe("noticing source — a one-use row", () => {
     const once: SpeakingReason = { ...STUCK, id: "once", once: true };
     const h = make({
       reasons: () => ({ quiet: false, entries: [once] }),
-      decide: vi.fn(async () => ({
-        choice: "once",
-        probabilities: { once: 0.9 },
-        inputTokens: 5,
-      })),
+      decide: vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[once, 0.9]], 5)),
     });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
@@ -755,14 +771,16 @@ describe("noticing source — connection changes", () => {
   it("aborts a request in flight and discards an answer from an earlier connection", async () => {
     const signals: AbortSignal[] = [];
     let releaseFirst!: (answer: DecisionAnswer) => void;
-    const decide = vi.fn((_input: DecisionDecideInput, signal?: AbortSignal) => {
+    let firstInput!: DecisionDecideInput;
+    const decide = vi.fn((input: DecisionDecideInput, signal?: AbortSignal) => {
       signals.push(signal!);
       if (signals.length === 1) {
+        firstInput = input;
         return new Promise<DecisionAnswer>((resolve) => {
           releaseFirst = resolve;
         });
       }
-      return Promise.resolve(ANSWER);
+      return Promise.resolve(stuckAnswer(input));
     });
     const h = make({ decide });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
@@ -774,7 +792,7 @@ describe("noticing source — connection changes", () => {
     h.connection.key = "key-2";
     h.source.connectionChanged();
     expect(signals[0]!.aborted).toBe(true);
-    releaseFirst(ANSWER);
+    releaseFirst(stuckAnswer(firstInput));
     await flush();
     expect(h.pushed).toEqual([]);
     expect(h.health.set).not.toHaveBeenCalled();
@@ -804,7 +822,7 @@ describe("noticing source — connection changes", () => {
       decide: vi
         .fn()
         .mockResolvedValueOnce({ kind: "used_up", resetsAt })
-        .mockResolvedValue(ANSWER),
+        .mockImplementation(async (input: DecisionDecideInput) => stuckAnswer(input)),
     });
     usedUp.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await usedUp.source.start();
@@ -852,16 +870,18 @@ describe("noticing source — moments while busy, held or excluded", () => {
 
   it("keeps a moment that arrives during a request in flight and asks it on a later tick, once the dispatcher has seen the notice", async () => {
     let release!: (answer: DecisionAnswer) => void;
+    let firstInput!: DecisionDecideInput;
     let calls = 0;
     const decide = vi.fn(
-      (_input: DecisionDecideInput, _signal?: AbortSignal): Promise<DecisionAnswer> => {
+      (input: DecisionDecideInput, _signal?: AbortSignal): Promise<DecisionAnswer> => {
         calls++;
         if (calls === 1) {
+          firstInput = input;
           return new Promise<DecisionAnswer>((resolve) => {
             release = resolve;
           });
         }
-        return Promise.resolve(ANSWER);
+        return Promise.resolve(stuckAnswer(input));
       },
     );
     const h = make({ decide });
@@ -876,7 +896,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
     await flush();
     expect(decide).toHaveBeenCalledOnce();
 
-    release(ANSWER);
+    release(stuckAnswer(firstInput));
     await flush();
     expect(decide).toHaveBeenCalledOnce();
     expect(h.pushed.map((e) => e.payload?.moment)).toEqual(["settle"]);
@@ -889,13 +909,16 @@ describe("noticing source — moments while busy, held or excluded", () => {
 
   it("speaks one reason when the break arrives while a later moment is being asked", async () => {
     let release!: (answer: DecisionAnswer) => void;
-    const late = { choice: "late", probabilities: { late: 0.9 }, inputTokens: 5 };
+    let secondInput!: DecisionDecideInput;
     const decide = vi
       .fn()
-      .mockResolvedValueOnce(late)
+      .mockImplementationOnce(async (input: DecisionDecideInput) =>
+        answerFor(input, [[LATE, 0.9]], 5),
+      )
       .mockImplementationOnce(
-        () =>
+        (input: DecisionDecideInput) =>
           new Promise<DecisionAnswer>((resolve) => {
+            secondInput = input;
             release = resolve;
           }),
       );
@@ -909,18 +932,16 @@ describe("noticing source — moments while busy, held or excluded", () => {
     await flush();
     expect(h.pushed).toEqual([]);
 
-    release(ANSWER);
+    release(answerFor(secondInput, [[STUCK, 0.9]], 5));
     await flush();
     h.now += 5_000;
     h.emit("B", "Mail");
     await flush();
-    expect(h.pushed.map((e) => e.payload?.reason)).toEqual(["stuck"]);
+    expect(h.pushed.map((e) => e.payload?.reason)).toEqual(["late"]);
   });
 
   it("keeps the first 10 minutes when a moment picks the held reason again", async () => {
-    const decide = vi
-      .fn()
-      .mockResolvedValue({ choice: "late", probabilities: { late: 0.9 }, inputTokens: 5 });
+    const decide = vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5));
     const h = await heldBreak(decide);
     h.now += 9 * 60_000;
     h.source.news();
@@ -941,8 +962,10 @@ describe("noticing source — moments while busy, held or excluded", () => {
   it("lets a now reason replace a held break reason and drops the held one", async () => {
     const decide = vi
       .fn()
-      .mockResolvedValueOnce({ choice: "late", probabilities: { late: 0.9 }, inputTokens: 5 })
-      .mockResolvedValue(ANSWER);
+      .mockImplementationOnce(async (input: DecisionDecideInput) =>
+        answerFor(input, [[LATE, 0.9]], 5),
+      )
+      .mockImplementation(async (input: DecisionDecideInput) => stuckAnswer(input));
     const h = await heldBreak(decide);
     expect(decide).toHaveBeenCalledOnce();
     expect(h.pushed).toEqual([]);
@@ -967,8 +990,12 @@ describe("noticing source — moments while busy, held or excluded", () => {
   it("lets a new break reason replace a held one", async () => {
     const decide = vi
       .fn()
-      .mockResolvedValueOnce({ choice: "late", probabilities: { late: 0.9 }, inputTokens: 5 })
-      .mockResolvedValue({ choice: "late2", probabilities: { late2: 0.9 }, inputTokens: 5 });
+      .mockImplementationOnce(async (input: DecisionDecideInput) =>
+        answerFor(input, [[LATE, 0.9]], 5),
+      )
+      .mockImplementation(async (input: DecisionDecideInput) =>
+        answerFor(input, [[LATE2, 0.9]], 5),
+      );
     const h = await heldBreak(decide);
 
     h.source.news();
@@ -991,8 +1018,10 @@ describe("noticing source — moments while busy, held or excluded", () => {
   it("leaves a held break reason in place when the moment picks none", async () => {
     const decide = vi
       .fn()
-      .mockResolvedValueOnce({ choice: "late", probabilities: { late: 0.9 }, inputTokens: 5 })
-      .mockResolvedValue({ choice: "z_none", probabilities: { z_none: 0.9 }, inputTokens: 5 });
+      .mockImplementationOnce(async (input: DecisionDecideInput) =>
+        answerFor(input, [[LATE, 0.9]], 5),
+      )
+      .mockResolvedValue({ probabilities: {}, inputTokens: 5 });
     const h = await heldBreak(decide);
 
     h.source.news();
@@ -1011,13 +1040,13 @@ describe("noticing source — moments while busy, held or excluded", () => {
   it("aborts an in-flight request for an excluded app, keeps the moment pending, and asks it after", async () => {
     const signals: AbortSignal[] = [];
     let first = true;
-    const decide = vi.fn((_input: DecisionDecideInput, signal?: AbortSignal) => {
+    const decide = vi.fn((input: DecisionDecideInput, signal?: AbortSignal) => {
       signals.push(signal!);
       if (first) {
         first = false;
         return new Promise<DecisionAnswer>(() => {});
       }
-      return Promise.resolve(ANSWER);
+      return Promise.resolve(stuckAnswer(input));
     });
     const h = make({ decide });
     await h.source.start();
@@ -1041,11 +1070,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
   });
 
   it("keeps a held reason while an excluded app is in front, and drops it after 10 minutes", async () => {
-    const decide = vi.fn().mockResolvedValue({
-      choice: "late",
-      probabilities: { late: 0.9 },
-      inputTokens: 5,
-    });
+    const decide = vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5));
     const h = await heldBreak(decide);
 
     h.excluded.add("Slack");
@@ -1070,11 +1095,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
   });
 
   it("drops a held reason after 10 minutes and logs it", async () => {
-    const decide = vi.fn().mockResolvedValue({
-      choice: "late",
-      probabilities: { late: 0.9 },
-      inputTokens: 5,
-    });
+    const decide = vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5));
     const h = await heldBreak(decide);
 
     h.now = T0 + 20_000 + 600_000;
@@ -1092,11 +1113,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
     expect(h.pushed).toEqual([]);
   });
   it("drops a held reason when its window's app is excluded by now", async () => {
-    const decide = vi.fn().mockResolvedValue({
-      choice: "late",
-      probabilities: { late: 0.9 },
-      inputTokens: 5,
-    });
+    const decide = vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5));
     const h = await heldBreak(decide);
 
     h.excluded.add("A");
@@ -1113,11 +1130,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
   });
 
   it("drops a held reason whose earlier window's app is excluded by now", async () => {
-    const decide = vi.fn().mockResolvedValue({
-      choice: "late",
-      probabilities: { late: 0.9 },
-      inputTokens: 5,
-    });
+    const decide = vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5));
     const h = make({ decide });
     h.reasons = { quiet: false, entries: [STUCK, LATE] };
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
@@ -1156,11 +1169,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
           resolveRecent = resolve;
         }),
     );
-    const decide = vi.fn(async () => ({
-      choice: "z_none",
-      probabilities: { z_none: 0.9 },
-      inputTokens: 1,
-    }));
+    const decide = vi.fn(async () => ({ probabilities: {}, inputTokens: 1 }));
     const h = make({ recent, decide });
     h.excluded.add("Slack");
     h.similar.mockResolvedValue([
@@ -1222,11 +1231,7 @@ describe("noticing source — held reasons read again at release", () => {
 
   async function held(): Promise<ReturnType<typeof make>> {
     const h = make({
-      decide: vi.fn(async () => ({
-        choice: "late",
-        probabilities: { late: 0.9 },
-        inputTokens: 5,
-      })),
+      decide: vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5)),
     });
     h.reasons = { quiet: false, entries: [LATE] };
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
@@ -1287,44 +1292,13 @@ describe("noticing source — stop, waited members, options and logs", () => {
     expect(h.log.warn).not.toHaveBeenCalled();
   });
 
-  it("spends a noticed candidate that rode a user turn as a waited member without storing her line", async () => {
-    const waitedRow: SpeakingReason = { ...STUCK, id: "waited", once: true };
-    const h = make({
-      reasons: () => ({ quiet: false, entries: [waitedRow] }),
-      decide: vi.fn(async () => ({
-        choice: "z_none",
-        probabilities: { z_none: 0.9 },
-        inputTokens: 1,
-      })),
-    });
-    h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
-    await h.source.start();
-    const turn: BusEnvelope = {
-      source: "user_input_source",
-      event_name: "user.text_submitted",
-      ts: T0,
-      payload: { waited: [NOTICE_ENV(T0, "waited")] },
-    };
-
-    h.source.onTurnSpoken(turn, false);
-    expect(h.spendReason).not.toHaveBeenCalled();
-    h.source.onTurnSpoken(turn, true);
-    expect(h.spendReason).toHaveBeenCalledExactlyOnceWith("waited");
-
-    h.source.news();
-    await flush();
-    expect(h.decide).toHaveBeenCalledOnce();
-    const state = h.decide.mock.calls[0]![0].state as Record<string, unknown>;
-    expect(state.recent_lines).toEqual([]);
-  });
-
   it.each([
     "refused",
     "used_up",
     "unreachable",
   ] as const)("logs a failed request's kind %s without reason none", async (kind) => {
     const h = make({
-      decide: vi.fn(async () => (kind === "used_up" ? { kind } : { kind })),
+      decide: vi.fn(async () => ({ kind })),
     });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
@@ -1336,6 +1310,7 @@ describe("noticing source — stop, waited members, options and logs", () => {
       probability: 0,
       tokens: 0,
       ms: 0,
+      asked: 2,
     });
   });
 
@@ -1353,24 +1328,19 @@ describe("noticing source — stop, waited members, options and logs", () => {
     });
   });
 
-  it("ends an option description at applies when the row has no when-not text", async () => {
+  it("asks only whether a row applies when its when-not text is blank", async () => {
     const plain: SpeakingReason = { ...STUCK, id: "plain", skips: "   " };
     const h = make({
       reasons: () => ({ quiet: false, entries: [plain] }),
-      decide: vi.fn(async () => ({
-        choice: "z_none",
-        probabilities: { z_none: 0.9 },
-        inputTokens: 1,
-      })),
     });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
     h.source.news();
     await flush();
     expect(h.decide).toHaveBeenCalledOnce();
-    expect(h.decide.mock.calls[0]![0].options).toEqual({
-      plain: "The same error comes back.",
-    });
+    expect(Object.values(h.decide.mock.calls[0]![0].questions ?? {})).toEqual([
+      `${APPLIES} The same error comes back.`,
+    ]);
   });
 });
 
@@ -1412,11 +1382,7 @@ describe("noticing source — after the record's deleted span", () => {
 
   it("clears the held reason and logs it as dropped because of the delete", async () => {
     const h = make({
-      decide: vi.fn(async () => ({
-        choice: "late",
-        probabilities: { late: 0.9 },
-        inputTokens: 5,
-      })),
+      decide: vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5)),
     });
     h.reasons = { quiet: false, entries: [LATE] };
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
@@ -1437,24 +1403,6 @@ describe("noticing source — after the record's deleted span", () => {
     await flush();
     expect(h.pushed).toEqual([]);
   });
-  it("clears her stored lines when the record is deleted", async () => {
-    const decide = vi.fn(async () => ({
-      choice: "z_none",
-      probabilities: { z_none: 0.9 },
-      inputTokens: 1,
-    }));
-    const h = make({ decide });
-    h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
-    await h.source.start();
-    h.source.onTurnSpoken(NOTICE_ENV(T0, "stuck"), true);
-    h.source.activityDeleted();
-    h.source.news();
-    await flush();
-
-    expect(h.decide).toHaveBeenCalledOnce();
-    const state = h.decide.mock.calls[0]![0].state as Record<string, unknown>;
-    expect(state.recent_lines).toEqual([]);
-  });
 });
 
 describe("noticing source — readiness bars", () => {
@@ -1464,14 +1412,12 @@ describe("noticing source — readiness bars", () => {
     ["a high row under the bar", "high", 0.59, 0],
     ["a high row at the bar", "high", 0.6, 1],
   ] as const)("checks the readiness bar for %s", async (_name, readiness, probability, pushes) => {
-    const row: SpeakingReason = { ...STUCK, id: "bar", label: "Bar", readiness };
+    const bar: SpeakingReason = { ...STUCK, id: "bar", label: "Bar", readiness };
     const h = make({
-      reasons: () => ({ quiet: false, entries: [row] }),
-      decide: vi.fn(async () => ({
-        choice: "bar",
-        probabilities: { bar: probability },
-        inputTokens: 5,
-      })),
+      reasons: () => ({ quiet: false, entries: [bar] }),
+      decide: vi.fn(async (input: DecisionDecideInput) =>
+        answerFor(input, [[bar, probability]], 5),
+      ),
     });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();

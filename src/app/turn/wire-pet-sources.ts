@@ -54,13 +54,7 @@ export function wirePetSources(deps: {
   onUserTurnRouted: SettingsBridge["onUserTurnRouted"];
   core: Pick<
     TurnCore,
-    | "submitUser"
-    | "setSources"
-    | "setProactiveSource"
-    | "voice"
-    | "turns"
-    | "chatHistoryStore"
-    | "getCardText"
+    "submitUser" | "setSources" | "setProactiveSource" | "voice" | "turns" | "getCardText"
   >;
   petTools: Pick<ReturnType<typeof createPetWindowTools>, "setWaiting">;
   stateReader: Pick<StateReaderWiring, "bindWaiting">;
@@ -97,7 +91,6 @@ export function wirePetSources(deps: {
       presenceSettings: settings.presenceSettings,
     },
     threads: deps.threads,
-    chatHistoryStore: deps.core.chatHistoryStore,
     getCardText: deps.core.getCardText,
     isMain: readBoundPresetId() === null,
     register,
