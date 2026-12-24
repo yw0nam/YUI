@@ -856,6 +856,30 @@ describe("createToolPanelsParticipant", () => {
     h.participant.dispose();
   });
 
+  it("holds the ring and panels in place through the 200 ms exit when the seat goes", () => {
+    const h = createHarness();
+    h.participant.onVrmLoaded(h.rig.vrm);
+    h.rig.vrm.scene.position.set(0.3, 0.2, -0.4);
+    h.rig.hips.position.y = 0.56;
+    h.setSeated(true);
+    h.participant.setPresentation(present());
+    h.motion.setFrame(26);
+    h.step(0.05);
+    h.motion.emit({ type: "ended", id: "tool_sit_pull", reason: "finished" });
+    h.motion.setFrame(0);
+    h.step(0.016);
+    const ringBefore = ringPosition(h.scene);
+    const panelBefore = h.kit().byKind("terminal").group.position.clone();
+
+    h.setSeated(false);
+    h.participant.setPresentation(null);
+    h.step(0.1);
+
+    expect(ringPosition(h.scene).distanceTo(ringBefore)).toBeLessThan(0.0001);
+    expect(h.kit().byKind("terminal").group.position.distanceTo(panelBefore)).toBeLessThan(0.0001);
+    h.participant.dispose();
+  });
+
   it("hiding the panels finishes the seated tool clip that plays", () => {
     const h = createHarness();
     h.setSeated(true);
