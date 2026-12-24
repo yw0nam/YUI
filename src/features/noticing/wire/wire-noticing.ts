@@ -1,5 +1,6 @@
 /** Wires the noticing source to the stores, decision client, activity record and main's configure command. */
 
+import type { SignalGroup } from "../../../contract";
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import type { Lull } from "../../../dispatcher/core/lull";
 import { type ActivityClient, createActivityClient } from "../../../io/activity/activity-client";
@@ -39,6 +40,8 @@ export interface WireNoticingDeps {
     presenceSettings: Pick<ClampedIntSettingsStore, "get">;
   };
   threads: Pick<ThreadsClient, "threads"> | null;
+  /** The groups still buffered in the signal source. */
+  signalsBuffered?: () => readonly SignalGroup[];
   getCardText?: () => { system: string; postHistory: string } | null;
   isMain: boolean;
   activity?: ActivityClient;
@@ -92,7 +95,7 @@ export function wireNoticing(deps: WireNoticingDeps): { source: WiredNoticingSou
     recent: (minutes) => activity.recent(minutes),
     similar: (title) => activity.similar(title),
     facts: (app, title) => activity.facts(app, title),
-    getWaitingThreadTitles: () => waitingThreads(deps.threads),
+    getWaitingThreadTitles: () => waitingThreads(deps.threads, deps.signalsBuffered?.() ?? []),
     getCardText: () => deps.getCardText?.()?.system ?? "",
     spendReason: (id) => settings.speakingReasonsSettings.spend(id),
     logger: deps.logger,

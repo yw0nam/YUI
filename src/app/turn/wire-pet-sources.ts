@@ -134,6 +134,7 @@ export function wirePetSources(deps: {
       presenceSettings: settings.presenceSettings,
     },
     threads: deps.threads,
+    signalsBuffered: () => signalsSource.peek(),
     getCardText: deps.core.getCardText,
     isMain: readBoundPresetId() === null,
     lull,
