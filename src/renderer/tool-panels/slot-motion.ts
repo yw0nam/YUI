@@ -301,13 +301,7 @@ export function createSlotMotion(): SlotMotion {
           const progress = clamp01(flight.elapsedS / flight.durationS);
           const eased = easeOut(progress);
           const delta = flight.delta0 + (orbitAngle - flight.orbit0);
-          ringPoint(
-            placement.orbitRadius,
-            placement.ringY,
-            flight.startAngle,
-            origin,
-            scratchPos,
-          );
+          ringPoint(placement.orbitRadius, placement.ringY, flight.startAngle, origin, scratchPos);
           flightLift.copy(flight.from).sub(scratchPos);
           ringPoint(
             placement.orbitRadius,

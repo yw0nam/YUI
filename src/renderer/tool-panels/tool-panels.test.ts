@@ -836,8 +836,7 @@ describe("createToolPanelsParticipant", () => {
     h.motion.setFrame(0);
     h.step(0.016);
 
-    const round = (v: THREE.Vector3): number[] =>
-      [v.x, v.y, v.z].map((n) => Number(n.toFixed(4)));
+    const round = (v: THREE.Vector3): number[] => [v.x, v.y, v.z].map((n) => Number(n.toFixed(4)));
     expect(round(ringPosition(h.scene))).toEqual([0.3, 0.8943, -0.4]);
     expect(round(h.kit().byKind("terminal").group.position)).toEqual([-0.0686, 1.168, -0.0976]);
 

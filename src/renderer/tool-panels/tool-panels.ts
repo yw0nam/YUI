@@ -18,8 +18,8 @@ import { selectPanelGazeTarget } from "./panel-gaze";
 import {
   CLIP_FPS,
   type Hand,
-  playedClipId,
   PUZZLED_FRAMES,
+  playedClipId,
   standingClipId,
   TAP_FRAMES,
   type ToolClipId,
@@ -383,7 +383,8 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         activeClip: postClip,
         clipMatchesCurrent:
           postClip !== null &&
-          (motion.current()?.id === postClip || motion.current()?.id === playedClipId(postClip, true)),
+          (motion.current()?.id === postClip ||
+            motion.current()?.id === playedClipId(postClip, true)),
         clipFrame: postFrame ?? 0,
         heldPanel,
         artKit,
