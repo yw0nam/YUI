@@ -5,9 +5,7 @@ import { formatMmss } from "../../../../ui/countdown/time-format";
 import { useSecondsLeft } from "../../../../ui/countdown/use-seconds-left";
 import { Icon } from "../../../../ui/glyph/icon/icon";
 import { t } from "../../../../ui/i18n";
-
-// The time left takes the danger color and the warn icon under this many seconds.
-const LOW_S = 10;
+import { isLowTime } from "./low-time";
 
 interface CountdownProps {
   expiresAt: number | undefined;
@@ -16,8 +14,8 @@ interface CountdownProps {
 /** The time left as "m:ss", marked `is-low` under 10 s; nothing without a deadline. */
 export function Countdown({ expiresAt }: CountdownProps) {
   const s = useSecondsLeft(expiresAt);
-  if (s === undefined) return null;
-  const low = s < LOW_S;
+  if (s === undefined || expiresAt === undefined) return null;
+  const low = isLowTime(expiresAt, Date.now());
   return (
     <span className={clsx("yui-ask-window__time", low && "is-low")} role="timer">
       {low && <Icon name="warn" size={18} />}
