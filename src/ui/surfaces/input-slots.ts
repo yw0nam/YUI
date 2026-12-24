@@ -1,6 +1,7 @@
 /** The input slots and speech bubble share the input's anchor and lift line. */
 
 import { shiftOf } from "../chips/fit-sheet";
+import { readDurationMs } from "../fade-out/read-duration-ms";
 
 export interface BubbleLift {
   liftAboveInput(totalOffsetPx: number, animate?: boolean): void;
@@ -70,7 +71,7 @@ export function attachAskChipClearance(
       return;
     }
     const anim = layer.animate([{ transform: `translateY(${offset}px)` }, { transform: "none" }], {
-      duration: Number.parseFloat(style.getPropertyValue("--yui-dur")) || 200,
+      duration: readDurationMs(bubbleEl, "--yui-dur") ?? 200,
       easing: style.getPropertyValue("--yui-ease").trim() || "ease-out",
     });
     movement = anim;
