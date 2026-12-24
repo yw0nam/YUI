@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // The notebook and its menu over the real settings stores and a fake activity record.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { ActivityStatus } from "../../../io/activity/activity-client";
 import { createDecisionHealthSettings } from "../../../settings/noticing/decision-health-settings";
 import { createDecisionKeySettings } from "../../../settings/noticing/decision-key-settings";
 import { createNoticingSettings } from "../../../settings/noticing/noticing-settings";
@@ -81,6 +82,15 @@ function world(
       settle = (ok) => (ok ? resolve() : reject(new Error("a file could not be removed")));
     });
   };
+  const shell = { failed: opts.recordOn === false };
+  const status = (): ActivityStatus => ({
+    on: !shell.failed,
+    failed: shell.failed,
+    paused: false,
+    opened_new: false,
+    titles_readable: opts.titles ?? true,
+  });
+  const statusListeners = new Set<(status: ActivityStatus) => void>();
   const sign = createNoticingSign({
     settings: {
       noticingSettings,
@@ -89,12 +99,12 @@ function world(
       decisionKeySettings: keys,
     },
     activity: {
-      status: async () => ({
-        on: opts.recordOn ?? true,
-        paused: false,
-        opened_new: false,
-        titles_readable: opts.titles ?? true,
-      }),
+      status: async () => status(),
+      onStatus(listener) {
+        statusListeners.add(listener);
+        void Promise.resolve().then(() => listener(status()));
+        return () => void statusListeners.delete(listener);
+      },
       deleteSince: (ms) => record(`delete since ${new Date(ms).toTimeString().slice(0, 5)}`),
       deleteAll: () => record("delete all"),
     },
@@ -121,6 +131,11 @@ function world(
     requests,
     agent,
     setAgentConnected,
+    /** The record opened, or could not. */
+    recordTold(failed: boolean): void {
+      shell.failed = failed;
+      for (const listener of statusListeners) listener(status());
+    },
     sign,
     tell,
     rows,
@@ -510,4 +525,15 @@ it("keeps the menu open with the outcome when Check again still cannot be reache
   expect(w.requests).toHaveLength(1);
   expect(w.did).toEqual([]);
   expect(w.rows()[0]).toEqual(["fix", "Couldn't connect to Google", "Check again"]);
+});
+
+it("shows the record's trouble once the record could not open, and drops it once it did", async () => {
+  const w = world();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(w.tell.get()?.look).toBe("on");
+
+  w.recordTold(true);
+  expect(w.tell.get()?.look).toBe("trouble");
+  w.recordTold(false);
+  expect(w.tell.get()?.look).toBe("on");
 });

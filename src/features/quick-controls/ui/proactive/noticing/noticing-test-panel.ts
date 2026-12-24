@@ -93,6 +93,7 @@ export async function openPanel(o: PanelOptions = {}) {
       activity: {
         status: async () => ({
           on: o.recordOpen ?? stores.noticingSettings.get().enabled,
+          failed: o.recordOpen === false,
           paused: false,
           opened_new: false,
           titles_readable: activity.readable,

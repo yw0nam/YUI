@@ -4,7 +4,7 @@ import type { invoke } from "@tauri-apps/api/core";
 import { describe, expect, it, vi } from "vitest";
 import { createActivityClient } from "./activity-client";
 
-const OFF = { on: false, paused: false, opened_new: false, titles_readable: true };
+const OFF = { on: false, failed: false, paused: false, opened_new: false, titles_readable: true };
 
 /** A client over a fake shell; `calls` holds each command with its arguments. */
 function build(tauri: boolean, answer: () => Promise<unknown>) {
@@ -29,7 +29,13 @@ describe("createActivityClient", () => {
   });
 
   it("passes on the shell's status", async () => {
-    const reported = { on: true, paused: false, opened_new: false, titles_readable: false };
+    const reported = {
+      on: true,
+      failed: false,
+      paused: false,
+      opened_new: false,
+      titles_readable: false,
+    };
     const { client, calls } = build(true, async () => reported);
 
     expect(await client.status()).toEqual(reported);
@@ -60,7 +66,13 @@ describe("createActivityClient", () => {
   });
 
   it("configures the record through the shell and answers off outside the desktop app", async () => {
-    const reported = { on: true, paused: false, opened_new: false, titles_readable: true };
+    const reported = {
+      on: true,
+      failed: false,
+      paused: false,
+      opened_new: false,
+      titles_readable: true,
+    };
     const input = { enabled: true, paused: false, excluded: ["Slack"] };
     const outer = build(false, () => Promise.reject(new Error("no shell")));
     const inner = build(true, async () => reported);
@@ -124,5 +136,34 @@ describe("createActivityClient", () => {
     offOuter();
     expect(listen).toHaveBeenCalledOnce();
     expect(calls).toEqual([]);
+  });
+
+  it("tells the status once it listens, then each one the shell reports", async () => {
+    const first = {
+      on: false,
+      failed: false,
+      paused: false,
+      opened_new: false,
+      titles_readable: true,
+    };
+    const second = { ...first, on: true };
+    let report: ((e: { payload: unknown }) => void) | undefined;
+    const client = createActivityClient({
+      isTauri: () => true,
+      invoke: (async () => first) as unknown as typeof invoke,
+      listen: (async (event: string, h: (e: { payload: unknown }) => void) => {
+        if (event === "activity-status") report = h;
+        return () => {};
+      }) as never,
+    });
+    const seen: unknown[] = [];
+
+    const off = client.onStatus((status) => seen.push(status));
+    await vi.waitFor(() => expect(seen).toEqual([first]));
+    report!({ payload: second });
+    off();
+    report!({ payload: first });
+
+    expect(seen).toEqual([first, second]);
   });
 });

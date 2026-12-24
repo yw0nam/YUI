@@ -10,7 +10,7 @@ import type { SpeakingReasonsSettings } from "../../../settings/noticing/speakin
 import { type WireNoticingDeps, wireNoticing } from "./wire-noticing";
 
 const T0 = new Date(2026, 11, 23, 15, 30).getTime();
-const OFF = { on: false, paused: false, opened_new: false, titles_readable: true };
+const OFF = { on: false, failed: false, paused: false, opened_new: false, titles_readable: true };
 
 function store<T>(initial: T) {
   let value = initial;
@@ -102,6 +102,7 @@ function setup(
     search: vi.fn(async () => []),
     deleteSince: vi.fn(async () => {}),
     deleteAll: vi.fn(async () => {}),
+    onStatus: () => () => {},
     onDeleted: vi.fn((listener: () => void) => {
       deletedListener = listener;
       return () => {

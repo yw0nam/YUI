@@ -24,7 +24,7 @@ export interface NoticingSignDeps {
     SettingsStores,
     "noticingSettings" | "decisionHealthSettings" | "excludedAppsSettings" | "decisionKeySettings"
   >;
-  activity: Pick<ActivityClient, "status" | "deleteSince" | "deleteAll">;
+  activity: Pick<ActivityClient, "onStatus" | "status" | "deleteSince" | "deleteAll">;
   /** Whether noticing stands in for the screen changes now. */
   takesOver(): boolean;
   /** Whether the character's agent can write her lines now. */

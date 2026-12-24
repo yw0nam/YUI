@@ -22,6 +22,8 @@ async function defaultListen(
 /** The record's state as the shell reports it. */
 export interface ActivityStatus {
   on: boolean;
+  /** Turned on, and the record could not open, as when its key cannot be saved. */
+  failed: boolean;
   paused: boolean;
   /** A new record was started because the earlier one's key could not be read. */
   opened_new: boolean;
@@ -58,6 +60,8 @@ export interface ActivityClient {
   deleteAll(): Promise<void>;
   /** Calls `listener` after each delete, a partial one included; returns an unsubscribe. */
   onDeleted(listener: () => void): () => void;
+  /** Calls `listener` with the status once it listens, then after each configure; returns an unsubscribe. */
+  onStatus(listener: (status: ActivityStatus) => void): () => void;
 }
 
 /** One recorded transition; `gap` time has no app or title. */
@@ -70,6 +74,7 @@ export interface ActivityEntry {
 
 const OFF: ActivityStatus = {
   on: false,
+  failed: false,
   paused: false,
   opened_new: false,
   titles_readable: true,
@@ -141,6 +146,9 @@ export function createActivityClient(
     async deleteAll() {
       if (!deps.isTauri()) return;
       await deps.invoke("activity_delete_since", { ms: 0 });
+    },
+    onStatus() {
+      return () => {};
     },
     onDeleted(listener) {
       if (!deps.isTauri()) return () => {};
