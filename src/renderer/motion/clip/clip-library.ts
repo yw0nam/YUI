@@ -9,6 +9,7 @@ import { createDeadClipRegistry } from "./dead-clips";
 import { mirrorClipTracks } from "./mirror-clip";
 import {
   detrendClipRootY,
+  type RootPoint,
   type RootYCurve,
   recenterClipRootMotion,
   sampleRootYCurve,
@@ -24,6 +25,7 @@ export interface ClipLibrary {
     rootLockY?: boolean,
     rootKeepXz?: boolean,
     mirror?: boolean,
+    rootAt?: RootPoint,
   ): Promise<THREE.AnimationClip | null>;
   /** Whether this path already failed to load and is never refetched. */
   isDead(vrmaPath: string): boolean;
@@ -71,22 +73,24 @@ export function createClipLibrary(deps: {
     mirrored: boolean,
     rootLockY = false,
     rootKeepXz = false,
+    rootAt?: RootPoint,
   ): Promise<THREE.AnimationClip | null> {
-    const cacheKey = clipCacheKey(vrmaPath, mirrored, rootLockY, rootKeepXz);
+    const at = rootKeepXz ? undefined : rootAt;
+    const cacheKey = clipCacheKey(vrmaPath, mirrored, rootLockY, rootKeepXz, at);
     const cached = clipCache.get(cacheKey);
     if (cached) return cached;
     if (!vrm) return null;
 
     if (mirrored) {
       const epoch = vrmEpoch;
-      const upright = await loadClip(vrmaPath, false, rootLockY, rootKeepXz);
+      const upright = await loadClip(vrmaPath, false, rootLockY, rootKeepXz, at);
       if (!upright) return null;
       // If hotswap happened during the upright load, discard.
       if (epoch !== vrmEpoch || !vrm) return null;
       const clip = mirrorClipTracks(upright, boneNameSwap);
       clipCache.set(cacheKey, clip);
       // Mirroring swaps left/right bones; the vertical travel and its curve are the upright clip's.
-      const uprightKey = clipCacheKey(vrmaPath, false, rootLockY, rootKeepXz);
+      const uprightKey = clipCacheKey(vrmaPath, false, rootLockY, rootKeepXz, at);
       clipTravelY.set(cacheKey, clipTravelY.get(uprightKey) ?? 0);
       const curve = clipRootCurve.get(uprightKey);
       if (curve) clipRootCurve.set(cacheKey, curve);
@@ -114,7 +118,11 @@ export function createClipLibrary(deps: {
       return null;
     }
     const clip = createVRMAnimationClip(vrmAnimation as never, vrm);
-    if (!rootKeepXz) recenterClipRootMotion(clip); // strip baked horizontal root drift so the pet stays centered.
+    if (!rootKeepXz) {
+      // A VRM 0.x model's hips track has its X and Z turned over, so the point turns over too.
+      const point = at && vrm.meta.metaVersion === "0" ? { y: at.y, z: -at.z } : at;
+      recenterClipRootMotion(clip, point); // strip baked horizontal root drift so the pet stays centered.
+    }
     // A clip whose rise IS the movement plays in place; the mover supplies the travel,
     // following the curve the clip had rather than a straight line through it.
     if (rootLockY) {
@@ -165,8 +173,8 @@ export function createClipLibrary(deps: {
       boneNameSwap.clear();
       vrm = undefined;
     },
-    load(vrmaPath, rootLockY = false, rootKeepXz = false, mirror = false) {
-      return loadClip(vrmaPath, mirror, rootLockY, rootKeepXz);
+    load(vrmaPath, rootLockY = false, rootKeepXz = false, mirror = false, rootAt) {
+      return loadClip(vrmaPath, mirror, rootLockY, rootKeepXz, rootAt);
     },
     isDead: (vrmaPath) => deadClips.isDead(vrmaPath),
     duration(id) {

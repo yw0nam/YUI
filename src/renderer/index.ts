@@ -157,10 +157,11 @@ export function createRenderer(options: RendererOptions): Renderer {
   // Live motion registry — the clip library reads it through getRegistry.
   let motionRegistry: MotionRegistry | undefined = options.motionRegistry;
   const clips = createClipLibrary({ loader, getRegistry: () => motionRegistry, log });
+  const heldPosture = () => pinnedPosture(pins, SEATED_TOOL_CLIP_IDS) ?? armchair.heldPosture();
   const motion = createMotionPlayback({
     clips,
     registry: motionRegistry,
-    heldPosture: () => pinnedPosture(pins, SEATED_TOOL_CLIP_IDS) ?? armchair.heldPosture(),
+    heldPosture,
     log,
   });
 
@@ -285,7 +286,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     setGazeWorldTarget: gaze.setWorldTarget,
     expression: { showIfResting: faces.showIfResting },
     marks: reactionMarks.forToolPanels(),
-    isSeated: () => pins.isPerched(),
+    isSeated: () => heldPosture()?.posture === "sitting",
     theme,
     mountWidth: () => mount.clientWidth || 1,
     mountHeight: () => mount.clientHeight || 1,

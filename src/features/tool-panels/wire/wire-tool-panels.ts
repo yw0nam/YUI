@@ -25,11 +25,9 @@ export function createToolPanels(deps: {
   });
 }
 
-/** Panels show while she stands or sits on a window, not in the armchair or any other posture. */
+/** Panels show while she stands or sits. */
 function panelsAllowed(posture: Posture): boolean {
-  return (
-    posture.state === "standing" || (posture.state === "sitting" && posture.seat !== "armchair")
-  );
+  return posture.state === "standing" || posture.state === "sitting";
 }
 
 /** Follows her posture, the Show tool panels switch, her dominant hand and the OS reduced-motion preference. */
