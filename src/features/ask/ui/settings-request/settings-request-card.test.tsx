@@ -103,6 +103,15 @@ it("reads as the changes, why and every character, then Deny, Allow and Add a no
   );
 });
 
+it("keeps the time left plain at 9,500 ms left", () => {
+  const c = build();
+  c.show(frame({ expires_at: 9_500 }));
+  expect([c.timer()?.textContent, c.timer()?.classList.contains("is-low")]).toEqual([
+    "0:10 left",
+    false,
+  ]);
+});
+
 it("turns the time left the danger color under 10 s", () => {
   const c = build();
   c.show(frame());
