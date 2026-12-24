@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** noticing-rows.test.tsx — Remembers what I'm doing on the Talk first tab: the setup, the statement, the failures, the deletes, and the rows it stands in for. */
+/** noticing-rows.test.tsx — Remembers what I'm doing on the Talk first tab: the setup, the statement, the failures, the deletes, and the row it stands in for. */
 
 import { fireEvent, within } from "@testing-library/react";
 import { act } from "react";
@@ -510,34 +510,25 @@ describe("Remembers what I'm doing — deleting", () => {
   });
 });
 
-describe("Remembers what I'm doing — the rows it stands in for", () => {
-  it("takes over check-ins and screen changes only while it can ask, and keeps their switches", async () => {
-    const { tab, inside, value, stores, open } = await openPanel({
+describe("Remembers what I'm doing — the row it stands in for", () => {
+  it("takes over screen changes only while it can ask, and leaves Quiet for a while its own switch", async () => {
+    const { tab, inside, value, stores } = await openPanel({
       stores: (s) => {
         running(s);
         s.screenSettings.setEnabled(true);
       },
     });
     const all = inside(tab);
-    expect([value(QUIET), value(SCREEN)]).toEqual([LOCK, LOCK]);
-    expect(all.toggle(QUIET)).toEqual({ on: false, disabled: true });
+    expect([value(QUIET), value(SCREEN)]).toEqual(["5 · 10 · 30 min", LOCK]);
+    expect(all.toggle(QUIET)).toEqual({ on: true, disabled: false });
     expect(all.toggle(SCREEN)).toEqual({ on: false, disabled: true });
-    expect(open(QUIET)).not.toBeNull();
+
+    await all.click("switch", QUIET);
+    expect(stores.proactiveSettings.get().enabled).toBe(false);
 
     act(() => stores.decisionHealthSettings.set({ kind: "refused" }));
-    expect([value(QUIET), value(SCREEN)]).toEqual(["5 · 10 · 30 min", null]);
-    expect(all.toggle(QUIET)).toEqual({ on: true, disabled: false });
+    expect(value(SCREEN)).toBeNull();
     expect(all.toggle(SCREEN)).toEqual({ on: true, disabled: false });
-  });
-
-  it("holds the switch for looking when it has been quiet inside Quiet for a while", async () => {
-    const { open, inside, stores } = await openPanel({ stores: running });
-    const quiet = inside(open(QUIET));
-    const name = "Check in when it has been quiet";
-    expect(quiet.toggle(name)).toEqual({ on: false, disabled: false });
-
-    await quiet.click("switch", name);
-    expect(stores.speakingReasonsSettings.get().quiet).toBe(true);
   });
 });
 
@@ -591,7 +582,7 @@ describe("Remembers what I'm doing — the record, the clock and the live region
 
     expect(value(SEES)).toBe("On");
     expect(sees().text()).not.toContain("used up");
-    expect(value("Quiet for a while")).toBe("Remembering does this now");
+    expect(value(SCREEN)).toBe(LOCK);
     expect(stores.decisionHealthSettings.get().kind).toBe("used_up");
   });
 
