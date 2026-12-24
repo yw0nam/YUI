@@ -67,6 +67,10 @@ describe("runScript", () => {
       "return [typeof fetch, typeof window, typeof document, typeof setInterval]",
       ["undefined", "undefined", "undefined", "undefined"],
     ],
+    [
+      "setTimeout(async () => ({}), 1); setTimeout(() => new Promise(() => {}), 1); await new Promise((r) => setTimeout(r, 10)); return 1",
+      1,
+    ],
   ])("runs `%s` to its return value", async (code, result) => {
     const yui: HostApi = {
       settings: { read: async () => ({ theme: "dawn" }) },
