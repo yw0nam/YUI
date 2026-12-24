@@ -1,0 +1,141 @@
+// @vitest-environment jsdom
+/** A signal from its inbox to its chip, through the real turn core and pet sources: when the chip leaves. */
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { OsEventListen } from "../../io/window/tauri-listen";
+
+// The fake Tauri channel the sources subscribe to.
+const channel = vi.hoisted(() => {
+  const handlers = new Map<string, Set<(e: { payload: unknown }) => void>>();
+  return {
+    handlers,
+    listen: async (event: string, handler: (e: { payload: unknown }) => void) => {
+      const own = handlers.get(event) ?? new Set();
+      handlers.set(event, own.add(handler));
+      return () => own.delete(handler);
+    },
+    emit: (event: string, payload: unknown): void => {
+      for (const handler of handlers.get(event) ?? []) handler({ payload });
+    },
+  };
+});
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => undefined) }));
+vi.mock("../../io/window/tauri-listen", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../io/window/tauri-listen")>();
+  const listen = channel.listen as unknown as OsEventListen;
+  return {
+    ...actual,
+    resolveTauriListen: async () => listen,
+    // The real subscribeOsEvent closes over the real resolver, so inject the fake listen directly.
+    subscribeOsEvent: (params: Parameters<typeof actual.subscribeOsEvent>[0]) =>
+      actual.subscribeOsEvent({ ...params, listen }),
+  };
+});
+vi.mock("../../io/voice/tts/audio-player", () => ({
+  // A clip that starts and is still playing when the test ends.
+  createWebAudioSink: vi.fn<typeof import("../../io/voice/tts/audio-player").createWebAudioSink>(
+    () => ({
+      play: (_wav, _onAmplitude, onStart) => {
+        onStart?.(1_000);
+        return new Promise<void>(() => {});
+      },
+      stop: () => {},
+    }),
+  ),
+}));
+vi.mock("../../io/voice/stt-vad", () => ({
+  createSttVad: vi.fn<typeof import("../../io/voice/stt-vad").createSttVad>(() => ({
+    start: async () => {},
+    stop: () => {},
+    dispose: async () => {},
+  })),
+}));
+
+import { setLocale } from "../../ui/i18n";
+import { closePetWindows, type Outcome, petWindow } from "./test-helpers";
+
+beforeEach(() => {
+  channel.handlers.clear();
+  setLocale("en");
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 5, 15, 10, 0));
+});
+
+afterEach(closePetWindows);
+
+async function open(silent?: () => Outcome | Promise<Outcome>) {
+  const w = await petWindow(silent);
+  w.settings.agentNotifySettings.setEnabled(true);
+  const settle = (ms = 1_000): Promise<unknown> => vi.advanceTimersByTimeAsync(ms);
+  await settle(0);
+  // The user is at the computer.
+  channel.emit("os_event", { event_name: "os_idle_tick", ts: 0, data: { os_idle_ms: 500 } });
+  return {
+    ...w,
+    settle,
+    /** The CI result reaches the window, the same state each time; `requested` marks it as a reminder the user asked for. */
+    signal({ requested = false } = {}): void {
+      const envelope = {
+        source: "github",
+        event_type: "ci.failed",
+        delivery: "urgent",
+        event_id: "run-1",
+        occurred_at: 1_781_485_200_000,
+        ...(requested ? { interruption_level: "time-sensitive" } : {}),
+      };
+      channel.emit("signals-inbox", { signals: [{ run: 1 }], ts: Date.now(), envelope });
+    },
+    /** The sources of the chips on the screen, a leaving one counted until it has faded. */
+    chips: () =>
+      [...w.mount.querySelectorAll(".yui-sigchips:not([hidden]) .yui-sigchip__src")].map(
+        (el) => el.textContent,
+      ),
+  };
+}
+
+it("drops the chip when her line about its state begins, before the turn is recorded, and shows none for that state again after the line was cut", async () => {
+  const w = await open();
+
+  w.signal();
+  const arrived = w.chips();
+  await w.settle();
+  const speaking = w.chips();
+  w.stopTurn();
+  w.signal();
+
+  expect([arrived, speaking, w.chips()]).toEqual([["github"], [], []]);
+});
+
+it.each([
+  ["drops the chip of a requested reminder", true, []],
+  ["keeps the chip of another signal, whose reply the marked line is not", false, ["github"]],
+])("a line marked time sensitive under the turn over WebSocket %s", async (_name, requested, left) => {
+  const w = await open(() => new Promise<Outcome>(() => {}));
+
+  w.signal({ requested });
+  await w.settle();
+  w.push("onRender", {
+    type: "render",
+    turn_id: w.turnIds[0],
+    source: "agent",
+    segments: [{ speech: "[TIME_SENSITIVE] It is 3. Time for the call." }],
+  });
+  await w.settle();
+
+  expect([w.synthesised.length > 0, w.chips()]).toEqual([true, left]);
+});
+
+it("keeps the chip while its turn is silent, a reminder's line of another turn included", async () => {
+  const w = await open(() => new Promise<Outcome>(() => {}));
+
+  w.signal();
+  await w.settle();
+  w.push("onRender", {
+    type: "render",
+    turn_id: "r1",
+    source: "agent",
+    segments: [{ speech: "[TIME_SENSITIVE] It is 3. Time for the call." }],
+  });
+  await w.settle();
+
+  expect([w.told.length, w.synthesised.length > 0, w.chips()]).toEqual([1, true, ["github"]]);
+});

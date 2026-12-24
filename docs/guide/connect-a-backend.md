@@ -10,7 +10,7 @@ Set it by hand on Chat Completions.
 
 ## Setup
 
-1. Right-click the character and choose **Settings**.
+1. Right-click the character and choose **More**, then **Settings**.
 2. Open the **Connection** tab. With no chat connected, it asks **Who do you want to connect with?**: **OpenClaw**, **Hermes Agent**, or **No agent yet**. Only the option you pick opens.
 3. For OpenClaw or Hermes Agent, choose **Copy prompt** and give it to that agent. The agent sets up its side. Then you restart the agent's gateway, print its key with the command the tab shows, and paste the key into YUI.
 4. For **No agent yet**, the tab strongly recommends installing an agent, with each one's install guide.

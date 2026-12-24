@@ -429,7 +429,7 @@ The unified chat window's chip for one open preset in its cast row, the recipien
 _Avoid_: avatar pill, presence badge, recipient chip
 
 **Character menu**:
-The pill menu around her, opened by a right-click on her in the pet window and drawn in the Character menu window: two columns of pills beside her, where a Rest, Body, Voice, Pace or More pill replaces its column in place with its own list.
+The pill menu around her, opened by a right-click on her in the pet window and drawn in the Character menu window: two columns of pills beside her, six at the top level, where More replaces both columns with the rest of the pills, and a Rest, Body, Voice or Pace pill replaces the left column with its own list.
 _Avoid_: context menu, radial menu, pie menu, ring menu
 
 **Quit take**:

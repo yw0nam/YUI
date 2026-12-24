@@ -166,7 +166,7 @@ export function createDelegationChip({
     });
   }
 
-  /** The name plate's short wording for a live loss, so the chip, the plate and the Connection tab name one cause. */
+  /** The short wording for a live loss, so the chip and the Connection tab name one cause. */
   function lostLabel(state: WebSocketClientState): string {
     switch (state.kind) {
       case "reconnecting":

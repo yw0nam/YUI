@@ -46,7 +46,7 @@ Ask first: does the user already run **OpenClaw** or **Hermes Agent**? That agen
 - Tell the user to restart the gateway when asked, run the command the tab shows in their own terminal, and paste the key into the **Connection** tab. Never run that command or ask for the key yourself.
 - To preconfigure the checkout instead, set `chat_api` to `websocket` and `chat_base_url` to the plugin's WebSocket base: `http://127.0.0.1:18647` for OpenClaw, `http://127.0.0.1:8646` for Hermes Agent.
 
-Ask once: "Do you want to connect a chat backend, TTS, or STT now, or set them later in the app (right-click the character → Settings: Connection for chat, Voice for TTS and STT)?" An agent connected above answers the chat part, so ask only about TTS and STT for that user. On "later", go to step 4.
+Ask once: "Do you want to connect a chat backend, TTS, or STT now, or set them later in the app (right-click the character → More → Settings: Connection for chat, Voice for TTS and STT)?" An agent connected above answers the chat part, so ask only about TTS and STT for that user. On "later", go to step 4.
 
 Otherwise, collect what the user has. Every URL starts with `http://` or `https://`. The config validator rejects anything else at launch, and the window shows an error card that names the file and the key.
 
@@ -118,7 +118,7 @@ Report to the user:
 
 1. The paths written, never a key value.
 2. The tool-call test result, one of the seven results above.
-3. What was skipped, with the place to set it later: right-click the character → Settings, then Connection or Voice.
+3. What was skipped, with the place to set it later: right-click the character → More → Settings, then Connection or Voice.
 4. The launch command, run from the checkout: `pnpm tauri dev`. The first run compiles the Rust side for several minutes, then opens a transparent window with the character. With no backend, she idles. A chat turn answers with a pointer to the Connection tab.
 5. What the connection keeps across turns and where long-term memory comes from: [what the connection remembers](https://github.com/yw0nam/YUI/blob/main/docs/guide/connect-a-backend.md#what-the-connection-remembers).
 6. The optional services (TTS, STT, backend agents) are covered in [Connect a backend](connect-a-backend.md) and [Voice in and out](voice.md).

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The pet window's boot with configs that load: the setup hint and its settings action, a typed turn's request and reply, the main window's global shortcut, and the Character menu's open request.
+// The pet window's boot with configs that load: the setup hint and its settings action, a typed turn's request and reply, when the bubble's name plate shows, the main window's global shortcut, and the Character menu's open request.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -322,6 +322,84 @@ it("asks the Character menu window to open when the stage is right-clicked", asy
   );
 });
 
+/** Tauri's side of the Character menu channel: what the pet window sends, and a message to it. */
+function menuChannel() {
+  const sent: { payload: { type: string; state?: { things: unknown } } }[] = [];
+  const callbacks: Array<(event: { payload: unknown }) => void> = [];
+  let hear: (typeof callbacks)[number] = () => {};
+  vi.stubGlobal("__TAURI_INTERNALS__", {
+    transformCallback: (cb: (typeof callbacks)[number]) => callbacks.push(cb) - 1,
+    invoke: async (
+      command: string,
+      args: { event?: string; payload?: unknown; handler: number },
+    ) => {
+      if (args?.event !== "yui://character-menu") return;
+      if (command === "plugin:event|listen") hear = callbacks[args.handler];
+      if (command === "plugin:event|emit") sent.push(args.payload as (typeof sent)[number]);
+    },
+  });
+  return {
+    sent,
+    hear: (payload: object) => hear({ payload: { ...sent[0], __src: "menu", payload } }),
+  };
+}
+
+it("tells the open Character menu a turn is running, and that it ended", async () => {
+  localStorage.setItem(
+    "yui.endpoints",
+    JSON.stringify({ chat_base_url: "http://127.0.0.1:4137/v1" }),
+  );
+  let reply: (response: Response) => void = () => {};
+  chatResponse = () =>
+    new Promise((resolve) => {
+      reply = resolve;
+    });
+  const { sent, hear } = menuChannel();
+  const things = () => sent.map(({ payload }) => payload.state?.things);
+  await bootToReady();
+
+  document
+    .querySelector(".yui-stage")!
+    .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  hear({ type: "shown", id: "main#1" });
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "/", bubbles: true }));
+  const field = document.querySelector<HTMLTextAreaElement>(".yui-input__field")!;
+  field.value = "Hello there";
+  field.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+  );
+  await vi.waitFor(() => expect(things()).toEqual(["ready", "ready", "busy"]));
+  reply(sseReply("Hello from the test server"));
+
+  await vi.waitFor(() => expect(things()).toEqual(["ready", "ready", "busy", "ready"]), {
+    timeout: 5_000,
+  });
+});
+
+it("tells the Character menu Things to do is out while the Unified chat window shows", async () => {
+  localStorage.setItem(
+    "yui.presets",
+    JSON.stringify({
+      active: "default",
+      list: [
+        { id: "default", name: "YUI" },
+        { id: "natsume", name: "Natsume" },
+      ],
+    }),
+  );
+  localStorage.setItem("yui.windows", JSON.stringify({ open: ["natsume"] }));
+  localStorage.setItem("yui.unified-chat", JSON.stringify({ enabled: true }));
+  const { sent } = menuChannel();
+  await bootToReady();
+
+  document
+    .querySelector(".yui-stage")!
+    .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+
+  await vi.waitFor(() => expect(sent.map(({ payload }) => payload.state?.things)).toEqual([null]));
+});
+
 it("shows Got it under a reminder the user asked for", async () => {
   localStorage.setItem(
     "yui.endpoints",
@@ -362,4 +440,55 @@ it("shows Got it under a reminder the user asked for", async () => {
       [...document.querySelectorAll(".yui-bubble__speech-action button")].map((b) => b.textContent),
     ).toEqual(["Got it"]),
   );
+});
+
+/** The state word on the bubble's name plate; null while the plate is hidden. */
+function plateState(): string | null {
+  const plate = document.querySelector<HTMLElement>(".yui-bubble .yui-plate")!;
+  return plate.hidden ? null : plate.querySelector(".yui-plate__state")!.textContent;
+}
+
+it("keeps the bubble's name plate hidden while she is the one character open, her lost connection on the chip beside her alone", async () => {
+  localStorage.setItem(
+    "yui.endpoints",
+    JSON.stringify({ chat_api: "websocket", chat_base_url: "http://127.0.0.1:4137" }),
+  );
+  const sockets: Pick<WebSocket, "onclose">[] = [];
+  vi.stubGlobal(
+    "WebSocket",
+    class {
+      onclose = null;
+      constructor() {
+        sockets.push(this);
+      }
+      send() {}
+      close() {}
+    },
+  );
+
+  await bootToReady();
+  await vi.waitFor(() => expect(sockets).toHaveLength(1));
+  const up = plateState();
+  sockets[0].onclose?.call({} as WebSocket, new CloseEvent("close", { code: 1006 }));
+
+  const chip = document.querySelector(".yui-deleg.is-lost .yui-floating-chip__label");
+  expect([up, plateState(), chip?.textContent]).toEqual([null, null, "Reconnecting"]);
+});
+
+it("shows the bubble's name plate while a second character is open", async () => {
+  localStorage.setItem(
+    "yui.presets",
+    JSON.stringify({
+      active: "default",
+      list: [
+        { id: "default", name: "YUI" },
+        { id: "natsume", name: "Natsume" },
+      ],
+    }),
+  );
+  localStorage.setItem("yui.windows", JSON.stringify({ open: ["natsume"] }));
+
+  await bootToReady();
+
+  expect(plateState()).toBe("");
 });

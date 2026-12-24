@@ -41,7 +41,7 @@ export function wirePetSources(deps: {
   paceFactor: () => number;
   onCharacterAddressed: SettingsBridge["onCharacterAddressed"];
   onUserTurnRouted: SettingsBridge["onUserTurnRouted"];
-  core: Pick<TurnCore, "submitUser" | "setSources" | "setProactiveSource">;
+  core: Pick<TurnCore, "submitUser" | "setSources" | "setProactiveSource" | "voice" | "turns">;
   petTools: Pick<ReturnType<typeof createPetWindowTools>, "setWaiting">;
   stateReader: Pick<StateReaderWiring, "bindWaiting">;
   threads: Parameters<typeof wireThreadTurns>[0]["threads"];
@@ -57,6 +57,8 @@ export function wirePetSources(deps: {
   const signalChips = wireSignalChips({
     mount: deps.mount,
     signalHistory: deps.signalHistory,
+    onLineBegin: (cb) =>
+      deps.core.voice.onUtteranceStart((line) => cb(deps.core.turns.signals(line))),
     register,
   });
   const {

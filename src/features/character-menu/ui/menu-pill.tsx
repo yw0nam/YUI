@@ -88,6 +88,7 @@ export function MenuPill({ item, variant = "pill", state }: MenuPillProps) {
             : "menuitem"
       }
       aria-checked={checkable ? item.on === true : undefined}
+      aria-disabled={item.disabled || undefined}
       aria-haspopup={item.role === "list" ? "menu" : undefined}
       aria-label={slot ? label : item.aria}
       title={

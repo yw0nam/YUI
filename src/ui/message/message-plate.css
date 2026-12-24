@@ -16,6 +16,10 @@
   border: 1px solid var(--yui-edge);
   box-shadow: var(--yui-float);
 }
+/* display: inline-flex beats the UA's [hidden] rule. */
+.yui-plate[hidden] {
+  display: none;
+}
 .yui-plate[data-draggable] {
   cursor: grab;
 }
@@ -45,10 +49,6 @@
 }
 .yui-plate__state:empty {
   display: none;
-}
-/* A lost connection outranks the turn, so its word takes Danger whatever the turn does. */
-.yui-plate:is([data-conn="reconnecting"], [data-conn="failed"]) .yui-plate__state {
-  color: var(--yui-danger);
 }
 
 /* The way back to the character takes no room until the plate is pointed at or the button has focus. */

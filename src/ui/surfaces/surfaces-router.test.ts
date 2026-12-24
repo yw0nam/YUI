@@ -185,6 +185,7 @@ function makeRemote(): RemoteSurfaces & SideFake {
     setBusy: record("setBusy"),
     setName: record("setName"),
     setThingsAvailability: record("setThingsAvailability"),
+    openThings: record("openThings"),
     showInputError: record("showInputError"),
     showSpeechActions: record("showSpeechActions"),
     setAttachmentLimits: record("setAttachmentLimits"),
@@ -572,6 +573,21 @@ describe("createSurfacesRouter", () => {
     expect(remote.ops).toEqual([{ op: "dispose", args: [] }]);
     expect(stream.ops).toEqual([]);
     expect(router.el).toBe(local.el);
+  });
+
+  it.each([
+    ["docked", ["local.summonInput", "openHere"]],
+    ["popped", ["remote.summonInput", "remote.openThings"]],
+  ] as const)("opens the input her chat uses while %s, then Things to do beside it", (side, calls) => {
+    setMode(side);
+    const seen: string[] = [];
+    vi.spyOn(local, "summonInput").mockImplementation(() => void seen.push("local.summonInput"));
+    vi.spyOn(remote, "summonInput").mockImplementation(() => void seen.push("remote.summonInput"));
+    vi.spyOn(remote, "openThings").mockImplementation(() => void seen.push("remote.openThings"));
+
+    router.summonThings(() => seen.push("openHere"));
+
+    expect(seen).toEqual(calls);
   });
 
   it("reads isInputOpen from the side the mode names", () => {
