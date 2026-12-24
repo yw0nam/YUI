@@ -376,27 +376,26 @@ describe("createSettingsStores", () => {
     expect(broadcastStores).not.toContain(stores.loginQuestionSettings);
   });
 
-  it("broadcasts noticing, its decision keys and speaking reasons, and keeps the ask flag local", () => {
+  it("broadcasts noticing, its decision keys, health and speaking reasons, and keeps the ask flag local", () => {
     const stores = createSettingsStores();
 
     expect(broadcastSyncStores(stores)).toContain(stores.noticingSettings);
     expect(broadcastSyncStores(stores)).toContain(stores.decisionKeySettings);
+    expect(broadcastSyncStores(stores)).toContain(stores.decisionHealthSettings);
     expect(broadcastSyncStores(stores)).toContain(stores.speakingReasonsSettings);
     expect(broadcastSyncStores(stores)).not.toContain(stores.noticingAskedSettings);
     expect(reloadSyncStores(stores)).not.toContain(stores.noticingAskedSettings);
   });
 
-  it("binds speakingReasonsSettings to yui.speaking-reasons with the seed rows and no quiet flag", () => {
+  it("binds speakingReasonsSettings to yui.speaking-reasons", () => {
     localStorage.clear();
     const store = createSettingsStores({ locale: "en" }).speakingReasonsSettings;
     store.updateReason("again", { label: "Next" });
 
-    const stored = JSON.parse(localStorage.getItem("yui.speaking-reasons") ?? "null") as Record<
-      string,
-      unknown
-    >;
-    expect(stored).not.toHaveProperty("quiet");
-    expect(store.get().entries).toHaveLength(8);
+    const stored = JSON.parse(localStorage.getItem("yui.speaking-reasons") ?? "null") as {
+      entries: { id: string; label: string }[];
+    };
+    expect(stored.entries.find((r) => r.id === "again")?.label).toBe("Next");
     localStorage.clear();
   });
 

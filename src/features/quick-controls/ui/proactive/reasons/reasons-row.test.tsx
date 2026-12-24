@@ -168,6 +168,8 @@ describe("Why she speaks up", () => {
     expect(stores.speakingReasonsSettings.get().entries.at(-1)).toMatchObject({
       label: "Recipes",
       applies: "I open a recipe page.",
+      timing: "break",
+      readiness: "normal",
       enabled: true,
     });
   });

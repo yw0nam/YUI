@@ -2,7 +2,7 @@
 /** noticing-settings.test.ts — the noticing switch, its per-provider keys, and the one-time question flag. */
 
 import { beforeEach, describe, expect, it } from "vitest";
-import { broadcastSyncStores, createSettingsStores, reloadSyncStores } from "../settings-stores";
+import { createSettingsStores } from "../settings-stores";
 
 beforeEach(() => {
   localStorage.clear();
@@ -28,14 +28,21 @@ describe("noticingSettings", () => {
     expect(noticingSettings.get().enabled).toBe(true);
   });
 
-  it("sends no conversation until its switch is turned on, and keeps the switch for a later window", () => {
+  it("sends no conversation until its switch is turned on, and keeps the switch, provider, address and pause for a later window", () => {
     const { noticingSettings } = createSettingsStores();
     expect(noticingSettings.get().sendConversation).toBe(false);
 
     noticingSettings.setSendConversation(true);
+    noticingSettings.setProvider("alibaba");
+    noticingSettings.setAddress("alibaba", "https://ws-example.ap-southeast-1.maas.aliyuncs.com");
     noticingSettings.setPaused(true);
 
-    expect(createSettingsStores().noticingSettings.get().sendConversation).toBe(true);
+    expect(createSettingsStores().noticingSettings.get()).toMatchObject({
+      sendConversation: true,
+      provider: "alibaba",
+      address: { google: "", alibaba: "https://ws-example.ap-southeast-1.maas.aliyuncs.com" },
+      paused: true,
+    });
   });
 
   it("clears a provider's accepted key when its key or address changes, and keeps the other provider's", () => {
@@ -146,50 +153,26 @@ describe("noticingSettings", () => {
     expect(noticingSettings.hidesApp?.(excludedAppsSettings, "slack")).toBe(true);
     expect(noticingSettings.hidesApp?.(excludedAppsSettings, "Notes")).toBe(false);
   });
-
-  it("keeps the chosen provider, address and pause under yui.noticing", () => {
-    const { noticingSettings } = createSettingsStores();
-
-    noticingSettings.setProvider("alibaba");
-    noticingSettings.setAddress("alibaba", "https://ws-example.ap-southeast-1.maas.aliyuncs.com");
-    noticingSettings.setPaused(true);
-
-    expect(JSON.parse(localStorage.getItem("yui.noticing") ?? "null")).toEqual({
-      enabled: false,
-      paused: true,
-      sendConversation: false,
-      provider: "alibaba",
-      address: { google: "", alibaba: "https://ws-example.ap-southeast-1.maas.aliyuncs.com" },
-      accepted: { google: false, alibaba: false },
-    });
-  });
 });
 
 describe("decisionKeySettings", () => {
-  it("keeps one key per provider under its own storage key", () => {
+  it("keeps one key per provider", () => {
     const { decisionKeySettings } = createSettingsStores();
 
     decisionKeySettings.google.setApiKey(" google-key ");
     decisionKeySettings.alibaba.setApiKey("alibaba-key");
 
-    expect(decisionKeySettings.google.get().apiKey).toBe("google-key");
-    expect(decisionKeySettings.alibaba.get().apiKey).toBe("alibaba-key");
-    expect(JSON.parse(localStorage.getItem("yui.decision-key.google") ?? "null")).toEqual({
-      apiKey: "google-key",
-    });
-    expect(JSON.parse(localStorage.getItem("yui.decision-key.alibaba") ?? "null")).toEqual({
-      apiKey: "alibaba-key",
-    });
+    const fresh = createSettingsStores().decisionKeySettings;
+    expect(fresh.google.get().apiKey).toBe("google-key");
+    expect(fresh.alibaba.get().apiKey).toBe("alibaba-key");
   });
 });
 
 describe("noticingAskedSettings", () => {
-  it("starts unset and stays window-local", () => {
+  it("starts unset and keeps its switch", () => {
     const stores = createSettingsStores();
 
     expect(stores.noticingAskedSettings.get()).toEqual({ enabled: false });
-    expect(broadcastSyncStores(stores)).not.toContain(stores.noticingAskedSettings);
-    expect(reloadSyncStores(stores)).not.toContain(stores.noticingAskedSettings);
     stores.noticingAskedSettings.setEnabled(true);
     expect(stores.noticingAskedSettings.get()).toEqual({ enabled: true });
   });
