@@ -124,6 +124,28 @@ async function flush(): Promise<void> {
   for (let i = 0; i < 12; i++) await Promise.resolve();
 }
 
+/** Starts a settle moment on the current window at the current clock. */
+function poke(h: ReturnType<typeof make>): void {
+  const at = h.now;
+  const { app, title } = h.window;
+  h.now = at - 30_000;
+  h.emit(app, title, 200_000);
+  h.now = at - 20_000;
+  h.emit(app, title);
+  h.now = at;
+  h.emit(app, title);
+}
+
+/** Starts a came-back moment on the A window at the current clock. */
+function sameMoment(h: ReturnType<typeof make>): void {
+  const at = h.now;
+  h.now = at - 200_000;
+  h.emit("A", "Doc", 200_000);
+  h.now = at + 300_000;
+  h.emit("A", "Doc", 500);
+  h.now = at;
+}
+
 function make(over: Partial<NoticingSourceDeps> = {}) {
   let clock = T0;
   const pushed: BusEnvelope[] = [];
@@ -194,7 +216,9 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     agentConnected: () => true,
     ...over,
   });
-  const emit = (app: string | null, title: string | null, idle = 500) =>
+  let lastWindow = { app: "A", title: "Doc" };
+  const emit = (app: string | null, title: string | null, idle = 500) => {
+    if (app !== null) lastWindow = { app, title: title ?? "" };
     listen.emit({
       event_name: "os_idle_tick",
       ts: clock,
@@ -203,6 +227,7 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
         ...(app === null ? {} : { frontmost_app: app, frontmost_title: title }),
       },
     });
+  };
   return {
     source,
     pushed,
@@ -218,6 +243,9 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     excluded,
     lull,
     emit,
+    get window() {
+      return lastWindow;
+    },
     get now() {
       return clock;
     },
@@ -250,7 +278,7 @@ describe("noticing source — the decision gate", () => {
     await flush();
     expect(h.decide).not.toHaveBeenCalled();
 
-    h.source.news();
+    poke(h);
     await flush();
     expect(h.decide).not.toHaveBeenCalled();
 
@@ -450,7 +478,7 @@ describe("noticing source — active and taking over", () => {
     await h.source.start();
 
     expect(h.source.takesOver()).toBe(false);
-    h.source.news();
+    poke(h);
     await flush();
     expect(h.decide).not.toHaveBeenCalled();
 
@@ -495,14 +523,9 @@ describe("noticing source — the moments", () => {
     expect(h.pushed[0]!.payload?.moment).toBe("came_back");
   });
 
-  it("reports news as a moment", async () => {
+  it("offers no news entry, since Thread news uses its own timing", () => {
     const h = make();
-    await h.source.start();
-    h.emit("A", "Doc");
-    h.source.news();
-    await flush();
-    expect(h.decide).toHaveBeenCalledOnce();
-    expect(h.pushed[0]!.payload?.moment).toBe("news");
+    expect("news" in h.source).toBe(false);
   });
 });
 
@@ -591,7 +614,7 @@ describe("noticing source — the state and question", () => {
 
     // No enabled row asks nothing.
     stateReasons = { quiet: false, entries: [{ ...STUCK, enabled: false }] };
-    h.source.news();
+    poke(h);
     await flush();
     expect(h.decide).toHaveBeenCalledOnce();
   });
@@ -607,11 +630,11 @@ describe("noticing source — health and logging", () => {
     h = make({ decide });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
-    h.source.news();
+    poke(h);
     await flush();
 
     expect(h.log.warn).toHaveBeenCalledWith("decision", {
-      moment: "news",
+      moment: "settle",
       reason: "stuck",
       probability: 0.82,
       tokens: 42,
@@ -622,10 +645,10 @@ describe("noticing source — health and logging", () => {
     const failed = make({ decide: vi.fn().mockRejectedValue(new Error("boom")) });
     failed.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await failed.source.start();
-    failed.source.news();
+    poke(failed);
     await flush();
     expect(failed.log.warn).toHaveBeenCalledWith("decision_failed", {
-      moment: "news",
+      moment: "settle",
       error: "Error: boom",
     });
     expect(failed.pushed).toEqual([]);
@@ -639,23 +662,23 @@ describe("noticing source — health and logging", () => {
     const h = make({ decide });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
-    h.source.news();
+    poke(h);
     await flush();
     expect(h.health.set).toHaveBeenCalledWith({ kind: "refused" });
     expect(decide).toHaveBeenCalledTimes(1);
 
-    h.source.news();
+    poke(h);
     await flush();
     expect(decide).toHaveBeenCalledTimes(1);
 
     h.connection.key = "key-2";
     h.source.connectionChanged();
-    h.source.news();
+    poke(h);
     await flush();
     expect(decide).toHaveBeenCalledTimes(1);
 
     h.health.set({ kind: "ok" });
-    h.source.news();
+    poke(h);
     await flush();
     expect(decide).toHaveBeenCalledTimes(2);
   });
@@ -693,18 +716,18 @@ describe("noticing source — health and logging", () => {
     const h = make({ decide });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
-    h.source.news();
+    poke(h);
     await flush();
     expect(h.health.set).toHaveBeenCalledWith(health);
     expect(decide).toHaveBeenCalledTimes(1);
 
     h.now = T0 + advance - 1;
-    h.source.news();
+    poke(h);
     await flush();
     expect(decide).toHaveBeenCalledTimes(1);
 
     h.now = T0 + advance;
-    h.source.news();
+    poke(h);
     await flush();
     expect(decide).toHaveBeenCalledTimes(2);
     expect(h.health.set).toHaveBeenLastCalledWith({ kind: "ok" });
@@ -718,11 +741,11 @@ describe("noticing source — health and logging", () => {
     const h = make({ decide });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
-    h.source.news();
+    poke(h);
     await flush();
     expect(h.health.set).toHaveBeenCalledWith({ kind: "unreachable" });
 
-    h.source.news();
+    poke(h);
     await flush();
     expect(decide).toHaveBeenCalledTimes(2);
     expect(h.health.set).toHaveBeenLastCalledWith({ kind: "ok" });
@@ -738,7 +761,7 @@ describe("noticing source — a one-use row", () => {
     });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
-    h.source.news();
+    poke(h);
     await flush();
     expect(h.pushed).toHaveLength(1);
 
@@ -767,7 +790,7 @@ describe("noticing source — connection changes", () => {
     const h = make({ decide });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
-    h.source.news();
+    poke(h);
     await flush();
     expect(decide).toHaveBeenCalledOnce();
 
@@ -779,7 +802,7 @@ describe("noticing source — connection changes", () => {
     expect(h.pushed).toEqual([]);
     expect(h.health.set).not.toHaveBeenCalled();
 
-    h.source.news();
+    poke(h);
     await flush();
     expect(decide).toHaveBeenCalledTimes(2);
     expect(h.pushed).toHaveLength(1);
@@ -791,7 +814,7 @@ describe("noticing source — connection changes", () => {
     });
     unreachable.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await unreachable.source.start();
-    unreachable.source.news();
+    poke(unreachable);
     await flush();
     expect(unreachable.health.set).toHaveBeenCalledWith({ kind: "unreachable" });
 
@@ -808,16 +831,16 @@ describe("noticing source — connection changes", () => {
     });
     usedUp.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await usedUp.source.start();
-    usedUp.source.news();
+    poke(usedUp);
     await flush();
     expect(usedUp.decide).toHaveBeenCalledTimes(1);
-    usedUp.source.news();
+    poke(usedUp);
     await flush();
     expect(usedUp.decide).toHaveBeenCalledTimes(1);
 
     // The settings page's key check writes ok; the next moment asks again.
     usedUp.health.set({ kind: "ok" });
-    usedUp.source.news();
+    poke(usedUp);
     await flush();
     expect(usedUp.decide).toHaveBeenCalledTimes(2);
   });
@@ -874,7 +897,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
     await flush();
     expect(decide).toHaveBeenCalledOnce();
 
-    h.source.news();
+    poke(h);
     await flush();
     expect(decide).toHaveBeenCalledOnce();
 
@@ -905,7 +928,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
           }),
       );
     const h = await heldBreak(decide);
-    h.source.news();
+    poke(h);
     await flush();
     expect(decide).toHaveBeenCalledTimes(2);
 
@@ -929,7 +952,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
     const decide = vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5));
     const h = await heldBreak(decide);
     h.now += 29 * 60_000;
-    h.source.news();
+    poke(h);
     await flush();
     expect(decide).toHaveBeenCalledTimes(2);
     expect(h.log.warn).not.toHaveBeenCalledWith("reason_ended", expect.anything());
@@ -955,7 +978,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
     expect(decide).toHaveBeenCalledOnce();
     expect(h.pushed).toEqual([]);
 
-    h.source.news();
+    poke(h);
     await flush();
     expect(decide).toHaveBeenCalledTimes(2);
     expect(h.pushed).toHaveLength(1);
@@ -983,7 +1006,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
       );
     const h = await heldBreak(decide);
 
-    h.source.news();
+    poke(h);
     await flush();
     expect(decide).toHaveBeenCalledTimes(2);
     expect(h.pushed).toEqual([]);
@@ -1008,7 +1031,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
       .mockResolvedValue({ probabilities: {}, inputTokens: 5 });
     const h = await heldBreak(decide);
 
-    h.source.news();
+    poke(h);
     await flush();
     expect(decide).toHaveBeenCalledTimes(2);
     expect(h.pushed).toEqual([]);
@@ -1159,7 +1182,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
     ]);
     await h.source.start();
     h.emit("A", "Doc");
-    h.source.news();
+    poke(h);
     await flush();
     resolveRecent([
       { ts: T0 - 60_000, type: "app_change", app: "Slack", title: "Chat" },
@@ -1266,7 +1289,7 @@ describe("noticing source — stop, waited members, options and logs", () => {
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
     h.source.stop();
-    h.source.news();
+    poke(h);
     h.source.quiet({ id: "check_in", label: "Check in", context: "", gap_ms: 1_000 });
     await flush();
     expect(h.decide).not.toHaveBeenCalled();
@@ -1283,10 +1306,10 @@ describe("noticing source — stop, waited members, options and logs", () => {
     });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
-    h.source.news();
+    poke(h);
     await flush();
     expect(h.log.warn).toHaveBeenCalledWith("decision", {
-      moment: "news",
+      moment: "settle",
       kind,
       probability: 0,
       tokens: 0,
@@ -1316,7 +1339,7 @@ describe("noticing source — stop, waited members, options and logs", () => {
     });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
-    h.source.news();
+    poke(h);
     await flush();
     expect(h.decide).toHaveBeenCalledOnce();
     expect(Object.values(h.decide.mock.calls[0]![0].questions ?? {})).toEqual([
@@ -1348,7 +1371,7 @@ describe("noticing source — after the record's deleted span", () => {
     await flush();
     expect(decide).toHaveBeenCalledOnce();
 
-    h.source.news();
+    poke(h);
     await flush();
     h.source.activityDeleted();
     expect(signals[0]!.aborted).toBe(true);
@@ -1402,7 +1425,7 @@ describe("noticing source — readiness bars", () => {
     });
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
-    h.source.news();
+    poke(h);
     await flush();
     expect(h.decide).toHaveBeenCalledOnce();
     expect(h.pushed).toHaveLength(pushes);

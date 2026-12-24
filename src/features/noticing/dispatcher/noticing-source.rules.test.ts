@@ -221,6 +221,16 @@ function make(over: Partial<RulesDeps> = {}) {
   };
 }
 
+function poke(h: ReturnType<typeof make>): void {
+  const at = h.now;
+  h.now = at - 30_000;
+  h.emit("A", "Doc", 200_000);
+  h.now = at - 20_000;
+  h.emit("A", "Doc");
+  h.now = at;
+  h.emit("A", "Doc");
+}
+
 async function settle(h: ReturnType<typeof make>): Promise<void> {
   await h.source.start();
   h.emit("A", "Doc");
@@ -376,7 +386,7 @@ describe("noticing source — rest, no repeat and missed Threads", () => {
     expect(h.log.warn).toHaveBeenCalledWith("reason_rested", { reason: "rested" });
 
     h.now += 5_000;
-    h.source.news();
+    poke(h);
     await flush();
     const restLogs = h.log.warn.mock.calls.filter(([event]) => event === "reason_rested");
     expect(restLogs).toHaveLength(1);
@@ -390,7 +400,7 @@ describe("noticing source — rest, no repeat and missed Threads", () => {
 
     h.source.onTurnSpoken(h.pushed[0]!, false);
     h.now += 5_000;
-    h.source.news();
+    poke(h);
     await flush();
     expect(h.decide).toHaveBeenCalledOnce();
     expect(h.pushed).toHaveLength(1);
@@ -404,7 +414,7 @@ describe("noticing source — rest, no repeat and missed Threads", () => {
 
     h.source.onTurnSpoken(h.pushed[0]!, true);
     h.now += 5_000;
-    h.source.news();
+    poke(h);
     await flush();
     expect(h.decide).toHaveBeenCalledOnce();
     expect(h.pushed).toHaveLength(1);
@@ -486,7 +496,7 @@ describe("noticing source — excluded window and the due idle cue", () => {
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     h.excluded.add("A");
     await h.source.start();
-    h.source.news();
+    poke(h);
     await flush();
     expect(h.decide).not.toHaveBeenCalled();
     expect(h.pushed).toEqual([]);

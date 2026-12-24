@@ -370,7 +370,8 @@ describe("noticing source — speaking reason questions", () => {
     const h = make({ similar, facts, decide: decide as never });
     await h.source.start();
     h.emit("A", "Doc");
-    h.source.news();
+    h.now += 20_000;
+    h.emit("A", "Doc");
     await flush();
 
     expect(similar).toHaveBeenCalledWith("Doc");
@@ -386,11 +387,12 @@ describe("noticing source — speaking reason questions", () => {
     const h = make({ decide: decide as never });
     await h.source.start();
     h.emit("A", "Doc");
-    h.source.news();
+    h.now += 20_000;
+    h.emit("A", "Doc");
     await flush();
 
     expect(h.log.warn).toHaveBeenCalledWith("decision", {
-      moment: "news",
+      moment: "settle",
       reason: "stuck",
       probability: 0.82,
       tokens: 42,
@@ -401,10 +403,11 @@ describe("noticing source — speaking reason questions", () => {
     const failed = make({ decide: vi.fn(async () => ({ kind: "refused" as const })) as never });
     await failed.source.start();
     failed.emit("A", "Doc");
-    failed.source.news();
+    failed.now += 20_000;
+    failed.emit("A", "Doc");
     await flush();
     expect(failed.log.warn).toHaveBeenCalledWith("decision", {
-      moment: "news",
+      moment: "settle",
       kind: "refused",
       probability: 0,
       tokens: 0,

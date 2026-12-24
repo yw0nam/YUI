@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import type { ActivityClient, ActivityEntry } from "../../../io/activity/activity-client";
 import type { DecisionClient } from "../../../io/decision/decision-client";
-import type { OsEventListen } from "../../../io/window/tauri-listen";
+import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
 import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
 import type { SpeakingReasonsSettings } from "../../../settings/noticing/speaking-reasons-settings";
 import { type WireNoticingDeps, wireNoticing } from "./wire-noticing";
@@ -32,6 +32,17 @@ function store<T>(initial: T) {
 
 async function flush(): Promise<void> {
   for (let i = 0; i < 12; i++) await Promise.resolve();
+}
+
+/** Starts a settle moment on the A window at the current clock. */
+function poke(h: ReturnType<typeof setup>): void {
+  const at = h.now;
+  h.now = at - 30_000;
+  h.tick("A", "Doc", 200_000);
+  h.now = at - 20_000;
+  h.tick("A", "Doc");
+  h.now = at;
+  h.tick("A", "Doc");
 }
 
 function setup(
@@ -99,7 +110,16 @@ function setup(
     }),
   } satisfies ActivityClient;
   const disposers: Array<() => void> = [];
-  const listen: OsEventListen = vi.fn(async () => () => {});
+  const tickHandlers = new Set<(e: { payload: OsEventPayload }) => void>();
+  const listen: OsEventListen =
+    over.listen ??
+    (async (_event, handler) => {
+      tickHandlers.add(handler);
+      return () => {
+        tickHandlers.delete(handler);
+      };
+    });
+  let clock = T0;
   const deps: WireNoticingDeps = {
     bus: { push: vi.fn(() => true) },
     canStart: () => true,
@@ -127,7 +147,7 @@ function setup(
     agentConnected: () => true,
     selectFetch: async () => undefined,
     listen,
-    now: () => T0,
+    now: () => clock,
     lull: { isInLull: () => false, subscribe: () => () => {} },
     register: (dispose) => disposers.push(dispose),
     ...over,
@@ -136,6 +156,24 @@ function setup(
   return {
     ...wired,
     deps,
+    tick: (app = "A", title = "Doc", idle = 500) => {
+      const ts = clock;
+      for (const cb of [...tickHandlers]) {
+        cb({
+          payload: {
+            event_name: "os_idle_tick",
+            ts,
+            data: { os_idle_ms: idle, frontmost_app: app, frontmost_title: title },
+          },
+        });
+      }
+    },
+    get now() {
+      return clock;
+    },
+    set now(value: number) {
+      clock = value;
+    },
     activity,
     noticing,
     keys,
@@ -212,7 +250,7 @@ describe("wireNoticing", () => {
       createDecisionClient,
     });
 
-    h.source.news();
+    poke(h);
     await flush();
 
     expect(createDecisionClient).toHaveBeenCalledWith(
@@ -238,7 +276,7 @@ describe("wireNoticing", () => {
       recent: [{ ts: T0, type: "app_change", app: "A", title: "Doc" }],
       createDecisionClient,
     });
-    h.source.news();
+    poke(h);
     await flush();
     expect(decide).toHaveBeenCalledOnce();
 
@@ -267,7 +305,7 @@ describe("wireNoticing", () => {
       createDecisionClient,
     });
     expect(h.activity.onDeleted).toHaveBeenCalledOnce();
-    h.source.news();
+    poke(h);
     await flush();
     expect(decide).toHaveBeenCalledOnce();
 
@@ -341,7 +379,7 @@ describe("wireNoticing", () => {
       ],
     });
 
-    h.source.news();
+    poke(h);
     await flush();
 
     expect(decide).toHaveBeenCalledOnce();
