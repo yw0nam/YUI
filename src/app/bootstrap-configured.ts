@@ -24,9 +24,9 @@ import {
   wirePetFileDrop,
 } from "../features/local-access";
 import { wireNoticingQuestion } from "../features/noticing";
-import { createAgentConnected } from "../features/quick-controls";
 import { wirePlayful } from "../features/playful";
 import type { RefusedShortcutBridge } from "../features/push-to-talk";
+import { createAgentConnected } from "../features/quick-controls";
 import { wireRelationShift } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
 import { wireGotIt } from "../features/reminders";

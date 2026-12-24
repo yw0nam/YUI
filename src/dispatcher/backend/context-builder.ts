@@ -12,7 +12,6 @@ import type {
   StateBody,
   StateReader,
   TriggerMeta,
-  WaitedItem,
 } from "../../contract";
 import { isAttitude, isControlReactionKind } from "../../contract/types";
 import type { OverheardBlock } from "../../io/chat/conversation/overheard/overheard-reader";
@@ -475,10 +474,7 @@ function hideTriggerWindows<T extends ClientContext["trigger"] | WaitedItem>(
   const out: Record<string, unknown> = { ...trigger };
   if (out.landing && hidden((out.landing as { app?: string }).app)) delete out.landing;
   if (out.screen) {
-    out.screen = hideScreen(
-      out.screen as NonNullable<ClientContext["trigger"]["screen"]>,
-      hidden,
-    );
+    out.screen = hideScreen(out.screen as NonNullable<ClientContext["trigger"]["screen"]>, hidden);
   }
   if (out.noticed) {
     out.noticed = hideNoticed(

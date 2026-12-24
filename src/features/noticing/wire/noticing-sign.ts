@@ -1,7 +1,7 @@
 /** The notebook above her head and its menu: what both tell now, and what their picks do. */
 
 import type { ActivityClient } from "../../../io/activity/activity-client";
-import { forget, type ForgetSpan } from "../../../io/activity/forget";
+import { type ForgetSpan, forget } from "../../../io/activity/forget";
 import type { MenuRows } from "../../../io/bridge/settings-bridge";
 import { createDecisionCheck } from "../../../io/decision/decision-check";
 import { createLogger } from "../../../logger";
@@ -61,12 +61,8 @@ const log = createLogger("noticing-sign");
 
 export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
   const { activity, register } = deps;
-  const {
-    noticingSettings,
-    decisionHealthSettings,
-    excludedAppsSettings,
-    decisionKeySettings,
-  } = deps.settings;
+  const { noticingSettings, decisionHealthSettings, excludedAppsSettings, decisionKeySettings } =
+    deps.settings;
   const check = createDecisionCheck({
     settings: noticingSettings,
     keys: decisionKeySettings,

@@ -44,10 +44,7 @@ function kindOf(
   return opened ? null : health.kind;
 }
 
-const TEXTS: Record<
-  TroubleKind,
-  (provider: DecisionProvider) => [text: string, fix?: string]
-> = {
+const TEXTS: Record<TroubleKind, (provider: DecisionProvider) => [text: string, fix?: string]> = {
   agent: () => [t("noticing.trouble_agent"), t("noticing.fix_agent")],
   record: () => [t("noticing.trouble_record")],
   titles: () => [t("noticing.trouble_titles"), t("capture.action_screen_settings")],

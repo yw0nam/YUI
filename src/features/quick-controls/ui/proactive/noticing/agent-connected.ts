@@ -24,7 +24,8 @@ export function createAgentConnected(
     get() {
       const { api, server } = connection.read();
       if (server === "none") return false;
-      if (isWebSocketApi(api)) return !webSocketClient || !DOWN.includes(webSocketClient.getState().kind);
+      if (isWebSocketApi(api))
+        return !webSocketClient || !DOWN.includes(webSocketClient.getState().kind);
       return !deps.isDegraded?.();
     },
     subscribe(cb) {

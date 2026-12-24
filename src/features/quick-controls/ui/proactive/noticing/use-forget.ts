@@ -1,7 +1,7 @@
 /** Deleting what she remembers: the span asked about, the delete that runs, and how it ended. */
 
 import { useState } from "react";
-import { forget, type ForgetSpan } from "../../../../../io/activity/forget";
+import { type ForgetSpan, forget } from "../../../../../io/activity/forget";
 import type { Logger } from "../../../../../logger";
 import { t } from "../../../../../ui/i18n";
 import type { NoticingDeps } from "./noticing-deps";

@@ -1,9 +1,9 @@
 /** wire-noticing-question.test.ts — the one-time noticing question over fake surfaces that record what the bubble shows. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { SpeechAction } from "../../../io/bridge/message/message-remote";
-import type { LoginItemState } from "../../../features/start-at-login/io/login-item";
 import { wireLoginQuestion } from "../../../features/start-at-login";
+import type { LoginItemState } from "../../../features/start-at-login/io/login-item";
+import type { SpeechAction } from "../../../io/bridge/message/message-remote";
 import { setLocale } from "../../../ui/i18n";
 import { wireNoticingQuestion } from "./wire-noticing-question";
 
@@ -188,7 +188,7 @@ describe("wireNoticingQuestion", () => {
     expect(yui.bubble).toEqual(QUESTION);
   });
 
-  it.each([
+  it.each<[string, boolean, LoginItemState]>([
     ["the login question was answered before this start", true, "off"],
     ["start at login is already on", false, "on"],
     ["start at login is not supported", false, "unsupported"],
