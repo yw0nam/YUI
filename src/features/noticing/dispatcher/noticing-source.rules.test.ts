@@ -107,7 +107,7 @@ async function flush(): Promise<void> {
 type RulesDeps = NoticingSourceDeps & {
   lull: Lull;
   agentConnected: () => boolean;
-  getWaitingThreadTitles: () => { id: string; title: string; updatedAt?: number }[];
+  getWaitingThreadTitles: () => { id: string; title: string; updatedAt: number }[];
 };
 
 function make(over: Partial<RulesDeps> = {}) {
@@ -130,7 +130,7 @@ function make(over: Partial<RulesDeps> = {}) {
     }),
   };
   let connected = true;
-  let waiting: { id: string; title: string; updatedAt?: number }[] = [];
+  let waiting: { id: string; title: string; updatedAt: number }[] = [];
   const excluded = new Set<string>();
   const lull = fakeLull();
   const decide = vi.fn(async (input: DecisionDecideInput) =>
@@ -213,7 +213,7 @@ function make(over: Partial<RulesDeps> = {}) {
     get waiting() {
       return waiting;
     },
-    set waiting(value: { id: string; title: string; updatedAt?: number }[]) {
+    set waiting(value: { id: string; title: string; updatedAt: number }[]) {
       waiting = value;
     },
     set connected(value: boolean) {
@@ -552,8 +552,8 @@ describe("noticing source — rest, no repeat and missed Threads", () => {
       ),
     });
     h.waiting = [
-      { id: "t1", title: "Thread one" },
-      { id: "t2", title: "Thread two" },
+      { id: "t1", title: "Thread one", updatedAt: 1 },
+      { id: "t2", title: "Thread two", updatedAt: 2 },
     ];
     await settle(h);
     expect(h.decide).toHaveBeenCalledOnce();

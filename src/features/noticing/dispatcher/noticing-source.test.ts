@@ -623,7 +623,7 @@ describe("noticing source — the state and question", () => {
         accepted: { google: true, alibaba: false },
       }),
       getWaitingThreadTitles: () =>
-        Array.from({ length: 12 }, (_, i) => ({ id: `t${i}`, title: `Thread ${i}` })),
+        Array.from({ length: 12 }, (_, i) => ({ id: `t${i}`, title: `Thread ${i}`, updatedAt: i })),
       getCardText: () => "가".repeat(1200),
     });
     h.recent.mockResolvedValue(recentEntries);
