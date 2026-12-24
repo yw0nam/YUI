@@ -33,29 +33,7 @@
   animation: yui-cmd-running 1.2s ease-in-out infinite;
 }
 .yui-cmd-reply__close {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
   margin-left: auto;
-  padding: 0;
-  border: 0;
-  border-radius: var(--yui-radius-control);
-  background: none;
-  color: var(--yui-text-mute);
-  cursor: pointer;
-}
-.yui-cmd-reply__close svg {
-  width: 14px;
-  height: 14px;
-}
-.yui-cmd-reply__close:hover {
-  background: var(--yui-hover);
-}
-.yui-cmd-reply__close:focus-visible {
-  outline: 2px solid var(--yui-accent-soft);
-  outline-offset: 2px;
 }
 .yui-cmd-reply__body {
   min-height: 0;
@@ -74,7 +52,7 @@
 }
 .yui-cmd-reply__body code {
   padding: 1px 5px;
-  border-radius: 5px;
+  border-radius: var(--yui-radius-link);
   background: var(--yui-threads-head);
 }
 .yui-cmd-reply__body pre {
@@ -146,7 +124,7 @@
   background: var(--yui-text-mute);
 }
 .yui-cmd-reply__resize:focus-visible {
-  outline: 2px solid var(--yui-accent-soft);
+  outline: 2px solid var(--yui-accent);
   outline-offset: 0;
   border-radius: var(--yui-radius-control);
 }

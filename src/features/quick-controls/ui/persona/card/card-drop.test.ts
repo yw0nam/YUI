@@ -92,6 +92,9 @@ describe("createCardDrop", () => {
 
     expect(s.cover.classList.contains("is-refused")).toBe(true);
     expect(s.cover.querySelector(".yui-card-drop__err")?.textContent).toBe(message);
+    expect(
+      s.cover.querySelector(".yui-card-drop__err [data-icon]")?.getAttribute("data-icon"),
+    ).toBe("warn");
     expect(s.importDropped).not.toHaveBeenCalled();
   });
 

@@ -82,8 +82,8 @@ describe("openSettingsWindow", () => {
   });
 
   it.each([
-    ["hearth", [17, 12, 7]],
-    ["dawn", [249, 246, 242]],
+    ["hearth", [42, 33, 54]],
+    ["dawn", [255, 247, 242]],
   ])("creates the Tauri window with an English title on the %s panel colour", async (theme, rgb) => {
     const globals = globalThis as { __TAURI_INTERNALS__?: unknown };
     globals.__TAURI_INTERNALS__ = {};
@@ -164,8 +164,8 @@ describe("createSettingsWindowOpener page request", () => {
   });
 
   it.each([
-    [undefined, "conn", "settings.html?page=conn"],
-    ["a", "hist", "settings.html?preset=a&page=hist"],
+    [undefined, "connection", "settings.html?page=connection"],
+    ["a", "general", "settings.html?preset=a&page=general"],
     [undefined, undefined, "settings.html"],
   ] as const)("creates the Tauri window for %s on page %s at %s", async (boundId, page, url) => {
     vi.stubGlobal("__TAURI_INTERNALS__", {});
@@ -192,7 +192,7 @@ describe("createSettingsWindowOpener page request", () => {
 
   it.each([
     [undefined, "general", "/settings.html?page=general"],
-    ["a", "conn", "/settings.html?preset=a&page=conn"],
+    ["a", "connection", "/settings.html?preset=a&page=connection"],
   ] as const)("opens the browser window for %s on page %s at %s", (boundId, page, url) => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
 
@@ -202,8 +202,8 @@ describe("createSettingsWindowOpener page request", () => {
   });
 
   it.each([
-    [null, "conn", { preset: null, page: "conn" }],
-    ["a", "hist", { preset: "a", page: "hist" }],
+    [null, "connection", { preset: null, page: "connection" }],
+    ["a", "general", { preset: "a", page: "general" }],
     ["a", undefined, { preset: "a" }],
   ] as const)("an open window of %s is asked for page %s with %j after it is focused", async (boundId, page, request) => {
     vi.stubGlobal("__TAURI_INTERNALS__", {});
@@ -223,14 +223,14 @@ describe("createSettingsWindowOpener page request", () => {
   it("a new Tauri window carries the key focus in its URL", async () => {
     vi.stubGlobal("__TAURI_INTERNALS__", {});
 
-    createSettingsWindowOpener("a", vi.fn())("conn", "chat_key");
+    createSettingsWindowOpener("a", vi.fn())("connection", "chat_key");
 
     await vi.waitFor(() =>
       expect(invoke).toHaveBeenCalledWith(
         "create_app_window",
         expect.objectContaining({
           options: expect.objectContaining({
-            url: "settings.html?preset=a&page=conn&focus=chat_key",
+            url: "settings.html?preset=a&page=connection&focus=chat_key",
           }),
         }),
       ),
@@ -240,10 +240,10 @@ describe("createSettingsWindowOpener page request", () => {
   it("the browser window carries the key focus in its URL", () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
 
-    createSettingsWindowOpener(undefined, vi.fn())("conn", "chat_key");
+    createSettingsWindowOpener(undefined, vi.fn())("connection", "chat_key");
 
     expect(open).toHaveBeenCalledWith(
-      "/settings.html?page=conn&focus=chat_key",
+      "/settings.html?page=connection&focus=chat_key",
       expect.any(String),
       "width=1160,height=680",
     );
@@ -254,12 +254,12 @@ describe("createSettingsWindowOpener page request", () => {
     windows.set("settings-a", { once: vi.fn(), show: vi.fn(), setFocus: vi.fn() });
     const emit = vi.fn();
 
-    createSettingsWindowOpener("a", emit)("conn", "chat_key");
+    createSettingsWindowOpener("a", emit)("connection", "chat_key");
 
     await vi.waitFor(() =>
       expect(emit).toHaveBeenCalledExactlyOnceWith({
         preset: "a",
-        page: "conn",
+        page: "connection",
         focus: "chat_key",
       }),
     );

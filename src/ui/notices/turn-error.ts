@@ -3,7 +3,7 @@
 import type { TurnErrorDetail, TurnFailure } from "../../dispatcher/backend/backend-caller";
 import type { UserTurnSource } from "../../dispatcher/core/classify";
 import type { InputErrorAction } from "../../io/bridge/message/message-remote";
-import type { SettingsFocus, SettingsPage } from "../../settings/panels/settings-pages";
+import type { SettingsFocus, SettingsTab } from "../../settings/panels/settings-tabs";
 import { t } from "../i18n";
 
 /** Rendered server-message budget — one line, cut with an ellipsis past this. */
@@ -43,7 +43,7 @@ export function turnErrorMessage(
     case "parse_error":
       return t("input.error_parse");
     case "skill_too_large":
-      return t("input.error_skill_too_large", { kb: Math.ceil((detail?.bytes ?? 0) / 1024) });
+      return t("input.error_skill_too_large");
     default:
       return undefined;
   }
@@ -83,12 +83,13 @@ export function failureAction(
 /** The button of a keyed action, which opens the key entry; retry is the composer's own, so it has none. */
 export function fixAction(
   action: FailureAction | undefined,
-  openSettings?: (tab: SettingsPage, focus?: SettingsFocus) => void,
+  openSettings?: (tab: SettingsTab, focus?: SettingsFocus) => void,
 ): InputErrorAction | undefined {
   if (!openSettings || !action || action === "retry") return undefined;
   return {
     label: t(ACTION_LABEL_KEY[action]),
-    onClick: () => (action === "connect" ? openSettings("conn") : openSettings("conn", "chat_key")),
+    onClick: () =>
+      action === "connect" ? openSettings("connection") : openSettings("connection", "chat_key"),
   };
 }
 

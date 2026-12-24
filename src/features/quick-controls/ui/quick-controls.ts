@@ -1,8 +1,4 @@
-/**
- * Settings panel — fills the settings window: a rail of the character's pages (connection · voice ·
- * persona · body · history) then every character's pages (together · listening · permissions ·
- * proactive · motion · general) beside the page body.
- */
+/** Settings panel: six tabs over their mounted panels beside the stage, wired to the window lifecycle. */
 
 import { createElement, createRef, type ReactNode } from "react";
 import type { ActiveHoursSettingsStore } from "../../../settings/active-hours/active-hours-settings";
@@ -13,9 +9,9 @@ import type { createThemeSettings } from "../../../settings/appearance/theme-set
 import type { ThreadReactionThresholdsSettingsStore } from "../../../settings/threads/thread-reaction-thresholds-settings";
 import type { ThreadTurnsSettingsStore } from "../../../settings/threads/thread-turns-settings";
 import "./settings-window.css";
-import "../../../ui/controls/tabs/rail-tab.css";
 import "../../../ui/controls/row/row.css";
 import "./quick-controls.css";
+import "./tabs/tabs.css";
 import "../../../ui/controls/controls.css";
 import type { AvatarOption } from "../../../config/validators/avatar/types";
 import type { PersonaConfig } from "../../../config/validators/persona/types";
@@ -70,7 +66,11 @@ import type { createProactiveSettings } from "../../../settings/cues/proactive-s
 import type { createScheduleSettings } from "../../../settings/cues/schedule-settings";
 import type { createUserNameSettings } from "../../../settings/identity/user-name-settings";
 import type { MessageWindowSettingsStore } from "../../../settings/panels/message-window-settings";
-import type { PageRequest, SettingsPage } from "../../../settings/panels/settings-pages";
+import type {
+  PageRequest,
+  SettingsFocus,
+  SettingsTab,
+} from "../../../settings/panels/settings-tabs";
 import type { ClampedIntSettingsStore, FlagSettingsStore } from "../../../settings/persisted-store";
 import type { ExcludedAppsSettings } from "../../../settings/playful/excluded-apps-settings";
 import { presetIdForWindow } from "../../../settings/preset/active-preset";
@@ -87,36 +87,24 @@ import type { TabsHandle } from "../../../ui/controls/tabs";
 import type { TooltipHostHandle } from "../../../ui/controls/tooltip";
 import { t } from "../../../ui/i18n";
 import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
-import { createBodyPage } from "./body/body-page";
-import { createConnectionPage } from "./connection/connection-page";
 import type { WebSocketClientPanelPort } from "./connection/websocket-client-port";
-import { initialPageOf } from "./constants";
+import { initialTabOf } from "./constants";
 import { createDelegationFeed } from "./delegations/delegation-feed";
-import { createGeneralPage } from "./general/general-page";
-import { createHistoryPage } from "./history/history-page";
-import { createListeningPage } from "./listening/listening-page";
-import { createMotionPage } from "./motion/motion-page";
-import {
-  closePages,
-  disposePages,
-  enterPage,
-  type PageRecord,
-  refreshPages,
-} from "./page-lifecycle";
 import { createPanelShell } from "./panel-shell";
-import { createPermsPage } from "./perms/perms-page";
-import type { CardIoPorts } from "./persona/card/card-io";
-import { createPersonaPage } from "./persona/persona-page";
-import { createPluginsPage } from "./plugins/plugins-page";
+import { type CardIoPorts, hasImportNotice } from "./persona/card/card-io";
 import { createEditedPreset } from "./preset/edited-preset";
-import type { PresetHeaderHandle } from "./preset/preset-header";
-import { createProactivePage } from "./proactive/proactive-page";
-import { bindSettingsSearch } from "./search/settings-search";
 import { bindTransportLinks } from "./sections/websocket-reason/websocket-reason";
-import { SettingsPanel } from "./settings-panel";
-import { createTogetherPage } from "./together/together-page";
-import { routeVoiceDrops } from "./voice/speaker/voice-drop";
-import { createVoicePage } from "./voice/voice-page";
+import { SettingsPanel, type SettingsSearchHandle } from "./settings-panel";
+import { createCharacterTab } from "./tabs/character/character-tab";
+import { createConnectionTab } from "./tabs/connection/connection-tab";
+import { createGeneralTab } from "./tabs/general/general-tab";
+import { createMovementTab } from "./tabs/movement/movement-tab";
+import { openAndFocus } from "./tabs/open-and-focus";
+import { closeAdvanced } from "./tabs/tab-advanced";
+import type { TabContext, TabController } from "./tabs/tab-controller";
+import { eachTab } from "./tabs/tab-controller";
+import { createTalkTab } from "./tabs/talk/talk-tab";
+import { createVoiceTab } from "./tabs/voice/voice-tab";
 
 type ScreenshotSettingsStore = ReturnType<typeof createScreenshotSettings>;
 type AgentNotifySettingsStore = ReturnType<typeof createAgentNotifySettings>;
@@ -147,7 +135,7 @@ export interface DelegationsPanelPort {
   refresh?(): void;
 }
 
-interface QuickControlsOptions {
+export interface QuickControlsOptions {
   mount: HTMLElement;
   settings: ScreenshotSettingsStore;
   /** Idle power-save (30fps cap) on/off store. When off, always full frame. */
@@ -173,7 +161,7 @@ interface QuickControlsOptions {
   sourceProvider: ScreenSourceProvider;
   voiceStatus: VoiceInputStatus;
   lipsync: LipsyncSettingsStore;
-  /** STT silence threshold (ms) single-value store. The Listening page slider drives it. */
+  /** STT silence threshold (ms) single-value store. The Voice tab slider drives it. */
   vad: VadSettingsStore;
   agentSettings: AgentSettingsStore;
   vrmSelection: VrmSelectionStore;
@@ -219,7 +207,7 @@ interface QuickControlsOptions {
   onCloseWindow?: () => void;
   /** The bundled default cards and `{{user}}` fallback words (undefined if not loaded). */
   getPersona?: () => PersonaConfig | undefined;
-  /** Device-wide "Your name" store for the General page. */
+  /** Device-wide "Your name" store for the General tab. */
   userNameSettings: UserNameSettingsStore;
   /** Device-wide theme store for the General tab's Appearance row. */
   themeSettings: ThemeSettingsStore;
@@ -247,11 +235,11 @@ interface QuickControlsOptions {
   getChatApiKey?: () => Promise<string | undefined>;
   /** Environment fetch for the model list read (selectFetch()), undefined → globalThis.fetch. */
   getFetch?: () => Promise<typeof globalThis.fetch | undefined>;
-  /** Asks the STT server whether it answers, for the Listening page's STT line; undefined hides the line. */
+  /** Asks the STT server whether it answers, for the Voice tab's STT line; undefined hides the line. */
   checkSttServer?: () => Promise<ServerCheck | null>;
-  /** Asks the TTS server whether it answers, for the Voice page's TTS line; undefined hides the line. */
+  /** Asks the TTS server whether it answers, for the Voice tab's TTS line; undefined hides the line. */
   checkTtsServer?: () => Promise<ServerCheck | null>;
-  /** The window's effective endpoints, backing the STT and TTS lines and the Voice page's chat check. */
+  /** The window's effective endpoints, backing the STT and TTS lines and the Voice tab's chat check. */
   getEndpoints?: () => EndpointsConfig | null;
   /** WebSocket transport — the chat section shows its state, and "Start fresh" resets the conversation on it. */
   webSocketClient?: WebSocketClientPanelPort;
@@ -261,17 +249,17 @@ interface QuickControlsOptions {
   delegations?: DelegationsPanelPort;
   /** Session diagnostics (context usage · last compression), read by the occupancy readout. */
   sessionDiagnostics?: SessionDiagnosticsStore;
-  /** Unified conversation transcript. Feeds the History tab; "Start fresh" closes the running session in it. */
+  /** Unified conversation transcript. Feeds the General tab; "Start fresh" closes the running session in it. */
   transcript?: Pick<ChatHistoryStore, "startNewSession" | "current" | "subscribe">;
-  /** Signal records. Feed the History tab beside the turns they ran in. */
+  /** Signal records. Feed the General tab beside the turns they ran in. */
   signalHistory?: Pick<SignalHistoryStore, "current" | "subscribe">;
   /** Thinking filler settings store. Gates the filler section and the card export's filler pools. */
   fillerSettings: FillerSettingsStore;
   /** Each character's TTS parameter values, edited in the Voice tuning section. */
   ttsParamsSettings: TtsParamsSettingsStore;
-  /** Per-character active hours store. With it, the Persona page renders the Active hours editor. */
+  /** Per-character active hours store. With it, the Talk first tab renders the Active hours editor. */
   activeHoursSettings?: ActiveHoursSettingsStore;
-  /** Device-wide base pace store. With it, the Proactive page renders How often she speaks up. */
+  /** Device-wide base pace store. With it, the Talk first tab renders How often she speaks up. */
   basePaceSettings?: BasePaceSettingsStore;
   /** Pronunciation list store. */
   readingsSettings: ReadingsSettingsStore;
@@ -285,7 +273,7 @@ interface QuickControlsOptions {
   toolPanelsSettings?: FlagSettingsStore;
   /** Reaction marks on/off store. If absent, that toggle row won't render. */
   reactionMarksSettings?: FlagSettingsStore;
-  /** The hand she works tool panels with. If absent, the Body page's dominant hand row won't render. */
+  /** The hand she works tool panels with. If absent, the Character tab's dominant hand row won't render. */
   dominantHandSettings?: DominantHandSettingsStore;
   /** Ambient window-climbing on/off store. If absent, that toggle row won't render. */
   climbSettings?: FlagSettingsStore;
@@ -319,7 +307,7 @@ interface QuickControlsOptions {
   screenKnobSettings?: ScreenKnobSettingsStore;
   /** Bundled config thresholds shown when a knob carries no override (undefined if not loaded). */
   getScreenDefaults?: () => ScreenOverrides | undefined;
-  /** The MCP host and its managing commands. If absent, the Plugins page won't render. */
+  /** The MCP host and its managing commands. If absent, the Plugins group won't render. */
   plugins?: { host: McpHost; manage: McpHostManage };
   /** Card file steps, wired by the app layer. */
   importPreset: CardIoPorts["importPreset"];
@@ -354,17 +342,17 @@ interface QuickControlsOptions {
   showVoiceInput?: boolean;
   /** Chat was unconfigured at window open: the panel opens on Connection. */
   openOnConnection?: boolean;
-  /** The Connection page connected. */
+  /** The Connection tab connected. */
   onFirstConversationConnected?: () => void;
   /** General's Replay button: the pet window replays the first conversation. */
   onReplayFirstConversation?: () => void;
-  /** Optional Local files and commands section rendered below Screen capture on the Permissions page. */
+  /** Optional Local files and commands section rendered below Screen capture on the Connection tab. */
   localAccessSection?: () => ReactNode;
-  /** Optional Motions section rendered under VRM on the Body page. */
+  /** Optional Motions section rendered under VRM on the Character tab. */
   motionsSection?: () => ReactNode;
-  /** Optional Push to talk row rendered under Voice input on the Listening page. */
+  /** Optional Push to talk row rendered under Voice input on the Voice tab. */
   pushToTalkRow?: (goToSttUrl: () => void) => ReactNode;
-  /** Optional Start at login row rendered on the General page. */
+  /** Optional Start at login row rendered on the General tab. */
   startAtLoginRow?: () => ReactNode;
   /** Clears the edited preset's folder access on Start fresh. */
   clearLocalAccess?: () => Promise<void> | void;
@@ -375,431 +363,112 @@ interface QuickControls {
   /** Shows the panel. The request's page lands instead of the one last left selected, and its focus focuses that field there. */
   open(request?: PageRequest): void;
   /** The tab the panel shows now. */
-  selectedTab(): SettingsPage;
+  selectedTab(): SettingsTab;
   dispose(): void;
 }
 
-export function createQuickControls({
-  mount,
-  settings,
-  idleThrottleSettings,
-  stepAsidePresentationsSettings,
-  playfulReactionsSettings,
-  mouthTapeSettings,
-  excludedAppsSettings,
-  listOpenApps,
-  windows,
-  proactiveSettings,
-  scheduleSettings,
-  workflowSettings,
-  sourceProvider,
-  voiceStatus,
-  lipsync,
-  vad,
-  agentSettings,
-  vrmSelection,
-  swapVrm,
-  importVrm,
-  removeUserVrm,
-  speakerSelection,
-  swapSpeaker,
-  refreshSpeaker,
-  pickVoiceImport,
-  dropVoiceImport,
-  commitVoiceImport,
-  removeVoice,
-  canManageVoices,
-  canReuploadVoices,
-  canPasteVoiceId,
-  refreshVoiceList,
-  onGainPreview,
-  onGainPreviewEnd,
-  onResetViewpoint,
-  onOpenDevtools,
-  onGuide,
-  onCloseWindow,
-  getPersona,
-  userNameSettings,
-  themeSettings,
-  textSizeSettings,
-  endpointsSettings,
-  sttServerSettings,
-  chatKeySettings,
-  sttKeySettings,
-  ttsKeySettings,
-  getEndpointDefaults,
-  getSttServerDefaults,
-  getDefaultChatApi,
-  getDefaultVoices,
-  getChatApiKey,
-  getFetch,
-  checkSttServer,
-  checkTtsServer,
-  getEndpoints,
-  webSocketClient,
-  announceSessionReset,
-  delegations,
-  sessionDiagnostics,
-  transcript,
-  signalHistory,
-  fillerSettings,
-  ttsParamsSettings,
-  activeHoursSettings,
-  basePaceSettings,
-  readingsSettings,
-  ttsSettings,
-  oneVoiceSettings,
-  gazeSettings,
-  toolPanelsSettings,
-  reactionMarksSettings,
-  dominantHandSettings,
-  climbSettings,
-  fallSettings,
-  entranceSettings,
-  agentNotifySettings,
-  threadTurnsSettings,
-  threadReactionsSettings,
-  threadReactionThresholdsSettings,
-  bubbleDisplaySettings,
-  messageWindowSettings,
-  presenceSettings,
-  proactiveGapSettings,
-  rateLimitSettings,
-  getRateLimitDefaults,
-  screenSettings,
-  screenKnobSettings,
-  getScreenDefaults,
-  plugins,
-  importPreset,
-  importDroppedPreset,
-  importBusy,
-  exportPresetFile,
-  exportCardPng,
-  inspectPresetVrm,
-  removeCardThumbnail,
-  pickPresetPhoto,
-  subscribeFileDrop,
-  presetRegistry,
-  petWindows,
-  relationsStore,
-  relationsSwitch,
-  moodSwitch,
-  onRelationPreview,
-  unifiedChatSwitch,
-  unifiedShown,
-  boundId,
-  onEditTarget,
-  showVoiceInput = true,
-  openOnConnection = false,
-  onFirstConversationConnected,
-  onReplayFirstConversation,
-  localAccessSection,
-  motionsSection,
-  pushToTalkRow,
-  startAtLoginRow,
-  clearLocalAccess,
-}: QuickControlsOptions): QuickControls {
+export function createQuickControls(options: QuickControlsOptions): QuickControls {
+  const {
+    mount,
+    textSizeSettings,
+    presetRegistry,
+    petWindows,
+    boundId,
+    onEditTarget,
+    agentSettings,
+    getPersona,
+    onCloseWindow,
+    refreshVoiceList,
+    openOnConnection = false,
+  } = options;
   const log = createLogger("quick-controls");
 
   const el = document.createElement("div");
   el.className = "yui-quick";
   el.setAttribute("role", "dialog");
   el.setAttribute("aria-label", t("panel.dialog_label"));
+  const syncTextScale = (): void => {
+    el.dataset.textScale = String(textSizeSettings.current().scale);
+  };
+  syncTextScale();
+  const stopTextScale = textSizeSettings.subscribe(syncTextScale);
 
   // Attached before the panel renders: Base UI registers a slider's thumb only while it is connected.
   mount.appendChild(el);
 
   const tabs = createRef<TabsHandle>();
   const tooltip = createRef<TooltipHostHandle>();
-  const presetHeader = createRef<PresetHeaderHandle>();
   const dropHost = createRef<HTMLDivElement>();
-
-  // ── Proactive page (how often she speaks up · her day · the sources · Advanced) ──
-  const proactivePage = createProactivePage({
-    basePaceSettings,
-    activeHoursSettings,
-    agentSettings,
-    getPersona,
-    scheduleSettings,
-    proactiveSettings,
-    // Runs on a click, after the tab rail exists.
-    openPersona: () => tabs.current?.select("persona"),
-    proactiveGapSettings,
-    presenceSettings,
-    rateLimitSettings,
-    getRateLimitDefaults,
-    screenSettings,
-    screenKnobSettings,
-    getScreenDefaults,
-    agentNotifySettings,
-    threadTurnsSettings,
-    threadReactionsSettings,
-    threadReactionThresholdsSettings,
-    boundId,
-    workflowSettings,
-    log,
-  });
-
-  // ── Connection page — the choice of agent and its path, or the connection; then the chat fields set by hand ──
-  const connectionPage = createConnectionPage({
-    guided: {
-      endpointsSettings,
-      getEndpointDefaults,
-      getDefaultChatApi,
-      chatKeySettings,
-      webSocketClient,
-      onConnected: () => onFirstConversationConnected?.(),
-      onGuide,
-      // Runs on a click, after the tab rail exists.
-      openVoice: () => tabs.current?.select("voice"),
-    },
-    detail: {
-      endpointsSettings,
-      chatKeySettings,
-      getEndpointDefaults,
-      getDefaultChatApi,
-      webSocketClient,
-      agentSettings,
-      getChatApiKey,
-      getFetch,
-      log,
-    },
-  });
-
-  // ── History page (session accordion · start fresh · Session section) — only with a transcript store. ──
-  // The delegated list's sync lives with the panel, whether or not the page is there.
-  const delegationFeed = createDelegationFeed(delegations);
-  const historyPage = transcript
-    ? createHistoryPage({
-        transcript,
-        signalHistory,
-        sessionDiagnostics,
-        announceSessionReset,
-        clearLocalAccess,
-        webSocketClient,
-        isWebSocketMode,
-        delegations: delegationFeed,
-        agentSettings,
-        getPersona,
-        log,
-      })
-    : null;
-
-  // ── Body page (VRM list · motions · dominant hand · relations rows · view reset) ──
-  const bodyPage = createBodyPage({
-    vrmSelection,
-    swapVrm,
-    importVrm,
-    removeUserVrm,
-    motionsSection,
-    log,
-    dominantHand: dominantHandSettings,
-    onResetView: onResetViewpoint,
-    relations:
-      relationsStore && relationsSwitch && presetRegistry
-        ? {
-            store: relationsStore,
-            relationsSwitch,
-            self: presetIdForWindow(),
-            presets: () => presetRegistry.get().list,
-            getPersona,
-            preview: onRelationPreview,
-          }
-        : undefined,
-  });
-
-  // ── Motion page (mouth gain · motion switch rows · Playful reactions · excluded apps) ──
-  const motionPage = createMotionPage({
-    gazeSettings,
-    toolPanelsSettings,
-    reactionMarksSettings,
-    climbSettings,
-    fallSettings,
-    entranceSettings,
-    idleThrottleSettings,
-    stepAsidePresentationsSettings,
-    playfulReactionsSettings,
-    mouthTapeSettings,
-    excludedAppsSettings,
-    listOpenApps,
-    windows,
-    lipsync,
-    onPreview: onGainPreview,
-    onPreviewEnd: onGainPreviewEnd,
-    log,
-  });
-
-  // ── Voice page (Voice server · switch rows · speaker list · thinking filler) ──
-  const drops = routeVoiceDrops(
-    subscribeFileDrop,
-    () => tabs.current?.selected() === "voice" && canManageVoices(),
-  );
-  const voicePage = createVoicePage({
-    server: {
-      endpointsSettings,
-      ttsKeySettings,
-      ttsSettings,
-      speakerSelection,
-      getEndpointDefaults,
-      getDefaultVoices,
-      getEndpoints,
-      checkTtsServer,
-      getFetch,
-      // Runs on a click, after the tab rail exists.
-      openConnection: () => tabs.current?.select("conn"),
-    },
-    fillerSettings,
-    ttsParamsSettings,
-    messageWindowSettings,
-    unifiedShown,
-    // Runs on a click, after the tab rail exists.
-    openTogether: () => tabs.current?.select("together"),
-    speakerSelection,
-    swapSpeaker,
-    refreshSpeaker,
-    pickVoiceImport,
-    dropVoiceImport,
-    commitVoiceImport,
-    subscribeFileDrop: drops.voice,
-    removeVoice,
-    canManageVoices,
-    canReuploadVoices,
-    canPasteVoiceId,
-    log,
-  });
-
-  // ── Persona page (active hours above the card · the card fields · its file actions) ──
-  const personaPage = createPersonaPage({
-    dropHost,
-    activeHoursSettings,
-    agentSettings,
-    endpointsSettings,
-    fillerSettings,
-    registry: presetRegistry,
-    getPersona,
-    isWebSocketMode,
-    vrmSelection,
-    speakerSelection,
-    importPreset,
-    importDroppedPreset,
-    importBusy,
-    exportPresetFile,
-    exportCardPng,
-    inspectPresetVrm,
-    subscribeFileDrop: drops.card,
-    // Runs on a click, after the tab rail exists.
-    openProactive: () => tabs.current?.select("react"),
-    log,
-  });
-
-  // ── General page (language · appearance · text size · your name · Help · Developer Tools) ──
-  const generalPage = createGeneralPage({
-    themeSettings,
-    textSizeSettings,
-    userNameSettings,
-    getPersona,
-    onGuide,
-    onReplay: onReplayFirstConversation,
-    startAtLoginRow,
-    onOpenDevtools,
-    log,
-  });
-
-  // ── Listening page (voice switch · STT server · STT key · silence threshold · barge-in · bubble · readings) ──
-  const listeningPage = createListeningPage({
-    showVoiceInput,
-    pushToTalkRow,
-    voiceStatus,
-    vad,
-    sttKeySettings,
-    sttServerSettings,
-    getSttServerDefaults,
-    getEndpoints,
-    checkSttServer,
-    readingsSettings,
-    bubbleDisplaySettings,
-    log,
-  });
-
-  // ── Together page (switch rows · chain cap · characters on the desktop) ──
-  const togetherPage = createTogetherPage({
-    unifiedChatSwitch,
-    oneVoiceSettings,
-    relationsSwitch,
-    moodSwitch,
-    rateLimitSettings,
-    getRateLimitDefaults,
-    registry: presetRegistry,
-    petWindows,
-    boundId,
-    getPersona,
-    log,
-  });
-
-  // ── Permissions page (attach switch · monitor list · screen requests · folder access) ──
-  const permsPage = createPermsPage({ settings, sourceProvider, log, localAccessSection });
-
-  // ── Plugins page (installed plugins · catalog · consent) ──
-  const pluginsPage = plugins ? createPluginsPage({ ...plugins, log }) : undefined;
+  const search = createRef<SettingsSearchHandle>();
 
   // Effective chat protocol: the user's override, else the bundled default.
   function isWebSocketMode(): boolean {
     return isWebSocketApi(
-      effectiveChatApi(endpointsSettings.get().chat_api, getDefaultChatApi?.()),
+      effectiveChatApi(options.endpointsSettings.get().chat_api, options.getDefaultChatApi?.()),
     );
   }
 
-  const pages: PageRecord = {
-    conn: connectionPage,
-    voice: voicePage,
-    persona: personaPage,
-    body: bodyPage,
-    hist: historyPage ?? undefined,
-    together: togetherPage,
-    listening: listeningPage,
-    perms: permsPage,
-    plugins: pluginsPage,
-    react: proactivePage,
-    motion: motionPage,
-    general: generalPage,
+  const delegationFeed = createDelegationFeed(options.delegations);
+  const selectTab = (tab: SettingsTab): void => {
+    tabs.current?.select(tab);
+  };
+  const ctx: TabContext = {
+    options,
+    selectTab,
+    log,
+    isVoiceTabSelected: () => tabs.current?.selected() === "voice",
+    isWebSocketMode,
+    delegationFeed,
+    dropHost,
+  };
+  const controllers: Record<SettingsTab, TabController> = {
+    talk: createTalkTab(ctx),
+    voice: createVoiceTab(ctx),
+    character: createCharacterTab(ctx),
+    movement: createMovementTab(ctx),
+    connection: createConnectionTab(ctx),
+    general: createGeneralTab(ctx),
   };
 
-  // ── The panel's one root: preset header · rail · every page in its panel · the tooltip ──
+  // An import reloads the window; what it could not bring is said on the Character tab.
+  const initialTab: SettingsTab = hasImportNotice() ? "character" : initialTabOf(openOnConnection);
+
+  // ── The panel's one root: preset strip · six tabs · every tab's panel · the tooltip ──
   const root = mountReactRoot(
     el,
     createElement(SettingsPanel, {
-      pages,
-      initial: initialPageOf(openOnConnection),
+      tabs: controllers,
+      initial: initialTab,
+      root: el,
       preset: presetRegistry && {
         // The window reloads into the picked preset; until then it keeps showing this one.
         edited: createEditedPreset(presetRegistry, presetIdForWindow(), (state) =>
           onEditTarget(boundId ?? state.active),
         ),
-        registry: presetRegistry,
-        log,
         petWindows,
-        boundId,
         onEditTarget,
-        agentNotifySettings,
         agentSettings,
         getPersona,
-        removeCardThumbnail,
-        pickPhoto: pickPresetPhoto,
-        handle: presetHeader,
       },
-      tabs,
-      onSelect: (id) => enterPage(pages, id),
+      handle: tabs,
+      onSelect: (id) => controllers[id].entered?.(),
       tooltip,
       dropHost,
+      search,
     }),
     { name: "settings-panel", title: "root_fallback.settings_title" },
   );
 
   const unbindTransportLinks = bindTransportLinks(el, () => {
-    tabs.current?.select("conn");
-    connectionPage.focusChatType();
+    tabs.current?.select("connection");
+    openAndFocus(el.querySelector(".yui-chat-type"));
   });
-  const unbindSearch = bindSettingsSearch(el);
+
+  const FOCUS_TARGETS: Record<SettingsFocus, string> = {
+    chat_key: "#yui-chatkey-input",
+    permissions: ".yui-screenshot-switch",
+    voice_input: ".yui-voice-switch",
+  };
 
   // ── shell (open/close lifecycle) ──
   const shell = createPanelShell({
@@ -807,28 +476,30 @@ export function createQuickControls({
     closeWindow: onCloseWindow,
     onOpen: () => {
       delegationFeed.sync();
-      refreshPages(pages);
-      enterPage(pages, tabs.current?.selected() ?? "");
+      eachTab(controllers, "refresh");
+      const selected = (tabs.current?.selected() ?? initialTab) as SettingsTab;
+      controllers[selected].entered?.();
       refreshVoiceList?.();
     },
     onClose: () => {
-      closePages(pages);
+      eachTab(controllers, "close");
       tooltip.current?.close();
-      presetHeader.current?.close();
     },
   });
 
   function openPanel(request?: PageRequest): void {
     const tab = request?.page;
     const known = !!tab && !!tabs.current?.select(tab);
+    if (!known) search.current?.clear();
     shell.open();
-    // open() lands focus on the first control; move it to the tab the caller asked for.
+    closeAdvanced(el);
+    // open() lands focus on the first control; move it to the tab or field the caller asked for.
     if (known) tabs.current?.focus(tab, { focusVisible: false });
-    if (request?.focus === "chat_key") connectionPage.focusKey();
+    if (request?.focus) openAndFocus(el.querySelector(FOCUS_TARGETS[request.focus]));
   }
 
-  function selectedTab(): SettingsPage {
-    return (tabs.current?.selected() ?? initialPageOf(openOnConnection)) as SettingsPage;
+  function selectedTab(): SettingsTab {
+    return (tabs.current?.selected() ?? initialTab) as SettingsTab;
   }
 
   // The panel fills its window, so it opens at once.
@@ -837,11 +508,11 @@ export function createQuickControls({
   // A plain sequence: the first cleanup that throws stops the rest, and the panel stays mounted.
   function dispose(): void {
     // The typed keys and endpoints land first: the locale remount and the window's teardown rely on it.
-    closePages(pages);
-    disposePages(pages);
+    eachTab(controllers, "close");
+    eachTab(controllers, "dispose");
     delegationFeed.dispose();
     unbindTransportLinks();
-    unbindSearch();
+    stopTextScale();
     root.unmount();
     shell.dispose();
     el.remove();

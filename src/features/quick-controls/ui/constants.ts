@@ -10,15 +10,15 @@ import {
   type SttServerOverrides,
 } from "../../../settings/backend/stt-server-settings";
 import type { ScreenOverrides } from "../../../settings/capture/screen-settings";
-import type { SettingsPage } from "../../../settings/panels/settings-pages";
+import type { SettingsTab } from "../../../settings/panels/settings-tabs";
 import { FILL_ICON_ATTRS, PLAY_PATHS } from "../../../ui/glyph/glyph-markup";
 import type { Locale } from "../../../ui/i18n";
 
-export const DEFAULT_PAGE: SettingsPage = "persona";
+export const DEFAULT_TAB: SettingsTab = "talk";
 
-/** The page the panel opens on: Connection while chat is unconfigured. */
-export const initialPageOf = (openOnConnection: boolean): SettingsPage =>
-  openOnConnection ? "conn" : DEFAULT_PAGE;
+/** The tab the panel opens on: Connection while chat is unconfigured. */
+export const initialTabOf = (openOnConnection: boolean): SettingsTab =>
+  openOnConnection ? "connection" : DEFAULT_TAB;
 
 // Language picker display order (Japanese / English / Korean). Fixed independently of LOCALES.
 export const LANG_PICKER_ORDER: readonly Locale[] = ["ja", "en", "ko"];
@@ -50,7 +50,7 @@ export const ENDPOINT_FIELDS: readonly EndpointFieldDef[] = FIELD_SPECS.filter(i
   (s) => ({ key: s.key, labelKey: s.labelKey, url: s.kind === "url" }),
 );
 
-// Proactive and Together pages: the editable rolling-window caps (io/guardrails-settings's RateLimitOverrides).
+// Talk first tab: the editable rolling-window caps (io/guardrails-settings's RateLimitOverrides).
 // Each row renders as a numeric input; an empty field means "no override, use the config default".
 export interface RateLimitFieldDef {
   key: keyof RateLimitOverrides;
@@ -59,7 +59,7 @@ export interface RateLimitFieldDef {
   subKey: string;
 }
 
-/** The caps on the Proactive page, speaking up first. */
+/** The caps on the Talk first tab, speaking up first. */
 export const PROACTIVE_CAP_FIELDS: readonly RateLimitFieldDef[] = [
   {
     key: "tier2_max",
@@ -75,7 +75,7 @@ export const PROACTIVE_CAP_FIELDS: readonly RateLimitFieldDef[] = [
   },
 ];
 
-/** The chain cap governs characters addressing each other, so it sits on the Together page. */
+/** The chain cap governs characters addressing each other, so it sits on the Talk first tab. */
 export const CHAIN_CAP_FIELD: RateLimitFieldDef = {
   key: "addressed_chain_max",
   id: "yui-rate-addressed",
@@ -83,13 +83,13 @@ export const CHAIN_CAP_FIELD: RateLimitFieldDef = {
   subKey: "reactions.rate_addressed_sub",
 };
 
-/** The Proactive page's wait after a conversation, shown in minutes. */
+/** The Talk first tab's wait after a conversation, shown in minutes. */
 export const PROACTIVE_GAP_UNIT = {
   unitMs: 60_000,
   suffixKey: "reactions.minutes_suffix",
 } as const;
 
-// Proactive tab, screen-watch section: the editable configs/screen.json thresholds
+// Talk first tab, screen-watch section: the editable configs/screen.json thresholds
 // (io/screen-settings's ScreenOverrides). Each renders as a numeric row in its own display unit.
 // Clearing a field clears the override,
 // and the row then shows the config default. min/max bound both the spinner and the commit.

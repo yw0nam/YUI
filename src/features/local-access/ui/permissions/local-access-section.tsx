@@ -1,4 +1,4 @@
-/** Settings › Permissions section listing active session folder access and command allowances. */
+/** The files and commands row of Settings › Connection: what is allowed in its title, and each allowance with Take back behind it. */
 
 import {
   type ReactNode,
@@ -8,15 +8,13 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type {
-  AllCommandsRow,
-  CommandAccessRow,
-  FolderAccessRow,
-  LocalAccessSnapshot,
-} from "../../../../contract";
+import type { LocalAccessSnapshot } from "../../../../contract";
 import type { SnapshotFeed } from "../../../../io/snapshot-feed/snapshot-feed";
+import { Button } from "../../../../ui/controls/button/button";
+import { CautionRow } from "../../../../ui/controls/caution-row/caution-row";
 import { t } from "../../../../ui/i18n";
 import "../../../../ui/controls/check-line/check-line.css";
+import { AccessRow, type DisplayRow } from "./access-row";
 import "./local-access-section.css";
 
 export interface FolderAccessPort
@@ -30,7 +28,7 @@ export interface LocalAccessSectionProps {
   presetName(presetId: string): string;
 }
 
-type PendingFocus = { kind: "row"; id: string } | { kind: "heading" } | null;
+type PendingFocus = { kind: "row"; id: string } | { kind: "title" } | null;
 
 interface ResolvedRemoval {
   revision: number | null;
@@ -38,18 +36,7 @@ interface ResolvedRemoval {
   ids: ReadonlySet<string>;
 }
 
-type DisplayRow =
-  | { kind: "all_commands"; id: string; row: AllCommandsRow }
-  | { kind: "folder"; id: string; row: FolderAccessRow }
-  | { kind: "command"; id: string; row: CommandAccessRow };
-
 const EMPTY_REMOVAL: ResolvedRemoval = { revision: null, all: false, ids: new Set() };
-
-const SCOPE_KEY: Record<FolderAccessRow["access"], string> = {
-  read: "local_access.perms.scope_read",
-  read_dropped: "local_access.perms.scope_read_dropped",
-  read_write: "local_access.perms.scope_read_write",
-};
 
 export function LocalAccessSection({ client, presetName }: LocalAccessSectionProps): ReactNode {
   const snapshot = useSyncExternalStore(client.subscribe, client.snapshot);
@@ -59,7 +46,7 @@ export function LocalAccessSection({ client, presetName }: LocalAccessSectionPro
   const [busyAll, setBusyAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [focusTick, setFocusTick] = useState(0);
-  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const titleRef = useRef<HTMLDetailsElement | null>(null);
   const revokeButtonsRef = useRef<Map<string, HTMLButtonElement>>(new Map());
   const pendingFocusRef = useRef<PendingFocus>(null);
   const mounted = useRef(true);
@@ -97,7 +84,7 @@ export function LocalAccessSection({ client, presetName }: LocalAccessSectionPro
       target.kind === "row" && rows.some((row) => row.id === target.id)
         ? revokeButtonsRef.current.get(target.id)
         : undefined;
-    (button ?? headingRef.current)?.focus({ preventScroll: true });
+    (button ?? titleRef.current?.querySelector("summary"))?.focus({ preventScroll: true });
   }, [rows, focusTick]);
 
   const handleTakeBack = async (id: string): Promise<void> => {
@@ -114,7 +101,7 @@ export function LocalAccessSection({ client, presetName }: LocalAccessSectionPro
     try {
       await client.takeBack(id);
       if (!mounted.current) return;
-      pendingFocusRef.current = nextRow ? { kind: "row", id: nextRow.id } : { kind: "heading" };
+      pendingFocusRef.current = nextRow ? { kind: "row", id: nextRow.id } : { kind: "title" };
       setRemoved((prev) => {
         const ids = new Set(prev.revision === startRev ? prev.ids : []);
         ids.add(id);
@@ -149,7 +136,7 @@ export function LocalAccessSection({ client, presetName }: LocalAccessSectionPro
     try {
       await client.takeBackAll();
       if (!mounted.current) return;
-      pendingFocusRef.current = { kind: "heading" };
+      pendingFocusRef.current = { kind: "title" };
       setRemoved({ revision: startRev, all: true, ids: new Set() });
       setFocusTick((n) => n + 1);
     } catch {
@@ -160,92 +147,48 @@ export function LocalAccessSection({ client, presetName }: LocalAccessSectionPro
     }
   };
 
+  const title = rows.some((row) => row.kind === "all_commands")
+    ? t("local_access.perms.title_all")
+    : rows.length === 0
+      ? t("local_access.perms.title_none")
+      : t("local_access.perms.title_count", { n: rows.length });
+
   return (
-    <div className="yui-sec">
-      <div className="yui-sec__head">
-        <h2 ref={headingRef} className="yui-sec__title yui-local-access__title" tabIndex={-1}>
-          {t("local_access.perms.title")}
-        </h2>
-        <button
-          type="button"
-          className="yui-reset yui-local-access__revoke-all"
-          hidden={rows.length < 2}
-          disabled={busyAll}
-          onClick={() => void handleTakeBackAll()}
-        >
-          {t("local_access.perms.take_back_all")}
-        </button>
-      </div>
-      <p className="yui-sec__note">{t("local_access.perms.note")}</p>
+    <CautionRow ref={titleRef} className="yui-local-access" label={title}>
       {error && (
         <p className="yui-check__err yui-check__fade yui-local-access__err" role="alert">
           {error}
         </p>
       )}
-      <div className="yui-group">
-        {rows.length === 0 ? (
-          <p className="yui-local-empty">{t("local_access.perms.empty")}</p>
-        ) : (
-          rows.map((item) => {
-            const preset = presetName(item.row.preset_id);
-            const allowAllLabel = t("local_access.perms.allow_all_label");
-            const ariaName =
-              item.kind === "all_commands"
-                ? allowAllLabel
-                : item.kind === "command"
-                  ? item.row.command
-                  : item.row.name;
-            return (
-              <div key={item.id} className="yui-row" data-access-id={item.id}>
-                <div className="yui-row__main">
-                  <span className="yui-row__label">
-                    <span className="yui-local-access__label">
-                      {item.kind === "all_commands" ? (
-                        `${allowAllLabel} · ${preset}`
-                      ) : item.kind === "command" ? (
-                        <code className="yui-local-access__command" title={item.row.command}>
-                          {item.row.command}
-                        </code>
-                      ) : (
-                        `${item.row.name} · ${preset}`
-                      )}
-                    </span>
-                  </span>
-                  <span className="yui-row__sub yui-local-access__sub">
-                    {item.kind === "all_commands" ? (
-                      t("local_access.perms.allow_all_sub")
-                    ) : item.kind === "command" ? (
-                      t("local_access.perms.command_sub", {
-                        preset,
-                        folder: item.row.display_cwd,
-                      })
-                    ) : (
-                      <>
-                        <span className="yui-local-access__path">{item.row.display_path}</span>
-                        {` · ${t(SCOPE_KEY[item.row.access])}`}
-                      </>
-                    )}
-                  </span>
-                </div>
-                <button
-                  ref={(node) => {
-                    if (node) revokeButtonsRef.current.set(item.id, node);
-                    else revokeButtonsRef.current.delete(item.id);
-                  }}
-                  type="button"
-                  className="yui-pill yui-pill--go yui-local-access__revoke"
-                  aria-label={t("local_access.perms.take_back_aria", { name: ariaName, preset })}
-                  disabled={busyAll || busyIds.has(item.id)}
-                  onClick={() => void handleTakeBack(item.id)}
-                >
-                  {t("local_access.perms.take_back")}
-                </button>
-              </div>
-            );
-          })
-        )}
-      </div>
-    </div>
+      {rows.map((item) => (
+        <AccessRow
+          key={item.id}
+          item={item}
+          preset={presetName(item.row.preset_id)}
+          disabled={busyAll || busyIds.has(item.id)}
+          onTakeBack={() => void handleTakeBack(item.id)}
+          ref={(node) => {
+            if (node) revokeButtonsRef.current.set(item.id, node);
+            else revokeButtonsRef.current.delete(item.id);
+          }}
+        />
+      ))}
+      {rows.length === 0 ? (
+        <p>{t("local_access.perms.drop_hint")}</p>
+      ) : (
+        <p className="yui-local-access__foot">
+          <span>{t("local_access.perms.note")}</span>
+          <Button
+            variant="link"
+            hidden={rows.length < 2}
+            disabled={busyAll}
+            onClick={() => void handleTakeBackAll()}
+          >
+            {t("local_access.perms.take_back_all")}
+          </Button>
+        </p>
+      )}
+    </CautionRow>
   );
 }
 

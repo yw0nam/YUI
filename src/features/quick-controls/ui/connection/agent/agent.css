@@ -1,4 +1,4 @@
-/* Row 2's two actions; the pill reads Copied in Ok and keeps its width, and the line under the title keeps two lines. */
+/* Step 1's two actions; the pill reads Copied in Ok and keeps its width. */
 .yui-agent__actions {
   display: flex;
   align-items: center;
@@ -6,10 +6,8 @@
   gap: 8px;
 }
 
-.yui-agent__actions .yui-pill {
+.yui-agent__actions .yui-btn {
   min-width: 6.25rem;
-  justify-content: center;
-  text-align: center;
 }
 
 .yui-agent__actions .is-copied {
@@ -23,10 +21,6 @@
 .yui-agent__actions svg {
   width: 0.8rem;
   height: 0.8rem;
-}
-
-.yui-agent__row .yui-row__sub {
-  min-height: 2.9em;
 }
 
 /* The prompt as text where the clipboard refused it: selectable, across the row. */
@@ -64,7 +58,7 @@
   user-select: text;
 }
 
-.yui-agent__wait > .yui-help-btn:first-of-type {
+.yui-agent__wait > .yui-btn:first-of-type {
   margin-left: auto;
 }
 

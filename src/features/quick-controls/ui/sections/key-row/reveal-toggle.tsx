@@ -1,5 +1,6 @@
 /** The eye button that shows or masks a key field; `idPrefix` names its i18n keys. */
 
+import { Button } from "../../../../../ui/controls/button/button";
 import { Tip } from "../../../../../ui/controls/tooltip";
 import { Glyph } from "../../../../../ui/glyph/glyph";
 import { t } from "../../../../../ui/i18n";
@@ -18,15 +19,16 @@ export function RevealToggle({
   const label = t(revealed ? `${idPrefix}.hide` : `${idPrefix}.show`);
   return (
     <Tip text={label}>
-      <button
-        className="yui-iconbtn yui-chatkey__toggle"
-        type="button"
+      <Button
+        variant="quiet"
+        iconOnly
+        className="yui-chatkey__toggle"
         aria-pressed={revealed}
         aria-label={label}
         onClick={onToggle}
       >
         <Glyph {...(revealed ? CHATKEY_EYE_OFF_GLYPH : CHATKEY_EYE_GLYPH)} />
-      </button>
+      </Button>
     </Tip>
   );
 }

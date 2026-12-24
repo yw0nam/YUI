@@ -19,7 +19,7 @@ afterEach(() => {
 it("keeps what is typed while focused, and shows the stored name after blur", () => {
   const store = createUserNameSettings({ storage: { load: () => null, save: () => {} } });
   const { getByRole } = render(<UserNameRow store={store} />);
-  const input = getByRole("textbox", { name: "Your name" }) as HTMLInputElement;
+  const input = getByRole("textbox", { name: "What they call me" }) as HTMLInputElement;
 
   input.focus();
   fireEvent.input(input, { target: { value: "Ren " } });
@@ -35,7 +35,7 @@ it("keeps what is typed while focused, and shows the stored name after blur", ()
 it("takes another window's write while the field is focused", () => {
   const store = createUserNameSettings({ storage: { load: () => null, save: () => {} } });
   const { getByRole } = render(<UserNameRow store={store} />);
-  const input = getByRole("textbox", { name: "Your name" }) as HTMLInputElement;
+  const input = getByRole("textbox", { name: "What they call me" }) as HTMLInputElement;
 
   input.focus();
   vi.spyOn(document, "hasFocus").mockReturnValue(false);

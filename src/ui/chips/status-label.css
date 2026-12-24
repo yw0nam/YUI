@@ -47,7 +47,7 @@
   border-color: var(--yui-danger-soft);
 }
 
-/* Standing Allow all commands cue alone takes an Amber edge; Danger is reserved for failures. */
+/* Standing Allow all commands cue alone takes an Accent edge; Danger is reserved for failures. */
 .yui-status.is-allow-all-only {
   border-color: var(--yui-accent-soft);
 }
@@ -73,42 +73,32 @@
   gap: 0.25rem;
   height: 1.45rem;
   min-width: 1.45rem;
-  padding: 0 0.25rem;
+  padding: 0 0.125rem;
   border: 0;
   border-radius: var(--yui-radius-pill);
   background: transparent;
-  color: var(--yui-text-dim);
   font: inherit;
   cursor: pointer;
   pointer-events: auto;
-  transition:
-    color var(--yui-dur-fast) var(--yui-ease),
-    background-color var(--yui-dur-fast) var(--yui-ease);
+  transition: background-color var(--yui-dur-fast) var(--yui-ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .yui-status__btn:hover {
-    color: var(--yui-text);
     background: var(--yui-hover);
   }
 }
 
 .yui-status__seg.is-open > .yui-status__btn {
-  color: var(--yui-text);
   background: var(--yui-selected);
 }
 
 .yui-status__btn:focus-visible {
-  outline: 2px solid var(--yui-accent-soft);
+  outline: 2px solid var(--yui-accent);
   outline-offset: 1px;
 }
 
-.yui-status__icon {
-  width: 0.9rem;
-  height: 0.9rem;
-}
-
-/* Steady amber point on the lens corner — an always-on privacy cue that never pulses. */
+/* Steady accent point on the lens corner — an always-on privacy cue that never pulses. */
 .yui-status__capture-dot {
   position: absolute;
   top: 0.14rem;
@@ -119,49 +109,28 @@
   background: var(--yui-accent);
 }
 
-/* Icon color only: the error never adds a second dot. */
-.yui-status__voice[data-voice="error"] {
-  color: var(--yui-danger);
-}
-
-/* Rest and Click-through: still icons in Text mute, no dot, so the One-Pulse Rule holds. */
-.yui-status__dnd,
-.yui-status__passthrough {
-  color: var(--yui-text-mute);
-}
-
-/* Standing permission (All commands): unlocked padlock in Amber ink, distinct from Danger failures. */
-.yui-status__allow-all-btn {
-  color: var(--yui-accent-ink);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .yui-status__allow-all-btn:hover {
-    color: var(--yui-accent-ink);
     background: var(--yui-accent-faint);
   }
 }
 
 .yui-status__seg.is-open > .yui-status__allow-all-btn {
-  color: var(--yui-accent-ink);
   background: var(--yui-accent-faint);
 }
 
-/* Failure notice: exclamation-in-circle in Danger. */
+/* Failure notice: exclamation-in-circle. */
 .yui-status__failure {
-  color: var(--yui-danger);
   background: var(--yui-danger-faint);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .yui-status__failure:hover {
-    color: var(--yui-danger);
     background: var(--yui-danger-faint);
   }
 }
 
 .yui-status__seg.is-open > .yui-status__failure {
-  color: var(--yui-danger);
   background: var(--yui-danger-faint);
 }
 
@@ -266,49 +235,13 @@
   }
 }
 
-/* Inline action inside a revealed detail: same inline-link treatment as .yui-input__error-action. */
+/* The action inside a revealed detail: a link Button in the label's own line and colour. */
 .yui-status__action {
   flex: none;
   padding: 0;
-  border: 0;
-  border-radius: 3px;
-  background: none;
-  font: inherit;
   color: var(--yui-text);
-  cursor: pointer;
+  font: inherit;
   pointer-events: auto;
-  text-decoration: underline;
-  text-decoration-color: var(--yui-accent-soft);
-  text-underline-offset: 0.18em;
-  text-decoration-thickness: 0.08em;
-  transition:
-    color var(--yui-dur-fast) var(--yui-ease),
-    text-decoration-color var(--yui-dur-fast) var(--yui-ease);
-}
-
-.yui-status__action:hover,
-.yui-status__action:focus-visible {
-  color: var(--yui-accent-ink);
-  text-decoration-color: var(--yui-accent);
-}
-
-.yui-status__action:focus-visible {
-  outline: 2px solid var(--yui-accent-soft);
-  outline-offset: 2px;
-}
-
-.yui-status__action-glyph {
-  width: 0.72rem;
-  height: 0.72rem;
-  margin-left: 0.25rem;
-  vertical-align: -0.08em;
-  color: var(--yui-text-mute);
-  transition: color var(--yui-dur-fast) var(--yui-ease);
-}
-
-.yui-status__action:hover .yui-status__action-glyph,
-.yui-status__action:focus-visible .yui-status__action-glyph {
-  color: var(--yui-accent-ink);
 }
 
 .yui-status:has(.yui-status__action:hover) {
@@ -321,7 +254,7 @@
   height: auto;
   min-height: 1.75rem;
   padding: 0.3rem 0.55rem;
-  border-radius: var(--yui-radius);
+  border-radius: var(--yui-radius-row);
   white-space: normal;
   flex-wrap: wrap;
   row-gap: 0.2rem;

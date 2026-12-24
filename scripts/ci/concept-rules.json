@@ -37,31 +37,6 @@
     "reason": "https://github.com/yw0nam/YUI/issues/2142"
   },
   {
-    "id": "page-lifecycle",
-    "concept": "the lifecycle names of a settings page controller",
-    "owner": "src/features/quick-controls/ui/page-view.tsx:PageView",
-    "patterns": [
-      {
-        "regex": "(?:^|\\n)[ \\t]*(?:commit|reflect|loadMonitorsIfEnabled)\\s*[(:]",
-        "paths": ["src/features/quick-controls/ui/**/*-page.ts"]
-      },
-      {
-        "regex": "\\b\\w+Page\\??\\.\\s*(?:commit|reflect|loadMonitorsIfEnabled|refresh|entered|close|dispose)\\(",
-        "paths": [
-          "src/features/quick-controls/ui/**/*.ts",
-          "src/features/quick-controls/ui/**/*.tsx"
-        ],
-        "exclude": [
-          "src/features/quick-controls/ui/page-lifecycle.ts",
-          "src/features/quick-controls/ui/**/*.test.ts",
-          "src/features/quick-controls/ui/**/*.test.tsx"
-        ]
-      }
-    ],
-    "baseline": [],
-    "reason": "https://github.com/yw0nam/YUI/issues/2142"
-  },
-  {
     "id": "switch-row",
     "concept": "a settings on/off row: the label, the sub line and the switch",
     "owner": "src/features/quick-controls/ui/switches/switch-row.tsx:SwitchRow",
@@ -269,30 +244,12 @@
         "exclude": [
           "src/features/quick-controls/ui/**/*.test.tsx",
           "src/features/quick-controls/ui/body/relations/relation-row.tsx",
-          "src/features/quick-controls/ui/history/start-fresh.tsx",
           "src/features/quick-controls/ui/together/characters/characters-section.tsx"
         ]
       }
     ],
     "baseline": [],
-    "reason": "https://github.com/yw0nam/YUI/issues/2430 — excluded: relation-row.tsx draws an imperative hearts icon, start-fresh.tsx keeps its session action classes so search results do not change, characters-section.tsx leads with a character face"
-  },
-  {
-    "id": "section-head",
-    "concept": "a settings section heading: the title, its right-side control and the note under it",
-    "owner": "src/features/quick-controls/ui/sections/section-head/section-head.tsx:SectionHead",
-    "patterns": [
-      {
-        "regex": "className=\"yui-sec__head\"",
-        "paths": ["src/features/quick-controls/ui/**/*.tsx"],
-        "exclude": [
-          "src/features/quick-controls/ui/sections/section-head/section-head.tsx",
-          "src/features/quick-controls/ui/**/*.test.tsx"
-        ]
-      }
-    ],
-    "baseline": [],
-    "reason": "https://github.com/yw0nam/YUI/issues/2430"
+    "reason": "https://github.com/yw0nam/YUI/issues/2430 — excluded: relation-row.tsx draws an imperative hearts icon, characters-section.tsx leads with a character face"
   },
   {
     "id": "number-row",
@@ -483,5 +440,37 @@
     ],
     "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/2499"
+  },
+  {
+    "id": "shared-button",
+    "concept": "the app's text and icon button",
+    "owner": "src/ui/controls/button/button.tsx:Button",
+    "patterns": [
+      {
+        "regex": "(?<![\\w-])yui-(?:pill(?:--(?:go|ok))?|link-btn|page-link|reset|iconbtn|help-btn|add-btn|settings-card__button|local-card__(?:danger|allow-all-link)|root-fallback__(?:reload|copy)|motions__(?:icon-btn|play|err-dismiss|member-remove)|preset-export__go|ask-qbar__arrow|input__(?:btn|file-remove|thread-remove)|artifact-chip__dismiss|things-pop__connect|threads-button|settings-card__(?:allow|link))(?![\\w-])",
+        "paths": ["src/**"]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2747"
+  },
+  {
+    "id": "sticker-icons",
+    "concept": "an icon drawn as inline svg",
+    "owner": "src/ui/glyph/icon/icon-markup.ts:iconMarkup",
+    "patterns": [
+      {
+        "regex": "<svg(?=\\s)",
+        "paths": ["src/**/*.ts", "src/**/*.tsx"],
+        "exclude": [
+          "src/ui/glyph/**",
+          "src/features/relation-shift/ui/staging/staging-primitives.ts",
+          "src/**/*.test.ts",
+          "src/**/*.test.tsx"
+        ]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2503"
   }
 ]

@@ -63,12 +63,12 @@ A surface built with React keeps a plain `create*` facade (`createHistoryPage`),
 
 ## Visual regression
 
-`pnpm test:vrt` runs the `vrt` Vitest project: each `*.vrt.test.ts` mounts one surface at its window size in headless Playwright WebKit and compares a screenshot per theme (`dawn`, `hearth`) with a committed reference. Screenshot cases cover the General settings page, speech bubble, and Threads window. The same project runs browser behavior and layout assertions without screenshot references.
+`pnpm test:vrt` runs the `vrt` Vitest project: each `*.vrt.test.ts` mounts one surface at its window size in headless Playwright WebKit and compares a screenshot per theme (`dawn`, `hearth`) with a committed reference. Screenshot cases cover the General tab, speech bubble, Threads window, and the sticker icon family. The same project runs browser behavior and layout assertions without screenshot references.
 
 `pnpm test` runs only the `unit` project. WebKit is not WKWebView, so native dock, drag, and focus stay with the verify bundle.
 
 References are Linux-only: `__screenshots__/<test file>/<name>-webkit-linux.png` beside each test. Fonts and anti-aliasing differ by platform, so a `-darwin.png` made by a local run is gitignored and never committed. A mismatch beyond 1% of pixels fails the `vrt` CI job, which uploads the actual and diff images as the `vrt-attachments` artifact.
 
-To refresh the references, run the `Refresh VRT references` workflow from the Actions tab, download its `vrt-references` artifact, run `tar -xzf vrt-references.tgz` at the repo root, review the images, and commit them.
+To refresh the references, delete the ones to refresh in a commit on the branch, because the workflow rewrites only an image that is missing or differs by more than 1% of pixels. Then run the `Refresh VRT references` workflow from the Actions tab, download its `vrt-references` artifact, run `tar -xzf vrt-references.tgz` at the repo root, review the images, and commit them.
 
 A surface with no reference fails the `vrt` job. Its new image is in that job's `vrt-attachments` artifact as `<name>-reference-webkit-linux.png`; to adopt it, drop `-reference` and place it under `__screenshots__/<test file>/`.

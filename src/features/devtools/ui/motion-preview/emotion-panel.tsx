@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import type { EmotionId } from "../../../../contract";
 import type { FaceLease, RenderEmotionSignal } from "../../../../renderer";
+import { Button } from "../../../../ui/controls/button/button";
 import type { MotionPreview } from "./motion-preview";
 import { PreviewRow } from "./preview-row";
 import { RailSliderRow } from "./rail-row";
@@ -87,16 +88,16 @@ export function EmotionPanel({
         onChange={setTransition}
       />
       <div className="btn-row">
-        <button
-          type="button"
-          className="yui-pill yui-pill--ok"
+        <Button
+          variant="primary"
+          size="sm"
           onClick={() => {
             show({ id: "neutral" });
             onActive("neutral");
           }}
         >
           → neutral
-        </button>
+        </Button>
       </div>
     </>
   );

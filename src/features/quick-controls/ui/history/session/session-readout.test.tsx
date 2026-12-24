@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** The Session section through the History page: when the readout and the lost line redraw, and what disposal releases. */
+/** The running conversation through its group: when the readout and the lost line redraw, and what disposal releases. */
 
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,7 +13,7 @@ import { setLocale } from "../../../../../ui/i18n";
 import type { WebSocketClientPanelPort } from "../../connection/websocket-client-port";
 import { createDelegationFeed } from "../../delegations/delegation-feed";
 import { countSubscriptions, inMemoryAgentStorage, renderPage } from "../../test-helpers";
-import { createHistoryPage } from "../history-page";
+import { createHistory } from "../history";
 
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -45,7 +45,7 @@ function build({ webSocketMode = true }: { webSocketMode?: boolean } = {}) {
   } satisfies WebSocketClientPanelPort;
 
   const page = renderPage(
-    createHistoryPage({
+    createHistory({
       transcript: createChatHistoryStore(),
       sessionDiagnostics,
       webSocketClient,

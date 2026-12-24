@@ -20,6 +20,7 @@ import { createGuardrailsSettings } from "../../../settings/backend/guardrails-s
 import { createProactiveSettings } from "../../../settings/cues/proactive-settings";
 import { createScheduleSettings } from "../../../settings/cues/schedule-settings";
 import { createMessageWindowSettings } from "../../../settings/panels/message-window-settings";
+import { createPresetRegistry } from "../../../settings/preset/preset-registry";
 import { createFillerSettings } from "../../../settings/voice/filler-settings";
 import { DELEGATION_REFRESH_MS } from "../../../ui/chips/delegation-rows";
 import { createVoiceInputStatus } from "../../../ui/chips/voice-input-status";
@@ -151,12 +152,15 @@ describe("createQuickControls — shell", () => {
     expect(onOpenDevtools).toHaveBeenCalledOnce();
   });
 
-  it("puts no native title over a tooltip target", () => {
-    const qc = buildQc();
+  it("puts no native title over a tooltip target and no tooltip on a tab", () => {
+    const qc = buildQc({ presetRegistry: createPresetRegistry() });
+    qc.open({ page: "character" });
 
     // Every tip trigger: Base UI marks each one it composes.
+    expect(qc.el.querySelectorAll(".yui-tabs__tab")).toHaveLength(6);
     const triggers = [...qc.el.querySelectorAll<HTMLElement>("[data-base-ui-tooltip-trigger]")];
-    expect(triggers.filter((target) => target.matches(".yui-tab"))).toHaveLength(10);
+    expect(triggers.length).toBeGreaterThan(0);
+    expect(triggers.filter((target) => target.matches(".yui-tabs__tab"))).toHaveLength(0);
     for (const target of triggers) {
       expect(target.parentElement?.closest("[title]")).toBeNull();
     }
@@ -165,31 +169,32 @@ describe("createQuickControls — shell", () => {
   });
 
   it("does not show a tooltip for programmatic panel focus but does for keyboard focus", () => {
-    const qc = buildQc();
+    const qc = buildQc({ onResetViewpoint: vi.fn() });
 
     act(() => document.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true })));
-    act(() => qc.open());
+    act(() => qc.open({ page: "character" }));
     expect(shownTip()).toBeUndefined();
 
-    const tab = qc.el.querySelector<HTMLButtonElement>("#yui-tab-react")!;
-    keyboardFocus(tab);
-    expect(shownTip()).toBe("먼저 말을 거는 규칙");
+    const view = qc.el.querySelector<HTMLElement>(".yui-viewpoint-reset")!;
+    keyboardFocus(view);
+    expect(shownTip()).toBe("Shift + 드래그로 회전, 스크롤로 확대");
 
     qc.dispose();
   });
 
-  it("closes a keyboard-focused tab tooltip on Escape, and the window on the next one", () => {
+  it("closes a keyboard-focused tooltip on Escape, and the window on the next one", () => {
     const onCloseWindow = vi.fn<() => void>();
-    const qc = buildQc({ onCloseWindow });
-    const tab = qc.el.querySelector<HTMLButtonElement>("#yui-tab-react")!;
-    keyboardFocus(tab);
-    expect(shownTip()).toBe("먼저 말을 거는 규칙");
+    const qc = buildQc({ onCloseWindow, onResetViewpoint: vi.fn() });
+    expect(qc.el.querySelectorAll(".yui-tabs__tab")).toHaveLength(6);
+    const view = qc.el.querySelector<HTMLElement>(".yui-viewpoint-reset")!;
+    keyboardFocus(view);
+    expect(shownTip()).toBe("Shift + 드래그로 회전, 스크롤로 확대");
 
-    act(() => fireEvent.keyDown(tab, { key: "Escape" }));
+    act(() => fireEvent.keyDown(view, { key: "Escape" }));
     expect(shownTip()).toBeUndefined();
     expect(onCloseWindow).not.toHaveBeenCalled();
 
-    act(() => fireEvent.keyDown(tab, { key: "Escape" }));
+    act(() => fireEvent.keyDown(view, { key: "Escape" }));
     expect(onCloseWindow).toHaveBeenCalledOnce();
     qc.dispose();
   });
@@ -378,8 +383,8 @@ describe("createQuickControls — construction and disposal", () => {
         ].sort(),
       );
       // settings releases four: the Permissions page's own subscription and its three field reads.
-      // schedule and proactive release one each: the Proactive page's.
-      expect(log).toHaveLength(10);
+      // schedule and proactive release one each; voice two: the mic switch and its server's failure line.
+      expect(log).toHaveLength(11);
     });
 
     it("releases the plugin host subscription on dispose", () => {
@@ -425,7 +430,7 @@ describe("createQuickControls — construction and disposal", () => {
       const tabBefore = qc.selectedTab();
       // The root's unmount empties the panel; references taken before it stand in for the tree.
       const general = qc.el.querySelector<HTMLButtonElement>("#yui-tab-general")!;
-      const connPanel = qc.el.querySelector("#yui-panel-conn")!;
+      const connPanel = qc.el.querySelector("#yui-panel-connection")!;
       const voice = qc.el.querySelector<HTMLButtonElement>("#yui-tab-voice")!;
 
       qc.dispose();
@@ -435,7 +440,7 @@ describe("createQuickControls — construction and disposal", () => {
       guide.dataset.guide = "controls";
       connPanel.append(guide);
       guide.click();
-      // The card's help dot unmounts with its page; a tab is the tip target left in the tree.
+      // The view reset unmounts with its page; a tab is the tip target left in the tree.
       voice.click();
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 

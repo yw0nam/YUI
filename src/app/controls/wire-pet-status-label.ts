@@ -2,7 +2,7 @@
 import type { WindowActiveHours } from "../../features/active-hours";
 import { micSettingsOpener } from "../../io/voice/open-mic-settings";
 import type { ClickThroughSettings } from "../../settings/panels/click-through-settings";
-import type { SettingsPage } from "../../settings/panels/settings-pages";
+import type { SettingsFocus, SettingsTab } from "../../settings/panels/settings-tabs";
 import type { SettingsStores } from "../../settings/settings-stores";
 import { isMacOS, isTauri } from "../../tauri-env";
 import type { AllCommandsCue } from "../../ui/chips/all-commands-cue";
@@ -17,7 +17,7 @@ export function wirePetStatusLabel(deps: {
   rest: Pick<WindowActiveHours, "rest" | "focusBreak" | "subscribeRest">;
   allCommands: AllCommandsCue | undefined;
   clickThrough: ClickThroughSettings;
-  onOpenSettings: (page?: SettingsPage) => void;
+  onOpenSettings: (page?: SettingsTab, focus?: SettingsFocus) => void;
   notice: TurnNoticeStore;
   info: TurnNoticeStore;
   register: (teardown: () => void) => void;

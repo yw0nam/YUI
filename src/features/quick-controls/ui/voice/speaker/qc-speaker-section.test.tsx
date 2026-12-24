@@ -168,7 +168,7 @@ describe("createQuickControls — speaker section", () => {
       act(async () => {
         for (const handle of handlers) handle({ type: "drop", paths: ["reference.wav"] });
       });
-    act(() => qc.open({ page: "persona" }));
+    act(() => qc.open({ page: "character" }));
     await drop();
     expect(pickVoiceImport).not.toHaveBeenCalled();
     act(() => qc.open({ page: "voice" }));
@@ -214,6 +214,7 @@ describe("createQuickControls — speaker section", () => {
     const notice = qc.el.querySelector<HTMLElement>(".yui-spk__import-error")!;
     expect(notice.hidden).toBe(false);
     expect(notice.textContent).toBe("Reference is too short.");
+    expect(notice.querySelector('[data-icon="warn"]')?.getAttribute("width")).toBe("18");
 
     act(() => add.click());
     await flush();

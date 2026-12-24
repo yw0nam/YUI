@@ -74,6 +74,16 @@ it("moves focus between the radios with ArrowUp and ArrowDown, leaving the level
   expect(pop()).not.toBeNull();
 });
 
+it("explains the one level its name leaves open, and nothing more while External signals is on", async () => {
+  const { pop, open } = build("notable");
+  await open();
+
+  expect([...pop()!.children].map((el) => el.textContent)).toEqual([
+    "Tell the main character about Threads",
+    "OffWhen it needs herWhen a Thread starts waiting for you or fails.Every message",
+  ]);
+});
+
 it("disables the radios and names the reason while External signals is off", async () => {
   const { pop, radio, open } = build("off", true);
   await open();
@@ -84,6 +94,11 @@ it("disables the radios and names the reason while External signals is off", asy
     true,
   ]);
   expect(pop()!.querySelector(".yui-threads__turns-note")!.textContent).toBe(
-    "Turn on External signals to use this.",
+    "Turn on Signals from other programs to use this.",
   );
+});
+
+it("draws the bell icon on the Threads turns button", () => {
+  const { button } = build("off");
+  expect(button.querySelector("[data-icon]")?.getAttribute("data-icon") ?? null).toBe("bell");
 });

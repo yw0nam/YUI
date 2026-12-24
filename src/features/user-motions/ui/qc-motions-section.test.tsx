@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * qc-motions-section.test.tsx — Settings › Body › Motions through its createMotionsSection facade
- * and Body page injection: custom motions import/rename/delete, one-clip overrides, variant group
+ * qc-motions-section.test.tsx — the Character tab's motion rows through the createMotionsSection facade
+ * and the tab that holds them: custom motions import/rename/delete, one-clip overrides, variant group
  * switches/add/remove, conversation agent switches, Play preview and away/closed gating.
  */
 
@@ -236,7 +236,14 @@ afterEach(() => {
 });
 
 describe("createMotionsSection", () => {
-  it("renders the Motions section, imports valid clips and names refused files in a dismissable line", async () => {
+  /** Each row that opens in place, as its name and its value. */
+  const rows = (host: HTMLElement) =>
+    [...host.querySelectorAll(".yui-disclosure-row")].map((row) => [
+      row.querySelector(".yui-row__label")?.textContent,
+      row.querySelector(".yui-disclosure-row__value")?.textContent,
+    ]);
+
+  it("shows two rows with their values, imports valid clips and names refused files in a dismissable line", async () => {
     const { host, userMotions, importVrmaFiles } = mountSection({
       importVrmaFiles: async () => [
         { fileName: "wave_hi.vrma", clipId: "c1", destPath: "/data/motions/c1.vrma" },
@@ -245,11 +252,13 @@ describe("createMotionsSection", () => {
       ],
     });
 
-    const title = host.querySelector("h2.yui-sec__title");
-    expect(title?.textContent).toBe("Motions");
-    expect(host.querySelector(".yui-sec__note")).toBeNull();
-    expect(host.textContent).toContain("Shared by every character");
-    expect(host.textContent).toContain("Applies to Yui only");
+    expect(rows(host)).toEqual([
+      ["Places by situation", "All default"],
+      ["Motion files", "None"],
+    ]);
+    expect(host.querySelector(".yui-motions__scope")?.textContent).toBe(
+      "Applies to every character",
+    );
 
     const addBtn = within(host).queryByRole("button", { name: "Add from file…" });
     expect(addBtn).not.toBeNull();
@@ -263,11 +272,13 @@ describe("createMotionsSection", () => {
       { clipId: "c1", motionId: "wave_hi", file: "/data/motions/c1.vrma" },
     ]);
     expect(host.textContent).toContain("wave_hi");
+    expect(rows(host)[1]).toEqual(["Motion files", "1"]);
 
     const alert = within(host).queryByRole("alert");
     expect(alert).not.toBeNull();
     expect(alert?.textContent).toContain("broken.glb");
     expect(alert?.textContent).toContain("huge.vrma");
+    expect(alert?.querySelector('[data-icon="warn"]')?.getAttribute("width")).toBe("18");
 
     const dismiss = within(host).queryByRole("button", { name: "Dismiss error" });
     expect(dismiss).not.toBeNull();
@@ -367,6 +378,54 @@ describe("createMotionsSection", () => {
     expect(order).toEqual(["file:c1", "store"]);
   });
 
+  it("keeps focus on the delete button as it turns from an icon to the text confirm and back", () => {
+    vi.useFakeTimers();
+    try {
+      const { host } = mountSection({
+        clips: [{ clipId: "c1", motionId: "wave_hi", file: "/data/motions/c1.vrma" }],
+      });
+      const delBtn = within(host).getByRole<HTMLButtonElement>("button", {
+        name: "Delete wave_hi",
+      });
+      delBtn.focus();
+      expect(document.activeElement).toBe(delBtn);
+
+      act(() => {
+        fireEvent.click(delBtn);
+      });
+      const confirmBtn = within(host).getByRole<HTMLButtonElement>("button", {
+        name: "Delete? wave_hi",
+      });
+      expect(confirmBtn).not.toBe(delBtn);
+      expect(document.activeElement).toBe(confirmBtn);
+
+      act(() => {
+        vi.advanceTimersByTime(4000);
+      });
+      const restored = within(host).getByRole<HTMLButtonElement>("button", {
+        name: "Delete wave_hi",
+      });
+      expect(restored).toBe(confirmBtn);
+      expect(document.activeElement).toBe(restored);
+
+      act(() => {
+        fireEvent.click(restored);
+      });
+      const secondConfirm = within(host).getByRole<HTMLButtonElement>("button", {
+        name: "Delete? wave_hi",
+      });
+      expect(document.activeElement).toBe(secondConfirm);
+      act(() => {
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      });
+      expect(within(host).getByRole<HTMLButtonElement>("button", { name: "Delete wave_hi" })).toBe(
+        secondConfirm,
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("changes a one-clip place via Change, updates the group changed count, and plays the active clip", async () => {
     const { host, motionSettings, previews } = mountSection({
       clips: [{ clipId: "c1", motionId: "wave_hi", file: "/data/motions/c1.vrma" }],
@@ -386,6 +445,7 @@ describe("createMotionsSection", () => {
     await pickSelectOption(changeSelect!, "wave_hi");
     expect(motionSettings.current().clipOverrides).toEqual({ head_pat: "c1" });
     expect(touchToggle?.textContent).toContain("1 changed");
+    expect(rows(host)[0]).toEqual(["Places by situation", "1 changed"]);
 
     const playBtn = within(host).queryByRole("button", { name: "Play Head pat · Neutral" });
     expect(playBtn).not.toBeNull();
@@ -477,7 +537,6 @@ describe("createMotionsSection", () => {
     });
     expect(happySwitch).not.toBeNull();
     expect(customSwitch).not.toBeNull();
-    expect(within(host).getAllByText("She can pick it in conversation.")).toHaveLength(1);
 
     act(() => {
       fireEvent.click(happySwitch!);
@@ -518,7 +577,7 @@ describe("createMotionsSection", () => {
     expect(closed.host.textContent).toContain("Mio's window is closed.");
   });
 
-  it("injects the Motions section onto the Body page while the Motion page renders neither Idle nor Express sections", () => {
+  it("puts the motion rows in the Character tab's Advanced while the Movement tab renders neither Idle nor Express sections", () => {
     setLocale("en");
     const host = document.body.appendChild(document.createElement("div"));
     const userMotions = createUserMotions({ storage: memStorage<UserMotions>({ clips: [] }) });
@@ -559,13 +618,13 @@ describe("createMotionsSection", () => {
       },
     });
     act(() => {
-      qc.open({ page: "body" });
+      qc.open({ page: "character" });
     });
 
-    const bodyPanel = qc.el.querySelector("#yui-panel-body");
-    expect(bodyPanel?.querySelector(".yui-motions")).not.toBeNull();
+    const bodyPanel = qc.el.querySelector("#yui-panel-character");
+    expect(bodyPanel?.querySelector(".yui-tabadvanced__fold .yui-motions")).not.toBeNull();
 
-    const motionPanel = qc.el.querySelector("#yui-panel-motion");
+    const motionPanel = qc.el.querySelector("#yui-panel-movement");
     expect(motionPanel?.querySelector(".yui-idle-motion")).toBeNull();
     expect(motionPanel?.querySelector(".yui-express-motion")).toBeNull();
   });

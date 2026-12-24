@@ -1,48 +1,57 @@
 /* Dawn uses light glass and dark ink in :root; Hearth uses a dark scrim and light text under data-theme. */
-/* Colours use OKLCH with a warm amber hue anchor. */
+/* Colours use OKLCH: a rose accent, cream neutrals in Dawn and plum neutrals in Hearth. */
 
 :root {
   color-scheme: light;
   /* Select chevron in the theme's Text mute; the one colour a data URI cannot read from a token */
-  --yui-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%2361564d' stroke-width='1.4' stroke-linecap='round'><path d='M3 4.5 6 7.5 9 4.5'/></svg>");
-  --yui-accent: oklch(0.68 0.15 62);
-  --yui-accent-soft: oklch(0.68 0.15 62 / 0.45);
-  --yui-accent-faint: oklch(0.68 0.15 62 / 0.16);
-  --yui-accent-ink: oklch(0.45 0.12 60);
-  --yui-text: oklch(0.27 0.02 60);
-  --yui-text-dim: oklch(0.4 0.02 60);
-  --yui-text-mute: oklch(0.46 0.02 60);
-  --yui-ink: oklch(0.22 0.01 70);
-  --yui-scrim: oklch(0.985 0.008 85 / 0.85);
-  --yui-scrim-strong: oklch(0.99 0.006 85 / 0.92);
-  --yui-edge: oklch(0.35 0.03 60 / 0.14);
-  --yui-edge-strong: oklch(0.35 0.03 60 / 0.24);
-  --yui-panel-bg: oklch(0.975 0.006 85);
-  /* The settings window's stage beside the panel. */
-  --yui-stage-bg: oklch(0.952 0.009 80);
+  --yui-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%237d6167' stroke-width='1.4' stroke-linecap='round'><path d='M3 4.5 6 7.5 9 4.5'/></svg>");
+  --yui-accent: oklch(0.569 0.18 9);
+  --yui-accent-soft: oklch(0.569 0.18 9 / 0.45);
+  --yui-accent-faint: oklch(0.569 0.18 9 / 0.16);
+  --yui-accent-ink: oklch(0.505 0.167 10);
+  /* Text and icons on an accent fill */
+  --yui-on-accent: oklch(0.998 0.002 55);
+  /* The soft button's fill */
+  --yui-soft: oklch(0.941 0.024 30);
+  /* The edge of a control at rest: outline buttons, fields, the switch and slider track; 3:1 on panel-bg and group-bg */
+  --yui-control-edge: oklch(0.64 0.034 2);
+  --yui-text: oklch(0.315 0.031 3);
+  --yui-text-dim: oklch(0.486 0.04 3);
+  --yui-text-mute: oklch(0.522 0.038 3);
+  --yui-ink: oklch(0.22 0.015 3);
+  --yui-scrim: oklch(0.988 0.007 53 / 0.95);
+  --yui-scrim-strong: oklch(0.988 0.007 53 / 0.95);
+  --yui-edge: oklch(0.315 0.031 3 / 0.14);
+  --yui-edge-strong: oklch(0.315 0.031 3 / 0.24);
+  --yui-panel-bg: oklch(0.981 0.011 55);
+  /* The ground of her room on the Settings stage, seen until its picture draws: each picture's mean colour. */
+  --yui-stage-bg: oklch(0.871 0.05 68);
   /* The Threads panel body, the thread pane and the terminal ground. */
-  --yui-threads-base: oklch(0.99 0.006 85);
+  --yui-threads-base: oklch(0.988 0.007 53);
   /* Read-only Artifact window sheet tokens. */
-  --yui-artifact-sheet: oklch(0.992 0.006 84);
-  --yui-artifact-code-bg: oklch(0.968 0.007 82);
-  --yui-artifact-table-head: oklch(0.966 0.007 82);
-  --yui-artifact-tag-bg: oklch(0.35 0.025 65 / 0.06);
+  --yui-artifact-sheet: oklch(0.988 0.007 53);
+  --yui-artifact-code-bg: oklch(0.965 0.013 48);
+  --yui-artifact-table-head: oklch(0.96 0.014 46);
+  --yui-artifact-tag-bg: oklch(0.315 0.031 3 / 0.06);
   /* The Threads head and tabs, the answer area, the access line, code blocks and the size readout. */
-  --yui-threads-head: oklch(0.96 0.008 80);
+  --yui-threads-head: oklch(0.965 0.013 48);
   /* The Threads list pane and rail. */
-  --yui-threads-side: oklch(0.93 0.01 78);
-  --yui-group-bg: oklch(0.995 0.004 85 / 0.75);
-  --yui-hover: oklch(0.3 0.03 60 / 0.05);
-  --yui-selected: oklch(0.3 0.03 60 / 0.08);
-  --yui-field: oklch(0.995 0.004 85);
-  --yui-track: oklch(0.5 0.01 70 / 0.3);
-  --yui-knob: oklch(0.99 0.004 85);
-  --yui-knob-shadow: oklch(0.2 0.03 60 / 0.25);
-  --yui-danger: oklch(0.45 0.13 35);
-  --yui-danger-soft: oklch(0.45 0.13 35 / 0.45);
-  --yui-danger-faint: oklch(0.45 0.13 35 / 0.14);
-  --yui-ok: oklch(0.42 0.12 150);
-  --yui-ok-soft: oklch(0.42 0.12 150 / 0.4);
+  --yui-threads-side: oklch(0.936 0.018 42);
+  --yui-group-bg: oklch(0.998 0.002 55);
+  --yui-hover: oklch(0.315 0.031 3 / 0.05);
+  --yui-selected: oklch(0.315 0.031 3 / 0.08);
+  --yui-field: oklch(0.998 0.002 55);
+  --yui-track: oklch(0.5 0.02 3 / 0.3);
+  --yui-knob: oklch(0.99 0.005 55);
+  --yui-knob-shadow: oklch(0.25 0.04 3 / 0.25);
+  --yui-danger: oklch(0.488 0.154 33);
+  --yui-danger-soft: oklch(0.488 0.154 33 / 0.45);
+  --yui-danger-faint: oklch(0.488 0.154 33 / 0.14);
+  --yui-ok: oklch(0.496 0.09 167);
+  --yui-ok-soft: oklch(0.496 0.09 167 / 0.4);
+  /* The caution row's fill and its edge; the edge holds 3:1 on panel-bg and group-bg */
+  --yui-caution: oklch(0.945 0.066 88);
+  --yui-caution-edge: oklch(0.66 0.13 72);
   /* The heart-count icon's palette: rose, ice and dark, with its glow and gloss */
   --yui-heart-rose: oklch(0.66 0.18 10);
   --yui-heart-rose-hi: oklch(0.86 0.08 14);
@@ -54,12 +63,27 @@
   --yui-heart-empty: oklch(0.5 0.01 70 / 0.45);
   --yui-heart-gloss: oklch(0.99 0.01 80 / 0.85);
   --yui-heart-glow: oklch(0.72 0.17 12 / 0.75);
-  --yui-float: 0 10px 30px oklch(0.2 0.03 60 / 0.22);
-  /* The speech bubble's cloud frame: its Plate, its Amber line, the puffs' opaque fill, and the float traced along the outline */
-  --yui-cloud-plate: oklch(0.99 0.006 85 / 0.93);
-  --yui-cloud-puff: oklch(0.993 0.006 85);
-  --yui-cloud-line: oklch(0.68 0.15 62 / 0.6);
-  --yui-cloud-shadow: drop-shadow(0 8px 14px oklch(0.2 0.03 60 / 0.2));
+  /* The sticker icons: the art reads the same in both themes, its outline and shadow follow the theme */
+  --yui-icon-rose: oklch(0.709 0.16 8);
+  --yui-icon-blush: oklch(0.872 0.072 4);
+  --yui-icon-peach: oklch(0.835 0.103 52);
+  --yui-icon-butter: oklch(0.887 0.132 87);
+  --yui-icon-mint: oklch(0.837 0.085 171);
+  --yui-icon-sky: oklch(0.817 0.082 240);
+  --yui-icon-lilac: oklch(0.777 0.102 297);
+  --yui-icon-cream: oklch(0.975 0.018 70);
+  --yui-icon-plum: oklch(0.504 0.064 305);
+  --yui-icon-ember: oklch(0.697 0.158 38);
+  --yui-icon-sun: oklch(0.776 0.148 78);
+  --yui-icon-line: oklch(0.391 0.05 356);
+  --yui-icon-outline: oklch(0.99 0.005 85);
+  --yui-icon-shadow: drop-shadow(0 0.6px 0.9px oklch(0.391 0.05 356 / 0.42));
+  --yui-float: 0 10px 30px oklch(0.27 0.06 3 / 0.22);
+  /* The speech bubble's cloud frame: its Plate, its rose line, the puffs' opaque fill, and the float traced along the outline */
+  --yui-cloud-plate: oklch(0.988 0.007 53 / 0.95);
+  --yui-cloud-puff: oklch(0.988 0.007 53);
+  --yui-cloud-line: oklch(0.744 0.107 5);
+  --yui-cloud-shadow: drop-shadow(0 8px 14px oklch(0.27 0.06 3 / 0.2));
   /* The speech bubble's paper look (left-bound ruled sheet) and the held Notepad's matching art. */
   --yui-paper: oklch(0.985 0.013 84);
   --yui-paper-ink: oklch(0.22 0.01 70);
@@ -75,9 +99,9 @@
   --yui-avatar-l: 0.5;
   --yui-avatar-c: 0.12;
   /* The photo dialog's stage reads the same in both themes: it judges the photo, not the panel */
-  --yui-crop-stage: oklch(0.32 0.005 250);
-  --yui-crop-shade: oklch(0.15 0.01 70 / 0.62);
-  --yui-crop-ring: oklch(0.99 0.004 85 / 0.9);
+  --yui-crop-stage: oklch(0.32 0.005 303);
+  --yui-crop-shade: oklch(0.15 0.01 303 / 0.62);
+  --yui-crop-ring: oklch(0.99 0.005 55 / 0.9);
   /* The relation shift staging's palette reads the same in both themes: it sits on the desktop beside her, like her render */
   --yui-shift-rose: oklch(0.7 0.16 14);
   --yui-shift-rose-hi: oklch(0.86 0.09 22);
@@ -125,19 +149,12 @@
   /* speech bubble and composer text; outside the panel scale on purpose */
   --yui-fs-speech: calc(0.95rem * var(--yui-text-scale, 1));
   --yui-fs-inline-code: 0.88em;
-  --yui-radius: 14px;
-  --yui-radius-input: 12px;
-  --yui-radius-composer: 20px;
-  --yui-radius-chip: 999px;
-  --yui-radius-row: 10px;
-  --yui-radius-img: 10px;
-  --yui-radius-group: 12px;
-  --yui-radius-control: 8px;
-  --yui-radius-compact: 6px;
   --yui-radius-link: 4px;
+  --yui-radius-control: 10px;
+  --yui-radius-row: 14px;
+  --yui-radius-group: 20px;
   --yui-radius-pill: 999px;
-  --yui-ask-chip-height: 28px;
-  --yui-sigchip-h: 1.75rem; /* 28px: a signal pill, and the chip column's "+N" row in its look */
+  --yui-chip-h: 1.75rem; /* 28px: a floating chip, and the room the bubble leaves for one */
   --yui-bubble-bottom: 8%; /* Character's lower band — bottom anchor so face and body stay clear */
   /* Three speech lines at line-height 1.75 + 62px padding (30px top, 32px bottom) */
   --yui-bubble-three-lines: calc(3 * 1.75 * var(--yui-fs-speech) + 62px);
@@ -171,40 +188,45 @@
 :root[data-theme="hearth"] {
   color-scheme: dark;
   /* Select chevron in the theme's Text mute; the one colour a data URI cannot read from a token */
-  --yui-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%23989189' stroke-width='1.4' stroke-linecap='round'><path d='M3 4.5 6 7.5 9 4.5'/></svg>");
-  --yui-accent: oklch(0.8 0.13 75);
-  --yui-accent-soft: oklch(0.8 0.13 75 / 0.45);
-  --yui-accent-faint: oklch(0.8 0.13 75 / 0.16);
-  --yui-text: oklch(0.95 0.012 80);
-  --yui-text-dim: oklch(0.78 0.016 75);
-  --yui-text-mute: oklch(0.66 0.014 72);
-  --yui-ink: oklch(0.22 0.01 70);
-  --yui-scrim: oklch(0.2 0.014 70 / 0.8);
-  --yui-scrim-strong: oklch(0.18 0.014 70 / 0.9);
-  --yui-edge: oklch(0.97 0.01 80 / 0.1);
-  --yui-edge-strong: oklch(0.97 0.01 80 / 0.16);
-  --yui-panel-bg: oklch(0.16 0.014 70);
-  --yui-stage-bg: oklch(0.13 0.012 70);
-  --yui-threads-base: oklch(0.235 0.014 70);
+  --yui-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%23b09eb2' stroke-width='1.4' stroke-linecap='round'><path d='M3 4.5 6 7.5 9 4.5'/></svg>");
+  --yui-accent: oklch(0.758 0.126 3);
+  --yui-accent-soft: oklch(0.758 0.126 3 / 0.45);
+  --yui-accent-faint: oklch(0.758 0.126 3 / 0.16);
+  --yui-on-accent: oklch(0.254 0.058 359);
+  --yui-soft: oklch(0.371 0.048 310);
+  --yui-control-edge: oklch(0.605 0.049 310);
+  --yui-text: oklch(0.946 0.016 352);
+  --yui-text-dim: oklch(0.793 0.032 334);
+  --yui-text-mute: oklch(0.72 0.036 322);
+  --yui-ink: oklch(0.22 0.015 3);
+  --yui-scrim: oklch(0.278 0.042 305 / 0.95);
+  --yui-scrim-strong: oklch(0.278 0.042 305 / 0.95);
+  --yui-edge: oklch(0.946 0.016 352 / 0.1);
+  --yui-edge-strong: oklch(0.946 0.016 352 / 0.16);
+  --yui-panel-bg: oklch(0.268 0.04 303);
+  --yui-stage-bg: oklch(0.629 0.03 12);
+  --yui-threads-base: oklch(0.278 0.042 305);
   /* Read-only Artifact window sheet tokens. */
-  --yui-artifact-sheet: oklch(0.185 0.013 68);
-  --yui-artifact-code-bg: oklch(0.152 0.012 68);
-  --yui-artifact-table-head: oklch(0.212 0.013 68);
-  --yui-artifact-tag-bg: oklch(0.96 0.01 80 / 0.07);
-  --yui-threads-head: oklch(0.2 0.014 70);
-  --yui-threads-side: oklch(0.165 0.014 70);
-  --yui-group-bg: oklch(0.97 0.01 80 / 0.035);
-  --yui-hover: oklch(0.97 0.01 80 / 0.06);
-  --yui-selected: oklch(0.97 0.01 80 / 0.11);
-  --yui-field: oklch(0.13 0.012 70 / 0.8);
-  --yui-track: oklch(0.5 0.01 70 / 0.35);
-  --yui-knob: oklch(0.96 0.01 80);
-  --yui-knob-shadow: oklch(0.1 0.01 70 / 0.5);
-  --yui-danger: oklch(0.77 0.11 35);
-  --yui-danger-soft: oklch(0.77 0.11 35 / 0.45);
-  --yui-danger-faint: oklch(0.77 0.11 35 / 0.14);
-  --yui-ok: oklch(0.82 0.14 150);
-  --yui-ok-soft: oklch(0.82 0.14 150 / 0.4);
+  --yui-artifact-sheet: oklch(0.278 0.042 305);
+  --yui-artifact-code-bg: oklch(0.243 0.037 303);
+  --yui-artifact-table-head: oklch(0.305 0.045 304);
+  --yui-artifact-tag-bg: oklch(0.946 0.016 352 / 0.07);
+  --yui-threads-head: oklch(0.243 0.037 303);
+  --yui-threads-side: oklch(0.21 0.034 303);
+  --yui-group-bg: oklch(0.313 0.046 304);
+  --yui-hover: oklch(0.946 0.016 352 / 0.06);
+  --yui-selected: oklch(0.946 0.016 352 / 0.11);
+  --yui-field: oklch(0.241 0.037 303);
+  --yui-track: oklch(0.605 0.049 310 / 0.5);
+  --yui-knob: oklch(0.96 0.012 352);
+  --yui-knob-shadow: oklch(0.12 0.03 303 / 0.5);
+  --yui-danger: oklch(0.828 0.098 36);
+  --yui-danger-soft: oklch(0.828 0.098 36 / 0.45);
+  --yui-danger-faint: oklch(0.828 0.098 36 / 0.14);
+  --yui-ok: oklch(0.846 0.091 169);
+  --yui-ok-soft: oklch(0.846 0.091 169 / 0.4);
+  --yui-caution: oklch(0.385 0.055 80);
+  --yui-caution-edge: oklch(0.7 0.11 80);
   --yui-heart-rose: oklch(0.72 0.16 10);
   --yui-heart-rose-hi: oklch(0.88 0.07 14);
   --yui-heart-rose-deep: oklch(0.56 0.16 10);
@@ -215,11 +237,26 @@
   --yui-heart-empty: oklch(0.97 0.01 80 / 0.35);
   --yui-heart-gloss: oklch(0.99 0.01 80 / 0.85);
   --yui-heart-glow: oklch(0.72 0.17 12 / 0.75);
-  --yui-float: 0 8px 32px oklch(0.12 0.02 70 / 0.4);
-  --yui-cloud-plate: oklch(0.18 0.014 70 / 0.93);
-  --yui-cloud-puff: oklch(0.21 0.014 70);
-  --yui-cloud-line: oklch(0.8 0.13 75 / 0.55);
-  --yui-cloud-shadow: drop-shadow(0 8px 16px oklch(0.12 0.02 70 / 0.45));
+  /* The sticker icons: the art reads the same in both themes, its outline and shadow follow the theme */
+  --yui-icon-rose: oklch(0.709 0.16 8);
+  --yui-icon-blush: oklch(0.872 0.072 4);
+  --yui-icon-peach: oklch(0.835 0.103 52);
+  --yui-icon-butter: oklch(0.887 0.132 87);
+  --yui-icon-mint: oklch(0.837 0.085 171);
+  --yui-icon-sky: oklch(0.817 0.082 240);
+  --yui-icon-lilac: oklch(0.777 0.102 297);
+  --yui-icon-cream: oklch(0.975 0.018 70);
+  --yui-icon-plum: oklch(0.504 0.064 305);
+  --yui-icon-ember: oklch(0.697 0.158 38);
+  --yui-icon-sun: oklch(0.776 0.148 78);
+  --yui-icon-line: oklch(0.391 0.05 356);
+  --yui-icon-outline: oklch(0.9 0.015 80);
+  --yui-icon-shadow: none;
+  --yui-float: 0 8px 32px oklch(0.12 0.03 303 / 0.4);
+  --yui-cloud-plate: oklch(0.278 0.042 305 / 0.95);
+  --yui-cloud-puff: oklch(0.278 0.042 305);
+  --yui-cloud-line: oklch(0.634 0.096 357);
+  --yui-cloud-shadow: drop-shadow(0 8px 16px oklch(0.12 0.03 303 / 0.45));
   --yui-paper: oklch(0.43 0.035 70);
   --yui-paper-ink: oklch(0.95 0.012 80);
   --yui-paper-accent: oklch(0.85 0.11 75);
@@ -230,13 +267,13 @@
   --yui-paper-hole: oklch(0.27 0.016 67);
   /* Single wire-ring and punch-hole tile; data URI carries the sRGB match for hole, edge and ring. */
   --yui-paper-rings: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='15' viewBox='0 0 20 15'><circle cx='14.5' cy='7.5' r='2.1' fill='%232c251e' stroke='%231c140c' stroke-opacity='0.45' stroke-width='0.85'/><path d='M14.5 5.7 C1.8 4.3 1.8 10.7 14.5 9.3' fill='none' stroke='%23d6c9b8' stroke-width='1.5' stroke-linecap='round'/></svg>");
-  --yui-text-shadow: 0 1px 2px oklch(0.1 0.01 70 / 0.55);
-  --yui-accent-ink: oklch(0.85 0.11 75);
+  --yui-text-shadow: 0 1px 2px oklch(0.1 0.02 303 / 0.55);
+  --yui-accent-ink: oklch(0.84 0.094 3);
   --yui-avatar-l: 0.78;
   --yui-avatar-c: 0.12;
-  --yui-crop-stage: oklch(0.32 0.005 250);
-  --yui-crop-shade: oklch(0.15 0.01 70 / 0.62);
-  --yui-crop-ring: oklch(0.99 0.004 85 / 0.9);
+  --yui-crop-stage: oklch(0.32 0.005 303);
+  --yui-crop-shade: oklch(0.15 0.01 303 / 0.62);
+  --yui-crop-ring: oklch(0.99 0.005 55 / 0.9);
   /* The relation shift staging's palette reads the same in both themes: it sits on the desktop beside her, like her render */
   --yui-shift-rose: oklch(0.7 0.16 14);
   --yui-shift-rose-hi: oklch(0.86 0.09 22);

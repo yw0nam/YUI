@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="../../src/ui/controls/row/row.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
 <link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
 <link rel="stylesheet" href="../../src/ui/controls/check-line/check-line.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-window.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/preset/preset.css">
@@ -115,7 +116,7 @@ header h1 {
 .seg button,
 .mock-btn {
   border: 0;
-  border-radius: var(--yui-radius-compact);
+  border-radius: var(--yui-radius-control);
   background: transparent;
   color: var(--yui-text-dim);
   font: inherit;
@@ -638,7 +639,7 @@ header h1 {
             </div>
             <button
               type="button"
-              class="yui-pill yui-pill--go yui-local-access__revoke${focusCls}"
+              class="yui-btn yui-local-access__revoke${focusCls}" data-variant="danger" data-size="sm"
               data-revoke="${esc(r.id)}"
               aria-label="Take back ${esc(ariaTarget)} for ${esc(r.preset)}"
             >${esc(T.takeBack)}</button>
@@ -651,7 +652,7 @@ header h1 {
     return `<div class="yui-sec" id="sec-local-access">
       <div class="yui-sec__head">
         <h2 class="yui-sec__title yui-local-access__title${headingFocusCls}" id="sec-local-access-title" tabindex="-1">${esc(T.sectionTitle)}</h2>
-        <button class="yui-reset yui-local-access__revoke-all" id="btn-take-back-all" type="button" ${showAll ? "" : "hidden"}>${esc(T.takeBackAll)}</button>
+        <button class="yui-btn yui-local-access__revoke-all" data-variant="link" id="btn-take-back-all" type="button" ${showAll ? "" : "hidden"}>${esc(T.takeBackAll)}</button>
       </div>
       <p class="yui-sec__note">${esc(T.permsNote)}</p>
       <div class="yui-group">${rowsHtml}</div>

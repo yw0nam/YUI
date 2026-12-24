@@ -8,6 +8,7 @@
      Links the real stylesheets; mock-only staging (desktop backdrop, toolbar, character silhouette, storyboard caption) and proposed multi-question stepper CSS live in <style>. -->
 <link rel="stylesheet" href="../../src/ui/tokens.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/window/ask-window.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
 <link rel="stylesheet" href="../../src/ui/controls/answer-area/answer-area.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/card/ask-card.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/chip/ask-chip.css">
@@ -98,7 +99,7 @@ body {
 .mock-seg button,
 .mock-btn {
   border: 0;
-  border-radius: var(--yui-radius-compact);
+  border-radius: var(--yui-radius-control);
   background: transparent;
   color: var(--yui-text-dim);
   font: inherit;
@@ -268,7 +269,7 @@ body {
   width: 341px;
   justify-self: center;
   padding: 9px 12px;
-  border-radius: var(--yui-radius-input);
+  border-radius: var(--yui-radius-control);
   background: var(--yui-scrim-strong);
   box-shadow: var(--yui-float);
   color: var(--yui-text-mute);
@@ -616,7 +617,7 @@ body {
 
                   <div class="yui-answer__composer" id="q-composer">
                     <textarea id="q-text" rows="1" placeholder="Write another answer…"></textarea>
-                    <button type="button" class="yui-answer__send" id="q-send">Send</button>
+                    <button type="button" class="yui-btn yui-answer__send" data-variant="primary" id="q-send">Send</button>
                   </div>
 
                   <div class="yui-ask-send-meta">

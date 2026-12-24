@@ -14,7 +14,7 @@
   font-size: var(--yui-fs-body);
   color: var(--yui-text);
   background-color: var(--yui-field);
-  border: 1px solid transparent;
+  border: 1px solid var(--yui-control-edge);
   border-radius: var(--yui-radius-control);
   cursor: pointer;
   background-image: var(--yui-chevron);
@@ -26,7 +26,7 @@
 }
 
 .yui-select:hover {
-  border-color: var(--yui-edge);
+  border-color: var(--yui-text-mute);
 }
 
 .yui-select:focus-visible {
@@ -36,6 +36,7 @@
 }
 
 .yui-select--single {
+  border-color: transparent;
   cursor: default;
   color: var(--yui-text-dim);
   background-image: none;
@@ -67,7 +68,7 @@
 
 .yui-select-item {
   padding: 0.375rem 0.5rem;
-  border-radius: calc(var(--yui-radius-control) - 2px);
+  border-radius: calc(var(--yui-radius-control) - 0.25rem);
   color: var(--yui-text);
   font-size: var(--yui-fs-body);
   white-space: nowrap;

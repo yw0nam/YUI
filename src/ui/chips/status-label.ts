@@ -10,7 +10,7 @@ import "./status-label.css";
 import { createElement } from "react";
 import type { ToolStatus as TurnToolStatus } from "../../contract";
 import type { createScreenshotSettings } from "../../settings/capture/screenshot-settings";
-import type { SettingsPage } from "../../settings/panels/settings-pages";
+import type { SettingsFocus, SettingsTab } from "../../settings/panels/settings-tabs";
 import type { FlagSettingsStore } from "../../settings/persisted-store";
 import type { RestState } from "../../settings/rest/rest-choices";
 import type { FocusBreak } from "../../settings/rest/rest-settings";
@@ -65,7 +65,7 @@ interface StatusLabelOptions {
   screenSettings?: Pick<FlagSettingsStore, "get" | "subscribe">;
   voice: VoiceInputStatus;
   /** Opens the settings panel (or a specific page when named). */
-  onOpenSettings?: (page?: SettingsPage) => void;
+  onOpenSettings?: (page?: SettingsTab, focus?: SettingsFocus) => void;
   /** Opens the system's microphone privacy pane beside a blocked mic; without it the label offers none. */
   onOpenMicSettings?: () => void;
   /** A failed turn's notice and its action; without it the label carries none. */
@@ -229,7 +229,11 @@ export function createStatusLabel({
 
     // Failure notices auto-reveal on arrival and fold after --yui-dwell without resetting on unrelated renders.
     const nextFailureToken = activeFailure?.token ?? null;
-    if (nextFailureToken !== null && nextFailureToken !== prevFailureToken) {
+    if (
+      nextFailureToken !== null &&
+      nextFailureToken !== prevFailureToken &&
+      !activeFailure?.closed
+    ) {
       disclosure.autoReveal("failure", readDurationMs(el, "--yui-dwell", DEFAULT_DWELL_MS));
     }
     prevFailureToken = nextFailureToken;

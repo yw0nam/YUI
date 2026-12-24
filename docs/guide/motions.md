@@ -342,7 +342,7 @@ They are converted to `.vrma` through the Mate-Engine `YuiExport.YuiVrmaExport` 
 
 A `false` entry stays renderable locally but is kept out of the agent-facing motion vocabulary on every transport, as are all `reactive` and `ambient` entries: the declared tool's `motion_id` enum and the WebSocket `vocabulary` frames. The agent therefore never selects it.
 
-The agent-selectable set is `happy, laugh, embarrassed, sheepish, calm, idle_lively, dance, sulk`, plus every custom motion. Each character can switch any of them out on Settings › Body › Motions; the vocabulary is re-sent when a switch, a custom motion's name or the list changes.
+The agent-selectable set is `happy, laugh, embarrassed, sheepish, calm, idle_lively, dance, sulk`, plus every custom motion. Each character can switch any of them out under **Settings › Character › Advanced › Places by situation › In conversation**; the vocabulary is re-sent when a switch, a custom motion's name or the list changes.
 
 | motion | why it is out of the vocabulary |
 |---|---|
@@ -365,9 +365,9 @@ The agent-selectable set is `happy, laugh, embarrassed, sheepish, calm, idle_liv
 
 ## Playback settings
 
-### Motions on Body
+### Motions on Character
 
-Settings › Body › Motions sets every motion choice for the character the settings window edits. Each character keeps its own choices in `yui.motion_settings`; a new character made from another copies them. `configs/motions.json` is never written.
+**Settings › Character › Advanced › Places by situation** sets every motion choice for the character the settings window edits. Each character keeps its own choices in `yui.motion_settings`; a new character made from another copies them. `configs/motions.json` is never written.
 
 - **A place with one clip** (a head pat at one closeness, a pickup, a settings visit clip) plays its default clip or a custom motion the user picks with Change. The custom clip keeps the place's playback policy: its loop, priority, grounding and root locks.
 - **A place whose clips rotate** (`idle` per closeness, and every entry with `variants`) lists its built-in clips and the custom motions added to it, each with an on/off switch. The rotation picks only from the switched-on clips. With every clip off, the place plays the entry's own `vrma_path`.
@@ -419,7 +419,7 @@ A fallback never chains to its own fallback, so `A → B → A` cannot happen. T
 
 ## Custom motions
 
-A user adds `.vrma` clips ([VRM Animation](https://vrm.dev/en/vrma/)) from Settings › Body › Motions › Add from file…, several at once. Each file is copied into the app data folder's `motions/`. A refused file is named with its reason, and the other files are still added.
+A user adds `.vrma` clips ([VRM Animation](https://vrm.dev/en/vrma/)) from **Settings › Character › Advanced › Motion files › Add from file…**, several at once. Each file is copied into the app data folder's `motions/`. A refused file is named with its reason, and the other files are still added.
 
 A file is accepted when it is a self-contained VRM Animation: glTF binary version 2 with the `VRMC_vrm_animation` extension, at least one animation, no external files, and at most 64 MiB.
 

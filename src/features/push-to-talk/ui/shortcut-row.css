@@ -1,4 +1,4 @@
-/* Push-to-talk shortcut row in Settings › Listening and bubble. */
+/* Push-to-talk shortcut row in Settings › Voice. */
 
 .yui-push-to-talk {
   align-items: center;
@@ -19,7 +19,7 @@
   width: 100%;
   min-height: 2rem;
   padding: 0 0.2rem 0 0;
-  border: 1px solid var(--yui-edge);
+  border: 1px solid var(--yui-control-edge);
   border-radius: var(--yui-radius-control);
   background: var(--yui-field);
   transition:
@@ -29,7 +29,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .yui-push-to-talk__field:hover {
-    border-color: var(--yui-edge-strong);
+    border-color: var(--yui-text-mute);
   }
 }
 
@@ -41,7 +41,7 @@
 
 .yui-push-to-talk__field:has(.yui-push-to-talk__trigger:focus-visible) {
   border-color: var(--yui-accent);
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: 0 0 0 2px var(--yui-accent);
 }
 
 .yui-push-to-talk__field.is-error {
@@ -56,7 +56,7 @@
 
 .yui-push-to-talk__field.is-error:has(.yui-push-to-talk__trigger:focus-visible) {
   border-color: var(--yui-danger);
-  box-shadow: 0 0 0 2px var(--yui-danger-soft);
+  box-shadow: 0 0 0 2px var(--yui-danger);
 }
 
 .yui-push-to-talk__trigger {
@@ -99,13 +99,6 @@
   background: var(--yui-accent);
   box-shadow: 0 0 0 3px var(--yui-accent-faint);
   animation: yui-push-to-talk-pulse 1.4s ease-in-out infinite;
-}
-
-.yui-push-to-talk__trigger-warn {
-  flex: none;
-  width: 0.95rem;
-  height: 0.95rem;
-  color: var(--yui-danger);
 }
 
 @keyframes yui-push-to-talk-pulse {
@@ -152,30 +145,6 @@
   display: inline-block;
   font-size: 1.15em;
   transform: translateY(0.1em);
-}
-
-.yui-push-to-talk__clear {
-  flex: none;
-  width: 1.625rem;
-  height: 1.625rem;
-  min-width: 24px;
-  min-height: 24px;
-  color: var(--yui-text-dim);
-  transition:
-    background-color var(--yui-dur-fast) var(--yui-ease),
-    color var(--yui-dur-fast) var(--yui-ease),
-    transform var(--yui-dur-fast) var(--yui-ease);
-}
-
-.yui-push-to-talk__clear:active {
-  transform: scale(0.97);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .yui-push-to-talk__clear:hover {
-    background: var(--yui-hover);
-    color: var(--yui-text);
-  }
 }
 
 /* Reserves two sub-lines while recording so an inline refusal keeps row height steady. */
@@ -226,26 +195,11 @@
   border: 0;
 }
 
-.yui-push-to-talk__status-icon {
-  flex: none;
-  width: 0.9rem;
-  height: 0.9rem;
-  margin-top: 0.14rem;
-}
-
 .yui-push-to-talk__hint {
   display: block;
   font-size: var(--yui-fs-sub);
   line-height: 1.45;
   color: var(--yui-text-dim);
-}
-
-.yui-push-to-talk__stt-link {
-  padding: 0.125rem 0.15rem;
-  min-height: 24px;
-  display: inline-flex;
-  align-items: center;
-  font-size: var(--yui-fs-sub);
 }
 
 @container (width <= 39rem) {
@@ -257,13 +211,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .yui-push-to-talk__field,
-  .yui-push-to-talk__trigger,
-  .yui-push-to-talk__clear {
+  .yui-push-to-talk__trigger {
     transition: none;
   }
 
-  .yui-push-to-talk__trigger:active,
-  .yui-push-to-talk__clear:active {
+  .yui-push-to-talk__trigger:active {
     transform: none;
   }
 

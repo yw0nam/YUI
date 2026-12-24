@@ -44,7 +44,7 @@ import { createPresence } from "../../io/presence/presence";
 import type { ScreenCapturer } from "../../io/window/capture/screen-source-provider";
 import { buildScreenshotBlock } from "../../io/window/capture/screenshot-context";
 import type { Renderer } from "../../renderer";
-import type { SettingsFocus, SettingsPage } from "../../settings/panels/settings-pages";
+import type { SettingsFocus, SettingsTab } from "../../settings/panels/settings-tabs";
 import { presetIdForWindow, readPresetName } from "../../settings/preset/active-preset";
 import { readOpenPresetIds } from "../../settings/preset/pet-windows";
 import { isRunning } from "../../settings/rest/rest-choices";
@@ -143,7 +143,7 @@ export function wireDispatcher(deps: {
   getVocabulary: () => ExpressVocabulary;
   /** The tools this window declares beside generate_express; empty outside Tauri. */
   windowTools?: readonly ClientTool[];
-  openSettings?: (tab: SettingsPage, focus?: SettingsFocus) => void;
+  openSettings?: (tab: SettingsTab, focus?: SettingsFocus) => void;
   showVoiceError: (reason: string, message?: string) => void;
   /** The status label's failed-turn notice, posted when no input is open and cleared as a turn starts. */
   turnNotice: Pick<TurnNoticeStore, "show" | "clear">;

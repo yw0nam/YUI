@@ -232,7 +232,7 @@ it("shows the not-connected hint and opens settings on Connection when no chat s
   await vi.waitFor(
     () =>
       expect(document.querySelector(".yui-bubble__text")?.textContent).toBe(
-        "We're not connected yet · shall we set it up?",
+        "We're not connected yet",
       ),
     { timeout: 5_000 },
   );
@@ -240,7 +240,7 @@ it("shows the not-connected hint and opens settings on Connection when no chat s
   expect(action?.textContent).toBe("Connect");
   action!.click();
 
-  await vi.waitFor(() => expect(opened).toEqual(["/settings.html?page=conn"]));
+  await vi.waitFor(() => expect(opened).toEqual(["/settings.html?page=connection"]));
 });
 
 it("sends a typed message to the configured chat server and shows its reply in the bubble", async () => {

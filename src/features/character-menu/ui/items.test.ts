@@ -65,44 +65,65 @@ it("marks each top-level toggle with its state", () => {
   ]);
 });
 
+it("writes On under a toggle that is on, but not under Talk, whose open input shows it", () => {
+  const on = state({ talk: true, clickThrough: true, listen: true, unified: true });
+  const items = [...topItems("main", on).right, ...listItems("more", "main", on)];
+
+  expect(items.filter((i) => i.role === "toggle").map((i) => [i.id, i.value])).toEqual([
+    ["talk", undefined],
+    ["click_through", "On"],
+    ["listen", "On"],
+    ["unified", "On"],
+  ]);
+});
+
+it.each([
+  ["the chosen body, no voice and the pace", {}, ["Natsume", "None", "Normal"]],
+  ["a voice and another pace", { voice: "v1", pace: "high" }, ["Natsume", "Soft", "More"]],
+  [
+    "nothing for a body or voice its list does not hold",
+    { body: "gone", voice: "gone" },
+    [undefined, undefined, "Normal"],
+  ],
+] as const)("shows %s under Body, Voice and Pace", (_name, over, values) => {
+  const { left } = topItems("main", state(over));
+
+  expect(left.map((i) => i.value)).toEqual([...values, undefined]);
+});
+
 const clock = (h: number, m: number, day = 26) => new Date(2026, 10, day, h, m).getTime();
 
 it.each([
-  ["off", null, clock(21, 10), ["Rest", false, false]],
+  ["off", null, clock(21, 10), ["Rest", undefined, false]],
   [
     "resting until morning",
     { kind: "rest", choice: "morning", startedAt: clock(21, 10), endsAt: clock(8, 0, 27) },
     clock(21, 10),
-    ["Rest · 08:00", true, false],
+    ["Rest", "Until 08:00", true],
   ],
   [
     "seven minutes into Focus 50",
     { kind: "focus", choice: "focus_50", startedAt: clock(14, 0), endsAt: clock(14, 50) },
     clock(14, 7),
-    ["Focus · 43 min", true, false],
+    ["Focus", "43 min left", true],
   ],
   [
     "resting until the user turns it off",
     { kind: "rest", choice: "until_off", startedAt: clock(21, 10) },
     clock(21, 12),
-    ["Rest", true, true],
+    ["Rest", "On", true],
   ],
   [
     "in a quiet span",
     { kind: "quiet", endsAt: clock(12, 0) },
     clock(10, 20),
-    ["Quiet · 12:00", false, false],
+    ["Quiet", "Until 12:00", false],
   ],
-  ["in an all-day quiet span", { kind: "quiet" }, clock(10, 20), ["Quiet", false, false]],
-] as const)("labels Rest %s and opens its list", (_name, rest, now, [label, on, onText]) => {
+  ["in an all-day quiet span", { kind: "quiet" }, clock(10, 20), ["Quiet", undefined, false]],
+] as const)("labels Rest %s and opens its list", (_name, rest, now, [label, value, on]) => {
   const item = topItems("main", state({ rest: rest as RestState | null }), now).right[1]!;
 
-  expect([item.role, item.label, item.on === true, item.onText === true]).toEqual([
-    "list",
-    label,
-    on,
-    onText,
-  ]);
+  expect([item.role, item.label, item.value, item.on === true]).toEqual(["list", label, value, on]);
 });
 
 it("labels Rest with the break's time left, in the off look, over a quiet span", () => {
@@ -113,7 +134,7 @@ it("labels Rest with the break's time left, in the off look, over a quiet span",
 
   const item = topItems("main", state(over), clock(14, 57)).right[1]!;
 
-  expect([item.label, item.on === true]).toEqual(["Break · 3 min", false]);
+  expect([item.label, item.value, item.on === true]).toEqual(["Break", "3 min left", false]);
 });
 
 const OFF_ROWS = [
@@ -186,7 +207,7 @@ it.each([
 });
 
 it("the Rest list in a break holds its time, End now and both Focus rows", () => {
-  const over = { focusBreak: { endsAt: clock(15, 0), goal: "Quarterly report" } };
+  const over = { focusBreak: { endsAt: clock(15, 0) } };
 
   const items = listItems("rest", "main", state(over), clock(14, 57));
 
@@ -201,13 +222,21 @@ it("the Rest list in a break holds its time, End now and both Focus rows", () =>
 });
 
 it.each([
-  ["main", ["back", "threads", "unified", "terminal", "reset", "quit"], 2],
-  ["bound", ["back", "threads", "unified", "terminal", "reset", "turn-off"], undefined],
-] as const)("the %s window's More list holds %j", (kind, more, badge) => {
+  [
+    "main",
+    ["back", "threads", "unified", "terminal", "more-divider", "reset", "quit"],
+    "2 waiting",
+  ],
+  [
+    "bound",
+    ["back", "threads", "unified", "terminal", "more-divider", "reset", "turn-off"],
+    undefined,
+  ],
+] as const)("the %s window's More list holds %j, with the waiting Threads as %s", (kind, more, waiting) => {
   const items = listItems("more", kind, state({ unified: true }));
 
   expect(ids(items)).toEqual(more);
-  expect(items.find((i) => i.id === "threads")!.badge).toBe(badge);
+  expect(items.find((i) => i.id === "threads")!.value).toBe(waiting);
   expect(items.find((i) => i.id === "unified")!.on).toBe(true);
   expect(items.filter((i) => i.role === "danger").map((i) => i.id)).toEqual(
     more.filter((id) => id === "reset" || id === "turn-off" || id === "quit"),

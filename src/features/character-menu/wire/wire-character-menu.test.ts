@@ -95,7 +95,6 @@ function wired() {
   const actions = {
     talk: vi.fn(),
     rest: vi.fn(),
-    focus: vi.fn(),
     stepAside: vi.fn(),
     clickThrough: vi.fn(),
     listen: vi.fn(),
@@ -136,6 +135,7 @@ function wired() {
       } as unknown as Deps["bridge"],
       ports: { read: () => state, actions },
       subscribeRest: () => () => {},
+      subscribeChoices: () => () => {},
       subscribeAttitude: () => () => {},
       isTauri: () => true,
     }),

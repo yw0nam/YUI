@@ -78,7 +78,7 @@ onMounted(() => {
           </a>
           <a :href="withBase('/guide/connect-a-backend')" class="step">
             <h3><span class="num">2</span>Connect a backend</h3>
-            <p>Pick a provider and a model on the Connection page.</p>
+            <p>Pick a provider and a model on the Connection tab.</p>
           </a>
           <a :href="withBase('/guide/controls')" class="step">
             <h3><span class="num">3</span>Talk to her</h3>
@@ -141,7 +141,7 @@ onMounted(() => {
             <figure class="media">
               <img
                 :src="withBase('/shots/settings-proactive.png')"
-                alt="The Proactive settings page with How often she speaks up and a switch per source it reacts to"
+                alt="The Talk first tab of the settings window"
                 width="760"
                 height="680"
                 loading="lazy"

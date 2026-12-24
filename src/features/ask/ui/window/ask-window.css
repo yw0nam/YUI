@@ -1,4 +1,4 @@
-/* The Ask window's page: one card at a time in an opaque cloud outline, under a head of her face, the card's title and 나중에, then its time left and the pager. Tokens in ../../../../ui/tokens.css. */
+/* The Ask window's page: one letter card at a time, its head in the tint of what the card asks for, over the card's middle and its answers. Tokens in ../../../../ui/tokens.css. */
 
 html.yui-ask-page,
 html.yui-ask-page body {
@@ -7,7 +7,7 @@ html.yui-ask-page body {
   background: transparent;
 }
 
-/* The cloud's margin (CLOUD_MARGIN in ../cloud/cloud-path.ts) on every side, so its puffs and shadow stay inside the window. */
+/* Room on every side for the card's shadow and for the icon standing over its top edge. */
 html.yui-ask-page #app {
   box-sizing: border-box;
   padding: 24px;
@@ -17,10 +17,10 @@ html.yui-ask-page #app {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
   box-sizing: border-box;
   max-height: 100%;
-  padding: 30px 30px 28px;
+  /* The plate's edge, so the head's tint and the answers stay inside it. */
+  padding: 1px;
   color: var(--yui-text);
   font-family: var(--yui-font);
   outline: none;
@@ -33,6 +33,17 @@ html.yui-ask-page #app {
     transform var(--yui-dur) var(--yui-ease);
 }
 
+/* The card's plate: opaque, and its shadow ends inside the 24px margin, which Float does not. */
+.yui-ask-window::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-cloud-puff);
+  filter: var(--yui-cloud-shadow);
+}
+
 /* Korean breaks between words; Japanese and other locales keep default wrapping for kana, kanji and kinsoku. */
 .yui-ask-window:lang(ko) {
   word-break: keep-all;
@@ -40,15 +51,6 @@ html.yui-ask-page #app {
 
 .yui-ask-window[data-side="left"] {
   transform-origin: 100% 40%;
-}
-
-/* The focus ring of the window and its cards: Amber reads 2.94:1 on Dawn's cloud fill, Accent ink 7.55:1; Hearth keeps Amber. */
-.yui-ask-window {
-  --yui-ask-ring: var(--yui-accent-ink);
-}
-
-:root[data-theme="hearth"] .yui-ask-window {
-  --yui-ask-ring: var(--yui-accent);
 }
 
 .yui-ask-window.is-entered {
@@ -65,40 +67,76 @@ html.yui-ask-page #app {
   display: none;
 }
 
-/* The page sits above its outline. */
-.yui-ask-window > :not(svg) {
-  position: relative;
-}
-
-/* The window's material is opaque, the tail puffs' fill: no frost and no stacked alpha. */
-.yui-ask-window .yui-cloud__shape {
-  fill: var(--yui-cloud-puff);
-}
-
+/* The icon and the title name what the card asks for; the tint repeats it. */
 .yui-ask-window__head {
+  --yui-ask-mix: 36%;
+  position: relative;
   display: flex;
   flex: none;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
+  padding: 13px 12px 12px 17px;
+  border-radius: calc(var(--yui-radius-group) - 1px) calc(var(--yui-radius-group) - 1px) 0 0;
+  background: var(--yui-ask-tint);
   cursor: grab;
+}
+
+:root[data-theme="hearth"] .yui-ask-window__head {
+  --yui-ask-mix: 18%;
+}
+
+.yui-ask-window__head[data-kind="ask"] {
+  --yui-ask-tint: color-mix(
+    in oklab,
+    var(--yui-icon-butter) var(--yui-ask-mix),
+    var(--yui-cloud-puff)
+  );
+}
+
+.yui-ask-window__head[data-kind="settings"] {
+  --yui-ask-tint: color-mix(
+    in oklab,
+    var(--yui-icon-lilac) var(--yui-ask-mix),
+    var(--yui-cloud-puff)
+  );
+}
+
+.yui-ask-window__head:is([data-kind="plugin"], [data-kind="folder"]) {
+  --yui-ask-tint: color-mix(
+    in oklab,
+    var(--yui-icon-sky) var(--yui-ask-mix),
+    var(--yui-cloud-puff)
+  );
+}
+
+.yui-ask-window__head:is([data-kind="exec"], [data-kind="warn"]) {
+  --yui-ask-tint: var(--yui-danger-faint);
 }
 
 .yui-ask-window__head:active {
   cursor: grabbing;
 }
 
+/* The icon stands over the head's top edge, inside the window's margin. */
+.yui-ask-window__kind {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  margin: -26px 0 0;
+}
+
 .yui-ask-window__titles {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 5px;
   min-width: 0;
 }
 
 .yui-ask-window__title-row {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .yui-ask-window__title {
@@ -107,7 +145,7 @@ html.yui-ask-page #app {
   margin: 0;
   font-size: var(--yui-fs-speech);
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.4;
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
@@ -117,8 +155,8 @@ html.yui-ask-page #app {
 }
 
 .yui-ask-window__title:focus-visible {
-  outline: 2px solid var(--yui-ask-ring);
-  outline-offset: 2px;
+  outline: 2px solid var(--yui-accent);
+  outline-offset: 1px;
   border-radius: var(--yui-radius-link);
 }
 
@@ -134,27 +172,47 @@ html.yui-ask-page #app {
   display: none;
 }
 
-.yui-ask-window__time-row {
+/* As tall as the warn icon, so the last seconds move nothing. */
+.yui-ask-window__meta {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-height: 20px;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+}
+
+.yui-ask-window__name {
+  overflow: hidden;
+  color: var(--yui-text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yui-ask-window__time-slot,
+.yui-ask-window__time {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
 }
 
 .yui-ask-window__time {
-  color: var(--yui-text-mute);
-  font-size: var(--yui-fs-sub);
+  gap: 4px;
   font-variant-numeric: tabular-nums;
-  transition: color var(--yui-dur-fast) var(--yui-ease);
 }
 
 .yui-ask-window__time.is-low {
   color: var(--yui-danger);
+  font-weight: 600;
 }
 
 .yui-ask-window__pager {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   margin-left: auto;
 }
 
@@ -164,38 +222,12 @@ html.yui-ask-page #app {
 
 .yui-ask-window__count {
   margin-right: 4px;
-  color: var(--yui-text-dim);
-  font-size: var(--yui-fs-sub);
   font-variant-numeric: tabular-nums;
 }
 
+/* Anchors the alert dot over the arrow. */
 .yui-ask-window__arrow {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid var(--yui-edge);
-  border-radius: var(--yui-radius-pill);
-  background: var(--yui-scrim-strong);
-  color: var(--yui-text-dim);
-  cursor: pointer;
-}
-
-.yui-ask-window__arrow svg {
-  width: 14px;
-  height: 14px;
-}
-
-.yui-ask-window__arrow:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.yui-ask-window__arrow:hover:not(:disabled) {
-  background: var(--yui-hover);
-  color: var(--yui-text);
 }
 
 /* A page the arrow leads to runs under 10 s. */
@@ -212,38 +244,16 @@ html.yui-ask-page #app {
 
 .yui-ask-window__later {
   flex: none;
-  margin: -2px -6px 0 0;
-  padding: 2px 6px;
-  border: 0;
-  border-radius: var(--yui-radius-compact);
-  background: none;
-  color: var(--yui-text-dim);
-  font: inherit;
-  font-size: var(--yui-fs-sub);
-  cursor: pointer;
+  margin: -4px 0 0;
 }
 
-.yui-ask-window__later[hidden] {
-  display: none;
-}
-
-.yui-ask-window__later:hover {
-  background: var(--yui-hover);
-  color: var(--yui-text);
-}
-
-.yui-ask-window__arrow:focus-visible,
-.yui-ask-window__later:focus-visible {
-  outline: 2px solid var(--yui-ask-ring);
-  outline-offset: 1px;
-}
-
-/* The cards scroll inside a page taller than the window, so Allow, Deny and Send stay in reach. */
+/* The card's middle scrolls inside a page taller than the window; its answers stay over the bottom (../card/ask-card.css). */
 .yui-ask-window__pages {
+  position: relative;
   flex: 0 1 auto;
   min-height: 0;
-  margin-inline: -4px;
-  padding: 2px 4px;
+  padding: 14px 17px 0;
+  border-radius: 0 0 calc(var(--yui-radius-group) - 1px) calc(var(--yui-radius-group) - 1px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -275,6 +285,6 @@ html.yui-ask-page #app {
 /* The fallback sizes to its content and carries its own contrast on the transparent window. */
 .yui-ask-root > .yui-root-fallback {
   height: auto;
-  border-radius: var(--yui-radius);
+  border-radius: var(--yui-radius-group);
   background: var(--yui-cloud-puff);
 }

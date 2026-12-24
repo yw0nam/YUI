@@ -6,23 +6,23 @@ An agent that speaks the WebSocket contract, such as OpenClaw or Hermes Agent, c
 
 Set it by hand on Chat Completions.
 
-![Settings window, Connection page, Chat section with a provider and a model filled in](/shots/settings-connection.png)
+![Settings window, Connection tab](/shots/settings-connection.png)
 
 ## Setup
 
 1. Right-click the character and choose **Settings**.
-2. Open **Connection**. With no chat connected, it asks which agent you run: **OpenClaw**, **Hermes Agent**, or **No agent yet**. Only the option you pick opens.
-3. For OpenClaw or Hermes Agent, choose **Copy prompt** and give it to that agent. The agent sets up its side. Then you restart the agent's gateway, print its key with the command the page shows, and paste the key into YUI.
-4. For **No agent yet**, the page strongly recommends installing an agent, with each one's install guide.
-5. To set a server by hand, choose **Set it by hand**. Pick a **Provider**: OpenClaw, Hermes Agent, or Custom. OpenClaw and Hermes Agent set **Type** to WebSocket and fill their socket address (`http://127.0.0.1:18647` and `http://127.0.0.1:8646`). For Custom, enter the **Chat server URL** and the **Chat model** yourself, and set **Type** to Chat Completions.
+2. Open the **Connection** tab. With no chat connected, it asks **Who do you want to connect with?**: **OpenClaw**, **Hermes Agent**, or **No agent yet**. Only the option you pick opens.
+3. For OpenClaw or Hermes Agent, choose **Copy prompt** and give it to that agent. The agent sets up its side. Then you restart the agent's gateway, print its key with the command the tab shows, and paste the key into YUI.
+4. For **No agent yet**, the tab strongly recommends installing an agent, with each one's install guide.
+5. To set a server by hand, open **Advanced** and find the **Set it by hand** group. Pick a **Provider**: OpenClaw, Hermes Agent, or Custom. OpenClaw and Hermes Agent set **Connection type** to WebSocket and fill their address (`http://127.0.0.1:18647` and `http://127.0.0.1:8646`). For Custom, enter the **Address** and the **Model** yourself, and set **Connection type** to Chat Completions.
 
-6. Enter a **Chat API key** if the provider needs one, close the window, and press `/` to type a message.
+6. Enter a **Key** if the provider needs one, close the window, and press `/` to type a message.
 
 The line under a connection says whether that server answers. **Reconnect** checks again.
 
 ## Which protocol
 
-**Type** sets the protocol. WebSocket is the agent path. Chat Completions is the shipped `configs/endpoints.json` default.
+**Connection type** sets the protocol. WebSocket is the agent path. Chat Completions is the shipped `configs/endpoints.json` default.
 
 | Your backend | Protocol |
 | --- | --- |
@@ -31,9 +31,9 @@ The line under a connection says whether that server answers. **Reconnect** chec
 
 ## Tips
 
-- The same OpenAI key goes into **Chat API key** and into the **TTS API key** on the Voice page, so one key gives chat and voice.
+- The same OpenAI key goes into the **Key** field here and into the **TTS API key** under **Voice server** on **Voice**, so one key gives chat and voice.
 - Chat Completions needs a model that calls tools, because YUI always declares its expression tool (for example qwen3 on Ollama).
-- **Reasoning effort** sets how deeply the model thinks before it answers. A WebSocket backend decides this itself.
+- **Thinking depth** sets how deeply the model thinks before it answers. A WebSocket backend decides this itself.
 
 ## What the connection remembers
 

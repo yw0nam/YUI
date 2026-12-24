@@ -3,28 +3,33 @@
  * (the access line and the screens), or one line of text while there is no terminal.
  */
 
+import "../../../../ui/controls/button/button.css";
 import "./terminal-pane.css";
 import type { Terminal } from "../../../../contract";
 import { getLocale, t } from "../../../../ui/i18n";
-import { ownerLine, type PresetLookup, paneState, stateWord, titleLine } from "./terminal-meta";
+import { ownerLine, type PresetLookup, paneState, stateWord } from "./terminal-meta";
 
 function head(terminal: Terminal, preset: PresetLookup, onClose: () => void): HTMLElement {
   const el = document.createElement("header");
   el.className = "yui-threads-pane__head";
   const line = document.createElement("div");
   line.className = "yui-threads-pane__line";
-  line.append(ownerLine(terminal, preset), stateWord(paneState(terminal)));
+  line.append(ownerLine(terminal, preset), ...stateWord(paneState(terminal)));
   const titleRow = document.createElement("div");
   titleRow.className = "yui-terminal-pane__title";
   const title = document.createElement("h2");
   title.tabIndex = -1;
+  title.textContent = terminal.title;
+  title.title = terminal.id;
   const close = document.createElement("button");
   close.type = "button";
-  close.className = "yui-terminal-pane__close yui-threads-button";
+  close.className = "yui-btn yui-terminal-pane__close";
+  close.dataset.variant = "outline";
+  close.dataset.size = "sm";
   close.textContent = t("terminal.close");
   close.setAttribute("aria-label", t("terminal.close_aria"));
   close.addEventListener("click", onClose);
-  titleRow.append(titleLine(terminal, title), close);
+  titleRow.append(title, close);
   el.append(line, titleRow);
   return el;
 }

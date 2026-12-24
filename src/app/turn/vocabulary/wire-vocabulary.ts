@@ -25,7 +25,7 @@ export interface VocabularyWiring {
 export function wireVocabulary(deps: {
   getConfig: () => AppConfig;
   getEndpoints: () => EndpointsConfig;
-  /** The Voice page's provider and model edits land here, not in the disk config. */
+  /** The Voice tab's provider and model edits land here, not in the disk config. */
   endpointsSettings: { subscribe(cb: () => void): () => void };
   /** Carries the agent motion ids; a change is announced. */
   motionCatalog: {

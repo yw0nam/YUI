@@ -2,10 +2,10 @@
 
 import type { ReactNode } from "react";
 import type { Os } from "../../../tauri-env";
+import { Button } from "../../../ui/controls/button/button";
 import { Row } from "../../../ui/controls/row/row";
 import { Switch } from "../../../ui/controls/switch";
-import { Glyph } from "../../../ui/glyph/glyph";
-import { BOLD_ICON_ATTRS, WARN_PATHS } from "../../../ui/glyph/glyph-markup";
+import { Icon } from "../../../ui/glyph/icon/icon";
 import { t } from "../../../ui/i18n";
 import type { LoginItem } from "../io/login-item";
 import { useLoginItem } from "./use-login-item";
@@ -24,9 +24,9 @@ function StartAtLoginRow({ loginItem, os }: StartAtLoginRowDeps): ReactNode {
   const system = os === "windows" ? "win" : "mac";
   const label = t(`start_at_login.label_${system}`);
   const openSettings = (
-    <button className="yui-link-btn yui-help-btn" type="button" onClick={loginItem.openSettings}>
+    <Button variant="link" onClick={loginItem.openSettings}>
       {t(`start_at_login.open_${system}`)}
-    </button>
+    </Button>
   );
   const detail =
     view === "blocked" ? (
@@ -40,7 +40,7 @@ function StartAtLoginRow({ loginItem, os }: StartAtLoginRowDeps): ReactNode {
     ) : null;
 
   return (
-    <Row label={label} sub={t(`start_at_login.sub_${system}`)} detail={detail}>
+    <Row label={label} detail={detail}>
       <Switch
         checked={view === "on" || view === "refused_off"}
         disabled={pending || view === "unsupported"}
@@ -49,7 +49,7 @@ function StartAtLoginRow({ loginItem, os }: StartAtLoginRowDeps): ReactNode {
       />
       {view === "refused_on" || view === "refused_off" ? (
         <div className="yui-check__err yui-check__fade" role="alert">
-          <Glyph attrs={BOLD_ICON_ATTRS} paths={WARN_PATHS} />
+          <Icon name="warn" size={18} />
           <div>
             <span className="yui-check__err-text">{t(`start_at_login.${view}_${system}`)}</span>{" "}
             <span className="yui-check__err-help">{t("start_at_login.refused_help")}</span>
@@ -61,7 +61,7 @@ function StartAtLoginRow({ loginItem, os }: StartAtLoginRowDeps): ReactNode {
   );
 }
 
-/** The row as the General page draws it. */
+/** The row as the General tab draws it. */
 export function createStartAtLoginRow(deps: StartAtLoginRowDeps): () => ReactNode {
   return () => <StartAtLoginRow {...deps} />;
 }

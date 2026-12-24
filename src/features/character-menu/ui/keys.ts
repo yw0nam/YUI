@@ -15,27 +15,21 @@ export interface KeyFocus {
   confirming: boolean;
   /** Focus sits in the confirm row. */
   inConfirm: boolean;
-  /** Focus sits in the goal field, which keeps the keys that edit it. */
-  inField: boolean;
 }
 
 export type KeyMove =
   | { kind: "focus"; column: number; row: number }
   | { kind: "cancel"; to?: { column: number; row: number } }
   | { kind: "swap" }
-  | { kind: "start" }
   | { kind: "tab"; by: 1 | -1 }
   | { kind: "back" }
   | { kind: "close" };
 
 export function menuKey(key: string, shift: boolean, focus: KeyFocus): KeyMove | null {
-  const { rows, column, row, listColumn, confirming, inConfirm, inField } = focus;
+  const { rows, column, row, listColumn, confirming, inConfirm } = focus;
   const last = (rows[column] ?? 1) - 1;
   const to = (r: number): KeyMove => ({ kind: "focus", column, row: r });
-  if (inField && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return null;
   switch (key) {
-    case "Enter":
-      return inField ? { kind: "start" } : null;
     case "Escape":
       if (confirming) return { kind: "cancel" };
       return listColumn === null ? { kind: "close" } : { kind: "back" };

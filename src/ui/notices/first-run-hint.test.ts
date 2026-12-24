@@ -157,7 +157,7 @@ describe("maybeShowFirstRunHint — unconfigured chat backend", () => {
     const actions = showSpeechActions.mock.calls[0][0];
     expect(actions.map((a: { label: string }) => a.label)).toEqual(["hint.setup_action"]);
     actions[0].onClick();
-    expect(openSettings).toHaveBeenCalledWith("conn");
+    expect(openSettings).toHaveBeenCalledWith("connection");
   });
 
   it("hides the hint once its action opens the settings", () => {
@@ -168,7 +168,7 @@ describe("maybeShowFirstRunHint — unconfigured chat backend", () => {
     maybeShowFirstRunHint(deps);
 
     showSpeechActions.mock.calls[0][0][0].onClick();
-    expect(openSettings).toHaveBeenCalledWith("conn");
+    expect(openSettings).toHaveBeenCalledWith("connection");
     expect(hideSpeech).toHaveBeenCalledTimes(1);
     expect(hideSpeech).toHaveBeenCalledAfter(openSettings);
   });
@@ -178,10 +178,10 @@ describe("hint.setup_backend copy", () => {
   afterEach(() => setLocale("en"));
 
   it.each([
-    ["en", "We're not connected yet · shall we set it up?", "Connect"],
-    ["ko", "아직 대화가 연결되지 않았어요 · 함께 연결해 볼까요?", "연결하기"],
-    ["ja", "まだ接続していないの · いっしょに設定しよう？", "接続する"],
-  ] as const)("asks in plain words in %s", (locale, hint, action) => {
+    ["en", "We're not connected yet", "Connect"],
+    ["ko", "아직 대화가 연결되지 않았어요", "연결하기"],
+    ["ja", "まだ接続していないの", "接続する"],
+  ] as const)("states the condition alone in %s, beside the button that fixes it", (locale, hint, action) => {
     setLocale(locale);
     expect(t("hint.setup_backend")).toBe(hint);
     expect(t("hint.setup_action")).toBe(action);

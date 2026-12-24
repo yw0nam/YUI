@@ -96,15 +96,15 @@ Turning Relations off leaves any shift already waiting for the cross-window turn
 
 ## Relation events
 
-`io/chat/tools/relation.ts` (namespace `relation`), `io/bridge/inbox/relations-rpc.ts` (namespace `relations-rpc`), the Body page's Relations section and the Together page's Relations switch (namespace `quick-controls`, in the settings window), and `features/relation-shift/ambient/relation-shift.ts` (namespace `relation-shift`, in the pet window) log at `info`.
+`io/chat/tools/relation.ts` (namespace `relation`), `io/bridge/inbox/relations-rpc.ts` (namespace `relations-rpc`), the **How she feels** row on the Character tab and the Build relations switch (namespace `quick-controls`, in the settings window), and `features/relation-shift/ambient/relation-shift.ts` (namespace `relation-shift`, in the pet window) log at `info`.
 
 | Event | Fields | When |
 |---|---|---|
 | `relation_rated` | `target`, `delta`, `attitude`, `clamped` | A `rate_relation` call reached the store. See the field notes below. |
 | `relations_replaced` | `targets` | An ingress `PUT /relations` replaced the window's store; `targets` lists its keys. |
 | `relation_set` | `target`, `value`, `attitude` | The user released a Relations slider at a value other than the stored one. See the field notes below. |
-| `relations_toggle` | `enabled` | The user flipped the Relations switch. |
-| `mood_toggle` | `enabled` | The user flipped the Mood switch. |
+| `relations_toggle` | `enabled` | The user flipped the Build relations switch. |
+| `mood_toggle` | `enabled` | The user flipped the Show mood switch. |
 | `relation_shift` | `from`, `to`, `cause`, `steps` | Her relation toward the user crossed into another attitude. See the field notes below. |
 
 Field notes for `relation_rated`:
@@ -156,7 +156,7 @@ These modules log at `info` unless a row says otherwise:
 - `features/unified/ui/sequence.ts` (namespace `sequence`)
 - `io/window/openers/unified-window.ts` (namespace `unified-window`)
 - `features/unified/wire/open-cast.ts` via `windows/unified-main.ts` (namespace `unified-main`)
-- The Together page's switch row and Characters list (namespace `quick-controls`, in the settings window)
+- The Character tab's switch rows and Characters list (namespace `quick-controls`, in the settings window)
 - The Character menu's Unified chat item (namespace `character-menu-ports`, in the pet window)
 
 ### Sending, speech and stop
@@ -191,7 +191,7 @@ Field notes for `route`:
 | `quick-controls`, `character-menu-ports` | `unified_chat_toggle` | `enabled` | The user flipped the Unified chat switch or menu item. |
 | `character-menu-ports`, `bootstrap` | `rest_set` | `choice`, `via` | The user started a Rest choice or ended Rest (`choice` is `end`) from the Character menu's Rest list (`via` is `character_menu`), the tray's Rest item (`via` is `tray`), the button at a break's end (`via` is `next_block`) or the Things to do list (`via` is `things_to_do`). |
 | `bootstrap` | `things_request_dropped` | `reason` | A Things to do request pick arrived while a turn ran and was dropped (`reason` is `busy`). |
-| `quick-controls` | `bubble_display_change` | `mode` | The user picked a Bubble display mode (`recede`, `keep` or `voice_only`) on the Listening and bubble page. |
+| `quick-controls` | `bubble_display_change` | `mode` | The user picked a Bubble display mode (`recede`, `keep` or `voice_only`) in the **Bubble** row on the Movement tab. |
 | `wire-unified-close` | `unified_chat_toggle` | `enabled`, `via` | The unified chat window closed itself (its ×) and turned the switch off; `enabled` is `false`, `via` is `close`. |
 | `quick-controls` | `character_desktop_toggle` | `preset`, `on` | A flip of a character's On the desktop switch took effect; `on` is the new state. |
 
@@ -343,7 +343,7 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `featur
 
 | Namespace | Event | Fields | When |
 |---|---|---|---|
-| `render-boundary` | `render_failed` | `root`, `error`, `componentStack` | A React root or a settings page caught a render error. `root` is `settings-panel` or `settings-page:<id>`, `settings-stage`, `threads`, `devtools`, `character-menu`, `text-input`, `command-list`, `command-reply`, `mention-list`, `status-label`, `signal-chips`, `delegation-chip`, `ask-chip`, `speech-bubble`, `backlog`, `quote-slot`, `reasoning-disclosure`, `message-plate`, `cast-chips`, `chip-fold`, `threads-chip` or `boot-error`; `error` is its text; `componentStack` is React's component stack. |
+| `render-boundary` | `render_failed` | `root`, `error`, `componentStack` | A React root or a settings tab caught a render error. `root` is `settings-panel` or `settings-page:<id>`, `settings-stage`, `threads`, `devtools`, `character-menu`, `text-input`, `command-list`, `command-reply`, `mention-list`, `status-label`, `signal-chips`, `delegation-chip`, `ask-chip`, `speech-bubble`, `backlog`, `quote-slot`, `reasoning-disclosure`, `message-plate`, `cast-chips`, `chip-fold`, `threads-chip` or `boot-error`; `error` is its text; `componentStack` is React's component stack. |
 
 ## Do-not-disturb and tray menu
 

@@ -1,17 +1,58 @@
 # Ask window
-A frameless always-on-top window (`features/ask/ui/window/ask-window.css`) 12px beside her pet window on its roomier side, 458px wide (a 350px card column inside the cloud) and as tall as its page. Her face, a "1/2" pager with ‹ › and 나중에 ride the head over one card at a time, inside an opaque cloud outline on the Cloud puff fill.
+A frameless always-on-top window (`features/ask/ui/window/ask-window.css`) 12px beside her pet window on its roomier side, 458px wide and as tall as its page. It shows one letter card at a time inside a 24px margin: a head in the tint of what the card asks for, the card's middle, and its answers.
 
-It shows the cards waiting for the user's answer: her Asks, Settings requests, Plugin requests, folder access requests and command requests. Its top sits at hers, and it stays 12px inside the work area. The outline takes the Cloud line edge and the Cloud shadow, padded 30px, with no tail and no frost. Korean text uses `word-break: keep-all` via `:lang(ko)`, while Japanese and other locales keep default line breaking so kana and kanji wrap with kinsoku rules.
+It shows the cards waiting for the user's answer: her Asks, Settings requests, Plugin requests, folder access requests and command requests. Its top sits at hers, and it stays 12px inside the work area. Korean text uses `word-break: keep-all` via `:lang(ko)`, while Japanese and other locales keep default line breaking so kana and kanji wrap with kinsoku rules.
 
-The head holds her face (32px) and the card title, then the pager and 나중에 in Text dim at the sub size. Request titles use the name on her speech bubble's plate. The pager's ‹ › are 28px round buttons; it shows only while two or more cards wait, and the arrow keys page too. An arrow toward a card under 10 s from its deadline carries a Danger dot.
+## Card
 
-A folder access request's head title is "{name} wants to read files", or "{name} wants to edit files" for a write or edit. Its card puts the folder path over "Read files in this folder and its subfolders for this session" (or "Read and edit files in this folder and its subfolders for this session"), an optional `why`, and the footer "Take back any time in Settings › Permissions.", with a note field and Deny / Allow below. A command request's head title is "{name} wants to run a command", and the window moves initial keyboard focus to that active head title when an `exec` frame becomes current. Its card puts the mono command over "in {folder}", the account-permissions risk line, an optional `why`, a Deny-only note field, Row 1 (`Add a note`, `Deny`, `Run once`), Row 2 (`Allow this command here for this session` with its Text-mute scope line), and Row 3 (`Allow every command until I quit…`, opening an in-place warning that lists other waiting `exec` frames in this window and consumes Escape until confirmed or cancelled while the head keeps Later and the live countdown), with no Settings footer.
+The card is opaque: Cloud puff with a Hairline edge and group corners. Its shadow is the Cloud shadow, which ends inside the 24px margin; Float reaches past it and would be cut at the window's edge.
+
+The head carries the kind of the card. Its icon and title name the kind, and the tint repeats it (`ask-kind.ts`).
+
+| Card | Icon | Tint |
+|---|---|---|
+| Ask | `ask` | Icon butter, mixed into Cloud puff |
+| Settings request | `gear` | Icon lilac, mixed into Cloud puff |
+| Plugin request | `plugin` | Icon sky, mixed into Cloud puff |
+| Folder access request | `folder` | Icon sky, mixed into Cloud puff |
+| Command request | `term` | Danger faint |
+| The allow-all warning | `warn` | Danger faint |
+
+The mix is 36% in Dawn and 18% in Hearth, where Text, Text dim and Danger hold 4.5:1 on every tint. The icon is 60px and stands 12px over the card's top edge.
+
+Beside the icon sit the title at the speech size (600) and 나중에, a quiet small `Button`. One line follows at the sub size: her 16px face, the time left, then the pager. A request's title names her, by the name on her speech bubble's plate. An Ask's title does not, so its line adds her name, which ends in an ellipsis when long. In its last 10 s the time left turns Danger and takes the `warn` icon.
+
+The pager's ‹ › are quiet small icon-only `Button`s, 28px round. It shows only while two or more cards wait. An arrow toward a card under 10 s from its deadline carries a Danger dot.
 
 A press on the head drags the window, and the spot it is dragged to holds until the window closes; the next open places it beside her again.
 
-Each card keeps its own draft, ticks and typed keys while the user pages. A single-question Ask puts its prompt in the head. A multi-question Ask (2–4 questions) puts its `title` in the head and renders a question bar (dots, `Question 1/N`, `‹ ›`) over each question, keeping per-question drafts across flips until one Send submits all answers together.
+## Shared parts
 
-On a multi-question Ask the arrow keys step its questions; the pager buttons page cards. When the shown card leaves, the next one shows, else the one before. 나중에, Escape and the native close hide the window and answer nothing. The window enters at scale 0.94 and fades in over `--yui-dur`; under reduced motion it only fades.
+Every card draws these from `features/ask/ui/card/ask-card.css`:
+
+- **Fact box** (`.yui-ask-card__fact`): what the request is about, on Field with a Hairline edge and row corners.
+- **Risk line** (`RiskLine`): what an allowed request can do, in the body size at 500 behind the `warn` icon.
+- **Answers** (`.yui-ask-card__actions`): two columns of 40px buttons. Deny comes first and is the filled one (soft), and allowing is an outline. What lasts longer than this request is a text button in Text dim. No allow action takes the Accent fill.
+
+The answers stay over the bottom of the page's scroll box, so a card taller than its window keeps its head and its answers in view while the middle scrolls. While more of the middle sits below, it fades out over 32px above the answers. The up and down arrow keys scroll it. A field the keyboard focuses scrolls clear of the answers. Another card, and the allow-all warning, starts at its top.
+
+## Asks
+
+A single-question Ask puts its prompt in the head. A multi-question Ask (2–4 questions) puts its `title` in the head and a question bar over each question: one 28px `Button` per question with its number. An answered question's number is filled and says so in its accessible name, and the shown one has an Accent ring. A screen reader hears "Question 2/N" as the shown question changes. Drafts stay per question until one Send submits all answers together.
+
+A choice is a row with its number in a circle, on Group with a Hairline strong edge. The picked one takes an Accent edge on Accent faint. A danger choice takes Danger instead. Send is a primary `Button` across the card, or a danger one while a danger choice is picked. A failed send stands over it in the answers. Send reads the picked choice, which can scroll out of view above it.
+
+The left and right arrow keys page the cards. On a multi-question Ask they step its questions, with the focus when it is on a number, and the pager buttons page the cards.
+
+## Requests
+
+A folder access or command request follows [`local-access-request-card.md`](local-access-request-card.md), and a Plugin request follows [`plugin-request-card.md`](plugin-request-card.md).
+
+A Settings request lists its changes, then why, "Applies to every character" and the note field. One change stands in the fact box. Several are rows with a checkbox each, in the look of an Ask's choices, and Allow counts the checked ones. While one is checked, Enter in the note field allows them, and a line under the field says so. Deny and Allow follow, then Add a note.
+
+## Showing and leaving
+
+Each card keeps its own draft, ticks and typed keys while the user pages. When the shown card leaves, the next one shows, else the one before. 나중에, Escape and the native close hide the window and answer nothing. The window enters at scale 0.94 and fades in over `--yui-dur`; under reduced motion it only fades.
 
 The transparent webview is created as she starts to point at the card, whatever its kind. At 1.1 s the pet sends the cards through the ready handshake, and the entrance starts once the page reports its height. She starts her line when the window shows.
 

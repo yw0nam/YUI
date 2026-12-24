@@ -15,8 +15,6 @@ export interface SwitchRowStore {
 /** While `get()`, the switch is disabled and the row's sub line gives the reason. */
 export interface SwitchRowLock {
   reasonKey: string;
-  /** Follows the reason while the lock holds: selects the page that holds the setting. */
-  link?: { labelKey: string; onClick(): void };
   get(): boolean;
   subscribe(onChange: () => void): () => void;
 }
@@ -55,26 +53,7 @@ export function StoreSwitchRow({
 }: StoreSwitchRowProps) {
   const enabled = useSyncExternalStore(store.subscribe, () => store.get().enabled);
   const locked = useSyncExternalStore(lock?.subscribe ?? subscribeNever, lock?.get ?? never);
-  const sub =
-    locked && lock ? (
-      <>
-        {t(lock.reasonKey)}
-        {lock.link ? (
-          <>
-            {" "}
-            <button
-              className="yui-link-btn yui-page-link"
-              type="button"
-              onClick={lock.link.onClick}
-            >
-              {t(lock.link.labelKey)}
-            </button>
-          </>
-        ) : null}
-      </>
-    ) : subKey ? (
-      t(subKey)
-    ) : null;
+  const sub = locked && lock ? t(lock.reasonKey) : subKey ? t(subKey) : null;
   const isDisabled = locked || Boolean(disabled);
   return (
     <SwitchRow

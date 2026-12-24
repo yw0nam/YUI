@@ -9,7 +9,7 @@
  */
 
 import type { SpeechAction } from "../../io/bridge/message/message-remote";
-import type { SettingsPage } from "../../settings/panels/settings-pages";
+import type { SettingsTab } from "../../settings/panels/settings-tabs";
 import { formatAccel } from "../input/format-accel";
 
 type TranslateFn = (key: string, vars?: Record<string, string | number>) => string;
@@ -29,7 +29,7 @@ export interface FirstRunHintDeps {
   /** Whether a chat backend address is set. False switches the hint to setup guidance. */
   chatConfigured: boolean;
   /** Opens the settings panel; the setup hint's button lands on Connection. */
-  openSettings(tab: SettingsPage): void;
+  openSettings(tab: SettingsTab): void;
   t: TranslateFn;
 }
 
@@ -60,7 +60,7 @@ export function maybeShowFirstRunHint(deps: FirstRunHintDeps): boolean {
       {
         label: deps.t("hint.setup_action"),
         onClick: () => {
-          deps.openSettings("conn");
+          deps.openSettings("connection");
           deps.surfaces.hideSpeech();
         },
       },

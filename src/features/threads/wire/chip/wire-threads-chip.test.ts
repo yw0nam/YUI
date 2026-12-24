@@ -148,7 +148,7 @@ it("seeds the chip from a preloaded client without a new snapshot", () => {
   });
   const chip = document.querySelector<HTMLButtonElement>(".yui-threadchip")!;
   expect(chip.hidden).toBe(false);
-  expect(chip.querySelector(".yui-threadchip__count")?.textContent).toBe("2");
+  expect(chip.querySelector(".yui-floating-chip__count")?.textContent).toBe("2");
 });
 
 it("does not wiggle on the first snapshot after a null seed", () => {
@@ -164,7 +164,7 @@ it("does not wiggle on the first snapshot after a null seed", () => {
   client.fire(snapshotOf(1));
   const chip = document.querySelector<HTMLButtonElement>(".yui-threadchip")!;
   expect(chip.hidden).toBe(false);
-  expect(chip.querySelector(".yui-threadchip__count")?.textContent).toBe("1");
+  expect(chip.querySelector(".yui-floating-chip__count")?.textContent).toBe("1");
   expect(chip.classList.contains("is-wiggle")).toBe(false);
 });
 
@@ -200,7 +200,7 @@ it("counts a waiting access request and opens the Terminal tab while one waits",
     isDndOn: () => false,
   });
   const chip = document.querySelector<HTMLButtonElement>(".yui-threadchip")!;
-  expect(chip.querySelector(".yui-threadchip__count")?.textContent).toBe("2");
+  expect(chip.querySelector(".yui-floating-chip__count")?.textContent).toBe("2");
 
   chip.click();
   await vi.waitFor(() => expect(ready.size).toBe(1));

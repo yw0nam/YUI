@@ -8,6 +8,7 @@ import {
   type Span,
   wrapsMidnight,
 } from "../../../../../settings/active-hours/spans";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Select } from "../../../../../ui/controls/select";
 import { Glyph } from "../../../../../ui/glyph/glyph";
 import { BOLD_ICON_ATTRS, CROSS_PATHS } from "../../../../../ui/glyph/glyph-markup";
@@ -52,21 +53,25 @@ export function SpanRow({
         />
         {wrapsMidnight(span) && <span className="yui-num__unit">{t("active_hours.next_day")}</span>}
       </div>
-      <Select<Pace>
-        className="yui-hours__pace"
-        aria-label={t("active_hours.pace_aria")}
-        value={span.pace}
-        items={PACES.map((p) => ({ value: p, label: t(`active_hours.pace_${p}`) }))}
-        onValueChange={onPace}
-      />
-      <button
-        type="button"
-        className="yui-cue__delete"
-        aria-label={t("active_hours.remove_aria")}
-        onClick={() => row.current && onRemove(row.current)}
-      >
-        <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
-      </button>
+      <div className="yui-hours__end">
+        <Select<Pace>
+          className="yui-hours__pace"
+          aria-label={t("active_hours.pace_aria")}
+          value={span.pace}
+          items={PACES.map((p) => ({ value: p, label: t(`active_hours.pace_${p}`) }))}
+          onValueChange={onPace}
+        />
+        <Button
+          variant="quiet"
+          size="sm"
+          iconOnly
+          className="yui-cue__delete"
+          aria-label={t("active_hours.remove_aria")}
+          onClick={() => row.current && onRemove(row.current)}
+        >
+          <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
+        </Button>
+      </div>
     </div>
   );
 }

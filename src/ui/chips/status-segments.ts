@@ -1,7 +1,7 @@
 /** Pure segment builder for the status label: maps tell states to icon draws and failure metadata. */
 
 import { isMicErrorCode } from "../../io/voice/mic-error";
-import type { SettingsPage } from "../../settings/panels/settings-pages";
+import type { SettingsFocus, SettingsTab } from "../../settings/panels/settings-tabs";
 import { isRunning, type RestState } from "../../settings/rest/rest-choices";
 import { clockOf, minutesLeft } from "../../settings/rest/rest-end";
 import type { FocusBreak } from "../../settings/rest/rest-settings";
@@ -14,7 +14,8 @@ import type { VoiceInputStatusSnapshot } from "./voice-input-status";
 export interface ActiveFailure {
   token: string | TurnNotice;
   message: string;
-  action?: { label: string; onClick: () => void; glyph?: boolean };
+  closed?: boolean;
+  action?: { label: string; onClick: () => void };
 }
 
 export interface FailureInputs {
@@ -42,7 +43,7 @@ export interface StatusSegmentsInput {
   /** The neutral notice; the caller passes null while a failure shows. */
   activeInfo: ActiveFailure | null;
   expanded: StatusSegmentKey | null;
-  onOpenSettings?: (page?: SettingsPage) => void;
+  onOpenSettings?: (page?: SettingsTab, focus?: SettingsFocus) => void;
   onToggleVoice?: () => void;
   onEndRest?: () => void;
 }
@@ -99,6 +100,7 @@ export function resolveFailure({
     return {
       token: turnNotice,
       message: turnNotice.message,
+      closed: turnNotice.closed,
       action: turnNotice.action
         ? {
             label: turnNotice.action.label,
@@ -119,7 +121,6 @@ export function resolveFailure({
         ? {
             label: t("voice.action_mic_settings"),
             onClick: onOpenMicSettings,
-            glyph: true,
           }
         : undefined,
     };
@@ -216,7 +217,7 @@ export function buildStatusSegments({
       tabIndex: 0,
       action: onOpenSettings && {
         label: t("screen.action_open_page"),
-        onClick: () => onOpenSettings("react"),
+        onClick: () => onOpenSettings("talk"),
       },
     });
   }
@@ -230,7 +231,7 @@ export function buildStatusSegments({
       tabIndex: 0,
       action: onOpenSettings && {
         label: t("capture.action_open_page"),
-        onClick: () => onOpenSettings("perms"),
+        onClick: () => onOpenSettings("connection", "permissions"),
       },
     });
   }

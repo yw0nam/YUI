@@ -253,9 +253,9 @@ The result is the attitude after the change, so the model knows where it stands 
 
 ### The Relations switch
 
-The Relations switch (settings → Together → Relations, on by default, one switch for every preset) turns relations off as a whole. While it is off, `rate_relation` stays declared, carries the switch id `relations`, and answers `error: relations are off`; the turn carries no `relation:` line, and the stored values are kept.
+The Build relations switch (settings → Character → Build relations, on by default, one switch for every preset) turns relations off as a whole. While it is off, `rate_relation` stays declared, carries the switch id `relations`, and answers `error: relations are off`; the turn carries no `relation:` line, and the stored values are kept.
 
-In the same section the user sets a value by hand with a slider: the change is logged as one jump with the reason `set by the user`, spends none of the daily cap, and is held only by the range.
+In the **How she feels** row on **Character**, the user sets a value by hand with a slider: the change is logged as one jump with the reason `set by the user`, spends none of the daily cap, and is held only by the range.
 
 That reason is reserved for the user: a call whose `why` is `set by the user` answers `error: reserved reason` and changes nothing.
 
@@ -292,7 +292,7 @@ A refusal is one of these strings:
 
 ### The Mood switch
 
-The Mood switch (settings → Together → Mood, on by default, one switch for every preset) turns Moods off as a whole. While it is off, `set_mood` stays declared, carries the switch id `mood`, and answers `error: mood is off`; the stored record is kept and keeps decaying.
+The Show mood switch (settings → Character → Show mood, on by default, one switch for every preset) turns Moods off as a whole. While it is off, `set_mood` stays declared, carries the switch id `mood`, and answers `error: mood is off`; the stored record is kept and keeps decaying.
 
 ## address_character
 
@@ -799,11 +799,11 @@ The model can see these errors:
 
 ### The four-answer Ask
 
-A call with no Command allowance and no All commands mode for this preset records a pending request in Rust and shows the command Ask card. The card shows the command in mono, the starting folder, the optional `why`, and the line "This command runs with your account's permissions. It can change files outside this folder and use the network."
+A call with no Command allowance and no All commands mode for this preset records a pending request in Rust and shows the command Ask card. It shows the starting folder, the command, the optional `why`, and the line "This command runs with your account's permissions. It can change or delete files outside this folder and use the network."
 
 - Deny answers `denied`, or `denied: <note>`, and runs nothing.
 - Run once runs the held call once and stores nothing.
-- Allow this command here for this session adds a Command allowance and runs the call.
+- Don't ask again for this command adds a Command allowance and runs the call.
 - Allow every command until I quit… opens an in-place warning step; confirming Allow until I quit YUI sends `allow_all`, turns on All commands for this preset, and runs the call.
 
 Run once is a one-shot bound to the request id, and only the tool's retry redeems it. A later matching call without an allowance asks again.
@@ -812,7 +812,7 @@ Run once is a one-shot bound to the request id, and only the tool's retry redeem
 
 A Command allowance is this preset's session right to run one exact command in one folder without the Ask. A later call skips the card only on an exact command and canonical cwd match; there is no prefix, regex or shell parsing. Take back, Take back all, Start fresh and quitting YUI end it, while a window close does not.
 
-Settings › Permissions lists each allowance under Local files and commands as the command over `<preset> · this exact command in <folder>`.
+Settings › Connection lists each allowance under Files and commands as the command over `<preset> · this exact command in <folder>`.
 
 ### All commands
 
@@ -820,7 +820,7 @@ All commands is one preset's session right to run any `yui_exec` command in any 
 
 Confirming `allow_all` also releases every other waiting `yui_exec` Ask for that preset whose deadline has not passed, each as a call-bound Run once so turning the mode off right after does not drop an already-approved command. Non-exec Asks and other presets' Asks stay pending.
 
-Her status label shows a warning cue (`All commands on` with `Turn off`) while on. Turn off, Take back or Take back all in Settings › Permissions, Start fresh, or quitting YUI ends it. Turn off and Take back make the next call ask again and leave any running command running.
+Her status label shows a warning cue (`All commands on` with `Turn off`) while on. Turn off, Take back or Take back all in Settings › Connection, Start fresh, or quitting YUI ends it. Turn off and Take back make the next call ask again and leave any running command running.
 
 ### Stop and cancel
 
@@ -862,7 +862,7 @@ A retry that needs access again answers `error: access was not granted`. An `err
 
 ### Take back
 
-`Settings → Permissions` lists each Folder access with Take back. Take back ends that access, Take back all ends every one, and Start fresh clears the preset's access before the new session. The next read, write or edit under a folder whose access ended asks again.
+`Settings → Connection` lists each Folder access with Take back. Take back ends that access, Take back all ends every one, and Start fresh clears the preset's access before the new session. The next read, write or edit under a folder whose access ended asks again.
 
 ### Waits
 
@@ -917,6 +917,8 @@ Its `/v1/chat/completions` surfaces no tool calls and emits a `hermes.tool.progr
 ## Adding a tool
 
 ① Export a `create<Name>Tool` factory from `src/io/chat/tools/` that returns a `ClientTool`. `client-tools.ts` holds the registry and the `ClientTool` type, one file per tool otherwise. Set `oneWay: true` only on a tool whose result tells the model nothing, and `failed` on a tool whose failure results do not start with `error:`.
+
+The description's first sentence says what the tool does or when to use it, within 80 characters, because a backend may list a tool by that sentence alone. A limit the model cannot see from a result, such as folders a search leaves out, is stated after it.
 
 ② Add the tool to the list `createClientTools` returns in `src/io/chat/tools/client-tools.ts`. `src/app/turn/wire-dispatcher.ts` declares that list on every turn. A tool that needs a handle only one window owns joins the array that window hands to `createClientTools`, as the avatar tools do; the WebSocket declares that array in `hello.tools`.
 

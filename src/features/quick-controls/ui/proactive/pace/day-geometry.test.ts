@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkinLadder, paceRuns } from "./day-geometry";
+import { paceRuns } from "./day-geometry";
 
 describe("paceRuns", () => {
   it.each([
@@ -43,17 +43,5 @@ describe("paceRuns", () => {
     ],
   ] as const)("cuts the day into runs of one pace: %s", (_name, spans, runs) => {
     expect(paceRuns(spans)).toEqual(runs);
-  });
-});
-
-describe("checkinLadder", () => {
-  it.each([
-    [[5, 10, 30], "normal", { end: 120, marks: [5, 10, 30] }],
-    [[5, 10, 30], "low", { end: 120, marks: [15, 30, 90] }],
-    [[5, 10, 30], "high", { end: 120, marks: [2.5, 5, 15] }],
-    [[60], "normal", { end: 180, marks: [60] }],
-    [[], "normal", { end: 120, marks: [] }],
-  ] as const)("spaces check-ins %j at the %s pace", (idleMins, pace, ladder) => {
-    expect(checkinLadder(idleMins, pace)).toEqual(ladder);
   });
 });

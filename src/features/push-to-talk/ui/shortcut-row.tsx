@@ -1,4 +1,4 @@
-/** Push-to-talk shortcut row in Settings › Listening and bubble. */
+/** Push-to-talk shortcut row in Settings › Voice. */
 
 import clsx from "clsx";
 import { type ReactNode, useId, useRef, useSyncExternalStore } from "react";
@@ -6,18 +6,17 @@ import type { EndpointsConfig } from "../../../contract";
 import type { Logger } from "../../../logger";
 import type { PushToTalkSettingsStore } from "../../../settings/voice/push-to-talk-settings";
 import type { Os } from "../../../tauri-env";
+import { Button } from "../../../ui/controls/button/button";
 import { Row } from "../../../ui/controls/row/row";
 import { Tip } from "../../../ui/controls/tooltip";
 import { Glyph } from "../../../ui/glyph/glyph";
-import { CROSS_PATHS, ICON_ATTRS, WARN_PATHS } from "../../../ui/glyph/glyph-markup";
+import { CROSS_PATHS, ICON_ATTRS } from "../../../ui/glyph/glyph-markup";
+import { Icon } from "../../../ui/glyph/icon/icon";
 import { t } from "../../../ui/i18n";
 import { formatAccel, speakAccel } from "../../../ui/input/format-accel";
 import type { RefusedShortcut } from "../io/refused-shortcut";
 import { type RefusalReason, useShortcutRecorder } from "./use-shortcut-recorder";
 import "./shortcut-row.css";
-
-const TRIGGER_WARN_ATTRS = { ...ICON_ATTRS, className: "yui-push-to-talk__trigger-warn" } as const;
-const STATUS_WARN_ATTRS = { ...ICON_ATTRS, className: "yui-push-to-talk__status-icon" } as const;
 
 interface PushToTalkRowDeps {
   store: Pick<PushToTalkSettingsStore, "get" | "set" | "subscribe">;
@@ -163,7 +162,7 @@ function ShortcutRow({
             {isRecording && !isError ? (
               <span className="yui-push-to-talk__dot" aria-hidden="true" />
             ) : null}
-            {isError ? <Glyph attrs={TRIGGER_WARN_ATTRS} paths={WARN_PATHS} /> : null}
+            {isError ? <Icon name="warn" size={18} /> : null}
             <span
               className={clsx("yui-push-to-talk__text", !isRecording && hasShortcut && "is-value")}
             >
@@ -182,14 +181,9 @@ function ShortcutRow({
           </button>
           {hasShortcut && !isRecording ? (
             <Tip text={t("push_to_talk.clear")}>
-              <button
-                type="button"
-                className="yui-iconbtn yui-push-to-talk__clear"
-                aria-label={t("push_to_talk.clear")}
-                onClick={clear}
-              >
+              <Button variant="quiet" iconOnly aria-label={t("push_to_talk.clear")} onClick={clear}>
                 <Glyph attrs={ICON_ATTRS} paths={CROSS_PATHS} />
-              </button>
+              </Button>
             </Tip>
           ) : null}
         </div>
@@ -208,27 +202,23 @@ function ShortcutRow({
             isMetaEmpty && "is-sr",
           )}
         >
-          {isError ? <Glyph attrs={STATUS_WARN_ATTRS} paths={WARN_PATHS} /> : null}
+          {isError ? <Icon name="warn" size={18} /> : null}
           <span id={statusId} role="status" aria-live="polite" aria-atomic="true">
             {statusText}
           </span>
         </span>
         {showHint ? <span className="yui-push-to-talk__hint">{cancelHint}</span> : null}
         {showGoStt ? (
-          <button
-            type="button"
-            className="yui-link-btn yui-page-link yui-push-to-talk__stt-link"
-            onClick={goToSttUrl}
-          >
+          <Button variant="link" onClick={goToSttUrl}>
             {t("push_to_talk.go_to_stt")}
-          </button>
+          </Button>
         ) : null}
       </div>
     </Row>
   );
 }
 
-/** The row as the Listening page draws it; the page owns the STT server URL field the row links to. */
+/** The row as the Voice tab draws it; the page owns the STT server URL field the row links to. */
 export function createPushToTalkRow(
   deps: PushToTalkRowDeps,
 ): (goToSttUrl: () => void) => ReactNode {

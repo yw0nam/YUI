@@ -102,7 +102,7 @@ const rows: Record<keyof typeof channels, Row> = {
   SettingsPage: {
     name: "yui://settings-page",
     scope: "shared",
-    ...same({ preset: "a", page: "conn" }),
+    ...same({ preset: "a", page: "connection" }),
   },
   SettingsStage: {
     name: "yui://settings-stage",
@@ -686,10 +686,10 @@ describe("createSettingsBridge", () => {
     const cb = vi.fn();
     settings.onSettingsPage(cb);
 
-    pet.emitSettingsPage({ preset: "a", page: "hist" });
+    pet.emitSettingsPage({ preset: "a", page: "general" });
     pet.emitSettingsPage({ preset: null });
 
-    expect(cb.mock.calls).toEqual([[{ preset: "a", page: "hist" }], [{ preset: null }]]);
+    expect(cb.mock.calls).toEqual([[{ preset: "a", page: "general" }], [{ preset: null }]]);
   });
 
   it("carries the key field a settings page request asks to focus", () => {
@@ -699,17 +699,24 @@ describe("createSettingsBridge", () => {
     const cb = vi.fn();
     settings.onSettingsPage(cb);
 
-    pet.emitSettingsPage({ preset: "a", page: "conn", focus: "chat_key" });
+    pet.emitSettingsPage({ preset: "a", page: "connection", focus: "chat_key" });
 
-    expect(cb).toHaveBeenCalledExactlyOnceWith({ preset: "a", page: "conn", focus: "chat_key" });
+    expect(cb).toHaveBeenCalledExactlyOnceWith({
+      preset: "a",
+      page: "connection",
+      focus: "chat_key",
+    });
   });
 
   it.each([
-    [{ preset: 3, page: "conn" }],
+    [{ preset: 3, page: "connection" }],
     [{ preset: "a", page: "nope" }],
-    [{ preset: "a", page: "conn", focus: "nope" }],
-    [{ page: "conn" }],
-    ["conn"],
+    [{ preset: "a", page: "conn" }],
+    [{ preset: "a", page: "persona" }],
+    [{ preset: "a", page: "connection", focus: "nope" }],
+    [{ preset: "a", page: "connection", focus: "listening" }],
+    [{ page: "connection" }],
+    ["connection"],
   ])("ignores a malformed settings page request %j", (payload) => {
     const t = createFakeTransport();
     const pet = createSettingsBridge(t, { windowKind: "pet" });
@@ -970,23 +977,11 @@ describe("Character menu channel", () => {
       id: "main#1",
       state: {
         ...MENU_STATE,
-        rest: { kind: "focus", choice: "focus_25", startedAt: 1, endsAt: 2, goal: "Report" },
+        rest: { kind: "focus", choice: "focus_25", startedAt: 1, endsAt: 2 },
       },
-    },
-    {
-      type: "state",
-      id: "main#1",
-      state: { ...MENU_STATE, focusBreak: { endsAt: 300_000, goal: "Report" } },
     },
     { type: "state", id: "main#1", state: { ...MENU_STATE, focusBreak: { endsAt: 300_000 } } },
     { type: "action", id: "main#1", action: "rest", value: "morning" },
-    {
-      type: "action",
-      id: "main#1",
-      action: "focus",
-      value: { choice: "focus_50", goal: "Report" },
-    },
-    { type: "action", id: "main#1", action: "focus", value: { choice: "focus_25" } },
     { type: "action", id: "main#1", action: "rest", value: "end" },
     { type: "action", id: "main#1", action: "stepAside" },
     { type: "action", id: "main#1", action: "clickThrough", value: true },
@@ -1142,12 +1137,6 @@ describe("Character menu channel", () => {
     { ...MENU_OPEN, kind: "guest" },
     { type: "state", id: "main#1", state: { ...MENU_STATE, rest: "yes" } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, rest: true } },
-    { type: "state", id: "main#1", state: { ...MENU_STATE, rest: { kind: "focus", goal: 1 } } },
-    { type: "state", id: "main#1", state: { ...MENU_STATE, focusBreak: { goal: "Report" } } },
-    { type: "state", id: "main#1", state: { ...MENU_STATE, focusBreak: { endsAt: 1, goal: 1 } } },
-    { type: "action", id: "main#1", action: "focus", value: { choice: "hour" } },
-    { type: "action", id: "main#1", action: "focus", value: { choice: "focus_25", goal: 1 } },
-    { type: "action", id: "main#1", action: "focus" },
     { type: "state", id: "main#1", state: { ...MENU_STATE, clickThrough: "yes" } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, hold: null } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, hold: { phase: "carry" } } },

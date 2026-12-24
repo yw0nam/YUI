@@ -58,22 +58,17 @@ it("reads the menu state for a session with the actions the gate allows resistin
   expect(state).toMatchObject({ resistibleActions: ["rest", "reset"] });
 });
 
-it("reads a running break and starts a Focus with its goal", () => {
-  const start = vi.fn();
+it("reads a running break", () => {
   const focusBreak = () => ({
     choice: "focus_25",
-    goal: "Report",
     focusStartedAt: 1,
     endsAt: 2,
   });
   const ports = portsWith({
-    stores: { ...STORES, restSettings: { ...STORES.restSettings, start, focusBreak } },
+    stores: { ...STORES, restSettings: { ...STORES.restSettings, focusBreak } },
   });
 
-  ports.actions.focus?.({ choice: "focus_50", goal: "Report" });
-
-  expect(ports.read().focusBreak).toEqual({ endsAt: 2, goal: "Report" });
-  expect(start.mock.calls).toEqual([["focus_50", { goal: "Report" }]]);
+  expect(ports.read().focusBreak).toEqual({ endsAt: 2 });
 });
 
 it("reads the hold while a take is running and leaves it out otherwise", () => {

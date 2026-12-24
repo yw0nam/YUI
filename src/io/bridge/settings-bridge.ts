@@ -17,15 +17,9 @@ import {
 import { createLogger } from "../../logger";
 import type { BasePace } from "../../settings/active-hours/base-pace-settings";
 import { PACES } from "../../settings/active-hours/spans";
-import type { SettingsFocus, SettingsPage } from "../../settings/panels/settings-pages";
-import { isSettingsFocus, isSettingsPage } from "../../settings/panels/settings-pages";
-import {
-  type FocusChoice,
-  isFocusChoice,
-  isRestChoice,
-  type RestChoice,
-  type RestState,
-} from "../../settings/rest/rest-choices";
+import type { SettingsFocus, SettingsTab } from "../../settings/panels/settings-tabs";
+import { isSettingsFocus, isSettingsTab } from "../../settings/panels/settings-tabs";
+import { isRestChoice, type RestChoice, type RestState } from "../../settings/rest/rest-choices";
 import type { FocusBreak } from "../../settings/rest/rest-settings";
 import type { WebSocketClientState } from "../chat/websocket/websocket-client";
 import type { DelegationItem } from "../chat/websocket/websocket-frames";
@@ -65,7 +59,7 @@ export interface PresetChange {
 /** A pet window asking the open settings window of `preset` (null: the main one) to show `page` and focus `focus`. */
 export interface SettingsPageRequest {
   preset: string | null;
-  page?: SettingsPage;
+  page?: SettingsTab;
   focus?: SettingsFocus;
 }
 
@@ -174,7 +168,7 @@ export interface MenuState {
   /** What holds her own turns now; null while nothing does. */
   rest: RestState | null;
   /** The break after a Focus; absent while none runs. */
-  focusBreak?: Pick<FocusBreak, "endsAt" | "goal">;
+  focusBreak?: Pick<FocusBreak, "endsAt">;
   clickThrough: boolean;
   listen: boolean;
   unified: boolean;
@@ -197,10 +191,9 @@ export interface MenuState {
 export type CharacterMenuAction =
   | { action: "talk" | "clickThrough" | "listen" | "unified"; value: boolean }
   | { action: "rest"; value: RestChoice | "end" }
-  | { action: "focus"; value: { choice: FocusChoice; goal?: string } }
   | { action: "body" | "voice"; value: string }
   | { action: "pace"; value: BasePace }
-  | { action: "settings"; value?: "body" | "voice" }
+  | { action: "settings"; value?: "character" | "voice" }
   | { action: "threads"; value: ThreadsTab }
   | { action: "stepAside" | "reset" | "turnOff" | "quit"; value?: undefined }
   | { action: "take"; value: "left" | "right" }
@@ -283,32 +276,24 @@ function menuHold(v: unknown): MenuHold | undefined {
 /** The Rest state rebuilt from its fields; null while nothing holds her, undefined when malformed. */
 function restState(v: unknown): RestState | null | undefined {
   if (v === null) return null;
-  const { kind, choice, startedAt, endsAt, goal } = (v ?? {}) as Record<string, unknown>;
+  const { kind, choice, startedAt, endsAt } = (v ?? {}) as Record<string, unknown>;
   if (kind !== "rest" && kind !== "focus" && kind !== "quiet") return undefined;
   if (!isOptional(choice, isRestChoice)) return undefined;
   if (!isOptional(startedAt, isFiniteNumber) || !isOptional(endsAt, isFiniteNumber))
     return undefined;
-  if (!isOptional(goal, isString)) return undefined;
   return {
     kind,
     ...(choice === undefined ? {} : { choice: choice as RestChoice }),
     ...(startedAt === undefined ? {} : { startedAt: startedAt as number }),
     ...(endsAt === undefined ? {} : { endsAt: endsAt as number }),
-    ...(goal === undefined ? {} : { goal: goal as string }),
   };
 }
 
 /** The break rebuilt from its fields; undefined when malformed. */
 function menuBreak(v: unknown): MenuState["focusBreak"] {
-  const { endsAt, goal } = (v ?? {}) as Record<string, unknown>;
-  if (!isFiniteNumber(endsAt) || !isOptional(goal, isString)) return undefined;
-  return { endsAt, ...(goal === undefined ? {} : { goal: goal as string }) };
-}
-
-/** Whether `v` starts a Focus, with or without a goal. */
-function isFocusStart(v: unknown): boolean {
-  const { choice, goal } = (v ?? {}) as Record<string, unknown>;
-  return isRestChoice(choice) && isFocusChoice(choice) && isOptional(goal, isString);
+  const { endsAt } = (v ?? {}) as Record<string, unknown>;
+  if (!isFiniteNumber(endsAt)) return undefined;
+  return { endsAt };
 }
 
 function menuState(v: unknown): MenuState | undefined {
@@ -367,11 +352,10 @@ function hitTestKnobs(v: unknown): HitTestKnobs | undefined {
     : undefined;
 }
 
-/** Each pick's value test: a boolean toggle, a Rest choice or end, a Focus start, an option id, a pace, a page, a tab, or none. */
+/** Each pick's value test: a boolean toggle, a Rest choice or end, an option id, a pace, a page, a tab, or none. */
 const MENU_ACTION_VALUES: Record<CharacterMenuAction["action"], (v: unknown) => boolean> = {
   talk: isBool,
   rest: (v) => v === "end" || isRestChoice(v),
-  focus: isFocusStart,
   stepAside: (v) => v === undefined,
   clickThrough: isBool,
   listen: isBool,
@@ -379,7 +363,7 @@ const MENU_ACTION_VALUES: Record<CharacterMenuAction["action"], (v: unknown) => 
   body: isString,
   voice: isString,
   pace: isBasePace,
-  settings: (v) => v === undefined || v === "body" || v === "voice",
+  settings: (v) => v === undefined || v === "character" || v === "voice",
   threads: isThreadsTab,
   reset: (v) => v === undefined,
   turnOff: (v) => v === undefined,
@@ -609,7 +593,7 @@ export const channels = {
       if (preset !== null && !isString(preset)) return;
       if (focus !== undefined && !isSettingsFocus(focus)) return;
       if (page === undefined) deliver({ preset });
-      else if (isSettingsPage(page)) deliver({ preset, page, ...(focus ? { focus } : {}) });
+      else if (isSettingsTab(page)) deliver({ preset, page, ...(focus ? { focus } : {}) });
     },
   },
   /** A settings window's stage spot; delivered to every window, pet windows filter on `preset`. */
@@ -769,7 +753,7 @@ export const channels = {
       if (typeof presetId === "string") deliver(presetId);
     },
   },
-  /** The Connection page connected; this preset's pet window greets. */
+  /** The Connection tab connected; this preset's pet window greets. */
   FirstConversationConnected: { name: "yui://first-conversation-connected", scope: "preset" },
   /** General's First conversation row asked for a replay; this preset's pet window replays the first conversation. */
   FirstConversationReplay: { name: "yui://first-conversation-replay", scope: "preset" },

@@ -4,7 +4,6 @@ import type { MenuKind, MenuState } from "../../../io/bridge/settings-bridge";
 import { isNoVoice, NO_VOICE_ID } from "../../../io/voice/voices/speaker-selection";
 import type { BasePace } from "../../../settings/active-hours/base-pace-settings";
 import {
-  type FocusChoice,
   isFocusChoice,
   isRunning,
   type RestChoice,
@@ -13,14 +12,13 @@ import {
 import {
   clockOf,
   FOCUS_BREAK_MIN,
-  FOCUS_MIN,
   MIN_MS,
   minutesLeft,
   restChoicesAt,
 } from "../../../settings/rest/rest-end";
 import { t } from "../../../ui/i18n";
 
-export type ListId = "body" | "voice" | "pace" | "more" | "rest" | "focus";
+export type ListId = "body" | "voice" | "pace" | "more" | "rest";
 
 export interface MenuItem {
   id: string;
@@ -29,32 +27,20 @@ export interface MenuItem {
   aria?: string;
   glyph: string;
   /** A divider and a status row are not buttons, and the keyboard passes them by. */
-  role:
-    | "action"
-    | "toggle"
-    | "choice"
-    | "list"
-    | "back"
-    | "danger"
-    | "divider"
-    | "status"
-    | "field";
+  role: "action" | "toggle" | "choice" | "list" | "back" | "danger" | "divider" | "status";
   /** A toggle's state, a choice that is the current one, or Rest running. */
   on?: boolean;
-  /** Rest with no end, whose label cannot say it is on, shows the On text. */
-  onText?: boolean;
-  /** A choice's value in its store, or the text the goal field opens with. */
+  /** The small second line under the label: what is chosen, what is left, or On. */
   value?: string;
-  /** The running Focus's goal, drawn before the status row's label and cut to fit. */
-  goal?: string;
-  badge?: number;
+  /** The label is a name the user gave, which no column widens for. */
+  named?: boolean;
 }
 
-const PACES: readonly [BasePace, string][] = [
-  ["low", "active_hours.pace_low"],
-  ["normal", "active_hours.pace_normal"],
-  ["high", "active_hours.pace_high"],
-];
+const PACES: Record<BasePace, { glyph: string; key: string }> = {
+  low: { glyph: "pace0", key: "active_hours.pace_low" },
+  normal: { glyph: "pace1", key: "active_hours.pace_normal" },
+  high: { glyph: "pace2", key: "active_hours.pace_high" },
+};
 
 const toggle = (id: string, key: string, on: boolean): MenuItem => ({
   id,
@@ -62,14 +48,21 @@ const toggle = (id: string, key: string, on: boolean): MenuItem => ({
   glyph: id,
   role: "toggle",
   on,
+  // Talk's ON state is the open input itself; every other ON toggle says it.
+  value: on && id !== "talk" ? t("character_menu.on") : undefined,
 });
 
-const list = (id: ListId): MenuItem => ({
+const list = (id: ListId, value?: string, glyph: string = id): MenuItem => ({
   id,
   label: t(`character_menu.${id}`),
-  glyph: id,
+  glyph,
   role: "list",
+  value,
 });
+
+/** The current option's name; nothing while the list does not hold it. */
+const nameOf = (options: MenuState["bodies"], current: string): string | undefined =>
+  options.find((o) => o.id === current)?.label;
 
 const choice = (
   list: ListId,
@@ -83,7 +76,6 @@ const choice = (
   glyph,
   role: "choice",
   on: value === current,
-  value,
 });
 
 /** The most options a Body or Voice list shows; the rest wait behind its "More…". */
@@ -115,43 +107,44 @@ const moreItems = (list: "body" | "voice"): MenuItem => ({
   role: "action",
 });
 
-/** The Rest pill's label: off, the end of a Rest, a Focus's or a break's minutes left, or a quiet span's end. */
-function restLabel({ rest, focusBreak }: MenuState, now: number): string {
-  if (focusBreak) return t("character_menu.break_left", { n: minutesLeft(focusBreak.endsAt, now) });
-  if (!rest) return t("character_menu.rest");
-  if (rest.kind === "focus" && rest.endsAt !== undefined)
-    return t("character_menu.focus_left", { n: minutesLeft(rest.endsAt, now) });
-  const time = rest.endsAt === undefined ? undefined : clockOf(rest.endsAt);
-  if (rest.kind === "quiet")
-    return time ? t("character_menu.quiet_at", { time }) : t("character_menu.quiet");
-  return time ? t("character_menu.rest_at", { time }) : t("character_menu.rest");
+/** What the Rest pill names now: Rest, a quiet span, or a running Focus or break. */
+type RestName = RestState["kind"] | "break";
+
+/** The Rest pill opens its list, its end or minutes left under it; a quiet span and a break keep the off look. */
+function restItem({ rest, focusBreak }: MenuState, now: number): MenuItem {
+  const name: RestName = focusBreak ? "break" : (rest?.kind ?? "rest");
+  const endsAt = (focusBreak ?? rest)?.endsAt;
+  const on = !focusBreak && isRunning(rest);
+  const left = (): string | undefined => {
+    if (endsAt === undefined) return on ? t("character_menu.on") : undefined;
+    return name === "focus" || name === "break"
+      ? t("character_menu.minutes_left", { n: minutesLeft(endsAt, now) })
+      : t("character_menu.until", { time: clockOf(endsAt) });
+  };
+  return {
+    id: "rest",
+    label: t(`character_menu.${name}`),
+    glyph: name === "quiet" ? "rest" : name,
+    role: "list",
+    on,
+    value: left(),
+  };
 }
 
-/** The Rest pill opens its list; a quiet span and a break keep the off look. */
-function restItem(state: MenuState, now: number): MenuItem {
-  const { rest } = state;
-  const on = isRunning(rest);
-  const label = restLabel(state, now);
-  return { id: "rest", label, glyph: "rest", role: "list", on, onText: on && !rest?.endsAt };
-}
-
-const statusRow = (label: string, goal?: string): MenuItem => ({
+const statusRow = (label: string): MenuItem => ({
   id: "rest-status",
   label,
   glyph: "",
   role: "status",
-  ...(goal === undefined ? {} : { goal }),
 });
 
-/** The running Rest or Focus as its status row; a goal stands in for the word Focus. */
+/** The running Rest or Focus as its status row. */
 function restStatus(rest: RestState, now: number): MenuItem {
   if (rest.endsAt === undefined) return statusRow(t("status.resting"));
   if (rest.kind === "rest")
     return statusRow(t("character_menu.resting_until", { time: clockOf(rest.endsAt) }));
   const n = minutesLeft(rest.endsAt, now);
-  return rest.goal === undefined
-    ? statusRow(t("status.focus_left", { n }))
-    : statusRow(t("character_menu.time_left", { n }), rest.goal);
+  return statusRow(t("status.focus_left", { n }));
 }
 
 const restChoice = (choice: RestChoice): MenuItem => ({
@@ -168,7 +161,12 @@ const END = (): MenuItem => ({
   role: "action",
 });
 
-const DIVIDER: MenuItem = { id: "rest-divider", label: "", glyph: "", role: "divider" };
+const divider = (list: ListId): MenuItem => ({
+  id: `${list}-divider`,
+  label: "",
+  glyph: "",
+  role: "divider",
+});
 
 /** Back, the status and End now while a Rest, a Focus or a break runs, then the choices but the running one, Focus after a divider; a break offers Focus alone. */
 function restItems({ rest, focusBreak }: MenuState, now: number): MenuItem[] {
@@ -177,7 +175,7 @@ function restItems({ rest, focusBreak }: MenuState, now: number): MenuItem[] {
       BACK(),
       statusRow(t("status.break_left", { n: minutesLeft(focusBreak.endsAt, now) })),
       END(),
-      DIVIDER,
+      divider("rest"),
       ...restChoicesAt(now).filter(isFocusChoice).map(restChoice),
     ];
   const running = isRunning(rest) ? rest : null;
@@ -186,34 +184,8 @@ function restItems({ rest, focusBreak }: MenuState, now: number): MenuItem[] {
     BACK(),
     ...(running ? [restStatus(running, now), END()] : []),
     ...offered.filter((c) => !isFocusChoice(c)).map(restChoice),
-    DIVIDER,
+    divider("rest"),
     ...offered.filter(isFocusChoice).map(restChoice),
-  ];
-}
-
-/** The Focus a goal line starts, and the goal it opens with. */
-export interface GoalLine {
-  choice: FocusChoice;
-  goal?: string;
-}
-
-/** Back to the Rest list, the goal field, and the start. */
-function focusItems({ choice, goal }: GoalLine): MenuItem[] {
-  return [
-    { ...BACK(), aria: undefined },
-    {
-      id: "focus-goal",
-      label: t("character_menu.focus_goal"),
-      glyph: "",
-      role: "field",
-      value: goal,
-    },
-    {
-      id: `focus:${choice}`,
-      label: t("character_menu.focus_start", { n: FOCUS_MIN[choice] }),
-      glyph: "start",
-      role: "action",
-    },
   ];
 }
 
@@ -273,7 +245,18 @@ export function topItems(
       role: "action",
     },
   ];
-  return { right, left: [list("body"), list("voice"), list("pace"), list("more")] };
+  return {
+    right,
+    left: [
+      list("body", nameOf(state.bodies, state.body)),
+      list(
+        "voice",
+        isNoVoice(state.voice) ? t("character_menu.voice_none") : nameOf(state.voices, state.voice),
+      ),
+      list("pace", t(PACES[state.pace].key), PACES[state.pace].glyph),
+      list("more"),
+    ],
+  };
 }
 
 export function listItems(
@@ -281,14 +264,15 @@ export function listItems(
   kind: MenuKind,
   state: MenuState,
   now = Date.now(),
-  goalLine: GoalLine = { choice: "focus_50" },
 ): MenuItem[] {
   if (id === "rest") return restItems(state, now);
-  if (id === "focus") return focusItems(goalLine);
   if (id === "body")
     return [
       BACK(),
-      ...capped(state.bodies, state.body).map((o) => choice("body", o.id, o.label, state.body)),
+      ...capped(state.bodies, state.body).map((o) => ({
+        ...choice("body", o.id, o.label, state.body),
+        named: true,
+      })),
       moreItems("body"),
     ];
   if (id === "voice")
@@ -297,17 +281,19 @@ export function listItems(
       ...capped(state.voices, state.voice).map((o) =>
         isNoVoice(o.id)
           ? choice("voice", NO_VOICE_ID, t("character_menu.voice_none"), state.voice, "mute")
-          : choice("voice", o.id, o.label, state.voice),
+          : { ...choice("voice", o.id, o.label, state.voice), named: true },
       ),
       moreItems("voice"),
     ];
   if (id === "pace")
     return [
       BACK(),
-      ...PACES.map(([pace, key]) => choice("pace", pace, t(key), state.pace, `pace-${pace}`)),
+      ...Object.entries(PACES).map(([pace, { glyph, key }]) =>
+        choice("pace", pace, t(key), state.pace, glyph),
+      ),
     ];
   // The waiting count belongs to main, which owns the Threads.
-  const badge = kind === "main" && state.waiting > 0 ? state.waiting : undefined;
+  const waits = kind === "main" && state.waiting > 0;
   return [
     BACK(),
     {
@@ -315,12 +301,11 @@ export function listItems(
       label: t("threads.title"),
       glyph: "threads",
       role: "action",
-      ...(badge === undefined
-        ? {}
-        : { badge, aria: t("character_menu.threads_waiting", { n: badge }) }),
+      value: waits ? t("threads.waiting_count", { n: state.waiting }) : undefined,
     },
     toggle("unified", "character_menu.unified", state.unified),
     { id: "terminal", label: t("terminal.title"), glyph: "terminal", role: "action" },
+    divider("more"),
     { id: "reset", label: t("character_menu.reset"), glyph: "reset", role: "danger" },
     ...(kind === "main"
       ? [

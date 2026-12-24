@@ -33,6 +33,8 @@ export function wireCharacterMenu(deps: {
   bridge: Pick<SettingsBridge, "emitCharacterMenu" | "onCharacterMenu">;
   ports: { read(): MenuState; actions: MenuActions };
   subscribeRest(cb: () => void): () => void;
+  /** Her body's, voice's and base pace's changes. */
+  subscribeChoices(cb: () => void): () => void;
   subscribeAttitude(cb: () => void): () => void;
   /** The Quit take's changes, which redraw a shown menu without a click. */
   subscribeHold?(cb: () => void): () => void;
@@ -54,6 +56,7 @@ export function wireCharacterMenu(deps: {
       readMenuPlacement({ renderer: deps.renderer, locomotion: deps.locomotion }),
     ports: deps.ports,
     subscribeRest: deps.subscribeRest,
+    subscribeChoices: deps.subscribeChoices,
     subscribeAttitude: deps.subscribeAttitude,
     subscribeHold: deps.subscribeHold,
     emit: deps.bridge.emitCharacterMenu,

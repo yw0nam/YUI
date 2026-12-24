@@ -1,4 +1,4 @@
-/** One situation accordion group in Settings › Body › Motions: places, variant groups, and custom conversation clips. */
+/** One situation accordion group in the places row: places, variant groups, and custom conversation clips. */
 
 import { clsx } from "clsx";
 import type { MotionRegistry } from "../../../contract/types";
@@ -98,9 +98,6 @@ export function SituationGroup({
       {open && (
         // biome-ignore lint/a11y/useSemanticElements: the row group the panel's shared row CSS styles
         <div className="yui-motions__group-rows" id={rowsId} role="group" aria-label={groupTitle}>
-          {group.id === "conversation" && (
-            <p className="yui-motions__group-note">{t("motions.agent_sub")}</p>
-          )}
           {entries.map((entryId) => {
             const builtInEntry = builtIn[entryId]!;
             const groupKeys = groupKeysForEntry(catalog, entryId);

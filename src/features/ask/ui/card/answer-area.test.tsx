@@ -59,16 +59,20 @@ it.each([
   expect(w.sent()).toEqual(calls);
 });
 
+it("holds its choices, its field and Send, with no line on the keys", () => {
+  expect(build().card()?.textContent).toBe("1Allow2DenySend");
+});
+
 it("labels send with the picked choice, else Send, and disables it until there is something to send", () => {
   const w = build();
   const send = w.button("Send")!;
   expect([send.textContent, send.disabled]).toEqual(["Send", true]);
 
   w.pick(1);
-  expect([send.textContent, send.disabled, send.classList.contains("is-danger")]).toEqual([
+  expect([send.textContent, send.disabled, send.dataset.variant]).toEqual([
     "Deny",
     false,
-    true,
+    "danger",
   ]);
 
   w.pick(1);
@@ -133,19 +137,17 @@ it("toggles multiple picks with checks, a count and danger feedback", () => {
   const send = w.button("Send")!;
   const group = w.screen.getByRole("group");
   const multiple = w.screen.getByText("Choose one or more");
-  const enterHint = w.screen.getByText("Enter sends, Shift+Enter starts a new line");
   const follows = (a: Element, b: Element) =>
     (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
   expect([
     group.getAttribute("aria-describedby") === multiple.id,
     follows(multiple, group),
     follows(group, w.field()!),
-    follows(w.field()!, enterHint),
-    follows(send, enterHint),
-  ]).toEqual([true, true, true, true, true]);
+    follows(w.field()!, send),
+  ]).toEqual([true, true, true, true]);
   expect([send.textContent, send.disabled]).toEqual(["Send", true]);
   w.pick(1);
-  expect([send.textContent, send.classList.contains("is-danger")]).toEqual(["Deny", true]);
+  expect([send.textContent, send.dataset.variant]).toEqual(["Deny", "danger"]);
   w.pick(0);
   expect(send.textContent).toBe("Send 2");
   expect(
@@ -160,7 +162,7 @@ it("toggles multiple picks with checks, a count and danger feedback", () => {
     ["true", "true"],
   ]);
   w.pick(1);
-  expect([send.textContent, send.classList.contains("is-danger")]).toEqual(["Allow", false]);
+  expect([send.textContent, send.dataset.variant]).toEqual(["Allow", "primary"]);
   w.pick(0);
   expect([send.textContent, send.disabled]).toEqual(["Send", true]);
 });

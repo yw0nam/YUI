@@ -369,17 +369,17 @@ describe("status label — capture only", () => {
     expect(p.detail()).toBeNull();
   });
 
-  it("reveals the capture detail on click, with an action that opens Permissions", () => {
+  it("reveals the capture detail on click, with an action that opens Connection", () => {
     const p = setup({ capture: true });
 
     p.capture()!.click();
     expect(p.onOpenSettings).not.toHaveBeenCalled();
     expect(p.capture()!.getAttribute("aria-expanded")).toBe("true");
     expect(p.label()?.textContent).toBe("Watching your screen");
-    expect(p.action()?.textContent).toBe("Open Permissions");
+    expect(p.action()?.textContent).toBe("Open Connection");
 
     p.action()!.click();
-    expect(p.onOpenSettings.mock.calls).toEqual([["perms"]]);
+    expect(p.onOpenSettings.mock.calls).toEqual([["connection", "permissions"]]);
   });
 
   it("takes OS clicks on the capture button only while capture is on, from the start of the fade", () => {
@@ -422,17 +422,17 @@ describe("status label — screen watch", () => {
     expect(p.detail()).toBeNull();
   });
 
-  it("reveals the screen-watch detail on click, with an action that opens Proactive", () => {
+  it("reveals the screen-watch detail on click, with an action that opens Talk first", () => {
     const p = setup({ screen: true });
 
     p.screen()!.click();
     expect(p.onOpenSettings).not.toHaveBeenCalled();
     expect(p.screen()!.getAttribute("aria-expanded")).toBe("true");
     expect(p.label()?.textContent).toBe("Watching screen changes");
-    expect(p.action()?.textContent).toBe("Open Proactive");
+    expect(p.action()?.textContent).toBe("Open Talk first");
 
     p.action()!.click();
-    expect(p.onOpenSettings.mock.calls).toEqual([["react"]]);
+    expect(p.onOpenSettings.mock.calls).toEqual([["talk"]]);
   });
 
   it("hides the screen button while another tell stays, and leaves the status label once off alone", () => {
@@ -512,6 +512,16 @@ describe("status label — voice", () => {
       p.hover("voice");
       expect(p.label()?.textContent).toBe(t(`voice.state.${state}`));
     }
+  });
+
+  it("draws mic-off with the error dot when the voice fails, and mic otherwise", () => {
+    const p = setup();
+    p.voice.set("listening");
+    expect(p.mic()?.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("mic");
+
+    p.voice.set("error", "network_drop");
+    expect(p.mic()?.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("mic-off");
+    expect(p.dot("voice")?.dataset.voice).toBe("error");
   });
 
   it("re-renders its labels when the locale changes without a remount", () => {
@@ -711,6 +721,14 @@ describe("status label — neutral notice", () => {
     p.action()!.click();
     expect(onClick).toHaveBeenCalledOnce();
     expect(p.info.get()).toBeNull();
+  });
+
+  it("draws the neutral notice as the connection icon, not the warning", () => {
+    const p = setup();
+    p.info.set({ message: "Hermes Agent is on another release" });
+    flushFrames();
+
+    expect(p.btn("info")?.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("conn");
   });
 
   it("draws the failure segment and not the neutral one while a failure notice shows", () => {
@@ -1479,6 +1497,10 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     expect(p.mount.querySelector(".yui-status__detail .yui-status__action")?.textContent).toBe(
       "Change key",
     );
+    expect(
+      p.mount.querySelector<HTMLElement>(".yui-status__detail .yui-status__action")?.dataset
+        .variant,
+    ).toBe("link");
 
     // Unrelated renders mid-dwell must not reset the arrival fold timer.
     vi.advanceTimersByTime(3000);
@@ -1516,7 +1538,7 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     // All-commands renders an unlocked padlock rather than the old warning triangle.
     const allBtn = p.mount.querySelector<HTMLButtonElement>('[data-status-btn="allCommands"]');
     expect(allBtn).not.toBeNull();
-    expect(allBtn!.innerHTML).toContain('x="5" y="11" width="14" height="10"');
+    expect(allBtn!.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("padlock");
 
     // Blocked mic arrives as a Danger failure segment with Open mic settings and folds after dwell.
     p.voice.set("error", "mic_denied");
@@ -1578,6 +1600,20 @@ describe("status label — icon-only rest and in-place disclosure", () => {
     );
     expect(p.root().classList.contains("is-compact-siblings")).toBe(false);
     expect(p.root().classList.contains("is-truncate-passthrough")).toBe(false);
+  });
+
+  it("shows a closed notice as its icon alone until it is pressed", () => {
+    const p = setup();
+    p.notice.set({ message: "Voice server unreachable", closed: true });
+    flushFrames();
+
+    const icon = p.mount.querySelector<HTMLButtonElement>('[data-status-btn="failure"]');
+    expect(icon?.getAttribute("aria-expanded")).toBe("false");
+    icon?.click();
+    flushFrames();
+    expect(p.mount.querySelector(".yui-status__detail .yui-status__label")?.textContent).toBe(
+      "Voice server unreachable",
+    );
   });
 
   it("does not steal the open slot from a hovered or focused segment when a failure arrives, and keeps it open past --yui-dwell", () => {

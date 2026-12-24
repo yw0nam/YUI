@@ -101,7 +101,6 @@ export function wirePetFileDrop({
       surfaces.summonInput();
       surfaces.showInputError(
         t("local_access.cap_error", { dropped: batch.length, max: MAX_PILLS }),
-        { label: t("local_access.cap_dismiss"), onClick: () => {} },
       );
       return;
     }

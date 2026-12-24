@@ -12,14 +12,14 @@ export interface ThingsToDoDeps {
   host: PopoverHost | null;
   onWindowBlur(onBlur: () => void): Promise<() => void>;
   userInput: { submit(text: string): void };
-  restSettings: { start(choice: RestChoice, opts: { goal?: string }): void };
+  restSettings: { start(choice: RestChoice): void };
   endpointsSettings: {
     get(): { chat_api: string };
     subscribe(cb: () => void): () => void;
   };
   getEndpoints(): Pick<EndpointsConfig, "chat_base_url">;
   getDefaultChatApi(): string | undefined;
-  openSettings(page: "conn"): void;
+  openSettings(page: "connection"): void;
   log: { info(event: string, fields: Record<string, unknown>): void };
   inFlight: () => boolean;
   noteInteraction: () => void;
@@ -51,11 +51,11 @@ export function wireThingsToDo(deps: ThingsToDoDeps): ThingsToDo {
       return;
     }
     if (pick.kind === "focus") {
-      deps.restSettings.start(pick.choice, { goal: pick.goal });
+      deps.restSettings.start(pick.choice);
       deps.log.info("rest_set", { choice: pick.choice, via: "things_to_do" });
       return;
     }
-    deps.openSettings("conn");
+    deps.openSettings("connection");
   }
 
   const popover = deps.host

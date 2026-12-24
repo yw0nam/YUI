@@ -82,7 +82,8 @@ function mountRow({
     trigger: () => host.querySelector<HTMLButtonElement>(".yui-push-to-talk__trigger"),
     field: () => host.querySelector<HTMLElement>(".yui-push-to-talk__field"),
     status: () => host.querySelector<HTMLElement>('[role="status"]'),
-    clearButton: () => host.querySelector<HTMLButtonElement>(".yui-push-to-talk__clear"),
+    clearButton: () =>
+      within(host).queryByRole<HTMLButtonElement>("button", { name: "Clear shortcut" }),
   };
 }
 
@@ -344,6 +345,11 @@ describe("createPushToTalkRow", () => {
 
     act(() => row.refused.set("Ctrl+Alt+K"));
     expect(field!.classList.contains("is-error")).toBe(true);
+    expect(field!.querySelector('.yui-push-to-talk__trigger [data-icon="warn"]')).not.toBeNull();
+    expect(status!.querySelector('[data-icon="warn"]')).toBeNull();
+    expect(
+      row.host.querySelector('.yui-push-to-talk__status [data-icon="warn"]')?.getAttribute("width"),
+    ).toBe("18");
     expect(status!.textContent).toBe(
       "Not active. The system refused this shortcut. Pick another one.",
     );

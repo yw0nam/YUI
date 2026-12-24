@@ -8,7 +8,10 @@ import type {
   SubscribeFileDrop,
 } from "../../../../../io/window/file-drop/file-drop";
 import type { Logger } from "../../../../../logger";
+import { glyph, ICON_ATTRS } from "../../../../../ui/glyph/glyph-markup";
+import { iconMarkup } from "../../../../../ui/glyph/icon/icon-markup";
 import { t } from "../../../../../ui/i18n";
+import { DROP_PATHS } from "../../glyph-markup";
 import type { CardIo } from "./card-io";
 import "./card-drop.css";
 
@@ -17,8 +20,8 @@ const REFUSAL_MS = 2400;
 
 const CARD_EXTENSIONS = new Set(["yui", "png", "json"]);
 
-const DROP_SVG = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4.5v10M8 10.5l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 15v2.8c0 .9.8 1.7 1.7 1.7h11.6c.9 0 1.7-.8 1.7-1.7V15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
-const ERR_SVG = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M12 16.2v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+const DROP_SVG = glyph(DROP_PATHS, ICON_ATTRS);
+const ERR_SVG = iconMarkup("warn", 18);
 
 export function createCardDrop(deps: {
   /** The panel root; the cover fills the window over every page. */

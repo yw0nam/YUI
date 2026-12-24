@@ -10,10 +10,11 @@
   z-index: 100;
   max-width: min(46ch, calc(100vw - 32px));
   box-sizing: border-box;
-  padding: 0.7rem 0.95rem;
+  width: max-content;
+  padding: 0.75rem 1rem;
   background: var(--yui-scrim-strong);
   border: 1px solid var(--yui-edge);
-  border-radius: var(--yui-radius);
+  border-radius: var(--yui-radius-group);
   box-shadow: var(--yui-float);
   color: var(--yui-text);
   text-shadow: var(--yui-text-shadow);
@@ -25,10 +26,8 @@
 .yui-boot-error__title {
   display: block;
   padding-right: 1.6rem;
-  font-size: calc(0.75rem * var(--yui-text-scale, 1));
+  font-size: var(--yui-fs-head);
   font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--yui-danger);
 }
 
@@ -46,21 +45,5 @@
 .yui-boot-error__dismiss {
   position: absolute;
   top: 0.5rem;
-  right: 0.55rem;
-  border: 0;
-  padding: 0.1rem 0.35rem;
-  background: transparent;
-  color: var(--yui-text-dim);
-  cursor: pointer;
-}
-
-.yui-boot-error__dismiss svg {
-  display: block;
-  width: 0.75rem;
-  height: 0.75rem;
-}
-
-.yui-boot-error__dismiss:hover,
-.yui-boot-error__dismiss:focus-visible {
-  color: var(--yui-text);
+  right: 0.5rem;
 }

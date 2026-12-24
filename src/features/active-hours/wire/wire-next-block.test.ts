@@ -92,7 +92,7 @@ function afterBreak(display: BubbleDisplay = "recede") {
       log: { info: () => {} },
     }),
   );
-  restSettings.start("focus_25", { goal: "write the report" });
+  restSettings.start("focus_25");
   vi.advanceTimersByTime(30 * 60_000);
 
   let turns = 0;
@@ -132,7 +132,7 @@ function afterBreak(display: BubbleDisplay = "recede") {
   };
 }
 
-it("Another 25 min starts the same Focus with the same goal and takes the buttons away", () => {
+it("Another 25 min starts the same Focus and takes the buttons away", () => {
   const w = afterBreak();
   w.ask();
   const offered = w.labels();
@@ -140,12 +140,7 @@ it("Another 25 min starts the same Focus with the same goal and takes the button
   if (offered.length > 0) w.press("Another 25 min");
 
   const running = w.restSettings.get();
-  expect([offered, running?.choice, running?.goal, w.labels()]).toEqual([
-    BUTTONS,
-    "focus_25",
-    "write the report",
-    [],
-  ]);
+  expect([offered, running?.choice, w.labels()]).toEqual([BUTTONS, "focus_25", []]);
 });
 
 it("Not now hides the bubble and starts nothing", () => {

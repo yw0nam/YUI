@@ -21,12 +21,11 @@ export interface FocusEnded {
   plannedMinutes: 25 | 50;
   elapsedMinutes: number;
   endedEarly: boolean;
-  goal?: string;
   focusStartedAt: number;
   breakMinutes: number;
 }
 
-export type BreakEnded = Pick<FocusBreak, "choice" | "goal" | "endsAt"> & {
+export type BreakEnded = Pick<FocusBreak, "choice" | "endsAt"> & {
   plannedMinutes: 25 | 50;
 };
 
@@ -59,7 +58,7 @@ export interface WindowActiveHours {
 const minuteOf = (d: Date): number => d.getHours() * 60 + d.getMinutes();
 
 /** How the Focus before `focusBreak` ended; an early end counts fewer minutes than planned. */
-function focusEndedOf({ choice, goal, focusStartedAt, endsAt }: FocusBreak): FocusEnded {
+function focusEndedOf({ choice, focusStartedAt, endsAt }: FocusBreak): FocusEnded {
   const plannedMinutes = FOCUS_MIN[choice];
   const elapsedMs = endsAt - FOCUS_BREAK_MIN[choice] * MIN_MS - focusStartedAt;
   const endedEarly = elapsedMs < plannedMinutes * MIN_MS;
@@ -69,7 +68,6 @@ function focusEndedOf({ choice, goal, focusStartedAt, endsAt }: FocusBreak): Foc
       ? Math.min(plannedMinutes - 1, Math.round(elapsedMs / MIN_MS))
       : plannedMinutes,
     endedEarly,
-    ...(goal === undefined ? {} : { goal }),
     focusStartedAt,
     breakMinutes: FOCUS_BREAK_MIN[choice],
   };
@@ -128,14 +126,13 @@ export function createWindowActiveHours(deps: {
     }
     // A break the user ended or replaced is gone before its end, or gives way to what runs now.
     if (prevBreak && !focusBreak && !raw) {
-      const { choice, goal, endsAt } = prevBreak;
+      const { choice, endsAt } = prevBreak;
       const late = now - endsAt;
       if (late >= 0 && late <= MIN_MS)
         for (const cb of breakEndedListeners)
           cb({
             choice,
             plannedMinutes: FOCUS_MIN[choice],
-            ...(goal === undefined ? {} : { goal }),
             endsAt,
           });
     }

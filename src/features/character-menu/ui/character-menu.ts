@@ -7,44 +7,26 @@ import type { ResistibleAction } from "../../../contract/types";
 import type { MenuKind, MenuState } from "../../../io/bridge/settings-bridge";
 import { createLogger } from "../../../logger";
 import type { BasePace } from "../../../settings/active-hours/base-pace-settings";
-import {
-  type FocusChoice,
-  isFocusChoice,
-  type RestChoice,
-} from "../../../settings/rest/rest-choices";
+import { isFocusChoice, type RestChoice } from "../../../settings/rest/rest-choices";
 import { t } from "../../../ui/i18n";
-import { isImeComposing } from "../../../ui/ime/is-ime-composing";
 import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
-import { createGoalLine, FIELD } from "./goal-line";
 import { createMenuHold } from "./hold";
 import { capped, type ListId, listItems, type MenuItem, restSamples, topItems } from "./items";
 import { isActivateKey, menuKey } from "./keys";
-import type { Fold, MenuWidths } from "./layout";
-import { createMenuDraw, drawMenu } from "./menu-draw";
+import type { MenuSizes, Side } from "./layout";
+import { createMenuDraw, drawMenu, type MenuPlacement } from "./menu-draw";
 import { MenuView } from "./menu-view";
 import { createMenuMotion, LIVE } from "./motion";
-
-/** Where the menu draws, in the mount's px. */
-export interface MenuPlacement {
-  fold: Fold;
-  /** The columns' shared top. */
-  top: number;
-  /** Where the columns enter from and leave toward. */
-  chest: { x: number; y: number };
-  /** Her head's top: her name sits above it. */
-  head: number;
-}
 
 type Done = void | Promise<void>;
 
 export interface MenuActions {
   talk(open: boolean): Done;
   rest(choice: RestChoice | "end"): Done;
-  focus(start: { choice: FocusChoice; goal?: string }): Done;
   stepAside(): Done;
   clickThrough(on: boolean): Done;
   listen(on: boolean): Done;
-  settings(page?: "body" | "voice"): Done;
+  settings(page?: "character" | "voice"): Done;
   body(id: string): Done;
   voice(id: string): Done;
   pace(pace: BasePace): Done;
@@ -59,27 +41,26 @@ export interface MenuActions {
   resisted?(action: ResistibleAction): Done;
 }
 
-/** The pills and the goal field, which take the pointer, but for a column or a menu leaving. */
+/** The pills, which take the pointer, but for a column or a menu leaving. */
 export const MENU_PILLS =
-  ".yui-cmenu:not([hidden]):not(.is-closing) .yui-cmenu__col:not(.is-leaving) :is(.yui-cmenu__pill, .yui-cmenu__field)";
+  ".yui-cmenu:not([hidden]):not(.is-closing) .yui-cmenu__col:not(.is-leaving) .yui-cmenu__pill";
 
 /** The transparent Quit? target over her scene while she holds the pill. */
 export const MENU_HELD = ".yui-cmenu:not([hidden]):not(.is-closing) .yui-cmenu__held";
 
 const log = createLogger("character-menu");
 
-/** The lists that swap into the left column, and Rest and its goal line, which swap into the right one. */
+/** The lists that swap into the left column, and Rest, which swaps into the right one. */
 const LEFT_LISTS: readonly ListId[] = ["body", "voice", "pace", "more"];
-const RIGHT_LISTS: readonly ListId[] = ["rest", "focus"];
+const RIGHT_LISTS: readonly ListId[] = ["rest"];
 const LISTS: readonly ListId[] = [...LEFT_LISTS, ...RIGHT_LISTS];
 const onRight = (id: ListId | null): id is ListId => id !== null && RIGHT_LISTS.includes(id);
 /** The rows the keyboard moves between: a divider and a status row are passed by. */
-const KEY_ROWS = `:scope > button, :scope > ${FIELD}, :scope > .yui-cmenu__confirm`;
+const KEY_ROWS = `:scope > button, :scope > .yui-cmenu__confirm`;
 /** A pick right after a resisted one waits out the 320 ms spring before it can run. */
 const RESIST_GUARD_MS = 320;
 
-type ColumnKey = "right" | "left" | "all" | ListId;
-type Side = "left" | "right";
+type ColumnKey = Side | ListId;
 
 export function createCharacterMenu(deps: {
   mount: HTMLElement;
@@ -88,7 +69,7 @@ export function createCharacterMenu(deps: {
   name(): string;
   read(): MenuState;
   /** Places and shows the window for the measured columns and says where the menu draws. */
-  place(widths: MenuWidths): Promise<MenuPlacement>;
+  place(sizes: MenuSizes): Promise<MenuPlacement>;
   /** Hides the window once the menu has left the screen. */
   restore(opts?: { refocus?: boolean }): Promise<void>;
   actions: MenuActions;
@@ -116,9 +97,8 @@ export function createCharacterMenu(deps: {
   let list: ListId | null = null;
   let confirm: string | null = null;
   let placement: MenuPlacement | null = null;
-  let widths: Record<ColumnKey, number> | null = null;
-  /** The state at open, cut to the Body and Voice options it shows, which stay until close. */
-  let opened: MenuState | null = null;
+  /** The Body and Voice options shown, which stay as they were at open while the current one is among them. */
+  let options: Pick<MenuState, "bodies" | "voices"> = { bodies: [], voices: [] };
   const resistedOnce = new Set<string>();
   const bypassConfirmOnce = new Set<string>();
   const resistGuardUntil = new Map<string, number>();
@@ -145,71 +125,68 @@ export function createCharacterMenu(deps: {
     },
   });
 
-  const goalLine = createGoalLine({ mount, actions, show, closeThen });
-
   function columnItems(state: MenuState, now = Date.now()): Record<ColumnKey, MenuItem[]> {
     const kind = deps.kind();
     const top = topItems(kind, state, now);
-    const lists = Object.fromEntries(
-      LISTS.map((id) => [id, listItems(id, kind, state, now, goalLine.line())]),
-    );
+    const listed = { ...state, ...options };
+    const lists = Object.fromEntries(LISTS.map((id) => [id, listItems(id, kind, listed, now)]));
     return {
       right: top.right,
       left: top.left,
-      all: [...top.right, ...top.left],
       ...lists,
     } as Record<ColumnKey, MenuItem[]>;
   }
 
-  /** The state drawn now: the lists as they were at open, every other field as it is. */
-  const drawn = (): MenuState => ({
-    ...deps.read(),
-    ...(opened && { bodies: opened.bodies, voices: opened.voices }),
-  });
+  /** Reads the state now, taking new options only for a current one the shown options miss. */
+  function readState(): MenuState {
+    const state = deps.read();
+    const keep = <T extends { id: string }>(shown: readonly T[], all: readonly T[], id: string) =>
+      shown.some((o) => o.id === id) ? shown : capped(all, id);
+    options = {
+      bodies: keep(options.bodies, state.bodies, state.body),
+      voices: keep(options.voices, state.voices, state.voice),
+    };
+    return state;
+  }
 
-  /** The widest row of each column state across `sets`, with every check and On text shown, More with its confirm row. */
-  function measure(sets: readonly Record<ColumnKey, MenuItem[]>[]): Record<ColumnKey, number> {
+  /** The columns' widths and the tallest one across `sets`, with every check shown and each danger pill as its confirm row. */
+  function measure(sets: readonly Record<ColumnKey, MenuItem[]>[]): MenuSizes {
     const keys = Object.keys(sets[0]!) as ColumnKey[];
-    store.set({
-      measuring: sets.flatMap((items, n) =>
-        keys.map((key) => ({
-          id: `${n}:${key}`,
-          items: items[key],
-          confirm: items[key].find((i) => i.role === "danger") ?? null,
-        })),
-      ),
-    });
-    const boxes = [...mount.querySelectorAll(":scope > .yui-cmenu__measure")].map(
-      (box) => box.getBoundingClientRect().width,
+    const boxes = sets.flatMap((items, n) =>
+      keys.map((key) => ({ id: `${n}:${key}`, key, items: items[key] })),
     );
+    store.set({ measuring: boxes });
+    const drawn = [...mount.querySelectorAll(":scope > .yui-cmenu__measure")].map((box, i) => ({
+      key: boxes[i]!.key,
+      rect: box.getBoundingClientRect(),
+    }));
     store.set({ measuring: [] });
-    return Object.fromEntries(
-      keys.map((key, k) => [key, Math.max(...sets.map((_, n) => boxes[n * keys.length + k] ?? 0))]),
-    ) as Record<ColumnKey, number>;
+    const most = (side: "width" | "height", of: readonly ColumnKey[]): number =>
+      Math.max(...drawn.filter((d) => of.includes(d.key)).map((d) => d.rect[side]));
+    return {
+      right: most("width", ["right", ...RIGHT_LISTS]),
+      // The Body and Voice lists hold the user's own names, so they take the widest of every column.
+      left: most("width", keys),
+      height: most("height", keys),
+    };
   }
 
   /** The columns as drawn, in keyboard order: the right one first, so Talk leads. */
-  function columns(): { side: Side; key: ColumnKey }[] {
-    const fold = placement?.fold ?? "none";
-    if (fold !== "none") return [{ side: fold, key: list ?? "all" }];
-    return [
-      { side: "right", key: onRight(list) ? list : "right" },
-      { side: "left", key: list && !onRight(list) ? list : "left" },
-    ];
-  }
+  const columns = (): { side: Side; key: ColumnKey }[] => [
+    { side: "right", key: onRight(list) ? list : "right" },
+    { side: "left", key: list && !onRight(list) ? list : "left" },
+  ];
 
   /** Redraws the menu; a column leaving in a list swap stays until its exit ends. */
   function render(): void {
-    if (!placement || !widths) return;
-    const state = drawn();
+    if (!placement) return;
+    const state = readState();
     const items = columnItems(state);
     store.set(
       drawMenu({
         name: deps.name(),
         attitude: state.attitude,
         placement,
-        centre: mount.clientWidth / 2,
-        widths,
         confirm,
         resistedPill,
         statusAnnouncement,
@@ -245,9 +222,8 @@ export function createCharacterMenu(deps: {
 
   /** Swaps the list column; a mouse swap crossfades the old column out and the new one in. */
   function show(next: ListId | null, focus: string, animate: boolean): void {
-    const fold = placement?.fold ?? "none";
-    const side = fold !== "none" ? fold : onRight(next ?? list) ? "right" : "left";
-    const back = next === null || list === "focus";
+    const side = onRight(next ?? list) ? "right" : "left";
+    const back = next === null;
     motion.swap(side, animate ? { back } : null, () => {
       list = next;
       confirm = null;
@@ -257,8 +233,7 @@ export function createCharacterMenu(deps: {
   }
 
   function back(animate: boolean): void {
-    if (list === "focus") goalLine.back(animate);
-    else if (list) show(null, list, animate);
+    if (list) show(null, list, animate);
   }
 
   /** Closes, then runs `after` once the window is hidden, or failed to hide. */
@@ -269,7 +244,7 @@ export function createCharacterMenu(deps: {
   /** The picks that close the menu, each run once the window is hidden. */
   const closing: Partial<Record<string, () => void>> = {
     settings: () => actions.settings(),
-    "body-more": () => actions.settings("body"),
+    "body-more": () => actions.settings("character"),
     "voice-more": () => actions.settings("voice"),
     threads: () => actions.threads("threads"),
     terminal: () => actions.threads("terminal"),
@@ -284,7 +259,7 @@ export function createCharacterMenu(deps: {
       hold.pickQuit(placement?.fold ?? "none");
       return;
     }
-    const state = drawn();
+    const state = readState();
     const [chosen, value] = id.split(":") as [string, string | undefined];
     const resistible = (state.resistibleActions ?? []).includes(id as ResistibleAction);
     if (resistible && !resistedOnce.has(id) && !reducedMotion()) {
@@ -331,14 +306,13 @@ export function createCharacterMenu(deps: {
     if (after) closeThen(after);
     else if (id === "back") back(animate);
     else if ((LISTS as readonly string[]).includes(id)) {
-      const items = listItems(id as ListId, deps.kind(), state).filter(
+      const items = listItems(id as ListId, deps.kind(), { ...state, ...options }).filter(
         (i) => i.role !== "divider" && i.role !== "status",
       );
       show(id as ListId, (items.find((i) => i.on) ?? items[1] ?? items[0]!).id, animate);
     } else if (chosen === "rest" && isFocusChoice(value as RestChoice)) {
-      goalLine.open(value as FocusChoice, state.focusBreak?.goal, animate);
-    } else if (chosen === "focus") goalLine.start();
-    else if (value !== undefined) {
+      closeThen(() => actions.rest(value as RestChoice));
+    } else if (value !== undefined) {
       if (chosen === "body") actions.body(value);
       if (chosen === "voice") actions.voice(value);
       if (chosen === "pace") actions.pace(value as BasePace);
@@ -388,11 +362,9 @@ export function createCharacterMenu(deps: {
   }
 
   function onKeydown(e: KeyboardEvent): void {
-    // A key of a text composition belongs to the input method.
-    if (phase !== "open" || isImeComposing(e)) return;
-    const inField = goalLine.inField();
-    // Holding Enter or Space must not repeat a pick past the resist guard; the goal field types a held Space.
-    if (e.repeat && isActivateKey(e.key) && !(inField && e.key !== "Enter")) {
+    if (phase !== "open") return;
+    // Holding Enter or Space must not repeat a pick past the resist guard.
+    if (e.repeat && isActivateKey(e.key)) {
       e.preventDefault();
       return;
     }
@@ -421,7 +393,6 @@ export function createCharacterMenu(deps: {
       listColumn: listCol < 0 ? null : listCol,
       confirming: confirm !== null,
       inConfirm: rowEl?.classList.contains("yui-cmenu__confirm") ?? false,
-      inField,
     });
     if (!move) return;
     e.preventDefault();
@@ -450,14 +421,11 @@ export function createCharacterMenu(deps: {
         );
         return;
       case "tab": {
-        const all = [...mount.querySelectorAll<HTMLElement>(`${LIVE} :is(button, ${FIELD})`)];
+        const all = [...mount.querySelectorAll<HTMLElement>(`${LIVE} button`)];
         const at = all.indexOf(active as HTMLElement);
         all[(at + move.by + all.length) % all.length]?.focus({ preventScroll: true });
         return;
       }
-      case "start":
-        goalLine.start();
-        return;
       case "back":
         back(false);
         return;
@@ -511,7 +479,6 @@ export function createCharacterMenu(deps: {
     if (phase !== "closed") return;
     phase = "opening";
     list = null;
-    goalLine.reset();
     confirm = null;
     resistedOnce.clear();
     bypassConfirmOnce.clear();
@@ -519,34 +486,19 @@ export function createCharacterMenu(deps: {
     hold.reset();
     resistedPill = null;
     statusAnnouncement = "";
-    const state = deps.read();
-    const atOpen: MenuState = {
-      ...state,
-      bodies: capped(state.bodies, state.body),
-      voices: capped(state.voices, state.voice),
-    };
-    opened = atOpen;
+    options = { bodies: [], voices: [] };
+    const state = readState();
     const samples = restSamples();
-    const sets = [
-      columnItems(atOpen),
+    const measured = measure([
+      columnItems(state),
       ...samples.states.map((sample) =>
-        columnItems({ ...atOpen, focusBreak: undefined, ...sample }, samples.now),
+        columnItems({ ...state, focusBreak: undefined, ...sample }, samples.now),
       ),
-    ];
-    const measured = measure(sets);
-    const most = (keys: readonly ColumnKey[]): number =>
-      Math.max(...sets.flatMap((items) => keys.map((key) => items[key].length)));
+    ]);
     const opening = (async () => {
       let placed: MenuPlacement;
       try {
-        placed = await deps.place({
-          // Rest's list and its goal line swap into the right column, and into the one folded column.
-          right: Math.max(measured.right, ...RIGHT_LISTS.map((key) => measured[key])),
-          left: measured.left,
-          all: Math.max(measured.all, ...RIGHT_LISTS.map((key) => measured[key])),
-          lists: LEFT_LISTS.map((key) => measured[key]),
-          rows: { none: most(["right", "left", ...LISTS]), folded: most(["all", ...LISTS]) },
-        });
+        placed = await deps.place(measured);
       } catch (err) {
         phase = "closed";
         throw err;
@@ -557,7 +509,6 @@ export function createCharacterMenu(deps: {
         return;
       }
       placement = placed;
-      widths = measured;
       phase = "open";
       store.set({ hidden: false, label: t("character_menu.label", { name: deps.name() }) });
       render();
@@ -603,7 +554,7 @@ export function createCharacterMenu(deps: {
     refresh() {
       if (phase !== "open") return;
       const focused = document.activeElement?.closest<HTMLElement>(`${LIVE} [data-id]`)?.dataset.id;
-      if (hold.sync(drawn().hold, focused)) return;
+      if (hold.sync(readState().hold, focused)) return;
       render();
       if (!focused) return;
       if (document.activeElement?.closest<HTMLElement>(`${LIVE} [data-id]`)?.dataset.id === focused)

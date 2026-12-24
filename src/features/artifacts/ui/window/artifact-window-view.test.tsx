@@ -57,21 +57,28 @@ describe("createArtifactWindowView", () => {
     expect(onOpenLink).toHaveBeenCalledExactlyOnceWith(1, 1, "l0");
   });
 
-  it("names the character that showed the artifact", () => {
+  it.each([
+    ["html", undefined, false, "Haneul·12:34"],
+    ["markdown", undefined, false, "Haneul·12:34"],
+    ["code", "sql", false, "sqlHaneul·12:34"],
+    ["markdown", undefined, true, "Haneul·Updated · 12:34"],
+  ] as const)("heads %s in %s, updated %s, with who showed it and when", (kind, language, updated, meta) => {
     const { mount, view } = mountView();
     view.show({
       id: "n1",
       title: "Note",
-      kind: "html",
-      content: "<p>x</p>",
-      shownAt: 1000,
-      updated: false,
+      kind,
+      language,
+      content: "one\ntwo",
+      shownAt: new Date(2026, 0, 2, 12, 34).getTime(),
+      updated,
       version: 1,
       generation: 1,
       name: "Haneul",
       links: [],
     });
-    expect(mount.querySelector(".yui-artifact__meta")?.textContent).toContain("Haneul · Read-only");
+    expect(mount.querySelector(".yui-artifact__meta")?.textContent).toBe(meta);
+    expect(mount.textContent).not.toContain("2 lines");
   });
 
   it("uses fixed token spans for known code languages and plain code for unknown ones", () => {

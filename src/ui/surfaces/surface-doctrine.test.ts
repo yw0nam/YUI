@@ -60,15 +60,12 @@ describe("status-label.css — the status label's shape and colors come from tok
     expect(css()).not.toMatch(/oklch\(/);
   });
 
-  it("colors each voice state and the tool states from tokens", () => {
+  it("colors each voice and tool dot and the failure edge from tokens, never the icons", () => {
     const c = css();
     expect(extractBlock(c, '.yui-status__dot[data-voice="fired"]')).toMatch(
       /box-shadow:\s*0 0 0 2px var\(--yui-accent-soft\)/,
     );
     expect(extractBlock(c, '.yui-status__dot[data-voice="error"]')).toMatch(/var\(--yui-danger\)/);
-    expect(extractBlock(c, '.yui-status__voice[data-voice="error"]')).toMatch(
-      /color:\s*var\(--yui-danger\)/,
-    );
     expect(extractBlock(c, '.yui-status__dot[data-tool="running"]')).toMatch(
       /var\(--yui-text-dim\)/,
     );
@@ -76,10 +73,10 @@ describe("status-label.css — the status label's shape and colors come from tok
     expect(extractBlock(c, ".yui-status__capture-dot")).toMatch(/var\(--yui-accent\)/);
     expect(extractBlock(c, ".yui-status.has-failure")).toMatch(/var\(--yui-danger-soft\)/);
     expect(extractBlock(c, ".yui-status.is-allow-all-only")).toMatch(/var\(--yui-accent-soft\)/);
-    expect(extractBlock(c, ".yui-status__allow-all-btn")).toMatch(
-      /color:\s*var\(--yui-accent-ink\)/,
+    expect(extractBlock(c, ".yui-status__failure")).toMatch(/var\(--yui-danger-faint\)/);
+    expect(c).not.toMatch(
+      /\.yui-status__(?:voice\[data-voice="error"\]|allow-all-btn|failure)\s*\{[^}]*^\s*color:/m,
     );
-    expect(extractBlock(c, ".yui-status__failure")).toMatch(/color:\s*var\(--yui-danger\)/);
   });
 
   it("stops every animation under reduced motion", () => {
@@ -90,20 +87,6 @@ describe("status-label.css — the status label's shape and colors come from tok
 
   it("keeps no padding on .yui-status__seg.is-open outside the hit-test selectors", () => {
     expect(extractBlock(css(), ".yui-status__seg.is-open")).not.toMatch(/padding/);
-  });
-});
-
-// The status label's action reuses the inline-link idiom .yui-input__error-action already ships, so
-// "this is clickable" reads identically on both error surfaces.
-describe("status-label.css — the notice action", () => {
-  it("underlines the action in accent-soft at rest", () => {
-    const block = extractBlock(read("../chips/status-label.css"), ".yui-status__action");
-    expect(block).toMatch(/text-decoration-color:\s*var\(--yui-accent-soft\)/);
-  });
-
-  it("ignites the action on hover and on keyboard focus alike", () => {
-    const css = read("../chips/status-label.css");
-    expect(css).toContain(".yui-status__action:hover,\n.yui-status__action:focus-visible");
   });
 });
 
@@ -144,13 +127,11 @@ describe("history-section.css — a single separator above the start-fresh foote
 // A class-level `display` outranks the UA [hidden] rule, so every such component
 // has to restate [hidden] itself or the attribute silently stops hiding it.
 describe("controls.css — components with a display rule honour [hidden]", () => {
-  for (const selector of [".yui-link-btn", ".yui-confirm"]) {
-    it(`${selector} sets display:none under [hidden]`, () => {
-      const css = read("../controls/controls.css");
-      expect(extractBlock(css, selector)).toMatch(/display:/);
-      expect(extractBlock(css, `${selector}[hidden]`)).toMatch(/display:\s*none/);
-    });
-  }
+  it(".yui-confirm sets display:none under [hidden]", () => {
+    const css = read("../controls/controls.css");
+    expect(extractBlock(css, ".yui-confirm")).toMatch(/display:/);
+    expect(extractBlock(css, ".yui-confirm[hidden]")).toMatch(/display:\s*none/);
+  });
 });
 
 // The panel's controls live in controls.css; quick-controls.css keeps the shell, the rail layout, the body and the sections.
@@ -189,12 +170,6 @@ describe("surfaces.css — components with a display rule honour [hidden]", () =
       /display:\s*none/,
     );
   });
-
-  it(".yui-input__pop sets display:none under [hidden]", () => {
-    const css = read("surfaces.css");
-    expect(extractBlock(css, ".yui-input__btn")).toMatch(/display:/);
-    expect(extractBlock(css, ".yui-input__pop[hidden]")).toMatch(/display:\s*none/);
-  });
 });
 
 // The message window reuses the bubble and the input verbatim, so the cloud outline stays
@@ -217,10 +192,10 @@ describe("message-window.css — the plate is a chip, not a frosted panel", () =
     );
   });
 
-  it("takes its live-state color from the accent token, never a literal", () => {
+  it("turns a lost connection's word to the danger token, never a literal", () => {
     const css = read("../message/message-plate.css");
-    expect(extractBlock(css, '.yui-plate[data-state="responding"] .yui-plate__dot')).toMatch(
-      /var\(--yui-accent\)/,
+    expect(css).toMatch(
+      /^\.yui-plate:is\(\[data-conn="reconnecting"\], \[data-conn="failed"\]\) \.yui-plate__state\s*\{[^}]*var\(--yui-danger\)/m,
     );
     expect(css).not.toMatch(/oklch\(/);
     expect(read("../message/message-window.css")).not.toMatch(/oklch\(/);
@@ -591,7 +566,7 @@ describe("composer — cloud-family styling", () => {
   it("styles .yui-input as a 20px cloud-plate composer with a 1.5px cloud-line border and accent focus ring", () => {
     const css = read("surfaces.css");
     const block = extractBlock(css, ".yui-input");
-    expect(block).toMatch(/border-radius:\s*var\(--yui-radius-composer\)/);
+    expect(block).toMatch(/border-radius:\s*var\(--yui-radius-group\)/);
     expect(block).toMatch(/background:\s*var\(--yui-cloud-plate\)/);
     expect(block).toMatch(/border:\s*1\.5px solid var\(--yui-cloud-line\)/);
 

@@ -157,7 +157,7 @@ describe("Skill commands beside Backend commands", () => {
     type("/");
   }
 
-  it("lists the skills and the commands in two groups, and the arrows walk across both", () => {
+  it("lists the skills and the commands in two groups, the arrows walk across both, and the footer holds the active row's usage alone", () => {
     open(true);
     key("ArrowDown");
     key("ArrowDown");
@@ -169,33 +169,20 @@ describe("Skill commands beside Backend commands", () => {
         ["Commands", ["/statusSession info", "/model[name]Switch model"]],
       ],
       "/statusSession info",
-      "2 skills · 2 commands/status",
+      "/status",
     ]);
   });
 
   it("lists the skills alone on a window without Backend commands", () => {
     open(false);
 
+    expect(mount.querySelector('[role="listbox"]')?.getAttribute("aria-label")).toBe(
+      "Commands and skills",
+    );
     expect([groups(), footer()]).toEqual([
       [["Skills", ["/add-pluginwhat to addAdd a capability", "/herdr:herdrRun coding agents"]]],
-      "2 skills/add-plugin what to add",
+      "/add-plugin what to add",
     ]);
-  });
-
-  it("counts one skill and one command in the singular, under a label naming both groups", () => {
-    list.dispose();
-    list = createCommandList({
-      field,
-      mount,
-      commands: () => commands.slice(0, 1),
-      skills: () => skills.slice(0, 1),
-    });
-    type("/");
-
-    expect([
-      mount.querySelector(".yui-cmd-list__footer > :first-child")?.textContent,
-      mount.querySelector('[role="listbox"]')?.getAttribute("aria-label"),
-    ]).toEqual(["1 skill · 1 command", "Commands and skills"]);
   });
 
   it("filters on a name holding a colon", () => {

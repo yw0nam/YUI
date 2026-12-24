@@ -55,31 +55,32 @@ The backend can pick all 10 emotions and the motions each character allows (8 sh
 | Silence | An empty reply or a bare `[SILENT]` token, taken as a silent turn |
 | Delegated tasks | On WebSocket, a chip for background work, with saved history |
 | Backend commands | Slash commands a WebSocket backend offers, run from the text input |
-| Agent setup | The Connection page connects OpenClaw or Hermes Agent through a copied setup prompt |
-| Reasoning effort | How deeply the model thinks, set on Connection; a WebSocket backend decides it itself |
+| Agent setup | The **Connection** tab connects OpenClaw or Hermes Agent through a copied setup prompt |
+| Thinking depth | How deeply the model thinks, set on Connection; a WebSocket backend decides it itself |
 
 ## Proactive and context
 
 | Feature | What it does |
 | --- | --- |
-| Scheduled greetings and Quiet for a while | Greetings at 09:00, 12:00, 18:00, and 23:00, and reactions after 5, 10, or 30 quiet minutes |
+| Greetings and Quiet for a while | Greetings at 09:00, 12:00, 18:00, and 23:00, and reactions after 5, 10, or 30 quiet minutes |
+| Rest and Focus | Holds her own turns on a Rest or a 25- or 50-minute Focus, with a break after a Focus |
 | Screen changes | App switches after 10 minutes, and every 45 minutes in one app; shows a still eye icon on the status label while on; off by default |
-| First activity of the day | A cue on your first activity of the day; part of Scheduled greetings, and off when they are off |
+| First activity of the day | A cue on your first activity of the day; part of Greetings, and off when they are off |
 | Guardrails | Per-source debounce, hourly caps, a 2-turn chain cap, and a 10-minute proactive gap |
 | Active hours | Per-character time spans that make her speak up first more or less often, or not at all |
 | Loopback ingress | A local listener for hooks, signals, and avatar RPC; off by default |
 | Signals ingress | `POST /signals` for batches of external signals ([envelope](../reference/signals-ingress.md)) |
-| Daily briefing | Speaks dated briefings on first activity or on request, with Scheduled greetings on; ask her for a morning briefing in one sentence to set one up ([skill](https://github.com/yw0nam/YUI/blob/main/skills/yui-daily-briefing/SKILL.md)) |
+| Daily briefing | Speaks dated briefings on first activity or on request, with Greetings on; ask her for a morning briefing in one sentence to set one up ([skill](https://github.com/yw0nam/YUI/blob/main/skills/yui-daily-briefing/SKILL.md)) |
 | Meeting reminders | A reminder five minutes before a meeting on your calendar, set up by asking her in one sentence; a meeting added, moved or cancelled less than an hour ahead can be missed or told at its old time ([skill](https://github.com/yw0nam/YUI/blob/main/skills/yui-routine/SKILL.md)) |
 | Witness log | App switches and idle periods, kept for 14 days ([format](../reference/witness-log.md)) |
-| Workflows | Saved endpoints fired from a button on Proactive; the first run is a connection test |
+| Workflows | Saved endpoints fired from a button under **Workflows** in **Advanced** on **Talk first**; the first run is a connection test |
 
 ## Extensibility
 
 | Feature | What it does |
 | --- | --- |
 | Plugins | MCP servers and skills from [official and community plugins](https://github.com/yw0nam/YUI/tree/main/plugins) |
-| Plugins page | Installs catalog plugins and starts their servers once you approve them ([Plugins](plugins.md)) |
+| Plugin catalog | Installs catalog plugins and starts their servers once you approve them ([Plugins](plugins.md)) |
 | Terminal | Shells on this device, opened from the Terminal tab or by her backend |
 | Integrations | Wiring for one backend agent under `integrations/`, such as OpenClaw and Hermes |
 

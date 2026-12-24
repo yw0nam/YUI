@@ -46,16 +46,8 @@
   color: var(--yui-text);
 }
 
-.yui-check__err svg {
-  flex: none;
-  width: 0.85rem;
-  height: 0.85rem;
-  margin-top: 0.08rem;
-  color: var(--yui-danger);
-}
-
 /* An error line's next step and its action follow its sentence. */
-.yui-check__err-help ~ .yui-help-btn {
+.yui-check__err-help ~ .yui-btn {
   margin-left: 0.25rem;
 }
 

@@ -89,7 +89,7 @@ export abstract class TtsProviderAdapter {
   voiceIdEndpoint(_baseUrl: string | undefined): string | undefined {
     return undefined;
   }
-  /** Whether the Voice page offers the paste-a-voice-id field at this URL. */
+  /** Whether the Voice tab offers the paste-a-voice-id field at this URL. */
   takesPastedVoiceId(baseUrl: string | undefined): boolean {
     return this.voiceIdEndpoint(baseUrl) !== undefined;
   }

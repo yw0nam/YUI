@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** cue-list.test.tsx — the cue rows, their fields, delete confirm, and edit state across new entries. */
 
-import { fireEvent } from "@testing-library/react";
+import { fireEvent, within } from "@testing-library/react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -102,12 +102,15 @@ describe("CueList — rows", () => {
     expect(q(row(host, "lunch"), "[role=switch]").getAttribute("aria-checked")).toBe("false");
     expect(on.classList.contains("yui-cue--off")).toBe(false);
     expect(row(host, "lunch").classList.contains("yui-cue--off")).toBe(true);
-    expect([...q(on, ".yui-cue__collapsed").children].map((c) => c.classList[0])).toEqual([
+    const collapsed = [...q(on, ".yui-cue__collapsed").children];
+    expect(collapsed.slice(0, 3).map((c) => c.classList[0])).toEqual([
       "yui-cue__label",
       "yui-cue__trigger",
       "yui-switch",
-      "yui-cue__delete",
     ]);
+    expect(
+      within(q(on, ".yui-cue__collapsed")).getByRole("button", { name: t("cue.delete") }),
+    ).toBe(collapsed[3]);
   });
 
   it("toggles expansion from the label, and not from the switch or ×", () => {

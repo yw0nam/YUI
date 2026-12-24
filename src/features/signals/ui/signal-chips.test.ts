@@ -178,7 +178,7 @@ describe("createSignalChips", () => {
       focus: document.activeElement === list.querySelectorAll(".yui-sigchip__open")[1],
     }).toEqual({
       rows: 1,
-      parts: ["yui-sigchips__list", "yui-sigchip__more"],
+      parts: ["yui-sigchips__list", "yui-floating-chip yui-sigchip__more"],
       texts: ["label 2", "label 1"],
       more: "Collapse",
       focus: true,

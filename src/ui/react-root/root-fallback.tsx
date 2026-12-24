@@ -2,6 +2,7 @@
 
 import "./root-fallback.css";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Button } from "../controls/button/button";
 import { copyText } from "../copy-text/copy-text";
 import { getLocale, t } from "../i18n";
 
@@ -49,23 +50,13 @@ export function RootFallback({ error, title, head }: RootFallbackProps) {
       {head}
       <div className="yui-root-fallback__body" role="alert">
         <p className="yui-root-fallback__title">{t(title)}</p>
-        <p className="yui-root-fallback__line">{t("root_fallback.line")}</p>
         <div className="yui-root-fallback__actions">
-          <button
-            type="button"
-            className="yui-root-fallback__reload"
-            onClick={() => location.reload()}
-          >
+          <Button variant="soft" onClick={() => location.reload()}>
             {t("root_fallback.reload")}
-          </button>
-          <button
-            type="button"
-            className="yui-root-fallback__copy"
-            data-copied={copied || undefined}
-            onClick={copy}
-          >
+          </Button>
+          <Button variant="link" data-copied={copied || undefined} onClick={copy}>
             {copied ? t("root_fallback.copied") : t("root_fallback.copy")}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

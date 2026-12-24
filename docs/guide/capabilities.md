@@ -14,9 +14,9 @@ She answers in a speech bubble or the message window. With two or more character
 
 ## How she feels about you
 
-Each character keeps a Relation toward you and toward every other character. Her backend moves it with the `rate_relation` tool, and you can also set it by hand on the Body page. With **Relations** off, no one is rated.
+Each character keeps a Relation toward you and toward every other character. Her backend moves it with the `rate_relation` tool, and you can also set it by hand on **Character**, under **How she feels**. With **Build relations** off, no one is rated.
 
-Her backend can also give her a lasting Mood with the `set_mood` tool. It fades by itself, shows under her name on the Settings stage, and colours her resting face. The **Mood** switch on the Together page turns it off.
+Her backend can also give her a lasting Mood with the `set_mood` tool. It fades by itself, shows under her name on the Settings stage, and colours her resting face. The **Show mood** switch, in the **Mood and relations** row on **Character**, turns it off.
 
 ## Her voice and expressions
 
@@ -35,7 +35,7 @@ If you turn on screen watching, she can also comment when you switch apps or whe
 
 ## Your coding agents
 
-With External signals on and the yui-notify plugin installed on the machine where the agent runs, Claude Code and Codex conversations post view-only Threads you follow in the Threads window; you answer the agent at its own terminal. A Thread starts a turn for her only when Thread turns is on; it is off by default.
+With **Signals from other programs** on and the yui-notify plugin installed on the machine where the agent runs, Claude Code and Codex conversations post view-only Threads you follow in the Threads window; you answer the agent at its own terminal. A Thread starts a turn for her only when Thread turns is on; it is off by default.
 
 ## On the web
 
@@ -73,7 +73,7 @@ She can also use a Terminal on this device. Her first read or write on a termina
 
 ## Conversation history
 
-The History tab keeps your past conversations and every Signal on your device, and you can start fresh at any time.
+**Past conversations** under **General** keeps your past conversations and every Signal on your device, and you can start fresh at any time.
 
 ## Choose her mind
 

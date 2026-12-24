@@ -3,41 +3,14 @@
 
 .yui-threads__turns {
   position: relative;
+  margin-left: auto;
   flex: 0 1 auto;
   min-width: 0;
 }
 
 .yui-threads__turns-button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  box-sizing: border-box;
   max-width: 100%;
-  height: 30px;
-  padding: 0 12px 0 10px;
-  border: 1px solid var(--yui-edge);
-  border-radius: var(--yui-radius-pill);
-  background: none;
-  color: var(--yui-text-dim);
-  font: inherit;
-  font-size: var(--yui-fs-sub);
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.yui-threads__turns-button.is-on {
-  border-color: var(--yui-accent-soft);
-  color: var(--yui-accent-ink);
-}
-
-.yui-threads__turns-button:hover {
-  background: var(--yui-hover);
-}
-
-.yui-threads__turns-button .yui-threads-glyph {
-  flex: none;
-  width: 15px;
-  height: 15px;
+  white-space: nowrap;
 }
 
 .yui-threads__turns-label {
@@ -135,7 +108,7 @@
   font-weight: 500;
 }
 
-.yui-threads__turns-text > :last-child {
+.yui-threads__turns-text > :nth-child(2) {
   color: var(--yui-text-mute);
   font-size: var(--yui-fs-caption);
 }

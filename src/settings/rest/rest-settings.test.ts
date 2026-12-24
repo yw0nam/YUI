@@ -2,7 +2,6 @@
 
 import { describe, expect, it } from "vitest";
 import type { PersistedStorage } from "../persisted-store";
-import type { RestChoice } from "./rest-choices";
 import { createRestSettings, type RestRecord } from "./rest-settings";
 
 function sharedStorage(initial: unknown = null): PersistedStorage<RestRecord> {
@@ -42,32 +41,10 @@ describe("createRestSettings", () => {
     expect(storage.load()).toEqual({ choice: "hour", startedAt: T0, endsAt: T0 + 3_600_000 });
   });
 
-  it("a Focus keeps its goal, trimmed and cut to 120 characters; a blank goal and a Rest keep none", () => {
-    const storedGoal = (choice: RestChoice, goal: string) => {
-      const storage = sharedStorage();
-      createRestSettings({ storage }).start(choice, { goal, now: T0 });
-      return createRestSettings({ storage }).get(T0)?.goal;
-    };
-
-    expect([
-      storedGoal("focus_25", "  write the report "),
-      storedGoal("focus_25", "a".repeat(130)),
-      storedGoal("focus_25", `${"a".repeat(119)}\u{1F3AF}b`),
-      storedGoal("focus_25", "   "),
-      storedGoal("hour", "write the report"),
-    ]).toEqual([
-      "write the report",
-      "a".repeat(120),
-      `${"a".repeat(119)}\u{1F3AF}`,
-      undefined,
-      undefined,
-    ]);
-  });
-
-  it("a Focus ended after a minute leaves a break with its goal, and one ended at 30 s leaves none", () => {
+  it("a Focus ended after a minute leaves a break, and one ended at 30 s leaves none", () => {
     const breakAfter = (elapsed: number) => {
       const store = createRestSettings({ storage: sharedStorage() });
-      store.start("focus_25", { goal: "write the report", now: T0 });
+      store.start("focus_25", { now: T0 });
       store.end(T0 + elapsed);
       return store.focusBreak(T0 + elapsed);
     };
@@ -75,7 +52,6 @@ describe("createRestSettings", () => {
     expect([breakAfter(MIN), breakAfter(30_000)]).toEqual([
       {
         choice: "focus_25",
-        goal: "write the report",
         focusStartedAt: T0,
         endsAt: T0 + 6 * MIN,
       },

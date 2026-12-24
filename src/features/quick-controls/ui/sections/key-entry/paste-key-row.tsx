@@ -12,9 +12,10 @@ import {
   useRef,
   useState,
 } from "react";
+import { Button } from "../../../../../ui/controls/button/button";
 import { Row } from "../../../../../ui/controls/row/row";
+import { Icon } from "../../../../../ui/glyph/icon/icon";
 import { t } from "../../../../../ui/i18n";
-import { WARN_GLYPH } from "../../glyphs";
 import { RevealToggle } from "../key-row/reveal-toggle";
 import { KeyLink } from "./key-link";
 import "../../../../../ui/controls/check-line/check-line.css";
@@ -118,14 +119,15 @@ export function PasteKeyRow({
           onToggle={() => setRevealed((shown) => !shown)}
         />
       </div>
-      <button
-        className={clsx("yui-pill yui-pill--ok yui-key-entry__action", classes.action)}
-        type="button"
+      <Button
+        variant="primary"
+        size="sm"
+        className={clsx("yui-key-entry__action", classes.action)}
         disabled={busy}
         onClick={onAction}
       >
         {t(actionKey)}
-      </button>
+      </Button>
       {checkingKey ? (
         <p className={classes.checking} role="status" hidden={!busy}>
           <i className="yui-check__dot" />
@@ -134,7 +136,7 @@ export function PasteKeyRow({
       ) : null}
       {children}
       <div className={`${classes.error} yui-check__fade`} role="alert" hidden={!error}>
-        {WARN_GLYPH}
+        <Icon name="warn" size={18} />
         <div>
           <span className="yui-check__err-text">{error ? t(error.textKey) : ""}</span>{" "}
           {keyUrl ? (

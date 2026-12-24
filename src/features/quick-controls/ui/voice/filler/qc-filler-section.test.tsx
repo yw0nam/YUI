@@ -324,15 +324,17 @@ describe("createQuickControls — thinking filler section", () => {
 
   // ── "More phrases" details (long_wait / timeout / unreachable / threads / tool) ─────────
 
-  it("wraps the twelve extra tiers in a closed-by-default <details class='yui-more'>", () => {
+  it("opens the language and all fourteen pools in the row, with no second fold", () => {
     const qc = buildQc({ fillerSettings: makeFillerSettings() });
     act(() => qc.open());
 
-    const details = qc.el.querySelector<HTMLDetailsElement>(".yui-filler .yui-more")!;
-    expect(details).not.toBeNull();
-    expect(details.open).toBe(false);
-    expect(details.querySelector("summary")?.textContent).toBe("더 보기"); // ko locale — see beforeEach
+    const row = qc.el.querySelector<HTMLElement>(".yui-filler")!;
+    expect(row.classList.contains("yui-disclosure-row")).toBe(true);
+    expect(row.querySelector<HTMLDetailsElement>("details")!.open).toBe(false);
+    expect(row.querySelector(".yui-more")).toBeNull();
     for (const cls of [
+      ".yui-filler-first-textarea",
+      ".yui-filler-repeat-textarea",
       ".yui-filler-long-wait-textarea",
       ".yui-filler-timeout-textarea",
       ".yui-filler-unreachable-textarea",
@@ -346,18 +348,18 @@ describe("createQuickControls — thinking filler section", () => {
       ".yui-filler-quit-confirm-textarea",
       ".yui-filler-tool-textarea",
     ]) {
-      expect(details.querySelector(cls)).not.toBeNull();
+      expect(row.querySelector(cls)).not.toBeNull();
     }
   });
 
-  it("draws the more-phrases chevron as an inline svg with no text-glyph fallback in the css", () => {
+  it("draws the row's chevron as an inline svg with no text-glyph fallback in the css", () => {
     const qc = buildQc({ fillerSettings: makeFillerSettings() });
     act(() => qc.open());
 
     const summary = qc.el
-      .querySelector<HTMLDetailsElement>(".yui-filler .yui-more")!
+      .querySelector<HTMLDetailsElement>(".yui-filler details")!
       .querySelector("summary")!;
-    expect(summary.querySelector("svg")).not.toBeNull();
+    expect(summary.querySelector("svg.yui-chevron")).not.toBeNull();
 
     const css = readFileSync("src/ui/controls/controls.css", "utf8");
     expect(css).not.toContain('content: "\u203A"');

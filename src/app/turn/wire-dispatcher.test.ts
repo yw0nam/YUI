@@ -420,7 +420,7 @@ describe("wireDispatcher", () => {
     [
       "http_4xx_drop",
       undefined,
-      "Auth failed · check API key",
+      "Auth failed",
       { label: "Change key", onClick: expect.any(Function) },
     ],
     [
@@ -448,7 +448,7 @@ describe("wireDispatcher", () => {
     expect(offer).toEqual({ label: "Change key", onClick: expect.any(Function) });
     offer.onClick();
 
-    expect(s.openSettings).toHaveBeenCalledExactlyOnceWith("conn", "chat_key");
+    expect(s.openSettings).toHaveBeenCalledExactlyOnceWith("connection", "chat_key");
   });
 
   it.each([
@@ -456,7 +456,7 @@ describe("wireDispatcher", () => {
       "voice",
       "http_4xx_drop",
       undefined,
-      { message: "Auth failed · check API key", action: { label: "Change key" } },
+      { message: "Auth failed", action: { label: "Change key" } },
     ],
     [
       "text",
@@ -496,7 +496,7 @@ describe("wireDispatcher", () => {
     expect(notice.action).toEqual({ label: "Change key", onClick: expect.any(Function) });
     notice.action.onClick();
 
-    expect(s.openSettings).toHaveBeenCalledExactlyOnceWith("conn", "chat_key");
+    expect(s.openSettings).toHaveBeenCalledExactlyOnceWith("connection", "chat_key");
   });
 
   it("keeps a typed failure on the open input and off the status label", () => {

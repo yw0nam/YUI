@@ -85,9 +85,12 @@ export function MenuView({ store }: MenuViewProps) {
       {draw.measuring.map((box) => (
         <div key={box.id} className="yui-cmenu__measure">
           {box.items.map((item) => (
-            <MenuPill key={item.id} item={item} variant="measure" />
+            <MenuPill
+              key={item.id}
+              item={item}
+              variant={item.role === "danger" ? "confirm" : "measure"}
+            />
           ))}
-          {box.confirm && <MenuPill key="confirm" item={box.confirm} variant="confirm" />}
         </div>
       ))}
     </>

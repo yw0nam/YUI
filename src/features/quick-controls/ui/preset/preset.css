@@ -1,4 +1,4 @@
-/* ── Preset header — spanning rail and body; the one place the edited preset is picked ── */
+/* ── Character strip — over the tabs; the one place the edited preset is picked ── */
 .yui-preset {
   position: relative;
   flex: 0 0 auto;
@@ -6,50 +6,9 @@
   border-bottom: 1px solid var(--yui-edge);
 }
 
-.yui-preset__row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.yui-preset__manage.is-pressed {
-  background: var(--yui-selected);
-  color: var(--yui-text);
-}
-
-.yui-preset__note {
-  margin: 0.45rem 0 0.05rem 0.1rem;
-  font-size: var(--yui-fs-caption);
-  line-height: 1.4;
-  color: var(--yui-text-mute);
-}
-
-/* Manage popover — anchored under the dots button; Esc and an outside press close it, focus returns. */
-.yui-preset-pop {
-  position: absolute;
-  top: calc(100% - 0.25rem);
-  right: 0.55rem;
-  z-index: 3;
-  box-sizing: border-box;
-  width: min(26rem, calc(100% - 1.1rem));
-  padding: 0.375rem;
-  border: 1px solid var(--yui-edge-strong);
-  border-radius: var(--yui-radius-group);
-  background: var(--yui-panel-bg);
-  box-shadow: var(--yui-float);
-  animation: yui-preset-in var(--yui-dur-fast) var(--yui-ease);
-  max-height: min(24rem, calc(100vh - 8rem));
-  overflow-y: auto;
-}
-
-.yui-preset-pop[hidden] {
-  display: none;
-}
-
-@keyframes yui-preset-in {
-  from {
-    opacity: 0;
-  }
+/* The manage row's list: its rows and the new-character row, split by hairlines. */
+.yui-preset-manage > * + * {
+  border-top: 1px solid var(--yui-edge);
 }
 
 /* Preset row — the VRM row's name, badge and ghost rename/delete, without the radio tick. */
@@ -126,45 +85,6 @@
   margin-top: 0.375rem;
 }
 
-/* One line naming the preset a tab edits, or that its settings are shared, above the tab title. */
-.yui-tabpanel__scope {
-  margin: 0 0 -1.4rem;
-  font-size: var(--yui-fs-sub);
-  line-height: 1.4;
-  color: var(--yui-text-mute);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .yui-preset-pop {
-    animation: none;
-  }
-}
-
-.yui-preset-row__window {
-  font: inherit;
-  font-size: var(--yui-fs-sub);
-  padding: 0.125rem 0.375rem;
-  border-radius: var(--yui-radius-control);
-  color: var(--yui-text-dim);
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-
-.yui-preset-row__window:hover:not(:disabled),
-.yui-preset-row__window:focus-visible {
-  color: var(--yui-text);
-  background: var(--yui-selected);
-}
-.yui-preset-row__window:focus-visible {
-  outline: 2px solid var(--yui-accent-soft);
-  border-radius: var(--yui-radius-control);
-}
-.yui-preset-row__window:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
 .yui-preset-row__url-text {
   user-select: text;
   overflow-wrap: anywhere;
@@ -176,11 +96,6 @@
 }
 .yui-preset-row > .yui-preset-row__url-text {
   flex-basis: 100%;
-}
-
-.yui-preset-row__url svg {
-  width: 0.875rem;
-  height: 0.875rem;
 }
 
 /* The settings window's character header: every preset in a scrolling row, the edited one selected. */
@@ -218,7 +133,7 @@
 
 .yui-chead__item:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: 0 0 0 2px var(--yui-accent);
 }
 
 .yui-chead__item.is-off {

@@ -67,6 +67,11 @@ export interface CardIo {
   importDropped(): Promise<"imported" | "busy" | "unreadable" | "failed">;
 }
 
+/** Whether a card import left its notice for this window to show. */
+export function hasImportNotice(): boolean {
+  return sessionStorage.getItem(CARD_IMPORT_NOTICE_KEY) !== null;
+}
+
 /** Reads the one-shot voice notice the import leaves behind, and removes the key. */
 export function takeImportNotice(): boolean {
   const notice = sessionStorage.getItem(CARD_IMPORT_NOTICE_KEY);

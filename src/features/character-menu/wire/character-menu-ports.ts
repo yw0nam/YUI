@@ -10,7 +10,7 @@ import type { SpeakerOption } from "../../../io/voice/voices/speaker-selection";
 import type { ThreadsWindowController } from "../../../io/window/openers/threads-window";
 import { createLogger } from "../../../logger";
 import { effectiveChatApi } from "../../../settings/backend/endpoints-settings";
-import type { SettingsPage } from "../../../settings/panels/settings-pages";
+import type { SettingsTab } from "../../../settings/panels/settings-tabs";
 import type { FlagSettingsStore } from "../../../settings/persisted-store";
 import type { PetWindows } from "../../../settings/preset/pet-windows";
 import type { RestState } from "../../../settings/rest/rest-choices";
@@ -77,7 +77,7 @@ export function createCharacterMenuPorts(deps: {
   attitude: () => MenuState["attitude"];
   surfaces: Pick<Surfaces, "isInputOpen" | "summonInput" | "dismissInput">;
   voiceInputStatus: Pick<VoiceInputStatus, "get" | "set">;
-  openSettings: (page?: SettingsPage) => void;
+  openSettings: (page?: SettingsTab) => void;
   vrm: {
     vrmSelection: Selection<{ id: string; label?: string; url: string }>;
     swapVrm(option: { id: string; url: string }): Promise<void>;
@@ -136,7 +136,7 @@ export function createCharacterMenuPorts(deps: {
           ? { resistibleActions: deps.getResistibleActions(sessionId) }
           : {}),
         ...(hold === undefined ? {} : { hold }),
-        ...(focusBreak && { focusBreak: { endsAt: focusBreak.endsAt, goal: focusBreak.goal } }),
+        ...(focusBreak && { focusBreak: { endsAt: focusBreak.endsAt } }),
       };
     },
     actions: {
@@ -144,10 +144,6 @@ export function createCharacterMenuPorts(deps: {
       rest: (choice) => {
         if (choice === "end") stores.restSettings.end();
         else stores.restSettings.start(choice);
-        log.info("rest_set", { choice, via: "character_menu" });
-      },
-      focus: ({ choice, goal }) => {
-        stores.restSettings.start(choice, { goal });
         log.info("rest_set", { choice, via: "character_menu" });
       },
       stepAside: () => deps.stepAside(),

@@ -21,14 +21,14 @@ export type ThemeTokenSpec<K extends string> = Record<
 >;
 
 const PLANE_TOKENS: ThemeTokenSpec<keyof CanvasPlanePalette> = {
-  bg: { token: "--yui-panel-bg", dawn: "oklch(0.975 0.006 85)", hearth: "oklch(0.16 0.014 70)" },
+  bg: { token: "--yui-panel-bg", dawn: "oklch(0.981 0.011 55)", hearth: "oklch(0.268 0.04 303)" },
   edge: {
     token: "--yui-edge",
-    dawn: "oklch(0.35 0.03 60 / 0.14)",
-    hearth: "oklch(0.97 0.01 80 / 0.1)",
+    dawn: "oklch(0.315 0.031 3 / 0.14)",
+    hearth: "oklch(0.946 0.016 352 / 0.1)",
   },
-  danger: { token: "--yui-danger", dawn: "oklch(0.45 0.13 35)", hearth: "oklch(0.77 0.11 35)" },
-  text: { token: "--yui-text", dawn: "oklch(0.27 0.02 60)", hearth: "oklch(0.95 0.012 80)" },
+  danger: { token: "--yui-danger", dawn: "oklch(0.488 0.154 33)", hearth: "oklch(0.828 0.098 36)" },
+  text: { token: "--yui-text", dawn: "oklch(0.315 0.031 3)", hearth: "oklch(0.946 0.016 352)" },
   font: { token: "--yui-font", dawn: FALLBACK_FONT, hearth: FALLBACK_FONT },
 };
 

@@ -174,6 +174,31 @@ describe("createThingsPopover", () => {
     expect(openLog).toEqual([true, false, true, false, true]);
   });
 
+  it("draws each list row as its icon and title, with the request rows' purpose in their tooltip, and Back as a plain chevron", () => {
+    const { form, button } = setup("agent");
+    fireEvent.click(button, { detail: 1 });
+
+    const icons = () =>
+      [...form.querySelectorAll<HTMLElement>(".yui-things-pop__row")].map(
+        (row) => row.querySelector("[data-icon]")?.getAttribute("data-icon") ?? null,
+      );
+    expect(icons()).toEqual(["focus", "sun", "bell"]);
+    expect(
+      [...form.querySelectorAll<HTMLElement>(".yui-things-pop__row")].map((row) => [
+        row.textContent,
+        row.title,
+      ]),
+    ).toEqual([
+      ["Focus together", ""],
+      ["Morning briefing", "Morning summary with a full list."],
+      ["A reminder 5 min before a meeting", "Spoken nudge 5 min before meetings."],
+    ]);
+
+    fireEvent.click(within(form).getByRole("menuitem", { name: /Focus together/ }), { detail: 1 });
+    expect(icons()).toEqual([null, "focus", "focus"]);
+    expect(form.querySelector(".yui-things-pop__row svg:not([data-icon])")).not.toBeNull();
+  });
+
   it.each([
     ["Morning briefing", "Set up a morning briefing for me."],
     ["A reminder 5 min before a meeting", "Set up a reminder 5 minutes before each meeting."],
@@ -193,9 +218,9 @@ describe("createThingsPopover", () => {
   });
 
   it.each([
-    ["none", "Not connected yet.", "Connect an agent first"],
+    ["none", "", "Connect an agent first"],
     ["plain", "Using a chat model without tools.", "Needs an agent with tools"],
-  ] as const)("in %s availability shows the banner outside the menu, keeps disabled request rows focusable and inert, and picks connect without moving focus", (availability, stateText, needText) => {
+  ] as const)("in %s availability offers the connection outside the menu with the state %j, keeps disabled request rows focusable and inert, and picks connect without moving focus", (availability, stateText, needText) => {
     const { form, button, field, picks } = setup(availability);
     fireEvent.click(button, { detail: 1 });
 
@@ -203,7 +228,7 @@ describe("createThingsPopover", () => {
     expect(menu).not.toBeNull();
     const connectBtn = within(form).queryByRole("button", { name: "Connect an agent" });
     expect(connectBtn).not.toBeNull();
-    expect(form.textContent).toContain(stateText);
+    expect(connectBtn?.parentElement?.textContent).toBe(`${stateText}Connect an agent`);
     expect(menu?.contains(connectBtn)).toBe(false);
 
     const briefing = within(form).queryByRole("menuitem", { name: /Morning briefing/ });
@@ -213,8 +238,8 @@ describe("createThingsPopover", () => {
     expect(briefing?.getAttribute("aria-disabled")).toBe("true");
     expect(meeting?.getAttribute("aria-disabled")).toBe("true");
     expect(briefing?.hasAttribute("disabled")).toBe(false);
-    expect(briefing?.textContent).toContain(needText);
-    expect(meeting?.textContent).toContain(needText);
+    expect([briefing?.textContent, briefing?.title]).toEqual(["Morning briefing", needText]);
+    expect(meeting?.title).toBe(needText);
 
     briefing?.focus();
     expect(document.activeElement).toBe(briefing);
@@ -228,7 +253,22 @@ describe("createThingsPopover", () => {
     expect(document.activeElement).not.toBe(field);
   });
 
-  it("walks Focus together through length and goal steps, Back restores focus to its origin, and reopening starts at the list", () => {
+  it("starts the Focus at once on a length pick, with no goal step", () => {
+    const { form, button, field, picks } = setup("none");
+    fireEvent.click(button, { detail: 1 });
+    const focusRow = within(form).queryByRole("menuitem", { name: /Focus together/ });
+    if (focusRow) fireEvent.click(focusRow, { detail: 1 });
+    const focus25 = within(form).queryByRole("menuitem", { name: "Focus 25 min" });
+    expect(focus25).not.toBeNull();
+    if (focus25) fireEvent.click(focus25, { detail: 1 });
+
+    expect(picks).toEqual([{ kind: "focus", choice: "focus_25" }]);
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(form.querySelector(".yui-things-pop__goal-input")).toBeNull();
+    expect(document.activeElement).toBe(field);
+  });
+
+  it("walks Focus together through its length step, Back restores focus to its origin, and reopening starts at the list", () => {
     const { form, button, field, picks } = setup("none");
     const formSubmit = vi.fn((e: Event) => e.preventDefault());
     form.addEventListener("submit", formSubmit);
@@ -256,83 +296,13 @@ describe("createThingsPopover", () => {
     const focus50Again = within(form).queryByRole("menuitem", { name: "Focus 50 min" });
     if (focus50Again) fireEvent.click(focus50Again, { detail: 1 });
 
-    expect(within(form).queryByRole("menu")).toBeNull();
-    const group = within(form).queryByRole("group", { name: "Focus together" });
-    expect(group).not.toBeNull();
-    const goalInput = within(form).queryByRole("textbox", { name: "What are you working on?" });
-    expect(goalInput).not.toBeNull();
-    expect(goalInput?.getAttribute("maxlength")).toBe("120");
-    expect(document.activeElement).toBe(goalInput);
-
-    const backFromGoal = within(form).queryByRole("button", { name: "Back" });
-    expect(backFromGoal).not.toBeNull();
-    if (backFromGoal) fireEvent.click(backFromGoal, { detail: 1 });
-    expect(document.activeElement).toBe(
-      within(form).queryByRole("menuitem", { name: "Focus 50 min" }),
-    );
-
-    const focus25Again = within(form).queryByRole("menuitem", { name: "Focus 25 min" });
-    if (focus25Again) fireEvent.click(focus25Again, { detail: 1 });
-    const goalInput2 = within(form).queryByRole("textbox", { name: "What are you working on?" });
-    if (goalInput2) {
-      fireEvent.change(goalInput2, { target: { value: "  Finish spec  " } });
-      fireEvent.keyDown(goalInput2, { key: "Enter" });
-    }
-
-    expect(picks).toEqual([{ kind: "focus", choice: "focus_25", goal: "Finish spec" }]);
+    expect(picks).toEqual([{ kind: "focus", choice: "focus_50" }]);
     expect(formSubmit).not.toHaveBeenCalled();
     expect(button.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(field);
 
     fireEvent.click(button, { detail: 1 });
     expect(within(form).queryByRole("menuitem", { name: /Focus together/ })).not.toBeNull();
-    expect(within(form).queryByRole("textbox", { name: "What are you working on?" })).toBeNull();
-  });
-
-  it("omits goal when the field is empty or whitespace-only on Start", () => {
-    const { form, button, field, picks } = setup("agent");
-    fireEvent.click(button, { detail: 1 });
-    const focusRow = within(form).queryByRole("menuitem", { name: /Focus together/ });
-    if (focusRow) fireEvent.click(focusRow, { detail: 1 });
-    const focus50 = within(form).queryByRole("menuitem", { name: "Focus 50 min" });
-    expect(focus50).not.toBeNull();
-    if (focus50) fireEvent.click(focus50, { detail: 1 });
-
-    const goalInput = within(form).queryByRole("textbox", { name: "What are you working on?" });
-    expect(goalInput).not.toBeNull();
-    if (goalInput) fireEvent.change(goalInput, { target: { value: "   " } });
-    const startBtn = within(form).queryByRole("button", { name: "Start, 50 min" });
-    expect(startBtn).not.toBeNull();
-    if (startBtn) fireEvent.click(startBtn, { detail: 1 });
-
-    expect(picks).toEqual([{ kind: "focus", choice: "focus_50" }]);
-    expect("goal" in (picks[0] ?? {})).toBe(false);
-    expect(document.activeElement).toBe(field);
-  });
-
-  it.each([
-    ["isComposing", { isComposing: true }],
-    ["keyCode 229", { keyCode: 229 }],
-  ])("ignores Enter and Escape in the goal field during IME composition (%s)", (_label, init) => {
-    const { form, button, picks } = setup("agent");
-    fireEvent.click(button, { detail: 1 });
-    const focusRow = within(form).queryByRole("menuitem", { name: /Focus together/ });
-    if (focusRow) fireEvent.click(focusRow, { detail: 1 });
-    const focus25 = within(form).queryByRole("menuitem", { name: "Focus 25 min" });
-    expect(focus25).not.toBeNull();
-    if (focus25) fireEvent.click(focus25, { detail: 1 });
-
-    const goalInput = within(form).queryByRole("textbox", { name: "What are you working on?" });
-    expect(goalInput).not.toBeNull();
-    if (goalInput) {
-      fireEvent.change(goalInput, { target: { value: "한국어" } });
-      fireEvent.keyDown(goalInput, { key: "Enter", ...init });
-      fireEvent.keyDown(goalInput, { key: "Escape", ...init });
-    }
-
-    expect(picks).toEqual([]);
-    expect(button.getAttribute("aria-expanded")).toBe("true");
-    expect(document.activeElement).toBe(goalInput);
   });
 
   it("wraps ArrowDown, ArrowUp, Home, and End across menu items and picks by click", () => {
@@ -402,7 +372,6 @@ describe("createThingsPopover", () => {
   it.each([
     "list",
     "length",
-    "goal",
   ] as const)("closes from the %s step on Escape, returns focus to the button, and blocks Escape from reaching the input", (step) => {
     const { form, button, field } = setup("agent");
     const fieldKey = vi.fn();
@@ -411,13 +380,9 @@ describe("createThingsPopover", () => {
     form.addEventListener("keydown", formKey);
 
     fireEvent.click(button, { detail: 1 });
-    if (step === "length" || step === "goal") {
+    if (step === "length") {
       const focusRow = within(form).queryByRole("menuitem", { name: /Focus together/ });
       if (focusRow) fireEvent.click(focusRow, { detail: 1 });
-    }
-    if (step === "goal") {
-      const focus25 = within(form).queryByRole("menuitem", { name: "Focus 25 min" });
-      if (focus25) fireEvent.click(focus25, { detail: 1 });
     }
 
     const target = document.activeElement ?? form;

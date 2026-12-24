@@ -1,4 +1,4 @@
-/** One question's answer area: toggling numbered choices, a growing field with its Enter hint under it, and an optional send button. */
+/** One question's answer area: toggling numbered choices, a growing field, and an optional Send row. */
 
 import "../../../../ui/controls/answer-area/answer-area.css";
 import clsx from "clsx";
@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import type { AskQuestion, QuestionAnswer } from "../../../../contract";
+import { Button } from "../../../../ui/controls/button/button";
 import { Glyph } from "../../../../ui/glyph/glyph";
 import { CHECK_PATHS, GLYPH_ATTRS } from "../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../ui/i18n";
@@ -179,48 +180,40 @@ export function AnswerArea({
           </button>
         ))}
       </div>
-      {(question.text || !hideSend) && (
-        <div className="yui-answer__composer">
-          {question.text && (
-            <textarea
-              ref={field}
-              rows={1}
-              placeholder={question.placeholder ?? ""}
-              aria-label={t("ask.reply_aria")}
-              aria-describedby={`${id}-hint`}
-              onInput={(e) => {
-                setTyped(e.currentTarget.value.trim() !== "");
-                grow();
-              }}
-              onKeyDown={(e) => {
-                const native = e.nativeEvent;
-                if (e.key !== "Enter" || e.shiftKey || isImeComposing(native)) return;
-                e.preventDefault();
-                submit();
-              }}
-            />
-          )}
-          {!hideSend && (
-            <button
-              type="button"
-              className={clsx("yui-answer__send", danger && "is-danger")}
-              disabled={!ready}
-              onClick={submit}
-            >
-              {label}
-            </button>
-          )}
-        </div>
-      )}
       {question.text && (
-        <small id={`${id}-hint`} className="yui-answer__hint">
-          {t("ask.send_hint")}
-        </small>
+        <textarea
+          ref={field}
+          rows={1}
+          placeholder={question.placeholder ?? ""}
+          aria-label={t("ask.reply_aria")}
+          onInput={(e) => {
+            setTyped(e.currentTarget.value.trim() !== "");
+            grow();
+          }}
+          onKeyDown={(e) => {
+            const native = e.nativeEvent;
+            if (e.key !== "Enter" || e.shiftKey || isImeComposing(native)) return;
+            e.preventDefault();
+            submit();
+          }}
+        />
       )}
-      {error && (
-        <p className="yui-answer__error" role="alert">
-          {t("ask.send_failed", { error })}
-        </p>
+      {!hideSend && (
+        <div className="yui-ask-card__actions">
+          {error && (
+            <p className="yui-answer__error" role="alert">
+              {t("ask.send_failed", { error })}
+            </p>
+          )}
+          <Button
+            variant={danger ? "danger" : "primary"}
+            className="yui-answer__send"
+            disabled={!ready}
+            onClick={submit}
+          >
+            {label}
+          </Button>
+        </div>
       )}
     </section>
   );

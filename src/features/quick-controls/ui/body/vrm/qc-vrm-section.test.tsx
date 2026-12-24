@@ -638,6 +638,7 @@ describe("createQuickControls — VRM section", () => {
     expect(err).not.toBeNull();
     expect(err.hidden).toBe(false);
     expect(err.textContent).toContain("불러올 수 없는 파일이에요");
+    expect(err.querySelector('[data-icon="warn"]')?.getAttribute("width")).toBe("18");
     // the transient loading row is gone once the import settles
     expect(qc.el.querySelector(".yui-vrm__loading")).toBeNull();
   });
@@ -728,6 +729,22 @@ describe("createQuickControls — VRM section", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("keeps focus on the remove button as arming turns it into its text confirm", () => {
+    withUserOption();
+    const qc = buildQc();
+    act(() => qc.open());
+
+    const button = removeBtn(qc);
+    button.focus();
+    expect(document.activeElement).toBe(button);
+    act(() => button.click());
+
+    const armedButton = removeBtn(qc);
+    expect(armedButton).not.toBe(button);
+    expect(document.activeElement).toBe(armedButton);
+    expect(armedButton.getAttribute("aria-label")).toBe("삭제할까요? 깜냥이");
   });
 
   it("arming another row disarms the first", () => {

@@ -1,18 +1,19 @@
 /**
- * The line under a control the WebSocket transport cannot use: why, then a link to the Connection page's
+ * The line under a control the WebSocket transport cannot use: why, then a link to the Connection tab's
  * chat protocol select. The link only moves there; it never changes the transport.
  */
 
 import "./websocket-reason.css";
+import { Button } from "../../../../../ui/controls/button/button";
 import { t } from "../../../../../ui/i18n";
 
 export function WebSocketReason({ reasonKey, hidden }: { reasonKey: string; hidden: boolean }) {
   return (
     <span className="yui-row__sub yui-websocket-reason" hidden={hidden}>
       {`${t(reasonKey)} `}
-      <button className="yui-link-btn yui-websocket-reason__link" type="button">
+      <Button variant="link" className="yui-websocket-reason__link">
         {t("websocket.to_transport")}
-      </button>
+      </Button>
     </span>
   );
 }

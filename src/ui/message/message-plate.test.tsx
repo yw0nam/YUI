@@ -53,10 +53,9 @@ describe("createMessagePlate", () => {
     within(mount).getByRole("button", { name: t("aria.dock_message") }) as HTMLButtonElement;
   const stateLabel = (): HTMLElement => el().querySelector(".yui-plate__state") as HTMLElement;
 
-  it("renders a state dot, the name and a labelled dock button", () => {
-    expect(el()).not.toBeNull();
-    expect(el().querySelector(".yui-plate__dot")).not.toBeNull();
-    expect(el().querySelector(".yui-plate__name")?.textContent).toBe("YUI");
+  it("shows the name alone while idle, beside a labelled dock button", () => {
+    expect(el().textContent).toBe("YUI");
+    expect(el().querySelector(".yui-plate__dot")).toBe(null);
     expect(dock().getAttribute("aria-label")).toBe("Move speech back to the character");
   });
 
@@ -122,11 +121,11 @@ describe("createMessagePlate", () => {
     expect(stateLabel().textContent).toBe(t("plate.responding"));
   });
 
-  it("shows waiting while a card waits, above thinking and below responding", () => {
+  it("leaves a waiting card to the Ask chip, saying nothing in place of thinking", () => {
     act(() => plate.setBusy(true));
     act(() => plate.setWaiting(true));
     expect(el().getAttribute("data-state")).toBe("waiting");
-    expect(stateLabel().textContent).toBe(t("plate.waiting"));
+    expect(stateLabel().textContent).toBe("");
 
     act(() => plate.setLive(true));
     expect(el().getAttribute("data-state")).toBe("responding");

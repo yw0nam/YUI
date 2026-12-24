@@ -12,10 +12,12 @@ import { bootCompanion } from "../app/pet-windows/companion-window";
 import { wireSettingsWindow } from "../app/settings-window/wire-settings-window";
 import { excludeOwnOriginFromCorsFetch } from "../io/window/own-origin-fetch";
 import { createLogger, initLogger } from "../logger";
+import { getLocale } from "../ui/i18n";
 
 const log = createLogger("settings-bootstrap");
 
 async function bootstrap(): Promise<void> {
+  document.documentElement.lang = getLocale();
   excludeOwnOriginFromCorsFetch();
   await initLogger();
   const app = document.querySelector<HTMLDivElement>("#app");

@@ -1,194 +1,79 @@
-/* The folder and command access request card in the Ask window; shares layout and buttons with settings-request-card.css. Tokens in ../../../../ui/tokens.css. */
+/* The folder and command access request card in the Ask window; shares its body and note field with settings-request-card.css. Tokens in ../../../../ui/tokens.css. */
 
 /* Folder and target paths stay in Pretendard UI sans, never monospace. */
-.yui-local-card__box {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 10px;
-  border: 1px solid var(--yui-edge);
-  border-radius: var(--yui-radius-row);
-  background: var(--yui-field);
-  color: var(--yui-text);
-  font-family: var(--yui-font);
-  font-size: var(--yui-fs-body);
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-  user-select: text;
-}
-
-/* Command boxes break at spaces first and only break inside a token wider than the line. */
-[data-kind="exec"] .yui-local-card__box {
-  overflow-wrap: break-word;
-}
-
 .yui-local-card__path {
-  font-family: var(--yui-font);
-  font-weight: 500;
-  overflow-wrap: anywhere;
+  font-weight: 600;
 }
 
 .yui-local-card__target {
   color: var(--yui-text-dim);
-  font-family: var(--yui-font);
   font-size: var(--yui-fs-sub);
-  overflow-wrap: anywhere;
 }
 
+/* The folder a command starts in, on its own line above it. */
+.yui-local-card__cwd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+/* Breaks at spaces first, and inside a token only when it is wider than the line. */
 .yui-local-card__command {
   display: block;
   font-family: var(--yui-font-mono);
   font-size: var(--yui-fs-sub);
-  line-height: 1.5;
   white-space: pre-wrap;
+  word-break: normal;
   overflow-wrap: break-word;
 }
 
-/* Starting folder stays in Pretendard UI sans, never monospace. */
-.yui-local-card__cwd {
-  padding-top: 4px;
-  border-top: 1px solid var(--yui-edge);
-  color: var(--yui-text-dim);
-  font-family: var(--yui-font);
-  font-size: var(--yui-fs-sub);
-  overflow-wrap: break-word;
-}
-
-/* Keeps the Deny-only note hint visible whenever the note field is open. */
-[data-kind="exec"] .yui-settings-card__note:not([hidden]) .yui-settings-card__hint {
-  display: block;
-}
-
-[data-kind="exec"] .yui-settings-card__actions {
-  flex-wrap: wrap;
-}
-
-/* Only the full-width session allowance button wraps its label so it fits at 140% text size. */
-[data-kind="exec"] .yui-settings-card__button[data-role="allow-session"] {
-  flex: 1 0 100%;
-  width: 100%;
-  padding-block: 5px;
-  line-height: 1.35;
+/* Allowing for the session: a text button over its scope line. */
+.yui-local-card__session {
   text-align: center;
-  white-space: normal;
 }
 
 .yui-local-card__scope-note {
-  flex: 1 0 100%;
-  margin: -4px 0 0;
-  color: var(--yui-text-mute);
+  color: var(--yui-text-dim);
   font-size: var(--yui-fs-sub);
   line-height: 1.45;
-  overflow-wrap: break-word;
+}
+
+/* The widest permission is the quietest way in: dim ink, a Danger underline. */
+.yui-ask-card__actions .yui-btn.yui-local-card__allow-all {
+  margin-left: auto;
+  text-decoration-color: var(--yui-danger-soft);
 }
 
 /* Expired phase line under the title, matching the Plugin request card's status line. */
 .yui-local-card__result {
-  margin: 0;
   color: var(--yui-text-dim);
-  font-size: var(--yui-fs-body);
-  overflow-wrap: anywhere;
-}
-
-/* Row 3 quiet link on exec cards opening the in-place allow-all warning step. */
-.yui-local-card__allow-all-row {
-  flex: 1 0 100%;
-  display: flex;
-  align-items: center;
-  padding-top: 2px;
-}
-
-.yui-local-card__allow-all-link {
-  padding: 2px;
-  border: 0;
-  border-radius: var(--yui-radius-link);
-  background: none;
-  color: var(--yui-text-dim);
-  font: inherit;
-  font-size: var(--yui-fs-sub);
-  font-weight: 500;
-  text-align: left;
-  text-decoration: underline;
-  text-decoration-color: var(--yui-danger-soft);
-  text-underline-offset: 3px;
-  cursor: pointer;
-  transition:
-    color var(--yui-dur-fast) var(--yui-ease),
-    text-decoration-color var(--yui-dur-fast) var(--yui-ease);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .yui-local-card__allow-all-link:hover:not(:disabled) {
-    color: var(--yui-danger);
-    text-decoration-color: var(--yui-danger);
-  }
-}
-
-.yui-local-card__allow-all-link:focus-visible {
-  outline: none;
-  color: var(--yui-danger);
-  box-shadow: 0 0 0 2px var(--yui-ask-ring);
-}
-
-.yui-local-card__allow-all-link:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
 }
 
 /* In-place allow-all warning step: 140 ms opacity fade only, instant under reduced motion. */
 .yui-allow-all-warn {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
   animation: yui-check-fade var(--yui-dur-fast) var(--yui-ease) both;
 }
 
-.yui-allow-all-warn__title {
-  margin: 0;
-  color: var(--yui-text);
-  font-size: var(--yui-fs-head);
-  font-weight: 600;
-  line-height: 1.4;
-  overflow-wrap: break-word;
-}
-
-.yui-allow-all-warn__risk {
-  margin: 0;
-  color: var(--yui-text);
-  font-size: var(--yui-fs-body);
-  font-weight: 500;
-  line-height: 1.5;
-  overflow-wrap: break-word;
-}
-
 .yui-allow-all-warn__scope {
-  margin: 0;
   color: var(--yui-text-dim);
   font-size: var(--yui-fs-sub);
-  line-height: 1.5;
-  overflow-wrap: break-word;
 }
 
-.yui-allow-all-warn__pending {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 7px 10px;
-  border: 1px solid var(--yui-edge);
-  border-radius: var(--yui-radius-row);
-  background: var(--yui-field);
-}
-
-.yui-allow-all-warn__pending-lbl {
-  font-size: var(--yui-fs-caption);
-  font-weight: 600;
-  color: var(--yui-text-mute);
-}
-
+.yui-allow-all-warn__pending,
 .yui-allow-all-warn__pending-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+}
+
+.yui-allow-all-warn__pending-lbl {
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+}
+
+.yui-allow-all-warn__pending-list {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -197,35 +82,7 @@
 .yui-allow-all-warn__pending-item {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-}
-
-.yui-local-card__danger {
-  border-color: var(--yui-danger);
-  background: var(--yui-danger);
-  color: var(--yui-panel-bg);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .yui-local-card__danger:hover:not(:disabled) {
-    background: var(--yui-danger);
-    opacity: 0.9;
-  }
-}
-
-.yui-allow-all-warn__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  padding-top: 2px;
-}
-
-.yui-allow-all-warn__actions .yui-settings-card__button {
-  white-space: normal;
-  padding-block: 5px;
-  line-height: 1.3;
-  text-align: center;
+  gap: 6px;
 }
 
 @media (prefers-reduced-motion: reduce) {

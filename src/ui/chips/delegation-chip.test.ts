@@ -578,7 +578,7 @@ describe("createDelegationChip", () => {
       press("up");
 
       expect(chipEl().classList.contains("is-mini")).toBe(true);
-      expect(mount.querySelector<HTMLElement>(".yui-deleg__count")!.textContent).toBe("");
+      expect(mount.querySelector(".yui-floating-chip__count")).toBe(null);
     });
 
     it("returns to the running chip on the next ready", () => {

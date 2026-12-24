@@ -1,4 +1,4 @@
-/** The Ask window's keys anywhere on its page: arrows page, a number picks, Enter sends, Escape leaves; a field keeps its own keys. */
+/** The Ask window's keys anywhere on its page: left and right page, up and down scroll, a number picks, Enter sends, Escape leaves; a field keeps its own keys. */
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { flushSync } from "react-dom";
@@ -14,6 +14,8 @@ export interface AskKeys {
   /** Lets the shown card consume Escape before the window dismisses or defers. */
   onEscape?(): boolean;
   go(step: number): void;
+  /** Scrolls the shown card `step` steps down. */
+  scroll(step: number): void;
   later(): void;
   dismiss(id: string): void;
 }
@@ -25,7 +27,7 @@ export function useAskKeys(doc: Document, keys: AskKeys): void {
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      const { frame, go, later, dismiss } = latest.current;
+      const { frame, go, scroll, later, dismiss } = latest.current;
       const card = latest.current.card();
       if (!frame || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "Escape") {
@@ -44,6 +46,10 @@ export function useAskKeys(doc: Document, keys: AskKeys): void {
         const step = e.key === "ArrowLeft" ? -1 : 1;
         if (flushSync(() => card?.stepQuestion?.(step))) return;
         go(step);
+      } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        // The answers stay in view, so tabbing to them never scrolls what is above them.
+        e.preventDefault();
+        scroll(e.key === "ArrowUp" ? -1 : 1);
       } else if (/^[1-9]$/.test(e.key) && card) {
         e.preventDefault();
         // Drawn at once, so an Enter right after sends this pick.

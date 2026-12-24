@@ -39,7 +39,7 @@ describe("createQuickControls — card section", () => {
   let registry: ReturnType<typeof createPresetRegistry>;
   let qc: ReturnType<typeof createQuickControls>;
 
-  const sec = () => qc.el.querySelector<HTMLElement>(".yui-card")!;
+  const sec = () => qc.el.querySelector<HTMLElement>("#yui-panel-character")!;
   const field = (name: string) =>
     sec().querySelector<HTMLInputElement & HTMLTextAreaElement>(`[data-card-field="${name}"]`)!;
   const type = (el: HTMLInputElement | HTMLTextAreaElement, value: string, event = "input") => {
@@ -82,11 +82,20 @@ describe("createQuickControls — card section", () => {
     vi.restoreAllMocks();
   });
 
-  const visible = (sel: string) => !sec().querySelector<HTMLElement>(sel)!.hidden;
+  const resetButton = () => {
+    const btn = sec().querySelector<HTMLButtonElement>(".yui-card-reset");
+    expect(btn?.textContent).toBe("Reset to default");
+    return btn!;
+  };
+  /** What a row says while it is closed. */
+  const value = (row: string) =>
+    sec().querySelector(`${row} .yui-disclosure-row__value`)?.textContent;
+  const reasons = () =>
+    [...sec().querySelectorAll<HTMLElement>(".yui-websocket-reason")].filter((el) => !el.hidden);
   const enabled = (sel: string) =>
     !sec().querySelector<HTMLInputElement | HTMLButtonElement>(sel)!.disabled;
   const ioButton = (label: string): HTMLButtonElement => {
-    const btn = [...sec().querySelectorAll<HTMLButtonElement>(".yui-card__io button")].find(
+    const btn = [...sec().querySelectorAll<HTMLButtonElement>(".yui-card-file button")].find(
       (b) => b.textContent === label,
     );
     expect(btn?.textContent).toBe(label);
@@ -108,12 +117,12 @@ describe("createQuickControls — card section", () => {
       row.querySelector(".yui-preset-export__status")?.textContent ?? "",
       row.querySelector(".yui-row__sub")?.textContent ?? "",
     ]);
-  const doneLine = () => sec().querySelector<HTMLElement>(".yui-card__io-done")?.textContent;
+  const doneLine = () => sec().querySelector<HTMLElement>(".yui-card-file__line")?.textContent;
   /** Opens the panel, turns the rights switch on and presses Export…; returns the request. */
   const exportPreset = async (
     exportPresetFile: ReturnType<typeof vi.fn<(r: PresetExportRequest) => unknown>>,
   ): Promise<PresetExportRequest> => {
-    fireEvent.click(ioButton("Export character (.yui)"));
+    fireEvent.click(ioButton("Export…"));
     fireEvent.click(rightsSwitch());
     fireEvent.click(panelButton("Export…"));
     await vi.waitFor(() => expect(exportPresetFile).toHaveBeenCalledTimes(1));
@@ -168,16 +177,15 @@ describe("createQuickControls — card section", () => {
     return s;
   };
 
-  it("on WebSocket shows the body, disables the switch with its reason and every card field, keeps the name and the file buttons", () => {
+  it("on WebSocket disables the send switch with its reason and every card field, keeps the name and the file buttons", () => {
     agentSettings.updateCard({ alternate_greetings: ["hey"] }, persona.cards.en);
     agentSettings.setSendCard(false);
     build({ getDefaultChatApi: () => "websocket" });
-    expect(visible(".yui-card-body")).toBe(true);
-    expect(visible(".yui-group--switch")).toBe(true);
     expect(enabled(".yui-card-switch")).toBe(false);
-    expect(visible(".yui-card .yui-websocket-reason")).toBe(true);
-    expect(sec().querySelector(".yui-websocket-reason")!.textContent).toContain(
-      "On WebSocket the backend uses its own persona; this card, greetings included, is not used.",
+    expect(reasons().map((el) => el.textContent)).toEqual(
+      Array(4).fill(
+        "On WebSocket the agent uses its own personality. The personality, greetings and instructions here are not used. Change transport",
+      ),
     );
     expect(
       [
@@ -191,58 +199,35 @@ describe("createQuickControls — card section", () => {
       ].map((f) => enabled(`[data-card-field="${f}"]`)),
     ).toEqual([false, false, false, false, false, false, false]);
     expect(
-      ["[data-greeting-index]", ".yui-card-greeting__remove", ".yui-card-add"].map(enabled),
+      ["#yui-card-greeting-0", ".yui-greetings__remove", ".yui-greetings__add"].map(enabled),
     ).toEqual([false, false, false]);
     expect(
-      ['[data-card-field="name"]', ".yui-card-import", ".yui-card-export-preset"].map(enabled),
+      ['[data-card-field="name"]', ".yui-card-import", ".yui-card-export"].map(enabled),
     ).toEqual([true, true, true]);
   });
 
   it("keeps Reset to default on WebSocket with an own card", () => {
     agentSettings.updateCard({ description: "mine" }, persona.cards.en);
     build({ getDefaultChatApi: () => "websocket" });
-    expect(visible(".yui-reset")).toBe(true);
+    expect(resetButton().disabled).toBe(false);
   });
 
   it("follows a live transport change without reopening", () => {
     const endpointsSettings = createEndpointsSettings();
     act(() => endpointsSettings.set({ chat_api: "chat_completions" }));
     build({ endpointsSettings });
-    expect([
-      visible(".yui-card .yui-websocket-reason"),
-      enabled('[data-card-field="description"]'),
-    ]).toEqual([false, true]);
+    expect([reasons().length, enabled('[data-card-field="description"]')]).toEqual([0, true]);
     act(() => endpointsSettings.set({ chat_api: "websocket" }));
-    expect([
-      visible(".yui-card .yui-websocket-reason"),
-      enabled('[data-card-field="description"]'),
-    ]).toEqual([true, false]);
+    expect([reasons().length, enabled('[data-card-field="description"]')]).toEqual([4, false]);
     act(() => endpointsSettings.set({ chat_api: "chat_completions" }));
-    expect([
-      visible(".yui-card .yui-websocket-reason"),
-      enabled('[data-card-field="description"]'),
-    ]).toEqual([false, true]);
+    expect([reasons().length, enabled('[data-card-field="description"]')]).toEqual([0, true]);
   });
 
-  it("shows the default card of the UI language and the state hint", () => {
+  it("shows the default card of the UI language, with nothing to reset", () => {
     build();
     expect(field("description").value).toBe("English text");
-    expect(sec().querySelector<HTMLElement>(".yui-sec__state")!.hidden).toBe(false);
-    expect(sec().querySelector<HTMLElement>(".yui-reset")!.hidden).toBe(true);
-  });
-
-  it("shows no face beside the name while the character has no picture", () => {
-    build();
-    expect(sec().querySelector(".yui-card-thumb")!.childElementCount).toBe(0);
-  });
-
-  it("collapses the body and the aside while the switch is off", () => {
-    build();
-    fireEvent.click(sec().querySelector<HTMLButtonElement>(".yui-card-switch")!);
-    expect(agentSettings.get().send_card).toBe(false);
-    expect(sec().querySelector<HTMLElement>(".yui-card-body")!.hidden).toBe(true);
-    expect(sec().querySelector<HTMLElement>(".yui-sec__state")!.hidden).toBe(true);
-    expect(sec().querySelector<HTMLElement>(".yui-reset")!.hidden).toBe(true);
+    expect(value(".yui-personality")).toBe("English text");
+    expect(resetButton().disabled).toBe(true);
   });
 
   it("writes an edit with the resolved default card as base", () => {
@@ -256,8 +241,10 @@ describe("createQuickControls — card section", () => {
     agentSettings.setCard(card("own"));
     const resetCard = vi.spyOn(agentSettings, "resetCard");
     build();
-    const reset = sec().querySelector<HTMLButtonElement>(".yui-reset")!;
-    expect(reset.hidden).toBe(false);
+    const reset = resetButton();
+    expect(reset.disabled).toBe(false);
+    fireEvent.click(reset);
+    expect(resetCard).not.toHaveBeenCalled();
     fireEvent.click(reset);
     expect(resetCard).toHaveBeenCalled();
     expect(field("description").value).toBe("English text");
@@ -343,14 +330,14 @@ describe("createQuickControls — card section", () => {
 
   it("adds and removes a greeting", () => {
     build();
-    fireEvent.click(sec().querySelector<HTMLButtonElement>(".yui-card-add")!);
+    fireEvent.click(sec().querySelector<HTMLButtonElement>(".yui-greetings__add")!);
     expect(agentSettings.get().card?.alternate_greetings).toEqual([""]);
-    const ta = sec().querySelector<HTMLTextAreaElement>(".yui-card-greeting textarea")!;
+    const ta = sec().querySelector<HTMLTextAreaElement>("#yui-card-greeting-0")!;
     type(ta, "Hello again");
     expect(agentSettings.get().card?.alternate_greetings).toEqual(["Hello again"]);
-    fireEvent.click(sec().querySelector<HTMLButtonElement>(".yui-card-greeting__remove")!);
+    fireEvent.click(sec().querySelector<HTMLButtonElement>(".yui-greetings__remove")!);
     expect(agentSettings.get().card?.alternate_greetings).toEqual([]);
-    expect(sec().querySelectorAll(".yui-card-greeting")).toHaveLength(0);
+    expect(sec().querySelectorAll(".yui-greetings__remove")).toHaveLength(0);
   });
 
   it("keeps the focus on the row's remove button after removing a middle greeting", () => {
@@ -360,12 +347,12 @@ describe("createQuickControls — card section", () => {
       alternate_greetings: ["one", "two", "three"],
     });
     build();
-    const remove = sec().querySelectorAll<HTMLButtonElement>(".yui-card-greeting__remove")[1]!;
+    const remove = sec().querySelectorAll<HTMLButtonElement>(".yui-greetings__remove")[1]!;
     remove.focus();
     fireEvent.click(remove);
     expect(agentSettings.get().card?.alternate_greetings).toEqual(["one", "three"]);
     expect(document.activeElement).toBe(
-      sec().querySelectorAll<HTMLButtonElement>(".yui-card-greeting__remove")[1],
+      sec().querySelectorAll<HTMLButtonElement>(".yui-greetings__remove")[1],
     );
   });
 
@@ -387,14 +374,6 @@ describe("createQuickControls — card section", () => {
     expect(ta.value).toBe("mid-edit");
     act(() => ta.blur());
     expect(ta.value).toBe("remote");
-  });
-
-  it("opens the cards guide from the ? button", () => {
-    build();
-    const help = sec().querySelector<HTMLAnchorElement>(".yui-card__help")!;
-    expect(help.getAttribute("href")).toBe("https://yw0nam.github.io/YUI/guide/cards");
-    expect(help.target).toBe("_blank");
-    expect(help.getAttribute("aria-label")).toBe("About cards");
   });
 
   it("the preset file carries the effective card as V2 JSON under the effective name", async () => {
@@ -491,23 +470,35 @@ describe("createQuickControls — card section", () => {
     build({ exportPresetFile });
     await exportPreset(exportPresetFile);
     expect(info.mock.calls.some((c) => String(c[0]).includes("card_export"))).toBe(false);
-    expect(sec().querySelector<HTMLElement>(".yui-card__io-done")?.hidden).toBe(true);
+    expect(sec().querySelector<HTMLElement>(".yui-card-file__line")?.hidden).toBe(true);
   });
 
-  it("the action row holds Import…, Export character (.yui) and Export card only (PNG)…", () => {
+  it("the file row holds Import… and Export…, and Export… opens and closes its panel in place", () => {
     build();
-    expect(
-      [...sec().querySelectorAll<HTMLButtonElement>(".yui-card__io button")].map(
-        (b) => b.textContent,
-      ),
-    ).toEqual(["Import…", "Export character (.yui)", "Export card only (PNG)…"]);
+    const names = () =>
+      [...sec().querySelectorAll<HTMLButtonElement>(".yui-card-file button")].map(
+        (b) => b.textContent || b.getAttribute("aria-label"),
+      );
+    expect(names()).toEqual(["Import…", "Export…"]);
+    fireEvent.click(ioButton("Export…"));
+    expect(names()).toEqual([
+      "Import…",
+      "Export…",
+      "I have the right to share these files",
+      "Export card only (PNG)…",
+      "Cancel",
+      "Export…",
+    ]);
+    fireEvent.click(panelButton("Cancel"));
+    expect(names()).toEqual(["Import…", "Export…"]);
   });
 
-  it("Export card only (PNG) is disabled without a picture, with the reason in the note line", () => {
+  it("Export card only (PNG) is disabled without a picture, with the reason under it", () => {
     build();
+    fireEvent.click(ioButton("Export…"));
     expect(ioButton("Export card only (PNG)…").disabled).toBe(true);
-    expect(sec().querySelector(".yui-card__io-note")!.textContent).toBe(
-      "Character file (.yui), JSON or PNG card in · character file or PNG card out. PNG export needs a picture, and this character has none",
+    expect(panel()!.querySelector(".yui-preset-export__reason")!.textContent).toBe(
+      "PNG needs a photo, and this character has none",
     );
   });
 
@@ -516,9 +507,8 @@ describe("createQuickControls — card section", () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     const exportCardPng = vi.fn(async (_n: string, _j: string, _id: string) => "written" as const);
     build({ exportCardPng });
-    expect(sec().querySelector(".yui-card__io-note")!.textContent).toBe(
-      "Character file (.yui), JSON or PNG card in · character file or PNG card out",
-    );
+    fireEvent.click(ioButton("Export…"));
+    expect(panel()!.querySelector(".yui-preset-export__reason")).toBeNull();
     fireEvent.click(ioButton("Export card only (PNG)…"));
     await vi.waitFor(() => expect(exportCardPng).toHaveBeenCalledTimes(1));
     const [name, json, presetId] = exportCardPng.mock.calls[0];
@@ -539,6 +529,7 @@ describe("createQuickControls — card section", () => {
     );
     const importPreset = vi.fn(async () => null);
     build({ exportCardPng, importPreset });
+    fireEvent.click(ioButton("Export…"));
     fireEvent.click(ioButton("Export card only (PNG)…"));
     await vi.waitFor(() => expect(doneLine()).toBe("Saved"));
 
@@ -565,7 +556,7 @@ describe("createQuickControls — card section", () => {
   ] as const)("the panel's VRM row for a user VRM whose license is %s", async (license, row) => {
     const inspectPresetVrm = vi.fn(async (_id: string) => ({ license, bytes: 9 }));
     build({ vrmSelection: userVrm(), inspectPresetVrm });
-    fireEvent.click(ioButton("Export character (.yui)"));
+    fireEvent.click(ioButton("Export…"));
     await vi.waitFor(() => expect(panelRows()[1]).toEqual(row));
     expect(inspectPresetVrm).toHaveBeenCalledWith("mine");
   });
@@ -576,7 +567,7 @@ describe("createQuickControls — card section", () => {
       bytes: 1,
     }));
     build({ inspectPresetVrm });
-    fireEvent.click(ioButton("Export character (.yui)"));
+    fireEvent.click(ioButton("Export…"));
     await vi.waitFor(() =>
       expect(panelRows()).toEqual([
         ["Card", "Included", "Yui"],
@@ -590,7 +581,7 @@ describe("createQuickControls — card section", () => {
   it("the panel lists the thumbnail when the preset has a picture, and a user voice clip as included", async () => {
     pictured();
     build({ speakerSelection: userVoice() });
-    fireEvent.click(ioButton("Export character (.yui)"));
+    fireEvent.click(ioButton("Export…"));
     await vi.waitFor(() =>
       expect(panelRows()).toEqual([
         ["Card", "Included", "natsume"],
@@ -610,7 +601,7 @@ describe("createQuickControls — card section", () => {
       inspectPresetVrm: vi.fn(async () => ({ license: "allowed" as const, bytes: 9 })),
       exportPresetFile,
     });
-    fireEvent.click(ioButton("Export character (.yui)"));
+    fireEvent.click(ioButton("Export…"));
     const go = panelButton("Export…");
     expect(go.disabled).toBe(true);
     fireEvent.click(rightsSwitch());
@@ -635,7 +626,7 @@ describe("createQuickControls — card section", () => {
     build({ exportPresetFile });
     await exportPreset(exportPresetFile);
     await vi.waitFor(() => expect(doneLine()).toBe(line));
-    expect(sec().querySelector<HTMLElement>(".yui-preset-export")!.hidden).toBe(true);
+    expect(panel()).toBeNull();
   });
 
   it("a VRM from the config file is left out with its reason and is not named in the request", async () => {
@@ -669,7 +660,7 @@ describe("createQuickControls — card section", () => {
     build({ importPreset });
     fireEvent.click(sec().querySelector<HTMLButtonElement>(".yui-card-import")!);
     await vi.waitFor(() =>
-      expect(sec().querySelector<HTMLElement>(".yui-card__io-error")!.textContent).toBe(
+      expect(sec().querySelector<HTMLElement>(".yui-card-file__line.is-error")!.textContent).toBe(
         "That file holds no card",
       ),
     );
@@ -678,10 +669,10 @@ describe("createQuickControls — card section", () => {
   it("shows the voice notice after the import reload and removes the one-shot key", () => {
     sessionStorage.setItem("yui.card-import-notice", "voice");
     build();
-    const notice = sec().querySelector<HTMLElement>(".yui-card__io-notice");
+    const notice = sec().querySelector<HTMLElement>(".yui-card-notice");
     expect([notice?.hidden, notice?.textContent]).toEqual([
       false,
-      "The voice could not be registered with your TTS. Add the character's voice on the Voice page",
+      "The voice could not be registered with your TTS. Add the character's voice on the Voice tab",
     ]);
     expect(sessionStorage.getItem("yui.card-import-notice")).toBe(null);
   });
@@ -703,7 +694,7 @@ describe("createQuickControls — card section", () => {
     build({ importPreset });
     fireEvent.click(sec().querySelector<HTMLButtonElement>(".yui-card-import")!);
     await vi.waitFor(() =>
-      expect(sec().querySelector<HTMLElement>(".yui-card__io-error")!.textContent).toBe(
+      expect(sec().querySelector<HTMLElement>(".yui-card-file__line.is-error")!.textContent).toBe(
         "Could not import that card",
       ),
     );
@@ -717,7 +708,7 @@ describe("createQuickControls — card section", () => {
     build({ importPreset });
     fireEvent.click(sec().querySelector<HTMLButtonElement>(".yui-card-import")!);
     await vi.waitFor(() =>
-      expect(sec().querySelector<HTMLElement>(".yui-card__io-error")!.textContent).toBe(
+      expect(sec().querySelector<HTMLElement>(".yui-card-file__line.is-error")!.textContent).toBe(
         "That file holds no card",
       ),
     );
@@ -734,41 +725,5 @@ describe("createQuickControls — card section", () => {
     finish();
     await pending;
     expect(importBtn().disabled).toBe(false);
-  });
-
-  it("keeps the action row visible with the send switch off", () => {
-    build();
-    fireEvent.click(sec().querySelector<HTMLButtonElement>(".yui-card-switch")!);
-    const body = sec().querySelector<HTMLElement>(".yui-card-body")!;
-    const importBtn = sec().querySelector<HTMLButtonElement>(".yui-card-import")!;
-    expect(body.hidden).toBe(true);
-    expect(body.contains(importBtn)).toBe(false);
-    expect(importBtn.hidden).toBe(false);
-  });
-
-  it("shows the thumbnail img only for an entry that carries one", () => {
-    localStorage.setItem(
-      "yui.presets",
-      JSON.stringify({
-        active: "default",
-        list: [
-          { id: "default", name: "default" },
-          {
-            id: "aaaa0001",
-            name: "natsume",
-            thumbnail: "asset://localhost/app-data/cards/aaaa0001.png",
-          },
-        ],
-      }),
-    );
-    registry = createPresetRegistry();
-    build();
-    expect(sec().querySelector<HTMLElement>(".yui-card-thumb")!.hidden).toBe(true);
-    history.replaceState(null, "", "/?preset=aaaa0001");
-    act(() => qc.dispose());
-    build();
-    const thumb = sec().querySelector<HTMLElement>(".yui-card-thumb")!;
-    expect(thumb.hidden).toBe(false);
-    expect(thumb.querySelector("img")!.src).toBe("asset://localhost/app-data/cards/aaaa0001.png");
   });
 });

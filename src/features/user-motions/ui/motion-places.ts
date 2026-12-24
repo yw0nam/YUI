@@ -1,4 +1,4 @@
-/** Situation grouping, 53-entry catalog labels, usage lookup and changed-count helpers for Body › Motions. */
+/** Situation grouping, 53-entry catalog labels, usage lookup and changed-count helpers for the places row. */
 
 import type { MotionRegistry } from "../../../contract/types";
 import {

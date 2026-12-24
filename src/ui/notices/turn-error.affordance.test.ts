@@ -40,7 +40,7 @@ describe("a keyed failure → open the Connection page", () => {
 
     button.click();
 
-    expect(openSettings).toHaveBeenCalledExactlyOnceWith("conn");
+    expect(openSettings).toHaveBeenCalledExactlyOnceWith("connection");
 
     surfaces.dispose();
   });
@@ -58,7 +58,7 @@ describe("a keyed failure → open the Connection page", () => {
     );
     surfaces.el.querySelector<HTMLButtonElement>(".yui-input__error-action")!.click();
 
-    expect(openSettings).toHaveBeenCalledExactlyOnceWith("conn", "chat_key");
+    expect(openSettings).toHaveBeenCalledExactlyOnceWith("connection", "chat_key");
 
     surfaces.dispose();
   });

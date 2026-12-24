@@ -5,9 +5,11 @@ import "../report/artifact-report.css";
 import clsx from "clsx";
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { Button } from "../../../../ui/controls/button/button";
 import { copyText } from "../../../../ui/copy-text/copy-text";
 import { Glyph } from "../../../../ui/glyph/glyph";
 import { CHECK_PATHS, CROSS_PATHS, ICON_ATTRS } from "../../../../ui/glyph/glyph-markup";
+import { Icon } from "../../../../ui/glyph/icon/icon";
 import { getLocale, type Locale, subscribe as subscribeLocale, t } from "../../../../ui/i18n";
 import { createDrawStore, type DrawStore } from "../../../../ui/react-root/draw-store";
 import { mountReactRoot } from "../../../../ui/react-root/mount-react-root";
@@ -19,6 +21,8 @@ import { renderArtifactMarkdown } from "../safe-markdown";
 const COPY_RESET_MS = 1800;
 const COPY_FAIL_RESET_MS = 2000;
 const UPDATE_FLASH_MS = 320;
+const COPY_PATHS =
+  '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>';
 
 export interface ArtifactWindowView {
   show(payload: ArtifactPayload): void;
@@ -44,37 +48,12 @@ interface ArtifactWindowDraw {
   locale: Locale;
 }
 
-function countLines(content: string): number {
-  if (content === "") return 0;
-  let count = 1;
-  for (let i = 0; i < content.length; i++) {
-    if (content.charCodeAt(i) === 10) count++;
-  }
-  return count;
-}
-
 function formatClock(shownAt: number): string {
   const date = new Date(shownAt);
   if (Number.isNaN(date.getTime())) return "";
   const hh = String(date.getHours()).padStart(2, "0");
   const mm = String(date.getMinutes()).padStart(2, "0");
   return `${hh}:${mm}`;
-}
-
-function kindLabelOf(payload: ArtifactPayload): string {
-  if (payload.kind === "markdown") return t("artifact_window.kind_markdown");
-  if (payload.kind === "text") return t("artifact_window.kind_text");
-  if (payload.kind === "html") return "HTML";
-  return payload.language?.trim() || "code";
-}
-
-function CopyIcon() {
-  return (
-    <svg className="icon-copy" {...ICON_ATTRS} aria-hidden="true">
-      <rect x="9" y="9" width="13" height="13" rx="2" />
-      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-    </svg>
-  );
 }
 
 interface ArtifactSheetProps {
@@ -152,8 +131,12 @@ function ArtifactSheet({
     onOpenLink(payload.generation, payload.version, linkId);
   }
 
-  const lines = payload ? countLines(payload.content) : 0;
-  const clock = payload ? formatClock(payload.shownAt) : "";
+  const stamp = [
+    payload?.updated && t("artifact_window.updated"),
+    payload && formatClock(payload.shownAt),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const copyAriaLabel =
     copyState === "copied"
       ? t("artifact_window.copied")
@@ -180,51 +163,25 @@ function ArtifactSheet({
           aria-label={payload.title}
         >
           <header className="yui-artifact__head" onPointerDown={handleHeadPointerDown}>
+            <Icon name="doc" size={28} />
             <div className="yui-artifact__title-block">
               <h1 className="yui-artifact__title">{payload.title}</h1>
               <div className="yui-artifact__meta">
-                <span
-                  className="yui-artifact__kind-pill"
-                  data-mono={payload.kind === "code" ? "true" : "false"}
-                >
-                  {kindLabelOf(payload)}
-                </span>
-                <span className="yui-artifact__meta-sep" aria-hidden="true">
-                  ·
-                </span>
-                <span>{t("artifact_window.attribution", { name: payload.name })}</span>
-                {payload.kind !== "html" && (
-                  <>
-                    <span className="yui-artifact__meta-sep" aria-hidden="true">
-                      ·
-                    </span>
-                    <span>{t("artifact_window.lines", { n: lines })}</span>
-                  </>
+                {payload.kind === "code" && payload.language?.trim() && (
+                  <span className="yui-artifact__kind-pill">{payload.language.trim()}</span>
                 )}
-                {(payload.updated || clock !== "") && (
+                <span className="yui-artifact__name">{payload.name}</span>
+                {stamp !== "" && (
                   <>
-                    <span className="yui-artifact__meta-sep" aria-hidden="true">
-                      ·
-                    </span>
-                    <span className={clsx("yui-artifact__stamp", payload.updated && "is-fresh")}>
-                      {payload.updated && (
-                        <span className="yui-artifact__stamp-dot" aria-hidden="true" />
-                      )}
-                      <span>
-                        {payload.updated
-                          ? clock !== ""
-                            ? `${t("artifact_window.updated")} · ${clock}`
-                            : t("artifact_window.updated")
-                          : clock}
-                      </span>
-                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className={clsx(payload.updated && "yui-artifact__fresh")}>{stamp}</span>
                   </>
                 )}
               </div>
             </div>
             <div className="yui-artifact__actions">
-              <button
-                type="button"
+              <Button
+                size="sm"
                 className={clsx(
                   "yui-artifact__copy",
                   copyState === "copied" && "is-copied",
@@ -234,20 +191,20 @@ function ArtifactSheet({
                 onClick={onCopy}
               >
                 <span className="yui-artifact__copy-icon-wrap" aria-hidden="true">
-                  <CopyIcon />
+                  <Glyph attrs={{ ...ICON_ATTRS, className: "icon-copy" }} paths={COPY_PATHS} />
                   <Glyph attrs={{ ...ICON_ATTRS, className: "icon-check" }} paths={CHECK_PATHS} />
                 </span>
                 <span>{copyTextLabel}</span>
-              </button>
-              <button
-                type="button"
-                className="yui-artifact__close"
+              </Button>
+              <Button
+                variant="quiet"
+                iconOnly
                 aria-label={t("artifact_window.close")}
                 title={t("artifact_window.close")}
                 onClick={() => onClose(payload.generation)}
               >
                 <Glyph attrs={ICON_ATTRS} paths={CROSS_PATHS} />
-              </button>
+              </Button>
             </div>
           </header>
 
@@ -263,17 +220,9 @@ function ArtifactSheet({
             ) : payload.kind === "html" ? (
               <div key="html" ref={proseRef} className="yui-report" />
             ) : payload.kind === "code" ? (
-              <div className="yui-artifact__code-surface">
-                <div className="yui-artifact__code-bar">
-                  <span className="yui-artifact__code-lang">
-                    {payload.language?.trim() || "code"}
-                  </span>
-                  <span>{t("artifact_window.lines", { n: lines })}</span>
-                </div>
-                <pre className="yui-artifact__code-pre">
-                  <CodeHighlight content={payload.content} language={payload.language} />
-                </pre>
-              </div>
+              <pre className="yui-artifact__code-pre">
+                <CodeHighlight content={payload.content} language={payload.language} />
+              </pre>
             ) : (
               <pre className="yui-artifact__text">{payload.content}</pre>
             )}

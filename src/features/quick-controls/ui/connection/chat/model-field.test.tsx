@@ -28,7 +28,6 @@ function Host({
       <ModelField
         value={value}
         ids={ids}
-        disabled={false}
         labelId="yui-chat-model-list-label"
         onType={setValue}
         onCommit={(next) => {

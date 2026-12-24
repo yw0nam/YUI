@@ -5,14 +5,24 @@
  */
 
 import { useEffect, useReducer, useState } from "react";
+import { isWebSocketApi } from "../../../../../../contract";
 import type { WebSocketClientState } from "../../../../../../io/chat/websocket/websocket-client";
-import type { AgentDeps } from "../agent-deps";
-import type { SocketChange } from "./socket-connection";
+import type { ChatReading } from "../../chat-connection";
+import type { WebSocketClientPanelPort } from "../../websocket-client-port";
 
 // How long the line pulses before it says what to check.
 const SLOW_MS = 60_000;
 
 type WaitLine = "waiting" | "slow" | "refused";
+
+/** What a write changes: nothing, the key on the address in use, or the address. */
+type SocketChange = "none" | "key" | "address";
+
+/** What connecting `chat` to WebSocket on `url` with `key` would change. */
+export function socketChange(chat: ChatReading, url: string, key: string): SocketChange {
+  if (chat.url !== url) return "address";
+  return isWebSocketApi(chat.api) && chat.key === key ? "none" : "key";
+}
 
 export interface SocketWait {
   /** Connect is about to write `change` on `url`: an unchanged write on a ready socket closes row 1, on any other it reopens the socket. */
@@ -120,9 +130,9 @@ function createSocketWait(deps: {
   };
 }
 
-/** The page's wait over the panel's WebSocket port; null where the panel has none. */
+/** The connect card's wait over the panel's WebSocket port; null where the panel has none. */
 export function useSocketWait(
-  port: AgentDeps["webSocketClient"],
+  port: WebSocketClientPanelPort | undefined,
   on: { connected: () => void; unchanged: () => void },
 ): SocketWait | null {
   const [, changed] = useReducer((n: number) => n + 1, 0);

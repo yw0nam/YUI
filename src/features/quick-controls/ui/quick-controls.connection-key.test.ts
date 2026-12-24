@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * quick-controls.connection-key.test.ts — a request to focus the chat key lands on the key field
- * under "Set it by hand", and the key row says whether the connection needs a key.
+ * in Advanced, and the key row says whether the connection needs a key.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -41,18 +41,21 @@ describe("createQuickControls — the chat key", () => {
     args.endpointsSettings.set({ chat_base_url: opts.url });
     if (opts.key) args.chatKeySettings.setApiKey(opts.key);
     const qc = createQuickControls({ ...args, getFetch: async () => async () => models() });
-    const hand = () => qc.el.querySelector<HTMLDetailsElement>("details.yui-conn-hand")!;
+    const hand = () =>
+      qc.el.querySelector<HTMLDetailsElement>(
+        "#yui-panel-connection details.yui-tabadvanced__fold",
+      )!;
     return { qc, hand };
   }
 
   it.each([
     ["a custom server", { url: "http://localhost:8643/v1" }],
     ["no server", { url: "" }],
-  ] as const)("with %s, the request opens Set it by hand and focuses its chat key", async (_, opts) => {
+  ] as const)("with %s, the request opens Advanced and focuses its chat key", async (_, opts) => {
     const { qc, hand } = build(opts);
-    qc.open({ page: "persona" });
+    qc.open({ page: "character" });
 
-    qc.open({ page: "conn", focus: "chat_key" });
+    qc.open({ page: "connection", focus: "chat_key" });
     await settle();
 
     expect(hand().open).toBe(true);
@@ -63,17 +66,13 @@ describe("createQuickControls — the chat key", () => {
   });
 
   it.each([
-    ["a WebSocket backend", "websocket", "No key saved. The backend needs a key on WebSocket"],
-    [
-      "a Chat Completions server",
-      "chat_completions",
-      "No key saved. Leave empty if none is needed",
-    ],
+    ["a WebSocket backend", "websocket", "Not saved yet. The agent needs a key"],
+    ["a Chat Completions server", "chat_completions", "Only if the server needs one"],
   ] as const)("with %s and no key saved, the key row says whether a key is needed", (_, api, line) => {
     const args = defaultQcArgs(mount);
     args.endpointsSettings.set({ chat_api: api, chat_base_url: "http://localhost:8643/v1" });
     const qc = createQuickControls({ ...args, getFetch: async () => async () => models() });
-    qc.open({ page: "conn" });
+    qc.open({ page: "connection" });
 
     const row = qc.el.querySelector<HTMLElement>('[data-key-prefix="chatkey"]')!;
     expect(row.querySelector(".yui-row__sub")?.textContent).toBe(line);

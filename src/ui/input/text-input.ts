@@ -11,6 +11,7 @@ import type { AttachedThread, DroppedItem } from "../../contract";
 import type { InputDraft } from "../../io/bridge/message/message-bridge";
 import type { InputErrorOffer } from "../../io/bridge/message/message-remote";
 import { BOLD_ICON_ATTRS, glyph, SMALL_CROSS_PATHS } from "../glyph/glyph-markup";
+import type { IconName } from "../glyph/icon/icon-art";
 import { getLocale, subscribe as subscribeLocale, t } from "../i18n";
 import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
@@ -37,7 +38,7 @@ export interface TextInput {
   /** Register a callback for the content-free composing state; returns an unsubscribe function. */
   onComposingChange(cb: (composing: boolean) => void): () => void;
   /**
-   * Toggle processing state. When busy, the send button becomes stop (is-running + amber),
+   * Toggle processing state. When busy, the send button becomes stop (is-running + accent),
    * and Enter/submit becomes a no-op. Stopping fires only via a button click.
    */
   setBusy(busy: boolean): void;
@@ -73,7 +74,7 @@ export interface TextInputOptions {
   /** The pop-out button between the field and send. */
   pop: boolean;
   /** A first button before Attach that opens the window's list beside the input. */
-  leadingButton?: { labelKey: string; paths: string };
+  leadingButton?: { labelKey: string; icon: IconName };
   /** The composer is always visible — Escape must not close it or lose a draft. */
   keepOpen?: boolean;
   /** Prepares a picked image for attachment; defaults to the browser downscale + JPEG encode. */
@@ -333,7 +334,8 @@ export function createTextInput(
     if (action) {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "yui-input__error-action";
+      button.className = "yui-btn yui-input__error-action";
+      button.dataset.variant = "link";
       if (action === "retry") {
         button.textContent = t("input.action_retry");
         button.hidden = !hasDraft();
@@ -352,7 +354,10 @@ export function createTextInput(
     }
     const dismiss = document.createElement("button");
     dismiss.type = "button";
-    dismiss.className = "yui-input__error-dismiss";
+    dismiss.className = "yui-btn yui-floating-chip__cross yui-input__error-dismiss";
+    dismiss.dataset.variant = "quiet";
+    dismiss.dataset.size = "sm";
+    dismiss.dataset.iconOnly = "";
     dismiss.setAttribute("aria-label", t("aria.dismiss_error"));
     // Icon-only — a text glyph would land inside the alert's announced string.
     dismiss.innerHTML = glyph(SMALL_CROSS_PATHS, BOLD_ICON_ATTRS);
@@ -453,7 +458,7 @@ export function createTextInput(
     };
   }
 
-  // When busy: swap send→stop icon + amber, dim the field, block submit.
+  // When busy: swap send→stop icon + accent, dim the field, block submit.
   function setBusy(value: boolean): void {
     // A turn reaching the backend falsifies a standing error, whatever source started it; a busy already on starts none.
     if (value && !draw.get().busy) clearInputError();

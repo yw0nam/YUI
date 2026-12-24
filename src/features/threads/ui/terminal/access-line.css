@@ -56,18 +56,13 @@
   color: var(--yui-text-mute);
 }
 
-.yui-terminal-access__label {
-  flex: none;
-  white-space: nowrap;
-}
-
 .yui-terminal-access__cmd code {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   padding: 1px 6px;
-  border-radius: 4px;
+  border-radius: var(--yui-radius-link);
   background: var(--yui-selected);
   color: var(--yui-text-dim);
   font-family: var(--yui-font-mono);
@@ -89,32 +84,23 @@
   color: var(--yui-text-dim);
 }
 
-.yui-terminal-access button {
+.yui-terminal-access .yui-btn {
   position: relative;
   flex: none;
   margin-left: auto;
-  min-height: 32px;
-  padding: 4px 12px;
-  background: var(--yui-field);
-  color: var(--yui-text);
-  font-weight: 600;
 }
 
-/* The 32px button keeps a 44px hit area, inside the row's 8px padding. */
-.yui-terminal-access button::before {
+/* The 30px button keeps a 44px hit area, inside the row's 8px padding. */
+.yui-terminal-access .yui-btn::before {
   content: "";
   position: absolute;
-  inset: -6px 0;
+  inset: -7px 0;
 }
 
-/* Narrow: one line; the label goes and the command takes the width left (its title keeps the label). */
+/* Narrow: one line, the command taking the width left. */
 @container threads (max-width: 519.98px) {
   .yui-terminal-access__row {
     flex-wrap: nowrap;
-  }
-
-  .yui-terminal-access__label {
-    display: none;
   }
 
   .yui-terminal-access__cmd {

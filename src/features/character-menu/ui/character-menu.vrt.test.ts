@@ -1,37 +1,64 @@
-// The Rest column's widths measured in WebKit: the goal line and a break fit the room the open asked for, and a goal never widens that room.
-import { afterEach, expect, it, vi } from "vitest";
+// The Character menu laid out in WebKit: column widths, the texts they hold and the window planned around them.
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import "../../../styles.css";
-import type { MenuState } from "../../../io/bridge/settings-bridge";
+import type { ScreenRect } from "../../../contract";
+import type { CharacterMenu, MenuState } from "../../../io/bridge/settings-bridge";
 import { setLocale } from "../../../ui/i18n";
-import { createCharacterMenu, type MenuActions } from "./character-menu";
-import type { MenuWidths } from "./layout";
+import { createMenuWindowSession } from "../wire/menu-window-session";
 
 const MIN = 60_000;
-const menus: ReturnType<typeof createCharacterMenu>[] = [];
+const LONG = "Calm voice, low and slow, taped at dawn.";
+const WORK_AREA = { x: 0, y: 25, width: 1440, height: 875 };
+const MID = { x: 520, y: 200, width: 400, height: 600 };
+/** How far Dawn's and Hearth's Float shadows reach past a pill's edges. */
+const SHADOW = { side: 32, up: 24, down: 40 };
+const sessions: ReturnType<typeof createMenuWindowSession>[] = [];
 
+// Noon, so the Rest list has every row: from 00:00 to 07:59 it leaves out Until tonight.
+beforeEach(() => void vi.setSystemTime(new Date(2026, 5, 15, 12)));
 afterEach(() => {
-  for (const menu of menus.splice(0)) menu.dispose();
+  vi.useRealTimers();
+  for (const session of sessions.splice(0)) session.dispose();
   document.documentElement.style.removeProperty("--yui-text-scale");
   document.body.innerHTML = "";
 });
 
-async function openMenu(over: Partial<MenuState>) {
+/** Opens the menu of a pet window at `frame` on a 1440×900 screen; the page stands for the menu window. */
+async function openMenu(
+  over: Partial<MenuState>,
+  frame: ScreenRect = MID,
+  workArea: ScreenRect = WORK_AREA,
+) {
   const mount = document.createElement("div");
-  mount.style.cssText = "position:absolute;left:0;top:0;width:400px;height:600px";
-  document.body.append(mount);
+  mount.className = "yui-cmenu-box";
+  // The places read are those the entrance ends at.
+  const still = document.createElement("style");
+  still.textContent = "* { transition: none !important; }";
+  document.body.append(mount, still);
   // The open measures its columns once, so the bundled font is in place first.
   await document.fonts.load('600 13px "Pretendard JP Variable"', "Focus 집중 集中");
-  const place = vi.fn(async (_widths: MenuWidths) => ({
-    fold: "none" as const,
-    top: 40,
-    chest: { x: 200, y: 260 },
-    head: 90,
-  }));
-  const menu = createCharacterMenu({
+  let rect: ScreenRect = MID;
+  const session = createMenuWindowSession({
     mount,
-    kind: () => "main",
-    name: () => "Yui",
-    read: () => ({
+    win: {
+      setFrame: async (next) => {
+        rect = next;
+      },
+      frame: async () => rect,
+      show: async () => {},
+      setFocus: async () => {},
+      hide: async () => {},
+      clickThrough: () => ({ start() {}, stop() {} }),
+    },
+    emit: () => {},
+  });
+  sessions.push(session);
+  session.receive({
+    type: "open",
+    id: "main#1",
+    kind: "main",
+    name: "Yui",
+    state: {
       talk: false,
       rest: null,
       clickThrough: false,
@@ -45,77 +72,221 @@ async function openMenu(over: Partial<MenuState>) {
       waiting: 0,
       attitude: null,
       ...over,
-    }),
-    place,
-    restore: async () => {},
-    actions: {} as MenuActions,
-    onBlur: () => () => {},
-    reducedMotion: () => true,
-  });
-  menus.push(menu);
-  await menu.open();
+    },
+    frame,
+    workArea,
+    head: 150,
+    nameTop: 90,
+    chest: { x: 200, y: 260 },
+    hitTest: {
+      hysteresis_margin_px: 12,
+      poll_interval_ms: 50,
+      debounce_samples: 2,
+      alpha_threshold: 0.1,
+    },
+  } satisfies CharacterMenu);
+  await vi.waitFor(() => expect(mount.querySelector('[data-id="talk"]')).not.toBeNull());
   const click = (id: string) => mount.querySelector<HTMLElement>(`[data-id="${id}"]`)?.click();
-  const column = () => mount.querySelector<HTMLElement>(".yui-cmenu__col--right")!;
-  const asked = place.mock.calls[0]![0];
-  return { mount, click, column, asked, room: asked.right };
+  const columns = () => [...mount.querySelectorAll<HTMLElement>(".yui-cmenu__col")];
+  /** Reads the top level, each list and the confirm row in turn. */
+  const everywhere = <T>(read: () => T[]): T[] => {
+    const seen = read();
+    for (const list of ["body", "voice", "pace", "more", "rest"]) {
+      click(list);
+      seen.push(...read());
+      if (list === "more") {
+        click("reset");
+        seen.push(...read());
+      }
+      click("back");
+    }
+    return seen;
+  };
+  return { mount, columns, everywhere, rect };
 }
 
-const focus = (goal?: string): Partial<MenuState> => ({
-  rest: {
-    kind: "focus",
-    choice: "focus_50",
-    startedAt: Date.now(),
-    endsAt: Date.now() + 50 * MIN,
-    goal,
-  },
+const scaled = (scale: string) =>
+  document.documentElement.style.setProperty("--yui-text-scale", scale);
+const named = (label: string): Partial<MenuState> => ({
+  bodies: [{ id: "b", label }],
+  body: "b",
+  voices: [{ id: "v", label }],
+  voice: "v",
 });
 
 it.each([
-  ["en", "1", 240],
-  ["ko", "1", 240],
-  ["en", "1.4", 296],
-  ["ko", "1.4", 296],
-  ["ja", "1.4", 296],
-] as const)("fits the goal line and a break in the room the open asked for (%s, %s)", async (locale, scale, width) => {
+  ["en", "1"],
+  ["ko", "1"],
+  ["ja", "1"],
+  ["en", "1.4"],
+  ["ko", "1.4"],
+  ["ja", "1.4"],
+] as const)("shows each of its own words whole, a running break's too (%s, %s)", async (locale, scale) => {
   setLocale(locale);
-  document.documentElement.style.setProperty("--yui-text-scale", scale);
-  const { mount, click, column, room } = await openMenu({
+  scaled(scale);
+  const { mount, everywhere } = await openMenu({
+    ...named("Yui"),
     focusBreak: { endsAt: Date.now() + 10 * MIN },
+    clickThrough: true,
+    listen: true,
+    unified: true,
+    waiting: 12,
   });
-  const whole = () =>
-    [...column().querySelectorAll<HTMLElement>(".yui-cmenu__pill, .yui-cmenu__status")].every(
-      (el) => el.scrollWidth <= el.clientWidth + 1,
-    );
+  const texts = ".yui-cmenu__label, .yui-cmenu__value, .yui-cmenu__status, .yui-cmenu__cancel";
 
-  click("rest");
-  const breakFits = whole() && column().offsetWidth <= room + 8;
-  click("rest:focus_50");
-  const field = mount.querySelector<HTMLInputElement>(".yui-cmenu__field");
+  const cut = everywhere(() =>
+    [...mount.querySelectorAll<HTMLElement>(texts)]
+      .filter((el) => el.scrollWidth > el.clientWidth)
+      .map((el) => el.textContent),
+  );
 
-  expect([breakFits, whole(), column().offsetWidth <= room + 8]).toEqual([true, true, true]);
-  expect([field?.offsetWidth, column().offsetWidth]).toEqual([width, width]);
+  expect([mount.querySelectorAll(".yui-cmenu__value").length, cut]).toEqual([6, []]);
 });
 
 it.each([
-  ["en", "1", 240],
-  ["ko", "1", 240],
-  ["en", "1.4", 296],
-  ["ko", "1.4", 296],
-] as const)("widens the Rest list for a long goal up to the goal line's width, its time whole and the menu's room unchanged (%s, %s)", async (locale, scale, width) => {
-  setLocale(locale);
-  document.documentElement.style.setProperty("--yui-text-scale", scale);
-  const plain = await openMenu(focus());
-  plain.click("rest");
-  const short = await openMenu(focus("Q"));
-  short.click("rest");
+  ["1", MID],
+  ["1.4", MID],
+  // Room for the columns of short names, and none for 40 characters.
+  ["1", { ...MID, x: 140 }],
+] as const)("draws a 40-character body and voice in the columns of short names, one width per side (%s, %j)", async (scale, frame) => {
+  setLocale("en");
+  scaled(scale);
+  const read = async (label: string) => {
+    const { columns, everywhere, mount } = await openMenu(named(label), frame);
+    const drawn = everywhere(() => columns().map((c) => `${c.offsetLeft} ${c.offsetWidth}`));
+    return { drawn, voice: mount.querySelector<HTMLElement>('[data-id="voice"]')!.title };
+  };
 
-  const long = await openMenu(focus("Quarterly report ".repeat(7)));
-  long.click("rest");
+  const short = await read("Yui");
+  const long = await read(LONG);
 
-  const row = long.mount.querySelector<HTMLElement>(".yui-cmenu__status")!;
-  const time = row.querySelector(".yui-cmenu__status-text")?.getBoundingClientRect();
-  expect([long.column().offsetWidth, row.offsetWidth]).toEqual([width, width]);
-  expect(short.column().offsetWidth).toBe(plain.column().offsetWidth);
-  expect(long.asked).toEqual(plain.asked);
-  expect(time?.right ?? Number.NaN).toBeLessThanOrEqual(row.getBoundingClientRect().right - 12);
+  expect(long.drawn).toEqual(short.drawn);
+  // The right column and the left one, the same at the top level and in every list.
+  expect(new Set(long.drawn).size).toBe(2);
+  expect(long.voice).toBe(LONG);
+});
+
+const RESTING = {
+  ...named(LONG),
+  rest: { kind: "rest", choice: "until_off", startedAt: 1 },
+  attitude: "warm",
+} as const satisfies Partial<MenuState>;
+const edges = (el: Element) => el.getBoundingClientRect();
+
+it.each([
+  ["mid-screen", MID, 2],
+  ["at the left edge", { ...MID, x: -60 }, 2],
+  ["at the right edge", { ...MID, x: 1100 }, 2],
+  ["at the top edge", { ...MID, y: 25, height: 420 }, 2],
+  ["at the bottom edge", { ...MID, y: 330 }, 2],
+  ["in the bottom right corner", { ...MID, x: 1100, y: 560 }, 2],
+] as const)("holds every pill and her name with their shadows in the window it plans %s, at 100 and 140 percent", async (_name, frame, count) => {
+  setLocale("ko");
+  for (const scale of ["1", "1.4"]) {
+    scaled(scale);
+    const { columns, everywhere, mount, rect } = await openMenu(RESTING, frame);
+    const floating = ".yui-cmenu__pill, .yui-cmenu__status, .yui-cmenu__plate";
+    const outside = everywhere(() =>
+      [...mount.querySelectorAll<HTMLElement>(floating)]
+        .filter((el) => {
+          const r = edges(el);
+          return (
+            r.left < SHADOW.side ||
+            r.top < SHADOW.up ||
+            r.right > rect.width - SHADOW.side ||
+            r.bottom > rect.height - SHADOW.down ||
+            rect.x + r.left < WORK_AREA.x ||
+            rect.y + r.top < WORK_AREA.y ||
+            rect.x + r.right > WORK_AREA.x + WORK_AREA.width ||
+            rect.y + r.bottom > WORK_AREA.y + WORK_AREA.height
+          );
+        })
+        .map((el) => el.textContent),
+    );
+    expect([scale, columns().length, outside]).toEqual([scale, count, []]);
+  }
+});
+
+it.each([
+  ["left", { ...MID, x: 1100 }],
+  ["right", { ...MID, x: -60 }],
+] as const)("stands both columns on her %s with room between them in every list, the right one next to her", async (side, frame) => {
+  setLocale("ko");
+  const { columns, everywhere } = await openMenu(RESTING, frame);
+  const heights: number[] = [];
+  expect(columns()).toHaveLength(2);
+
+  const gaps = everywhere(() => {
+    const [right, left] = columns().map((c) => [...c.children].map(edges));
+    heights.push(...columns().map((c) => c.offsetHeight));
+    return right!.flatMap((a) =>
+      left!
+        .filter((b) => a.height > 0 && b.height > 0 && a.top < b.bottom && b.top < a.bottom)
+        .map((b) => (side === "left" ? a.left - b.right : b.left - a.right)),
+    );
+  });
+
+  expect(Math.round(Math.min(...gaps))).toBeGreaterThanOrEqual(16);
+  // The Rest list, as tall as it is mid-screen.
+  expect(Math.max(...heights)).toBe(412);
+});
+
+it("slides both columns over her, whole on the screen, where a narrow screen holds them on neither side", async () => {
+  setLocale("en");
+  scaled("1.4");
+  const narrow = { ...WORK_AREA, width: 800 };
+
+  const { columns, everywhere, mount, rect } = await openMenu({}, { ...MID, x: 160 }, narrow);
+
+  const xs = everywhere(() => [...mount.querySelectorAll(".yui-cmenu__pill")].map(edges));
+  const left = Math.min(...xs.map((r) => rect.x + r.left));
+  const right = Math.max(...xs.map((r) => rect.x + r.right));
+  expect([columns().length, left >= 0, right <= 800]).toEqual([2, true, true]);
+});
+
+it("keeps her name plate clear of the columns raised beside it at 140 percent, around her and at either edge", async () => {
+  setLocale("en");
+  scaled("1.4");
+  const nearest = async (x: number) => {
+    const { columns, mount } = await openMenu({ attitude: "none" }, { ...MID, x, y: 640 });
+    const plate = edges(mount.querySelector(".yui-cmenu__plate")!);
+    const gaps = columns()
+      .flatMap((c) => [...c.children].map(edges))
+      .filter((r) => r.top < plate.bottom && plate.top < r.bottom)
+      .map((r) => Math.round(Math.max(r.left - plate.right, plate.left - r.right)));
+    return gaps.length > 0 && Math.min(...gaps) >= 8;
+  };
+
+  expect([await nearest(520), await nearest(-60), await nearest(1100)]).toEqual([true, true, true]);
+});
+
+it("bows both columns away from her, around her and on either side", async () => {
+  setLocale("en");
+  const bows = async (frame: ScreenRect) => {
+    const { columns } = await openMenu({}, frame);
+    return columns().map((column) => {
+      const lefts = [...column.children].map((el) => edges(el).left);
+      return lefts.map((x) => Math.round(x - lefts[0]!));
+    });
+  };
+  const toRight = [0, 8, 14, 14, 8, 0];
+  const toLeft = [0, -8, -14, -14, -8, 0];
+
+  expect([
+    await bows(MID),
+    await bows({ ...MID, x: -60 }),
+    await bows({ ...MID, x: 1100 }),
+  ]).toEqual([
+    [toRight, toLeft.slice(0, 4)],
+    [toRight, toRight.slice(0, 4)],
+    [toLeft, toLeft.slice(0, 4)],
+  ]);
+});
+
+it("draws a list pill's chevron smaller than its icon", async () => {
+  setLocale("en");
+  const { mount } = await openMenu({});
+  const pill = mount.querySelector('[data-id="pace"]')!;
+  const width = (sel: string) => getComputedStyle(pill.querySelector(sel)!).width;
+  expect([width("[data-icon]"), width(".yui-cmenu__chev")]).toEqual(["24px", "12px"]);
 });

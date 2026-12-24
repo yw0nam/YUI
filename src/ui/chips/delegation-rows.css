@@ -50,7 +50,7 @@
   white-space: nowrap;
 }
 
-/* A finished row that carries a summary opens it underneath, the History tab's disclosure. */
+/* A finished row that carries a summary opens it underneath, as a past conversation does. */
 .yui-deleg__item--toggle {
   grid-template-columns: auto 1fr auto auto;
   width: 100%;
@@ -74,7 +74,7 @@
 
 .yui-deleg__item--toggle:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: 0 0 0 2px var(--yui-accent);
 }
 
 .yui-deleg__item-chev {

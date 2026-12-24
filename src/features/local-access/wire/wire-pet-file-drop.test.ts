@@ -178,10 +178,7 @@ describe("wirePetFileDrop", () => {
     expect(discardDropped).toHaveBeenCalledWith(["t1", "t2"]);
     expect(setFilePills).toHaveBeenLastCalledWith(held);
     expect(summonInput).toHaveBeenCalled();
-    expect(showInputError).toHaveBeenCalledWith("Added none: 2 dropped (limit 8).", {
-      label: "Dismiss",
-      onClick: expect.any(Function),
-    });
+    expect(showInputError).toHaveBeenCalledWith("Added none: 2 dropped (limit 8).");
   });
 
   it("refuses a drop while the unified window shows and offers to turn it off", async () => {
@@ -194,7 +191,7 @@ describe("wirePetFileDrop", () => {
     expect(discardDropped).toHaveBeenCalledWith(["t1"]);
     const action = showInputError.mock.calls[0]![1] as { label: string; onClick(): void };
     expect(showInputError).toHaveBeenCalledWith(
-      "Files can't be attached while Unified chat is on. Turn it off, then drop again.",
+      "Files can't be attached while Unified chat is on.",
       { label: "Turn off Unified chat", onClick: expect.any(Function) },
     );
     action.onClick();

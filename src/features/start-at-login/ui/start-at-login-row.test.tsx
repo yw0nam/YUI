@@ -42,6 +42,7 @@ async function mountRow(
     system,
     sets,
     openSettings,
+    container,
     text: () => container.textContent,
     /** The switch as the user finds it, or null with no switch on the page. */
     toggle: () => {
@@ -63,7 +64,7 @@ describe("createStartAtLoginRow", () => {
       "macos",
       {
         toggle: { on: true, disabled: false },
-        text: "Start at loginStarts YUI when you log in to this computer.",
+        text: "Start at login",
       },
     ],
     [
@@ -71,7 +72,7 @@ describe("createStartAtLoginRow", () => {
       "macos",
       {
         toggle: { on: false, disabled: false },
-        text: "Start at loginStarts YUI when you log in to this computer.",
+        text: "Start at login",
       },
     ],
     [
@@ -79,7 +80,7 @@ describe("createStartAtLoginRow", () => {
       "macos",
       {
         toggle: { on: false, disabled: false },
-        text: "Start at loginStarts YUI when you log in to this computer.Turned off in System Settings. Open Login Items",
+        text: "Start at loginTurned off in System Settings. Open Login Items",
       },
     ],
     [
@@ -87,7 +88,7 @@ describe("createStartAtLoginRow", () => {
       "windows",
       {
         toggle: { on: false, disabled: false },
-        text: "Start at sign-inStarts YUI when you sign in to this computer.Turned off in Windows settings. Open Startup settings",
+        text: "Start at sign-inTurned off in Windows settings. Open Startup settings",
       },
     ],
     [
@@ -95,7 +96,7 @@ describe("createStartAtLoginRow", () => {
       "macos",
       {
         toggle: { on: false, disabled: true },
-        text: "Start at loginStarts YUI when you log in to this computer.Needs macOS 13 or later.",
+        text: "Start at loginNeeds macOS 13 or later.",
       },
     ],
     ["unavailable", "macos", { toggle: null, text: "" }],
@@ -112,13 +113,16 @@ describe("createStartAtLoginRow", () => {
     await row.flip();
     expect(row.toggle()).toEqual({ on: false, disabled: false });
     expect(row.text()).toBe(
-      "Start at loginStarts YUI when you log in to this computer.YUI could not be added to the login items. Try the switch again.Open Login Items",
+      "Start at loginYUI could not be added to the login items. Try the switch again.Open Login Items",
     );
+    expect(
+      row.container.querySelector('.yui-check__err [data-icon="warn"]')?.getAttribute("width"),
+    ).toBe("18");
     row.clickLink("Open Login Items");
     expect(row.openSettings).toHaveBeenCalledOnce();
 
     await row.focusWindow();
-    expect(row.text()).toBe("Start at loginStarts YUI when you log in to this computer.");
+    expect(row.text()).toBe("Start at login");
   });
 
   it("says the system refused a turn-off, and stays on, until the next read", async () => {
@@ -129,11 +133,11 @@ describe("createStartAtLoginRow", () => {
     expect(row.sets).toEqual([false]);
     expect(row.toggle()).toEqual({ on: true, disabled: false });
     expect(row.text()).toBe(
-      "Start at loginStarts YUI when you log in to this computer.YUI could not be removed from the login items. Try the switch again.Open Login Items",
+      "Start at loginYUI could not be removed from the login items. Try the switch again.Open Login Items",
     );
 
     await row.focusWindow();
-    expect(row.text()).toBe("Start at loginStarts YUI when you log in to this computer.");
+    expect(row.text()).toBe("Start at login");
   });
 
   it("finds a change made in the system when the window takes focus", async () => {
