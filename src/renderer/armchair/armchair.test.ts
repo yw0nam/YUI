@@ -38,19 +38,33 @@ const registry: MotionRegistry = {
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
-/** Hips at the authoring model's height times `scale`. */
+/** Hips at the authoring model's height times `scale`, and a left arm 0.8 of AvatarSample_A's, bent near the armrest. */
 function makeVrm(scale: number): VRM {
   const scene = new THREE.Group();
-  const hips = new THREE.Object3D();
-  hips.position.y = 0.8953759 * scale;
-  scene.add(hips);
+  const bones: Record<string, THREE.Object3D> = {};
+  const add = (name: string, parent: THREE.Object3D, x: number, y: number, z: number) => {
+    const bone = new THREE.Object3D();
+    bone.position.set(x, y, z);
+    parent.add(bone);
+    bones[name] = bone;
+    return bone;
+  };
+  add("hips", scene, 0, 0.8953759 * scale, 0);
+  const upper = add("leftUpperArm", scene, 0.13, 0.78, -0.2);
+  const lower = add("leftLowerArm", upper, 0.176, 0, 0);
+  add("leftHand", lower, 0.176, 0, 0);
+  upper.rotation.z = -1.2;
+  lower.rotation.y = -0.9;
   return {
     scene,
-    humanoid: { getNormalizedBoneNode: (name: string) => (name === "hips" ? hips : null) },
+    humanoid: { getNormalizedBoneNode: (name: string) => bones[name] ?? null },
   } as unknown as VRM;
 }
 
-async function setup(options: { chairFails?: boolean; deadClip?: string } = {}) {
+async function setup(
+  options: { chairFails?: boolean; deadClip?: string; durations?: Record<string, number> } = {},
+) {
+  const lengthOf = (id: string) => options.durations?.[id] ?? CLIP_S;
   const scene = new THREE.Scene();
   const surface = new THREE.MeshBasicMaterial();
   const outline = new THREE.MeshBasicMaterial();
@@ -65,18 +79,21 @@ async function setup(options: { chairFails?: boolean; deadClip?: string } = {}) 
 
   const loaded = new Set<string>();
   const clips = {
-    load: async (path: string) => new THREE.AnimationClip(path, CLIP_S, []),
+    load: async (path: string) =>
+      new THREE.AnimationClip(path, lengthOf(path.slice("/motions/".length, -".vrma".length)), []),
     isDead: () => false,
     preload: async (id: string) => {
       if (id !== options.deadClip) loaded.add(id);
     },
-    duration: (id: string) => (loaded.has(id) ? CLIP_S : null),
+    duration: (id: string) => (loaded.has(id) ? lengthOf(id) : null),
   };
   const log = { debug() {}, info() {}, warn: () => {}, error() {} };
   const warnings: string[] = [];
   const started: [id: string, fadeMs: number][] = [];
   const marks: ReactionMarkId[] = [];
   const events: ArmchairEvent[] = [];
+
+  const offsets = createBoneOffsets();
 
   let armchair: ReturnType<typeof createArmchair> | undefined;
   const motion = createMotionPlayback({
@@ -91,7 +108,7 @@ async function setup(options: { chairFails?: boolean; deadClip?: string } = {}) 
     motion,
     clips,
     marks: { showCue: (kind) => marks.push(kind) },
-    addRotation: createBoneOffsets().add,
+    addRotation: offsets.add,
     log: { warn: (msg) => warnings.push(msg) },
   });
   const chairScene = armchair;
@@ -108,11 +125,18 @@ async function setup(options: { chairFails?: boolean; deadClip?: string } = {}) 
   };
   load(vrm);
 
-  /** Frames of 0.1 s, motion before participants as the frame loop steps them. */
-  async function run(seconds: number) {
-    for (let i = 0; i < Math.round(seconds * 10); i++) {
-      motion.step({ dt: 0.1 });
-      chairScene.step({ vrm, dt: 0.1, elapsed: 0 });
+  /** Metres from the left wrist to where `chair_watch` rests it, as the frame is drawn. */
+  let miss = 0;
+  const armrest = new THREE.Vector3(0.276, 0.5822, -0.2223);
+  /** Frames of `dt`, motion before participants as the frame loop steps them; `drawn` reads each one. */
+  async function run(seconds: number, dt = 0.1, drawn?: (missM: number) => void) {
+    for (let i = 0; i < Math.round(seconds / dt); i++) {
+      motion.step({ dt });
+      chairScene.step({ vrm, dt, elapsed: 0 });
+      const hand = vrm.humanoid.getNormalizedBoneNode("leftHand")!;
+      miss = hand.getWorldPosition(new THREE.Vector3()).distanceTo(armrest);
+      drawn?.(miss);
+      offsets.restore();
       await flush();
     }
   }
@@ -359,6 +383,39 @@ describe("createArmchair", () => {
     expect(h.motion.current()?.id).toBe("chair_watch");
     expect(h.chair.scale.x).toBeCloseTo(0.984, 5);
     expect(h.events).toEqual([]);
+  });
+
+  it("keeps the wrist on the armrest on every frame as one chair clip hands over to the next", async () => {
+    const h = await setup({
+      durations: { chair_sit_down: 3, chair_watch_in: 2, chair_watch: 9 },
+    });
+    h.show("watch");
+    const misses: number[] = [];
+    await h.run(5.4, 1 / 60, (miss) => {
+      const id = h.motion.current()?.id;
+      const timeS = h.motion.currentTime();
+      // Only the last part of `chair_watch_in` and the start of the watch rest on that point.
+      if (id === "chair_watch_in" && (timeS === null || timeS < 1.5)) return;
+      if (id === "chair_watch_in" || id === "chair_watch") misses.push(miss);
+    });
+
+    expect(h.motion.current()?.id).toBe("chair_watch");
+    expect(misses.length).toBeGreaterThan(30);
+    expect(Math.max(...misses)).toBeLessThan(0.005);
+  });
+
+  it("lets the wrist off the armrest over the chair's fade after a cut", async () => {
+    const h = await setup();
+    await h.rest("watch");
+    const misses: number[] = [];
+    await h.run(0.1, 1 / 60, (miss) => misses.push(miss));
+    h.armchair.cut();
+    await h.run(0.5, 1 / 60, (miss) => misses.push(miss));
+
+    const total = misses.at(-1)! - misses[0]!;
+    const steps = misses.slice(1).map((miss, i) => miss - misses[i]!);
+    expect(total).toBeGreaterThan(0.02);
+    expect(Math.max(...steps)).toBeLessThan(total / 2);
   });
 
   it.each([
