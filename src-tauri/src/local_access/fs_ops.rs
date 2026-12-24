@@ -638,7 +638,7 @@ pub fn search_files(
         Err(e) => return map_io_error(display_root, e),
     };
 
-    // Paths, not open folders: an app started from Finder may hold 256 files open.
+    // Paths, not an open folder per waiting child: an app started from Finder may hold 256 files open.
     let mut queue = VecDeque::from([PathBuf::new()]);
     let mut left_hidden_out = false;
     let mut out = String::new();

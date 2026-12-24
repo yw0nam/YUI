@@ -2197,6 +2197,10 @@ mod tests {
             search_text(&store, dir.path(), "receipt"),
             "No matches. Hidden folders were left out; search one by giving it as path."
         );
+        assert_eq!(
+            search_text(&store, &library, "receipt"),
+            "F\t\"receipt.txt\""
+        );
     }
 
     #[test]
