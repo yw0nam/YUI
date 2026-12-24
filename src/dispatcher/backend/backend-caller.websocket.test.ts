@@ -303,6 +303,39 @@ describe("backend_caller — WebSocket transport", () => {
     expect(sent[0]!.client_context).toContain('"ok":true');
   });
 
+  it("carries an overflowed group as a source-and-title list in the WebSocket client_context", async () => {
+    const envelope = {
+      source: "n8n",
+      event_type: "workflow_done",
+      delivery: "batched" as const,
+      occurred_at: 1_717_000_000_000,
+    };
+    const env: BusEnvelope = {
+      seq_id: 10,
+      source: "timer_scheduler",
+      event_name: "signals.batch",
+      ts: 1_717_000_000_000,
+      payload: {
+        signals: [
+          {
+            envelope: { ...envelope, event_id: "old-1", label: "Nightly build" },
+            items: [],
+            overflow: { more: 0 },
+          },
+          { envelope: { ...envelope, event_id: "run-1" }, items: [{ ok: true }] },
+        ],
+      },
+    };
+
+    await callerWith(true).call(turnOf(env, 10));
+
+    expect(sent[0]!.client_context).toContain("trigger: signals (1 signal)");
+    expect(sent[0]!.client_context).not.toContain("id old-1]:");
+    expect(sent[0]!.client_context).toContain(
+      'signals without items (1): n8n — "Nightly build"',
+    );
+  });
+
   it("speaks nothing now — the reply arrives later as its own render frame", async () => {
     await callerWith(true).call(turnOf(userEnv(), 1));
 

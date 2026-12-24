@@ -172,6 +172,7 @@ function wire(over: Partial<Parameters<typeof wireDispatcherSources>[0]> = {}) {
   const pushed: BusEnvelope[] = [];
   let onAddressed: ((event: CharacterAddressed) => void) | null = null;
   let onRouted: ((event: UserTurnRouted) => void) | null = null;
+  let onFocusEnded: (() => void) | null = null;
   const submitUser = vi.fn();
   const result = wireDispatcherSources({
     bus: {
@@ -206,6 +207,12 @@ function wire(over: Partial<Parameters<typeof wireDispatcherSources>[0]> = {}) {
     submitUser,
     selfPresetId: "natsume",
     lastTogetherSettings: { get: () => ({ at: null }), record: () => {} },
+    subscribeFocusEnded: (cb) => {
+      onFocusEnded = cb;
+      return () => {
+        onFocusEnded = null;
+      };
+    },
     ...over,
   });
   active.push(result);
@@ -215,6 +222,7 @@ function wire(over: Partial<Parameters<typeof wireDispatcherSources>[0]> = {}) {
     submitUser,
     triggerAddressed: (event: CharacterAddressed) => onAddressed?.(event),
     triggerRouted: (event: UserTurnRouted) => onRouted?.(event),
+    triggerFocusEnded: () => onFocusEnded?.(),
   };
 }
 
@@ -247,6 +255,7 @@ describe("wireDispatcherSources", () => {
     expect(Object.keys(result).sort()).toEqual([
       "addressedSource",
       "drainSignals",
+      "lull",
       "milestoneSource",
       "proactiveSource",
       "routedUserSource",
@@ -442,26 +451,26 @@ describe("wireDispatcherSources", () => {
     knobs.dispose();
   });
 
-  // The batch timer holds its items instead of skipping them, so the pacer reaches it as busy.
+  // The paced predicate holds buffered batched groups across a lull until the pacer releases.
   it.each([
-    ["a free pacer lets the batch timer fire", false, true],
-    ["a holding pacer reads as busy to the batch timer", true, false],
-  ])("%s", async (_name, holding, fires) => {
-    const { result, pushed } = wire({ pacer: fakePacer(holding) });
+    ["a free pacer lets a focus lull send at once", false],
+    ["a holding pacer holds a focus lull until its end", true],
+  ])("%s", async (_name, holding) => {
+    const pacer = fakePacer(holding);
+    const { result, pushed, triggerFocusEnded } = wire({ pacer });
     await ready();
     channel.emit("os_event", idleTick(500));
     const group = signalGroup("b1", "batched", [{ id: 1 }]);
     result.signalsSource.offer(group);
 
-    await vi.advanceTimersByTimeAsync(5 * 60_000);
-
-    if (fires) {
-      expect(pushed.map((e) => e.event_name)).toEqual(["signals.batch"]);
-      expect(pushed[0]?.payload).toEqual({ signals: [group] });
-    } else {
+    triggerFocusEnded();
+    if (holding) {
       expect(pushed).toEqual([]);
-      expect(result.drainSignals()).toEqual([group]);
+      pacer.setHolding(false);
     }
+    expect(pushed.map((e) => [e.event_name, e.payload?.signals])).toEqual([
+      ["signals.batch", [group]],
+    ]);
   });
 
   // The paced predicate reads the pacer as busy; the raw one the urgent instance takes does not.

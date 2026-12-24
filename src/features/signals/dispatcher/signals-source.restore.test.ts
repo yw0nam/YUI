@@ -323,6 +323,8 @@ it("restoring a batched group into an empty buffer arms delivery", async () => {
     payload: { signals: [group] },
   });
   await vi.advanceTimersByTimeAsync(300_000);
+  expect(s.pushed).toEqual([]);
+  await vi.advanceTimersByTimeAsync(30 * 60_000 - 300_000);
   expect(s.pushed.map((env) => [env.event_name, env.payload?.signals])).toEqual([
     ["signals.batch", [group]],
   ]);

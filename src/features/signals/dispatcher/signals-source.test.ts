@@ -60,6 +60,29 @@ function idleTick(os_idle_ms: number | null, ts = 0): OsEventPayload {
   return { event_name: "os_idle_tick", ts, data: { os_idle_ms } };
 }
 
+function fakeLull(initial = false) {
+  let inLull = initial;
+  const cbs = new Set<() => void>();
+  return {
+    lull: {
+      subscribe: (cb: () => void) => {
+        cbs.add(cb);
+        return () => {
+          cbs.delete(cb);
+        };
+      },
+      isInLull: () => inLull,
+    },
+    start: () => {
+      inLull = true;
+      for (const cb of cbs) cb();
+    },
+    end: () => {
+      inLull = false;
+    },
+  };
+}
+
 const ENVELOPE = {
   source: "n8n",
   event_type: "workflow_done",
@@ -205,8 +228,8 @@ describe("signals_source — away: buffer + catch-up (spec §2–3)", () => {
   });
 });
 
-describe("signals_source — buffer cap 5 batches (spec §5)", () => {
-  it("keeps only the last 5 buffered batches (drops oldest)", async () => {
+describe("signals_source — overflow past five groups (spec §5)", () => {
+  it("keeps five groups with items and the older overflow as source-only titles", async () => {
     const { bus, pushed } = fakeBus();
     const { listen, emit: emitIdle } = fakeListen();
     const { onInbox, emit: emitInbox } = fakeInbox();
@@ -221,12 +244,53 @@ describe("signals_source — buffer cap 5 batches (spec §5)", () => {
     await src.start();
 
     emitIdle(idleTick(HIGH_IDLE));
-    // 7 single-item batches, ids 1..7.
-    for (let i = 1; i <= 7; i++) {
+    // 7 single-item batches, ids 1..7, the oldest first with a label.
+    emitInbox(batch([{ id: 1 }], 10, { ...envelopeOf(1), label: "Nightly build" }));
+    for (let i = 2; i <= 7; i++) {
       emitInbox(batch([{ id: i }], i * 10, envelopeOf(i)));
     }
     expect(pushed).toHaveLength(0);
-    expect(src.drain().map((group) => group.items[0]!.id)).toEqual([3, 4, 5, 6, 7]);
+    const drained = src.drain();
+    expect(drained).toEqual([
+      { envelope: { ...envelopeOf(1), label: "Nightly build" }, items: [], overflow: { more: 0 } },
+      { envelope: envelopeOf(2), items: [], overflow: { more: 0 } },
+      { envelope: envelopeOf(3), items: [{ id: 3 }] },
+      { envelope: envelopeOf(4), items: [{ id: 4 }] },
+      { envelope: envelopeOf(5), items: [{ id: 5 }] },
+      { envelope: envelopeOf(6), items: [{ id: 6 }] },
+      { envelope: envelopeOf(7), items: [{ id: 7 }] },
+    ]);
+
+    src.stop();
+  });
+
+  it("bounds the overflow list at 20 titles and counts the rest", async () => {
+    const { bus } = fakeBus();
+    const { listen, emit: emitIdle } = fakeListen();
+    const { onInbox, emit: emitInbox } = fakeInbox();
+
+    const src = createSignalsSource({
+      bus,
+      present_max_idle_ms: PRESENT_MAX,
+      isEnabled: () => true,
+      onInbox,
+      listen,
+    });
+    await src.start();
+
+    emitIdle(idleTick(HIGH_IDLE));
+    for (let i = 1; i <= 26; i++) {
+      emitInbox(batch([{ id: i }], i * 10, envelopeOf(i)));
+    }
+    const drained = src.drain();
+    const overflow = drained.filter((group) => group.overflow !== undefined);
+    const full = drained.filter((group) => group.overflow === undefined);
+    expect(overflow).toHaveLength(20);
+    expect(overflow.map((group) => group.envelope.event_id)).toEqual(
+      Array.from({ length: 20 }, (_, i) => `run-${i + 2}`),
+    );
+    expect(overflow[0]!.overflow).toEqual({ more: 1 });
+    expect(full.map((group) => group.items[0]!.id)).toEqual([22, 23, 24, 25, 26]);
 
     src.stop();
   });
@@ -391,6 +455,7 @@ describe("signals_source — global pacer composed into the busy predicate (#689
       },
       hold: pacer,
     });
+    const lull = fakeLull();
     const src = createSignalsSource({
       bus,
       present_max_idle_ms: PRESENT_MAX,
@@ -398,19 +463,33 @@ describe("signals_source — global pacer composed into the busy predicate (#689
       onInbox,
       listen,
       isPipelineBusy: paced.isBusy,
+      subscribePipelineBusy: paced.subscribe,
+      lull: lull.lull,
     });
-    return { pushed, emitIdle, emitInbox, pacer, src };
+    return { pushed, emitIdle, emitInbox, pacer, src, lull };
   }
 
-  it("holds the batch timer while the pacer holds, though the pipeline itself is idle", async () => {
+  it("holds batched groups while the pacer holds and sends them at the hold's end only while still in that lull", async () => {
     const s = startPaced();
     await s.src.start();
 
     s.emitIdle(idleTick(LOW_IDLE)); // present
     s.emitInbox(batch([{ id: 1 }], 1000));
-    await vi.advanceTimersByTimeAsync(300_000);
+    s.lull.start();
+    expect(s.pushed).toEqual([]);
 
-    expect(s.pushed).toHaveLength(0);
+    s.pacer.setHolding(false);
+    expect(s.pushed.map((e) => [e.event_name, e.payload?.signals])).toEqual([
+      ["signals.batch", [{ envelope: ENVELOPE, items: [{ id: 1 }] }]],
+    ]);
+
+    // A lull that ends before the hold does not send at the hold's end.
+    s.pacer.setHolding(true);
+    s.emitInbox(batch([{ id: 2 }], 2000, envelopeOf(2)));
+    s.lull.start();
+    s.lull.end();
+    s.pacer.setHolding(false);
+    expect(s.pushed).toHaveLength(1);
     s.src.stop();
   });
 
@@ -597,6 +676,7 @@ describe("signals_source — delivery envelopes", () => {
     const { bus, pushed } = fakeBus();
     const { listen, emit: emitIdle } = fakeListen();
     const { onInbox, emit: emitInbox } = fakeInbox();
+    const lull = fakeLull();
     const src = createSignalsSource({
       bus,
       present_max_idle_ms: PRESENT_MAX,
@@ -604,11 +684,13 @@ describe("signals_source — delivery envelopes", () => {
       onInbox,
       listen,
       isPipelineBusy: options.busy?.isPipelineBusy,
+      subscribePipelineBusy: options.busy?.subscribePipelineBusy,
       isUrgentPipelineBusy: options.urgentBusy?.isPipelineBusy,
       subscribeUrgentPipelineBusy: options.urgentBusy?.subscribePipelineBusy,
       isTimeSensitivePipelineBusy: options.timeSensitiveBusy?.isPipelineBusy,
+      lull: lull.lull,
     });
-    return { src, pushed, emitIdle, emitInbox, onInbox };
+    return { src, pushed, emitIdle, emitInbox, onInbox, lull };
   }
 
   it.each([
@@ -648,7 +730,7 @@ describe("signals_source — delivery envelopes", () => {
     warn.mockRestore();
   });
 
-  it("batched delivery fires once at five minutes and re-arms only after a new arrival", async () => {
+  it("batched delivery waits for a lull and sends all pending groups once", async () => {
     const s = setup();
     await s.src.start();
     s.emitIdle(idleTick(LOW_IDLE));
@@ -656,47 +738,54 @@ describe("signals_source — delivery envelopes", () => {
     s.emitInbox(batch([{ id: 2 }], 2, { ...ENVELOPE, event_id: "run-2" }));
     expect(s.pushed).toEqual([]);
     await vi.advanceTimersByTimeAsync(300_000);
+    expect(s.pushed).toEqual([]);
+    s.lull.start();
     expect(s.pushed).toHaveLength(1);
     expect(s.pushed[0].event_name).toBe("signals.batch");
     expect(s.pushed[0]!.payload!.signals).toHaveLength(2);
-    await vi.advanceTimersByTimeAsync(300_000);
-    expect(s.pushed).toHaveLength(1);
+    s.lull.end();
     s.emitInbox(batch([{ id: 3 }], 3, { ...ENVELOPE, event_id: "run-3" }));
-    await vi.advanceTimersByTimeAsync(300_000);
+    expect(s.pushed).toHaveLength(1);
+    s.lull.start();
     expect(s.pushed).toHaveLength(2);
   });
 
-  it("an ineligible timer holds batched groups for drain, in arrival order", async () => {
+  it("a bound that passes while the user is away waits for the return", async () => {
     const s = setup();
     await s.src.start();
     s.emitIdle(idleTick(HIGH_IDLE));
     s.emitInbox(batch([{ id: 1 }], 1, envelopeOf(1)));
     s.emitInbox(batch([{ id: 2 }], 2, envelopeOf(2)));
     s.emitInbox(batch([{ id: 3 }], 3, envelopeOf(3)));
-    await vi.advanceTimersByTimeAsync(300_000);
-    expect(s.pushed).toEqual([]);
-    await vi.advanceTimersByTimeAsync(300_000);
+    await vi.advanceTimersByTimeAsync(30 * 60_000);
     expect(s.pushed).toEqual([]);
     s.emitIdle(idleTick(LOW_IDLE));
-    expect(s.pushed).toEqual([]);
-    expect(s.src.drain().map((g) => g.items[0]!.id)).toEqual([1, 2, 3]);
+    expect(fired(s.pushed)).toEqual([
+      [
+        "signals.batch",
+        [
+          { envelope: envelopeOf(1), items: [{ id: 1 }] },
+          { envelope: envelopeOf(2), items: [{ id: 2 }] },
+          { envelope: envelopeOf(3), items: [{ id: 3 }] },
+        ],
+      ],
+    ]);
+    expect(s.src.drain()).toEqual([]);
   });
 
-  it("a busy timer fire leaves its batched group buffered for drain", async () => {
+  it("a bound that passes while busy sends at the hold's end", async () => {
     const busy = fakePipelineBusy(true);
     const s = setup({ busy });
     await s.src.start();
     s.emitIdle(idleTick(LOW_IDLE));
     s.emitInbox(batch([{ id: 1 }], 1, ENVELOPE));
 
-    await vi.advanceTimersByTimeAsync(300_000);
-    expect(s.pushed).toEqual([]);
-    await vi.advanceTimersByTimeAsync(300_000);
+    await vi.advanceTimersByTimeAsync(30 * 60_000);
     expect(s.pushed).toEqual([]);
 
     busy.setBusy(false);
-    expect(s.pushed).toEqual([]);
-    expect(s.src.drain()).toEqual([{ envelope: ENVELOPE, items: [{ id: 1 }] }]);
+    expect(fired(s.pushed)).toEqual([["signals.batch", [{ envelope: ENVELOPE, items: [{ id: 1 }] }]]]);
+    expect(s.src.drain()).toEqual([]);
   });
 
   it("an empty enveloped batch remains a content-less group", async () => {
@@ -704,8 +793,8 @@ describe("signals_source — delivery envelopes", () => {
     await s.src.start();
     s.emitIdle(idleTick(LOW_IDLE));
     s.emitInbox(batch([], 1, ENVELOPE));
-    await vi.advanceTimersByTimeAsync(300_000);
-    expect(s.pushed[0]!.payload!.signals).toEqual([{ envelope: ENVELOPE, items: [] }]);
+    s.lull.start();
+    expect(fired(s.pushed)).toEqual([["signals.batch", [{ envelope: ENVELOPE, items: [] }]]]);
   });
 
   it("an urgent group removes its same-id group from the batched buffer, so the next batch carries nothing for it", async () => {
@@ -743,7 +832,7 @@ describe("signals_source — delivery envelopes", () => {
     ]);
     urgentBusy.setBusy(false);
     expect(s.pushed).toEqual([]);
-    await vi.advanceTimersByTimeAsync(300_000);
+    s.lull.start();
     expect(fired(s.pushed)).toEqual([
       [
         "signals.batch",
@@ -823,11 +912,12 @@ describe("signals_source — delivery envelopes", () => {
     s.emitInbox(batch([{ id: 1 }], 1, { ...ENVELOPE, event_id: "a" }));
     s.emitInbox(batch([{ id: 2 }], 2, { ...ENVELOPE, event_id: "b" }));
     s.emitInbox(batch([{ id: 3 }], 3, { ...ENVELOPE, event_id: "a" }));
-    await vi.advanceTimersByTimeAsync(300_000);
-    expect(s.pushed[0]!.event_name).toBe("signals.batch");
-    expect(s.pushed[0]!.payload!.signals).toEqual([
-      { envelope: { ...ENVELOPE, event_id: "a" }, items: [{ id: 3 }] },
-      { envelope: { ...ENVELOPE, event_id: "b" }, items: [{ id: 2 }] },
+    s.lull.start();
+    expect(s.pushed.map((e) => e.payload?.signals)).toEqual([
+      [
+        { envelope: { ...ENVELOPE, event_id: "a" }, items: [{ id: 3 }] },
+        { envelope: { ...ENVELOPE, event_id: "b" }, items: [{ id: 2 }] },
+      ],
     ]);
   });
 
@@ -868,13 +958,13 @@ describe("signals_source — delivery envelopes", () => {
     await s.src.start();
     s.emitIdle(idleTick(LOW_IDLE));
     s.emitInbox(batch([{ id: 1 }], 1, { ...ENVELOPE, label }));
-    await vi.advanceTimersByTimeAsync(300_000);
-    expect(s.pushed[0]!.payload!.signals).toEqual([
-      { envelope: { ...ENVELOPE, label: delivered }, items: [{ id: 1 }] },
+    s.lull.start();
+    expect(s.pushed.map((e) => e.payload?.signals)).toEqual([
+      [{ envelope: { ...ENVELOPE, label: delivered }, items: [{ id: 1 }] }],
     ]);
   });
 
-  it("batch buffer retains five groups and cap eviction does not re-anchor the timer", async () => {
+  it("the bound counts from the first waiting group and overflow keeps the oldest as titles", async () => {
     const s = setup();
     await s.src.start();
     s.emitIdle(idleTick(LOW_IDLE));
@@ -882,13 +972,24 @@ describe("signals_source — delivery envelopes", () => {
       s.emitInbox(batch([{ id }], id, { ...ENVELOPE, event_id: `run-${id}` }));
       await vi.advanceTimersByTimeAsync(1_000);
     }
-    await vi.advanceTimersByTimeAsync(292_999);
+    await vi.advanceTimersByTimeAsync(30 * 60_000 - 7_000 - 1);
     expect(s.pushed).toEqual([]);
     await vi.advanceTimersByTimeAsync(1);
-    expect(s.pushed[0]!.event_name).toBe("signals.batch");
-    const groups = s.pushed[0]!.payload!.signals as Array<{ items: Array<{ id: number }> }>;
-    expect(groups.map((g) => g.items[0]!.id)).toEqual([10, 11, 12, 13, 14]);
-    expect(s.pushed).toHaveLength(1);
+    const envelope = (id: number) => ({ ...ENVELOPE, event_id: `run-${id}` });
+    expect(s.pushed.map((e) => [e.event_name, e.payload?.signals])).toEqual([
+      [
+        "signals.batch",
+        [
+          { envelope: envelope(8), items: [], overflow: { more: 0 } },
+          { envelope: envelope(9), items: [], overflow: { more: 0 } },
+          { envelope: envelope(10), items: [{ id: 10 }] },
+          { envelope: envelope(11), items: [{ id: 11 }] },
+          { envelope: envelope(12), items: [{ id: 12 }] },
+          { envelope: envelope(13), items: [{ id: 13 }] },
+          { envelope: envelope(14), items: [{ id: 14 }] },
+        ],
+      ],
+    ]);
   });
 
   it("drain empties the batch buffer, clears the timer, and suppresses later firing", async () => {
@@ -900,7 +1001,7 @@ describe("signals_source — delivery envelopes", () => {
     s.emitInbox(batch([{ id: 3 }], 3, envelopeOf(3)));
     expect(s.src.drain().map((g) => g.items[0])).toEqual([{ id: 1 }, { id: 2 }, { id: 3 }]);
     s.emitIdle(idleTick(LOW_IDLE));
-    await vi.advanceTimersByTimeAsync(300_000);
+    await vi.advanceTimersByTimeAsync(30 * 60_000);
     expect(s.pushed).toEqual([]);
   });
 
@@ -926,13 +1027,15 @@ describe("signals_source — delivery envelopes", () => {
     s.emitIdle(idleTick(LOW_IDLE));
     s.emitInbox(batch([{ id: 1 }], 1, ENVELOPE));
     s.src.stop();
-    await vi.advanceTimersByTimeAsync(300_000);
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
     expect(s.pushed).toEqual([]);
     await s.src.start();
     await s.src.start();
     s.emitIdle(idleTick(LOW_IDLE));
     expect(vi.mocked(s.onInbox)).toHaveBeenCalledTimes(2);
-    await vi.advanceTimersByTimeAsync(300_000);
+    await vi.advanceTimersByTimeAsync(24 * 60_000 + 59_000);
+    expect(s.pushed).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1_000);
     expect(s.pushed.map((e) => e.event_name)).toEqual(["signals.batch"]);
   });
 });
@@ -992,6 +1095,7 @@ describe("signals_source — offer", () => {
     const { listen, emit: emitIdle } = fakeListen();
     const { onInbox } = fakeInbox();
     const onArrival = vi.fn();
+    const lull = fakeLull();
     const src = createSignalsSource({
       bus,
       present_max_idle_ms: PRESENT_MAX,
@@ -999,16 +1103,17 @@ describe("signals_source — offer", () => {
       onInbox,
       listen,
       onArrival,
+      lull: lull.lull,
     });
     await src.start();
     emitIdle(idleTick(LOW_IDLE));
-    return { src, pushed, onArrival };
+    return { src, pushed, onArrival, lull };
   }
 
   it("an offered batched group goes out in the batch turn, label cut, without an arrival report", async () => {
-    const { src, pushed, onArrival } = await started(() => true);
+    const { src, pushed, onArrival, lull } = await started(() => true);
     src.offer({ envelope: { ...ENVELOPE, label: "x".repeat(130) }, items: [{ id: 1 }] });
-    await vi.advanceTimersByTimeAsync(300_000);
+    lull.start();
     expect(pushed.map((e) => [e.event_name, e.payload?.signals])).toEqual([
       [
         "signals.batch",
@@ -1048,6 +1153,7 @@ describe("signals_source — a reacting Thread's group", () => {
     const busy = fakePipelineBusy(true);
     const { listen, emit: emitIdle } = fakeListen();
     const { onInbox } = fakeInbox();
+    const lull = fakeLull();
     const src = createSignalsSource({
       bus,
       present_max_idle_ms: PRESENT_MAX,
@@ -1056,6 +1162,8 @@ describe("signals_source — a reacting Thread's group", () => {
       listen,
       now: () => 7,
       isPipelineBusy: busy.isPipelineBusy,
+      subscribePipelineBusy: busy.subscribePipelineBusy,
+      lull: lull.lull,
     });
     await src.start();
     return {
@@ -1063,6 +1171,7 @@ describe("signals_source — a reacting Thread's group", () => {
       pushed,
       busy,
       emitIdle,
+      lull,
       accept: (next: boolean) => {
         accepting = next;
       },
@@ -1075,7 +1184,7 @@ describe("signals_source — a reacting Thread's group", () => {
       (e.payload?.signals as SignalGroup[]).map((g) => g.envelope.event_id),
     ]);
 
-  it("a held group stays out of the batch timer and drain, while the unheld groups go", async () => {
+  it("a held group stays out of a lull and drain, while the unheld groups go", async () => {
     const s = await started();
     s.emitIdle(idleTick(LOW_IDLE));
     s.src.hold("thread:t1");
@@ -1083,10 +1192,11 @@ describe("signals_source — a reacting Thread's group", () => {
     s.src.offer(group("run-1"));
     s.busy.setBusy(false);
     s.src.offer(group("run-2"));
-    await vi.advanceTimersByTimeAsync(300_000);
+    s.lull.start();
+    expect(sent(s.pushed)).toEqual([["signals.batch", ["run-1", "run-2"]]]);
+    s.lull.end();
     s.src.offer(group("run-3"));
     expect(s.src.drain()).toEqual([group("run-3")]);
-    expect(sent(s.pushed)).toEqual([["signals.batch", ["run-1", "run-2"]]]);
   });
 
   it("fireHeld sends the held Thread groups as one signals.batch turn while she is away, and the third group stays", async () => {

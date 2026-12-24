@@ -357,6 +357,32 @@ describe("backend_caller — signals trigger forwarding", () => {
     expect(trailingUserContentOf(request.messages)).toMatch(/^<observation>\n/);
   });
 
+  it("carries an overflowed group as a source-and-title list in the observation block", async () => {
+    script.events = [completedEvent({ speech_text: "" })];
+    const env: BusEnvelope = {
+      seq_id: 47,
+      source: "timer_scheduler",
+      event_name: "signals.batch",
+      ts: 1_717_000_000_000,
+      payload: {
+        signals: [
+          {
+            envelope: { ...SIGNAL_ENVELOPE, event_id: "old-1", label: "Nightly build" },
+            items: [],
+            overflow: { more: 0 },
+          },
+          { envelope: { ...SIGNAL_ENVELOPE, event_id: "run-1" }, items: [{ ok: true }] },
+        ],
+      },
+    };
+    await caller.call(turnOf(env));
+    const [, request] = script.spy.mock.calls[0];
+    const content = clientContextOf(request.messages);
+    expect(content).toContain("trigger: signals (1 signal)");
+    expect(content).not.toContain("id old-1]:");
+    expect(content).toContain('signals without items (1): n8n — "Nightly build"');
+  });
+
   it("old flat signals payload is malformed and renders no signal lines", async () => {
     script.events = [completedEvent({ speech_text: "" })];
     const env: BusEnvelope = {
