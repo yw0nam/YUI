@@ -58,6 +58,8 @@ export function wireStateReader(deps: {
   floorTolerancePx(): number;
   noticing(): NoticingSettings;
   decisionHealth(): DecisionHealth;
+  /** Whether this app's window names are left out of the state now. */
+  hiddenApp?: (app?: string) => boolean;
 }): StateReaderWiring {
   let body: () => BodyState = () => ({ posture: { state: "standing" }, since: Date.now() });
   let voice: () => OutputState["voice"] = () => "off";
@@ -96,6 +98,7 @@ export function wireStateReader(deps: {
     threadsWaiting: threadsWaitingProvider(deps.threads),
     noticing: deps.noticing,
     decisionHealth: deps.decisionHealth,
+    hiddenApp: deps.hiddenApp,
   };
 
   return {

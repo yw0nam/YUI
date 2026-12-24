@@ -2,13 +2,11 @@
 
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import { createIdleTickRunner, type IdleTick } from "../../../dispatcher/sources/idle-tick-runner";
-import type { ActivityEntry } from "../../../io/activity/activity-client";
-import {
-  DECISION_NONE,
-  type DecisionAnswer,
-  type DecisionDecideInput,
-  type DecisionFailure,
-  type DecisionQuestion,
+import type { ActivityEntry, ActivityFacts } from "../../../io/activity/activity-client";
+import type {
+  DecisionAnswer,
+  DecisionDecideInput,
+  DecisionFailure,
 } from "../../../io/decision/decision-client";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import { createLogger, type Logger } from "../../../logger";
@@ -31,19 +29,7 @@ import {
   type MomentKind,
   type WindowNow,
 } from "./moments";
-
-/** The answer's probability must reach this bar to pick the reason. */
-const READINESS_BAR: Record<SpeakingReason["readiness"], number> = {
-  low: 0.9,
-  normal: 0.75,
-  high: 0.6,
-};
-
-const QUESTION: DecisionQuestion = {
-  id: "reason",
-  instructions:
-    "Pick the one speaking reason that applies to what the user is doing now, or z_none if none applies. Do not pick a reason for something she has just spoken about.",
-};
+import { buildReasonQuestions, pickReason } from "./reason-questions";
 
 export interface NoticingSourceDeps {
   bus: Pick<{ push(env: BusEnvelope): boolean }, "push">;
@@ -61,9 +47,9 @@ export interface NoticingSourceDeps {
   presentMaxIdleMs: () => number;
   recent: (minutes: number) => Promise<ActivityEntry[]>;
   similar: (title: string) => Promise<ActivityEntry[]>;
+  facts: (app: string, title: string) => Promise<ActivityFacts>;
   getWaitingThreadTitles: () => string[];
   getCardText: () => string;
-  getSpokenLine: () => string | undefined;
   spendReason?: (id: string) => void;
   logger?: Logger;
 }
@@ -134,6 +120,21 @@ function noticedReasonOf(env: unknown): string | null {
   return typeof reason === "string" && reason !== "" ? reason : null;
 }
 
+function sameReason(a: SpeakingReason, b: SpeakingReason): boolean {
+  return (
+    a.id === b.id &&
+    a.label === b.label &&
+    a.applies === b.applies &&
+    a.skips === b.skips &&
+    a.timing === b.timing &&
+    a.readiness === b.readiness &&
+    a.enabled === b.enabled &&
+    a.by === b.by &&
+    a.until === b.until &&
+    a.once === b.once
+  );
+}
+
 export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   const now = deps.now ?? Date.now;
   const log = deps.logger ?? createLogger("noticing-source");
@@ -150,7 +151,6 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   let pendingMoment: MomentKind | null = null;
   let held: HeldReason | null = null;
   let inFlight: InFlight | null = null;
-  let lastLines: { reason: string; line: string; at: number }[] = [];
   let stopped = false;
 
   const active = (): boolean => isNoticingActive(deps.settings());
@@ -197,18 +197,6 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         ...(earlier === undefined ? {} : { earlier }),
       },
     });
-  }
-
-  function pickReason(
-    answer: DecisionAnswer,
-    rows: readonly SpeakingReason[],
-  ): { row: SpeakingReason | null; probability: number } {
-    const probability = answer.probabilities[answer.choice] ?? 0;
-    const row = rows.find((item) => item.id === answer.choice);
-    if (!row || answer.choice === DECISION_NONE) return { row: null, probability };
-    return probability >= READINESS_BAR[row.readiness]
-      ? { row, probability }
-      : { row: null, probability };
   }
 
   const canStartNow = (): boolean =>
@@ -270,6 +258,8 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       if (!window) return;
       const similar = window.title === "" ? [] : await deps.similar(window.title);
       if (run.controller.signal.aborted) return;
+      const facts = await deps.facts(window.app, window.title);
+      if (run.controller.signal.aborted) return;
 
       const rows = deps.reasons().entries.filter((row) => row.enabled);
       if (rows.length === 0) return;
@@ -280,11 +270,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         return;
       }
 
-      const options: Record<string, string> = {};
-      for (const row of rows) {
-        const skips = row.skips.trim();
-        options[row.id] = skips === "" ? row.applies : `${row.applies} Not when: ${row.skips}`;
-      }
+      const questions = buildReasonQuestions(rows);
       const state = buildDecisionState({
         now: now(),
         window,
@@ -292,12 +278,12 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         similar,
         threadTitles: deps.getWaitingThreadTitles(),
         card: deps.getCardText(),
-        lastLines,
+        facts,
       });
       const started = now();
       let result: DecisionAnswer | DecisionFailure;
       try {
-        result = await deps.decide({ state, question: QUESTION, options }, run.controller.signal);
+        result = await deps.decide({ state, questions }, run.controller.signal);
       } catch (err) {
         if (run.controller.signal.aborted) return;
         log.warn("decision_failed", { moment, error: String(err) });
@@ -306,25 +292,28 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       if (run.controller.signal.aborted) return;
       const ms = now() - started;
       if (!active() || excludedFront()) return;
+      const asked = Object.keys(questions).length;
 
       if ("kind" in result) {
         health.noteFailure(result);
-        log.warn("decision", { moment, kind: result.kind, probability: 0, tokens: 0, ms });
+        log.warn("decision", { moment, kind: result.kind, probability: 0, tokens: 0, ms, asked });
         return;
       }
       health.noteOk();
-      const picked = pickReason(
-        result,
-        deps.reasons().entries.filter((row) => row.enabled),
-      );
+      const picked = pickReason(rows, result.probabilities);
       log.warn("decision", {
         moment,
-        reason: picked.row?.id ?? "none",
-        probability: picked.probability,
+        reason: picked?.row.id ?? "none",
+        probability: picked?.probability ?? 0,
         tokens: result.inputTokens,
         ms,
+        asked,
       });
-      if (!picked.row) return;
+      if (!picked) return;
+      const current = deps.reasons().entries.find((row) => row.id === picked.row.id);
+      if (!current?.enabled || !sameReason(current, picked.row)) return;
+      const front = currentWindow;
+      if (front !== null && front.app !== window.app) return;
       if (!canStartNow()) {
         pendingMoment = pendingMoment ?? moment;
         return;
@@ -438,9 +427,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         log.warn("reason_ended", { reason, outcome: spokeText ? "spoken" : "silent" });
       }
       if (!spokeText) return;
-      const line = deps.getSpokenLine() ?? "";
       for (const reason of reasons) {
-        lastLines = [...lastLines, { reason, line, at: now() }].slice(-5);
         const row = deps.reasons().entries.find((item) => item.id === reason);
         if (row?.once === true) deps.spendReason?.(row.id);
       }

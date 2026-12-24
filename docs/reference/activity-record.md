@@ -72,12 +72,23 @@ On macOS, window titles need the Screen Recording permission. Without it, entrie
 - `activity_similar(title)` returns up to 5 window entries from earlier days. An exact title match comes first. For a title of at least 3 words, entries that share at least half of its words follow. A leading unread count such as `(3)` is ignored.
 - `activity_search(query, limit)` returns window entries whose app or title contains the query, ignoring case, newest first. Excluded apps never match.
 - `activity_status()` returns `on`, `paused`, `opened_new` and `titles_readable`.
+- `activity_facts({ app, title })` returns `{ worked_minutes, days_seen }` for the front window.
 
 Who reads:
 
-- The noticing source reads `recent` and `similar`.
+- The noticing source reads `recent`, `similar` and `facts`.
 - `yui.activity.search` lets the connected agent search every kept day without asking you, while the switch is on, paused or not. It returns at most 20 rows per call, each with the local time, the app and the title. What it returns goes to the agent's backend, where deleting the record does not reach it.
-- The capability file `src-tauri/capabilities/activity.json` gives `main` and every `pet-*` window the read, search, delete and status commands. Configure stays with main.
+- The capability file `src-tauri/capabilities/activity.json` gives `main` and every `pet-*` window the read, facts, search, delete and status commands. Configure stays with main.
+
+## Facts
+
+`activity_facts` answers from memory only: the poll samples and the current generation's entries.
+
+- `worked_minutes` is the present stretch from its first counted sample to the last input (`now - idle_ms`).
+- A pause of 10 minutes or more between inputs starts a new stretch, and so do 10 minutes without a counted sample (sleep, the record off or paused, or an excluded app in front).
+- A short visit to an excluded app does not end the stretch. A sample without an idle time changes nothing. A delete starts it anew, and after an app start it is 0.
+- `days_seen` is the number of local days, today included, with an `app_change` entry of that app and the same title under `normalized_title`.
+- An excluded app answers 0 for both.
 
 ## Deleting from a time on
 

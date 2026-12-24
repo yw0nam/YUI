@@ -22,15 +22,17 @@ afterEach(() => {
 });
 
 const ACCEPTED = {
-  answers: { check: { choice: "yes", probabilities: { yes: 0.99 } } },
+  answers: { check: { type: "noul", noul: 0.99 } },
 };
 
 function world(
   opts: {
     provider?: "google" | "alibaba";
     titles?: boolean;
-    /** The activity record opened; false simulates a keychain save refusal. */
+    /** Noticing is switched on. */
     on?: boolean;
+    /** Whether the activity record opened; false simulates a keychain save refusal. */
+    recordOn?: boolean;
     agentConnected?: boolean;
     answer?: () => Response | Promise<Response>;
   } = {},
@@ -88,7 +90,7 @@ function world(
     },
     activity: {
       status: async () => ({
-        on: opts.on ?? true,
+        on: opts.recordOn ?? true,
         paused: false,
         opened_new: false,
         titles_readable: opts.titles ?? true,
@@ -436,7 +438,7 @@ it("tells her agent is not connected on the notebook and menu, with Connect open
 });
 
 it("tells that she can't store what she remembers when the record did not open", async () => {
-  const w = world({ on: false });
+  const w = world({ recordOn: false });
   await w.ready();
   w.sign.menu.opened();
 

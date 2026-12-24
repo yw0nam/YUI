@@ -1,4 +1,4 @@
-/** Google's Decisions API adapter: one choice question with the state as JSON text. */
+/** Google's Decisions API adapter: noul questions with the state as JSON text. */
 
 import {
   type DecisionConnection,
@@ -10,6 +10,7 @@ import {
 const DECISIONS_URL = "https://generativelanguage.googleapis.com/v1beta/decisions";
 const MODEL = "gemini-decision-2";
 const PACIFIC = "America/Los_Angeles";
+const MAX_QUESTIONS = 1000;
 
 // Google names a daily quota limit in the error message or its quota id.
 const PER_DAY_QUOTA = /per[_ ]?day|\brpd\b/i;
@@ -30,6 +31,8 @@ export function nextMidnightPacific(nowMs: number): string {
 }
 
 export class GoogleDecisionAdapter extends DecisionProviderAdapter {
+  readonly maxQuestions = MAX_QUESTIONS;
+
   accepts(): boolean {
     return true;
   }
@@ -41,13 +44,7 @@ export class GoogleDecisionAdapter extends DecisionProviderAdapter {
       body: {
         model: MODEL,
         input: JSON.stringify(input.state),
-        questions: {
-          [input.question.id]: {
-            type: "choice",
-            instructions: input.question.instructions,
-            criteria: input.criteria,
-          },
-        },
+        questions: this.requestQuestions(input.questions),
       },
     };
   }

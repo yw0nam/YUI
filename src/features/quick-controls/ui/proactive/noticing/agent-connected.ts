@@ -12,7 +12,11 @@ export interface AgentConnected {
 const DOWN = ["disconnected", "reconnecting", "failed"];
 
 export function createAgentConnected(
-  deps: ChatConnectionDeps & { webSocketClient?: WebSocketClientPanelPort },
+  deps: ChatConnectionDeps & {
+    webSocketClient?: WebSocketClientPanelPort;
+    /** The dispatcher is degraded and drops non-user turns now. */
+    isDegraded?: () => boolean;
+  },
 ): AgentConnected {
   const connection = createChatConnection(deps);
   const { webSocketClient } = deps;
@@ -20,9 +24,9 @@ export function createAgentConnected(
     get() {
       const { api, server } = connection.read();
       if (server === "none") return false;
-      // No port, or a server asked per request: nothing is known to be down.
-      if (!isWebSocketApi(api) || !webSocketClient) return true;
-      return !DOWN.includes(webSocketClient.getState().kind);
+      if (isWebSocketApi(api))
+        return !webSocketClient || !DOWN.includes(webSocketClient.getState().kind);
+      return !deps.isDegraded?.();
     },
     subscribe(cb) {
       const offs = [connection.subscribe(cb), webSocketClient?.onState(cb)];

@@ -1,5 +1,5 @@
 //! The activity record commands the webview calls.
-use super::store::{ActivityStatus, ActivityStore, Configure};
+use super::store::{ActivityFacts, ActivityStatus, ActivityStore, Configure};
 use super::ActivityEntry;
 use std::sync::Arc;
 use tauri::{command, AppHandle, Emitter, State};
@@ -34,6 +34,15 @@ pub fn activity_recent(store: State<'_, Arc<ActivityStore>>, minutes: u32) -> Ve
 #[command(async)]
 pub fn activity_similar(store: State<'_, Arc<ActivityStore>>, title: String) -> Vec<ActivityEntry> {
     store.similar(&title, crate::os_event_watcher::epoch_ms())
+}
+
+#[command(async)]
+pub fn activity_facts(
+    store: State<'_, Arc<ActivityStore>>,
+    app: String,
+    title: String,
+) -> ActivityFacts {
+    store.facts(&app, &title)
 }
 
 #[command(async)]

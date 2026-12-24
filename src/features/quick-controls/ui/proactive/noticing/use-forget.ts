@@ -1,13 +1,12 @@
 /** Deleting what she remembers: the span asked about, the delete that runs, and how it ended. */
 
 import { useState } from "react";
+import { type ForgetSpan, forget } from "../../../../../io/activity/forget";
 import type { Logger } from "../../../../../logger";
 import { t } from "../../../../../ui/i18n";
 import type { NoticingDeps } from "./noticing-deps";
 
-const HOUR_MS = 3_600_000;
-
-export type ForgetSpan = "hour" | "all";
+export type { ForgetSpan };
 
 interface ForgetState {
   step: "rest" | "asking" | "deleting" | "done" | "failed";
@@ -32,11 +31,9 @@ export function useForget(activity: NoticingDeps["activity"], log: Logger) {
     async remove(): Promise<void> {
       setState({ step: "deleting", span });
       try {
-        await (span === "hour" ? activity.deleteSince(Date.now() - HOUR_MS) : activity.deleteAll());
+        await forget(span, activity, log);
         setState({ step: "done", span });
       } catch {
-        // The error may name a file; the span alone is logged.
-        log.warn("delete_incomplete", { span });
         setState({ step: "failed", span });
       }
     },

@@ -1,4 +1,4 @@
-/** The activity record's commands and delete event for the webview: status, configure, recent, similar and deleting from a time on. */
+/** The activity record's commands and delete event for the webview: status, configure, recent, similar, facts and deleting from a time on. */
 
 import { invoke } from "@tauri-apps/api/core";
 import { createLogger } from "../../logger";
@@ -29,6 +29,12 @@ export interface ActivityStatus {
   titles_readable: boolean;
 }
 
+/** What the record computes for the front window. */
+export interface ActivityFacts {
+  worked_minutes: number;
+  days_seen: number;
+}
+
 export interface ActivityClient {
   /** Answers off with readable titles outside the desktop app and when the shell cannot tell. */
   status(): Promise<ActivityStatus>;
@@ -42,6 +48,8 @@ export interface ActivityClient {
   recent(minutes: number): Promise<ActivityEntry[]>;
   /** Up to five earlier-day entries similar to `title`. */
   similar(title: string): Promise<ActivityEntry[]>;
+  /** Worked minutes since the last break and local days the app and title were seen. */
+  facts(app: string, title: string): Promise<ActivityFacts>;
   /** Up to `limit` entries whose app or title holds `query`, newest first; rejects when not readable. */
   search(query: string, limit: number): Promise<ActivityEntry[]>;
   /** Deletes every entry at or after `ms` (epoch milliseconds); rejects when not everything was deleted. */
@@ -66,6 +74,8 @@ const OFF: ActivityStatus = {
   opened_new: false,
   titles_readable: true,
 };
+
+const NO_FACTS: ActivityFacts = { worked_minutes: 0, days_seen: 0 };
 
 export function createActivityClient(
   deps: { isTauri: () => boolean; invoke: typeof invoke; listen?: ActivityListen } = {
@@ -109,6 +119,15 @@ export function createActivityClient(
       } catch (err) {
         log.warn("similar_failed", { error: String(err) });
         return [];
+      }
+    },
+    async facts(app, title) {
+      if (!deps.isTauri()) return NO_FACTS;
+      try {
+        return await deps.invoke<ActivityFacts>("activity_facts", { app, title });
+      } catch (err) {
+        log.warn("facts_failed", { error: String(err) });
+        return NO_FACTS;
       }
     },
     async search(query, limit) {

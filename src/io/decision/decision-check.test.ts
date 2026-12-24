@@ -7,7 +7,7 @@ import { createSettingsStores } from "../../settings/settings-stores";
 import { createDecisionCheck } from "./decision-check";
 
 const ACCEPTED = {
-  answers: { check: { choice: "yes", probabilities: { yes: 0.99 } } },
+  answers: { check: { type: "noul", noul: 0.99 } },
 };
 const ADDRESS = "https://ws-example.ap-southeast-1.maas.aliyuncs.com";
 const OTHER_ADDRESS = "https://ws-other.ap-southeast-1.maas.aliyuncs.com";

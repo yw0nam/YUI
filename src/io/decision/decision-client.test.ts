@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Logger } from "../../logger";
 import {
   createDecisionClient,
-  DECISION_NONE,
   type DecisionConnection,
   isValidDecisionAddress,
 } from "./decision-client";
@@ -13,29 +12,15 @@ const ALIBABA_URL = `${ALIBABA_ADDRESS}/compatible-mode/v1/systemone`;
 const KEY = "test-key";
 const signal = new AbortController().signal;
 
-const QUESTION = { id: "reason", instructions: "Pick a speaking reason." };
-const OPTIONS = {
-  looking_again: "A document is searched for again.",
-  stuck: "The same error back and forth.",
-  overdoing: "Working far too late.",
-};
+const QUESTION = "Pick the one speaking reason that applies now.";
+const QUESTIONS = { reason: QUESTION };
 
-// Recorded from one real request to the Alibaba Cloud decision model.
+// Shaped from one Alibaba Cloud noul response.
 const ALIBABA_RECORDED_ANSWER = {
   model: "decision-model",
   request_id: "3f65e448-b75b-98a7-87af-b8d67c36f622",
   answers: {
-    reason: {
-      type: "choice",
-      choice: "stuck",
-      confidence: 0.9493749141693115,
-      probabilities: {
-        looking_again: 0.02143898978829384,
-        stuck: 0.9620311856269836,
-        overdoing: 2.135625691153109e-4,
-        none: 0.01631634496152401,
-      },
-    },
+    reason: { type: "noul", noul: 0.96 },
   },
   usage: { input_tokens: 226, total_tokens: 226 },
   latency_ms: 86.8,
@@ -53,11 +38,7 @@ const PER_DAY_QUOTA_BODY = JSON.stringify({
 // Shaped from Google's Decisions API documentation, not yet sent to the live service.
 const GOOGLE_ANSWER = {
   answers: {
-    reason: {
-      type: "choice",
-      choice: "stuck",
-      probabilities: { stuck: 0.91, overdoing: 0.09 },
-    },
+    reason: { type: "noul", noul: 0.91 },
   },
   usage: { total_input_tokens: 321 },
 };
@@ -122,7 +103,7 @@ describe("createDecisionClient", () => {
     vi.useRealTimers();
   });
 
-  it("posts the state and one choice question to Alibaba Cloud and reads the recorded answer", async () => {
+  it("posts the state and its noul questions to Alibaba Cloud and reads the recorded answer", async () => {
     const { fetchImpl, calls } = recordFetch(() => jsonResponse(ALIBABA_RECORDED_ANSWER));
     const state = {
       local_time: "2026-12-23T20:00:00+09:00",
@@ -130,7 +111,7 @@ describe("createDecisionClient", () => {
     };
 
     const result = await createDecisionClient(alibaba(), { fetch: fetchImpl }).decide(
-      { state, question: QUESTION, options: OPTIONS },
+      { state, questions: QUESTIONS },
       signal,
     );
 
@@ -146,16 +127,11 @@ describe("createDecisionClient", () => {
       model: "decision-model",
       state,
       questions: {
-        reason: {
-          type: "choice",
-          instructions: QUESTION.instructions,
-          criteria: { ...OPTIONS, [DECISION_NONE]: expect.any(String) },
-        },
+        reason: { type: "noul", instructions: QUESTION },
       },
     });
     expect(result).toEqual({
-      choice: "stuck",
-      probabilities: ALIBABA_RECORDED_ANSWER.answers.reason.probabilities,
+      probabilities: { reason: 0.96 },
       inputTokens: 226,
     });
   });
@@ -170,7 +146,7 @@ describe("createDecisionClient", () => {
         key: KEY,
       },
       { fetch: fetchImpl },
-    ).decide({ state: {}, question: QUESTION, options: OPTIONS }, signal);
+    ).decide({ state: {}, questions: QUESTIONS }, signal);
 
     expect(calls).toHaveLength(1);
     expect(calls[0]?.url).toBe(ALIBABA_URL);
@@ -184,7 +160,7 @@ describe("createDecisionClient", () => {
     const result = await createDecisionClient(alibaba("secret-key"), {
       fetch: fetchImpl,
       logger,
-    }).decide({ state: {}, question: QUESTION, options: OPTIONS }, signal);
+    }).decide({ state: {}, questions: QUESTIONS }, signal);
 
     expect(result).toEqual({ kind: "refused" });
     expect(calls).toEqual([
@@ -207,7 +183,7 @@ describe("createDecisionClient", () => {
     const fetchImpl: typeof globalThis.fetch = () => Promise.reject(new TypeError("network down"));
 
     const result = await createDecisionClient(alibaba(), { fetch: fetchImpl, logger }).decide(
-      { state: {}, question: QUESTION, options: OPTIONS },
+      { state: {}, questions: QUESTIONS },
       signal,
     );
 
@@ -236,7 +212,7 @@ describe("createDecisionClient", () => {
     const result = await createDecisionClient(
       { provider: "alibaba", address: ALIBABA_ADDRESS, key },
       { fetch: fetchImpl },
-    ).decide({ state: {}, question: QUESTION, options: OPTIONS }, signal);
+    ).decide({ state: {}, questions: QUESTIONS }, signal);
 
     expect(result).toEqual({ kind: "refused" });
     expect(calls).toHaveLength(0);
@@ -254,7 +230,7 @@ describe("createDecisionClient", () => {
     const { fetchImpl } = recordFetch(() => jsonResponse(ALIBABA_RECORDED_ANSWER));
 
     await createDecisionClient({ ...alibaba("secret-key") }, { fetch: fetchImpl, logger }).decide(
-      { state, question: QUESTION, options: OPTIONS },
+      { state, questions: QUESTIONS },
       signal,
     );
 
@@ -271,98 +247,24 @@ describe("createDecisionClient", () => {
     ]);
   });
 
-  it("makes no request with no enabled reason", async () => {
+  it("makes no request with no question, and answers an empty answer", async () => {
     const { fetchImpl, calls } = recordFetch(() => jsonResponse(ALIBABA_RECORDED_ANSWER));
 
     const result = await createDecisionClient(alibaba(), { fetch: fetchImpl }).decide(
-      { state: {}, question: QUESTION, options: {} },
+      { state: {}, questions: {} },
       signal,
     );
 
     expect(calls).toHaveLength(0);
-    expect(result).toEqual({ choice: DECISION_NONE, probabilities: {}, inputTokens: 0 });
+    expect(result).toEqual({ probabilities: {}, inputTokens: 0 });
   });
 
-  it("counts a choice outside the options as none", async () => {
-    const { fetchImpl } = recordFetch(() =>
-      jsonResponse({
-        answers: {
-          reason: { type: "choice", choice: "not_offered", probabilities: { stuck: 0.4 } },
-        },
-        usage: { input_tokens: 12 },
-      }),
-    );
-
-    const result = await createDecisionClient(alibaba(), { fetch: fetchImpl }).decide(
-      { state: {}, question: QUESTION, options: OPTIONS },
-      signal,
-    );
-
-    expect(result).toEqual({
-      choice: DECISION_NONE,
-      probabilities: { stuck: 0.4 },
-      inputTokens: 12,
-    });
-  });
-
-  it("keeps only finite probabilities between 0 and 1", async () => {
-    const body = JSON.stringify({
-      answers: {
-        reason: {
-          type: "choice",
-          choice: "stuck",
-          probabilities: {
-            stuck: 0.7,
-            overdoing: 1.5,
-            looking_again: -0.1,
-            other: 0.2,
-            text: "0.5",
-            nothing: null,
-          },
-        },
-      },
-      usage: { input_tokens: 20 },
-    });
-    const { fetchImpl } = recordFetch(() => new Response(body, { status: 200 }));
-
-    const result = await createDecisionClient(alibaba(), { fetch: fetchImpl }).decide(
-      { state: {}, question: QUESTION, options: OPTIONS },
-      signal,
-    );
-
-    expect(result).toEqual({
-      choice: "stuck",
-      probabilities: { stuck: 0.7, other: 0.2 },
-      inputTokens: 20,
-    });
-  });
-
-  it.each([
-    ["missing", { overdoing: 0.2 }],
-    ["above 1", { stuck: 1.2 }],
-    ["negative", { stuck: -0.1 }],
-    ["not a number", { stuck: "0.5" }],
-  ])("rejects an answer whose offered choice has a probability %s", async (_name, probabilities) => {
-    const body = JSON.stringify({
-      answers: { reason: { type: "choice", choice: "stuck", probabilities } },
-      usage: { input_tokens: 20 },
-    });
-    const { fetchImpl } = recordFetch(() => new Response(body, { status: 200 }));
-
-    const result = await createDecisionClient(alibaba(), { fetch: fetchImpl }).decide(
-      { state: {}, question: QUESTION, options: OPTIONS },
-      signal,
-    );
-
-    expect(result).toEqual({ kind: "unreachable" });
-  });
-
-  it("posts the state as JSON text and the options as criteria to Google and reads the documented answer", async () => {
+  it("posts the state as JSON text and its noul questions to Google and reads the documented answer", async () => {
     const state = { window: { app: "Editor", title: "notes.md" } };
     const { fetchImpl, calls } = recordFetch(() => jsonResponse(GOOGLE_ANSWER));
 
     const result = await createDecisionClient(google(), { fetch: fetchImpl }).decide(
-      { state, question: QUESTION, options: OPTIONS },
+      { state, questions: QUESTIONS },
       signal,
     );
 
@@ -378,16 +280,11 @@ describe("createDecisionClient", () => {
       model: "gemini-decision-2",
       input: JSON.stringify(state),
       questions: {
-        reason: {
-          type: "choice",
-          instructions: QUESTION.instructions,
-          criteria: { ...OPTIONS, [DECISION_NONE]: expect.any(String) },
-        },
+        reason: { type: "noul", instructions: QUESTION },
       },
     });
     expect(result).toEqual({
-      choice: "stuck",
-      probabilities: { stuck: 0.91, overdoing: 0.09 },
+      probabilities: { reason: 0.91 },
       inputTokens: 321,
     });
   });
@@ -423,7 +320,7 @@ describe("createDecisionClient", () => {
     const { fetchImpl, calls } = recordFetch(() => jsonResponse(JSON.parse(body), 429));
 
     const result = await createDecisionClient(google(), { fetch: fetchImpl }).decide(
-      { state: {}, question: QUESTION, options: OPTIONS },
+      { state: {}, questions: QUESTIONS },
       signal,
     );
 
@@ -443,7 +340,7 @@ describe("createDecisionClient", () => {
     const { fetchImpl, calls } = recordFetch(() => new Response(body, { status: 400 }));
 
     const result = await createDecisionClient(google(), { fetch: fetchImpl }).decide(
-      { state: {}, question: QUESTION, options: OPTIONS },
+      { state: {}, questions: QUESTIONS },
       signal,
     );
 
@@ -476,7 +373,7 @@ describe("createDecisionClient", () => {
     const { fetchImpl, calls } = recordFetch(() => new Response(body, { status }));
 
     const result = await createDecisionClient(alibaba(), { fetch: fetchImpl }).decide(
-      { state: {}, question: QUESTION, options: OPTIONS },
+      { state: {}, questions: QUESTIONS },
       signal,
     );
 
@@ -494,7 +391,7 @@ describe("createDecisionClient", () => {
       });
     };
     const pending = createDecisionClient(alibaba(), { fetch: fetchImpl }).decide(
-      { state: {}, question: QUESTION, options: OPTIONS },
+      { state: {}, questions: QUESTIONS },
       signal,
     );
     let settled = false;
@@ -520,7 +417,7 @@ describe("createDecisionClient", () => {
         init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
       });
     const pending = createDecisionClient(alibaba(), { fetch: fetchImpl }).decide(
-      { state: {}, question: QUESTION, options: OPTIONS },
+      { state: {}, questions: QUESTIONS },
       controller.signal,
     );
     controller.abort(new Error("paused"));
@@ -531,40 +428,35 @@ describe("createDecisionClient", () => {
   it.each([
     ["Alibaba Cloud", alibaba(), ALIBABA_URL],
     ["Google", google(), GOOGLE_URL],
-  ])("check sends one made-up choice question to %s", async (_name, connection, expectedUrl) => {
+  ])("check sends one noul question about the connection check to %s", async (_name, connection, expectedUrl) => {
     const { fetchImpl, calls } = recordFetch((body) => {
-      const questions = body?.questions as Record<
-        string,
-        { type: string; instructions: string; criteria: Record<string, string> }
-      >;
+      const questions = body?.questions as Record<string, { type: string; instructions: string }>;
       const questionId = Object.keys(questions)[0] ?? "";
       return jsonResponse({
-        answers: {
-          [questionId]: { type: "choice", choice: "yes", probabilities: { yes: 0.9, no: 0.1 } },
-        },
+        answers: { [questionId]: { type: "noul", noul: 0.9 } },
         usage: { input_tokens: 5, total_input_tokens: 5 },
       });
     });
 
     const result = await createDecisionClient(connection, { fetch: fetchImpl }).check(signal);
 
-    expect(result).toEqual({
-      choice: "yes",
-      probabilities: { yes: 0.9, no: 0.1 },
-      inputTokens: 5,
-    });
     expect(calls).toHaveLength(1);
     expect(calls[0]?.url).toBe(expectedUrl);
     const questions = calls[0]?.body?.questions as Record<
       string,
-      { type: string; instructions: string; criteria: Record<string, string> }
+      { type: string; instructions: string }
     >;
     const questionIds = Object.keys(questions);
     expect(questionIds).toHaveLength(1);
-    const question = questions[questionIds[0] ?? ""];
-    expect(question?.type).toBe("choice");
-    expect(question?.instructions).toEqual(expect.any(String));
-    expect(Object.keys(question?.criteria ?? {})).toEqual(["yes", "no", DECISION_NONE]);
+    const questionId = questionIds[0] ?? "";
+    expect(result).toEqual({
+      probabilities: { [questionId]: 0.9 },
+      inputTokens: 5,
+    });
+    expect(questions[questionId]).toEqual({
+      type: "noul",
+      instructions: "Is this state the connection check?",
+    });
   });
 
   it("accepts only https Alibaba addresses on a host under .maas.aliyuncs.com", () => {
@@ -603,7 +495,7 @@ describe("createDecisionClient", () => {
     const result = await createDecisionClient(
       { provider: "alibaba", address, key: KEY },
       { fetch: fetchImpl },
-    ).decide({ state: {}, question: QUESTION, options: OPTIONS }, signal);
+    ).decide({ state: {}, questions: QUESTIONS }, signal);
 
     expect(result).toEqual({ kind: "refused" });
     expect(calls).toHaveLength(0);
@@ -618,7 +510,7 @@ describe("createDecisionClient", () => {
     const result = await createDecisionClient(
       { provider: "alibaba", address, key: KEY },
       { fetch: fetchImpl },
-    ).decide({ state: {}, question: QUESTION, options: OPTIONS }, signal);
+    ).decide({ state: {}, questions: QUESTIONS }, signal);
 
     expect(result).toEqual({ kind: "refused" });
     expect(calls).toHaveLength(0);

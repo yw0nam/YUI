@@ -12,7 +12,7 @@ import { rowNamed } from "../../tabs/rest-test-helpers";
 import { defaultQcArgs, fakeWebSocketPort, optionNames, pickOption } from "../../test-helpers";
 
 export const ACCEPTED = {
-  answers: { check: { choice: "yes", probabilities: { yes: 0.99 } } },
+  answers: { check: { type: "noul", noul: 0.99 } },
 };
 export const SEES = "Remembers what I'm doing";
 export const WHY = "Why Mio speaks up";

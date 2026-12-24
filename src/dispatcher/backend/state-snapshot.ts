@@ -62,6 +62,8 @@ export interface StateReaderPorts {
   noticing(): NoticingSettings;
   /** The decision model's last recorded health. */
   decisionHealth(): DecisionHealth;
+  /** Whether this app's window names are left out of the state now. */
+  hiddenApp?: (app?: string) => boolean;
 }
 
 const MINUTE = 60_000;
@@ -155,15 +157,23 @@ export function createStateReader(ports: StateReaderPorts): StateReader {
     const at = nowMs ?? now();
     const zone = timezone();
     const ledger = ports.body();
+    const hidden = (app?: string): boolean => ports.hiddenApp?.(app) ?? false;
+    const posture = ledger.posture;
+    const perchedOn = posture.perched_on;
+    const shownPosture =
+      perchedOn && hidden(perchedOn.app)
+        ? (({ perched_on: _perched, ...rest }) => rest)(posture)
+        : posture;
     const mood = ports.mood(at);
     const rest = ports.rest();
-    const frontmost = ports.frontmost();
+    const held = ports.frontmost();
+    const frontmost = held && hidden(held.app) ? undefined : held;
     const last = ports.lastTogether();
     return {
       time: localIso(at, zone),
       timezone: zone,
       body: {
-        posture: ledger.posture,
+        posture: shownPosture,
         since: ledger.since,
         for_min: minutesSince(ledger.since, at),
         place: ports.place(),

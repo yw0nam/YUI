@@ -1,27 +1,37 @@
 /** The notebook above her head and its menu: what both tell now, and what their picks do. */
 
 import type { ActivityClient } from "../../../io/activity/activity-client";
+import { type ForgetSpan, forget } from "../../../io/activity/forget";
 import type { MenuRows } from "../../../io/bridge/settings-bridge";
+import { createDecisionCheck } from "../../../io/decision/decision-check";
 import { createLogger } from "../../../logger";
 import type { SettingsFocus, SettingsTab } from "../../../settings/panels/settings-tabs";
 import type { SettingsStores } from "../../../settings/settings-stores";
 import type { NoticingTellSource } from "../../../ui/chips/noticing-tell";
 import { t } from "../../../ui/i18n";
 import { NOTICING_FOCUS, NOTICING_KEY_FOCUS, NOTICING_PAGE } from "../ui/noticing-page";
-import { type ForgetSpan, forgetText, type SignMenuInput, signMenu } from "../ui/sign-menu";
+import { forgetText, type SignMenuInput, signMenu } from "../ui/sign-menu";
 import { readTrouble, type Trouble } from "../ui/trouble";
+
+export interface AgentConnected {
+  get(): boolean;
+  subscribe(cb: () => void): () => void;
+}
 
 export interface NoticingSignDeps {
   settings: Pick<
     SettingsStores,
-    "noticingSettings" | "decisionHealthSettings" | "excludedAppsSettings"
+    "noticingSettings" | "decisionHealthSettings" | "excludedAppsSettings" | "decisionKeySettings"
   >;
   activity: Pick<ActivityClient, "status" | "deleteSince" | "deleteAll">;
   /** Whether noticing stands in for the screen changes now. */
   takesOver(): boolean;
+  /** Whether the character's agent can write her lines now. */
+  agentConnected: AgentConnected;
   /** The app last in front that is not YUI. */
   frontApp(): string | undefined;
-  openSettings(page: SettingsTab, focus: SettingsFocus): void;
+  openSettings(page: SettingsTab, focus?: SettingsFocus): void;
+  getFetch?: () => Promise<typeof globalThis.fetch | undefined>;
   /** Opens the macOS Screen Recording pane; absent where there is none. */
   openScreenSettings?: () => void;
   openUrl(url: string): Promise<void>;
@@ -42,7 +52,6 @@ export interface NoticingSign {
   tell(openMenu: () => void): NoticingTellSource;
 }
 
-const HOUR_MS = 3_600_000;
 /** The longest delay a timer takes. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
 /** The page the settings group links for the same plan. */
@@ -52,13 +61,21 @@ const log = createLogger("noticing-sign");
 
 export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
   const { activity, register } = deps;
-  const { noticingSettings, decisionHealthSettings, excludedAppsSettings } = deps.settings;
+  const { noticingSettings, decisionHealthSettings, excludedAppsSettings, decisionKeySettings } =
+    deps.settings;
+  const check = createDecisionCheck({
+    settings: noticingSettings,
+    keys: decisionKeySettings,
+    health: decisionHealthSettings,
+    getFetch: deps.getFetch,
+  });
   const listeners = new Set<() => void>();
   let titlesReadable = true;
+  let recordOn = true;
   let menuOpen = false;
   let anchor = { head: 0, chest: { x: 0, y: 0 } };
   let app: string | undefined;
-  let forget: SignMenuInput["forget"] = "idle";
+  let forgetState: SignMenuInput["forget"] = "idle";
   let announcement = "";
   let quotaTimer: ReturnType<typeof setTimeout> | undefined;
   let disposed = false;
@@ -76,15 +93,18 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
       settings: noticingSettings.get(),
       health: decisionHealthSettings.get(),
       titlesReadable,
+      recordOn,
+      agentConnected: deps.agentConnected.get(),
       now: Date.now(),
     });
 
   /** The permission has no event of its own, so each change and each open asks again. */
   async function readTitles(): Promise<void> {
     if (!noticingSettings.get().enabled) return;
-    const { titles_readable } = await activity.status();
-    if (disposed || titles_readable === titlesReadable) return;
+    const { titles_readable, on } = await activity.status();
+    if (disposed || (titles_readable === titlesReadable && on === recordOn)) return;
     titlesReadable = titles_readable;
+    recordOn = on;
     changed();
   }
 
@@ -98,28 +118,33 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
   }
 
   async function remove(span: ForgetSpan): Promise<void> {
-    if (forget === "deleting") return;
-    forget = "deleting";
+    if (forgetState === "deleting") return;
+    forgetState = "deleting";
     announcement = "";
     changed();
     try {
-      await (span === "hour" ? activity.deleteSince(Date.now() - HOUR_MS) : activity.deleteAll());
-      forget = span;
+      await forget(span, activity, log);
+      forgetState = span;
     } catch {
-      // The error may name a file; the span alone is logged.
-      log.warn("delete_incomplete", { span });
-      forget = "failed";
+      forgetState = "failed";
     }
-    announcement = forgetText(forget) ?? "";
+    announcement = forgetText(forgetState) ?? "";
     changed();
   }
 
-  function fix(): void {
-    const { kind } = trouble() ?? {};
-    if (kind === "titles") deps.openScreenSettings?.();
+  async function fix(): Promise<void> {
+    if (trouble()?.kind === "unreachable") {
+      await check.check(noticingSettings.get().provider);
+      const after = trouble()?.kind;
+      if (after !== "refused" && after !== "used_up") return;
+    }
+    const kind = trouble()?.kind;
+    if (kind === "agent") deps.openSettings("connection");
+    else if (kind === "titles") deps.openScreenSettings?.();
     else if (kind === "used_up" && noticingSettings.get().provider === "alibaba")
       deps.openUrl(ALIBABA_URL).catch((err) => log.warn("open_url_failed", { error: String(err) }));
-    else deps.openSettings(NOTICING_PAGE, NOTICING_KEY_FOCUS);
+    else if (kind !== undefined && kind !== "unreachable" && kind !== "record")
+      deps.openSettings(NOTICING_PAGE, NOTICING_KEY_FOCUS);
   }
 
   function togglePause(): void {
@@ -139,6 +164,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
   }
 
   const offs = [
+    deps.agentConnected.subscribe(changed),
     noticingSettings.subscribe(() => {
       changed();
       void readTitles();
@@ -164,7 +190,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
         signMenu({
           paused: noticingSettings.get().paused,
           trouble: trouble(),
-          forget,
+          forget: forgetState,
           app:
             app === undefined ? null : { name: app, excluded: excludedAppsSettings.includes(app) },
           announcement,
@@ -173,7 +199,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
         if (id === "hour" || id === "all") return remove(id);
         if (id === "pause") togglePause();
         if (id === "app") toggleApp();
-        if (id === "fix") fix();
+        if (id === "fix") return fix();
         if (id === "settings") deps.openSettings(NOTICING_PAGE, NOTICING_FOCUS);
       },
       subscribe,
@@ -188,7 +214,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
         menuOpen = false;
         announcement = "";
         // A delete still running tells its end at the next open.
-        if (forget !== "deleting") forget = "idle";
+        if (forgetState !== "deleting") forgetState = "idle";
         changed();
       },
     },
@@ -203,7 +229,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
           look,
           text: shown?.text ?? t(settings.paused ? "noticing.sign_paused" : "noticing.sign_on"),
           danger: shown?.danger ?? false,
-          ...(shown ? { action: { label: shown.fix, onClick: fix } } : {}),
+          ...(shown?.fix ? { action: { label: shown.fix, onClick: fix } } : {}),
           menuOpen,
           coversScreen: deps.takesOver(),
         };

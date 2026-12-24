@@ -70,6 +70,7 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::activity_record::commands::activity_status,
         crate::activity_record::commands::activity_recent,
         crate::activity_record::commands::activity_similar,
+        crate::activity_record::commands::activity_facts,
         crate::activity_record::commands::activity_search,
         crate::activity_record::commands::activity_delete_since,
         crate::turn_log::append_turn_record,

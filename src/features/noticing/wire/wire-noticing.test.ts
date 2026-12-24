@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import type { ActivityClient, ActivityEntry } from "../../../io/activity/activity-client";
-import type { DecisionClient, DecisionDecideInput } from "../../../io/decision/decision-client";
+import type { DecisionClient } from "../../../io/decision/decision-client";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
 import type { SpeakingReasonsSettings } from "../../../settings/noticing/speaking-reasons-settings";
@@ -85,6 +85,7 @@ function setup(
     configure: vi.fn(async () => OFF),
     recent: vi.fn(async () => over.recent ?? []),
     similar: vi.fn(async () => []),
+    facts: vi.fn(async () => ({ worked_minutes: 0, days_seen: 0 })),
     search: vi.fn(async () => []),
     deleteSince: vi.fn(async () => {}),
     deleteAll: vi.fn(async () => {}),
@@ -118,7 +119,6 @@ function setup(
       presenceSettings: { get: () => ({ value: 180_000 }) },
     },
     threads: null,
-    chatHistoryStore: { entriesAfterLastBoundary: () => [] },
     getCardText: () => ({ system: "card", postHistory: "" }),
     isMain: true,
     activity,
@@ -279,41 +279,6 @@ describe("wireNoticing", () => {
     });
     expect(withdrawn?.(waiting("noticing", "proactive.noticed"))).toBe(true);
     expect(withdrawn?.(waiting("timer_scheduler", "schedule.lunch"))).toBe(false);
-    h.dispose();
-  });
-
-  it("clears her stored lines when the excluded apps change", async () => {
-    const inputs: DecisionDecideInput[] = [];
-    const decide = vi.fn(async (input: DecisionDecideInput) => {
-      inputs.push(input);
-      return { kind: "unreachable" as const };
-    });
-    const createDecisionClient = vi.fn(
-      () => ({ decide }) as unknown as Pick<DecisionClient, "decide">,
-    );
-    const h = setup({
-      noticing: { enabled: true, accepted: { google: true, alibaba: false } },
-      excluded: [],
-      recent: [{ ts: T0, type: "app_change", app: "A", title: "Doc" }],
-      chatHistoryStore: { entriesAfterLastBoundary: () => [{ role: "assistant", text: "a line" }] },
-      createDecisionClient,
-    });
-    h.source.onTurnSpoken(
-      {
-        source: "noticing",
-        event_name: "proactive.noticed",
-        ts: T0,
-        payload: { reason: "stuck", window: { app: "A", title: "Doc" } },
-      },
-      true,
-    );
-    h.excluded.set(["Slack"]);
-    await flush();
-    h.source.news();
-    await flush();
-
-    expect(inputs).toHaveLength(1);
-    expect((inputs[0]!.state as Record<string, unknown>).recent_lines).toEqual([]);
     h.dispose();
   });
 

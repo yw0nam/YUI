@@ -35,6 +35,8 @@ export interface ContextProviders {
   getOverheard?: () => OverheardBlock[];
   /** The waiting Threads, read once per turn. */
   getThreadsWaiting?: () => ClientContext["threads_waiting"];
+  /** Whether this app's window names are left out of the context now. */
+  hiddenApp?: (app?: string) => boolean;
 }
 
 /** The other open characters' names as the prompt shows them: open presets except this window's own. */
@@ -443,6 +445,71 @@ function waitedOf(env: BusEnvelope): NonNullable<TriggerMeta["waited"]> | undefi
   });
 }
 
+function hideScreen(
+  screen: NonNullable<ClientContext["trigger"]["screen"]>,
+  hidden: (app?: string) => boolean,
+): NonNullable<ClientContext["trigger"]["screen"]> {
+  const next = { ...screen };
+  if (next.app !== undefined && hidden(next.app)) delete next.app;
+  if (next.from_app !== undefined && hidden(next.from_app)) delete next.from_app;
+  return next;
+}
+
+function hideNoticed(
+  noticed: NonNullable<ClientContext["trigger"]["noticed"]>,
+  hidden: (app?: string) => boolean,
+): NonNullable<ClientContext["trigger"]["noticed"]> {
+  const { window, earlier, ...kept } = noticed;
+  return {
+    ...kept,
+    ...(window && !hidden(window.app) ? { window } : {}),
+    ...(earlier && !hidden(earlier.app) ? { earlier } : {}),
+  };
+}
+
+function hideTriggerWindows<T extends ClientContext["trigger"] | WaitedItem>(
+  trigger: T,
+  hidden: (app?: string) => boolean,
+): T {
+  const out: Record<string, unknown> = { ...trigger };
+  if (out.landing && hidden((out.landing as { app?: string }).app)) delete out.landing;
+  if (out.screen) {
+    out.screen = hideScreen(out.screen as NonNullable<ClientContext["trigger"]["screen"]>, hidden);
+  }
+  if (out.noticed) {
+    out.noticed = hideNoticed(
+      out.noticed as NonNullable<ClientContext["trigger"]["noticed"]>,
+      hidden,
+    );
+  }
+  if (Array.isArray(out.waited)) {
+    out.waited = out.waited.map((item) => hideTriggerWindows(item as WaitedItem, hidden));
+  }
+  return out as T;
+}
+
+function hideExcludedWindows(
+  context: ClientContext,
+  hidden: (app?: string) => boolean,
+): ClientContext {
+  const out = { ...context };
+  const frontmost = out.env.frontmost;
+  if (frontmost && hidden(frontmost.app)) {
+    const { frontmost: _frontmost, ...env } = out.env;
+    out.env = env;
+  }
+  const posture = out.body_state?.posture;
+  if (posture?.perched_on && hidden(posture.perched_on.app)) {
+    const { perched_on: _perched, ...keptPosture } = posture;
+    out.body_state = { ...out.body_state!, posture: keptPosture };
+  }
+  if (out.screenshot?.source.kind === "window" && hidden(out.screenshot.source.app)) {
+    delete out.screenshot;
+  }
+  out.trigger = hideTriggerWindows(out.trigger, hidden);
+  return out;
+}
+
 export function buildClientContext(
   ctx: InputContext,
   env: BusEnvelope,
@@ -554,12 +621,17 @@ export async function buildContext(
   const attached = userTurn ? threadsAttachedOf(env) : undefined;
   const filesAttached = userTurn ? filesAttachedOf(env) : undefined;
   const skill = userTurn ? skillOf(env) : undefined;
+  const hidden = providers.hiddenApp;
+  if (hidden && ctx.screenshot?.source.kind === "window" && hidden(ctx.screenshot.source.app)) {
+    ctx.screenshot = undefined;
+  }
+  const built = buildClientContext(ctx, env, {
+    body: core?.body,
+    frontmost: core?.frontmost,
+    previous: providers.getPrevious?.(),
+  });
   const clientContext = {
-    ...buildClientContext(ctx, env, {
-      body: core?.body,
-      frontmost: core?.frontmost,
-      previous: providers.getPrevious?.(),
-    }),
+    ...(hidden ? hideExcludedWindows(built, hidden) : built),
     ...(core?.do_not_disturb ? { do_not_disturb: core.do_not_disturb } : {}),
     ...(core?.output ? { output: core.output } : {}),
     ...(switches?.length ? { tool_switches: switches } : {}),

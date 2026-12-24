@@ -6,6 +6,7 @@ import {
   localStorageStore,
   type PersistedStorage,
 } from "../persisted-store";
+import type { ExcludedAppsSettings } from "../playful/excluded-apps-settings";
 import {
   DECISION_PROVIDERS,
   type DecisionKeySettings,
@@ -132,6 +133,9 @@ export function createNoticingSettings(opts: {
           accepted: { ...current.accepted, [provider]: false },
         };
       });
+    },
+    hidesApp(excludedApps: Pick<ExcludedAppsSettings, "includes">, app?: string): boolean {
+      return core.get().enabled && excludedApps.includes(app);
     },
     setAccepted(provider: DecisionProvider, accepted: boolean): void {
       if (!isProvider(provider) || typeof accepted !== "boolean") return;
