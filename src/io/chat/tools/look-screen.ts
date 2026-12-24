@@ -4,8 +4,10 @@ import type { ClientTool } from "./client-tools";
 import { queryScreen, type ScreenQueryPorts } from "./screen-query";
 
 const DESCRIPTION =
-  "Look at the user's screen: a screenshot of the display she is on, or of display monitor " +
-  "(yui.info.read().monitors). Needs privacy.screen_requests. Returns the screenshot's text and image.";
+  "Look at the user's screen: a screenshot of the display she is on, or of another. " +
+  "monitor picks one by its index in yui.info.read().monitors. Returns the screenshot's text and image. " +
+  "It needs the setting privacy.screen_requests: when the user asked you to look and it is off, ask for it with yui_run " +
+  "(return await yui.settings.write({ privacy: { screen_requests: true } }, { why })), then look again.";
 
 export function createLookScreenTool(screen: ScreenQueryPorts): ClientTool {
   return {

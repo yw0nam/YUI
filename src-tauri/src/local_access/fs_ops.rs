@@ -433,7 +433,8 @@ pub fn edit_strings_refusal(old_string: &str, new_string: &str) -> Option<LocalO
     None
 }
 
-/// Writes UTF-8 content to `rel`, replacing an existing regular file atomically.
+/// Writes UTF-8 content to `rel`, replacing an existing regular file atomically. Missing folders of
+/// `rel` are created inside `root`.
 pub fn write_file(root: &Dir, rel: &Path, display_target: &Path, content: &str) -> LocalOpResponse {
     if let Some(resp) = content_refusal(content) {
         return resp;
@@ -443,6 +444,11 @@ pub fn write_file(root: &Dir, rel: &Path, display_target: &Path, content: &str) 
             message: "error: not a regular file".into(),
         };
     };
+    if let Some(folder) = rel.parent().filter(|p| !p.as_os_str().is_empty()) {
+        if let Err(e) = root.create_dir_all(folder) {
+            return map_io_error(display_target, e);
+        }
+    }
     let parent = match open_parent(root, rel, display_target) {
         Ok(parent) => parent,
         Err(resp) => return *resp,

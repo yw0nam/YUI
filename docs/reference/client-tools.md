@@ -695,7 +695,7 @@ Creates or overwrites a local UTF-8 text file. Every Tauri pet window declares i
 
 ### Result
 
-`wrote <n> bytes to <path>`. The parent folder must exist; otherwise the call answers `error: parent directory does not exist`.
+`wrote <n> bytes to <path>`. Folders of the path that do not exist are created before the file, once the access is granted, and stay when the file cannot be written. A path that runs through a file, or through a symlink whose target is missing, answers `error: parent is not a directory`.
 
 ### Limits and refusals
 
@@ -705,7 +705,7 @@ A path that is relative, empty, holds a NUL byte or holds a `..` component is re
 
 The write commits through a temporary file in the same folder and an atomic replace, and an existing file keeps its permissions.
 
-The first write inside a folder the preset cannot edit asks in the Ask window for `Read & edit` in that folder for the session ([Folder access](#folder-access-commands-and-the-ask-card)). A read grant alone never releases a write.
+The first write inside a folder the preset cannot edit asks in the Ask window for `Read & edit` in that folder for the session ([Folder access](#folder-access-commands-and-the-ask-card)). For a folder that does not exist yet, the Ask card names that folder, not the one above it, and nothing is created before Allow. A read grant alone never releases a write.
 
 ## yui_edit_file
 
@@ -917,6 +917,8 @@ Its `/v1/chat/completions` surfaces no tool calls and emits a `hermes.tool.progr
 ## Adding a tool
 
 ① Export a `create<Name>Tool` factory from `src/io/chat/tools/` that returns a `ClientTool`. `client-tools.ts` holds the registry and the `ClientTool` type, one file per tool otherwise. Set `oneWay: true` only on a tool whose result tells the model nothing, and `failed` on a tool whose failure results do not start with `error:`.
+
+The description's first sentence says what the tool does or when to use it, within 80 characters, because a backend may list a tool by that sentence alone. A limit the model cannot see from a result, such as folders a search leaves out, is stated after it.
 
 ② Add the tool to the list `createClientTools` returns in `src/io/chat/tools/client-tools.ts`. `src/app/turn/wire-dispatcher.ts` declares that list on every turn. A tool that needs a handle only one window owns joins the array that window hands to `createClientTools`, as the avatar tools do; the WebSocket declares that array in `hello.tools`.
 
