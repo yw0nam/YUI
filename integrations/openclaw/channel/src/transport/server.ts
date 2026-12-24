@@ -82,7 +82,7 @@ export async function serveSockets(options: SocketOptions): Promise<{ close: () 
     return chatId;
   };
 
-  // A half-open socket reads as open and swallows every frame, so one that missed a ping is ended and its chat holds again.
+  // A half-open socket reads as open and swallows every frame, so one that stays silent after a ping is ended and its chat holds again.
   const alive = new WeakSet<WebSocket>();
   const heartbeat = setInterval(() => {
     for (const socket of server.clients) {
@@ -91,10 +91,11 @@ export async function serveSockets(options: SocketOptions): Promise<{ close: () 
     }
   }, PING_INTERVAL_MS);
 
-  server.on("connection", (socket: WebSocket) => {
+  server.on("connection", (socket: WebSocket, req: IncomingMessage) => {
     let chatId = "";
     alive.add(socket);
-    socket.on("pong", () => alive.add(socket));
+    // Any byte counts, a pong included: a pong cannot pass a large frame the client is still sending.
+    req.socket.on("data", () => alive.add(socket));
     socket.on("error", (error: Error) => log?.warn?.(`yui: socket error: ${error.message}`));
     socket.on("close", () => {
       if (chatId) chats.leave(chatId, socket);

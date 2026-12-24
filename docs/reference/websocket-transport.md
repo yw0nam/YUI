@@ -160,7 +160,7 @@ The YUI app's webview sends one of the `tauri` origins, and the browser dev buil
 
 ### Keepalive
 
-The backend pings every open socket every 30 s (RFC 6455 ping and pong frames) and ends one that has not answered the last ping. A socket whose client is gone without a close then reads as closed within 60 s. The client's WebSocket answers pings by itself.
+The backend sends an RFC 6455 ping on a socket that has been quiet for 30 s and ends one that stays silent after it. A socket whose client is gone without a close then reads as closed within 60 s. The client's WebSocket answers pings by itself.
 
 ### Reconnect
 
