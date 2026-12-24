@@ -15,6 +15,7 @@ function setup(over: Partial<ReturnType<typeof freeWorld>> = {}) {
   const log: string[] = [];
   const stage = new EventTarget();
   const listeners = new Set<(event: ArmchairEvent) => void>();
+  const lineStarts = new Set<() => void>();
   let shown: string | null = null;
   let sat = false;
   const emit = (event: ArmchairEvent) => {
@@ -30,6 +31,10 @@ function setup(over: Partial<ReturnType<typeof freeWorld>> = {}) {
     isAmbient: () => world.ambient,
     isEntranceRunning: () => world.entrance,
     stage,
+    onLineStart(cb) {
+      lineStarts.add(cb);
+      return () => lineStarts.delete(cb);
+    },
     renderer: {
       setArmchair(presentation: ArmchairPresentation | null) {
         const next =
@@ -69,6 +74,9 @@ function setup(over: Partial<ReturnType<typeof freeWorld>> = {}) {
     log,
     press: () => stage.dispatchEvent(new Event("pointerdown")),
     emit,
+    startLine: () => {
+      for (const listener of lineStarts) listener();
+    },
   };
 }
 
@@ -146,6 +154,23 @@ describe("createFocusChair", () => {
       "deep_doze",
       "gaze back",
       "watch",
+    ]);
+  });
+
+  it("wakes her for a line of hers, voice or no voice, and counts the quiet from it", () => {
+    const s = setup();
+    wait(SAT_MS + 3 * MINUTE);
+    s.startLine();
+    wait(2 * MINUTE);
+    expect(s.log).toEqual([
+      "watch",
+      "sit",
+      "gaze held",
+      "light_doze",
+      "gaze back",
+      "watch",
+      "gaze held",
+      "light_doze",
     ]);
   });
 
