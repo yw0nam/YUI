@@ -94,8 +94,15 @@ export function createWindowActiveHours(deps: {
     return spansInUse(deps.activeHoursSettings.get().spans, card);
   };
 
-  const rest = (now = Date.now()): RestState | null =>
-    restAt(deps.restSettings.get(now), spansNow(), now);
+  // The dispatcher asks on every 16 ms tick, and spans hold whole minutes: one answer serves a minute.
+  let quiet: { minute: number; state: RestState | null } | undefined;
+  const rest = (now = Date.now()): RestState | null => {
+    const running = deps.restSettings.get(now);
+    if (running) return restAt(running, [], now);
+    const minute = Math.floor(now / MIN_MS);
+    if (quiet?.minute !== minute) quiet = { minute, state: restAt(null, spansNow(), now) };
+    return quiet.state;
+  };
 
   let pace: Pace;
   let factor: number;
@@ -104,6 +111,7 @@ export function createWindowActiveHours(deps: {
   let shownKey: string;
 
   const recompute = (): void => {
+    quiet = undefined;
     const now = Date.now();
     pace = paceAt(spansNow(), minuteOf(new Date(now)));
     const base = deps.basePaceSettings.get().pace;
