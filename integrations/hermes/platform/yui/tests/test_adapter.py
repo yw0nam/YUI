@@ -1806,6 +1806,22 @@ async def test_commentary_places_only_the_cues_it_names(client, adapter):
     assert second["segments"] == [{"cues": [{"emotion_id": "happy"}], "speech": "All green."}]
 
 
+async def test_commentary_carries_the_cue_that_names_no_sentence(client, adapter):
+    ws = await ready(client)
+    await adapter.on_processing_start(user_turn(adapter, "777"))
+    state.append_cue(CHAT, {"emotion_id": "curious"}, "")
+    state.append_cue(CHAT, {"emotion_id": "happy"}, "All green")
+    await adapter.send(CHAT, "One moment. Let me check.", metadata={"thread_id": "t1"})
+    first = await recv(ws)
+    await adapter.send(CHAT, "All green.", metadata={"notify": True})
+    second = await recv(ws)
+    assert first["segments"] == [
+        {"cues": [{"emotion_id": "curious"}], "speech": "One moment."},
+        {"cues": [], "speech": "Let me check."},
+    ]
+    assert second["segments"] == [{"cues": [{"emotion_id": "happy"}], "speech": "All green."}]
+
+
 async def test_a_socket_that_arrives_during_the_send_still_gets_the_reply(client, adapter, monkeypatch):
     ws = await ready(client)
     connected = state.is_connected
