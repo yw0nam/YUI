@@ -413,6 +413,7 @@ describe("createArmchair", () => {
     // A previewed clip covers the watch and hands back to it when it ends.
     h.motion.playMotion({ id: "window_sit", clip: "/motions/preview.vrma" });
     await h.run(0.3);
+    expect(h.motion.current()?.id).toBe("window_sit");
     h.armchair.cut();
     await h.run(2);
 
