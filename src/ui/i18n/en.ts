@@ -91,7 +91,6 @@ const en: Record<string, string> = {
   "bubble.backlog_hide": "Hide backlog",
   "bubble.quote_attached": "{count} attached",
   "bubble.quote_thread": "Thread · {title}",
-  "bubble.sources_more": "+{n} more",
   "bubble.trigger_first_meeting": "First time today",
   "bubble.trigger_screen": "Switched to {app}",
   "bubble.trigger_addressed": "{name} spoke to her",

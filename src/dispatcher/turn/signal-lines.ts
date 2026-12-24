@@ -11,6 +11,7 @@ export function sourceLinesOf(trigger: BusEnvelope): SourceLine[] {
       delivery: group.envelope.delivery,
       source: group.envelope.source,
       text: group.envelope.label ?? group.envelope.event_type,
+      ...(group.overflow?.more ? { more: group.overflow.more } : {}),
     }),
   );
   return [

@@ -90,7 +90,6 @@ const ko: Record<string, string> = {
   "bubble.backlog_hide": "접기",
   "bubble.quote_attached": "첨부 {count}장",
   "bubble.quote_thread": "스레드 · {title}",
-  "bubble.sources_more": "+{n}개",
   "bubble.trigger_first_meeting": "오늘 처음 만남",
   "bubble.trigger_screen": "화면 전환 · {app}",
   "bubble.trigger_addressed": "{name}에게서 온 말",

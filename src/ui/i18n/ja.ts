@@ -90,7 +90,6 @@ const ja: Record<string, string> = {
   "bubble.backlog_hide": "バックログを閉じる",
   "bubble.quote_attached": "添付 {count}件",
   "bubble.quote_thread": "スレッド · {title}",
-  "bubble.sources_more": "+{n}件",
   "bubble.trigger_first_meeting": "今日はじめて",
   "bubble.trigger_screen": "{app} に切り替え",
   "bubble.trigger_addressed": "{name}から",
