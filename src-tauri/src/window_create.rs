@@ -31,6 +31,11 @@ pub fn page_for(caller: &str, label: &str) -> Option<&'static str> {
     .find_map(|(prefix, page)| (label.strip_prefix(prefix) == Some(id)).then_some(page))
 }
 
+/// Whether `label` is a character window: the main window or a named pet window.
+pub(crate) fn is_pet(label: &str) -> bool {
+    label == "main" || label.strip_prefix("pet-").is_some_and(|id| !id.is_empty())
+}
+
 /// True when `url` loads `page` itself, with any query after its path.
 pub fn loads_page(url: &WebviewUrl, page: &str) -> bool {
     match url {
@@ -94,6 +99,16 @@ mod tests {
             ("settings", "pet-a", None),
         ] {
             assert_eq!(page_for(caller, label), page, "{caller} -> {label}");
+        }
+    }
+
+    #[test]
+    fn a_character_window_label_is_main_or_a_named_pet_window() {
+        for label in ["main", "pet-a"] {
+            assert!(is_pet(label), "{label} is a character window");
+        }
+        for label in ["pet-", "message"] {
+            assert!(!is_pet(label), "{label} is not a character window");
         }
     }
 

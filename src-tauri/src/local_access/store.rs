@@ -7,6 +7,7 @@ use super::path_guard::{
     resolve_write_parent,
 };
 use crate::process::tree::Tree;
+use crate::window_create::is_pet;
 use cap_std::fs::Dir;
 use process_wrap::tokio::ChildWrapper;
 use serde::{Deserialize, Serialize};
@@ -1261,7 +1262,7 @@ impl LocalAccessStore {
             }
         }
         let mut trees = Vec::new();
-        if label == "main" || label.starts_with("pet-") {
+        if is_pet(label) {
             state.onces.retain(|_, once| once.window_label != label);
             for ((window, _), running) in state.running.iter_mut() {
                 if window != label {
