@@ -458,7 +458,7 @@ mod tests {
 
     fn send_sequence(_locate: fn() -> Option<PathBuf>, notify: crate::watch::Notify) {
         for i in 0..50 {
-            notify(json!({"seq": i}));
+            notify(crate::watch::SIGNALS_METHOD, json!({"seq": i}));
         }
     }
 

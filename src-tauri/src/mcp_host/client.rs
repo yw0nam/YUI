@@ -12,6 +12,7 @@ use std::sync::{Arc, Weak};
 pub type SignalsSink = Arc<dyn Fn(SignalsPayload) + Send + Sync>;
 
 const SIGNALS_METHOD: &str = "notifications/io.github.yw0nam.yui/signals";
+const SIGNALS_UPDATED_METHOD: &str = "notifications/io.github.yw0nam.yui/signals/updated";
 const SIGNALS_EXTENSION_ID: &str = "io.github.yw0nam.yui/signals";
 
 pub struct HostClient {
@@ -26,7 +27,7 @@ pub struct HostClient {
 }
 
 impl HostClient {
-    fn signals(&self, params: Option<serde_json::Value>) {
+    fn signals(&self, params: Option<serde_json::Value>, update: bool) {
         let live = self
             .host
             .upgrade()
@@ -40,7 +41,7 @@ impl HostClient {
                 validate_signals(request, Some(self.plugin_id.clone())).map_err(|e| e.to_string())
             });
         match checked {
-            Ok(payload) => (self.signals)(payload),
+            Ok(payload) => (self.signals)(SignalsPayload { update, ..payload }),
             Err(reason) => self
                 .log
                 .line(&self.server, &format!("signals refused: {reason}")),
@@ -65,8 +66,10 @@ impl ClientHandler for HostClient {
         notification: CustomNotification,
         _: NotificationContext<RoleClient>,
     ) -> impl Future<Output = ()> + Send + '_ {
-        if notification.method == SIGNALS_METHOD {
-            self.signals(notification.params);
+        match notification.method.as_str() {
+            SIGNALS_METHOD => self.signals(notification.params, false),
+            SIGNALS_UPDATED_METHOD => self.signals(notification.params, true),
+            _ => {}
         }
         std::future::ready(())
     }
@@ -140,9 +143,32 @@ mod tests {
         let payload = &received[0];
         assert_eq!(received.len(), 1);
         assert_eq!(payload.plugin.as_deref(), Some("yui-test"));
+        assert!(!payload.update);
         assert_eq!(payload.signals, vec![json!({"kind": "ping"})]);
         assert_eq!(payload.envelope, envelope);
         assert!(payload.ts > 0);
+    }
+
+    #[tokio::test]
+    async fn an_updated_notification_reaches_the_sink_marked_as_an_update() {
+        require_python();
+        let (host, signals) = signalled(None).await;
+        let envelope = json!({"event_id": "n-1"});
+        let arguments = json!({
+            "method": "notifications/io.github.yw0nam.yui/signals/updated",
+            "params": {"signals": [], "envelope": envelope},
+        });
+        host.call("pet-a", "c1", "notify", arguments, "preset-1")
+            .await
+            .unwrap();
+        assert!(eventually(|| signals.lock().unwrap().len() == 1).await);
+        host.shutdown().await;
+        let received = signals.lock().unwrap();
+        let sent = serde_json::to_value(&received[0]).unwrap();
+        assert_eq!(sent["update"], json!(true));
+        assert_eq!(sent["plugin"], json!("yui-test"));
+        assert_eq!(sent["signals"], json!([]));
+        assert_eq!(sent["envelope"], envelope);
     }
 
     #[tokio::test]
