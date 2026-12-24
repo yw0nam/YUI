@@ -203,7 +203,7 @@ describe("createLocalAccessTools", () => {
       function: {
         name: "yui_write_file",
         description:
-          "Create or overwrite a text file in an existing folder on the user's computer. When the folder is new, make it first with yui_exec.",
+          "Create or overwrite a text file on the user's computer. Missing folders are created.",
         parameters: {
           type: "object",
           properties: {
