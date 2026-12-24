@@ -362,7 +362,7 @@ function plateState(): string | null {
   return plate.hidden ? null : plate.querySelector(".yui-plate__state")!.textContent;
 }
 
-it("hides the bubble's name plate while she is the one character open, and shows it once her connection is lost", async () => {
+it("keeps the bubble's name plate hidden while she is the one character open, her lost connection on the chip beside her alone", async () => {
   localStorage.setItem(
     "yui.endpoints",
     JSON.stringify({ chat_api: "websocket", chat_base_url: "http://127.0.0.1:4137" }),
@@ -385,7 +385,8 @@ it("hides the bubble's name plate while she is the one character open, and shows
   const up = plateState();
   sockets[0].onclose?.call({} as WebSocket, new CloseEvent("close", { code: 1006 }));
 
-  expect([up, plateState()]).toEqual([null, "Reconnecting"]);
+  const chip = document.querySelector(".yui-deleg.is-lost .yui-floating-chip__label");
+  expect([up, plateState(), chip?.textContent]).toEqual([null, null, "Reconnecting"]);
 });
 
 it("shows the bubble's name plate while a second character is open", async () => {
