@@ -3,8 +3,8 @@
 /**
  * i18n.test.ts
  *
- * Tests for the core i18n module: lookup, interpolation, persistence,
- * subscriber notifications, and key-completeness across all three dictionaries.
+ * Tests for the core i18n module: lookup, interpolation, persistence and
+ * subscriber notifications.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

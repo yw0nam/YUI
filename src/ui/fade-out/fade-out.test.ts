@@ -76,6 +76,15 @@ describe("afterFadeOut", () => {
     expect(settle).toHaveBeenCalledTimes(1);
   });
 
+  it("removes its listener after the fallback settles", () => {
+    const settle = vi.fn();
+    afterFadeOut(el, settle);
+
+    vi.advanceTimersByTime(400);
+    transitionEnd(el);
+    expect(settle).toHaveBeenCalledTimes(1);
+  });
+
   it("returns a cancel handle that stops the fallback timer from settling", () => {
     const settle = vi.fn();
     const cancel = afterFadeOut(el, settle);

@@ -42,6 +42,19 @@ describe("createRoutedUserSource", () => {
     ]);
   });
 
+  it("submits the Threads a routed message carries", () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const { source, submit, emit } = setup();
+    source.start();
+    const threads = [{ id: "gmail:18c2", source: "gmail", title: "Quote reply" }];
+
+    emit({ sendId: "s1", to: "natsume", text: "handle this", threads });
+
+    expect(submit.mock.calls).toEqual([
+      ["handle this", [], { mention: undefined, sendId: "s1" }, threads],
+    ]);
+  });
+
   it("submits the Skill command a routed message carries", () => {
     vi.spyOn(console, "info").mockImplementation(() => {});
     const { source, submit, emit } = setup();

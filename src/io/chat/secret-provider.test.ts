@@ -104,4 +104,11 @@ describe("createSettingsSecretProvider — names without a store", () => {
     const provider = createSettingsSecretProvider({ stores: {} });
     expect(await provider.get("other_secret")).toBeUndefined();
   });
+
+  it("does not answer a name without a store from another service's store", async () => {
+    const chatKey = createChatKeySettings();
+    chatKey.setApiKey("sk-runtime");
+    const provider = createSettingsSecretProvider({ stores: { [CHAT_API_KEY_SECRET]: chatKey } });
+    expect(await provider.get("other_secret")).toBeUndefined();
+  });
 });
