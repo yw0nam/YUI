@@ -193,6 +193,25 @@ describe("wireNews", () => {
     h.dispose();
   });
 
+  it("loses promotion when noticing pauses or no longer may ask", async () => {
+    const unpromote = vi.fn();
+    const h = setup();
+    expect(h.port.bindUnpromote).toBeTypeOf("function");
+    h.port.bindUnpromote(unpromote);
+    h.port.onGroup(GROUP);
+    await flush();
+    expect(unpromote).not.toHaveBeenCalled();
+
+    h.healthStore.set({ kind: "refused" });
+    h.port.conditionsChanged();
+    expect(unpromote).toHaveBeenCalledTimes(1);
+
+    h.healthStore.set({ kind: "ok" });
+    h.notices.set({ ...h.notices.get(), paused: true });
+    expect(unpromote).toHaveBeenCalledTimes(2);
+    h.dispose();
+  });
+
   it("tracks the front window from OS ticks for window_now", async () => {
     const handlers = new Set<(e: { payload: OsEventPayload }) => void>();
     const listen: OsEventListen = vi.fn(async (_event, handler) => {

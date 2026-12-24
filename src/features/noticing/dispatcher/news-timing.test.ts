@@ -275,6 +275,57 @@ describe("news timing", () => {
     ]);
   });
 
+  it("aborts and forgets on a connection change without writing the old failure to health", async () => {
+    const signals: AbortSignal[] = [];
+    const h0 = make();
+    expect(h0.timing.connectionChanged).toBeTypeOf("function");
+    let resolve!: (answer: DecisionAnswer) => void;
+    const h = make({
+      decide: vi.fn((_input: DecisionDecideInput, signal?: AbortSignal) => {
+        signals.push(signal!);
+        if (signals.length === 1) return new Promise<DecisionAnswer>((r) => (resolve = r));
+        return Promise.resolve({ probabilities: { now: 0.2 }, inputTokens: 1 });
+      }) as never,
+    });
+    h.timing.onGroup(group());
+    await flush();
+    expect(signals[0]!.aborted).toBe(false);
+
+    h.timing.connectionChanged();
+    expect(signals[0]!.aborted).toBe(true);
+    resolve({ kind: "refused" });
+    await flush();
+    expect(h.healthStore.set).not.toHaveBeenCalled();
+
+    h.timing.onGroup(group());
+    await flush();
+    expect(h.decide).toHaveBeenCalledTimes(2);
+  });
+
+  it("loses promotion when noticing no longer may ask", async () => {
+    const unpromote = vi.fn();
+    const h = make();
+    expect(h.timing.bindUnpromote).toBeTypeOf("function");
+    h.timing.bindUnpromote(unpromote);
+    h.timing.onGroup(group());
+    await flush();
+    expect(h.promote).toHaveBeenCalledWith("m1", OCC1);
+    expect(unpromote).not.toHaveBeenCalled();
+
+    h.setTakingOver(false);
+    h.timing.conditionsChanged();
+    expect(unpromote).toHaveBeenCalledOnce();
+
+    const stopped = make();
+    const unpromoteStopped = vi.fn();
+    stopped.timing.bindUnpromote(unpromoteStopped);
+    stopped.timing.onGroup(group());
+    await flush();
+    stopped.setActive(false);
+    stopped.timing.settingsChanged();
+    expect(unpromoteStopped).toHaveBeenCalledOnce();
+  });
+
   it("asks one group at a time, uses the newest state queued for it, and asks once per occurred_at", async () => {
     const first = deferred<DecisionAnswer>();
     const second = deferred<DecisionAnswer>();

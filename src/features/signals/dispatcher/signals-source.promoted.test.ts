@@ -158,6 +158,23 @@ describe("signals source — promoted news", () => {
     s.src.stop();
   });
 
+  it("loses promotion and waits instead of leaving under the urgent rules", async () => {
+    const s = setup({ busy: true });
+    expect(s.src.unpromoteAll).toBeTypeOf("function");
+    await s.src.start();
+    s.emitIdle(idleTick(500));
+    const g = group("b1");
+    s.emitGroup(g);
+    s.src.promote("b1", OCC);
+    expect(s.pushed).toEqual([]);
+
+    s.src.unpromoteAll();
+    s.busy.set(false);
+    expect(s.pushed).toEqual([]);
+    expect(s.src.peek()).toEqual([g]);
+    s.src.stop();
+  });
+
   it("holds a promoted group while away and sends it on the next present tick", async () => {
     const s = setup();
     await s.src.start();
