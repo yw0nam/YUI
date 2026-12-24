@@ -463,7 +463,11 @@ it("tells that she can't store what she remembers when the record did not open",
     "Can't store what she remembers",
     undefined,
   ]);
-  expect(w.rows()[0]).toEqual(["fix", "Can't store what she remembers"]);
+  expect(w.rows()[0]).toEqual([
+    "fix",
+    "Can't store what she remembers",
+    "Turn remembering off and on again.",
+  ]);
 });
 
 it("runs the key check on Check again and shows the outcome in the menu without opening Settings", async () => {
