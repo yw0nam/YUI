@@ -126,8 +126,8 @@ describe("Why she speaks up", () => {
 
   it.each([
     ["tomorrow", "2026-12-24", "Back tomorrow", true],
-    ["a later day", "2026-12-27", "rests until Sunday", false],
-  ])("says that a reason rests until %s, and turns it back on when asked", async (_day, rest_until, said, today) => {
+    ["a later day", "2026-12-27", "Back on Sunday", false],
+  ])("says that a reason Back on %s, and turns it back on when asked", async (_day, rest_until, said, today) => {
     const { why, open, inside, stores } = await openPanel({
       stores: (s) => {
         running(s);

@@ -50,7 +50,7 @@ One live region outside the rows reads the result of a delete out. It is always 
 
 - **A reason** is its name and its switch. The name opens what it says: when it applies, when it does not, what she does, and when she says it with its end. Edit and Delete stand under it.
 - **Edit** swaps the text for the fields, saved as the user types, until Done. Timing is Right away, As usual or On a break, and Right away adds a line on what it is for.
-- **A reason that rests** after the user turned it down has Back tomorrow as its value, with a sentence on why and Turn back on when open. A later day reads "rests until {day}", without the sentence.
+- **A reason that rests** after the user turned it down has Back tomorrow as its value, with a sentence on why and Turn back on when open. A later day reads "Back on {day}", without the sentence.
 - **Delete** asks in a `ConfirmBox`, then moves the focus to the next row.
 - **Her own reason** has "Added by {name}" as its value, and Keep it beside its end.
 - **A new reason** opens on its name and turns on once its name and situation are filled in. A reason with either one empty is off, and its switch is locked.
