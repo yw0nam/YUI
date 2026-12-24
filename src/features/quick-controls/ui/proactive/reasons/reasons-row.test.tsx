@@ -237,7 +237,7 @@ describe("Why she speaks up", () => {
     expect([entry?.by, entry?.until, entry?.once]).toEqual(["agent", undefined, undefined]);
   });
 
-  it("names the most reasons only when the list is full", async () => {
+  it("names the most reasons only when the list is full, in a live region that was already in the page", async () => {
     const { why } = await openPanel({
       stores: (s) => {
         running(s);
@@ -246,9 +246,15 @@ describe("Why she speaks up", () => {
     });
     const row = why();
     expect(row.text()).not.toContain("You can have up to");
+    const regions = () => [...row.el.querySelectorAll('[role="status"]')];
+    const before = regions();
 
     await row.click("button", "Add a reason");
-    expect(row.text()).toContain("You can have up to 30 reasons.");
+    const limit = regions().find((el) =>
+      el.textContent?.includes("You can have up to 30 reasons."),
+    );
+    expect(limit).toBeDefined();
+    expect(before).toContain(limit);
     expect(row.button("Add a reason")?.disabled).toBe(true);
   });
 

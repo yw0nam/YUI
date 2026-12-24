@@ -171,7 +171,10 @@ mod tests {
     fn unchanged_sample_emits_nothing() {
         let mut d = TransitionDetector::default();
         d.step(&sample(Some("Safari"), Some("Start Page"), Some(0)), 1);
-        let out = d.step(&sample(Some("Safari"), Some("Start Page"), Some(1000)), 2);
+        let out = d.step(
+            &sample(Some("Safari"), Some("Start Page"), Some(299_999)),
+            2,
+        );
         assert!(out.is_empty(), "steady state must emit no record");
     }
 

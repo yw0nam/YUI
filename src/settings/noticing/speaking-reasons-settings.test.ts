@@ -52,6 +52,15 @@ describe("speakingReasonsSettings", () => {
     );
   });
 
+  it("adds no reason past 30, whichever window asks", () => {
+    const reasons = createSettingsStores({ locale: "en" }).speakingReasonsSettings;
+    for (let i = 0; i < 22; i++) reasons.addReason();
+    expect(reasons.get().entries).toHaveLength(30);
+
+    expect(reasons.addReason()).toBeNull();
+    expect(reasons.get().entries).toHaveLength(30);
+  });
+
   it("keeps fields written by another window when a stale instance writes", () => {
     const first = createSettingsStores({ locale: "en" });
     const second = createSettingsStores({ locale: "en" });

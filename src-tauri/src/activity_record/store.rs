@@ -1383,6 +1383,32 @@ mod tests {
     }
 
     #[test]
+    fn a_skipped_window_writes_a_gap_then_the_window_in_front() {
+        let dir = scratch("gaps");
+        let keys = Arc::new(MemoryKeys::default());
+        let now = at(2026, 12, 23, 10, 0);
+        let store = opened(&dir, keys.clone(), now);
+        store.configure(on_config(&["Blender"]), now);
+        store.observe(sample("Safari", "Page"), now);
+        store.observe(sample("Blender", "scene.blend"), now + 60_000);
+        assert_eq!(
+            store.recent(60, now + 61_000),
+            vec![entry(now, "Safari", "Page")],
+            "nothing is written during the gap"
+        );
+        store.observe(sample("Safari", "Page"), now + 120_000);
+        assert_eq!(
+            store.recent(60, now + 121_000),
+            vec![
+                entry(now, "Safari", "Page"),
+                gap(now + 60_000),
+                entry(now + 120_000, "Safari", "Page"),
+            ],
+            "the window in front is written again after the gap"
+        );
+    }
+
+    #[test]
     fn paused_and_deleted_windows_are_written_again() {
         let dir = scratch("gaps_paused_delete");
         let keys = Arc::new(MemoryKeys::default());

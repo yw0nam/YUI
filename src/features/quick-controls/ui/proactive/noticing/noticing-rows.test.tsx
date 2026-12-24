@@ -694,7 +694,24 @@ describe("Remembers what I'm doing — the record, the clock and the live region
     expect(row.text()).toContain("Can't store what she remembers");
   });
 
-  it("puts the reason editor's urgent hint in a live region that was already in the page", async () => {
+  type ReasonEditor = ReturnType<Awaited<ReturnType<typeof openPanel>>["inside"]>;
+  it.each<[string, string, (reason: ReasonEditor) => unknown]>([
+    [
+      "the urgent hint",
+      "Only for urgent things. She stays quiet during Focus and do not disturb.",
+      (reason) => reason.click("radio", "Right away"),
+    ],
+    [
+      "the length limit",
+      "Up to 80 characters fit here.",
+      (reason) => reason.type("Name", "a".repeat(80)),
+    ],
+    [
+      "what is still missing",
+      "Add a name and a situation to turn it on",
+      (reason) => reason.type("Name", ""),
+    ],
+  ])("puts %s of the reason editor in a live region that was already in the page", async (_name, message, bringUp) => {
     const { why, inside, open } = await openPanel({ stores: running });
     const reason = inside(open("Stuck", why().el));
     await reason.click("button", "Edit");
@@ -703,11 +720,10 @@ describe("Remembers what I'm doing — the record, the clock and the live region
       ...reason.el.querySelectorAll<HTMLElement>('[role="status"], [role="alert"]'),
     ];
     const before = regions();
-    const hint = "Only for urgent things. She stays quiet during Focus and do not disturb.";
-    expect(before.some((el) => (el.textContent ?? "").includes(hint))).toBe(false);
+    expect(before.some((el) => (el.textContent ?? "").includes(message))).toBe(false);
 
-    await reason.click("radio", "Right away");
-    const holder = regions().find((el) => (el.textContent ?? "").includes(hint));
+    await bringUp(reason);
+    const holder = regions().find((el) => (el.textContent ?? "").includes(message));
     expect(holder).toBeDefined();
     expect(before).toContain(holder);
   });

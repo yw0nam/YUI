@@ -36,6 +36,8 @@ describe("news-count store", () => {
     expect(stored).not.toContain("hello");
     expect(await store.count("mail", "hello world", day(24, 11))).toBe(1);
     expect(await store.count("mail", "(3) Hello World", day(24, 10))).toBe(1);
+    // A number that touches the title is part of it.
+    expect(await store.count("mail", "(3)Hello World", day(24, 10))).toBe(0);
   });
 
   it("keeps only the last seven local days and clears every hash", async () => {
