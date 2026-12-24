@@ -117,11 +117,7 @@ export function createContextHistory(opts?: { storage?: ContextHistoryStorage })
     get: core.get,
 
     append(entry: ContextHistoryEntry): void {
-      const kept: ContextHistoryEntry = {
-        ...entry,
-        client_context: redactClientContext(entry.client_context),
-      };
-      core.commit([...core.current(), clone([kept])[0]!].slice(-CONTEXT_HISTORY_CAP));
+      core.commit([...core.current(), clone([entry])[0]!].slice(-CONTEXT_HISTORY_CAP));
     },
 
     reloadFromStorage: core.reloadFromStorage,
