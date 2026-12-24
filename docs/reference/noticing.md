@@ -2,7 +2,7 @@
 
 Noticing lets her speak first when what you are working on meets one of her speaking reasons. It is off by default. The code is in `src/features/noticing/`, with the provider requests in `src/io/decision/`.
 
-The client never writes her words. It asks a decision model one choice question about the current state. The model answers with a reason or with none, and with a probability. The picked reason becomes a `noticed` trigger, and the backend writes the line.
+The client never writes her words. It asks a decision model whether each enabled speaking reason applies to the current state, and how sure it is. The picked reason becomes a `noticed` trigger, and the backend writes the line.
 
 ```mermaid
 flowchart TB
@@ -72,11 +72,11 @@ Each request carries the state:
 - Up to 5 similar windows from earlier days, each with its day.
 - Up to 10 waiting Thread titles.
 - The character's card text, cut at 1,000 characters. Only its system part is sent. It holds your name where the card uses it.
-- Her last 5 lines from noticing, each with its reason and minutes ago.
+- `worked_over_three_hours_without_a_break` (`worked_minutes` at least 180), `past_midnight` (local hour 0 to 4), and `same_window_seen_on_five_or_more_days` (`days_seen` at least 5). The record answers `worked_minutes` and `days_seen` in [`activity_facts`](activity-record.md#facts).
 
-The options are the enabled reasons. Each option text is its `applies`, followed by `Not when:` and its `skips` when that is not empty. The model also gets `z_none`, with a fixed criterion.
+The questions are one noul question per enabled reason: `Does the following describe the user's situation now? <applies>` and, when `skips` is not blank, `Is the following true? <skips>`. Each goes out as `{ type: "noul", instructions }`.
 
-Not sent: excluded apps, which the record never returns, and the conversation, apart from those last lines. The key goes only in the request header, and no log line holds it.
+Not sent: excluded apps, which the record never returns, and the conversation. The key goes only in the request header, and no log line holds it.
 
 Each open character asks on its own, with its own card and reasons, so the same windows can be sent once per character. Only the main character sends Thread titles and has `news` moments.
 
@@ -85,8 +85,8 @@ The statement in Settings, "Caution · Some information goes to {company}", tell
 | Line | Source |
 | --- | --- |
 | When she asks | `onTick`, `news` and `quiet` in `noticing-source.ts` |
-| What is sent | `buildDecisionState` in `decision-state.ts`, `waiting-threads.ts`, and the card's system part from `wire-noticing.ts` |
-| What is not sent | `last-assistant-line.ts`, and `excludedFront` in `noticing-source.ts` with `is_excluded` in `activity_record/store.rs` |
+| What is sent | `buildDecisionState` in `decision-state.ts`, `waiting-threads.ts`, `activity_facts` in `store.rs`, and the card's system part from `wire-noticing.ts` |
+| What is not sent | `excludedFront` in `noticing-source.ts` with `is_excluded` in `activity_record/store.rs` |
 | On this computer | `src-tauri/src/activity_record/`, encrypted and pruned after 14 days |
 | To your agent | `noticedOf` in `context-builder.ts`, and the agent's own search of the record |
 
@@ -100,16 +100,19 @@ Only Alibaba Cloud takes an address.
 
 | Provider | Address | Request |
 | --- | --- | --- |
-| Google | Not used | `POST https://generativelanguage.googleapis.com/v1beta/decisions`, header `x-goog-api-key`, `input` is the state as JSON text |
-| Alibaba Cloud | An `https` address with a host under `.maas.aliyuncs.com`, no user information | `POST` to the address origin plus `/compatible-mode/v1/systemone`, `Authorization: Bearer`, `state` is the object |
+| Google | Not used | `POST https://generativelanguage.googleapis.com/v1beta/decisions`, header `x-goog-api-key`, `input` is the state as JSON text, `questions` are noul questions, at most 1,000 a request |
+| Alibaba Cloud | An `https` address with a host under `.maas.aliyuncs.com`, no user information | `POST` to the address origin plus `/compatible-mode/v1/systemone`, `Authorization: Bearer`, `state` is the object, `questions` are noul questions, at most 16 a request |
 
 An Alibaba address that fails that rule is refused without a request. A key with non-printable characters is refused the same way.
+
+More questions than one request takes go out in parallel requests under one deadline. Their answers and tokens are summed; when some fail the others count, and when all fail the first failure is returned.
 
 ## Deciding
 
 - Each request has an 8-second limit and no retry. Redirects are refused.
-- The answer names a choice and probabilities. A choice outside the options counts as `z_none`.
-- The bar depends on the reason's readiness: `low` 0.90, `normal` 0.75, `high` 0.60. The bar is checked against the probability of the chosen option.
+- An answer is read from `answers.<id>.noul`, a number from 0 to 1. A missing answer or a value outside that range is left out.
+- A row counts when its applies answer reaches its readiness bar: `low` 0.90, `normal` 0.75, `high` 0.60. A skip answer of 0.5 or more drops the row, and a missing answer to either question drops it. Of the rows left, the one with the highest probability above its bar wins; a tie goes to list order.
+- After the answer the source reads the rows again and drops one that is gone, turned off or edited since. It drops the answer when the front window is another app than the one asked about.
 - A reason at once goes to the bus right away as `proactive.noticed`.
 
 ### At once and at a lull
@@ -158,7 +161,7 @@ The failures above show there with their fix. So do a key not checked since it c
 
 ## Log lines
 
-- `decision`, one per answer. Fields: `moment`, `reason` (a reason id, or `none`), `probability`, `tokens` and `ms`. A failed call logs `kind` with probability 0 and tokens 0.
+- `decision`, one per answer. Fields: `moment`, `reason` (a reason id, or `none`), `probability`, `tokens`, `ms` and `asked` (the number of questions asked). A failed call logs `kind` with probability 0 and tokens 0.
 - `reason_ended`, for each reason of a trigger that noticing made. Fields: `reason` and `outcome`, which is `spoken` or `silent`. A dropped reason logs `outcome: "dropped"` and `why`, one of `after 10 minutes`, `row gone`, `replaced` or `deleted`.
 - `decision_call`, from the client: `provider`, `outcome`, `status`, `tokens` and `ms`.
 
