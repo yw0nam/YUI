@@ -284,6 +284,11 @@
   color: var(--yui-text-dim);
 }
 
+/* The buttons join the row's flex layout, except where a caller groups them (the preset row). */
+.yui-confirm__btns {
+  display: contents;
+}
+
 /* A control wrapped under its label in a narrow panel spans the row. */
 @container (width <= 39rem) {
   .yui-row > .yui-input-wrap,

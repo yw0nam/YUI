@@ -4,6 +4,7 @@ import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { visibleSkills } from "../../../../io/mcp-host/enabled-plugins";
 import type { PluginHostPlugin } from "../../../../io/mcp-host/mcp-host";
 import { Button } from "../../../../ui/controls/button/button";
+import { ConfirmRow } from "../../../../ui/controls/confirm-row/confirm-row";
 import { DisclosureRow } from "../../../../ui/controls/disclosure-row/disclosure-row";
 import { t } from "../../../../ui/i18n";
 import { ConsentPanel, consentKey } from "./plugin-consent";
@@ -57,21 +58,15 @@ function LogBox({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsSta
 }
 
 function RemoveConfirm({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsState }) {
-  const cancel = useRef<HTMLButtonElement>(null);
-  useLayoutEffect(() => {
-    cancel.current?.focus({ preventScroll: true });
-  }, []);
   const source = SOURCES[plugin.source];
   return (
-    <KeyedBlock className="yui-confirm" role="group">
-      <span className="yui-confirm__q">{t(source.confirm, { id: plugin.id })}</span>
-      <Button ref={cancel} size="sm" onClick={() => state.rmCancel(plugin.id)}>
-        {t("plugins.cancel")}
-      </Button>
-      <Button variant="danger" size="sm" onClick={() => state.rmGo(plugin.id)}>
-        {t(source.confirmGo)}
-      </Button>
-    </KeyedBlock>
+    <ConfirmRow
+      question={t(source.confirm, { id: plugin.id })}
+      cancelLabel={t("plugins.cancel")}
+      confirmLabel={t(source.confirmGo)}
+      onCancel={() => state.rmCancel(plugin.id)}
+      onConfirm={() => state.rmGo(plugin.id)}
+    />
   );
 }
 
