@@ -1,4 +1,4 @@
-/** Each character's speaking reasons under yui.speaking-reasons, with the quiet switch beside them. */
+/** Each character's speaking reasons under yui.speaking-reasons. */
 
 import type { CueLocale } from "../cues/cue-list-settings";
 import {
@@ -43,7 +43,6 @@ export interface SpeakingReasonPatch {
 }
 
 export interface SpeakingReasonsSettings {
-  quiet: boolean;
   entries: SpeakingReason[];
 }
 
@@ -151,7 +150,7 @@ function localDate(ms: number): string {
 }
 
 export function defaultSpeakingReasons(locale: CueLocale): SpeakingReasonsSettings {
-  return { quiet: false, entries: structuredClone(SPEAKING_REASON_SEEDS[locale]) };
+  return { entries: structuredClone(SPEAKING_REASON_SEEDS[locale]) };
 }
 
 export function createSpeakingReasonsSettings(opts?: {
@@ -177,9 +176,9 @@ export function createSpeakingReasonsSettings(opts?: {
     defaults: defaultSpeakingReasons(opts?.locale ?? "ko"),
     parse: (v) => {
       if (!isPlainObject(v)) return null;
-      const s = v as Record<string, unknown>;
-      if (typeof s.quiet !== "boolean" || !isValidListShape(s.entries)) return null;
-      return { quiet: s.quiet, entries: live(s.entries.map(normalizeReason)) };
+      const entries = (v as Record<string, unknown>).entries;
+      if (!isValidListShape(entries)) return null;
+      return { entries: live(entries.map(normalizeReason)) };
     },
     equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
     clone: (v) => structuredClone(v),
@@ -226,11 +225,6 @@ export function createSpeakingReasonsSettings(opts?: {
           ["label", "applies", "skips", "does"] as const,
         ),
       }));
-    },
-
-    setQuiet(quiet: boolean): void {
-      if (typeof quiet !== "boolean") return;
-      core.update((current) => ({ ...current, quiet }));
     },
 
     addReason(): SpeakingReason | null {

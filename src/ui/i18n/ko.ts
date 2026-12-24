@@ -1550,7 +1550,6 @@ const ko: Record<string, string> = {
   "speaking_reasons.new_hint": "이름과 상황을 적으면 켜져요",
   "speaking_reasons.limit_text": "{n}자까지 쓸 수 있어요.",
   "speaking_reasons.limit_rows": "이유는 {n}개까지 만들 수 있어요. 추가하려면 하나를 지우세요.",
-  "speaks_when_quiet.label": "조용할 때도 살펴보기",
 
   // Remembers and speaks first on the Talk first tab, and the agent settings rows
   "noticing.label": "열어 둔 앱과 창 기억하기",

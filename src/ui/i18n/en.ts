@@ -1558,7 +1558,6 @@ const en: Record<string, string> = {
   "speaking_reasons.new_hint": "Add a name and a situation to turn it on",
   "speaking_reasons.limit_text": "Up to {n} characters fit here.",
   "speaking_reasons.limit_rows": "You can have up to {n} reasons. Delete one to add another.",
-  "speaks_when_quiet.label": "Check in when it has been quiet",
 
   // Remembers and speaks first on the Talk first tab, and the agent settings rows
   "noticing.label": "Remember open apps and windows",

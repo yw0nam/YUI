@@ -1570,7 +1570,6 @@ const ja: Record<string, string> = {
   "speaking_reasons.new_hint": "名前と状況を書くとオンになります",
   "speaking_reasons.limit_text": "{n}文字まで入力できます。",
   "speaking_reasons.limit_rows": "理由は{n}個までです。追加するには一つ削除してください。",
-  "speaks_when_quiet.label": "静かなときも確かめる",
 
   // Remembers and speaks first on the Talk first tab, and the agent settings rows
   "noticing.label": "開いたアプリとウィンドウを覚える",
