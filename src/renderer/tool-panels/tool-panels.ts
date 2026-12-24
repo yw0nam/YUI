@@ -18,7 +18,9 @@ import { selectPanelGazeTarget } from "./panel-gaze";
 import {
   CLIP_FPS,
   type Hand,
+  playedClipId,
   PUZZLED_FRAMES,
+  standingClipId,
   TAP_FRAMES,
   type ToolClipId,
   type ToolPanelOutcome,
@@ -63,13 +65,15 @@ export interface ToolPanelsDeps {
   createArtKit?: (initialWidth: number, initialPalette: ToolPanelPalette) => ToolPanelArtKit;
   /** Source-bound marks port owned by the renderer participant. */
   marks: ToolPanelMarksPort;
+  /** Her renderer pose hold says whether she sits, so clips and placements follow the pin. */
+  isSeated(): boolean;
   random?: () => number;
   theme?: ThemeSource;
 }
 
 /** Composes tool-panel visuals, clip sequence, slot motion, arm correction, and panel gaze. */
 export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsParticipant {
-  const { scene, camera, motion, addRotation, setGazeWorldTarget } = deps;
+  const { scene, camera, motion, addRotation, setGazeWorldTarget, isSeated } = deps;
   const theme = deps.theme ?? createDocumentThemeSource();
   const visuals = createRingVisuals({ scene, theme, createArtKit: deps.createArtKit });
   const sequence = createToolPanelSequence();
@@ -114,7 +118,8 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
   }
 
   function currentClipFrame(clip: ToolClipId): number | null {
-    if (motion.current()?.id !== clip) return null;
+    const currentId = motion.current()?.id;
+    if (currentId !== clip && currentId !== playedClipId(clip, true)) return null;
     const time = motion.currentTime();
     if (time === null) return null;
     const frame = time * CLIP_FPS;
@@ -139,7 +144,8 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
 
       if (cmd.type === "finish") {
         releaseArmOnCut(cmd.fadeMs ?? 0);
-        motion.finishMotion(cmd.id, cmd.fadeMs);
+        const seatedTwin = playedClipId(cmd.id, true);
+        motion.finishMotion(motion.current()?.id === seatedTwin ? seatedTwin : cmd.id, cmd.fadeMs);
         continue;
       }
 
@@ -159,7 +165,11 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
       }
       if (cmd.id !== "tool_tap") armDriver.resetTapTracker();
 
-      const claim = motion.playMotion({ id: cmd.id, fade_ms: cmd.fadeMs, mirror: hand === "left" });
+      const claim = motion.playMotion({
+        id: playedClipId(cmd.id, isSeated()),
+        fade_ms: cmd.fadeMs,
+        mirror: hand === "left",
+      });
       if (!claim) {
         const followUp = sequence.onClipIgnored();
         if (followUp.length > 0) executeCommands(followUp);
@@ -209,7 +219,9 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
     if (event.type === "ended" && event.id === "tool_pull" && event.reason === "finished") {
       slotMotion.lockActiveFront();
     }
-    const cmds = sequence.onMotionEvent(event);
+    const sequenceEvent =
+      event.type === "ended" ? { ...event, id: standingClipId(event.id) } : event;
+    const cmds = sequence.onMotionEvent(sequenceEvent);
     if (cmds.length > 0) executeCommands(cmds);
   });
 
@@ -337,7 +349,9 @@ export function createToolPanelsParticipant(deps: ToolPanelsDeps): ToolPanelsPar
         chain: chains[hand],
         reducedMotion,
         activeClip: postClip,
-        clipMatchesCurrent: postClip !== null && motion.current()?.id === postClip,
+        clipMatchesCurrent:
+          postClip !== null &&
+          (motion.current()?.id === postClip || motion.current()?.id === playedClipId(postClip, true)),
         clipFrame: postFrame ?? 0,
         heldPanel,
         artKit,

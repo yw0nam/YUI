@@ -46,6 +46,19 @@ const SEATED_TWIN = {
 /** The seated tool clips a window pin admits. */
 export const SEATED_TOOL_CLIP_IDS: ReadonlySet<string> = new Set(Object.values(SEATED_TWIN));
 
+/** The clip id to play for a standing tool clip id, seated or standing. */
+export function playedClipId(clip: ToolClipId, seated: boolean): string {
+  return seated ? SEATED_TWIN[clip] : clip;
+}
+
+/** The standing tool clip id a played clip id stands for; a seated twin maps to its standing id. */
+export function standingClipId(playedId: string): string {
+  for (const [standing, seated] of Object.entries(SEATED_TWIN)) {
+    if (seated === playedId) return standing;
+  }
+  return playedId;
+}
+
 /** Authored frame rate of the tool-panel clips. */
 export const CLIP_FPS = 30;
 /** Frame of tool_pull where the sliding panel arrives at her side hand. */

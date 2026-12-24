@@ -46,7 +46,7 @@ import { createClipLibrary } from "./motion/clip/clip-library";
 import { createGrounding } from "./motion/grounding/grounding";
 import { createBottomEdgeIk } from "./motion/ik/bottom-edge-ik";
 import { createMotionPlayback } from "./motion/playback/motion-playback";
-import { pinnedPosture } from "./motion/playback/perch-hold";
+import { type HeldPosture, pinnedPosture } from "./motion/playback/perch-hold";
 import { createRootYaw } from "./motion/yaw/root-yaw";
 import { createMouthTape } from "./mouth-tape/mouth-tape";
 import { createPinController, type PinController } from "./pin-controller";
@@ -156,10 +156,12 @@ export function createRenderer(options: RendererOptions): Renderer {
   // Live motion registry — the clip library reads it through getRegistry.
   let motionRegistry: MotionRegistry | undefined = options.motionRegistry;
   const clips = createClipLibrary({ loader, getRegistry: () => motionRegistry, log });
+  const heldPosture = (): HeldPosture | null =>
+    pinnedPosture(pins, SEATED_TOOL_CLIP_IDS) ?? armchair.heldPosture();
   const motion = createMotionPlayback({
     clips,
     registry: motionRegistry,
-    heldPosture: () => pinnedPosture(pins, SEATED_TOOL_CLIP_IDS) ?? armchair.heldPosture(),
+    heldPosture,
     log,
   });
 
@@ -284,6 +286,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     setGazeWorldTarget: gaze.setWorldTarget,
     expression: { showIfResting: faces.showIfResting },
     marks: reactionMarks.forToolPanels(),
+    isSeated: () => heldPosture()?.posture === "sitting",
     theme,
     mountWidth: () => mount.clientWidth || 1,
     mountHeight: () => mount.clientHeight || 1,
