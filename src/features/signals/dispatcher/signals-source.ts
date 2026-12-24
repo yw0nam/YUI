@@ -244,10 +244,10 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     markSent(titles);
     markSent(batch);
     const signals = [...overflow.stampForSend(titles, true), ...batch.map(({ group }) => group)];
-    // os_event_watcher is unpaced and keeps batched news out of the urgent headline.
+    // The urgent source gives the urgent hourly limit and no shared gesture debounce; signals.batch keeps the polite headline.
     const firing: InboxFiring = {
       event_name: "signals.batch",
-      source: "os_event_watcher",
+      source: "urgent_signal_source",
       payload: { signals },
     };
     if (!urgentCore.fireIfEligible(firing)) return;

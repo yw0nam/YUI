@@ -347,7 +347,8 @@ function reactedOf(env: BusEnvelope): TriggerMeta["reacted"] | undefined {
 }
 
 function signalsUrgentOf(env: BusEnvelope, family: Tier2TriggerFamily): boolean {
-  if (family === "signals_urgent" || env.event_name.startsWith("signals.urgent")) return true;
+  if (family === "signals_urgent" && env.event_name !== "signals.batch") return true;
+  if (env.event_name.startsWith("signals.urgent")) return true;
   const groups = env.payload?.signals;
   return (
     Array.isArray(groups) &&

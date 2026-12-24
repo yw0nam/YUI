@@ -188,7 +188,7 @@ The signal items are never sent.
 
 #### Promotion
 
-A `now` answer of 0.5 or more promotes the group. It stays in the batch buffer with its `occurred_at` and unchanged `delivery`, and leaves alone as a `signals.batch` turn from `os_event_watcher` when the urgent rules allow: the urgent busy predicate, presence, and do-not-disturb.
+A `now` answer of 0.5 or more promotes the group. It stays in the batch buffer with its `occurred_at` and unchanged `delivery`, and leaves alone as a `signals.batch` turn from `urgent_signal_source` when the urgent rules allow: the urgent busy predicate, presence, and do-not-disturb. It takes the urgent hourly limit and no gesture debounce, and its headline stays a plain signal count.
 
 A group a Thread reaction holds waits for its release. An overflow group stays an overflow title. A refused push or a restored group keeps its promotion. Urgent catch-up and promoted groups never send one group twice.
 
