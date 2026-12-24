@@ -267,7 +267,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
     { label: "New app settles after", sub: "A quick glance is ignored", value: 90, max: 600, unit: "s" },
     { label: "Notices a long stretch every", sub: "One app held this long counts as a long session", value: 45, max: 480, unit: "min" },
     { label: "Remembers up to", sub: "How many app switches held during a pause carry into the next screen turn", value: 5, max: 20, unit: "entries" },
-  ].map((f) => numRow(f, fixed)).join("") + `<p class="yui-field-hint">${T.screenFoot}</p>`;
+  ].map((f) => numRow(f, fixed)).join("") + `<p>${T.screenFoot}</p>`;
   const screenAside = (vals) => `${vals[0]} min · ${vals[1]} s · ${vals[2]} min · ${vals[3]} entries`;
   const portRow = (fixed) => numRow({ label: "Listener port", sub: "Port the completion hook server listens on", hints: [T.restart], value: 8770, max: 65535 }, fixed);
   const ingressRow = () => `<div class="yui-stack yui-input-row"><span class="yui-input-row__label">Ingress URL</span><span class="yui-row__sub">Send signals to this window.</span><code class="yui-quick__ingress-url">http://127.0.0.1:8770/signals</code><span class="yui-row__sub">${T.restart}</span></div>`;
@@ -284,7 +284,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
     `<div class="yui-row yui-input-row" data-wf-field="label"><div class="yui-row__main"><label class="yui-input-row__label">Label</label></div><div class="yui-input-wrap"><input class="yui-ep-input" data-wf="label" type="text" placeholder="e.g. Morning digest" /></div></div>` +
     `<div class="yui-row yui-input-row" data-wf-field="url"><div class="yui-row__main"><label class="yui-input-row__label">URL</label></div><div class="yui-input-wrap"><input class="yui-ep-input" data-wf="url" type="text" inputmode="url" placeholder="https://…" /></div><p class="yui-input-row__error">${T.wfUrlError}</p></div>`;
   const workflowsSecBefore = () => `
-      <div class="yui-sec">${head(T.wf)}<p class="yui-sec__note">${T.wfSub}</p>
+      <div>${head(T.wf)}<p class="yui-sec__note">${T.wfSub}</p>
         <div class="yui-group yui-wf-list">${wfRow("Morning digest")}</div>
         <div class="yui-group yui-wf-add mock-wf-before">${wfFields()}<div class="yui-row yui-row--action"><button class="yui-btn" data-variant="soft" data-size="sm" type="button" data-wf="go" disabled>${PLUS}Add</button></div></div>
       </div>`;
@@ -328,13 +328,13 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
     }
   }
   const paceSecBefore = () => `
-      <div class="yui-sec">${head(T.paceTitle)}
+      <div>${head(T.paceTitle)}
         <div class="yui-group"><div class="yui-stack">${paceSeg()}</div></div>
         <p class="yui-sec__foot">${T.paceFoot}</p>
         <p class="yui-sec__foot">${T.linkLead} <button class="yui-btn yui-base-pace__link" data-variant="link" type="button">${T.link}</button></p>
       </div>`;
   const paceSecAfter = () => `
-      <div class="yui-sec">${head(T.paceTitle)}${paceSeg()}${dayStrip()}
+      <div>${head(T.paceTitle)}${paceSeg()}${dayStrip()}
         <p class="yui-sec__foot">${prop("Scheduled greetings keep their times at every pace.")}</p>
         <p class="yui-sec__foot">${T.linkLead} <button class="yui-btn yui-base-pace__link" data-variant="link" type="button">${T.link}</button></p>
       </div>`;
@@ -348,7 +348,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
     const overall = { label: after ? prop("Turns she starts per hour") : "Total self-started turns per hour", sub: "Crossing it pauses every source for 5 minutes", value: 40, max: 999 };
     const caps = after ? [overall, tier2, urgent] : [tier2, urgent, overall];
     return `
-      <div class="yui-sec"><details class="yui-more"${open ? " open" : ""}><summary>${CHEV}${T.advanced}</summary>
+      <div><details class="yui-more"${open ? " open" : ""}><summary>${CHEV}${T.advanced}</summary>
         <div class="yui-group">${numRow(wait, after)}${numRow(presence, after)}</div>
         <div class="yui-group">${caps.map((c) => numRow(c, after)).join("")}</div>
         <p class="yui-sec__foot">${T.rateHint}</p>
@@ -358,22 +358,22 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
   // ── One window per item ──
   const VIEWS = {
     1: (after) => `
-      <div class="yui-sec">${head(T.reacts)}
+      <div>${head(T.reacts)}
         <div class="yui-group">${switchRow(T.threads, T.threadsSub, true)}${fold(T.threadsFold, "3 waiting · 10 min", thresholdRows() + (after ? "" : turnsRowBefore(false)), { open: true })}</div>
         <div class="yui-group">${switchRow(T.signals, T.signalsSub, false, "signals")}${fold(after ? prop("Thread turns, port and address") : T.signalsFold, "", (after ? turnsRowAfter() : "") + portRow(false) + ingressRow(), { open: true, off: true })}</div>
       </div>`,
     2: (after) => (after ? paceSecAfter() : paceSecBefore()),
     3: (after) => `
-      <div class="yui-sec">${head(T.reacts)}
+      <div>${head(T.reacts)}
         <div class="yui-group">${switchRow(T.signals, T.signalsSub, true, "signals")}${fold(after ? prop("Port, address and workflows") : T.signalsFold, "", portRow(false) + ingressRow() + (after ? workflowsInFold() : ""), { open: true })}</div>
       </div>${after ? "" : workflowsSecBefore()}`,
     4: (after) => `
-      <div class="yui-sec">${head(T.reacts)}
+      <div>${head(T.reacts)}
         <div class="yui-group">${switchRow(T.quiet, T.quietSub, false)}${fold(T.quietFold, "5 · 10 · 30 min", cueRows(LOOP, "minutes") + addRow(after ? prop("Add check-in") : "Add reaction"), { open: true, off: true, offLine: !after })}</div>
         <div class="yui-group">${switchRow(T.screen, T.screenSub, true)}${fold(T.screenFold, after ? prop(screenAside([10, 90, 45, 5])) : "4 settings", screenRows(after), { open: true, offLine: !after, key: after ? "screen" : "" })}</div>
       </div>${advanced(after, true)}`,
     all: () => `${paceSecAfter()}
-      <div class="yui-sec">${head(T.reacts)}
+      <div>${head(T.reacts)}
         <div class="yui-group">${switchRow(T.quiet, T.quietSub, true)}${fold(T.quietFold, "5 · 10 · 30 min", cueRows(LOOP, "minutes") + addRow(prop("Add check-in")), { offLine: false })}</div>
         <div class="yui-group">${switchRow(T.greet, T.greetSub, true, "", `<span class="yui-row__sub">${T.greetNote}</span>`)}${fold(T.greetFold, "09:00 · 12:00 · 18:00 · 23:00", cueRows(SCHEDULE, "time") + addRow("Add greeting"), { offLine: false })}</div>
         <div class="yui-group">${switchRow(T.screen, T.screenSub, true)}${fold(T.screenFold, prop(screenAside([10, 90, 45, 5])), screenRows(true), { offLine: false, key: "screen" })}</div>

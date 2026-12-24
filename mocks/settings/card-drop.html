@@ -82,8 +82,8 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
 .veil.is-refused .yui-check__err { opacity: 1; }
 
 /* Variant B: only the Card section takes an outline while a file is over the window. */
-.yui-sec.yui-card { border-radius: var(--yui-radius-group); outline: 1.5px dashed transparent; outline-offset: 8px; transition: outline-color var(--yui-dur-fast) var(--yui-ease); }
-.yui-sec.yui-card.is-dragover { outline-color: var(--yui-accent); }
+.yui-card { border-radius: var(--yui-radius-group); outline: 1.5px dashed transparent; outline-offset: 8px; transition: outline-color var(--yui-dur-fast) var(--yui-ease); }
+.yui-card.is-dragover { outline-color: var(--yui-accent); }
 
 @media (prefers-reduced-motion: reduce) {
   .veil__in, .veil.is-on .veil__in { transform: none; }
@@ -174,7 +174,7 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
               <div class="yui-tabpanel" id="pagePersona">
                 <p class="yui-tabpanel__scope" id="scopeLine">Yui에만 적용</p>
                 <h2 class="yui-tabpanel__title">페르소나</h2>
-                <div class="yui-sec yui-card" id="cardSec">
+                <div class="yui-card" id="cardSec">
                   <div class="yui-sec__head"><h2 class="yui-sec__title">카드</h2><span class="yui-sec__state"></span><button class="yui-btn" data-variant="link" type="button">기본값으로</button></div>
                   <div class="yui-group yui-group--switch">
                     <div class="yui-row">
@@ -199,7 +199,7 @@ body::after { content: ""; display: block; height: env(safe-area-inset-bottom, 0
               <div class="yui-tabpanel" id="pageGeneral" hidden>
                 <p class="yui-tabpanel__scope">모든 캐릭터에 적용</p>
                 <h2 class="yui-tabpanel__title">일반</h2>
-                <div class="yui-sec">
+                <div>
                   <div class="yui-group">
                     <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">언어</span><span class="yui-row__sub">이 앱의 표시 언어</span></div>
                       <div class="yui-seg" role="radiogroup" aria-label="표시 언어"><button class="yui-seg__btn" type="button" role="radio" aria-checked="false">日本語</button><button class="yui-seg__btn" type="button" role="radio" aria-checked="false">English</button><button class="yui-seg__btn" type="button" role="radio" aria-checked="true">한국어</button></div></div>

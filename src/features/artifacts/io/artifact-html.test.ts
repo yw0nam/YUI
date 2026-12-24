@@ -35,7 +35,10 @@ describe("sanitizeArtifactHtml", () => {
     );
     expect(root.querySelector("style, script, img, button, [onclick]")).toBeNull();
     expect(root.innerHTML).not.toContain("evil.example");
-    expect(root.querySelector("p")?.className).toBe("muted");
+    const kept = root.querySelector("p")!;
+    expect(kept.classList.contains("muted")).toBe(true);
+    expect(kept.classList.contains("card")).toBe(false);
+    expect(kept.classList.contains("yui-artifact__close")).toBe(false);
     expect(root.querySelector("p")?.hasAttribute("style")).toBe(false);
     for (const name of ["<style>", "<script>", "<img>", "<button>", 'class "card"', "style"]) {
       expect(stripped).toContain(name);
@@ -59,7 +62,9 @@ describe("sanitizeArtifactHtml", () => {
     ]);
     const button = root.querySelector<HTMLButtonElement>("[data-artifact-link-id='l0']");
     expect(stripped).toEqual([]);
-    expect(button?.className).toBe("yui-artifact__ext-link tag ok");
+    expect(
+      ["yui-artifact__ext-link", "tag", "ok"].filter((name) => !button?.classList.contains(name)),
+    ).toEqual([]);
   });
 
   it("drops an svg xmlns without naming it", () => {

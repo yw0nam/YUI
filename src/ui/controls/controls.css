@@ -176,13 +176,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.yui-gain__hint {
-  display: block;
-  font-size: var(--yui-fs-sub);
-  line-height: 1.45;
-  color: var(--yui-text-mute);
-}
-
 .yui-gain__slider {
   --fill: 0.43;
   display: block;
@@ -282,6 +275,11 @@
 .yui-confirm__q {
   font-size: var(--yui-fs-sub);
   color: var(--yui-text-dim);
+}
+
+/* The buttons join the row's flex layout, except where a caller groups them (the preset row). */
+.yui-confirm__btns {
+  display: contents;
 }
 
 /* A control wrapped under its label in a narrow panel spans the row. */

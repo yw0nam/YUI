@@ -37,7 +37,7 @@ export const rowsInView = (root: Element): string[] =>
 
 /** The sentences in view under `root`: sub-lines, notes, footnotes and hints. */
 export const sentencesInView = (root: Element): string[] =>
-  [...root.querySelectorAll("p, .yui-row__sub, .yui-field-hint")]
+  [...root.querySelectorAll("p, .yui-row__sub")]
     .filter((el) => inView(el) && !el.matches(".yui-chat-status") && textOf(el) !== "")
     .map(textOf);
 

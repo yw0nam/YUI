@@ -46,12 +46,9 @@ export const glyph = (
 
 /** A check mark: a picked choice or a read Thread. */
 export const CHECK_PATHS = '<path d="M5 12.5 9.5 17 19 7"/>';
-export const CHECK_SVG = glyph(CHECK_PATHS);
 
 /** A cross: dismiss, delete or close. */
 export const CROSS_PATHS = '<path d="M6 6l12 12M18 6L6 18"/>';
-/** The cross at the 2px stroke the delete and dismiss buttons use. */
-export const CROSS_SVG = glyph(CROSS_PATHS, BOLD_ICON_ATTRS);
 
 /** The input's smaller cross: the attachment's remove and the error's dismiss glyph. */
 export const SMALL_CROSS_PATHS = '<path d="M7 7l10 10M17 7L7 17"/>';

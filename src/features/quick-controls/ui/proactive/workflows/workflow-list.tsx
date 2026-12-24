@@ -8,6 +8,7 @@ import {
   type WorkflowEntry,
 } from "../../../../../settings/backend/workflow-settings";
 import { Button } from "../../../../../ui/controls/button/button";
+import { ConfirmRow } from "../../../../../ui/controls/confirm-row/confirm-row";
 import { Row } from "../../../../../ui/controls/row/row";
 import { Glyph } from "../../../../../ui/glyph/glyph";
 import {
@@ -41,7 +42,6 @@ export function WorkflowList({
   const unmounted = useRef(false);
   const labelRef = useRef<HTMLInputElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
   const deleteRefs = useRef(new Map<string, HTMLButtonElement>());
   const wasOpen = useRef(false);
   const wasConfirming = useRef<string | null>(null);
@@ -53,10 +53,10 @@ export function WorkflowList({
     wasOpen.current = formOpen;
   }, [formOpen]);
 
-  // The confirm hands focus to Cancel; Cancel hands it back to the row's ×.
+  // Cancel hands the focus back to the row's ×.
   useEffect(() => {
-    if (confirming) cancelRef.current?.focus();
-    else if (wasConfirming.current) deleteRefs.current.get(wasConfirming.current)?.focus();
+    if (!confirming && wasConfirming.current)
+      deleteRefs.current.get(wasConfirming.current)?.focus();
     wasConfirming.current = confirming;
   }, [confirming]);
 
@@ -160,22 +160,16 @@ export function WorkflowList({
             </Button>
           </div>
           {confirming === entry.id ? (
-            <div className="yui-confirm">
-              <span className="yui-confirm__q">{t("cue.confirm_q")}</span>
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => {
-                  setConfirming(null);
-                  store.removeWorkflow(entry.id);
-                }}
-              >
-                {t("cue.confirm_go")}
-              </Button>
-              <Button size="sm" ref={cancelRef} onClick={() => setConfirming(null)}>
-                {t("cue.confirm_cancel")}
-              </Button>
-            </div>
+            <ConfirmRow
+              question={t("cue.confirm_q")}
+              cancelLabel={t("cue.confirm_cancel")}
+              confirmLabel={t("cue.confirm_go")}
+              onCancel={() => setConfirming(null)}
+              onConfirm={() => {
+                setConfirming(null);
+                store.removeWorkflow(entry.id);
+              }}
+            />
           ) : null}
         </Fragment>
       ))}

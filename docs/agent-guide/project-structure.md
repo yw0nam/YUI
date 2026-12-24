@@ -327,7 +327,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
             cue-list/                  # The cue lists and their source rows
           search/                      # Settings search over the mounted tab panels
           together/                    # The rows of every character
-            chain-cap/                 # The cap on characters addressing each other
             characters/                # One row per character
             group-chat/                # The Group chat row: Unified chat and one voice at a time
             mood-relations/            # The Mood and relations row: the two switches

@@ -1190,7 +1190,7 @@ h1 {
       <p class="yui-tabpanel__scope">${T.scopeEvery}</p>
       <h1 class="yui-tabpanel__title">${T.motionTitle}</h1>
       <div class="yui-tab-stack">
-        <div class="yui-sec">
+        <div>
           <div class="yui-sec__head"><h2 class="yui-sec__title">${T.expressionSec}</h2></div>
           <div class="yui-group">
             <div class="yui-gain">
@@ -1200,11 +1200,11 @@ h1 {
               </div>
               <span class="yui-gain__sub">${T.mouthSub}</span>
               <input class="yui-gain__slider yui-lipsync-gain__slider" type="range" min="0.5" max="6" step="0.1" value="2" style="--fill:0.2727" aria-label="${T.mouthLabel}" />
-              <span class="yui-gain__hint">${T.mouthHint}</span>
+              <span>${T.mouthHint}</span>
             </div>
           </div>
         </div>
-        <div class="yui-sec yui-motion-switches">
+        <div class="yui-motion-switches">
           <div class="yui-group">
             ${switchRowHTML({ cls: "yui-gaze-switch", label: T.gazeLabel, sub: T.gazeSub, checked: true })}
             ${switchRowHTML({ cls: "yui-tool-panels-switch", label: T.toolPanelsLabel, sub: T.toolPanelsSub, checked: true })}
@@ -1229,7 +1229,7 @@ h1 {
       <p class="yui-tabpanel__scope">${T.scopeEvery}</p>
       <h1 class="yui-tabpanel__title">${T.generalTitle}</h1>
       <div class="yui-tab-stack">
-        <div class="yui-sec">
+        <div>
           <div class="yui-sec__head"><h2 class="yui-sec__title">${T.helpSec}</h2></div>
           <div class="yui-group">
             <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${T.helpControlsLabel}</span><span class="yui-row__sub">${T.helpControlsSub}</span></div><button class="yui-btn" data-variant="link" type="button">${T.helpAsk}</button></div>
@@ -1237,7 +1237,7 @@ h1 {
             <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${T.helpReplayLabel}</span><span class="yui-row__sub">${T.helpReplaySub}</span></div><button class="yui-btn yui-help-replay" data-variant="link" type="button">${T.helpReplayAction}</button></div>
           </div>
         </div>
-        <div class="yui-sec">
+        <div>
           <div class="yui-group">
             <div class="yui-row">
               <div class="yui-row__main"><span class="yui-row__label">${T.langLabel}</span><span class="yui-row__sub">${T.langSub}</span></div>

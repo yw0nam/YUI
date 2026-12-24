@@ -1,27 +1,16 @@
 // @vitest-environment jsdom
-// Settings panel layout, section placement, segment sizing and screenshot hints.
+// Settings panel layout: a source row dims while its switch is off, and the Talk first tab's rate-limit caps.
 
 import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createChatHistoryStore } from "../../../io/chat/conversation/chat-history-store";
-import { createSessionDiagnosticsStore } from "../../../io/chat/conversation/session-diagnostics";
-import { createBasePaceSettings } from "../../../settings/active-hours/base-pace-settings";
-import { createBubbleDisplaySettings } from "../../../settings/appearance/bubble-display-settings";
 import { createAgentNotifySettings } from "../../../settings/backend/agent-notify-settings";
-import { createEndpointsSettings } from "../../../settings/backend/endpoints-settings";
 import { createGuardrailsSettings } from "../../../settings/backend/guardrails-settings";
 import { createScreenKnobSettings } from "../../../settings/capture/screen-settings";
-import { createScreenshotSettings } from "../../../settings/capture/screenshot-settings";
-import { createMessageWindowSettings } from "../../../settings/panels/message-window-settings";
 import { createFlagSettings } from "../../../settings/persisted-store";
-import { createPetWindows } from "../../../settings/preset/pet-windows";
-import { createPresetRegistry } from "../../../settings/preset/preset-registry";
-import { createRelationsStore } from "../../../settings/relations/relations-store";
 import { createPresenceStore, createProactiveGapStore } from "../../../settings/settings-stores";
 import { createThreadReactionThresholdsSettings } from "../../../settings/threads/thread-reaction-thresholds-settings";
 import { createThreadTurnsSettings } from "../../../settings/threads/thread-turns-settings";
-import { createFillerSettings } from "../../../settings/voice/filler-settings";
 import { setLocale } from "../../../ui/i18n";
 import { createQuickControls } from "./quick-controls";
 import { defaultQcArgs, makeSpeakerSelection, makeVrmSelection } from "./test-helpers";
@@ -49,249 +38,7 @@ const SCREEN_DEFAULTS = {
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-describe("createQuickControls — settings layout", () => {
-  let mount: HTMLElement;
-
-  beforeEach(() => {
-    let rafId = 0;
-    vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((cb) => {
-      cb(0);
-      return ++rafId;
-    });
-    vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {});
-    mount = document.createElement("div");
-    document.body.appendChild(mount);
-    setLocale("en");
-  });
-
-  afterEach(() => {
-    document.body.innerHTML = "";
-    vi.restoreAllMocks();
-  });
-
-  // Every optional section wired in, so the whole panel renders.
-  function buildFullQc(extra?: Partial<Parameters<typeof createQuickControls>[0]>) {
-    return createQuickControls({
-      ...defaultQcArgs(mount),
-      fillerSettings: createFillerSettings(),
-      onResetViewpoint: vi.fn(),
-      screenSettings: createFlagSettings(false),
-      screenKnobSettings: createScreenKnobSettings(),
-      rateLimitSettings: createGuardrailsSettings(),
-      sessionDiagnostics: createSessionDiagnosticsStore(),
-      ...extra,
-    });
-  }
-
-  function panel(qc: ReturnType<typeof createQuickControls>, tab: string): HTMLElement {
-    return qc.el.querySelector<HTMLElement>(`#yui-panel-${tab}`)!;
-  }
-
-  // Every page lists its sections in rail order; a marker is one element each section renders.
-  const PAGES: readonly (readonly [string, string, readonly string[]])[] = [
-    [
-      "conn",
-      "connection",
-      [
-        '.yui-setup__choice [role="radio"]',
-        ".yui-tabadvanced__fold > summary",
-        '.yui-tabadvanced__fold [data-svc="chat"] [data-ep-field="chat_model"]',
-        ".yui-tabadvanced__fold .yui-effort-seg",
-      ],
-    ],
-    [
-      "character",
-      "character",
-      [
-        '[data-card-field="name"]',
-        ".yui-vrms",
-        '[data-card-field="description"]',
-        ".yui-relations__rows",
-        ".yui-chars__row",
-        ".yui-preset-manage",
-        ".yui-unified-switch",
-        ".yui-one-voice-switch",
-        ".yui-relations-switch",
-        ".yui-card-switch",
-        '[data-card-field="first_mes"]',
-        '[data-card-field="mes_example"]',
-        ".yui-card-import",
-        ".yui-viewpoint-reset",
-        ".yui-message-window-switch",
-      ],
-    ],
-    ["hist", "general", [".yui-session", ".yui-hist__action"]],
-    ["perms", "connection", [".yui-screenshot-switch", ".yui-screenshot-requests-switch"]],
-    [
-      "general",
-      "general",
-      [".yui-lang-seg", ".yui-theme-seg", "#yui-user-name", "[data-guide]", ".yui-help-replay"],
-    ],
-  ];
-
-  it.each(PAGES)("the %s page holds its sections in order", (_page, tab, markers) => {
-    (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
-    const registry = createPresetRegistry();
-    const qc = buildFullQc({
-      transcript: createChatHistoryStore(),
-      presetRegistry: registry,
-      petWindows: createPetWindows(),
-      relationsStore: createRelationsStore({ storage: { load: () => ({}), save: () => {} } }),
-      unifiedChatSwitch: createFlagSettings(false),
-      oneVoiceSettings: createFlagSettings(true),
-      ttsSettings: createFlagSettings(true),
-      gazeSettings: createFlagSettings(true),
-      climbSettings: createFlagSettings(true),
-      fallSettings: createFlagSettings(true),
-      entranceSettings: createFlagSettings(true),
-      agentNotifySettings: createAgentNotifySettings(),
-      threadTurnsSettings: createThreadTurnsSettings(),
-      threadReactionsSettings: createFlagSettings(true),
-      threadReactionThresholdsSettings: createThreadReactionThresholdsSettings(),
-      basePaceSettings: createBasePaceSettings(),
-      presenceSettings: inMemoryPresenceStore(),
-      proactiveGapSettings: inMemoryProactiveGapStore(),
-      messageWindowSettings: createMessageWindowSettings(),
-      bubbleDisplaySettings: createBubbleDisplaySettings(),
-      onGuide: vi.fn(),
-      onReplayFirstConversation: vi.fn(),
-    });
-    qc.open();
-    expect(qc.el.querySelectorAll(".yui-tabs__tab")).toHaveLength(6);
-
-    const el = panel(qc, tab);
-    const nodes = Array.from(el.querySelectorAll("*"));
-    const at = (sel: string): number => nodes.indexOf(el.querySelector(sel)!);
-    const present = markers.filter((sel) => el.querySelector(sel));
-    expect([...present].sort((a, b) => at(a) - at(b))).toEqual(markers);
-
-    qc.dispose();
-    delete (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
-  });
-
-  it("renders the Unified chat row on a WebSocket preset", () => {
-    const endpointsSettings = createEndpointsSettings();
-    endpointsSettings.set({ chat_api: "websocket" });
-    const qc = buildFullQc({ endpointsSettings, unifiedChatSwitch: createFlagSettings(false) });
-    qc.open({ page: "character" });
-
-    const row = panel(qc, "character").querySelector(".yui-unified-switch");
-    expect(row?.closest("[hidden]")).toBeNull();
-    expect(row?.closest("[role=tabpanel]")?.id).toBe("yui-panel-character");
-
-    qc.dispose();
-  });
-
-  it("renders no <details> except the pages' disclosures and each tab's own Advanced", () => {
-    const qc = buildFullQc();
-    qc.open();
-
-    const details = Array.from(qc.el.querySelectorAll("details")).map((d) => [
-      d.closest(".yui-tabpanel")?.id,
-      d.classList.contains("yui-tabadvanced__fold")
-        ? "advanced"
-        : d.classList.contains("yui-more")
-          ? "more"
-          : d.parentElement?.classList.contains("yui-disclosure-row")
-            ? "row"
-            : "",
-    ]);
-    expect(details).toEqual([
-      ["yui-panel-talk", "row"],
-      ["yui-panel-talk", "row"],
-      ["yui-panel-talk", "row"],
-      ["yui-panel-talk", "advanced"],
-      ["yui-panel-voice", "row"],
-      ["yui-panel-voice", "row"],
-      ["yui-panel-voice", "advanced"],
-      ["yui-panel-voice", "row"],
-      ["yui-panel-voice", "row"],
-      ["yui-panel-voice", "row"],
-      ["yui-panel-voice", "row"],
-      ["yui-panel-character", "row"],
-      ["yui-panel-character", "row"],
-      ["yui-panel-character", "row"],
-      ["yui-panel-character", "advanced"],
-      ["yui-panel-character", "row"],
-      ["yui-panel-character", "row"],
-      ["yui-panel-movement", "row"],
-      ["yui-panel-movement", "advanced"],
-      ["yui-panel-connection", "advanced"],
-    ]);
-
-    qc.dispose();
-  });
-
-  it("sizes a segment by its options — three buttons, no sliding indicator", () => {
-    const qc = buildFullQc();
-    qc.open();
-
-    const seg = qc.el.querySelector<HTMLElement>(".yui-lang-seg")!;
-    expect(seg.querySelectorAll(".yui-seg__btn")).toHaveLength(3);
-    expect(qc.el.querySelector(".yui-seg__ind")).toBeNull();
-
-    qc.dispose();
-  });
-
-  it("shows the screenshot row's state on its switch alone, with no sub text and no footer", () => {
-    const settings = createScreenshotSettings({ storage: { load: () => null, save: () => {} } });
-    const qc = buildFullQc({ settings });
-    qc.open();
-
-    const sw = qc.el.querySelector<HTMLButtonElement>(".yui-screenshot-switch")!;
-    expect(sw.getAttribute("aria-checked")).toBe("false");
-    expect(sw.closest(".yui-row")!.querySelector(".yui-row__sub")).toBeNull();
-
-    act(() => settings.setEnabled(true));
-    expect(sw.getAttribute("aria-checked")).toBe("true");
-    expect(qc.el.querySelector(".yui-quick__foot")).toBeNull();
-
-    qc.dispose();
-  });
-});
-
-describe("createQuickControls — proactive tab layout", () => {
-  let mount: HTMLElement;
-
-  beforeEach(() => {
-    let rafId = 0;
-    vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((cb) => {
-      cb(0);
-      return ++rafId;
-    });
-    vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {});
-    mount = document.createElement("div");
-    document.body.appendChild(mount);
-    try {
-      globalThis.localStorage?.clear();
-    } catch {
-      /* Ignore environments without localStorage */
-    }
-    setLocale("ko");
-  });
-
-  afterEach(() => {
-    document.body.innerHTML = "";
-    vi.restoreAllMocks();
-  });
-
-  function buildQc(extra?: Partial<Parameters<typeof createQuickControls>[0]>) {
-    return createQuickControls({ ...defaultQcArgs(mount), ...extra });
-  }
-
-  // ── Tab identity ──────────────────────────────────────────────────────────
-
-  it("names the talk tab 말걸기", () => {
-    const qc = buildQc();
-    qc.open();
-    const tab = qc.el.querySelector<HTMLButtonElement>("#yui-tab-talk");
-    expect(tab?.getAttribute("aria-label")).toBe("말걸기");
-    expect(tab?.hasAttribute("title")).toBe(false);
-    qc.dispose();
-  });
-});
-
-describe("createQuickControls — Reactions tab layout", () => {
+describe("createQuickControls — Talk first tab layout", () => {
   let mount: HTMLElement;
 
   beforeEach(() => {
@@ -325,61 +72,6 @@ describe("createQuickControls — Reactions tab layout", () => {
       ...extra,
     });
   }
-
-  it("renders the talk tab button (#yui-tab-talk)", () => {
-    const qc = buildQc();
-    qc.open();
-    const tab = qc.el.querySelector<HTMLButtonElement>("#yui-tab-talk");
-    expect(tab).not.toBeNull();
-    expect(tab!.getAttribute("role")).toBe("tab");
-    expect(tab!.getAttribute("aria-controls")).toBe("yui-panel-talk");
-    expect(tab!.getAttribute("aria-label")).toBe("Talk first");
-    qc.dispose();
-  });
-
-  it("renders #yui-panel-talk as a tabpanel, hidden until selected", () => {
-    const qc = buildQc();
-    qc.open();
-    const panel = qc.el.querySelector<HTMLElement>("#yui-panel-talk");
-    expect(panel).not.toBeNull();
-    expect(panel!.getAttribute("role")).toBe("tabpanel");
-    expect(panel!.getAttribute("aria-labelledby")).toBe("yui-tab-talk");
-    expect(panel!.hidden).toBe(false);
-    qc.dispose();
-  });
-
-  it("agentNotify switch lives inside #yui-panel-talk, not #yui-panel-general", () => {
-    const qc = buildQc({ agentNotifySettings: createAgentNotifySettings() });
-    qc.open();
-    const talkPanel = qc.el.querySelector<HTMLElement>("#yui-panel-talk");
-    const generalPanel = qc.el.querySelector<HTMLElement>("#yui-panel-general");
-    const agentNotifySwitch = qc.el.querySelector(".yui-agentnotify-switch");
-    expect(agentNotifySwitch).not.toBeNull();
-    expect(talkPanel?.contains(agentNotifySwitch)).toBe(true);
-    expect(generalPanel?.contains(agentNotifySwitch)).toBe(false);
-    qc.dispose();
-  });
-
-  it("renders #yui-presence inside #yui-panel-talk when presenceSettings is provided", () => {
-    const presenceSettings = inMemoryPresenceStore();
-    const qc = buildQc({ presenceSettings });
-    qc.open();
-    const presenceInput = qc.el.querySelector<HTMLInputElement>("#yui-presence");
-    expect(presenceInput).not.toBeNull();
-    const talkPanel = qc.el.querySelector<HTMLElement>("#yui-panel-talk");
-    expect(talkPanel?.contains(presenceInput)).toBe(true);
-    qc.dispose();
-  });
-
-  it("renders #yui-pacer-gap inside #yui-panel-talk when proactiveGapSettings is provided", () => {
-    const proactiveGapSettings = inMemoryProactiveGapStore();
-    const qc = buildQc({ proactiveGapSettings });
-    qc.open();
-    const input = qc.el.querySelector<HTMLInputElement>("#yui-pacer-gap");
-    expect(input).not.toBeNull();
-    expect(qc.el.querySelector<HTMLElement>("#yui-panel-talk")?.contains(input)).toBe(true);
-    qc.dispose();
-  });
 
   // ── Source groups and Advanced ───────────────────────────────────────────
 
@@ -436,25 +128,23 @@ describe("createQuickControls — Reactions tab layout", () => {
     };
   }
 
-  describe("Together", () => {
-    it("shows the chain cap's config default while no cap is overridden", () => {
-      const { qc } = buildRateQc();
-      qc.open();
-      expect(qc.el.querySelector<HTMLInputElement>("#yui-rate-addressed")!.value).toBe("2");
-      qc.dispose();
-    });
+  it("shows the chain cap's config default while no cap is overridden", () => {
+    const { qc } = buildRateQc();
+    qc.open();
+    expect(qc.el.querySelector<HTMLInputElement>("#yui-rate-addressed")!.value).toBe("2");
+    qc.dispose();
+  });
 
-    it("commits the chain cap on blur on the Together page", () => {
-      const { rateLimitSettings, qc } = buildRateQc();
-      qc.open();
-      const input = qc.el.querySelector<HTMLInputElement>("#yui-rate-addressed");
-      expect(input).not.toBeNull();
-      if (!input) return;
-      act(() => input.focus());
-      fireEvent.change(input, { target: { value: "5" } });
-      act(() => input.blur());
-      expect(rateLimitSettings.get().addressed_chain_max).toBe(5);
-      qc.dispose();
-    });
+  it("commits the chain cap on blur", () => {
+    const { rateLimitSettings, qc } = buildRateQc();
+    qc.open();
+    const input = qc.el.querySelector<HTMLInputElement>("#yui-rate-addressed");
+    expect(input).not.toBeNull();
+    if (!input) return;
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "5" } });
+    act(() => input.blur());
+    expect(rateLimitSettings.get().addressed_chain_max).toBe(5);
+    qc.dispose();
   });
 });

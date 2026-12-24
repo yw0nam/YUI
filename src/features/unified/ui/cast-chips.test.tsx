@@ -161,7 +161,7 @@ it("puts a preset's face first and keeps the same node across a fresh entry with
   const avatar = face();
 
   expect(avatar?.tagName).toBe("SPAN");
-  expect(avatar?.className).toBe("yui-uc__avatar");
+  expect(avatar?.classList.contains("yui-uc__avatar")).toBe(true);
 
   render(
     [{ ...photo, crop: { ...photo.crop } }],
@@ -174,6 +174,6 @@ it("puts a preset's face first and keeps the same node across a fresh entry with
 
   render([{ id: "natsume", name: "Natsume" }], () => "idle", "natsume");
 
-  expect(face()?.className).toBe("yui-uc__dot");
+  expect(face()?.classList.contains("yui-uc__dot")).toBe(true);
   expect(face()?.tagName).toBe("SPAN");
 });

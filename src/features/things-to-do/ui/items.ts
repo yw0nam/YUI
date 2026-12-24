@@ -2,18 +2,18 @@
 
 import type { ThingsAvailability } from "../../../io/bridge/message/things";
 import type { FocusChoice } from "../../../settings/rest/rest-choices";
-import type { ThingsGlyph } from "./glyphs";
+import type { IconName } from "../../../ui/glyph/icon/icon-art";
 
 export type ThingsItem =
   | {
       id: "focus";
-      glyph: ThingsGlyph;
+      glyph: IconName;
       titleKey: string;
       kind: "focus";
     }
   | {
       id: "briefing" | "meeting";
-      glyph: ThingsGlyph;
+      glyph: IconName;
       titleKey: string;
       subKey: string;
       kind: "request";
