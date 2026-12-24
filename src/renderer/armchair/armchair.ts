@@ -192,15 +192,13 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     emit("sat");
   }
 
-  /**
-   * The body is not on the chair's clip: a one-shot went without ending, or nothing, an ambient clip
-   * or another chair clip plays (a replaced registry, or a clip override handing back past the hold).
-   */
+  /** The body is off the chair's clip: a one-shot never ended, or the clip is not the rest loop, a tool clip or a preview. */
   function lost(): boolean {
     const playing = motion.current();
     if (running) return playing?.id !== running.clip;
-    if (!playing || playing.kind === "ambient") return true;
-    return CHAIR_CLIP_IDS.has(playing.id) && playing.id !== REST_LOOP[at as ArmchairRest];
+    if (!playing) return true;
+    if (CHAIR_CLIP_IDS.has(playing.id)) return playing.id !== REST_LOOP[at as ArmchairRest];
+    return !playing.transient && !SEATED_TOOL_CLIP_IDS.has(playing.id);
   }
 
   /** Starts over from the watching pose at her model's size, for a swapped model or a lost clip. */
