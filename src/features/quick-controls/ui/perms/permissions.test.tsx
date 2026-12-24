@@ -132,6 +132,14 @@ describe("createPermissions", () => {
 });
 
 describe("screenshot request switch", () => {
+  it("puts the screenshot switch before the screen request switch on the page", () => {
+    const { page } = build();
+    const order = [
+      ...page.el.querySelectorAll(".yui-screenshot-switch, .yui-screenshot-requests-switch"),
+    ].map((el) => el.classList.contains("yui-screenshot-switch"));
+    expect(order).toEqual([true, false]);
+  });
+
   it("draws capture on the screenshot row and eye on the screen request row", () => {
     const { page, switchBtn } = build();
 

@@ -295,6 +295,16 @@ describe("createQuickControls — the Character tab", () => {
     void name;
   });
 
+  it("keeps the Unified chat row on the WebSocket API", () => {
+    const { endpointsSettings } = build();
+    act(() => endpointsSettings.set({ chat_api: "websocket" }));
+
+    const row = open("Group chat").querySelector(".yui-unified-switch");
+
+    expect(row).not.toBeNull();
+    expect(row?.closest("[hidden]")).toBeNull();
+  });
+
   it("the closed rows follow what changes in them", () => {
     const { unifiedChatSwitch, moodSwitch, vrmSelection, petWindows } = build();
     const field = (row: HTMLElement, label: string) => within(row).getByLabelText(label);
