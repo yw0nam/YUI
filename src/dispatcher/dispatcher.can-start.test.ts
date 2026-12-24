@@ -111,11 +111,6 @@ afterEach(() => {
 });
 
 describe("dispatcher.canStart", () => {
-  it("answers true when running with a free slot and no hold", () => {
-    make();
-    expect(dispatcher.canStart(cue())).toBe(true);
-  });
-
   it("answers false before start and true once running", () => {
     make({}, permissiveGuardrailsConfig(), false);
     const before = dispatcher.canStart(cue());
@@ -139,7 +134,7 @@ describe("dispatcher.canStart", () => {
     expect(dispatcher.canStart(cue())).toBe(false);
   });
 
-  it.each<[string, () => void]>([
+  it.each<[string, (pacer: { isHolding: () => boolean }) => void]>([
     [
       "do-not-disturb",
       () => {
@@ -152,13 +147,17 @@ describe("dispatcher.canStart", () => {
         present = false;
       },
     ],
-    ["the proactive gap", () => {}],
+    [
+      "the proactive gap",
+      (pacer) => {
+        pacer.isHolding = () => true;
+      },
+    ],
   ])("answers false under %s", (_name, hold) => {
-    const pacer = { isHolding: () => false, noteTurnStart: () => {} };
+    const pacer = { isHolding: (): boolean => false, noteTurnStart: () => {} };
     make({ pacer });
     expect(dispatcher.canStart(cue())).toBe(true);
-    hold();
-    if (_name === "the proactive gap") pacer.isHolding = () => true;
+    hold(pacer);
     expect(dispatcher.canStart(cue())).toBe(false);
   });
 

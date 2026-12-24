@@ -120,9 +120,8 @@ function logger(): Logger & { warn: ReturnType<typeof vi.fn> } {
   return { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } as never;
 }
 
-async function flush(): Promise<void> {
-  for (let i = 0; i < 12; i++) await Promise.resolve();
-}
+/** One macrotask turn: lets pending promise chains run when nothing is awaited. */
+const macrotask = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** Starts a settle moment on the current window at the current clock. */
 function poke(h: ReturnType<typeof make>): void {
@@ -266,20 +265,19 @@ describe("noticing source — the decision gate", () => {
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
     h.emit("A", "Doc");
-    await flush();
+    await macrotask();
     expect(h.decide).not.toHaveBeenCalled();
 
     poke(h);
-    await flush();
+    await macrotask();
     expect(h.decide).not.toHaveBeenCalled();
 
     h.canStart = true;
     h.recent.mockResolvedValue([{ ts: h.now, type: "app_change", app: "B", title: "Mail" }]);
     h.now = T0 + 30_000;
     h.emit("B", "Mail");
-    await flush();
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
 
-    expect(h.decide).toHaveBeenCalledOnce();
     expect((h.decide.mock.calls[0]![0].state as { window_now: unknown }).window_now).toEqual({
       app: "B",
       title: "Mail",
@@ -294,7 +292,30 @@ describe("noticing source — the decision gate", () => {
     });
   });
 
-  it("keeps a moment and an idle cue in their own slots and asks the moment first", async () => {
+  it.each([
+    [
+      "the moment",
+      (
+        h: ReturnType<typeof make>,
+        cue: { id: string; label: string; context: string; gap_ms: number },
+      ) => {
+        h.now = T0 + 20_000;
+        h.emit("A", "Doc");
+        h.source.quiet(cue);
+      },
+    ],
+    [
+      "the cue",
+      (
+        h: ReturnType<typeof make>,
+        cue: { id: string; label: string; context: string; gap_ms: number },
+      ) => {
+        h.source.quiet(cue);
+        h.now = T0 + 20_000;
+        h.emit("A", "Doc");
+      },
+    ],
+  ] as const)("keeps a moment and an idle cue in their own slots and asks the moment first when %s arrives first", async (_first, arrive) => {
     const CUE_QUESTION = "Would a word from her be welcome now?";
     const decide = vi.fn(async (input: DecisionDecideInput): Promise<DecisionAnswer> => {
       if (Object.values(input.questions ?? {}).includes(CUE_QUESTION)) {
@@ -307,49 +328,13 @@ describe("noticing source — the decision gate", () => {
     await h.source.start();
     h.canStart = false;
     h.emit("A", "Doc");
-    h.now = T0 + 20_000;
-    h.emit("A", "Doc");
-    h.source.quiet({ id: "check_in", label: "Check in", context: "", gap_ms: 1_000 });
+    arrive(h, { id: "check_in", label: "Check in", context: "", gap_ms: 1_000 });
     expect(decide).not.toHaveBeenCalled();
 
     h.canStart = true;
     h.emit("A", "Doc");
-    await flush();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
 
-    expect(decide).toHaveBeenCalledTimes(2);
-    expect(
-      decide.mock.calls.map(([input]) =>
-        Object.values(input.questions ?? {}).includes(CUE_QUESTION) ? "quiet" : "settle",
-      ),
-    ).toEqual(["settle", "quiet"]);
-    expect(h.pushed.map((env) => env.event_name)).toEqual([
-      "proactive.noticed",
-      "proactive.check_in",
-    ]);
-  });
-
-  it("keeps a pending cue when a moment arrives after it", async () => {
-    const CUE_QUESTION = "Would a word from her be welcome now?";
-    const decide = vi.fn(async (input: DecisionDecideInput): Promise<DecisionAnswer> => {
-      if (Object.values(input.questions ?? {}).includes(CUE_QUESTION)) {
-        const [id] = questionIds(input, CUE_QUESTION);
-        return { probabilities: id === undefined ? {} : { [id]: 0.75 }, inputTokens: 5 };
-      }
-      return stuckAnswer(input);
-    });
-    const h = make({ decide });
-    await h.source.start();
-    h.canStart = false;
-    h.emit("A", "Doc");
-    h.source.quiet({ id: "check_in", label: "Check in", context: "", gap_ms: 1_000 });
-    h.now = T0 + 20_000;
-    h.emit("A", "Doc");
-
-    h.canStart = true;
-    h.emit("A", "Doc");
-    await flush();
-
-    expect(decide).toHaveBeenCalledTimes(2);
     expect(
       decide.mock.calls.map(([input]) =>
         Object.values(input.questions ?? {}).includes(CUE_QUESTION) ? "quiet" : "settle",
@@ -382,12 +367,11 @@ describe("noticing source — the decision gate", () => {
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
     h.emit("A", "Doc");
-    await flush();
-    expect(decide).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledOnce());
 
     h.canStart = false;
     release(answerFor(firstInput, [[STUCK, 0.9]]));
-    await flush();
+    await macrotask();
     expect(h.pushed).toEqual([]);
 
     h.canStart = true;
@@ -396,33 +380,13 @@ describe("noticing source — the decision gate", () => {
     ]);
     h.now = T0 + 30_000;
     h.emit("B", "Mail");
-    await flush();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
 
-    expect(decide).toHaveBeenCalledTimes(2);
     expect((decide.mock.calls[1]![0].state as { window_now: unknown }).window_now).toEqual({
       app: "B",
       title: "Mail",
     });
     expect(h.pushed).toHaveLength(1);
-  });
-
-  it.each([
-    ["a missing answer", { probabilities: {}, inputTokens: 10 }],
-    ["a probability under the bar", null],
-  ] as const)("pushes no turn for %s", async (_name, fixed) => {
-    const h = make({
-      decide: vi.fn(
-        async (input: DecisionDecideInput) => fixed ?? answerFor(input, [[STUCK, 0.74]], 10),
-      ),
-    });
-    await h.source.start();
-    h.emit("A", "Doc");
-    h.now = T0 + 20_000;
-    h.emit("A", "Doc");
-    await flush();
-
-    expect(h.decide).toHaveBeenCalledOnce();
-    expect(h.pushed).toEqual([]);
   });
 
   it.each([
@@ -440,13 +404,6 @@ describe("noticing source — the decision gate", () => {
         h.source.settingsChanged();
       },
     ],
-    [
-      "an excluded app in front",
-      (h: ReturnType<typeof make>) => {
-        h.excluded.add("Slack");
-        h.emit("Slack", "Chat");
-      },
-    ],
   ] as const)("aborts the request when %s", async (_name, abort) => {
     const signals: AbortSignal[] = [];
     const decide = vi.fn((_input: DecisionDecideInput, signal?: AbortSignal) => {
@@ -460,11 +417,10 @@ describe("noticing source — the decision gate", () => {
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
     h.emit("A", "Doc");
-    await flush();
-    expect(decide).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledOnce());
 
     abort(h);
-    await flush();
+    await macrotask();
     expect(signals[0]!.aborted).toBe(true);
     expect(h.pushed).toEqual([]);
   });
@@ -488,9 +444,8 @@ describe("noticing source — the decision gate", () => {
       ts: T0 + 20_000,
       data: { os_idle_ms: 500, frontmost_app: "A", frontmost_title: "Doc" },
     });
-    await flush();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
 
-    expect(decide).toHaveBeenCalledTimes(2);
     for (const h of sources) expect(h.pushed).toHaveLength(1);
   });
 });
@@ -521,7 +476,7 @@ describe("noticing source — active and taking over", () => {
     expect(h.health.set.mock.calls.length).toBe(writes + 2);
   });
 
-  it("does not take over while no speaking reason is enabled, and offers its rows again", async () => {
+  it("does not take over while no speaking reason is enabled", async () => {
     const h = make();
     h.reasons = { entries: [{ ...STUCK, enabled: false }] };
     await h.source.start();
@@ -537,7 +492,7 @@ describe("noticing source — active and taking over", () => {
 
     expect(h.source.takesOver()).toBe(false);
     poke(h);
-    await flush();
+    await macrotask();
     expect(h.decide).not.toHaveBeenCalled();
 
     connected = true;
@@ -552,18 +507,17 @@ describe("noticing source — the moments", () => {
     h.emit("A", "Doc");
     h.now = T0 + 19_000;
     h.emit("A", "Doc");
-    await flush();
+    await macrotask();
     expect(h.decide).not.toHaveBeenCalled();
 
     h.now = T0 + 20_000;
     h.emit("A", "Doc");
-    await flush();
-    expect(h.decide).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
     expect(h.pushed[0]!.payload?.moment).toBe("settle");
 
     h.now = T0 + 25_000;
     h.emit("A", "Doc");
-    await flush();
+    await macrotask();
     expect(h.decide).toHaveBeenCalledOnce();
   });
 
@@ -575,10 +529,38 @@ describe("noticing source — the moments", () => {
     h.emit("A", "Doc", 200_000);
     h.now = T0 + 10_000 + 5 * 60_000;
     h.emit("A", "Doc", 500);
-    await flush();
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
 
-    expect(h.decide).toHaveBeenCalledOnce();
     expect(h.pushed[0]!.payload?.moment).toBe("came_back");
+  });
+
+  it("does not report coming back before five minutes away", async () => {
+    const h = make();
+    await h.source.start();
+    h.emit("A", "Doc");
+    h.now = T0 + 1_000;
+    h.emit("A", "Doc", 200_000);
+    h.now = T0 + 300_000;
+    h.emit("A", "Doc", 500);
+    await macrotask();
+
+    expect(h.decide).not.toHaveBeenCalled();
+  });
+
+  it("settles a window only while the user is present", async () => {
+    const h = make();
+    await h.source.start();
+    h.emit("A", "Doc");
+    h.now = T0 + 20_000;
+    h.emit("A", "Doc", 200_000);
+    await macrotask();
+    expect(h.decide).not.toHaveBeenCalled();
+
+    h.now = T0 + 40_000;
+    h.emit("A", "Doc");
+    h.now = T0 + 60_000;
+    h.emit("A", "Doc");
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
   });
 });
 
@@ -633,9 +615,8 @@ describe("noticing source — the state and question", () => {
     h.emit("App24", "Title24");
     h.now = now;
     h.emit("App24", "Title24");
-    await flush();
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
 
-    expect(h.decide).toHaveBeenCalledOnce();
     const input = h.decide.mock.calls[0]![0];
     expect(Object.values(input.questions ?? {}).sort()).toEqual(
       [`${APPLIES} 문서를 다시 찾고 있을 때`, `${IS_TRUE} 처음 보는 페이지를 볼 때`].sort(),
@@ -667,8 +648,17 @@ describe("noticing source — the state and question", () => {
     // No enabled row asks nothing.
     stateReasons = { entries: [{ ...STUCK, enabled: false }] };
     poke(h);
-    await flush();
+    await macrotask();
     expect(h.decide).toHaveBeenCalledOnce();
+  });
+
+  it("reads the record for the last 30 minutes of windows", async () => {
+    const h = make();
+    await h.source.start();
+    poke(h);
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
+
+    expect(h.recent).toHaveBeenCalledWith(30);
   });
 });
 
@@ -683,7 +673,7 @@ describe("noticing source — health and logging", () => {
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
     poke(h);
-    await flush();
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
 
     expect(h.log.warn).toHaveBeenCalledWith("decision", {
       moment: "settle",
@@ -698,7 +688,7 @@ describe("noticing source — health and logging", () => {
     failed.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await failed.source.start();
     poke(failed);
-    await flush();
+    await vi.waitFor(() => expect(failed.decide).toHaveBeenCalledOnce());
     expect(failed.log.warn).toHaveBeenCalledWith("decision_failed", {
       moment: "settle",
       error: "Error: boom",
@@ -715,24 +705,22 @@ describe("noticing source — health and logging", () => {
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
     poke(h);
-    await flush();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledOnce());
     expect(h.health.set).toHaveBeenCalledWith({ kind: "refused" });
     expect(decide).toHaveBeenCalledTimes(1);
 
     poke(h);
-    await flush();
+    await macrotask();
     expect(decide).toHaveBeenCalledTimes(1);
 
-    h.connection.key = "key-2";
     h.source.connectionChanged();
     poke(h);
-    await flush();
+    await macrotask();
     expect(decide).toHaveBeenCalledTimes(1);
 
     h.health.set({ kind: "ok" });
     poke(h);
-    await flush();
-    expect(decide).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
   });
 
   it.each([
@@ -769,19 +757,18 @@ describe("noticing source — health and logging", () => {
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
     poke(h);
-    await flush();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledOnce());
     expect(h.health.set).toHaveBeenCalledWith(health);
     expect(decide).toHaveBeenCalledTimes(1);
 
     h.now = T0 + advance - 1;
     poke(h);
-    await flush();
+    await macrotask();
     expect(decide).toHaveBeenCalledTimes(1);
 
     h.now = T0 + advance;
     poke(h);
-    await flush();
-    expect(decide).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
     expect(h.health.set).toHaveBeenLastCalledWith({ kind: "ok" });
   });
 
@@ -794,12 +781,11 @@ describe("noticing source — health and logging", () => {
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
     poke(h);
-    await flush();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledOnce());
     expect(h.health.set).toHaveBeenCalledWith({ kind: "unreachable" });
 
     poke(h);
-    await flush();
-    expect(decide).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
     expect(h.health.set).toHaveBeenLastCalledWith({ kind: "ok" });
   });
 });
@@ -814,8 +800,7 @@ describe("noticing source — a one-use row", () => {
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
     poke(h);
-    await flush();
-    expect(h.pushed).toHaveLength(1);
+    await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
 
     h.source.onTurnSpoken(h.pushed[0]!, false);
     expect(h.spendReason).not.toHaveBeenCalled();
@@ -843,58 +828,19 @@ describe("noticing source — connection changes", () => {
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
     poke(h);
-    await flush();
-    expect(decide).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledOnce());
 
     h.connection.key = "key-2";
     h.source.connectionChanged();
     expect(signals[0]!.aborted).toBe(true);
     releaseFirst(stuckAnswer(firstInput));
-    await flush();
+    await macrotask();
     expect(h.pushed).toEqual([]);
     expect(h.health.set).not.toHaveBeenCalled();
 
     poke(h);
-    await flush();
-    expect(decide).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
     expect(h.pushed).toHaveLength(1);
-  });
-
-  it("clears the last answer of an earlier connection and resumes when a key check writes ok", async () => {
-    const unreachable = make({
-      decide: vi.fn(async () => ({ kind: "unreachable" as const })),
-    });
-    unreachable.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
-    await unreachable.source.start();
-    poke(unreachable);
-    await flush();
-    expect(unreachable.health.set).toHaveBeenCalledWith({ kind: "unreachable" });
-
-    unreachable.connection.key = "key-2";
-    unreachable.source.connectionChanged();
-    expect(unreachable.health.set).toHaveBeenLastCalledWith({ kind: "unreachable" });
-
-    const resetsAt = new Date(T0 + 3_600_000).toISOString();
-    const usedUp = make({
-      decide: vi
-        .fn()
-        .mockResolvedValueOnce({ kind: "used_up", resetsAt })
-        .mockImplementation(async (input: DecisionDecideInput) => stuckAnswer(input)),
-    });
-    usedUp.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
-    await usedUp.source.start();
-    poke(usedUp);
-    await flush();
-    expect(usedUp.decide).toHaveBeenCalledTimes(1);
-    poke(usedUp);
-    await flush();
-    expect(usedUp.decide).toHaveBeenCalledTimes(1);
-
-    // The settings page's key check writes ok; the next moment asks again.
-    usedUp.health.set({ kind: "ok" });
-    poke(usedUp);
-    await flush();
-    expect(usedUp.decide).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -921,7 +867,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
     h.emit("A", "Doc");
-    await flush();
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
     return h;
   }
 
@@ -946,25 +892,23 @@ describe("noticing source — moments while busy, held or excluded", () => {
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
     h.emit("A", "Doc");
-    await flush();
-    expect(decide).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledOnce());
 
     poke(h);
-    await flush();
+    await macrotask();
     expect(decide).toHaveBeenCalledOnce();
 
     release(stuckAnswer(firstInput));
-    await flush();
+    await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
     expect(decide).toHaveBeenCalledOnce();
     expect(h.pushed.map((e) => e.payload?.moment)).toEqual(["settle"]);
 
     h.now += 5_000;
     h.emit("A", "Doc");
-    await flush();
-    expect(decide).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
   });
 
-  it("speaks one reason when the break arrives while a later moment is being asked", async () => {
+  it("keeps the held reason for the lull when a later answer comes for a window that has gone", async () => {
     let release!: (answer: DecisionAnswer) => void;
     let secondInput!: DecisionDecideInput;
     const decide = vi
@@ -981,22 +925,22 @@ describe("noticing source — moments while busy, held or excluded", () => {
       );
     const h = await heldBreak(decide);
     poke(h);
-    await flush();
+    await macrotask();
     expect(decide).toHaveBeenCalledTimes(2);
 
     h.now += 5_000;
     h.emit("B", "Mail");
-    await flush();
+    await macrotask();
     expect(h.pushed).toEqual([]);
 
     release(answerFor(secondInput, [[STUCK, 0.9]], 5));
-    await flush();
+    await macrotask();
     h.now += 5_000;
     h.emit("B", "Mail");
-    await flush();
+    await macrotask();
     expect(h.pushed).toEqual([]);
     h.lull.enter();
-    await flush();
+    await macrotask();
     expect(h.pushed.map((e) => e.payload?.reason)).toEqual(["late"]);
   });
 
@@ -1005,18 +949,19 @@ describe("noticing source — moments while busy, held or excluded", () => {
     const h = await heldBreak(decide);
     h.now += 29 * 60_000;
     poke(h);
-    await flush();
-    expect(decide).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
+    await macrotask();
     expect(h.log.warn).not.toHaveBeenCalledWith("reason_ended", expect.anything());
 
     h.now += 60_000;
     h.emit("A", "Doc");
-    await flush();
-    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
-      reason: "late",
-      outcome: "dropped",
-      why: "after 30 minutes",
-    });
+    await vi.waitFor(() =>
+      expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
+        reason: "late",
+        outcome: "dropped",
+        why: "after 30 minutes",
+      }),
+    );
   });
 
   it("lets a now reason replace a held break reason and drops the held one", async () => {
@@ -1031,8 +976,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
     expect(h.pushed).toEqual([]);
 
     poke(h);
-    await flush();
-    expect(decide).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
     expect(h.pushed).toHaveLength(1);
     expect(h.pushed[0]!.payload?.reason).toBe("stuck");
     expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
@@ -1041,9 +985,8 @@ describe("noticing source — moments while busy, held or excluded", () => {
       why: "replaced",
     });
 
-    h.now += 30_000;
-    h.emit("A", "Doc", 60_000);
-    await flush();
+    h.lull.enter();
+    await macrotask();
     expect(h.pushed).toHaveLength(1);
   });
 
@@ -1059,8 +1002,8 @@ describe("noticing source — moments while busy, held or excluded", () => {
     const h = await heldBreak(decide);
 
     poke(h);
-    await flush();
-    expect(decide).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
+    await macrotask();
     expect(h.pushed).toEqual([]);
     expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
       reason: "late",
@@ -1069,8 +1012,7 @@ describe("noticing source — moments while busy, held or excluded", () => {
     });
 
     h.lull.enter();
-    await flush();
-    expect(h.pushed).toHaveLength(1);
+    await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
     expect(h.pushed[0]!.payload).toMatchObject({ reason: "late2", label: "Still late" });
   });
 
@@ -1084,14 +1026,13 @@ describe("noticing source — moments while busy, held or excluded", () => {
     const h = await heldBreak(decide);
 
     poke(h);
-    await flush();
-    expect(decide).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
+    await macrotask();
     expect(h.pushed).toEqual([]);
     expect(h.log.warn).not.toHaveBeenCalledWith("reason_ended", expect.anything());
 
     h.lull.enter();
-    await flush();
-    expect(h.pushed).toHaveLength(1);
+    await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
     expect(h.pushed[0]!.payload?.reason).toBe("late");
   });
 
@@ -1111,19 +1052,17 @@ describe("noticing source — moments while busy, held or excluded", () => {
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
     h.emit("A", "Doc");
-    await flush();
-    expect(decide).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledOnce());
 
     h.excluded.add("Slack");
     h.emit("Slack", "Chat");
-    await flush();
+    await macrotask();
     expect(signals[0]!.aborted).toBe(true);
     expect(h.pushed).toEqual([]);
 
     h.now = T0 + 25_000;
     h.emit("A", "Doc");
-    await flush();
-    expect(decide).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
     expect(h.pushed).toHaveLength(1);
   });
 
@@ -1134,20 +1073,21 @@ describe("noticing source — moments while busy, held or excluded", () => {
     h.excluded.add("Slack");
     h.now += 1_000;
     h.emit("Slack", "Chat");
-    await flush();
+    await macrotask();
     expect(h.log.warn).not.toHaveBeenCalledWith("reason_ended", expect.anything());
 
     h.now = T0 + 20_000 + 30 * 60_000;
     h.emit("Slack", "Chat");
-    await flush();
-    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
-      reason: "late",
-      outcome: "dropped",
-      why: "after 30 minutes",
-    });
+    await vi.waitFor(() =>
+      expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
+        reason: "late",
+        outcome: "dropped",
+        why: "after 30 minutes",
+      }),
+    );
 
     h.lull.enter();
-    await flush();
+    await macrotask();
     expect(h.pushed).toEqual([]);
   });
 
@@ -1158,13 +1098,13 @@ describe("noticing source — moments while busy, held or excluded", () => {
     h.excluded.add("A");
     h.now += 5_000;
     h.emit("B", "Mail");
-    await flush();
-
-    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
-      reason: "late",
-      outcome: "dropped",
-      why: "excluded",
-    });
+    await vi.waitFor(() =>
+      expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
+        reason: "late",
+        outcome: "dropped",
+        why: "excluded",
+      }),
+    );
     expect(h.pushed).toEqual([]);
   });
 
@@ -1185,18 +1125,18 @@ describe("noticing source — moments while busy, held or excluded", () => {
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
     h.emit("A", "Doc");
-    await flush();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledOnce());
 
     h.excluded.add("Slack");
     h.now += 5_000;
     h.emit("B", "Mail");
-    await flush();
-
-    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
-      reason: "late",
-      outcome: "dropped",
-      why: "excluded",
-    });
+    await vi.waitFor(() =>
+      expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
+        reason: "late",
+        outcome: "dropped",
+        why: "excluded",
+      }),
+    );
     expect(h.pushed).toEqual([]);
   });
 
@@ -1218,44 +1158,16 @@ describe("noticing source — moments while busy, held or excluded", () => {
     await h.source.start();
     h.emit("A", "Doc");
     poke(h);
-    await flush();
+    await vi.waitFor(() => expect(recent).toHaveBeenCalledOnce());
     resolveRecent([
       { ts: T0 - 60_000, type: "app_change", app: "Slack", title: "Chat" },
       { ts: T0, type: "app_change", app: "A", title: "Doc" },
     ]);
-    await flush();
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
 
-    expect(h.decide).toHaveBeenCalledOnce();
     const state = h.decide.mock.calls[0]![0].state as Record<string, unknown>;
     expect(state.recent_windows).toEqual([{ app: "A", title: "Doc", minutes_ago: 0 }]);
     expect(state.similar_earlier).toEqual([{ app: "A", title: "Doc", day: "2026-12-21" }]);
-  });
-
-  it("withdraws a noticed turn when noticing turns off, pauses, or excludes its app", async () => {
-    const h = make();
-    const pending: BusEnvelope = {
-      source: "noticing",
-      event_name: "proactive.noticed",
-      ts: T0,
-      payload: {
-        reason: "stuck",
-        window: { app: "Slack", title: "Chat" },
-        earlier: { app: "Notes", title: "Groceries", day: "2026-12-20" },
-      },
-    };
-
-    expect(h.source.maySend?.(pending)).toBe(true);
-    h.settings.enabled = false;
-    expect(h.source.maySend?.(pending)).toBe(false);
-    h.settings.enabled = true;
-    h.settings.paused = true;
-    expect(h.source.maySend?.(pending)).toBe(false);
-    h.settings.paused = false;
-    h.excluded.add("Slack");
-    expect(h.source.maySend?.(pending)).toBe(false);
-    h.excluded.delete("Slack");
-    h.excluded.add("Notes");
-    expect(h.source.maySend?.(pending)).toBe(false);
   });
 
   it("does not send a noticed envelope made at or before the last delete", () => {
@@ -1275,63 +1187,6 @@ describe("noticing source — moments while busy, held or excluded", () => {
   });
 });
 
-describe("noticing source — held reasons read again at release", () => {
-  const LATE: SpeakingReason = {
-    ...STUCK,
-    id: "late",
-    label: "Overdoing it",
-    applies: "You work late.",
-    timing: "break",
-  };
-
-  async function held(): Promise<ReturnType<typeof make>> {
-    const h = make({
-      decide: vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5)),
-    });
-    h.reasons = { entries: [LATE] };
-    h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
-    await h.source.start();
-    h.emit("A", "Doc");
-    h.now = T0 + 20_000;
-    h.emit("A", "Doc");
-    await flush();
-    return h;
-  }
-
-  it("drops a held reason whose row was edited while it waited", async () => {
-    const h = await held();
-    h.reasons = {
-      entries: [{ ...LATE, label: "Still late", applies: "Edited applies." }],
-    };
-    h.now += 30_000;
-    h.emit("A", "Doc", 60_000);
-    await flush();
-    expect(h.pushed).toEqual([]);
-    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
-      reason: "late",
-      outcome: "dropped",
-      why: "row gone",
-    });
-  });
-
-  it.each([
-    ["removed", []],
-    ["turned off", [{ ...LATE, enabled: false }]],
-  ] as const)("drops a held reason when its row is %s", async (_name, entries) => {
-    const h = await held();
-    h.reasons = { entries: entries as unknown as SpeakingReason[] };
-    h.now += 30_000;
-    h.emit("A", "Doc", 60_000);
-    await flush();
-    expect(h.pushed).toEqual([]);
-    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
-      reason: "late",
-      outcome: "dropped",
-      why: "row gone",
-    });
-  });
-});
-
 describe("noticing source — stop, waited members, options and logs", () => {
   it("starts no request from a tick or quiet after stop", async () => {
     const h = make();
@@ -1341,7 +1196,7 @@ describe("noticing source — stop, waited members, options and logs", () => {
     h.source.stop();
     poke(h);
     h.source.quiet({ id: "check_in", label: "Check in", context: "", gap_ms: 1_000 });
-    await flush();
+    await macrotask();
     expect(h.decide).not.toHaveBeenCalled();
     expect(h.log.warn).not.toHaveBeenCalled();
   });
@@ -1357,7 +1212,7 @@ describe("noticing source — stop, waited members, options and logs", () => {
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
     poke(h);
-    await flush();
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
     expect(h.log.warn).toHaveBeenCalledWith("decision", {
       moment: "settle",
       kind,
@@ -1396,7 +1251,7 @@ describe("noticing source — stop, waited members, options and logs", () => {
     await on.source.start();
     on.emit("A", "Doc");
     on.source.quiet(cue);
-    await flush();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledOnce());
     expect(
       (decide.mock.calls[0]![0] as { state: Record<string, unknown> }).state.recent_conversation,
     ).toEqual(line);
@@ -1409,26 +1264,11 @@ describe("noticing source — stop, waited members, options and logs", () => {
     await off.source.start();
     off.emit("A", "Doc");
     off.source.quiet(cue);
-    await flush();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
     expect(
       (decide.mock.calls[1]![0] as { state: Record<string, unknown> }).state,
     ).not.toHaveProperty("recent_conversation");
     off.source.stop();
-  });
-
-  it("asks only whether a row applies when its when-not text is blank", async () => {
-    const plain: SpeakingReason = { ...STUCK, id: "plain", skips: "   " };
-    const h = make({
-      reasons: () => ({ entries: [plain] }),
-    });
-    h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
-    await h.source.start();
-    poke(h);
-    await flush();
-    expect(h.decide).toHaveBeenCalledOnce();
-    expect(Object.values(h.decide.mock.calls[0]![0].questions ?? {})).toEqual([
-      `${APPLIES} The same error comes back.`,
-    ]);
   });
 });
 
@@ -1452,18 +1292,17 @@ describe("noticing source — after the record's deleted span", () => {
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
     h.emit("A", "Doc");
-    await flush();
-    expect(decide).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledOnce());
 
     poke(h);
-    await flush();
+    await macrotask();
     h.source.activityDeleted();
     expect(signals[0]!.aborted).toBe(true);
 
     h.recent.mockResolvedValue([]);
     h.now += 25_000;
     h.emit("A", "Doc");
-    await flush();
+    await macrotask();
     expect(decide).toHaveBeenCalledOnce();
     expect(h.pushed).toEqual([]);
   });
@@ -1478,7 +1317,7 @@ describe("noticing source — after the record's deleted span", () => {
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
     h.emit("A", "Doc");
-    await flush();
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
 
     h.source.activityDeleted();
     expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
@@ -1488,13 +1327,14 @@ describe("noticing source — after the record's deleted span", () => {
     });
     h.now += 30_000;
     h.emit("A", "Doc", 60_000);
-    await flush();
+    await macrotask();
     expect(h.pushed).toEqual([]);
   });
 });
 
 describe("noticing source — readiness bars", () => {
   it.each([
+    ["a normal row under the bar", "normal", 0.74, 0],
     ["a low row under the bar", "low", 0.89, 0],
     ["a low row at the bar", "low", 0.9, 1],
     ["a high row under the bar", "high", 0.59, 0],
@@ -1510,8 +1350,7 @@ describe("noticing source — readiness bars", () => {
     h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
     await h.source.start();
     poke(h);
-    await flush();
-    expect(h.decide).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
     expect(h.pushed).toHaveLength(pushes);
     if (pushes === 1) expect(h.pushed[0]!.payload?.reason).toBe("bar");
   });

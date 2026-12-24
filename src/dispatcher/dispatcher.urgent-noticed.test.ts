@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BackendCaller } from "./backend/backend-caller";
 import { type BusEnvelope, createEventBus, type EventBus } from "./core/event-bus";
 import { createGuardrails } from "./core/guardrails";
-import { createDispatcher, type DispatcherDeps } from "./dispatcher";
+import { createDispatcher, type Dispatcher, type DispatcherDeps } from "./dispatcher";
 import {
   createDefaultAddressedChain,
   type DeferredCall,
@@ -30,6 +30,22 @@ const urgentNoticed = (payload: Record<string, unknown> = {}): BusEnvelope => ({
     window: { app: "Safari", title: "Error 500" },
     ...payload,
   },
+});
+
+const tap = (ts: number): BusEnvelope => ({
+  source: "os_event_watcher",
+  event_name: "proactive.tap_bored",
+  ts,
+  dnd_override: false,
+  payload: { cue_id: "tap_bored", label: "tap" },
+});
+
+const focusEnded = (): BusEnvelope => ({
+  source: "focus_source",
+  event_name: "focus.ended",
+  ts: NOW,
+  dnd_override: true,
+  payload: { planned_min: 25, elapsed_min: 25, ended_early: false },
 });
 
 let bus: EventBus;
@@ -110,6 +126,52 @@ describe("dispatcher — urgent noticed", () => {
     await vi.advanceTimersByTimeAsync(20);
 
     expect(vi.mocked(backendCaller.call)).not.toHaveBeenCalled();
+    expect(dispatcher.waiting()).toEqual([]);
+    expect(vi.mocked(logger.warn)).toHaveBeenCalledWith("reason_ended", {
+      reason: "danger",
+      outcome: "dropped",
+      why: "cannot start at once",
+    });
+    dispatcher.stop();
+  });
+
+  it.each<[string, Partial<DispatcherDeps>, (dispatcher: Dispatcher) => Promise<void>]>([
+    [
+      "the backend is degraded",
+      {},
+      async (dispatcher) => {
+        for (let i = 0; i < 3; i++) {
+          bus.push(tap(NOW + i));
+          await vi.advanceTimersByTimeAsync(20);
+          callDeferred[i]!.resolve("network_drop");
+          await vi.advanceTimersByTimeAsync(20);
+        }
+        expect(dispatcher.state()).toBe("degraded");
+      },
+    ],
+    ["the user is away", { isPresent: () => false }, async () => {}],
+    ["a Focus runs", { isDndOn: () => true, isFocusOn: () => true }, async () => {}],
+    [
+      "a Focus end waits for its retry",
+      {},
+      async (dispatcher) => {
+        bus.push(focusEnded());
+        await vi.advanceTimersByTimeAsync(20);
+        expect(callDeferred).toHaveLength(1);
+        callDeferred[0]!.resolve("network_drop");
+        await vi.advanceTimersByTimeAsync(20);
+        expect(dispatcher.queue().map((env) => env.event_name)).toEqual(["focus.ended"]);
+      },
+    ],
+  ])("drops an urgent reason while %s", async (_when, extra, setUp) => {
+    const { dispatcher, logger } = make(extra);
+    await setUp(dispatcher);
+    const callsBefore = vi.mocked(backendCaller.call).mock.calls.length;
+
+    bus.push(urgentNoticed());
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(vi.mocked(backendCaller.call)).toHaveBeenCalledTimes(callsBefore);
     expect(dispatcher.waiting()).toEqual([]);
     expect(vi.mocked(logger.warn)).toHaveBeenCalledWith("reason_ended", {
       reason: "danger",

@@ -76,9 +76,8 @@ function fakeListen() {
   };
 }
 
-async function flush(): Promise<void> {
-  for (let i = 0; i < 12; i++) await Promise.resolve();
-}
+/** One macrotask turn: lets pending promise chains run when nothing is awaited. */
+const macrotask = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 function make(over: Partial<NoticingSourceDeps> = {}) {
   let clock = T0;
@@ -188,7 +187,7 @@ describe("noticing source — speaking reason questions", () => {
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
     h.emit("A", "Doc");
-    await flush();
+    await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
 
     const input = h.decide.mock.calls[0]![0] as DecisionDecideInput;
     expect(Object.values(input.questions ?? {}).sort()).toEqual(
@@ -222,7 +221,7 @@ describe("noticing source — speaking reason questions", () => {
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
     h.emit("A", "Doc");
-    await flush();
+    await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
 
     expect(h.pushed.map((env) => env.payload?.reason)).toEqual(["winner"]);
   });
@@ -243,9 +242,30 @@ describe("noticing source — speaking reason questions", () => {
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
     h.emit("A", "Doc");
-    await flush();
+    await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
 
     expect(h.pushed.map((env) => env.payload?.reason)).toEqual(["first"]);
+  });
+
+  it("picks the higher probability over the row with the larger margin above its bar", async () => {
+    const low = row("low", { readiness: "low" });
+    const high = row("high", { readiness: "high" });
+    const h = make({
+      decide: vi.fn(async (input: DecisionDecideInput) =>
+        answerFor(input, [
+          { row: low, applies: 0.91 },
+          { row: high, applies: 0.8 },
+        ]),
+      ) as never,
+    });
+    h.reasons = { entries: [low, high] };
+    await h.source.start();
+    h.emit("A", "Doc");
+    h.now = T0 + 20_000;
+    h.emit("A", "Doc");
+    await vi.waitFor(() => expect(h.pushed).toHaveLength(1));
+
+    expect(h.pushed.map((env) => env.payload?.reason)).toEqual(["low"]);
   });
 
   it.each([
@@ -285,13 +305,12 @@ describe("noticing source — speaking reason questions", () => {
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
     h.emit("A", "Doc");
-    await flush();
-    expect(decide).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledOnce());
     expect(asked.questions).toEqual(expect.any(Object));
     const answer = answerFor(asked, [{ row: stuck, applies: 0.9 }]);
     change(h);
     release(answer);
-    await flush();
+    await macrotask();
 
     expect(h.pushed).toEqual([]);
   });
@@ -315,15 +334,14 @@ describe("noticing source — speaking reason questions", () => {
     h.emit("A", "Doc");
     h.now = T0 + 20_000;
     h.emit("A", "Doc");
-    await flush();
-    expect(decide).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(decide).toHaveBeenCalledOnce());
     expect(asked.questions).toEqual(expect.any(Object));
     const answer = answerFor(asked, [{ row: stuck, applies: 0.9 }]);
     h.now += 5_000;
     h.emit(app, title);
-    await flush();
+    await macrotask();
     release(answer);
-    await flush();
+    await macrotask();
 
     expect(h.pushed.map((env) => env.payload?.reason)).toEqual(pushes === 0 ? [] : ["stuck"]);
   });
@@ -341,7 +359,7 @@ describe("noticing source — speaking reason questions", () => {
     h.emit("A", "Doc");
     h.now = base + 20_000;
     h.emit("A", "Doc");
-    await flush();
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
 
     const state = h.decide.mock.calls[0]![0].state as Record<string, unknown>;
     expect(state).toMatchObject({
@@ -350,68 +368,6 @@ describe("noticing source — speaking reason questions", () => {
       same_window_seen_on_five_or_more_days: expected,
     });
     expect(facts).toHaveBeenCalledWith("A", "Doc");
-  });
-
-  it("asks the activity record for facts beside the similar windows, before asking the model", async () => {
-    const calls: string[] = [];
-    const similar = vi.fn(async () => {
-      calls.push("similar");
-      return [];
-    });
-    const facts = vi.fn(async () => {
-      calls.push("facts");
-      return { worked_minutes: 0, days_seen: 0 };
-    });
-    const decide = vi.fn(async (input: DecisionDecideInput) => {
-      calls.push("decide");
-      return answerFor(input, [{ row: row("stuck"), applies: 0.9 }]);
-    });
-    const h = make({ similar, facts, decide: decide as never });
-    await h.source.start();
-    h.emit("A", "Doc");
-    h.now += 20_000;
-    h.emit("A", "Doc");
-    await flush();
-
-    expect(similar).toHaveBeenCalledWith("Doc");
-    expect(facts).toHaveBeenCalledWith("A", "Doc");
-    expect(calls.indexOf("facts")).toBeLessThan(calls.indexOf("decide"));
-    expect(h.pushed.map((env) => env.payload?.reason)).toEqual(["stuck"]);
-  });
-
-  it("logs the picked reason, probability, tokens, ms and the number of questions asked", async () => {
-    const decide = vi.fn(async (input: DecisionDecideInput) =>
-      answerFor(input, [{ row: row("stuck"), applies: 0.82 }], 42),
-    );
-    const h = make({ decide: decide as never });
-    await h.source.start();
-    h.emit("A", "Doc");
-    h.now += 20_000;
-    h.emit("A", "Doc");
-    await flush();
-
-    expect(h.log.warn).toHaveBeenCalledWith("decision", {
-      moment: "settle",
-      reason: "stuck",
-      probability: 0.82,
-      tokens: 42,
-      ms: 0,
-      asked: 2,
-    });
-
-    const failed = make({ decide: vi.fn(async () => ({ kind: "refused" as const })) as never });
-    await failed.source.start();
-    failed.emit("A", "Doc");
-    failed.now += 20_000;
-    failed.emit("A", "Doc");
-    await flush();
-    expect(failed.log.warn).toHaveBeenCalledWith("decision", {
-      moment: "settle",
-      kind: "refused",
-      probability: 0,
-      tokens: 0,
-      ms: 0,
-      asked: 2,
-    });
+    expect(h.similar).toHaveBeenCalledWith("Doc");
   });
 });

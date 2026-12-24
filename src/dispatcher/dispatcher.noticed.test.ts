@@ -82,14 +82,16 @@ function make(extra: Partial<DispatcherDeps>): Dispatcher {
 }
 
 describe("dispatcher — the noticed family", () => {
-  it("waits under do-not-disturb, the proactive gap and absence as a room entry, ignores payload expiry, and goes out when all clear", async () => {
-    let dndOn = true;
-    let holding = true;
-    let present = false;
+  it.each([
+    ["do-not-disturb", "dnd"],
+    ["the proactive gap", "gap"],
+    ["absence", "away"],
+  ])("waits under %s alone as a room entry, ignores payload expiry, and goes out when it clears", async (_name, hold) => {
+    let on = true;
     make({
-      isDndOn: () => dndOn,
-      isPresent: () => present,
-      pacer: { isHolding: () => holding, noteTurnStart: () => {} },
+      isDndOn: () => on && hold === "dnd",
+      isPresent: () => !(on && hold === "away"),
+      pacer: { isHolding: () => on && hold === "gap", noteTurnStart: () => {} },
     });
 
     bus.push(noticed({ expires_at: NOW }));
@@ -97,17 +99,7 @@ describe("dispatcher — the noticed family", () => {
     expect(backendCaller.call).not.toHaveBeenCalled();
     expect(dispatcher.waiting().map((e) => e.cls)).toEqual(["room"]);
 
-    dndOn = false;
-    await vi.advanceTimersByTimeAsync(20);
-    expect(dispatcher.waiting()).toHaveLength(1);
-    expect(backendCaller.call).not.toHaveBeenCalled();
-
-    holding = false;
-    await vi.advanceTimersByTimeAsync(20);
-    expect(dispatcher.waiting()).toHaveLength(1);
-    expect(backendCaller.call).not.toHaveBeenCalled();
-
-    present = true;
+    on = false;
     await vi.advanceTimersByTimeAsync(20);
     expect(vi.mocked(backendCaller.call)).toHaveBeenCalledOnce();
     expect(vi.mocked(backendCaller.call).mock.calls[0]![0].trigger.event_name).toBe(
