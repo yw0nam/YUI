@@ -983,6 +983,7 @@ describe("Character menu channel", () => {
     { type: "state", id: "main#1", state: { ...MENU_STATE, focusBreak: { endsAt: 300_000 } } },
     { type: "action", id: "main#1", action: "rest", value: "morning" },
     { type: "action", id: "main#1", action: "rest", value: "end" },
+    { type: "action", id: "main#1", action: "things" },
     { type: "action", id: "main#1", action: "stepAside" },
     { type: "action", id: "main#1", action: "clickThrough", value: true },
     { type: "action", id: "pet-mio#2", action: "body", value: "natsume" },
