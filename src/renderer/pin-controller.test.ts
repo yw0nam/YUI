@@ -220,6 +220,31 @@ describe("createPinController — stepping", () => {
     expect(scene.position.y).toBeCloseTo(midY - perchedY * (frameMs / easeMs), 3);
   });
 
+  it("starts a new perch target from the offset a release fade reached", () => {
+    const { camera, pins, scene } = createFixture();
+    pins.setPerchTarget({ edgeLocalYpx: 10 });
+    for (let i = 0; i < 20; i += 1) stepPins(pins, camera, scene);
+    const perchedY = scene.position.y;
+
+    const frameMs = 10;
+    pins.setPerchTarget(null, { easeMs: 200 });
+    for (let i = 0; i < 10; i += 1) stepPins(pins, camera, scene, frameMs / 1000);
+    const midY = scene.position.y;
+    expect(midY).toBeCloseTo(perchedY / 2, 3);
+
+    expect(pins.setPerchTarget({ edgeLocalYpx: 10 })).toBe(true);
+    expect(pins.isPerched()).toBe(true);
+    expect(pins.perchOffsetY()).toBeCloseTo(midY, 5);
+
+    stepPins(pins, camera, scene, 0.001);
+    expect(scene.position.y).toBeGreaterThan(midY);
+    expect(scene.position.y - midY).toBeLessThan((perchedY - midY) / 2);
+
+    for (let i = 0; i < 20; i += 1) stepPins(pins, camera, scene);
+    expect(scene.position.y).toBeCloseTo(perchedY, 2);
+    expect(pins.isConverging()).toBe(false);
+  });
+
   it("converges the perch to the same offset after the same elapsed time at 60 and 120 Hz", () => {
     const offsetAt = (dt: number, steps: number): number => {
       const { camera, pins, scene } = createFixture();
