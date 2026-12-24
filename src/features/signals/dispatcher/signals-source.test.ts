@@ -1316,6 +1316,23 @@ describe("signals_source — a plugin updates a held group", () => {
     s.src.stop();
   });
 
+  it("while away, an update that calls its group time-sensitive leaves it waiting", async () => {
+    const s = start();
+    await s.src.start();
+    s.emitIdle(idleTick(HIGH_IDLE));
+    s.emitInbox(arrived({ ...URGENT, event_id: "u-3" }));
+    s.emitInbox(
+      updated({ ...URGENT, event_id: "u-3", interruption_level: "time-sensitive" }, [{ id: 2 }]),
+    );
+    s.emitIdle(idleTick(HIGH_IDLE));
+
+    expect(s.pushed).toEqual([]);
+    expect(s.src.drainUrgent()).toEqual([
+      { envelope: { ...URGENT, event_id: "u-3" }, items: [{ id: 2 }], plugin: "p" },
+    ]);
+    s.src.stop();
+  });
+
   it("an update for a group that is not held pushes nothing", async () => {
     const s = start();
     await s.src.start();
@@ -1335,11 +1352,18 @@ describe("signals_source — a plugin updates a held group", () => {
   it.each([
     [
       "items",
+      {},
       [{ id: 2 }],
       [{ envelope: { ...ENVELOPE, event_id: "a" }, items: [{ id: 2 }], plugin: "p" }],
     ],
-    ["no items", [], []],
-  ])("a restored group follows its update with %s", async (_name, nextItems, expected) => {
+    [
+      "a time-sensitive level, which it does not take",
+      { interruption_level: "time-sensitive" },
+      [{ id: 2 }],
+      [{ envelope: { ...ENVELOPE, event_id: "a" }, items: [{ id: 2 }], plugin: "p" }],
+    ],
+    ["no items", {}, [], []],
+  ])("a restored group follows its update with %s", async (_name, level, nextItems, expected) => {
     const s = start();
     await s.src.start();
     s.emitIdle(idleTick(LOW_IDLE));
@@ -1347,7 +1371,7 @@ describe("signals_source — a plugin updates a held group", () => {
     s.lull.start();
     s.lull.end();
     const sent = s.pushed[0]!;
-    s.emitInbox(updated({ ...ENVELOPE, event_id: "a" }, nextItems));
+    s.emitInbox(updated({ ...ENVELOPE, event_id: "a", ...level }, nextItems));
     s.src.restore(sent);
 
     expect(s.src.drain()).toEqual(expected);
