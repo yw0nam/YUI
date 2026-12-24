@@ -26,7 +26,14 @@ import {
 import { createNoticingHealth } from "./decision-health";
 import { buildDecisionState, RECENT_WINDOW_MINUTES } from "./decision-state";
 import { keepIncluded } from "./exclude";
+import {
+  createFinishedTurn,
+  threadKey,
+  type WaitingThread,
+  windowOfPayload,
+} from "./finished-turn";
 import { createHeldReason, type HeldReason } from "./held-reason";
+import { askIdleCue } from "./idle-cue";
 import {
   createPresenceTracker,
   createSettleDetector,
@@ -34,22 +41,10 @@ import {
   type MomentKind,
   type WindowNow,
 } from "./moments";
-import { createRepeatGuard, type RepeatGuard } from "./no-repeat";
 import { askableRows, pickAnswer } from "./reason-pick";
 import { buildReasonQuestions } from "./reason-questions";
 
-const CUE_QUESTION = "Would a word from her be welcome now?";
-const CUE_ID = "welcome";
-const CUE_BAR = 0.75;
-
-export interface WaitingThread {
-  id: string;
-  title: string;
-  /** Epoch ms of the Thread's last change; a newer change is a new waiting Thread. */
-  updatedAt?: number;
-}
-
-const threadKey = (thread: WaitingThread): string => `${thread.id}\n${thread.updatedAt ?? ""}`;
+export type { WaitingThread } from "./finished-turn";
 
 export interface NoticingSourceDeps {
   bus: Pick<{ push(env: BusEnvelope): boolean }, "push">;
@@ -131,13 +126,6 @@ function lastWindowOf(entries: readonly ActivityEntry[]): WindowNow | null {
   return null;
 }
 
-function windowOfPayload(value: unknown): WindowNow | null {
-  if (value === null || typeof value !== "object") return null;
-  const { app, title } = value as { app?: unknown; title?: unknown };
-  if (typeof app !== "string" || typeof title !== "string") return null;
-  return { app, title };
-}
-
 function earlierOfPayload(value: unknown): Earlier | null {
   const window = windowOfPayload(value);
   const day =
@@ -151,14 +139,6 @@ function earlierOf(similar: readonly ActivityEntry[]): Earlier | undefined {
   return { app: entry.app ?? "", title: entry.title ?? "", day: localDay(entry.ts) };
 }
 
-function noticedReasonOf(env: unknown): string | null {
-  if (env === null || typeof env !== "object") return null;
-  const raw = env as BusEnvelope;
-  if (raw.event_name !== "proactive.noticed" || raw.source !== "noticing") return null;
-  const reason = raw.payload?.reason;
-  return typeof reason === "string" && reason !== "" ? reason : null;
-}
-
 export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   const now = deps.now ?? Date.now;
   const log = deps.logger ?? createLogger("noticing-source");
@@ -169,9 +149,13 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   });
   const settle = createSettleDetector();
   const presence = createPresenceTracker();
-  const repeat: RepeatGuard = createRepeatGuard();
-  const spokenThreads = new Set<string>();
-  const missedThreads = new Map<string, readonly string[]>();
+  const finished = createFinishedTurn({
+    now,
+    log,
+    reasons: () => deps.reasons(),
+    currentWindow: () => currentWindow,
+    ...(deps.spendReason === undefined ? {} : { spendReason: deps.spendReason }),
+  });
   const restLogged = new Map<string, string>();
   let currentWindow: WindowNow | null = null;
   let lastFrontApp: string | null = null;
@@ -187,8 +171,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   const excludedFront = (): boolean => deps.isExcluded(lastFrontApp);
   const canAsk = (): boolean => health.canAsk();
 
-  const waitingNow = (): WaitingThread[] =>
-    deps.getWaitingThreadTitles().filter((thread) => !spokenThreads.has(threadKey(thread)));
+  const waitingNow = (): WaitingThread[] => finished.waiting(deps.getWaitingThreadTitles());
 
   function askableNow(opts: { urgentOnly?: boolean; skipUrgent?: boolean } = {}) {
     const rows = deps
@@ -199,7 +182,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       today: localDay(now()),
       window: currentWindow ?? { app: "", title: "" },
       now: now(),
-      repeat,
+      repeat: finished.repeat,
       waitingThreadTitles: waitingNow().map((thread) => thread.title),
       urgentOnly: opts.urgentOnly === true,
     });
@@ -244,8 +227,6 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
     });
   }
 
-  const missedKey = (ts: number, reason: string): string => `${ts}|${reason}`;
-
   function pushReason(
     reason: SpeakingReason,
     moment: MomentKind,
@@ -254,7 +235,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
     threadIds?: readonly string[],
   ): boolean {
     if (!windowsAllowed(window, earlier)) return false;
-    if (repeat.seen(reason, window, now())) return false;
+    if (finished.repeat.seen(reason, window, now())) return false;
     const ts = now();
     const env: BusEnvelope = {
       source: "noticing",
@@ -272,7 +253,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       },
     };
     if (reason.id === "missed") {
-      missedThreads.set(missedKey(ts, reason.id), [...(threadIds ?? [])]);
+      finished.rememberMissed(ts, reason.id, threadIds ?? []);
     }
     deps.bus.push(env);
     return true;
@@ -423,7 +404,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       const waiting = waitingNow();
       const waitingTitles = waiting.map((thread) => thread.title);
 
-      let questions: Record<string, string>;
+      let questions: Record<string, string> = {};
       let rows: SpeakingReason[] = [];
       const slot =
         cue === undefined
@@ -435,7 +416,6 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
           pendingCue = pendingCue ?? cue;
           return;
         }
-        questions = { [CUE_ID]: CUE_QUESTION };
       } else {
         const urgentOk = canStartFamily(true);
         const normalOk = canStartFamily(false);
@@ -464,7 +444,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
           today: localDay(now()),
           window,
           now: now(),
-          repeat,
+          repeat: finished.repeat,
           waitingThreadTitles: waitingTitles,
           urgentOnly,
         });
@@ -488,6 +468,21 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         facts,
         ...(conversation === undefined ? {} : { conversation }),
       });
+      if (cue !== undefined) {
+        await askIdleCue({
+          cue,
+          state,
+          decide: deps.decide,
+          signal: run.controller.signal,
+          health,
+          now,
+          log,
+          canSend: () => active() && agentReady() && !excludedFront(),
+          push: (env) => deps.bus.push(env),
+        });
+        return;
+      }
+
       const started = now();
       let result: DecisionAnswer | DecisionFailure;
       try {
@@ -509,32 +504,6 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       }
       health.noteOk();
 
-      if (cue !== undefined) {
-        const probability = result.probabilities[CUE_ID] ?? 0;
-        const send = probability >= CUE_BAR && active() && agentReady() && !excludedFront();
-        log.warn("decision", {
-          moment,
-          reason: send ? "welcome" : "none",
-          probability,
-          tokens: result.inputTokens,
-          ms,
-          asked,
-        });
-        if (!send) return;
-        deps.bus.push({
-          source: "timer_scheduler",
-          event_name: `proactive.${cue.id}`,
-          ts: now(),
-          payload: {
-            cue_id: cue.id,
-            label: cue.label,
-            context: cue.context,
-            gap_ms: cue.gap_ms,
-          },
-        });
-        return;
-      }
-
       const picked = pickAnswer(rows, result.probabilities);
       log.warn("decision", {
         moment,
@@ -551,7 +520,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       if (front !== null && front.app !== window.app) return;
       const earlier = earlierOf(similar);
       if (!windowsAllowed(window, earlier)) return;
-      if (repeat.seen(picked.row, window, now())) return;
+      if (finished.repeat.seen(picked.row, window, now())) return;
 
       if (picked.row.timing === "break") {
         if (!canStartFamily(false)) {
@@ -616,14 +585,6 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
 
   const runner = createIdleTickRunner({ listen: deps.listen, log, onTick });
 
-  function forgetMissed(env: BusEnvelope, reason: string): void {
-    const key = missedKey(env.ts, reason);
-    const ids = missedThreads.get(key);
-    if (!ids) return;
-    for (const id of ids) spokenThreads.add(id);
-    missedThreads.delete(key);
-  }
-
   return {
     start(): Promise<void> {
       stopped = false;
@@ -672,30 +633,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       abortInFlight(true);
     },
     onTurnSpoken(env: BusEnvelope, spokeText: boolean): void {
-      const entries: { reason: string; env: BusEnvelope }[] = [];
-      const top = noticedReasonOf(env);
-      if (top !== null) entries.push({ reason: top, env });
-      const waited = env.payload?.waited;
-      if (Array.isArray(waited)) {
-        for (const member of waited) {
-          const reason = noticedReasonOf(member);
-          if (reason !== null) entries.push({ reason, env: member as BusEnvelope });
-        }
-      }
-      for (const { reason } of entries) {
-        log.warn("reason_ended", { reason, outcome: spokeText ? "spoken" : "silent" });
-      }
-      for (const { reason, env: member } of entries) {
-        const row = deps.reasons().entries.find((item) => item.id === reason);
-        if (row) {
-          const window = windowOfPayload(member.payload?.window) ??
-            currentWindow ?? { app: "", title: "" };
-          repeat.note(row, window, now());
-        }
-        if (!spokeText) continue;
-        if (reason === "missed") forgetMissed(member, reason);
-        if (row?.once === true) deps.spendReason?.(row.id);
-      }
+      finished.onTurnSpoken(env, spokeText);
     },
     activityDeleted(): void {
       lastDeletedAt = now();
@@ -703,9 +641,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       clearWork();
       currentWindow = null;
       settle.reset();
-      repeat.clear();
-      spokenThreads.clear();
-      missedThreads.clear();
+      finished.clear();
     },
   };
 }
