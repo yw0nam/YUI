@@ -1,4 +1,4 @@
-/** Waits a script's setTimeout callbacks hold: their ids, host timers, QuickJS handles and returned promises. */
+/** The setTimeout and clearTimeout of a yui_run script: the waiting timers, their QuickJS handles, and the promises their callbacks return. */
 
 import type { QuickJSContext, QuickJSHandle } from "quickjs-emscripten-core";
 
@@ -27,17 +27,7 @@ export function createScriptTimers(
     const called = context.callFunction(callback, context.undefined, ...args);
     for (const handle of held) handle.dispose();
     if (called.error) return called.error;
-    const state = context.getPromiseState(called.value);
-    if (state.type === "rejected") {
-      called.value.dispose();
-      return state.error;
-    }
-    if (state.type === "fulfilled") {
-      if (!state.notAPromise) state.value.dispose();
-      called.value.dispose();
-    } else {
-      returned.add(called.value);
-    }
+    returned.add(called.value);
     return undefined;
   };
 
