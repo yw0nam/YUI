@@ -162,7 +162,7 @@ describe("Remembers what I'm doing — what is sent", () => {
     const { sees } = await openPanel({ stores: running });
     expect(statement(sees().el)).toEqual([
       "When",
-      "When the window changes, you come back, or it's been quiet for a while. Each character on the desktop sends its own.",
+      "When the window changes, news comes in, you come back, or it's been quiet for a while. Each character on the desktop sends its own.",
       "Sent",
       "- The time, whether you've worked long without a break, whether you've had this window open on many days",
       "- App names and titles of this window, the last few, and similar ones from before",
