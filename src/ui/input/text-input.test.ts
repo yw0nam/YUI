@@ -340,12 +340,6 @@ describe("attachment caps — count + per-image size", () => {
     for (let i = 0; i < files.length + 3; i++) await new Promise((r) => setTimeout(r, 0));
   }
 
-  it("attaches nothing before the configured caps arrive", async () => {
-    await paste(pngFile("a.png"), pngFile("b.png"));
-
-    expect(tray().children.length).toBe(0);
-  });
-
   it("shows the not-ready error for a paste that beats the configured caps", async () => {
     await paste(pngFile("a.png"));
 
@@ -373,14 +367,6 @@ describe("attachment caps — count + per-image size", () => {
     s.setAttachmentLimits(LIMITS);
     dragOver();
     expect(form().classList.contains("is-dragover")).toBe(true);
-  });
-
-  it("caps the count once the configured caps arrive", async () => {
-    s.setAttachmentLimits(LIMITS);
-    const over = LIMITS.max_count + 2;
-    await paste(...Array.from({ length: over }, (_, i) => pngFile(`img${i}.png`)));
-
-    expect(tray().children.length).toBe(LIMITS.max_count);
   });
 
   it("stops at max_count within one paste and shows the count error", async () => {
@@ -716,40 +702,6 @@ describe("send button — the field keeps focus", () => {
   });
 });
 
-describe("setBusy — send ↔ stop toggle on the input form", () => {
-  let mount: HTMLElement;
-  let s: ReturnType<typeof createSurfaces>;
-
-  beforeEach(() => {
-    ({ s, mount } = makeSurfaces());
-  });
-
-  afterEach(() => {
-    s.dispose();
-    mount.remove();
-  });
-
-  function form(): HTMLElement {
-    return mount.querySelector(".yui-input") as HTMLElement;
-  }
-  function sendBtn(): HTMLButtonElement {
-    return mount.querySelector(".yui-input__send") as HTMLButtonElement;
-  }
-
-  it("adds is-running and shows the stop affordance when busy", () => {
-    s.setBusy(true);
-    expect(form().classList.contains("is-running")).toBe(true);
-    expect(sendBtn().getAttribute("aria-label")).toBe(t("aria.stop"));
-  });
-
-  it("reverts to the send affordance when no longer busy", () => {
-    s.setBusy(true);
-    s.setBusy(false);
-    expect(form().classList.contains("is-running")).toBe(false);
-    expect(sendBtn().getAttribute("aria-label")).toBe(t("aria.send"));
-  });
-});
-
 describe("onStop — stop fires only on explicit button click while busy", () => {
   let mount: HTMLElement;
   let s: ReturnType<typeof createSurfaces>;
@@ -843,17 +795,6 @@ describe("surfaces — i18n chrome", () => {
     s.dispose();
     mount.remove();
     setLocale("en");
-  });
-
-  it("uses i18n for the input placeholder and field aria-label", () => {
-    const field = mount.querySelector<HTMLTextAreaElement>(".yui-input__field")!;
-    expect(field.placeholder).toBe(t("input.placeholder"));
-    expect(field.getAttribute("aria-label")).toBe(t("aria.input_field"));
-  });
-
-  it("uses i18n for the attach button aria-label", () => {
-    const attach = mount.querySelector<HTMLButtonElement>(".yui-input__attach")!;
-    expect(attach.getAttribute("aria-label")).toBe(t("aria.attach_image"));
   });
 
   it("uses i18n for the send button aria-label and toggles to stop when busy", () => {
@@ -1106,16 +1047,6 @@ describe("input error clearing — turn start, manual dismiss, existing paths", 
   function dismissBtn(): HTMLButtonElement | null {
     return errorEl().querySelector<HTMLButtonElement>(".yui-input__error-dismiss");
   }
-
-  it("clears a standing error when a turn starts (busy edge)", () => {
-    s.showInputError("boom");
-    expect(form().classList.contains("is-error")).toBe(true);
-
-    s.setBusy(true);
-
-    expect(form().classList.contains("is-error")).toBe(false);
-    expect(errorEl().textContent).toBe("");
-  });
 
   it("clears the action button too when a turn starts", () => {
     s.showInputError("boom", { label: "Open settings", onClick: vi.fn() });

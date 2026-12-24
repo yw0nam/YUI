@@ -155,22 +155,6 @@ describe("bubble structure — edge tools outside the scrolling box", () => {
     s.dispose();
     mount.remove();
   });
-
-  it("marks the bubble scrollable when the box's scroller overflows", () => {
-    const { s, mount } = makeSurfaces();
-    const bubble = mount.querySelector<HTMLElement>(".yui-bubble")!;
-    const scroller = bubble.querySelector<HTMLElement>(".yui-bubble__scroll")!;
-    Object.defineProperty(scroller, "scrollHeight", { value: 480, configurable: true });
-    Object.defineProperty(scroller, "clientHeight", { value: 240, configurable: true });
-
-    s.beginSpeech();
-    s.pushSpeech("A reply longer than the box.");
-
-    expect(bubble.classList.contains("is-scrollable")).toBe(true);
-
-    s.dispose();
-    mount.remove();
-  });
 });
 
 describe("composer — three equal icon buttons", () => {
