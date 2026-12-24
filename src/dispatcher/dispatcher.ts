@@ -377,6 +377,15 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     }
   }
 
+  function trimWaited(env: BusEnvelope): void {
+    const payload = env.payload;
+    if (!payload || !Array.isArray(payload.waited)) return;
+    const kept = payload.waited.filter((item) => maySend(item as BusEnvelope));
+    if (kept.length === payload.waited.length) return;
+    const { waited: _waited, ...rest } = payload;
+    env.payload = kept.length > 0 ? { ...rest, waited: kept } : rest;
+  }
+
   const admission = createAdmission({
     guardrails,
     pacer: deps.pacer,
@@ -503,12 +512,22 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         // An abort while the gate waited means the turn was superseded before it began.
         if (abort.signal.aborted) return "superseded_by_user";
         gateHeld = true;
-        if (!maySend(env) || members.some((m) => !maySend(m.env))) {
-          for (const m of members) deps.candidates?.end(m.env, "dropped", "withdrawn", m.id);
-          members.length = 0;
-          restoreGroups(groupsOf(env));
+        if (!maySend(env)) {
+          for (const m of members) {
+            if (m.env === env || !maySend(m.env)) {
+              deps.candidates?.end(m.env, "dropped", "withdrawn", m.id);
+            }
+          }
+          const kept = members.filter((m) => m.env !== env && maySend(m.env));
+          members.splice(0, members.length, ...kept);
           return "dnd";
         }
+        const dropped = members.filter((m) => !maySend(m.env));
+        for (const m of dropped) deps.candidates?.end(m.env, "dropped", "withdrawn", m.id);
+        if (dropped.length > 0) {
+          members.splice(0, members.length, ...members.filter((m) => maySend(m.env)));
+        }
+        trimWaited(env);
         // Do-not-disturb turned on, or the Focus end went past, while the turn waited for the lock.
         if (
           (focus && focusQueue.isPast(focus, Date.now())) ||

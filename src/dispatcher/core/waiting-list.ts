@@ -71,6 +71,12 @@ function expiresAtOf(env: BusEnvelope, expiry: WaitExpiryKind): number | undefin
 
 const isIdleCue = (env: BusEnvelope): boolean => resolveTriggerFamily(env) === "idle_cue";
 
+/** A noticed reason waits until it is withdrawn or sent; user activity does not end it. */
+const isNoticedReason = (env: BusEnvelope): boolean => {
+  const f = resolveTriggerFamily(env);
+  return f === "noticed" || f === "noticed_urgent";
+};
+
 const isScreenReaction = (env: BusEnvelope): boolean => {
   const f = resolveTriggerFamily(env);
   return f === "screen_app_switched" || f === "screen_long_session";
@@ -98,11 +104,12 @@ export function createWaitingList(): WaitingList {
         cls,
         expiresAt: expiresAtOf(env, rules.expiry),
         onActivity:
-          cls === "room" ||
-          family === "touch" ||
-          family === "moved" ||
-          family === "fell" ||
-          family === "self_fall_dropped",
+          !isNoticedReason(env) &&
+          (cls === "room" ||
+            family === "touch" ||
+            family === "moved" ||
+            family === "fell" ||
+            family === "self_fall_dropped"),
       };
       const evicted = isIdleCue(env)
         ? remove((e) => isIdleCue(e.env) && e.env.payload?.cue_id === env.payload?.cue_id)
