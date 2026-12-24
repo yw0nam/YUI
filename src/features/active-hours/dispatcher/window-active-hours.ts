@@ -36,9 +36,12 @@ export interface WindowActiveHours {
   paceFactor(): number;
   /** Called whenever gapMs() changes value: a gap edit, a spans or card change, a span boundary crossed. */
   subscribeGap(cb: () => void): () => void;
-  /** Do-not-disturb for this pet window: rest() is set, read fresh; subscribe fires only when enabled changes. */
+  /** Do-not-disturb for this pet window: rest() is set; subscribe fires only when enabled changes. */
   dnd: Pick<FlagSettingsStore, "get" | "subscribe">;
-  /** What holds her own turns at `now`, read fresh: a running Rest or Focus, else an off span, else null. */
+  /**
+   * What holds her own turns at `now`: a running Rest or Focus, read on every call, else an off span,
+   * else null. An off span's answer is one object for the whole minute, until an input changes.
+   */
   rest(now?: number): RestState | null;
   /** Whether a Focus the user started runs, read fresh. */
   isFocusOn(): boolean;

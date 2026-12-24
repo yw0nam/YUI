@@ -235,22 +235,29 @@ describe("rest()", () => {
     ]);
   });
 
-  it.each([
-    ["inside", [{ start: "13:00", end: "15:00", pace: "off" }], true],
-    ["outside", [], false],
-  ] satisfies [
-    string,
-    Span[],
-    boolean,
-  ][])("%s an off span, reads of one minute take the spans from the store once", (_where, spans, held) => {
+  it("an off span is one object for a whole minute, and is over when its last minute is", () => {
+    vi.setSystemTime(at(13, 59, 10));
+    const { hours } = build({ spans: [{ start: "13:00", end: "14:00", pace: "off" }] });
+    const quiet = hours.rest();
+
+    vi.setSystemTime(at(13, 59, 50));
+    expect(quiet).toEqual({ kind: "quiet", endsAt: at(14, 0) });
+    expect(hours.rest()).toBe(quiet);
+
+    // The wake timer has not fired yet.
+    vi.setSystemTime(at(14, 0));
+    expect([hours.rest(), hours.dnd.get()]).toEqual([null, { enabled: false }]);
+  });
+
+  it("outside an off span, reads of one minute take the spans from the store once", () => {
     vi.setSystemTime(at(13, 30));
-    const { hours, activeHoursSettings } = build({ spans });
+    const { hours, activeHoursSettings } = build({ spans: [] });
     vi.setSystemTime(at(13, 31));
     const get = vi.spyOn(activeHoursSettings, "get");
 
     const reads = Array.from({ length: 5 }, () => hours.dnd.get().enabled);
 
-    expect(reads).toEqual([held, held, held, held, held]);
+    expect(reads).toEqual([false, false, false, false, false]);
     expect(get).toHaveBeenCalledTimes(1);
   });
 
