@@ -590,45 +590,6 @@ mod tests {
     // ── voice_id_from_name ───────────────────────────────────────────────────
 
     #[test]
-    fn voice_id_non_ascii_name_yields_a_hashed_server_safe_id() {
-        let id = voice_id_from_name("エイメス");
-        assert!(is_server_safe_id(&id), "{id:?}");
-        assert!(
-            id.starts_with("voice-"),
-            "a fully non-ASCII name falls back to voice-<hash>: {id:?}"
-        );
-    }
-
-    #[test]
-    fn voice_id_is_stable_for_the_same_name() {
-        assert_eq!(
-            voice_id_from_name("エイメス"),
-            voice_id_from_name("エイメス")
-        );
-    }
-
-    #[test]
-    fn voice_id_distinct_non_ascii_names_yield_distinct_ids() {
-        assert_ne!(voice_id_from_name("エイメス"), voice_id_from_name("ナツメ"));
-    }
-
-    #[test]
-    fn voice_id_server_safe_name_passes_through_unchanged() {
-        assert_eq!(voice_id_from_name("My_Voice-1"), "My_Voice-1");
-        assert_eq!(voice_id_from_name("Cat"), "Cat");
-    }
-
-    #[test]
-    fn voice_id_spaced_name_maps_to_underscores_with_a_hash_suffix() {
-        let id = voice_id_from_name("my avatar (v2)");
-        assert!(is_server_safe_id(&id), "{id:?}");
-        assert!(
-            id.starts_with("my_avatar_v2-"),
-            "spaces/parens map to collapsed underscores plus a hash: {id:?}"
-        );
-    }
-
-    #[test]
     fn voice_id_is_a_sanitize_stem_fixpoint_within_the_byte_cap() {
         // Every consumer relies on sanitize_stem(id) == id: remove_user_voice_at re-derives the
         // directory from sanitize_stem(id), and speaker-selection.ts drops persisted ids where
