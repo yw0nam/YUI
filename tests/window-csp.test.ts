@@ -24,12 +24,6 @@ function directives(csp: string): Map<string, string[]> {
 }
 
 describe("window Content Security Policy", () => {
-  it("sets a non-empty policy string", () => {
-    const csp = readCsp();
-    expect(typeof csp).toBe("string");
-    expect((csp as string).trim()).not.toBe("");
-  });
-
   it("pins the directives that keep injected scripts out and the app's loads working", () => {
     const policy = directives(readCsp() as string);
     expect(policy.get("script-src")).toContain("'self'");

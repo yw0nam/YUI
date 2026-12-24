@@ -5,11 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { DelegationItem } from "../../chat/websocket/websocket-frames";
-import {
-  createDelegationHistory,
-  DELEGATION_HISTORY_MAX_ITEMS,
-  type DelegationHistoryStorage,
-} from "./delegation-history";
+import { createDelegationHistory, type DelegationHistoryStorage } from "./delegation-history";
 
 const NOW = 1_789_365_900_000;
 
@@ -92,15 +88,13 @@ describe("createDelegationHistory", () => {
   it("keeps at most 200 items, dropping the oldest done first and never a running one", () => {
     const history = createDelegationHistory({ now: () => NOW });
     history.merge([
-      ...Array.from({ length: DELEGATION_HISTORY_MAX_ITEMS }, (_, i) =>
-        done(`d-${i}`, NOW - 10_000 + i),
-      ),
+      ...Array.from({ length: 200 }, (_, i) => done(`d-${i}`, NOW - 10_000 + i)),
       running("r-1"),
       running("r-2"),
     ]);
 
     const items = history.get();
-    expect(items).toHaveLength(DELEGATION_HISTORY_MAX_ITEMS);
+    expect(items).toHaveLength(200);
     const ids = items.map((d) => d.id);
     expect(ids).toContain("r-1");
     expect(ids).toContain("r-2");

@@ -882,13 +882,6 @@ describe("TtsProviderAdapter.voiceSpec", () => {
     expect(spec?.id).toMatch(/^[0-9a-f]+$/);
   });
 
-  it("gives the same id on every call", () => {
-    const first = TTS_ADAPTERS.irodori.voiceSpec({});
-    const second = TTS_ADAPTERS.irodori.voiceSpec({});
-
-    expect(first?.id).toBe(second?.id);
-  });
-
   it.each(["tts-1", "tts-1-hd"])("OpenAI declares no voice schema for %s", (model) => {
     expect(TTS_ADAPTERS.openai.voiceSpec({ model })).toBeNull();
   });

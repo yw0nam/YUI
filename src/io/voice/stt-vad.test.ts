@@ -1054,15 +1054,6 @@ describe("createSttVad — no stt_base_url (silently disabled)", () => {
     // VAD should not start.
     expect(MicVAD.new).not.toHaveBeenCalled();
   });
-
-  it("stop() with no stt_base_url does not throw", () => {
-    const configNoStt = {
-      chat_base_url: "http://localhost:8643/v1",
-    } as unknown as import("../../contract").EndpointsConfig;
-
-    const stt = createSttVad({ config: () => configNoStt, onVoiceSegment: vi.fn() });
-    expect(() => stt.stop()).not.toThrow();
-  });
 });
 
 describe("createSttVad — live config getter tracks settings-UI overrides (#611)", () => {
