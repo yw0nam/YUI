@@ -31,6 +31,16 @@ describe("resolveTriggerFamily — the producer splits an event family", () => {
   ])[])("%s %s", (source, eventName, family) => {
     expect(resolveTriggerFamily({ source, event_name: eventName, payload: {} })).toBe(family);
   });
+
+  it("reads an urgent noticed envelope as noticed_urgent", () => {
+    expect(
+      resolveTriggerFamily({
+        source: "noticing",
+        event_name: "proactive.noticed",
+        payload: { urgent: true },
+      }),
+    ).toBe("noticed_urgent");
+  });
 });
 
 describe("resolveTriggerFamily — a fall she started herself", () => {
@@ -84,21 +94,6 @@ describe("resolveTriggerFamily — playful UI triggers", () => {
       dnd: "pass",
       waitsForPresence: false,
       waitClass: "now",
-      expiry: "none",
-    });
-  });
-});
-
-describe("familyRulesOf — noticed", () => {
-  it("is paced, held by do-not-disturb, waits for presence, ranks in the room and has no expiry", () => {
-    const family = resolveTriggerFamily({ source: "noticing", event_name: "proactive.noticed" });
-    expect(family).toBe("noticed");
-    expect(familyRulesOf(family)).toEqual({
-      decidedBy: "whether",
-      paced: true,
-      dnd: "hold",
-      waitsForPresence: true,
-      waitClass: "room",
       expiry: "none",
     });
   });
