@@ -2,7 +2,10 @@
 
 import type { FillerPool } from "../../../config/validators/filler";
 import type { DropSettle } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
-import type { AskWindowFrame } from "../../../io/chat/tools/run/settings-request-frame";
+import {
+  type AskWindowFrame,
+  takesAnswer,
+} from "../../../io/chat/tools/run/settings-request-frame";
 import type { FillerLoop } from "../../../io/voice/filler/filler-loop";
 import { createShuffleBag, type ShuffleBag } from "../../../io/voice/filler/shuffle-bag";
 import type { SpeechBreakOff, SpeechPlayback } from "../../../io/voice/tts/speech-playback";
@@ -63,13 +66,6 @@ export interface AskPerformance {
   windowHidden(): void;
   dispose(): void;
 }
-
-/** A card still waiting for the user's answer; a request past its answer takes none. */
-const answerable = (frame: AskWindowFrame): boolean =>
-  !(
-    (frame.type === "plugin_request" || frame.type === "local_access_request") &&
-    frame.phase !== undefined
-  );
 
 export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
   const bags: Record<Tier, ShuffleBag> = {
@@ -152,7 +148,7 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
 
   /** `rested` is where a drop comes to rest; without one she stays where she is. */
   async function perform(token: number, rested?: DropSettle): Promise<void> {
-    const card = frames.find(answerable);
+    const card = frames.find(takesAnswer);
     if (!card) return;
     if (!readyNow()) {
       bailOutForBusy(true);
@@ -277,7 +273,7 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     cardsChanged(next) {
       if (disposed) return;
       frames = next;
-      const waiting = next.some(answerable);
+      const waiting = next.some(takesAnswer);
       if (performing && !waiting) release();
       if (next.length === 0) {
         deps.window.close();
