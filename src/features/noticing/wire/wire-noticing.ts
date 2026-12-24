@@ -10,6 +10,7 @@ import {
   type DecisionConnection,
 } from "../../../io/decision/decision-client";
 import { selectFetch as defaultSelectFetch } from "../../../io/http/select-fetch";
+import type { ChatHistoryEntry } from "../../../io/chat/conversation/chat-history-store";
 import type { ThreadsClient } from "../../../io/threads/threads-client";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import type { Logger } from "../../../logger";
@@ -21,6 +22,7 @@ import type { ClampedIntSettingsStore } from "../../../settings/persisted-store"
 import type { ExcludedAppsSettings } from "../../../settings/playful/excluded-apps-settings";
 import { createNoticingSource, type NoticingSource } from "../dispatcher/noticing-source";
 import { wireActivityConfigure } from "./activity-configure";
+import { createConversationReader } from "./conversation";
 import { waitingThreads } from "./waiting-threads";
 import { type NewsTimingPort, wireNews } from "./wire-news";
 
@@ -40,6 +42,8 @@ export interface WireNoticingDeps {
     presenceSettings: Pick<ClampedIntSettingsStore, "get">;
   };
   threads: Pick<ThreadsClient, "threads"> | null;
+  chatHistory: { entriesAfterLastBoundary(): ChatHistoryEntry[] };
+  getConversationName: () => string;
   /** The groups still buffered in the signal source. */
   signalsBuffered?: () => readonly SignalGroup[];
   getCardText?: () => { system: string; postHistory: string } | null;
@@ -75,6 +79,11 @@ export function wireNoticing(deps: WireNoticingDeps): { source: WiredNoticingSou
     const value = connection();
     return `${value.provider}\n${value.address ?? ""}\n${value.key}`;
   };
+  const getConversation = createConversationReader({
+    history: deps.chatHistory,
+    name: deps.getConversationName,
+    enabled: () => settings.noticingSettings.get().sendConversation,
+  });
   const source = createNoticingSource({
     bus: deps.bus,
     canStart: deps.canStart,
@@ -96,6 +105,7 @@ export function wireNoticing(deps: WireNoticingDeps): { source: WiredNoticingSou
     similar: (title) => activity.similar(title),
     facts: (app, title) => activity.facts(app, title),
     getWaitingThreadTitles: () => waitingThreads(deps.threads, deps.signalsBuffered?.() ?? []),
+    getConversation,
     getCardText: () => deps.getCardText?.()?.system ?? "",
     spendReason: (id) => settings.speakingReasonsSettings.spend(id),
     logger: deps.logger,
@@ -115,7 +125,7 @@ export function wireNoticing(deps: WireNoticingDeps): { source: WiredNoticingSou
     noticingSettings: settings.noticingSettings,
     excludedAppsSettings: settings.excludedAppsSettings,
     takesOver: () => source.takesOver(),
-    getConversation: () => [],
+    getConversation,
     now: deps.now,
     listen: deps.listen,
     logger: deps.logger,

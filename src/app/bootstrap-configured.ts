@@ -567,6 +567,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         petTools,
         stateReader,
         threads: phase1.threads,
+        chatHistory: phase1.conversation.chatHistoryStore,
         candidates: phase1.candidates,
         activeHours: phase1.activeHours,
         agentConnected: () => agentConnected.get(),

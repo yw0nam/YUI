@@ -11,9 +11,10 @@ import { wireSignalChips } from "../../features/signals";
 import type { EffectiveHold } from "../../features/step-aside";
 import { wireThreadTurns } from "../../features/threads";
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
+import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
 import type { ThreadsClient } from "../../io/threads/threads-client";
 import { mergeScreen } from "../../settings/capture/screen-settings";
-import { presetIdForWindow } from "../../settings/preset/active-preset";
+import { presetIdForWindow, readPresetName } from "../../settings/preset/active-preset";
 import { readBoundPresetId } from "../../settings/preset/bound-preset";
 import type { SettingsStores } from "../../settings/settings-stores";
 import type { createPetWindowTools } from "./pet-window-tools";
@@ -59,6 +60,7 @@ export function wirePetSources(deps: {
   petTools: Pick<ReturnType<typeof createPetWindowTools>, "setWaiting">;
   stateReader: Pick<StateReaderWiring, "bindWaiting">;
   threads: Pick<ThreadsClient, "snapshot" | "subscribe" | "threads"> | null;
+  chatHistory: { entriesAfterLastBoundary(): ChatHistoryEntry[] };
   candidates: CandidateRecorder;
   /** This window's active hours: its Focus end is a lull. */
   activeHours: Pick<WindowActiveHours, "subscribeFocusEnded">;
@@ -134,6 +136,8 @@ export function wirePetSources(deps: {
       presenceSettings: settings.presenceSettings,
     },
     threads: deps.threads,
+    chatHistory: deps.chatHistory,
+    getConversationName: () => readPresetName(presetIdForWindow()),
     signalsBuffered: () => signalsSource.peek(),
     getCardText: deps.core.getCardText,
     isMain: readBoundPresetId() === null,

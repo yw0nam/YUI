@@ -141,6 +141,8 @@ function setup(
       presenceSettings: { get: () => ({ value: 180_000 }) },
     },
     threads: null,
+    chatHistory: { entriesAfterLastBoundary: () => [] },
+    getConversationName: () => "Yui",
     getCardText: () => ({ system: "card", postHistory: "" }),
     isMain: true,
     activity,

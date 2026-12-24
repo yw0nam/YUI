@@ -17,6 +17,7 @@ export interface DecisionStateInput {
   threadTitles: readonly string[];
   card: string;
   facts: ActivityFacts;
+  conversation?: readonly string[];
 }
 
 const pad = (value: number): string => String(value).padStart(2, "0");
@@ -64,5 +65,6 @@ export function buildDecisionState(input: DecisionStateInput): Record<string, un
     })),
     waiting_threads: input.threadTitles.slice(0, MAX_WAITING_THREADS),
     card: Array.from(input.card).slice(0, CARD_CUT).join(""),
+    ...(input.conversation === undefined ? {} : { recent_conversation: input.conversation }),
   };
 }

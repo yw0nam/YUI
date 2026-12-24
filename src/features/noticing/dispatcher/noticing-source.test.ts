@@ -209,6 +209,7 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
     similar: chosenSimilar,
     facts: chosenFacts,
     getWaitingThreadTitles: () => [],
+    getConversation: () => undefined,
     getCardText: () => "",
     spendReason,
     logger: chosenLog,

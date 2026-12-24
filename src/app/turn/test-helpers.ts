@@ -262,6 +262,7 @@ export async function petWindow(silent?: () => Outcome | Promise<Outcome>) {
     petTools: { setWaiting: () => {} },
     stateReader,
     threads: null,
+    chatHistory: conversation.chatHistoryStore,
     candidates: { held: () => {}, end: () => {} },
     activeHours,
     agentConnected: () => true,

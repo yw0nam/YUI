@@ -35,7 +35,9 @@ export interface NewsTimingDeps {
   takesOver: () => boolean;
   isExcluded: (app: string | null | undefined) => boolean;
   getWindow: () => { app: string; title: string } | null;
-  getConversation: () => string[];
+  getConversation: () => string[] | undefined;
+  /** Whether the conversation switch is on. */
+  conversationOn: () => boolean;
   promote?: (eventId: string, occurredAt: number) => void;
   now?: () => number;
   logger?: Logger;
@@ -60,7 +62,8 @@ export function createNewsTiming(deps: NewsTimingDeps): NewsTiming {
   const health = createNoticingHealth({ get: deps.health.get, set: deps.health.set, now });
   let promote = deps.promote ?? (() => {});
   let stopped = false;
-  let inFlight: AbortController | null = null;
+  let inFlight: { controller: AbortController; group: SignalGroup; withConversation: boolean } | null =
+    null;
   let pumping = false;
   let recordChain: Promise<void> = Promise.resolve();
   const queue: SignalGroup[] = [];
@@ -69,7 +72,7 @@ export function createNewsTiming(deps: NewsTimingDeps): NewsTiming {
   const canAsk = (): boolean => !stopped && deps.isActive() && deps.takesOver() && health.canAsk();
 
   function forget(): void {
-    inFlight?.abort();
+    inFlight?.controller.abort();
     inFlight = null;
     queue.splice(0, queue.length);
     asked.clear();
@@ -86,7 +89,8 @@ export function createNewsTiming(deps: NewsTimingDeps): NewsTiming {
 
   async function ask(group: SignalGroup): Promise<void> {
     const controller = new AbortController();
-    inFlight = controller;
+    const current = { controller, group, withConversation: false };
+    inFlight = current;
     const { source, event_id: eventId, occurred_at: occurredAt } = group.envelope;
     const label = group.envelope.label ?? "";
     try {
@@ -95,12 +99,14 @@ export function createNewsTiming(deps: NewsTimingDeps): NewsTiming {
       const count = await deps.counts.count(source, label, occurredAt);
       if (controller.signal.aborted || !canAsk()) return;
       const window = deps.getWindow();
+      const conversation = deps.getConversation();
+      current.withConversation = conversation !== undefined;
       const state = {
         message: { from: source, title: label, times_same_notice_came_in_7_days: count },
         ...(window !== null && !deps.isExcluded(window.app)
           ? { window_now: { app: window.app, title: window.title } }
           : {}),
-        recent_conversation: deps.getConversation(),
+        ...(conversation === undefined ? {} : { recent_conversation: conversation }),
       };
       let result: DecisionAnswer | DecisionFailure;
       try {
@@ -126,7 +132,7 @@ export function createNewsTiming(deps: NewsTimingDeps): NewsTiming {
         log.debug("news_ask_failed", { degrade: true, error: String(err) });
       }
     } finally {
-      if (inFlight === controller) inFlight = null;
+      if (inFlight === current) inFlight = null;
     }
   }
 
@@ -168,6 +174,15 @@ export function createNewsTiming(deps: NewsTimingDeps): NewsTiming {
     },
     settingsChanged() {
       if (!deps.isActive()) forget();
+      else if (inFlight?.withConversation && !deps.conversationOn()) {
+        const current = inFlight;
+        inFlight = null;
+        current.controller.abort();
+        const key = occurrenceKey(current.group);
+        asked.delete(key);
+        if (!queue.some((group) => occurrenceKey(group) === key)) queue.unshift(current.group);
+        if (!pumping) void pump();
+      }
       if (!deps.isEnabled()) deps.counts.clear();
     },
     activityDeleted() {

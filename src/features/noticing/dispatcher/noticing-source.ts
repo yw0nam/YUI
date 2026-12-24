@@ -67,6 +67,8 @@ export interface NoticingSourceDeps {
   similar: (title: string) => Promise<ActivityEntry[]>;
   facts: (app: string, title: string) => Promise<ActivityFacts>;
   getWaitingThreadTitles: () => WaitingThread[];
+  /** The recent chat lines while the conversation switch is on; undefined while it is off. */
+  getConversation: () => string[] | undefined;
   getCardText: () => string;
   spendReason?: (id: string) => void;
   logger?: Logger;
@@ -102,6 +104,7 @@ export interface NoticingSource {
 interface InFlight {
   controller: AbortController;
   moment: MomentKind;
+  withConversation: boolean;
 }
 
 type Earlier = NonNullable<HeldReason["earlier"]>;
@@ -314,7 +317,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   }
 
   async function ask(moment: MomentKind, cue?: IdleCue): Promise<void> {
-    const run: InFlight = { controller: new AbortController(), moment };
+    const run: InFlight = { controller: new AbortController(), moment, withConversation: false };
     inFlight = run;
     try {
       const rawRecent = await deps.recent(RECENT_WINDOW_MINUTES);
@@ -372,6 +375,8 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         questions = buildReasonQuestions(rows);
       }
 
+      const conversation = deps.getConversation();
+      run.withConversation = conversation !== undefined;
       const state = buildDecisionState({
         now: now(),
         window,
@@ -380,6 +385,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         threadTitles: waitingTitles,
         card: deps.getCardText(),
         facts,
+        ...(conversation === undefined ? {} : { conversation }),
       });
       const started = now();
       let result: DecisionAnswer | DecisionFailure;
@@ -558,6 +564,11 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         clearWork();
         settle.reset();
         presence.reset();
+        return;
+      }
+      if (inFlight?.withConversation && !deps.settings().sendConversation) {
+        abortInFlight(true);
+        flush();
         return;
       }
       held.prune();

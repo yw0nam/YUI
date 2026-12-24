@@ -36,7 +36,7 @@ export interface WireNewsDeps {
   noticingSettings: Pick<NoticingSettingsStore, "get" | "subscribe">;
   excludedAppsSettings: Pick<ExcludedAppsSettings, "includes">;
   takesOver: () => boolean;
-  getConversation: () => string[];
+  getConversation: () => string[] | undefined;
   counts?: Pick<NewsCountStore, "record" | "count" | "clear">;
   getWindow?: () => { app: string; title: string } | null;
   now?: () => number;
@@ -79,6 +79,7 @@ export function wireNews(deps: WireNewsDeps): NewsTimingPort {
     isExcluded: (app) => deps.excludedAppsSettings.includes(app),
     getWindow,
     getConversation: deps.getConversation,
+    conversationOn: () => deps.noticingSettings.get().sendConversation,
     now,
     logger: deps.logger,
   });

@@ -170,6 +170,7 @@ function make(over: Partial<RulesDeps> = {}) {
     similar: chosenSimilar,
     facts: chosenFacts,
     getWaitingThreadTitles: () => waiting,
+    getConversation: () => undefined,
     getCardText: () => "",
     spendReason: vi.fn(),
     logger: log,
