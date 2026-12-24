@@ -137,6 +137,11 @@ describe("createTier1Render — the armchair", () => {
       [armchair, { state: "standing" }],
     ],
     [
+      "a sit that lands after a drag began",
+      ["user.drag_start", "avatar.armchair_sit"],
+      [{ state: "dragging" }],
+    ],
+    [
       "a leave after a drag took her",
       ["avatar.armchair_sit", "user.drag_start", "avatar.armchair_leave"],
       [armchair, { state: "dragging" }],
