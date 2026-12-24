@@ -11,7 +11,15 @@ import { isFocusChoice, type RestChoice } from "../../../settings/rest/rest-choi
 import { t } from "../../../ui/i18n";
 import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
 import { createMenuHold } from "./hold";
-import { capped, type ListId, listItems, type MenuItem, restSamples, topItems } from "./items";
+import {
+  capped,
+  type ListId,
+  listItems,
+  type MenuItem,
+  moreRightItems,
+  restSamples,
+  topItems,
+} from "./items";
 import { isActivateKey, menuKey } from "./keys";
 import type { MenuSizes, Side } from "./layout";
 import { createMenuDraw, drawMenu, type MenuPlacement } from "./menu-draw";
@@ -51,17 +59,22 @@ export const MENU_HELD = ".yui-cmenu:not([hidden]):not(.is-closing) .yui-cmenu__
 
 const log = createLogger("character-menu");
 
-/** The lists that swap into the left column, and Rest, which swaps into the right one. */
-const LEFT_LISTS: readonly ListId[] = ["body", "voice", "pace", "more"];
-const RIGHT_LISTS: readonly ListId[] = ["rest"];
-const LISTS: readonly ListId[] = [...LEFT_LISTS, ...RIGHT_LISTS];
-const onRight = (id: ListId | null): id is ListId => id !== null && RIGHT_LISTS.includes(id);
+/** The lists that swap into the left column. */
+const LISTS: readonly ListId[] = ["rest", "more", "body", "voice", "pace"];
+/** Where Back, Escape and a pick lead from a list: More for the ones it opens, else the top level. */
+const parentOf = (id: ListId): ListId | null => (id === "more" || id === "rest" ? null : "more");
 /** The rows the keyboard moves between: a divider and a status row are passed by. */
 const KEY_ROWS = `:scope > button, :scope > .yui-cmenu__confirm`;
 /** A pick right after a resisted one waits out the 320 ms spring before it can run. */
 const RESIST_GUARD_MS = 320;
 
-type ColumnKey = Side | ListId;
+type ColumnKey = Side | ListId | "more-right";
+
+/** What each column holds with `list` open: More fills both, and its own lists keep its right column. */
+const columnKeys = (list: ListId | null): Record<Side, ColumnKey> => ({
+  right: list === null || list === "rest" ? "right" : "more-right",
+  left: list ?? "left",
+});
 
 export function createCharacterMenu(deps: {
   mount: HTMLElement;
@@ -128,12 +141,11 @@ export function createCharacterMenu(deps: {
 
   function columnItems(state: MenuState, now = Date.now()): Record<ColumnKey, MenuItem[]> {
     const kind = deps.kind();
-    const top = topItems(kind, state, now);
     const listed = { ...state, ...options };
-    const lists = Object.fromEntries(LISTS.map((id) => [id, listItems(id, kind, listed, now)]));
+    const lists = Object.fromEntries(LISTS.map((id) => [id, listItems(id, listed, now)]));
     return {
-      right: top.right,
-      left: top.left,
+      ...topItems(kind, state, now),
+      "more-right": moreRightItems(kind, state),
       ...lists,
     } as Record<ColumnKey, MenuItem[]>;
   }
@@ -165,7 +177,7 @@ export function createCharacterMenu(deps: {
     const most = (side: "width" | "height", of: readonly ColumnKey[]): number =>
       Math.max(...drawn.filter((d) => of.includes(d.key)).map((d) => d.rect[side]));
     return {
-      right: most("width", ["right", ...RIGHT_LISTS]),
+      right: most("width", ["right", "more-right"]),
       // The Body and Voice lists hold the user's own names, so they take the widest of every column.
       left: most("width", keys),
       height: most("height", keys),
@@ -173,10 +185,10 @@ export function createCharacterMenu(deps: {
   }
 
   /** The columns as drawn, in keyboard order: the right one first, so Talk leads. */
-  const columns = (): { side: Side; key: ColumnKey }[] => [
-    { side: "right", key: onRight(list) ? list : "right" },
-    { side: "left", key: list && !onRight(list) ? list : "left" },
-  ];
+  const columns = (): { side: Side; key: ColumnKey }[] => {
+    const keys = columnKeys(list);
+    return (["right", "left"] as const).map((side) => ({ side, key: keys[side] }));
+  };
 
   /** Redraws the menu; a column leaving in a list swap stays until its exit ends. */
   function render(): void {
@@ -221,11 +233,12 @@ export function createCharacterMenu(deps: {
   /** Focuses a list row; one that left with the state hands focus to End now, else Back. */
   const focusKept = (id: string): void => focusRow(rowOf(id) ?? rowOf("rest:end") ?? rowOf("back"));
 
-  /** Swaps the list column; a mouse swap crossfades the old column out and the new one in. */
-  function show(next: ListId | null, focus: string, animate: boolean): void {
-    const side = onRight(next ?? list) ? "right" : "left";
-    const back = next === null;
-    motion.swap(side, animate ? { back } : null, () => {
+  /** Swaps the columns that change with `next`; a mouse swap crossfades the old ones out and the new ones in. */
+  function show(next: ListId | null, focus: string, animate: boolean, back = false): void {
+    const from = columnKeys(list);
+    const to = columnKeys(next);
+    const sides = (["right", "left"] as const).filter((side) => from[side] !== to[side]);
+    motion.swap(sides, animate ? { back } : null, () => {
       list = next;
       confirm = null;
       render();
@@ -233,8 +246,9 @@ export function createCharacterMenu(deps: {
     focusKept(focus);
   }
 
+  /** Goes up one level, focus on the pill that opened the list. */
   function back(animate: boolean): void {
-    if (list) show(null, list, animate);
+    if (list) show(parentOf(list), list, animate, true);
   }
 
   /** Closes, then runs `after` once the window is hidden, or failed to hide. */
@@ -244,6 +258,7 @@ export function createCharacterMenu(deps: {
 
   /** The picks that close the menu, each run once the window is hidden. */
   const closing: Partial<Record<string, () => void>> = {
+    things: () => actions.things(),
     settings: () => actions.settings(),
     "body-more": () => actions.settings("character"),
     "voice-more": () => actions.settings("voice"),
@@ -307,10 +322,11 @@ export function createCharacterMenu(deps: {
     if (after) closeThen(after);
     else if (id === "back") back(animate);
     else if ((LISTS as readonly string[]).includes(id)) {
-      const items = listItems(id as ListId, deps.kind(), { ...state, ...options }).filter(
+      const items = listItems(id as ListId, { ...state, ...options }).filter(
         (i) => i.role !== "divider" && i.role !== "status",
       );
-      show(id as ListId, (items.find((i) => i.on) ?? items[1] ?? items[0]!).id, animate);
+      const current = items.find((i) => i.role === "choice" && i.on);
+      show(id as ListId, (current ?? items[1] ?? items[0]!).id, animate);
     } else if (chosen === "rest" && isFocusChoice(value as RestChoice)) {
       closeThen(() => actions.rest(value as RestChoice));
     } else if (value !== undefined) {
@@ -318,7 +334,7 @@ export function createCharacterMenu(deps: {
       if (chosen === "voice") actions.voice(value);
       if (chosen === "pace") actions.pace(value as BasePace);
       if (chosen === "rest") actions.rest(value as RestChoice | "end");
-      show(null, chosen, animate);
+      back(animate);
     } else {
       if (id === "talk") actions.talk(false);
       if (id === "listen" || id === "unified") actions[id](!state[id]);

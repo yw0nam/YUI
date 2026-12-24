@@ -1,4 +1,4 @@
-/** The Character menu's items for a pet window: the top level in two columns, and each list. */
+/** The Character menu's items for a pet window: the top level and More in two columns, and each list. */
 
 import type { MenuKind, MenuState } from "../../../io/bridge/settings-bridge";
 import { isNoVoice, NO_VOICE_ID } from "../../../io/voice/voices/speaker-selection";
@@ -99,7 +99,7 @@ const BACK = (): MenuItem => ({
   role: "back",
 });
 
-const moreItems = (list: "body" | "voice"): MenuItem => ({
+const settingsItem = (list: "body" | "voice"): MenuItem => ({
   id: `${list}-more`,
   label: t("character_menu.more_items"),
   aria: t(`character_menu.${list}_more_aria`),
@@ -221,81 +221,32 @@ export function topItems(
   state: MenuState,
   now = Date.now(),
 ): { right: MenuItem[]; left: MenuItem[] } {
-  const right: MenuItem[] = [
-    toggle("talk", "character_menu.talk", state.talk),
-    restItem(state, now),
-    {
-      id: "step_aside",
-      label: t("character_menu.step_aside"),
-      aria: t("character_menu.step_aside_aria"),
-      glyph: "step_aside",
-      role: "action",
-    },
-    {
-      ...toggle("click_through", "character_menu.click_through", state.clickThrough),
-      aria: t("character_menu.click_through_aria"),
-    },
-    // Voice input runs in the main window only.
-    ...(kind === "main" ? [toggle("listen", "character_menu.listen", state.listen)] : []),
-    {
-      id: "settings",
-      label: t("character_menu.settings"),
-      aria: t("character_menu.settings_aria"),
-      glyph: "settings",
-      role: "action",
-    },
-  ];
   return {
-    right,
+    right: [
+      toggle("talk", "character_menu.talk", state.talk),
+      { id: "things", label: t("things.name"), glyph: "things", role: "action" },
+      // Voice input runs in the main window only.
+      ...(kind === "main" ? [toggle("listen", "character_menu.listen", state.listen)] : []),
+    ],
     left: [
-      list("body", nameOf(state.bodies, state.body)),
-      list(
-        "voice",
-        isNoVoice(state.voice) ? t("character_menu.voice_none") : nameOf(state.voices, state.voice),
-      ),
-      list("pace", t(PACES[state.pace].key), PACES[state.pace].glyph),
+      restItem(state, now),
+      {
+        id: "step_aside",
+        label: t("character_menu.step_aside"),
+        aria: t("character_menu.step_aside_aria"),
+        glyph: "step_aside",
+        role: "action",
+      },
       list("more"),
     ],
   };
 }
 
-export function listItems(
-  id: ListId,
-  kind: MenuKind,
-  state: MenuState,
-  now = Date.now(),
-): MenuItem[] {
-  if (id === "rest") return restItems(state, now);
-  if (id === "body")
-    return [
-      BACK(),
-      ...capped(state.bodies, state.body).map((o) => ({
-        ...choice("body", o.id, o.label, state.body),
-        named: true,
-      })),
-      moreItems("body"),
-    ];
-  if (id === "voice")
-    return [
-      BACK(),
-      ...capped(state.voices, state.voice).map((o) =>
-        isNoVoice(o.id)
-          ? choice("voice", NO_VOICE_ID, t("character_menu.voice_none"), state.voice, "mute")
-          : { ...choice("voice", o.id, o.label, state.voice), named: true },
-      ),
-      moreItems("voice"),
-    ];
-  if (id === "pace")
-    return [
-      BACK(),
-      ...Object.entries(PACES).map(([pace, { glyph, key }]) =>
-        choice("pace", pace, t(key), state.pace, glyph),
-      ),
-    ];
+/** More's right column, which also stands beside the Body, Voice and Pace lists. */
+export function moreRightItems(kind: MenuKind, state: MenuState): MenuItem[] {
   // The waiting count belongs to main, which owns the Threads.
   const waits = kind === "main" && state.waiting > 0;
   return [
-    BACK(),
     {
       id: "threads",
       label: t("threads.title"),
@@ -307,22 +258,59 @@ export function listItems(
     { id: "terminal", label: t("terminal.title"), glyph: "terminal", role: "action" },
     divider("more"),
     { id: "reset", label: t("character_menu.reset"), glyph: "reset", role: "danger" },
-    ...(kind === "main"
-      ? [
-          {
-            id: "quit",
-            label: t("character_menu.quit"),
-            glyph: "quit",
-            role: "danger",
-          } as const,
-        ]
-      : [
-          {
-            id: "turn-off",
-            label: t("character_menu.turn_off"),
-            glyph: "off",
-            role: "danger",
-          } as const,
-        ]),
+    kind === "main"
+      ? { id: "quit", label: t("character_menu.quit"), glyph: "quit", role: "danger" }
+      : { id: "turn-off", label: t("character_menu.turn_off"), glyph: "off", role: "danger" },
+  ];
+}
+
+/** The left column that opening `id` shows; every one starts with Back. */
+export function listItems(id: ListId, state: MenuState, now = Date.now()): MenuItem[] {
+  if (id === "rest") return restItems(state, now);
+  if (id === "body")
+    return [
+      BACK(),
+      ...capped(state.bodies, state.body).map((o) => ({
+        ...choice("body", o.id, o.label, state.body),
+        named: true,
+      })),
+      settingsItem("body"),
+    ];
+  if (id === "voice")
+    return [
+      BACK(),
+      ...capped(state.voices, state.voice).map((o) =>
+        isNoVoice(o.id)
+          ? choice("voice", NO_VOICE_ID, t("character_menu.voice_none"), state.voice, "mute")
+          : { ...choice("voice", o.id, o.label, state.voice), named: true },
+      ),
+      settingsItem("voice"),
+    ];
+  if (id === "pace")
+    return [
+      BACK(),
+      ...Object.entries(PACES).map(([pace, { glyph, key }]) =>
+        choice("pace", pace, t(key), state.pace, glyph),
+      ),
+    ];
+  return [
+    BACK(),
+    list("body", nameOf(state.bodies, state.body)),
+    list(
+      "voice",
+      isNoVoice(state.voice) ? t("character_menu.voice_none") : nameOf(state.voices, state.voice),
+    ),
+    list("pace", t(PACES[state.pace].key), PACES[state.pace].glyph),
+    {
+      ...toggle("click_through", "character_menu.click_through", state.clickThrough),
+      aria: t("character_menu.click_through_aria"),
+    },
+    {
+      id: "settings",
+      label: t("character_menu.settings"),
+      aria: t("character_menu.settings_aria"),
+      glyph: "settings",
+      role: "action",
+    },
   ];
 }

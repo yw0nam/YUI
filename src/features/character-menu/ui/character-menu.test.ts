@@ -585,7 +585,8 @@ it("runs a closing pick once the window is restored", async () => {
     click("more");
     if (id === "things") click("back");
     click(id);
-    await vi.waitFor(() => expect(order.splice(0)).toEqual(["restore", id]));
+    await vi.waitFor(() => expect(order).toHaveLength(2));
+    expect(order.splice(0)).toEqual(["restore", id]);
     expect(menu.isOpen()).toBe(false);
   }
 });

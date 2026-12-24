@@ -272,7 +272,8 @@ it("keeps her name plate clear of the columns raised beside it at 140 percent, a
   setLocale("en");
   scaled("1.4");
   const nearest = async (x: number) => {
-    const { columns, mount } = await openMenu({ attitude: "none" }, { ...MID, x, y: 640 });
+    const { click, columns, mount } = await openMenu({ attitude: "none" }, { ...MID, x, y: 640 });
+    click("more");
     const plate = edges(mount.querySelector(".yui-cmenu__plate")!);
     const gaps = columns()
       .flatMap((c) => [...c.children].map(edges))

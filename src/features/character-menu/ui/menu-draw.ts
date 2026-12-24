@@ -27,7 +27,7 @@ export interface FlyingDraw {
 export interface DrawColumn {
   /** Its name and what it shows: a list swap changes it, so the incoming column never takes the outgoing one's node. */
   key: string;
-  /** Which column it is: the right one holds Talk to Settings, the left one Body to More. */
+  /** Which column it is: the right one leads the keyboard order, and the left one takes every list. */
   side: Side;
   /** The side of her it stands on. */
   stands: Side;
@@ -57,13 +57,13 @@ export interface MenuDraw {
   label?: string;
   /** The exit toward her chest is running. */
   leaving: boolean;
-  /** The last crossfade went back to the top level. */
+  /** The last crossfade went up a level. */
   back: boolean;
   plate: { name: string; attitude: MenuAttitude; beside: PlateBeside; top: number } | null;
   /** The live columns in keyboard order: the right one first. */
   columns: DrawColumn[];
-  /** The column fading out of a list swap, as it was when it left. */
-  outgoing: DrawColumn | null;
+  /** The columns fading out of a list swap, as they were when they left. */
+  outgoing: DrawColumn[];
   /** The boxes an open measures its columns in. */
   measuring: MeasureBox[];
   resistedPill: string | null;
@@ -142,7 +142,7 @@ export function createMenuDraw(): MenuDrawStore {
     back: false,
     plate: null,
     columns: [],
-    outgoing: null,
+    outgoing: [],
     measuring: [],
     resistedPill: null,
     statusAnnouncement: "",

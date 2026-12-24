@@ -15,8 +15,8 @@ const HELD_MIN_HEIGHT = 36;
 /** Fallback pill height when the slot has no layout. */
 const SLOT_FALLBACK_HEIGHT = 46;
 
-/** The side of her that Quit's column stands on. */
-const takeSide = (fold: Fold): "left" | "right" => (fold === "none" ? "left" : fold);
+/** The side of her that Quit's column, the right one, stands on. */
+const takeSide = (fold: Fold): "left" | "right" => (fold === "none" ? "right" : fold);
 
 /** Grows `rect` about its centre to at least 44 px wide and 36 px high. */
 function heldTargetBox(rect: MenuHoldRect): HeldTarget {

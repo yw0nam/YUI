@@ -232,7 +232,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       character-menu/                # The pill menu a right-click on her opens, drawn in the Character menu window, and the pet side that opens it
         index.ts                     # The pet window's and app's entry: the right-click's wiring and the ports for its picks
         character-menu-window.ts     # The Character menu window's entry: its open sessions, theme and language
-        ui/                          # The pill menu's columns, the Rest list, Back, Reset chat and Turn off, its draw and React view, and how it closes
+        ui/                          # The pill menu's columns, More and the lists, Back, Reset chat and Turn off, its draw and React view, and how it closes
         wire/                        # The pet side: the right-click, its ports for the picks, the hold while it is open, and the window's sessions
       devtools/                      # Developer Tools window, one React root
         ui/                          # The window's tabs, wording overrides, and the motion preview that loads on first use
