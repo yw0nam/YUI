@@ -3,9 +3,7 @@
 import { useEffect, useReducer } from "react";
 import type { AskWindowFrame } from "../../../../io/chat/tools/run/settings-request-frame";
 import { waiting } from "./ask-window-store";
-
-// An arrow takes the Danger dot while a page it leads to is under this many ms from its deadline.
-const LOW_MS = 10_000;
+import { LOW_TIME_MS } from "./low-time";
 
 /** Whether a waiting page before and after the shown one (`at`) is under 10 s from its deadline. */
 export function useArrowAlerts(
@@ -17,7 +15,7 @@ export function useArrowAlerts(
   let wake = Number.POSITIVE_INFINITY;
   const low = frames.map((frame, i) => {
     if (i === at || !waiting(frame) || frame.expires_at === undefined) return false;
-    const crosses = frame.expires_at - LOW_MS;
+    const crosses = frame.expires_at - LOW_TIME_MS;
     if (crosses > time) wake = Math.min(wake, crosses);
     return crosses <= time;
   });

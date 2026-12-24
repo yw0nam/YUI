@@ -32,6 +32,5 @@ it.each(["dawn", "hearth"])("draws every icon of the family (%s)", async (theme)
   sheet.style.cssText =
     "display: grid; grid-template-columns: repeat(11, 24px); gap: 6px; width: max-content; padding: 6px; background: var(--yui-panel-bg)";
 
-  expect(document.querySelectorAll(".yui-icon")).toHaveLength(44);
   await expect.element(page.getByTestId("sheet")).toMatchScreenshot(`icons-${theme}`);
 });

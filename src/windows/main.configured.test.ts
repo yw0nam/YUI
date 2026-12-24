@@ -174,6 +174,8 @@ beforeEach(() => {
 
 afterEach(() => {
   window.dispatchEvent(new Event("beforeunload"));
+  vi.clearAllTimers();
+  vi.useRealTimers();
   h.reset();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -182,6 +184,12 @@ afterEach(() => {
   document.body.innerHTML = "";
   for (const key of DEV_GLOBALS) delete (globalThis as Record<string, unknown>)[key];
 });
+
+/** Boots as the desktop app, which no unload disposes: its timers are dropped when the case ends. */
+function stubDesktop(internals: object): void {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.stubGlobal("__TAURI_INTERNALS__", internals);
+}
 
 /** Boots the window; the dev build's `__yuiConfig` handle is set by the boot's last step. */
 async function bootToReady(): Promise<void> {
@@ -282,7 +290,7 @@ it("sends a typed message to the configured chat server and shows its reply in t
 });
 
 it("registers the configured summon shortcut in the Tauri main window", async () => {
-  vi.stubGlobal("__TAURI_INTERNALS__", {});
+  stubDesktop({});
 
   await bootToReady();
 
@@ -292,7 +300,7 @@ it("registers the configured summon shortcut in the Tauri main window", async ()
 
 it("asks the Character menu window to open when the stage is right-clicked", async () => {
   const menuRequests: unknown[] = [];
-  vi.stubGlobal("__TAURI_INTERNALS__", {
+  stubDesktop({
     invoke: async (command: string, args: { event?: string; payload?: unknown }) => {
       if (command === "plugin:event|emit" && args.event === "yui://character-menu") {
         menuRequests.push(args.payload);

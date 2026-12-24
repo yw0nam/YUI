@@ -73,10 +73,6 @@
 }
 
 /* ── Section — title row, optional note, then groups ── */
-.yui-sec {
-  min-width: 0;
-}
-
 .yui-sec__note,
 .yui-sec__foot,
 .yui-hist__foot {
@@ -103,43 +99,6 @@
 
 .yui-group > * + * {
   border-top: 1px solid var(--yui-edge);
-}
-
-/* ── `?` after a section title ── */
-.yui-hint-dot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 0.95rem;
-  height: 0.95rem;
-  padding: 0;
-  border: 1px solid var(--yui-edge);
-  border-radius: 50%;
-  background: none;
-  color: var(--yui-text-mute);
-  font: inherit;
-  font-size: calc(0.625rem * var(--yui-text-scale, 1));
-  font-weight: 500;
-  line-height: 1;
-  cursor: pointer;
-  transition:
-    color var(--yui-dur-fast) var(--yui-ease),
-    border-color var(--yui-dur-fast) var(--yui-ease);
-}
-
-.yui-hint-dot:hover,
-.yui-hint-dot:focus-visible {
-  color: var(--yui-accent-ink);
-  border-color: var(--yui-accent-soft);
-}
-
-.yui-field-hint {
-  margin: 0;
-  padding: 0.625rem 0.875rem;
-  font-size: var(--yui-fs-sub);
-  line-height: 1.5;
-  color: var(--yui-text-mute);
 }
 
 /* Narrow panel: the body hugs the edges less. */

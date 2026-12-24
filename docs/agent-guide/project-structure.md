@@ -4,7 +4,7 @@
 
 | Layer | Technology | Version |
 |---|---|---|
-| Shell / OS | Tauri v2 (Rust) | tauri 2.11.x |
+| Shell / OS | Tauri v2 (Rust) | tauri 2.13.x |
 | Build / dev server | Vite | 8.x (dev port `YUI_DEV_PORT`, default **1420**; auto-port launchers pick a free port per worktree) |
 | Language | TypeScript | 7.x runs `tsc` (bundler mode, `noEmit`); scripts import the 6.x compiler API through `@typescript/typescript6` |
 | Render | three.js | 0.180.x |
@@ -327,7 +327,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
             cue-list/                  # The cue lists and their source rows
           search/                      # Settings search over the mounted tab panels
           together/                    # The rows of every character
-            chain-cap/                 # The cap on characters addressing each other
             characters/                # One row per character
             group-chat/                # The Group chat row: Unified chat and one voice at a time
             mood-relations/            # The Mood and relations row: the two switches

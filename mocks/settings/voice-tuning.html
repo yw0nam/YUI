@@ -366,7 +366,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
     return `<button class="yui-btn js-reset" data-variant="link" type="button" hidden>Reset to default</button>`;
   }
   function tuningSection() {
-    return `<div class="yui-sec">
+    return `<div>
       <div class="yui-sec__head"><h2 class="yui-sec__title">Voice tuning</h2>${resetButton()}</div>
       <p class="yui-sec__note">${esc(PROVIDERS[state.provider].label)}'s settings. Each provider keeps its own.</p>
       <div class="yui-group">${tuningRows()}</div>
@@ -376,7 +376,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
   // ── The Voice page, in the real order (voice/voice-page-view.tsx). ──
   function voiceServer() {
     const p = PROVIDERS[state.provider];
-    return `<div class="yui-sec yui-voice-server">
+    return `<div class="yui-voice-server">
       <div class="yui-sec__head"><h2 class="yui-sec__title">${T.voiceServer}</h2></div>
       <div class="yui-voice-server__set">
         <div class="yui-group">
@@ -403,7 +403,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
     </div>`;
   }
   function voiceOutputAndSpeakers() {
-    return `<div class="yui-sec">
+    return `<div>
       <div class="yui-group">
         <div class="yui-row">
           <div class="yui-row__main"><span class="yui-row__label">${TTS_ICON}${T.voiceOut}</span><span class="yui-row__sub">${T.voiceOutSub}</span></div>
@@ -423,7 +423,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
   }
   function fillerSection() {
     const langs = [["日本語", "ja"], ["English", "en"], ["한국어", "ko"]];
-    return `<div class="yui-sec yui-filler">
+    return `<div class="yui-filler">
       <div class="yui-sec__head"><h2 class="yui-sec__title">${T.filler}</h2><button class="yui-switch yui-filler-switch" type="button" role="switch" aria-checked="true" aria-label="${T.fillerSub}"></button></div>
       <p class="yui-sec__note">${T.fillerSub}</p>
       <div class="yui-group">
@@ -450,7 +450,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
     </div>`;
   }
   function messageWindowSection() {
-    return `<div class="yui-sec"><div class="yui-group">
+    return `<div><div class="yui-group">
       <div class="yui-row">
         <div class="yui-row__main"><span class="yui-row__label">${T.msgWindow}</span><span class="yui-row__sub">${T.msgWindowSub}</span></div>
         <button class="yui-switch yui-message-window-switch" type="button" role="switch" aria-checked="false" aria-label="${T.msgWindow}"></button>
@@ -674,7 +674,8 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
   function revealTuning() {
     const body = $(".yui-quick__body");
     if (!body) return;
-    const section = [...$$(".yui-sec")].find((s) => [...s.querySelectorAll("h2")].some((h) => h.textContent === "Voice tuning"));
+    const heading = [...$$(".yui-tabpanel h2")].find((h) => h.textContent === "Voice tuning");
+    const section = heading?.parentElement?.parentElement;
     if (!section) return;
     body.scrollTop = 0;
     const br = body.getBoundingClientRect();

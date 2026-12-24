@@ -35,10 +35,7 @@ pub fn run(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(all(feature = "verify", desktop))]
     log::warn!(
         "verify_webdriver_enabled port={}",
-        std::env::var(tauri_plugin_wdio_webdriver::PORT_ENV_VAR)
-            .ok()
-            .and_then(|s| s.parse::<u16>().ok())
-            .unwrap_or(tauri_plugin_wdio_webdriver::DEFAULT_PORT)
+        crate::plugins::verify_webdriver_port()
     );
 
     // Discard any `.{id}.import-tmp` left by a process death mid-import, before the voice

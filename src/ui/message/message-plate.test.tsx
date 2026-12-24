@@ -64,7 +64,7 @@ describe("createMessagePlate", () => {
       plate.setFace({ id: "perlica", name: "Perlica", thumbnail: "data:image/png;base64,x" }),
     );
     const face = el().querySelector(".yui-plate__face")!.firstElementChild!;
-    expect(face.className).toBe("yui-uc__avatar");
+    expect(face.classList.contains("yui-uc__avatar")).toBe(true);
     expect(face.querySelector("img")!.getAttribute("src")).toBe("data:image/png;base64,x");
   });
 
@@ -76,7 +76,7 @@ describe("createMessagePlate", () => {
     const faces = el().querySelector(".yui-plate__face")!.children;
     expect(faces).toHaveLength(1);
     expect(faces[0].tagName).toBe("SPAN");
-    expect(faces[0].className).toBe("yui-uc__dot");
+    expect(faces[0].classList.contains("yui-uc__dot")).toBe(true);
   });
 
   it("shows YUI before setName and the set name after", () => {

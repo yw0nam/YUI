@@ -1694,7 +1694,7 @@ body {
                     <p class="yui-tabpanel__scope">${esc(t.scopeEvery)}</p>
                     <h1 class="yui-tabpanel__title">${esc(t.permsTitle)}</h1>
                     <div class="yui-tab-stack">
-                      <div class="yui-sec">
+                      <div>
                         <div class="yui-group">
                           <div class="yui-row">
                             <div class="yui-row__main">
@@ -1712,7 +1712,7 @@ body {
                           </div>
                         </div>
                       </div>
-                      <div class="yui-sec" id="sec-local-access">
+                      <div id="sec-local-access">
                         <div class="yui-sec__head">
                           <h2 class="yui-sec__title yui-local-access__title${headingFocusCls}" id="sec-local-access-title" tabindex="-1">${esc(t.sectionTitle)}</h2>
                           <button class="yui-btn yui-local-access__revoke-all" data-variant="link" id="btn-take-back-all" type="button" ${showAll ? "" : "hidden"}>${esc(t.takeBackAll)}</button>

@@ -14,11 +14,10 @@ import {
 import { flushSync } from "react-dom";
 import type { LocalAccessDecision, LocalAccessRequestFrame } from "../../../../contract";
 import { oneLine } from "../../../../io/chat/one-line";
-import { NOTE_MAX } from "../../../../io/chat/tools/run/settings-request-frame";
 import { Button } from "../../../../ui/controls/button/button";
 import { Icon } from "../../../../ui/glyph/icon/icon";
 import { t } from "../../../../ui/i18n";
-import { isImeComposing } from "../../../../ui/ime/is-ime-composing";
+import { NoteField, type NoteFieldHandle } from "../card/note-field";
 import { RiskLine } from "../card/risk-line";
 import { whyLine } from "../settings-request/change-lines";
 
@@ -84,7 +83,7 @@ export function LocalAccessRequestCard({
   const scopeNoteId = useId();
   const [noteOpen, setNoteOpen] = useState(false);
   const [pending, setPending] = useState(false);
-  const field = useRef<HTMLTextAreaElement>(null);
+  const noteField = useRef<NoteFieldHandle>(null);
   const cancelBtn = useRef<HTMLButtonElement>(null);
   const allowAllOpen = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef(false);
@@ -158,7 +157,7 @@ export function LocalAccessRequestCard({
     busy.current = true;
     setPending(true);
     // On a command card, a typed note travels only with Deny.
-    const note = !isExec || decision === "deny" ? (field.current?.value.trim() ?? "") : "";
+    const note = !isExec || decision === "deny" ? (noteField.current?.text() ?? "") : "";
     const sent = note
       ? answer(frame.request_id, decision, note)
       : answer(frame.request_id, decision);
@@ -210,12 +209,6 @@ export function LocalAccessRequestCard({
     );
   }
 
-  function grow(el: HTMLTextAreaElement): void {
-    el.style.height = "auto";
-    // An empty field keeps its one-line minimum; the stylesheet caps the height at four lines.
-    el.style.height = el.value ? `${el.scrollHeight + 2}px` : "";
-  }
-
   return (
     <section
       className="yui-ask-card yui-settings-card"
@@ -246,34 +239,14 @@ export function LocalAccessRequestCard({
           </>
         )}
       </div>
-      <div className="yui-settings-card__note" hidden={!noteOpen}>
-        <textarea
-          ref={field}
-          className="yui-settings-card__field"
-          rows={1}
-          defaultValue=""
-          placeholder={t("settings_request.note_placeholder")}
-          aria-label={t("settings_request.note_aria", { name })}
-          aria-describedby={isExec ? hintId : undefined}
-          onInput={(e) => {
-            const el = e.currentTarget;
-            const cut = [...el.value].slice(0, NOTE_MAX).join("");
-            if (cut !== el.value) el.value = cut;
-            grow(el);
-          }}
-          onKeyDown={(e) => {
-            const native = e.nativeEvent;
-            if (e.key !== "Enter" || e.shiftKey || isImeComposing(native)) return;
-            e.preventDefault();
-            emit("deny");
-          }}
-        />
-        {isExec && (
-          <small id={hintId} className="yui-settings-card__hint">
-            {t("local_access.ask.note_hint_exec")}
-          </small>
-        )}
-      </div>
+      <NoteField
+        name={name}
+        open={noteOpen}
+        hintId={hintId}
+        hint={isExec ? t("local_access.ask.note_hint_exec") : undefined}
+        onEnter={() => emit("deny")}
+        handle={noteField}
+      />
       <div className="yui-ask-card__actions">
         <Button disabled={pending} onClick={() => emit("deny")}>
           {deny}
@@ -307,7 +280,7 @@ export function LocalAccessRequestCard({
             disabled={pending}
             onClick={() => {
               flushSync(() => setNoteOpen(true));
-              field.current?.focus();
+              noteField.current?.focus();
             }}
           >
             {t("settings_request.add_note")}
