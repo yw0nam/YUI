@@ -22,7 +22,7 @@ import { createPetWindows, isCharacterWindowOpen } from "../../../settings/prese
 import { createPresetRegistry } from "../../../settings/preset/preset-registry";
 import { TooltipHost } from "../../../ui/controls/tooltip";
 import { setLocale } from "../../../ui/i18n";
-import { createQuickControls } from "../../quick-controls";
+import { createQuickControls } from "../../quick-controls/settings-window";
 import { defaultQcArgs } from "../../quick-controls/ui/test-helpers";
 import { type ClipFetch, createMotionsSection, type MotionPreviewGate } from "./motions-section";
 
