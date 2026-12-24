@@ -247,6 +247,7 @@ export function createPinController(deps: {
         return false;
       }
       perchTargetYpx = target.edgeLocalYpx;
+      perchFade = null;
       return !wasPerched;
     },
     setPeekTarget(target, release) {
