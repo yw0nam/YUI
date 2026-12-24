@@ -4,6 +4,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { SignalGroup } from "../contract";
 import type { PeekConfig } from "../config/validators/avatar/types";
 import type { BackendCaller } from "./backend/backend-caller";
 import { type BusEnvelope, createEventBus, type EventBus } from "./core/event-bus";
@@ -16,6 +17,7 @@ import {
   makeLogger,
   NOW,
   permissiveGuardrailsConfig,
+  userEnv,
 } from "./test-helpers";
 import { createTurnLog } from "./turn/turn";
 
@@ -134,5 +136,108 @@ describe("dispatcher — the noticed family", () => {
     release();
     await vi.advanceTimersByTimeAsync(20);
     expect(backendCaller.call).not.toHaveBeenCalled();
+  });
+
+  it("drops a waiting reason that may no longer go from a typed message's waited list", async () => {
+    let dndOn = true;
+    let allowed = true;
+    const end = vi.fn();
+    make({
+      isDndOn: () => dndOn,
+      maySend: (env: BusEnvelope) => env.source !== "noticing" || allowed,
+      candidates: { held: vi.fn(), end },
+    } as Partial<DispatcherDeps>);
+
+    bus.push(noticed({ reason: "stuck" }));
+    await vi.advanceTimersByTimeAsync(20);
+    dndOn = false;
+    allowed = false;
+
+    bus.push(userEnv("remember this"));
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+    const trigger = vi.mocked(backendCaller.call).mock.calls[0]![0].trigger;
+    expect(trigger.payload).toMatchObject({ text: "remember this" });
+    expect(trigger.payload).not.toHaveProperty("waited");
+    expect(end).toHaveBeenCalledWith(expect.anything(), "dropped", "withdrawn", expect.any(String));
+    callDeferred[0]?.resolve("ok");
+    await vi.advanceTimersByTimeAsync(20);
+  });
+
+  it("sends the sendable candidate when a bundled reason may no longer go", async () => {
+    let releaseGate!: () => void;
+    let allowed = true;
+    const end = vi.fn();
+    make({
+      isPresent: () => true,
+      turnGate: {
+        acquire: () =>
+          new Promise<void>((resolve) => {
+            releaseGate = resolve;
+          }),
+        release: vi.fn(),
+      },
+      maySend: (env: BusEnvelope) =>
+        env.source !== "noticing" || env.payload?.reason !== "bad" || allowed,
+      candidates: { held: vi.fn(), end },
+    } as Partial<DispatcherDeps>);
+
+    bus.push(noticed({ reason: "good" }));
+    bus.push(noticed({ reason: "bad", ts: NOW + 1 }));
+    await vi.advanceTimersByTimeAsync(20);
+    allowed = false;
+    releaseGate();
+
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+    const trigger = vi.mocked(backendCaller.call).mock.calls[0]![0].trigger;
+    expect(trigger.payload).toMatchObject({ reason: "good" });
+    expect(trigger.payload).not.toHaveProperty("waited");
+    expect(end).toHaveBeenCalledWith(expect.anything(), "dropped", "withdrawn", expect.any(String));
+    callDeferred[0]?.resolve("ok");
+    await vi.advanceTimersByTimeAsync(20);
+  });
+
+  it("puts the other candidate back and restores its groups once when the top may no longer go", async () => {
+    let releaseGate!: () => void;
+    let allowed = true;
+    const end = vi.fn();
+    const groups: SignalGroup[] = [
+      {
+        envelope: { source: "plugin", title: "Mail", delivery: "batch", event_id: "sig:1" } as never,
+        items: [{ text: "one" }],
+      },
+    ];
+    const restoreSignals = vi.fn();
+    make({
+      isPresent: () => true,
+      turnGate: {
+        acquire: () =>
+          new Promise<void>((resolve) => {
+            releaseGate = resolve;
+          }),
+        release: vi.fn(),
+      },
+      maySend: (env: BusEnvelope) =>
+        env.source !== "noticing" || env.payload?.reason !== "bad" || allowed,
+      candidates: { held: vi.fn(), end },
+      drainSignals: () => groups.splice(0),
+      restoreSignals,
+    } as Partial<DispatcherDeps>);
+
+    bus.push(noticed({ reason: "bad" }));
+    bus.push(noticed({ reason: "good", ts: NOW + 1 }));
+    await vi.advanceTimersByTimeAsync(20);
+    allowed = false;
+    releaseGate();
+
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(backendCaller.call).not.toHaveBeenCalled();
+    expect(restoreSignals).toHaveBeenCalledOnce();
+    expect(dispatcher.waiting()).toHaveLength(1);
+    expect(end).toHaveBeenCalledWith(expect.anything(), "dropped", "withdrawn", expect.any(String));
   });
 });
