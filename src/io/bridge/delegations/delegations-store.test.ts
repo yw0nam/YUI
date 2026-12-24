@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from "vitest";
 import type { DelegationItem } from "../../chat/websocket/websocket-frames";
 import {
   createDelegationsStore,
-  DELEGATION_DONE_TTL_MS,
   DELEGATION_SUMMARY_MAX_LEN,
   DELEGATION_TITLE_MAX_LEN,
   DELEGATIONS_MAX_ITEMS,
@@ -40,13 +39,13 @@ describe("createDelegationsStore", () => {
 
   it("keeps a done item until its 30-minute window is up", () => {
     const s = store();
-    s.replace([done("d-1", NOW - DELEGATION_DONE_TTL_MS + 1_000)]);
+    s.replace([done("d-1", NOW - 1_800_000 + 1_000)]);
     expect(s.get().map((d) => d.id)).toEqual(["d-1"]);
   });
 
   it("drops a done item 30 minutes after it ended", () => {
     const s = store();
-    s.replace([done("d-1", NOW - DELEGATION_DONE_TTL_MS), running("d-2")]);
+    s.replace([done("d-1", NOW - 1_800_000), running("d-2")]);
     expect(s.get().map((d) => d.id)).toEqual(["d-2"]);
   });
 
@@ -56,7 +55,7 @@ describe("createDelegationsStore", () => {
     s.replace([done("d-1", NOW)]);
     expect(s.get()).toHaveLength(1);
 
-    clock = NOW + DELEGATION_DONE_TTL_MS + 1;
+    clock = NOW + 1_800_000 + 1;
     expect(s.get()).toEqual([]);
   });
 
@@ -76,7 +75,7 @@ describe("createDelegationsStore", () => {
     const s = store();
     const seen: DelegationItem[][] = [];
     s.subscribe((items) => seen.push(items));
-    s.replace([running("d-1"), done("d-2", NOW - DELEGATION_DONE_TTL_MS)]);
+    s.replace([running("d-1"), done("d-2", NOW - 1_800_000)]);
 
     expect(seen).toHaveLength(1);
     expect(seen[0]!.map((d) => d.id)).toEqual(["d-1"]);

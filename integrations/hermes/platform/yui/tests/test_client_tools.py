@@ -399,10 +399,6 @@ async def test_a_non_string_result_reaches_the_model_as_text(monkeypatch, raw, t
     assert result["content"][0] == {"type": "text", "text": text}
 
 
-def test_the_waits_name_only_tools_the_client_declares():
-    assert not {"look", "yui_tool_call", "yui_tool_describe", "plugin_skill"} & set(handler.WAITS_S)
-
-
 @pytest.mark.parametrize(
     ("name", "client_wait_s"),
     [

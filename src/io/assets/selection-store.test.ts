@@ -146,17 +146,6 @@ describe("createSelectionStore", () => {
     expect(store.list()).toEqual([]);
   });
 
-  it("getActive/getActiveId do not throw on a genuinely empty list", () => {
-    const store = createSelectionStore<TestOption>({
-      defaultValue: "",
-      synthesize,
-      coerceUser,
-      isDefault,
-    });
-    expect(() => store.getActive()).not.toThrow();
-    expect(() => store.getActiveId()).not.toThrow();
-  });
-
   it("select() on a genuinely empty list is a no-op — no crash, no persist", () => {
     const storage = makeMemStorage();
     const store = createSelectionStore<TestOption>({

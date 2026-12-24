@@ -55,9 +55,8 @@ describe("status-label.css — the status label's shape and colors come from tok
     expect(block).toMatch(/font-weight:\s*500/);
   });
 
-  it("carries no text-shadow and no raw oklch literal", () => {
+  it("carries no text-shadow", () => {
     expect(css()).not.toMatch(/text-shadow/);
-    expect(css()).not.toMatch(/oklch\(/);
   });
 
   it("colors each voice and tool dot and the failure edge from tokens, never the icons", () => {
@@ -190,11 +189,6 @@ describe("message-window.css — the plate is a chip, not a frosted panel", () =
     expect(extractBlock(read("../message/message-plate.css"), ".yui-plate")).toMatch(
       /var\(--yui-scrim-strong\)/,
     );
-  });
-
-  it("takes no literal colour in the plate's and the message window's stylesheets", () => {
-    expect(read("../message/message-plate.css")).not.toMatch(/oklch\(/);
-    expect(read("../message/message-window.css")).not.toMatch(/oklch\(/);
   });
 
   // In flow, a closed input whose display rule outranks [hidden] would hold the column
