@@ -238,20 +238,21 @@ describe("rest()", () => {
   it.each([
     ["inside", [{ start: "13:00", end: "15:00", pace: "off" }], true],
     ["outside", [], false],
-  ] satisfies [string, Span[], boolean][])(
-    "%s an off span, reads of one minute take the spans from the store once",
-    (_where, spans, held) => {
-      vi.setSystemTime(at(13, 30));
-      const { hours, activeHoursSettings } = build({ spans });
-      vi.setSystemTime(at(13, 31));
-      const get = vi.spyOn(activeHoursSettings, "get");
+  ] satisfies [
+    string,
+    Span[],
+    boolean,
+  ][])("%s an off span, reads of one minute take the spans from the store once", (_where, spans, held) => {
+    vi.setSystemTime(at(13, 30));
+    const { hours, activeHoursSettings } = build({ spans });
+    vi.setSystemTime(at(13, 31));
+    const get = vi.spyOn(activeHoursSettings, "get");
 
-      const reads = Array.from({ length: 5 }, () => hours.dnd.get().enabled);
+    const reads = Array.from({ length: 5 }, () => hours.dnd.get().enabled);
 
-      expect(reads).toEqual([held, held, held, held, held]);
-      expect(get).toHaveBeenCalledTimes(1);
-    },
-  );
+    expect(reads).toEqual([held, held, held, held, held]);
+    expect(get).toHaveBeenCalledTimes(1);
+  });
 
   it("a span edit and a language change inside the minute are read at once", () => {
     vi.setSystemTime(at(13, 30));
