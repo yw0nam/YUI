@@ -5,12 +5,7 @@ import { threadEventId } from "../../../io/threads/thread-event-id";
 import type { ThreadsClient } from "../../../io/threads/threads-client";
 import { isWaiting } from "../../../io/threads/threads-waiting";
 
-export interface WaitingThread {
-  id: string;
-  title: string;
-  /** Epoch ms of the Thread's last change. */
-  updatedAt: number;
-}
+import type { WaitingThread } from "../dispatcher/finished-turn";
 
 export function waitingThreads(
   threads: Pick<ThreadsClient, "threads"> | null,

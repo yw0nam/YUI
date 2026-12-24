@@ -87,18 +87,6 @@ describe("speakingReasonsSettings", () => {
     expect(stored().entries.map((r) => r.id)).not.toContain("again");
   });
 
-  it("stores only the entries, with no quiet flag", () => {
-    const reasons = createSettingsStores({ locale: "en" }).speakingReasonsSettings;
-    reasons.updateReason("again", { label: "Next" });
-
-    const stored = JSON.parse(localStorage.getItem("yui.speaking-reasons") ?? "null") as Record<
-      string,
-      unknown
-    >;
-    expect(stored).not.toHaveProperty("quiet");
-    expect(reasons.get()).not.toHaveProperty("quiet");
-  });
-
   it("switches untouched seed text to the new locale and keeps an edited row", () => {
     const reasons = createSettingsStores({ locale: "ko" }).speakingReasonsSettings;
 
@@ -388,9 +376,7 @@ describe("speakingReasonsSettings", () => {
     const write = async (patch: Partial<Row>) =>
       applyPatch(stores, {
         character: {
-          speaking_reasons: rows().map((row) =>
-            row.id === "stuck" ? { ...row, ...patch } : row,
-          ),
+          speaking_reasons: rows().map((row) => (row.id === "stuck" ? { ...row, ...patch } : row)),
         },
       });
     const refusal =

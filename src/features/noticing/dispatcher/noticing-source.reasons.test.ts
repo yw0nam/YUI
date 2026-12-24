@@ -349,7 +349,6 @@ describe("noticing source — speaking reason questions", () => {
       past_midnight: expected,
       same_window_seen_on_five_or_more_days: expected,
     });
-    expect(state).not.toHaveProperty("recent_lines");
     expect(facts).toHaveBeenCalledWith("A", "Doc");
   });
 

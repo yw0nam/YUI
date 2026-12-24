@@ -10,8 +10,6 @@ export interface NoticingHealth {
   noteOk(): void;
   /** Records a failed answer with its kind. */
   noteFailure(failure: DecisionFailure): void;
-  /** Forgets the last answer. */
-  reset(): void;
 }
 
 export function createNoticingHealth(deps: {
@@ -40,6 +38,5 @@ export function createNoticingHealth(deps: {
         deps.set({ kind: "unreachable" });
       }
     },
-    reset,
   };
 }

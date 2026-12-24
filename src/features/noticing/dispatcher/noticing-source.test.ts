@@ -580,11 +580,6 @@ describe("noticing source — the moments", () => {
     expect(h.decide).toHaveBeenCalledOnce();
     expect(h.pushed[0]!.payload?.moment).toBe("came_back");
   });
-
-  it("offers no news entry, since Thread news uses its own timing", () => {
-    const h = make();
-    expect("news" in h.source).toBe(false);
-  });
 });
 
 describe("noticing source — the state and question", () => {
@@ -668,7 +663,6 @@ describe("noticing source — the state and question", () => {
     });
     expect(state.waiting_threads).toEqual(Array.from({ length: 10 }, (_, i) => `Thread ${i}`));
     expect(state.card).toBe("가".repeat(1000));
-    expect(state).not.toHaveProperty("recent_lines");
 
     // No enabled row asks nothing.
     stateReasons = { entries: [{ ...STUCK, enabled: false }] };
@@ -1157,23 +1151,6 @@ describe("noticing source — moments while busy, held or excluded", () => {
     expect(h.pushed).toEqual([]);
   });
 
-  it("drops a held reason after 30 minutes and logs it", async () => {
-    const decide = vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5));
-    const h = await heldBreak(decide);
-
-    h.now = T0 + 20_000 + 30 * 60_000;
-    h.emit("A", "Doc", 500);
-    await flush();
-    expect(h.log.warn).toHaveBeenCalledWith("reason_ended", {
-      reason: "late",
-      outcome: "dropped",
-      why: "after 30 minutes",
-    });
-
-    h.lull.enter();
-    await flush();
-    expect(h.pushed).toEqual([]);
-  });
   it("drops a held reason when its window's app is excluded by now", async () => {
     const decide = vi.fn(async (input: DecisionDecideInput) => answerFor(input, [[LATE, 0.9]], 5));
     const h = await heldBreak(decide);

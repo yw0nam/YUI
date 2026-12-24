@@ -106,13 +106,14 @@ interface MomentSlot {
 
 interface InFlight {
   controller: AbortController;
-  moment: MomentKind;
+  moment: AskingMoment;
   cue?: IdleCue;
   slot?: MomentSlot;
   withConversation: boolean;
 }
 
-type WindowMoment = Exclude<MomentKind, "quiet">;
+type WindowMoment = MomentKind;
+type AskingMoment = MomentKind | "quiet";
 
 type Earlier = NonNullable<HeldReason["earlier"]>;
 
@@ -371,7 +372,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
   }
 
   async function ask(
-    moment: MomentKind,
+    moment: AskingMoment,
     cue?: IdleCue,
     options: { urgentOnly?: boolean; skipUrgent?: boolean; slot?: MomentSlot } = {},
   ): Promise<void> {
@@ -522,6 +523,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
       if (!windowsAllowed(window, earlier)) return;
       if (finished.repeat.seen(picked.row, window, now())) return;
 
+      const momentKind = moment as MomentKind;
       if (picked.row.timing === "break") {
         if (!canStartFamily(false)) {
           if (slot) pendingMoment = pendingMoment ?? slot;
@@ -531,7 +533,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         if (held.get()) held.drop("replaced");
         held.hold({
           reason: picked.row,
-          moment,
+          moment: momentKind,
           window,
           ...(earlier === undefined ? {} : { earlier }),
           pickedAt: now(),
@@ -544,7 +546,7 @@ export function createNoticingSource(deps: NoticingSourceDeps): NoticingSource {
         return;
       }
       if (held.get()) held.drop("replaced");
-      pushReason(picked.row, moment, window, earlier, waiting.map(threadKey));
+      pushReason(picked.row, momentKind, window, earlier, waiting.map(threadKey));
     } catch (err) {
       if (!run.controller.signal.aborted) {
         log.warn("decision_failed", { moment, error: String(err) });

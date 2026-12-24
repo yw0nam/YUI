@@ -245,7 +245,7 @@ function promptText(value: unknown): string | undefined {
   return undefined;
 }
 
-const NOTICED_MOMENTS = ["settle", "came_back", "quiet"] as const;
+const NOTICED_MOMENTS = ["settle", "came_back"] as const;
 
 function noticedWindowOf(value: unknown): { app: string; title: string } | undefined {
   if (value === null || typeof value !== "object") return undefined;
