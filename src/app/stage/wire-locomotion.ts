@@ -220,6 +220,7 @@ export function wireLocomotion(deps: {
     state,
     noteAvatarMoved: () => dispatcher.noteAvatarMoved(),
     noteAgentMove: () => {
+      renderer.cutArmchair();
       walker.cancel();
       faller.cancel();
       climberRef?.cancel();
@@ -335,7 +336,10 @@ export function wireLocomotion(deps: {
       frameWindow: travelFrame.frameWindow,
       listMonitors: travelFrame.listMonitors,
     },
-    release: () => windowSources.release(),
+    release() {
+      renderer.cutArmchair();
+      windowSources.release();
+    },
     drop: (opts) => faller.drop(opts),
     ready: travelFrame.ready,
     isTravelling: () => travelFrame.travel.current() !== null,
