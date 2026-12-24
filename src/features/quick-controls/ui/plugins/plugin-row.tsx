@@ -60,13 +60,15 @@ function LogBox({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsSta
 function RemoveConfirm({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsState }) {
   const source = SOURCES[plugin.source];
   return (
-    <ConfirmRow
-      question={t(source.confirm, { id: plugin.id })}
-      cancelLabel={t("plugins.cancel")}
-      confirmLabel={t(source.confirmGo)}
-      onCancel={() => state.rmCancel(plugin.id)}
-      onConfirm={() => state.rmGo(plugin.id)}
-    />
+    <KeyedBlock role="group">
+      <ConfirmRow
+        question={t(source.confirm, { id: plugin.id })}
+        cancelLabel={t("plugins.cancel")}
+        confirmLabel={t(source.confirmGo)}
+        onCancel={() => state.rmCancel(plugin.id)}
+        onConfirm={() => state.rmGo(plugin.id)}
+      />
+    </KeyedBlock>
   );
 }
 
