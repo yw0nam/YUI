@@ -9,7 +9,7 @@ She pulls the panel of the newest call's kind in front of her and taps it until 
 
 While her speech is still owed she looks at the user, and her gaze returns to the panel when it ends. Whether speech is still owed is the playback layer's audio-owed report, on every transport. The ring fades when the turn has ended and no speech is owed. A turn that ends owing speech pushes the held panel back along the ring and looks at the user, and the ring and panels keep showing until that speech ends, then fade. No timer puts a panel away.
 
-Panels show while she stands or sits on a window. A drag, a peek, a walk, a climb or a fall hides them at once, and the same ring returns when she stands or sits on a window again in the same turn. In the armchair (`armchair.md`) no panel shows.
+Panels show while she stands, sits on a window or sits in the armchair (`armchair.md`). A drag, a peek, a walk, a climb or a fall hides them at once, and the same ring returns when she stands or sits again in the same turn.
 
 A failed call flashes a cross badge on its kind's panel and dims the panel. A call that finishes without error flashes a centered check badge in the `Ok` tone, with no dim. Both marks show on a held panel and on a ring panel alike, and neither stays pinned on the ring: the mark fades away and the panel returns to its plain card. A mark of the opposite outcome replaces the one showing. The puzzled loop still tracks failures of the held kind.
 
@@ -19,7 +19,7 @@ While panels show, the status label draws no tool segment and keeps its tool sta
 
 ## While she sits
 
-On a window she plays the seated twin of each tool clip, `tool_sit_*`. A twin has the length, beats and contact frames of its standing clip, so every frame and timing below holds for both.
+On a window and in the armchair she plays the seated twin of each tool clip, `tool_sit_*`. A twin has the length, beats and contact frames of its standing clip, so every frame and timing below holds for both.
 
 The ring circles her waist just above her lap: 13 cm over her hips on `AvatarSample_A`, scaled like the ring. At hip height, where it circles while she stands, the panels would pass through her thighs.
 

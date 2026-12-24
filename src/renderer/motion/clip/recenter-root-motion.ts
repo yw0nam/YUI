@@ -15,13 +15,13 @@
 
 import type { AnimationClip } from "three";
 
-/** A hips point a clip's root is recentred onto, in the model's authored frame. */
+/** Where a clip's hips are recentred: metres on the loaded model, `z` toward her front. */
 export interface RootPoint {
   y: number;
   z: number;
 }
 
-/** Recenter a flat [x,y,z, ...] buffer: X to zero, Z to zero (or `at.z`), and Y kept (or mean to `at.y`). */
+/** Recenter a flat [x,y,z, ...] buffer: mean X and Z to 0 and Y kept, or mean Y and Z to `at`. */
 export function recenterRootTranslation(values: ArrayLike<number>, at?: RootPoint): Float32Array {
   const out = new Float32Array(values);
 
@@ -42,12 +42,8 @@ export function recenterRootTranslation(values: ArrayLike<number>, at?: RootPoin
 
   for (let i = 0; i < count; i++) {
     out[i * 3] -= meanX;
-    if (at) {
-      out[i * 3 + 1] += at.y - meanY;
-      out[i * 3 + 2] += at.z - meanZ;
-    } else {
-      out[i * 3 + 2] -= meanZ;
-    }
+    if (at) out[i * 3 + 1] += at.y - meanY;
+    out[i * 3 + 2] += (at?.z ?? 0) - meanZ;
   }
   return out;
 }

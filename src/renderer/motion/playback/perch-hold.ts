@@ -4,10 +4,11 @@ import type { PinController } from "../../pin-controller";
 import type { RootPoint } from "../clip/recenter-root-motion";
 import type { RenderMotionSignal } from "./motion-controller";
 
-/** A posture something holds her in, the non-state clip ids its holder lets through, and where they play. */
+/** A posture something holds her in, and the non-state clip ids its holder lets through. */
 export interface HeldPosture {
   posture: "sitting" | "peeking";
   admitted: ReadonlySet<string>;
+  /** Where her hips stand in a clip not authored in place; the origin without it. */
   rootAt?: RootPoint;
 }
 

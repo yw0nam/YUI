@@ -69,7 +69,7 @@ export interface ResolvedMotion {
   grounded: boolean;
   /** Play this motion's clip mirrored; false plays it upright. */
   mirror: boolean;
-  /** Where the clip's hips are recentred, when a held posture says so. */
+  /** Where a held posture has the clip's hips recentred; the origin without it. */
   root_at?: RootPoint;
   /** A clip override: plays once and never becomes the stable motion or the return target. */
   transient: boolean;

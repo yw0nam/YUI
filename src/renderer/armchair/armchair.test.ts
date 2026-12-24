@@ -491,7 +491,7 @@ describe("createArmchair", () => {
     expect(ids(h.started)).toEqual(["wave", "idle", "chair_sit_down"]);
   });
 
-  it("plays a seated tool clip only while she watches, at the chair's hips point, and hands back", async () => {
+  it("plays a tool clip at the chair's hips point while she watches, and hands back", async () => {
     const h = await setup({ scale: 1.2 });
     await h.rest("watch");
     h.motion.playMotion({ id: "tool_sit_pull" });
@@ -499,42 +499,28 @@ describe("createArmchair", () => {
     const playing = h.motion.current()?.id;
     const placed = h.loads.filter(([path]) => path === "/motions/tool_sit_pull.vrma").at(-1);
     await h.run(1);
-    const back = h.motion.current()?.id;
-    expect([playing, placed, back]).toEqual([
+
+    expect([playing, placed, h.motion.current()?.id]).toEqual([
       "tool_sit_pull",
       ["/motions/tool_sit_pull.vrma", false, false, false, { y: 0.6276, z: -0.4668 }],
       "chair_watch",
     ]);
+  });
 
-    const refused = async (made: Awaited<ReturnType<typeof setup>>) => {
-      const claim = made.motion.playMotion({ id: "tool_sit_pull" });
-      await made.run(0.1);
-      return [claim === null, made.motion.current()?.id];
-    };
-    const sitDown = await setup();
-    sitDown.show("watch");
-    await sitDown.run(0.5);
-    const doze = await setup();
-    await doze.rest("light_doze");
-    const wake = await setup();
-    await wake.rest("light_doze");
-    wake.show("watch");
-    await wake.run(0.5);
-    const standUp = await setup();
-    await standUp.rest("watch");
-    standUp.show(null);
-    await standUp.run(0.5);
-    expect([
-      await refused(sitDown),
-      await refused(doze),
-      await refused(wake),
-      await refused(standUp),
-    ]).toEqual([
-      [true, "chair_sit_down"],
-      [true, "chair_doze_01"],
-      [true, "chair_wake_01"],
-      [true, "chair_stand_up"],
-    ]);
+  it.each<[string, "up" | ArmchairRest, ArmchairRest | null, string]>([
+    ["sits down", "up", "watch", "chair_sit_down"],
+    ["dozes", "light_doze", "light_doze", "chair_doze_01"],
+    ["wakes", "light_doze", "watch", "chair_wake_01"],
+    ["stands up", "watch", null, "chair_stand_up"],
+  ])("refuses a tool clip while she %s", async (_beat, from, asked, playing) => {
+    const h = await setup();
+    if (from !== "up") await h.rest(from);
+    h.show(asked);
+    await h.run(0.5);
+
+    const claim = h.motion.playMotion({ id: "tool_sit_pull" });
+
+    expect([claim, h.motion.current()?.id]).toEqual([null, playing]);
   });
 
   it("a cut under a looping tool clip leaves her in idle", async () => {
@@ -567,18 +553,15 @@ describe("createArmchair", () => {
     await h.run(6 / 30, 1 / 30, (miss) => misses.push(miss));
     const steps = [misses[0]! - resting, ...misses.slice(1).map((miss, i) => miss - misses[i]!)];
     const total = misses.at(-1)! - resting;
-    const left = [total > 0.05, Math.max(...steps) < total / 3];
+    expect(total).toBeGreaterThan(0.05);
+    expect(Math.max(...steps)).toBeLessThan(total / 3);
 
-    let after = 0;
+    let back = 1;
     await h.run(1.5, 0.1, (miss) => {
-      after = miss;
+      back = miss;
     });
-
-    expect([left, h.motion.current()?.id, after < 0.005]).toEqual([
-      [true, true],
-      "chair_watch",
-      true,
-    ]);
+    expect(h.motion.current()?.id).toBe("chair_watch");
+    expect(back).toBeLessThan(0.005);
   });
 
   it("returns to the watching pose after a replaced registry put another state clip on her", async () => {
