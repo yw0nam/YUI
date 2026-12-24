@@ -9,6 +9,7 @@ import { setLocale } from "../../../ui/i18n";
 import { createMenuWindowSession } from "./menu-window-session";
 
 const STATE = {
+  things: "ready",
   talk: false,
   rest: null,
   clickThrough: false,

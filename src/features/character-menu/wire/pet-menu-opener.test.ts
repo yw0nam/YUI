@@ -18,6 +18,7 @@ afterEach(() => {
 });
 
 const STATE = {
+  things: "ready",
   talk: false,
   rest: null,
   clickThrough: false,

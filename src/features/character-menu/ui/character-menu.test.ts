@@ -34,6 +34,7 @@ const COLUMNS = {
 function build(over: Partial<TestState> = {}, opts: { fold?: "none" | "left" | "right" } = {}) {
   const state: TestState = {
     talk: false,
+    things: "ready",
     rest: null,
     clickThrough: false,
     listen: false,
@@ -575,6 +576,34 @@ it("writes On under an ON toggle's name, and its pick keeps the menu open", asyn
   expect(actions.listen).toHaveBeenCalledExactlyOnceWith(false);
   expect(menu.isOpen()).toBe(true);
   expect(focused()).toBe("listen");
+});
+
+it("dims Things to do while a turn runs: a pick does nothing, the keyboard still reaches it, and it comes back as the turn ends", async () => {
+  const { menu, actions, state } = build({ things: "busy" });
+  await menu.open();
+  const disabled = () => pill("things")?.getAttribute("aria-disabled");
+
+  const running = disabled();
+  press("ArrowDown");
+  const reached = focused();
+  click("things");
+  const stayed = menu.isOpen();
+  state.things = "ready";
+  menu.refresh();
+
+  expect([running, reached, stayed, disabled()]).toEqual(["true", "things", true, null]);
+  expect(actions.things).not.toHaveBeenCalled();
+});
+
+it("leaves Things to do out while the Unified chat window shows, its focus going to Talk", async () => {
+  const { menu, state } = build();
+  await menu.open();
+  press("ArrowDown");
+
+  state.things = null;
+  menu.refresh();
+
+  expect([labels("right"), focused()]).toEqual([["Talk", "Listen"], "talk"]);
 });
 
 it("runs a closing pick once the window is restored", async () => {

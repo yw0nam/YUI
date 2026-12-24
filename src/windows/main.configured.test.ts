@@ -314,6 +314,84 @@ it("asks the Character menu window to open when the stage is right-clicked", asy
   );
 });
 
+/** Tauri's side of the Character menu channel: what the pet window sends, and a message to it. */
+function menuChannel() {
+  const sent: { payload: { type: string; state?: { things: unknown } } }[] = [];
+  const callbacks: Array<(event: { payload: unknown }) => void> = [];
+  let hear: (typeof callbacks)[number] = () => {};
+  vi.stubGlobal("__TAURI_INTERNALS__", {
+    transformCallback: (cb: (typeof callbacks)[number]) => callbacks.push(cb) - 1,
+    invoke: async (
+      command: string,
+      args: { event?: string; payload?: unknown; handler: number },
+    ) => {
+      if (args?.event !== "yui://character-menu") return;
+      if (command === "plugin:event|listen") hear = callbacks[args.handler];
+      if (command === "plugin:event|emit") sent.push(args.payload as (typeof sent)[number]);
+    },
+  });
+  return {
+    sent,
+    hear: (payload: object) => hear({ payload: { ...sent[0], __src: "menu", payload } }),
+  };
+}
+
+it("tells the open Character menu a turn is running, and that it ended", async () => {
+  localStorage.setItem(
+    "yui.endpoints",
+    JSON.stringify({ chat_base_url: "http://127.0.0.1:4137/v1" }),
+  );
+  let reply: (response: Response) => void = () => {};
+  chatResponse = () =>
+    new Promise((resolve) => {
+      reply = resolve;
+    });
+  const { sent, hear } = menuChannel();
+  const things = () => sent.map(({ payload }) => payload.state?.things);
+  await bootToReady();
+
+  document
+    .querySelector(".yui-stage")!
+    .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  hear({ type: "shown", id: "main#1" });
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "/", bubbles: true }));
+  const field = document.querySelector<HTMLTextAreaElement>(".yui-input__field")!;
+  field.value = "Hello there";
+  field.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+  );
+  await vi.waitFor(() => expect(things()).toEqual(["ready", "ready", "busy"]));
+  reply(sseReply("Hello from the test server"));
+
+  await vi.waitFor(() => expect(things()).toEqual(["ready", "ready", "busy", "ready"]), {
+    timeout: 5_000,
+  });
+});
+
+it("tells the Character menu Things to do is out while the Unified chat window shows", async () => {
+  localStorage.setItem(
+    "yui.presets",
+    JSON.stringify({
+      active: "default",
+      list: [
+        { id: "default", name: "YUI" },
+        { id: "natsume", name: "Natsume" },
+      ],
+    }),
+  );
+  localStorage.setItem("yui.windows", JSON.stringify({ open: ["natsume"] }));
+  localStorage.setItem("yui.unified-chat", JSON.stringify({ enabled: true }));
+  const { sent } = menuChannel();
+  await bootToReady();
+
+  document
+    .querySelector(".yui-stage")!
+    .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+
+  await vi.waitFor(() => expect(sent.map(({ payload }) => payload.state?.things)).toEqual([null]));
+});
+
 it("shows Got it under a reminder the user asked for", async () => {
   localStorage.setItem(
     "yui.endpoints",

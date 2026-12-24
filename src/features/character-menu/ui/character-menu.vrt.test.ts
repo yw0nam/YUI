@@ -60,6 +60,7 @@ async function openMenu(
     name: "Yui",
     state: {
       talk: false,
+      things: "ready",
       rest: null,
       clickThrough: false,
       listen: false,

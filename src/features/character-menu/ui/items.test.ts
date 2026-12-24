@@ -8,6 +8,7 @@ beforeEach(() => setLocale("en"));
 
 const state = (over: Partial<MenuState> = {}): MenuState => ({
   talk: false,
+  things: "ready",
   rest: null,
   clickThrough: false,
   listen: false,
