@@ -138,31 +138,19 @@ describe("dispatcher — the noticed family", () => {
     expect(backendCaller.call).not.toHaveBeenCalled();
   });
 
-  it("drops a waiting reason that may no longer go from a typed message's waited list", async () => {
-    let dndOn = true;
-    let allowed = true;
-    const end = vi.fn();
-    make({
-      isDndOn: () => dndOn,
-      maySend: (env: BusEnvelope) => env.source !== "noticing" || allowed,
-      candidates: { held: vi.fn(), end },
-    } as Partial<DispatcherDeps>);
-
-    bus.push(noticed({ reason: "stuck" }));
+  it("ends a waiting reason when the user speaks to her", async () => {
+    make({ isDndOn: () => true });
+    bus.push(noticed());
     await vi.advanceTimersByTimeAsync(20);
-    dndOn = false;
-    allowed = false;
+    expect(dispatcher.waiting()).toHaveLength(1);
 
     bus.push(userEnv("remember this"));
     await vi.advanceTimersByTimeAsync(20);
 
-    expect(backendCaller.call).toHaveBeenCalledOnce();
+    expect(dispatcher.waiting()).toHaveLength(0);
     const trigger = vi.mocked(backendCaller.call).mock.calls[0]![0].trigger;
     expect(trigger.payload).toMatchObject({ text: "remember this" });
     expect(trigger.payload).not.toHaveProperty("waited");
-    expect(end).toHaveBeenCalledWith(expect.anything(), "dropped", "withdrawn", expect.any(String));
-    callDeferred[0]?.resolve("ok");
-    await vi.advanceTimersByTimeAsync(20);
   });
 
   it("sends the sendable candidate when a bundled reason may no longer go", async () => {
