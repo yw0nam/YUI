@@ -1,6 +1,6 @@
 /** A batched group the decision model promoted leaves alone under the urgent rules. */
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SignalEnvelope, SignalGroup } from "../../../contract";
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import type { SignalsBatch } from "../../../io/bridge/inbox/signals-inbox";
@@ -131,6 +131,8 @@ function setup(over: { busy?: boolean; onBatchedNews?: (group: SignalGroup) => v
 }
 
 describe("signals source — promoted news", () => {
+  afterEach(() => vi.useRealTimers());
+
   it("sends a promoted group alone as signals.batch when the urgent rules allow", async () => {
     const s = setup({ busy: true });
     await s.src.start();
@@ -173,7 +175,8 @@ describe("signals source — promoted news", () => {
     s.src.stop();
   });
 
-  it("keeps a promoted group after a refused push or restore and never sends it twice", async () => {
+  it("keeps a promoted group after a refused push or restore, tries a restored one again a minute later, and never sends it twice", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
     const s = setup();
     await s.src.start();
     s.emitIdle(idleTick(500));
@@ -197,6 +200,11 @@ describe("signals source — promoted news", () => {
       payload: { signals: [g] },
     });
     expect(s.src.peek()).toEqual([g]);
+    s.emitIdle(idleTick(500));
+    vi.setSystemTime(Date.now() + 55_000);
+    s.emitIdle(idleTick(500));
+    expect(s.pushed).toHaveLength(1);
+    vi.setSystemTime(Date.now() + 5_000);
     s.emitIdle(idleTick(500));
     expect(s.pushed).toHaveLength(2);
     expect(s.pushed.map((e) => (e.payload?.signals as SignalGroup[]).length)).toEqual([1, 1]);
