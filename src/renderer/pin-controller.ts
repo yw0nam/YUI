@@ -239,7 +239,6 @@ export function createPinController(deps: {
           perchFade = { from: perchOffsetY, ms: release.easeMs, elapsedMs: 0 };
           return true;
         }
-        perchFade = null;
         perchOffsetY = 0;
         return true;
       }
