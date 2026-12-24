@@ -31,7 +31,7 @@ export function withoutSaid(env: BusEnvelope, spoke: boolean): BusEnvelope {
     : { ...env, payload: { ...env.payload, signals } };
 }
 
-/** The envelope drained batched groups travel on alone, and the shape every restore hands back. */
+/** The envelope shape every restore hands back to the signal buffers. */
 export const catchupOf = (signals: SignalGroup[], ts: number): BusEnvelope => ({
   source: "timer_scheduler",
   event_name: "signals.catchup",
@@ -88,11 +88,8 @@ export interface ReleaseInput {
   exchangeMax: () => number;
   /** Drained groups may join waiting entries: do-not-disturb is off. */
   groupsJoin: boolean;
-  /** Drained groups may go out alone: the edge into a free slot. */
-  catchupEdge: boolean;
   drain: () => SignalGroup[];
   drainUrgent?: () => SignalGroup[];
-  now: number;
 }
 
 /**
@@ -129,10 +126,8 @@ export function planRelease(input: ReleaseInput): {
     };
   }
   const [top, ...rest] = members;
-  const drains = top ? input.groupsJoin : input.catchupEdge;
-  const groups = drains ? input.drain() : [];
+  const groups = top && input.groupsJoin ? input.drain() : [];
   let trigger: BusEnvelope | undefined;
   if (top) trigger = withWaited(top.env, rest, groups);
-  else if (groups.length > 0) trigger = catchupOf(groups, input.now);
   return { trigger, members, groups, overCap };
 }

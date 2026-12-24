@@ -2,21 +2,24 @@
  * signals_source — grouped `signals` ingress firing source.
  *
  * Three buffered-inbox cores share the presence, busy, and lifecycle skeleton: the
- * batched core holds `batched` groups, which leave through `drain()` (the dispatcher's release)
- * or the batch timer behind the paced busy predicate, and the urgent core delivers `urgent` groups
- * (handle now) behind the raw busy predicate with its own edge catch-up — a proactive gap never
- * holds them. The time-sensitive core sends the reminders the user asked for, whatever their
- * delivery, all that wait in one turn; only a busy pipeline or a suspended window holds them.
- * Each group routes to exactly one core, so the three kinds never share a turn the sources fire.
- * This module owns envelope validation, delivery routing, buffer caps, the lazy
- * batched-delivery timer, the held batched groups that a caller fires or releases, and the
- * origin gate: a group a plugin sent is ungated, and every other group waits on `isEnabled`.
- * Signal item contents remain opaque.
+ * batched core holds `batched` groups, which leave at a lull or 30 minutes after the first
+ * waiting group came, and otherwise ride turns through `drain()`; the urgent core delivers
+ * `urgent` groups (handle now) behind the raw busy predicate with its own edge catch-up — a
+ * proactive gap never holds them. The time-sensitive core sends the reminders the user asked
+ * for, whatever their delivery, all that wait in one turn; only a busy pipeline or a suspended
+ * window holds them. Each group routes to exactly one core, so the three kinds never share a
+ * turn the sources fire.
+ * Past five groups the batched buffer keeps the oldest groups' source and title as overflow
+ * titles. This module owns envelope validation, delivery routing, the three buffers and the
+ * batched overflow titles, the lull/bound delivery timer, the held batched groups that a caller
+ * fires or releases, and the origin gate: a group a plugin sent is ungated, and every other
+ * group waits on `isEnabled`. Signal item contents remain opaque.
  */
 
 import type { SignalEnvelope, SignalGroup } from "../../../contract";
 import { signalsOf } from "../../../dispatcher/backend/context-builder";
 import type { BusEnvelope, EventBus } from "../../../dispatcher/core/event-bus";
+import type { Lull } from "../../../dispatcher/core/lull";
 import { isRequestedReminder } from "../../../dispatcher/core/requested-reminder";
 import type { SignalsBatch } from "../../../io/bridge/inbox/signals-inbox";
 import { onSignalsInbox } from "../../../io/bridge/inbox/signals-inbox";
@@ -28,7 +31,8 @@ const log = createLogger("signals-source");
 
 const BUFFER_CAP = 5;
 const LABEL_MAX = 120;
-const BATCH_INTERVAL_MS = 5 * 60_000;
+const BOUND_MS = 30 * 60_000;
+const OVERFLOW_TITLES = 20;
 
 interface SignalsSourceDeps {
   bus: Pick<EventBus, "push">;
@@ -39,14 +43,18 @@ interface SignalsSourceDeps {
   /** Called with every parsed group before routing, buffered or not. */
   onArrival?: (group: SignalGroup) => void;
   now?: () => number;
-  /** Paced busy predicate for the batch timer — the proactive gap reads as busy. */
+  /** Paced busy predicate for batched sends — the proactive gap reads as busy. */
   isPipelineBusy?: () => boolean;
+  /** Paced busy transitions; a lull or bound send waits for a hold's end. */
+  subscribePipelineBusy?: (cb: (busy: boolean) => void) => () => void;
   /** Raw busy predicate for urgent groups — the proactive gap does not reach them. */
   isUrgentPipelineBusy?: () => boolean;
   subscribeUrgentPipelineBusy?: (cb: (busy: boolean) => void) => () => void;
   /** Busy predicate for requested reminders — only the pipeline and a suspended window reach them. */
   isTimeSensitivePipelineBusy?: () => boolean;
   subscribeTimeSensitivePipelineBusy?: (cb: (busy: boolean) => void) => () => void;
+  /** The lull owner: subscribe fires at each start, and isInLull says whether it is still open. */
+  lull?: Pick<Lull, "subscribe" | "isInLull">;
 }
 
 export interface SignalsSource {
@@ -63,7 +71,7 @@ export interface SignalsSource {
   withdraw(eventId: string, eventType: string): void;
   /** Keeps the batched group with this event id out of every delivery until `release` or `fireHeld`. */
   hold(eventId: string): void;
-  /** Lifts the hold; the group joins the next drain or timer firing. */
+  /** Lifts the hold; the group joins the next drain or due send. */
   release(eventId: string): void;
   /** Sends every buffered batched group with these event ids as one ungated turn, without lifting the holds; true when pushed. byUser marks the envelope dnd_override: a user-started fire passes do-not-disturb. */
   fireHeld(eventIds: readonly string[], byUser?: boolean): boolean;
@@ -75,7 +83,7 @@ type Lane = SignalEnvelope["delivery"] | "time-sensitive";
 const laneOf = (group: SignalGroup): Lane =>
   isRequestedReminder(group) ? "time-sensitive" : group.envelope.delivery;
 
-type BufferedGroup = { sequence: number; group: SignalGroup };
+type BufferedGroup = { sequence: number; group: SignalGroup; waitingSince: number };
 
 function cutLabel(envelope: SignalEnvelope): SignalEnvelope {
   const { label } = envelope;
@@ -112,6 +120,7 @@ function pluginOf(raw: SignalsBatch): string | undefined {
 
 export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   const batchBuffer: BufferedGroup[] = [];
+  const overflowBuffer: BufferedGroup[] = [];
   const urgentBuffer: BufferedGroup[] = [];
   const reminderBuffer: BufferedGroup[] = [];
   const buffers: Record<Lane, BufferedGroup[]> = {
@@ -121,7 +130,9 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   };
   let nextSequence = 0;
   let frontSequence = 0;
-  let batchTimer: ReturnType<typeof setTimeout> | undefined;
+  let overflowMore = 0;
+  let boundTimer: ReturnType<typeof setTimeout> | undefined;
+  let lullUnsub: (() => void) | undefined;
   const heldIds = new Set<string>();
   const now = deps.now ?? Date.now;
 
@@ -140,33 +151,86 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     a.envelope.event_id === b.envelope.event_id && a.plugin === b.plugin;
   const holdsGroup = (buffer: BufferedGroup[], group: SignalGroup): boolean =>
     buffer.some((entry) => sameGroup(entry.group, group));
-  const deliverable = (): SignalGroup[] =>
-    batchBuffer.filter(batchMayLeave).map(({ group }) => group);
+  const holdsInAnyBuffer = (group: SignalGroup): boolean =>
+    Object.values(buffers).some((buffer) => holdsGroup(buffer, group)) ||
+    holdsGroup(overflowBuffer, group);
+  const deliverable = (): SignalGroup[] => {
+    const overflowLeaving = overflowBuffer.filter(batchMayLeave);
+    let morePending = overflowMore;
+    for (const entry of overflowLeaving) {
+      entry.group.overflow = { more: morePending };
+      morePending = 0;
+    }
+    return [
+      ...overflowLeaving.map(({ group }) => group),
+      ...batchBuffer.filter(batchMayLeave).map(({ group }) => group),
+    ];
+  };
   const deliverableIn = (buffer: BufferedGroup[]): SignalGroup[] =>
     buffer.filter(mayLeave).map(({ group }) => group);
   const carriedBy = (firing: InboxFiring): SignalGroup[] => firing.payload.signals as SignalGroup[];
 
-  function clearBatchTimer(): void {
-    if (batchTimer !== undefined) clearTimeout(batchTimer);
-    batchTimer = undefined;
+  function keepRaw(buffer: BufferedGroup[], kept: (entry: BufferedGroup) => boolean): void {
+    buffer.splice(0, buffer.length, ...buffer.filter(kept));
   }
 
-  function keep(buffer: BufferedGroup[], kept: (entry: BufferedGroup) => boolean): void {
-    buffer.splice(0, buffer.length, ...buffer.filter(kept));
-    if (deliverable().length === 0) clearBatchTimer();
+  function earliestWaitingAt(): number | undefined {
+    let earliest: number | undefined;
+    for (const entry of [...overflowBuffer, ...batchBuffer]) {
+      if (earliest === undefined || entry.waitingSince < earliest) earliest = entry.waitingSince;
+    }
+    return earliest;
+  }
+
+  function clearBoundTimer(): void {
+    if (boundTimer !== undefined) clearTimeout(boundTimer);
+    boundTimer = undefined;
+  }
+
+  function dueNow(): boolean {
+    if (deps.lull?.isInLull() === true) return true;
+    const earliest = earliestWaitingAt();
+    return earliest !== undefined && now() - earliest >= BOUND_MS;
+  }
+
+  function armBoundTimer(): void {
+    clearBoundTimer();
+    const earliest = earliestWaitingAt();
+    if (earliest === undefined) return;
+    const delay = earliest + BOUND_MS - now();
+    boundTimer = setTimeout(
+      () => {
+        boundTimer = undefined;
+        tryFireNow();
+      },
+      Math.max(0, delay),
+    );
+  }
+
+  function removeBatchedCarried(carried: readonly SignalGroup[]): void {
+    const gone = new Set(carried);
+    const overflowBefore = overflowBuffer.length;
+    keepRaw(overflowBuffer, ({ group }) => !gone.has(group));
+    if (overflowBuffer.length !== overflowBefore) overflowMore = 0;
+    keepRaw(batchBuffer, ({ group }) => !gone.has(group));
+    armBoundTimer();
   }
 
   function removeGroups(buffer: BufferedGroup[], carried: readonly SignalGroup[]): void {
     const gone = new Set(carried);
-    keep(buffer, ({ group }) => !gone.has(group));
+    keepRaw(buffer, ({ group }) => !gone.has(group));
   }
 
   /** While off, drops the gated groups of every buffer; a held batched group stays. */
   function purge(): void {
     if (deps.isEnabled()) return;
-    keep(reminderBuffer, ({ group }) => !gated(group));
-    keep(urgentBuffer, ({ group }) => !gated(group));
-    keep(batchBuffer, ({ group }) => !gated(group) || isHeld(group));
+    keepRaw(reminderBuffer, ({ group }) => !gated(group));
+    keepRaw(urgentBuffer, ({ group }) => !gated(group));
+    keepRaw(batchBuffer, ({ group }) => !gated(group) || isHeld(group));
+    const overflowBefore = overflowBuffer.length;
+    keepRaw(overflowBuffer, ({ group }) => !gated(group) || isHeld(group));
+    if (overflowBuffer.length !== overflowBefore) overflowMore = 0;
+    armBoundTimer();
   }
 
   function appendCapped(buffer: BufferedGroup[], group: SignalGroup): void {
@@ -175,8 +239,42 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
       same.group = group;
       return;
     }
-    buffer.push({ sequence: nextSequence++, group });
+    buffer.push({ sequence: nextSequence++, group, waitingSince: now() });
     if (buffer.length > BUFFER_CAP) buffer.shift();
+  }
+
+  function overflowGroup(entry: BufferedGroup): void {
+    const titleOnly: SignalGroup = { ...entry.group, items: [], overflow: { more: 0 } };
+    overflowBuffer.push({
+      sequence: entry.sequence,
+      group: titleOnly,
+      waitingSince: entry.waitingSince,
+    });
+    if (overflowBuffer.length > OVERFLOW_TITLES) {
+      overflowBuffer.shift();
+      overflowMore += 1;
+    }
+  }
+
+  function tryFireNow(): void {
+    if (!dueNow()) return;
+    const signals = deliverable();
+    if (signals.length === 0) return;
+    const firing: InboxFiring = { event_name: "signals.batch", payload: { signals } };
+    if (core.fireIfEligible(firing)) removeBatchedCarried(carriedBy(firing));
+  }
+
+  function appendBatched(group: SignalGroup): void {
+    const same = batchBuffer.find((entry) => sameGroup(entry.group, group));
+    if (same) {
+      same.group = group;
+      if (deps.lull?.isInLull() === true) tryFireNow();
+      return;
+    }
+    batchBuffer.push({ sequence: nextSequence++, group, waitingSince: now() });
+    if (batchBuffer.length > BUFFER_CAP) overflowGroup(batchBuffer.shift()!);
+    armBoundTimer();
+    if (deps.lull?.isInLull() === true) tryFireNow();
   }
 
   function parse(raw: SignalsBatch): SignalGroup | undefined {
@@ -213,11 +311,13 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     const lane = laneOf(group);
     const sink = sinks.find((entry) => entry.lane === lane)?.sink;
     if (sink === undefined) return;
-    // A newer state replaces the same source's group waiting in another buffer.
+    // A newer state replaces the same source's group waiting in another buffer or overflow list.
     for (const buffer of Object.values(buffers)) {
-      if (buffer !== buffers[lane]) keep(buffer, (entry) => !sameGroup(entry.group, group));
+      if (buffer !== buffers[lane]) keepRaw(buffer, (entry) => !sameGroup(entry.group, group));
     }
+    keepRaw(overflowBuffer, (entry) => !sameGroup(entry.group, group));
     sink(group);
+    armBoundTimer();
   }
 
   function offer(group: SignalGroup): void {
@@ -247,26 +347,9 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     return { event_name: "signals.urgent", payload: { signals: [group] } };
   }
 
-  function armBatchTimer(): void {
-    if (batchTimer !== undefined || batchBuffer.length === 0) return;
-    batchTimer = setTimeout(() => {
-      batchTimer = undefined;
-      const signals = deliverable();
-      if (signals.length === 0) return;
-      const firing: InboxFiring = { event_name: "signals.batch", payload: { signals } };
-      if (core.fireIfEligible(firing)) removeGroups(batchBuffer, signals);
-    }, BATCH_INTERVAL_MS);
-  }
-
-  function bufferAdd(group: SignalGroup): void {
-    const wasEmpty = deliverable().length === 0;
-    appendCapped(batchBuffer, group);
-    if (wasEmpty) armBatchTimer();
-  }
-
   function drain(): SignalGroup[] {
     const groups = deliverable();
-    removeGroups(batchBuffer, groups);
+    if (groups.length > 0) removeBatchedCarried(groups);
     return groups;
   }
 
@@ -277,31 +360,41 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   }
 
   function peek(): SignalGroup[] {
-    return [...reminderBuffer, ...urgentBuffer, ...batchBuffer].map(({ group }) => group);
+    return [...reminderBuffer, ...urgentBuffer, ...overflowBuffer, ...batchBuffer].map(
+      ({ group }) => group,
+    );
   }
 
   function withdraw(eventId: string, eventType: string): void {
-    const at = batchBuffer.findIndex(
-      ({ group }) =>
-        threadMatch(group, new Set([eventId])) && group.envelope.event_type === eventType,
-    );
-    if (at < 0) return;
-    batchBuffer.splice(at, 1);
-    if (batchBuffer.length === 0) clearBatchTimer();
+    const ids = new Set([eventId]);
+    const matches = ({ group }: BufferedGroup): boolean =>
+      threadMatch(group, ids) && group.envelope.event_type === eventType;
+    const overflowBefore = overflowBuffer.length;
+    keepRaw(batchBuffer, (entry) => !matches(entry));
+    keepRaw(overflowBuffer, (entry) => !matches(entry));
+    if (overflowBuffer.length !== overflowBefore) overflowMore = 0;
+    armBoundTimer();
   }
 
   function release(eventId: string): void {
     heldIds.delete(eventId);
-    armBatchTimer();
+    armBoundTimer();
+    if (dueNow()) tryFireNow();
   }
 
   // Ungated: the reaction that fires it already waited for an idle pipeline.
   function fireHeld(eventIds: readonly string[], byUser = false): boolean {
     const ids = new Set(eventIds);
-    const fired = batchBuffer
+    const fired = [...overflowBuffer, ...batchBuffer]
       .filter(({ group }) => threadMatch(group, ids))
       .map(({ group }) => group);
     if (!deps.isEnabled() || fired.length === 0) return false;
+    let morePending = overflowMore;
+    for (const group of fired) {
+      if (group.overflow === undefined) continue;
+      group.overflow = { more: morePending };
+      morePending = 0;
+    }
     // os_event_watcher is unpaced, so the proactive gap does not hold it; a drop (its guardrail debounce too) returns the groups through restoreSignals.
     const pushed = deps.bus.push({
       source: "os_event_watcher",
@@ -311,7 +404,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
       ...(byUser ? { dnd_override: true } : {}),
     });
     if (!pushed) return false;
-    removeGroups(batchBuffer, fired);
+    removeBatchedCarried(fired);
     log.info("fire_held", { event_ids: [...ids] });
     return true;
   }
@@ -320,19 +413,33 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   function restore(env: BusEnvelope): void {
     const groups = signalsOf(env)?.filter(passesGate);
     if (!groups?.length) return;
-    const batchWasEmpty = batchBuffer.length === 0;
     frontSequence -= groups.length;
     let sequence = frontSequence;
     for (const group of groups) {
-      const buffer = buffers[laneOf(group)];
       const restoredSequence = sequence++;
-      if (Object.values(buffers).some((held) => holdsGroup(held, group))) continue;
-      buffer.push({ sequence: restoredSequence, group });
+      if (holdsInAnyBuffer(group)) continue;
+      if (group.overflow !== undefined) {
+        const restored: SignalGroup = { ...group, overflow: { more: 0 } };
+        overflowMore += group.overflow.more;
+        unheld.add(restored);
+        overflowBuffer.push({ sequence: restoredSequence, group: restored, waitingSince: now() });
+        overflowBuffer.sort((left, right) => left.sequence - right.sequence);
+        while (overflowBuffer.length > OVERFLOW_TITLES) {
+          overflowBuffer.shift();
+          overflowMore += 1;
+        }
+        continue;
+      }
+      const buffer = buffers[laneOf(group)];
       unheld.add(group);
+      buffer.push({ sequence: restoredSequence, group, waitingSince: now() });
       buffer.sort((left, right) => left.sequence - right.sequence);
-      if (buffer.length > BUFFER_CAP) buffer.shift();
+      if (buffer.length > BUFFER_CAP) {
+        const evicted = buffer.shift()!;
+        if (buffer === batchBuffer) overflowGroup(evicted);
+      }
     }
-    if (batchWasEmpty) armBatchTimer();
+    armBoundTimer();
   }
 
   // appendCapped appends in arrival order — the buffer needs no sort.
@@ -381,25 +488,39 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     listen: deps.listen,
     now: deps.now,
     isPipelineBusy: deps.isPipelineBusy,
+    subscribePipelineBusy: deps.subscribePipelineBusy,
     log,
     parse: (group) => group,
-    bufferAdd,
+    bufferAdd: appendBatched,
+    catchup: {
+      nothingLeaves: () => !dueNow() || deliverable().length === 0,
+      build: () => ({ event_name: "signals.batch", payload: { signals: deliverable() } }),
+      removeCarried: (fired) => removeBatchedCarried(carriedBy(fired)),
+    },
     // One purge covers every buffer; passesGate keeps a gated group in until it runs.
-    onTick: purge,
+    onTick: () => {
+      purge();
+      tryFireNow();
+    },
   });
 
   async function start(): Promise<void> {
+    if (lullUnsub === undefined && deps.lull !== undefined) {
+      lullUnsub = deps.lull.subscribe(() => tryFireNow());
+    }
     await core.start();
     // Reminders subscribe first, so they take the free slot before an urgent catch-up.
     await Promise.all([reminderCore.start(), urgentCore.start()]);
-    armBatchTimer();
+    armBoundTimer();
   }
 
   function stop(): void {
     core.stop();
     reminderCore.stop();
     urgentCore.stop();
-    clearBatchTimer();
+    clearBoundTimer();
+    lullUnsub?.();
+    lullUnsub = undefined;
   }
 
   return {

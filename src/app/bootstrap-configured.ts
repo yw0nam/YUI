@@ -123,7 +123,8 @@ export interface BootstrapCollaborators extends TurnCoreCollaborators {
 /** The pet window's own handles, on top of what the chat turn reads. */
 interface Phase1Handles extends TurnCorePhase1 {
   bound?: boolean;
-  activeHours: TurnCorePhase1["activeHours"] & Pick<WindowActiveHours, "subscribeBreakEnded">;
+  activeHours: TurnCorePhase1["activeHours"] &
+    Pick<WindowActiveHours, "subscribeBreakEnded" | "subscribeFocusEnded">;
   /** The window's Threads client, feeding the two tools and the waiting line; null outside main. */
   threads: ThreadsClient | null;
   ambient: Tier1Engine;
@@ -541,6 +542,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       stateReader,
       threads: phase1.threads,
       candidates: phase1.candidates,
+      activeHours: phase1.activeHours,
       register,
     });
     const things = wireThingsToDo({

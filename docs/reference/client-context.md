@@ -854,15 +854,25 @@ trigger: signals (2 signals, held until now)
 signal [github/push @09:36 local, 12min ago, id delivery-42]: {"repo":"acme/yui","branch":"main"}
 signal [calendar/sync @09:36 local, 12min ago, id delivery-43]: (no payload)
 signal [agent/reminder @09:48 local, 0min ago, requested reminder, id reminder-7]: {"text":"call the bank"}
+signals without items (2): n8n — "Nightly build"; calendar — "sync"
+signals without items (25): n8n — "Nightly build"; calendar — "sync"; …; and 5 more
 ```
 
-Signals are grouped by ingress batch. The headline counts items across all groups. An urgent delivery adds `urgent` before `signal`. Groups that waited in their buffer until the slot opened add `, held until now`. Each item in an enveloped group renders with its normalized `source/event_type`, its local occurrence clock as `HH:MM local`, its age, and its normalized event id.
+Signals are grouped by ingress batch. The headline counts items across all groups. An urgent delivery adds `urgent` before `signal`. A `signals.catchup` or `signals.urgent_catchup` turn adds `, held until now`. Each item in an enveloped group renders with its normalized `source/event_type`, its local occurrence clock as `HH:MM local`, its age, and its normalized event id.
 
 A group whose envelope carries `interruption_level: "time-sensitive"` adds `requested reminder` after the age: the user asked for it.
 
 Requested reminders arrive in a turn of their own. Its headline counts them as urgent signals, and it never adds `, held until now`.
 
-An enveloped group with no items renders one `(no payload)` line. It contributes zero to the headline count. Envelope `delivery` and `label` are not rendered.
+An enveloped group with no items renders one `(no payload)` line. It contributes zero to the headline count. Envelope `delivery` and `label` are not rendered there.
+
+#### Overflow titles
+
+Past five groups in the batch buffer, the oldest lose their items and keep their source and title. They render as one `signals without items` line after the `signal` lines. The number in parentheses is how many older groups overflowed.
+
+Each title is the group's label, or its event type when it has no label, quoted after its source on one line. The line lists at most 20 titles; when more overflowed, it ends with `and N more` for the rest.
+
+An overflowed group in `trigger.signals` carries an empty `items` array and `overflow: { more }`. The first listed group carries the count of titles left off the line.
 
 Signal items remain opaque, heterogeneous objects with no client-known shape, so JSON preserves their structure. Signal lines are independent of the headline. They also appear alongside a cue headline, under a [`waited:`](#a-turn-that-waited) bundle, and under a `trigger: user message` turn whose input carried buffered groups. Every group carries an envelope. The required request contract lives in [Signals ingress](./signals-ingress.md).
 
@@ -914,7 +924,7 @@ The `last together:` line follows on `first_activity` when a presence was record
 
 The day key is marked in `yui.milestone-fired`. So a same-day restart fires nothing. An app left running overnight fires again on the first present tick after midnight.
 
-Buffered `/signals` groups drain into the same turn. They render as `signal` lines under the headline.
+Buffered `/signals` groups drain into the same turn. They render as `signal` lines under the headline, with any overflow titles on the `signals without items` line.
 
 ### Relation shift
 
@@ -956,7 +966,7 @@ When do-not-disturb ends with Focus, `main`'s admissible waiting candidates and 
 
 A user turn that runs before the first attempt, or cuts it before the character speaks, takes the waiting candidates and batched groups instead.
 
-If an Active hours `off` span still holds turns in `main`, `focus.ended` fires alone while waiting candidates and signals stay held until the `off` span ends. Bound pet windows emit no `focus.ended` turn and deliver preset-local signal catch-up.
+If an Active hours `off` span still holds turns in `main`, `focus.ended` fires alone while waiting candidates and signals stay held until the `off` span ends. Bound pet windows emit no `focus.ended` turn; the Focus end is a lull there, so their deliverable batched groups go out alone as `signals.batch`.
 
 #### When the backend is unreachable
 
@@ -966,7 +976,7 @@ Until then no other self-started turn leaves, except a [requested reminder](sign
 
 After repeated failures the client starts no turn of its own, except this one and a requested reminder.
 
-When the retry ends without a reply, the urgent groups leave without waiting for the proactive gap, and the batched groups at the next catch-up.
+When the retry ends without a reply, the urgent groups leave without waiting for the proactive gap, and the batched groups at the next lull or 30-minute bound.
 
 The turn is dropped once its break has stopped: it ran out, the user ended it, or a Focus or Rest replaced it. A user Stop drops a `focus.ended` the dispatcher has already queued behind the stopped turn.
 

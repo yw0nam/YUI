@@ -331,9 +331,7 @@ describe("backend_caller — WebSocket transport", () => {
 
     expect(sent[0]!.client_context).toContain("trigger: signals (1 signal)");
     expect(sent[0]!.client_context).not.toContain("id old-1]:");
-    expect(sent[0]!.client_context).toContain(
-      'signals without items (1): n8n — "Nightly build"',
-    );
+    expect(sent[0]!.client_context).toContain('signals without items (1): n8n — "Nightly build"');
   });
 
   it("speaks nothing now — the reply arrives later as its own render frame", async () => {

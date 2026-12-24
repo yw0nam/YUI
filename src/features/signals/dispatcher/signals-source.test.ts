@@ -784,7 +784,9 @@ describe("signals_source — delivery envelopes", () => {
     expect(s.pushed).toEqual([]);
 
     busy.setBusy(false);
-    expect(fired(s.pushed)).toEqual([["signals.batch", [{ envelope: ENVELOPE, items: [{ id: 1 }] }]]]);
+    expect(fired(s.pushed)).toEqual([
+      ["signals.batch", [{ envelope: ENVELOPE, items: [{ id: 1 }] }]],
+    ]);
     expect(s.src.drain()).toEqual([]);
   });
 

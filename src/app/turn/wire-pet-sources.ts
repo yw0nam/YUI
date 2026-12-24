@@ -5,6 +5,7 @@ import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recor
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { ProactivePacer } from "../../dispatcher/core/proactive-pacer";
 import type { Dispatcher } from "../../dispatcher/dispatcher";
+import type { WindowActiveHours } from "../../features/active-hours";
 import { wireSignalChips } from "../../features/signals";
 import type { EffectiveHold } from "../../features/step-aside";
 import { wireThreadTurns } from "../../features/threads";
@@ -45,6 +46,8 @@ export function wirePetSources(deps: {
   stateReader: Pick<StateReaderWiring, "bindWaiting">;
   threads: Parameters<typeof wireThreadTurns>[0]["threads"];
   candidates: CandidateRecorder;
+  /** This window's active hours: its Focus end is a lull. */
+  activeHours: Pick<WindowActiveHours, "subscribeFocusEnded">;
   register: (dispose: () => void) => void;
 }): Pick<
   ReturnType<typeof wireDispatcherSources>,
@@ -65,6 +68,7 @@ export function wirePetSources(deps: {
     addressedSource,
     routedUserSource,
     drainSignals,
+    lull,
   } = wireDispatcherSources({
     bus: deps.bus,
     presenceSettings: settings.presenceSettings,
@@ -87,6 +91,7 @@ export function wirePetSources(deps: {
     selfPresetId: presetIdForWindow(),
     onSignalArrival: signalChips.onArrival,
     candidates: deps.candidates,
+    subscribeFocusEnded: (cb) => deps.activeHours.subscribeFocusEnded(cb),
   });
   deps.core.setSources({ signals: signalsSource, schedule: scheduleSource });
   const waitingItems = () =>
@@ -97,6 +102,7 @@ export function wirePetSources(deps: {
   register(proactiveSource.stop);
   register(scheduleSource.stop);
   register(signalsSource.stop);
+  register(lull.dispose);
   register(
     wireThreadTurns({
       threads: deps.threads,

@@ -3,6 +3,7 @@ import type { ScreenConfig } from "../../config/validators/screen";
 import type { SignalGroup } from "../../contract";
 import type { CandidateRecorder } from "../../dispatcher/backend/candidate-recorder";
 import type { EventBus } from "../../dispatcher/core/event-bus";
+import { createLull, type Lull } from "../../dispatcher/core/lull";
 import {
   composePacedPipelineBusy,
   type PacedPipelineBusy,
@@ -24,6 +25,8 @@ import { createSignalsSource, type SignalsSource } from "../../features/signals"
 import type { EffectiveHold } from "../../features/step-aside";
 import { createRoutedUserSource } from "../../features/unified";
 import type { CharacterAddressed, UserTurnRouted } from "../../io/bridge/settings-bridge";
+import { subscribeOsEvent } from "../../io/window/tauri-listen";
+import { createLogger } from "../../logger";
 import type { AgentNotifySettings } from "../../settings/backend/agent-notify-settings";
 import type { ProactiveSettings } from "../../settings/cues/proactive-settings";
 import type { ScheduleSettings } from "../../settings/cues/schedule-settings";
@@ -48,7 +51,7 @@ export function wireDispatcherSources(deps: {
   screenSettings: { get(): { enabled: boolean } };
   getScreenConfig: () => ScreenConfig;
   pipelineBusy: PacedPipelineBusy;
-  /** This pet window's proactive gap — a hold reads as busy to the batched signals timer. */
+  /** This pet window's proactive gap — a hold reads as busy to the batched lull and bound sends. */
   pacer: Pick<ProactivePacer, "isHolding" | "subscribe">;
   /** The effective hold — reads as busy to the batched and urgent inboxes, and empties the gestures' drain; only its suspension reaches a requested reminder. */
   hold: Pick<EffectiveHold, "held" | "suspended" | "subscribe">;
@@ -68,6 +71,8 @@ export function wireDispatcherSources(deps: {
   onSignalArrival?: (group: SignalGroup) => void;
   /** Records a screen reaction the presence gate refused. */
   candidates: CandidateRecorder;
+  /** This window's Focus end; a Focus end is a lull. */
+  subscribeFocusEnded?: (cb: () => void) => () => void;
 }): {
   proactiveSource: ProactiveSource;
   scheduleSource: ScheduleSource;
@@ -78,6 +83,7 @@ export function wireDispatcherSources(deps: {
   routedUserSource: ReturnType<typeof createRoutedUserSource>;
   /** The gestures' drain: empty during do-not-disturb, so the held signals wait in their buffer. */
   drainSignals: () => SignalGroup[];
+  lull: Lull;
 } {
   const {
     bus,
@@ -128,18 +134,52 @@ export function wireDispatcherSources(deps: {
     isEnabled: () => scheduleSettings.get().enabled,
   });
   void scheduleSource.start();
+  const lullLog = createLogger("lull");
+  const lullCore = createLull({ presentMaxIdleMs: () => presenceSettings.get().value });
+  let lullDisposed = false;
+  let unlistenLull: (() => void) | undefined;
+  let stopFocusEnded: (() => void) | undefined;
+  const lull: Lull = {
+    subscribe: (cb) => lullCore.subscribe(cb),
+    idleTick: (idleMs) => lullCore.idleTick(idleMs),
+    focusEnded: () => lullCore.focusEnded(),
+    isInLull: () => lullCore.isInLull(),
+    dispose: () => {
+      lullDisposed = true;
+      stopFocusEnded?.();
+      unlistenLull?.();
+      unlistenLull = undefined;
+      lullCore.dispose();
+    },
+  };
+  stopFocusEnded = deps.subscribeFocusEnded?.(() => lullCore.focusEnded());
   const signalsSource = createSignalsSource({
     bus,
     present_max_idle_ms: presenceSettings.get().value,
     isEnabled: () => agentNotifySettings.get().enabled,
     isPipelineBusy: pacedPipelineBusy.isBusy,
+    subscribePipelineBusy: pacedPipelineBusy.subscribe,
     isUrgentPipelineBusy: urgentPipelineBusy.isBusy,
     subscribeUrgentPipelineBusy: urgentPipelineBusy.subscribe,
     isTimeSensitivePipelineBusy: timeSensitivePipelineBusy.isBusy,
     subscribeTimeSensitivePipelineBusy: timeSensitivePipelineBusy.subscribe,
     onArrival: deps.onSignalArrival,
+    lull,
   });
-  void signalsSource.start();
+  void signalsSource.start().then(() => {
+    if (lullDisposed) return;
+    void subscribeOsEvent({
+      log: lullLog,
+      subscribeTag: "subscribe_lull_failed",
+      onTick: (payload) => {
+        if (payload.event_name !== "os_idle_tick") return;
+        lullCore.idleTick(payload.data.os_idle_ms ?? null);
+      },
+    }).then((unlisten) => {
+      if (lullDisposed) unlisten?.();
+      else unlistenLull = unlisten;
+    });
+  });
   const milestoneSource = createMilestoneSource({
     bus,
     present_max_idle_ms: presenceSettings.get().value,
@@ -181,5 +221,6 @@ export function wireDispatcherSources(deps: {
     addressedSource,
     routedUserSource,
     drainSignals: () => (hold.held() ? [] : signalsSource.drain()),
+    lull,
   };
 }

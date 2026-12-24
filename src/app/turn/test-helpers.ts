@@ -259,6 +259,7 @@ export async function petWindow(silent?: () => Outcome | Promise<Outcome>) {
     stateReader,
     threads: null,
     candidates: { held: () => {}, end: () => {} },
+    activeHours,
     register,
   });
   const { stopTurn, cutTurn } = await core.connect({
