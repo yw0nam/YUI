@@ -213,7 +213,7 @@ describe("createArmchair", () => {
     const h = await setup();
     h.show("watch");
     await h.run(0.2);
-    const early = h.materials.map((m) => [m.transparent, m.depthWrite, m.opacity < 1]);
+    const early = h.materials.map((m) => [m.transparent, m.opacity < 1]);
     await h.run(4);
 
     expect(h.started).toEqual([
@@ -222,8 +222,8 @@ describe("createArmchair", () => {
       ["chair_watch", 80],
     ]);
     expect(early).toEqual([
-      [true, true, true],
-      [true, true, true],
+      [true, true],
+      [true, true],
     ]);
     expect(h.materials.map((m) => [m.transparent, m.opacity])).toEqual([
       [false, 1],

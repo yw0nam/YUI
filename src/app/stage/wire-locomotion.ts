@@ -98,7 +98,7 @@ export function wireLocomotion(deps: {
   held: () => boolean;
   /** Parks the real window over her position and `end`'s frame, where she then ends. */
   widen(end: { x: number; y: number; width: number; height: number }): Promise<Travel>;
-  /** Leaves her seat on a window, as an agent move does. */
+  /** Leaves her seat on a window or in the armchair, as an agent move does. */
   release(): void;
   drop(opts: DropOptions): Promise<void>;
   /** Settles once the real window is wired. */
