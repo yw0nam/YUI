@@ -39,6 +39,7 @@ const registry: MotionRegistry = {
   chair_wake_02: motionOf("chair_wake_02", "oneshot"),
   chair_stand_up: motionOf("chair_stand_up", "oneshot"),
   tool_sit_pull: realRegistry.tool_sit_pull!,
+  tool_sit_tap: realRegistry.tool_sit_tap!,
 };
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -533,6 +534,23 @@ describe("createArmchair", () => {
       [true, "chair_doze_01"],
       [true, "chair_wake_01"],
       [true, "chair_stand_up"],
+    ]);
+  });
+
+  it("a cut under a looping tool clip leaves her in idle", async () => {
+    const h = await setup();
+    await h.rest("watch");
+    h.motion.playMotion({ id: "tool_sit_tap" });
+    await h.run(0.3);
+    const playing = h.motion.current()?.id;
+    h.armchair.cut();
+    await h.run(1);
+
+    expect([playing, h.motion.current()?.id, h.chairSeen(), h.events]).toEqual([
+      "tool_sit_tap",
+      "idle",
+      false,
+      ["left"],
     ]);
   });
 
