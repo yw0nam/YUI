@@ -72,14 +72,15 @@ async function open(silent?: () => Outcome | Promise<Outcome>) {
   return {
     ...w,
     settle,
-    /** The CI result reaches the window, the same state each time. */
-    signal(): void {
+    /** The CI result reaches the window, the same state each time; `requested` marks it as a reminder the user asked for. */
+    signal({ requested = false } = {}): void {
       const envelope = {
         source: "github",
         event_type: "ci.failed",
         delivery: "urgent",
         event_id: "run-1",
         occurred_at: 1_781_485_200_000,
+        ...(requested ? { interruption_level: "time-sensitive" } : {}),
       };
       channel.emit("signals-inbox", { signals: [{ run: 1 }], ts: Date.now(), envelope });
     },
@@ -104,20 +105,23 @@ it("drops the chip when her line about its state begins, before the turn is reco
   expect([arrived, speaking, w.chips()]).toEqual([["github"], [], []]);
 });
 
-it("drops the chip when her line about its state is marked time sensitive over WebSocket", async () => {
+it.each([
+  ["drops the chip of a requested reminder", true, []],
+  ["keeps the chip of another signal, whose reply the marked line is not", false, ["github"]],
+])("a line marked time sensitive under the turn over WebSocket %s", async (_name, requested, left) => {
   const w = await open(() => new Promise<Outcome>(() => {}));
 
-  w.signal();
+  w.signal({ requested });
   await w.settle();
   w.push("onRender", {
     type: "render",
     turn_id: w.turnIds[0],
     source: "agent",
-    segments: [{ speech: "[TIME_SENSITIVE] CI failed." }],
+    segments: [{ speech: "[TIME_SENSITIVE] It is 3. Time for the call." }],
   });
   await w.settle();
 
-  expect([w.synthesised.length > 0, w.chips()]).toEqual([true, []]);
+  expect([w.synthesised.length > 0, w.chips()]).toEqual([true, left]);
 });
 
 it("keeps the chip while its turn is silent, a reminder's line of another turn included", async () => {
