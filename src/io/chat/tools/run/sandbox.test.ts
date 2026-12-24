@@ -144,6 +144,24 @@ describe("runScript", () => {
     expect(await run(code)).toEqual({ status: "completed", result: ["soon", "late"], logs: [] });
   });
 
+  it("keeps a callback and its arguments while it clears its own timer", async () => {
+    const code = `
+      return await new Promise((resolve) => {
+        const id = setTimeout((v) => {
+          clearTimeout(id);
+          const a = [];
+          for (let i = 0; i < 5000; i++) a.push({ i, s: "x" + i });
+          resolve(v);
+        }, 1, { up: [1, 2, 3] });
+      });`;
+
+    expect(await run(code)).toEqual({
+      status: "completed",
+      result: { up: [1, 2, 3] },
+      logs: [],
+    });
+  });
+
   it.each([
     ["returns", "return 1", { status: "completed", result: 1, logs: [] }],
     ["is stopped", "await yui.hold(); return 1", { status: "error", error: "stopped", logs: [] }],
@@ -178,6 +196,12 @@ describe("runScript", () => {
       "InternalError: out of memory",
     ],
     ["await yui.fail()", "Error: nope"],
+    ["await new Promise(() => setTimeout(() => { throw new Error('late') }, 1))", "Error: late"],
+    ["setTimeout('1')", "TypeError: setTimeout: the first argument must be a function"],
+    [
+      "setTimeout(() => { for (;;); }, 1); await new Promise(() => {})",
+      "the script used more than 1000 ms of CPU",
+    ],
     ["return 1n", BIGINT],
     ["await yui.v(); return 1n", BIGINT],
     ["return await yui.echo(1n)", BIGINT],
