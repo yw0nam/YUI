@@ -24,141 +24,33 @@ interface Row {
   once?: true;
 }
 
-const SEED_EN: Row[] = [
-  {
-    id: "again",
-    label: "What you were looking for",
-    applies: "You search for a document, tab or note you had open a few days ago.",
-    skips: "You are skimming pages you have never opened.",
-    does: "",
-    timing: "now",
-    readiness: "normal",
-    enabled: true,
-  },
-  {
-    id: "stuck",
-    label: "Where you are stuck",
-    applies: "The same error comes back, or you go back and forth between the same two windows.",
-    skips: "You are in a call or presenting, or you compare two files on purpose.",
-    does: "",
-    timing: "now",
-    readiness: "normal",
-    enabled: true,
-  },
-  {
-    id: "missed",
-    label: "Something you missed",
-    applies: "An unread message is about the work on your screen.",
-    skips: "A Focus is running.",
-    does: "",
-    timing: "now",
-    readiness: "normal",
-    enabled: true,
-  },
-  {
-    id: "late",
-    label: "Time for a rest",
-    applies: "You work far later than on other days, or for hours without a break.",
-    skips: "You told me about a deadline today.",
-    does: "",
-    timing: "break",
-    readiness: "normal",
-    enabled: true,
-  },
-  {
-    id: "chat",
-    label: "Something to chat about",
-    applies: "You open the same game again, or something I like is on the screen.",
-    skips: "You are working.",
-    does: "",
-    timing: "break",
-    readiness: "low",
-    enabled: true,
-  },
+/** The starting reasons of every language: id, timing and readiness. */
+const SEEDS = [
+  ["again", "now", "normal"],
+  ["stuck", "now", "normal"],
+  ["missed", "now", "high"],
+  ["repeat", "break", "normal"],
+  ["danger", "urgent", "high"],
+  ["heart", "break", "normal"],
+  ["late", "break", "normal"],
+  ["share", "break", "normal"],
 ];
-
-const SEED_KO = [
-  {
-    id: "again",
-    label: "다시 찾던 것",
-    applies: "며칠 전에 열어 봤던 문서나 탭, 메모를 다시 찾고 있을 때",
-    skips: "처음 보는 페이지를 훑어보고 있을 때",
-  },
-  {
-    id: "stuck",
-    label: "막힌 것",
-    applies: "같은 에러가 계속 나오거나, 같은 창 두 개를 계속 오가고 있을 때",
-    skips: "통화나 발표 중일 때, 일부러 두 파일을 비교하고 있을 때",
-  },
-  {
-    id: "missed",
-    label: "놓친 것",
-    applies: "지금 보고 있는 작업과 이어지는 안 읽은 메시지가 있을 때",
-    skips: "집중하기가 켜져 있을 때",
-  },
-  {
-    id: "late",
-    label: "쉬어야 할 때",
-    applies: "평소보다 훨씬 늦게까지 일하거나, 몇 시간째 쉬지 않고 있을 때",
-    skips: "오늘 마감이 있다고 말해 줬을 때",
-  },
-  {
-    id: "chat",
-    label: "이야깃거리",
-    applies: "같은 게임을 또 켰거나, 좋아하는 것이 화면에 있을 때",
-    skips: "일하고 있을 때",
-  },
-];
-
-const SEED_JA = [
-  {
-    id: "again",
-    label: "探していたもの",
-    applies: "数日前に開いた文書やタブ、メモをもう一度探しているとき",
-    skips: "初めて見るページを流し読みしているとき",
-  },
-  {
-    id: "stuck",
-    label: "行き詰まっているところ",
-    applies: "同じエラーがまた出たり、同じ二つのウィンドウを行き来したりしているとき",
-    skips: "通話中や発表のとき、わざと二つのファイルを見比べているとき",
-  },
-  {
-    id: "missed",
-    label: "見落としていたもの",
-    applies: "今見ている作業につながる未読のメッセージがあるとき",
-    skips: "集中しているとき",
-  },
-  {
-    id: "late",
-    label: "休んだほうがいいとき",
-    applies: "いつもよりずっと遅くまで作業しているとき、何時間も休まずにいるとき",
-    skips: "今日が締め切りだと話してくれたとき",
-  },
-  {
-    id: "chat",
-    label: "話のたね",
-    applies: "同じゲームをもう一度開いたとき、好きなものが画面にあるとき",
-    skips: "作業しているとき",
-  },
-];
-
-const textOf = (rows: Row[]) =>
-  rows.map(({ id, label, applies, skips }) => ({ id, label, applies, skips }));
 
 describe("speakingReasonsSettings", () => {
-  it("seeds the five starting reasons in the chosen language with quiet off", () => {
-    const en = createSettingsStores({ locale: "en" }).speakingReasonsSettings;
+  it.each([
+    "en",
+    "ko",
+    "ja",
+  ] as const)("seeds eight valid reasons in %s that each say what she does", async (locale) => {
+    const stores = createSettingsStores({ locale });
+    const { quiet, entries } = stores.speakingReasonsSettings.get();
 
-    expect(en.get()).toEqual({ quiet: false, entries: SEED_EN });
-    localStorage.clear();
-    expect(
-      textOf(createSettingsStores({ locale: "ko" }).speakingReasonsSettings.get().entries),
-    ).toEqual(SEED_KO);
-    localStorage.clear();
-    expect(
-      textOf(createSettingsStores({ locale: "ja" }).speakingReasonsSettings.get().entries),
-    ).toEqual(SEED_JA);
+    expect(quiet).toBe(false);
+    expect(entries.map((r) => [r.id, r.timing, r.readiness])).toEqual(SEEDS);
+    expect(entries.filter((r) => !r.does?.trim() || !r.enabled)).toEqual([]);
+    expect((await applyPatch(stores, { character: { speaking_reasons: entries } })).direct).toEqual(
+      { "character.speaking_reasons": "ok" },
+    );
   });
 
   it("keeps fields written by another window when a stale instance writes", () => {
@@ -201,7 +93,10 @@ describe("speakingReasonsSettings", () => {
     reasons.syncLocale("en");
 
     const rows = reasons.get().entries;
-    expect(rows.find((r) => r.id === "again")).toEqual(SEED_EN[0]);
+    expect(rows.find((r) => r.id === "again")).toMatchObject({
+      label: "Looking for something again",
+      does: "Find when and in which app I last had it, and tell me",
+    });
     expect(rows.find((r) => r.id === "stuck")?.label).toBe("My own reason");
   });
 
@@ -391,7 +286,7 @@ describe("speakingReasonsSettings", () => {
       readiness: "normal",
       enabled: false,
     });
-    for (let i = 0; i < 25; i++) reasons.addReason();
+    for (let i = 0; i < 22; i++) reasons.addReason();
     expect(reasons.get().entries).toHaveLength(30);
     expect(reasons.addReason()).toBeNull();
   });
