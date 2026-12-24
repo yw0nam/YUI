@@ -5,7 +5,13 @@ import type { DecisionProvider } from "../../../settings/noticing/decision-key-s
 import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
 import { t } from "../../../ui/i18n";
 
-export type TroubleKind = "titles" | "refused" | "unchecked" | "used_up" | "unreachable";
+export type TroubleKind =
+  | "agent"
+  | "titles"
+  | "refused"
+  | "unchecked"
+  | "used_up"
+  | "unreachable";
 
 export interface Trouble {
   kind: TroubleKind;
@@ -23,8 +29,10 @@ function kindOf(
   { provider, accepted }: NoticingSettings,
   health: Readonly<DecisionHealth>,
   titlesReadable: boolean,
+  agentConnected: boolean,
   now: number,
 ): TroubleKind | null {
+  if (!agentConnected) return "agent";
   if (!titlesReadable) return "titles";
   if (health.kind === "refused") return "refused";
   if (!accepted[provider]) return "unchecked";
@@ -34,6 +42,7 @@ function kindOf(
 }
 
 const TEXTS: Record<TroubleKind, (provider: DecisionProvider) => [text: string, fix: string]> = {
+  agent: () => [t("noticing.trouble_agent"), t("noticing.fix_agent")],
   titles: () => [t("noticing.trouble_titles"), t("capture.action_screen_settings")],
   refused: (provider) => [
     t("noticing.trouble_refused", { company: COMPANY[provider] }),
@@ -55,11 +64,18 @@ export function readTrouble(input: {
   settings: NoticingSettings;
   health: Readonly<DecisionHealth>;
   titlesReadable: boolean;
+  agentConnected: boolean;
   now: number;
 }): Trouble | null {
   const { settings } = input;
   if (!settings.enabled || settings.paused) return null;
-  const kind = kindOf(settings, input.health, input.titlesReadable, input.now);
+  const kind = kindOf(
+    settings,
+    input.health,
+    input.titlesReadable,
+    input.agentConnected,
+    input.now,
+  );
   if (!kind) return null;
   const [text, fix] = TEXTS[kind](settings.provider);
   const passing = kind === "unreachable";

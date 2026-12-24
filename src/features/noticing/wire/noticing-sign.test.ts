@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 const ACCEPTED = {
-  answers: { check: { choice: "yes", probabilities: { yes: 0.99 } } },
+  answers: { check: { type: "noul", noul: 0.99 } },
 };
 
 function world(

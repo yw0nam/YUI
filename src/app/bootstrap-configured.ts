@@ -24,6 +24,7 @@ import {
   wirePetFileDrop,
 } from "../features/local-access";
 import { wireNoticingQuestion } from "../features/noticing";
+import { createAgentConnected } from "../features/quick-controls";
 import { wirePlayful } from "../features/playful";
 import type { RefusedShortcutBridge } from "../features/push-to-talk";
 import { wireRelationShift } from "../features/relation-shift";
@@ -53,6 +54,7 @@ import type {
   UserTurnRouted,
 } from "../io/bridge/settings-bridge";
 import type { ClientTool } from "../io/chat/tools/client-tools";
+import { selectFetch } from "../io/http/select-fetch";
 import { createMcpHost } from "../io/mcp-host/mcp-host";
 import { watchSkillCommands } from "../io/mcp-host/skill-commands";
 import type { ThreadsClient } from "../io/threads/threads-client";
@@ -481,6 +483,14 @@ const realFactories: ConfiguredBootstrapFactories = {
       ensureActive,
     });
     const { voice, dispatcher, guardrails, pacer } = core;
+    const agentConnected = createAgentConnected({
+      endpointsSettings: settings.endpointsSettings,
+      chatKeySettings: settings.chatKeySettings,
+      getEndpointDefaults: quickControlsConfigDefaults(config).getEndpointDefaults,
+      getDefaultChatApi: quickControlsConfigDefaults(config).getDefaultChatApi,
+      isDegraded: () => dispatcher.state() === "degraded",
+      webSocketClient: phase1.webSocketClient,
+    });
     artifactWindow.bindOffer({
       voice,
       turns: core.turns,
@@ -559,6 +569,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         threads: phase1.threads,
         candidates: phase1.candidates,
         activeHours: phase1.activeHours,
+        agentConnected: () => agentConnected.get(),
         register,
       });
     const things = wireThingsToDo({
@@ -809,6 +820,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       notice: phase1.turnNotice,
       noticing: noticingSource,
       frontApp: frontmostTracker.lastApp,
+      agentConnected,
+      getFetch: selectFetch,
       statusLabel: phase1.statusLabel,
     });
     register(

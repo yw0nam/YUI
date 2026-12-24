@@ -57,7 +57,7 @@ export function signMenu({ paused, trouble, forget, app, announcement }: SignMen
             row("fix", trouble.passing ? "focus" : "note-fail", trouble.text, {
               value: trouble.fix,
               tone: "trouble",
-              closes: true,
+              closes: trouble.kind !== "unreachable",
             }),
           ]
         : []),

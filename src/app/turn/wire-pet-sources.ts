@@ -62,6 +62,8 @@ export function wirePetSources(deps: {
   candidates: CandidateRecorder;
   /** This window's active hours: its Focus end is a lull. */
   activeHours: Pick<WindowActiveHours, "subscribeFocusEnded">;
+  /** Whether this window's character agent can write her lines now. */
+  agentConnected: () => boolean;
   register: (dispose: () => void) => void;
 }): Pick<
   ReturnType<typeof wireDispatcherSources>,
@@ -78,7 +80,7 @@ export function wirePetSources(deps: {
       deps.core.voice.onUtteranceStart((line) => cb(deps.core.turns.signals(line))),
     register,
   });
-  const { source: noticingSource } = wireNoticing({
+  const noticingDeps: Parameters<typeof wireNoticing>[0] & { agentConnected?: () => boolean } = {
     bus: deps.bus,
     canStart: deps.dispatcher.canStart,
     withdrawWaiting: deps.dispatcher.withdrawWaiting,
@@ -93,8 +95,10 @@ export function wirePetSources(deps: {
     threads: deps.threads,
     getCardText: deps.core.getCardText,
     isMain: readBoundPresetId() === null,
+    agentConnected: deps.agentConnected,
     register,
-  });
+  };
+  const { source: noticingSource } = wireNoticing(noticingDeps);
   const {
     proactiveSource,
     scheduleSource,

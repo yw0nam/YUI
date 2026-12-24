@@ -2,6 +2,7 @@
 
 import type { ActivityClient } from "../../../io/activity/activity-client";
 import type { MenuRows } from "../../../io/bridge/settings-bridge";
+import { createDecisionCheck } from "../../../io/decision/decision-check";
 import { createLogger } from "../../../logger";
 import type { SettingsFocus, SettingsTab } from "../../../settings/panels/settings-tabs";
 import type { SettingsStores } from "../../../settings/settings-stores";
@@ -11,17 +12,25 @@ import { NOTICING_FOCUS, NOTICING_KEY_FOCUS, NOTICING_PAGE } from "../ui/noticin
 import { type ForgetSpan, forgetText, type SignMenuInput, signMenu } from "../ui/sign-menu";
 import { readTrouble, type Trouble } from "../ui/trouble";
 
+export interface AgentConnected {
+  get(): boolean;
+  subscribe(cb: () => void): () => void;
+}
+
 export interface NoticingSignDeps {
   settings: Pick<
     SettingsStores,
-    "noticingSettings" | "decisionHealthSettings" | "excludedAppsSettings"
+    "noticingSettings" | "decisionHealthSettings" | "excludedAppsSettings" | "decisionKeySettings"
   >;
   activity: Pick<ActivityClient, "status" | "deleteSince" | "deleteAll">;
   /** Whether noticing stands in for the screen changes now. */
   takesOver(): boolean;
+  /** Whether the character's agent can write her lines now. */
+  agentConnected: AgentConnected;
   /** The app last in front that is not YUI. */
   frontApp(): string | undefined;
-  openSettings(page: SettingsTab, focus: SettingsFocus): void;
+  openSettings(page: SettingsTab, focus?: SettingsFocus): void;
+  getFetch?: () => Promise<typeof globalThis.fetch | undefined>;
   /** Opens the macOS Screen Recording pane; absent where there is none. */
   openScreenSettings?: () => void;
   openUrl(url: string): Promise<void>;
@@ -52,7 +61,18 @@ const log = createLogger("noticing-sign");
 
 export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
   const { activity, register } = deps;
-  const { noticingSettings, decisionHealthSettings, excludedAppsSettings } = deps.settings;
+  const {
+    noticingSettings,
+    decisionHealthSettings,
+    excludedAppsSettings,
+    decisionKeySettings,
+  } = deps.settings;
+  const check = createDecisionCheck({
+    settings: noticingSettings,
+    keys: decisionKeySettings,
+    health: decisionHealthSettings,
+    getFetch: deps.getFetch,
+  });
   const listeners = new Set<() => void>();
   let titlesReadable = true;
   let menuOpen = false;
@@ -76,6 +96,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
       settings: noticingSettings.get(),
       health: decisionHealthSettings.get(),
       titlesReadable,
+      agentConnected: deps.agentConnected.get(),
       now: Date.now(),
     });
 
@@ -114,12 +135,19 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
     changed();
   }
 
-  function fix(): void {
-    const { kind } = trouble() ?? {};
-    if (kind === "titles") deps.openScreenSettings?.();
+  async function fix(): Promise<void> {
+    if (trouble()?.kind === "unreachable") {
+      await check.check(noticingSettings.get().provider);
+      const after = trouble()?.kind;
+      if (after !== "refused" && after !== "used_up") return;
+    }
+    const kind = trouble()?.kind;
+    if (kind === "agent") deps.openSettings("connection");
+    else if (kind === "titles") deps.openScreenSettings?.();
     else if (kind === "used_up" && noticingSettings.get().provider === "alibaba")
       deps.openUrl(ALIBABA_URL).catch((err) => log.warn("open_url_failed", { error: String(err) }));
-    else deps.openSettings(NOTICING_PAGE, NOTICING_KEY_FOCUS);
+    else if (kind !== undefined && kind !== "unreachable")
+      deps.openSettings(NOTICING_PAGE, NOTICING_KEY_FOCUS);
   }
 
   function togglePause(): void {
@@ -139,6 +167,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
   }
 
   const offs = [
+    deps.agentConnected.subscribe(changed),
     noticingSettings.subscribe(() => {
       changed();
       void readTitles();
@@ -173,7 +202,7 @@ export function createNoticingSign(deps: NoticingSignDeps): NoticingSign {
         if (id === "hour" || id === "all") return remove(id);
         if (id === "pause") togglePause();
         if (id === "app") toggleApp();
-        if (id === "fix") fix();
+        if (id === "fix") return fix();
         if (id === "settings") deps.openSettings(NOTICING_PAGE, NOTICING_FOCUS);
       },
       subscribe,
