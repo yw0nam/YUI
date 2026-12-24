@@ -4,7 +4,13 @@ use std::path::PathBuf;
 
 /// `~` and `~/…` under the user's home folder; any other path, `~user` included, as given.
 pub fn expand_home(raw: &str) -> PathBuf {
-    PathBuf::from(raw)
+    match (raw.strip_prefix('~'), std::env::home_dir()) {
+        (Some(""), Some(home)) => home,
+        (Some(rest), Some(home)) if rest.starts_with(std::path::is_separator) => {
+            home.join(rest.trim_start_matches(std::path::is_separator))
+        }
+        _ => PathBuf::from(raw),
+    }
 }
 
 #[cfg(test)]

@@ -51,7 +51,8 @@ export interface PlacementDeps {
 
 /**
  * Every window the app owns, front-to-back: exact owner-name matches first, then
- * partial ones. Plural because the frontmost match is not always sittable — Stage
+ * partial ones, then owners the name holds as whole words ("Visual Studio Code" for
+ * the owner "Code"). Plural because the frontmost match is not always sittable — Stage
  * Manager keeps thumbnails of the same app in front of the real window.
  */
 function matchesByApp(windows: WindowRect[], app: string): number[] {
@@ -61,7 +62,11 @@ function matchesByApp(windows: WindowRect[], app: string): number[] {
   const partial = indices.filter(
     (i) => !exact.includes(i) && windows[i].ownerName?.toLowerCase().includes(needle),
   );
-  return [...exact, ...partial];
+  if (exact.length + partial.length > 0) return [...exact, ...partial];
+  return indices.filter((i) => {
+    const owner = windows[i].ownerName?.toLowerCase();
+    return !!owner && ` ${needle} `.includes(` ${owner} `);
+  });
 }
 
 /** Where the seat must land (global points) for the requested gesture. */

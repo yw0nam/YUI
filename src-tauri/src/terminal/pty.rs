@@ -2,6 +2,7 @@
 use super::input::Input;
 use super::screen;
 use super::store::{lock, Terminal, TerminalOwner, TerminalStore};
+use crate::home_path::expand_home;
 #[cfg(not(unix))]
 use portable_pty::ChildKiller;
 use portable_pty::{native_pty_system, CommandBuilder, MasterPty, PtySize};
@@ -43,7 +44,7 @@ fn failed(error: impl std::fmt::Display) -> String {
 
 /// The folder a terminal starts in: `cwd`, or the home folder when `cwd` is absent or no folder.
 fn start_folder(cwd: Option<&str>, home: &Path) -> PathBuf {
-    cwd.map(PathBuf::from)
+    cwd.map(expand_home)
         .filter(|dir| dir.is_dir())
         .unwrap_or_else(|| home.to_owned())
 }

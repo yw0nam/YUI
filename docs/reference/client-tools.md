@@ -19,12 +19,12 @@ Each row gives one tool's purpose, its arguments and result, the transports that
 | Name | Purpose | Arguments and result | Transports | Panel | Schema built in | Call executed in |
 |---|---|---|---|---|---|---|
 | `generate_express` | Places an Express cue (face, body motion, voice direction) on the speech around the call | Arguments `emotion_id`, `strength`, `motion_id`, `voice`, each optional ([cue contract](client-context.md#tool-arguments)). Result: `ok`, or `partial: motion_id dropped, the body holds its <sitting\|peeking> pose` when a `motion_id` arrives under a held pose | Chat Completions as a declared tool. WebSocket as cues inside `render` and `speech` segments | `none` | `createGenerateExpressTool` in `src/io/chat/tools/express.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts` |
-| `body_action` | Moves the body: sit on a window's top edge, peek around its edge, move to a named spot, or stand up | Arguments `action` plus the field it needs: `app` for `sit_on_window`, `side` for `peek`, `spot` and an optional `monitor` for `move_to`; `stand` needs none. Result: `ok`, or one of the words `not_found`, `blocked`, `interrupted`, `busy`, `unsupported`, `timeout` after its 15 s wait, or `error: missing field <app\|side\|spot>` and `error: invalid field <app\|side\|spot>` for an absent or invalid argument | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `none` | `createAvatarTools` in `src/io/chat/tools/avatar.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
+| `body_action` | Moves the body: sit on a window's top edge, peek around its edge, move to a named spot, or stand up | Arguments `action` plus the field it needs: `app` for `sit_on_window`, `side` for `peek`, `spot` and an optional `monitor` for `move_to`; `stand` needs none. Result: `ok`, or one of the words `not_found`, `blocked`, `interrupted`, `busy`, `unsupported`, `timeout` after its 15 s wait, or `error: missing field <app\|side\|spot>` and `error: invalid field <app\|side\|spot>` for an absent or invalid argument. `monitor` takes a display's index or a part of its name, and `not_found` lists the windows or displays there are ([details](#body_action)) | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `none` | `createAvatarTools` in `src/io/chat/tools/avatar.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
 | `rate_relation` | Moves this character's relation toward the user or another open character by one small step, with the reason | Arguments `toward`, `delta` and `why`. Result: the attitude word after the change, `clamped: <attitude>` when the cap or the range held the value, or a refusal such as `error: unknown target` ([details](#rate-relation)) | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `none` | `createRateRelationTool` in `src/io/chat/tools/relation.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
 | `set_mood` | Sets this character's lasting Mood, with a reason, or clears it | Arguments `emotion_id` (one of `sad`, `happy`, `relaxed`, `sleepy`, `angry`, `embarrassed`, or `null` to clear), `intensity` (`low`, `medium` or `high`) and `reason`. Result: `<emotion> (<band>)` such as `happy (medium)`, `neutral` for a clear, or a refusal such as `error: mood is off` ([details](#set_mood)) | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `none` | `createSetMoodTool` in `src/io/chat/tools/mood.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
 | `show_artifact` | Shows or updates one read-only Markdown, code, text or HTML sheet in a zero-privilege companion window beside the character | Arguments `title`, `kind` (`markdown`, `code`, `text`, `html`), `content` (max 16 KiB UTF-8), optional `language` (`code` only), `artifact_id` (alone it opens an offered sheet) and `open` (default true). Result: `ok: shown <id>`, `ok: updated <id>`, `ok: offered <id>`, or `error: ...` ([details](#show_artifact)) | Chat Completions and WebSocket; every Tauri pet window | `none` | `createShowArtifactTool` in `src/features/artifacts/io/show-artifact-tool.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
 | `address_character` | Names the character this reply is for, so that character receives a turn after the reply's playback; a reply without this call ends the characters' exchange | Arguments `to` (string: a name from the `open characters:` line) and optional boolean `handoff`, which passes the user's message to that character to answer. Result: `ok`, `ignored: already addressed <name>`, `error: unknown target` | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `none` | `createAddressCharacterTool` in `src/io/chat/tools/address-character.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
-| `yui_look_screen` | Screenshots a display for the model: the one she is on, or one named by index | Argument `monitor` (integer: the display index from `yui.info.read().monitors`; omit to capture the one she is on). Result: `{ "text": "screenshot of display <n>", "images": [<data URL>] }`, or an `error:` string such as `error: screen capture is off`, `error: screen recording permission is off`, `error: invalid field monitor` or `error: yui_look_screen: monitor must be an integer` | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `none` | `createLookScreenTool` in `src/io/chat/tools/look-screen.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
+| `yui_look_screen` | Screenshots a display for the model: the one she is on, or one named by index or name | Optional arguments `monitor` (a display's index or a part of its name) and `why`. Result: `{ "text": "screenshot of display <n>", "images": [<data URL>] }`, a `denied` answer, or an `error:` string ([details](#yui_look_screen)) | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `none` | `createLookScreenTool` in `src/io/chat/tools/look-screen.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
 | `yui_run` | Runs a backend script against the `yui` API: YUI's settings, state and info, and the namespaces the window has ([The yui API](#the-yui-api)) | Argument `code` (string: an async function body). Result: a JSON object with `status`, `result` or `error`, `logs`, and the optional `note`, `writes` and `images` ([details](#yui_run)); `error: timed out after 121 s` when the wait passes | Chat Completions and WebSocket (`tool_call`/`tool_result`) | `terminal` (absent) | `createYuiRunTool` in `src/io/chat/tools/run/yui-run-tool.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on WebSocket the consumer in `src/io/chat/websocket/tool-calls.ts` |
 | `yui_read_file` | Reads a UTF-8 text file, lists a directory, or returns a PNG/JPEG image | Arguments `path` (absolute), optional `offset` and `limit`, and optional `why`. Result: numbered lines, directory rows, or text with an image data URL; refusals and the Ask card are in [Folder access](#folder-access-commands-and-the-ask-card) | Chat Completions and WebSocket; every Tauri pet window | `files` | `src/features/local-access/io/local-tools.ts` | `local_read_file` in `src-tauri/src/local_access` |
 | `yui_write_file` | Creates or overwrites a UTF-8 text file | Arguments `path` (absolute) and `content`, and optional `why`. Result: `wrote <n> bytes to <path>`; refusals and the `Read & edit` Ask are in [yui_write_file](#yui_write_file) | Chat Completions and WebSocket; every Tauri pet window | `files` | `src/features/local-access/io/local-tools.ts` | `local_write_file` in `src-tauri/src/local_access` |
@@ -326,7 +326,7 @@ The tool has no switch, so `tool switches:` does not list it, and it stays decla
 
 The description's first sentence names what the window can do, from its namespaces. In `main` it reads `YUI: see the body, Threads, terminals, add plugins, guides, settings.` It stays within 80 characters, because a backend may show only a tool's first sentence; Hermes's tool search cuts it there.
 
-The rest of the description tells the backend to call `help()` first, which returns the API as text.
+The rest of the description tells the backend to call `help()` first, which returns the API as text, and names the settings a user asks for most.
 
 ### Model requirements
 
@@ -460,11 +460,19 @@ Any other name throws, and the script reads `Error: yui.guide.read: name must be
 
 ### yui_look_screen
 
-`yui_look_screen` is a declared tool in `main` only: it screenshots a display and returns the image with the model's call. `monitor` picks the display by index from `yui.info.read().monitors`; omitted, it captures the display under her feet or her window's centre. The result is `{ "text": "screenshot of display <n>", "images": [<data URL>] }`.
+`yui_look_screen` is a declared tool in `main` only: it screenshots a display and returns the image with the model's call. The result is `{ "text": "screenshot of display <n>", "images": [<data URL>] }`.
 
-- `error: screen capture is off` while `privacy.screen_requests` is off (`screen-query.ts`; `src/settings/agent-access/rows.ts`).
-- `error: invalid field monitor` for an index past the displays, and `error: yui_look_screen: monitor must be an integer` for a monitor that is not a non-negative integer.
+- `monitor` names the display by its index or by a part of its name in any case, as `yui.info.read().monitors` lists them (`src/io/chat/tools/displays.ts`). Omitted, the call captures the display under her feet or her window's centre. A value that names no display, or more than one, answers `error: no such display; displays: 0 "<name>", 1 "<name>"`.
+- While `privacy.screen_requests` is off, the call raises the [Settings request](#settings-request) for it, with the optional `why`, and looks once the user allows it. The setting stays on afterwards. Deny answers `denied` or `denied: <note>`, no answer in 60 s answers `denied: no answer in 60 s`, and neither takes a screenshot.
 - When macOS denies Screen Recording permission, a capture attempt answers `error: screen recording permission is off`.
+
+The tool waits 75 s on the client: the 60 s card and 15 s for the capture. The backend adapters wait 80 s.
+
+### body_action
+
+`monitor` of `move_to` names a display the way `yui_look_screen` takes it. A value that names none answers `not_found; displays: 0 "<name>", 1 "<name>"` and does not move her.
+
+`sit_on_window` matches `app` against the windows' app names in any case: a whole name, then a part of one, then an app name that `app` holds as whole words, so `Visual Studio Code` finds the app `Code`. With no match it answers `not_found; windows: "<app>", "<app>"`, the apps `yui.look.perch_targets()` lists.
 
 ### yui.look
 
@@ -625,7 +633,7 @@ Both texts lose their frontmatter. An inline link without a title whose target, 
 
 The Rust shell runs each Terminal in a PTY, and every pet window under Tauri reaches them through `yui.terminal`. Opening a Terminal and closing one the calling preset opened run without asking the user.
 
-- `open({ cwd? })` answers `opened <id> (<title>)`, or an error such as `error: too many terminals (16 open); close one first`.
+- `open({ cwd? })` starts in `cwd`, or in the home folder when `cwd` is absent or no folder, and answers `opened <id> (<title>)`, or an error such as `error: too many terminals (16 open); close one first`.
 - `list()` answers one line per terminal: `<id> | <owner> | <title> | running or exited <code> | access: <preset id or none>`, or `no terminals`.
 - `read(id, { lines? })` answers the untrusted-content line, then `<id> (<title>), <status>`, then the rendered screen: the last `lines` rows, 100 by default and 500 at most, with trailing blank rows dropped. The text is cut to 32 KiB, and `[cut]` comes first when it is cut.
 - `write(id, text, { enter? })` writes `text` as given, so `"\u0003"` sends Ctrl-C, and appends `\r` unless `enter` is false.
@@ -647,7 +655,7 @@ Reads a local file and returns its text to the model, lists a directory, or retu
 
 | Argument | Shape |
 |---|---|
-| `path` | A string: an absolute file or directory path |
+| `path` | A string: an absolute file or directory path, or one that starts with `~/` |
 | `offset` | An integer: the 1-based first line, or first directory entry. Defaults to 1 |
 | `limit` | An integer: the most lines or directory entries to return |
 | `why` | A string: why the call is made, shown on the Ask card |
@@ -669,6 +677,8 @@ A PNG or JPEG returns `Image (<mime>, <w>x<h>, <bytes> bytes)` as the text and t
 
 ### Refusals
 
+`~` and `~/…` name the user's home folder; the Ask card and the result show the full path (`src-tauri/src/home_path.rs`). `~user` is not a path here. The other file tools, `yui_exec`'s `cwd` and `yui.terminal.open` read `~` the same way.
+
 A path that is relative, empty, holds a NUL byte or holds a `..` component is refused with an `error: ` message. So is a missing path.
 
 A symlink as the last part of the path is followed while its target stays inside the folder the preset can read. It answers `error: refused to follow symlink` when the target leaves that folder.
@@ -689,7 +699,7 @@ Creates or overwrites a local UTF-8 text file. Every Tauri pet window declares i
 
 | Argument | Shape |
 |---|---|
-| `path` | A string: an absolute file path |
+| `path` | A string: an absolute file path, or one that starts with `~/` |
 | `content` | A string: the UTF-8 text to write |
 | `why` | A string: why the call is made, shown on the Ask card |
 
@@ -715,7 +725,7 @@ Replaces one exact, unique substring in a local UTF-8 text file. Every Tauri pet
 
 | Argument | Shape |
 |---|---|
-| `path` | A string: an absolute file path |
+| `path` | A string: an absolute file path, or one that starts with `~/` |
 | `old_string` | A string: the exact text to replace |
 | `new_string` | A string: the text that replaces it |
 | `why` | A string: why the call is made, shown on the Ask card |
@@ -740,7 +750,7 @@ Searches file names and UTF-8 lines under a local folder and returns the hits. E
 
 | Argument | Shape |
 |---|---|
-| `path` | A string: an absolute directory path |
+| `path` | A string: an absolute directory path, or one that starts with `~/` |
 | `query` | A string: the text or pattern to find. An empty query is refused |
 | `regex` | A boolean: treat `query` as a Rust regular expression. Literal text by default |
 | `why` | A string: why the call is made, shown on the Ask card |
@@ -766,7 +776,7 @@ Runs one non-interactive shell command in a local folder. Every Tauri pet window
 | Argument | Shape |
 |---|---|
 | `command` | A string: the shell command line |
-| `cwd` | A string: the absolute folder to run in |
+| `cwd` | A string: the absolute folder to run in, or one that starts with `~/` |
 | `timeout_ms` | An integer: 1 to 60000, default 30000 |
 | `why` | A string: why the call is made, shown on the Ask card |
 

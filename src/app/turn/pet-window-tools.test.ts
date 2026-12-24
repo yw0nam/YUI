@@ -38,7 +38,7 @@ afterEach(() => {
 
 function build(
   capturer = noopScreenCapturer,
-  { bound = false, allowRequests = () => true, run = stubYuiRunPorts() } = {},
+  { bound = false, allowRequests = (): boolean => true, run = stubYuiRunPorts() } = {},
 ) {
   return createPetWindowTools({
     bound,

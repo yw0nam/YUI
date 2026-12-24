@@ -121,11 +121,23 @@ export function createPetWindowTools(deps: {
       },
     }),
   };
+  const displays = async () => (await deps.run.info()).monitors;
   const tools = [
     rate,
     mood,
     address,
-    ...(deps.bound ? [] : [...createAvatarTools(getExecutor), createLookScreenTool(screen)]),
+    ...(deps.bound
+      ? []
+      : [
+          ...createAvatarTools(getExecutor, displays),
+          createLookScreenTool(screen, {
+            displays,
+            allow: async (why, signal) =>
+              (await deps.run.settings.write({ privacy: { screen_requests: true } }, why, signal))[
+                "privacy.screen_requests"
+              ],
+          }),
+        ]),
     deps.artifactTool,
     createYuiRunTool({ ...deps.run, namespaces }),
     ...createLocalAccessTools(deps.localAccess),

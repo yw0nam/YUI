@@ -241,7 +241,12 @@ describe("wireDispatcher", () => {
   });
 
   it("builds each turn's tools from generate_express and the avatar tools it was given", () => {
-    setup(createAvatarTools(() => null));
+    setup(
+      createAvatarTools(
+        () => null,
+        async () => [],
+      ),
+    );
 
     const { clientTools } = mocks.createBackendCaller.mock.calls.at(-1)![0];
     expect(
