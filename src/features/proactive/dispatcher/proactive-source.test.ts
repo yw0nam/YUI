@@ -531,6 +531,11 @@ describe("proactive_source — noticing handoff", () => {
     emit(idleTick(500));
     expect([pushed.length, onDueCue.mock.calls.length]).toEqual([0, 1]);
 
+    // The handoff consumes the cue like a bus fire does, so a tick just after waits.
+    t = 10 * MIN + 1_000;
+    emit(idleTick(500));
+    expect([pushed.length, onDueCue.mock.calls.length]).toEqual([0, 1]);
+
     t = 20 * MIN;
     emit(idleTick(500));
     expect([pushed.length, onDueCue.mock.calls.length]).toEqual([0, 2]);

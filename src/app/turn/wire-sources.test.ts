@@ -470,7 +470,7 @@ describe("wireDispatcherSources", () => {
     expect(pushed).toEqual([]);
   });
 
-  it("leaves the screen transitions, due idle cues and batched groups alone while noticing is active but does not take over", async () => {
+  it("leaves the screen transitions and due idle cues alone while noticing is active but does not take over", async () => {
     const notice = { takingOver: false, quiet: vi.fn() };
     const { pushed } = wire({
       proactiveSettings: {
@@ -478,7 +478,6 @@ describe("wireDispatcherSources", () => {
       },
       screenSettings: { get: () => ({ enabled: true }) },
       noticing: {
-        active: () => true,
         takesOver: () => notice.takingOver,
         cueAskable: () => notice.takingOver,
         quiet: notice.quiet,
@@ -498,10 +497,6 @@ describe("wireDispatcherSources", () => {
     channel.emit("os_event", idleTick(500, "B"));
     expect(notice.quiet).not.toHaveBeenCalled();
     expect(pushed.some((e) => e.event_name === "proactive.check_in")).toBe(true);
-
-    emitInbox(signalGroup("b1", "batched"));
-    vi.advanceTimersByTime(300_000);
-    expect(pushed.some((e) => e.event_name === "signals.batch")).toBe(true);
   });
 
   it("hands the screen source knob overrides layered on the bundled thresholds, read live", async () => {
@@ -620,41 +615,5 @@ describe("wireDispatcherSources", () => {
     pipelineBusy.set(false);
     expect(names()).toEqual(["signals.urgent", "signals.urgent_catchup"]);
     expect(urgentIds()).toEqual([["u1"], ["u2"]]);
-  });
-
-  it("hands a due idle cue to noticing with the cue while the character's own cue switch is on", async () => {
-    const quiet = vi.fn();
-    const { pushed } = wire({
-      proactiveSettings: {
-        get: () => ({ enabled: true, entries: [proactiveCue("check_in", 30)] }),
-      },
-      noticing: { takesOver: () => true, cueAskable: () => true, quiet } as never,
-    });
-    await ready();
-
-    vi.advanceTimersByTime(30 * 60_000);
-    channel.emit("os_event", idleTick(500, "A"));
-
-    expect(quiet).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "check_in", label: "check_in", context: "ctx" }),
-    );
-    expect(pushed.some((e) => e.event_name === "proactive.check_in")).toBe(false);
-  });
-
-  it("leaves a due idle cue alone when the character's own cue switch is off, even while noticing takes over", async () => {
-    const quiet = vi.fn();
-    const { pushed } = wire({
-      proactiveSettings: {
-        get: () => ({ enabled: false, entries: [proactiveCue("check_in", 30)] }),
-      },
-      noticing: { takesOver: () => true, cueAskable: () => true, quiet } as never,
-    });
-    await ready();
-
-    vi.advanceTimersByTime(30 * 60_000);
-    channel.emit("os_event", idleTick(500, "A"));
-
-    expect(quiet).not.toHaveBeenCalled();
-    expect(pushed).toEqual([]);
   });
 });

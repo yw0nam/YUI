@@ -82,6 +82,12 @@ function emitInbox(g: SignalGroup): void {
   channel.emit("signals-inbox", { signals: g.items, ts: 1000, envelope: g.envelope });
 }
 
+/** Wait until every real source has subscribed to the fake Tauri channel. */
+async function ready(): Promise<void> {
+  await channel.waitFor("os_event", 8);
+  await channel.waitFor("signals-inbox", 1);
+}
+
 describe("wireDispatcherSources — news timing", () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -93,7 +99,7 @@ describe("wireDispatcherSources — news timing", () => {
     channel.reset();
   });
 
-  it("hands batched arrivals to the news timing port and promotes a now group as signals.batch", async () => {
+  it("hands a batched arrival to the news timing port and leaves urgent groups out", async () => {
     const pushed: BusEnvelope[] = [];
     const onGroup = vi.fn();
     const result = wireDispatcherSources({
@@ -132,8 +138,7 @@ describe("wireDispatcherSources — news timing", () => {
       subscribeFocusEnded: () => () => {},
     });
 
-    await channel.waitFor("os_event", 8);
-    await channel.waitFor("signals-inbox", 1);
+    await ready();
     channel.emit("os_event", idleTick(500));
 
     const urgent = group("u1", "urgent");
@@ -144,17 +149,6 @@ describe("wireDispatcherSources — news timing", () => {
     emitInbox(news);
     expect(onGroup.mock.calls.map(([g]) => g)).toEqual([news]);
     expect(pushed.filter((e) => e.event_name === "signals.batch")).toEqual([]);
-
-    result.signalsSource.promote("b1", OCC);
-    const batches = pushed.filter((e) => e.event_name === "signals.batch");
-    expect(batches).toHaveLength(1);
-    expect(batches[0]).toEqual({
-      source: "urgent_signal_source",
-      event_name: "signals.batch",
-      ts: expect.any(Number),
-      payload: { signals: [news] },
-    });
-    expect(result.signalsSource.peek()).toEqual([]);
 
     result.signalsSource.stop();
     result.proactiveSource.stop();

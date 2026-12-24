@@ -151,16 +151,12 @@ describe("signals source — promoted news", () => {
       ts: expect.any(Number),
       payload: { signals: [g] },
     });
-    expect(s.pushed[0]?.payload?.signals).toEqual([
-      { envelope: envelope("b1"), items: [{ id: "b1" }] },
-    ]);
     expect(s.src.peek()).toEqual([]);
     s.src.stop();
   });
 
   it("loses promotion and waits instead of leaving under the urgent rules", async () => {
     const s = setup({ busy: true });
-    expect(s.src.unpromoteAll).toBeTypeOf("function");
     await s.src.start();
     s.emitIdle(idleTick(500));
     const g = group("b1");

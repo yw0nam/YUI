@@ -139,3 +139,44 @@ it("keeps the chip while its turn is silent, a reminder's line of another turn i
 
   expect([w.told.length, w.synthesised.length > 0, w.chips()]).toEqual([1, true, ["github"]]);
 });
+
+it("leaves a batched group the model judges now as a turn while the user types", async () => {
+  const w = await petWindow();
+  w.settings.agentNotifySettings.setEnabled(true);
+  w.settings.scheduleSettings.setEnabled(false);
+  w.settings.proactiveSettings.setEnabled(false);
+  w.settings.noticingSettings.setKey("google", "key-1");
+  w.settings.noticingSettings.setAccepted("google", true);
+  w.settings.noticingSettings.setEnabled(true);
+  await vi.advanceTimersByTimeAsync(0);
+  const baseFetch = globalThis.fetch;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes("generativelanguage.googleapis.com")) {
+        return Response.json({
+          answers: { now: { type: "noul", noul: 0.9 } },
+          usage: { total_input_tokens: 5 },
+        });
+      }
+      return baseFetch(input, init);
+    }),
+  );
+
+  const envelope = {
+    source: "mail",
+    event_type: "mail_received",
+    delivery: "batched",
+    event_id: "m1",
+    occurred_at: 1_781_485_200_000,
+    label: "invoice",
+  };
+  const group = { envelope, items: [{ id: 1 }] };
+  // Typing: a present tick keeps the lull shut.
+  channel.emit("os_event", { event_name: "os_idle_tick", ts: 0, data: { os_idle_ms: 500 } });
+  channel.emit("signals-inbox", { signals: group.items, ts: Date.now(), envelope });
+
+  await vi.waitFor(() => expect(w.told).toHaveLength(1));
+  expect(w.told[0]?.payload).toEqual({ signals: [group] });
+  expect(w.signalsSource.peek()).toEqual([]);
+});
