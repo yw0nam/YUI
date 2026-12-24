@@ -71,6 +71,8 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
   /** The one-shot she is in, until it ends. */
   let running: ArmchairStep | null = null;
   let dozeS = 0;
+  /** The last clip and time that posed her in the chair, which the armrest correction follows. */
+  let posed: { clip: string; timeS: number; durationS: number } | null = null;
   let opacity = 0;
   let fadeFrom = 0;
   let fadeTo = 0;
@@ -153,9 +155,23 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
       });
   }
 
+  /** Holds her wrists on the armrests, letting go as the chair fades. */
+  function correctArms(): void {
+    if (!vrm || opacity <= 0) return;
+    if (seated) {
+      const clip = motion.current()?.id;
+      const timeS = motion.currentTime();
+      const durationS = clip ? clips.duration(clip) : null;
+      // A clip has no time until it starts, and the one before still poses her then.
+      if (clip && timeS !== null && durationS !== null) posed = { clip, timeS, durationS };
+    }
+    if (posed) ik.apply(vrm, posed.clip, posed.timeS, posed.durationS, opacity);
+  }
+
   /** Puts her in the chair: a sit-down, or the watching pose at once. */
   function sit(): void {
     seated = true;
+    posed = null;
     model.place(scale);
     fade(1, reducedMotion);
     if (reducedMotion) {
@@ -172,6 +188,23 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     model.place(scale);
     enterLoop("watch", 0);
     advance(false);
+  }
+
+  /** One frame of the scene: seats or re-seats her once its chair and clips are in, and marks a doze. */
+  function play(dt: number): void {
+    if (assets === "none") load();
+    if (assets !== "ready") return;
+    if (!seated) sit();
+    else if (swapped) reseat();
+
+    const current = motion.current()?.id;
+    if (!running && (at === "light_doze" || at === "deep_doze") && current === REST_LOOP[at]) {
+      dozeS += dt;
+      if (dozeS >= ZZZ_EVERY_S) {
+        dozeS -= ZZZ_EVERY_S;
+        marks.showCue("zzz");
+      }
+    }
   }
 
   const stopMotionWatch = motion.onMotionChange((event) => {
@@ -199,6 +232,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     onVrmDisposed() {
       vrm = null;
       ik.onVrmDisposed();
+      posed = null;
       swapped = seated;
       // Clips belong to the VRM: the next one loads its own on its first step.
       running = null;
@@ -230,24 +264,8 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
         opacity = fadeFrom + (fadeTo - fadeFrom) * surfaceEase(fadeS / FADE_S);
         model.setOpacity(opacity);
       }
-      if (!vrm || (!wanted && !seated)) return;
-      if (assets === "none") load();
-      if (assets !== "ready") return;
-      if (!seated) sit();
-      else if (swapped) reseat();
-
-      const current = motion.current()?.id;
-      if (!current) return;
-      if (!running && (at === "light_doze" || at === "deep_doze") && current === REST_LOOP[at]) {
-        dozeS += ctx.dt;
-        if (dozeS >= ZZZ_EVERY_S) {
-          dozeS -= ZZZ_EVERY_S;
-          marks.showCue("zzz");
-        }
-      }
-      const timeS = motion.currentTime();
-      const durationS = clips.duration(current);
-      if (timeS !== null && durationS !== null) ik.apply(vrm, current, timeS, durationS);
+      if (vrm && (wanted || seated)) play(ctx.dt);
+      correctArms();
     },
 
     isConverging: () => fadeS < FADE_S,

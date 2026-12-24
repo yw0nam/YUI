@@ -14,8 +14,8 @@ export interface ArmrestIk {
   /** Takes the arms of a VRM in rest pose; `scale` is the chair's size on it. */
   onVrmLoaded(vrm: VRM, scale: number): void;
   onVrmDisposed(): void;
-  /** Corrects the arms for the frame `timeS` of a clip `durationS` long. */
-  apply(vrm: VRM, clipId: string, timeS: number, durationS: number): void;
+  /** Corrects the arms for the frame `timeS` of a clip `durationS` long, `strength` (0..1) of the way. */
+  apply(vrm: VRM, clipId: string, timeS: number, durationS: number, strength?: number): void;
 }
 
 /** How much of the contact holds at `frame`; a window on a clip's edge carries on from its neighbour. */
@@ -55,7 +55,7 @@ export function createArmrestIk(addRotation: BoneOffsets["add"]): ArmrestIk {
       for (const side of SIDES) chains[side] = null;
     },
 
-    apply(vrm, clipId, timeS, durationS) {
+    apply(vrm, clipId, timeS, durationS, strength = 1) {
       const contacts = ARMREST_CONTACTS[clipId];
       if (!contacts) return;
       const frame = timeS * ARMREST_CONTACT_FPS;
@@ -65,7 +65,7 @@ export function createArmrestIk(addRotation: BoneOffsets["add"]): ArmrestIk {
         const chain = chains[side];
         if (!chain) continue;
         for (const window of contacts[side] ?? []) {
-          const weight = weightAt(window, frame, lastFrame);
+          const weight = strength * weightAt(window, frame, lastFrame);
           if (weight <= 0) continue;
           const hand = chain.handBone;
           hand.getWorldQuaternion(handWorld);
