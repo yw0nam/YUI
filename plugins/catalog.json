@@ -18,16 +18,16 @@
     },
     {
       "id": "herdr",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "summary": "Lets a character watch and answer your coding agents in herdr panes, here and on saved SSH machines.",
       "assets": {
         "darwin-arm64": {
-          "url": "https://github.com/yw0nam/YUI/releases/download/plugin-herdr-v0.3.0/herdr-0.3.0-darwin-arm64.zip",
-          "sha256": "11d6a4b4f49637bc68ef27bd4d4809f009f9732a4ba018b14ef6f71eaa2b1e8c"
+          "url": "https://github.com/yw0nam/YUI/releases/download/plugin-herdr-v0.4.0/herdr-0.4.0-darwin-arm64.zip",
+          "sha256": "10b31eb3b88039b0bda53bc184ac8272968d16d65ea2c9bad67742e40daad86d"
         },
         "windows-x64": {
-          "url": "https://github.com/yw0nam/YUI/releases/download/plugin-herdr-v0.3.0/herdr-0.3.0-windows-x64.zip",
-          "sha256": "c8aece254ffdd6894b82f879b94de7628e29444954d49851492a5c5428c800bb"
+          "url": "https://github.com/yw0nam/YUI/releases/download/plugin-herdr-v0.4.0/herdr-0.4.0-windows-x64.zip",
+          "sha256": "a5063be2f65b63ba95875b7bbb06c0da823a02aa095a35074e61d5479f68cb2d"
         }
       }
     }
