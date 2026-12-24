@@ -340,6 +340,20 @@ describe("createPlugins", () => {
     expect(manage.remove.mock.calls).toEqual([["browser"]]);
   });
 
+  it("keeps the plugin remove confirm a group that fades in", () => {
+    const { page } = mountPage();
+
+    act(() => {
+      fireEvent.click(within(group(page.el, "browser")).getByRole("button", { name: "Delete" }));
+    });
+    const confirm = group(page.el, "browser").querySelector<HTMLElement>(".yui-confirm")!;
+    const wrapper = confirm.parentElement!;
+    expect([
+      wrapper.getAttribute("role"),
+      wrapper.classList.contains("yui-keyed-enter"),
+    ]).toEqual(["group", true]);
+  });
+
   it("shows a failed delete at the foot of the Installed section after the plugin left the list", async () => {
     const { page, manage, emit } = mountPage();
     manage.remove.mockImplementation(async () => {
