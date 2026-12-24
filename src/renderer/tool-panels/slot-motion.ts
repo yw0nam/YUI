@@ -59,6 +59,8 @@ interface OrbitSlot {
   mode: SlotMode;
   pullSlide: PullSlide | null;
   flight: ReturnFlight | null;
+  /** Whether the panel has been drawn at its current place yet. */
+  placed: boolean;
 }
 
 export interface SlotMotion {
@@ -105,6 +107,7 @@ export function createSlotMotion(): SlotMotion {
     mode: "orbit",
     pullSlide: null,
     flight: null,
+    placed: false,
   }));
   const byKind = new Map<ToolKind, OrbitSlot>(slots.map((s) => [s.kind, s]));
 
@@ -123,6 +126,7 @@ export function createSlotMotion(): SlotMotion {
     slot.mode = "orbit";
     slot.pullSlide = null;
     slot.flight = null;
+    slot.placed = false;
     if (activeSlot === slot) activeSlot = null;
   }
 
@@ -172,7 +176,7 @@ export function createSlotMotion(): SlotMotion {
       const fromQuat = new THREE.Quaternion();
       let fromWidth = placement.orbitPanelW;
 
-      if (slot.mode === "orbit" || !panel) {
+      if (slot.mode === "orbit" || !slot.placed || !panel) {
         ringPoint(
           placement.orbitRadius,
           placement.restHipsY,
@@ -379,6 +383,7 @@ export function createSlotMotion(): SlotMotion {
           artKit.setPanelWidth(slot.kind, width, scaleFactor);
         }
 
+        slot.placed = true;
         group.updateMatrixWorld(true);
       }
     },
