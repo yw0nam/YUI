@@ -1,4 +1,4 @@
-/** Whether noticing stands in for the check-ins and the screen changes now: it is active and may ask. */
+/** Whether noticing stands in for the screen changes now: it is active and may ask. */
 
 import type { DecisionHealth } from "../../../../../settings/noticing/decision-health-settings";
 import { isNoticingActive } from "../../../../../settings/noticing/noticing-settings";

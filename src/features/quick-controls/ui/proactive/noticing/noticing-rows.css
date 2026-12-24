@@ -1,4 +1,4 @@
-/* Remembers and speaks first: the setup's fields, the lines that tell what is wrong, and the statement. Rows, fields and buttons are the panel's own. */
+/* Remembers what I'm doing: the setup's fields, the lines that tell what is wrong, and the statement. Rows, fields and buttons are the panel's own. */
 
 /* The group has no heading, so it keeps a heading's distance itself. */
 .yui-noticing {
@@ -52,6 +52,11 @@
   margin-top: 0.05rem;
 }
 
+.yui-disclosure-row__body > .yui-noticing__ok {
+  padding: 0 0.875rem 0.625rem;
+  border-top: 0;
+}
+
 .yui-disclosure-row__body > .yui-noticing__start {
   display: grid;
   padding: 0 0.875rem 0.875rem;
@@ -88,6 +93,11 @@
   flex: 1 1 10em;
   min-width: 0;
   font-weight: 600;
+}
+
+/* Alone on its line, a link's text starts where the line does. */
+.yui-noticing .yui-row__sub > [data-variant="link"]:first-child {
+  margin-left: -0.25rem;
 }
 
 /* ── Notes and the deletes ── */

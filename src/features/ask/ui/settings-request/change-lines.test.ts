@@ -143,7 +143,7 @@ it.each([
       readiness: "normal",
       enabled: true,
     },
-    "Reasons to speak up (Stuck · What she does: Open the tab again · rests until January 1 → Overdoing it · What she does: Suggest a break)",
+    "Reasons to speak up (Stuck · Do this: Open the tab again · Back on January 1 → Overdoing it · Do this: Suggest a break)",
   ],
   [
     "ko",
@@ -168,7 +168,7 @@ it.each([
       readiness: "normal",
       enabled: true,
     },
-    "말을 거는 이유 (막힌 것 · 하는 일: 탭을 다시 열어요 · 1월 1일까지 쉬어요 → 쉬어야 할 때 · 하는 일: 쉬자고 해요)",
+    "말 거는 이유 (막힌 것 · 이렇게 해줘: 탭을 다시 열어요 · 1월 1일까지 쉬어요 → 쉬어야 할 때 · 이렇게 해줘: 쉬자고 해요)",
   ],
   [
     "ja",
@@ -193,7 +193,7 @@ it.each([
       readiness: "normal",
       enabled: true,
     },
-    "話しかける理由（行き詰まっているところ · すること: タブをもう一度開く · 1月1日まで休む → 休んだほうがいいとき · すること: 休もうと伝える）",
+    "話しかける理由（行き詰まっているところ · こうして: タブをもう一度開く · 1月1日まで休む → 休んだほうがいいとき · こうして: 休もうと伝える）",
   ],
 ])("names what she does and when she rests on the change line in %s", (locale, from, to, line) => {
   setLocale(locale as "en" | "ko" | "ja");
@@ -247,5 +247,5 @@ it("names only the reasons a write changes, adds or removes", () => {
       from: [row("again", "Again"), row("stuck", "Stuck"), row("late", "Late")],
       to: [row("again", "Again"), row("stuck", "Stuck", "Search"), row("tea", "Tea")],
     }),
-  ).toBe("Reasons to speak up (Stuck, Late → Stuck · What she does: Search, Tea)");
+  ).toBe("Reasons to speak up (Stuck, Late → Stuck · Do this: Search, Tea)");
 });

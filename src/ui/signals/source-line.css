@@ -33,6 +33,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.yui-signal-line__more {
+  flex: none;
+}
 /* Read by screen readers only. */
 .yui-signal-line__class {
   position: absolute;

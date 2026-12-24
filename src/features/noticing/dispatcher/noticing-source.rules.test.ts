@@ -116,6 +116,7 @@ function make(over: Partial<RulesDeps> = {}) {
   const settings: NoticingSettings = {
     enabled: true,
     paused: false,
+    sendConversation: false,
     provider: "google",
     address: { google: "", alibaba: "" },
     accepted: { google: true, alibaba: false },

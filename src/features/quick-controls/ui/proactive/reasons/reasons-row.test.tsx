@@ -16,7 +16,7 @@ import {
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const STUCK = "Where you are stuck";
+const STUCK = "Stuck";
 
 /** An agent's row that ends on 2026-12-27, a Sunday. */
 const agentRow = (stores: Stores): void =>
@@ -63,46 +63,92 @@ describe("Why she speaks up", () => {
     const { why, value, stores } = await openPanel({ stores: running });
     const row = why();
     expect(lines(row.el)).toEqual([
-      "What you were looking for | on",
-      "Where you are stuck | on",
-      "Something you missed | on",
-      "Time for a rest | on",
-      "Something to chat about | on",
+      "Looking for something again | on",
+      "Stuck | on",
+      "Missed message | on",
+      "Doing it by hand, again | on",
+      "About to slip up | on",
+      "Having a hard time | on",
+      "Working too long | on",
+      "Fun to enjoy together | on",
     ]);
 
     await row.click("switch", STUCK);
     expect(stores.speakingReasonsSettings.get().entries[1]?.enabled).toBe(false);
-    expect(value(WHY)).toBe("4");
+    expect(value(WHY)).toBe("7");
   });
 
   it("opens what a reason says, and edits it one click further", async () => {
     const { why, open, inside, stores } = await openPanel({ stores: running });
     const reason = inside(open(STUCK, why().el));
-    expect(reason.text()).toContain("When it appliesThe same error comes back");
-    expect(reason.text()).toContain("When it doesn'tYou are in a call");
-    expect(reason.text()).toContain("When she says itAt once");
+    expect(reason.text()).toContain("WhenI'm still on something I said won't work");
+    expect(reason.text()).toContain("Except whenI said it's solved");
+    expect(reason.text()).toContain("Do thisLook for a fix");
+    expect(reason.text()).toContain("TimingAs usual");
     expect(reason.el.querySelector("textarea")).toBeNull();
 
     await reason.click("button", "Edit");
     expect(document.activeElement).toBe(reason.field("Name"));
     reason.type("Name", "Going in circles");
-    reason.type("When it doesn't", "I am in a call.");
-    await reason.click("radio", "When you pause your work");
-    await reason.click("radio", "More often");
+    reason.type("Except when", "I am in a call.");
+    reason.type("Do this", "Look it up.");
+    await reason.click("radio", "On a break");
+    await reason.click("radio", "Often");
     await reason.click("button", "Done");
 
-    expect(reason.text()).toContain("When she says itWhen you pause your work · More often");
+    expect(reason.text()).toContain("TimingOn a break · Often");
     expect(document.activeElement).toBe(reason.button("Edit"));
     expect(stores.speakingReasonsSettings.get().entries[1]).toEqual({
       id: "stuck",
       label: "Going in circles",
-      applies: "The same error comes back, or you go back and forth between the same two windows.",
+      applies:
+        "I'm still on something I said won't work or I can't figure out, or I keep searching for the same problem",
       skips: "I am in a call.",
-      does: "",
+      does: "Look it up.",
       timing: "break",
       readiness: "high",
       enabled: true,
     });
+  });
+
+  it("lets the user make a reason urgent, and says what that means only then", async () => {
+    const { why, open, inside, stores } = await openPanel({ stores: running });
+    const reason = inside(open(STUCK, why().el));
+    const hint = "Only for urgent things. She stays quiet during Focus and do not disturb.";
+
+    await reason.click("button", "Edit");
+    expect(reason.text()).not.toContain(hint);
+    await reason.click("radio", "Right away");
+
+    expect(reason.text()).toContain(hint);
+    expect(stores.speakingReasonsSettings.get().entries[1]?.timing).toBe("urgent");
+  });
+
+  it.each([
+    ["tomorrow", "2026-12-24", "Back tomorrow", true],
+    ["a later day", "2026-12-27", "Back on Sunday", false],
+  ])("says that a reason Back on %s, and turns it back on when asked", async (_day, rest_until, said, today) => {
+    const { why, open, inside, stores } = await openPanel({
+      stores: (s) => {
+        running(s);
+        s.speakingReasonsSettings.updateReason("stuck", { rest_until });
+      },
+    });
+    const row = why();
+    expect(lines(row.el)[1]).toBe(`Stuck | ${said} | on`);
+
+    const reason = inside(open(STUCK, row.el));
+    const sentence = "You said it's fine, so she won't bring this up today.";
+    expect(reason.text().includes(sentence)).toBe(today);
+
+    await row.click("switch", STUCK);
+    expect(lines(row.el)[1]).toBe("Stuck | off");
+    await row.click("switch", STUCK);
+    await reason.click("button", "Turn back on");
+
+    expect(lines(row.el)[1]).toBe("Stuck | on");
+    expect(stores.speakingReasonsSettings.get().entries[1]?.rest_until).toBeUndefined();
+    expect(document.activeElement?.textContent).toContain(STUCK);
   });
 
   it("adds a reason that turns on once it has a name and says when it applies", async () => {
@@ -114,10 +160,10 @@ describe("Why she speaks up", () => {
     const fresh = inside(open("New reason", row.el));
     expect(document.activeElement).toBe(fresh.field("Name"));
     expect(row.toggle("New reason")).toEqual({ on: false, disabled: true });
-    expect(fresh.text()).toContain("Fill in the name and when it applies to turn it on");
+    expect(fresh.text()).toContain("Add a name and a situation to turn it on");
 
     fresh.type("Name", "Recipes");
-    fresh.type("When it applies", "I open a recipe page.");
+    fresh.type("When", "I open a recipe page.");
     expect(row.toggle("Recipes")).toEqual({ on: true, disabled: false });
     expect(stores.speakingReasonsSettings.get().entries.at(-1)).toMatchObject({
       label: "Recipes",
@@ -132,14 +178,14 @@ describe("Why she speaks up", () => {
     const reason = inside(open(STUCK, row.el));
 
     await reason.click("button", "Edit");
-    reason.type("When it applies", "");
+    reason.type("When", "");
     expect(row.toggle(STUCK)).toEqual({ on: false, disabled: true });
-    reason.type("When it applies", "The same error comes back.");
+    reason.type("When", "The same error comes back.");
     expect(row.toggle(STUCK)).toEqual({ on: true, disabled: false });
 
     await row.click("switch", STUCK);
-    reason.type("When it applies", "");
-    reason.type("When it applies", "The same error comes back.");
+    reason.type("When", "");
+    reason.type("When", "The same error comes back.");
     expect(row.toggle(STUCK)).toEqual({ on: false, disabled: false });
   });
 
@@ -152,7 +198,7 @@ describe("Why she speaks up", () => {
     expect(reason.text()).toContain("Delete this reason?");
     expect(document.activeElement).toBe(reason.button("Cancel"));
     await reason.click("button", "Delete", 2);
-    expect(stores.speakingReasonsSettings.get().entries).toHaveLength(5);
+    expect(stores.speakingReasonsSettings.get().entries).toHaveLength(8);
     await reason.click("button", "Cancel");
     expect(document.activeElement).toBe(reason.button("Delete"));
 
@@ -161,10 +207,13 @@ describe("Why she speaks up", () => {
     expect(stores.speakingReasonsSettings.get().entries.map((r) => r.id)).toEqual([
       "again",
       "missed",
+      "repeat",
+      "danger",
+      "heart",
       "late",
-      "chat",
+      "share",
     ]);
-    expect(document.activeElement?.textContent).toContain("Something you missed");
+    expect(document.activeElement?.textContent).toContain("Missed message");
   });
 
   it("marks her own reason, tells its end in place, and keeps it when asked", async () => {
@@ -175,10 +224,10 @@ describe("Why she speaks up", () => {
       },
     });
     const row = why();
-    expect(lines(row.el)).toEqual(["A flight page is open | Mio added this | on"]);
+    expect(lines(row.el)).toEqual(["A flight page is open | Added by Mio | on"]);
 
     const trip = inside(open("A flight page is open", row.el));
-    expect(trip.text()).toContain("At once · Less often · Until Sunday · Only once");
+    expect(trip.text()).toContain("As usual · Sometimes · Until Sunday · Only once");
     await trip.click("button", "Keep it");
 
     expect(trip.text()).not.toContain("Until Sunday");
@@ -190,14 +239,14 @@ describe("Why she speaks up", () => {
     const { why } = await openPanel({
       stores: (s) => {
         running(s);
-        for (let i = 0; i < 24; i++) s.speakingReasonsSettings.addReason();
+        for (let i = 0; i < 21; i++) s.speakingReasonsSettings.addReason();
       },
     });
     const row = why();
-    expect(row.text()).not.toContain("fit here");
+    expect(row.text()).not.toContain("You can have up to");
 
     await row.click("button", "Add a reason");
-    expect(row.text()).toContain("Up to 30 reasons fit here.");
+    expect(row.text()).toContain("You can have up to 30 reasons.");
     expect(row.button("Add a reason")?.disabled).toBe(true);
   });
 
@@ -219,7 +268,7 @@ describe("Why she speaks up", () => {
       },
     });
     const row = why();
-    expect(row.text()).toContain("These start once remembering is on.");
+    expect(row.text()).toContain("Turn on remembering to use these.");
     await row.click("button", "Turn it on");
     expect(document.activeElement?.getAttribute("aria-label")).toBe(REMEMBER);
     expect(document.activeElement?.closest("details:not([open])")).toBeNull();
@@ -234,6 +283,6 @@ describe("Why she speaks up", () => {
     expect(row.text()).not.toContain("Remembering is paused.");
 
     act(() => stores.decisionHealthSettings.set({ kind: "refused" }));
-    expect(row.text()).toContain("The AI can't be asked right now.");
+    expect(row.text()).toContain("Can't reach the AI right now.");
   });
 });

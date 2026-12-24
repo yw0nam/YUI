@@ -394,7 +394,7 @@ describe("createSettingsStores", () => {
     expect(JSON.parse(localStorage.getItem("yui.speaking-reasons") ?? "null")).toMatchObject({
       quiet: true,
     });
-    expect(store.get().entries).toHaveLength(5);
+    expect(store.get().entries).toHaveLength(8);
     localStorage.clear();
   });
 

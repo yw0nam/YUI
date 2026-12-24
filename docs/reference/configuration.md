@@ -316,10 +316,11 @@ These are the device and per-character settings that noticing reads. Through `yu
 
 | Row | Shipped default | Meaning |
 | --- | --- | --- |
-| `privacy.noticing.enabled` | `false` | Turns noticing and the activity record on, under **Remembers and speaks first** on **Talk first**. It stays off until a decision model key is accepted for the chosen provider |
+| `privacy.noticing.enabled` | `false` | Turns noticing and the activity record on, under **Remembers what I'm doing** on **Talk first**. It stays off until a decision model key is accepted for the chosen provider |
 | `privacy.noticing.paused` | `false` | Stops both without turning them off |
+| `privacy.noticing.send_conversation` | `false` | Adds the last 10 conversation messages to each decision request. The switch is **Send recent chat too**, in the same row |
 | `privacy.excluded_apps` | empty | Apps the record never writes or returns, and in front of which noticing asks nothing |
-| `character.speaking_reasons` | five seed rows per language | One character's list of speaking reasons, at most 30, under **Why {name} speaks up** on **Talk first** |
+| `character.speaking_reasons` | eight seed rows per language | One character's list of speaking reasons, at most 30, under **Why {name} speaks up** on **Talk first** |
 
 Each `character.speaking_reasons` row holds `{ id, label, applies, skips, does, timing, readiness, enabled, by?, until?, rest_until?, once? }`, with `timing` `urgent`, `now` or `break`. `applies`, `skips` and `does` hold up to 500 characters, and `until` and `rest_until` are local dates (`YYYY-MM-DD`).
 

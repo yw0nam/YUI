@@ -26,6 +26,7 @@ import {
 import { wireNoticingQuestion } from "../features/noticing";
 import { wirePlayful } from "../features/playful";
 import type { RefusedShortcutBridge } from "../features/push-to-talk";
+import { createAgentConnected } from "../features/quick-controls";
 import { wireRelationShift } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
 import { wireGotIt } from "../features/reminders";
@@ -53,6 +54,7 @@ import type {
   UserTurnRouted,
 } from "../io/bridge/settings-bridge";
 import type { ClientTool } from "../io/chat/tools/client-tools";
+import { selectFetch } from "../io/http/select-fetch";
 import { createMcpHost } from "../io/mcp-host/mcp-host";
 import { watchSkillCommands } from "../io/mcp-host/skill-commands";
 import type { ThreadsClient } from "../io/threads/threads-client";
@@ -361,6 +363,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       surfaces,
     });
     register(playful.dispose);
+    const hiddenApp = (app?: string): boolean =>
+      settings.noticingSettings.hidesApp(settings.excludedAppsSettings, app);
     // Late-bound: the turn core, stage and Settings visit are built below this reader.
     const stateReader = wireStateReader({
       frontmost: () => frontmostTracker.get(),
@@ -391,6 +395,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       floorTolerancePx: () => config.get().avatar.walk.floor_tolerance_px,
       noticing: () => settings.noticingSettings.get(),
       decisionHealth: () => settings.decisionHealthSettings.get(),
+      hiddenApp,
     });
     const petTools = wirePetTools({
       bound: phase1.bound === true,
@@ -457,6 +462,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       contextProviders: {
         reader: stateReader.reader,
         getThreadsWaiting: threadsWaitingProvider(phase1.threads),
+        hiddenApp,
       },
       screenCapturer: phase1.screenCapturer,
       openSettings: phase1.openSettings,
@@ -477,6 +483,14 @@ const realFactories: ConfiguredBootstrapFactories = {
       ensureActive,
     });
     const { voice, dispatcher, guardrails, pacer } = core;
+    const agentConnected = createAgentConnected({
+      endpointsSettings: settings.endpointsSettings,
+      chatKeySettings: settings.chatKeySettings,
+      getEndpointDefaults: quickControlsConfigDefaults(config).getEndpointDefaults,
+      getDefaultChatApi: quickControlsConfigDefaults(config).getDefaultChatApi,
+      isDegraded: () => dispatcher.state() === "degraded",
+      webSocketClient: phase1.webSocketClient,
+    });
     artifactWindow.bindOffer({
       voice,
       turns: core.turns,
@@ -555,6 +569,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         threads: phase1.threads,
         candidates: phase1.candidates,
         activeHours: phase1.activeHours,
+        agentConnected: () => agentConnected.get(),
         register,
       });
     const things = wireThingsToDo({
@@ -805,6 +820,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       notice: phase1.turnNotice,
       noticing: noticingSource,
       frontApp: frontmostTracker.lastApp,
+      agentConnected,
+      getFetch: selectFetch,
       statusLabel: phase1.statusLabel,
     });
     register(
@@ -821,25 +838,22 @@ const realFactories: ConfiguredBootstrapFactories = {
     );
     if (isTauri() && phase1.bound !== true) {
       const loginItem = createLoginItem();
-      const loginAskedBefore = loginQuestionSettings.get().enabled;
-      register(
-        wireLoginQuestion({
-          surfaces,
-          loginItem,
-          os: currentOs(),
-          introducedBefore,
-          asked: () => loginQuestionSettings.get().enabled,
-          markAsked: () => loginQuestionSettings.setEnabled(true),
-          isFree: () => availability.isConversationFree() && !hold.held(),
-          isChatOnBubble: () => phase1.getMode() === "docked" && !phase1.unifiedShown.get(),
-          openSettings: phase1.openSettings,
-        }).dispose,
-      );
+      const loginQuestion = wireLoginQuestion({
+        surfaces,
+        loginItem,
+        os: currentOs(),
+        introducedBefore,
+        asked: () => loginQuestionSettings.get().enabled,
+        markAsked: () => loginQuestionSettings.setEnabled(true),
+        isFree: () => availability.isConversationFree() && !hold.held(),
+        isChatOnBubble: () => phase1.getMode() === "docked" && !phase1.unifiedShown.get(),
+        openSettings: phase1.openSettings,
+      });
+      register(loginQuestion.dispose);
       register(
         wireNoticingQuestion({
           surfaces,
-          loginAskedBefore,
-          loginItem,
+          loginQuestion,
           noticingOn: () => settings.noticingSettings.get().enabled,
           asked: () => noticingAskedSettings.get().enabled,
           markAsked: () => noticingAskedSettings.setEnabled(true),

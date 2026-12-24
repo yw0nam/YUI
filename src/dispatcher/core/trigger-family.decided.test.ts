@@ -38,7 +38,11 @@ describe("trigger families — decidedBy", () => {
 
   it("reads an urgent noticed envelope as noticed_urgent", () => {
     expect(
-      resolveTriggerFamily({ source: "noticing", event_name: "proactive.noticed", payload: { urgent: true } }),
+      resolveTriggerFamily({
+        source: "noticing",
+        event_name: "proactive.noticed",
+        payload: { urgent: true },
+      }),
     ).toBe("noticed_urgent");
     expect(
       resolveTriggerFamily({ source: "noticing", event_name: "proactive.noticed", payload: {} }),

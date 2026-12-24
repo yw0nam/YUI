@@ -44,6 +44,7 @@ function setup(
   const noticing = store<NoticingSettings>({
     enabled: false,
     paused: false,
+    sendConversation: false,
     provider: "google",
     address: { google: "", alibaba: "" },
     accepted: { google: false, alibaba: false },
@@ -65,6 +66,7 @@ function setup(
         label: "Stuck",
         applies: "The same error comes back.",
         skips: "You compare two files.",
+        does: "",
         timing: "now",
         readiness: "normal",
         enabled: true,

@@ -40,6 +40,7 @@ const ENV: BusEnvelope = {
 const OFF_NOTICING: NoticingSettings = {
   enabled: false,
   paused: false,
+  sendConversation: false,
   provider: "google",
   address: { google: "", alibaba: "" },
   accepted: { google: false, alibaba: false },
@@ -280,6 +281,7 @@ describe("state-snapshot — decision_model", () => {
   const NOTICING: NoticingSettings = {
     enabled: true,
     paused: false,
+    sendConversation: false,
     provider: "google",
     address: { google: "", alibaba: "" },
     accepted: { google: true, alibaba: false },

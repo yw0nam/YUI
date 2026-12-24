@@ -1,14 +1,16 @@
 /** wire-noticing-question.test.ts — the one-time noticing question over fake surfaces that record what the bubble shows. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { wireLoginQuestion } from "../../../features/start-at-login";
+import type { LoginItemState } from "../../../features/start-at-login/io/login-item";
 import type { SpeechAction } from "../../../io/bridge/message/message-remote";
 import { setLocale } from "../../../ui/i18n";
 import { wireNoticingQuestion } from "./wire-noticing-question";
 
 const LINE =
-  "Shall I remember your open windows?\nApp names and window titles go to an outside AI you pick.";
-const QUESTION = [LINE, "[Set it up] [Not now]"];
-const ANSWERED = "Okay. You can turn it on anytime in Settings › Talk first.";
+  "Want me to remember which apps and windows you had open?\nApp names and window titles are sent to an outside AI you choose.";
+const QUESTION = [LINE, "[Open settings] [No thanks]"];
+const ANSWERED = "You can turn it on anytime in Settings › Talk first.";
 
 const wired: { dispose(): void }[] = [];
 
@@ -22,13 +24,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** A device where the login question cannot show and noticing is off. */
+/** A device whose login question reads its own mayShow and whose noticing question asks it. */
 function device(
   state: {
     loginAskedBefore?: boolean;
-    loginState?: string;
-    /** What the login question answers when asked whether it may still show. */
-    loginQuestionShows?: boolean;
+    loginState?: LoginItemState;
+    /** Whether the controls hint and pointer line were seen before this start. */
+    introducedBefore?: boolean;
     noticingOn?: boolean;
   } = {},
 ) {
@@ -46,16 +48,37 @@ function device(
     onScreen = shown;
   };
   const loginAskedBefore = state.loginAskedBefore ?? false;
-  const loginState = state.loginState ?? "on";
-  const legacyShows = loginAskedBefore ? false : loginState === "off";
   const world = {
     asked: false,
     free: true,
     chatOnBubble: true,
-    loginState,
-    loginQuestionShows: state.loginQuestionShows ?? legacyShows,
+    loginState: state.loginState ?? "on",
     noticingOn: state.noticingOn ?? false,
   };
+  const quietSurfaces = {
+    onShown: () => () => {},
+    isOnScreen: () => true,
+    beginSpeech() {},
+    pushSpeech() {},
+    endSpeech() {},
+    showSpeechActions() {},
+    hideSpeech() {},
+  };
+  const loginQuestion = wireLoginQuestion({
+    surfaces: quietSurfaces,
+    loginItem: {
+      read: async () => world.loginState,
+      set: async () => world.loginState,
+    },
+    os: "macos",
+    introducedBefore: state.introducedBefore ?? true,
+    asked: () => loginAskedBefore,
+    markAsked: () => {},
+    isFree: () => true,
+    isChatOnBubble: () => true,
+    openSettings: () => {},
+  });
+  wired.push(loginQuestion);
   const start = (): void => {
     wired.push(
       wireNoticingQuestion({
@@ -86,9 +109,7 @@ function device(
             report(false);
           },
         },
-        loginQuestion: { mayShow: async () => world.loginQuestionShows },
-        loginAskedBefore,
-        loginItem: { read: async () => world.loginState },
+        loginQuestion,
         noticingOn: () => world.noticingOn,
         asked: () => world.asked,
         markAsked: () => {
@@ -158,7 +179,6 @@ describe("wireNoticingQuestion", () => {
     expect(yui.world.asked).toBe(false);
 
     yui.world.loginState = "on";
-    yui.world.loginQuestionShows = false;
     await yui.settle();
     expect(yui.bubble).toEqual([]);
     expect(yui.world.asked).toBe(false);
@@ -168,7 +188,7 @@ describe("wireNoticingQuestion", () => {
     expect(yui.bubble).toEqual(QUESTION);
   });
 
-  it.each([
+  it.each<[string, boolean, LoginItemState]>([
     ["the login question was answered before this start", true, "off"],
     ["start at login is already on", false, "on"],
     ["start at login is not supported", false, "unsupported"],
@@ -182,21 +202,21 @@ describe("wireNoticingQuestion", () => {
     expect(yui.world.asked).toBe(true);
   });
 
-  it("opens Settings on the noticing page on Set it up and hides the bubble", async () => {
+  it("opens Settings on the noticing page on Open settings and hides the bubble", async () => {
     const yui = device();
 
     await yui.settle();
     expect(yui.bubble).toEqual(QUESTION);
-    await yui.press("Set it up");
+    await yui.press("Open settings");
     expect(yui.opened).toEqual(["talk noticing"]);
     expect(yui.bubble).toEqual([...QUESTION, "(hidden)"]);
   });
 
-  it("says she can turn it on later on Not now", async () => {
+  it("says she can turn it on later on No thanks", async () => {
     const yui = device();
 
     await yui.settle();
-    await yui.press("Not now");
+    await yui.press("No thanks");
     expect(yui.bubble).toEqual([...QUESTION, ANSWERED]);
     expect(yui.world.asked).toBe(true);
   });
@@ -205,7 +225,7 @@ describe("wireNoticingQuestion", () => {
     const yui = device({
       loginAskedBefore: false,
       loginState: "off",
-      loginQuestionShows: false,
+      introducedBefore: false,
     });
 
     await yui.settle();

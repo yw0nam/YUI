@@ -454,7 +454,7 @@ Rows the agent adds or changes get `by: "agent"`; an unchanged row keeps the sto
 
 ##### Other noticing rows
 
-`privacy.noticing.enabled` and `privacy.noticing.paused` are allow rows. `enabled` answers `error: invalid privacy.noticing.enabled` until the chosen provider's key is accepted.
+`privacy.noticing.enabled`, `privacy.noticing.paused` and `privacy.noticing.send_conversation` are allow rows. `enabled` answers `error: invalid privacy.noticing.enabled` until the chosen provider's key is accepted.
 
 Changing that provider's key or address clears its acceptance. `privacy.excluded_apps` is an allow row holding the device-wide list of app names; a list with an untrimmed, blank or repeated name, or more than 64 names, is refused.
 

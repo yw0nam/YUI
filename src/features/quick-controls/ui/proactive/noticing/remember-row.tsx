@@ -11,6 +11,8 @@ interface RememberRowProps {
   state: Pick<NoticingSettings, "enabled" | "paused">;
   /** The picked company accepted its key. */
   accepted: boolean;
+  /** Nothing is stored while the record is not open. */
+  recordOpen: boolean;
   /** Something may be left to delete. */
   keeps: boolean;
   onDelete(): void;
@@ -20,10 +22,11 @@ export function RememberRow({
   settings,
   state: { enabled, paused },
   accepted,
+  recordOpen,
   keeps,
   onDelete,
 }: RememberRowProps) {
-  const sub = paused ? "noticing.paused_sub" : "noticing.on_sub";
+  const sub = paused ? t("noticing.paused_sub") : recordOpen ? t("noticing.on_sub") : null;
   return (
     <SwitchRow
       className="yui-noticing-switch"
@@ -32,7 +35,7 @@ export function RememberRow({
       sub={
         enabled ? (
           <>
-            {t(sub)}{" "}
+            {sub ? <span>{sub} </span> : null}
             <Button variant="link" onClick={() => settings.setPaused(!paused)}>
               {t(paused ? "noticing.resume" : "noticing.pause")}
             </Button>

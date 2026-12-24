@@ -1,6 +1,5 @@
 /** The Talk first tab: pace, the day row, the cue rows, noticing with her reasons, then the rare rows in Advanced. */
 
-import { useSyncExternalStore } from "react";
 import type { PersonaConfig } from "../../../../../config/validators/persona/types";
 import type { Logger } from "../../../../../logger";
 import type { ActiveHoursSettingsStore } from "../../../../../settings/active-hours/active-hours-settings";
@@ -39,15 +38,12 @@ import { NoticingRows, type NoticingRowsProps } from "../../proactive/noticing/n
 import { useStandsIn } from "../../proactive/noticing/use-stands-in";
 import { DayRow } from "../../proactive/pace/day-row";
 import { PaceGroup } from "../../proactive/pace/pace-group";
-import { QuietRow } from "../../proactive/reasons/quiet-row";
 import { ScreenRow } from "../../proactive/screen/screen-row";
 import { SignalsRow } from "../../proactive/signals/signals-row";
 import { ThreadsRow } from "../../proactive/threads/threads-row";
 import { WorkflowsRow } from "../../proactive/workflows/workflows-row";
 import { TabAdvanced } from "../tab-advanced";
 import { TabGroup } from "../tab-group";
-
-const subscribeNever = () => () => {};
 
 const MINUTES: CueTrigger<ProactiveCue> = { kind: "minutes", field: "idle_min" };
 const TIME: CueTrigger<ScheduledCue> = { kind: "time", field: "time" };
@@ -106,11 +102,6 @@ export function TalkTabView({
   const proactive = useSnapshot(proactiveSettings.get, proactiveSettings.subscribe);
   const schedule = useSnapshot(scheduleSettings.get, scheduleSettings.subscribe);
 
-  const noticingSettings = noticing?.deps.settings;
-  const remembers = useSyncExternalStore(
-    noticingSettings?.subscribe ?? subscribeNever,
-    () => noticingSettings?.get().enabled ?? false,
-  );
   const heldBy = useStandsIn(noticing?.deps) ? t("noticing.stands_in") : undefined;
 
   const showsScreen = Boolean(screenSettings && screenKnobSettings);
@@ -154,7 +145,7 @@ export function TalkTabView({
             label={t("cue.schedule_title")}
             trigger={TIME}
             addLabel={t("cue.schedule_add")}
-            lead={
+            notes={
               <div className="yui-talk__notes">
                 <p>{t("cue.schedule_sub")}</p>
                 <p>{t("cue.schedule_note")}</p>
@@ -168,8 +159,6 @@ export function TalkTabView({
             label={t("cue.proactive_title")}
             trigger={MINUTES}
             addLabel={t("cue.proactive_add")}
-            heldBy={heldBy}
-            lead={noticing && remembers ? <QuietRow store={noticing.deps.reasons} /> : null}
           />
           {showsScreen && screenSettings && screenKnobSettings ? (
             <ScreenRow

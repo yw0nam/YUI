@@ -1,4 +1,4 @@
-/** Noticing settings under yui.noticing: the switch, pause, provider, address and accepted key. */
+/** Noticing settings under yui.noticing: the switch, pause, conversation, provider, address and accepted key. */
 
 import {
   createPersistedStore,
@@ -6,6 +6,7 @@ import {
   localStorageStore,
   type PersistedStorage,
 } from "../persisted-store";
+import type { ExcludedAppsSettings } from "../playful/excluded-apps-settings";
 import {
   DECISION_PROVIDERS,
   type DecisionKeySettings,
@@ -15,6 +16,8 @@ import {
 export interface NoticingSettings {
   enabled: boolean;
   paused: boolean;
+  /** The recent conversation goes to the decision model too. */
+  sendConversation: boolean;
   provider: DecisionProvider;
   address: Record<DecisionProvider, string>;
   accepted: Record<DecisionProvider, boolean>;
@@ -35,6 +38,7 @@ function defaults(): NoticingSettings {
   return {
     enabled: false,
     paused: false,
+    sendConversation: false,
     provider: "google",
     address: { google: "", alibaba: "" },
     accepted: { google: false, alibaba: false },
@@ -62,6 +66,7 @@ function parse(v: unknown): NoticingSettings | null {
   const out: NoticingSettings = {
     enabled: s.enabled,
     paused: s.paused,
+    sendConversation: s.sendConversation === true,
     provider: s.provider,
     address: { google: "", alibaba: "" },
     accepted: { google: false, alibaba: false },
@@ -101,6 +106,10 @@ export function createNoticingSettings(opts: {
       if (typeof paused !== "boolean") return;
       core.update((current) => ({ ...current, paused }));
     },
+    setSendConversation(sendConversation: boolean): void {
+      if (typeof sendConversation !== "boolean") return;
+      core.update((current) => ({ ...current, sendConversation }));
+    },
     setProvider(provider: DecisionProvider): void {
       if (!isProvider(provider)) return;
       core.update((current) => ({ ...current, provider }));
@@ -124,6 +133,9 @@ export function createNoticingSettings(opts: {
           accepted: { ...current.accepted, [provider]: false },
         };
       });
+    },
+    hidesApp(excludedApps: Pick<ExcludedAppsSettings, "includes">, app?: string): boolean {
+      return core.get().enabled && excludedApps.includes(app);
     },
     setAccepted(provider: DecisionProvider, accepted: boolean): void {
       if (!isProvider(provider) || typeof accepted !== "boolean") return;

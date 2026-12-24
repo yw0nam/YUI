@@ -18,8 +18,8 @@ export interface SpeakingReason {
   label: string;
   applies: string;
   skips: string;
-  /** What she does about it before she speaks; every stored row holds a string. */
-  does?: string;
+  /** What she does about it before she speaks. */
+  does: string;
   timing: SpeakingTiming;
   readiness: SpeakingReadiness;
   enabled: boolean;
@@ -117,7 +117,7 @@ function normalizeReason(r: SpeakingReason): SpeakingReason {
     label: r.label,
     applies: r.applies,
     skips: r.skips,
-    does: r.does ?? "",
+    does: r.does,
     timing: r.timing,
     readiness: r.readiness,
     enabled: r.enabled,
@@ -133,7 +133,7 @@ export function sameReason(a: SpeakingReason, b: SpeakingReason): boolean {
     a.label === b.label &&
     a.applies === b.applies &&
     a.skips === b.skips &&
-    (a.does ?? "") === (b.does ?? "") &&
+    a.does === b.does &&
     a.timing === b.timing &&
     a.readiness === b.readiness &&
     a.enabled === b.enabled &&
@@ -223,7 +223,7 @@ export function createSpeakingReasonsSettings(opts?: {
             (locale) => SPEAKING_REASON_SEEDS[locale],
           ),
           SPEAKING_REASON_SEEDS[next],
-          ["label", "applies", "skips"] as const,
+          ["label", "applies", "skips", "does"] as const,
         ),
       }));
     },

@@ -25,6 +25,7 @@ const STUCK: SpeakingReason = {
   label: "Stuck",
   applies: "The same error comes back.",
   skips: "You compare two files.",
+  does: "",
   timing: "now",
   readiness: "normal",
   enabled: true,
@@ -129,6 +130,7 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
   const settings: NoticingSettings = {
     enabled: true,
     paused: false,
+    sendConversation: false,
     provider: "google",
     address: { google: "", alibaba: "" },
     accepted: { google: true, alibaba: false },
@@ -513,6 +515,7 @@ describe("noticing source — the state and question", () => {
         label: "다시 찾는 중",
         applies: "문서를 다시 찾고 있을 때",
         skips: "처음 보는 페이지를 볼 때",
+        does: "",
         timing: "now",
         readiness: "normal",
         enabled: true,
@@ -538,6 +541,7 @@ describe("noticing source — the state and question", () => {
       settings: () => ({
         enabled: true,
         paused: false,
+        sendConversation: false,
         provider: "google",
         address: { google: "", alibaba: "" },
         accepted: { google: true, alibaba: false },

@@ -15,6 +15,7 @@ describe("noticingSettings", () => {
     expect(noticingSettings.get()).toEqual({
       enabled: false,
       paused: false,
+      sendConversation: false,
       provider: "google",
       address: { google: "", alibaba: "" },
       accepted: { google: false, alibaba: false },
@@ -27,35 +28,14 @@ describe("noticingSettings", () => {
     expect(noticingSettings.get().enabled).toBe(true);
   });
 
-  it("loads a stored object with the old conversation field as if it were absent, and writes none", () => {
-    const stored = {
-      enabled: true,
-      paused: true,
-      sendConversation: true,
-      provider: "alibaba",
-      address: { google: "", alibaba: "https://ws-example.ap-southeast-1.maas.aliyuncs.com" },
-      accepted: { google: false, alibaba: true },
-    };
-    localStorage.setItem("yui.noticing", JSON.stringify(stored));
+  it("sends no conversation until its switch is turned on, and keeps the switch for a later window", () => {
     const { noticingSettings } = createSettingsStores();
+    expect(noticingSettings.get().sendConversation).toBe(false);
 
-    expect(noticingSettings.get()).toEqual({
-      enabled: true,
-      paused: true,
-      provider: "alibaba",
-      address: { google: "", alibaba: "https://ws-example.ap-southeast-1.maas.aliyuncs.com" },
-      accepted: { google: false, alibaba: true },
-      setUp: true,
-    });
-    noticingSettings.setPaused(false);
-    expect(JSON.parse(localStorage.getItem("yui.noticing") ?? "null")).toEqual({
-      enabled: true,
-      paused: false,
-      provider: "alibaba",
-      address: { google: "", alibaba: "https://ws-example.ap-southeast-1.maas.aliyuncs.com" },
-      accepted: { google: false, alibaba: true },
-      setUp: true,
-    });
+    noticingSettings.setSendConversation(true);
+    noticingSettings.setPaused(true);
+
+    expect(createSettingsStores().noticingSettings.get().sendConversation).toBe(true);
   });
 
   it("clears a provider's accepted key when its key or address changes, and keeps the other provider's", () => {
@@ -177,6 +157,7 @@ describe("noticingSettings", () => {
     expect(JSON.parse(localStorage.getItem("yui.noticing") ?? "null")).toEqual({
       enabled: false,
       paused: true,
+      sendConversation: false,
       provider: "alibaba",
       address: { google: "", alibaba: "https://ws-example.ap-southeast-1.maas.aliyuncs.com" },
       accepted: { google: false, alibaba: false },

@@ -544,6 +544,7 @@ describe("yui.activity", () => {
     let noticing: NoticingSettings = {
       enabled: true,
       paused: false,
+      sendConversation: false,
       provider: "google",
       address: { google: "", alibaba: "" },
       accepted: { google: true, alibaba: false },

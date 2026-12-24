@@ -50,6 +50,7 @@ export function wirePetMenu(deps: {
     | "noticingSettings"
     | "decisionHealthSettings"
     | "excludedAppsSettings"
+    | "decisionKeySettings"
   >;
   stepAside: StepAsideClient["stepAside"];
   clickThrough: Parameters<typeof createCharacterMenuPorts>[0]["clickThrough"];
@@ -70,6 +71,9 @@ export function wirePetMenu(deps: {
   noticing: { takesOver(): boolean };
   /** The app last in front that is not YUI. */
   frontApp: () => string | undefined;
+  /** Whether the character's agent can write her lines now. */
+  agentConnected: { get(): boolean; subscribe(cb: () => void): () => void };
+  getFetch?: () => Promise<typeof globalThis.fetch | undefined>;
   statusLabel: Pick<StatusLabel, "setNoticing">;
 }): void {
   const { boundId } = deps.host;
@@ -82,6 +86,8 @@ export function wirePetMenu(deps: {
     activity: createActivityClient(),
     takesOver: deps.noticing.takesOver,
     frontApp: deps.frontApp,
+    agentConnected: deps.agentConnected,
+    getFetch: deps.getFetch,
     openSettings: deps.openSettings,
     openScreenSettings: privacySettingsOpener("screen", { tauri: isTauri(), mac: isMacOS() }),
     openUrl: openHttpsUrl,

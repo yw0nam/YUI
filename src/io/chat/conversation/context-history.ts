@@ -101,12 +101,7 @@ export function redactClientContext(ctx: ClientContext): ClientContext {
 
 function parse(value: unknown): ContextHistoryEntry[] | null {
   if (!Array.isArray(value) || !value.every(isEntry)) return null;
-  return clone(
-    value.slice(-CONTEXT_HISTORY_CAP).map((entry) => ({
-      ...entry,
-      client_context: redactClientContext(entry.client_context),
-    })),
-  );
+  return clone(value.slice(-CONTEXT_HISTORY_CAP));
 }
 
 export function createContextHistory(opts?: { storage?: ContextHistoryStorage }) {

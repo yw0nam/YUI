@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
-/** noticing-rows.test.tsx — Remembers and speaks first on the Talk first tab: the setup, the statement, the failures, the deletes, and the rows it stands in for. */
+/** noticing-rows.test.tsx — Remembers what I'm doing on the Talk first tab: the setup, the statement, the failures, the deletes, and the row it stands in for. */
 
 import { fireEvent, within } from "@testing-library/react";
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSettingsStores } from "../../../../../settings/settings-stores";
-import { setLocale, t } from "../../../../../ui/i18n";
+import { setLocale } from "../../../../../ui/i18n";
+import { inView } from "../../tabs/rest-test-helpers";
 import {
+  ACCEPTED,
   closePanels,
   openPanel,
   REMEMBER,
@@ -23,7 +25,10 @@ const ADDRESS = "https://ws-example.ap-southeast-1.maas.aliyuncs.com";
 const QUIET = "Quiet for a while";
 const SCREEN = "On app switches and long stretches";
 const LOCK = "Remembering does this now";
-const AI = "The AI that picks the moment";
+const AI = "AI that decides when to speak";
+const TALK = "Send recent chat too";
+const GOOGLE = "Google · Gemini Decision 2";
+const ALIBABA = "Alibaba Cloud · Decision Model";
 
 const alibaba = (stores: Stores): void => {
   stores.noticingSettings.setProvider("alibaba");
@@ -55,12 +60,15 @@ beforeEach(() => {
   setLocale("en");
 });
 
-afterEach(closePanels);
+afterEach(() => {
+  vi.useRealTimers();
+  closePanels();
+});
 
-describe("Remembers and speaks first — at rest and set up", () => {
+describe("Remembers what I'm doing — at rest and set up", () => {
   it("shows two folded rows with a name and a value", async () => {
     const { value } = await openPanel();
-    expect([value(SEES), value(WHY)]).toEqual(["Off", "5"]);
+    expect([value(SEES), value(WHY)]).toEqual(["Off", "8"]);
   });
 
   it("offers one button until remembering is first turned on, and one switch from then on", async () => {
@@ -72,7 +80,7 @@ describe("Remembers and speaks first — at rest and set up", () => {
     row.type("Google key", " made-up-key ");
     await row.click("button", "Check");
     expect(requests.map((r) => r.key)).toEqual(["made-up-key"]);
-    expect(row.text()).toContain("The key works");
+    expect(row.text()).toContain("Key checked");
 
     await row.click("button", "Start remembering");
     expect(stores.noticingSettings.get().enabled).toBe(true);
@@ -89,7 +97,7 @@ describe("Remembers and speaks first — at rest and set up", () => {
   it("pauses and resumes in place, and says that what she remembers stays until its 14 days pass", async () => {
     const { sees, stores, value } = await openPanel({ stores: running });
     const row = sees();
-    const keeps = "What she already remembers is deleted after 14 days.";
+    const keeps = "What's stored so far is deleted after 14 days.";
     expect(row.text()).not.toContain(keeps);
 
     await row.click("button", "Pause");
@@ -101,7 +109,7 @@ describe("Remembers and speaks first — at rest and set up", () => {
     expect(row.text()).not.toContain(keeps);
     await row.click("switch", REMEMBER);
     expect(row.text()).toContain(keeps);
-    await row.click("button", "Delete it now");
+    await row.click("button", "Delete now");
     expect(document.activeElement?.textContent).toBe("Last hour");
   });
 
@@ -116,7 +124,7 @@ describe("Remembers and speaks first — at rest and set up", () => {
     await row.click("button", "Check");
 
     expect(requests).toEqual([]);
-    expect(row.text()).toContain("Paste the address as Alibaba Cloud shows it.");
+    expect(row.text()).toContain("Copy it from Alibaba Cloud.");
     expect(document.activeElement).toBe(row.field("Alibaba Cloud address"));
     expect(stores.noticingSettings.get().address.alibaba).toBe("");
   });
@@ -127,8 +135,8 @@ describe("Remembers and speaks first — at rest and set up", () => {
     expect(value("Excluded apps", row.el)).toBe("None");
 
     const apps = inside(open("Excluded apps", row.el));
-    expect(apps.text()).toContain("Neither remembered nor sent.");
-    expect(apps.text()).toContain("hidden at once and deleted after 14 days");
+    expect(apps.text()).toContain("Never stored or sent");
+    expect(apps.text()).toContain("hidden now and deleted after 14 days");
     await apps.click("button", "Slack");
 
     expect(stores.excludedAppsSettings.get()).toEqual(["Slack"]);
@@ -136,71 +144,88 @@ describe("Remembers and speaks first — at rest and set up", () => {
   });
 });
 
-describe("Remembers and speaks first — what is sent", () => {
+describe("Remembers what I'm doing — what is sent", () => {
   it("states the fact in the closed title, with the picked company", async () => {
     const { sees, stores } = await openPanel();
     const row = sees();
-    expect(cautionTitle(row.el)).toBe("Caution · Some information goes to Google");
+    expect(cautionTitle(row.el)).toBe("App names and window and message titles are sent to Google");
 
-    await row.click("radio", "Alibaba Cloud");
+    await row.choose(AI, ALIBABA);
     expect(stores.noticingSettings.get().provider).toBe("alibaba");
-    expect(cautionTitle(row.el)).toBe("Caution · Some information goes to Alibaba Cloud");
-    expect(statement(row.el)).toContain("It says it doesn't use this for training.");
+    expect(cautionTitle(row.el)).toBe(
+      "App names and window and message titles are sent to Alibaba Cloud",
+    );
+    expect(statement(row.el)).toContain("It says this isn't used for training.");
   });
 
   it("lists all that a request, the record and the agent hold", async () => {
     const { sees } = await openPanel({ stores: running });
     expect(statement(sees().el)).toEqual([
-      "When she asks",
-      "When your window changes, a Thread has news or you come back, she asks whether it is worth speaking. Each character on the desktop asks on its own.",
-      "What is sent",
-      "- the date and time now",
-      "- the app names and titles of the window in front, recent ones and earlier ones like it, and when they were in front",
-      "- the titles of Threads waiting for you",
-      "- her reasons, her card with your name in it, and the last lines she started",
-      "What is not sent",
-      "Apart from the lines she started, your conversation is not sent. Excluded apps are not sent.",
-      "At Google",
-      "It may use what a free key sends to improve its products.",
-      "On this computer",
-      "The time, the app name, the window title and when you were away are stored encrypted and deleted after 14 days. She doesn't see what you type into other apps, only what shows in a window's title.",
-      "To your agent",
-      "What she finds in what she remembers, and when she speaks first, the app name and title of that window and of an earlier one like it.",
+      "When",
+      "When the window changes, news comes in, you come back, or it's been quiet for a while. Each character on the desktop sends its own.",
+      "Sent",
+      "- The time, whether you've worked long without a break, whether you've had this window open on many days",
+      "- App names and titles of this window, the last few, and similar ones from before",
+      "- Titles of new and unanswered messages, where they came from, and how often in the last 7 days",
+      "- Her character card, your name if it's in there, and her reasons to speak",
+      "Not sent",
+      "Your chat, message text, excluded apps",
+      "How Google uses it",
+      "What you send with a free key may be used to improve its products.",
+      "Kept on this computer",
+      "Times, app names, window titles, and when you were away. Encrypted, deleted after 14 days. Of what you type in other apps, only what shows in a window title is stored.",
+      "Passed to your agent",
+      "What she looks up in this record. When she speaks first, also the app name and title of that window and similar ones.",
     ]);
   });
 
-  it("follows the quiet switch and the titles she cannot read", async () => {
-    const { sees } = await openPanel({
-      stores: (s) => {
-        running(s);
-        s.speakingReasonsSettings.setQuiet(true);
-      },
-      titlesReadable: false,
-    });
-    const lines = statement(sees().el);
-    expect(lines[1]).toBe(
-      "When your window changes, a Thread has news or you come back, and when a check-in is due, she asks whether it is worth speaking. Each character on the desktop asks on its own.",
-    );
+  it("names the app alone while she cannot read titles", async () => {
+    const { sees } = await openPanel({ stores: running, titlesReadable: false });
+    const row = sees();
+    const lines = statement(row.el);
+    expect(cautionTitle(row.el)).toBe("App names and message titles are sent to Google");
+    expect(lines).toContain("- App names of this window and the last few (no titles for now)");
     expect(lines).toContain(
-      "- the app names of the window in front and recent ones, and when they were in front (no titles for windows she sees now)",
-    );
-    expect(lines).toContain(
-      "The time, the app name and when you were away are stored encrypted and deleted after 14 days. She doesn't see what you type into other apps.",
+      "Times, app names, and when you were away. Encrypted, deleted after 14 days. What you type in other apps isn't stored.",
     );
     expect(lines.at(-1)).toBe(
-      "What she finds in what she remembers, and when she speaks first, the app name of that window.",
+      "What she looks up in this record. When she speaks first, also that window's app name.",
     );
+
+    await row.click("switch", TALK);
+    expect(cautionTitle(row.el)).toBe(
+      "App names, message titles, and recent chat are sent to Google",
+    );
+  });
+
+  it.each([
+    ["before she is set up", undefined],
+    ["once she remembers", running],
+  ])("offers to send recent chat %s, off at first, and says so when it is sent", async (_name, set) => {
+    const { sees, stores } = await openPanel({ stores: set });
+    const row = sees();
+    expect(row.toggle(TALK)).toEqual({ on: false, disabled: false });
+    expect(statement(row.el)).toContain("Your chat, message text, excluded apps");
+
+    await row.click("switch", TALK);
+    expect(stores.noticingSettings.get().sendConversation).toBe(true);
+    expect(cautionTitle(row.el)).toBe(
+      "App names, window and message titles, and recent chat are sent to Google",
+    );
+    const lines = statement(row.el);
+    expect(lines).toContain("- Your last 10 chat messages");
+    expect(lines).toContain("Message text, excluded apps");
   });
 });
 
-describe("Remembers and speaks first — when a check fails", () => {
+describe("Remembers what I'm doing — when a check fails", () => {
   it.each([
     [
       "a key Google refuses",
       undefined,
       "Google key",
       () => new Response("{}", { status: 401 }),
-      "The Google key was refused Make a new key",
+      "The Google key was refused Create a new key",
       { kind: "refused" },
       false,
     ],
@@ -209,7 +234,7 @@ describe("Remembers and speaks first — when a check fails", () => {
       alibaba,
       "Alibaba Cloud key",
       () => new Response("{}", { status: 401 }),
-      "The Alibaba Cloud key was refused Make a new key",
+      "The Alibaba Cloud key was refused Create a new key",
       { kind: "refused" },
       false,
     ],
@@ -218,7 +243,7 @@ describe("Remembers and speaks first — when a check fails", () => {
       undefined,
       "Google key",
       () => new Response("requests per day", { status: 429 }),
-      "Today's free requests are used up",
+      "Today's free quota is used up",
       { kind: "used_up", resetsAt: expect.any(String) },
       true,
     ],
@@ -227,7 +252,7 @@ describe("Remembers and speaks first — when a check fails", () => {
       alibaba,
       "Alibaba Cloud key",
       () => new Response("insufficient_quota", { status: 429 }),
-      "This month's plan is used up Open Alibaba Cloud",
+      "This month's quota is used up Open Alibaba Cloud",
       { kind: "used_up", usedUpAt: expect.any(String) },
       true,
     ],
@@ -236,7 +261,7 @@ describe("Remembers and speaks first — when a check fails", () => {
       undefined,
       "Google key",
       () => new Response("{}", { status: 503 }),
-      "Couldn't reach Google just now Check again",
+      "Couldn't connect to Google Check again",
       { kind: "unreachable" },
       false,
     ],
@@ -260,7 +285,7 @@ describe("Remembers and speaks first — when a check fails", () => {
     [
       "the company changed",
       async (row: ReturnType<Awaited<ReturnType<typeof openPanel>>["sees"]>) =>
-        row.click("radio", "Alibaba Cloud"),
+        row.choose(AI, ALIBABA),
     ],
   ])("drops the answer of a check when %s meanwhile", async (_name, change) => {
     let reply = (_: Response): void => {};
@@ -282,7 +307,7 @@ describe("Remembers and speaks first — when a check fails", () => {
   });
 });
 
-describe("Remembers and speaks first — when it fails while she remembers", () => {
+describe("Remembers what I'm doing — when it fails while she remembers", () => {
   const soon = new Date(Date.now() + 3_600_000).toISOString();
 
   it.each([
@@ -292,34 +317,34 @@ describe("Remembers and speaks first — when it fails while she remembers", () 
       { kind: "refused" },
       "The Google key was refused",
       "Change key",
-      /Check that you copied all of it\. Until then she doesn't speak about what she notices\. Greetings and messages still work, and she still remembers, on this computer\./,
-      "Needs a look",
+      /Make sure you copied the whole key\. Until then she speaks the way she did before you turned this on\. Apps and windows are still remembered\./,
+      "Needs attention",
     ],
     [
       "the free day is used up",
       running,
       { kind: "used_up", resetsAt: soon },
-      "Today's free requests are used up",
-      "Use another key",
-      /They start again at .+ (today|tomorrow)\. Until then/,
-      "Needs a look",
+      "Today's free quota is used up",
+      "Change key",
+      /Starts again at .+ (today|tomorrow)\. Until then/,
+      "Needs attention",
     ],
     [
       "the plan is used up",
       onAlibaba,
       { kind: "used_up" },
-      "This month's plan is used up",
+      "This month's quota is used up",
       null,
-      /It starts again with the next month of your subscription\. Until then/,
-      "Needs a look",
+      /Works again from your next billing date\. Until then/,
+      "Needs attention",
     ],
     [
       "Google cannot be reached",
       running,
       { kind: "unreachable" },
-      "Couldn't reach Google just now",
+      "Couldn't connect to Google",
       "Check again",
-      /She asks again at the next change\. She still remembers, on this computer\./,
+      /It'll try again later\. Apps and windows are still remembered\./,
       "On",
     ],
   ] as const)("says so in one line when %s, with the rest behind its question mark", async (_name, set, health, said, fix, rest, state) => {
@@ -352,8 +377,51 @@ describe("Remembers and speaks first — when it fails while she remembers", () 
     row.type("Google key", "another-made-up-key");
     row.leave();
     expect(stores.decisionKeySettings.get().google).toBe("another-made-up-key");
-    expect(row.text()).toContain("The key isn't checked yet");
-    expect(value(SEES)).toBe("Needs a look");
+    expect(row.text()).toContain("This key hasn't been checked");
+    expect(value(SEES)).toBe("Needs attention");
+  });
+
+  it.each([
+    ["the key works", () => Response.json(ACCEPTED), "Key checked", null, "On"],
+    [
+      "the key is refused",
+      () => new Response("{}", { status: 401 }),
+      "The Google key was refused",
+      "Change key",
+      "Needs attention",
+    ],
+    [
+      "there is still no answer",
+      () => new Response("{}", { status: 503 }),
+      "Couldn't connect to Google",
+      "Check again",
+      "On",
+    ],
+  ])("checks the key on Check again and shows that %s", async (_name, reply, said, fix, state) => {
+    let answer = (_: Response): void => {};
+    const { sees, value, requests, settle } = await openPanel({
+      stores: (s) => {
+        running(s);
+        s.decisionHealthSettings.set({ kind: "unreachable" });
+      },
+      answer: () => new Promise<Response>((r) => (answer = r)),
+    });
+    const row = sees();
+    /** What is read out in view, outside the closed AI row. */
+    const told = () =>
+      [...row.el.querySelectorAll('[role="status"], [role="alert"]')]
+        .filter(inView)
+        .map((el) => el.textContent);
+
+    await row.click("button", "Check again");
+    expect(requests).toHaveLength(1);
+    expect(told()).toEqual(["Checking…"]);
+
+    answer(reply());
+    await settle();
+    expect(told()).toEqual([said]);
+    if (fix) expect(row.button(fix)).not.toBeNull();
+    expect(value(SEES)).toBe(state);
   });
 
   it("takes a quota that has opened again for a working key", async () => {
@@ -374,7 +442,7 @@ describe("Remembers and speaks first — when it fails while she remembers", () 
     });
     const row = sees();
     expect(row.text()).toContain("Can't see window titles");
-    expect(value(SEES)).toBe("Needs a look");
+    expect(value(SEES)).toBe("Needs attention");
     await row.click("button", "Open screen settings");
     expect(openScreenSettings).toHaveBeenCalledOnce();
 
@@ -391,18 +459,18 @@ describe("Remembers and speaks first — when it fails while she remembers", () 
       agent: { kind: "failed", code: 4401 },
     });
     const row = sees();
-    expect(row.text()).toContain("Your agent isn't connected");
-    expect(value(SEES)).toBe("Needs a look");
+    expect(row.text()).toContain("Agent not connected");
+    expect(value(SEES)).toBe("Needs attention");
 
     await row.click("button", "Connect");
     expect(qc.selectedTab()).toBe("connection");
 
     agent.emit({ kind: "ready", chat_id: "c", base_url: "http://127.0.0.1:8642" });
-    expect(row.text()).not.toContain("Your agent isn't connected");
+    expect(row.text()).not.toContain("Agent not connected");
   });
 });
 
-describe("Remembers and speaks first — deleting", () => {
+describe("Remembers what I'm doing — deleting", () => {
   /** The one region that reads results out, with whether anything hides it. */
   const live = (tab: HTMLElement) => {
     const regions = [...tab.querySelectorAll<HTMLElement>(".yui-noticing__live")];
@@ -412,8 +480,8 @@ describe("Remembers and speaks first — deleting", () => {
   };
 
   it.each([
-    ["Last hour", "Delete the last hour?", "The last hour is deleted", 3_600_000],
-    ["Everything", "Delete everything?", "Everything is deleted", null],
+    ["Last hour", "Delete the last hour?", "Deleted the last hour", 3_600_000],
+    ["Everything", "Delete all memories?", "Deleted everything", null],
   ])("deletes %s after one more question that starts on Cancel", async (pick, question, done, span) => {
     const { sees, activity, open, inside, value, tab } = await openPanel({ stores: running });
     const row = sees();
@@ -421,7 +489,7 @@ describe("Remembers and speaks first — deleting", () => {
     const forget = inside(open("Delete memories", row.el));
 
     await forget.click("button", pick);
-    expect(forget.text()).toContain(`${question}What was already sent can't be called back.`);
+    expect(forget.text()).toContain(`${question}What was already sent can't be deleted.`);
     expect(document.activeElement).toBe(forget.button("Cancel"));
     expect(
       within(forget.el)
@@ -482,8 +550,8 @@ describe("Remembers and speaks first — deleting", () => {
 
     await forget.click("button", "Everything");
     await forget.click("button", "Delete");
-    expect(row.text()).toContain("Not everything was deleted");
-    expect(live(tab).el.textContent).toBe("Not everything was deleted");
+    expect(row.text()).toContain("Some of it couldn't be deleted");
+    expect(live(tab).el.textContent).toBe("Some of it couldn't be deleted");
     expect(value("Delete memories", row.el)).toBeNull();
 
     activity.refuseDelete = false;
@@ -491,42 +559,33 @@ describe("Remembers and speaks first — deleting", () => {
     expect(document.activeElement).toBe(forget.button("Cancel"));
     await forget.click("button", "Delete");
     expect(activity.deletedSince).toEqual([0]);
-    expect(row.text()).not.toContain("Not everything was deleted");
+    expect(row.text()).not.toContain("Some of it couldn't be deleted");
   });
 });
 
-describe("Remembers and speaks first — the rows it stands in for", () => {
-  it("takes over check-ins and screen changes only while it can ask, and keeps their switches", async () => {
-    const { tab, inside, value, stores, open } = await openPanel({
+describe("Remembers what I'm doing — the row it stands in for", () => {
+  it("takes over screen changes only while it can ask, and leaves Quiet for a while its own switch", async () => {
+    const { tab, inside, value, stores } = await openPanel({
       stores: (s) => {
         running(s);
         s.screenSettings.setEnabled(true);
       },
     });
     const all = inside(tab);
-    expect([value(QUIET), value(SCREEN)]).toEqual([LOCK, LOCK]);
-    expect(all.toggle(QUIET)).toEqual({ on: false, disabled: true });
+    expect([value(QUIET), value(SCREEN)]).toEqual(["5 · 10 · 30 min", LOCK]);
+    expect(all.toggle(QUIET)).toEqual({ on: true, disabled: false });
     expect(all.toggle(SCREEN)).toEqual({ on: false, disabled: true });
-    expect(open(QUIET)).not.toBeNull();
+
+    await all.click("switch", QUIET);
+    expect(stores.proactiveSettings.get().enabled).toBe(false);
 
     act(() => stores.decisionHealthSettings.set({ kind: "refused" }));
-    expect([value(QUIET), value(SCREEN)]).toEqual(["5 · 10 · 30 min", null]);
-    expect(all.toggle(QUIET)).toEqual({ on: true, disabled: false });
+    expect(value(SCREEN)).toBeNull();
     expect(all.toggle(SCREEN)).toEqual({ on: true, disabled: false });
-  });
-
-  it("holds the switch for looking when it has been quiet inside Quiet for a while", async () => {
-    const { open, inside, stores } = await openPanel({ stores: running });
-    const quiet = inside(open(QUIET));
-    const name = "Check in when it has been quiet";
-    expect(quiet.toggle(name)).toEqual({ on: false, disabled: false });
-
-    await quiet.click("switch", name);
-    expect(stores.speakingReasonsSettings.get().quiet).toBe(true);
   });
 });
 
-describe("Remembers and speaks first — a request that lands on it", () => {
+describe("Remembers what I'm doing — a request that lands on it", () => {
   it.each([
     ["the key while it is not set up", undefined, "noticing", "Google key"],
     ["the switch once it is", running, "noticing", REMEMBER],
@@ -543,17 +602,46 @@ describe("Remembers and speaks first — a request that lands on it", () => {
   });
 });
 
-it("names the row that opens the AI settings, once she remembers", async () => {
-  const { sees, value } = await openPanel({ stores: onAlibaba });
-  expect(value(AI, sees().el)).toBe("Alibaba Cloud");
+it("names each AI by its company and model, in the dropdown and on the row that holds it", async () => {
+  const { sees, value, open, inside } = await openPanel({ stores: onAlibaba });
+  const row = sees();
+  expect(value(AI, row.el)).toBe(ALIBABA);
+
+  const ai = inside(open(AI, row.el));
+  expect(await ai.choices(AI)).toEqual([ALIBABA, [GOOGLE, ALIBABA]]);
+  await ai.choose(AI, GOOGLE);
+  expect(value(AI, row.el)).toBe(GOOGLE);
 });
 
-describe("Remembers and speaks first — the record, the clock and the live regions", () => {
+describe("Remembers what I'm doing — the record, the clock and the live regions", () => {
   it("shows that the record did not open as a trouble, not as remembering", async () => {
     const { sees, value } = await openPanel({ stores: running, recordOpen: false });
     const row = sees();
 
-    expect(value(SEES)).toBe("Needs a look");
+    expect(value(SEES)).toBe("Needs attention");
+    expect(row.text()).toContain("Can't store what she remembers");
+    await row.click("button", "About Can't store what she remembers");
+    expect(document.body.textContent).toContain("Turn remembering off and on again.");
+    expect(row.text()).not.toContain("Remembering Pause");
+  });
+
+  it("gives the record a moment to open after the switch turns, then says that it did not", async () => {
+    const { sees, value, settle } = await openPanel({
+      stores: (s) => {
+        running(s);
+        s.noticingSettings.setEnabled(false);
+      },
+      recordOpen: false,
+    });
+    const row = sees();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    act(() => fireEvent.click(row.el.querySelector(".yui-noticing-switch")!));
+    expect(value(SEES)).toBe("On");
+
+    act(() => vi.advanceTimersByTime(5_000));
+    vi.useRealTimers();
+    await settle();
+    expect(value(SEES)).toBe("Needs attention");
     expect(row.text()).toContain("Can't store what she remembers");
   });
 
@@ -570,7 +658,7 @@ describe("Remembers and speaks first — the record, the clock and the live regi
 
     expect(value(SEES)).toBe("On");
     expect(sees().text()).not.toContain("used up");
-    expect(value("Quiet for a while")).toBe("Remembering does this now");
+    expect(value(SCREEN)).toBe(LOCK);
     expect(stores.decisionHealthSettings.get().kind).toBe("used_up");
   });
 
@@ -584,7 +672,7 @@ describe("Remembers and speaks first — the record, the clock and the live regi
 
     const announced = [
       ...tab.querySelectorAll<HTMLElement>('[role="status"], [role="alert"]'),
-    ].filter((el) => (el.textContent ?? "").includes("Not everything was deleted"));
+    ].filter((el) => (el.textContent ?? "").includes("Some of it couldn't be deleted"));
     expect(announced).toHaveLength(1);
   });
 
@@ -593,19 +681,8 @@ describe("Remembers and speaks first — the record, the clock and the live regi
     const row = why();
     expect(row.el.querySelectorAll('[role="status"]').length).toBeGreaterThan(0);
 
-    const reason = inside(open("Where you are stuck", row.el));
+    const reason = inside(open("Stuck", row.el));
     await reason.click("button", "Edit");
     expect(reason.el.querySelectorAll('[role="status"]').length).toBeGreaterThanOrEqual(2);
-  });
-
-  it("words the excluded note, the question and the quiet row in ko and ja", () => {
-    setLocale("ko");
-    expect(t("noticing.excluded_note")).toContain("그 앱의 지난 기억은 바로 숨기고");
-    expect(t("noticing.ask")).toBe("열어 둔 창을 기억할까요?");
-    expect(t("speaks_when_quiet.label")).toBe("조용할 때도 살펴보기");
-
-    setLocale("ja");
-    expect(t("noticing.excluded_note")).toContain("そのアプリについて覚えたことはすぐに隠し");
-    expect(t("speaks_when_quiet.label")).toBe("静かなときも確かめる");
   });
 });

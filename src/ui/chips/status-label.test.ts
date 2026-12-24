@@ -1810,7 +1810,7 @@ describe("the notebook of the noticing feature", () => {
       p.root().dataset.wrap,
     ]).toEqual([
       "note-fail",
-      "Needs a look",
+      "Needs attention",
       "The Google key was refused",
       "Change key",
       true,
@@ -1823,7 +1823,7 @@ describe("the notebook of the noticing feature", () => {
   });
 
   it("keeps the plain edge for a trouble that only waits", () => {
-    const p = noticing({ ...REFUSED, danger: false, text: "Today's free requests are used up" });
+    const p = noticing({ ...REFUSED, danger: false, text: "Today's free quota is used up" });
     expect([p.icon(), p.root().classList.contains("has-failure")]).toEqual(["note-fail", false]);
   });
 

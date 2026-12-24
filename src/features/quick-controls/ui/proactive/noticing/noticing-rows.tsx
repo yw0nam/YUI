@@ -3,6 +3,7 @@
 import { type ReactNode, useRef, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { Logger } from "../../../../../logger";
+import { decisionModelName } from "../../../../../settings/noticing/decision-providers";
 import { Button } from "../../../../../ui/controls/button/button";
 import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
 import { t } from "../../../../../ui/i18n";
@@ -11,6 +12,7 @@ import {
   ExcludedAppsList,
   type ExcludedAppsListProps,
 } from "../../excluded-apps/excluded-apps-list";
+import { SwitchRow } from "../../switches/switch-row";
 import { openAndFocus } from "../../tabs/open-and-focus";
 import { ReasonsRow } from "../reasons/reasons-row";
 import type { AgentConnected } from "./agent-connected";
@@ -19,13 +21,12 @@ import { ForgetRow } from "./forget-row";
 import { KeyTrouble } from "./key-trouble";
 import type { NoticingDeps } from "./noticing-deps";
 import { DECISION_KEY_TARGET, NOTICING_TARGET } from "./noticing-focus";
-import { PROVIDER_INFO } from "./providers";
 import { RememberRow } from "./remember-row";
 import { Statement } from "./statement";
 import { TroubleLine } from "./trouble-line";
+import { useActivityStatus } from "./use-activity-status";
 import { useDecisionConnection } from "./use-decision-connection";
 import { useForget } from "./use-forget";
-import { useTitlesReadable } from "./use-titles-readable";
 import "./noticing-rows.css";
 
 export interface NoticingRowsProps {
@@ -50,20 +51,21 @@ export function NoticingRows({
   log,
 }: NoticingRowsProps) {
   const { settings, reasons, activity, openScreenSettings } = deps;
-  const { enabled, paused, setUp } = useSnapshot(settings.get, settings.subscribe);
-  const { quiet } = useSnapshot(reasons.get, reasons.subscribe);
+  const { enabled, paused, setUp, sendConversation } = useSnapshot(
+    settings.get,
+    settings.subscribe,
+  );
   const apps = useSnapshot(excludedApps.get, excludedApps.subscribe);
   const agentConnected = useSyncExternalStore(agent.subscribe, agent.get);
   const connection = useDecisionConnection(deps);
-  const titlesReadable = useTitlesReadable(activity, revision);
   const forget = useForget(activity, log);
   const group = useRef<HTMLDivElement>(null);
   const { provider, state, accepted } = connection;
-  const { company } = PROVIDER_INFO[provider];
 
   const running = enabled && !paused;
+  const { recordOpen, titlesReadable } = useActivityStatus(activity, running, revision);
   const cannotAsk = !accepted || state === "refused" || state === "used_up";
-  const needsLook = running && (cannotAsk || !agentConnected || !titlesReadable);
+  const needsLook = running && (cannotAsk || !recordOpen || !agentConnected || !titlesReadable);
   const value = needsLook
     ? "noticing.sign_trouble"
     : `noticing.state_${running ? "on" : enabled ? "paused" : "off"}`;
@@ -71,12 +73,24 @@ export function NoticingRows({
     openAndFocus(group.current?.querySelector(target));
   };
 
-  const statement = <Statement provider={provider} titlesReadable={titlesReadable} quiet={quiet} />;
+  const statement = (
+    <Statement provider={provider} titlesReadable={titlesReadable} talk={sendConversation} />
+  );
+  const talk = (
+    <SwitchRow
+      label={t("noticing.talk_label")}
+      ariaLabel={t("noticing.talk_label")}
+      sub={t("noticing.talk_sub")}
+      checked={sendConversation}
+      onCheckedChange={settings.setSendConversation}
+    />
+  );
 
   const setup = (
     <>
       <ConnectionFields connection={connection} named />
-      <KeyTrouble connection={connection} running={false} />
+      <KeyTrouble connection={connection} running={false} remembers={false} />
+      {talk}
       {statement}
       <div className="yui-noticing__start">
         <Button
@@ -94,7 +108,11 @@ export function NoticingRows({
   );
 
   let blocked: ReactNode = null;
-  if (running && !agentConnected) {
+  if (running && !recordOpen) {
+    blocked = (
+      <TroubleLine danger text={t("noticing.trouble_record")} rest={t("noticing.rest_record")} />
+    );
+  } else if (running && !agentConnected) {
     blocked = (
       <TroubleLine
         danger
@@ -130,18 +148,21 @@ export function NoticingRows({
         settings={settings}
         state={{ enabled, paused }}
         accepted={accepted}
+        recordOpen={recordOpen}
         keeps={!(forget.step === "done" && forget.span === "all")}
         onDelete={() => land(".yui-noticing__forget button")}
       />
       {blocked}
-      <DisclosureRow label={t("noticing.who_label")} value={company}>
+      <DisclosureRow label={t("noticing.who_label")} value={decisionModelName(provider)}>
         <ConnectionFields connection={connection} named={false} />
       </DisclosureRow>
       <KeyTrouble
         connection={connection}
         running={running}
+        remembers={running && recordOpen}
         onKey={() => land(DECISION_KEY_TARGET)}
       />
+      {talk}
       <DisclosureRow
         label={t("excluded_apps.label")}
         value={apps.length > 0 ? apps.join(", ") : t("playful.excluded_none")}

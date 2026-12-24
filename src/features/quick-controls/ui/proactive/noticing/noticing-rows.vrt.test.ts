@@ -87,7 +87,7 @@ it.each([
   const values = [...tab.querySelectorAll<HTMLElement>(".yui-disclosure-row__value")].filter(
     (el) => el.textContent === t("noticing.stands_in"),
   );
-  expect(values).toHaveLength(2);
+  expect(values).toHaveLength(1);
   expect(values.filter((el) => el.scrollWidth > el.clientWidth)).toEqual([]);
 });
 

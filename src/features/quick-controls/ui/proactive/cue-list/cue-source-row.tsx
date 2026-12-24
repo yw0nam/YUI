@@ -14,10 +14,8 @@ export interface CueSourceRowProps<C extends Cue> {
   label: string;
   trigger: CueTrigger<C>;
   addLabel: string;
-  /** What stands above the entries: notes, or a switch of its own. */
-  lead?: ReactNode;
-  /** What stands in for the row now: its switch is held off and keeps its state. */
-  heldBy?: string;
+  /** What the open fields explain above the entries. */
+  notes?: ReactNode;
 }
 
 export function CueSourceRow<C extends Cue>({
@@ -26,25 +24,20 @@ export function CueSourceRow<C extends Cue>({
   label,
   trigger,
   addLabel,
-  lead,
-  heldBy,
+  notes,
 }: CueSourceRowProps<C>) {
   const { enabled, entries } = snapshot;
   // Every entry's trigger in list order, e.g. "5 · 10 · 30 min" or "09:00 · 12:00".
   const list = entries.map((cue) => String(cue[trigger.field])).join(" · ");
   const aside = list && trigger.kind === "minutes" ? t("cue.minutes_summary", { list }) : list;
-  const value = heldBy ?? (enabled ? aside : t("fold.off"));
+  const value = !enabled ? t("fold.off") : aside;
   return (
     <DisclosureRow
       label={label}
       value={value}
-      switch={{
-        checked: enabled && !heldBy,
-        disabled: Boolean(heldBy),
-        onCheckedChange: (next) => store.setEnabled(next),
-      }}
+      switch={{ checked: enabled, onCheckedChange: (next) => store.setEnabled(next) }}
     >
-      {lead}
+      {notes}
       <CueList entries={entries} store={store} trigger={trigger} addLabel={addLabel} />
     </DisclosureRow>
   );

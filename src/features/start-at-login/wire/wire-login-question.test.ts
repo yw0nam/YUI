@@ -42,7 +42,7 @@ function device(os: Os = "macos", introducedBefore = true) {
     read: async (): Promise<LoginItemState> => "off",
     set: async (): Promise<LoginItemState> => "on",
   };
-  let current: { dispose(): void; mayShow?(): Promise<boolean> } | undefined;
+  let current: ReturnType<typeof wireLoginQuestion> | undefined;
   const start = (): void => {
     current = wireLoginQuestion({
       surfaces: {
@@ -88,7 +88,7 @@ function device(os: Os = "macos", introducedBefore = true) {
       isFree: () => state.free,
       isChatOnBubble: () => state.chatOnBubble,
       openSettings: (page) => opened.push(page),
-    } as never);
+    });
     wired.push(current);
   };
   start();
@@ -99,7 +99,7 @@ function device(os: Os = "macos", introducedBefore = true) {
     state,
     system,
     restart: start,
-    mayShow: () => current?.mayShow?.(),
+    mayShow: () => current?.mayShow(),
     dispose: () => wired.at(-1)?.dispose(),
     bubbleShows: () => report(true),
     /** Hovering the pill or opening the Backlog brings the bubble back with no report. */

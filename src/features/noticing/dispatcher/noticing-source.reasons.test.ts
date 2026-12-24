@@ -23,6 +23,7 @@ function row(id: string, over: Partial<SpeakingReason> = {}): SpeakingReason {
     label: id,
     applies: `${id} applies.`,
     skips: `${id} when not.`,
+    does: "",
     timing: "now",
     readiness: "normal",
     enabled: true,
@@ -85,6 +86,7 @@ function make(over: Partial<NoticingSourceDeps> = {}) {
   const settings: NoticingSettings = {
     enabled: true,
     paused: false,
+    sendConversation: false,
     provider: "google",
     address: { google: "", alibaba: "" },
     accepted: { google: true, alibaba: false },
