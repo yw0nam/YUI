@@ -28,7 +28,6 @@ import {
 } from "./signal-chips-view";
 
 export interface SignalChips {
-  el: HTMLElement;
   dispose(): void;
 }
 
@@ -358,7 +357,6 @@ export function createSignalChips({
   applyCollapsed(collapsed.get().collapsed);
 
   return {
-    el,
     dispose(): void {
       for (const pill of pills.values()) pill.fold.dispose();
       cancelHide?.();

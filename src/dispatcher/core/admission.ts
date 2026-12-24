@@ -8,7 +8,6 @@ import type { ProactivePacer } from "./proactive-pacer";
 import type { WaitingEntry } from "./waiting-list";
 
 export interface Admission {
-  heldByPacer(env: BusEnvelope): boolean;
   heldByDnd(env: BusEnvelope): boolean;
   /** Do-not-disturb drops the trigger for good: it never waits and never goes out once it is off. */
   droppedByDnd(env: BusEnvelope): boolean;
@@ -42,7 +41,6 @@ export function createAdmission(deps: {
     return holds;
   };
   return {
-    heldByPacer,
     heldByDnd,
     droppedByDnd,
     heldByDndAny: (env, members) =>
