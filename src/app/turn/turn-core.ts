@@ -5,6 +5,7 @@ import {
   type EndpointsConfig,
   isTimeSensitive,
   isWebSocketApi,
+  SIGNALS_TIME_SENSITIVE_EVENT_NAME,
   type SignalGroup,
   type SkillCall,
   type Usage,
@@ -393,10 +394,12 @@ export async function wireTurnCore(
         isWebSocketApi(getEndpoints().chat_api) && !webSocketTurns.isOpened(turnId),
       signals: (line) => {
         const current = turnLog.current();
-        // The turn id alone: a line marked time sensitive carries that mark in place of its event name.
-        return current !== null && line.turn_id === String(current.id)
-          ? (signalsOf(current.trigger) ?? [])
-          : [];
+        if (current === null || line.turn_id !== String(current.id)) return [];
+        // A reminder's line carries the time-sensitive mark in place of its turn's event name.
+        const { event_name } = current.trigger;
+        const isOwn =
+          line.event_name === event_name || event_name === SIGNALS_TIME_SENSITIVE_EVENT_NAME;
+        return isOwn ? (signalsOf(current.trigger) ?? []) : [];
       },
     },
     submitUser: skillTurns.submit,
