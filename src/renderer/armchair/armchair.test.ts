@@ -23,6 +23,7 @@ const motionOf = (id: string, kind: MotionKind, loop = false, priority = 55) => 
 
 const registry: MotionRegistry = {
   idle: motionOf("idle", "ambient", true, 0),
+  wave: motionOf("wave", "oneshot", false, 70),
   thinking: motionOf("thinking", "state", true, 50),
   chair_sit_down: motionOf("chair_sit_down", "oneshot"),
   chair_watch_in: motionOf("chair_watch_in", "oneshot"),
@@ -156,6 +157,7 @@ async function setup(
     }
     started.length = 0;
     marks.length = 0;
+    events.length = 0;
   }
   const swap = async (scale: number) => {
     chairScene.onVrmDisposed?.();
@@ -214,7 +216,7 @@ describe("createArmchair", () => {
       0,
       -0.394,
     ]);
-    expect(h.events).toEqual([]);
+    expect(h.events).toEqual(["sat"]);
   });
 
   it.each([
@@ -335,7 +337,7 @@ describe("createArmchair", () => {
     expect(sat).toEqual([["chair_watch", 0]]);
     expect(shown).toEqual([true, 1]);
     expect(ids(h.started)).toEqual(["chair_watch", "idle"]);
-    expect([h.chairSeen(), h.events]).toEqual([false, ["left"]]);
+    expect([h.chairSeen(), h.events]).toEqual([false, ["sat", "left"]]);
   });
 
   it("a cut while watching leaves her standing and fades the chair out", async () => {
@@ -370,7 +372,7 @@ describe("createArmchair", () => {
     h.show(null);
     await h.run(2);
 
-    expect(h.events).toEqual(["left"]);
+    expect(h.events).toEqual(["sat", "left"]);
   });
 
   it("seats the next VRM at its own size in the watching pose", async () => {
@@ -382,7 +384,7 @@ describe("createArmchair", () => {
 
     expect(h.motion.current()?.id).toBe("chair_watch");
     expect(h.chair.scale.x).toBeCloseTo(0.984, 5);
-    expect(h.events).toEqual([]);
+    expect(h.events).toEqual(["sat"]);
   });
 
   it("keeps the wrist on the armrest on every frame as one chair clip hands over to the next", async () => {
@@ -416,6 +418,19 @@ describe("createArmchair", () => {
     const steps = misses.slice(1).map((miss, i) => miss - misses[i]!);
     expect(total).toBeGreaterThan(0.02);
     expect(Math.max(...steps)).toBeLessThan(total / 2);
+  });
+
+  it("keeps the chair away until a clip that holds her body is over", async () => {
+    const h = await setup();
+    h.motion.playMotion({ id: "wave" });
+    h.show("watch");
+    await h.run(0.5);
+    const early = [h.chairSeen(), [...h.events]];
+    await h.run(1);
+
+    expect(early).toEqual([false, []]);
+    expect(h.events).toEqual(["sat"]);
+    expect(ids(h.started)).toEqual(["wave", "idle", "chair_sit_down"]);
   });
 
   it.each([
