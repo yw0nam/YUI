@@ -58,6 +58,8 @@ function seated(armRatio: number) {
   const wrist = (side: Side) => bones[`${side}Hand`]!.getWorldPosition(new THREE.Vector3());
   const handTurn = (side: Side) => bones[`${side}Hand`]!.getWorldQuaternion(new THREE.Quaternion());
   const apply = (clipId: string, frame: number, lastFrame: number) => {
+    offsets.restore();
+    vrm.scene.updateMatrixWorld(true);
     ik.apply(vrm, clipId, frame / 30, lastFrame / 30);
     vrm.scene.updateMatrixWorld(true);
   };
@@ -98,6 +100,22 @@ describe("createArmrestIk", () => {
       return h.wrist("left").distanceTo(before) > 0.001;
     };
     expect([movedAt(clip, frame, last), movedAt("chair_watch", 100, 270)]).toEqual([moved, true]);
+  });
+
+  it("carries a resting wrist to the next clip's point over 6 frames", () => {
+    const h = seated(1);
+    // Partway through the deep doze the wrist rests 1.6 cm from where the wake picks it up.
+    h.apply("chair_doze_02", 159, 240);
+    let before = h.wrist("left");
+    const steps: number[] = [];
+    for (let frame = 0; frame <= 6; frame++) {
+      h.apply("chair_wake_02", frame, 46);
+      steps.push(h.wrist("left").distanceTo(before));
+      before = h.wrist("left");
+    }
+
+    expect(Math.max(...steps)).toBeLessThan(0.005);
+    expect(missM(before, [0.2761, 0.585267, -0.140133])).toBeLessThan(0.002);
   });
 
   it("eases the correction in over 6 frames", () => {
