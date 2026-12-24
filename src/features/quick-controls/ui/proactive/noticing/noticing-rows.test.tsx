@@ -424,15 +424,28 @@ describe("Remembers what I'm doing — when it fails while she remembers", () =>
     expect(value(SEES)).toBe(state);
   });
 
-  it("takes a quota that has opened again for a working key", async () => {
-    const { sees, value } = await openPanel({
+  it.each([
+    [
+      "a reset time that has passed",
+      { kind: "used_up" as const, resetsAt: new Date(2026, 11, 24, 11).toISOString() },
+    ],
+    [
+      "a used-up stamp from yesterday",
+      { kind: "used_up" as const, usedUpAt: new Date(2026, 11, 23, 12).toISOString() },
+    ],
+  ])("takes a quota that has opened again for a working key after %s", async (_name, health) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 24, 12) });
+    const { sees, value, stores } = await openPanel({
       stores: (s) => {
         running(s);
-        s.decisionHealthSettings.set({ kind: "used_up", resetsAt: "2026-01-01T08:00:00.000Z" });
+        s.screenSettings.setEnabled(true);
+        s.decisionHealthSettings.set(health);
       },
     });
     expect(value(SEES)).toBe("On");
     expect(sees().text()).not.toContain("used up");
+    expect(value(SCREEN)).toBe(LOCK);
+    expect(stores.decisionHealthSettings.get().kind).toBe("used_up");
   });
 
   it("says that window titles are blocked until the permission is given", async () => {
@@ -552,6 +565,10 @@ describe("Remembers what I'm doing — deleting", () => {
     await forget.click("button", "Delete");
     expect(row.text()).toContain("Some of it couldn't be deleted");
     expect(live(tab).el.textContent).toBe("Some of it couldn't be deleted");
+    const announced = [
+      ...tab.querySelectorAll<HTMLElement>('[role="status"], [role="alert"]'),
+    ].filter((el) => (el.textContent ?? "").includes("Some of it couldn't be deleted"));
+    expect(announced).toHaveLength(1);
     expect(value("Delete memories", row.el)).toBeNull();
 
     activity.refuseDelete = false;
@@ -564,7 +581,7 @@ describe("Remembers what I'm doing — deleting", () => {
 });
 
 describe("Remembers what I'm doing — the row it stands in for", () => {
-  it("locks screen changes only while noticing takes over through the agent and reasons", async () => {
+  it("locks screen changes only while noticing can take over through its agent, reasons and health, and leaves Quiet for a while its own switch", async () => {
     const { tab, inside, value, stores, agent } = await openPanel({
       stores: (s) => {
         running(s);
@@ -572,6 +589,10 @@ describe("Remembers what I'm doing — the row it stands in for", () => {
       },
     });
     const all = inside(tab);
+    expect([value(QUIET), all.toggle(QUIET)]).toEqual([
+      "5 · 10 · 30 min",
+      { on: true, disabled: false },
+    ]);
     expect([value(SCREEN), all.toggle(SCREEN)]).toEqual([LOCK, { on: false, disabled: true }]);
 
     agent.emit({ kind: "disconnected" });
@@ -592,22 +613,13 @@ describe("Remembers what I'm doing — the row it stands in for", () => {
 
     act(() => stores.speakingReasonsSettings.updateReason("danger", { rest_until: "2099-12-31" }));
     expect(value(SCREEN)).toBeNull();
-  });
 
-  it("takes over screen changes only while it can ask, and leaves Quiet for a while its own switch", async () => {
-    const { tab, inside, value, stores } = await openPanel({
-      stores: (s) => {
-        running(s);
-        s.screenSettings.setEnabled(true);
-      },
-    });
-    const all = inside(tab);
-    expect([value(QUIET), value(SCREEN)]).toEqual(["5 · 10 · 30 min", LOCK]);
-    expect(all.toggle(QUIET)).toEqual({ on: true, disabled: false });
-    expect(all.toggle(SCREEN)).toEqual({ on: false, disabled: true });
+    act(() => stores.speakingReasonsSettings.updateReason("danger", { rest_until: null }));
+    expect(value(SCREEN)).toBe(LOCK);
 
     await all.click("switch", QUIET);
     expect(stores.proactiveSettings.get().enabled).toBe(false);
+    expect(value(SCREEN)).toBe(LOCK);
 
     act(() => stores.decisionHealthSettings.set({ kind: "refused" }));
     expect(value(SCREEN)).toBeNull();
@@ -682,44 +694,21 @@ describe("Remembers what I'm doing — the record, the clock and the live region
     expect(row.text()).toContain("Can't store what she remembers");
   });
 
-  it("lets a used-up quota without a reset time open again on the next local day", async () => {
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const { sees, value, stores } = await openPanel({
-      stores: (s) => {
-        running(s);
-        s.screenSettings.setEnabled(true);
-        s.decisionHealthSettings.set({ kind: "used_up", usedUpAt: yesterday.toISOString() });
-      },
-    });
-
-    expect(value(SEES)).toBe("On");
-    expect(sees().text()).not.toContain("used up");
-    expect(value(SCREEN)).toBe(LOCK);
-    expect(stores.decisionHealthSettings.get().kind).toBe("used_up");
-  });
-
-  it("announces a failed delete once", async () => {
-    const { sees, activity, open, inside, tab } = await openPanel({ stores: running });
-    const forget = inside(open("Delete memories", sees().el));
-    activity.refuseDelete = true;
-
-    await forget.click("button", "Everything");
-    await forget.click("button", "Delete");
-
-    const announced = [
-      ...tab.querySelectorAll<HTMLElement>('[role="status"], [role="alert"]'),
-    ].filter((el) => (el.textContent ?? "").includes("Some of it couldn't be deleted"));
-    expect(announced).toHaveLength(1);
-  });
-
-  it("keeps the reasons and editor live regions mounted while they hold no text", async () => {
+  it("puts the reason editor's urgent hint in a live region that was already in the page", async () => {
     const { why, inside, open } = await openPanel({ stores: running });
-    const row = why();
-    expect(row.el.querySelectorAll('[role="status"]').length).toBeGreaterThan(0);
-
-    const reason = inside(open("Stuck", row.el));
+    const reason = inside(open("Stuck", why().el));
     await reason.click("button", "Edit");
-    expect(reason.el.querySelectorAll('[role="status"]').length).toBeGreaterThanOrEqual(2);
+
+    const regions = (): HTMLElement[] => [
+      ...reason.el.querySelectorAll<HTMLElement>('[role="status"], [role="alert"]'),
+    ];
+    const before = regions();
+    const hint = "Only for urgent things. She stays quiet during Focus and do not disturb.";
+    expect(before.some((el) => (el.textContent ?? "").includes(hint))).toBe(false);
+
+    await reason.click("radio", "Right away");
+    const holder = regions().find((el) => (el.textContent ?? "").includes(hint));
+    expect(holder).toBeDefined();
+    expect(before).toContain(holder);
   });
 });
