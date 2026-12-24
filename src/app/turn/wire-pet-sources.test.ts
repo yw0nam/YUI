@@ -32,16 +32,22 @@ vi.mock("../../io/window/tauri-listen", async (importOriginal) => {
 });
 vi.mock("../../io/voice/tts/audio-player", () => ({
   // A clip that starts and is still playing when the test ends.
-  createWebAudioSink: () => ({
-    play: (_wav: ArrayBuffer, _onAmplitude: unknown, onStart?: (durationMs: number) => void) => {
-      onStart?.(1_000);
-      return new Promise<void>(() => {});
-    },
-    stop: () => {},
-  }),
+  createWebAudioSink: vi.fn<typeof import("../../io/voice/tts/audio-player").createWebAudioSink>(
+    () => ({
+      play: (_wav, _onAmplitude, onStart) => {
+        onStart?.(1_000);
+        return new Promise<void>(() => {});
+      },
+      stop: () => {},
+    }),
+  ),
 }));
 vi.mock("../../io/voice/stt-vad", () => ({
-  createSttVad: () => ({ start: async () => {}, stop: () => {}, dispose: async () => {} }),
+  createSttVad: vi.fn<typeof import("../../io/voice/stt-vad").createSttVad>(() => ({
+    start: async () => {},
+    stop: () => {},
+    dispose: async () => {},
+  })),
 }));
 
 import { setLocale } from "../../ui/i18n";

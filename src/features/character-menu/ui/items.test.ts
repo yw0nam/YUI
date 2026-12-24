@@ -2,7 +2,7 @@ import { beforeEach, expect, it } from "vitest";
 import type { MenuState } from "../../../io/bridge/settings-bridge";
 import type { RestState } from "../../../settings/rest/rest-choices";
 import { setLocale } from "../../../ui/i18n";
-import { listItems, topItems } from "./items";
+import { listItems, moreRightItems, topItems } from "./items";
 
 beforeEach(() => setLocale("en"));
 
@@ -45,6 +45,14 @@ it("names Things to do as the input's list button does", () => {
   const item = topItems("main", state()).right.find((i) => i.id === "things");
 
   expect(item).toMatchObject({ label: "Things to do", glyph: "things", role: "action" });
+});
+
+it("ends main's More with Quit under its power glyph", () => {
+  expect(moreRightItems("main", state()).at(-1)).toMatchObject({
+    label: "Quit",
+    glyph: "quit",
+    role: "danger",
+  });
 });
 
 it("gives step_aside role action and sets click_through on from state", () => {

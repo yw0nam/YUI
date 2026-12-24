@@ -298,16 +298,16 @@ it("fills both columns with More, and Back returns to More's pill at the top", a
 });
 
 it.each([
-  ["main", { waiting: 2, unified: true }, "2 waiting", ["reset", "quit"]],
-  ["bound", { waiting: 2 }, null, ["reset", "turn-off"]],
-] as const)("ends the %s window's More with its danger picks, the waiting Threads under Threads in main alone", async (kind, over, waiting, danger) => {
+  ["main", { waiting: 2, unified: true }, "2 waiting", "On", ["reset", "quit"]],
+  ["bound", { waiting: 2 }, null, null, ["reset", "turn-off"]],
+] as const)("ends the %s window's More with its danger picks, the waiting Threads under Threads in main alone", async (kind, over, waiting, unified, danger) => {
   const { menu, setKind } = build(over);
   setKind(kind);
   await menu.open();
   click("more");
 
   expect(value("threads")).toBe(waiting);
-  expect(value("unified")).toBe("unified" in over ? "On" : null);
+  expect(value("unified")).toBe(unified);
   expect(
     [...mount.querySelectorAll<HTMLElement>(".yui-cmenu__col--right .is-danger")].map(
       (e) => e.dataset.id,
@@ -606,18 +606,18 @@ it("leaves Things to do out while the Unified chat window shows, its focus going
   expect([labels("right"), focused()]).toEqual([["Talk", "Listen"], "talk"]);
 });
 
-it("runs a closing pick once the window is restored", async () => {
+it.each([
+  ["the top level", "things", ["things"]],
+  ["More", "settings", ["more", "settings"]],
+] as const)("runs a closing pick of %s once the window is restored: %s", async (_level, id, path) => {
   const { menu, order } = build();
+  await menu.open();
 
-  for (const id of ["things", "settings"]) {
-    await menu.open();
-    click("more");
-    if (id === "things") click("back");
-    click(id);
-    await vi.waitFor(() => expect(order).toHaveLength(2));
-    expect(order.splice(0)).toEqual(["restore", id]);
-    expect(menu.isOpen()).toBe(false);
-  }
+  for (const step of path) click(step);
+
+  await vi.waitFor(() => expect(order).toHaveLength(2));
+  expect(order).toEqual(["restore", id]);
+  expect(menu.isOpen()).toBe(false);
 });
 
 it("runs a closing pick even when the window fails to restore", async () => {
