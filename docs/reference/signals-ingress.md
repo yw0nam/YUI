@@ -276,7 +276,9 @@ A plugin whose news went out of date sends `notifications/io.github.yw0nam.yui/s
 
 The client changes the group where it still holds it: in a buffer, and as a chip. A group whose `delivery` changed moves to that class's buffer. A group the client no longer holds is left alone. An update never starts a turn and never adds a chip.
 
-When the backend call that carried the group fails and the group returns to its buffer, it returns in its updated state, or not at all when it was taken back.
+The group keeps the `interruption_level` it was first sent with, whatever the update says: an update cannot make a [requested reminder](#requested-reminders) of it.
+
+When the backend call that carried the group fails and the group returns to its buffer, it returns in its updated state, or not at all when it was taken back. The client remembers the last 20 updates for this; an older one is lost, and the group returns as it was sent.
 
 There is no HTTP form. A client that does not know the method ignores it, so a producer sends an update without checking for it.
 

@@ -98,6 +98,16 @@ function cutLabel(envelope: SignalEnvelope): SignalEnvelope {
     : envelope;
 }
 
+/** The update as the group it changes takes it: only the first send says whether the user asked for a reminder. */
+function updateFor(sent: SignalGroup, update: SignalGroup): SignalGroup {
+  const { interruption_level: _ignored, ...envelope } = update.envelope;
+  const { interruption_level } = sent.envelope;
+  return {
+    ...update,
+    envelope: interruption_level === undefined ? envelope : { ...envelope, interruption_level },
+  };
+}
+
 function validEnvelope(value: unknown): value is SignalEnvelope {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
   const envelope = value as Record<string, unknown>;
@@ -294,7 +304,10 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
       keepRaw(buffer, (entry) => !sameGroup(entry.group, group));
     }
     overflow.remove((entry) => sameGroup(entry.group, group));
-    if (group.items.length > 0) insertInOrder(buffers[laneOf(group)], { ...waiting, group });
+    if (group.items.length > 0) {
+      const next = updateFor(waiting.group, group);
+      insertInOrder(buffers[laneOf(next)], { ...waiting, group: next });
+    }
     armBoundTimer();
   }
 
@@ -472,7 +485,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
       if (returned.overflow !== undefined) overflow.addLeftOff(returned.overflow.more);
       const update = updates.get(updateKey(returned));
       if (update?.items.length === 0) continue;
-      const group = update ?? returned;
+      const group = update === undefined ? returned : updateFor(returned, update);
       if (holdsInAnyBuffer(group)) continue;
       const waitingSince = firstArrival.get(returned) ?? now();
       if (group.overflow !== undefined) {
