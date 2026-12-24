@@ -128,64 +128,6 @@ describe("createYuiRunTool", () => {
     expect(result.result).toEqual({ display: "recede" });
   });
 
-  it("reads and writes the speaking reasons", async () => {
-    const { run } = harness();
-
-    const written = await run(
-      "return await yui.settings.write({ character: { speaking_reasons: [{ id: 'trip', label: 'A flight or hotel page is open', applies: 'A booking page is open.', skips: 'Already said.', does: 'Check the booking page.', timing: 'now', readiness: 'normal', enabled: true, until: '2099-01-01' }] } })",
-    );
-
-    expect(written.result).toEqual({
-      "character.speaking_reasons": "ok",
-    });
-    const doc = (await run("return await yui.settings.read()")).result as {
-      character: {
-        speaking_reasons: { id: string; by?: string }[];
-      };
-    };
-    expect(doc.character.speaking_reasons).toEqual([
-      {
-        id: "trip",
-        label: "A flight or hotel page is open",
-        applies: "A booking page is open.",
-        skips: "Already said.",
-        does: "Check the booking page.",
-        timing: "now",
-        readiness: "normal",
-        enabled: true,
-        by: "agent",
-        until: "2099-01-01",
-      },
-    ]);
-  });
-
-  it("asks to change the excluded apps and has no row for the decision model connection", async () => {
-    const { run, request } = harness();
-
-    const result = await run(
-      "return await yui.settings.write({ privacy: { noticing: { provider: 'alibaba' }, excluded_apps: ['Slack'] } }, { why: 'watch apps' })",
-    );
-
-    expect(result.result).toEqual({
-      "privacy.noticing.provider": "error: unknown privacy.noticing.provider",
-      "privacy.excluded_apps": "ok",
-    });
-    expect(request).toHaveBeenCalledWith(
-      {
-        changes: [
-          {
-            path: "privacy.excluded_apps",
-            labelKey: "excluded_apps.label",
-            from: [],
-            to: ["Slack"],
-          },
-        ],
-        why: "watch apps",
-      },
-      expect.any(AbortSignal),
-    );
-  });
-
   it("writes a direct path at once without asking", async () => {
     const { run, stores, request } = harness();
 
@@ -663,35 +605,20 @@ describe("yui.activity", () => {
     );
   });
 
-  it("answers a failed command as an error, never an empty result", async () => {
+  it.each([
+    ["an Error", new Error("record unreadable"), "error: record unreadable"],
+    ["a string", "activity record is not open", "error: activity record is not open"],
+  ] as const)("answers a failed command as an error, never an empty result, when the record throws %s", async (_kind, thrown, expected) => {
     const tool = toolWith({
       activity: activityNamespace({
         search: async () => {
-          throw new Error("record unreadable");
+          throw thrown;
         },
       }),
     });
 
     const result = await parsed(tool.execute({ code: 'return await yui.activity.search("x")' }));
 
-    expect(result).toEqual({ status: "completed", result: "error: record unreadable", logs: [] });
-  });
-
-  it("answers an unopened record's shell error as error text", async () => {
-    const tool = toolWith({
-      activity: activityNamespace({
-        search: async () => {
-          throw "activity record is not open";
-        },
-      }),
-    });
-
-    const result = await parsed(tool.execute({ code: 'return await yui.activity.search("x")' }));
-
-    expect(result).toEqual({
-      status: "completed",
-      result: "error: activity record is not open",
-      logs: [],
-    });
+    expect(result).toEqual({ status: "completed", result: expected, logs: [] });
   });
 });

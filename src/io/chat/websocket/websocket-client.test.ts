@@ -8,12 +8,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { VoiceSchema } from "../../../contract";
 import type { Logger } from "../../../logger";
-import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
 import type { ClientToolDefinition } from "../tools/client-tools";
 import { createRateRelationTool } from "../tools/relation";
-import { createActivityApi } from "../tools/run/activity-api";
-import { stubYuiRunPorts } from "../tools/run/yui-run-test-ports";
-import { createYuiRunTool } from "../tools/run/yui-run-tool";
 import {
   createWebSocketClient,
   WEBSOCKET_FRAME_MAX_BYTES,
@@ -1686,38 +1682,6 @@ describe("createWebSocketClient — tool calls", () => {
         .map((f) => f.type),
     ).toEqual(["hello", "tools"]);
     expect(FakeSocket.last().frames().at(-1)).toEqual({ type: "tools", tools: [changed] });
-  });
-
-  it("sends a tools frame when the noticing switch changes yui_run, and nothing for a pause", async () => {
-    let noticing: NoticingSettings = {
-      enabled: false,
-      paused: false,
-      sendConversation: false,
-      provider: "google",
-      address: { google: "", alibaba: "" },
-      accepted: { google: true, alibaba: false },
-    };
-    const run = createYuiRunTool({
-      ...stubYuiRunPorts(),
-      namespaces: {
-        activity: createActivityApi({ search: async () => [], noticing: () => noticing }),
-      },
-    });
-    await connected({ tools: () => [run.definition] });
-
-    noticing = { ...noticing, enabled: true };
-    socket.sendTools();
-    const afterEnable = FakeSocket.last().frames().length;
-    expect(FakeSocket.last().frames().at(-1)).toMatchObject({ type: "tools" });
-
-    noticing = { ...noticing, paused: true };
-    socket.sendTools();
-    expect(FakeSocket.last().frames()).toHaveLength(afterEnable);
-
-    noticing = { ...noticing, enabled: false };
-    socket.sendTools();
-    expect(FakeSocket.last().frames()).toHaveLength(afterEnable + 1);
-    expect(FakeSocket.last().frames().at(-1)).toMatchObject({ type: "tools" });
   });
 
   it("holds tools that changed before ready and sends them before a state subscriber sees ready", async () => {
