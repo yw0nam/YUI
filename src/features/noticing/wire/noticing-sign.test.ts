@@ -133,7 +133,7 @@ function world(
 const IDLE_ROWS = [
   ["pause", "Pause"],
   ["forget", "Delete memories"],
-  ["app", "Don't remember this app", "Sketchbook"],
+  ["app", "Exclude this app", "Sketchbook"],
   ["settings", "Settings"],
 ];
 
@@ -178,8 +178,8 @@ it("pauses and resumes through the settings store", async () => {
 });
 
 it.each([
-  ["hour", "delete since 14:00", "The last hour is deleted"],
-  ["all", "delete all", "Everything is deleted"],
+  ["hour", "delete since 14:00", "Deleted the last hour"],
+  ["all", "delete all", "Deleted everything"],
 ])("deletes %s through the activity record and tells it once done", async (pick, asked, done) => {
   const w = world();
   w.sign.menu.opened();
@@ -212,9 +212,9 @@ it("tells that not everything was deleted, and starts clean at the next open", a
 
   const failed = w.sign.menu.read();
   expect([w.rows()[1], failed.rows[1]?.tone, failed.announcement]).toEqual([
-    ["forget", "Delete memories", "Not everything was deleted"],
+    ["forget", "Delete memories", "Some of it couldn't be deleted"],
     "failed",
-    "Not everything was deleted",
+    "Some of it couldn't be deleted",
   ]);
 
   w.sign.menu.closed();
@@ -231,7 +231,7 @@ it("keeps a result that arrived after the menu closed for the next open", async 
 
   w.sign.menu.opened();
 
-  expect(w.rows()[1]).toEqual(["forget", "Delete memories", "Not everything was deleted"]);
+  expect(w.rows()[1]).toEqual(["forget", "Delete memories", "Some of it couldn't be deleted"]);
 });
 
 it("leaves the app out that was in front before the menu opened, and takes it back", async () => {
@@ -243,7 +243,7 @@ it("leaves the app out that was in front before the menu opened, and takes it ba
   expect([w.excludedAppsSettings.get(), w.rows()[2], w.sign.menu.read().announcement]).toEqual([
     ["Sketchbook"],
     ["app", "Remember this app again", "Sketchbook"],
-    "Excluded apps: Sketchbook",
+    "Excluded: Sketchbook",
   ]);
 
   await w.sign.menu.pick("app");
@@ -272,7 +272,7 @@ const TROUBLES = [
     set: (w: ReturnType<typeof world>) => w.noticingSettings.setAccepted("google", false),
     look: "trouble",
     danger: true,
-    text: "The key isn't checked yet",
+    text: "This key hasn't been checked",
     fix: "Check the key",
     does: "settings talk noticing_key",
   },
@@ -285,8 +285,8 @@ const TROUBLES = [
       }),
     look: "trouble",
     danger: false,
-    text: "Today's free requests are used up",
-    fix: "Use another key",
+    text: "Today's free quota is used up",
+    fix: "Change key",
     does: "settings talk noticing_key",
   },
   {
@@ -305,7 +305,7 @@ const TROUBLES = [
     set: (w: ReturnType<typeof world>) => w.decisionHealthSettings.set({ kind: "used_up" }),
     look: "trouble",
     danger: false,
-    text: "This month's plan is used up",
+    text: "This month's quota is used up",
     fix: "Open Alibaba Cloud",
     does: "https://www.alibabacloud.com/help/en/model-studio/get-api-key",
   },
@@ -357,7 +357,7 @@ it("leaves the notebook as it is after no answer, and tells it in the menu alone
     "Remembering apps and windows",
     undefined,
   ]);
-  expect(w.rows()[0]).toEqual(["fix", "Couldn't reach Google just now", "Check again"]);
+  expect(w.rows()[0]).toEqual(["fix", "Couldn't connect to Google", "Check again"]);
 });
 
 it("drops the used-up notice when the day's requests start again", () => {
@@ -423,10 +423,10 @@ it("tells her agent is not connected on the notebook and menu, with Connect open
   expect([tell?.look, tell?.danger, tell?.text, tell?.action?.label]).toEqual([
     "trouble",
     true,
-    "Your agent isn't connected",
+    "Agent not connected",
     "Connect",
   ]);
-  expect(w.rows()[0]).toEqual(["fix", "Your agent isn't connected", "Connect"]);
+  expect(w.rows()[0]).toEqual(["fix", "Agent not connected", "Connect"]);
 
   await w.sign.menu.pick("fix");
   expect(w.did).toEqual(["settings connection"]);
@@ -455,7 +455,7 @@ it("runs the key check on Check again and shows the outcome in the menu without 
   await w.ready();
   w.decisionHealthSettings.set({ kind: "unreachable" });
   w.sign.menu.opened();
-  expect(w.rows()[0]).toEqual(["fix", "Couldn't reach Google just now", "Check again"]);
+  expect(w.rows()[0]).toEqual(["fix", "Couldn't connect to Google", "Check again"]);
 
   await w.sign.menu.pick("fix");
 
@@ -489,5 +489,5 @@ it("keeps the menu open with the outcome when Check again still cannot be reache
 
   expect(w.requests).toHaveLength(1);
   expect(w.did).toEqual([]);
-  expect(w.rows()[0]).toEqual(["fix", "Couldn't reach Google just now", "Check again"]);
+  expect(w.rows()[0]).toEqual(["fix", "Couldn't connect to Google", "Check again"]);
 });

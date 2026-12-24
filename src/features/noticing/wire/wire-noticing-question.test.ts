@@ -6,9 +6,9 @@ import { setLocale } from "../../../ui/i18n";
 import { wireNoticingQuestion } from "./wire-noticing-question";
 
 const LINE =
-  "Shall I remember your open windows?\nApp names and window titles go to an outside AI you pick.";
-const QUESTION = [LINE, "[Set it up] [Not now]"];
-const ANSWERED = "Okay. You can turn it on anytime in Settings › Talk first.";
+  "Want me to remember which apps and windows you had open?\nApp names and window titles are sent to an outside AI you choose.";
+const QUESTION = [LINE, "[Open settings] [No thanks]"];
+const ANSWERED = "You can turn it on anytime in Settings › Talk first.";
 
 const wired: { dispose(): void }[] = [];
 
@@ -182,21 +182,21 @@ describe("wireNoticingQuestion", () => {
     expect(yui.world.asked).toBe(true);
   });
 
-  it("opens Settings on the noticing page on Set it up and hides the bubble", async () => {
+  it("opens Settings on the noticing page on Open settings and hides the bubble", async () => {
     const yui = device();
 
     await yui.settle();
     expect(yui.bubble).toEqual(QUESTION);
-    await yui.press("Set it up");
+    await yui.press("Open settings");
     expect(yui.opened).toEqual(["talk noticing"]);
     expect(yui.bubble).toEqual([...QUESTION, "(hidden)"]);
   });
 
-  it("says she can turn it on later on Not now", async () => {
+  it("says she can turn it on later on No thanks", async () => {
     const yui = device();
 
     await yui.settle();
-    await yui.press("Not now");
+    await yui.press("No thanks");
     expect(yui.bubble).toEqual([...QUESTION, ANSWERED]);
     expect(yui.world.asked).toBe(true);
   });

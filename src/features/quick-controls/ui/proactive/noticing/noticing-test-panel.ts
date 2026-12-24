@@ -14,7 +14,7 @@ import { defaultQcArgs, fakeWebSocketPort } from "../../test-helpers";
 export const ACCEPTED = {
   answers: { check: { choice: "yes", probabilities: { yes: 0.99 } } },
 };
-export const SEES = "Remembers and speaks first";
+export const SEES = "Remembers what I'm doing";
 export const WHY = "Why Mio speaks up";
 export const REMEMBER = "Remember open apps and windows";
 
