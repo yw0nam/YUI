@@ -92,6 +92,7 @@ export function wirePetSources(deps: {
     submitUser: deps.core.submitUser,
     selfPresetId: presetIdForWindow(),
     onSignalArrival: signalChips.onArrival,
+    onSignalUpdate: signalChips.onUpdate,
     candidates: deps.candidates,
     subscribeFocusEnded: (cb) => deps.activeHours.subscribeFocusEnded(cb),
   });

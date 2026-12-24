@@ -68,6 +68,8 @@ export function wireDispatcherSources(deps: {
   lastTogetherSettings: Pick<LastTogetherStore, "get" | "record">;
   /** Called with each parsed signal group as it arrives. */
   onSignalArrival?: (group: SignalGroup) => void;
+  /** Called with a plugin's update of a group it sent before. */
+  onSignalUpdate?: (group: SignalGroup) => void;
   /** Records a screen reaction the presence gate refused. */
   candidates: CandidateRecorder;
   /** This window's Focus end; a Focus end is a lull. */
@@ -148,6 +150,7 @@ export function wireDispatcherSources(deps: {
     isTimeSensitivePipelineBusy: timeSensitivePipelineBusy.isBusy,
     subscribeTimeSensitivePipelineBusy: timeSensitivePipelineBusy.subscribe,
     onArrival: deps.onSignalArrival,
+    onUpdate: deps.onSignalUpdate,
     lull,
   });
   void signalsSource.start();

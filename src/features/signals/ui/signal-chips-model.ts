@@ -87,8 +87,16 @@ export function createSignalChipsModel({
       emit();
     },
 
+    /** A plugin's update of a group it sent: its chip changes in place, and leaves with no items. */
     update(group: SignalGroup): void {
-      held = [{ group, received_at: now() }, ...held];
+      const at = held.findIndex(
+        (h) =>
+          h.group.envelope.event_id === group.envelope.event_id && h.group.plugin === group.plugin,
+      );
+      const old = held[at];
+      if (!old) return;
+      if (group.items.length === 0) held = held.filter((h) => h !== old);
+      else held[at] = { group, received_at: old.received_at };
       syncTimer();
       emit();
     },

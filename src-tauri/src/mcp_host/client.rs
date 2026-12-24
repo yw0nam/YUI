@@ -27,7 +27,7 @@ pub struct HostClient {
 }
 
 impl HostClient {
-    fn signals(&self, params: Option<serde_json::Value>) {
+    fn signals(&self, params: Option<serde_json::Value>, update: bool) {
         let live = self
             .host
             .upgrade()
@@ -41,7 +41,7 @@ impl HostClient {
                 validate_signals(request, Some(self.plugin_id.clone())).map_err(|e| e.to_string())
             });
         match checked {
-            Ok(payload) => (self.signals)(payload),
+            Ok(payload) => (self.signals)(SignalsPayload { update, ..payload }),
             Err(reason) => self
                 .log
                 .line(&self.server, &format!("signals refused: {reason}")),
@@ -49,8 +49,10 @@ impl HostClient {
     }
 
     fn handle_notification(&self, method: &str, params: Option<serde_json::Value>) {
-        if method == SIGNALS_METHOD {
-            self.signals(params);
+        match method {
+            SIGNALS_METHOD => self.signals(params, false),
+            SIGNALS_UPDATED_METHOD => self.signals(params, true),
+            _ => {}
         }
     }
 }
