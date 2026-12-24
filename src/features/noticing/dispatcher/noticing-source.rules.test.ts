@@ -405,6 +405,48 @@ describe("noticing source — urgent rows", () => {
     expect(other.pushed.map((e) => e.payload?.reason)).toEqual(["urg"]);
   });
 
+  it("asks urgent rows again after an abort, and not after a failed request", async () => {
+    const urgent = row("urg", { timing: "urgent" });
+    let signalFirst: AbortSignal | undefined;
+    const decide = vi.fn(
+      (input: DecisionDecideInput, signal?: AbortSignal): Promise<DecisionAnswer> => {
+        if (decide.mock.calls.length === 1) {
+          signalFirst = signal;
+          return new Promise<DecisionAnswer>(() => {});
+        }
+        return Promise.resolve(answerFor(input, [{ row: urgent, applies: 0.8 }]));
+      },
+    );
+    const h = make({
+      canStart: (env) => env.payload?.urgent === true,
+      reasons: () => ({ entries: [urgent] }),
+      decide: decide as never,
+    });
+    await settle(h);
+    expect(decide).toHaveBeenCalledOnce();
+
+    h.source.connectionChanged();
+    expect(signalFirst?.aborted).toBe(true);
+    h.emit("A", "Doc");
+    await flush();
+    expect(decide).toHaveBeenCalledTimes(2);
+    expect(h.pushed.map((env) => env.payload?.reason)).toEqual(["urg"]);
+
+    const failedDecide = vi.fn(async (): Promise<DecisionAnswer> => {
+      throw new Error("network");
+    });
+    const failed = make({
+      canStart: (env) => env.payload?.urgent === true,
+      reasons: () => ({ entries: [urgent] }),
+      decide: failedDecide as never,
+    });
+    await settle(failed);
+    expect(failedDecide).toHaveBeenCalledOnce();
+    failed.emit("A", "Doc");
+    await flush();
+    expect(failedDecide).toHaveBeenCalledOnce();
+  });
+
   it("reads no record and asks nothing when no urgent row applies during the gap", async () => {
     const missed = row("missed", { timing: "urgent" });
     const h = make({
