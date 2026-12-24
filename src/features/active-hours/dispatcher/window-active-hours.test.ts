@@ -253,6 +253,30 @@ describe("rest()", () => {
     },
   );
 
+  it("a span edit and a language change inside the minute are read at once", () => {
+    vi.setSystemTime(at(13, 30));
+    const offAllDay = [{ start: "00:00", end: "00:00", pace: "off" }];
+    const { hours, activeHoursSettings } = build({ spans: [] });
+    hours.setPersona({
+      ...PERSONA,
+      cards: {
+        ...PERSONA.cards,
+        ko: { ...PERSONA.cards.ko, extensions: { yui: { active_hours: offAllDay } } },
+      },
+    });
+    const read = () => hours.rest()?.kind ?? null;
+    const reads = [read()];
+
+    activeHoursSettings.setSpans([{ start: "13:00", end: "15:00", pace: "off" }]);
+    reads.push(read());
+    activeHoursSettings.reset();
+    reads.push(read());
+    setLocale("ko");
+    reads.push(read());
+
+    expect(reads).toEqual([null, "quiet", null, "quiet"]);
+  });
+
   it("reads null past the end when a late timer has not fired yet", () => {
     vi.setSystemTime(at(21, 10));
     const { hours } = build({ rest: "hour", spans: [] });
