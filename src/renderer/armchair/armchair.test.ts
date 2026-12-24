@@ -466,6 +466,46 @@ describe("createArmchair", () => {
     expect(ids(h.started)).toEqual(["wave", "idle", "chair_sit_down"]);
   });
 
+  it("returns to the doze asked after the motion registry is replaced", async () => {
+    const h = await setup();
+    await h.rest("light_doze");
+    h.motion.setRegistry(registry);
+    await h.run(3);
+
+    expect(h.motion.current()?.id).toBe("chair_doze_01");
+  });
+
+  it("stands her up after a registry replaced during the first sit-down", async () => {
+    const h = await setup();
+    h.show("watch");
+    await h.run(0.5);
+    h.motion.setRegistry(registry);
+    await h.run(2);
+    h.show(null);
+    await h.run(2);
+
+    expect(h.events).toEqual(["sat", "left"]);
+  });
+
+  it("sits in the chair again when a previewed clip over the sit-down is over", async () => {
+    const h = await setup({ registry: realRegistry });
+    h.show("watch");
+    await h.run(0.5);
+    h.motion.playMotion({ id: "window_sit", clip: "/motions/preview.vrma" });
+    await h.run(3);
+
+    expect(h.motion.current()?.id).toBe("chair_watch");
+  });
+
+  it("shows a clip, not her rest pose, on a model swapped in during the first sit-down", async () => {
+    const h = await setup();
+    h.show("watch");
+    await h.run(0.5);
+    await h.swap(1.2);
+
+    expect(h.motion.current()?.id).toBe("idle");
+  });
+
   it.each([
     ["the chair file", { chairFails: true }],
     ["a clip", { deadClip: "chair_doze_02" }],
