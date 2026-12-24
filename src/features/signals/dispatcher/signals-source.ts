@@ -41,7 +41,7 @@ const RETRY_MS = 60_000;
 
 interface SignalsSourceDeps {
   bus: Pick<EventBus, "push">;
-  present_max_idle_ms: number;
+  presentMaxIdleMs: () => number;
   isEnabled: () => boolean;
   onInbox?: (cb: (p: SignalsBatch) => void, deps?: { listen?: OsEventListen }) => () => void;
   listen?: OsEventListen;
@@ -556,7 +556,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
 
   const urgentCore = createBufferedInboxSource<SignalGroup>({
     bus: deps.bus,
-    present_max_idle_ms: deps.present_max_idle_ms,
+    presentMaxIdleMs: deps.presentMaxIdleMs,
     onInbox: inboxFor("urgent"),
     listen: deps.listen,
     now: deps.now,
@@ -581,7 +581,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
 
   const reminderCore = createBufferedInboxSource<SignalGroup>({
     bus: deps.bus,
-    present_max_idle_ms: deps.present_max_idle_ms,
+    presentMaxIdleMs: deps.presentMaxIdleMs,
     onInbox: inboxFor("time-sensitive"),
     listen: deps.listen,
     now: deps.now,
@@ -597,7 +597,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
 
   const core = createBufferedInboxSource<SignalGroup>({
     bus: deps.bus,
-    present_max_idle_ms: deps.present_max_idle_ms,
+    presentMaxIdleMs: deps.presentMaxIdleMs,
     onInbox: inboxFor("batched"),
     listen: deps.listen,
     now: deps.now,

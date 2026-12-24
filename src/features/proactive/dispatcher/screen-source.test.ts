@@ -80,7 +80,7 @@ function setup(over: Partial<Parameters<typeof createScreenSource>[0]> = {}) {
   let t = 0;
   const src = createScreenSource({
     bus,
-    present_max_idle_ms: PRESENT_MAX,
+    presentMaxIdleMs: () => PRESENT_MAX,
     getConfig: () => CFG,
     isEnabled: () => true,
     noteInteraction,
@@ -436,7 +436,7 @@ describe("screen_source — lifecycle", () => {
   it("degrades to a no-op when the channel cannot be subscribed", async () => {
     const src = createScreenSource({
       bus: fakeBus().bus,
-      present_max_idle_ms: PRESENT_MAX,
+      presentMaxIdleMs: () => PRESENT_MAX,
       getConfig: () => CFG,
       isEnabled: () => true,
       listen: vi.fn(async () => {

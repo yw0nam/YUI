@@ -43,7 +43,7 @@ interface PendingSwitch {
 
 interface ScreenSourceDeps {
   bus: Pick<EventBus, "push">;
-  present_max_idle_ms: number;
+  presentMaxIdleMs: () => number;
   /** Read inside the tick handler — thresholds stay editable without restarting the source. */
   getConfig: () => ScreenConfig;
   /** Read inside the tick handler — gates firing without stopping the subscription. */
@@ -68,7 +68,7 @@ export interface ScreenSource {
 const toMin = (ms: number): number => Math.round(ms / 60_000);
 
 export function createScreenSource(deps: ScreenSourceDeps): ScreenSource {
-  const { bus, present_max_idle_ms, getConfig, isEnabled } = deps;
+  const { bus, presentMaxIdleMs, getConfig, isEnabled } = deps;
   const now = deps.now ?? Date.now;
 
   let currentApp: string | undefined;
@@ -167,7 +167,7 @@ export function createScreenSource(deps: ScreenSourceDeps): ScreenSource {
   const runner = createIdleTickRunner({
     listen: deps.listen,
     log,
-    presentMaxIdleMs: present_max_idle_ms,
+    presentMaxIdleMs,
     onTick,
   });
 

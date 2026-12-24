@@ -26,7 +26,7 @@ function setup(presentMaxIdleMs?: number) {
   const runner = createIdleTickRunner({
     listen,
     log,
-    presentMaxIdleMs,
+    presentMaxIdleMs: presentMaxIdleMs === undefined ? undefined : () => presentMaxIdleMs,
     onTick: (t) => ticks.push(t),
   });
   return { runner, listen, ticks, log, emit: (p: OsEventPayload) => handler?.({ payload: p }) };

@@ -14,7 +14,7 @@ import {
   createQuickControls,
   createSettingsStage,
   listOpenApps,
-} from "../../features/quick-controls";
+} from "../../features/quick-controls/settings-window";
 import {
   createLoginItem,
   createStartAtLoginRow,

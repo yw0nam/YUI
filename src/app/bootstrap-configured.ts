@@ -852,6 +852,9 @@ const realFactories: ConfiguredBootstrapFactories = {
         submitGuide: phase1.userInput.submitGuide,
       }).dispose,
     );
+    const isFreeForNotice = (): boolean => availability.isConversationFree() && !hold.held();
+    const isChatOnBubble = (): boolean =>
+      phase1.getMode() === "docked" && !phase1.unifiedShown.get();
     if (isTauri() && phase1.bound !== true) {
       const loginItem = createLoginItem();
       const loginQuestion = wireLoginQuestion({
@@ -861,8 +864,8 @@ const realFactories: ConfiguredBootstrapFactories = {
         introducedBefore,
         asked: () => loginQuestionSettings.get().enabled,
         markAsked: () => loginQuestionSettings.setEnabled(true),
-        isFree: () => availability.isConversationFree() && !hold.held(),
-        isChatOnBubble: () => phase1.getMode() === "docked" && !phase1.unifiedShown.get(),
+        isFree: isFreeForNotice,
+        isChatOnBubble,
         openSettings: phase1.openSettings,
       });
       register(loginQuestion.dispose);
@@ -873,8 +876,8 @@ const realFactories: ConfiguredBootstrapFactories = {
           noticingOn: () => settings.noticingSettings.get().enabled,
           asked: () => noticingAskedSettings.get().enabled,
           markAsked: () => noticingAskedSettings.setEnabled(true),
-          isFree: () => availability.isConversationFree() && !hold.held(),
-          isChatOnBubble: () => phase1.getMode() === "docked" && !phase1.unifiedShown.get(),
+          isFree: isFreeForNotice,
+          isChatOnBubble,
           openSettings: phase1.openSettings,
         }).dispose,
       );
@@ -887,8 +890,8 @@ const realFactories: ConfiguredBootstrapFactories = {
           seen: () => thingsPointerSettings.get().enabled,
           markSeen: () => thingsPointerSettings.setEnabled(true),
           chatConfigured: () => isChatConfigured(phase1.getEndpoints()),
-          isFree: () => availability.isConversationFree() && !hold.held(),
-          isChatOnBubble: () => phase1.getMode() === "docked" && !phase1.unifiedShown.get(),
+          isFree: isFreeForNotice,
+          isChatOnBubble,
           openList: () => things.open(),
         }).dispose,
       );
