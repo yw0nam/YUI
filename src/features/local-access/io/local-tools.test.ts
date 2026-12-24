@@ -183,7 +183,7 @@ describe("createLocalAccessTools", () => {
       function: {
         name: "yui_search_files",
         description:
-          "Search file names and UTF-8 lines under a folder on the user's computer. Literal text by default. It leaves out .git, node_modules and target; search those with yui_exec.",
+          "Search file names and UTF-8 lines under a folder on the user's computer. Literal text by default. It leaves out hidden folders, node_modules and target; give one as path to search it.",
         parameters: {
           type: "object",
           properties: {

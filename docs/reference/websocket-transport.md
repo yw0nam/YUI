@@ -35,7 +35,7 @@ Request-scoped features behave the same over the request transport, Chat Complet
 
 A backend that does not speak the WebSocket transport loses none of these features.
 
-Backend commands are WebSocket only. The backend states its own commands in `ready` and answers each one on the same socket. Neither request transport carries a command list or a reply that is not a turn.
+Backend commands are WebSocket only. The backend states its own commands in `ready` and answers each one on the same socket. The request transport carries neither a command list nor a reply that is not a turn.
 
 The client renders what arrives and judges nothing.
 
@@ -553,7 +553,7 @@ The backend cuts `speech` frames from its reply while it is still writing it. Th
 
 #### What `usage` carries
 
-`usage` holds `input_tokens`, `output_tokens` and `total_tokens`, all numbers. These are the same figures the request transports' usage readout takes. The client shows `total_tokens` beside the context window size.
+`usage` holds `input_tokens`, `output_tokens` and `total_tokens`, all numbers. These are the same figures the request transport's usage readout takes. The client shows `total_tokens` beside the context window size.
 
 `usage` is absent when the backend has no usage for the turn. A `usage` that does not carry all three as numbers is read as absent. The frame still ends the turn.
 

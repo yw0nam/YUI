@@ -768,9 +768,13 @@ A file-name hit is one row `F\t"<path>"`, the path relative to `path` and JSON-q
 
 No hit answers `No matches.`. A search cut at 5 000 files with no hit answers `No matches in first 5000 scanned files (search truncated).` Hits cut at 100 or 32 KiB end with `[results truncated; refine your query]`.
 
+When nothing was found and a hidden folder was left out, the answer goes on: `Hidden folders were left out; search one by giving it as path.`
+
 ### Limits
 
-The walk covers at most 5 000 files and returns at most 100 hits in 32 KiB. It skips symlinks, FIFOs and other special files, the `.git`, `node_modules` and `target` folders, files over 1 MiB, and non-UTF-8 or NUL-containing files.
+The walk covers at most 5 000 files and returns at most 100 hits in 32 KiB. It goes folder by folder, the nearest first, each in name order. It skips symlinks, FIFOs and other special files, files over 1 MiB, and non-UTF-8 or NUL-containing files.
+
+It also skips hidden folders, `node_modules` and `target`. A hidden folder has a name that starts with `.`, or the system's own mark: Finder's hidden flag, as on `~/Library`, or the hidden attribute on Windows. The folder given as `path` is always searched, and a hidden file is searched like any other.
 
 An unreadable starting folder is an `error: ` message; an unreadable folder below it is skipped. An invalid pattern answers `error: invalid regex`. A folder the preset has no Folder access to asks the user, as `yui_read_file` does.
 
