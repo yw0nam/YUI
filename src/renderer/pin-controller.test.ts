@@ -164,6 +164,37 @@ describe("createPinController — stepping", () => {
     expect(scene.position.z).toBeCloseTo(0);
   });
 
+  it("eases a cleared perch offset to 0 over release.easeMs", () => {
+    const { camera, pins, scene } = createFixture();
+    pins.setPerchTarget({ edgeLocalYpx: 10 });
+    for (let i = 0; i < 20; i += 1) stepPins(pins, camera, scene);
+    expect(pins.isConverging()).toBe(false);
+    const perchedY = scene.position.y;
+    expect(perchedY).toBeGreaterThan(0);
+
+    const easeMs = 200;
+    const frameMs = 10;
+    pins.setPerchTarget(null, { easeMs });
+    expect(pins.isPerched()).toBe(false);
+    expect(pins.isConverging()).toBe(true);
+
+    stepPins(pins, camera, scene, frameMs / 1000);
+    expect(scene.position.y).toBeCloseTo(perchedY * (1 - frameMs / easeMs), 4);
+    expect(pins.isConverging()).toBe(true);
+
+    for (let i = 0; i < 9; i += 1) stepPins(pins, camera, scene, frameMs / 1000);
+    expect(scene.position.y).toBeCloseTo(perchedY / 2, 3);
+    expect(pins.isConverging()).toBe(true);
+
+    for (let i = 0; i < 9; i += 1) stepPins(pins, camera, scene, frameMs / 1000);
+    expect(scene.position.y).toBeGreaterThan(0);
+    expect(pins.isConverging()).toBe(true);
+
+    stepPins(pins, camera, scene, frameMs / 1000);
+    expect(scene.position.y).toBe(0);
+    expect(pins.isConverging()).toBe(false);
+  });
+
   it("converges the perch to the same offset after the same elapsed time at 60 and 120 Hz", () => {
     const offsetAt = (dt: number, steps: number): number => {
       const { camera, pins, scene } = createFixture();
