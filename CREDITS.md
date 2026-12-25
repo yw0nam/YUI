@@ -10,6 +10,8 @@ The bundled clips are in `public/motions/*.vrma`. [Motions](docs/guide/motions.m
 
 Most clips are extracted from the [Mate Engine](https://github.com/shinyflvre/Mate-Engine) project by Shiny, used under Mate Engine's non-commercial terms: free for personal, study, and non-revenue use with attribution to Shiny; commercial use requires separate permission from Shiny.
 
+`talk_01`, `talk_02` and `talk_03` are built over Mate Engine clips, so these terms apply to them too.
+
 ### necocoya
 
 The necocoya clips are from `Emote詰め合わせ(無料版)` / EmoteSet_Free_v130 by the circle アンテナショップねここや ([https://necocoya.booth.pm/](https://necocoya.booth.pm/)): `suneru.vrma` as `sulk`, and sixteen more (`hi_01`, `hi_02`, `bow`, `excited`, `banzai`, `peace_01`, `peace_02`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy_01`, `shy_02`, `sleep`). Distribution names the product, the circle and this Booth link. Modification, conversion and bundling with that credit are permitted; standalone resale of the raw file is prohibited.

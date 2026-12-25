@@ -21,7 +21,7 @@ _Named after [Yui from *Sword Art Online*](https://swordartonline.fandom.com/wik
 
 ## Install
 
-You need a Mac with Apple Silicon or a Windows x64 PC, and an agent for her to think with.
+You need a Mac with Apple Silicon or a Windows x64 PC, and an agent or a model server for her to think with.
 
 | | Download from the [Releases page](https://github.com/yw0nam/YUI/releases/latest) | First launch |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Then connect your agent:
 3. When the agent asks, restart its gateway, run the command the tab shows, and paste the key it prints.
 4. Press `/` (or `Cmd/Ctrl+Shift+Y`) and say hello.
 
-No agent yet? **No agent yet** links each agent's install guide. It also takes the address and key of an OpenAI-compatible server you already run, which is the lighter start.
+No agent yet? **No agent yet** links each agent's install guide. It also takes the address and key of any OpenAI-compatible server or API, which is the lighter start.
 
 You can also [install with a coding agent or build from source](docs/guide/installation.md).
 
@@ -46,7 +46,7 @@ You can also [install with a coding agent or build from source](docs/guide/insta
 <img src="docs/public/yui-locomotion.gif" alt="YUI walking along the bottom of the screen, climbing the side of the screen, jumping onto a window top and sitting on its edge, and falling to the floor after being dropped in mid-air" width="720">
 
 <!-- picture B: she works on the tool panels -->
-**You see your agent work.** While it uses a tool, panels circle her and she taps the one in use. Then she tells you the result, with a face, a gesture and a voice your agent picked.
+**You see your agent work.** While it uses a tool, panels circle her and she taps the one in use. Then she tells you the result, with a face, a gesture and a tone of voice your agent picked.
 
 <!-- picture C: she keeps watch in the armchair during a Focus -->
 **She keeps you company.** Start a Focus and she sits down in an armchair beside you, keeps watch, and dozes when it stays quiet. She speaks first when there is a reason to, as often as you allow, and says nothing when nothing is worth saying.
@@ -63,8 +63,8 @@ You can also [install with a coding agent or build from source](docs/guide/insta
 | **Talk** | Type, speak, or hold a push-to-talk shortcut in any app. Interrupt her mid-sentence. Send images. |
 | **Look** | Load your own VRM model and `.vrma` motions. Import and export character cards. |
 | **Remind** | Greetings, a morning briefing, and a reminder 5 minutes before a meeting, set up by asking her once. |
-| **Notice** | Turn on **Remembers what I'm doing** and she speaks up when your work gives her a reason, such as an error that keeps coming back. |
-| **Follow your coding agents** | Claude Code, Codex and others show their conversations as Threads you read in YUI. |
+| **Notice** | Turn on **Remembers what I'm doing**, with your own Google or Alibaba Cloud key, and she speaks up when your work gives her a reason, such as an error that keeps coming back. |
+| **Follow your coding agents** | A plugin shows the conversations of Claude Code, Codex and others as Threads you read in YUI. |
 | **Use tools** | Plugins add tools such as a browser, and she shares a terminal with you after you press Allow. |
 | **Fit in** | English, Japanese and Korean, a Day and a Night theme, and adjustable text size. |
 
@@ -103,7 +103,7 @@ She sees your screen only when you allow it. Two features that send more, **Send
 ## Known limitations
 
 - Intel Macs and Linux are not officially supported.
-- **Sit on windows**, which covers sitting and climbing, is marked **Experimental** in the app.
+- **Sit on windows**, her climbing up onto windows by herself, is marked **Experimental** in the app.
 - Irodori speaks Japanese only.
 
 ## Community
@@ -115,4 +115,4 @@ She sees your screen only when you allow it. Two features that send more, **Send
 
 Motions come from [Mate Engine](https://github.com/shinyflvre/Mate-Engine) by Shiny, necocoya's [EmoteSet_Free_v130](https://booth.pm/ja/items/1065089), [Mixamo](https://www.mixamo.com/), Bandai Namco Research's [Motiondataset](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset), and clips made for YUI by AI. The default character is AvatarSample_A from [VRoid Studio](https://vroid.com/en/studio) by pixiv Inc. The demo videos use other VRM models and voices, which YUI does not include. [`CREDITS.md`](CREDITS.md) has the full terms.
 
-YUI is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for noncommercial use, modification and redistribution with attribution. **Commercial use requires permission from the author** ([https://github.com/yw0nam](https://github.com/yw0nam)). Bundled motions, the armchair and the voice-activity detection files keep their own licenses, listed in [`CREDITS.md`](CREDITS.md).
+YUI is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for noncommercial use, modification and redistribution with attribution. **Commercial use requires permission from the author** ([https://github.com/yw0nam](https://github.com/yw0nam)). Bundled motions, the default character, the armchair and the voice-activity detection files keep their own licenses, listed in [`CREDITS.md`](CREDITS.md).
