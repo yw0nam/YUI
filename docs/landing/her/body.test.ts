@@ -1,30 +1,31 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { BROWSER, createHarness, FEET, flush, STAND_OFF } from "./test-helpers";
+import { BROWSER, createHarness, FEET, flush, SEAT, STAND_OFF } from "./test-helpers";
 
 afterEach(() => {
   document.body.innerHTML = "";
 });
 
 describe("createBody", () => {
-  it("plays window_sit and glides her box down so the browser's top edge lies at 0.72 of it", () => {
+  it("lowers her hips onto the browser's top edge while window_sit fades in", () => {
     const h = createHarness();
     h.box.setFrame({ x: 420, y: BROWSER.y - FEET.y, width: 400, height: 600 });
+    const hipsOnPage = () => h.box.rect().y + (h.perch()?.edgeLocalYpx ?? Number.NaN);
 
     h.body.seat();
 
     expect(h.motions).toEqual(["window_sit"]);
-    expect(h.current()).toBe("window_sit");
     expect(h.draggableCalls).toEqual([]);
-    expect(h.box.rect().y).toBe(BROWSER.y - FEET.y);
-    h.tick(0.1);
-    expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBeCloseTo(BROWSER.y);
-    h.tick(0.1);
-    h.tick(0.1);
-
+    const way = [hipsOnPage()];
+    for (let i = 0; i < 5; i++) {
+      h.tick(0.1);
+      way.push(hipsOnPage());
+    }
+    expect(way[0]).toBe(BROWSER.y - (FEET.y - SEAT.y));
+    expect(way[1]! - way[0]!).toBeLessThan(40);
+    expect(way).toEqual([...way].sort((one, other) => one - other));
+    expect(way.at(-1)).toBe(BROWSER.y);
     expect(h.perch()?.edgeLocalYpx).toBe(0.72 * 600);
-    expect(h.box.rect().y).toBe(BROWSER.y - 0.72 * 600);
-    expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(BROWSER.y);
     expect(h.draggableCalls).toHaveLength(1);
   });
 

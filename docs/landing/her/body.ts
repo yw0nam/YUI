@@ -14,7 +14,8 @@ import { avatar } from "./assets";
 import type { Box } from "./box";
 import { placesAt } from "./place";
 
-const SEAT_GLIDE_MS = 300;
+/** The app's own span for taking a seat. */
+const SEAT_GLIDE_MS = 500;
 /** The browser's top edge sits at this share of her box once she is seated. */
 const SEAT_LINE_SHARE = 0.72;
 
@@ -55,10 +56,12 @@ export interface Body {
   resized(): void;
 }
 
+/** Her box and the line her hips are held on, on their way to the seat. */
 interface Glide {
-  from: number;
-  to: number;
-  line: number;
+  fromY: number;
+  toY: number;
+  fromLine: number;
+  toLine: number;
   elapsedMs: number;
   off: () => void;
 }
@@ -131,13 +134,9 @@ export function createBody(deps: BodyDeps): Body {
   function stepGlide(g: Glide, dt: number): void {
     if (glide !== g) return;
     g.elapsedMs += dt * 1000;
-    const share = Math.min(1, g.elapsedMs / SEAT_GLIDE_MS);
-    const nextLine = share >= 1 ? g.to : g.from + (g.to - g.from) * share;
-    const step = g.line - nextLine;
-    const rect = deps.box.rect();
-    void deps.box.moveTo(rect.x, rect.y + step);
-    renderer.setPerchTarget({ edgeLocalYpx: nextLine });
-    g.line = nextLine;
+    const share = easeInOut(g.elapsedMs / SEAT_GLIDE_MS);
+    void deps.box.moveTo(deps.box.rect().x, g.fromY + (g.toY - g.fromY) * share);
+    renderer.setPerchTarget({ edgeLocalYpx: g.fromLine + (g.toLine - g.fromLine) * share });
     if (share < 1) return;
     stopGlide();
     const browser = deps.browser();
@@ -152,22 +151,19 @@ export function createBody(deps: BodyDeps): Body {
     browserAtSeat = { ...browser };
     const rect = deps.box.rect();
     if (posture !== "sit") standing = probe.charHpx / rect.height;
-    const line = browser.y - rect.y;
-    const target = SEAT_LINE_SHARE * rect.height;
-    const startLine = reduced() ? target : line;
-    renderer.setPerchTarget({ edgeLocalYpx: startLine });
+    const toLine = SEAT_LINE_SHARE * rect.height;
+    const toY = browser.y - toLine;
+    const hipsLine = deps.box.canvas().y + probe.seatPx.y - rect.y;
+    const fromLine = reduced() ? toLine : hipsLine;
+    renderer.setPerchTarget({ edgeLocalYpx: fromLine });
     sitClaim = renderer.playMotion({ id: PERCH_MOTION_ID });
     setPosture("sit");
     if (reduced()) {
-      if (line !== target) void deps.box.moveTo(rect.x, rect.y + (line - target));
+      void deps.box.moveTo(rect.x, toY);
       enableDrag(browser);
       return;
     }
-    if (line === target) {
-      enableDrag(browser);
-      return;
-    }
-    const g: Glide = { from: line, to: target, line: startLine, elapsedMs: 0, off: () => {} };
+    const g: Glide = { fromY: rect.y, toY, fromLine, toLine, elapsedMs: 0, off: () => {} };
     glide = g;
     g.off = renderer.onTick(({ dt }) => stepGlide(g, dt));
   }

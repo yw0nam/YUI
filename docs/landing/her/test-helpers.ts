@@ -161,6 +161,11 @@ export function createHarness(
     for (const fn of [...tickers]) fn({ dt, elapsed: 0, vrm: null as never });
   }
 
+  /** Half a second: her seat glide is over. */
+  function settle(): void {
+    for (let i = 0; i < 5; i++) tick(0.1);
+  }
+
   return {
     body,
     climb,
@@ -179,10 +184,9 @@ export function createHarness(
     seatOnTop(): void {
       box.setFrame({ x: 420, y: BROWSER.y - FEET.y, ...BOX_SIZE });
       body.seat();
-      tick(0.1);
-      tick(0.1);
-      tick(0.1);
+      settle();
     },
+    settle,
     moveBrowser(dx: number, dy: number): void {
       if (!browserRect) return;
       browserRect = { ...browserRect, x: browserRect.x + dx, y: browserRect.y + dy };
