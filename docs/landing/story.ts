@@ -93,6 +93,7 @@ export async function runStory(ports: StoryPorts): Promise<void> {
 
   const playFilm = async (card: boolean) => {
     search.showFilm();
+    her.act(null);
     await her.climb();
     her.act("watching");
     if (card) showTake();
