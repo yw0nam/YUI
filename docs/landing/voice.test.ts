@@ -51,6 +51,91 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
+interface FakeSource {
+  buffer: AudioBuffer | null;
+  onended: (() => void) | null;
+  started: boolean;
+  stopped: boolean;
+  connect(node: unknown): void;
+  start(): void;
+  stop(): void;
+  end(): void;
+}
+
+function audioHarness(decodeMs: number) {
+  const sources: FakeSource[] = [];
+  class FakeContext {
+    state = "running";
+    destination = {};
+    createAnalyser() {
+      return {
+        fftSize: 256,
+        connect: (node: unknown) => node,
+        disconnect() {},
+        getByteTimeDomainData(buffer: Uint8Array) {
+          buffer.fill(192);
+        },
+      };
+    }
+    createGain() {
+      return {
+        context: this,
+        gain: { value: 1, setTargetAtTime() {} },
+        connect: (node: unknown) => node,
+      };
+    }
+    createBufferSource(): FakeSource {
+      const source: FakeSource = {
+        buffer: null,
+        onended: null,
+        started: false,
+        stopped: false,
+        connect() {},
+        start() {
+          source.started = true;
+          sources.push(source);
+        },
+        stop() {
+          source.stopped = true;
+          source.onended?.();
+        },
+        end() {
+          source.onended?.();
+        },
+      };
+      return source;
+    }
+    decodeAudioData(_buffer: ArrayBuffer): Promise<AudioBuffer> {
+      return new Promise((resolve) => {
+        setTimeout(() => resolve({} as AudioBuffer), decodeMs);
+      });
+    }
+    suspend() {
+      return Promise.resolve();
+    }
+    resume() {
+      return Promise.resolve();
+    }
+  }
+  vi.stubGlobal("AudioContext", FakeContext);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    })),
+  );
+  return { sources };
+}
+
+async function audioVoice(decodeMs: number) {
+  const { sources } = audioHarness(decodeMs);
+  const voice = await import("./voice");
+  window.dispatchEvent(new Event("pointerdown"));
+  voice.preloadSounds();
+  return { voice, sources };
+}
+
 describe("say", () => {
   it("every shipped line has one recorded time per phrase, rising, the last before its end", async () => {
     const { LINES } = await import("./lines");
@@ -79,6 +164,54 @@ describe("say", () => {
     expect(urls.some((url) => url.includes("arrive"))).toBe(false);
     preloadSounds();
     expect(spy).toHaveBeenCalledTimes(7);
+  });
+
+  it("stops the aside's source when a story line starts, and only the current line's end clears her mouth", async () => {
+    const { voice, sources } = await audioVoice(0);
+    await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
+
+    const cut = voice.aside("pat");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sources).toHaveLength(1);
+    expect(sources[0].started).toBe(true);
+
+    const line = voice.say("watch");
+    await vi.advanceTimersByTimeAsync(0);
+    await cut;
+    expect(sources).toHaveLength(2);
+    expect(sources[0].stopped).toBe(true);
+    expect(voice.mouth(0)).toBe(1);
+
+    sources[0].end();
+    expect(voice.mouth(0)).toBe(1);
+    sources[1].end();
+    await vi.advanceTimersByTimeAsync(440);
+    await line;
+  });
+
+  it("starts a phrase's callback at its time from the moment the source starts, even when decoding is slow", async () => {
+    const { voice, sources } = await audioVoice(500);
+    await vi.advanceTimersByTimeAsync(1);
+    const shown: number[] = [];
+    const line = voice.say("watch", (n) => shown.push(n));
+    await vi.advanceTimersByTimeAsync(0);
+
+    await vi.advanceTimersByTimeAsync(498);
+    expect(sources).toHaveLength(0);
+    expect(shown).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sources).toHaveLength(1);
+    expect(shown).toEqual([]);
+
+    await vi.advanceTimersByTimeAsync(59);
+    expect(shown).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(shown).toEqual([0]);
+
+    sources[0].end();
+    await vi.advanceTimersByTimeAsync(380);
+    await line;
   });
 
   it("shows each phrase when it starts and settles at the line's end", async () => {
