@@ -21,17 +21,15 @@ const her = (() => {
     return null;
   }
 })();
-if (her) {
-  onTerminalMoved(() => {
-    her.terminalMoved();
-    layout();
-  });
-  addEventListener("resize", () => {
-    placeTerminal();
-    her.resized();
-    layout();
-  });
-}
+onTerminalMoved(() => {
+  her?.terminalMoved();
+  layout();
+});
+addEventListener("resize", () => {
+  placeTerminal();
+  her?.resized();
+  layout();
+});
 
 void runStory({
   terminal,

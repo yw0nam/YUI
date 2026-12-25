@@ -82,8 +82,8 @@ export const terminal = {
     const note = print(
       '\n<b>She could not load.</b>\n<i>Check your connection, or meet her on</i> <a href="https://github.com/yw0nam/YUI" target="_blank" rel="noopener">github.com/yw0nam/YUI</a>\n\n<button type="button">Try again</button>',
     );
-    if (!terminalTouched()) fitTerminal();
     if (bar) bar.hidden = true;
+    if (!terminalTouched()) fitTerminal();
     announce("She could not load. Check your connection and try again.");
     return new Promise<void>((resolve) => {
       note.querySelector("button")?.addEventListener("click", () => {

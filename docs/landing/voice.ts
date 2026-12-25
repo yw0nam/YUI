@@ -6,6 +6,8 @@ import closingUrl from "./voice/closing.mp3?url";
 
 const LIPSYNC_GAIN = 6;
 const LETTERS_PER_MS = 1 / 40;
+/** How long the finished line stands before the last card. */
+const FINISHED_LINE_MS = 750;
 
 const bubble = createSurfaces({
   mount: $("pet"),
@@ -90,10 +92,10 @@ export async function say(line: string) {
   bubble.beginSpeech();
   for (const word of line.match(/\S+\s*/g) ?? []) {
     bubble.pushSpeech(word);
-    await wait(reduced ? 0 : 45);
+    await wait(reduced ? 0 : word.length / LETTERS_PER_MS);
   }
   bubble.endSpeech({ defer: true });
-  await (aloud ?? wait(line.length / LETTERS_PER_MS));
+  await (aloud ?? wait(reduced ? line.length / LETTERS_PER_MS : FINISHED_LINE_MS));
   written = false;
   bubble.finishSpeech();
 }

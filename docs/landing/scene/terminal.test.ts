@@ -177,4 +177,24 @@ describe("slideTerminal", () => {
     expect(h.frames).toHaveLength(0);
     expect(h.terminal.terminalRect().x).toBe(116);
   });
+
+  it("seatPoint stays on the visible part of the terminal with room for half her seat mark", async () => {
+    const h = await open(false, {
+      pageWidth: 1440,
+      pageHeight: 900,
+      termWidth: 620,
+      termHeight: 330,
+    });
+    expect(h.terminal.seatPoint().x).toBeCloseTo(493.6);
+
+    h.el.dispatchEvent(pointer("pointerdown", 100, 100));
+    h.el.dispatchEvent(pointer("pointermove", 1500, 100));
+    h.el.dispatchEvent(new PointerEvent("lostpointercapture", { pointerId: 1 }));
+    expect(h.terminal.seatPoint()).toEqual({ x: 1375, y: 306 });
+
+    h.el.dispatchEvent(pointer("pointerdown", 1400, 100));
+    h.el.dispatchEvent(pointer("pointermove", -1000, 100));
+    h.el.dispatchEvent(new PointerEvent("lostpointercapture", { pointerId: 1 }));
+    expect(h.terminal.seatPoint()).toEqual({ x: 65, y: 306 });
+  });
 });

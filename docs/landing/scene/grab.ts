@@ -1,5 +1,6 @@
 import type { FaceLease, MotionClaim, Renderer } from "../../../src/renderer";
 import type { Body } from "../her/body";
+import { moveTo } from "../shared/dom";
 import { setPaused } from "../shared/pause";
 
 const PRESS_MOVE_PX = 4;
@@ -14,7 +15,7 @@ export interface Entrance {
 export interface GrabDeps {
   handle: HTMLElement;
   body: Pick<Body, "posture" | "grab" | "dragTo" | "release" | "seat">;
-  renderer: Pick<Renderer, "playMotion" | "showFace">;
+  renderer: Pick<Renderer, "playMotion" | "showFace" | "getTapPoints" | "onTick">;
   /** The Entrance that may still run, if any. */
   entrance: () => Entrance | null;
   /** The terminal's seat point x on the page. */
@@ -31,6 +32,19 @@ type PatHold = { claim: MotionClaim | null; face: FaceLease };
 export function createGrab({ handle, body, renderer, entrance, seatAt }: GrabDeps): Grab {
   let press: { x: number; y: number; dragged: boolean; pat: PatHold | null; timer: number } | null =
     null;
+
+  /** Lays the drag handle over her as she is drawn now. */
+  function coverHer() {
+    const points = renderer.getTapPoints();
+    if (!points?.head || !points.hips) return;
+    const { head, hips, charHpx } = points,
+      top = head.y - 0.16 * charHpx,
+      width = 0.42 * charHpx;
+    moveTo(handle, hips.x - width / 2, top);
+    handle.style.width = `${width}px`;
+    handle.style.height = `${hips.y + 0.5 * charHpx - top}px`;
+  }
+  renderer.onTick(coverHer);
 
   /** Stops an Entrance that plays, then seats her at the terminal's seat point. */
   function seat(): void {

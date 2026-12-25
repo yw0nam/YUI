@@ -2,8 +2,38 @@ import { prefersReducedMotion } from "../../../src/ambient/liveliness/tier1";
 import type { ScreenRect } from "../../../src/contract";
 import { type BottomEdgeDeps, createBottomEdgeEntrance } from "../../../src/features/entrance";
 import { clampToWorkArea } from "../../../src/io/window/geometry/screen-geometry";
+import type { Renderer } from "../../../src/renderer";
 import { avatar } from "./assets";
 import type { Box } from "./box";
+
+/** When her feet are down in entrance_pop.vrma: her hips stop rising and falling from here. */
+const POP_LANDS_S = 1.3;
+
+export interface FeetWatchDeps {
+  renderer: Pick<Renderer, "onTick" | "getCurrentMotion" | "getCurrentMotionTime">;
+  done: Promise<void>;
+  /** Shows her when the peek clip has started. */
+  onReveal(): void;
+  /** The Entrance has ended, however it ended. */
+  onEnd(): void;
+}
+
+/** Resolves when her feet are down, or when the Entrance ends first. */
+export function watchFeetDown({ renderer, done, onReveal, onEnd }: FeetWatchDeps): Promise<void> {
+  return new Promise<void>((landed) => {
+    const off = renderer.onTick(() => {
+      const clip = renderer.getCurrentMotion()?.id,
+        time = renderer.getCurrentMotionTime() ?? 0;
+      if (clip === "entrance_peek" && time > 0) onReveal();
+      if (clip === "entrance_pop" && time >= POP_LANDS_S) landed();
+    });
+    void done.finally(() => {
+      onEnd();
+      off();
+      landed();
+    });
+  });
+}
 
 export interface EnterDeps {
   box: Box;

@@ -52,6 +52,8 @@ function harness() {
     },
   };
   const renderer: GrabDeps["renderer"] = {
+    getTapPoints: () => null,
+    onTick: () => () => {},
     playMotion: (signal) => {
       if (!signal) return null;
       calls.push(`playMotion ${signal.id}`);
