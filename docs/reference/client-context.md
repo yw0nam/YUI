@@ -1062,7 +1062,7 @@ generate_express({
 {
   "emotion_id": "happy",
   "motion_id": "dance",
-  "voice": { "tags": ["😆", "👂"] }
+  "voice": { "tags": "calm, gentle", "style_caption": "落ち着いた話し方。" }
 }
 ```
 
@@ -1107,7 +1107,7 @@ The gate never trims, truncates or repairs a voice. An empty object is valid onl
 
 | Provider | `voice` shape | What the client sends |
 |---|---|---|
-| Irodori | `tags`: array of the adapter's 39 emoji, `maxItems: 4`, repeats allowed. `caption`: string, `maxLength: 200`. `required: []` | `input` is the joined `tags`, one space, then the text, when `tags` is non-empty. `caption`, when its trim is non-empty, as `irodori.caption` |
+| Irodori | `tags`: string, `maxLength: 200`. `scope`: string, `enum` of `soft`, `whisper`, `slow`, `fast`, `forceful`. `style_caption`: string, `maxLength: 200`. `required: []` | `input` carries `[tags]` ahead of the text, and `scope` wraps the line as `<soft>[tags]text</soft>` or `[tags]<slow>text</slow>`. `style_caption`, when its trim is non-empty, as `irodori.style_caption` |
 | OpenAI | `instructions`: string, `maxLength: 200`, required | `instructions`, when its trim is non-empty |
 | Qwen3-TTS Base | No per-sentence direction | The selected reference ID is the speech request's `voice`. |
 | Style-Bert-VITS2 | `style`: string, `enum` of the active model's `style2id` keys, sorted, `required`, `additionalProperties: false`, `description` "Voice style supported by the active Style-Bert-VITS2 model; never put the words to speak here" | `style`, as the `style` query parameter of `POST /voice`, when the accepted voice carries it. Omitted otherwise, and the server then uses its default, `Neutral` |
@@ -1119,7 +1119,7 @@ A cue's `voice` is checked against the schema the vocabulary currently publishes
 
 An accepted voice is written into the request in the provider's wire format, as the table states. Fish reads `[` and `]` as the edges of a direction, so its adapter removes them from inside the direction and wraps the rest in one pair.
 
-Each description says what the field does in the provider's own terms and that the words to speak never go in it. The Irodori `tags` description lists `emoji = meaning` pairs and says a repeat intensifies. OpenAI declares no voice schema for `tts-1`, `tts-1-hd` or any model id that starts with `tts-1-`.
+Each description says what the field does in the provider's own terms and that the words to speak never go in it. The Irodori `tags` description gives lower-case, comma-separated examples. OpenAI declares no voice schema for `tts-1`, `tts-1-hd` or any model id that starts with `tts-1-`.
 
 ### What happens to a voice
 
@@ -1154,17 +1154,17 @@ Example:
 
 ```text
 "Hello User!"
-generate_express({ emotion_id: "happy", motion_id: "dance", voice: { "tags": ["😆"] } })
+generate_express({ emotion_id: "happy", motion_id: "dance", voice: { "tags": "cheerful, playful" } })
 " How was your day?"
-generate_express({ emotion_id: "curious", motion_id: "laugh", voice: { "tags": ["👂"] } })
+generate_express({ emotion_id: "curious", motion_id: "laugh", voice: { "tags": "soft, gentle", "scope": "whisper" } })
 ```
 
 This means:
 
 - say `"Hello User!"`;
-- place a happy/dance cue with a 😆 tag on that greeting;
+- place a happy/dance cue with cheerful, playful tags on that greeting;
 - say `" How was your day?"`;
-- place a curious/laugh cue with a 👂 whisper tag on the question.
+- place a curious/laugh cue with soft, gentle tags in a whisper scope on the question.
 
 ## Streaming shape
 
@@ -1173,19 +1173,19 @@ event: response.output_text.delta
 data: {"type":"response.output_text.delta","item_id":"msg_1","delta":"Hello User!","sequence_number":2}
 
 event: response.output_item.added
-data: {"type":"response.output_item.added","output_index":1,"item":{"id":"fc_1","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"happy\",\"motion_id\":\"dance\",\"voice\":{\"tags\":[\"😆\"]}}"},"sequence_number":3}
+data: {"type":"response.output_item.added","output_index":1,"item":{"id":"fc_1","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"happy\",\"motion_id\":\"dance\",\"voice\":{\"tags\":\"cheerful, playful\"}}"},"sequence_number":3}
 
 event: response.output_item.done
-data: {"type":"response.output_item.done","output_index":1,"item":{"id":"fc_1","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"happy\",\"motion_id\":\"dance\",\"voice\":{\"tags\":[\"😆\"]}}"},"sequence_number":4}
+data: {"type":"response.output_item.done","output_index":1,"item":{"id":"fc_1","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"happy\",\"motion_id\":\"dance\",\"voice\":{\"tags\":\"cheerful, playful\"}}"},"sequence_number":4}
 
 event: response.output_text.delta
 data: {"type":"response.output_text.delta","item_id":"msg_1","delta":" How was your day?","sequence_number":5}
 
 event: response.output_item.added
-data: {"type":"response.output_item.added","output_index":2,"item":{"id":"fc_2","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"curious\",\"motion_id\":\"laugh\",\"voice\":{\"tags\":[\"👂\"]}}"},"sequence_number":6}
+data: {"type":"response.output_item.added","output_index":2,"item":{"id":"fc_2","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"curious\",\"motion_id\":\"laugh\",\"voice\":{\"tags\":\"soft, gentle\",\"scope\":\"whisper\"}}"},"sequence_number":6}
 
 event: response.output_item.done
-data: {"type":"response.output_item.done","output_index":2,"item":{"id":"fc_2","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"curious\",\"motion_id\":\"laugh\",\"voice\":{\"tags\":[\"👂\"]}}"},"sequence_number":7}
+data: {"type":"response.output_item.done","output_index":2,"item":{"id":"fc_2","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"curious\",\"motion_id\":\"laugh\",\"voice\":{\"tags\":\"soft, gentle\",\"scope\":\"whisper\"}}"},"sequence_number":7}
 
 event: response.output_text.done
 data: {"type":"response.output_text.done","item_id":"msg_1","text":"Hello User! How was your day?","sequence_number":8}
@@ -1225,7 +1225,7 @@ A tool round interleaved after speech gets the long budget again for its own dur
 
 ```text
 generate_express({
-  voice: { tags: ["Hello User!"] }
+  voice: { tags: "Hello User!" }
 })
 ```
 

@@ -97,7 +97,7 @@ Hold a shortcut while you speak and let go to send, from any app. It is meant fo
 
 | Provider | Kind | Needs |
 | --- | --- | --- |
-| Irodori | TTS | An Irodori TTS server on port 8088, and the model `irodori-tts` |
+| Irodori | TTS | An Irodori TTS server that serves a v5 checkpoint on port 8088, and the model `irodori-tts` |
 | OpenAI | TTS | An OpenAI key, and the model `gpt-4o-mini-tts` |
 | Fish Audio | TTS | A Fish Audio key, and the model `s2.1-pro-free` |
 | Style-Bert-VITS2 | TTS | A running FastAPI server with a model and a speaker |
@@ -113,4 +113,4 @@ Hold a shortcut while you speak and let go to send, from any app. It is meant fo
 ## Go deeper
 
 - [Configuration](../reference/configuration.md): every voice key, and what each provider sends.
-- [Voice direction](tts-emotion/): the `voice` object each provider takes, and the Irodori emoji tags.
+- [Voice direction](tts-emotion/): the `voice` object each provider takes, and the Irodori tags, scopes and style caption.
