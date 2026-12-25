@@ -43,7 +43,7 @@ export function agentTriggerableMotionIds(motions: MotionRegistry): string[] {
     .map(([id]) => id);
 }
 
-/** The catalog pool at `closeness`: the entry's own clip while she speaks, else its own list, else the baseline alone. */
+/** The catalog pool at `closeness`: the baseline alone while she speaks; else its own list, else the plain variants, else the baseline alone. */
 export function idleCatalog(
   pool: IdleVariantPool,
   closeness: Closeness,
