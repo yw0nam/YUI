@@ -2,6 +2,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Posture } from "../her/body";
 import { createGrab, type Entrance, type GrabDeps } from "./grab";
+import { isPaused, setPaused } from "./pause";
+
+vi.hoisted(() => {
+  (globalThis as { matchMedia?: unknown }).matchMedia = (query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+  });
+});
 
 const SEAT_X = 456;
 
@@ -94,6 +106,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  setPaused(false);
   document.body.innerHTML = "";
 });
 
@@ -190,6 +203,31 @@ describe("createGrab", () => {
     expect(h.calls).toEqual([]);
 
     entrance.end();
+    await settle();
+
+    expect(h.calls).toEqual([`seat ${SEAT_X}`]);
+  });
+
+  it("picking her up turns the pause off", () => {
+    const h = harness();
+    setPaused(true);
+    expect(isPaused()).toBe(true);
+
+    h.handle.dispatchEvent(pointer("pointerdown", 100, 100));
+    h.handle.dispatchEvent(pointer("pointermove", 103, 100));
+    expect(isPaused()).toBe(true);
+    h.handle.dispatchEvent(pointer("pointermove", 104, 100));
+
+    expect(isPaused()).toBe(false);
+  });
+
+  it("seating her turns the pause off", async () => {
+    const h = harness();
+    setPaused(true);
+    expect(isPaused()).toBe(true);
+
+    h.handle.click();
+    expect(isPaused()).toBe(false);
     await settle();
 
     expect(h.calls).toEqual([`seat ${SEAT_X}`]);
