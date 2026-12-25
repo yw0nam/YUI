@@ -30,6 +30,8 @@ export function placeTerminal() {
   else put(p.width * 0.05, clamp(p.height * 0.34, 250, p.height - el.offsetHeight - 40));
 }
 
+export function slideTerminal(): void {}
+
 el.addEventListener("pointerdown", (e) => {
   if (e.button !== 0 || (e.target as Element).closest("a, button")) return;
   el.setPointerCapture(e.pointerId);
