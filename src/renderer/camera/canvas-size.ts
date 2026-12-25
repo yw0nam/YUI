@@ -19,7 +19,7 @@ export interface CanvasSize {
 }
 
 export function createCanvasSize(deps: CanvasSizeDeps): CanvasSize {
-  const { mount, setSize, rigResize } = deps;
+  const { mount, setSize, rigResize, draw } = deps;
   // Cached mount rect (viewport-relative); mount is inset:0, so its rect only
   // moves with the same layout changes that resize it.
   let mountRect = mount.getBoundingClientRect();
@@ -30,6 +30,7 @@ export function createCanvasSize(deps: CanvasSizeDeps): CanvasSize {
     setSize(w, h);
     rigResize(w, h);
     mountRect = mount.getBoundingClientRect();
+    draw();
   }
   resize();
 
