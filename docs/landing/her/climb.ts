@@ -48,11 +48,14 @@ export interface ClimbDeps {
 export interface Climb {
   /** Climbs the browser's side and sits on its top edge. */
   climb(): Promise<void>;
-  /** The page or the browser changed size while she climbs. */
-  resized(): void;
-  /** Ends a running climb and unparks her; true when one was running. */
+  /** Ends a running climb and unparks her; true when one was running. The climb finishes when `seat` runs. */
   end(): Promise<boolean>;
-  /** Seats her on the browser as it is now. */
+  /** Seats her on the browser as it is now, at her box's current size. */
+  seat(): Promise<void>;
+}
+
+interface ActiveClimb {
+  end(): Promise<boolean>;
   seat(): Promise<void>;
 }
 
@@ -69,7 +72,7 @@ interface Geometry {
 export function createClimb(deps: ClimbDeps): Climb {
   const { renderer } = deps;
   const reduced = deps.reducedMotion ?? prefersReducedMotion;
-  let active: { resize(): void } | null = null;
+  let active: ActiveClimb | null = null;
 
   function geometry(): Geometry | null {
     const browser = deps.browser();
@@ -133,11 +136,34 @@ export function createClimb(deps: ClimbDeps): Climb {
 
     let stopReason: "resize" | null = null;
     let stopLegs = () => {};
-    const handle = {
-      resize: () => {
-        if (stopReason) return;
+    let endedResolve = () => {};
+    let seatRequest = () => {};
+    let finishClimb = () => {};
+    const ended = new Promise<void>((resolve) => {
+      endedResolve = resolve;
+    });
+    const seatReady = new Promise<void>((resolve) => {
+      seatRequest = resolve;
+    });
+    const runDone = new Promise<void>((resolve) => {
+      finishClimb = resolve;
+    });
+    const handle: ActiveClimb = {
+      async end() {
+        if (!active || active !== handle) return false;
         stopReason = "resize";
         stopLegs();
+        await ended;
+        return true;
+      },
+      async seat() {
+        if (active === handle && stopReason === "resize") {
+          seatRequest();
+          await runDone;
+          return;
+        }
+        const current = geometry();
+        if (current) await placeSeated(current);
       },
     };
     active = handle;
@@ -149,7 +175,13 @@ export function createClimb(deps: ClimbDeps): Climb {
         off();
         runner.releaseClaim({ loopingOnly: true });
         renderer.setBodyYaw(0, CLIMB_YAW_EASE_MS);
+        deps.box.unpark();
+        if (stopReason === "resize") {
+          endedResolve();
+          await seatReady;
+        }
         await placeSeated(geometry() ?? geo);
+        finishClimb();
       };
       const startX = geo.wallFeetX - geo.anchor.x;
       const startY = geo.floor - geo.anchor.y;
@@ -247,12 +279,15 @@ export function createClimb(deps: ClimbDeps): Climb {
 
   return {
     climb,
-    resized() {
-      active?.resize();
-    },
     async end() {
-      return false;
+      return active ? active.end() : false;
     },
-    async seat() {},
+    async seat() {
+      if (active) await active.seat();
+      else {
+        const geo = geometry();
+        if (geo) await placeSeated(geo);
+      }
+    },
   };
 }

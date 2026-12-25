@@ -143,12 +143,13 @@ export function createQuit({ renderer, box }: Deps) {
   }
 
   return {
-    /** The page has a new size while she is close: she stays close, and her own place is by the browser again. */
-    resized(): void {
-      if (!way) return;
+    /** The page has a new size while she is close: she stays close, and her own place is by the browser again; false when she was not close. */
+    resized(): boolean {
+      if (!way) return false;
       const size = herSize();
       const x = browser.getBoundingClientRect().right + (me.edge - me.x) * size.height;
       chart({ ...size, x, y: page().height - me.foot * size.height }, way.share);
+      return true;
     },
     /** Shows the button, fainter than Play. */
     offer(): void {

@@ -80,7 +80,7 @@ export function createBody(deps: BodyDeps): Body {
   let browserAtSeat: ScreenRect | null = null;
   let sitClaim: MotionClaim | null = null;
   let glide: Glide | null = null;
-  let fall: { stop: () => void } | null = null;
+  let fall: { stop: () => void; hold: () => void } | null = null;
 
   const setPosture = (next: Posture): void => {
     if (posture === next) return;
@@ -156,6 +156,8 @@ export function createBody(deps: BodyDeps): Body {
     const probe = renderer.getPerchProbe();
     if (!browser || !probe) return;
     stopGlide();
+    sitClaim?.release();
+    sitClaim = null;
     browserAtSeat = { ...browser };
     const rect = deps.box.rect();
     const line = browser.y - rect.y;
@@ -228,6 +230,9 @@ export function createBody(deps: BodyDeps): Body {
           if (fall === handle) fall = null;
           resolve();
         },
+        hold: () => {
+          off();
+        },
       };
       fall = handle;
       off = renderer.onTick(({ dt }) => {
@@ -245,6 +250,12 @@ export function createBody(deps: BodyDeps): Body {
         handle.stop();
       });
     });
+  }
+
+  function freezeFall(): boolean {
+    if (posture !== "fall" || !fall) return false;
+    fall.hold();
+    return true;
   }
 
   function resized(): void {
@@ -285,6 +296,6 @@ export function createBody(deps: BodyDeps): Body {
     browserMoved,
     comeDown,
     resized,
-    freezeFall: () => false,
+    freezeFall,
   };
 }

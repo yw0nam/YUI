@@ -15,7 +15,15 @@ import { takeHermesDown } from "./hermes-screen";
 import { arrivalX, layout, placeBrowser } from "./layout";
 import { herSize, page } from "./page";
 import { createPat } from "./pat";
-import { browserRect, onDrag, onMoved, placeWindow, setDraggable } from "./window";
+import {
+  browserRect,
+  cutToPage,
+  movedByVisitor,
+  onDrag,
+  onMoved,
+  placeWindow,
+  setDraggable,
+} from "./window";
 
 const FADE_MS = 200;
 
@@ -32,7 +40,7 @@ export interface Her {
   climb(): Promise<void>;
   comeDown(): Promise<void>;
   act(cue: Cue | null): void;
-  resized(): void;
+  resized(): Promise<void>;
   layoutInfo(): HerPlace | null;
 }
 
@@ -70,6 +78,7 @@ export function createHer(): Her {
   let searchingSeated = false;
   let climbs = 0;
   let placed = false;
+  let standOffShare = 0;
 
   const fade = async (move: () => void | Promise<void>): Promise<void> => {
     el.classList.add("away");
@@ -100,14 +109,17 @@ export function createHer(): Her {
     return { ...p, width };
   }
 
-  function placeBrowserBesideHer(): void {
-    if (placed) return;
+  function placeBrowserBesideHer(force = false): void {
+    if (placed && !force) return;
     const probe = renderer.getPerchProbe();
     const anchor = renderer.getCharacterAnchor();
     if (!probe || !anchor) return;
-    placed = true;
     const rect = box.rect();
-    const at = placeBrowser(rect.x + anchor.x, avatar.climb.wall_offset_frac * probe.charHpx);
+    if (!placed) standOffShare = (avatar.climb.wall_offset_frac * probe.charHpx) / rect.height;
+    placed = true;
+    const size = herSize();
+    const k = size.height / rect.height;
+    const at = placeBrowser(rect.x + anchor.x * k, standOffShare * size.height);
     placeWindow(at.x, at.y);
   }
 
@@ -162,7 +174,12 @@ export function createHer(): Her {
     },
     async enter() {
       const stop = new AbortController();
-      const slip = () => void takeHermesDown();
+      let slipped = false;
+      const slip = () => {
+        if (slipped) return;
+        slipped = true;
+        void takeHermesDown();
+      };
       const done = enter({
         renderer,
         box,
@@ -178,6 +195,7 @@ export function createHer(): Her {
         onEnd: () => {
           entering = null;
           el.classList.remove("away");
+          slip();
           relayout();
         },
         onSlip: slip,
@@ -202,10 +220,25 @@ export function createHer(): Her {
     act(cue) {
       acting.act(cue);
     },
-    resized() {
-      resizeHer({ box, size: herSize, body, renderer, entrance: () => entering });
-      climb.resized();
-      relayout();
+    async resized() {
+      await resizeHer({
+        box,
+        size: herSize,
+        body,
+        renderer,
+        entrance: () => entering,
+        endClimb: () => climb.end(),
+        seatOnBrowser: () => climb.seat(),
+        freezeFall: () => body.freezeFall(),
+        seated: () => body.posture() === "sit",
+        browser: {
+          placed: () => placed,
+          moved: movedByVisitor,
+          place: () => placeBrowserBesideHer(true),
+          cut: cutToPage,
+        },
+        layout: relayout,
+      });
     },
   };
 }

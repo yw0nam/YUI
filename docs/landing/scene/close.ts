@@ -1,7 +1,6 @@
 import type { Her } from "./her";
 import { layout } from "./layout";
 import { createQuit } from "./quit";
-import { resized as windowResized } from "./window";
 
 export type QuitHandle = ReturnType<typeof createQuit>;
 
@@ -12,8 +11,8 @@ export interface Close {
   port: { take(): Promise<void>; lookUp(): void; giveBack(): Promise<void> };
   /** Re-lays the page around her as she is now. */
   relayout(): void;
-  /** The page changed size: the browser first, then the close-up or her, then the layout. */
-  resized(): void;
+  /** The page changed size: the close-up if it has her, else her resize, then the layout. */
+  resized(): Promise<void>;
 }
 
 /** Owns her close-up at Quit, the page's layout around her and the resize order. */
@@ -21,7 +20,7 @@ export function createClose(her: Her | null): Close {
   const quit: QuitHandle = her
     ? createQuit({ renderer: her.renderer, box: her.box })
     : {
-        resized() {},
+        resized: () => false,
         offer() {},
         withdraw() {},
         pressed: () => new Promise<void>(() => {}),
@@ -34,14 +33,19 @@ export function createClose(her: Her | null): Close {
     const info = her?.layoutInfo() ?? null;
     layout(info ? { ...info, where: close ? "close" : info.where } : null);
   };
-  const resized = () => {
-    windowResized();
-    if (close) quit.resized();
-    else her?.resized();
-    relayout();
+  const resized = async () => {
+    if (close) {
+      if (quit.resized()) {
+        relayout();
+        return;
+      }
+      close = false;
+    }
+    if (her) await her.resized();
+    else relayout();
   };
   her?.renderer.onTick(() => relayout());
-  addEventListener("resize", resized);
+  addEventListener("resize", () => void resized());
   relayout();
   return {
     quit,
