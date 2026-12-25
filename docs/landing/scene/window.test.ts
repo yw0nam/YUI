@@ -14,8 +14,27 @@ vi.hoisted(() => {
 
 async function open() {
   vi.resetModules();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+    cb(0);
+    return 0;
+  });
+  vi.stubGlobal("cancelAnimationFrame", () => {});
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({ ok: false }) as Response),
+  );
   document.body.innerHTML =
-    '<main id="stage"><div id="browser"><button id="play"></button></div></main>';
+    '<main id="stage"><div id="browser"><button id="play"></button></div><div id="pet"></div>' +
+    '<button id="sound"></button><p id="live"></p><form id="ask"></form>' +
+    '<section id="take"></section><button id="quit"></button></main>';
   const stage = document.getElementById("stage") as HTMLElement;
   Object.defineProperty(stage, "clientWidth", { value: 1200 });
   Object.defineProperty(stage, "clientHeight", { value: 800 });

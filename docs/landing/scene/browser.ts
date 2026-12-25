@@ -5,11 +5,11 @@ import { setPaused } from "../shared/pause";
 import { handFocus } from "./focus";
 import { glide } from "./glide";
 import { arrange } from "./layout";
+import { QUERY } from "./search";
 
 export type PageId = "start" | "results" | "list" | "film" | "loading" | "watch" | "playing";
 export type CursorSpot = "search" | "list" | "film" | "copy" | "play";
 
-const QUERY = "feel-good public domain movie about 90 minutes";
 const CURSOR_PX_PER_MS = 0.9;
 const CURSOR_MS = [260, 620] as const;
 /** The cursor's own press, before the button answers it. */

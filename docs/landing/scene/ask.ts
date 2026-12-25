@@ -1,6 +1,8 @@
 import { ASK_LINE } from "../lines";
 import { typeOut, wait } from "../shared/clock";
 import { $, announce, reduced, show } from "../shared/dom";
+import { hush, showSound } from "../voice";
+import { arrange } from "./layout";
 
 const form = $<HTMLFormElement>("ask");
 let send = () => {};
@@ -11,9 +13,10 @@ form.addEventListener("submit", (e) => {
 });
 
 /** Shows the line in the input, ready to send; settles when the visitor has sent it. */
-export async function askSent(relayout: () => void = () => {}): Promise<void> {
+export async function askSent(): Promise<void> {
   const text = $("askText");
-  relayout();
+  showSound();
+  arrange();
   show(form, true);
   const sent = new Promise<void>((resolve) => {
     send = resolve;
@@ -30,8 +33,9 @@ export async function askSent(relayout: () => void = () => {}): Promise<void> {
     ]);
   }
   // On a narrow page the line has wrapped and the input is taller now.
-  relayout();
+  arrange();
   form.querySelector("button")?.focus({ preventScroll: true });
   await sent;
   show(form, false);
+  hush();
 }
