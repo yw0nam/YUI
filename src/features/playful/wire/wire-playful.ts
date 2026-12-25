@@ -78,7 +78,7 @@ export interface WirePlayfulDeps {
   /** Her standing, conversation and body readiness, created after this wiring. */
   availability: () => Pick<
     CharacterAvailability,
-    "isFree" | "isStanding" | "isConversationFree" | "canClaimBody" | "isInTurnBodyFree"
+    "isFree" | "isStanding" | "isConversationFree" | "canClaimBody" | "isStandingFree"
   >;
   /** Where her body is, once the dispatcher exists. */
   posture: () => Posture["state"];
@@ -191,10 +191,7 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
     setMouthTape: deps.renderer.setMouthTape,
   });
   const notepad = createNotepadReaction({
-    availability: {
-      isStanding: () => deps.availability().isStanding(),
-      isInTurnBodyFree: () => deps.availability().isInTurnBodyFree(),
-    },
+    availability: { isStandingFree: () => deps.availability().isStandingFree() },
     renderer: deps.renderer,
     onLineChange: deps.surfaces.onLineChange,
   });

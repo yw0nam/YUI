@@ -32,8 +32,7 @@ function wire(kind: "ambient" | "oneshot" = "ambient") {
   wireFocusChair({
     activeHours: { isFocusOn: () => true },
     availability: {
-      isStanding: () => true,
-      isInTurnBodyFree: () => true,
+      isStandingFree: () => true,
       isConversationFree: () => true,
     },
     renderer: {

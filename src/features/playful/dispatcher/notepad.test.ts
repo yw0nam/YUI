@@ -27,8 +27,7 @@ function setup(opts: { standing?: boolean; bodyFree?: boolean; held?: boolean } 
   });
   const reaction = createNotepadReaction({
     availability: {
-      isStanding: () => state.standing,
-      isInTurnBodyFree: () => state.bodyFree,
+      isStandingFree: () => state.standing && state.bodyFree,
     },
     renderer: {
       preloadMotion,
@@ -152,18 +151,14 @@ describe("createNotepadReaction", () => {
     reaction.dispose();
   });
 
-  it.each<[string, { standing?: boolean; bodyFree?: boolean }]>([
-    ["standing is false", { standing: false }],
-    ["her body is not free", { bodyFree: false }],
-  ])("asks nothing while she cannot perform with %s, and asks once she can", async (_label, opts) => {
-    const { notepad, reaction, state, line, resolveFirst } = setup(opts);
+  it("asks nothing while she is not standing free, and asks once she is", async () => {
+    const { notepad, reaction, state, line, resolveFirst } = setup({ standing: false });
 
     line("paper");
     await vi.advanceTimersByTimeAsync(250);
     expect(notepad).toEqual([]);
 
     state.standing = true;
-    state.bodyFree = true;
     await vi.advanceTimersByTimeAsync(250);
     await resolveFirst();
     expect(notepad).toEqual([true]);

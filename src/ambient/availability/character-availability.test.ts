@@ -1,4 +1,4 @@
-/** character-availability.test.ts — the readiness meanings every staging reads: the five signal-driven ones one signal at a time, and isStanding across her posture, perch and peek. */
+/** character-availability.test.ts — the readiness meanings every staging reads: the six signal-driven ones one signal at a time, and isStanding and isStandingFree across her posture, perch and peek. */
 
 import { expect, it } from "vitest";
 import type { Posture } from "../../contract";
@@ -28,16 +28,17 @@ const meanings = (a: CharacterAvailability): boolean[] => [
   a.isInTurnBodyFree(),
   a.isInTurnReactionFree(),
   a.canClaimBody(),
+  a.isStandingFree(),
 ];
 
 it.each([
-  ["no signal", null, [true, true, true, true, true]],
-  ["away", "away", [false, true, false, false, false]],
-  ["executor busy", "executorBusy", [false, true, false, false, false]],
-  ["locomotion held", "locomotionHeld", [false, true, false, false, true]],
-  ["turn in flight", "pipelineBusy", [false, false, true, true, true]],
-  ["speech owed", "outstandingSpeech", [false, false, true, false, true]],
-] as const)("%s: the five readiness meanings", (_name, on, expected) => {
+  ["no signal", null, [true, true, true, true, true, true]],
+  ["away", "away", [false, true, false, false, false, false]],
+  ["executor busy", "executorBusy", [false, true, false, false, false, false]],
+  ["locomotion held", "locomotionHeld", [false, true, false, false, true, false]],
+  ["turn in flight", "pipelineBusy", [false, false, true, true, true, true]],
+  ["speech owed", "outstandingSpeech", [false, false, true, false, true, true]],
+] as const)("%s: the six readiness meanings", (_name, on, expected) => {
   expect(meanings(withSignalOn(on))).toEqual(expected);
 });
 
@@ -68,6 +69,7 @@ it.each([
   ["climbing", "climbing", false, false, false],
   ["falling", "falling", false, false, false],
   ["dragging", "dragging", false, false, false],
-] as const)("isStanding when she is %s", (_name, posture, perched, peeking, expected) => {
-  expect(withStanding(posture, perched, peeking).isStanding()).toBe(expected);
+] as const)("isStanding and isStandingFree when she is %s", (_name, posture, perched, peeking, expected) => {
+  const availability = withStanding(posture, perched, peeking);
+  expect([availability.isStanding(), availability.isStandingFree()]).toEqual([expected, expected]);
 });

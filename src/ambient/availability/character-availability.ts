@@ -22,17 +22,22 @@ export interface CharacterAvailability {
   canClaimBody(): boolean;
   /** Standing on her feet: not perched, seated, peeking, climbing, walking or dragged. */
   isStanding(): boolean;
+  /** Standing on her feet with her body free, her speech aside. */
+  isStandingFree(): boolean;
 }
 
 export function createCharacterAvailability(signals: AvailabilitySignals): CharacterAvailability {
   const bodyFree = (): boolean =>
     !signals.away() && !signals.executorBusy() && !signals.locomotionHeld();
+  const standing = (): boolean =>
+    signals.posture() === "standing" && !signals.perched() && !signals.peeking();
   return {
     isFree: () => bodyFree() && !signals.pipelineBusy() && !signals.outstandingSpeech(),
     isConversationFree: () => !signals.pipelineBusy() && !signals.outstandingSpeech(),
     isInTurnBodyFree: bodyFree,
     isInTurnReactionFree: () => bodyFree() && !signals.outstandingSpeech(),
     canClaimBody: () => !signals.away() && !signals.executorBusy(),
-    isStanding: () => signals.posture() === "standing" && !signals.perched() && !signals.peeking(),
+    isStanding: standing,
+    isStandingFree: () => standing() && bodyFree(),
   };
 }

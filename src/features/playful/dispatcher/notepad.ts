@@ -8,8 +8,8 @@ import type { BubbleLook } from "../../../ui/message/speech-bubble";
 const log = createLogger("notepad");
 
 export interface NotepadReactionDeps {
-  /** Her standing and body readiness. */
-  availability: Pick<CharacterAvailability, "isStanding" | "isInTurnBodyFree">;
+  /** Standing on her feet with her body free. */
+  availability: Pick<CharacterAvailability, "isStandingFree">;
   /** The Mouth tape state, the clips to preload and the Notepad. */
   renderer: Pick<Renderer, "preloadMotion" | "setNotepad" | "isNotepadHeld" | "isMouthTaped">;
   onLineChange(listener: (line: { look: BubbleLook } | null) => void): () => void;
@@ -54,7 +54,7 @@ export function createNotepadReaction(deps: NotepadReactionDeps): NotepadReactio
       askOff();
       return;
     }
-    if (!deps.availability.isStanding() || !deps.availability.isInTurnBodyFree()) return;
+    if (!deps.availability.isStandingFree()) return;
     preload().then(
       () => {
         if (token !== mine) return;

@@ -10,10 +10,7 @@ import type { TurnVoice } from "../turn/voice/wire-voice";
 
 export function wireFocusChair(deps: {
   activeHours: Pick<WindowActiveHours, "isFocusOn">;
-  availability: Pick<
-    CharacterAvailability,
-    "isStanding" | "isInTurnBodyFree" | "isConversationFree"
-  >;
+  availability: Pick<CharacterAvailability, "isStandingFree" | "isConversationFree">;
   renderer: Pick<Renderer, "setArmchair" | "onArmchair" | "getCurrentMotion">;
   stage: EventTarget;
   voice: Pick<TurnVoice, "onUtteranceStart">;
@@ -28,8 +25,7 @@ export function wireFocusChair(deps: {
   deps.register(
     createFocusChair({
       isFocusOn: () => deps.activeHours.isFocusOn(),
-      isStanding: deps.availability.isStanding,
-      isBodyFree: deps.availability.isInTurnBodyFree,
+      isStandingFree: deps.availability.isStandingFree,
       isConversationFree: deps.availability.isConversationFree,
       isAmbient: () => deps.renderer.getCurrentMotion()?.kind === "ambient",
       isEntranceRunning: deps.isEntranceRunning,
