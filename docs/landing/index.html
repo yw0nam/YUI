@@ -40,7 +40,7 @@ body { margin: 0; background: var(--wall-b); color: var(--yui-text); font-family
 .links a { padding: 12px; border-radius: var(--yui-radius-control); color: var(--yui-text-dim); font: 500 15px/20px var(--yui-font); text-decoration: none; }
 
 /* The terminal: a borderless window; the whole window is its drag handle. */
-.term { z-index: 2; width: min(620px, 47vw); height: 330px; padding: 16px 18px; border-radius: 12px; background: var(--term-bg); color: var(--term-fg); box-shadow: 0 0 0 1px var(--term-edge), var(--term-shadow);
+.term { z-index: 2; width: min(620px, 47vw); min-height: 330px; padding: 16px 18px; border-radius: 12px; background: var(--term-bg); color: var(--term-fg); box-shadow: 0 0 0 1px var(--term-edge), var(--term-shadow);
   font: 15px/23px var(--term-font); white-space: pre-wrap; overflow: clip; cursor: grab; touch-action: none; }
 .term:active { cursor: grabbing; }
 .term:focus-visible, .grab:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: 4px; }
@@ -96,7 +96,12 @@ body { margin: 0; background: var(--wall-b); color: var(--yui-text); font-family
 noscript { max-width: 60ch; padding: 72px 16px; font: 400 16px/1.5 var(--yui-font); }
 .sr { width: 1px; height: 1px; overflow: clip; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 760px) {
-  .term { width: calc(100vw - 32px); height: 262px; padding: 14px 16px; font-size: 14px; line-height: 20px; }
+  .term { width: calc(100vw - 32px); min-height: 262px; padding: 14px 16px; font-size: 14px; line-height: 20px; }
+  .ask { width: min(400px, calc(100vw - 32px)); }
+}
+/* Where the last card has no room below her bubble, it takes the bubble's place. */
+@media (max-width: 760px), (max-height: 700px) {
+  .stage:has(.take.on) .pet { opacity: 0; visibility: hidden; transition: opacity var(--yui-dur) var(--yui-ease), visibility 0s var(--yui-dur); }
 }
 @media (hover: hover) and (pointer: fine) {
   .btn:not(.main):hover { background: var(--yui-hover); }
