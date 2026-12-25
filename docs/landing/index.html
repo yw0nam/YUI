@@ -1,18 +1,21 @@
 <!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Before the first paint, so a dark system never sees the light wall. -->
+<script>document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "hearth" : "dawn";</script>
 <title>YUI: make your agent your waifu</title>
-<meta name="description" content="AI agent companion that turns the agent you already run (OpenClaw, Hermes Agent, or any OpenAI-compatible model) into a VRM waifu on your desktop.">
+<meta name="description" content="YUI gives the agent you already run a body on your desktop. She stands on your windows, follows your cursor, and talks when she has something to say.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="YUI: make your agent your waifu">
-<meta property="og:description" content="AI agent companion that turns the agent you already run (OpenClaw, Hermes Agent, or any OpenAI-compatible model) into a VRM waifu on your desktop.">
+<meta property="og:description" content="YUI gives the agent you already run a body on your desktop. She stands on your windows, follows your cursor, and talks when she has something to say.">
 <meta property="og:image" content="https://yw0nam.github.io/YUI/landing-og.png">
 <meta property="og:url" content="https://yw0nam.github.io/YUI/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="YUI: make your agent your waifu">
-<meta name="twitter:description" content="AI agent companion that turns the agent you already run (OpenClaw, Hermes Agent, or any OpenAI-compatible model) into a VRM waifu on your desktop.">
+<meta name="twitter:description" content="YUI gives the agent you already run a body on your desktop. She stands on your windows, follows your cursor, and talks when she has something to say.">
 <meta name="twitter:image" content="https://yw0nam.github.io/YUI/landing-og.png">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" href="%BASE_URL%favicon.png">
 <link rel="stylesheet" href="%BASE_URL%fonts/pretendardjp/pretendardjp-dynamic-subset.css">
 <style>
 :root {
@@ -118,6 +121,10 @@ noscript { max-width: 60ch; padding: 72px 16px; font: 400 16px/1.5 var(--yui-fon
 </style>
 
 <main class="stage" id="stage">
+  <nav class="links" aria-label="YUI">
+    <a href="https://github.com/yw0nam/YUI" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://yw0nam.github.io/YUI/docs/" target="_blank" rel="noopener">Docs</a>
+  </nav>
   <section class="term fade" id="term" tabindex="0" aria-label="A terminal running Hermes Agent. Drag it, or move it with the arrow keys."></section>
   <div class="seat-mark fade" id="seatMark"></div>
   <div class="her away" id="her"><button type="button" class="grab" id="grab" aria-label="YUI. Drag her, or press Enter to seat her on the terminal." hidden></button></div>
@@ -129,6 +136,7 @@ noscript { max-width: 60ch; padding: 72px 16px; font: 400 16px/1.5 var(--yui-fon
     <span id="askText"></span>
     <button type="submit" aria-label="Send"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16V4.5M5 9.2l5-4.9 5 4.9"/></svg></button>
   </form>
+  <button type="button" class="coach fade" id="coach"></button>
   <section class="take fade" id="take" aria-labelledby="takeTitle">
     <h1 id="takeTitle">Want to bring your waifu to your desktop?</h1>
     <p id="how">Paste this into your coding agent</p>
@@ -142,11 +150,12 @@ noscript { max-width: 60ch; padding: 72px 16px; font: 400 16px/1.5 var(--yui-fon
   </section>
   <p class="sr" id="live" aria-live="polite"></p>
   <div class="corner">
+    <button type="button" class="pause" id="pause" aria-label="Pause the motion" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="bars" stroke-width="2.4" d="M5.4 3.6v8.8M10.6 3.6v8.8"/><path class="play" stroke-width="1.5" d="M5 3.2 12.6 8 5 12.8Z" fill="currentColor"/></svg></button>
     <button type="button" class="sound fade" id="sound" aria-label="Mute her voice" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5Z" fill="currentColor"/><path class="wave" d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.8a6 6 0 0 1 0 8.4"/><path class="cross" d="M11 6l3.5 4M14.5 6L11 10"/></svg></button>
     <button type="button" class="replay fade" id="replay" aria-label="Play from the start"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9"/><path d="M2.5 2.5v3h3"/></svg></button>
   </div>
-  <noscript><p>YUI puts your agent on your desktop as a VRM character. Source: github.com/yw0nam/YUI. Docs: yw0nam.github.io/YUI/docs/.</p></noscript>
+  <noscript>YUI gives the agent you already run a body on your desktop. She needs JavaScript to appear here. Meet her on <a href="https://github.com/yw0nam/YUI">GitHub</a>, or read the <a href="https://yw0nam.github.io/YUI/docs/">Docs</a>.</noscript>
 </main>
 
 <script type="module" src="./main.ts"></script>
-    <button type="button" class="pause" id="pause" aria-label="Pause the motion" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="bars" stroke-width="2.4" d="M5.4 3.6v8.8M10.6 3.6v8.8"/><path class="play" stroke-width="1.5" d="M5 3.2 12.6 8 5 12.8Z" fill="currentColor"/></svg></button>
+</html>
