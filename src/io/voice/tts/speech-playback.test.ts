@@ -2410,6 +2410,24 @@ describe("createSpeechPlayback — onSpeaking", () => {
     expect(calls).toEqual([true, false]);
   });
 
+  it("reports false when the reply ends during a break-off hold", async () => {
+    const { calls, onSpeaking } = track();
+    const h = setup({ onSpeaking });
+
+    h.sp.onSpeechDelta("First.\n", ID);
+    await h.startClip();
+    await h.finishClip();
+    expect(calls).toEqual([true]);
+
+    const turn = h.sp.breakOff();
+    await turn.held;
+    h.sp.onSpeechEnd();
+    turn.release(() => undefined);
+    await settle();
+
+    expect(calls).toEqual([true, false]);
+  });
+
   it.each([
     "interrupt",
     "abort",
