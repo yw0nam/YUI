@@ -47,3 +47,11 @@ The armchair she sits in during a Focus is [Arm Chair 01](https://polyhaven.com/
 ## Voice-activity detection
 
 The voice-activity detection files in `public/vad/` come from [@ricky0123/vad-web](https://github.com/ricky0123/vad) (ISC License), the [Silero VAD](https://github.com/snakers4/silero-vad) model (MIT License), and [ONNX Runtime Web](https://www.npmjs.com/package/onnxruntime-web) (MIT License). Their copyright lines and license texts are in [`public/vad/LICENSE-VAD.txt`](public/vad/LICENSE-VAD.txt).
+
+## Landing page
+
+The [landing page](https://yw0nam.github.io/YUI/) shows the default character with a smaller copy of her model, and the motions above under their own terms.
+
+- Her voice there is synthesized with [Irodori-TTS-v5-Small](https://huggingface.co/Aratako/Irodori-TTS-v5-Small) by Chihiro Arata (MIT License) from a written description. No recording of a person was used.
+- The terminal shows text captured from [Hermes Agent](https://github.com/NousResearch/hermes-agent) by Nous Research (MIT License).
+- The film she finds is *His Girl Friday* (1940). Only its title is shown.
