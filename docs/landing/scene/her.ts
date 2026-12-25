@@ -4,6 +4,7 @@ import { avatar, emotionRegistry, fetchModel, motionRegistry } from "../her/asse
 import { createBody } from "../her/body";
 import { createBox } from "../her/box";
 import { enter } from "../her/entrance";
+import { resizeHer } from "../her/resize";
 import { $, moveTo } from "../shared/dom";
 import { onPause } from "../shared/pause";
 import { mouth, showFace } from "../voice";
@@ -84,10 +85,12 @@ export function createHer() {
     seat: controls.seat,
     terminalMoved: () => body.terminalMoved(),
     resized() {
-      const { width, height } = herSize(),
-        { x, y } = box.rect();
-      void box.setFrame({ x, y, width, height });
-      body.resized();
+      resizeHer({
+        box,
+        size: herSize,
+        body,
+        entrance: () => entering,
+      });
     },
     async load(onProgress: (share: number) => void) {
       const { portrait } = await renderer.loadVRM(await fetchModel(onProgress), { portrait: true });
