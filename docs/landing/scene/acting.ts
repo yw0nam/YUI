@@ -28,7 +28,7 @@ type Panels = Pick<ToolPanelsPresentation, "puzzle" | "lookAtListener">;
 interface Act {
   face?: Face;
   /** The face she settles into after a moment. */
-  then?: Face;
+  after?: Face;
   stance?: keyof typeof STANCES;
   clip?: "settle" | "guide";
   /** How long she holds the clip's end before she stands as `stance` again. */
@@ -45,7 +45,7 @@ interface Act {
 const working: Panels = { puzzle: "none", lookAtListener: false };
 /** Small by her card: no wide smile, no folded hands. */
 const ACTS: Record<Cue, Act> = {
-  arrived: { stance: "lean", face: ["curious", 0.5], then: ["relaxed", 0.35] },
+  arrived: { stance: "lean", face: ["curious", 0.5], after: ["relaxed", 0.35] },
   settled: { stance: "lean", clip: "settle", holdMs: 3400, face: ["happy", 0.25] },
   searching: { panels: working, onceSeated: true },
   surprised: { reads: true, face: ["surprised", 0.25] },
@@ -124,10 +124,10 @@ export function createActing(
     stopWaiting();
     playing = act;
     base(act.face ?? null);
-    if (act.then) {
-      const { then } = act;
+    if (act.after) {
+      const { after } = act;
       void wait(SETTLES_MS).then(() => {
-        if (playing === act) base(then);
+        if (playing === act) base(after);
       });
     }
     renderer.setGazeAversion(act.reads ? { yawDeg: -22, pitchDeg: -24 } : null);
