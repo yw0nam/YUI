@@ -37,8 +37,8 @@ describe("createBody", () => {
     expect(h.perch()?.edgeLocalYpx).toBe(0.72 * 600);
     expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(BROWSER.y);
     expect(h.draggableCalls.at(-1)).toEqual({
-      minX: -240,
-      maxX: 800,
+      minX: expect.closeTo(-224.8),
+      maxX: expect.closeTo(784.8),
       minY: 100,
       maxY: 900,
     });

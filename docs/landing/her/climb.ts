@@ -33,7 +33,6 @@ export interface ClimbDeps {
     | "getPxPerMetre"
     | "getPerchProbe"
     | "getCharacterAnchor"
-    | "getCharacterWidthPx"
     | "setBodyYaw"
     | "setViewWindow"
   >;

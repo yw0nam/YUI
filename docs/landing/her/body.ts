@@ -12,7 +12,7 @@ import { easeInOut } from "../../../src/renderer/motion/yaw/body-yaw";
 import type { DragLimits } from "../scene/window";
 import { avatar } from "./assets";
 import type { Box } from "./box";
-import { placesAt } from "./place";
+import { placesAt, reach } from "./place";
 
 /** The app's own span for taking a seat. */
 const SEAT_GLIDE_MS = 500;
@@ -24,12 +24,7 @@ export type Posture = "stand" | "sit" | "fall";
 export interface BodyDeps {
   renderer: Pick<
     Renderer,
-    | "onTick"
-    | "playMotion"
-    | "setPerchTarget"
-    | "getCharacterAnchor"
-    | "getCharacterWidthPx"
-    | "getPerchProbe"
+    "onTick" | "playMotion" | "setPerchTarget" | "getCharacterAnchor" | "getPerchProbe"
   >;
   box: Box;
   page(): ScreenRect;
@@ -89,7 +84,7 @@ export function createBody(deps: BodyDeps): Body {
     if (!probe || !anchor) return null;
     const page = deps.page();
     const rect = deps.box.rect();
-    const half = (renderer.getCharacterWidthPx() ?? 0) / 2;
+    const half = reach((standing ?? 0) * rect.height);
     const seatX = rect.x + probe.seatPx.x - browser.x;
     const headAbove = probe.seatPx.y - anchor.y + probe.charHpx;
     return {

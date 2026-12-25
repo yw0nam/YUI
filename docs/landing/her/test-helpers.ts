@@ -12,7 +12,6 @@ export const SEAT = { x: 200, y: 400 };
 export const CHAR_HEIGHT = 560;
 /** Seated, her feet hang below the edge and the probe measures less. */
 const SEATED_HEIGHT = 280;
-export const CHAR_WIDTH = 160;
 export const STAND_OFF = 0.17 * CHAR_HEIGHT;
 export const WALL_X = BROWSER.x + BROWSER.width + STAND_OFF - FEET.x;
 const WALL_Y = PAGE.height - FEET.y;
@@ -115,7 +114,6 @@ export function createHarness(
       view = next ?? { x: 0, y: 0 };
     },
     getCharacterAnchor: () => inCanvas(FEET),
-    getCharacterWidthPx: () => CHAR_WIDTH,
     getPerchProbe: () => ({
       seatPx: inCanvas(SEAT),
       charHpx: seatedPose ? SEATED_HEIGHT : CHAR_HEIGHT,
