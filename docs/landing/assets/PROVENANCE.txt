@@ -1,3 +1,7 @@
+yui-landing.vrm
 Derived from resources/vrms/AvatarSample_A.vrm (pixiv Inc., VRoid Project).
 See resources/vrms/AvatarSample_A.PROVENANCE.md; its VRoid Hub license allows modification and redistribution.
 Textures downscaled to 1024 px and stored as WebP, and the blend shapes' normals, all zero, dropped for the landing.
+
+settle.vrma
+Frames 132 to 166 of public/motions/tool_solved.vrma, a clip made for YUI, on one shared timeline.
