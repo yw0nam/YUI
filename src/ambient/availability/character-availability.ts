@@ -24,6 +24,8 @@ export interface CharacterAvailability {
   isStanding(): boolean;
   /** Standing on her feet with her body free, her speech aside. */
   isStandingFree(): boolean;
+  /** Standing free with only an ambient motion playing, so a new one cuts nothing. */
+  canStartMotion(): boolean;
 }
 
 export function createCharacterAvailability(signals: AvailabilitySignals): CharacterAvailability {
@@ -39,5 +41,6 @@ export function createCharacterAvailability(signals: AvailabilitySignals): Chara
     canClaimBody: () => !signals.away() && !signals.executorBusy(),
     isStanding: standing,
     isStandingFree: () => standing() && bodyFree(),
+    canStartMotion: () => undefined as unknown as boolean,
   };
 }
