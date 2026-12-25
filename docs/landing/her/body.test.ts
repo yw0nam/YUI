@@ -204,4 +204,14 @@ describe("createBody", () => {
     expect(bodyTop).toBeGreaterThanOrEqual(PAGE.y);
     expect(bodyBottom).toBeLessThanOrEqual(PAGE.y + PAGE.height);
   });
+
+  it("seats her at the given page x on the terminal", () => {
+    const h = harness({ box: { x: 50, y: 0 } });
+
+    h.body.seat(500);
+
+    expect(h.box.rect().x + SEAT.x).toBe(500);
+    expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(h.terminal().y);
+    expect(h.body.posture()).toBe("sit");
+  });
 });
