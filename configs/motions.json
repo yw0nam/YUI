@@ -230,6 +230,21 @@
     "priority": 70,
     "interrupt_policy": "replace"
   },
+  "talk": {
+    "vrma_path": "/motions/talk_01.vrma",
+    "variants": [
+      "/motions/talk_01.vrma",
+      "/motions/talk_02.vrma",
+      "/motions/talk_03.vrma"
+    ],
+    "variant_policy": "random",
+    "grounded": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 50,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
   "peek": {
     "vrma_path": "/motions/peek.vrma",
     "fade_ms": 700,

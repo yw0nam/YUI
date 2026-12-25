@@ -53,6 +53,7 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 | `body_tap_distant` | oneshot | no | The chest and hips tap clip at closeness `distant`: `suneru.vrma`. `broker_publish: false`. | necocoya `06_suneru` | 4.2s |
 | `sheepish` | oneshot | no | — | PET_POSE/PET_POSE_2 | 6.8s |
 | `calm` | oneshot | no | — | PET_POSE/PET_POSE_3 | 5.0s |
+| `talk` | oneshot | no | Co-speech gesture: a random pool of three clips the client plays over the speaking base at a spoken sentence with no motion cue, while she stands free and only an ambient clip plays. Priority 50, `broker_publish: false`. | Authored (YUI) | — |
 | `peek` | state | yes (cycle) | Held while side-perched. The clip mirrors on its configured side. `crossfade_loop: true`: the clip clamps on its last frame and crossfades back to frame 0 (`fade_ms: 700`) each loop, hiding the wrap seam. `broker_publish: false`. | PET_HIDING/PET_HIDE | 14.0s |
 | `thinking` | state | yes | Looping thinking clip, played by the client as a TTFT latency affordance (see [Thinking](#thinking)). `pingpong: true` (single variant), priority 50. `broker_publish: false`. Purchased asset at `public/purchased_motions/thinking.vrma`; falls back to `thinking_free` (`idle_04`) when absent. | もいらんど thinking | — |
 | `thinking_free` | state | yes | Free stand-in for `thinking` when the purchased clip is absent: the `idle_04` clip under the same policy. `pingpong: true` (single variant), priority 50. `broker_publish: false`. | UPDATE_2/PET_IDLE_UPDATE2_03 | 11.4s |

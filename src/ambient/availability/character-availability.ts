@@ -1,4 +1,4 @@
-/** The six readiness meanings every staging reads before it starts. */
+/** The readiness meanings every staging reads before it starts. */
 
 import type { Posture } from "../../contract";
 
@@ -11,6 +11,8 @@ export interface AvailabilitySignals {
   posture(): Posture["state"];
   perched(): boolean;
   peeking(): boolean;
+  /** An ambient clip is playing: no other motion holds the body. */
+  ambientMotion(): boolean;
 }
 
 export interface CharacterAvailability {
@@ -33,6 +35,7 @@ export function createCharacterAvailability(signals: AvailabilitySignals): Chara
     !signals.away() && !signals.executorBusy() && !signals.locomotionHeld();
   const standing = (): boolean =>
     signals.posture() === "standing" && !signals.perched() && !signals.peeking();
+  const isStandingFree = (): boolean => standing() && bodyFree();
   return {
     isFree: () => bodyFree() && !signals.pipelineBusy() && !signals.outstandingSpeech(),
     isConversationFree: () => !signals.pipelineBusy() && !signals.outstandingSpeech(),
@@ -40,7 +43,7 @@ export function createCharacterAvailability(signals: AvailabilitySignals): Chara
     isInTurnReactionFree: () => bodyFree() && !signals.outstandingSpeech(),
     canClaimBody: () => !signals.away() && !signals.executorBusy(),
     isStanding: standing,
-    isStandingFree: () => standing() && bodyFree(),
-    canStartMotion: () => undefined as unknown as boolean,
+    isStandingFree,
+    canStartMotion: () => isStandingFree() && signals.ambientMotion(),
   };
 }

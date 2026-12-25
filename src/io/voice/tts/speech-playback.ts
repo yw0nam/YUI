@@ -18,14 +18,13 @@
  * then resumes the queue; a resume line restores the interrupted line before it plays on.
  */
 
-import {
-  type EmotionId,
-  type ExpressArgs,
-  isSameUtterance,
-  type PlaybackOutcome,
-  type ReactionMarkId,
-  type SentencePlayback,
-  type UtteranceIdentity,
+import type {
+  EmotionId,
+  ExpressArgs,
+  PlaybackOutcome,
+  ReactionMarkId,
+  SentencePlayback,
+  UtteranceIdentity,
 } from "../../../contract";
 import type { FaceLease, MotionClaim } from "../../../renderer";
 import type { RenderEmotionSignal } from "../../../renderer/expression/emotion-resolver";
@@ -77,12 +76,6 @@ export interface SpeechBreakOff {
   release(resumeLine: () => string | undefined): void;
 }
 
-/** Picks the motion a client plays at a voiced sentence of a backend line with no motion cue. */
-export type GesturePick = (line: {
-  identity: UtteranceIdentity;
-  opening: boolean;
-}) => string | null;
-
 export interface SpeechPlaybackOptions {
   renderer: PlaybackRenderer;
   surfaces: PlaybackSurfaces;
@@ -108,8 +101,8 @@ export interface SpeechPlaybackOptions {
   isWritten?: (identity?: UtteranceIdentity) => boolean;
   /** Reports whether her voice is speaking, on changes only: true at the first sentence whose audio starts, false when no speech is owed at a playback end or on interrupt, abort or dispose. */
   onSpeaking?: (speaking: boolean) => void;
-  /** The motion id to play at a voiced sentence of a backend line with no motion cue, or null; asked while the motion is not held. */
-  pickGesture?: GesturePick;
+  /** Whether a co-speech gesture may play at a voiced sentence of a backend line with no motion cue, asked while the motion is not held. */
+  canGesture?: () => boolean;
   /** Reports whether she is speaking (audio owed or a break-off live). Called after every state change that can flip it. */
   reportAudioOwed?: (owed: boolean) => void;
 }
@@ -160,8 +153,6 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   let heldCue: ExpressArgs | null = null;
   // The latest speechless cue that arrived while the motion was held — applied on release.
   let heldSilentCue: ExpressArgs | null = null;
-  // The last backend line applyCue saw a sentence of, for whether a sentence opens its line.
-  let lastLineIdentity: UtteranceIdentity | null = null;
   // Whether her voice is speaking, as the last change reported.
   let speaking = false;
   // The clip speech's own cue or client gesture started; a newer motion replaces it, and an interrupt or abort releases it.
@@ -230,15 +221,9 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     tracked: boolean,
     index: number,
   ): void {
-    const utterance = sentenceUtterances.get(index);
-    let opening = false;
-    if (tracked && utterance?.identity) {
-      opening = !isSameUtterance(lastLineIdentity, utterance.identity);
-      lastLineIdentity = utterance.identity;
-    }
     if (tracked) {
       // Each reply dedups its own emotion transitions; sentences of one turn share the state.
-      const turnId = utterance?.identity?.turn_id ?? null;
+      const turnId = sentenceUtterances.get(index)?.identity?.turn_id ?? null;
       const previous = turnId === lastTurnId ? lastTurnEmotion : null;
       const { mark, nextEmotion } = pickSpeechReactionMark(cue, previous);
       lastTurnId = turnId;
@@ -255,12 +240,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     }
     if (cue?.motion_id) {
       cueMotionClaim = renderer.playMotion({ id: cue.motion_id }) ?? cueMotionClaim;
-    } else if (tracked && voiced && !motionHeld && utterance?.identity) {
-      const motionId = options.pickGesture?.({
-        identity: utterance.identity,
-        opening,
-      });
-      if (motionId) cueMotionClaim = renderer.playMotion({ id: motionId }) ?? cueMotionClaim;
+    } else if (tracked && voiced && !motionHeld && options.canGesture?.()) {
+      cueMotionClaim = renderer.playMotion({ id: "talk" }) ?? cueMotionClaim;
     }
   }
 

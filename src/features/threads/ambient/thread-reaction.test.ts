@@ -77,6 +77,7 @@ function setup() {
     posture: () => "standing",
     perched: () => false,
     peeking: () => false,
+    ambientMotion: () => true,
   });
   const command = vi.fn<Executor["command"]>(async () => {
     order.push("sit");
