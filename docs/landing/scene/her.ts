@@ -12,8 +12,8 @@ import { onPause } from "../shared/pause";
 import { aside, mouth, showFace } from "../voice";
 import { type Cue, createActing } from "./acting";
 import { takeHermesDown } from "./hermes-screen";
-import { layout, placeBrowser } from "./layout";
-import { herSize, narrow, page } from "./page";
+import { arrivalX, layout, placeBrowser } from "./layout";
+import { herSize, page } from "./page";
 import { createPat } from "./pat";
 import { browserRect, onDrag, onMoved, placeWindow, setDraggable } from "./window";
 
@@ -43,7 +43,7 @@ export function createHer(): Her {
   const first = herSize();
   const box = createBox(el, {
     ...first,
-    x: page().width * (narrow() ? 0.5 : 0.76) - first.width / 2,
+    x: arrivalX() - first.width / 2,
     y: page().height - first.height,
   });
   const renderer = createRenderer({
@@ -91,6 +91,13 @@ export function createHer(): Her {
 
   function relayout(): void {
     layout(layoutInfo());
+  }
+
+  /** The Entrance's page: wider on the right by what her box overhangs, so she lands on arrivalX. */
+  function entrancePage() {
+    const p = page();
+    const width = p.width + Math.max(0, arrivalX() + herSize().width / 2 - p.width);
+    return { ...p, width };
   }
 
   function placeBrowserBesideHer(): void {
@@ -156,7 +163,13 @@ export function createHer(): Her {
     async enter() {
       const stop = new AbortController();
       const slip = () => void takeHermesDown();
-      const done = enter({ renderer, box, page, signal: stop.signal, onSlip: slip });
+      const done = enter({
+        renderer,
+        box,
+        page: entrancePage,
+        signal: stop.signal,
+        onSlip: slip,
+      });
       entering = { stop, done };
       await watchFeetDown({
         renderer,

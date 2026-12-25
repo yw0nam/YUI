@@ -45,6 +45,18 @@ export function setDraggable(on: boolean, next: DragLimits | null = null): void 
   limits = next;
 }
 
+/** Keeps the browser inside her seat's room after the page changes size. */
+export function resized(): void {
+  if (!limits) return;
+  const x = clamp(at.x, limits.minX, limits.maxX);
+  const y = clamp(at.y, limits.minY, limits.maxY);
+  if (x === at.x && y === at.y) return;
+  at.x = x;
+  at.y = y;
+  write();
+  moved();
+}
+
 export function onMoved(callback: () => void): void {
   moved = callback;
 }

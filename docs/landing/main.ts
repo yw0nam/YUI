@@ -10,6 +10,7 @@ import { layout } from "./scene/layout";
 import { createQuit } from "./scene/quit";
 import { createSearch } from "./scene/search";
 import { showTake } from "./scene/take";
+import { resized as windowResized } from "./scene/window";
 import "./shared/pause";
 import { runStory } from "./story";
 import { say, showSound } from "./voice";
@@ -51,13 +52,11 @@ const quitPort = {
   },
 };
 
+her?.renderer.onTick(() => relayout());
 addEventListener("resize", () => {
-  if (close) {
-    quit?.resized();
-    relayout();
-    return;
-  }
-  her?.resized();
+  windowResized();
+  if (close) quit?.resized();
+  else her?.resized();
   relayout();
 });
 relayout();
@@ -77,13 +76,7 @@ void runStory({
     comeDown: () => her.comeDown(),
     act: (cue) => her.act(cue),
   },
-  say: (id, onPhrase) => {
-    relayout();
-    return say(id, (n) => {
-      onPhrase?.(n);
-      relayout();
-    });
-  },
+  say,
   askSent: () => {
     showSound();
     return askSent(relayout);
