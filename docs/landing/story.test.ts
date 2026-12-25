@@ -157,6 +157,7 @@ it("a press on Quit gives her the button, the card stands, and Play after it giv
   seen.splice(0);
   await pick("quit");
   expect(seen).toEqual([
+    "act null",
     "she takes Quit",
     "says leaving",
     "she looks up",
@@ -165,7 +166,7 @@ it("a press on Quit gives her the button, the card stands, and Play after it giv
   ]);
 
   await visitor("play after Quit");
-  expect(seen.slice(5)).toEqual([
+  expect(seen.slice(6)).toEqual([
     "she gives the button back",
     "the film plays",
     "she climbs",
