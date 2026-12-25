@@ -1,8 +1,9 @@
+// @vitest-environment jsdom
 /** Tests for src/renderer/portrait/portrait.ts: the head frame and the offscreen draw's failure paths. */
 
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { portraitFrame, renderPortrait, straightAlpha } from "./portrait";
 
 describe("portraitFrame", () => {
@@ -55,7 +56,17 @@ function makeVrm(): VRM {
   } as unknown as VRM;
 }
 
-function makeRenderer(render?: (scene: THREE.Scene, camera: THREE.Camera) => void) {
+function makeRenderer(
+  render?: (scene: THREE.Scene, camera: THREE.Camera) => void,
+  { drawnPixels = [] as number[], pendingRead = false } = {},
+) {
+  let packBuffer: object | null = pendingRead ? {} : null;
+  const gl = {
+    PIXEL_PACK_BUFFER: 0x88eb,
+    bindBuffer: (_target: number, buffer: object | null) => {
+      packBuffer = buffer;
+    },
+  };
   const initialTarget = new THREE.WebGLRenderTarget(1, 1);
   const initialPlanes = [new THREE.Plane()];
   let target: THREE.WebGLRenderTarget | null = initialTarget;
@@ -80,7 +91,11 @@ function makeRenderer(render?: (scene: THREE.Scene, camera: THREE.Camera) => voi
       drawn.push({ scene, target, planes });
       render?.(scene, camera);
     }),
-    readRenderTargetPixels: vi.fn(),
+    getContext: () => gl,
+    // As WebGL does: a read into memory is refused while a pack buffer is bound.
+    readRenderTargetPixels: vi.fn((...args: unknown[]) => {
+      if (packBuffer === null) (args[5] as Uint8Array).set(drawnPixels);
+    }),
   };
   return {
     renderer: fake as unknown as THREE.WebGLRenderer,
@@ -91,6 +106,31 @@ function makeRenderer(render?: (scene: THREE.Scene, camera: THREE.Camera) => voi
 }
 
 describe("renderPortrait", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("draws while another readback of the renderer is still pending", () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      putImageData: () => {},
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/png;base64,AA");
+    const { renderer } = makeRenderer(undefined, {
+      drawnPixels: [90, 60, 50, 255],
+      pendingRead: true,
+    });
+
+    const result = renderPortrait({
+      renderer,
+      vrm: makeVrm(),
+      lights: () => [],
+      log: { warn: vi.fn() },
+    });
+
+    expect(result).toBe("data:image/png;base64,AA");
+  });
+
   it("fails with one warn line and restores the renderer when the readback is empty", () => {
     const vrm = makeVrm();
     const harness = makeRenderer();
