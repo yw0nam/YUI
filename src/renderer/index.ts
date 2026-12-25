@@ -470,7 +470,9 @@ export function createRenderer(options: RendererOptions): Renderer {
     onMotionChange: motion.onMotionChange,
     getCurrentMotion() {
       const cur = motion.current();
-      return cur ? { id: cur.id, vrma_path: cur.vrma_path, kind: cur.kind } : null;
+      return cur
+        ? { id: cur.id, vrma_path: cur.vrma_path, kind: cur.kind, transient: cur.transient }
+        : null;
     },
     setMotionRegistry(registry) {
       motionRegistry = registry;

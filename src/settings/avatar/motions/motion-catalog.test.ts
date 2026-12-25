@@ -2,9 +2,11 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { validateMotions } from "../../../config/validators/motions";
-import type { MotionRegistry } from "../../../contract/types";
+import type { Closeness, MotionRegistry } from "../../../contract/types";
 import {
   agentTriggerableMotionIds,
+  type IdleVariantPool,
+  idleCatalog,
   type MotionCatalog,
   previewClips,
   projectMotionCatalog,
@@ -323,6 +325,28 @@ describe("projectMotionCatalog", () => {
   });
 });
 
+describe("idleCatalog", () => {
+  const POOL: IdleVariantPool = {
+    vrma_path: "/motions/calm.vrma",
+    variants: ["/motions/idle_01.vrma", "/motions/calm.vrma"],
+    closeness_variants: {
+      closer: ["/motions/idle_14.vrma", "/motions/calm.vrma"],
+      distant: ["/motions/idle_10.vrma", "/motions/calm.vrma"],
+    },
+  };
+
+  it.each<[Closeness, string[], string[]]>([
+    ["neutral", ["/motions/idle_01.vrma", "/motions/calm.vrma"], ["/motions/calm.vrma"]],
+    ["closer", ["/motions/idle_14.vrma", "/motions/calm.vrma"], ["/motions/calm.vrma"]],
+    ["distant", ["/motions/idle_10.vrma", "/motions/calm.vrma"], ["/motions/calm.vrma"]],
+  ])("returns the closeness pool when still and the entry's own clip while she speaks (%s)", (closeness, still, speaking) => {
+    expect([idleCatalog(POOL, closeness, false), idleCatalog(POOL, closeness, true)]).toEqual([
+      still,
+      speaking,
+    ]);
+  });
+});
+
 describe("previewClips", () => {
   const catalog = projectMotionCatalog(BUILT_IN, [WAVE, SPIN], {
     ...EMPTY,
@@ -417,13 +441,14 @@ describe("agentTriggerableMotionIds", () => {
     const m = JSON.parse(readFileSync(resolve(process.cwd(), "configs/motions.json"), "utf-8"));
     const motions = validateMotions("configs/motions.json", m);
     expect(agentTriggerableMotionIds(motions).sort()).toEqual([
-      "calm",
       "dance",
       "embarrassed",
+      "flustered",
       "happy",
-      "idle_lively",
       "laugh",
       "sheepish",
+      "shy",
+      "startled",
       "sulk",
     ]);
   });

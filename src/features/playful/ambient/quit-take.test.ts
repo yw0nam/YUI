@@ -715,6 +715,7 @@ it.each([
       posture: () => "standing",
       perched: () => perched,
       peeking: () => false,
+      currentMotion: () => ({ kind: "ambient", transient: false }),
     }),
   });
   try {

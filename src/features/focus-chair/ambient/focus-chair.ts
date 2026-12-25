@@ -4,14 +4,10 @@ import type { ArmchairRest, Renderer } from "../../../renderer";
 
 export interface FocusChairDeps {
   isFocusOn(): boolean;
-  /** Standing on her feet, no pin or peek holding her (CharacterAvailability.isStanding). */
-  isStanding(): boolean;
-  /** Her body is free, her speech aside (CharacterAvailability.isInTurnBodyFree). */
-  isBodyFree(): boolean;
+  /** Standing free with only an ambient motion playing, so a new one cuts nothing (CharacterAvailability.canStartMotion). */
+  canStartMotion(): boolean;
   /** No turn runs and no speech is owed (CharacterAvailability.isConversationFree). */
   isConversationFree(): boolean;
-  /** An ambient clip plays. */
-  isAmbient(): boolean;
   isEntranceRunning(): boolean;
   /** Her stage, where a press on her lands. */
   stage: Pick<EventTarget, "addEventListener" | "removeEventListener">;
@@ -59,12 +55,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     releaseGaze = null;
   };
 
-  const canSit = (): boolean =>
-    !failed &&
-    deps.isStanding() &&
-    deps.isBodyFree() &&
-    deps.isAmbient() &&
-    !deps.isEntranceRunning();
+  const canSit = (): boolean => !failed && deps.canStartMotion() && !deps.isEntranceRunning();
 
   const restAt = (at: number, reducedMotion: boolean): ArmchairRest => {
     const quiet = at - quietSince;

@@ -180,10 +180,7 @@ describe("configs/motions.json", () => {
     ["sleep", ["/motions/sleep.vrma"]],
   ];
 
-  it.each(
-    NECOCOYA_CLIPS,
-  )("registers %s off the agent vocabulary with its exact clip files", (id, paths) => {
-    expect(m[id]?.broker_publish, `${id}.broker_publish`).toBe(false);
+  it.each(NECOCOYA_CLIPS)("registers %s with its exact clip files", (id, paths) => {
     expect(m[id]?.vrma_path, `${id}.vrma_path`).toBe(paths[0]);
     expect(m[id]?.variants ?? [paths[0]], `${id}.variants`).toEqual(paths);
     for (const path of paths) {
@@ -191,6 +188,12 @@ describe("configs/motions.json", () => {
         true,
       );
     }
+  });
+
+  it.each(
+    NECOCOYA_CLIPS.filter(([id]) => !["flustered", "startled", "shy"].includes(id)),
+  )("registers %s off the agent vocabulary", (id) => {
+    expect(m[id]?.broker_publish, `${id}.broker_publish`).toBe(false);
   });
 
   // kind decides whether a finishing oneshot returns to the clip (ambient/state); loop decides
@@ -226,13 +229,14 @@ describe("configs/motions.json", () => {
   });
 
   it.each([
-    "calm",
     "dance",
     "embarrassed",
+    "flustered",
     "happy",
-    "idle_lively",
     "laugh",
     "sheepish",
+    "shy",
+    "startled",
     "sulk",
   ])("registers the agent-selectable %s as a oneshot that ends by itself", (id) => {
     expect(m[id]?.kind, id).toBe("oneshot");
@@ -325,8 +329,8 @@ describe("configs/motions.json", () => {
     }
   });
 
-  it("ships dance and idle_lively as variant pools", () => {
-    for (const id of ["dance", "idle_lively"]) {
+  it("ships dance and talk as variant pools", () => {
+    for (const id of ["dance", "talk"]) {
       expect(m[id].variants?.length, `${id}.variants`).toBeGreaterThanOrEqual(2);
     }
   });

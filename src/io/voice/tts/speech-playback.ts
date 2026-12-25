@@ -99,6 +99,10 @@ export interface SpeechPlaybackOptions {
   ) => void;
   /** Whether a line is only written in the bubble, read once as it opens; a client-side phrase has no identity. */
   isWritten?: (identity?: UtteranceIdentity) => boolean;
+  /** Reports whether her voice is speaking, on changes only: true at the first sentence whose audio starts, false once no line is open and no speech is owed, and on dispose. */
+  onSpeaking?: (speaking: boolean) => void;
+  /** Whether a co-speech gesture may play at a voiced sentence of a backend line with no motion cue, asked while the motion is not held. */
+  canGesture?: () => boolean;
   /** Reports whether she is speaking (audio owed or a break-off live). Called after every state change that can flip it. */
   reportAudioOwed?: (owed: boolean) => void;
 }
@@ -122,9 +126,8 @@ export interface SpeechPlayback {
   /** Renders a cue that has no speech of its own, once nothing holds the motion. */
   silentCue(cue: ExpressArgs): void;
   /**
-   * While held (true), cue-less applyCue skips releasing speech's motion claim so an externally
-   * started looping motion (e.g. thinking) is not reset by cue-less filler sentences.
-   * Only the motion reset is suppressed; a parked cue still gives its face back after the hold.
+   * While held (true), a cue-less voiced sentence asks for no client gesture, so an externally
+   * started looping motion (e.g. thinking) is not replaced. A parked cue still applies after the hold.
    */
   holdMotion(held: boolean): void;
   /** Interrupts an in-progress utterance: dispose/rebuild the pipeline + release the held bubble immediately. */
@@ -150,7 +153,9 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   let heldCue: ExpressArgs | null = null;
   // The latest speechless cue that arrived while the motion was held — applied on release.
   let heldSilentCue: ExpressArgs | null = null;
-  // The clip a cue of speech's own started; a cue-less sentence returns it to idle, and only it.
+  // Whether her voice is speaking, as the last change reported.
+  let speaking = false;
+  // The clip speech's own cue or client gesture started; a newer motion replaces it, and an interrupt or abort releases it.
   let cueMotionClaim: MotionClaim | null = null;
   // The face the current utterance took, and the pipeline index of the sentence that took it.
   let speechFace: { lease: FaceLease; index: number } | null = null;
@@ -199,6 +204,11 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     speechFace = null;
   }
 
+  function releaseSpeechMotion(): void {
+    cueMotionClaim?.release();
+    cueMotionClaim = null;
+  }
+
   function resetSpeechReactionMark(): void {
     lastTurnId = null;
     lastTurnEmotion = null;
@@ -229,10 +239,9 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       releaseSpeechFace();
     }
     if (cue?.motion_id) {
-      cueMotionClaim = renderer.playMotion({ id: cue.motion_id });
-    } else if (voiced && !motionHeld) {
-      cueMotionClaim?.release();
-      cueMotionClaim = null;
+      cueMotionClaim = renderer.playMotion({ id: cue.motion_id }) ?? cueMotionClaim;
+    } else if (tracked && voiced && !motionHeld && options.canGesture?.()) {
+      cueMotionClaim = renderer.playMotion({ id: "talk" }) ?? cueMotionClaim;
     }
   }
 
@@ -243,7 +252,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
         .showFace({ id: cue.emotion_id as EmotionId, strength: cue.strength })
         .releaseAfterHold();
     }
-    if (cue.motion_id) cueMotionClaim = renderer.playMotion({ id: cue.motion_id });
+    if (cue.motion_id)
+      cueMotionClaim = renderer.playMotion({ id: cue.motion_id }) ?? cueMotionClaim;
   }
 
   /** Applies a cue with no speech behind it, parking it while a motion is held. */
@@ -408,6 +418,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       onCuePlay: applyCue,
       onSentencePlayback: (event) => {
         emit(() => surfaces.speechPlayback(event));
+        if (event.type === "start") reportSpeaking(true);
         if (event.type === "end") return;
         const utterance = sentenceUtterances.get(event.sentence);
         if (event.type === "start") {
@@ -492,6 +503,14 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   // Single call site for the reporting expression — every state change that can flip it calls this.
   function reportAudioOwed(): void {
     options.reportAudioOwed?.(speechOwed());
+    if (open === null && !speechOwed()) reportSpeaking(false);
+  }
+
+  // Reports the speaking state only when it flips.
+  function reportSpeaking(next: boolean): void {
+    if (speaking === next) return;
+    speaking = next;
+    options.onSpeaking?.(next);
   }
 
   function delta(text: string, identity?: UtteranceIdentity, aside = false): void {
@@ -617,6 +636,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       const reported = closeTracked(split);
       // The pipeline is rebuilt, so its indices restart; speech's face goes with the cut.
       releaseSpeechFace();
+      releaseSpeechMotion();
       resetSpeechReactionMark();
       muted = opts?.muteCurrentTurn === true;
       mutedReported = muted && reported;
@@ -637,6 +657,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       closeTracked(split);
       // Terminal like onPlaybackEnd — no next turn to re-assert a face, so give speech's own back.
       releaseSpeechFace();
+      releaseSpeechMotion();
       resetSpeechReactionMark();
       muted = false;
       mutedReported = false;
@@ -720,6 +741,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       resetSpeechReactionMark();
       drainedCallbacks = [];
       settleAsides("cut");
+      reportSpeaking(false);
     },
   };
 }

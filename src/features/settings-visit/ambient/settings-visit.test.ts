@@ -189,6 +189,7 @@ function harness(
       id: current,
       vrma_path: "",
       kind: current === "peek" ? ("state" as const) : ("oneshot" as const),
+      transient: false,
     }),
     getCurrentMotionTime: () => motionTime,
     setBodyYaw,

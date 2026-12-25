@@ -34,6 +34,7 @@ function fakeSynth() {
     opts?: TtsSynthCallOptions;
     settled: boolean;
     answer: (skip: boolean) => void;
+    fail: () => void;
   }> = [];
   const synth: TtsSynth = (text, _signal, opts) =>
     new Promise<ArrayBuffer>((resolve, reject) => {
@@ -45,6 +46,10 @@ function fakeSynth() {
           request.settled = true;
           if (skip) reject(TTS_SKIP);
           else resolve(new ArrayBuffer(1));
+        },
+        fail: () => {
+          request.settled = true;
+          reject(new Error("synth failed"));
         },
       };
       requests.push(request);
@@ -117,12 +122,17 @@ function fakeRenderer() {
   };
   // The claim of the clip the latest playMotion started; its release returns her to idle.
   let current: MotionClaim | null = null;
+  const refused = new Set<string>();
   return {
     state,
     /** Something other than speech takes the body: its clip plays and speech's claim goes stale. */
     takeBody: (id: string): void => {
       current = null;
       move(id);
+    },
+    /** The renderer refuses this motion id: nothing starts and the current clip stays. */
+    refuseMotion: (id: string): void => {
+      refused.add(id);
     },
     renderer: {
       setMouthOpen: (mouthOpen: number) => {
@@ -136,6 +146,7 @@ function fakeRenderer() {
         state.marks.push(mark);
       },
       playMotion: (motion: { id: string } | null): MotionClaim | null => {
+        if (motion && refused.has(motion.id)) return null;
         move(motion?.id ?? null);
         if (!motion) {
           current = null;
@@ -238,6 +249,8 @@ function setup(
     durationMs?: number;
     starts?: boolean;
     isWritten?: SpeechPlaybackOptions["isWritten"];
+    onSpeaking?: (speaking: boolean) => void;
+    canGesture?: () => boolean;
   } = {},
 ) {
   const synth = fakeSynth();
@@ -258,6 +271,8 @@ function setup(
       ...(opts.maxInflight ? { maxInflight: opts.maxInflight } : {}),
     },
     isWritten: opts.isWritten,
+    onSpeaking: opts.onSpeaking,
+    canGesture: opts.canGesture,
     onSentenceStart: sentenceStart,
     onPlaybackEnd: () =>
       playbackEnds.push({
@@ -271,9 +286,11 @@ function setup(
   });
 
   /** Answers the oldest open synth request and lets its clip start. */
-  async function startClip(skip = false): Promise<void> {
+  async function startClip(skip = false, fail = false): Promise<void> {
     await settle();
-    synth.requests.find((request) => !request.settled)?.answer(skip);
+    const open = synth.requests.find((request) => !request.settled);
+    if (fail) open?.fail();
+    else open?.answer(skip);
     await settle();
   }
   /** Answers the open synth request for `text` and lets its clip start. */
@@ -309,6 +326,7 @@ function setup(
     synth,
     sink,
     takeBody: renderer.takeBody,
+    refuseMotion: renderer.refuseMotion,
     renderer: renderer.state,
     bubble: bubble.state,
     bubbleCalls: bubble.records.calls,
@@ -1128,8 +1146,8 @@ describe("createSpeechPlayback — holdMotion parks cues", () => {
     await h.startClip();
 
     expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
-      events: ["show:relaxed", "motion:calm", "release:relaxed", "motion:idle"],
-      motion: "idle",
+      events: ["show:relaxed", "motion:calm", "release:relaxed"],
+      motion: "calm",
     });
   });
 });
@@ -1142,7 +1160,7 @@ describe("createSpeechPlayback — a cue with no speech behind it", () => {
     expect(h.renderer.faces).toEqual([{ id: "happy", strength: "low" }]);
   });
 
-  it("renders at once when no motion is held, gives its face back after the hold, and stays out of the next sentence", async () => {
+  it("renders at once when no motion is held, and its motion keeps playing through the next sentence", async () => {
     const h = setup();
     h.sp.silentCue({ emotion_id: "sad", motion_id: "sit" });
     expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
@@ -1154,8 +1172,8 @@ describe("createSpeechPlayback — a cue with no speech behind it", () => {
     await h.startClip();
 
     expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
-      events: ["show:sad", "hold:sad", "motion:sit", "motion:idle"],
-      motion: "idle",
+      events: ["show:sad", "hold:sad", "motion:sit"],
+      motion: "sit",
     });
   });
 
@@ -2230,8 +2248,8 @@ describe("createSpeechPlayback — cue-less speech protects an external clip", (
   });
 });
 
-describe("createSpeechPlayback — a cue-less sentence returns only its own clip", () => {
-  it("returns the clip an earlier cue of speech started to idle", async () => {
+describe("createSpeechPlayback — a cue-less sentence leaves a motion playing", () => {
+  it("leaves the clip an earlier cue of speech started playing to its end", async () => {
     const h = setup({ maxInflight: 2 });
     h.sp.setCue({ motion_id: "wave" });
     h.sp.onSpeech("First.", ID);
@@ -2242,7 +2260,10 @@ describe("createSpeechPlayback — a cue-less sentence returns only its own clip
     await h.finishClip();
     await h.startClip();
 
-    expect(h.renderer.events).toEqual(["motion:wave", "motion:idle"]);
+    expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
+      events: ["motion:wave"],
+      motion: "wave",
+    });
   });
 
   it("leaves a clip something else took after speech's cue", async () => {
@@ -2258,6 +2279,280 @@ describe("createSpeechPlayback — a cue-less sentence returns only its own clip
     await h.startClip();
 
     expect(h.renderer.events).toEqual(["motion:wave", "motion:happy"]);
+  });
+});
+
+describe("createSpeechPlayback — interrupt and abort return a cue's motion to idle", () => {
+  it.each([
+    "interrupt",
+    "abort",
+  ] as const)("%s releases the motion a cue started", async (method) => {
+    const h = setup();
+    h.sp.setCue({ motion_id: "wave" });
+    h.sp.onSpeech("Hello.", ID);
+    await h.startClip();
+
+    expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
+      events: ["motion:wave"],
+      motion: "wave",
+    });
+
+    h.sp[method]();
+
+    expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
+      events: ["motion:wave", "motion:idle"],
+      motion: "idle",
+    });
+  });
+});
+
+describe("createSpeechPlayback — a refused motion keeps the earlier claim", () => {
+  it("returns the earlier cue's clip to idle on interrupt when a later motion is refused", async () => {
+    const h = setup({ maxInflight: 2 });
+    h.refuseMotion("missing");
+    h.sp.setCue({ motion_id: "wave" });
+    h.sp.onSpeech("First.", ID);
+    h.sp.setCue({ motion_id: "missing" });
+    h.sp.onSpeech("Second.", ID);
+
+    await h.startClip();
+    await h.finishClip();
+    await h.startClip();
+
+    expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
+      events: ["motion:wave"],
+      motion: "wave",
+    });
+
+    h.sp.interrupt();
+
+    expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
+      events: ["motion:wave", "motion:idle"],
+      motion: "idle",
+    });
+  });
+});
+
+describe("createSpeechPlayback — onSpeaking", () => {
+  const track = () => {
+    const calls: boolean[] = [];
+    return { calls, onSpeaking: (speaking: boolean) => calls.push(speaking) };
+  };
+
+  it("reports true when the first sentence's audio starts and false when her speech ends", async () => {
+    const { calls, onSpeaking } = track();
+    const h = setup({ onSpeaking });
+
+    h.sp.onSpeech("Hello.", ID);
+    await h.startClip();
+    expect(calls).toEqual([true]);
+
+    await h.finishClip();
+    expect(calls).toEqual([true, false]);
+  });
+
+  it("reports nothing for a written line, then the voiced line's start and end", async () => {
+    const { calls, onSpeaking } = track();
+    const written: UtteranceIdentity = { turn_id: "9", event_name: "backend" };
+    const h = setup({
+      onSpeaking,
+      isWritten: (identity) => identity?.turn_id === written.turn_id,
+    });
+
+    h.sp.onSpeech("Written.", written);
+    await h.playOut();
+    expect(calls).toEqual([]);
+
+    h.sp.onSpeech("Spoken.", ID);
+    await h.playClip();
+    expect(calls).toEqual([true, false]);
+  });
+
+  it.each([
+    ["a skipped synth", async (h: Harness) => h.startClip(true)],
+    ["a failed synth", async (h: Harness) => h.startClip(false, true)],
+  ])("reports nothing for %s, then the next line's start and end", async (_name, silence) => {
+    const { calls, onSpeaking } = track();
+    const h = setup({ onSpeaking });
+
+    h.sp.onSpeech("Silent.", ID);
+    await silence(h);
+    expect(calls).toEqual([]);
+
+    h.sp.onSpeech("Spoken.", ID);
+    await h.playClip();
+    expect(calls).toEqual([true, false]);
+  });
+
+  it("keeps speaking across a pause between streamed sentences and reports false when the line ends", async () => {
+    const { calls, onSpeaking } = track();
+    const h = setup({ maxInflight: 2, onSpeaking });
+
+    h.sp.onSpeechDelta("First. Sec", ID);
+    await h.startClip();
+    await h.finishClip();
+    expect(calls).toEqual([true]);
+
+    h.sp.onSpeechDelta("ond.", ID);
+    h.sp.onSpeechEnd();
+    await h.startClip();
+    await h.finishClip();
+    expect(calls).toEqual([true, false]);
+  });
+
+  it("reports false when the reply ends during a break-off hold", async () => {
+    const { calls, onSpeaking } = track();
+    const h = setup({ onSpeaking });
+
+    h.sp.onSpeechDelta("First.\n", ID);
+    await h.startClip();
+    await h.finishClip();
+    expect(calls).toEqual([true]);
+
+    const turn = h.sp.breakOff();
+    await turn.held;
+    h.sp.onSpeechEnd();
+    turn.release(() => undefined);
+    await settle();
+
+    expect(calls).toEqual([true, false]);
+  });
+
+  it.each([
+    "interrupt",
+    "abort",
+    "dispose",
+  ] as const)("reports false when %s cuts her speech", async (method) => {
+    const { calls, onSpeaking } = track();
+    const h = setup({ onSpeaking });
+
+    h.sp.onSpeech("Hello.", ID);
+    await h.startClip();
+    expect(calls).toEqual([true]);
+
+    h.sp[method]();
+    expect(calls).toEqual([true, false]);
+  });
+});
+
+describe("createSpeechPlayback — a co-speech gesture", () => {
+  const TALK = "talk";
+
+  function gateSetup(gate: () => boolean) {
+    return setup({ maxInflight: 2, canGesture: gate });
+  }
+
+  async function say(h: Harness, text: string, identity: UtteranceIdentity = ID) {
+    h.sp.onSpeech(text, identity);
+    await h.startClip();
+    await h.finishClip();
+  }
+
+  it("plays the talk clip at a voiced backend sentence with no motion while the gate is open", async () => {
+    const h = gateSetup(() => true);
+
+    await say(h, "Hello.");
+
+    expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
+      events: [`motion:${TALK}`],
+      motion: TALK,
+    });
+  });
+
+  it("does not play a gesture on a sentence whose cue has a motion, and the next cue-less sentence plays it", async () => {
+    const h = gateSetup(() => true);
+    h.sp.setCue({ motion_id: "wave" });
+    await say(h, "First.");
+    await say(h, "Second.");
+
+    expect(h.renderer.events).toEqual(["motion:wave", `motion:${TALK}`]);
+  });
+
+  it("does not play a gesture on an unvoiced sentence, and the next voiced sentence plays it", async () => {
+    const h = gateSetup(() => true);
+    h.sp.onSpeech("First.", ID);
+    await h.startClip(true);
+
+    await say(h, "Second.");
+
+    expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
+      events: [`motion:${TALK}`],
+      motion: TALK,
+    });
+  });
+
+  it("does not play a gesture while the motion is held, and plays it after the release", async () => {
+    const h = gateSetup(() => true);
+    h.sp.holdMotion(true);
+    await say(h, "First.");
+    h.sp.holdMotion(false);
+    await say(h, "Second.");
+
+    expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
+      events: [`motion:${TALK}`],
+      motion: TALK,
+    });
+  });
+
+  it("does not play a gesture on a client phrase, and the next backend sentence plays it", async () => {
+    const h = gateSetup(() => true);
+    h.sp.speakAside("Wait.");
+    await h.startClip();
+    await h.finishClip();
+
+    await say(h, "Hello.");
+
+    expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
+      events: [`motion:${TALK}`],
+      motion: TALK,
+    });
+  });
+
+  it("does not play a gesture while the gate is shut, and plays it once the gate opens", async () => {
+    let open = false;
+    const h = gateSetup(() => open);
+    await say(h, "First.");
+    expect(h.renderer.events).toEqual([]);
+
+    open = true;
+    await say(h, "Second.");
+
+    expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
+      events: [`motion:${TALK}`],
+      motion: TALK,
+    });
+  });
+
+  it("lets a chosen motion replace a gesture and play to its end", async () => {
+    const h = gateSetup(() => true);
+    h.sp.onSpeech("First.", ID);
+    h.sp.setCue({ motion_id: "dance" });
+    h.sp.onSpeech("Second.", ID);
+    await h.startClip();
+    await h.finishClip();
+    await h.startClip();
+
+    expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
+      events: [`motion:${TALK}`, "motion:dance"],
+      motion: "dance",
+    });
+  });
+
+  it("returns a gesture to idle on interrupt", async () => {
+    const h = gateSetup(() => true);
+    h.sp.onSpeech("Hello.", ID);
+    await h.startClip();
+    expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
+      events: [`motion:${TALK}`],
+      motion: TALK,
+    });
+
+    h.sp.interrupt();
+
+    expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
+      events: [`motion:${TALK}`, "motion:idle"],
+      motion: "idle",
+    });
   });
 });
 

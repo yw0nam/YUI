@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppConfig, ConfigSection } from "../../config/load";
 import type { Closeness, MotionRegistry } from "../../contract";
 import type { MotionPreview } from "../../io/bridge/settings-bridge";
@@ -305,5 +305,69 @@ describe("wireMotionCatalog", () => {
       [{ id: "idle", clip: "/app/motions/cli2.vrma" }],
       [{ id: "spin", clip: "/app/motions/cli2.vrma" }],
     ]);
+  });
+
+  describe("while she speaks", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("shows the entry's own idle clip while she speaks, holds the pool 2 s after a stop, and cancels the hold on a new start", async () => {
+      const h = await build();
+      h.setIdleVariants.mockClear();
+
+      h.wiring.setSpeaking(true);
+      h.wiring.setSpeaking(false);
+      vi.advanceTimersByTime(1500);
+      h.wiring.setSpeaking(true);
+      vi.advanceTimersByTime(5000);
+      h.wiring.setSpeaking(false);
+      vi.advanceTimersByTime(1999);
+      expect(h.setIdleVariants.mock.calls.map(([paths]) => paths)).toEqual([
+        ["/motions/calm.vrma"],
+      ]);
+
+      vi.advanceTimersByTime(1);
+      expect(h.setIdleVariants.mock.calls.map(([paths]) => paths)).toEqual([
+        ["/motions/calm.vrma"],
+        ["/motions/calm.vrma", "/motions/idle_01.vrma"],
+      ]);
+      h.dispose();
+    });
+
+    it("keeps the entry's own idle clip on a closeness change while she speaks, then returns to the new pool", async () => {
+      const h = await build();
+      h.wiring.setSpeaking(true);
+      h.setIdleVariants.mockClear();
+
+      h.setCloseness("closer");
+      expect(h.setIdleVariants.mock.calls.map(([paths]) => paths)).toEqual([
+        ["/motions/calm.vrma"],
+      ]);
+
+      h.wiring.setSpeaking(false);
+      vi.advanceTimersByTime(2000);
+      expect(h.setIdleVariants.mock.calls.map(([paths]) => paths)).toEqual([
+        ["/motions/calm.vrma"],
+        ["/motions/calm.vrma", "/motions/idle_14.vrma"],
+      ]);
+      h.dispose();
+    });
+
+    it("clears the speaking hold timer on dispose", async () => {
+      const h = await build();
+      h.wiring.setSpeaking(true);
+      expect(h.setIdleVariants).toHaveBeenLastCalledWith(["/motions/calm.vrma"]);
+      h.setIdleVariants.mockClear();
+
+      h.wiring.setSpeaking(false);
+      h.dispose();
+      vi.advanceTimersByTime(5000);
+
+      expect(h.setIdleVariants).not.toHaveBeenCalled();
+    });
   });
 });

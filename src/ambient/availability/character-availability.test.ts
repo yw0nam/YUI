@@ -1,4 +1,4 @@
-/** character-availability.test.ts — the readiness meanings every staging reads: the five signal-driven ones one signal at a time, and isStanding across her posture, perch and peek. */
+/** character-availability.test.ts — the readiness meanings every staging reads: the six signal-driven ones one signal at a time, isStanding and isStandingFree across her posture, perch and peek, and canStartMotion. */
 
 import { expect, it } from "vitest";
 import type { Posture } from "../../contract";
@@ -20,6 +20,7 @@ const withSignalOn = (on: Signal | null): CharacterAvailability =>
     posture: () => "standing",
     perched: () => false,
     peeking: () => false,
+    currentMotion: () => ({ kind: "ambient", transient: false }),
   });
 
 const meanings = (a: CharacterAvailability): boolean[] => [
@@ -28,16 +29,17 @@ const meanings = (a: CharacterAvailability): boolean[] => [
   a.isInTurnBodyFree(),
   a.isInTurnReactionFree(),
   a.canClaimBody(),
+  a.isStandingFree(),
 ];
 
 it.each([
-  ["no signal", null, [true, true, true, true, true]],
-  ["away", "away", [false, true, false, false, false]],
-  ["executor busy", "executorBusy", [false, true, false, false, false]],
-  ["locomotion held", "locomotionHeld", [false, true, false, false, true]],
-  ["turn in flight", "pipelineBusy", [false, false, true, true, true]],
-  ["speech owed", "outstandingSpeech", [false, false, true, false, true]],
-] as const)("%s: the five readiness meanings", (_name, on, expected) => {
+  ["no signal", null, [true, true, true, true, true, true]],
+  ["away", "away", [false, true, false, false, false, false]],
+  ["executor busy", "executorBusy", [false, true, false, false, false, false]],
+  ["locomotion held", "locomotionHeld", [false, true, false, false, true, false]],
+  ["turn in flight", "pipelineBusy", [false, false, true, true, true, true]],
+  ["speech owed", "outstandingSpeech", [false, false, true, false, true, true]],
+] as const)("%s: the six readiness meanings", (_name, on, expected) => {
   expect(meanings(withSignalOn(on))).toEqual(expected);
 });
 
@@ -56,6 +58,7 @@ const withStanding = (
     posture: () => posture,
     perched: () => perched,
     peeking: () => peeking,
+    currentMotion: () => ({ kind: "ambient", transient: false }),
   });
 
 it.each([
@@ -68,6 +71,48 @@ it.each([
   ["climbing", "climbing", false, false, false],
   ["falling", "falling", false, false, false],
   ["dragging", "dragging", false, false, false],
-] as const)("isStanding when she is %s", (_name, posture, perched, peeking, expected) => {
-  expect(withStanding(posture, perched, peeking).isStanding()).toBe(expected);
+] as const)("isStanding and isStandingFree when she is %s", (_name, posture, perched, peeking, expected) => {
+  const availability = withStanding(posture, perched, peeking);
+  expect([availability.isStanding(), availability.isStandingFree()]).toEqual([expected, expected]);
+});
+
+type StartSignals = {
+  away: boolean;
+  executorBusy: boolean;
+  posture: Posture["state"];
+  perched: boolean;
+  peeking: boolean;
+  motion: ReturnType<AvailabilitySignals["currentMotion"]>;
+};
+
+const withStart = (over: Partial<StartSignals> = {}): CharacterAvailability => {
+  const s: StartSignals = {
+    away: false,
+    executorBusy: false,
+    posture: "standing",
+    perched: false,
+    peeking: false,
+    motion: { kind: "ambient", transient: false },
+    ...over,
+  };
+  return createCharacterAvailability({
+    away: () => s.away,
+    executorBusy: () => s.executorBusy,
+    locomotionHeld: () => false,
+    pipelineBusy: () => false,
+    outstandingSpeech: () => false,
+    posture: () => s.posture,
+    perched: () => s.perched,
+    peeking: () => s.peeking,
+    currentMotion: () => s.motion,
+  });
+};
+
+it.each<[string, Partial<StartSignals>, boolean]>([
+  ["all free", {}, true],
+  ["sitting", { posture: "sitting" }, false],
+  ["another motion playing", { motion: { kind: "oneshot", transient: false } }, false],
+  ["a settings preview of an idle clip", { motion: { kind: "ambient", transient: true } }, false],
+])("canStartMotion when she is %s", (_name, over, expected) => {
+  expect(withStart(over).canStartMotion()).toBe(expected);
 });

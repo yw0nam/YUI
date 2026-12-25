@@ -50,7 +50,11 @@ import { type TurnCoreCollaborators, type TurnCorePhase1, wireTurnCore } from ".
 
 type WireTurnVoice = typeof import("./voice/wire-voice").wireTurnVoice;
 
-const motionCatalog = { agentMotionIds: () => [], subscribe: () => () => {} };
+const motionCatalog = {
+  agentMotionIds: () => [],
+  subscribe: () => () => {},
+  setSpeaking: () => {},
+};
 
 const collaborators: TurnCoreCollaborators = {
   wireVoice: ((deps: Parameters<WireTurnVoice>[0]) => {

@@ -365,7 +365,11 @@ function makeHarness(
       },
       getCurrentMotion: () =>
         currentMotion
-          ? { ...currentMotion, kind: MOTION_KINDS[currentMotion.id] ?? ("oneshot" as MotionKind) }
+          ? {
+              ...currentMotion,
+              kind: MOTION_KINDS[currentMotion.id] ?? ("oneshot" as MotionKind),
+              transient: false,
+            }
           : null,
     },
     getWindow: () => ({

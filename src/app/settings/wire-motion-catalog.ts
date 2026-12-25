@@ -10,6 +10,7 @@ import {
   projectMotionCatalog,
 } from "../../settings/avatar/motions/motion-catalog";
 import type { MotionSettingsStore } from "../../settings/avatar/motions/motion-settings";
+import { createSpeakingHold } from "../../settings/avatar/motions/speaking-hold";
 import type { UserMotionsStore } from "../../settings/avatar/motions/user-motions";
 
 export interface MotionCatalogWiring {
@@ -17,6 +18,8 @@ export interface MotionCatalogWiring {
   agentMotionIds(): string[];
   /** Calls `cb` after the projection changes from a config or store change. */
   subscribe(cb: () => void): () => void;
+  /** Whether her voice is speaking, for the idle pool. */
+  setSpeaking(speaking: boolean): void;
 }
 
 export interface MotionCatalogDeps {
@@ -38,6 +41,14 @@ export function wireMotionCatalog(deps: MotionCatalogDeps): MotionCatalogWiring 
   let registryJson: string | null = null;
   const listeners = new Set<() => void>();
 
+  const applyIdleVariants = (): void => {
+    const idle = catalog?.registry.idle;
+    deps.renderer.setIdleVariants(
+      idle ? idleCatalog(idle, deps.getCloseness(), hold.speaking()) : [],
+    );
+  };
+  const hold = createSpeakingHold(applyIdleVariants);
+
   const applyCatalog = (notify: boolean): void => {
     const clips = deps.userMotions.current().clips.map((clip) => ({
       ...clip,
@@ -49,8 +60,7 @@ export function wireMotionCatalog(deps: MotionCatalogDeps): MotionCatalogWiring 
       deps.motionSettings.current(),
     );
     catalog = projected;
-    const idle = projected.registry.idle;
-    deps.renderer.setIdleVariants(idle ? idleCatalog(idle, deps.getCloseness()) : []);
+    applyIdleVariants();
     const serialized = JSON.stringify(projected.registry);
     if (serialized !== registryJson) {
       registryJson = serialized;
@@ -69,10 +79,7 @@ export function wireMotionCatalog(deps: MotionCatalogDeps): MotionCatalogWiring 
   });
   const offMotions = deps.userMotions.subscribe(refresh);
   const offSettings = deps.motionSettings.subscribe(refresh);
-  const offCloseness = deps.subscribeCloseness(() => {
-    const idle = catalog?.registry.idle;
-    deps.renderer.setIdleVariants(idle ? idleCatalog(idle, deps.getCloseness()) : []);
-  });
+  const offCloseness = deps.subscribeCloseness(applyIdleVariants);
   const offPreview = deps.onMotionPreview((preview) => {
     if (deps.isAway()) return;
     const current = catalog;
@@ -88,6 +95,7 @@ export function wireMotionCatalog(deps: MotionCatalogDeps): MotionCatalogWiring 
     offSettings();
     offCloseness();
     offPreview();
+    hold.dispose();
     listeners.clear();
   });
 
@@ -97,5 +105,6 @@ export function wireMotionCatalog(deps: MotionCatalogDeps): MotionCatalogWiring 
       listeners.add(cb);
       return () => listeners.delete(cb);
     },
+    setSpeaking: hold.set,
   };
 }

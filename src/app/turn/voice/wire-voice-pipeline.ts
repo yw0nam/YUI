@@ -109,6 +109,8 @@ export interface VoicePipeline {
   onSynthFailure(cb: () => void): () => void;
   /** Notifies on each sentence start, or a reply's first unvoiced sentence. Returns an unsubscribe. */
   onSentenceStart(cb: () => void): () => void;
+  /** Notifies when her voice starts speaking and when it stops. Returns an unsubscribe. */
+  onSpeaking(cb: (speaking: boolean) => void): () => void;
   /** Notifies whether the TTS server answered a list request, a synth, or a Reconnect. */
   onTtsReach(cb: (reach: TtsReach) => void): () => void;
   /** Checks the TTS server again; resolves whether it answered. */
@@ -119,6 +121,8 @@ export interface VoicePipeline {
   voiceStatus(): OutputState["voice"];
   /** A stroll ended while a turn is still thinking — the thinking loop takes the body back. */
   resumeThinking: () => void;
+  /** The gate speech playback asks before a co-speech gesture, read when asked. */
+  setGestureGate: (canGesture: () => boolean) => void;
   /** The thinking filler's pause while her Ask performance plays, and its resume. */
   filler: Pick<FillerLoop, "pause" | "resume">;
   /** Ungated barge-in: interrupts speech and cuts the active reply. */
@@ -241,12 +245,18 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
   // own degradation, only for real synth rejections of backend speech (not filler or TTS_SKIP).
   const synthFailureListeners = new Set<() => void>();
   const sentenceStartListeners = new Set<() => void>();
+  const speakingListeners = new Set<(speaking: boolean) => void>();
+  let gestureGate: (() => boolean) | undefined;
   const speechPlayback = createSpeechPlayback({
     renderer: deps.renderer,
     surfaces: deps.surfaces,
+    canGesture: () => gestureGate?.() === true,
     onPlaybackEnd: () => fillerLoop?.onUtteranceDone(),
     onSentenceStart: () => {
       for (const cb of [...sentenceStartListeners]) cb();
+    },
+    onSpeaking: (speaking) => {
+      for (const cb of [...speakingListeners]) cb(speaking);
     },
     reportAudioOwed: (owed) => {
       deps.renderer.setAttentionPhase("speaking", owed);
@@ -338,6 +348,9 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     turnOutput: speakTurn.turnOutput,
     speakFailure: speakTurn.speakFailure,
     resumeThinking: speakTurn.resumeThinking,
+    setGestureGate(gate) {
+      gestureGate = gate;
+    },
     filler: { pause: fillerLoop.pause, resume: fillerLoop.resume },
     bargeIn: speakTurn.bargeIn,
     setPushToTalkHeld(held) {
@@ -352,6 +365,10 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     onSentenceStart(cb) {
       sentenceStartListeners.add(cb);
       return () => void sentenceStartListeners.delete(cb);
+    },
+    onSpeaking(cb) {
+      speakingListeners.add(cb);
+      return () => void speakingListeners.delete(cb);
     },
     onTtsReach: reach.onReach,
     reconnectTts: reach.reconnect,

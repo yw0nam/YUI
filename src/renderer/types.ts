@@ -144,7 +144,12 @@ export interface Renderer {
   /** Subscribes to motion start and end events; returns an unsubscribe function. */
   onMotionChange(listener: (event: MotionChangeEvent) => void): () => void;
   /** Currently committed motion (variant-resolved) — null before any playback. */
-  getCurrentMotion(): { id: string; vrma_path: string; kind: MotionKind } | null;
+  getCurrentMotion(): {
+    id: string;
+    vrma_path: string;
+    kind: MotionKind;
+    transient: boolean;
+  } | null;
   /**
    * Inject (or replace) motion registry. When injected, (re)generates MotionController; if
    * VRM is already loaded, plays the idle baseline.

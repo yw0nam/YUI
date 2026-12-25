@@ -3,7 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createEventBus } from "../../dispatcher/core/event-bus";
-import type { ArmchairEvent, Renderer } from "../../renderer";
+import type { ArmchairEvent } from "../../renderer";
 import { wireFocusChair } from "./wire-focus-chair";
 import { wireGaze } from "./wire-stage";
 
@@ -12,7 +12,7 @@ const register = (teardown: () => void) => {
   teardowns.push(teardown);
 };
 
-function wire(kind: "ambient" | "oneshot" = "ambient") {
+function wire(canStartMotion = true) {
   const bus = createEventBus();
   const listeners = new Set<(event: ArmchairEvent) => void>();
   const asked: unknown[] = [];
@@ -32,8 +32,7 @@ function wire(kind: "ambient" | "oneshot" = "ambient") {
   wireFocusChair({
     activeHours: { isFocusOn: () => true },
     availability: {
-      isStanding: () => true,
-      isInTurnBodyFree: () => true,
+      canStartMotion: () => canStartMotion,
       isConversationFree: () => true,
     },
     renderer: {
@@ -42,7 +41,6 @@ function wire(kind: "ambient" | "oneshot" = "ambient") {
         listeners.add(listener);
         return () => listeners.delete(listener);
       },
-      getCurrentMotion: () => ({ kind }) as ReturnType<Renderer["getCurrentMotion"]>,
     },
     stage: new EventTarget(),
     voice: { onUtteranceStart: () => () => {} },
@@ -86,8 +84,8 @@ describe("wireFocusChair", () => {
     expect(w.gazeOn()).toBe(true);
   });
 
-  it("keeps her standing while a clip that is not ambient plays", () => {
-    const w = wire("oneshot");
+  it("keeps her standing while she cannot start a motion", () => {
+    const w = wire(false);
     vi.advanceTimersByTime(60_000);
 
     expect(w.asked).toEqual([]);

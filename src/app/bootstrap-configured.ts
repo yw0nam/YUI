@@ -3,7 +3,8 @@ import {
   type CharacterAvailability,
   createCharacterAvailability,
 } from "../ambient/availability/character-availability";
-import type { Tier1Engine } from "../ambient/liveliness/tier1";
+import { createGestureGate } from "../ambient/liveliness/gesture-gate";
+import { prefersReducedMotion, type Tier1Engine } from "../ambient/liveliness/tier1";
 import type { Sitter } from "../ambient/locomotion/sitter";
 import { resolveUserFileSrcSync } from "../config/asset-url";
 import type { AppConfig } from "../config/load";
@@ -643,11 +644,20 @@ const realFactories: ConfiguredBootstrapFactories = {
       posture: () => dispatcher.getPosture().state,
       perched: () => renderer.isPerched(),
       peeking: peek.active,
+      currentMotion: renderer.getCurrentMotion,
     });
     // A cursor sample reads her availability, so the watch starts once it exists.
     playful.watchCursor(cursor, stage);
     core.setStrolling(locomotion.walker);
     core.setAvailability(availability);
+    voice.setGestureGate(
+      createGestureGate({
+        canStartMotion: availability.canStartMotion,
+        reducedMotion: prefersReducedMotion,
+        random: Math.random,
+      }),
+    );
+    register(voice.onSpeaking(motionCatalog.setSpeaking));
     // On the settings stage her framing is the stage's, so the wheel leaves her zoom alone.
     phase1.lockWheelZoom(locomotion.keepsGeometry);
     wireMood({

@@ -43,28 +43,6 @@
     "priority": 0,
     "interrupt_policy": "replace"
   },
-  "idle_lively": {
-    "vrma_path": "/motions/idle_02.vrma",
-    "variants": [
-      "/motions/idle_02.vrma",
-      "/motions/idle_03.vrma",
-      "/motions/idle_05.vrma",
-      "/motions/idle_06.vrma",
-      "/motions/idle_07.vrma",
-      "/motions/idle_08.vrma",
-      "/motions/idle_09.vrma",
-      "/motions/idle_10.vrma",
-      "/motions/idle_11.vrma",
-      "/motions/idle_13.vrma"
-    ],
-    "variant_policy": "random",
-    "grounded": true,
-    "kind": "oneshot",
-    "loop": false,
-    "priority": 70,
-    "interrupt_policy": "replace",
-    "broker_publish": true
-  },
   "drag": {
     "vrma_path": "/motions/drag.vrma",
     "kind": "reactive",
@@ -228,7 +206,23 @@
     "kind": "oneshot",
     "loop": false,
     "priority": 70,
-    "interrupt_policy": "replace"
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "talk": {
+    "vrma_path": "/motions/talk_01.vrma",
+    "variants": [
+      "/motions/talk_01.vrma",
+      "/motions/talk_02.vrma",
+      "/motions/talk_03.vrma"
+    ],
+    "variant_policy": "random",
+    "grounded": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 50,
+    "interrupt_policy": "replace",
+    "broker_publish": false
   },
   "peek": {
     "vrma_path": "/motions/peek.vrma",
@@ -362,8 +356,7 @@
     "kind": "oneshot",
     "loop": false,
     "priority": 70,
-    "interrupt_policy": "replace",
-    "broker_publish": false
+    "interrupt_policy": "replace"
   },
   "startled": {
     "vrma_path": "/motions/startled.vrma",
@@ -371,8 +364,7 @@
     "kind": "oneshot",
     "loop": false,
     "priority": 70,
-    "interrupt_policy": "replace",
-    "broker_publish": false
+    "interrupt_policy": "replace"
   },
   "stretch": {
     "vrma_path": "/motions/stretch.vrma",
@@ -421,8 +413,7 @@
     "kind": "oneshot",
     "loop": false,
     "priority": 70,
-    "interrupt_policy": "replace",
-    "broker_publish": false
+    "interrupt_policy": "replace"
   },
   "sleep": {
     "vrma_path": "/motions/sleep.vrma",

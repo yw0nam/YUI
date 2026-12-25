@@ -210,11 +210,17 @@ function makeHarness(
   const yaws: Array<{ rad: number; easeMs: number }> = [];
   const positions: Array<{ x: number; y: number }> = [];
   const pointCalls: Array<{ x: number; y: number }> = [];
-  let currentMotion: { id: string; vrma_path: string; kind: MotionKind } | null = {
+  let currentMotion: {
+    id: string;
+    vrma_path: string;
+    kind: MotionKind;
+    transient: boolean;
+  } | null = {
     id: "idle",
     vrma_path: "/motions/calm.vrma",
     ...over.currentMotion,
     kind: over.currentMotion?.kind ?? "ambient",
+    transient: false,
   };
   /** The claim of the clip a `playMotion` started; anything else taking the body drops it. */
   let claim: MotionClaim | null = null;
@@ -279,8 +285,13 @@ function makeHarness(
         motions.push(m);
         if (over.motionRefused) return null;
         currentMotion = m
-          ? { id: m.id, vrma_path: `/motions/${m.id}.vrma`, kind: "reactive" }
-          : { id: "idle", vrma_path: "/motions/calm.vrma", kind: "ambient" };
+          ? {
+              id: m.id,
+              vrma_path: `/motions/${m.id}.vrma`,
+              kind: "reactive",
+              transient: false,
+            }
+          : { id: "idle", vrma_path: "/motions/calm.vrma", kind: "ambient", transient: false };
         if (!m) {
           claim = null;
           return null;
@@ -292,7 +303,12 @@ function makeHarness(
             if (claim !== own) return false;
             claim = null;
             motions.push(null);
-            currentMotion = { id: "idle", vrma_path: "/motions/calm.vrma", kind: "ambient" };
+            currentMotion = {
+              id: "idle",
+              vrma_path: "/motions/calm.vrma",
+              kind: "ambient",
+              transient: false,
+            };
             return true;
           },
         };
@@ -372,7 +388,7 @@ function makeHarness(
     tickOnly,
     skipInterval,
     setCurrentMotion: (m: { id: string; vrma_path: string; kind: MotionKind } | null) => {
-      currentMotion = m;
+      currentMotion = m ? { ...m, transient: false } : null;
       claim = null;
     },
     hide: () => {

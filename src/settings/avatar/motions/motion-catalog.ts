@@ -43,8 +43,13 @@ export function agentTriggerableMotionIds(motions: MotionRegistry): string[] {
     .map(([id]) => id);
 }
 
-/** The catalog pool at `closeness`: its own list, else the plain variants, else the baseline alone. */
-export function idleCatalog(pool: IdleVariantPool, closeness: Closeness): readonly string[] {
+/** The catalog pool at `closeness`: the baseline alone while she speaks; else its own list, else the plain variants, else the baseline alone. */
+export function idleCatalog(
+  pool: IdleVariantPool,
+  closeness: Closeness,
+  speaking: boolean,
+): readonly string[] {
+  if (speaking) return [pool.vrma_path];
   const closenessPool = closeness === "neutral" ? undefined : pool.closeness_variants?.[closeness];
   return closenessPool ?? (pool.variants?.length ? pool.variants : [pool.vrma_path]);
 }

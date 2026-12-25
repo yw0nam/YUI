@@ -673,7 +673,7 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
     engine.setConfig(ACCENT_KNOBS);
     engine.start();
     const h = hooks();
-    h.setMotion({ id: "clip", vrma_path: "/motions/clip.vrma", kind: "oneshot" });
+    h.setMotion({ id: "clip", vrma_path: "/motions/clip.vrma", kind: "oneshot", transient: false });
     drive(h, m, 0.3);
     engine.trigger("sentence_start");
     const samples = drive(h, m, 0.5);
@@ -721,7 +721,13 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
       engine.setConfig(KNOBS);
       engine.start();
       const h = hooks();
-      if (motion) h.setMotion({ id: "clip", vrma_path: "/motions/clip.vrma", kind: motion });
+      if (motion)
+        h.setMotion({
+          id: "clip",
+          vrma_path: "/motions/clip.vrma",
+          kind: motion,
+          transient: false,
+        });
       return drive(h, m, 3);
     };
     const ambient = run(null);
@@ -750,10 +756,10 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
     engine.setConfig(RAMP_KNOBS);
     engine.start();
     const h = hooks();
-    h.setMotion({ id: "clip", vrma_path: "/motions/clip.vrma", kind: "oneshot" });
+    h.setMotion({ id: "clip", vrma_path: "/motions/clip.vrma", kind: "oneshot", transient: false });
     const before = drive(h, m, 2);
     expect(Math.abs(before.at(-1)!.headY)).toBeLessThan(0.001);
-    h.setMotion({ id: "clip", vrma_path: "/motions/clip.vrma", kind: "state" });
+    h.setMotion({ id: "clip", vrma_path: "/motions/clip.vrma", kind: "state", transient: false });
     const after = drive(h, m, 0.25);
     const ambientEnd = sampleAt(ambientSamples, 2.25);
     expect(Math.abs(ambientEnd.headY)).toBeGreaterThan(0.001);

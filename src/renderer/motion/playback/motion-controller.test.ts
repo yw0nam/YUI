@@ -1075,6 +1075,21 @@ describe("shouldRestartIdle()", () => {
     expect(shouldRestartIdle(before, after, playing({ cycle: true }), "idle")).toBe(false);
   });
 
+  it("restarts a cycling idle clip the new selection no longer holds", () => {
+    expect(
+      shouldRestartIdle(
+        ["/motions/calm.vrma", "/motions/idle_04.vrma"],
+        ["/motions/calm.vrma"],
+        playing({ cycle: true, vrma_path: "/motions/idle_04.vrma" }),
+        "idle",
+      ),
+    ).toBe(true);
+  });
+
+  it("does not restart a settings preview", () => {
+    expect(shouldRestartIdle(before, after, playing({ transient: true }), "idle")).toBe(false);
+  });
+
   it("does not restart while another motion covers the pool", () => {
     expect(shouldRestartIdle(before, after, playing({ id: "happy" }), "idle")).toBe(false);
   });

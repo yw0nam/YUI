@@ -1151,7 +1151,7 @@ Example:
 "Hello User!"
 generate_express({ emotion_id: "happy", motion_id: "dance", voice: { "tags": ["😆"] } })
 " How was your day?"
-generate_express({ emotion_id: "curious", motion_id: "calm", voice: { "tags": ["👂"] } })
+generate_express({ emotion_id: "curious", motion_id: "laugh", voice: { "tags": ["👂"] } })
 ```
 
 This means:
@@ -1159,7 +1159,7 @@ This means:
 - say `"Hello User!"`;
 - place a happy/dance cue with a 😆 tag on that greeting;
 - say `" How was your day?"`;
-- place a curious/calm cue with a 👂 whisper tag on the question.
+- place a curious/laugh cue with a 👂 whisper tag on the question.
 
 ## Streaming shape
 
@@ -1177,10 +1177,10 @@ event: response.output_text.delta
 data: {"type":"response.output_text.delta","item_id":"msg_1","delta":" How was your day?","sequence_number":5}
 
 event: response.output_item.added
-data: {"type":"response.output_item.added","output_index":2,"item":{"id":"fc_2","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"curious\",\"motion_id\":\"calm\",\"voice\":{\"tags\":[\"👂\"]}}"},"sequence_number":6}
+data: {"type":"response.output_item.added","output_index":2,"item":{"id":"fc_2","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"curious\",\"motion_id\":\"laugh\",\"voice\":{\"tags\":[\"👂\"]}}"},"sequence_number":6}
 
 event: response.output_item.done
-data: {"type":"response.output_item.done","output_index":2,"item":{"id":"fc_2","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"curious\",\"motion_id\":\"calm\",\"voice\":{\"tags\":[\"👂\"]}}"},"sequence_number":7}
+data: {"type":"response.output_item.done","output_index":2,"item":{"id":"fc_2","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"curious\",\"motion_id\":\"laugh\",\"voice\":{\"tags\":[\"👂\"]}}"},"sequence_number":7}
 
 event: response.output_text.done
 data: {"type":"response.output_text.done","item_id":"msg_1","text":"Hello User! How was your day?","sequence_number":8}
@@ -1235,15 +1235,19 @@ The last example loses the timing. Use separate cues when different parts of the
 
 ### Do expression cues persist across sentences?
 
-No. Call `generate_express` for every sentence that should have an expression cue. Her face returns at the next reply sentence with no emotion, at playback end, and on interrupt or abort, and her motion returns to idle.
+No. Call `generate_express` for every sentence that should have an expression cue. Her face returns at the next reply sentence with no emotion, at playback end, and on interrupt or abort. Calling the tool again for a sentence keeps the face, with no drop to her rest between cues.
 
-She returns to the newest face still held beneath, else her rest (the Mood in force at a low weight, else neutral). So when several sentences should keep the same expression or motion, call `generate_express` again for each sentence.
+She returns to the newest face still held beneath, else her rest (the Mood in force at a low weight, else neutral).
+
+A motion cue plays once to its end, and a newer motion replaces it. An interrupt or abort returns her to idle.
 
 ### What happens when text is streamed without `generate_express`?
 
 The sentence is spoken normally, with no voice direction and no new expression cue. A reply sentence with no emotion also gives back the previous sentence's cue face, revealing the face still held beneath, else her rest.
 
-When that sentence plays no voice (TTS off or a failed synth) and carries no motion cue, motion is left as it is. A reply that speaks nothing and carries no cue leaves expression and motion as they are. A reply whose cue carries `emotion_id` but no `motion_id` leaves her motion as it is.
+A sentence with no motion cue does not stop a playing motion. When it is spoken while she is free, the client may play a co-speech gesture, and a chosen motion replaces it.
+
+A reply that speaks nothing and carries no cue leaves expression and motion as they are.
 
 A speechless cue's face is given back after the face hold (`avatar.tap.touch_emotion_hold_ms`, 4000 by default). Use no `generate_express` call when the sentence needs no expression.
 
@@ -1251,7 +1255,7 @@ A speechless cue's face is given back after the face hold (`avatar.tap.touch_emo
 
 Call it per sentence or per meaningful expressive beat.
 
-Use it when the sentence needs a face, body motion, or voice direction cue. If the next sentence should use the same cue, call it again for that sentence.
+Use it when the sentence needs a face, body motion, or voice direction cue. If the next sentence should use the same cue, call it again for that sentence; calling it again keeps the face. A motion cue plays once to its end.
 
 ### What values are valid?
 
