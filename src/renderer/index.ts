@@ -53,6 +53,7 @@ import { createMouthTape } from "./mouth-tape/mouth-tape";
 import { createPinController, type PinController } from "./pin-controller";
 import { renderPortrait } from "./portrait/portrait";
 import { createReactionMarks } from "./reaction-marks/reaction-marks";
+import { sceneLights } from "./scene-lights";
 import { SEATED_TOOL_CLIP_IDS, TOOL_PANELS_LAYER } from "./tool-panels/presentation";
 import { createDocumentThemeSource } from "./tool-panels/theme";
 import { createToolPanelsParticipant } from "./tool-panels/tool-panels";
@@ -143,12 +144,6 @@ export function createRenderer(options: RendererOptions): Renderer {
     isPerched: () => pins.isPerched(),
   });
 
-  /** One light at full strength: MToon adds every light up, so a second one clips her light colours to white. */
-  function sceneLights(): THREE.Light[] {
-    const dir = new THREE.DirectionalLight(0xffffff, Math.PI);
-    dir.position.set(1, 1, 1).normalize();
-    return [dir];
-  }
   for (const light of sceneLights()) scene.add(light);
 
   // GLTFLoader loads both VRM/VRMA (three-vrm-animation official example).
