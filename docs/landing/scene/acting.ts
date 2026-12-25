@@ -31,6 +31,8 @@ interface Act {
   /** Her seat's pose. */
   seat?: "sit_tell" | "sit_lounge";
   panels?: Panels;
+  /** Her panel waits until she sits: she climbs with both hands. */
+  onceSeated?: boolean;
   /** She looks down at the page. */
   reads?: boolean;
 }
@@ -40,7 +42,7 @@ const working: Panels = { puzzle: "none", lookAtListener: false };
 const ACTS: Record<Cue, Act> = {
   arrived: { stance: "lean" },
   settled: { stance: "lean", clip: "settle", holdMs: 3400, face: ["happy", 0.25] },
-  searching: { panels: working },
+  searching: { panels: working, onceSeated: true },
   surprised: { reads: true, face: ["surprised", 0.25] },
   puzzled: { panels: { puzzle: "puzzled", lookAtListener: false } },
   solved: { panels: { puzzle: "solved", lookAtListener: true }, face: ["happy", 0.4] },
@@ -80,12 +82,14 @@ export function createActing(
     | "showReactionMark"
     | "isPerched"
     | "preloadMotion"
+    | "onTick"
   >,
 ): { act(cue: Cue | null): void; react(reaction: Reaction | null): void } {
   const base = createFace(renderer);
   const over = createFace(renderer);
   let claim: MotionClaim | null = null;
   let panels = false;
+  let stopWaiting = () => {};
 
   const show = (next: Panels) => {
     panels = true;
@@ -101,7 +105,15 @@ export function createActing(
     renderer.releaseKeptMotion();
     held.release();
   };
+  const showOnceSeated = (next: Panels) => {
+    stopWaiting = renderer.onTick(() => {
+      if (!renderer.isPerched()) return;
+      stopWaiting();
+      show(next);
+    });
+  };
   function play(act: Act) {
+    stopWaiting();
     base(act.face ?? null);
     renderer.setGazeAversion(act.reads ? { yawDeg: -22, pitchDeg: -24 } : null);
     if (act.stance) {
@@ -122,7 +134,8 @@ export function createActing(
     if (!act.panels) {
       if (panels) renderer.setToolPanels(null);
       panels = false;
-    } else show(act.panels);
+    } else if (act.onceSeated) showOnceSeated(act.panels);
+    else show(act.panels);
   }
 
   return {
