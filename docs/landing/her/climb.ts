@@ -35,6 +35,7 @@ export interface ClimbDeps {
     | "getCharacterAnchor"
     | "getCharacterWidthPx"
     | "setBodyYaw"
+    | "setViewWindow"
   >;
   box: Box;
   page(): ScreenRect;
@@ -146,17 +147,32 @@ export function createClimb(deps: ClimbDeps): Climb {
         renderer.setBodyYaw(0, CLIMB_YAW_EASE_MS);
         await placeSeated(geometry() ?? geo);
       };
-      await deps.box.moveTo(geo.wallFeetX - geo.anchor.x, geo.floor - geo.anchor.y);
+      const startX = geo.wallFeetX - geo.anchor.x;
+      const startY = geo.floor - geo.anchor.y;
+      const cornerX = geo.edgeX - geo.anchor.x;
+      const seatX = geo.seatFeetX - geo.anchor.x;
+      const endY = geo.topY - geo.anchor.y;
+      const pullPx = Math.min(rise, Math.abs(pullTravel) * pxPerMetre);
+      const rect = deps.box.rect();
+      const page = deps.page();
+      const left = Math.max(page.x, Math.min(startX, seatX) - 0.6 * rect.width);
+      const top = Math.max(page.y, Math.min(startY, endY));
+      deps.box.park(
+        {
+          x: left,
+          y: top,
+          width:
+            Math.min(page.x + page.width, Math.max(startX, seatX) + 1.6 * rect.width) - left,
+          height: Math.min(page.y + page.height, Math.max(startY, endY) + rect.height) - top,
+        },
+        renderer,
+      );
+      await deps.box.moveTo(startX, startY);
       if (stopReason) {
         await finish();
         return;
       }
       renderer.setBodyYaw(geo.side === "left" ? CLIMB_YAW_RAD : -CLIMB_YAW_RAD, CLIMB_YAW_EASE_MS);
-      const startX = geo.wallFeetX - geo.anchor.x;
-      const startY = geo.floor - geo.anchor.y;
-      const cornerX = geo.edgeX - geo.anchor.x;
-      const seatX = geo.seatFeetX - geo.anchor.x;
-      const pullPx = Math.min(rise, Math.abs(pullTravel) * pxPerMetre);
 
       const loop = await runner.run({
         win: deps.box,
@@ -221,6 +237,7 @@ export function createClimb(deps: ClimbDeps): Climb {
       }
       await finish();
     } finally {
+      deps.box.unpark();
       if (active === handle) active = null;
     }
   }
