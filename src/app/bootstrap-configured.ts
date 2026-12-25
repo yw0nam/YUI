@@ -644,10 +644,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       posture: () => dispatcher.getPosture().state,
       perched: () => renderer.isPerched(),
       peeking: peek.active,
-      ambientMotion: () => {
-        const motion = renderer.getCurrentMotion();
-        return motion?.kind === "ambient" && !motion.transient;
-      },
+      currentMotion: renderer.getCurrentMotion,
     });
     // A cursor sample reads her availability, so the watch starts once it exists.
     playful.watchCursor(cursor, stage);

@@ -1,6 +1,6 @@
 /** The readiness meanings every staging reads before it starts. */
 
-import type { Posture } from "../../contract";
+import type { MotionKind, Posture } from "../../contract";
 
 export interface AvailabilitySignals {
   away(): boolean;
@@ -11,8 +11,8 @@ export interface AvailabilitySignals {
   posture(): Posture["state"];
   perched(): boolean;
   peeking(): boolean;
-  /** An ambient clip plays and is no settings preview (`transient`): no other motion holds the body. */
-  ambientMotion(): boolean;
+  /** The motion that plays now; `transient` marks a settings preview. */
+  currentMotion(): { kind: MotionKind; transient: boolean } | null;
 }
 
 export interface CharacterAvailability {
@@ -26,7 +26,7 @@ export interface CharacterAvailability {
   isStanding(): boolean;
   /** Standing on her feet with her body free, her speech aside. */
   isStandingFree(): boolean;
-  /** Standing free with only an ambient motion playing, so a new one cuts nothing. */
+  /** Standing free with only an ambient motion playing, and no settings preview, so a new one cuts nothing. */
   canStartMotion(): boolean;
 }
 
@@ -44,6 +44,6 @@ export function createCharacterAvailability(signals: AvailabilitySignals): Chara
     canClaimBody: () => !signals.away() && !signals.executorBusy(),
     isStanding: standing,
     isStandingFree,
-    canStartMotion: () => isStandingFree() && signals.ambientMotion(),
+    canStartMotion: () => isStandingFree() && signals.currentMotion()?.kind === "ambient",
   };
 }

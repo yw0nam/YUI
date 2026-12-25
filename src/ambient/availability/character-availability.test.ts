@@ -20,7 +20,7 @@ const withSignalOn = (on: Signal | null): CharacterAvailability =>
     posture: () => "standing",
     perched: () => false,
     peeking: () => false,
-    ambientMotion: () => true,
+    currentMotion: () => ({ kind: "ambient", transient: false }),
   });
 
 const meanings = (a: CharacterAvailability): boolean[] => [
@@ -58,7 +58,7 @@ const withStanding = (
     posture: () => posture,
     perched: () => perched,
     peeking: () => peeking,
-    ambientMotion: () => true,
+    currentMotion: () => ({ kind: "ambient", transient: false }),
   });
 
 it.each([
@@ -82,7 +82,7 @@ type StartSignals = {
   posture: Posture["state"];
   perched: boolean;
   peeking: boolean;
-  ambientMotion: boolean;
+  motion: ReturnType<AvailabilitySignals["currentMotion"]>;
 };
 
 const withStart = (over: Partial<StartSignals> = {}): CharacterAvailability => {
@@ -92,7 +92,7 @@ const withStart = (over: Partial<StartSignals> = {}): CharacterAvailability => {
     posture: "standing",
     perched: false,
     peeking: false,
-    ambientMotion: true,
+    motion: { kind: "ambient", transient: false },
     ...over,
   };
   return createCharacterAvailability({
@@ -104,14 +104,15 @@ const withStart = (over: Partial<StartSignals> = {}): CharacterAvailability => {
     posture: () => s.posture,
     perched: () => s.perched,
     peeking: () => s.peeking,
-    ambientMotion: () => s.ambientMotion,
+    currentMotion: () => s.motion,
   });
 };
 
 it.each<[string, Partial<StartSignals>, boolean]>([
   ["all free", {}, true],
   ["sitting", { posture: "sitting" }, false],
-  ["another motion playing", { ambientMotion: false }, false],
+  ["another motion playing", { motion: { kind: "oneshot", transient: false } }, false],
+  ["a settings preview of an idle clip", { motion: { kind: "ambient", transient: true } }, false],
 ])("canStartMotion when she is %s", (_name, over, expected) => {
   expect(withStart(over).canStartMotion()).toBe(expected);
 });
