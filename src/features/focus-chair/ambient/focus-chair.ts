@@ -21,7 +21,16 @@ export interface FocusChairDeps {
   now?: () => number;
 }
 
+/** Her last doze in the chair, in epoch ms. */
+export interface Doze {
+  since: number;
+  /** Null while she dozes. */
+  wokeAt: number | null;
+}
+
 export interface FocusChair {
+  /** Null before her first doze and once she leaves the chair. */
+  doze(): Doze | null;
   dispose(): void;
 }
 
@@ -122,6 +131,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
   const timer = setInterval(tick, TICK_MS);
 
   return {
+    doze: () => null,
     dispose() {
       clearInterval(timer);
       deps.stage.removeEventListener("pointerdown", restartQuiet, true);

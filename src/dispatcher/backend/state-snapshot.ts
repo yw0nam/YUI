@@ -39,6 +39,8 @@ export interface StateReaderPorts {
   holding(): Holding;
   mouth(): Mouth;
   away(): AwayKind;
+  /** Her last doze in the armchair, in epoch ms, or null. */
+  doze?(): { since: number; wokeAt: number | null } | null;
   output(): OutputState;
   frontmost(): FrontmostState | undefined;
   /** The Rest, Focus or off span holding her own turns, or null. */

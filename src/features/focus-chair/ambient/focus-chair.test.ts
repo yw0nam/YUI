@@ -283,9 +283,42 @@ describe("createFocusChair", () => {
     expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze", "gaze back"]);
   });
 
+  it("tells her last doze from when it began, and forgets it once she leaves the chair", () => {
+    vi.setSystemTime(0);
+    const s = setup();
+    const told: unknown[] = [];
+    const tell = () => told.push(chair?.doze());
+    wait(SAT_MS + MINUTE);
+    tell();
+    wait(3 * MINUTE);
+    tell();
+    s.press();
+    wait(MINUTE);
+    tell();
+    wait(3 * MINUTE);
+    tell();
+    s.world.focus = false;
+    wait(SECOND);
+    tell();
+    s.emit("left");
+    tell();
+    // She sat at 1.75 s, dozed after 2 quiet minutes, and was pressed at 4 min 1.75 s.
+    const first = { since: 2 * MINUTE + SAT_MS, wokeAt: 4 * MINUTE + SAT_MS + 250 };
+    const second = 6 * MINUTE + SAT_MS;
+    expect(told).toEqual([
+      null,
+      { since: first.since, wokeAt: null },
+      first,
+      { since: second, wokeAt: null },
+      { since: second, wokeAt: 8 * MINUTE + SAT_MS + 250 },
+      null,
+    ]);
+  });
+
   it("never dozes under reduced motion", () => {
     const s = setup({ reducedMotion: true });
     wait(SAT_MS + 6 * MINUTE);
     expect(s.log).toEqual(["watch (reduced motion)", "sit"]);
+    expect(chair?.doze()).toBeNull();
   });
 });

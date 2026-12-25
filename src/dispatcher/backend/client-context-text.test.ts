@@ -286,6 +286,28 @@ describe("renderClientContext — body line", () => {
       "body: sitting in an armchair (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped",
     ],
     [
+      "awake again after a doze in the armchair",
+      {
+        posture: { state: "sitting" as const, seat: "armchair" as const },
+        since: SINCE,
+        ...STILL,
+        for_min: 15,
+        doze: { for_min: 4, woke_min_ago: 9 },
+      },
+      "body: sitting in an armchair (for 15min), woke 9min ago from a 4min doze; the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    ],
+    [
+      "found dozing by the turn, which wakes her",
+      {
+        posture: { state: "sitting" as const, seat: "armchair" as const },
+        since: SINCE,
+        ...STILL,
+        for_min: 6,
+        doze: { for_min: 4, woke_min_ago: null },
+      },
+      "body: sitting in an armchair (for 6min), woke 0min ago from a 4min doze; the pose holds: a cue's emotion_id plays, its motion_id is dropped",
+    ],
+    [
       "a left-edge peek",
       {
         posture: {
