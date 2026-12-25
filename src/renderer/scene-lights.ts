@@ -1,8 +1,9 @@
 import * as THREE from "three";
 
-/** One light at full strength: MToon adds every light up, so a second one clips her light colours to white. */
+/** The lights add up to 1: more clips light colours to white, and without the ambient light the far side of a PBR model is black. */
 export function sceneLights(): THREE.Light[] {
-  const dir = new THREE.DirectionalLight(0xffffff, Math.PI);
+  const dir = new THREE.DirectionalLight(0xffffff, 0.7 * Math.PI);
   dir.position.set(1, 1, 1).normalize();
-  return [dir];
+  const ambient = new THREE.AmbientLight(0xffffff, 0.3 * Math.PI);
+  return [dir, ambient];
 }
