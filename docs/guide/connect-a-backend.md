@@ -29,14 +29,14 @@ The line under a connection says whether that server answers. **Reconnect** chec
 ## Tips
 
 - The same OpenAI key goes into the **Key** field here and into the **TTS API key** under **Voice server** on **Voice**, so one key gives chat and voice.
-- Chat Completions needs a model that calls tools, because YUI always declares its expression tool (for example qwen3 on Ollama).
+- Chat Completions needs a model that calls tools, because YUI always declares its expression tool.
 - **Thinking depth** sets how deeply the model thinks before it answers. A WebSocket backend decides this itself.
 
 ## Which model
 
-Her settings, your Threads, terminals and plugins go through one tool, `yui_run`, where the model writes a short script. That takes a model that is good at tool calling and code.
+We recommend a model with a long context length. A conversation grows with every turn, and so do the results of the tools she uses.
 
-Claude Sonnet 5.5 through Hermes Agent handled all 40 of our test turns. GPT-OSS-120B and Gemma-4-26B sometimes lost their results or made up calls, so these features are less reliable on them.
+Her settings, your Threads, terminals and plugins go through one tool, `yui_run`, where the model writes a short script. The model has to support tool calling for that.
 
 ## What the connection remembers
 
