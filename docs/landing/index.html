@@ -35,6 +35,8 @@ body { margin: 0; background: var(--wall-b); color: var(--yui-text); font-family
 .stage > * { position: absolute; left: 0; top: 0; }
 .fade { opacity: 0; visibility: hidden; transition: opacity var(--yui-dur) var(--yui-ease), translate var(--yui-dur) var(--yui-ease), visibility 0s var(--yui-dur); }
 .fade.on { opacity: 1; visibility: visible; transition-delay: 0s; }
+/* Her bubble floats by itself; the pause holds it too. */
+.stage[data-paused] * { animation-play-state: paused !important; }
 /* What waits for the visitor rises into its place, as the app's input does. */
 .coach:not(.on), .ask:not(.on), .take:not(.on) { translate: 0 8px; }
 
