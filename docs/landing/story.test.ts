@@ -144,7 +144,13 @@ it("a press on Play plays the film, she climbs and watches, and the card stands"
   expect(seen.splice(0)).toEqual(told);
 
   await pick("play");
-  expect(seen).toEqual(["the film plays", "she climbs", "act watching", "the card stands"]);
+  expect(seen).toEqual([
+    "the film plays",
+    "act null",
+    "she climbs",
+    "act watching",
+    "the card stands",
+  ]);
 });
 
 it("a press on Quit gives her the button, the card stands, and Play after it gives the button back", async () => {
@@ -169,6 +175,7 @@ it("a press on Quit gives her the button, the card stands, and Play after it giv
   expect(seen.slice(6)).toEqual([
     "she gives the button back",
     "the film plays",
+    "act null",
     "she climbs",
     "act watching",
   ]);
@@ -188,6 +195,7 @@ it("with nothing pressed she taps her panel, her line presses Play, and the film
     "says quiet",
     "the agent presses Play",
     "the film plays",
+    "act null",
     "she climbs",
     "act watching",
     "the card stands",

@@ -101,6 +101,9 @@ export function createHarness(
     setBodyYaw: (rad: number, ms: number) => {
       yaws.push({ rad, ms });
     },
+    setViewWindow: (view: { x: number; y: number; width: number; height: number } | null) => {
+      void view;
+    },
     getCharacterAnchor: () => ({ ...FEET }),
     getCharacterWidthPx: () => CHAR_WIDTH,
     getPerchProbe: () => ({ seatPx: { ...SEAT }, charHpx: CHAR_HEIGHT }),

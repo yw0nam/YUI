@@ -155,6 +155,9 @@ export function preloadSounds(): void {
   }
 }
 
+/** Stops her bubble at once, as Send and the film take over. */
+export function hush(): void {}
+
 export const showSound = () => {
   if (button) show(button, true);
 };

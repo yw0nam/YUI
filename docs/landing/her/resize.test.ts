@@ -25,6 +25,8 @@ function harness() {
       frames.push(`${next.x},${next.y},${next.width},${next.height}`);
       return Promise.resolve();
     },
+    park() {},
+    unpark() {},
   };
   const deps: ResizeDeps = {
     box,

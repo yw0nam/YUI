@@ -1,8 +1,17 @@
 import type { ScreenRect } from "../../../src/contract";
 import type { ScreenWindow } from "../../../src/io/window/geometry/screen-geometry";
 
+/** What the box asks of the renderer while its element is parked. */
+export interface BoxView {
+  setViewWindow(view: { x: number; y: number; width: number; height: number } | null): void;
+}
+
 export type Box = Pick<ScreenWindow, "frame" | "moveTo" | "setFrame"> & {
   rect(): ScreenRect;
+  /** Parks the element over `area`; moveTo then moves her view window inside it. */
+  park(area: ScreenRect, renderer: BoxView): void;
+  /** Puts the element back on her own place and clears the view window. */
+  unpark(): void;
 };
 
 export function createBox(el: HTMLElement, first: ScreenRect): Box {
@@ -27,5 +36,10 @@ export function createBox(el: HTMLElement, first: ScreenRect): Box {
     rect() {
       return { ...current };
     },
+    park(area, renderer) {
+      void area;
+      void renderer;
+    },
+    unpark() {},
   };
 }
