@@ -45,15 +45,21 @@
 
 <img src="docs/public/yui-locomotion.gif" alt="画面の下端を歩き、画面の端をよじ登り、ウィンドウの上に飛び乗ってその縁に座り、空中で放されると床まで落ちるYUI" width="720">
 
-<!-- picture B: she works on the tool panels -->
 **エージェントの仕事が目に見えます。** エージェントがツールを使うあいだ、パネルが彼女のまわりを回り、使っているものを彼女が操作します。終わると、エージェントが選んだ表情、しぐさ、声の調子で結果を伝えます。
 
-<!-- picture C: she keeps watch in the armchair during a Focus -->
+<img src="docs/public/yui-tool-panels.gif" alt="ターミナルのウィンドウに座るYUI。ユーザーがチェックアウトのテストの実行を頼むと、まわりを回るパネルのひとつを操作し、テストが通ったことを吹き出しで伝え、PRを開くか尋ねる" width="720">
+
 **そばにいてくれます。** 集中を始めると、隣のアームチェアに座って見守り、静かな時間が続くとうとうとします。理由があるときは、あなたが許した回数の範囲で自分から話しかけます。話すことがなければ、静かにしています。
+
+<img src="docs/public/yui-focus-chair.gif" alt="文書の横のアームチェアに座り、うとうとするYUI。ユーザーに「寝てるの?」と聞かれて目を覚まし、「見守ってたよ。ずっと」と答える" width="720">
 
 **ひとりだけではありません。** デスクトップには4人まで一緒に置けます。エージェント、ペルソナ、声、VRMモデルはそれぞれ別です。あなたのメッセージを互いに渡し、順番に答えます。
 
 <a href="https://youtu.be/m8myp8pT4Yw"><img src="docs/public/yui-scenario-together.gif" alt="ブラウザのページの横に立つふたりのキャラクター。ユーザーがふたりにそれぞれ自分のことを調べるよう頼み、ふたりがチャットウィンドウで順番に答える" width="400"></a> <a href="https://youtu.be/LQpZq9HcIuk"><img src="docs/public/yui-scenario-address.gif" alt="チャットウィンドウで、ひとりがユーザーの質問をもうひとりに渡し、もうひとりが答える" width="400"></a>
+
+**お別れは苦手です。** **終了** を選ぶと、そのボタンを取って抱きしめます。
+
+<img src="docs/public/yui-quit-hug.gif" alt="ユーザーがYUIのまわりのメニューを開いて終了を選ぶと、YUIはそのボタンを取って胸に抱きしめ、「もう行っちゃうの?」と言う" width="720">
 
 <details>
 <summary><strong>ほかにできること</strong></summary>

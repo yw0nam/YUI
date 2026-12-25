@@ -45,15 +45,21 @@ You can also [install with a coding agent or build from source](docs/guide/insta
 
 <img src="docs/public/yui-locomotion.gif" alt="YUI walking along the bottom of the screen, climbing the side of the screen, jumping onto a window top and sitting on its edge, and falling to the floor after being dropped in mid-air" width="720">
 
-<!-- picture B: she works on the tool panels -->
 **You see your agent work.** While it uses a tool, panels circle her and she taps the one in use. Then she tells you the result, with a face, a gesture and a tone of voice your agent picked.
 
-<!-- picture C: she keeps watch in the armchair during a Focus -->
+<img src="docs/public/yui-tool-panels.gif" alt="YUI sits on a terminal window. The user types: Run the checkout tests. Panels circle her while she taps one, then she answers in a speech bubble that the tests pass and asks whether to open the PR" width="720">
+
 **She keeps you company.** Start a Focus and she sits down in an armchair beside you, keeps watch, and dozes when it stays quiet. She speaks first when there is a reason to, as often as you allow, and says nothing when nothing is worth saying.
+
+<img src="docs/public/yui-focus-chair.gif" alt="YUI sits in an armchair beside a document and dozes off. The user asks: Are you asleep? She wakes and answers: I was keeping watch. The whole time." width="720">
 
 **Bring more than one.** Up to four characters share your desktop, each with her own agent, persona, voice and VRM model. They pass your message on to each other and answer in turn.
 
 <a href="https://youtu.be/m8myp8pT4Yw"><img src="docs/public/yui-scenario-together.gif" alt="Two characters stand on the desktop beside a browser page. The user asks both of them to look themselves up, and each answers in turn in the chat window" width="400"></a> <a href="https://youtu.be/LQpZq9HcIuk"><img src="docs/public/yui-scenario-address.gif" alt="In the chat window, one character passes the user's question to the other, who answers her" width="400"></a>
+
+**She minds when you leave.** Pick **Quit** and she takes the button and hugs it.
+
+<img src="docs/public/yui-quit-hug.gif" alt="The user opens the menu around YUI and picks Quit. She takes the Quit button, hugs it to her chest, and says: You're leaving already?" width="720">
 
 <details>
 <summary><strong>Everything else she can do</strong></summary>
