@@ -5,6 +5,7 @@ import { clampToWorkArea } from "../../../src/io/window/geometry/screen-geometry
 import type { Renderer } from "../../../src/renderer";
 import { avatar } from "./assets";
 import type { Box } from "./box";
+import { refitted } from "./refit";
 
 /** When her feet are down in entrance_pop.vrma: her hips stop rising and falling from here. */
 const POP_LANDS_S = 1.3;
@@ -66,12 +67,6 @@ export interface EnterDeps {
   onSlip?(): void;
 }
 
-function nextFrame(): Promise<void> {
-  return new Promise((resolve) => {
-    requestAnimationFrame(() => resolve());
-  });
-}
-
 function standOnFloor(deps: EnterDeps): void {
   const rect = deps.box.rect();
   const page = deps.page();
@@ -100,10 +95,7 @@ export async function enter(deps: EnterDeps): Promise<void> {
     screenWindow: () => deps.box,
     renderer: deps.renderer,
     getConfig: () => avatar.entrance,
-    refitTo: async () => {
-      await nextFrame();
-      await nextFrame();
-    },
+    refitTo: refitted,
     revealStage: () => {},
   });
   await variant.play(monitor, deps.signal);

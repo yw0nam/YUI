@@ -1,5 +1,4 @@
 import { prefersReducedMotion } from "../../../src/ambient/liveliness/tier1";
-import { wallStandX } from "../../../src/ambient/locomotion/climb/climb-geometry";
 import {
   FALL_MOTION_ID,
   LAND_MOTION_ID,
@@ -13,13 +12,13 @@ import { easeInOut } from "../../../src/renderer/motion/yaw/body-yaw";
 import type { DragLimits } from "../scene/window";
 import { avatar } from "./assets";
 import type { Box } from "./box";
+import { placesAt } from "./place";
 
 const SEAT_GLIDE_MS = 300;
 /** The browser's top edge sits at this share of her box once she is seated. */
 const SEAT_LINE_SHARE = 0.72;
 
 export type Posture = "stand" | "sit" | "fall";
-export type Side = "left" | "right";
 
 export interface BodyDeps {
   renderer: Pick<
@@ -54,15 +53,6 @@ export interface Body {
   resized(): void;
 }
 
-export function browserSide(browser: ScreenRect, page: ScreenRect, standOff: number): Side | null {
-  const fits = (side: Side) => {
-    const edgeX = side === "right" ? browser.x + browser.width : browser.x;
-    const x = side === "left" ? edgeX - standOff : edgeX + standOff;
-    return x >= page.x && x <= page.x + page.width;
-  };
-  return fits("right") ? "right" : fits("left") ? "left" : null;
-}
-
 interface Glide {
   from: number;
   to: number;
@@ -86,10 +76,6 @@ export function createBody(deps: BodyDeps): Body {
     deps.onPosture?.(next);
   };
 
-  function standOffPx(): number {
-    return avatar.climb.wall_offset_frac * (renderer.getPerchProbe()?.charHpx ?? 0);
-  }
-
   function dragLimits(browser: ScreenRect): DragLimits | null {
     const probe = renderer.getPerchProbe();
     const anchor = renderer.getCharacterAnchor();
@@ -107,21 +93,13 @@ export function createBody(deps: BodyDeps): Body {
     };
   }
 
-  /** Where she stands on the floor beside the browser: her side first, the left if the right has no room. */
+  /** Where her box stands on the floor beside the browser. */
   function standingTarget(browser: ScreenRect) {
     const page = deps.page();
-    const probe = renderer.getPerchProbe();
-    const anchor = renderer.getCharacterAnchor();
-    if (!probe || !anchor) return null;
-    const standOff = standOffPx();
-    const side = browserSide(browser, page, standOff);
-    const edgeX = side === "left" ? browser.x : browser.x + browser.width;
-    const raw = wallStandX(edgeX, side ?? "right", standOff);
-    const half = (renderer.getCharacterWidthPx() ?? 0) / 2;
-    const min = page.x + Math.min(half, page.width / 2);
-    const max = page.x + page.width - Math.min(half, page.width / 2);
-    const feetX = min <= max ? Math.max(min, Math.min(max, raw)) : page.x + page.width / 2;
-    return { x: feetX - anchor.x, y: page.y + page.height - anchor.y, side };
+    const at = placesAt(browser, page, renderer);
+    if (!at) return null;
+    const { anchor, wallFeetX, side } = at;
+    return { x: wallFeetX - anchor.x, y: page.y + page.height - anchor.y, side };
   }
 
   function stopGlide(): void {

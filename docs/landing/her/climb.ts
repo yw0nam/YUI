@@ -1,5 +1,4 @@
 import { prefersReducedMotion } from "../../../src/ambient/liveliness/tier1";
-import { ledgeSeatX, wallStandX } from "../../../src/ambient/locomotion/climb/climb-geometry";
 import { CLIMB_YAW_EASE_MS } from "../../../src/ambient/locomotion/climb/climb-run";
 import {
   CLIMB_UP_DONE_MOTION_ID,
@@ -15,9 +14,10 @@ import {
 } from "../../../src/ambient/locomotion/walk/walker";
 import type { ScreenRect } from "../../../src/contract";
 import type { Renderer } from "../../../src/renderer";
-import { avatar } from "./assets";
-import { type Body, browserSide } from "./body";
+import type { Body } from "./body";
 import type { Box } from "./box";
+import { type Places, placesAt } from "./place";
+import { refitted } from "./refit";
 
 export interface ClimbDeps {
   renderer: Pick<
@@ -43,6 +43,8 @@ export interface ClimbDeps {
   body: Pick<Body, "seat">;
   fade?(move: () => void | Promise<void>): Promise<void>;
   reducedMotion?: () => boolean;
+  /** Settles when her canvas has taken the size of her box. */
+  refitted?(): Promise<void>;
 }
 
 export interface Climb {
@@ -52,15 +54,7 @@ export interface Climb {
   resized(): void;
 }
 
-interface Geometry {
-  anchor: { x: number; y: number };
-  side: "left" | "right" | null;
-  edgeX: number;
-  wallFeetX: number;
-  seatFeetX: number;
-  topY: number;
-  floor: number;
-}
+type Geometry = Places & { topY: number; floor: number };
 
 export function createClimb(deps: ClimbDeps): Climb {
   const { renderer } = deps;
@@ -69,30 +63,9 @@ export function createClimb(deps: ClimbDeps): Climb {
 
   function geometry(): Geometry | null {
     const browser = deps.browser();
-    const probe = renderer.getPerchProbe();
-    const anchor = renderer.getCharacterAnchor();
-    if (!browser || !probe || !anchor) return null;
     const page = deps.page();
-    const charHpx = probe.charHpx;
-    const standOff = avatar.climb.wall_offset_frac * charHpx;
-    const side = browserSide(browser, page, standOff);
-    const edgeX = side === "left" ? browser.x : browser.x + browser.width;
-    const wallX = wallStandX(edgeX, side ?? "right", standOff);
-    const half = (renderer.getCharacterWidthPx() ?? 0) / 2;
-    const min = page.x + Math.min(half, page.width / 2);
-    const max = page.x + page.width - Math.min(half, page.width / 2);
-    const clampFeet = (x: number) =>
-      min <= max ? Math.max(min, Math.min(max, x)) : page.x + page.width / 2;
-    const walkIn = avatar.climb.ledge_walk_min_frac * charHpx;
-    return {
-      anchor,
-      side,
-      edgeX,
-      wallFeetX: clampFeet(wallX),
-      seatFeetX: clampFeet(ledgeSeatX(edgeX, side ?? "right", browser.width, charHpx, walkIn)),
-      topY: browser.y,
-      floor: page.y + page.height,
-    };
+    const at = browser && placesAt(browser, page, renderer);
+    return at && { ...at, topY: browser.y, floor: page.y + page.height };
   }
 
   async function placeSeated(geo: Geometry): Promise<void> {
@@ -145,7 +118,9 @@ export function createClimb(deps: ClimbDeps): Climb {
         off();
         runner.releaseClaim({ loopingOnly: true });
         renderer.setBodyYaw(0, CLIMB_YAW_EASE_MS);
-        await placeSeated(geometry() ?? geo);
+        deps.box.unpark();
+        if (stopReason) await (deps.refitted ?? refitted)();
+        await placeSeated((stopReason && geometry()) || geo);
       };
       const startX = geo.wallFeetX - geo.anchor.x;
       const startY = geo.floor - geo.anchor.y;

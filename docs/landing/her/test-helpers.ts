@@ -139,6 +139,7 @@ export function createHarness(
     browser: () => (browserRect ? { ...browserRect } : null),
     body,
     fade,
+    refitted: async () => {},
     reducedMotion: () => opts.reducedMotion ?? false,
   });
 
