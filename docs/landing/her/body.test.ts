@@ -114,18 +114,26 @@ afterEach(() => {
 });
 
 describe("createBody", () => {
-  it("sits on the terminal's top edge when let go over it", async () => {
+  it("sits on the terminal's top edge when let go over it and glides the box to its seat height", async () => {
     const h = harness();
-
     h.body.grab({ x: 500, y: 200 });
     h.body.dragTo({ x: 520, y: 210 });
+    const beforeRelease = h.box.rect();
+
     h.body.release();
     await flush();
 
+    expect(h.box.rect()).toEqual(beforeRelease);
     expect(h.body.posture()).toBe("sit");
     expect(h.motions).toEqual(["drag", "window_sit"]);
-    expect(h.perch()?.edgeLocalYpx).toBe(432);
+    expect(h.perch()?.edgeLocalYpx).toBe(390);
     expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(h.terminal().y);
+    for (let i = 0; i < 3; i++) {
+      h.tick(0.1);
+      expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(h.terminal().y);
+    }
+    expect(h.perch()?.edgeLocalYpx).toBe(432);
+    expect(h.box.rect().y).toBe(68);
   });
 
   it("follows the terminal when it is dragged", async () => {
@@ -142,8 +150,12 @@ describe("createBody", () => {
 
     expect(after.x - before.x).toBe(30);
     expect(after.y - before.y).toBe(-20);
-    expect(h.perch()?.edgeLocalYpx).toBe(432);
+    expect(h.perch()?.edgeLocalYpx).toBe(390);
     expect(after.y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(h.terminal().y);
+
+    for (let i = 0; i < 3; i++) h.tick(0.1);
+    expect(h.perch()?.edgeLocalYpx).toBe(432);
+    expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(h.terminal().y);
   });
 
   it("falls to the floor when let go beside the terminal", async () => {
@@ -203,5 +215,15 @@ describe("createBody", () => {
     expect(bodyRight).toBeLessThanOrEqual(PAGE.x + PAGE.width);
     expect(bodyTop).toBeGreaterThanOrEqual(PAGE.y);
     expect(bodyBottom).toBeLessThanOrEqual(PAGE.y + PAGE.height);
+  });
+
+  it("seats her at the given page x on the terminal", () => {
+    const h = harness({ box: { x: 50, y: 0 } });
+
+    h.body.seat(500);
+
+    expect(h.box.rect().x + SEAT.x).toBe(500);
+    expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(h.terminal().y);
+    expect(h.body.posture()).toBe("sit");
   });
 });

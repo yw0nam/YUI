@@ -50,20 +50,6 @@ const KEPT_IDS = [
   "tool_sit_push",
 ];
 
-const IDLE_VARIANTS = [
-  "/motions/calm.vrma",
-  "/motions/idle_01.vrma",
-  "/motions/idle_04.vrma",
-  "/motions/idle_12.vrma",
-];
-
-const WINDOW_SIT_VARIANTS = [
-  "/motions/sit_01.vrma",
-  "/motions/sit_04.vrma",
-  "/motions/sit_05.vrma",
-  "/motions/suwari3.vrma",
-];
-
 const allowedFiles = new Set(
   Object.keys(MOTION_URLS).map((key) => key.replace("../../../public", "")),
 );
@@ -82,13 +68,7 @@ function cutMotion(id: string): MotionRegistryEntry {
   const out: MotionRegistryEntry = { ...entry, vrma_path: motionUrl(entry.vrma_path) };
   delete out.closeness_variants;
   if (out.variants) {
-    const kept =
-      id === "idle"
-        ? IDLE_VARIANTS
-        : id === "window_sit"
-          ? WINDOW_SIT_VARIANTS
-          : out.variants.filter((path) => allowedFiles.has(path));
-    out.variants = kept.map(motionUrl);
+    out.variants = out.variants.filter((path) => allowedFiles.has(path)).map(motionUrl);
   }
   if (out.fallback !== undefined && !KEPT_IDS.includes(out.fallback)) delete out.fallback;
   return out;
@@ -103,16 +83,7 @@ export const emotionRegistry: EmotionRegistry = validateEmotionRegistry(
   rawEmotions,
 );
 
-const fullAvatar = validateAvatar("avatar.json", rawAvatar);
-
-export const avatar = {
-  framing: fullAvatar.framing,
-  gaze: fullAvatar.gaze,
-  entrance: fullAvatar.entrance,
-  fall: fullAvatar.fall,
-  walk: { floor_tolerance_px: fullAvatar.walk.floor_tolerance_px },
-  hit_test: { alpha_threshold: fullAvatar.hit_test.alpha_threshold },
-};
+export const avatar = validateAvatar("avatar.json", rawAvatar);
 
 export async function fetchModel(onProgress: (share: number) => void): Promise<string> {
   onProgress(0);

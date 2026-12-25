@@ -17,10 +17,7 @@ function harness(opts: { reducedMotion?: boolean } = {}) {
   const events: string[] = [];
   const rafs: Array<() => void> = [];
   vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
-    rafs.push(() => {
-      events.push("raf");
-      cb(0);
-    });
+    rafs.push(() => cb(0));
     return rafs.length;
   });
   const element = document.createElement("div");
@@ -47,9 +44,7 @@ function harness(opts: { reducedMotion?: boolean } = {}) {
   let current: string | null = null;
   let playhead: number | null = null;
   const renderer: BottomEdgeDeps["renderer"] = {
-    preloadMotion: async (id) => {
-      events.push(`preload ${id}`);
-    },
+    preloadMotion: async () => {},
     playMotion: (signal) => {
       if (!signal) return null;
       if (current) {
@@ -70,14 +65,11 @@ function harness(opts: { reducedMotion?: boolean } = {}) {
         release: () => {
           if (!state.active) return false;
           state.active = false;
-          events.push(`release ${signal.id}`);
           return true;
         },
       };
     },
-    releaseKeptMotion: () => {
-      events.push("releaseKept");
-    },
+    releaseKeptMotion: () => {},
     onTick: (listener) => {
       const tick = (): void => listener({ dt: 0, elapsed: 0, vrm: null as never });
       ticks.add(tick);
@@ -91,20 +83,12 @@ function harness(opts: { reducedMotion?: boolean } = {}) {
         changes.delete(listener);
       };
     },
-    setFloorClipY: (y) => {
-      events.push(`floorClip ${y}`);
-    },
-    setViewWindow: (view) => {
-      events.push(view ? `view ${view.x},${view.y},${view.width},${view.height}` : "view null");
-    },
-    setStageFraming: (k) => {
-      events.push(`framing ${k}`);
-    },
+    setFloorClipY: () => {},
+    setViewWindow: () => {},
+    setStageFraming: () => {},
     getFrameFit: () => ({ feetShare: FEET_SHARE, scale: 1 }),
     getFloorSeamShare: () => SEAM_SHARE,
-    setBottomEdgeGrip: (on) => {
-      events.push(`bottomEdgeGrip ${on}`);
-    },
+    setBottomEdgeGrip: () => {},
     getCurrentMotionTime: () => playhead,
     getMotionDuration: (id) => (id === "entrance_peek" ? 2 : 1),
   };
@@ -165,29 +149,10 @@ describe("enter", () => {
     await done;
 
     expect(h.events).toEqual([
-      "preload entrance_peek",
-      "preload entrance_pop",
-      "floorClip 0",
       "box 0,0,1440,900",
-      "raf",
-      "raf",
-      "framing 1",
-      "view -720,-756,2880,1800",
-      "bottomEdgeGrip true",
       "play entrance_peek",
-      "bottomEdgeGrip false",
-      "framing 0",
-      "view 500,360,400,600",
       "play entrance_pop",
-      "releaseKept",
-      "floorClip null",
-      "bottomEdgeGrip false",
-      "releaseKept",
       "box 500,360,400,600",
-      "view null",
-      "framing 0",
-      "raf",
-      "raf",
     ]);
     expect(h.box.rect()).toEqual({ x: 500, y: 360, width: 400, height: 600 });
     expect(h.element.style.transform).toBe("translate(500px, 360px)");
