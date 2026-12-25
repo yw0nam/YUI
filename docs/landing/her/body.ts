@@ -21,7 +21,6 @@ export interface BodyDeps {
     Renderer,
     | "onTick"
     | "playMotion"
-    | "getCurrentMotion"
     | "setPerchTarget"
     | "getCharacterAnchor"
     | "getCharacterWidthPx"
