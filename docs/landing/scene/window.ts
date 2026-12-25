@@ -67,7 +67,6 @@ export function cutToPage(): void {
   moved();
 }
 
-
 export function onMoved(callback: () => void): void {
   moved = callback;
 }

@@ -182,7 +182,10 @@ describe("say", () => {
     await spoken;
   });
 
-  it.each(["pointerup", "click"])("a %s unlocks sound and fetches arrive as a pointerdown does", async (type) => {
+  it.each([
+    "pointerup",
+    "click",
+  ])("a %s unlocks sound and fetches arrive as a pointerdown does", async (type) => {
     audioHarness(0);
     await import("./voice");
     const spy = vi.mocked(fetch);

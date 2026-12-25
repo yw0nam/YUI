@@ -208,12 +208,7 @@ it("with nothing pressed she taps her panel, her line presses Play, and the film
   await visitor("send");
   seen.splice(0);
   await pick("none");
-  expect(seen.splice(0)).toEqual([
-    "act tapping",
-    "says quiet",
-    "waits: quiet line",
-    "waits: play",
-  ]);
+  expect(seen.splice(0)).toEqual(["act tapping", "says quiet", "waits: quiet line", "waits: play"]);
 
   await finishQuiet();
   expect(seen).toEqual([
