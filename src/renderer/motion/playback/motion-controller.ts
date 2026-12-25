@@ -158,9 +158,10 @@ export function poolSelectionChanged(
 /**
  * Whether applying `next` over `previous` has to replay the pool motion right now.
  *
- * Only the stuck combination qualifies: the selection actually changed *and* the pool is the
- * motion playing without a cycle. Everything else re-reads the selection on its own — a cycling
- * pool on its next rotation, a covered pool when the motion above it finishes.
+ * Qualifies when the selection changed, the pool is what plays, it is no settings preview
+ * (`transient`), and it is either stuck on one clip or on a clip the new list does not hold.
+ * Everything else re-reads the selection on its own — a cycling pool whose clip stays on its
+ * next rotation, a covered pool when the motion above it finishes.
  */
 export function shouldRestartIdle(
   previous: readonly string[] | null,
@@ -168,7 +169,13 @@ export function shouldRestartIdle(
   current: ResolvedMotion | null,
   poolId: string,
 ): boolean {
-  return poolSelectionChanged(previous, next) && needsRestartOnPoolChange(current, poolId);
+  return (
+    poolSelectionChanged(previous, next) &&
+    !!current &&
+    current.id === poolId &&
+    !current.transient &&
+    (needsRestartOnPoolChange(current, poolId) || !next.includes(current.vrma_path))
+  );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

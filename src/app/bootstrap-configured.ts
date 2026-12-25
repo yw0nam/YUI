@@ -648,6 +648,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     playful.watchCursor(cursor, stage);
     core.setStrolling(locomotion.walker);
     core.setAvailability(availability);
+    register(voice.onSpeaking(motionCatalog.setSpeaking));
     // On the settings stage her framing is the stage's, so the wheel leaves her zoom alone.
     phase1.lockWheelZoom(locomotion.keepsGeometry);
     wireMood({

@@ -106,6 +106,8 @@ export interface SpeechPlaybackOptions {
   ) => void;
   /** Whether a line is only written in the bubble, read once as it opens; a client-side phrase has no identity. */
   isWritten?: (identity?: UtteranceIdentity) => boolean;
+  /** Reports whether her voice is speaking, on changes only: true at the first sentence whose audio starts, false when no speech is owed at a playback end or on interrupt, abort or dispose. */
+  onSpeaking?: (speaking: boolean) => void;
   /** The motion id to play at a voiced sentence of a backend line with no motion cue, or null; asked while the motion is not held. */
   pickGesture?: GesturePick;
   /** Reports whether she is speaking (audio owed or a break-off live). Called after every state change that can flip it. */
@@ -160,6 +162,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   let heldSilentCue: ExpressArgs | null = null;
   // The last backend line applyCue saw a sentence of, for whether a sentence opens its line.
   let lastLineIdentity: UtteranceIdentity | null = null;
+  // Whether her voice is speaking, as the last change reported.
+  let speaking = false;
   // The clip speech's own cue or client gesture started; a newer motion replaces it, and an interrupt or abort releases it.
   let cueMotionClaim: MotionClaim | null = null;
   // The face the current utterance took, and the pipeline index of the sentence that took it.
@@ -433,6 +437,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       onCuePlay: applyCue,
       onSentencePlayback: (event) => {
         emit(() => surfaces.speechPlayback(event));
+        if (event.type === "start") reportSpeaking(true);
         if (event.type === "end") return;
         const utterance = sentenceUtterances.get(event.sentence);
         if (event.type === "start") {
@@ -463,6 +468,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
         if (ended?.identity) options.onUtteranceEnd?.("complete", undefined, ended.identity);
         options.onPlaybackEnd?.();
         reportAudioOwed();
+        if (!speechOwed()) reportSpeaking(false);
         const callbacks = [...(ended?.drained ?? []), ...drainedCallbacks];
         drainedCallbacks = [];
         for (const callback of callbacks) callback();
@@ -517,6 +523,13 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   // Single call site for the reporting expression — every state change that can flip it calls this.
   function reportAudioOwed(): void {
     options.reportAudioOwed?.(speechOwed());
+  }
+
+  // Reports the speaking state only when it flips.
+  function reportSpeaking(next: boolean): void {
+    if (speaking === next) return;
+    speaking = next;
+    options.onSpeaking?.(next);
   }
 
   function delta(text: string, identity?: UtteranceIdentity, aside = false): void {
@@ -646,6 +659,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       resetSpeechReactionMark();
       muted = opts?.muteCurrentTurn === true;
       mutedReported = muted && reported;
+      reportSpeaking(false);
       reportAudioOwed();
     },
     abort() {
@@ -667,6 +681,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       resetSpeechReactionMark();
       muted = false;
       mutedReported = false;
+      reportSpeaking(false);
       reportAudioOwed();
     },
     releaseMute() {
@@ -747,6 +762,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       resetSpeechReactionMark();
       drainedCallbacks = [];
       settleAsides("cut");
+      reportSpeaking(false);
     },
   };
 }

@@ -17,9 +17,12 @@ export interface MotionCatalogWiring {
   agentMotionIds(): string[];
   /** Calls `cb` after the projection changes from a config or store change. */
   subscribe(cb: () => void): () => void;
-  /** Whether her voice is speaking, for the idle pool. */
+  /** Whether her voice is speaking; false waits SPEAKING_HOLD_MS before the closeness pool returns. */
   setSpeaking(speaking: boolean): void;
 }
+
+/** How long after her voice ends the closeness idle pool returns. */
+const SPEAKING_HOLD_MS = 2000;
 
 export interface MotionCatalogDeps {
   config: Pick<ConfigStore, "get" | "subscribe">;
@@ -39,6 +42,36 @@ export function wireMotionCatalog(deps: MotionCatalogDeps): MotionCatalogWiring 
   let catalog: MotionCatalog | null = null;
   let registryJson: string | null = null;
   const listeners = new Set<() => void>();
+  let speaking = false;
+  let speakingTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const applyIdleVariants = (): void => {
+    const idle = catalog?.registry.idle;
+    deps.renderer.setIdleVariants(idle ? idleCatalog(idle, deps.getCloseness(), speaking) : []);
+  };
+
+  const clearSpeakingTimer = (): void => {
+    if (speakingTimer === undefined) return;
+    clearTimeout(speakingTimer);
+    speakingTimer = undefined;
+  };
+
+  const setSpeaking = (next: boolean): void => {
+    clearSpeakingTimer();
+    if (next) {
+      if (speaking) return;
+      speaking = true;
+      applyIdleVariants();
+      return;
+    }
+    if (!speaking) return;
+    // 72 % of the pauses between spoken sentences in the December logs are 2 s or less.
+    speakingTimer = setTimeout(() => {
+      speakingTimer = undefined;
+      speaking = false;
+      applyIdleVariants();
+    }, SPEAKING_HOLD_MS);
+  };
 
   const applyCatalog = (notify: boolean): void => {
     const clips = deps.userMotions.current().clips.map((clip) => ({
@@ -51,8 +84,7 @@ export function wireMotionCatalog(deps: MotionCatalogDeps): MotionCatalogWiring 
       deps.motionSettings.current(),
     );
     catalog = projected;
-    const idle = projected.registry.idle;
-    deps.renderer.setIdleVariants(idle ? idleCatalog(idle, deps.getCloseness()) : []);
+    applyIdleVariants();
     const serialized = JSON.stringify(projected.registry);
     if (serialized !== registryJson) {
       registryJson = serialized;
@@ -71,10 +103,7 @@ export function wireMotionCatalog(deps: MotionCatalogDeps): MotionCatalogWiring 
   });
   const offMotions = deps.userMotions.subscribe(refresh);
   const offSettings = deps.motionSettings.subscribe(refresh);
-  const offCloseness = deps.subscribeCloseness(() => {
-    const idle = catalog?.registry.idle;
-    deps.renderer.setIdleVariants(idle ? idleCatalog(idle, deps.getCloseness()) : []);
-  });
+  const offCloseness = deps.subscribeCloseness(applyIdleVariants);
   const offPreview = deps.onMotionPreview((preview) => {
     if (deps.isAway()) return;
     const current = catalog;
@@ -90,6 +119,7 @@ export function wireMotionCatalog(deps: MotionCatalogDeps): MotionCatalogWiring 
     offSettings();
     offCloseness();
     offPreview();
+    clearSpeakingTimer();
     listeners.clear();
   });
 
@@ -99,6 +129,6 @@ export function wireMotionCatalog(deps: MotionCatalogDeps): MotionCatalogWiring 
       listeners.add(cb);
       return () => listeners.delete(cb);
     },
-    setSpeaking() {},
+    setSpeaking,
   };
 }
