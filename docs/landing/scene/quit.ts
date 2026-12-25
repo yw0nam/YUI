@@ -51,10 +51,12 @@ type Deps = {
     | "getPerchProbe"
   >;
   box: Box;
+  /** Settles when no resize moves her any more. */
+  settled(): Promise<void>;
 };
 
 /** The Quit button, and what she does with it. */
-export function createQuit({ renderer, box }: Deps) {
+export function createQuit({ renderer, box, settled }: Deps) {
   const face = createFace(renderer);
   let turn = 0;
   /** Her feet, her whole height and her way to the browser's edge, by her canvas's height at her own size. */
@@ -143,13 +145,14 @@ export function createQuit({ renderer, box }: Deps) {
   }
 
   return {
-    /** The page has a new size while she is close: she stays close, and her own place is by the browser again; false when she was not close. */
-    resized(): boolean {
-      if (!way) return false;
+    /** She is close, or on her way there or back. */
+    isClose: (): boolean => way !== null,
+    /** The page has a new size and the browser its place on it: she stays close, and her own place is by the browser. */
+    resized(): void {
+      if (!way) return;
       const size = herSize();
       const x = browser.getBoundingClientRect().right + (me.edge - me.x) * size.height;
       chart({ ...size, x, y: page().height - me.foot * size.height }, way.share);
-      return true;
     },
     /** Shows the button, fainter than Play. */
     offer(): void {
@@ -168,6 +171,7 @@ export function createQuit({ renderer, box }: Deps) {
         return;
       }
       await Promise.all(HELD_PILL_CLIP_IDS.map((id) => renderer.preloadMotion(id)));
+      await settled();
       const contact = beat("contact");
       const held = beat("at_chest");
       const mirror = quitOnRight();

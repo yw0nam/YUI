@@ -1,6 +1,7 @@
 import type { Her } from "./her";
 import { layout } from "./layout";
 import { createQuit } from "./quit";
+import { resized as browserResized } from "./window";
 
 export type QuitHandle = ReturnType<typeof createQuit>;
 
@@ -11,16 +12,26 @@ export interface Close {
   port: { take(): Promise<void>; lookUp(): void; giveBack(): Promise<void> };
   /** Re-lays the page around her as she is now. */
   relayout(): void;
-  /** The page changed size: the close-up if it has her, else her resize, then the layout. */
+  /** The page changed size: while she is close the browser and then the close-up, else her own resize; then the layout. */
   resized(): Promise<void>;
 }
 
 /** Owns her close-up at Quit, the page's layout around her and the resize order. */
 export function createClose(her: Her | null): Close {
+  /** Her own resizes; she comes close from the place they leave her at. */
+  let settling: Promise<unknown> = Promise.resolve();
+  const settled = async () => {
+    let last: typeof settling;
+    do {
+      last = settling;
+      await last;
+    } while (last !== settling);
+  };
   const quit: QuitHandle = her
-    ? createQuit({ renderer: her.renderer, box: her.box })
+    ? createQuit({ renderer: her.renderer, box: her.box, settled })
     : {
-        resized: () => false,
+        isClose: () => false,
+        resized() {},
         offer() {},
         withdraw() {},
         pressed: () => new Promise<void>(() => {}),
@@ -28,21 +39,19 @@ export function createClose(her: Her | null): Close {
         lookUp() {},
         async giveBack() {},
       };
-  let close = false;
   const relayout = () => {
     const info = her?.layoutInfo() ?? null;
-    layout(info ? { ...info, where: close ? "close" : info.where } : null);
+    layout(info && quit.isClose() ? { ...info, where: "close" } : info);
   };
   const resized = async () => {
-    if (close) {
-      if (quit.resized()) {
-        relayout();
-        return;
-      }
-      close = false;
+    if (quit.isClose()) {
+      browserResized();
+      quit.resized();
+    } else if (her) {
+      settling = Promise.all([settling, her.resized()]);
+      await settling;
     }
-    if (her) await her.resized();
-    else relayout();
+    relayout();
   };
   her?.renderer.onTick(() => relayout());
   addEventListener("resize", () => void resized());
@@ -53,7 +62,6 @@ export function createClose(her: Her | null): Close {
     resized,
     port: {
       async take() {
-        close = true;
         await quit.take();
         relayout();
       },
@@ -62,7 +70,6 @@ export function createClose(her: Her | null): Close {
       },
       async giveBack() {
         await quit.giveBack();
-        close = false;
         relayout();
       },
     },
