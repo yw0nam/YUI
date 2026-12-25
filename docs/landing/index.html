@@ -31,8 +31,14 @@ body { margin: 0; background: var(--wall-b); color: var(--yui-text); font-family
 .stage { position: relative; height: 100%; overflow: clip; user-select: none; -webkit-user-select: none;
   background: radial-gradient(70% 60% at 70% 100%, var(--glow), transparent 70%), linear-gradient(165deg, var(--wall-a), var(--wall-b)); }
 .stage > * { position: absolute; left: 0; top: 0; }
-.fade { opacity: 0; visibility: hidden; transition: opacity var(--yui-dur) var(--yui-ease), visibility 0s var(--yui-dur); }
-.fade.on { opacity: 1; visibility: visible; transition: opacity var(--yui-dur) var(--yui-ease), visibility 0s; }
+.fade { opacity: 0; visibility: hidden; transition: opacity var(--yui-dur) var(--yui-ease), translate var(--yui-dur) var(--yui-ease), visibility 0s var(--yui-dur); }
+.fade.on { opacity: 1; visibility: visible; transition-delay: 0s; }
+/* What waits for the visitor rises into its place, as the app's input does. */
+.coach:not(.on), .ask:not(.on), .take:not(.on) { translate: 0 8px; }
+
+/* On the wall, so the terminal covers them when it is dragged there. */
+.links { z-index: 1; display: flex; padding: 14px 4px; }
+.links a { padding: 12px; border-radius: var(--yui-radius-control); color: var(--yui-text-dim); font: 500 15px/20px var(--yui-font); text-decoration: none; }
 
 /* The terminal: a borderless window; the whole window is its drag handle. */
 .term { z-index: 2; width: min(620px, 47vw); height: 330px; padding: 16px 18px; border-radius: 12px; background: var(--term-bg); color: var(--term-fg); box-shadow: 0 0 0 1px var(--term-edge), var(--term-shadow);
@@ -81,19 +87,23 @@ body { margin: 0; background: var(--wall-b); color: var(--yui-text); font-family
 .btn:active { transform: scale(0.98); }
 .take small { display: block; margin-top: 14px; color: var(--yui-text-dim); font: 400 14px/1.45 var(--yui-font); }
 
-.stage > .corner { z-index: 40; left: auto; right: 16px; top: 14px; display: flex; gap: 8px; }
+/* Pause keeps the corner; the buttons that come later stand to its left. */
+.stage > .corner { z-index: 40; left: auto; right: 16px; top: 14px; display: flex; flex-direction: row-reverse; gap: 8px; }
 .corner button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--yui-edge); background: var(--yui-scrim-strong); color: var(--yui-text-dim); display: grid; place-items: center; cursor: pointer; }
 .corner svg { width: 17px; height: 17px; }
-.corner button:focus-visible, .btn:focus-visible, .ask button:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: 3px; }
-.sound[aria-pressed="true"] .wave { display: none; }
-.sound[aria-pressed="false"] .cross { display: none; }
+.corner button:focus-visible, .links a:focus-visible, .coach:focus-visible, .btn:focus-visible, .ask button:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: 3px; }
+.sound[aria-pressed="true"] .wave, .pause[aria-pressed="true"] .bars { display: none; }
+.sound[aria-pressed="false"] .cross, .pause[aria-pressed="false"] .play { display: none; }
+noscript { max-width: 60ch; padding: 72px 16px; font: 400 16px/1.5 var(--yui-font); }
 .sr { width: 1px; height: 1px; overflow: clip; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 760px) {
   .term { width: calc(100vw - 32px); height: 262px; padding: 14px 16px; font-size: 14px; line-height: 20px; }
 }
 @media (hover: hover) and (pointer: fine) {
   .btn:not(.main):hover { background: var(--yui-hover); }
-  .corner button:hover { color: var(--yui-text); }
+  .corner button:hover, .links a:hover { color: var(--yui-text); }
+  .links a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .coach:hover { border-color: var(--yui-accent); }
 }
 @media (prefers-reduced-motion: reduce) {
   .fade, .fade.on, .btn, .ask button { transition: none; }
@@ -111,6 +121,10 @@ body { margin: 0; background: var(--wall-b); color: var(--yui-text); font-family
   <div class="pet" id="pet"></div>
   <form class="ask fade" id="ask" aria-label="Talk to her">
     <output id="askText"></output>
+  <nav class="links" aria-label="YUI">
+    <a href="https://github.com/yw0nam/YUI" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://yw0nam.github.io/YUI/docs/" target="_blank" rel="noopener">Docs</a>
+  </nav>
     <button type="submit" aria-label="Send"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16V4.5M5 9.2l5-4.9 5 4.9"/></svg></button>
   </form>
   <section class="take fade" id="take" aria-labelledby="takeTitle">
@@ -134,3 +148,4 @@ body { margin: 0; background: var(--wall-b); color: var(--yui-text); font-family
 </main>
 
 <script type="module" src="./main.ts"></script>
+    <button type="button" class="pause" id="pause" aria-label="Pause the motion" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="bars" stroke-width="2.4" d="M5.4 3.6v8.8M10.6 3.6v8.8"/><path class="play" stroke-width="1.5" d="M5 3.2 12.6 8 5 12.8Z" fill="currentColor"/></svg></button>
