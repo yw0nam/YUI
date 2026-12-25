@@ -4,7 +4,7 @@ import type { ScreenRect } from "../../../src/contract";
 import type { BottomEdgeDeps } from "../../../src/features/entrance";
 import type { MotionChangeEvent } from "../../../src/renderer";
 import { type Box, createBox } from "./box";
-import { type EnterDeps, enter } from "./entrance";
+import { type EnterDeps, enter, watchFeetDown } from "./entrance";
 
 const PAGE: ScreenRect = { x: 0, y: 0, width: 1440, height: 900 };
 const INITIAL: ScreenRect = { x: 500, y: 100, width: 400, height: 600 };
@@ -156,6 +156,46 @@ describe("enter", () => {
     ]);
     expect(h.box.rect()).toEqual({ x: 500, y: 360, width: 400, height: 600 });
     expect(h.element.style.transform).toBe("translate(500px, 360px)");
+  });
+
+  it("calls onSlip once when the peek clip slips down", () => {
+    const h = harness();
+    let slips = 0;
+    const never = new Promise<void>(() => {});
+    void watchFeetDown({
+      renderer: {
+        onTick: h.deps.renderer.onTick,
+        getCurrentMotionTime: h.deps.renderer.getCurrentMotionTime,
+        getCurrentMotion: () => ({
+          id: "entrance_peek",
+          vrma_path: "",
+          kind: "reactive" as const,
+          transient: false,
+        }),
+      },
+      done: never,
+      onReveal: () => {},
+      onEnd: () => {},
+      onSlip: () => slips++,
+    });
+
+    h.tickAt(0.5);
+    expect(slips).toBe(0);
+    h.tickAt(4.76);
+    expect(slips).toBe(0);
+    h.tickAt(4.77);
+    expect(slips).toBe(1);
+    h.tickAt(5);
+    expect(slips).toBe(1);
+  });
+
+  it("under reduced motion she stands on the floor and the terminal goes at once", async () => {
+    const h = harness({ reducedMotion: true });
+    let slipped = 0;
+    await enter({ ...h.deps, onSlip: () => slipped++ });
+
+    expect(slipped).toBe(1);
+    expect(h.events).toEqual(["box 500,360,400,600"]);
   });
 
   it("stands her on the floor at once without playing a motion under reduced motion", async () => {

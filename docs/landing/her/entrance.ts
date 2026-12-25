@@ -22,6 +22,8 @@ export interface FeetWatchDeps {
   onReveal(): void;
   /** The Entrance has ended, however it ended. */
   onEnd(): void;
+  /** The peek clip slipped down and she takes the terminal with her. */
+  onSlip?(): void;
 }
 
 /** Resolves when her feet are down, or when the Entrance ends first. */
@@ -47,6 +49,8 @@ export interface EnterDeps {
   page(): ScreenRect;
   reducedMotion?: () => boolean;
   signal: AbortSignal;
+  /** Under reduced motion she stands on the floor and the terminal goes at once. */
+  onSlip?(): void;
 }
 
 function nextFrame(): Promise<void> {
