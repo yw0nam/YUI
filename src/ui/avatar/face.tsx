@@ -14,7 +14,15 @@ type FaceProps = {
 export function Face({ entry, size, ...rest }: FaceProps) {
   const { host } = usePrepended<HTMLSpanElement>(
     () => avatarEl(entry, size),
-    [entry.id, entry.thumbnail, entry.crop?.x, entry.crop?.y, entry.crop?.size, size],
+    [
+      entry.id,
+      entry.thumbnail,
+      entry.portrait,
+      entry.crop?.x,
+      entry.crop?.y,
+      entry.crop?.size,
+      size,
+    ],
   );
   return <span ref={host} {...rest} />;
 }

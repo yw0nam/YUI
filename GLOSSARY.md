@@ -580,6 +580,10 @@ _Avoid_: profile, character (in code and architecture docs — user-facing UI ca
 A `.yui` zip that carries one preset to another machine; import always creates a new preset, and keys, connection settings, history and relations never go in. User-facing UI calls it a **character file (`.yui`)**.
 _Avoid_: character bundle, bundle, character file (in code and architecture docs — user-facing UI calls it a character file)
 
+**Portrait**:
+The picture of a character's head rendered from her model, shown as her face while she has no photo.
+_Avoid_: model face, generated avatar
+
 **Card**:
 The persona text of a preset, in Tavern Card V2 shape, sent as the first system message on Chat Completions and never on WebSocket.
 _Avoid_: character card (as a YUI term), profile, persona file

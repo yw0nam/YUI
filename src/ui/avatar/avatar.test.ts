@@ -32,6 +32,18 @@ describe("avatarEl", () => {
     expect(plain.style.getPropertyValue("--yui-crop-size")).toBe("");
   });
 
+  it("draws the photo over the portrait, and the portrait over the dot", () => {
+    const both = avatarEl(
+      { id: "p", name: "P", thumbnail: "asset://p.png", portrait: "asset://head.png" },
+      20,
+    );
+    expect(both.querySelector("img")?.getAttribute("src")).toBe("asset://p.png");
+
+    const only = avatarEl({ id: "p", name: "P", portrait: "asset://head.png" }, 20);
+    expect(only.classList.contains("yui-uc__avatar")).toBe(true);
+    expect(only.querySelector("img")?.getAttribute("src")).toBe("asset://head.png");
+  });
+
   it("falls back to a dot in a hue that depends only on the id", () => {
     const el = avatarEl({ id: "perlica", name: "Perlica" }, 20);
 

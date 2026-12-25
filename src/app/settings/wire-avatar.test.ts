@@ -1157,6 +1157,36 @@ describe("wireVrmSelection — onVrmLoaded", () => {
   });
 });
 
+describe("wireVrmSelection — the portrait request", () => {
+  it("asks for a portrait only when wanted and hands the load result to the listener", async () => {
+    const loadVRM = vi
+      .fn()
+      .mockResolvedValueOnce({ metaName: "Mio" })
+      .mockResolvedValueOnce({ metaName: "Mio", portrait: "data:image/png;base64,AAAA" });
+    let wanted = false;
+    const wired = wireVrmSelection({
+      renderer: { loadVRM } as never,
+      log: noopLog,
+      broadcastSettings: () => {},
+      wantsPortrait: () => wanted,
+    });
+    const heard = vi.fn();
+    wired.onVrmLoaded(heard);
+
+    await wired.loadVrmSerialized("/vrms/AvatarSample_A.vrm");
+    expect(loadVRM).toHaveBeenLastCalledWith("/vrms/AvatarSample_A.vrm", { portrait: false });
+    expect(heard).toHaveBeenLastCalledWith({ metaName: "Mio" });
+
+    wanted = true;
+    await wired.loadVrmSerialized("/vrms/AvatarSample_A.vrm");
+    expect(loadVRM).toHaveBeenLastCalledWith("/vrms/AvatarSample_A.vrm", { portrait: true });
+    expect(heard).toHaveBeenLastCalledWith({
+      metaName: "Mio",
+      portrait: "data:image/png;base64,AAAA",
+    });
+  });
+});
+
 describe("wireVrmSelection — a throwing onVrmLoaded listener", () => {
   it("does not reject the load or skip the next listener", async () => {
     const wired = wireVrmSelection({

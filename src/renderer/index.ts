@@ -51,6 +51,7 @@ import { pinnedPosture } from "./motion/playback/perch-hold";
 import { createRootYaw } from "./motion/yaw/root-yaw";
 import { createMouthTape } from "./mouth-tape/mouth-tape";
 import { createPinController, type PinController } from "./pin-controller";
+import { renderPortrait } from "./portrait/portrait";
 import { createReactionMarks } from "./reaction-marks/reaction-marks";
 import { SEATED_TOOL_CLIP_IDS, TOOL_PANELS_LAYER } from "./tool-panels/presentation";
 import { createDocumentThemeSource } from "./tool-panels/theme";
@@ -142,10 +143,12 @@ export function createRenderer(options: RendererOptions): Renderer {
     isPerched: () => pins.isPerched(),
   });
 
-  const dir = new THREE.DirectionalLight(0xffffff, Math.PI);
-  dir.position.set(1, 1, 1).normalize();
-  scene.add(dir);
-  scene.add(new THREE.AmbientLight(0xffffff, Math.PI * 0.3));
+  function sceneLights(): THREE.Light[] {
+    const dir = new THREE.DirectionalLight(0xffffff, Math.PI);
+    dir.position.set(1, 1, 1).normalize();
+    return [dir, new THREE.AmbientLight(0xffffff, Math.PI * 0.3)];
+  }
+  for (const light of sceneLights()) scene.add(light);
 
   // GLTFLoader loads both VRM/VRMA (three-vrm-animation official example).
   const loader = new GLTFLoader();
@@ -370,9 +373,12 @@ export function createRenderer(options: RendererOptions): Renderer {
     alphaHitTest.clearGrab(); // stale silhouette can't outlive its VRM.
   }
 
-  async function loadVRM(url: string): Promise<VrmLoadResult> {
+  async function loadVRM(url: string, opts?: { portrait?: boolean }): Promise<VrmLoadResult> {
     const gltf = await loader.loadAsync(url);
     const vrm = prepareVrm(gltf);
+    const portrait = opts?.portrait
+      ? renderPortrait({ renderer, vrm, lights: sceneLights, log })
+      : undefined;
 
     disposeCurrent(); // Hotswap: prepare new model fully, then release prior.
     rootYaw.onVrmLoaded(vrm);
@@ -404,7 +410,8 @@ export function createRenderer(options: RendererOptions): Renderer {
 
     motion.onVrmLoaded(vrm); // New mixer for this VRM; if a registry exists, auto-play idle ambient.
 
-    return { metaName: readVrmMetaName(vrm) };
+    const metaName = readVrmMetaName(vrm);
+    return portrait === undefined ? { metaName } : { metaName, portrait };
   }
 
   function setViewWindow(next: ViewWindow | null): void {
