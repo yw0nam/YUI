@@ -5,6 +5,8 @@ import { createCanvasSize } from "./canvas-size";
 function createFixture() {
   let width = 400;
   const height = 600;
+  let left = 0;
+  let top = 0;
   let resized = () => {};
   vi.stubGlobal(
     "ResizeObserver",
@@ -19,6 +21,18 @@ function createFixture() {
   const mount = document.createElement("div");
   Object.defineProperty(mount, "clientWidth", { get: () => width });
   Object.defineProperty(mount, "clientHeight", { get: () => height });
+  mount.getBoundingClientRect = () =>
+    ({
+      x: left,
+      y: top,
+      left,
+      top,
+      right: left + width,
+      bottom: top + height,
+      width,
+      height,
+      toJSON: () => ({}),
+    }) as DOMRect;
   const calls: unknown[] = [];
   const canvasSize = createCanvasSize({
     mount,
@@ -32,6 +46,10 @@ function createFixture() {
     canvasSize,
     setWidth: (next: number) => {
       width = next;
+    },
+    moveTo: (x: number, y: number) => {
+      left = x;
+      top = y;
     },
     runObserver: () => resized(),
   };
@@ -70,5 +88,14 @@ describe("createCanvasSize", () => {
     fixture.canvasSize.resize();
 
     expect(fixture.calls).toEqual([["resizeRig", 400, 600]]);
+  });
+
+  it("a mount that moves with its size unchanged gives its new place", () => {
+    const fixture = createFixture();
+
+    fixture.moveTo(50, 20);
+    const { left, top } = fixture.canvasSize.rect();
+
+    expect({ left, top }).toEqual({ left: 50, top: 20 });
   });
 });
