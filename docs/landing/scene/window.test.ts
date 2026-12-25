@@ -95,4 +95,35 @@ describe("window drag and arrow keys", () => {
 
     expect(h.screen.browserRect()).toMatchObject({ x: 100, y: 200 });
   });
+
+  it("setDraggable(false) ends a drag that is running", async () => {
+    const h = await open();
+    const events: string[] = [];
+    h.screen.onDrag((dragging) => events.push(dragging ? "start" : "end"));
+    h.screen.setDraggable(true, { minX: 0, maxX: 1200, minY: 0, maxY: 800 });
+    h.el.dispatchEvent(pointer("pointerdown", 200, 300));
+    h.el.dispatchEvent(pointer("pointermove", 230, 320));
+    expect(h.screen.browserRect()).toMatchObject({ x: 130, y: 220 });
+
+    h.screen.setDraggable(false);
+    h.el.dispatchEvent(pointer("pointermove", 300, 400));
+    expect(h.screen.browserRect()).toMatchObject({ x: 130, y: 220 });
+    expect(events).toEqual(["start", "end"]);
+  });
+
+  it("cutToPage pulls the browser back onto the page, and a visitor move is remembered until it is placed again", async () => {
+    const h = await open();
+    h.screen.placeWindow(1000, 700);
+    expect(h.screen.movedByVisitor()).toBe(false);
+
+    h.screen.setDraggable(true, { minX: 0, maxX: 1200, minY: 0, maxY: 800 });
+    h.el.dispatchEvent(pointer("pointerdown", 1000, 700));
+    h.el.dispatchEvent(pointer("pointermove", 1100, 760));
+    expect(h.screen.movedByVisitor()).toBe(true);
+
+    h.screen.cutToPage();
+    expect(h.screen.browserRect()).toMatchObject({ x: 600, y: 470 });
+    h.screen.placeWindow(100, 200);
+    expect(h.screen.movedByVisitor()).toBe(false);
+  });
 });

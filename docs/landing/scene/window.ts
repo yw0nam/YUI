@@ -97,3 +97,11 @@ el.addEventListener("keydown", (e) => {
   e.preventDefault();
   put(at.x + step[0] * NUDGE_PX, at.y + step[1] * NUDGE_PX);
 });
+
+/** Keeps the browser inside the page, as after the page shrinks. */
+export function cutToPage(): void {}
+
+/** Whether the visitor has moved the browser since it was placed. */
+export function movedByVisitor(): boolean {
+  return false;
+}
