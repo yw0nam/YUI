@@ -31,6 +31,8 @@ const SEATED = 0.41;
 const CLOUD = { left: 50, right: 346, foot: 283, height: 124 };
 /** From her feet to the wall she climbs, at her full size. */
 const STAND_OFF = 60;
+/** From her middle to her elbow, at her full size. */
+const ELBOW = 70;
 /** From her middle to the input beside her. */
 const ASK_GAP = 93;
 /** The Quit button's strip between her hair and the cloud. */
@@ -59,8 +61,10 @@ function browserSize() {
   }
   // She stands on it when she has climbed up, and her head stays on the page.
   const room = p.height * 0.969 - TALL * scale() - 12;
+  // She and the card have room on its right.
+  const wide = p.width - EDGE - el.take.offsetWidth - (STAND_OFF + ELBOW) * scale() - 12;
   return {
-    width: clamp(p.width * 0.528, 380, 760),
+    width: clamp(Math.min(p.width * 0.528, wide), 340, 760),
     height: clamp(Math.min(p.height * 0.533, room), 230, 480),
   };
 }
@@ -230,16 +234,20 @@ function putTake(now: Look | null) {
   if (pinned(el.take)) spots.unshift(placed.get(el.take)!);
   const cheek = now?.at === "close" ? 0.1 * now.height : CHEEK * scale();
   const chin = now?.at === "close" ? 0.18 * now.height : (HAIR + CHIN) * scale();
+  const play = el.browser.querySelector(".play:enabled")?.getBoundingClientRect();
+  const offPlay = ({ x, y }: Spot) =>
+    !play || x >= play.right || x + w <= play.left || y >= play.bottom || y + h <= play.top;
   const free = ({ x, y }: Spot) =>
     y >= TOP - 1 &&
     y + h <= p.height &&
+    offPlay({ x, y }) &&
     (!now ||
       x + w <= now.x - cheek ||
       x >= now.x + cheek ||
       // The top of her hair may go under it, her face starts below.
       y + h <= now.top + 0.06 * now.height ||
       y >= now.top + chin);
-  put(el.take, spots.find(free) ?? spots.at(-1)!);
+  put(el.take, spots.find(free) ?? spots.find(offPlay) ?? spots.at(-1)!);
 }
 
 /** Puts bubble, input, card and Quit around her as she is now. Called when she has moved, on a resize and when one of them appears. */
@@ -274,15 +282,18 @@ export function closeUp(): CloseUp {
   const browser = el.browser.getBoundingClientRect();
   const height = 1.52 * p.height;
   const x = p.width - EDGE - el.take.offsetWidth - 34 - 0.108 * height;
-  if (!narrow() && x - 0.108 * height > browser.left + 190) {
+  // Play stands free on her left.
+  if (!narrow() && x - 0.108 * height > browser.left + 105) {
     return { x, top: 0.167 * p.height, height };
   }
   return { x: p.width * 0.64, top: TOP + el.take.offsetHeight + 14, height: 1.03 * p.height };
 }
 
-addEventListener("resize", () => {
+/** Lets everything take a new place: on a page of a new size, and again once she has hers on it. */
+export function forgetPlaces(): void {
   sizeBrowser();
   placed.clear();
   cloud = null;
   seen = null;
-});
+}
+addEventListener("resize", forgetPlaces);

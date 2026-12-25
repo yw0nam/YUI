@@ -12,7 +12,7 @@ import { onPause } from "../shared/pause";
 import { aside, mouth, openSound, preloadSounds, showFace } from "../voice";
 import { type Cue, createActing } from "./acting";
 import { takeHermesDown } from "./hermes-screen";
-import { arrivalX, layout, placeBrowser } from "./layout";
+import { arrivalX, forgetPlaces, layout, placeBrowser } from "./layout";
 import { herSize, page } from "./page";
 import { createPat } from "./pat";
 import {
@@ -217,7 +217,10 @@ export function createHer(): Her {
         entrance: () => entering,
         climb,
         browserResized,
-        layout: relayout,
+        layout: () => {
+          forgetPlaces();
+          relayout();
+        },
       }),
   };
 }

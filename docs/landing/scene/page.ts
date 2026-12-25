@@ -5,7 +5,8 @@ const stage = $("stage");
 /** The page as her monitor, in CSS px; its bottom edge is the floor. */
 export const page = () => ({ x: 0, y: 0, width: stage.clientWidth, height: stage.clientHeight });
 
-export const narrow = () => stage.clientWidth <= 760;
+/** A phone held upright; on its side it has no height to spare over the browser. */
+export const narrow = () => stage.clientWidth <= 760 && stage.clientHeight >= 500;
 
 /** Her window's size: the app's 400 x 600, smaller where the page has less room. */
 export function herSize() {
