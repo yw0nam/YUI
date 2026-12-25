@@ -5,10 +5,10 @@ Required Notice: Copyright © 2026 YoungWoo Nam (https://github.com/yw0nam/YUI)
 Commercial use is NOT permitted under this license. For commercial licensing,
 contact the author at https://github.com/yw0nam.
 
-This license covers YUI's own source code only. Bundled motion assets
-(`public/motions/*.vrma`) and any other third-party assets are NOT covered —
-each remains subject to its original author's license terms. See the "Credits"
-section of README.md for those terms.
+This license covers YUI's own source code and the motion clips made for YUI,
+which CREDITS.md names. The other bundled motion assets (`public/motions/*.vrma`)
+and any other third-party assets are NOT covered — each remains subject to its
+original author's license terms. See CREDITS.md for those terms.
 
 --------------------------------------------------------------------------------
 
