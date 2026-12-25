@@ -4,16 +4,14 @@
  * TTS_ADAPTERS.<provider>.synthesize({ baseUrl, fetch?, model?, voice?, params?, getApiKey? }, input, signal?, call?) → ArrayBuffer.
  * The call's voice is gated against the adapter's own schema, then the provider shapes the request.
  * Irodori and OpenAI POST {tts_base_url}/v1/audio/speech with
- * { input, response_format:"wav", model?, voice?, speed? }: Irodori prefixes the voice's tags onto
- * `input` and sends `irodori.caption`; OpenAI sends the voice's `instructions`. Fish
+ * { input, response_format:"wav", model?, voice?, speed? }: Irodori writes the voice's tags and
+ * scope into `input` and sends `irodori.style_caption`; OpenAI sends the voice's `instructions`. Fish
  * POSTs {tts_base_url}/v1/tts with the model as a header and
  * { text, reference_id?, format:"wav", prosody?, temperature?, top_p? }, the voice's direction in
  * brackets ahead of `text`. A parameter key is written only when the caller passes it.
  * On non-2xx, throws an Error including status + (when JSON) error.message. On success, response.arrayBuffer().
  */
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TtsProviderName, VoiceSchema } from "../../../contract";
 import framesRaw from "../../../contract/websocket-frames.json?raw";
@@ -241,49 +239,6 @@ describe("TtsProviderAdapter.synthesize", () => {
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
     expect("model" in body).toBe(false);
     expect("voice" in body).toBe(false);
-  });
-
-  it("adds irodori.caption only when the voice carries a caption", async () => {
-    const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
-    const synth = synthFor({
-      provider: "irodori",
-      baseUrl: BASE_URL,
-      fetch: fetchMock as unknown as typeof fetch,
-    });
-    await synth("Hi.", undefined, { voice: { caption: "落ち着いた低めの声で。" } });
-    await synth("Hi.");
-    await synth("Hi.", undefined, { voice: { tags: ["😆"] } });
-
-    const [withCaption, ...plain] = fetchMock.mock.calls.map((call) =>
-      JSON.parse(call[1].body as string),
-    );
-    expect(withCaption.irodori).toEqual({ caption: "落ち着いた低めの声で。" });
-    for (const body of plain) expect("irodori" in body).toBe(false);
-  });
-
-  it("prefixes the voice's tags onto the Irodori input", async () => {
-    const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
-    const synth = synthFor({
-      provider: "irodori",
-      baseUrl: BASE_URL,
-      fetch: fetchMock as unknown as typeof fetch,
-    });
-    await synth("やったー！", undefined, { voice: { tags: ["😆", "😆"] } });
-    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
-    expect(body.input).toBe("😆😆 やったー！");
-  });
-
-  // The emoji voice tag rides inline in the spoken text — nothing may strip or relocate it.
-  it("passes an emoji-prefixed input through to `input` untouched", async () => {
-    const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
-    const synth = synthFor({
-      provider: "irodori",
-      baseUrl: BASE_URL,
-      fetch: fetchMock as unknown as typeof fetch,
-    });
-    await synth("😆😆 やったー！");
-    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
-    expect(body.input).toBe("😆😆 やったー！");
   });
 
   it("throws on non-2xx with status + parsed error.message (JSON error body)", async () => {
@@ -736,14 +691,14 @@ describe("TtsProviderAdapter.synthesize — tts_params", () => {
       "irodori",
       { baseUrl: "http://localhost:8092", model: "irodori-tts", voice: "ナツメ" },
       { speed: 1.2, num_steps: 20 },
-      { voice: { caption: "落ち着いた低めの声で。" } },
+      { voice: { style_caption: "落ち着いた低めの声で。" } },
       {
         input: "Hi.",
         response_format: "wav",
         model: "irodori-tts",
         voice: "ナツメ",
         speed: 1.2,
-        irodori: { num_steps: 20, caption: "落ち着いた低めの声で。" },
+        irodori: { num_steps: 20, style_caption: "落ち着いた低めの声で。" },
       },
     ],
     [
@@ -797,55 +752,23 @@ describe("TtsProviderAdapter.voiceSpec", () => {
         type: "object",
         properties: {
           tags: {
-            type: "array",
-            description: expect.any(String),
-            items: {
-              type: "string",
-              enum: [
-                "👂",
-                "😮‍💨",
-                "⏸️",
-                "🤭",
-                "🥵",
-                "📢",
-                "😏",
-                "🥺",
-                "🌬️",
-                "😮",
-                "👅",
-                "💋",
-                "🫶",
-                "😭",
-                "😱",
-                "😪",
-                "⏩",
-                "📞",
-                "🐢",
-                "🥤",
-                "🤧",
-                "😒",
-                "😰",
-                "😆",
-                "😠",
-                "😲",
-                "🥱",
-                "😖",
-                "😟",
-                "🫣",
-                "🙄",
-                "😊",
-                "👌",
-                "🙏",
-                "🥴",
-                "🎵",
-                "🤐",
-                "😌",
-                "🤔",
-              ],
-            },
-            maxItems: 4,
+            type: "string",
+            description:
+              "Lower-case English delivery or sound descriptions, separated by commas (two or three are typical), sent in one [...] pair ahead of the text; a line with none is read flatly. Examples: calm, gentle; cheerful, playful; shy, breathy; soft breathy sigh; soft breathy giggle; sharp gasp. The words to speak never go here.",
+            maxLength: 200,
           },
-          caption: { type: "string", description: expect.any(String), maxLength: 200 },
+          scope: {
+            type: "string",
+            description:
+              "One manner for the whole line: soft (gentle and quiet, not a whisper), whisper, slow (drawn out), fast, or forceful (loud, projected). It combines with tags. The words to speak never go here.",
+            enum: ["soft", "whisper", "slow", "fast", "forceful"],
+          },
+          style_caption: {
+            type: "string",
+            description:
+              "How the line is spoken, in English or Japanese: emotion, pace, energy, intonation. Never who speaks (no age, gender or timbre). The words to speak never go here.",
+            maxLength: 200,
+          },
         },
         required: [],
         additionalProperties: false,
@@ -884,25 +807,6 @@ describe("TtsProviderAdapter.voiceSpec", () => {
 
   it.each(["tts-1", "tts-1-hd"])("OpenAI declares no voice schema for %s", (model) => {
     expect(TTS_ADAPTERS.openai.voiceSpec({ model })).toBeNull();
-  });
-
-  // docs/guide/tts-emotion/irodori.md is the human page for the same tags the adapter declares.
-  it("keeps the Irodori docs emoji table equal to the adapter's tags", () => {
-    const md = readFileSync(resolve(process.cwd(), "docs/guide/tts-emotion/irodori.md"), "utf8");
-    const lines = md.split("\n");
-    const start = lines.findIndex((line) => line.startsWith("## Emoji table"));
-    const emoji: string[] = [];
-    for (let i = start + 1; i < lines.length; i++) {
-      const line = lines[i];
-      if (line.startsWith("## ")) break;
-      if (!line.startsWith("|") || line.startsWith("|---") || line.startsWith("| Emoji")) continue;
-      const first = line.split("|")[1]?.trim();
-      if (first) emoji.push(first);
-    }
-
-    const tags = TTS_ADAPTERS.irodori.voiceSpec({})?.schema.properties.tags;
-    if (tags?.type !== "array") throw new Error("narrow");
-    expect([...emoji].sort()).toEqual([...tags.items.enum].sort());
   });
 });
 
@@ -979,13 +883,68 @@ describe("TtsProviderAdapter.synthesize — voice gate", () => {
     [
       "irodori",
       { baseUrl: "http://localhost:8092", model: "irodori-tts", voice: "ナツメ" },
-      { tags: ["😆", "👂"], caption: "落ち着いた低めの声で。" },
+      { tags: "calm, gentle", style_caption: "落ち着いた話し方。" },
       {
-        input: "😆👂 Hi.",
+        input: "[calm, gentle]Hi.",
         response_format: "wav",
         model: "irodori-tts",
         voice: "ナツメ",
-        irodori: { caption: "落ち着いた低めの声で。" },
+        irodori: { style_caption: "落ち着いた話し方。" },
+      },
+    ],
+    [
+      "irodori",
+      { baseUrl: "http://localhost:8092", model: "irodori-tts", voice: "ナツメ" },
+      { tags: "calm", scope: "whisper" },
+      {
+        input: "<whisper>[calm]Hi.</whisper>",
+        response_format: "wav",
+        model: "irodori-tts",
+        voice: "ナツメ",
+      },
+    ],
+    [
+      "irodori",
+      { baseUrl: "http://localhost:8092", model: "irodori-tts", voice: "ナツメ" },
+      { tags: "calm", scope: "soft" },
+      {
+        input: "<soft>[calm]Hi.</soft>",
+        response_format: "wav",
+        model: "irodori-tts",
+        voice: "ナツメ",
+      },
+    ],
+    [
+      "irodori",
+      { baseUrl: "http://localhost:8092", model: "irodori-tts", voice: "ナツメ" },
+      { tags: "angry", scope: "forceful" },
+      {
+        input: "[angry]<forceful>Hi.</forceful>",
+        response_format: "wav",
+        model: "irodori-tts",
+        voice: "ナツメ",
+      },
+    ],
+    [
+      "irodori",
+      { baseUrl: "http://localhost:8092", model: "irodori-tts", voice: "ナツメ" },
+      { scope: "slow" },
+      {
+        input: "<slow>Hi.</slow>",
+        response_format: "wav",
+        model: "irodori-tts",
+        voice: "ナツメ",
+      },
+    ],
+    [
+      "irodori",
+      { baseUrl: "http://localhost:8092", model: "irodori-tts", voice: "ナツメ" },
+      { tags: "[calm] </soft>" },
+      {
+        input: "[calm /soft]Hi.",
+        response_format: "wav",
+        model: "irodori-tts",
+        voice: "ナツメ",
       },
     ],
     [
@@ -1017,7 +976,7 @@ describe("TtsProviderAdapter.synthesize — voice gate", () => {
     [
       "irodori",
       { baseUrl: "http://localhost:8092", model: "irodori-tts", voice: "ナツメ" },
-      { caption: "   " },
+      { tags: " [] ", style_caption: "   " },
       { input: "Hi.", response_format: "wav", model: "irodori-tts", voice: "ナツメ" },
     ],
     [
@@ -1048,11 +1007,11 @@ describe("TtsProviderAdapter.synthesize — voice gate", () => {
     });
     const id = TTS_ADAPTERS.irodori.voiceSpec({})?.id;
 
-    await synth("Hi.", undefined, { voice: { tags: ["😆"] }, voice_spec_id: "stale" });
-    await synth("Hi.", undefined, { voice: { tags: ["😆"] }, voice_spec_id: id });
+    await synth("Hi.", undefined, { voice: { tags: "calm" }, voice_spec_id: "stale" });
+    await synth("Hi.", undefined, { voice: { tags: "calm" }, voice_spec_id: id });
 
     const inputs = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body as string).input);
-    expect(inputs).toEqual(["Hi.", "😆 Hi."]);
+    expect(inputs).toEqual(["Hi.", "[calm]Hi."]);
   });
 });
 
