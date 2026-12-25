@@ -16,7 +16,11 @@ import {
 import type { SttVad } from "../../../io/voice/stt-vad";
 import { createWebAudioSink } from "../../../io/voice/tts/audio-player";
 import { createReadings } from "../../../io/voice/tts/readings";
-import { createSpeechPlayback, type SpeechPlayback } from "../../../io/voice/tts/speech-playback";
+import {
+  createSpeechPlayback,
+  type GesturePick,
+  type SpeechPlayback,
+} from "../../../io/voice/tts/speech-playback";
 import { type SpokenSplit, TTS_SKIP } from "../../../io/voice/tts/tts-pipeline";
 import { createTtsProvider, type ServerVoiceSchemaReader } from "../../../io/voice/tts/tts-synth";
 import { createVoiceGate } from "../../../io/voice/tts/voice-gate";
@@ -119,6 +123,8 @@ export interface VoicePipeline {
   voiceStatus(): OutputState["voice"];
   /** A stroll ended while a turn is still thinking — the thinking loop takes the body back. */
   resumeThinking: () => void;
+  /** The pick speech playback asks at a voiced sentence of a backend line with no motion cue, read when asked. */
+  setGesturePick: (pick: GesturePick) => void;
   /** The thinking filler's pause while her Ask performance plays, and its resume. */
   filler: Pick<FillerLoop, "pause" | "resume">;
   /** Ungated barge-in: interrupts speech and cuts the active reply. */
@@ -241,9 +247,11 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
   // own degradation, only for real synth rejections of backend speech (not filler or TTS_SKIP).
   const synthFailureListeners = new Set<() => void>();
   const sentenceStartListeners = new Set<() => void>();
+  let gesturePick: GesturePick | undefined;
   const speechPlayback = createSpeechPlayback({
     renderer: deps.renderer,
     surfaces: deps.surfaces,
+    pickGesture: (line) => gesturePick?.(line) ?? null,
     onPlaybackEnd: () => fillerLoop?.onUtteranceDone(),
     onSentenceStart: () => {
       for (const cb of [...sentenceStartListeners]) cb();
@@ -338,6 +346,9 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     turnOutput: speakTurn.turnOutput,
     speakFailure: speakTurn.speakFailure,
     resumeThinking: speakTurn.resumeThinking,
+    setGesturePick(pick) {
+      gesturePick = pick;
+    },
     filler: { pause: fillerLoop.pause, resume: fillerLoop.resume },
     bargeIn: speakTurn.bargeIn,
     setPushToTalkHeld(held) {
