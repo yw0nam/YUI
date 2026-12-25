@@ -15,10 +15,11 @@ vi.hoisted(() => {
 async function open() {
   vi.resetModules();
   document.body.innerHTML =
-    '<main id="stage"><div id="browser"><button id="play"></button></div></main>';
+    '<main id="stage"><form id="ask"></form><div id="browser"><button id="play"></button></div></main>';
   const stage = document.getElementById("stage") as HTMLElement;
-  Object.defineProperty(stage, "clientWidth", { value: 1200 });
-  Object.defineProperty(stage, "clientHeight", { value: 800 });
+  const size = { width: 1200, height: 800 };
+  Object.defineProperty(stage, "clientWidth", { get: () => size.width });
+  Object.defineProperty(stage, "clientHeight", { get: () => size.height });
   const { browser } = await import("./browser");
   browser.el.id = "browser";
   browser.el.innerHTML = '<button id="play"></button>';
@@ -29,7 +30,7 @@ async function open() {
   browser.el.setPointerCapture = () => {};
   const screen = await import("./window");
   screen.placeWindow(100, 200);
-  return { el: browser.el, screen };
+  return { el: browser.el, screen, size };
 }
 
 function pointer(type: string, x: number, y: number) {
@@ -83,6 +84,19 @@ describe("window drag and arrow keys", () => {
 
     expect(h.screen.browserRect()).toMatchObject({ x: 400, y: 500 });
     expect(events).toEqual(["drag start", "moved", "moved", "drag end"]);
+  });
+
+  it("a page that got smaller has the whole browser on it again", async () => {
+    const h = await open();
+    h.screen.placeWindow(500, 460);
+
+    Object.assign(h.size, { width: 390, height: 700 });
+    h.screen.resized();
+
+    const { x, y } = h.screen.browserRect();
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(x + Number.parseFloat(h.el.style.width)).toBeLessThanOrEqual(390);
+    expect(y + Number.parseFloat(h.el.style.height)).toBeLessThanOrEqual(700);
   });
 
   it("a press on a control inside the browser does not drag it", async () => {

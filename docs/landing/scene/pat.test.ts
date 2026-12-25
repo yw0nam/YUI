@@ -17,7 +17,9 @@ function pointer(type: string, x: number, y: number) {
   return new PointerEvent(type, { clientX: x, clientY: y, button: 0, pointerId: 1, bubbles: true });
 }
 
-function harness(enabled = true) {
+function harness(first = true) {
+  let enabled = first;
+  let tick = () => {};
   const handle = document.createElement("button");
   document.body.append(handle);
   handle.setPointerCapture = () => {};
@@ -26,7 +28,10 @@ function harness(enabled = true) {
     handle,
     renderer: {
       getTapPoints: () => null,
-      onTick: () => () => {},
+      onTick: (fn) => {
+        tick = () => fn({ dt: 0.1, elapsed: 0, vrm: null as never });
+        return () => {};
+      },
     },
     acting: {
       react: (reaction) => void calls.push(`react ${reaction}`),
@@ -35,7 +40,14 @@ function harness(enabled = true) {
     speak: () => void calls.push("speak"),
   };
   createPat(deps);
-  return { handle, calls };
+  return {
+    handle,
+    calls,
+    sits(on: boolean) {
+      enabled = on;
+      tick();
+    },
+  };
 }
 
 beforeEach(() => {
@@ -59,6 +71,15 @@ describe("createPat", () => {
     h.handle.dispatchEvent(new PointerEvent("lostpointercapture", { pointerId: 1 }));
 
     expect(h.calls).toEqual(["react patted", "speak", "react null"]);
+  });
+
+  it("her handle takes the keyboard only while a pat counts", () => {
+    const h = harness(false);
+    h.sits(false);
+    expect(h.handle.hidden).toBe(true);
+
+    h.sits(true);
+    expect(h.handle.hidden).toBe(false);
   });
 
   it("a press does nothing while she is not sitting, and Enter on her handle pats for a moment", () => {

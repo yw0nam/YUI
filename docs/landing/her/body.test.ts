@@ -38,7 +38,7 @@ describe("createBody", () => {
     expect(h.draggableCalls.at(-1)).toEqual({
       minX: -240,
       maxX: 800,
-      minY: 380,
+      minY: 100,
       maxY: 900,
     });
 
@@ -65,6 +65,35 @@ describe("createBody", () => {
     expect(h.perch()?.edgeLocalYpx).toBe(0.72 * 500);
     expect(h.box.rect().y).toBe(BROWSER.y - 0.72 * 500);
     expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(BROWSER.y);
+  });
+
+  it.each([
+    { posture: "she sits", feetX: 720, sits: true },
+    { posture: "she stands beside it", feetX: 1000 + STAND_OFF, sits: false },
+  ])("a resize that moves the browser takes her along while $posture", async ({ feetX, sits }) => {
+    const h = createHarness();
+    h.seatOnTop();
+    if (!sits) {
+      const down = h.body.comeDown();
+      await h.tickUntil(() => h.body.posture() === "stand");
+      await down;
+    }
+
+    h.moveBrowser(100, 0);
+    h.setPage({ width: 1300 });
+    h.body.resized();
+
+    expect(h.box.rect().x + FEET.x).toBeCloseTo(feetX);
+  });
+
+  it("a resize before the browser is there stands her where she arrives on the new page", () => {
+    const h = createHarness({ browser: null });
+
+    h.setPage({ width: 800, height: 700 });
+    h.body.resized();
+
+    expect(h.box.rect().x + FEET.x).toBe(400);
+    expect(h.box.rect().y + FEET.y).toBe(700);
   });
 
   it("comes down beside the browser on the side with room, playing falling then landing on the floor", async () => {

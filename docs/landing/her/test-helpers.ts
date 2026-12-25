@@ -10,6 +10,8 @@ export const BROWSER: ScreenRect = { x: 300, y: 560, width: 600, height: 300 };
 export const FEET = { x: 200, y: 580 };
 export const SEAT = { x: 200, y: 400 };
 export const CHAR_HEIGHT = 560;
+/** Seated, her feet hang below the edge and the probe measures less. */
+const SEATED_HEIGHT = 280;
 export const CHAR_WIDTH = 160;
 export const STAND_OFF = 0.17 * CHAR_HEIGHT;
 export const WALL_X = BROWSER.x + BROWSER.width + STAND_OFF - FEET.x;
@@ -52,6 +54,8 @@ export function createHarness(
   let playhead = 0;
   let active: { active: boolean } | null = null;
   let fadeCalls = 0;
+  /** Her pose follows her clip on the next frame. */
+  let seatedPose = false;
   let view = { x: 0, y: 0 };
   /** The renderer measures her in canvas px, so a view window moves her points with it. */
   const inCanvas = (point: { x: number; y: number }) => ({
@@ -112,7 +116,10 @@ export function createHarness(
     },
     getCharacterAnchor: () => inCanvas(FEET),
     getCharacterWidthPx: () => CHAR_WIDTH,
-    getPerchProbe: () => ({ seatPx: inCanvas(SEAT), charHpx: CHAR_HEIGHT }),
+    getPerchProbe: () => ({
+      seatPx: inCanvas(SEAT),
+      charHpx: seatedPose ? SEATED_HEIGHT : CHAR_HEIGHT,
+    }),
     setPerchTarget: (target: { edgeLocalYpx: number } | null) => {
       perch = target ? { edgeLocalYpx: target.edgeLocalYpx } : null;
     },
@@ -130,6 +137,7 @@ export function createHarness(
     onPosture: (posture) => postures.push(posture),
     draggable: (on, limits) => draggableCalls.push(on ? (limits ?? null) : null),
     fade,
+    arrivalX: () => pageRect.width / 2,
     reducedMotion: () => opts.reducedMotion ?? false,
   });
   const climb: Climb = createClimb({
@@ -144,6 +152,7 @@ export function createHarness(
   });
 
   function tick(dt: number): void {
+    seatedPose = current === "window_sit";
     if (current !== "idle") {
       playhead += dt;
       const clip = CLIPS[current];

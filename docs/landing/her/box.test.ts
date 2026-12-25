@@ -20,6 +20,7 @@ describe("createBox", () => {
     expect(el.style.transform).toBe("translate(100px, 0px)");
     expect(views.at(-1)).toEqual({ x: 300, y: 100, width: 400, height: 600 });
     expect(box.rect()).toEqual({ x: 400, y: 100, width: 400, height: 600 });
+    expect(box.canvas()).toEqual({ x: 100, y: 0, width: 900, height: 900 });
 
     await box.moveTo(500, 200);
 
@@ -33,6 +34,7 @@ describe("createBox", () => {
     expect(el.style.width).toBe("400px");
     expect(el.style.height).toBe("600px");
     expect(el.style.transform).toBe("translate(500px, 200px)");
+    expect(box.canvas()).toEqual({ x: 500, y: 200, width: 400, height: 600 });
     expect(views.at(-1)).toBeNull();
   });
 });
