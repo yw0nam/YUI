@@ -6,27 +6,94 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 
 ### Highlights
 
-- **Custom motions.** Add your own `.vrma` clips from Settings › Body › Motions, preview them on her, and use them in place of her built-in clips, in her idle rotation, or as motions the agent picks in conversation ([Custom motions](motions.md#custom-motions), [#2620](https://github.com/yw0nam/YUI/issues/2620)).
-- **Push to talk.** Hold a shortcut in any app, speak, and let go to send. Set it on Settings › Listening and bubble ([Push to talk](voice.md#push-to-talk), [#2684](https://github.com/yw0nam/YUI/issues/2684)).
-- **Start at login.** YUI can start when you log in to your computer. She asks once in her speech bubble, and the switch is on Settings › General ([Start at login](settings.md#start-at-login), [#2649](https://github.com/yw0nam/YUI/issues/2649)).
-- **Things to do.** Beside the text input, a short list starts Focus together, sets up a morning briefing, or sets a reminder 5 minutes before meetings; a one-time line in her speech bubble points to it ([Things to do](features.md), [#2725](https://github.com/yw0nam/YUI/issues/2725)).
-- **Briefings and meeting reminders by asking.** Ask her for a morning briefing or a reminder before each meeting in one sentence, and she sets it up with a trial and asks whether to keep it ([Everyday routines](capabilities.md#everyday-routines-and-local-help)).
-- **She looks away.** While she is angry or embarrassed, or keeps her distance from you, a cursor that stays near her face or upper body makes her turn her head away for a moment. The Playful reactions switch on Settings › Motion and desktop turns it off ([#2665](https://github.com/yw0nam/YUI/issues/2665)).
-- **A Focus ends in a break.** After 25 or 50 minutes a short break runs, and she asks whether to start another ([Features](features.md)).
+#### She speaks first, at a better moment
+
+- Turn on **Remembers what I'm doing** and she speaks up when your work matches one of her reasons, such as an error that keeps coming back. A Google or Alibaba Cloud model on your own key picks the moment, her backend writes the words, and the record stays encrypted on your computer. It is off by default ([Noticing](../reference/noticing.md), [#2790](https://github.com/yw0nam/YUI/pull/2790)).
+- News that can wait reaches her at a lull in your work, or after 30 minutes ([Signals ingress](../reference/signals-ingress.md), [#2780](https://github.com/yw0nam/YUI/pull/2780)).
+- A reminder you asked for reaches you during a Focus or a Rest too, and stays until you press **Got it** ([Everyday routines](capabilities.md#everyday-routines-and-local-help), [#2731](https://github.com/yw0nam/YUI/pull/2731)).
+- **Things to do**, beside the text input, starts Focus together, sets up a morning briefing, or sets a reminder 5 minutes before meetings. The last two need a connected agent ([Features](features.md), [#2745](https://github.com/yw0nam/YUI/pull/2745)).
+- Ask her in one sentence for a morning briefing or a reminder before each meeting. She sets it up with a trial and asks whether to keep it ([Everyday routines](capabilities.md#everyday-routines-and-local-help)).
+
+#### A Focus together
+
+- During a Focus she sits in an armchair, keeps watch, and dozes when it stays quiet ([#2809](https://github.com/yw0nam/YUI/pull/2809)).
+- A Focus of 25 or 50 minutes ends in a short break, and she asks whether to start another. At the break she can offer you a sheet she prepared ([Features](features.md), [#2744](https://github.com/yw0nam/YUI/pull/2744)).
+
+#### She moves and reacts more
+
+- While tools run, panels circle her and she works on one, standing, seated on a window, or in the armchair ([#2546](https://github.com/yw0nam/YUI/pull/2546), [#2818](https://github.com/yw0nam/YUI/pull/2818), [#2825](https://github.com/yw0nam/YUI/pull/2825)).
+- She stands differently when she is still and when she speaks, gestures at some of her sentences, and plays a motion your agent picks to its end ([Motions](motions.md), [#2836](https://github.com/yw0nam/YUI/pull/2836)).
+- Her eyes, blinks and attention look more natural. She notices when you type or speak, and she looks thoughtful while you wait for a reply ([#2671](https://github.com/yw0nam/YUI/pull/2671), [#2676](https://github.com/yw0nam/YUI/pull/2676), [#2680](https://github.com/yw0nam/YUI/pull/2680), [#2691](https://github.com/yw0nam/YUI/pull/2691)).
+- Pick **Quit** and she takes the button and hugs it. While she is angry or embarrassed, or keeps her distance from you, she turns her head from a cursor that stays near her face. **Playful reactions** on **Movement** turns both off, along with the mouth tape below ([#2681](https://github.com/yw0nam/YUI/pull/2681), [#2737](https://github.com/yw0nam/YUI/pull/2737)).
+- She climbs up from the bottom of the screen when YUI starts ([#2613](https://github.com/yw0nam/YUI/pull/2613)).
+- Add your own `.vrma` clips on **Character**, under **Advanced** and **Motion files**. Under **Places by situation** they can replace a built-in clip, join her idle rotation, or become motions the agent picks ([Custom motions](motions.md#custom-motions), [#2620](https://github.com/yw0nam/YUI/issues/2620)).
+
+#### Voice and replies
+
+- **Push to talk**: hold a shortcut in any app, speak, and let go to send. Set it on **Voice** ([Push to talk](voice.md#push-to-talk), [#2684](https://github.com/yw0nam/YUI/issues/2684)).
+- While her voice cannot speak, she wears tape on her mouth, holds a Notepad, and answers on a paper bubble. **Tape her mouth when muted** on **Movement** turns it off ([#2710](https://github.com/yw0nam/YUI/pull/2710), [#2715](https://github.com/yw0nam/YUI/pull/2715)).
+- A long reply turns its pages with her voice. A code block or a table is shown and not read aloud ([#2652](https://github.com/yw0nam/YUI/pull/2652), [#2672](https://github.com/yw0nam/YUI/pull/2672)).
+- When an Ask card arrives while she talks, she finishes her sentence, points at the card, and resumes afterwards ([#2612](https://github.com/yw0nam/YUI/pull/2612)).
+- Style-Bert-VITS2 joins the voice servers ([Voice](voice.md#use-style-bert-vits2), [#2633](https://github.com/yw0nam/YUI/pull/2633)).
+
+#### Settings and look
+
+- The settings window has six tabs beside her room: Talk first, Voice, Character, Movement, Connection and General ([Settings](settings.md), [#2759](https://github.com/yw0nam/YUI/pull/2759)).
+- The app has a rounder look in rose, with one family of icons ([#2754](https://github.com/yw0nam/YUI/pull/2754), [#2756](https://github.com/yw0nam/YUI/pull/2756)).
+- The Character menu opens with six items and keeps the rest under **More** ([Controls](controls.md), [#2772](https://github.com/yw0nam/YUI/pull/2772)).
+- A character with no photo shows a face drawn from her own model ([#2835](https://github.com/yw0nam/YUI/pull/2835)).
+- YUI can start when you log in to your computer. She asks once in her speech bubble, and the switch is on **General** ([Start at login](settings.md#start-at-login), [#2649](https://github.com/yw0nam/YUI/issues/2649)).
+- Her backend can show you a visual report in a window beside her ([#2733](https://github.com/yw0nam/YUI/pull/2733)).
 
 ### Breaking changes
 
+#### In the app
+
 | Change | What you do |
 | --- | --- |
-| The OpenAI, Ollama, LM Studio, Groq and Google Gemini presets are removed. A stored URL of one of them connects as Custom on Chat Completions, with its address and model kept. | To connect an agent, pick OpenClaw or Hermes Agent on the Connection page. For any other server, choose **Set it by hand** and keep Custom on Chat Completions. |
-| The free Gemini key under **No agent yet** is removed. | Install an agent from the install guides that **No agent yet** lists, or set a Chat Completions server by hand. |
-| The Responses transport (`chat_api: "responses"`) is removed, with its chain-reset notice. A stored `responses` setting falls back to Chat Completions. | Connect an agent over WebSocket, or set a Chat Completions server by hand. |
-| The chat transport formerly called Push is now named WebSocket: `chat_api: "push"` is refused, and the value is `chat_api: "websocket"`. A stored `push` setting falls back to the bundled transport, so an agent user picks the agent again on the Connection page once. | Pick OpenClaw or Hermes Agent again on the Connection page. Set `chat_api` to `"websocket"` in `configs/endpoints.json` only if you set it by hand. |
-| The dev server's `/__backend` proxy is removed. Dev builds call the chat backend directly. | Let the backend accept the browser's cross-origin requests when you run `pnpm dev`. |
-| The Idle motion and Expression motion sections leave Settings › Motion and desktop. Their switches are now set per character on Settings › Body › Motions, and switches set before are not kept. | Turn off again, on each character's Body › Motions, any idle clip or agent motion you had turned off. |
-| A Hermes or OpenClaw backend with no key refuses to start, on a loopback address too. | Hermes: run `hermes -p <profile> yui setup`, restart the gateway, and paste the output of `hermes -p <profile> yui key` on the Connection page. OpenClaw: set `channels.yui.key`, restart the gateway, and paste that key. |
-| The Express cue (`generate_express`) takes an optional `strength` (`low`, `medium`, `high`) for its `emotion_id`. | Nothing for the bundled Hermes and OpenClaw adapters beyond updating them with the app. A backend of your own may send the field; a cue without it shows the face as before. |
-| **Quit** in the Character menu makes her take and hold the Quit pill instead of firing `proactive.ui_resisted` for `quit` ([#2674](https://github.com/yw0nam/YUI/issues/2674), [#2681](https://github.com/yw0nam/YUI/pull/2681)). Putting it back fires `proactive.ui_quit_cancelled`. | Update any backend prompt or automation matching `proactive.ui_resisted` with `quit` to handle `proactive.ui_quit_cancelled` instead. |
+| The OpenAI, Ollama, LM Studio, Groq and Google Gemini presets are removed. A stored URL of one of them connects as Custom on Chat Completions, with its address and model kept. | To connect an agent, pick OpenClaw or Hermes Agent on **Connection**. For any other server, open **Advanced**, find **Set it by hand**, and keep Custom on Chat Completions. |
+| The free Gemini key under **No agent yet** is removed. | Install an agent from the guides that **No agent yet** links, or enter the address of a Chat Completions server there. |
+| A Hermes or OpenClaw backend with no key refuses to start, on a loopback address too. | Hermes: run `hermes -p <profile> yui setup`, restart the gateway, and paste the output of `hermes -p <profile> yui key` on **Connection**. OpenClaw: set `channels.yui.key`, restart the gateway, and paste that key. |
+| The switches for idle clips and agent motions are now set per character, and switches set before are not kept. | Turn off again any clip or motion you had turned off, on **Character**, under **Advanced** and **Places by situation**. |
+| The plain-text log of the apps and window titles you had in front (`witness/` in the app data folder) is deleted at the first start. A new record is written only while **Remembers what I'm doing** is on ([Activity record](../reference/activity-record.md), [#2790](https://github.com/yw0nam/YUI/pull/2790)). | Copy the folder before you update if you want to keep it. |
+
+#### In a backend, a script or a config file
+
+| Change | What you do |
+| --- | --- |
+| The Responses transport (`chat_api: "responses"`) is removed. A stored `responses` setting falls back to Chat Completions. | Connect an agent over WebSocket, or set a Chat Completions server by hand. |
+| The chat transport called Push is named WebSocket: `chat_api: "push"` is refused, and the value is `chat_api: "websocket"`. A stored `push` setting falls back to the bundled transport. | Pick OpenClaw or Hermes Agent again on **Connection** once. Change `configs/endpoints.json` only if you set it by hand. |
+| The per-turn context is an `<observation>` block; it was `<client_context>`. The `yui` skill is retired ([Client Context](../reference/client-context.md), [#2698](https://github.com/yw0nam/YUI/pull/2698)). | Update your agent's YUI plugin with the app, and remove the installed `yui` skill. Update a parser of your own that reads the old tag. |
+| `idle_lively` is removed, and `calm` is no longer a motion the agent picks. `startled`, `flustered` and `shy` join ([Agent vocabulary](motions.md#agent-vocabulary), [#2836](https://github.com/yw0nam/YUI/pull/2836)). | Drop both names from your prompts and automations. |
+| `GET /avatar/state` answers `{body, output}`. In scripts, `yui.state.read()` carries the same `body` and `output`, and `yui.look.body()` is removed ([Client Tools](../reference/client-tools.md), [#2699](https://github.com/yw0nam/YUI/pull/2699)). | Read `body.position` and its neighbours, and call `yui.state.read()` for her body. |
+| The result of `generate_express` names `accepted` cues; it named `applied` ones ([#2697](https://github.com/yw0nam/YUI/pull/2697)). | Update anything that reads `applied`. |
+| Tool errors have new wording, and an adapter of an older release gives up on a tool that waits for your answer ([#2771](https://github.com/yw0nam/YUI/pull/2771)). | Update your agent's YUI plugin with the app. |
+| Batched signals wait for a lull, 30 minutes at most. The five-minute batch and `signals.catchup` are removed ([#2780](https://github.com/yw0nam/YUI/pull/2780)). | Send `urgent` for what must not wait. |
+| The herdr plugin 0.4.0 sends one signal group per window of time, with an `event_id` of `window:<ms>`; it was `<machine>:<pane>` ([#2688](https://github.com/yw0nam/YUI/pull/2688)). | Update rules that match the old id. |
+| The bundled WebSocket adapters answer 403 to a browser page that is neither the app nor on a loopback address ([#2592](https://github.com/yw0nam/YUI/pull/2592)). | Serve a web client of your own from a loopback address. |
+| `configs/emotion_registry.json` lists `candidates` and `variants` per emotion; `vrm_expression` and `fallback` are removed ([#2690](https://github.com/yw0nam/YUI/pull/2690)). In `configs/motions.json`, `interrupt_policy: "queue"` is refused ([#2573](https://github.com/yw0nam/YUI/pull/2573)). | Rewrite a file you changed. Use `replace` or `ignore`. |
+
+### Fixes and smaller changes
+
+#### Character and voice
+
+- Light skin and white clothes keep their colour. They used to wash out to white ([#2838](https://github.com/yw0nam/YUI/pull/2838)).
+- She no longer jumps when she leaves a window seat ([#2832](https://github.com/yw0nam/YUI/pull/2832)).
+- A sentence no longer breaks inside `3.14` or `config.json` ([#2651](https://github.com/yw0nam/YUI/pull/2651)).
+- A reply that carries only an emotion no longer ends the motion she is playing ([#2609](https://github.com/yw0nam/YUI/pull/2609)).
+- A sentence you stop while it loads stays silent ([#2800](https://github.com/yw0nam/YUI/pull/2800)).
+- YUI does less work while she idles, and asks the system less often while she sits on a still window ([#2799](https://github.com/yw0nam/YUI/pull/2799), [#2805](https://github.com/yw0nam/YUI/pull/2805)).
+
+#### App
+
+- **Developer Tools** opens from **General**, under **Advanced** ([#2604](https://github.com/yw0nam/YUI/pull/2604)).
+- File search reaches Desktop, Documents and Downloads ([#2787](https://github.com/yw0nam/YUI/pull/2787)).
+- With the herdr plugin, an approval you answered at the terminal leaves its signal chip ([#2810](https://github.com/yw0nam/YUI/pull/2810)).
+
+#### OpenClaw and Hermes Agent
+
+- Hermes Agent: YUI's tools survive a plugin reload, and memory no longer grows with each turn ([#2786](https://github.com/yw0nam/YUI/pull/2786), [#2801](https://github.com/yw0nam/YUI/pull/2801)).
+- OpenClaw: a reply you missed is kept, and a dead connection is dropped so that later replies are held for you ([#2802](https://github.com/yw0nam/YUI/pull/2802), [#2814](https://github.com/yw0nam/YUI/pull/2814)).
 
 ## v0.8.1
 

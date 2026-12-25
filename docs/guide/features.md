@@ -7,14 +7,16 @@ Everything YUI does, grouped by area. [What she can do](capabilities.md) covers 
 | Feature | What it does |
 | --- | --- |
 | Models | VRM 1.0 and 0.x with hot-swap, the bundled AvatarSample A, and imports you can rename or delete |
+| Faces | The photo you pick for a character, else a face drawn from her own model |
 | Emotions and motions | Every expression, reaction and ambient clip she plays ([catalog](motions.md)) |
 | Cursor gaze | Her head and eyes follow the cursor on screen, with small damped eye saccades at rest and while she tracks a target |
 | Lipsync | Mouth movement that follows speech amplitude, with a gain slider |
 | Idle liveliness | Blinking, swaying, breathing, looking around, and small eye saccades at rest, quieter under reduced motion |
 | Camera | Auto-framing, zoom with the wheel, orbit with Shift+drag, and a reset to the front view |
+| Speaking stance | She stands calmly while she speaks and gestures at about half of the sentences that carry no motion |
 | Relations | Her feelings toward you and the other characters, set by hand or by the backend |
 
-The backend can pick all 10 emotions and the motions each character allows (8 shipped, plus the user's custom motions). Each emotion has a fallback.
+The backend can pick all 10 emotions and the motions each character allows (9 shipped, plus the user's custom motions). Each emotion has a fallback.
 
 ## Desktop pet
 
@@ -25,23 +27,29 @@ The backend can pick all 10 emotions and the motions each character allows (8 sh
 | Perch and peek | She follows a moved or resized host window. She falls when it closes, when another window covers her seat, when it shrinks past her seat, or when her seat leaves the screen. Peek still ends when its window moves |
 | Locomotion | Walking, window-top jumps, falls that end in a landing, and climbing |
 | Touch | Taps on the head, chest, and hips, plus a head pat, one cue a minute |
+| Playful reactions | She pushes a button away once, hugs **Quit** when you pick it, and turns her head from a cursor she does not want near. The switch on **Movement** turns them off, with the mouth tape and the paper bubble, and **Excluded apps** keeps them out of the apps you list |
+| Tool panels | While tools run, panels circle her and she works on one, standing, seated on a window, or in the armchair |
+| Focus armchair | During a Focus she sits in an armchair, keeps watch, and dozes when it stays quiet |
+| Launch entrance | She climbs up from the bottom of the screen when YUI starts |
 | Summon and tray | A global summon shortcut, and a tray menu with Settings, Terminal, and Quit |
 
 ## Conversation and voice
 
 | Feature | What it does |
 | --- | --- |
-| Speech bubble | Streaming markdown at 40 ms per character, with **Backlog** |
+| Speech bubble | Streaming markdown at 40 ms per character, with **Backlog**. A long reply turns its pages with her voice, and a code block or a table is shown but not read aloud |
 | Text input | Up to 6 image attachments by paste, drag, or picker |
 | Things to do | A list beside the text input for Focus together, a morning briefing, and a reminder 5 min before a meeting |
 | Voice input | Voice detection through any OpenAI-compatible STT endpoint, with barge-in, or Push to talk: hold a shortcut in any app while you speak |
-| Voice output | Sentence-by-sentence TTS on Irodori, OpenAI, Fish Audio, or Qwen3-TTS ([voice direction](tts-emotion/)) |
+| Voice output | Sentence-by-sentence TTS on Irodori, OpenAI, Fish Audio, Qwen3-TTS, or Style-Bert-VITS2 ([voice direction](tts-emotion/)) |
+| Answering in writing | While her voice cannot speak, she wears tape on her mouth and holds a Notepad, and her reply shows on a paper bubble. **Tape her mouth when muted** on **Movement** turns it off |
 | Pronunciation list | `word=reading` pairs that change the voice, never the bubble |
 | Waiting filler | A thinking motion and short lines while a reply is pending, editable per language |
 | History and message window | History on the device with every Signal, and an optional message window |
 | Unified chat window | One window for every open character, with a cast row |
 | Threads | Outside conversations from coding agents, read in the Threads window; the Waiting for you chip marks those that need you, and Attach to chat hands one to her with your next send |
-| Ask window | A WebSocket backend's question in her own window beside her, answered by choice or text; a timed one shows the time left |
+| Ask window | A WebSocket backend's question in her own window beside her, answered by choice or text; a timed one shows the time left. When one arrives while she talks, she finishes her sentence, points at it, and resumes afterwards |
+| Artifact window | Text, code, a table, or a visual report from her backend, in a window beside her (desktop app) |
 
 ## Backend
 
@@ -69,7 +77,7 @@ The backend can pick all 10 emotions and the motions each character allows (8 sh
 | Guardrails | Per-source debounce, hourly caps, a 2-turn chain cap, and a 10-minute proactive gap |
 | Active hours | Per-character time spans that make her speak up first more or less often, or not at all |
 | Loopback ingress | A local listener for hooks, signals, and avatar RPC; off by default |
-| Signals ingress | `POST /signals` for batches of external signals ([envelope](../reference/signals-ingress.md)) |
+| Signals ingress | `POST /signals` for batches of external signals ([envelope](../reference/signals-ingress.md)). News that can wait reaches her at a lull, or after 30 minutes |
 | Daily briefing | Speaks dated briefings on first activity or on request, with Greetings on; ask her for a morning briefing in one sentence to set one up ([skill](https://github.com/yw0nam/YUI/blob/main/skills/yui-daily-briefing/SKILL.md)) |
 | Meeting reminders | A reminder five minutes before a meeting on your calendar, set up by asking her in one sentence; a meeting added, moved or cancelled less than an hour ahead can be missed or told at its old time ([skill](https://github.com/yw0nam/YUI/blob/main/skills/yui-routine/SKILL.md)) |
 | Noticing | Off by default, under **Remembers what I'm doing**. She speaks first when your work matches one of her reasons, such as a recurring error. A Google or Alibaba Cloud model on your own key picks it from app names and titles, plus recent chat if you allow it. The record stays on this device, encrypted, for 14 days ([reference](../reference/noticing.md)) |
@@ -91,7 +99,7 @@ On a terminal, her first read or write asks you for Allow. That approval lasts u
 | Feature | What it does |
 | --- | --- |
 | Languages | English, Japanese, and Korean UI, with the OS language first |
-| Appearance | Dawn and Hearth themes, following the OS by default |
+| Appearance | **Day** and **Night** themes, following the OS by default |
 | Text size | Bubbles, chips, Threads, and settings scale; the terminal keeps its own size |
 | Configuration | Settings validated at load, with hot-reload in development |
 | Logs | One file per day, with frontend and Rust lines together ([convention](../reference/logging.md)) |
