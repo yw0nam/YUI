@@ -12,12 +12,17 @@ import { onPause } from "../shared/pause";
 import { aside, mouth, showFace } from "../voice";
 import { type Cue, createActing } from "./acting";
 import { takeHermesDown } from "./hermes-screen";
-import { type HerPlace, layout, placeBrowser } from "./layout";
+import { layout, placeBrowser } from "./layout";
 import { herSize, narrow, page } from "./page";
 import { createPat } from "./pat";
 import { browserRect, onDrag, onMoved, placeWindow, setDraggable } from "./window";
 
 const FADE_MS = 200;
+
+export interface HerPlace {
+  head: { x: number; y: number };
+  where: "standing" | "seated" | "close";
+}
 
 export interface Her {
   renderer: ReturnType<typeof createRenderer>;
@@ -118,7 +123,10 @@ export function createHer(): Her {
     renderer,
     acting,
     enabled: () => searchingSeated && body.posture() === "sit",
-    speak: () => void aside("pat"),
+    speak: () => {
+      void aside("pat");
+      relayout();
+    },
   });
 
   onMoved(() => {
@@ -129,6 +137,7 @@ export function createHer(): Her {
     if (dragging) {
       void aside("drag");
       acting.react("riding");
+      relayout();
     } else {
       acting.react(null);
     }

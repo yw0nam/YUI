@@ -77,7 +77,13 @@ void runStory({
     comeDown: () => her.comeDown(),
     act: (cue) => her.act(cue),
   },
-  say,
+  say: (id, onPhrase) => {
+    relayout();
+    return say(id, (n) => {
+      onPhrase?.(n);
+      relayout();
+    });
+  },
   askSent: () => {
     showSound();
     return askSent(relayout);
