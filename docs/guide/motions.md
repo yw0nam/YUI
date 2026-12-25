@@ -397,7 +397,7 @@ Play beside any clip makes her play it once on the Settings stage and then retur
 
 The closeness (`closer`, `neutral` or `distant` in the config) is the one the character's relation toward the user gives, and neutral while the Relations switch is off.
 
-A head pat and a chest or hips tap play the clip `tap.closeness_motions` names for it, and idle draws from its pool. A closeness change applies at the next pat or tap. An idle clip outside the new pool gives way at once; one inside it plays on to the next rotation.
+A head pat and a chest or hips tap play the clip `tap.closeness_motions` names for it, and idle draws from its pool. A closeness change applies at the next pat or tap. An idle clip outside the new pool, or one that loops alone, gives way at once; any other plays on to the next rotation.
 
 ### Vertical root lock
 

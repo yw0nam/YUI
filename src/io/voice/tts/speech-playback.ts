@@ -99,7 +99,7 @@ export interface SpeechPlaybackOptions {
   ) => void;
   /** Whether a line is only written in the bubble, read once as it opens; a client-side phrase has no identity. */
   isWritten?: (identity?: UtteranceIdentity) => boolean;
-  /** Reports whether her voice is speaking, on changes only: true at the first sentence whose audio starts, false when no speech is owed at a playback end or on interrupt, abort or dispose. */
+  /** Reports whether her voice is speaking, on changes only: true at the first sentence whose audio starts, false once no line is open and no speech is owed, and on dispose. */
   onSpeaking?: (speaking: boolean) => void;
   /** Whether a co-speech gesture may play at a voiced sentence of a backend line with no motion cue, asked while the motion is not held. */
   canGesture?: () => boolean;

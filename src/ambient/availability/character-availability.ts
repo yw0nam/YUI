@@ -44,6 +44,9 @@ export function createCharacterAvailability(signals: AvailabilitySignals): Chara
     canClaimBody: () => !signals.away() && !signals.executorBusy(),
     isStanding: standing,
     isStandingFree,
-    canStartMotion: () => isStandingFree() && signals.currentMotion()?.kind === "ambient",
+    canStartMotion: () => {
+      const motion = signals.currentMotion();
+      return isStandingFree() && motion?.kind === "ambient" && !motion.transient;
+    },
   };
 }
