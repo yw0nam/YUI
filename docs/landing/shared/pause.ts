@@ -1,4 +1,4 @@
-import { $ } from "../shared/dom";
+import { $ } from "./dom";
 
 type PauseListener = (paused: boolean) => void;
 

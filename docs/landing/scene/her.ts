@@ -5,10 +5,10 @@ import { createBody } from "../her/body";
 import { createBox } from "../her/box";
 import { enter } from "../her/entrance";
 import { $, moveTo } from "../shared/dom";
+import { onPause } from "../shared/pause";
 import { mouth, showFace } from "../voice";
 import { createGrab, type Entrance } from "./grab";
 import { herSize, narrow, page } from "./page";
-import { onPause } from "./pause";
 import { seatPoint, terminalRect } from "./terminal";
 
 /** When her feet are down in entrance_pop.vrma: her hips stop rising and falling from here. */

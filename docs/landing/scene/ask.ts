@@ -1,5 +1,5 @@
+import { typeOut, wait } from "../shared/clock";
 import { $, announce, reduced, show } from "../shared/dom";
-import { typeOut, wait } from "../shared/math";
 import { layout } from "./layout";
 
 const form = $<HTMLFormElement>("ask");

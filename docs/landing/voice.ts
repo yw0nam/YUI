@@ -1,7 +1,7 @@
 import { createSurfaces } from "../../src/ui/surfaces/surfaces";
-import { isPaused, onPause } from "./scene/pause";
+import { wait } from "./shared/clock";
 import { $, announce, reduced, show } from "./shared/dom";
-import { wait } from "./shared/math";
+import { isPaused, onPause } from "./shared/pause";
 import closingUrl from "./voice/closing.mp3?url";
 
 const LIPSYNC_GAIN = 6;

@@ -1,6 +1,6 @@
 import type { FaceLease, MotionClaim, Renderer } from "../../../src/renderer";
 import type { Body } from "../her/body";
-import { setPaused } from "./pause";
+import { setPaused } from "../shared/pause";
 
 const PRESS_MOVE_PX = 4;
 const PAT_AFTER_MS = 300;

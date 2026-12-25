@@ -1,5 +1,5 @@
+import { typeOut, wait } from "../shared/clock";
 import { $, announce, reduced, show } from "../shared/dom";
-import { typeOut, wait } from "../shared/math";
 
 const BAR = 22;
 /** What she does while her model loads, by the share that has arrived. */

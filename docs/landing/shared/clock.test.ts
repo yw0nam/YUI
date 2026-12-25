@@ -12,8 +12,8 @@ async function open() {
     removeListener() {},
   }));
   document.body.innerHTML = '<main id="stage"></main>';
-  const { wait } = await import("./math");
-  const { setPaused } = await import("../scene/pause");
+  const { wait } = await import("./clock");
+  const { setPaused } = await import("./pause");
   return { wait, setPaused };
 }
 

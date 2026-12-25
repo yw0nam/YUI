@@ -1,5 +1,5 @@
+import { wait } from "../shared/clock";
 import { $, announce, show } from "../shared/dom";
-import { wait } from "../shared/math";
 import { layout } from "./layout";
 
 const card = $("take"),
