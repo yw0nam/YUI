@@ -14,7 +14,7 @@ async function open() {
   document.body.innerHTML =
     '<main id="stage"><section id="term"></section><p id="live"></p></main>';
   const el = document.getElementById("term") as HTMLElement;
-  const { terminal } = await import("./terminal");
+  const { terminal } = await import("./transcript");
   return { el, terminal };
 }
 
