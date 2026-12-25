@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-async function open(reduced = false) {
+async function open(
+  reduced = false,
+  size = { pageWidth: 1200, pageHeight: 800, termWidth: 600, termHeight: 330 },
+) {
   vi.resetModules();
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: reduced,
@@ -14,10 +17,10 @@ async function open(reduced = false) {
   document.body.innerHTML = '<main id="stage"><section id="term" tabindex="0"></section></main>';
   const stage = document.getElementById("stage") as HTMLElement;
   const el = document.getElementById("term") as HTMLElement;
-  Object.defineProperty(stage, "clientWidth", { value: 1200 });
-  Object.defineProperty(stage, "clientHeight", { value: 800 });
-  Object.defineProperty(el, "offsetWidth", { value: 600 });
-  Object.defineProperty(el, "offsetHeight", { value: 330 });
+  Object.defineProperty(stage, "clientWidth", { value: size.pageWidth });
+  Object.defineProperty(stage, "clientHeight", { value: size.pageHeight });
+  Object.defineProperty(el, "offsetWidth", { value: size.termWidth });
+  Object.defineProperty(el, "offsetHeight", { value: size.termHeight });
   el.setPointerCapture = () => {};
   const frames: FrameRequestCallback[] = [];
   vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
@@ -72,5 +75,47 @@ describe("slideTerminal", () => {
     expect(h.terminal.terminalRect().x).toBe(220);
     expect(h.terminal.terminalTouched()).toBe(true);
     expect(h.frames).toHaveLength(0);
+  });
+
+  it("slideTerminal on a 390 px phone slides straight down and keeps the terminal inside the page", async () => {
+    const h = await open(false, {
+      pageWidth: 390,
+      pageHeight: 844,
+      termWidth: 358,
+      termHeight: 262,
+    });
+    const before = h.terminal.terminalRect();
+    expect(before.x).toBe(16);
+
+    h.terminal.slideTerminal();
+    h.frames.shift()!(0);
+    h.frames.shift()!(200);
+    h.frames.shift()!(400);
+    const after = h.terminal.terminalRect();
+
+    expect(after.x).toBe(16);
+    expect(after.y - before.y).toBeCloseTo(160);
+    expect(after.x + after.width).toBeLessThanOrEqual(390);
+    expect(after.y + after.height).toBeLessThanOrEqual(844);
+  });
+
+  it("slideTerminal slides down only the room the page has below, leaving a 16 px margin", async () => {
+    const h = await open(false, {
+      pageWidth: 390,
+      pageHeight: 600,
+      termWidth: 358,
+      termHeight: 262,
+    });
+    expect(h.terminal.terminalRect().y).toBe(236);
+
+    h.terminal.slideTerminal();
+    h.frames.shift()!(0);
+    h.frames.shift()!(200);
+    h.frames.shift()!(400);
+    const after = h.terminal.terminalRect();
+
+    expect(after.x).toBe(16);
+    expect(after.y).toBe(322);
+    expect(after.y + after.height).toBe(584);
   });
 });
