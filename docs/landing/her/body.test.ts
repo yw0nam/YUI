@@ -226,4 +226,27 @@ describe("createBody", () => {
     expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(h.terminal().y);
     expect(h.body.posture()).toBe("sit");
   });
+
+  it("stays seated when seated half way through a fall", async () => {
+    const h = harness({
+      box: { x: 100, y: 0 },
+      terminal: { x: 700, y: 650, width: 400, height: 100 },
+    });
+    h.body.grab({ x: 150, y: 100 });
+    h.body.dragTo({ x: 150, y: 100 });
+    h.body.release();
+    await flush();
+    h.tick(0.016);
+    expect(h.body.posture()).toBe("fall");
+
+    h.body.seat(500);
+    for (let i = 0; i < 3; i++) {
+      h.tick(0.1);
+      expect(h.body.posture()).toBe("sit");
+      expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(h.terminal().y);
+    }
+    expect(h.box.rect().x + SEAT.x).toBe(500);
+
+    expect(h.postures).toEqual(["drag", "fall", "sit"]);
+  });
 });
