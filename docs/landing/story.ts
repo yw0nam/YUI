@@ -43,5 +43,81 @@ export interface StoryPorts {
 
 /** The six scenes in their order; only Send waits for the visitor. */
 export async function runStory(ports: StoryPorts): Promise<void> {
-  void ports;
+  const { terminal, her, say, askSent, search, choice, quit, showTake } = ports;
+  const asked = terminal.ask();
+  if (!her) {
+    await asked;
+    terminal.undrawn();
+    return;
+  }
+
+  while (
+    !(await her.load(terminal.progress).then(
+      () => true,
+      () => false,
+    ))
+  ) {
+    await asked;
+    await terminal.failed();
+  }
+  await asked;
+  await terminal.answered();
+  await her.enter();
+  her.act("arrived");
+  await say("arrive", (n) => {
+    if (n === 3) her.act("settled");
+  });
+
+  await askSent();
+  her.act("searching");
+  const climb = her.climb();
+  await Promise.all([climb, search.toList()]);
+  await say("oh", (n) => {
+    if (n !== 1) return;
+    search.openFilm();
+    her.act("surprised");
+  });
+  await search.toCopy(() => her.act("puzzled"));
+  her.act("solved");
+  await say("found", (n) => {
+    if (n === 1) her.act("telling");
+  });
+
+  await her.comeDown();
+  her.act("pointing");
+  const watch = say("watch");
+  const first = choice.first();
+  await watch;
+  her.act("offering");
+  const picked = await first;
+
+  const playFilm = async (card: boolean) => {
+    search.showFilm();
+    await her.climb();
+    her.act("watching");
+    if (card) showTake();
+  };
+
+  if (picked === "play") {
+    await playFilm(true);
+    return;
+  }
+  if (picked === "quit") {
+    await quit.take();
+    await say("leaving", (n) => {
+      if (n === 1) quit.lookUp();
+    });
+    showTake();
+    await choice.play();
+    await quit.giveBack();
+    await playFilm(false);
+    return;
+  }
+  her.act("tapping");
+  let pressed: Promise<void> | undefined;
+  await say("quiet", (n) => {
+    if (n === 3) pressed = search.pressPlay();
+  });
+  await pressed;
+  await playFilm(true);
 }
