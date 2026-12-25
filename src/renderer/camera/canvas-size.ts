@@ -1,4 +1,4 @@
-/** Canvas size — sizes the renderer and rig to the mount, draws on change, tracks its rect. */
+/** Canvas size — sizes the renderer and rig to the mount, draws on change, reads its rect live. */
 
 export interface CanvasSizeDeps {
   mount: HTMLElement;
@@ -10,15 +10,13 @@ export interface CanvasSizeDeps {
 export interface CanvasSize {
   /** Applies the mount's size to the camera, and sets and draws the canvas when the size is new. */
   resize(): void;
-  /** The mount's viewport-relative rect at the last applied size. */
+  /** The mount's viewport-relative rect. */
   rect(): DOMRect;
   dispose(): void;
 }
 
 export function createCanvasSize(deps: CanvasSizeDeps): CanvasSize {
   const { mount, setSize, resizeRig, draw } = deps;
-  // Cached viewport-relative mount rect, refreshed with every resize.
-  let mountRect: DOMRect;
   let canvasWidth = 0;
   let canvasHeight = 0;
 
@@ -31,14 +29,12 @@ export function createCanvasSize(deps: CanvasSizeDeps): CanvasSize {
     canvasWidth = w;
     canvasHeight = h;
     resizeRig(w, h);
-    mountRect = mount.getBoundingClientRect();
   }
 
   function resize(): void {
     const [w, h] = readMountSize();
     if (w === canvasWidth && h === canvasHeight) {
       resizeRig(w, h);
-      mountRect = mount.getBoundingClientRect();
       return;
     }
     applySize(w, h);
@@ -51,17 +47,13 @@ export function createCanvasSize(deps: CanvasSizeDeps): CanvasSize {
   // The observer can run before the view window matches the new size, so it does not draw.
   const observer = new ResizeObserver(() => {
     const [w, h] = readMountSize();
-    if (w !== canvasWidth || h !== canvasHeight) {
-      applySize(w, h);
-      return;
-    }
-    mountRect = mount.getBoundingClientRect();
+    if (w !== canvasWidth || h !== canvasHeight) applySize(w, h);
   });
   observer.observe(mount);
 
   return {
     resize,
-    rect: () => mountRect,
+    rect: () => mount.getBoundingClientRect(),
     dispose() {
       observer.disconnect();
     },
