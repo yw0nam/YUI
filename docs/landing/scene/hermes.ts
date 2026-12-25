@@ -33,7 +33,8 @@ export interface Hermes {
 const ROW_SHARES = [0.1, 0.35, 0.65, 1] as const;
 /** The least time each row stands before it ends (ms). */
 const ROW_MIN_MS = [900, 1300, 1300, 1300] as const;
-const TICK_MS = 100;
+/** Draws about twelve times a second while a row runs. */
+const TICK_MS = 83;
 const TYPE_PER_SECOND = 26;
 
 let paused = false;
@@ -120,7 +121,7 @@ export function createHermes(draw: (state: HermesState) => void, deps: HermesDep
       flushAnswer();
       return;
     }
-    running = round1(elapsed);
+    running = elapsed / 1000;
     drawState();
   }
 
