@@ -8,6 +8,7 @@ import { $, moveTo } from "../shared/dom";
 import { mouth, showFace } from "../voice";
 import { createGrab, type Entrance } from "./grab";
 import { herSize, narrow, page } from "./page";
+import { onPause } from "./pause";
 import { seatPoint, terminalRect } from "./terminal";
 
 /** When her feet are down in entrance_pop.vrma: her hips stop rising and falling from here. */
@@ -34,6 +35,10 @@ export function createHer() {
     hitTestThreshold: avatar.hit_test.alpha_threshold,
   });
   const liveliness = createTier1Engine(renderer);
+  onPause((paused) => {
+    if (paused) renderer.suspend();
+    else renderer.resume();
+  });
 
   let sat = () => {};
   const body = createBody({

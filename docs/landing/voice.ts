@@ -1,4 +1,5 @@
 import { createSurfaces } from "../../src/ui/surfaces/surfaces";
+import { isPaused, onPause } from "./scene/pause";
 import { $, announce, reduced, show } from "./shared/dom";
 import { wait } from "./shared/math";
 import closingUrl from "./voice/closing.mp3?url";
@@ -18,6 +19,11 @@ const recording = fetch(closingUrl)
   .then((r) => (r.ok ? r.arrayBuffer() : null))
   .catch(() => null);
 let audio: { context: AudioContext; analyser: AnalyserNode } | null = null;
+onPause((paused) => {
+  if (!audio) return;
+  if (paused) void audio.context.suspend();
+  else void audio.context.resume();
+});
 /** A browser lets a page make sound only from a press or a key. */
 function unlock() {
   if (!audio) {
@@ -26,8 +32,9 @@ function unlock() {
     analyser.fftSize = 256;
     analyser.connect(context.destination);
     audio = { context, analyser };
+    if (isPaused()) void context.suspend();
   }
-  if (audio.context.state === "suspended") void audio.context.resume();
+  if (!isPaused() && audio.context.state === "suspended") void audio.context.resume();
 }
 addEventListener("pointerdown", unlock, { capture: true });
 addEventListener("keydown", unlock, { capture: true });

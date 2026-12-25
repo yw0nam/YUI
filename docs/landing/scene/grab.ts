@@ -1,5 +1,6 @@
 import type { FaceLease, MotionClaim, Renderer } from "../../../src/renderer";
 import type { Body } from "../her/body";
+import { setPaused } from "./pause";
 
 const PRESS_MOVE_PX = 4;
 const PAT_AFTER_MS = 300;
@@ -33,6 +34,7 @@ export function createGrab({ handle, body, renderer, entrance, seatAt }: GrabDep
 
   /** Stops an Entrance that plays, then seats her at the terminal's seat point. */
   function seat(): void {
+    setPaused(false);
     const running = entrance();
     running?.stop.abort();
     void Promise.resolve(running?.done).then(() => body.seat(seatAt()));
@@ -63,6 +65,7 @@ export function createGrab({ handle, body, renderer, entrance, seatAt }: GrabDep
     if (!press.dragged && Math.hypot(at.x - press.x, at.y - press.y) >= PRESS_MOVE_PX) {
       press.dragged = true;
       clearTimeout(press.timer);
+      setPaused(false);
       const from = press;
       const running = entrance();
       if (running) {

@@ -1,11 +1,30 @@
+import { $ } from "../shared/dom";
+
 type PauseListener = (paused: boolean) => void;
 
-export function isPaused(): boolean {
-  return false;
+let paused = false;
+const listeners = new Set<PauseListener>();
+
+function apply(): void {
+  $("stage")?.toggleAttribute("data-paused", paused);
+  $("pause")?.setAttribute("aria-pressed", String(paused));
+  for (const listener of listeners) listener(paused);
 }
 
-export function setPaused(_paused: boolean): void {}
+export const isPaused = () => paused;
 
-export function onPause(_listener: PauseListener): () => void {
-  return () => {};
+export function setPaused(next: boolean): void {
+  if (paused === next) return;
+  paused = next;
+  apply();
 }
+
+export function onPause(listener: PauseListener): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+$("pause")?.addEventListener("click", () => setPaused(!paused));
+$("ask")?.addEventListener("submit", () => setPaused(false));

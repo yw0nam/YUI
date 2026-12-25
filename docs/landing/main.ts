@@ -4,6 +4,7 @@ import { askSent } from "./scene/ask";
 import { createGuide } from "./scene/guide";
 import { createHer } from "./scene/her";
 import { layout } from "./scene/layout";
+import "./scene/pause";
 import { showTake } from "./scene/take";
 import { onTerminalMoved, placeTerminal, slideTerminal } from "./scene/terminal";
 import { terminal } from "./scene/transcript";
