@@ -1235,15 +1235,19 @@ The last example loses the timing. Use separate cues when different parts of the
 
 ### Do expression cues persist across sentences?
 
-No. Call `generate_express` for every sentence that should have an expression cue. Her face returns at the next reply sentence with no emotion, at playback end, and on interrupt or abort, and her motion returns to idle.
+No. Call `generate_express` for every sentence that should have an expression cue. Her face returns at the next reply sentence with no emotion, at playback end, and on interrupt or abort. Calling the tool again for a sentence keeps the face, with no drop to her rest between cues.
 
-She returns to the newest face still held beneath, else her rest (the Mood in force at a low weight, else neutral). So when several sentences should keep the same expression or motion, call `generate_express` again for each sentence.
+A motion cue plays once to its end, and a newer motion replaces it. An interrupt or abort returns her to idle.
+
+She returns to the newest face still held beneath, else her rest (the Mood in force at a low weight, else neutral).
 
 ### What happens when text is streamed without `generate_express`?
 
 The sentence is spoken normally, with no voice direction and no new expression cue. A reply sentence with no emotion also gives back the previous sentence's cue face, revealing the face still held beneath, else her rest.
 
-When that sentence plays no voice (TTS off or a failed synth) and carries no motion cue, motion is left as it is. A reply that speaks nothing and carries no cue leaves expression and motion as they are. A reply whose cue carries `emotion_id` but no `motion_id` leaves her motion as it is.
+A sentence with no motion cue leaves her motion as it is. While she stands free, the client may play a co-speech gesture of its own at a spoken reply sentence with no motion. A reply whose cue carries `emotion_id` but no `motion_id` leaves her motion as it is.
+
+A reply that speaks nothing and carries no cue leaves expression and motion as they are.
 
 A speechless cue's face is given back after the face hold (`avatar.tap.touch_emotion_hold_ms`, 4000 by default). Use no `generate_express` call when the sentence needs no expression.
 
@@ -1251,7 +1255,7 @@ A speechless cue's face is given back after the face hold (`avatar.tap.touch_emo
 
 Call it per sentence or per meaningful expressive beat.
 
-Use it when the sentence needs a face, body motion, or voice direction cue. If the next sentence should use the same cue, call it again for that sentence.
+Use it when the sentence needs a face, body motion, or voice direction cue. If the next sentence should use the same cue, call it again for that sentence; calling it again keeps the face. A motion cue plays once to its end.
 
 ### What values are valid?
 
