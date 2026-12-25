@@ -3,17 +3,14 @@ import { createRenderer } from "../../../src/renderer";
 import { avatar, emotionRegistry, fetchModel, motionRegistry } from "../her/assets";
 import { createBody } from "../her/body";
 import { createBox } from "../her/box";
-import { enter } from "../her/entrance";
+import { enter, watchFeetDown } from "../her/entrance";
 import { resizeHer } from "../her/resize";
-import { $, moveTo } from "../shared/dom";
+import { $ } from "../shared/dom";
 import { onPause } from "../shared/pause";
 import { mouth, showFace } from "../voice";
 import { createGrab, type Entrance } from "./grab";
 import { herSize, narrow, page } from "./page";
 import { seatPoint, terminalRect } from "./terminal";
-
-/** When her feet are down in entrance_pop.vrma: her hips stop rising and falling from here. */
-const POP_LANDS_S = 1.3;
 
 type Point = { x: number; y: number };
 
@@ -51,21 +48,7 @@ export function createHer() {
       if (posture === "sit") sat();
     },
   });
-  /** Lays the drag handle over her as she is drawn now. */
-  function coverHer() {
-    const points = renderer.getTapPoints();
-    if (!points?.head || !points.hips) return;
-    const { head, hips, charHpx } = points,
-      top = head.y - 0.16 * charHpx,
-      width = 0.42 * charHpx;
-    moveTo(handle, hips.x - width / 2, top);
-    handle.style.width = `${width}px`;
-    handle.style.height = `${hips.y + 0.5 * charHpx - top}px`;
-  }
-  renderer.onTick(({ elapsed }) => {
-    coverHer();
-    renderer.setMouthOpen(mouth(elapsed * 1000));
-  });
+  renderer.onTick(({ elapsed }) => renderer.setMouthOpen(mouth(elapsed * 1000)));
   addEventListener("pointermove", (e) => renderer.setGazeCursor({ x: e.clientX, y: e.clientY }), {
     passive: true,
   });
@@ -104,19 +87,14 @@ export function createHer() {
       const stop = new AbortController();
       const done = enter({ renderer, box, page, signal: stop.signal });
       entering = { stop, done };
-      await new Promise<void>((landed) => {
-        const off = renderer.onTick(() => {
-          const clip = renderer.getCurrentMotion()?.id,
-            time = renderer.getCurrentMotionTime() ?? 0;
-          if (clip === "entrance_peek" && time > 0) el.classList.remove("away");
-          if (clip === "entrance_pop" && time >= POP_LANDS_S) landed();
-        });
-        void done.finally(() => {
+      await watchFeetDown({
+        renderer,
+        done,
+        onReveal: () => el.classList.remove("away"),
+        onEnd: () => {
           entering = null;
           el.classList.remove("away");
-          off();
-          landed();
-        });
+        },
       });
       handle.hidden = false;
     },
