@@ -7,11 +7,16 @@ import {
 } from "../../../src/ambient/locomotion/fall/faller";
 import { MAX_STEP_DT_S } from "../../../src/ambient/locomotion/walk/walker";
 import type { ScreenRect } from "../../../src/contract";
-import type { Renderer } from "../../../src/renderer";
+import { PERCH_MOTION_ID } from "../../../src/io/window/geometry/perch";
+import type { MotionClaim, Renderer } from "../../../src/renderer";
 import { easeInOut } from "../../../src/renderer/motion/yaw/body-yaw";
 import type { DragLimits } from "../scene/window";
 import { avatar } from "./assets";
 import type { Box } from "./box";
+
+const SEAT_GLIDE_MS = 300;
+/** The browser's top edge sits at this share of her box once she is seated. */
+const SEAT_LINE_SHARE = 0.72;
 
 export type Posture = "stand" | "sit" | "fall";
 export type Side = "left" | "right";
@@ -58,11 +63,21 @@ export function browserSide(browser: ScreenRect, page: ScreenRect, standOff: num
   return fits("right") ? "right" : fits("left") ? "left" : null;
 }
 
+interface Glide {
+  from: number;
+  to: number;
+  line: number;
+  elapsedMs: number;
+  off: () => void;
+}
+
 export function createBody(deps: BodyDeps): Body {
   const { renderer } = deps;
   const reduced = deps.reducedMotion ?? prefersReducedMotion;
   let posture: Posture = "stand";
   let browserAtSeat: ScreenRect | null = null;
+  let sitClaim: MotionClaim | null = null;
+  let glide: Glide | null = null;
   let fall: { stop: () => void } | null = null;
 
   const setPosture = (next: Posture): void => {
@@ -109,14 +124,56 @@ export function createBody(deps: BodyDeps): Body {
     return { x: feetX - anchor.x, y: page.y + page.height - anchor.y, side };
   }
 
+  function stopGlide(): void {
+    glide?.off();
+    glide = null;
+  }
+
+  function enableDrag(browser: ScreenRect): void {
+    deps.draggable?.(true, dragLimits(browser) ?? undefined);
+  }
+
+  function stepGlide(g: Glide, dt: number): void {
+    if (glide !== g) return;
+    g.elapsedMs += dt * 1000;
+    const share = Math.min(1, g.elapsedMs / SEAT_GLIDE_MS);
+    const nextLine = share >= 1 ? g.to : g.from + (g.to - g.from) * share;
+    const step = g.line - nextLine;
+    const rect = deps.box.rect();
+    void deps.box.moveTo(rect.x, rect.y + step);
+    renderer.setPerchTarget({ edgeLocalYpx: nextLine });
+    g.line = nextLine;
+    if (share < 1) return;
+    stopGlide();
+    const browser = deps.browser();
+    if (browser && posture === "sit") enableDrag(browser);
+  }
+
   function seat(): void {
     const browser = deps.browser();
     const probe = renderer.getPerchProbe();
     if (!browser || !probe) return;
+    stopGlide();
     browserAtSeat = { ...browser };
-    renderer.setPerchTarget({ edgeLocalYpx: browser.y - deps.box.rect().y });
-    deps.draggable?.(true, dragLimits(browser) ?? undefined);
+    const rect = deps.box.rect();
+    const line = browser.y - rect.y;
+    const target = SEAT_LINE_SHARE * rect.height;
+    const startLine = reduced() ? target : line;
+    renderer.setPerchTarget({ edgeLocalYpx: startLine });
+    sitClaim = renderer.playMotion({ id: PERCH_MOTION_ID });
     setPosture("sit");
+    if (reduced()) {
+      if (line !== target) void deps.box.moveTo(rect.x, rect.y + (line - target));
+      enableDrag(browser);
+      return;
+    }
+    if (line === target) {
+      enableDrag(browser);
+      return;
+    }
+    const g: Glide = { from: line, to: target, line: startLine, elapsedMs: 0, off: () => {} };
+    glide = g;
+    g.off = renderer.onTick(({ dt }) => stepGlide(g, dt));
   }
 
   function browserMoved(): void {
@@ -132,8 +189,11 @@ export function createBody(deps: BodyDeps): Body {
   }
 
   function comeDown(): Promise<void> {
+    stopGlide();
     const browser = deps.browser();
     renderer.setPerchTarget(null);
+    sitClaim?.release();
+    sitClaim = null;
     browserAtSeat = null;
     deps.draggable?.(false);
     const target = browser ? standingTarget(browser) : null;
@@ -197,9 +257,13 @@ export function createBody(deps: BodyDeps): Body {
     }
     if (posture === "sit") {
       if (!browser) return;
+      stopGlide();
+      const rect = deps.box.rect();
+      const target = SEAT_LINE_SHARE * rect.height;
+      void deps.box.moveTo(rect.x, browser.y - target);
+      renderer.setPerchTarget({ edgeLocalYpx: target });
       browserAtSeat = { ...browser };
-      renderer.setPerchTarget({ edgeLocalYpx: browser.y - deps.box.rect().y });
-      deps.draggable?.(true, dragLimits(browser) ?? undefined);
+      enableDrag(browser);
       return;
     }
     const anchor = renderer.getCharacterAnchor();
