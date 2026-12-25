@@ -32,6 +32,12 @@ The line under a connection says whether that server answers. **Reconnect** chec
 - Chat Completions needs a model that calls tools, because YUI always declares its expression tool (for example qwen3 on Ollama).
 - **Thinking depth** sets how deeply the model thinks before it answers. A WebSocket backend decides this itself.
 
+## Which model
+
+Her settings, your Threads, terminals and plugins go through one tool, `yui_run`, where the model writes a short script. That takes a model that is good at tool calling and code.
+
+Claude Sonnet 5.5 through Hermes Agent handled all 40 of our test turns. GPT-OSS-120B and Gemma-4-26B sometimes lost their results or made up calls, so these features are less reliable on them.
+
 ## What the connection remembers
 
 With Chat Completions, the client sends the session transcript every turn. On WebSocket, the backend agent keeps it.
