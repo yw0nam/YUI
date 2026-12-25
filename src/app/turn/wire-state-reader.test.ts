@@ -74,24 +74,6 @@ describe("wireStateReader", () => {
     expect(core.output).toEqual({ voice: "unreachable", bubble: "voice_only" });
   });
 
-  it.each([
-    [
-      "dozing for 4 min",
-      { since: NOW - 4 * 60_000, wokeAt: null },
-      { for_min: 4, woke_min_ago: null },
-    ],
-    [
-      "awake for 9 min after a doze of 4",
-      { since: NOW - 13 * 60_000, wokeAt: NOW - 9 * 60_000 },
-      { for_min: 4, woke_min_ago: 9 },
-    ],
-  ])("states in the body that she is %s", (_, doze, stated) => {
-    const wiring = wireStateReader(deps());
-    wiring.bindDoze(() => doze);
-
-    expect(wiring.reader.core(NOW).body.doze).toEqual(stated);
-  });
-
   it("binds the late moving port and omits threads_waiting without a Threads client", async () => {
     const wiring = wireStateReader(deps({ threads: null }));
     wiring.bindMoving(() => true);

@@ -182,6 +182,23 @@ describe("state-snapshot — Push and Pull parity", () => {
     });
   });
 
+  it.each([
+    [
+      "dozing for 4 min",
+      { since: NOW - 4 * 60_000, wokeAt: null },
+      { for_min: 4, woke_min_ago: null },
+    ],
+    [
+      "awake for 9 min after a doze of 4",
+      { since: NOW - 13 * 60_000, wokeAt: NOW - 9 * 60_000 },
+      { for_min: 4, woke_min_ago: 9 },
+    ],
+  ])("states in the body that she is %s", (_, doze, stated) => {
+    const { reader } = fixture({ doze: () => doze });
+
+    expect(reader.core(NOW).body.doze).toEqual(stated);
+  });
+
   it("states a held notepad in both the snapshot body and the Push text", async () => {
     const { reader } = fixture({ holding: () => "notepad" });
 
