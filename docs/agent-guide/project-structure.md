@@ -75,6 +75,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       held-notepad/                  # The Notepad she holds in both hands: canvas art, raise/hold/lower clips, fade, and VrmParticipant
       armchair/                      # The Focus armchair: its model and fade, the chair clip sequence, marks, armrest IK, and VrmParticipant
       mouth-tape/                    # The Mouth tape on her head bone: her mouth found from the aa morph, canvas art, fade, and VrmParticipant
+      portrait/                      # The 128 px PNG portrait of her head drawn from the loaded model
     dispatcher/                      # Event bus + classify, guardrail, route
       core/                          # The dispatcher's shared machinery: the event bus, classification, admission, guardrails, the proactive pacer, the turn gate, and the waiting list
       tier1/                         # Tier 1: the local control directives and their rendering, with no backend involved
@@ -172,7 +173,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       chips/                         # Status label and delegation chip beside the avatar and on the message-window plate; both render with React
         floating-chip/               # The one 28px pill that floats over the desktop, and the round button's plate
       notices/                       # One-off and error notices
-      avatar/                        # A preset's face: its photo on its crop, else a hued dot
+      avatar/                        # A preset's face: its photo on its crop, else her portrait, else a hued dot
       cloud/                         # The cloud outline behind a floating surface: the puffed path, its Plate fill, Cloud line and tail puffs
       countdown/                     # The seconds-left hook and the m:ss form of a deadline
       ime/                           # Whether a key event comes during IME composition

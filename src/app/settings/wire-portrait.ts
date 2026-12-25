@@ -12,8 +12,24 @@ export function wirePortrait(deps: {
   store: typeof storePortrait;
   log: Pick<Logger, "warn">;
 }): () => void {
-  const unsubscribe = deps.onVrmLoaded(() => {
-    deps.registry.setPortrait(deps.presetId, "stub");
+  const { presetId, registry, onVrmLoaded, store, log } = deps;
+  let pending: Promise<unknown> = Promise.resolve();
+  const unsubscribe = onVrmLoaded((result) => {
+    if (result.portrait === undefined) return;
+    const picture = result.portrait;
+    pending = pending.then(async () => {
+      if (picture === null) {
+        registry.setPortrait(presetId, null);
+        return;
+      }
+      try {
+        const url = await store(presetId, picture);
+        registry.setPortrait(presetId, url);
+      } catch (error) {
+        log.warn("portrait_store_failed", { preset: presetId, error: String(error) });
+        registry.setPortrait(presetId, null);
+      }
+    });
   });
   return () => {
     unsubscribe();

@@ -116,7 +116,21 @@ export function createPresetRegistry(deps?: {
     },
 
     /** Stores or clears the portrait URL on a preset with no photo; false for an unknown id or one with a photo. */
-    setPortrait(_id: string, _url: string | null): boolean {
+    setPortrait(id: string, url: string | null): boolean {
+      const { active, list } = latest();
+      const entry = list.find((e) => e.id === id);
+      if (!entry || entry.thumbnail) return false;
+      core.commit({
+        active,
+        list: list.map(
+          (e): PresetEntry =>
+            e.id === id
+              ? url === null
+                ? { id, name: e.name }
+                : { id, name: e.name, portrait: url }
+              : e,
+        ),
+      });
       return true;
     },
 

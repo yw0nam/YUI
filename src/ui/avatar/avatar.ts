@@ -1,4 +1,4 @@
-/** A preset's face: its photo, else a dot in a hue taken from its id. */
+/** A preset's face: its photo, else her portrait, else a dot in a hue taken from its id. */
 
 import "./avatar.css";
 import type { PresetEntry } from "../../settings/preset/active-preset";
@@ -31,15 +31,16 @@ export function avatarEl(entry: PresetEntry, sizePx: number): HTMLElement {
   const el = document.createElement("span");
   el.style.setProperty("--yui-uc-size", `${sizePx}px`);
   el.style.background = colorOf(entry.id);
-  if (!entry.thumbnail) {
+  const face = entry.thumbnail ?? entry.portrait;
+  if (!face) {
     el.className = "yui-uc__dot";
     return el;
   }
   el.className = "yui-uc__avatar";
   const img = document.createElement("img");
   img.alt = "";
-  img.src = entry.thumbnail;
-  applyCrop(img, entry.crop);
+  img.src = face;
+  if (entry.thumbnail) applyCrop(img, entry.crop);
   el.append(img);
   return el;
 }

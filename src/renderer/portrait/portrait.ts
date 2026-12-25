@@ -1,22 +1,127 @@
 /** The 128 px PNG portrait of a loaded model's head, drawn offscreen from the page renderer. */
 
 import type { VRM } from "@pixiv/three-vrm";
-import type * as THREE from "three";
+import * as THREE from "three";
 import type { Logger } from "../../logger";
 
-export function portraitFrame(_input: {
+const PORTRAIT_SIZE = 128;
+const CAMERA_FOV_DEG = 20;
+const FRAME_SCALE = 1.35;
+
+export function portraitFrame(input: {
   headX: number;
   neckY: number;
   topY: number;
 }): { x: number; y: number; side: number } | null {
-  return { x: 0, y: 0, side: 0 };
+  const { headX, neckY, topY } = input;
+  if (topY <= neckY) return null;
+  return { x: headX, y: (topY + neckY) / 2, side: FRAME_SCALE * (topY - neckY) };
 }
 
-export function renderPortrait(_deps: {
+function hasVisiblePixel(pixels: Uint8Array): boolean {
+  for (let i = 3; i < pixels.length; i += 4) {
+    if (pixels[i] !== 0) return true;
+  }
+  return false;
+}
+
+function pixelsToPng(pixels: Uint8Array): string {
+  const canvas = document.createElement("canvas");
+  canvas.width = PORTRAIT_SIZE;
+  canvas.height = PORTRAIT_SIZE;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("no 2d context");
+  const image = ctx.createImageData(PORTRAIT_SIZE, PORTRAIT_SIZE);
+  const rowBytes = PORTRAIT_SIZE * 4;
+  for (let y = 0; y < PORTRAIT_SIZE; y++) {
+    const src = (PORTRAIT_SIZE - 1 - y) * rowBytes;
+    const dst = y * rowBytes;
+    for (let x = 0; x < rowBytes; x += 4) {
+      const alpha = pixels[src + x + 3];
+      let r = pixels[src + x];
+      let g = pixels[src + x + 1];
+      let b = pixels[src + x + 2];
+      if (alpha > 0 && alpha < 255) {
+        const scale = 255 / alpha;
+        r = Math.min(255, Math.round(r * scale));
+        g = Math.min(255, Math.round(g * scale));
+        b = Math.min(255, Math.round(b * scale));
+      }
+      image.data[dst + x] = r;
+      image.data[dst + x + 1] = g;
+      image.data[dst + x + 2] = b;
+      image.data[dst + x + 3] = alpha;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  return canvas.toDataURL("image/png");
+}
+
+export function renderPortrait(deps: {
   renderer: THREE.WebGLRenderer;
   vrm: VRM;
   lights: () => THREE.Light[];
   log: Pick<Logger, "warn">;
 }): string | null {
-  return null;
+  const { renderer, vrm, lights, log } = deps;
+  const fail = (detail: Record<string, unknown>): null => {
+    log.warn("portrait_failed", detail);
+    return null;
+  };
+  let scene: THREE.Scene | undefined;
+  let target: THREE.WebGLRenderTarget | undefined;
+  let previousTarget: THREE.WebGLRenderTarget | null | undefined;
+  let previousClipping: THREE.Plane[] | undefined;
+  try {
+    previousTarget = renderer.getRenderTarget();
+    previousClipping = renderer.clippingPlanes;
+    renderer.clippingPlanes = [];
+    target = new THREE.WebGLRenderTarget(PORTRAIT_SIZE, PORTRAIT_SIZE, {
+      samples: 4,
+      colorSpace: THREE.SRGBColorSpace,
+    });
+
+    for (const material of vrm.materials ?? []) {
+      const m = material as THREE.Material & { update?: (delta: number) => void };
+      if (typeof m.update === "function") m.update(0);
+    }
+    scene = new THREE.Scene();
+    for (const light of lights()) scene.add(light);
+    scene.add(vrm.scene);
+    vrm.scene.updateWorldMatrix(true, true);
+
+    const head = vrm.humanoid?.getRawBoneNode("head") ?? null;
+    if (!head) return fail({ reason: "no_head" });
+    const neck = vrm.humanoid?.getRawBoneNode("neck") ?? null;
+
+    const headPos = head.getWorldPosition(new THREE.Vector3());
+    const neckY = neck ? neck.getWorldPosition(new THREE.Vector3()).y : headPos.y;
+    const topY = new THREE.Box3().setFromObject(vrm.scene).max.y;
+    const frame = portraitFrame({ headX: headPos.x, neckY, topY });
+    if (!frame) return fail({ reason: "no_frame" });
+
+    const camera = new THREE.PerspectiveCamera(CAMERA_FOV_DEG, 1, 0.05, 20);
+    camera.position.set(
+      frame.x,
+      frame.y,
+      headPos.z + frame.side / 2 / Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV_DEG / 2)),
+    );
+    camera.lookAt(frame.x, frame.y, headPos.z);
+
+    renderer.setRenderTarget(target);
+    renderer.clear();
+    renderer.render(scene, camera);
+    const pixels = new Uint8Array(PORTRAIT_SIZE * PORTRAIT_SIZE * 4);
+    renderer.readRenderTargetPixels(target, 0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE, pixels);
+
+    if (!hasVisiblePixel(pixels)) return fail({ reason: "empty" });
+    return pixelsToPng(pixels);
+  } catch (error) {
+    return fail({ error: String(error) });
+  } finally {
+    if (previousClipping !== undefined) renderer.clippingPlanes = previousClipping;
+    if (previousTarget !== undefined) renderer.setRenderTarget(previousTarget);
+    target?.dispose();
+    if (scene) scene.remove(vrm.scene);
+  }
 }
