@@ -40,6 +40,7 @@ import { createPetWindowRole } from "../app/pet-windows/pet-window-role";
 import { createWindowStores } from "../app/settings/window-stores";
 import { wireAvatarSelection } from "../app/settings/wire-avatar";
 import { createPetConfig, wireConfigReload, wireConfigWatch } from "../app/settings/wire-config";
+import { wantsPortrait, wirePortrait } from "../app/settings/wire-portrait";
 import { wirePresetSwitch } from "../app/settings/wire-preset";
 import { createStageRenderer } from "../app/stage/stage-renderer";
 import { wireInputAnchor } from "../app/stage/wire-pet-stage";
@@ -58,6 +59,7 @@ import { openCharacterMenuWindow } from "../features/character-menu";
 import { createAllCommandsWire } from "../features/local-access";
 import { THINGS_LEADING_BUTTON } from "../features/things-to-do";
 import { createMainThreads } from "../features/threads";
+import { storePortrait } from "../io/assets/card/card-portrait";
 import { appendRecord } from "../io/chat/record/turn-record-log";
 import { privacySettingsOpener } from "../io/window/capture/open-screen-settings";
 import { resolveScreenCapturer } from "../io/window/capture/tauri-screen";
@@ -89,6 +91,7 @@ interface BootstrapHandle {
 async function bootstrap(): Promise<BootstrapHandle> {
   const boundId = readBoundPresetId();
   const bound = boundId !== null;
+  const presetId = presetIdForWindow();
   excludeOwnOriginFromCorsFetch();
   await initLogger();
   const app = document.querySelector<HTMLDivElement>("#app");
@@ -162,7 +165,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
   register(turnNotice.dispose);
   const releaseNotice = createTurnNotice();
   register(releaseNotice.dispose);
-  const allCommands = isTauri() ? createAllCommandsWire(presetIdForWindow()) : undefined;
+  const allCommands = isTauri() ? createAllCommandsWire(presetId) : undefined;
   if (allCommands) register(allCommands.dispose);
   // Tool tells stay with the character in both window modes, so the status label backs the local surfaces.
   const statusLabel = wirePetStatusLabel({
@@ -257,8 +260,18 @@ async function bootstrap(): Promise<BootstrapHandle> {
     log,
     broadcastSettings,
     register,
+    wantsPortrait: () => isTauri() && wantsPortrait(presetRegistry, presetId),
   });
   const { vrmSelection, loadVrmSerialized } = vrm;
+  register(
+    wirePortrait({
+      presetId,
+      registry: presetRegistry,
+      onVrmLoaded: vrm.onVrmLoaded,
+      store: storePortrait,
+      log,
+    }),
+  );
   const { speakerSelection } = speaker;
   wireSettingsReload({
     onRemoteChange,
@@ -288,7 +301,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
   // The bus is safe to create before config load: it only queues until the dispatcher starts popping.
   const candidates = createCandidateRecorder({
     append: appendRecord,
-    presetId: presetIdForWindow(),
+    presetId,
     now: Date.now,
   });
   const bus = createEventBus({
@@ -302,10 +315,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
   const userInput = createUserInputSource(bus);
   register(wireFocusEnded({ bound, activeHours, bus }));
   const help = wireHelpGuide({ userInput, bridge: windowBridge, register });
-  const sessionReset = createSessionResetAnnouncer(
-    windowBridge.emitSessionReset,
-    presetIdForWindow(),
-  );
+  const sessionReset = createSessionResetAnnouncer(windowBridge.emitSessionReset, presetId);
 
   wirePetControls({
     stores: settingsStores,

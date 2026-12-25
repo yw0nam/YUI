@@ -17,7 +17,7 @@ export interface MessagePlate {
   readonly el: HTMLElement;
   /** Sets the name the plate shows. */
   setName(name: string): void;
-  /** Shows the preset's face: its photo, else a dot in its hue. */
+  /** Shows the preset's face: its photo, else her portrait, else a dot in its hue. */
   setFace(entry: PresetEntry): void;
   /** Speech streams — "responding" while set, outranking waiting and busy. */
   setLive(live: boolean): void;

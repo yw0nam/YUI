@@ -542,7 +542,7 @@ The Connection tab opens on its state. Not connected, it shows the connect card:
 
 ### Faces and the photo dialog
 
-A preset's face is a circle: its photo, else a dot in a hue taken from its id. A photo shows the square its crop stores, with the preset's hue behind any transparent pixels; a photo with no crop shows centred.
+A preset's face is a circle: its photo, else her portrait, else a dot in a hue taken from its id. A photo shows the square its crop stores, with the preset's hue behind any transparent pixels; a photo with no crop shows centred.
 
 - **Spec:** [`docs/agent-guide/design/faces-and-the-photo-dialog.md`](docs/agent-guide/design/faces-and-the-photo-dialog.md)
 - **Surface:** `src/features/quick-controls/ui/preset/photo-dialog`

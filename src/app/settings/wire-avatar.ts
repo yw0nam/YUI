@@ -62,13 +62,15 @@ export function wireVrmSelection(deps: {
   renderer: Renderer;
   log: Logger;
   broadcastSettings: () => void;
+  /** Whether this load also draws and returns her portrait. */
+  wantsPortrait?: () => boolean;
 }): {
   vrmSelection: ReturnType<typeof createVrmSelection>;
   loadVrmSerialized: (url: string) => Promise<VrmLoadResult>;
   swapVrm: (option: { id: string; url: string }) => Promise<void>;
   importVrm: () => Promise<void>;
   /** Subscribes to each finished serialized VRM load; returns an unsubscribe function. */
-  onVrmLoaded: (cb: () => void) => () => void;
+  onVrmLoaded: (cb: (result: VrmLoadResult) => void) => () => void;
 } {
   const { renderer, log, broadcastSettings } = deps;
   // VRM selection store + swap. The pet window is renderer-backed: commit the store
@@ -84,15 +86,19 @@ export function wireVrmSelection(deps: {
   // pass through this chain. loadVRM is not re-entrant safe, so serialize it while
   // still propagating failures to the caller.
   let vrmSwap: Promise<unknown> = Promise.resolve();
-  const vrmLoadedListeners = new Set<() => void>();
+  const vrmLoadedListeners = new Set<(result: VrmLoadResult) => void>();
   function loadVrmSerialized(url: string): Promise<VrmLoadResult> {
     // Resolve the logical path (/vrms/*.vrm) to a runtime URL — dev passthrough, Tauri bundled-resource absolute URL.
-    const next = vrmSwap.then(async () => renderer.loadVRM(await resolveAssetUrl(url)));
+    const next = vrmSwap.then(async () =>
+      renderer.loadVRM(await resolveAssetUrl(url), {
+        portrait: deps.wantsPortrait?.() ?? false,
+      }),
+    );
     vrmSwap = next.catch(() => {}); // keep the chain alive even on failure,
     return next.then((result) => {
       for (const listener of [...vrmLoadedListeners]) {
         try {
-          listener();
+          listener(result);
         } catch (err) {
           log.error("vrm_loaded_listener", { error: String(err) });
         }
@@ -370,12 +376,19 @@ export function wireAvatarSelection(deps: {
   log: Logger;
   broadcastSettings: () => void;
   register: (dispose: () => void) => void;
+  /** Whether a VRM load also draws and returns her portrait. */
+  wantsPortrait?: () => boolean;
 }): {
   vrm: ReturnType<typeof wireVrmSelection>;
   speaker: ReturnType<typeof wireSpeakerSelection>;
 } {
   const { renderer, getEndpoints, log, broadcastSettings, register } = deps;
-  const vrm = wireVrmSelection({ renderer, log, broadcastSettings });
+  const vrm = wireVrmSelection({
+    renderer,
+    log,
+    broadcastSettings,
+    wantsPortrait: deps.wantsPortrait,
+  });
   register(() => vrm.vrmSelection.dispose());
   const speaker = wireSpeakerSelection({
     getEndpoints,

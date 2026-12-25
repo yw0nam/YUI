@@ -69,14 +69,16 @@ export type TickFn = (ctx: TickContext) => void;
 /** Frame hook that adds bone rotations on top of what the motion wrote through `add`. */
 export type BoneOffsetFn = (ctx: TickContext, add: BoneOffsets["add"]) => void;
 
-/** loadVRM result — model name read from VRMC_vrm/VRM0 meta (null if absent). */
+/** loadVRM result — model name read from VRMC_vrm/VRM0 meta (null if absent), and the portrait when asked. */
 export interface VrmLoadResult {
   metaName: string | null;
+  /** A PNG data URL of her head drawn from this model; absent when not asked for, null when it failed. */
+  portrait?: string | null;
 }
 
 export interface Renderer {
-  /** Load or hotswap VRM. If an existing model exists, prepare new model, dispose old, then replace. Returns meta name. */
-  loadVRM(url: string): Promise<VrmLoadResult>;
+  /** Load or hotswap VRM. If an existing model exists, prepare new model, dispose old, then replace. Returns the meta name and, when asked, her portrait. */
+  loadVRM(url: string, opts?: { portrait?: boolean }): Promise<VrmLoadResult>;
   /**
    * Register frame hook. Called **before the mixer step and vrm.update(dt)**;
    * fires only when currentVrm exists. The mixer overwrites a bone rotation written here;
