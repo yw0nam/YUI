@@ -17,7 +17,7 @@ export interface Places {
 }
 
 /** From her feet to the wall she stands at; with her hands on her hips she reaches as far. */
-export const reach = (tall: number) => avatar.climb.wall_offset_frac * tall;
+const reach = (tall: number) => avatar.climb.wall_offset_frac * tall;
 
 /** Her places at the browser, as she measures now; her canvas is not parked then. `tall` is her standing height. */
 export function placesAt(

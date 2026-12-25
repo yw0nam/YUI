@@ -12,8 +12,10 @@ import { easeInOut } from "../../../src/renderer/motion/yaw/body-yaw";
 import type { DragLimits } from "../scene/window";
 import { avatar } from "./assets";
 import type { Box } from "./box";
-import { placesAt, reach } from "./place";
+import { placesAt } from "./place";
 
+/** Her hair stands this share of her height above the head the renderer measures. */
+const HAIR_SHARE = 0.17;
 /** The app's own span for taking a seat. */
 const SEAT_GLIDE_MS = 500;
 /** The browser's top edge sits at this share of her box once she is seated. */
@@ -78,20 +80,19 @@ export function createBody(deps: BodyDeps): Body {
     deps.onPosture?.(next);
   };
 
+  /** The browser and she on it stay whole on the page. */
   function dragLimits(browser: ScreenRect): DragLimits | null {
     const probe = renderer.getPerchProbe();
     const anchor = renderer.getCharacterAnchor();
     if (!probe || !anchor) return null;
     const page = deps.page();
-    const rect = deps.box.rect();
-    const half = reach((standing ?? 0) * rect.height);
-    const seatX = rect.x + probe.seatPx.x - browser.x;
-    const headAbove = probe.seatPx.y - anchor.y + probe.charHpx;
+    const hair = HAIR_SHARE * (standing ?? 0) * deps.box.rect().height;
+    const minY = page.y + probe.seatPx.y - anchor.y + probe.charHpx + hair;
     return {
-      minX: page.x + half - seatX,
-      maxX: page.x + page.width - half - seatX,
-      minY: page.y + headAbove,
-      maxY: page.y + page.height,
+      minX: page.x,
+      maxX: Math.max(page.x, page.x + page.width - browser.width),
+      minY,
+      maxY: Math.max(minY, page.y + page.height - browser.height),
     };
   }
 

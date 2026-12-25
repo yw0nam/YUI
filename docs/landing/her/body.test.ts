@@ -29,6 +29,16 @@ describe("createBody", () => {
     expect(h.draggableCalls).toHaveLength(1);
   });
 
+  it("the browser can be dragged as far as it and she stay whole on the page", () => {
+    const h = createHarness();
+    h.seatOnTop();
+
+    const limits = h.draggableCalls.at(-1);
+    expect(limits).toMatchObject({ minX: 0, maxX: 600, maxY: 600 });
+    const herHeadAtTheTop = 100;
+    expect(limits?.minY).toBeGreaterThan(herHeadAtTheTop);
+  });
+
   it("sits on the browser's top edge and rides along when the browser is dragged", () => {
     const h = createHarness();
     h.seatOnTop();
@@ -36,12 +46,6 @@ describe("createBody", () => {
     expect(h.body.posture()).toBe("sit");
     expect(h.perch()?.edgeLocalYpx).toBe(0.72 * 600);
     expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(BROWSER.y);
-    expect(h.draggableCalls.at(-1)).toEqual({
-      minX: expect.closeTo(-224.8),
-      maxX: expect.closeTo(784.8),
-      minY: 100,
-      maxY: 900,
-    });
 
     h.moveBrowser(30, -20);
     h.body.browserMoved();
