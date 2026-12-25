@@ -36,6 +36,7 @@ function harness() {
 }
 
 beforeEach(() => {
+  document.body.innerHTML = '<p id="live"></p>';
   vi.useFakeTimers();
 });
 
@@ -58,6 +59,17 @@ describe("createChoice", () => {
     expect(h.events).toEqual(["Play offer", "Quit offer", "Quit withdraw"]);
     await vi.advanceTimersByTimeAsync(10000);
     expect(h.events).toEqual(["Play offer", "Quit offer", "Quit withdraw"]);
+  });
+
+  it("tells a screen reader of Play together with her question, and of Quit when it shows", async () => {
+    const h = harness();
+    const live = document.getElementById("live") as HTMLElement;
+    live.textContent = "Watch?";
+
+    void h.choice.first();
+    expect(live.textContent).toBe("Watch? Press Play.");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(live.textContent).toBe("Or press Quit.");
   });
 
   it("a press on Play before 2 s settles play and Quit never shows", async () => {

@@ -1,4 +1,5 @@
 import { wait } from "../shared/clock";
+import { $, announce } from "../shared/dom";
 
 export interface ChoicePlay {
   offer(): void;
@@ -29,6 +30,8 @@ export function createChoice({ play, quit }: ChoiceDeps): Choice {
   return {
     first() {
       play.offer();
+      // Her question was put there in the same moment and is not read yet.
+      announce(`${$("live").textContent} Press Play.`);
       return new Promise((resolve) => {
         let settled = false;
         let quitShown = false;
@@ -44,6 +47,7 @@ export function createChoice({ play, quit }: ChoiceDeps): Choice {
           if (settled) return;
           quitShown = true;
           quit.offer();
+          announce("Or press Quit.");
         });
         void wait(CHOICE_MS).then(() => finish("none"));
       });
