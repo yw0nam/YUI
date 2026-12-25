@@ -140,6 +140,8 @@ export function createBody(deps: BodyDeps): Body {
   function seat(x: number): void {
     const term = deps.terminal();
     if (!term) return;
+    // Also runs from the faller's landing, where cancel is a no-op.
+    faller.cancel();
     stopGlide();
     endDrag();
     const rect = deps.box.rect();

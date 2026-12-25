@@ -1,7 +1,7 @@
 import type { ToolKind } from "../../../src/contract";
 import type { Renderer } from "../../../src/renderer";
+import { wait } from "../shared/clock";
 import { reduced } from "../shared/dom";
-import { wait } from "../shared/math";
 
 /** The panels she works on, in order, and how long she holds each. */
 const SHIFT: readonly [ToolKind, number][] = [

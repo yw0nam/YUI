@@ -1,26 +1,25 @@
 import { createTier1Engine } from "../../../src/ambient/liveliness/tier1";
-import { createRenderer, type FaceLease, type MotionClaim } from "../../../src/renderer";
+import { createRenderer } from "../../../src/renderer";
 import { avatar, emotionRegistry, fetchModel, motionRegistry } from "../her/assets";
 import { createBody } from "../her/body";
 import { createBox } from "../her/box";
 import { enter } from "../her/entrance";
 import { $, moveTo } from "../shared/dom";
+import { onPause } from "../shared/pause";
 import { mouth, showFace } from "../voice";
+import { createGrab, type Entrance } from "./grab";
 import { herSize, narrow, page } from "./page";
-import { terminalRect } from "./terminal";
+import { seatPoint, terminalRect } from "./terminal";
 
-const PRESS_MOVE_PX = 4;
-const PAT_AFTER_MS = 300;
 /** When her feet are down in entrance_pop.vrma: her hips stop rising and falling from here. */
 const POP_LANDS_S = 1.3;
 
 type Point = { x: number; y: number };
-type PatHold = { claim: MotionClaim | null; face: FaceLease };
 
 /** Her on the page: loaded, climbing in, dragged by the visitor, seated on the terminal. */
 export function createHer() {
   const el = $("her"),
-    grab = $("grab");
+    handle = $("grab");
   const first = herSize();
   const box = createBox(el, {
     ...first,
@@ -36,6 +35,10 @@ export function createHer() {
     hitTestThreshold: avatar.hit_test.alpha_threshold,
   });
   const liveliness = createTier1Engine(renderer);
+  onPause((paused) => {
+    if (paused) renderer.suspend();
+    else renderer.resume();
+  });
 
   let sat = () => {};
   const body = createBody({
@@ -54,9 +57,9 @@ export function createHer() {
     const { head, hips, charHpx } = points,
       top = head.y - 0.16 * charHpx,
       width = 0.42 * charHpx;
-    moveTo(grab, hips.x - width / 2, top);
-    grab.style.width = `${width}px`;
-    grab.style.height = `${hips.y + 0.5 * charHpx - top}px`;
+    moveTo(handle, hips.x - width / 2, top);
+    handle.style.width = `${width}px`;
+    handle.style.height = `${hips.y + 0.5 * charHpx - top}px`;
   }
   renderer.onTick(({ elapsed }) => {
     coverHer();
@@ -67,62 +70,18 @@ export function createHer() {
   });
   document.addEventListener("pointerleave", () => renderer.setGazeCursor(null));
 
-  let entering: { stop: AbortController; done: Promise<void> } | null = null;
-  let press: { x: number; y: number; dragged: boolean; pat: PatHold | null; timer: number } | null =
-    null;
-
-  grab.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
-    grab.setPointerCapture(e.pointerId);
-    const now = {
-      x: e.clientX,
-      y: e.clientY,
-      dragged: false,
-      pat: null as PatHold | null,
-      timer: 0,
-    };
-    now.timer = window.setTimeout(() => {
-      if (body.posture() === "fall" || entering) return;
-      now.pat = {
-        claim: renderer.playMotion({ id: "head_pat" }),
-        face: renderer.showFace({ id: "relaxed" }),
-      };
-    }, PAT_AFTER_MS);
-    press = now;
-  });
-  grab.addEventListener("pointermove", (e) => {
-    if (!press || press.pat) return;
-    const at = { x: e.clientX, y: e.clientY };
-    if (!press.dragged && Math.hypot(at.x - press.x, at.y - press.y) >= PRESS_MOVE_PX) {
-      press.dragged = true;
-      clearTimeout(press.timer);
-      const from = press;
-      if (entering) {
-        entering.stop.abort();
-        void entering.done.then(() => {
-          if (press === from) body.grab(from);
-        });
-      } else body.grab(from);
-    }
-    if (press.dragged && body.posture() === "drag") body.dragTo(at);
-  });
-  grab.addEventListener("lostpointercapture", () => {
-    if (!press) return;
-    clearTimeout(press.timer);
-    if (body.posture() === "drag") body.release();
-    press.pat?.claim?.release();
-    press.pat?.face.release();
-    press = null;
-  });
-  grab.addEventListener("keydown", (e) => {
-    if ((e.key !== "Enter" && e.key !== " ") || body.posture() === "sit") return;
-    e.preventDefault();
-    entering?.stop.abort();
-    void Promise.resolve(entering?.done).then(() => body.seat());
+  let entering: Entrance | null = null;
+  const controls = createGrab({
+    handle,
+    body,
+    renderer,
+    entrance: () => entering,
+    seatAt: () => seatPoint().x,
   });
 
   return {
     renderer,
+    seat: controls.seat,
     terminalMoved: () => body.terminalMoved(),
     resized() {
       const { width, height } = herSize(),
@@ -155,7 +114,7 @@ export function createHer() {
           landed();
         });
       });
-      grab.hidden = false;
+      handle.hidden = false;
     },
     seated: () =>
       new Promise<void>((resolve) => {

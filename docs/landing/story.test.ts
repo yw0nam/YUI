@@ -19,6 +19,7 @@ function page(loads: ("ok" | "fails")[] = ["ok"]) {
       progress: () => {},
       ready: () => see("Look down."),
       failed: () => hold("Try again"),
+      undrawn: () => see("She could not be drawn."),
     },
     her: {
       load: async () => {
