@@ -45,8 +45,8 @@ export interface Body {
   posture(): Posture;
   /** Her places at the browser as it is now, while her canvas is not parked; first asked while she stands. */
   places(): Places | null;
-  /** She sits on the browser's top edge where her feet are now. */
-  seat(): void;
+  /** She sits on the browser's top edge where her feet are now; settles when she has sat down. */
+  seat(): Promise<void>;
   /** The browser moved: she rides along with it. */
   browserMoved(): void;
   /** She drops from the browser top to the floor beside it. */
@@ -62,7 +62,7 @@ interface Glide {
   fromLine: number;
   toLine: number;
   elapsedMs: number;
-  off: () => void;
+  end: () => void;
 }
 
 export function createBody(deps: BodyDeps): Body {
@@ -133,7 +133,7 @@ export function createBody(deps: BodyDeps): Body {
   }
 
   function stopGlide(): void {
-    glide?.off();
+    glide?.end();
     glide = null;
   }
 
@@ -153,7 +153,7 @@ export function createBody(deps: BodyDeps): Body {
     if (browser && posture === "sit") enableDrag(browser);
   }
 
-  function seat(): void {
+  async function seat(): Promise<void> {
     const browser = deps.browser();
     const probe = renderer.getPerchProbe();
     if (!browser || !probe || tall() === null) return;
@@ -172,9 +172,15 @@ export function createBody(deps: BodyDeps): Body {
       enableDrag(browser);
       return;
     }
-    const g: Glide = { fromY: rect.y, toY, fromLine, toLine, elapsedMs: 0, off: () => {} };
-    glide = g;
-    g.off = renderer.onTick(({ dt }) => stepGlide(g, dt));
+    await new Promise<void>((resolve) => {
+      const g: Glide = { fromY: rect.y, toY, fromLine, toLine, elapsedMs: 0, end: resolve };
+      glide = g;
+      const off = renderer.onTick(({ dt }) => stepGlide(g, dt));
+      g.end = () => {
+        off();
+        resolve();
+      };
+    });
   }
 
   function browserMoved(): void {

@@ -42,7 +42,7 @@ export interface ClimbDeps {
 }
 
 export interface Climb {
-  /** Climbs the browser's side and sits on its top edge. */
+  /** Climbs the browser's side and sits on its top edge; settles when she has sat down. */
   climb(): Promise<void>;
   /** Cuts a running climb short as the page changes; settles when her canvas is hers again. */
   end(): Promise<void>;
@@ -75,12 +75,13 @@ export function createClimb(deps: ClimbDeps): Climb {
     return browser && at && { ...at, topY: browser.y, floor: page.y + page.height };
   }
 
+  let sat: Promise<void> = Promise.resolve();
   async function placeSeated(geo: Geometry): Promise<void> {
     await deps.box.moveTo(geo.seatFeetX - geo.anchor.x, geo.topY - geo.anchor.y);
-    deps.body.seat();
+    sat = deps.body.seat();
   }
 
-  async function climb(): Promise<void> {
+  async function climbUp(): Promise<void> {
     const first = geometry();
     if (!first) return;
     if (reduced() || first.side === null) {
@@ -237,7 +238,10 @@ export function createClimb(deps: ClimbDeps): Climb {
   }
 
   return {
-    climb,
+    async climb() {
+      await climbUp();
+      await sat;
+    },
     end: async () => active?.end(),
     seat: async () => active?.seat() ?? false,
   };
