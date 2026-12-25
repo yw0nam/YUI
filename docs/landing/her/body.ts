@@ -67,6 +67,13 @@ export function createBody(deps: BodyDeps): Body {
     dragClaim = null;
   };
 
+  const unseat = (): void => {
+    renderer.setPerchTarget(null);
+    sitClaim?.release();
+    sitClaim = null;
+    terminalAtSeat = null;
+  };
+
   const footprint = createFootprintReader({
     renderer,
     contentOrigin: async () => {
@@ -123,12 +130,7 @@ export function createBody(deps: BodyDeps): Body {
     const rect = deps.box.rect();
     dragOffset = { x: at.x - rect.x, y: at.y - rect.y };
     faller.cancel();
-    if (posture === "sit") {
-      renderer.setPerchTarget(null);
-      sitClaim?.release();
-      sitClaim = null;
-      terminalAtSeat = null;
-    }
+    if (posture === "sit") unseat();
     endDrag();
     dragClaim = renderer.playMotion({ id: "drag" });
     setPosture("drag");
@@ -161,6 +163,19 @@ export function createBody(deps: BodyDeps): Body {
     drop();
   }
 
+  function bringIntoPage(): void {
+    const page = deps.page();
+    const rect = deps.box.rect();
+    const anchor = renderer.getCharacterAnchor();
+    if (!anchor) return;
+    const feetX = rect.x + anchor.x;
+    const feetY = rect.y + anchor.y;
+    const clampedX = Math.max(page.x, Math.min(feetX, page.x + page.width - 1));
+    const clampedY = Math.max(page.y, Math.min(feetY, page.y + page.height - 1));
+    if (clampedX === feetX && clampedY === feetY) return;
+    void deps.box.moveTo(rect.x + (clampedX - feetX), rect.y + (clampedY - feetY));
+  }
+
   function terminalMoved(): void {
     if (posture !== "sit" || !terminalAtSeat) return;
     const term = deps.terminal();
@@ -171,6 +186,46 @@ export function createBody(deps: BodyDeps): Body {
     if (dx === 0 && dy === 0) return;
     const rect = deps.box.rect();
     void deps.box.moveTo(rect.x + dx, rect.y + dy);
+    const moved = deps.box.rect();
+    const probe = renderer.getPerchProbe();
+    const page = deps.page();
+    const seatX = moved.x + (probe?.seatPx.x ?? moved.width / 2);
+    if (
+      seatX < page.x ||
+      seatX > page.x + page.width ||
+      term.y < page.y ||
+      term.y > page.y + page.height
+    ) {
+      unseat();
+      bringIntoPage();
+      drop();
+    }
+  }
+
+  function resized(): void {
+    if (posture === "sit") {
+      const term = deps.terminal();
+      if (!term) return;
+      const rect = deps.box.rect();
+      const line = 0.72 * rect.height;
+      void deps.box.moveTo(rect.x, term.y - line);
+      renderer.setPerchTarget({ edgeLocalYpx: term.y - deps.box.rect().y });
+      terminalAtSeat = { ...term };
+      return;
+    }
+    if (posture !== "stand") return;
+    const page = deps.page();
+    const rect = deps.box.rect();
+    const anchor = renderer.getCharacterAnchor();
+    if (!anchor) return;
+    const feetX = rect.x + anchor.x;
+    const width = renderer.getCharacterWidthPx();
+    const half = width === null ? 0 : width / 2;
+    const left = page.x + half;
+    const right = page.x + page.width - half;
+    const nextFeetX =
+      left <= right ? Math.max(left, Math.min(feetX, right)) : page.x + page.width / 2;
+    void deps.box.moveTo(rect.x + (nextFeetX - feetX), page.y + page.height - anchor.y);
   }
 
   return {
@@ -180,6 +235,6 @@ export function createBody(deps: BodyDeps): Body {
     release,
     seat,
     terminalMoved,
-    resized() {},
+    resized,
   };
 }
