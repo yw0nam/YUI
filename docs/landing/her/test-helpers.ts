@@ -52,6 +52,12 @@ export function createHarness(
   let playhead = 0;
   let active: { active: boolean } | null = null;
   let fadeCalls = 0;
+  let view = { x: 0, y: 0 };
+  /** The renderer measures her in canvas px, so a view window moves her points with it. */
+  const inCanvas = (point: { x: number; y: number }) => ({
+    x: view.x + point.x,
+    y: view.y + point.y,
+  });
 
   const renderer = {
     onTick(fn: (ctx: TickContext) => void) {
@@ -101,12 +107,12 @@ export function createHarness(
     setBodyYaw: (rad: number, ms: number) => {
       yaws.push({ rad, ms });
     },
-    setViewWindow: (view: { x: number; y: number; width: number; height: number } | null) => {
-      void view;
+    setViewWindow: (next: { x: number; y: number; width: number; height: number } | null) => {
+      view = next ?? { x: 0, y: 0 };
     },
-    getCharacterAnchor: () => ({ ...FEET }),
+    getCharacterAnchor: () => inCanvas(FEET),
     getCharacterWidthPx: () => CHAR_WIDTH,
-    getPerchProbe: () => ({ seatPx: { ...SEAT }, charHpx: CHAR_HEIGHT }),
+    getPerchProbe: () => ({ seatPx: inCanvas(SEAT), charHpx: CHAR_HEIGHT }),
     setPerchTarget: (target: { edgeLocalYpx: number } | null) => {
       perch = target ? { edgeLocalYpx: target.edgeLocalYpx } : null;
     },
