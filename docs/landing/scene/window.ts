@@ -1,6 +1,7 @@
 import type { ScreenRect } from "../../../src/contract";
 import { clamp } from "../shared/math";
 import { browser } from "./browser";
+import { placeBrowser } from "./layout";
 
 export interface DragLimits {
   minX: number;
@@ -12,6 +13,7 @@ export interface DragLimits {
 const NUDGE_PX = 24;
 const el = browser.el;
 const at = { x: 0, y: 0 };
+let placed = false;
 let movable = false;
 let limits: DragLimits | null = null;
 let moved = () => {};
@@ -34,6 +36,7 @@ export function browserRect(): ScreenRect {
 
 /** Puts the browser where the page opened it, before she sits on it. */
 export function placeWindow(x: number, y: number): void {
+  placed = true;
   at.x = x;
   at.y = y;
   write();
@@ -45,16 +48,11 @@ export function setDraggable(on: boolean, next: DragLimits | null = null): void 
   limits = next;
 }
 
-/** Keeps the browser inside her seat's room after the page changes size. */
+/** A page of a new size has the browser back where it opens. */
 export function resized(): void {
-  if (!limits) return;
-  const x = clamp(at.x, limits.minX, limits.maxX);
-  const y = clamp(at.y, limits.minY, limits.maxY);
-  if (x === at.x && y === at.y) return;
-  at.x = x;
-  at.y = y;
-  write();
-  moved();
+  if (!placed) return;
+  const { x, y } = placeBrowser();
+  placeWindow(x, y);
 }
 
 export function onMoved(callback: () => void): void {

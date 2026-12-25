@@ -29,6 +29,8 @@ const TALL = 415;
 const SEATED = 0.41;
 /** Where the cloud stands in the 400 px of `#pet`: its sides, its foot, and two lines with her name over them. */
 const CLOUD = { left: 50, right: 346, foot: 283, height: 124 };
+/** From her feet to the wall she climbs, at her full size. */
+const STAND_OFF = 60;
 /** From her middle to the input beside her. */
 const ASK_GAP = 93;
 /** The Quit button's strip between her hair and the cloud. */
@@ -72,10 +74,13 @@ function sizeBrowser() {
 export function arrivalX(): number {
   const p = page();
   const beforeAsk = p.width - EDGE - el.ask.offsetWidth - ASK_GAP;
-  return Math.max(Math.min(p.width * 0.684, beforeAsk), browserSize().width + 12 + 60 * scale());
+  return Math.max(
+    Math.min(p.width * 0.684, beforeAsk),
+    browserSize().width + 12 + STAND_OFF * scale(),
+  );
 }
-/** Puts the browser beside her: she stands at its wall. Called once, before it opens. */
-export function placeBrowser(herFeetX: number, standOff: number): Spot {
+/** Puts the browser beside her: she stands at its wall. Without her measures it stands beside where she arrives. */
+export function placeBrowser(herFeetX = arrivalX(), standOff = STAND_OFF * scale()): Spot {
   sizeBrowser();
   const { width, height } = browserSize();
   return {

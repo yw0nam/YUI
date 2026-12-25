@@ -8,6 +8,8 @@ export interface BoxView {
 
 export type Box = Pick<ScreenWindow, "frame" | "moveTo" | "setFrame"> & {
   rect(): ScreenRect;
+  /** Where her canvas stands; the renderer gives her points in it. */
+  canvas(): ScreenRect;
   /** Parks the element over `area`; moveTo then moves her view window inside it. */
   park(area: ScreenRect, renderer: BoxView): void;
   /** Puts the element back on her own place and clears the view window. */
@@ -49,6 +51,9 @@ export function createBox(el: HTMLElement, first: ScreenRect): Box {
     },
     rect() {
       return { ...current };
+    },
+    canvas() {
+      return { ...(parked?.area ?? current) };
     },
     park(area, renderer) {
       parked = { area: { ...area }, renderer };

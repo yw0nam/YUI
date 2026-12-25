@@ -30,13 +30,13 @@ export function keepOnPage(feetX: number, page: ScreenRect, width: number): numb
   return Math.max(page.x + half, Math.min(page.x + page.width - half, feetX));
 }
 
-/** Her places at the browser, as she measures now; her canvas is not parked then. */
+/** Her places at the browser, as she measures now; her canvas is not parked then. `tall` is her standing height. */
 export function placesAt(
   browser: ScreenRect,
   page: ScreenRect,
   renderer: Pick<Renderer, "getPerchProbe" | "getCharacterAnchor" | "getCharacterWidthPx">,
+  tall = renderer.getPerchProbe()?.charHpx,
 ): Places | null {
-  const tall = renderer.getPerchProbe()?.charHpx;
   const anchor = renderer.getCharacterAnchor();
   if (tall === undefined || !anchor) return null;
   const { wall_offset_frac, ledge_walk_min_frac } = avatar.climb;

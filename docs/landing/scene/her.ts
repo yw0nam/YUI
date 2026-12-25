@@ -5,6 +5,7 @@ import { createBody } from "../her/body";
 import { createBox } from "../her/box";
 import { createClimb } from "../her/climb";
 import { type Entrance, enter, watchFeetDown } from "../her/entrance";
+import { refitted } from "../her/refit";
 import { resizeHer } from "../her/resize";
 import { wait } from "../shared/clock";
 import { $ } from "../shared/dom";
@@ -82,9 +83,9 @@ export function createHer(): Her {
   function layoutInfo(): HerPlace | null {
     const points = renderer.getTapPoints();
     if (!points?.head) return null;
-    const rect = box.rect();
+    const canvas = box.canvas();
     return {
-      head: { x: rect.x + points.head.x, y: rect.y + points.head.y },
+      head: { x: canvas.x + points.head.x, y: canvas.y + points.head.y },
       where: body.posture() === "sit" ? "seated" : "standing",
     };
   }
@@ -115,7 +116,8 @@ export function createHer(): Her {
     renderer,
     box,
     page,
-    browser: browserRect,
+    browser: () => (placed ? browserRect() : null),
+    arrivalX,
     onPosture: () => relayout(),
     draggable: (on, limits) => {
       if (on && !searchingSeated) return;
@@ -183,7 +185,6 @@ export function createHer(): Her {
         onSlip: slip,
       });
       preloadSounds();
-      handle.hidden = false;
       relayout();
     },
     async climb() {
@@ -206,6 +207,12 @@ export function createHer(): Her {
       resizeHer({ box, size: herSize, body, renderer, entrance: () => entering });
       climb.resized();
       relayout();
+      // Her measures come from her canvas, which takes its new size a frame later.
+      void refitted().then(() => {
+        if (entering) return;
+        body.resized();
+        relayout();
+      });
     },
   };
 }

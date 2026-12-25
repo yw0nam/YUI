@@ -36,6 +36,7 @@ function harness(opts: { reducedMotion?: boolean } = {}) {
       return pending;
     },
     rect: () => real.rect(),
+    canvas: () => real.canvas(),
     park: (area, renderer) => real.park(area, renderer),
     unpark: () => real.unpark(),
   };

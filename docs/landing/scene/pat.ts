@@ -16,6 +16,8 @@ export interface PatDeps {
 /** A press held on her while she sits, or Enter on her handle, is a pat. */
 export function createPat({ handle, renderer, acting, enabled, speak }: PatDeps): void {
   function coverHer(): void {
+    handle.hidden = !enabled();
+    if (handle.hidden) return;
     const points = renderer.getTapPoints();
     if (!points?.head || !points.hips) return;
     const { head, hips, charHpx } = points;

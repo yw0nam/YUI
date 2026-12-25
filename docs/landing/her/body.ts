@@ -38,6 +38,8 @@ export interface BodyDeps {
   draggable?(on: boolean, limits?: DragLimits): void;
   /** Fades her from place to place when she cannot be seen moving. */
   fade?(move: () => void | Promise<void>): Promise<void>;
+  /** Where her feet stand on the page while there is no browser. */
+  arrivalX(): number;
   reducedMotion?: () => boolean;
 }
 
@@ -66,6 +68,8 @@ export function createBody(deps: BodyDeps): Body {
   const reduced = deps.reducedMotion ?? prefersReducedMotion;
   let posture: Posture = "stand";
   let browserAtSeat: ScreenRect | null = null;
+  /** Her standing height by her box's: seated, the probe measures her hanging feet. */
+  let standing: number | null = null;
   let sitClaim: MotionClaim | null = null;
   let glide: Glide | null = null;
   let fall: { stop: () => void } | null = null;
@@ -93,13 +97,26 @@ export function createBody(deps: BodyDeps): Body {
     };
   }
 
+  const placesNow = (browser: ScreenRect) =>
+    placesAt(
+      browser,
+      deps.page(),
+      renderer,
+      standing === null ? undefined : standing * deps.box.rect().height,
+    );
   /** Where her box stands on the floor beside the browser. */
   function standingTarget(browser: ScreenRect) {
     const page = deps.page();
-    const at = placesAt(browser, page, renderer);
+    const at = placesNow(browser);
     if (!at) return null;
     const { anchor, wallFeetX, side } = at;
     return { x: wallFeetX - anchor.x, y: page.y + page.height - anchor.y, side };
+  }
+
+  function arrival() {
+    const page = deps.page();
+    const anchor = renderer.getCharacterAnchor();
+    return anchor && { x: deps.arrivalX() - anchor.x, y: page.y + page.height - anchor.y };
   }
 
   function stopGlide(): void {
@@ -134,6 +151,7 @@ export function createBody(deps: BodyDeps): Body {
     stopGlide();
     browserAtSeat = { ...browser };
     const rect = deps.box.rect();
+    if (posture !== "sit") standing = probe.charHpx / rect.height;
     const line = browser.y - rect.y;
     const target = SEAT_LINE_SHARE * rect.height;
     const startLine = reduced() ? target : line;
@@ -225,34 +243,21 @@ export function createBody(deps: BodyDeps): Body {
 
   function resized(): void {
     const browser = deps.browser();
-    const page = deps.page();
-    if (posture === "fall") {
-      const target = browser ? standingTarget(browser) : null;
-      fall?.stop();
-      if (target) void deps.box.moveTo(target.x, target.y);
-      setPosture("stand");
-      return;
-    }
     if (posture === "sit") {
-      if (!browser) return;
+      const at = browser && placesNow(browser);
+      if (!at) return;
       stopGlide();
-      const rect = deps.box.rect();
-      const target = SEAT_LINE_SHARE * rect.height;
-      void deps.box.moveTo(rect.x, browser.y - target);
-      renderer.setPerchTarget({ edgeLocalYpx: target });
+      const line = SEAT_LINE_SHARE * deps.box.rect().height;
+      void deps.box.moveTo(at.seatFeetX - at.anchor.x, browser.y - line);
+      renderer.setPerchTarget({ edgeLocalYpx: line });
       browserAtSeat = { ...browser };
       enableDrag(browser);
       return;
     }
-    const anchor = renderer.getCharacterAnchor();
-    if (!anchor) return;
-    const half = (renderer.getCharacterWidthPx() ?? 0) / 2;
-    const min = page.x + Math.min(half, page.width / 2);
-    const max = page.x + page.width - Math.min(half, page.width / 2);
-    const rect = deps.box.rect();
-    const feetX = rect.x + anchor.x;
-    const nextX = min <= max ? Math.max(min, Math.min(max, feetX)) : page.x + page.width / 2;
-    void deps.box.moveTo(nextX - anchor.x, page.y + page.height - anchor.y);
+    fall?.stop();
+    const target = browser ? standingTarget(browser) : arrival();
+    if (target) void deps.box.moveTo(target.x, target.y);
+    setPosture("stand");
   }
 
   return {

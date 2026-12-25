@@ -17,6 +17,7 @@ function harness() {
   const box: Box = {
     frame: async () => ({ ...rect }),
     rect: () => ({ ...rect }),
+    canvas: () => ({ ...rect }),
     moveTo: async (x, y) => {
       rect = { ...rect, x, y };
     },

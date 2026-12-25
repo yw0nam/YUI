@@ -118,8 +118,10 @@ export function createClimb(deps: ClimbDeps): Climb {
         off();
         runner.releaseClaim({ loopingOnly: true });
         renderer.setBodyYaw(0, CLIMB_YAW_EASE_MS);
-        deps.box.unpark();
-        if (stopReason) await (deps.refitted ?? refitted)();
+        if (stopReason) {
+          deps.box.unpark();
+          await (deps.refitted ?? refitted)();
+        }
         await placeSeated((stopReason && geometry()) || geo);
       };
       const startX = geo.wallFeetX - geo.anchor.x;
