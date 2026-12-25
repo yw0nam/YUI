@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createSearch, type SearchBrowser } from "./search";
+import type { SearchBrowser } from "./search";
 
 vi.hoisted(() => {
   (globalThis as { matchMedia?: unknown }).matchMedia = (query: string) => ({
@@ -15,7 +15,35 @@ vi.hoisted(() => {
 
 const QUERY = "feel-good public domain movie about 90 minutes";
 
-function harness() {
+beforeEach(() => {
+  document.body.innerHTML =
+    '<main id="stage"><div id="pet"></div><span id="askText"></span><button id="sound"></button>' +
+    '<form id="ask"></form><section id="take"></section><div id="browser"></div>' +
+    '<button id="quit"></button><p id="live"></p></main>';
+  const stage = document.getElementById("stage") as HTMLElement;
+  Object.defineProperty(stage, "clientWidth", { value: 1200 });
+  Object.defineProperty(stage, "clientHeight", { value: 800 });
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+    cb(0);
+    return 0;
+  });
+  vi.stubGlobal("cancelAnimationFrame", () => {});
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({ ok: false }) as Response),
+  );
+});
+
+async function harness() {
+  const { createSearch } = await import("./search");
   const events: string[] = [];
   const queries: string[] = [];
   let pressed!: () => void;
@@ -51,11 +79,13 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
+  document.body.innerHTML = "";
 });
 
 describe("createSearch", () => {
   it("toList opens the browser, types the query and checks the list for the film's link", async () => {
-    const h = harness();
+    const h = await harness();
     const listed = h.search.toList();
 
     await vi.advanceTimersByTimeAsync(5000);
@@ -77,7 +107,7 @@ describe("createSearch", () => {
   });
 
   it("openFilm opens the film's page, and toCopy waits slowly, then leaves the watch page open with the cursors gone", async () => {
-    const h = harness();
+    const h = await harness();
     h.search.openFilm();
     expect(h.events).toEqual(["page film"]);
 
@@ -101,7 +131,7 @@ describe("createSearch", () => {
   });
 
   it("pressPlay moves the agent's cursor to Play and presses it, and showFilm plays the title and takes the cursor away", async () => {
-    const h = harness();
+    const h = await harness();
     const pressed = h.search.pressPlay();
     await vi.advanceTimersByTimeAsync(0);
     expect(h.events).toEqual(["play pressed waits", "cursor play"]);
