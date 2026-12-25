@@ -13,6 +13,7 @@ The backend agent picks from the motions in the [agent vocabulary](#agent-vocabu
 - the seat transitions
 - the thinking pose
 - the perch states
+- the co-speech gestures
 
 Each family has a sub-section under [Top-level motions](#top-level-motions); sources and the client-side switches sit below the catalog. A user adds their own `.vrma` clips from the app as [custom motions](#custom-motions).
 
@@ -28,12 +29,11 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 
 ## Top-level motions
 
-`idle`, `idle_lively`, `window_sit`, `dance`, `peace` and `shy` are single registry entries with a `variants[]` list and `variant_policy: "random"`, so each trigger plays a random variant (immediate repeat avoided). The character-facing id is the pool id; individual variant files are not separate registry entries.
+`idle`, `window_sit`, `dance`, `talk`, `peace` and `shy` are single registry entries with a `variants[]` list and `variant_policy: "random"`, so each trigger plays a random variant (immediate repeat avoided). The character-facing id is the pool id; individual variant files are not separate registry entries.
 
 | id | kind | loop | policy | source clip | ~len |
 |---|---|---|---|---|---|
 | `idle` | ambient | yes (cycle) | Ambient baseline: a random pool per [closeness](#idle-pools-per-closeness); the neutral pool is `calm.vrma` and three `idle_*` variants. `pingpong: true` with `loop_cycles: [1, 3]`: each variant plays forward↔reverse a random 1 to 3 round trips, then rotates to a fresh variant. | PET_POSE / PET_IDLE / PET_MISC | — |
-| `idle_lively` | oneshot | no | Agent-selectable random pool (see below). Plays one variant once, then returns to the prior stable motion. | PET_IDLE / UPDATE_2 | — |
 | `drag` | reactive | yes | Pickup reaction while the window is being dragged. | PET_MISC/PET_DRAGGING | — |
 | `head_pat` | reactive | yes | Head-pat reaction, held for as long as the press stays on the head region. `pingpong: true` (single variant): plays forward↔reverse continuously until the release clears it. `broker_publish: false`. Reuses `idle_10.vrma` as the pat loop. | PET_IDLE/PET_IDLE_10 | 11.0s |
 | `head_pat_closer` | reactive | yes | The `head_pat` loop at closeness `closer`, with `head_pat`'s policy. Loops `idle_14.vrma`. `broker_publish: false`. | 八ツ橋まろん `Idle` | 3.3s |
@@ -218,6 +218,8 @@ Both are client-held perch states with `broker_publish: false`.
 
 ## `idle` variants (ambient baseline pool)
 
+While her voice speaks, from the first sentence whose audio starts until 2 s after it ends, the idle pool is only the entry's own `vrma_path`, `calm.vrma`; the pool for her closeness then plays again.
+
 The neutral pool has 4 variants.
 
 | variant file | source clip | ~len |
@@ -238,22 +240,15 @@ The neutral pool has 4 variants.
 
 `idle_14.vrma` is the `Idle` clip of the 八ツ橋まろん pack (see Sources), 3.3s.
 
-## `idle_lively` variants (oneshot, random)
+## `talk` variants (oneshot, random)
 
-10 variants.
+3 variants. Each talk clip is authored for YUI by layering gestures over the body of `idle_09` (`PET_IDLE/PET_IDLE_9`). `talk_01` and `talk_02` take their arm gestures from Bandai Namco Research Motiondataset-1; `talk_03` takes the arms of `idle_02` and `idle_08`. Each clip plays once to its end.
 
 | variant file | source clip | ~len |
 |---|---|---|
-| idle_02.vrma | UPDATE_2/PET_IDLE_UPDATE2_01 | 16.5s |
-| idle_03.vrma | UPDATE_2/PET_IDLE_UPDATE2_02 | 13.2s |
-| idle_05.vrma | UPDATE_2/PET_IDLE_UPDATE2_04 | 12.0s |
-| idle_06.vrma | PET_IDLE/PET_IDLE_6 | 5.7s |
-| idle_07.vrma | PET_IDLE/PET_IDLE_7 | 9.3s |
-| idle_08.vrma | PET_IDLE/PET_IDLE_8 | 6.0s |
-| idle_09.vrma | PET_IDLE/PET_IDLE_9 | 10.0s |
-| idle_10.vrma | PET_IDLE/PET_IDLE_10 | 11.0s |
-| idle_11.vrma | PET_IDLE/PET_IDLE_11 | 4.1s |
-| idle_13.vrma | PET_IDLE/PET_IDLE_13 | 4.1s |
+| talk_01.vrma | YUI over `idle_09`; Bandai Namco `guide_normal_001` | 5.5s |
+| talk_02.vrma | YUI over `idle_09`; Bandai Namco `byebye_normal_001` and `guide_normal_001`, left arm of `idle_10` | 4.3s |
+| talk_03.vrma | YUI over `idle_09`; arms of `idle_02` (`UPDATE_2/PET_IDLE_UPDATE2_01`) and `idle_08` (`PET_IDLE/PET_IDLE_8`) | 5.3s |
 
 ## `window_sit` variants (random)
 
@@ -333,6 +328,8 @@ Distribution names the product, the circle and the Booth link, as the source man
 
 The clip's hips and legs are held at the first frame, so she stands on both feet while she points. Its spine and chest turn 35° toward the point side as the arm rises, the neck turning back part of it so she faces the user.
 
+The same dataset supplies `talk_01` and `talk_02` as modified clips, under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): each talk clip layers gestures over the body of `idle_09`; `talk_01` uses `guide_normal_001`, and `talk_02` uses `byebye_normal_001` and `guide_normal_001` with the left arm of `idle_10`.
+
 ### もいらんど
 
 [もいらんど: thinking](https://booth.pm/ja/items/5562384) supplies `thinking` only. It is a purchased licensed asset. It is kept at `public/purchased_motions/thinking.vrma`, gitignored and never committed to a public repository (see [`public/purchased_motions/AGENTS.md`](https://github.com/yw0nam/YUI/blob/main/public/purchased_motions/AGENTS.md)). When the file is absent locally, `thinking` plays `thinking_free`, which reuses `idle_04.vrma`.
@@ -360,7 +357,7 @@ They are converted to `.vrma` through the Mate-Engine `YuiExport.YuiVrmaExport` 
 
 A `false` entry stays renderable locally but is kept out of the agent-facing motion vocabulary on every transport, as are all `reactive` and `ambient` entries: the declared tool's `motion_id` enum and the WebSocket `vocabulary` frames. The agent therefore never selects it.
 
-The agent-selectable set is `happy, laugh, embarrassed, sheepish, calm, idle_lively, dance, sulk`, plus every custom motion. Each character can switch any of them out under **Settings › Character › Advanced › Places by situation › In conversation**; the vocabulary is re-sent when a switch, a custom motion's name or the list changes.
+The agent-selectable set is `happy, laugh, embarrassed, sheepish, dance, sulk, startled, flustered, shy`, plus every custom motion. Each character can switch any of them out under **Settings › Character › Advanced › Places by situation › In conversation**; the vocabulary is re-sent when a switch, a custom motion's name or the list changes.
 
 | motion | why it is out of the vocabulary |
 |---|---|
@@ -370,6 +367,8 @@ The agent-selectable set is `happy, laugh, embarrassed, sheepish, calm, idle_liv
 | `body_tap`, `body_tap_closer`, `body_tap_distant` | `broker_publish: false`, the chest and hips tap clips; `embarrassed` stays agent-selectable |
 | `peek`, `window_sit` | `broker_publish: false`, client-held perch states |
 | `thinking`, `thinking_free` | `broker_publish: false`, client-played TTFT affordance |
+| `talk` | `broker_publish: false`, the client's co-speech gesture over the speaking base |
+| `calm` | `broker_publish: false`, the Settings visit's entry clip |
 | `walk` | `kind: reactive` + `broker_publish: false`, the client-scheduled ambient stroll |
 | `jump` | `broker_publish: false`, its window-to-window crossing |
 | `falling`, `landing` | `broker_publish: false`, the client-owned fall chain |
@@ -380,7 +379,7 @@ The agent-selectable set is `happy, laugh, embarrassed, sheepish, calm, idle_liv
 | `chair_sit_down`, `chair_watch_in`, `chair_watch`, `chair_doze_in_01`, `chair_doze_01`, `chair_wake_01`, `chair_doze_in_02`, `chair_doze_02`, `chair_wake_02`, `chair_stand_up` | `broker_publish: false`, client-played armchair clips |
 | `tool_pull`, `tool_tap`, `tool_push`, `tool_puzzled`, `tool_solved`, `tool_sit_pull`, `tool_sit_tap`, `tool_sit_push`, `tool_sit_puzzled`, `tool_sit_solved` | `broker_publish: false`, client-played tool-panel chain |
 | `entrance_peek`, `entrance_pop` | `broker_publish: false`, client-played launch Entrance clips |
-| `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy`, `sleep` | `broker_publish: false`, client-played stage reactions and entry sets |
+| `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `stretch`, `gaow`, `peek_in`, `orz`, `sleep` | `broker_publish: false`, client-played stage reactions and entry sets |
 
 ## Playback settings
 
@@ -424,7 +423,7 @@ A sole is a skinned vertex whose strongest skin weight is on `leftFoot`, `rightF
 
 No smoothing filter runs while a grounded motion plays. When the playing motion changes between grounded and not grounded, the applied share of the offset follows the mixer's crossfade over the incoming motion's `fade_ms`. A motion that is not grounded keeps the scene height the perch gives it.
 
-The grounded entries are `idle`, `idle_lively`, `head_pat`, `head_pat_closer`, `head_pat_distant`, `body_tap`, `body_tap_closer`, `body_tap_distant`, `happy`, `laugh`, `embarrassed`, `sheepish`, `calm`, `thinking`, `thinking_free`, `walk`, `sulk`, `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy`, `sleep`, `dance`, `tool_pull`, `tool_tap`, `tool_push`, `tool_puzzled`, `tool_solved`, `quit_take`, `quit_return`, `note_raise`, `note_hold`, `note_lower`, `chair_sit_down`, `chair_watch_in`, `chair_watch`, `chair_doze_in_01`, `chair_doze_01`, `chair_wake_01`, `chair_doze_in_02`, `chair_doze_02`, `chair_wake_02` and `chair_stand_up`.
+The grounded entries are `idle`, `talk`, `head_pat`, `head_pat_closer`, `head_pat_distant`, `body_tap`, `body_tap_closer`, `body_tap_distant`, `happy`, `laugh`, `embarrassed`, `sheepish`, `calm`, `thinking`, `thinking_free`, `walk`, `sulk`, `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy`, `sleep`, `dance`, `tool_pull`, `tool_tap`, `tool_push`, `tool_puzzled`, `tool_solved`, `quit_take`, `quit_return`, `note_raise`, `note_hold`, `note_lower`, `chair_sit_down`, `chair_watch_in`, `chair_watch`, `chair_doze_in_01`, `chair_doze_01`, `chair_wake_01`, `chair_doze_in_02`, `chair_doze_02`, `chair_wake_02` and `chair_stand_up`.
 
 The clips sink without it because `createVRMAnimationClip` scales only the hips translation to the model and copies the leg rotations as authored. A model whose leg length or sole height differs from the clip's source rig sinks or floats.
 

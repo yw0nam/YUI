@@ -180,6 +180,9 @@ _Avoid_: floor motion, standing motion
 A `.vrma` clip the user added from Settings › Character › Advanced › Motion files: a motion id of its own that plays once, and that every character can use in place of a built-in clip, in a rotation, or as a cue.
 _Avoid_: user clip, imported motion, my motion
 
+**Co-speech gesture**:
+A body motion the client plays at random while she speaks a sentence for which the agent chose no motion.
+
 **Ambient (Tier 1)**:
 Backend-independent idle life: blink, small eye movements, sway, breath, look-around, and a head accent when a sentence starts. It runs always; under reduced motion only the blink stays.
 

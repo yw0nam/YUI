@@ -14,7 +14,7 @@ from pathlib import Path
 
 import aiohttp
 
-CLIENTS = {"yui-smoke-a": ["idle_lively", "dance"], "yui-smoke-b": ["idle_lively"]}
+CLIENTS = {"yui-smoke-a": ["laugh", "dance"], "yui-smoke-b": ["laugh"]}
 ORDER = ["yui-smoke-a", "yui-smoke-b", "yui-smoke-a"]
 # Each client declares address_character with a different enum: a synthetic probe of the registry
 # re-registering a tool whose schema differs per chat. The YUI client itself declares a fixed schema.

@@ -56,15 +56,6 @@ const BUILTIN_MOTIONS: MotionRegistry = {
     priority: 70,
     interrupt_policy: "replace",
   },
-  idle_lively: {
-    vrma_path: "/motions/idle_02.vrma",
-    variants: ["/motions/idle_02.vrma", "/motions/idle_03.vrma"],
-    kind: "oneshot",
-    loop: false,
-    priority: 70,
-    interrupt_policy: "replace",
-    broker_publish: true,
-  },
   thinking: {
     vrma_path: "/motions/idle_04.vrma",
     kind: "state",

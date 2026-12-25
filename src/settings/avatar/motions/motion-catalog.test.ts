@@ -441,13 +441,14 @@ describe("agentTriggerableMotionIds", () => {
     const m = JSON.parse(readFileSync(resolve(process.cwd(), "configs/motions.json"), "utf-8"));
     const motions = validateMotions("configs/motions.json", m);
     expect(agentTriggerableMotionIds(motions).sort()).toEqual([
-      "calm",
       "dance",
       "embarrassed",
+      "flustered",
       "happy",
-      "idle_lively",
       "laugh",
       "sheepish",
+      "shy",
+      "startled",
       "sulk",
     ]);
   });

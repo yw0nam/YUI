@@ -1151,7 +1151,7 @@ Example:
 "Hello User!"
 generate_express({ emotion_id: "happy", motion_id: "dance", voice: { "tags": ["😆"] } })
 " How was your day?"
-generate_express({ emotion_id: "curious", motion_id: "calm", voice: { "tags": ["👂"] } })
+generate_express({ emotion_id: "curious", motion_id: "laugh", voice: { "tags": ["👂"] } })
 ```
 
 This means:
@@ -1159,7 +1159,7 @@ This means:
 - say `"Hello User!"`;
 - place a happy/dance cue with a 😆 tag on that greeting;
 - say `" How was your day?"`;
-- place a curious/calm cue with a 👂 whisper tag on the question.
+- place a curious/laugh cue with a 👂 whisper tag on the question.
 
 ## Streaming shape
 
@@ -1177,10 +1177,10 @@ event: response.output_text.delta
 data: {"type":"response.output_text.delta","item_id":"msg_1","delta":" How was your day?","sequence_number":5}
 
 event: response.output_item.added
-data: {"type":"response.output_item.added","output_index":2,"item":{"id":"fc_2","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"curious\",\"motion_id\":\"calm\",\"voice\":{\"tags\":[\"👂\"]}}"},"sequence_number":6}
+data: {"type":"response.output_item.added","output_index":2,"item":{"id":"fc_2","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"curious\",\"motion_id\":\"laugh\",\"voice\":{\"tags\":[\"👂\"]}}"},"sequence_number":6}
 
 event: response.output_item.done
-data: {"type":"response.output_item.done","output_index":2,"item":{"id":"fc_2","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"curious\",\"motion_id\":\"calm\",\"voice\":{\"tags\":[\"👂\"]}}"},"sequence_number":7}
+data: {"type":"response.output_item.done","output_index":2,"item":{"id":"fc_2","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"curious\",\"motion_id\":\"laugh\",\"voice\":{\"tags\":[\"👂\"]}}"},"sequence_number":7}
 
 event: response.output_text.done
 data: {"type":"response.output_text.done","item_id":"msg_1","text":"Hello User! How was your day?","sequence_number":8}
@@ -1245,7 +1245,7 @@ She returns to the newest face still held beneath, else her rest (the Mood in fo
 
 The sentence is spoken normally, with no voice direction and no new expression cue. A reply sentence with no emotion also gives back the previous sentence's cue face, revealing the face still held beneath, else her rest.
 
-A sentence with no motion cue leaves her motion as it is. While she stands free, the client may play a co-speech gesture of its own at a spoken reply sentence with no motion. A reply whose cue carries `emotion_id` but no `motion_id` leaves her motion as it is.
+A sentence with no motion cue leaves her motion as it is. A spoken sentence with no motion may get a co-speech gesture the client plays; a chosen motion replaces it. A reply whose cue carries `emotion_id` but no `motion_id` leaves her motion as it is.
 
 A reply that speaks nothing and carries no cue leaves expression and motion as they are.
 

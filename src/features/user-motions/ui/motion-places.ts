@@ -48,19 +48,21 @@ const CATALOG_ORDER: readonly { id: string; group: SituationGroupId }[] = [
   // Idle (2)
   { id: "idle", group: "idle" },
   { id: "window_sit", group: "idle" },
-  // In conversation (11)
+  // In conversation (13)
   { id: "happy", group: "conversation" },
   { id: "laugh", group: "conversation" },
   { id: "embarrassed", group: "conversation" },
   { id: "sheepish", group: "conversation" },
-  { id: "calm", group: "conversation" },
   { id: "sulk", group: "conversation" },
-  { id: "idle_lively", group: "conversation" },
   { id: "dance", group: "conversation" },
   { id: "thinking", group: "conversation" },
   { id: "thinking_free", group: "conversation" },
   { id: "guide", group: "conversation" },
-  // Settings visit (9)
+  { id: "talk", group: "conversation" },
+  { id: "startled", group: "conversation" },
+  { id: "flustered", group: "conversation" },
+  { id: "shy", group: "conversation" },
+  // Settings visit (10)
   { id: "hi_01", group: "settings" },
   { id: "hi_02", group: "settings" },
   { id: "bow", group: "settings" },
@@ -70,6 +72,7 @@ const CATALOG_ORDER: readonly { id: string; group: SituationGroupId }[] = [
   { id: "peek", group: "settings" },
   { id: "stretch", group: "settings" },
   { id: "idle_10", group: "settings" },
+  { id: "calm", group: "settings" },
   // Moving (10)
   { id: "walk", group: "moving" },
   { id: "jump", group: "moving" },
@@ -92,13 +95,10 @@ const CATALOG_ORDER: readonly { id: string; group: SituationGroupId }[] = [
   { id: "tool_sit_push", group: "working" },
   { id: "tool_sit_puzzled", group: "working" },
   { id: "tool_sit_solved", group: "working" },
-  // Other (22)
+  // Other (19)
   { id: "banzai", group: "other" },
   { id: "peace", group: "other" },
-  { id: "flustered", group: "other" },
-  { id: "startled", group: "other" },
   { id: "orz", group: "other" },
-  { id: "shy", group: "other" },
   { id: "sleep", group: "other" },
   { id: "quit_take", group: "other" },
   { id: "quit_return", group: "other" },

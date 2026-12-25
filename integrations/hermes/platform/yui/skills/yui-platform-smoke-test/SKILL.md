@@ -105,7 +105,7 @@ cd $YUI/integrations/hermes/platform/yui
 uv run python skills/yui-platform-smoke-test/smoke.py --profile <profile> --port <port> --key <key>
 ```
 
-Client A publishes `motion_ids: [idle_lively, dance]`, client B `[idle_lively]`, both connect before
+Client A publishes `motion_ids: [laugh, dance]`, client B `[laugh]`, both connect before
 any turn, and the turns run A, B, A. Both publish the same `voice_schema`, a one-field `caption`
 schema, with `voice_spec_id` `smoke-1`; a cue may carry a `voice` of that shape. The script reads the
 gateway log written during the run and
