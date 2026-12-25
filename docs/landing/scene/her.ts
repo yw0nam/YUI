@@ -178,7 +178,6 @@ export function createHer(): Her {
         onEnd: () => {
           entering = null;
           el.classList.remove("away");
-          placeBrowserBesideHer();
           relayout();
         },
         onSlip: slip,
@@ -187,6 +186,8 @@ export function createHer(): Her {
       relayout();
     },
     async climb() {
+      if (entering) await entering.done;
+      placeBrowserBesideHer();
       searchingSeated = climbs === 0;
       climbs += 1;
       await climb.climb();

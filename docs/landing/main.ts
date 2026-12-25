@@ -3,14 +3,12 @@ import "./shared/theme";
 import { askSent } from "./scene/ask";
 import { browser } from "./scene/browser";
 import { createChoice } from "./scene/choice";
+import { createClose } from "./scene/close";
 import { createHer } from "./scene/her";
 import { createHermes } from "./scene/hermes";
 import { drawHermes, hermesUndrawn, tryAgain } from "./scene/hermes-screen";
-import { layout } from "./scene/layout";
-import { createQuit } from "./scene/quit";
 import { createSearch } from "./scene/search";
 import { showTake } from "./scene/take";
-import { resized as windowResized } from "./scene/window";
 import "./shared/pause";
 import { runStory } from "./story";
 import { say, showSound } from "./voice";
@@ -22,44 +20,13 @@ const her = (() => {
     return null;
   }
 })();
+const close = createClose(her);
 const terminal = createHermes(drawHermes, { retry: tryAgain });
 const search = createSearch(browser);
-const quit = her ? createQuit({ renderer: her.renderer, box: her.box }) : null;
-let close = false;
-const relayout = () => {
-  const info = her?.layoutInfo() ?? null;
-  layout(info ? { ...info, where: close ? "close" : info.where } : null);
-};
 const choice = createChoice({
   play: { offer: () => browser.offerPlay(), pressed: () => browser.playPressed() },
-  quit: quit ?? { offer() {}, withdraw() {}, pressed: () => new Promise<void>(() => {}) },
+  quit: close.quit,
 });
-const quitPort = {
-  async take() {
-    if (!quit) return;
-    close = true;
-    await quit.take();
-    relayout();
-  },
-  lookUp() {
-    quit?.lookUp();
-  },
-  async giveBack() {
-    if (!quit) return;
-    await quit.giveBack();
-    close = false;
-    relayout();
-  },
-};
-
-her?.renderer.onTick(() => relayout());
-addEventListener("resize", () => {
-  windowResized();
-  if (close) quit?.resized();
-  else her?.resized();
-  relayout();
-});
-relayout();
 
 void runStory({
   terminal: {
@@ -79,13 +46,13 @@ void runStory({
   say,
   askSent: () => {
     showSound();
-    return askSent(relayout);
+    return askSent(close.relayout);
   },
   search,
   choice,
-  quit: quitPort,
+  quit: close.port,
   showTake: () => {
     showTake();
-    relayout();
+    close.relayout();
   },
 });
