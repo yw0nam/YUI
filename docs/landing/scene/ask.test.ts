@@ -11,7 +11,12 @@ async function open() {
   const kept: boolean[] = [];
   document.body.addEventListener("submit", (e) => kept.push(e.defaultPrevented));
   const { askSent } = await import("./ask");
-  return { askSent, kept, send: document.querySelector("#ask button") as HTMLButtonElement };
+  return {
+    askSent,
+    kept,
+    text: document.getElementById("askText") as HTMLElement,
+    send: document.querySelector("#ask button") as HTMLButtonElement,
+  };
 }
 
 afterEach(() => {
@@ -21,9 +26,10 @@ afterEach(() => {
 
 describe("askSent", () => {
   it("the first press on Send settles it, and neither that press nor a second one leaves the page", async () => {
-    const { askSent, kept, send } = await open();
-    const sent = askSent("Run the checkout tests.");
+    const { askSent, kept, text, send } = await open();
+    const sent = askSent();
 
+    expect(text.textContent).toBe("find us something to watch tonight");
     send.click();
     await sent;
     send.click();

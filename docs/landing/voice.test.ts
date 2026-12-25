@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import rawTimes from "./voice/times.json";
 
 function stubBrowser() {
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -34,6 +35,9 @@ function fixture() {
     '<div id="pet"></div><button id="sound" aria-pressed="false"></button><p id="live"></p>';
 }
 
+const bubbleText = () => document.querySelector("#pet .yui-bubble__text")?.textContent ?? "";
+const liveText = () => document.getElementById("live")?.textContent ?? "";
+
 beforeEach(() => {
   vi.useFakeTimers();
   stubBrowser();
@@ -47,21 +51,259 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
+interface FakeSource {
+  buffer: AudioBuffer | null;
+  onended: (() => void) | null;
+  started: boolean;
+  stopped: boolean;
+  connect(node: unknown): void;
+  start(): void;
+  stop(): void;
+  end(): void;
+}
+
+function audioHarness(decodeMs: number) {
+  const sources: FakeSource[] = [];
+  class FakeContext {
+    state = "running";
+    destination = {};
+    createAnalyser() {
+      return {
+        fftSize: 256,
+        connect: (node: unknown) => node,
+        disconnect() {},
+        getByteTimeDomainData(buffer: Uint8Array) {
+          buffer.fill(192);
+        },
+      };
+    }
+    createGain() {
+      return {
+        context: this,
+        gain: { value: 1, setTargetAtTime() {} },
+        connect: (node: unknown) => node,
+      };
+    }
+    createBufferSource(): FakeSource {
+      const source: FakeSource = {
+        buffer: null,
+        onended: null,
+        started: false,
+        stopped: false,
+        connect() {},
+        start() {
+          source.started = true;
+          sources.push(source);
+        },
+        stop() {
+          source.stopped = true;
+          source.onended?.();
+        },
+        end() {
+          source.onended?.();
+        },
+      };
+      return source;
+    }
+    decodeAudioData(_buffer: ArrayBuffer): Promise<AudioBuffer> {
+      return new Promise((resolve) => {
+        setTimeout(() => resolve({} as AudioBuffer), decodeMs);
+      });
+    }
+    suspend() {
+      return Promise.resolve();
+    }
+    resume() {
+      return Promise.resolve();
+    }
+  }
+  vi.stubGlobal("AudioContext", FakeContext);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    })),
+  );
+  return { sources };
+}
+
+async function audioVoice(decodeMs: number) {
+  const { sources } = audioHarness(decodeMs);
+  const voice = await import("./voice");
+  window.dispatchEvent(new Event("pointerdown"));
+  voice.preloadSounds();
+  return { voice, sources };
+}
+
 describe("say", () => {
-  it("pausing mid-line holds the rest of the words out of her bubble until the page goes on", async () => {
+  it("every shipped line has one recorded time per phrase, rising, the last before its end", async () => {
+    const { LINES } = await import("./lines");
+    const timings = rawTimes as Record<string, { at: number[]; length: number }>;
+
+    for (const [id, line] of Object.entries(LINES)) {
+      const timing = timings[id];
+      const at = line.phrases.map((phrase) => phrase.at);
+      expect(at).toEqual(timing.at);
+      expect(at).toHaveLength(line.phrases.length);
+      for (let i = 1; i < at.length; i++) {
+        expect(at[i]).toBeGreaterThan(at[i - 1]);
+      }
+      expect(at[at.length - 1]).toBeLessThan(line.length);
+    }
+  });
+
+  it("sounds load once after she has landed, with arrive waiting for a press", async () => {
+    const { preloadSounds } = await import("./voice");
+    const spy = vi.mocked(fetch);
+    expect(spy).not.toHaveBeenCalled();
+
+    preloadSounds();
+    const urls = spy.mock.calls.map(([url]) => String(url));
+    expect(urls).toHaveLength(7);
+    expect(urls.some((url) => url.includes("arrive"))).toBe(false);
+    preloadSounds();
+    expect(spy).toHaveBeenCalledTimes(7);
+  });
+
+  it("stops the aside's source when a story line starts, and only the current line's end clears her mouth", async () => {
+    const { voice, sources } = await audioVoice(0);
+    await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
+
+    const cut = voice.aside("pat");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sources).toHaveLength(1);
+    expect(sources[0].started).toBe(true);
+
+    const line = voice.say("watch");
+    await vi.advanceTimersByTimeAsync(0);
+    await cut;
+    expect(sources).toHaveLength(2);
+    expect(sources[0].stopped).toBe(true);
+    expect(voice.mouth(0)).toBe(1);
+
+    sources[0].end();
+    expect(voice.mouth(0)).toBe(1);
+    sources[1].end();
+    await vi.advanceTimersByTimeAsync(440);
+    await line;
+  });
+
+  it("starts a phrase's callback at its time from the moment the source starts, even when decoding is slow", async () => {
+    const { voice, sources } = await audioVoice(500);
+    await vi.advanceTimersByTimeAsync(1);
+    const shown: number[] = [];
+    const line = voice.say("watch", (n) => shown.push(n));
+    await vi.advanceTimersByTimeAsync(0);
+
+    await vi.advanceTimersByTimeAsync(498);
+    expect(sources).toHaveLength(0);
+    expect(shown).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sources).toHaveLength(1);
+    expect(shown).toEqual([]);
+
+    await vi.advanceTimersByTimeAsync(59);
+    expect(shown).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(shown).toEqual([0]);
+
+    sources[0].end();
+    await vi.advanceTimersByTimeAsync(380);
+    await line;
+  });
+
+  it("shows each phrase when it starts and settles at the line's end", async () => {
+    const { say } = await import("./voice");
+    const shown: number[] = [];
+    let done = false;
+    const spoken = say("oh", (n) => shown.push(n)).then(() => {
+      done = true;
+    });
+
+    expect(shown).toEqual([]);
+    await vi.advanceTimersByTimeAsync(60);
+    expect(shown).toEqual([0]);
+    await vi.advanceTimersByTimeAsync(740);
+    expect(bubbleText()).toContain("Boring, boring");
+    expect(bubbleText()).not.toContain("oh.");
+    expect(bubbleText()).not.toContain("Now this one");
+
+    await vi.advanceTimersByTimeAsync(720);
+    expect(bubbleText()).not.toContain("oh.");
+    await vi.advanceTimersByTimeAsync(200);
+    expect(shown).toEqual([0, 1]);
+    expect(bubbleText()).toContain("oh.");
+    expect(bubbleText()).not.toContain("Now this one");
+
+    await vi.advanceTimersByTimeAsync(440);
+    expect(shown).toEqual([0, 1, 2]);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(done).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(340);
+    await spoken;
+    expect(done).toBe(true);
+    expect(bubbleText()).toContain("Now this one");
+  });
+
+  it("pausing mid-line holds the rest of her words out of her bubble until the page goes on", async () => {
     const { say } = await import("./voice");
     const { setPaused } = await import("./shared/pause");
-    const bubbleText = () => document.querySelector("#pet .yui-bubble__text")?.textContent ?? "";
-    const spoken = say("hello world");
+    const spoken = say("arrive");
 
     await vi.advanceTimersByTimeAsync(100);
     setPaused(true);
-    await vi.advanceTimersByTimeAsync(1500);
-    expect(bubbleText()).not.toContain("world");
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(bubbleText()).not.toContain("Roomier out here.");
 
     setPaused(false);
     await vi.advanceTimersByTimeAsync(5000);
     await spoken;
-    expect(bubbleText()).toContain("hello world");
+    expect(bubbleText()).toContain("just for tonight.");
+  });
+
+  it("a story line cuts the aside that is speaking", async () => {
+    const { aside, say } = await import("./voice");
+    const cut = aside("pat");
+    expect(liveText()).toBe("I can't even feel it. ...Not stopping?");
+    let asideDone = false;
+    void cut.then(() => {
+      asideDone = true;
+    });
+
+    const line = say("watch");
+    expect(liveText()).toBe("Watch?");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(asideDone).toBe(true);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(bubbleText()).toContain("Watch?");
+    expect(bubbleText()).not.toContain("feel");
+
+    await vi.advanceTimersByTimeAsync(1800);
+    expect(bubbleText()).not.toContain("Not stopping?");
+    await line;
+  });
+
+  it("an aside speaks once per page and stays quiet while a line speaks", async () => {
+    const { aside, say } = await import("./voice");
+    const line = say("watch");
+    aside("pat");
+    expect(liveText()).toBe("Watch?");
+    expect(bubbleText()).not.toContain("I can't even feel it.");
+    await vi.advanceTimersByTimeAsync(500);
+    await line;
+
+    const drag = aside("drag");
+    expect(liveText()).toBe("Hey, easy. You're messing up my view.");
+    await vi.advanceTimersByTimeAsync(800);
+    expect(bubbleText()).toContain("Hey, easy.");
+    await vi.advanceTimersByTimeAsync(1700);
+    await drag;
+
+    document.getElementById("live")!.textContent = "";
+    await aside("drag");
+    expect(liveText()).toBe("");
   });
 });

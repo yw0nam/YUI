@@ -3,25 +3,47 @@ import { createRenderer } from "../../../src/renderer";
 import { avatar, emotionRegistry, fetchModel, motionRegistry } from "../her/assets";
 import { createBody } from "../her/body";
 import { createBox } from "../her/box";
+import { createClimb } from "../her/climb";
 import { type Entrance, enter, watchFeetDown } from "../her/entrance";
 import { resizeHer } from "../her/resize";
+import { wait } from "../shared/clock";
 import { $ } from "../shared/dom";
 import { onPause } from "../shared/pause";
-import { mouth, showFace } from "../voice";
-import { createGrab } from "./grab";
-import { herSize, narrow, page } from "./page";
-import { seatPoint, terminalRect } from "./terminal";
+import { aside, mouth, preloadSounds, showFace } from "../voice";
+import { type Cue, createActing } from "./acting";
+import { takeHermesDown } from "./hermes-screen";
+import { arrivalX, layout, placeBrowser } from "./layout";
+import { herSize, page } from "./page";
+import { createPat } from "./pat";
+import { browserRect, onDrag, onMoved, placeWindow, setDraggable } from "./window";
 
-type Point = { x: number; y: number };
+const FADE_MS = 200;
 
-/** Her on the page: loaded, climbing in, dragged by the visitor, seated on the terminal. */
-export function createHer() {
-  const el = $("her"),
-    handle = $("grab");
+export interface HerPlace {
+  head: { x: number; y: number };
+  where: "standing" | "seated" | "close";
+}
+
+export interface Her {
+  renderer: ReturnType<typeof createRenderer>;
+  box: ReturnType<typeof createBox>;
+  load(onProgress: (share: number) => void): Promise<void>;
+  enter(): Promise<void>;
+  climb(): Promise<void>;
+  comeDown(): Promise<void>;
+  act(cue: Cue | null): void;
+  resized(): void;
+  layoutInfo(): HerPlace | null;
+}
+
+/** Her on the page: loaded, at the floor, on the browser and dropped beside it. */
+export function createHer(): Her {
+  const el = $("her");
+  const handle = $<HTMLButtonElement>("grab");
   const first = herSize();
   const box = createBox(el, {
     ...first,
-    x: page().width * (narrow() ? 0.5 : 0.76) - first.width / 2,
+    x: arrivalX() - first.width / 2,
     y: page().height - first.height,
   });
   const renderer = createRenderer({
@@ -37,55 +59,117 @@ export function createHer() {
     if (paused) renderer.suspend();
     else renderer.resume();
   });
-
-  let sat = () => {};
-  const body = createBody({
-    renderer,
-    box,
-    page,
-    terminal: terminalRect,
-    onPosture: (posture) => {
-      if (posture === "sit") sat();
-    },
-  });
   renderer.onTick(({ elapsed }) => renderer.setMouthOpen(mouth(elapsed * 1000)));
   addEventListener("pointermove", (e) => renderer.setGazeCursor({ x: e.clientX, y: e.clientY }), {
     passive: true,
   });
   document.addEventListener("pointerleave", () => renderer.setGazeCursor(null));
 
+  const acting = createActing(renderer);
   let entering: Entrance | null = null;
-  const controls = createGrab({
-    handle,
-    body,
+  let searchingSeated = false;
+  let climbs = 0;
+  let placed = false;
+
+  const fade = async (move: () => void | Promise<void>): Promise<void> => {
+    el.classList.add("away");
+    await wait(FADE_MS);
+    await move();
+    el.classList.remove("away");
+    await wait(FADE_MS);
+  };
+
+  function layoutInfo(): HerPlace | null {
+    const points = renderer.getTapPoints();
+    if (!points?.head) return null;
+    const rect = box.rect();
+    return {
+      head: { x: rect.x + points.head.x, y: rect.y + points.head.y },
+      where: body.posture() === "sit" ? "seated" : "standing",
+    };
+  }
+
+  function relayout(): void {
+    layout(layoutInfo());
+  }
+
+  /** The Entrance's page: wider on the right by what her box overhangs, so she lands on arrivalX. */
+  function entrancePage() {
+    const p = page();
+    const width = p.width + Math.max(0, arrivalX() + herSize().width / 2 - p.width);
+    return { ...p, width };
+  }
+
+  function placeBrowserBesideHer(): void {
+    if (placed) return;
+    const probe = renderer.getPerchProbe();
+    const anchor = renderer.getCharacterAnchor();
+    if (!probe || !anchor) return;
+    placed = true;
+    const rect = box.rect();
+    const at = placeBrowser(rect.x + anchor.x, avatar.climb.wall_offset_frac * probe.charHpx);
+    placeWindow(at.x, at.y);
+  }
+
+  const body = createBody({
     renderer,
-    entrance: () => entering,
-    seatAt: () => seatPoint().x,
+    box,
+    page,
+    browser: browserRect,
+    onPosture: () => relayout(),
+    draggable: (on, limits) => {
+      if (on && !searchingSeated) return;
+      setDraggable(on, limits);
+    },
+    fade,
+  });
+  const climb = createClimb({ renderer, box, page, browser: browserRect, body, fade });
+
+  createPat({
+    handle,
+    renderer,
+    acting,
+    enabled: () => searchingSeated && body.posture() === "sit",
+    speak: () => {
+      void aside("pat");
+      relayout();
+    },
+  });
+
+  onMoved(() => {
+    body.browserMoved();
+    relayout();
+  });
+  onDrag((dragging) => {
+    if (dragging) {
+      void aside("drag");
+      acting.react("riding");
+      relayout();
+    } else {
+      acting.react(null);
+    }
   });
 
   return {
     renderer,
-    seat: controls.seat,
-    terminalMoved: () => body.terminalMoved(),
-    resized() {
-      resizeHer({
-        box,
-        size: herSize,
-        body,
-        renderer,
-        entrance: () => entering,
-      });
-    },
-    async load(onProgress: (share: number) => void) {
+    box,
+    layoutInfo,
+    async load(onProgress) {
       const { portrait } = await renderer.loadVRM(await fetchModel(onProgress), { portrait: true });
       showFace(portrait);
       liveliness.setConfig(avatar.liveliness);
       liveliness.start();
     },
-    /** Settles when she stands on the floor and can be dragged, while she still waves. */
     async enter() {
       const stop = new AbortController();
-      const done = enter({ renderer, box, page, signal: stop.signal });
+      const slip = () => void takeHermesDown();
+      const done = enter({
+        renderer,
+        box,
+        page: entrancePage,
+        signal: stop.signal,
+        onSlip: slip,
+      });
       entering = { stop, done };
       await watchFeetDown({
         renderer,
@@ -94,24 +178,34 @@ export function createHer() {
         onEnd: () => {
           entering = null;
           el.classList.remove("away");
+          relayout();
         },
+        onSlip: slip,
       });
+      preloadSounds();
       handle.hidden = false;
+      relayout();
     },
-    seated: () =>
-      new Promise<void>((resolve) => {
-        if (body.posture() === "sit") resolve();
-        else sat = resolve;
-      }),
-    smile: () => {
-      renderer.showFace({ id: "happy" }).releaseAfterHold();
+    async climb() {
+      if (entering) await entering.done;
+      placeBrowserBesideHer();
+      searchingSeated = climbs === 0;
+      climbs += 1;
+      await climb.climb();
+      relayout();
     },
-    /** Her waist on the page; null while she is dragged. */
-    waist(): Point | null {
-      const hips = renderer.getTapPoints()?.hips;
-      if (!hips || body.posture() === "drag") return null;
-      const { x, y } = box.rect();
-      return { x: x + hips.x, y: y + hips.y };
+    async comeDown() {
+      searchingSeated = false;
+      await body.comeDown();
+      relayout();
+    },
+    act(cue) {
+      acting.act(cue);
+    },
+    resized() {
+      resizeHer({ box, size: herSize, body, renderer, entrance: () => entering });
+      climb.resized();
+      relayout();
     },
   };
 }

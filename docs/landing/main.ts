@@ -1,19 +1,18 @@
 import "../../src/styles.css";
 import "./shared/theme";
 import { askSent } from "./scene/ask";
-import { createGuide } from "./scene/guide";
+import { browser } from "./scene/browser";
+import { createChoice } from "./scene/choice";
+import { createClose } from "./scene/close";
 import { createHer } from "./scene/her";
-import { layout } from "./scene/layout";
-import "./shared/pause";
+import { createHermes } from "./scene/hermes";
+import { drawHermes, hermesUndrawn, tryAgain } from "./scene/hermes-screen";
+import { createSearch } from "./scene/search";
 import { showTake } from "./scene/take";
-import { onTerminalMoved, placeTerminal, slideTerminal } from "./scene/terminal";
-import { terminal } from "./scene/transcript";
-import { work } from "./scene/work";
+import "./shared/pause";
 import { runStory } from "./story";
 import { say, showSound } from "./voice";
 
-placeTerminal();
-layout();
 const her = (() => {
   try {
     return createHer();
@@ -21,34 +20,39 @@ const her = (() => {
     return null;
   }
 })();
-onTerminalMoved(() => {
-  her?.terminalMoved();
-  layout();
-});
-addEventListener("resize", () => {
-  placeTerminal();
-  her?.resized();
-  layout();
+const close = createClose(her);
+const terminal = createHermes(drawHermes, { retry: tryAgain });
+const search = createSearch(browser);
+const choice = createChoice({
+  play: { offer: () => browser.offerPlay(), pressed: () => browser.playPressed() },
+  quit: close.quit,
 });
 
 void runStory({
-  terminal,
+  terminal: {
+    ask: () => terminal.ask(),
+    progress: (share) => terminal.progress(share),
+    answered: () => terminal.answered(),
+    failed: () => terminal.failed(),
+    undrawn: hermesUndrawn,
+  },
   her: her && {
-    load: her.load,
-    enter: her.enter,
-    seated: her.seated,
-    work: () => work(her.renderer),
-    say: (line) => {
-      her.smile();
-      return say(line);
-    },
+    load: (onProgress) => her.load(onProgress),
+    enter: () => her.enter(),
+    climb: () => her.climb(),
+    comeDown: () => her.comeDown(),
+    act: (cue) => her.act(cue),
   },
-  guide: her ? createGuide({ waist: her.waist, seat: her.seat, slideTerminal }) : { show() {} },
-  ask: {
-    sent: (line) => {
-      showSound();
-      return askSent(line);
-    },
+  say,
+  askSent: () => {
+    showSound();
+    return askSent(close.relayout);
   },
-  take: { show: showTake },
+  search,
+  choice,
+  quit: close.port,
+  showTake: () => {
+    showTake();
+    close.relayout();
+  },
 });

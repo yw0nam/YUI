@@ -19,11 +19,16 @@ export type Cue =
   | "watching";
 export type Reaction = "patted" | "riding";
 
-export type Face = readonly [id: "happy" | "relaxed" | "surprised" | "angry", intensity: number];
+export type Face = readonly [
+  id: "happy" | "relaxed" | "surprised" | "angry" | "curious",
+  intensity: number,
+];
 type Panels = Pick<ToolPanelsPresentation, "puzzle" | "lookAtListener">;
 
 interface Act {
   face?: Face;
+  /** The face she settles into after a moment. */
+  then?: Face;
   stance?: keyof typeof STANCES;
   clip?: "settle" | "guide";
   /** How long she holds the clip's end before she stands as `stance` again. */
@@ -40,7 +45,7 @@ interface Act {
 const working: Panels = { puzzle: "none", lookAtListener: false };
 /** Small by her card: no wide smile, no folded hands. */
 const ACTS: Record<Cue, Act> = {
-  arrived: { stance: "lean" },
+  arrived: { stance: "lean", face: ["curious", 0.5], then: ["relaxed", 0.35] },
   settled: { stance: "lean", clip: "settle", holdMs: 3400, face: ["happy", 0.25] },
   searching: { panels: working, onceSeated: true },
   surprised: { reads: true, face: ["surprised", 0.25] },
@@ -57,6 +62,8 @@ const REACTIONS: Record<Reaction, { face: Face; mark?: "note" }> = {
   patted: { face: ["relaxed", 0.6], mark: "note" },
   riding: { face: ["angry", 0.3] },
 };
+
+const SETTLES_MS = 1600;
 
 type FacePort = Pick<Renderer, "showFace">;
 /** Holds one face at a time and gives the last one back. */
@@ -89,6 +96,7 @@ export function createActing(
   const over = createFace(renderer);
   let claim: MotionClaim | null = null;
   let panels = false;
+  let playing: Act | null = null;
   let stopWaiting = () => {};
 
   const show = (next: Panels) => {
@@ -114,7 +122,14 @@ export function createActing(
   };
   function play(act: Act) {
     stopWaiting();
+    playing = act;
     base(act.face ?? null);
+    if (act.then) {
+      const { then } = act;
+      void wait(SETTLES_MS).then(() => {
+        if (playing === act) base(then);
+      });
+    }
     renderer.setGazeAversion(act.reads ? { yawDeg: -22, pitchDeg: -24 } : null);
     if (act.stance) {
       renderer.setIdleVariants([STANCES[act.stance]]);
