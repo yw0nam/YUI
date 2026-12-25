@@ -73,6 +73,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 | The herdr plugin 0.4.0 sends one signal group per window of time, with an `event_id` of `window:<ms>`; it was `<machine>:<pane>` ([#2688](https://github.com/yw0nam/YUI/pull/2688)). | Update rules that match the old id. |
 | The bundled WebSocket adapters answer 403 to a browser page that is neither the app nor on a loopback address ([#2592](https://github.com/yw0nam/YUI/pull/2592)). | Serve a web client of your own from a loopback address. |
 | `configs/emotion_registry.json` lists `candidates` and `variants` per emotion; `vrm_expression` and `fallback` are removed ([#2690](https://github.com/yw0nam/YUI/pull/2690)). In `configs/motions.json`, `interrupt_policy: "queue"` is refused ([#2573](https://github.com/yw0nam/YUI/pull/2573)). | Rewrite a file you changed. Use `replace` or `ignore`. |
+| The Irodori voice direction is `tags`, `scope` and `style_caption`; `caption` and the emoji `tags` are removed ([Voice direction](tts-emotion/irodori.md), [#2851](https://github.com/yw0nam/YUI/issues/2851)). | Run an Irodori server that serves a v5 checkpoint. Update the voice object your backend sends, or the prompt that lists the old emoji. |
 
 ### Fixes and smaller changes
 

@@ -1759,22 +1759,28 @@ describe("createTtsPipeline — Irodori request bodies", () => {
     pipe.setCue(null);
     pipe.pushSentence("おはよう。", true);
     pipe.end();
-    pipe.setCue({ voice: { tags: ["😆", "😆"] } });
+    pipe.setCue({ voice: { tags: "cheerful, playful" } });
     pipe.pushSentence("やったー！", true);
     pipe.end();
-    pipe.setCue({ voice: { caption: "囁くような小さな声で。" } });
+    pipe.setCue({ voice: { style_caption: "囁くような小さな声で。" } });
     pipe.pushSentence("おやすみ。", true);
     pipe.end();
-    pipe.setCue({ voice: { tags: ["👂"], caption: "落ち着いた低めの声で、丁寧に。" } });
+    pipe.setCue({
+      voice: {
+        tags: "calm, gentle",
+        scope: "whisper",
+        style_caption: "落ち着いた低めの声で、丁寧に。",
+      },
+    });
     pipe.pushSentence("ここにいるよ。", true);
     pipe.end();
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
 
     expect(fetchMock.mock.calls.map(([, init]) => init.body)).toEqual([
       '{"input":"おはよう。","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40}}',
-      '{"input":"😆😆 やったー！","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40}}',
-      '{"input":"おやすみ。","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40,"caption":"囁くような小さな声で。"}}',
-      '{"input":"👂 ここにいるよ。","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40,"caption":"落ち着いた低めの声で、丁寧に。"}}',
+      '{"input":"[cheerful, playful]やったー！","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40}}',
+      '{"input":"おやすみ。","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40,"style_caption":"囁くような小さな声で。"}}',
+      '{"input":"<whisper>[calm, gentle]ここにいるよ。</whisper>","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40,"style_caption":"落ち着いた低めの声で、丁寧に。"}}',
     ]);
   });
 });
