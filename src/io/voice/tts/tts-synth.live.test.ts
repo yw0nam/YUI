@@ -43,7 +43,9 @@ describe.skipIf(!LIVE)("tts-synth — LIVE :8088", () => {
   }, 60_000);
 
   it("synthesizes an input that carries a voice tag too", async () => {
-    const wav = await liveSynth()("Can you hear me?", undefined, { voice: { tags: ["👂"] } });
+    const wav = await liveSynth()("Can you hear me?", undefined, {
+      voice: { tags: "soft, gentle" },
+    });
     expect(isWav(wav)).toBe(true);
   }, 60_000);
 

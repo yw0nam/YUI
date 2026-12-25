@@ -493,12 +493,12 @@ describe("wireVoicePipeline", () => {
 
   it("a cue's voice reaches the next sentence's request body and not the one after", async () => {
     const state = setup();
-    state.voice.turnOutput.cueWithSpeech({ voice: { caption: CAPTION } });
+    state.voice.turnOutput.cueWithSpeech({ voice: { style_caption: CAPTION } });
     state.voice.turnOutput.speak("hello. Bye.", IDENTITY);
 
     await vi.waitFor(() => expect(synthCalls()).toHaveLength(2));
     const bodies = synthCalls().map(([, init]) => JSON.parse(init.body as string));
-    expect(bodies[0].irodori).toEqual({ num_steps: 40, caption: CAPTION });
+    expect(bodies[0].irodori).toEqual({ num_steps: 40, style_caption: CAPTION });
     expect(bodies[1].irodori).toEqual({ num_steps: 40 });
   });
 
@@ -507,7 +507,7 @@ describe("wireVoicePipeline", () => {
     state.voice.turnOutput.cueWithSpeech({
       emotion_id: "happy",
       motion_id: "wave",
-      voice: { caption: 5 },
+      voice: { style_caption: 5 },
     } as unknown as ExpressArgs);
     state.voice.turnOutput.speak("hello.", IDENTITY);
 
@@ -518,31 +518,34 @@ describe("wireVoicePipeline", () => {
     expect(state.renderer.showFace).toHaveBeenCalledWith({ id: "happy" });
     expect(state.renderer.playMotion).toHaveBeenCalledWith({ id: "wave" });
 
-    state.voice.turnOutput.cueWithSpeech({ voice: { caption: CAPTION } });
+    state.voice.turnOutput.cueWithSpeech({ voice: { style_caption: CAPTION } });
     state.voice.turnOutput.speak("again.", IDENTITY);
     await vi.waitFor(() => expect(synthCalls()).toHaveLength(2));
     expect(JSON.parse(synthCalls()[1][1].body as string).irodori).toEqual({
       num_steps: 40,
-      caption: CAPTION,
+      style_caption: CAPTION,
     });
   });
 
   it("sends the voice only when the cue's voice_spec_id matches the adapter's spec", async () => {
     const state = setup();
-    state.voice.turnOutput.cueWithSpeech({ voice: { caption: CAPTION }, voice_spec_id: "stale" });
+    state.voice.turnOutput.cueWithSpeech({
+      voice: { style_caption: CAPTION },
+      voice_spec_id: "stale",
+    });
     state.voice.turnOutput.speak("hello.", IDENTITY);
     await vi.waitFor(() => expect(synthCalls()).toHaveLength(1));
     expect(JSON.parse(synthCalls()[0][1].body as string).irodori).toEqual({ num_steps: 40 });
 
     state.voice.turnOutput.cueWithSpeech({
-      voice: { caption: CAPTION },
+      voice: { style_caption: CAPTION },
       voice_spec_id: TTS_ADAPTERS.irodori.voiceSpec({ model: "irodori-tts" })?.id,
     });
     state.voice.turnOutput.speak("again.", IDENTITY);
     await vi.waitFor(() => expect(synthCalls()).toHaveLength(2));
     expect(JSON.parse(synthCalls()[1][1].body as string).irodori).toEqual({
       num_steps: 40,
-      caption: CAPTION,
+      style_caption: CAPTION,
     });
   });
 

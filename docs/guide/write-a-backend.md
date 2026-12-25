@@ -38,7 +38,7 @@ A reply is one `render` with its segments, then one `turn_end`:
   "source": "hermes",
   "segments": [
     { "cues": [{ "emotion_id": "happy" }], "speech": "All green." },
-    { "cues": [{ "emotion_id": "curious", "voice": { "tags": ["👂"] }, "voice_spec_id": "3fa9c1" }], "speech": "Want the slow ones listed?" }
+    { "cues": [{ "emotion_id": "curious", "voice": { "tags": "soft, gentle", "scope": "whisper" }, "voice_spec_id": "3fa9c1" }], "speech": "Want the slow ones listed?" }
   ]
 }
 ```

@@ -2,7 +2,7 @@
 
 Speech out and speech in are two separate services. Both are optional.
 
-![Settings window, Voice tab with the voice list](/shots/settings-voice.png)
+![Settings window, Voice tab with the voice list](/shots/settings-voice.webp)
 
 ## Speak
 
@@ -71,7 +71,7 @@ In **Voice only** mode, any reply that fails to speak or plays no audio reveals 
 
 ## Listen
 
-![Settings window, Voice tab with the listening rows](/shots/settings-listening.png)
+![Settings window, Voice tab with the listening rows](/shots/settings-listening.webp)
 
 1. On **Voice**, open **Advanced**, then the **Speech recognition server** row under **Listening server**, and enter the **Speech recognition (STT) server URL**. Any OpenAI-compatible transcription server works. The line under the field says whether the STT server answers. **Reconnect** checks again.
 2. In the main character's settings, under **When I speak**, turn on **Listen on the mic**, and enter the **STT API key** in the same **Speech recognition server** row if the server needs one.
@@ -97,7 +97,7 @@ Hold a shortcut while you speak and let go to send, from any app. It is meant fo
 
 | Provider | Kind | Needs |
 | --- | --- | --- |
-| Irodori | TTS | An Irodori TTS server on port 8088, and the model `irodori-tts` |
+| Irodori | TTS | An Irodori TTS server that serves a v5 checkpoint on port 8088, and the model `irodori-tts` |
 | OpenAI | TTS | An OpenAI key, and the model `gpt-4o-mini-tts` |
 | Fish Audio | TTS | A Fish Audio key, and the model `s2.1-pro-free` |
 | Style-Bert-VITS2 | TTS | A running FastAPI server with a model and a speaker |
@@ -113,4 +113,4 @@ Hold a shortcut while you speak and let go to send, from any app. It is meant fo
 ## Go deeper
 
 - [Configuration](../reference/configuration.md): every voice key, and what each provider sends.
-- [Voice direction](tts-emotion/): the `voice` object each provider takes, and the Irodori emoji tags.
+- [Voice direction](tts-emotion/): the `voice` object each provider takes, and the Irodori tags, scopes and style caption.

@@ -21,6 +21,7 @@ import type { MotionRegistry } from "../contract";
 import { createLogger } from "../logger";
 import { routeDirective } from "./apply-directive";
 import { createArmchair } from "./armchair/armchair";
+import { createCanvasSize } from "./camera/canvas-size";
 import { clampPixelRatio, watchPixelRatio } from "./camera/pixel-ratio";
 import { createCameraRig } from "./camera/rig";
 import type { ViewWindow } from "./camera/view-window";
@@ -53,6 +54,7 @@ import { createMouthTape } from "./mouth-tape/mouth-tape";
 import { createPinController, type PinController } from "./pin-controller";
 import { renderPortrait } from "./portrait/portrait";
 import { createReactionMarks } from "./reaction-marks/reaction-marks";
+import { sceneLights } from "./scene-lights";
 import { SEATED_TOOL_CLIP_IDS, TOOL_PANELS_LAYER } from "./tool-panels/presentation";
 import { createDocumentThemeSource } from "./tool-panels/theme";
 import { createToolPanelsParticipant } from "./tool-panels/tool-panels";
@@ -143,12 +145,6 @@ export function createRenderer(options: RendererOptions): Renderer {
     isPerched: () => pins.isPerched(),
   });
 
-  /** One light at full strength: MToon adds every light up, so a second one clips her light colours to white. */
-  function sceneLights(): THREE.Light[] {
-    const dir = new THREE.DirectionalLight(0xffffff, Math.PI);
-    dir.position.set(1, 1, 1).normalize();
-    return [dir];
-  }
   for (const light of sceneLights()) scene.add(light);
 
   // GLTFLoader loads both VRM/VRMA (three-vrm-animation official example).
@@ -223,21 +219,12 @@ export function createRenderer(options: RendererOptions): Renderer {
     },
   });
 
-  // Cached mount rect (viewport-relative) for client→stage-local conversion
-  // (hitTest/setGazeCursor). Refreshed alongside size in resize() — mount is
-  // inset:0, so its rect only moves with the same layout changes that resize it.
-  let mountRect = mount.getBoundingClientRect();
-
-  function resize(): void {
-    const w = mount.clientWidth || 1;
-    const h = mount.clientHeight || 1;
-    renderer.setSize(w, h, false);
-    rig.resize(w, h);
-    mountRect = mount.getBoundingClientRect();
-  }
-  resize();
-  const ro = new ResizeObserver(resize);
-  ro.observe(mount);
+  const canvasSize = createCanvasSize({
+    mount,
+    setSize: (w, h) => renderer.setSize(w, h, false),
+    resizeRig: rig.resize,
+    draw: () => renderer.render(scene, camera),
+  });
 
   const tickHooks = new Set<TickFn>();
   const offsetHooks = new Set<BoneOffsetFn>();
@@ -417,7 +404,7 @@ export function createRenderer(options: RendererOptions): Renderer {
 
   function setViewWindow(next: ViewWindow | null): void {
     rig.setViewWindow(next);
-    resize();
+    canvasSize.resize();
   }
 
   return {
@@ -497,17 +484,18 @@ export function createRenderer(options: RendererOptions): Renderer {
     setStageFraming: rig.setStageFraming,
     getCharacterWidthPx: probes.getCharacterWidthPx,
     hitTest(x, y) {
-      const stage = clientToStage(x, y, mountRect);
+      const stage = clientToStage(x, y, canvasSize.rect());
       return alphaHitTest.hitTest(stage.x, stage.y);
     },
     getSilhouetteBounds() {
       const box = alphaHitTest.bounds();
       if (!box) return null;
+      const rect = canvasSize.rect();
       return {
-        left: box.left + mountRect.left,
-        right: box.right + mountRect.left,
-        top: box.top + mountRect.top,
-        bottom: box.bottom + mountRect.top,
+        left: box.left + rect.left,
+        right: box.right + rect.left,
+        top: box.top + rect.top,
+        bottom: box.bottom + rect.top,
       };
     },
     setHitTestThreshold(threshold) {
@@ -580,7 +568,7 @@ export function createRenderer(options: RendererOptions): Renderer {
       gaze.setSaccadesEnabled(enabled);
     },
     setGazeCursor(pos) {
-      gaze.setCursorCss(pos && clientToStage(pos.x, pos.y, mountRect));
+      gaze.setCursorCss(pos && clientToStage(pos.x, pos.y, canvasSize.rect()));
     },
     setToolPanels: toolPanels.setPresentation,
     markToolPanelOutcome: toolPanels.markOutcome,
@@ -599,7 +587,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     dispose() {
       frameLoop.dispose();
       stopPixelRatio();
-      ro.disconnect();
+      canvasSize.dispose();
       faces.dispose();
       disposeCurrent();
       toolPanels.dispose();

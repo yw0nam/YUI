@@ -190,8 +190,9 @@ A turn that has not rendered when the socket leaves `ready` also ends as a netwo
     "voice_schema": {
       "type": "object",
       "properties": {
-        "tags": { "type": "array", "items": { "type": "string", "enum": ["😆", "👂"] }, "maxItems": 4, "description": "😆 = joyfully; 👂 = whisper. A repeat intensifies." },
-        "caption": { "type": "string", "maxLength": 200, "description": "How the voice sounds. The words to speak never go here." }
+        "tags": { "type": "string", "maxLength": 200, "description": "Lower-case English delivery or sound descriptions, separated by commas, in one [...] pair ahead of the text. The words to speak never go here." },
+        "scope": { "type": "string", "enum": ["soft", "whisper", "slow", "fast", "forceful"], "description": "One manner for the whole line. The words to speak never go here." },
+        "style_caption": { "type": "string", "maxLength": 140, "description": "How the line is spoken. The words to speak never go here." }
       },
       "required": [],
       "additionalProperties": false
@@ -422,7 +423,7 @@ On an interruption, the `previous turn:` line names the cut utterance and carrie
   "source": "hermes",
   "segments": [
     { "cues": [{ "emotion_id": "happy" }], "speech": "All green." },
-    { "cues": [{ "emotion_id": "curious", "voice": { "tags": ["👂"] }, "voice_spec_id": "3fa9c1" }], "speech": "Want the slow ones listed?" }
+    { "cues": [{ "emotion_id": "curious", "voice": { "tags": "soft, gentle", "scope": "whisper" }, "voice_spec_id": "3fa9c1" }], "speech": "Want the slow ones listed?" }
   ]
 }
 ```
@@ -515,7 +516,7 @@ Workflows that want zero-cost deferral before a model runs post to [`POST /signa
 One finished sentence of a reply the backend is still writing.
 
 ```json
-{ "type": "speech", "turn_id": "1789365854947", "segments": [ { "cues": [{ "emotion_id": "happy", "voice": { "tags": ["😆"] }, "voice_spec_id": "3fa9c1" }], "speech": "All green." } ] }
+{ "type": "speech", "turn_id": "1789365854947", "segments": [ { "cues": [{ "emotion_id": "happy", "voice": { "tags": "cheerful, playful" }, "voice_spec_id": "3fa9c1" }], "speech": "All green." } ] }
 ```
 
 | Field | Value |
