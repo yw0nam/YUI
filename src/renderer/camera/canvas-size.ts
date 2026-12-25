@@ -50,6 +50,11 @@ export function createCanvasSize(deps: CanvasSizeDeps): CanvasSize {
   applySize(...readMountSize());
 
   const observer = new ResizeObserver(() => {
+    const [w, h] = readMountSize();
+    if (w !== canvasWidth || h !== canvasHeight) {
+      applySize(w, h);
+      return;
+    }
     mountRect = mount.getBoundingClientRect();
   });
   observer.observe(mount);
