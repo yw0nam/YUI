@@ -166,11 +166,14 @@ function renderBody(bodyState: ClientContext["body_state"]): string | undefined 
   const mouth = bodyState.mouth === "taped" ? ", mouth taped" : "";
   const holding = bodyState.holding ? HOLDING_WORDING[bodyState.holding] : "";
   const away = bodyState.away ? AWAY_WORDING[bodyState.away] : "";
+  const { doze } = bodyState;
+  // A turn wakes her, so a doze it finds running reads as over.
+  const woke = doze ? `, woke ${doze.woke_min_ago ?? 0}min ago from a ${doze.for_min}min doze` : "";
   const holds = poseHolds(bodyState.posture)
     ? "; the pose holds: a cue's emotion_id plays, its motion_id is dropped"
     : "";
-  // The tape follows the duration, which is the posture's: before it, a model read the minutes as the tape's.
-  return `body: ${postureWording(bodyState)}${holding}${away} (for ${bodyState.for_min}min)${mouth}${holds}`;
+  // The tape and the doze follow the duration, which is the posture's: before it, a model read the minutes as the tape's.
+  return `body: ${postureWording(bodyState)}${holding}${away} (for ${bodyState.for_min}min)${mouth}${woke}${holds}`;
 }
 
 function renderOutput(output: ClientContext["output"]): string | undefined {

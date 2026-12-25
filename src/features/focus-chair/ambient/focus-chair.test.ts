@@ -283,9 +283,55 @@ describe("createFocusChair", () => {
     expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze", "gaze back"]);
   });
 
+  it("no doze is told before she is in the chair", () => {
+    setup({ seats: false });
+    wait(3 * MINUTE);
+    expect(chair?.doze()).toBeNull();
+  });
+
+  it("tells her last doze from when it began, and forgets it once she leaves the chair", () => {
+    vi.setSystemTime(0);
+    const s = setup();
+    const told: unknown[] = [];
+    const tell = () => {
+      const doze = chair?.doze();
+      told.push(
+        doze
+          ? {
+              since: Math.floor(doze.since / MINUTE),
+              wokeAt: doze.wokeAt === null ? null : Math.floor(doze.wokeAt / MINUTE),
+            }
+          : null,
+      );
+    };
+    wait(SAT_MS + MINUTE);
+    tell();
+    wait(3 * MINUTE);
+    tell();
+    s.press();
+    wait(MINUTE);
+    tell();
+    wait(3 * MINUTE);
+    tell();
+    s.world.focus = false;
+    wait(SECOND);
+    tell();
+    s.emit("left");
+    tell();
+    expect(told).toEqual([
+      null,
+      { since: 2, wokeAt: null },
+      { since: 2, wokeAt: 4 },
+      { since: 6, wokeAt: null },
+      { since: 6, wokeAt: 8 },
+      null,
+    ]);
+  });
+
   it("never dozes under reduced motion", () => {
     const s = setup({ reducedMotion: true });
     wait(SAT_MS + 6 * MINUTE);
     expect(s.log).toEqual(["watch (reduced motion)", "sit"]);
+    expect(chair?.doze()).toBeNull();
   });
 });

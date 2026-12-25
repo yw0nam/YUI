@@ -174,6 +174,8 @@ Strings covered: window title, app name, cue label, signal summary, thread title
 
 `sitting` and `peeking` are reported the same way on every surface. A sit in the armchair is `sitting` with `seat: "armchair"`, and holds the pose as a window sit does.
 
+Her doze in the chair is a fact of the past by the time a turn reads it, because a turn wakes her. `body:` says `woke <n>min ago from a <n>min doze`. A line in the present tense (`dozing for the last 4min`) made a small model answer the user with `[SILENT]`.
+
 | Surface | Report |
 |---|---|
 | `body:` (before the call) | The current hold. |

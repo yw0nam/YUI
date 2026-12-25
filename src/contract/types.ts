@@ -317,6 +317,13 @@ export interface OutputState {
   bubble: "always" | "voice_only";
 }
 
+/** Her last doze in the armchair, in whole minutes. */
+export interface DozeFact {
+  for_min: number;
+  /** Null while she dozes. */
+  woke_min_ago: number | null;
+}
+
 /** The body facts every turn and every Pull reads. */
 export interface StateBody {
   posture: Posture;
@@ -327,6 +334,8 @@ export interface StateBody {
   holding: Holding;
   mouth: Mouth;
   away: AwayKind;
+  /** Absent before her first doze in the armchair and once she leaves it. */
+  doze?: DozeFact;
 }
 
 /** The body facts Pull and loopback HTTP add to the core. */

@@ -21,7 +21,16 @@ export interface FocusChairDeps {
   now?: () => number;
 }
 
+/** Her last doze in the chair, in epoch ms. */
+export interface Doze {
+  since: number;
+  /** Null while she dozes. */
+  wokeAt: number | null;
+}
+
 export interface FocusChair {
+  /** Null before her first doze and once she leaves the chair. */
+  doze(): Doze | null;
   dispose(): void;
 }
 
@@ -45,6 +54,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
   let readySince: number | null = null;
   let quietSince = 0;
   let releaseGaze: (() => void) | null = null;
+  let doze: Doze | null = null;
 
   const holdGaze = (held: boolean): void => {
     if (held) {
@@ -53,6 +63,13 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     }
     releaseGaze?.();
     releaseGaze = null;
+  };
+
+  const noteDoze = (dozing: boolean, at: number): void => {
+    const asleep = doze !== null && doze.wokeAt === null;
+    if (dozing === asleep) return;
+    if (dozing) doze = { since: at, wokeAt: null };
+    else if (doze) doze = { ...doze, wokeAt: at };
   };
 
   const canSit = (): boolean => !failed && deps.canStartMotion() && !deps.isEntranceRunning();
@@ -70,6 +87,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
       readySince = null;
       // A Focus started while she stands up finds her awake.
       quietSince = at;
+      noteDoze(false, at);
       if (asked) {
         holdGaze(false);
         deps.renderer.setArmchair(null);
@@ -96,6 +114,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     const reducedMotion = deps.reducedMotion();
     const rest = restAt(at, reducedMotion);
     holdGaze(rest !== "watch");
+    noteDoze(sat && rest !== "watch", at);
     deps.renderer.setArmchair({ rest, reducedMotion });
   };
 
@@ -114,6 +133,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     if (sat) deps.pushLeave();
     sat = false;
     asked = false;
+    doze = null;
     failed = event === "failed";
     holdGaze(false);
   });
@@ -122,6 +142,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
   const timer = setInterval(tick, TICK_MS);
 
   return {
+    doze: () => doze,
     dispose() {
       clearInterval(timer);
       deps.stage.removeEventListener("pointerdown", restartQuiet, true);

@@ -379,6 +379,10 @@ A yui call that fails returns its error text as a value. Only a wrong argument t
 - `decision_model` is `connected`, `off`, `refused`, `used_up` or `unreachable`; it is not sent in the per-turn client context.
 - It is `off` while the noticing switch is off or paused, or no accepted key is held for the chosen provider. Otherwise it is the recorded decision health, where `ok` reads `connected`; it carries no provider, address, key or reset time.
 
+#### The doze in the state snapshot
+
+`body.doze` is `{ for_min, woke_min_ago }`, her last doze in the armchair. `for_min` is at least 1. `woke_min_ago` is `null` while she dozes. The key is absent before her first doze and once she leaves the chair.
+
 ### Result
 
 A script that returns gives `{ "status": "completed", "result": <value>, "logs": [...] }`. A script that ends without a return gets `"note": "the script returned nothing; end it with return and a JSON value"` beside `result: null`.

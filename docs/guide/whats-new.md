@@ -17,6 +17,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 #### A Focus together
 
 - During a Focus she sits in an armchair, keeps watch, and dozes when it stays quiet ([#2809](https://github.com/yw0nam/YUI/pull/2809)).
+- Your agent is told that she dozed there and when she woke, so she can answer when you ask about it ([#2840](https://github.com/yw0nam/YUI/pull/2840)).
 - A Focus of 25 or 50 minutes ends in a short break, and she asks whether to start another. At the break she can offer you a sheet she prepared ([Features](features.md), [#2744](https://github.com/yw0nam/YUI/pull/2744)).
 
 #### She moves and reacts more
