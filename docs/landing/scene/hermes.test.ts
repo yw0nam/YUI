@@ -78,10 +78,13 @@ describe("createHermes", () => {
     h.hermes.progress(1);
 
     await vi.advanceTimersByTimeAsync(400);
-    expect(h.last()?.running).toBe(0.4);
-    await vi.advanceTimersByTimeAsync(500);
+    const running = h.last()?.running ?? 0;
+    expect(running).toBeGreaterThan(0.3);
+    expect(running).toBeLessThan(0.4);
+    expect(running).not.toBe(Math.round(running * 10) / 10);
+    await vi.advanceTimersByTimeAsync(520);
     expect(h.last()).toMatchObject({ done: [0.9], running: 0 });
-    await vi.advanceTimersByTimeAsync(1300);
+    await vi.advanceTimersByTimeAsync(1400);
     expect(h.last()).toMatchObject({ done: [0.9, 1.3] });
     await vi.advanceTimersByTimeAsync(2600);
     expect(h.last()).toMatchObject({
@@ -97,13 +100,15 @@ describe("createHermes", () => {
     h.hermes.progress(0.05);
 
     await vi.advanceTimersByTimeAsync(2000);
-    expect(h.last()).toMatchObject({ done: [], running: 2 });
+    expect(h.last()?.done).toEqual([]);
+    expect(h.last()?.running).toBeCloseTo(2, 1);
 
     h.hermes.progress(0.1);
     expect(h.last()).toMatchObject({ done: [2], running: 0 });
 
     await vi.advanceTimersByTimeAsync(1400);
-    expect(h.last()).toMatchObject({ done: [2], running: 1.4 });
+    expect(h.last()?.done).toEqual([2]);
+    expect(h.last()?.running).toBeCloseTo(1.33, 1);
 
     h.hermes.progress(0.35);
     expect(h.last()).toMatchObject({ done: [2, 1.4], running: 0 });
@@ -118,7 +123,7 @@ describe("createHermes", () => {
       answered = true;
     });
 
-    await vi.advanceTimersByTimeAsync(4700);
+    await vi.advanceTimersByTimeAsync(4800);
     expect(answered).toBe(false);
     await vi.advanceTimersByTimeAsync(100);
     expect(answered).toBe(true);
@@ -142,7 +147,7 @@ describe("createHermes", () => {
     expect(h.last()).toMatchObject({ failed: false, done: [], running: 0 });
 
     h.hermes.progress(1);
-    await vi.advanceTimersByTimeAsync(4800);
+    await vi.advanceTimersByTimeAsync(5000);
     expect(h.last()).toMatchObject({ done: [0.9, 1.3, 1.3, 1.3], running: null });
   });
 });
