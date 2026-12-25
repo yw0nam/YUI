@@ -193,6 +193,11 @@ describe("state-snapshot — Push and Pull parity", () => {
       { since: NOW - 13 * 60_000, wokeAt: NOW - 9 * 60_000 },
       { for_min: 4, woke_min_ago: 9 },
     ],
+    [
+      "awake just after a 10 s doze",
+      { since: NOW - 10_000, wokeAt: NOW },
+      { for_min: 1, woke_min_ago: 0 },
+    ],
   ])("states in the body that she is %s", (_, doze, stated) => {
     const { reader } = fixture({ doze: () => doze });
 
