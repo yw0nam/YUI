@@ -20,6 +20,7 @@ export function resizeHer(deps: ResizeDeps): void {
     const { x, y } = deps.box.rect();
     void deps.box.setFrame({ x, y, width, height });
     deps.body.resized();
+    deps.renderer.setViewWindow(null);
   };
   const running = deps.entrance();
   if (!running) {

@@ -89,6 +89,7 @@ export function createHer() {
         box,
         size: herSize,
         body,
+        renderer,
         entrance: () => entering,
       });
     },
