@@ -18,6 +18,20 @@ async function open() {
   return { el, terminal };
 }
 
+async function openPhone(pageHeight: number) {
+  const { el } = await open();
+  const stage = document.getElementById("stage") as HTMLElement;
+  Object.defineProperty(stage, "clientWidth", { value: 390 });
+  Object.defineProperty(stage, "clientHeight", { value: pageHeight });
+  Object.defineProperty(el, "offsetWidth", { value: 358 });
+  let height = 262;
+  Object.defineProperty(el, "offsetHeight", { get: () => height });
+  const { placeTerminal, terminalRect } = await import("./terminal");
+  placeTerminal();
+  const { terminal } = await import("./transcript");
+  return { el, terminal, terminalRect, grow: (next: number) => (height = next) };
+}
+
 function barOf(el: HTMLElement): HTMLElement {
   return [...el.children].find((child) => child.textContent?.includes("YUI")) as HTMLElement;
 }
@@ -93,5 +107,21 @@ describe("terminal text", () => {
     const text = el.textContent ?? "";
     expect(percentOf(bar)).toBe(100);
     expect(text.indexOf("100%")).toBeLessThan(text.indexOf("Look down."));
+  });
+
+  it("a failed load on a phone page keeps the terminal inside the page", async () => {
+    const { el, terminal, terminalRect, grow } = await openPhone(500);
+    const woken = terminal.wake();
+    await vi.advanceTimersByTimeAsync(2000);
+    await woken;
+
+    grow(420);
+    terminal.failed();
+    const { y, height } = terminalRect();
+
+    expect(el.textContent).toContain("She could not load.");
+    expect(y).toBe(64);
+    expect(y + height).toBe(484);
+    expect(y + height).toBeLessThanOrEqual(500);
   });
 });

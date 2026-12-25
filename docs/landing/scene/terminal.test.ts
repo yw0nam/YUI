@@ -95,6 +95,20 @@ describe("slideTerminal", () => {
     expect(h.frames).toHaveLength(0);
   });
 
+  it("a page 420 px high keeps the terminal's bottom edge inside", async () => {
+    const h = await open(false, {
+      pageWidth: 1200,
+      pageHeight: 420,
+      termWidth: 600,
+      termHeight: 330,
+    });
+
+    const rect = h.terminal.terminalRect();
+
+    expect(rect.y).toBe(50);
+    expect(rect.y + rect.height).toBeLessThanOrEqual(420);
+  });
+
   it("slideTerminal on a 390 px phone slides straight down and keeps the terminal inside the page", async () => {
     const h = await open(false, {
       pageWidth: 390,
