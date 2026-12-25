@@ -179,4 +179,29 @@ describe("createBody", () => {
     expect(h.body.posture()).toBe("stand");
     expect(h.box.rect().y + FEET.y).toBe(PAGE.height);
   });
+
+  it("falls to the floor when let go past the page's right edge", async () => {
+    const h = harness();
+    h.body.grab({ x: 500, y: 200 });
+    h.body.dragTo({ x: 1400, y: 100 });
+    h.body.release();
+    await flush();
+    for (let i = 0; i < 200 && h.body.posture() !== "stand"; i++) h.tick(0.016);
+    await flush();
+
+    expect(h.postures).toEqual(["drag", "fall", "stand"]);
+    expect(h.body.posture()).toBe("stand");
+    const rect = h.box.rect();
+    const feetX = rect.x + FEET.x;
+    const bodyLeft = feetX - CHAR_WIDTH / 2;
+    const bodyRight = feetX + CHAR_WIDTH / 2;
+    const bodyTop = rect.y + FEET.y - CHAR_HEIGHT;
+    const bodyBottom = rect.y + FEET.y;
+    expect(feetX).toBeGreaterThanOrEqual(PAGE.x);
+    expect(feetX).toBeLessThanOrEqual(PAGE.x + PAGE.width);
+    expect(bodyLeft).toBeGreaterThanOrEqual(PAGE.x);
+    expect(bodyRight).toBeLessThanOrEqual(PAGE.x + PAGE.width);
+    expect(bodyTop).toBeGreaterThanOrEqual(PAGE.y);
+    expect(bodyBottom).toBeLessThanOrEqual(PAGE.y + PAGE.height);
+  });
 });
