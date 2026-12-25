@@ -13,9 +13,10 @@ This goes to the agent or server on **Connection**.
 | Your messages, and the images, files and Threads you attach | When you send them |
 | Her character card, your name and the recent chat | With each turn, on a server that speaks Chat Completions |
 | The time, the app in front with its window title, the window she sits on, and state notes such as do not disturb | With each turn |
-| Signals from other programs | When one arrives, if you turned them on |
-| Files, command output, terminal text and Threads she reads | When she uses a tool |
+| Signals from plugins and other programs | With a later turn, or at once when urgent. Other programs need **Signals from other programs** on |
+| Files, command output, terminal text, Threads and YUI settings she reads | When she uses a tool |
 | App names and window titles from the window record | When she looks something up while **Remembers what I'm doing** is on. She does not ask first |
+| The app and title of a similar window from an earlier day | When she speaks first because of one of her reasons |
 | A picture of your screen | When a screen switch is on |
 
 With more than one character, each one's agent also hears the latest lines you exchanged with the others.
@@ -27,7 +28,7 @@ With more than one character, each one's agent also hears the latest lines you e
 | Your recorded speech | The speech recognition server on **Voice** | While **Listen on the mic** or push to talk is in use |
 | The text of her replies | The voice server on **Voice** | When she speaks |
 | A voice clip you import | The voice server on **Voice** | When you import it |
-| App names, window and message titles | Google or Alibaba Cloud, on your own key | While **Remembers what I'm doing** is on |
+| App names, window and message titles | Google or Alibaba Cloud, on your own key | While **Remembers what I'm doing** is on and not paused |
 
 With a free Fish Audio key, sent text may be used to train Fish Audio.
 
@@ -38,7 +39,7 @@ An image in a reply loads from the site it links to.
 Both switches are under **What you allow** and are off by default:
 
 - **Let her look at my screen** lets her take a look when she needs one. Each time, a sign beside her says so.
-- **Send my screen with every message** attaches a picture to every turn: each message you send, and each time she speaks on her own.
+- **Send my screen with every message** attaches a picture to every turn: each message you send, and each time YUI prompts her to speak first.
 
 On macOS, capture also needs the Screen Recording permission.
 
