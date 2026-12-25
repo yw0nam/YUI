@@ -33,7 +33,12 @@ const CLIPS: Record<string, Clip> = {
 export const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 export function createHarness(
-  opts: { page?: ScreenRect; browser?: ScreenRect | null; reducedMotion?: boolean } = {},
+  opts: {
+    page?: ScreenRect;
+    browser?: ScreenRect | null;
+    reducedMotion?: boolean;
+    parkedAnchor?: boolean;
+  } = {},
 ) {
   const element = document.createElement("div");
   document.body.appendChild(element);

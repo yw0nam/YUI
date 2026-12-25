@@ -65,7 +65,7 @@ export function createBox(el: HTMLElement, first: ScreenRect): Box {
       old.renderer.setViewWindow(null);
     },
     origin() {
-      return { x: current.x, y: current.y };
+      return parked ? { x: parked.area.x, y: parked.area.y } : { x: current.x, y: current.y };
     },
   };
 }

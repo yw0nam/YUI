@@ -91,9 +91,9 @@ export function createHer(): Her {
   function layoutInfo(): HerPlace | null {
     const points = renderer.getTapPoints();
     if (!points?.head) return null;
-    const rect = box.rect();
+    const origin = box.origin();
     return {
-      head: { x: rect.x + points.head.x, y: rect.y + points.head.y },
+      head: { x: origin.x + points.head.x, y: origin.y + points.head.y },
       where: body.posture() === "sit" ? "seated" : "standing",
     };
   }
@@ -123,12 +123,19 @@ export function createHer(): Her {
     placeWindow(at.x, at.y);
   }
 
+  const patAllowed = () => searchingSeated && body.posture() === "sit";
+  const syncPat = () => {
+    handle.hidden = !patAllowed();
+  };
   const body = createBody({
     renderer,
     box,
     page,
     browser: browserRect,
-    onPosture: () => relayout(),
+    onPosture: () => {
+      syncPat();
+      relayout();
+    },
     draggable: (on, limits) => {
       if (on && !searchingSeated) return;
       setDraggable(on, limits);
@@ -141,7 +148,7 @@ export function createHer(): Her {
     handle,
     renderer,
     acting,
-    enabled: () => searchingSeated && body.posture() === "sit",
+    enabled: patAllowed,
     speak: () => {
       void aside("pat");
       relayout();
@@ -201,7 +208,7 @@ export function createHer(): Her {
         onSlip: slip,
       });
       preloadSounds();
-      handle.hidden = false;
+      syncPat();
       relayout();
     },
     async climb() {
@@ -210,11 +217,14 @@ export function createHer(): Her {
       searchingSeated = climbs === 0;
       climbs += 1;
       await climb.climb();
+      syncPat();
       relayout();
     },
     async comeDown() {
       searchingSeated = false;
+      syncPat();
       await body.comeDown();
+      syncPat();
       relayout();
     },
     act(cue) {

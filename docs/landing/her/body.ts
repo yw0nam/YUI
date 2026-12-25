@@ -1,5 +1,5 @@
 import { prefersReducedMotion } from "../../../src/ambient/liveliness/tier1";
-import { wallStandX } from "../../../src/ambient/locomotion/climb/climb-geometry";
+import { ledgeSeatX, wallStandX } from "../../../src/ambient/locomotion/climb/climb-geometry";
 import {
   FALL_MOTION_ID,
   LAND_MOTION_ID,
@@ -271,12 +271,27 @@ export function createBody(deps: BodyDeps): Body {
     if (posture === "sit") {
       if (!browser) return;
       stopGlide();
+      const probe = renderer.getPerchProbe();
+      const anchor = renderer.getCharacterAnchor();
       const rect = deps.box.rect();
       const target = SEAT_LINE_SHARE * rect.height;
-      void deps.box.moveTo(rect.x, browser.y - target);
+      let x = rect.x;
+      if (probe && anchor) {
+        const charHpx = probe.charHpx;
+        const side = browserSide(browser, page, standOffPx()) ?? "right";
+        const edgeX = side === "left" ? browser.x : browser.x + browser.width;
+        const walkIn = avatar.climb.ledge_walk_min_frac * charHpx;
+        x = ledgeSeatX(edgeX, side, browser.width, charHpx, walkIn) - anchor.x;
+      }
+      void deps.box.moveTo(x, browser.y - target);
       renderer.setPerchTarget({ edgeLocalYpx: target });
       browserAtSeat = { ...browser };
       enableDrag(browser);
+      return;
+    }
+    const standing = browser ? standingTarget(browser) : null;
+    if (standing) {
+      void deps.box.moveTo(standing.x, standing.y);
       return;
     }
     const anchor = renderer.getCharacterAnchor();

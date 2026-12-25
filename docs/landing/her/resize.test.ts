@@ -38,6 +38,7 @@ function harness(
     },
     park() {},
     unpark() {},
+    origin: () => ({ x: rect.x, y: rect.y }),
   };
   const deps: ResizeDeps = {
     box,

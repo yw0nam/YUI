@@ -38,6 +38,7 @@ function harness(opts: { reducedMotion?: boolean } = {}) {
     rect: () => real.rect(),
     park: (area, renderer) => real.park(area, renderer),
     unpark: () => real.unpark(),
+    origin: () => real.origin(),
   };
 
   const claims = new Map<string, { active: boolean }>();
