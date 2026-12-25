@@ -114,7 +114,7 @@ describe("renderPortrait", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
       createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
       putImageData: () => {},
-    } as unknown as CanvasRenderingContext2D);
+    } as never);
     vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/png;base64,AA");
     const { renderer } = makeRenderer(undefined, {
       drawnPixels: [90, 60, 50, 255],

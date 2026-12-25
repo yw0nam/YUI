@@ -112,6 +112,9 @@ export function renderPortrait(deps: {
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
     const pixels = new Uint8Array(PORTRAIT_SIZE * PORTRAIT_SIZE * 4);
+    // A pending readRenderTargetPixelsAsync leaves its pack buffer bound, and WebGL refuses this read then; it binds its own again.
+    const gl = renderer.getContext() as WebGL2RenderingContext;
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
     renderer.readRenderTargetPixels(target, 0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE, pixels);
 
     if (!hasVisiblePixel(pixels)) return fail({ reason: "empty" });
