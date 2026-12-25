@@ -10,7 +10,7 @@ import { resizeHer } from "../her/resize";
 import { wait } from "../shared/clock";
 import { $ } from "../shared/dom";
 import { onPause } from "../shared/pause";
-import { aside, mouth, preloadSounds, showFace } from "../voice";
+import { aside, mouth, openSound, preloadSounds, showFace } from "../voice";
 import { type Cue, createActing } from "./acting";
 import { takeHermesDown } from "./hermes-screen";
 import { arrivalX, layout, placeBrowser } from "./layout";
@@ -159,6 +159,7 @@ export function createHer(): Her {
     async load(onProgress) {
       const { portrait } = await renderer.loadVRM(await fetchModel(onProgress), { portrait: true });
       showFace(portrait);
+      openSound();
       liveliness.setConfig(avatar.liveliness);
       liveliness.start();
     },

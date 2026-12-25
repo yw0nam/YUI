@@ -154,8 +154,10 @@ describe("say", () => {
   });
 
   it("sounds load once after she has landed, with arrive waiting for a press", async () => {
-    const { preloadSounds } = await import("./voice");
+    audioHarness(0);
+    const { openSound, preloadSounds } = await import("./voice");
     const spy = vi.mocked(fetch);
+    openSound();
     expect(spy).not.toHaveBeenCalled();
 
     preloadSounds();

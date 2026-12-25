@@ -20,6 +20,7 @@ let samples: Uint8Array<ArrayBuffer> | null = null;
 let written = false;
 let muted = false;
 let landed = false;
+let pressed = false;
 const spoken = new Set<AsideId>();
 const recordings = new Map<string, Promise<ArrayBuffer | null>>();
 const loadedBytes = new Map<string, ArrayBuffer | null>();
@@ -43,17 +44,22 @@ onPause((paused) => {
   else void audio.context.resume();
 });
 
+/** Opens the sound, silent until a press. It takes about 120 ms, so it happens while nothing moves. */
+export function openSound(): void {
+  if (audio || typeof AudioContext === "undefined") return;
+  const context = new AudioContext();
+  const analyser = context.createAnalyser();
+  analyser.fftSize = 256;
+  analyser.connect(context.destination);
+  audio = { context, analyser };
+  if (isPaused()) void context.suspend();
+}
+
 /** A browser lets a page make sound only from a press or a key. */
 function unlock(): void {
-  if (typeof AudioContext === "undefined") return;
-  if (!audio) {
-    const context = new AudioContext();
-    const analyser = context.createAnalyser();
-    analyser.fftSize = 256;
-    analyser.connect(context.destination);
-    audio = { context, analyser };
-    if (isPaused()) void context.suspend();
-  }
+  pressed = true;
+  openSound();
+  if (!audio) return;
   if (!isPaused() && audio.context.state === "suspended") void audio.context.resume();
   for (const [url, buffer] of loadedBytes) {
     if (buffer) void decode(url);
@@ -150,7 +156,7 @@ export function preloadSounds(): void {
   if (landed) return;
   landed = true;
   for (const [id, line] of Object.entries(LINES)) {
-    if (id === "arrive" && !audio) continue;
+    if (id === "arrive" && !pressed) continue;
     void recording(line.sound);
   }
 }
@@ -200,7 +206,7 @@ function speak(line: Line, onPhrase?: (n: number) => void): Promise<void> {
 
   return (async () => {
     let soundEnded: Promise<void> | null = null;
-    if (!muted && audio && loadedBytes.get(line.sound)) {
+    if (!muted && pressed && audio && loadedBytes.get(line.sound)) {
       const buffer = await Promise.race([decode(line.sound), cutPromise]);
       if (cancelled) return;
       if (buffer && !muted && audio) soundEnded = startSound(buffer, audio);
