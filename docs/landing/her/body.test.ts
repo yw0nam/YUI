@@ -127,4 +127,22 @@ describe("createBody", () => {
     expect(h.perch()?.edgeLocalYpx).toBe(432);
     expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(h.terminal().y);
   });
+
+  it("follows the terminal when it is dragged", async () => {
+    const h = harness();
+    h.body.grab({ x: 500, y: 200 });
+    h.body.dragTo({ x: 520, y: 210 });
+    h.body.release();
+    await flush();
+    const before = h.box.rect();
+
+    h.moveTerminal(30, -20);
+    h.body.terminalMoved();
+    const after = h.box.rect();
+
+    expect(after.x - before.x).toBe(30);
+    expect(after.y - before.y).toBe(-20);
+    expect(h.perch()?.edgeLocalYpx).toBe(432);
+    expect(after.y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(h.terminal().y);
+  });
 });
