@@ -23,8 +23,10 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 #### She moves and reacts more
 
 - While tools run, panels circle her and she works on one, standing, seated on a window, or in the armchair ([#2546](https://github.com/yw0nam/YUI/pull/2546), [#2818](https://github.com/yw0nam/YUI/pull/2818), [#2825](https://github.com/yw0nam/YUI/pull/2825)).
+- When a tool fails or takes long, she looks puzzled at her panels. Comic marks show beside her head with some feelings, such as anger, and when you touch her. **Dominant hand** on **Character** makes her left-handed there ([#2578](https://github.com/yw0nam/YUI/pull/2578), [#2704](https://github.com/yw0nam/YUI/pull/2704), [#2550](https://github.com/yw0nam/YUI/pull/2550)).
 - She stands differently when she is still and when she speaks, gestures at some of her sentences, and plays a motion your agent picks to its end ([Motions](motions.md), [#2836](https://github.com/yw0nam/YUI/pull/2836)).
 - Her eyes, blinks and attention look more natural. She notices when you type or speak, and she looks thoughtful while you wait for a reply ([#2671](https://github.com/yw0nam/YUI/pull/2671), [#2676](https://github.com/yw0nam/YUI/pull/2676), [#2680](https://github.com/yw0nam/YUI/pull/2680), [#2691](https://github.com/yw0nam/YUI/pull/2691)).
+- Pick **Rest**, **Step aside**, **Turn off** or **Reset chat** and she may push the button away once, unless a full-screen app or one of your **Excluded apps** is in front ([#2673](https://github.com/yw0nam/YUI/pull/2673)).
 - Pick **Quit** and she takes the button and hugs it. While she is angry or embarrassed, or keeps her distance from you, she turns her head from a cursor that stays near her face. **Playful reactions** on **Movement** turns both off, along with the mouth tape below ([#2681](https://github.com/yw0nam/YUI/pull/2681), [#2737](https://github.com/yw0nam/YUI/pull/2737)).
 - She climbs up from the bottom of the screen when YUI starts ([#2613](https://github.com/yw0nam/YUI/pull/2613)).
 - Add your own `.vrma` clips on **Character**, under **Advanced** and **Motion files**. Under **Places by situation** they can replace a built-in clip, join her idle rotation, or become motions the agent picks ([Custom motions](motions.md#custom-motions), [#2620](https://github.com/yw0nam/YUI/issues/2620)).
@@ -45,6 +47,11 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 - A character with no photo shows a face drawn from her own model ([#2835](https://github.com/yw0nam/YUI/pull/2835)).
 - YUI can start when you log in to your computer. She asks once in her speech bubble, and the switch is on **General** ([Start at login](settings.md#start-at-login), [#2649](https://github.com/yw0nam/YUI/issues/2649)).
 - Her backend can show you a visual report in a window beside her ([#2733](https://github.com/yw0nam/YUI/pull/2733)).
+
+#### For your agent
+
+- `generate_express` takes an optional `strength` for an emotion: `low`, `medium` or `high` ([Client Context](../reference/client-context.md), [#2678](https://github.com/yw0nam/YUI/pull/2678)).
+- A `yui_run` script can wait with `setTimeout`, and `yui_write_file` creates the missing folders of the file it writes ([Client Tools](../reference/client-tools.md), [#2779](https://github.com/yw0nam/YUI/pull/2779), [#2765](https://github.com/yw0nam/YUI/pull/2765)).
 
 ### Breaking changes
 
@@ -72,7 +79,8 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 | Batched signals wait for a lull, 30 minutes at most. The five-minute batch and `signals.catchup` are removed ([#2780](https://github.com/yw0nam/YUI/pull/2780)). | Send `urgent` for what must not wait. |
 | The herdr plugin 0.4.0 sends one signal group per window of time, with an `event_id` of `window:<ms>`; it was `<machine>:<pane>` ([#2688](https://github.com/yw0nam/YUI/pull/2688)). | Update rules that match the old id. |
 | The bundled WebSocket adapters answer 403 to a browser page that is neither the app nor on a loopback address ([#2592](https://github.com/yw0nam/YUI/pull/2592)). | Serve a web client of your own from a loopback address. |
-| `configs/emotion_registry.json` lists `candidates` and `variants` per emotion; `vrm_expression` and `fallback` are removed ([#2690](https://github.com/yw0nam/YUI/pull/2690)). In `configs/motions.json`, `interrupt_policy: "queue"` is refused ([#2573](https://github.com/yw0nam/YUI/pull/2573)). | Rewrite a file you changed. Use `replace` or `ignore`. |
+| `configs/emotion_registry.json` lists `candidates` and `variants` per emotion; `vrm_expression` and `fallback` are removed ([#2690](https://github.com/yw0nam/YUI/pull/2690)). In `configs/motions.json`, `interrupt_policy: "queue"` is refused ([#2573](https://github.com/yw0nam/YUI/pull/2573)). | Rewrite a changed `emotion_registry.json` in the new shape. In `motions.json`, change `queue` to `replace` or `ignore`. |
+| The Irodori voice direction is `tags`, `scope` and `style_caption`; `caption` and the emoji `tags` are removed ([Voice direction](tts-emotion/irodori.md), [#2851](https://github.com/yw0nam/YUI/issues/2851)). | Run an Irodori server that serves a v5 checkpoint. Update the voice object your backend sends, or the prompt that lists the old emoji. |
 
 ### Fixes and smaller changes
 
@@ -89,12 +97,14 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 
 - **Developer Tools** opens from **General**, under **Advanced** ([#2604](https://github.com/yw0nam/YUI/pull/2604)).
 - File search reaches Desktop, Documents and Downloads ([#2787](https://github.com/yw0nam/YUI/pull/2787)).
-- With the herdr plugin, an approval you answered at the terminal leaves its signal chip ([#2810](https://github.com/yw0nam/YUI/pull/2810)).
+- With the herdr plugin, she is told to ask you before she answers a coding agent's approval ([#2781](https://github.com/yw0nam/YUI/pull/2781)). From 0.5.0, an approval you answered at the terminal leaves its signal chip ([#2810](https://github.com/yw0nam/YUI/pull/2810)).
 
 #### OpenClaw and Hermes Agent
 
 - Hermes Agent: YUI's tools survive a plugin reload, and memory no longer grows with each turn ([#2786](https://github.com/yw0nam/YUI/pull/2786), [#2801](https://github.com/yw0nam/YUI/pull/2801)).
+- Hermes Agent: after **Reset chat** a new tool call no longer waits behind an old one, and reports held while YUI was closed no longer force a spoken reply ([#2812](https://github.com/yw0nam/YUI/pull/2812), [#2696](https://github.com/yw0nam/YUI/pull/2696)).
 - OpenClaw: a reply you missed is kept, and a dead connection is dropped so that later replies are held for you ([#2802](https://github.com/yw0nam/YUI/pull/2802), [#2814](https://github.com/yw0nam/YUI/pull/2814)).
+- OpenClaw: the background-work chip no longer keeps work that a gateway restart ended ([#2739](https://github.com/yw0nam/YUI/pull/2739)).
 
 ## v0.8.1
 

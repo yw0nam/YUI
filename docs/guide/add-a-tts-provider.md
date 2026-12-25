@@ -109,11 +109,9 @@ pnpm exec biome check src/io/voice/tts-providers src/config src/contract
 ## 8. Write the docs
 
 - `docs/guide/tts-emotion/index.md` holds the provider table; add a row.
-- A provider gets its own page beside `irodori.md`, linked from that table, only when its direction needs more than the table row (as Irodori's emoji table does).
+- A provider gets its own page beside `irodori.md`, linked from that table, only when its direction needs more than the table row.
 - `docs/guide/voice.md` lists the providers and what each needs.
 - `docs/reference/configuration.md` has a section per provider: setup, the voice fields it takes, and its synthesis parameters.
-
-The Irodori page keeps its `## Emoji table` heading and first column. `tts-provider-adapter.test.ts` compares that column with the adapter's tags.
 
 ## What the PR needs
 

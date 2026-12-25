@@ -119,9 +119,9 @@ The values are per character in `yui.tts-params`, copied when a character is mad
 
 ### Irodori
 
-[Irodori TTS Server](https://github.com/Aratako/Irodori-TTS-Server) is the reference deployment. Follow that repo's README to run it (default port 8088).
+[Irodori TTS Server](https://github.com/Aratako/Irodori-TTS-Server) is the reference deployment. It must serve a v5 checkpoint, and its default is `Aratako/Irodori-TTS-v5-Small`. Follow that repo's README to run it (default port 8088).
 
-YUI joins the voice's `tags` ahead of the spoken text and sends its `caption` as `irodori.caption`. Its synthesis parameters are `speed` and `irodori.num_steps` (see [Voice](#voice)). Irodori serves Japanese only, so instruct your backend agent to respond in Japanese.
+YUI writes the voice's `tags` and `scope` into the text and sends its `style_caption` as `irodori.style_caption`. Its synthesis parameters are `speed` and `irodori.num_steps` (see [Voice](#voice)). Irodori serves Japanese only, so instruct your backend agent to respond in Japanese.
 
 ```json
 "tts_provider": "irodori",

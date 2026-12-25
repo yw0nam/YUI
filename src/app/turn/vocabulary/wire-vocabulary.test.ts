@@ -134,7 +134,7 @@ describe("wireVocabulary", () => {
     const { handle } = harness(IRODORI);
 
     const voice = handle.vocabulary().voice;
-    expect(Object.keys(voice?.schema.properties ?? {})).toEqual(["tags", "caption"]);
+    expect(Object.keys(voice?.schema.properties ?? {})).toEqual(["tags", "scope", "style_caption"]);
   });
 
   it("follows a provider and model change from the endpoints store, announcing each", () => {

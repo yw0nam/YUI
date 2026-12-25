@@ -185,7 +185,7 @@ describe("filler audio cache membership", () => {
     // which can land before the first speech delta and must stay held until thinking ends.
     voice.turnOutput.interrupt();
     voice.turnOutput.thinkingStart(1);
-    voice.turnOutput.cue({ emotion_id: "joy", voice: { caption: "cheerful" } });
+    voice.turnOutput.cue({ emotion_id: "joy", voice: { style_caption: "cheerful" } });
 
     await vi.waitFor(() => expect(mocks.sink.play.mock.calls.length).toBeGreaterThanOrEqual(1));
     expect(synthCalls()).toBe(1);
@@ -204,7 +204,7 @@ describe("filler audio cache membership", () => {
     await speak(voice, HESITATE, 1);
     expect(synthCalls()).toBe(1);
 
-    voice.turnOutput.cueWithSpeech({ voice: { caption: "softly" } });
+    voice.turnOutput.cueWithSpeech({ voice: { style_caption: "softly" } });
     await speak(voice, HESITATE, 1);
     expect(synthCalls()).toBe(2);
   });

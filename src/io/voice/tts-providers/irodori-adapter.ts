@@ -17,69 +17,27 @@ import {
   TtsProviderAdapter,
 } from "./tts-provider-adapter";
 
-/** Irodori's voice tags and what each does to the line, in the server's order. */
-const IRODORI_TAGS: Record<string, string> = {
-  "👂": "Whisper, sounds close to the ear",
-  "😮‍💨": "Breath, sigh, sleeping breath",
-  "⏸️": "Pause, silence",
-  "🤭": "Chuckle, giggle, suppressed laugh",
-  "🥵": "Panting, moan, groan",
-  "📢": "Echo, reverb",
-  "😏": "Teasing, playfully sweet / coaxing",
-  "🥺": "Trembling voice, timidly / uncertainly",
-  "🌬️": "Shortness of breath, heavy breathing",
-  "😮": "Gasp",
-  "👅": "Licking sound, chewing sound, wet sound",
-  "💋": "Lip smack / lip noise",
-  "🫶": "Gently, tenderly",
-  "😭": "Sobbing, crying, sorrowfully / sadly",
-  "😱": "Scream, shout, shriek",
-  "😪": "Sleepily, sluggishly / languidly",
-  "⏩": "Fast-speaking, rapid-fire, hurriedly",
-  "📞": "Over the phone, through a speaker",
-  "🐢": "Slowly",
-  "🥤": "Gulp, swallowing sound",
-  "🤧": "Coughing, sniffling, sneeze, clearing throat",
-  "😒": "Tutting, clicking tongue",
-  "😰": "Panicked, agitated, nervous, stuttering",
-  "😆": "Joyfully, happily",
-  "😠": "Angry, displeased, sulking",
-  "😲": "Surprise, awe / exclamation",
-  "🥱": "Yawn",
-  "😖": "Painfully, agonizingly",
-  "😟": "Anxiously, worriedly",
-  "🫣": "Shyly, bashfully",
-  "🙄": "Exasperatedly, rolling eyes",
-  "😊": "Cheerfully, gladly",
-  "👌": "Backchanneling, sound of agreement",
-  "🙏": "Pleadingly, begging",
-  "🥴": "Drunkenly",
-  "🎵": "Humming",
-  "🤐": "Muffled (mouth covered)",
-  "😌": "Relieved, contentedly",
-  "🤔": "Questioning voice, wondering",
-};
-
-const TAG_MEANINGS = Object.entries(IRODORI_TAGS)
-  .map(([emoji, meaning]) => `${emoji} = ${meaning}`)
-  .join("; ");
-
-const TAGS_DESCRIPTION = `Emoji voice tags joined ahead of the text: ${TAG_MEANINGS}. A repeat intensifies. The words to speak never go here.`;
-
 const IRODORI_VOICE_SCHEMA: VoiceSchema = {
   type: "object",
   properties: {
     tags: {
-      type: "array",
-      description: TAGS_DESCRIPTION,
-      items: { type: "string", enum: Object.keys(IRODORI_TAGS) },
-      maxItems: 4,
-    },
-    caption: {
       type: "string",
       description:
-        "How the line is spoken, sent as irodori.caption. The words to speak never go here.",
+        "Lower-case English delivery or sound descriptions, separated by commas (two or three are typical), sent in one [...] pair ahead of the text; a line with none tends to be read flatly. Examples: calm, gentle; cheerful, playful; shy, breathy; soft breathy sigh; soft breathy giggle; sharp gasp. The words to speak never go here.",
       maxLength: 200,
+    },
+    scope: {
+      type: "string",
+      description:
+        "One manner for the whole line: soft (gentle and quiet, not a whisper), whisper, slow (drawn out), fast, or forceful (loud, projected). It combines with tags. The words to speak never go here.",
+      enum: ["soft", "whisper", "slow", "fast", "forceful"],
+    },
+    style_caption: {
+      type: "string",
+      description:
+        "How the line is spoken, in English or Japanese: emotion, pace, energy, intonation. Never who speaks (no age, gender or timbre). The words to speak never go here.",
+      // The server refuses a caption over 256 tokens; 140 Korean characters are about 250.
+      maxLength: 140,
     },
   },
   required: [],
@@ -108,16 +66,22 @@ export class IrodoriAdapter extends TtsProviderAdapter {
     voice: Record<string, unknown> | undefined,
     parts: { model?: string; voice?: string; params: TtsParamValues },
   ): SpeechRequest {
-    const tags = Array.isArray(voice?.tags) ? (voice.tags as string[]) : [];
-    const caption = typeof voice?.caption === "string" ? voice.caption : undefined;
+    const tags = typeof voice?.tags === "string" ? voice.tags.replace(/[[\]<>]/g, "").trim() : "";
+    const styleCaption = typeof voice?.style_caption === "string" ? voice.style_caption : undefined;
+    const tag = tags ? `[${tags}]` : "";
+    const scope = voice?.scope;
+    const scoped = (text: string) => (scope === undefined ? text : `<${scope}>${text}</${scope}>`);
+    // The training data puts soft and whisper around the tags, and the other scopes after them.
+    const tagged =
+      scope === "soft" || scope === "whisper" ? scoped(tag + input) : tag + scoped(input);
     const irodori = {
       ...("num_steps" in parts.params ? { num_steps: parts.params.num_steps } : {}),
-      ...(caption?.trim() ? { caption } : {}),
+      ...(styleCaption?.trim() ? { style_caption: styleCaption } : {}),
     };
     return {
       path: "/v1/audio/speech",
       body: {
-        input: tags.length > 0 ? `${tags.join("")} ${input}` : input,
+        input: tagged,
         response_format: "wav",
         ...(parts.model !== undefined ? { model: parts.model } : {}),
         ...(parts.voice !== undefined ? { voice: parts.voice } : {}),
