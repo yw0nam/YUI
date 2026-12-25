@@ -381,7 +381,7 @@ A yui call that fails returns its error text as a value. Only a wrong argument t
 
 #### The doze in the state snapshot
 
-`body.doze` is `{ for_min, woke_min_ago }`, her last doze in the armchair. `woke_min_ago` is `null` while she dozes. The key is absent before her first doze and once she leaves the chair.
+`body.doze` is `{ for_min, woke_min_ago }`, her last doze in the armchair. `for_min` is at least 1. `woke_min_ago` is `null` while she dozes. The key is absent before her first doze and once she leaves the chair.
 
 ### Result
 

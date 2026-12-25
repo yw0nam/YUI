@@ -194,7 +194,7 @@ export function createStateReader(ports: StateReaderPorts): StateReader {
         ...(doze
           ? {
               doze: {
-                for_min: minutesSince(doze.since, doze.wokeAt ?? at),
+                for_min: Math.max(1, minutesSince(doze.since, doze.wokeAt ?? at)),
                 woke_min_ago: doze.wokeAt === null ? null : minutesSince(doze.wokeAt, at),
               },
             }
