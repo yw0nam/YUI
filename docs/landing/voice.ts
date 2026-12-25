@@ -44,7 +44,6 @@ let muted = false;
 button.addEventListener("click", () => {
   muted = !muted;
   button.setAttribute("aria-pressed", String(muted));
-  button.setAttribute("aria-label", muted ? "Unmute her voice" : "Mute her voice");
   volume?.gain.setTargetAtTime(muted ? 0 : 1, volume.context.currentTime, 0.02);
 });
 let volume: GainNode | null = null;
