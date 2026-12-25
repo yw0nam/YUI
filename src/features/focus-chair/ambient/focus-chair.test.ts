@@ -283,6 +283,12 @@ describe("createFocusChair", () => {
     expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze", "gaze back"]);
   });
 
+  it("no doze is told before she is in the chair", () => {
+    setup({ seats: false });
+    wait(3 * MINUTE);
+    expect(chair?.doze()).toBeNull();
+  });
+
   it("tells her last doze from when it began, and forgets it once she leaves the chair", () => {
     vi.setSystemTime(0);
     const s = setup();
