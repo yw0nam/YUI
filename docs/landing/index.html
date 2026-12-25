@@ -46,7 +46,7 @@ body { margin: 0; background: var(--wall-b); color: var(--yui-text); font-family
 
 /* The terminal: a borderless window; the whole window is its drag handle. */
 .term { z-index: 2; width: min(620px, 47vw); min-height: 330px; padding: 16px 18px; border-radius: 12px; background: var(--term-bg); color: var(--term-fg); box-shadow: 0 0 0 1px var(--term-edge), var(--term-shadow);
-  font: 15px/23px var(--term-font); white-space: pre-wrap; overflow: clip; cursor: grab; touch-action: none; }
+  font: 15px/23px var(--term-font); white-space: pre-wrap; overflow-wrap: anywhere; overflow: clip; cursor: grab; touch-action: none; }
 .term:active { cursor: grabbing; }
 .term:focus-visible, .grab:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: 4px; }
 .term b { font-weight: 700; }

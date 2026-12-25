@@ -31,6 +31,8 @@ export async function askSent(line: string) {
       }),
     ]);
   }
+  // On a narrow page the line has wrapped and the input is taller now.
+  layout();
   send.focus({ preventScroll: true });
   await sent;
   show(form, false);

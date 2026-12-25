@@ -8,6 +8,8 @@ import { seatPoint, terminalRect, terminalTouched } from "./terminal";
 const WAVE_MS = 1900;
 /** Between a label and the terminal's edge it stands at. */
 const GAP = 18;
+/** The corner's buttons end 58 px from the top; a label stands 8 px below them at the highest. */
+const TOP = 66;
 /** The arrow is 11 px long and stops 3 px before what it points at. */
 const ARROW = 14;
 const HINTS = {
@@ -43,7 +45,7 @@ function putLabel(centre: number, y: number) {
   moveTo(
     coach,
     clamp(centre - coach.offsetWidth / 2, 8, p.width - coach.offsetWidth - 8),
-    clamp(y, 8, p.height - coach.offsetHeight - 8),
+    clamp(y, TOP, p.height - coach.offsetHeight - 8),
   );
 }
 
