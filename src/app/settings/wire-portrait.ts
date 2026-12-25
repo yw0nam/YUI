@@ -5,6 +5,13 @@ import type { Logger } from "../../logger";
 import type { VrmLoadResult } from "../../renderer";
 import type { PresetRegistry } from "../../settings/preset/preset-registry";
 
+export function wantsPortrait(
+  _registry: Pick<PresetRegistry, "get">,
+  _presetId: string,
+): boolean | undefined {
+  return undefined;
+}
+
 export function wirePortrait(deps: {
   presetId: string;
   registry: Pick<PresetRegistry, "get" | "setPortrait">;

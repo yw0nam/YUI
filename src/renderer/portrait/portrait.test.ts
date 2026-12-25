@@ -3,7 +3,7 @@
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
-import { portraitFrame, renderPortrait } from "./portrait";
+import { portraitFrame, renderPortrait, straightAlpha } from "./portrait";
 
 describe("portraitFrame", () => {
   it("frames the head between the neck and the top", () => {
@@ -20,7 +20,25 @@ describe("portraitFrame", () => {
   });
 });
 
-function makeVrm(): { vrm: VRM; head: THREE.Object3D } {
+describe("straightAlpha", () => {
+  it("gives a half-covered edge the colour of the surface it belongs to", () => {
+    // sRGB grey 96 at half cover is stored as 69: 0.117 linear, halved, encoded again.
+    const [r, g, b, a] = straightAlpha(new Uint8Array([69, 69, 69, 128]), 1);
+    for (const channel of [r, g, b]) expect(Math.abs(channel - 96)).toBeLessThanOrEqual(1);
+    expect(a).toBe(128);
+  });
+
+  it("leaves covered and empty pixels as they are and puts the top row first", () => {
+    const bottomRow = [10, 20, 30, 255, 0, 0, 0, 0];
+    const topRow = [200, 100, 50, 255, 40, 50, 60, 255];
+    expect([...straightAlpha(new Uint8Array([...bottomRow, ...topRow]), 2)]).toEqual([
+      ...topRow,
+      ...bottomRow,
+    ]);
+  });
+});
+
+function makeVrm(): VRM {
   const scene = new THREE.Group();
   const head = new THREE.Object3D();
   head.position.set(0.1, 1.5, 0.05);
@@ -31,13 +49,10 @@ function makeVrm(): { vrm: VRM; head: THREE.Object3D } {
   scene.add(head, neck, body);
   const bones: Record<string, THREE.Object3D> = { head, neck };
   return {
-    vrm: {
-      scene,
-      humanoid: { getRawBoneNode: (name: string) => bones[name] ?? null },
-      materials: [],
-    } as unknown as VRM,
-    head,
-  };
+    scene,
+    humanoid: { getRawBoneNode: (name: string) => bones[name] ?? null },
+    materials: [],
+  } as unknown as VRM;
 }
 
 function makeRenderer(render?: (scene: THREE.Scene, camera: THREE.Camera) => void) {
@@ -61,7 +76,6 @@ function makeRenderer(render?: (scene: THREE.Scene, camera: THREE.Camera) => voi
     setRenderTarget: (next: THREE.WebGLRenderTarget | null) => {
       target = next;
     },
-    clear: vi.fn(),
     render: vi.fn((scene: THREE.Scene, camera: THREE.Camera) => {
       drawn.push({ scene, target, planes });
       render?.(scene, camera);
@@ -78,7 +92,7 @@ function makeRenderer(render?: (scene: THREE.Scene, camera: THREE.Camera) => voi
 
 describe("renderPortrait", () => {
   it("fails with one warn line and restores the renderer when the readback is empty", () => {
-    const { vrm } = makeVrm();
+    const vrm = makeVrm();
     const harness = makeRenderer();
     const warn = vi.fn();
 
@@ -101,7 +115,7 @@ describe("renderPortrait", () => {
   });
 
   it("fails with one warn line and restores the renderer when the draw throws", () => {
-    const { vrm } = makeVrm();
+    const vrm = makeVrm();
     const harness = makeRenderer(() => {
       throw new Error("gpu lost");
     });

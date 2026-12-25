@@ -18,6 +18,10 @@ export function portraitFrame(input: {
   return { x: headX, y: (topY + neckY) / 2, side: FRAME_SCALE * (topY - neckY) };
 }
 
+export function straightAlpha(pixels: Uint8Array, _size: number): Uint8ClampedArray {
+  return new Uint8ClampedArray(pixels.length);
+}
+
 function hasVisiblePixel(pixels: Uint8Array): boolean {
   for (let i = 3; i < pixels.length; i += 4) {
     if (pixels[i] !== 0) return true;

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { storePortrait } from "../../io/assets/card/card-portrait";
 import type { VrmLoadResult } from "../../renderer";
 import type { PresetRegistry } from "../../settings/preset/preset-registry";
-import { wirePortrait } from "./wire-portrait";
+import { wantsPortrait, wirePortrait } from "./wire-portrait";
 
 const PRESET = "abcd1234";
 const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -38,6 +38,17 @@ function setup(storeImpl?: (presetId: string, dataUrl: string) => Promise<string
     dispose,
   };
 }
+
+describe("wantsPortrait", () => {
+  it.each([
+    ["no photo", { id: PRESET, name: "Mio" }, true],
+    ["a portrait of an earlier model", { id: PRESET, name: "Mio", portrait: "asset://p" }, true],
+    ["a photo", { id: PRESET, name: "Mio", thumbnail: "asset://t" }, false],
+  ])("a preset with %s", (_case, entry, wanted) => {
+    const registry = { get: () => ({ active: "default", list: [entry] }) };
+    expect(wantsPortrait(registry, PRESET)).toBe(wanted);
+  });
+});
 
 describe("wirePortrait", () => {
   it("skips a load that did not ask for a portrait", async () => {
