@@ -1,5 +1,6 @@
 import { $, announce, show } from "../shared/dom";
-import { layout } from "./layout";
+import { handFocus } from "./focus";
+import { arrange } from "./layout";
 
 const card = $("take"),
   copy = $("copy"),
@@ -13,7 +14,7 @@ copy.addEventListener("click", async () => {
     await navigator.clipboard.writeText(prompt.textContent ?? "");
     how.textContent = PASTE;
     copy.textContent = "Copied";
-    announce("Copied. Paste it into your coding agent.");
+    announce("Copied. Paste it to your agent.");
     clearTimeout(back);
     back = window.setTimeout(() => {
       copy.textContent = "Copy";
@@ -29,6 +30,7 @@ $("replay").addEventListener("click", () => location.reload());
 export function showTake() {
   show(card, true);
   show($("replay"), true);
-  layout();
-  announce("Want to bring your waifu to your desktop? The install prompt is ready to copy.");
+  arrange();
+  handFocus(copy, $("browser"));
+  announce("Your agent is still in the terminal. The line to paste is ready to copy.");
 }
