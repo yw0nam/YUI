@@ -50,6 +50,10 @@ export interface Climb {
   climb(): Promise<void>;
   /** The page or the browser changed size while she climbs. */
   resized(): void;
+  /** Ends a running climb and unparks her; true when one was running. */
+  end(): Promise<boolean>;
+  /** Seats her on the browser as it is now. */
+  seat(): Promise<void>;
 }
 
 interface Geometry {
@@ -246,5 +250,9 @@ export function createClimb(deps: ClimbDeps): Climb {
     resized() {
       active?.resize();
     },
+    async end() {
+      return false;
+    },
+    async seat() {},
   };
 }

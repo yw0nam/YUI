@@ -45,6 +45,7 @@ export function createHarness(
   const motions: string[] = [];
   const released: string[] = [];
   const yaws: Array<{ rad: number; ms: number }> = [];
+  const views: Array<{ x: number; y: number; width: number; height: number } | null> = [];
   const draggableCalls: Array<DragLimits | null> = [];
   const tickers = new Set<(ctx: TickContext) => void>();
   let perch: { edgeLocalYpx: number } | null = null;
@@ -102,7 +103,7 @@ export function createHarness(
       yaws.push({ rad, ms });
     },
     setViewWindow: (view: { x: number; y: number; width: number; height: number } | null) => {
-      void view;
+      views.push(view);
     },
     getCharacterAnchor: () => ({ ...FEET }),
     getCharacterWidthPx: () => CHAR_WIDTH,
@@ -154,6 +155,7 @@ export function createHarness(
     motions,
     released,
     yaws,
+    views: () => views,
     draggableCalls,
     perch: () => perch,
     browser: () => browserRect,

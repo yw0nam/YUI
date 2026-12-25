@@ -52,6 +52,8 @@ export interface Body {
   comeDown(): Promise<void>;
   /** The page or her box has a new size. */
   resized(): void;
+  /** Stops a running fall so she lands once the page is laid out again; true when she was falling. */
+  freezeFall(): boolean;
 }
 
 export function browserSide(browser: ScreenRect, page: ScreenRect, standOff: number): Side | null {
@@ -283,5 +285,6 @@ export function createBody(deps: BodyDeps): Body {
     browserMoved,
     comeDown,
     resized,
+    freezeFall: () => false,
   };
 }

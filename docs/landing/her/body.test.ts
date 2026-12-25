@@ -137,4 +137,24 @@ describe("createBody", () => {
     expect(h.box.rect().y + FEET.y).toBe(1000);
     expect(h.box.rect().x + FEET.x).toBeCloseTo(BROWSER.x + BROWSER.width + STAND_OFF);
   });
+  it("freezing a fall keeps her in the air until the page is laid out again, then lands her standing on the new floor", async () => {
+    const h = createHarness();
+    h.seatOnTop();
+    const down = h.body.comeDown();
+    h.tick(0.1);
+    const midY = h.box.rect().y;
+
+    expect(h.body.freezeFall()).toBe(true);
+    h.tick(1);
+    expect(h.body.posture()).toBe("fall");
+    expect(h.box.rect().y).toBe(midY);
+
+    h.setPage({ height: 1000 });
+    h.body.resized();
+    await flush();
+    await down;
+
+    expect(h.body.posture()).toBe("stand");
+    expect(h.box.rect().y + FEET.y).toBe(1000);
+  });
 });

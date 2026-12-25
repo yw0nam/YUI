@@ -40,7 +40,7 @@ describe("createClimb", () => {
     expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(560);
   });
 
-  it("a resize while she climbs ends her seated on the browser's top edge", async () => {
+  it("ending a climb on a resize unparks her before she is seated on the browser as it is now", async () => {
     const h = createHarness();
     const climbing = h.climb.climb();
     await flush();
@@ -51,9 +51,14 @@ describe("createClimb", () => {
     expect(h.motions).toEqual(["climb_up"]);
 
     h.setPage({ height: 1000 });
-    h.climb.resized();
+    const ended = h.climb.end();
     await flush();
     await flush();
+    expect(await ended).toBe(true);
+    expect(h.views().at(-1)).toBeNull();
+    expect(h.body.posture()).toBe("stand");
+
+    await h.climb.seat();
     await climbing;
     h.tick(0.1);
     h.tick(0.1);
