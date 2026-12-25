@@ -35,4 +35,15 @@ describe("createBox", () => {
     expect(el.style.transform).toBe("translate(500px, 200px)");
     expect(views.at(-1)).toBeNull();
   });
+  it("origin is the parked area while parked and her own place after unpark", () => {
+    const el = document.createElement("div");
+    const box = createBox(el, { x: 400, y: 100, width: 400, height: 600 });
+    const renderer = { setViewWindow() {} };
+
+    expect(box.origin()).toEqual({ x: 400, y: 100 });
+    box.park({ x: 100, y: 0, width: 900, height: 900 }, renderer);
+    expect(box.origin()).toEqual({ x: 100, y: 0 });
+    box.unpark();
+    expect(box.origin()).toEqual({ x: 400, y: 100 });
+  });
 });

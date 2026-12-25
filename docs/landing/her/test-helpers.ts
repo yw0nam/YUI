@@ -53,6 +53,8 @@ export function createHarness(
   let playhead = 0;
   let active: { active: boolean } | null = null;
   let fadeCalls = 0;
+  let parkedView = false;
+  const PARKED_SHIFT = { x: 123, y: 45 };
 
   const renderer = {
     onTick(fn: (ctx: TickContext) => void) {
@@ -103,9 +105,13 @@ export function createHarness(
       yaws.push({ rad, ms });
     },
     setViewWindow: (view: { x: number; y: number; width: number; height: number } | null) => {
+      parkedView = view !== null;
       views.push(view);
     },
-    getCharacterAnchor: () => ({ ...FEET }),
+    getCharacterAnchor: () =>
+      opts.parkedAnchor && parkedView
+        ? { x: FEET.x + PARKED_SHIFT.x, y: FEET.y + PARKED_SHIFT.y }
+        : { ...FEET },
     getCharacterWidthPx: () => CHAR_WIDTH,
     getPerchProbe: () => ({ seatPx: { ...SEAT }, charHpx: CHAR_HEIGHT }),
     setPerchTarget: (target: { edgeLocalYpx: number } | null) => {

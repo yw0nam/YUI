@@ -12,6 +12,8 @@ export type Box = Pick<ScreenWindow, "frame" | "moveTo" | "setFrame"> & {
   park(area: ScreenRect, renderer: BoxView): void;
   /** Puts the element back on her own place and clears the view window. */
   unpark(): void;
+  /** Where her canvas stands on the page: the parked area while parked, else her own place. */
+  origin(): { x: number; y: number };
 };
 
 export function createBox(el: HTMLElement, first: ScreenRect): Box {
@@ -61,6 +63,9 @@ export function createBox(el: HTMLElement, first: ScreenRect): Box {
       parked = null;
       place(current);
       old.renderer.setViewWindow(null);
+    },
+    origin() {
+      return { x: current.x, y: current.y };
     },
   };
 }

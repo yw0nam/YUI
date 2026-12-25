@@ -71,4 +71,16 @@ describe("createClimb", () => {
     expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(BROWSER.y);
     expect(h.current()).toBe("window_sit");
   });
+  it("unparks her canvas before reading her anchor to sit", async () => {
+    const h = createHarness({ parkedAnchor: true });
+    const climbing = h.climb.climb();
+    await h.tickUntil(() => h.body.posture() === "sit");
+    await climbing;
+    h.tick(0.1);
+    h.tick(0.1);
+    h.tick(0.1);
+
+    expect(h.box.rect().x + SEAT.x).toBe(620);
+    expect(h.views().at(-1)).toBeNull();
+  });
 });

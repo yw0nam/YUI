@@ -59,12 +59,23 @@ describe("createBody", () => {
     const h = createHarness();
     h.seatOnTop();
 
-    h.box.setFrame({ ...h.box.rect(), width: 400, height: 500 });
+    h.box.setFrame({ ...h.box.rect(), x: 100, width: 400, height: 500 });
     h.body.resized();
 
     expect(h.perch()?.edgeLocalYpx).toBe(0.72 * 500);
+    expect(h.box.rect().x).toBe(420);
     expect(h.box.rect().y).toBe(BROWSER.y - 0.72 * 500);
     expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(BROWSER.y);
+  });
+
+  it("a resize while she stands puts her on the floor at the browser's side", () => {
+    const h = createHarness();
+    h.box.setFrame({ x: 100, y: 200, width: 400, height: 600 });
+
+    h.body.resized();
+
+    expect(h.box.rect().x + FEET.x).toBeCloseTo(BROWSER.x + BROWSER.width + STAND_OFF);
+    expect(h.box.rect().y + FEET.y).toBe(900);
   });
 
   it("comes down beside the browser on the side with room, playing falling then landing on the floor", async () => {
