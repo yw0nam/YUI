@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { BROWSER, createHarness, flush, SEAT } from "./test-helpers";
+import { BROWSER, createHarness, FEET, flush, SEAT, STAND_OFF } from "./test-helpers";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -21,6 +21,20 @@ describe("createClimb", () => {
     expect(h.perch()?.edgeLocalYpx).toBe(0.72 * 600);
     expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(BROWSER.y);
     expect(h.current()).toBe("window_sit");
+  });
+
+  it("moves in to the wall to climb it", async () => {
+    const h = createHarness();
+    void h.climb.climb();
+    await flush();
+    const offWall = () => h.box.rect().x + FEET.x - (BROWSER.x + BROWSER.width);
+    expect(offWall()).toBeCloseTo(STAND_OFF);
+
+    for (let i = 0; i < 6; i++) h.tick(0.1);
+
+    expect(h.current()).toBe("climb_up");
+    expect(offWall()).toBeLessThan(STAND_OFF / 2);
+    expect(offWall()).toBeGreaterThan(0);
   });
 
   it("fades up onto the browser's top edge when neither side has room for her", async () => {

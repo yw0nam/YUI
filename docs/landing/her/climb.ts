@@ -53,6 +53,9 @@ export interface Climb {
   resized(): void;
 }
 
+/** The share of her way to the wall she moves in for the climb, so that her hands are on it. */
+const GRIP = 0.65;
+
 type Geometry = Places & { topY: number; floor: number };
 
 export function createClimb(deps: ClimbDeps): Climb {
@@ -124,6 +127,7 @@ export function createClimb(deps: ClimbDeps): Climb {
         await placeSeated((stopReason && geometry()) || geo);
       };
       const startX = geo.wallFeetX - geo.anchor.x;
+      const gripX = startX + GRIP * (geo.edgeX - geo.wallFeetX);
       const startY = geo.floor - geo.anchor.y;
       const cornerX = geo.edgeX - geo.anchor.x;
       const seatX = geo.seatFeetX - geo.anchor.x;
@@ -152,13 +156,13 @@ export function createClimb(deps: ClimbDeps): Climb {
       const loop = await runner.run({
         win: deps.box,
         fromX: startX,
-        toX: startX,
+        toX: gripX,
         fromY: startY,
         toY: startY - (rise - pullPx),
         motionId: CLIMB_UP_MOTION_ID,
         phase: "climb_up",
         pxPerMetre,
-        linearS: null,
+        linearS: CLIMB_YAW_EASE_MS / 1000,
         curveY: true,
         oneshot: false,
         handoffS: 0,
@@ -170,7 +174,7 @@ export function createClimb(deps: ClimbDeps): Climb {
 
       const pull = await runner.run({
         win: deps.box,
-        fromX: startX,
+        fromX: gripX,
         toX: cornerX,
         fromY: startY - (rise - pullPx),
         toY: startY - rise,
