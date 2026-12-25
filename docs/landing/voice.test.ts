@@ -264,6 +264,23 @@ describe("say", () => {
     expect(bubbleText()).toContain("just for tonight.");
   });
 
+  it("hush cuts the line still speaking and hides her bubble", async () => {
+    const { hush, say } = await import("./voice");
+    let done = false;
+    const spoken = say("arrive").then(() => {
+      done = true;
+    });
+    await vi.advanceTimersByTimeAsync(100);
+
+    hush();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).toBe(true);
+    expect(document.querySelector("#pet .yui-bubble")?.classList.contains("is-visible")).toBe(
+      false,
+    );
+    await spoken;
+  });
+
   it("a story line cuts the aside that is speaking", async () => {
     const { aside, say } = await import("./voice");
     const cut = aside("pat");

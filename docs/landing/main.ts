@@ -11,7 +11,7 @@ import { createSearch } from "./scene/search";
 import { showTake } from "./scene/take";
 import "./shared/pause";
 import { runStory } from "./story";
-import { say, showSound } from "./voice";
+import { hush, say, showSound } from "./voice";
 
 const her = (() => {
   try {
@@ -44,11 +44,21 @@ void runStory({
     act: (cue) => her.act(cue),
   },
   say,
-  askSent: () => {
+  askSent: async () => {
     showSound();
-    return askSent(close.relayout);
+    await askSent(close.relayout);
+    hush();
   },
-  search,
+  search: {
+    toList: () => search.toList(),
+    openFilm: () => search.openFilm(),
+    toCopy: (onSlow) => search.toCopy(onSlow),
+    pressPlay: () => search.pressPlay(),
+    showFilm: () => {
+      search.showFilm();
+      hush();
+    },
+  },
   choice,
   quit: close.port,
   showTake: () => {
