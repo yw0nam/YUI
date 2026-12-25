@@ -11,7 +11,7 @@ export interface AvailabilitySignals {
   posture(): Posture["state"];
   perched(): boolean;
   peeking(): boolean;
-  /** An ambient clip is playing: no other motion holds the body. */
+  /** An ambient clip plays and is no settings preview (`transient`): no other motion holds the body. */
   ambientMotion(): boolean;
 }
 

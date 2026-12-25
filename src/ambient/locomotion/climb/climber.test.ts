@@ -381,7 +381,11 @@ function makeHarness(
       playMotion,
       getCurrentMotion: () =>
         currentMotion
-          ? { ...currentMotion, kind: MOTION_KINDS[currentMotion.id] ?? ("oneshot" as MotionKind) }
+          ? {
+              ...currentMotion,
+              kind: MOTION_KINDS[currentMotion.id] ?? ("oneshot" as MotionKind),
+              transient: false,
+            }
           : null,
       getCurrentMotionTime: () => (currentMotion ? clipT : null),
       getMotionTravelAt: (id, t) => {

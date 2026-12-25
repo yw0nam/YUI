@@ -20,7 +20,11 @@ const MOTION_KINDS: Record<string, MotionKind> = {
 /** The renderer's committed-motion read: the clip and its registry kind. */
 function motionOf(current: { id: string; vrma_path: string } | null) {
   return current
-    ? { ...current, kind: MOTION_KINDS[current.id] ?? ("oneshot" as MotionKind) }
+    ? {
+        ...current,
+        kind: MOTION_KINDS[current.id] ?? ("oneshot" as MotionKind),
+        transient: false,
+      }
     : null;
 }
 

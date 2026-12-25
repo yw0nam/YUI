@@ -26,6 +26,7 @@ const IDLE: NonNullable<CurrentMotion> = {
   id: "idle",
   vrma_path: "/motions/idle.vrma",
   kind: "ambient",
+  transient: false,
 };
 
 function setup(opts: { mood?: MoodEmotion | null; closeness?: Closeness } = {}) {
@@ -214,7 +215,12 @@ describe("createLookAway — starting", () => {
   it("fires near her chest too, and while she sits", () => {
     const h = setup({ mood: "angry" });
     h.state.posture = "sitting";
-    h.state.motion = { id: "window_sit", vrma_path: "/motions/window_sit.vrma", kind: "state" };
+    h.state.motion = {
+      id: "window_sit",
+      vrma_path: "/motions/window_sit.vrma",
+      kind: "state",
+      transient: false,
+    };
 
     h.sample({ x: 10, y: 120 });
     h.advance(250);
@@ -364,7 +370,12 @@ describe("createLookAway — starting", () => {
     [
       "a reactive motion",
       (h) => {
-        h.state.motion = { id: "wave", vrma_path: "/motions/wave.vrma", kind: "reactive" };
+        h.state.motion = {
+          id: "wave",
+          vrma_path: "/motions/wave.vrma",
+          kind: "reactive",
+          transient: false,
+        };
         return () => {
           h.state.motion = IDLE;
         };
@@ -373,7 +384,12 @@ describe("createLookAway — starting", () => {
     [
       "a one-shot motion",
       (h) => {
-        h.state.motion = { id: "quit_take", vrma_path: "/motions/quit_take.vrma", kind: "oneshot" };
+        h.state.motion = {
+          id: "quit_take",
+          vrma_path: "/motions/quit_take.vrma",
+          kind: "oneshot",
+          transient: false,
+        };
         return () => {
           h.state.motion = IDLE;
         };

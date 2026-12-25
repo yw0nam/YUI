@@ -20,13 +20,19 @@ const noopLog: Tier1RenderDeps["log"] = {
 };
 
 function harness(opts: { dropsMotion?: boolean } = {}) {
-  let current: { id: string; vrma_path: string; kind: "oneshot" } | null = null;
+  let current: {
+    id: string;
+    vrma_path: string;
+    kind: "oneshot";
+    transient: boolean;
+  } | null = null;
   const applyDirective = vi.fn((env: ControlEnvelope): FaceLease | null => {
     if (!opts.dropsMotion && env.motion) {
       current = {
         id: env.motion.id,
         vrma_path: `/motions/${env.motion.id}.vrma`,
         kind: "oneshot",
+        transient: false,
       };
     }
     return env.emotion ? ({ release: vi.fn(), releaseAfterHold: vi.fn() } as FaceLease) : null;
