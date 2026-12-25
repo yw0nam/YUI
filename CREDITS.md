@@ -1,6 +1,6 @@
 # Credits
 
-YUI's source code is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE). The assets below are not covered by it. Each follows its own terms.
+YUI's source code is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE). It also covers the motion clips [made for YUI](#made-for-yui). Every other asset below follows its own terms.
 
 ## Motions
 
@@ -30,7 +30,11 @@ The locomotion clips `walk`, `jump`, `falling`, `landing` and the climb set (`cl
 
 ### Made for YUI
 
-The remaining clips, such as the launch entrance and the tool panel clips, were made for YUI with AI.
+The remaining clips were made for YUI with AI: the launch entrance (`entrance_*`), the tool panels (`tool_*`), the Quit button (`quit_*`), the Notepad (`note_*`) and the armchair (`chair_*`).
+
+They are under the [PolyForm Noncommercial License 1.0.0](LICENSE), as YUI's source code is: free for noncommercial use, modification and redistribution with attribution. Commercial use requires permission from the author. Every copy, changed or not, carries this credit:
+
+> Required Notice: Copyright © 2026 YoungWoo Nam (https://github.com/yw0nam/YUI)
 
 ## Default character
 

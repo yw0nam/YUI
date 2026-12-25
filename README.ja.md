@@ -121,4 +121,4 @@ YUIにはテレメトリー、アクセス解析、クラッシュレポート�
 
 モーションは、Shiny氏の[Mate Engine](https://github.com/shinyflvre/Mate-Engine)、necocoya氏の[EmoteSet_Free_v130](https://booth.pm/ja/items/1065089)、[Mixamo](https://www.mixamo.com/)、Bandai Namco Researchの[Motiondataset](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset)、そしてYUIのためにAIで作ったクリップを使っています。既定のキャラクターは、ピクシブ株式会社の[VRoid Studio](https://vroid.com/studio)のサンプルモデル AvatarSample_A です。デモ動画では、YUIに含まれていない別のVRMモデルと音声を使っています。利用条件の全文は[`CREDITS.md`](CREDITS.md)にあります。
 
-YUIはソースアベイラブルです。ソースコードは[PolyForm Noncommercial License 1.0.0](LICENSE)のもとでライセンスされており、クレジットを表記すれば、非商用での利用、改変、再配布は無料です。**商用利用には作者の許可が必要です**([https://github.com/yw0nam](https://github.com/yw0nam))。同梱のモーション、既定のキャラクター、アームチェア、音声区間検出のファイルには、それぞれ元のライセンスが適用されます。一覧は[`CREDITS.md`](CREDITS.md)をご覧ください。
+YUIはソースアベイラブルです。ソースコードは[PolyForm Noncommercial License 1.0.0](LICENSE)のもとでライセンスされており、クレジットを表記すれば、非商用での利用、改変、再配布は無料です。**商用利用には作者の許可が必要です**([https://github.com/yw0nam](https://github.com/yw0nam))。YUIのために作ったモーションにも同じ条件が適用されます。そのほかのモーション、既定のキャラクター、アームチェア、音声区間検出のファイルには、それぞれ元のライセンスが適用されます。一覧は[`CREDITS.md`](CREDITS.md)をご覧ください。
