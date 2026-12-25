@@ -23,10 +23,10 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 #### She moves and reacts more
 
 - While tools run, panels circle her and she works on one, standing, seated on a window, or in the armchair ([#2546](https://github.com/yw0nam/YUI/pull/2546), [#2818](https://github.com/yw0nam/YUI/pull/2818), [#2825](https://github.com/yw0nam/YUI/pull/2825)).
-- When a tool fails or takes long, she looks puzzled at her panels. Small comic marks show beside her head when her feeling changes or you touch her. **Dominant hand** on **Character** makes her left-handed at the panels ([#2578](https://github.com/yw0nam/YUI/pull/2578), [#2704](https://github.com/yw0nam/YUI/pull/2704), [#2550](https://github.com/yw0nam/YUI/pull/2550)).
+- When a tool fails or takes long, she looks puzzled at her panels. Comic marks show beside her head with some feelings, such as anger, and when you touch her. **Dominant hand** on **Character** makes her left-handed there ([#2578](https://github.com/yw0nam/YUI/pull/2578), [#2704](https://github.com/yw0nam/YUI/pull/2704), [#2550](https://github.com/yw0nam/YUI/pull/2550)).
 - She stands differently when she is still and when she speaks, gestures at some of her sentences, and plays a motion your agent picks to its end ([Motions](motions.md), [#2836](https://github.com/yw0nam/YUI/pull/2836)).
 - Her eyes, blinks and attention look more natural. She notices when you type or speak, and she looks thoughtful while you wait for a reply ([#2671](https://github.com/yw0nam/YUI/pull/2671), [#2676](https://github.com/yw0nam/YUI/pull/2676), [#2680](https://github.com/yw0nam/YUI/pull/2680), [#2691](https://github.com/yw0nam/YUI/pull/2691)).
-- Pick **Rest**, **Step aside**, **Turn off** or **Reset chat** and she may push the button away once. Full-screen apps and the **Excluded apps** you list stay quiet ([#2673](https://github.com/yw0nam/YUI/pull/2673)).
+- Pick **Rest**, **Step aside**, **Turn off** or **Reset chat** and she may push the button away once, unless a full-screen app or one of your **Excluded apps** is in front ([#2673](https://github.com/yw0nam/YUI/pull/2673)).
 - Pick **Quit** and she takes the button and hugs it. While she is angry or embarrassed, or keeps her distance from you, she turns her head from a cursor that stays near her face. **Playful reactions** on **Movement** turns both off, along with the mouth tape below ([#2681](https://github.com/yw0nam/YUI/pull/2681), [#2737](https://github.com/yw0nam/YUI/pull/2737)).
 - She climbs up from the bottom of the screen when YUI starts ([#2613](https://github.com/yw0nam/YUI/pull/2613)).
 - Add your own `.vrma` clips on **Character**, under **Advanced** and **Motion files**. Under **Places by situation** they can replace a built-in clip, join her idle rotation, or become motions the agent picks ([Custom motions](motions.md#custom-motions), [#2620](https://github.com/yw0nam/YUI/issues/2620)).
@@ -97,7 +97,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 
 - **Developer Tools** opens from **General**, under **Advanced** ([#2604](https://github.com/yw0nam/YUI/pull/2604)).
 - File search reaches Desktop, Documents and Downloads ([#2787](https://github.com/yw0nam/YUI/pull/2787)).
-- With the herdr plugin 0.5.0, an approval you answered at the terminal leaves its signal chip. When a coding agent stops for an approval, she tells you what it asks and sends the answer you pick ([#2810](https://github.com/yw0nam/YUI/pull/2810), [#2781](https://github.com/yw0nam/YUI/pull/2781)).
+- With the herdr plugin, she is told to ask you before she answers a coding agent's approval ([#2781](https://github.com/yw0nam/YUI/pull/2781)). From 0.5.0, an approval you answered at the terminal leaves its signal chip ([#2810](https://github.com/yw0nam/YUI/pull/2810)).
 
 #### OpenClaw and Hermes Agent
 
