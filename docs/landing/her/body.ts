@@ -1,6 +1,16 @@
+import { wallStandX } from "../../../src/ambient/locomotion/climb/climb-geometry";
+import {
+  FALL_MOTION_ID,
+  LAND_MOTION_ID,
+  stepFall,
+} from "../../../src/ambient/locomotion/fall/faller";
+import { MAX_STEP_DT_S } from "../../../src/ambient/locomotion/walk/walker";
+import { prefersReducedMotion } from "../../../src/ambient/liveliness/tier1";
 import type { ScreenRect } from "../../../src/contract";
 import type { Renderer } from "../../../src/renderer";
+import { easeInOut } from "../../../src/renderer/motion/yaw/body-yaw";
 import type { DragLimits } from "../scene/window";
+import { avatar } from "./assets";
 import type { Box } from "./box";
 
 export type Posture = "stand" | "sit" | "fall";
@@ -55,7 +65,10 @@ export function browserSide(
 
 export function createBody(deps: BodyDeps): Body {
   const { renderer } = deps;
+  const reduced = deps.reducedMotion ?? prefersReducedMotion;
   let posture: Posture = "stand";
+  let browserAtSeat: ScreenRect | null = null;
+  let fall: { stop: () => void } | null = null;
 
   const setPosture = (next: Posture): void => {
     if (posture === next) return;
@@ -63,17 +76,153 @@ export function createBody(deps: BodyDeps): Body {
     deps.onPosture?.(next);
   };
 
+  function standOffPx(): number {
+    return avatar.climb.wall_offset_frac * (renderer.getPerchProbe()?.charHpx ?? 0);
+  }
+
+  function dragLimits(browser: ScreenRect): DragLimits | null {
+    const probe = renderer.getPerchProbe();
+    const anchor = renderer.getCharacterAnchor();
+    if (!probe || !anchor) return null;
+    const page = deps.page();
+    const rect = deps.box.rect();
+    const half = (renderer.getCharacterWidthPx() ?? 0) / 2;
+    const seatX = rect.x + probe.seatPx.x - browser.x;
+    const headAbove = probe.seatPx.y - anchor.y + probe.charHpx;
+    return {
+      minX: page.x + half - seatX,
+      maxX: page.x + page.width - half - seatX,
+      minY: page.y + headAbove,
+      maxY: page.y + page.height,
+    };
+  }
+
+  /** Where she stands on the floor beside the browser: her side first, the left if the right has no room. */
+  function standingTarget(browser: ScreenRect) {
+    const page = deps.page();
+    const probe = renderer.getPerchProbe();
+    const anchor = renderer.getCharacterAnchor();
+    if (!probe || !anchor) return null;
+    const standOff = standOffPx();
+    const side = browserSide(browser, page, standOff);
+    const edgeX = side === "left" ? browser.x : browser.x + browser.width;
+    const raw = wallStandX(edgeX, side ?? "right", standOff);
+    const half = (renderer.getCharacterWidthPx() ?? 0) / 2;
+    const min = page.x + Math.min(half, page.width / 2);
+    const max = page.x + page.width - Math.min(half, page.width / 2);
+    const feetX = min <= max ? Math.max(min, Math.min(max, raw)) : page.x + page.width / 2;
+    return { x: feetX - anchor.x, y: page.y + page.height - anchor.y, side };
+  }
+
+  function seat(): void {
+    const browser = deps.browser();
+    const probe = renderer.getPerchProbe();
+    if (!browser || !probe) return;
+    browserAtSeat = { ...browser };
+    renderer.setPerchTarget({ edgeLocalYpx: browser.y - deps.box.rect().y });
+    deps.draggable?.(true, dragLimits(browser) ?? undefined);
+    setPosture("sit");
+  }
+
+  function browserMoved(): void {
+    if (posture !== "sit" || !browserAtSeat) return;
+    const next = deps.browser();
+    if (!next) return;
+    const dx = next.x - browserAtSeat.x;
+    const dy = next.y - browserAtSeat.y;
+    browserAtSeat = { ...next };
+    if (dx === 0 && dy === 0) return;
+    const rect = deps.box.rect();
+    void deps.box.moveTo(rect.x + dx, rect.y + dy);
+  }
+
+  function comeDown(): Promise<void> {
+    const browser = deps.browser();
+    renderer.setPerchTarget(null);
+    browserAtSeat = null;
+    deps.draggable?.(false);
+    const target = browser ? standingTarget(browser) : null;
+    if (!target) {
+      setPosture("stand");
+      return Promise.resolve();
+    }
+    const fadeMove = async () => {
+      await deps.box.moveTo(target.x, target.y);
+      setPosture("stand");
+    };
+    if (reduced() || target.side === null) {
+      const fade = deps.fade ?? ((move: () => void | Promise<void>) => Promise.resolve(move()));
+      return fade(fadeMove);
+    }
+    setPosture("fall");
+    renderer.playMotion({ id: FALL_MOTION_ID });
+    const rect = deps.box.rect();
+    const state = { y: rect.y, v: 0, toY: target.y };
+    const fromX = rect.x;
+    const fromY = rect.y;
+    return new Promise<void>((resolve) => {
+      let off = () => {};
+      let ended = false;
+      const handle = {
+        stop: () => {
+          if (ended) return;
+          ended = true;
+          off();
+          if (fall === handle) fall = null;
+          resolve();
+        },
+      };
+      fall = handle;
+      off = renderer.onTick(({ dt }) => {
+        const next = stepFall(state, Math.min(dt, MAX_STEP_DT_S), avatar.fall);
+        state.y = next.y;
+        state.v = next.v;
+        const span = target.y - fromY;
+        const share = span === 0 ? 1 : (state.y - fromY) / span;
+        const x = fromX + (target.x - fromX) * easeInOut(share);
+        void deps.box.moveTo(x, state.y);
+        if (!next.landed) return;
+        void deps.box.moveTo(target.x, target.y);
+        renderer.playMotion({ id: LAND_MOTION_ID });
+        setPosture("stand");
+        handle.stop();
+      });
+    });
+  }
+
+  function resized(): void {
+    const browser = deps.browser();
+    const page = deps.page();
+    if (posture === "fall") {
+      const target = browser ? standingTarget(browser) : null;
+      fall?.stop();
+      if (target) void deps.box.moveTo(target.x, target.y);
+      setPosture("stand");
+      return;
+    }
+    if (posture === "sit") {
+      if (!browser) return;
+      browserAtSeat = { ...browser };
+      renderer.setPerchTarget({ edgeLocalYpx: browser.y - deps.box.rect().y });
+      deps.draggable?.(true, dragLimits(browser) ?? undefined);
+      return;
+    }
+    const anchor = renderer.getCharacterAnchor();
+    if (!anchor) return;
+    const half = (renderer.getCharacterWidthPx() ?? 0) / 2;
+    const min = page.x + Math.min(half, page.width / 2);
+    const max = page.x + page.width - Math.min(half, page.width / 2);
+    const rect = deps.box.rect();
+    const feetX = rect.x + anchor.x;
+    const nextX = min <= max ? Math.max(min, Math.min(max, feetX)) : page.x + page.width / 2;
+    void deps.box.moveTo(nextX - anchor.x, page.y + page.height - anchor.y);
+  }
+
   return {
     posture: () => posture,
-    seat() {
-      void deps;
-      void renderer;
-      void setPosture;
-      void browserSide;
-      setPosture("stand");
-    },
-    browserMoved() {},
-    async comeDown() {},
-    resized() {},
+    seat,
+    browserMoved,
+    comeDown,
+    resized,
   };
 }
