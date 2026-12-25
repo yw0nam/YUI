@@ -1,0 +1,130 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from "vitest";
+import type { MotionKind, ScreenPoint, ScreenRect } from "../../../src/contract";
+import type { MotionClaim, TickContext } from "../../../src/renderer";
+import { createBody, type BodyDeps, type Posture } from "./body";
+import { createBox } from "./box";
+
+const PAGE: ScreenRect = { x: 0, y: 0, width: 1200, height: 800 };
+const BOX: ScreenRect = { x: 400, y: 100, width: 400, height: 600 };
+const FEET: ScreenPoint = { x: 200, y: 580 };
+const SEAT: ScreenPoint = { x: 200, y: 400 };
+const CHAR_HEIGHT = 560;
+const CHAR_WIDTH = 160;
+const TERMINAL: ScreenRect = { x: 400, y: 500, width: 500, height: 260 };
+
+const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+const MOTION_KINDS: Record<string, MotionKind> = {
+  drag: "reactive",
+  falling: "reactive",
+  landing: "oneshot",
+  window_sit: "state",
+};
+
+function harness(opts: { box?: Partial<ScreenRect>; terminal?: ScreenRect } = {}) {
+  const element = document.createElement("div");
+  document.body.appendChild(element);
+  const box = createBox(element, { ...BOX, ...opts.box });
+  let terminal: ScreenRect = { ...(opts.terminal ?? TERMINAL) };
+  const postures: Posture[] = [];
+  const motions: string[] = [];
+  const tickers = new Set<(ctx: TickContext) => void>();
+  let perch: { edgeLocalYpx: number } | null = null;
+  let current = "idle";
+  let active: { active: boolean } | null = null;
+
+  const renderer: BodyDeps["renderer"] = {
+    onTick(fn) {
+      tickers.add(fn);
+      return () => {
+        tickers.delete(fn);
+      };
+    },
+    playMotion(signal): MotionClaim | null {
+      if (!signal) {
+        if (active) active.active = false;
+        active = null;
+        current = "idle";
+        return null;
+      }
+      if (active) active.active = false;
+      const state = { active: true };
+      active = state;
+      current = signal.id;
+      motions.push(signal.id);
+      return {
+        id: signal.id,
+        isActive: () => state.active,
+        release: () => {
+          if (!state.active) return false;
+          state.active = false;
+          current = "idle";
+          return true;
+        },
+      };
+    },
+    getCurrentMotion: () =>
+      current === "idle"
+        ? { id: "idle", vrma_path: "", kind: "ambient", transient: false }
+        : {
+            id: current,
+            vrma_path: "",
+            kind: MOTION_KINDS[current] ?? "reactive",
+            transient: false,
+          },
+    getCharacterAnchor: () => ({ ...FEET }),
+    getCharacterWidthPx: () => CHAR_WIDTH,
+    getPerchProbe: () => ({ seatPx: { ...SEAT }, charHpx: CHAR_HEIGHT }),
+    setPerchTarget: (target) => {
+      perch = target;
+    },
+  };
+
+  const body = createBody({
+    renderer,
+    box,
+    page: () => ({ ...PAGE }),
+    terminal: () => ({ ...terminal }),
+    onPosture: (posture) => postures.push(posture),
+  });
+
+  return {
+    body,
+    box,
+    element,
+    postures,
+    motions,
+    perch: () => perch,
+    terminal: () => ({ ...terminal }),
+    moveTerminal(dx: number, dy: number): void {
+      terminal = { ...terminal, x: terminal.x + dx, y: terminal.y + dy };
+    },
+    setTerminal(rect: ScreenRect): void {
+      terminal = { ...rect };
+    },
+    tick(dt: number): void {
+      for (const fn of [...tickers]) fn({ dt, elapsed: 0, vrm: null as never });
+    },
+  };
+}
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("createBody", () => {
+  it("sits on the terminal's top edge when let go over it", async () => {
+    const h = harness();
+
+    h.body.grab({ x: 500, y: 200 });
+    h.body.dragTo({ x: 520, y: 210 });
+    h.body.release();
+    await flush();
+
+    expect(h.body.posture()).toBe("sit");
+    expect(h.motions).toEqual(["drag", "window_sit"]);
+    expect(h.perch()?.edgeLocalYpx).toBe(432);
+    expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(h.terminal().y);
+  });
+});
