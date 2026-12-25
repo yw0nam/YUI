@@ -29,7 +29,7 @@ describe("createCanvasSize", () => {
     createCanvasSize({
       mount,
       setSize: (w, h) => calls.push(["setSize", w, h]),
-      rigResize: (w, h) => calls.push(["rigResize", w, h]),
+      resizeRig: (w, h) => calls.push(["resizeRig", w, h]),
       draw: () => calls.push(["draw"]),
     });
     calls.length = 0;
@@ -37,6 +37,6 @@ describe("createCanvasSize", () => {
     width = 800;
     resized();
 
-    expect(calls).toEqual([["setSize", 800, 600], ["rigResize", 800, 600], ["draw"]]);
+    expect(calls).toEqual([["setSize", 800, 600], ["resizeRig", 800, 600], ["draw"]]);
   });
 });

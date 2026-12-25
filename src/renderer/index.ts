@@ -219,12 +219,10 @@ export function createRenderer(options: RendererOptions): Renderer {
     },
   });
 
-  // Cached mount rect (viewport-relative) for client→stage-local conversion
-  // (hitTest/setGazeCursor), refreshed alongside size on mount resize.
   const canvasSize = createCanvasSize({
     mount,
     setSize: (w, h) => renderer.setSize(w, h, false),
-    rigResize: rig.resize,
+    resizeRig: rig.resize,
     draw: () => renderer.render(scene, camera),
   });
 
