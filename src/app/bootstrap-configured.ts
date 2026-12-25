@@ -699,7 +699,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       register,
     });
     stateReader.bindPlace(settingsVisit.place);
-    wireFocusChair({
+    const focusChair = wireFocusChair({
       activeHours: phase1.activeHours,
       availability,
       renderer,
@@ -710,6 +710,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       isEntranceRunning: () => entrance?.isRunning() ?? false,
       register,
     });
+    stateReader.bindDoze(focusChair.doze);
 
     await wireStageGestures({
       stage,

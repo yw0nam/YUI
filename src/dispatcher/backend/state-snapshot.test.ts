@@ -76,6 +76,7 @@ function fixture(over: Partial<StateReaderPorts> = {}) {
     holding: () => "quit_pill",
     mouth: () => "taped",
     away: () => null,
+    doze: () => null,
     output: () => ({ voice: "unreachable", bubble: "voice_only" }),
     frontmost: () => ({ app: "Notes", window_title: "Groceries", since: FRONTMOST_SINCE }),
     rest: () => ({ kind: "rest", choice: "hour", startedAt: REST_START, endsAt: REST_END }),

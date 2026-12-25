@@ -40,7 +40,7 @@ export interface StateReaderPorts {
   mouth(): Mouth;
   away(): AwayKind;
   /** Her last doze in the armchair, in epoch ms, or null. */
-  doze?(): { since: number; wokeAt: number | null } | null;
+  doze(): { since: number; wokeAt: number | null } | null;
   output(): OutputState;
   frontmost(): FrontmostState | undefined;
   /** The Rest, Focus or off span holding her own turns, or null. */
@@ -175,6 +175,7 @@ export function createStateReader(ports: StateReaderPorts): StateReader {
         ? (({ perched_on: _perched, ...rest }) => rest)(posture)
         : posture;
     const mood = ports.mood(at);
+    const doze = ports.doze();
     const rest = ports.rest();
     const held = ports.frontmost();
     const frontmost = held && hidden(held.app) ? undefined : held;
@@ -190,6 +191,14 @@ export function createStateReader(ports: StateReaderPorts): StateReader {
         holding: ports.holding(),
         mouth: ports.mouth(),
         away: ports.away(),
+        ...(doze
+          ? {
+              doze: {
+                for_min: minutesSince(doze.since, doze.wokeAt ?? at),
+                woke_min_ago: doze.wokeAt === null ? null : minutesSince(doze.wokeAt, at),
+              },
+            }
+          : {}),
       },
       output: ports.output(),
       ...(frontmost ? { frontmost } : {}),
