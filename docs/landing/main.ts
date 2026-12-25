@@ -1,20 +1,46 @@
-import "../../src/ui/tokens.css";
-import "@xterm/xterm/css/xterm.css";
+import "../../src/styles.css";
 import "./shared/theme";
-import "./pointer";
-import "./resize";
-import { baseline, initializeBody } from "./character/body";
-import { setBaseline } from "./character/motion";
-import { startLoop } from "./loop";
-import { startSession, startStory } from "./story-live";
-import { onTerminalPlaced, placeScene } from "./terminal";
+import { askSent } from "./scene/ask";
+import { createGuide } from "./scene/guide";
+import { createHer } from "./scene/her";
+import { layout } from "./scene/layout";
+import { showTake } from "./scene/take";
+import { onTerminalMoved, placeTerminal, terminal } from "./scene/terminal";
+import { work } from "./scene/work";
+import { runStory } from "./story";
+import { say, showSound } from "./voice";
 
-if (import.meta.env.DEV) {
-  void import("./debug");
-}
-setBaseline(baseline);
-onTerminalPlaced(startSession);
-placeScene();
-initializeBody();
-startLoop();
-startStory();
+placeTerminal();
+layout();
+const her = createHer();
+onTerminalMoved(() => {
+  her.terminalMoved();
+  layout();
+});
+addEventListener("resize", () => {
+  placeTerminal();
+  her.resized();
+  layout();
+});
+
+void runStory({
+  terminal,
+  her: {
+    load: her.load,
+    enter: her.enter,
+    seated: her.seated,
+    work: () => work(her.renderer),
+    say: (line) => {
+      her.smile();
+      return say(line);
+    },
+  },
+  guide: createGuide(her),
+  ask: {
+    sent: (line) => {
+      showSound();
+      return askSent(line);
+    },
+  },
+  take: { show: showTake },
+});

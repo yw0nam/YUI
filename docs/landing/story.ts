@@ -23,5 +23,31 @@ export interface StoryPorts {
   take: { show(): void };
 }
 
+const ASK_LINE = "Run the checkout tests.";
+const ANSWER_LINE = "1,284 tests passed. Want me to open the PR for review?";
+
 /** The seven scenes in their order; scenes 3 and 4 wait for the visitor. */
-export async function runStory(_ports: StoryPorts): Promise<void> {}
+export async function runStory({ terminal, her, guide, ask, take }: StoryPorts): Promise<void> {
+  const woken = terminal.wake();
+  while (
+    !(await her.load(terminal.progress).then(
+      () => true,
+      () => false,
+    ))
+  ) {
+    await woken;
+    await terminal.failed();
+  }
+  await woken;
+  await terminal.ready();
+  await her.enter();
+  guide.show("seat");
+  await her.seated();
+  guide.show(null);
+  await ask.sent(ASK_LINE);
+  guide.show("move");
+  await her.work();
+  guide.show(null);
+  await her.say(ANSWER_LINE);
+  take.show();
+}

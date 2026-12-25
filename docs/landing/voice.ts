@@ -1,62 +1,93 @@
-import { $ } from "./shared/dom";
-
+import { createSurfaces } from "../../src/ui/surfaces/surfaces";
+import { $, announce, reduced, show } from "./shared/dom";
+import { wait } from "./shared/math";
 import closingUrl from "./voice/closing.mp3?url";
 
 const LIPSYNC_GAIN = 6;
-const voiceState = {
-  actx: null as AudioContext | null,
-  analyser: null as AnalyserNode | null,
-  tdBuf: null as Uint8Array<ArrayBuffer> | null,
-  speaking: false,
-  muted: false,
-};
-const voiceBytes = fetch(closingUrl)
+const LETTERS_PER_MS = 1 / 40;
+
+const bubble = createSurfaces({
+  mount: $("pet"),
+  tool: { showTool() {}, finishTool() {}, hideTool() {} },
+  namePlate: true,
+});
+bubble.plate.setName("Yui");
+bubble.leanTail("left");
+
+const recording = fetch(closingUrl)
   .then((r) => (r.ok ? r.arrayBuffer() : null))
   .catch(() => null);
-function ensureAudio() {
-  if (!voiceState.actx) {
-    voiceState.actx = new AudioContext();
-    voiceState.analyser = voiceState.actx.createAnalyser();
-    voiceState.analyser.fftSize = 256;
-    voiceState.analyser.connect(voiceState.actx.destination);
-    voiceState.tdBuf = new Uint8Array(voiceState.analyser.fftSize);
+let audio: { context: AudioContext; analyser: AnalyserNode } | null = null;
+/** A browser lets a page make sound only from a press or a key. */
+function unlock() {
+  if (!audio) {
+    const context = new AudioContext();
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.connect(context.destination);
+    audio = { context, analyser };
   }
-  if (voiceState.actx.state === "suspended") voiceState.actx.resume();
+  if (audio.context.state === "suspended") void audio.context.resume();
 }
-addEventListener("pointerdown", ensureAudio, { capture: true });
-addEventListener("keydown", ensureAudio, { capture: true });
-export async function speakAudio() {
-  const bytes = await voiceBytes;
-  const audio = await voiceState.actx!.decodeAudioData(bytes!.slice(0));
-  const src = voiceState.actx!.createBufferSource();
-  src.buffer = audio;
-  src.connect(voiceState.analyser!);
-  voiceState.speaking = true;
-  src.start();
-  return new Promise<void>((res) => {
-    src.onended = () => {
-      voiceState.speaking = false;
-      res();
-    };
-  });
-}
-export function rms() {
-  voiceState.analyser!.getByteTimeDomainData(voiceState.tdBuf!);
-  let sum = 0;
-  for (const v of voiceState.tdBuf!) {
-    const x = (v - 128) / 128;
-    sum += x * x;
-  }
-  return Math.min(1, Math.sqrt(sum / voiceState.tdBuf!.length) * LIPSYNC_GAIN);
-}
-export const soundBtn = $("sound");
-soundBtn.addEventListener("click", () => {
-  voiceState.muted = !voiceState.muted;
-  soundBtn.setAttribute("aria-pressed", String(voiceState.muted));
-  soundBtn.setAttribute("aria-label", voiceState.muted ? "Unmute her voice" : "Mute her voice");
-});
+addEventListener("pointerdown", unlock, { capture: true });
+addEventListener("keydown", unlock, { capture: true });
 
-export const isSpeaking = () => voiceState.speaking;
-export async function canSpeak() {
-  return !voiceState.muted && !!voiceState.actx && !!(await voiceBytes);
+const button = $("sound");
+let muted = false;
+button.addEventListener("click", () => {
+  muted = !muted;
+  button.setAttribute("aria-pressed", String(muted));
+  button.setAttribute("aria-label", muted ? "Unmute her voice" : "Mute her voice");
+  volume?.gain.setTargetAtTime(muted ? 0 : 1, volume.context.currentTime, 0.02);
+});
+let volume: GainNode | null = null;
+let samples: Uint8Array<ArrayBuffer> | null = null;
+let written = false;
+
+/** How far her mouth is open now, 0 to 1. */
+export function mouth(now: number) {
+  if (samples && audio) {
+    audio.analyser.getByteTimeDomainData(samples);
+    const sum = samples.reduce((acc, v) => acc + ((v - 128) / 128) ** 2, 0);
+    return Math.min(1, Math.sqrt(sum / samples.length) * LIPSYNC_GAIN);
+  }
+  return written ? 0.15 + 0.45 * Math.abs(Math.sin(now / 85) * Math.sin(now / 53)) : 0;
+}
+
+async function speak(bytes: ArrayBuffer, { context, analyser }: NonNullable<typeof audio>) {
+  const source = context.createBufferSource();
+  source.buffer = await context.decodeAudioData(bytes.slice(0));
+  volume = context.createGain();
+  source.connect(analyser);
+  analyser.disconnect();
+  analyser.connect(volume).connect(context.destination);
+  samples = new Uint8Array(analyser.fftSize);
+  await new Promise<void>((done) => {
+    source.onended = () => done();
+    source.start();
+  });
+  samples = null;
+}
+
+/** Shows her own face on the bubble's name plate. */
+export const showFace = (portrait: string | null | undefined) =>
+  bubble.plate.setFace({ id: "yui", name: "Yui", ...(portrait && { portrait }) });
+
+export const showSound = () => show(button, true);
+
+/** Says the line in her bubble, aloud when the page may make sound. */
+export async function say(line: string) {
+  const bytes = await recording,
+    aloud = !muted && audio && bytes ? speak(bytes, audio) : null;
+  announce(line);
+  written = !aloud;
+  bubble.beginSpeech();
+  for (const word of line.match(/\S+\s*/g) ?? []) {
+    bubble.pushSpeech(word);
+    await wait(reduced ? 0 : 45);
+  }
+  bubble.endSpeech({ defer: true });
+  await (aloud ?? wait(line.length / LETTERS_PER_MS));
+  written = false;
+  bubble.finishSpeech();
 }
