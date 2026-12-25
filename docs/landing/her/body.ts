@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from "../../../src/ambient/liveliness/tier1";
 import { createFaller } from "../../../src/ambient/locomotion/fall/faller";
 import type { ScreenPoint, ScreenRect, WindowRect } from "../../../src/contract";
 import { createFootprintReader } from "../../../src/io/window/geometry/footprint";
@@ -48,6 +49,16 @@ const terminalWindow = (rect: ScreenRect): WindowRect => ({
   threadsWindow: false,
 });
 
+const SEAT_GLIDE_MS = 300;
+
+interface Glide {
+  from: number;
+  to: number;
+  line: number;
+  elapsedMs: number;
+  off: () => void;
+}
+
 export function createBody(deps: BodyDeps): Body {
   const { renderer } = deps;
   let posture: Posture = "stand";
@@ -55,6 +66,7 @@ export function createBody(deps: BodyDeps): Body {
   let dragClaim: MotionClaim | null = null;
   let sitClaim: MotionClaim | null = null;
   let terminalAtSeat: ScreenRect | null = null;
+  let glide: Glide | null = null;
 
   const setPosture = (next: Posture): void => {
     if (posture === next) return;
@@ -67,7 +79,13 @@ export function createBody(deps: BodyDeps): Body {
     dragClaim = null;
   };
 
+  const stopGlide = (): void => {
+    glide?.off();
+    glide = null;
+  };
+
   const unseat = (): void => {
+    stopGlide();
     renderer.setPerchTarget(null);
     sitClaim?.release();
     sitClaim = null;
@@ -106,18 +124,47 @@ export function createBody(deps: BodyDeps): Body {
     onEnd: () => {},
   });
 
+  function stepGlide(g: Glide, dt: number): void {
+    if (glide !== g) return;
+    g.elapsedMs += dt * 1000;
+    const share = Math.min(1, g.elapsedMs / SEAT_GLIDE_MS);
+    const nextLine = share >= 1 ? g.to : g.from + (g.to - g.from) * share;
+    const step = g.line - nextLine;
+    const rect = deps.box.rect();
+    void deps.box.moveTo(rect.x, rect.y + step);
+    renderer.setPerchTarget({ edgeLocalYpx: nextLine });
+    g.line = nextLine;
+    if (share >= 1) stopGlide();
+  }
+
   function seat(x: number): void {
     const term = deps.terminal();
     if (!term) return;
+    stopGlide();
     endDrag();
     const rect = deps.box.rect();
     const seatLocalX = renderer.getPerchProbe()?.seatPx.x ?? rect.width / 2;
-    const line = 0.72 * rect.height;
-    void deps.box.moveTo(x - seatLocalX, term.y - line);
-    renderer.setPerchTarget({ edgeLocalYpx: term.y - deps.box.rect().y });
+    const line = term.y - rect.y;
+    const target = 0.72 * rect.height;
+    const reduced = (deps.reducedMotion ?? prefersReducedMotion)();
+    const boxX = x - seatLocalX;
+    const boxY = reduced ? rect.y + (line - target) : rect.y;
+    const startLine = reduced ? target : line;
+    if (boxX !== rect.x || boxY !== rect.y) void deps.box.moveTo(boxX, boxY);
+    renderer.setPerchTarget({ edgeLocalYpx: startLine });
     sitClaim = renderer.playMotion({ id: "window_sit" });
     terminalAtSeat = { ...term };
     setPosture("sit");
+    if (reduced || startLine === target) return;
+    const g: Glide = {
+      from: startLine,
+      to: target,
+      line: startLine,
+      elapsedMs: 0,
+      off: () => {},
+    };
+    glide = g;
+    g.off = renderer.onTick(({ dt }) => stepGlide(g, dt));
   }
 
   function seatHere(): void {
@@ -127,6 +174,7 @@ export function createBody(deps: BodyDeps): Body {
   }
 
   function drop(): void {
+    stopGlide();
     endDrag();
     bringIntoPage();
     void faller.drop().then((settled) => {
@@ -215,6 +263,7 @@ export function createBody(deps: BodyDeps): Body {
   }
 
   function resized(): void {
+    stopGlide();
     if (posture === "sit") {
       const term = deps.terminal();
       if (!term) return;
