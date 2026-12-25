@@ -161,11 +161,14 @@ describe("enter", () => {
     expect(h.element.style.transform).toBe("translate(500px, 360px)");
   });
 
-  it("calls onSlip once when the peek clip slips down", () => {
-    const h = harness();
+  /** The Entrance's watch while the peek clip plays, with the times the terminal went down. */
+  function watchPeek(h: ReturnType<typeof harness>) {
     let slips = 0;
-    const never = new Promise<void>(() => {});
-    void watchFeetDown({
+    let end = () => {};
+    const done = new Promise<void>((resolve) => {
+      end = resolve;
+    });
+    const landed = watchFeetDown({
       renderer: {
         onTick: h.deps.renderer.onTick,
         getCurrentMotionTime: h.deps.renderer.getCurrentMotionTime,
@@ -176,20 +179,42 @@ describe("enter", () => {
           transient: false,
         }),
       },
-      done: never,
+      done,
       onReveal: () => {},
       onEnd: () => {},
       onSlip: () => slips++,
     });
+    return { slips: () => slips, end, landed };
+  }
+
+  it("takes the terminal down when the Entrance is cut before she slips down", async () => {
+    const h = harness();
+    const watch = watchPeek(h);
+    h.tickAt(2);
+    expect(watch.slips()).toBe(0);
+
+    watch.end();
+    await watch.landed;
+
+    expect(watch.slips()).toBe(1);
+  });
+
+  it("takes the terminal down once, as she slips down, and not again at the end", async () => {
+    const h = harness();
+    const watch = watchPeek(h);
 
     h.tickAt(0.5);
-    expect(slips).toBe(0);
+    expect(watch.slips()).toBe(0);
     h.tickAt(4.76);
-    expect(slips).toBe(0);
+    expect(watch.slips()).toBe(0);
     h.tickAt(4.77);
-    expect(slips).toBe(1);
+    expect(watch.slips()).toBe(1);
     h.tickAt(5);
-    expect(slips).toBe(1);
+    expect(watch.slips()).toBe(1);
+
+    watch.end();
+    await watch.landed;
+    expect(watch.slips()).toBe(1);
   });
 
   it("under reduced motion she stands on the floor and the terminal goes at once", async () => {
