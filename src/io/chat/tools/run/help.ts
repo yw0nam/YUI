@@ -58,7 +58,7 @@ const RULES = `1. Await every yui call; the returned value is the tool result.
 2. Return a JSON value the model reads; no prose around it.
 3. Put every setting that needs Allow into one write, with a why the user reads on the card; a second such write while one waits answers an error.
 4. Rows marked allow wait for the user; denied or no answer changes nothing.
-5. The result lists the answers of every write that finished under writes, one entry per write.
+5. The result lists the answers of every write that finished under writes.
 6. After denied or no answer, tell the user in your own words and do not repeat the same write in this turn. Text after ok: or denied: is the user's note to you.
 7. Await one call that waits for the user's Allow (a write with allow rows, terminal.read, terminal.write) before you start another.
 8. A yui call that fails returns its error text; only a wrong argument throws.

@@ -96,7 +96,7 @@ One listener on one port serves every window, and the path chooses the recipient
 
 The `/avatar/state` answer, bare or under `/presets/<id>/`, is `{ body, output }`. Its `body.position` is that pet window's top-left in screen points: logical points, top-left origin, y down.
 
-`body` carries the snapshot body facts: `posture`, `since`, `for_min`, `place`, `holding`, `mouth`, `away`, `position`, `moving`, `vrm_id` and `vrm_label`, plus [`doze`](client-tools.md#the-state-snapshot) in the armchair. `output` is `{ voice, bubble }`. Private facts such as `frontmost`, `mood`, `relations` and `characters` stay off the unauthenticated loopback route.
+`body` carries the snapshot body facts: `posture`, `since`, `for_min`, `place`, `holding`, `mouth`, `away`, `position`, `moving`, `vrm_id` and `vrm_label`, plus [`doze`](client-tools.md#the-doze-in-the-state-snapshot) in the armchair. `output` is `{ voice, bubble }`. Private facts such as `frontmost`, `mood`, `relations` and `characters` stay off the unauthenticated loopback route.
 
 ### Preset ids
 

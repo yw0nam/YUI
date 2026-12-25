@@ -365,7 +365,6 @@ The browser build has no `yui_run`, so it has none of these.
 
 - `yui.state.read()` returns the window's one `StateSnapshot`: `time`, `timezone`, `body`, `output`, `frontmost`, `do_not_disturb`, `mood`, `relations`, `together`, `last_together`, `characters`, `running_since`, `permissions` and `decision_model`, plus `threads_waiting` in `main` when a Thread waits.
 - `body` is `{ posture, since, for_min, place, holding, mouth, away, position, moving, vrm_id, vrm_label }`. `posture` carries the held posture, `seat` in the armchair, and any `perched_on` window and `edge`.
-- `body.doze` is `{ for_min, woke_min_ago }`, her last doze in the armchair, with `woke_min_ago` `null` while she dozes. It is absent before her first doze and once she leaves the chair.
 - `place` is `desktop` or `settings_stage`, `holding` is `quit_pill`, `notepad` or `null`, `mouth` is `taped` or `null`, and `away` is `stepped_aside`, `presenting`, `screen_locked` or `null`.
 - `output` is `{ voice, bubble }`: `voice` is `on`, `off` or `unreachable`, and `bubble` is `always` or `voice_only`. `body.position` is the pet window's origin and monitor.
 - `mood` is `{ emotion_id, intensity, reason, updated_at, for_min }`, where `intensity` is the decayed band and `for_min` the whole minutes since the write, or `null` when none is in force or the Mood switch is off.
@@ -379,6 +378,10 @@ A yui call that fails returns its error text as a value. Only a wrong argument t
 
 - `decision_model` is `connected`, `off`, `refused`, `used_up` or `unreachable`; it is not sent in the per-turn client context.
 - It is `off` while the noticing switch is off or paused, or no accepted key is held for the chosen provider. Otherwise it is the recorded decision health, where `ok` reads `connected`; it carries no provider, address, key or reset time.
+
+#### The doze in the state snapshot
+
+`body.doze` is `{ for_min, woke_min_ago }`, her last doze in the armchair. `woke_min_ago` is `null` while she dozes. The key is absent before her first doze and once she leaves the chair.
 
 ### Result
 
