@@ -116,6 +116,16 @@ describe("window drag and arrow keys", () => {
     expect(h.screen.browserRect()).toMatchObject({ x: 100, y: 200 });
   });
 
+  it("takes Tab and names its keys only while it can be moved", async () => {
+    const h = await open();
+    const state = () => ({ tab: h.el.tabIndex, keys: /arrow keys/.test(h.el.ariaLabel ?? "") });
+
+    h.screen.setDraggable(true, { minX: 0, maxX: 600, minY: 0, maxY: 470 });
+    expect(state()).toEqual({ tab: 0, keys: true });
+    h.screen.setDraggable(false);
+    expect(state()).toEqual({ tab: -1, keys: false });
+  });
+
   it("setDraggable(false) ends a drag that is running", async () => {
     const h = await open();
     const events: string[] = [];

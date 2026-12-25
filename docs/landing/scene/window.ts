@@ -12,6 +12,7 @@ export interface DragLimits {
 }
 
 const NUDGE_PX = 24;
+const NAME = "The browser your agent works in.";
 const el = browser.el;
 const at = { x: 0, y: 0 };
 let movable = false;
@@ -51,6 +52,8 @@ export function placeWindow(x: number, y: number): void {
 export function setDraggable(on: boolean, next: DragLimits | null = null): void {
   movable = on;
   limits = next;
+  el.tabIndex = on ? 0 : -1;
+  el.ariaLabel = on ? `${NAME} Drag it, or move it with the arrow keys.` : NAME;
   if (!on) endDrag();
 }
 
