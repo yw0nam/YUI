@@ -77,6 +77,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 
 #### Character and voice
 
+- Light skin and white clothes keep their colour. They used to wash out to white ([#2838](https://github.com/yw0nam/YUI/pull/2838)).
 - She no longer jumps when she leaves a window seat ([#2832](https://github.com/yw0nam/YUI/pull/2832)).
 - A sentence no longer breaks inside `3.14` or `config.json` ([#2651](https://github.com/yw0nam/YUI/pull/2651)).
 - A reply that carries only an emotion no longer ends the motion she is playing ([#2609](https://github.com/yw0nam/YUI/pull/2609)).
