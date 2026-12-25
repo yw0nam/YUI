@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { MotionKind, ScreenPoint, ScreenRect } from "../../../src/contract";
 import type { MotionClaim, TickContext } from "../../../src/renderer";
-import { createBody, type BodyDeps, type Posture } from "./body";
+import { type BodyDeps, createBody, type Posture } from "./body";
 import { createBox } from "./box";
 
 const PAGE: ScreenRect = { x: 0, y: 0, width: 1200, height: 800 };
