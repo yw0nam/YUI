@@ -1237,15 +1237,15 @@ The last example loses the timing. Use separate cues when different parts of the
 
 No. Call `generate_express` for every sentence that should have an expression cue. Her face returns at the next reply sentence with no emotion, at playback end, and on interrupt or abort. Calling the tool again for a sentence keeps the face, with no drop to her rest between cues.
 
-A motion cue plays once to its end, and a newer motion replaces it. An interrupt or abort returns her to idle.
-
 She returns to the newest face still held beneath, else her rest (the Mood in force at a low weight, else neutral).
+
+A motion cue plays once to its end, and a newer motion replaces it. An interrupt or abort returns her to idle.
 
 ### What happens when text is streamed without `generate_express`?
 
 The sentence is spoken normally, with no voice direction and no new expression cue. A reply sentence with no emotion also gives back the previous sentence's cue face, revealing the face still held beneath, else her rest.
 
-A sentence with no motion cue leaves her motion as it is. A spoken sentence with no motion may get a co-speech gesture the client plays; a chosen motion replaces it. A reply whose cue carries `emotion_id` but no `motion_id` leaves her motion as it is.
+A sentence with no motion cue does not stop a playing motion. When it is spoken while she is free, the client may play a co-speech gesture, and a chosen motion replaces it.
 
 A reply that speaks nothing and carries no cue leaves expression and motion as they are.
 

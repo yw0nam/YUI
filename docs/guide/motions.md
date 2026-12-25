@@ -53,7 +53,7 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 | `body_tap_distant` | oneshot | no | The chest and hips tap clip at closeness `distant`: `suneru.vrma`. `broker_publish: false`. | necocoya `06_suneru` | 4.2s |
 | `sheepish` | oneshot | no | — | PET_POSE/PET_POSE_2 | 6.8s |
 | `calm` | oneshot | no | — | PET_POSE/PET_POSE_3 | 5.0s |
-| `talk` | oneshot | no | Co-speech gesture: a random pool of three clips the client plays over the speaking base at a spoken sentence with no motion cue, while she stands free and only an ambient clip plays. Priority 50, `broker_publish: false`. | Authored (YUI) | — |
+| `talk` | oneshot | no | Co-speech gesture: at about half of the spoken sentences with no motion cue, and none under reduced motion, the client plays a random clip from this pool over `calm` while she stands free and no other motion plays. Priority 50, `broker_publish: false`. | Authored (YUI) | — |
 | `peek` | state | yes (cycle) | Held while side-perched. The clip mirrors on its configured side. `crossfade_loop: true`: the clip clamps on its last frame and crossfades back to frame 0 (`fade_ms: 700`) each loop, hiding the wrap seam. `broker_publish: false`. | PET_HIDING/PET_HIDE | 14.0s |
 | `thinking` | state | yes | Looping thinking clip, played by the client as a TTFT latency affordance (see [Thinking](#thinking)). `pingpong: true` (single variant), priority 50. `broker_publish: false`. Purchased asset at `public/purchased_motions/thinking.vrma`; falls back to `thinking_free` (`idle_04`) when absent. | もいらんど thinking | — |
 | `thinking_free` | state | yes | Free stand-in for `thinking` when the purchased clip is absent: the `idle_04` clip under the same policy. `pingpong: true` (single variant), priority 50. `broker_publish: false`. | UPDATE_2/PET_IDLE_UPDATE2_03 | 11.4s |
@@ -367,7 +367,7 @@ The agent-selectable set is `happy, laugh, embarrassed, sheepish, dance, sulk, s
 | `body_tap`, `body_tap_closer`, `body_tap_distant` | `broker_publish: false`, the chest and hips tap clips; `embarrassed` stays agent-selectable |
 | `peek`, `window_sit` | `broker_publish: false`, client-held perch states |
 | `thinking`, `thinking_free` | `broker_publish: false`, client-played TTFT affordance |
-| `talk` | `broker_publish: false`, the client's co-speech gesture over the speaking base |
+| `talk` | `broker_publish: false`, the client's co-speech gesture over `calm` |
 | `calm` | `broker_publish: false`, the Settings visit's entry clip |
 | `walk` | `kind: reactive` + `broker_publish: false`, the client-scheduled ambient stroll |
 | `jump` | `broker_publish: false`, its window-to-window crossing |
@@ -388,7 +388,7 @@ The agent-selectable set is `happy, laugh, embarrassed, sheepish, dance, sulk, s
 **Settings › Character › Advanced › Places by situation** sets every motion choice for the character the settings window edits. Each character keeps its own choices in `yui.motion_settings`; a new character made from another copies them. `configs/motions.json` is never written.
 
 - **A place with one clip** (a head pat at one closeness, a pickup, a settings visit clip) plays its default clip or a custom motion the user picks with Change. The custom clip keeps the place's playback policy: its loop, priority, grounding and root locks.
-- **A place whose clips rotate** (`idle` per closeness, and every entry with `variants`) lists its built-in clips and the custom motions added to it, each with an on/off switch. The rotation picks only from the switched-on clips. With every clip off, the place plays the entry's own `vrma_path`.
+- **A place whose clips rotate** (`idle` per closeness, and every entry with `variants`) lists its built-in clips and the custom motions added to it, each with an on/off switch. The rotation picks only from the switched-on clips. With every clip off, the place plays the entry's own `vrma_path`. An idle clip switched off while it plays gives way at once.
 - **A motion the agent may pick** carries a switch that keeps it in or out of the [agent vocabulary](#agent-vocabulary). It is a vocabulary filter, not a render gate: a cue naming a switched-off motion still plays.
 
 Play beside any clip makes her play it once on the Settings stage and then return to what she was doing. Play is off while she has stepped aside or her window is closed.
@@ -397,7 +397,7 @@ Play beside any clip makes her play it once on the Settings stage and then retur
 
 The closeness (`closer`, `neutral` or `distant` in the config) is the one the character's relation toward the user gives, and neutral while the Relations switch is off.
 
-A head pat and a chest or hips tap play the clip `tap.closeness_motions` names for it, and idle draws from its pool. A closeness change applies at the next pat, tap or idle rotation, and a playing clip is never cut.
+A head pat and a chest or hips tap play the clip `tap.closeness_motions` names for it, and idle draws from its pool. A closeness change applies at the next pat or tap. An idle clip outside the new pool gives way at once; one inside it plays on to the next rotation.
 
 ### Vertical root lock
 
