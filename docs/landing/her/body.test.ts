@@ -145,4 +145,21 @@ describe("createBody", () => {
     expect(h.perch()?.edgeLocalYpx).toBe(432);
     expect(after.y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(h.terminal().y);
   });
+
+  it("falls to the floor when let go beside the terminal", async () => {
+    const h = harness({
+      box: { x: 100, y: 0 },
+      terminal: { x: 700, y: 650, width: 400, height: 100 },
+    });
+    h.body.grab({ x: 150, y: 100 });
+    h.body.dragTo({ x: 150, y: 100 });
+    h.body.release();
+    await flush();
+    for (let i = 0; i < 200 && h.body.posture() !== "stand"; i++) h.tick(0.016);
+    await flush();
+
+    expect(h.postures).toEqual(["drag", "fall", "stand"]);
+    expect(h.body.posture()).toBe("stand");
+    expect(h.box.rect().y + FEET.y).toBe(PAGE.height);
+  });
 });
