@@ -1,4 +1,5 @@
 import { easeInOut } from "../../../src/renderer/motion/yaw/body-yaw";
+import { wait } from "../shared/clock";
 import { $, reduced, show } from "../shared/dom";
 import { setPaused } from "../shared/pause";
 import { handFocus } from "./focus";
@@ -11,6 +12,8 @@ export type CursorSpot = "search" | "list" | "film" | "copy" | "play";
 const QUERY = "feel-good public domain movie about 90 minutes";
 const CURSOR_PX_PER_MS = 0.9;
 const CURSOR_MS = [260, 620] as const;
+/** The cursor's own press, before the button answers it. */
+const PRESS_MS = 220;
 
 const icon = (d: string, size = 16) =>
   `<svg viewBox="0 0 16 16" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -34,7 +37,7 @@ const PAGES: Record<PageId, readonly [tab: string, html: string]> = {
   ],
   list: [
     LIST,
-    `<h2>${LIST}</h2><div>${lines(98, 94, 60)}</div><table>${blank(52)}${blank(66)}${row(`<b data-spot="film">${FILM}</b>`, "1940")}${blank(44)}${blank(61)}</table>`,
+    `<h2>${LIST}</h2><div class="intro">${lines(98, 94, 60)}</div><table>${blank(52)}${blank(66)}${row(`<b data-spot="film">${FILM}</b>`, "1940")}${blank(44)}${blank(61)}</table>`,
   ],
   film: [
     FILM,
@@ -114,7 +117,7 @@ export const browser = {
     const span = sheet.querySelector(".field span");
     if (span) span.textContent = text;
   },
-  /** Moves the agent's cursor, with its label; settles when it is there. Null takes it away. */
+  /** Moves the agent's cursor, with its label; settles when it is there. On Play it presses it. Null takes it away. */
   async cursor(spot: CursorSpot | null, label = ""): Promise<void> {
     if (spot === null) {
       shown = false;
@@ -127,20 +130,22 @@ export const browser = {
     if (!shown) put(to.x + 60, to.y + 70);
     shown = true;
     show(agent, true);
-    if (reduced) {
-      put(to.x, to.y);
-      return;
+    if (reduced) put(to.x, to.y);
+    else {
+      const from = { ...at };
+      const way = Math.hypot(to.x - from.x, to.y - from.y);
+      const ms = Math.min(CURSOR_MS[1], Math.max(CURSOR_MS[0], way / CURSOR_PX_PER_MS));
+      await glide(ms, (share) => {
+        const k = easeInOut(share);
+        put(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k);
+      });
+      agent.classList.remove("press");
+      void agent.offsetWidth;
+      agent.classList.add("press");
     }
-    const from = { ...at };
-    const way = Math.hypot(to.x - from.x, to.y - from.y);
-    const ms = Math.min(CURSOR_MS[1], Math.max(CURSOR_MS[0], way / CURSOR_PX_PER_MS));
-    await glide(ms, (share) => {
-      const k = easeInOut(share);
-      put(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k);
-    });
-    agent.classList.remove("press");
-    void agent.offsetWidth;
-    agent.classList.add("press");
+    if (spot !== "play") return;
+    await wait(PRESS_MS);
+    sheet.querySelector<HTMLButtonElement>(".play")?.click();
   },
   /** The blue light while the agent works. */
   working(on: boolean): void {
