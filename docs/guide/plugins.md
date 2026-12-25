@@ -2,7 +2,7 @@
 
 Plugins add MCP servers and skills to the backend of every character. The **Plugins** group under **Connection** is desktop-app only, in a build that runs the plugin host.
 
-![Settings window, Connection tab with the Plugins group](/shots/settings-plugins.png)
+![Settings window, Connection tab with the Plugins group](/shots/settings-plugins.webp)
 
 ## Install
 

@@ -78,7 +78,7 @@ onMounted(() => {
           </a>
           <a :href="withBase('/guide/connect-a-backend')" class="step">
             <h3><span class="num">2</span>Connect a backend</h3>
-            <p>Pick a provider and a model on the Connection tab.</p>
+            <p>Pick OpenClaw, Hermes Agent or your own server on the Connection tab.</p>
           </a>
           <a :href="withBase('/guide/controls')" class="step">
             <h3><span class="num">3</span>Talk to her</h3>
@@ -140,9 +140,9 @@ onMounted(() => {
           <article class="card">
             <figure class="media">
               <img
-                :src="withBase('/shots/settings-proactive.png')"
+                :src="withBase('/shots/settings-proactive.webp')"
                 alt="The Talk first tab of the settings window"
-                width="760"
+                width="1160"
                 height="680"
                 loading="lazy"
               />
@@ -208,12 +208,16 @@ onMounted(() => {
           <div>
             <b>Chat backend</b>
             <span
-              >Any OpenAI-compatible endpoint, or a WebSocket.</span
+              >OpenClaw or Hermes Agent over a WebSocket, or any
+              OpenAI-compatible endpoint.</span
             >
           </div>
           <div>
             <b>TTS provider</b>
-            <span>Irodori TTS Server, OpenAI, or Fish Audio.</span>
+            <span
+              >Irodori, OpenAI, Fish Audio, Qwen3-TTS, or
+              Style-Bert-VITS2.</span
+            >
           </div>
           <div>
             <b>STT and VAD</b>

@@ -2,7 +2,7 @@
 
 A card holds her persona: her name, who she is, how she talks, and how a conversation opens.
 
-![Settings window, Character tab with the card rows](/shots/settings-persona.png)
+![Settings window, Character tab with the card rows](/shots/settings-persona.webp)
 
 ## Import, edit, and export
 

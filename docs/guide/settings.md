@@ -4,7 +4,7 @@ The settings window opens from **Settings…** in the tray menu or from **More**
 
 Each row shows its name and its value, and opens in place. Rare rows sit under **Advanced** at the end of a tab. The search box highlights the rows that match.
 
-![Settings window, Connection tab](/shots/settings-connection.png)
+![Settings window, Connection tab](/shots/settings-connection.webp)
 
 | Tab | What it holds |
 | --- | --- |
