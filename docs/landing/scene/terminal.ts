@@ -5,6 +5,7 @@ import { narrow, page } from "./page";
 const NUDGE_PX = 24;
 const SLIDE_PX = 160;
 const SLIDE_MS = 400;
+const SLIDE_MARGIN_PX = 16;
 
 const el = $("term");
 const at = { x: 0, y: 0 };
@@ -33,16 +34,23 @@ export function placeTerminal() {
   else put(p.width * 0.05, clamp(p.height * 0.34, 250, p.height - el.offsetHeight - 40));
 }
 
-/** Moves the terminal 160 px toward the side with more room, over 400 ms, or at once under reduced motion. */
+/** Slides the terminal up to 160 px toward the most free room beside or below it, over 400 ms. */
 export function slideTerminal(): void {
   const p = page();
-  const from = at.x;
-  const y = at.y;
-  const roomRight = p.width - (from + el.offsetWidth);
-  const to = from + (from > roomRight ? -SLIDE_PX : SLIDE_PX);
+  const fromX = at.x;
+  const fromY = at.y;
+  const ways = [
+    { dx: 1, dy: 0, room: p.width - (fromX + el.offsetWidth) },
+    { dx: -1, dy: 0, room: fromX },
+    { dx: 0, dy: 1, room: p.height - (fromY + el.offsetHeight) },
+  ];
+  const way = ways.reduce((best, next) => (next.room > best.room ? next : best));
+  const distance = Math.max(0, Math.min(SLIDE_PX, way.room - SLIDE_MARGIN_PX));
+  const toX = fromX + way.dx * distance;
+  const toY = fromY + way.dy * distance;
   touched = true;
   if (reduced) {
-    put(to, y);
+    put(toX, toY);
     return;
   }
   cancelAnimationFrame(slide);
@@ -50,7 +58,7 @@ export function slideTerminal(): void {
   const step = (now: number) => {
     started ??= now;
     const share = Math.min(1, (now - started) / SLIDE_MS);
-    put(from + (to - from) * share, y);
+    put(fromX + (toX - fromX) * share, fromY + (toY - fromY) * share);
     if (share < 1) slide = requestAnimationFrame(step);
   };
   slide = requestAnimationFrame(step);
