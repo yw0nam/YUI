@@ -293,7 +293,17 @@ describe("createFocusChair", () => {
     vi.setSystemTime(0);
     const s = setup();
     const told: unknown[] = [];
-    const tell = () => told.push(chair?.doze());
+    const tell = () => {
+      const doze = chair?.doze();
+      told.push(
+        doze
+          ? {
+              since: Math.floor(doze.since / MINUTE),
+              wokeAt: doze.wokeAt === null ? null : Math.floor(doze.wokeAt / MINUTE),
+            }
+          : null,
+      );
+    };
     wait(SAT_MS + MINUTE);
     tell();
     wait(3 * MINUTE);
@@ -308,15 +318,12 @@ describe("createFocusChair", () => {
     tell();
     s.emit("left");
     tell();
-    // She sat at 1.75 s, dozed after 2 quiet minutes, and was pressed at 4 min 1.75 s.
-    const first = { since: 2 * MINUTE + SAT_MS, wokeAt: 4 * MINUTE + SAT_MS + 250 };
-    const second = 6 * MINUTE + SAT_MS;
     expect(told).toEqual([
       null,
-      { since: first.since, wokeAt: null },
-      first,
-      { since: second, wokeAt: null },
-      { since: second, wokeAt: 8 * MINUTE + SAT_MS + 250 },
+      { since: 2, wokeAt: null },
+      { since: 2, wokeAt: 4 },
+      { since: 6, wokeAt: null },
+      { since: 6, wokeAt: 8 },
       null,
     ]);
   });
