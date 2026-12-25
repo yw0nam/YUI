@@ -26,6 +26,7 @@ function harness(opts: { box?: Partial<ScreenRect>; terminal?: ScreenRect } = {}
   const element = document.createElement("div");
   document.body.appendChild(element);
   const box = createBox(element, { ...BOX, ...opts.box });
+  let page: ScreenRect = { ...PAGE };
   let terminal: ScreenRect = { ...(opts.terminal ?? TERMINAL) };
   const postures: Posture[] = [];
   const motions: string[] = [];
@@ -84,7 +85,7 @@ function harness(opts: { box?: Partial<ScreenRect>; terminal?: ScreenRect } = {}
   const body = createBody({
     renderer,
     box,
-    page: () => ({ ...PAGE }),
+    page: () => ({ ...page }),
     terminal: () => ({ ...terminal }),
     onPosture: (posture) => postures.push(posture),
   });
@@ -97,6 +98,9 @@ function harness(opts: { box?: Partial<ScreenRect>; terminal?: ScreenRect } = {}
     motions,
     perch: () => perch,
     terminal: () => ({ ...terminal }),
+    setPage(next: ScreenRect): void {
+      page = { ...next };
+    },
     moveTerminal(dx: number, dy: number): void {
       terminal = { ...terminal, x: terminal.x + dx, y: terminal.y + dy };
     },
@@ -248,5 +252,31 @@ describe("createBody", () => {
     expect(h.box.rect().x + SEAT.x).toBe(500);
 
     expect(h.postures).toEqual(["drag", "fall", "sit"]);
+  });
+
+  it("a resize during a fall starts the fall again from where she is against the new page", async () => {
+    const h = harness({
+      box: { x: 100, y: 0 },
+      terminal: { x: 700, y: 650, width: 400, height: 100 },
+    });
+    h.body.grab({ x: 150, y: 100 });
+    h.body.dragTo({ x: 150, y: 100 });
+    h.body.release();
+    await flush();
+    h.tick(0.016);
+    expect(h.body.posture()).toBe("fall");
+    const midY = h.box.rect().y;
+    expect(midY).toBeLessThan(220);
+
+    h.setPage({ ...PAGE, height: 1100 });
+    h.body.resized();
+    await flush();
+    expect(h.box.rect().y).toBe(midY);
+    for (let i = 0; i < 400 && h.body.posture() !== "stand"; i++) h.tick(0.016);
+    await flush();
+
+    expect(h.postures).toEqual(["drag", "fall", "stand"]);
+    expect(h.body.posture()).toBe("stand");
+    expect(h.box.rect().y + FEET.y).toBe(1100);
   });
 });
