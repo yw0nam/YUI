@@ -43,6 +43,7 @@ export function createHarness(
     opts.browser === null ? null : { ...(opts.browser ?? BROWSER) };
   const postures: Posture[] = [];
   const motions: string[] = [];
+  const released: string[] = [];
   const yaws: Array<{ rad: number; ms: number }> = [];
   const draggableCalls: Array<DragLimits | null> = [];
   const tickers = new Set<(ctx: TickContext) => void>();
@@ -78,6 +79,7 @@ export function createHarness(
         release: () => {
           if (!state.active) return false;
           state.active = false;
+          released.push(signal.id ?? "idle");
           if (current === signal.id) current = "idle";
           return true;
         },
@@ -131,6 +133,15 @@ export function createHarness(
     reducedMotion: () => opts.reducedMotion ?? false,
   });
 
+  function tick(dt: number): void {
+    if (current !== "idle") {
+      playhead += dt;
+      const clip = CLIPS[current];
+      if (clip?.loop && playhead >= clip.duration) playhead -= clip.duration;
+    }
+    for (const fn of [...tickers]) fn({ dt, elapsed: 0, vrm: null as never });
+  }
+
   return {
     body,
     climb,
@@ -138,6 +149,7 @@ export function createHarness(
     element,
     postures,
     motions,
+    released,
     yaws,
     draggableCalls,
     perch: () => perch,
@@ -148,6 +160,9 @@ export function createHarness(
     seatOnTop(): void {
       box.setFrame({ x: 420, y: BROWSER.y - FEET.y, ...BOX_SIZE });
       body.seat();
+      tick(0.1);
+      tick(0.1);
+      tick(0.1);
     },
     moveBrowser(dx: number, dy: number): void {
       if (!browserRect) return;
@@ -156,17 +171,10 @@ export function createHarness(
     setPage(next: Partial<ScreenRect>): void {
       pageRect = { ...pageRect, ...next };
     },
-    tick(dt: number): void {
-      if (current !== "idle") {
-        playhead += dt;
-        const clip = CLIPS[current];
-        if (clip?.loop && playhead >= clip.duration) playhead -= clip.duration;
-      }
-      for (const fn of [...tickers]) fn({ dt, elapsed: 0, vrm: null as never });
-    },
+    tick,
     async tickUntil(done: () => boolean, max = 400): Promise<void> {
       for (let i = 0; i < max && !done(); i++) {
-        this.tick(0.1);
+        tick(0.1);
         await flush();
       }
     },

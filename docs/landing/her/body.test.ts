@@ -7,12 +7,33 @@ afterEach(() => {
 });
 
 describe("createBody", () => {
+  it("plays window_sit and glides her box down so the browser's top edge lies at 0.72 of it", () => {
+    const h = createHarness();
+    h.box.setFrame({ x: 420, y: BROWSER.y - FEET.y, width: 400, height: 600 });
+
+    h.body.seat();
+
+    expect(h.motions).toEqual(["window_sit"]);
+    expect(h.current()).toBe("window_sit");
+    expect(h.draggableCalls).toEqual([]);
+    expect(h.box.rect().y).toBe(BROWSER.y - FEET.y);
+    h.tick(0.1);
+    expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBeCloseTo(BROWSER.y);
+    h.tick(0.1);
+    h.tick(0.1);
+
+    expect(h.perch()?.edgeLocalYpx).toBe(0.72 * 600);
+    expect(h.box.rect().y).toBe(BROWSER.y - 0.72 * 600);
+    expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(BROWSER.y);
+    expect(h.draggableCalls).toHaveLength(1);
+  });
+
   it("sits on the browser's top edge and rides along when the browser is dragged", () => {
     const h = createHarness();
     h.seatOnTop();
 
     expect(h.body.posture()).toBe("sit");
-    expect(h.perch()?.edgeLocalYpx).toBe(580);
+    expect(h.perch()?.edgeLocalYpx).toBe(0.72 * 600);
     expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(BROWSER.y);
     expect(h.draggableCalls.at(-1)).toEqual({
       minX: -240,
@@ -24,9 +45,26 @@ describe("createBody", () => {
     h.moveBrowser(30, -20);
     h.body.browserMoved();
 
-    expect(h.box.rect()).toEqual({ x: 450, y: -40, width: 400, height: 600 });
-    expect(h.perch()?.edgeLocalYpx).toBe(580);
+    expect(h.box.rect()).toEqual({
+      x: 450,
+      y: BROWSER.y - 0.72 * 600 - 20,
+      width: 400,
+      height: 600,
+    });
+    expect(h.perch()?.edgeLocalYpx).toBe(0.72 * 600);
     expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(BROWSER.y - 20);
+  });
+
+  it("a resize while she sits puts her box on the browser's edge at 0.72 of its new height", () => {
+    const h = createHarness();
+    h.seatOnTop();
+
+    h.box.setFrame({ ...h.box.rect(), width: 400, height: 500 });
+    h.body.resized();
+
+    expect(h.perch()?.edgeLocalYpx).toBe(0.72 * 500);
+    expect(h.box.rect().y).toBe(BROWSER.y - 0.72 * 500);
+    expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(BROWSER.y);
   });
 
   it("comes down beside the browser on the side with room, playing falling then landing on the floor", async () => {
@@ -36,7 +74,8 @@ describe("createBody", () => {
     await h.tickUntil(() => h.body.posture() === "stand");
     await down;
 
-    expect(h.motions).toEqual(["falling", "landing"]);
+    expect(h.motions).toEqual(["window_sit", "falling", "landing"]);
+    expect(h.released).toContain("window_sit");
     expect(h.postures).toEqual(["sit", "fall", "stand"]);
     expect(h.box.rect().x + FEET.x).toBeCloseTo(BROWSER.x + BROWSER.width + STAND_OFF);
     expect(h.box.rect().y + FEET.y).toBe(900);
@@ -62,7 +101,7 @@ describe("createBody", () => {
     await h.body.comeDown();
 
     expect(h.fades()).toBe(1);
-    expect(h.motions).toEqual([]);
+    expect(h.motions).toEqual(["window_sit"]);
     expect(h.body.posture()).toBe("stand");
     expect(h.box.rect().y + FEET.y).toBe(900);
     const feetX = h.box.rect().x + FEET.x;
@@ -76,7 +115,7 @@ describe("createBody", () => {
     await h.body.comeDown();
 
     expect(h.fades()).toBe(1);
-    expect(h.motions).toEqual([]);
+    expect(h.motions).toEqual(["window_sit"]);
     expect(h.body.posture()).toBe("stand");
     expect(h.box.rect().x + FEET.x).toBeCloseTo(BROWSER.x + BROWSER.width + STAND_OFF);
     expect(h.box.rect().y + FEET.y).toBe(900);
