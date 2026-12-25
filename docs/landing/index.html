@@ -169,6 +169,7 @@ body { margin: 0; background: var(--wall-b); color: var(--yui-text); font-family
 .btn.main { min-width: 96px; background: var(--yui-accent); color: var(--yui-on-accent); box-shadow: none; }
 .btn:active { transform: scale(0.98); }
 .take small { display: block; margin-top: 16px; color: var(--yui-text-dim); font: 400 14px/1.5 var(--yui-font); }
+.take small a { padding: 12px 0; color: inherit; text-underline-offset: 3px; }
 
 /* Pause keeps the corner; the buttons that come later stand to its left. */
 .stage > .corner { z-index: 40; left: auto; right: 16px; top: 14px; display: flex; flex-direction: row-reverse; gap: 8px; }
@@ -214,6 +215,8 @@ noscript { max-width: 60ch; padding: 72px 16px; font: 400 16px/1.5 var(--yui-fon
 @media (max-width: 760px), (max-height: 700px) {
   .stage:has(.take.on) .pet { opacity: 0; visibility: hidden; transition: opacity var(--yui-dur) var(--yui-ease), visibility 0s var(--yui-dur); }
 }
+/* Three corner buttons need the room of the third link, which the card has too. */
+@media (max-width: 380px) { .stage:has(.take.on) .links a:last-child { display: none; } }
 /* The film is on and the card stands: her last words have gone. */
 .stage:has(.evening.on):has(.take.on) .pet { opacity: 0; visibility: hidden; transition: opacity var(--yui-dur) var(--yui-ease), visibility 0s var(--yui-dur); }
 @media (hover: hover) and (pointer: fine) {
@@ -238,9 +241,10 @@ noscript { max-width: 60ch; padding: 72px 16px; font: 400 16px/1.5 var(--yui-fon
   <nav class="links" aria-label="YUI">
     <a href="https://github.com/yw0nam/YUI" target="_blank" rel="noopener">GitHub</a>
     <a href="https://yw0nam.github.io/YUI/docs/" target="_blank" rel="noopener">Docs</a>
+    <a href="https://github.com/yw0nam/YUI/blob/main/CREDITS.md" target="_blank" rel="noopener">Credits</a>
   </nav>
   <section class="term fade" id="term" aria-label="Hermes Agent in a terminal"></section>
-  <section class="browser fade" id="browser" tabindex="0" aria-label="The browser your agent works in. Drag it, or move it with the arrow keys."></section>
+  <section class="browser fade" id="browser" tabindex="-1" aria-label="The browser your agent works in."></section>
   <div class="her away" id="her"><button type="button" class="grab" id="grab" aria-label="Pat her head" hidden></button></div>
   <div class="pet" id="pet"></div>
   <form class="ask fade" id="ask" aria-label="Talk to her">
@@ -258,7 +262,7 @@ Paste it to your agent.</p>
       <a class="btn" href="https://github.com/yw0nam/YUI" target="_blank" rel="noopener">GitHub</a>
       <a class="btn" href="https://yw0nam.github.io/YUI/docs/" target="_blank" rel="noopener">Docs</a>
     </div>
-    <small>For OpenClaw and Hermes Agent, on a Mac with Apple Silicon or a Windows x64 PC.</small>
+    <small>For OpenClaw and Hermes Agent, on a Mac with Apple Silicon or a Windows x64 PC. <a href="https://github.com/yw0nam/YUI/blob/main/CREDITS.md" target="_blank" rel="noopener">Credits</a></small>
   </section>
   <p class="sr" id="live" aria-live="polite"></p>
   <div class="corner">

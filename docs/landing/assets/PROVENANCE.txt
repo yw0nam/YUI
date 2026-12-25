@@ -5,3 +5,7 @@ Textures downscaled to 1024 px and stored as WebP, and the blend shapes' normals
 
 settle.vrma
 Frames 132 to 166 of public/motions/tool_solved.vrma, a clip made for YUI, on one shared timeline.
+
+../scene/hermes-rows.json
+Terminal text captured from Hermes Agent v1.0.0 (https://github.com/NousResearch/hermes-agent) by Nous Research, its banner included.
+MIT License, Copyright (c) 2025 Nous Research: https://github.com/NousResearch/hermes-agent/blob/v1.0.0/LICENSE
