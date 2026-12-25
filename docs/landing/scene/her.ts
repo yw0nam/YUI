@@ -5,7 +5,6 @@ import { createBody } from "../her/body";
 import { createBox } from "../her/box";
 import { createClimb } from "../her/climb";
 import { type Entrance, enter, watchFeetDown } from "../her/entrance";
-import { refitted } from "../her/refit";
 import { resizeHer } from "../her/resize";
 import { wait } from "../shared/clock";
 import { $ } from "../shared/dom";
@@ -16,7 +15,14 @@ import { takeHermesDown } from "./hermes-screen";
 import { arrivalX, layout, placeBrowser } from "./layout";
 import { herSize, page } from "./page";
 import { createPat } from "./pat";
-import { browserRect, onDrag, onMoved, placeWindow, setDraggable } from "./window";
+import {
+  browserRect,
+  resized as browserResized,
+  onDrag,
+  onMoved,
+  placeWindow,
+  setDraggable,
+} from "./window";
 
 const FADE_MS = 200;
 
@@ -33,7 +39,7 @@ export interface Her {
   climb(): Promise<void>;
   comeDown(): Promise<void>;
   act(cue: Cue | null): void;
-  resized(): void;
+  resized(): Promise<void>;
   layoutInfo(): HerPlace | null;
 }
 
@@ -165,7 +171,12 @@ export function createHer(): Her {
     },
     async enter() {
       const stop = new AbortController();
-      const slip = () => void takeHermesDown();
+      let slipped = false;
+      const slip = () => {
+        if (slipped) return;
+        slipped = true;
+        void takeHermesDown();
+      };
       const done = enter({
         renderer,
         box,
@@ -181,6 +192,7 @@ export function createHer(): Her {
         onEnd: () => {
           entering = null;
           el.classList.remove("away");
+          slip();
           relayout();
         },
         onSlip: slip,
@@ -204,16 +216,16 @@ export function createHer(): Her {
     act(cue) {
       acting.act(cue);
     },
-    resized() {
-      resizeHer({ box, size: herSize, body, renderer, entrance: () => entering });
-      climb.resized();
-      relayout();
-      // Her measures come from her canvas, which takes its new size a frame later.
-      void refitted().then(() => {
-        if (entering) return;
-        body.resized();
-        relayout();
-      });
-    },
+    resized: () =>
+      resizeHer({
+        box,
+        size: herSize,
+        body,
+        renderer,
+        entrance: () => entering,
+        climb,
+        browserResized,
+        layout: relayout,
+      }),
   };
 }

@@ -16,8 +16,7 @@ import type { ScreenRect } from "../../../src/contract";
 import type { Renderer } from "../../../src/renderer";
 import type { Body } from "./body";
 import type { Box } from "./box";
-import { type Places, placesAt } from "./place";
-import { refitted } from "./refit";
+import type { Places } from "./place";
 
 export interface ClimbDeps {
   renderer: Pick<
@@ -31,26 +30,24 @@ export interface ClimbDeps {
     | "getMotionTravelAt"
     | "preloadMotion"
     | "getPxPerMetre"
-    | "getPerchProbe"
-    | "getCharacterAnchor"
     | "setBodyYaw"
     | "setViewWindow"
   >;
   box: Box;
   page(): ScreenRect;
   browser(): ScreenRect | null;
-  body: Pick<Body, "seat">;
+  body: Pick<Body, "places" | "seat">;
   fade?(move: () => void | Promise<void>): Promise<void>;
   reducedMotion?: () => boolean;
-  /** Settles when her canvas has taken the size of her box. */
-  refitted?(): Promise<void>;
 }
 
 export interface Climb {
   /** Climbs the browser's side and sits on its top edge. */
   climb(): Promise<void>;
-  /** The page or the browser changed size while she climbs. */
-  resized(): void;
+  /** Cuts a running climb short as the page changes; settles when her canvas is hers again. */
+  end(): Promise<void>;
+  /** Seats her on the browser as it is now after `end`; false when no climb waits for it. */
+  seat(): Promise<boolean>;
 }
 
 /** The share of her way to the wall she moves in for the climb, so that her hands are on it. */
@@ -58,16 +55,24 @@ const GRIP = 0.65;
 
 type Geometry = Places & { topY: number; floor: number };
 
+function signal() {
+  let give = () => {};
+  const given = new Promise<void>((resolve) => {
+    give = resolve;
+  });
+  return { give, given };
+}
+
 export function createClimb(deps: ClimbDeps): Climb {
   const { renderer } = deps;
   const reduced = deps.reducedMotion ?? prefersReducedMotion;
-  let active: { resize(): void } | null = null;
+  let active: Pick<Climb, "end" | "seat"> | null = null;
 
   function geometry(): Geometry | null {
     const browser = deps.browser();
     const page = deps.page();
-    const at = browser && placesAt(browser, page, renderer);
-    return at && { ...at, topY: browser.y, floor: page.y + page.height };
+    const at = deps.body.places();
+    return browser && at && { ...at, topY: browser.y, floor: page.y + page.height };
   }
 
   async function placeSeated(geo: Geometry): Promise<void> {
@@ -76,18 +81,19 @@ export function createClimb(deps: ClimbDeps): Climb {
   }
 
   async function climb(): Promise<void> {
-    const geo = geometry();
-    if (!geo) return;
-    if (reduced() || geo.side === null) {
+    const first = geometry();
+    if (!first) return;
+    if (reduced() || first.side === null) {
       const fade = deps.fade ?? ((move: () => void | Promise<void>) => Promise.resolve(move()));
-      await fade(() => placeSeated(geo));
+      await fade(() => placeSeated(geometry() ?? first));
       return;
     }
     const pxPerMetre = renderer.getPxPerMetre();
-    const rise = geo.floor - geo.topY;
     await renderer.preloadMotion(CLIMB_UP_MOTION_ID);
     await renderer.preloadMotion(CLIMB_UP_DONE_MOTION_ID);
     await renderer.preloadMotion(WALK_MOTION_ID);
+    const geo = geometry() ?? first;
+    const rise = geo.floor - geo.topY;
     const pullTravel = renderer.getMotionTravelY(CLIMB_UP_DONE_MOTION_ID);
     const pullSeconds = renderer.getMotionDuration(CLIMB_UP_DONE_MOTION_ID);
     if (
@@ -98,33 +104,40 @@ export function createClimb(deps: ClimbDeps): Climb {
       !(pullSeconds > 0) ||
       rise <= 0
     ) {
-      await placeSeated(geometry() ?? geo);
+      await placeSeated(geo);
       return;
     }
 
-    let stopReason: "resize" | null = null;
-    let stopLegs = () => {};
-    const handle = {
-      resize: () => {
-        if (stopReason) return;
-        stopReason = "resize";
-        stopLegs();
+    let cut = false;
+    const unparked = signal();
+    const laidOut = signal();
+    const over = signal();
+    const runner = createLegRunner({ renderer });
+    const handle: typeof active = {
+      async end() {
+        cut = true;
+        runner.finish("lost");
+        await unparked.given;
+      },
+      async seat() {
+        laidOut.give();
+        await over.given;
+        return true;
       },
     };
     active = handle;
-    const runner = createLegRunner({ renderer });
-    stopLegs = () => runner.finish("lost");
     const off = renderer.onTick(({ dt }) => runner.step(dt));
     try {
       const finish = async (): Promise<void> => {
         off();
         runner.releaseClaim({ loopingOnly: true });
         renderer.setBodyYaw(0, CLIMB_YAW_EASE_MS);
-        if (stopReason) {
+        if (cut) {
           deps.box.unpark();
-          await (deps.refitted ?? refitted)();
+          unparked.give();
+          await laidOut.given;
         }
-        await placeSeated((stopReason && geometry()) || geo);
+        await placeSeated((cut && geometry()) || geo);
       };
       const startX = geo.wallFeetX - geo.anchor.x;
       const gripX = startX + GRIP * (geo.edgeX - geo.wallFeetX);
@@ -147,7 +160,7 @@ export function createClimb(deps: ClimbDeps): Climb {
         renderer,
       );
       await deps.box.moveTo(startX, startY);
-      if (stopReason) {
+      if (cut) {
         await finish();
         return;
       }
@@ -167,7 +180,7 @@ export function createClimb(deps: ClimbDeps): Climb {
         oneshot: false,
         handoffS: 0,
       });
-      if (loop !== "done" || stopReason) {
+      if (loop !== "done" || cut) {
         await finish();
         return;
       }
@@ -186,7 +199,7 @@ export function createClimb(deps: ClimbDeps): Climb {
         oneshot: true,
         handoffS: PULL_HANDOFF_S,
       });
-      if (pull !== "done" || stopReason) {
+      if (pull !== "done" || cut) {
         await finish();
         return;
       }
@@ -209,7 +222,7 @@ export function createClimb(deps: ClimbDeps): Climb {
           oneshot: false,
           handoffS: 0,
         });
-        if (walk !== "done" || stopReason) {
+        if (walk !== "done" || cut) {
           await finish();
           return;
         }
@@ -218,13 +231,14 @@ export function createClimb(deps: ClimbDeps): Climb {
     } finally {
       deps.box.unpark();
       if (active === handle) active = null;
+      unparked.give();
+      over.give();
     }
   }
 
   return {
     climb,
-    resized() {
-      active?.resize();
-    },
+    end: async () => active?.end(),
+    seat: async () => active?.seat() ?? false,
   };
 }

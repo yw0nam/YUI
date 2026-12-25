@@ -3,16 +3,12 @@ import type { Box } from "./box";
 import { type ResizeDeps, resizeHer } from "./resize";
 
 const settle = async () => {
-  await Promise.resolve();
-  await Promise.resolve();
+  for (let i = 0; i < 4; i++) await Promise.resolve();
 };
 
-function harness() {
+function harness(opts: { climbing?: boolean } = {}) {
   let rect = { x: 500, y: 100, width: 400, height: 600 };
-  const frames: string[] = [];
-  const views: string[] = [];
-  const widthsAtView: number[] = [];
-  let bodyResized = 0;
+  const log: string[] = [];
   let entrance: { stop: AbortController; done: Promise<void> } | null = null;
   const box: Box = {
     frame: async () => ({ ...rect }),
@@ -21,10 +17,9 @@ function harness() {
     moveTo: async (x, y) => {
       rect = { ...rect, x, y };
     },
-    setFrame: (next) => {
+    setFrame: async (next) => {
       rect = { ...next };
-      frames.push(`${next.x},${next.y},${next.width},${next.height}`);
-      return Promise.resolve();
+      log.push(`box ${next.x},${next.y},${next.width},${next.height}`);
     },
     park() {},
     unpark() {},
@@ -32,26 +27,25 @@ function harness() {
   const deps: ResizeDeps = {
     box,
     size: () => ({ width: 307, height: 461 }),
-    body: {
-      resized: () => {
-        bodyResized += 1;
-      },
-    },
-    renderer: {
-      setViewWindow: (view) => {
-        views.push(String(view));
-        widthsAtView.push(rect.width);
-      },
-    },
+    body: { resized: () => void log.push("her place") },
+    renderer: { setViewWindow: (view) => void log.push(`view ${view}`) },
     entrance: () => entrance,
+    climb: {
+      end: async () => {
+        if (opts.climbing) log.push("climb ends");
+      },
+      seat: async () => {
+        if (opts.climbing) log.push("seated");
+        return opts.climbing ?? false;
+      },
+    },
+    browserResized: () => void log.push("browser"),
+    layout: () => void log.push("layout"),
+    refitted: async () => void log.push("canvas"),
   };
   return {
     deps,
-    frames,
-    views,
-    widthsAtView,
-    box,
-    bodyResized: () => bodyResized,
+    log,
     setEntrance(next: { stop: AbortController; done: Promise<void> } | null) {
       entrance = next;
     },
@@ -68,34 +62,43 @@ describe("resizeHer", () => {
     });
     h.setEntrance({ stop, done });
 
-    resizeHer(h.deps);
+    const resizing = resizeHer(h.deps);
     expect(stop.signal.aborted).toBe(true);
-    expect(h.frames).toEqual([]);
-    expect(h.bodyResized()).toBe(0);
-    expect(h.box.rect()).toEqual({ x: 500, y: 100, width: 400, height: 600 });
+    await settle();
+    expect(h.log).toEqual([]);
 
     end();
-    await settle();
-
-    expect(h.frames).toEqual(["500,100,307,461"]);
-    expect(h.bodyResized()).toBe(1);
+    await resizing;
+    expect(h.log).toContain("her place");
   });
 
-  it("a resize with no Entrance playing resizes her at once", () => {
-    const h = harness();
+  it.each([
+    {
+      while: "she stands or sits",
+      climbing: false,
+      order: ["browser", "box 500,100,307,461", "view null", "canvas", "her place", "layout"],
+    },
+    {
+      while: "she climbs",
+      climbing: true,
+      order: [
+        "climb ends",
+        "browser",
+        "box 500,100,307,461",
+        "view null",
+        "canvas",
+        "seated",
+        "layout",
+      ],
+    },
+  ])("a resize while $while places the browser, then her once her canvas has its new size", async ({
+    climbing,
+    order,
+  }) => {
+    const h = harness({ climbing });
 
-    resizeHer(h.deps);
+    await resizeHer(h.deps);
 
-    expect(h.frames).toEqual(["500,100,307,461"]);
-    expect(h.bodyResized()).toBe(1);
-  });
-
-  it("a resize asks the renderer to draw the new frame", () => {
-    const h = harness();
-
-    resizeHer(h.deps);
-
-    expect(h.views).toEqual(["null"]);
-    expect(h.widthsAtView).toEqual([307]);
+    expect(h.log).toEqual(order);
   });
 });

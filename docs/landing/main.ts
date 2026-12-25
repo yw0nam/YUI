@@ -11,7 +11,7 @@ import { createSearch } from "./scene/search";
 import { showTake } from "./scene/take";
 import "./shared/pause";
 import { runStory } from "./story";
-import { hush, say, showSound } from "./voice";
+import { say } from "./voice";
 
 const her = (() => {
   try {
@@ -29,40 +29,12 @@ const choice = createChoice({
 });
 
 void runStory({
-  terminal: {
-    ask: () => terminal.ask(),
-    progress: (share) => terminal.progress(share),
-    answered: () => terminal.answered(),
-    failed: () => terminal.failed(),
-    undrawn: hermesUndrawn,
-  },
-  her: her && {
-    load: (onProgress) => her.load(onProgress),
-    enter: () => her.enter(),
-    climb: () => her.climb(),
-    comeDown: () => her.comeDown(),
-    act: (cue) => her.act(cue),
-  },
+  terminal: { ...terminal, undrawn: hermesUndrawn },
+  her,
   say,
-  askSent: async () => {
-    showSound();
-    await askSent(close.relayout);
-    hush();
-  },
-  search: {
-    toList: () => search.toList(),
-    openFilm: () => search.openFilm(),
-    toCopy: (onSlow) => search.toCopy(onSlow),
-    pressPlay: () => search.pressPlay(),
-    showFilm: () => {
-      search.showFilm();
-      hush();
-    },
-  },
+  askSent,
+  search,
   choice,
   quit: close.port,
-  showTake: () => {
-    showTake();
-    close.relayout();
-  },
+  showTake,
 });

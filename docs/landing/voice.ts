@@ -57,17 +57,21 @@ export function openSound(): void {
 
 /** A browser lets a page make sound only from a press or a key. */
 function unlock(): void {
-  pressed = true;
   openSound();
   if (!audio) return;
   if (!isPaused() && audio.context.state === "suspended") void audio.context.resume();
+  if (!pressed) {
+    pressed = true;
+    void recording(LINES.arrive.sound);
+  }
   for (const [url, buffer] of loadedBytes) {
     if (buffer) void decode(url);
   }
-  if (landed) void recording(LINES.arrive.sound);
 }
 addEventListener("pointerdown", unlock, { capture: true });
 addEventListener("keydown", unlock, { capture: true });
+addEventListener("pointerup", unlock, { capture: true });
+addEventListener("click", unlock, { capture: true });
 
 function recording(url: string): Promise<ArrayBuffer | null> {
   let loaded = recordings.get(url);
@@ -151,12 +155,12 @@ export function mouth(now: number) {
 export const showFace = (portrait: string | null | undefined) =>
   bubble.plate.setFace({ id: "yui", name: "Yui", ...(portrait && { portrait }) });
 
-/** Loads her recorded lines once after landing; arrive waits for a press, since it cannot sound before one. */
+/** Loads her recorded lines once after landing; arrive is fetched by the first press, since it cannot sound before one. */
 export function preloadSounds(): void {
   if (landed) return;
   landed = true;
   for (const [id, line] of Object.entries(LINES)) {
-    if (id === "arrive" && !pressed) continue;
+    if (id === "arrive") continue;
     void recording(line.sound);
   }
 }
@@ -206,10 +210,11 @@ function speak(line: Line, onPhrase?: (n: number) => void): Promise<void> {
 
   return (async () => {
     let soundEnded: Promise<void> | null = null;
-    if (!muted && pressed && audio && loadedBytes.get(line.sound)) {
+    const soundPlaying = () => !muted && audio?.context.state === "running";
+    if (soundPlaying() && loadedBytes.get(line.sound)) {
       const buffer = await Promise.race([decode(line.sound), cutPromise]);
       if (cancelled) return;
-      if (buffer && !muted && audio) soundEnded = startSound(buffer, audio);
+      if (buffer && soundPlaying() && audio) soundEnded = startSound(buffer, audio);
     }
     let elapsed = 0;
     for (const [i, phrase] of line.phrases.entries()) {
@@ -223,8 +228,16 @@ function speak(line: Line, onPhrase?: (n: number) => void): Promise<void> {
     await pause(Math.round(line.length * 1000) - elapsed);
     if (cancelled) return;
     bubble.endSpeech({ defer: true });
-    if (soundEnded) await Promise.race([soundEnded, cutPromise]);
-    if (cancelled) return;
+    if (soundEnded) {
+      const cap = wait(500);
+      const ended = await Promise.race([
+        soundEnded.then(() => "sound" as const),
+        cap.then(() => "cap" as const),
+        cutPromise.then(() => "cut" as const),
+      ]);
+      if (ended === "cap") stopSound();
+      if (cancelled || ended === "cut") return;
+    }
     written = false;
     if (current === speech) current = null;
     bubble.finishSpeech();

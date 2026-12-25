@@ -1,5 +1,6 @@
 import { typeOut, wait } from "../shared/clock";
 import type { StoryPorts } from "../story";
+import { hush } from "../voice";
 import type { CursorSpot, PageId } from "./browser";
 
 export interface SearchBrowser {
@@ -11,7 +12,7 @@ export interface SearchBrowser {
   playPressed(): Promise<void>;
 }
 
-const QUERY = "feel-good public domain movie about 90 minutes";
+export const QUERY = "feel-good public domain movie about 90 minutes";
 const TYPE_PER_SECOND = 26;
 /** How long the free copy takes to open, and when it counts as slow. */
 const COPY_LOAD_MS = 2300;
@@ -52,6 +53,7 @@ export function createSearch(port: SearchBrowser): StoryPorts["search"] {
     showFilm() {
       port.page("playing");
       void port.cursor(null);
+      hush();
     },
   };
 }

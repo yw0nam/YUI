@@ -12,7 +12,7 @@ import { easeInOut } from "../../../src/renderer/motion/yaw/body-yaw";
 import type { DragLimits } from "../scene/window";
 import { avatar } from "./assets";
 import type { Box } from "./box";
-import { placesAt } from "./place";
+import { type Places, placesAt } from "./place";
 
 /** Her hair stands this share of her height above the head the renderer measures. */
 const HAIR_SHARE = 0.17;
@@ -43,6 +43,8 @@ export interface BodyDeps {
 
 export interface Body {
   posture(): Posture;
+  /** Her places at the browser as it is now, while her canvas is not parked; first asked while she stands. */
+  places(): Places | null;
   /** She sits on the browser's top edge where her feet are now. */
   seat(): void;
   /** The browser moved: she rides along with it. */
@@ -68,7 +70,7 @@ export function createBody(deps: BodyDeps): Body {
   const reduced = deps.reducedMotion ?? prefersReducedMotion;
   let posture: Posture = "stand";
   let browserAtSeat: ScreenRect | null = null;
-  /** Her standing height by her box's: seated, the probe measures her hanging feet. */
+  /** Her standing height by her box's. */
   let standing: number | null = null;
   let sitClaim: MotionClaim | null = null;
   let glide: Glide | null = null;
@@ -86,7 +88,7 @@ export function createBody(deps: BodyDeps): Body {
     const anchor = renderer.getCharacterAnchor();
     if (!probe || !anchor) return null;
     const page = deps.page();
-    const hair = HAIR_SHARE * (standing ?? 0) * deps.box.rect().height;
+    const hair = HAIR_SHARE * (tall() ?? 0);
     const minY = page.y + probe.seatPx.y - anchor.y + probe.charHpx + hair;
     return {
       minX: page.x,
@@ -96,17 +98,29 @@ export function createBody(deps: BodyDeps): Body {
     };
   }
 
-  const placesNow = (browser: ScreenRect) =>
-    placesAt(
-      browser,
-      deps.page(),
-      renderer,
-      standing === null ? undefined : standing * deps.box.rect().height,
-    );
+  /** Her standing height; measured once, as every other pose measures less. */
+  function tall(): number | null {
+    const { height } = deps.box.rect();
+    if (standing === null) {
+      const probe = renderer.getPerchProbe();
+      if (!probe) return null;
+      standing = probe.charHpx / height;
+    }
+    return standing * height;
+  }
+
+  function places(): Places | null {
+    const browser = deps.browser();
+    const anchor = renderer.getCharacterAnchor();
+    const height = tall();
+    if (!browser || !anchor || height === null) return null;
+    return placesAt(browser, deps.page(), anchor, height);
+  }
+
   /** Where her box stands on the floor beside the browser. */
-  function standingTarget(browser: ScreenRect) {
+  function standingTarget() {
     const page = deps.page();
-    const at = placesNow(browser);
+    const at = places();
     if (!at) return null;
     const { anchor, wallFeetX, side } = at;
     return { x: wallFeetX - anchor.x, y: page.y + page.height - anchor.y, side };
@@ -142,11 +156,10 @@ export function createBody(deps: BodyDeps): Body {
   function seat(): void {
     const browser = deps.browser();
     const probe = renderer.getPerchProbe();
-    if (!browser || !probe) return;
+    if (!browser || !probe || tall() === null) return;
     stopGlide();
     browserAtSeat = { ...browser };
     const rect = deps.box.rect();
-    if (posture !== "sit") standing = probe.charHpx / rect.height;
     const toLine = SEAT_LINE_SHARE * rect.height;
     const toY = browser.y - toLine;
     const hipsLine = deps.box.canvas().y + probe.seatPx.y - rect.y;
@@ -178,19 +191,19 @@ export function createBody(deps: BodyDeps): Body {
 
   function comeDown(): Promise<void> {
     stopGlide();
-    const browser = deps.browser();
     renderer.setPerchTarget(null);
     sitClaim?.release();
     sitClaim = null;
     browserAtSeat = null;
     deps.draggable?.(false);
-    const target = browser ? standingTarget(browser) : null;
+    const target = standingTarget();
     if (!target) {
       setPosture("stand");
       return Promise.resolve();
     }
     const fadeMove = async () => {
-      await deps.box.moveTo(target.x, target.y);
+      const { x, y } = standingTarget() ?? target;
+      await deps.box.moveTo(x, y);
       setPosture("stand");
     };
     if (reduced() || target.side === null) {
@@ -236,8 +249,8 @@ export function createBody(deps: BodyDeps): Body {
   function resized(): void {
     const browser = deps.browser();
     if (posture === "sit") {
-      const at = browser && placesNow(browser);
-      if (!at) return;
+      const at = places();
+      if (!browser || !at) return;
       stopGlide();
       const line = SEAT_LINE_SHARE * deps.box.rect().height;
       void deps.box.moveTo(at.seatFeetX - at.anchor.x, browser.y - line);
@@ -247,13 +260,14 @@ export function createBody(deps: BodyDeps): Body {
       return;
     }
     fall?.stop();
-    const target = browser ? standingTarget(browser) : arrival();
+    const target = browser ? standingTarget() : arrival();
     if (target) void deps.box.moveTo(target.x, target.y);
     setPosture("stand");
   }
 
   return {
     posture: () => posture,
+    places,
     seat,
     browserMoved,
     comeDown,

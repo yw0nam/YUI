@@ -61,9 +61,10 @@ describe("createClimb", () => {
     expect(h.motions).toEqual(["climb_up"]);
 
     h.setPage({ height: 1000 });
-    h.climb.resized();
-    await flush();
-    await flush();
+    await h.climb.end();
+    expect(h.box.canvas()).toEqual(h.box.rect());
+    expect(h.body.posture()).toBe("stand");
+    expect(await h.climb.seat()).toBe(true);
     await climbing;
     h.settle();
 
@@ -73,5 +74,6 @@ describe("createClimb", () => {
     expect(h.perch()?.edgeLocalYpx).toBe(0.72 * 600);
     expect(h.box.rect().y + (h.perch()?.edgeLocalYpx ?? 0)).toBe(BROWSER.y);
     expect(h.current()).toBe("window_sit");
+    expect(await h.climb.seat()).toBe(false);
   });
 });

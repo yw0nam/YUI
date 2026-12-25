@@ -1,6 +1,5 @@
 import { ledgeSeatX, wallStandX } from "../../../src/ambient/locomotion/climb/climb-geometry";
 import type { ScreenRect } from "../../../src/contract";
-import type { Renderer } from "../../../src/renderer";
 import { avatar } from "./assets";
 
 type Side = "left" | "right";
@@ -19,15 +18,13 @@ export interface Places {
 /** From her feet to the wall she stands at; with her hands on her hips she reaches as far. */
 const reach = (tall: number) => avatar.climb.wall_offset_frac * tall;
 
-/** Her places at the browser, as she measures now; her canvas is not parked then. `tall` is her standing height. */
+/** Her places at the browser; `anchor` is her feet in her own window and `tall` her standing height. */
 export function placesAt(
   browser: ScreenRect,
   page: ScreenRect,
-  renderer: Pick<Renderer, "getPerchProbe" | "getCharacterAnchor">,
-  tall = renderer.getPerchProbe()?.charHpx,
-): Places | null {
-  const anchor = renderer.getCharacterAnchor();
-  if (tall === undefined || !anchor) return null;
+  anchor: Places["anchor"],
+  tall: number,
+): Places {
   const half = reach(tall);
   const min = page.x + half;
   const max = page.x + page.width - half;

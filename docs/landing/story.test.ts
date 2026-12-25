@@ -10,6 +10,7 @@ function page(
   const seen: string[] = [];
   const held = new Map<string, () => void>();
   let first: ((pick: "play" | "quit" | "none") => void) | null = null;
+  let finishQuiet: (() => void) | null = null;
   const hold = (step: string) =>
     new Promise<void>((resolve) => {
       seen.push(`waits: ${step}`);
@@ -56,7 +57,15 @@ function page(
       if (id === "oh") onPhrase?.(1);
       if (id === "found") onPhrase?.(1);
       if (id === "leaving") onPhrase?.(1);
-      if (id === "quiet") onPhrase?.(3);
+      if (id === "quiet") {
+        await new Promise<void>((resolve) => {
+          seen.push("waits: quiet line");
+          finishQuiet = () => {
+            resolve();
+            onPhrase?.(3);
+          };
+        });
+      }
     },
     askSent: () => hold("send"),
     search: {
@@ -80,7 +89,7 @@ function page(
           first = resolve;
         });
       },
-      play: () => hold("play after Quit"),
+      play: () => hold("play"),
     },
     quit: {
       take: async () => {
@@ -101,7 +110,16 @@ function page(
     first?.(choice);
     await settled();
   };
-  return { ports, seen, visitor, pick };
+  return {
+    ports,
+    seen,
+    visitor,
+    pick,
+    finishQuiet: async () => {
+      finishQuiet?.();
+      await settled();
+    },
+  };
 }
 
 const toChoice = [
@@ -168,10 +186,10 @@ it("a press on Quit gives her the button, the card stands, and Play after it giv
     "says leaving",
     "she looks up",
     "the card stands",
-    "waits: play after Quit",
+    "waits: play",
   ]);
 
-  await visitor("play after Quit");
+  await visitor("play");
   expect(seen.slice(6)).toEqual([
     "she gives the button back",
     "the film plays",
@@ -182,7 +200,7 @@ it("a press on Quit gives her the button, the card stands, and Play after it giv
 });
 
 it("with nothing pressed she taps her panel, her line presses Play, and the film plays as after Play", async () => {
-  const { ports, seen, visitor, pick } = page();
+  const { ports, seen, visitor, pick, finishQuiet } = page();
   void runStory(ports);
   await settled();
   seen.splice(0);
@@ -190,9 +208,10 @@ it("with nothing pressed she taps her panel, her line presses Play, and the film
   await visitor("send");
   seen.splice(0);
   await pick("none");
+  expect(seen.splice(0)).toEqual(["act tapping", "says quiet", "waits: quiet line", "waits: play"]);
+
+  await finishQuiet();
   expect(seen).toEqual([
-    "act tapping",
-    "says quiet",
     "the agent presses Play",
     "the film plays",
     "act null",
@@ -200,6 +219,29 @@ it("with nothing pressed she taps her panel, her line presses Play, and the film
     "act watching",
     "the card stands",
   ]);
+});
+
+it("a press on Play while her last line speaks starts the film at once, and the agent's cursor presses nothing", async () => {
+  const { ports, seen, visitor, pick, finishQuiet } = page();
+  void runStory(ports);
+  await settled();
+  seen.splice(0);
+
+  await visitor("send");
+  seen.splice(0);
+  await pick("none");
+  seen.splice(0);
+  await visitor("play");
+
+  expect(seen).toEqual([
+    "the film plays",
+    "act null",
+    "she climbs",
+    "act watching",
+    "the card stands",
+  ]);
+  expect(seen).not.toContain("the agent presses Play");
+  await finishQuiet();
 });
 
 it("a load that fails waits for Try again and then goes on", async () => {

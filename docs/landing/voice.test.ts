@@ -62,10 +62,10 @@ interface FakeSource {
   end(): void;
 }
 
-function audioHarness(decodeMs: number) {
+function audioHarness(decodeMs: number, suspended = false) {
   const sources: FakeSource[] = [];
   class FakeContext {
-    state = "running";
+    state = suspended ? "suspended" : "running";
     destination = {};
     createAnalyser() {
       return {
@@ -111,9 +111,11 @@ function audioHarness(decodeMs: number) {
       });
     }
     suspend() {
+      this.state = "suspended";
       return Promise.resolve();
     }
     resume() {
+      if (!suspended) this.state = "running";
       return Promise.resolve();
     }
   }
@@ -128,8 +130,8 @@ function audioHarness(decodeMs: number) {
   return { sources };
 }
 
-async function audioVoice(decodeMs: number) {
-  const { sources } = audioHarness(decodeMs);
+async function audioVoice(decodeMs: number, suspended = false) {
+  const { sources } = audioHarness(decodeMs, suspended);
   const voice = await import("./voice");
   window.dispatchEvent(new Event("pointerdown"));
   voice.preloadSounds();
@@ -153,19 +155,100 @@ describe("say", () => {
     }
   });
 
-  it("sounds load once after she has landed, with arrive waiting for a press", async () => {
-    audioHarness(0);
-    const { openSound, preloadSounds } = await import("./voice");
+  it("a press before the landing fetches and lets arrive sound, and the landing loads the other sounds once", async () => {
+    const { sources } = audioHarness(0);
+    const voice = await import("./voice");
     const spy = vi.mocked(fetch);
-    openSound();
+    voice.openSound();
     expect(spy).not.toHaveBeenCalled();
 
-    preloadSounds();
+    window.dispatchEvent(new Event("pointerdown"));
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(String(spy.mock.calls[0][0])).toContain("arrive");
+    voice.preloadSounds();
     const urls = spy.mock.calls.map(([url]) => String(url));
-    expect(urls).toHaveLength(7);
-    expect(urls.some((url) => url.includes("arrive"))).toBe(false);
-    preloadSounds();
-    expect(spy).toHaveBeenCalledTimes(7);
+    expect(urls).toHaveLength(8);
+    expect(urls.filter((url) => url.includes("arrive"))).toHaveLength(1);
+    voice.preloadSounds();
+    expect(spy).toHaveBeenCalledTimes(8);
+    await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
+
+    const spoken = voice.say("arrive");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sources).toHaveLength(1);
+    expect(sources[0].started).toBe(true);
+    sources[0].end();
+    await vi.advanceTimersByTimeAsync(4400);
+    await spoken;
+  });
+
+  it.each([
+    "pointerup",
+    "click",
+  ])("a %s unlocks sound and fetches arrive as a pointerdown does", async (type) => {
+    audioHarness(0);
+    await import("./voice");
+    const spy = vi.mocked(fetch);
+
+    window.dispatchEvent(new Event(type));
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(String(spy.mock.calls[0][0])).toContain("arrive");
+  });
+
+  it("with a suspended sound context the phrases and the line run by the page's clock", async () => {
+    const { voice, sources } = await audioVoice(0, true);
+    await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
+    const shown: number[] = [];
+    let done = false;
+    const spoken = voice
+      .say("watch", (n) => shown.push(n))
+      .then(() => {
+        done = true;
+      });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sources).toHaveLength(0);
+
+    expect(shown).toEqual([]);
+    await vi.advanceTimersByTimeAsync(60);
+    expect(shown).toEqual([0]);
+    await vi.advanceTimersByTimeAsync(379);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(done).toBe(true);
+    expect(sources).toHaveLength(0);
+    await spoken;
+  });
+
+  it("a sound that never ends holds her line at most half a second past its length, and pause stops that clock", async () => {
+    const { voice, sources } = await audioVoice(0);
+    await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
+    let done = false;
+    const spoken = voice.say("watch").then(() => {
+      done = true;
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sources).toHaveLength(1);
+
+    await vi.advanceTimersByTimeAsync(439);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(250);
+    const { setPaused } = await import("./shared/pause");
+    setPaused(true);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(done).toBe(false);
+    setPaused(false);
+    await vi.advanceTimersByTimeAsync(249);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(done).toBe(true);
+    expect(sources[0].stopped).toBe(true);
+    await spoken;
   });
 
   it("stops the aside's source when a story line starts, and only the current line's end clears her mouth", async () => {

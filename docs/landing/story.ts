@@ -116,10 +116,9 @@ export async function runStory(ports: StoryPorts): Promise<void> {
     return;
   }
   her.act("tapping");
-  let pressed: Promise<void> | undefined;
-  await say("quiet", (n) => {
-    if (n === 3) pressed = search.pressPlay();
-  });
-  await pressed;
+  const quiet = say("quiet");
+  const visitor = choice.play().then(() => "play" as const);
+  const ending = await Promise.race([quiet.then(() => "line" as const), visitor]);
+  if (ending === "line") await search.pressPlay();
   await playFilm(true);
 }
