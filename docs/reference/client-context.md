@@ -1119,6 +1119,8 @@ A cue's `voice` is checked against the schema the vocabulary currently publishes
 
 An accepted voice is written into the request in the provider's wire format, as the table states. Fish reads `[` and `]` as the edges of a direction, so its adapter removes them from inside the direction and wraps the rest in one pair.
 
+Irodori's adapter removes `[`, `]`, `<` and `>` from `tags` and trims the rest. `soft` and `whisper` enclose the tags; `slow`, `fast` and `forceful` follow them.
+
 Each description says what the field does in the provider's own terms and that the words to speak never go in it. The Irodori `tags` description gives lower-case, comma-separated examples. OpenAI declares no voice schema for `tts-1`, `tts-1-hd` or any model id that starts with `tts-1-`.
 
 ### What happens to a voice
