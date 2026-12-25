@@ -5,7 +5,7 @@ import { createGuide } from "./scene/guide";
 import { createHer } from "./scene/her";
 import { layout } from "./scene/layout";
 import { showTake } from "./scene/take";
-import { onTerminalMoved, placeTerminal } from "./scene/terminal";
+import { onTerminalMoved, placeTerminal, slideTerminal } from "./scene/terminal";
 import { terminal } from "./scene/transcript";
 import { work } from "./scene/work";
 import { runStory } from "./story";
@@ -36,7 +36,7 @@ void runStory({
       return say(line);
     },
   },
-  guide: createGuide(her),
+  guide: createGuide({ waist: her.waist, seat: her.seat, slideTerminal }),
   ask: {
     sent: (line) => {
       showSound();
