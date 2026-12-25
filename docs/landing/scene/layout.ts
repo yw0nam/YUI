@@ -25,6 +25,8 @@ const HAIR = 57;
 const CHIN = 24;
 const CHEEK = 42;
 const TALL = 415;
+/** Her hair over the edge she sits on, by her whole height. */
+const SEATED = 0.41;
 /** Where the cloud stands in the 400 px of `#pet`: its sides, its foot, and two lines with her name over them. */
 const CLOUD = { left: 50, right: 346, foot: 283, height: 124 };
 /** From her middle to the input beside her. */
@@ -53,9 +55,11 @@ function browserSize() {
   if (narrow()) {
     return { width: Math.min(264, p.width - 126), height: Math.min(344, p.height - 300) };
   }
+  // She stands on it when she has climbed up, and her head stays on the page.
+  const room = p.height * 0.969 - TALL * scale() - 12;
   return {
     width: clamp(p.width * 0.528, 380, 760),
-    height: clamp(p.height * 0.533, 230, 480),
+    height: clamp(Math.min(p.height * 0.533, room), 230, 480),
   };
 }
 function sizeBrowser() {
@@ -88,7 +92,7 @@ function look() {
   const from = seated ? el.browser.getBoundingClientRect() : { left: 0, top: 0 };
   return {
     x: from.left + seen.x,
-    top: from.top + seen.y - HAIR * k,
+    top: seated ? from.top - SEATED * TALL * k : seen.y - HAIR * k,
     height: TALL * k,
     at: seated ? ("seated" as const) : ("standing" as const),
   };
@@ -194,6 +198,8 @@ function putQuit(now: Look | null) {
   }
 }
 function putTake(now: Look | null) {
+  // She passes by on her way up, and the card waits where it is.
+  if (pinned(el.take) && now?.at === "standing") return;
   const p = page();
   const w = el.take.offsetWidth;
   const h = el.take.offsetHeight;
@@ -220,7 +226,8 @@ function putTake(now: Look | null) {
     (!now ||
       x + w <= now.x - cheek ||
       x >= now.x + cheek ||
-      y + h <= now.top ||
+      // The top of her hair may go under it, her face starts below.
+      y + h <= now.top + 0.06 * now.height ||
       y >= now.top + chin);
   put(el.take, spots.find(free) ?? spots.at(-1)!);
 }

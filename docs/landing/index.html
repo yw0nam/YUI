@@ -208,7 +208,8 @@ noscript { max-width: 60ch; padding: 72px 16px; font: 400 16px/1.5 var(--yui-fon
 :root[data-input="pointer"] :is(button, a, .browser, .again svg):is(:focus-visible, :focus-visible svg) { outline: none; }
 /* A short window keeps the film's words and lets the grey lines go. */
 @container (max-height: 200px) { .player { bottom: 0; } .about { display: none; } .player strong { font-size: 30px; } .player small { margin: 4px 0 8px; } }
-@container (max-height: 330px) { .page h3, .plot { display: none; } .result { margin-top: 12px; } }
+@container (max-height: 330px) { .page h3, .plot, .intro { display: none; } .result { margin-top: 12px; } }
+@container (max-height: 260px) { .about { padding-top: 8px; } .about dt:last-of-type, .about dd:last-of-type { display: none; } }
 /* Where the last card has no room below her bubble, it takes the bubble's place. */
 @media (max-width: 760px), (max-height: 700px) {
   .stage:has(.take.on) .pet { opacity: 0; visibility: hidden; transition: opacity var(--yui-dur) var(--yui-ease), visibility 0s var(--yui-dur); }
