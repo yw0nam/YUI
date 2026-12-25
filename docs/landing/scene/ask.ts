@@ -24,9 +24,12 @@ export async function askSent(line: string) {
   if (reduced) text.textContent = line;
   else {
     await wait(250);
-    await typeOut(line, 26, (part) => {
-      text.textContent = part;
-    });
+    await Promise.race([
+      sent,
+      typeOut(line, 26, (part) => {
+        text.textContent = part;
+      }),
+    ]);
   }
   send.focus({ preventScroll: true });
   await sent;
