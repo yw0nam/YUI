@@ -43,6 +43,8 @@ YUI notices events and picks who gets a turn.
 
 The brain decides whether to speak and what to say. YUI renders whatever arrives.
 
+With **Remembers what I'm doing** on, YUI also asks a small decision model, on your own Google or Alibaba Cloud key, whether a moment is worth a turn. It writes no words. It is off by default ([Noticing](../reference/noticing.md)).
+
 ## Go deeper
 
 - [Client Context](../reference/client-context.md): the per-turn block YUI sends.
