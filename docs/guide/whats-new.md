@@ -11,7 +11,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 - Turn on **Remembers what I'm doing** and she speaks up when your work matches one of her reasons, such as an error that keeps coming back. A Google or Alibaba Cloud model on your own key picks the moment, her backend writes the words, and the record stays encrypted on your computer. It is off by default ([Noticing](../reference/noticing.md), [#2790](https://github.com/yw0nam/YUI/pull/2790)).
 - News that can wait reaches her at a lull in your work, or after 30 minutes ([Signals ingress](../reference/signals-ingress.md), [#2780](https://github.com/yw0nam/YUI/pull/2780)).
 - A reminder you asked for reaches you during a Focus or a Rest too, and stays until you press **Got it** ([Everyday routines](capabilities.md#everyday-routines-and-local-help), [#2731](https://github.com/yw0nam/YUI/pull/2731)).
-- **Things to do**, beside the text input, starts Focus together, sets up a morning briefing, or sets a reminder 5 minutes before meetings ([Features](features.md), [#2745](https://github.com/yw0nam/YUI/pull/2745)).
+- **Things to do**, beside the text input, starts Focus together, sets up a morning briefing, or sets a reminder 5 minutes before meetings. The last two need a connected agent ([Features](features.md), [#2745](https://github.com/yw0nam/YUI/pull/2745)).
 - Ask her in one sentence for a morning briefing or a reminder before each meeting. She sets it up with a trial and asks whether to keep it ([Everyday routines](capabilities.md#everyday-routines-and-local-help)).
 
 #### A Focus together
@@ -24,7 +24,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 - While tools run, panels circle her and she works on one, standing, seated on a window, or in the armchair ([#2546](https://github.com/yw0nam/YUI/pull/2546), [#2818](https://github.com/yw0nam/YUI/pull/2818), [#2825](https://github.com/yw0nam/YUI/pull/2825)).
 - She stands differently when she is still and when she speaks, gestures at some of her sentences, and plays a motion your agent picks to its end ([Motions](motions.md), [#2836](https://github.com/yw0nam/YUI/pull/2836)).
 - Her eyes, blinks and attention look more natural. She notices when you type or speak, and she looks thoughtful while you wait for a reply ([#2671](https://github.com/yw0nam/YUI/pull/2671), [#2676](https://github.com/yw0nam/YUI/pull/2676), [#2680](https://github.com/yw0nam/YUI/pull/2680), [#2691](https://github.com/yw0nam/YUI/pull/2691)).
-- Pick **Quit** and she takes the button and hugs it. While she is angry or embarrassed, or keeps her distance from you, she turns her head from a cursor that stays near her face. **Playful reactions** on **Movement** turns both off ([#2681](https://github.com/yw0nam/YUI/pull/2681), [#2737](https://github.com/yw0nam/YUI/pull/2737)).
+- Pick **Quit** and she takes the button and hugs it. While she is angry or embarrassed, or keeps her distance from you, she turns her head from a cursor that stays near her face. **Playful reactions** on **Movement** turns both off, along with the mouth tape below ([#2681](https://github.com/yw0nam/YUI/pull/2681), [#2737](https://github.com/yw0nam/YUI/pull/2737)).
 - She climbs up from the bottom of the screen when YUI starts ([#2613](https://github.com/yw0nam/YUI/pull/2613)).
 - Add your own `.vrma` clips on **Character**, under **Advanced** and **Motion files**. Under **Places by situation** they can replace a built-in clip, join her idle rotation, or become motions the agent picks ([Custom motions](motions.md#custom-motions), [#2620](https://github.com/yw0nam/YUI/issues/2620)).
 
@@ -43,7 +43,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 - The Character menu opens with six items and keeps the rest under **More** ([Controls](controls.md), [#2772](https://github.com/yw0nam/YUI/pull/2772)).
 - A character with no photo shows a face drawn from her own model ([#2835](https://github.com/yw0nam/YUI/pull/2835)).
 - YUI can start when you log in to your computer. She asks once in her speech bubble, and the switch is on **General** ([Start at login](settings.md#start-at-login), [#2649](https://github.com/yw0nam/YUI/issues/2649)).
-- An agent on WebSocket can show you a visual report in a window beside her ([#2733](https://github.com/yw0nam/YUI/pull/2733)).
+- Her backend can show you a visual report in a window beside her ([#2733](https://github.com/yw0nam/YUI/pull/2733)).
 
 ### Breaking changes
 
@@ -65,7 +65,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 | The chat transport called Push is named WebSocket: `chat_api: "push"` is refused, and the value is `chat_api: "websocket"`. A stored `push` setting falls back to the bundled transport. | Pick OpenClaw or Hermes Agent again on **Connection** once. Change `configs/endpoints.json` only if you set it by hand. |
 | The per-turn context is an `<observation>` block; it was `<client_context>`. The `yui` skill is retired ([Client Context](../reference/client-context.md), [#2698](https://github.com/yw0nam/YUI/pull/2698)). | Update your agent's YUI plugin with the app, and remove the installed `yui` skill. Update a parser of your own that reads the old tag. |
 | `idle_lively` is removed, and `calm` is no longer a motion the agent picks. `startled`, `flustered` and `shy` join ([Agent vocabulary](motions.md#agent-vocabulary), [#2836](https://github.com/yw0nam/YUI/pull/2836)). | Drop both names from your prompts and automations. |
-| `GET /avatar/state` answers `{body, output}`. In scripts, `yui.state.read()` has the same shape and `yui.look.body()` is removed ([Client Tools](../reference/client-tools.md), [#2699](https://github.com/yw0nam/YUI/pull/2699)). | Read `body.position` and its neighbours, and call `yui.state.read()` for her body. |
+| `GET /avatar/state` answers `{body, output}`. In scripts, `yui.state.read()` carries the same `body` and `output`, and `yui.look.body()` is removed ([Client Tools](../reference/client-tools.md), [#2699](https://github.com/yw0nam/YUI/pull/2699)). | Read `body.position` and its neighbours, and call `yui.state.read()` for her body. |
 | The result of `generate_express` names `accepted` cues; it named `applied` ones ([#2697](https://github.com/yw0nam/YUI/pull/2697)). | Update anything that reads `applied`. |
 | Tool errors have new wording, and an adapter of an older release gives up on a tool that waits for your answer ([#2771](https://github.com/yw0nam/YUI/pull/2771)). | Update your agent's YUI plugin with the app. |
 | Batched signals wait for a lull, 30 minutes at most. The five-minute batch and `signals.catchup` are removed ([#2780](https://github.com/yw0nam/YUI/pull/2780)). | Send `urgent` for what must not wait. |
@@ -81,13 +81,13 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 - A sentence no longer breaks inside `3.14` or `config.json` ([#2651](https://github.com/yw0nam/YUI/pull/2651)).
 - A reply that carries only an emotion no longer ends the motion she is playing ([#2609](https://github.com/yw0nam/YUI/pull/2609)).
 - A sentence you stop while it loads stays silent ([#2800](https://github.com/yw0nam/YUI/pull/2800)).
-- YUI uses less CPU while she idles and while she sits on a still window ([#2799](https://github.com/yw0nam/YUI/pull/2799), [#2805](https://github.com/yw0nam/YUI/pull/2805)).
+- YUI does less work while she idles, and asks the system less often while she sits on a still window ([#2799](https://github.com/yw0nam/YUI/pull/2799), [#2805](https://github.com/yw0nam/YUI/pull/2805)).
 
 #### App
 
 - **Developer Tools** opens from **General**, under **Advanced** ([#2604](https://github.com/yw0nam/YUI/pull/2604)).
 - File search reaches Desktop, Documents and Downloads ([#2787](https://github.com/yw0nam/YUI/pull/2787)).
-- An approval you already answered leaves the **Waiting for you** chip ([#2810](https://github.com/yw0nam/YUI/pull/2810)).
+- With the herdr plugin, an approval you answered at the terminal leaves its signal chip ([#2810](https://github.com/yw0nam/YUI/pull/2810)).
 
 #### OpenClaw and Hermes Agent
 

@@ -27,7 +27,7 @@ The backend can pick all 10 emotions and the motions each character allows (9 sh
 | Perch and peek | She follows a moved or resized host window. She falls when it closes, when another window covers her seat, when it shrinks past her seat, or when her seat leaves the screen. Peek still ends when its window moves |
 | Locomotion | Walking, window-top jumps, falls that end in a landing, and climbing |
 | Touch | Taps on the head, chest, and hips, plus a head pat, one cue a minute |
-| Playful reactions | She pushes a button away once, hugs **Quit** when you pick it, and turns her head from a cursor she does not want near. The switch on **Movement** turns them off, and **Excluded apps** keeps them out of the apps you list |
+| Playful reactions | She pushes a button away once, hugs **Quit** when you pick it, and turns her head from a cursor she does not want near. The switch on **Movement** turns them off, with the mouth tape and the paper bubble, and **Excluded apps** keeps them out of the apps you list |
 | Tool panels | While tools run, panels circle her and she works on one, standing, seated on a window, or in the armchair |
 | Focus armchair | During a Focus she sits in an armchair, keeps watch, and dozes when it stays quiet |
 | Launch entrance | She climbs up from the bottom of the screen when YUI starts |
@@ -49,7 +49,7 @@ The backend can pick all 10 emotions and the motions each character allows (9 sh
 | Unified chat window | One window for every open character, with a cast row |
 | Threads | Outside conversations from coding agents, read in the Threads window; the Waiting for you chip marks those that need you, and Attach to chat hands one to her with your next send |
 | Ask window | A WebSocket backend's question in her own window beside her, answered by choice or text; a timed one shows the time left. When one arrives while she talks, she finishes her sentence, points at it, and resumes afterwards |
-| Artifact window | Text, a table, an image, or a visual report from a WebSocket backend, in a window beside her |
+| Artifact window | Text, code, a table, or a visual report from her backend, in a window beside her (desktop app) |
 
 ## Backend
 
