@@ -764,7 +764,7 @@ describe("TtsProviderAdapter.voiceSpec", () => {
           style_caption: {
             type: "string",
             description: expect.any(String),
-            maxLength: 200,
+            maxLength: 140,
           },
         },
         required: [],

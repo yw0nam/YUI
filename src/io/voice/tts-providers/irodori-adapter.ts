@@ -23,7 +23,7 @@ const IRODORI_VOICE_SCHEMA: VoiceSchema = {
     tags: {
       type: "string",
       description:
-        "Lower-case English delivery or sound descriptions, separated by commas (two or three are typical), sent in one [...] pair ahead of the text; a line with none is read flatly. Examples: calm, gentle; cheerful, playful; shy, breathy; soft breathy sigh; soft breathy giggle; sharp gasp. The words to speak never go here.",
+        "Lower-case English delivery or sound descriptions, separated by commas (two or three are typical), sent in one [...] pair ahead of the text; a line with none tends to be read flatly. Examples: calm, gentle; cheerful, playful; shy, breathy; soft breathy sigh; soft breathy giggle; sharp gasp. The words to speak never go here.",
       maxLength: 200,
     },
     scope: {
@@ -36,7 +36,8 @@ const IRODORI_VOICE_SCHEMA: VoiceSchema = {
       type: "string",
       description:
         "How the line is spoken, in English or Japanese: emotion, pace, energy, intonation. Never who speaks (no age, gender or timbre). The words to speak never go here.",
-      maxLength: 200,
+      // The server refuses a caption over 256 tokens; 140 Korean characters are about 250.
+      maxLength: 140,
     },
   },
   required: [],

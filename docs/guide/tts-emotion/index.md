@@ -30,7 +30,7 @@ The sentence, `emotion_id` and `motion_id` still play. A failing voice is never 
 
 | Provider | `voice` | What the adapter sends |
 |---|---|---|
-| [Irodori](./irodori.md) | `tags`: free text, at most 200 characters; `scope`: one of `soft`, `whisper`, `slow`, `fast`, `forceful`; `style_caption`: free text, at most 200 characters | `tags` in one `[...]` pair and `scope` as a scoped tag in the input, and `style_caption` as `irodori.style_caption` |
+| [Irodori](./irodori.md) | `tags`: free text, at most 200 characters; `scope`: one of `soft`, `whisper`, `slow`, `fast`, `forceful`; `style_caption`: free text, at most 140 characters | `tags` in one `[...]` pair and `scope` as a scoped tag in the input, and `style_caption` as `irodori.style_caption` |
 | OpenAI | `instructions`: free text, at most 200 characters | `instructions`; a `tts-1` model takes none, so the adapter declares no schema there |
 | Qwen3-TTS Base | No cue direction | The selected reference ID goes in the speech request's `voice` field. |
 | Style-Bert-VITS2 | `style`: one of the active model's `style2id` names, read from `GET /models/info` | `style` as the `style` query parameter. Omitted when the cue has none, and the server uses its default, `Neutral`. **Voice tuning** sets style weight and length. |

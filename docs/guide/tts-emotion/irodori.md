@@ -6,15 +6,15 @@ Irodori-TTS v5 takes three optional voice fields:
 |---|---|---|
 | `tags` | string, at most 200 characters | one `[...]` pair ahead of the spoken text |
 | `scope` | one of `soft`, `whisper`, `slow`, `fast`, `forceful` | a scoped tag around the line |
-| `style_caption` | string, at most 200 characters | `irodori.style_caption` |
+| `style_caption` | string, at most 140 characters | `irodori.style_caption` |
 
 ## Tags
 
-Write `tags` in English, in lower case, as short descriptions separated by commas. Two or three descriptions are typical. A line without tags is read flatly, even when `style_caption` asks for emotion.
+Write `tags` in English, in lower case, as short descriptions separated by commas. Two or three descriptions are typical. A line without tags tends to be read flatly, even when `style_caption` asks for emotion.
 
 The adapter removes every `[`, `]`, `<` and `>` from the value and trims it. An empty result sends no tag.
 
-A delivery tag describes how the following words are spoken, such as `calm, gentle` or `shy, breathy`. It stays in effect until the next delivery tag. An event tag describes a sound at that point, such as `soft breathy sigh`, `soft breathy giggle` or `sharp gasp`.
+A delivery tag describes how the following words are spoken, such as `calm, gentle` or `shy, breathy`. It covers the sentence it is sent with. An event tag describes a sound at the start of the sentence, such as `soft breathy sigh`, `soft breathy giggle` or `sharp gasp`.
 
 ## Scopes
 
@@ -28,7 +28,7 @@ A delivery tag describes how the following words are spoken, such as `calm, gent
 | `fast` | `[tags]<fast>text</fast>` | Spoken quickly |
 | `forceful` | `[tags]<forceful>text</forceful>` | Loud, projected |
 
-`soft` and `whisper` enclose the tags, and `slow`, `fast` and `forceful` follow them, in the order of the training data.
+`soft` and `whisper` enclose the tags, and `slow`, `fast` and `forceful` follow them. The training data places delivery tags in this order.
 
 ## Style caption
 

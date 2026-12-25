@@ -1107,7 +1107,7 @@ The gate never trims, truncates or repairs a voice. An empty object is valid onl
 
 | Provider | `voice` shape | What the client sends |
 |---|---|---|
-| Irodori | `tags`: string, `maxLength: 200`. `scope`: string, `enum` of `soft`, `whisper`, `slow`, `fast`, `forceful`. `style_caption`: string, `maxLength: 200`. `required: []` | `input` carries `[tags]` ahead of the text, and `scope` wraps the line as `<soft>[tags]text</soft>` or `[tags]<slow>text</slow>`. `style_caption`, when its trim is non-empty, as `irodori.style_caption` |
+| Irodori | `tags`: string, `maxLength: 200`. `scope`: string, `enum` of `soft`, `whisper`, `slow`, `fast`, `forceful`. `style_caption`: string, `maxLength: 140`. `required: []` | `input` carries `[tags]` ahead of the text, and `scope` wraps the line as `<soft>[tags]text</soft>` or `[tags]<slow>text</slow>`. `style_caption`, when its trim is non-empty, as `irodori.style_caption` |
 | OpenAI | `instructions`: string, `maxLength: 200`, required | `instructions`, when its trim is non-empty |
 | Qwen3-TTS Base | No per-sentence direction | The selected reference ID is the speech request's `voice`. |
 | Style-Bert-VITS2 | `style`: string, `enum` of the active model's `style2id` keys, sorted, `required`, `additionalProperties: false`, `description` "Voice style supported by the active Style-Bert-VITS2 model; never put the words to speak here" | `style`, as the `style` query parameter of `POST /voice`, when the accepted voice carries it. Omitted otherwise, and the server then uses its default, `Neutral` |

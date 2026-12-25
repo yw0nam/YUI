@@ -192,7 +192,7 @@ A turn that has not rendered when the socket leaves `ready` also ends as a netwo
       "properties": {
         "tags": { "type": "string", "maxLength": 200, "description": "Lower-case English delivery or sound descriptions, separated by commas, in one [...] pair ahead of the text. The words to speak never go here." },
         "scope": { "type": "string", "enum": ["soft", "whisper", "slow", "fast", "forceful"], "description": "One manner for the whole line. The words to speak never go here." },
-        "style_caption": { "type": "string", "maxLength": 200, "description": "How the line is spoken. The words to speak never go here." }
+        "style_caption": { "type": "string", "maxLength": 140, "description": "How the line is spoken. The words to speak never go here." }
       },
       "required": [],
       "additionalProperties": false
