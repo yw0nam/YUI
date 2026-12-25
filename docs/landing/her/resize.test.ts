@@ -10,6 +10,8 @@ const settle = async () => {
 function harness() {
   let rect = { x: 500, y: 100, width: 400, height: 600 };
   const frames: string[] = [];
+  const views: string[] = [];
+  const widthsAtView: number[] = [];
   let bodyResized = 0;
   let entrance: { stop: AbortController; done: Promise<void> } | null = null;
   const box: Box = {
@@ -32,11 +34,19 @@ function harness() {
         bodyResized += 1;
       },
     },
+    renderer: {
+      setViewWindow: (view) => {
+        views.push(String(view));
+        widthsAtView.push(rect.width);
+      },
+    },
     entrance: () => entrance,
   };
   return {
     deps,
     frames,
+    views,
+    widthsAtView,
     box,
     bodyResized: () => bodyResized,
     setEntrance(next: { stop: AbortController; done: Promise<void> } | null) {
@@ -75,5 +85,14 @@ describe("resizeHer", () => {
 
     expect(h.frames).toEqual(["500,100,307,461"]);
     expect(h.bodyResized()).toBe(1);
+  });
+
+  it("a resize asks the renderer to draw the new frame", () => {
+    const h = harness();
+
+    resizeHer(h.deps);
+
+    expect(h.views).toEqual(["null"]);
+    expect(h.widthsAtView).toEqual([307]);
   });
 });

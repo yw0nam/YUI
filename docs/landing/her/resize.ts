@@ -9,6 +9,7 @@ export interface ResizeDeps {
   box: Box;
   size(): { width: number; height: number };
   body: { resized(): void };
+  renderer: { setViewWindow(view: null): void };
   entrance(): RunningEntrance | null;
 }
 
