@@ -449,7 +449,6 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
         if (ended?.identity) options.onUtteranceEnd?.("complete", undefined, ended.identity);
         options.onPlaybackEnd?.();
         reportAudioOwed();
-        if (!speechOwed()) reportSpeaking(false);
         const callbacks = [...(ended?.drained ?? []), ...drainedCallbacks];
         drainedCallbacks = [];
         for (const callback of callbacks) callback();
@@ -504,6 +503,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   // Single call site for the reporting expression — every state change that can flip it calls this.
   function reportAudioOwed(): void {
     options.reportAudioOwed?.(speechOwed());
+    if (open === null && !speechOwed()) reportSpeaking(false);
   }
 
   // Reports the speaking state only when it flips.
@@ -640,7 +640,6 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       resetSpeechReactionMark();
       muted = opts?.muteCurrentTurn === true;
       mutedReported = muted && reported;
-      reportSpeaking(false);
       reportAudioOwed();
     },
     abort() {
@@ -662,7 +661,6 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       resetSpeechReactionMark();
       muted = false;
       mutedReported = false;
-      reportSpeaking(false);
       reportAudioOwed();
     },
     releaseMute() {
