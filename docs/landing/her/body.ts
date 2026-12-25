@@ -42,6 +42,7 @@ export function createBody(deps: BodyDeps): Body {
   let dragOffset: ScreenPoint = { x: 0, y: 0 };
   let dragClaim: MotionClaim | null = null;
   let sitClaim: MotionClaim | null = null;
+  let terminalAtSeat: ScreenRect | null = null;
 
   const setPosture = (next: Posture): void => {
     if (posture === next) return;
@@ -63,6 +64,7 @@ export function createBody(deps: BodyDeps): Body {
     void deps.box.moveTo(rect.x, term.y - line);
     renderer.setPerchTarget({ edgeLocalYpx: term.y - deps.box.rect().y });
     sitClaim = renderer.playMotion({ id: "window_sit" });
+    terminalAtSeat = { ...term };
     setPosture("sit");
   };
 
@@ -74,6 +76,7 @@ export function createBody(deps: BodyDeps): Body {
       renderer.setPerchTarget(null);
       sitClaim?.release();
       sitClaim = null;
+      terminalAtSeat = null;
     }
     dragClaim = renderer.playMotion({ id: "drag" });
     setPosture("drag");
@@ -105,13 +108,25 @@ export function createBody(deps: BodyDeps): Body {
     }
   };
 
+  const terminalMoved = (): void => {
+    if (posture !== "sit" || !terminalAtSeat) return;
+    const term = deps.terminal();
+    if (!term) return;
+    const dx = term.x - terminalAtSeat.x;
+    const dy = term.y - terminalAtSeat.y;
+    terminalAtSeat = { ...term };
+    if (dx === 0 && dy === 0) return;
+    const rect = deps.box.rect();
+    void deps.box.moveTo(rect.x + dx, rect.y + dy);
+  };
+
   return {
     posture: () => posture,
     grab,
     dragTo,
     release,
     seat,
-    terminalMoved() {},
+    terminalMoved,
     resized() {},
   };
 }
