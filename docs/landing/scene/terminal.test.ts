@@ -22,15 +22,33 @@ async function open(
   Object.defineProperty(el, "offsetWidth", { value: size.termWidth });
   Object.defineProperty(el, "offsetHeight", { value: size.termHeight });
   el.setPointerCapture = () => {};
-  const frames: FrameRequestCallback[] = [];
+  const frames: { id: number; run: FrameRequestCallback }[] = [];
+  let nextFrame = 1;
   vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
-    frames.push(cb);
-    return frames.length;
+    const id = nextFrame++;
+    frames.push({ id, run: cb });
+    return id;
   });
-  vi.stubGlobal("cancelAnimationFrame", () => {});
+  vi.stubGlobal("cancelAnimationFrame", (id: number) => {
+    const index = frames.findIndex((frame) => frame.id === id);
+    if (index >= 0) frames.splice(index, 1);
+  });
   const terminal = await import("./terminal");
   terminal.placeTerminal();
-  return { el, frames, terminal };
+  return {
+    el,
+    frames,
+    terminal,
+    runFrame(now: number) {
+      const frame = frames.shift();
+      if (!frame) throw new Error("no pending frame");
+      frame.run(now);
+    },
+  };
+}
+
+function pointer(type: string, x: number, y: number) {
+  return new PointerEvent(type, { clientX: x, clientY: y, button: 0, pointerId: 1, bubbles: true });
 }
 
 afterEach(() => {
@@ -55,11 +73,11 @@ describe("slideTerminal", () => {
     h.terminal.slideTerminal();
     expect(h.terminal.terminalTouched()).toBe(true);
     expect(h.frames).toHaveLength(1);
-    h.frames.shift()!(1000);
+    h.runFrame(1000);
     expect(h.terminal.terminalRect().x).toBe(startX);
-    h.frames.shift()!(1200);
+    h.runFrame(1200);
     expect(h.terminal.terminalRect().x).toBe(midX);
-    h.frames.shift()!(1400);
+    h.runFrame(1400);
 
     expect(h.terminal.terminalRect().x).toBe(endX);
     expect(h.frames).toHaveLength(0);
@@ -88,9 +106,9 @@ describe("slideTerminal", () => {
     expect(before.x).toBe(16);
 
     h.terminal.slideTerminal();
-    h.frames.shift()!(0);
-    h.frames.shift()!(200);
-    h.frames.shift()!(400);
+    h.runFrame(0);
+    h.runFrame(200);
+    h.runFrame(400);
     const after = h.terminal.terminalRect();
 
     expect(after.x).toBe(16);
@@ -109,13 +127,40 @@ describe("slideTerminal", () => {
     expect(h.terminal.terminalRect().y).toBe(236);
 
     h.terminal.slideTerminal();
-    h.frames.shift()!(0);
-    h.frames.shift()!(200);
-    h.frames.shift()!(400);
+    h.runFrame(0);
+    h.runFrame(200);
+    h.runFrame(400);
     const after = h.terminal.terminalRect();
 
     expect(after.x).toBe(16);
     expect(after.y).toBe(322);
     expect(after.y + after.height).toBe(584);
+  });
+
+  it("a press on the terminal during a slide ends it and the drag puts the terminal where the pointer is", async () => {
+    const h = await open();
+    h.terminal.slideTerminal();
+    h.runFrame(1000);
+    h.runFrame(1200);
+    expect(h.terminal.terminalRect().x).toBe(140);
+
+    h.el.dispatchEvent(pointer("pointerdown", 200, 300));
+    h.el.dispatchEvent(pointer("pointermove", 230, 320));
+
+    expect(h.frames).toHaveLength(0);
+    expect(h.terminal.terminalRect()).toEqual({ x: 170, y: 292, width: 600, height: 330 });
+  });
+
+  it("an arrow key during a slide ends it and moves the terminal from where it is", async () => {
+    const h = await open();
+    h.terminal.slideTerminal();
+    h.runFrame(1000);
+    h.runFrame(1200);
+    expect(h.terminal.terminalRect().x).toBe(140);
+
+    h.el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+
+    expect(h.frames).toHaveLength(0);
+    expect(h.terminal.terminalRect().x).toBe(116);
   });
 });
