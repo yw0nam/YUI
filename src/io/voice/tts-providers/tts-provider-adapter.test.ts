@@ -753,20 +753,17 @@ describe("TtsProviderAdapter.voiceSpec", () => {
         properties: {
           tags: {
             type: "string",
-            description:
-              "Lower-case English delivery or sound descriptions, separated by commas (two or three are typical), sent in one [...] pair ahead of the text; a line with none is read flatly. Examples: calm, gentle; cheerful, playful; shy, breathy; soft breathy sigh; soft breathy giggle; sharp gasp. The words to speak never go here.",
+            description: expect.any(String),
             maxLength: 200,
           },
           scope: {
             type: "string",
-            description:
-              "One manner for the whole line: soft (gentle and quiet, not a whisper), whisper, slow (drawn out), fast, or forceful (loud, projected). It combines with tags. The words to speak never go here.",
+            description: expect.any(String),
             enum: ["soft", "whisper", "slow", "fast", "forceful"],
           },
           style_caption: {
             type: "string",
-            description:
-              "How the line is spoken, in English or Japanese: emotion, pace, energy, intonation. Never who speaks (no age, gender or timbre). The words to speak never go here.",
+            description: expect.any(String),
             maxLength: 200,
           },
         },

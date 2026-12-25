@@ -66,15 +66,13 @@ export class IrodoriAdapter extends TtsProviderAdapter {
     parts: { model?: string; voice?: string; params: TtsParamValues },
   ): SpeechRequest {
     const tags = typeof voice?.tags === "string" ? voice.tags.replace(/[[\]<>]/g, "").trim() : "";
-    const scope = typeof voice?.scope === "string" ? voice.scope : undefined;
     const styleCaption = typeof voice?.style_caption === "string" ? voice.style_caption : undefined;
     const tag = tags ? `[${tags}]` : "";
-    const tagged =
-      scope === "soft" || scope === "whisper"
-        ? `<${scope}>${tag}${input}</${scope}>`
-        : scope === "slow" || scope === "fast" || scope === "forceful"
-          ? `${tag}<${scope}>${input}</${scope}>`
-          : `${tag}${input}`;
+    const scope = voice?.scope;
+    let tagged = `${tag}${input}`;
+    // The training data puts soft and whisper around the tags, and the other scopes after them.
+    if (scope === "soft" || scope === "whisper") tagged = `<${scope}>${tagged}</${scope}>`;
+    else if (scope !== undefined) tagged = `${tag}<${scope}>${input}</${scope}>`;
     const irodori = {
       ...("num_steps" in parts.params ? { num_steps: parts.params.num_steps } : {}),
       ...(styleCaption?.trim() ? { style_caption: styleCaption } : {}),

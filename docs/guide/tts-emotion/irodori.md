@@ -54,5 +54,5 @@ The model takes free wording, but descriptions it saw often in training are the 
 
 ## Usage examples
 
-- `{ "tags": "calm, gentle", "style_caption": "落ち着いた話し方。" }` sends `[calm, gentle]こんにちは。` with `irodori.style_caption` set to `落ち着いた話し方。`.
-- `{ "tags": "shy, breathy", "scope": "whisper" }` sends `<whisper>[shy, breathy]おやすみなさい。</whisper>`.
+- `{ "tags": "calm, gentle", "style_caption": "落ち着いた話し方。" }` on `こんにちは。` sends `[calm, gentle]こんにちは。`, with `irodori.style_caption` set to `落ち着いた話し方。`.
+- `{ "tags": "shy, breathy", "scope": "whisper" }` on `おやすみなさい。` sends `<whisper>[shy, breathy]おやすみなさい。</whisper>`.
