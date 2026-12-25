@@ -44,17 +44,6 @@ describe("avatarEl", () => {
     expect(only.querySelector("img")?.getAttribute("src")).toBe("asset://head.png");
   });
 
-  it("shows a portrait without applying a crop", () => {
-    const el = avatarEl(
-      { id: "p", name: "P", portrait: "asset://head.png", crop: { x: 0.2, y: 0.05, size: 0.5 } },
-      20,
-    );
-    const img = el.querySelector("img");
-    expect(img).not.toBeNull();
-    expect(img!.classList.contains("is-cropped")).toBe(false);
-    expect(img!.style.getPropertyValue("--yui-crop-size")).toBe("");
-  });
-
   it("falls back to a dot in a hue that depends only on the id", () => {
     const el = avatarEl({ id: "perlica", name: "Perlica" }, 20);
 

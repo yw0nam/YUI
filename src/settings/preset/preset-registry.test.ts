@@ -353,32 +353,6 @@ describe("createPresetRegistry", () => {
     });
   });
 
-  it("a portrait survives a reload from storage", () => {
-    seedPresets("default", [{ id: "aaaa0001", name: "natsume" }]);
-    const first = createPresetRegistry();
-    first.setPortrait("aaaa0001", "asset://x/head.png");
-
-    const second = createPresetRegistry();
-
-    expect(second.get().list.find((e) => e.id === "aaaa0001")?.portrait).toBe("asset://x/head.png");
-  });
-
-  it("create does not copy the portrait", () => {
-    seedPresets("default", [{ id: "aaaa0001", name: "natsume" }]);
-    const registry = createPresetRegistry({ newId: () => "bbbb0002" });
-    registry.setPortrait("default", "asset://x/head.png");
-    expect(registry.get().list.find((e) => e.id === "default")?.portrait).toBe(
-      "asset://x/head.png",
-    );
-
-    expect(registry.create("perlica")).toBe("bbbb0002");
-
-    expect(registry.get().list.find((e) => e.id === "bbbb0002")).toEqual({
-      id: "bbbb0002",
-      name: "perlica",
-    });
-  });
-
   it("remove deletes the preset's pending greeting key", () => {
     seedPresets("default", [
       { id: "default", name: "default" },

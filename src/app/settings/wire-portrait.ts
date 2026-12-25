@@ -5,23 +5,21 @@ import type { Logger } from "../../logger";
 import type { VrmLoadResult } from "../../renderer";
 import type { PresetRegistry } from "../../settings/preset/preset-registry";
 
-export function wantsPortrait(
-  _registry: Pick<PresetRegistry, "get">,
-  _presetId: string,
-): boolean | undefined {
-  return undefined;
+/** Whether a load draws a portrait: the window's preset has no photo. */
+export function wantsPortrait(registry: Pick<PresetRegistry, "get">, presetId: string): boolean {
+  return !registry.get().list.find((entry) => entry.id === presetId)?.thumbnail;
 }
 
 export function wirePortrait(deps: {
   presetId: string;
-  registry: Pick<PresetRegistry, "get" | "setPortrait">;
+  registry: Pick<PresetRegistry, "setPortrait">;
   onVrmLoaded: (cb: (result: VrmLoadResult) => void) => () => void;
   store: typeof storePortrait;
   log: Pick<Logger, "warn">;
 }): () => void {
   const { presetId, registry, onVrmLoaded, store, log } = deps;
   let pending: Promise<unknown> = Promise.resolve();
-  const unsubscribe = onVrmLoaded((result) => {
+  return onVrmLoaded((result) => {
     if (result.portrait === undefined) return;
     const picture = result.portrait;
     pending = pending.then(async () => {
@@ -38,7 +36,4 @@ export function wirePortrait(deps: {
       }
     });
   });
-  return () => {
-    unsubscribe();
-  };
 }

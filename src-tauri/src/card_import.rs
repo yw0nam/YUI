@@ -407,7 +407,7 @@ fn remove_card_files(cards: &Path, id: &str) -> Result<(), String> {
 }
 
 /// Delete `cards/portraits/<sanitized id>.png` if present. Idempotent — missing is Ok.
-pub(crate) fn remove_portrait_at(cards: &Path, id: &str) -> Result<(), String> {
+fn remove_portrait_at(cards: &Path, id: &str) -> Result<(), String> {
     if !cards.exists() {
         return Ok(());
     }
@@ -423,11 +423,7 @@ pub(crate) fn remove_portrait_at(cards: &Path, id: &str) -> Result<(), String> {
 }
 
 /// Store a portrait PNG under `cards/portraits/`, returning its path.
-pub(crate) fn store_portrait_at(
-    cards: &Path,
-    preset_id: &str,
-    png: &[u8],
-) -> Result<String, String> {
+fn store_portrait_at(cards: &Path, preset_id: &str, png: &[u8]) -> Result<String, String> {
     if png.len() > MAX_PORTRAIT_BYTES {
         return Err("portrait too large".to_string());
     }
@@ -435,10 +431,7 @@ pub(crate) fn store_portrait_at(
         return Err("unrecognized file type".to_string());
     }
     let dir = portraits_dir(cards);
-    std::fs::create_dir_all(&dir).map_err(|e| {
-        log::error!("create_dir_failed dest={} error={e}", dir.display());
-        "storage unavailable".to_string()
-    })?;
+    std::fs::create_dir_all(&dir).map_err(|e| format!("storage unavailable: {e}"))?;
     let stem = sanitize_stem(preset_id);
     let dest = dir.join(format!("{stem}.png"));
     ensure_within(cards, &dest)?;
@@ -448,10 +441,7 @@ pub(crate) fn store_portrait_at(
         .as_nanos();
     let tmp = dir.join(format!(".{stem}.{nanos}.tmp"));
     ensure_within(cards, &tmp)?;
-    let fail = |e: std::io::Error| {
-        log::error!("portrait_store_failed error={e}");
-        "portrait store failed".to_string()
-    };
+    let fail = |e: std::io::Error| format!("portrait store failed: {e}");
     if let Err(e) = std::fs::write(&tmp, png) {
         let _ = std::fs::remove_file(&tmp);
         return Err(fail(e));

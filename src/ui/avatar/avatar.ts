@@ -40,7 +40,7 @@ export function avatarEl(entry: PresetEntry, sizePx: number): HTMLElement {
   const img = document.createElement("img");
   img.alt = "";
   img.src = face;
-  if (entry.thumbnail) applyCrop(img, entry.crop);
+  applyCrop(img, entry.crop);
   el.append(img);
   return el;
 }

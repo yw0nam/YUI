@@ -40,7 +40,7 @@ import { createPetWindowRole } from "../app/pet-windows/pet-window-role";
 import { createWindowStores } from "../app/settings/window-stores";
 import { wireAvatarSelection } from "../app/settings/wire-avatar";
 import { createPetConfig, wireConfigReload, wireConfigWatch } from "../app/settings/wire-config";
-import { wirePortrait } from "../app/settings/wire-portrait";
+import { wantsPortrait, wirePortrait } from "../app/settings/wire-portrait";
 import { wirePresetSwitch } from "../app/settings/wire-preset";
 import { createStageRenderer } from "../app/stage/stage-renderer";
 import { wireInputAnchor } from "../app/stage/wire-pet-stage";
@@ -250,11 +250,6 @@ async function bootstrap(): Promise<BootstrapHandle> {
   const openSettings = createSettingsWindowOpener(boundId, windowBridge.emitSettingsPage);
   const openDevtools = createDevtoolsWindowOpener();
   register(wireDevtoolsRequest({ bridge: windowBridge, boundId, open: openDevtools }));
-  const wantsPortrait = (): boolean => {
-    if (!isTauri()) return false;
-    const entry = presetRegistry.get().list.find((e) => e.id === presetId);
-    return !entry?.thumbnail;
-  };
   const { vrm, speaker } = wireAvatarSelection({
     renderer,
     getEndpoints: petConfig.getEndpoints,
@@ -265,7 +260,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     log,
     broadcastSettings,
     register,
-    wantsPortrait,
+    wantsPortrait: () => isTauri() && wantsPortrait(presetRegistry, presetId),
   });
   const { vrmSelection, loadVrmSerialized } = vrm;
   register(

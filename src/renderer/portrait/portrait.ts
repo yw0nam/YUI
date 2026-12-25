@@ -18,15 +18,32 @@ export function portraitFrame(input: {
   return { x: headX, y: (topY + neckY) / 2, side: FRAME_SCALE * (topY - neckY) };
 }
 
-export function straightAlpha(pixels: Uint8Array, _size: number): Uint8ClampedArray {
-  return new Uint8ClampedArray(pixels.length);
-}
-
 function hasVisiblePixel(pixels: Uint8Array): boolean {
   for (let i = 3; i < pixels.length; i += 4) {
     if (pixels[i] !== 0) return true;
   }
   return false;
+}
+
+/** A readback as canvas pixels: rows top first, the alpha divided out in linear light, where the GPU blended it. */
+export function straightAlpha(pixels: Uint8Array, size: number): Uint8ClampedArray {
+  const out = new Uint8ClampedArray(pixels.length);
+  const rowBytes = size * 4;
+  const color = new THREE.Color();
+  for (let y = 0; y < size; y++) {
+    const row = (size - 1 - y) * rowBytes;
+    out.set(pixels.subarray(row, row + rowBytes), y * rowBytes);
+  }
+  for (let i = 0; i < out.length; i += 4) {
+    const alpha = out[i + 3] / 255;
+    if (alpha === 0 || alpha === 1) continue;
+    color.setRGB(out[i] / 255, out[i + 1] / 255, out[i + 2] / 255).convertSRGBToLinear();
+    color.multiplyScalar(1 / alpha).convertLinearToSRGB();
+    out[i] = color.r * 255;
+    out[i + 1] = color.g * 255;
+    out[i + 2] = color.b * 255;
+  }
+  return out;
 }
 
 function pixelsToPng(pixels: Uint8Array): string {
@@ -36,27 +53,7 @@ function pixelsToPng(pixels: Uint8Array): string {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("no 2d context");
   const image = ctx.createImageData(PORTRAIT_SIZE, PORTRAIT_SIZE);
-  const rowBytes = PORTRAIT_SIZE * 4;
-  for (let y = 0; y < PORTRAIT_SIZE; y++) {
-    const src = (PORTRAIT_SIZE - 1 - y) * rowBytes;
-    const dst = y * rowBytes;
-    for (let x = 0; x < rowBytes; x += 4) {
-      const alpha = pixels[src + x + 3];
-      let r = pixels[src + x];
-      let g = pixels[src + x + 1];
-      let b = pixels[src + x + 2];
-      if (alpha > 0 && alpha < 255) {
-        const scale = 255 / alpha;
-        r = Math.min(255, Math.round(r * scale));
-        g = Math.min(255, Math.round(g * scale));
-        b = Math.min(255, Math.round(b * scale));
-      }
-      image.data[dst + x] = r;
-      image.data[dst + x + 1] = g;
-      image.data[dst + x + 2] = b;
-      image.data[dst + x + 3] = alpha;
-    }
-  }
+  image.data.set(straightAlpha(pixels, PORTRAIT_SIZE));
   ctx.putImageData(image, 0, 0);
   return canvas.toDataURL("image/png");
 }
@@ -113,7 +110,6 @@ export function renderPortrait(deps: {
     camera.lookAt(frame.x, frame.y, headPos.z);
 
     renderer.setRenderTarget(target);
-    renderer.clear();
     renderer.render(scene, camera);
     const pixels = new Uint8Array(PORTRAIT_SIZE * PORTRAIT_SIZE * 4);
     renderer.readRenderTargetPixels(target, 0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE, pixels);
