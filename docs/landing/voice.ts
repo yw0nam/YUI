@@ -1,6 +1,10 @@
 import { createSurfaces } from "../../src/ui/surfaces/surfaces";
-import type { AsideId, LineId } from "./lines";
-import { $ } from "./shared/dom";
+import { type AsideId, LINES, type Line, type LineId } from "./lines";
+import { wait } from "./shared/clock";
+import { $, announce, show } from "./shared/dom";
+import { isPaused, onPause } from "./shared/pause";
+
+const LIPSYNC_GAIN = 6;
 
 const bubble = createSurfaces({
   mount: $("pet"),
@@ -10,25 +14,151 @@ const bubble = createSurfaces({
 bubble.plate.setName("Yui");
 bubble.leanTail("left");
 
+let audio: { context: AudioContext; analyser: AnalyserNode } | null = null;
+let volume: GainNode | null = null;
+let samples: Uint8Array<ArrayBuffer> | null = null;
+let written = false;
+let muted = false;
+const spoken = new Set<AsideId>();
+const recordings = new Map<string, Promise<ArrayBuffer | null>>();
+
+const button = $<HTMLButtonElement>("sound");
+button?.addEventListener("click", () => {
+  muted = !muted;
+  button.setAttribute("aria-pressed", String(muted));
+  volume?.gain.setTargetAtTime(muted ? 0 : 1, volume.context.currentTime, 0.02);
+});
+
+onPause((paused) => {
+  if (!audio) return;
+  if (paused) void audio.context.suspend();
+  else void audio.context.resume();
+});
+
+/** A browser lets a page make sound only from a press or a key. */
+function unlock(): void {
+  if (typeof AudioContext === "undefined") return;
+  if (!audio) {
+    const context = new AudioContext();
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.connect(context.destination);
+    audio = { context, analyser };
+    if (isPaused()) void context.suspend();
+  }
+  if (!isPaused() && audio.context.state === "suspended") void audio.context.resume();
+}
+addEventListener("pointerdown", unlock, { capture: true });
+addEventListener("keydown", unlock, { capture: true });
+
+function recording(url: string): Promise<ArrayBuffer | null> {
+  let loaded = recordings.get(url);
+  if (!loaded) {
+    loaded = fetch(url)
+      .then((response) => (response.ok ? response.arrayBuffer() : null))
+      .catch(() => null);
+    recordings.set(url, loaded);
+  }
+  return loaded;
+}
+
+async function playSound(url: string, { context, analyser }: NonNullable<typeof audio>) {
+  const bytes = await recording(url);
+  if (!bytes) return;
+  const source = context.createBufferSource();
+  source.buffer = await context.decodeAudioData(bytes.slice(0));
+  volume = context.createGain();
+  volume.gain.value = muted ? 0 : 1;
+  source.connect(analyser);
+  analyser.disconnect();
+  analyser.connect(volume).connect(context.destination);
+  samples = new Uint8Array(analyser.fftSize);
+  await new Promise<void>((done) => {
+    source.onended = () => {
+      samples = null;
+      done();
+    };
+    source.start();
+  });
+}
+
 /** How far her mouth is open now, 0 to 1. */
 export function mouth(now: number) {
-  void now;
-  return 0;
+  if (samples && audio) {
+    audio.analyser.getByteTimeDomainData(samples);
+    const sum = samples.reduce((acc, v) => acc + ((v - 128) / 128) ** 2, 0);
+    return Math.min(1, Math.sqrt(sum / samples.length) * LIPSYNC_GAIN);
+  }
+  return written ? 0.15 + 0.45 * Math.abs(Math.sin(now / 85) * Math.sin(now / 53)) : 0;
 }
 
 /** Shows her own face on the bubble's name plate. */
 export const showFace = (portrait: string | null | undefined) =>
   bubble.plate.setFace({ id: "yui", name: "Yui", ...(portrait && { portrait }) });
 
-export const showSound = () => {};
+export const showSound = () => {
+  if (button) show(button, true);
+};
 
-/** Says the line in her bubble, aloud when the page may make sound. */
-export async function say(id: LineId, onPhrase?: (n: number) => void): Promise<void> {
-  void id;
-  void onPhrase;
+interface Speech {
+  cancel(): void;
+}
+
+let current: Speech | null = null;
+
+function speak(line: Line, onPhrase?: (n: number) => void): Promise<void> {
+  current?.cancel();
+  let cancelled = false;
+  let cut = () => {};
+  const cutPromise = new Promise<void>((resolve) => {
+    cut = resolve;
+  });
+  const speech: Speech = {
+    cancel() {
+      if (cancelled) return;
+      cancelled = true;
+      bubble.hideSpeech();
+      written = false;
+      cut();
+    },
+  };
+  current = speech;
+  written = true;
+  announce(line.phrases.map((phrase) => phrase.text).join(" "));
+  const sound = line.sound && !muted && audio ? playSound(line.sound, audio) : null;
+  bubble.beginSpeech();
+  const pause = (ms: number) =>
+    ms > 0 ? Promise.race([wait(ms), cutPromise]) : Promise.resolve();
+
+  return (async () => {
+    let elapsed = 0;
+    for (const [i, phrase] of line.phrases.entries()) {
+      const start = Math.round(phrase.at * 1000);
+      if (start > elapsed) await pause(start - elapsed);
+      if (cancelled) return;
+      elapsed = start;
+      bubble.pushSpeech(i === 0 ? phrase.text : ` ${phrase.text}`);
+      onPhrase?.(i);
+    }
+    await pause(Math.round(line.length * 1000) - elapsed);
+    if (cancelled) return;
+    bubble.endSpeech({ defer: true });
+    if (sound) await Promise.race([sound, cutPromise]);
+    if (cancelled) return;
+    written = false;
+    if (current === speech) current = null;
+    bubble.finishSpeech();
+  })();
+}
+
+/** Says the line in her bubble, phrase by phrase. */
+export function say(id: LineId, onPhrase?: (n: number) => void): Promise<void> {
+  return speak(LINES[id], onPhrase);
 }
 
 /** Says a short aside in her bubble, once per page and only in silence. */
-export async function aside(id: AsideId): Promise<void> {
-  void id;
+export function aside(id: AsideId): Promise<void> {
+  if (spoken.has(id) || current) return Promise.resolve();
+  spoken.add(id);
+  return speak(LINES[id]);
 }
