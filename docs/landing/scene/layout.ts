@@ -115,7 +115,7 @@ export function standsLeft(): boolean {
     seen.x < browser.left + browser.width / 2
   );
 }
-/** Her words and Quit stand on her right, or over her hair where the page or the browser takes that side. */
+/** Her words stand on her right, or over her hair where the page or the browser takes that side. */
 function beside(now: Look): boolean {
   const taken = now.at === "standing" && standsLeft();
   return !taken && now.x + cloudGap(now) + CLOUD.right + 6 <= page().width;
@@ -125,6 +125,12 @@ export const cloudLean = (): "left" | "right" => {
   const now = look();
   return now && !beside(now) ? "right" : "left";
 };
+const quitX = (now: Look) => now.x + 0.27 * now.height;
+/** Quit stands on her right, or between her hair and her words where that side has no room for it. */
+export function quitOnRight(): boolean {
+  const now = look();
+  return !!now && !standsLeft() && quitX(now) + el.quit.offsetWidth + EDGE <= page().width;
+}
 const underTake = () =>
   el.take.classList.contains("on") ? el.take.getBoundingClientRect().bottom + CLOUD.height : 0;
 function cloudSpot(now: Look): Spot {
@@ -136,7 +142,8 @@ function cloudSpot(now: Look): Spot {
     }[now.at];
     return { x: now.x + cloudGap(now), y: foot - CLOUD.foot };
   }
-  const choosing = now.at === "standing" && el.browser.querySelector(".play:enabled");
+  const choosing =
+    now.at === "standing" && !quitOnRight() && el.browser.querySelector(".play:enabled");
   const foot = now.top - 14 - (choosing ? PILL_ROOM : 0);
   return {
     x: clamp(now.x - 200, 8 - CLOUD.left, page().width - 8 - CLOUD.right),
@@ -194,11 +201,9 @@ function putAsk(now: Look | null) {
 function putQuit(now: Look | null) {
   if (now?.at !== "standing" || pinned(el.quit)) return;
   const w = el.quit.offsetWidth;
-  const right = page().width - EDGE - w;
-  if (beside(now)) {
-    put(el.quit, { x: Math.min(now.x + 0.27 * now.height, right), y: now.top + 0.39 * now.height });
-  } else {
-    const x = clamp(now.x - w / 2, EDGE, right);
+  if (quitOnRight()) put(el.quit, { x: quitX(now), y: now.top + 0.39 * now.height });
+  else {
+    const x = clamp(now.x - w / 2, EDGE, page().width - EDGE - w);
     put(el.quit, { x, y: now.top - 8 - el.quit.offsetHeight });
   }
 }

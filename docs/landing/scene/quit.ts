@@ -9,7 +9,7 @@ import { setPaused } from "../shared/pause";
 import { createFace } from "./acting";
 import { handFocus } from "./focus";
 import { glide } from "./glide";
-import { arrange, type CloseUp, closeUp, cloudLean, leanIn } from "./layout";
+import { arrange, type CloseUp, closeUp, leanIn, quitOnRight } from "./layout";
 import { herSize, page } from "./page";
 
 const CLOSER_MS = 800;
@@ -170,8 +170,7 @@ export function createQuit({ renderer, box }: Deps) {
       await Promise.all(HELD_PILL_CLIP_IDS.map((id) => renderer.preloadMotion(id)));
       const contact = beat("contact");
       const held = beat("at_chest");
-      // The button is on her right wherever her words are, and over her hair otherwise.
-      const mirror = cloudLean() === "left";
+      const mirror = quitOnRight();
       const takes = renderer.setHeldPill({ phase: "take", mirror, ...LABELS });
       if (takes) {
         face(["surprised", 0.35]);
