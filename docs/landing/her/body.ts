@@ -31,8 +31,8 @@ export interface Body {
   grab(at: ScreenPoint): void;
   dragTo(at: ScreenPoint): void;
   release(): void;
-  /** Seats her on the terminal without a drag, for the keyboard. */
-  seat(): void;
+  /** Seats her at page x on the terminal without a drag, for the keyboard. */
+  seat(x: number): void;
   /** Called in the terminal's own move event: she goes along in the same frame. */
   terminalMoved(): void;
   /** The page or her box has a new size. */
@@ -99,24 +99,31 @@ export function createBody(deps: BodyDeps): Body {
     ...(deps.reducedMotion ? { reducedMotion: deps.reducedMotion } : {}),
     onStart: () => setPosture("fall"),
     onLand: (landing) => {
-      if (landing.surface.kind === "window") seat();
+      if (landing.surface.kind === "window") seatHere();
       else setPosture("stand");
     },
     onCue: () => {},
     onEnd: () => {},
   });
 
-  function seat(): void {
+  function seat(x: number): void {
     const term = deps.terminal();
     if (!term) return;
     endDrag();
     const rect = deps.box.rect();
+    const seatLocalX = renderer.getPerchProbe()?.seatPx.x ?? rect.width / 2;
     const line = 0.72 * rect.height;
-    void deps.box.moveTo(rect.x, term.y - line);
+    void deps.box.moveTo(x - seatLocalX, term.y - line);
     renderer.setPerchTarget({ edgeLocalYpx: term.y - deps.box.rect().y });
     sitClaim = renderer.playMotion({ id: "window_sit" });
     terminalAtSeat = { ...term };
     setPosture("sit");
+  }
+
+  function seatHere(): void {
+    const rect = deps.box.rect();
+    const probe = renderer.getPerchProbe();
+    seat(rect.x + (probe?.seatPx.x ?? rect.width / 2));
   }
 
   function drop(): void {
@@ -158,7 +165,7 @@ export function createBody(deps: BodyDeps): Body {
       probe &&
       inCatchZone({ x: rect.x + probe.seatPx.x, y: rect.y + probe.seatPx.y }, term, probe.charHpx)
     ) {
-      seat();
+      seat(rect.x + probe.seatPx.x);
       return;
     }
     drop();
