@@ -10,6 +10,7 @@ import {
   projectMotionCatalog,
 } from "../../settings/avatar/motions/motion-catalog";
 import type { MotionSettingsStore } from "../../settings/avatar/motions/motion-settings";
+import { createSpeakingHold } from "../../settings/avatar/motions/speaking-hold";
 import type { UserMotionsStore } from "../../settings/avatar/motions/user-motions";
 
 export interface MotionCatalogWiring {
@@ -17,12 +18,9 @@ export interface MotionCatalogWiring {
   agentMotionIds(): string[];
   /** Calls `cb` after the projection changes from a config or store change. */
   subscribe(cb: () => void): () => void;
-  /** Whether her voice is speaking; false waits SPEAKING_HOLD_MS before the closeness pool returns. */
+  /** Whether her voice is speaking, for the idle pool. */
   setSpeaking(speaking: boolean): void;
 }
-
-/** How long after her voice ends the closeness idle pool returns. */
-const SPEAKING_HOLD_MS = 2000;
 
 export interface MotionCatalogDeps {
   config: Pick<ConfigStore, "get" | "subscribe">;
@@ -42,36 +40,14 @@ export function wireMotionCatalog(deps: MotionCatalogDeps): MotionCatalogWiring 
   let catalog: MotionCatalog | null = null;
   let registryJson: string | null = null;
   const listeners = new Set<() => void>();
-  let speaking = false;
-  let speakingTimer: ReturnType<typeof setTimeout> | undefined;
 
   const applyIdleVariants = (): void => {
     const idle = catalog?.registry.idle;
-    deps.renderer.setIdleVariants(idle ? idleCatalog(idle, deps.getCloseness(), speaking) : []);
+    deps.renderer.setIdleVariants(
+      idle ? idleCatalog(idle, deps.getCloseness(), hold.speaking()) : [],
+    );
   };
-
-  const clearSpeakingTimer = (): void => {
-    if (speakingTimer === undefined) return;
-    clearTimeout(speakingTimer);
-    speakingTimer = undefined;
-  };
-
-  const setSpeaking = (next: boolean): void => {
-    clearSpeakingTimer();
-    if (next) {
-      if (speaking) return;
-      speaking = true;
-      applyIdleVariants();
-      return;
-    }
-    if (!speaking) return;
-    // 72 % of the pauses between spoken sentences in the December logs are 2 s or less.
-    speakingTimer = setTimeout(() => {
-      speakingTimer = undefined;
-      speaking = false;
-      applyIdleVariants();
-    }, SPEAKING_HOLD_MS);
-  };
+  const hold = createSpeakingHold(applyIdleVariants);
 
   const applyCatalog = (notify: boolean): void => {
     const clips = deps.userMotions.current().clips.map((clip) => ({
@@ -119,7 +95,7 @@ export function wireMotionCatalog(deps: MotionCatalogDeps): MotionCatalogWiring 
     offSettings();
     offCloseness();
     offPreview();
-    clearSpeakingTimer();
+    hold.dispose();
     listeners.clear();
   });
 
@@ -129,6 +105,6 @@ export function wireMotionCatalog(deps: MotionCatalogDeps): MotionCatalogWiring 
       listeners.add(cb);
       return () => listeners.delete(cb);
     },
-    setSpeaking,
+    setSpeaking: hold.set,
   };
 }
