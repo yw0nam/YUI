@@ -275,7 +275,9 @@ describe("say", () => {
     hush();
     await vi.advanceTimersByTimeAsync(0);
     expect(done).toBe(true);
-    expect(document.querySelector("#pet .yui-bubble")?.classList.contains("is-visible")).toBe(false);
+    expect(document.querySelector("#pet .yui-bubble")?.classList.contains("is-visible")).toBe(
+      false,
+    );
     await spoken;
   });
 

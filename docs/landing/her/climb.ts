@@ -161,8 +161,7 @@ export function createClimb(deps: ClimbDeps): Climb {
         {
           x: left,
           y: top,
-          width:
-            Math.min(page.x + page.width, Math.max(startX, seatX) + 1.6 * rect.width) - left,
+          width: Math.min(page.x + page.width, Math.max(startX, seatX) + 1.6 * rect.width) - left,
           height: Math.min(page.y + page.height, Math.max(startY, endY) + rect.height) - top,
         },
         renderer,
