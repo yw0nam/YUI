@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from "../../../src/ambient/liveliness/tier1";
 import { wallStandX } from "../../../src/ambient/locomotion/climb/climb-geometry";
 import {
   FALL_MOTION_ID,
@@ -5,7 +6,6 @@ import {
   stepFall,
 } from "../../../src/ambient/locomotion/fall/faller";
 import { MAX_STEP_DT_S } from "../../../src/ambient/locomotion/walk/walker";
-import { prefersReducedMotion } from "../../../src/ambient/liveliness/tier1";
 import type { ScreenRect } from "../../../src/contract";
 import type { Renderer } from "../../../src/renderer";
 import { easeInOut } from "../../../src/renderer/motion/yaw/body-yaw";
@@ -50,11 +50,7 @@ export interface Body {
   resized(): void;
 }
 
-export function browserSide(
-  browser: ScreenRect,
-  page: ScreenRect,
-  standOff: number,
-): Side | null {
+export function browserSide(browser: ScreenRect, page: ScreenRect, standOff: number): Side | null {
   const fits = (side: Side) => {
     const edgeX = side === "right" ? browser.x + browser.width : browser.x;
     const x = side === "left" ? edgeX - standOff : edgeX + standOff;

@@ -1,18 +1,18 @@
+import { prefersReducedMotion } from "../../../src/ambient/liveliness/tier1";
 import { ledgeSeatX, wallStandX } from "../../../src/ambient/locomotion/climb/climb-geometry";
+import { CLIMB_YAW_EASE_MS } from "../../../src/ambient/locomotion/climb/climb-run";
 import {
   CLIMB_UP_DONE_MOTION_ID,
   CLIMB_UP_MOTION_ID,
   CLIMB_YAW_RAD,
   PULL_HANDOFF_S,
 } from "../../../src/ambient/locomotion/climb/climb-sequences";
-import { CLIMB_YAW_EASE_MS } from "../../../src/ambient/locomotion/climb/climb-run";
 import { createLegRunner } from "../../../src/ambient/locomotion/clip-leg";
 import {
   MAX_STEP_DT_S,
   WALK_MOTION_ID,
   walkSpeedPxPerSec,
 } from "../../../src/ambient/locomotion/walk/walker";
-import { prefersReducedMotion } from "../../../src/ambient/liveliness/tier1";
 import type { ScreenRect } from "../../../src/contract";
 import type { Renderer } from "../../../src/renderer";
 import { avatar } from "./assets";
@@ -151,10 +151,7 @@ export function createClimb(deps: ClimbDeps): Climb {
         await finish();
         return;
       }
-      renderer.setBodyYaw(
-        geo.side === "left" ? CLIMB_YAW_RAD : -CLIMB_YAW_RAD,
-        CLIMB_YAW_EASE_MS,
-      );
+      renderer.setBodyYaw(geo.side === "left" ? CLIMB_YAW_RAD : -CLIMB_YAW_RAD, CLIMB_YAW_EASE_MS);
       const startX = geo.wallFeetX - geo.anchor.x;
       const startY = geo.floor - geo.anchor.y;
       const cornerX = geo.edgeX - geo.anchor.x;

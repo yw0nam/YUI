@@ -1,14 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  BROWSER,
-  CHAR_HEIGHT,
-  FEET,
-  SEAT,
-  STAND_OFF,
-  createHarness,
-  flush,
-} from "./test-helpers";
+import { BROWSER, createHarness, FEET, flush, STAND_OFF } from "./test-helpers";
 
 afterEach(() => {
   document.body.innerHTML = "";

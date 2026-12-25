@@ -51,13 +51,11 @@ onPause((now) => {
 const activeNow = () => (paused ? pausedAt : Date.now()) - pausedTotal;
 const round1 = (ms: number) => Math.round(ms / 100) / 10;
 
-export function createHermes(
-  draw: (state: HermesState) => void,
-  deps: HermesDeps,
-): Hermes {
+export function createHermes(draw: (state: HermesState) => void, deps: HermesDeps): Hermes {
   const reducedMotion =
     deps.reducedMotion ??
-    (() => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    (() =>
+      typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   let typed = "";
   let sent = false;
   let done: number[] = [];

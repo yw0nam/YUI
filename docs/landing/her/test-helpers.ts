@@ -1,9 +1,9 @@
-import type { MotionClaim, TickContext } from "../../../src/renderer";
 import type { ScreenRect } from "../../../src/contract";
+import type { MotionClaim, TickContext } from "../../../src/renderer";
 import type { DragLimits } from "../scene/window";
-import { createBody, type Body, type Posture } from "./body";
+import { type Body, createBody, type Posture } from "./body";
 import { createBox } from "./box";
-import { createClimb, type Climb } from "./climb";
+import { type Climb, createClimb } from "./climb";
 
 export const PAGE: ScreenRect = { x: 0, y: 0, width: 1200, height: 900 };
 export const BROWSER: ScreenRect = { x: 300, y: 560, width: 600, height: 300 };
@@ -33,11 +33,7 @@ const CLIPS: Record<string, Clip> = {
 export const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 export function createHarness(
-  opts: {
-    page?: ScreenRect;
-    browser?: ScreenRect | null;
-    reducedMotion?: boolean;
-  } = {},
+  opts: { page?: ScreenRect; browser?: ScreenRect | null; reducedMotion?: boolean } = {},
 ) {
   const element = document.createElement("div");
   document.body.appendChild(element);

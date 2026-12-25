@@ -1,5 +1,5 @@
-import type { StoryPorts } from "../story";
 import { typeOut, wait } from "../shared/clock";
+import type { StoryPorts } from "../story";
 import type { CursorSpot, PageId } from "./browser";
 
 export interface SearchBrowser {

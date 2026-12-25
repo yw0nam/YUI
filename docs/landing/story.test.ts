@@ -4,7 +4,9 @@ import { runStory, type StoryPorts } from "./story";
 const settled = () => new Promise((resolve) => setTimeout(resolve));
 
 /** Ports that write what the visitor sees into one list; a held step waits for `visitor`. */
-function page(opts: { loads?: ("ok" | "fails")[]; her?: false; pick?: "play" | "quit" | "none" } = {}) {
+function page(
+  opts: { loads?: ("ok" | "fails")[]; her?: false; pick?: "play" | "quit" | "none" } = {},
+) {
   const seen: string[] = [];
   const held = new Map<string, () => void>();
   let first: ((pick: "play" | "quit" | "none") => void) | null = null;

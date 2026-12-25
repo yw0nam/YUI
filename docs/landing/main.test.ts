@@ -60,9 +60,7 @@ describe("main", () => {
     await import("./main");
     await vi.advanceTimersByTimeAsync(5000);
 
-    expect(document.getElementById("term")?.textContent ?? "").toContain(
-      "She could not be drawn.",
-    );
+    expect(document.getElementById("term")?.textContent ?? "").toContain("She could not be drawn.");
     expect(document.querySelector("#ask button")?.textContent).toBe("Send");
   });
 });

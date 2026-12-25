@@ -14,7 +14,8 @@ vi.hoisted(() => {
 
 async function open() {
   vi.resetModules();
-  document.body.innerHTML = '<main id="stage"><div id="browser"><button id="play"></button></div></main>';
+  document.body.innerHTML =
+    '<main id="stage"><div id="browser"><button id="play"></button></div></main>';
   const stage = document.getElementById("stage") as HTMLElement;
   Object.defineProperty(stage, "clientWidth", { value: 1200 });
   Object.defineProperty(stage, "clientHeight", { value: 800 });

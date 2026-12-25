@@ -127,8 +127,7 @@ function speak(line: Line, onPhrase?: (n: number) => void): Promise<void> {
   announce(line.phrases.map((phrase) => phrase.text).join(" "));
   const sound = line.sound && !muted && audio ? playSound(line.sound, audio) : null;
   bubble.beginSpeech();
-  const pause = (ms: number) =>
-    ms > 0 ? Promise.race([wait(ms), cutPromise]) : Promise.resolve();
+  const pause = (ms: number) => (ms > 0 ? Promise.race([wait(ms), cutPromise]) : Promise.resolve());
 
   return (async () => {
     let elapsed = 0;
