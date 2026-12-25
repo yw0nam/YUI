@@ -1,5 +1,6 @@
 import { typeOut, wait } from "../shared/clock";
 import { $, announce, reduced, show } from "../shared/dom";
+import { fitTerminal, terminalTouched } from "./terminal";
 
 const BAR = 22;
 /** What she does while her model loads, by the share that has arrived. */
@@ -81,6 +82,7 @@ export const terminal = {
     const note = print(
       '\n<b>She could not load.</b>\n<i>Check your connection, or meet her on</i> <a href="https://github.com/yw0nam/YUI" target="_blank" rel="noopener">github.com/yw0nam/YUI</a>\n\n<button type="button">Try again</button>',
     );
+    if (!terminalTouched()) fitTerminal();
     if (bar) bar.hidden = true;
     announce("She could not load. Check your connection and try again.");
     return new Promise<void>((resolve) => {

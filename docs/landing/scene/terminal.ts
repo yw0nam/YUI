@@ -35,7 +35,14 @@ function stopSlide() {
 export function placeTerminal() {
   const p = page();
   if (narrow()) put(16, Math.max(236, p.height * 0.3));
-  else put(p.width * 0.05, clamp(p.height * 0.34, 250, p.height - el.offsetHeight - 40));
+  else put(p.width * 0.05, Math.max(250, p.height * 0.34));
+  fitTerminal();
+}
+
+/** Moves the terminal up when its bottom would leave the page. */
+export function fitTerminal(): void {
+  const lowest = page().height - el.offsetHeight - (narrow() ? 16 : 40);
+  if (at.y > lowest) put(at.x, lowest);
 }
 
 /** Slides the terminal up to 160 px toward the most free room beside or below it, over 400 ms. */
