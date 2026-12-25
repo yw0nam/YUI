@@ -6,6 +6,7 @@ const NUDGE_PX = 24;
 const SLIDE_PX = 160;
 const SLIDE_MS = 400;
 const SLIDE_MARGIN_PX = 16;
+const SEAT_MARK_HALF_PX = 65;
 
 const el = $("term");
 const at = { x: 0, y: 0 };
@@ -14,8 +15,19 @@ let touched = false;
 let slide = 0;
 
 export const terminalRect = () => ({ ...at, width: el.offsetWidth, height: el.offsetHeight });
-/** Where she sits: on the top edge, right of the middle. */
-export const seatPoint = () => ({ x: at.x + el.offsetWidth * 0.68, y: at.y });
+/** Where she sits: on the visible top edge, right of the middle, clear of the page edge for the seat mark. */
+export const seatPoint = () => {
+  const p = page();
+  const left = Math.max(at.x, p.x);
+  const right = Math.min(at.x + el.offsetWidth, p.x + p.width);
+  const min = Math.max(left, p.x + SEAT_MARK_HALF_PX);
+  const max = Math.min(right, p.x + p.width - SEAT_MARK_HALF_PX);
+  const preferred = at.x + el.offsetWidth * 0.68;
+  return {
+    x: min <= max ? clamp(preferred, min, max) : (left + right) / 2,
+    y: at.y,
+  };
+};
 export const terminalTouched = () => touched;
 export const onTerminalMoved = (callback: () => void) => {
   moved = callback;
