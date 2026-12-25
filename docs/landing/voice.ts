@@ -19,9 +19,16 @@ let volume: GainNode | null = null;
 let samples: Uint8Array<ArrayBuffer> | null = null;
 let written = false;
 let muted = false;
+let landed = false;
 const spoken = new Set<AsideId>();
 const recordings = new Map<string, Promise<ArrayBuffer | null>>();
 const loadedBytes = new Map<string, ArrayBuffer | null>();
+const decoded = new Map<string, Promise<AudioBuffer | null>>();
+
+interface Playing {
+  source: AudioBufferSourceNode;
+}
+let playing: Playing | null = null;
 
 const button = $<HTMLButtonElement>("sound");
 button?.addEventListener("click", () => {
@@ -48,6 +55,9 @@ function unlock(): void {
     if (isPaused()) void context.suspend();
   }
   if (!isPaused() && audio.context.state === "suspended") void audio.context.resume();
+  for (const [url, buffer] of loadedBytes) {
+    if (buffer) void decode(url);
+  }
   if (landed) void recording(LINES.arrive.sound);
 }
 addEventListener("pointerdown", unlock, { capture: true });
@@ -61,6 +71,7 @@ function recording(url: string): Promise<ArrayBuffer | null> {
       .catch(() => null)
       .then((buffer) => {
         loadedBytes.set(url, buffer);
+        if (buffer && audio) void decode(url);
         return buffer;
       });
     recordings.set(url, loaded);
@@ -68,26 +79,56 @@ function recording(url: string): Promise<ArrayBuffer | null> {
   return loaded;
 }
 
-async function playSound(buffer: ArrayBuffer, { context, analyser }: NonNullable<typeof audio>) {
+function decode(url: string): Promise<AudioBuffer | null> {
+  let pending = decoded.get(url);
+  if (pending) return pending;
+  const buffer = loadedBytes.get(url);
+  if (!buffer || !audio) return Promise.resolve(null);
+  const { context } = audio;
+  pending = context.decodeAudioData(buffer.slice(0)).then(
+    (data) => data as AudioBuffer | null,
+    () => null,
+  );
+  decoded.set(url, pending);
+  return pending;
+}
+
+function stopSound(): void {
+  const active = playing;
+  if (!active) return;
+  playing = null;
+  active.source.onended = null;
   try {
-    const source = context.createBufferSource();
-    source.buffer = await context.decodeAudioData(buffer.slice(0));
-    volume = context.createGain();
-    volume.gain.value = muted ? 0 : 1;
-    source.connect(analyser);
-    analyser.disconnect();
-    analyser.connect(volume).connect(context.destination);
-    samples = new Uint8Array(analyser.fftSize);
-    await new Promise<void>((done) => {
-      source.onended = () => {
-        samples = null;
-        done();
-      };
-      source.start();
-    });
+    active.source.stop();
   } catch {
-    samples = null;
+    // A source that already ended has nothing to stop.
   }
+  samples = null;
+}
+
+function startSound(buffer: AudioBuffer, sound: NonNullable<typeof audio>): Promise<void> {
+  stopSound();
+  const { context, analyser } = sound;
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  volume = context.createGain();
+  volume.gain.value = muted ? 0 : 1;
+  source.connect(analyser);
+  analyser.disconnect();
+  analyser.connect(volume).connect(context.destination);
+  samples = new Uint8Array(analyser.fftSize);
+  const active: Playing = { source };
+  playing = active;
+  return new Promise<void>((done) => {
+    source.onended = () => {
+      if (playing === active) {
+        playing = null;
+        samples = null;
+      }
+      done();
+    };
+    source.start();
+  });
 }
 
 /** How far her mouth is open now, 0 to 1. */
@@ -103,8 +144,6 @@ export function mouth(now: number) {
 /** Shows her own face on the bubble's name plate. */
 export const showFace = (portrait: string | null | undefined) =>
   bubble.plate.setFace({ id: "yui", name: "Yui", ...(portrait && { portrait }) });
-
-let landed = false;
 
 /** Loads her recorded lines once after landing; arrive waits for a press, since it cannot sound before one. */
 export function preloadSounds(): void {
@@ -138,6 +177,7 @@ function speak(line: Line, onPhrase?: (n: number) => void): Promise<void> {
     cancel() {
       if (cancelled) return;
       cancelled = true;
+      stopSound();
       bubble.hideSpeech();
       written = false;
       cut();
@@ -146,12 +186,16 @@ function speak(line: Line, onPhrase?: (n: number) => void): Promise<void> {
   current = speech;
   written = true;
   announce(line.phrases.map((phrase) => phrase.text).join(" "));
-  const ready = loadedBytes.get(line.sound);
-  const sound = ready && !muted && audio ? playSound(ready, audio) : null;
   bubble.beginSpeech();
   const pause = (ms: number) => (ms > 0 ? Promise.race([wait(ms), cutPromise]) : Promise.resolve());
 
   return (async () => {
+    let soundEnded: Promise<void> | null = null;
+    if (!muted && audio && loadedBytes.get(line.sound)) {
+      const buffer = await Promise.race([decode(line.sound), cutPromise]);
+      if (cancelled) return;
+      if (buffer && !muted && audio) soundEnded = startSound(buffer, audio);
+    }
     let elapsed = 0;
     for (const [i, phrase] of line.phrases.entries()) {
       const start = Math.round(phrase.at * 1000);
@@ -164,7 +208,7 @@ function speak(line: Line, onPhrase?: (n: number) => void): Promise<void> {
     await pause(Math.round(line.length * 1000) - elapsed);
     if (cancelled) return;
     bubble.endSpeech({ defer: true });
-    if (sound) await Promise.race([sound, cutPromise]);
+    if (soundEnded) await Promise.race([soundEnded, cutPromise]);
     if (cancelled) return;
     written = false;
     if (current === speech) current = null;
