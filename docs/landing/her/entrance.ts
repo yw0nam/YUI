@@ -8,6 +8,8 @@ import type { Box } from "./box";
 
 /** When her feet are down in entrance_pop.vrma: her hips stop rising and falling from here. */
 const POP_LANDS_S = 1.3;
+/** entrance_peek: her hips start to slip down at 4.77 s of 5.53 s. */
+const PEEK_SLIP_S = 4.77;
 
 /** The Entrance as it runs: its stop signal and the promise that settles when it has ended. */
 export interface Entrance {
@@ -27,12 +29,23 @@ export interface FeetWatchDeps {
 }
 
 /** Resolves when her feet are down, or when the Entrance ends first. */
-export function watchFeetDown({ renderer, done, onReveal, onEnd }: FeetWatchDeps): Promise<void> {
+export function watchFeetDown({
+  renderer,
+  done,
+  onReveal,
+  onEnd,
+  onSlip,
+}: FeetWatchDeps): Promise<void> {
   return new Promise<void>((landed) => {
+    let slipped = false;
     const off = renderer.onTick(() => {
       const clip = renderer.getCurrentMotion()?.id,
         time = renderer.getCurrentMotionTime() ?? 0;
       if (clip === "entrance_peek" && time > 0) onReveal();
+      if (clip === "entrance_peek" && time >= PEEK_SLIP_S && !slipped) {
+        slipped = true;
+        onSlip?.();
+      }
       if (clip === "entrance_pop" && time >= POP_LANDS_S) landed();
     });
     void done.finally(() => {
@@ -78,6 +91,7 @@ export async function enter(deps: EnterDeps): Promise<void> {
   if (deps.signal.aborted) return;
   if ((deps.reducedMotion ?? prefersReducedMotion)()) {
     standOnFloor(deps);
+    deps.onSlip?.();
     return;
   }
   const page = deps.page();
