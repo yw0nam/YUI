@@ -124,4 +124,19 @@ describe("terminal text", () => {
     expect(y + height).toBe(484);
     expect(y + height).toBeLessThanOrEqual(500);
   });
+
+  it("says she could not be drawn when the browser cannot show WebGL", async () => {
+    const { el, terminal } = await open();
+    const woken = terminal.wake();
+    await vi.advanceTimersByTimeAsync(2000);
+    await woken;
+
+    terminal.undrawn();
+
+    expect(el.textContent).toContain("She could not be drawn.");
+    const dimmed = [...el.querySelectorAll("i")].map((node) => node.textContent ?? "");
+    expect(dimmed).toContain("This browser has WebGL turned off. Meet her on");
+    expect(el.querySelector("a")?.getAttribute("href")).toBe("https://github.com/yw0nam/YUI");
+    expect(el.querySelector("button")).toBeNull();
+  });
 });

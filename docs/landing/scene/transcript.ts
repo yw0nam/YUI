@@ -96,4 +96,5 @@ export const terminal = {
       });
     });
   },
+  undrawn() {},
 };
