@@ -51,4 +51,16 @@ describe("createCanvasSize", () => {
 
     expect(fixture.calls).toEqual([["setSize", 800, 600], ["resizeRig", 800, 600], ["draw"]]);
   });
+
+  it("the observer sizes the canvas without drawing her", () => {
+    const fixture = createFixture();
+
+    fixture.setWidth(800);
+    fixture.runObserver();
+
+    expect(fixture.calls).toEqual([
+      ["setSize", 800, 600],
+      ["resizeRig", 800, 600],
+    ]);
+  });
 });
