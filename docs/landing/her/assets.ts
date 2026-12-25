@@ -5,22 +5,21 @@ import { validateAvatar } from "../../../src/config/validators/avatar";
 import { validateEmotionRegistry } from "../../../src/config/validators/emotion-registry";
 import { validateMotions } from "../../../src/config/validators/motions";
 import type { EmotionRegistry, MotionRegistry, MotionRegistryEntry } from "../../../src/contract";
+import settleUrl from "../assets/settle.vrma?url";
 import modelUrl from "../assets/yui-landing.vrm?url";
 
 const MOTION_URLS = import.meta.glob(
   [
-    "../../../public/motions/calm.vrma",
-    "../../../public/motions/idle_01.vrma",
-    "../../../public/motions/idle_04.vrma",
     "../../../public/motions/idle_12.vrma",
-    "../../../public/motions/drag.vrma",
+    "../../../public/motions/idle_14.vrma",
+    "../../../public/motions/walk.vrma",
+    "../../../public/motions/climb_up.vrma",
+    "../../../public/motions/climb_up_done.vrma",
     "../../../public/motions/falling.vrma",
     "../../../public/motions/landing.vrma",
-    "../../../public/motions/idle_10.vrma",
     "../../../public/motions/sit_01.vrma",
-    "../../../public/motions/sit_04.vrma",
+    "../../../public/motions/sit_03.vrma",
     "../../../public/motions/sit_05.vrma",
-    "../../../public/motions/suwari3.vrma",
     "../../../public/motions/entrance_peek.vrma",
     "../../../public/motions/entrance_pop.vrma",
     "../../../public/motions/tool_pull.vrma",
@@ -29,17 +28,21 @@ const MOTION_URLS = import.meta.glob(
     "../../../public/motions/tool_sit_pull.vrma",
     "../../../public/motions/tool_sit_tap.vrma",
     "../../../public/motions/tool_sit_push.vrma",
+    "../../../public/motions/tool_sit_puzzled.vrma",
+    "../../../public/motions/tool_sit_solved.vrma",
+    "../../../public/motions/guide_normal.vrma",
+    "../../../public/motions/quit_take.vrma",
+    "../../../public/motions/quit_return.vrma",
   ],
   { query: "?url", import: "default", eager: true },
 ) as Record<string, string>;
 
 const KEPT_IDS = [
-  "idle",
-  "drag",
+  "walk",
+  "climb_up",
+  "climb_up_done",
   "falling",
   "landing",
-  "head_pat",
-  "window_sit",
   "entrance_peek",
   "entrance_pop",
   "tool_pull",
@@ -48,11 +51,12 @@ const KEPT_IDS = [
   "tool_sit_pull",
   "tool_sit_tap",
   "tool_sit_push",
+  "tool_sit_puzzled",
+  "tool_sit_solved",
+  "guide",
+  "quit_take",
+  "quit_return",
 ];
-
-const allowedFiles = new Set(
-  Object.keys(MOTION_URLS).map((key) => key.replace("../../../public", "")),
-);
 
 const validatedMotions = validateMotions("motions.json", rawMotions);
 
@@ -62,21 +66,32 @@ function motionUrl(path: string): string {
   return url;
 }
 
-function cutMotion(id: string): MotionRegistryEntry {
+/** An app motion on the page's own clips; the first stands for the pool. */
+function cutMotion(id: string, clips?: readonly string[]): MotionRegistryEntry {
   const entry = validatedMotions[id];
   if (!entry) throw new Error(`configs/motions.json has no ${id}`);
-  const out: MotionRegistryEntry = { ...entry, vrma_path: motionUrl(entry.vrma_path) };
-  delete out.closeness_variants;
-  if (out.variants) {
-    out.variants = out.variants.filter((path) => allowedFiles.has(path)).map(motionUrl);
-  }
-  if (out.fallback !== undefined && !KEPT_IDS.includes(out.fallback)) delete out.fallback;
+  const { closeness_variants: _, fallback, variants: __, ...kept } = entry;
+  const out: MotionRegistryEntry = { ...kept, vrma_path: clips?.[0] ?? motionUrl(entry.vrma_path) };
+  if (clips && clips.length > 1) out.variants = [...clips];
+  if (fallback !== undefined && KEPT_IDS.includes(fallback)) out.fallback = fallback;
   return out;
 }
 
-export const motionRegistry: MotionRegistry = Object.fromEntries(
-  KEPT_IDS.map((id) => [id, cutMotion(id)]),
-);
+/** How she stands between clips: leaning with a hand behind her, or both hands behind her and her legs apart. */
+export const STANCES = {
+  lean: motionUrl("/motions/idle_12.vrma"),
+  own: motionUrl("/motions/idle_14.vrma"),
+};
+
+/** `settle` is her hands going to her hips; the two seats are for telling and for watching. */
+export const motionRegistry: MotionRegistry = {
+  ...Object.fromEntries(KEPT_IDS.map((id) => [id, cutMotion(id)])),
+  idle: cutMotion("idle", [STANCES.lean, STANCES.own]),
+  window_sit: cutMotion("window_sit", [motionUrl("/motions/sit_01.vrma")]),
+  sit_tell: cutMotion("window_sit", [motionUrl("/motions/sit_03.vrma")]),
+  sit_lounge: cutMotion("window_sit", [motionUrl("/motions/sit_05.vrma")]),
+  settle: cutMotion("guide", [settleUrl]),
+};
 
 export const emotionRegistry: EmotionRegistry = validateEmotionRegistry(
   "emotion_registry.json",
