@@ -114,7 +114,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     const reducedMotion = deps.reducedMotion();
     const rest = restAt(at, reducedMotion);
     holdGaze(rest !== "watch");
-    noteDoze(rest !== "watch", at);
+    noteDoze(sat && rest !== "watch", at);
     deps.renderer.setArmchair({ rest, reducedMotion });
   };
 
