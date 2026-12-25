@@ -1,16 +1,12 @@
 import type { Box } from "./box";
-
-export interface RunningEntrance {
-  stop: AbortController;
-  done: Promise<void>;
-}
+import type { Entrance } from "./entrance";
 
 export interface ResizeDeps {
   box: Box;
   size(): { width: number; height: number };
   body: { resized(): void };
   renderer: { setViewWindow(view: null): void };
-  entrance(): RunningEntrance | null;
+  entrance(): Entrance | null;
 }
 
 /** Resizes her box at the new page size once any playing Entrance has stopped. */

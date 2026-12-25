@@ -9,6 +9,12 @@ import type { Box } from "./box";
 /** When her feet are down in entrance_pop.vrma: her hips stop rising and falling from here. */
 const POP_LANDS_S = 1.3;
 
+/** The Entrance as it runs: its stop signal and the promise that settles when it has ended. */
+export interface Entrance {
+  stop: AbortController;
+  done: Promise<void>;
+}
+
 export interface FeetWatchDeps {
   renderer: Pick<Renderer, "onTick" | "getCurrentMotion" | "getCurrentMotionTime">;
   done: Promise<void>;

@@ -3,12 +3,12 @@ import { createRenderer } from "../../../src/renderer";
 import { avatar, emotionRegistry, fetchModel, motionRegistry } from "../her/assets";
 import { createBody } from "../her/body";
 import { createBox } from "../her/box";
-import { enter, watchFeetDown } from "../her/entrance";
+import { type Entrance, enter, watchFeetDown } from "../her/entrance";
 import { resizeHer } from "../her/resize";
 import { $ } from "../shared/dom";
 import { onPause } from "../shared/pause";
 import { mouth, showFace } from "../voice";
-import { createGrab, type Entrance } from "./grab";
+import { createGrab } from "./grab";
 import { herSize, narrow, page } from "./page";
 import { seatPoint, terminalRect } from "./terminal";
 

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Posture } from "../her/body";
+import type { Entrance } from "../her/entrance";
 import { isPaused, setPaused } from "../shared/pause";
-import { createGrab, type Entrance, type GrabDeps } from "./grab";
+import { createGrab, type GrabDeps } from "./grab";
 
 vi.hoisted(() => {
   (globalThis as { matchMedia?: unknown }).matchMedia = (query: string) => ({

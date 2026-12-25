@@ -1,16 +1,11 @@
 import type { FaceLease, MotionClaim, Renderer } from "../../../src/renderer";
 import type { Body } from "../her/body";
+import type { Entrance } from "../her/entrance";
 import { moveTo } from "../shared/dom";
 import { setPaused } from "../shared/pause";
 
 const PRESS_MOVE_PX = 4;
 const PAT_AFTER_MS = 300;
-
-/** The Entrance as it runs: its stop signal and the promise that settles when it has ended. */
-export interface Entrance {
-  stop: AbortController;
-  done: Promise<void>;
-}
 
 export interface GrabDeps {
   handle: HTMLElement;
