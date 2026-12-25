@@ -155,8 +155,13 @@ export function preloadSounds(): void {
   }
 }
 
-/** Stops her bubble at once, as Send and the film take over. */
-export function hush(): void {}
+/** Stops her bubble and sound at once, as Send and the film take over. */
+export function hush(): void {
+  const speech = current;
+  current = null;
+  speech?.cancel();
+  bubble.hideSpeech();
+}
 
 export const showSound = () => {
   if (button) show(button, true);
@@ -183,6 +188,7 @@ function speak(line: Line, onPhrase?: (n: number) => void): Promise<void> {
       stopSound();
       bubble.hideSpeech();
       written = false;
+      if (current === speech) current = null;
       cut();
     },
   };
