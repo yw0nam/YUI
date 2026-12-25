@@ -219,10 +219,11 @@ describe("enter", () => {
 
   it("under reduced motion she stands on the floor and the terminal goes at once", async () => {
     const h = harness({ reducedMotion: true });
-    let slipped = 0;
-    await enter({ ...h.deps, onSlip: () => slipped++ });
+    const watch = watchPeek(h);
+    void enter(h.deps).then(watch.end);
+    await watch.landed;
 
-    expect(slipped).toBe(1);
+    expect(watch.slips()).toBe(1);
     expect(h.events).toEqual(["box 500,360,400,600"]);
   });
 

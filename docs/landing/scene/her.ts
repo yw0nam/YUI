@@ -171,18 +171,11 @@ export function createHer(): Her {
     },
     async enter() {
       const stop = new AbortController();
-      let slipped = false;
-      const slip = () => {
-        if (slipped) return;
-        slipped = true;
-        void takeHermesDown();
-      };
       const done = enter({
         renderer,
         box,
         page: entrancePage,
         signal: stop.signal,
-        onSlip: slip,
       });
       entering = { stop, done };
       await watchFeetDown({
@@ -192,10 +185,9 @@ export function createHer(): Her {
         onEnd: () => {
           entering = null;
           el.classList.remove("away");
-          slip();
           relayout();
         },
-        onSlip: slip,
+        onSlip: () => void takeHermesDown(),
       });
       preloadSounds();
       relayout();

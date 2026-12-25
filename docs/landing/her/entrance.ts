@@ -25,8 +25,8 @@ export interface FeetWatchDeps {
   onReveal(): void;
   /** The Entrance has ended, however it ended. */
   onEnd(): void;
-  /** The peek clip slipped down and she takes the terminal with her. */
-  onSlip?(): void;
+  /** She takes the terminal down with her: as the peek clip slips down, or at the end of an Entrance that never got there. Once. */
+  onSlip(): void;
 }
 
 /** Resolves when her feet are down, or when the Entrance ends first. */
@@ -39,17 +39,20 @@ export function watchFeetDown({
 }: FeetWatchDeps): Promise<void> {
   return new Promise<void>((landed) => {
     let slipped = false;
+    const slip = () => {
+      if (slipped) return;
+      slipped = true;
+      onSlip();
+    };
     const off = renderer.onTick(() => {
       const clip = renderer.getCurrentMotion()?.id,
         time = renderer.getCurrentMotionTime() ?? 0;
       if (clip === "entrance_peek" && time > 0) onReveal();
-      if (clip === "entrance_peek" && time >= PEEK_SLIP_S && !slipped) {
-        slipped = true;
-        onSlip?.();
-      }
+      if (clip === "entrance_peek" && time >= PEEK_SLIP_S) slip();
       if (clip === "entrance_pop" && time >= POP_LANDS_S) landed();
     });
     void done.finally(() => {
+      slip();
       onEnd();
       off();
       landed();
@@ -63,8 +66,6 @@ export interface EnterDeps {
   page(): ScreenRect;
   reducedMotion?: () => boolean;
   signal: AbortSignal;
-  /** Under reduced motion she stands on the floor and the terminal goes at once. */
-  onSlip?(): void;
 }
 
 function standOnFloor(deps: EnterDeps): void {
@@ -86,7 +87,6 @@ export async function enter(deps: EnterDeps): Promise<void> {
   if (deps.signal.aborted) return;
   if ((deps.reducedMotion ?? prefersReducedMotion)()) {
     standOnFloor(deps);
-    deps.onSlip?.();
     return;
   }
   const page = deps.page();
