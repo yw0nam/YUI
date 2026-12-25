@@ -276,6 +276,11 @@ export function createBody(deps: BodyDeps): Body {
       terminalAtSeat = { ...term };
       return;
     }
+    if (posture === "fall") {
+      faller.cancel();
+      drop();
+      return;
+    }
     if (posture !== "stand") return;
     const page = deps.page();
     const rect = deps.box.rect();
