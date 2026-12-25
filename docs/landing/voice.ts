@@ -1,5 +1,6 @@
 import { createSurfaces } from "../../src/ui/surfaces/surfaces";
 import { type AsideId, LINES, type Line, type LineId } from "./lines";
+import { cloudLean } from "./scene/layout";
 import { wait } from "./shared/clock";
 import { $, announce, show } from "./shared/dom";
 import { isPaused, onPause } from "./shared/pause";
@@ -12,7 +13,6 @@ const bubble = createSurfaces({
   namePlate: true,
 });
 bubble.plate.setName("Yui");
-bubble.leanTail("left");
 
 let audio: { context: AudioContext; analyser: AnalyserNode } | null = null;
 let volume: GainNode | null = null;
@@ -108,6 +108,7 @@ let current: Speech | null = null;
 
 function speak(line: Line, onPhrase?: (n: number) => void): Promise<void> {
   current?.cancel();
+  bubble.leanTail(cloudLean());
   let cancelled = false;
   let cut = () => {};
   const cutPromise = new Promise<void>((resolve) => {
