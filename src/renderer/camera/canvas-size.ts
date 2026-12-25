@@ -19,19 +19,39 @@ export function createCanvasSize(deps: CanvasSizeDeps): CanvasSize {
   const { mount, setSize, resizeRig, draw } = deps;
   // Cached viewport-relative mount rect, refreshed with every resize.
   let mountRect = mount.getBoundingClientRect();
+  let canvasWidth = 0;
+  let canvasHeight = 0;
 
-  function resize(): void {
-    const w = mount.clientWidth || 1;
-    const h = mount.clientHeight || 1;
+  function readMountSize(): [number, number] {
+    return [mount.clientWidth || 1, mount.clientHeight || 1];
+  }
+
+  function applySize(w: number, h: number): void {
     setSize(w, h);
+    canvasWidth = w;
+    canvasHeight = h;
     resizeRig(w, h);
     mountRect = mount.getBoundingClientRect();
+  }
+
+  function resize(): void {
+    const [w, h] = readMountSize();
+    if (w === canvasWidth && h === canvasHeight) {
+      resizeRig(w, h);
+      mountRect = mount.getBoundingClientRect();
+      return;
+    }
+    applySize(w, h);
     // setSize clears the canvas.
     draw();
   }
-  resize();
 
-  const observer = new ResizeObserver(resize);
+  // First size at creation, without a draw.
+  applySize(...readMountSize());
+
+  const observer = new ResizeObserver(() => {
+    mountRect = mount.getBoundingClientRect();
+  });
   observer.observe(mount);
 
   return {
