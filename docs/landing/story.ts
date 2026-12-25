@@ -103,6 +103,7 @@ export async function runStory(ports: StoryPorts): Promise<void> {
     return;
   }
   if (picked === "quit") {
+    her.act(null);
     await quit.take();
     await say("leaving", (n) => {
       if (n === 1) quit.lookUp();
