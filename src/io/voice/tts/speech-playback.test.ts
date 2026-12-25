@@ -40,6 +40,7 @@ function fakeSynth() {
     opts?: TtsSynthCallOptions;
     settled: boolean;
     answer: (skip: boolean) => void;
+    fail: () => void;
   }> = [];
   const synth: TtsSynth = (text, _signal, opts) =>
     new Promise<ArrayBuffer>((resolve, reject) => {
@@ -51,6 +52,10 @@ function fakeSynth() {
           request.settled = true;
           if (skip) reject(TTS_SKIP);
           else resolve(new ArrayBuffer(1));
+        },
+        fail: () => {
+          request.settled = true;
+          reject(new Error("synth failed"));
         },
       };
       requests.push(request);
@@ -250,6 +255,7 @@ function setup(
     durationMs?: number;
     starts?: boolean;
     isWritten?: SpeechPlaybackOptions["isWritten"];
+    onSpeaking?: (speaking: boolean) => void;
     pickGesture?: (line: { identity: UtteranceIdentity; opening: boolean }) => string | null;
   } = {},
 ) {
@@ -271,6 +277,7 @@ function setup(
       ...(opts.maxInflight ? { maxInflight: opts.maxInflight } : {}),
     },
     isWritten: opts.isWritten,
+    onSpeaking: opts.onSpeaking,
     pickGesture: opts.pickGesture,
     onSentenceStart: sentenceStart,
     onPlaybackEnd: () =>
@@ -285,9 +292,11 @@ function setup(
   });
 
   /** Answers the oldest open synth request and lets its clip start. */
-  async function startClip(skip = false): Promise<void> {
+  async function startClip(skip = false, fail = false): Promise<void> {
     await settle();
-    synth.requests.find((request) => !request.settled)?.answer(skip);
+    const open = synth.requests.find((request) => !request.settled);
+    if (fail) open?.fail();
+    else open?.answer(skip);
     await settle();
   }
   /** Answers the open synth request for `text` and lets its clip start. */
@@ -2327,6 +2336,100 @@ describe("createSpeechPlayback — a refused motion keeps the earlier claim", ()
       events: ["motion:wave", "motion:idle"],
       motion: "idle",
     });
+  });
+});
+
+describe("createSpeechPlayback — onSpeaking", () => {
+  const track = () => {
+    const calls: boolean[] = [];
+    return { calls, onSpeaking: (speaking: boolean) => calls.push(speaking) };
+  };
+
+  it("reports true when the first sentence's audio starts and false when her speech ends", async () => {
+    const { calls, onSpeaking } = track();
+    const h = setup({ onSpeaking });
+
+    h.sp.onSpeech("Hello.", ID);
+    await h.startClip();
+    expect(calls).toEqual([true]);
+
+    await h.finishClip();
+    expect(calls).toEqual([true, false]);
+  });
+
+  it("reports nothing for a written line, then the voiced line's start and end", async () => {
+    const { calls, onSpeaking } = track();
+    const written: UtteranceIdentity = { turn_id: "9", event_name: "backend" };
+    const h = setup({
+      onSpeaking,
+      isWritten: (identity) => identity?.turn_id === written.turn_id,
+    });
+
+    h.sp.onSpeech("Written.", written);
+    await h.playOut();
+    expect(calls).toEqual([]);
+
+    h.sp.onSpeech("Spoken.", ID);
+    await h.playClip();
+    expect(calls).toEqual([true, false]);
+  });
+
+  it("reports nothing for a skipped synth, then the next line's start and end", async () => {
+    const { calls, onSpeaking } = track();
+    const h = setup({ onSpeaking });
+
+    h.sp.onSpeech("Silent.", ID);
+    await h.startClip(true);
+    expect(calls).toEqual([]);
+
+    h.sp.onSpeech("Spoken.", ID);
+    await h.playClip();
+    expect(calls).toEqual([true, false]);
+  });
+
+  it("reports nothing for a failed synth, then the next line's start and end", async () => {
+    const { calls, onSpeaking } = track();
+    const h = setup({ onSpeaking });
+
+    h.sp.onSpeech("Broken.", ID);
+    await h.startClip(false, true);
+    expect(calls).toEqual([]);
+
+    h.sp.onSpeech("Spoken.", ID);
+    await h.playClip();
+    expect(calls).toEqual([true, false]);
+  });
+
+  it("keeps speaking across a pause between streamed sentences and reports false when the line ends", async () => {
+    const { calls, onSpeaking } = track();
+    const h = setup({ maxInflight: 2, onSpeaking });
+
+    h.sp.onSpeechDelta("First. Sec", ID);
+    await h.startClip();
+    await h.finishClip();
+    expect(calls).toEqual([true]);
+
+    h.sp.onSpeechDelta("ond.", ID);
+    h.sp.onSpeechEnd();
+    await h.startClip();
+    await h.finishClip();
+    expect(calls).toEqual([true, false]);
+  });
+
+  it.each([
+    "interrupt",
+    "abort",
+    "dispose",
+  ] as const)("reports false when %s cuts her speech", async (method) => {
+    const { calls, onSpeaking } = track();
+    const h = setup({ onSpeaking });
+
+    h.sp.onSpeech("Hello.", ID);
+    await h.startClip();
+    expect(calls).toEqual([true]);
+
+    h.sp[method]();
+    expect(calls).toEqual([true, false]);
   });
 });
 

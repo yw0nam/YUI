@@ -17,6 +17,8 @@ export interface MotionCatalogWiring {
   agentMotionIds(): string[];
   /** Calls `cb` after the projection changes from a config or store change. */
   subscribe(cb: () => void): () => void;
+  /** Whether her voice is speaking, for the idle pool. */
+  setSpeaking(speaking: boolean): void;
 }
 
 export interface MotionCatalogDeps {
@@ -97,5 +99,6 @@ export function wireMotionCatalog(deps: MotionCatalogDeps): MotionCatalogWiring 
       listeners.add(cb);
       return () => listeners.delete(cb);
     },
+    setSpeaking() {},
   };
 }
