@@ -63,4 +63,12 @@ describe("createCanvasSize", () => {
       ["resizeRig", 800, 600],
     ]);
   });
+
+  it("a view window change at the same size moves the camera and keeps the canvas", () => {
+    const fixture = createFixture();
+
+    fixture.canvasSize.resize();
+
+    expect(fixture.calls).toEqual([["resizeRig", 400, 600]]);
+  });
 });
