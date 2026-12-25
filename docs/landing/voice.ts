@@ -96,6 +96,9 @@ export function mouth(now: number) {
 export const showFace = (portrait: string | null | undefined) =>
   bubble.plate.setFace({ id: "yui", name: "Yui", ...(portrait && { portrait }) });
 
+/** Loads her recorded lines once she has landed. */
+export function preloadSounds(): void {}
+
 export const showSound = () => {
   if (button) show(button, true);
 };

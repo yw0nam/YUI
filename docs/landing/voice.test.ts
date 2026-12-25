@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import rawTimes from "./voice/times.json";
 
 function stubBrowser() {
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -51,6 +52,35 @@ afterEach(() => {
 });
 
 describe("say", () => {
+  it("every shipped line has one recorded time per phrase, rising, the last before its end", async () => {
+    const { LINES } = await import("./lines");
+    const timings = rawTimes as Record<string, { at: number[]; length: number }>;
+
+    for (const [id, line] of Object.entries(LINES)) {
+      const timing = timings[id];
+      const at = line.phrases.map((phrase) => phrase.at);
+      expect(at).toEqual(timing.at);
+      expect(at).toHaveLength(line.phrases.length);
+      for (let i = 1; i < at.length; i++) {
+        expect(at[i]).toBeGreaterThan(at[i - 1]);
+      }
+      expect(at[at.length - 1]).toBeLessThan(line.length);
+    }
+  });
+
+  it("sounds load once after she has landed, with arrive waiting for a press", async () => {
+    const { preloadSounds } = await import("./voice");
+    const spy = vi.mocked(fetch);
+    expect(spy).not.toHaveBeenCalled();
+
+    preloadSounds();
+    const urls = spy.mock.calls.map(([url]) => String(url));
+    expect(urls).toHaveLength(7);
+    expect(urls.some((url) => url.includes("arrive"))).toBe(false);
+    preloadSounds();
+    expect(spy).toHaveBeenCalledTimes(7);
+  });
+
   it("shows each phrase when it starts and settles at the line's end", async () => {
     const { say } = await import("./voice");
     const shown: number[] = [];
@@ -59,26 +89,27 @@ describe("say", () => {
       done = true;
     });
 
+    expect(shown).toEqual([]);
+    await vi.advanceTimersByTimeAsync(60);
     expect(shown).toEqual([0]);
-    await vi.advanceTimersByTimeAsync(600);
+    await vi.advanceTimersByTimeAsync(740);
     expect(bubbleText()).toContain("Boring, boring");
     expect(bubbleText()).not.toContain("oh.");
     expect(bubbleText()).not.toContain("Now this one");
 
-    await vi.advanceTimersByTimeAsync(856);
+    await vi.advanceTimersByTimeAsync(720);
     expect(bubbleText()).not.toContain("oh.");
-    await vi.advanceTimersByTimeAsync(1);
-    expect(shown).toEqual([0, 1]);
     await vi.advanceTimersByTimeAsync(200);
+    expect(shown).toEqual([0, 1]);
     expect(bubbleText()).toContain("oh.");
     expect(bubbleText()).not.toContain("Now this one");
 
-    await vi.advanceTimersByTimeAsync(343);
+    await vi.advanceTimersByTimeAsync(440);
     expect(shown).toEqual([0, 1, 2]);
     await vi.advanceTimersByTimeAsync(500);
     expect(done).toBe(false);
 
-    await vi.advanceTimersByTimeAsync(500);
+    await vi.advanceTimersByTimeAsync(340);
     await spoken;
     expect(done).toBe(true);
     expect(bubbleText()).toContain("Now this one");
@@ -113,13 +144,12 @@ describe("say", () => {
     expect(liveText()).toBe("Watch?");
     await vi.advanceTimersByTimeAsync(0);
     expect(asideDone).toBe(true);
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(400);
     expect(bubbleText()).toContain("Watch?");
     expect(bubbleText()).not.toContain("feel");
 
     await vi.advanceTimersByTimeAsync(1800);
     expect(bubbleText()).not.toContain("Not stopping?");
-    await vi.advanceTimersByTimeAsync(300);
     await line;
   });
 
@@ -129,14 +159,14 @@ describe("say", () => {
     aside("pat");
     expect(liveText()).toBe("Watch?");
     expect(bubbleText()).not.toContain("I can't even feel it.");
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
     await line;
 
     const drag = aside("drag");
     expect(liveText()).toBe("Hey, easy. You're messing up my view.");
     await vi.advanceTimersByTimeAsync(800);
     expect(bubbleText()).toContain("Hey, easy.");
-    await vi.advanceTimersByTimeAsync(1400);
+    await vi.advanceTimersByTimeAsync(1700);
     await drag;
 
     document.getElementById("live")!.textContent = "";
