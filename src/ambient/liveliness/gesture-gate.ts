@@ -6,6 +6,12 @@ export interface GestureGateDeps {
   random(): number;
 }
 
-export function createGestureGate(_deps: GestureGateDeps): () => boolean {
-  return () => undefined as unknown as boolean;
+/** TalkingHead's default chance of a hand movement per spoken sentence. */
+const GESTURE_CHANCE = 0.5;
+
+export function createGestureGate(deps: GestureGateDeps): () => boolean {
+  return () => {
+    if (!deps.canStartMotion() || deps.reducedMotion()) return false;
+    return deps.random() < GESTURE_CHANCE;
+  };
 }

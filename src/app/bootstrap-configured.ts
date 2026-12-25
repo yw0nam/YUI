@@ -3,6 +3,7 @@ import {
   type CharacterAvailability,
   createCharacterAvailability,
 } from "../ambient/availability/character-availability";
+import { createGestureGate } from "../ambient/liveliness/gesture-gate";
 import { prefersReducedMotion, type Tier1Engine } from "../ambient/liveliness/tier1";
 import type { Sitter } from "../ambient/locomotion/sitter";
 import { resolveUserFileSrcSync } from "../config/asset-url";
@@ -649,7 +650,13 @@ const realFactories: ConfiguredBootstrapFactories = {
     playful.watchCursor(cursor, stage);
     core.setStrolling(locomotion.walker);
     core.setAvailability(availability);
-    voice.setGestureGate(() => availability.canStartMotion() && !prefersReducedMotion());
+    voice.setGestureGate(
+      createGestureGate({
+        canStartMotion: availability.canStartMotion,
+        reducedMotion: prefersReducedMotion,
+        random: Math.random,
+      }),
+    );
     register(voice.onSpeaking(motionCatalog.setSpeaking));
     // On the settings stage her framing is the stage's, so the wheel leaves her zoom alone.
     phase1.lockWheelZoom(locomotion.keepsGeometry);
