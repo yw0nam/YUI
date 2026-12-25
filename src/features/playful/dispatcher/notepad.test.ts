@@ -8,12 +8,11 @@ vi.mock("../../../logger", () => ({
 
 type Deferred = { resolve: () => void; reject: (error: Error) => void };
 
-function setup(opts: { standing?: boolean; bodyFree?: boolean; held?: boolean } = {}) {
+function setup(opts: { standing?: boolean; held?: boolean } = {}) {
   const notepad: boolean[] = [];
   const state = {
     taped: true,
     standing: opts.standing ?? true,
-    bodyFree: opts.bodyFree ?? true,
     held: opts.held ?? false,
   };
   let listener: ((line: { look: "cloud" | "paper" } | null) => void) | null = null;
@@ -27,7 +26,7 @@ function setup(opts: { standing?: boolean; bodyFree?: boolean; held?: boolean } 
   });
   const reaction = createNotepadReaction({
     availability: {
-      isStandingFree: () => state.standing && state.bodyFree,
+      isStandingFree: () => state.standing,
     },
     renderer: {
       preloadMotion,

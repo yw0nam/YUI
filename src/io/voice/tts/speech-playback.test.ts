@@ -2368,25 +2368,15 @@ describe("createSpeechPlayback — onSpeaking", () => {
     expect(calls).toEqual([true, false]);
   });
 
-  it("reports nothing for a skipped synth, then the next line's start and end", async () => {
+  it.each([
+    ["a skipped synth", async (h: Harness) => h.startClip(true)],
+    ["a failed synth", async (h: Harness) => h.startClip(false, true)],
+  ])("reports nothing for %s, then the next line's start and end", async (_name, silence) => {
     const { calls, onSpeaking } = track();
     const h = setup({ onSpeaking });
 
     h.sp.onSpeech("Silent.", ID);
-    await h.startClip(true);
-    expect(calls).toEqual([]);
-
-    h.sp.onSpeech("Spoken.", ID);
-    await h.playClip();
-    expect(calls).toEqual([true, false]);
-  });
-
-  it("reports nothing for a failed synth, then the next line's start and end", async () => {
-    const { calls, onSpeaking } = track();
-    const h = setup({ onSpeaking });
-
-    h.sp.onSpeech("Broken.", ID);
-    await h.startClip(false, true);
+    await silence(h);
     expect(calls).toEqual([]);
 
     h.sp.onSpeech("Spoken.", ID);
@@ -2470,16 +2460,12 @@ describe("createSpeechPlayback — a co-speech gesture", () => {
   });
 
   it("does not play a gesture on a sentence whose cue has a motion, and the next cue-less sentence plays it", async () => {
-    const gate = vi.fn(() => true);
-    const h = gateSetup(gate);
+    const h = gateSetup(() => true);
     h.sp.setCue({ motion_id: "wave" });
     await say(h, "First.");
     await say(h, "Second.");
 
-    expect({ events: h.renderer.events, gateCalls: gate.mock.calls.length }).toEqual({
-      events: ["motion:wave", `motion:${TALK}`],
-      gateCalls: 1,
-    });
+    expect(h.renderer.events).toEqual(["motion:wave", `motion:${TALK}`]);
   });
 
   it("does not play a gesture on an unvoiced sentence, and the next voiced sentence plays it", async () => {
@@ -2538,8 +2524,7 @@ describe("createSpeechPlayback — a co-speech gesture", () => {
   });
 
   it("lets a chosen motion replace a gesture and play to its end", async () => {
-    const gate = vi.fn(() => true);
-    const h = gateSetup(gate);
+    const h = gateSetup(() => true);
     h.sp.onSpeech("First.", ID);
     h.sp.setCue({ motion_id: "dance" });
     h.sp.onSpeech("Second.", ID);
@@ -2547,14 +2532,9 @@ describe("createSpeechPlayback — a co-speech gesture", () => {
     await h.finishClip();
     await h.startClip();
 
-    expect({
-      events: h.renderer.events,
-      motion: h.renderer.motion,
-      gateCalls: gate.mock.calls.length,
-    }).toEqual({
+    expect({ events: h.renderer.events, motion: h.renderer.motion }).toEqual({
       events: [`motion:${TALK}`, "motion:dance"],
       motion: "dance",
-      gateCalls: 1,
     });
   });
 

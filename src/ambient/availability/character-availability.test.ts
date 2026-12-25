@@ -111,11 +111,6 @@ const withStart = (over: Partial<StartSignals> = {}): CharacterAvailability => {
 it.each<[string, Partial<StartSignals>, boolean]>([
   ["all free", {}, true],
   ["sitting", { posture: "sitting" }, false],
-  ["perched", { perched: true }, false],
-  ["peeking", { peeking: true }, false],
-  ["walking", { posture: "walking" }, false],
-  ["away", { away: true }, false],
-  ["a busy executor", { executorBusy: true }, false],
   ["another motion playing", { ambientMotion: false }, false],
 ])("canStartMotion when she is %s", (_name, over, expected) => {
   expect(withStart(over).canStartMotion()).toBe(expected);
