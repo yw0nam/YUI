@@ -192,4 +192,15 @@ describe("enter", () => {
     expect(h.box.rect()).toEqual({ x: 500, y: 360, width: 400, height: 600 });
     expect(h.element.style.transform).toBe("translate(500px, 360px)");
   });
+
+  it("stands her on the floor at once without playing a motion under reduced motion", async () => {
+    const h = harness({ reducedMotion: true });
+    const done = enter(h.deps);
+
+    expect(h.box.rect()).toEqual({ x: 500, y: 360, width: 400, height: 600 });
+    expect(h.element.style.transform).toBe("translate(500px, 360px)");
+    await done;
+
+    expect(h.events).toEqual(["box 500,360,400,600"]);
+  });
 });
