@@ -2,7 +2,7 @@ import { $, announce, moveTo, reduced, show } from "../shared/dom";
 import { clamp } from "../shared/math";
 import type { Hint } from "../story";
 import { page } from "./page";
-import { seatPoint, terminalRect, terminalTouched } from "./terminal";
+import { SEAT_MARK_HALF_PX, seatPoint, terminalRect, terminalTouched } from "./terminal";
 
 /** Her wave after the landing lasts this long (entrance_pop.vrma, 1.3 s to 3.2 s); the hand comes after it. */
 const WAVE_MS = 1900;
@@ -89,7 +89,7 @@ export function createGuide({ waist, seat, slideTerminal }: GuideDeps) {
       s = seatPoint(),
       top = s.y - GAP - coach.offsetHeight;
     if (!from) waited = 0;
-    moveTo(mark, s.x - 65, s.y - 2);
+    moveTo(mark, s.x - SEAT_MARK_HALF_PX, s.y - 2);
     putLabel(s.x, top);
     show(coach, from !== null);
     show(arc, waited > WAVE_MS);

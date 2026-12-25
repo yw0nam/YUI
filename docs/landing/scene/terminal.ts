@@ -6,7 +6,8 @@ const NUDGE_PX = 24;
 const SLIDE_PX = 160;
 const SLIDE_MS = 400;
 const SLIDE_MARGIN_PX = 16;
-const SEAT_MARK_HALF_PX = 65;
+/** Half of the seat mark's 130 px width. */
+export const SEAT_MARK_HALF_PX = 65;
 
 const el = $("term");
 const at = { x: 0, y: 0 };
