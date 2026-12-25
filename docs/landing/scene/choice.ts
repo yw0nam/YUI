@@ -1,3 +1,5 @@
+import { wait } from "../shared/clock";
+
 export interface ChoicePlay {
   offer(): void;
   pressed(): Promise<void>;
@@ -19,10 +21,35 @@ export interface Choice {
   play(): Promise<void>;
 }
 
-export function createChoice(deps: ChoiceDeps): Choice {
-  void deps;
+/** Quit shows this long after Play lights up, and the choice waits this long for either. */
+const QUIT_DELAY_MS = 2000;
+const CHOICE_MS = 10000;
+
+export function createChoice({ play, quit }: ChoiceDeps): Choice {
   return {
-    first: () => Promise.resolve("none"),
-    async play() {},
+    first() {
+      play.offer();
+      return new Promise((resolve) => {
+        let settled = false;
+        let quitShown = false;
+        const finish = (result: "play" | "quit" | "none") => {
+          if (settled) return;
+          settled = true;
+          if (result !== "quit" && quitShown) quit.withdraw();
+          resolve(result);
+        };
+        void play.pressed().then(() => finish("play"));
+        void quit.pressed().then(() => finish("quit"));
+        void wait(QUIT_DELAY_MS).then(() => {
+          if (settled) return;
+          quitShown = true;
+          quit.offer();
+        });
+        void wait(CHOICE_MS).then(() => finish("none"));
+      });
+    },
+    async play() {
+      await play.pressed();
+    },
   };
 }
