@@ -1,3 +1,13 @@
+import arriveUrl from "./voice/arrive.mp3?url";
+import dragUrl from "./voice/drag.mp3?url";
+import foundUrl from "./voice/found.mp3?url";
+import leavingUrl from "./voice/leaving.mp3?url";
+import ohUrl from "./voice/oh.mp3?url";
+import patUrl from "./voice/pat.mp3?url";
+import quietUrl from "./voice/quiet.mp3?url";
+import rawTimes from "./voice/times.json";
+import watchUrl from "./voice/watch.mp3?url";
+
 export type LineId = "arrive" | "oh" | "found" | "watch" | "leaving" | "quiet";
 export type AsideId = "pat" | "drag";
 
@@ -9,63 +19,56 @@ export interface Phrase {
 export interface Line {
   phrases: readonly Phrase[];
   length: number;
-  sound?: string;
+  sound: string;
 }
 
-/** Without a recording, 7 morae a second; each phrase's gap is the pause after it. */
-const MORAE_PER_SECOND = 7;
+interface Timings {
+  at: readonly number[];
+  length: number;
+}
 
-type Raw = readonly [text: string, morae: number, gap: number][];
+const TIMINGS = rawTimes as Record<LineId | AsideId, Timings>;
 
-function makeLine(raw: Raw, sound?: string): Line {
-  let at = 0;
-  const phrases = raw.map(([text, morae, gap]) => {
-    const phrase = { text, at: Math.round(at * 1000) / 1000 };
-    at += morae / MORAE_PER_SECOND + gap;
-    return phrase;
-  });
-  const [last] = raw.slice(-1);
-  const end = phrases[phrases.length - 1].at + last[1] / MORAE_PER_SECOND;
-  return { phrases, length: Math.round(end * 1000) / 1000, ...(sound && { sound }) };
+const TEXTS: Record<LineId | AsideId, readonly string[]> = {
+  arrive: ["Huh.", "Roomier out here.", "I'll take this spot,", "just for tonight."],
+  oh: ["Boring, boring...", "oh.", "Now this one I'd watch."],
+  found: ["She's leaving,", 'so he stalls with "just one more."', "Total bluff,", "and she stays."],
+  watch: ["Watch?"],
+  leaving: ["Just one more thing.", "You're really going to say no to this face?"],
+  quiet: ["...Huh.", "Not leaving after all?", "Good.", "Hitting play."],
+  pat: ["I can't even feel it.", "...Not stopping?"],
+  drag: ["Hey, easy.", "You're messing up my view."],
+};
+
+const SOUNDS: Record<LineId | AsideId, string> = {
+  arrive: arriveUrl,
+  oh: ohUrl,
+  found: foundUrl,
+  watch: watchUrl,
+  leaving: leavingUrl,
+  quiet: quietUrl,
+  pat: patUrl,
+  drag: dragUrl,
+};
+
+function line(id: LineId | AsideId): Line {
+  const timing = TIMINGS[id];
+  return {
+    phrases: TEXTS[id].map((text, i) => ({ text, at: timing.at[i] })),
+    length: timing.length,
+    sound: SOUNDS[id],
+  };
 }
 
 export const LINES: Readonly<Record<LineId | AsideId, Line>> = {
-  arrive: makeLine([
-    ["Huh.", 2, 0.35],
-    ["Roomier out here.", 9, 0.5],
-    ["I'll take this spot,", 5, 0.2],
-    ["just for tonight.", 6, 0],
-  ]),
-  oh: makeLine([
-    ["Boring, boring...", 6, 0.6],
-    ["oh.", 1, 0.4],
-    ["Now this one I'd watch.", 7, 0],
-  ]),
-  found: makeLine([
-    ["She's leaving,", 6, 0.2],
-    ['so he stalls with "just one more."', 13, 0.4],
-    ["Total bluff,", 9, 0.2],
-    ["and she stays.", 7, 0],
-  ]),
-  watch: makeLine([["Watch?", 2, 0]]),
-  leaving: makeLine([
-    ["Just one more thing.", 9, 0.8],
-    ["You're really going to say no to this face?", 12, 0],
-  ]),
-  quiet: makeLine([
-    ["...Huh.", 3, 0.3],
-    ["Not leaving after all?", 7, 0.4],
-    ["Good.", 2, 0.3],
-    ["Hitting play.", 7, 0],
-  ]),
-  pat: makeLine([
-    ["I can't even feel it.", 7, 0.8],
-    ["...Not stopping?", 5, 0],
-  ]),
-  drag: makeLine([
-    ["Hey, easy.", 4, 0.4],
-    ["You're messing up my view.", 8, 0],
-  ]),
+  arrive: line("arrive"),
+  oh: line("oh"),
+  found: line("found"),
+  watch: line("watch"),
+  leaving: line("leaving"),
+  quiet: line("quiet"),
+  pat: line("pat"),
+  drag: line("drag"),
 };
 
 export const TYPED_LINE = "Give yourself a body. Install https://github.com/yw0nam/YUI";

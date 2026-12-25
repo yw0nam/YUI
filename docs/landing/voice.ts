@@ -21,6 +21,7 @@ let written = false;
 let muted = false;
 const spoken = new Set<AsideId>();
 const recordings = new Map<string, Promise<ArrayBuffer | null>>();
+const loadedBytes = new Map<string, ArrayBuffer | null>();
 
 const button = $<HTMLButtonElement>("sound");
 button?.addEventListener("click", () => {
@@ -47,6 +48,7 @@ function unlock(): void {
     if (isPaused()) void context.suspend();
   }
   if (!isPaused() && audio.context.state === "suspended") void audio.context.resume();
+  if (landed) void recording(LINES.arrive.sound);
 }
 addEventListener("pointerdown", unlock, { capture: true });
 addEventListener("keydown", unlock, { capture: true });
@@ -56,30 +58,36 @@ function recording(url: string): Promise<ArrayBuffer | null> {
   if (!loaded) {
     loaded = fetch(url)
       .then((response) => (response.ok ? response.arrayBuffer() : null))
-      .catch(() => null);
+      .catch(() => null)
+      .then((buffer) => {
+        loadedBytes.set(url, buffer);
+        return buffer;
+      });
     recordings.set(url, loaded);
   }
   return loaded;
 }
 
-async function playSound(url: string, { context, analyser }: NonNullable<typeof audio>) {
-  const bytes = await recording(url);
-  if (!bytes) return;
-  const source = context.createBufferSource();
-  source.buffer = await context.decodeAudioData(bytes.slice(0));
-  volume = context.createGain();
-  volume.gain.value = muted ? 0 : 1;
-  source.connect(analyser);
-  analyser.disconnect();
-  analyser.connect(volume).connect(context.destination);
-  samples = new Uint8Array(analyser.fftSize);
-  await new Promise<void>((done) => {
-    source.onended = () => {
-      samples = null;
-      done();
-    };
-    source.start();
-  });
+async function playSound(buffer: ArrayBuffer, { context, analyser }: NonNullable<typeof audio>) {
+  try {
+    const source = context.createBufferSource();
+    source.buffer = await context.decodeAudioData(buffer.slice(0));
+    volume = context.createGain();
+    volume.gain.value = muted ? 0 : 1;
+    source.connect(analyser);
+    analyser.disconnect();
+    analyser.connect(volume).connect(context.destination);
+    samples = new Uint8Array(analyser.fftSize);
+    await new Promise<void>((done) => {
+      source.onended = () => {
+        samples = null;
+        done();
+      };
+      source.start();
+    });
+  } catch {
+    samples = null;
+  }
 }
 
 /** How far her mouth is open now, 0 to 1. */
@@ -96,8 +104,17 @@ export function mouth(now: number) {
 export const showFace = (portrait: string | null | undefined) =>
   bubble.plate.setFace({ id: "yui", name: "Yui", ...(portrait && { portrait }) });
 
-/** Loads her recorded lines once she has landed. */
-export function preloadSounds(): void {}
+let landed = false;
+
+/** Loads her recorded lines once after landing; arrive waits for a press, since it cannot sound before one. */
+export function preloadSounds(): void {
+  if (landed) return;
+  landed = true;
+  for (const [id, line] of Object.entries(LINES)) {
+    if (id === "arrive" && !audio) continue;
+    void recording(line.sound);
+  }
+}
 
 export const showSound = () => {
   if (button) show(button, true);
@@ -129,7 +146,8 @@ function speak(line: Line, onPhrase?: (n: number) => void): Promise<void> {
   current = speech;
   written = true;
   announce(line.phrases.map((phrase) => phrase.text).join(" "));
-  const sound = line.sound && !muted && audio ? playSound(line.sound, audio) : null;
+  const ready = loadedBytes.get(line.sound);
+  const sound = ready && !muted && audio ? playSound(ready, audio) : null;
   bubble.beginSpeech();
   const pause = (ms: number) => (ms > 0 ? Promise.race([wait(ms), cutPromise]) : Promise.resolve());
 

@@ -9,7 +9,7 @@ import { resizeHer } from "../her/resize";
 import { wait } from "../shared/clock";
 import { $ } from "../shared/dom";
 import { onPause } from "../shared/pause";
-import { aside, mouth, showFace } from "../voice";
+import { aside, mouth, preloadSounds, showFace } from "../voice";
 import { type Cue, createActing } from "./acting";
 import { takeHermesDown } from "./hermes-screen";
 import { arrivalX, layout, placeBrowser } from "./layout";
@@ -182,6 +182,7 @@ export function createHer(): Her {
         },
         onSlip: slip,
       });
+      preloadSounds();
       handle.hidden = false;
       relayout();
     },
