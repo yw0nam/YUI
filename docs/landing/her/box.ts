@@ -16,13 +16,27 @@ export type Box = Pick<ScreenWindow, "frame" | "moveTo" | "setFrame"> & {
 
 export function createBox(el: HTMLElement, first: ScreenRect): Box {
   let current: ScreenRect = { ...first };
-  const write = (rect: ScreenRect): void => {
-    current = { ...rect };
+  let parked: { area: ScreenRect; renderer: BoxView } | null = null;
+  const place = (rect: ScreenRect): void => {
     el.style.width = `${rect.width}px`;
     el.style.height = `${rect.height}px`;
     el.style.transform = `translate(${rect.x}px, ${rect.y}px)`;
   };
-  write(first);
+  const show = (): void => {
+    if (!parked) return;
+    parked.renderer.setViewWindow({
+      x: current.x - parked.area.x,
+      y: current.y - parked.area.y,
+      width: current.width,
+      height: current.height,
+    });
+  };
+  const write = (rect: ScreenRect): void => {
+    current = { ...rect };
+    place(parked ? parked.area : current);
+    show();
+  };
+  place(first);
   return {
     async frame() {
       return { ...current };
@@ -37,9 +51,16 @@ export function createBox(el: HTMLElement, first: ScreenRect): Box {
       return { ...current };
     },
     park(area, renderer) {
-      void area;
-      void renderer;
+      parked = { area: { ...area }, renderer };
+      place(parked.area);
+      show();
     },
-    unpark() {},
+    unpark() {
+      const old = parked;
+      if (!old) return;
+      parked = null;
+      place(current);
+      old.renderer.setViewWindow(null);
+    },
   };
 }
