@@ -4,7 +4,7 @@ Connect an agent that keeps its own memory, or any OpenAI-compatible model.
 
 An agent that speaks the WebSocket contract, such as OpenClaw or Hermes Agent, connects over WebSocket: persistent memory, background work, Ask cards, backend commands and turns it starts on its own. A plain OpenAI-compatible endpoint is the light path: chat, plus expressions and YUI's tools when the model calls tools, with the client sending the history.
 
-![Settings window, Connection tab](/shots/settings-connection.png)
+![Settings window, Connection tab](/shots/settings-connection.webp)
 
 ## Setup
 

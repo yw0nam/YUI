@@ -2,7 +2,7 @@
 
 Speech out and speech in are two separate services. Both are optional.
 
-![Settings window, Voice tab with the voice list](/shots/settings-voice.png)
+![Settings window, Voice tab with the voice list](/shots/settings-voice.webp)
 
 ## Speak
 
@@ -71,7 +71,7 @@ In **Voice only** mode, any reply that fails to speak or plays no audio reveals 
 
 ## Listen
 
-![Settings window, Voice tab with the listening rows](/shots/settings-listening.png)
+![Settings window, Voice tab with the listening rows](/shots/settings-listening.webp)
 
 1. On **Voice**, open **Advanced**, then the **Speech recognition server** row under **Listening server**, and enter the **Speech recognition (STT) server URL**. Any OpenAI-compatible transcription server works. The line under the field says whether the STT server answers. **Reconnect** checks again.
 2. In the main character's settings, under **When I speak**, turn on **Listen on the mic**, and enter the **STT API key** in the same **Speech recognition server** row if the server needs one.
