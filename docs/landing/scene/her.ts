@@ -66,7 +66,7 @@ export function createHer() {
   document.addEventListener("pointerleave", () => renderer.setGazeCursor(null));
 
   let entering: Entrance | null = null;
-  createGrab({
+  const controls = createGrab({
     handle,
     body,
     renderer,
@@ -76,6 +76,7 @@ export function createHer() {
 
   return {
     renderer,
+    seat: controls.seat,
     terminalMoved: () => body.terminalMoved(),
     resized() {
       const { width, height } = herSize(),
