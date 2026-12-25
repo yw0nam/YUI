@@ -305,6 +305,7 @@ body: peeking from the left edge of Orca (for 2min); the pose holds: a cue's emo
 body: sitting on the top edge of Notes, holding the Quit pill (for 4min); the pose holds: a cue's emotion_id plays, its motion_id is dropped
 body: sitting (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped
 body: sitting in an armchair (for 3min); the pose holds: a cue's emotion_id plays, its motion_id is dropped
+body: sitting in an armchair (for 15min), woke 9min ago from a 4min doze; the pose holds: a cue's emotion_id plays, its motion_id is dropped
 body: standing on the Settings stage (for 1min)
 body: walking (for 0min)
 body: climbing (for 0min)
@@ -367,6 +368,10 @@ While the posture is `sitting` or `peeking`, the line ends with `; the pose hold
 `sitting` with `posture.seat: "armchair"` starts at `avatar.armchair_sit`, when the armchair seats her during a Focus. It applies only while her posture is `standing`; a drag or a window sit that took her first keeps its posture.
 
 `avatar.armchair_leave`, when she no longer sits in it, returns her to `standing` only while her posture still has that seat; a drag or a window sit that took her keeps its posture. An agent-driven `move_to` returns her to `standing`. Neither event fires a turn.
+
+She dozes in the chair while nothing goes on. From her first doze until she leaves the chair, `body_state.doze` holds her last one, `{ for_min, woke_min_ago }`, and the line adds `, woke <n>min ago from a <n>min doze` after the duration.
+
+A turn wakes her. A turn that finds her dozing reads `woke 0min ago`, with `woke_min_ago` still `null` in the field.
 
 #### `falling`
 
