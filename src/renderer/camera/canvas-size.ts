@@ -8,7 +8,7 @@ export interface CanvasSizeDeps {
 }
 
 export interface CanvasSize {
-  /** Re-read the mount and apply its size now. */
+  /** Applies the mount's size to the camera, and sets and draws the canvas when the size is new. */
   resize(): void;
   /** The mount's viewport-relative rect at the last applied size. */
   rect(): DOMRect;
@@ -18,7 +18,7 @@ export interface CanvasSize {
 export function createCanvasSize(deps: CanvasSizeDeps): CanvasSize {
   const { mount, setSize, resizeRig, draw } = deps;
   // Cached viewport-relative mount rect, refreshed with every resize.
-  let mountRect = mount.getBoundingClientRect();
+  let mountRect: DOMRect;
   let canvasWidth = 0;
   let canvasHeight = 0;
 
@@ -46,9 +46,9 @@ export function createCanvasSize(deps: CanvasSizeDeps): CanvasSize {
     draw();
   }
 
-  // First size at creation, without a draw.
   applySize(...readMountSize());
 
+  // The observer can run before the view window matches the new size, so it does not draw.
   const observer = new ResizeObserver(() => {
     const [w, h] = readMountSize();
     if (w !== canvasWidth || h !== canvasHeight) {
