@@ -28,6 +28,10 @@ function put(x: number, y: number) {
   moveTo(el, at.x, at.y);
   moved();
 }
+
+function stopSlide() {
+  cancelAnimationFrame(slide);
+}
 export function placeTerminal() {
   const p = page();
   if (narrow()) put(16, Math.max(236, p.height * 0.3));
@@ -53,7 +57,7 @@ export function slideTerminal(): void {
     put(toX, toY);
     return;
   }
-  cancelAnimationFrame(slide);
+  stopSlide();
   let started: number | null = null;
   const step = (now: number) => {
     started ??= now;
@@ -66,6 +70,7 @@ export function slideTerminal(): void {
 
 el.addEventListener("pointerdown", (e) => {
   if (e.button !== 0 || (e.target as Element).closest("a, button")) return;
+  stopSlide();
   el.setPointerCapture(e.pointerId);
   const off = { x: at.x - e.clientX, y: at.y - e.clientY };
   const drag = (ev: PointerEvent) => {
@@ -83,6 +88,7 @@ el.addEventListener("keydown", (e) => {
   ];
   if (!step || e.target !== el) return;
   e.preventDefault();
+  stopSlide();
   touched = true;
   put(at.x + step[0] * NUDGE_PX, at.y + step[1] * NUDGE_PX);
 });
