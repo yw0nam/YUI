@@ -143,10 +143,11 @@ export function createRenderer(options: RendererOptions): Renderer {
     isPerched: () => pins.isPerched(),
   });
 
+  /** One light at full strength: MToon adds every light up, so a second one clips her light colours to white. */
   function sceneLights(): THREE.Light[] {
     const dir = new THREE.DirectionalLight(0xffffff, Math.PI);
     dir.position.set(1, 1, 1).normalize();
-    return [dir, new THREE.AmbientLight(0xffffff, Math.PI * 0.3)];
+    return [dir];
   }
   for (const light of sceneLights()) scene.add(light);
 
