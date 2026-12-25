@@ -17,13 +17,12 @@
 <style>
 :root {
   --wall-a: oklch(0.945 0.02 45); --wall-b: oklch(0.87 0.045 15); --glow: oklch(0.88 0.07 5 / 0.5);
-  --ghost: oklch(0.315 0.031 3 / 0.4);
   --term-bg: oklch(0.21 0.005 60); --term-fg: oklch(0.92 0.005 60); --term-dim: oklch(0.7 0.005 60); --term-rose: oklch(0.8 0.12 3); --term-gold: oklch(0.85 0.13 90); --term-edge: oklch(0 0 0 / 0.55);
   --term-shadow: 0 18px 50px oklch(0.25 0.05 3 / 0.35);
   --term-font: "SF Mono", Menlo, Monaco, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
   --hand-fill: oklch(0.99 0.005 80); --hand-ink: oklch(0.18 0.01 60);
 }
-:root[data-theme="hearth"] { --wall-a: oklch(0.31 0.045 303); --wall-b: oklch(0.2 0.034 303); --glow: oklch(0.45 0.11 355 / 0.4); --ghost: oklch(0.946 0.016 352 / 0.35); }
+:root[data-theme="hearth"] { --wall-a: oklch(0.31 0.045 303); --wall-b: oklch(0.2 0.034 303); --glow: oklch(0.45 0.11 355 / 0.4); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; overflow: clip; }
@@ -61,12 +60,12 @@ body { margin: 0; background: var(--wall-b); color: var(--yui-text); font-family
 .grab:active { cursor: grabbing; }
 .pet { z-index: 12; width: min(400px, 100vw); height: 300px; pointer-events: none; }
 
-/* What to do next: one short label, a line where she can sit, and a hand that shows the way. */
-.coach { z-index: 26; padding: 8px 16px; border-radius: var(--yui-radius-row); background: var(--yui-scrim-strong); border: 1px solid var(--yui-accent-soft); color: var(--yui-text); font: 600 16px/1.3 var(--yui-font); white-space: nowrap; pointer-events: none; }
+/* What to do next: one short label, a line where she can sit, and a hand that shows the way. A press on the label does what the drag does. */
+.coach { z-index: 26; padding: 8px 16px; border-radius: var(--yui-radius-row); background: var(--yui-scrim-strong); border: 1px solid var(--yui-accent-soft); color: var(--yui-text); font: 600 16px/1.3 var(--yui-font); white-space: nowrap; cursor: pointer; }
 .seat-mark { z-index: 3; width: 130px; border-top: 3px dashed var(--yui-accent); pointer-events: none; }
 .arc { z-index: 24; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.arc path { fill: none; stroke: var(--ghost); stroke-width: 2; stroke-dasharray: 6 7; }
-.arc .head { fill: var(--ghost); stroke: none; }
+.arc path { fill: none; stroke: var(--yui-accent); stroke-width: 2; stroke-dasharray: 6 7; }
+.arc .head { fill: var(--yui-accent); stroke: none; }
 .arc .hand path { fill: var(--hand-fill); stroke: var(--hand-ink); stroke-dasharray: none; stroke-width: 1.1; }
 
 /* Asking her: a line is already written; Send is the one thing to press. */
@@ -106,7 +105,8 @@ noscript { max-width: 60ch; padding: 72px 16px; font: 400 16px/1.5 var(--yui-fon
   .coach:hover { border-color: var(--yui-accent); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fade, .fade.on, .btn, .ask button { transition: none; }
+  .coach:not(.on), .ask:not(.on), .take:not(.on) { translate: none; }
+  .btn, .ask button { transition: none; }
   .btn:active, .ask button:active { transform: none; }
 }
 </style>
@@ -136,9 +136,9 @@ noscript { max-width: 60ch; padding: 72px 16px; font: 400 16px/1.5 var(--yui-fon
       <a class="btn" href="https://github.com/yw0nam/YUI" target="_blank" rel="noopener">GitHub</a>
       <a class="btn" href="https://yw0nam.github.io/YUI/docs/" target="_blank" rel="noopener">Docs</a>
     </div>
+  <button type="button" class="coach fade" id="coach"></button>
     <small>She talks through the agent you already run: Hermes Agent, OpenClaw, or any OpenAI-compatible model.</small>
   </section>
-  <div class="coach fade" id="coach" aria-hidden="true"></div>
   <p class="sr" id="live" aria-live="polite"></p>
   <div class="corner">
     <button type="button" class="sound fade" id="sound" aria-label="Mute her voice" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5Z" fill="currentColor"/><path class="wave" d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.8a6 6 0 0 1 0 8.4"/><path class="cross" d="M11 6l3.5 4M14.5 6L11 10"/></svg></button>
