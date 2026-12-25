@@ -14,20 +14,28 @@ import { say, showSound } from "./voice";
 
 placeTerminal();
 layout();
-const her = createHer();
-onTerminalMoved(() => {
-  her.terminalMoved();
-  layout();
-});
-addEventListener("resize", () => {
-  placeTerminal();
-  her.resized();
-  layout();
-});
+const her = (() => {
+  try {
+    return createHer();
+  } catch {
+    return null;
+  }
+})();
+if (her) {
+  onTerminalMoved(() => {
+    her.terminalMoved();
+    layout();
+  });
+  addEventListener("resize", () => {
+    placeTerminal();
+    her.resized();
+    layout();
+  });
+}
 
 void runStory({
   terminal,
-  her: {
+  her: her && {
     load: her.load,
     enter: her.enter,
     seated: her.seated,
@@ -37,7 +45,7 @@ void runStory({
       return say(line);
     },
   },
-  guide: createGuide({ waist: her.waist, seat: her.seat, slideTerminal }),
+  guide: her ? createGuide({ waist: her.waist, seat: her.seat, slideTerminal }) : { show() {} },
   ask: {
     sent: (line) => {
       showSound();

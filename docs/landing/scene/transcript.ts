@@ -96,5 +96,13 @@ export const terminal = {
       });
     });
   },
-  undrawn() {},
+  undrawn() {
+    print(
+      '\n<b>She could not be drawn.</b>\n<i>This browser has WebGL turned off. Meet her on</i> <a href="https://github.com/yw0nam/YUI" target="_blank" rel="noopener">github.com/yw0nam/YUI</a>',
+    );
+    if (bar) bar.hidden = true;
+    announce(
+      "She could not be drawn. This browser has WebGL turned off. Meet her on github.com/yw0nam/YUI.",
+    );
+  },
 };
