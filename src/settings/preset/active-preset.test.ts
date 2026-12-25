@@ -74,6 +74,27 @@ describe("parsePresetState", () => {
     ]);
   });
 
+  it("keeps a portrait only on an entry with no photo", () => {
+    expect(
+      parsePresetState({
+        active: "aaaa0001",
+        list: [
+          { id: "aaaa0001", name: "Alpha", portrait: "asset://x/head.png" },
+          {
+            id: "bbbb0002",
+            name: "Beta",
+            thumbnail: "asset://x/b.png",
+            portrait: "asset://x/old.png",
+          },
+        ],
+      })?.list,
+    ).toEqual([
+      { id: "default", name: "default" },
+      { id: "aaaa0001", name: "Alpha", portrait: "asset://x/head.png" },
+      { id: "bbbb0002", name: "Beta", thumbnail: "asset://x/b.png" },
+    ]);
+  });
+
   it("keeps a string thumbnail on the entry and drops any other value", () => {
     expect(
       parsePresetState({

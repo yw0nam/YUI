@@ -115,6 +115,11 @@ export function createPresetRegistry(deps?: {
       return true;
     },
 
+    /** Stores or clears the portrait URL on a preset with no photo; false for an unknown id or one with a photo. */
+    setPortrait(_id: string, _url: string | null): boolean {
+      return true;
+    },
+
     /** Deletes a preset and its keys; refuses default, active, desired-open, and live presets. */
     remove(id: string): boolean {
       const { active, list } = latest();

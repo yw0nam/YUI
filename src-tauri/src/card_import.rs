@@ -390,7 +390,17 @@ pub async fn pick_preset_photo(
 /// Delete a thumbnail file by temp id or preset id. Idempotent — missing is Ok.
 #[command]
 pub fn remove_card_thumbnail(app: AppHandle, id: String) -> Result<(), String> {
-    remove_thumbnail_at(&cards_dir(&app)?, &id)
+    remove_card_files(&cards_dir(&app)?, &id)
+}
+
+/// Remove a preset's thumbnail and portrait files.
+fn remove_card_files(cards: &Path, id: &str) -> Result<(), String> {
+    remove_thumbnail_at(cards, id)
+}
+
+/// Store a portrait PNG under `cards/portraits/`, returning its path.
+fn store_portrait_at(_cards: &Path, _preset_id: &str, _png: &[u8]) -> Result<String, String> {
+    Err("not implemented".to_string())
 }
 
 #[cfg(test)]
@@ -585,6 +595,73 @@ mod tests {
 
         assert_eq!(err, "unsupported file".to_string());
         assert!(!cards.join("abcd1234.png").exists());
+        std::fs::remove_dir_all(&cards).ok();
+    }
+
+    #[test]
+    fn a_portrait_is_stored_under_its_preset_and_replaced() {
+        let cards = unique_dir("portrait_store");
+        let first = encoded(8, 8, image::ImageFormat::Png);
+        let second = encoded(9, 9, image::ImageFormat::Png);
+
+        let dest = store_portrait_at(&cards, "abcd1234", &first).unwrap();
+        assert_eq!(
+            dest,
+            cards
+                .join("portraits")
+                .join("abcd1234.png")
+                .to_string_lossy()
+                .into_owned()
+        );
+        assert_eq!(
+            std::fs::read(cards.join("portraits").join("abcd1234.png")).unwrap(),
+            first
+        );
+
+        store_portrait_at(&cards, "abcd1234", &second).unwrap();
+        assert_eq!(
+            std::fs::read(cards.join("portraits").join("abcd1234.png")).unwrap(),
+            second
+        );
+        assert_eq!(std::fs::read_dir(cards.join("portraits")).unwrap().count(), 1);
+        std::fs::remove_dir_all(&cards).ok();
+    }
+
+    #[test]
+    fn a_portrait_that_is_no_png_is_refused_and_stores_nothing() {
+        let cards = unique_dir("portrait_bad");
+
+        let err = store_portrait_at(&cards, "abcd1234", b"not a png").unwrap_err();
+
+        assert_eq!(err, "unrecognized file type".to_string());
+        assert!(!cards.join("portraits").join("abcd1234.png").exists());
+        std::fs::remove_dir_all(&cards).ok();
+    }
+
+    #[test]
+    fn a_portrait_over_one_mib_is_refused_and_stores_nothing() {
+        let cards = unique_dir("portrait_huge");
+        let mut png = PNG_SIGNATURE.to_vec();
+        png.resize(1024 * 1024 + 1, 0);
+
+        let err = store_portrait_at(&cards, "abcd1234", &png).unwrap_err();
+
+        assert_eq!(err, "portrait too large".to_string());
+        assert!(!cards.join("portraits").join("abcd1234.png").exists());
+        std::fs::remove_dir_all(&cards).ok();
+    }
+
+    #[test]
+    fn removing_a_preset_removes_its_portrait_with_its_thumbnail() {
+        let cards = unique_dir("portrait_remove");
+        std::fs::create_dir_all(cards.join("portraits")).unwrap();
+        std::fs::write(cards.join("abcd1234.png"), b"photo").unwrap();
+        std::fs::write(cards.join("portraits").join("abcd1234.png"), b"head").unwrap();
+
+        remove_card_files(&cards, "abcd1234").unwrap();
+
+        assert!(!cards.join("abcd1234.png").exists());
+        assert!(!cards.join("portraits").join("abcd1234.png").exists());
         std::fs::remove_dir_all(&cards).ok();
     }
 }

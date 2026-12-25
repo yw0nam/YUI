@@ -284,6 +284,101 @@ describe("createPresetRegistry", () => {
     expect(registry.get().list[1].crop).toEqual({ x: 0.1, y: 0.2, size: 0.5 });
   });
 
+  it("setPortrait stores a portrait on a preset with no photo and clears it with null", () => {
+    seedPresets("default", [
+      { id: "default", name: "default" },
+      { id: "aaaa0001", name: "natsume" },
+    ]);
+    const registry = createPresetRegistry();
+
+    expect(registry.setPortrait("aaaa0001", "asset://x/head.png")).toBe(true);
+    expect(registry.get().list.find((e) => e.id === "aaaa0001")).toEqual({
+      id: "aaaa0001",
+      name: "natsume",
+      portrait: "asset://x/head.png",
+    });
+
+    expect(registry.setPortrait("aaaa0001", null)).toBe(true);
+    expect(registry.get().list.find((e) => e.id === "aaaa0001")).toEqual({
+      id: "aaaa0001",
+      name: "natsume",
+    });
+  });
+
+  it("setPortrait refuses an unknown preset and one with a photo, storing nothing", () => {
+    seedPresets("default", [
+      { id: "default", name: "default" },
+      { id: "aaaa0001", name: "natsume" },
+    ]);
+    const registry = createPresetRegistry();
+    registry.setThumbnail("aaaa0001", "asset://x/a.png");
+
+    expect(registry.setPortrait("bbbb0002", "asset://x/head.png")).toBe(false);
+    expect(registry.setPortrait("aaaa0001", "asset://x/head.png")).toBe(false);
+    expect(registry.get().list.find((e) => e.id === "aaaa0001")).toEqual({
+      id: "aaaa0001",
+      name: "natsume",
+      thumbnail: "asset://x/a.png",
+    });
+  });
+
+  it("setThumbnail drops the portrait", () => {
+    seedPresets("default", [{ id: "aaaa0001", name: "natsume" }]);
+    const registry = createPresetRegistry();
+    registry.setPortrait("aaaa0001", "asset://x/head.png");
+    expect(registry.get().list.find((e) => e.id === "aaaa0001")?.portrait).toBe(
+      "asset://x/head.png",
+    );
+
+    registry.setThumbnail("aaaa0001", "asset://x/a.png");
+
+    expect(registry.get().list.find((e) => e.id === "aaaa0001")).toEqual({
+      id: "aaaa0001",
+      name: "natsume",
+      thumbnail: "asset://x/a.png",
+    });
+  });
+
+  it("rename keeps the portrait", () => {
+    seedPresets("default", [{ id: "aaaa0001", name: "natsume" }]);
+    const registry = createPresetRegistry();
+    registry.setPortrait("aaaa0001", "asset://x/head.png");
+
+    expect(registry.rename("aaaa0001", "mio")).toBe(true);
+
+    expect(registry.get().list.find((e) => e.id === "aaaa0001")).toEqual({
+      id: "aaaa0001",
+      name: "mio",
+      portrait: "asset://x/head.png",
+    });
+  });
+
+  it("a portrait survives a reload from storage", () => {
+    seedPresets("default", [{ id: "aaaa0001", name: "natsume" }]);
+    const first = createPresetRegistry();
+    first.setPortrait("aaaa0001", "asset://x/head.png");
+
+    const second = createPresetRegistry();
+
+    expect(second.get().list.find((e) => e.id === "aaaa0001")?.portrait).toBe("asset://x/head.png");
+  });
+
+  it("create does not copy the portrait", () => {
+    seedPresets("default", [{ id: "aaaa0001", name: "natsume" }]);
+    const registry = createPresetRegistry({ newId: () => "bbbb0002" });
+    registry.setPortrait("default", "asset://x/head.png");
+    expect(registry.get().list.find((e) => e.id === "default")?.portrait).toBe(
+      "asset://x/head.png",
+    );
+
+    expect(registry.create("perlica")).toBe("bbbb0002");
+
+    expect(registry.get().list.find((e) => e.id === "bbbb0002")).toEqual({
+      id: "bbbb0002",
+      name: "perlica",
+    });
+  });
+
   it("remove deletes the preset's pending greeting key", () => {
     seedPresets("default", [
       { id: "default", name: "default" },
