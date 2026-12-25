@@ -121,6 +121,7 @@ export function createBody(deps: BodyDeps): Body {
 
   function drop(): void {
     endDrag();
+    bringIntoPage();
     void faller.drop().then((settled) => {
       if (settled && posture !== "sit") setPosture("stand");
     });
@@ -170,7 +171,14 @@ export function createBody(deps: BodyDeps): Body {
     if (!anchor) return;
     const feetX = rect.x + anchor.x;
     const feetY = rect.y + anchor.y;
-    const clampedX = Math.max(page.x, Math.min(feetX, page.x + page.width - 1));
+    const width = renderer.getCharacterWidthPx();
+    const half = width === null ? 0 : width / 2;
+    const minX = page.x + half;
+    const maxX = page.x + page.width - Math.max(half, 1);
+    const clampedX =
+      minX <= maxX
+        ? Math.max(minX, Math.min(feetX, maxX))
+        : page.x + Math.max(0, page.width / 2);
     const clampedY = Math.max(page.y, Math.min(feetY, page.y + page.height - 1));
     if (clampedX === feetX && clampedY === feetY) return;
     void deps.box.moveTo(rect.x + (clampedX - feetX), rect.y + (clampedY - feetY));
@@ -197,7 +205,6 @@ export function createBody(deps: BodyDeps): Body {
       term.y > page.y + page.height
     ) {
       unseat();
-      bringIntoPage();
       drop();
     }
   }
