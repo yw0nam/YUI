@@ -8,7 +8,7 @@ The bundled clips are in `public/motions/*.vrma`. [Motions](docs/guide/motions.m
 
 ### Mate Engine
 
-Most clips are extracted from the [Mate Engine](https://github.com/shinyflvre/Mate-Engine) project by Shiny, used under Mate Engine's non-commercial terms: free for personal, study, and non-revenue use with attribution to Shiny; commercial use requires separate permission from Shiny.
+`calm`, `drag`, `embarrassed`, `happy`, `laugh`, `peek`, `sheepish`, the `idle_*` clips except `idle_14`, and the `dance_*`, `sit_*` and `suwari*` clips are extracted from the [Mate Engine](https://github.com/shinyflvre/Mate-Engine) project by Shiny, used under Mate Engine's non-commercial terms: free for personal, study, and non-revenue use with attribution to Shiny; commercial use requires separate permission from Shiny.
 
 `talk_01`, `talk_02` and `talk_03` are built over Mate Engine clips, so these terms apply to them too.
 

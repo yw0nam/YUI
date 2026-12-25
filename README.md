@@ -70,7 +70,7 @@ You can also [install with a coding agent or build from source](docs/guide/insta
 | **Look** | Load your own VRM model and `.vrma` motions. Import and export character cards. |
 | **Remind** | Greetings, a morning briefing, and a reminder 5 minutes before a meeting, set up by asking her once. |
 | **Notice** | Turn on **Remembers what I'm doing**, with your own Google or Alibaba Cloud key, and she speaks up when your work gives her a reason, such as an error that keeps coming back. |
-| **Follow your coding agents** | A plugin shows the conversations of Claude Code, Codex and others as Threads you read in YUI. |
+| **Follow your coding agents** | A plugin shows the conversations of Claude Code and Codex as Threads you read in YUI. |
 | **Use tools** | Plugins add tools such as a browser, and she shares a terminal with you after you press Allow. |
 | **Fit in** | English, Japanese and Korean, a Day and a Night theme, and adjustable text size. |
 
@@ -110,7 +110,7 @@ She sees your screen only when you allow it. Two features that send more, **Send
 
 - Intel Macs and Linux are not officially supported.
 - **Sit on windows**, her climbing up onto windows by herself, is marked **Experimental** in the app.
-- Irodori speaks Japanese only.
+- Irodori speaks Japanese only, and needs a server that serves a v5 checkpoint.
 
 ## Community
 
@@ -119,6 +119,6 @@ She sees your screen only when you allow it. Two features that send more, **Send
 
 ## Credits and license
 
-Motions come from [Mate Engine](https://github.com/shinyflvre/Mate-Engine) by Shiny, necocoya's [EmoteSet_Free_v130](https://booth.pm/ja/items/1065089), [Mixamo](https://www.mixamo.com/), Bandai Namco Research's [Motiondataset](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset), and clips made for YUI by AI. The default character is AvatarSample_A from [VRoid Studio](https://vroid.com/en/studio) by pixiv Inc. The demo videos use other VRM models and voices, which YUI does not include. [`CREDITS.md`](CREDITS.md) has the full terms.
+Motions come from [Mate Engine](https://github.com/shinyflvre/Mate-Engine) by Shiny, necocoya's [EmoteSet_Free_v130](https://booth.pm/ja/items/1065089), [Mixamo](https://www.mixamo.com/), Bandai Namco Research's [Motiondataset](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset), and clips made for YUI by AI. The default character is AvatarSample_A from [VRoid Studio](https://vroid.com/en/studio) by pixiv Inc. Only the tool-panel, armchair and Quit clips show the default character. The demo videos and the other clips use VRM models and voices that YUI does not include. [`CREDITS.md`](CREDITS.md) has the full terms.
 
 YUI is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for noncommercial use, modification and redistribution with attribution. **Commercial use requires permission from the author** ([https://github.com/yw0nam](https://github.com/yw0nam)). The motions made for YUI are under the same terms. The other motions, the default character, the armchair and the voice-activity detection files keep their own licenses, listed in [`CREDITS.md`](CREDITS.md).

@@ -70,7 +70,7 @@
 | **見た目** | 自分のVRMモデルと `.vrma` モーションを読み込めます。キャラクターカードのインポートと書き出しもできます。 |
 | **知らせる** | あいさつ、朝のブリーフィング、会議の5分前のリマインダー。一度頼めば設定してくれます。 |
 | **気づく** | 自分のGoogleかAlibaba Cloudのキーを入れて **していたことを覚える** をオンにすると、何度も出るエラーのように、話しかける理由が見つかったときに声をかけます。 |
-| **コーディングエージェントを追う** | プラグインを使うと、Claude CodeやCodexなどの会話をYUIの中でスレッドとして読めます。 |
+| **コーディングエージェントを追う** | プラグインを使うと、Claude CodeとCodexの会話をYUIの中でスレッドとして読めます。 |
 | **ツールを使う** | プラグインでブラウザなどのツールを追加できます。あなたが許可すれば、ターミナルも共有します。 |
 | **表示と言語** | 日本語・英語・韓国語、昼と夜のテーマ、文字サイズの調整。 |
 
@@ -110,7 +110,7 @@ YUIにはテレメトリー、アクセス解析、クラッシュレポート�
 
 - Intel MacとLinuxは公式サポート外です。
 - 自分でウィンドウによじ登る **ウィンドウに座る** は、アプリ内で **実験** と表示されます。
-- Irodoriは日本語専用です。
+- Irodoriは日本語専用で、v5のチェックポイントを提供するサーバーが必要です。
 
 ## コミュニティ
 
@@ -119,6 +119,6 @@ YUIにはテレメトリー、アクセス解析、クラッシュレポート�
 
 ## クレジットとライセンス
 
-モーションは、Shiny氏の[Mate Engine](https://github.com/shinyflvre/Mate-Engine)、necocoya氏の[EmoteSet_Free_v130](https://booth.pm/ja/items/1065089)、[Mixamo](https://www.mixamo.com/)、Bandai Namco Researchの[Motiondataset](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset)、そしてYUIのためにAIで作ったクリップを使っています。既定のキャラクターは、ピクシブ株式会社の[VRoid Studio](https://vroid.com/studio)のサンプルモデル AvatarSample_A です。デモ動画では、YUIに含まれていない別のVRMモデルと音声を使っています。利用条件の全文は[`CREDITS.md`](CREDITS.md)にあります。
+モーションは、Shiny氏の[Mate Engine](https://github.com/shinyflvre/Mate-Engine)、necocoya氏の[EmoteSet_Free_v130](https://booth.pm/ja/items/1065089)、[Mixamo](https://www.mixamo.com/)、Bandai Namco Researchの[Motiondataset](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset)、そしてYUIのためにAIで作ったクリップを使っています。既定のキャラクターは、ピクシブ株式会社の[VRoid Studio](https://vroid.com/studio)のサンプルモデル AvatarSample_A です。既定のキャラクターが映っているのは、ツールパネル、アームチェア、終了の3つのクリップだけです。デモ動画とそのほかのクリップでは、YUIに含まれていないVRMモデルと音声を使っています。利用条件の全文は[`CREDITS.md`](CREDITS.md)にあります。
 
 YUIはソースアベイラブルです。ソースコードは[PolyForm Noncommercial License 1.0.0](LICENSE)のもとでライセンスされており、クレジットを表記すれば、非商用での利用、改変、再配布は無料です。**商用利用には作者の許可が必要です**([https://github.com/yw0nam](https://github.com/yw0nam))。YUIのために作ったモーションにも同じ条件が適用されます。そのほかのモーション、既定のキャラクター、アームチェア、音声区間検出のファイルには、それぞれ元のライセンスが適用されます。一覧は[`CREDITS.md`](CREDITS.md)をご覧ください。
