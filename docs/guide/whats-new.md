@@ -86,9 +86,8 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 
 #### Character and voice
 
-- Light skin and white clothes keep their colour, and plain-material characters are lit on every side ([#2838](https://github.com/yw0nam/YUI/pull/2838), [#2842](https://github.com/yw0nam/YUI/pull/2842)).
-- She no longer jumps when she leaves a window seat, and stays on screen when a view window change resizes her canvas ([#2832](https://github.com/yw0nam/YUI/pull/2832), [#2849](https://github.com/yw0nam/YUI/pull/2849)).
-- The built app's character window stays transparent ([#2829](https://github.com/yw0nam/YUI/pull/2829)).
+- Light skin and white clothes keep their colour. They used to wash out to white ([#2838](https://github.com/yw0nam/YUI/pull/2838)).
+- She no longer jumps when she leaves a window seat ([#2832](https://github.com/yw0nam/YUI/pull/2832)).
 - A sentence no longer breaks inside `3.14` or `config.json` ([#2651](https://github.com/yw0nam/YUI/pull/2651)).
 - A reply that carries only an emotion no longer ends the motion she is playing ([#2609](https://github.com/yw0nam/YUI/pull/2609)).
 - A sentence you stop while it loads stays silent ([#2800](https://github.com/yw0nam/YUI/pull/2800)).
@@ -97,7 +96,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 #### App
 
 - **Developer Tools** opens from **General**, under **Advanced** ([#2604](https://github.com/yw0nam/YUI/pull/2604)).
-- A new interactive landing page shows an agent getting a body right in the browser ([#2850](https://github.com/yw0nam/YUI/pull/2850)).
+- The [landing page](https://yw0nam.github.io/YUI/) is new: an agent in a terminal gets a body, right in your browser ([#2850](https://github.com/yw0nam/YUI/pull/2850)).
 - File search reaches Desktop, Documents and Downloads ([#2787](https://github.com/yw0nam/YUI/pull/2787)).
 - With the herdr plugin, she is told to ask you before she answers a coding agent's approval ([#2781](https://github.com/yw0nam/YUI/pull/2781)). From 0.5.0, an approval you answered at the terminal leaves its signal chip ([#2810](https://github.com/yw0nam/YUI/pull/2810)).
 

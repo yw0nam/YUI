@@ -41,7 +41,7 @@ You can also [install with a coding agent or build from source](docs/guide/insta
 
 ## What she does
 
-**She lives on your windows.** Drop her if you want.
+**She lives on your windows.** Pick her up and let go.
 
 <img src="docs/public/yui-locomotion.gif" alt="YUI walking along the bottom of the screen, climbing the side of the screen, jumping onto a window top and sitting on its edge, and falling to the floor after being dropped in mid-air" width="720">
 
@@ -53,7 +53,7 @@ You can also [install with a coding agent or build from source](docs/guide/insta
 
 <img src="docs/public/yui-focus-chair.gif" alt="YUI sits in an armchair beside a document and dozes off. The user asks: Are you asleep? She wakes and answers: I was keeping watch. The whole time." width="720">
 
-**Bring up to four.** Different brains, different voices.
+**Bring up to four of them.** Different brains, different voices.
 
 <a href="https://youtu.be/m8myp8pT4Yw"><img src="docs/public/yui-scenario-together.gif" alt="Two characters stand on the desktop beside a browser page. The user asks both of them to look themselves up, and each answers in turn in the chat window" width="400"></a> <a href="https://youtu.be/LQpZq9HcIuk"><img src="docs/public/yui-scenario-address.gif" alt="In the chat window, one character passes the user's question to the other, who answers her" width="400"></a>
 
@@ -69,6 +69,7 @@ You can also [install with a coding agent or build from source](docs/guide/insta
 | **Talk** | Type, speak, or hold a push-to-talk shortcut in any app. Interrupt her mid-sentence. Send images. |
 | **Look** | Load your own VRM model and `.vrma` motions. Import and export character cards. |
 | **Remind** | Greetings, a morning briefing, and a reminder 5 minutes before a meeting, set up by asking her once. |
+| **Focus** | Start a Focus and she keeps watch beside you in an armchair. |
 | **Notice** | Turn on **Remembers what I'm doing**, with your own Google or Alibaba Cloud key, and she speaks up when your work gives her a reason, such as an error that keeps coming back. |
 | **Follow your coding agents** | A plugin shows the conversations of Claude Code and Codex as Threads you read in YUI. |
 | **Use tools** | Plugins add tools such as a browser, and she shares a terminal with you after you press Allow. |
