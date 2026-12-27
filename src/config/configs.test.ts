@@ -301,6 +301,26 @@ describe("configs/motions.json", () => {
     }
   });
 
+  it("keeps the foreign-window kick and push clips off the agent vocabulary with grounded xz travel", () => {
+    const vocabulary = agentTriggerableMotionIds(m);
+    const expected: Array<[string, string, boolean]> = [
+      ["window_kick", "oneshot", false],
+      ["window_push_in", "oneshot", false],
+      ["window_push_heave", "reactive", true],
+      ["window_push_out", "oneshot", false],
+    ];
+    for (const [id, kind, loop] of expected) {
+      expect(vocabulary, id).not.toContain(id);
+      expect(m[id]?.broker_publish, `${id}.broker_publish`).toBe(false);
+      expect(m[id]?.grounded, `${id}.grounded`).toBe(true);
+      expect(m[id]?.root_keep_xz, `${id}.root_keep_xz`).toBe(true);
+      expect(m[id]?.priority, `${id}.priority`).toBe(65);
+      expect(m[id]?.interrupt_policy, `${id}.interrupt_policy`).toBe("ignore");
+      expect(m[id]?.kind, `${id}.kind`).toBe(kind);
+      expect(m[id]?.loop, `${id}.loop`).toBe(loop);
+    }
+  });
+
   it("gives idle the closer and distant pools the owner picked, each holding the baseline", () => {
     const path = (names: string[]) => names.map((n) => `/motions/${n}.vrma`);
     expect(m.idle.closeness_variants).toEqual({

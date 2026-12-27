@@ -736,5 +736,49 @@
     "priority": 55,
     "interrupt_policy": "replace",
     "broker_publish": false
+  },
+  "window_kick": {
+    "vrma_path": "/motions/window_kick.vrma",
+    "fade_ms": 200,
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 65,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "window_push_in": {
+    "vrma_path": "/motions/window_push_in.vrma",
+    "fade_ms": 200,
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 65,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "window_push_heave": {
+    "vrma_path": "/motions/window_push_heave.vrma",
+    "fade_ms": 80,
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "reactive",
+    "loop": true,
+    "priority": 65,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
+  },
+  "window_push_out": {
+    "vrma_path": "/motions/window_push_out.vrma",
+    "fade_ms": 80,
+    "grounded": true,
+    "root_keep_xz": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 65,
+    "interrupt_policy": "ignore",
+    "broker_publish": false
   }
 }
