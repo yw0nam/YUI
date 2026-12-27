@@ -50,8 +50,8 @@ The voice-activity detection files in `public/vad/` come from [@ricky0123/vad-we
 
 ## Landing page
 
-The [landing page](https://yw0nam.github.io/YUI/) shows the default character with a smaller copy of her model, and the motions above under their own terms.
+The [landing page](https://yw0nam.github.io/YUI/) shows the default character with a smaller copy of her model, and the motions above under their own terms (with `settle.vrma` trimmed from frames 132 to 166 of `public/motions/tool_solved.vrma`).
 
 - Her voice there is synthesized with [Irodori-TTS-v5-Small](https://huggingface.co/Aratako/Irodori-TTS-v5-Small) by Chihiro Arata (MIT License) from a written description. No recording of a person was used.
-- The terminal shows text captured from [Hermes Agent](https://github.com/NousResearch/hermes-agent) by Nous Research (MIT License).
+- The terminal shows text captured from [Hermes Agent v1.0.0](https://github.com/NousResearch/hermes-agent) by Nous Research ([MIT License](https://github.com/NousResearch/hermes-agent/blob/v1.0.0/LICENSE), Copyright (c) 2025 Nous Research).
 - The film she finds is *His Girl Friday* (1940). Only its title is shown.

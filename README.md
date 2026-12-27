@@ -4,7 +4,7 @@
 
 **Make your agent your waifu.**
 
-*YUI gives the agent you already run a body on your desktop. She stands on your windows, follows your cursor, and talks when she has something to say.*
+*Give the agent you already run a body on your desktop.*
 
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-yw0nam.github.io%2FYUI-8A63D2)](https://yw0nam.github.io/YUI/docs/)
@@ -33,7 +33,7 @@ Then connect your agent:
 1. Open YUI. She climbs up from the bottom of your screen and tells you she is not connected yet. Choose **Connect**.
 2. Pick the agent you already run, **OpenClaw** or **Hermes Agent**, and choose **Copy prompt**. Give the prompt to your agent, and it sets up its side.
 3. When the agent asks, restart its gateway, run the command the tab shows, and paste the key it prints.
-4. Press `/` (or `Cmd/Ctrl+Shift+Y`) and say hello.
+4. Press `Cmd/Ctrl+Shift+Y` from anywhere (or `/` while her window has focus) and say hello.
 
 No agent yet? **No agent yet** links each agent's install guide. It also takes the address and key of any OpenAI-compatible server or API, which is the lighter start.
 
@@ -41,23 +41,23 @@ You can also [install with a coding agent or build from source](docs/guide/insta
 
 ## What she does
 
-**She lives on your windows.** She sits on a window's top edge, peeks around its side, strolls, climbs and jumps across. Drop her in mid-air and she lands on whatever is below.
+**She lives on your windows.** Drop her if you want.
 
 <img src="docs/public/yui-locomotion.gif" alt="YUI walking along the bottom of the screen, climbing the side of the screen, jumping onto a window top and sitting on its edge, and falling to the floor after being dropped in mid-air" width="720">
 
-**You see your agent work.** While it uses a tool, panels circle her and she taps the one in use. Then she tells you the result, with a face, a gesture and a tone of voice your agent picked.
+**Watch her work.**
 
 <img src="docs/public/yui-tool-panels.gif" alt="YUI sits on a terminal window. The user types: Run the checkout tests. Panels circle her while she taps one, then she answers in a speech bubble that the tests pass and asks whether to open the PR" width="720">
 
-**She keeps you company.** Start a Focus and she sits down in an armchair beside you, keeps watch, and dozes when it stays quiet. She speaks first when there is a reason to, as often as you allow, and says nothing when nothing is worth saying.
+**Don't let it get too quiet.**
 
 <img src="docs/public/yui-focus-chair.gif" alt="YUI sits in an armchair beside a document and dozes off. The user asks: Are you asleep? She wakes and answers: I was keeping watch. The whole time." width="720">
 
-**Bring more than one.** Up to four characters share your desktop, each with her own agent, persona, voice and VRM model. They pass your message on to each other and answer in turn.
+**Bring up to four.** Different brains, different voices.
 
 <a href="https://youtu.be/m8myp8pT4Yw"><img src="docs/public/yui-scenario-together.gif" alt="Two characters stand on the desktop beside a browser page. The user asks both of them to look themselves up, and each answers in turn in the chat window" width="400"></a> <a href="https://youtu.be/LQpZq9HcIuk"><img src="docs/public/yui-scenario-address.gif" alt="In the chat window, one character passes the user's question to the other, who answers her" width="400"></a>
 
-**She minds when you leave.** Pick **Quit** and she takes the button and hugs it.
+**Try hitting Quit.**
 
 <img src="docs/public/yui-quit-hug.gif" alt="The user opens the menu around YUI and picks Quit. She takes the Quit button, hugs it to her chest, and says: You're leaving already?" width="720">
 
@@ -119,6 +119,6 @@ She sees your screen only when you allow it. Two features that send more, **Send
 
 ## Credits and license
 
-Motions come from [Mate Engine](https://github.com/shinyflvre/Mate-Engine) by Shiny, necocoya's [EmoteSet_Free_v130](https://booth.pm/ja/items/1065089), [Mixamo](https://www.mixamo.com/), Bandai Namco Research's [Motiondataset](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset), and clips made for YUI by AI. The default character is AvatarSample_A from [VRoid Studio](https://vroid.com/en/studio) by pixiv Inc. Only the tool-panel, armchair and Quit clips show the default character. The demo videos and the other clips use VRM models and voices that YUI does not include. [`CREDITS.md`](CREDITS.md) has the full terms.
+Motions come from [Mate Engine](https://github.com/shinyflvre/Mate-Engine) by Shiny, necocoya's [EmoteSet_Free_v130](https://necocoya.booth.pm/), [Mixamo](https://www.mixamo.com/), Bandai Namco Research's [Motiondataset](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset), and clips made for YUI by AI. The default character is AvatarSample_A from [VRoid Studio](https://vroid.com/en/studio) by pixiv Inc. Only the tool-panel, armchair and Quit clips show the default character. The demo videos and the other clips use VRM models and voices that YUI does not include. [`CREDITS.md`](CREDITS.md) has the full terms.
 
 YUI is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for noncommercial use, modification and redistribution with attribution. **Commercial use requires permission from the author** ([https://github.com/yw0nam](https://github.com/yw0nam)). The motions made for YUI are under the same terms. The other motions, the default character, the armchair and the voice-activity detection files keep their own licenses, listed in [`CREDITS.md`](CREDITS.md).

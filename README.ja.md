@@ -4,7 +4,7 @@
 
 **いつものエージェントを、あなたの嫁に。**
 
-*YUIは、いつも使っているエージェントにデスクトップの体を与えます。ウィンドウの上に立ち、カーソルを目で追い、話したいことがあれば自分から声をかけてくれます。*
+*いつも使っているエージェントに、デスクトップの体を。*
 
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-yw0nam.github.io%2FYUI-8A63D2)](https://yw0nam.github.io/YUI/docs/)
@@ -33,7 +33,7 @@
 1. YUIを開きます。彼女が画面の下から登ってきて、まだ接続していないと伝えてきます。**接続する** を選びます。
 2. すでに使っているエージェント **OpenClaw** か **Hermes Agent** を選び、**プロンプトをコピー** を選びます。そのプロンプトをエージェントに渡すと、エージェント側の設定を進めてくれます。
 3. エージェントに言われたらゲートウェイを再起動し、タブに表示されるコマンドを実行して、出力されたキーを貼り付けます。
-4. `/`(または `Cmd/Ctrl+Shift+Y`)を押して、話しかけてみてください。
+4. どこからでも `Cmd/Ctrl+Shift+Y`(彼女のウィンドウにフォーカスがあるときは `/`)を押して、話しかけてみてください。
 
 まだエージェントがない場合は、**まだエージェントがない** から各エージェントのインストールガイドを開けます。OpenAI互換のサーバーやAPIのアドレスとキーを入れて、手軽に始めることもできます。
 
@@ -41,23 +41,23 @@
 
 ## できること
 
-**ウィンドウの上で暮らします。** ウィンドウの上に腰かけたり、端から顔をのぞかせたり。散歩して、よじ登って、飛び移ります。空中で手を離すと、下にあるものの上に着地します。
+**ウィンドウの上が、彼女の居場所。** 空中で放してみてください。
 
 <img src="docs/public/yui-locomotion.gif" alt="画面の下端を歩き、画面の端をよじ登り、ウィンドウの上に飛び乗ってその縁に座り、空中で放されると床まで落ちるYUI" width="720">
 
-**エージェントの仕事が目に見えます。** エージェントがツールを使うあいだ、パネルが彼女のまわりを回り、使っているものを彼女が操作します。終わると、エージェントが選んだ表情、しぐさ、声の調子で結果を伝えます。
+**働いているところが、見える。**
 
 <img src="docs/public/yui-tool-panels.gif" alt="ターミナルのウィンドウに座るYUI。ユーザーがチェックアウトのテストの実行を頼むと、まわりを回るパネルのひとつを操作し、テストが通ったことを吹き出しで伝え、PRを開くか尋ねる" width="720">
 
-**そばにいてくれます。** 集中を始めると、隣のアームチェアに座って見守り、静かな時間が続くとうとうとします。理由があるときは、あなたが許した回数の範囲で自分から話しかけます。話すことがなければ、静かにしています。
+**静かすぎると、たぶん寝ます。**
 
 <img src="docs/public/yui-focus-chair.gif" alt="文書の横のアームチェアに座り、うとうとするYUI。ユーザーに「寝てるの?」と聞かれて目を覚まし、「見守ってたよ。ずっと」と答える" width="720">
 
-**ひとりだけではありません。** デスクトップには4人まで一緒に置けます。エージェント、ペルソナ、声、VRMモデルはそれぞれ別です。あなたのメッセージを互いに渡し、順番に答えます。
+**4人まで一緒に。** それぞれ別の頭脳、別の声。
 
 <a href="https://youtu.be/m8myp8pT4Yw"><img src="docs/public/yui-scenario-together.gif" alt="ブラウザのページの横に立つふたりのキャラクター。ユーザーがふたりにそれぞれ自分のことを調べるよう頼み、ふたりがチャットウィンドウで順番に答える" width="400"></a> <a href="https://youtu.be/LQpZq9HcIuk"><img src="docs/public/yui-scenario-address.gif" alt="チャットウィンドウで、ひとりがユーザーの質問をもうひとりに渡し、もうひとりが答える" width="400"></a>
 
-**お別れは苦手です。** **終了** を選ぶと、そのボタンを取って抱きしめます。
+**終了を押してみてください。**
 
 <img src="docs/public/yui-quit-hug.gif" alt="ユーザーがYUIのまわりのメニューを開いて終了を選ぶと、YUIはそのボタンを取って胸に抱きしめ、「もう行っちゃうの?」と言う" width="720">
 
@@ -119,6 +119,6 @@ YUIにはテレメトリー、アクセス解析、クラッシュレポート�
 
 ## クレジットとライセンス
 
-モーションは、Shiny氏の[Mate Engine](https://github.com/shinyflvre/Mate-Engine)、necocoya氏の[EmoteSet_Free_v130](https://booth.pm/ja/items/1065089)、[Mixamo](https://www.mixamo.com/)、Bandai Namco Researchの[Motiondataset](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset)、そしてYUIのためにAIで作ったクリップを使っています。既定のキャラクターは、ピクシブ株式会社の[VRoid Studio](https://vroid.com/studio)のサンプルモデル AvatarSample_A です。既定のキャラクターが映っているのは、ツールパネル、アームチェア、終了の3つのクリップだけです。デモ動画とそのほかのクリップでは、YUIに含まれていないVRMモデルと音声を使っています。利用条件の全文は[`CREDITS.md`](CREDITS.md)にあります。
+モーションは、Shiny氏の[Mate Engine](https://github.com/shinyflvre/Mate-Engine)、necocoya氏の[EmoteSet_Free_v130](https://necocoya.booth.pm/)、[Mixamo](https://www.mixamo.com/)、Bandai Namco Researchの[Motiondataset](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset)、そしてYUIのためにAIで作ったクリップを使っています。既定のキャラクターは、ピクシブ株式会社の[VRoid Studio](https://vroid.com/studio)のサンプルモデル AvatarSample_A です。既定のキャラクターが映っているのは、ツールパネル、アームチェア、終了の3つのクリップだけです。デモ動画とそのほかのクリップでは、YUIに含まれていないVRMモデルと音声を使っています。利用条件の全文は[`CREDITS.md`](CREDITS.md)にあります。
 
 YUIはソースアベイラブルです。ソースコードは[PolyForm Noncommercial License 1.0.0](LICENSE)のもとでライセンスされており、クレジットを表記すれば、非商用での利用、改変、再配布は無料です。**商用利用には作者の許可が必要です**([https://github.com/yw0nam](https://github.com/yw0nam))。YUIのために作ったモーションにも同じ条件が適用されます。そのほかのモーション、既定のキャラクター、アームチェア、音声区間検出のファイルには、それぞれ元のライセンスが適用されます。一覧は[`CREDITS.md`](CREDITS.md)をご覧ください。
