@@ -16,8 +16,7 @@
       "*.json",
       "plugins/catalog.json",
       "!**/public/vad",
-      "!**/dist",
-      "!docs/landing/cc.json"
+      "!**/dist"
     ]
   },
   "formatter": {
