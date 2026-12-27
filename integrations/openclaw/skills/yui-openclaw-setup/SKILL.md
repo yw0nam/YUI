@@ -14,7 +14,7 @@ The install, the socket and the client tools were measured on OpenClaw 2026.11.1
 
 ## Conventions
 
-- From the user's prompt, take the release tag in the skill's URL (such as `v0.7.0`). The plugin version is that tag without the `v`: `0.7.0`. Replace `<version>` in every command with it.
+- From the user's prompt, take the release tag in the skill's URL (such as `v0.9.0`). The plugin version is that tag without the `v`: `0.9.0`. Replace `<version>` in every command with it.
 - The port is the one in the prompt's `Use port <n>.` line. When the prompt names none, the port is `18647`. Replace `<port>` with it.
 - The key belongs to the gateway and the user. Never print it into the chat. Decide from the words a block prints and from its exit status.
 - Steps marked **User** run in the user's own terminal, and the agent does not run them.

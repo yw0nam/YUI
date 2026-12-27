@@ -32,8 +32,9 @@ hint and the readiness probes, beside `plugin.yaml` and the uv project files.
   ([WebSocket transport § Origin](../../../../docs/reference/websocket-transport.md#origin)).
 - It makes no outbound network request and runs no shell command. A tool the client declares runs
   in the YUI client; the plugin only forwards the call over the socket and returns the result.
-- It registers one tool, `generate_express`, and hooks on the agent's answer stream, tool calls,
-  delegations and token usage. What they see goes to the connected YUI client as frames.
+- It registers `generate_express`, forwards any tools the connected client declares under the `yui`
+  toolset, and hooks on the agent's answer stream, tool calls, delegations and token usage. What
+  they see goes to the connected YUI client as frames.
 - It keeps no file of its own. On a client's first connection, when the platform has no home
   channel, it records that chat as the home channel in the profile's `config.yaml`, through
   Hermes's `persist_home_channel`. A turn's image attachments are handed to Hermes's image cache,

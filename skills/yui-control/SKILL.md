@@ -12,7 +12,7 @@ Before any YUI task, run this through the `yui_run` tool once per conversation:
 return await help()
 ```
 
-and follow its output. It prints the `yui` API this window has, every setting with its allowed values, and the rules, for the YUI that is running. Then tell the user, as your character, what you did and what came back.
+and follow its output. It prints the `yui` API this window has, every setting with its allowed values, and the rules, for the YUI that is running. Scripts in `yui_run` may also wait with `setTimeout`. Then tell the user, as your character, what you did and what came back.
 
 ## Remote brain, local eyes and hands
 
@@ -107,7 +107,7 @@ The file tools are `yui_read_file`, `yui_write_file`, `yui_edit_file` and `yui_s
 
 - A relative path, or a path with a `..` part, is refused.
 - The first read under a folder the preset cannot read asks the user in the Ask window for `Read` in that folder for the session.
-- A write or edit under a folder the preset cannot edit asks for `Read & edit` in that folder.
+- A write or edit under a folder the preset cannot edit asks for `Read & edit` in that folder. `yui_write_file` creates missing parent folders under that allowed path.
 - A read grant alone never releases a write.
 - Deny answers `denied`; with no answer in 60 s, the call answers `denied: no answer in 60 s`.
 - A call on a turn the user stopped answers `error: turn stopped`.

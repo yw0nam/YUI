@@ -50,11 +50,21 @@ def client_tools(chat: str) -> list[dict]:
 VOICE_SCHEMA = {
     "type": "object",
     "properties": {
-        "caption": {
+        "tags": {
             "type": "string",
-            "description": "One short sentence on how the voice should sound, never the words to say.",
+            "description": "Lower-case English delivery or sound descriptions, separated by commas.",
             "maxLength": 200,
-        }
+        },
+        "scope": {
+            "type": "string",
+            "enum": ["soft", "whisper", "slow", "fast", "forceful"],
+            "description": "One manner for the whole line.",
+        },
+        "style_caption": {
+            "type": "string",
+            "description": "How the line is spoken: emotion, pace, energy, intonation.",
+            "maxLength": 140,
+        },
     },
     "required": [],
     "additionalProperties": False,
