@@ -1,7 +1,7 @@
 ---
 name: yui-platform-install
 description: "Install, configure or repair the yui platform plugin on a Hermes host, from a YUI release tag, with Hermes's own plugin installer. Triggers on a request to connect Hermes Agent to YUI, a client that cannot connect to the port, a socket closing with 4401, a reply spoken with no expression, or a turn that draws no tools."
-version: 0.5.0
+version: 0.9.0
 author: yw0nam
 platforms: [linux, macos, windows]
 prerequisites:
@@ -19,7 +19,7 @@ plugin installer clones with it).
 
 ## Conventions
 
-- From the user's prompt, take the release tag in the skill's URL (such as `v0.7.0`; the app and the
+- From the user's prompt, take the release tag in the skill's URL (such as `v0.9.0`; the app and the
   plugin must come from it) and the port (such as `8646`). The profile is the user's, if they run one.
 - Replace `<tag>`, `<port>` and `<profile>` in every command. When the user runs a profile, the
   `hermes` commands below are written with `-p <profile>`; without one, leave it out.
