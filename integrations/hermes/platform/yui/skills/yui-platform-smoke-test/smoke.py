@@ -63,7 +63,7 @@ VOICE_SCHEMA = {
         "style_caption": {
             "type": "string",
             "description": "How the line is spoken: emotion, pace, energy, intonation.",
-            "maxLength": 200,
+            "maxLength": 140,
         },
     },
     "required": [],
