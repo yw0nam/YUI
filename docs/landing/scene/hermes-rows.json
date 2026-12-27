@@ -1,0 +1,477 @@
+{
+  "88": {
+    "rows": 30,
+    "head": [
+      [
+        [1, "│"],
+        [0, "  "],
+        [2, "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠿⣿⣦⣤⣈⠁⢠⣴⣿⠿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀"],
+        [0, "  "],
+        [3, "image_gen:"],
+        [0, " "],
+        [4, "image_generate"],
+        [0, "                           "],
+        [1, "│"]
+      ],
+      [
+        [1, "│"],
+        [0, "  "],
+        [5, "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠉⠻⢿⣿⣦⡉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀"],
+        [0, "  "],
+        [3, "memory:"],
+        [0, " "],
+        [6, "memory"],
+        [0, "                                      "],
+        [1, "│"]
+      ],
+      [
+        [1, "│"],
+        [0, "  "],
+        [5, "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠘⢷⣦⣈⠛⠃⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀"],
+        [0, "  "],
+        [3, "other:"],
+        [0, " "],
+        [6, "tool_call"],
+        [0, ", "],
+        [6, "tool_describe"],
+        [0, ", "],
+        [6, "tool_search"],
+        [0, "        "],
+        [1, "│"]
+      ],
+      [
+        [1, "│"],
+        [0, "  "],
+        [1, "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⣴⠦⠈⠙⠿⣦⡄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀"],
+        [0, "  "],
+        [3, "(and 4 more toolsets...)"],
+        [0, "                            "],
+        [1, "│"]
+      ],
+      [
+        [1, "│"],
+        [0, "  "],
+        [1, "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠸⣿⣤⡈⠁⢤⣿⠇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀"],
+        [0, "                                                      "],
+        [1, "│"]
+      ],
+      [
+        [1, "│"],
+        [0, "  "],
+        [7, "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠛⠷⠄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀"],
+        [0, "  "],
+        [8, "Available Skills"],
+        [0, "                                    "],
+        [1, "│"]
+      ],
+      [
+        [1, "│"],
+        [0, "  "],
+        [7, "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⠑⢶⣄⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀"],
+        [0, "  "],
+        [3, "apple:"],
+        [0, " "],
+        [6, "apple-notes, +3 more"],
+        [0, "                         "],
+        [1, "│"]
+      ],
+      [
+        [1, "│"],
+        [0, "  "],
+        [7, "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣿⠁⢰⡆⠈⡿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀"],
+        [0, "  "],
+        [3, "autonomous-ai-agents:"],
+        [0, " "],
+        [6, "claude-code, +3 more"],
+        [0, "          "],
+        [1, "│"]
+      ],
+      [
+        [1, "│"],
+        [0, "  "],
+        [7, "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠳⠈⣡⠞⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀"],
+        [0, "  "],
+        [3, "creative:"],
+        [0, " "],
+        [6, "architecture-diagram, +8 more"],
+        [0, "             "],
+        [1, "│"]
+      ],
+      [
+        [1, "│"],
+        [0, "  "],
+        [7, "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀"],
+        [0, "  "],
+        [3, "devops:"],
+        [0, " "],
+        [6, "sdlc-review"],
+        [0, "                                 "],
+        [1, "│"]
+      ],
+      [
+        [1, "│"],
+        [0, "                                  "],
+        [3, "email:"],
+        [0, " "],
+        [6, "email-inbox-triage, himalaya"],
+        [0, "                 "],
+        [1, "│"]
+      ],
+      [
+        [1, "│"],
+        [0, "  "],
+        [5, "your-model"],
+        [0, " "],
+        [3, "·"],
+        [0, " "],
+        [3, "Nous Research"],
+        [0, "      "],
+        [3, "media:"],
+        [0, " "],
+        [6, "youtube-content"],
+        [0, "                              "],
+        [1, "│"]
+      ],
+      [
+        [1, "│"],
+        [0, "  "],
+        [3, "~/desk"],
+        [0, "                          "],
+        [3, "note-taking:"],
+        [0, " "],
+        [6, "obsidian"],
+        [0, "                               "],
+        [1, "│"]
+      ],
+      [
+        [1, "│"],
+        [0, "  "],
+        [9, "Session: 303eb64f"],
+        [0, "               "],
+        [3, "productivity:"],
+        [0, " "],
+        [6, "document-to-action-items, +8 more"],
+        [0, "     "],
+        [1, "│"]
+      ],
+      [
+        [1, "│"],
+        [0, "                                  "],
+        [3, "research:"],
+        [0, " "],
+        [6, "arxiv, +2 more"],
+        [0, "                            "],
+        [1, "│"]
+      ],
+      [
+        [1, "│"],
+        [0, "                                  "],
+        [3, "social-media:"],
+        [0, " "],
+        [6, "xurl"],
+        [0, "                                  "],
+        [1, "│"]
+      ],
+      [
+        [1, "│"],
+        [0, "                                  "],
+        [3, "software-development:"],
+        [0, " "],
+        [6, "codebase-inspection, +7 more"],
+        [0, "  "],
+        [1, "│"]
+      ],
+      [
+        [1, "│"],
+        [0, "                                  "],
+        [3, "web:"],
+        [0, " "],
+        [6, "blocked-page-recovery"],
+        [0, "                          "],
+        [1, "│"]
+      ],
+      [
+        [1, "│"],
+        [
+          0,
+          "                                                                                      "
+        ],
+        [1, "│"]
+      ],
+      [
+        [1, "│"],
+        [0, "                                  "],
+        [3, "19 tools · 44 skills · /help for commands"],
+        [0, "           "],
+        [1, "│"]
+      ],
+      [
+        [
+          1,
+          "╰──────────────────────────────────────────────────────────────────────────────────────╯"
+        ]
+      ],
+      [],
+      [[6, "Welcome to Hermes Agent! Type your message or /help for commands."]],
+      [[3, "✦ Tip: MCP servers are configured in config.yaml — both stdio and HTTP transports "]],
+      [[3, "supported."]]
+    ],
+    "typing": [[[10, "{-}"]], [[11, "❯ "]]],
+    "idle0": [
+      [[10, "{-}"]],
+      [
+        [12, " ☤ "],
+        [13, "your-model"],
+        [14, " · ctx -- · [░░░░░░░░░░] -- · {s}s · ⏲ 0s"],
+        [0, "    "],
+        [13, "/"],
+        [14, " commands · "],
+        [13, "@"],
+        [14, " files · "],
+        [13, "!"],
+        [14, " shell"]
+      ]
+    ],
+    "asked": [[[15, "────────────────────────────────────────"]], [[16, "❯"], [0, " "]]],
+    "done": [
+      [[0, "📄 "], [17, "Fetch"], [0, " raw.githubusercontent.com  "], [18, "{d}s"]],
+      [
+        [0, "💻 "],
+        [17, "$"],
+        [0, " git clone https://github.com/yw0nam/YUI ~/YUI  "],
+        [18, "{d}s"]
+      ],
+      [[0, "💻 "], [17, "$"], [0, " pnpm install  "], [18, "{d}s"]],
+      [[0, "💻 "], [17, "$"], [0, " pnpm tauri dev  "], [18, "{d}s"]]
+    ],
+    "answer": [[[15, "────────────────────────────────────────"]], [[16, "☤ Hermes"]]],
+    "sum": [[18, "─ {d}s · read 1 page · ran 3 commands · {c}"]],
+    "idle": [
+      [[10, "{-} "], [19, "Give yourself a body. Install…"], [10, " ─"]],
+      [[11, "❯ "], [20, "Ask anything, or type / for commands…"]],
+      [[10, "{-}"]],
+      [
+        [
+          10,
+          " ☤ your-model · ~14.4K/131.1K pinned · [█░░░░░░░░░] ~11% · ◷ 1.5s · ↑ 13 t/s · {s}s ·..."
+        ]
+      ]
+    ],
+    "run": [
+      [
+        [
+          [
+            10,
+            "── {*} 📄 https://raw.githubusercontent.com/yw0nam/YUI/main/docs/guide/install.md · {t}s..."
+          ]
+        ],
+        [
+          [12, " ☤ "],
+          [13, "your-model"],
+          [14, " · 11.1K/131.1K pinned · "],
+          [21, "[█░░░░░░░░░]"],
+          [14, " "],
+          [21, "8%"],
+          [14, " · ◷ 1.4s · ↑ 17 t/s · {s}s · ⏱ {t}s"]
+        ]
+      ],
+      [
+        [
+          [10, "── "],
+          [16, "{*} "],
+          [0, "💻 git clone https://github.com/yw0nam/YUI ~/YUI"],
+          [14, " · {t}s · ↓ 48 tok"],
+          [10, " {-}"]
+        ],
+        [
+          [12, " ☤ "],
+          [13, "your-model"],
+          [14, " · 13.9K/131.1K pinned · "],
+          [21, "[█░░░░░░░░░]"],
+          [14, " "],
+          [21, "11%"],
+          [14, " · ◷ 1.3s · ↑ 18 t/s · {s}s · ⏱ {t}s"]
+        ]
+      ],
+      [
+        [
+          [10, "── "],
+          [16, "{*} "],
+          [0, "💻 pnpm install"],
+          [14, " · {t}s · ↓ 72 tok"],
+          [10, " {-} "],
+          [19, "Give yourself a body. Install…"],
+          [10, " ─"]
+        ],
+        [
+          [12, " ☤ "],
+          [13, "your-model"],
+          [14, " · 14K/131.1K pinned · "],
+          [21, "[█░░░░░░░░░]"],
+          [14, " "],
+          [21, "11%"],
+          [14, " · ◷ 1.3s · ↑ 19 t/s · {s}s · ⏱ {t}s"]
+        ]
+      ],
+      [
+        [
+          [10, "── "],
+          [16, "{*} "],
+          [0, "💻 pnpm tauri dev"],
+          [14, " · {t}s · ↓ 96 tok"],
+          [10, " {-} "],
+          [19, "Give yourself a body. Install…"],
+          [10, " ─"]
+        ],
+        [
+          [12, " ☤ "],
+          [13, "your-model"],
+          [14, " · 14.1K/131.1K pinned · "],
+          [21, "[█░░░░░░░░░]"],
+          [14, " "],
+          [21, "11%"],
+          [14, " · ◷ 1.3s · ↑ 19 t/s · {s}s · ⏱ {t}s"]
+        ]
+      ]
+    ],
+    "hint": [[[20, "☤ ❯ type to redirect this turn · Tab queues it for after"]], [[10, "{-}"]]],
+    "pause": [
+      [10, "── "],
+      [16, "{*} "],
+      [0, "(⌐■_■) computing..."],
+      [14, " · {t}s · ↓ 96 tok"],
+      [10, " {-} "],
+      [19, "Give yourself a body. Install…"],
+      [10, " ─"]
+    ]
+  },
+  "46": {
+    "rows": 24,
+    "head": [
+      [],
+      [[22, "╔════════════════════════════════════════════╗"]],
+      [[22, "║"], [0, " "], [2, "☤ NOUS HERMES - AI Agent Framework      "], [0, " "], [22, "║"]],
+      [
+        [22, "║"],
+        [0, " "],
+        [3, "Hermes Agent v1."],
+        [23, "0.0"],
+        [3, " "],
+        [23, "(2026.9"],
+        [3, "."],
+        [23, "24)"],
+        [3, " · stable"],
+        [0, " "],
+        [22, "║"]
+      ],
+      [[22, "╚════════════════════════════════════════════╝"]],
+      [],
+      [
+        [0, "  "],
+        [24, "●"],
+        [0, " "],
+        [5, "your-model"],
+        [0, " "],
+        [3, "·"],
+        [0, " "],
+        [25, "19 tools"],
+        [0, " "],
+        [3, "·"],
+        [0, " "],
+        [26, "toolsets: browser,"]
+      ],
+      [[26, "clarify, code_execution, computer_use, "]],
+      [[26, "connections, cronjob, delegation, file, "]],
+      [[26, "image_gen, memory, session_search, skills, "]],
+      [[26, "terminal, todo, tts, vision, web"], [0, " "], [3, "·"], [0, " "], [18, "provider: "]],
+      [[18, "custom"]],
+      [],
+      [[6, "Welcome to Hermes Agent! Type your message or"]],
+      [[6, "/help for commands."]],
+      [[3, "✦ Tip: hermes skills tap add myorg/skills-repo"]],
+      [[3, "adds a custom GitHub skill source."]]
+    ],
+    "typing": [[[10, "{-}"]], [[11, "❯ "]]],
+    "idle0": [[[12, " ☤ "], [13, "your-model"], [14, " · {s}s · ~/desk"]]],
+    "asked": [[[15, "────────────────────────────────────────"]], [[16, "❯"], [0, " "]]],
+    "done": [
+      [[0, "📄 "], [17, "Fetch"], [0, " raw.githubusercontent.com  "], [18, "{d}s"]],
+      [
+        [0, "💻 "],
+        [17, "$"],
+        [0, " git clone https://github.com/yw0nam/YUI ~/YUI  "],
+        [18, "{d}s"]
+      ],
+      [[0, "💻 "], [17, "$"], [0, " pnpm install  "], [18, "{d}s"]],
+      [[0, "💻 "], [17, "$"], [0, " pnpm tauri dev  "], [18, "{d}s"]]
+    ],
+    "answer": [[[15, "────────────────────────────────────────"]], [[16, "☤ Hermes"]]],
+    "sum": [[18, "─ {d}s · read 1 page · ran 3 commands · {c}"]],
+    "idle": [
+      [[10, "{-} "], [19, "Give yourself a body. Install…"], [10, " ─"]],
+      [[11, "❯ "], [20, "Set a reminder or schedule a recurring task"]],
+      [[12, " ☤ "], [13, "your-model"], [14, " · {s}s · ~/desk"]]
+    ],
+    "run": [
+      [
+        [[10, "── {*} 📄 https://raw.githubusercontent.com/y..."]],
+        [[12, " ☤ "], [13, "your-model"], [14, " · {s}s · ~/desk"]]
+      ],
+      [
+        [[10, "── {*} 💻 git clone https://github.com/yw0nam..."]],
+        [[12, " ☤ "], [13, "your-model"], [14, " · {s}s · ~/desk"]]
+      ],
+      [
+        [
+          [10, "── "],
+          [16, "{*} "],
+          [0, "💻 pnpm install"],
+          [14, " · {t}s · ↓ 72 tok"],
+          [10, " {-}"]
+        ],
+        [[12, " ☤ "], [13, "your-model"], [14, " · {s}s · ~/desk"]]
+      ],
+      [
+        [
+          [10, "── "],
+          [16, "{*} "],
+          [0, "💻 pnpm tauri dev"],
+          [14, " · {t}s · ↓ 96 tok"],
+          [10, " {-}"]
+        ],
+        [[12, " ☤ "], [13, "your-model"], [14, " · {s}s · ~/desk"]]
+      ]
+    ],
+    "hint": [[[20, "☤ type to redirect this turn · Tab queues it f"]]],
+    "pause": [[10, "── "], [16, "{*} "], [0, "(⌐■_■) brainstorming..."], [14, " · {t}s · ↓ 96 tok"]]
+  },
+  "styles": [
+    "",
+    "color:#cd7f32",
+    "color:#ffd700",
+    "color:#b8860b;opacity:.55",
+    "color:#e5e510",
+    "color:#ffbf00",
+    "color:#fff8dc",
+    "color:#b8860b",
+    "color:#ffbf00;font-weight:700",
+    "color:#8b8682;opacity:.55",
+    "color:#878787",
+    "color:#ffffd7",
+    "color:#bcbcbc",
+    "color:#ffd700;font-weight:700",
+    "color:#87875f",
+    "color:#ffaf00",
+    "color:#ffaf00;font-weight:700",
+    "font-weight:700",
+    "opacity:.55",
+    "color:#d7af00",
+    "color:#af8700;font-style:italic",
+    "color:#87af87;font-weight:700",
+    "color:#cd7f32;font-weight:700",
+    "color:#b8860b;font-weight:700;opacity:.55",
+    "color:#cd3131;font-weight:700",
+    "color:#daa520;font-weight:700",
+    "color:#daa520"
+  ]
+}

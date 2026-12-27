@@ -1,0 +1,2 @@
+Generated with Irodori-TTS v5-Small (MIT, https://huggingface.co/Aratako/Irodori-TTS-v5-Small) from a written voice description.
+One line was generated the same way as the only reference; no recording of a person was used.
