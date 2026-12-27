@@ -41,6 +41,7 @@ const USE: DocGroup = {
     { text: 'Settings', link: '/guide/settings' },
     { text: 'Cards', link: '/guide/cards' },
     { text: 'Plugins', link: '/guide/plugins' },
+    { text: 'Privacy', link: '/guide/privacy' },
   ],
 }
 

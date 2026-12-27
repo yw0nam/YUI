@@ -80,7 +80,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 | The herdr plugin 0.4.0 sends one signal group per window of time, with an `event_id` of `window:<ms>`; it was `<machine>:<pane>` ([#2688](https://github.com/yw0nam/YUI/pull/2688)). | Update rules that match the old id. |
 | The bundled WebSocket adapters answer 403 to a browser page that is neither the app nor on a loopback address ([#2592](https://github.com/yw0nam/YUI/pull/2592)). | Serve a web client of your own from a loopback address. |
 | `configs/emotion_registry.json` lists `candidates` and `variants` per emotion; `vrm_expression` and `fallback` are removed ([#2690](https://github.com/yw0nam/YUI/pull/2690)). In `configs/motions.json`, `interrupt_policy: "queue"` is refused ([#2573](https://github.com/yw0nam/YUI/pull/2573)). | Rewrite a changed `emotion_registry.json` in the new shape. In `motions.json`, change `queue` to `replace` or `ignore`. |
-| The Irodori voice direction is `tags`, `scope` and `style_caption`; `caption` and the emoji `tags` are removed ([Voice direction](tts-emotion/irodori.md), [#2851](https://github.com/yw0nam/YUI/issues/2851)). | Run an Irodori server that serves a v5 checkpoint. Update the voice object your backend sends, or the prompt that lists the old emoji. |
+| The Irodori voice direction is `tags`, `scope` and `style_caption`; `caption` and the emoji `tags` are removed ([Voice direction](tts-emotion/irodori.md), [#2852](https://github.com/yw0nam/YUI/pull/2852)). | Run an Irodori server that serves a v5 checkpoint. Update the voice object your backend sends, or the prompt that lists the old emoji. |
 
 ### Fixes and smaller changes
 
@@ -96,6 +96,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 #### App
 
 - **Developer Tools** opens from **General**, under **Advanced** ([#2604](https://github.com/yw0nam/YUI/pull/2604)).
+- The [landing page](https://yw0nam.github.io/YUI/) is new: an agent in a terminal gets a body, right in your browser ([#2850](https://github.com/yw0nam/YUI/pull/2850)).
 - File search reaches Desktop, Documents and Downloads ([#2787](https://github.com/yw0nam/YUI/pull/2787)).
 - With the herdr plugin, she is told to ask you before she answers a coding agent's approval ([#2781](https://github.com/yw0nam/YUI/pull/2781)). From 0.5.0, an approval you answered at the terminal leaves its signal chip ([#2810](https://github.com/yw0nam/YUI/pull/2810)).
 
