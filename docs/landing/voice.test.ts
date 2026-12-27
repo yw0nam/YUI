@@ -179,7 +179,7 @@ describe("say", () => {
     expect(sources).toHaveLength(1);
     expect(sources[0].started).toBe(true);
     sources[0].end();
-    await vi.advanceTimersByTimeAsync(4400);
+    await vi.advanceTimersByTimeAsync(8000);
     await spoken;
   });
 
@@ -214,7 +214,7 @@ describe("say", () => {
     expect(shown).toEqual([]);
     await vi.advanceTimersByTimeAsync(60);
     expect(shown).toEqual([0]);
-    await vi.advanceTimersByTimeAsync(379);
+    await vi.advanceTimersByTimeAsync(2439);
     expect(done).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
     expect(done).toBe(true);
@@ -233,7 +233,7 @@ describe("say", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(sources).toHaveLength(1);
 
-    await vi.advanceTimersByTimeAsync(439);
+    await vi.advanceTimersByTimeAsync(2499);
     expect(done).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
     expect(done).toBe(false);
@@ -271,7 +271,7 @@ describe("say", () => {
     sources[0].end();
     expect(voice.mouth(0)).toBe(1);
     sources[1].end();
-    await vi.advanceTimersByTimeAsync(440);
+    await vi.advanceTimersByTimeAsync(2500);
     await line;
   });
 
@@ -295,7 +295,7 @@ describe("say", () => {
     expect(shown).toEqual([0]);
 
     sources[0].end();
-    await vi.advanceTimersByTimeAsync(380);
+    await vi.advanceTimersByTimeAsync(2440);
     await line;
   });
 
@@ -310,27 +310,27 @@ describe("say", () => {
     expect(shown).toEqual([]);
     await vi.advanceTimersByTimeAsync(60);
     expect(shown).toEqual([0]);
-    await vi.advanceTimersByTimeAsync(740);
-    expect(bubbleText()).toContain("Boring, boring");
-    expect(bubbleText()).not.toContain("oh.");
-    expect(bubbleText()).not.toContain("Now this one");
+    await vi.advanceTimersByTimeAsync(1700);
+    expect(bubbleText()).toContain("not really feeling");
+    expect(bubbleText()).not.toContain("oh, hold on,");
+    expect(bubbleText()).not.toContain("look good");
 
-    await vi.advanceTimersByTimeAsync(720);
-    expect(bubbleText()).not.toContain("oh.");
-    await vi.advanceTimersByTimeAsync(200);
+    await vi.advanceTimersByTimeAsync(1140);
+    expect(bubbleText()).not.toContain("oh, hold on,");
+    await vi.advanceTimersByTimeAsync(600);
     expect(shown).toEqual([0, 1]);
-    expect(bubbleText()).toContain("oh.");
-    expect(bubbleText()).not.toContain("Now this one");
+    expect(bubbleText()).toContain("oh, hold on,");
+    expect(bubbleText()).not.toContain("look good");
 
-    await vi.advanceTimersByTimeAsync(440);
+    await vi.advanceTimersByTimeAsync(870);
     expect(shown).toEqual([0, 1, 2]);
-    await vi.advanceTimersByTimeAsync(500);
+    await vi.advanceTimersByTimeAsync(1000);
     expect(done).toBe(false);
 
-    await vi.advanceTimersByTimeAsync(340);
+    await vi.advanceTimersByTimeAsync(330);
     await spoken;
     expect(done).toBe(true);
-    expect(bubbleText()).toContain("Now this one");
+    expect(bubbleText()).toContain("look good");
   });
 
   it("pausing mid-line holds the rest of her words out of her bubble until the page goes on", async () => {
@@ -340,13 +340,13 @@ describe("say", () => {
 
     await vi.advanceTimersByTimeAsync(100);
     setPaused(true);
-    await vi.advanceTimersByTimeAsync(3000);
-    expect(bubbleText()).not.toContain("Roomier out here.");
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(bubbleText()).not.toContain("looks pretty cozy.");
 
     setPaused(false);
-    await vi.advanceTimersByTimeAsync(5000);
+    await vi.advanceTimersByTimeAsync(8500);
     await spoken;
-    expect(bubbleText()).toContain("just for tonight.");
+    expect(bubbleText()).toContain("calling this home.");
   });
 
   it("hush cuts the line still speaking and hides her bubble", async () => {
@@ -369,22 +369,24 @@ describe("say", () => {
   it("a story line cuts the aside that is speaking", async () => {
     const { aside, say } = await import("./voice");
     const cut = aside("pat");
-    expect(liveText()).toBe("I can't even feel it. ...Not stopping?");
+    expect(liveText()).toBe(
+      "I can't feel that through the screen... go ahead till you're happy, though.",
+    );
     let asideDone = false;
     void cut.then(() => {
       asideDone = true;
     });
 
     const line = say("watch");
-    expect(liveText()).toBe("Watch?");
+    expect(liveText()).toBe("Come on, watch it with me?");
     await vi.advanceTimersByTimeAsync(0);
     expect(asideDone).toBe(true);
-    await vi.advanceTimersByTimeAsync(400);
-    expect(bubbleText()).toContain("Watch?");
+    await vi.advanceTimersByTimeAsync(1200);
+    expect(bubbleText()).toContain("Come on, watch it with me?");
     expect(bubbleText()).not.toContain("feel");
 
-    await vi.advanceTimersByTimeAsync(1800);
-    expect(bubbleText()).not.toContain("Not stopping?");
+    await vi.advanceTimersByTimeAsync(2500);
+    expect(bubbleText()).not.toContain("happy");
     await line;
   });
 
@@ -392,16 +394,16 @@ describe("say", () => {
     const { aside, say } = await import("./voice");
     const line = say("watch");
     aside("pat");
-    expect(liveText()).toBe("Watch?");
-    expect(bubbleText()).not.toContain("I can't even feel it.");
-    await vi.advanceTimersByTimeAsync(500);
+    expect(liveText()).toBe("Come on, watch it with me?");
+    expect(bubbleText()).not.toContain("through the screen");
+    await vi.advanceTimersByTimeAsync(2600);
     await line;
 
     const drag = aside("drag");
-    expect(liveText()).toBe("Hey, easy. You're messing up my view.");
-    await vi.advanceTimersByTimeAsync(800);
-    expect(bubbleText()).toContain("Hey, easy.");
-    await vi.advanceTimersByTimeAsync(1700);
+    expect(liveText()).toBe("Whoa, don't just drag it like that, I'm still sitting up here.");
+    await vi.advanceTimersByTimeAsync(1600);
+    expect(bubbleText()).toContain("Whoa, don't just drag it like that,");
+    await vi.advanceTimersByTimeAsync(3200);
     await drag;
 
     document.getElementById("live")!.textContent = "";

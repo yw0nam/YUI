@@ -30,14 +30,27 @@ interface Timings {
 const TIMINGS = rawTimes as Record<LineId | AsideId, Timings>;
 
 const TEXTS: Record<LineId | AsideId, readonly string[]> = {
-  arrive: ["Huh.", "Roomier out here.", "I'll take this spot,", "just for tonight."],
-  oh: ["Boring, boring...", "oh.", "Now this one I'd watch."],
-  found: ["She's leaving,", 'so he stalls with "just one more."', "Total bluff,", "and she stays."],
-  watch: ["Watch?"],
-  leaving: ["Just one more thing.", "You're really going to say no to this face?"],
-  quiet: ["...Huh.", "Not leaving after all?", "Good.", "Hitting play."],
-  pat: ["I can't even feel it.", "...Not stopping?"],
-  drag: ["Hey, easy.", "You're messing up my view."],
+  arrive: [
+    "Huh, so this is outside...",
+    "looks pretty cozy.",
+    "From today,",
+    "I'm calling this home.",
+  ],
+  oh: ["Hmm, not really feeling any of these...", "oh, hold on,", "doesn't this one look good?"],
+  found: [
+    "She's heading out,",
+    'so he pulls a "just one more" bluff.',
+    "It's so obvious,",
+    "yet she stays.",
+  ],
+  watch: ["Come on, watch it with me?"],
+  leaving: [
+    "Wait, don't go yet, just one more thing.",
+    "You're really leaving when I ask like this?",
+  ],
+  quiet: ["Hehe,", "staying after all, huh?", "Alright then,", "I'm hitting play."],
+  pat: ["I can't feel that through the screen...", "go ahead till you're happy, though."],
+  drag: ["Whoa, don't just drag it like that,", "I'm still sitting up here."],
 };
 
 const SOUNDS: Record<LineId | AsideId, string> = {
