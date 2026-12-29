@@ -1530,7 +1530,7 @@ it("returns to her seat on the window she left, seated while hidden, before onDo
   expect(h.isSeated()).toBe(true);
   expect(h.isHidden()).toBe(false);
   expect(h.x("settings")).toBe(1420);
-  expect(h.played.map((p) => p.id)).toEqual(["window_kick", "idle", "window_sit"]);
+  expect(h.played.map((p) => p.id)).toEqual(["window_kick", "window_sit"]);
   expect(h.done).toHaveLength(1);
 });
 

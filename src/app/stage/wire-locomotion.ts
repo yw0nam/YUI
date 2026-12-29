@@ -129,6 +129,8 @@ export function wireLocomotion(deps: {
   getAvatarExecutor(): AvatarExecutor | null;
   /** The window she is seated on, or null. */
   armedSit(): { windowNumber: number } | null;
+  /** Seats her on the window `windowNumber` while she is hidden; false when it cannot be sat on. */
+  sitOn(windowNumber: number, opts?: { shouldAbort?: () => boolean }): Promise<boolean>;
 } {
   const {
     bus,
@@ -358,5 +360,7 @@ export function wireLocomotion(deps: {
     },
     getAvatarExecutor: () => windowSources.getAvatarExecutor(),
     armedSit: () => windowSources.armedSit(),
+    sitOn: (windowNumber, opts) =>
+      windowSources.placeOn({ kind: "sit", windowNumber }, opts).then((result) => result.ok),
   };
 }

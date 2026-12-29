@@ -245,6 +245,9 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       renderer: deps.renderer,
       hitTest: deps.hitTest,
       dropToFloor: () => deps.locomotion.drop({ place: true }),
+      armedSit: () => deps.locomotion.armedSit(),
+      listWindows: deps.listWindows,
+      sitOn: (windowNumber, opts) => deps.locomotion.sitOn(windowNumber, opts),
     });
     try {
       // A first look only answers whether there is a target with room: her seated offsets are stale.

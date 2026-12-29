@@ -1,6 +1,7 @@
 /** Bringing her to the place beside the window, the floor placement under a held seat, and the way home. */
 
-import type { ScreenRect } from "../../../../contract";
+import type { ScreenRect, WindowRect } from "../../../../contract";
+import { hasMoved } from "../../../../io/window/geometry/perch";
 import type { ScreenWindow } from "../../../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../../../logger";
 import type { Renderer } from "../../../../renderer";
@@ -24,6 +25,12 @@ interface ReachPlaceDeps {
   hitTest: { setMoving(moving: boolean): void };
   /** Places her window on the floor below where she stands, as at launch: no fall, no event. */
   dropToFloor(): Promise<void>;
+  /** The window she sits on, or null. */
+  armedSit(): { windowNumber: number } | null;
+  /** Foreign windows front to back, naming the window she sits on and where it is. */
+  listWindows(): Promise<readonly WindowRect[]>;
+  /** Seats her on the window `windowNumber` while hidden; false when it cannot be sat on. */
+  sitOn(windowNumber: number, opts?: { shouldAbort?: () => boolean }): Promise<boolean>;
 }
 
 interface ReachPlace {
@@ -46,6 +53,8 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
   let hidden = false;
   /** She vanished for a held seat or peek and has not been placed on the floor yet. */
   let seatVanished = false;
+  /** The window she sat on and where it was when she vanished from it. */
+  let seat: { windowNumber: number; rect: ScreenRect } | null = null;
 
   async function walkTo(standX: number, abort: AbortController): Promise<"arrived" | "lost"> {
     const { signal } = abort;
@@ -90,9 +99,56 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
     }
   }
 
+  async function captureSeat(): Promise<{ windowNumber: number; rect: ScreenRect } | null> {
+    const armed = deps.armedSit();
+    if (!armed) return null;
+    try {
+      const host = (await deps.listWindows()).find((w) => w.windowNumber === armed.windowNumber);
+      if (!host) return null;
+      return {
+        windowNumber: armed.windowNumber,
+        rect: { x: host.x, y: host.y, width: host.width, height: host.height },
+      };
+    } catch (err) {
+      log.warn("window_push_seat_failed", { error: String(err) });
+      return null;
+    }
+  }
+
+  async function returnToSeat(takenByMover: () => boolean): Promise<boolean> {
+    const target = seat;
+    if (target === null || takenByMover()) return false;
+    let host: WindowRect | undefined;
+    try {
+      host = (await deps.listWindows()).find((w) => w.windowNumber === target.windowNumber);
+    } catch (err) {
+      log.warn("window_push_seat_failed", { error: String(err) });
+      return false;
+    }
+    if (!host || hasMoved(host, target.rect) || takenByMover()) return false;
+    try {
+      if (!hidden) {
+        hidden = true;
+        await deps.renderer.vanish();
+      }
+      if (takenByMover()) return false;
+      const sat = await deps.sitOn(target.windowNumber, { shouldAbort: takenByMover });
+      if (!sat) return false;
+      away = false;
+      seatVanished = false;
+      hidden = false;
+      await deps.renderer.appear();
+      return true;
+    } catch (err) {
+      log.warn("window_push_seat_failed", { error: String(err) });
+      return false;
+    }
+  }
+
   return {
     async vanishHeld() {
       seatVanished = true;
+      seat = await captureSeat();
       deps.hitTest.setMoving(true);
       hidden = true;
       await deps.renderer.vanish();
@@ -131,8 +187,20 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
       if (takenByMover()) {
         away = false;
         seatVanished = false;
+        seat = null;
         await show();
         return;
+      }
+      if (seat !== null) {
+        const sat = await returnToSeat(takenByMover);
+        seat = null;
+        if (sat) return;
+        if (takenByMover()) {
+          away = false;
+          seatVanished = false;
+          await show();
+          return;
+        }
       }
       if (seatVanished) {
         // She vanished for a held seat and was not placed yet: put her on the floor, then show her.
