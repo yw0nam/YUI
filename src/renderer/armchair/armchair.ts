@@ -174,14 +174,10 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     }
     const step = armchairStep(at, rest);
     if (!step) {
-      if (joining) {
-        if (rest !== "watch") wakeFace.release(reducedMotion ? 0 : undefined);
-        enterLoop(rest!, XFADE_CLIP_JOIN_MS);
-      }
+      if (joining) enterLoop(rest!, XFADE_CLIP_JOIN_MS);
       return;
     }
     running = step;
-    if (step.clip !== CHAIR_CLIP.watch) wakeFace.release(reducedMotion ? 0 : undefined);
     motion.playMotion({ id: step.clip, fade_ms: joining ? XFADE_CLIP_JOIN_MS : step.fadeMs });
     if (step.mark) marks.showCue(step.mark);
   }
@@ -372,7 +368,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
         model.setOpacity(opacity);
       }
       if (vrm && (wanted || seated)) play(ctx.dt);
-      if (!seated || swapped || reducedMotion || motion.current()?.id !== CHAIR_CLIP.watch) {
+      if (!seated || swapped || reducedMotion) {
         wakeFace.release(reducedMotion ? 0 : undefined);
       } else {
         wakeFace.step(ctx.dt, motion.currentTime() !== null);

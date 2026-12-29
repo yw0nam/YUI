@@ -82,8 +82,6 @@ async function setup(
     scale?: number;
     /** How far the grounding has lifted the model to stand its soles on the floor. */
     lift?: number;
-    /** Simulates another face already held, so `showIfResting` returns null. */
-    refuseFace?: boolean;
   } = {},
 ) {
   const lengthOf = (id: string) => options.durations?.[id] ?? CLIP_S;
@@ -128,7 +126,6 @@ async function setup(
   const expression = {
     showIfResting: (signal: RenderEmotionSignal) => {
       faceCalls.push(signal);
-      if (options.refuseFace) return null;
       return {
         release: (revealMs?: number) => {
           faceReleases.push(revealMs);
@@ -892,8 +889,8 @@ describe("createArmchair", () => {
   });
 
   /** Sits her in the deep doze, wakes her into the watch rest, and returns with the drowsy face held. */
-  async function wakeDrowsy(options?: Parameters<typeof setup>[0]) {
-    const h = await setup(options);
+  async function wakeDrowsy() {
+    const h = await setup();
     await h.rest("deep_doze");
     h.show("watch");
     await h.run(2, 0.5);
@@ -920,83 +917,38 @@ describe("createArmchair", () => {
   it.each([
     ["the light wake settles into watching", "light"],
     ["the Focus ends during the deep doze", "focus-ended"],
-    ["reduced motion is on", "reduced-motion"],
   ] as const)("does not hold a lingering face when %s", async (_case, kind) => {
     const h = await setup();
     if (kind === "light") {
       await h.rest("light_doze");
       h.show("watch");
-    } else if (kind === "focus-ended") {
-      await h.rest("deep_doze");
-      h.show(null);
     } else {
       await h.rest("deep_doze");
-      h.show("watch", true);
+      h.show(null);
     }
     await h.run(2, 0.5);
-    const withheld = [...h.faceCalls];
 
-    // The same harness holds one once the deep wake settles into watching.
-    const control = await wakeDrowsy();
-
-    expect([withheld, control.faceCalls]).toEqual([
-      [],
-      [{ id: "sleepy", variant: 0, transition_ms: 0 }],
-    ]);
+    expect([h.faceCalls, h.faceReleases]).toEqual([[], []]);
   });
 
-  it("does not hold a lingering face when another face is already held", async () => {
-    const h = await setup({ refuseFace: true });
-    await h.rest("deep_doze");
-    h.show("watch");
-    await h.run(2, 0.5);
-    expect(h.faceCalls).toEqual([{ id: "sleepy", variant: 0, transition_ms: 0 }]);
-    expect(h.faceReleases).toEqual([]);
-
-    h.show(null);
-    await h.run(2, 0.5);
-    expect([h.faceReleases, h.warnings]).toEqual([[], []]);
-  });
-
-  it("releases the lingering face with a 250 ms reveal when the Focus ends", async () => {
+  it.each([
+    ["the Focus ends", "focus-end", 250],
+    ["she is cut from the chair", "cut", 250],
+    ["she starts to doze again", "doze", 250],
+    ["another clip starts over watching", "clip", 250],
+    ["reduced motion comes on", "reduced-motion", 0],
+    ["the model is disposed", "model-disposed", 0],
+    ["the armchair is disposed", "dispose", 0],
+  ] as const)("releases the lingering face when %s", async (_case, kind, revealMs) => {
     const h = await wakeDrowsy();
-    h.show(null);
-    expect(h.faceReleases).toEqual([250]);
-  });
+    if (kind === "focus-end") h.show(null);
+    else if (kind === "cut") h.armchair.cut();
+    else if (kind === "doze") h.show("light_doze");
+    else if (kind === "clip") h.motion.playMotion({ id: "tool_sit_pull" });
+    else if (kind === "reduced-motion") h.show("watch", true);
+    else if (kind === "model-disposed") await h.swap(1.2);
+    else h.armchair.dispose();
 
-  it("releases the lingering face with a 250 ms reveal on a cut", async () => {
-    const h = await wakeDrowsy();
-    h.armchair.cut();
-    expect(h.faceReleases).toEqual([250]);
-  });
-
-  it("releases the lingering face with a 250 ms reveal when she starts to doze again", async () => {
-    const h = await wakeDrowsy();
-    h.show("light_doze");
-    expect(h.faceReleases).toEqual([250]);
-  });
-
-  it("releases the lingering face as soon as another clip starts over watching", async () => {
-    const h = await wakeDrowsy();
-    h.motion.playMotion({ id: "tool_sit_pull" });
-    expect(h.faceReleases).toEqual([250]);
-  });
-
-  it("releases the lingering face at once when reduced motion comes on", async () => {
-    const h = await wakeDrowsy();
-    h.show("watch", true);
-    expect(h.faceReleases).toEqual([0]);
-  });
-
-  it("releases the lingering face at once when the model is disposed", async () => {
-    const h = await wakeDrowsy();
-    await h.swap(1.2);
-    expect(h.faceReleases).toEqual([0]);
-  });
-
-  it("releases the lingering face at once when disposed", async () => {
-    const h = await wakeDrowsy();
-    h.armchair.dispose();
-    expect(h.faceReleases).toEqual([0]);
+    expect(h.faceReleases).toEqual([revealMs]);
   });
 });

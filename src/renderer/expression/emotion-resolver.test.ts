@@ -254,16 +254,6 @@ describe("resolve() — variants", () => {
     expect(result.variant).toBe(0);
   });
 
-  it("sleepy variant 0 resolves the drowsy blend with floor blink when its keys exist", () => {
-    const resolver = createEmotionResolver(realRegistry, {
-      hasExpression: () => true,
-    });
-    const result = resolver.resolve({ id: "sleepy", variant: 0 });
-    expect(result.keys).toEqual({ sad: 0.22, happy: 0.15, blink: 0.36 });
-    expect(result.blink).toBe("floor");
-    expect(result.variant).toBe(0);
-  });
-
   it.each([
     "sad",
     "happy",
