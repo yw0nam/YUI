@@ -57,6 +57,8 @@ export interface WindowPushWireDeps {
   /** Read at use. */
   config: () => Pick<PlayfulConfig, "window_push_idle_ms" | "window_push_wait_min">;
   reducedMotion: () => boolean;
+  /** The device-wide other-apps switch, read at each look. */
+  otherAppsEnabled?: () => boolean;
   /** A draw in [0, 1) for the idle wait; defaults to Math.random. */
   random?: () => number;
   now?: () => number;
@@ -90,7 +92,7 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
   const settingsLabel = settingsWindowLabel(deps.boundId);
   const targets = deps.boundId === null ? [settingsLabel, THREADS_WINDOW_LABEL] : [settingsLabel];
   const otherApps: OtherAppsDeps = {
-    enabled: () => true,
+    enabled: () => deps.otherAppsEnabled?.() ?? false,
     excluded: () => false,
     permission: async () => "granted",
     check:
