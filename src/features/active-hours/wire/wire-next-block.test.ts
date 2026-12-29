@@ -3,96 +3,29 @@
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { UtteranceIdentity } from "../../../contract";
-import { createActiveHoursSettings } from "../../../settings/active-hours/active-hours-settings";
-import { createBasePaceSettings } from "../../../settings/active-hours/base-pace-settings";
 import type { BubbleDisplay } from "../../../settings/appearance/bubble-display-settings";
-import { createAgentSettings } from "../../../settings/backend/agent-settings";
-import type { PersistedStorage } from "../../../settings/persisted-store";
-import { createRestSettings } from "../../../settings/rest/rest-settings";
-import { createProactiveGapStore } from "../../../settings/settings-stores";
-import { setLocale } from "../../../ui/i18n";
-import { createSurfaces } from "../../../ui/surfaces/surfaces";
-import { noTool } from "../../../ui/surfaces/test-helpers";
-import { createWindowActiveHours } from "../dispatcher/window-active-hours";
+import { DWELL_MS, mountWindow, setUpFakeTime, tearDownFakeTime } from "./test-helpers";
 import { wireNextBlock } from "./wire-next-block";
 
 const BUTTONS = ["Another 25 min", "Not now"];
-const DWELL_MS = 5000;
 
-const memoryStorage = <T>(): PersistedStorage<T> => {
-  let saved: T | null = null;
-  return {
-    load: () => saved,
-    save: (s) => {
-      saved = s;
-    },
-  };
-};
-
-const disposers: (() => void)[] = [];
-
-beforeEach(() => {
-  setLocale("en");
-  vi.useFakeTimers();
-  vi.setSystemTime(new Date(2026, 10, 19, 10, 0));
-  // Under reduced motion a line shows whole, so its end is not held back by the typing.
-  vi.stubGlobal("matchMedia", () => ({ matches: true }));
-});
-
-afterEach(() => {
-  for (const dispose of disposers.splice(0).reverse()) dispose();
-  document.body.replaceChildren();
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
-});
+beforeEach(setUpFakeTime);
+afterEach(tearDownFakeTime);
 
 /** Main's window right after the break of a finished Focus 25 ran out. */
 function afterBreak(display: BubbleDisplay = "recede") {
-  type Reasoning = { text: string; live: boolean };
-  let onReasoning: (state: Reasoning) => void = () => {};
-  const surfaces = createSurfaces({
-    reasoning: {
-      get: () => ({ text: "", live: false }),
-      subscribe: (cb) => {
-        onReasoning = cb;
-        return () => {};
-      },
-    },
-    tool: noTool,
-    mount: document.body,
-    dwellMs: DWELL_MS,
-    compact: true,
-    bubbleDisplay: () => display,
-    voiceAvailable: () => true,
-  });
-  const restSettings = createRestSettings({ storage: memoryStorage() });
-  const activeHours = createWindowActiveHours({
-    activeHoursSettings: createActiveHoursSettings({ storage: memoryStorage() }),
-    basePaceSettings: createBasePaceSettings({ storage: memoryStorage() }),
-    agentSettings: createAgentSettings({ storage: memoryStorage() }),
-    proactiveGapSettings: createProactiveGapStore(memoryStorage()),
-    restSettings,
-  });
-  const ends = new Set<(id: UtteranceIdentity, ended: "complete" | "interrupted") => void>();
-  const voice = {
-    onUtteranceEnd: (cb: (id: UtteranceIdentity, ended: "complete" | "interrupted") => void) => {
-      ends.add(cb);
-      return () => ends.delete(cb);
-    },
-  };
-  disposers.push(
-    surfaces.dispose,
-    activeHours.dispose,
+  const w = mountWindow({ display });
+  w.register(
     wireNextBlock({
       bound: false,
-      voice,
-      surfaces,
-      activeHours,
-      restSettings,
+      voice: w.voice,
+      surfaces: w.surfaces,
+      activeHours: w.activeHours,
+      restSettings: w.restSettings,
       log: { info: () => {} },
     }),
   );
-  restSettings.start("focus_25");
+  w.restSettings.start("focus_25");
   vi.advanceTimersByTime(30 * 60_000);
 
   let turns = 0;
@@ -103,33 +36,16 @@ function afterBreak(display: BubbleDisplay = "recede") {
   /** The bubble shows a line's whole text while its voice plays. */
   const begin = (event_name?: string): UtteranceIdentity => {
     const identity = next(event_name);
-    surfaces.beginSpeech(identity);
-    surfaces.pushSpeech("Shall we do another one?", identity);
-    surfaces.endSpeech({ defer: true }, identity);
+    w.surfaces.beginSpeech(identity);
+    w.surfaces.pushSpeech("Shall we do another one?", identity);
+    w.surfaces.endSpeech({ defer: true }, identity);
     return identity;
   };
   const end = (identity: UtteranceIdentity, ended: "complete" | "interrupted" = "complete") => {
-    surfaces.finishSpeech({ played: true, failed: false });
-    for (const cb of ends) cb(identity, ended);
+    w.surfaces.finishSpeech({ played: true, failed: false });
+    w.endUtterance(identity, ended);
   };
-  const buttons = () => [
-    ...document.querySelectorAll<HTMLButtonElement>(".yui-bubble__speech-action button"),
-  ];
-  return {
-    surfaces,
-    restSettings,
-    think: (state: Reasoning) => onReasoning(state),
-    next,
-    begin,
-    end,
-    ask: () => end(begin()),
-    labels: () => buttons().map((b) => b.textContent),
-    press: (label: string) =>
-      buttons()
-        .find((b) => b.textContent === label)!
-        .click(),
-    isVisible: () => document.querySelector(".yui-bubble")!.classList.contains("is-visible"),
-  };
+  return { ...w, next, begin, end, ask: () => end(begin()) };
 }
 
 it("Another 25 min starts the same Focus and takes the buttons away", () => {

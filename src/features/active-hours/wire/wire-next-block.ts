@@ -7,8 +7,7 @@ import type { RestSettingsStore } from "../../../settings/rest/rest-settings";
 import { t } from "../../../ui/i18n";
 import type { Surfaces } from "../../../ui/surfaces/surfaces";
 import type { BreakEnded, WindowActiveHours } from "../dispatcher/window-active-hours";
-
-const OFFER_MS = 60_000;
+import { OFFER_MS } from "./offer-ms";
 
 export function wireNextBlock(deps: {
   bound: boolean;
