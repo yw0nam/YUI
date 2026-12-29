@@ -8,10 +8,10 @@ import { Button } from "../../../../ui/controls/button/button";
 import { Glyph } from "../../../../ui/glyph/glyph";
 import { CHECK_PATHS, ICON_ATTRS } from "../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../ui/i18n";
-import { relativeTime } from "../../../../ui/i18n/relative-time";
 import { entryMarkdown } from "../../../../ui/markdown/entry-markdown";
 import { RefMount } from "../../../../ui/ref-mount";
 import { threadSource } from "../thread-source";
+import { relativeTime } from "./relative-time";
 import { SourceLine, StateWord } from "./thread-meta";
 
 function speaker(entry: ThreadEntry, source: string): string {
