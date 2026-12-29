@@ -21,7 +21,7 @@ const BUBBLE_CLEAR_PX = 34 + 8 + MARK_HALF_PX;
 export interface LetterMarkDeps {
   letters: Pick<LettersStore, "open" | "subscribe">;
   name(): string;
-  place(): { x: number; y: number } | null | Promise<{ x: number; y: number } | null>;
+  place(): { x: number; y: number } | null;
   onPress(): void;
 }
 
@@ -116,7 +116,6 @@ export function createLetterMark(mount: HTMLElement, deps: LetterMarkDeps): Lett
   let shown = initialUnread.length > 0;
   let currentPos: { x: number; y: number } | null = null;
   let pollTimer: ReturnType<typeof setInterval> | undefined;
-  let placeSeq = 0;
   let lastAnnouncement = "";
 
   // Toggle a zero-width suffix on identical consecutive messages so aria-live still announces them.
@@ -126,8 +125,10 @@ export function createLetterMark(mount: HTMLElement, deps: LetterMarkDeps): Lett
     return next;
   }
 
-  function applyPlace(point: { x: number; y: number } | null, seq: number): void {
-    if (disposed || !shown || seq !== placeSeq || !point) return;
+  function readPlace(): void {
+    if (disposed || !shown) return;
+    const point = deps.place();
+    if (!point) return;
     const ui = mount.closest<HTMLElement>(".yui-ui") ?? mount;
     const bubbleTop = bubbleTopInUi(ui);
     const y = bubbleTop === null ? point.y : Math.min(point.y, bubbleTop - BUBBLE_CLEAR_PX);
@@ -143,20 +144,6 @@ export function createLetterMark(mount: HTMLElement, deps: LetterMarkDeps): Lett
     if (Math.hypot(clamped.x - currentPos.x, clamped.y - currentPos.y) <= DEAD_BAND_PX) return;
     currentPos = clamped;
     store.set({ pos: clamped, instant: false });
-  }
-
-  function readPlace(): void {
-    if (disposed || !shown) return;
-    const seq = ++placeSeq;
-    const result = deps.place();
-    if (result && typeof (result as Promise<unknown>).then === "function") {
-      void (result as Promise<{ x: number; y: number } | null>).then(
-        (point) => applyPlace(point, seq),
-        () => {},
-      );
-    } else {
-      applyPlace(result as { x: number; y: number } | null, seq);
-    }
   }
 
   function startPoll(): void {

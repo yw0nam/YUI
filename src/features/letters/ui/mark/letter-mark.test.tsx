@@ -44,7 +44,7 @@ describe("createLetterMark", () => {
     const mark = createLetterMark(ui, {
       letters: store,
       name: () => "Yui",
-      place: () => Promise.resolve({ x: 94, y: 300 }),
+      place: () => ({ x: 94, y: 300 }),
       onPress,
     });
     mounted.push(mark);
