@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { Logger } from "../../../../../logger";
+import { Button } from "../../../../../ui/controls/button/button";
 import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
 import { TroubleLine } from "../../../../../ui/controls/trouble-line/trouble-line";
 import { t } from "../../../../../ui/i18n";
@@ -88,6 +89,11 @@ export function PlayfulRow({
         <TroubleLine
           danger
           text={troubleText}
+          fix={
+            <Button variant="link" onClick={windowMovePermission.openSettings}>
+              {t("window_push.fix")}
+            </Button>
+          }
           rest={t("window_push.rest")}
           restLabel={t("settings.about", { title: troubleText })}
         />
