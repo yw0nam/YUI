@@ -38,6 +38,7 @@ export interface PlacementDeps {
     pos: { x: number; y: number },
     charHpx: number,
     suppressCue: boolean,
+    origin: "commit" | "adopt",
   ): Promise<CommitOutcome>;
   commitPeek(
     target: WindowRect,
@@ -100,22 +101,44 @@ export function createPlacement(
     const [footprint, frame] = await Promise.all([readFootprint(), win.frame()]);
     if (!footprint) return { ok: false, reason: "unsupported" };
     const windows = await invoke("list_windows");
-    // Front-to-back: sit considers every window the app owns, peek the frontmost
-    // window outright.
-    const candidates = request.kind === "sit" ? matchesByApp(windows, request.app) : [0];
+    // Front-to-back: sit considers the named window, or every window the app owns;
+    // peek the frontmost window outright.
+    const candidates =
+      request.kind === "peek"
+        ? [0]
+        : "windowNumber" in request
+          ? windows.flatMap((w, i) => (w.windowNumber === request.windowNumber ? [i] : []))
+          : matchesByApp(windows, request.app);
     if (candidates.length === 0 || windows.length === 0) {
       return { ok: false, reason: "not_found" };
     }
+    // Where her seat sits relative to her window origin, read with the frame.
+    const seatOffset = { x: footprint.seat.x - frame.x, y: footprint.seat.y - frame.y };
     // Take the frontmost candidate whose own seat point is reachable. The covered
     // predicate is the drop path's: a window in front of that candidate holding its
     // seat point means the character would land on that window's surface instead.
     // Only when no candidate is reachable is the request genuinely blocked.
-    let chosen: { index: number; target: WindowRect; seat: ScreenPoint } | undefined;
+    let chosen: { index: number; target: WindowRect; next: ScreenPoint } | undefined;
     for (const index of candidates) {
       const target = windows[index];
-      const seat = seatPointFor(request, target);
+      // A named window seat keeps the place her window had there; an app request
+      // lands the seat on the window's top-edge center.
+      const next =
+        request.kind === "sit" && "windowNumber" in request
+          ? request.at
+          : (() => {
+              const seat = seatPointFor(request, target);
+              return {
+                x: frame.x + (seat.x - footprint.seat.x),
+                y: frame.y + (seat.y - footprint.seat.y),
+              };
+            })();
+      const seat =
+        request.kind === "sit" && "windowNumber" in request
+          ? { x: next.x + seatOffset.x, y: next.y + seatOffset.y }
+          : seatPointFor(request, target);
       if (!windows.some((w, i) => i < index && containsSeat(w, seat))) {
-        chosen = { index, target, seat };
+        chosen = { index, target, next };
         break;
       }
       log.debug("placement.candidate_covered", {
@@ -129,14 +152,9 @@ export function createPlacement(
       log.debug("placement.blocked", { kind: request.kind, candidates: candidates.length });
       return { ok: false, reason: "blocked" };
     }
-    const { target, seat } = chosen;
+    const { target, next } = chosen;
+    const origin = request.kind === "sit" && "windowNumber" in request ? request.origin : "commit";
 
-    // The seat is where the footprint puts it; the frame origin moves by the seat's delta.
-    const current = footprint.seat;
-    const next = {
-      x: frame.x + (seat.x - current.x),
-      y: frame.y + (seat.y - current.y),
-    };
     stopFollow();
     await move(next.x, next.y);
     // The move may be clamped or cross onto another monitor, so the frame is read again after it.
@@ -156,7 +174,7 @@ export function createPlacement(
       return { ok: false, reason: "interrupted" };
     }
     if (request.kind === "sit") {
-      const outcome = await commitSit(target, at, footprint.box.height, true);
+      const outcome = await commitSit(target, at, footprint.box.height, true, origin);
       if (outcome.kind === "interrupted") return { ok: false, reason: "interrupted" };
       if (outcome.kind === "none") return { ok: false, reason: "not_found" };
     } else {
