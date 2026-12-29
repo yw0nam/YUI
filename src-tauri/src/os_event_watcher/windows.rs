@@ -125,7 +125,7 @@ fn physical_window_to_at_point(
         owner_name,
         pid: w.pid,
         window_number: w.window_number,
-        threads_window: false,
+        own_label: None,
     })
 }
 

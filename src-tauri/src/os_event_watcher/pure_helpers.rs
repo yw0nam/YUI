@@ -139,15 +139,17 @@ pub(super) fn first_user_window(
 /// The transparent margin around the Threads panel, in points (`.yui-threads { padding: 8px }` in threads-view.css).
 const THREADS_WINDOW_MARGIN: f64 = 8.0;
 
-/// Foreign windows plus the own window numbered `threads_number`, flagged and
-/// named as YUI's Threads window and cut to its visible panel; YUI's other
-/// windows are dropped, order kept.
+/// Foreign windows plus the own windows kept and named: Threads by `threads_number`
+/// with its visible panel cut, and each `(window number, label)` in `named_own`.
+/// YUI's other windows are dropped, order kept.
 #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
 pub(super) fn filter_listed(
     windows: Vec<WindowAtPoint>,
     own_pid: i32,
     threads_number: Option<u32>,
+    named_own: &[(u32, String)],
 ) -> Vec<WindowAtPoint> {
+    let _ = named_own;
     windows
         .into_iter()
         .filter_map(|w| {
@@ -161,7 +163,7 @@ pub(super) fn filter_listed(
                     height: w.height - 2.0 * THREADS_WINDOW_MARGIN,
                     owner_name: Some("YUI".into()),
                     name: Some("Threads".into()),
-                    threads_window: true,
+                    own_label: Some("threads".into()),
                     ..w
                 })
             } else {
@@ -440,7 +442,7 @@ mod tests {
             owner_name: owner.map(str::to_string),
             pid,
             window_number: 1,
-            threads_window: false,
+            own_label: None,
         }
     }
 
@@ -565,6 +567,7 @@ mod tests {
             ],
             own,
             Some(7),
+            &[],
         );
         let seen: Vec<_> = listed
             .iter()
@@ -572,7 +575,7 @@ mod tests {
                 (
                     w.pid,
                     w.window_number,
-                    w.threads_window,
+                    w.own_label.as_deref(),
                     w.owner_name.as_deref(),
                     w.name.as_deref(),
                 )
@@ -581,17 +584,65 @@ mod tests {
         assert_eq!(
             seen,
             vec![
-                (11, 1, false, Some("app"), Some("Window")),
-                (own, 7, true, Some("YUI"), Some("Threads")),
-                (22, 2, false, Some("app"), Some("Window")),
+                (11, 1, None, Some("app"), Some("Window")),
+                (own, 7, Some("threads"), Some("YUI"), Some("Threads")),
+                (22, 2, None, Some("app"), Some("Window")),
             ]
         );
     }
 
     #[test]
+    fn listed_keeps_own_windows_with_their_label_only_when_asked_for() {
+        let own = 4242;
+        let asked = vec![
+            (9, "settings".to_string()),
+            (10, "settings-ab12".to_string()),
+        ];
+        let windows = || {
+            vec![
+                numbered(own, 7),
+                numbered(own, 9),
+                numbered(11, 1),
+                numbered(own, 10),
+            ]
+        };
+        let seen = |listed: &[WindowAtPoint]| -> Vec<(u32, Option<String>)> {
+            listed
+                .iter()
+                .map(|w| (w.window_number, w.own_label.clone()))
+                .collect()
+        };
+        assert_eq!(
+            seen(&filter_listed(windows(), own, Some(7), &[])),
+            vec![(7, Some("threads".to_string())), (1, None)]
+        );
+        assert_eq!(
+            seen(&filter_listed(windows(), own, Some(7), &asked)),
+            vec![
+                (7, Some("threads".to_string())),
+                (9, Some("settings".to_string())),
+                (1, None),
+                (10, Some("settings-ab12".to_string())),
+            ]
+        );
+    }
+
+    #[test]
+    fn listed_drops_a_pet_window_either_way() {
+        let own = 4242;
+        let asked = vec![(9, "settings".to_string())];
+        let windows = || vec![numbered(own, 7), numbered(own, 8)];
+        for named in [&[][..], &asked[..]] {
+            let listed = filter_listed(windows(), own, Some(7), named);
+            let kept: Vec<u32> = listed.iter().map(|w| w.window_number).collect();
+            assert_eq!(kept, vec![7]);
+        }
+    }
+
+    #[test]
     fn listed_threads_window_is_the_visible_panel_inside_its_transparent_margin() {
         let own = 4242;
-        let listed = filter_listed(vec![numbered(own, 7)], own, Some(7));
+        let listed = filter_listed(vec![numbered(own, 7)], own, Some(7), &[]);
         let rect = (listed[0].x, listed[0].y, listed[0].width, listed[0].height);
         assert_eq!(rect, (8.0, 8.0, 84.0, 84.0));
     }
@@ -603,6 +654,7 @@ mod tests {
             vec![numbered(11, 1), numbered(own, 7), numbered(22, 2)],
             own,
             None,
+            &[],
         );
         let pids: Vec<i32> = listed.iter().map(|w| w.pid).collect();
         assert_eq!(pids, vec![11, 22]);

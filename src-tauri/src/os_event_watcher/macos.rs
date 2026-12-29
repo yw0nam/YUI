@@ -316,7 +316,7 @@ fn window_rect_to_at_point(w: WindowRect) -> WindowAtPoint {
         owner_name: w.owner_name,
         pid: w.pid,
         window_number: w.window_number,
-        threads_window: false,
+        own_label: None,
     }
 }
 
@@ -469,6 +469,7 @@ pub(super) fn sample_frontmost_and_fullscreen() -> super::FrontmostSample {
             .collect(),
         own_pid,
         None,
+        &[],
     );
     let Some(frontmost) = super::pure_helpers::first_user_window(listed, process_base_name) else {
         return super::FrontmostSample {

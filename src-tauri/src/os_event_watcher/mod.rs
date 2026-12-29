@@ -115,8 +115,8 @@ pub struct WindowAtPoint {
     pub pid: i32,
     /// Stable CoreGraphics window identity (`kCGWindowNumber`).
     pub window_number: u32,
-    /// YUI's own Threads window, the one own window `list_windows` keeps.
-    pub threads_window: bool,
+    /// The Tauri label when `list_windows` kept and named this YUI window; null for foreign windows.
+    pub own_label: Option<String>,
 }
 
 /// Lists every foreign on-screen window, plus YUI's own Threads window (as its
@@ -136,6 +136,7 @@ pub fn list_windows(app: AppHandle) -> Result<Vec<WindowAtPoint>, String> {
             platform_windows(),
             std::process::id() as i32,
             crate::threads_window::window_number(&app),
+            &[],
         ))
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
@@ -435,7 +436,7 @@ mod tests {
             owner_name: Some("Safari".into()),
             pid: 4321,
             window_number: 8765,
-            threads_window: true,
+            own_label: Some("threads".into()),
         };
         let v = serde_json::to_value(&w).unwrap();
         assert_eq!(v["x"], 100.0);
@@ -446,7 +447,7 @@ mod tests {
         assert_eq!(v["ownerName"], "Safari");
         assert_eq!(v["pid"], 4321);
         assert_eq!(v["windowNumber"], 8765);
-        assert_eq!(v["threadsWindow"], true);
+        assert_eq!(v["ownLabel"], "threads");
     }
 
     #[test]
@@ -460,11 +461,12 @@ mod tests {
             owner_name: None,
             pid: 1,
             window_number: 42,
-            threads_window: false,
+            own_label: None,
         };
         let v = serde_json::to_value(&w).unwrap();
         assert!(v["name"].is_null());
         assert!(v["ownerName"].is_null());
+        assert!(v["ownLabel"].is_null());
         assert_eq!(v["windowNumber"], 42);
     }
 }
