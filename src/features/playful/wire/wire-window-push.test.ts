@@ -313,3 +313,33 @@ it("sends one proactive.window_kicked with what played after an angry Settings k
   expect(idle.target("threads")!.writes.length).toBeGreaterThan(0);
   expect(idle.pushes).toEqual([]);
 });
+
+it("a bound pet never targets or moves the main window's Settings or Threads", async () => {
+  const targets = [
+    { label: "settings", listed: SETTINGS_FRAME },
+    { label: "threads", listed: THREADS_FRAME },
+    { label: "settings-mio", listed: { x: 300, y: 300, width: 400, height: 680 } },
+  ];
+  const idle = harness({ boundId: "mio", targets });
+  idle.setNow(1_000_000 + 20 * MIN);
+  idle.emitIdle(10_000);
+  await idle.flush();
+  await idle.advance(9000);
+
+  expect(idle.byLabelCalls.length).toBeGreaterThan(0);
+  expect(idle.byLabelCalls.every((label) => label === "settings-mio")).toBe(true);
+  expect(idle.target("settings")!.writes).toEqual([]);
+  expect(idle.target("threads")!.writes).toEqual([]);
+  expect(idle.target("settings-mio")!.writes.length).toBeGreaterThan(0);
+
+  const kick = harness({ boundId: "mio", targets });
+  await kick.wiring.onSettingsOpenedAngry();
+  await kick.flush();
+  await kick.advance(7000);
+
+  expect(kick.byLabelCalls.length).toBeGreaterThan(0);
+  expect(kick.byLabelCalls.every((label) => label === "settings-mio")).toBe(true);
+  expect(kick.target("settings")!.writes).toEqual([]);
+  expect(kick.target("threads")!.writes).toEqual([]);
+  expect(kick.target("settings-mio")!.writes.length).toBeGreaterThan(0);
+});
