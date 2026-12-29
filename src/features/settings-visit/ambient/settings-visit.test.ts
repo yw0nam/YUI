@@ -215,6 +215,7 @@ function harness(
     },
   };
   const onAngryStay = vi.fn();
+  let mood = opts.mood ?? "neutral";
   const settingsVisit = createSettingsVisit({
     settingsLabel: "settings",
     storage: opts.storage ?? fakeStorage(),
@@ -234,7 +235,7 @@ function harness(
       ...avatarFixture().stage,
       ...(opts.edgeEntries && { edge_entries: opts.edgeEntries }),
     }),
-    mood: () => opts.mood ?? "neutral",
+    mood: () => mood,
     random: () => opts.roll ?? 0,
     onAngryStay,
   });
@@ -301,6 +302,9 @@ function harness(
     },
     setTravelling: (on: boolean) => {
       travelling = on;
+    },
+    setMood: (next: string) => {
+      mood = next;
     },
     onAngryStay,
   };
@@ -767,6 +771,61 @@ describe("createSettingsVisit", () => {
     expect(h.dock.attach).not.toHaveBeenCalled();
     expect(h.playMotion).not.toHaveBeenCalled();
     expect(h.settingsVisit.placeOf()).toBe("desktop");
+  });
+
+  it("waits for a trip home in progress before handing an angry reopen over", async () => {
+    const h = await docked();
+    const dropped = deferred<void>();
+    h.locomotion.drop.mockImplementationOnce(async () => {
+      await dropped.promise;
+    });
+    const home = h.settingsVisit.onStage(null);
+    await h.pickUp();
+    await vi.waitFor(() => expect(h.ticks.size).toBe(1));
+    for (const ms of [90, 360, 360, 90]) h.tick(ms);
+    await vi.waitFor(() => expect(h.locomotion.drop).toHaveBeenCalledOnce());
+
+    h.setMood("angry");
+    await h.settingsVisit.onStage(stageSpot);
+
+    expect(h.onAngryStay).not.toHaveBeenCalled();
+    dropped.resolve();
+    await h.finish(home);
+    await vi.waitFor(() => expect(h.onAngryStay).toHaveBeenCalledOnce());
+    expect(h.onAngryStay.mock.invocationCallOrder[0]).toBeGreaterThan(
+      h.locomotion.drop.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("drops the angry handover when Settings closes again or a move takes her during the trip", async () => {
+    {
+      const h = await docked();
+      const blocked = deferred<void>();
+      h.locomotion.abortTravel.mockReturnValueOnce(blocked.promise);
+      const trip = h.settingsVisit.onStage(null);
+      await vi.waitFor(() => expect(h.locomotion.abortTravel).toHaveBeenCalled());
+      h.setMood("angry");
+      await h.settingsVisit.onStage(stageSpot);
+      await h.settingsVisit.onStage(null);
+
+      blocked.resolve();
+      await h.finish(trip);
+      expect(h.onAngryStay).not.toHaveBeenCalled();
+    }
+    for (const by of ["drag", "agent"] as const) {
+      const h = await docked();
+      const blocked = deferred<void>();
+      h.locomotion.abortTravel.mockReturnValueOnce(blocked.promise);
+      const trip = h.settingsVisit.onStage(null);
+      await vi.waitFor(() => expect(h.locomotion.abortTravel).toHaveBeenCalled());
+      h.setMood("angry");
+      await h.settingsVisit.onStage(stageSpot);
+      await h.abort(by);
+
+      blocked.resolve();
+      await h.finish(trip);
+      expect(h.onAngryStay, by).not.toHaveBeenCalled();
+    }
   });
 
   it("plays one entry clip of her Mood's set once docked, never the set's last one", async () => {
