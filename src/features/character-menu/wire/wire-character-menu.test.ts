@@ -49,6 +49,7 @@ const STATE = {
   voice: "",
   pace: "normal" as const,
   waiting: 0,
+  lettersUnread: 0,
   attitude: null,
 };
 const KNOBS = {
@@ -105,6 +106,7 @@ function wired() {
     voice: vi.fn(),
     pace: vi.fn(),
     threads: vi.fn(),
+    letters: vi.fn(),
     unified: vi.fn(),
     reset: vi.fn(),
     turnOff: vi.fn(),
@@ -140,6 +142,7 @@ function wired() {
       subscribeChoices: () => () => {},
       subscribeAttitude: () => () => {},
       subscribeThings: () => () => {},
+      subscribeLetters: () => () => {},
       isTauri: () => true,
     }).dispose,
   );

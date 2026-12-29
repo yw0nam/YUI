@@ -181,6 +181,8 @@ export interface MenuState {
   pace: BasePace;
   /** The waiting Threads. */
   waiting: number;
+  /** The open letters not read yet. */
+  lettersUnread: number;
   /** Her attitude toward the user; null while Relations are off. */
   attitude: Attitude | "none" | null;
   /** The picks this open may resist; absent when none. */
@@ -233,7 +235,7 @@ export type CharacterMenuAction =
   | { action: "pace"; value: BasePace }
   | { action: "settings"; value?: "character" | "voice" }
   | { action: "threads"; value: ThreadsTab }
-  | { action: "things" | "stepAside" | "reset" | "turnOff" | "quit"; value?: undefined }
+  | { action: "things" | "stepAside" | "letters" | "reset" | "turnOff" | "quit"; value?: undefined }
   | { action: "take"; value: "left" | "right" }
   | { action: "putBack"; value?: undefined }
   | { action: "hover"; value: "slot" | "held" | null }
@@ -341,11 +343,12 @@ function menuState(v: unknown): MenuState | undefined {
   const voices = menuOptions(s.voices);
   const rest = restState(s.rest);
   const { talk, things, clickThrough, listen, unified, body, voice, pace, waiting, attitude } = s;
-  const { resistibleActions, hold, focusBreak } = s;
+  const { lettersUnread, resistibleActions, hold, focusBreak } = s;
   if (rest === undefined || ![talk, clickThrough, listen, unified].every(isBool)) return undefined;
   if (things !== null && things !== "ready" && things !== "busy") return undefined;
   if (!bodies || !voices || !isString(body) || !isString(voice)) return undefined;
-  if (!isBasePace(pace) || !isFiniteNumber(waiting)) return undefined;
+  if (!isBasePace(pace) || !isFiniteNumber(waiting) || !isNonNegative(lettersUnread))
+    return undefined;
   if (attitude !== null && attitude !== "none" && !isAttitude(attitude)) return undefined;
   if (
     resistibleActions !== undefined &&
@@ -369,6 +372,7 @@ function menuState(v: unknown): MenuState | undefined {
     voice,
     pace,
     waiting,
+    lettersUnread,
     attitude,
     ...(resistibleActions === undefined
       ? {}
@@ -436,6 +440,7 @@ const MENU_ACTION_VALUES: Record<CharacterMenuAction["action"], (v: unknown) => 
   pace: isBasePace,
   settings: (v) => v === undefined || v === "character" || v === "voice",
   threads: isThreadsTab,
+  letters: (v) => v === undefined,
   reset: (v) => v === undefined,
   turnOff: (v) => v === undefined,
   quit: (v) => v === undefined,

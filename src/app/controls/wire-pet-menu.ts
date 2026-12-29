@@ -63,6 +63,10 @@ export function wirePetMenu(deps: {
   conversation: Parameters<typeof createCharacterMenuPorts>[0]["conversation"];
   webSocketClient: Parameters<typeof createCharacterMenuPorts>[0]["webSocketClient"];
   threads: Parameters<typeof createCharacterMenuPorts>[0]["threads"];
+  /** This preset's letters: open() counts the unread ones, and changes redraw the menu. */
+  letters: { open(): readonly { read_at: number | null }[]; subscribe(cb: () => void): () => void };
+  /** Opens the Letters window. */
+  openLetters: () => void;
   stopTurn: () => void;
   clearLocalAccess: () => Promise<void> | void;
   playful: Pick<PlayfulWiring, "handleResisted" | "getResistibleActions" | "quitTake">;
@@ -122,6 +126,7 @@ export function wirePetMenu(deps: {
         for (const off of offs) off?.();
       };
     },
+    subscribeLetters: (cb) => deps.letters.subscribe(cb),
     subscribeHold: deps.playful.quitTake.subscribe,
     onClosed: deps.playful.quitTake.drop,
     ports: createCharacterMenuPorts({
@@ -145,6 +150,8 @@ export function wirePetMenu(deps: {
       getDefaultChatApi: quickControlsConfigDefaults(deps.config).getDefaultChatApi,
       webSocketClient: deps.webSocketClient,
       threads: deps.threads,
+      letters: deps.letters,
+      openLetters: deps.openLetters,
       stopTurn: deps.stopTurn,
       clearLocalAccess: deps.clearLocalAccess,
       getResistibleActions: deps.playful.getResistibleActions,

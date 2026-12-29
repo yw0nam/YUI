@@ -107,6 +107,7 @@ export function MenuPill({ item, variant = "pill", state }: MenuPillProps) {
         <span className={clsx("yui-cmenu__label", item.named && "is-named")}>{label}</span>
         {item.value !== undefined && <span className="yui-cmenu__value">{item.value}</span>}
       </span>
+      {item.dot && <span className="yui-cmenu__dot" aria-hidden="true" />}
       {(item.role === "list" || item.tone === "trouble") && <Glyph {...CHEVRON} />}
       {item.role === "choice" && (item.on || variant === "measure") && <Glyph {...CHECK} />}
     </button>

@@ -165,9 +165,22 @@
   font-weight: 500;
 }
 
+/* Marks an item with something new; the value line says it in words. */
+.yui-cmenu__dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--yui-accent);
+}
+
 /* No column widens for a value or for a name the user gave. */
 .yui-cmenu__measure :is(.yui-cmenu__value, .yui-cmenu__label.is-named) {
   width: 0;
+}
+
+.yui-cmenu__measure .yui-cmenu__dot {
+  display: none;
 }
 
 .yui-cmenu__pill.is-on {

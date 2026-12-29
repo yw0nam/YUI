@@ -64,6 +64,7 @@ const MENU_STATE = {
   voice: "",
   pace: "normal",
   waiting: 2,
+  lettersUnread: 0,
   attitude: "warm",
 };
 const MENU_OPEN = {
@@ -964,6 +965,7 @@ describe("Character menu channel", () => {
     { type: "state", id: "main#1", state: MENU_STATE },
     { type: "state", id: "main#1", state: { ...MENU_STATE, things: "busy" } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, things: null } },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, lettersUnread: 2 } },
     { type: "close", id: "main#1" },
     { type: "shown", id: "main#1" },
     {
@@ -994,6 +996,7 @@ describe("Character menu channel", () => {
     { type: "action", id: "main#1", action: "settings", value: "voice" },
     { type: "action", id: "main#1", action: "settings" },
     { type: "action", id: "main#1", action: "threads", value: "terminal" },
+    { type: "action", id: "main#1", action: "letters" },
     { type: "action", id: "main#1", action: "turnOff" },
     { type: "action", id: "main#1", action: "take", value: "left" },
     { type: "action", id: "main#1", action: "take", value: "right" },
@@ -1195,6 +1198,7 @@ describe("Character menu channel", () => {
     { type: "state", id: "main#1", state: { ...MENU_STATE, rest: true } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, clickThrough: "yes" } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, things: true } },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, lettersUnread: -1 } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, hold: null } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, hold: { phase: "carry" } } },
     {

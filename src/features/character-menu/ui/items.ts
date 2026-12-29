@@ -47,6 +47,8 @@ export interface MenuItem {
   on?: boolean;
   /** The small second line under the label: what is chosen, what is left, or On. */
   value?: string;
+  /** A dot after the value marks something new; decorative, as the value says it in words. */
+  dot?: boolean;
   /** Dimmed: a pick does nothing, and the keyboard still reaches it. */
   disabled?: boolean;
   /** The label is a name the user gave, which no column widens for. */
@@ -273,7 +275,10 @@ export function topItems(
         glyph: "step_aside",
         role: "action",
       },
-      list("more"),
+      {
+        ...list("more", state.lettersUnread > 0 ? t("letters.new") : undefined),
+        ...(state.lettersUnread > 0 ? { dot: true } : {}),
+      },
     ],
   };
 }
@@ -282,6 +287,7 @@ export function topItems(
 export function moreRightItems(kind: MenuKind, state: MenuState): MenuItem[] {
   // The waiting count belongs to main, which owns the Threads.
   const waits = kind === "main" && state.waiting > 0;
+  const unread = state.lettersUnread > 0;
   return [
     {
       id: "threads",
@@ -289,6 +295,14 @@ export function moreRightItems(kind: MenuKind, state: MenuState): MenuItem[] {
       glyph: "threads",
       role: "action",
       value: waits ? t("threads.waiting_count", { n: state.waiting }) : undefined,
+    },
+    {
+      id: "letters",
+      label: t("letters.title"),
+      glyph: "letter",
+      role: "action",
+      value: unread ? t("letters.new_count", { n: state.lettersUnread }) : undefined,
+      ...(unread ? { dot: true } : {}),
     },
     toggle("unified", "character_menu.unified", state.unified),
     { id: "terminal", label: t("terminal.title"), glyph: "terminal", role: "action" },

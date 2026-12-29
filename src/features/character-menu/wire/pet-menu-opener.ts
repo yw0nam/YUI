@@ -53,6 +53,8 @@ export function createPetMenuOpener(deps: {
   subscribeAttitude(cb: () => void): () => void;
   /** Things to do's changes, which redraw a shown menu without a click. */
   subscribeThings(cb: () => void): () => void;
+  /** Her letters' changes, which redraw a shown menu without a click. */
+  subscribeLetters(cb: () => void): () => void;
   /** The Quit take's changes, which redraw a shown menu without a click. */
   subscribeHold?(cb: () => void): () => void;
   /** The menu `open("rows")` shows. */
@@ -95,6 +97,7 @@ export function createPetMenuOpener(deps: {
   const offChoices = deps.subscribeChoices(sendState);
   const offAttitude = deps.subscribeAttitude(sendState);
   const offThings = deps.subscribeThings(sendState);
+  const offLetters = deps.subscribeLetters(sendState);
   const offHold = deps.subscribeHold?.(sendState);
   const offRows = deps.rows?.subscribe(sendState);
 
@@ -220,6 +223,7 @@ export function createPetMenuOpener(deps: {
       offChoices();
       offAttitude();
       offThings();
+      offLetters();
       offHold?.();
       offRows?.();
       if (!current) return;
