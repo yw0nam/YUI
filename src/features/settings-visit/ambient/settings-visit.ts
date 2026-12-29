@@ -17,8 +17,8 @@
  * move. Her home and that opt-out sit in session storage, so a reload of her window finds the open
  * session again.
  *
- * While her Mood is angry she comes to the stage like any visit, with no entry clip: she plays
- * `sulk` once docked.
+ * A fresh visit while her Mood is angry stays on her desktop and hands the open to `onAngryStay`;
+ * a reload on the stage docks again as any visit.
  */
 
 import type { HoldOptions } from "../../../ambient/locomotion/hold/holds";
@@ -49,7 +49,6 @@ import { createStagePin } from "./stage-pin";
 
 const log = createLogger("settings-visit");
 
-const SULK_MOTION_ID = "sulk";
 const DRAG_MOTION_ID = "drag";
 
 /** Slow at the start, faster through the middle, slow again on arrival. */
@@ -105,6 +104,8 @@ export interface SettingsVisitDeps {
   stage(): StageConfig;
   /** Her Mood in force: the emotion id, or neutral when none. */
   mood(): string;
+  /** A fresh visit while her Mood is angry stays on the desktop and hands the open to this. */
+  onAngryStay(): void | Promise<void>;
   /** A draw in [0, 1) for the entry pick. */
   random(): number;
 }
@@ -403,6 +404,17 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     }
   }
 
+  /** Hands an angry Settings open over; a refusal never fails the visit. */
+  function handOffAngry(): void {
+    const fail = (err: unknown): void =>
+      log.warn("settings_visit_angry_stay_failed", { error: String(err) });
+    try {
+      void Promise.resolve(deps.onAngryStay()).catch(fail);
+    } catch (err) {
+      fail(err);
+    }
+  }
+
   async function start(spot: StageSpot): Promise<void> {
     const stored = load();
     if (stored && "stays" in stored) {
@@ -416,9 +428,14 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
       log.info("settings_visit_stayed");
     };
     if (deps.isBusy()) return stay();
-    const stage = deps.stage();
     const mood = deps.mood();
-    const angry = mood === "angry";
+    // A fresh angry visit stays on the desktop; a reload on the stage docks again as any visit.
+    if (!stored && mood === "angry") {
+      stay();
+      handOffAngry();
+      return;
+    }
+    const stage = deps.stage();
     session = "on-stage";
     const id = takeOver();
     // Whoever moves her owns her; on the stage her bounds are the stage spot's, not her desktop spot's.
@@ -444,7 +461,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
       // A trip home that this window interrupted keeps the desktop spot and size she left from.
       home ??= { ...at, ...size };
       store({ home });
-      if (!angry) entry = pickEntry(stage.entry_sets, mood, lastClips, deps.random);
+      entry = pickEntry(stage.entry_sets, mood, lastClips, deps.random);
       pin.plan((entry && stage.edge_entries[entry.clip]) ?? null);
       await travel(id, target, 1);
     }
@@ -466,7 +483,6 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
       feet: deps.characterAnchor()?.y ?? null,
       frame: target,
     });
-    if (angry) setDown({ id: SULK_MOTION_ID });
     if (entry) {
       const entryClaim = setDown({ id: entry.clip });
       lastClips.set(entry.set, entry.clip);

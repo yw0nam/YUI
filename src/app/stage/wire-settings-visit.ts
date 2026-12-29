@@ -41,8 +41,8 @@ export function wireSettingsVisit(deps: {
     | "ready"
   >;
   peek: { active(): boolean; exit(): Promise<void> };
-  /** Whether she may claim the body now, ignoring the Character menu's locomotion hold. */
-  availability: Pick<CharacterAvailability, "canClaimBody">;
+  /** Whether she may claim the body now, ignoring the Character menu's locomotion hold, and her standing and freedom. */
+  availability: Pick<CharacterAvailability, "canClaimBody" | "isStanding" | "isFree">;
   /** Whether the launch Entrance still runs, so a spot must wait for it. */
   isEntranceRunning?: () => boolean;
   renderer: Renderer;
@@ -74,6 +74,11 @@ export function wireSettingsVisit(deps: {
     reducedMotion: prefersReducedMotion,
     stage: deps.getStageConfig,
     mood: () => deps.activeMood.read(Date.now())?.emotion_id ?? "neutral",
+    onAngryStay: () => {
+      if (deps.availability.isStanding() && deps.availability.isFree() && !prefersReducedMotion()) {
+        deps.renderer.playMotion({ id: "sulk" });
+      }
+    },
     random: Math.random,
   });
   const failed = (err: unknown): void => log.warn("settings_visit_failed", { error: String(err) });
