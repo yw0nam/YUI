@@ -107,7 +107,8 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
       await deps.frame.frameWindow().moveTo(plan.standX, plan.standY);
       if (signal.aborted) return "lost";
       // She is hidden, so the pose her release left blending is cut to standing before she shows.
-      deps.renderer.cutPose();
+      await deps.renderer.cutPose();
+      if (signal.aborted) return "lost";
       hidden = false;
       await deps.renderer.appear();
       if (signal.aborted) return "lost";
@@ -122,7 +123,11 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
       if (hidden) {
         // She vanished and the run ended before she appeared: put her on the floor below, then show her.
         await placeOnFloor();
-        deps.renderer.cutPose();
+        try {
+          await deps.renderer.cutPose();
+        } catch (err) {
+          log.warn("window_push_cut_failed", { error: String(err) });
+        }
         await show();
       }
     },
