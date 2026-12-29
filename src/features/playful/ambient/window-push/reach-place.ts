@@ -106,12 +106,7 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
     async go(plan, abort) {
       const { signal } = abort;
       if (signal.aborted) return "lost";
-      if (plan.walk) {
-        // After a held vanish she appears on the floor first, then walks.
-        if (hidden) {
-          await show();
-          if (signal.aborted) return "lost";
-        }
+      if (plan.walk && !hidden) {
         const outcome = await walkTo(plan.standX, abort);
         return signal.aborted ? "lost" : outcome;
       }

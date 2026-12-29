@@ -1058,11 +1058,7 @@ it("lets a seat or a peek go first, waits for her posture to clear before the fi
   h.tick(STEP_MS);
   await h.flush();
   expect(await started).toBe(true);
-  expect(h.played).toEqual([
-    { id: "walk", mirror: false },
-    { id: "idle", mirror: false },
-    { id: "window_kick", mirror: true },
-  ]);
+  expect(h.played).toEqual([{ id: "window_kick", mirror: true }]);
 
   // With no plan nothing touches her: no hold and no release.
   const none = harness({ targets: [], peekActive: true, perched: true });
@@ -1216,8 +1212,12 @@ it.each<"peek" | "abortTravel">([
   expect(await h.push.kickSettings("settings")).toBe(true);
   await h.flush();
   expect(h.played).toEqual([
-    { id: "walk", mirror: false },
-    { id: "idle", mirror: false },
+    ...(reject === "peek"
+      ? []
+      : [
+          { id: "walk", mirror: false },
+          { id: "idle", mirror: false },
+        ]),
     { id: "window_kick", mirror: true },
   ]);
 });
