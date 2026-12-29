@@ -53,6 +53,9 @@ interface TargetSpec {
 
 const SETTINGS_FRAME: ScreenRect = { x: 1000, y: 300, width: 500, height: 680 };
 const THREADS_FRAME: ScreenRect = { x: 900, y: 300, width: 500, height: 680 };
+/** A Settings window high above her reach: she can only vanish beside it. */
+const HIGH_SETTINGS: ScreenRect = { x: 1000, y: 0, width: 500, height: 300 };
+const FLOOR_Y = MONITOR.workArea.y + MONITOR.workArea.height;
 
 type StartedMotion = Extract<MotionChangeEvent, { type: "started" }>["motion"];
 
@@ -70,22 +73,26 @@ function harness(
     allowed?: boolean;
     suspended?: boolean;
     reject?: "peek" | "abortTravel";
+    /** She starts seated on a window (the bus clears the perch) or in the armchair (cut at once). */
+    seat?: "window" | "armchair";
   } = {},
 ) {
   const petFrame: ScreenRect = {
     ...(opts.pet ?? { x: 500, y: 680, width: 300, height: 400 }),
   };
-  // Her feet and body box follow her window: 150, 360 and 70, 60 inside it.
+  let seated = opts.seat !== undefined;
+  let seatClearing = false;
+  // Her feet and body box follow her window: standing 150, 360 and 70, 60 inside it; seated higher.
   const footprint = async () => ({
-    feet: { x: petFrame.x + 150, y: petFrame.y + 360 },
-    box: { x: petFrame.x + 70, y: petFrame.y + 60, width: 160, height: 300 },
-    seat: { x: petFrame.x + 150, y: petFrame.y + 250 },
+    feet: { x: petFrame.x + 150, y: petFrame.y + (seated ? 140 : 360) },
+    box: { x: petFrame.x + 70, y: petFrame.y + (seated ? 0 : 60), width: 160, height: 300 },
+    seat: { x: petFrame.x + 150, y: petFrame.y + (seated ? 60 : 250) },
   });
 
   let clock = 1_000_000;
   let elapsedS = 0;
   let buttonDown = opts.button ?? false;
-  let perched = opts.perched ?? false;
+  let perched = opts.perched ?? opts.seat === "window";
   let peekActive = opts.peekActive ?? false;
   let allowed = opts.allowed ?? true;
   let suspended = opts.suspended ?? false;
@@ -168,6 +175,12 @@ function harness(
   const tick = (ms: number): void => {
     // The real app suspends the frame loop at once under a screen lock or Step aside.
     if (suspended) return;
+    // A released window sit clears through the dispatcher pump on the next frame.
+    if (seatClearing) {
+      seatClearing = false;
+      seated = false;
+      perched = false;
+    }
     clock += ms;
     elapsedS += ms / 1000;
     const ctx = { dt: ms / 1000, elapsed: elapsedS, vrm: null as never };
@@ -259,6 +272,7 @@ function harness(
     opts?: { endsOnDrag?: boolean; onAbort?: (by: "agent" | "drag") => void };
   }> = [];
   let held = false;
+  const drops: Array<{ place: true }> = [];
   const locomotion: WindowPushDeps["locomotion"] = {
     hold: (holder, on, opts) => {
       held = on;
@@ -274,6 +288,16 @@ function harness(
     },
     release: () => {
       calls.push("release");
+      if (seated) {
+        if (opts.seat === "armchair") seated = false;
+        else seatClearing = true;
+      }
+    },
+    drop: async (opts) => {
+      calls.push("drop");
+      drops.push(opts);
+      const feet = await footprint();
+      petFrame.y += FLOOR_Y - feet.feet.y;
     },
   };
   const peek: WindowPushDeps["peek"] = {
@@ -404,6 +428,7 @@ function harness(
     abort: (by: "agent" | "drag") => holds.findLast((h) => h.on)?.opts?.onAbort?.(by),
     events,
     calls,
+    drops,
     walkedTo,
     hitTestMoves,
     done,
@@ -1100,4 +1125,61 @@ it.each<["gate" | "lost_clip"]>([
   expect(h.isHidden()).toBe(false);
   expect(h.isHeld()).toBe(false);
   expect(h.done).toEqual([]);
+});
+
+it.each<"window" | "armchair">([
+  "window",
+  "armchair",
+])("a %s seat is let go and placed on the floor before the kick is planned to be walked", async (seat) => {
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    pet: { x: 500, y: 480, width: 300, height: 400 },
+    seat,
+  });
+  const started = h.push.kickSettings("settings");
+  await h.flush();
+  h.tick(STEP_MS);
+  await h.flush();
+  expect(await started).toBe(true);
+  await h.flush();
+
+  expect(h.calls).toEqual(["hold", "abort-travel", "release", "drop"]);
+  expect(h.drops).toEqual([{ place: true }]);
+  expect(h.walkedTo).toEqual([714]);
+  expect(h.events).toEqual([]);
+  expect(h.played).toEqual([{ id: "window_kick", mirror: true }]);
+
+  await h.advance(1910);
+  expect(h.x("settings")).toBe(1420);
+  await h.advance(5200);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([714, 680]);
+  expect(h.done).toHaveLength(1);
+});
+
+it.each<"window" | "armchair">([
+  "window",
+  "armchair",
+])("after a %s seat is released, her way home is the floor below where she sat", async (seat) => {
+  const h = harness({
+    targets: [{ label: "settings", listed: HIGH_SETTINGS }],
+    pet: { x: 500, y: 480, width: 300, height: 400 },
+    seat,
+  });
+  const started = h.push.kickSettings("settings");
+  await h.flush();
+  h.tick(STEP_MS);
+  await h.flush();
+  expect(await started).toBe(true);
+  await h.flush();
+
+  expect(h.events).toEqual(["vanish", "appear"]);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([714, 108]);
+  expect(h.played).toEqual([{ id: "window_kick", mirror: true }]);
+
+  await h.advance(7000);
+  expect(h.events).toEqual(["vanish", "appear", "vanish", "appear"]);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([500, 680]);
+  expect(h.isHidden()).toBe(false);
+  expect(h.x("settings")).toBe(1420);
+  expect(h.done).toHaveLength(1);
 });

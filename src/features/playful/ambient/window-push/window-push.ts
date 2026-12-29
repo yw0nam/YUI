@@ -71,6 +71,8 @@ export interface WindowPushDeps {
     hold(holder: "window-push", on: boolean, opts?: HoldOptions): void;
     abortTravel(): Promise<void>;
     release(): void;
+    /** Places her window on the floor below where she stands, as at launch: no fall, no event. */
+    drop(opts: { place: true }): Promise<void>;
   };
   /** Leaves the side-peek she may hold. */
   peek: { active(): boolean; exit(): Promise<void> };
