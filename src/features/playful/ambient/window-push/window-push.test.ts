@@ -52,6 +52,7 @@ interface TargetSpec {
 }
 
 const SETTINGS_FRAME: ScreenRect = { x: 1000, y: 300, width: 500, height: 680 };
+const THREADS_FRAME: ScreenRect = { x: 900, y: 300, width: 500, height: 680 };
 
 type StartedMotion = Extract<MotionChangeEvent, { type: "started" }>["motion"];
 
@@ -63,6 +64,7 @@ function harness(
     targets?: TargetSpec[];
     /** Her window frame in screen points, by default (500, 680) 300 × 400. */
     pet?: ScreenRect;
+    button?: boolean;
   } = {},
 ) {
   const petFrame: ScreenRect = {
@@ -77,6 +79,7 @@ function harness(
 
   let clock = 1_000_000;
   let elapsedS = 0;
+  let buttonDown = opts.button ?? false;
   let hidden = false;
 
   const played: Array<{ id: string; mirror: boolean }> = [];
@@ -237,6 +240,7 @@ function harness(
   const push = createWindowPush({
     listWindows: async () => targets.map((t) => ({ ...t.state.listed })),
     windowByLabel: async (label) => byLabel.get(label)?.win ?? null,
+    primaryButtonDown: async () => buttonDown,
     frame: {
       frameWindow: () => petWindow,
       listMonitors: async () => [MONITOR],
@@ -319,6 +323,9 @@ function harness(
     advance,
     flush,
     isHidden: () => hidden,
+    setButton: (down: boolean) => {
+      buttonDown = down;
+    },
   };
 }
 
@@ -433,5 +440,56 @@ describe("createWindowPush", () => {
         reacted: { face: "angry", motion: "window_kick" },
       },
     ]);
+  });
+
+  type ContactCase = {
+    name: string;
+    /** Starts from a Settings kick; else an idle push of the Threads window. */
+    kick: boolean;
+    /** "start": focused before the plan; "contact": focused only from just before contact. */
+    focused?: "start" | "contact";
+    fullscreen?: boolean;
+    button?: boolean;
+  };
+
+  it.each<ContactCase>([
+    {
+      name: "a pressed button on the focused Settings window",
+      kick: true,
+      focused: "start",
+      button: true,
+    },
+    { name: "a fullscreen window", kick: true, fullscreen: true },
+    { name: "a focused window at idle", kick: false, focused: "contact" },
+  ])("$name at contact: the clip plays on and nothing moves or is reported", async ({
+    kick,
+    focused,
+    fullscreen,
+    button,
+  }) => {
+    const h = harness({
+      targets: kick
+        ? [{ label: "settings", listed: SETTINGS_FRAME, focused: focused === "start" }]
+        : [{ label: "threads", listed: THREADS_FRAME }],
+    });
+    const label = kick ? "settings" : "threads";
+    const started = kick ? await h.push.kickSettings("settings") : await h.push.pushNearby("kick");
+    expect(started).toBe(true);
+    await h.flush();
+
+    // Just before the contact frame (1.2 s) the user has the window.
+    await h.advance(1100);
+    if (button) h.setButton(true);
+    if (focused === "contact") h.target(label).focused = true;
+    if (fullscreen) h.target(label).fullscreen = true;
+    await h.advance(900);
+
+    expect(h.x(label)).toBe(kick ? 1000 : 900);
+    expect(h.written(label)).toEqual([]);
+
+    // The clip plays on to its end; onDone fires only for a window that moved.
+    await h.advance(5200);
+    expect(h.played.filter((p) => p.id === "window_kick")).toHaveLength(1);
+    expect(h.done).toEqual([]);
   });
 });
