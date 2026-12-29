@@ -12,14 +12,14 @@ use windows::Win32::{
         GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
     },
     UI::WindowsAndMessaging::{
-        GetWindow, GetWindowRect, GetWindowThreadProcessId, IsHungAppWindow, IsIconic, IsWindow,
-        IsWindowVisible, IsZoomed, SetWindowPos, GW_OWNER, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE,
-        SWP_NOSIZE, SWP_NOZORDER,
+        GetWindow, GetWindowLongW, GetWindowRect, GetWindowThreadProcessId, IsHungAppWindow,
+        IsIconic, IsWindow, IsWindowVisible, IsZoomed, SetWindowPos, GWL_EXSTYLE, GW_OWNER,
+        SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, WS_EX_TOPMOST,
     },
 };
 
-use super::{verdict, Target, Verdict, WindowFacts};
-use crate::os_event_watcher::windows::{foreground_root_owner, window_handle};
+use super::{verdict, windows_not_standard, Target, Verdict, WindowFacts};
+use crate::os_event_watcher::windows::{foreground_root_owner, window_class, window_handle};
 
 /// Whether `hwnd` is a live window owned by `pid`.
 fn window_of_pid(pid: i32, hwnd: HWND) -> bool {
@@ -129,7 +129,13 @@ pub(crate) fn check(pid: i32, window_number: u32) -> Verdict {
             root_owner == Some(window_number) && foreground_number != window_number
         });
         facts.minimized = unsafe { IsIconic(hwnd) }.as_bool();
-        facts.not_standard_window = unsafe { GetWindow(hwnd, GW_OWNER) }.is_ok();
+        let class = window_class(hwnd);
+        let topmost = unsafe { GetWindowLongW(hwnd, GWL_EXSTYLE) } as u32 & WS_EX_TOPMOST.0 != 0;
+        facts.not_standard_window = windows_not_standard(
+            unsafe { GetWindow(hwnd, GW_OWNER) }.is_ok(),
+            class.as_deref(),
+            topmost,
+        );
         facts.hung = unsafe { IsHungAppWindow(hwnd) }.as_bool();
         facts.maximized = unsafe { IsZoomed(hwnd) }.as_bool();
         facts.fullscreen = crate::os_event_watcher::window_covers_its_display(window_number);
@@ -139,22 +145,30 @@ pub(crate) fn check(pid: i32, window_number: u32) -> Verdict {
 }
 
 /// Moves the window's left edge to `x` in `window_bounds` points and keeps its y.
-pub(crate) fn move_window(pid: i32, window_number: u32, x: f64) -> Result<(), String> {
+pub(crate) fn move_window(pid: i32, window_number: u32, from_x: f64, x: f64) -> Result<(), String> {
     let hwnd = window_handle(window_number);
     if !window_of_pid(pid, hwnd) {
         return Err("foreign window not found".into());
     }
+    let mut before = RECT::default();
+    unsafe { GetWindowRect(hwnd, &mut before) }.map_err(|e| e.to_string())?;
     let (listed_x, scale) = crate::os_event_watcher::window_listed_x_scale(window_number)
         .ok_or_else(|| "foreign window not found".to_string())?;
-    let mut outer = RECT::default();
-    unsafe { GetWindowRect(hwnd, &mut outer) }.map_err(|e| e.to_string())?;
-    let new_left = outer.left + ((x - listed_x) * scale).round() as i32;
+    let mut after = RECT::default();
+    unsafe { GetWindowRect(hwnd, &mut after) }.map_err(|e| e.to_string())?;
+    if before != after {
+        return Ok(());
+    }
+    if !super::x_in_step(from_x, x, listed_x) {
+        return Err("foreign window moved".into());
+    }
+    let new_left = after.left + ((x - listed_x) * scale).round() as i32;
     unsafe {
         SetWindowPos(
             hwnd,
             None,
             new_left,
-            outer.top,
+            after.top,
             0,
             0,
             SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,

@@ -10,8 +10,8 @@ export interface ForeignWindowPorts {
   /** Whether the app is on the Excluded apps list, read at the contact. */
   excluded(app: string): boolean;
   check(pid: number, windowNumber: number): Promise<ForeignWindowCheck>;
-  /** Moves the window sideways; rejects when refused or gone. */
-  move(pid: number, windowNumber: number, x: number): Promise<void>;
+  /** Moves the window sideways from the last read `fromX` to `x`; rejects when refused, moved or gone. */
+  move(pid: number, windowNumber: number, fromX: number, x: number): Promise<void>;
   bounds(windowNumber: number): Promise<WindowRect | null>;
 }
 
@@ -21,13 +21,15 @@ export function createForeignWindow(
   windowNumber: number,
   app: string,
 ): PushTargetWindow {
+  let lastX = 0;
   return {
     async frame() {
       const rect = await ports.bounds(windowNumber);
       if (rect === null) throw new Error("window gone");
+      lastX = rect.x;
       return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
     },
-    moveTo: (x) => ports.move(pid, windowNumber, x),
+    moveTo: (x) => ports.move(pid, windowNumber, lastX, x),
     async blockedReason(idle) {
       if (!ports.enabled()) return "disabled";
       if (ports.excluded(app)) return "excluded";

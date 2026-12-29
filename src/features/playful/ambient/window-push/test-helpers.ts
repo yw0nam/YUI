@@ -88,10 +88,8 @@ export interface ForeignTargetSpec {
   outer?: ScreenRect;
   /** The native check's verdict; an array answers in order and repeats the last. */
   check: "movable" | "in_use" | "fixed" | readonly ("movable" | "in_use" | "fixed")[];
-  /** How many writes the window shows behind the latest write; a busy answer queues its move too. */
+  /** How many writes the window shows behind the latest write. */
   lag?: number;
-  /** The app is busy: true skips every step, a number skips that many steps. */
-  busy?: boolean | number;
   /** The app refuses a move: every call rejects. */
   refuse?: boolean;
   /** The app accepts a move but its window stays where it was. */
@@ -384,7 +382,6 @@ export function createPushScene(opts: PushSceneOpts = {}) {
       checkIndex: 0,
       lag: spec.lag ?? 0,
       pending: [] as number[],
-      busyRemaining: spec.busy === true ? Infinity : typeof spec.busy === "number" ? spec.busy : 0,
       refuse: spec.refuse ?? false,
       swallow: spec.swallow ?? false,
       gone: spec.gone ?? false,
@@ -421,16 +418,19 @@ export function createPushScene(opts: PushSceneOpts = {}) {
     if (!t || t.state.gone) throw new Error("window gone");
     return nextCheck(t.state);
   };
-  const moveForeignWindow = async (pid: number, windowNumber: number, x: number): Promise<void> => {
+  const moveForeignWindow = async (
+    pid: number,
+    windowNumber: number,
+    _fromX: number,
+    x: number,
+  ): Promise<void> => {
     const t = foreignOf(pid, windowNumber);
     if (!t || t.state.gone) throw new Error("window gone");
     if (t.state.refuse) throw new Error("refused");
-    const busy = t.state.busyRemaining > 0;
-    if (busy) t.state.busyRemaining -= 1;
-    if (!busy) t.state.writes.push([x, t.state.outer.y]);
-    if (!busy && t.state.swallow) return;
+    t.state.writes.push([x, t.state.outer.y]);
+    if (t.state.swallow) return;
     if (t.state.lag <= 0) {
-      if (!busy) t.state.outer.x = x;
+      t.state.outer.x = x;
     } else {
       t.state.pending.push(x);
       if (t.state.pending.length > t.state.lag) {

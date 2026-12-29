@@ -26,7 +26,7 @@ pub(super) fn is_fullscreen_quns(state: i32) -> bool {
 pub(super) const FULLSCREEN_TOP_ALLOWANCE: f64 = 40.0;
 
 /// Whether window rect `(x, y, w, h)` covers display rect `(x, y, w, h)` within `tolerance`.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
 pub fn is_rect_covering_display(
     win: (f64, f64, f64, f64),
     disp: (f64, f64, f64, f64),

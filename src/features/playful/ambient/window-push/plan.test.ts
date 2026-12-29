@@ -210,7 +210,7 @@ const TWO_SEGMENTS: WalkableSegment[] = [
 type PlanPushCase = {
   name: string;
   windows: ListedWindow[];
-  targets: string[];
+  targets?: string[];
   /** The pushable-window predicate when the case is not about own labels. */
   canPush?: (window: ListedWindow) => boolean;
   body?: ScreenRect;
@@ -252,7 +252,6 @@ describe("planPush", () => {
     {
       name: "takes the nearest of an own and a foreign window",
       windows: [THREADS, FOREIGN],
-      targets: ["threads"],
       canPush: () => true,
       clip: "push",
       expected: {
@@ -555,7 +554,8 @@ describe("planPush", () => {
   ])("$name", ({ expected, ...row }) => {
     const canPush =
       row.canPush ??
-      ((window: ListedWindow) => window.ownLabel !== null && row.targets.includes(window.ownLabel));
+      ((window: ListedWindow) =>
+        window.ownLabel !== null && (row.targets?.includes(window.ownLabel) ?? false));
     const result = planPush({
       windows: row.windows,
       canPush,

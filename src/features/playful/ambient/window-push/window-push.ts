@@ -1,4 +1,4 @@
-/** Window push: she kicks or pushes one of YUI's own windows aside. */
+/** Window push: she kicks or pushes one of YUI's own windows or another app's window aside. */
 
 import type { HoldOptions } from "../../../../ambient/locomotion/hold/holds";
 import { createPostureWait } from "../../../../ambient/locomotion/posture-wait";
@@ -35,8 +35,8 @@ export interface OtherAppsDeps {
   /** Read once per idle push, only while the switch is on. */
   permission(): Promise<WindowMovePermissionState>;
   check(pid: number, windowNumber: number): Promise<ForeignWindowCheck>;
-  /** Moves the window sideways; rejects when refused or gone. */
-  move(pid: number, windowNumber: number, x: number): Promise<void>;
+  /** Moves the window sideways from the last read `fromX` to `x`; rejects when refused, moved or gone. */
+  move(pid: number, windowNumber: number, fromX: number, x: number): Promise<void>;
   /** The window's current frame in screen points, or null when it is gone. */
   bounds(windowNumber: number): Promise<WindowRect | null>;
 }

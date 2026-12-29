@@ -361,15 +361,20 @@ pub(crate) fn listed_x_scale(window_number: u32) -> Option<(f64, f64)> {
     Some((rect.left as f64 / scale, scale))
 }
 
-/// True when `hwnd`'s window class matches the shell-chrome blocklist.
-fn is_shell_chrome(hwnd: HWND) -> bool {
+/// `hwnd`'s window class name, `None` when Windows names none.
+pub(crate) fn window_class(hwnd: HWND) -> Option<String> {
     let mut buf = [0u16; 256];
     let len = unsafe { GetClassNameW(hwnd, &mut buf) };
     if len <= 0 {
-        return false;
+        return None;
     }
-    let class_name = String::from_utf16_lossy(&buf[..len as usize]);
-    SHELL_CLASS_BLOCKLIST.contains(&class_name.as_str())
+    Some(String::from_utf16_lossy(&buf[..len as usize]))
+}
+
+/// True when `hwnd`'s window class matches the shell-chrome blocklist.
+fn is_shell_chrome(hwnd: HWND) -> bool {
+    window_class(hwnd)
+        .is_some_and(|class_name| SHELL_CLASS_BLOCKLIST.contains(&class_name.as_str()))
 }
 
 /// True when DWM reports `hwnd` as cloaked (suspended UWP ghost window).

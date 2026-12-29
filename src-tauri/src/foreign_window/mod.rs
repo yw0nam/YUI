@@ -76,6 +76,25 @@ pub(crate) fn verdict(target: Target, facts: &WindowFacts) -> Verdict {
     }
 }
 
+/// Tolerance in points past either end of a step's expected x range.
+const STEP_X_TOLERANCE_PT: f64 = 4.0;
+
+/// Whether the window's x read now lies between `from_x` and `x` within the step tolerance.
+pub(crate) fn x_in_step(from_x: f64, x: f64, now_x: f64) -> bool {
+    let (low, high) = if from_x <= x {
+        (from_x, x)
+    } else {
+        (x, from_x)
+    };
+    now_x >= low - STEP_X_TOLERANCE_PT && now_x <= high + STEP_X_TOLERANCE_PT
+}
+
+/// Whether a Windows window is not a standard window: owned, a `#32770` dialog, or topmost.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(crate) fn windows_not_standard(owned: bool, class: Option<&str>, topmost: bool) -> bool {
+    owned || class == Some("#32770") || topmost
+}
+
 /// Whether `pid` belongs to another process, which YUI may read or move.
 fn foreign_pid(pid: i32) -> bool {
     pid > 0 && pid != std::process::id() as i32
@@ -102,21 +121,21 @@ pub(crate) fn check_target(pid: i32, window_number: u32) -> Verdict {
 }
 
 /// The sideways move for a foreign window, refusing YUI's own process.
-pub(crate) fn move_target(pid: i32, window_number: u32, x: f64) -> Result<(), String> {
+pub(crate) fn move_target(pid: i32, window_number: u32, from_x: f64, x: f64) -> Result<(), String> {
     if !foreign_pid(pid) {
         return Err("refusing to move a YUI window".into());
     }
     #[cfg(target_os = "macos")]
     {
-        macos::move_window(pid, window_number, x)
+        macos::move_window(pid, window_number, from_x, x)
     }
     #[cfg(target_os = "windows")]
     {
-        windows::move_window(pid, window_number, x)
+        windows::move_window(pid, window_number, from_x, x)
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
-        let _ = (window_number, x);
+        let _ = (window_number, from_x, x);
         Err("moving another app's window is unsupported on this platform".into())
     }
 }
@@ -150,10 +169,15 @@ pub async fn foreign_window_check(pid: i32, window_number: u32) -> &'static str 
         .unwrap_or("fixed")
 }
 
-/// Moves a foreign window sideways to `x` screen points; a busy app's skipped step is still `Ok(())`.
+/// Moves a foreign window sideways to `x` screen points from the last read `from_x`; a busy app's skipped step is still `Ok(())`.
 #[command]
-pub async fn move_foreign_window(pid: i32, window_number: u32, x: f64) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || move_target(pid, window_number, x))
+pub async fn move_foreign_window(
+    pid: i32,
+    window_number: u32,
+    from_x: f64,
+    x: f64,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || move_target(pid, window_number, from_x, x))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -327,6 +351,72 @@ mod tests {
 
         for (name, target, facts, expected) in cases {
             assert_eq!(verdict(target, &facts), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_step_x_lies_between_the_last_read_and_the_goal_within_tolerance() {
+        let cases: [(&str, f64, f64, f64, bool); 11] = [
+            ("at the start", 100.0, 120.0, 100.0, true),
+            ("half way", 100.0, 120.0, 110.0, true),
+            ("at the goal", 100.0, 120.0, 120.0, true),
+            ("4 pt outside", 100.0, 120.0, 96.0, true),
+            ("moved back by a hand", 100.0, 120.0, 90.0, false),
+            ("the seam", 1695.0, 1710.0, 840.0, false),
+            ("left: at the start", 120.0, 100.0, 120.0, true),
+            ("left: half way", 120.0, 100.0, 110.0, true),
+            ("left: at the goal", 120.0, 100.0, 100.0, true),
+            ("left: 4 pt outside", 120.0, 100.0, 124.0, true),
+            ("left: moved back by a hand", 120.0, 100.0, 130.0, false),
+        ];
+        for (name, from_x, x, now_x, expected) in cases {
+            assert_eq!(x_in_step(from_x, x, now_x), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn yui_own_process_is_refused_by_check_and_move() {
+        let own_pid = std::process::id() as i32;
+        assert_eq!(check_target(own_pid, 1), Verdict::Fixed);
+        assert_eq!(
+            move_target(own_pid, 1, 0.0, 10.0),
+            Err("refusing to move a YUI window".to_string())
+        );
+    }
+
+    #[test]
+    fn windows_non_standard_covers_owned_dialogs_and_topmost_windows() {
+        let cases: [(&str, bool, Option<&str>, bool, bool); 5] = [
+            (
+                "a standard unowned window",
+                false,
+                Some("Chrome_WidgetWin_1"),
+                false,
+                false,
+            ),
+            (
+                "an owned window",
+                true,
+                Some("Chrome_WidgetWin_1"),
+                false,
+                true,
+            ),
+            ("a dialog class", false, Some("#32770"), false, true),
+            (
+                "a topmost window",
+                false,
+                Some("ApplicationFrameWindow"),
+                true,
+                true,
+            ),
+            ("no class name", false, None, false, false),
+        ];
+        for (name, owned, class, topmost, expected) in cases {
+            assert_eq!(
+                windows_not_standard(owned, class, topmost),
+                expected,
+                "{name}"
+            );
         }
     }
 }
