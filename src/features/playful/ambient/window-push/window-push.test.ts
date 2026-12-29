@@ -1,6 +1,7 @@
 /** window-push.test.ts — kicking and pushing a YUI window aside: clips, contacts, the slide and the way back. */
 
 import { describe, expect, it } from "vitest";
+import type { DropOptions } from "../../../../ambient/locomotion/fall/faller";
 import { avatarFixture } from "../../../../config/load-test-helpers";
 import type { ScreenRect, WindowRect } from "../../../../contract";
 import { containsSeat } from "../../../../io/window/geometry/perch";
@@ -377,7 +378,7 @@ function harness(
     opts?: { endsOnDrag?: boolean; onAbort?: (by: "agent" | "drag") => void };
   }> = [];
   let held = false;
-  const drops: Array<{ place: true }> = [];
+  const drops: DropOptions[] = [];
   const locomotion: WindowPushDeps["locomotion"] = {
     hold: (holder, on, opts) => {
       held = on;
@@ -406,7 +407,7 @@ function harness(
     drop: async (dropOpts) => {
       calls.push("drop");
       timeline.push("drop");
-      drops.push(dropOpts);
+      drops.push(dropOpts ?? {});
       const feet = await footprint();
       petFrame.y += FLOOR_Y - feet.feet.y;
       opts.onDrop?.();
@@ -724,7 +725,7 @@ describe("createWindowPush", () => {
     expect(h.done).toHaveLength(1);
   });
 
-  it("vanishes beside a window she cannot walk to, and stays there when the clip ends", async () => {
+  it("vanishes beside a window she cannot walk to, then falls to the floor beside it", async () => {
     const h = harness({ targets: [{ label: "settings", listed: HIGH_SETTINGS }] });
 
     expect(await h.push.kickSettings("settings")).toBe(true);
@@ -743,10 +744,11 @@ describe("createWindowPush", () => {
     expect(h.events).toEqual(["vanish", "appear"]);
     expect(h.done).toEqual([]);
 
-    // The clip ends: she stays beside the window and onDone fires.
+    // The clip ends: she falls to the floor beside the window, then onDone fires.
     await h.advance(100);
     expect(h.events).toEqual(["vanish", "appear"]);
-    expect([h.petFrame.x, h.petFrame.y]).toEqual([714, 108]);
+    expect([h.petFrame.x, h.petFrame.y]).toEqual([714, 680]);
+    expect(h.drops).toEqual([{ suppressCue: true }]);
     expect(h.isHidden()).toBe(false);
     expect(h.isHeld()).toBe(false);
     expect(h.done).toEqual([
@@ -876,7 +878,7 @@ it.each<["drag" | "agent"]>([
   expect(h.done).toEqual([]);
 });
 
-it("a lost clip after the vanish leaves her visible where she stands", async () => {
+it("a lost clip after the vanish leaves her visible and falls beside the window", async () => {
   const h = harness({ targets: [{ label: "settings", listed: HIGH_SETTINGS }] });
   expect(await h.push.kickSettings("settings")).toBe(true);
   await h.flush();
@@ -887,7 +889,8 @@ it("a lost clip after the vanish leaves her visible where she stands", async () 
   await h.flush();
 
   expect(h.events).toEqual(["vanish", "appear"]);
-  expect([h.petFrame.x, h.petFrame.y]).toEqual([714, 108]);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([714, 680]);
+  expect(h.drops).toEqual([{ suppressCue: true }]);
   expect(h.releasedFaces).toEqual(["angry"]);
   expect(h.x("settings")).toBe(1000);
   expect(h.isHidden()).toBe(false);
@@ -1186,7 +1189,8 @@ it("a screen lock or Step aside ends the run without a tick, leaving her visible
   expect(h.releasedFaces).toEqual(["angry"]);
   expect(h.hitTestMoves.at(-1)).toBe(false);
   expect(h.events).toEqual(["vanish", "appear"]);
-  expect([h.petFrame.x, h.petFrame.y]).toEqual([714, 108]);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([714, 680]);
+  expect(h.drops).toEqual([{ suppressCue: true }]);
   expect(h.isHidden()).toBe(false);
   expect(h.played).toEqual([
     { id: "window_kick", mirror: true },
@@ -1261,29 +1265,28 @@ it.each<{
   target: ScreenRect;
   seat?: "window" | "armchair";
   peek?: boolean;
+  lift?: boolean;
   timeline: string[];
-  endPet: [number, number];
 }>([
   {
     name: "a window seat by a window she cannot walk to",
     target: HIGH_SETTINGS,
     seat: "window",
+    lift: true,
     timeline: ["hold", "vanish", "abort-travel", "release", "drop", "move 714,108", "appear"],
-    endPet: [714, 108],
   },
   {
     name: "a window seat by a window she could walk to",
     target: SETTINGS_FRAME,
     seat: "window",
     timeline: ["hold", "vanish", "abort-travel", "release", "drop", "move 714,680", "appear"],
-    endPet: [714, 680],
   },
   {
     name: "an armchair by a window she cannot walk to",
     target: HIGH_SETTINGS,
     seat: "armchair",
+    lift: true,
     timeline: ["hold", "vanish", "abort-travel", "release", "drop", "move 714,108", "appear"],
-    endPet: [714, 108],
   },
   {
     name: "a peek by a window she could walk to",
@@ -1299,14 +1302,13 @@ it.each<{
       "move 714,680",
       "appear",
     ],
-    endPet: [714, 680],
   },
 ])("vanishes first for $name, then lets her go, places her on the floor and travels", async ({
   target,
   seat,
   peek,
+  lift,
   timeline,
-  endPet,
 }) => {
   const h = harness({
     targets: [{ label: "settings", listed: target }],
@@ -1326,9 +1328,10 @@ it.each<{
   expect(h.drops).toEqual([{ place: true }]);
 
   await h.advance(7000);
-  expect(h.timeline).toEqual([...timeline, "hold-off"]);
+  expect(h.timeline).toEqual([...timeline, "hold-off", ...(lift ? ["drop"] : [])]);
   expect(h.x("settings")).toBe(1420);
-  expect([h.petFrame.x, h.petFrame.y]).toEqual(endPet);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([714, 680]);
+  expect(h.drops).toEqual([{ place: true }, ...(lift ? [{ suppressCue: true }] : [])]);
   expect(h.isHidden()).toBe(false);
   expect(h.isHeld()).toBe(false);
   expect(h.done).toHaveLength(1);
