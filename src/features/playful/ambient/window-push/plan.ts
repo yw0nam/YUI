@@ -1,6 +1,7 @@
 /** Window push plan: the slide's screen limit and choosing a window, side and standing place. */
 import type { ScreenRect } from "../../../../contract";
 import {
+  clampToWorkArea,
   floorPx,
   monitorAtLogical,
   type ScreenMonitor,
@@ -71,8 +72,17 @@ export function slideEnd(args: {
     const monitor = monitorAtLogical(monitors, frame.x + frame.width / 2, centreY);
     if (!monitor) return frame.x;
     const area = monitor.workArea;
-    const maxX = area.x + Math.max(0, area.width - frame.width);
-    return Math.min(Math.max(wanted, area.x), maxX);
+    const clamped = clampToWorkArea(
+      wanted,
+      frame.y,
+      frame.width,
+      frame.height,
+      area.x,
+      area.y,
+      area.width,
+      area.height,
+    ).x;
+    return Math.min(Math.max(clamped, Math.min(frame.x, wanted)), Math.max(frame.x, wanted));
   }
   const centreX = wanted + frame.width / 2;
   if (monitorAtLogical(monitors, centreX, centreY)) return wanted;
