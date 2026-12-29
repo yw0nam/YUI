@@ -526,6 +526,18 @@ describe("createArmchair", () => {
     expect(h.started.at(-1)).toEqual(["idle", 0]);
   });
 
+  it("a cut at once during the chair's fade-out drops it at once", async () => {
+    const h = await setup();
+    await h.rest("watch");
+    h.armchair.cut();
+    await h.run(0.1);
+    expect(h.chairSeen()).toBe(true);
+
+    h.armchair.cut(true);
+
+    expect(h.chairSeen()).toBe(false);
+  });
+
   it("a cut under a covering clip leaves no return to the chair", async () => {
     const h = await setup();
     await h.rest("watch");
