@@ -172,6 +172,7 @@ export function planPush<W extends ListedWindow>(args: {
   const offsetX = feet.x - petFrame.x;
   const offsetY = feet.y - petFrame.y;
   const contactAboveFeet = contactHeights[clip] * pxPerMetre;
+  const floorContactY = feet.y - contactAboveFeet;
   const distance = SLIDE_DISTANCE_PT[clip];
   let best: (PlanPushResult<W> & { away: number }) | null = null;
   const stripTop = (win: ListedWindow): number => win.y + EDGE_STRIP_PT;
@@ -185,17 +186,14 @@ export function planPush<W extends ListedWindow>(args: {
       const direction: -1 | 1 = side === "left" ? 1 : -1;
       const edgeX = side === "left" ? win.x : win.x + win.width;
       const standFeetX = edgeX - direction * CONTACT_PLANE_M * pxPerMetre;
-      const standFeetY = floorOnly
-        ? feet.y
-        : Math.min(
-            Math.max(feet.y, stripTop(win) + contactAboveFeet),
-            stripBottom(win) + contactAboveFeet,
-          );
-      const contactY = standFeetY - contactAboveFeet;
+      const contactY = floorOnly
+        ? floorContactY
+        : Math.min(Math.max(floorContactY, stripTop(win)), stripBottom(win));
       if (contactY < stripTop(win) || contactY > stripBottom(win)) continue;
+      const onHerFloor = contactY === floorContactY;
+      const standFeetY = onHerFloor ? feet.y : contactY + contactAboveFeet;
       const standX = standFeetX - offsetX;
       const standY = standFeetY - offsetY;
-      const onHerFloor = standFeetY === feet.y;
       const walk = onHerFloor && walkable.some((s) => standX >= s.left && standX <= s.right);
       if (floorOnly && !walk) continue;
       if (edgeCovered(windows, i, side, contactY)) continue;
