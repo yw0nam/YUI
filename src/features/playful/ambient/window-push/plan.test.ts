@@ -115,6 +115,13 @@ describe("slideEnd", () => {
 });
 
 const SETTINGS: ListedWindow = { x: 1300, y: 300, width: 500, height: 680, ownLabel: "settings" };
+const SQUEEZED_SETTINGS: ListedWindow = {
+  x: 1400,
+  y: 300,
+  width: 500,
+  height: 680,
+  ownLabel: "settings",
+};
 const SETTINGS_RIGHT: ListedWindow = {
   x: 2500,
   y: 300,
@@ -295,6 +302,12 @@ describe("planPush", () => {
       targets: ["settings"],
       floorOnly: false,
       clip: "push",
+      expected: null,
+    },
+    {
+      name: "skips a window that could move less than 40 pt",
+      windows: [SQUEEZED_SETTINGS],
+      targets: ["settings"],
       expected: null,
     },
     {
