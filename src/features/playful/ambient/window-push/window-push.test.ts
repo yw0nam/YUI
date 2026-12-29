@@ -1,4 +1,4 @@
-/** window-push.test.ts — kicking and pushing a YUI window aside: clips, contacts, the slide and the way back. */
+/** window-push.test.ts — kicking and pushing a YUI window aside: clips, contacts and the slide. */
 
 import { describe, expect, it } from "vitest";
 import type { ScreenRect } from "../../../../contract";

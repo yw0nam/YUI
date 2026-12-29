@@ -29,8 +29,6 @@ export const DURATIONS: Record<string, number> = {
   window_push_in: 3,
   window_push_heave: 3.6,
   window_push_out: 5,
-  stretch: 9.6,
-  idle_10: 11,
   sulk: 4.2,
   happy: 1.8,
 };
@@ -42,8 +40,6 @@ export const KINDS: Record<string, "ambient" | "reactive" | "state" | "oneshot">
   window_push_in: "oneshot",
   window_push_heave: "oneshot",
   window_push_out: "oneshot",
-  stretch: "oneshot",
-  idle_10: "oneshot",
   sulk: "oneshot",
   happy: "oneshot",
 };
@@ -56,8 +52,6 @@ export const PRIORITY: Record<string, number> = {
   window_push_in: 65,
   window_push_heave: 65,
   window_push_out: 65,
-  stretch: 70,
-  idle_10: 70,
   sulk: 70,
   happy: 70,
 };
@@ -68,8 +62,6 @@ export const POLICY: Record<string, "replace" | "ignore"> = {
   window_push_in: "replace",
   window_push_heave: "replace",
   window_push_out: "replace",
-  stretch: "replace",
-  idle_10: "replace",
   sulk: "replace",
   happy: "replace",
 };

@@ -36,8 +36,6 @@ export function playClips(args: ClipChainArgs): Promise<ClipChainResult> {
     let claim: MotionClaim | null = null;
     /** The motion id this chain expects to hold the body; a different started motion took it. */
     let expecting: string | null = null;
-    let contacted = false;
-    let marked = false;
     let prevTime = 0;
     let done = false;
     let offTick: () => void = () => {};
@@ -75,8 +73,6 @@ export function playClips(args: ClipChainArgs): Promise<ClipChainResult> {
 
     const startClip = (i: number): boolean => {
       index = i;
-      contacted = false;
-      marked = false;
       prevTime = 0;
       expecting = clips[i].id;
       const next = renderer.playMotion({ id: clips[i].id, mirror: clips[i].mirror });
@@ -99,17 +95,10 @@ export function playClips(args: ClipChainArgs): Promise<ClipChainResult> {
       const t = renderer.getCurrentMotionTime();
       if (t === null) return;
       const clip = clips[index];
-      if (
-        clip.contactS !== undefined &&
-        !contacted &&
-        prevTime < clip.contactS &&
-        t >= clip.contactS
-      ) {
-        contacted = true;
+      if (clip.contactS !== undefined && prevTime < clip.contactS && t >= clip.contactS) {
         onContact(clip);
       }
-      if (clip.markS !== undefined && !marked && prevTime < clip.markS && t >= clip.markS) {
-        marked = true;
+      if (clip.markS !== undefined && prevTime < clip.markS && t >= clip.markS) {
         onMark?.(clip);
       }
       prevTime = t;
