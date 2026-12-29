@@ -82,7 +82,7 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
   const random = deps.random ?? Math.random;
   const log = createLogger("wire-window-push");
   const settingsLabel = settingsWindowLabel(deps.boundId);
-  const targets = [settingsLabel, THREADS_WINDOW_LABEL];
+  const targets = deps.boundId === null ? [settingsLabel, THREADS_WINDOW_LABEL] : [settingsLabel];
   const windowPush = createWindowPush({
     listWindows:
       deps.listWindows ?? (() => invoke<WindowRect[]>("list_windows", { ownWindows: true })),
