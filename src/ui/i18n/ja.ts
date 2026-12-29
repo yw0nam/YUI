@@ -1719,6 +1719,31 @@ const ja: Record<string, string> = {
   "noticing.include_app": "このアプリをまた覚える",
   "noticing.app_excluded": "除外したアプリ: {app}",
   "noticing.app_included": "また覚えるアプリ: {app}",
+
+  // Letters: the sheet, the mark beside her, and the Character menu entry
+  "letters.title": "手紙",
+  "letters.new_count": "新着 {n}",
+  "letters.new": "新しい手紙",
+  "letters.mark": "手紙を開く、未読",
+  "letters.arrived": "{name}から手紙が届きました。",
+  "letters.newer": "新しい",
+  "letters.older": "古い",
+  "letters.newer_aria": "新しいほうの手紙",
+  "letters.older_aria": "古いほうの手紙",
+  "letters.newer_unread": "新しいほうの手紙、未読",
+  "letters.older_unread": "古いほうの手紙、未読",
+  "letters.past": "これまでの手紙",
+  "letters.back": "戻る",
+  "letters.close": "閉じる",
+  "letters.read_on": "続きを読む",
+  "letters.body": "手紙の本文",
+  "letters.throw_away": "捨てる",
+  "letters.throw_confirm": "捨てますか？",
+  "letters.throw_cancel": "キャンセル",
+  "letters.none_new": "新しい手紙はありません。",
+  "letters.none": "手紙はまだ届いていません。",
+  "letters.none_hint": "「{things}」の「{row}」を選んでみてください。",
+  "letters.open_things": "{things}を開く",
 };
 
 export default ja;

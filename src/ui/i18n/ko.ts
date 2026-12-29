@@ -1695,6 +1695,31 @@ const ko: Record<string, string> = {
   "noticing.include_app": "이 앱 다시 기억하기",
   "noticing.app_excluded": "제외한 앱: {app}",
   "noticing.app_included": "다시 기억하는 앱: {app}",
+
+  // Letters: the sheet, the mark beside her, and the Character menu entry
+  "letters.title": "편지",
+  "letters.new_count": "새 편지 {n}",
+  "letters.new": "새 편지",
+  "letters.mark": "편지 열기, 아직 안 읽음",
+  "letters.arrived": "{name}에게서 편지가 왔어요.",
+  "letters.newer": "최근",
+  "letters.older": "예전",
+  "letters.newer_aria": "더 최근 편지",
+  "letters.older_aria": "더 예전 편지",
+  "letters.newer_unread": "더 최근 편지, 아직 안 읽음",
+  "letters.older_unread": "더 예전 편지, 아직 안 읽음",
+  "letters.past": "지난 편지",
+  "letters.back": "뒤로",
+  "letters.close": "닫기",
+  "letters.read_on": "이어 읽기",
+  "letters.body": "편지 내용",
+  "letters.throw_away": "버리기",
+  "letters.throw_confirm": "버릴까요?",
+  "letters.throw_cancel": "취소",
+  "letters.none_new": "새 편지가 없어요.",
+  "letters.none": "아직 온 편지가 없어요.",
+  "letters.none_hint": "'{things}'에서 '{row}' 항목을 골라 보세요.",
+  "letters.open_things": "{things} 열기",
 };
 
 export default ko;
