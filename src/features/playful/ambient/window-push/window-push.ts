@@ -227,6 +227,8 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     let marked = false;
     let offGuard: (() => void) | null = null;
     let offHold: (() => void) | null = null;
+    /** The mover that grabbed her, apart from the first abort reason the signal keeps. */
+    let takenBy: "drag" | "agent" | null = null;
     const reacted: WindowPushReacted = {};
     const place = createReachPlace({
       frame: deps.frame,
@@ -249,7 +251,10 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       started = true;
       deps.locomotion.hold("window-push", true, {
         endsOnDrag: true,
-        onAbort: (by) => abort.abort(by),
+        onAbort: (by) => {
+          takenBy = by;
+          abort.abort(by);
+        },
       });
       log.info("window_push_start", { window: label, clip, cause });
       // The gate closing or a suspension ends the run wherever it is; a suspension
@@ -369,7 +374,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         marked = false;
         deps.renderer.hideReactionMark();
       }
-      await place.back(signal);
+      await place.back(() => takenBy !== null);
       if (started) {
         deps.hitTest.setMoving(false);
         deps.locomotion.hold("window-push", false);

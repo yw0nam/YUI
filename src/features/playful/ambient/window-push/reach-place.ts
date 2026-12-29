@@ -27,13 +27,8 @@ export interface ReachPlaceDeps {
 export interface ReachPlace {
   /** Walks, or vanishes and appears, at the plan's standing place; `canVanish` allows the vanish route. */
   go(plan: Plan, canVanish: boolean, abort: AbortController): Promise<ReachOutcome>;
-  /** Takes her back where she stood before a vanish, unless a drag or an agent move has her; leaves her visible either way. */
-  back(signal: AbortSignal): Promise<void>;
-}
-
-/** Whether a drag or an agent move took her. */
-function takenByMover(signal: AbortSignal): boolean {
-  return signal.aborted && (signal.reason === "drag" || signal.reason === "agent");
+  /** Takes her back where she stood before a vanish, unless a drag or an agent move took her; leaves her visible either way. */
+  back(takenByMover: () => boolean): Promise<void>;
 }
 
 export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
@@ -102,14 +97,14 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
       return "arrived";
     },
 
-    async back(signal) {
-      if (away && home !== null && !takenByMover(signal)) {
+    async back(takenByMover) {
+      if (away && home !== null && !takenByMover()) {
         try {
           if (!hidden) {
             hidden = true;
             await deps.renderer.vanish();
           }
-          if (!takenByMover(signal)) {
+          if (!takenByMover()) {
             await deps.frame.frameWindow().moveTo(home.x, home.y);
             away = false;
             hidden = false;
