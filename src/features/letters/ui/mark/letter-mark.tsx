@@ -9,7 +9,14 @@ import { getLocale, type Locale, subscribe as subscribeLocale, t } from "../../.
 import { createDrawStore, type DrawStore } from "../../../../ui/react-root/draw-store";
 import { mountReactRoot } from "../../../../ui/react-root/mount-react-root";
 import { BUBBLE } from "../../../../ui/surfaces/interactive-overlay";
-import { clampMarkCentre, MARK_HALF_PX } from "./mark-place";
+
+/** Envelope button width and height in CSS px (mocks/character-window/letters.html). */
+const MARK_SIZE_PX = 56;
+/** Half of the envelope button, from centre to edge. */
+const MARK_HALF_PX = MARK_SIZE_PX / 2;
+/** Edge clearance inside the window so the tilted mark and its drop shadow never clip. */
+const EDGE_MARGIN_PX = 8;
+const MIN_CENTRE_PX = MARK_HALF_PX + EDGE_MARGIN_PX;
 
 /** Re-read interval while the mark shows, matching the held Notepad and Mouth tape. */
 const POLL_MS = 250;
@@ -18,7 +25,22 @@ const DEAD_BAND_PX = 6;
 /** Cloud tail puffs (34 px above bubble box) plus 8 px gap plus half of the 56 px mark. */
 const BUBBLE_CLEAR_PX = 34 + 8 + MARK_HALF_PX;
 
-export interface LetterMarkDeps {
+function clampAxis(value: number, size: number): number {
+  if (size <= 2 * MIN_CENTRE_PX) return size / 2;
+  return Math.max(MIN_CENTRE_PX, Math.min(size - MIN_CENTRE_PX, value));
+}
+
+function clampMarkCentre(
+  point: { x: number; y: number },
+  size: { width: number; height: number },
+): { x: number; y: number } {
+  return {
+    x: clampAxis(point.x, size.width),
+    y: clampAxis(point.y, size.height),
+  };
+}
+
+interface LetterMarkDeps {
   letters: Pick<LettersStore, "open" | "subscribe">;
   name(): string;
   place(): { x: number; y: number } | null;
@@ -129,8 +151,8 @@ export function createLetterMark(mount: HTMLElement, deps: LetterMarkDeps): Lett
     const ui = mount.closest<HTMLElement>(".yui-ui") ?? mount;
     const bubbleTop = bubbleTopInUi(ui);
     const y = bubbleTop === null ? point.y : Math.min(point.y, bubbleTop - BUBBLE_CLEAR_PX);
-    const winW = ui.clientWidth || ui.ownerDocument.defaultView?.innerWidth || 400;
-    const winH = ui.clientHeight || ui.ownerDocument.defaultView?.innerHeight || 600;
+    const winW = ui.clientWidth || window.innerWidth;
+    const winH = ui.clientHeight || window.innerHeight;
     const clamped = clampMarkCentre({ x: point.x, y }, { width: winW, height: winH });
 
     if (currentPos === null) {
