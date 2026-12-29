@@ -500,4 +500,35 @@ describe("createQuickControls — Movement tab", () => {
     expect(windowMovePermission.openSettings).toHaveBeenCalledTimes(1);
     expect(windowMovePermission.request).not.toHaveBeenCalled();
   });
+
+  it("drops the trouble line and Needs attention when Push other apps' windows is turned off", async () => {
+    const windowPushOtherAppsSettings = createFlagSettings(true);
+    const windowMovePermission = {
+      read: vi.fn(async () => "denied" as const),
+      request: vi.fn(async () => {}),
+      openSettings: vi.fn(),
+    };
+    const { panel } = buildMovement({
+      windows: false,
+      windowPushOtherAppsSettings,
+      windowMovePermission,
+    });
+    const row = disclosureByLabel(panel, "Playful reactions");
+    expect(row).toBeDefined();
+    if (!row) return;
+    fireEvent.click(summaryOf(row)!);
+    await settle();
+
+    expect(disclosureValue(row)).toBe("Needs attention");
+    expect(row.querySelector('[role="alert"]')).not.toBeNull();
+
+    const sw = switchByLabel(row, "Push other apps' windows");
+    fireEvent.click(sw!);
+    await settle();
+
+    expect(windowPushOtherAppsSettings.get().enabled).toBe(false);
+    expect(row.querySelector('[role="alert"]')).toBeNull();
+    expect(disclosureValue(row)).toBe("None");
+    expect(windowMovePermission.request).not.toHaveBeenCalled();
+  });
 });
