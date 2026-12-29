@@ -16,7 +16,7 @@ While a Focus runs, an armchair appears under her and she sits in it. Her body s
 
 In `chair_wake_01` she starts awake, then nods back toward sleep before she watches. A wake by a press alone plays all of it; a turn leaves out the nod.
 
-A turn that runs, speech still owed, a line from the backend in her bubble or a press on her keeps her awake or wakes her, and the quiet time starts again.
+A turn that runs, speech still owed other than her sleep talk, a line from the backend in her bubble or a press on her keeps her awake or wakes her, and the quiet time starts again.
 
 A message that finds her dozing gets a sleep-talk line at once; she stirs for 1.2 s, then wakes; once her eyes are open, and if the reply has not started, she says the waking line for that depth. With fillers off she wakes at once and says nothing in her sleep.
 

@@ -290,7 +290,10 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
       at = running.arrives;
       running = null;
       // Asked to wake during the nod, she skips the loop and still wakes from this depth.
-      if (at === "deep_doze" && wanted?.rest !== "deep_doze") emit("deep_doze");
+      if (at === "deep_doze" && wanted?.rest !== "deep_doze") {
+        sleeping = true;
+        emit("deep_doze");
+      }
       advance(true);
     } else if (event.motion.id !== running.clip) {
       // Another clip took the body, so the one-shot never ends: she counts as arrived.
