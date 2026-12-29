@@ -1,6 +1,9 @@
 /** Window push plan: the slide's screen limit and choosing a window, side and standing place. */
 import type { ScreenRect } from "../../../../contract";
+import { keepOnScreen } from "../../../../io/window/geometry/keep-on-screen";
 import {
+  clampToWorkArea,
+  floorPx,
   monitorAtLogical,
   type ScreenMonitor,
 } from "../../../../io/window/geometry/screen-geometry";
@@ -50,11 +53,7 @@ export function staysWholeOnScreen(ownLabel: string): boolean {
   return ownLabel === "settings" || ownLabel.startsWith("settings-");
 }
 
-/**
- * Where the window ends after sliding `distance` in `direction`: the whole frame stays inside
- * the work area of the monitor holding its centre, or else its centre stays inside the bounds
- * of a monitor at its centre height (a monitor beside it receives it, up to half off screen).
- */
+/** Where a slide of `distance` ends: moved at most that far towards its centre monitor's work area when `whole` (unmoved without one), else its centre kept on screen. */
 export function slideEnd(args: {
   frame: Pick<ScreenRect, "x" | "y" | "width" | "height">;
   /** 1 slides right, -1 slides left. */
@@ -68,26 +67,26 @@ export function slideEnd(args: {
   const centreY = frame.y + frame.height / 2;
   if (whole) {
     const monitor = monitorAtLogical(monitors, frame.x + frame.width / 2, centreY);
-    if (!monitor) return wanted;
+    if (!monitor) return frame.x;
     const area = monitor.workArea;
-    const maxX = area.x + Math.max(0, area.width - frame.width);
-    return Math.min(Math.max(wanted, area.x), maxX);
+    const clamped = clampToWorkArea(
+      wanted,
+      frame.y,
+      frame.width,
+      frame.height,
+      area.x,
+      area.y,
+      area.width,
+      area.height,
+    ).x;
+    return Math.min(Math.max(clamped, Math.min(frame.x, wanted)), Math.max(frame.x, wanted));
   }
-  const centreX = wanted + frame.width / 2;
-  if (monitorAtLogical(monitors, centreX, centreY)) return wanted;
-  // Clamp the centre into the nearest monitor bounds at that height.
-  let limit = wanted;
-  let leastShift = Number.POSITIVE_INFINITY;
-  for (const { bounds } of monitors) {
-    if (centreY < bounds.y || centreY >= bounds.y + bounds.height) continue;
-    const clamped = Math.min(Math.max(centreX, bounds.x), bounds.x + bounds.width);
-    const shift = Math.abs(clamped - centreX);
-    if (shift < leastShift) {
-      leastShift = shift;
-      limit = clamped - frame.width / 2;
-    }
-  }
-  return limit;
+  const pushed = keepOnScreen(
+    monitors,
+    { x: wanted, y: frame.y },
+    { width: frame.width, height: frame.height },
+  );
+  return pushed ? pushed.x : wanted;
 }
 
 /** Whether a window in front of `targetIndex` covers the strip inside the target's edge at `contactY`. */
@@ -108,15 +107,36 @@ function edgeCovered(
   return false;
 }
 
-/** Whether `box` sits wholly inside the work area of some monitor. */
-function insideWorkArea(box: ScreenRect, monitors: readonly ScreenMonitor[]): boolean {
-  return monitors.some(
-    ({ workArea: area }) =>
-      box.x >= area.x &&
-      box.y >= area.y &&
-      box.x + box.width <= area.x + area.width &&
-      box.y + box.height <= area.y + area.height,
-  );
+/** The top and bottom y of the contact range on a window's edge. */
+const stripTop = (win: ListedWindow): number => win.y + EDGE_STRIP_PT;
+const stripBottom = (win: ListedWindow): number => win.y + win.height - EDGE_STRIP_PT;
+
+/** Where she appears beside `win`: on the floor of the monitor at her standing x and the window's centre height, lifted to its bottom strip when above her reach; null when her body box leaves that monitor's work area. */
+function appearPlace(
+  win: ListedWindow,
+  feetX: number,
+  contactAboveFeet: number,
+  monitors: ScreenMonitor[],
+  body: ScreenRect,
+  feet: { x: number; y: number },
+): { contactY: number; feetY: number } | null {
+  const monitor = monitorAtLogical(monitors, feetX, win.y + win.height / 2);
+  if (!monitor) return null;
+  const contactY = Math.min(floorPx(monitor) - contactAboveFeet, stripBottom(win));
+  if (contactY < stripTop(win)) return null;
+  const feetY = contactY + contactAboveFeet;
+  const atStand: ScreenRect = {
+    x: body.x + feetX - feet.x,
+    y: body.y + feetY - feet.y,
+    width: body.width,
+    height: body.height,
+  };
+  return insideWorkAreaSidesAndTop(atStand, monitor.workArea) ? { contactY, feetY } : null;
+}
+
+/** Whether box's sides and top sit inside a work area; appearPlace already keeps her feet on or above the floor. */
+function insideWorkAreaSidesAndTop(box: ScreenRect, area: ScreenRect): boolean {
+  return box.x >= area.x && box.y >= area.y && box.x + box.width <= area.x + area.width;
 }
 
 export interface PlanPushResult<W extends ListedWindow> {
@@ -131,11 +151,7 @@ export interface PlanPushResult<W extends ListedWindow> {
   walk: boolean;
 }
 
-/**
- * The nearest place she can stand to reach a target window's visible edge at the contact
- * height, and where the slide takes that window: null when no target fits. A walkable place
- * wins over every place she would appear at; inside each group the nearest place wins.
- */
+/** The nearest place she can stand to reach a target window's visible edge, and where the slide takes it: a walkable place beats any place she appears at, then the nearest; null when no target fits. */
 export function planPush<W extends ListedWindow>(args: {
   /** OS windows front to back. */
   windows: readonly W[];
@@ -172,11 +188,8 @@ export function planPush<W extends ListedWindow>(args: {
   const offsetX = feet.x - petFrame.x;
   const offsetY = feet.y - petFrame.y;
   const contactAboveFeet = contactHeights[clip] * pxPerMetre;
-  const floorContactY = feet.y - contactAboveFeet;
   const distance = SLIDE_DISTANCE_PT[clip];
   let best: (PlanPushResult<W> & { away: number }) | null = null;
-  const stripTop = (win: ListedWindow): number => win.y + EDGE_STRIP_PT;
-  const stripBottom = (win: ListedWindow): number => win.y + win.height - EDGE_STRIP_PT;
 
   for (let i = 0; i < windows.length; i++) {
     const win = windows[i];
@@ -186,28 +199,24 @@ export function planPush<W extends ListedWindow>(args: {
       const direction: -1 | 1 = side === "left" ? 1 : -1;
       const edgeX = side === "left" ? win.x : win.x + win.width;
       const standFeetX = edgeX - direction * CONTACT_PLANE_M * pxPerMetre;
-      const contactY = floorOnly
-        ? floorContactY
-        : Math.min(Math.max(floorContactY, stripTop(win)), stripBottom(win));
-      if (contactY < stripTop(win) || contactY > stripBottom(win)) continue;
-      const onHerFloor = contactY === floorContactY;
-      const standFeetY = onHerFloor ? feet.y : contactY + contactAboveFeet;
       const standX = standFeetX - offsetX;
-      const standY = standFeetY - offsetY;
-      const walk = onHerFloor && walkable.some((s) => standX >= s.left && standX <= s.right);
+      const walkContactY = feet.y - contactAboveFeet;
+      const walk =
+        walkContactY >= stripTop(win) &&
+        walkContactY <= stripBottom(win) &&
+        walkable.some((s) => standX >= s.left && standX <= s.right);
       if (floorOnly && !walk) continue;
-      if (edgeCovered(windows, i, side, contactY)) continue;
+      // The walker's floor segments already keep a walked body box in the work area.
+      const place = walk
+        ? { contactY: walkContactY, feetY: feet.y }
+        : appearPlace(win, standFeetX, contactAboveFeet, monitors, body, feet);
+      if (!place) continue;
+      const standY = place.feetY - offsetY;
+      if (edgeCovered(windows, i, side, place.contactY)) continue;
       const whole = staysWholeOnScreen(label);
       const endX = slideEnd({ frame: win, direction, distance, monitors, whole });
       if (direction * (endX - win.x) < MIN_TRAVEL_PT) continue;
-      const atStand: ScreenRect = {
-        x: body.x + standX - petFrame.x,
-        y: body.y + standY - petFrame.y,
-        width: body.width,
-        height: body.height,
-      };
-      if (!insideWorkArea(atStand, monitors)) continue;
-      const away = Math.hypot(standFeetX - feet.x, standFeetY - feet.y);
+      const away = Math.hypot(standFeetX - feet.x, place.feetY - feet.y);
       if (best === null || (walk && !best.walk) || (walk === best.walk && away < best.away)) {
         best = { window: win, side, standX, standY, endX, walk, away };
       }

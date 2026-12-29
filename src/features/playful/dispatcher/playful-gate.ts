@@ -1,4 +1,4 @@
-/** Playful gate: etiquette and cooldown holds for menu resistance, fourth-wall control reactions and the Look-away; the Quit take asks etiquetteAllows. */
+/** Playful gate: etiquette and cooldown holds for menu resistance, fourth-wall control reactions, the Look-away and the window kick; the Quit take asks etiquetteAllows. */
 
 import type { PlayfulConfig } from "../../../config/validators/avatar/types";
 import {
@@ -54,6 +54,8 @@ export interface PlayfulGate {
   markControlReaction(control: ControlReactionKind, now?: number): void;
   canLookAway(now?: number): boolean;
   markLookAway(now?: number): void;
+  canKickWindow(now?: number): boolean;
+  markWindowKick(now?: number): void;
   etiquetteAllows(): boolean;
 }
 
@@ -66,6 +68,7 @@ export function createPlayfulGate(deps: PlayfulGateDeps): PlayfulGate {
   // One cooldown per control reaction kind.
   const lastControlAt = new Map<ControlReactionKind, number>();
   let lastLookAwayAt: number | undefined;
+  let lastWindowKickAt: number | undefined;
 
   const gateInput = (cooldownElapsed: boolean): PlayfulGateInput => ({
     playfulEnabled: deps.playfulEnabled(),
@@ -88,6 +91,10 @@ export function createPlayfulGate(deps: PlayfulGateDeps): PlayfulGate {
 
   const lookAwayCooldownElapsed = (at: number): boolean =>
     lastLookAwayAt === undefined || at - lastLookAwayAt >= deps.getConfig().look_away_cooldown_ms;
+
+  const windowKickCooldownElapsed = (at: number): boolean =>
+    lastWindowKickAt === undefined ||
+    at - lastWindowKickAt >= deps.getConfig().window_kick_cooldown_ms;
 
   return {
     getResistibleActions(sessionId, at = now()) {
@@ -117,6 +124,12 @@ export function createPlayfulGate(deps: PlayfulGateDeps): PlayfulGate {
     },
     canLookAway(at = now()) {
       return evaluatePlayfulGate(gateInput(lookAwayCooldownElapsed(at)));
+    },
+    canKickWindow(at = now()) {
+      return evaluatePlayfulGate(gateInput(windowKickCooldownElapsed(at)));
+    },
+    markWindowKick(at = now()) {
+      lastWindowKickAt = at;
     },
     etiquetteAllows: () => evaluatePlayfulGate(gateInput(true)),
   };
