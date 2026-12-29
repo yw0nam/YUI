@@ -125,6 +125,13 @@ const SETTINGS_RIGHT: ListedWindow = {
 const TALL_SETTINGS_RIGHT: ListedWindow = { ...SETTINGS_RIGHT, height: 1000 };
 const THREADS: ListedWindow = { x: 700, y: 300, width: 500, height: 680, ownLabel: "threads" };
 const HIGH_SETTINGS: ListedWindow = { x: 900, y: 0, width: 500, height: 600, ownLabel: "settings" };
+const HIGH_THIN_SETTINGS: ListedWindow = {
+  x: 700,
+  y: -90,
+  width: 500,
+  height: 200,
+  ownLabel: "settings",
+};
 const LEFT_COVER: ListedWindow = { x: 500, y: 0, width: 400, height: 1080, ownLabel: null };
 const FULL_COVER: ListedWindow = { x: 0, y: 0, width: 1920, height: 1080, ownLabel: null };
 
@@ -281,6 +288,14 @@ describe("planPush", () => {
         endX: 1000,
         walk: true,
       },
+    },
+    {
+      name: "does not appear where her body would leave the work area",
+      windows: [HIGH_THIN_SETTINGS],
+      targets: ["settings"],
+      floorOnly: false,
+      clip: "push",
+      expected: null,
     },
     {
       name: "none fits gives null",
