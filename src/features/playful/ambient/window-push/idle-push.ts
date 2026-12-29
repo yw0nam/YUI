@@ -31,6 +31,9 @@ export interface IdlePush {
   onTick(): Promise<void>;
 }
 
+/** Delay after a push that found no window before listing windows again. */
+const RETRY_MS = 60_000;
+
 const CLIP_BY_MOOD: Record<MoodEmotion, WindowPushClip | null> = {
   happy: "push",
   relaxed: "push",
@@ -60,6 +63,7 @@ export function createIdlePush(deps: IdlePushDeps): IdlePush {
       running = true;
       try {
         if (await deps.pushNearby(clip)) nextAt = now() + waitMs();
+        else nextAt = now() + RETRY_MS;
       } catch (err) {
         log.warn("push_failed", { error: String(err) });
       } finally {
