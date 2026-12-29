@@ -4,10 +4,10 @@ import { useRef } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "../../../../../ui/controls/button/button";
 import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
+import { TroubleLine } from "../../../../../ui/controls/trouble-line/trouble-line";
 import { t } from "../../../../../ui/i18n";
 import { ConfirmBox, ignoreRepeatedClick } from "../../sections/confirm-box/confirm-box";
 import { openAndFocus } from "../../tabs/open-and-focus";
-import { TroubleLine } from "./trouble-line";
 import type { ForgetSpan, ForgetView } from "./use-forget";
 
 const SPANS: readonly ForgetSpan[] = ["hour", "all"];

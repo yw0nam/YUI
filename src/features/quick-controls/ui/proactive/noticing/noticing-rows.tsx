@@ -8,6 +8,7 @@ import { decisionModelName } from "../../../../../settings/noticing/decision-pro
 import { firstBlockedTrouble } from "../../../../../settings/noticing/trouble-order";
 import { Button } from "../../../../../ui/controls/button/button";
 import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
+import { TroubleLine } from "../../../../../ui/controls/trouble-line/trouble-line";
 import { t } from "../../../../../ui/i18n";
 import { useSnapshot } from "../../../../../ui/use-snapshot/use-snapshot";
 import {
@@ -25,7 +26,6 @@ import type { NoticingDeps } from "./noticing-deps";
 import { DECISION_KEY_TARGET, NOTICING_TARGET } from "./noticing-focus";
 import { RememberRow } from "./remember-row";
 import { Statement } from "./statement";
-import { TroubleLine } from "./trouble-line";
 import { useActivityStatus } from "./use-activity-status";
 import { useDecisionConnection } from "./use-decision-connection";
 import { useForget } from "./use-forget";
@@ -114,27 +114,36 @@ export function NoticingRows({
     ? firstBlockedTrouble({ agentConnected, recordOn: recordOpen, titlesReadable })
     : null;
   if (blockedKind === "agent") {
+    const text = t("noticing.trouble_agent");
     blocked = (
       <TroubleLine
         danger
-        text={t("noticing.trouble_agent")}
+        text={text}
         fix={
           <Button variant="link" onClick={openConnection}>
             {t("noticing.fix_agent")}
           </Button>
         }
         rest={t("noticing.rest_agent")}
+        restLabel={t("settings.about", { title: text })}
       />
     );
   } else if (blockedKind === "record") {
-    blocked = (
-      <TroubleLine danger text={t("noticing.trouble_record")} rest={t("noticing.rest_record")} />
-    );
-  } else if (blockedKind === "titles") {
+    const text = t("noticing.trouble_record");
     blocked = (
       <TroubleLine
         danger
-        text={t("noticing.trouble_titles")}
+        text={text}
+        rest={t("noticing.rest_record")}
+        restLabel={t("settings.about", { title: text })}
+      />
+    );
+  } else if (blockedKind === "titles") {
+    const text = t("noticing.trouble_titles");
+    blocked = (
+      <TroubleLine
+        danger
+        text={text}
         fix={
           openScreenSettings ? (
             <Button variant="link" onClick={openScreenSettings}>
@@ -143,6 +152,7 @@ export function NoticingRows({
           ) : null
         }
         rest={t("noticing.rest_titles")}
+        restLabel={t("settings.about", { title: text })}
       />
     );
   }
