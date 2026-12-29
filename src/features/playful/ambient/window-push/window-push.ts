@@ -302,13 +302,8 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         return;
       }
 
-      // Plan again on fresh frames on the side she was sent to; further than the tolerance from where she stands gives up.
-      const fresh = await findTarget(targetDeps, {
-        clip,
-        idle,
-        onlyLabel: label,
-        side: planned.plan.side,
-      });
+      // Plan again on fresh frames; further than the tolerance from where she stands gives up.
+      const fresh = await findTarget(targetDeps, { clip, idle, onlyLabel: label });
       if (signal.aborted) return;
       const current = await deps.frame.frameWindow().frame();
       if (
