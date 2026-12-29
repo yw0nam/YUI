@@ -159,6 +159,15 @@ describe("state-snapshot — Push and Pull parity", () => {
     );
   });
 
+  it("says nothing of her replies in a Focus while her voice cannot speak, which the output line tells", () => {
+    const rest = () => ({ kind: "focus" as const, choice: "focus_25" as const, startedAt: NOW });
+    const repliesWith = (voice: "on" | "unreachable") =>
+      fixture({ rest, output: () => ({ voice, bubble: "always" }) }).reader.core(NOW).do_not_disturb
+        ?.replies;
+
+    expect([repliesWith("on"), repliesWith("unreachable")]).toEqual(["spoken", undefined]);
+  });
+
   it("states that a Focus holds her voice and how many items wait, and a Rest's neither", async () => {
     const focus = fixture({
       rest: () => ({

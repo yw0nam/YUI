@@ -59,7 +59,7 @@ it.each([
         since: startedAt,
         ends_local: "10:25",
         waiting: 1,
-        ...(off ? { replies_written: true } : {}),
+        replies: off ? "written" : "spoken",
       },
       payload: { text: "hi" },
     },

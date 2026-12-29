@@ -51,13 +51,13 @@ describe("renderClientContext — do not disturb line", () => {
       "do not disturb: the character is resting at the user's request",
     ],
     [
-      "a Focus with her voice on",
-      { kind: "focus", since: SINCE, ends_local: "10:25" },
-      "do not disturb: the character is in a focus session the user started (for 10min); it ends at 10:25 local",
+      "a Focus in which she speaks",
+      { kind: "focus", since: SINCE, ends_local: "10:25", replies: "spoken" },
+      "do not disturb: the character is in a focus session the user started (for 10min); it ends at 10:25 local; the character's replies are spoken",
     ],
     [
       "a Focus that holds her voice",
-      { kind: "focus", since: SINCE, ends_local: "10:25", replies_written: true },
+      { kind: "focus", since: SINCE, ends_local: "10:25", replies: "written" },
       "do not disturb: the character is in a focus session the user started (for 10min); it ends at 10:25 local; the character's replies are written, not spoken",
     ],
     [
