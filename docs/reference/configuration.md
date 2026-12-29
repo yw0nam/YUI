@@ -250,6 +250,8 @@ Then set `vrm_url` to `/vrms/<file>.vrm` and add a matching `available` entry.
 `playful` in `configs/avatar.json` tunes the playful gate and the window push.
 
 - `window_kick_cooldown_ms` (`1800000`) is the gap between Settings window kicks.
+- `window_push_wait_min` (`[20, 40]`) is the shortest and longest wait, in minutes, between idle pushes.
+- `window_push_idle_ms` (`10000`) is how long the user must be idle before an idle push.
 
 ### Entrance
 

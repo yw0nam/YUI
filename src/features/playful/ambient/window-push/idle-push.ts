@@ -1,7 +1,11 @@
 /** Idle push: a due push that a calm moment allows pushes or kicks a nearby window aside, then waits again. */
 
+import { randRange } from "../../../../ambient/liveliness/cues";
 import type { PlayfulConfig } from "../../../../config/validators/avatar/types";
+import { createLogger } from "../../../../logger";
 import type { MoodEmotion } from "../../../../settings/mood/mood-store";
+
+const log = createLogger("idle-push");
 
 export type WindowPushClip = "push" | "kick";
 
@@ -27,8 +31,28 @@ export interface IdlePush {
   onTick(): Promise<void>;
 }
 
-export function createIdlePush(_deps: IdlePushDeps): IdlePush {
+export function createIdlePush(deps: IdlePushDeps): IdlePush {
+  const now = deps.now ?? Date.now;
+  const waitMs = (): number => {
+    const [lo, hi] = deps.getConfig().window_push_wait_min;
+    return randRange(lo * 60_000, hi * 60_000, deps.random);
+  };
+  const nextAt = now() + waitMs();
+  let running = false;
+
   return {
-    async onTick() {},
+    async onTick() {
+      if (running || now() < nextAt) return;
+      if (deps.idleMs() < deps.getConfig().window_push_idle_ms) return;
+      if (!deps.canStartMotion() || !deps.isFree() || !deps.etiquetteAllows()) return;
+      running = true;
+      try {
+        await deps.pushNearby("push");
+      } catch (err) {
+        log.warn("push_failed", { error: String(err) });
+      } finally {
+        running = false;
+      }
+    },
   };
 }

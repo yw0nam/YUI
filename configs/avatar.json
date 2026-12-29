@@ -158,7 +158,9 @@
     "resist_cooldown_ms": 1800000,
     "control_reaction_cooldown_ms": 1800000,
     "look_away_cooldown_ms": 30000,
-    "window_kick_cooldown_ms": 1800000
+    "window_kick_cooldown_ms": 1800000,
+    "window_push_wait_min": [20, 40],
+    "window_push_idle_ms": 10000
   },
   "liveliness": {
     "blink_median_s": 2.7,

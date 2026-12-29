@@ -67,6 +67,8 @@ function setup(opts: { mood?: MoodEmotion | null; closeness?: Closeness } = {}) 
       control_reaction_cooldown_ms: 1_800_000,
       look_away_cooldown_ms: COOLDOWN_MS,
       window_kick_cooldown_ms: 1_800_000,
+      window_push_wait_min: [20, 40],
+      window_push_idle_ms: 10_000,
     }),
   });
   const listeners = new Set<(pos: Vec2 | null) => void>();

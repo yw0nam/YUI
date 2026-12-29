@@ -192,6 +192,8 @@ export function avatarFixture(): AvatarConfig {
       control_reaction_cooldown_ms: 1_800_000,
       look_away_cooldown_ms: 30_000,
       window_kick_cooldown_ms: 1_800_000,
+      window_push_wait_min: [20, 40],
+      window_push_idle_ms: 10_000,
     },
     gesture_cues: {
       drag_held: { label: "dragged around" },

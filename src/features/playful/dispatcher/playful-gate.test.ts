@@ -12,6 +12,8 @@ const CONFIG: PlayfulConfig = {
   control_reaction_cooldown_ms: 1_800_000,
   look_away_cooldown_ms: 1_800_000,
   window_kick_cooldown_ms: 1_800_000,
+  window_push_wait_min: [20, 40],
+  window_push_idle_ms: 10_000,
 };
 
 function gateInput(overrides: Partial<PlayfulGateInput> = {}): PlayfulGateInput {
