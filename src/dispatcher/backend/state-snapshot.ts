@@ -123,6 +123,7 @@ export function doNotDisturbOf(
     ...(rest.startedAt === undefined || rest.kind === "quiet" ? {} : { since: rest.startedAt }),
     ...(rest.endsAt === undefined ? {} : { ends_local: clockOf(rest.endsAt) }),
     ...(waiting > 0 ? { waiting } : {}),
+    ...(rest.voiceOff ? { replies_written: true } : {}),
   };
 }
 

@@ -76,6 +76,7 @@ function renderDoNotDisturb(
         age,
         ends: ends("it"),
         ends_local: endsLocal,
+        written: dnd.replies_written ? "; the character's replies are written, not spoken" : "",
         waiting: dnd.waiting ? `; ${items} in yui.waiting` : "",
       },
       wording,
