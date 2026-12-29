@@ -227,9 +227,9 @@ describe("createMotionPlayback — cut to baseline", () => {
     motion.playMotion({ id: "wave" });
     await flush();
     motion.step({ dt: 0 });
-    expect(
-      THREE.MathUtils.radToDeg(head.quaternion.angleTo(rotationOf(WAVE_DEG))),
-    ).toBeLessThan(0.5);
+    expect(THREE.MathUtils.radToDeg(head.quaternion.angleTo(rotationOf(WAVE_DEG)))).toBeLessThan(
+      0.5,
+    );
 
     holdIdle = true;
     const cut = motion.cutToBaseline() as unknown as Promise<void>;
@@ -244,9 +244,9 @@ describe("createMotionPlayback — cut to baseline", () => {
     await cut;
     motion.step({ dt: 0 });
     expect(motion.current()?.id).toBe("idle");
-    expect(
-      THREE.MathUtils.radToDeg(head.quaternion.angleTo(rotationOf(IDLE_DEG))),
-    ).toBeLessThan(0.5);
+    expect(THREE.MathUtils.radToDeg(head.quaternion.angleTo(rotationOf(IDLE_DEG)))).toBeLessThan(
+      0.5,
+    );
   });
 });
 

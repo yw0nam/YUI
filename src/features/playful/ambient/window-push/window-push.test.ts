@@ -893,14 +893,7 @@ it("does not appear before the pose cut is done", async () => {
   expect(await started).toBe(true);
   await h.flush();
 
-  expect(h.timeline).toEqual([
-    "hold",
-    "vanish",
-    "abort-travel",
-    "release",
-    "drop",
-    "move 714,680",
-  ]);
+  expect(h.timeline).toEqual(["hold", "vanish", "abort-travel", "release", "drop", "move 714,680"]);
   expect(h.events).toEqual(["vanish"]);
   expect(h.isHidden()).toBe(true);
 
