@@ -429,6 +429,14 @@ describe("planPush", () => {
     };
     /** A window in front over MISS_FIFTEEN's lower strip (779..803) but not over the air below it (848). */
     const OVER_STRIP: ListedWindow = { x: 0, y: 760, width: 1920, height: 40, ownLabel: null };
+    /** Its top strip (884) hangs below her foot (848). */
+    const BELOW_FOOT: ListedWindow = {
+      x: 700,
+      y: 860,
+      width: 500,
+      height: 120,
+      ownLabel: "settings",
+    };
     const place = (window: ListedWindow, walk: boolean) => ({
       window,
       side: "left" as const,
@@ -491,6 +499,18 @@ describe("planPush", () => {
       {
         name: "a window over the lower strip of a small miss covers it",
         windows: [OVER_STRIP, MISS_FIFTEEN],
+        expected: null,
+      },
+      {
+        name: "walk: a window whose top strip hangs below her foot is not kicked",
+        windows: [BELOW_FOOT],
+        expected: null,
+      },
+      {
+        name: "appear: a window whose top strip hangs below her foot is not kicked",
+        windows: [BELOW_FOOT],
+        walkable: [],
+        floorOnly: false,
         expected: null,
       },
     ])("$name", ({ expected, ...row }) => {

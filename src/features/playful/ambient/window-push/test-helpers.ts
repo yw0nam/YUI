@@ -79,7 +79,6 @@ export interface TargetSpec {
 
 export const SETTINGS_FRAME: ScreenRect = { x: 1000, y: 300, width: 500, height: 680 };
 export const THREADS_FRAME: ScreenRect = { x: 900, y: 300, width: 500, height: 680 };
-/** A Settings window high above her reach: she can only vanish beside it. */
 /** A laptop below two upper screens: 1728 × 1117 at scale 2, floor y = 1117. */
 export const LAPTOP_MONITOR: ScreenMonitor = {
   bounds: { x: 0, y: 0, width: 1728, height: 1117 },
@@ -618,6 +617,10 @@ export function createPushScene(opts: PushSceneOpts = {}) {
     isSeated: () => seated || perched,
     deferWalk: () => {
       defer.walk = true;
+    },
+    releaseWalk: () => {
+      finishWalk?.("arrived");
+      finishWalk = null;
     },
     walkCancels: () => walkCancels,
   };

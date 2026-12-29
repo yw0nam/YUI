@@ -888,6 +888,29 @@ it("ends on the floor, visible and free, when the hold suspends during the kick"
   expect(h.done).toEqual([]);
 });
 
+it("gives up with off_place when the target moves away while she walks to it", async () => {
+  const h = harness({ targets: [{ label: "settings", listed: SETTINGS_FRAME }] });
+  h.deferWalk();
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+  expect(h.walkedTo).toEqual([714]);
+
+  // Settings moves while she walks to it.
+  h.target("settings").listed.x = 1200;
+  h.target("settings").outer.x = 1200;
+  h.releaseWalk();
+  await h.flush();
+
+  // No clip and no slide; the run ends off_place and reports nothing.
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([714, 680]);
+  expect(h.played.map((p) => p.id)).toEqual(["walk", "idle"]);
+  expect(h.written("settings")).toEqual([]);
+  expect(h.x("settings")).toBe(1200);
+  expect(h.isHidden()).toBe(false);
+  expect(h.isHeld()).toBe(false);
+  expect(h.done).toEqual([]);
+});
+
 it("a target that closes before contact ends the run at once without kicking the air", async () => {
   const h = harness({ targets: [{ label: "settings", listed: SETTINGS_FRAME }] });
   expect(await h.push.kickSettings("settings")).toBe(true);
