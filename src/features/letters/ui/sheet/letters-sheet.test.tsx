@@ -189,8 +189,9 @@ describe("createLettersSheet", () => {
     const rowBtn = within(host).queryByRole("button", { name: /Cloud names from last week\./ });
     expect(rowBtn).not.toBeNull();
     if (rowBtn) fireEvent.click(rowBtn);
-    expect(host.textContent).toContain("Cloud names from last week.");
-    expect(host.textContent).toContain("Yui");
+    const body = within(host).getByRole("region", { name: "Letter text" });
+    expect(body.textContent).toContain("Cloud names from last week.");
+    expect(within(body).queryByText("Yui")).not.toBeNull();
     expect(reads).toEqual([{ id: past.id, written_at: 1000 }]);
 
     act(() => {
@@ -268,7 +269,6 @@ describe("createLettersSheet", () => {
 
   it("mounts her face element in the card head when provided", () => {
     const face = document.createElement("span");
-    face.dataset.testid = "letter-face";
     const { host, sheet } = setup({ face });
 
     act(() => sheet.enter({ side: "left" }));
