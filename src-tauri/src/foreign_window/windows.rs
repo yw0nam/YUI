@@ -38,7 +38,8 @@ fn token_integrity_rid(token: HANDLE) -> Option<u32> {
     if needed == 0 {
         return None;
     }
-    let mut buffer = vec![0u8; needed as usize];
+    let words = (needed as usize).div_ceil(std::mem::size_of::<u64>());
+    let mut buffer = vec![0u64; words];
     unsafe {
         GetTokenInformation(
             token,
