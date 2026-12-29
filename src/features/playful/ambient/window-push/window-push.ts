@@ -10,6 +10,11 @@ import type {
   WindowRect,
 } from "../../../../contract";
 import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
+import type {
+  PlacementOptions,
+  PlacementRequest,
+  PlacementResult,
+} from "../../../../io/window/geometry/perch";
 import type { ScreenMonitor, ScreenWindow } from "../../../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../../../logger";
 import type { FaceLease, Renderer } from "../../../../renderer";
@@ -75,10 +80,10 @@ export interface WindowPushDeps {
     release(): void;
     /** Places her window on the floor below where she stands, as at launch: no fall, no event. */
     drop(opts: { place: true }): Promise<void>;
-    /** The window she sits on, or null. */
-    armedSit(): { windowNumber: number } | null;
-    /** Seats her on the window `windowNumber` while hidden; false when it cannot be sat on. */
-    sitOn(windowNumber: number, opts?: { shouldAbort?: () => boolean }): Promise<boolean>;
+    /** The window she sits on and who owns the seat, or null. */
+    armedSit(): { windowNumber: number; origin: "commit" | "adopt" } | null;
+    /** Places her on a named window through the drop placement. */
+    placeOn(request: PlacementRequest, opts?: PlacementOptions): Promise<PlacementResult>;
   };
   /** Leaves the side-peek she may hold. */
   peek: { active(): boolean; exit(): Promise<void> };
@@ -247,7 +252,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       dropToFloor: () => deps.locomotion.drop({ place: true }),
       armedSit: () => deps.locomotion.armedSit(),
       listWindows: deps.listWindows,
-      sitOn: (windowNumber, opts) => deps.locomotion.sitOn(windowNumber, opts),
+      placeOn: (request, opts) => deps.locomotion.placeOn(request, opts),
     });
     try {
       // A first look only answers whether there is a target with room: her seated offsets are stale.

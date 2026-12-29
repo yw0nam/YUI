@@ -205,13 +205,13 @@ function harness(opts: { targets?: TargetSpec[]; boundId?: string | null } = {})
     suspended: () => false,
     subscribe: () => () => {},
   };
-  const locomotion = {
+  const locomotion: WindowPushWireDeps["locomotion"] = {
     hold: () => {},
     abortTravel: async () => {},
     release: () => {},
     drop: async () => {},
     armedSit: () => null,
-    sitOn: async () => false,
+    placeOn: async () => ({ ok: false, reason: "unsupported" }),
     frame: { frameWindow: () => petWindow, listMonitors: async () => [MONITOR] },
     walker,
   };

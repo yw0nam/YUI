@@ -16,6 +16,11 @@ import type { Dispatcher } from "../../dispatcher/dispatcher";
 import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
 import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import type {
+  PlacementOptions,
+  PlacementRequest,
+  PlacementResult,
+} from "../../io/window/geometry/perch";
+import type {
   DescentEdge,
   ScreenMonitor,
   ScreenWindow,
@@ -127,10 +132,10 @@ export function wireLocomotion(deps: {
   };
   /** The avatar RPC executor once the stage created it, null until then. */
   getAvatarExecutor(): AvatarExecutor | null;
-  /** The window she is seated on, or null. */
-  armedSit(): { windowNumber: number } | null;
-  /** Seats her on the window `windowNumber` while she is hidden; false when it cannot be sat on. */
-  sitOn(windowNumber: number, opts?: { shouldAbort?: () => boolean }): Promise<boolean>;
+  /** The window she is seated on and who owns the seat, or null. */
+  armedSit(): { windowNumber: number; origin: "commit" | "adopt" } | null;
+  /** Places her on a named window through the drop placement. */
+  placeOn(request: PlacementRequest, opts?: PlacementOptions): Promise<PlacementResult>;
 } {
   const {
     bus,
@@ -360,7 +365,6 @@ export function wireLocomotion(deps: {
     },
     getAvatarExecutor: () => windowSources.getAvatarExecutor(),
     armedSit: () => windowSources.armedSit(),
-    sitOn: (windowNumber, opts) =>
-      windowSources.placeOn({ kind: "sit", windowNumber }, opts).then((result) => result.ok),
+    placeOn: (request, opts) => windowSources.placeOn(request, opts),
   };
 }

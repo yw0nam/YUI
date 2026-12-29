@@ -1,7 +1,12 @@
 /** Bringing her to the place beside the window, the floor placement under a held seat, and the way home. */
 
-import type { ScreenRect, WindowRect } from "../../../../contract";
-import { hasMoved } from "../../../../io/window/geometry/perch";
+import type { ScreenPoint, ScreenRect, WindowRect } from "../../../../contract";
+import {
+  hasMoved,
+  type PlacementOptions,
+  type PlacementRequest,
+  type PlacementResult,
+} from "../../../../io/window/geometry/perch";
 import type { ScreenWindow } from "../../../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../../../logger";
 import type { Renderer } from "../../../../renderer";
@@ -25,12 +30,20 @@ interface ReachPlaceDeps {
   hitTest: { setMoving(moving: boolean): void };
   /** Places her window on the floor below where she stands, as at launch: no fall, no event. */
   dropToFloor(): Promise<void>;
-  /** The window she sits on, or null. */
-  armedSit(): { windowNumber: number } | null;
+  /** The window she sits on and who owns the seat, or null. */
+  armedSit(): { windowNumber: number; origin: "commit" | "adopt" } | null;
   /** Foreign windows front to back, naming the window she sits on and where it is. */
   listWindows(): Promise<readonly WindowRect[]>;
-  /** Seats her on the window `windowNumber` while hidden; false when it cannot be sat on. */
-  sitOn(windowNumber: number, opts?: { shouldAbort?: () => boolean }): Promise<boolean>;
+  /** Places her on a named window through the drop placement. */
+  placeOn(request: PlacementRequest, opts?: PlacementOptions): Promise<PlacementResult>;
+}
+
+/** Where she sat: the window, who owns the seat, and her window origin and the host's rect then. */
+interface Seat {
+  windowNumber: number;
+  origin: "commit" | "adopt";
+  at: ScreenPoint;
+  rect: ScreenRect;
 }
 
 interface ReachPlace {
@@ -54,7 +67,7 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
   /** She vanished for a held seat or peek and has not been placed on the floor yet. */
   let seatVanished = false;
   /** The window she sat on and where it was when she vanished from it. */
-  let seat: { windowNumber: number; rect: ScreenRect } | null = null;
+  let seat: Seat | null = null;
 
   async function walkTo(standX: number, abort: AbortController): Promise<"arrived" | "lost"> {
     const { signal } = abort;
@@ -99,14 +112,20 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
     }
   }
 
-  async function captureSeat(): Promise<{ windowNumber: number; rect: ScreenRect } | null> {
+  async function captureSeat(): Promise<Seat | null> {
     const armed = deps.armedSit();
     if (!armed) return null;
     try {
-      const host = (await deps.listWindows()).find((w) => w.windowNumber === armed.windowNumber);
+      const [frame, windows] = await Promise.all([
+        deps.frame.frameWindow().frame(),
+        deps.listWindows(),
+      ]);
+      const host = windows.find((w) => w.windowNumber === armed.windowNumber);
       if (!host) return null;
       return {
         windowNumber: armed.windowNumber,
+        origin: armed.origin,
+        at: { x: frame.x, y: frame.y },
         rect: { x: host.x, y: host.y, width: host.width, height: host.height },
       };
     } catch (err) {
@@ -126,6 +145,11 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
       return false;
     }
     if (!host || hasMoved(host, target.rect) || takenByMover()) return false;
+    // A host within the move threshold carries her seat place along with it.
+    const at = {
+      x: target.at.x + (host.x - target.rect.x),
+      y: target.at.y + (host.y - target.rect.y),
+    };
     try {
       if (!hidden) {
         hidden = true;
@@ -134,8 +158,11 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
       if (takenByMover()) return false;
       // The sit moves her window before it can fail, so she is away from home from here.
       away = true;
-      const sat = await deps.sitOn(target.windowNumber, { shouldAbort: takenByMover });
-      if (!sat) return false;
+      const placed = await deps.placeOn(
+        { kind: "sit", windowNumber: target.windowNumber, at, origin: target.origin },
+        { shouldAbort: takenByMover },
+      );
+      if (!placed.ok) return false;
       away = false;
       seatVanished = false;
       hidden = false;
