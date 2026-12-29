@@ -239,6 +239,7 @@ function harness(
     },
   };
   const hiddenMarks: string[] = [];
+  const deferred = { vanish: false, resolve: null as (() => void) | null };
 
   const hitTestMoves: boolean[] = [];
   const done: WindowPushDone[] = [];
@@ -293,6 +294,12 @@ function harness(
       vanish: async () => {
         events.push("vanish");
         hidden = true;
+        if (deferred.vanish) {
+          deferred.vanish = false;
+          await new Promise<void>((resolve) => {
+            deferred.resolve = resolve;
+          });
+        }
       },
       appear: async () => {
         events.push("appear");
@@ -345,6 +352,16 @@ function harness(
     isHidden: () => hidden,
     setButton: (down: boolean) => {
       buttonDown = down;
+    },
+    deferVanish: () => {
+      deferred.vanish = true;
+    },
+    releaseVanish: () => {
+      deferred.resolve?.();
+      deferred.resolve = null;
+    },
+    takeOver: (id: string) => {
+      playMotion({ id, mirror: false });
     },
   };
 }
@@ -577,6 +594,47 @@ it.each<["drag" | "agent"]>([
   await h.advance(8000);
   expect(h.x("settings")).toBe(1000);
   expect(h.written("settings")).toEqual([]);
+  expect(h.done).toEqual([]);
+});
+
+it.each<["lost clip" | "drag" | "agent"]>([
+  ["lost clip"],
+  ["drag"],
+  ["agent"],
+])("an abort after the vanish (%s) leaves her visible: back in her place, or where the mover has her", async (by) => {
+  const mover = by !== "lost clip";
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    pet: { x: 500, y: 600, width: 300, height: 400 },
+  });
+  if (mover) h.deferVanish();
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+
+  if (mover) {
+    expect(h.isHidden()).toBe(true);
+    h.abort(by);
+    // The mover takes her window while she is vanished.
+    h.petFrame.x = 900;
+    h.petFrame.y = 500;
+    h.releaseVanish();
+    await h.flush();
+    expect(h.events).toEqual(["vanish", "appear"]);
+    expect([h.petFrame.x, h.petFrame.y]).toEqual([900, 500]);
+  } else {
+    // She appeared beside the window and is kicking when another motion takes the clip.
+    await h.advance(500);
+    h.takeOver("happy");
+    await h.flush();
+    expect(h.events).toEqual(["vanish", "appear", "vanish", "appear"]);
+    expect([h.petFrame.x, h.petFrame.y]).toEqual([500, 600]);
+    expect(h.releasedFaces).toEqual(["angry"]);
+    expect(h.hiddenMarks).toEqual(["cue"]);
+    expect(h.x("settings")).toBe(1000);
+  }
+  expect(h.isHidden()).toBe(false);
+  expect(h.isHeld()).toBe(false);
+  expect(h.hitTestMoves.at(-1)).toBe(false);
   expect(h.done).toEqual([]);
 });
 
