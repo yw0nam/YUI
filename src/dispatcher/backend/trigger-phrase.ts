@@ -306,6 +306,14 @@ function uiControlPhrase(item: TriggerItem): string {
   return `control; ${CONTROL_CLAUSES[changed.control](value)}`;
 }
 
+function letterThrownAwayPhrase(item: TriggerItem, nowMs: number): string {
+  const thrown = item.letter_thrown_away;
+  if (!thrown) return "letter";
+  const noun = thrown.past ? "the character's past letter" : "the character's letter";
+  const read = thrown.read_at === null ? "never read" : "read";
+  return `letter; the user threw away ${noun} ${quoted(letterPreview(thrown.text))} (written ${ageOf(thrown.written_at, nowMs)}, ${read})`;
+}
+
 function familyOf(item: TriggerItem): Tier2TriggerFamily {
   switch (item.kind) {
     case "user":
@@ -329,6 +337,8 @@ function familyOf(item: TriggerItem): Tier2TriggerFamily {
       return item.ui_resisted ? "ui_resisted" : "ui_quit_cancelled";
     case "control":
       return "ui_control_changed";
+    case "letter":
+      return "letter_thrown_away";
     case "milestone":
       return "first_activity";
     case "signals":
@@ -371,6 +381,7 @@ const PHRASES = {
   ui_resisted: uiResistedPhrase,
   ui_quit_cancelled: uiQuitCancelledPhrase,
   ui_control_changed: uiControlPhrase,
+  letter_thrown_away: letterThrownAwayPhrase,
   noticed: noticedPhrase,
   noticed_urgent: noticedPhrase,
 } satisfies Record<Tier2TriggerFamily, PhraseFn>;
@@ -425,6 +436,7 @@ export function previousTurnHead(eventName: string): string {
     return "menu";
   }
   if (eventName === "proactive.ui_control_changed") return "control";
+  if (eventName === "proactive.letter_thrown_away") return "letter";
   if (
     eventName === "proactive.head_pat" ||
     eventName === "proactive.tap_bored" ||

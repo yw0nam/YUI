@@ -645,6 +645,7 @@ export interface TriggerMeta {
     | "fell"
     | "menu"
     | "control"
+    | "letter"
     | "noticed";
   /** user only: the in-app help button that asked, naming the guide that answers it. */
   guide?: GuideKey;
@@ -687,6 +688,13 @@ export interface TriggerMeta {
   ui_quit_cancelled?: true;
   /** proactive.ui_control_changed — the user changed one of the character's controls. */
   ui_control_changed?: { control: ControlReactionKind; value: string };
+  /** proactive.letter_thrown_away — the user threw away one of the character's letters. */
+  letter_thrown_away?: {
+    text: string;
+    written_at: number;
+    read_at: number | null;
+    past: boolean;
+  };
   /** proactive.head_pat — the hold in whole seconds, at least 1. */
   duration_s?: number;
   /** proactive.dropped — the fall distance in screen points. */
@@ -746,6 +754,7 @@ export type WaitedItem = Pick<
   | "ui_resisted"
   | "ui_quit_cancelled"
   | "ui_control_changed"
+  | "letter_thrown_away"
   | "duration_s"
   | "height_px"
   | "landing"
