@@ -13,7 +13,7 @@ import { endpointDefaultsFromConfig } from "../../../../../settings/backend/endp
 import { createFlagSettings } from "../../../../../settings/persisted-store";
 import { setLocale } from "../../../../../ui/i18n";
 import { createQuickControls } from "../../quick-controls";
-import { defaultQcArgs, optionNames, pickOption } from "../../test-helpers";
+import { defaultQcArgs, makeVoiceOutput, optionNames, pickOption } from "../../test-helpers";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -58,7 +58,7 @@ describe("createQuickControls — the Voice server section", () => {
     });
     const qc = createQuickControls({
       ...args,
-      ttsSettings,
+      voiceOutput: makeVoiceOutput(ttsSettings),
       getDefaultVoices: () => VOICES,
       getEndpoints,
       getFetch: async () => async () => new Response('{"items":[]}', { status: 200 }),

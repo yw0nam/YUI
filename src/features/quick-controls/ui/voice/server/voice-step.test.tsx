@@ -20,7 +20,7 @@ import { createTtsKeySettings } from "../../../../../settings/backend/api-key-se
 import { createEndpointsSettings } from "../../../../../settings/backend/endpoints-settings";
 import { createFlagSettings } from "../../../../../settings/persisted-store";
 import { type Locale, setLocale } from "../../../../../ui/i18n";
-import { inMemoryApiKeyStorage } from "../../test-helpers";
+import { inMemoryApiKeyStorage, makeVoiceOutput } from "../../test-helpers";
 import { VoiceStep } from "./voice-step";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -63,6 +63,7 @@ function setup(
   const endpointsSettings = createEndpointsSettings();
   const ttsKeySettings = createTtsKeySettings({ storage: inMemoryApiKeyStorage() });
   const ttsSettings = createFlagSettings(false);
+  const voiceOutput = makeVoiceOutput(ttsSettings);
   const speakerSelection = createSpeakerSelection({
     available: [{ id: IRODORI_VOICE_ID, label: "Irodori", ref_url: "" }],
     defaultValue: IRODORI_VOICE_ID,
@@ -92,7 +93,7 @@ function setup(
     <VoiceStep
       endpointsSettings={endpointsSettings}
       ttsKeySettings={ttsKeySettings}
-      ttsSettings={ttsSettings}
+      voiceOutput={voiceOutput}
       speakerSelection={speakerSelection}
       getDefaultVoices={opts.getDefaultVoices ?? (() => VOICES)}
       getFetch={async () => fetchMock}

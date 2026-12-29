@@ -173,6 +173,8 @@ const ko: Record<string, string> = {
   "capture.action_open_page": "연결 열기",
   "capture.blocked": "화면 기록 차단됨",
   "capture.action_screen_settings": "화면 기록 설정 열기",
+  "status.voice_off": "목소리 꺼짐",
+  "status.voice_turn_on": "켜기",
   "status.resting_until": "쉬는 중 · {time}까지",
   "status.resting": "쉬는 중",
   "status.focus_left": "집중 · {n}분 남음",
@@ -728,6 +730,7 @@ const ko: Record<string, string> = {
 
   // TTS output toggle
   "tts_output.label": "소리 내어 대답하기",
+  "tts_output.focus_sub": "이번 집중이 끝날 때까지 꺼져 있어요",
   "voice_server.connected": "연결됨",
   "stt_server.label": "음성 인식 서버",
   "stt_server.none": "없음",

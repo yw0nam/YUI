@@ -4,6 +4,7 @@ import { micSettingsOpener } from "../../io/voice/open-mic-settings";
 import type { ClickThroughSettings } from "../../settings/panels/click-through-settings";
 import type { SettingsFocus, SettingsTab } from "../../settings/panels/settings-tabs";
 import type { SettingsStores } from "../../settings/settings-stores";
+import { createVoiceOutput } from "../../settings/voice/output/voice-output";
 import { isMacOS, isTauri } from "../../tauri-env";
 import type { AllCommandsCue } from "../../ui/chips/all-commands-cue";
 import { createStatusLabel, type StatusLabel } from "../../ui/chips/status-label";
@@ -12,7 +13,10 @@ import type { VoiceInputStatus } from "../../ui/chips/voice-input-status";
 
 export function wirePetStatusLabel(deps: {
   mount: HTMLElement;
-  settings: Pick<SettingsStores, "screenshotSettings" | "screenSettings" | "restSettings">;
+  settings: Pick<
+    SettingsStores,
+    "screenshotSettings" | "screenSettings" | "restSettings" | "ttsSettings"
+  >;
   voice: VoiceInputStatus;
   rest: Pick<WindowActiveHours, "rest" | "focusBreak" | "subscribeRest">;
   allCommands: AllCommandsCue | undefined;
@@ -29,6 +33,7 @@ export function wirePetStatusLabel(deps: {
     voice: deps.voice,
     rest: deps.rest,
     onEndRest: () => deps.settings.restSettings.end(),
+    voiceOutput: createVoiceOutput(deps.settings),
     onToggleVoice: () => deps.voice.set("idle"),
     allCommands: deps.allCommands,
     clickThrough: deps.clickThrough,

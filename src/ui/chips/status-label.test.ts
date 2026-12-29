@@ -11,6 +11,8 @@ vi.mock("./status-label.css", () => ({}));
 import { createScreenshotSettings } from "../../settings/capture/screenshot-settings";
 import { createFlagSettings } from "../../settings/persisted-store";
 import type { RestState } from "../../settings/rest/rest-choices";
+import { createRestSettings } from "../../settings/rest/rest-settings";
+import { createVoiceOutput, type VoiceOutput } from "../../settings/voice/output/voice-output";
 import { setLocale, t } from "../i18n";
 import { screenBlockedNotice } from "../notices/screen-blocked";
 import { INTERACTIVE_OVERLAY_SELECTORS } from "../surfaces/interactive-overlay";
@@ -103,6 +105,7 @@ function setup(
     rest?: ReturnType<typeof fakeRest>;
     clickThrough?: ReturnType<typeof createFlagSettings>;
     allCommands?: ReturnType<typeof fakeAllCommands>;
+    voiceOutput?: VoiceOutput;
   } = {},
 ) {
   const rest = opts.rest;
@@ -136,6 +139,7 @@ function setup(
     ...(rest ? { rest } : {}),
     ...(clickThrough ? { clickThrough } : {}),
     ...(allCommands ? { allCommands } : {}),
+    ...(opts.voiceOutput ? { voiceOutput: opts.voiceOutput } : {}),
   });
   created.push(statusLabel);
   flushFrames();
@@ -353,6 +357,67 @@ describe("status label — Rest", () => {
     const p = setup({ rest: fakeRest(state, focusBreak) });
 
     expect(p.btn("rest")?.getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
+describe("status label — her voice off in a Focus", () => {
+  const focus = (): RestState => ({
+    kind: "focus",
+    choice: "focus_25",
+    startedAt: Date.now(),
+    endsAt: Date.now() + 1_500_000,
+  });
+  const icons = (p: StatusLabelHarness) =>
+    [...p.root().querySelectorAll<HTMLElement>("[data-status-seg]")].map(
+      (seg) => seg.dataset.statusSeg,
+    );
+
+  it("shows the muted speaker before the moon only while a Focus runs with her voice off", () => {
+    const rest = fakeRest({ kind: "rest", choice: "until_off", startedAt: Date.now() });
+    const voiceOutput = createVoiceOutput({
+      ttsSettings: createFlagSettings(false),
+      restSettings: createRestSettings(),
+    });
+    const p = setup({ rest, voiceOutput });
+    const seen = [icons(p)];
+
+    rest.set(focus());
+    seen.push(icons(p));
+    // The Focus opens its own detail; the muted speaker stays an icon beside it.
+    expect(p.label()?.textContent).toBe("Focus · 25 min left");
+
+    voiceOutput.setEnabled(true);
+    seen.push(icons(p));
+    voiceOutput.setEnabled(false);
+    seen.push(icons(p));
+    rest.set({ kind: "quiet" });
+    seen.push(icons(p));
+
+    expect(seen).toEqual([
+      ["rest"],
+      ["voiceOff", "rest"],
+      ["rest"],
+      ["voiceOff", "rest"],
+      ["rest"],
+    ]);
+  });
+
+  it("turns her voice on from the muted speaker's detail, which leaves with it", () => {
+    const restSettings = createRestSettings();
+    restSettings.start("focus_25");
+    restSettings.setVoiceOff(true);
+    const voiceOutput = createVoiceOutput({
+      ttsSettings: createFlagSettings(true),
+      restSettings,
+    });
+    const p = setup({ rest: fakeRest(focus()), voiceOutput });
+
+    p.btn("voiceOff")?.click();
+    expect([p.label()?.textContent, p.action()?.textContent]).toEqual(["Voice off", "Turn on"]);
+
+    p.action()!.click();
+    expect(voiceOutput.get().enabled).toBe(true);
+    expect(icons(p)).toEqual(["rest"]);
   });
 });
 
