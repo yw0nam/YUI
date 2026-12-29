@@ -1,6 +1,7 @@
 /** Window push: she kicks or pushes one of YUI's own windows aside. */
 
 import type { HoldOptions } from "../../../../ambient/locomotion/hold/holds";
+import { createPostureWait } from "../../../../ambient/locomotion/posture-wait";
 import type { WalkConfig } from "../../../../config/validators/avatar/types";
 import type {
   EmotionId,
@@ -118,8 +119,6 @@ const PUSH_CONTACT_S = 19 / FPS;
 const BROW_WIPE_S = 72 / FPS;
 /** A window wider than this plays the heave between the brace and the shove. */
 const HEAVE_WIDTH_PT = 900;
-/** How long a released seat may take to let go of her posture before the push gives up. */
-const POSTURE_WAIT_MS = 1000;
 /** After she arrives beside the window, a fresh plan further than this gives up. */
 const PLACE_TOLERANCE_PT = 24;
 
@@ -154,20 +153,14 @@ function awaitPostureFree(
 ): Promise<boolean> {
   if (signal.aborted) return Promise.resolve(false);
   if (!renderer.isPerched()) return Promise.resolve(true);
-  return new Promise<boolean>((resolve) => {
-    const until = now() + POSTURE_WAIT_MS;
-    let off: () => void = () => {};
-    const finish = (cleared: boolean): void => {
-      off();
-      signal.removeEventListener("abort", onAbort);
-      resolve(cleared && !signal.aborted);
-    };
-    const onAbort = (): void => finish(false);
-    signal.addEventListener("abort", onAbort, { once: true });
-    off = renderer.onTick(() => {
-      if (signal.aborted) return finish(false);
-      if (!renderer.isPerched() || now() >= until) finish(!renderer.isPerched());
-    });
+  const wait = createPostureWait(renderer, now());
+  const onAbort = (): void => wait.cancel();
+  signal.addEventListener("abort", onAbort, { once: true });
+  const off = renderer.onTick(() => wait.step(now()));
+  return wait.promise.then((cleared) => {
+    off();
+    signal.removeEventListener("abort", onAbort);
+    return cleared && !signal.aborted;
   });
 }
 
