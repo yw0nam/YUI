@@ -3,6 +3,7 @@
 import type { WalkConfig } from "../../../../config/validators/avatar/types";
 import type {
   EmotionId,
+  ScreenRect,
   WindowPushAction,
   WindowPushWindow,
   WindowRect,
@@ -77,6 +78,8 @@ export interface WindowPushDeps {
     | "getPxPerMetre"
     | "showFace"
     | "showReactionMark"
+    | "vanish"
+    | "appear"
   >;
   hitTest: { setMoving(moving: boolean): void };
   /** Wall clock in ms; defaults to Date.now. */
@@ -144,6 +147,10 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     let moved = 0;
     let faceLease: FaceLease | null = null;
     const reacted: WindowPushReacted = {};
+    /** Her window frame where she stood before she vanished to reach the window. */
+    let home: ScreenRect | null = null;
+    /** Her window sits at the place she vanished to and must go back to `home`. */
+    let away = false;
     try {
       const plan = await findTarget(targetDeps, { clip, idle: cause === "idle", onlyLabel });
       if (signal.aborted || disposed || !plan) {
@@ -164,15 +171,28 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       started = true;
       resolveStarted(true);
 
-      if (!plan.walk) {
-        abort.abort("unreachable");
-        return;
-      }
-      const walked = await walkTo(plan.standX, signal);
-      if (signal.aborted) return;
-      if (walked !== "arrived") {
-        abort.abort("walk_lost");
-        return;
+      if (plan.walk) {
+        const walked = await walkTo(plan.standX, signal);
+        if (signal.aborted) return;
+        if (walked !== "arrived") {
+          abort.abort("walk_lost");
+          return;
+        }
+      } else {
+        if (cause !== "settings_opened") {
+          abort.abort("unreachable");
+          return;
+        }
+        home = await deps.frame.frameWindow().frame();
+        if (signal.aborted) return;
+        deps.hitTest.setMoving(true);
+        await deps.renderer.vanish();
+        if (signal.aborted) return;
+        await deps.frame.frameWindow().moveTo(plan.standX, plan.standY);
+        away = true;
+        if (signal.aborted) return;
+        await deps.renderer.appear();
+        if (signal.aborted) return;
       }
       // Plan again on fresh frames; further than the tolerance from where she stands gives up.
       const fresh = await findTarget(targetDeps, {
@@ -226,6 +246,16 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     } finally {
       faceLease?.release();
       faceLease = null;
+      if (away && home !== null && !signal.aborted && !disposed) {
+        try {
+          await deps.renderer.vanish();
+          await deps.frame.frameWindow().moveTo(home.x, home.y);
+          await deps.renderer.appear();
+          away = false;
+        } catch (err) {
+          log.warn("window_push_return_failed", { error: String(err) });
+        }
+      }
       if (started) {
         deps.hitTest.setMoving(false);
         log.info("window_push_end", {

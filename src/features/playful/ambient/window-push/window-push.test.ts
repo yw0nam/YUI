@@ -77,7 +77,7 @@ function harness(
 
   let clock = 1_000_000;
   let elapsedS = 0;
-  const hidden = false;
+  let hidden = false;
 
   const played: Array<{ id: string; mirror: boolean }> = [];
   const faces: string[] = [];
@@ -158,7 +158,7 @@ function harness(
   };
 
   const flush = async (): Promise<void> => {
-    for (let i = 0; i < 20; i++) await Promise.resolve();
+    for (let i = 0; i < 100; i++) await Promise.resolve();
   };
 
   const advance = async (ms: number, step = STEP_MS): Promise<void> => {
@@ -269,6 +269,14 @@ function harness(
       },
       showReactionMark: (mark) => {
         marks.push(mark);
+      },
+      vanish: async () => {
+        events.push("vanish");
+        hidden = true;
+      },
+      appear: async () => {
+        events.push("appear");
+        hidden = false;
       },
     },
     hitTest: {
@@ -402,7 +410,7 @@ describe("createWindowPush", () => {
     expect(h.walkedTo).toEqual([]);
     expect(h.events).toEqual(["vanish", "appear"]);
     expect(h.petFrame.x).toBe(714);
-    expect(h.petFrame.y).toBe(600);
+    expect(h.petFrame.y).toBe(680);
     expect(h.played).toEqual([{ id: "window_kick", mirror: true }]);
 
     // The kick moves the window; she stays beside it until the clip ends.
@@ -417,6 +425,13 @@ describe("createWindowPush", () => {
     expect(h.petFrame.x).toBe(500);
     expect(h.petFrame.y).toBe(600);
     expect(h.isHidden()).toBe(false);
-    expect(h.done).toEqual([{ windowLabel: "settings", clip: "kick", cause: "settings_opened" }]);
+    expect(h.done).toEqual([
+      {
+        windowLabel: "settings",
+        clip: "kick",
+        cause: "settings_opened",
+        reacted: { face: "angry", motion: "window_kick" },
+      },
+    ]);
   });
 });
