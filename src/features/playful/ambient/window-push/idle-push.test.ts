@@ -9,12 +9,13 @@ function setup(opts: { mood?: MoodEmotion | null } = {}) {
     now: 0,
     idleMs: 10_000,
     mood: (opts.mood ?? null) as MoodEmotion | null,
+    started: true,
     pushes: [] as WindowPushClip[],
   };
   const idlePush = createIdlePush({
     pushNearby: async (clip) => {
       state.pushes.push(clip);
-      return true;
+      return state.started;
     },
     idleMs: () => state.idleMs,
     canStartMotion: () => true,
@@ -62,4 +63,30 @@ it("pushes in a calm Mood, kicks in an angry one, and does nothing in a glum one
 
     expect(state.pushes, String(mood)).toEqual(expected === null ? [] : [expected]);
   }
+});
+
+it("draws a new wait after a push that started, and stays due after one that found no window", async () => {
+  const { state, idlePush } = setup();
+
+  state.now = 20 * MIN - 1;
+  await idlePush.onTick();
+  expect(state.pushes).toEqual([]);
+  state.now = 20 * MIN;
+  await idlePush.onTick();
+  expect(state.pushes).toEqual(["push"]);
+
+  // A fresh 20-minute wait from the push at 20 min: due again at 40 min.
+  state.now = 40 * MIN - 1;
+  await idlePush.onTick();
+  expect(state.pushes).toEqual(["push"]);
+  state.now = 40 * MIN;
+  await idlePush.onTick();
+  expect(state.pushes).toEqual(["push", "push"]);
+
+  // A push that found no window leaves the wait due: the next tick tries again.
+  state.started = false;
+  state.now = 60 * MIN;
+  await idlePush.onTick();
+  await idlePush.onTick();
+  expect(state.pushes).toEqual(["push", "push", "push", "push"]);
 });
