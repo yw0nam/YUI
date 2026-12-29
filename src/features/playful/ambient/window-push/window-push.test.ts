@@ -126,6 +126,25 @@ describe("createWindowPush", () => {
     ]);
   });
 
+  it("kicks a window that hangs a little too high from the floor and stays beside it", async () => {
+    // Lower edge at 810, her kick foot at 1040 − 0.96 m × 200 pt/m = 848: a miss of 38 pt, within 15 % of 300.
+    const h = harness({
+      targets: [{ label: "settings", listed: { x: 1000, y: 300, width: 500, height: 510 } }],
+    });
+    expect(await h.push.kickSettings("settings")).toBe(true);
+    await h.flush();
+    await h.advance(7000);
+
+    expect(h.timeline).toEqual(["hold", "abort-travel", "release", "walk", "hold-off"]);
+    expect(h.walkedTo).toEqual([714]);
+    expect([h.petFrame.x, h.petFrame.y]).toEqual([714, 680]);
+    expect(h.drops).toEqual([]);
+    expect(h.isHidden()).toBe(false);
+    expect(h.isHeld()).toBe(false);
+    expect(h.x("settings")).toBe(1420);
+    expect(h.done).toHaveLength(1);
+  });
+
   type ContactCase = {
     name: string;
     /** Starts from a Settings kick; else an idle push of the Threads window. */
