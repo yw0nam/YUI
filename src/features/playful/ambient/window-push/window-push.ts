@@ -354,6 +354,8 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       };
       const wide = clip === "push" && (await target.frame()).width > HEAVE_WIDTH_PT;
       if (signal.aborted) return;
+      // Hand the body to the baseline, so a motion that outranks the clip cannot hold it.
+      deps.renderer.playMotion(null);
       const result = await playClips({
         renderer: deps.renderer,
         clips: chainClips(clip, plan.side, wide),
