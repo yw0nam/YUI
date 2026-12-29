@@ -1346,3 +1346,44 @@ it("leaves a foreign window in place when it is in use at the contact, and the c
   expect(h.played.filter((p) => p.id === "window_push_out")).toHaveLength(1);
   expect(h.done).toEqual([]);
 });
+
+it("does not stop a slide whose window lags several steps behind, and stops one moved back", async () => {
+  const lagging = harness({
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+        lag: 3,
+      },
+    ],
+  });
+  expect(await lagging.push.pushNearby("push")).toBe(true);
+  await lagging.flush();
+  await lagging.advance(5000);
+
+  // The slide ran to its end even though the frame read lagged behind the writes.
+  expect(lagging.foreign(0).writes.at(-1)?.[0]).toBe(1500);
+  expect(lagging.foreign(0).writes.length).toBeGreaterThan(20);
+
+  const back = harness({
+    foreign: [
+      { ownerName: "Notes", listed: { x: 1200, y: 300, width: 500, height: 680 }, check: "movable" },
+    ],
+  });
+  expect(await back.push.pushNearby("push")).toBe(true);
+  await back.flush();
+  // 3700 ms puts the slide 70 ms in, past its first writes.
+  await back.advance(3700);
+  await back.advance(70);
+  const written = back.foreign(0).writes.length;
+  const at = back.foreign(0).outer.x;
+  expect(written).toBeGreaterThan(0);
+  expect(at).toBeLessThan(1500);
+
+  // Someone moves the window back: the next read is below the last read and stops the writes.
+  back.foreign(0).outer.x = at - 40;
+  await back.advance(800);
+  expect(back.foreign(0).writes.length).toBe(written);
+  expect(back.foreign(0).outer.x).toBe(at - 40);
+});
