@@ -773,6 +773,28 @@ describe("createSettingsVisit", () => {
     expect(h.settingsVisit.placeOf()).toBe("desktop");
   });
 
+  it.each<[string, () => unknown]>([
+    [
+      "throws",
+      () => {
+        throw new Error("no");
+      },
+    ],
+    ["rejects", () => Promise.reject(new Error("no"))],
+  ])("keeps the visit staying and working when onAngryStay %s", async (_label, fail) => {
+    const h = harness({ mood: "angry" });
+    h.onAngryStay.mockImplementationOnce(fail);
+
+    await expect(h.settingsVisit.onStage(stageSpot)).resolves.toBeUndefined();
+    expect(h.settingsVisit.placeOf()).toBe("desktop");
+
+    await h.settingsVisit.onStage(null);
+    h.setMood("neutral");
+    await h.finish(h.settingsVisit.onStage(stageSpot));
+    expect(h.dock.attach).toHaveBeenCalledOnce();
+    expect(h.settingsVisit.placeOf()).toBe("settings_stage");
+  });
+
   it("waits for a trip home in progress before handing an angry reopen over", async () => {
     const h = await docked();
     const dropped = deferred<void>();
