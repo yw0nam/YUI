@@ -1533,6 +1533,36 @@ it("leaves no lastPush when a foreign app swallows the moves", async () => {
   expect(h.push.lastPush()).toBeNull();
 });
 
+it("leaves no lastPush when an app swallowed the moves and the user then drags its window", async () => {
+  const h = harness({
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+        swallow: true,
+      },
+    ],
+  });
+  expect(await h.push.pushNearby("push")).toBe(true);
+  await h.flush();
+  await h.advance(3700);
+  await h.advance(70);
+  expect(h.foreign(0).outer.x).toBe(1200);
+  const written = h.foreign(0).writes.length;
+  expect(written).toBeGreaterThan(0);
+
+  // The app swallowed her writes; the user then drags the window during the slide.
+  h.foreign(0).outer.x = 1600;
+  await h.advance(800);
+  expect(h.foreign(0).writes.length).toBe(written);
+  expect(h.foreign(0).outer.x).toBe(1600);
+
+  await h.advance(5000);
+  expect(h.done).toEqual([]);
+  expect(h.push.lastPush()).toBeNull();
+});
+
 it.each([
   "walk",
   "slide",
