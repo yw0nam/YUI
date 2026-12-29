@@ -111,6 +111,8 @@ export interface PushSceneOpts {
   reject?: "peek" | "abortTravel";
   /** She starts seated on a window (the bus clears the perch) or in the armchair (cut at once). */
   seat?: "window" | "armchair";
+  /** She starts strolling along a window top: a seat is armed and suspended, and she is off the floor. */
+  stroll?: boolean;
 }
 
 export function createPushScene(opts: PushSceneOpts = {}) {
@@ -133,6 +135,7 @@ export function createPushScene(opts: PushSceneOpts = {}) {
   let elapsedS = 0;
   let buttonDown = opts.button ?? false;
   let perched = opts.perched ?? opts.seat === "window";
+  let armedWindow: number | null = opts.stroll ? 7 : null;
   let peekActive = opts.peekActive ?? false;
   let allowed = opts.allowed ?? true;
   let suspended = opts.suspended ?? false;
@@ -354,6 +357,7 @@ export function createPushScene(opts: PushSceneOpts = {}) {
   const locomotion: WindowPushDeps["locomotion"] = {
     hold: (holder, on, opts) => {
       held = on;
+      if (on) armedWindow = null;
       holds.push({ holder, on, opts });
       calls.push(on ? "hold" : "hold-off");
       timeline.push(on ? "hold" : "hold-off");
@@ -380,6 +384,7 @@ export function createPushScene(opts: PushSceneOpts = {}) {
       const feet = await footprint();
       petFrame.y += FLOOR_Y - feet.feet.y;
     },
+    armedSit: () => (armedWindow !== null ? { windowNumber: armedWindow } : null),
   };
   const peek: WindowPushDeps["peek"] = {
     active: () => peekActive,

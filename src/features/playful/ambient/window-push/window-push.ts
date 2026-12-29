@@ -74,6 +74,8 @@ export interface WindowPushDeps {
     release(): void;
     /** Places her window on the floor below where she stands, as at launch: no fall, no event. */
     drop(opts: { place: true }): Promise<void>;
+    /** The window a seat is armed on, including one suspended for a stroll, or null. */
+    armedSit(): { windowNumber: number } | null;
   };
   /** Leaves the side-peek she may hold. */
   peek: { active(): boolean; exit(): Promise<void> };
