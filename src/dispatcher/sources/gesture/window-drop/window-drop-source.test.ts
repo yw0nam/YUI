@@ -1609,37 +1609,6 @@ describe("window-drop-source — programmatic placement (agent-driven gestures)"
     expect(pushed.map((e) => e.event_name)).toEqual(["user.peek_exit"]);
   });
 
-  it("sits at a named window's given place and keeps the seat origin it had, without a proactive cue", async () => {
-    const front = win({
-      ownerName: "Notes",
-      name: "Notes Thumbnail",
-      windowNumber: 8,
-      x: 300,
-      y: 100,
-      width: 200,
-      height: 100,
-    });
-    const target = win({ ownerName: "Notes", name: "Todo", windowNumber: 7 });
-    const pet = makePlaceWindow();
-    const source = createWindowDropSource(makeDeps([front, target], pet));
-
-    const result = await source.placeOn({
-      kind: "sit",
-      windowNumber: 7,
-      at: { x: 420, y: 370 },
-      origin: "adopt",
-    });
-
-    expect(result).toEqual({ ok: true, kind: "sit" });
-    expect(pet.moveTo).toHaveBeenCalledWith(420, 370);
-    expect(pushed.some((e) => e.event_name.startsWith("proactive."))).toBe(false);
-    const env = pushed.find((e) => e.event_name === "user.window_sit_drop")!;
-    expect(env.payload?.window_title).toBe("Todo");
-    // edge_local_ypx = target.y - newOrigin.y = 400 - 370 = 30.
-    expect(env.payload?.edge_local_ypx).toBeCloseTo(30, 6);
-    expect(source.armedSit()).toEqual({ windowNumber: 7, origin: "adopt", charHpx: 200 });
-  });
-
   it("suppresses the proactive cue for both gestures", async () => {
     const sit = createWindowDropSource(makeDeps([win({ ownerName: "Notes" })]));
     await sit.placeOn({ kind: "sit", app: "Notes" });

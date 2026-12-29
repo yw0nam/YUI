@@ -2,9 +2,6 @@
 
 import type { MotionChangeEvent, MotionClaim, Renderer } from "../../../../renderer";
 
-/** Playhead slack before a clip's end: the next clip is asked for before the clip finishes and idles. */
-const END_SLACK_S = 0.001;
-
 export interface ChainClip {
   id: string;
   mirror: boolean;
@@ -22,10 +19,7 @@ interface ClipChainResult {
 }
 
 interface ClipChainArgs {
-  renderer: Pick<
-    Renderer,
-    "onTick" | "playMotion" | "onMotionChange" | "getCurrentMotionTime" | "getMotionDuration"
-  >;
+  renderer: Pick<Renderer, "onTick" | "playMotion" | "onMotionChange" | "getCurrentMotionTime">;
   clips: readonly ChainClip[];
   signal: AbortSignal;
   /** Called once per clip whose playhead crosses its contact time. */
@@ -64,8 +58,19 @@ export function playClips(args: ClipChainArgs): Promise<ClipChainResult> {
     const onAbort = (): void => finish("lost", true);
 
     const onMotion = (event: MotionChangeEvent): void => {
-      if (done || event.type !== "started" || expecting === null) return;
-      if (event.motion.id !== expecting) finish("lost", false);
+      if (done) return;
+      if (event.type === "started") {
+        if (expecting !== null && event.motion.id !== expecting) finish("lost", false);
+        return;
+      }
+      if (event.id !== expecting) return;
+      // Our clip ending hands over to the next; a replaced one lost the body.
+      if (event.reason !== "finished") {
+        finish("lost", false);
+        return;
+      }
+      if (index + 1 < clips.length) startClip(index + 1);
+      else finish("finished", false);
     };
 
     const startClip = (i: number): boolean => {
@@ -84,7 +89,7 @@ export function playClips(args: ClipChainArgs): Promise<ClipChainResult> {
       return true;
     };
 
-    const tick = ({ dt }: { dt: number }): void => {
+    const tick = (): void => {
       if (done) return;
       if (signal.aborted) {
         finish("lost", true);
@@ -108,11 +113,6 @@ export function playClips(args: ClipChainArgs): Promise<ClipChainResult> {
         onMark?.(clip);
       }
       prevTime = t;
-      const duration = renderer.getMotionDuration(clip.id);
-      if (duration !== null && t + dt >= duration - END_SLACK_S) {
-        if (index + 1 < clips.length) startClip(index + 1);
-        else finish("finished", false);
-      }
     };
 
     offTick = renderer.onTick(tick);

@@ -745,7 +745,7 @@
     "kind": "oneshot",
     "loop": false,
     "priority": 65,
-    "interrupt_policy": "ignore",
+    "interrupt_policy": "replace",
     "broker_publish": false
   },
   "window_push_in": {
@@ -756,7 +756,7 @@
     "kind": "oneshot",
     "loop": false,
     "priority": 65,
-    "interrupt_policy": "ignore",
+    "interrupt_policy": "replace",
     "broker_publish": false
   },
   "window_push_heave": {
@@ -767,7 +767,7 @@
     "kind": "oneshot",
     "loop": false,
     "priority": 65,
-    "interrupt_policy": "ignore",
+    "interrupt_policy": "replace",
     "broker_publish": false
   },
   "window_push_out": {
@@ -778,7 +778,7 @@
     "kind": "oneshot",
     "loop": false,
     "priority": 65,
-    "interrupt_policy": "ignore",
+    "interrupt_policy": "replace",
     "broker_publish": false
   }
 }

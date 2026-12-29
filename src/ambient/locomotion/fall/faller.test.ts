@@ -637,6 +637,16 @@ describe("createFaller", () => {
     expect(h.cues).toHaveBeenCalledWith(780, byUser, FLOOR);
   });
 
+  it("lands a drop asked for without a cue and calls no onCue for it", async () => {
+    const h = makeHarness();
+    const done = h.faller.drop({ suppressCue: true });
+    await vi.waitFor(() => expect(h.hasTick()).toBe(true));
+    await h.fallToFloor();
+    await done;
+    expect(h.lands).toHaveBeenCalledWith({ heightPx: 780, surface: FLOOR, fell: true });
+    expect(h.cues).not.toHaveBeenCalled();
+  });
+
   it("keeps descending while the pickup clip holds the body — the drag start ends it", async () => {
     const h = makeHarness();
     const { done } = await h.beginFall();

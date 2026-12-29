@@ -1,17 +1,9 @@
 /** plan.test.ts — the slide's screen limit and choosing the window, side and standing place to push. */
 
 import { describe, expect, it } from "vitest";
-import type { ScreenRect } from "../../../../contract";
+import type { ScreenRect, WindowPushAction } from "../../../../contract";
 import type { ScreenMonitor } from "../../../../io/window/geometry/screen-geometry";
-import {
-  type ContactHeights,
-  type ListedWindow,
-  type PushClip,
-  type PushSide,
-  planPush,
-  slideEnd,
-  type WalkableSegment,
-} from "./plan";
+import { type ListedWindow, type PushSide, planPush, slideEnd, type WalkableSegment } from "./plan";
 
 /** A 1920 × 1080 screen with a 40 pt dock; its floor is y = 1040. */
 const MONITOR: ScreenMonitor = {
@@ -171,7 +163,6 @@ const PET_FRAME: ScreenRect = { x: 500, y: 680, width: 300, height: 400 };
 const FEET = { x: 650, y: 1040 };
 const BODY: ScreenRect = { x: 570, y: 740, width: 160, height: 300 };
 const WALKABLE: WalkableSegment[] = [{ left: 0, right: 1620 }];
-const CONTACT_HEIGHTS: ContactHeights = { kick: 0.96, push: 1.08 };
 
 type PlanPushCase = {
   name: string;
@@ -183,7 +174,7 @@ type PlanPushCase = {
   monitors?: ScreenMonitor[];
   walkable?: WalkableSegment[];
   floorOnly?: boolean;
-  clip?: PushClip;
+  clip?: WindowPushAction;
   expected: {
     window: ListedWindow;
     side: PushSide;
@@ -372,7 +363,6 @@ describe("planPush", () => {
       petFrame: row.petFrame ?? PET_FRAME,
       walkable: row.walkable ?? WALKABLE,
       pxPerMetre: 200,
-      contactHeights: CONTACT_HEIGHTS,
       floorOnly: row.floorOnly ?? true,
       clip: row.clip ?? "push",
     });
@@ -389,7 +379,6 @@ describe("planPush", () => {
       petFrame: PET_FRAME,
       walkable: WALKABLE,
       pxPerMetre: 157,
-      contactHeights: CONTACT_HEIGHTS,
       floorOnly: false,
       clip: "push",
     });
@@ -419,7 +408,6 @@ describe("planPush", () => {
       petFrame: { x: 500, y: 680.1, width: 300, height: 400 },
       walkable: [{ left: 0, right: 1620 }],
       pxPerMetre: 200,
-      contactHeights: CONTACT_HEIGHTS,
       floorOnly: false,
       clip: "push",
     });

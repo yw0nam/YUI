@@ -2,7 +2,7 @@
 
 import type { WindowPushWindow } from "../../../../contract";
 
-export type OwnWindowKind = "settings" | "threads";
+type OwnWindowKind = "settings" | "threads";
 
 const WINDOW_NAMES: Record<OwnWindowKind, WindowPushWindow> = {
   settings: "Settings",
@@ -10,7 +10,7 @@ const WINDOW_NAMES: Record<OwnWindowKind, WindowPushWindow> = {
 };
 
 /** The own window family a Tauri label names, or null outside the push's own windows. */
-export function ownWindowOf(label: string): OwnWindowKind | null {
+function ownWindowOf(label: string): OwnWindowKind | null {
   if (label === "threads") return "threads";
   if (label === "settings" || label.startsWith("settings-")) return "settings";
   return null;

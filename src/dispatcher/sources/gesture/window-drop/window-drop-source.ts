@@ -277,7 +277,6 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
     pos: { x: number; y: number },
     charHpx: number,
     suppressCue: boolean,
-    origin: "commit" | "adopt",
   ): Promise<SettleOutcome> {
     if ((await deps.sitDown()) !== "done") {
       log.debug("perch.sit_interrupted", { targetWindowNumber: dropped.windowNumber });
@@ -315,7 +314,7 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
         },
       });
     }
-    perch.arm("sit", target.windowNumber, { x: target.x, y: target.y }, charHpx, origin);
+    perch.arm("sit", target.windowNumber, { x: target.x, y: target.y }, charHpx, "commit");
     return { kind: "sit", app: target.ownerName, window_title: target.name };
   }
 
@@ -404,7 +403,7 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
       return miss();
     }
 
-    return commitSit(target, origin, charHpx, false, "commit");
+    return commitSit(target, origin, charHpx, false);
   }
 
   const place = createPlacement({

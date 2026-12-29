@@ -1,5 +1,5 @@
 /** Window push plan: the slide's screen limit and choosing a window, side and standing place. */
-import type { ScreenRect } from "../../../../contract";
+import type { ScreenRect, WindowPushAction } from "../../../../contract";
 import { keepOnScreen } from "../../../../io/window/geometry/keep-on-screen";
 import {
   clampToWorkArea,
@@ -8,9 +8,6 @@ import {
   type ScreenMonitor,
 } from "../../../../io/window/geometry/screen-geometry";
 import { staysWholeOnScreen } from "./own-window";
-
-/** Clip that plays the push; kick travels further than push. */
-export type PushClip = "kick" | "push";
 
 /** The side of the window she stands on and pushes from. */
 export type PushSide = "left" | "right";
@@ -25,17 +22,11 @@ export interface ListedWindow {
   ownLabel: string | null;
 }
 
-/** Contact height above her feet in metres, per clip. */
-export interface ContactHeights {
-  kick: number;
-  push: number;
-}
-
-/** Read from the clips at their contact frame on the default VRM: push palms span 1.018–1.193 m, kick foot 0.908–1.013 m. */
-export const CONTACT_HEIGHTS: ContactHeights = { kick: 0.96, push: 1.08 };
+/** Contact height above her feet in metres, per clip: push palms span 1.018–1.193 m, kick foot 0.908–1.013 m on the default VRM. */
+const CONTACT_HEIGHTS: Readonly<Record<WindowPushAction, number>> = { kick: 0.96, push: 1.08 };
 
 /** Slide distance before the screen limit cuts it: kick 420 pt, shove 300 pt. */
-export const SLIDE_DISTANCE_PT: Readonly<Record<PushClip, number>> = { kick: 420, push: 300 };
+const SLIDE_DISTANCE_PT: Readonly<Record<WindowPushAction, number>> = { kick: 420, push: 300 };
 
 /** Her feet stand 0.68 m from the window edge (the clips' x = -0.680 m contact plane). */
 const CONTACT_PLANE_M = 0.68;
@@ -163,10 +154,9 @@ export function planPush<W extends ListedWindow>(args: {
   /** Window-origin x ranges she can walk to on her floor; with floorOnly false, a place outside them counts with walk false. */
   walkable: readonly WalkableSegment[];
   pxPerMetre: number;
-  contactHeights: ContactHeights;
   /** Only a place on her floor inside a walkable segment counts; false also takes places she appears at. */
   floorOnly: boolean;
-  clip: PushClip;
+  clip: WindowPushAction;
 }): PlanPushResult<W> | null {
   const {
     windows,
@@ -177,13 +167,12 @@ export function planPush<W extends ListedWindow>(args: {
     petFrame,
     walkable,
     pxPerMetre,
-    contactHeights,
     floorOnly,
     clip,
   } = args;
   const offsetX = feet.x - petFrame.x;
   const offsetY = feet.y - petFrame.y;
-  const contactAboveFeet = contactHeights[clip] * pxPerMetre;
+  const contactAboveFeet = CONTACT_HEIGHTS[clip] * pxPerMetre;
   const distance = SLIDE_DISTANCE_PT[clip];
   let best: (PlanPushResult<W> & { away: number }) | null = null;
 

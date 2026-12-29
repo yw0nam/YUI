@@ -2,7 +2,7 @@
 
 import { usableFloorSegments } from "../../../../ambient/locomotion/walk/walker";
 import type { WalkConfig } from "../../../../config/validators/avatar/types";
-import type { WindowRect } from "../../../../contract";
+import type { WindowPushAction, WindowRect } from "../../../../contract";
 import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
 import {
   floorPx,
@@ -10,13 +10,7 @@ import {
   type ScreenMonitor,
   type ScreenWindow,
 } from "../../../../io/window/geometry/screen-geometry";
-import {
-  CONTACT_HEIGHTS,
-  type PlanPushResult,
-  type PushClip,
-  planPush,
-  type WalkableSegment,
-} from "./plan";
+import { type PlanPushResult, planPush, type WalkableSegment } from "./plan";
 
 /** One target window: its real outer frame and whether the user is using it. */
 export interface PushTargetWindow extends Pick<ScreenWindow, "frame" | "moveTo"> {
@@ -49,13 +43,13 @@ interface FindTargetDeps {
   /** Her walk tuning: the floor tolerance and the least walkable segment. */
   walk(): WalkConfig;
   /** The own labels this window may push (main: settings, threads; bound: settings-<id>). */
-  targets(): readonly string[];
+  targets: readonly string[];
   /** Screen pixels spanning one metre on screen. */
   pxPerMetre(): number | null;
 }
 
 interface FindTargetArgs {
-  clip: PushClip;
+  clip: WindowPushAction;
   /** Idle pushes skip a window the user is using and only take a place on her floor. */
   idle: boolean;
   /** The one own label a Settings kick names; absent for an idle push. */
@@ -75,7 +69,7 @@ export async function findTarget(
   ]);
   const pxPerMetre = deps.pxPerMetre();
   if (!footprint || pxPerMetre === null || !(pxPerMetre > 0)) return null;
-  const wanted = args.onlyLabel !== undefined ? [args.onlyLabel] : deps.targets();
+  const wanted = args.onlyLabel !== undefined ? [args.onlyLabel] : deps.targets;
   const allowed: string[] = [];
   const handles = new Map<string, PushTargetWindow>();
   for (const label of wanted) {
@@ -110,7 +104,6 @@ export async function findTarget(
     petFrame,
     walkable,
     pxPerMetre,
-    contactHeights: CONTACT_HEIGHTS,
     floorOnly: args.idle,
     clip: args.clip,
   });
