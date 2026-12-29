@@ -24,6 +24,11 @@ const AX_STEP_TIMEOUT: f32 = 0.05;
 const AX_CHECK_TIMEOUT: f32 = 0.25;
 const AX_VALUE_CG_POINT: u32 = 1;
 
+#[link(name = "ApplicationServices", kind = "framework")]
+extern "C" {
+    fn AXUIElementGetTypeID() -> usize;
+}
+
 type GetWindowFn = unsafe extern "C" fn(CFTypeRef, *mut u32) -> i32;
 
 /// `_AXUIElementGetWindow` looked up once with `dlsym`; `None` when this macOS lacks it.
@@ -74,8 +79,7 @@ fn ax_failure(code: i32) -> AxFailure {
 
 /// Whether a CF value is an `AXUIElement`.
 fn is_ax_element(value: CFTypeRef) -> bool {
-    let _ = value;
-    false
+    !value.is_null() && unsafe { CFGetTypeID(value) } == unsafe { AXUIElementGetTypeID() }
 }
 
 /// Finds the AX window with `window_number` for `pid` and runs `f` while the windows array is held.
@@ -110,15 +114,15 @@ fn find_window<T>(
     };
     for index in 0..count {
         let element = unsafe { CFArrayGetValueAtIndex(windows.0, index) };
-        if element.is_null() {
+        if !is_ax_element(element) {
             continue;
         }
+        unsafe { AXUIElementSetMessagingTimeout(element, timeout) };
         let mut number = 0u32;
         let code = unsafe { get_window(element, &mut number) };
         if code != AX_ERROR_SUCCESS || number != window_number {
             continue;
         }
-        unsafe { AXUIElementSetMessagingTimeout(element, timeout) };
         return Ok(f(element));
     }
     Err(AxFailure::Missing)
