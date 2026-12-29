@@ -87,13 +87,11 @@ export function slideWindow(deps: {
       const t = Math.min(1, Math.max(0, (now() - startedAt) / SLIDE_MS));
       const x = slideAt(fromX, travel, t);
       if (t >= 1) {
-        await target.moveTo(x, fromY);
-        lastWrittenX = x;
+        if ((await target.moveTo(x, fromY)) !== false) lastWrittenX = x;
         return settle(null);
       }
       if (x === lastWrittenX) return;
-      await target.moveTo(x, fromY);
-      lastWrittenX = x;
+      if ((await target.moveTo(x, fromY)) !== false) lastWrittenX = x;
     };
 
     const pump = (): void => {
