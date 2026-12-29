@@ -213,6 +213,12 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
   ): Promise<void> {
     const { signal } = abort;
     const idle = cause === "idle";
+    let answer: ((started: boolean) => void) | null = resolveStarted;
+    const answerStarted = (value: boolean): void => {
+      const fn = answer;
+      answer = null;
+      fn?.(value);
+    };
     let label: string | null = null;
     let started = false;
     let moved = 0;
@@ -232,12 +238,12 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       // Find the target window and the place she stands to push it.
       const found = await findTarget(targetDeps, { clip, idle, onlyLabel });
       if (signal.aborted || disposed || !found) {
-        resolveStarted(false);
+        answerStarted(false);
         return;
       }
       label = found.plan.window.ownLabel;
       if (label === null) {
-        resolveStarted(false);
+        answerStarted(false);
         return;
       }
       started = true;
@@ -261,15 +267,15 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       await deps.locomotion.abortTravel();
       deps.locomotion.release();
       if (signal.aborted || disposed) {
-        resolveStarted(false);
+        answerStarted(false);
         return;
       }
       if (!(await awaitPostureFree(deps.renderer, now, signal)) || signal.aborted || disposed) {
         if (!signal.aborted) abort.abort("posture_held");
-        resolveStarted(false);
+        answerStarted(false);
         return;
       }
-      resolveStarted(true);
+      answerStarted(true);
 
       // Walk, or vanish for a Settings kick, to the place beside the window.
       const reached = await place.go(found.plan, cause === "settings_opened", abort);
@@ -348,10 +354,11 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       if (contact.work) await contact.work;
       if (contact.slide) moved = (await contact.slide).moved;
     } catch (err) {
-      if (!started) resolveStarted(false);
+      answerStarted(false);
       if (!signal.aborted)
         log.warn("window_push_failed", { window: label, clip, error: String(err) });
     } finally {
+      answerStarted(false);
       offGuard?.();
       offHold?.();
       offGuard = null;
