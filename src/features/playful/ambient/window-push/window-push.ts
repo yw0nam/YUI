@@ -75,8 +75,6 @@ export interface WindowPushDeps {
     release(): void;
     /** Drops her from where she hangs: a plain drop falls; `place` puts her on the floor as at launch. */
     drop(opts?: DropOptions): Promise<void>;
-    /** Cancels the loops in flight, as a drag start does. */
-    cancel(): void;
   };
   /** Leaves the side-peek she may hold. */
   peek: { active(): boolean; exit(): Promise<void> };
@@ -270,8 +268,6 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       });
       offHold = deps.hold.subscribe(() => {
         if (!deps.hold.suspended()) return;
-        // A suspension ends the run at once; cancel also drops a sit in flight.
-        deps.locomotion.cancel();
         if (!signal.aborted) abort.abort("suspended");
       });
       if (deps.hold.suspended()) abort.abort("suspended");
@@ -288,7 +284,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       }
       // She stands now: place her on the floor below where she sat, then plan again on it.
       if (held) {
-        await place.placeHome();
+        await place.placeOnFloor();
         if (signal.aborted) return;
       }
       const planned = await findTarget(targetDeps, { clip, idle, onlyLabel });

@@ -40,8 +40,8 @@ interface ReachPlaceDeps {
 interface ReachPlace {
   /** Vanishes her where a held seat or a peek has her, so letting her go and placing her are unseen. */
   vanishHeld(): Promise<void>;
-  /** Places her on the floor below where she sat. */
-  placeHome(): Promise<void>;
+  /** Places her on the floor below where she sits or stands. */
+  placeOnFloor(): Promise<void>;
   /** Walks, or vanishes and appears, at the plan's standing place. */
   go(plan: Plan, abort: AbortController): Promise<ReachOutcome>;
   /** Makes her visible when a run ends; a hidden one is placed on the floor below first. */
@@ -118,9 +118,7 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
       await deps.renderer.vanish();
     },
 
-    async placeHome() {
-      await placeOnFloor();
-    },
+    placeOnFloor,
 
     async go(plan, abort) {
       const { signal } = abort;
@@ -130,7 +128,6 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
         return signal.aborted ? "lost" : outcome;
       }
       if (!hidden) {
-        if (signal.aborted) return "lost";
         deps.hitTest.setMoving(true);
         hidden = true;
         await deps.renderer.vanish();

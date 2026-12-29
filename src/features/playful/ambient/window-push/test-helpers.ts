@@ -382,7 +382,6 @@ export function createPushScene(opts: PushSceneOpts = {}) {
       const feet = await footprint();
       petFrame.y += FLOOR_Y - feet.feet.y;
     },
-    cancel: () => {},
   };
   const peek: WindowPushDeps["peek"] = {
     active: () => peekActive,
