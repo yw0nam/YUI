@@ -113,6 +113,8 @@ const PUSH_CONTACT_S = 19 / FPS;
 const BROW_WIPE_S = 72 / FPS;
 /** A window wider than this plays the heave between the brace and the shove. */
 const HEAVE_WIDTH_PT = 900;
+/** How long a released seat may take to let go of her posture before the push gives up. */
+const POSTURE_WAIT_MS = 1000;
 /** After she arrives beside the window, a fresh plan further than this gives up. */
 const PLACE_TOLERANCE_PT = 24;
 
@@ -130,6 +132,31 @@ function chainClips(clip: PushClip, side: "left" | "right", wide: boolean): Chai
     ...(wide ? [{ id: PUSH_HEAVE_MOTION, mirror }] : []),
     { id: PUSH_OUT_MOTION, mirror, contactS: PUSH_CONTACT_S, markS: BROW_WIPE_S },
   ];
+}
+
+/** Resolves true once the renderer holds no posture, false when a cancel or the deadline comes first. */
+function awaitPostureFree(
+  renderer: Pick<Renderer, "onTick" | "isPerched">,
+  now: () => number,
+  signal: AbortSignal,
+): Promise<boolean> {
+  if (signal.aborted) return Promise.resolve(false);
+  if (!renderer.isPerched()) return Promise.resolve(true);
+  return new Promise<boolean>((resolve) => {
+    const until = now() + POSTURE_WAIT_MS;
+    let off: () => void = () => {};
+    const finish = (cleared: boolean): void => {
+      off();
+      signal.removeEventListener("abort", onAbort);
+      resolve(cleared && !signal.aborted);
+    };
+    const onAbort = (): void => finish(false);
+    signal.addEventListener("abort", onAbort, { once: true });
+    off = renderer.onTick(() => {
+      if (signal.aborted) return finish(false);
+      if (!renderer.isPerched() || now() >= until) finish(!renderer.isPerched());
+    });
+  });
 }
 
 /** Why the window stays at contact, or null when she may slide it: the user has it. */
@@ -205,6 +232,19 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         onAbort: (by) => abort.abort(by),
       });
       log.info("window_push_start", { window: label, clip, cause });
+      // A seat or a peek lets her go before the push starts, and the first clip waits for it.
+      if (deps.peek.active()) await deps.peek.exit();
+      await deps.locomotion.abortTravel();
+      deps.locomotion.release();
+      if (signal.aborted || disposed) {
+        resolveStarted(false);
+        return;
+      }
+      if (!(await awaitPostureFree(deps.renderer, now, signal)) || signal.aborted || disposed) {
+        if (!signal.aborted) abort.abort("posture_held");
+        resolveStarted(false);
+        return;
+      }
       resolveStarted(true);
 
       // Walk, or vanish for a Settings kick, to the place beside the window.
