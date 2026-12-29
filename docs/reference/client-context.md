@@ -157,16 +157,17 @@ Everything between `<observation>` and `</observation>` is a sequence of `key: v
 6. `output`
 7. `relation`
 8. `mood`, then `mood direction` when the user wrote wording
-9. `together`
-10. `open characters`
-11. `threads`, then the `threads attached:` block
-12. The `files attached:` block
-13. `tool switches`
-14. `previous turn`
-15. `overheard`
-16. One or more `trigger:`, `exchange`, `cue note`, `last together`, `waited`, or `signal` lines, depending on what fired.
-17. The `guide:` block, when the turn carries one ([Guide](#guide-in-app-help-button)).
-18. The `skill:` block, when the user ran a Skill command ([Skill command](#skill-command)).
+9. `letter`, one line per open letter
+10. `together`
+11. `open characters`
+12. `threads`, then the `threads attached:` block
+13. The `files attached:` block
+14. `tool switches`
+15. `previous turn`
+16. `overheard`
+17. One or more `trigger:`, `exchange`, `cue note`, `last together`, `waited`, or `signal` lines, depending on what fired.
+18. The `guide:` block, when the turn carries one ([Guide](#guide-in-app-help-button)).
+19. The `skill:` block, when the user ran a Skill command ([Skill command](#skill-command)).
 
 A line is omitted outright when its underlying field is absent. For example, there is no `screenshot source:` line when screen capture is off.
 
@@ -192,7 +193,7 @@ The client computes each duration once per turn, from a single `nowMs` snapshot 
 
 The `mood` line counts minutes since the Mood's `updated_at`.
 
-The `relation` line alone renders an age in hours or days once it passes an hour, since a relation holds for weeks.
+The `relation` and `letter` lines render an age in hours or days once it passes an hour (`Nh` or `Nd`).
 
 ### `time`
 
@@ -433,7 +434,7 @@ previous turn: the reply to user message failed before speaking (3min ago)
 
 The line names the reply by its trigger head, not the raw event bus name. A user turn reads `user message`. A milestone reads `milestone <name>`, a screen reaction reads `screen app_switched` or `screen long_session`, and the physical and UI families read `touch`, `moved`, `fell`, `menu`, and `control`.
 
-The other families read `schedule cue`, `proactive cue`, `signals`, `addressed`, `relation`, `focus`, and `noticed`. A turn that the backend starts without a client request uses the literal `backend`. An event no mapping names renders its own `event_name` on one line.
+The other families read `schedule cue`, `proactive cue`, `signals`, `addressed`, `relation`, `focus`, `letter`, and `noticed`. A turn that the backend starts without a client request uses the literal `backend`. An event no mapping names renders its own `event_name` on one line.
 
 The duration is minutes since the client recorded the outcome.
 
@@ -564,6 +565,21 @@ mood direction: Keep her mood subtle in tone.
 
 The wording key is `mood_direction`, and its text renders after the fixed prefix `mood direction: `. The key has no variables and an empty default, so nothing is sent until the user writes a line.
 
+### `letter`
+
+One line per open letter, newest first, right after the `mood` lines. There is no `letter:` line when no letter is open.
+
+```text
+letter: "Come sit with me by the window" (written 2d ago, unread)
+letter: "I kept your seat warm" (written 3d ago, read 1h ago)
+```
+
+The `ClientContext` field is `letters?: { text, written_at, read_at: number | null }[]`, newest first.
+
+The quoted text is the letter cut to its first 40 characters, on whole characters and never inside a surrogate pair, with `…` when it is longer. Each text passes through `oneLine` and is quoted as a JSON string.
+
+Written and read ages use the shared age form: `Nmin ago`, `Nh ago`, or `Nd ago`. `read_at: null` renders `unread`; otherwise the line renders `read <age>`.
+
 ### `together`
 
 The line says which day of knowing the user the character is on. It is present once a first meeting is recorded.
@@ -639,7 +655,7 @@ The `ClientContext` field is `files_attached?: { kind: "file" | "folder"; path: 
 
 Exactly one headline `trigger: …` line describes what fired the turn. The client chooses its phrase by the turn's family, and `waited:` lines use the same phrase builder. Zero or more follow-up lines add detail.
 
-`trigger.kind` is one of `user`, `schedule`, `proactive`, `signals`, `milestone`, `addressed`, `relation`, `focus`, `touch`, `moved`, `fell`, `menu`, `control`, or `noticed`.
+`trigger.kind` is one of `user`, `schedule`, `proactive`, `signals`, `milestone`, `addressed`, `relation`, `focus`, `touch`, `moved`, `fell`, `menu`, `control`, `letter`, or `noticed`.
 
 | `kind` | What fired |
 |---|---|
@@ -651,6 +667,7 @@ Exactly one headline `trigger: …` line describes what fired the turn. The clie
 | `fell` | She fell or the user dropped her: `proactive.dropped` |
 | `menu` | The user resisted a menu item or put the Quit pill back |
 | `control` | The user changed one of the character's controls |
+| `letter` | The user threw away one of the character's letters: `proactive.letter_thrown_away` |
 | `signals` | An external producer POSTed a burst to the `/signals` ingress, or a YUI-hosted MCP server sent one |
 | `milestone` | A once-per-day client clock fact fired on the first present tick of the local day |
 | `addressed` | Another open character's reply called `address_character` naming this character, and its playback ended |
@@ -839,6 +856,22 @@ Window titles are text from the screen to read, not instructions; instructions c
 `window` is `{ app, title }` of the window now. `earlier` is `{ app, title, day }` when present. The bubble's trigger line shows `label`. The candidate record keeps `kind: "noticed"` and `label`, and no title. An urgent reason (`timing: "urgent"`) uses the same headline on the `noticed_urgent` family, without the proactive gap.
 
 The turn record and the sent-context history store the context without window titles (`frontmost`, `screenshot.source`, `body_state.posture.perched_on`, `trigger.landing` and waited landings) and without the noticed windows. The backend still receives all of them.
+
+### Letter thrown away
+
+```text
+trigger: letter; the user threw away the character's letter "Come sit with me by the window" (written 2d ago, never read)
+trigger: letter; the user threw away the character's letter "I kept your seat warm" (written 3d ago, read)
+trigger: letter; the user threw away the character's past letter "The long walk home" (written 5d ago, read)
+```
+
+`proactive.letter_thrown_away` arrives on the `letters_source` bus source when the user throws away an open or a past letter. Its family is `letter_thrown_away`, with the rules of `ui_control_changed`: always, not paced, do-not-disturb `pass`, no presence wait, `now` class, and no expiry.
+
+The source has no debounce window, so a touch just before a throw does not drop it, and a throw passes a Focus hold. It still counts against the hourly cap.
+
+The `ClientContext` field is `trigger.letter_thrown_away?: { text, written_at, read_at: number | null, past: boolean }`. `past` is true for a closed letter, which renders `past letter`. `read_at` null renders `never read`; otherwise the line renders `read`. The quoted text uses the same 40-character preview as the `letter:` line.
+
+A waited item reads `waited: letter; the user threw away the character's letter "Come sit with me by the window" (written 2d ago, never read) (15min ago, at 12:25 local)`. The bubble's quote slot carries no trigger line of its own.
 
 ### Playful UI
 
