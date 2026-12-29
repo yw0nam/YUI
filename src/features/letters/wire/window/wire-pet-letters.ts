@@ -14,7 +14,6 @@ export function wirePetLetters(deps: {
   away?: { get(): boolean; subscribe(cb: (hidden: boolean) => void): () => void };
 }): {
   open(): void;
-  side(): "left" | "right";
   isOpen(): boolean;
   dispose(): void;
 } {
@@ -52,7 +51,6 @@ export function wirePetLetters(deps: {
   });
   return {
     open: () => controller.open(),
-    side: controller.side,
     isOpen: controller.isOpen,
     dispose() {
       offOp();

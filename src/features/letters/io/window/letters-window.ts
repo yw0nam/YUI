@@ -1,10 +1,4 @@
-/**
- * A pet window's zero-privilege Letters window controller.
- *
- * The window is created hidden; the page's height and ready signal size and place it beside her,
- * show it and send `enter`. It follows her while undragged, leaves on Step aside and resumes the
- * letter it showed, enters again on a reload, and plays its 140 ms exit before it is destroyed.
- */
+/** The pet window's Letters window controller: create, size, follow, enter, leave and exit. */
 
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type { ScreenRect } from "../../../../contract";
@@ -35,7 +29,7 @@ export interface LettersWindowController {
 }
 
 /** The Letters window's label: "letters" beside main, `letters-<id>` beside a bound pet window. */
-export const lettersWindowLabel = (presetId: string | null): string =>
+const lettersWindowLabel = (presetId: string | null): string =>
   presetId === null ? "letters" : windowLabel("letters", presetId);
 
 function windowOf(label: string) {

@@ -116,20 +116,6 @@ describe("createLettersStore", () => {
     expect(store.past()).toEqual([]);
   });
 
-  it("answers not_saved and keeps the open letters when the save fails", () => {
-    const store = createLettersStore({
-      storage: {
-        load: () => null,
-        save: () => {
-          throw new Error("quota");
-        },
-      },
-    });
-
-    expect(store.write({ text: "a walk" }, 1000)).toBe("not_saved");
-    expect(store.open()).toEqual([]);
-  });
-
   it.each([
     ["write", "a write", "not_saved"],
     ["close", "a close", "not_saved"],
@@ -154,7 +140,7 @@ describe("createLettersStore", () => {
     expect(seen).toEqual([]);
   });
 
-  it("notifies once for a write that saves and nobody for one that is not saved", () => {
+  it("notifies once for a write that saves", () => {
     const s = switchable();
     const store = createLettersStore({ storage: s.storage });
     const seen: unknown[] = [];
@@ -162,10 +148,5 @@ describe("createLettersStore", () => {
 
     expect(store.write({ text: "a walk" }, 1000)).toMatchObject({ text: "a walk" });
     expect(seen).toHaveLength(1);
-
-    s.failSaving();
-    expect(store.write({ text: "a song" }, 2000)).toBe("not_saved");
-    expect(seen).toHaveLength(1);
-    expect(store.open()).toMatchObject([{ text: "a walk" }]);
   });
 });
