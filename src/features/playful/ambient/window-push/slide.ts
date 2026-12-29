@@ -16,7 +16,7 @@ const FOREIGN_TOLERANCE_PT = 4;
 const MIN_MOVED_PT = 4;
 
 export interface SlideResult {
-  /** Where the window's x was last written, minus where it started; 0 when nothing was written. */
+  /** Travel of the frame read after the last write, or of the last frame read before the user took the window or the read failed; 0 under 4 pt or when nothing was sent. */
   moved: number;
   /** Why the window stayed at contact, or null when it may move. */
   stillReason: string | null;
