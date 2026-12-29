@@ -57,6 +57,7 @@ import {
 import { createThreadTurnsSettings, type ThreadTurnsLevel } from "../threads/thread-turns-settings";
 import { createUnifiedChatSwitch } from "../unified/unified-chat-switch";
 import { createFillerSettings } from "../voice/filler-settings";
+import { createVoiceOutput } from "../voice/output/voice-output";
 import { createReadingsSettings } from "../voice/readings-settings";
 import { createVadSettings, VAD_SILENCE_MAX, VAD_SILENCE_MIN } from "../voice/vad-settings";
 import { FILLER_PHRASE_ROWS } from "./filler-phrase-rows";
@@ -127,6 +128,12 @@ const row = (spec: RowSpec): SettingRow => ({
 export const union = (values: readonly (string | number)[]): string =>
   values.map((value) => (typeof value === "string" ? `"${value}"` : String(value))).join(" | ");
 
+const voiceOutputOf = (stores: SettingsStores) =>
+  createVoiceOutput({
+    ttsSettings: stores.ttsSettings,
+    restSettings: stores.restSettings,
+  });
+
 export const ROWS: readonly SettingRow[] = [
   row({
     path: "voice.output",
@@ -135,7 +142,9 @@ export const ROWS: readonly SettingRow[] = [
     scope: "char",
     access: "direct",
     labelKey: "tts_output.label",
-    write: (stores, value) => stores.ttsSettings.setEnabled(value as boolean),
+    read: (stores) => voiceOutputOf(stores).get().enabled,
+    // A write of true in a held Focus releases the device-wide hold.
+    write: (stores, value) => voiceOutputOf(stores).setEnabled(value as boolean),
     factory: (storage) => createFlagSettings(true, { storage }),
   }),
   row({
