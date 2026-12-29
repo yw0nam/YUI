@@ -92,8 +92,7 @@ pub(crate) fn x_in_step(from_x: f64, x: f64, now_x: f64) -> bool {
 /// Whether a Windows window is not a standard window: owned, a `#32770` dialog, or topmost.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub(crate) fn windows_not_standard(owned: bool, class: Option<&str>, topmost: bool) -> bool {
-    let _ = (class, topmost);
-    owned
+    owned || class == Some("#32770") || topmost
 }
 
 /// Whether `pid` belongs to another process, which YUI may read or move.

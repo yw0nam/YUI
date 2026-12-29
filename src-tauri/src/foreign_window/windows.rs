@@ -12,14 +12,14 @@ use windows::Win32::{
         GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
     },
     UI::WindowsAndMessaging::{
-        GetWindow, GetWindowRect, GetWindowThreadProcessId, IsHungAppWindow, IsIconic, IsWindow,
-        IsWindowVisible, IsZoomed, SetWindowPos, GW_OWNER, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE,
-        SWP_NOSIZE, SWP_NOZORDER,
+        GetWindow, GetWindowLongW, GetWindowRect, GetWindowThreadProcessId, IsHungAppWindow,
+        IsIconic, IsWindow, IsWindowVisible, IsZoomed, SetWindowPos, GWL_EXSTYLE, GW_OWNER,
+        SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, WS_EX_TOPMOST,
     },
 };
 
-use super::{verdict, Target, Verdict, WindowFacts};
-use crate::os_event_watcher::windows::{foreground_root_owner, window_handle};
+use super::{verdict, windows_not_standard, Target, Verdict, WindowFacts};
+use crate::os_event_watcher::windows::{foreground_root_owner, window_class, window_handle};
 
 /// Whether `hwnd` is a live window owned by `pid`.
 fn window_of_pid(pid: i32, hwnd: HWND) -> bool {
@@ -129,7 +129,13 @@ pub(crate) fn check(pid: i32, window_number: u32) -> Verdict {
             root_owner == Some(window_number) && foreground_number != window_number
         });
         facts.minimized = unsafe { IsIconic(hwnd) }.as_bool();
-        facts.not_standard_window = unsafe { GetWindow(hwnd, GW_OWNER) }.is_ok();
+        let class = window_class(hwnd);
+        let topmost = unsafe { GetWindowLongW(hwnd, GWL_EXSTYLE) } as u32 & WS_EX_TOPMOST.0 != 0;
+        facts.not_standard_window = windows_not_standard(
+            unsafe { GetWindow(hwnd, GW_OWNER) }.is_ok(),
+            class.as_deref(),
+            topmost,
+        );
         facts.hung = unsafe { IsHungAppWindow(hwnd) }.as_bool();
         facts.maximized = unsafe { IsZoomed(hwnd) }.as_bool();
         facts.fullscreen = crate::os_event_watcher::window_covers_its_display(window_number);
