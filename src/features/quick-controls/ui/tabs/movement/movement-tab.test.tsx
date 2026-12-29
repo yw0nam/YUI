@@ -426,6 +426,24 @@ describe("createQuickControls — Movement tab", () => {
     expect(document.activeElement).toBe(sw);
   });
 
+  it("still asks when the window takes focus while turning on reads the permission", async () => {
+    const windowMovePermission = {
+      read: vi.fn(async () => "denied" as const),
+      request: vi.fn(async () => {}),
+      openSettings: vi.fn(),
+    };
+    const { panel } = buildMovement({ windows: false, windowMovePermission });
+    const row = disclosureByLabel(panel, "Playful reactions");
+    fireEvent.click(summaryOf(row)!);
+    await settle();
+
+    fireEvent.click(switchByLabel(row!, "Push other apps' windows")!);
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+
+    expect(windowMovePermission.request).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the trouble line and Needs attention while denied, and clears both after focus sees permission", async () => {
     let state: "denied" | "granted" = "denied";
     const windowMovePermission = {
