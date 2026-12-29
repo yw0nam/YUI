@@ -337,7 +337,14 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       } = { work: null, slide: null };
       const atContact = async (): Promise<void> => {
         if (signal.aborted) return;
-        const blocked = await contactBlock(target, idle, deps.primaryButtonDown);
+        let blocked: string | null;
+        try {
+          blocked = await contactBlock(target, idle, deps.primaryButtonDown);
+        } catch {
+          // The target closed before the contact.
+          abort.abort("target_gone");
+          return;
+        }
         if (blocked !== null) {
           stillReason ??= blocked;
           return;
@@ -352,7 +359,15 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
           onTick: (cb) => deps.renderer.onTick(cb),
         });
       };
-      const wide = clip === "push" && (await target.frame()).width > HEAVE_WIDTH_PT;
+      let wide = false;
+      if (clip === "push") {
+        try {
+          wide = (await target.frame()).width > HEAVE_WIDTH_PT;
+        } catch {
+          abort.abort("target_gone");
+          return;
+        }
+      }
       if (signal.aborted) return;
       // Hand the body to the baseline, so a motion that outranks the clip cannot hold it.
       deps.renderer.playMotion(null);
