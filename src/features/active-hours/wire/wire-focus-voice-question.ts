@@ -33,7 +33,9 @@ export function wireFocusVoiceQuestion(deps: {
   let shown: { focus: number; line: UtteranceIdentity } | null = null;
 
   const answer = (focus: number, voiceOff: boolean): void => {
-    if (voiceOff && focusNow() === focus) deps.restSettings.setVoiceOff(true);
+    // A press that arrives after its Focus ended answers nothing.
+    if (focusNow() !== focus) return;
+    if (voiceOff) deps.restSettings.setVoiceOff(true);
     deps.log.info("focus_voice_answered", { voice_off: voiceOff });
     surfaces.hideSpeech();
   };
