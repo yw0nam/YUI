@@ -218,7 +218,7 @@ export function planPush<W extends ListedWindow>(args: {
           petFrame.width,
           hang,
         );
-        // Her window hangs below her feet, so only a place whose hang clears any lower monitor counts.
+        // Her window hangs below her feet, so only a place whose hang clears a lower monitor of another scale counts.
         if (!segments.some((s) => standX >= s.left && standX <= s.right)) continue;
       }
       const standY = feetY - offsetY;
