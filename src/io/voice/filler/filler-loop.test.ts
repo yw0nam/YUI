@@ -468,7 +468,7 @@ describe("createFillerLoop — start()", () => {
     expect(deps.timers.hasPending()).toBe(false); // fires exactly once, then nothing follows
   });
 
-  it("holds through sleep talk, speaks a pending tool after the waking line, and wake(null) lets the repeat come", () => {
+  it("holds through sleep talk and speaks a pending tool after the waking line", () => {
     const deps = makeDeps({
       getPools: () =>
         pool({
@@ -497,8 +497,10 @@ describe("createFillerLoop — start()", () => {
     loop.onUtteranceDone();
     deps.timers.advance(700);
     expect(deps.spoken).toEqual(["sleep", "wake", "searching"]);
+  });
 
-    const other = makeDeps({
+  it("wake(null) lets the repeat come after sleep talk", () => {
+    const deps = makeDeps({
       getPools: () => pool({ sleep_talk: ["sleep"], repeat: ["repeat-x"] }),
       getTiming: () => ({
         gapMs: 1000,
@@ -508,14 +510,29 @@ describe("createFillerLoop — start()", () => {
         longWaitMs: 1000,
       }),
     });
-    const second = createFillerLoop(other);
-    second.start("sleep_talk");
-    second.onUtteranceDone();
-    other.timers.advance(5000);
-    expect(other.spoken).toEqual(["sleep"]);
-    second.wake(null);
-    other.timers.advance(1000);
-    expect(other.spoken).toEqual(["sleep", "repeat-x"]);
+    const loop = createFillerLoop(deps);
+    loop.start("sleep_talk");
+    loop.onUtteranceDone();
+    deps.timers.advance(5000);
+    expect(deps.spoken).toEqual(["sleep"]);
+    loop.wake(null);
+    deps.timers.advance(1000);
+    expect(deps.spoken).toEqual(["sleep", "repeat-x"]);
+  });
+
+  it("wake says nothing unless a sleep-talk start holds the loop", () => {
+    const deps = makeDeps({
+      getPools: () => pool({ first: ["first-a"], wake_light: ["wake"] }),
+    });
+    const loop = createFillerLoop(deps);
+    loop.start();
+    loop.wake("wake_light");
+    expect(deps.spoken).toEqual(["first-a"]);
+
+    const idle = makeDeps({ getPools: () => pool({ wake_light: ["wake"] }) });
+    const noTurn = createFillerLoop(idle);
+    noTurn.wake("wake_light");
+    expect(idle.spoken).toEqual([]);
   });
 
   it("resets per-turn state (repeatsSpoken, spoken tool ids, degraded, pending tool) but not the shuffle bags", () => {

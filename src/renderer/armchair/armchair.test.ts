@@ -410,6 +410,20 @@ describe("createArmchair", () => {
     expect(ids(h.started)).toEqual([clip, "chair_watch"]);
   });
 
+  it("emits deep_doze at the nod's end when watching was asked during it", async () => {
+    const h = await setup({ durations: { chair_wake_02: 2 } });
+    await h.rest("watch");
+    h.events.length = 0;
+    h.show("light_doze");
+    await h.run(3);
+    h.show("deep_doze");
+    await h.run(0.5);
+    h.show("watch");
+    await h.run(4);
+
+    expect(h.events).toEqual(["light_doze", "deep_doze", "awake"]);
+  });
+
   it("reports awake when reduced motion turns on during a doze", async () => {
     const h = await setup();
     await h.rest("light_doze");
