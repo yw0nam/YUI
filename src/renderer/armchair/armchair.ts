@@ -54,6 +54,8 @@ export interface ArmchairParticipant extends VrmParticipant {
 /** Seconds between two `zzz` marks of a doze. */
 const ZZZ_EVERY_S = 30;
 const FADE_S = 0.2;
+/** Where `chair_wake_01` has her startled awake; her eyes droop from here on. */
+const LIGHT_WAKE_NOD_S = 2;
 const CHAIR_AND_TOOL_CLIP_IDS: ReadonlySet<string> = new Set([
   ...CHAIR_CLIP_IDS,
   ...SEATED_TOOL_CLIP_IDS,
@@ -231,6 +233,15 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     if (!seated) sit();
     else if (swapped || lost()) reseat();
 
+    if (
+      running?.clip === CHAIR_CLIP.wakeLight &&
+      wanted?.turnSinceDoze &&
+      (motion.currentTime() ?? 0) >= LIGHT_WAKE_NOD_S
+    ) {
+      running = null;
+      enterLoop("watch", 400);
+    }
+
     const current = motion.current()?.id;
     if (!running && (at === "light_doze" || at === "deep_doze") && current === REST_LOOP[at]) {
       dozeS += reducedMotion ? 0 : dt;
@@ -277,9 +288,10 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
 
     set(next) {
       if (next) {
-        if (wanted?.rest === next.rest && wanted.reducedMotion === next.reducedMotion) return;
+        const same = wanted?.rest === next.rest && wanted.reducedMotion === next.reducedMotion;
         wanted = next;
         reducedMotion = next.reducedMotion;
+        if (same) return;
       } else {
         if (!wanted) return;
         wanted = null;

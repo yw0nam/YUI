@@ -55,6 +55,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
   let quietSince = 0;
   let releaseGaze: (() => void) | null = null;
   let doze: Doze | null = null;
+  let turnSinceDoze = false;
 
   const holdGaze = (held: boolean): void => {
     if (held) {
@@ -110,12 +111,14 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
       return;
     } else if (!deps.isConversationFree()) {
       quietSince = at;
+      turnSinceDoze = true;
     }
     const reducedMotion = deps.reducedMotion();
     const rest = restAt(at, reducedMotion);
+    if (rest !== "watch") turnSinceDoze = false;
     holdGaze(rest !== "watch");
     noteDoze(sat && rest !== "watch", at);
-    deps.renderer.setArmchair({ rest, reducedMotion });
+    deps.renderer.setArmchair({ rest, reducedMotion, turnSinceDoze });
   };
 
   /** A press on her or a line of hers. */
