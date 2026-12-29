@@ -83,6 +83,15 @@ describe("slideEnd", () => {
       expected: 1700,
     },
     {
+      name: "travels the wanted distance at most back into the work area",
+      frame: { x: -500, y: 200, width: 1200, height: 300 },
+      direction: 1,
+      distance: 300,
+      monitors: [MONITOR],
+      whole: true,
+      expected: -200,
+    },
+    {
       name: "into the adjoining monitor",
       frame: { x: 1500, y: 200, width: 400, height: 300 },
       direction: 1,
