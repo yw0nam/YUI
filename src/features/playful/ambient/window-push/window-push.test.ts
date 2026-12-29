@@ -661,3 +661,50 @@ it("a button pressed during the slide stops the writes", async () => {
   expect(h.x("settings")).toBe(at);
   expect(h.done).toHaveLength(1);
 });
+
+it.each<["drag" | "agent", "while vanished" | "about to be moved"]>([
+  ["drag", "while vanished"],
+  ["agent", "while vanished"],
+  ["drag", "about to be moved"],
+  ["agent", "about to be moved"],
+])("a %s while she is %s on her way home leaves her where the mover has her and still reports the kick", async (by, when) => {
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    pet: { x: 500, y: 600, width: 300, height: 400 },
+  });
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+  await h.advance(6900);
+  // The clip ends and she starts for home; hold that vanish.
+  h.deferVanish();
+  await h.advance(100);
+  expect(h.events).toEqual(["vanish", "appear", "vanish"]);
+  expect(h.isHidden()).toBe(true);
+
+  if (when === "while vanished") {
+    h.abort(by);
+    h.petFrame.x = 900;
+    h.petFrame.y = 500;
+    h.releaseVanish();
+  } else {
+    h.releaseVanish();
+    h.abort(by);
+    h.petFrame.x = 900;
+    h.petFrame.y = 500;
+  }
+  await h.flush();
+
+  // She is not moved back: the mover has her, visible; the kick is reported once.
+  expect(h.events).toEqual(["vanish", "appear", "vanish", "appear"]);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([900, 500]);
+  expect(h.isHidden()).toBe(false);
+  expect(h.isHeld()).toBe(false);
+  expect(h.done).toEqual([
+    {
+      windowLabel: "settings",
+      clip: "kick",
+      cause: "settings_opened",
+      reacted: { face: "angry", motion: "window_kick" },
+    },
+  ]);
+});
