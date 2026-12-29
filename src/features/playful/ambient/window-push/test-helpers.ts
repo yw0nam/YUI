@@ -1,0 +1,605 @@
+/** test-helpers.ts — the window push's fake renderer, motion playback, window port and locomotion, shared by its tests. */
+
+import type { DropOptions } from "../../../../ambient/locomotion/fall/faller";
+import { avatarFixture } from "../../../../config/load-test-helpers";
+import type { ScreenRect, WindowRect } from "../../../../contract";
+import type { ScreenMonitor } from "../../../../io/window/geometry/screen-geometry";
+import type { MotionChangeEvent, MotionClaim, Renderer } from "../../../../renderer";
+import {
+  createWindowPush,
+  type PushTargetWindow,
+  type WindowPushDeps,
+  type WindowPushDone,
+} from "./window-push";
+
+/** A 1920 × 1080 screen with a 40 pt dock; its floor is y = 1040. */
+export const MONITOR: ScreenMonitor = {
+  bounds: { x: 0, y: 0, width: 1920, height: 1080 },
+  workArea: { x: 0, y: 40, width: 1920, height: 1000 },
+  scaleFactor: 1,
+};
+
+/** Her on-screen scale: 200 screen points to the metre. */
+export const PX_PER_METRE = 200;
+
+/** Clip lengths (s) the fake renderer hands back for the motions about to play. */
+export const DURATIONS: Record<string, number> = {
+  idle: 4,
+  walk: 1.267,
+  window_kick: 7,
+  window_push_in: 3,
+  window_push_heave: 3.6,
+  window_push_out: 5,
+  stretch: 9.6,
+  idle_10: 11,
+  sulk: 4.2,
+  happy: 1.8,
+};
+
+export const KINDS: Record<string, "ambient" | "reactive" | "state" | "oneshot"> = {
+  idle: "ambient",
+  walk: "reactive",
+  window_kick: "oneshot",
+  window_push_in: "oneshot",
+  window_push_heave: "oneshot",
+  window_push_out: "oneshot",
+  stretch: "oneshot",
+  idle_10: "oneshot",
+  sulk: "oneshot",
+  happy: "oneshot",
+};
+
+/** The registry's priority and interrupt policy for the motions the tests play. */
+export const PRIORITY: Record<string, number> = {
+  idle: 0,
+  walk: 45,
+  window_kick: 65,
+  window_push_in: 65,
+  window_push_heave: 65,
+  window_push_out: 65,
+  stretch: 70,
+  idle_10: 70,
+  sulk: 70,
+  happy: 70,
+};
+export const POLICY: Record<string, "replace" | "ignore"> = {
+  idle: "replace",
+  walk: "replace",
+  window_kick: "replace",
+  window_push_in: "replace",
+  window_push_heave: "replace",
+  window_push_out: "replace",
+  stretch: "replace",
+  idle_10: "replace",
+  sulk: "replace",
+  happy: "replace",
+};
+
+/** One target window the fake window port serves. */
+export interface TargetSpec {
+  label: string;
+  /** The listed frame `list_windows` returns, in screen points. */
+  listed: ScreenRect;
+  /** The real outer frame `screenWindow(win).frame()` reads, when it differs from the listed frame. */
+  outer?: ScreenRect;
+  focused?: boolean;
+  fullscreen?: boolean;
+}
+
+export const SETTINGS_FRAME: ScreenRect = { x: 1000, y: 300, width: 500, height: 680 };
+export const THREADS_FRAME: ScreenRect = { x: 900, y: 300, width: 500, height: 680 };
+/** A Settings window high above her reach: she can only vanish beside it. */
+export const HIGH_SETTINGS: ScreenRect = { x: 1000, y: 0, width: 500, height: 300 };
+export const FLOOR_Y = MONITOR.workArea.y + MONITOR.workArea.height;
+
+type StartedMotion = Extract<MotionChangeEvent, { type: "started" }>["motion"];
+
+/** Ticks in 10 ms steps: the renderer's hooks run before the mixer step, as in the app. */
+export const STEP_MS = 10;
+
+const round = (n: number): number => Math.round(n * 1000) / 1000;
+
+export interface PushSceneOpts {
+  targets?: TargetSpec[];
+  /** The monitors `listMonitors` serves; defaults to the one 1920 × 1080 screen. */
+  monitors?: ScreenMonitor[];
+  /** Her window frame in screen points, by default (500, 680) 300 × 400. */
+  pet?: ScreenRect;
+  button?: boolean;
+  peekActive?: boolean;
+  perched?: boolean;
+  allowed?: boolean;
+  suspended?: boolean;
+  reject?: "peek" | "abortTravel";
+  /** She starts seated on a window (the bus clears the perch) or in the armchair (cut at once). */
+  seat?: "window" | "armchair";
+}
+
+export function createPushScene(opts: PushSceneOpts = {}) {
+  const petFrame: ScreenRect = {
+    ...(opts.pet ?? { x: 500, y: 680, width: 300, height: 400 }),
+  };
+  let seated = opts.seat !== undefined;
+  let seatClearing = false;
+  const timeline: string[] = [];
+  const preloaded: string[] = [];
+  const byLabelCalls: string[] = [];
+  // Her feet and body box follow her window: standing 150, 360 and 70, 60 inside it; seated higher.
+  const footprint = async () => ({
+    feet: { x: petFrame.x + 150, y: petFrame.y + (seated ? 140 : 360) },
+    box: { x: petFrame.x + 70, y: petFrame.y + (seated ? 0 : 60), width: 160, height: 300 },
+    seat: { x: petFrame.x + 150, y: petFrame.y + (seated ? 60 : 250) },
+  });
+
+  let clock = 1_000_000;
+  let elapsedS = 0;
+  let buttonDown = opts.button ?? false;
+  let perched = opts.perched ?? opts.seat === "window";
+  let peekActive = opts.peekActive ?? false;
+  let allowed = opts.allowed ?? true;
+  let suspended = opts.suspended ?? false;
+  let hidden = false;
+  const holdSubs = new Set<() => void>();
+  const calls: string[] = [];
+  let rejectNext = opts.reject ?? null;
+  const defer = { walk: false };
+
+  const played: Array<{ id: string; mirror: boolean }> = [];
+  const faces: string[] = [];
+  const releasedFaces: string[] = [];
+  const marks: string[] = [];
+  const events: string[] = [];
+  const tickListeners = new Set<Parameters<Renderer["onTick"]>[0]>();
+  const motionListeners = new Set<(event: MotionChangeEvent) => void>();
+
+  type Playing = { id: string; time: number; duration: number; oneshot: boolean };
+  const priorityOf = (id: string): number => PRIORITY[id] ?? 0;
+  let current: Playing = { id: "idle", time: 0, duration: DURATIONS.idle, oneshot: false };
+  let activeClaim: MotionClaim | null = null;
+
+  const motionOf = (id: string): StartedMotion =>
+    ({
+      id,
+      vrma_path: "",
+      kind: KINDS[id] ?? "oneshot",
+      transient: false,
+    }) as unknown as StartedMotion;
+
+  const emit = (event: MotionChangeEvent): void => {
+    for (const cb of [...motionListeners]) cb(event);
+  };
+
+  const startClip = (id: string): Playing => ({
+    id,
+    time: 0,
+    duration: DURATIONS[id] ?? 1,
+    oneshot: KINDS[id] === "oneshot",
+  });
+
+  const playMotion: WindowPushDeps["renderer"]["playMotion"] = (signal) => {
+    if (signal === null) {
+      if (current.id === "idle") return null;
+      emit({ type: "ended", id: current.id, reason: "replaced" });
+      current = startClip("idle");
+      played.push({ id: "idle", mirror: false });
+      activeClaim = null;
+      emit({ type: "started", motion: motionOf("idle") });
+      return null;
+    }
+    // The motion controller's rule: a higher-priority motion holds the body unless the
+    // incoming one replaces, and a same-or-higher priority always plays.
+    const incoming = priorityOf(signal.id);
+    if (incoming < priorityOf(current.id) && (POLICY[signal.id] ?? "replace") !== "replace") {
+      return null;
+    }
+    emit({ type: "ended", id: current.id, reason: "replaced" });
+    current = startClip(signal.id);
+    played.push({ id: signal.id, mirror: signal.mirror === true });
+    const claim: MotionClaim = {
+      id: signal.id,
+      isActive: () => activeClaim === claim,
+      release: () => {
+        if (activeClaim !== claim) return false;
+        activeClaim = null;
+        playMotion(null);
+        return true;
+      },
+    };
+    activeClaim = claim;
+    emit({ type: "started", motion: motionOf(signal.id) });
+    return claim;
+  };
+
+  /** The mixer step after the hooks: a oneshot that reaches its end returns to the baseline. */
+  const stepPlayback = (dt: number): void => {
+    // Rounded like the mixer's playhead, so 10 ms steps land on the clip's end tick.
+    current.time = Math.round((current.time + dt) * 1e6) / 1e6;
+    if (!current.oneshot || current.time < current.duration) return;
+    const finished = current.id;
+    activeClaim = null;
+    emit({ type: "ended", id: finished, reason: "finished" });
+    // A listener that started the next clip took the body; the baseline is skipped.
+    if (current.id !== finished) return;
+    current = startClip("idle");
+    played.push({ id: "idle", mirror: false });
+    emit({ type: "started", motion: motionOf("idle") });
+  };
+
+  const tick = (ms: number): void => {
+    // The real app suspends the frame loop at once under a screen lock or Step aside.
+    if (suspended) return;
+    // A released window sit's pin clears through the dispatcher pump on the next frame.
+    if (seatClearing) {
+      seatClearing = false;
+      perched = false;
+    }
+    clock += ms;
+    elapsedS += ms / 1000;
+    const ctx = { dt: ms / 1000, elapsed: elapsedS, vrm: null as never };
+    for (const cb of [...tickListeners]) cb(ctx);
+    stepPlayback(ms / 1000);
+  };
+
+  const flush = async (): Promise<void> => {
+    for (let i = 0; i < 100; i++) await Promise.resolve();
+  };
+
+  const advance = async (ms: number, step = STEP_MS): Promise<void> => {
+    for (let left = ms; left > 0; left -= step) {
+      tick(Math.min(step, left));
+      await flush();
+    }
+  };
+
+  const targets = (opts.targets ?? []).map((spec) => {
+    const listed: WindowRect = {
+      name: null,
+      ownerName: null,
+      pid: 1,
+      windowNumber: 1,
+      ownLabel: spec.label,
+      ...spec.listed,
+    };
+    const state = {
+      listed,
+      outer: { ...(spec.outer ?? spec.listed) },
+      focused: spec.focused ?? false,
+      fullscreen: spec.fullscreen ?? false,
+      /** The window closed: every call rejects. */
+      gone: false,
+      /** Left out of the OS window list. */
+      unlisted: false,
+      writes: [] as Array<[number, number]>,
+    };
+    const alive = () => {
+      if (state.gone) throw new Error("window gone");
+    };
+    const win: PushTargetWindow = {
+      frame: async () => {
+        alive();
+        return { ...state.outer };
+      },
+      moveTo: async (x, y) => {
+        alive();
+        state.writes.push([x, y]);
+        state.outer.x = x;
+        state.outer.y = y;
+      },
+      isFocused: async () => {
+        alive();
+        return state.focused;
+      },
+      isFullscreen: async () => {
+        alive();
+        return state.fullscreen;
+      },
+    };
+    return { state, win };
+  });
+  const byLabel = new Map(targets.map((t) => [t.state.listed.ownLabel as string, t]));
+
+  const petMoves: Array<[number, number]> = [];
+  const petWindow = {
+    frame: async () => ({ ...petFrame }),
+    moveTo: async (x: number, y: number) => {
+      petMoves.push([round(x), round(y)]);
+      timeline.push(`move ${round(x)},${round(y)}`);
+      petFrame.x = x;
+      petFrame.y = y;
+    },
+    setFrame: async (rect: ScreenRect) => {
+      petMoves.push([round(rect.x), round(rect.y)]);
+      timeline.push(`move ${round(rect.x)},${round(rect.y)}`);
+      Object.assign(petFrame, rect);
+    },
+  };
+
+  const walkedTo: number[] = [];
+  let walkCancels = 0;
+  let finishWalk: ((outcome: "arrived" | "lost") => void) | null = null;
+  let walkClaim: MotionClaim | null = null;
+  const walker: WindowPushDeps["walker"] = {
+    walkTo: async (toX, onAccepted) => {
+      walkedTo.push(toX);
+      timeline.push("walk");
+      // The real walker plays its clip, then releases it to the baseline on arrival or cancel.
+      walkClaim = playMotion({ id: "walk", mirror: false });
+      onAccepted?.();
+      const end = (outcome: "arrived" | "lost"): "arrived" | "lost" => {
+        walkClaim?.release();
+        walkClaim = null;
+        if (outcome === "arrived") petFrame.x = toX;
+        return outcome;
+      };
+      if (defer.walk) {
+        defer.walk = false;
+        return new Promise<"arrived" | "lost">((resolve) => {
+          finishWalk = (outcome) => resolve(end(outcome));
+        });
+      }
+      return end("arrived");
+    },
+    cancel: () => {
+      walkCancels += 1;
+      finishWalk?.("lost");
+      finishWalk = null;
+    },
+  };
+
+  const holds: Array<{
+    holder: string;
+    on: boolean;
+    opts?: { endsOnDrag?: boolean; onAbort?: (by: "agent" | "drag") => void };
+  }> = [];
+  let held = false;
+  const drops: DropOptions[] = [];
+  const locomotion: WindowPushDeps["locomotion"] = {
+    hold: (holder, on, opts) => {
+      held = on;
+      holds.push({ holder, on, opts });
+      calls.push(on ? "hold" : "hold-off");
+      timeline.push(on ? "hold" : "hold-off");
+    },
+    abortTravel: async () => {
+      calls.push("abort-travel");
+      timeline.push("abort-travel");
+      if (rejectNext === "abortTravel") {
+        rejectNext = null;
+        throw new Error("travel failed");
+      }
+    },
+    release: () => {
+      calls.push("release");
+      timeline.push("release");
+      // The armchair is cut at once; a window sit's pin clears through the dispatcher pump.
+      seated = false;
+      if (opts.seat === "window") seatClearing = true;
+    },
+    drop: async (dropOpts) => {
+      calls.push("drop");
+      timeline.push("drop");
+      drops.push(dropOpts ?? {});
+      const feet = await footprint();
+      petFrame.y += FLOOR_Y - feet.feet.y;
+    },
+    cancel: () => {},
+  };
+  const peek: WindowPushDeps["peek"] = {
+    active: () => peekActive,
+    exit: async () => {
+      calls.push("peek-exit");
+      timeline.push("peek-exit");
+      if (rejectNext === "peek") {
+        rejectNext = null;
+        throw new Error("peek failed");
+      }
+      peekActive = false;
+    },
+  };
+  const deferred = { vanish: false, resolve: null as (() => void) | null };
+
+  const hitTestMoves: boolean[] = [];
+  const done: WindowPushDone[] = [];
+  const doneClocks: number[] = [];
+  const snapshots: Array<{
+    done: WindowPushDone;
+    held: boolean;
+    moving: boolean | null;
+    faceReleased: boolean;
+  }> = [];
+
+  async function listWindows(): Promise<WindowRect[]> {
+    return targets.filter((t) => !t.state.unlisted).map((t) => ({ ...t.state.listed }));
+  }
+
+  async function windowByLabel(label: string): Promise<PushTargetWindow | null> {
+    byLabelCalls.push(label);
+    return byLabel.get(label)?.win ?? null;
+  }
+
+  async function primaryButtonDown(): Promise<boolean> {
+    return buttonDown;
+  }
+
+  const frame = {
+    frameWindow: () => petWindow,
+    listMonitors: async (): Promise<ScreenMonitor[]> => opts.monitors ?? [MONITOR],
+  };
+
+  const gate = { etiquetteAllows: () => allowed };
+
+  const hold = {
+    suspended: () => suspended,
+    subscribe: (cb: () => void) => {
+      holdSubs.add(cb);
+      return () => holdSubs.delete(cb);
+    },
+  };
+
+  const hitTest = {
+    setMoving: (moving: boolean) => {
+      hitTestMoves.push(moving);
+    },
+  };
+
+  const targetNames = targets.map((t) => t.state.listed.ownLabel as string);
+
+  const renderer: WindowPushDeps["renderer"] & Pick<Renderer, "preloadMotion"> = {
+    onTick: (cb) => {
+      tickListeners.add(cb);
+      return () => tickListeners.delete(cb);
+    },
+    playMotion,
+    onMotionChange: (cb) => {
+      motionListeners.add(cb);
+      return () => motionListeners.delete(cb);
+    },
+    getCurrentMotionTime: () => current.time,
+    getPxPerMetre: () => PX_PER_METRE,
+    isPerched: () => perched,
+    isSeated: () => seated || perched,
+    showFace: (signal) => {
+      faces.push(signal.id);
+      return {
+        release: () => {
+          releasedFaces.push(signal.id);
+        },
+        releaseAfterHold: () => {},
+      };
+    },
+    showReactionMark: (mark) => {
+      marks.push(mark);
+    },
+    vanish: async () => {
+      events.push("vanish");
+      timeline.push("vanish");
+      hidden = true;
+      if (deferred.vanish) {
+        deferred.vanish = false;
+        await new Promise<void>((resolve) => {
+          deferred.resolve = resolve;
+        });
+      }
+    },
+    appear: async () => {
+      events.push("appear");
+      timeline.push("appear");
+      hidden = false;
+    },
+    preloadMotion: async (id) => {
+      preloaded.push(id);
+    },
+  };
+
+  const push = createWindowPush({
+    listWindows,
+    windowByLabel,
+    primaryButtonDown,
+    frame,
+    footprint,
+    walk: () => avatarFixture().walk,
+    locomotion,
+    peek,
+    gate,
+    hold,
+    walker,
+    targets: targetNames,
+    renderer,
+    hitTest,
+    now: () => clock,
+  });
+  push.onDone((d) => {
+    done.push(d);
+    doneClocks.push(clock);
+    snapshots.push({
+      done: d,
+      held,
+      moving: hitTestMoves.at(-1) ?? null,
+      faceReleased: releasedFaces.length > 0,
+    });
+  });
+
+  return {
+    push,
+    listWindows,
+    windowByLabel,
+    primaryButtonDown,
+    frame,
+    footprint,
+    walk: () => avatarFixture().walk,
+    locomotion,
+    peek,
+    gate,
+    hold,
+    walker,
+    targetNames,
+    renderer,
+    hitTest,
+    now: () => clock,
+    preloaded,
+    byLabelCalls,
+    setNow: (at: number) => {
+      clock = at;
+    },
+    petFrame,
+    petMoves,
+    targets,
+    target: (label: string) => byLabel.get(label)!.state,
+    /** The target window's current outer x. */
+    x: (label: string) => byLabel.get(label)!.state.outer.x,
+    /** The x of each write to the target window. */
+    written: (label: string) => byLabel.get(label)!.state.writes.map(([x]) => x),
+    played,
+    faces,
+    releasedFaces,
+    marks,
+    holds,
+    isHeld: () => held,
+    abort: (by: "agent" | "drag") => holds.findLast((h) => h.on)?.opts?.onAbort?.(by),
+    events,
+    timeline,
+    calls,
+    drops,
+    walkedTo,
+    hitTestMoves,
+    done,
+    doneClocks,
+    snapshots,
+    tick,
+    advance,
+    flush,
+    isHidden: () => hidden,
+    setButton: (down: boolean) => {
+      buttonDown = down;
+    },
+    setPerched: (on: boolean) => {
+      perched = on;
+    },
+    setAllowed: (on: boolean) => {
+      allowed = on;
+    },
+    setSuspended: (on: boolean) => {
+      if (suspended === on) return;
+      suspended = on;
+      for (const cb of [...holdSubs]) cb();
+    },
+    deferVanish: () => {
+      deferred.vanish = true;
+    },
+    releaseVanish: () => {
+      deferred.resolve?.();
+      deferred.resolve = null;
+    },
+    takeOver: (id: string) => {
+      playMotion({ id, mirror: false });
+    },
+    unlist: (label: string) => {
+      byLabel.get(label)!.state.unlisted = true;
+    },
+    isSeated: () => seated || perched,
+    deferWalk: () => {
+      defer.walk = true;
+    },
+    walkCancels: () => walkCancels,
+  };
+}
