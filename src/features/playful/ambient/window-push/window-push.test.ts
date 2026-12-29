@@ -1064,3 +1064,40 @@ it.each<"peek" | "abortTravel">([
   await h.flush();
   expect(h.played).toEqual([{ id: "window_kick", mirror: true }]);
 });
+
+it.each<["gate" | "lost_clip"]>([
+  ["gate"],
+  ["lost_clip"],
+])("after %s a drag on the way home keeps her where the drag has her", async (firstAbort) => {
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    pet: { x: 500, y: 600, width: 300, height: 400 },
+  });
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+  await h.advance(500);
+
+  h.deferVanish();
+  if (firstAbort === "gate") {
+    h.setAllowed(false);
+    h.tick(STEP_MS);
+  } else {
+    h.takeOver("happy");
+  }
+  await h.flush();
+  expect(h.events).toEqual(["vanish", "appear", "vanish"]);
+  expect(h.isHidden()).toBe(true);
+
+  // The drag takes her while she is on her way home; the run already ended with its own reason.
+  h.abort("drag");
+  h.petFrame.x = 900;
+  h.petFrame.y = 500;
+  h.releaseVanish();
+  await h.flush();
+
+  expect(h.events).toEqual(["vanish", "appear", "vanish", "appear"]);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([900, 500]);
+  expect(h.isHidden()).toBe(false);
+  expect(h.isHeld()).toBe(false);
+  expect(h.done).toEqual([]);
+});
