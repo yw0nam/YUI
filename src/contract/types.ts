@@ -324,8 +324,8 @@ export interface DozeFact {
   woke_min_ago: number | null;
 }
 
-/** The YUI windows a window push moves aside. */
-export type WindowPushWindow = "Settings" | "Threads";
+/** The YUI window or foreign app a window push moves aside. */
+export type WindowPushWindow = string;
 
 /** How she moved the window aside. */
 export type WindowPushAction = "push" | "kick";

@@ -46,6 +46,7 @@ export interface WirePlayfulDeps {
     | "ttsSettings"
     | "basePaceSettings"
     | "excludedAppsSettings"
+    | "windowPushOtherAppsSettings"
     | "fillerSettings"
   >;
   /** This window's per-label Click-through flag. */
@@ -227,6 +228,8 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
         walk: () => deps.config.get().avatar.walk,
         mood: () => deps.activeMood.read(now())?.emotion_id ?? null,
         config: () => deps.config.get().avatar.playful,
+        otherAppsEnabled: () => deps.settings.windowPushOtherAppsSettings.get().enabled,
+        excludedApps: deps.settings.excludedAppsSettings,
         reducedMotion,
         now,
       }),

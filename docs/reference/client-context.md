@@ -362,9 +362,9 @@ The duration is the posture's; the tape has none of its own in the line. An X of
 
 #### Window push
 
-`body_state.window_push` records the last window she pushed or kicked aside at idle: `{ window, action, ago_min }`. `window` is `Settings` or `Threads`. `action` is `push` or `kick`.
+`body_state.window_push` records the last window she pushed or kicked aside at idle: `{ window, action, ago_min }`. `window` is `Settings`, `Threads`, or the foreign app's name. `action` is `push` or `kick`.
 
-The line adds `, pushed the Threads window aside 12min ago` after the duration, with `kicked` for a kick. The fact is absent once it is 30 minutes old, and for a kick that gave a turn of its own.
+The line adds `, pushed the Threads window aside 12min ago` after the duration, with `kicked` for a kick. The fact is absent once it is 30 minutes old, for a kick that gave a turn of its own, and while the app is on the Excluded apps list, whatever Noticing is set to.
 
 #### The pose hold
 

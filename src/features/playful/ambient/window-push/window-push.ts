@@ -14,8 +14,13 @@ import type { ScreenMonitor, ScreenWindow } from "../../../../io/window/geometry
 import { createLogger } from "../../../../logger";
 import type { FaceLease, Renderer } from "../../../../renderer";
 import { type ChainClip, playClips } from "./clip-chain";
-import { findTarget, type PushTargetWindow } from "./find-target";
-import { pushWindowOf } from "./own-window";
+import {
+  type ForeignWindowCheck,
+  findTarget,
+  type PushTargetId,
+  type PushTargetWindow,
+} from "./find-target";
+import { createForeignWindow } from "./foreign-window";
 import { createReachPlace } from "./reach-place";
 import { type SlideResult, slideWindow } from "./slide";
 
@@ -24,6 +29,24 @@ export type { PushTargetWindow } from "./find-target";
 const log = createLogger("window-push");
 
 export type WindowPushCause = "settings_opened" | "idle";
+
+/** Whether the OS lets YUI move other apps' windows. */
+export type WindowMovePermission = "granted" | "denied" | "not_needed";
+
+/** Foreign-app windows and the native commands the idle push asks about them. */
+export interface OtherAppsDeps {
+  /** The device-wide switch, read at each look. */
+  enabled(): boolean;
+  /** Whether the app is on the Excluded apps list, read at each look. */
+  excluded(app: string): boolean;
+  /** Read once per idle push, only while the switch is on. */
+  permission(): Promise<WindowMovePermission>;
+  check(pid: number, windowNumber: number): Promise<ForeignWindowCheck>;
+  /** True when written, false when the app was busy. Rejects when refused or gone. */
+  move(pid: number, windowNumber: number, x: number): Promise<boolean>;
+  /** The window's current frame in screen points, or null when it is gone. */
+  bounds(windowNumber: number): Promise<WindowRect | null>;
+}
 
 export interface WindowPushReacted {
   face?: EmotionId;
@@ -90,6 +113,8 @@ export interface WindowPushDeps {
     cancel(): void;
   };
   targets: readonly string[];
+  /** Foreign windows; absent for a bound character. */
+  otherApps?: OtherAppsDeps;
   renderer: Pick<
     Renderer,
     | "onTick"
@@ -165,6 +190,8 @@ function awaitPostureFree(
 /** Reports a settled run: the end log line, then lastPush and the done listeners when it moved. */
 function reportDone(args: {
   label: string;
+  /** The body-fact window name, or null outside the pushed windows. */
+  fact: string | null;
   clip: WindowPushAction;
   cause: WindowPushCause;
   moved: number;
@@ -174,7 +201,7 @@ function reportDone(args: {
   now: number;
   listeners: ReadonlySet<(done: WindowPushDone) => void>;
 }): WindowPushLast | null {
-  const { label, clip, cause, moved, reason, reacted, now, listeners } = args;
+  const { label, fact, clip, cause, moved, reason, reacted, now, listeners } = args;
   log.info("window_push_end", {
     window: label,
     clip,
@@ -183,7 +210,7 @@ function reportDone(args: {
     ...(moved === 0 ? { reason: reason ?? "still" } : {}),
   });
   if (moved === 0) return null;
-  const window = pushWindowOf(label);
+  const window = fact;
   const done: WindowPushDone = { windowLabel: label, clip, cause, reacted };
   for (const cb of [...listeners]) {
     try {
@@ -202,9 +229,20 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
   let active: AbortController | null = null;
   let lastPushValue: WindowPushLast | null = null;
   const doneListeners = new Set<(done: WindowPushDone) => void>();
+  const otherApps = deps.otherApps;
   const targetDeps = {
     listWindows: deps.listWindows,
     windowByLabel: deps.windowByLabel,
+    ...(otherApps
+      ? {
+          foreign: {
+            allowed: (app: string) => otherApps.enabled() && !otherApps.excluded(app),
+            check: (pid: number, windowNumber: number) => otherApps.check(pid, windowNumber),
+            window: (pid: number, windowNumber: number) =>
+              createForeignWindow(otherApps, pid, windowNumber),
+          },
+        }
+      : {}),
     frame: deps.frame,
     footprint: deps.footprint,
     walk: deps.walk,
@@ -228,6 +266,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       fn?.(value);
     };
     let label = "";
+    let factWindow: string | null = null;
     let claimed = false;
     let logged = false;
     let moved = 0;
@@ -246,8 +285,19 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       drop: (opts) => deps.locomotion.drop(opts),
     });
     try {
+      // The permission is read once per idle push, and only while the switch is on.
+      let foreignAllowed = false;
+      if (idle && otherApps?.enabled()) {
+        const permission = await otherApps.permission().catch(() => "denied" as const);
+        foreignAllowed = permission !== "denied";
+      }
       // A first look only answers whether there is a target with room: her seated offsets are stale.
-      const first = await findTarget(targetDeps, { clip, idle, onlyLabel });
+      const first = await findTarget(targetDeps, {
+        clip,
+        idle,
+        ...(onlyLabel !== undefined ? { only: { kind: "own" as const, label: onlyLabel } } : {}),
+        foreignAllowed,
+      });
       if (signal.aborted || !first) {
         return;
       }
@@ -294,10 +344,17 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         await place.placeOnFloor();
         if (signal.aborted) return;
       }
-      const planned = await findTarget(targetDeps, { clip, idle, onlyLabel });
+      const planned = await findTarget(targetDeps, {
+        clip,
+        idle,
+        ...(onlyLabel !== undefined ? { only: { kind: "own" as const, label: onlyLabel } } : {}),
+        foreignAllowed,
+      });
       if (signal.aborted) return;
       if (!planned) return;
       label = planned.label;
+      factWindow = planned.fact;
+      const targetId: PushTargetId = planned.id;
       log.info("window_push_start", { window: label, clip, cause });
       logged = true;
       answerStarted(true);
@@ -311,7 +368,12 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       }
 
       // Plan again on fresh frames; further than the tolerance from where she stands gives up.
-      const fresh = await findTarget(targetDeps, { clip, idle, onlyLabel: label });
+      const fresh = await findTarget(targetDeps, {
+        clip,
+        idle,
+        only: targetId,
+        foreignAllowed,
+      });
       if (signal.aborted) return;
       const current = await deps.frame.frameWindow().frame();
       if (
@@ -387,6 +449,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       if (logged) {
         const next = reportDone({
           label,
+          fact: factWindow,
           clip,
           cause,
           moved,

@@ -1269,3 +1269,275 @@ it("a kick that fails after the claim answers false only once she is let go and 
   expect(h.isHeld()).toBe(false);
   expect(h.done).toEqual([]);
 });
+
+it("leaves out a fixed foreign window and plans for the next, and moves nothing when none is movable", async () => {
+  const h = harness({
+    foreign: [
+      {
+        ownerName: "Google Chrome",
+        listed: { x: 700, y: 300, width: 500, height: 680 },
+        check: "fixed",
+      },
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
+    ],
+  });
+  expect(await h.push.pushNearby("push")).toBe(true);
+  await h.flush();
+  await h.advance(3600);
+  await h.advance(50);
+  await h.advance(700);
+
+  expect(h.foreign(0).outer.x).toBe(700);
+  expect(h.foreign(1).outer.x).toBe(1500);
+
+  const none = harness({
+    foreign: [
+      {
+        ownerName: "Google Chrome",
+        listed: { x: 700, y: 300, width: 500, height: 680 },
+        check: "fixed",
+      },
+    ],
+  });
+  expect(await none.push.pushNearby("push")).toBe(false);
+  await none.flush();
+  expect(none.foreign(0).outer.x).toBe(700);
+  expect(none.played).toEqual([]);
+});
+
+it("skips a foreign window that is excluded, has no app name or is in use, and pushes the next", async () => {
+  const h = harness({
+    otherApps: { excluded: ["Slack"] },
+    foreign: [
+      { ownerName: null, listed: { x: 500, y: 300, width: 300, height: 680 }, check: "movable" },
+      { ownerName: "Slack", listed: { x: 700, y: 300, width: 300, height: 680 }, check: "movable" },
+      { ownerName: "Safari", listed: { x: 750, y: 300, width: 400, height: 680 }, check: "in_use" },
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
+    ],
+  });
+  expect(await h.push.pushNearby("push")).toBe(true);
+  await h.flush();
+  await h.advance(3700);
+  await h.advance(700);
+
+  expect(h.foreign(0).outer.x).toBe(500);
+  expect(h.foreign(1).outer.x).toBe(700);
+  expect(h.foreign(2).outer.x).toBe(750);
+  expect(h.foreign(3).outer.x).toBe(1500);
+});
+
+it("leaves a foreign window in place when it is in use at the contact, and the clip plays on", async () => {
+  const h = harness({
+    foreign: [
+      {
+        ownerName: "Google Chrome",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
+    ],
+  });
+  expect(await h.push.pushNearby("push")).toBe(true);
+  await h.flush();
+
+  // Before the push's contact frame the user takes the window.
+  await h.advance(1100);
+  h.foreign(0).check = "in_use";
+  await h.advance(900);
+  expect(h.foreign(0).writes).toEqual([]);
+
+  await h.advance(2000);
+  expect(h.foreign(0).outer.x).toBe(1200);
+  expect(h.foreign(0).writes).toEqual([]);
+
+  // The clip plays to its end; nothing is reported for a window that stayed.
+  await h.advance(5000);
+  expect(h.played.filter((p) => p.id === "window_push_out")).toHaveLength(1);
+  expect(h.done).toEqual([]);
+});
+
+it("does not stop a slide whose window lags several steps behind, and stops one moved back", async () => {
+  const lagging = harness({
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+        lag: 3,
+      },
+    ],
+  });
+  expect(await lagging.push.pushNearby("push")).toBe(true);
+  await lagging.flush();
+  await lagging.advance(5000);
+
+  // The slide ran to its end even though the frame read lagged behind the writes.
+  expect(lagging.foreign(0).writes.at(-1)?.[0]).toBe(1500);
+  expect(lagging.foreign(0).writes.length).toBeGreaterThan(20);
+
+  const back = harness({
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
+    ],
+  });
+  expect(await back.push.pushNearby("push")).toBe(true);
+  await back.flush();
+  // 3700 ms puts the slide 70 ms in, past its first writes.
+  await back.advance(3700);
+  await back.advance(70);
+  const written = back.foreign(0).writes.length;
+  const at = back.foreign(0).outer.x;
+  expect(written).toBeGreaterThan(0);
+  expect(at).toBeLessThan(1500);
+
+  // Someone moves the window back: the next read is below the last read and stops the writes.
+  back.foreign(0).outer.x = at - 40;
+  await back.advance(800);
+  expect(back.foreign(0).writes.length).toBe(written);
+  expect(back.foreign(0).outer.x).toBe(at - 40);
+});
+
+it("skips a busy foreign move without advancing the written x, and ends the slide on a refusal", async () => {
+  const skipped = harness({
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+        busy: true,
+      },
+    ],
+  });
+  expect(await skipped.push.pushNearby("push")).toBe(true);
+  await skipped.flush();
+  await skipped.advance(9000);
+
+  expect(skipped.foreign(0).outer.x).toBe(1200);
+  expect(skipped.played.filter((p) => p.id === "window_push_out")).toHaveLength(1);
+  expect(skipped.done).toEqual([]);
+  expect(skipped.push.lastPush()).toBeNull();
+
+  const busyThenWrites = harness({
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+        busy: 3,
+      },
+    ],
+  });
+  expect(await busyThenWrites.push.pushNearby("push")).toBe(true);
+  await busyThenWrites.flush();
+  await busyThenWrites.advance(5000);
+  expect(busyThenWrites.foreign(0).outer.x).toBe(1500);
+
+  const refused = harness({
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
+    ],
+  });
+  expect(await refused.push.pushNearby("push")).toBe(true);
+  await refused.flush();
+  await refused.advance(3700);
+  await refused.advance(70);
+  const written = refused.foreign(0).writes.length;
+  const at = refused.foreign(0).outer.x;
+  expect(written).toBeGreaterThan(0);
+
+  // The app refuses the next move: the slide ends there.
+  refused.foreign(0).refuse = true;
+  await refused.advance(800);
+  expect(refused.foreign(0).writes.length).toBe(written);
+  expect(refused.foreign(0).outer.x).toBe(at);
+});
+
+it("leaves no lastPush when a foreign app swallows the moves", async () => {
+  const h = harness({
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+        swallow: true,
+      },
+    ],
+  });
+  expect(await h.push.pushNearby("push")).toBe(true);
+  await h.flush();
+  await h.advance(9000);
+
+  expect(h.foreign(0).outer.x).toBe(1200);
+  expect(h.played.filter((p) => p.id === "window_push_out")).toHaveLength(1);
+  expect(h.done).toEqual([]);
+  expect(h.push.lastPush()).toBeNull();
+});
+
+it.each([
+  "walk",
+  "slide",
+] as const)("ends the run when the foreign target closes during the %s", async (when) => {
+  const h = harness({
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
+      {
+        ownerName: "Safari",
+        listed: { x: 1200, y: 300, width: 400, height: 680 },
+        check: "movable",
+      },
+    ],
+  });
+  if (when === "walk") {
+    h.deferWalk();
+    expect(await h.push.pushNearby("push")).toBe(true);
+    await h.flush();
+
+    // The window closes while she walks to it; the look after the walk finds no target.
+    h.foreign(0).gone = true;
+    h.releaseWalk();
+    await h.flush();
+    await h.advance(9000);
+
+    expect(h.played.map((p) => p.id)).toEqual(["walk", "idle"]);
+    expect(h.foreign(0).writes).toEqual([]);
+    expect(h.foreign(1).writes).toEqual([]);
+    expect(h.done).toEqual([]);
+    expect(h.isHeld()).toBe(false);
+  } else {
+    expect(await h.push.pushNearby("push")).toBe(true);
+    await h.flush();
+    await h.advance(3700);
+    await h.advance(70);
+    const written = h.foreign(0).writes.length;
+    const at = h.foreign(0).outer.x;
+    expect(written).toBeGreaterThan(0);
+
+    // The window closes during the slide: the read fails and the slide stops there.
+    h.foreign(0).gone = true;
+    await h.advance(800);
+    expect(h.foreign(0).writes.length).toBe(written);
+    expect(h.foreign(0).outer.x).toBe(at);
+    await h.advance(5000);
+    expect(h.done).toEqual([]);
+    expect(h.push.lastPush()).toBeNull();
+  }
+});
