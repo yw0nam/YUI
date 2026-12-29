@@ -52,6 +52,7 @@ import { pinnedPosture } from "./motion/playback/perch-hold";
 import { createRootYaw } from "./motion/yaw/root-yaw";
 import { createMouthTape } from "./mouth-tape/mouth-tape";
 import { createPinController, type PinController } from "./pin-controller";
+import { cutPose } from "./pose-cut";
 import { renderPortrait } from "./portrait/portrait";
 import { createReactionMarks } from "./reaction-marks/reaction-marks";
 import { sceneLights } from "./scene-lights";
@@ -528,13 +529,8 @@ export function createRenderer(options: RendererOptions): Renderer {
       if (target === null && wasPeeking) motion.playMotion(null);
       return accepted;
     },
-    async cutPose() {
-      pins.cut();
-      armchair.cut(true);
-      rig.step(Infinity);
-      rootYaw.setTarget(0, 0);
-      await motion.cutToBaseline();
-      frameLoop.drawCut();
+    cutPose() {
+      return cutPose({ pins, armchair, rig, rootYaw, motion, frameLoop });
     },
     setBodyYaw(rad, easeMs) {
       rootYaw.setTarget(rad, easeMs);

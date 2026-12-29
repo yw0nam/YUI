@@ -16,4 +16,14 @@ export interface PoseCutDeps {
   frameLoop: Pick<FrameLoop, "drawCut">;
 }
 
-export async function cutPose(_deps: PoseCutDeps): Promise<void> {}
+export async function cutPose(deps: PoseCutDeps): Promise<void> {
+  const { pins, armchair, rig, rootYaw, motion, frameLoop } = deps;
+  pins.cut();
+  motion.endStateMotion("window_sit", 0);
+  motion.endStateMotion("peek", 0);
+  armchair.cut(true);
+  rig.step(Infinity);
+  rootYaw.setTarget(0, 0);
+  await motion.cutToBaseline();
+  frameLoop.drawCut();
+}
