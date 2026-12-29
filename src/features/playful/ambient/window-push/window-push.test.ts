@@ -5,11 +5,7 @@ import { avatarFixture } from "../../../../config/load-test-helpers";
 import type { ScreenRect, WindowRect } from "../../../../contract";
 import type { ScreenMonitor } from "../../../../io/window/geometry/screen-geometry";
 import type { MotionChangeEvent, MotionClaim, Renderer } from "../../../../renderer";
-import {
-  createWindowPush,
-  type PushTargetWindow,
-  type WindowPushDeps,
-} from "./window-push";
+import { createWindowPush, type PushTargetWindow, type WindowPushDeps } from "./window-push";
 
 /** A 1920 × 1080 screen with a 40 pt dock; its floor is y = 1040. */
 const MONITOR: ScreenMonitor = {
@@ -234,6 +230,7 @@ function harness(
   };
 
   const holds: Array<{ on: boolean; opts?: Parameters<typeof locomotion.hold>[2] }> = [];
+  let held = false;
   let releaseCalls = 0;
   let abortTravelCalls = 0;
   const peek = {
@@ -242,6 +239,7 @@ function harness(
   };
   const locomotion: WindowPushDeps["locomotion"] = {
     hold: (_holder, on, holdOpts) => {
+      held = on;
       holds.push({ on, opts: holdOpts });
     },
     abortTravel: async () => {
@@ -254,6 +252,12 @@ function harness(
 
   const hitTestMoves: boolean[] = [];
   const done: Array<{ windowLabel: string; clip: string; cause: string }> = [];
+  const snapshots: Array<{
+    done: { windowLabel: string; clip: string; cause: string };
+    held: boolean;
+    moving: boolean | null;
+    faceReleased: boolean;
+  }> = [];
 
   const push = createWindowPush({
     listWindows: async () => targets.map((t) => ({ ...t.state.listed })),
@@ -313,7 +317,15 @@ function harness(
     },
     now: () => clock,
   });
-  push.onDone((d) => done.push(d));
+  push.onDone((d) => {
+    done.push(d);
+    snapshots.push({
+      done: d,
+      held,
+      moving: hitTestMoves.at(-1) ?? null,
+      faceReleased: releasedFaces.length > 0,
+    });
+  });
 
   return {
     push,
@@ -334,6 +346,7 @@ function harness(
     holds,
     hitTestMoves,
     done,
+    snapshots,
     tick,
     advance,
     flush,
@@ -351,8 +364,7 @@ function harness(
       perched = on;
     },
     counts: () => ({ releaseCalls, abortTravelCalls, walksCancelled }),
-    abort: (by: "agent" | "drag") =>
-      holds.findLast((h) => h.on)?.opts?.onAbort?.(by),
+    abort: (by: "agent" | "drag") => holds.findLast((h) => h.on)?.opts?.onAbort?.(by),
   };
 }
 
@@ -388,5 +400,34 @@ describe("createWindowPush", () => {
     await h.advance(6000);
     expect(h.x("settings")).toBe(1420);
     expect(h.written("settings").at(-1)).toBe(1420);
+  });
+
+  it("calls onDone once, after the clip, with what played", async () => {
+    const h = harness({ targets: [{ label: "settings", listed: SETTINGS_FRAME }] });
+
+    expect(await h.push.kickSettings("settings")).toBe(true);
+    await h.flush();
+
+    expect(h.faces).toEqual(["angry"]);
+    expect(h.marks).toEqual(["anger"]);
+    // Nothing is reported while the clip still plays.
+    await h.advance(6900);
+    expect(h.done).toEqual([]);
+    expect(h.releasedFaces).toEqual([]);
+
+    await h.advance(100);
+    expect(h.done).toEqual([{ windowLabel: "settings", clip: "kick", cause: "settings_opened" }]);
+    expect(h.push.reacted).toEqual({ face: "angry", motion: "window_kick" });
+    // The face is given back and the hold and hit test are released before onDone fires.
+    expect(h.snapshots).toEqual([
+      {
+        done: { windowLabel: "settings", clip: "kick", cause: "settings_opened" },
+        held: false,
+        moving: false,
+        faceReleased: true,
+      },
+    ]);
+    await h.advance(2000);
+    expect(h.done).toHaveLength(1);
   });
 });
