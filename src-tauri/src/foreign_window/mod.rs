@@ -380,6 +380,16 @@ mod tests {
     }
 
     #[test]
+    fn yui_own_process_is_refused_by_check_and_move() {
+        let own_pid = std::process::id() as i32;
+        assert_eq!(check_target(own_pid, 1), Verdict::Fixed);
+        assert_eq!(
+            move_target(own_pid, 1, 0.0, 10.0),
+            Err("refusing to move a YUI window".to_string())
+        );
+    }
+
+    #[test]
     fn windows_non_standard_covers_owned_dialogs_and_topmost_windows() {
         let cases: [(&str, bool, Option<&str>, bool, bool); 5] = [
             (
