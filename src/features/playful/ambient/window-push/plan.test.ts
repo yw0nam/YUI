@@ -141,6 +141,20 @@ const SETTINGS_RIGHT: ListedWindow = {
 const TALL_SETTINGS_RIGHT: ListedWindow = { ...SETTINGS_RIGHT, height: 1000 };
 const THREADS: ListedWindow = { x: 700, y: 300, width: 500, height: 680, ownLabel: "threads" };
 const HIGH_SETTINGS: ListedWindow = { x: 900, y: 0, width: 500, height: 600, ownLabel: "settings" };
+const UPPER_SETTINGS: ListedWindow = {
+  x: 1100,
+  y: -800,
+  width: 500,
+  height: 700,
+  ownLabel: "settings",
+};
+const LAPTOP_THREADS: ListedWindow = {
+  x: 700,
+  y: 300,
+  width: 500,
+  height: 680,
+  ownLabel: "threads",
+};
 const LOWER_SETTINGS: ListedWindow = {
   x: 170,
   y: 300,
@@ -284,7 +298,7 @@ describe("planPush", () => {
         window: THREADS,
         side: "left",
         standX: 414,
-        standY: 680,
+        standY: 680.25,
         endX: 1000,
         walk: true,
       },
@@ -304,6 +318,46 @@ describe("planPush", () => {
       windows: [SQUEEZED_SETTINGS],
       targets: ["settings"],
       expected: null,
+    },
+    {
+      name: "appears on the upper monitor when the window above her is out of reach from her floor",
+      windows: [UPPER_SETTINGS],
+      targets: ["settings"],
+      monitors: [LOWER_SCREEN, UPPER_RIGHT_SCREEN],
+      feet: { x: 650, y: 1117 },
+      petFrame: { x: 500, y: 757, width: 300, height: 400 },
+      body: { x: 570, y: 817, width: 160, height: 300 },
+      walkable: [{ left: 0, right: 1620 }],
+      floorOnly: false,
+      clip: "kick",
+      expected: {
+        window: UPPER_SETTINGS,
+        side: "left",
+        standX: 814,
+        standY: -360,
+        endX: 1520,
+        walk: false,
+      },
+    },
+    {
+      name: "still walks to a window on her own monitor",
+      windows: [LAPTOP_THREADS],
+      targets: ["threads"],
+      monitors: [LOWER_SCREEN, UPPER_RIGHT_SCREEN],
+      feet: { x: 650, y: 1117 },
+      petFrame: { x: 500, y: 757, width: 300, height: 400 },
+      body: { x: 570, y: 817, width: 160, height: 300 },
+      walkable: [{ left: 0, right: 1620 }],
+      floorOnly: true,
+      clip: "kick",
+      expected: {
+        window: LAPTOP_THREADS,
+        side: "left",
+        standX: 414,
+        standY: 757,
+        endX: 1120,
+        walk: true,
+      },
     },
     {
       name: "checks her body box against the monitor she appears on, not a stacked one",

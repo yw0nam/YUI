@@ -768,6 +768,42 @@ it("stays beside a window on another monitor after a standing-start vanish", asy
   expect(h.done).toHaveLength(1);
 });
 
+it("vanishes first when she is strolling along a window top, and lands on the floor when no place is found", async () => {
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    stroll: true,
+    pet: { x: 500, y: 480, width: 300, height: 400 },
+  });
+  h.deferVanish();
+  const started = h.push.kickSettings("settings");
+  await h.flush();
+  expect(h.isHidden()).toBe(true);
+  expect(h.isSeated()).toBe(false);
+
+  // The second look finds no place.
+  h.unlist("settings");
+  h.releaseVanish();
+  expect(await started).toBe(false);
+  await h.flush();
+
+  expect(h.timeline).toEqual([
+    "hold",
+    "vanish",
+    "abort-travel",
+    "release",
+    "drop",
+    "drop",
+    "appear",
+    "hold-off",
+  ]);
+  expect(h.events).toEqual(["vanish", "appear"]);
+  expect(h.drops).toEqual([{ place: true }, { place: true }]);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([500, 680]);
+  expect(h.isHidden()).toBe(false);
+  expect(h.isHeld()).toBe(false);
+  expect(h.done).toEqual([]);
+});
+
 it("ends on the floor, visible and free, when the hold suspends during the kick", async () => {
   const h = harness({
     targets: [{ label: "settings", listed: SETTINGS_FRAME }],

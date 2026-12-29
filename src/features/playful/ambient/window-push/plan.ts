@@ -178,18 +178,29 @@ export function planPush<W extends ListedWindow>(args: {
       const edgeX = side === "left" ? win.x : win.x + win.width;
       const standFeetX = edgeX - direction * CONTACT_PLANE_M * pxPerMetre;
       const standX = standFeetX - offsetX;
-      // She stands on the floor of the monitor at her standing place, reached or not.
-      const monitor = monitorAtLogical(monitors, standFeetX, win.y + win.height / 2);
-      if (!monitor) continue;
-      const feetY = floorPx(monitor);
-      const contactY = feetY - contactAboveFeet;
-      if (contactY < stripTop(win) || contactY > contactBottom(win, clip, body.height)) {
-        continue;
+      const bottom = contactBottom(win, clip, body.height);
+      // A walk is measured from the floor she stands on.
+      const walkContactY = feet.y - contactAboveFeet;
+      const walk =
+        walkContactY >= stripTop(win) &&
+        walkContactY <= bottom &&
+        walkable.some((s) => standX >= s.left && standX <= s.right);
+      let feetY: number;
+      let contactY: number;
+      if (walk) {
+        feetY = feet.y;
+        contactY = walkContactY;
+      } else {
+        if (floorOnly) continue;
+        // Otherwise she appears on the floor of the monitor at the window.
+        const monitor = monitorAtLogical(monitors, standFeetX, win.y + win.height / 2);
+        if (!monitor) continue;
+        feetY = floorPx(monitor);
+        contactY = feetY - contactAboveFeet;
+        if (contactY < stripTop(win) || contactY > bottom) continue;
+        // The walker's floor segments already keep a walked body box in the work area.
+        if (!bodyFits(monitor.workArea, standFeetX, feetY, body, feet)) continue;
       }
-      const walk = walkable.some((s) => standX >= s.left && standX <= s.right);
-      if (floorOnly && !walk) continue;
-      // The walker's floor segments already keep a walked body box in the work area.
-      if (!walk && !bodyFits(monitor.workArea, standFeetX, feetY, body, feet)) continue;
       const standY = feetY - offsetY;
       // A foot or palm below the window's own bottom strip reads against that strip, not the air below it.
       const edgeY = Math.min(contactY, stripBottom(win));
