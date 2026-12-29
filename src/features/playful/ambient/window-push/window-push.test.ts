@@ -266,6 +266,7 @@ function harness(
 
   const hitTestMoves: boolean[] = [];
   const done: WindowPushDone[] = [];
+  const doneClocks: number[] = [];
   const snapshots: Array<{
     done: WindowPushDone;
     held: boolean;
@@ -342,6 +343,7 @@ function harness(
   });
   push.onDone((d) => {
     done.push(d);
+    doneClocks.push(clock);
     snapshots.push({
       done: d,
       held,
@@ -373,6 +375,7 @@ function harness(
     walkedTo,
     hitTestMoves,
     done,
+    doneClocks,
     snapshots,
     tick,
     advance,
@@ -906,4 +909,41 @@ it.each<{ name: string; allowed?: boolean; suspended?: boolean }>([
   expect(h.x("settings")).toBe(1000);
   expect(h.written("settings")).toEqual([]);
   expect(h.done).toEqual([]);
+});
+
+it("sets lastPush on an idle push that moved a window and leaves it null after a Settings kick", async () => {
+  const threads = harness({
+    targets: [{ label: "threads", listed: { x: 900, y: 300, width: 500, height: 680 } }],
+  });
+  expect(threads.push.lastPush()).toBeNull();
+  expect(await threads.push.pushNearby("push")).toBe(true);
+  await threads.flush();
+  await threads.advance(8100);
+
+  expect(threads.done).toHaveLength(1);
+  expect(threads.doneClocks).toHaveLength(1);
+  expect(threads.push.lastPush()).toEqual({
+    window: "Threads",
+    action: "push",
+    since: threads.doneClocks[0],
+  });
+
+  const kick = harness({ targets: [{ label: "settings", listed: SETTINGS_FRAME }] });
+  expect(await kick.push.kickSettings("settings")).toBe(true);
+  await kick.flush();
+  await kick.advance(7100);
+  expect(kick.done).toHaveLength(1);
+  expect(kick.push.lastPush()).toBeNull();
+
+  // A push that the user stopped at contact moved nothing and sets nothing.
+  const stopped = harness({
+    targets: [{ label: "threads", listed: { x: 900, y: 300, width: 500, height: 680 } }],
+  });
+  expect(await stopped.push.pushNearby("push")).toBe(true);
+  await stopped.flush();
+  await stopped.advance(3600);
+  stopped.setButton(true);
+  await stopped.advance(5000);
+  expect(stopped.done).toEqual([]);
+  expect(stopped.push.lastPush()).toBeNull();
 });
