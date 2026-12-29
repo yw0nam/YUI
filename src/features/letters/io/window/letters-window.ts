@@ -93,6 +93,7 @@ export function createLettersWindowController(deps: {
       rect: rectForHeight,
       canFollow: () =>
         !disposed && (phase === "opening" || phase === "open") && !awayHidden && height !== null,
+      isLive: () => !disposed && (phase === "opening" || phase === "open"),
       queue,
     });
   }
@@ -167,14 +168,14 @@ export function createLettersWindowController(deps: {
       if (!mayPresent() || win !== target) return;
       ensureBeside();
       // A dragged window stays where the user left it.
-      const placed = await beside?.place();
-      if (placed) side = placed;
+      await beside?.place();
       if (!mayPresent() || win !== target) return;
       await target.show();
       if (!mayPresent() || win !== target) return;
       const resuming = phase === "open";
       phase = "open";
       resume = false;
+      beside?.listen();
       deps.bridge.emitEnter(label, resuming ? { side, resume: true } : { side });
     });
   }

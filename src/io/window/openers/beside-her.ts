@@ -8,17 +8,17 @@ import { screenWindow } from "../geometry/tauri-frame-window";
 
 const log = createLogger("beside-her");
 
-export type Side = "left" | "right";
+type Side = "left" | "right";
 
 export interface BesideHer {
   /** Records where the companion was created, the spot a later move is measured from. */
   created(at: Pick<ScreenRect, "x" | "y">): void;
-  /** Places the companion beside her unless the user dragged it; resolves the side it landed on, or null when it did not move. */
-  place(): Promise<Side | null>;
+  /** Places the companion beside her unless the user dragged it; the rect callback records the side. */
+  place(): Promise<void>;
   /** Keeps a dragged companion's place with the box `rect` computes for its frame; one not dragged goes back beside her. */
   resizeInPlace(rect: (frame: ScreenRect) => Promise<ScreenRect>): Promise<void>;
-  /** True once the companion's window was seen away from where it was placed. */
-  isDragged(): boolean;
+  /** Follows her window's moves, trying again if the subscription failed before. */
+  listen(): void;
   dispose(): void;
 }
 
@@ -27,6 +27,8 @@ export function createBesideHer(deps: {
   rect(): Promise<ScreenRect & { side: Side }>;
   /** Whether following her is allowed now: the window is up and she is not away or closing it. */
   canFollow(): boolean;
+  /** Whether the window is still open, even while she is away. */
+  isLive(): boolean;
   queue(step: () => Promise<void>): void;
 }): BesideHer {
   let placed: { x: number; y: number } | null = null;
@@ -53,36 +55,33 @@ export function createBesideHer(deps: {
   }
 
   /** Places the companion beside her, then records the origin the OS left it at. */
-  async function placeBesideHer(win: WebviewWindow): Promise<Side | null> {
+  async function placeBesideHer(win: WebviewWindow): Promise<void> {
     const at = await deps.rect();
-    if (disposed || !deps.canFollow()) return null;
+    if (disposed || !deps.isLive()) return;
     const sw = screenWindow(win);
     await sw.setFrame(at);
     const origin = await sw.frame();
     placed = { x: origin.x, y: origin.y };
-    return at.side;
   }
 
-  async function place(): Promise<Side | null> {
-    if (disposed || dragged || !deps.canFollow()) return null;
+  async function place(): Promise<void> {
+    if (disposed || dragged || !deps.canFollow()) return;
     const win = await deps.companion();
-    if (!win || disposed || !deps.canFollow()) return null;
+    if (!win || disposed) return;
     await noticeDrag(win);
-    if (disposed || dragged || !deps.canFollow()) return null;
-    return placeBesideHer(win);
+    if (disposed || dragged) return;
+    await placeBesideHer(win);
   }
 
   async function resizeInPlace(rect: (frame: ScreenRect) => Promise<ScreenRect>): Promise<void> {
-    // A window that was following when the resize started stays put if she left in the meantime.
-    const following = !disposed && deps.canFollow();
-    if (disposed) return;
+    if (disposed || !deps.isLive()) return;
     const win = await deps.companion();
-    if (!win || disposed) return;
+    if (!win || disposed || !deps.isLive()) return;
     const frame = await noticeDrag(win);
-    if (disposed || (following && !deps.canFollow())) return;
+    if (disposed || !deps.isLive()) return;
     if (dragged) {
       const at = await rect(frame);
-      if (disposed || (following && !deps.canFollow())) return;
+      if (disposed || !deps.isLive()) return;
       await screenWindow(win).setFrame(at);
       return;
     }
@@ -90,7 +89,7 @@ export function createBesideHer(deps: {
     await placeBesideHer(win);
   }
 
-  function subscribePetMove(): void {
+  function listen(): void {
     if (offPetMove || petMovePending || !isTauri() || disposed) return;
     const token = ++petMoveToken;
     petMovePending = true;
@@ -102,7 +101,7 @@ export function createBesideHer(deps: {
         });
       })
       .then((unlisten) => {
-        if (token !== petMoveToken || disposed) {
+        if (token !== petMoveToken || disposed || !deps.isLive()) {
           unlisten();
           return;
         }
@@ -115,8 +114,6 @@ export function createBesideHer(deps: {
       });
   }
 
-  subscribePetMove();
-
   return {
     created(at) {
       placed = { x: at.x, y: at.y };
@@ -124,7 +121,7 @@ export function createBesideHer(deps: {
     },
     place,
     resizeInPlace,
-    isDragged: () => dragged,
+    listen,
     dispose() {
       disposed = true;
       detachPetMove();
