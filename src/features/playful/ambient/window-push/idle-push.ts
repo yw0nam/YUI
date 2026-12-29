@@ -46,7 +46,7 @@ export function createIdlePush(deps: IdlePushDeps): IdlePush {
     const [lo, hi] = deps.getConfig().window_push_wait_min;
     return randRange(lo * 60_000, hi * 60_000, deps.random);
   };
-  const nextAt = now() + waitMs();
+  let nextAt = now() + waitMs();
   let running = false;
 
   return {
@@ -59,7 +59,7 @@ export function createIdlePush(deps: IdlePushDeps): IdlePush {
       if (clip === null) return;
       running = true;
       try {
-        await deps.pushNearby(clip);
+        if (await deps.pushNearby(clip)) nextAt = now() + waitMs();
       } catch (err) {
         log.warn("push_failed", { error: String(err) });
       } finally {
