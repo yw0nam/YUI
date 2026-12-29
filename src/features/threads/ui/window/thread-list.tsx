@@ -6,8 +6,8 @@ import type { Thread } from "../../../../contract";
 import { Segment } from "../../../../ui/controls/segment";
 import { Select } from "../../../../ui/controls/select";
 import { t } from "../../../../ui/i18n";
+import { relativeTime } from "../../../../ui/i18n/relative-time";
 import { threadSource } from "../thread-source";
-import { relativeTime } from "./relative-time";
 import { useKeepRowFocus } from "./row-focus";
 import {
   kindSelect,
