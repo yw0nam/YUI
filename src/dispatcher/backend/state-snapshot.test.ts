@@ -358,6 +358,22 @@ describe("state-snapshot — window push body fact", () => {
       expect(renderClientContext(built.clientContext, NOW)).not.toContain("window aside");
     }
   });
+
+  it("states a foreign app's push in the body line with its name on one line", async () => {
+    const { reader } = fixture({
+      windowPush: () => ({ window: "Google\nChrome", action: "push", since: NOW - 12 * 60_000 }),
+    });
+
+    expect(reader.core(NOW).body.window_push).toEqual({
+      window: "Google\nChrome",
+      action: "push",
+      ago_min: 12,
+    });
+    const built = await buildContext(ENV, { reader });
+    expect(renderClientContext(built.clientContext, NOW)).toContain(
+      ", pushed the Google Chrome window aside 12min ago",
+    );
+  });
 });
 
 describe("state-snapshot — decision_model", () => {
