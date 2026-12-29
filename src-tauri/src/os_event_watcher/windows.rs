@@ -19,7 +19,9 @@ use windows::Win32::{
     Foundation::{CloseHandle, HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM},
     Graphics::{
         Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS},
-        Gdi::{MonitorFromWindow, HMONITOR, MONITOR_DEFAULTTONEAREST},
+        Gdi::{
+            GetMonitorInfoW, MonitorFromWindow, HMONITOR, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+        },
     },
     System::{
         LibraryLoader::GetModuleHandleW,
@@ -37,11 +39,12 @@ use windows::Win32::{
         },
         Shell::SHQueryUserNotificationState,
         WindowsAndMessaging::{
-            CreateWindowExW, DefWindowProcW, DispatchMessageW, EnumWindows, GetClassNameW,
-            GetForegroundWindow, GetMessageW, GetSystemMetrics, GetWindowLongW, GetWindowRect,
-            GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible,
-            RegisterClassW, TranslateMessage, GWL_EXSTYLE, HWND_MESSAGE, MSG, SM_SWAPBUTTON,
-            WINDOW_EX_STYLE, WINDOW_STYLE, WM_WTSSESSION_CHANGE, WNDCLASSW, WS_EX_TOOLWINDOW,
+            CreateWindowExW, DefWindowProcW, DispatchMessageW, EnumWindows, GetAncestor,
+            GetClassNameW, GetForegroundWindow, GetMessageW, GetSystemMetrics, GetWindowLongW,
+            GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow,
+            IsWindowVisible, RegisterClassW, TranslateMessage, GA_ROOTOWNER, GWL_EXSTYLE,
+            HWND_MESSAGE, MSG, SM_SWAPBUTTON, WINDOW_EX_STYLE, WINDOW_STYLE, WM_WTSSESSION_CHANGE,
+            WNDCLASSW, WS_EX_TOOLWINDOW,
         },
     },
 };
@@ -172,18 +175,26 @@ fn window_title(hwnd: HWND) -> Option<String> {
 
 // ─── foreground window ───────────────────────────────────────────────────────
 
-/// Owner app and title of the foreground window, `(None, None)` when there is
-/// none, when it is YUI itself, or when it is shell chrome (Start / taskbar).
-pub(super) fn platform_frontmost() -> (Option<String>, Option<String>) {
+/// The foreground window and its process, `None` when there is none, when it is shell chrome, or when it is YUI itself.
+fn foreground_window() -> Option<(HWND, u32)> {
     let hwnd = unsafe { GetForegroundWindow() };
     if hwnd.0.is_null() || is_shell_chrome(hwnd) {
-        return (None, None);
+        return None;
     }
     let mut pid: u32 = 0;
     unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
     if pid == std::process::id() {
-        return (None, None);
+        return None;
     }
+    Some((hwnd, pid))
+}
+
+/// Owner app and title of the foreground window, `(None, None)` when there is
+/// none, when it is YUI itself, or when it is shell chrome (Start / taskbar).
+pub(super) fn platform_frontmost() -> (Option<String>, Option<String>) {
+    let Some((hwnd, pid)) = foreground_window() else {
+        return (None, None);
+    };
     (process_base_name(pid), window_title(hwnd))
 }
 
@@ -251,9 +262,14 @@ fn hwnd_from_number(window_number: u32) -> isize {
     window_number as i32 as isize
 }
 
+/// The HWND a `window_bounds` window number names.
+pub(crate) fn window_handle(window_number: u32) -> HWND {
+    HWND(hwnd_from_number(window_number) as *mut c_void)
+}
+
 /// One window's current bounds in logical points, `None` when it is gone, hidden or minimised.
 pub fn window_bounds(window_number: u32) -> Option<WindowAtPoint> {
-    let hwnd = HWND(hwnd_from_number(window_number) as *mut c_void);
+    let hwnd = window_handle(window_number);
     if !unsafe { IsWindow(Some(hwnd)) }.as_bool()
         || !unsafe { IsWindowVisible(hwnd) }.as_bool()
         || unsafe { IsIconic(hwnd) }.as_bool()
@@ -274,21 +290,62 @@ pub fn window_bounds(window_number: u32) -> Option<WindowAtPoint> {
 
 /// `(pid, window number)` of the foreground window, as `GetForegroundWindow` names it.
 pub(crate) fn foreground_window_identity() -> Option<(i32, u32)> {
-    let hwnd = unsafe { GetForegroundWindow() };
-    if hwnd.0.is_null() || is_shell_chrome(hwnd) {
-        return None;
-    }
-    let mut pid: u32 = 0;
-    unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
-    if pid == 0 || pid == std::process::id() {
+    let (hwnd, pid) = foreground_window()?;
+    if pid == 0 {
         return None;
     }
     Some((pid as i32, hwnd.0 as usize as u32))
 }
 
+/// The root owner of the foreground window, `None` when there is no foreground window.
+pub(crate) fn foreground_root_owner() -> Option<u32> {
+    let (hwnd, _) = foreground_window()?;
+    let owner = unsafe { GetAncestor(hwnd, GA_ROOTOWNER) };
+    if owner.0.is_null() {
+        None
+    } else {
+        Some(owner.0 as usize as u32)
+    }
+}
+
+/// Tolerance in physical pixels between a window's visible frame and its monitor's rect.
+const FULLSCREEN_TOLERANCE: f64 = 2.0;
+
+/// True when the window's visible frame covers its monitor's whole rect.
+pub(crate) fn window_covers_its_display(window_number: u32) -> bool {
+    let hwnd = window_handle(window_number);
+    let Some(rect) = extended_frame_bounds(hwnd) else {
+        return false;
+    };
+    let monitor = unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
+    let mut info = MONITORINFO {
+        cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+        ..Default::default()
+    };
+    if !unsafe { GetMonitorInfoW(monitor, &mut info) }.as_bool() {
+        return false;
+    }
+    super::pure_helpers::is_rect_covering_display(
+        (
+            rect.left as f64,
+            rect.top as f64,
+            (rect.right - rect.left) as f64,
+            (rect.bottom - rect.top) as f64,
+        ),
+        (
+            info.rcMonitor.left as f64,
+            info.rcMonitor.top as f64,
+            (info.rcMonitor.right - info.rcMonitor.left) as f64,
+            (info.rcMonitor.bottom - info.rcMonitor.top) as f64,
+        ),
+        FULLSCREEN_TOLERANCE,
+        true,
+    )
+}
+
 /// A window's listed logical x and its monitor's scale factor, `None` when gone, hidden or minimised.
 pub(crate) fn listed_x_scale(window_number: u32) -> Option<(f64, f64)> {
-    let hwnd = HWND(hwnd_from_number(window_number) as *mut c_void);
+    let hwnd = window_handle(window_number);
     if !unsafe { IsWindow(Some(hwnd)) }.as_bool()
         || !unsafe { IsWindowVisible(hwnd) }.as_bool()
         || unsafe { IsIconic(hwnd) }.as_bool()

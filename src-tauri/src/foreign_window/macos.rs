@@ -11,13 +11,17 @@ use crate::os_event_watcher::macos::{
     kCFTypeDictionaryValueCallBacks, make_cfstring, AXIsProcessTrusted,
     AXIsProcessTrustedWithOptions, AXUIElementCopyAttributeValue, AXUIElementCreateApplication,
     AXUIElementIsAttributeSettable, AXUIElementSetAttributeValue, AXUIElementSetMessagingTimeout,
-    AXValueCreate, AXValueGetValue, CFArrayGetCount, CFArrayGetValueAtIndex, CFBooleanGetValue,
-    CFDictionaryCreate, CFRelease, CFTypeRef,
+    AXValueCreate, AXValueGetTypeID, AXValueGetValue, CFArrayGetCount, CFArrayGetTypeID,
+    CFArrayGetValueAtIndex, CFBooleanGetTypeID, CFBooleanGetValue, CFDictionaryCreate, CFGetTypeID,
+    CFIndex, CFRelease, CFStringGetTypeID, CFTypeRef,
 };
 
 const AX_ERROR_SUCCESS: i32 = 0;
 const AX_ERROR_CANNOT_COMPLETE: i32 = -25204;
-const AX_MESSAGING_TIMEOUT: f32 = 0.05;
+/// A slide step's messaging timeout: a slow app is skipped as busy (`kAXErrorCannotComplete`).
+const AX_STEP_TIMEOUT: f32 = 0.05;
+/// The check's messaging timeout: a first call to an app took 54 to 87 ms, so 0.05 s marked slow apps fixed.
+const AX_CHECK_TIMEOUT: f32 = 0.25;
 const AX_VALUE_CG_POINT: u32 = 1;
 
 type GetWindowFn = unsafe extern "C" fn(CFTypeRef, *mut u32) -> i32;
@@ -72,6 +76,7 @@ fn ax_failure(code: i32) -> AxFailure {
 fn find_window<T>(
     pid: i32,
     window_number: u32,
+    timeout: f32,
     f: impl FnOnce(CFTypeRef) -> T,
 ) -> Result<T, AxFailure> {
     let get_window = get_window_fn().ok_or(AxFailure::Missing)?;
@@ -79,7 +84,7 @@ fn find_window<T>(
     if app.0.is_null() {
         return Err(AxFailure::Missing);
     }
-    unsafe { AXUIElementSetMessagingTimeout(app.0, AX_MESSAGING_TIMEOUT) };
+    unsafe { AXUIElementSetMessagingTimeout(app.0, timeout) };
     let windows_attr = Owned(unsafe { make_cfstring("AXWindows") });
     if windows_attr.0.is_null() {
         return Err(AxFailure::Missing);
@@ -93,7 +98,9 @@ fn find_window<T>(
         return Err(AxFailure::Missing);
     }
     let windows = Owned(windows_ptr);
-    let count = unsafe { CFArrayGetCount(windows.0) };
+    let Some(count) = array_count(windows.0) else {
+        return Err(AxFailure::Missing);
+    };
     for index in 0..count {
         let element = unsafe { CFArrayGetValueAtIndex(windows.0, index) };
         if element.is_null() {
@@ -104,10 +111,52 @@ fn find_window<T>(
         if code != AX_ERROR_SUCCESS || number != window_number {
             continue;
         }
-        unsafe { AXUIElementSetMessagingTimeout(element, AX_MESSAGING_TIMEOUT) };
+        unsafe { AXUIElementSetMessagingTimeout(element, timeout) };
         return Ok(f(element));
     }
     Err(AxFailure::Missing)
+}
+
+/// A copied attribute value read only when its CF type is `type_id`.
+fn typed<T>(value: CFTypeRef, type_id: usize, read: impl FnOnce(CFTypeRef) -> T) -> Option<T> {
+    if value.is_null() || unsafe { CFGetTypeID(value) } != type_id {
+        return None;
+    }
+    Some(read(value))
+}
+
+fn boolean_value(value: CFTypeRef) -> Option<bool> {
+    typed(value, unsafe { CFBooleanGetTypeID() }, |v| unsafe {
+        CFBooleanGetValue(v) != 0
+    })
+}
+
+fn string_value(value: CFTypeRef) -> Option<String> {
+    typed(value, unsafe { CFStringGetTypeID() }, |v| unsafe {
+        cfstring_to_string(v)
+    })
+    .flatten()
+}
+
+fn array_count(value: CFTypeRef) -> Option<CFIndex> {
+    typed(value, unsafe { CFArrayGetTypeID() }, |v| unsafe {
+        CFArrayGetCount(v)
+    })
+}
+
+fn cg_point_value(value: CFTypeRef) -> Option<CGPoint> {
+    typed(value, unsafe { AXValueGetTypeID() }, |v| {
+        let mut point = CGPoint::new(0.0, 0.0);
+        let ok = unsafe {
+            AXValueGetValue(
+                v,
+                AX_VALUE_CG_POINT,
+                &mut point as *mut CGPoint as *mut c_void,
+            )
+        };
+        (ok != 0).then_some(point)
+    })
+    .flatten()
 }
 
 /// Copies a string attribute, releasing the copied value.
@@ -122,7 +171,7 @@ fn copy_string_attribute(element: CFTypeRef, name: &str) -> Option<String> {
         return None;
     }
     let value = Owned(value);
-    unsafe { cfstring_to_string(value.0) }
+    string_value(value.0)
 }
 
 /// Copies a boolean attribute, releasing the copied value.
@@ -137,7 +186,7 @@ fn copy_boolean_attribute(element: CFTypeRef, name: &str) -> Option<bool> {
         return None;
     }
     let value = Owned(value);
-    Some(unsafe { CFBooleanGetValue(value.0) } != 0)
+    boolean_value(value.0)
 }
 
 fn position_settable(element: CFTypeRef) -> bool {
@@ -150,11 +199,18 @@ fn position_settable(element: CFTypeRef) -> bool {
     code == AX_ERROR_SUCCESS && settable != 0
 }
 
-fn read_fixed_facts(element: CFTypeRef, window_number: u32, front: Option<Target>) -> WindowFacts {
+fn read_fixed_facts(
+    element: CFTypeRef,
+    pid: i32,
+    window_number: u32,
+    front: Option<Target>,
+) -> WindowFacts {
     let mut facts = WindowFacts {
         front,
         ..Default::default()
     };
+    facts.front_parent = front.is_some_and(|f| f.pid == pid)
+        && copy_boolean_attribute(element, "AXMain") == Some(true);
     match copy_string_attribute(element, "AXSubrole") {
         Some(subrole) if subrole == "AXStandardWindow" => {}
         _ => facts.not_standard_window = true,
@@ -216,8 +272,8 @@ pub(crate) fn check(pid: i32, window_number: u32) -> Verdict {
             },
         );
     }
-    let facts = find_window(pid, window_number, |element| {
-        read_fixed_facts(element, window_number, front)
+    let facts = find_window(pid, window_number, AX_CHECK_TIMEOUT, |element| {
+        read_fixed_facts(element, pid, window_number, front)
     })
     .unwrap_or(WindowFacts {
         front,
@@ -241,17 +297,9 @@ fn set_x(element: CFTypeRef, x: f64) -> Result<bool, AxFailure> {
         return Err(AxFailure::Missing);
     }
     let value = Owned(value_ptr);
-    let mut point = CGPoint::new(0.0, 0.0);
-    let ok = unsafe {
-        AXValueGetValue(
-            value.0,
-            AX_VALUE_CG_POINT,
-            &mut point as *mut CGPoint as *mut c_void,
-        )
-    };
-    if ok == 0 {
+    let Some(point) = cg_point_value(value.0) else {
         return Err(AxFailure::Shape);
-    }
+    };
     let moved = CGPoint::new(x, point.y);
     let new_value = Owned(unsafe {
         AXValueCreate(AX_VALUE_CG_POINT, &moved as *const CGPoint as *const c_void)
@@ -272,10 +320,10 @@ fn set_x(element: CFTypeRef, x: f64) -> Result<bool, AxFailure> {
 /// Moves the window's left edge to `x` screen points and keeps its y.
 /// `Ok(false)` when the app is busy; `Err` when refused or gone.
 pub(crate) fn move_window(pid: i32, window_number: u32, x: f64) -> Result<bool, String> {
-    let result = match find_window(pid, window_number, |element| set_x(element, x)) {
-        Ok(inner) => inner,
-        Err(failure) => Err(failure),
-    };
+    let result = find_window(pid, window_number, AX_STEP_TIMEOUT, |element| {
+        set_x(element, x)
+    })
+    .and_then(|inner| inner);
     match result {
         Ok(written) => Ok(written),
         Err(AxFailure::Busy) => Ok(false),
@@ -289,7 +337,7 @@ pub(crate) fn move_window(pid: i32, window_number: u32, x: f64) -> Result<bool, 
 mod tests {
     use super::*;
     use crate::foreign_window::{check_target, move_target};
-    use crate::os_event_watcher::macos::window_bounds;
+    use crate::os_event_watcher::macos::{window_bounds, CFArrayCreate};
     use std::io::{BufRead, BufReader};
     use std::process::{Child, Command, Stdio};
     use std::time::{Duration, Instant};
@@ -332,6 +380,50 @@ int main(void) {
     impl Drop for Helper {
         fn drop(&mut self) {
             self.kill_and_wait();
+        }
+    }
+
+    #[test]
+    fn attribute_reads_refuse_a_value_of_another_type() {
+        unsafe {
+            let string = Owned(make_cfstring("not a boolean"));
+            assert_eq!(string_value(string.0).as_deref(), Some("not a boolean"));
+            assert_eq!(boolean_value(string.0), None);
+            assert_eq!(array_count(string.0), None);
+            assert_eq!(cg_point_value(string.0).map(|p| (p.x, p.y)), None);
+
+            assert_eq!(boolean_value(kCFBooleanTrue), Some(true));
+            assert_eq!(string_value(kCFBooleanTrue), None);
+            assert_eq!(array_count(kCFBooleanTrue), None);
+            assert_eq!(cg_point_value(kCFBooleanTrue).map(|p| (p.x, p.y)), None);
+
+            let items = [kCFBooleanTrue];
+            let array = Owned(CFArrayCreate(
+                std::ptr::null(),
+                items.as_ptr(),
+                items.len() as CFIndex,
+                std::ptr::null(),
+            ));
+            assert_eq!(array_count(array.0), Some(1));
+            assert_eq!(boolean_value(array.0), None);
+            assert_eq!(string_value(array.0), None);
+            assert_eq!(cg_point_value(array.0).map(|p| (p.x, p.y)), None);
+
+            let point = CGPoint::new(12.5, -4.0);
+            let value = Owned(AXValueCreate(
+                AX_VALUE_CG_POINT,
+                &point as *const CGPoint as *const c_void,
+            ));
+            let read = cg_point_value(value.0).expect("a point AXValue reads as a point");
+            assert_eq!((read.x, read.y), (12.5, -4.0));
+            assert_eq!(boolean_value(value.0), None);
+            assert_eq!(string_value(value.0), None);
+            assert_eq!(array_count(value.0), None);
+
+            assert_eq!(boolean_value(std::ptr::null()), None);
+            assert_eq!(string_value(std::ptr::null()), None);
+            assert_eq!(array_count(std::ptr::null()), None);
+            assert_eq!(cg_point_value(std::ptr::null()).map(|p| (p.x, p.y)), None);
         }
     }
 

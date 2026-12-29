@@ -12,18 +12,14 @@ use windows::Win32::{
         GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
     },
     UI::WindowsAndMessaging::{
-        GetWindowRect, GetWindowThreadProcessId, IsHungAppWindow, IsIconic, IsWindow,
-        IsWindowVisible, IsZoomed, SetWindowPos, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE,
-        SWP_NOZORDER,
+        GetWindow, GetWindowRect, GetWindowThreadProcessId, IsHungAppWindow, IsIconic, IsWindow,
+        IsWindowVisible, IsZoomed, SetWindowPos, GW_OWNER, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE,
+        SWP_NOSIZE, SWP_NOZORDER,
     },
 };
 
 use super::{verdict, Target, Verdict, WindowFacts};
-
-/// 32-bit significant window numbers sign-extend through `i32` on 64-bit Windows.
-fn window_handle(window_number: u32) -> HWND {
-    HWND(window_number as i32 as isize as *mut c_void)
-}
+use crate::os_event_watcher::windows::{foreground_root_owner, window_handle};
 
 /// Whether `hwnd` is a live window owned by `pid`.
 fn window_of_pid(pid: i32, hwnd: HWND) -> bool {
@@ -42,7 +38,8 @@ fn token_integrity_rid(token: HANDLE) -> Option<u32> {
     if needed == 0 {
         return None;
     }
-    let mut buffer = vec![0u8; needed as usize];
+    let words = (needed as usize).div_ceil(std::mem::size_of::<u64>());
+    let mut buffer = vec![0u64; words];
     unsafe {
         GetTokenInformation(
             token,
@@ -108,8 +105,9 @@ fn higher_or_unaskable(pid: i32) -> bool {
 /// The verdict for a foreign window from the facts read natively.
 pub(crate) fn check(pid: i32, window_number: u32) -> Verdict {
     let target = Target { pid, window_number };
-    let front = crate::os_event_watcher::front_window_identity()
-        .map(|(pid, window_number)| Target { pid, window_number });
+    let foreground = crate::os_event_watcher::front_window_identity();
+    let front = foreground.map(|(pid, window_number)| Target { pid, window_number });
+    let root_owner = foreground_root_owner();
     if front == Some(target) {
         return verdict(
             target,
@@ -127,9 +125,14 @@ pub(crate) fn check(pid: i32, window_number: u32) -> Verdict {
     if !window_of_pid(pid, hwnd) || !unsafe { IsWindowVisible(hwnd) }.as_bool() {
         facts.no_element = true;
     } else {
+        facts.front_parent = foreground.is_some_and(|(_, foreground_number)| {
+            root_owner == Some(window_number) && foreground_number != window_number
+        });
         facts.minimized = unsafe { IsIconic(hwnd) }.as_bool();
+        facts.not_standard_window = unsafe { GetWindow(hwnd, GW_OWNER) }.is_ok();
         facts.hung = unsafe { IsHungAppWindow(hwnd) }.as_bool();
         facts.maximized = unsafe { IsZoomed(hwnd) }.as_bool();
+        facts.fullscreen = crate::os_event_watcher::window_covers_its_display(window_number);
         facts.higher_integrity = higher_or_unaskable(pid);
     }
     verdict(target, &facts)

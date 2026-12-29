@@ -209,6 +209,7 @@ mod pure_helpers;
 pub(crate) use pure_helpers::first_user_window;
 
 /// The window the user has in front, `(pid, window number)` by the platform's own rule.
+#[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
 pub(crate) fn front_window_identity() -> Option<(i32, u32)> {
     #[cfg(target_os = "macos")]
     {
@@ -230,6 +231,12 @@ pub(crate) fn window_covers_its_display(window_number: u32) -> bool {
     macos::window_covers_its_display(window_number)
 }
 
+/// True when the on-screen window covers its display by the Windows fullscreen rule.
+#[cfg(target_os = "windows")]
+pub(crate) fn window_covers_its_display(window_number: u32) -> bool {
+    windows::window_covers_its_display(window_number)
+}
+
 /// A window's listed logical x and its monitor's scale factor, on Windows.
 #[cfg(target_os = "windows")]
 pub(crate) fn window_listed_x_scale(window_number: u32) -> Option<(f64, f64)> {
@@ -242,7 +249,7 @@ pub(crate) fn window_listed_x_scale(window_number: u32) -> Option<(f64, f64)> {
 pub(crate) mod macos;
 
 #[cfg(target_os = "windows")]
-mod windows;
+pub(crate) mod windows;
 
 #[cfg(target_os = "macos")]
 use macos::{

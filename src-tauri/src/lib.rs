@@ -2,6 +2,7 @@
 mod os_event_watcher;
 
 // Another app's window as a push target: the check and the sideways move.
+#[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
 mod foreign_window;
 
 // The encrypted activity record: front windows and idle periods kept under a switch.
