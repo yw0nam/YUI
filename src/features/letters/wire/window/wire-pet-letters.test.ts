@@ -188,7 +188,7 @@ it("ignores read before enter and marks the letter read once the sheet is shown"
   deliver({ op: "read", id: letter.id, written_at: 1000 });
   expect(store.open()).toMatchObject([{ read_at: null }]);
 
-  wire.open("mark");
+  wire.open();
   await settle();
   deliver({ op: "ready" });
   deliver({ op: "height", px: 300 });

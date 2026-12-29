@@ -177,7 +177,7 @@ async function openedFromMark(away?: ReturnType<typeof makeAway>) {
     bridge: b.bridge,
     ...(away ? { away: away.source } : {}),
   });
-  ctrl.open("mark");
+  ctrl.open();
   await flush();
   b.emitOp({ op: "ready" });
   b.emitOp({ op: "height", px: 300 });
@@ -209,7 +209,7 @@ it("opens hidden, sizes and places the window to the reported height, shows it, 
   });
   expect(lettersWin().shown).toBe(true);
   expect(lettersWin().frame).toEqual({ x: 532, y: 100, width: 360, height: 300 });
-  expect(b.enters).toEqual([{ side: "right", from: "mark" }]);
+  expect(b.enters).toEqual([{ side: "right" }]);
   expect(ctrl.isOpen()).toBe(true);
   expect(ctrl.side()).toBe("right");
   ctrl.dispose();
@@ -225,10 +225,7 @@ it("sends leave on Step aside and enters again with resume when she returns", as
 
   away.set(false);
   await flush();
-  expect(b.enters).toEqual([
-    { side: "right", from: "mark" },
-    { side: "right", from: "mark", resume: true },
-  ]);
+  expect(b.enters).toEqual([{ side: "right" }, { side: "right", resume: true }]);
   expect(ctrl.isOpen()).toBe(true);
   ctrl.dispose();
 });
@@ -239,10 +236,23 @@ it("sends enter again when the page reports ready again after a reload", async (
   b.emitOp({ op: "ready" });
   await flush();
 
-  expect(b.enters).toEqual([
-    { side: "right", from: "mark" },
-    { side: "right", from: "mark" },
-  ]);
+  expect(b.enters).toEqual([{ side: "right" }, { side: "right" }]);
+  ctrl.dispose();
+});
+
+it("opens again at the last reported height when the page does not report one again", async () => {
+  const { b, ctrl } = await openedFromMark();
+
+  ctrl.close();
+  await flush();
+  expect(ctrl.isOpen()).toBe(false);
+
+  ctrl.open();
+  await flush();
+
+  expect(lettersWin().shown).toBe(true);
+  expect(lettersWin().frame).toEqual({ x: 532, y: 100, width: 360, height: 300 });
+  expect(b.enters).toEqual([{ side: "right" }, { side: "right" }]);
   ctrl.dispose();
 });
 
@@ -256,7 +266,7 @@ it("moves an undragged window when she moves, and leaves a dragged one where it 
     side: "right" as const,
   }));
   const ctrl = createLettersWindowController({ presetId: null, rect, bridge: b.bridge });
-  ctrl.open("mark");
+  ctrl.open();
   await flush();
   b.emitOp({ op: "ready" });
   b.emitOp({ op: "height", px: 300 });
