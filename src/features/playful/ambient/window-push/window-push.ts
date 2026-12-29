@@ -250,9 +250,6 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       renderer: deps.renderer,
       hitTest: deps.hitTest,
       dropToFloor: () => deps.locomotion.drop({ place: true }),
-      armedSit: () => deps.locomotion.armedSit(),
-      listWindows: deps.listWindows,
-      placeOn: (request, opts) => deps.locomotion.placeOn(request, opts),
       suspended: () => deps.hold.suspended(),
     });
     try {
@@ -383,7 +380,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     } finally {
       offGuard?.();
       faceLease?.release();
-      await place.back(() => taken);
+      await place.finish(() => taken);
       offHold?.();
       if (claimed) {
         deps.hitTest.setMoving(false);
