@@ -3,7 +3,7 @@
 import type { Letter, LettersStore } from "../../../../settings/letters/letters-store";
 import { createLettersBridge } from "../../io/bridge/letters-bridge";
 import { createLettersWindowController } from "../../io/window/letters-window";
-import { lettersRectBesidePet } from "./letters-placement";
+import { lettersRectBesidePet, lettersRectInPlace } from "./letters-placement";
 
 export function wirePetLetters(deps: {
   presetId: string | null;
@@ -14,7 +14,6 @@ export function wirePetLetters(deps: {
   away?: { get(): boolean; subscribe(cb: (hidden: boolean) => void): () => void };
 }): {
   open(): void;
-  side(): "left" | "right";
   isOpen(): boolean;
   dispose(): void;
 } {
@@ -22,6 +21,7 @@ export function wirePetLetters(deps: {
   const controller = createLettersWindowController({
     presetId: deps.presetId,
     rect: lettersRectBesidePet,
+    rectInPlace: lettersRectInPlace,
     bridge,
     ...(deps.away ? { away: deps.away } : {}),
   });
@@ -51,7 +51,6 @@ export function wirePetLetters(deps: {
   });
   return {
     open: () => controller.open(),
-    side: controller.side,
     isOpen: controller.isOpen,
     dispose() {
       offOp();

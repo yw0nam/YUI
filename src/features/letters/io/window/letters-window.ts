@@ -1,10 +1,4 @@
-/**
- * A pet window's zero-privilege Letters window controller.
- *
- * The window is created hidden; the page's height and ready signal size and place it beside her,
- * show it and send `enter`. It follows her while undragged, leaves on Step aside and resumes the
- * letter it showed, enters again on a reload, and plays its 140 ms exit before it is destroyed.
- */
+/** The pet window's Letters window controller: create, size, follow, enter, leave and exit. */
 
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type { ScreenRect } from "../../../../contract";
@@ -23,6 +17,8 @@ const log = createLogger("letters-window");
 const EXIT_MS = 140;
 /** The sheet's tallest report at 100% text, so the hidden page is measured without being cut. */
 const BOOT_HEIGHT_PX = 548;
+/** Wait bound for the page to report ready and its height. */
+const PRESENT_TIMEOUT_MS = 5_000;
 
 export interface LettersWindowController {
   open(): void;
@@ -33,7 +29,7 @@ export interface LettersWindowController {
 }
 
 /** The Letters window's label: "letters" beside main, `letters-<id>` beside a bound pet window. */
-export const lettersWindowLabel = (presetId: string | null): string =>
+const lettersWindowLabel = (presetId: string | null): string =>
   presetId === null ? "letters" : windowLabel("letters", presetId);
 
 function windowOf(label: string) {
@@ -45,6 +41,7 @@ type Phase = "closed" | "opening" | "open" | "closing";
 export function createLettersWindowController(deps: {
   presetId: string | null;
   rect(height: number): Promise<ScreenRect & { side: LettersSide }>;
+  rectInPlace(frame: ScreenRect, height: number): Promise<ScreenRect>;
   bridge: Pick<LettersBridge, "emitEnter" | "emitLeave" | "onOp">;
   away?: { get(): boolean; subscribe(cb: (hidden: boolean) => void): () => void };
 }): LettersWindowController {
@@ -64,6 +61,7 @@ export function createLettersWindowController(deps: {
   let side: LettersSide = "right";
   let awayHidden = deps.away?.get() ?? false;
   let exitTimer: ReturnType<typeof setTimeout> | undefined;
+  let bootTimer: ReturnType<typeof setTimeout> | undefined;
   let beside: BesideHer | null = null;
   let disposed = false;
 
@@ -76,6 +74,13 @@ export function createLettersWindowController(deps: {
     if (exitTimer !== undefined) {
       clearTimeout(exitTimer);
       exitTimer = undefined;
+    }
+  }
+
+  function clearBoot(): void {
+    if (bootTimer !== undefined) {
+      clearTimeout(bootTimer);
+      bootTimer = undefined;
     }
   }
 
@@ -93,6 +98,7 @@ export function createLettersWindowController(deps: {
       rect: rectForHeight,
       canFollow: () =>
         !disposed && (phase === "opening" || phase === "open") && !awayHidden && height !== null,
+      isLive: () => !disposed && (phase === "opening" || phase === "open"),
       queue,
     });
   }
@@ -142,6 +148,18 @@ export function createLettersWindowController(deps: {
         return;
       }
       win = created;
+      bootTimer = setTimeout(() => {
+        bootTimer = undefined;
+        if (phase !== "opening" || win !== created) return;
+        log.error("letters_window_boot_timeout", { label });
+        phase = "closed";
+        resume = false;
+        ready = false;
+        height = null;
+        win = null;
+        releaseBeside();
+        destroyWindow(created);
+      }, PRESENT_TIMEOUT_MS);
       present();
     } catch (error) {
       if (created) await destroyAndWait(created, label).catch(() => {});
@@ -164,18 +182,35 @@ export function createLettersWindowController(deps: {
     if (!mayPresent() || !win) return;
     const target = win;
     queue(async () => {
-      if (!mayPresent() || win !== target) return;
-      ensureBeside();
-      // A dragged window stays where the user left it.
-      const placed = await beside?.place();
-      if (placed) side = placed;
-      if (!mayPresent() || win !== target) return;
-      await target.show();
-      if (!mayPresent() || win !== target) return;
-      const resuming = phase === "open";
-      phase = "open";
-      resume = false;
-      deps.bridge.emitEnter(label, resuming ? { side, resume: true } : { side });
+      try {
+        if (!mayPresent() || win !== target) return;
+        ensureBeside();
+        // A dragged window stays where the user left it.
+        await beside?.place();
+        if (!mayPresent() || win !== target) return;
+        await target.show();
+        if (!mayPresent() || win !== target) return;
+        const resuming = phase === "open";
+        phase = "open";
+        resume = false;
+        clearBoot();
+        beside?.listen();
+        deps.bridge.emitEnter(label, resuming ? { side, resume: true } : { side });
+      } catch (error) {
+        log.error("letters_window_present_failed", { label, error: String(error) });
+        if (win === target) {
+          phase = "closed";
+          resume = false;
+          ready = false;
+          height = null;
+          win = null;
+          releaseBeside();
+          clearBoot();
+          await destroyAndWait(target, label).catch((cause) =>
+            log.warn("letters_window_destroy_failed", { label, error: String(cause) }),
+          );
+        }
+      }
     });
   }
 
@@ -183,13 +218,11 @@ export function createLettersWindowController(deps: {
   function resizeForHeight(): void {
     if (!win || phase !== "open" || awayHidden || height === null) return;
     const target = win;
+    const wanted = height;
     queue(async () => {
       if (win !== target || phase !== "open" || awayHidden || height === null) return;
       ensureBeside();
-      await beside?.resizeInPlace(async (frame) => {
-        const at = await rectForHeight();
-        return { x: frame.x, y: frame.y, width: at.width, height: at.height };
-      });
+      await beside?.resizeInPlace((frame) => deps.rectInPlace(frame, wanted));
     });
   }
 
@@ -259,6 +292,7 @@ export function createLettersWindowController(deps: {
     },
     close() {
       if (phase === "opening") {
+        clearBoot();
         phase = "closed";
         ready = false;
         height = null;
@@ -294,6 +328,7 @@ export function createLettersWindowController(deps: {
       offAway?.();
       offOp();
       clearExit();
+      clearBoot();
       phase = "closed";
       resume = false;
       ready = false;

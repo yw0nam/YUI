@@ -2,7 +2,7 @@
 
 import type { ScreenRect } from "../../../contract";
 import { roomierSide } from "./roomier-side";
-import { clampToWorkArea } from "./screen-geometry";
+import { clampFrameInPlace, clampToWorkArea } from "./screen-geometry";
 
 /** Transparent padding around the panel inside the window for the float shadow. */
 export const ARTIFACT_PANEL_INSET_PX = 8;
@@ -113,19 +113,10 @@ export function artifactInPlaceRect({
   height: number;
   workArea: ScreenRect | null;
 }): ScreenRect {
-  const height = panelHeight + 2 * ARTIFACT_PANEL_INSET_PX;
-  if (!workArea) return { ...frame, height };
-  const bounds = insetBounds(workArea);
-  const capped = Math.min(height, bounds.height);
-  const at = clampToWorkArea(
-    frame.x,
-    frame.y,
-    frame.width,
-    capped,
-    bounds.x,
-    bounds.y,
-    bounds.width,
-    bounds.height,
-  );
-  return { ...at, width: frame.width, height: capped };
+  return clampFrameInPlace({
+    frame,
+    height: panelHeight + 2 * ARTIFACT_PANEL_INSET_PX,
+    workArea,
+    inset: ARTIFACT_GAP_PX,
+  });
 }

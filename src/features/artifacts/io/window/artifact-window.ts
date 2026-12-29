@@ -146,14 +146,15 @@ export function createArtifactWindowController(deps: {
     teardownWindow(true);
   }
 
-  async function placeBesideHer(): Promise<void> {
-    const placedSide = (await beside?.place()) ?? null;
-    if (placedSide) side = placedSide;
+  async function rectBeside(): Promise<ScreenRect & { side: "left" | "right" }> {
+    const at = await deps.rect(activeKind);
+    side = at.side;
+    return at;
   }
 
   async function repositionIfFollowing(): Promise<void> {
     if (!ready || leaving !== undefined || awayHidden) return;
-    await placeBesideHer();
+    await beside?.place();
   }
 
   /** Gives an open window the height of its new kind; one the user dragged keeps its place. */
@@ -165,9 +166,8 @@ export function createArtifactWindowController(deps: {
   function createNative(life: object, lifeGeneration: number): void {
     queue(async () => {
       try {
-        const at = await deps.rect(activeKind);
+        const at = await rectBeside();
         if (ready !== life || generation !== lifeGeneration) return;
-        side = at.side;
         const win = await createAppWindow(label, {
           url,
           title: "YUI",
@@ -218,8 +218,9 @@ export function createArtifactWindowController(deps: {
     ready = life;
     beside = createBesideHer({
       companion: () => windowOf(label),
-      rect: () => deps.rect(activeKind),
+      rect: rectBeside,
       canFollow: () => ready !== null && leaving === undefined && !awayHidden,
+      isLive: () => ready !== null && leaving === undefined,
       queue,
     });
     life.prepare();
@@ -264,6 +265,7 @@ export function createArtifactWindowController(deps: {
       if (stale()) return;
       await win.show();
       if (stale() || !enters) return;
+      beside?.listen();
       visible = true;
       deps.bridge.emitEnter(label, side);
       notify();
@@ -284,6 +286,7 @@ export function createArtifactWindowController(deps: {
         shown = true;
         if (!awayHidden) {
           visible = true;
+          beside?.listen();
           if (!wasShown) deps.bridge.emitEnter(label, side);
         } else {
           visible = false;

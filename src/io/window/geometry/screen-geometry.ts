@@ -251,6 +251,39 @@ export function clampToWorkArea(
   };
 }
 
+/** Keeps `frame`'s x, y and width, fits `height` inside the work area less `inset`, and clamps it into that area. */
+export function clampFrameInPlace({
+  frame,
+  height,
+  workArea,
+  inset,
+}: {
+  frame: ScreenRect;
+  height: number;
+  workArea: ScreenRect | null;
+  inset: number;
+}): ScreenRect {
+  if (!workArea) return { ...frame, height };
+  const bounds = {
+    x: workArea.x + inset,
+    y: workArea.y + inset,
+    width: Math.max(0, workArea.width - 2 * inset),
+    height: Math.max(0, workArea.height - 2 * inset),
+  };
+  const capped = Math.min(height, bounds.height);
+  const at = clampToWorkArea(
+    frame.x,
+    frame.y,
+    frame.width,
+    capped,
+    bounds.x,
+    bounds.y,
+    bounds.width,
+    bounds.height,
+  );
+  return { ...at, width: frame.width, height: capped };
+}
+
 const log = createLogger("screen-geometry");
 
 /** Index of the monitor whose bounds contain the point, or null. */

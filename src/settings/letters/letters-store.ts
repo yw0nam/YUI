@@ -79,10 +79,7 @@ export function createLettersStore(opts?: { storage?: LettersStorage }) {
       .filter((l) => l.closed_at !== null)
       .sort((a, b) => (b.closed_at as number) - (a.closed_at as number));
 
-  /**
-   * Saves `next` and adopts it only when storage reads it back, without storage in memory alone.
-   * `false` when the save failed: the record and subscribers stay as they were.
-   */
+  /** Saves then reads back; adopts only when storage holds it, and false leaves the record and subscribers alone. */
   function persist(next: StoredLetters): boolean {
     if (sameRecord(core.current(), next)) return true;
     if (!storage) {
@@ -145,7 +142,7 @@ export function createLettersStore(opts?: { storage?: LettersStorage }) {
       };
       return persist(next) ? "ok" : "not_saved";
     },
-    /** Marks the open letter of this version read, keeping its first read time. */
+    /** Marks the letter of this version read, keeping its first read time. */
     markRead(id: string, written_at: number, now: number): void {
       const target = all().find((l) => l.id === id && l.written_at === written_at);
       if (!target || target.read_at !== null) return;
