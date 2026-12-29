@@ -120,6 +120,8 @@ export interface PushSceneOpts {
   /** Her window frame in screen points, by default (500, 680) 300 × 400. */
   pet?: ScreenRect;
   button?: boolean;
+  /** The OS cursor in screen points; defaults to (0, 0). */
+  cursor?: { x: number; y: number };
   peekActive?: boolean;
   perched?: boolean;
   allowed?: boolean;
@@ -150,6 +152,8 @@ export function createPushScene(opts: PushSceneOpts = {}) {
   let clock = 1_000_000;
   let elapsedS = 0;
   let buttonDown = opts.button ?? false;
+  let cursorPoint = { ...(opts.cursor ?? { x: 0, y: 0 }) };
+  const cursorReads: boolean[] = [];
   let perched = opts.perched ?? opts.seat === "window";
   let armedWindow: number | null = opts.stroll ? 7 : null;
   let peekActive = opts.peekActive ?? false;
@@ -446,6 +450,13 @@ export function createPushScene(opts: PushSceneOpts = {}) {
     return buttonDown;
   }
 
+  const cursor: WindowPushDeps["cursor"] = {
+    point: async (fresh) => {
+      cursorReads.push(fresh);
+      return { ...cursorPoint };
+    },
+  };
+
   const frame = {
     frameWindow: () => petWindow,
     listMonitors: async (): Promise<ScreenMonitor[]> => opts.monitors ?? [MONITOR],
@@ -524,6 +535,7 @@ export function createPushScene(opts: PushSceneOpts = {}) {
     listWindows,
     windowByLabel,
     primaryButtonDown,
+    cursor,
     frame,
     footprint,
     walk: () => avatarFixture().walk,
@@ -553,6 +565,8 @@ export function createPushScene(opts: PushSceneOpts = {}) {
     listWindows,
     windowByLabel,
     primaryButtonDown,
+    cursor,
+    cursorReads,
     frame,
     footprint,
     walk: () => avatarFixture().walk,
@@ -601,6 +615,9 @@ export function createPushScene(opts: PushSceneOpts = {}) {
     appearStanding: () => appearStanding,
     setButton: (down: boolean) => {
       buttonDown = down;
+    },
+    setCursor: (x: number, y: number) => {
+      cursorPoint = { x, y };
     },
     setPerched: (on: boolean) => {
       perched = on;

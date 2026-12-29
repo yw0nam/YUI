@@ -45,6 +45,7 @@ function harness(opts: { targets?: TargetSpec[]; boundId?: string | null } = {})
     listWindows: scene.listWindows,
     windowByLabel: scene.windowByLabel,
     primaryButtonDown: scene.primaryButtonDown,
+    cursor: scene.cursor,
     listen: async (_event, handler) => {
       tickHandler = handler;
       return () => {};

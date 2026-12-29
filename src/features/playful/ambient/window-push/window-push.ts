@@ -61,6 +61,8 @@ export interface WindowPushDeps {
   windowByLabel(label: string): Promise<PushTargetWindow | null>;
   /** Whether the primary mouse button is down now. */
   primaryButtonDown(): Promise<boolean>;
+  /** The OS cursor in screen points. */
+  cursor: { point(fresh: boolean): Promise<{ x: number; y: number }> };
   frame: {
     frameWindow(): ScreenWindow;
     listMonitors(): Promise<ScreenMonitor[]>;
@@ -348,6 +350,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
             travel: plan.endX - plan.window.x,
             now,
             buttonDown: deps.primaryButtonDown,
+            cursor: deps.cursor,
             abort,
             onTick: (cb) => deps.renderer.onTick(cb),
           });

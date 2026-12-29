@@ -1,5 +1,6 @@
 /** The contact frame and the slide of a pushed window: ease-out cubic over 700 ms, one write in flight. */
 
+import type { ScreenRect } from "../../../../contract";
 import { createLogger } from "../../../../logger";
 import type { PushTargetWindow } from "./find-target";
 
@@ -34,12 +35,24 @@ export function slideWindow(deps: {
   now(): number;
   /** Whether the primary mouse button is down now. */
   buttonDown(): Promise<boolean>;
+  /** The OS cursor in screen points. */
+  cursor: { point(fresh: boolean): Promise<{ x: number; y: number }> };
   /** Aborted with "target_gone" when the target closes before the contact. */
   abort: AbortController;
   onTick(cb: () => void): () => void;
 }): Promise<SlideResult> {
-  const { window: target, idle, travel, now, buttonDown, abort, onTick } = deps;
+  const { window: target, idle, travel, now, buttonDown, cursor, abort, onTick } = deps;
   const { signal } = abort;
+  /** Whether the cursor is inside the window's outer frame; edges half-open. */
+  const cursorOnWindow = async (frame: ScreenRect): Promise<boolean> => {
+    const point = await cursor.point(true);
+    return (
+      point.x >= frame.x &&
+      point.x < frame.x + frame.width &&
+      point.y >= frame.y &&
+      point.y < frame.y + frame.height
+    );
+  };
   return new Promise<SlideResult>((resolve) => {
     let fromX = 0;
     let fromY = 0;
@@ -68,7 +81,7 @@ export function slideWindow(deps: {
       if (frame.x < low || frame.x > high || Math.abs(frame.y - fromY) > FOREIGN_TOLERANCE_PT) {
         return settle(null);
       }
-      if (await buttonDown()) return settle(null);
+      if ((await buttonDown()) && (await cursorOnWindow(frame))) return settle(null);
       const t = Math.min(1, Math.max(0, (now() - startedAt) / SLIDE_MS));
       const x = slideAt(fromX, travel, t);
       if (t >= 1) {
@@ -99,15 +112,18 @@ export function slideWindow(deps: {
     const contact = async (): Promise<void> => {
       if (signal.aborted) return settle(null);
       let blocked: string | null;
+      let frame: ScreenRect;
       try {
-        const [focused, fullscreen, button] = await Promise.all([
+        const [focused, fullscreen, button, window] = await Promise.all([
           idle ? target.isFocused() : Promise.resolve(false),
           target.isFullscreen(),
           buttonDown(),
+          target.frame(),
         ]);
+        frame = window;
         if (focused) blocked = "focused";
         else if (fullscreen) blocked = "fullscreen";
-        else if (button) blocked = "button";
+        else if (button && (await cursorOnWindow(frame))) blocked = "button";
         else blocked = null;
       } catch {
         // The target closed before the contact.
@@ -115,20 +131,13 @@ export function slideWindow(deps: {
         return settle(null);
       }
       if (blocked !== null) return settle(blocked);
-      if (signal.aborted) return settle(null);
-      try {
-        const frame = await target.frame();
-        if (settled) return;
-        fromX = frame.x;
-        fromY = frame.y;
-        prevX = fromX;
-        lastX = fromX;
-        startedAt = now();
-        off = onTick(pump);
-      } catch (err) {
-        log.warn("slide_failed", { error: String(err) });
-        settle(null);
-      }
+      if (signal.aborted || settled) return settle(null);
+      fromX = frame.x;
+      fromY = frame.y;
+      prevX = fromX;
+      lastX = fromX;
+      startedAt = now();
+      off = onTick(pump);
     };
 
     signal.addEventListener("abort", onAbort, { once: true });
