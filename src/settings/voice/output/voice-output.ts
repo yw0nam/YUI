@@ -45,11 +45,7 @@ export function createVoiceOutput({
     timer = setTimeout(
       () => {
         timer = undefined;
-        if (isHeldByFocus()) {
-          arm();
-          return;
-        }
-        notify();
+        if (!isHeldByFocus()) notify();
         arm();
       },
       Math.max(0, rest.endsAt - Date.now()),

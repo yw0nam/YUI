@@ -37,7 +37,7 @@ function parse(v: unknown): RestRecord | null {
   const r = v as Record<string, unknown>;
   const { voiceOff } = r;
   if (voiceOff !== undefined && voiceOff !== true) return null;
-  if (r.choice === undefined) return voiceOff === undefined ? {} : { voiceOff };
+  if (r.choice === undefined) return {};
   const { choice, startedAt, endsAt } = r;
   if (!isRestChoice(choice)) return null;
   if ((startedAt !== undefined && !isTime(startedAt)) || (endsAt !== undefined && !isTime(endsAt)))
@@ -93,14 +93,12 @@ export function createRestSettings(opts?: { storage?: PersistedStorage<RestRecor
     },
     /** Turns the running Focus's voice hold on or off; a Rest, an ended Focus or no Rest is unchanged. */
     setVoiceOff(off: boolean): void {
-      core.update((r) => {
-        const now = Date.now();
-        if (r.choice === undefined || !isFocusChoice(r.choice)) return r;
-        if (r.endsAt !== undefined && r.endsAt <= now) return r;
+      core.update((current) => {
+        const r = get();
+        if (!r || !isFocusChoice(r.choice)) return current;
         if (off) return { ...r, voiceOff: true };
-        const next = { ...r };
-        delete next.voiceOff;
-        return next;
+        const { voiceOff: _dropped, ...rest } = r;
+        return rest;
       });
     },
     /** Ends what is stored, also when another window wrote it since; a Focus at least a minute old stays stored as ended now, which starts its break. */

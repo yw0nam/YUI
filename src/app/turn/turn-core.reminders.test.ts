@@ -94,7 +94,6 @@ const HOLDS: [string, (w: Window) => void][] = [
     (w) => {
       w.rest.start("focus_25");
       w.rest.setVoiceOff(true);
-      w.rest.setVoiceOff(true);
     },
   ],
   ["a Rest", (w) => w.rest.start("hour")],
