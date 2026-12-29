@@ -493,3 +493,58 @@ describe("createWindowPush", () => {
     expect(h.done).toEqual([]);
   });
 });
+
+it.each<["x" | "y"]>([
+  ["x"],
+  ["y"],
+])("a foreign frame moved in %s during the slide stops the writes", async (axis) => {
+  const h = harness({ targets: [{ label: "settings", listed: SETTINGS_FRAME }] });
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+
+  // Contact at 1.2 s; 300 ms into the slide the window is part-way.
+  await h.advance(1200);
+  await h.advance(STEP_MS);
+  await h.advance(300);
+  const written = h.written("settings");
+  const at = h.x("settings");
+  expect(written.length).toBeGreaterThan(0);
+  expect(at).toBeLessThan(1420);
+
+  // Someone moves the window: the next frame is far outside the written span.
+  if (axis === "x") h.target("settings").outer.x = at + 200;
+  else h.target("settings").outer.y = 350;
+  await h.advance(1000);
+
+  expect(h.written("settings")).toEqual(written);
+  expect(h.x("settings")).toBe(axis === "x" ? at + 200 : at);
+
+  // Her clip plays on; the window stays where it was put.
+  await h.advance(5000);
+  expect(h.x("settings")).toBe(axis === "x" ? at + 200 : at);
+  expect(h.done).toHaveLength(1);
+});
+
+it("a button pressed during the slide stops the writes", async () => {
+  const h = harness({ targets: [{ label: "settings", listed: SETTINGS_FRAME }] });
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+
+  await h.advance(1200);
+  await h.advance(STEP_MS);
+  await h.advance(300);
+  const written = h.written("settings");
+  const at = h.x("settings");
+  expect(written.length).toBeGreaterThan(0);
+  expect(at).toBeLessThan(1420);
+
+  h.setButton(true);
+  await h.advance(1000);
+
+  expect(h.written("settings")).toEqual(written);
+  expect(h.x("settings")).toBe(at);
+
+  await h.advance(5000);
+  expect(h.x("settings")).toBe(at);
+  expect(h.done).toHaveLength(1);
+});
