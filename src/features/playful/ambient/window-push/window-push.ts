@@ -223,6 +223,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     };
     let label: string | null = null;
     let started = false;
+    let logged = false;
     let moved = 0;
     let faceLease: FaceLease | null = null;
     let stillReason: string | null = null;
@@ -239,14 +240,9 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       hitTest: deps.hitTest,
     });
     try {
-      // Find the target window and the place she stands to push it.
-      const found = await findTarget(targetDeps, { clip, idle, onlyLabel });
-      if (signal.aborted || disposed || !found) {
-        answerStarted(false);
-        return;
-      }
-      label = found.plan.window.ownLabel;
-      if (label === null) {
+      // A first look only answers whether there is a target with room: her seated offsets are stale.
+      const first = await findTarget(targetDeps, { clip, idle, onlyLabel });
+      if (signal.aborted || !first) {
         answerStarted(false);
         return;
       }
@@ -258,7 +254,6 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
           abort.abort(by);
         },
       });
-      log.info("window_push_start", { window: label, clip, cause });
       // The gate closing or a suspension ends the run wherever it is; a suspension
       // suspends the frame loop at once, so it is watched by subscription.
       offGuard = deps.renderer.onTick(() => {
@@ -273,19 +268,34 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       if (deps.peek.active()) await deps.peek.exit();
       await deps.locomotion.abortTravel();
       deps.locomotion.release();
-      if (signal.aborted || disposed) {
+      if (signal.aborted) {
         answerStarted(false);
         return;
       }
-      if (!(await awaitPostureFree(deps.renderer, now, signal)) || signal.aborted || disposed) {
+      if (!(await awaitPostureFree(deps.renderer, now, signal)) || signal.aborted) {
         if (!signal.aborted) abort.abort("posture_held");
         answerStarted(false);
         return;
       }
+      // She stands now: put her on the floor below where she sat, then plan again and travel on it.
+      await deps.locomotion.drop({ place: true });
+      if (signal.aborted) {
+        answerStarted(false);
+        return;
+      }
+      const planned = await findTarget(targetDeps, { clip, idle, onlyLabel });
+      if (signal.aborted) return;
+      if (!planned) {
+        abort.abort("off_place");
+        return;
+      }
+      label = planned.label;
+      log.info("window_push_start", { window: label, clip, cause });
+      logged = true;
       answerStarted(true);
 
       // Walk, or vanish for a Settings kick, to the place beside the window.
-      const reached = await place.go(found.plan, cause === "settings_opened", abort);
+      const reached = await place.go(planned.plan, cause === "settings_opened", abort);
       if (signal.aborted) return;
       if (reached === "unreachable") {
         abort.abort("unreachable");
@@ -380,6 +390,8 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       if (started) {
         deps.hitTest.setMoving(false);
         deps.locomotion.hold("window-push", false);
+      }
+      if (logged) {
         log.info("window_push_end", {
           window: label,
           clip,
@@ -390,7 +402,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
             : {}),
         });
       }
-      if (started && moved !== 0 && !disposed) {
+      if (logged && moved !== 0 && !disposed) {
         if (cause === "idle") {
           const named = pushWindowOf(label as string);
           if (named) lastPushValue = { window: named, action: clip, since: now() };

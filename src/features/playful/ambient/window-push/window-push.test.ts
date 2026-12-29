@@ -544,20 +544,16 @@ describe("createWindowPush", () => {
   });
 
   it("vanishes beside a window she cannot walk to, then returns to her place before onDone", async () => {
-    const h = harness({
-      targets: [{ label: "settings", listed: SETTINGS_FRAME }],
-      // Off the floor: no floor to walk on.
-      pet: { x: 500, y: 600, width: 300, height: 400 },
-    });
+    const h = harness({ targets: [{ label: "settings", listed: HIGH_SETTINGS }] });
 
     expect(await h.push.kickSettings("settings")).toBe(true);
     await h.flush();
 
-    // She vanishes and appears beside Settings' left edge, then kicks.
+    // She vanishes and appears beside the high Settings window, then kicks.
     expect(h.walkedTo).toEqual([]);
     expect(h.events).toEqual(["vanish", "appear"]);
     expect(h.petFrame.x).toBe(714);
-    expect(h.petFrame.y).toBe(680);
+    expect(h.petFrame.y).toBe(108);
     expect(h.played).toEqual([{ id: "window_kick", mirror: true }]);
 
     // The kick moves the window; she stays beside it until the clip ends.
@@ -570,7 +566,7 @@ describe("createWindowPush", () => {
     await h.advance(100);
     expect(h.events).toEqual(["vanish", "appear", "vanish", "appear"]);
     expect(h.petFrame.x).toBe(500);
-    expect(h.petFrame.y).toBe(600);
+    expect(h.petFrame.y).toBe(680);
     expect(h.isHidden()).toBe(false);
     expect(h.done).toEqual([
       {
@@ -706,10 +702,7 @@ it.each<["lost clip" | "drag" | "agent"]>([
   ["agent"],
 ])("an abort after the vanish (%s) leaves her visible: back in her place, or where the mover has her", async (by) => {
   const mover = by !== "lost clip";
-  const h = harness({
-    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
-    pet: { x: 500, y: 600, width: 300, height: 400 },
-  });
+  const h = harness({ targets: [{ label: "settings", listed: HIGH_SETTINGS }] });
   if (mover) h.deferVanish();
   expect(await h.push.kickSettings("settings")).toBe(true);
   await h.flush();
@@ -730,7 +723,7 @@ it.each<["lost clip" | "drag" | "agent"]>([
     h.takeOver("happy");
     await h.flush();
     expect(h.events).toEqual(["vanish", "appear", "vanish", "appear"]);
-    expect([h.petFrame.x, h.petFrame.y]).toEqual([500, 600]);
+    expect([h.petFrame.x, h.petFrame.y]).toEqual([500, 680]);
     expect(h.releasedFaces).toEqual(["angry"]);
     expect(h.hiddenMarks).toEqual(["cue"]);
     expect(h.x("settings")).toBe(1000);
@@ -771,10 +764,7 @@ it.each<["drag" | "agent", "while vanished" | "about to be moved"]>([
   ["drag", "about to be moved"],
   ["agent", "about to be moved"],
 ])("a %s while she is %s on her way home leaves her where the mover has her and still reports the kick", async (by, when) => {
-  const h = harness({
-    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
-    pet: { x: 500, y: 600, width: 300, height: 400 },
-  });
+  const h = harness({ targets: [{ label: "settings", listed: HIGH_SETTINGS }] });
   expect(await h.push.kickSettings("settings")).toBe(true);
   await h.flush();
   await h.advance(6900);
@@ -1012,10 +1002,7 @@ it("sets lastPush on an idle push that moved a window and leaves it null after a
 });
 
 it("a screen lock or Step aside ends the run without a tick, leaving her visible and released", async () => {
-  const h = harness({
-    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
-    pet: { x: 500, y: 600, width: 300, height: 400 },
-  });
+  const h = harness({ targets: [{ label: "settings", listed: HIGH_SETTINGS }] });
   expect(await h.push.kickSettings("settings")).toBe(true);
   await h.flush();
   await h.advance(500);
@@ -1031,7 +1018,7 @@ it("a screen lock or Step aside ends the run without a tick, leaving her visible
   expect(h.hitTestMoves.at(-1)).toBe(false);
   // She is back in her place and visible, and the clip was let go.
   expect(h.events).toEqual(["vanish", "appear", "vanish", "appear"]);
-  expect([h.petFrame.x, h.petFrame.y]).toEqual([500, 600]);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([500, 680]);
   expect(h.isHidden()).toBe(false);
   expect(h.played).toEqual([
     { id: "window_kick", mirror: true },
@@ -1094,10 +1081,7 @@ it.each<["gate" | "lost_clip"]>([
   ["gate"],
   ["lost_clip"],
 ])("after %s a drag on the way home keeps her where the drag has her", async (firstAbort) => {
-  const h = harness({
-    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
-    pet: { x: 500, y: 600, width: 300, height: 400 },
-  });
+  const h = harness({ targets: [{ label: "settings", listed: HIGH_SETTINGS }] });
   expect(await h.push.kickSettings("settings")).toBe(true);
   await h.flush();
   await h.advance(500);
