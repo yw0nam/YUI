@@ -29,6 +29,7 @@ const SHEET_CAP_PX = 500;
 const READ_ON_OVERLAP_PX = 56;
 
 export type SheetMode = "open" | "past" | "pastone" | "blank";
+export type FocusTarget = "cancel" | "toss" | "body";
 
 export interface LettersSheetDraw {
   open: Letter[];
@@ -42,9 +43,10 @@ export interface LettersSheetDraw {
   now: number;
   locale: Locale;
   swapKey: number;
+  focusIntent: { target: FocusTarget; seq: number } | null;
 }
 
-export interface LettersSheetViewActions {
+interface LettersSheetViewActions {
   onPage(delta: -1 | 1): void;
   onShowPast(): void;
   onBackFromPast(): void;
@@ -55,7 +57,7 @@ export interface LettersSheetViewActions {
   onClose(): void;
   onOpenThings(): void;
   onHeight(px: number): void;
-  startDragging?: () => void;
+  startDragging(): void;
 }
 
 interface LettersSheetViewProps {
@@ -82,7 +84,20 @@ function currentTextScale(doc: Document): number {
 
 export function LettersSheetView({ store, actions }: LettersSheetViewProps) {
   const draw = useSyncExternalStore(store.subscribe, store.get);
-  const { open, past, mode, selectedId, confirm, shown, side, name, now, locale, swapKey } = draw;
+  const {
+    open,
+    past,
+    mode,
+    selectedId,
+    confirm,
+    shown,
+    side,
+    name,
+    now,
+    locale,
+    swapKey,
+    focusIntent,
+  } = draw;
 
   const shellRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -90,15 +105,25 @@ export function LettersSheetView({ store, actions }: LettersSheetViewProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const arrowWrapRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const tossRef = useRef<HTMLButtonElement>(null);
   const reportedRef = useRef(0);
+  const appliedFocusSeq = useRef(0);
 
   const [capped, setCapped] = useState(true);
   const [scrollState, setScrollState] = useState({ canScroll: false, hasMore: false });
 
-  // Focus moves to Cancel when inline throw-away confirmation opens.
+  // Move focus to a stable control only after a user action that unmounts the pressed button.
   useLayoutEffect(() => {
-    if (confirm) cancelRef.current?.focus();
-  }, [confirm]);
+    if (!focusIntent || focusIntent.seq === appliedFocusSeq.current) return;
+    appliedFocusSeq.current = focusIntent.seq;
+    const target =
+      focusIntent.target === "cancel"
+        ? cancelRef.current
+        : focusIntent.target === "toss"
+          ? tossRef.current
+          : bodyRef.current;
+    if (target) target.focus();
+  }, [focusIntent]);
 
   // Reset scroll to the top when switching letters or views.
   // biome-ignore lint/correctness/useExhaustiveDependencies: swapKey marks every view or page switch.
@@ -112,10 +137,12 @@ export function LettersSheetView({ store, actions }: LettersSheetViewProps) {
     const shell = shellRef.current;
     const box = boxRef.current;
     const body = bodyRef.current;
-    if (!shell || !box || !body) return;
+    const content = contentRef.current;
+    const arrow = arrowWrapRef.current;
+    if (!shell || !box || !body || !content || !arrow) return;
 
     function measure(): void {
-      if (!shell || !box || !body) return;
+      if (!shell || !box || !body || !arrow) return;
       const scale = currentTextScale(shell.ownerDocument);
       const isCapped = scale <= 1;
       setCapped(isCapped);
@@ -130,9 +157,8 @@ export function LettersSheetView({ store, actions }: LettersSheetViewProps) {
       const padY =
         (Number.parseFloat(shellStyle.paddingTop) || 0) +
         (Number.parseFloat(shellStyle.paddingBottom) || 0);
-      const arrowH = arrowWrapRef.current?.offsetHeight ?? 0;
       const cut = Math.max(0, body.scrollHeight - body.clientHeight);
-      const naturalBox = box.offsetHeight + cut - (canScroll ? 0 : arrowH);
+      const naturalBox = box.offsetHeight + cut - (canScroll ? 0 : arrow.offsetHeight);
       if (naturalBox <= 0) return;
 
       const targetBox = isCapped ? Math.min(naturalBox, SHEET_CAP_PX) : naturalBox;
@@ -147,7 +173,7 @@ export function LettersSheetView({ store, actions }: LettersSheetViewProps) {
     if (typeof ResizeObserver !== "function") return;
     const ro = new ResizeObserver(measure);
     ro.observe(box);
-    if (contentRef.current) ro.observe(contentRef.current);
+    ro.observe(content);
     return () => ro.disconnect();
   }, [open, past, mode, selectedId, confirm, locale, swapKey]);
 
@@ -160,16 +186,15 @@ export function LettersSheetView({ store, actions }: LettersSheetViewProps) {
 
   function handleHeadPointerDown(event: ReactPointerEvent<HTMLDivElement>): void {
     if (event.button !== 0) return;
-    if ((event.target as Element | null)?.closest("button")) return;
-    actions.startDragging?.();
+    if ((event.target as Element).closest("button")) return;
+    actions.startDragging();
   }
 
   function handleReadOn(): void {
     const body = bodyRef.current;
     if (!body) return;
-    const reduced =
-      typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    body.scrollBy?.({
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    body.scrollBy({
       top: Math.max(40, body.clientHeight - READ_ON_OVERLAP_PX),
       behavior: reduced ? "auto" : "smooth",
     });
@@ -208,7 +233,13 @@ export function LettersSheetView({ store, actions }: LettersSheetViewProps) {
       </Button>
     </>
   ) : (
-    <Button variant="quiet" size="sm" className="yui-letters__toss" onClick={actions.onAskThrow}>
+    <Button
+      ref={tossRef}
+      variant="quiet"
+      size="sm"
+      className="yui-letters__toss"
+      onClick={actions.onAskThrow}
+    >
       {t("letters.throw_away")}
     </Button>
   );

@@ -1,6 +1,6 @@
 # Letters
 
-A folded paper sheet (`features/letters/ui/sheet/letters-sheet.css`) in its own frameless transparent window 12px beside her pet window on its roomier side, paired with the Letter mark (`features/letters/ui/mark/letter-mark.css`) floating at waist height beside her while an open letter is unread.
+A folded paper sheet (`features/letters/ui/sheet/letters-sheet.css`) 12px beside her pet window on its roomier side, 320px wide inside a 24px transparent margin and capped at 500px at 100% text, paired with the 56px Letter mark (`features/letters/ui/mark/letter-mark.css`) at waist height beside her while an open letter is unread.
 
 Korean text uses `word-break: keep-all` via `:lang(ko)`. Japanese and other locales keep default line breaking.
 
@@ -30,6 +30,6 @@ While shown, the mark reads its target centre every 250ms, clamps inside the win
 
 ## Showing and leaving
 
-The sheet enters from scale `0.9` with its origin on the edge facing her over `--yui-dur` and closes back over `--yui-dur-fast`. Switching pages or views crossfades the text over `--yui-dur-fast`. The mark rises 10px from scale `0.92` over 320ms on arrival and leaves over `--yui-dur-fast`, with hover scale `1.05` on fine pointers and active scale `0.95`.
+The sheet enters from scale `0.9` with its origin on the edge facing her over `--yui-dur` and closes back over `--yui-dur-fast`. Switching pages or views fades the new text in over `--yui-dur-fast`. The mark rises 10px from scale `0.92` over 320ms on arrival and leaves over `--yui-dur-fast`, with hover scale `1.05` on fine pointers and active scale `0.95`.
 
 Under `prefers-reduced-motion: reduce`, the sheet and the mark keep their durations as opacity-only fades with no scale, rise or hover movement, and mark repositioning snaps without a glide.

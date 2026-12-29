@@ -220,4 +220,48 @@ describe("createLettersSheet", () => {
     expect(host.textContent).not.toContain("No letter yet.");
     expect(reads).toEqual([{ id: arrived.id, written_at: 5000 }]);
   });
+
+  it("moves focus to Throw away after Cancel and to the body after a user view change or throw, but not on store updates", () => {
+    const { store, host, sheet } = setup();
+    const open = mustWrite(store, { text: "Open want." }, 2000);
+    const past = mustWrite(store, { text: "Past want." }, 1000);
+    store.close(past.id, 1500);
+
+    act(() => sheet.enter({ side: "left" }));
+    const body = within(host).queryByRole("region", { name: "Letter text" });
+    expect(body).not.toBeNull();
+
+    const askBtn = within(host).queryByRole("button", { name: "Throw away" });
+    if (askBtn) fireEvent.click(askBtn);
+    const cancelBtn = within(host).queryByRole("button", { name: "Cancel" });
+    if (cancelBtn) fireEvent.click(cancelBtn);
+    expect(document.activeElement).toBe(within(host).queryByRole("button", { name: "Throw away" }));
+
+    const pastBtn = within(host).queryByRole("button", { name: "Past letters" });
+    if (pastBtn) fireEvent.click(pastBtn);
+    expect(document.activeElement).toBe(body);
+
+    const rowBtn = within(host).queryByRole("button", { name: /Past want\./ });
+    rowBtn?.focus();
+    if (rowBtn) fireEvent.click(rowBtn);
+    expect(document.activeElement).toBe(body);
+
+    const pastAsk = within(host).queryByRole("button", { name: "Throw away" });
+    if (pastAsk) fireEvent.click(pastAsk);
+    const pastConfirm = within(host).queryByRole("button", { name: "Throw it away?" });
+    if (pastConfirm) fireEvent.click(pastConfirm);
+    act(() => {
+      store.throwAway(past.id, 1000);
+    });
+    expect(document.activeElement).toBe(body);
+
+    const closeBtn = within(host).queryByRole("button", { name: "Close" });
+    closeBtn?.focus();
+    expect(document.activeElement).toBe(closeBtn);
+
+    act(() => {
+      mustWrite(store, { id: open.id, text: "Open want, rewritten." }, 3000);
+    });
+    expect(document.activeElement).toBe(closeBtn);
+  });
 });

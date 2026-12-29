@@ -27,6 +27,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   act(() => {
     for (const m of mounted.splice(0)) m.dispose();
   });
@@ -82,5 +83,73 @@ describe("createLetterMark", () => {
     expect(within(ui).queryByRole("button", { name: "Open letter, unread" })).toBeNull();
     const anyMatch = INTERACTIVE_OVERLAY_SELECTORS.flatMap((sel) => [...ui.querySelectorAll(sel)]);
     expect(anyMatch).toEqual([]);
+  });
+
+  it("stays off and unhit while place returns null, then appears after the next read", () => {
+    vi.useFakeTimers();
+    const store = createLettersStore();
+    mustWrite(store, "Waiting for her model.", 1000);
+    const ui = document.createElement("div");
+    ui.className = "yui-ui";
+    document.body.append(ui);
+
+    let nextPoint: { x: number; y: number } | null = null;
+    const mark = createLetterMark(ui, {
+      letters: store,
+      name: () => "Yui",
+      place: () => nextPoint,
+      onPress: vi.fn(),
+    });
+    mounted.push(mark);
+
+    expect(within(ui).queryByRole("button", { name: "Open letter, unread" })).toBeNull();
+    expect(INTERACTIVE_OVERLAY_SELECTORS.flatMap((sel) => [...ui.querySelectorAll(sel)])).toEqual(
+      [],
+    );
+
+    nextPoint = { x: 94, y: 300 };
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+
+    const btn = within(ui).queryByRole("button", { name: "Open letter, unread" });
+    expect(btn).not.toBeNull();
+    expect(INTERACTIVE_OVERLAY_SELECTORS.some((sel) => btn?.matches(sel))).toBe(true);
+  });
+
+  it("clamps a place outside the window inside it", () => {
+    vi.useFakeTimers();
+    const store = createLettersStore();
+    mustWrite(store, "Near the edge.", 1000);
+    const ui = document.createElement("div");
+    ui.className = "yui-ui";
+    Object.defineProperty(ui, "clientWidth", { value: 400 });
+    Object.defineProperty(ui, "clientHeight", { value: 600 });
+    document.body.append(ui);
+
+    let nextPoint = { x: -100, y: -40 };
+    const mark = createLetterMark(ui, {
+      letters: store,
+      name: () => "Yui",
+      place: () => nextPoint,
+      onPress: vi.fn(),
+    });
+    mounted.push(mark);
+
+    const posEl = ui.querySelector<HTMLElement>(".yui-letter-mark-pos");
+    expect(posEl).not.toBeNull();
+    const centre = () => {
+      const m = posEl?.style.transform.match(/translate3d\((-?[\d.]+)px,\s*(-?[\d.]+)px/);
+      if (!m) return null;
+      return { x: Number(m[1]) + 28, y: Number(m[2]) + 28 };
+    };
+
+    expect(centre()).toEqual({ x: 36, y: 36 });
+
+    nextPoint = { x: 500, y: 650 };
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+    expect(centre()).toEqual({ x: 364, y: 564 });
   });
 });

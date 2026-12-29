@@ -5,18 +5,23 @@ import type { Letter, LettersStore } from "../../../../settings/letters/letters-
 import { getLocale, subscribe as subscribeLocale } from "../../../../ui/i18n";
 import { createDrawStore } from "../../../../ui/react-root/draw-store";
 import { mountReactRoot } from "../../../../ui/react-root/mount-react-root";
-import { type LettersSheetDraw, LettersSheetView, type SheetMode } from "./letters-sheet-view";
+import {
+  type FocusTarget,
+  type LettersSheetDraw,
+  LettersSheetView,
+  type SheetMode,
+} from "./letters-sheet-view";
 
 export interface LetterRef {
   id: string;
   written_at: number;
 }
 
-export interface LettersSheetDeps {
+interface LettersSheetDeps {
   letters: Pick<LettersStore, "open" | "past" | "subscribe">;
   name(): string;
-  now?(): number;
-  startDragging?: () => void;
+  now(): number;
+  startDragging(): void;
   actions: {
     read(ref: LetterRef): void;
     throwAway(ref: LetterRef): void;
@@ -46,7 +51,6 @@ function pickHome(open: readonly Letter[]): { mode: SheetMode; selectedId: strin
 }
 
 export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): LettersSheet {
-  const now = () => deps.now?.() ?? Date.now();
   const initialOpen = deps.letters.open();
   const initialPast = deps.letters.past();
   const home = pickHome(initialOpen);
@@ -60,15 +64,19 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
     shown: false,
     side: "left",
     name: deps.name(),
-    now: now(),
+    now: deps.now(),
     locale: getLocale(),
     swapKey: 0,
+    focusIntent: null,
   });
 
   let disposed = false;
   let confirmTarget: ConfirmTarget | null = null;
   let prevOpenIds = initialOpen.map((l) => l.id);
+  let focusSeq = 0;
   const sentReads = new Map<string, number>();
+
+  const focus = (target: FocusTarget) => ({ target, seq: ++focusSeq });
 
   function emitReadIfShown(state: LettersSheetDraw): void {
     if (!state.shown || !state.selectedId) return;
@@ -88,9 +96,10 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
 
     // A rewrite or close of the letter while its confirm is open folds the confirm.
     if (confirm && confirmTarget) {
-      const pool = confirmTarget.isPast ? past : open;
-      const match = pool.find((l) => l.id === confirmTarget?.id);
-      if (!match || match.written_at !== confirmTarget.written_at) {
+      const target = confirmTarget;
+      const pool = target.isPast ? past : open;
+      const match = pool.find((l) => l.id === target.id);
+      if (!match || match.written_at !== target.written_at) {
         confirm = false;
         confirmTarget = null;
       }
@@ -137,7 +146,7 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
       swapKey += 1;
     }
 
-    return { open, past, mode, selectedId, confirm, swapKey, name: deps.name(), now: now() };
+    return { open, past, mode, selectedId, confirm, swapKey, name: deps.name(), now: deps.now() };
   }
 
   function syncFromStore(): void {
@@ -202,6 +211,7 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
             selectedId: null,
             confirm: false,
             swapKey: state.swapKey + 1,
+            focusIntent: focus("body"),
           });
         },
         onBackFromPast() {
@@ -213,6 +223,7 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
             selectedId: picked.selectedId,
             confirm: false,
             swapKey: state.swapKey + 1,
+            focusIntent: focus("body"),
           });
           emitReadIfShown(store.get());
         },
@@ -224,6 +235,7 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
             selectedId: id,
             confirm: false,
             swapKey: state.swapKey + 1,
+            focusIntent: focus("body"),
           });
           emitReadIfShown(store.get());
         },
@@ -235,16 +247,16 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
             written_at: current.letter.written_at,
             isPast: current.isPast,
           };
-          store.set({ confirm: true });
+          store.set({ confirm: true, focusIntent: focus("cancel") });
         },
         onCancelThrow() {
           confirmTarget = null;
-          store.set({ confirm: false });
+          store.set({ confirm: false, focusIntent: focus("toss") });
         },
         onConfirmThrow() {
           const target = confirmTarget;
           confirmTarget = null;
-          store.set({ confirm: false });
+          store.set({ confirm: false, focusIntent: focus("body") });
           if (!target) return;
           deps.actions.throwAway({ id: target.id, written_at: target.written_at });
         },
@@ -288,7 +300,7 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
           shown: true,
           side,
           name: deps.name(),
-          now: now(),
+          now: deps.now(),
           swapKey: state.shown && changed ? state.swapKey + 1 : state.swapKey,
         });
       }
