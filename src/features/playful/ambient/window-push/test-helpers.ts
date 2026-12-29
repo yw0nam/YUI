@@ -94,6 +94,10 @@ export interface ForeignTargetSpec {
     | readonly ("movable" | "in_use" | "fixed")[];
   /** How many writes the window shows behind the latest write. */
   lag?: number;
+  /** The app is busy: true answers false every time, a number answers false that many times. */
+  busy?: boolean | number;
+  /** The app refuses a move: every call rejects. */
+  refuse?: boolean;
   /** The window closed: omitted from the list and every call rejects. */
   gone?: boolean;
 }
@@ -385,6 +389,8 @@ export function createPushScene(opts: PushSceneOpts = {}) {
       checkIndex: 0,
       lag: spec.lag ?? 0,
       pending: [] as number[],
+      busyRemaining: spec.busy === true ? Infinity : typeof spec.busy === "number" ? spec.busy : 0,
+      refuse: spec.refuse ?? false,
       gone: spec.gone ?? false,
       writes: [] as Array<[number, number]>,
     };
@@ -426,6 +432,11 @@ export function createPushScene(opts: PushSceneOpts = {}) {
   ): Promise<boolean> => {
     const t = foreignOf(pid, windowNumber);
     if (!t || t.state.gone) throw new Error("window gone");
+    if (t.state.refuse) throw new Error("refused");
+    if (t.state.busyRemaining > 0) {
+      t.state.busyRemaining -= 1;
+      return false;
+    }
     t.state.writes.push([x, t.state.outer.y]);
     if (t.state.lag <= 0) {
       t.state.outer.x = x;

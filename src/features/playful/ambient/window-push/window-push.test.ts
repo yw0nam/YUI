@@ -1387,3 +1387,58 @@ it("does not stop a slide whose window lags several steps behind, and stops one 
   expect(back.foreign(0).writes.length).toBe(written);
   expect(back.foreign(0).outer.x).toBe(at - 40);
 });
+
+it("skips a busy foreign move without advancing the written x, and ends the slide on a refusal", async () => {
+  const skipped = harness({
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+        busy: true,
+      },
+    ],
+  });
+  expect(await skipped.push.pushNearby("push")).toBe(true);
+  await skipped.flush();
+  await skipped.advance(9000);
+
+  expect(skipped.foreign(0).outer.x).toBe(1200);
+  expect(skipped.played.filter((p) => p.id === "window_push_out")).toHaveLength(1);
+  expect(skipped.done).toEqual([]);
+  expect(skipped.push.lastPush()).toBeNull();
+
+  const busyThenWrites = harness({
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+        busy: 3,
+      },
+    ],
+  });
+  expect(await busyThenWrites.push.pushNearby("push")).toBe(true);
+  await busyThenWrites.flush();
+  await busyThenWrites.advance(5000);
+  expect(busyThenWrites.foreign(0).outer.x).toBe(1500);
+
+  const refused = harness({
+    foreign: [
+      { ownerName: "Notes", listed: { x: 1200, y: 300, width: 500, height: 680 }, check: "movable" },
+    ],
+  });
+  expect(await refused.push.pushNearby("push")).toBe(true);
+  await refused.flush();
+  await refused.advance(3700);
+  await refused.advance(70);
+  const written = refused.foreign(0).writes.length;
+  const at = refused.foreign(0).outer.x;
+  expect(written).toBeGreaterThan(0);
+
+  // The app refuses the next move: the slide ends there.
+  refused.foreign(0).refuse = true;
+  await refused.advance(800);
+  expect(refused.foreign(0).writes.length).toBe(written);
+  expect(refused.foreign(0).outer.x).toBe(at);
+});
