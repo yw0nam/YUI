@@ -171,6 +171,8 @@ export function planPush<W extends ListedWindow>(args: {
   const offsetY = feet.y - petFrame.y;
   const contactAboveFeet = CONTACT_HEIGHTS[clip] * pxPerMetre;
   const distance = SLIDE_DISTANCE_PT[clip];
+  // The floor segment she stands in now; she only walks within it.
+  const here = walkable.find((s) => petFrame.x >= s.left && petFrame.x <= s.right);
   let best: (PlanPushResult<W> & { away: number }) | null = null;
 
   for (let i = 0; i < windows.length; i++) {
@@ -186,9 +188,11 @@ export function planPush<W extends ListedWindow>(args: {
       // A walk is measured from the floor she stands on.
       const walkContactY = feet.y - contactAboveFeet;
       const walk =
+        here !== undefined &&
+        standX >= here.left &&
+        standX <= here.right &&
         walkContactY >= stripTop(win) &&
-        walkContactY <= bottom &&
-        walkable.some((s) => standX >= s.left && standX <= s.right);
+        walkContactY <= bottom;
       let feetY: number;
       let contactY: number;
       if (walk) {
