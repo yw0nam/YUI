@@ -115,7 +115,7 @@ export function createMotionPlayback(deps: {
   const kept = createKeptMotion();
   /** The claim of the clip a `playMotion` started and nothing has replaced since. */
   let activeClaim: MotionClaim | null = null;
-  /** The start the last `playMotion` caused, so a cut can wait for it. */
+  /** The latest motion start, so a cut can wait for it. */
   let lastStart: Promise<void> = Promise.resolve();
 
   function mintClaim(id: string): MotionClaim {
@@ -155,7 +155,7 @@ export function createMotionPlayback(deps: {
     emitMotionChange({ type: "ended", id, reason: "finished" });
     if (controller.current() !== decision.motion) return;
     kept.start(next.id, false);
-    void startMotion(next);
+    lastStart = startMotion(next);
     emitMotionChange({ type: "started", motion: next });
   }
 
@@ -289,7 +289,7 @@ export function createMotionPlayback(deps: {
     if (!keepsClaim) activeClaim = null;
     emitMotionChange({ type: "ended", id: failed.id, reason: "replaced" });
     if (!next || controller.current() !== next) return;
-    void startMotion(next, false);
+    lastStart = startMotion(next, false);
     emitMotionChange({ type: "started", motion: next });
   }
 
@@ -454,6 +454,7 @@ export function createMotionPlayback(deps: {
     /** Cuts any crossfade to the baseline at once: no fade, even from a return already in flight. */
     cutToBaseline() {
       if (!controller) return Promise.resolve();
+      if (controller.current()?.id !== controller.baseline()) return lastStart;
       lastStart = Promise.resolve();
       playMotion({ id: controller.baseline(), fade_ms: 0 });
       return lastStart;
