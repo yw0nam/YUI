@@ -246,7 +246,6 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       // A first look only answers whether there is a target with room: her seated offsets are stale.
       const first = await findTarget(targetDeps, { clip, idle, onlyLabel });
       if (signal.aborted || !first) {
-        answerStarted(false);
         return;
       }
       // A held seat, window sit or peek: vanish first, so the floor placement is unseen.
@@ -275,21 +274,16 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       await deps.locomotion.abortTravel();
       deps.locomotion.release();
       if (signal.aborted) {
-        answerStarted(false);
         return;
       }
       if (!(await awaitPostureFree(deps.renderer, now, signal)) || signal.aborted) {
         if (!signal.aborted) abort.abort("posture_held");
-        answerStarted(false);
         return;
       }
       // She stands now: place her on the floor below where she sat, then plan again on it.
       if (held) {
         await place.placeHome();
-        if (signal.aborted) {
-          answerStarted(false);
-          return;
-        }
+        if (signal.aborted) return;
       }
       const planned = await findTarget(targetDeps, { clip, idle, onlyLabel });
       if (signal.aborted) return;
@@ -374,12 +368,10 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         if (outcome.slide) moved = (await outcome.slide).moved;
       }
     } catch (err) {
-      answerStarted(false);
       if (!signal.aborted) {
         log.warn("window_push_failed", { window: label || null, clip, error: String(err) });
       }
     } finally {
-      answerStarted(false);
       offGuard?.();
       offHold?.();
       faceLease?.release();
@@ -402,6 +394,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         if (next) lastPushValue = next;
       }
       if (active === abort) active = null;
+      answerStarted(false);
     }
   }
 
