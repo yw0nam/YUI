@@ -72,6 +72,12 @@ fn ax_failure(code: i32) -> AxFailure {
     }
 }
 
+/// Whether a CF value is an `AXUIElement`.
+fn is_ax_element(value: CFTypeRef) -> bool {
+    let _ = value;
+    false
+}
+
 /// Finds the AX window with `window_number` for `pid` and runs `f` while the windows array is held.
 /// The app element and the array are released; array members are not retained by this code.
 fn find_window<T>(
@@ -426,6 +432,17 @@ int main(void) {
             assert_eq!(string_value(std::ptr::null()), None);
             assert_eq!(array_count(std::ptr::null()), None);
             assert_eq!(cg_point_value(std::ptr::null()).map(|p| (p.x, p.y)), None);
+        }
+    }
+
+    #[test]
+    fn ax_elements_are_recognized_by_their_type_id() {
+        unsafe {
+            let string = Owned(make_cfstring("AX"));
+            assert!(!is_ax_element(string.0));
+            assert!(!is_ax_element(std::ptr::null()));
+            let element = Owned(AXUIElementCreateApplication(std::process::id() as i32));
+            assert!(is_ax_element(element.0));
         }
     }
 
