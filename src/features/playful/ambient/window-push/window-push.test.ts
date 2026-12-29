@@ -123,6 +123,8 @@ function harness(
     onDrop?: () => void;
     /** How the return to her seat fails after moving her window. */
     sitFault?: "false" | "throw";
+    /** The return to her seat's sit-ease settles only when it is cancelled. */
+    sitPending?: boolean;
   } = {},
 ) {
   const petFrame: ScreenRect = {
@@ -137,6 +139,13 @@ function harness(
   let hiddenAtSit = false;
   let sitAttempts = 0;
   let sitOriginSeen: "commit" | "adopt" | null = null;
+  let pendingPlace:
+    | ((
+        result: WindowPushDeps["locomotion"] extends { placeOn(...a: never[]): Promise<infer R> }
+          ? R
+          : never,
+      ) => void)
+    | null = null;
   const timeline: string[] = [];
   // Her feet and body box follow her window: standing 150, 360 and 70, 60 inside it; seated higher.
   const footprint = async () => ({
@@ -420,6 +429,11 @@ function harness(
       if (placeOpts?.shouldAbort?.()) return { ok: false, reason: "interrupted" };
       await petWindow.moveTo(request.at.x, request.at.y);
       if (placeOpts?.shouldAbort?.()) return { ok: false, reason: "interrupted" };
+      if (opts.sitPending) {
+        return new Promise((resolve) => {
+          pendingPlace = resolve;
+        });
+      }
       if (opts.sitFault === "throw") throw new Error("sit failed");
       if (opts.sitFault === "false") return { ok: false, reason: "interrupted" };
       await playMotion({ id: "window_sit", fade_ms: 500 });
@@ -430,6 +444,10 @@ function harness(
       perched = true;
       armedWindow = request.windowNumber;
       return { ok: true, kind: "sit" };
+    },
+    cancel: () => {
+      pendingPlace?.({ ok: false, reason: "interrupted" });
+      pendingPlace = null;
     },
   };
   const peek: WindowPushDeps["peek"] = {
@@ -1690,6 +1708,56 @@ it("a drag on the way back wins over her seat", async () => {
   expect(h.isSeated()).toBe(false);
   expect(h.isHidden()).toBe(false);
   expect(h.done).toHaveLength(1);
+});
+
+it.each([
+  "kick",
+  "sit",
+] as const)("ends on the floor, visible and free, when the hold suspends during the %s", async (when) => {
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    seat: "window",
+    sitHost: MUSIC_WINDOW,
+    pet: { x: 50, y: 350, width: 300, height: 400 },
+    ...(when === "sit" ? { sitPending: true } : {}),
+  });
+  const started = h.push.kickSettings("settings");
+  await h.flush();
+  h.tick(STEP_MS);
+  await h.flush();
+  expect(await started).toBe(true);
+  await h.flush();
+
+  if (when === "kick") {
+    await h.advance(500);
+  } else {
+    await h.advance(7000);
+    expect(h.isHidden()).toBe(true);
+  }
+
+  h.setSuspended(true);
+  await h.flush();
+
+  expect(h.timeline).toEqual([
+    "hold",
+    "vanish",
+    "abort-travel",
+    "release",
+    "drop",
+    "move 714,680",
+    "appear",
+    "vanish",
+    ...(when === "sit" ? ["move 50,350"] : []),
+    "move 50,680",
+    "appear",
+    "hold-off",
+  ]);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([50, 680]);
+  expect(h.isHidden()).toBe(false);
+  expect(h.isHeld()).toBe(false);
+  expect(h.isSeated()).toBe(false);
+  expect(h.x("settings")).toBe(when === "kick" ? 1000 : 1420);
+  expect(h.done).toHaveLength(when === "kick" ? 0 : 1);
 });
 
 it.each([
