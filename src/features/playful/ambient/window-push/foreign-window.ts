@@ -16,6 +16,16 @@ export function createForeignWindow(
   pid: number,
   windowNumber: number,
 ): PushTargetWindow {
+  // isFocused and isFullscreen are asked together at the contact; both share one check call.
+  let inflight: Promise<ForeignWindowCheck> | null = null;
+  const check = (): Promise<ForeignWindowCheck> => {
+    if (inflight === null) {
+      inflight = ports.check(pid, windowNumber).finally(() => {
+        inflight = null;
+      });
+    }
+    return inflight;
+  };
   return {
     async frame() {
       const rect = await ports.bounds(windowNumber);
@@ -23,7 +33,7 @@ export function createForeignWindow(
       return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
     },
     moveTo: (x) => ports.move(pid, windowNumber, x),
-    isFocused: async () => false,
-    isFullscreen: async () => false,
+    isFocused: async () => (await check()) === "in_use",
+    isFullscreen: async () => (await check()) === "fixed",
   };
 }
