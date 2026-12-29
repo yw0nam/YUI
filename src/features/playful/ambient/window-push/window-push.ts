@@ -142,8 +142,17 @@ const HEAVE_WIDTH_PT = 900;
 const PLACE_TOLERANCE_PT = 24;
 /** How long a released seat may take to let go of her posture before the push gives up. */
 const POSTURE_WAIT_MS = 1000;
+/** Playhead slack before a clip's end: the next clip is asked for before the clip finishes and idles. */
+const CLIP_END_SLACK_S = 0.001;
 
 type Plan = PlanPushResult<WindowRect>;
+
+/** The body-fact window name of an own window label, or null outside the push's own windows. */
+function pushWindowOf(label: string): WindowPushWindow | null {
+  if (label === "threads") return "Threads";
+  if (label === "settings" || label.startsWith("settings-")) return "Settings";
+  return null;
+}
 
 interface ChainClip {
   id: string;
@@ -167,10 +176,19 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
   let moved = 0;
   let faceLease: FaceLease | null = null;
   let lastReacted: WindowPushReacted = {};
-  const lastPushValue: WindowPushLast | null = null;
+  let lastPushValue: WindowPushLast | null = null;
   let stopSlide: (() => void) | null = null;
   let settlePosture: (() => void) | null = null;
   const doneListeners = new Set<(done: WindowPushDone) => void>();
+  const offMotion = deps.renderer.onMotionChange((event) => {
+    if (expecting === null || cancelled || event.type !== "started") return;
+    const id = event.motion.id;
+    if (id === expecting) return;
+    // The walker hands the body back to the baseline when the directed walk arrives.
+    if (expecting === WALK_MOTION && id === "idle") return;
+    cancelReason ??= "lost_clip";
+    cancel();
+  });
 
   function cancel(reason = "cancelled"): void {
     if (!cancelled) {
@@ -307,6 +325,11 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
   ): Promise<void> {
     const clips = await clipsFor(clip, plan, target);
     if (!clips || gen !== generation || cancelled) return;
+    if (clip === "kick") {
+      faceLease = deps.renderer.showFace({ id: "angry" });
+      if (faceLease) lastReacted.face = "angry";
+      deps.renderer.showReactionMark("anger");
+    }
     let index = 0;
     let claim: MotionClaim | null = null;
     let contacted = false;
@@ -385,7 +408,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       }
       prevTime = t;
       const duration = deps.renderer.getMotionDuration(c.id);
-      if (duration !== null && t + dt >= duration) {
+      if (duration !== null && t + dt >= duration - CLIP_END_SLACK_S) {
         if (index + 1 < clips.length) startClip(index + 1);
         else stopChain(false);
       }
@@ -482,17 +505,34 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         deps.locomotion.hold(HOLD, false);
         if (hidden) {
           hidden = false;
-          void deps.renderer.appear().catch(() => {});
+          try {
+            await deps.renderer.appear();
+          } catch (err) {
+            log.warn("window_push_show_failed", { error: String(err) });
+          }
         }
-        log.info("window_push_end", {
-          window: label || null,
-          clip,
-          cause,
-          moved: Math.round(moved),
-          ...(moved === 0 ? { reason: cancelReason ?? "still" } : {}),
-        });
-        if (gen === generation) active = false;
       }
+      if (moved !== 0 && !disposed) {
+        if (cause === "idle") {
+          const named = pushWindowOf(label);
+          if (named) lastPushValue = { window: named, action: clip, since: now() };
+        }
+        for (const cb of [...doneListeners]) {
+          try {
+            cb({ windowLabel: label, clip, cause });
+          } catch (err) {
+            log.warn("window_push_listener_failed", { error: String(err) });
+          }
+        }
+      }
+      log.info("window_push_end", {
+        window: label || null,
+        clip,
+        cause,
+        moved: Math.round(moved),
+        ...(moved === 0 ? { reason: cancelReason ?? "still" } : {}),
+      });
+      if (gen === generation) active = false;
     })();
     return started;
   }
@@ -514,6 +554,8 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       if (disposed) return;
       disposed = true;
       cancel();
+      offMotion();
+      doneListeners.clear();
     },
   };
 }
