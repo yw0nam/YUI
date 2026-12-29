@@ -7,9 +7,8 @@
  * owner's own parsed https:// allowlist for the active generation and version.
  */
 
-import type { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type { ScreenRect } from "../../../../contract";
-import { screenWindow } from "../../../../io/window/geometry/tauri-frame-window";
+import { type BesideHer, createBesideHer } from "../../../../io/window/openers/beside-her";
 import { createAppWindow } from "../../../../io/window/openers/create-app-window";
 import { createReadyWindowController } from "../../../../io/window/openers/ready-window";
 import { createSerialQueue } from "../../../../io/window/serial-queue";
@@ -83,8 +82,6 @@ export function createArtifactWindowController(deps: {
   let shown = false;
   let visible = false;
   let side: "left" | "right" = "right";
-  let placed: { x: number; y: number } | null = null;
-  let userMoved = false;
   let leaving: ReturnType<typeof setTimeout> | undefined;
   let leavingGeneration: number | undefined;
   let lastPayload: ArtifactPayload | null = null;
@@ -93,9 +90,7 @@ export function createArtifactWindowController(deps: {
   let activeId: string | null = null;
   let activeLinks = new Map<string, string>();
   let pendingAck: PendingAck | null = null;
-  let offPetMove: (() => void) | undefined;
-  let petMovePending = false;
-  let petMoveToken = 0;
+  let beside: BesideHer | null = null;
   let awayHidden = deps.away?.get() ?? false;
   let disposed = false;
 
@@ -121,13 +116,6 @@ export function createArtifactWindowController(deps: {
     await (await windowOf(label))?.destroy();
   }
 
-  function detachPetMove(): void {
-    petMoveToken++;
-    petMovePending = false;
-    offPetMove?.();
-    offPetMove = undefined;
-  }
-
   function cancelLeaving(): void {
     clearTimeout(leaving);
     leaving = undefined;
@@ -136,15 +124,14 @@ export function createArtifactWindowController(deps: {
 
   function teardownWindow(destroyNative = true): void {
     cancelLeaving();
-    detachPetMove();
+    beside?.dispose();
+    beside = null;
     if (ready) {
       ready.dispose();
       ready = null;
     }
     shown = false;
     visible = false;
-    placed = null;
-    userMoved = false;
     activeId = null;
     activeLinks = new Map();
     if (destroyNative && isTauri()) queue(destroy);
@@ -159,71 +146,20 @@ export function createArtifactWindowController(deps: {
     teardownWindow(true);
   }
 
-  async function noticeDrag(win: WebviewWindow): Promise<ScreenRect> {
-    const frame = await screenWindow(win).frame();
-    if (placed !== null && (Math.abs(frame.x - placed.x) > 1 || Math.abs(frame.y - placed.y) > 1)) {
-      userMoved = true;
-    }
-    return frame;
-  }
-
-  /** Places the window beside her and records where it landed. */
-  async function placeBesideHer(win: WebviewWindow): Promise<void> {
-    const at = await deps.rect(activeKind);
-    if (leaving !== undefined) return;
-    const sw = screenWindow(win);
-    await sw.setFrame(at);
-    const origin = await sw.frame();
-    placed = { x: origin.x, y: origin.y };
-    side = at.side;
+  async function placeBesideHer(): Promise<void> {
+    const placedSide = (await beside?.place()) ?? null;
+    if (placedSide) side = placedSide;
   }
 
   async function repositionIfFollowing(): Promise<void> {
-    if (!ready || leaving !== undefined || userMoved || awayHidden) return;
-    const win = await windowOf(label);
-    if (!win) return;
-    await noticeDrag(win);
-    if (userMoved) return;
-    await placeBesideHer(win);
+    if (!ready || leaving !== undefined || awayHidden) return;
+    await placeBesideHer();
   }
 
   /** Gives an open window the height of its new kind; one the user dragged keeps its place. */
   async function resizeForKind(): Promise<void> {
     if (!ready || leaving !== undefined) return;
-    const win = await windowOf(label);
-    if (!win || leaving !== undefined) return;
-    const frame = await noticeDrag(win);
-    if (leaving !== undefined) return;
-    if (userMoved) {
-      const at = await deps.rectInPlace(activeKind, frame);
-      if (leaving !== undefined) return;
-      await screenWindow(win).setFrame(at);
-      return;
-    }
-    if (awayHidden) return;
-    await placeBesideHer(win);
-  }
-
-  function ensurePetMoveListener(): void {
-    if (offPetMove || petMovePending || !isTauri()) return;
-    const token = ++petMoveToken;
-    petMovePending = true;
-    void screenWindow()
-      .onMoved(() => {
-        queue(repositionIfFollowing);
-      })
-      .then((unlisten) => {
-        if (token !== petMoveToken || disposed || !ready) {
-          unlisten();
-          return;
-        }
-        petMovePending = false;
-        offPetMove = unlisten;
-      })
-      .catch((error) => {
-        if (token === petMoveToken) petMovePending = false;
-        log.warn("artifact_pet_move_listen_failed", { error: String(error) });
-      });
+    await beside?.resizeInPlace((frame) => deps.rectInPlace(activeKind, frame));
   }
 
   function createNative(life: object, lifeGeneration: number): void {
@@ -248,7 +184,9 @@ export function createArtifactWindowController(deps: {
           focus: false,
           acceptFirstMouse: true,
         });
-        placed = { x: at.x, y: at.y };
+        if (ready === life && generation === lifeGeneration) {
+          beside?.created({ x: at.x, y: at.y });
+        }
         if (awayHidden) {
           await win
             .hide()
@@ -278,6 +216,12 @@ export function createArtifactWindowController(deps: {
       },
     });
     ready = life;
+    beside = createBesideHer({
+      companion: () => windowOf(label),
+      rect: () => deps.rect(activeKind),
+      canFollow: () => ready !== null && leaving === undefined && !awayHidden,
+      queue,
+    });
     life.prepare();
   }
 
@@ -320,7 +264,6 @@ export function createArtifactWindowController(deps: {
       if (stale()) return;
       await win.show();
       if (stale() || !enters) return;
-      ensurePetMoveListener();
       visible = true;
       deps.bridge.emitEnter(label, side);
       notify();
@@ -341,7 +284,6 @@ export function createArtifactWindowController(deps: {
         shown = true;
         if (!awayHidden) {
           visible = true;
-          ensurePetMoveListener();
           if (!wasShown) deps.bridge.emitEnter(label, side);
         } else {
           visible = false;
