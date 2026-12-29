@@ -69,6 +69,7 @@ function harness(
     perched?: boolean;
     allowed?: boolean;
     suspended?: boolean;
+    reject?: "peek" | "abortTravel";
   } = {},
 ) {
   const petFrame: ScreenRect = {
@@ -91,6 +92,7 @@ function harness(
   let hidden = false;
   const holdSubs = new Set<() => void>();
   const calls: string[] = [];
+  let rejectNext = opts.reject ?? null;
   const defer = { walk: false };
 
   const played: Array<{ id: string; mirror: boolean }> = [];
@@ -265,6 +267,10 @@ function harness(
     },
     abortTravel: async () => {
       calls.push("abort-travel");
+      if (rejectNext === "abortTravel") {
+        rejectNext = null;
+        throw new Error("travel failed");
+      }
     },
     release: () => {
       calls.push("release");
@@ -274,6 +280,10 @@ function harness(
     active: () => peekActive,
     exit: async () => {
       calls.push("peek-exit");
+      if (rejectNext === "peek") {
+        rejectNext = null;
+        throw new Error("peek failed");
+      }
       peekActive = false;
     },
   };
@@ -1026,4 +1036,31 @@ it("ends the run and cancels the walker when her walk clip is lost to another mo
   await h.advance(8000);
   expect(h.done).toEqual([]);
   expect(h.x("settings")).toBe(1000);
+});
+
+it.each<"peek" | "abortTravel">([
+  "peek",
+  "abortTravel",
+])("a throw from %s answers the start false and lets the push run again", async (reject) => {
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    peekActive: true,
+    reject,
+  });
+
+  const first = h.push.kickSettings("settings");
+  let answered: boolean | undefined;
+  void first.then((value) => {
+    answered = value;
+  });
+  await h.flush();
+
+  expect(answered).toBe(false);
+  expect(h.isHeld()).toBe(false);
+  expect(h.done).toEqual([]);
+
+  // The failed run let the push go: a later one starts.
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+  expect(h.played).toEqual([{ id: "window_kick", mirror: true }]);
 });
