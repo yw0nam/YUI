@@ -421,7 +421,12 @@ export function createPushScene(opts: PushSceneOpts = {}) {
     if (!t || t.state.gone) throw new Error("window gone");
     return nextCheck(t.state);
   };
-  const moveForeignWindow = async (pid: number, windowNumber: number, x: number): Promise<void> => {
+  const moveForeignWindow = async (
+    pid: number,
+    windowNumber: number,
+    _fromX: number,
+    x: number,
+  ): Promise<void> => {
     const t = foreignOf(pid, windowNumber);
     if (!t || t.state.gone) throw new Error("window gone");
     if (t.state.refuse) throw new Error("refused");

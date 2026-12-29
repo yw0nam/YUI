@@ -75,7 +75,7 @@ export interface WindowPushWireDeps {
   cursor?: WindowPushDeps["cursor"];
   windowMovePermission?: () => Promise<WindowMovePermissionState>;
   foreignWindowCheck?: (pid: number, windowNumber: number) => Promise<ForeignWindowCheck>;
-  moveForeignWindow?: (pid: number, windowNumber: number, x: number) => Promise<void>;
+  moveForeignWindow?: (pid: number, windowNumber: number, fromX: number, x: number) => Promise<void>;
   windowBounds?: (windowNumber: number) => Promise<WindowRect | null>;
   listen?: OsEventListen;
 }
@@ -112,8 +112,8 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
               invoke<ForeignWindowCheck>("foreign_window_check", { pid, windowNumber })),
           move:
             deps.moveForeignWindow ??
-            ((pid, windowNumber, x) =>
-              invoke<void>("move_foreign_window", { pid, windowNumber, x })),
+            ((pid, windowNumber, fromX, x) =>
+              invoke<void>("move_foreign_window", { pid, windowNumber, fromX, x })),
           bounds:
             deps.windowBounds ??
             ((windowNumber) => invoke<WindowRect | null>("window_bounds", { windowNumber })),
