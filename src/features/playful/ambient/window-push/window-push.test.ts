@@ -258,6 +258,8 @@ function harness(
       fullscreen: spec.fullscreen ?? false,
       /** The window closed: every call rejects. */
       gone: false,
+      /** Left out of the OS window list. */
+      unlisted: false,
       writes: [] as Array<[number, number]>,
     };
     const alive = () => {
@@ -397,7 +399,8 @@ function harness(
   }> = [];
 
   const push = createWindowPush({
-    listWindows: async () => targets.map((t) => ({ ...t.state.listed })),
+    listWindows: async () =>
+      targets.filter((t) => !t.state.unlisted).map((t) => ({ ...t.state.listed })),
     windowByLabel: async (label) => byLabel.get(label)?.win ?? null,
     primaryButtonDown: async () => buttonDown,
     frame: {
@@ -533,6 +536,9 @@ function harness(
     },
     takeOver: (id: string) => {
       playMotion({ id, mirror: false });
+    },
+    unlist: (label: string) => {
+      byLabel.get(label)!.state.unlisted = true;
     },
     deferWalk: () => {
       defer.walk = true;
@@ -1507,4 +1513,49 @@ it("dispose in the middle of a run ends it released and reports nothing", async 
   expect(h.x("settings")).toBe(1000);
   expect(h.done).toEqual([]);
   expect(await h.push.kickSettings("settings")).toBe(false);
+});
+
+it("a kick that fails after the claim answers false only once she is let go and visible", async () => {
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    seat: "window",
+    pet: { x: 500, y: 480, width: 300, height: 400 },
+  });
+  let answered: {
+    value: boolean;
+    held: boolean;
+    hidden: boolean;
+    last: string | undefined;
+  } | null = null;
+  const started = h.push.kickSettings("settings");
+  void started.then((value) => {
+    answered = {
+      value,
+      held: h.isHeld(),
+      hidden: h.isHidden(),
+      last: h.timeline.at(-1),
+    };
+  });
+  await h.flush();
+
+  // She vanished for the seat and is held; the second look now finds no room.
+  expect(h.timeline).toEqual(["hold", "vanish", "abort-travel", "release"]);
+  h.unlist("settings");
+  h.tick(STEP_MS);
+  await h.flush();
+
+  expect(answered).toEqual({ value: false, held: false, hidden: false, last: "hold-off" });
+  expect(h.timeline).toEqual([
+    "hold",
+    "vanish",
+    "abort-travel",
+    "release",
+    "drop",
+    "appear",
+    "hold-off",
+  ]);
+  expect(h.isHidden()).toBe(false);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([500, 680]);
+  expect(h.isHeld()).toBe(false);
+  expect(h.done).toEqual([]);
 });
