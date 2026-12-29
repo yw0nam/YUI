@@ -74,6 +74,15 @@ describe("slideEnd", () => {
       expected: 1520,
     },
     {
+      name: "does not move when its centre is on no monitor",
+      frame: { x: 1700, y: 200, width: 500, height: 300 },
+      direction: 1,
+      distance: 420,
+      monitors: [MONITOR],
+      whole: true,
+      expected: 1700,
+    },
+    {
       name: "into the adjoining monitor",
       frame: { x: 1500, y: 200, width: 400, height: 300 },
       direction: 1,
