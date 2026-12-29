@@ -80,8 +80,11 @@ export function MovementTabView({
           ) : null}
           <PlayfulRow
             playfulReactions={ports.playfulReactions}
+            windowPushOtherApps={ports.windowPushOtherApps}
+            windowMovePermission={ports.windowMovePermission}
             excludedApps={ports.excludedApps}
             listOpenApps={ports.listOpenApps}
+            windows={windows}
             revision={revision}
             log={log}
           />

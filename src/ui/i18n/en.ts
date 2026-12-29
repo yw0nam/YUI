@@ -841,6 +841,14 @@ const en: Record<string, string> = {
     "Let her push away a button once, hold on to Quit, turn away from a cursor she does not want near, react when you change her controls, or wear tape on her mouth when her voice cannot speak.",
   "playful.excluded_count": "{n} excluded",
   "playful.excluded_none": "None",
+  "window_push.label": "Push other apps' windows",
+  "window_push.help":
+    "When you leave the computer alone for a moment, she may push another app's window aside, and it stays there. She leaves fullscreen windows and excluded apps alone.",
+  "window_push.help_win": "Windows of apps run as administrator can't be moved.",
+  "window_push.trouble": "Not allowed by macOS",
+  "window_push.fix": "Open System Settings",
+  "window_push.rest":
+    "Turn YUI on under Accessibility. If it is already on, remove it from the list and add it again.",
   "excluded_apps.label": "Excluded apps",
   "excluded_apps.open_label": "Add from open apps",
   "excluded_apps.placeholder": "App name (e.g. Blender)",

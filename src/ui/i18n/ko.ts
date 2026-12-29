@@ -841,6 +841,14 @@ const ko: Record<string, string> = {
     "기분이나 관계에 따라 메뉴 버튼을 한 번 밀어내거나, 종료 버튼을 붙잡거나, 가까이 온 커서를 피해 고개를 돌리거나, 제어 변경에 반응하거나, 목소리를 낼 수 없을 때 입에 테이프를 붙입니다.",
   "playful.excluded_count": "제외 {n}개",
   "playful.excluded_none": "없음",
+  "window_push.label": "다른 앱 창 밀기",
+  "window_push.help":
+    "컴퓨터를 잠시 쓰지 않으면 다른 앱 창을 옆으로 밀기도 하며, 창은 그 자리에 남습니다. 전체 화면 창과 제외할 앱은 건드리지 않습니다.",
+  "window_push.help_win": "관리자 권한으로 실행한 앱의 창은 움직일 수 없습니다.",
+  "window_push.trouble": "macOS에서 허용하지 않았어요",
+  "window_push.fix": "시스템 설정 열기",
+  "window_push.rest":
+    "손쉬운 사용에서 YUI를 켜 주세요. 이미 켜져 있으면 목록에서 빼고 다시 추가해 주세요.",
   "excluded_apps.label": "제외할 앱",
   "excluded_apps.open_label": "열려 있는 앱에서 추가",
   "excluded_apps.placeholder": "앱 이름 (예: Blender)",

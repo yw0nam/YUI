@@ -11,8 +11,11 @@ import type { MotionPorts } from "../motion-ports";
 
 export interface PlayfulRowProps {
   playfulReactions: SwitchRowStore;
+  windowPushOtherApps: SwitchRowStore;
+  windowMovePermission: MotionPorts["windowMovePermission"];
   excludedApps: MotionPorts["excludedApps"];
   listOpenApps: MotionPorts["listOpenApps"];
+  windows: boolean;
   revision: number;
   log: Logger;
 }
