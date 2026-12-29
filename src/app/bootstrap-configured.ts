@@ -696,6 +696,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       hitTest,
       getStageConfig: () => config.get().avatar.stage,
       activeMood,
+      onAngryStay: () => {},
       register,
     });
     stateReader.bindPlace(settingsVisit.place);

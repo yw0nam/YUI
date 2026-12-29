@@ -388,7 +388,7 @@ export interface EntranceConfig {
   clip_floor_y: number;
 }
 
-/** Playful reactions knobs: menu resistance, control reaction and Look-away cooldowns. */
+/** Playful reactions knobs: menu resistance, control reaction, Look-away and window kick cooldowns, and the idle push timing. */
 export interface PlayfulConfig {
   /** Cooldown (ms) between menu resistances. */
   resist_cooldown_ms: number;
@@ -396,6 +396,12 @@ export interface PlayfulConfig {
   control_reaction_cooldown_ms: number;
   /** Cooldown (ms) between Look-aways. */
   look_away_cooldown_ms: number;
+  /** Cooldown (ms) between Settings window kicks. */
+  window_kick_cooldown_ms: number;
+  /** Shortest and longest wait, in minutes, between idle pushes. */
+  window_push_wait_min: [number, number];
+  /** Idle time (ms) without input before an idle push. */
+  window_push_idle_ms: number;
 }
 
 /** configs/avatar.json — VRM to load (renderer input). */

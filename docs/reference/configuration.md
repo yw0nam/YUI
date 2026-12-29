@@ -241,9 +241,17 @@ Then set `vrm_url` to `/vrms/<file>.vrm` and add a matching `available` entry.
 `stage` in `configs/avatar.json` tunes her travel onto the settings stage and her entry there.
 
 - She is picked up and held still for `pickup_hold_ms`, then carried in `carry_ms`, plus up to `carry_extra_ms` by distance, all of it at `carry_full_pt` logical points. A longer move vanishes and appears.
-- While her Mood is `angry`, she visits the stage like any visit and plays `sulk` there instead of an entry clip.
+- While her Mood is `angry`, a fresh open keeps her on the desktop instead of visiting the stage; she kicks the Settings window aside when she can, else plays `sulk` there when standing, free and reduced motion is off.
 - `entry_sets` names each Entry set's `emotions` and entry `clips`. `plain` is required and takes any emotion no entry set lists.
 - `edge_entries` pins an entry clip's hips `inset` × her height beyond her window's right edge. An optional `play_ms` returns her to idle at that play time, and the pin eases back over `edge_release_ms`.
+
+### Playful reactions
+
+`playful` in `configs/avatar.json` tunes the playful gate and the window push.
+
+- `window_kick_cooldown_ms` (`1800000`) is the gap between Settings window kicks.
+- `window_push_wait_min` (`[20, 40]`) is the shortest and longest wait, in minutes, between idle pushes.
+- `window_push_idle_ms` (`10000`) is how long the user must be idle before an idle push.
 
 ### Entrance
 
