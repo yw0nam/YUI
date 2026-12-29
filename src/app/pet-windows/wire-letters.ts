@@ -7,15 +7,13 @@ import {
   lettersRectBesidePet,
   markPlace,
   pushLetterThrown,
+  trackSheetSide,
   wirePetLetters,
 } from "../../features/letters";
 import { screenWindow } from "../../io/window/geometry/tauri-frame-window";
-import { createLogger } from "../../logger";
 import type { Renderer } from "../../renderer/types";
 import type { LettersStore } from "../../settings/letters/letters-store";
 import { isTauri } from "../../tauri-env";
-
-const log = createLogger("letters");
 
 export function wireLetters(deps: {
   presetId: string | null;
@@ -39,27 +37,12 @@ export function wireLetters(deps: {
   });
   register(pet.dispose);
 
-  // The side the sheet would open on, read again only when her window moves.
-  let side: "left" | "right" = "right";
-  let reading = false;
-  const readSide = async (): Promise<void> => {
-    if (reading) return;
-    reading = true;
-    try {
-      side = (await lettersRectBesidePet(1)).side;
-    } catch (error) {
-      log.warn("letter_mark_side_failed", { error: String(error) });
-    } finally {
-      reading = false;
-    }
-  };
-  if (isTauri()) {
-    void readSide();
-    void screenWindow()
-      .onMoved(() => void readSide())
-      .then(register)
-      .catch((error) => log.warn("letter_mark_move_listen_failed", { error: String(error) }));
-  }
+  const sheetSide = trackSheetSide({
+    enabled: isTauri(),
+    read: async () => (await lettersRectBesidePet(1)).side,
+    onMoved: (cb) => screenWindow().onMoved(() => cb()),
+  });
+  register(sheetSide.dispose);
 
   const mark = createLetterMark(mount, {
     letters,
@@ -71,7 +54,7 @@ export function wireLetters(deps: {
       return markPlace({
         hips: points.hips,
         charHpx: points.charHpx,
-        side: edge === "left" || edge === "right" ? edge : side,
+        side: edge === "left" || edge === "right" ? edge : sheetSide.get(),
         window: { width: mount.clientWidth, height: mount.clientHeight },
       });
     },
