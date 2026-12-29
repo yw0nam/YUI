@@ -10,20 +10,14 @@ import type {
   WindowRect,
 } from "../../../../contract";
 import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
-import type {
-  PlacementOptions,
-  PlacementRequest,
-  PlacementResult,
-} from "../../../../io/window/geometry/perch";
 import type { ScreenMonitor, ScreenWindow } from "../../../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../../../logger";
 import type { FaceLease, Renderer } from "../../../../renderer";
 import { type ChainClip, playClips } from "./clip-chain";
-import { type ContactOutcome, contactAt } from "./contact";
 import { findTarget, type PushTargetWindow } from "./find-target";
 import { pushWindowOf } from "./own-window";
-import type { PushClip } from "./plan";
 import { createReachPlace } from "./reach-place";
+import { type SlideResult, slideWindow } from "./slide";
 
 export type { PushTargetWindow } from "./find-target";
 
@@ -38,7 +32,7 @@ export interface WindowPushReacted {
 
 export interface WindowPushDone {
   windowLabel: string;
-  clip: PushClip;
+  clip: WindowPushAction;
   cause: WindowPushCause;
   /** What really played in the run: the face lease and the motion claim that started. */
   reacted: WindowPushReacted;
@@ -54,7 +48,7 @@ export interface WindowPush {
   /** Kicks the Settings window `label` aside; true once she has started. */
   kickSettings(label: string): Promise<boolean>;
   /** Pushes or kicks the nearest target window at idle; true once she has started. */
-  pushNearby(clip: PushClip): Promise<boolean>;
+  pushNearby(clip: WindowPushAction): Promise<boolean>;
   /** Called once after a push moved its window and her body has settled; returns its disposer. */
   onDone(cb: (done: WindowPushDone) => void): () => void;
   /** The last idle push and when it moved its window; null before one and for Settings openers. */
@@ -80,12 +74,8 @@ export interface WindowPushDeps {
     release(): void;
     /** Places her window on the floor below where she stands, as at launch: no fall, no event. */
     drop(opts: { place: true }): Promise<void>;
-    /** The window she sits on and who owns the seat, or null. */
-    armedSit(): { windowNumber: number; origin: "commit" | "adopt" } | null;
-    /** Places her on a named window through the drop placement. */
-    placeOn(request: PlacementRequest, opts?: PlacementOptions): Promise<PlacementResult>;
-    /** Cancels the loops in flight, as a drag start does. */
-    cancel(): void;
+    /** The window a seat is armed on, including one suspended for a stroll, or null. */
+    armedSit(): { windowNumber: number } | null;
   };
   /** Leaves the side-peek she may hold. */
   peek: { active(): boolean; exit(): Promise<void> };
@@ -97,14 +87,13 @@ export interface WindowPushDeps {
     walkTo(toX: number, onAccepted?: () => void): Promise<"arrived" | "lost">;
     cancel(): void;
   };
-  targets(): readonly string[];
+  targets: readonly string[];
   renderer: Pick<
     Renderer,
     | "onTick"
     | "playMotion"
     | "onMotionChange"
     | "getCurrentMotionTime"
-    | "getMotionDuration"
     | "getPxPerMetre"
     | "isPerched"
     | "isSeated"
@@ -141,7 +130,7 @@ function reasonOf(signal: AbortSignal): string {
 }
 
 /** The clips of one push, in order, with the side the window sits on mirrored. */
-function chainClips(clip: PushClip, side: "left" | "right", wide: boolean): ChainClip[] {
+function chainClips(clip: WindowPushAction, side: "left" | "right", wide: boolean): ChainClip[] {
   const mirror = side === "left";
   if (clip === "kick") return [{ id: KICK_MOTION, mirror, contactS: KICK_CONTACT_S }];
   return [
@@ -173,7 +162,7 @@ function awaitPostureFree(
 /** Reports a settled run: the end log line, then lastPush and the done listeners when it moved. */
 function reportDone(args: {
   label: string;
-  clip: PushClip;
+  clip: WindowPushAction;
   cause: WindowPushCause;
   moved: number;
   /** Why the window stayed, or the abort reason, when it did not move. */
@@ -222,7 +211,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
 
   async function run(
     abort: AbortController,
-    clip: PushClip,
+    clip: WindowPushAction,
     cause: WindowPushCause,
     onlyLabel: string | undefined,
     resolveStarted: (started: boolean) => void,
@@ -243,19 +232,15 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     let stillReason: string | null = null;
     let offGuard: (() => void) | null = null;
     let offHold: (() => void) | null = null;
-    /** The mover that grabbed her, apart from the first abort reason the signal keeps. */
-    let takenBy: "drag" | "agent" | null = null;
+    /** A drag or an agent move took her window, apart from the first abort reason the signal keeps. */
+    let taken = false;
     const reacted: WindowPushReacted = {};
     const place = createReachPlace({
       frame: deps.frame,
       walker: deps.walker,
       renderer: deps.renderer,
       hitTest: deps.hitTest,
-      dropToFloor: () => deps.locomotion.drop({ place: true }),
-      armedSit: () => deps.locomotion.armedSit(),
-      listWindows: deps.listWindows,
-      placeOn: (request, opts) => deps.locomotion.placeOn(request, opts),
-      suspended: () => deps.hold.suspended(),
+      drop: (opts) => deps.locomotion.drop(opts),
     });
     try {
       // A first look only answers whether there is a target with room: her seated offsets are stale.
@@ -263,13 +248,14 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       if (signal.aborted || !first) {
         return;
       }
-      // A held seat, window sit or peek: vanish first, so the floor placement is unseen.
-      const held = deps.peek.active() || deps.renderer.isSeated();
+      // A held seat, window sit, peek or a seat suspended for a stroll: vanish first, so the floor placement is unseen.
+      const held =
+        deps.peek.active() || deps.renderer.isSeated() || deps.locomotion.armedSit() !== null;
       claimed = true;
       deps.locomotion.hold("window-push", true, {
         endsOnDrag: true,
         onAbort: (by) => {
-          takenBy = by;
+          taken = true;
           abort.abort(by);
         },
       });
@@ -281,8 +267,6 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       });
       offHold = deps.hold.subscribe(() => {
         if (!deps.hold.suspended()) return;
-        // A suspension ends the run at once; cancel also drops a sit in flight.
-        deps.locomotion.cancel();
         if (!signal.aborted) abort.abort("suspended");
       });
       if (deps.hold.suspended()) abort.abort("suspended");
@@ -295,20 +279,16 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         return;
       }
       if (!(await awaitPostureFree(deps.renderer, now, signal)) || signal.aborted) {
-        if (!signal.aborted) abort.abort("posture_held");
         return;
       }
       // She stands now: place her on the floor below where she sat, then plan again on it.
       if (held) {
-        await place.placeHome();
+        await place.placeOnFloor();
         if (signal.aborted) return;
       }
       const planned = await findTarget(targetDeps, { clip, idle, onlyLabel });
       if (signal.aborted) return;
-      if (!planned) {
-        abort.abort("off_place");
-        return;
-      }
+      if (!planned) return;
       label = planned.label;
       log.info("window_push_start", { window: label, clip, cause });
       logged = true;
@@ -355,20 +335,18 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         }
       }
       if (signal.aborted) return;
-      // Hand the body to the baseline, so a motion that outranks the clip cannot hold it.
-      deps.renderer.playMotion(null);
-      const contact: { work: Promise<ContactOutcome> | null } = { work: null };
+      const contact: { slide: Promise<SlideResult> | null } = { slide: null };
       const result = await playClips({
         renderer: deps.renderer,
         clips: chainClips(clip, plan.side, wide),
         signal,
         onContact: () => {
-          contact.work = contactAt({
-            target,
+          contact.slide = slideWindow({
+            window: target,
             idle,
-            primaryButtonDown: deps.primaryButtonDown,
             travel: plan.endX - plan.window.x,
             now,
+            buttonDown: deps.primaryButtonDown,
             abort,
             onTick: (cb) => deps.renderer.onTick(cb),
           });
@@ -379,11 +357,10 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       });
       if (result.played !== null) reacted.motion = result.played;
       if (result.end !== "finished" && !signal.aborted) abort.abort("lost_clip");
-      const pendingContact = contact.work;
-      if (pendingContact) {
-        const outcome = await pendingContact;
+      if (contact.slide !== null) {
+        const outcome = await contact.slide;
         if (outcome.stillReason !== null) stillReason ??= outcome.stillReason;
-        if (outcome.slide) moved = (await outcome.slide).moved;
+        moved = outcome.moved;
       }
     } catch (err) {
       if (!signal.aborted) {
@@ -392,7 +369,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     } finally {
       offGuard?.();
       faceLease?.release();
-      await place.back(() => takenBy !== null);
+      if (claimed) await place.finish(() => taken);
       offHold?.();
       if (claimed) {
         deps.hitTest.setMoving(false);
@@ -416,7 +393,11 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     }
   }
 
-  function start(clip: PushClip, cause: WindowPushCause, onlyLabel?: string): Promise<boolean> {
+  function start(
+    clip: WindowPushAction,
+    cause: WindowPushCause,
+    onlyLabel?: string,
+  ): Promise<boolean> {
     if (disposed || active !== null) return Promise.resolve(false);
     const abort = new AbortController();
     active = abort;

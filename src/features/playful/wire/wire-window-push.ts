@@ -96,7 +96,7 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
     gate: deps.gate,
     hold: deps.hold,
     walker: deps.locomotion.walker,
-    targets: () => targets,
+    targets,
     renderer: deps.renderer,
     hitTest: deps.hitTest,
     now,

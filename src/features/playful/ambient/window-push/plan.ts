@@ -1,5 +1,5 @@
 /** Window push plan: the slide's screen limit and choosing a window, side and standing place. */
-import type { ScreenRect } from "../../../../contract";
+import type { ScreenRect, WindowPushAction } from "../../../../contract";
 import { keepOnScreen } from "../../../../io/window/geometry/keep-on-screen";
 import {
   clampToWorkArea,
@@ -8,9 +8,6 @@ import {
   type ScreenMonitor,
 } from "../../../../io/window/geometry/screen-geometry";
 import { staysWholeOnScreen } from "./own-window";
-
-/** Clip that plays the push; kick travels further than push. */
-export type PushClip = "kick" | "push";
 
 /** The side of the window she stands on and pushes from. */
 export type PushSide = "left" | "right";
@@ -25,23 +22,20 @@ export interface ListedWindow {
   ownLabel: string | null;
 }
 
-/** Contact height above her feet in metres, per clip. */
-export interface ContactHeights {
-  kick: number;
-  push: number;
-}
-
-/** Read from the clips at their contact frame on the default VRM: push palms span 1.018–1.193 m, kick foot 0.908–1.013 m. */
-export const CONTACT_HEIGHTS: ContactHeights = { kick: 0.96, push: 1.08 };
+/** Contact height above her feet in metres, per clip: push palms span 1.018–1.193 m, kick foot 0.908–1.013 m on the default VRM. */
+const CONTACT_HEIGHTS: Readonly<Record<WindowPushAction, number>> = { kick: 0.96, push: 1.08 };
 
 /** Slide distance before the screen limit cuts it: kick 420 pt, shove 300 pt. */
-export const SLIDE_DISTANCE_PT: Readonly<Record<PushClip, number>> = { kick: 420, push: 300 };
+const SLIDE_DISTANCE_PT: Readonly<Record<WindowPushAction, number>> = { kick: 420, push: 300 };
 
 /** Her feet stand 0.68 m from the window edge (the clips' x = -0.680 m contact plane). */
 const CONTACT_PLANE_M = 0.68;
 
 /** Strip just inside the window edge that must stay uncovered at the contact height. */
 const EDGE_STRIP_PT = 24;
+
+/** Share of her height a kick's foot may pass below a window's lower edge and still count as a hit. */
+const KICK_MISS_FRAC = 0.15;
 
 /** Least travel for the window to count as movable. */
 const MIN_TRAVEL_PT = 40;
@@ -107,32 +101,22 @@ function edgeCovered(
 const stripTop = (win: ListedWindow): number => win.y + EDGE_STRIP_PT;
 const stripBottom = (win: ListedWindow): number => win.y + win.height - EDGE_STRIP_PT;
 
-/** Where she appears beside `win`: on the floor of the monitor at her standing x and the window's centre height, lifted to its bottom strip when above her reach; null when her body box leaves that monitor's work area. */
-function appearPlace(
-  win: ListedWindow,
-  feetX: number,
-  contactAboveFeet: number,
-  monitors: ScreenMonitor[],
-  body: ScreenRect,
-  feet: { x: number; y: number },
-): { contactY: number; feetY: number } | null {
-  const monitor = monitorAtLogical(monitors, feetX, win.y + win.height / 2);
-  if (!monitor) return null;
-  const contactY = Math.min(floorPx(monitor) - contactAboveFeet, stripBottom(win));
-  if (contactY < stripTop(win)) return null;
-  const feetY = contactY + contactAboveFeet;
-  const atStand: ScreenRect = {
-    x: body.x + feetX - feet.x,
-    y: body.y + feetY - feet.y,
-    width: body.width,
-    height: body.height,
-  };
-  return insideWorkAreaSidesAndTop(atStand, monitor.workArea) ? { contactY, feetY } : null;
+/** The lowest contact height that still hits `win`: a kick's foot may pass 15 % of her height below the lower edge; a push's palms stay inside its bottom strip. */
+function contactBottom(win: ListedWindow, clip: WindowPushAction, bodyHeight: number): number {
+  return clip === "kick" ? win.y + win.height + KICK_MISS_FRAC * bodyHeight : stripBottom(win);
 }
 
-/** Whether box's sides and top sit inside a work area; appearPlace already keeps her feet on or above the floor. */
-function insideWorkAreaSidesAndTop(box: ScreenRect, area: ScreenRect): boolean {
-  return box.x >= area.x && box.y >= area.y && box.x + box.width <= area.x + area.width;
+/** Whether her body box sits inside `area`'s sides and top when she stands at `standFeetX` on `feetY`. */
+function bodyFits(
+  area: ScreenRect,
+  standFeetX: number,
+  feetY: number,
+  body: ScreenRect,
+  feet: { x: number; y: number },
+): boolean {
+  const boxX = body.x + standFeetX - feet.x;
+  const boxY = body.y + feetY - feet.y;
+  return boxX >= area.x && boxY >= area.y && boxX + body.width <= area.x + area.width;
 }
 
 export interface PlanPushResult<W extends ListedWindow> {
@@ -163,10 +147,9 @@ export function planPush<W extends ListedWindow>(args: {
   /** Window-origin x ranges she can walk to on her floor; with floorOnly false, a place outside them counts with walk false. */
   walkable: readonly WalkableSegment[];
   pxPerMetre: number;
-  contactHeights: ContactHeights;
   /** Only a place on her floor inside a walkable segment counts; false also takes places she appears at. */
   floorOnly: boolean;
-  clip: PushClip;
+  clip: WindowPushAction;
 }): PlanPushResult<W> | null {
   const {
     windows,
@@ -177,13 +160,12 @@ export function planPush<W extends ListedWindow>(args: {
     petFrame,
     walkable,
     pxPerMetre,
-    contactHeights,
     floorOnly,
     clip,
   } = args;
   const offsetX = feet.x - petFrame.x;
   const offsetY = feet.y - petFrame.y;
-  const contactAboveFeet = contactHeights[clip] * pxPerMetre;
+  const contactAboveFeet = CONTACT_HEIGHTS[clip] * pxPerMetre;
   const distance = SLIDE_DISTANCE_PT[clip];
   let best: (PlanPushResult<W> & { away: number }) | null = null;
 
@@ -196,23 +178,37 @@ export function planPush<W extends ListedWindow>(args: {
       const edgeX = side === "left" ? win.x : win.x + win.width;
       const standFeetX = edgeX - direction * CONTACT_PLANE_M * pxPerMetre;
       const standX = standFeetX - offsetX;
+      const bottom = contactBottom(win, clip, body.height);
+      // A walk is measured from the floor she stands on.
       const walkContactY = feet.y - contactAboveFeet;
       const walk =
         walkContactY >= stripTop(win) &&
-        walkContactY <= stripBottom(win) &&
+        walkContactY <= bottom &&
         walkable.some((s) => standX >= s.left && standX <= s.right);
-      if (floorOnly && !walk) continue;
-      // The walker's floor segments already keep a walked body box in the work area.
-      const place = walk
-        ? { contactY: walkContactY, feetY: feet.y }
-        : appearPlace(win, standFeetX, contactAboveFeet, monitors, body, feet);
-      if (!place) continue;
-      const standY = place.feetY - offsetY;
-      if (edgeCovered(windows, i, side, place.contactY)) continue;
+      let feetY: number;
+      let contactY: number;
+      if (walk) {
+        feetY = feet.y;
+        contactY = walkContactY;
+      } else {
+        if (floorOnly) continue;
+        // Otherwise she appears on the floor of the monitor at the window.
+        const monitor = monitorAtLogical(monitors, standFeetX, win.y + win.height / 2);
+        if (!monitor) continue;
+        feetY = floorPx(monitor);
+        contactY = feetY - contactAboveFeet;
+        if (contactY < stripTop(win) || contactY > bottom) continue;
+        // The walker's floor segments already keep a walked body box in the work area.
+        if (!bodyFits(monitor.workArea, standFeetX, feetY, body, feet)) continue;
+      }
+      const standY = feetY - offsetY;
+      // A foot or palm below the window's own bottom strip reads against that strip, not the air below it.
+      const edgeY = Math.min(contactY, stripBottom(win));
+      if (edgeCovered(windows, i, side, edgeY)) continue;
       const whole = staysWholeOnScreen(label);
       const endX = slideEnd({ frame: win, direction, distance, monitors, whole });
       if (direction * (endX - win.x) < MIN_TRAVEL_PT) continue;
-      const away = Math.hypot(standFeetX - feet.x, place.feetY - feet.y);
+      const away = Math.hypot(standFeetX - feet.x, feetY - feet.y);
       if (best === null || (walk && !best.walk) || (walk === best.walk && away < best.away)) {
         best = { window: win, side, standX, standY, endX, walk, away };
       }

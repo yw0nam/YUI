@@ -15,7 +15,6 @@ import {
   createKeepOnScreenPause,
   type KeepOnScreenHandle,
 } from "../../io/window/geometry/keep-on-screen";
-import type { PlacementOptions, PlacementRequest } from "../../io/window/geometry/perch";
 import { listScreenMonitors, screenWindow } from "../../io/window/geometry/tauri-frame-window";
 import { wasWindowDragging } from "../../io/window/pet/gesture/window-drag";
 import { createWindowResizeSource } from "../../io/window/pet/window-resize-source";
@@ -78,7 +77,7 @@ export function wireWindowSources(deps: {
   log: Logger;
 }): Pick<
   WindowDropSource,
-  "adoptSit" | "armedSit" | "suspendSit" | "resumeSit" | "abandonSit" | "release" | "placeOn"
+  "adoptSit" | "armedSit" | "suspendSit" | "resumeSit" | "abandonSit" | "release"
 > & {
   noteUserDrag(): void;
   noteUserDragEnd(): void;
@@ -129,9 +128,6 @@ export function wireWindowSources(deps: {
     resumeSit: (edgeLocalYpx: number) => windowDropSource?.resumeSit(edgeLocalYpx),
     abandonSit: () => windowDropSource?.abandonSit(),
     release: () => windowDropSource?.release(),
-    placeOn: (request: PlacementRequest, opts?: PlacementOptions) =>
-      windowDropSource?.placeOn(request, opts) ??
-      Promise.resolve({ ok: false as const, reason: "unsupported" as const }),
     setKeepOnScreenPaused: (holder: "travel" | "hold", paused: boolean) =>
       keepOnScreenPause.setPaused(holder, paused),
     resizeSettled: () => windowResizeSource?.settled() ?? Promise.resolve(),
