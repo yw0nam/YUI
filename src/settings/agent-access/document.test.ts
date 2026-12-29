@@ -341,6 +341,22 @@ describe("applyPatch", () => {
     ]);
   });
 
+  it("keeps voice.output false after the Focus when the agent turns it off during a held Focus", async () => {
+    const T0 = new Date(2026, 10, 26, 21, 10).getTime();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(T0);
+    const stores = createSettingsStores();
+    stores.restSettings.start("focus_25");
+    stores.restSettings.setVoiceOff(true);
+
+    const result = await applyPatch(stores, { voice: { output: false } });
+    const held = (readDocument(stores).voice as { output: boolean }).output;
+    vi.setSystemTime(T0 + 25 * 60_000);
+    const after = (readDocument(stores).voice as { output: boolean }).output;
+
+    expect([result.direct, held, after]).toEqual([{ "voice.output": "ok" }, false, false]);
+  });
+
   it("answers an empty object at a leaf as invalid", async () => {
     const stores = createSettingsStores();
 
