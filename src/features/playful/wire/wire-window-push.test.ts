@@ -204,6 +204,26 @@ it("sends one proactive.window_kicked with what played after an angry Settings k
   expect(idle.pushes).toEqual([]);
 });
 
+it("keeps the proactive.window_kicked event when Settings closes during the slide", async () => {
+  const kick = harness({ targets: [{ label: "settings", listed: SETTINGS_FRAME }] });
+  await kick.wiring.onSettingsOpenedAngry();
+  await kick.flush();
+
+  // The kick's contact is at 1.2 s; 300 ms into the slide the window closes.
+  await kick.advance(1500);
+  kick.target("settings").gone = true;
+  await kick.advance(6000);
+
+  expect(kick.pushes).toEqual([
+    {
+      source: "os_event_watcher",
+      event_name: "proactive.window_kicked",
+      ts: expect.any(Number),
+      payload: { reacted: { face: "angry", motion: "window_kick" } },
+    },
+  ]);
+});
+
 it("a bound pet never targets or moves the main window's Settings or Threads", async () => {
   const targets = [
     { label: "settings", listed: SETTINGS_FRAME },
