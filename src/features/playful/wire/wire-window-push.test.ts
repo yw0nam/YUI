@@ -194,3 +194,25 @@ it("pushes a foreign app's window at idle when the switch is on and permission i
   expect(h.foreign(0).outer.x).toBe(1500);
   expect(h.lastPush()).toEqual({ window: "Notes", action: "push", since: expect.any(Number) });
 });
+
+it("leaves foreign windows alone when the switch is off, and still pushes its own window", async () => {
+  const h = harness({
+    otherApps: { enabled: false },
+    targets: [{ label: "threads", listed: THREADS_FRAME }],
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 800, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
+    ],
+  });
+  h.setNow(1_000_000 + 20 * MIN);
+  h.emitIdle(10_000);
+  await h.flush();
+  await h.advance(9000);
+
+  expect(h.foreign(0).outer.x).toBe(800);
+  expect(h.target("threads").outer.x).toBe(1200);
+  expect(h.permissionCalls()).toBe(0);
+});
