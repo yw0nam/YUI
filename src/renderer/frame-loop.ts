@@ -45,6 +45,8 @@ export interface FrameLoop {
   suspend(): void;
   /** Restarts the loop, or waits for the document to be visible when it is hidden. */
   resume(): void;
+  /** Draws the cut frame now: no tick hooks, no clock delta, springs reset, whatever the suspend state. */
+  drawCut(): void;
   /** Time accumulated by frames stepped with a VRM loaded, in ms. */
   elapsedMs(): number;
 }
@@ -206,6 +208,7 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
       lastRenderMs = null;
       animate();
     },
+    drawCut() {},
     elapsedMs: () => elapsed * 1000,
   };
 }
