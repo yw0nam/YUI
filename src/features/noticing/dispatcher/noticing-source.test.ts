@@ -696,6 +696,57 @@ describe("noticing source — health and logging", () => {
     expect(failed.pushed).toEqual([]);
   });
 
+  const LONG: SpeakingReason = {
+    ...STUCK,
+    id: "long",
+    applies: "You work without a break.",
+    skips: "",
+  };
+
+  it.each([
+    [
+      "the higher of two rows under their bars",
+      [STUCK, LONG],
+      [
+        [STUCK, 0.4],
+        [LONG, 0.7],
+      ],
+      0,
+      { asked: 3, top_reason: "long", top_probability: 0.7 },
+    ],
+    [
+      "the skips answer of a row above its bar",
+      [STUCK],
+      [[STUCK, 0.9]],
+      0.8,
+      { asked: 2, top_reason: "stuck", top_probability: 0.9, top_skips: 0.8 },
+    ],
+    ["no row without an applies answer", [STUCK], [], 0, { asked: 2 }],
+  ] as const)("names %s when none is picked", async (_name, entries, picks, skips, fields) => {
+    const h = make({
+      reasons: () => ({ entries: [...entries] }),
+      decide: vi.fn(async (input: DecisionDecideInput) => {
+        const answer = answerFor(input, picks);
+        for (const id of questionIds(input, `${IS_TRUE} ${STUCK.skips}`)) {
+          if (id in answer.probabilities) answer.probabilities[id] = skips;
+        }
+        return answer;
+      }),
+    });
+    h.recent.mockResolvedValue([{ ts: T0, type: "app_change", app: "A", title: "Doc" }]);
+    await h.source.start();
+    poke(h);
+    await vi.waitFor(() => expect(h.decide).toHaveBeenCalledOnce());
+    await macrotask();
+
+    expect(h.log.warn.mock.calls.filter(([event]) => event === "decision")).toStrictEqual([
+      [
+        "decision",
+        { moment: "settle", reason: "none", probability: 0, tokens: 20, ms: 0, ...fields },
+      ],
+    ]);
+  });
+
   it("blocks a refused answer until the health allows asking again", async () => {
     const decide = vi
       .fn()
