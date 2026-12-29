@@ -378,7 +378,7 @@ describe("dispatcher — routed user turns", () => {
 
 describe("dispatcher — guardrail gating (§6)", () => {
   /** Create dispatcher with real-config (§6 values) guardrails. */
-  function makeGated(): { d: Dispatcher; g: Guardrails } {
+  function makeGated(over: Partial<DispatcherDeps> = {}): { d: Dispatcher; g: Guardrails } {
     const g = createGuardrails(realGuardrailsConfig(), { now: () => Date.now() });
     const d = createDispatcher({
       bus,
@@ -390,9 +390,55 @@ describe("dispatcher — guardrail gating (§6)", () => {
       hasOutstandingSpeech: () => false,
       addressedChain: createDefaultAddressedChain(),
       logger,
+      ...over,
     });
     return { d, g };
   }
+
+  const letterThrow = (ts: number, text = "Come sit with me by the window"): BusEnvelope => ({
+    source: "letters_source",
+    event_name: "proactive.letter_thrown_away",
+    ts,
+    payload: { text, written_at: ts - 2 * 86_400_000, read_at: null, past: false },
+  });
+
+  it("lets two throws within one second both reach the backend, the second as a waited line during a Focus", async () => {
+    const { d } = makeGated({ isDndOn: () => true });
+    d.start();
+    const first = letterThrow(NOW);
+    const second = letterThrow(NOW + 1, "I kept your seat warm");
+    bus.push(first);
+    bus.push(second);
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+    const trigger = vi.mocked(backendCaller.call).mock.calls[0]![0].trigger;
+    expect(trigger.event_name).toBe("proactive.letter_thrown_away");
+    expect(trigger.payload?.waited).toEqual([second]);
+    expect(d.recentDrops()).toEqual([]);
+    d.stop();
+  });
+
+  it("keeps a throw one second after a touch despite the os_event_watcher debounce", async () => {
+    const { d } = makeGated();
+    d.start();
+    bus.push(env({ source: "os_event_watcher", event_name: "proactive.touch_chest", ts: NOW }));
+    await vi.advanceTimersByTimeAsync(20);
+    callDeferred[0]?.resolve("ok");
+    await vi.advanceTimersByTimeAsync(20);
+    vi.mocked(backendCaller.call).mockClear();
+
+    await vi.advanceTimersByTimeAsync(1000);
+    bus.push(letterThrow(Date.now()));
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+    expect(vi.mocked(backendCaller.call).mock.calls[0]![0].trigger.event_name).toBe(
+      "proactive.letter_thrown_away",
+    );
+    expect(d.recentDrops().some((drop) => drop.reason === "guardrail_drop")).toBe(false);
+    d.stop();
+  });
 
   it("debounce drops a 2nd same-source tier2 within the window", async () => {
     const { d } = makeGated();
@@ -689,6 +735,16 @@ describe("dispatcher — do-not-disturb gate", () => {
     ["user_input_source", "user.text_submitted", { text: "hi" }],
     ["os_event_watcher", "proactive.head_pat", { cue_id: "head_pat", label: "head patted" }],
     ["addressed_source", "addressed.character", { from: "perlica", name: "Perlica", line: "hi" }],
+    [
+      "letters_source",
+      "proactive.letter_thrown_away",
+      {
+        text: "Come sit with me by the window",
+        written_at: NOW - 2 * 86_400_000,
+        read_at: null,
+        past: false,
+      },
+    ],
   ] as const)("lets %s %s through while a self-fired cue is held", async (source, event_name, payload) => {
     const d = make();
     // A held control cue proves the gate is active before the candidate is judged.

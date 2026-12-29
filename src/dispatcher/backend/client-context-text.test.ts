@@ -710,6 +710,55 @@ describe("renderClientContext — letter lines", () => {
   });
 });
 
+describe("renderClientContext — letter thrown away", () => {
+  const DAY = 86_400_000;
+  const CTX: InputContext = {
+    env: { timestamp: new Date(NOW).toISOString(), timezone: "Asia/Seoul" },
+  };
+
+  it.each([
+    [
+      "never read",
+      {
+        text: "Come sit with me by the window",
+        written_at: NOW - 2 * DAY,
+        read_at: null,
+        past: false,
+      },
+      'trigger: letter; the user threw away the character\'s letter "Come sit with me by the window" (written 2d ago, never read)',
+    ],
+    [
+      "read",
+      {
+        text: "I kept your seat warm",
+        written_at: NOW - 3 * DAY,
+        read_at: NOW - 3_600_000,
+        past: false,
+      },
+      'trigger: letter; the user threw away the character\'s letter "I kept your seat warm" (written 3d ago, read)',
+    ],
+    [
+      "past",
+      {
+        text: "The long walk home",
+        written_at: NOW - 5 * DAY,
+        read_at: NOW - 2 * DAY,
+        past: true,
+      },
+      'trigger: letter; the user threw away the character\'s past letter "The long walk home" (written 5d ago, read)',
+    ],
+  ])("renders the %s phrase", (_name, payload, headline) => {
+    const env: BusEnvelope = {
+      source: "letters_source",
+      event_name: "proactive.letter_thrown_away",
+      ts: NOW,
+      payload,
+    };
+    const lines = renderClientContext(buildClientContext(CTX, env), NOW).split("\n");
+    expect(lines.filter((line) => line.startsWith("trigger:"))).toEqual([headline]);
+  });
+});
+
 describe("renderClientContext — open characters line", () => {
   const openLine = (names: string[] | undefined) => {
     const cc = baseContext({ kind: "user" });
@@ -859,6 +908,7 @@ describe("renderClientContext — previous line", () => {
   it.each([
     ["user.text_submitted", "user message"],
     ["backend.time_sensitive", "backend"],
+    ["proactive.letter_thrown_away", "letter"],
   ])("renders a failed outcome of %s", (event_name, head) => {
     const cc = baseContext({ kind: "user" });
     cc.previous = { event_name, ended: "failed", ts: SINCE };
@@ -2763,6 +2813,17 @@ describe("renderClientContext — trigger and waited phrase fixtures", () => {
       event_name: "proactive.ui_control_changed",
       ts: FIXTURE_AT,
       payload: { control: "voice_muted", value: "muted" },
+    },
+    letter_thrown_away: {
+      source: "letters_source",
+      event_name: "proactive.letter_thrown_away",
+      ts: FIXTURE_AT,
+      payload: {
+        text: "Come sit with me by the window",
+        written_at: FIXTURE_AT - 2 * 86_400_000,
+        read_at: null,
+        past: false,
+      },
     },
     noticed: {
       source: "noticing",

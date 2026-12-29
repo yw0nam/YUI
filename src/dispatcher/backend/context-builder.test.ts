@@ -769,6 +769,35 @@ describe("buildClientContext — waited members", () => {
     ]);
   });
 
+  it("projects a letter throw into a waited member", () => {
+    const thrown: BusEnvelope = {
+      source: "letters_source",
+      event_name: "proactive.letter_thrown_away",
+      ts: 10,
+      payload: {
+        text: "Come sit with me by the window",
+        written_at: 1_716_999_000_000,
+        read_at: null,
+        past: false,
+      },
+    };
+
+    const client = buildClientContext(CTX, bundleEnv([thrown]));
+
+    expect(client.trigger.waited).toEqual([
+      {
+        kind: "letter",
+        at: 10,
+        letter_thrown_away: {
+          text: "Come sit with me by the window",
+          written_at: 1_716_999_000_000,
+          read_at: null,
+          past: false,
+        },
+      },
+    ]);
+  });
+
   it("projects focus into a waited member", () => {
     const focus: BusEnvelope = {
       source: "focus_source",
@@ -1149,6 +1178,37 @@ describe("buildClientContext — playful UI forwarding", () => {
       const client = buildClientContext(CTX, playfulEnv("proactive.ui_control_changed", payload));
       expect(client.trigger.kind).toBe("control");
       expect("ui_control_changed" in client.trigger).toBe(false);
+    }
+  });
+
+  it("projects a letter throw's payload and omits the field when its shape is wrong", () => {
+    const thrownEnv = (payload: Record<string, unknown>): BusEnvelope => ({
+      seq_id: 22,
+      source: "letters_source",
+      event_name: "proactive.letter_thrown_away",
+      ts: 1_717_000_000_000,
+      payload,
+    });
+    const payload = {
+      text: "Come sit with me by the window",
+      written_at: 1_716_999_000_000,
+      read_at: null,
+      past: false,
+    };
+    const valid = buildClientContext(CTX, thrownEnv(payload));
+    expect(valid.trigger.kind).toBe("letter");
+    expect(valid.trigger.letter_thrown_away).toEqual(payload);
+
+    for (const invalid of [
+      {},
+      { ...payload, text: 42 },
+      { ...payload, written_at: "yesterday" },
+      { ...payload, read_at: "later" },
+      { ...payload, past: "no" },
+    ]) {
+      const client = buildClientContext(CTX, thrownEnv(invalid));
+      expect(client.trigger.kind).toBe("letter");
+      expect("letter_thrown_away" in client.trigger).toBe(false);
     }
   });
 
