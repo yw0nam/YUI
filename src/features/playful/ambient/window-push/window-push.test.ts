@@ -857,6 +857,44 @@ it("an abort in the middle of the vanish leaves her visible on the floor", async
   expect(h.done).toEqual([]);
 });
 
+it("an agent move during the vanish of a seated start releases nothing and shows her", async () => {
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    seat: "window",
+    pet: { x: 500, y: 480, width: 300, height: 400 },
+  });
+  h.deferVanish();
+  const started = h.push.kickSettings("settings");
+  await h.flush();
+  expect(h.isHidden()).toBe(true);
+
+  h.abort("agent");
+  h.releaseVanish();
+  await h.flush();
+
+  expect(await started).toBe(false);
+  expect(h.timeline).toEqual(["hold", "vanish", "appear", "hold-off"]);
+  expect(h.events).toEqual(["vanish", "appear"]);
+  expect(h.isHidden()).toBe(false);
+});
+
+it("a start while suspended neither vanishes nor releases her seat", async () => {
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    seat: "window",
+    pet: { x: 500, y: 480, width: 300, height: 400 },
+    suspended: true,
+  });
+
+  expect(await h.push.kickSettings("settings")).toBe(false);
+  await h.flush();
+
+  expect(h.timeline).toEqual(["hold", "hold-off"]);
+  expect(h.events).toEqual([]);
+  expect(h.isHidden()).toBe(false);
+  expect(h.isSeated()).toBe(true);
+});
+
 it("stays beside a window on another monitor after a standing-start vanish", async () => {
   const h = harness({
     targets: [{ label: "settings", listed: FAR_SETTINGS }],
