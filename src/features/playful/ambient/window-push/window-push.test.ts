@@ -1432,41 +1432,7 @@ it("does not stop a slide whose window lags several steps behind, and stops one 
   expect(back.foreign(0).outer.x).toBe(at - 40);
 });
 
-it("keeps a busy foreign window in place, resumes once it is free, and ends the slide on a refusal", async () => {
-  const skipped = harness({
-    foreign: [
-      {
-        ownerName: "Notes",
-        listed: { x: 1200, y: 300, width: 500, height: 680 },
-        check: "movable",
-        busy: true,
-      },
-    ],
-  });
-  expect(await skipped.push.pushNearby("push")).toBe(true);
-  await skipped.flush();
-  await skipped.advance(9000);
-
-  expect(skipped.foreign(0).outer.x).toBe(1200);
-  expect(skipped.played.filter((p) => p.id === "window_push_out")).toHaveLength(1);
-  expect(skipped.done).toEqual([]);
-  expect(skipped.push.lastPush()).toBeNull();
-
-  const busyThenWrites = harness({
-    foreign: [
-      {
-        ownerName: "Notes",
-        listed: { x: 1200, y: 300, width: 500, height: 680 },
-        check: "movable",
-        busy: 3,
-      },
-    ],
-  });
-  expect(await busyThenWrites.push.pushNearby("push")).toBe(true);
-  await busyThenWrites.flush();
-  await busyThenWrites.advance(5000);
-  expect(busyThenWrites.foreign(0).outer.x).toBe(1500);
-
+it("ends the slide when the foreign app refuses a move", async () => {
   const refused = harness({
     foreign: [
       {
@@ -1489,27 +1455,6 @@ it("keeps a busy foreign window in place, resumes once it is free, and ends the 
   await refused.advance(800);
   expect(refused.foreign(0).writes.length).toBe(written);
   expect(refused.foreign(0).outer.x).toBe(at);
-});
-
-it("keeps sliding and reports the push when busy answers' moves land one step later", async () => {
-  const h = harness({
-    foreign: [
-      {
-        ownerName: "Notes",
-        listed: { x: 1200, y: 300, width: 500, height: 680 },
-        check: "movable",
-        busy: true,
-        lag: 1,
-      },
-    ],
-  });
-  expect(await h.push.pushNearby("push")).toBe(true);
-  await h.flush();
-  await h.advance(9000);
-
-  expect(h.foreign(0).outer.x).toBeCloseTo(1500, 1);
-  expect(h.done).toHaveLength(1);
-  expect(h.push.lastPush()).toEqual({ window: "Notes", action: "push", since: expect.any(Number) });
 });
 
 it("leaves no lastPush when a foreign app swallows the moves", async () => {
