@@ -1,6 +1,6 @@
 ---
 name: yui-own-time
-description: "YUI: a character's own time, when she follows something she wants to do. Load when a scheduled own-time run starts, when the user asks you to take time for yourself or to change or stop it, or when the user asks what you want to do these days."
+description: "YUI: a character's own time, when she follows something she wants to do. Load when a scheduled own-time run starts, when the user tells you to do your own thing or take time for yourself, or to change or stop it, or when the user asks what you want to do these days."
 license: PolyForm-Noncommercial-1.0.0
 ---
 
