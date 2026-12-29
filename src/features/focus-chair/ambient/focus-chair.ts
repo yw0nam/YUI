@@ -26,12 +26,13 @@ export interface Doze {
   since: number;
   /** Null while she dozes. */
   wokeAt: number | null;
+  depth: "light" | "deep";
 }
 
 export interface FocusChair {
   /** Null before her first doze and once she leaves the chair. */
   doze(): Doze | null;
-  /** Null while she is awake or out of the chair. */
+  /** How deep she dozes, or dozed up to a moment ago; null while she is up or out of the chair. */
   dozeDepth(): "light" | "deep" | null;
   dispose(): void;
 }
@@ -44,6 +45,8 @@ const SETTLE_MS = 1_500;
 const LIGHT_DOZE_MS = 2 * 60_000;
 /** Late enough that a pause to read or think does not sink her this far. */
 const DEEP_DOZE_MS = 5 * 60_000;
+/** Long enough for a turn whose lock is granted after the tick that woke her, and shorter than either wake clip. */
+const JUST_WOKE_MS = 1_000;
 
 export function createFocusChair(deps: FocusChairDeps): FocusChair {
   const now = deps.now ?? Date.now;
@@ -57,7 +60,6 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
   let quietSince = 0;
   let releaseGaze: (() => void) | null = null;
   let doze: Doze | null = null;
-  let depth: "light" | "deep" | null = null;
   let turnSinceDoze = false;
 
   const holdGaze = (held: boolean): void => {
@@ -69,11 +71,10 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     releaseGaze = null;
   };
 
-  const noteDoze = (dozing: boolean, at: number): void => {
-    const asleep = doze !== null && doze.wokeAt === null;
-    if (dozing === asleep) return;
-    if (dozing) doze = { since: at, wokeAt: null };
-    else if (doze) doze = { ...doze, wokeAt: at };
+  const noteDoze = (depth: Doze["depth"] | null, at: number): void => {
+    const asleep = doze?.wokeAt === null ? doze : null;
+    if (depth) doze = { since: asleep?.since ?? at, wokeAt: null, depth };
+    else if (asleep) doze = { ...asleep, wokeAt: at };
   };
 
   const canSit = (): boolean => !failed && deps.canStartMotion() && !deps.isEntranceRunning();
@@ -91,8 +92,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
       readySince = null;
       // A Focus started while she stands up finds her awake.
       quietSince = at;
-      noteDoze(false, at);
-      depth = null;
+      noteDoze(null, at);
       if (asked) {
         holdGaze(false);
         deps.renderer.setArmchair(null);
@@ -121,9 +121,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     const rest = restAt(at, reducedMotion);
     if (rest !== "watch") turnSinceDoze = false;
     holdGaze(rest !== "watch");
-    const sleeping = sat && rest !== "watch";
-    noteDoze(sleeping, at);
-    depth = sleeping ? (rest === "light_doze" ? "light" : "deep") : null;
+    noteDoze(!sat || rest === "watch" ? null : rest === "light_doze" ? "light" : "deep", at);
     deps.renderer.setArmchair({ rest, reducedMotion, turnSinceDoze });
   };
 
@@ -143,7 +141,6 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     sat = false;
     asked = false;
     doze = null;
-    depth = null;
     failed = event === "failed";
     holdGaze(false);
   });
@@ -153,7 +150,8 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
 
   return {
     doze: () => doze,
-    dozeDepth: () => depth,
+    dozeDepth: () =>
+      doze && (doze.wokeAt === null || now() - doze.wokeAt < JUST_WOKE_MS) ? doze.depth : null,
     dispose() {
       clearInterval(timer);
       deps.stage.removeEventListener("pointerdown", restartQuiet, true);

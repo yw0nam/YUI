@@ -6,7 +6,7 @@ export type ArmchairRest = "watch" | "light_doze" | "deep_doze";
 export interface ArmchairPresentation {
   rest: ArmchairRest;
   reducedMotion: boolean;
-  /** A turn has run since she last dozed; a wake by one does not nod back toward sleep. */
+  /** A turn has run, or speech was owed, since she last dozed; a wake by one does not nod back toward sleep. */
   turnSinceDoze: boolean;
 }
 

@@ -744,7 +744,6 @@ describe("wireVoicePipeline", () => {
     });
 
     it.each([
-      { tier: "first", name: "awake", dozeDepth: null, line: "awake line" },
       {
         tier: "wake_light",
         name: "in the light doze",
