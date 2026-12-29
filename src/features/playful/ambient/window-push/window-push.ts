@@ -241,8 +241,8 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     let stillReason: string | null = null;
     let offGuard: (() => void) | null = null;
     let offHold: (() => void) | null = null;
-    /** The mover that grabbed her, apart from the first abort reason the signal keeps. */
-    let takenBy: "drag" | "agent" | null = null;
+    /** A drag or an agent move took her window, apart from the first abort reason the signal keeps. */
+    let taken = false;
     const reacted: WindowPushReacted = {};
     const place = createReachPlace({
       frame: deps.frame,
@@ -267,7 +267,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       deps.locomotion.hold("window-push", true, {
         endsOnDrag: true,
         onAbort: (by) => {
-          takenBy = by;
+          taken = true;
           abort.abort(by);
         },
       });
@@ -293,7 +293,6 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         return;
       }
       if (!(await awaitPostureFree(deps.renderer, now, signal)) || signal.aborted) {
-        if (!signal.aborted) abort.abort("posture_held");
         return;
       }
       // She stands now: place her on the floor below where she sat, then plan again on it.
@@ -303,10 +302,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       }
       const planned = await findTarget(targetDeps, { clip, idle, onlyLabel });
       if (signal.aborted) return;
-      if (!planned) {
-        abort.abort("off_place");
-        return;
-      }
+      if (!planned) return;
       label = planned.label;
       log.info("window_push_start", { window: label, clip, cause });
       logged = true;
@@ -387,7 +383,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     } finally {
       offGuard?.();
       faceLease?.release();
-      await place.back(() => takenBy !== null);
+      await place.back(() => taken);
       offHold?.();
       if (claimed) {
         deps.hitTest.setMoving(false);
