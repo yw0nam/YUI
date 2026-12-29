@@ -211,6 +211,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     let faceLease: FaceLease | null = null;
     let stillReason: string | null = null;
     let marked = false;
+    let offGuard: (() => void) | null = null;
     const reacted: WindowPushReacted = {};
     const place = createReachPlace({
       frame: deps.frame,
@@ -236,6 +237,12 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         onAbort: (by) => abort.abort(by),
       });
       log.info("window_push_start", { window: label, clip, cause });
+      // The gate closing or a suspension ends the run wherever it is.
+      offGuard = deps.renderer.onTick(() => {
+        if (signal.aborted) return;
+        if (!deps.gate.etiquetteAllows()) abort.abort("gate");
+        else if (deps.hold.suspended()) abort.abort("suspended");
+      });
       // A seat or a peek lets her go before the push starts, and the first clip waits for it.
       if (deps.peek.active()) await deps.peek.exit();
       await deps.locomotion.abortTravel();
@@ -332,6 +339,8 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       if (!signal.aborted)
         log.warn("window_push_failed", { window: label, clip, error: String(err) });
     } finally {
+      offGuard?.();
+      offGuard = null;
       faceLease?.release();
       faceLease = null;
       if (marked) {
