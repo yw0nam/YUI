@@ -63,7 +63,7 @@ export function slideWindow(deps: {
     // The span from the last read x to the last written x bounds the frame a lagging window may show.
     let lastReadX = 0;
     let lastWrittenX = 0;
-    let wrote = false;
+    let sent = false;
     let inflight: Promise<void> | null = null;
     let settled = false;
     let off: (() => void) | null = null;
@@ -74,7 +74,7 @@ export function slideWindow(deps: {
       off?.();
       off = null;
       signal.removeEventListener("abort", onAbort);
-      if (!wrote) {
+      if (!sent) {
         resolve({ moved: 0, stillReason });
         return;
       }
@@ -101,17 +101,15 @@ export function slideWindow(deps: {
       const t = Math.min(1, Math.max(0, (now() - startedAt) / SLIDE_MS));
       const x = slideAt(fromX, travel, t);
       if (t >= 1) {
-        if (await target.moveTo(x, fromY)) {
-          wrote = true;
-          lastWrittenX = x;
-        }
+        await target.moveTo(x, fromY);
+        sent = true;
+        lastWrittenX = x;
         return settle(null);
       }
       if (x === lastWrittenX) return;
-      if (await target.moveTo(x, fromY)) {
-        wrote = true;
-        lastWrittenX = x;
-      }
+      await target.moveTo(x, fromY);
+      sent = true;
+      lastWrittenX = x;
     };
 
     const pump = (): void => {

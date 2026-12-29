@@ -1432,7 +1432,7 @@ it("does not stop a slide whose window lags several steps behind, and stops one 
   expect(back.foreign(0).outer.x).toBe(at - 40);
 });
 
-it("skips a busy foreign move without advancing the written x, and ends the slide on a refusal", async () => {
+it("keeps a busy foreign window in place, resumes once it is free, and ends the slide on a refusal", async () => {
   const skipped = harness({
     foreign: [
       {
