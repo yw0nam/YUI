@@ -21,7 +21,6 @@ import type { FaceLease, Renderer } from "../../../../renderer";
 import { type ChainClip, playClips } from "./clip-chain";
 import { findTarget, type PushTargetWindow } from "./find-target";
 import { pushWindowOf } from "./own-window";
-import type { PushClip } from "./plan";
 import { createReachPlace } from "./reach-place";
 import { type SlideResult, slideWindow } from "./slide";
 
@@ -38,7 +37,7 @@ export interface WindowPushReacted {
 
 export interface WindowPushDone {
   windowLabel: string;
-  clip: PushClip;
+  clip: WindowPushAction;
   cause: WindowPushCause;
   /** What really played in the run: the face lease and the motion claim that started. */
   reacted: WindowPushReacted;
@@ -54,7 +53,7 @@ export interface WindowPush {
   /** Kicks the Settings window `label` aside; true once she has started. */
   kickSettings(label: string): Promise<boolean>;
   /** Pushes or kicks the nearest target window at idle; true once she has started. */
-  pushNearby(clip: PushClip): Promise<boolean>;
+  pushNearby(clip: WindowPushAction): Promise<boolean>;
   /** Called once after a push moved its window and her body has settled; returns its disposer. */
   onDone(cb: (done: WindowPushDone) => void): () => void;
   /** The last idle push and when it moved its window; null before one and for Settings openers. */
@@ -97,7 +96,7 @@ export interface WindowPushDeps {
     walkTo(toX: number, onAccepted?: () => void): Promise<"arrived" | "lost">;
     cancel(): void;
   };
-  targets(): readonly string[];
+  targets: readonly string[];
   renderer: Pick<
     Renderer,
     | "onTick"
@@ -140,7 +139,7 @@ function reasonOf(signal: AbortSignal): string {
 }
 
 /** The clips of one push, in order, with the side the window sits on mirrored. */
-function chainClips(clip: PushClip, side: "left" | "right", wide: boolean): ChainClip[] {
+function chainClips(clip: WindowPushAction, side: "left" | "right", wide: boolean): ChainClip[] {
   const mirror = side === "left";
   if (clip === "kick") return [{ id: KICK_MOTION, mirror, contactS: KICK_CONTACT_S }];
   return [
@@ -172,7 +171,7 @@ function awaitPostureFree(
 /** Reports a settled run: the end log line, then lastPush and the done listeners when it moved. */
 function reportDone(args: {
   label: string;
-  clip: PushClip;
+  clip: WindowPushAction;
   cause: WindowPushCause;
   moved: number;
   /** Why the window stayed, or the abort reason, when it did not move. */
@@ -221,7 +220,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
 
   async function run(
     abort: AbortController,
-    clip: PushClip,
+    clip: WindowPushAction,
     cause: WindowPushCause,
     onlyLabel: string | undefined,
     resolveStarted: (started: boolean) => void,
@@ -412,7 +411,11 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     }
   }
 
-  function start(clip: PushClip, cause: WindowPushCause, onlyLabel?: string): Promise<boolean> {
+  function start(
+    clip: WindowPushAction,
+    cause: WindowPushCause,
+    onlyLabel?: string,
+  ): Promise<boolean> {
     if (disposed || active !== null) return Promise.resolve(false);
     const abort = new AbortController();
     active = abort;

@@ -498,7 +498,7 @@ function harness(
       },
     },
     walker,
-    targets: () => targets.map((t) => t.state.listed.ownLabel as string),
+    targets: targets.map((t) => t.state.listed.ownLabel as string),
     renderer: {
       onTick: (cb) => {
         tickListeners.add(cb);
