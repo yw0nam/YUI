@@ -100,6 +100,19 @@ pub fn screen_lock_state() -> bool {
     SCREEN_LOCKED.load(Ordering::Relaxed)
 }
 
+/// Whether the primary mouse button is down, `false` where the platform cannot read it.
+#[command]
+pub fn primary_button_is_down() -> bool {
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    {
+        platform_lbutton_is_down()
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        false
+    }
+}
+
 // ─── Window-sit drop: release signal + window list ───────────────────────────
 
 /// One on-screen window, all measurements in points (top-left origin).
@@ -121,7 +134,8 @@ pub struct WindowAtPoint {
 
 /// Lists every foreign on-screen window, plus YUI's own Threads window (as its
 /// visible panel) while it is on screen, in front-to-back (topmost first) order, each in logical points
-/// (top-left origin).
+/// (top-left origin). With `own_windows` true it also keeps YUI's visible
+/// Settings windows, each named by its Tauri label.
 ///
 /// Excludes YUI's other windows and platform chrome (menu bar / Dock / wallpaper
 /// on macOS; taskbar / desktop on Windows). The frontend uses the full list for
@@ -129,21 +143,43 @@ pub struct WindowAtPoint {
 /// and so cannot be resolved by a point-in-rect hit-test. Platforms without an
 /// enumeration implementation return `Ok(Vec::new())`.
 #[command]
-pub fn list_windows(app: AppHandle) -> Result<Vec<WindowAtPoint>, String> {
+pub fn list_windows(
+    app: AppHandle,
+    own_windows: Option<bool>,
+) -> Result<Vec<WindowAtPoint>, String> {
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     {
+        let named_own = if own_windows.unwrap_or(false) {
+            settings_window_numbers(&app)
+        } else {
+            Vec::new()
+        };
         Ok(pure_helpers::filter_listed(
             platform_windows(),
             std::process::id() as i32,
-            crate::threads_window::window_number(&app),
-            &[],
+            crate::threads_window::window_number(&app, crate::threads_window::LABEL),
+            &named_own,
         ))
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
-        let _ = app;
+        let _ = (app, own_windows);
         Ok(Vec::new())
     }
+}
+
+/// Window number and Tauri label of each visible Settings window.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn settings_window_numbers(app: &AppHandle) -> Vec<(u32, String)> {
+    app.webview_windows()
+        .into_iter()
+        .filter(|(label, _)| label == "settings" || label.starts_with("settings-"))
+        .filter(|(_, window)| window.is_visible().unwrap_or(false))
+        .filter_map(|(label, _)| {
+            let number = crate::threads_window::window_number(app, &label)?;
+            Some((number, label))
+        })
+        .collect()
 }
 
 /// One window's current bounds in logical points, or `None` when the platform cannot read it.

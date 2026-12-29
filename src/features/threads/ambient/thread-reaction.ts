@@ -252,7 +252,7 @@ export function createThreadReaction(deps: ThreadReactionDeps): { dispose(): voi
     if (cause.cause === "tap") {
       const windows = await wait(deps.listWindows());
       if (!valid()) return "stopped";
-      const entry = windows.find((w) => w.threadsWindow);
+      const entry = windows.find((w) => w.ownLabel === "threads");
       // The chip's open is still in flight: isOpen turns true before the window is on screen.
       if (!entry) return "not-ready";
       const fields = { cause: cause.cause, window: "open" as const };
@@ -263,7 +263,7 @@ export function createThreadReaction(deps: ThreadReactionDeps): { dispose(): voi
     }
     const windows = deps.threadsWindow.isOpen() ? await wait(deps.listWindows()) : null;
     if (!valid()) return "stopped";
-    const entry = windows?.find((w) => w.threadsWindow);
+    const entry = windows?.find((w) => w.ownLabel === "threads");
     const front = entry && windows ? windows.slice(0, windows.indexOf(entry)) : [];
     const where = !windows
       ? "closed"

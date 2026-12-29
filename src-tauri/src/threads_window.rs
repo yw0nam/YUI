@@ -6,10 +6,10 @@ use tauri::{Manager, WebviewWindow};
 
 pub(crate) const LABEL: &str = "threads";
 
-/// The Threads window's native window number, `None` when it does not exist or has none yet.
+/// The native window number of the window labelled `label`, `None` when it does not exist or has none yet.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-pub(crate) fn window_number<R: Runtime>(app: &AppHandle<R>) -> Option<u32> {
-    let window = app.get_webview_window(LABEL)?;
+pub(crate) fn window_number<R: Runtime>(app: &AppHandle<R>, label: &str) -> Option<u32> {
+    let window = app.get_webview_window(label)?;
     #[cfg(target_os = "macos")]
     {
         with_ns_window(&window, |ns| Ok(ns.windowNumber()))

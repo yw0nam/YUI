@@ -3,6 +3,7 @@ const COMMANDS: &[&str] = &[
     "drag_window",
     "list_windows",
     "window_bounds",
+    "primary_button_is_down",
     "quit_app",
     "list_screen_sources",
     "screen_recording_permission",

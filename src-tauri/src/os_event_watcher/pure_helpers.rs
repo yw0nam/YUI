@@ -149,7 +149,6 @@ pub(super) fn filter_listed(
     threads_number: Option<u32>,
     named_own: &[(u32, String)],
 ) -> Vec<WindowAtPoint> {
-    let _ = named_own;
     windows
         .into_iter()
         .filter_map(|w| {
@@ -167,7 +166,13 @@ pub(super) fn filter_listed(
                     ..w
                 })
             } else {
-                None
+                named_own
+                    .iter()
+                    .find(|(number, _)| *number == w.window_number)
+                    .map(|(_, label)| WindowAtPoint {
+                        own_label: Some(label.clone()),
+                        ..w
+                    })
             }
         })
         .collect()
@@ -630,7 +635,7 @@ mod tests {
     #[test]
     fn listed_drops_a_pet_window_either_way() {
         let own = 4242;
-        let asked = vec![(9, "settings".to_string())];
+        let asked = [(9, "settings".to_string())];
         let windows = || vec![numbered(own, 7), numbered(own, 8)];
         for named in [&[][..], &asked[..]] {
             let listed = filter_listed(windows(), own, Some(7), named);

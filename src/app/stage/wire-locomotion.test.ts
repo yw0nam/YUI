@@ -120,7 +120,7 @@ const PERCH_HOST: WindowRect = {
   ownerName: "Editor",
   pid: 7,
   windowNumber: 7,
-  threadsWindow: false,
+  ownLabel: null,
 };
 
 /** A window wall the floor climber can approach from her feet at x 1000. */
@@ -133,7 +133,7 @@ const CLIMB_WALL: WindowRect = {
   ownerName: "Chat",
   pid: 9,
   windowNumber: 9,
-  threadsWindow: false,
+  ownLabel: null,
 };
 
 const noopLog = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} };
@@ -575,7 +575,7 @@ describe("wireLocomotion", () => {
       ownerName: "Editor",
       pid: 42,
       windowNumber: 7,
-      threadsWindow: false,
+      ownLabel: null,
     };
     const s = await setup({
       position: { x: 800, y: 400 },

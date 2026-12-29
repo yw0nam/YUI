@@ -28,7 +28,7 @@ const TARGET: WindowRect = {
   ownerName: "Messages",
   pid: 11,
   windowNumber: 5,
-  threadsWindow: false,
+  ownLabel: null,
 };
 
 async function wire(

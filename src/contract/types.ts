@@ -1000,13 +1000,13 @@ export interface ScreenRect {
   height: number;
 }
 
-/** An on-screen foreign window (matches the Rust `list_windows()` / `WindowAtPoint` payload, points). */
+/** An on-screen window (matches the Rust `list_windows()` / `WindowAtPoint` payload, points). */
 export interface WindowRect extends ScreenRect {
   name: string | null;
   ownerName: string | null;
   pid: number;
   /** kCGWindowNumber — stable window identity used to track the perched window across the stack. */
   windowNumber: number;
-  /** YUI's own Threads window, the one own window `list_windows` keeps. */
-  threadsWindow: boolean;
+  /** The Tauri label when `list_windows` kept and named this YUI window; null for foreign windows. */
+  ownLabel: string | null;
 }

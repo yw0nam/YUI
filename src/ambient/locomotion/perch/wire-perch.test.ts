@@ -47,7 +47,7 @@ const HOST: WindowRect = {
   ownerName: "Notes",
   pid: 11,
   windowNumber: 42,
-  threadsWindow: false,
+  ownLabel: null,
 };
 
 const NEIGHBOUR: WindowRect = {
@@ -59,7 +59,7 @@ const NEIGHBOUR: WindowRect = {
   ownerName: "Messages",
   pid: 12,
   windowNumber: 7,
-  threadsWindow: false,
+  ownLabel: null,
 };
 
 const PERCH_CFG: PerchWalkConfig = {
