@@ -87,11 +87,7 @@ export interface ForeignTargetSpec {
   /** The real outer frame `window_bounds` reads, when it differs from the listed frame. */
   outer?: ScreenRect;
   /** The native check's verdict; an array answers in order and repeats the last. */
-  check:
-    | "movable"
-    | "in_use"
-    | "fixed"
-    | readonly ("movable" | "in_use" | "fixed")[];
+  check: "movable" | "in_use" | "fixed" | readonly ("movable" | "in_use" | "fixed")[];
   /** How many writes the window shows behind the latest write. */
   lag?: number;
   /** The app is busy: true answers false every time, a number answers false that many times. */
@@ -356,6 +352,7 @@ export function createPushScene(opts: PushSceneOpts = {}) {
         state.writes.push([x, y]);
         state.outer.x = x;
         state.outer.y = y;
+        return true;
       },
       isFocused: async () => {
         alive();

@@ -101,14 +101,14 @@ export function slideWindow(deps: {
       const t = Math.min(1, Math.max(0, (now() - startedAt) / SLIDE_MS));
       const x = slideAt(fromX, travel, t);
       if (t >= 1) {
-        if ((await target.moveTo(x, fromY)) !== false) {
+        if (await target.moveTo(x, fromY)) {
           wrote = true;
           lastWrittenX = x;
         }
         return settle(null);
       }
       if (x === lastWrittenX) return;
-      if ((await target.moveTo(x, fromY)) !== false) {
+      if (await target.moveTo(x, fromY)) {
         wrote = true;
         lastWrittenX = x;
       }

@@ -12,12 +12,12 @@ import { settingsWindowLabel } from "../../../io/window/openers/settings-window"
 import { THREADS_WINDOW_LABEL } from "../../../io/window/openers/threads-window";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import { createLogger } from "../../../logger";
-import type { ExcludedAppsSettings } from "../../../settings/playful/excluded-apps-settings";
 import type { Renderer } from "../../../renderer";
 import type { MoodEmotion } from "../../../settings/mood/mood-store";
+import type { ExcludedAppsSettings } from "../../../settings/playful/excluded-apps-settings";
 import { createAngryOpen } from "../ambient/window-push/angry-open";
-import { createIdlePush } from "../ambient/window-push/idle-push";
 import type { ForeignWindowCheck } from "../ambient/window-push/find-target";
+import { createIdlePush } from "../ambient/window-push/idle-push";
 import {
   createWindowPush,
   type OtherAppsDeps,
@@ -121,7 +121,22 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
   const windowPush = createWindowPush({
     listWindows:
       deps.listWindows ?? (() => invoke<WindowRect[]>("list_windows", { ownWindows: true })),
-    windowByLabel: deps.windowByLabel ?? screenWindowByLabel,
+    windowByLabel:
+      deps.windowByLabel ??
+      (async (label) => {
+        const win = await screenWindowByLabel(label);
+        return (
+          win && {
+            frame: win.frame,
+            moveTo: async (x, y) => {
+              await win.moveTo(x, y);
+              return true;
+            },
+            isFocused: win.isFocused,
+            isFullscreen: win.isFullscreen,
+          }
+        );
+      }),
     primaryButtonDown: deps.primaryButtonDown ?? (() => invoke<boolean>("primary_button_is_down")),
     cursor: deps.cursor ?? { point: (fresh) => screenCursor().point(fresh) },
     frame: deps.locomotion.frame,

@@ -555,8 +555,7 @@ describe("planPush", () => {
   ])("$name", ({ expected, ...row }) => {
     const canPush =
       row.canPush ??
-      ((window: ListedWindow) =>
-        window.ownLabel !== null && row.targets.includes(window.ownLabel));
+      ((window: ListedWindow) => window.ownLabel !== null && row.targets.includes(window.ownLabel));
     const result = planPush({
       windows: row.windows,
       canPush,

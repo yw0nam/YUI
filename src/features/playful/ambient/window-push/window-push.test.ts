@@ -1273,8 +1273,16 @@ it("a kick that fails after the claim answers false only once she is let go and 
 it("leaves out a fixed foreign window and plans for the next, and moves nothing when none is movable", async () => {
   const h = harness({
     foreign: [
-      { ownerName: "Google Chrome", listed: { x: 700, y: 300, width: 500, height: 680 }, check: "fixed" },
-      { ownerName: "Notes", listed: { x: 1200, y: 300, width: 500, height: 680 }, check: "movable" },
+      {
+        ownerName: "Google Chrome",
+        listed: { x: 700, y: 300, width: 500, height: 680 },
+        check: "fixed",
+      },
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
     ],
   });
   expect(await h.push.pushNearby("push")).toBe(true);
@@ -1288,7 +1296,11 @@ it("leaves out a fixed foreign window and plans for the next, and moves nothing 
 
   const none = harness({
     foreign: [
-      { ownerName: "Google Chrome", listed: { x: 700, y: 300, width: 500, height: 680 }, check: "fixed" },
+      {
+        ownerName: "Google Chrome",
+        listed: { x: 700, y: 300, width: 500, height: 680 },
+        check: "fixed",
+      },
     ],
   });
   expect(await none.push.pushNearby("push")).toBe(false);
@@ -1304,7 +1316,11 @@ it("skips a foreign window that is excluded, has no app name or is in use, and p
       { ownerName: null, listed: { x: 500, y: 300, width: 300, height: 680 }, check: "movable" },
       { ownerName: "Slack", listed: { x: 700, y: 300, width: 300, height: 680 }, check: "movable" },
       { ownerName: "Safari", listed: { x: 750, y: 300, width: 400, height: 680 }, check: "in_use" },
-      { ownerName: "Notes", listed: { x: 1200, y: 300, width: 500, height: 680 }, check: "movable" },
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
     ],
   });
   expect(await h.push.pushNearby("push")).toBe(true);
@@ -1368,7 +1384,11 @@ it("does not stop a slide whose window lags several steps behind, and stops one 
 
   const back = harness({
     foreign: [
-      { ownerName: "Notes", listed: { x: 1200, y: 300, width: 500, height: 680 }, check: "movable" },
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
     ],
   });
   expect(await back.push.pushNearby("push")).toBe(true);
@@ -1425,7 +1445,11 @@ it("skips a busy foreign move without advancing the written x, and ends the slid
 
   const refused = harness({
     foreign: [
-      { ownerName: "Notes", listed: { x: 1200, y: 300, width: 500, height: 680 }, check: "movable" },
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
     ],
   });
   expect(await refused.push.pushNearby("push")).toBe(true);
@@ -1464,11 +1488,22 @@ it("leaves no lastPush when a foreign app swallows the moves", async () => {
   expect(h.push.lastPush()).toBeNull();
 });
 
-it.each(["walk", "slide"] as const)("ends the run when the foreign target closes during the %s", async (when) => {
+it.each([
+  "walk",
+  "slide",
+] as const)("ends the run when the foreign target closes during the %s", async (when) => {
   const h = harness({
     foreign: [
-      { ownerName: "Notes", listed: { x: 1200, y: 300, width: 500, height: 680 }, check: "movable" },
-      { ownerName: "Safari", listed: { x: 1200, y: 300, width: 400, height: 680 }, check: "movable" },
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
+      {
+        ownerName: "Safari",
+        listed: { x: 1200, y: 300, width: 400, height: 680 },
+        check: "movable",
+      },
     ],
   });
   if (when === "walk") {

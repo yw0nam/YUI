@@ -5,7 +5,6 @@ import { createStateReader } from "../../../dispatcher/backend/state-snapshot";
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import type { OsEventPayload } from "../../../io/window/tauri-listen";
 import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
-import type { WindowPushLast } from "../ambient/window-push/window-push";
 import {
   createPushScene,
   type ForeignTargetSpec,
@@ -14,6 +13,7 @@ import {
   type TargetSpec,
   THREADS_FRAME,
 } from "../ambient/window-push/test-helpers";
+import type { WindowPushLast } from "../ambient/window-push/window-push";
 import { wireWindowPush } from "./wire-window-push";
 
 const MIN = 60_000;
@@ -278,7 +278,11 @@ it("leaves foreign windows alone when the switch is off, and still pushes its ow
 it("reads the move permission once per idle push and pushes nothing when it is denied", async () => {
   const denied = harness({
     foreign: [
-      { ownerName: "Notes", listed: { x: 1200, y: 300, width: 500, height: 680 }, check: "movable" },
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
     ],
     otherApps: { permission: "denied" },
   });
@@ -294,7 +298,11 @@ it("reads the move permission once per idle push and pushes nothing when it is d
   // Read once at the start: a second answer of denied is never asked for.
   const once = harness({
     foreign: [
-      { ownerName: "Notes", listed: { x: 1200, y: 300, width: 500, height: 680 }, check: "movable" },
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
     ],
     otherApps: { permission: ["granted", "denied"] },
   });
@@ -372,33 +380,33 @@ it("gives a bound character no foreign target", async () => {
   expect(h.permissionCalls()).toBe(0);
 });
 
-it.each(["switch", "excluded"] as const)(
-  "ends the run when the foreign target stops being allowed during the walk (%s)",
-  async (how) => {
-    const h = harness({
-      foreign: [
-        {
-          ownerName: "Notes",
-          listed: { x: 1200, y: 300, width: 500, height: 680 },
-          check: "movable",
-        },
-      ],
-    });
-    h.setNow(1_000_000 + 20 * MIN);
-    h.deferWalk();
-    h.emitIdle(10_000);
-    await h.flush();
-    expect(h.played.map((p) => p.id)).toContain("walk");
+it.each([
+  "switch",
+  "excluded",
+] as const)("ends the run when the foreign target stops being allowed during the walk (%s)", async (how) => {
+  const h = harness({
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
+    ],
+  });
+  h.setNow(1_000_000 + 20 * MIN);
+  h.deferWalk();
+  h.emitIdle(10_000);
+  await h.flush();
+  expect(h.played.map((p) => p.id)).toContain("walk");
 
-    // She walks to the window; then the switch goes off or the app is excluded.
-    if (how === "switch") h.setOtherAppsEnabled(false);
-    else h.setExcludedApps(["Notes"]);
-    h.releaseWalk();
-    await h.flush();
-    await h.advance(9000);
+  // She walks to the window; then the switch goes off or the app is excluded.
+  if (how === "switch") h.setOtherAppsEnabled(false);
+  else h.setExcludedApps(["Notes"]);
+  h.releaseWalk();
+  await h.flush();
+  await h.advance(9000);
 
-    expect(h.played.map((p) => p.id)).toEqual(["walk", "idle"]);
-    expect(h.foreign(0).writes).toEqual([]);
-    expect(h.foreign(0).outer.x).toBe(1200);
-  },
-);
+  expect(h.played.map((p) => p.id)).toEqual(["walk", "idle"]);
+  expect(h.foreign(0).writes).toEqual([]);
+  expect(h.foreign(0).outer.x).toBe(1200);
+});

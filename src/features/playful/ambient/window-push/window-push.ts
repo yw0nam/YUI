@@ -3,19 +3,24 @@
 import type { HoldOptions } from "../../../../ambient/locomotion/hold/holds";
 import { createPostureWait } from "../../../../ambient/locomotion/posture-wait";
 import type { WalkConfig } from "../../../../config/validators/avatar/types";
-import type { EmotionId, WindowPushAction, WindowPushWindow, WindowRect } from "../../../../contract";
+import type {
+  EmotionId,
+  WindowPushAction,
+  WindowPushWindow,
+  WindowRect,
+} from "../../../../contract";
 import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
 import type { ScreenMonitor, ScreenWindow } from "../../../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../../../logger";
 import type { FaceLease, Renderer } from "../../../../renderer";
 import { type ChainClip, playClips } from "./clip-chain";
-import { createForeignWindow } from "./foreign-window";
 import {
   type ForeignWindowCheck,
   findTarget,
   type PushTargetId,
   type PushTargetWindow,
 } from "./find-target";
+import { createForeignWindow } from "./foreign-window";
 import { createReachPlace } from "./reach-place";
 import { type SlideResult, slideWindow } from "./slide";
 
@@ -282,7 +287,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     try {
       // The permission is read once per idle push, and only while the switch is on.
       let foreignAllowed = false;
-      if (idle && otherApps && otherApps.enabled()) {
+      if (idle && otherApps?.enabled()) {
         const permission = await otherApps.permission().catch(() => "denied" as const);
         foreignAllowed = permission !== "denied";
       }
