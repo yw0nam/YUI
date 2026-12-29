@@ -132,6 +132,8 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
         await deps.renderer.vanish();
       }
       if (takenByMover()) return false;
+      // The sit moves her window before it can fail, so she is away from home from here.
+      away = true;
       const sat = await deps.sitOn(target.windowNumber, { shouldAbort: takenByMover });
       if (!sat) return false;
       away = false;
