@@ -16,6 +16,17 @@ export interface AngryOpenDeps {
   reducedMotion(): boolean;
 }
 
-export function createAngryOpen(_deps: AngryOpenDeps): () => Promise<void> {
-  return async () => {};
+export function createAngryOpen(deps: AngryOpenDeps): () => Promise<void> {
+  return async () => {
+    if (
+      deps.gate.canKickWindow() &&
+      deps.availability.isConversationFree() &&
+      deps.availability.canClaimBody()
+    ) {
+      if (await deps.kick()) {
+        deps.gate.markWindowKick();
+        return;
+      }
+    }
+  };
 }
