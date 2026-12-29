@@ -1363,6 +1363,30 @@ it("leaves a foreign window in place when it is in use at the contact, and the c
   expect(h.done).toEqual([]);
 });
 
+it("plays the clip and leaves the foreign window when its app is excluded after the look before the contact", async () => {
+  const h = harness({
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
+    ],
+  });
+  expect(await h.push.pushNearby("push")).toBe(true);
+  await h.flush();
+
+  // The look after the walk chose Notes; the app is excluded during the clip, before the contact.
+  await h.advance(1100);
+  h.setExcludedApps(["Notes"]);
+  await h.advance(9000);
+
+  expect(h.foreign(0).writes).toEqual([]);
+  expect(h.foreign(0).outer.x).toBe(1200);
+  expect(h.played.filter((p) => p.id === "window_push_out")).toHaveLength(1);
+  expect(h.done).toEqual([]);
+});
+
 it("does not stop a slide whose window lags several steps behind, and stops one moved back", async () => {
   const lagging = harness({
     foreign: [
@@ -1408,7 +1432,7 @@ it("does not stop a slide whose window lags several steps behind, and stops one 
   expect(back.foreign(0).outer.x).toBe(at - 40);
 });
 
-it("skips a busy foreign move without advancing the written x, and ends the slide on a refusal", async () => {
+it("keeps a busy foreign window in place, resumes once it is free, and ends the slide on a refusal", async () => {
   const skipped = harness({
     foreign: [
       {
@@ -1467,6 +1491,27 @@ it("skips a busy foreign move without advancing the written x, and ends the slid
   expect(refused.foreign(0).outer.x).toBe(at);
 });
 
+it("keeps sliding and reports the push when busy answers' moves land one step later", async () => {
+  const h = harness({
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+        busy: true,
+        lag: 1,
+      },
+    ],
+  });
+  expect(await h.push.pushNearby("push")).toBe(true);
+  await h.flush();
+  await h.advance(9000);
+
+  expect(h.foreign(0).outer.x).toBeCloseTo(1500, 1);
+  expect(h.done).toHaveLength(1);
+  expect(h.push.lastPush()).toEqual({ window: "Notes", action: "push", since: expect.any(Number) });
+});
+
 it("leaves no lastPush when a foreign app swallows the moves", async () => {
   const h = harness({
     foreign: [
@@ -1484,6 +1529,36 @@ it("leaves no lastPush when a foreign app swallows the moves", async () => {
 
   expect(h.foreign(0).outer.x).toBe(1200);
   expect(h.played.filter((p) => p.id === "window_push_out")).toHaveLength(1);
+  expect(h.done).toEqual([]);
+  expect(h.push.lastPush()).toBeNull();
+});
+
+it("leaves no lastPush when an app swallowed the moves and the user then drags its window", async () => {
+  const h = harness({
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+        swallow: true,
+      },
+    ],
+  });
+  expect(await h.push.pushNearby("push")).toBe(true);
+  await h.flush();
+  await h.advance(3700);
+  await h.advance(70);
+  expect(h.foreign(0).outer.x).toBe(1200);
+  const written = h.foreign(0).writes.length;
+  expect(written).toBeGreaterThan(0);
+
+  // The app swallowed her writes; the user then drags the window during the slide.
+  h.foreign(0).outer.x = 1600;
+  await h.advance(800);
+  expect(h.foreign(0).writes.length).toBe(written);
+  expect(h.foreign(0).outer.x).toBe(1600);
+
+  await h.advance(5000);
   expect(h.done).toEqual([]);
   expect(h.push.lastPush()).toBeNull();
 });
@@ -1537,7 +1612,18 @@ it.each([
     expect(h.foreign(0).writes.length).toBe(written);
     expect(h.foreign(0).outer.x).toBe(at);
     await h.advance(5000);
-    expect(h.done).toEqual([]);
-    expect(h.push.lastPush()).toBeNull();
+    expect(h.done).toEqual([
+      {
+        windowLabel: "other_app",
+        clip: "push",
+        cause: "idle",
+        reacted: { motion: "window_push_out" },
+      },
+    ]);
+    expect(h.push.lastPush()).toEqual({
+      window: "Notes",
+      action: "push",
+      since: expect.any(Number),
+    });
   }
 });

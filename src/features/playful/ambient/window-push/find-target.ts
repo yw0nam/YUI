@@ -20,8 +20,8 @@ export type ForeignWindowCheck = "movable" | "in_use" | "fixed";
 export interface PushTargetWindow extends Pick<ScreenWindow, "frame"> {
   /** Moves the window; true when written, false when the move was skipped (busy). */
   moveTo(x: number, y: number): Promise<boolean>;
-  isFocused(): Promise<boolean>;
-  isFullscreen(): Promise<boolean>;
+  /** Why the window may not move, or null when it may: "focused" (idle only), "fullscreen", or a foreign check's reason. */
+  blockedReason(idle: boolean): Promise<string | null>;
 }
 
 /** The window, side, standing place and slide end a push was planned for. */
@@ -51,7 +51,7 @@ export interface ForeignTargets {
   /** The native check for one chosen foreign window. */
   check(pid: number, windowNumber: number): Promise<ForeignWindowCheck>;
   /** The target port for one foreign window. */
-  window(pid: number, windowNumber: number): PushTargetWindow;
+  window(pid: number, windowNumber: number, app: string): PushTargetWindow;
 }
 
 interface FindTargetDeps {
@@ -116,8 +116,7 @@ export async function findTarget(
     if (!windows.some((w) => w.ownLabel === label)) continue;
     const win = await deps.windowByLabel(label);
     if (!win) continue;
-    if (await win.isFullscreen()) continue;
-    if (args.idle && (await win.isFocused())) continue;
+    if ((await win.blockedReason(args.idle)) !== null) continue;
     allowedOwn.add(label);
     handles.set(label, win);
   }
@@ -185,14 +184,15 @@ export async function findTarget(
         fact: pushWindowOf(win.ownLabel),
       };
     }
-    if (!deps.foreign) return null;
+    const app = appOf(win);
+    if (!deps.foreign || app === null) return null;
     if ((await deps.foreign.check(win.pid, win.windowNumber)) === "movable") {
       return {
         plan,
-        target: deps.foreign.window(win.pid, win.windowNumber),
+        target: deps.foreign.window(win.pid, win.windowNumber, app),
         id: { kind: "foreign", pid: win.pid, windowNumber: win.windowNumber },
         label: "other_app",
-        fact: appOf(win),
+        fact: app,
       };
     }
     rejected.add(foreignKey(win));

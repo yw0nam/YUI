@@ -16,7 +16,7 @@ const FOREIGN_TOLERANCE_PT = 4;
 const MIN_MOVED_PT = 4;
 
 export interface SlideResult {
-  /** Where the window's x was last written, minus where it started; 0 when nothing was written. */
+  /** Travel of the frame read after the last write, or of the last frame read before the user took the window or the read failed; 0 under 4 pt or when nothing was sent. */
   moved: number;
   /** Why the window stayed at contact, or null when it may move. */
   stillReason: string | null;
@@ -63,28 +63,33 @@ export function slideWindow(deps: {
     // The span from the last read x to the last written x bounds the frame a lagging window may show.
     let lastReadX = 0;
     let lastWrittenX = 0;
-    let wrote = false;
+    let sent = false;
     let inflight: Promise<void> | null = null;
     let settled = false;
     let off: (() => void) | null = null;
 
-    const settle = (stillReason: string | null): void => {
+    const settle = (stillReason: string | null, userHasWindow = false): void => {
       if (settled) return;
       settled = true;
       off?.();
       off = null;
       signal.removeEventListener("abort", onAbort);
-      if (!wrote) {
+      if (!sent) {
         resolve({ moved: 0, stillReason });
+        return;
+      }
+      const travelOf = (x: number): number => {
+        const travel = x - fromX;
+        return Math.abs(travel) < MIN_MOVED_PT ? 0 : travel;
+      };
+      if (userHasWindow) {
+        resolve({ moved: travelOf(lastReadX), stillReason });
         return;
       }
       void target
         .frame()
-        .then((frame) => {
-          const travel = frame.x - fromX;
-          resolve({ moved: Math.abs(travel) < MIN_MOVED_PT ? 0 : travel, stillReason });
-        })
-        .catch(() => resolve({ moved: 0, stillReason }));
+        .then((frame) => resolve({ moved: travelOf(frame.x), stillReason }))
+        .catch(() => resolve({ moved: travelOf(lastReadX), stillReason }));
     };
     const onAbort = (): void => settle(null);
 
@@ -93,25 +98,23 @@ export function slideWindow(deps: {
       const low = Math.min(lastReadX, lastWrittenX) - FOREIGN_TOLERANCE_PT;
       const high = Math.max(lastReadX, lastWrittenX) + FOREIGN_TOLERANCE_PT;
       if (frame.x < low || frame.x > high || Math.abs(frame.y - fromY) > FOREIGN_TOLERANCE_PT) {
-        return settle(null);
+        return settle(null, true);
       }
       lastReadX = frame.x;
-      if ((await buttonDown()) && (await cursorOnWindow(frame))) return settle(null);
+      if ((await buttonDown()) && (await cursorOnWindow(frame))) return settle(null, true);
       if (settled) return;
       const t = Math.min(1, Math.max(0, (now() - startedAt) / SLIDE_MS));
       const x = slideAt(fromX, travel, t);
       if (t >= 1) {
-        if (await target.moveTo(x, fromY)) {
-          wrote = true;
-          lastWrittenX = x;
-        }
+        await target.moveTo(x, fromY);
+        sent = true;
+        lastWrittenX = x;
         return settle(null);
       }
       if (x === lastWrittenX) return;
-      if (await target.moveTo(x, fromY)) {
-        wrote = true;
-        lastWrittenX = x;
-      }
+      await target.moveTo(x, fromY);
+      sent = true;
+      lastWrittenX = x;
     };
 
     const pump = (): void => {
@@ -132,15 +135,13 @@ export function slideWindow(deps: {
       let blocked: string | null;
       let frame: ScreenRect;
       try {
-        const [focused, fullscreen, button, window] = await Promise.all([
-          idle ? target.isFocused() : Promise.resolve(false),
-          target.isFullscreen(),
+        const [blockedBy, button, window] = await Promise.all([
+          target.blockedReason(idle),
           buttonDown(),
           target.frame(),
         ]);
         frame = window;
-        if (focused) blocked = "focused";
-        else if (fullscreen) blocked = "fullscreen";
+        if (blockedBy !== null) blocked = blockedBy;
         else if (button && (await cursorOnWindow(frame))) blocked = "button";
         else blocked = null;
       } catch {

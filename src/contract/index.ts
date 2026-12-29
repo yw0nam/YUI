@@ -120,7 +120,6 @@ export type {
   WaitedItem,
   WindowPushAction,
   WindowPushFact,
-  WindowPushWindow,
   WindowRect,
 } from "./types";
 
