@@ -65,6 +65,8 @@ function harness(
     /** Her window frame in screen points, by default (500, 680) 300 × 400. */
     pet?: ScreenRect;
     button?: boolean;
+    peekActive?: boolean;
+    perched?: boolean;
   } = {},
 ) {
   const petFrame: ScreenRect = {
@@ -80,7 +82,10 @@ function harness(
   let clock = 1_000_000;
   let elapsedS = 0;
   let buttonDown = opts.button ?? false;
+  let perched = opts.perched ?? false;
+  let peekActive = opts.peekActive ?? false;
   let hidden = false;
+  const calls: string[] = [];
 
   const played: Array<{ id: string; mirror: boolean }> = [];
   const faces: string[] = [];
@@ -236,6 +241,20 @@ function harness(
     hold: (holder, on, opts) => {
       held = on;
       holds.push({ holder, on, opts });
+      calls.push(on ? "hold" : "hold-off");
+    },
+    abortTravel: async () => {
+      calls.push("abort-travel");
+    },
+    release: () => {
+      calls.push("release");
+    },
+  };
+  const peek: WindowPushDeps["peek"] = {
+    active: () => peekActive,
+    exit: async () => {
+      calls.push("peek-exit");
+      peekActive = false;
     },
   };
   const hiddenMarks: string[] = [];
@@ -261,6 +280,7 @@ function harness(
     footprint,
     walk: () => avatarFixture().walk,
     locomotion,
+    peek,
     walker,
     targets: () => targets.map((t) => t.state.listed.ownLabel as string),
     renderer: {
@@ -276,6 +296,7 @@ function harness(
       getCurrentMotionTime: () => current.time,
       getMotionDuration: (id) => DURATIONS[id] ?? null,
       getPxPerMetre: () => PX_PER_METRE,
+      isPerched: () => perched,
       showFace: (signal) => {
         faces.push(signal.id);
         return {
@@ -342,6 +363,7 @@ function harness(
     isHeld: () => held,
     abort: (by: "agent" | "drag") => holds.findLast((h) => h.on)?.opts?.onAbort?.(by),
     events,
+    calls,
     walkedTo,
     hitTestMoves,
     done,
@@ -352,6 +374,9 @@ function harness(
     isHidden: () => hidden,
     setButton: (down: boolean) => {
       buttonDown = down;
+    },
+    setPerched: (on: boolean) => {
+      perched = on;
     },
     deferVanish: () => {
       deferred.vanish = true;
@@ -807,4 +832,37 @@ it("adds one heave between the push clips for a window wider than 900 pt, with n
   expect(h.done).toEqual([
     { windowLabel: "threads", clip: "push", cause: "idle", reacted: { motion: "window_push_out" } },
   ]);
+});
+
+it("lets a seat or a peek go first, waits for her posture to clear before the first clip, and does nothing with no plan", async () => {
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    peekActive: true,
+    perched: true,
+  });
+  const started = h.push.kickSettings("settings");
+  await h.flush();
+
+  // She is held, leaves the peek, waits out a travel and lets the seat go first.
+  expect(h.calls).toEqual(["hold", "peek-exit", "abort-travel", "release"]);
+  expect(h.played).toEqual([]);
+
+  // A held posture holds the first clip back.
+  h.tick(STEP_MS);
+  await h.flush();
+  expect(h.played).toEqual([]);
+  expect(h.isHeld()).toBe(true);
+
+  h.setPerched(false);
+  h.tick(STEP_MS);
+  await h.flush();
+  expect(await started).toBe(true);
+  expect(h.played).toEqual([{ id: "window_kick", mirror: true }]);
+
+  // With no plan nothing touches her: no hold and no release.
+  const none = harness({ targets: [], peekActive: true, perched: true });
+  expect(await none.push.kickSettings("settings")).toBe(false);
+  await none.flush();
+  expect(none.calls).toEqual([]);
+  expect(none.hitTestMoves).toEqual([]);
 });

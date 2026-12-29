@@ -69,7 +69,11 @@ export interface WindowPushDeps {
   /** Holds her still while the push runs; a drag or an agent move ends the hold. */
   locomotion: {
     hold(holder: "window-push", on: boolean, opts?: HoldOptions): void;
+    abortTravel(): Promise<void>;
+    release(): void;
   };
+  /** Leaves the side-peek she may hold. */
+  peek: { active(): boolean; exit(): Promise<void> };
   walker: {
     walkTo(toX: number, onAccepted?: () => void): Promise<"arrived" | "lost">;
     cancel(): void;
@@ -83,6 +87,7 @@ export interface WindowPushDeps {
     | "getCurrentMotionTime"
     | "getMotionDuration"
     | "getPxPerMetre"
+    | "isPerched"
     | "showFace"
     | "showReactionMark"
     | "hideReactionMark"
