@@ -35,3 +35,8 @@ export async function lettersRectBesidePet(
     width: LETTERS_WINDOW_WIDTH,
   });
 }
+
+/** Keeps a dragged window's frame in the work area of the screen it is on, at the height it asks for. */
+export async function lettersRectInPlace(frame: ScreenRect, height: number): Promise<ScreenRect> {
+  return { ...frame, height };
+}

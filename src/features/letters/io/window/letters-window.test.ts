@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { ScreenRect } from "../../../../contract";
 import type { LettersEnter, LettersOp } from "../bridge/letters-bridge";
 import { createLettersWindowController } from "./letters-window";
 
@@ -8,6 +9,7 @@ const hoisted = vi.hoisted(() => {
     windows: new Map<string, FakeWin>(),
     created: [] as Array<Record<string, unknown>>,
     moveListeners: new Set<() => void>(),
+    failShow: 0,
   };
   interface FakeWin {
     label: string;
@@ -41,6 +43,10 @@ const hoisted = vi.hoisted(() => {
       destroyed: false,
       frame,
       show: vi.fn(async () => {
+        if (state.failShow > 0) {
+          state.failShow--;
+          throw new Error("show failed");
+        }
         win.shown = true;
       }),
       hide: vi.fn(async () => {
@@ -160,6 +166,11 @@ const flush = async (): Promise<void> => {
   await vi.advanceTimersByTimeAsync(0);
 };
 
+const inPlace = async (frame: ScreenRect, height: number): Promise<ScreenRect> => ({
+  ...frame,
+  height,
+});
+
 const lettersWin = () => hoisted.state.windows.get("letters")!;
 
 async function openedFromMark(away?: ReturnType<typeof makeAway>) {
@@ -174,6 +185,7 @@ async function openedFromMark(away?: ReturnType<typeof makeAway>) {
   const ctrl = createLettersWindowController({
     presetId: null,
     rect,
+    rectInPlace: inPlace,
     bridge: b.bridge,
     ...(away ? { away: away.source } : {}),
   });
@@ -249,7 +261,12 @@ it("opens and enters after a close that came before the window existed", async (
     height,
     side: "right" as const,
   }));
-  const ctrl = createLettersWindowController({ presetId: null, rect, bridge: b.bridge });
+  const ctrl = createLettersWindowController({
+    presetId: null,
+    rect,
+    rectInPlace: inPlace,
+    bridge: b.bridge,
+  });
 
   ctrl.open();
   ctrl.close();
@@ -273,7 +290,12 @@ it("opens for a page that reports before the creation call returns", async () =>
     height,
     side: "right" as const,
   });
-  const ctrl = createLettersWindowController({ presetId: null, rect, bridge: b.bridge });
+  const ctrl = createLettersWindowController({
+    presetId: null,
+    rect,
+    rectInPlace: inPlace,
+    bridge: b.bridge,
+  });
 
   ctrl.open();
   b.emitOp({ op: "height", px: 300 });
@@ -285,6 +307,40 @@ it("opens for a page that reports before the creation call returns", async () =>
     300,
     [{ side: "right" }],
   ]);
+  ctrl.dispose();
+});
+
+it("opens again after the window fails to show", async () => {
+  hoisted.state.failShow = 1;
+  const b = makeBridge();
+  const rect = vi.fn(async (height: number) => ({
+    x: 532,
+    y: 100,
+    width: 368,
+    height,
+    side: "right" as const,
+  }));
+  const ctrl = createLettersWindowController({
+    presetId: null,
+    rect,
+    rectInPlace: inPlace,
+    bridge: b.bridge,
+  });
+
+  ctrl.open();
+  await flush();
+  b.emitOp({ op: "ready" });
+  b.emitOp({ op: "height", px: 300 });
+  await flush();
+  expect([lettersWin(), b.enters]).toEqual([undefined, []]);
+
+  ctrl.open();
+  await flush();
+  b.emitOp({ op: "ready" });
+  b.emitOp({ op: "height", px: 300 });
+  await flush();
+  expect(lettersWin()?.shown).toBe(true);
+  expect(b.enters).toEqual([{ side: "right" }]);
   ctrl.dispose();
 });
 
@@ -344,7 +400,12 @@ it("moves an undragged window when she moves, and leaves a dragged one where it 
     height,
     side: "right" as const,
   }));
-  const ctrl = createLettersWindowController({ presetId: null, rect, bridge: b.bridge });
+  const ctrl = createLettersWindowController({
+    presetId: null,
+    rect,
+    rectInPlace: inPlace,
+    bridge: b.bridge,
+  });
   ctrl.open();
   await flush();
   b.emitOp({ op: "ready" });
