@@ -63,38 +63,6 @@
   border-top: 0;
 }
 
-/* ── What is wrong now ── */
-.yui-disclosure-row__body > .yui-noticing__trouble {
-  padding: 0 0.875rem 0.625rem;
-  border-top: 0;
-}
-
-.yui-noticing__box {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.5rem;
-  padding: 0.4375rem 0.5rem 0.4375rem 0.75rem;
-  border-radius: var(--yui-radius-row);
-  background: var(--yui-hover);
-  font-size: var(--yui-fs-sub);
-  line-height: 1.45;
-}
-
-.yui-noticing__box.is-danger {
-  background: var(--yui-danger-faint);
-}
-
-.yui-noticing__box > .yui-icon {
-  flex: none;
-}
-
-.yui-noticing__box > b {
-  flex: 1 1 10em;
-  min-width: 0;
-  font-weight: 600;
-}
-
 /* Alone on its line, a link's text starts where the line does. */
 .yui-noticing .yui-row__sub > [data-variant="link"]:first-child {
   margin-left: -0.25rem;

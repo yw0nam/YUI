@@ -846,6 +846,14 @@ const ja: Record<string, string> = {
     "気分や関係に応じてメニューボタンを一度押し返したり、終了ボタンを抱えたり、近づいたカーソルから顔を背けたり、操作の変更に反応したり、声が出せないときに口にテープを貼ったりします。",
   "playful.excluded_count": "除外 {n}件",
   "playful.excluded_none": "なし",
+  "window_push.label": "他のアプリのウィンドウを押す",
+  "window_push.help":
+    "しばらく操作がないと、他のアプリのウィンドウを横へ押すことがあります。ウィンドウは押した先に残ります。フルスクリーンのウィンドウと除外するアプリには触れません。",
+  "window_push.help_win": "管理者として実行中のアプリのウィンドウは動かせません。",
+  "window_push.trouble": "macOS で許可されていません",
+  "window_push.fix": "システム設定を開く",
+  "window_push.rest":
+    "アクセシビリティで YUI をオンにしてください。すでにオンの場合は、一覧から外して追加し直してください。",
   "excluded_apps.label": "除外するアプリ",
   "excluded_apps.open_label": "開いているアプリから追加",
   "excluded_apps.placeholder": "アプリ名（例: Blender）",

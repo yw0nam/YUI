@@ -21,6 +21,8 @@ export function createMovementTab(ctx: TabContext): TabController {
     idleThrottleSettings: o.idleThrottleSettings,
     stepAsidePresentationsSettings: o.stepAsidePresentationsSettings,
     playfulReactionsSettings: o.playfulReactionsSettings,
+    windowPushOtherAppsSettings: o.windowPushOtherAppsSettings,
+    windowMovePermission: o.windowMovePermission,
     mouthTapeSettings: o.mouthTapeSettings,
     excludedAppsSettings: o.excludedAppsSettings,
     listOpenApps: o.listOpenApps,

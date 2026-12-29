@@ -34,6 +34,7 @@ import type {
 } from "../../../io/voice/voices/voice-import-flow";
 import type { ScreenSourceProvider } from "../../../io/window/capture/screen-source-provider";
 import type { SubscribeFileDrop } from "../../../io/window/file-drop/file-drop";
+import type { WindowMovePermission } from "../../../io/window/window-move-permission";
 import { createLogger } from "../../../logger";
 import type { DominantHandSettingsStore } from "../../../settings/avatar/dominant-hand-settings";
 import type { createLipsyncSettings } from "../../../settings/avatar/lipsync-settings";
@@ -147,6 +148,10 @@ export interface QuickControlsOptions {
   stepAsidePresentationsSettings: FlagSettingsStore;
   /** Device-wide Playful reactions switch (menu resistance and control reactions). */
   playfulReactionsSettings: FlagSettingsStore;
+  /** Device-wide switch: her idle push may move other apps' windows. */
+  windowPushOtherAppsSettings: FlagSettingsStore;
+  /** macOS Accessibility permission for pushing other apps' windows; absent reads not_needed. */
+  windowMovePermission?: WindowMovePermission;
   /** Device-wide Mouth tape switch. */
   mouthTapeSettings: FlagSettingsStore;
   /** Device-wide excluded apps where playful reactions pause while frontmost. */

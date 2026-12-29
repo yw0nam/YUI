@@ -124,6 +124,7 @@ describe("createQuickControls — Movement tab", () => {
   function buildMovement(extra: Partial<Parameters<typeof createQuickControls>[0]> = {}) {
     const bubbleDisplaySettings = createBubbleDisplaySettings();
     const playfulReactionsSettings = createFlagSettings(true);
+    const windowPushOtherAppsSettings = createFlagSettings(false);
     const gazeSettings = createFlagSettings(true);
     const climbSettings = createFlagSettings(true);
     const fallSettings = createFlagSettings(true);
@@ -136,6 +137,7 @@ describe("createQuickControls — Movement tab", () => {
       windows: true,
       bubbleDisplaySettings,
       playfulReactionsSettings,
+      windowPushOtherAppsSettings,
       gazeSettings,
       climbSettings,
       fallSettings,
@@ -151,6 +153,7 @@ describe("createQuickControls — Movement tab", () => {
       qc,
       bubbleDisplaySettings,
       playfulReactionsSettings,
+      windowPushOtherAppsSettings,
       gazeSettings,
       climbSettings,
       fallSettings,
@@ -385,5 +388,176 @@ describe("createQuickControls — Movement tab", () => {
     openAndFocus(field);
     expect(detailsOf(playful)?.open).toBe(true);
     expect(document.activeElement).toBe(field);
+  });
+
+  it.each([
+    ["denied", false, 1],
+    ["granted", false, 0],
+    ["not_needed", true, 0],
+  ] as const)("turning on Push other apps' windows when %s (windows=%s) asks %d time(s)", async (state, windows, asks) => {
+    const windowMovePermission = {
+      read: vi.fn(async () => state),
+      request: vi.fn(async () => {}),
+      openSettings: vi.fn(),
+    };
+    const { panel, windowPushOtherAppsSettings } = buildMovement({
+      windows,
+      windowMovePermission,
+    });
+    const row = disclosureByLabel(panel, "Playful reactions");
+    expect(row).toBeDefined();
+    if (!row) return;
+    fireEvent.click(summaryOf(row)!);
+    await settle();
+
+    expect(windowMovePermission.request).not.toHaveBeenCalled();
+    const sw = switchByLabel(row, "Push other apps' windows");
+    expect(sw).toBeDefined();
+    if (!sw) return;
+    expect(sw.getAttribute("aria-checked")).toBe("false");
+
+    sw.focus();
+    fireEvent.click(sw);
+    await settle();
+
+    expect(windowPushOtherAppsSettings.get().enabled).toBe(true);
+    expect(sw.getAttribute("aria-checked")).toBe("true");
+    expect(windowMovePermission.request).toHaveBeenCalledTimes(asks);
+    expect(document.activeElement).toBe(sw);
+  });
+
+  it("shows the trouble line and Needs attention while denied, and clears both after focus sees permission", async () => {
+    let state: "denied" | "granted" = "denied";
+    const windowMovePermission = {
+      read: vi.fn(async () => state),
+      request: vi.fn(async () => {}),
+      openSettings: vi.fn(),
+    };
+    const { panel } = buildMovement({ windows: false, windowMovePermission });
+    const row = disclosureByLabel(panel, "Playful reactions");
+    expect(row).toBeDefined();
+    if (!row) return;
+    fireEvent.click(summaryOf(row)!);
+
+    const sw = switchByLabel(row, "Push other apps' windows");
+    fireEvent.click(sw!);
+    await settle();
+
+    expect(disclosureValue(row)).toBe("Needs attention");
+    expect(normalize(row.querySelector('[role="alert"]')?.textContent)).toBe(
+      "Not allowed by macOS",
+    );
+    const help = row.querySelector<HTMLButtonElement>('[aria-label="About Not allowed by macOS"]');
+    expect(help).not.toBeNull();
+    if (help) {
+      fireEvent.click(help);
+      await settle();
+      expect(normalize(document.querySelector(".yui-toggletip__text")?.textContent)).toBe(
+        "Turn YUI on under Accessibility. If it is already on, remove it from the list and add it again.",
+      );
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+      await settle();
+    }
+
+    // Focusing while still denied re-reads without asking again.
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    expect(disclosureValue(row)).toBe("Needs attention");
+    expect(windowMovePermission.request).toHaveBeenCalledTimes(1);
+
+    state = "granted";
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    expect(disclosureValue(row)).toBe("None");
+    expect(row.querySelector('[role="alert"]')).toBeNull();
+    expect(sw?.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("opens System Settings when the trouble line link is clicked", async () => {
+    const windowMovePermission = {
+      read: vi.fn(async () => "denied" as const),
+      request: vi.fn(async () => {}),
+      openSettings: vi.fn(),
+    };
+    const { panel } = buildMovement({
+      windows: false,
+      windowPushOtherAppsSettings: createFlagSettings(true),
+      windowMovePermission,
+    });
+    const row = disclosureByLabel(panel, "Playful reactions");
+    expect(row).toBeDefined();
+    if (!row) return;
+    fireEvent.click(summaryOf(row)!);
+    await settle();
+
+    const link = [...row.querySelectorAll<HTMLButtonElement>("button")].find(
+      (b) => normalize(b.textContent) === "Open System Settings",
+    );
+    expect(link).toBeDefined();
+    if (!link) return;
+
+    fireEvent.click(link);
+    expect(windowMovePermission.openSettings).toHaveBeenCalledTimes(1);
+    expect(windowMovePermission.request).not.toHaveBeenCalled();
+  });
+
+  it("drops the trouble line and Needs attention when Push other apps' windows is turned off", async () => {
+    const windowPushOtherAppsSettings = createFlagSettings(true);
+    const windowMovePermission = {
+      read: vi.fn(async () => "denied" as const),
+      request: vi.fn(async () => {}),
+      openSettings: vi.fn(),
+    };
+    const { panel } = buildMovement({
+      windows: false,
+      windowPushOtherAppsSettings,
+      windowMovePermission,
+    });
+    const row = disclosureByLabel(panel, "Playful reactions");
+    expect(row).toBeDefined();
+    if (!row) return;
+    fireEvent.click(summaryOf(row)!);
+    await settle();
+
+    expect(disclosureValue(row)).toBe("Needs attention");
+    expect(row.querySelector('[role="alert"]')).not.toBeNull();
+
+    const sw = switchByLabel(row, "Push other apps' windows");
+    fireEvent.click(sw!);
+    await settle();
+
+    expect(windowPushOtherAppsSettings.get().enabled).toBe(false);
+    expect(row.querySelector('[role="alert"]')).toBeNull();
+    expect(disclosureValue(row)).toBe("None");
+    expect(windowMovePermission.request).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      false,
+      "When you leave the computer alone for a moment, she may push another app's window aside, and it stays there. She leaves fullscreen windows and excluded apps alone.",
+    ],
+    [
+      true,
+      "When you leave the computer alone for a moment, she may push another app's window aside, and it stays there. She leaves fullscreen windows and excluded apps alone. Windows of apps run as administrator can't be moved.",
+    ],
+  ] as const)("shows the switch help for windows=%s", async (windows, expected) => {
+    const { panel } = buildMovement({ windows });
+    const row = disclosureByLabel(panel, "Playful reactions");
+    expect(row).toBeDefined();
+    if (!row) return;
+    fireEvent.click(summaryOf(row)!);
+
+    const help = row.querySelector<HTMLButtonElement>(
+      '[aria-label="About Push other apps\' windows"]',
+    );
+    expect(help).not.toBeNull();
+    if (!help) return;
+
+    fireEvent.click(help);
+    await settle();
+    expect(normalize(document.querySelector(".yui-toggletip__text")?.textContent)).toBe(expected);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    await settle();
   });
 });

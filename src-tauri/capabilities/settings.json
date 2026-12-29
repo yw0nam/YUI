@@ -38,6 +38,7 @@
         { "url": "https://github.com/yw0nam/YUI/blob/v*/integrations/openclaw/skills/yui-openclaw-setup/SKILL.md" },
         { "url": "x-apple.systempreferences:com.apple.LoginItems-Settings.extension" },
         { "url": "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture" },
+        { "url": "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility" },
         { "url": "ms-settings:startupapps" }
       ]
     }

@@ -39,6 +39,7 @@ import {
   titleSettingsWindow,
   wireStorageSync,
 } from "../../io/window/openers/settings-window";
+import { createWindowMovePermission } from "../../io/window/window-move-permission";
 import { createLogger } from "../../logger";
 import { createStageMood } from "../../settings/mood/stage-mood";
 import type { PageRequest } from "../../settings/panels/settings-tabs";
@@ -133,6 +134,7 @@ export async function wireSettingsWindow(deps: {
     idleThrottleSettings,
     stepAsidePresentationsSettings,
     playfulReactionsSettings,
+    windowPushOtherAppsSettings,
     mouthTapeSettings,
     excludedAppsSettings,
     proactiveSettings,
@@ -296,6 +298,7 @@ export async function wireSettingsWindow(deps: {
   const startAtLoginRow = isTauri()
     ? createStartAtLoginRow({ loginItem: createLoginItem(), os: currentOs() })
     : undefined;
+  const windowMovePermission = createWindowMovePermission();
 
   // The window is a row: the stage, then the panel's host.
   const stage = createSettingsStage({
@@ -332,6 +335,8 @@ export async function wireSettingsWindow(deps: {
       idleThrottleSettings,
       stepAsidePresentationsSettings,
       playfulReactionsSettings,
+      windowPushOtherAppsSettings,
+      windowMovePermission,
       mouthTapeSettings,
       excludedAppsSettings,
       listOpenApps: () => listOpenApps({ isTauri, invoke }),

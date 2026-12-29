@@ -5,10 +5,11 @@ import { createLogger } from "../../../logger";
 
 const log = createLogger("open-screen-settings");
 
-// Privacy-pane URLs the pet window's capability lets the opener plugin open; the settings window's lets it open `screen`.
+// Privacy-pane URLs the pet window's capability lets the opener plugin open; the settings window's lets it open `screen` and `accessibility`.
 const PRIVACY_PANE_URLS = {
   screen: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
   files: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders",
+  accessibility: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
 } as const;
 
 export type PrivacyPane = keyof typeof PRIVACY_PANE_URLS;

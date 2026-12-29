@@ -1,0 +1,47 @@
+/* What is wrong now in one line, with its fix and extra-step toggletip. */
+.yui-disclosure-row__body > .yui-trouble-line {
+  padding: 0 0.875rem 0.625rem;
+  border-top: 0;
+}
+
+.yui-trouble-line__box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  padding: 0.4375rem 0.5rem 0.4375rem 0.75rem;
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-hover);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+}
+
+.yui-trouble-line__box:lang(ko) {
+  word-break: keep-all;
+}
+
+.yui-trouble-line__box:lang(ja) {
+  line-break: strict;
+}
+
+.yui-trouble-line__box.is-danger {
+  background: var(--yui-danger-faint);
+}
+
+.yui-trouble-line__box > .yui-icon {
+  flex: none;
+}
+
+.yui-trouble-line__box > b {
+  flex: 1 1 10em;
+  min-width: 0;
+  font-weight: 600;
+}
+
+/* The link and its "?" wrap as a pair so "?" never strands alone on a new line. */
+.yui-trouble-line__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+}
