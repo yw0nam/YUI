@@ -12,6 +12,9 @@ const SLIDE_MS = 700;
 /** A frame further than this outside the written span, or off in y, means someone else has the window. */
 const FOREIGN_TOLERANCE_PT = 4;
 
+/** Least travel of the frame read after the last write that counts as moved. */
+const MIN_MOVED_PT = 4;
+
 export interface SlideResult {
   /** Where the window's x was last written, minus where it started; 0 when nothing was written. */
   moved: number;
@@ -60,6 +63,7 @@ export function slideWindow(deps: {
     // The span from the last read x to the last written x bounds the frame a lagging window may show.
     let lastReadX = 0;
     let lastWrittenX = 0;
+    let wrote = false;
     let inflight: Promise<void> | null = null;
     let settled = false;
     let off: (() => void) | null = null;
@@ -70,7 +74,17 @@ export function slideWindow(deps: {
       off?.();
       off = null;
       signal.removeEventListener("abort", onAbort);
-      resolve({ moved: lastWrittenX - fromX, stillReason });
+      if (!wrote) {
+        resolve({ moved: 0, stillReason });
+        return;
+      }
+      void target
+        .frame()
+        .then((frame) => {
+          const travel = frame.x - fromX;
+          resolve({ moved: Math.abs(travel) < MIN_MOVED_PT ? 0 : travel, stillReason });
+        })
+        .catch(() => resolve({ moved: 0, stillReason }));
     };
     const onAbort = (): void => settle(null);
 
@@ -87,11 +101,17 @@ export function slideWindow(deps: {
       const t = Math.min(1, Math.max(0, (now() - startedAt) / SLIDE_MS));
       const x = slideAt(fromX, travel, t);
       if (t >= 1) {
-        if ((await target.moveTo(x, fromY)) !== false) lastWrittenX = x;
+        if ((await target.moveTo(x, fromY)) !== false) {
+          wrote = true;
+          lastWrittenX = x;
+        }
         return settle(null);
       }
       if (x === lastWrittenX) return;
-      if ((await target.moveTo(x, fromY)) !== false) lastWrittenX = x;
+      if ((await target.moveTo(x, fromY)) !== false) {
+        wrote = true;
+        lastWrittenX = x;
+      }
     };
 
     const pump = (): void => {
