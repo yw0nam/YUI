@@ -117,6 +117,10 @@ function harness(
     seat?: "window" | "armchair";
     /** The foreign window she sits on, named by `armedSit()`. */
     sitHost?: WindowRect;
+    /** Runs as the floor placement lands. */
+    onDrop?: () => void;
+    /** How the return to her seat fails after moving her window. */
+    sitFault?: "false" | "throw";
   } = {},
 ) {
   const petFrame: ScreenRect = {
@@ -382,12 +386,13 @@ function harness(
         armedWindow = null;
       }
     },
-    drop: async (opts) => {
+    drop: async (dropOpts) => {
       calls.push("drop");
       timeline.push("drop");
-      drops.push(opts);
+      drops.push(dropOpts);
       const feet = await footprint();
       petFrame.y += FLOOR_Y - feet.feet.y;
+      opts.onDrop?.();
     },
     armedSit: () => (armedWindow !== null ? { windowNumber: armedWindow } : null),
     sitOn: async (windowNumber, sitOpts) => {
@@ -405,6 +410,8 @@ function harness(
         petFrame.y + (seatPoint.y - fp.seat.y),
       );
       if (sitOpts?.shouldAbort?.()) return false;
+      if (opts.sitFault === "throw") throw new Error("sit failed");
+      if (opts.sitFault === "false") return false;
       await playMotion({ id: "window_sit", fade_ms: 500 });
       hiddenAtSit = hidden;
       timeline.push("sit");
@@ -1532,6 +1539,43 @@ it("returns to her seat on the window she left, seated while hidden, before onDo
   expect(h.x("settings")).toBe(1420);
   expect(h.played.map((p) => p.id)).toEqual(["window_kick", "window_sit"]);
   expect(h.done).toHaveLength(1);
+});
+
+it.each([
+  "false",
+  "throw",
+] as const)("ends on the floor at home when the return to her seat fails after moving her (%s)", async (sitFault) => {
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    seat: "window",
+    sitHost: MUSIC_WINDOW,
+    pet: { x: 150, y: 350, width: 300, height: 400 },
+    sitFault,
+    onDrop: () => h.unlist("settings"),
+  });
+  const started = h.push.kickSettings("settings");
+  await h.flush();
+  h.tick(STEP_MS);
+  await h.flush();
+  expect(await started).toBe(false);
+  await h.flush();
+
+  expect(h.timeline).toEqual([
+    "hold",
+    "vanish",
+    "abort-travel",
+    "release",
+    "drop",
+    "move 150,350",
+    "move 150,680",
+    "appear",
+    "hold-off",
+  ]);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([150, 680]);
+  expect(h.isHidden()).toBe(false);
+  expect(h.isHeld()).toBe(false);
+  expect(h.isSeated()).toBe(false);
+  expect(h.done).toEqual([]);
 });
 
 it.each([
