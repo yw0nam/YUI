@@ -1,0 +1,392 @@
+/** window-push.test.ts — kicking and pushing a YUI window aside: clips, contacts, the slide and the way back. */
+
+import { describe, expect, it } from "vitest";
+import { avatarFixture } from "../../../../config/load-test-helpers";
+import type { ScreenRect, WindowRect } from "../../../../contract";
+import type { ScreenMonitor } from "../../../../io/window/geometry/screen-geometry";
+import type { MotionChangeEvent, MotionClaim, Renderer } from "../../../../renderer";
+import {
+  createWindowPush,
+  type PushTargetWindow,
+  type WindowPushDeps,
+} from "./window-push";
+
+/** A 1920 × 1080 screen with a 40 pt dock; its floor is y = 1040. */
+const MONITOR: ScreenMonitor = {
+  bounds: { x: 0, y: 0, width: 1920, height: 1080 },
+  workArea: { x: 0, y: 40, width: 1920, height: 1000 },
+  scaleFactor: 1,
+};
+
+/** Her on-screen scale: 200 screen points to the metre. */
+const PX_PER_METRE = 200;
+
+/** Clip lengths (s) the fake renderer hands back for the motions about to play. */
+const DURATIONS: Record<string, number> = {
+  idle: 4,
+  window_kick: 7,
+  window_push_in: 3,
+  window_push_heave: 3.6,
+  window_push_out: 5,
+};
+
+const KINDS: Record<string, "ambient" | "reactive" | "state" | "oneshot"> = {
+  idle: "ambient",
+  walk: "reactive",
+  window_kick: "oneshot",
+  window_push_in: "oneshot",
+  window_push_heave: "oneshot",
+  window_push_out: "oneshot",
+};
+
+/** One target window the fake window port serves. */
+interface TargetSpec {
+  label: string;
+  /** The listed frame `list_windows` returns, in screen points. */
+  listed: ScreenRect;
+  /** The real outer frame `screenWindow(win).frame()` reads, when it differs from the listed frame. */
+  outer?: ScreenRect;
+  focused?: boolean;
+  fullscreen?: boolean;
+}
+
+const SETTINGS_FRAME: ScreenRect = { x: 1000, y: 300, width: 500, height: 680 };
+
+type StartedMotion = Extract<MotionChangeEvent, { type: "started" }>["motion"];
+
+/** Ticks in 10 ms steps: the renderer's hooks run before the mixer step, as in the app. */
+const STEP_MS = 10;
+
+function harness(
+  opts: {
+    targets?: TargetSpec[];
+    /** Her window frame in screen points, by default (500, 680) 300 × 400. */
+    pet?: ScreenRect;
+    button?: boolean;
+    allowed?: boolean;
+    suspended?: boolean;
+    perched?: boolean;
+  } = {},
+) {
+  const petFrame: ScreenRect = {
+    ...(opts.pet ?? { x: 500, y: 680, width: 300, height: 400 }),
+  };
+  // Her feet and body box follow her window: 150, 360 and 70, 60 inside it.
+  const footprint = async () => ({
+    feet: { x: petFrame.x + 150, y: petFrame.y + 360 },
+    box: { x: petFrame.x + 70, y: petFrame.y + 60, width: 160, height: 300 },
+    seat: { x: petFrame.x + 150, y: petFrame.y + 250 },
+  });
+
+  let clock = 1_000_000;
+  let elapsedS = 0;
+  let buttonDown = opts.button ?? false;
+  let allowed = opts.allowed ?? true;
+  let suspended = opts.suspended ?? false;
+  let perched = opts.perched ?? false;
+  let hidden = false;
+
+  const played: Array<{ id: string; mirror: boolean }> = [];
+  const faces: string[] = [];
+  const releasedFaces: string[] = [];
+  const marks: string[] = [];
+  const events: string[] = [];
+  const tickListeners = new Set<Parameters<Renderer["onTick"]>[0]>();
+  const motionListeners = new Set<(event: MotionChangeEvent) => void>();
+
+  type Playing = { id: string; time: number; duration: number; oneshot: boolean };
+  let current: Playing = { id: "idle", time: 0, duration: DURATIONS.idle, oneshot: false };
+  let activeClaim: MotionClaim | null = null;
+
+  const motionOf = (id: string): StartedMotion =>
+    ({
+      id,
+      vrma_path: "",
+      kind: KINDS[id] ?? "oneshot",
+      transient: false,
+    }) as unknown as StartedMotion;
+
+  const emit = (event: MotionChangeEvent): void => {
+    for (const cb of [...motionListeners]) cb(event);
+  };
+
+  const startClip = (id: string): Playing => ({
+    id,
+    time: 0,
+    duration: DURATIONS[id] ?? 1,
+    oneshot: KINDS[id] === "oneshot",
+  });
+
+  const playMotion: WindowPushDeps["renderer"]["playMotion"] = (signal) => {
+    if (signal === null) {
+      emit({ type: "ended", id: current.id, reason: "replaced" });
+      current = startClip("idle");
+      played.push({ id: "idle", mirror: false });
+      activeClaim = null;
+      emit({ type: "started", motion: motionOf("idle") });
+      return null;
+    }
+    emit({ type: "ended", id: current.id, reason: "replaced" });
+    current = startClip(signal.id);
+    played.push({ id: signal.id, mirror: signal.mirror === true });
+    const claim: MotionClaim = {
+      id: signal.id,
+      isActive: () => activeClaim === claim,
+      release: () => {
+        if (activeClaim !== claim) return false;
+        activeClaim = null;
+        playMotion(null);
+        return true;
+      },
+    };
+    activeClaim = claim;
+    emit({ type: "started", motion: motionOf(signal.id) });
+    return claim;
+  };
+
+  /** The mixer step after the hooks: a oneshot that reaches its end returns to the baseline. */
+  const stepPlayback = (dt: number): void => {
+    current.time += dt;
+    if (!current.oneshot || current.time < current.duration) return;
+    const finished = current.id;
+    activeClaim = null;
+    emit({ type: "ended", id: finished, reason: "finished" });
+    current = startClip("idle");
+    played.push({ id: "idle", mirror: false });
+    emit({ type: "started", motion: motionOf("idle") });
+  };
+
+  const tick = (ms: number): void => {
+    clock += ms;
+    elapsedS += ms / 1000;
+    const ctx = { dt: ms / 1000, elapsed: elapsedS, vrm: null as never };
+    for (const cb of [...tickListeners]) cb(ctx);
+    stepPlayback(ms / 1000);
+  };
+
+  const flush = async (): Promise<void> => {
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+  };
+
+  const advance = async (ms: number, step = STEP_MS): Promise<void> => {
+    for (let left = ms; left > 0; left -= step) {
+      tick(Math.min(step, left));
+      await flush();
+    }
+  };
+
+  const targets = (opts.targets ?? []).map((spec) => {
+    const listed: WindowRect = {
+      name: null,
+      ownerName: null,
+      pid: 1,
+      windowNumber: 1,
+      ownLabel: spec.label,
+      ...spec.listed,
+    };
+    const state = {
+      listed,
+      outer: { ...(spec.outer ?? spec.listed) },
+      focused: spec.focused ?? false,
+      fullscreen: spec.fullscreen ?? false,
+      writes: [] as Array<[number, number]>,
+    };
+    const win: PushTargetWindow = {
+      frame: async () => ({ ...state.outer }),
+      moveTo: async (x, y) => {
+        state.writes.push([x, y]);
+        state.outer.x = x;
+        state.outer.y = y;
+      },
+      isFocused: async () => state.focused,
+      isFullscreen: async () => state.fullscreen,
+    };
+    return { state, win };
+  });
+  const byLabel = new Map(targets.map((t) => [t.state.listed.ownLabel as string, t]));
+
+  const petMoves: Array<[number, number]> = [];
+  const petWindow = {
+    frame: async () => ({ ...petFrame }),
+    moveTo: async (x: number, y: number) => {
+      petMoves.push([round(x), round(y)]);
+      petFrame.x = x;
+      petFrame.y = y;
+    },
+    setFrame: async (rect: ScreenRect) => {
+      petMoves.push([round(rect.x), round(rect.y)]);
+      Object.assign(petFrame, rect);
+    },
+  };
+
+  const walkedTo: number[] = [];
+  let walksCancelled = 0;
+  const walker: WindowPushDeps["walker"] = {
+    walkTo: async (toX, onAccepted) => {
+      walkedTo.push(toX);
+      petFrame.x = toX;
+      onAccepted?.();
+      return "arrived";
+    },
+    cancel: () => {
+      walksCancelled += 1;
+    },
+  };
+
+  const holds: Array<{ on: boolean; opts?: Parameters<typeof locomotion.hold>[2] }> = [];
+  let releaseCalls = 0;
+  let abortTravelCalls = 0;
+  const peek = {
+    active: () => false,
+    exit: async () => {},
+  };
+  const locomotion: WindowPushDeps["locomotion"] = {
+    hold: (_holder, on, holdOpts) => {
+      holds.push({ on, opts: holdOpts });
+    },
+    abortTravel: async () => {
+      abortTravelCalls += 1;
+    },
+    release: () => {
+      releaseCalls += 1;
+    },
+  };
+
+  const hitTestMoves: boolean[] = [];
+  const done: Array<{ windowLabel: string; clip: string; cause: string }> = [];
+
+  const push = createWindowPush({
+    listWindows: async () => targets.map((t) => ({ ...t.state.listed })),
+    windowByLabel: async (label) => byLabel.get(label)?.win ?? null,
+    primaryButtonDown: async () => buttonDown,
+    frame: {
+      frameWindow: () => petWindow,
+      listMonitors: async () => [MONITOR],
+    },
+    footprint,
+    walk: () => avatarFixture().walk,
+    locomotion,
+    walker,
+    peek,
+    gate: { etiquetteAllows: () => allowed },
+    hold: { suspended: () => suspended },
+    targets: () => targets.map((t) => t.state.listed.ownLabel as string),
+    renderer: {
+      onTick: (cb) => {
+        tickListeners.add(cb);
+        return () => tickListeners.delete(cb);
+      },
+      playMotion,
+      onMotionChange: (cb) => {
+        motionListeners.add(cb);
+        return () => motionListeners.delete(cb);
+      },
+      getCurrentMotionTime: () => current.time,
+      getMotionDuration: (id) => DURATIONS[id] ?? null,
+      isPerched: () => perched,
+      getPxPerMetre: () => PX_PER_METRE,
+      showFace: (signal) => {
+        faces.push(signal.id);
+        return {
+          release: () => {
+            releasedFaces.push(signal.id);
+          },
+          releaseAfterHold: () => {},
+        };
+      },
+      showReactionMark: (mark) => {
+        marks.push(mark);
+      },
+      vanish: async () => {
+        events.push("vanish");
+        hidden = true;
+      },
+      appear: async () => {
+        events.push("appear");
+        hidden = false;
+      },
+    },
+    hitTest: {
+      setMoving: (moving) => {
+        hitTestMoves.push(moving);
+      },
+    },
+    now: () => clock,
+  });
+  push.onDone((d) => done.push(d));
+
+  return {
+    push,
+    petFrame,
+    petMoves,
+    targets,
+    target: (label: string) => byLabel.get(label)!.state,
+    /** The target window's current outer x. */
+    x: (label: string) => byLabel.get(label)!.state.outer.x,
+    /** The x of each write to the target window. */
+    written: (label: string) => byLabel.get(label)!.state.writes.map(([x]) => x),
+    played,
+    faces,
+    releasedFaces,
+    marks,
+    events,
+    walkedTo,
+    holds,
+    hitTestMoves,
+    done,
+    tick,
+    advance,
+    flush,
+    isHidden: () => hidden,
+    setButton: (down: boolean) => {
+      buttonDown = down;
+    },
+    setAllowed: (on: boolean) => {
+      allowed = on;
+    },
+    setSuspended: (on: boolean) => {
+      suspended = on;
+    },
+    setPerched: (on: boolean) => {
+      perched = on;
+    },
+    counts: () => ({ releaseCalls, abortTravelCalls, walksCancelled }),
+    abort: (by: "agent" | "drag") =>
+      holds.findLast((h) => h.on)?.opts?.onAbort?.(by),
+  };
+}
+
+const round = (n: number): number => Math.round(n * 1000) / 1000;
+
+describe("createWindowPush", () => {
+  it("moves the window only from the contact frame on, away from her, and it stays", async () => {
+    const h = harness({ targets: [{ label: "settings", listed: SETTINGS_FRAME }] });
+
+    expect(await h.push.kickSettings("settings")).toBe(true);
+    await h.flush();
+
+    // She walked to Settings' left edge: 1000 - 0.68 m - her 150 pt feet offset.
+    expect(h.walkedTo).toEqual([714]);
+    expect(h.played).toEqual([{ id: "window_kick", mirror: true }]);
+
+    // The kick's contact is frame 36 at 30 fps: 1.2 s. Before it the window has not moved.
+    await h.advance(1200);
+    expect(h.x("settings")).toBe(1000);
+    expect(h.written("settings")).toEqual([]);
+
+    // Crossing the contact frame starts the 700 ms slide: 420 pt right, ease-out cubic.
+    await h.advance(STEP_MS);
+    expect(h.x("settings")).toBe(1000);
+    await h.advance(700);
+    expect(h.x("settings")).toBe(1420);
+    const xs = h.written("settings");
+    expect(xs[0]).toBeGreaterThan(1000);
+    expect(xs.at(-1)).toBe(1420);
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
+
+    // The clip plays out and the window stays where it landed.
+    await h.advance(6000);
+    expect(h.x("settings")).toBe(1420);
+    expect(h.written("settings").at(-1)).toBe(1420);
+  });
+});
