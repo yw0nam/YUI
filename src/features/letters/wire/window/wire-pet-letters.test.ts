@@ -175,15 +175,19 @@ it("removes a thrown letter and calls onThrown once with it, and neither for an 
   expect(thrown).toEqual([letter]);
 });
 
-it("ignores read before enter and marks the letter read once the sheet is shown", async () => {
+it("ignores read before enter, marks the letter read once shown, and closes before opening Things to do", async () => {
   const store = createLettersStore();
   const letter = store.write({ text: "a walk" }, 1000) as Letter;
-  const wire = wirePetLetters({
+  const openWhileClosed: boolean[] = [];
+  let wire!: ReturnType<typeof wirePetLetters>;
+  wire = wirePetLetters({
     presetId: null,
     letters: store,
     now: () => 5000,
     onThrown: vi.fn(),
-    openThings: vi.fn(),
+    openThings: () => {
+      openWhileClosed.push(wire.isOpen());
+    },
   });
   active = wire;
   await settle();
@@ -200,4 +204,8 @@ it("ignores read before enter and marks the letter read once the sheet is shown"
   expect(wire.isOpen()).toBe(true);
   deliver({ op: "read", id: letter.id, written_at: 1000 });
   expect(store.open()).toMatchObject([{ read_at: 5000 }]);
+
+  deliver({ op: "open_things" });
+  expect(openWhileClosed).toEqual([false]);
+  expect(wire.isOpen()).toBe(false);
 });
