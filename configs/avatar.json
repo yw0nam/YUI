@@ -157,7 +157,8 @@
   "playful": {
     "resist_cooldown_ms": 1800000,
     "control_reaction_cooldown_ms": 1800000,
-    "look_away_cooldown_ms": 30000
+    "look_away_cooldown_ms": 30000,
+    "window_kick_cooldown_ms": 1800000
   },
   "liveliness": {
     "blink_median_s": 2.7,

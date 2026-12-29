@@ -245,6 +245,12 @@ Then set `vrm_url` to `/vrms/<file>.vrm` and add a matching `available` entry.
 - `entry_sets` names each Entry set's `emotions` and entry `clips`. `plain` is required and takes any emotion no entry set lists.
 - `edge_entries` pins an entry clip's hips `inset` × her height beyond her window's right edge. An optional `play_ms` returns her to idle at that play time, and the pin eases back over `edge_release_ms`.
 
+### Playful reactions
+
+`playful` in `configs/avatar.json` tunes the playful gate and the window push.
+
+- `window_kick_cooldown_ms` (`1800000`) is the gap between Settings window kicks.
+
 ### Entrance
 
 `entrance` in `configs/avatar.json` stages her launch Entrance from the monitor's bottom edge.
