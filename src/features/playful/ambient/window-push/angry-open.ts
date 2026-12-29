@@ -4,6 +4,8 @@ import type { CharacterAvailability } from "../../../../ambient/availability/cha
 import type { Renderer } from "../../../../renderer";
 import type { PlayfulGate } from "../../dispatcher/playful-gate";
 
+const SULK_MOTION_ID = "sulk";
+
 export interface AngryOpenDeps {
   gate: Pick<PlayfulGate, "canKickWindow" | "markWindowKick">;
   availability: Pick<
@@ -28,5 +30,6 @@ export function createAngryOpen(deps: AngryOpenDeps): () => Promise<void> {
         return;
       }
     }
+    deps.renderer.playMotion({ id: SULK_MOTION_ID });
   };
 }
