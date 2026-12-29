@@ -54,15 +54,15 @@ declare const console: { log(...a: unknown[]): void };
 const LEGEND =
   "// [char|global, direct|allow]: char = this character, global = every character; direct = written at once, allow = waits for the user, 60 s once the card shows.\n";
 
-const RULES = `1. Await every yui call; its return is the tool result.
-2. Return a JSON value the model reads; no prose.
-3. Put every setting that needs Allow in one write, with a why the user reads on the card; one more while it waits fails.
+const RULES = `1. Await every yui call; the returned value is the tool result.
+2. Return a JSON value the model reads; no prose around it.
+3. Put every setting that needs Allow into one write, with a why the user reads on the card; a second such write while one waits answers an error.
 4. Rows marked allow wait for the user; denied or no answer changes nothing.
-5. The result lists each finished write's answer under writes.
-6. After denied or no answer, tell the user in your own words; do not repeat that write this turn. Text after ok: or denied: is the user's note.
-7. Await a call that waits for the user's Allow (a write with allow rows, terminal.read, terminal.write) before another call.
+5. The result lists the answers of every write that finished under writes.
+6. After denied or no answer, tell the user in your own words and do not repeat the same write in this turn. Text after ok: or denied: is the user's note to you.
+7. Await one call that waits for the user's Allow (a write with allow rows, terminal.read, terminal.write) before you start another.
 8. A yui call that fails returns its error text; only a wrong argument throws.
-9. Before calling a plugin tool, read its skills' names with help("plugin:<name>"). For a new plugin, read help("plugin:add-plugin").
+9. Before calling a plugin tool, read each name in its skills with help("plugin:<name>"). To add a plugin, read help("plugin:add-plugin") first.
 `;
 
 function typeOf(row: SettingRow | HelpRow): string {

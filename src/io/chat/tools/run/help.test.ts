@@ -466,29 +466,29 @@ describe("helpText", () => {
     );
   });
 
-  it("declares the yui API and nine rules, under 14,068", () => {
+  it("declares the yui API and nine rules, under 14,154", () => {
     expect(main).toContain("declare const yui:");
     expect(main).not.toContain("declare function help(): string;");
     expect(main).toContain("  waiting: {");
     expect(main).toContain('decision_model: "connected"');
     expect(main).toContain("  activity: {");
     expect(main).toContain(
-      "3. Put every setting that needs Allow in one write, with a why the user reads on the card; one more while it waits fails.",
+      "3. Put every setting that needs Allow into one write, with a why the user reads on the card; a second such write while one waits answers an error.",
     );
     expect(main).toContain("under writes");
     expect(main).toContain(
-      "6. After denied or no answer, tell the user in your own words; do not repeat that write this turn. Text after ok: or denied: is the user's note.",
+      "6. After denied or no answer, tell the user in your own words and do not repeat the same write in this turn. Text after ok: or denied: is the user's note to you.",
     );
     expect(main).toContain(
-      "7. Await a call that waits for the user's Allow (a write with allow rows, terminal.read, terminal.write) before another call.",
+      "7. Await one call that waits for the user's Allow (a write with allow rows, terminal.read, terminal.write) before you start another.",
     );
     expect(main).toContain(
       "8. A yui call that fails returns its error text; only a wrong argument throws.",
     );
     expect(main).toContain(
-      `9. Before calling a plugin tool, read its skills' names with help("plugin:<name>"). For a new plugin, read help("plugin:add-plugin").`,
+      `9. Before calling a plugin tool, read each name in its skills with help("plugin:<name>"). To add a plugin, read help("plugin:add-plugin") first.`,
     );
     expect(main.match(/^\d\. /gm)).toHaveLength(9);
-    expect(new TextEncoder().encode(main).length).toBeLessThan(14068);
+    expect(new TextEncoder().encode(main).length).toBeLessThan(14154);
   });
 });
