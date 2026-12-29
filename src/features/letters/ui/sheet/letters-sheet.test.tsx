@@ -40,7 +40,7 @@ function setup(opts?: { now?: number; markReadOnRead?: boolean }) {
     actions: {
       read(ref) {
         reads.push(ref);
-        if (opts?.markReadOnRead) store.markRead(ref.id, now);
+        if (opts?.markReadOnRead) store.markRead(ref.id, ref.written_at, now);
       },
       throwAway(ref) {
         throws.push(ref);
@@ -99,7 +99,7 @@ describe("createLettersSheet", () => {
     const { store, host, sheet } = setup({ markReadOnRead: true });
     const oldest = mustWrite(store, { text: "Oldest letter." }, 1000);
     const middle = mustWrite(store, { text: "Middle letter." }, 2000);
-    store.markRead(middle.id, 2500);
+    store.markRead(middle.id, 2000, 2500);
     const newest = mustWrite(store, { text: "Newest letter." }, 3000);
 
     act(() => sheet.enter({ side: "left" }));
@@ -192,7 +192,7 @@ describe("createLettersSheet", () => {
     expect(host.textContent).toContain("Yui");
 
     act(() => {
-      store.throwAway(past.id);
+      store.throwAway(past.id, 1000);
     });
     expect(host.textContent).toContain("No letter yet.");
     expect(host.textContent).toContain("Pick “Free time” in Things to do.");
