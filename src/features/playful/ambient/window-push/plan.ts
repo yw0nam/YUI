@@ -37,6 +37,9 @@ const EDGE_STRIP_PT = 24;
 /** Share of her height a kick's foot may pass below a window's lower edge and still count as a hit. */
 const KICK_MISS_FRAC = 0.15;
 
+/** The walker writes `Math.round(x)`, so her window can sit half a point outside the segment she walked in. */
+const WALK_ROUNDING_PT = 0.5;
+
 /** Least travel for the window to count as movable. */
 const MIN_TRAVEL_PT = 40;
 
@@ -167,6 +170,10 @@ export function planPush<W extends ListedWindow>(args: {
   const offsetY = feet.y - petFrame.y;
   const contactAboveFeet = CONTACT_HEIGHTS[clip] * pxPerMetre;
   const distance = SLIDE_DISTANCE_PT[clip];
+  // The floor segment she stands in now; she only walks within it.
+  const here = walkable.find(
+    (s) => petFrame.x >= s.left - WALK_ROUNDING_PT && petFrame.x <= s.right + WALK_ROUNDING_PT,
+  );
   let best: (PlanPushResult<W> & { away: number }) | null = null;
 
   for (let i = 0; i < windows.length; i++) {
@@ -182,9 +189,11 @@ export function planPush<W extends ListedWindow>(args: {
       // A walk is measured from the floor she stands on.
       const walkContactY = feet.y - contactAboveFeet;
       const walk =
+        here !== undefined &&
+        standX >= here.left &&
+        standX <= here.right &&
         walkContactY >= stripTop(win) &&
-        walkContactY <= bottom &&
-        walkable.some((s) => standX >= s.left && standX <= s.right);
+        walkContactY <= bottom;
       let feetY: number;
       let contactY: number;
       if (walk) {

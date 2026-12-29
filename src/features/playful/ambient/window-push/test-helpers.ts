@@ -79,7 +79,23 @@ export interface TargetSpec {
 
 export const SETTINGS_FRAME: ScreenRect = { x: 1000, y: 300, width: 500, height: 680 };
 export const THREADS_FRAME: ScreenRect = { x: 900, y: 300, width: 500, height: 680 };
-/** A Settings window high above her reach: she can only vanish beside it. */
+/** A laptop below two upper screens: 1728 × 1117 at scale 2, floor y = 1117. */
+export const LAPTOP_MONITOR: ScreenMonitor = {
+  bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+  workArea: { x: 0, y: 0, width: 1728, height: 1117 },
+  scaleFactor: 2,
+};
+/** Two 1920 × 1080 screens above the laptop, floors at y = 0. */
+export const UPPER_LEFT_MONITOR: ScreenMonitor = {
+  bounds: { x: -1042, y: -1080, width: 1920, height: 1080 },
+  workArea: { x: -1042, y: -1080, width: 1920, height: 1080 },
+  scaleFactor: 1,
+};
+export const UPPER_RIGHT_MONITOR: ScreenMonitor = {
+  bounds: { x: 878, y: -1080, width: 1920, height: 1080 },
+  workArea: { x: 878, y: -1080, width: 1920, height: 1080 },
+  scaleFactor: 1,
+};
 /** A second screen directly to the right of MONITOR. */
 export const RIGHT_MONITOR: ScreenMonitor = {
   bounds: { x: 2400, y: 0, width: 1280, height: 1080 },
@@ -601,6 +617,10 @@ export function createPushScene(opts: PushSceneOpts = {}) {
     isSeated: () => seated || perched,
     deferWalk: () => {
       defer.walk = true;
+    },
+    releaseWalk: () => {
+      finishWalk?.("arrived");
+      finishWalk = null;
     },
     walkCancels: () => walkCancels,
   };
