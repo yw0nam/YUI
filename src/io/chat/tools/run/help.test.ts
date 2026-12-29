@@ -384,7 +384,7 @@ describe("helpText", () => {
 
   it("prints the StateSnapshot return type of yui.state.read()", () => {
     expect(main).toContain(
-      'state: { read(): Promise<{ time: string; timezone: string; body: { posture: { state: "standing" | "sitting" | "peeking" | "dragging" | "walking" | "climbing" | "falling"; seat?: "armchair"; perched_on?: { app?: string; window_title?: string; edge?: "top" | "left" | "right" } }; since: number; for_min: number; place: "desktop" | "settings_stage"; holding: "quit_pill" | "notepad" | null; mouth: "taped" | null; away: "stepped_aside" | "presenting" | "screen_locked" | null; doze?: { for_min: number; woke_min_ago: number | null }; position: { x: number; y: number; monitor: number | null } | null; moving: boolean; vrm_id: string | null; vrm_label: string | null }; output: { voice: "on" | "off" | "unreachable"; bubble: "always" | "voice_only" }; frontmost?: { app?: string; window_title?: string; since: number }; do_not_disturb?: { kind: "rest" | "focus" | "off_span"; since?: number; ends_local?: string; waiting?: number }; mood: { emotion_id: "sad" | "happy" | "relaxed" | "sleepy" | "angry" | "embarrassed"; intensity: "low" | "medium" | "high"; reason: string; updated_at: number; for_min: number } | null; relations: { target: string; attitude: "hostile" | "cold" | "neutral" | "warm" | "close"; delta: number; why: string; at: number; note?: string }[]; together: { first_met_on: string; day: number } | null; last_together: string | null; characters: { name: string; open: boolean; me: boolean }[]; running_since: string; permissions: { screen_recording: "granted" | "denied" | "unknown" }; decision_model: "connected" | "off" | "refused" | "used_up" | "unreachable"; threads_waiting?: { total: number; by_source: { source: string; count: number }[] } }> };',
+      'state: { read(): Promise<{ time: string; timezone: string; body: { posture: { state: "standing" | "sitting" | "peeking" | "dragging" | "walking" | "climbing" | "falling"; seat?: "armchair"; perched_on?: { app?: string; window_title?: string; edge?: "top" | "left" | "right" } }; since: number; for_min: number; place: "desktop" | "settings_stage"; holding: "quit_pill" | "notepad" | null; mouth: "taped" | null; away: "stepped_aside" | "presenting" | "screen_locked" | null; doze?: { for_min: number; woke_min_ago: number | null }; window_push?: { window: "Settings" | "Threads"; clip: "push" | "kick"; ago_min: number }; position: { x: number; y: number; monitor: number | null } | null; moving: boolean; vrm_id: string | null; vrm_label: string | null }; output: { voice: "on" | "off" | "unreachable"; bubble: "always" | "voice_only" }; frontmost?: { app?: string; window_title?: string; since: number }; do_not_disturb?: { kind: "rest" | "focus" | "off_span"; since?: number; ends_local?: string; waiting?: number }; mood: { emotion_id: "sad" | "happy" | "relaxed" | "sleepy" | "angry" | "embarrassed"; intensity: "low" | "medium" | "high"; reason: string; updated_at: number; for_min: number } | null; relations: { target: string; attitude: "hostile" | "cold" | "neutral" | "warm" | "close"; delta: number; why: string; at: number; note?: string }[]; together: { first_met_on: string; day: number } | null; last_together: string | null; characters: { name: string; open: boolean; me: boolean }[]; running_since: string; permissions: { screen_recording: "granted" | "denied" | "unknown" }; decision_model: "connected" | "off" | "refused" | "used_up" | "unreachable"; threads_waiting?: { total: number; by_source: { source: string; count: number }[] } }> };',
     );
 
     // The printed shape cannot drift from the real StateSnapshot type.
@@ -411,6 +411,11 @@ describe("helpText", () => {
         mouth: "taped" | null;
         away: "stepped_aside" | "presenting" | "screen_locked" | null;
         doze?: { for_min: number; woke_min_ago: number | null };
+        window_push?: {
+          window: "Settings" | "Threads";
+          clip: "push" | "kick";
+          ago_min: number;
+        };
         position: { x: number; y: number; monitor: number | null } | null;
         moving: boolean;
         vrm_id: string | null;
@@ -468,20 +473,20 @@ describe("helpText", () => {
     expect(main).toContain('decision_model: "connected"');
     expect(main).toContain("  activity: {");
     expect(main).toContain(
-      "3. Put every setting that needs Allow into one write, with a why the user reads on the card; a second such write while one waits answers an error.",
+      "3. Put every setting that needs Allow in one write, with a why the user reads on the card; one more while it waits fails.",
     );
     expect(main).toContain("under writes");
     expect(main).toContain(
-      "6. After denied or no answer, tell the user in your own words and do not repeat the same write in this turn. Text after ok: or denied: is the user's note to you.",
+      "6. After denied or no answer, tell the user in your own words; do not repeat that write this turn. Text after ok: or denied: is the user's note.",
     );
     expect(main).toContain(
-      "7. Await one call that waits for the user's Allow (a write with allow rows, terminal.read, terminal.write) before you start another.",
+      "7. Await a call that waits for the user's Allow (a write with allow rows, terminal.read, terminal.write) before another call.",
     );
     expect(main).toContain(
       "8. A yui call that fails returns its error text; only a wrong argument throws.",
     );
     expect(main).toContain(
-      `9. Before calling a plugin tool, read each name in its skills with help("plugin:<name>"). To add a plugin, read help("plugin:add-plugin") first.`,
+      `9. Before calling a plugin tool, read its skills' names with help("plugin:<name>"). For a new plugin, read help("plugin:add-plugin").`,
     );
     expect(main.match(/^\d\. /gm)).toHaveLength(9);
     expect(new TextEncoder().encode(main).length).toBeLessThan(14068);

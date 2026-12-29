@@ -2745,6 +2745,12 @@ describe("renderClientContext — trigger and waited phrase fixtures", () => {
       ts: FIXTURE_AT,
       payload: { control: "voice_muted", value: "muted" },
     },
+    window_kicked: {
+      source: "os_event_watcher",
+      event_name: "proactive.window_kicked",
+      ts: FIXTURE_AT,
+      payload: { window: "Settings" },
+    },
     noticed: {
       source: "noticing",
       event_name: "proactive.noticed",

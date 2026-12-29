@@ -157,6 +157,7 @@ export function isInstantReplyTurn(
   const family = resolveTriggerFamily(env);
   return (
     family === "ui_quit_cancelled" ||
+    family === "window_kicked" ||
     family === "fell" ||
     family === "self_fall_dropped" ||
     ((family === "touch" || family === "moved") &&

@@ -118,6 +118,9 @@ export type {
   VoiceSchema,
   VoiceSchemaProperty,
   WaitedItem,
+  WindowPushClip,
+  WindowPushFact,
+  WindowPushWindow,
   WindowRect,
 } from "./types";
 
@@ -138,10 +141,12 @@ export {
   isSameUtterance,
   isTimeSensitive,
   isWebSocketApi,
+  isWindowPushWindow,
   LID_EXPRESSION_KEYS,
   poseHolds,
   REACTION_MARK_IDS,
   RESISTIBLE_ACTIONS,
   SIGNALS_TIME_SENSITIVE_EVENT_NAME,
   TOOL_KINDS,
+  WINDOW_PUSH_WINDOWS,
 } from "./types";
