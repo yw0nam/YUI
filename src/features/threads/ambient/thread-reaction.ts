@@ -8,7 +8,10 @@ import type { ThreadsClient } from "../../../io/threads/threads-client";
 import { isWaiting } from "../../../io/threads/threads-waiting";
 import { createShuffleBag } from "../../../io/voice/filler/shuffle-bag";
 import { overlaps } from "../../../io/window/geometry/screen-geometry";
-import type { ThreadsWindowController } from "../../../io/window/openers/threads-window";
+import {
+  THREADS_WINDOW_LABEL,
+  type ThreadsWindowController,
+} from "../../../io/window/openers/threads-window";
 import { createLogger } from "../../../logger";
 import type { FaceLease } from "../../../renderer";
 import { createReactionThresholds } from "./reaction-thresholds";
@@ -252,7 +255,7 @@ export function createThreadReaction(deps: ThreadReactionDeps): { dispose(): voi
     if (cause.cause === "tap") {
       const windows = await wait(deps.listWindows());
       if (!valid()) return "stopped";
-      const entry = windows.find((w) => w.threadsWindow);
+      const entry = windows.find((w) => w.ownLabel === THREADS_WINDOW_LABEL);
       // The chip's open is still in flight: isOpen turns true before the window is on screen.
       if (!entry) return "not-ready";
       const fields = { cause: cause.cause, window: "open" as const };
@@ -263,7 +266,7 @@ export function createThreadReaction(deps: ThreadReactionDeps): { dispose(): voi
     }
     const windows = deps.threadsWindow.isOpen() ? await wait(deps.listWindows()) : null;
     if (!valid()) return "stopped";
-    const entry = windows?.find((w) => w.threadsWindow);
+    const entry = windows?.find((w) => w.ownLabel === THREADS_WINDOW_LABEL);
     const front = entry && windows ? windows.slice(0, windows.indexOf(entry)) : [];
     const where = !windows
       ? "closed"

@@ -8,13 +8,13 @@ import { createSettingsVisit } from "../../features/settings-visit";
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
 import { readCharacterAnchor } from "../../io/window/geometry/footprint";
 import { placeFrameAtScale } from "../../io/window/geometry/tauri-frame-window";
+import { settingsWindowLabel } from "../../io/window/openers/settings-window";
 import type { HitTestController } from "../../io/window/pet/hit-test";
 import { waitRefit } from "../../io/window/pet/page-refit";
 import { attachDock, detachDock, onSettingsStageEnded } from "../../io/window/pet/window-dock";
 import { createLogger } from "../../logger";
 import type { Renderer } from "../../renderer";
 import type { ActiveMood } from "../../settings/mood/mood-store";
-import { windowLabel } from "../../settings/preset/pet-windows";
 import { isTauri, isWindows } from "../../tauri-env";
 import type { wireLocomotion } from "./wire-locomotion";
 
@@ -43,6 +43,8 @@ export function wireSettingsVisit(deps: {
   peek: { active(): boolean; exit(): Promise<void> };
   /** Whether she may claim the body now, ignoring the Character menu's locomotion hold. */
   availability: Pick<CharacterAvailability, "canClaimBody">;
+  /** Runs when Settings opens while her Mood is angry and the visit stays on the desktop. */
+  onAngryStay: () => void | Promise<void>;
   /** Whether the launch Entrance still runs, so a spot must wait for it. */
   isEntranceRunning?: () => boolean;
   renderer: Renderer;
@@ -58,7 +60,7 @@ export function wireSettingsVisit(deps: {
 }): { place(): Place } {
   if (!isTauri()) return { place: () => "desktop" };
   const { boundId, locomotion, register } = deps;
-  const settingsLabel = boundId === null ? "settings" : windowLabel("settings", boundId);
+  const settingsLabel = settingsWindowLabel(boundId);
   const settingsVisit = (deps.createSettingsVisit ?? createSettingsVisit)({
     settingsLabel,
     storage: sessionStorage,
@@ -74,6 +76,7 @@ export function wireSettingsVisit(deps: {
     reducedMotion: prefersReducedMotion,
     stage: deps.getStageConfig,
     mood: () => deps.activeMood.read(Date.now())?.emotion_id ?? "neutral",
+    onAngryStay: deps.onAngryStay,
     random: Math.random,
   });
   const failed = (err: unknown): void => log.warn("settings_visit_failed", { error: String(err) });

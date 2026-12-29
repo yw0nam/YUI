@@ -25,7 +25,7 @@ One question sorts a new moment: did the user do it or ask for it, or does somet
 
 | Kind | `decidedBy` | Meaning | Families |
 | --- | --- | --- | --- |
-| Always | `"always"` | The user did it or asked for it, or something waits for their answer | `user_turn`, `touch`, `moved`, `fell`, `self_fall_dropped`, `ui_resisted`, `ui_quit_cancelled`, `ui_control_changed`, `letter_thrown_away`, `addressed`, `schedule_cue`, `first_activity`, `focus_ended`, `focus_break_ended`, `relation_shift`, `signals_urgent`, `signals_thread_reaction` |
+| Always | `"always"` | The user did it or asked for it, or something waits for their answer | `user_turn`, `touch`, `moved`, `fell`, `self_fall_dropped`, `ui_resisted`, `ui_quit_cancelled`, `ui_control_changed`, `window_kicked`, `letter_thrown_away`, `addressed`, `schedule_cue`, `first_activity`, `focus_ended`, `focus_break_ended`, `relation_shift`, `signals_urgent`, `signals_thread_reaction` |
 | Timing | `"timing"` | Someone or something sent news; the model picks now or later | `signals_timer_batch` |
 | Whether | `"whether"` | The app watched and guessed; the model picks whether at all | `idle_cue`, `screen_app_switched`, `screen_long_session`, `noticed`, `noticed_urgent` |
 
@@ -37,8 +37,8 @@ A letter throw arrives on the `letters_source` bus source, which has no debounce
 
 | Path | Use when | Examples |
 | --- | --- | --- |
-| 1. Body-only (no turn) | A mechanical or transient change needs no judgment. | `drag_start`, mid-drag pointer move, attention gaze phases, ambient idle rotation, walk and climb transitions |
-| 2. Immediate Push turn | A person acted, or the user spoke, and a reply is due now. | User text or speech; completed `touch`, `moved`, `fell`; `menu`, `control` and `letter` actions; `addressed`, `handed`, `relation`; `urgent` signals; urgent `noticed`; reminders the user asked for (`interruption_level: "time-sensitive"`) |
+| 1. Body-only (no turn) | A mechanical or transient change needs no judgment. | `drag_start`, mid-drag pointer move, attention gaze phases, ambient idle rotation, walk and climb transitions, a window push at idle |
+| 2. Immediate Push turn | A person acted, or the user spoke, and a reply is due now. | User text or speech; completed `touch`, `moved`, `fell`; `menu`, `control` and `letter` actions; `window`; `addressed`, `handed`, `relation`; `urgent` signals; urgent `noticed`; reminders the user asked for (`interruption_level: "time-sensitive"`) |
 | 3. Paced or admitted Push turn | An ambient or background trigger can wait for a quiet moment. | `milestone first_activity`, `focus ended`, `focus break ended`, `idle cue`, `schedule cue`, `screen *`, regular `signals`, `noticed` (a speaking reason the decision model picked) |
 | 4. Coalesced into `waited:` or dropped | A candidate arrives during an in-flight turn or hold. | Transient noise drops. Any other candidate becomes a `WaitedItem`, shown as `waited:` on the next admitted turn. |
 
@@ -60,6 +60,7 @@ A trigger fires only after its physical state or Tier-1 speech settles. Then the
 | --- | --- |
 | `window_sit` | `user.window_sit_drop` commits `sitting` |
 | `ui_quit_cancelled` | `speakAsideAndWait` finishes |
+| `window_kicked` | The kick clip has ended and she stays beside the window, whether she walked there or vanished and appeared |
 
 ## 3. Push and Pull state
 
@@ -125,7 +126,7 @@ Physical and UI events are classed by origin. Ambient and system heads stay stab
 
 | Class | Heads |
 |---|---|
-| Origin-classed | `touch cue`, `moved cue`, `fell`, `menu`, `control`, `letter` |
+| Origin-classed | `touch cue`, `moved cue`, `fell`, `menu`, `control`, `window`, `letter` |
 | Stable ambient and system | `user message`, `milestone`, `focus ended`, `focus break ended`, `proactive cue`, `schedule cue`, `screen ...`, `signals`, `addressed`, `handed over`, `relation` |
 
 One shared phrase builder renders both lines:
@@ -178,6 +179,8 @@ Strings covered: window title, app name, cue label, signal summary, thread title
 
 Her doze in the chair is a fact of the past by the time a turn reads it, because a turn wakes her. `body:` says `woke <n>min ago from a <n>min doze`. A line in the present tense (`dozing for the last 4min`) made a small model answer the user with `[SILENT]`.
 
+Her last window push is a past-tense fact too: `body:` says `pushed the Threads window aside 12min ago` (`kicked` for a kick), for at most 30 minutes and never for a kick that gave a turn of its own.
+
 | Surface | Report |
 |---|---|
 | `body:` (before the call) | The current hold. |
@@ -196,7 +199,7 @@ Prompts cover five situations. Each situation takes any of the answers below.
 | Situation | Triggers | What fits |
 |---|---|---|
 | Someone is talking to her | `user message`, `addressed`, `handed over` | An answer. They are waiting. |
-| The user is handling her | `touch cue`, `moved cue`, `menu`, `control`, `letter` | Something short and in the moment. Her body has often answered already, so a look can be enough. |
+| The user is handling her | `touch cue`, `moved cue`, `menu`, `control`, `window`, `letter` | Something short and in the moment. Her body has often answered already, so a look can be enough. |
 | Something arrived | `signals`, `schedule cue`, `focus ended`, `focus break ended`, `milestone` | The useful part, in a sentence or two. Look deeper first when the detail matters. |
 | She has a reason to speak | `noticed` | What the reason asks of her, done first, then one line. |
 | She noticed something | `proactive cue`, `screen`, `fell`, `relation` | Quiet company by default. Speak when you have something worth the interruption. |

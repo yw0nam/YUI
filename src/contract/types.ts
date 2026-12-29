@@ -324,6 +324,19 @@ export interface DozeFact {
   woke_min_ago: number | null;
 }
 
+/** The YUI windows a window push moves aside. */
+export type WindowPushWindow = "Settings" | "Threads";
+
+/** How she moved the window aside. */
+export type WindowPushAction = "push" | "kick";
+
+/** The last window she moved aside at idle, in whole minutes. */
+export interface WindowPushFact {
+  window: WindowPushWindow;
+  action: WindowPushAction;
+  ago_min: number;
+}
+
 /** The body facts every turn and every Pull reads. */
 export interface StateBody {
   posture: Posture;
@@ -336,6 +349,8 @@ export interface StateBody {
   away: AwayKind;
   /** Absent before her first doze in the armchair and once she leaves it. */
   doze?: DozeFact;
+  /** Absent once it is 30 minutes old, and for a kick that gave a turn of its own. */
+  window_push?: WindowPushFact;
 }
 
 /** The body facts Pull and loopback HTTP add to the core. */
@@ -646,6 +661,7 @@ export interface TriggerMeta {
     | "menu"
     | "control"
     | "letter"
+    | "window"
     | "noticed";
   /** user only: the in-app help button that asked, naming the guide that answers it. */
   guide?: GuideKey;
@@ -695,6 +711,8 @@ export interface TriggerMeta {
     read_at: number | null;
     past: boolean;
   };
+  /** proactive.window_kicked — the user opened the Settings window and the character kicked it aside. */
+  window_kicked?: true;
   /** proactive.head_pat — the hold in whole seconds, at least 1. */
   duration_s?: number;
   /** proactive.dropped — the fall distance in screen points. */
@@ -755,6 +773,7 @@ export type WaitedItem = Pick<
   | "ui_quit_cancelled"
   | "ui_control_changed"
   | "letter_thrown_away"
+  | "window_kicked"
   | "duration_s"
   | "height_px"
   | "landing"
@@ -1013,13 +1032,13 @@ export interface ScreenRect {
   height: number;
 }
 
-/** An on-screen foreign window (matches the Rust `list_windows()` / `WindowAtPoint` payload, points). */
+/** An on-screen window (matches the Rust `list_windows()` / `WindowAtPoint` payload, points). */
 export interface WindowRect extends ScreenRect {
   name: string | null;
   ownerName: string | null;
   pid: number;
   /** kCGWindowNumber — stable window identity used to track the perched window across the stack. */
   windowNumber: number;
-  /** YUI's own Threads window, the one own window `list_windows` keeps. */
-  threadsWindow: boolean;
+  /** The Tauri label when `list_windows` kept and named this YUI window; null for foreign windows. */
+  ownLabel: string | null;
 }

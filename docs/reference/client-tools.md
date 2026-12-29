@@ -384,6 +384,10 @@ A yui call that fails returns its error text as a value. Only a wrong argument t
 
 `body.doze` is `{ for_min, woke_min_ago }`, her last doze in the armchair. `for_min` is at least 1. `woke_min_ago` is `null` while she dozes. The key is absent before her first doze and once she leaves the chair.
 
+#### The window push in the state snapshot
+
+`body.window_push` is `{ window, action, ago_min }`, the last window she moved aside at idle. `window` is `Settings` or `Threads`; `action` is `push` or `kick`. The key is absent once the move is 30 minutes old, and for a kick that gave a turn of its own.
+
 ### Result
 
 A script that returns gives `{ "status": "completed", "result": <value>, "logs": [...] }`. A script that ends without a return gets `"note": "the script returned nothing; end it with return and a JSON value"` beside `result: null`.

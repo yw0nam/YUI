@@ -314,6 +314,12 @@ function letterThrownAwayPhrase(item: TriggerItem, nowMs: number): string {
   return `letter; the user threw away ${noun} ${quoted(letterPreview(thrown.text))} (written ${ageOf(thrown.written_at, nowMs)}, ${read})`;
 }
 
+function windowKickedPhrase(item: TriggerItem): string {
+  return item.window_kicked
+    ? "window; the user opened the Settings window, and the character kicked it aside"
+    : "window";
+}
+
 function familyOf(item: TriggerItem): Tier2TriggerFamily {
   switch (item.kind) {
     case "user":
@@ -339,6 +345,8 @@ function familyOf(item: TriggerItem): Tier2TriggerFamily {
       return "ui_control_changed";
     case "letter":
       return "letter_thrown_away";
+    case "window":
+      return "window_kicked";
     case "milestone":
       return "first_activity";
     case "signals":
@@ -382,6 +390,7 @@ const PHRASES = {
   ui_quit_cancelled: uiQuitCancelledPhrase,
   ui_control_changed: uiControlPhrase,
   letter_thrown_away: letterThrownAwayPhrase,
+  window_kicked: windowKickedPhrase,
   noticed: noticedPhrase,
   noticed_urgent: noticedPhrase,
 } satisfies Record<Tier2TriggerFamily, PhraseFn>;
@@ -437,6 +446,7 @@ export function previousTurnHead(eventName: string): string {
   }
   if (eventName === "proactive.ui_control_changed") return "control";
   if (eventName === "proactive.letter_thrown_away") return "letter";
+  if (eventName === "proactive.window_kicked") return "window";
   if (
     eventName === "proactive.head_pat" ||
     eventName === "proactive.tap_bored" ||

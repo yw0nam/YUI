@@ -87,6 +87,9 @@ function setup(opts: SetupOptions = {}) {
       resist_cooldown_ms: COOLDOWN_MS,
       control_reaction_cooldown_ms: COOLDOWN_MS,
       look_away_cooldown_ms: COOLDOWN_MS,
+      window_kick_cooldown_ms: COOLDOWN_MS,
+      window_push_wait_min: [20, 40],
+      window_push_idle_ms: 10_000,
     }),
     now: () => now.value,
   });

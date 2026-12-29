@@ -23,6 +23,7 @@ export type Tier2TriggerFamily =
   | "ui_quit_cancelled"
   | "ui_control_changed"
   | "letter_thrown_away"
+  | "window_kicked"
   | "noticed"
   | "noticed_urgent";
 
@@ -232,6 +233,14 @@ export const FAMILY_RULES = {
     waitClass: "now",
     expiry: "none",
   },
+  window_kicked: {
+    decidedBy: "always",
+    paced: false,
+    dnd: "drop",
+    waitsForPresence: false,
+    waitClass: "now",
+    expiry: "none",
+  },
   noticed: {
     decidedBy: "whether",
     paced: true,
@@ -289,6 +298,7 @@ export function resolveTriggerFamily(
       if (n === "proactive.ui_resisted") return "ui_resisted";
       if (n === "proactive.ui_quit_cancelled") return "ui_quit_cancelled";
       if (n === "proactive.ui_control_changed") return "ui_control_changed";
+      if (n === "proactive.window_kicked") return "window_kicked";
       if (n === "proactive.dropped") {
         return env.payload?.by_user === false ? "self_fall_dropped" : "fell";
       }

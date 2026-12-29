@@ -56,6 +56,8 @@ export interface MotionPlayback extends VrmParticipant {
   releaseKept(): void;
   /** Ends a state motion: back to baseline (over `fadeMs`, else its own fade) where it plays, else no longer the return target of a clip covering it. */
   endStateMotion(id: string, fadeMs?: number): void;
+  /** Cuts to the baseline at once: no crossfade; resolves once the baseline clip has started. */
+  cutToBaseline(): Promise<void>;
   current(): ResolvedMotion | null;
   /** Clip-local playhead (s) of the committed motion; null when the running action is not its own. */
   currentTime(): number | null;
@@ -113,6 +115,8 @@ export function createMotionPlayback(deps: {
   const kept = createKeptMotion();
   /** The claim of the clip a `playMotion` started and nothing has replaced since. */
   let activeClaim: MotionClaim | null = null;
+  /** The latest motion start, so a cut can wait for it. */
+  let lastStart: Promise<void> = Promise.resolve();
 
   function mintClaim(id: string): MotionClaim {
     const claim: MotionClaim = {
@@ -151,7 +155,7 @@ export function createMotionPlayback(deps: {
     emitMotionChange({ type: "ended", id, reason: "finished" });
     if (controller.current() !== decision.motion) return;
     kept.start(next.id, false);
-    void startMotion(next);
+    lastStart = startMotion(next);
     emitMotionChange({ type: "started", motion: next });
   }
 
@@ -285,7 +289,7 @@ export function createMotionPlayback(deps: {
     if (!keepsClaim) activeClaim = null;
     emitMotionChange({ type: "ended", id: failed.id, reason: "replaced" });
     if (!next || controller.current() !== next) return;
-    void startMotion(next, false);
+    lastStart = startMotion(next, false);
     emitMotionChange({ type: "started", motion: next });
   }
 
@@ -334,7 +338,7 @@ export function createMotionPlayback(deps: {
       // Set before the start events, so a listener that plays again replaces this claim.
       activeClaim = claim;
       kept.start(decision.motion.id, motion?.keep === true);
-      void startMotion(decision.motion);
+      lastStart = startMotion(decision.motion);
       if (prevId !== undefined) emitMotionChange({ type: "ended", id: prevId, reason: "replaced" });
       emitMotionChange({ type: "started", motion: decision.motion });
       return claim !== null && activeClaim === claim ? claim : null;
@@ -447,6 +451,14 @@ export function createMotionPlayback(deps: {
     },
     releaseKept: () => kept.release(() => playMotion(null)),
     endStateMotion,
+    /** Cuts any crossfade to the baseline at once: no fade, even from a return already in flight. */
+    cutToBaseline() {
+      if (!controller) return Promise.resolve();
+      if (controller.current()?.id !== controller.baseline()) return lastStart;
+      lastStart = Promise.resolve();
+      playMotion({ id: controller.baseline(), fade_ms: 0 });
+      return lastStart;
+    },
     current() {
       return controller?.current() ?? null;
     },

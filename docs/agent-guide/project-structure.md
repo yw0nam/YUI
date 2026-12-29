@@ -259,8 +259,9 @@ YUI/                                 # The repository: the app, the Rust shell, 
           permissions/               # The files and commands row in Settings › Connection: the session's folder and command rows, Take back and Take back all
       playful/                       # Playful reactions: menu resistance, the Quit take, fourth-wall control reactions, the Mouth tape and the Notepad behind one etiquette and cooldown gate; the Quit take and the Mouth tape ask etiquette alone (no cooldown), and the pet window wires them
         dispatcher/                  # The playful gate, the resisted reaction, the control-reaction observer that pushes ui_control_changed, the Mouth tape's rule and the Notepad's rule
-        ambient/                     # The Quit take: her side of the take
-        wire/                        # The pet window's playful wiring: its gate, its store observers, and the menu picks it serves
+        ambient/                     # The Quit take and the Look-away: her side of each
+          window-push/               # The window push: the Settings kick when it opens while she is angry, and the idle push or kick; its plan, reach, slide and clip chain
+        wire/                        # The pet window's playful wiring: its gate, its store observers, the window push's idle tick and bus, and the menu picks it serves
         index.ts                     # The slice's entry: the gate, the reactions and the wiring that app/ and the windows import
       noticing/                      # Noticing: the gate that asks the decision model for a speaking reason
         dispatcher/                  # Whether noticing is active or takes over, its decision health, the moment detectors, the state sent with recent conversation, the news timing, the finished-turn notes and idle-cue asking, and the source that keeps ticks, slots and routing

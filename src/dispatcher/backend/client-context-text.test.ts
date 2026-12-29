@@ -1630,6 +1630,26 @@ describe("renderClientContext — trigger: playful UI", () => {
   });
 });
 
+describe("renderClientContext — trigger: window kick", () => {
+  it("names the opened window and the kick, with the reaction after it", () => {
+    const cc = buildClientContext(
+      { env: { timestamp: "2026-08-18T10:17:05+09:00", timezone: "Asia/Seoul" } },
+      {
+        source: "os_event_watcher",
+        event_name: "proactive.window_kicked",
+        ts: NOW,
+        payload: { reacted: { face: "angry", motion: "window_kick" } },
+      },
+    );
+
+    expect(renderClientContext(cc, NOW).split("\n")).toEqual([
+      "time: 2026-08-18T10:17:05+09:00 (Asia/Seoul)",
+      "trigger: window; the user opened the Settings window, and the character kicked it aside",
+      'reacted: face "angry", motion "window_kick"',
+    ]);
+  });
+});
+
 describe("renderClientContext — trigger: signals", () => {
   it("kind signals -> count headline + one 'signal [...]:' line per item", () => {
     const cc = baseContext({
@@ -2824,6 +2844,12 @@ describe("renderClientContext — trigger and waited phrase fixtures", () => {
         read_at: null,
         past: false,
       },
+    },
+    window_kicked: {
+      source: "os_event_watcher",
+      event_name: "proactive.window_kicked",
+      ts: FIXTURE_AT,
+      payload: {},
     },
     noticed: {
       source: "noticing",

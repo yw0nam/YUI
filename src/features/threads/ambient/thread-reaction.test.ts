@@ -15,7 +15,7 @@ const THREADS: WindowRect = {
   ownerName: "YUI",
   pid: 1,
   windowNumber: 42,
-  threadsWindow: true,
+  ownLabel: "threads",
 };
 const OVER: WindowRect = {
   ...THREADS,
@@ -24,7 +24,7 @@ const OVER: WindowRect = {
   ownerName: "TextEdit",
   pid: 2,
   windowNumber: 7,
-  threadsWindow: false,
+  ownLabel: null,
 };
 const BESIDE: WindowRect = { ...OVER, x: 600 };
 

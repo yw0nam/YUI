@@ -670,6 +670,17 @@ const realFactories: ConfiguredBootstrapFactories = {
     });
     // A cursor sample reads her availability, so the watch starts once it exists.
     playful.watchCursor(cursor, stage);
+    const windowPush = playful.startWindowPush({
+      boundId: phase1.menuHost.boundId,
+      locomotion,
+      peek,
+      availability,
+      hold,
+      footprint,
+      hitTest,
+    });
+    stateReader.bindWindowPush(windowPush.lastPush);
+    register(windowPush.dispose);
     core.setStrolling(locomotion.walker);
     core.setAvailability(availability);
     voice.setGestureGate(
@@ -718,6 +729,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       hitTest,
       getStageConfig: () => config.get().avatar.stage,
       activeMood,
+      onAngryStay: windowPush.onSettingsOpenedAngry,
       register,
     });
     stateReader.bindPlace(settingsVisit.place);

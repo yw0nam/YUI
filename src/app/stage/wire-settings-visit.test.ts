@@ -73,6 +73,7 @@ async function wire(
     } as never,
     peek: { active: () => false, exit: async () => {} },
     availability: { canClaimBody: () => true },
+    onAngryStay: () => {},
     renderer: {} as never,
     hitTest: { setMoving: vi.fn() },
     getStageConfig: () => avatarFixture().stage,

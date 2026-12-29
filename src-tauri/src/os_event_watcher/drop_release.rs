@@ -1,5 +1,5 @@
 //! Drop-release probe that emits window_drop_release with the dragged window's label.
-use super::{platform_lbutton_is_down, WINDOW_DROP_RELEASE_CHANNEL};
+use super::{platform_primary_button_is_down, WINDOW_DROP_RELEASE_CHANNEL};
 use std::{
     sync::atomic::{AtomicBool, Ordering},
     thread,
@@ -71,7 +71,7 @@ pub fn spawn_drop_release_probe<R: Runtime>(app: AppHandle<R>, label: String) {
                     return;
                 }
 
-                let is_down = platform_lbutton_is_down();
+                let is_down = platform_primary_button_is_down();
                 let (next_saw_down, released) = step_release_detector(saw_down, is_down);
                 saw_down = next_saw_down;
 

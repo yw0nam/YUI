@@ -81,7 +81,11 @@ export function wireLocomotion(deps: {
   register: (teardown: () => void) => void;
   log: Logger;
 }): {
-  walker: { isStrolling(): boolean; cancel(): void };
+  walker: {
+    walkTo(toX: number, onAccepted?: () => void, holdClip?: boolean): Promise<"arrived" | "lost">;
+    isStrolling(): boolean;
+    cancel(): void;
+  };
   sitter: Sitter;
   dropSource: { noteUserDrag(): void; noteUserDragEnd(): void };
   setDragging(dragging: boolean): void;
