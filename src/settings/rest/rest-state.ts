@@ -48,7 +48,6 @@ export function restDrawnKey(
     state?.kind,
     state?.choice,
     state?.endsAt,
-    state?.voiceOff,
     left,
     focusBreak?.endsAt,
     breakLeft,

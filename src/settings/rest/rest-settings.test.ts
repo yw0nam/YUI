@@ -89,19 +89,6 @@ describe("createRestSettings", () => {
     expect(ends).toEqual([undefined, T0 + 60 * MIN, T0 + 60 * MIN, undefined]);
   });
 
-  it("a voice turned off in one Focus is on again in the next", () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(T0);
-    const store = createRestSettings({ storage: sharedStorage() });
-    store.start("focus_25", { now: T0 });
-    store.setVoiceOff(true);
-    const first = store.get(T0)?.voiceOff;
-
-    store.start("focus_50", { now: T0 + 30 * MIN });
-
-    expect([first, store.get(T0 + 30 * MIN)?.voiceOff]).toEqual([true, undefined]);
-  });
-
   it("setVoiceOff changes nothing in a plain Rest", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(T0);

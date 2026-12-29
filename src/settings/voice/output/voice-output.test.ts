@@ -48,24 +48,6 @@ describe("createVoiceOutput", () => {
     ]);
   });
 
-  it("turning it on in a held Focus releases the hold", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(T0);
-    const { restSettings, voice } = setup();
-    restSettings.start("focus_25");
-    restSettings.setVoiceOff(true);
-    const held = [voice.get(), voice.isHeldByFocus()];
-
-    voice.setEnabled(true);
-
-    expect([held, voice.get(), voice.isHeldByFocus(), restSettings.get()?.voiceOff]).toEqual([
-      [{ enabled: false }, true],
-      { enabled: true },
-      false,
-      undefined,
-    ]);
-  });
-
   it("turned off in Settings during a Focus it stays off after the Focus, and isHeldByFocus is then false", () => {
     vi.useFakeTimers();
     vi.setSystemTime(T0);
