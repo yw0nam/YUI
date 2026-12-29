@@ -1,24 +1,33 @@
 import { expect, it, vi } from "vitest";
 import { createAngryOpen } from "./angry-open";
 
-function setup() {
+function setup(
+  opts: {
+    canStartMotion?: boolean;
+    isConversationFree?: boolean;
+    canClaimBody?: boolean;
+    canKickWindow?: boolean;
+    reducedMotion?: boolean;
+    kickStarts?: boolean;
+  } = {},
+) {
   const gate = {
-    canKickWindow: vi.fn(() => true),
+    canKickWindow: vi.fn(() => opts.canKickWindow ?? true),
     markWindowKick: vi.fn(),
   };
   const availability = {
-    isConversationFree: vi.fn(() => true),
-    canClaimBody: vi.fn(() => true),
-    canStartMotion: vi.fn(() => true),
+    isConversationFree: vi.fn(() => opts.isConversationFree ?? true),
+    canClaimBody: vi.fn(() => opts.canClaimBody ?? true),
+    canStartMotion: vi.fn(() => opts.canStartMotion ?? true),
   };
-  const kick = vi.fn(async () => true);
+  const kick = vi.fn(async () => opts.kickStarts ?? true);
   const playMotion = vi.fn();
   const angryOpen = createAngryOpen({
     gate,
     availability,
     kick,
     renderer: { playMotion },
-    reducedMotion: () => false,
+    reducedMotion: () => opts.reducedMotion ?? false,
   });
   return { gate, availability, kick, playMotion, angryOpen };
 }
@@ -45,4 +54,17 @@ it("plays one sulk and leaves the cooldown alone when the kick did not start", a
   expect(kick).toHaveBeenCalledOnce();
   expect(gate.markWindowKick).not.toHaveBeenCalled();
   expect(playMotion).toHaveBeenCalledExactlyOnceWith({ id: "sulk" });
+});
+
+it.each([
+  ["canStartMotion", { canStartMotion: false, kickStarts: false }],
+  ["isConversationFree", { isConversationFree: false, kickStarts: false }],
+  ["reducedMotion", { reducedMotion: true, kickStarts: false }],
+] as const)("holds the sulk back when %s says no", async (_reason, block) => {
+  const { gate, playMotion, angryOpen } = setup(block);
+
+  await angryOpen();
+
+  expect(gate.markWindowKick).not.toHaveBeenCalled();
+  expect(playMotion).not.toHaveBeenCalled();
 });
