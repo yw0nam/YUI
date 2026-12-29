@@ -96,6 +96,7 @@ export interface WindowPushDeps {
 
 const KICK_MOTION = "window_kick";
 const PUSH_IN_MOTION = "window_push_in";
+const PUSH_HEAVE_MOTION = "window_push_heave";
 const PUSH_OUT_MOTION = "window_push_out";
 /** The clips are authored at 30 fps. */
 const FPS = 30;
@@ -105,6 +106,8 @@ const KICK_CONTACT_S = 36 / FPS;
 const PUSH_CONTACT_S = 19 / FPS;
 /** Her brow wipe is frame 72 of `window_push_out`. */
 const BROW_WIPE_S = 72 / FPS;
+/** A window wider than this plays the heave between the brace and the shove. */
+const HEAVE_WIDTH_PT = 900;
 /** After she arrives beside the window, a fresh plan further than this gives up. */
 const PLACE_TOLERANCE_PT = 24;
 
@@ -114,11 +117,12 @@ function reasonOf(signal: AbortSignal): string {
 }
 
 /** The clips of one push, in order, with the side the window sits on mirrored. */
-function chainClips(clip: PushClip, side: "left" | "right"): ChainClip[] {
+function chainClips(clip: PushClip, side: "left" | "right", wide: boolean): ChainClip[] {
   const mirror = side === "left";
   if (clip === "kick") return [{ id: KICK_MOTION, mirror, contactS: KICK_CONTACT_S }];
   return [
     { id: PUSH_IN_MOTION, mirror },
+    ...(wide ? [{ id: PUSH_HEAVE_MOTION, mirror }] : []),
     { id: PUSH_OUT_MOTION, mirror, contactS: PUSH_CONTACT_S, markS: BROW_WIPE_S },
   ];
 }
@@ -256,9 +260,11 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
           onTick: (cb) => deps.renderer.onTick(cb),
         });
       };
+      const wide = clip === "push" && (await target.frame()).width > HEAVE_WIDTH_PT;
+      if (signal.aborted) return;
       const result = await playClips({
         renderer: deps.renderer,
-        clips: chainClips(clip, plan.side),
+        clips: chainClips(clip, plan.side, wide),
         signal,
         onContact: () => {
           contact.work = atContact();
