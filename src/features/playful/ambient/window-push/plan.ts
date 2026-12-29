@@ -206,7 +206,8 @@ export function planPush<W extends ListedWindow>(args: {
         width: body.width,
         height: body.height,
       };
-      if (!insideWorkArea(atStand, monitors)) continue;
+      // A walkable segment already keeps her body box inside the work area.
+      if (!walk && !insideWorkArea(atStand, monitors)) continue;
       const away = Math.hypot(standFeetX - feet.x, standFeetY - feet.y);
       if (best === null || (walk && !best.walk) || (walk === best.walk && away < best.away)) {
         best = { window: win, side, standX, standY, endX, walk, away };
