@@ -327,7 +327,7 @@ describe("createFrameLoop", () => {
       springBoneManager: chain.manager,
     } as unknown as VRM;
     let renders = 0;
-    const atRender: THREE.Quaternion[] = [];
+    const atRest = chain.rest.clone();
     let tickCalls = 0;
     let offsetCalls = 0;
     const loop = createFrameLoop({
@@ -350,7 +350,7 @@ describe("createFrameLoop", () => {
       getVrm: () => vrm,
       render: () => {
         renders += 1;
-        atRender.push(chain.bone.quaternion.clone());
+        atRest.copy(chain.bone.quaternion);
       },
       log: { error: vi.fn(), info: vi.fn() } as unknown as Logger,
     });
@@ -366,8 +366,6 @@ describe("createFrameLoop", () => {
     loop.drawCut();
 
     expect(renders).toBe(rendersBefore + 1);
-    expect(atRender.at(-1)).toBeDefined();
-    const atRest = atRender.at(-1) as THREE.Quaternion;
     expect(angleDeg(atRest, chain.rest)).toBeCloseTo(0, 3);
     expect(tickCalls).toBe(ticksBefore);
     expect(offsetCalls).toBe(offsetsBefore + 1);

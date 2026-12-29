@@ -247,9 +247,9 @@ describe("createMotionPlayback — cut to baseline", () => {
     await flush();
     expect(motion.current()?.id).toBe("idle");
 
-    const cut = motion.cutToBaseline() as unknown as Promise<void>;
+    const cut = motion.cutToBaseline();
     let settled = false;
-    void Promise.resolve(cut).then(() => {
+    void cut.then(() => {
       settled = true;
     });
     await flush();
