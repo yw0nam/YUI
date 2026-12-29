@@ -45,7 +45,7 @@ export const THINGS_ITEMS: readonly ThingsItem[] = [
   },
   {
     id: "own_time",
-    glyph: "note",
+    glyph: "letter",
     titleKey: "things.own_time_title",
     subKey: "things.own_time_sub",
     kind: "request",

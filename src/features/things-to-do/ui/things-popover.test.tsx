@@ -182,7 +182,7 @@ describe("createThingsPopover", () => {
       [...form.querySelectorAll<HTMLElement>(".yui-things-pop__row")].map(
         (row) => row.querySelector("[data-icon]")?.getAttribute("data-icon") ?? null,
       );
-    expect(icons()).toEqual(["focus", "sun", "bell", "note"]);
+    expect(icons()).toEqual(["focus", "sun", "bell", "letter"]);
     expect(
       [...form.querySelectorAll<HTMLElement>(".yui-things-pop__row")].map((row) => [
         row.textContent,
