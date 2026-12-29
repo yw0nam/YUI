@@ -169,6 +169,102 @@ describe("createMotionPlayback", () => {
   });
 });
 
+describe("createMotionPlayback — cut to baseline", () => {
+  it("hard-cuts a return to the baseline already fading", async () => {
+    const { motion, vrm } = makePlayback(undefined, {
+      ...registry,
+      idle: { ...registry.idle, fade_ms: 500 },
+    });
+    const started: Array<[string, number]> = [];
+    motion.onMotionChange((event) => {
+      if (event.type === "started") started.push([event.motion.id, event.motion.fade_ms]);
+    });
+    motion.onVrmLoaded(vrm);
+    await flush();
+    started.length = 0;
+
+    motion.playMotion({ id: "wave", fade_ms: 500 });
+    await flush();
+    motion.playMotion(null);
+    await flush();
+    expect(motion.current()?.id).toBe("idle");
+    expect(started.at(-1)).toEqual(["idle", 500]);
+
+    motion.cutToBaseline();
+    expect(started.at(-1)).toEqual(["idle", 0]);
+    expect(motion.current()?.id).toBe("idle");
+  });
+
+  it("leaves a motion that took her body playing when cut to the baseline", async () => {
+    const { motion, vrm } = makePlayback();
+    motion.onVrmLoaded(vrm);
+    await flush();
+    motion.playMotion({ id: "nod" });
+    await flush();
+    expect(motion.current()?.id).toBe("nod");
+
+    await motion.cutToBaseline();
+
+    expect(motion.current()?.id).toBe("nod");
+  });
+
+  it("resolves only once the baseline clip is loaded and poses the bones at a zero step", async () => {
+    const IDLE_DEG = 10;
+    const WAVE_DEG = -20;
+    const rotationOf = (deg: number): THREE.Quaternion =>
+      new THREE.Quaternion().setFromAxisAngle(
+        new THREE.Vector3(0, 1, 0),
+        THREE.MathUtils.degToRad(deg),
+      );
+    const clipOf = (path: string, deg: number): THREE.AnimationClip => {
+      const q = rotationOf(deg).toArray();
+      return new THREE.AnimationClip(path, 1, [
+        new THREE.QuaternionKeyframeTrack("head.quaternion", [0, 1], [...q, ...q]),
+      ]);
+    };
+    let idleGate: Promise<void> = Promise.resolve();
+    let releaseIdle: () => void = () => {};
+    const { motion, vrm } = makePlayback(async (path) => {
+      if (path === IDLE_PATH) await idleGate;
+      return path === IDLE_PATH ? clipOf(IDLE_PATH, IDLE_DEG) : clipOf(path, WAVE_DEG);
+    });
+    const head = new THREE.Object3D();
+    head.name = "head";
+    vrm.scene.add(head);
+    motion.onVrmLoaded(vrm);
+    await flush();
+    motion.playMotion({ id: "wave" });
+    await flush();
+    motion.step({ dt: 0 });
+    expect(THREE.MathUtils.radToDeg(head.quaternion.angleTo(rotationOf(WAVE_DEG)))).toBeLessThan(
+      0.5,
+    );
+
+    idleGate = new Promise<void>((resolve) => {
+      releaseIdle = resolve;
+    });
+    motion.playMotion(null);
+    await flush();
+    expect(motion.current()?.id).toBe("idle");
+
+    const cut = motion.cutToBaseline();
+    let settled = false;
+    void cut.then(() => {
+      settled = true;
+    });
+    await flush();
+    expect(settled).toBe(false);
+
+    releaseIdle();
+    await cut;
+    motion.step({ dt: 0 });
+    expect(motion.current()?.id).toBe("idle");
+    expect(THREE.MathUtils.radToDeg(head.quaternion.angleTo(rotationOf(IDLE_DEG)))).toBeLessThan(
+      0.5,
+    );
+  });
+});
+
 describe("createMotionPlayback — per-play mirror", () => {
   it("loads and plays the mirrored clip when the play signal asks for it", async () => {
     const { motion, clips, vrm } = makePlayback();

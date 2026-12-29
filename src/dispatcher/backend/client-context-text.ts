@@ -141,6 +141,11 @@ const AWAY_WORDING = {
   screen_locked: ", screen locked",
 } satisfies Record<NonNullable<AwayKind>, string>;
 
+const WINDOW_PUSH_VERB = {
+  push: "pushed",
+  kick: "kicked",
+} satisfies Record<NonNullable<StateBody["window_push"]>["action"], string>;
+
 function perchLabel(perched: Posture["perched_on"]): string {
   const label = perched?.app ?? perched?.window_title;
   return label ? ` of ${oneLine(label)}` : "";
@@ -172,14 +177,17 @@ function renderBody(bodyState: ClientContext["body_state"]): string | undefined 
   const mouth = bodyState.mouth === "taped" ? ", mouth taped" : "";
   const holding = bodyState.holding ? HOLDING_WORDING[bodyState.holding] : "";
   const away = bodyState.away ? AWAY_WORDING[bodyState.away] : "";
-  const { doze } = bodyState;
+  const { doze, window_push } = bodyState;
   // A turn wakes her, so a doze it finds running reads as over.
   const woke = doze ? `, woke ${doze.woke_min_ago ?? 0}min ago from a ${doze.for_min}min doze` : "";
+  const pushed = window_push
+    ? `, ${WINDOW_PUSH_VERB[window_push.action]} the ${window_push.window} window aside ${window_push.ago_min}min ago`
+    : "";
   const holds = poseHolds(bodyState.posture)
     ? "; the pose holds: a cue's emotion_id plays, its motion_id is dropped"
     : "";
-  // The tape and the doze follow the duration, which is the posture's: before it, a model read the minutes as the tape's.
-  return `body: ${postureWording(bodyState)}${holding}${away} (for ${bodyState.for_min}min)${mouth}${woke}${holds}`;
+  // The tape, doze and window push follow the duration, which is the posture's: before it, a model read the minutes as the tape's.
+  return `body: ${postureWording(bodyState)}${holding}${away} (for ${bodyState.for_min}min)${mouth}${woke}${pushed}${holds}`;
 }
 
 function renderOutput(output: ClientContext["output"]): string | undefined {

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { WindowRect } from "../../../../contract/types";
 import { listOpenApps } from "./open-apps";
 
-const rect = (ownerName: string | null, threadsWindow = false): WindowRect => ({
+const rect = (ownerName: string | null, ownLabel: string | null = null): WindowRect => ({
   x: 0,
   y: 0,
   width: 100,
@@ -13,7 +13,7 @@ const rect = (ownerName: string | null, threadsWindow = false): WindowRect => ({
   ownerName,
   pid: 1,
   windowNumber: 1,
-  threadsWindow,
+  ownLabel,
 });
 
 describe("listOpenApps", () => {
@@ -27,7 +27,7 @@ describe("listOpenApps", () => {
     const invoke = vi.fn<(cmd: "list_windows") => Promise<readonly WindowRect[]>>(async () => [
       rect(" Safari "),
       rect("Safari"),
-      rect("Blender", true),
+      rect("Blender", "threads"),
       rect("   "),
       rect(null),
       rect("OBS Studio"),

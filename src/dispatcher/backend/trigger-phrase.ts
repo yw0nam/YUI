@@ -296,6 +296,12 @@ function uiControlPhrase(item: TriggerItem): string {
   return `control; ${CONTROL_CLAUSES[changed.control](value)}`;
 }
 
+function windowKickedPhrase(item: TriggerItem): string {
+  return item.window_kicked
+    ? "window; the user opened the Settings window, and the character kicked it aside"
+    : "window";
+}
+
 function familyOf(item: TriggerItem): Tier2TriggerFamily {
   switch (item.kind) {
     case "user":
@@ -319,6 +325,8 @@ function familyOf(item: TriggerItem): Tier2TriggerFamily {
       return item.ui_resisted ? "ui_resisted" : "ui_quit_cancelled";
     case "control":
       return "ui_control_changed";
+    case "window":
+      return "window_kicked";
     case "milestone":
       return "first_activity";
     case "signals":
@@ -361,6 +369,7 @@ const PHRASES = {
   ui_resisted: uiResistedPhrase,
   ui_quit_cancelled: uiQuitCancelledPhrase,
   ui_control_changed: uiControlPhrase,
+  window_kicked: windowKickedPhrase,
   noticed: noticedPhrase,
   noticed_urgent: noticedPhrase,
 } satisfies Record<Tier2TriggerFamily, PhraseFn>;
@@ -415,6 +424,7 @@ export function previousTurnHead(eventName: string): string {
     return "menu";
   }
   if (eventName === "proactive.ui_control_changed") return "control";
+  if (eventName === "proactive.window_kicked") return "window";
   if (
     eventName === "proactive.head_pat" ||
     eventName === "proactive.tap_bored" ||

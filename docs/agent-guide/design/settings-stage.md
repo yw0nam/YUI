@@ -9,14 +9,13 @@ A Mood with a reason is a button with a chevron (`aria-haspopup="dialog"`, `aria
 
 The stage's tuning values (the travel time and the carry distance) have defaults in the `stage` section of `configs/avatar.json`.
 
-She visits when the settings window opens, and she returns home when it closes. Her entry comes from the entry set for her Mood in force, or the Plain set when none is in force, as the table below sets it. Once she is set down she plays one entry clip of that set, picked at random and never the set's last one twice in a row, then idles. The client holds this table and never sets a Mood itself: the backend does, through `set_mood`.
+She visits when the settings window opens, and she returns home when it closes. The exception is a fresh open while her Mood is `angry`: she stays on her desktop, and the window push takes the open, kicking the window aside when she can, else playing `sulk` when she is standing and free, with reduced motion off. Her entry comes from the entry set for her Mood in force, or the Plain set when none is in force, as the table below sets it. Once she is set down she plays one entry clip of that set, picked at random and never the set's last one twice in a row, then idles. The client holds this table and never sets a Mood itself: the backend does, through `set_mood`.
 
 | Entry set | Emotions | Entry clips |
 |---|---|---|
 | Glad | happy, surprised | `excited`, `hi_01`, `peek_in`, `gaow` |
 | Plain | neutral, relaxed, curious, thinking, and any emotion no entry set lists | `hi_02`, `bow`, `peek_in`, `calm`, `peek` |
 | Glum | sad, sleepy, embarrassed | `stretch`, `idle_10` |
-| Sulking | angry | she visits with no entry clip and plays `sulk` once she is on the Settings stage |
 
 On her own monitor within `carry_full_pt`, 1200pt by default, she is carried. The `drag` motion crossfades in, the window holds still for 200ms, then it moves in 600 to 900ms by distance on an ease-in-out curve, slow at the start, faster through the middle, slow again on arrival, with her facing front. Her window's size and her framing ease on the same curve to the spot's and the stage's, her feet on the eased path, so she arrives filling the spot; when she vanishes, or fades under reduced motion, both change while she is hidden. She is set down with no landing bounce, and the next motion crossfades from `drag`. The window is usable at once. Farther away or on another monitor she is picked up the same way, vanishes in a short fade and appears with the landing bounce. Under reduced motion she fades out and fades in, with no pickup. Motion switches blend with the mixer's crossfade; opacity fades only vanish and appear. Reactions use ease-out curves, and motion never blocks input.
 

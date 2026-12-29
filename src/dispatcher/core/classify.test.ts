@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   classify,
+  dndPolicyOf,
   isInstantReplyTurn,
   isUserActivity,
   mentionOf,
@@ -91,10 +92,23 @@ describe("isInstantReplyTurn — a dropped fall", () => {
   });
 });
 
+describe("dndPolicyOf — a window kick", () => {
+  it("drops the window kick", () => {
+    expect(
+      dndPolicyOf({
+        source: "os_event_watcher",
+        event_name: "proactive.window_kicked",
+        ts: 0,
+      }),
+    ).toBe("drop");
+  });
+});
+
 describe("isInstantReplyTurn — playful UI", () => {
   it.each([
     ["proactive.ui_quit_cancelled", true],
     ["proactive.ui_resisted", false],
+    ["proactive.window_kicked", true],
   ] as const)("reads %s as an instant reply: %s", (eventName, instant) => {
     expect(
       isInstantReplyTurn({

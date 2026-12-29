@@ -1,0 +1,150 @@
+import { expect, it } from "vitest";
+import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
+import type { OsEventPayload } from "../../../io/window/tauri-listen";
+import {
+  createPushScene,
+  SETTINGS_FRAME,
+  type TargetSpec,
+  THREADS_FRAME,
+} from "../ambient/window-push/test-helpers";
+import { wireWindowPush } from "./wire-window-push";
+
+const MIN = 60_000;
+
+function harness(opts: { targets?: TargetSpec[]; boundId?: string | null; cursor?: boolean } = {}) {
+  const scene = createPushScene({ targets: opts.targets });
+  const pushes: BusEnvelope[] = [];
+  let tickHandler: ((e: { payload: OsEventPayload }) => void) | undefined;
+  const wiring = wireWindowPush({
+    boundId: opts.boundId ?? null,
+    bus: {
+      push: (env) => {
+        pushes.push(env);
+        return true;
+      },
+    },
+    gate: { ...scene.gate, canKickWindow: () => true, markWindowKick: () => {} },
+    renderer: scene.renderer,
+    locomotion: { ...scene.locomotion, frame: scene.frame, walker: scene.walker },
+    peek: scene.peek,
+    availability: {
+      isFree: () => true,
+      isConversationFree: () => true,
+      canClaimBody: () => true,
+      canStartMotion: () => true,
+    },
+    hold: scene.hold,
+    footprint: scene.footprint,
+    hitTest: scene.hitTest,
+    walk: scene.walk,
+    mood: () => null,
+    config: () => ({ window_push_wait_min: [20, 40], window_push_idle_ms: 10_000 }),
+    reducedMotion: () => false,
+    random: () => 0,
+    now: scene.now,
+    listWindows: scene.listWindows,
+    windowByLabel: scene.windowByLabel,
+    primaryButtonDown: scene.primaryButtonDown,
+    ...(opts.cursor === false ? {} : { cursor: scene.cursor }),
+    listen: async (_event, handler) => {
+      tickHandler = handler;
+      return () => {};
+    },
+  });
+  const emitIdle = (idleMs: number): void => {
+    tickHandler?.({
+      payload: { event_name: "os_idle_tick", ts: scene.now(), data: { os_idle_ms: idleMs } },
+    });
+  };
+  return {
+    wiring,
+    pushes,
+    played: scene.played,
+    faces: scene.faces,
+    byLabelCalls: scene.byLabelCalls,
+    preloaded: scene.preloaded,
+    advance: scene.advance,
+    flush: scene.flush,
+    emitIdle,
+    setNow: scene.setNow,
+    target: scene.target,
+  };
+}
+
+it("wires without a cursor dep outside Tauri", () => {
+  const h = harness({ targets: [], cursor: false });
+
+  expect(h.wiring.lastPush()).toBeNull();
+  h.wiring.dispose();
+});
+
+it("sends one proactive.window_kicked with what played after an angry Settings kick, and none for an idle push", async () => {
+  const kick = harness({ targets: [{ label: "settings", listed: SETTINGS_FRAME }] });
+  await kick.wiring.onSettingsOpenedAngry();
+  await kick.flush();
+
+  expect(kick.played).toEqual([
+    { id: "walk", mirror: false },
+    { id: "idle", mirror: false },
+    { id: "window_kick", mirror: true },
+  ]);
+  await kick.advance(6900);
+  expect(kick.pushes).toEqual([]);
+  await kick.advance(100);
+  expect(kick.pushes).toEqual([
+    {
+      source: "os_event_watcher",
+      event_name: "proactive.window_kicked",
+      ts: expect.any(Number),
+      payload: { reacted: { face: "angry", motion: "window_kick" } },
+    },
+  ]);
+  expect(kick.faces).toEqual(["angry"]);
+  expect(kick.target("settings")!.writes.length).toBeGreaterThan(0);
+
+  const idle = harness({ targets: [{ label: "threads", listed: THREADS_FRAME }] });
+  idle.setNow(1_000_000 + 20 * MIN);
+  idle.emitIdle(10_000);
+  await idle.flush();
+  await idle.advance(9000);
+
+  expect(idle.played).toEqual([
+    { id: "walk", mirror: false },
+    { id: "idle", mirror: false },
+    { id: "window_push_in", mirror: true },
+    { id: "window_push_out", mirror: true },
+    { id: "idle", mirror: false },
+  ]);
+  expect(idle.target("threads")!.writes.length).toBeGreaterThan(0);
+  expect(idle.pushes).toEqual([]);
+});
+
+it("a bound pet never targets or moves the main window's Settings or Threads", async () => {
+  const targets = [
+    { label: "settings", listed: SETTINGS_FRAME },
+    { label: "threads", listed: THREADS_FRAME },
+    { label: "settings-mio", listed: { x: 300, y: 300, width: 400, height: 680 } },
+  ];
+  const idle = harness({ boundId: "mio", targets });
+  idle.setNow(1_000_000 + 20 * MIN);
+  idle.emitIdle(10_000);
+  await idle.flush();
+  await idle.advance(9000);
+
+  expect(idle.byLabelCalls.length).toBeGreaterThan(0);
+  expect(idle.byLabelCalls.every((label) => label === "settings-mio")).toBe(true);
+  expect(idle.target("settings")!.writes).toEqual([]);
+  expect(idle.target("threads")!.writes).toEqual([]);
+  expect(idle.target("settings-mio")!.writes.length).toBeGreaterThan(0);
+
+  const kick = harness({ boundId: "mio", targets });
+  await kick.wiring.onSettingsOpenedAngry();
+  await kick.flush();
+  await kick.advance(7000);
+
+  expect(kick.byLabelCalls.length).toBeGreaterThan(0);
+  expect(kick.byLabelCalls.every((label) => label === "settings-mio")).toBe(true);
+  expect(kick.target("settings")!.writes).toEqual([]);
+  expect(kick.target("threads")!.writes).toEqual([]);
+  expect(kick.target("settings-mio")!.writes.length).toBeGreaterThan(0);
+});

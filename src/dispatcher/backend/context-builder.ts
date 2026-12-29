@@ -120,6 +120,7 @@ interface Projection {
     | "ui_resisted"
     | "ui_quit_cancelled"
     | "ui_control_changed"
+    | "window_kicked"
     | "noticed";
 }
 
@@ -144,6 +145,7 @@ const TRIGGER_PROJECTION = {
   ui_resisted: { kind: "menu", signals: "waited_only", field: "ui_resisted" },
   ui_quit_cancelled: { kind: "menu", signals: "waited_only", field: "ui_quit_cancelled" },
   ui_control_changed: { kind: "control", signals: "waited_only", field: "ui_control_changed" },
+  window_kicked: { kind: "window", signals: "waited_only", field: "window_kicked" },
   noticed: { kind: "noticed", signals: "waited_only", field: "noticed" },
   noticed_urgent: { kind: "noticed", signals: "waited_only", field: "noticed" },
 } satisfies Record<Tier2TriggerFamily, Projection>;
@@ -314,6 +316,10 @@ function uiControlChangedOf(env: BusEnvelope): TriggerMeta["ui_control_changed"]
   return !isControlReactionKind(control) || value === undefined ? undefined : { control, value };
 }
 
+function windowKickedOf(env: BusEnvelope): TriggerMeta["window_kicked"] | undefined {
+  return fieldOf(env) === "window_kicked" ? true : undefined;
+}
+
 function durationOf(env: BusEnvelope): number | undefined {
   const duration = env.payload?.duration_s;
   return typeof duration === "number" && Number.isFinite(duration) && duration > 0
@@ -420,6 +426,7 @@ export function waitedItemOf(env: BusEnvelope): WaitedItem {
   const uiResisted = uiResistedOf(env);
   const uiQuitCancelled = uiQuitCancelledOf(env);
   const uiControlChanged = uiControlChangedOf(env);
+  const windowKicked = windowKickedOf(env);
   const idleElapsedMin = idleElapsedOf(env);
   const duration = durationOf(env);
   const height = heightOf(env);
@@ -444,6 +451,7 @@ export function waitedItemOf(env: BusEnvelope): WaitedItem {
     ...(uiResisted ? { ui_resisted: uiResisted } : {}),
     ...(uiQuitCancelled ? { ui_quit_cancelled: uiQuitCancelled } : {}),
     ...(uiControlChanged ? { ui_control_changed: uiControlChanged } : {}),
+    ...(windowKicked ? { window_kicked: windowKicked } : {}),
     ...(idleElapsedMin != null ? { idle_elapsed_min: idleElapsedMin } : {}),
     ...(duration !== undefined ? { duration_s: duration } : {}),
     ...(height !== undefined ? { height_px: height } : {}),
@@ -552,6 +560,7 @@ export function buildClientContext(
   const uiResisted = uiResistedOf(env);
   const uiQuitCancelled = uiQuitCancelledOf(env);
   const uiControlChanged = uiControlChangedOf(env);
+  const windowKicked = windowKickedOf(env);
   const duration = durationOf(env);
   const height = heightOf(env);
   const landing = landingOf(env);
@@ -598,6 +607,7 @@ export function buildClientContext(
       ...(uiResisted ? { ui_resisted: uiResisted } : {}),
       ...(uiQuitCancelled ? { ui_quit_cancelled: uiQuitCancelled } : {}),
       ...(uiControlChanged ? { ui_control_changed: uiControlChanged } : {}),
+      ...(windowKicked ? { window_kicked: windowKicked } : {}),
       ...(duration !== undefined ? { duration_s: duration } : {}),
       ...(height !== undefined ? { height_px: height } : {}),
       ...(landing ? { landing } : {}),

@@ -4,12 +4,11 @@ import type { ScreenWindow } from "../../../io/window/geometry/screen-geometry";
 import type { Travel } from "../../../io/window/geometry/travel-frame";
 import type { Renderer } from "../../../renderer";
 import type { createLegRunner } from "../clip-leg";
+import { createPostureWait, type PostureWait } from "../posture-wait";
 import type { ClimbTarget } from "./climb-geometry";
 
 /** Yaw ease (ms), run concurrently with the motion crossfade at both ends of a climb. */
 export const CLIMB_YAW_EASE_MS = 400;
-/** How long a descent waits for the released perch to clear before giving up (ms). */
-const RELEASE_WAIT_MS = 1000;
 
 /** What a running sequence was planned against; absent between sequences. */
 export interface ClimbRun {
@@ -67,7 +66,7 @@ export function createClimbRun(deps: ClimbRunDeps): ClimbRunHandle {
   let fallInFlight = false;
   let nowMs = 0;
   /** A descent waiting for the perch it released to actually clear. */
-  let releaseWait: { until: number; settle: (cleared: boolean) => void } | null = null;
+  let releaseWait: PostureWait | null = null;
 
   function begin(next: ClimbRun): void {
     run = next;
@@ -110,29 +109,23 @@ export function createClimbRun(deps: ClimbRunDeps): ClimbRunHandle {
     deps.onEnd(dir);
   }
 
-  function settleReleaseWait(cleared: boolean): void {
-    const w = releaseWait;
-    if (!w) return;
-    releaseWait = null;
-    w.settle(cleared);
-  }
-
   /**
    * A held perch drops every non-state clip, so a descent cannot walk until the exit it
    * pushed has come back around through the dispatcher.
    */
   function awaitRelease(): Promise<boolean> {
     if (!renderer.isPerched()) return Promise.resolve(true);
-    return new Promise((settle) => {
-      releaseWait = { until: nowMs + RELEASE_WAIT_MS, settle };
+    const wait = createPostureWait(renderer, nowMs);
+    releaseWait = wait;
+    void wait.promise.then(() => {
+      if (releaseWait === wait) releaseWait = null;
     });
+    return wait.promise;
   }
 
   function step(now: number): void {
     nowMs = now;
-    if (!releaseWait) return;
-    if (!renderer.isPerched()) settleReleaseWait(true);
-    else if (now >= releaseWait.until) settleReleaseWait(false);
+    releaseWait?.step(now);
   }
 
   function adoptTravel(t: Travel, alive: () => boolean): ScreenWindow | null {
@@ -157,7 +150,8 @@ export function createClimbRun(deps: ClimbRunDeps): ClimbRunHandle {
     legs.finish("lost");
     // The sitter is shared: only a climb of our own has a transition to cut short.
     if (run !== null) deps.sitter.cancel();
-    settleReleaseWait(false);
+    releaseWait?.cancel();
+    releaseWait = null;
     if (fallInFlight) deps.faller.cancel();
     legs.releaseClaim();
     deps.walker.cancel();

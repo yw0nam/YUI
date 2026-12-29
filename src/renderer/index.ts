@@ -53,6 +53,7 @@ import { createRootYaw } from "./motion/yaw/root-yaw";
 import { createMouthTape } from "./mouth-tape/mouth-tape";
 import { createPinController, type PinController } from "./pin-controller";
 import { renderPortrait } from "./portrait/portrait";
+import { cutPose } from "./pose-cut";
 import { createReactionMarks } from "./reaction-marks/reaction-marks";
 import { sceneLights } from "./scene-lights";
 import { SEATED_TOOL_CLIP_IDS, TOOL_PANELS_LAYER } from "./tool-panels/presentation";
@@ -519,11 +520,17 @@ export function createRenderer(options: RendererOptions): Renderer {
     isPerched() {
       return pins.isPerched();
     },
+    isSeated() {
+      return heldPosture()?.posture === "sitting";
+    },
     setPeekTarget(target, release) {
       const wasPeeking = pins.isPeeking();
       const accepted = pins.setPeekTarget(target, release);
       if (target === null && wasPeeking) motion.playMotion(null);
       return accepted;
+    },
+    cutPose() {
+      return cutPose({ pins, armchair, rig, rootYaw, motion, frameLoop });
     },
     setBodyYaw(rad, easeMs) {
       rootYaw.setTarget(rad, easeMs);

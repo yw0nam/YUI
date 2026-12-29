@@ -47,8 +47,8 @@ export interface ArmchairDeps {
 
 export interface ArmchairParticipant extends VrmParticipant {
   set(presentation: ArmchairPresentation | null): void;
-  /** Takes her out of the chair at once. */
-  cut(): void;
+  /** Takes her out of the chair at once; `atOnce` skips the chair's fade and the return's crossfade. */
+  cut(atOnce?: boolean): void;
   on(listener: (event: ArmchairEvent) => void): () => void;
   heldPosture(): HeldPosture | null;
   dispose(): void;
@@ -114,9 +114,9 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     for (const listener of listeners) listener(event);
   }
 
-  /** Drops the hold, ends the chair's motion and reports why; at once under reduced motion. */
-  function leave(event: ArmchairEvent): void {
-    wakeFace.release(reducedMotion ? 0 : undefined);
+  /** Drops the hold, ends the chair's motion, lets the wake face go and reports why; at once under reduced motion or `atOnce`. */
+  function leave(event: ArmchairEvent, atOnce = reducedMotion): void {
+    wakeFace.release(atOnce ? 0 : undefined);
     const wasSeated = seated;
     sleeping = false;
     seated = false;
@@ -126,17 +126,19 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     assets = "none";
     loadEpoch += 1;
     if (wasSeated) {
-      fade(0, reducedMotion);
+      fade(0, atOnce);
       const current = motion.current()?.id;
       // Under a covering clip, ending the watch keeps any later clip from returning to it.
       const clip = current && CHAIR_AND_TOOL_CLIP_IDS.has(current) ? current : CHAIR_CLIP.watch;
-      motion.endStateMotion(clip, reducedMotion ? 0 : undefined);
+      motion.endStateMotion(clip, atOnce ? 0 : undefined);
     }
     emit(event);
   }
 
-  function cut(): void {
-    if (seated || wanted) leave("left");
+  /** Leaves the chair; `atOnce` drops the chair and its clip with no fade. */
+  function cut(atOnce = false): void {
+    if (seated || wanted) leave("left", atOnce || reducedMotion);
+    else if (atOnce) fade(0, true);
   }
 
   function wakeUp(): void {

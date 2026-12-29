@@ -100,6 +100,19 @@ pub fn screen_lock_state() -> bool {
     SCREEN_LOCKED.load(Ordering::Relaxed)
 }
 
+/// Whether the primary mouse button is down, `false` where the platform cannot read it.
+#[command]
+pub fn primary_button_is_down() -> bool {
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    {
+        platform_primary_button_is_down()
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        false
+    }
+}
+
 // ─── Window-sit drop: release signal + window list ───────────────────────────
 
 /// One on-screen window, all measurements in points (top-left origin).
@@ -115,13 +128,14 @@ pub struct WindowAtPoint {
     pub pid: i32,
     /// Stable CoreGraphics window identity (`kCGWindowNumber`).
     pub window_number: u32,
-    /// YUI's own Threads window, the one own window `list_windows` keeps.
-    pub threads_window: bool,
+    /// The Tauri label when `list_windows` kept and named this YUI window; null for foreign windows.
+    pub own_label: Option<String>,
 }
 
 /// Lists every foreign on-screen window, plus YUI's own Threads window (as its
 /// visible panel) while it is on screen, in front-to-back (topmost first) order, each in logical points
-/// (top-left origin).
+/// (top-left origin). With `own_windows` true it also keeps YUI's visible
+/// Settings windows, each named by its Tauri label.
 ///
 /// Excludes YUI's other windows and platform chrome (menu bar / Dock / wallpaper
 /// on macOS; taskbar / desktop on Windows). The frontend uses the full list for
@@ -129,20 +143,43 @@ pub struct WindowAtPoint {
 /// and so cannot be resolved by a point-in-rect hit-test. Platforms without an
 /// enumeration implementation return `Ok(Vec::new())`.
 #[command]
-pub fn list_windows(app: AppHandle) -> Result<Vec<WindowAtPoint>, String> {
+pub fn list_windows(
+    app: AppHandle,
+    own_windows: Option<bool>,
+) -> Result<Vec<WindowAtPoint>, String> {
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     {
+        let named_own = if own_windows.unwrap_or(false) {
+            settings_window_numbers(&app)
+        } else {
+            Vec::new()
+        };
         Ok(pure_helpers::filter_listed(
             platform_windows(),
             std::process::id() as i32,
-            crate::threads_window::window_number(&app),
+            crate::window_frame::window_number(&app, crate::threads_window::LABEL),
+            &named_own,
         ))
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
-        let _ = app;
+        let _ = (app, own_windows);
         Ok(Vec::new())
     }
+}
+
+/// Window number and Tauri label of each visible Settings window.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn settings_window_numbers(app: &AppHandle) -> Vec<(u32, String)> {
+    app.webview_windows()
+        .into_iter()
+        .filter(|(label, _)| crate::window_dock::is_settings(label))
+        .filter(|(_, window)| window.is_visible().unwrap_or(false))
+        .filter_map(|(label, _)| {
+            let number = crate::window_frame::window_number(app, &label)?;
+            Some((number, label))
+        })
+        .collect()
 }
 
 /// One window's current bounds in logical points, or `None` when the platform cannot read it.
@@ -179,12 +216,14 @@ mod windows;
 
 #[cfg(target_os = "macos")]
 use macos::{
-    platform_idle_ms, platform_lbutton_is_down, platform_windows, sample_frontmost_and_fullscreen,
+    platform_idle_ms, platform_primary_button_is_down, platform_windows,
+    sample_frontmost_and_fullscreen,
 };
 
 #[cfg(target_os = "windows")]
 use windows::{
-    platform_idle_ms, platform_lbutton_is_down, platform_windows, sample_frontmost_and_fullscreen,
+    platform_idle_ms, platform_primary_button_is_down, platform_windows,
+    sample_frontmost_and_fullscreen,
 };
 
 /// One poll's frontmost user window and full-screen state.
@@ -435,7 +474,7 @@ mod tests {
             owner_name: Some("Safari".into()),
             pid: 4321,
             window_number: 8765,
-            threads_window: true,
+            own_label: Some("threads".into()),
         };
         let v = serde_json::to_value(&w).unwrap();
         assert_eq!(v["x"], 100.0);
@@ -446,7 +485,7 @@ mod tests {
         assert_eq!(v["ownerName"], "Safari");
         assert_eq!(v["pid"], 4321);
         assert_eq!(v["windowNumber"], 8765);
-        assert_eq!(v["threadsWindow"], true);
+        assert_eq!(v["ownLabel"], "threads");
     }
 
     #[test]
@@ -460,11 +499,12 @@ mod tests {
             owner_name: None,
             pid: 1,
             window_number: 42,
-            threads_window: false,
+            own_label: None,
         };
         let v = serde_json::to_value(&w).unwrap();
         assert!(v["name"].is_null());
         assert!(v["ownerName"].is_null());
+        assert!(v["ownLabel"].is_null());
         assert_eq!(v["windowNumber"], 42);
     }
 }
