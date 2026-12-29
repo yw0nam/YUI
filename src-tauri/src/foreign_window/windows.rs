@@ -130,6 +130,7 @@ pub(crate) fn check(pid: i32, window_number: u32) -> Verdict {
         facts.minimized = unsafe { IsIconic(hwnd) }.as_bool();
         facts.hung = unsafe { IsHungAppWindow(hwnd) }.as_bool();
         facts.maximized = unsafe { IsZoomed(hwnd) }.as_bool();
+        facts.fullscreen = crate::os_event_watcher::window_covers_its_display(window_number);
         facts.higher_integrity = higher_or_unaskable(pid);
     }
     verdict(target, &facts)

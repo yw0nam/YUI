@@ -19,7 +19,9 @@ use windows::Win32::{
     Foundation::{CloseHandle, HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM},
     Graphics::{
         Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS},
-        Gdi::{MonitorFromWindow, HMONITOR, MONITOR_DEFAULTTONEAREST},
+        Gdi::{
+            GetMonitorInfoW, MonitorFromWindow, HMONITOR, MONITOR_DEFAULTTONEAREST, MONITORINFO,
+        },
     },
     System::{
         LibraryLoader::GetModuleHandleW,
@@ -304,6 +306,41 @@ pub(crate) fn foreground_root_owner() -> Option<u32> {
     } else {
         Some(owner.0 as usize as u32)
     }
+}
+
+/// Tolerance in physical pixels between a window's visible frame and its monitor's rect.
+const FULLSCREEN_TOLERANCE: f64 = 2.0;
+
+/// True when the window's visible frame covers its monitor's whole rect.
+pub(crate) fn window_covers_its_display(window_number: u32) -> bool {
+    let hwnd = window_handle(window_number);
+    let Some(rect) = extended_frame_bounds(hwnd) else {
+        return false;
+    };
+    let monitor = unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
+    let mut info = MONITORINFO {
+        cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+        ..Default::default()
+    };
+    if !unsafe { GetMonitorInfoW(monitor, &mut info) }.as_bool() {
+        return false;
+    }
+    super::pure_helpers::is_rect_covering_display(
+        (
+            rect.left as f64,
+            rect.top as f64,
+            (rect.right - rect.left) as f64,
+            (rect.bottom - rect.top) as f64,
+        ),
+        (
+            info.rcMonitor.left as f64,
+            info.rcMonitor.top as f64,
+            (info.rcMonitor.right - info.rcMonitor.left) as f64,
+            (info.rcMonitor.bottom - info.rcMonitor.top) as f64,
+        ),
+        FULLSCREEN_TOLERANCE,
+        true,
+    )
 }
 
 /// A window's listed logical x and its monitor's scale factor, `None` when gone, hidden or minimised.

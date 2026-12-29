@@ -231,6 +231,12 @@ pub(crate) fn window_covers_its_display(window_number: u32) -> bool {
     macos::window_covers_its_display(window_number)
 }
 
+/// True when the on-screen window covers its display by the Windows fullscreen rule.
+#[cfg(target_os = "windows")]
+pub(crate) fn window_covers_its_display(window_number: u32) -> bool {
+    windows::window_covers_its_display(window_number)
+}
+
 /// A window's listed logical x and its monitor's scale factor, on Windows.
 #[cfg(target_os = "windows")]
 pub(crate) fn window_listed_x_scale(window_number: u32) -> Option<(f64, f64)> {
