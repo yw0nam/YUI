@@ -35,3 +35,14 @@ it("marks the cooldown and plays no sulk when the kick starts", async () => {
   );
   expect(playMotion).not.toHaveBeenCalled();
 });
+
+it("plays one sulk and leaves the cooldown alone when the kick did not start", async () => {
+  const { gate, kick, playMotion, angryOpen } = setup();
+  kick.mockResolvedValue(false);
+
+  await angryOpen();
+
+  expect(kick).toHaveBeenCalledOnce();
+  expect(gate.markWindowKick).not.toHaveBeenCalled();
+  expect(playMotion).toHaveBeenCalledExactlyOnceWith({ id: "sulk" });
+});
