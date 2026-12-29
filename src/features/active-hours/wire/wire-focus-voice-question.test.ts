@@ -131,10 +131,7 @@ it.each<
   [
     "the window opens in the middle of a Focus",
     () => questionWindow({ focusRuns: true }),
-    (w) => {
-      w.free();
-      vi.advanceTimersByTime(60_000);
-    },
+    (w) => w.free(),
   ],
   ["a Rest starts", () => questionWindow(), (w) => w.restSettings.start("hour")],
 ])("asks nothing when %s", (_name, open, play) => {
