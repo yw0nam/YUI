@@ -243,7 +243,7 @@ pub(crate) fn window_listed_x_scale(window_number: u32) -> Option<(f64, f64)> {
 pub(crate) mod macos;
 
 #[cfg(target_os = "windows")]
-mod windows;
+pub(crate) mod windows;
 
 #[cfg(target_os = "macos")]
 use macos::{

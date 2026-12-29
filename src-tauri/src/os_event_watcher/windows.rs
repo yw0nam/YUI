@@ -172,18 +172,26 @@ fn window_title(hwnd: HWND) -> Option<String> {
 
 // ─── foreground window ───────────────────────────────────────────────────────
 
-/// Owner app and title of the foreground window, `(None, None)` when there is
-/// none, when it is YUI itself, or when it is shell chrome (Start / taskbar).
-pub(super) fn platform_frontmost() -> (Option<String>, Option<String>) {
+/// The foreground window and its process, `None` when there is none, when it is shell chrome, or when it is YUI itself.
+fn foreground_window() -> Option<(HWND, u32)> {
     let hwnd = unsafe { GetForegroundWindow() };
     if hwnd.0.is_null() || is_shell_chrome(hwnd) {
-        return (None, None);
+        return None;
     }
     let mut pid: u32 = 0;
     unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
     if pid == std::process::id() {
-        return (None, None);
+        return None;
     }
+    Some((hwnd, pid))
+}
+
+/// Owner app and title of the foreground window, `(None, None)` when there is
+/// none, when it is YUI itself, or when it is shell chrome (Start / taskbar).
+pub(super) fn platform_frontmost() -> (Option<String>, Option<String>) {
+    let Some((hwnd, pid)) = foreground_window() else {
+        return (None, None);
+    };
     (process_base_name(pid), window_title(hwnd))
 }
 
@@ -251,9 +259,14 @@ fn hwnd_from_number(window_number: u32) -> isize {
     window_number as i32 as isize
 }
 
+/// The HWND a `window_bounds` window number names.
+pub(crate) fn window_handle(window_number: u32) -> HWND {
+    HWND(hwnd_from_number(window_number) as *mut c_void)
+}
+
 /// One window's current bounds in logical points, `None` when it is gone, hidden or minimised.
 pub fn window_bounds(window_number: u32) -> Option<WindowAtPoint> {
-    let hwnd = HWND(hwnd_from_number(window_number) as *mut c_void);
+    let hwnd = window_handle(window_number);
     if !unsafe { IsWindow(Some(hwnd)) }.as_bool()
         || !unsafe { IsWindowVisible(hwnd) }.as_bool()
         || unsafe { IsIconic(hwnd) }.as_bool()
@@ -274,13 +287,8 @@ pub fn window_bounds(window_number: u32) -> Option<WindowAtPoint> {
 
 /// `(pid, window number)` of the foreground window, as `GetForegroundWindow` names it.
 pub(crate) fn foreground_window_identity() -> Option<(i32, u32)> {
-    let hwnd = unsafe { GetForegroundWindow() };
-    if hwnd.0.is_null() || is_shell_chrome(hwnd) {
-        return None;
-    }
-    let mut pid: u32 = 0;
-    unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
-    if pid == 0 || pid == std::process::id() {
+    let (hwnd, pid) = foreground_window()?;
+    if pid == 0 {
         return None;
     }
     Some((pid as i32, hwnd.0 as usize as u32))
@@ -288,7 +296,7 @@ pub(crate) fn foreground_window_identity() -> Option<(i32, u32)> {
 
 /// A window's listed logical x and its monitor's scale factor, `None` when gone, hidden or minimised.
 pub(crate) fn listed_x_scale(window_number: u32) -> Option<(f64, f64)> {
-    let hwnd = HWND(hwnd_from_number(window_number) as *mut c_void);
+    let hwnd = window_handle(window_number);
     if !unsafe { IsWindow(Some(hwnd)) }.as_bool()
         || !unsafe { IsWindowVisible(hwnd) }.as_bool()
         || unsafe { IsIconic(hwnd) }.as_bool()

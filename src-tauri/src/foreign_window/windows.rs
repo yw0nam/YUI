@@ -19,11 +19,7 @@ use windows::Win32::{
 };
 
 use super::{verdict, Target, Verdict, WindowFacts};
-
-/// 32-bit significant window numbers sign-extend through `i32` on 64-bit Windows.
-fn window_handle(window_number: u32) -> HWND {
-    HWND(window_number as i32 as isize as *mut c_void)
-}
+use crate::os_event_watcher::windows::window_handle;
 
 /// Whether `hwnd` is a live window owned by `pid`.
 fn window_of_pid(pid: i32, hwnd: HWND) -> bool {
