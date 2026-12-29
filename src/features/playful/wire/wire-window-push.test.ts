@@ -216,3 +216,35 @@ it("leaves foreign windows alone when the switch is off, and still pushes its ow
   expect(h.target("threads").outer.x).toBe(1200);
   expect(h.permissionCalls()).toBe(0);
 });
+
+it("reads the move permission once per idle push and pushes nothing when it is denied", async () => {
+  const denied = harness({
+    foreign: [
+      { ownerName: "Notes", listed: { x: 1200, y: 300, width: 500, height: 680 }, check: "movable" },
+    ],
+    otherApps: { permission: "denied" },
+  });
+  denied.setNow(1_000_000 + 20 * MIN);
+  denied.emitIdle(10_000);
+  await denied.flush();
+  await denied.advance(9000);
+
+  expect(denied.foreign(0).outer.x).toBe(1200);
+  expect(denied.played).toEqual([]);
+  expect(denied.permissionCalls()).toBe(1);
+
+  // Read once at the start: a second answer of denied is never asked for.
+  const once = harness({
+    foreign: [
+      { ownerName: "Notes", listed: { x: 1200, y: 300, width: 500, height: 680 }, check: "movable" },
+    ],
+    otherApps: { permission: ["granted", "denied"] },
+  });
+  once.setNow(1_000_000 + 20 * MIN);
+  once.emitIdle(10_000);
+  await once.flush();
+  await once.advance(9000);
+
+  expect(once.foreign(0).outer.x).toBe(1500);
+  expect(once.permissionCalls()).toBe(1);
+});
