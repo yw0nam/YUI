@@ -13,12 +13,14 @@ export function wireFocusChair(deps: {
   availability: Pick<CharacterAvailability, "canStartMotion" | "isConversationFree">;
   renderer: Pick<Renderer, "setArmchair" | "onArmchair">;
   stage: EventTarget;
-  voice: Pick<TurnVoice, "onUtteranceStart">;
+  voice: Pick<TurnVoice, "onUtteranceStart" | "talksInSleep" | "sleepTalk">;
+  /** Calls `listener` with each turn the dispatcher admits. */
+  onTurnAdmitted(listener: () => void): () => void;
   bus: Pick<EventBus, "push">;
   gaze: { holdDisabled(holder: string): () => void };
   isEntranceRunning: () => boolean;
   register: (teardown: () => void) => void;
-}): Pick<FocusChair, "doze" | "dozeDepth"> {
+}): Pick<FocusChair, "doze" | "dozeDepth" | "onAwake"> {
   const push = (event_name: string): void => {
     deps.bus.push({ source: "timer_scheduler", event_name, ts: Date.now() });
   };
@@ -29,6 +31,9 @@ export function wireFocusChair(deps: {
     isEntranceRunning: deps.isEntranceRunning,
     stage: deps.stage,
     onLineStart: deps.voice.onUtteranceStart,
+    onTurnAdmitted: deps.onTurnAdmitted,
+    talksInSleep: deps.voice.talksInSleep,
+    sleepTalk: deps.voice.sleepTalk,
     renderer: deps.renderer,
     pushSit: () => push("avatar.armchair_sit"),
     pushLeave: () => push("avatar.armchair_leave"),

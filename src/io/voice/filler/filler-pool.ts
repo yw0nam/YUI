@@ -19,6 +19,7 @@ import { createEmojiStripper } from "../tts/strip-emoji";
 export function emptyFillerPool(): FillerPool {
   return {
     first: [],
+    sleep_talk: [],
     wake_light: [],
     wake_deep: [],
     repeat: [],

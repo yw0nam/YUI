@@ -127,6 +127,12 @@ export interface VoicePipeline {
   setGestureGate: (canGesture: () => boolean) => void;
   /** The thinking filler's pause while her Ask performance plays, and its resume. */
   filler: Pick<FillerLoop, "pause" | "resume">;
+  /** Ends a sleep-talk hold and speaks the waking line for the depth she woke from. */
+  wake: (depth: "light" | "deep" | null) => void;
+  /** Says one sleep-talk line as an aside; resolves when it ended or was cut. */
+  sleepTalk: () => Promise<unknown>;
+  /** True while the sleep_talk pool has a line. */
+  talksInSleep: () => boolean;
   /** Ungated barge-in: interrupts speech and cuts the active reply. */
   bargeIn: () => void;
   /** Push-to-talk holds the listening attention phase while the shortcut is held. */
@@ -355,6 +361,9 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
       gestureGate = gate;
     },
     filler: { pause: fillerLoop.pause, resume: fillerLoop.resume },
+    wake: speakTurn.wake,
+    sleepTalk: speakTurn.sleepTalk,
+    talksInSleep: () => effectiveFiller().sleep_talk.length > 0,
     bargeIn: speakTurn.bargeIn,
     setPushToTalkHeld(held) {
       pttHeld = held;

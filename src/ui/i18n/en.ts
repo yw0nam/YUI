@@ -569,6 +569,8 @@ const en: Record<string, string> = {
   "filler.lang_aria": "Interjection language",
   "filler.first_label": "When waiting starts",
   "filler.first_aria": "First line list",
+  "filler.sleep_talk_label": "Talking in her sleep",
+  "filler.sleep_talk_aria": "Sleep talk line list",
   "filler.wake_light_label": "Waking from a nap",
   "filler.wake_light_aria": "Light doze waking line list",
   "filler.wake_deep_label": "Waking from a deep sleep",

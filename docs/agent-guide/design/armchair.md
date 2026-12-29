@@ -9,16 +9,18 @@ While a Focus runs, an armchair appears under her and she sits in it. Her body s
 | Sit down | The chair fades in as she sits down, then leans back into the watching pose | Chair 0.2 s; `chair_sit_down` 3 s, `chair_watch_in` 2 s |
 | Watch | `chair_watch` loops: she faces the user | While the conversation or a press keeps her up |
 | Tools run | She works on the tool panels (`tool-panels.md`) with the `tool_sit_*` clips, then watches again | From the watching pose; a one-shot in hand plays to its end first |
-| Light doze | `chair_doze_in_01`, then `chair_doze_01` | After 2 min with nothing going on |
-| Deep doze | `chair_doze_in_02`, then `chair_doze_02` | After 5 min in all |
-| Wake | `chair_wake_01` from the light doze, `chair_wake_02` from the deep doze | 5 s, 1.5 s. Woken from the light doze by a turn, she goes to the watching pose at 2 s, with a 400 ms fade |
+| Light doze | `chair_doze_in_01`, then `chair_doze_01` | After 2 min with nothing going on. A sleep-talk line plays as she comes to it |
+| Deep doze | `chair_doze_in_02`, then `chair_doze_02` | After 5 min in all. A sleep-talk line plays as she comes to it |
+| Wake | `chair_wake_01` from the light doze, `chair_wake_02` from the deep doze | 5 s, 1.5 s. Her eyes are open at 0.5 s and 1.1 s. Woken from the light doze by a turn, she goes to the watching pose at 2 s, with a 400 ms fade |
 | Stand up | `chair_stand_up` with a stretch, then the chair fades out | 5.3 s; chair 0.2 s. From the deep doze she wakes first |
 
 In `chair_wake_01` she starts awake, then nods back toward sleep before she watches. A wake by a press alone plays all of it; a turn leaves out the nod.
 
-A turn that runs, speech still owed, a line from the backend in her bubble or a press on her wakes her, and the quiet time starts again. A turn that plays the thinking filler and finds her dozing, or woken within the last second, opens it with a waking line for that depth. The cursor gaze is off while she dozes.
+A turn that finds her dozing speaks a sleep-talk line at once and stirs her for 1.2 s before she wakes; once her eyes are open, the thinking filler says the waking line for that depth. With fillers off she wakes without a line.
 
-She sits once all of these have held for 1.5 s: she is standing, her body is free, an ambient clip plays and the launch Entrance is over. Apart from that nod, a one-shot plays to its end before the next beat; a doze or the watching loop is left at once. A tool call during a one-shot shows the ring at once, and she pulls the panel when the watching loop starts. The longest wait is 6.5 s, when the call comes as she sinks into the deep doze: 5 s to its end, then 1.5 s to wake.
+A line from the backend in her bubble or a press on her wakes her at the next tick, and a reply line that starts inside the stir wakes her then; the quiet time starts again. A sleep-talk line also plays as she comes to each doze loop, with no turn. The cursor gaze is off while she dozes.
+
+She sits once all of these have held for 1.5 s: she is standing, her body is free, an ambient clip plays and the launch Entrance is over. Apart from that nod, a one-shot plays to its end before the next beat; a doze or the watching loop is left at once. A tool call during a one-shot shows the ring at once, and she pulls the panel when the watching loop starts. A call that comes while she dozes waits out the stir of up to 1.2 s before the wake clip, or finishes the nod in hand.
 
 ## Situations
 

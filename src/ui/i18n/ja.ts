@@ -573,6 +573,8 @@ const ja: Record<string, string> = {
   "filler.lang_aria": "あいづちの言語",
   "filler.first_label": "待ち始め",
   "filler.first_aria": "最初のセリフ一覧",
+  "filler.sleep_talk_label": "寝言",
+  "filler.sleep_talk_aria": "寝言のセリフ一覧",
   "filler.wake_light_label": "浅い眠りから起きるとき",
   "filler.wake_light_aria": "浅い眠りから起きるセリフ一覧",
   "filler.wake_deep_label": "深い眠りから起きるとき",

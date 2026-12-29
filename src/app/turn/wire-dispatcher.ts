@@ -23,7 +23,7 @@ import {
   type Dispatcher,
 } from "../../dispatcher/dispatcher";
 import type { QuotedTurn } from "../../dispatcher/turn/quoted-turn";
-import type { TurnLog } from "../../dispatcher/turn/turn";
+import type { Turn, TurnLog } from "../../dispatcher/turn/turn";
 import { createTurnFeed, type TurnFeed } from "../../dispatcher/turn/turn-feed";
 import type { WebSocketTurns } from "../../dispatcher/turn/websocket-turn";
 import type { WindowActiveHours } from "../../features/active-hours";
@@ -174,6 +174,8 @@ export function wireDispatcher(deps: {
   setSources(sources: DispatcherSources): void;
   /** Binds the window's availability owner, built after the dispatcher it reads. */
   setAvailability(availability: { isInTurnReactionFree(): boolean }): void;
+  /** Calls `listener` with each turn the dispatcher admits. */
+  onTurnAdmitted(listener: (turn: Turn) => void): () => void;
 } {
   const {
     bus,
@@ -305,6 +307,7 @@ export function wireDispatcher(deps: {
   let peekRef: { enter(): Promise<void>; exit(): Promise<void> } | null = null;
   // The sources start after the dispatcher, so its drains and marks stay late-bound across that cycle.
   let sources: DispatcherSources | null = null;
+  const admittedListeners = new Set<(turn: Turn) => void>();
   // One per pet window: release() holds every self-started class but the direct ones while she is away.
   const presence = createPresence({ threshold: () => deps.presenceSettings.get().value });
   register(presence.dispose);
@@ -345,7 +348,10 @@ export function wireDispatcher(deps: {
     },
     maySend: (env) => sources?.noticing?.maySend?.(env) ?? true,
     candidates,
-    onTurnAdmitted: quotedTurn.admitted,
+    onTurnAdmitted: (turn) => {
+      quotedTurn.admitted(turn);
+      for (const listener of [...admittedListeners]) listener(turn);
+    },
     onTurnDropped: (env, reason) => {
       sources?.signals.restore(env);
       deps.onTurnDropped?.(env, reason);
@@ -390,6 +396,11 @@ export function wireDispatcher(deps: {
     setSources(next) {
       sources = next;
     },
-    onTurnAdmitted: () => () => {},
+    onTurnAdmitted(listener) {
+      admittedListeners.add(listener);
+      return () => {
+        admittedListeners.delete(listener);
+      };
+    },
   };
 }

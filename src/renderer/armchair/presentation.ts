@@ -10,8 +10,8 @@ export interface ArmchairPresentation {
   turnSinceDoze: boolean;
 }
 
-/** `sat`: she is in the chair. `left`: she no longer sits in it, whether she stood up or was taken. `failed`: the chair or a clip did not load, and she stands. */
-export type ArmchairEvent = "sat" | "left" | "failed";
+/** `sat`: she is in the chair. `light_doze` / `deep_doze`: she comes to that doze loop. `awake`: her eyes are open again. `left`: she no longer sits in it, whether she stood up or was taken. `failed`: the chair or a clip did not load, and she stands. */
+export type ArmchairEvent = "sat" | "light_doze" | "deep_doze" | "awake" | "left" | "failed";
 
 /** Registered clip ids of the armchair scene. */
 export const CHAIR_CLIP = {

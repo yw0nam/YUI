@@ -569,6 +569,8 @@ const ko: Record<string, string> = {
   "filler.lang_aria": "추임새 언어",
   "filler.first_label": "기다리기 시작할 때",
   "filler.first_aria": "첫 대사 목록",
+  "filler.sleep_talk_label": "잠꼬대",
+  "filler.sleep_talk_aria": "잠꼬대 대사 목록",
   "filler.wake_light_label": "얕은 잠에서 깰 때",
   "filler.wake_light_aria": "얕은 잠에서 깨는 대사 목록",
   "filler.wake_deep_label": "깊은 잠에서 깰 때",

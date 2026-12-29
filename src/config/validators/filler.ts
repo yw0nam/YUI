@@ -9,6 +9,8 @@ export type FillerLang = (typeof FILLER_LANGS)[number];
 export interface FillerPool {
   /** Phrases for the first filler utterance (immediate acknowledgment). */
   first: string[];
+  /** Phrases for a doze loop's start and a turn that finds her dozing. */
+  sleep_talk: string[];
   /** Phrases for the first filler utterance when a turn finds her in the light doze. */
   wake_light: string[];
   /** Phrases for the first filler utterance when a turn finds her in the deep doze. */
@@ -58,7 +60,7 @@ export interface FillerConfig {
   pools: Partial<Record<FillerLang, FillerPool>>;
 }
 
-/** Validates a string[] filler tier (first, wake_light, wake_deep, repeat, long_wait, timeout, unreachable, threads_open, threads_raise, ask_allow, ask_choose, ask_allow_interject, ask_choose_interject, resume, quit_confirm). Returns cleaned array or records issues. */
+/** Validates a string[] filler tier (first, sleep_talk, wake_light, wake_deep, repeat, long_wait, timeout, unreachable, threads_open, threads_raise, ask_allow, ask_choose, ask_allow_interject, ask_choose_interject, resume, quit_confirm). Returns cleaned array or records issues. */
 function validateFillerTier(issues: string[], tier: unknown, path: string): string[] {
   if (!Array.isArray(tier)) {
     issues.push(`${path} must be an array (got: ${JSON.stringify(tier)})`);
@@ -162,6 +164,7 @@ export function validateFiller(file: string, raw: unknown): FillerConfig {
         continue;
       }
       const first = validateFillerTier(issues, entry.first, `pools.${lang}.first`);
+      const sleep_talk = validateFillerTier(issues, entry.sleep_talk, `pools.${lang}.sleep_talk`);
       const wake_light = validateFillerTier(issues, entry.wake_light, `pools.${lang}.wake_light`);
       const wake_deep = validateFillerTier(issues, entry.wake_deep, `pools.${lang}.wake_deep`);
       const repeat = validateFillerTier(issues, entry.repeat, `pools.${lang}.repeat`);
@@ -203,6 +206,7 @@ export function validateFiller(file: string, raw: unknown): FillerConfig {
       const tool = validateFillerToolTier(issues, entry.tool, `pools.${lang}.tool`);
       pools[lang] = {
         first,
+        sleep_talk,
         wake_light,
         wake_deep,
         repeat,

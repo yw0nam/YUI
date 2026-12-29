@@ -276,7 +276,7 @@ A Push to talk shortcut set or cleared in the **Push to talk** row on **Voice** 
 - `pools` holds the default lines for each language (`ja`, `en`, `ko`): a first line, repeat lines, a long-wait line, per-tool lines with a `_default`, a timeout line, an unreachable line, the Threads lines `threads_open` and `threads_raise`, and the Ask lines `ask_allow` and `ask_choose`.
 - The break-off lines sit in the same pools: `ask_allow_interject` and `ask_choose_interject` for an Ask card that arrives while she speaks, and `resume` for the line she picks her speech up with.
 - The quit-confirm line sits in the same pools: `quit_confirm` is the line she says while she holds the Quit pill and asks before YUI quits.
-- The first line comes from `wake_light` or `wake_deep`, by doze depth, when a turn finds her dozing in the Focus armchair or woken within the last second. Otherwise it comes from `first`.
+- A turn that finds her dozing opens with `sleep_talk`; once her eyes are open it plays `wake_light` or `wake_deep` for that depth. Each doze loop also plays one `sleep_talk` line. Otherwise the first line is `first`.
 
 The **Fillers while thinking** row under **{name}'s voice** on the **Voice** tab edits these lists per language. An empty list uses the default from this file. A character's agent can rewrite the same lists, except the per-tool lines, for her current filler language through `yui_run` (`voice.filler.phrases.<tier>`, at most 10 lines of 80 characters each).
 
