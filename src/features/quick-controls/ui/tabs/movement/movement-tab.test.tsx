@@ -531,4 +531,33 @@ describe("createQuickControls — Movement tab", () => {
     expect(disclosureValue(row)).toBe("None");
     expect(windowMovePermission.request).not.toHaveBeenCalled();
   });
+
+  it.each([
+    [
+      false,
+      "When you leave the computer alone for a moment, she may push another app's window aside, and it stays there. She leaves fullscreen windows and excluded apps alone.",
+    ],
+    [
+      true,
+      "When you leave the computer alone for a moment, she may push another app's window aside, and it stays there. She leaves fullscreen windows and excluded apps alone. Windows of apps run as administrator can't be moved.",
+    ],
+  ] as const)("shows the switch help for windows=%s", async (windows, expected) => {
+    const { panel } = buildMovement({ windows });
+    const row = disclosureByLabel(panel, "Playful reactions");
+    expect(row).toBeDefined();
+    if (!row) return;
+    fireEvent.click(summaryOf(row)!);
+
+    const help = row.querySelector<HTMLButtonElement>(
+      '[aria-label="About Push other apps\' windows"]',
+    );
+    expect(help).not.toBeNull();
+    if (!help) return;
+
+    fireEvent.click(help);
+    await settle();
+    expect(normalize(document.querySelector(".yui-toggletip__text")?.textContent)).toBe(expected);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    await settle();
+  });
 });
