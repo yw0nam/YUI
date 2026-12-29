@@ -265,8 +265,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         marked = false;
         deps.renderer.hideReactionMark();
       }
-      const mover = signal.aborted && (signal.reason === "drag" || signal.reason === "agent");
-      await place.back(mover);
+      await place.back(signal);
       if (started) {
         deps.hitTest.setMoving(false);
         deps.locomotion.hold("window-push", false);
