@@ -43,7 +43,7 @@ export function PlayfulRow({
   );
   const { state: permission, read: readPermission } = useWindowMovePermission(windowMovePermission);
   const apps = useSnapshot(excludedApps.get, excludedApps.subscribe);
-  const lacks = permission === "denied";
+  const lacks = pushOn && permission === "denied";
   const value = lacks
     ? t("noticing.sign_trouble")
     : apps.length === 0
