@@ -1,0 +1,457 @@
+//! macOS: the Accessibility (AXUIElement) check and sideways move of another app's window.
+
+use std::ffi::{c_char, c_void};
+use std::sync::OnceLock;
+
+use core_graphics::geometry::CGPoint;
+
+use super::{verdict, Target, Verdict, WindowFacts};
+use crate::os_event_watcher::macos::{
+    cfstring_to_string, kAXTrustedCheckOptionPrompt, kCFBooleanTrue, kCFTypeDictionaryKeyCallBacks,
+    kCFTypeDictionaryValueCallBacks, make_cfstring, AXIsProcessTrusted,
+    AXIsProcessTrustedWithOptions, AXUIElementCopyAttributeValue, AXUIElementCreateApplication,
+    AXUIElementIsAttributeSettable, AXUIElementSetAttributeValue, AXUIElementSetMessagingTimeout,
+    AXValueCreate, AXValueGetValue, CFArrayGetCount, CFArrayGetValueAtIndex, CFBooleanGetValue,
+    CFDictionaryCreate, CFRelease, CFTypeRef,
+};
+
+const AX_ERROR_SUCCESS: i32 = 0;
+const AX_ERROR_CANNOT_COMPLETE: i32 = -25204;
+const AX_MESSAGING_TIMEOUT: f32 = 0.05;
+const AX_VALUE_CG_POINT: u32 = 1;
+
+type GetWindowFn = unsafe extern "C" fn(CFTypeRef, *mut u32) -> i32;
+
+/// `_AXUIElementGetWindow` looked up once with `dlsym`; `None` when this macOS lacks it.
+fn get_window_fn() -> Option<GetWindowFn> {
+    static FN: OnceLock<Option<GetWindowFn>> = OnceLock::new();
+    *FN.get_or_init(|| {
+        extern "C" {
+            fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
+        }
+        // RTLD_DEFAULT on Darwin is (void *)-2.
+        const RTLD_DEFAULT: *mut c_void = -2isize as *mut c_void;
+        let ptr = unsafe { dlsym(RTLD_DEFAULT, c"_AXUIElementGetWindow".as_ptr()) };
+        if ptr.is_null() {
+            log::warn!("ax_get_window_symbol_missing");
+            None
+        } else {
+            Some(unsafe { std::mem::transmute::<*mut c_void, GetWindowFn>(ptr) })
+        }
+    })
+}
+
+/// A held Core Foundation reference released on drop.
+struct Owned(CFTypeRef);
+
+impl Drop for Owned {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            unsafe { CFRelease(self.0) };
+        }
+    }
+}
+
+enum AxFailure {
+    Missing,
+    Busy,
+    Error(i32),
+    Shape,
+}
+
+fn ax_failure(code: i32) -> AxFailure {
+    if code == AX_ERROR_CANNOT_COMPLETE {
+        AxFailure::Busy
+    } else {
+        AxFailure::Error(code)
+    }
+}
+
+/// Finds the AX window with `window_number` for `pid` and runs `f` while the windows array is held.
+/// The app element and the array are released; array members are not retained by this code.
+fn find_window<T>(
+    pid: i32,
+    window_number: u32,
+    f: impl FnOnce(CFTypeRef) -> T,
+) -> Result<T, AxFailure> {
+    let get_window = get_window_fn().ok_or(AxFailure::Missing)?;
+    let app = Owned(unsafe { AXUIElementCreateApplication(pid) });
+    if app.0.is_null() {
+        return Err(AxFailure::Missing);
+    }
+    unsafe { AXUIElementSetMessagingTimeout(app.0, AX_MESSAGING_TIMEOUT) };
+    let windows_attr = Owned(unsafe { make_cfstring("AXWindows") });
+    if windows_attr.0.is_null() {
+        return Err(AxFailure::Missing);
+    }
+    let mut windows_ptr: CFTypeRef = std::ptr::null();
+    let code = unsafe { AXUIElementCopyAttributeValue(app.0, windows_attr.0, &mut windows_ptr) };
+    if code != AX_ERROR_SUCCESS {
+        return Err(ax_failure(code));
+    }
+    if windows_ptr.is_null() {
+        return Err(AxFailure::Missing);
+    }
+    let windows = Owned(windows_ptr);
+    let count = unsafe { CFArrayGetCount(windows.0) };
+    for index in 0..count {
+        let element = unsafe { CFArrayGetValueAtIndex(windows.0, index) };
+        if element.is_null() {
+            continue;
+        }
+        let mut number = 0u32;
+        let code = unsafe { get_window(element, &mut number) };
+        if code != AX_ERROR_SUCCESS || number != window_number {
+            continue;
+        }
+        unsafe { AXUIElementSetMessagingTimeout(element, AX_MESSAGING_TIMEOUT) };
+        return Ok(f(element));
+    }
+    Err(AxFailure::Missing)
+}
+
+/// Copies a string attribute, releasing the copied value.
+fn copy_string_attribute(element: CFTypeRef, name: &str) -> Option<String> {
+    let attr = Owned(unsafe { make_cfstring(name) });
+    if attr.0.is_null() {
+        return None;
+    }
+    let mut value: CFTypeRef = std::ptr::null();
+    let code = unsafe { AXUIElementCopyAttributeValue(element, attr.0, &mut value) };
+    if code != AX_ERROR_SUCCESS || value.is_null() {
+        return None;
+    }
+    let value = Owned(value);
+    unsafe { cfstring_to_string(value.0) }
+}
+
+/// Copies a boolean attribute, releasing the copied value.
+fn copy_boolean_attribute(element: CFTypeRef, name: &str) -> Option<bool> {
+    let attr = Owned(unsafe { make_cfstring(name) });
+    if attr.0.is_null() {
+        return None;
+    }
+    let mut value: CFTypeRef = std::ptr::null();
+    let code = unsafe { AXUIElementCopyAttributeValue(element, attr.0, &mut value) };
+    if code != AX_ERROR_SUCCESS || value.is_null() {
+        return None;
+    }
+    let value = Owned(value);
+    Some(unsafe { CFBooleanGetValue(value.0) } != 0)
+}
+
+fn position_settable(element: CFTypeRef) -> bool {
+    let attr = Owned(unsafe { make_cfstring("AXPosition") });
+    if attr.0.is_null() {
+        return false;
+    }
+    let mut settable: u8 = 0;
+    let code = unsafe { AXUIElementIsAttributeSettable(element, attr.0, &mut settable) };
+    code == AX_ERROR_SUCCESS && settable != 0
+}
+
+fn read_fixed_facts(element: CFTypeRef, window_number: u32, front: Option<Target>) -> WindowFacts {
+    let mut facts = WindowFacts {
+        front,
+        ..Default::default()
+    };
+    match copy_string_attribute(element, "AXSubrole") {
+        Some(subrole) if subrole == "AXStandardWindow" => {}
+        _ => facts.not_standard_window = true,
+    }
+    if copy_boolean_attribute(element, "AXMinimized") != Some(false) {
+        facts.minimized = true;
+    }
+    let ax_fullscreen = copy_boolean_attribute(element, "AXFullScreen").unwrap_or(false);
+    if ax_fullscreen || crate::os_event_watcher::window_covers_its_display(window_number) {
+        facts.fullscreen = true;
+    }
+    if !position_settable(element) {
+        facts.position_not_settable = true;
+    }
+    facts
+}
+
+/// `granted` when this process has the Accessibility permission, `denied` otherwise.
+pub(crate) fn permission() -> &'static str {
+    if unsafe { AXIsProcessTrusted() } != 0 {
+        "granted"
+    } else {
+        "denied"
+    }
+}
+
+/// Asks macOS for the Accessibility permission, showing its prompt.
+pub(crate) fn request_permission() {
+    let keys = [unsafe { kAXTrustedCheckOptionPrompt }];
+    let values = [unsafe { kCFBooleanTrue }];
+    let options = unsafe {
+        CFDictionaryCreate(
+            std::ptr::null(),
+            keys.as_ptr(),
+            values.as_ptr(),
+            1,
+            &kCFTypeDictionaryKeyCallBacks,
+            &kCFTypeDictionaryValueCallBacks,
+        )
+    };
+    if options.is_null() {
+        return;
+    }
+    unsafe { AXIsProcessTrustedWithOptions(options) };
+    unsafe { CFRelease(options) };
+}
+
+/// The verdict for a foreign window from the facts read natively.
+pub(crate) fn check(pid: i32, window_number: u32) -> Verdict {
+    let target = Target { pid, window_number };
+    let front = crate::os_event_watcher::front_window_identity()
+        .map(|(pid, window_number)| Target { pid, window_number });
+    if front == Some(target) {
+        return verdict(
+            target,
+            &WindowFacts {
+                front,
+                ..Default::default()
+            },
+        );
+    }
+    let facts = find_window(pid, window_number, |element| {
+        read_fixed_facts(element, window_number, front)
+    })
+    .unwrap_or(WindowFacts {
+        front,
+        no_element: true,
+        ..Default::default()
+    });
+    verdict(target, &facts)
+}
+
+fn set_x(element: CFTypeRef, x: f64) -> Result<bool, AxFailure> {
+    let position = Owned(unsafe { make_cfstring("AXPosition") });
+    if position.0.is_null() {
+        return Err(AxFailure::Missing);
+    }
+    let mut value_ptr: CFTypeRef = std::ptr::null();
+    let code = unsafe { AXUIElementCopyAttributeValue(element, position.0, &mut value_ptr) };
+    if code != AX_ERROR_SUCCESS {
+        return Err(ax_failure(code));
+    }
+    if value_ptr.is_null() {
+        return Err(AxFailure::Missing);
+    }
+    let value = Owned(value_ptr);
+    let mut point = CGPoint::new(0.0, 0.0);
+    let ok = unsafe {
+        AXValueGetValue(
+            value.0,
+            AX_VALUE_CG_POINT,
+            &mut point as *mut CGPoint as *mut c_void,
+        )
+    };
+    if ok == 0 {
+        return Err(AxFailure::Shape);
+    }
+    let moved = CGPoint::new(x, point.y);
+    let new_value = Owned(unsafe {
+        AXValueCreate(AX_VALUE_CG_POINT, &moved as *const CGPoint as *const c_void)
+    });
+    if new_value.0.is_null() {
+        return Err(AxFailure::Shape);
+    }
+    let code = unsafe { AXUIElementSetAttributeValue(element, position.0, new_value.0) };
+    if code == AX_ERROR_SUCCESS {
+        Ok(true)
+    } else if code == AX_ERROR_CANNOT_COMPLETE {
+        Ok(false)
+    } else {
+        Err(AxFailure::Error(code))
+    }
+}
+
+/// Moves the window's left edge to `x` screen points and keeps its y.
+/// `Ok(false)` when the app is busy; `Err` when refused or gone.
+pub(crate) fn move_window(pid: i32, window_number: u32, x: f64) -> Result<bool, String> {
+    let result = match find_window(pid, window_number, |element| set_x(element, x)) {
+        Ok(inner) => inner,
+        Err(failure) => Err(failure),
+    };
+    match result {
+        Ok(written) => Ok(written),
+        Err(AxFailure::Busy) => Ok(false),
+        Err(AxFailure::Missing) => Err("foreign window not found".into()),
+        Err(AxFailure::Error(code)) => Err(format!("accessibility error {code}")),
+        Err(AxFailure::Shape) => Err("accessibility position is not a point".into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::foreign_window::{check_target, move_target};
+    use crate::os_event_watcher::macos::window_bounds;
+    use std::io::{BufRead, BufReader};
+    use std::process::{Child, Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    /// A normal-level window near the bottom right, never activated by the helper.
+    const HELPER_SOURCE: &str = r#"
+#import <Cocoa/Cocoa.h>
+
+int main(void) {
+    @autoreleasepool {
+        NSApplication *app = [NSApplication sharedApplication];
+        [app setActivationPolicy:NSApplicationActivationPolicyAccessory];
+        [app finishLaunching];
+        NSRect screen = [[NSScreen mainScreen] visibleFrame];
+        NSRect content = NSMakeRect(screen.origin.x + screen.size.width - 320.0 - 40.0,
+                                    screen.origin.y + 40.0, 320.0, 220.0);
+        NSWindow *window = [[NSWindow alloc] initWithContentRect:content
+            styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskResizable)
+            backing:NSBackingStoreBuffered defer:NO];
+        [window orderBack:nil];
+        printf("%ld\n", (long)[window windowNumber]);
+        fflush(stdout);
+        [app run];
+    }
+    return 0;
+}
+"#;
+
+    struct Helper(Option<Child>);
+
+    impl Helper {
+        fn kill_and_wait(&mut self) {
+            if let Some(mut child) = self.0.take() {
+                let _ = child.kill();
+                let _ = child.wait();
+            }
+        }
+    }
+
+    impl Drop for Helper {
+        fn drop(&mut self) {
+            self.kill_and_wait();
+        }
+    }
+
+    #[test]
+    #[ignore = "moves a window; needs the Accessibility permission"]
+    fn moves_a_helper_window_and_measures_the_cost() {
+        if permission() != "granted" {
+            eprintln!("accessibility permission not granted; not running");
+            return;
+        }
+
+        let dir = tempfile::tempdir().expect("temp dir");
+        let source = dir.path().join("helper.m");
+        let binary = dir.path().join("helper");
+        std::fs::write(&source, HELPER_SOURCE).expect("write helper source");
+        let built = Command::new("clang")
+            .args(["-fobjc-arc", "-framework", "Cocoa", "-o"])
+            .arg(&binary)
+            .arg(&source)
+            .status()
+            .expect("clang runs");
+        assert!(built.success(), "helper compiles");
+
+        let mut helper = Helper(Some(
+            Command::new(&binary)
+                .stdout(Stdio::piped())
+                .spawn()
+                .expect("helper starts"),
+        ));
+        let child = helper.0.as_mut().expect("helper child");
+        let pid = child.id() as i32;
+        let stdout = child.stdout.take().expect("helper stdout");
+        let mut line = String::new();
+        BufReader::new(stdout)
+            .read_line(&mut line)
+            .expect("read window number");
+        let window_number: u32 = line.trim().parse().expect("window number");
+        assert_ne!(window_number, 0, "helper window has a number");
+
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let start = loop {
+            if let Some(bounds) = window_bounds(window_number) {
+                break bounds;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "helper window appears in window_bounds"
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        eprintln!(
+            "helper window {window_number} starts at x={:.1} y={:.1}",
+            start.x, start.y
+        );
+
+        let check_start = Instant::now();
+        let verdict = check_target(pid, window_number);
+        let check_cost = check_start.elapsed();
+        eprintln!("check verdict={verdict:?} cost={check_cost:?}");
+        assert_eq!(verdict, Verdict::Movable);
+
+        const STEPS: usize = 20;
+        const DISTANCE: f64 = 100.0;
+        let step = DISTANCE / STEPS as f64;
+        let mut writes = Vec::with_capacity(STEPS);
+        let mut lags = Vec::with_capacity(STEPS);
+        let mut last_target = start.x;
+        for i in 1..=STEPS {
+            last_target = start.x + step * i as f64;
+            let write_start = Instant::now();
+            let written = move_target(pid, window_number, last_target).expect("step written");
+            writes.push(write_start.elapsed());
+            assert!(written, "step {i} accepted");
+            let bounds = window_bounds(window_number).expect("bounds after step");
+            let lag = ((last_target - bounds.x) / step).round() as i64;
+            lags.push(lag.max(0));
+        }
+        writes.sort();
+        let median = writes[writes.len() / 2];
+        let p90_index = ((writes.len() as f64 * 0.9).ceil() as usize).saturating_sub(1);
+        eprintln!(
+            "write cost median={median:?} p90={:?} max={:?}",
+            writes[p90_index],
+            writes[writes.len() - 1]
+        );
+        eprintln!("window_bounds lag in steps after each write: {lags:?}");
+
+        let settle_start = Instant::now();
+        let mut settle_polls = 0u32;
+        let rest = loop {
+            let bounds = window_bounds(window_number).expect("bounds while settling");
+            if (bounds.x - last_target).abs() <= 0.5
+                || settle_start.elapsed() > Duration::from_secs(2)
+            {
+                break bounds;
+            }
+            settle_polls += 1;
+            std::thread::sleep(Duration::from_millis(2));
+        };
+        eprintln!(
+            "settle polls={settle_polls} rest x={:.2} target x={:.2} y={:.2} start y={:.2}",
+            rest.x, last_target, rest.y, start.y
+        );
+        assert!(
+            (rest.x - last_target).abs() <= 1.0,
+            "window rests at the last x"
+        );
+        assert!((rest.y - start.y).abs() <= 1.0, "y is unchanged");
+
+        helper.kill_and_wait();
+        let gone_deadline = Instant::now() + Duration::from_secs(2);
+        let mut gone = false;
+        while Instant::now() < gone_deadline {
+            if window_bounds(window_number).is_none() {
+                gone = true;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        eprintln!("helper pid={pid} reaped; window {window_number} gone={gone}");
+        assert!(gone, "helper window is gone");
+    }
+}

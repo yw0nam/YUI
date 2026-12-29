@@ -205,11 +205,41 @@ pub async fn window_bounds(window_number: u32) -> Option<WindowAtPoint> {
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) mod drop_release;
 mod pure_helpers;
+#[cfg(test)]
+pub(crate) use pure_helpers::first_user_window;
+
+/// The window the user has in front, `(pid, window number)` by the platform's own rule.
+pub(crate) fn front_window_identity() -> Option<(i32, u32)> {
+    #[cfg(target_os = "macos")]
+    {
+        macos::front_window_identity()
+    }
+    #[cfg(target_os = "windows")]
+    {
+        windows::foreground_window_identity()
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        None
+    }
+}
+
+/// True when the on-screen window covers its display by the macOS fullscreen rule.
+#[cfg(target_os = "macos")]
+pub(crate) fn window_covers_its_display(window_number: u32) -> bool {
+    macos::window_covers_its_display(window_number)
+}
+
+/// A window's listed logical x and its monitor's scale factor, on Windows.
+#[cfg(target_os = "windows")]
+pub(crate) fn window_listed_x_scale(window_number: u32) -> Option<(f64, f64)> {
+    windows::listed_x_scale(window_number)
+}
 
 // ─── Platform-specific OS polling ────────────────────────────────────────────
 
 #[cfg(target_os = "macos")]
-mod macos;
+pub(crate) mod macos;
 
 #[cfg(target_os = "windows")]
 mod windows;

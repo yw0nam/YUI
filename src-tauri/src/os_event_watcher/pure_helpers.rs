@@ -125,7 +125,7 @@ const SYSTEM_HELPER_EXECUTABLES: &[&str] = &[
 /// owner executable is not a system helper. `executable` resolves an owner pid
 /// to its binary base name; the pick itself is pure, so it is unit-testable.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub(super) fn first_user_window(
+pub(crate) fn first_user_window(
     windows: Vec<WindowAtPoint>,
     executable: impl Fn(i32) -> Option<String>,
 ) -> Option<WindowAtPoint> {
