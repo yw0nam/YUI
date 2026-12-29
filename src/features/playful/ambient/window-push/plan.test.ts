@@ -156,6 +156,14 @@ const CENTRED_UPPER_SETTINGS: ListedWindow = {
   height: 712,
   ownLabel: "settings",
 };
+/** A window on the upper-right screen whose two sides both hang over the laptop. */
+const OVER_LAPTOP_SETTINGS: ListedWindow = {
+  x: 900,
+  y: -896,
+  width: 500,
+  height: 712,
+  ownLabel: "settings",
+};
 /** Her window hangs 149 pt below her feet on the laptop floor. */
 const HANGING_PET_FRAME: ScreenRect = { x: 500, y: 757, width: 300, height: 509 };
 const LAPTOP_FEET = { x: 650, y: 1117 };
@@ -464,6 +472,18 @@ describe("planPush", () => {
         endX: -282,
         walk: false,
       },
+    },
+    {
+      name: "gives no place when both sides of a window on an upper screen hang over the laptop",
+      windows: [OVER_LAPTOP_SETTINGS],
+      targets: ["settings"],
+      monitors: [LOWER_SCREEN, UPPER_LEFT_SCREEN, UPPER_RIGHT_SCREEN],
+      feet: LAPTOP_FEET,
+      petFrame: HANGING_PET_FRAME,
+      body: LAPTOP_BODY,
+      floorOnly: false,
+      clip: "kick",
+      expected: null,
     },
     {
       name: "still walks to a window on her own monitor",
