@@ -165,7 +165,7 @@ async function drainTimers(cycles: number): Promise<void> {
 }
 
 type SetupOptions = {
-  dozeDepth?: () => "light" | "deep" | null;
+  isDozing?: () => boolean;
   isStrolling?: () => boolean;
   isWritten?: (identity?: UtteranceIdentity) => boolean;
   getActive?: () => SpeakerOption;
@@ -261,7 +261,7 @@ function setup(over: SetupOptions = {}) {
     onUtteranceEnd,
     onBargeIn,
     onSpeechActive,
-    dozeDepth: over.dozeDepth ?? (() => null),
+    isDozing: over.isDozing ?? (() => false),
     isStrolling: over.isStrolling ?? (() => false),
     isWritten: over.isWritten ?? (() => false),
   });
@@ -752,7 +752,7 @@ describe("wireVoicePipeline", () => {
       wakeTier,
       wakeLine,
     }) => {
-      const state = setup({ dozeDepth: () => depth });
+      const state = setup({ isDozing: () => true });
       state.setFillerConfig({
         gap_ms: 1_000,
         gap_jitter_ms: 100,

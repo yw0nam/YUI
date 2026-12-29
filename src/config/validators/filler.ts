@@ -11,9 +11,9 @@ export interface FillerPool {
   first: string[];
   /** Phrases for a doze loop's start and a turn that finds her dozing. */
   sleep_talk: string[];
-  /** Phrases for the first filler utterance when a turn finds her in the light doze. */
+  /** Phrases spoken once her eyes open, after a turn woke her from the light doze. */
   wake_light: string[];
-  /** Phrases for the first filler utterance when a turn finds her in the deep doze. */
+  /** Phrases spoken once her eyes open, after a turn woke her from the deep doze. */
   wake_deep: string[];
   /** Phrases for subsequent filler utterances (still-thinking backchannels). */
   repeat: string[];

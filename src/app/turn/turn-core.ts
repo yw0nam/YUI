@@ -146,8 +146,8 @@ export interface TurnCore {
   setSources(sources: DispatcherSources): void;
   setProactiveSource(source: { noteInteraction(ts?: number): void }): void;
   setStrolling(walker: { isStrolling(): boolean }): void;
-  /** Binds the Focus armchair's doze depth, which picks the first filler line's tier. */
-  bindDozeDepth(get: () => "light" | "deep" | null): void;
+  /** Binds whether the Focus armchair has her dozing, which picks the filler opening. */
+  bindDozing(get: () => boolean): void;
   /** Calls `listener` with each turn the dispatcher admits. */
   onTurnAdmitted(listener: (turn: Turn) => void): () => void;
   /** Binds the window's availability owner, which the tool panels' puzzled reaction asks. */
@@ -422,7 +422,7 @@ export async function wireTurnCore(
     setSources: turnWiring.setSources,
     setProactiveSource: turnVoice.setProactiveSource,
     setStrolling: turnVoice.setStrolling,
-    bindDozeDepth: turnVoice.bindDozeDepth,
+    bindDozing: turnVoice.bindDozing,
     onTurnAdmitted: turnWiring.onTurnAdmitted,
     setAvailability: turnWiring.setAvailability,
     start: () => dispatcher.start(),

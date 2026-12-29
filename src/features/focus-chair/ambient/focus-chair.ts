@@ -37,9 +37,9 @@ export interface Doze {
 export interface FocusChair {
   /** Null before her first doze and once she leaves the chair. */
   doze(): Doze | null;
-  /** The depth named by the last doze event, up to awake; null awake, out of the chair or with no Focus. */
-  dozeDepth(): "light" | "deep" | null;
-  /** Calls `listener` when dozeDepth turns null: the depth on awake, null on the other ways. */
+  /** True while a doze event has not been ended by awake, leaving the chair or the Focus ending. */
+  isDozing(): boolean;
+  /** Calls `listener` when isDozing turns false: the depth on awake, null on the other ways. */
   onAwake(listener: (depth: "light" | "deep" | null) => void): () => void;
   dispose(): void;
 }
@@ -183,9 +183,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     }
     if (event === "light_doze" || event === "deep_doze") {
       depth = event === "light_doze" ? "light" : "deep";
-      if (doze?.wokeAt === null && deps.isConversationFree() && deps.talksInSleep()) {
-        speakInSleep();
-      }
+      if (doze?.wokeAt === null && deps.isConversationFree()) speakInSleep();
       return;
     }
     if (event === "awake") {
@@ -213,7 +211,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
 
   return {
     doze: () => doze,
-    dozeDepth: () => depth,
+    isDozing: () => depth !== null,
     onAwake(listener) {
       awakeListeners.add(listener);
       return () => {

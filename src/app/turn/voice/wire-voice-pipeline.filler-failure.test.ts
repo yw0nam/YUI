@@ -113,7 +113,7 @@ function setup(): VoicePipeline {
     onVoiceSegment: vi.fn(),
     onUtteranceStart: vi.fn(),
     onUtteranceEnd: vi.fn(),
-    dozeDepth: () => null,
+    isDozing: () => false,
     isStrolling: () => false,
     isWritten: () => false,
   });

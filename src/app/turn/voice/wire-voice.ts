@@ -106,8 +106,8 @@ export function wireTurnVoice(deps: {
   webSocketTurns: WebSocketTurns;
   setProactiveSource(source: { noteInteraction(ts?: number): void }): void;
   setStrolling(walker: { isStrolling(): boolean }): void;
-  /** Binds the Focus armchair's doze depth, which picks the first filler line's tier. */
-  bindDozeDepth(get: () => "light" | "deep" | null): void;
+  /** Binds whether the Focus armchair has her dozing, which picks the filler opening. */
+  bindDozing(get: () => boolean): void;
 } {
   const {
     renderer,
@@ -152,7 +152,7 @@ export function wireTurnVoice(deps: {
   register(quotedTurn.dispose);
   // Voice creation precedes the walker, so the stroll query stays late-bound across that cycle.
   let strollingRef: { isStrolling(): boolean } | null = null;
-  let dozeDepthRef: (() => "light" | "deep" | null) | null = null;
+  let dozingRef: (() => boolean) | null = null;
   const webSocketTurns = createWebSocketTurns({
     isHeld: deps.isHeld,
     isSuspended: deps.isSuspended,
@@ -165,7 +165,7 @@ export function wireTurnVoice(deps: {
     surfaces,
     turnLog,
     isStrolling: () => strollingRef?.isStrolling() ?? false,
-    dozeDepth: () => dozeDepthRef?.() ?? null,
+    isDozing: () => dozingRef?.() ?? false,
     isWritten: deps.isWritten,
     getEndpoints,
     getFillerConfig: () => getConfig().filler,
@@ -226,8 +226,8 @@ export function wireTurnVoice(deps: {
     setStrolling(walker) {
       strollingRef = walker;
     },
-    bindDozeDepth(get) {
-      dozeDepthRef = get;
+    bindDozing(get) {
+      dozingRef = get;
     },
   };
 }

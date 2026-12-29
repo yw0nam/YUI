@@ -96,8 +96,8 @@ interface VoicePipelineDeps {
   isWritten: (identity?: UtteranceIdentity) => boolean;
   /** An ambient stroll is moving the window — thinking and cue-less speech leave the body to it. */
   isStrolling: () => boolean;
-  /** The Focus armchair's doze depth, which picks the first filler line's tier. */
-  dozeDepth: () => "light" | "deep" | null;
+  /** Whether the Focus armchair has her dozing, which picks the filler opening tier. */
+  isDozing: () => boolean;
 }
 
 export interface VoicePipeline {
@@ -314,7 +314,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     fillerLoop,
     getPools: effectiveFiller,
     playMotion: (motion) => deps.renderer.playMotion(motion),
-    dozeDepth: deps.dozeDepth,
+    isDozing: deps.isDozing,
     isStrolling: deps.isStrolling,
     bargeInEnabled: () => deps.vadSettings.get().bargeIn,
     onBargeIn: deps.onBargeIn,

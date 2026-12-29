@@ -59,6 +59,8 @@ export type FillerWakeTier = "wake_light" | "wake_deep";
 
 export interface FillerLoop {
   start(opening?: FillerOpening): void;
+  /** Draws one sleep_talk line, or undefined for an empty pool. */
+  drawSleepTalk(): string | undefined;
   /** Ends a sleep-talk hold; a tier speaks its line first, then the schedule continues. */
   wake(tier: FillerWakeTier | null): void;
   onUtteranceDone(): void;
@@ -117,6 +119,10 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
   let longWaitOnly = false;
   // A sleep-talk start holds every timer until wake() ends the hold.
   let holding = false;
+
+  function drawSleepTalk(): string | undefined {
+    return openingBags.sleep_talk.draw(deps.getPools().sleep_talk);
+  }
 
   function toolBagFor(id: string): ShuffleBag {
     let bag = toolBags.get(id);
@@ -241,9 +247,8 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
       if (paused) return;
       const pool = deps.getPools();
       if (opening === "sleep_talk") {
-        if (pool.sleep_talk.length > 0) {
-          speakIfAllowed(openingBags.sleep_talk.draw(pool.sleep_talk)!);
-        }
+        const phrase = drawSleepTalk();
+        if (phrase !== undefined) speakIfAllowed(phrase);
         return;
       }
       if (pool.first.length > 0) {
@@ -254,6 +259,8 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
         armNextFillerStep();
       }
     },
+
+    drawSleepTalk,
 
     wake(tier) {
       if (!holding) return;

@@ -152,13 +152,13 @@ describe("createFocusChair", () => {
     expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze", "deep_doze"]);
   });
 
-  it("wakes her for a turn and starts the quiet time again when it ends", () => {
+  it("wakes her for a turn and starts the quiet time again when it ends", async () => {
     const s = setup();
-    wait(SAT_MS + 3 * MINUTE);
+    await waitAsync(SAT_MS + 3 * MINUTE);
     s.world.conversationFree = false;
-    wait(10 * SECOND);
+    await waitAsync(10 * SECOND);
     s.world.conversationFree = true;
-    wait(2 * MINUTE);
+    await waitAsync(2 * MINUTE);
     expect(s.log).toEqual([
       "watch",
       "sit",
@@ -187,19 +187,19 @@ describe("createFocusChair", () => {
     ]);
   });
 
-  it("tells a wake by a turn, however short, from a wake by a press", () => {
+  it("tells a wake by a turn, however short, from a wake by a press", async () => {
     const s = setup();
-    wait(SAT_MS + 3 * MINUTE);
+    await waitAsync(SAT_MS + 3 * MINUTE);
     const told = [s.turnSinceDoze()];
     s.world.conversationFree = false;
-    wait(SECOND);
+    await waitAsync(SECOND);
     s.world.conversationFree = true;
-    wait(SECOND);
+    await waitAsync(SECOND);
     told.push(s.turnSinceDoze());
-    wait(3 * MINUTE);
+    await waitAsync(3 * MINUTE);
     told.push(s.turnSinceDoze());
     s.press();
-    wait(250);
+    await waitAsync(250);
     told.push(s.turnSinceDoze());
     expect(told).toEqual([false, true, false, false]);
   });
@@ -354,9 +354,9 @@ describe("createFocusChair", () => {
     await waitAsync(500);
     s.world.conversationFree = true;
     await waitAsync(500);
-    expect([s.log, chair?.dozeDepth(), talks]).toEqual([
+    expect([s.log, chair?.isDozing(), talks]).toEqual([
       ["watch", "sit", "gaze held", "light_doze"],
-      "light",
+      true,
       1,
     ]);
     await waitAsync(500);
@@ -374,36 +374,36 @@ describe("createFocusChair", () => {
     s.startLine();
     expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze"]);
     await waitAsync(250);
-    expect([s.log, s.turnSinceDoze(), chair?.dozeDepth()]).toEqual([
+    expect([s.log, s.turnSinceDoze(), chair?.isDozing()]).toEqual([
       ["watch", "sit", "gaze held", "light_doze", "gaze back", "watch"],
       true,
-      null,
+      false,
     ]);
   });
 
-  it("reports dozeDepth until awake or leaving, and onAwake with what ended", async () => {
+  it("reports whether she dozes until awake or leaving, and onAwake with what ended", async () => {
     const s = setup({ talksInSleep: true });
     const heard: Array<"light" | "deep" | null> = [];
     chair?.onAwake((depth) => heard.push(depth));
-    expect(chair?.dozeDepth()).toBeNull();
+    expect(chair?.isDozing()).toBe(false);
     await waitAsync(SAT_MS);
-    expect(chair?.dozeDepth()).toBeNull();
+    expect(chair?.isDozing()).toBe(false);
     await waitAsync(2 * MINUTE - 250);
-    expect(chair?.dozeDepth()).toBeNull();
+    expect(chair?.isDozing()).toBe(false);
     await waitAsync(250);
-    expect(chair?.dozeDepth()).toBe("light");
+    expect(chair?.isDozing()).toBe(true);
     await waitAsync(3 * MINUTE);
-    expect(chair?.dozeDepth()).toBe("deep");
+    expect(chair?.isDozing()).toBe(true);
     s.admit();
     await waitAsync(250);
-    expect(chair?.dozeDepth()).toBe("deep");
+    expect(chair?.isDozing()).toBe(true);
     await waitAsync(SECOND);
-    expect(chair?.dozeDepth()).toBeNull();
+    expect(chair?.isDozing()).toBe(false);
     expect(heard).toEqual(["deep"]);
     await waitAsync(2 * MINUTE + 250);
-    expect(chair?.dozeDepth()).toBe("light");
+    expect(chair?.isDozing()).toBe(true);
     s.emit("left");
-    expect(chair?.dozeDepth()).toBeNull();
+    expect(chair?.isDozing()).toBe(false);
     expect(heard).toEqual(["deep", null]);
   });
 
@@ -433,14 +433,7 @@ describe("createFocusChair", () => {
     await waitAsync(500);
     expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze"]);
     await waitAsync(1000);
-    expect(s.log).toEqual([
-      "watch",
-      "sit",
-      "gaze held",
-      "light_doze",
-      "gaze back",
-      "watch",
-    ]);
+    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze", "gaze back", "watch"]);
   });
 
   it("wakes at the next tick for a turn admitted right after a press", async () => {
@@ -450,14 +443,7 @@ describe("createFocusChair", () => {
     s.admit();
     expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze"]);
     await waitAsync(250);
-    expect(s.log).toEqual([
-      "watch",
-      "sit",
-      "gaze held",
-      "light_doze",
-      "gaze back",
-      "watch",
-    ]);
+    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze", "gaze back", "watch"]);
   });
 
   it("keeps the stir when a deep_doze event arrives inside it", async () => {
@@ -491,14 +477,7 @@ describe("createFocusChair", () => {
     settleTalk();
     await vi.advanceTimersByTimeAsync(0);
     await waitAsync(250);
-    expect(s.log).toEqual([
-      "watch",
-      "sit",
-      "gaze held",
-      "light_doze",
-      "gaze back",
-      "watch",
-    ]);
+    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze", "gaze back", "watch"]);
   });
 
   it("says no sleep-talk line for a doze event while the conversation is busy", async () => {

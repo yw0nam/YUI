@@ -17,7 +17,7 @@ interface SpeakTurnDeps {
   getPools: () => FillerPool;
   playMotion: (motion: { id: string; loop?: boolean } | null) => void;
   endStateMotion: (id: string) => void;
-  dozeDepth: () => "light" | "deep" | null;
+  isDozing: () => boolean;
   isStrolling: () => boolean;
   bargeInEnabled: () => boolean;
   onBargeIn?: () => void;
@@ -36,7 +36,7 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
   let waitingFace: FaceLease | null = null;
 
   function openingTier(): FillerOpening {
-    return deps.dozeDepth() !== null ? "sleep_talk" : "first";
+    return deps.isDozing() ? "sleep_talk" : "first";
   }
 
   function hasFiller(): boolean {
@@ -119,7 +119,6 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
   // One bag per failure tier, drawn the same way the filler loop draws its own tiers.
   const timeoutBag = createShuffleBag();
   const unreachableBag = createShuffleBag();
-  const sleepTalkBag = createShuffleBag();
 
   /** Ends the sleep-talk hold and speaks the waking line for the depth she woke from. */
   function wake(depth: "light" | "deep" | null): void {
@@ -128,7 +127,7 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
 
   /** Says one sleep-talk line as an aside; resolves when it ended or was cut. */
   function sleepTalk(): Promise<unknown> {
-    const phrase = sleepTalkBag.draw(deps.getPools().sleep_talk);
+    const phrase = fillerLoop.drawSleepTalk();
     if (phrase === undefined) return Promise.resolve();
     return speechPlayback.speakAsideAndWait(phrase);
   }

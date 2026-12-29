@@ -20,7 +20,7 @@ export function wireFocusChair(deps: {
   gaze: { holdDisabled(holder: string): () => void };
   isEntranceRunning: () => boolean;
   register: (teardown: () => void) => void;
-}): Pick<FocusChair, "doze" | "dozeDepth" | "onAwake"> {
+}): Pick<FocusChair, "doze" | "isDozing" | "onAwake"> {
   const push = (event_name: string): void => {
     deps.bus.push({ source: "timer_scheduler", event_name, ts: Date.now() });
   };

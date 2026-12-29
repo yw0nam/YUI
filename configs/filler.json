@@ -30,7 +30,7 @@
     },
     "en": {
       "first": ["Let me think...", "Hmm..."],
-      "sleep_talk": ["Mmh...", "Mmnya... mmh..."],
+      "sleep_talk": ["Mmh...", "Mmm... mnh..."],
       "wake_light": ["Ah... I wasn't asleep...!", "Ah...! I wasn't dozing."],
       "wake_deep": ["Mmm... I'm up.", "...Mm, I'm awake."],
       "repeat": ["Well...", "Just a sec...", "Let me see..."],

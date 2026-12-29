@@ -123,7 +123,7 @@ function setup(): { voice: VoicePipeline; turnLog: ReturnType<typeof createTurnL
     onVoiceSegment: vi.fn(),
     onUtteranceStart: vi.fn(),
     onUtteranceEnd: vi.fn(),
-    dozeDepth: () => null,
+    isDozing: () => false,
     isStrolling: () => false,
     isWritten: () => false,
   });

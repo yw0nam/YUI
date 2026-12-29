@@ -16,9 +16,11 @@ While a Focus runs, an armchair appears under her and she sits in it. Her body s
 
 In `chair_wake_01` she starts awake, then nods back toward sleep before she watches. A wake by a press alone plays all of it; a turn leaves out the nod.
 
-A turn that finds her dozing speaks a sleep-talk line at once and stirs her for 1.2 s before she wakes; once her eyes are open, the thinking filler says the waking line for that depth. With fillers off she wakes without a line.
+A turn that runs, speech still owed, a line from the backend in her bubble or a press on her keeps her awake or wakes her, and the quiet time starts again.
 
-A line from the backend in her bubble or a press on her wakes her at the next tick, and a reply line that starts inside the stir wakes her then; the quiet time starts again. A sleep-talk line also plays as she comes to each doze loop, with no turn. The cursor gaze is off while she dozes.
+A message that finds her dozing gets a sleep-talk line at once; she stirs for 1.2 s, then wakes; once her eyes are open, and if the reply has not started, she says the waking line for that depth. With fillers off she wakes at once and says nothing in her sleep.
+
+The cursor gaze is off while she dozes.
 
 She sits once all of these have held for 1.5 s: she is standing, her body is free, an ambient clip plays and the launch Entrance is over. Apart from that nod, a one-shot plays to its end before the next beat; a doze or the watching loop is left at once. A tool call during a one-shot shows the ring at once, and she pulls the panel when the watching loop starts. A call that comes while she dozes waits out the stir of up to 1.2 s before the wake clip, or finishes the nod in hand.
 

@@ -46,6 +46,7 @@ function createFakes() {
     pause: vi.fn(),
     resume: vi.fn(),
     wake: vi.fn(),
+    drawSleepTalk: vi.fn(() => undefined),
   } satisfies FillerLoop;
   return { speechPlayback, fillerLoop };
 }
@@ -57,7 +58,7 @@ beforeEach(() => {
 function setup(
   over: {
     isStrolling?: () => boolean;
-    dozeDepth?: () => "light" | "deep" | null;
+    isDozing?: () => boolean;
     faces?: ReturnType<typeof createFaceLeases>;
   } = {},
 ) {
@@ -77,7 +78,7 @@ function setup(
     getPools: () => pools,
     playMotion: renderer.playMotion,
     endStateMotion,
-    dozeDepth: over.dozeDepth ?? (() => null),
+    isDozing: over.isDozing ?? (() => false),
     isStrolling: over.isStrolling ?? (() => false),
     bargeInEnabled: () => bargeIn,
     onBargeIn,
