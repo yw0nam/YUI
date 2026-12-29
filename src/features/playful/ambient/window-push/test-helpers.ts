@@ -686,6 +686,7 @@ export function createPushScene(opts: PushSceneOpts = {}) {
     hold,
     walker,
     targets: targetNames,
+    otherApps,
     renderer,
     hitTest,
     now: () => clock,

@@ -1,4 +1,4 @@
-/** Choosing the window to push and where she stands: reads the windows, drops a fullscreen one (and, at idle, one the user is using) and calls planPush. */
+/** Choosing the window to push and where she stands: reads the windows, drops a fullscreen or focused one and calls planPush. */
 
 import { usableFloorSegments } from "../../../../ambient/locomotion/walk/walker";
 import type { WalkConfig } from "../../../../config/validators/avatar/types";
@@ -10,10 +10,16 @@ import {
   type ScreenMonitor,
   type ScreenWindow,
 } from "../../../../io/window/geometry/screen-geometry";
+import { pushWindowOf } from "./own-window";
 import { type PlanPushResult, planPush, type WalkableSegment } from "./plan";
 
-/** One target window: its real outer frame and whether the user is using it. */
-export interface PushTargetWindow extends Pick<ScreenWindow, "frame" | "moveTo"> {
+/** The native check's verdict for a foreign window. */
+export type ForeignWindowCheck = "movable" | "in_use" | "fixed";
+
+/** One target window: its real outer frame, whether the user is using it, and how it moves. */
+export interface PushTargetWindow extends Pick<ScreenWindow, "frame"> {
+  /** Moves the window; resolves false when the move was skipped (busy). */
+  moveTo(x: number, y: number): Promise<boolean | void>;
   isFocused(): Promise<boolean>;
   isFullscreen(): Promise<boolean>;
 }
@@ -21,11 +27,31 @@ export interface PushTargetWindow extends Pick<ScreenWindow, "frame" | "moveTo">
 /** The window, side, standing place and slide end a push was planned for. */
 export type Plan = PlanPushResult<WindowRect>;
 
-/** A plan, the target window handle it was checked against, and that window's own label. */
-interface TargetPlan {
+/** A chosen target's identity: an own Tauri label, or a foreign pid with its window number. */
+export type PushTargetId =
+  | { kind: "own"; label: string }
+  | { kind: "foreign"; pid: number; windowNumber: number };
+
+/** A plan, the target window handle it was checked against, and how the fact names it. */
+export interface TargetPlan {
   plan: Plan;
   target: PushTargetWindow;
+  /** The one chosen target, for the look after the walk. */
+  id: PushTargetId;
+  /** The log name: the own label, or "other_app" for a foreign window. */
   label: string;
+  /** The body-fact window name: an own window name or the foreign app's owner name; null outside. */
+  fact: string | null;
+}
+
+/** Foreign windows when the other-apps switch and excluded list allow one; absent for a bound character. */
+export interface ForeignTargets {
+  /** Whether the switch is on and the app is not excluded, read at each look. */
+  allowed(app: string): boolean;
+  /** The native check for one chosen foreign window. */
+  check(pid: number, windowNumber: number): Promise<ForeignWindowCheck>;
+  /** The target port for one foreign window. */
+  window(pid: number, windowNumber: number): PushTargetWindow;
 }
 
 interface FindTargetDeps {
@@ -33,6 +59,8 @@ interface FindTargetDeps {
   listWindows(): Promise<readonly WindowRect[]>;
   /** A target window by its Tauri label, or null when it is gone. */
   windowByLabel(label: string): Promise<PushTargetWindow | null>;
+  /** Foreign windows when the other-apps port exists. */
+  foreign?: ForeignTargets;
   /** Her window and the monitors. */
   frame: {
     frameWindow(): ScreenWindow;
@@ -52,9 +80,16 @@ interface FindTargetArgs {
   clip: WindowPushAction;
   /** Idle pushes skip a window the user is using and only take a place on her floor. */
   idle: boolean;
-  /** The one own label a Settings kick names; absent for an idle push. */
-  onlyLabel?: string;
+  /** The one target the look keeps to: a Settings label or the window chosen before the walk. */
+  only?: PushTargetId;
+  /** Whether the permission allows a foreign target this run. */
+  foreignAllowed: boolean;
 }
+
+/** Most foreign windows one look checks and leaves out before giving up. */
+const MAX_FOREIGN_CHECKS = 5;
+
+const foreignKey = (win: WindowRect): string => `${win.pid}:${win.windowNumber}`;
 
 /** The nearest standable place beside an allowed target window, or null when none fits. */
 export async function findTarget(
@@ -69,8 +104,13 @@ export async function findTarget(
   ]);
   const pxPerMetre = deps.pxPerMetre();
   if (!footprint || pxPerMetre === null || !(pxPerMetre > 0)) return null;
-  const wanted = args.onlyLabel !== undefined ? [args.onlyLabel] : deps.targets;
-  const allowed: string[] = [];
+  const wanted =
+    args.only?.kind === "own"
+      ? [args.only.label]
+      : args.only?.kind === "foreign"
+        ? []
+        : deps.targets;
+  const allowedOwn = new Set<string>();
   const handles = new Map<string, PushTargetWindow>();
   for (const label of wanted) {
     if (!windows.some((w) => w.ownLabel === label)) continue;
@@ -78,10 +118,9 @@ export async function findTarget(
     if (!win) continue;
     if (await win.isFullscreen()) continue;
     if (args.idle && (await win.isFocused())) continue;
-    allowed.push(label);
+    allowedOwn.add(label);
     handles.set(label, win);
   }
-  if (allowed.length === 0) return null;
   const cfg = deps.walk();
   const monitor = monitorUnderFeet(monitors, footprint.feet, cfg.floor_tolerance_px);
   const walkable: WalkableSegment[] =
@@ -95,20 +134,63 @@ export async function findTarget(
           cfg,
         )
       : [];
-  const plan = planPush({
-    windows,
-    canPush: (w) => w.ownLabel !== null && allowed.includes(w.ownLabel),
-    monitors,
-    body: footprint.box,
-    feet: footprint.feet,
-    petFrame,
-    walkable,
-    pxPerMetre,
-    floorOnly: args.idle,
-    clip: args.clip,
-  });
-  if (!plan) return null;
-  const label = plan.window.ownLabel;
-  const target = label === null ? undefined : handles.get(label);
-  return target && label !== null ? { plan, target, label } : null;
+  const foreignOk = (win: WindowRect): boolean => {
+    if (!deps.foreign || !args.foreignAllowed || win.ownLabel !== null) return false;
+    return deps.foreign.allowed(win.ownerName ?? "");
+  };
+  const rejected = new Set<string>();
+  for (let check = 0; check < MAX_FOREIGN_CHECKS; check++) {
+    const plan = planPush({
+      windows,
+      canPush: (win) => {
+        if (rejected.has(foreignKey(win))) return false;
+        if (args.only) {
+          if (args.only.kind === "own") {
+            return win.ownLabel === args.only.label && allowedOwn.has(args.only.label);
+          }
+          return (
+            win.ownLabel === null &&
+            win.pid === args.only.pid &&
+            win.windowNumber === args.only.windowNumber &&
+            foreignOk(win)
+          );
+        }
+        if (win.ownLabel !== null) return allowedOwn.has(win.ownLabel);
+        return foreignOk(win);
+      },
+      monitors,
+      body: footprint.box,
+      feet: footprint.feet,
+      petFrame,
+      walkable,
+      pxPerMetre,
+      floorOnly: args.idle,
+      clip: args.clip,
+    });
+    if (!plan) return null;
+    const win = plan.window;
+    if (win.ownLabel !== null) {
+      const target = handles.get(win.ownLabel);
+      if (!target) return null;
+      return {
+        plan,
+        target,
+        id: { kind: "own", label: win.ownLabel },
+        label: win.ownLabel,
+        fact: pushWindowOf(win.ownLabel),
+      };
+    }
+    if (!deps.foreign) return null;
+    if ((await deps.foreign.check(win.pid, win.windowNumber)) !== "fixed") {
+      return {
+        plan,
+        target: deps.foreign.window(win.pid, win.windowNumber),
+        id: { kind: "foreign", pid: win.pid, windowNumber: win.windowNumber },
+        label: "other_app",
+        fact: win.ownerName,
+      };
+    }
+    rejected.add(foreignKey(win));
+  }
+  return null;
 }
