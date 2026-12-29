@@ -264,6 +264,30 @@ it("opens and enters after a close that came before the window existed", async (
   ctrl.dispose();
 });
 
+it("opens for a page that reports before the creation call returns", async () => {
+  const b = makeBridge();
+  const rect = async (height: number) => ({
+    x: 532,
+    y: 100,
+    width: 368,
+    height,
+    side: "right" as const,
+  });
+  const ctrl = createLettersWindowController({ presetId: null, rect, bridge: b.bridge });
+
+  ctrl.open();
+  b.emitOp({ op: "height", px: 300 });
+  b.emitOp({ op: "ready" });
+  await flush();
+
+  expect([lettersWin().shown, lettersWin().frame.height, b.enters]).toEqual([
+    true,
+    300,
+    [{ side: "right" }],
+  ]);
+  ctrl.dispose();
+});
+
 it("keeps a dragged window where the user left it when she returns from Step aside", async () => {
   const away = makeAway(false);
   const { b, ctrl } = await openedFromMark(away);
