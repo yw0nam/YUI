@@ -75,6 +75,10 @@ export interface WindowPushDeps {
     release(): void;
     /** Places her window on the floor below where she stands, as at launch: no fall, no event. */
     drop(opts: { place: true }): Promise<void>;
+    /** The window she sits on, or null. */
+    armedSit(): { windowNumber: number } | null;
+    /** Seats her on the window `windowNumber` while hidden; false when it cannot be sat on. */
+    sitOn(windowNumber: number, opts?: { shouldAbort?: () => boolean }): Promise<boolean>;
   };
   /** Leaves the side-peek she may hold. */
   peek: { active(): boolean; exit(): Promise<void> };
