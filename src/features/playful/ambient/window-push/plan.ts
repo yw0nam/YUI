@@ -69,7 +69,7 @@ export function slideEnd(args: {
   const centreY = frame.y + frame.height / 2;
   if (whole) {
     const monitor = monitorAtLogical(monitors, frame.x + frame.width / 2, centreY);
-    if (!monitor) return wanted;
+    if (!monitor) return frame.x;
     const area = monitor.workArea;
     const maxX = area.x + Math.max(0, area.width - frame.width);
     return Math.min(Math.max(wanted, area.x), maxX);
