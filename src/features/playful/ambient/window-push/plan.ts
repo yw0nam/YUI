@@ -124,14 +124,11 @@ function appearPlace(
   return contactY < stripTop(win) ? null : { contactY, feetY: contactY + contactAboveFeet };
 }
 
-/** Whether `box` sits wholly inside the work area of some monitor. */
-function insideWorkArea(box: ScreenRect, monitors: readonly ScreenMonitor[]): boolean {
+/** Whether box's sides and top sit inside some monitor's work area; appearPlace already keeps her feet on or above the floor. */
+function insideWorkAreaSidesAndTop(box: ScreenRect, monitors: readonly ScreenMonitor[]): boolean {
   return monitors.some(
     ({ workArea: area }) =>
-      box.x >= area.x &&
-      box.y >= area.y &&
-      box.x + box.width <= area.x + area.width &&
-      box.y + box.height <= area.y + area.height,
+      box.x >= area.x && box.y >= area.y && box.x + box.width <= area.x + area.width,
   );
 }
 
@@ -218,7 +215,7 @@ export function planPush<W extends ListedWindow>(args: {
         height: body.height,
       };
       // The walker's floor segments already keep her body box in the work area.
-      if (!walk && !insideWorkArea(atStand, monitors)) continue;
+      if (!walk && !insideWorkAreaSidesAndTop(atStand, monitors)) continue;
       const away = Math.hypot(standFeetX - feet.x, place.feetY - feet.y);
       if (best === null || (walk && !best.walk) || (walk === best.walk && away < best.away)) {
         best = { window: win, side, standX, standY, endX, walk, away };
