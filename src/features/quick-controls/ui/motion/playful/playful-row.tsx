@@ -7,6 +7,7 @@ import { t } from "../../../../../ui/i18n";
 import { useSnapshot } from "../../../../../ui/use-snapshot/use-snapshot";
 import { ExcludedAppsList } from "../../excluded-apps/excluded-apps-list";
 import type { SwitchRowStore } from "../../switches/store-switch-row";
+import { SwitchRow } from "../../switches/switch-row";
 import type { MotionPorts } from "../motion-ports";
 
 export interface PlayfulRowProps {
@@ -22,6 +23,8 @@ export interface PlayfulRowProps {
 
 export function PlayfulRow({
   playfulReactions,
+  windowPushOtherApps,
+  windowMovePermission,
   excludedApps,
   listOpenApps,
   revision,
@@ -31,11 +34,27 @@ export function PlayfulRow({
     playfulReactions.subscribe,
     () => playfulReactions.get().enabled,
   );
+  const pushOn = useSyncExternalStore(
+    windowPushOtherApps.subscribe,
+    () => windowPushOtherApps.get().enabled,
+  );
   const apps = useSnapshot(excludedApps.get, excludedApps.subscribe);
   const value =
     apps.length === 0
       ? t("playful.excluded_none")
       : t("playful.excluded_count", { n: apps.length });
+  const pushLabel = t("window_push.label");
+
+  const onPushChange = (next: boolean): void => {
+    windowPushOtherApps.setEnabled(next);
+    log.info("window_push_other_apps_toggle", { enabled: next });
+    if (!next) return;
+    void windowMovePermission.read().then((state) => {
+      if (state === "denied" && windowPushOtherApps.get().enabled) {
+        void windowMovePermission.request();
+      }
+    });
+  };
 
   return (
     <DisclosureRow
@@ -51,6 +70,13 @@ export function PlayfulRow({
         className: "yui-playful-switch",
       }}
     >
+      <SwitchRow
+        label={pushLabel}
+        ariaLabel={pushLabel}
+        checked={pushOn}
+        className="yui-window-push-switch"
+        onCheckedChange={onPushChange}
+      />
       <ExcludedAppsList
         excludedApps={excludedApps}
         listOpenApps={listOpenApps}
