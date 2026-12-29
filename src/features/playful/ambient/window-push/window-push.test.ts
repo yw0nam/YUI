@@ -25,10 +25,15 @@ const PX_PER_METRE = 200;
 /** Clip lengths (s) the fake renderer hands back for the motions about to play. */
 const DURATIONS: Record<string, number> = {
   idle: 4,
+  walk: 1.267,
   window_kick: 7,
   window_push_in: 3,
   window_push_heave: 3.6,
   window_push_out: 5,
+  stretch: 9.6,
+  idle_10: 11,
+  sulk: 4.2,
+  happy: 1.8,
 };
 
 const KINDS: Record<string, "ambient" | "reactive" | "state" | "oneshot"> = {
@@ -38,6 +43,36 @@ const KINDS: Record<string, "ambient" | "reactive" | "state" | "oneshot"> = {
   window_push_in: "oneshot",
   window_push_heave: "oneshot",
   window_push_out: "oneshot",
+  stretch: "oneshot",
+  idle_10: "oneshot",
+  sulk: "oneshot",
+  happy: "oneshot",
+};
+
+/** The registry's priority and interrupt policy for the motions the tests play. */
+const PRIORITY: Record<string, number> = {
+  idle: 0,
+  walk: 45,
+  window_kick: 65,
+  window_push_in: 65,
+  window_push_heave: 65,
+  window_push_out: 65,
+  stretch: 70,
+  idle_10: 70,
+  sulk: 70,
+  happy: 70,
+};
+const POLICY: Record<string, "replace" | "ignore"> = {
+  idle: "replace",
+  walk: "replace",
+  window_kick: "ignore",
+  window_push_in: "ignore",
+  window_push_heave: "ignore",
+  window_push_out: "ignore",
+  stretch: "replace",
+  idle_10: "replace",
+  sulk: "replace",
+  happy: "replace",
 };
 
 /** One target window the fake window port serves. */
@@ -111,6 +146,7 @@ function harness(
   const motionListeners = new Set<(event: MotionChangeEvent) => void>();
 
   type Playing = { id: string; time: number; duration: number; oneshot: boolean };
+  const priorityOf = (id: string): number => PRIORITY[id] ?? 0;
   let current: Playing = { id: "idle", time: 0, duration: DURATIONS.idle, oneshot: false };
   let activeClaim: MotionClaim | null = null;
 
@@ -135,11 +171,18 @@ function harness(
 
   const playMotion: WindowPushDeps["renderer"]["playMotion"] = (signal) => {
     if (signal === null) {
+      if (current.id === "idle") return null;
       emit({ type: "ended", id: current.id, reason: "replaced" });
       current = startClip("idle");
       played.push({ id: "idle", mirror: false });
       activeClaim = null;
       emit({ type: "started", motion: motionOf("idle") });
+      return null;
+    }
+    // The motion controller's rule: a higher-priority motion holds the body unless the
+    // incoming one replaces, and a same-or-higher priority always plays.
+    const incoming = priorityOf(signal.id);
+    if (incoming < priorityOf(current.id) && (POLICY[signal.id] ?? "replace") !== "replace") {
       return null;
     }
     emit({ type: "ended", id: current.id, reason: "replaced" });
@@ -1165,5 +1208,27 @@ it.each<"window" | "armchair">([
   expect([h.petFrame.x, h.petFrame.y]).toEqual([500, 680]);
   expect(h.isHidden()).toBe(false);
   expect(h.x("settings")).toBe(1420);
+  expect(h.done).toHaveLength(1);
+});
+
+it.each([
+  "walked",
+  "vanished",
+] as const)("a priority 70 motion is handed back to the baseline before the kick (%s)", async (route) => {
+  const h = harness({
+    targets: [{ label: "settings", listed: route === "walked" ? SETTINGS_FRAME : HIGH_SETTINGS }],
+  });
+  h.takeOver("stretch");
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+
+  expect(h.played).toEqual([
+    { id: "stretch", mirror: false },
+    { id: "idle", mirror: false },
+    { id: "window_kick", mirror: true },
+  ]);
+  await h.advance(2000);
+  expect(h.x("settings")).toBe(1420);
+  await h.advance(5200);
   expect(h.done).toHaveLength(1);
 });
