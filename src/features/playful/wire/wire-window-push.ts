@@ -89,7 +89,7 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
       deps.listWindows ?? (() => invoke<WindowRect[]>("list_windows", { ownWindows: true })),
     windowByLabel: deps.windowByLabel ?? screenWindowByLabel,
     primaryButtonDown: deps.primaryButtonDown ?? (() => invoke<boolean>("primary_button_is_down")),
-    cursor: deps.cursor ?? screenCursor(),
+    cursor: deps.cursor ?? { point: (fresh) => screenCursor().point(fresh) },
     frame: deps.locomotion.frame,
     footprint: deps.footprint,
     walk: deps.walk,
