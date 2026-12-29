@@ -31,6 +31,9 @@
       { "keys": { "ex_sleepy": 1 } },
       { "keys": { "relaxed": 0.4, "blink": 0.5 } },
       { "keys": { "relaxed": 1 } }
+    ],
+    "variants": [
+      { "keys": { "sad": 0.22, "happy": 0.15, "blink": 0.36 }, "blink": "floor" }
     ]
   },
   "embarrassed": {

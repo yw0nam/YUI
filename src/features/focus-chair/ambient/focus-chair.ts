@@ -14,6 +14,12 @@ export interface FocusChairDeps {
   /** A line from the backend opens in her bubble, voice on or off. */
   onLineStart(listener: () => void): () => void;
   renderer: Pick<Renderer, "setArmchair" | "onArmchair">;
+  /** The dispatcher admitted a turn. */
+  onTurnAdmitted(listener: () => void): () => void;
+  /** The sleep_talk pool has a line. */
+  talksInSleep(): boolean;
+  /** Says one sleep-talk line as an aside, settling when it ended or was cut. */
+  sleepTalk(): Promise<unknown>;
   pushSit(): void;
   pushLeave(): void;
   holdGazeDisabled(holder: string): () => void;
@@ -31,6 +37,10 @@ export interface Doze {
 export interface FocusChair {
   /** Null before her first doze and once she leaves the chair. */
   doze(): Doze | null;
+  /** True while a doze event has not been ended by awake, leaving the chair or the Focus ending. */
+  isDozing(): boolean;
+  /** Calls `listener` when isDozing turns false: the depth on awake, null on the other ways. */
+  onAwake(listener: (depth: "light" | "deep" | null) => void): () => void;
   dispose(): void;
 }
 
@@ -42,6 +52,8 @@ const SETTLE_MS = 1_500;
 const LIGHT_DOZE_MS = 2 * 60_000;
 /** Late enough that a pause to read or think does not sink her this far. */
 const DEEP_DOZE_MS = 5 * 60_000;
+/** How long a turn stirs her before she wakes. */
+const STIR_MS = 1_200;
 
 export function createFocusChair(deps: FocusChairDeps): FocusChair {
   const now = deps.now ?? Date.now;
@@ -55,6 +67,14 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
   let quietSince = 0;
   let releaseGaze: (() => void) | null = null;
   let doze: Doze | null = null;
+  let turnSinceDoze = false;
+  let depth: "light" | "deep" | null = null;
+  /** The rest last asked for; a stir holds it until she wakes. */
+  let askedRest: ArmchairRest = "watch";
+  let stirAt: number | null = null;
+  /** Pending sleep-talk lines; the busy conversation they cause does not count. */
+  let sleepTalks = 0;
+  const awakeListeners = new Set<(depth: "light" | "deep" | null) => void>();
 
   const holdGaze = (held: boolean): void => {
     if (held) {
@@ -70,6 +90,20 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     if (dozing === asleep) return;
     if (dozing) doze = { since: at, wokeAt: null };
     else if (doze) doze = { ...doze, wokeAt: at };
+  };
+
+  const clearDepth = (notify: "light" | "deep" | null): void => {
+    if (depth === null) return;
+    depth = null;
+    for (const listener of [...awakeListeners]) listener(notify);
+  };
+
+  const speakInSleep = (): void => {
+    sleepTalks += 1;
+    const settle = (): void => {
+      sleepTalks -= 1;
+    };
+    void deps.sleepTalk().then(settle, settle);
   };
 
   const canSit = (): boolean => !failed && deps.canStartMotion() && !deps.isEntranceRunning();
@@ -88,6 +122,9 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
       // A Focus started while she stands up finds her awake.
       quietSince = at;
       noteDoze(false, at);
+      askedRest = "watch";
+      stirAt = null;
+      clearDepth(null);
       if (asked) {
         holdGaze(false);
         deps.renderer.setArmchair(null);
@@ -108,19 +145,33 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
       readySince = null;
       deps.renderer.setArmchair(null);
       return;
-    } else if (!deps.isConversationFree()) {
+    } else if (stirAt !== null && at >= stirAt) {
+      stirAt = null;
       quietSince = at;
+      turnSinceDoze = true;
+    } else if (!deps.isConversationFree() && sleepTalks === 0 && stirAt === null) {
+      quietSince = at;
+      turnSinceDoze = true;
     }
     const reducedMotion = deps.reducedMotion();
     const rest = restAt(at, reducedMotion);
-    holdGaze(rest !== "watch");
-    noteDoze(sat && rest !== "watch", at);
-    deps.renderer.setArmchair({ rest, reducedMotion });
+    const shownRest = stirAt !== null && !reducedMotion ? askedRest : rest;
+    if (shownRest !== "watch") turnSinceDoze = false;
+    holdGaze(shownRest !== "watch");
+    noteDoze(sat && shownRest !== "watch", at);
+    askedRest = shownRest;
+    deps.renderer.setArmchair({ rest: shownRest, reducedMotion, turnSinceDoze });
   };
 
-  /** A press on her or a line of hers. */
-  const restartQuiet = (): void => {
+  /** A press on her drops the stir; a line of hers also counts as a wake by a turn. */
+  const onPress = (): void => {
     quietSince = now();
+    stirAt = null;
+  };
+  const onLineStart = (): void => {
+    quietSince = now();
+    stirAt = null;
+    turnSinceDoze = true;
   };
 
   const offArmchair = deps.renderer.onArmchair((event) => {
@@ -130,24 +181,50 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
       deps.pushSit();
       return;
     }
+    if (event === "light_doze" || event === "deep_doze") {
+      depth = event === "light_doze" ? "light" : "deep";
+      if (doze?.wokeAt === null && deps.isConversationFree()) speakInSleep();
+      return;
+    }
+    if (event === "awake") {
+      clearDepth(depth);
+      stirAt = null;
+      return;
+    }
     if (sat) deps.pushLeave();
     sat = false;
     asked = false;
     doze = null;
+    askedRest = "watch";
+    stirAt = null;
     failed = event === "failed";
     holdGaze(false);
+    clearDepth(null);
   });
-  const offLineStart = deps.onLineStart(restartQuiet);
-  deps.stage.addEventListener("pointerdown", restartQuiet, true);
+  const offTurnAdmitted = deps.onTurnAdmitted(() => {
+    if (depth === null || restAt(now(), deps.reducedMotion()) === "watch") return;
+    if (stirAt === null) stirAt = now() + (deps.talksInSleep() ? STIR_MS : 0);
+  });
+  const offLineStart = deps.onLineStart(onLineStart);
+  deps.stage.addEventListener("pointerdown", onPress, true);
   const timer = setInterval(tick, TICK_MS);
 
   return {
     doze: () => doze,
+    isDozing: () => depth !== null,
+    onAwake(listener) {
+      awakeListeners.add(listener);
+      return () => {
+        awakeListeners.delete(listener);
+      };
+    },
     dispose() {
       clearInterval(timer);
-      deps.stage.removeEventListener("pointerdown", restartQuiet, true);
+      deps.stage.removeEventListener("pointerdown", onPress, true);
+      offTurnAdmitted();
       offLineStart();
       offArmchair();
+      awakeListeners.clear();
       holdGaze(false);
     },
   };

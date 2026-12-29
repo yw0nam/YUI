@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * filler-section.test.tsx — the thinking-filler section of the Voice page: language segment,
- * the fourteen pool textareas, and the store→DOM redraw.
+ * the seventeen pool textareas, and the store→DOM redraw.
  */
 
 import { fireEvent } from "@testing-library/react";
@@ -24,6 +24,9 @@ type FillerSettingsStore = ReturnType<typeof createFillerSettings>;
 
 const TEXTAREAS = [
   "first",
+  "sleep-talk",
+  "wake-light",
+  "wake-deep",
   "repeat",
   "long-wait",
   "timeout",
@@ -73,6 +76,9 @@ function values(root: HTMLElement): string[] {
 
 const EN_POOL = {
   first: ["Hmm..."],
+  sleep_talk: ["Mmh..."],
+  wake_light: ["Ah...!"],
+  wake_deep: ["Mmm..."],
   repeat: ["Still thinking..."],
   long_wait: ["This is taking a while"],
   timeout: ["I gave up"],
@@ -89,6 +95,9 @@ const EN_POOL = {
 };
 const EN_VALUES = [
   "Hmm...",
+  "Mmh...",
+  "Ah...!",
+  "Mmm...",
   "Still thinking...",
   "This is taking a while",
   "I gave up",
@@ -166,6 +175,9 @@ describe("the thinking-filler section", () => {
     expect(fs.get().customPools).toEqual({
       ko: {
         first: ["음…", "글쎄…"],
+        sleep_talk: [],
+        wake_light: [],
+        wake_deep: [],
         repeat: [],
         long_wait: [],
         timeout: [],
@@ -198,6 +210,24 @@ describe("the thinking-filler section", () => {
     act(() => fireEvent.input(quit));
 
     expect(fs.get().customPools.en?.quit_confirm).toEqual(["You're leaving already?", "Wait!"]);
+  });
+
+  it.each([
+    { tier: "sleep_talk", cls: "sleep-talk", label: "Talking in her sleep" },
+    { tier: "wake_light", cls: "wake-light", label: "Waking from a nap" },
+    { tier: "wake_deep", cls: "wake-deep", label: "Waking from a deep sleep" },
+  ] as const)("shows the $tier line and saves edited lines under it", ({ tier, cls, label }) => {
+    setLocale("en");
+    const fs = seededFiller({ language: "en" });
+    const { el: root } = buildRoot(fs);
+
+    expect(root.textContent).toContain(label);
+    const field = root.querySelector<HTMLTextAreaElement>(`.yui-filler-${cls}-textarea`);
+    expect(field).not.toBeNull();
+    field!.value = "Ah...!\nWait, I'm awake.";
+    act(() => fireEvent.input(field!));
+
+    expect(fs.get().customPools.en?.[tier]).toEqual(["Ah...!", "Wait, I'm awake."]);
   });
 
   it("keeps what the user is typing in a pool textarea", () => {

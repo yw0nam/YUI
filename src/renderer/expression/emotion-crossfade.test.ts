@@ -111,6 +111,26 @@ describe("createEmotionCrossfade — timing and held target", () => {
     expect(lastWeight(setValue, "happy")).toBeCloseTo(0.8);
   });
 
+  it("sets a zero-duration face at once with no dip to the face before it", () => {
+    const { crossfade, setTime, setValue } = createFixture();
+    crossfade.setEmotion({ id: "happy", transition_ms: 0 });
+    expect(sampleAt(crossfade, 0)).toEqual({
+      nonLid: { happy: 1 },
+      lids: {},
+      gate: 1,
+      comp: 0,
+    });
+    expect(crossfade.isFading()).toBe(false);
+
+    setTime(100);
+    crossfade.setEmotion({ id: "sad", transition_ms: 0 });
+    setValue.mockClear();
+    crossfade.step(0.016);
+    expect(lastWeight(setValue, "sad")).toBe(1);
+    expect(lastWeight(setValue, "happy")).toBe(0);
+    expect(crossfade.isFading()).toBe(false);
+  });
+
   it("keeps reapplying the completed target and stops writing the previous key", () => {
     const { crossfade, setTime, setValue } = createFixture();
     crossfade.setEmotion({ id: "happy", transition_ms: 100 });

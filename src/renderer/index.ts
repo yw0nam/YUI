@@ -299,6 +299,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     clips,
     marks: reactionMarks,
     addRotation: boneOffsets.add,
+    expression: { showIfResting: faces.showIfResting },
     log,
   });
   const mouthTape = createMouthTape();

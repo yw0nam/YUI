@@ -205,7 +205,7 @@ describe("configs/emotion_registry.json — the shipped registry", () => {
     }
   });
 
-  it("matches the shipped candidate chains and happy variants", () => {
+  it("matches the shipped candidate chains and variants", () => {
     expect(shipped).toEqual({
       neutral: { candidates: [{ keys: { neutral: 1 }, blink: "allow" }] },
       happy: {
@@ -240,6 +240,7 @@ describe("configs/emotion_registry.json — the shipped registry", () => {
           { keys: { relaxed: 0.4, blink: 0.5 }, blink: "floor" },
           { keys: { relaxed: 1 }, blink: "allow" },
         ],
+        variants: [{ keys: { sad: 0.22, happy: 0.15, blink: 0.36 }, blink: "floor" }],
       },
       embarrassed: {
         candidates: [

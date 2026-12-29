@@ -96,6 +96,8 @@ interface VoicePipelineDeps {
   isWritten: (identity?: UtteranceIdentity) => boolean;
   /** An ambient stroll is moving the window — thinking and cue-less speech leave the body to it. */
   isStrolling: () => boolean;
+  /** Whether the Focus armchair has her dozing, which picks the filler opening tier. */
+  isDozing: () => boolean;
 }
 
 export interface VoicePipeline {
@@ -125,6 +127,12 @@ export interface VoicePipeline {
   setGestureGate: (canGesture: () => boolean) => void;
   /** The thinking filler's pause while her Ask performance plays, and its resume. */
   filler: Pick<FillerLoop, "pause" | "resume">;
+  /** Ends a sleep-talk hold and speaks the waking line for the depth she woke from. */
+  wake: (depth: "light" | "deep" | null) => void;
+  /** Says one sleep-talk line as an aside; resolves when it ended or was cut. */
+  sleepTalk: () => Promise<unknown>;
+  /** True while the sleep_talk pool has a line. */
+  talksInSleep: () => boolean;
   /** Ungated barge-in: interrupts speech and cuts the active reply. */
   bargeIn: () => void;
   /** Push-to-talk holds the listening attention phase while the shortcut is held. */
@@ -306,6 +314,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     fillerLoop,
     getPools: effectiveFiller,
     playMotion: (motion) => deps.renderer.playMotion(motion),
+    isDozing: deps.isDozing,
     isStrolling: deps.isStrolling,
     bargeInEnabled: () => deps.vadSettings.get().bargeIn,
     onBargeIn: deps.onBargeIn,
@@ -352,6 +361,9 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
       gestureGate = gate;
     },
     filler: { pause: fillerLoop.pause, resume: fillerLoop.resume },
+    wake: speakTurn.wake,
+    sleepTalk: speakTurn.sleepTalk,
+    talksInSleep: () => effectiveFiller().sleep_talk.length > 0,
     bargeIn: speakTurn.bargeIn,
     setPushToTalkHeld(held) {
       pttHeld = held;

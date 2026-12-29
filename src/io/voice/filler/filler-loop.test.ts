@@ -51,6 +51,9 @@ function makeTimers() {
 function pool(overrides: Partial<FillerPool> = {}): FillerPool {
   return {
     first: ["first-a"],
+    sleep_talk: ["sleep-talk-a"],
+    wake_light: ["wake-light-a"],
+    wake_deep: ["wake-deep-a"],
     repeat: ["repeat-x"],
     long_wait: ["long-wait-a"],
     tool: {},
@@ -463,6 +466,73 @@ describe("createFillerLoop — start()", () => {
 
     expect(deps.spoken).toEqual(["long-wait-a"]);
     expect(deps.timers.hasPending()).toBe(false); // fires exactly once, then nothing follows
+  });
+
+  it("holds through sleep talk and speaks a pending tool after the waking line", () => {
+    const deps = makeDeps({
+      getPools: () =>
+        pool({
+          sleep_talk: ["sleep"],
+          wake_light: ["wake"],
+          repeat: ["repeat-x"],
+          tool: { web_search: ["searching"] },
+        }),
+      getTiming: () => ({
+        gapMs: 1000,
+        jitterMs: 0,
+        maxRepeats: 3,
+        gapGrowth: 2,
+        longWaitMs: 1000,
+      }),
+    });
+    const loop = createFillerLoop(deps);
+    loop.start("sleep_talk");
+    loop.onUtteranceDone();
+    loop.onToolRunning("web_search");
+    deps.timers.advance(5000);
+    expect(deps.spoken).toEqual(["sleep"]);
+
+    loop.wake("wake_light");
+    expect(deps.spoken).toEqual(["sleep", "wake"]);
+    loop.onUtteranceDone();
+    deps.timers.advance(700);
+    expect(deps.spoken).toEqual(["sleep", "wake", "searching"]);
+  });
+
+  it("wake(null) lets the repeat come after sleep talk", () => {
+    const deps = makeDeps({
+      getPools: () => pool({ sleep_talk: ["sleep"], repeat: ["repeat-x"] }),
+      getTiming: () => ({
+        gapMs: 1000,
+        jitterMs: 0,
+        maxRepeats: 3,
+        gapGrowth: 2,
+        longWaitMs: 1000,
+      }),
+    });
+    const loop = createFillerLoop(deps);
+    loop.start("sleep_talk");
+    loop.onUtteranceDone();
+    deps.timers.advance(5000);
+    expect(deps.spoken).toEqual(["sleep"]);
+    loop.wake(null);
+    deps.timers.advance(1000);
+    expect(deps.spoken).toEqual(["sleep", "repeat-x"]);
+  });
+
+  it("wake says nothing unless a sleep-talk start holds the loop", () => {
+    const deps = makeDeps({
+      getPools: () => pool({ first: ["first-a"], wake_light: ["wake"] }),
+    });
+    const loop = createFillerLoop(deps);
+    loop.start();
+    loop.wake("wake_light");
+    expect(deps.spoken).toEqual(["first-a"]);
+
+    const idle = makeDeps({ getPools: () => pool({ wake_light: ["wake"] }) });
+    const noTurn = createFillerLoop(idle);
+    noTurn.wake("wake_light");
+    expect(idle.spoken).toEqual([]);
   });
 
   it("resets per-turn state (repeatsSpoken, spoken tool ids, degraded, pending tool) but not the shuffle bags", () => {

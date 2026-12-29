@@ -721,12 +721,15 @@ const realFactories: ConfiguredBootstrapFactories = {
       renderer,
       stage,
       voice,
+      onTurnAdmitted: core.onTurnAdmitted,
       bus,
       gaze,
       isEntranceRunning: () => entrance?.isRunning() ?? false,
       register,
     });
     stateReader.bindDoze(focusChair.doze);
+    core.bindDozing(focusChair.isDozing);
+    focusChair.onAwake(voice.wake);
 
     await wireStageGestures({
       stage,

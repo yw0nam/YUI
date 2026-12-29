@@ -254,6 +254,43 @@ describe("resolve() — variants", () => {
     expect(result.variant).toBe(0);
   });
 
+  it.each([
+    "sad",
+    "happy",
+  ] as const)("sleepy variant 0 resolves when sad and happy exist, and falls back to the base when %s is missing", (missing) => {
+    const resolveWith = (hasExpression: (key: string) => boolean) =>
+      createEmotionResolver(realRegistry, { hasExpression }).resolve({
+        id: "sleepy",
+        variant: 0,
+      });
+    const full = resolveWith(() => true);
+    const missingOne = resolveWith((key) => key !== missing);
+    expect([
+      [full.variant, full.blink, full.keys],
+      [missingOne.variant, missingOne.blink, missingOne.keys],
+    ]).toEqual([
+      [0, "floor", { sad: 0.22, happy: 0.15, blink: 0.36 }],
+      ["base", "allow", { ex_sleepy: 1 }],
+    ]);
+  });
+
+  it("unqualified sleepy picks the base at rng 0 and variant 0 at rng 0.99", () => {
+    const resolveAt = (rng: number) =>
+      createEmotionResolver(realRegistry, {
+        hasExpression: () => true,
+        rng: () => rng,
+      }).resolve({ id: "sleepy" });
+    const base = resolveAt(0);
+    const variant = resolveAt(0.99);
+    expect([
+      [base.variant, base.keys],
+      [variant.variant, variant.keys],
+    ]).toEqual([
+      ["base", { ex_sleepy: 1 }],
+      [0, { sad: 0.22, happy: 0.15, blink: 0.36 }],
+    ]);
+  });
+
   it("keeps the original variant index when an earlier variant is unavailable", () => {
     const resolver = createEmotionResolver(realRegistry, {
       hasExpression: (k) => k !== "blink",

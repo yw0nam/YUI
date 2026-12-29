@@ -4,6 +4,7 @@ import type { VRM } from "@pixiv/three-vrm";
 import type * as THREE from "three";
 import type { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Logger } from "../../logger";
+import type { FaceLeases } from "../expression/face-leases";
 import type { BoneOffsets } from "../motion/bone-offsets/bone-offsets";
 import type { ClipLibrary } from "../motion/clip/clip-library";
 import type { MotionPlayback } from "../motion/playback/motion-playback";
@@ -23,6 +24,7 @@ import {
   CHAIR_CLIP_IDS,
 } from "./presentation";
 import { type ArmchairPose, type ArmchairStep, armchairStep, REST_LOOP } from "./sequence";
+import { createWakeFace } from "./wake-face";
 
 export interface ArmchairDeps {
   scene: THREE.Scene;
@@ -39,6 +41,7 @@ export interface ArmchairDeps {
   clips: Pick<ClipLibrary, "preload" | "duration">;
   marks: Pick<ReactionMarks, "showCue">;
   addRotation: BoneOffsets["add"];
+  expression: Pick<FaceLeases, "showIfResting">;
   log: Pick<Logger, "warn">;
 }
 
@@ -54,6 +57,12 @@ export interface ArmchairParticipant extends VrmParticipant {
 /** Seconds between two `zzz` marks of a doze. */
 const ZZZ_EVERY_S = 30;
 const FADE_S = 0.2;
+/** Where `chair_wake_01` has her startled awake; her eyes droop from here on. */
+const LIGHT_WAKE_NOD_S = 2;
+/** Where `chair_wake_01`'s blink track opens her eyes, in seconds of the clip. */
+const WAKE_LIGHT_AWAKE_S = 0.5;
+/** Where `chair_wake_02`'s blink track opens her eyes, in seconds of the clip. */
+const WAKE_DEEP_AWAKE_S = 1.1;
 const CHAIR_AND_TOOL_CLIP_IDS: ReadonlySet<string> = new Set([
   ...CHAIR_CLIP_IDS,
   ...SEATED_TOOL_CLIP_IDS,
@@ -63,6 +72,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
   const { motion, clips, marks } = deps;
   const model = createArmchairModel(deps);
   const ik = createArmrestIk(deps.addRotation);
+  const wakeFace = createWakeFace(deps.expression);
   const listeners = new Set<(event: ArmchairEvent) => void>();
 
   /** What the slice last asked for; null once she is to leave. */
@@ -83,6 +93,8 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
   /** The one-shot she is in, until it ends. */
   let running: ArmchairStep | null = null;
   let dozeS = 0;
+  /** She is in a doze loop and has not yet been reported awake. */
+  let sleeping = false;
   /** The last clip and time that posed her in the chair, which the armrest correction follows. */
   let posed: { clip: string; timeS: number; durationS: number } | null = null;
   let opacity = 0;
@@ -102,9 +114,11 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     for (const listener of listeners) listener(event);
   }
 
-  /** Drops the hold, ends the chair's motion and reports why; at once under reduced motion or `atOnce`. */
+  /** Drops the hold, ends the chair's motion, lets the wake face go and reports why; at once under reduced motion or `atOnce`. */
   function leave(event: ArmchairEvent, atOnce = reducedMotion): void {
+    wakeFace.release(atOnce ? 0 : undefined);
     const wasSeated = seated;
+    sleeping = false;
     seated = false;
     swapped = false;
     wanted = null;
@@ -127,11 +141,23 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     else if (atOnce) fade(0, true);
   }
 
+  function wakeUp(): void {
+    if (!sleeping) return;
+    sleeping = false;
+    emit("awake");
+  }
+
   function enterLoop(rest: ArmchairRest, fadeMs: number): void {
     at = rest;
-    motion.playMotion({ id: REST_LOOP[rest], fade_ms: fadeMs });
     dozeS = 0;
-    if (rest !== "watch" && !reducedMotion) marks.showCue("zzz");
+    if (rest === "watch") {
+      wakeUp();
+    } else if (!reducedMotion) {
+      sleeping = true;
+      marks.showCue("zzz");
+      emit(rest);
+    }
+    motion.playMotion({ id: REST_LOOP[rest], fade_ms: fadeMs });
   }
 
   /** Moves her on toward what is asked, from a loop or from a one-shot that just ended. */
@@ -144,6 +170,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     // Under reduced motion a rest is taken at once, with no one-shot.
     if (rest && reducedMotion) {
       running = null;
+      wakeFace.release(0);
       if (at !== rest || motion.current()?.id !== REST_LOOP[rest]) enterLoop(rest, 0);
       return;
     }
@@ -217,6 +244,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
 
   /** Starts over from the watching pose at her model's size, for a swapped model or a lost clip. */
   function reseat(): void {
+    wakeFace.release(0);
     swapped = false;
     running = null;
     model.place(scale);
@@ -233,6 +261,27 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     if (!seated) sit();
     else if (swapped || lost()) reseat();
 
+    if (
+      running?.clip === CHAIR_CLIP.wakeLight &&
+      wanted?.turnSinceDoze &&
+      (motion.currentTime() ?? 0) >= LIGHT_WAKE_NOD_S
+    ) {
+      running = null;
+      enterLoop("watch", 400);
+    }
+
+    if (sleeping) {
+      const clip = motion.current()?.id;
+      const timeS = motion.currentTime();
+      if (
+        timeS !== null &&
+        ((clip === CHAIR_CLIP.wakeLight && timeS >= WAKE_LIGHT_AWAKE_S) ||
+          (clip === CHAIR_CLIP.wakeDeep && timeS >= WAKE_DEEP_AWAKE_S))
+      ) {
+        wakeUp();
+      }
+    }
+
     const current = motion.current()?.id;
     if (!running && (at === "light_doze" || at === "deep_doze") && current === REST_LOOP[at]) {
       dozeS += reducedMotion ? 0 : dt;
@@ -244,12 +293,28 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
   }
 
   const stopMotionWatch = motion.onMotionChange((event) => {
+    if (event.type === "started" && event.motion.id !== CHAIR_CLIP.watch) wakeFace.release();
     if (!running) return;
     if (event.type === "ended") {
       if (event.reason !== "finished" || event.id !== running.clip) return;
       at = running.arrives;
       running = null;
+      // Asked to wake during the nod, she skips the loop and still wakes from this depth.
+      if (at === "deep_doze" && wanted?.rest !== "deep_doze") {
+        sleeping = true;
+        emit("deep_doze");
+      }
       advance(true);
+      if (
+        event.id === CHAIR_CLIP.wakeDeep &&
+        at === "watch" &&
+        !running &&
+        !reducedMotion &&
+        wanted?.rest === "watch" &&
+        motion.current()?.id === CHAIR_CLIP.watch
+      ) {
+        wakeFace.hold();
+      }
     } else if (event.motion.id !== running.clip) {
       // Another clip took the body, so the one-shot never ends: she counts as arrived.
       at = running.arrives;
@@ -267,6 +332,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     },
 
     onVrmDisposed() {
+      wakeFace.release(0);
       vrm = null;
       ik.onVrmDisposed();
       posed = null;
@@ -279,9 +345,10 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
 
     set(next) {
       if (next) {
-        if (wanted?.rest === next.rest && wanted.reducedMotion === next.reducedMotion) return;
+        const same = wanted?.rest === next.rest && wanted.reducedMotion === next.reducedMotion;
         wanted = next;
         reducedMotion = next.reducedMotion;
+        if (same) return;
       } else {
         if (!wanted) return;
         wanted = null;
@@ -303,6 +370,11 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
         model.setOpacity(opacity);
       }
       if (vrm && (wanted || seated)) play(ctx.dt);
+      if (!seated || swapped || reducedMotion) {
+        wakeFace.release(reducedMotion ? 0 : undefined);
+      } else {
+        wakeFace.step(ctx.dt, motion.currentTime() !== null);
+      }
       noteSoleLift();
       correctArms();
     },
@@ -332,6 +404,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     },
 
     dispose() {
+      wakeFace.release(0);
       stopMotionWatch();
       listeners.clear();
       model.dispose();

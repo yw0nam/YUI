@@ -43,7 +43,12 @@ function wire(canStartMotion = true) {
       },
     },
     stage: new EventTarget(),
-    voice: { onUtteranceStart: () => () => {} },
+    voice: {
+      onUtteranceStart: () => () => {},
+      talksInSleep: () => false,
+      sleepTalk: () => Promise.resolve(),
+    },
+    onTurnAdmitted: () => () => {},
     bus,
     gaze,
     isEntranceRunning: () => false,
