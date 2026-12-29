@@ -178,7 +178,6 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     }
     if (event === "light_doze" || event === "deep_doze") {
       depth = event === "light_doze" ? "light" : "deep";
-      stirAt = null;
       if (deps.isConversationFree() && deps.talksInSleep()) speakInSleep();
       return;
     }
