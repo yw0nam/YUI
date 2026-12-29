@@ -131,6 +131,10 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
   let docked: { native: boolean } | null = null;
   // Each move gets a new id; a move owns her while `move` is still its id.
   let move = 0;
+  // The trip home in progress, until she is home and dropped.
+  let homeTrip: Promise<void> | null = null;
+  // Bumped when a pending angry handover is cancelled by a close or a takeover.
+  let angryHandover = 0;
   let stopTick: (() => void) | null = null;
   // A vanish left her canvas invisible, and no land or appear has shown her since.
   let hidden = false;
@@ -353,6 +357,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
 
   /** Stops her move and lets her go: no dock, no home, no hold, no pin; `idle` sets down her pickup. */
   function letGo(idle: boolean): void {
+    angryHandover += 1;
     takeOver();
     pin.snap();
     if (idle) dragClaim?.release();
@@ -404,8 +409,8 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     }
   }
 
-  /** Hands an angry Settings open over; a refusal never fails the visit. */
-  function handOffAngry(): void {
+  /** Calls onAngryStay; a refusal never fails the visit. */
+  function callOnAngryStay(): void {
     const fail = (err: unknown): void =>
       log.warn("settings_visit_angry_stay_failed", { error: String(err) });
     try {
@@ -413,6 +418,23 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     } catch (err) {
       fail(err);
     }
+  }
+
+  /** Hands an angry Settings open over now, or once a trip home in progress has ended. */
+  function requestAngryStay(): void {
+    const ticket = ++angryHandover;
+    const trip = homeTrip;
+    if (trip === null) {
+      callOnAngryStay();
+      return;
+    }
+    // The trip home ends with setDown(null) and drop, which would cut a kick short.
+    void trip.then(
+      () => {
+        if (ticket === angryHandover) callOnAngryStay();
+      },
+      () => {},
+    );
   }
 
   async function start(spot: StageSpot): Promise<void> {
@@ -432,7 +454,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     // A fresh angry visit stays on the desktop; a reload on the stage docks again as any visit.
     if (!stored && mood === "angry") {
       stay();
-      handOffAngry();
+      requestAngryStay();
       return;
     }
     const stage = deps.stage();
@@ -547,7 +569,22 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     };
   }
 
-  async function goHome(): Promise<void> {
+  /** Ends any pending angry handover and tracks a trip home from the stage until she is dropped. */
+  function goHome(): Promise<void> {
+    angryHandover += 1;
+    const fromStage = session === "on-stage";
+    const trip = tripHome();
+    if (fromStage) {
+      homeTrip = trip;
+      const settle = (): void => {
+        if (homeTrip === trip) homeTrip = null;
+      };
+      void trip.then(settle, settle);
+    }
+    return trip;
+  }
+
+  async function tripHome(): Promise<void> {
     const was = session;
     session = "none";
     store(null);
