@@ -88,7 +88,7 @@ export interface ForeignTargetSpec {
   outer?: ScreenRect;
   /** The native check's verdict; an array answers in order and repeats the last. */
   check: "movable" | "in_use" | "fixed" | readonly ("movable" | "in_use" | "fixed")[];
-  /** How many writes the window shows behind the latest write. */
+  /** How many writes the window shows behind the latest write; a busy answer queues its move too. */
   lag?: number;
   /** The app is busy: true answers false every time, a number answers false that many times. */
   busy?: boolean | number;
@@ -433,21 +433,19 @@ export function createPushScene(opts: PushSceneOpts = {}) {
     const t = foreignOf(pid, windowNumber);
     if (!t || t.state.gone) throw new Error("window gone");
     if (t.state.refuse) throw new Error("refused");
-    if (t.state.busyRemaining > 0) {
-      t.state.busyRemaining -= 1;
-      return false;
-    }
-    t.state.writes.push([x, t.state.outer.y]);
-    if (t.state.swallow) return true;
+    const busy = t.state.busyRemaining > 0;
+    if (busy) t.state.busyRemaining -= 1;
+    if (!busy) t.state.writes.push([x, t.state.outer.y]);
+    if (!busy && t.state.swallow) return true;
     if (t.state.lag <= 0) {
-      t.state.outer.x = x;
+      if (!busy) t.state.outer.x = x;
     } else {
       t.state.pending.push(x);
       if (t.state.pending.length > t.state.lag) {
         t.state.outer.x = t.state.pending.shift()!;
       }
     }
-    return true;
+    return !busy;
   };
   const windowBounds = async (windowNumber: number): Promise<WindowRect | null> => {
     const t = foreignTargets.find((f) => f.state.listed.windowNumber === windowNumber);

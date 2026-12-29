@@ -1491,6 +1491,27 @@ it("skips a busy foreign move without advancing the written x, and ends the slid
   expect(refused.foreign(0).outer.x).toBe(at);
 });
 
+it("keeps sliding and reports the push when busy answers' moves land one step later", async () => {
+  const h = harness({
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+        busy: true,
+        lag: 1,
+      },
+    ],
+  });
+  expect(await h.push.pushNearby("push")).toBe(true);
+  await h.flush();
+  await h.advance(9000);
+
+  expect(h.foreign(0).outer.x).toBeCloseTo(1500, 1);
+  expect(h.done).toHaveLength(1);
+  expect(h.push.lastPush()).toEqual({ window: "Notes", action: "push", since: expect.any(Number) });
+});
+
 it("leaves no lastPush when a foreign app swallows the moves", async () => {
   const h = harness({
     foreign: [
