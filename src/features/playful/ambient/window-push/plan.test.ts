@@ -163,6 +163,14 @@ const LOWER_SETTINGS: ListedWindow = {
   ownLabel: "settings",
 };
 const FAR_THREADS: ListedWindow = { x: 1300, y: 300, width: 500, height: 680, ownLabel: "threads" };
+/** Its left side's standing place is at x 600.6, a segment edge; her pet window rounded sits at 601. */
+const EDGE_THREADS: ListedWindow = {
+  x: 886.6,
+  y: 300,
+  width: 500,
+  height: 680,
+  ownLabel: "threads",
+};
 const LEFT_COVER: ListedWindow = { x: 500, y: 0, width: 400, height: 1080, ownLabel: null };
 const FULL_COVER: ListedWindow = { x: 0, y: 0, width: 1920, height: 1080, ownLabel: null };
 
@@ -352,6 +360,25 @@ describe("planPush", () => {
         standX: 1186,
         standY: 680,
         endX: 280,
+        walk: true,
+      },
+    },
+    {
+      name: "walks to a place at the edge of a segment when the rounded pet window sits half a point outside",
+      windows: [EDGE_THREADS],
+      targets: ["threads"],
+      walkable: [{ left: 0, right: 600.6 }],
+      petFrame: { x: 601, y: 680, width: 300, height: 400 },
+      feet: { x: 751, y: 1040 },
+      body: { x: 671, y: 740, width: 160, height: 300 },
+      floorOnly: true,
+      clip: "push",
+      expected: {
+        window: EDGE_THREADS,
+        side: "left",
+        standX: 600.6,
+        standY: 680,
+        endX: 1186.6,
         walk: true,
       },
     },
