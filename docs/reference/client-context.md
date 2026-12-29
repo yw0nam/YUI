@@ -118,7 +118,7 @@ Templates use single-pass `{{var}}` interpolation. Exact variable names substitu
 
 Clause variables include their leading separator when present, and expand to empty text when absent: `{{left_clause}}` (`left <app> after <min>min and `), `{{age}}` (` (for <min>min)`), and `{{ends}}` (`; the rest ends at <HH:MM> local` or `; it ends at <HH:MM> local`).
 
-On `dnd_focus`, `{{written}}` expands to `; the character's replies are written, not spoken` while the Focus holds her voice, and `{{waiting}}` expands to `; <n> items wait in yui.waiting` (`; 1 item waits in yui.waiting` for one).
+On `dnd_focus`, `{{replies}}` expands to `; the character's replies are written, not spoken` while the Focus holds her voice, to `; the character's replies are spoken` while she speaks in it, and to nothing when her voice cannot speak, and `{{waiting}}` expands to `; <n> items wait in yui.waiting` (`; 1 item waits in yui.waiting` for one).
 
 The `{{app}}` variable names the app, or `the frontmost app` when the platform did not resolve it.
 
@@ -134,7 +134,7 @@ The `{{app}}` variable names the app, or `the frontmost app` when the platform d
 | `handoff` | `trigger: handed ` | `from`, `user_message`, `text`, `age_min` | Fresh handoff headline |
 | `relation` | `trigger: relation ` | `from`, `to`, `direction` | Fresh headline (the waited-age suffix follows) |
 | `dnd_rest` | `do not disturb: ` | `age`, `ends`, `ends_local` | `do_not_disturb.kind === "rest"` |
-| `dnd_focus` | `do not disturb: ` | `age`, `ends`, `ends_local`, `written`, `waiting` | `do_not_disturb.kind === "focus"` |
+| `dnd_focus` | `do not disturb: ` | `age`, `ends`, `ends_local`, `replies`, `waiting` | `do_not_disturb.kind === "focus"` |
 | `dnd_off_span` | `do not disturb: ` | `ends`, `ends_local` | `do_not_disturb.kind === "off_span"` |
 | `screenshot_blocked` | `screenshot source: <source> ` | (none) | All 3 sources when permission is off |
 | `waited_intro_one` | `waited: ` | (none) | Waited bundle intro for one candidate |
@@ -259,7 +259,7 @@ The end clause gives the local wall-clock time the hold ends (`do_not_disturb.en
 
 A Focus alone carries two more facts.
 
-- Whether the character's replies are written: they show in the bubble and are not spoken (`do_not_disturb.replies_written`). The user chooses this for each Focus, and the clause is absent while she speaks. A reply keeps to its end how it began. The `output:` line keeps describing the voice itself.
+- How the character's replies reach the user (`do_not_disturb.replies`): `written` shows them in the bubble only, `spoken` also says them aloud. The user chooses this for each Focus. The clause is absent when her voice cannot speak, which the `output:` line tells. A reply keeps to its end how it began. The `output:` line keeps describing the voice itself.
 - The number of rows `yui.waiting.list()` returns (`do_not_disturb.waiting`). The clause is absent when nothing waits.
 
 ### `screenshot source`

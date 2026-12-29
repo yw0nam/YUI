@@ -56,6 +56,11 @@ function renderFrontmost(
   return undefined;
 }
 
+const REPLIES_CLAUSES = {
+  written: "; the character's replies are written, not spoken",
+  spoken: "; the character's replies are spoken",
+} as const;
+
 function renderDoNotDisturb(
   dnd: ClientContext["do_not_disturb"],
   nowMs: number,
@@ -76,7 +81,7 @@ function renderDoNotDisturb(
         age,
         ends: ends("it"),
         ends_local: endsLocal,
-        written: dnd.replies_written ? "; the character's replies are written, not spoken" : "",
+        replies: dnd.replies ? REPLIES_CLAUSES[dnd.replies] : "",
         waiting: dnd.waiting ? `; ${items} in yui.waiting` : "",
       },
       wording,
