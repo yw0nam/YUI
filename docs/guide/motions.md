@@ -381,7 +381,7 @@ The agent-selectable set is `happy, laugh, embarrassed, sheepish, dance, sulk, s
 | `quit_take`, `quit_return` | `broker_publish: false`, client-played Quit take and put-back clips |
 | `note_raise`, `note_hold`, `note_lower` | `broker_publish: false`, client-played Notepad clips |
 | `chair_sit_down`, `chair_watch_in`, `chair_watch`, `chair_doze_in_01`, `chair_doze_01`, `chair_wake_01`, `chair_doze_in_02`, `chair_doze_02`, `chair_wake_02`, `chair_stand_up` | `broker_publish: false`, client-played armchair clips |
-| `window_kick`, `window_push_in`, `window_push_heave`, `window_push_out` | `broker_publish: false`, client-played foreign-window kick and push clips |
+| `window_kick`, `window_push_in`, `window_push_heave`, `window_push_out` | `broker_publish: false`, client-played window push clips |
 | `tool_pull`, `tool_tap`, `tool_push`, `tool_puzzled`, `tool_solved`, `tool_sit_pull`, `tool_sit_tap`, `tool_sit_push`, `tool_sit_puzzled`, `tool_sit_solved` | `broker_publish: false`, client-played tool-panel chain |
 | `entrance_peek`, `entrance_pop` | `broker_publish: false`, client-played launch Entrance clips |
 | `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `stretch`, `gaow`, `peek_in`, `orz`, `sleep` | `broker_publish: false`, client-played stage reactions and entry sets |

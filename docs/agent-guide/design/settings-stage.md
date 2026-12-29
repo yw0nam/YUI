@@ -9,7 +9,7 @@ A Mood with a reason is a button with a chevron (`aria-haspopup="dialog"`, `aria
 
 The stage's tuning values (the travel time and the carry distance) have defaults in the `stage` section of `configs/avatar.json`.
 
-She visits when the settings window opens, and she returns home when it closes. The exception is a fresh open while her Mood is `angry`: she stays on her desktop, and the window push takes the open, kicking the window aside or sulking when she cannot. Her entry comes from the entry set for her Mood in force, or the Plain set when none is in force, as the table below sets it. Once she is set down she plays one entry clip of that set, picked at random and never the set's last one twice in a row, then idles. The client holds this table and never sets a Mood itself: the backend does, through `set_mood`.
+She visits when the settings window opens, and she returns home when it closes. The exception is a fresh open while her Mood is `angry`: she stays on her desktop, and the window push takes the open, kicking the window aside when she can, else playing `sulk` when she is standing and free, with reduced motion off. Her entry comes from the entry set for her Mood in force, or the Plain set when none is in force, as the table below sets it. Once she is set down she plays one entry clip of that set, picked at random and never the set's last one twice in a row, then idles. The client holds this table and never sets a Mood itself: the backend does, through `set_mood`.
 
 | Entry set | Emotions | Entry clips |
 |---|---|---|
