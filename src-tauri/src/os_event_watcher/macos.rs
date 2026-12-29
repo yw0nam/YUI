@@ -123,8 +123,13 @@ extern "C" {
 
 #[link(name = "CoreFoundation", kind = "framework")]
 extern "C" {
+    pub(crate) fn CFGetTypeID(cf: CFTypeRef) -> usize;
+    pub(crate) fn CFBooleanGetTypeID() -> usize;
+    pub(crate) fn CFStringGetTypeID() -> usize;
+    pub(crate) fn CFArrayGetTypeID() -> usize;
     pub(crate) fn CFArrayGetCount(theArray: CFArrayRef) -> CFIndex;
     pub(crate) fn CFArrayGetValueAtIndex(theArray: CFArrayRef, idx: CFIndex) -> CFTypeRef;
+    #[cfg(test)]
     pub(crate) fn CFArrayCreate(
         allocator: *const c_void,
         values: *const *const c_void,
@@ -177,6 +182,7 @@ extern "C" {
         attribute: CFStringRef,
         settable: *mut u8,
     ) -> i32;
+    pub(crate) fn AXValueGetTypeID() -> usize;
     pub(crate) fn AXValueCreate(valueType: u32, valuePtr: *const c_void) -> CFTypeRef;
     pub(crate) fn AXValueGetValue(value: CFTypeRef, valueType: u32, valuePtr: *mut c_void) -> u8;
     pub(crate) static kAXTrustedCheckOptionPrompt: CFStringRef;

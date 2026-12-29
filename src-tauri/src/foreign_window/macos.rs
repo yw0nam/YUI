@@ -11,8 +11,9 @@ use crate::os_event_watcher::macos::{
     kCFTypeDictionaryValueCallBacks, make_cfstring, AXIsProcessTrusted,
     AXIsProcessTrustedWithOptions, AXUIElementCopyAttributeValue, AXUIElementCreateApplication,
     AXUIElementIsAttributeSettable, AXUIElementSetAttributeValue, AXUIElementSetMessagingTimeout,
-    AXValueCreate, AXValueGetValue, CFArrayCreate, CFArrayGetCount, CFArrayGetValueAtIndex,
-    CFBooleanGetValue, CFDictionaryCreate, CFIndex, CFRelease, CFTypeRef,
+    AXValueCreate, AXValueGetTypeID, AXValueGetValue, CFArrayGetCount, CFArrayGetValueAtIndex,
+    CFArrayGetTypeID, CFBooleanGetTypeID, CFBooleanGetValue, CFDictionaryCreate, CFGetTypeID,
+    CFIndex, CFRelease, CFStringGetTypeID, CFTypeRef,
 };
 
 const AX_ERROR_SUCCESS: i32 = 0;
@@ -93,7 +94,9 @@ fn find_window<T>(
         return Err(AxFailure::Missing);
     }
     let windows = Owned(windows_ptr);
-    let count = unsafe { CFArrayGetCount(windows.0) };
+    let Some(count) = array_count(windows.0) else {
+        return Err(AxFailure::Missing);
+    };
     for index in 0..count {
         let element = unsafe { CFArrayGetValueAtIndex(windows.0, index) };
         if element.is_null() {
@@ -110,20 +113,42 @@ fn find_window<T>(
     Err(AxFailure::Missing)
 }
 
-fn boolean_value(_value: CFTypeRef) -> Option<bool> {
-    None
+/// A copied attribute value read only when its CF type is `type_id`.
+fn typed<T>(value: CFTypeRef, type_id: usize, read: impl FnOnce(CFTypeRef) -> T) -> Option<T> {
+    if value.is_null() || unsafe { CFGetTypeID(value) } != type_id {
+        return None;
+    }
+    Some(read(value))
 }
 
-fn string_value(_value: CFTypeRef) -> Option<String> {
-    None
+fn boolean_value(value: CFTypeRef) -> Option<bool> {
+    typed(value, unsafe { CFBooleanGetTypeID() }, |v| unsafe {
+        CFBooleanGetValue(v) != 0
+    })
 }
 
-fn array_count(_value: CFTypeRef) -> Option<CFIndex> {
-    None
+fn string_value(value: CFTypeRef) -> Option<String> {
+    typed(value, unsafe { CFStringGetTypeID() }, |v| unsafe {
+        cfstring_to_string(v)
+    })
+    .flatten()
 }
 
-fn cg_point_value(_value: CFTypeRef) -> Option<CGPoint> {
-    None
+fn array_count(value: CFTypeRef) -> Option<CFIndex> {
+    typed(value, unsafe { CFArrayGetTypeID() }, |v| unsafe {
+        CFArrayGetCount(v)
+    })
+}
+
+fn cg_point_value(value: CFTypeRef) -> Option<CGPoint> {
+    typed(value, unsafe { AXValueGetTypeID() }, |v| {
+        let mut point = CGPoint::new(0.0, 0.0);
+        let ok = unsafe {
+            AXValueGetValue(v, AX_VALUE_CG_POINT, &mut point as *mut CGPoint as *mut c_void)
+        };
+        (ok != 0).then_some(point)
+    })
+    .flatten()
 }
 
 /// Copies a string attribute, releasing the copied value.
@@ -138,7 +163,7 @@ fn copy_string_attribute(element: CFTypeRef, name: &str) -> Option<String> {
         return None;
     }
     let value = Owned(value);
-    unsafe { cfstring_to_string(value.0) }
+    string_value(value.0)
 }
 
 /// Copies a boolean attribute, releasing the copied value.
@@ -153,7 +178,7 @@ fn copy_boolean_attribute(element: CFTypeRef, name: &str) -> Option<bool> {
         return None;
     }
     let value = Owned(value);
-    Some(unsafe { CFBooleanGetValue(value.0) } != 0)
+    boolean_value(value.0)
 }
 
 fn position_settable(element: CFTypeRef) -> bool {
@@ -257,17 +282,9 @@ fn set_x(element: CFTypeRef, x: f64) -> Result<bool, AxFailure> {
         return Err(AxFailure::Missing);
     }
     let value = Owned(value_ptr);
-    let mut point = CGPoint::new(0.0, 0.0);
-    let ok = unsafe {
-        AXValueGetValue(
-            value.0,
-            AX_VALUE_CG_POINT,
-            &mut point as *mut CGPoint as *mut c_void,
-        )
-    };
-    if ok == 0 {
+    let Some(point) = cg_point_value(value.0) else {
         return Err(AxFailure::Shape);
-    }
+    };
     let moved = CGPoint::new(x, point.y);
     let new_value = Owned(unsafe {
         AXValueCreate(AX_VALUE_CG_POINT, &moved as *const CGPoint as *const c_void)
@@ -305,7 +322,7 @@ pub(crate) fn move_window(pid: i32, window_number: u32, x: f64) -> Result<bool, 
 mod tests {
     use super::*;
     use crate::foreign_window::{check_target, move_target};
-    use crate::os_event_watcher::macos::window_bounds;
+    use crate::os_event_watcher::macos::{window_bounds, CFArrayCreate};
     use std::io::{BufRead, BufReader};
     use std::process::{Child, Command, Stdio};
     use std::time::{Duration, Instant};
