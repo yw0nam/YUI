@@ -68,7 +68,7 @@ export function slideWindow(deps: {
     let settled = false;
     let off: (() => void) | null = null;
 
-    const settle = (stillReason: string | null): void => {
+    const settle = (stillReason: string | null, userHasWindow = false): void => {
       if (settled) return;
       settled = true;
       off?.();
@@ -78,12 +78,17 @@ export function slideWindow(deps: {
         resolve({ moved: 0, stillReason });
         return;
       }
+      const travelOf = (x: number): number => {
+        const travel = x - fromX;
+        return Math.abs(travel) < MIN_MOVED_PT ? 0 : travel;
+      };
+      if (userHasWindow) {
+        resolve({ moved: travelOf(lastReadX), stillReason });
+        return;
+      }
       void target
         .frame()
-        .then((frame) => {
-          const travel = frame.x - fromX;
-          resolve({ moved: Math.abs(travel) < MIN_MOVED_PT ? 0 : travel, stillReason });
-        })
+        .then((frame) => resolve({ moved: travelOf(frame.x), stillReason }))
         .catch(() => resolve({ moved: 0, stillReason }));
     };
     const onAbort = (): void => settle(null);
@@ -93,10 +98,10 @@ export function slideWindow(deps: {
       const low = Math.min(lastReadX, lastWrittenX) - FOREIGN_TOLERANCE_PT;
       const high = Math.max(lastReadX, lastWrittenX) + FOREIGN_TOLERANCE_PT;
       if (frame.x < low || frame.x > high || Math.abs(frame.y - fromY) > FOREIGN_TOLERANCE_PT) {
-        return settle(null);
+        return settle(null, true);
       }
       lastReadX = frame.x;
-      if ((await buttonDown()) && (await cursorOnWindow(frame))) return settle(null);
+      if ((await buttonDown()) && (await cursorOnWindow(frame))) return settle(null, true);
       if (settled) return;
       const t = Math.min(1, Math.max(0, (now() - startedAt) / SLIDE_MS));
       const x = slideAt(fromX, travel, t);
