@@ -16,8 +16,10 @@ import type { Renderer } from "../../../renderer";
 import type { MoodEmotion } from "../../../settings/mood/mood-store";
 import { createAngryOpen } from "../ambient/window-push/angry-open";
 import { createIdlePush } from "../ambient/window-push/idle-push";
+import type { ForeignWindowCheck } from "../ambient/window-push/find-target";
 import {
   createWindowPush,
+  type OtherAppsDeps,
   type WindowPushDeps,
   type WindowPushLast,
 } from "../ambient/window-push/window-push";
@@ -62,6 +64,9 @@ export interface WindowPushWireDeps {
   windowByLabel?: WindowPushDeps["windowByLabel"];
   primaryButtonDown?: WindowPushDeps["primaryButtonDown"];
   cursor?: WindowPushDeps["cursor"];
+  foreignWindowCheck?: (pid: number, windowNumber: number) => Promise<ForeignWindowCheck>;
+  moveForeignWindow?: (pid: number, windowNumber: number, x: number) => Promise<boolean>;
+  windowBounds?: (windowNumber: number) => Promise<WindowRect | null>;
   listen?: OsEventListen;
 }
 
@@ -84,6 +89,22 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
   const log = createLogger("wire-window-push");
   const settingsLabel = settingsWindowLabel(deps.boundId);
   const targets = deps.boundId === null ? [settingsLabel, THREADS_WINDOW_LABEL] : [settingsLabel];
+  const otherApps: OtherAppsDeps = {
+    enabled: () => true,
+    excluded: () => false,
+    permission: async () => "granted",
+    check:
+      deps.foreignWindowCheck ??
+      ((pid, windowNumber) =>
+        invoke<ForeignWindowCheck>("foreign_window_check", { pid, windowNumber })),
+    move:
+      deps.moveForeignWindow ??
+      ((pid, windowNumber, x) =>
+        invoke<boolean>("move_foreign_window", { pid, windowNumber, x })),
+    bounds:
+      deps.windowBounds ??
+      ((windowNumber) => invoke<WindowRect | null>("window_bounds", { windowNumber })),
+  };
   const windowPush = createWindowPush({
     listWindows:
       deps.listWindows ?? (() => invoke<WindowRect[]>("list_windows", { ownWindows: true })),
@@ -99,6 +120,7 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
     hold: deps.hold,
     walker: deps.locomotion.walker,
     targets,
+    otherApps,
     renderer: deps.renderer,
     hitTest: deps.hitTest,
     now,
