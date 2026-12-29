@@ -11,9 +11,9 @@ const log = createLogger("reach-place");
 const WALK_MOTION = "walk";
 const IDLE_MOTION = "idle";
 
-export type ReachOutcome = "arrived" | "lost" | "unreachable";
+type ReachOutcome = "arrived" | "lost";
 
-export interface ReachPlaceDeps {
+interface ReachPlaceDeps {
   /** Her window frame and origin moves of her window. */
   frame: { frameWindow(): ScreenWindow };
   walker: {
@@ -24,9 +24,9 @@ export interface ReachPlaceDeps {
   hitTest: { setMoving(moving: boolean): void };
 }
 
-export interface ReachPlace {
-  /** Walks, or vanishes and appears, at the plan's standing place; `canVanish` allows the vanish route. */
-  go(plan: Plan, canVanish: boolean, abort: AbortController): Promise<ReachOutcome>;
+interface ReachPlace {
+  /** Walks, or vanishes and appears, at the plan's standing place. */
+  go(plan: Plan, abort: AbortController): Promise<ReachOutcome>;
   /** Takes her back where she stood before a vanish, unless a drag or an agent move took her; leaves her visible either way. */
   back(takenByMover: () => boolean): Promise<void>;
 }
@@ -74,14 +74,13 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
   }
 
   return {
-    async go(plan, canVanish, abort) {
+    async go(plan, abort) {
       const { signal } = abort;
       if (signal.aborted) return "lost";
       if (plan.walk) {
         const outcome = await walkTo(plan.standX, abort);
         return signal.aborted ? "lost" : outcome;
       }
-      if (!canVanish) return "unreachable";
       home = await deps.frame.frameWindow().frame();
       if (signal.aborted) return "lost";
       deps.hitTest.setMoving(true);

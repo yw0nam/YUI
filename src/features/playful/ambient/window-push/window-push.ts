@@ -14,11 +14,11 @@ import type { ScreenMonitor, ScreenWindow } from "../../../../io/window/geometry
 import { createLogger } from "../../../../logger";
 import type { FaceLease, Renderer } from "../../../../renderer";
 import { type ChainClip, playClips } from "./clip-chain";
+import { type ContactOutcome, contactAt } from "./contact";
 import { findTarget, type PushTargetWindow } from "./find-target";
 import { pushWindowOf } from "./own-window";
 import type { PushClip } from "./plan";
 import { createReachPlace } from "./reach-place";
-import { slideWindow } from "./slide";
 
 export type { PushTargetWindow } from "./find-target";
 
@@ -158,21 +158,37 @@ function awaitPostureFree(
   });
 }
 
-/** Why the window stays at contact, or null when she may slide it: the user has it. */
-async function contactBlock(
-  target: PushTargetWindow,
-  idle: boolean,
-  primaryButtonDown: () => Promise<boolean>,
-): Promise<string | null> {
-  const [focused, fullscreen, button] = await Promise.all([
-    idle ? target.isFocused() : Promise.resolve(false),
-    target.isFullscreen(),
-    primaryButtonDown(),
-  ]);
-  if (focused) return "focused";
-  if (fullscreen) return "fullscreen";
-  if (button) return "button";
-  return null;
+/** Reports a settled run: the end log line, then lastPush and the done listeners when it moved. */
+function reportDone(args: {
+  label: string;
+  clip: PushClip;
+  cause: WindowPushCause;
+  moved: number;
+  /** Why the window stayed, or the abort reason, when it did not move. */
+  reason: string | null;
+  reacted: WindowPushReacted;
+  now: number;
+  listeners: ReadonlySet<(done: WindowPushDone) => void>;
+}): WindowPushLast | null {
+  const { label, clip, cause, moved, reason, reacted, now, listeners } = args;
+  log.info("window_push_end", {
+    window: label,
+    clip,
+    cause,
+    moved: Math.round(moved),
+    ...(moved === 0 ? { reason: reason ?? "still" } : {}),
+  });
+  if (moved === 0) return null;
+  const window = pushWindowOf(label);
+  const done: WindowPushDone = { windowLabel: label, clip, cause, reacted };
+  for (const cb of [...listeners]) {
+    try {
+      cb(done);
+    } catch (err) {
+      log.warn("window_push_listener_failed", { error: String(err) });
+    }
+  }
+  return cause === "idle" && window !== null ? { window, action: clip, since: now } : null;
 }
 
 export function createWindowPush(deps: WindowPushDeps): WindowPush {
@@ -207,8 +223,8 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       answer = null;
       fn?.(value);
     };
-    let label: string | null = null;
-    let started = false;
+    let label = "";
+    let claimed = false;
     let logged = false;
     let moved = 0;
     let faceLease: FaceLease | null = null;
@@ -231,7 +247,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         answerStarted(false);
         return;
       }
-      started = true;
+      claimed = true;
       deps.locomotion.hold("window-push", true, {
         endsOnDrag: true,
         onAbort: (by) => {
@@ -279,13 +295,9 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       logged = true;
       answerStarted(true);
 
-      // Walk, or vanish for a Settings kick, to the place beside the window.
-      const reached = await place.go(planned.plan, cause === "settings_opened", abort);
+      // Walk, or vanish, to the place beside the window.
+      const reached = await place.go(planned.plan, abort);
       if (signal.aborted) return;
-      if (reached === "unreachable") {
-        abort.abort("unreachable");
-        return;
-      }
       if (reached !== "arrived") {
         abort.abort("walk_lost");
         return;
@@ -296,7 +308,6 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       if (signal.aborted) return;
       const current = await deps.frame.frameWindow().frame();
       if (
-        signal.aborted ||
         !fresh ||
         Math.hypot(fresh.plan.standX - current.x, fresh.plan.standY - current.y) >
           PLACE_TOLERANCE_PT
@@ -315,34 +326,6 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       }
 
       // Play the clips; at the contact frame, slide the window if the user has not got it.
-      const contact: {
-        work: Promise<void> | null;
-        slide: Promise<{ moved: number }> | null;
-      } = { work: null, slide: null };
-      const atContact = async (): Promise<void> => {
-        if (signal.aborted) return;
-        let blocked: string | null;
-        try {
-          blocked = await contactBlock(target, idle, deps.primaryButtonDown);
-        } catch {
-          // The target closed before the contact.
-          abort.abort("target_gone");
-          return;
-        }
-        if (blocked !== null) {
-          stillReason ??= blocked;
-          return;
-        }
-        if (signal.aborted) return;
-        contact.slide = slideWindow({
-          window: target,
-          travel: plan.endX - plan.window.x,
-          now,
-          buttonDown: () => deps.primaryButtonDown(),
-          signal,
-          onTick: (cb) => deps.renderer.onTick(cb),
-        });
-      };
       let wide = false;
       if (clip === "push") {
         try {
@@ -355,12 +338,21 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       if (signal.aborted) return;
       // Hand the body to the baseline, so a motion that outranks the clip cannot hold it.
       deps.renderer.playMotion(null);
+      const contact: { work: Promise<ContactOutcome> | null } = { work: null };
       const result = await playClips({
         renderer: deps.renderer,
         clips: chainClips(clip, plan.side, wide),
         signal,
         onContact: () => {
-          contact.work = atContact();
+          contact.work = contactAt({
+            target,
+            idle,
+            primaryButtonDown: deps.primaryButtonDown,
+            travel: plan.endX - plan.window.x,
+            now,
+            abort,
+            onTick: (cb) => deps.renderer.onTick(cb),
+          });
         },
         onMark: () => {
           deps.renderer.showReactionMark("sweat");
@@ -368,54 +360,39 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       });
       if (result.played !== null) reacted.motion = result.played;
       if (result.end !== "finished" && !signal.aborted) abort.abort("lost_clip");
-      if (contact.work) await contact.work;
-      if (contact.slide) moved = (await contact.slide).moved;
+      const pendingContact = contact.work;
+      if (pendingContact) {
+        const outcome = await pendingContact;
+        if (outcome.stillReason !== null) stillReason ??= outcome.stillReason;
+        if (outcome.slide) moved = (await outcome.slide).moved;
+      }
     } catch (err) {
       answerStarted(false);
-      if (!signal.aborted)
-        log.warn("window_push_failed", { window: label, clip, error: String(err) });
+      if (!signal.aborted) {
+        log.warn("window_push_failed", { window: label || null, clip, error: String(err) });
+      }
     } finally {
       answerStarted(false);
       offGuard?.();
       offHold?.();
-      offGuard = null;
-      offHold = null;
       faceLease?.release();
-      faceLease = null;
       await place.back(() => takenBy !== null);
-      if (started) {
+      if (claimed) {
         deps.hitTest.setMoving(false);
         deps.locomotion.hold("window-push", false);
       }
       if (logged) {
-        log.info("window_push_end", {
-          window: label,
+        const next = reportDone({
+          label,
           clip,
           cause,
-          moved: Math.round(moved),
-          ...(moved === 0
-            ? { reason: signal.aborted ? reasonOf(signal) : (stillReason ?? "still") }
-            : {}),
-        });
-      }
-      if (logged && moved !== 0 && !disposed) {
-        if (cause === "idle") {
-          const named = pushWindowOf(label as string);
-          if (named) lastPushValue = { window: named, action: clip, since: now() };
-        }
-        const done: WindowPushDone = {
-          windowLabel: label as string,
-          clip,
-          cause,
+          moved,
+          reason: signal.aborted ? reasonOf(signal) : stillReason,
           reacted: { ...reacted },
-        };
-        for (const cb of [...doneListeners]) {
-          try {
-            cb(done);
-          } catch (err) {
-            log.warn("window_push_listener_failed", { error: String(err) });
-          }
-        }
+          now: now(),
+          listeners: doneListeners,
+        });
+        if (next) lastPushValue = next;
       }
       if (active === abort) active = null;
     }

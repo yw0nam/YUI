@@ -14,14 +14,14 @@ export interface ChainClip {
   markS?: number;
 }
 
-export interface ClipChainResult {
+interface ClipChainResult {
   /** The last clip whose claim started, or null when none did. */
   played: string | null;
   /** Whether every clip reached its end, or a motion took the body, or the signal aborted. */
   end: "finished" | "lost";
 }
 
-export interface ClipChainArgs {
+interface ClipChainArgs {
   renderer: Pick<
     Renderer,
     "onTick" | "playMotion" | "onMotionChange" | "getCurrentMotionTime" | "getMotionDuration"
