@@ -1554,7 +1554,7 @@ describe("renderClientContext — trigger: window kick", () => {
         source: "os_event_watcher",
         event_name: "proactive.window_kicked",
         ts: NOW,
-        payload: { window: "Settings", reacted: { face: "angry", motion: "window_kick" } },
+        payload: { reacted: { face: "angry", motion: "window_kick" } },
       },
     );
 
