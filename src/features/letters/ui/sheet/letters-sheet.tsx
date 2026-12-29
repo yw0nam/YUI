@@ -131,6 +131,11 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
       mode = picked.mode;
       selectedId = picked.selectedId;
       swapKey += 1;
+    } else if (mode === "blank" && open.length > 0) {
+      const picked = pickHome(open);
+      mode = picked.mode;
+      selectedId = picked.selectedId;
+      swapKey += 1;
     }
 
     return { open, past, mode, selectedId, confirm, swapKey, name: deps.name(), now: now() };
