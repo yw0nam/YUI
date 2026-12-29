@@ -58,7 +58,7 @@ A trigger fires only after its physical state or Tier-1 speech settles. Then the
 | --- | --- |
 | `window_sit` | `user.window_sit_drop` commits `sitting` |
 | `ui_quit_cancelled` | `speakAsideAndWait` finishes |
-| `window_kicked` | The kick clip ends and she is beside the window, then goes back: to the seat she left when that window still holds it, else to her place on the floor |
+| `window_kicked` | The kick clip has ended and she is where she stays: beside the window when she walked there; when she had vanished, back on the window she sat on, or on the floor |
 
 ## 3. Push and Pull state
 
