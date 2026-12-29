@@ -2,6 +2,7 @@
 /** The question about her voice at a Focus's start, on her real bubble. */
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { SpeechAction } from "../../../io/bridge/message/message-remote";
 import { mountWindow, setUpFakeTime, tearDownFakeTime } from "./test-helpers";
 import { wireFocusVoiceQuestion } from "./wire-focus-voice-question";
 
@@ -17,10 +18,18 @@ function questionWindow({ focusRuns = false } = {}) {
   const w = mountWindow({ voiceAvailable: () => world.voice });
   if (focusRuns) w.restSettings.start("focus_25");
   let becameFree = (): void => {};
+  /** The question's answers as the message window holds them, where a press can arrive late. */
+  let answers: readonly SpeechAction[] = [];
   w.register(
     wireFocusVoiceQuestion({
       bound: false,
-      surfaces: w.surfaces,
+      surfaces: {
+        ...w.surfaces,
+        showSpeechActions: (actions, opts) => {
+          if (actions.length > 0) answers = actions;
+          w.surfaces.showSpeechActions(actions, opts);
+        },
+      },
       activeHours: w.activeHours,
       restSettings: w.restSettings,
       voiceAvailable: () => world.voice,
@@ -37,6 +46,7 @@ function questionWindow({ focusRuns = false } = {}) {
   return {
     ...w,
     world,
+    pressLate: (label: string) => answers.find((a) => a.label === label)!.onClick(),
     free() {
       world.free = true;
       becameFree();
@@ -89,18 +99,22 @@ it("takes the buttons away after 60 s with no answer, and her voice stays on", (
   expect([before, w.labels(), w.isVoiceOff()]).toEqual([BUTTONS, [], false]);
 });
 
-it("takes the question's buttons away when the Focus ends, and a late press changes nothing", () => {
+it("takes the question's buttons away when the Focus ends, and a late press leaves the next Focus and the bubble alone", () => {
   const w = questionWindow();
   w.restSettings.start("focus_25");
-  const [off] = w.buttons();
   const asked = w.labels();
-
   w.restSettings.end();
   const ended = w.labels();
-  w.restSettings.start("hour");
-  off?.click();
+  vi.advanceTimersByTime(1000);
+  w.world.voice = false;
+  w.restSettings.start("focus_50");
+  w.surfaces.beginSpeech();
+  w.surfaces.pushSpeech("Something is off.");
+  w.surfaces.endSpeech();
 
-  expect([asked, ended, w.restSettings.get()?.voiceOff]).toEqual([BUTTONS, [], undefined]);
+  w.pressLate("Turn voice off");
+
+  expect([asked, ended, w.isVoiceOff(), w.isVisible()]).toEqual([BUTTONS, [], false, true]);
 });
 
 it.each<
