@@ -272,10 +272,15 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         if (!deps.hold.suspended()) return;
         if (!signal.aborted) abort.abort("suspended");
       });
-      if (deps.hold.suspended()) abort.abort("suspended");
+      if (deps.hold.suspended()) {
+        abort.abort("suspended");
+        return;
+      }
       // She vanishes first, then a seat or a peek lets her go and the first clip waits for it.
       if (held) await place.vanishHeld();
+      if (taken) return;
       await deps.locomotion.abortTravel();
+      if (taken) return;
       deps.locomotion.release();
       if (deps.peek.active()) await deps.peek.exit();
       if (signal.aborted) {
