@@ -112,6 +112,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       preset/                        # Presets: keys, active preset, registry, card rename sync, and bound windows
       relations/                     # Each preset's relation toward the user and the other presets
       mood/                          # Each preset's lasting Mood under yui.<id>.mood: its read-time decay, the Mood switch, the switch-aware reader, and the stage foot's reader
+      letters/                       # Each preset's letters under yui.<id>.letters: open and past letters, and the rules on writing, reading, closing and throwing them away
       together/                      # Each preset's first meeting under yui.<id>.together, and the day count from it
       unified/                       # The unified chat window's switch and position
       identity/                      # Who the user is to the character
@@ -217,6 +218,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         dispatcher/                  # The addressed source and its producer
       ask/                           # The Ask window and the cards it shows: her Ask performance, the chip, the page, the card, the bridge, the request adapters and the wiring
       artifacts/                     # The zero-privilege read-only Artifact window and show_artifact tool: placement, safe Markdown/code/HTML rendering, bridge, controller, reopen chip and page wiring
+      letters/                       # Her letters: the Letters window's controller, bridge, page and sheet, the letter mark beside her, and the event of a thrown letter
         index.ts                     # The pet window's and app's entry: the bridge, the window controller, the performance, the request adapters and the pet-side wiring
         ask-window.ts                # The Ask window's entry: its page wiring
         io/                          # The Ask bridge, and the controller that creates, places and closes the window
