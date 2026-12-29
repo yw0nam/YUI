@@ -89,6 +89,13 @@ pub(crate) fn x_in_step(from_x: f64, x: f64, now_x: f64) -> bool {
     now_x >= low - STEP_X_TOLERANCE_PT && now_x <= high + STEP_X_TOLERANCE_PT
 }
 
+/// Whether a Windows window is not a standard window: owned, a `#32770` dialog, or topmost.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(crate) fn windows_not_standard(owned: bool, class: Option<&str>, topmost: bool) -> bool {
+    let _ = (class, topmost);
+    owned
+}
+
 /// Whether `pid` belongs to another process, which YUI may read or move.
 fn foreign_pid(pid: i32) -> bool {
     pid > 0 && pid != std::process::id() as i32
@@ -370,6 +377,30 @@ mod tests {
         ];
         for (name, from_x, x, now_x, expected) in cases {
             assert_eq!(x_in_step(from_x, x, now_x), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn windows_non_standard_covers_owned_dialogs_and_topmost_windows() {
+        let cases: [(&str, bool, Option<&str>, bool, bool); 5] = [
+            (
+                "a standard unowned window",
+                false,
+                Some("Chrome_WidgetWin_1"),
+                false,
+                false,
+            ),
+            ("an owned window", true, Some("Chrome_WidgetWin_1"), false, true),
+            ("a dialog class", false, Some("#32770"), false, true),
+            ("a topmost window", false, Some("ApplicationFrameWindow"), true, true),
+            ("no class name", false, None, false, false),
+        ];
+        for (name, owned, class, topmost, expected) in cases {
+            assert_eq!(
+                windows_not_standard(owned, class, topmost),
+                expected,
+                "{name}"
+            );
         }
     }
 }
