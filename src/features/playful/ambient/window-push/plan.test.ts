@@ -240,4 +240,21 @@ describe("planPush", () => {
     });
     expect(result).toEqual(expected);
   });
+
+  it("finds a place beside a high window whose size is no whole number", () => {
+    const result = planPush({
+      windows: [{ ...HIGH_SETTINGS, height: 600.4 }],
+      targets: ["settings"],
+      monitors: [MONITOR],
+      body: BODY,
+      feet: FEET,
+      petFrame: PET_FRAME,
+      walkable: WALKABLE,
+      pxPerMetre: 157,
+      contactHeights: CONTACT_HEIGHTS,
+      floorOnly: false,
+      clip: "push",
+    });
+    expect(result).toMatchObject({ side: "left", walk: false });
+  });
 });
