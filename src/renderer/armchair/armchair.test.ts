@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import shipped from "../../../configs/motions.json";
 import type { MotionKind, MotionRegistry, ReactionMarkId } from "../../contract";
+import type { RenderEmotionSignal } from "../expression/emotion-resolver";
 import { createBoneOffsets } from "../motion/bone-offsets/bone-offsets";
 import { createMotionPlayback } from "../motion/playback/motion-playback";
 import { createArmchair } from "./armchair";
@@ -120,6 +121,19 @@ async function setup(
   const started: [id: string, fadeMs: number][] = [];
   const marks: ReactionMarkId[] = [];
   const events: ArmchairEvent[] = [];
+  const faceCalls: RenderEmotionSignal[] = [];
+  const faceReleases: (number | undefined)[] = [];
+  const expression = {
+    showIfResting: (signal: RenderEmotionSignal) => {
+      faceCalls.push(signal);
+      return {
+        release: (revealMs?: number) => {
+          faceReleases.push(revealMs);
+        },
+        releaseAfterHold: () => {},
+      };
+    },
+  };
 
   const offsets = createBoneOffsets();
 
@@ -137,6 +151,7 @@ async function setup(
     clips,
     marks: { showCue: (kind) => marks.push(kind) },
     addRotation: offsets.add,
+    expression,
     log: { warn: (msg) => warnings.push(msg) },
   });
   const chairScene = armchair;
@@ -219,6 +234,8 @@ async function setup(
     marks,
     events,
     warnings,
+    faceCalls,
+    faceReleases,
     show,
     rest,
     run,
@@ -869,5 +886,69 @@ describe("createArmchair", () => {
     expect(h.events).toEqual(["failed"]);
     expect(h.warnings).toHaveLength(1);
     expect([h.motion.current()?.id, h.armchair.heldPosture()]).toEqual(["idle", null]);
+  });
+
+  /** Sits her in the deep doze, wakes her into the watch rest, and returns with the drowsy face held. */
+  async function wakeDrowsy() {
+    const h = await setup();
+    await h.rest("deep_doze");
+    h.show("watch");
+    await h.run(2, 0.5);
+    return h;
+  }
+
+  it("holds a lingering sleepy face for 3.5 s after the deep wake settles into watching, then reveals it over 2 s", async () => {
+    const h = await setup();
+    await h.rest("deep_doze");
+    h.show("watch");
+    // The wake ends on frame 3; the join loads before the first live watch frame.
+    await h.run(1.5, 0.5);
+    expect(h.faceCalls).toEqual([{ id: "sleepy", variant: 0, transition_ms: 0 }]);
+    expect(h.faceReleases).toEqual([]);
+
+    for (let live = 1; live <= 6; live++) {
+      await h.run(0.5, 0.5);
+      expect(h.faceReleases).toEqual([]);
+    }
+    await h.run(0.5, 0.5);
+    expect(h.faceReleases).toEqual([2000]);
+  });
+
+  it.each([
+    ["the light wake settles into watching", "light"],
+    ["the Focus ends during the deep doze", "focus-ended"],
+  ] as const)("does not hold a lingering face when %s", async (_case, kind) => {
+    const h = await setup();
+    if (kind === "light") {
+      await h.rest("light_doze");
+      h.show("watch");
+    } else {
+      await h.rest("deep_doze");
+      h.show(null);
+    }
+    await h.run(2, 0.5);
+
+    expect([h.faceCalls, h.faceReleases]).toEqual([[], []]);
+  });
+
+  it.each([
+    ["the Focus ends", "focus-end", 250],
+    ["she is cut from the chair", "cut", 250],
+    ["she starts to doze again", "doze", 250],
+    ["another clip starts over watching", "clip", 250],
+    ["reduced motion comes on", "reduced-motion", 0],
+    ["the model is disposed", "model-disposed", 0],
+    ["the armchair is disposed", "dispose", 0],
+  ] as const)("releases the lingering face when %s", async (_case, kind, revealMs) => {
+    const h = await wakeDrowsy();
+    if (kind === "focus-end") h.show(null);
+    else if (kind === "cut") h.armchair.cut();
+    else if (kind === "doze") h.show("light_doze");
+    else if (kind === "clip") h.motion.playMotion({ id: "tool_sit_pull" });
+    else if (kind === "reduced-motion") h.show("watch", true);
+    else if (kind === "model-disposed") await h.swap(1.2);
+    else h.armchair.dispose();
+
+    expect(h.faceReleases).toEqual([revealMs]);
   });
 });

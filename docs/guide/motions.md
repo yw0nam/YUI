@@ -99,10 +99,10 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 | `chair_watch` | state | yes | She leans on the backrest, facing the user, one hand on the armrest and one on her lap. Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 9s |
 | `chair_doze_in_01` | oneshot | no | Her head sinks from the watching pose into the light doze. Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 3.5s |
 | `chair_doze_01` | reactive | yes | The light doze: upright, head low, slow breathing. Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 5.5s |
-| `chair_wake_01` | oneshot | no | She starts awake from the light doze and settles into the watching pose. Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 5s |
+| `chair_wake_01` | oneshot | no | She starts awake from the light doze and settles into the watching pose. Carries VRM 1.0 preset expression tracks (`blink`, `sad`, `surprised`, `oh`, `ou`). Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 5s |
 | `chair_doze_in_02` | oneshot | no | She slides from the watching pose toward the armrest and stretches her legs out. Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 5s |
 | `chair_doze_02` | reactive | yes | The deep doze: leaning to one side with her legs out, slow breathing. Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 8s |
-| `chair_wake_02` | oneshot | no | She sits up from the deep doze into the watching pose. Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 1.53s |
+| `chair_wake_02` | oneshot | no | She sits up from the deep doze into the watching pose. Carries VRM 1.0 preset expression tracks (`blink`, `sad`, `happy`, `oh`, `ou`). Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 3.73s |
 | `chair_stand_up` | oneshot | no | She pushes up from both armrests, stands and stretches. Priority 55, `grounded: true`, `root_keep_xz: true`, `broker_publish: false`. | Authored (YUI) | 5.33s |
 
 Touch reactions also read `tap.closeness_emotions`, `tap.region_marks`, `tap.closeness_marks`, and `tap.spam_mark` in `configs/avatar.json` (showing `angry` face and `anger` mark at `distant`, and `anger` on the fourth tap inside `spam_window_ms`).

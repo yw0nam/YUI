@@ -11,7 +11,7 @@ While a Focus runs, an armchair appears under her and she sits in it. Her body s
 | Tools run | She works on the tool panels (`tool-panels.md`) with the `tool_sit_*` clips, then watches again | From the watching pose; a one-shot in hand plays to its end first |
 | Light doze | `chair_doze_in_01`, then `chair_doze_01` | After 2 min with nothing going on. A sleep-talk line plays as she comes to it |
 | Deep doze | `chair_doze_in_02`, then `chair_doze_02` | After 5 min in all. A sleep-talk line plays as she comes to it |
-| Wake | `chair_wake_01` from the light doze, `chair_wake_02` from the deep doze | 5 s, 1.5 s. Her eyes are open at 0.5 s and 1.1 s. Woken from the light doze by a turn, she goes to the watching pose at 2 s, with a 400 ms fade |
+| Wake | `chair_wake_01` from the light doze, `chair_wake_02` from the deep doze | 5 s, 3.7 s. Her eyes are open at 0.5 s and 1.1 s. Woken from the light doze by a turn, she goes to the watching pose at 2 s, with a 400 ms fade |
 | Stand up | `chair_stand_up` with a stretch, then the chair fades out | 5.3 s; chair 0.2 s. From the deep doze she wakes first |
 
 In `chair_wake_01` she starts awake, then nods back toward sleep before she watches. A wake by a press alone plays all of it; a turn leaves out the nod.
@@ -23,6 +23,8 @@ A message that finds her dozing gets a sleep-talk line at once; she stirs for 1.
 The cursor gaze is off while she dozes.
 
 She sits once all of these have held for 1.5 s: she is standing, her body is free, an ambient clip plays and the launch Entrance is over. Apart from that nod, a one-shot plays to its end before the next beat; a doze or the watching loop is left at once. A tool call during a one-shot shows the ring at once, and she pulls the panel when the watching loop starts. A call that comes while she dozes waits out the stir of up to 1.2 s before the wake clip, or finishes the nod in hand.
+
+When `chair_wake_02` finishes into the watching loop, she holds a lingering drowsy face for 3.5 s unless reduced motion is on or another face is held, then eases back to the face beneath over 2 s. Leaving the chair, dozing again or another clip reveals the face beneath over 250 ms; reduced motion, a model swap or teardown drops it immediately.
 
 ## Situations
 
