@@ -106,6 +106,7 @@ function wired() {
     voice: vi.fn(),
     pace: vi.fn(),
     threads: vi.fn(),
+    letters: vi.fn(),
     unified: vi.fn(),
     reset: vi.fn(),
     turnOff: vi.fn(),

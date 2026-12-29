@@ -92,6 +92,7 @@ export function createMenuWindowSession(deps: {
     voice: (id) => send("voice", id),
     pace: (pace) => send("pace", pace),
     threads: (tab) => send("threads", tab),
+    letters: () => send("letters"),
     unified: (on) => flip("unified", on),
     reset: () => send("reset"),
     turnOff: () => send("turnOff"),

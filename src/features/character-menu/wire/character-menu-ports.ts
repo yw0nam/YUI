@@ -100,6 +100,8 @@ export function createCharacterMenuPorts(deps: {
   threads: Pick<ThreadsClient, "threads"> | null;
   /** This preset's letters: open() lists its open letters, which mark the unread entry. */
   letters: { open(): readonly { read_at: number | null }[]; subscribe(cb: () => void): () => void };
+  /** Opens the Letters window. */
+  openLetters: () => void;
   stopTurn: () => void;
   clearLocalAccess?: () => Promise<void> | void;
   /** The picks the open session may resist, read from the playful gate. */
@@ -167,6 +169,7 @@ export function createCharacterMenuPorts(deps: {
         if (host.threadsWindow) host.threadsWindow.open(undefined, tab);
         else host.emitThreadsOpenRequest(tab);
       },
+      letters: () => deps.openLetters(),
       unified: (on) => flip(stores.unifiedChatSwitch, "unified_chat_toggle", on),
       reset: () =>
         resetConversation({

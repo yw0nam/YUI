@@ -65,6 +65,8 @@ export function wirePetMenu(deps: {
   threads: Parameters<typeof createCharacterMenuPorts>[0]["threads"];
   /** This preset's letters: open() counts the unread ones, and changes redraw the menu. */
   letters: { open(): readonly { read_at: number | null }[]; subscribe(cb: () => void): () => void };
+  /** Opens the Letters window. */
+  openLetters: () => void;
   stopTurn: () => void;
   clearLocalAccess: () => Promise<void> | void;
   playful: Pick<PlayfulWiring, "handleResisted" | "getResistibleActions" | "quitTake">;
@@ -149,6 +151,7 @@ export function wirePetMenu(deps: {
       webSocketClient: deps.webSocketClient,
       threads: deps.threads,
       letters: deps.letters,
+      openLetters: deps.openLetters,
       stopTurn: deps.stopTurn,
       clearLocalAccess: deps.clearLocalAccess,
       getResistibleActions: deps.playful.getResistibleActions,

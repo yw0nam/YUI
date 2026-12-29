@@ -235,7 +235,7 @@ export type CharacterMenuAction =
   | { action: "pace"; value: BasePace }
   | { action: "settings"; value?: "character" | "voice" }
   | { action: "threads"; value: ThreadsTab }
-  | { action: "things" | "stepAside" | "reset" | "turnOff" | "quit"; value?: undefined }
+  | { action: "things" | "stepAside" | "letters" | "reset" | "turnOff" | "quit"; value?: undefined }
   | { action: "take"; value: "left" | "right" }
   | { action: "putBack"; value?: undefined }
   | { action: "hover"; value: "slot" | "held" | null }
@@ -440,6 +440,7 @@ const MENU_ACTION_VALUES: Record<CharacterMenuAction["action"], (v: unknown) => 
   pace: isBasePace,
   settings: (v) => v === undefined || v === "character" || v === "voice",
   threads: isThreadsTab,
+  letters: (v) => v === undefined,
   reset: (v) => v === undefined,
   turnOff: (v) => v === undefined,
   quit: (v) => v === undefined,
