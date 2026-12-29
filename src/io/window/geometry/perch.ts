@@ -67,6 +67,7 @@ export interface PerchTargets {
 /** A gesture asked for by name rather than inferred from where a drag landed. */
 export type PlacementRequest =
   | { kind: "sit"; app: string }
+  | { kind: "sit"; windowNumber: number }
   | { kind: "peek"; side: "left" | "right" };
 
 export type PlacementResult =

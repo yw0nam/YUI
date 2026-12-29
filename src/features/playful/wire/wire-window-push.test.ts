@@ -210,6 +210,8 @@ function harness(opts: { targets?: TargetSpec[]; boundId?: string | null } = {})
     abortTravel: async () => {},
     release: () => {},
     drop: async () => {},
+    armedSit: () => null,
+    sitOn: async () => false,
     frame: { frameWindow: () => petWindow, listMonitors: async () => [MONITOR] },
     walker,
   };

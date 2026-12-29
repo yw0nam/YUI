@@ -100,9 +100,14 @@ export function createPlacement(
     const [footprint, frame] = await Promise.all([readFootprint(), win.frame()]);
     if (!footprint) return { ok: false, reason: "unsupported" };
     const windows = await invoke("list_windows");
-    // Front-to-back: sit considers every window the app owns, peek the frontmost
-    // window outright.
-    const candidates = request.kind === "sit" ? matchesByApp(windows, request.app) : [0];
+    // Front-to-back: sit considers the named window, or every window the app owns;
+    // peek the frontmost window outright.
+    const candidates =
+      request.kind === "peek"
+        ? [0]
+        : "windowNumber" in request
+          ? windows.flatMap((w, i) => (w.windowNumber === request.windowNumber ? [i] : []))
+          : matchesByApp(windows, request.app);
     if (candidates.length === 0 || windows.length === 0) {
       return { ok: false, reason: "not_found" };
     }
