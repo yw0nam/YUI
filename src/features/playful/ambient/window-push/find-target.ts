@@ -134,9 +134,14 @@ export async function findTarget(
           cfg,
         )
       : [];
+  const appOf = (win: WindowRect): string | null => {
+    const app = win.ownerName?.trim();
+    return app ? app : null;
+  };
   const foreignOk = (win: WindowRect): boolean => {
     if (!deps.foreign || !args.foreignAllowed || win.ownLabel !== null) return false;
-    return deps.foreign.allowed(win.ownerName ?? "");
+    const app = appOf(win);
+    return app !== null && deps.foreign.allowed(app);
   };
   const rejected = new Set<string>();
   for (let check = 0; check < MAX_FOREIGN_CHECKS; check++) {
@@ -181,13 +186,13 @@ export async function findTarget(
       };
     }
     if (!deps.foreign) return null;
-    if ((await deps.foreign.check(win.pid, win.windowNumber)) !== "fixed") {
+    if ((await deps.foreign.check(win.pid, win.windowNumber)) === "movable") {
       return {
         plan,
         target: deps.foreign.window(win.pid, win.windowNumber),
         id: { kind: "foreign", pid: win.pid, windowNumber: win.windowNumber },
         label: "other_app",
-        fact: win.ownerName,
+        fact: appOf(win),
       };
     }
     rejected.add(foreignKey(win));

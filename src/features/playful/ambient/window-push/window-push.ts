@@ -231,7 +231,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     ...(otherApps
       ? {
           foreign: {
-            allowed: (_app: string) => otherApps.enabled(),
+            allowed: (app: string) => otherApps.enabled() && !otherApps.excluded(app),
             check: (pid: number, windowNumber: number) => otherApps.check(pid, windowNumber),
             window: (pid: number, windowNumber: number) =>
               createForeignWindow(otherApps, pid, windowNumber),
