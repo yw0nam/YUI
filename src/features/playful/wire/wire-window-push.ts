@@ -20,6 +20,7 @@ import type { ForeignWindowCheck } from "../ambient/window-push/find-target";
 import {
   createWindowPush,
   type OtherAppsDeps,
+  type WindowMovePermission,
   type WindowPushDeps,
   type WindowPushLast,
 } from "../ambient/window-push/window-push";
@@ -66,6 +67,7 @@ export interface WindowPushWireDeps {
   windowByLabel?: WindowPushDeps["windowByLabel"];
   primaryButtonDown?: WindowPushDeps["primaryButtonDown"];
   cursor?: WindowPushDeps["cursor"];
+  windowMovePermission?: () => Promise<WindowMovePermission>;
   foreignWindowCheck?: (pid: number, windowNumber: number) => Promise<ForeignWindowCheck>;
   moveForeignWindow?: (pid: number, windowNumber: number, x: number) => Promise<boolean>;
   windowBounds?: (windowNumber: number) => Promise<WindowRect | null>;
@@ -94,7 +96,9 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
   const otherApps: OtherAppsDeps = {
     enabled: () => deps.otherAppsEnabled?.() ?? false,
     excluded: () => false,
-    permission: async () => "granted",
+    permission:
+      deps.windowMovePermission ??
+      (() => invoke<WindowMovePermission>("window_move_permission")),
     check:
       deps.foreignWindowCheck ??
       ((pid, windowNumber) =>
