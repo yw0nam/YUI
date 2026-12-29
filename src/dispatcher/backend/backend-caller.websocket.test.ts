@@ -263,7 +263,7 @@ describe("backend_caller — WebSocket transport", () => {
     await caller.call(turnOf(userEnv("hi"), 7));
 
     expect(sent[0]!.client_context.split("\n")).toContain(
-      "do not disturb: the character is in a focus session the user started (for 7min); the character's replies are written, not spoken",
+      "do not disturb: the character is in a focus session the user started (for 7min)",
     );
   });
 

@@ -442,6 +442,37 @@ it("shows Got it under a reminder the user asked for", async () => {
   );
 });
 
+it("asks whether to turn her voice off when a Focus starts", async () => {
+  localStorage.setItem(
+    "yui.endpoints",
+    JSON.stringify({
+      chat_base_url: "http://127.0.0.1:4137/v1",
+      tts_base_url: "http://127.0.0.1:8092",
+    }),
+  );
+  localStorage.setItem("yui.speaker", "voice-1");
+  chatResponse = async (url) =>
+    url.endsWith("/v1/audio/voices")
+      ? new Response(JSON.stringify({ data: [{ id: "voice-1" }] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        })
+      : new Response("not found", { status: 404, statusText: "Not Found" });
+  await bootToReady();
+  const now = Date.now();
+  localStorage.setItem(
+    "yui.dnd",
+    JSON.stringify({ choice: "focus_25", startedAt: now, endsAt: now + 25 * 60_000 }),
+  );
+  window.dispatchEvent(new StorageEvent("storage", { key: "yui.dnd" }));
+
+  await vi.waitFor(() =>
+    expect(
+      [...document.querySelectorAll(".yui-bubble__speech-action button")].map((b) => b.textContent),
+    ).toEqual(["Turn voice off", "Keep it on"]),
+  );
+});
+
 /** The state word on the bubble's name plate; null while the plate is hidden. */
 function plateState(): string | null {
   const plate = document.querySelector<HTMLElement>(".yui-bubble .yui-plate")!;

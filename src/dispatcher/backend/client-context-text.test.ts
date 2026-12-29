@@ -51,14 +51,19 @@ describe("renderClientContext — do not disturb line", () => {
       "do not disturb: the character is resting at the user's request",
     ],
     [
-      "a Focus",
-      { kind: "focus", since: SINCE, ends_local: "10:25" },
+      "a Focus in which she speaks",
+      { kind: "focus", since: SINCE, ends_local: "10:25", replies: "spoken" },
+      "do not disturb: the character is in a focus session the user started (for 10min); it ends at 10:25 local; the character's replies are spoken",
+    ],
+    [
+      "a Focus that holds her voice",
+      { kind: "focus", since: SINCE, ends_local: "10:25", replies: "written" },
       "do not disturb: the character is in a focus session the user started (for 10min); it ends at 10:25 local; the character's replies are written, not spoken",
     ],
     [
       "a Focus with one waiting item",
       { kind: "focus", waiting: 1 },
-      "do not disturb: the character is in a focus session the user started; the character's replies are written, not spoken; 1 item waits in yui.waiting",
+      "do not disturb: the character is in a focus session the user started; 1 item waits in yui.waiting",
     ],
     [
       "an off span",
@@ -2251,7 +2256,7 @@ describe("renderClientContext — wording overrides", () => {
       [
         "time: 2026-08-18T10:17:05+09:00 (Asia/Seoul)",
         "frontmost: Cursor (for 10min)",
-        "do not disturb: the character is in a focus session the user started (for 10min); it ends at 10:25 local; the character's replies are written, not spoken",
+        "do not disturb: the character is in a focus session the user started (for 10min); it ends at 10:25 local",
         "screenshot source: monitor 0 (not attached: the macOS Screen Recording permission is off)",
         "body: standing (for 10min)",
         'trigger: schedule cue "Lunch" (10min ago)',

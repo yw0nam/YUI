@@ -245,6 +245,7 @@ export async function petWindow(silent?: () => Outcome | Promise<Outcome>) {
     },
   );
   voiceAvailable = core.voice.voiceAvailable;
+  stateReader.bindVoice(() => core.voice.voiceStatus());
   core.start();
   const { signalsSource } = wirePetSources({
     mount,

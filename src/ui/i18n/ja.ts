@@ -176,6 +176,8 @@ const ja: Record<string, string> = {
   "capture.action_open_page": "「接続」を開く",
   "capture.blocked": "画面収録の許可なし",
   "capture.action_screen_settings": "画面収録の設定を開く",
+  "status.voice_off": "声はオフ",
+  "status.voice_turn_on": "オンにする",
   "status.resting_until": "休憩中 · {time}まで",
   "status.resting": "休憩中",
   "status.focus_left": "集中 · 残り{n}分",
@@ -228,6 +230,9 @@ const ja: Record<string, string> = {
   "character_menu.minutes_left": "残り{n}分",
   "focus.another": "もう{n}分",
   "focus.not_now": "今はしない",
+  "focus.voice_question": "集中している間、声をオフにしますか？返事は文字で表示されます。",
+  "focus.voice_off": "声をオフにする",
+  "focus.voice_keep": "そのままにする",
   "reminder.got_it": "わかった",
   "character_menu.quiet": "静か",
   "character_menu.resting_until": "{time}まで休憩中",
@@ -730,6 +735,7 @@ const ja: Record<string, string> = {
 
   // TTS output toggle
   "tts_output.label": "声で返事する",
+  "tts_output.focus_sub": "この集中が終わるまでオフです",
   "voice_server.connected": "接続済み",
   "stt_server.label": "音声認識サーバー",
   "stt_server.none": "なし",

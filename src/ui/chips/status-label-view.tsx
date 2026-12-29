@@ -55,6 +55,7 @@ const SEGMENT_ICONS: Record<StatusSegmentKey, IconName> = {
   capture: "capture",
   voice: "mic",
   tool: "term",
+  voiceOff: "voice-off",
   rest: "rest",
   passthrough: "thru",
   failure: "warn",
@@ -87,6 +88,7 @@ function buttonClassOf(seg: StatusSegmentDraw): string {
     case "failure":
       return "yui-status__failure";
     case "noticing":
+    case "voiceOff":
     case "info":
       return "";
   }

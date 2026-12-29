@@ -11,6 +11,7 @@ import { NO_ANSWER } from "../../sections/server-line/server-line";
 import { ServerTrouble } from "../../sections/server-line/server-trouble";
 import { StoreSwitchRow, type SwitchRowStore } from "../../switches/store-switch-row";
 import { FillerRow } from "../../voice/filler/filler-row";
+import { VoiceOutputRow } from "../../voice/output/voice-output-row";
 import type { VoiceServerDeps, VoiceServerHandle } from "../../voice/server/voice-server-row";
 import type { SpeakerSectionProps } from "../../voice/speaker/speaker-section";
 import { VoiceRow } from "../../voice/voice-row";
@@ -68,18 +69,11 @@ export function VoiceTabView({
     <>
       <TabGroup scope="character" title={title}>
         <div className="yui-group">
-          {server.ttsSettings ? (
-            <StoreSwitchRow
-              className="yui-tts-switch"
-              labelKey="tts_output.label"
-              ariaKey="tts_output.label"
-              store={server.ttsSettings}
-              logKey="tts_output_toggle"
-              log={server.log}
-            />
-          ) : null}
-          {server.ttsSettings ? (
-            <ServerTrouble answer={ttsAnswer} store={server.ttsSettings} />
+          {server.voiceOutput ? (
+            <>
+              <VoiceOutputRow voiceOutput={server.voiceOutput} log={server.log} />
+              <ServerTrouble answer={ttsAnswer} store={server.voiceOutput} />
+            </>
           ) : null}
           <VoiceRow
             server={server}

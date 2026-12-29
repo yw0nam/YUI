@@ -41,7 +41,9 @@ import { createScheduleSettings } from "../../../settings/cues/schedule-settings
 import { createUserNameSettings } from "../../../settings/identity/user-name-settings";
 import { createFlagSettings } from "../../../settings/persisted-store";
 import { createExcludedAppsSettings } from "../../../settings/playful/excluded-apps-settings";
+import { createRestSettings } from "../../../settings/rest/rest-settings";
 import { createFillerSettings } from "../../../settings/voice/filler-settings";
+import { createVoiceOutput, type VoiceOutput } from "../../../settings/voice/output/voice-output";
 import { createReadingsSettings } from "../../../settings/voice/readings-settings";
 import { createTtsParamsSettings } from "../../../settings/voice/tts-params/tts-params-settings";
 import { createVadSettings } from "../../../settings/voice/vad-settings";
@@ -180,6 +182,14 @@ export const USER_VOICE: SpeakerOption = {
   ref_url: "asset://localhost/app-data/references/myvoice/clip.mp3",
   source: "user",
 };
+
+/** Her voice as the panel reads it, over the given switch and Rest record. */
+export function makeVoiceOutput(
+  ttsSettings = createFlagSettings(true),
+  restSettings = createRestSettings(),
+): VoiceOutput {
+  return createVoiceOutput({ ttsSettings, restSettings });
+}
 
 export function defaultQcArgs(mount: HTMLElement) {
   return {

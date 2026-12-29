@@ -7,6 +7,7 @@ export type StatusSegmentKey =
   | "capture"
   | "voice"
   | "tool"
+  | "voiceOff"
   | "rest"
   | "passthrough"
   | "failure"

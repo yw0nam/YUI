@@ -10,6 +10,12 @@ Speech out and speech in are two separate services. Both are optional.
 2. Open **Advanced**, then the **Voice server** row under **Speaking server**. Pick a **Provider**: Irodori, OpenAI, Fish Audio, Qwen3-TTS, or Style-Bert-VITS2. Enter the **TTS API key** if the service needs one. The line under the row says whether the TTS server answers. **Reconnect** checks again.
 3. Open the **Voice** row under **{name}'s voice** and pick a voice from its list. **Preview** plays a sample for a voice with a reference clip.
 
+### Voice during a Focus
+
+When a Focus starts, she asks in her speech bubble whether to turn her voice off for it. **Turn voice off** writes her replies as text until the Focus ends, and **Keep it on** leaves her voice on. She asks at each Focus, unless her voice cannot speak then. A reminder you asked for is still spoken.
+
+While a Focus holds her voice off, **Speak replies aloud** on **Voice** shows off with the line "Off until this Focus ends". Turning it on speaks again in that Focus. The status label shows a muted speaker with **Turn on** while the Focus runs.
+
 ### Voice server
 
 The **Voice server** section works before a chat server is connected. Until a voice server is set, she answers in text.

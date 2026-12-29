@@ -20,6 +20,8 @@ export interface RestState {
   choice?: RestChoice;
   startedAt?: number;
   endsAt?: number;
+  /** The user turned her voice off for this Focus. */
+  voiceOff?: true;
 }
 
 export const isFocusChoice = (choice: RestChoice): choice is FocusChoice =>

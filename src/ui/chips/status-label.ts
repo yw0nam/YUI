@@ -1,6 +1,6 @@
 /**
- * Status label — the screen-watch, capture, voice, tool, Rest, Click-through, all-commands and
- * failure tells in one icon-first label at the top of the character window.
+ * Status label — the screen-watch, capture, voice, tool, voice-off, Rest, Click-through,
+ * all-commands and failure tells in one icon-first label at the top of the character window.
  *
  * Pure renderer — firing ≠ judgment: it wires its stores, disclosure state and pure segment
  * builder into StatusLabelView. No brain, persona, or mode branching lives here.
@@ -14,6 +14,7 @@ import type { SettingsFocus, SettingsTab } from "../../settings/panels/settings-
 import type { FlagSettingsStore } from "../../settings/persisted-store";
 import type { RestState } from "../../settings/rest/rest-choices";
 import type { FocusBreak } from "../../settings/rest/rest-settings";
+import type { VoiceOutput } from "../../settings/voice/output/voice-output";
 import { afterFadeOut } from "../fade-out/fade-out";
 import { readDurationMs } from "../fade-out/read-duration-ms";
 import { subscribe as subscribeLocale } from "../i18n";
@@ -86,6 +87,8 @@ interface StatusLabelOptions {
   };
   /** Ends a running Rest, Focus or break early from Rest's revealed detail; without it no End now action shows. */
   onEndRest?: () => void;
+  /** Whether her voice is on, behind the muted speaker of a Focus; without it the segment is absent. */
+  voiceOutput?: Pick<VoiceOutput, "get" | "setEnabled" | "subscribe">;
   /** Session-wide yui_exec Allow all commands mode; without it the standing cue is absent. */
   allCommands?: AllCommandsCue;
   /** The window's Click-through flag behind the still passthrough segment; without it the segment is absent. */
@@ -108,6 +111,7 @@ export function createStatusLabel({
   onToggleVoice,
   rest,
   onEndRest,
+  voiceOutput,
   allCommands,
   clickThrough,
 }: StatusLabelOptions): StatusLabel {
@@ -165,6 +169,7 @@ export function createStatusLabel({
     const snapshot = voice.get();
     const restState = rest?.rest() ?? null;
     const focusBreak = rest?.focusBreak() ?? null;
+    const voiceOff = restState?.kind === "focus" && voiceOutput?.get().enabled === false;
     const block = blockNow();
     const blockStarted = block !== undefined && block !== prevBlock;
     prevBlock = block;
@@ -190,6 +195,7 @@ export function createStatusLabel({
       captureOn,
       voiceVisible: snapshot.visible,
       hasTool: !toolHidden && tool !== null,
+      voiceOff,
       dndOn: restState !== null || focusBreak !== null,
       passthroughOn,
       hasFailure: activeFailure !== null,
@@ -261,6 +267,8 @@ export function createStatusLabel({
       captureOn,
       voice: snapshot,
       tool: toolHidden ? null : tool,
+      voiceOff,
+      onTurnVoiceOn: () => voiceOutput?.setEnabled(true),
       restState,
       focusBreak,
       passthroughOn,
@@ -371,6 +379,7 @@ export function createStatusLabel({
   const unsubscribeSettings = settings?.subscribe(render) ?? ((): void => {});
   const unsubscribeVoice = voice.subscribe(render);
   const unsubscribeDnd = rest?.subscribeRest(render) ?? ((): void => {});
+  const unsubscribeVoiceOutput = voiceOutput?.subscribe(render) ?? ((): void => {});
   const unsubscribeClickThrough = clickThrough?.subscribe(render) ?? ((): void => {});
   const unsubscribeNotice = notice?.subscribe(render) ?? ((): void => {});
   const unsubscribeInfo = info?.subscribe(render) ?? ((): void => {});
@@ -386,6 +395,7 @@ export function createStatusLabel({
     unsubscribeSettings();
     unsubscribeVoice();
     unsubscribeDnd();
+    unsubscribeVoiceOutput();
     allCommandsCue.dispose();
     disclosure.dispose();
     unsubscribeClickThrough();

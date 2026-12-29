@@ -36,7 +36,7 @@ export function createVoiceTab(ctx: TabContext): TabController {
   const server: VoiceServerDeps = {
     endpointsSettings: o.endpointsSettings,
     ttsKeySettings: o.ttsKeySettings,
-    ttsSettings: o.ttsSettings,
+    voiceOutput: o.voiceOutput,
     speakerSelection: o.speakerSelection,
     getEndpointDefaults: o.getEndpointDefaults,
     getDefaultVoices: o.getDefaultVoices,

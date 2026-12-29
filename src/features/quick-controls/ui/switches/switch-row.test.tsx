@@ -4,10 +4,9 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMessageWindowSettings } from "../../../../settings/panels/message-window-settings";
-import { createFlagSettings } from "../../../../settings/persisted-store";
 import { setLocale } from "../../../../ui/i18n";
 import { createQuickControls } from "../quick-controls";
-import { defaultQcArgs } from "../test-helpers";
+import { defaultQcArgs, makeVoiceOutput } from "../test-helpers";
 import { StoreSwitchRow, type SwitchRowLock } from "./store-switch-row";
 
 // React's act() only flushes in a test environment that says so.
@@ -107,7 +106,7 @@ describe("StoreSwitchRow — the TTS row", () => {
   }
 
   it("renders the TTS row with its new name when the panel has a TTS store", () => {
-    const qc = buildPanel({ ttsSettings: createFlagSettings(true) });
+    const qc = buildPanel({ voiceOutput: makeVoiceOutput() });
     qc.open({ page: "voice" });
     const row = qc.el.querySelector(".yui-tts-switch")?.closest(".yui-row");
 
