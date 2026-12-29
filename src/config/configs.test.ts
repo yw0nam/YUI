@@ -306,7 +306,7 @@ describe("configs/motions.json", () => {
     const expected: Array<[string, string, boolean]> = [
       ["window_kick", "oneshot", false],
       ["window_push_in", "oneshot", false],
-      ["window_push_heave", "reactive", true],
+      ["window_push_heave", "oneshot", false],
       ["window_push_out", "oneshot", false],
     ];
     for (const [id, kind, loop] of expected) {

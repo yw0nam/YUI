@@ -764,8 +764,8 @@
     "fade_ms": 80,
     "grounded": true,
     "root_keep_xz": true,
-    "kind": "reactive",
-    "loop": true,
+    "kind": "oneshot",
+    "loop": false,
     "priority": 65,
     "interrupt_policy": "ignore",
     "broker_publish": false

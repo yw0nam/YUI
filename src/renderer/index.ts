@@ -573,6 +573,7 @@ export function createRenderer(options: RendererOptions): Renderer {
     setToolPanels: toolPanels.setPresentation,
     markToolPanelOutcome: toolPanels.markOutcome,
     showReactionMark: reactionMarks.showCue,
+    hideReactionMark: () => reactionMarks.hide("cue"),
     setReactionMarksEnabled: reactionMarks.setEnabled,
     setReactionMarksHand: reactionMarks.setHand,
     setHeldPill: heldPill.set,

@@ -74,6 +74,7 @@ export const testRenderer = {
   setToolPanels() {},
   markToolPanelOutcome() {},
   showReactionMark() {},
+  hideReactionMark() {},
   setReactionMarksEnabled() {},
   setReactionMarksHand() {},
   setHeldPill: () => false,
