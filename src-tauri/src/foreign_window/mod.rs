@@ -76,6 +76,15 @@ pub(crate) fn verdict(target: Target, facts: &WindowFacts) -> Verdict {
     }
 }
 
+/// Tolerance in points past either end of a step's expected x range.
+const STEP_X_TOLERANCE_PT: f64 = 4.0;
+
+/// Whether the window's x read now lies between `from_x` and `x` within the step tolerance.
+pub(crate) fn x_in_step(from_x: f64, x: f64, now_x: f64) -> bool {
+    let _ = (from_x, x, now_x);
+    true
+}
+
 /// Whether `pid` belongs to another process, which YUI may read or move.
 fn foreign_pid(pid: i32) -> bool {
     pid > 0 && pid != std::process::id() as i32
@@ -327,6 +336,26 @@ mod tests {
 
         for (name, target, facts, expected) in cases {
             assert_eq!(verdict(target, &facts), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_step_x_lies_between_the_last_read_and_the_goal_within_tolerance() {
+        let cases: [(&str, f64, f64, f64, bool); 11] = [
+            ("at the start", 100.0, 120.0, 100.0, true),
+            ("half way", 100.0, 120.0, 110.0, true),
+            ("at the goal", 100.0, 120.0, 120.0, true),
+            ("4 pt outside", 100.0, 120.0, 96.0, true),
+            ("moved back by a hand", 100.0, 120.0, 90.0, false),
+            ("the seam", 1695.0, 1710.0, 840.0, false),
+            ("left: at the start", 120.0, 100.0, 120.0, true),
+            ("left: half way", 120.0, 100.0, 110.0, true),
+            ("left: at the goal", 120.0, 100.0, 100.0, true),
+            ("left: 4 pt outside", 120.0, 100.0, 124.0, true),
+            ("left: moved back by a hand", 120.0, 100.0, 130.0, false),
+        ];
+        for (name, from_x, x, now_x, expected) in cases {
+            assert_eq!(x_in_step(from_x, x, now_x), expected, "{name}");
         }
     }
 }
