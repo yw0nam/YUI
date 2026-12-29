@@ -117,7 +117,7 @@ function build(over: Partial<TestState> = {}, opts: { fold?: "none" | "left" | "
 
 const TOP = { right: ["Talk", "Things to do", "Listen"], left: ["Rest", "Step aside", "More"] };
 const MORE = {
-  right: ["Threads", "Unified chat", "Terminal", "Reset chat", "Quit"],
+  right: ["Threads", "Letters", "Unified chat", "Terminal", "Reset chat", "Quit"],
   left: ["Back", "Body", "Voice", "Pace", "Click-through", "Settings"],
 };
 const shown = () => ({ right: labels("right"), left: labels("left") });
@@ -314,7 +314,7 @@ it.each([
       (e) => e.dataset.id,
     ),
   ).toEqual(danger);
-  expect(rows("right")[3]).toBe("separator");
+  expect(rows("right")[4]).toBe("separator");
 });
 
 it.each([
@@ -353,11 +353,11 @@ it.each([
     click("back");
     state.lettersUnread = 0;
     menu.refresh();
-    expect([shape("more"), value("more"), pill("more")?.querySelector(".yui-cmenu__dot") ?? null]).toEqual([
-      expected(null),
-      null,
-      null,
-    ]);
+    expect([
+      shape("more"),
+      value("more"),
+      pill("more")?.querySelector(".yui-cmenu__dot") ?? null,
+    ]).toEqual([expected(null), null, null]);
     click("more");
     expect([value("letters"), pill("letters")?.querySelector(".yui-cmenu__dot") ?? null]).toEqual([
       null,
@@ -401,7 +401,7 @@ it("moves between More's columns with ← and →, ← from the left one going b
   const left = focused();
   press("ArrowLeft");
 
-  expect([right, left, focused()]).toEqual(["unified", "body", "more"]);
+  expect([right, left, focused()]).toEqual(["letters", "body", "more"]);
 });
 
 const LONG = "A calm voice, low and slow, recorded at dawn";

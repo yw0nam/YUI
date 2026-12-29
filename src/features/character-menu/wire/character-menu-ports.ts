@@ -98,6 +98,8 @@ export function createCharacterMenuPorts(deps: {
   getDefaultChatApi: () => string | undefined;
   webSocketClient?: Pick<WebSocketClient, "sendReset">;
   threads: Pick<ThreadsClient, "threads"> | null;
+  /** This preset's letters: open() lists its open letters, which mark the unread entry. */
+  letters: { open(): readonly { read_at: number | null }[]; subscribe(cb: () => void): () => void };
   stopTurn: () => void;
   clearLocalAccess?: () => Promise<void> | void;
   /** The picks the open session may resist, read from the playful gate. */
@@ -136,6 +138,7 @@ export function createCharacterMenuPorts(deps: {
         voice: speaker.speakerSelection.getActiveId(),
         pace: stores.basePaceSettings.get().pace,
         waiting: deps.threads?.threads().filter(isWaiting).length ?? 0,
+        lettersUnread: deps.letters.open().filter((l) => l.read_at === null).length,
         attitude: deps.attitude(),
         ...(deps.getResistibleActions && sessionId !== undefined
           ? { resistibleActions: deps.getResistibleActions(sessionId) }

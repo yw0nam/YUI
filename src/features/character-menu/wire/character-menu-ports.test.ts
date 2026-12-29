@@ -45,6 +45,7 @@ function portsWith(over: Record<string, unknown> = {}) {
     },
     getDefaultChatApi: () => undefined,
     threads: null,
+    letters: { open: () => [], subscribe: () => () => {} },
     stopTurn: vi.fn(),
     ...over,
   } as never);

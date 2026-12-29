@@ -64,6 +64,7 @@ const MENU_STATE = {
   voice: "",
   pace: "normal",
   waiting: 2,
+  lettersUnread: 0,
   attitude: "warm",
 };
 const MENU_OPEN = {

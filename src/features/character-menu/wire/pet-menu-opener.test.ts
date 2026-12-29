@@ -33,6 +33,7 @@ const STATE = {
   voice: "",
   pace: "normal" as const,
   waiting: 0,
+  lettersUnread: 0,
   attitude: null,
   resistibleActions: [] as string[],
 };
@@ -142,6 +143,7 @@ function wired() {
     },
     subscribeAttitude: () => () => {},
     subscribeThings: () => () => {},
+    subscribeLetters: () => () => {},
     subscribeChoices: (cb: () => void) => {
       choiceListeners.add(cb);
       return () => choiceListeners.delete(cb);

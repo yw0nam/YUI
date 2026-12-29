@@ -71,6 +71,7 @@ async function openMenu(
       voice: "",
       pace: "normal",
       waiting: 0,
+      lettersUnread: 0,
       attitude: null,
       ...over,
     },

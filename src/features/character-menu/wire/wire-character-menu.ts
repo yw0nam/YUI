@@ -37,6 +37,8 @@ export function wireCharacterMenu(deps: {
   subscribeAttitude(cb: () => void): () => void;
   /** Things to do's changes, which redraw a shown menu without a click. */
   subscribeThings(cb: () => void): () => void;
+  /** Her letters' changes, which redraw a shown menu without a click. */
+  subscribeLetters(cb: () => void): () => void;
   /** The Quit take's changes, which redraw a shown menu without a click. */
   subscribeHold?(cb: () => void): () => void;
   /** Whether the Character menu window exists: without Tauri a right-click opens nothing. */
@@ -66,6 +68,7 @@ export function wireCharacterMenu(deps: {
     subscribeChoices: deps.subscribeChoices,
     subscribeAttitude: deps.subscribeAttitude,
     subscribeThings: deps.subscribeThings,
+    subscribeLetters: deps.subscribeLetters,
     subscribeHold: deps.subscribeHold,
     emit: deps.bridge.emitCharacterMenu,
     focusWindow: focusCurrentWindow,

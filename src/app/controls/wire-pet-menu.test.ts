@@ -160,6 +160,7 @@ function wired() {
     conversation: { sessionDiagnostics: {} as never, chatHistoryStore: {} as never },
     webSocketClient: undefined,
     threads: null,
+    letters: { open: () => [], subscribe: () => () => {} },
     stopTurn: vi.fn(),
     clearLocalAccess: vi.fn(),
     playful: {
