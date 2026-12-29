@@ -413,7 +413,7 @@ describe("createArmchair", () => {
   it.each([
     { from: "light_doze" as const, events: ["light_doze", "deep_doze", "awake"] },
     { from: "watch" as const, events: ["deep_doze", "awake"] },
-  ])("emits deep_doze at the nod's end, then awake, when watching was asked during a nod from $from", async ({
+  ])("emits deep_doze at the deep nod's end, then awake, when watching was asked during it from $from", async ({
     from,
     events,
   }) => {
@@ -423,7 +423,8 @@ describe("createArmchair", () => {
     h.show(from);
     await h.run(3);
     h.show("deep_doze");
-    await h.run(0.5);
+    while (h.motion.current()?.id !== "chair_doze_in_02") await h.run(0.1);
+    await h.run(0.2);
     h.show("watch");
     await h.run(4);
 
