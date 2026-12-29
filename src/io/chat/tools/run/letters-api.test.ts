@@ -53,4 +53,24 @@ describe("yui.letters", () => {
       result: ["error: the letter could not be saved", "past letters: 0", "past letters: 0"],
     });
   });
+
+  it("answers an error for a close that was not saved", async () => {
+    let value: unknown = null;
+    let failing = false;
+    const store = createLettersStore({
+      storage: {
+        load: () => value as ReturnType<LettersStorage["load"]>,
+        save: (state) => {
+          if (failing) throw new Error("quota");
+          value = JSON.parse(JSON.stringify(state));
+        },
+      },
+    });
+    const letter = store.write({ text: "a walk" }, 1000) as { id: string };
+    failing = true;
+
+    const result = await run(store, `return await yui.letters.close(${JSON.stringify(letter.id)})`);
+
+    expect(result).toMatchObject({ result: "error: the letter could not be saved" });
+  });
 });
