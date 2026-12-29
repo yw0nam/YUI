@@ -202,4 +202,21 @@ describe("createLettersSheet", () => {
     if (openBtn) fireEvent.click(openBtn);
     expect(openThings).toHaveBeenCalledTimes(1);
   });
+
+  it("shows and reads a letter that arrives while the sheet shows the empty or no-new-letter note", () => {
+    const { store, host, sheet, reads } = setup();
+
+    act(() => sheet.enter({ side: "left", from: "menu" }));
+    expect(host.textContent).toContain("No letter yet.");
+    expect(reads).toEqual([]);
+
+    let arrived!: Letter;
+    act(() => {
+      arrived = mustWrite(store, { text: "Just found a quiet trail." }, 5000);
+    });
+
+    expect(host.textContent).toContain("Just found a quiet trail.");
+    expect(host.textContent).not.toContain("No letter yet.");
+    expect(reads).toEqual([{ id: arrived.id, written_at: 5000 }]);
+  });
 });
