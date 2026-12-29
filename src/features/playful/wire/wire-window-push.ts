@@ -11,13 +11,20 @@ import { screenCursor, screenWindowByLabel } from "../../../io/window/geometry/t
 import { settingsWindowLabel } from "../../../io/window/openers/settings-window";
 import { THREADS_WINDOW_LABEL } from "../../../io/window/openers/threads-window";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
+import {
+  createWindowMovePermission,
+  type WindowMovePermissionState,
+} from "../../../io/window/window-move-permission";
 import { createLogger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
 import type { MoodEmotion } from "../../../settings/mood/mood-store";
+import type { ExcludedAppsSettings } from "../../../settings/playful/excluded-apps-settings";
 import { createAngryOpen } from "../ambient/window-push/angry-open";
+import type { ForeignWindowCheck } from "../ambient/window-push/find-target";
 import { createIdlePush } from "../ambient/window-push/idle-push";
 import {
   createWindowPush,
+  type OtherAppsDeps,
   type WindowPushDeps,
   type WindowPushLast,
 } from "../ambient/window-push/window-push";
@@ -55,6 +62,10 @@ export interface WindowPushWireDeps {
   /** Read at use. */
   config: () => Pick<PlayfulConfig, "window_push_idle_ms" | "window_push_wait_min">;
   reducedMotion: () => boolean;
+  /** The device-wide other-apps switch, read at each look. */
+  otherAppsEnabled: () => boolean;
+  /** The device-wide Excluded apps list, read at each look and in lastPush. */
+  excludedApps: Pick<ExcludedAppsSettings, "includes">;
   /** A draw in [0, 1) for the idle wait; defaults to Math.random. */
   random?: () => number;
   now?: () => number;
@@ -62,6 +73,15 @@ export interface WindowPushWireDeps {
   windowByLabel?: WindowPushDeps["windowByLabel"];
   primaryButtonDown?: WindowPushDeps["primaryButtonDown"];
   cursor?: WindowPushDeps["cursor"];
+  windowMovePermission?: () => Promise<WindowMovePermissionState>;
+  foreignWindowCheck?: (pid: number, windowNumber: number) => Promise<ForeignWindowCheck>;
+  moveForeignWindow?: (
+    pid: number,
+    windowNumber: number,
+    fromX: number,
+    x: number,
+  ) => Promise<void>;
+  windowBounds?: (windowNumber: number) => Promise<WindowRect | null>;
   listen?: OsEventListen;
 }
 
@@ -84,10 +104,44 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
   const log = createLogger("wire-window-push");
   const settingsLabel = settingsWindowLabel(deps.boundId);
   const targets = deps.boundId === null ? [settingsLabel, THREADS_WINDOW_LABEL] : [settingsLabel];
+  // Only the main window pushes foreign windows; bound characters keep their Settings window as the only target.
+  const otherApps: OtherAppsDeps | undefined =
+    deps.boundId === null
+      ? {
+          enabled: () => deps.otherAppsEnabled(),
+          excluded: (app) => deps.excludedApps.includes(app),
+          permission: deps.windowMovePermission ?? (() => createWindowMovePermission().read()),
+          check:
+            deps.foreignWindowCheck ??
+            ((pid, windowNumber) =>
+              invoke<ForeignWindowCheck>("foreign_window_check", { pid, windowNumber })),
+          move:
+            deps.moveForeignWindow ??
+            ((pid, windowNumber, fromX, x) =>
+              invoke<void>("move_foreign_window", { pid, windowNumber, fromX, x })),
+          bounds:
+            deps.windowBounds ??
+            ((windowNumber) => invoke<WindowRect | null>("window_bounds", { windowNumber })),
+        }
+      : undefined;
   const windowPush = createWindowPush({
     listWindows:
       deps.listWindows ?? (() => invoke<WindowRect[]>("list_windows", { ownWindows: true })),
-    windowByLabel: deps.windowByLabel ?? screenWindowByLabel,
+    windowByLabel:
+      deps.windowByLabel ??
+      (async (label) => {
+        const win = await screenWindowByLabel(label);
+        return (
+          win && {
+            frame: win.frame,
+            moveTo: win.moveTo,
+            blockedReason: async (idle) => {
+              if (idle && (await win.isFocused())) return "focused";
+              return (await win.isFullscreen()) ? "fullscreen" : null;
+            },
+          }
+        );
+      }),
     primaryButtonDown: deps.primaryButtonDown ?? (() => invoke<boolean>("primary_button_is_down")),
     cursor: deps.cursor ?? { point: (fresh) => screenCursor().point(fresh) },
     frame: deps.locomotion.frame,
@@ -99,6 +153,7 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
     hold: deps.hold,
     walker: deps.locomotion.walker,
     targets,
+    ...(otherApps ? { otherApps } : {}),
     renderer: deps.renderer,
     hitTest: deps.hitTest,
     now,
@@ -145,7 +200,10 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
   void runner.start();
   return {
     onSettingsOpenedAngry: angryOpen,
-    lastPush: () => windowPush.lastPush(),
+    lastPush: () => {
+      const last = windowPush.lastPush();
+      return last && deps.excludedApps.includes(last.window) ? null : last;
+    },
     dispose() {
       runner.stop();
       offDone();

@@ -77,6 +77,27 @@ export interface TargetSpec {
   fullscreen?: boolean;
 }
 
+/** One foreign app window the fake window port serves. */
+export interface ForeignTargetSpec {
+  ownerName: string | null;
+  pid?: number;
+  windowNumber?: number;
+  /** The listed frame `list_windows` returns, in screen points. */
+  listed: ScreenRect;
+  /** The real outer frame `window_bounds` reads, when it differs from the listed frame. */
+  outer?: ScreenRect;
+  /** The native check's verdict; an array answers in order and repeats the last. */
+  check: "movable" | "in_use" | "fixed" | readonly ("movable" | "in_use" | "fixed")[];
+  /** How many writes the window shows behind the latest write. */
+  lag?: number;
+  /** The app refuses a move: every call rejects. */
+  refuse?: boolean;
+  /** The app accepts a move but its window stays where it was. */
+  swallow?: boolean;
+  /** The window closed: omitted from the list and every call rejects. */
+  gone?: boolean;
+}
+
 export const SETTINGS_FRAME: ScreenRect = { x: 1000, y: 300, width: 500, height: 680 };
 export const THREADS_FRAME: ScreenRect = { x: 900, y: 300, width: 500, height: 680 };
 /** A laptop below two upper screens: 1728 × 1117 at scale 2, floor y = 1117. */
@@ -115,6 +136,19 @@ const round = (n: number): number => Math.round(n * 1000) / 1000;
 
 export interface PushSceneOpts {
   targets?: TargetSpec[];
+  /** Foreign app windows, listed after the own targets. */
+  foreign?: ForeignTargetSpec[];
+  /** The other-apps switch, excluded list and permission; defaults to on, none excluded, granted. */
+  otherApps?: {
+    enabled?: boolean;
+    excluded?: readonly string[];
+    permission?:
+      | "granted"
+      | "denied"
+      | "not_needed"
+      | readonly ("granted" | "denied" | "not_needed")[]
+      | (() => Promise<"granted" | "denied" | "not_needed">);
+  };
   /** The monitors `listMonitors` serves; defaults to the one 1920 × 1080 screen. */
   monitors?: ScreenMonitor[];
   /** Her window frame in screen points, by default (500, 680) 300 × 400. */
@@ -317,18 +351,107 @@ export function createPushScene(opts: PushSceneOpts = {}) {
         state.outer.x = x;
         state.outer.y = y;
       },
-      isFocused: async () => {
+      blockedReason: async (idle) => {
         alive();
-        return state.focused;
-      },
-      isFullscreen: async () => {
-        alive();
-        return state.fullscreen;
+        if (idle && state.focused) return "focused";
+        return state.fullscreen ? "fullscreen" : null;
       },
     };
     return { state, win };
   });
   const byLabel = new Map(targets.map((t) => [t.state.listed.ownLabel as string, t]));
+  const foreignTargets = (opts.foreign ?? []).map((spec, i) => {
+    const pid = spec.pid ?? 200 + i;
+    const windowNumber = spec.windowNumber ?? 20 + i;
+    const listed: WindowRect = {
+      name: null,
+      ownerName: spec.ownerName,
+      pid,
+      windowNumber,
+      ownLabel: null,
+      ...spec.listed,
+    };
+    const state = {
+      listed,
+      outer: { ...(spec.outer ?? spec.listed) },
+      check: spec.check as
+        | "movable"
+        | "in_use"
+        | "fixed"
+        | readonly ("movable" | "in_use" | "fixed")[],
+      checkIndex: 0,
+      lag: spec.lag ?? 0,
+      pending: [] as number[],
+      refuse: spec.refuse ?? false,
+      swallow: spec.swallow ?? false,
+      gone: spec.gone ?? false,
+      writes: [] as Array<[number, number]>,
+    };
+    return { state };
+  });
+  const foreignOf = (pid: number, windowNumber: number) =>
+    foreignTargets.find(
+      (t) => t.state.listed.pid === pid && t.state.listed.windowNumber === windowNumber,
+    );
+  const nextCheck = (state: (typeof foreignTargets)[number]["state"]) => {
+    const c = state.check;
+    if (!Array.isArray(c)) return c as "movable" | "in_use" | "fixed";
+    const verdict = c[Math.min(state.checkIndex, c.length - 1)]!;
+    state.checkIndex += 1;
+    return verdict;
+  };
+  let otherAppsEnabled = opts.otherApps?.enabled ?? true;
+  const excludedApps = [...(opts.otherApps?.excluded ?? [])];
+  const permissionSpec = opts.otherApps?.permission ?? "granted";
+  let permissionCalls = 0;
+  const permission = async (): Promise<"granted" | "denied" | "not_needed"> => {
+    permissionCalls += 1;
+    if (typeof permissionSpec === "function") return permissionSpec();
+    if (typeof permissionSpec === "string") return permissionSpec;
+    return permissionSpec[Math.min(permissionCalls - 1, permissionSpec.length - 1)]!;
+  };
+  const foreignCheck = async (
+    pid: number,
+    windowNumber: number,
+  ): Promise<"movable" | "in_use" | "fixed"> => {
+    const t = foreignOf(pid, windowNumber);
+    if (!t || t.state.gone) throw new Error("window gone");
+    return nextCheck(t.state);
+  };
+  const moveForeignWindow = async (
+    pid: number,
+    windowNumber: number,
+    _fromX: number,
+    x: number,
+  ): Promise<void> => {
+    const t = foreignOf(pid, windowNumber);
+    if (!t || t.state.gone) throw new Error("window gone");
+    if (t.state.refuse) throw new Error("refused");
+    t.state.writes.push([x, t.state.outer.y]);
+    if (t.state.swallow) return;
+    if (t.state.lag <= 0) {
+      t.state.outer.x = x;
+    } else {
+      t.state.pending.push(x);
+      if (t.state.pending.length > t.state.lag) {
+        t.state.outer.x = t.state.pending.shift()!;
+      }
+    }
+  };
+  const windowBounds = async (windowNumber: number): Promise<WindowRect | null> => {
+    const t = foreignTargets.find((f) => f.state.listed.windowNumber === windowNumber);
+    if (!t || t.state.gone) return null;
+    return { ...t.state.listed, ...t.state.outer };
+  };
+  const otherApps = {
+    enabled: () => otherAppsEnabled,
+    excluded: (app: string) =>
+      excludedApps.some((name) => name.trim().toLowerCase() === app.trim().toLowerCase()),
+    permission,
+    check: foreignCheck,
+    move: moveForeignWindow,
+    bounds: windowBounds,
+  };
 
   const petMoves: Array<[number, number]> = [];
   const petWindow = {
@@ -449,7 +572,10 @@ export function createPushScene(opts: PushSceneOpts = {}) {
   }> = [];
 
   async function listWindows(): Promise<WindowRect[]> {
-    return targets.filter((t) => !t.state.unlisted).map((t) => ({ ...t.state.listed }));
+    return [
+      ...targets.filter((t) => !t.state.unlisted).map((t) => ({ ...t.state.listed })),
+      ...foreignTargets.filter((t) => !t.state.gone).map((t) => ({ ...t.state.listed })),
+    ];
   }
 
   async function windowByLabel(label: string): Promise<PushTargetWindow | null> {
@@ -572,6 +698,7 @@ export function createPushScene(opts: PushSceneOpts = {}) {
     hold,
     walker,
     targets: targetNames,
+    otherApps,
     renderer,
     hitTest,
     now: () => clock,
@@ -614,6 +741,15 @@ export function createPushScene(opts: PushSceneOpts = {}) {
     petFrame,
     petMoves,
     targets,
+    foreign: (index: number) => foreignTargets[index]!.state,
+    otherApps,
+    permissionCalls: () => permissionCalls,
+    setOtherAppsEnabled: (on: boolean) => {
+      otherAppsEnabled = on;
+    },
+    setExcludedApps: (apps: readonly string[]) => {
+      excludedApps.splice(0, excludedApps.length, ...apps);
+    },
     target: (label: string) => byLabel.get(label)!.state,
     /** The target window's current outer x. */
     x: (label: string) => byLabel.get(label)!.state.outer.x,

@@ -324,15 +324,13 @@ export interface DozeFact {
   woke_min_ago: number | null;
 }
 
-/** The YUI windows a window push moves aside. */
-export type WindowPushWindow = "Settings" | "Threads";
-
 /** How she moved the window aside. */
 export type WindowPushAction = "push" | "kick";
 
 /** The last window she moved aside at idle, in whole minutes. */
 export interface WindowPushFact {
-  window: WindowPushWindow;
+  /** The YUI window name (Settings, Threads) or the foreign app's name. */
+  window: string;
   action: WindowPushAction;
   ago_min: number;
 }

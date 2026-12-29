@@ -12,8 +12,11 @@ const SLIDE_MS = 700;
 /** A frame further than this outside the written span, or off in y, means someone else has the window. */
 const FOREIGN_TOLERANCE_PT = 4;
 
+/** Least travel of the frame read after the last write that counts as moved. */
+const MIN_MOVED_PT = 4;
+
 export interface SlideResult {
-  /** Where the window's x was last written, minus where it started; 0 when nothing was written. */
+  /** Travel of the frame read after the last write, or of the last frame read before the user took the window or the read failed; 0 under 4 pt or when nothing was sent. */
   moved: number;
   /** Why the window stayed at contact, or null when it may move. */
   stillReason: string | null;
@@ -57,44 +60,61 @@ export function slideWindow(deps: {
     let fromX = 0;
     let fromY = 0;
     let startedAt = 0;
-    // The last two written x values bound the frame the OS may still show.
-    let prevX = 0;
-    let lastX = 0;
+    // The span from the last read x to the last written x bounds the frame a lagging window may show.
+    let lastReadX = 0;
+    let lastWrittenX = 0;
+    let sent = false;
     let inflight: Promise<void> | null = null;
     let settled = false;
     let off: (() => void) | null = null;
 
-    const settle = (stillReason: string | null): void => {
+    const settle = (stillReason: string | null, userHasWindow = false): void => {
       if (settled) return;
       settled = true;
       off?.();
       off = null;
       signal.removeEventListener("abort", onAbort);
-      resolve({ moved: lastX - fromX, stillReason });
+      if (!sent) {
+        resolve({ moved: 0, stillReason });
+        return;
+      }
+      const travelOf = (x: number): number => {
+        const travel = x - fromX;
+        return Math.abs(travel) < MIN_MOVED_PT ? 0 : travel;
+      };
+      if (userHasWindow) {
+        resolve({ moved: travelOf(lastReadX), stillReason });
+        return;
+      }
+      void target
+        .frame()
+        .then((frame) => resolve({ moved: travelOf(frame.x), stillReason }))
+        .catch(() => resolve({ moved: travelOf(lastReadX), stillReason }));
     };
     const onAbort = (): void => settle(null);
 
     const step = async (): Promise<void> => {
       const frame = await target.frame();
-      const low = Math.min(prevX, lastX) - FOREIGN_TOLERANCE_PT;
-      const high = Math.max(prevX, lastX) + FOREIGN_TOLERANCE_PT;
+      const low = Math.min(lastReadX, lastWrittenX) - FOREIGN_TOLERANCE_PT;
+      const high = Math.max(lastReadX, lastWrittenX) + FOREIGN_TOLERANCE_PT;
       if (frame.x < low || frame.x > high || Math.abs(frame.y - fromY) > FOREIGN_TOLERANCE_PT) {
-        return settle(null);
+        return settle(null, true);
       }
-      if ((await buttonDown()) && (await cursorOnWindow(frame))) return settle(null);
+      lastReadX = frame.x;
+      if ((await buttonDown()) && (await cursorOnWindow(frame))) return settle(null, true);
       if (settled) return;
       const t = Math.min(1, Math.max(0, (now() - startedAt) / SLIDE_MS));
       const x = slideAt(fromX, travel, t);
       if (t >= 1) {
         await target.moveTo(x, fromY);
-        prevX = lastX;
-        lastX = x;
+        sent = true;
+        lastWrittenX = x;
         return settle(null);
       }
-      if (x === lastX) return;
+      if (x === lastWrittenX) return;
       await target.moveTo(x, fromY);
-      prevX = lastX;
-      lastX = x;
+      sent = true;
+      lastWrittenX = x;
     };
 
     const pump = (): void => {
@@ -115,15 +135,13 @@ export function slideWindow(deps: {
       let blocked: string | null;
       let frame: ScreenRect;
       try {
-        const [focused, fullscreen, button, window] = await Promise.all([
-          idle ? target.isFocused() : Promise.resolve(false),
-          target.isFullscreen(),
+        const [blockedBy, button, window] = await Promise.all([
+          target.blockedReason(idle),
           buttonDown(),
           target.frame(),
         ]);
         frame = window;
-        if (focused) blocked = "focused";
-        else if (fullscreen) blocked = "fullscreen";
+        if (blockedBy !== null) blocked = blockedBy;
         else if (button && (await cursorOnWindow(frame))) blocked = "button";
         else blocked = null;
       } catch {
@@ -135,8 +153,8 @@ export function slideWindow(deps: {
       if (signal.aborted || settled) return settle(null);
       fromX = frame.x;
       fromY = frame.y;
-      prevX = fromX;
-      lastX = fromX;
+      lastReadX = fromX;
+      lastWrittenX = fromX;
       startedAt = now();
       off = onTick(pump);
     };

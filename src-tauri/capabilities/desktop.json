@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "desktop",
-  "description": "main-window permissions for plugins that exist only on desktop and for configuring the activity record",
+  "description": "main-window permissions for plugins that exist only on desktop, for configuring the activity record, and for checking or moving another app's window",
   "windows": [
     "main"
   ],
@@ -18,6 +18,9 @@
     "allow-login-item-state",
     "allow-set-login-item",
     "allow-quit-app",
-    "allow-activity-configure"
+    "allow-activity-configure",
+    "allow-foreign-window-check",
+    "allow-move-foreign-window",
+    "allow-window-move-permission"
   ]
 }

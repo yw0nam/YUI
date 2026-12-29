@@ -25,7 +25,7 @@ The group stands after When she speaks up and has no heading, so it keeps a head
 
 **The Caution row** names what is sent, and to which company, in its closed title. Inside, a list of terms states when it is sent, what is sent, what is not, what the company does with it, what stays on this computer, and what the agent gets. Both follow the company and the recent chat switch, and the list also follows whether window titles can be read. [Noticing](../../reference/noticing.md#what-is-sent) names the source of each line; a change to what is sent changes the statement in the same PR.
 
-**What is wrong** is one line under the row it is about (`trouble-line.tsx`): an icon, the fact, its fix as a link, and a Toggletip with what still works. It stands on Danger faint with the `warn` icon when it holds until the user acts, and on the Hover fill with the `focus` icon when it passes by itself.
+**What is wrong** is one line under the row it is about (`src/ui/controls/trouble-line/trouble-line.tsx`): an icon, the fact, its fix as a link, and a Toggletip with what still works. It stands on Danger faint with the `warn` icon when it holds until the user acts, and on the Hover fill with the `focus` icon when it passes by itself.
 
 | State | Stands under | Fill | Fix |
 | --- | --- | --- | --- |

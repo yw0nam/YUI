@@ -16,7 +16,6 @@ import type {
   StateReader,
   StateSnapshot,
   WindowPushAction,
-  WindowPushWindow,
 } from "../../contract";
 import type { ActiveMood } from "../../settings/mood/mood-store";
 import {
@@ -44,7 +43,7 @@ export interface StateReaderPorts {
   /** Her last doze in the armchair, in epoch ms, or null. */
   doze(): { since: number; wokeAt: number | null } | null;
   /** The last window push and when it happened, or null; null for a kick that gave a turn of its own. */
-  windowPush?(): { window: WindowPushWindow; action: WindowPushAction; since: number } | null;
+  windowPush?(): { window: string; action: WindowPushAction; since: number } | null;
   output(): OutputState;
   frontmost(): FrontmostState | undefined;
   /** The Rest, Focus or off span holding her own turns, or null. */

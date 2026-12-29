@@ -111,6 +111,7 @@ describe("chat type row", () => {
       },
       { url: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension" },
       { url: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture" },
+      { url: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility" },
       { url: "ms-settings:startupapps" },
     ]);
   });

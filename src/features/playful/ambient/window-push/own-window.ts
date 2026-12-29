@@ -1,10 +1,8 @@
 /** YUI's own windows a push targets, classified once from their Tauri labels. */
 
-import type { WindowPushWindow } from "../../../../contract";
-
 type OwnWindowKind = "settings" | "threads";
 
-const WINDOW_NAMES: Record<OwnWindowKind, WindowPushWindow> = {
+const WINDOW_NAMES: Record<OwnWindowKind, string> = {
   settings: "Settings",
   threads: "Threads",
 };
@@ -16,13 +14,13 @@ function ownWindowOf(label: string): OwnWindowKind | null {
   return null;
 }
 
-/** Settings stays wholly on its monitor's work area; Threads may leave half off screen. */
-export function staysWholeOnScreen(label: string): boolean {
-  return ownWindowOf(label) === "settings";
+/** Settings stays wholly on its monitor's work area; Threads and foreign windows may leave half off screen. */
+export function staysWholeOnScreen(label: string | null): boolean {
+  return label !== null && ownWindowOf(label) === "settings";
 }
 
 /** The body-fact window name of an own window label, or null outside the push's own windows. */
-export function pushWindowOf(label: string): WindowPushWindow | null {
+export function pushWindowOf(label: string): string | null {
   const kind = ownWindowOf(label);
   return kind === null ? null : WINDOW_NAMES[kind];
 }

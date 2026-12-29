@@ -13,6 +13,7 @@ This goes to the agent or server on **Connection**.
 | Your messages, and the images, files and Threads you attach | When you send them |
 | Her character card, your name and the recent chat | With each turn, on a server that speaks Chat Completions |
 | The time, the app in front with its window title, the window she sits on, and state notes such as do not disturb | With each turn |
+| The name of another app whose window she pushed aside | With each turn, for 30 minutes after the push |
 | Signals from plugins and other programs | With a later turn, or at once when urgent. Other programs need **Signals from other programs** on |
 | Files, command output, terminal text, Threads and YUI settings she reads | When she uses a tool |
 | App names and window titles from the window record | When she looks something up while **Remembers what I'm doing** is on. She does not ask first |
@@ -42,6 +43,16 @@ Both switches are under **What you allow** and are off by default:
 - **Send my screen with every message** attaches a picture to every turn: each message you send, and each time YUI prompts her to speak first.
 
 On macOS, capture also needs the Screen Recording permission.
+
+## Other apps' windows
+
+**Push other apps' windows** is off until you turn it on. On macOS, turning it on asks for the Accessibility permission. YUI uses that permission only to find which of an app's windows it may move and to move that window sideways.
+
+Through that permission YUI does not read other windows' text or titles.
+
+The window list that finds the window does read each window's title, but the push keeps titles out of the turn and the log.
+
+Turning the switch off stops the checks and the pushes; a window already sliding finishes its slide of under a second. A push made before that still names its app in the next turns, for up to 30 minutes. Putting an app under **Excluded apps** stops its windows from being pushed and keeps its name out of the turns.
 
 ## Remembers what I'm doing
 

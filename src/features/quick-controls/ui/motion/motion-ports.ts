@@ -1,6 +1,7 @@
 /** What the Movement tab reads, each repainting at once, and only while the panel is open. */
 
 import { flushSync } from "react-dom";
+import type { WindowMovePermission } from "../../../../io/window/window-move-permission";
 import type {
   createLipsyncSettings,
   LipsyncSettings,
@@ -29,6 +30,10 @@ export interface MotionPorts {
   stepAsidePresentations: SwitchRowStore;
   /** Device-wide Playful reactions switch (menu resistance and control reactions). */
   playfulReactions: SwitchRowStore;
+  /** Device-wide switch: her idle push may move other apps' windows. */
+  windowPushOtherApps: SwitchRowStore;
+  /** macOS Accessibility permission for pushing other apps' windows. */
+  windowMovePermission: WindowMovePermission;
   /** Device-wide Mouth tape switch. */
   mouthTape: SwitchRowStore;
   /** Device-wide excluded apps where playful reactions pause while frontmost. */
@@ -48,6 +53,8 @@ export function createMotionPorts(deps: {
   idleThrottleSettings: SwitchRowStore;
   stepAsidePresentationsSettings: SwitchRowStore;
   playfulReactionsSettings: SwitchRowStore;
+  windowPushOtherAppsSettings: SwitchRowStore;
+  windowMovePermission?: WindowMovePermission;
   mouthTapeSettings: SwitchRowStore;
   excludedAppsSettings: ExcludedAppsSettings;
   listOpenApps?: () => Promise<readonly string[]>;
@@ -73,6 +80,12 @@ export function createMotionPorts(deps: {
     idleThrottle: rowStore(deps.idleThrottleSettings),
     stepAsidePresentations: rowStore(deps.stepAsidePresentationsSettings),
     playfulReactions: rowStore(deps.playfulReactionsSettings),
+    windowPushOtherApps: rowStore(deps.windowPushOtherAppsSettings),
+    windowMovePermission: deps.windowMovePermission ?? {
+      read: async () => "not_needed",
+      request: async () => {},
+      openSettings: () => {},
+    },
     mouthTape: rowStore(deps.mouthTapeSettings),
     excludedApps: {
       get: excludedAppsSettings.get,

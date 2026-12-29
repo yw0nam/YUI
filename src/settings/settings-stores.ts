@@ -304,6 +304,10 @@ export function createSettingsStores(opts?: { locale?: CueLocale; now?: () => nu
   const playfulReactionsSettings = createFlagSettings(true, {
     storage: localStorageStore("yui.playful-reactions"),
   });
+  // Device-wide switch: her idle push may move other apps' windows. Default OFF.
+  const windowPushOtherAppsSettings = createFlagSettings(false, {
+    storage: localStorageStore("yui.window-push-other-apps"),
+  });
   // Device-wide excluded apps: playful reactions pause while any of these is frontmost.
   const excludedAppsSettings = createExcludedAppsSettings({
     storage: localStorageExcludedAppsStorage(),
@@ -388,6 +392,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale; now?: () => nu
     lastTogetherSettings,
     contextWordingSettings,
     playfulReactionsSettings,
+    windowPushOtherAppsSettings,
     excludedAppsSettings,
     pushToTalkSettings,
     noticingSettings,
@@ -468,6 +473,7 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   lastTogetherSettings: "local",
   contextWordingSettings: "broadcast",
   playfulReactionsSettings: "broadcast",
+  windowPushOtherAppsSettings: "broadcast",
   excludedAppsSettings: "broadcast",
   pushToTalkSettings: "broadcast",
   noticingSettings: "broadcast",

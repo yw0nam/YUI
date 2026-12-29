@@ -77,6 +77,7 @@ describe("createSettingsStores", () => {
       "lastTogetherSettings",
       "contextWordingSettings",
       "playfulReactionsSettings",
+      "windowPushOtherAppsSettings",
       "excludedAppsSettings",
       "pushToTalkSettings",
       "noticingSettings",

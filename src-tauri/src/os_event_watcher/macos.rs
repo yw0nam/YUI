@@ -63,12 +63,35 @@ pub(super) fn start_lock_probe(app: &super::AppHandle) {
 
 // ─── Raw Core Foundation + Core Graphics FFI ─────────────────────────────────
 
-type CFTypeRef = *const c_void;
-type CFArrayRef = *const c_void;
-type CFDictionaryRef = *const c_void;
-type CFStringRef = *const c_void;
+pub(crate) type CFTypeRef = *const c_void;
+pub(crate) type CFArrayRef = *const c_void;
+pub(crate) type CFDictionaryRef = *const c_void;
+pub(crate) type CFStringRef = *const c_void;
 type CFNumberRef = *const c_void;
-type CFIndex = isize;
+pub(crate) type CFIndex = isize;
+
+/// `CFDictionaryKeyCallBacks` layout of the linked `kCFTypeDictionaryKeyCallBacks` static.
+#[repr(C)]
+#[allow(dead_code)]
+pub(crate) struct CFDictionaryKeyCallBacks {
+    version: CFIndex,
+    retain: Option<unsafe extern "C" fn(*const c_void, *const c_void) -> *const c_void>,
+    release: Option<unsafe extern "C" fn(*const c_void, *const c_void)>,
+    copy_description: Option<unsafe extern "C" fn(*const c_void) -> CFStringRef>,
+    equal: Option<unsafe extern "C" fn(*const c_void, *const c_void) -> u8>,
+    hash: Option<unsafe extern "C" fn(*const c_void) -> usize>,
+}
+
+/// `CFDictionaryValueCallBacks` layout of the linked `kCFTypeDictionaryValueCallBacks` static.
+#[repr(C)]
+#[allow(dead_code)]
+pub(crate) struct CFDictionaryValueCallBacks {
+    version: CFIndex,
+    retain: Option<unsafe extern "C" fn(*const c_void, *const c_void) -> *const c_void>,
+    release: Option<unsafe extern "C" fn(*const c_void, *const c_void)>,
+    copy_description: Option<unsafe extern "C" fn(*const c_void) -> CFStringRef>,
+    equal: Option<unsafe extern "C" fn(*const c_void, *const c_void) -> u8>,
+}
 type CGWindowID = u32;
 type CGWindowListOption = u32;
 
@@ -100,9 +123,29 @@ extern "C" {
 
 #[link(name = "CoreFoundation", kind = "framework")]
 extern "C" {
-    fn CFArrayGetCount(theArray: CFArrayRef) -> CFIndex;
-    fn CFArrayGetValueAtIndex(theArray: CFArrayRef, idx: CFIndex) -> CFTypeRef;
+    pub(crate) fn CFGetTypeID(cf: CFTypeRef) -> usize;
+    pub(crate) fn CFBooleanGetTypeID() -> usize;
+    pub(crate) fn CFStringGetTypeID() -> usize;
+    pub(crate) fn CFArrayGetTypeID() -> usize;
+    pub(crate) fn CFArrayGetCount(theArray: CFArrayRef) -> CFIndex;
+    pub(crate) fn CFArrayGetValueAtIndex(theArray: CFArrayRef, idx: CFIndex) -> CFTypeRef;
+    #[cfg(test)]
+    pub(crate) fn CFArrayCreate(
+        allocator: *const c_void,
+        values: *const *const c_void,
+        numValues: CFIndex,
+        callBacks: *const c_void,
+    ) -> CFArrayRef;
     fn CFDictionaryGetValue(theDict: CFDictionaryRef, key: CFStringRef) -> CFTypeRef;
+    pub(crate) fn CFDictionaryCreate(
+        allocator: *const c_void,
+        keys: *const *const c_void,
+        values: *const *const c_void,
+        numValues: CFIndex,
+        keyCallBacks: *const CFDictionaryKeyCallBacks,
+        valueCallBacks: *const CFDictionaryValueCallBacks,
+    ) -> CFDictionaryRef;
+    pub(crate) fn CFBooleanGetValue(boolean: CFTypeRef) -> u8;
     fn CFNumberGetValue(number: CFNumberRef, theType: i32, valuePtr: *mut c_void) -> bool;
     fn CFStringGetLength(theString: CFStringRef) -> CFIndex;
     fn CFStringGetCString(
@@ -111,7 +154,38 @@ extern "C" {
         bufferSize: CFIndex,
         encoding: u32,
     ) -> bool;
-    fn CFRelease(cf: CFTypeRef);
+    pub(crate) fn CFRelease(cf: CFTypeRef);
+    pub(crate) static kCFBooleanTrue: CFTypeRef;
+    pub(crate) static kCFTypeDictionaryKeyCallBacks: CFDictionaryKeyCallBacks;
+    pub(crate) static kCFTypeDictionaryValueCallBacks: CFDictionaryValueCallBacks;
+}
+
+// Accessibility (HIServices) FFI: the permission and the window element calls.
+#[link(name = "ApplicationServices", kind = "framework")]
+extern "C" {
+    pub(crate) fn AXIsProcessTrusted() -> u8;
+    pub(crate) fn AXIsProcessTrustedWithOptions(options: CFDictionaryRef) -> u8;
+    pub(crate) fn AXUIElementCreateApplication(pid: i32) -> CFTypeRef;
+    pub(crate) fn AXUIElementSetMessagingTimeout(element: CFTypeRef, timeoutInSeconds: f32) -> i32;
+    pub(crate) fn AXUIElementCopyAttributeValue(
+        element: CFTypeRef,
+        attribute: CFStringRef,
+        value: *mut CFTypeRef,
+    ) -> i32;
+    pub(crate) fn AXUIElementSetAttributeValue(
+        element: CFTypeRef,
+        attribute: CFStringRef,
+        value: CFTypeRef,
+    ) -> i32;
+    pub(crate) fn AXUIElementIsAttributeSettable(
+        element: CFTypeRef,
+        attribute: CFStringRef,
+        settable: *mut u8,
+    ) -> i32;
+    pub(crate) fn AXValueGetTypeID() -> usize;
+    pub(crate) fn AXValueCreate(valueType: u32, valuePtr: *const c_void) -> CFTypeRef;
+    pub(crate) fn AXValueGetValue(value: CFTypeRef, valueType: u32, valuePtr: *mut c_void) -> u8;
+    pub(crate) static kAXTrustedCheckOptionPrompt: CFStringRef;
 }
 
 // Static CGWindowList property keys (declared in CoreGraphics).
@@ -179,7 +253,7 @@ pub fn os_idle_ms() -> u64 {
 ///
 /// # Safety
 /// `s` must be a valid CFStringRef (non-null).
-unsafe fn cfstring_to_string(s: CFStringRef) -> Option<String> {
+pub(crate) unsafe fn cfstring_to_string(s: CFStringRef) -> Option<String> {
     if s.is_null() {
         return None;
     }
@@ -224,7 +298,7 @@ unsafe fn dict_get_f64(dict: CFDictionaryRef, key: &str) -> Option<f64> {
 }
 
 /// Creates a CFStringRef from a Rust &str (must be CFRelease'd by caller).
-unsafe fn make_cfstring(s: &str) -> CFStringRef {
+pub(crate) unsafe fn make_cfstring(s: &str) -> CFStringRef {
     use std::ffi::CString;
     // Use CoreFoundation CFStringCreateWithCString.
     extern "C" {
@@ -456,9 +530,8 @@ const FULLSCREEN_TOLERANCE: f64 = 2.0;
 /// CoreGraphics window layer of the menu bar.
 const MENU_BAR_WINDOW_LAYER: i32 = 24;
 
-/// Frontmost user window and whether it covers its display, from one window-list snapshot.
-pub(super) fn sample_frontmost_and_fullscreen() -> super::FrontmostSample {
-    let windows = enumerate(K_CG_WINDOW_LIST_OPTION_ON_SCREEN_ONLY, K_CG_NULL_WINDOW_ID);
+/// Topmost user window in a window-list snapshot, by the picker that names the front app.
+fn frontmost_user_window(windows: &[WindowRect]) -> Option<WindowAtPoint> {
     let own_pid = std::process::id() as i32;
     let listed = super::pure_helpers::filter_listed(
         windows
@@ -471,7 +544,28 @@ pub(super) fn sample_frontmost_and_fullscreen() -> super::FrontmostSample {
         None,
         &[],
     );
-    let Some(frontmost) = super::pure_helpers::first_user_window(listed, process_base_name) else {
+    super::pure_helpers::first_user_window(listed, process_base_name)
+}
+
+/// `(pid, window number)` of the topmost user window, by the same picker that names the front app.
+pub(crate) fn front_window_identity() -> Option<(i32, u32)> {
+    let windows = enumerate(K_CG_WINDOW_LIST_OPTION_ON_SCREEN_ONLY, K_CG_NULL_WINDOW_ID);
+    frontmost_user_window(&windows).map(|w| (w.pid, w.window_number))
+}
+
+/// True when the on-screen layer-0 window `window_number` covers its display.
+pub(crate) fn window_covers_its_display(window_number: u32) -> bool {
+    let windows = enumerate(K_CG_WINDOW_LIST_OPTION_ON_SCREEN_ONLY, K_CG_NULL_WINDOW_ID);
+    windows
+        .iter()
+        .find(|w| w.layer == 0 && w.window_number == window_number)
+        .is_some_and(|w| window_covers_display(&window_rect_to_at_point(w.clone()), &windows))
+}
+
+/// Frontmost user window and whether it covers its display, from one window-list snapshot.
+pub(super) fn sample_frontmost_and_fullscreen() -> super::FrontmostSample {
+    let windows = enumerate(K_CG_WINDOW_LIST_OPTION_ON_SCREEN_ONLY, K_CG_NULL_WINDOW_ID);
+    let Some(frontmost) = frontmost_user_window(&windows) else {
         return super::FrontmostSample {
             app: None,
             title: None,
