@@ -19,11 +19,11 @@ import type { ScreenMonitor, ScreenWindow } from "../../../../io/window/geometry
 import { createLogger } from "../../../../logger";
 import type { FaceLease, Renderer } from "../../../../renderer";
 import { type ChainClip, playClips } from "./clip-chain";
-import { type ContactOutcome, contactAt } from "./contact";
 import { findTarget, type PushTargetWindow } from "./find-target";
 import { pushWindowOf } from "./own-window";
 import type { PushClip } from "./plan";
 import { createReachPlace } from "./reach-place";
+import { type SlideResult, slideWindow } from "./slide";
 
 export type { PushTargetWindow } from "./find-target";
 
@@ -354,18 +354,18 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         }
       }
       if (signal.aborted) return;
-      const contact: { work: Promise<ContactOutcome> | null } = { work: null };
+      const contact: { slide: Promise<SlideResult> | null } = { slide: null };
       const result = await playClips({
         renderer: deps.renderer,
         clips: chainClips(clip, plan.side, wide),
         signal,
         onContact: () => {
-          contact.work = contactAt({
-            target,
+          contact.slide = slideWindow({
+            window: target,
             idle,
-            primaryButtonDown: deps.primaryButtonDown,
             travel: plan.endX - plan.window.x,
             now,
+            buttonDown: deps.primaryButtonDown,
             abort,
             onTick: (cb) => deps.renderer.onTick(cb),
           });
@@ -376,11 +376,10 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       });
       if (result.played !== null) reacted.motion = result.played;
       if (result.end !== "finished" && !signal.aborted) abort.abort("lost_clip");
-      const pendingContact = contact.work;
-      if (pendingContact) {
-        const outcome = await pendingContact;
+      if (contact.slide !== null) {
+        const outcome = await contact.slide;
         if (outcome.stillReason !== null) stillReason ??= outcome.stillReason;
-        if (outcome.slide) moved = (await outcome.slide).moved;
+        moved = outcome.moved;
       }
     } catch (err) {
       if (!signal.aborted) {

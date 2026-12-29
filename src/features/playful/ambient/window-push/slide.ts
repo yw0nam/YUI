@@ -1,7 +1,7 @@
-/** The slide of a pushed window: ease-out cubic over 700 ms, one write in flight. */
+/** The contact frame and the slide of a pushed window: ease-out cubic over 700 ms, one write in flight. */
 
-import type { ScreenWindow } from "../../../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../../../logger";
+import type { PushTargetWindow } from "./find-target";
 
 const log = createLogger("slide");
 
@@ -14,6 +14,8 @@ const FOREIGN_TOLERANCE_PT = 4;
 export interface SlideResult {
   /** Where the window's x was last written, minus where it started; 0 when nothing was written. */
   moved: number;
+  /** Why the window stayed at contact, or null when it may move. */
+  stillReason: string | null;
 }
 
 /** Ease-out cubic: `x(t) = from + travel * (1 - (1 - t)^3)`. */
@@ -23,17 +25,21 @@ function slideAt(from: number, travel: number, t: number): number {
 }
 
 export function slideWindow(deps: {
-  window: Pick<ScreenWindow, "frame" | "moveTo">;
+  window: PushTargetWindow;
+  /** An idle push lets go of a focused window; a Settings kick slides it anyway. */
+  idle: boolean;
   /** The x the slide ends at, as a travel from the window's real starting x. */
   travel: number;
   /** Wall clock in ms. */
   now(): number;
   /** Whether the primary mouse button is down now. */
   buttonDown(): Promise<boolean>;
-  signal: AbortSignal;
+  /** Aborted with "target_gone" when the target closes before the contact. */
+  abort: AbortController;
   onTick(cb: () => void): () => void;
 }): Promise<SlideResult> {
-  const { window, travel, now, buttonDown, signal, onTick } = deps;
+  const { window: target, idle, travel, now, buttonDown, abort, onTick } = deps;
+  const { signal } = abort;
   return new Promise<SlideResult>((resolve) => {
     let fromX = 0;
     let fromY = 0;
@@ -45,34 +51,34 @@ export function slideWindow(deps: {
     let settled = false;
     let off: (() => void) | null = null;
 
-    const settle = (): void => {
+    const settle = (stillReason: string | null): void => {
       if (settled) return;
       settled = true;
       off?.();
       off = null;
       signal.removeEventListener("abort", onAbort);
-      resolve({ moved: lastX - fromX });
+      resolve({ moved: lastX - fromX, stillReason });
     };
-    const onAbort = (): void => settle();
+    const onAbort = (): void => settle(null);
 
     const step = async (): Promise<void> => {
-      const frame = await window.frame();
+      const frame = await target.frame();
       const low = Math.min(prevX, lastX) - FOREIGN_TOLERANCE_PT;
       const high = Math.max(prevX, lastX) + FOREIGN_TOLERANCE_PT;
       if (frame.x < low || frame.x > high || Math.abs(frame.y - fromY) > FOREIGN_TOLERANCE_PT) {
-        return settle();
+        return settle(null);
       }
-      if (await buttonDown()) return settle();
+      if (await buttonDown()) return settle(null);
       const t = Math.min(1, Math.max(0, (now() - startedAt) / SLIDE_MS));
       const x = slideAt(fromX, travel, t);
       if (t >= 1) {
-        await window.moveTo(x, fromY);
+        await target.moveTo(x, fromY);
         prevX = lastX;
         lastX = x;
-        return settle();
+        return settle(null);
       }
       if (x === lastX) return;
-      await window.moveTo(x, fromY);
+      await target.moveTo(x, fromY);
       prevX = lastX;
       lastX = x;
     };
@@ -82,21 +88,36 @@ export function slideWindow(deps: {
       inflight = step()
         .catch((err) => {
           log.warn("slide_failed", { error: String(err) });
-          settle();
+          settle(null);
         })
         .finally(() => {
           inflight = null;
         });
     };
 
-    signal.addEventListener("abort", onAbort, { once: true });
-    if (signal.aborted) {
-      settle();
-      return;
-    }
-    void (async () => {
+    // The user has the window: the contact check is the slide's first step.
+    const contact = async (): Promise<void> => {
+      if (signal.aborted) return settle(null);
+      let blocked: string | null;
       try {
-        const frame = await window.frame();
+        const [focused, fullscreen, button] = await Promise.all([
+          idle ? target.isFocused() : Promise.resolve(false),
+          target.isFullscreen(),
+          buttonDown(),
+        ]);
+        if (focused) blocked = "focused";
+        else if (fullscreen) blocked = "fullscreen";
+        else if (button) blocked = "button";
+        else blocked = null;
+      } catch {
+        // The target closed before the contact.
+        abort.abort("target_gone");
+        return settle(null);
+      }
+      if (blocked !== null) return settle(blocked);
+      if (signal.aborted) return settle(null);
+      try {
+        const frame = await target.frame();
         if (settled) return;
         fromX = frame.x;
         fromY = frame.y;
@@ -106,8 +127,15 @@ export function slideWindow(deps: {
         off = onTick(pump);
       } catch (err) {
         log.warn("slide_failed", { error: String(err) });
-        settle();
+        settle(null);
       }
-    })();
+    };
+
+    signal.addEventListener("abort", onAbort, { once: true });
+    if (signal.aborted) {
+      settle(null);
+      return;
+    }
+    void contact();
   });
 }
