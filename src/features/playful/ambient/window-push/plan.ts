@@ -176,7 +176,7 @@ export function planPush<W extends ListedWindow>(args: {
   const here = walkable.find(
     (s) => petFrame.x >= s.left - WALK_ROUNDING_PT && petFrame.x <= s.right + WALK_ROUNDING_PT,
   );
-  let best: (PlanPushResult<W> & { away: number; clear: boolean }) | null = null;
+  let best: (PlanPushResult<W> & { away: number }) | null = null;
 
   for (let i = 0; i < windows.length; i++) {
     const win = windows[i];
@@ -198,7 +198,6 @@ export function planPush<W extends ListedWindow>(args: {
         walkContactY <= bottom;
       let feetY: number;
       let contactY: number;
-      let clear = true;
       if (walk) {
         feetY = feet.y;
         contactY = walkContactY;
@@ -219,7 +218,8 @@ export function planPush<W extends ListedWindow>(args: {
           petFrame.width,
           hang,
         );
-        clear = segments.some((s) => standX >= s.left && standX <= s.right);
+        // Her window hangs below her feet, so only a place whose hang clears any lower monitor counts.
+        if (!segments.some((s) => standX >= s.left && standX <= s.right)) continue;
       }
       const standY = feetY - offsetY;
       // A foot or palm below the window's own bottom strip reads against that strip, not the air below it.
@@ -229,13 +229,8 @@ export function planPush<W extends ListedWindow>(args: {
       const endX = slideEnd({ frame: win, direction, distance, monitors, whole });
       if (direction * (endX - win.x) < MIN_TRAVEL_PT) continue;
       const away = Math.hypot(standFeetX - feet.x, feetY - feet.y);
-      if (
-        best === null ||
-        (walk && !best.walk) ||
-        (walk === best.walk && clear && !best.clear) ||
-        (walk === best.walk && clear === best.clear && away < best.away)
-      ) {
-        best = { window: win, side, standX, standY, endX, walk, away, clear };
+      if (best === null || (walk && !best.walk) || (walk === best.walk && away < best.away)) {
+        best = { window: win, side, standX, standY, endX, walk, away };
       }
     }
   }

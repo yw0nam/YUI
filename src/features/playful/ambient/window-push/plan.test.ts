@@ -142,7 +142,7 @@ const TALL_SETTINGS_RIGHT: ListedWindow = { ...SETTINGS_RIGHT, height: 1000 };
 const THREADS: ListedWindow = { x: 700, y: 300, width: 500, height: 680, ownLabel: "threads" };
 const HIGH_SETTINGS: ListedWindow = { x: 900, y: 0, width: 500, height: 600, ownLabel: "settings" };
 const UPPER_SETTINGS: ListedWindow = {
-  x: 1100,
+  x: 2050,
   y: -800,
   width: 500,
   height: 700,
@@ -448,9 +448,9 @@ describe("planPush", () => {
       expected: {
         window: UPPER_SETTINGS,
         side: "left",
-        standX: 814,
+        standX: 1764,
         standY: -360,
-        endX: 1520,
+        endX: 2298,
         walk: false,
       },
     },
