@@ -67,6 +67,8 @@ function harness(
     button?: boolean;
     peekActive?: boolean;
     perched?: boolean;
+    allowed?: boolean;
+    suspended?: boolean;
   } = {},
 ) {
   const petFrame: ScreenRect = {
@@ -84,6 +86,8 @@ function harness(
   let buttonDown = opts.button ?? false;
   let perched = opts.perched ?? false;
   let peekActive = opts.peekActive ?? false;
+  let allowed = opts.allowed ?? true;
+  let suspended = opts.suspended ?? false;
   let hidden = false;
   const calls: string[] = [];
 
@@ -281,6 +285,8 @@ function harness(
     walk: () => avatarFixture().walk,
     locomotion,
     peek,
+    gate: { etiquetteAllows: () => allowed },
+    hold: { suspended: () => suspended },
     walker,
     targets: () => targets.map((t) => t.state.listed.ownLabel as string),
     renderer: {
@@ -377,6 +383,12 @@ function harness(
     },
     setPerched: (on: boolean) => {
       perched = on;
+    },
+    setAllowed: (on: boolean) => {
+      allowed = on;
+    },
+    setSuspended: (on: boolean) => {
+      suspended = on;
     },
     deferVanish: () => {
       deferred.vanish = true;
@@ -865,4 +877,33 @@ it("lets a seat or a peek go first, waits for her posture to clear before the fi
   await none.flush();
   expect(none.calls).toEqual([]);
   expect(none.hitTestMoves).toEqual([]);
+});
+
+it.each<{ name: string; allowed?: boolean; suspended?: boolean }>([
+  { name: "Playful reactions turn off", allowed: false },
+  { name: "Step aside or the screen lock holds her", suspended: true },
+])("$name during a push ends it", async ({ allowed, suspended }) => {
+  const h = harness({ targets: [{ label: "settings", listed: SETTINGS_FRAME }] });
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+  await h.advance(500);
+
+  if (allowed === false) h.setAllowed(false);
+  if (suspended) h.setSuspended(true);
+  await h.advance(STEP_MS);
+  await h.flush();
+
+  expect(h.isHeld()).toBe(false);
+  expect(h.releasedFaces).toEqual(["angry"]);
+  expect(h.hiddenMarks).toEqual(["cue"]);
+  expect(h.hitTestMoves.at(-1)).toBe(false);
+  // The clip stops and the window stays where it was; nothing is reported.
+  expect(h.played).toEqual([
+    { id: "window_kick", mirror: true },
+    { id: "idle", mirror: false },
+  ]);
+  await h.advance(8000);
+  expect(h.x("settings")).toBe(1000);
+  expect(h.written("settings")).toEqual([]);
+  expect(h.done).toEqual([]);
 });

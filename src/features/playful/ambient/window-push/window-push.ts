@@ -74,6 +74,10 @@ export interface WindowPushDeps {
   };
   /** Leaves the side-peek she may hold. */
   peek: { active(): boolean; exit(): Promise<void> };
+  /** The playful gate: Playful reactions off, DND, presentation or reduced motion ends the push. */
+  gate: { etiquetteAllows(): boolean };
+  /** Step aside or the screen lock suspends her; it ends the push too. */
+  hold: { suspended(): boolean };
   walker: {
     walkTo(toX: number, onAccepted?: () => void): Promise<"arrived" | "lost">;
     cancel(): void;
