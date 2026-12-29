@@ -38,8 +38,23 @@ pub(crate) struct WindowFacts {
 }
 
 /// The verdict for `target` from the facts read about it.
-pub(crate) fn verdict(_target: Target, _facts: &WindowFacts) -> Verdict {
-    Verdict::Fixed
+pub(crate) fn verdict(target: Target, facts: &WindowFacts) -> Verdict {
+    if facts.front == Some(target) {
+        return Verdict::InUse;
+    }
+    let fixed = facts.no_element
+        || facts.not_standard_window
+        || facts.minimized
+        || facts.fullscreen
+        || facts.position_not_settable
+        || facts.hung
+        || facts.maximized
+        || facts.higher_integrity;
+    if fixed {
+        Verdict::Fixed
+    } else {
+        Verdict::Movable
+    }
 }
 
 #[cfg(test)]
