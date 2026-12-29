@@ -15,6 +15,7 @@ import { createLogger } from "../../../../logger";
 import type { FaceLease, Renderer } from "../../../../renderer";
 import { type ChainClip, playClips } from "./clip-chain";
 import { findTarget, type PushTargetWindow } from "./find-target";
+import { pushWindowOf } from "./own-window";
 import type { PushClip } from "./plan";
 import { createReachPlace } from "./reach-place";
 import { slideWindow } from "./slide";
@@ -121,13 +122,6 @@ const BROW_WIPE_S = 72 / FPS;
 const HEAVE_WIDTH_PT = 900;
 /** After she arrives beside the window, a fresh plan further than this gives up. */
 const PLACE_TOLERANCE_PT = 24;
-
-/** The body-fact window name of an own window label, or null outside the push's own windows. */
-function pushWindowOf(label: string): WindowPushWindow | null {
-  if (label === "threads") return "Threads";
-  if (label === "settings" || label.startsWith("settings-")) return "Settings";
-  return null;
-}
 
 /** The reason an aborted signal carries in the end log. */
 function reasonOf(signal: AbortSignal): string {
