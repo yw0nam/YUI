@@ -12,9 +12,9 @@ use windows::Win32::{
         GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
     },
     UI::WindowsAndMessaging::{
-        GetWindowRect, GetWindowThreadProcessId, IsHungAppWindow, IsIconic, IsWindow,
-        IsWindowVisible, IsZoomed, SetWindowPos, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE,
-        SWP_NOZORDER,
+        GetWindow, GetWindowRect, GetWindowThreadProcessId, IsHungAppWindow, IsIconic, IsWindow,
+        IsWindowVisible, IsZoomed, SetWindowPos, GW_OWNER, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE,
+        SWP_NOSIZE, SWP_NOZORDER,
     },
 };
 
@@ -128,6 +128,7 @@ pub(crate) fn check(pid: i32, window_number: u32) -> Verdict {
             root_owner == Some(window_number) && foreground_number != window_number
         });
         facts.minimized = unsafe { IsIconic(hwnd) }.as_bool();
+        facts.not_standard_window = unsafe { GetWindow(hwnd, GW_OWNER) }.is_ok();
         facts.hung = unsafe { IsHungAppWindow(hwnd) }.as_bool();
         facts.maximized = unsafe { IsZoomed(hwnd) }.as_bool();
         facts.fullscreen = crate::os_event_watcher::window_covers_its_display(window_number);
