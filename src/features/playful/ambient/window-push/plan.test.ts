@@ -162,6 +162,7 @@ const LOWER_SETTINGS: ListedWindow = {
   height: 700,
   ownLabel: "settings",
 };
+const FAR_THREADS: ListedWindow = { x: 1300, y: 300, width: 500, height: 680, ownLabel: "threads" };
 const LEFT_COVER: ListedWindow = { x: 500, y: 0, width: 400, height: 1080, ownLabel: null };
 const FULL_COVER: ListedWindow = { x: 0, y: 0, width: 1920, height: 1080, ownLabel: null };
 
@@ -170,6 +171,11 @@ const PET_FRAME: ScreenRect = { x: 500, y: 680, width: 300, height: 400 };
 const FEET = { x: 650, y: 1040 };
 const BODY: ScreenRect = { x: 570, y: 740, width: 160, height: 300 };
 const WALKABLE: WalkableSegment[] = [{ left: 0, right: 1620 }];
+/** Two floor stretches with a cut-out between them; PET_FRAME.x (500) stands in the first. */
+const TWO_SEGMENTS: WalkableSegment[] = [
+  { left: 0, right: 600 },
+  { left: 900, right: 1620 },
+];
 
 type PlanPushCase = {
   name: string;
@@ -275,7 +281,7 @@ describe("planPush", () => {
       name: "prefers a farther walkable side over a nearer one she cannot walk to",
       windows: [THREADS],
       targets: ["threads"],
-      walkable: [{ left: 900, right: 1620 }],
+      walkable: [{ left: 490, right: 1620 }],
       floorOnly: false,
       clip: "push",
       expected: {
@@ -284,6 +290,68 @@ describe("planPush", () => {
         standX: 1186,
         standY: 680,
         endX: 400,
+        walk: true,
+      },
+    },
+    {
+      name: "walks to a place in her own segment",
+      windows: [THREADS],
+      targets: ["threads"],
+      walkable: TWO_SEGMENTS,
+      clip: "kick",
+      expected: {
+        window: THREADS,
+        side: "left",
+        standX: 414,
+        standY: 680,
+        endX: 1120,
+        walk: true,
+      },
+    },
+    {
+      name: "appears beside a window whose place is in the other segment",
+      windows: [FAR_THREADS],
+      targets: ["threads"],
+      walkable: TWO_SEGMENTS,
+      floorOnly: false,
+      clip: "kick",
+      expected: {
+        window: FAR_THREADS,
+        side: "left",
+        standX: 1014,
+        standY: 680,
+        endX: 1668,
+        walk: false,
+      },
+    },
+    {
+      name: "takes no place beyond her segment for an idle push",
+      windows: [FAR_THREADS],
+      targets: ["threads"],
+      walkable: TWO_SEGMENTS,
+      floorOnly: true,
+      clip: "push",
+      expected: null,
+    },
+    {
+      name: "takes the side in her segment even when the other side is nearer",
+      windows: [THREADS],
+      targets: ["threads"],
+      walkable: [
+        { left: 0, right: 500 },
+        { left: 600, right: 1200 },
+      ],
+      petFrame: { x: 620, y: 680, width: 300, height: 400 },
+      feet: { x: 770, y: 1040 },
+      body: { x: 690, y: 740, width: 160, height: 300 },
+      floorOnly: false,
+      clip: "kick",
+      expected: {
+        window: THREADS,
+        side: "right",
+        standX: 1186,
+        standY: 680,
+        endX: 280,
         walk: true,
       },
     },
