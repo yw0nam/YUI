@@ -42,7 +42,7 @@ const EDGE_STRIP_PT = 24;
 /** Least travel for the window to count as movable. */
 const MIN_TRAVEL_PT = 40;
 
-/** Window-origin x range she can walk to on her floor. */
+/** Window-origin x range she can walk to on her floor; a place outside it is taken only by appearing beside the window. */
 export type WalkableSegment = { left: number; right: number };
 
 /** Whether the window stays wholly on its monitor's work area; Settings does, Threads may leave half off. */
@@ -127,11 +127,14 @@ export interface PlanPushResult<W extends ListedWindow> {
   standY: number;
   /** Window x where the slide ends. */
   endX: number;
+  /** Whether she can walk to the place: on her floor inside a walkable segment; else she vanishes and appears there. */
+  walk: boolean;
 }
 
 /**
  * The nearest place she can stand to reach a target window's visible edge at the contact
- * height, and where the slide takes that window: null when no target fits.
+ * height, and where the slide takes that window: null when no target fits. A walkable place
+ * wins over every place she would appear at; inside each group the nearest place wins.
  */
 export function planPush<W extends ListedWindow>(args: {
   /** OS windows front to back. */
@@ -145,11 +148,11 @@ export function planPush<W extends ListedWindow>(args: {
   feet: { x: number; y: number };
   /** Her window frame in screen points where she is now. */
   petFrame: ScreenRect;
-  /** Window-origin x ranges she can walk to on her floor. */
+  /** Window-origin x ranges she can walk to on her floor; with floorOnly false, a place outside them counts with walk false. */
   walkable: readonly WalkableSegment[];
   pxPerMetre: number;
   contactHeights: ContactHeights;
-  /** She may only stand on her floor, and the window must reach the contact height there. */
+  /** Only a place on her floor inside a walkable segment counts; false also takes places she appears at. */
   floorOnly: boolean;
   clip: PushClip;
 }): PlanPushResult<W> | null {
@@ -171,6 +174,8 @@ export function planPush<W extends ListedWindow>(args: {
   const contactAboveFeet = contactHeights[clip] * pxPerMetre;
   const distance = SLIDE_DISTANCE_PT[clip];
   let best: (PlanPushResult<W> & { away: number }) | null = null;
+  const stripTop = (win: ListedWindow): number => win.y + EDGE_STRIP_PT;
+  const stripBottom = (win: ListedWindow): number => win.y + win.height - EDGE_STRIP_PT;
 
   for (let i = 0; i < windows.length; i++) {
     const win = windows[i];
@@ -183,15 +188,16 @@ export function planPush<W extends ListedWindow>(args: {
       const standFeetY = floorOnly
         ? feet.y
         : Math.min(
-            Math.max(feet.y, win.y + contactAboveFeet),
-            win.y + win.height + contactAboveFeet,
+            Math.max(feet.y, stripTop(win) + contactAboveFeet),
+            stripBottom(win) + contactAboveFeet,
           );
       const contactY = standFeetY - contactAboveFeet;
-      if (contactY < win.y || contactY > win.y + win.height) continue;
+      if (contactY < stripTop(win) || contactY > stripBottom(win)) continue;
       const standX = standFeetX - offsetX;
       const standY = standFeetY - offsetY;
       const onHerFloor = standFeetY === feet.y;
-      if (onHerFloor && !walkable.some((s) => standX >= s.left && standX <= s.right)) continue;
+      const walk = onHerFloor && walkable.some((s) => standX >= s.left && standX <= s.right);
+      if (floorOnly && !walk) continue;
       if (edgeCovered(windows, i, side, contactY)) continue;
       const whole = staysWholeOnScreen(label);
       const endX = slideEnd({ frame: win, direction, distance, monitors, whole });
@@ -204,12 +210,12 @@ export function planPush<W extends ListedWindow>(args: {
       };
       if (!insideWorkArea(atStand, monitors)) continue;
       const away = Math.hypot(standFeetX - feet.x, standFeetY - feet.y);
-      if (best === null || away < best.away) {
-        best = { window: win, side, standX, standY, endX, away };
+      if (best === null || (walk && !best.walk) || (walk === best.walk && away < best.away)) {
+        best = { window: win, side, standX, standY, endX, walk, away };
       }
     }
   }
   if (best === null) return null;
-  const { window, side, standX, standY, endX } = best;
-  return { window, side, standX, standY, endX };
+  const { window, side, standX, standY, endX, walk } = best;
+  return { window, side, standX, standY, endX, walk };
 }
