@@ -10,7 +10,6 @@
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "core:event:allow-emit-to",
-    "core:webview:allow-get-all-webviews",
     "core:window:allow-get-all-windows",
     "core:window:allow-destroy",
     "core:window:allow-start-dragging",
