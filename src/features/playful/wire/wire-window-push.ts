@@ -11,6 +11,10 @@ import { screenCursor, screenWindowByLabel } from "../../../io/window/geometry/t
 import { settingsWindowLabel } from "../../../io/window/openers/settings-window";
 import { THREADS_WINDOW_LABEL } from "../../../io/window/openers/threads-window";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
+import {
+  createWindowMovePermission,
+  type WindowMovePermissionState,
+} from "../../../io/window/window-move-permission";
 import { createLogger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
 import type { MoodEmotion } from "../../../settings/mood/mood-store";
@@ -21,7 +25,6 @@ import { createIdlePush } from "../ambient/window-push/idle-push";
 import {
   createWindowPush,
   type OtherAppsDeps,
-  type WindowMovePermission,
   type WindowPushDeps,
   type WindowPushLast,
 } from "../ambient/window-push/window-push";
@@ -70,7 +73,7 @@ export interface WindowPushWireDeps {
   windowByLabel?: WindowPushDeps["windowByLabel"];
   primaryButtonDown?: WindowPushDeps["primaryButtonDown"];
   cursor?: WindowPushDeps["cursor"];
-  windowMovePermission?: () => Promise<WindowMovePermission>;
+  windowMovePermission?: () => Promise<WindowMovePermissionState>;
   foreignWindowCheck?: (pid: number, windowNumber: number) => Promise<ForeignWindowCheck>;
   moveForeignWindow?: (pid: number, windowNumber: number, x: number) => Promise<boolean>;
   windowBounds?: (windowNumber: number) => Promise<WindowRect | null>;
@@ -102,9 +105,7 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
       ? {
           enabled: () => deps.otherAppsEnabled?.() ?? false,
           excluded: (app) => deps.excludedApps?.includes(app) ?? false,
-          permission:
-            deps.windowMovePermission ??
-            (() => invoke<WindowMovePermission>("window_move_permission")),
+          permission: deps.windowMovePermission ?? (() => createWindowMovePermission().read()),
           check:
             deps.foreignWindowCheck ??
             ((pid, windowNumber) =>

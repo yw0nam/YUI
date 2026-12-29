@@ -6,6 +6,7 @@ import type { WalkConfig } from "../../../../config/validators/avatar/types";
 import type { EmotionId, WindowPushAction, WindowRect } from "../../../../contract";
 import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
 import type { ScreenMonitor, ScreenWindow } from "../../../../io/window/geometry/screen-geometry";
+import type { WindowMovePermissionState } from "../../../../io/window/window-move-permission";
 import { createLogger } from "../../../../logger";
 import type { FaceLease, Renderer } from "../../../../renderer";
 import { type ChainClip, playClips } from "./clip-chain";
@@ -25,9 +26,6 @@ const log = createLogger("window-push");
 
 export type WindowPushCause = "settings_opened" | "idle";
 
-/** Whether the OS lets YUI move other apps' windows. */
-export type WindowMovePermission = "granted" | "denied" | "not_needed";
-
 /** Foreign-app windows and the native commands the idle push asks about them. */
 export interface OtherAppsDeps {
   /** The device-wide switch, read at each look. */
@@ -35,7 +33,7 @@ export interface OtherAppsDeps {
   /** Whether the app is on the Excluded apps list, read at each look. */
   excluded(app: string): boolean;
   /** Read once per idle push, only while the switch is on. */
-  permission(): Promise<WindowMovePermission>;
+  permission(): Promise<WindowMovePermissionState>;
   check(pid: number, windowNumber: number): Promise<ForeignWindowCheck>;
   /** True when written, false when the app was busy. Rejects when refused or gone. */
   move(pid: number, windowNumber: number, x: number): Promise<boolean>;
