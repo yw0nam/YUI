@@ -158,6 +158,7 @@ export function createPushScene(opts: PushSceneOpts = {}) {
   let buttonDown = opts.button ?? false;
   let cursorPoint = { ...(opts.cursor ?? { x: 0, y: 0 }) };
   const cursorReads: boolean[] = [];
+  const deferredCursor = { defer: false, resolve: null as (() => void) | null };
   let perched = opts.perched ?? opts.seat === "window";
   let armedWindow: number | null = opts.stroll ? 7 : null;
   let peekActive = opts.peekActive ?? false;
@@ -463,6 +464,12 @@ export function createPushScene(opts: PushSceneOpts = {}) {
   const cursor: WindowPushDeps["cursor"] = {
     point: async (fresh) => {
       cursorReads.push(fresh);
+      if (deferredCursor.defer) {
+        deferredCursor.defer = false;
+        await new Promise<void>((resolve) => {
+          deferredCursor.resolve = resolve;
+        });
+      }
       return { ...cursorPoint };
     },
   };
@@ -638,6 +645,13 @@ export function createPushScene(opts: PushSceneOpts = {}) {
     },
     setCursor: (x: number, y: number) => {
       cursorPoint = { x, y };
+    },
+    deferCursorRead: () => {
+      deferredCursor.defer = true;
+    },
+    releaseCursorRead: () => {
+      deferredCursor.resolve?.();
+      deferredCursor.resolve = null;
     },
     setPerched: (on: boolean) => {
       perched = on;

@@ -389,6 +389,33 @@ it("a button held elsewhere stops the slide once the window moves under the curs
   expect(h.x("settings")).toBe(stoppedAt);
 });
 
+it("an abort while a cursor read is pending writes no position after it", async () => {
+  const h = harness({ targets: [{ label: "settings", listed: SETTINGS_FRAME }] });
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+
+  await h.advance(1200);
+  await h.advance(STEP_MS);
+  await h.advance(300);
+  const written = h.written("settings");
+  expect(written.length).toBeGreaterThan(0);
+
+  h.deferCursorRead();
+  h.setButton(true);
+  h.setCursor(100, 100);
+  h.tick(STEP_MS);
+  await h.flush();
+  expect(h.cursorReads.length).toBeGreaterThan(0);
+
+  h.setSuspended(true);
+  await h.flush();
+  h.releaseCursorRead();
+  await h.flush();
+
+  expect(h.written("settings")).toEqual(written);
+  expect(h.x("settings")).toBe(written.at(-1));
+});
+
 it("plays the push in and out with the sweat mark on her floor", async () => {
   // Threads is listed 8 pt smaller on each side than its outer frame.
   const threads: TargetSpec = {
