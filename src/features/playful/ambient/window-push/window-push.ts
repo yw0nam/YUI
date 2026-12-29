@@ -1,4 +1,4 @@
-/** Window push: she kicks or pushes one of YUI's own windows aside. */
+/** Window push: she kicks or pushes one of YUI's own windows or another app's window aside. */
 
 import type { HoldOptions } from "../../../../ambient/locomotion/hold/holds";
 import { createPostureWait } from "../../../../ambient/locomotion/posture-wait";
