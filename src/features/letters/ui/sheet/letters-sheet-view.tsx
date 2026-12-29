@@ -20,8 +20,8 @@ import {
   SMALL_CROSS_PATHS,
 } from "../../../../ui/glyph/glyph-markup";
 import { type Locale, t } from "../../../../ui/i18n";
-import { relativeTime } from "../../../../ui/i18n/relative-time";
 import type { DrawStore } from "../../../../ui/react-root/draw-store";
+import { letterDate } from "./letter-date";
 
 /** Sheet height cap at 100 % text; larger text sizes expand to the window's work area. */
 const SHEET_CAP_PX = 500;
@@ -190,11 +190,11 @@ export function LettersSheetView({ store, actions }: LettersSheetViewProps) {
 
   const title =
     mode === "open" && shownOpen
-      ? relativeTime(shownOpen.written_at, now)
+      ? letterDate(shownOpen.written_at, now)
       : mode === "past"
         ? t("letters.past")
         : mode === "pastone" && shownPast
-          ? relativeTime(shownPast.written_at, now)
+          ? letterDate(shownPast.written_at, now)
           : t("letters.title");
 
   const showBack = mode === "past" || mode === "pastone";
@@ -288,7 +288,7 @@ export function LettersSheetView({ store, actions }: LettersSheetViewProps) {
                       >
                         <span className="yui-letters__past-first">{previewLine(letter.text)}</span>
                         <span className="yui-letters__past-when">
-                          {relativeTime(letter.written_at, now)}
+                          {letterDate(letter.written_at, now)}
                         </span>
                       </button>
                     </li>
