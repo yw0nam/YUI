@@ -12,7 +12,7 @@ import type { BusEnvelope } from "../core/event-bus";
 import type { Tier2TriggerFamily } from "../core/trigger-family";
 import { SIGNAL_ENVELOPE } from "../test-helpers";
 import { renderClientContext } from "./client-context-text";
-import { buildClientContext } from "./context-builder";
+import { buildClientContext, buildContext } from "./context-builder";
 
 const NOW = 1_717_000_600_000; // 10min after the shared `since` fixtures below (1_717_000_000_000)
 const SINCE = 1_717_000_000_000;
@@ -673,6 +673,40 @@ describe("renderClientContext — mood and together lines", () => {
     expect(lines[moodAt + 1]).toBe("mood direction: Keep her mood subtle in tone.");
     expect(directionLines(baseContext({ kind: "user" }), wording)).toEqual([]);
     expect(directionLines(mooded, {})).toEqual([]);
+  });
+});
+
+describe("renderClientContext — letter lines", () => {
+  const DAY = 86_400_000;
+  const ENV: BusEnvelope = {
+    source: "user_input_source",
+    event_name: "user.text_submitted",
+    ts: NOW,
+    payload: { text: "hi" },
+  };
+
+  async function letterLines(letters: ClientContext["letters"]): Promise<string[]> {
+    const built = await buildContext(ENV, letters ? { getLetters: () => letters } : {});
+    return renderClientContext(built.clientContext, NOW)
+      .split("\n")
+      .filter((line) => line.startsWith("letter:"));
+  }
+
+  it("renders one line per open letter with its written and read age, and cuts a long text at 40 characters", async () => {
+    const long = `${"a".repeat(39)}😀tail`;
+    expect(
+      await letterLines([
+        { text: "Come sit with me by the window", written_at: NOW - 2 * DAY, read_at: null },
+        { text: "I kept your seat warm", written_at: NOW - 3 * DAY, read_at: NOW - 3_600_000 },
+        { text: long, written_at: NOW - DAY, read_at: null },
+      ]),
+    ).toEqual([
+      'letter: "Come sit with me by the window" (written 2d ago, unread)',
+      'letter: "I kept your seat warm" (written 3d ago, read 1h ago)',
+      `letter: "${"a".repeat(39)}😀…" (written 1d ago, unread)`,
+    ]);
+    expect(await letterLines([])).toEqual([]);
+    expect(await letterLines(undefined)).toEqual([]);
   });
 });
 
