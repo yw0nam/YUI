@@ -147,9 +147,10 @@ const INSTANT_REPLY_EVENT_NAMES = new Set([
 ]);
 
 /**
- * Instant replies are immediate reactions to physical interaction, or to the user's answer in the
- * Quit take — they skip the TTFT thinking filler, since a deliberative "thinking" bridge before an
- * instant reply feels wrong. Client-only render policy; never sent to the backend.
+ * Instant replies are immediate reactions to physical interaction, to the user's answer in the
+ * Quit take, or to the kick at the Settings window — they skip the TTFT thinking filler, since a
+ * deliberative "thinking" bridge before an instant reply feels wrong. Client-only render policy;
+ * never sent to the backend.
  */
 export function isInstantReplyTurn(
   env: Pick<BusEnvelope, "source" | "event_name" | "payload">,

@@ -138,7 +138,7 @@ const AWAY_WORDING = {
 const WINDOW_PUSH_VERB = {
   push: "pushed",
   kick: "kicked",
-} satisfies Record<NonNullable<StateBody["window_push"]>["clip"], string>;
+} satisfies Record<NonNullable<StateBody["window_push"]>["action"], string>;
 
 function perchLabel(perched: Posture["perched_on"]): string {
   const label = perched?.app ?? perched?.window_title;
@@ -175,7 +175,7 @@ function renderBody(bodyState: ClientContext["body_state"]): string | undefined 
   // A turn wakes her, so a doze it finds running reads as over.
   const woke = doze ? `, woke ${doze.woke_min_ago ?? 0}min ago from a ${doze.for_min}min doze` : "";
   const pushed = window_push
-    ? `, ${WINDOW_PUSH_VERB[window_push.clip]} the ${window_push.window} window aside ${window_push.ago_min}min ago`
+    ? `, ${WINDOW_PUSH_VERB[window_push.action]} the ${window_push.window} window aside ${window_push.ago_min}min ago`
     : "";
   const holds = poseHolds(bodyState.posture)
     ? "; the pose holds: a cue's emotion_id plays, its motion_id is dropped"

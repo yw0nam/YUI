@@ -356,7 +356,7 @@ The duration is the posture's; the tape has none of its own in the line. An X of
 
 #### Window push
 
-`body_state.window_push` records the last window she pushed or kicked aside at idle: `{ window, clip, ago_min }`. `window` is `Settings` or `Threads`. `clip` is `push` or `kick`.
+`body_state.window_push` records the last window she pushed or kicked aside at idle: `{ window, action, ago_min }`. `window` is `Settings` or `Threads`. `action` is `push` or `kick`.
 
 The line adds `, pushed the Threads window aside 12min ago` after the duration, with `kicked` for a kick. The fact is absent once it is 30 minutes old, and for a kick that gave a turn of its own.
 
@@ -898,9 +898,9 @@ The bubble's quote slot carries no trigger line of its own; a waited cue riding 
 trigger: window; the user opened the Settings window, and the character kicked it aside
 ```
 
-`proactive.window_kicked` fires when the user opens the Settings window while the character's Mood is `angry`, and the character kicks it aside. The character's reaction is the backend's judgment.
+`proactive.window_kicked` fires when the user opens the Settings window while the character's Mood is `angry`, and the character kicks it aside. It is an instant reply, with no thinking filler first; the character's reaction is the backend's judgment.
 
-The `ClientContext` field is `trigger.window_kicked?: { window }`. `window` is `Settings` or `Threads`. `trigger.reacted` carries the face and motion the kick showed. Do-not-disturb drops the trigger; it skips pacing and presence waits.
+The `ClientContext` field is `trigger.window_kicked?: true`. `trigger.reacted` carries the face and motion the kick showed. Do-not-disturb drops the trigger; it skips pacing and presence waits.
 
 The bubble's quote slot carries no trigger line of its own.
 

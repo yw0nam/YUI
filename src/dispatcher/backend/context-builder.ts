@@ -13,7 +13,7 @@ import type {
   StateReader,
   TriggerMeta,
 } from "../../contract";
-import { isAttitude, isControlReactionKind, isWindowPushWindow } from "../../contract/types";
+import { isAttitude, isControlReactionKind } from "../../contract/types";
 import type { OverheardBlock } from "../../io/chat/conversation/overheard/overheard-reader";
 import { isGuideKey } from "../../io/guide/guide-docs";
 import { targetLabel } from "../../settings/relations/relation-targets";
@@ -307,9 +307,7 @@ function uiControlChangedOf(env: BusEnvelope): TriggerMeta["ui_control_changed"]
 }
 
 function windowKickedOf(env: BusEnvelope): TriggerMeta["window_kicked"] | undefined {
-  if (fieldOf(env) !== "window_kicked") return undefined;
-  const kickedWindow = env.payload?.window;
-  return isWindowPushWindow(kickedWindow) ? { window: kickedWindow } : undefined;
+  return fieldOf(env) === "window_kicked" ? true : undefined;
 }
 
 function durationOf(env: BusEnvelope): number | undefined {

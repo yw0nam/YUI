@@ -15,7 +15,7 @@ import type {
   StateCore,
   StateReader,
   StateSnapshot,
-  WindowPushClip,
+  WindowPushAction,
   WindowPushWindow,
 } from "../../contract";
 import type { ActiveMood } from "../../settings/mood/mood-store";
@@ -43,8 +43,8 @@ export interface StateReaderPorts {
   away(): AwayKind;
   /** Her last doze in the armchair, in epoch ms, or null. */
   doze(): { since: number; wokeAt: number | null } | null;
-  /** The last window push and when it happened, or null. */
-  windowPush?(): { window: WindowPushWindow; clip: WindowPushClip; since: number } | null;
+  /** The last window push and when it happened, or null; null for a kick that gave a turn of its own. */
+  windowPush?(): { window: WindowPushWindow; action: WindowPushAction; since: number } | null;
   output(): OutputState;
   frontmost(): FrontmostState | undefined;
   /** The Rest, Focus or off span holding her own turns, or null. */
@@ -77,8 +77,8 @@ export interface StateReaderPorts {
 
 const MINUTE = 60_000;
 
-/** How many minutes the body fact of a window push lasts. */
-const WINDOW_PUSH_FACT_MIN = 30;
+/** How long the body fact of a window push lasts. */
+const WINDOW_PUSH_FACT_MS = 30 * MINUTE;
 
 /** `max(0, round((nowMs - sinceMs) / 60000))`. */
 export function minutesSince(sinceMs: number, nowMs: number): number {
@@ -184,7 +184,6 @@ export function createStateReader(ports: StateReaderPorts): StateReader {
     const mood = ports.mood(at);
     const doze = ports.doze();
     const windowPush = ports.windowPush?.();
-    const windowPushAgoMin = windowPush ? minutesSince(windowPush.since, at) : null;
     const rest = ports.rest();
     const held = ports.frontmost();
     const frontmost = held && hidden(held.app) ? undefined : held;
@@ -208,12 +207,12 @@ export function createStateReader(ports: StateReaderPorts): StateReader {
               },
             }
           : {}),
-        ...(windowPush && windowPushAgoMin !== null && windowPushAgoMin <= WINDOW_PUSH_FACT_MIN
+        ...(windowPush && at - windowPush.since < WINDOW_PUSH_FACT_MS
           ? {
               window_push: {
                 window: windowPush.window,
-                clip: windowPush.clip,
-                ago_min: windowPushAgoMin,
+                action: windowPush.action,
+                ago_min: minutesSince(windowPush.since, at),
               },
             }
           : {}),

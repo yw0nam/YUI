@@ -297,9 +297,9 @@ function uiControlPhrase(item: TriggerItem): string {
 }
 
 function windowKickedPhrase(item: TriggerItem): string {
-  const kicked = item.window_kicked;
-  if (!kicked) return "window";
-  return `window; the user opened the ${oneLine(kicked.window)} window, and the character kicked it aside`;
+  return item.window_kicked
+    ? "window; the user opened the Settings window, and the character kicked it aside"
+    : "window";
 }
 
 function familyOf(item: TriggerItem): Tier2TriggerFamily {

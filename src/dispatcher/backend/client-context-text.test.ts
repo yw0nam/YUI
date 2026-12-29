@@ -2749,7 +2749,7 @@ describe("renderClientContext — trigger and waited phrase fixtures", () => {
       source: "os_event_watcher",
       event_name: "proactive.window_kicked",
       ts: FIXTURE_AT,
-      payload: { window: "Settings" },
+      payload: {},
     },
     noticed: {
       source: "noticing",

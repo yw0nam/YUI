@@ -325,18 +325,15 @@ export interface DozeFact {
 }
 
 /** The YUI windows a window push moves aside. */
-export const WINDOW_PUSH_WINDOWS = ["Settings", "Threads"] as const;
-export type WindowPushWindow = (typeof WINDOW_PUSH_WINDOWS)[number];
-export const isWindowPushWindow = (v: unknown): v is WindowPushWindow =>
-  typeof v === "string" && (WINDOW_PUSH_WINDOWS as readonly string[]).includes(v);
+export type WindowPushWindow = "Settings" | "Threads";
 
-/** How she moved a window aside. */
-export type WindowPushClip = "push" | "kick";
+/** How she moved the window aside. */
+export type WindowPushAction = "push" | "kick";
 
 /** The last window she moved aside at idle, in whole minutes. */
 export interface WindowPushFact {
   window: WindowPushWindow;
-  clip: WindowPushClip;
+  action: WindowPushAction;
   ago_min: number;
 }
 
@@ -707,7 +704,7 @@ export interface TriggerMeta {
   /** proactive.ui_control_changed — the user changed one of the character's controls. */
   ui_control_changed?: { control: ControlReactionKind; value: string };
   /** proactive.window_kicked — the user opened the Settings window and the character kicked it aside. */
-  window_kicked?: { window: WindowPushWindow };
+  window_kicked?: true;
   /** proactive.head_pat — the hold in whole seconds, at least 1. */
   duration_s?: number;
   /** proactive.dropped — the fall distance in screen points. */
