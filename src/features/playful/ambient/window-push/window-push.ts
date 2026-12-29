@@ -248,6 +248,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
           window: freshTarget,
           travel: fresh.endX - fresh.window.x,
           now,
+          buttonDown: () => deps.primaryButtonDown(),
           signal,
           onTick: (cb) => deps.renderer.onTick(cb),
         });
