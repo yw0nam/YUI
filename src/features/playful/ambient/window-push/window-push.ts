@@ -95,10 +95,16 @@ export interface WindowPushDeps {
 }
 
 const KICK_MOTION = "window_kick";
+const PUSH_IN_MOTION = "window_push_in";
+const PUSH_OUT_MOTION = "window_push_out";
 /** The clips are authored at 30 fps. */
 const FPS = 30;
 /** The kick's impact is frame 36 of `window_kick`. */
 const KICK_CONTACT_S = 36 / FPS;
+/** Friction breaks at frame 19 of `window_push_out`. */
+const PUSH_CONTACT_S = 19 / FPS;
+/** Her brow wipe is frame 72 of `window_push_out`. */
+const BROW_WIPE_S = 72 / FPS;
 /** After she arrives beside the window, a fresh plan further than this gives up. */
 const PLACE_TOLERANCE_PT = 24;
 
@@ -107,8 +113,14 @@ function reasonOf(signal: AbortSignal): string {
   return typeof signal.reason === "string" ? signal.reason : "cancelled";
 }
 
-function kickClip(side: "left" | "right"): ChainClip {
-  return { id: KICK_MOTION, mirror: side === "left", contactS: KICK_CONTACT_S };
+/** The clips of one push, in order, with the side the window sits on mirrored. */
+function chainClips(clip: PushClip, side: "left" | "right"): ChainClip[] {
+  const mirror = side === "left";
+  if (clip === "kick") return [{ id: KICK_MOTION, mirror, contactS: KICK_CONTACT_S }];
+  return [
+    { id: PUSH_IN_MOTION, mirror },
+    { id: PUSH_OUT_MOTION, mirror, contactS: PUSH_CONTACT_S, markS: BROW_WIPE_S },
+  ];
 }
 
 /** Why the window stays at contact, or null when she may slide it: the user has it. */
@@ -214,11 +226,13 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       const plan = fresh.plan;
       const target = fresh.target;
 
-      // Her face and mark for the push, held until the clip ends.
-      faceLease = deps.renderer.showFace({ id: "angry" });
-      if (faceLease) reacted.face = "angry";
-      deps.renderer.showReactionMark("anger");
-      marked = true;
+      // A kick shows her angry face and mark, held until the clip ends.
+      if (clip === "kick") {
+        faceLease = deps.renderer.showFace({ id: "angry" });
+        if (faceLease) reacted.face = "angry";
+        deps.renderer.showReactionMark("anger");
+        marked = true;
+      }
 
       // Play the clips; at the contact frame, slide the window if the user has not got it.
       const contact: {
@@ -244,10 +258,14 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       };
       const result = await playClips({
         renderer: deps.renderer,
-        clips: [kickClip(plan.side)],
+        clips: chainClips(clip, plan.side),
         signal,
         onContact: () => {
           contact.work = atContact();
+        },
+        onMark: () => {
+          deps.renderer.showReactionMark("sweat");
+          marked = true;
         },
       });
       if (result.played !== null) reacted.motion = result.played;

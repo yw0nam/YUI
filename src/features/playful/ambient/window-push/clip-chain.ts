@@ -10,6 +10,8 @@ export interface ChainClip {
   mirror: boolean;
   /** Playhead time (s) when `onContact` fires, once for this clip. */
   contactS?: number;
+  /** Playhead time (s) when `onMark` fires, once for this clip. */
+  markS?: number;
 }
 
 export interface ClipChainResult {
@@ -28,10 +30,12 @@ export interface ClipChainArgs {
   signal: AbortSignal;
   /** Called once per clip whose playhead crosses its contact time. */
   onContact(clip: ChainClip): void;
+  /** Called once per clip whose playhead crosses its mark time. */
+  onMark?: (clip: ChainClip) => void;
 }
 
 export function playClips(args: ClipChainArgs): Promise<ClipChainResult> {
-  const { renderer, clips, signal, onContact } = args;
+  const { renderer, clips, signal, onContact, onMark } = args;
   return new Promise<ClipChainResult>((resolve) => {
     let index = 0;
     let played: string | null = null;
@@ -39,6 +43,7 @@ export function playClips(args: ClipChainArgs): Promise<ClipChainResult> {
     /** The motion id this chain expects to hold the body; a different started motion took it. */
     let expecting: string | null = null;
     let contacted = false;
+    let marked = false;
     let prevTime = 0;
     let done = false;
     let offTick: () => void = () => {};
@@ -66,6 +71,7 @@ export function playClips(args: ClipChainArgs): Promise<ClipChainResult> {
     const startClip = (i: number): boolean => {
       index = i;
       contacted = false;
+      marked = false;
       prevTime = 0;
       expecting = clips[i].id;
       const next = renderer.playMotion({ id: clips[i].id, mirror: clips[i].mirror });
@@ -96,6 +102,10 @@ export function playClips(args: ClipChainArgs): Promise<ClipChainResult> {
       ) {
         contacted = true;
         onContact(clip);
+      }
+      if (clip.markS !== undefined && !marked && prevTime < clip.markS && t >= clip.markS) {
+        marked = true;
+        onMark?.(clip);
       }
       prevTime = t;
       const duration = renderer.getMotionDuration(clip.id);
