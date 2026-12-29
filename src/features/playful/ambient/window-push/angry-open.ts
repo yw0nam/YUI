@@ -30,6 +30,12 @@ export function createAngryOpen(deps: AngryOpenDeps): () => Promise<void> {
         return;
       }
     }
-    deps.renderer.playMotion({ id: SULK_MOTION_ID });
+    if (
+      deps.availability.canStartMotion() &&
+      deps.availability.isConversationFree() &&
+      !deps.reducedMotion()
+    ) {
+      deps.renderer.playMotion({ id: SULK_MOTION_ID });
+    }
   };
 }
