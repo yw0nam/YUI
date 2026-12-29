@@ -27,6 +27,13 @@ const RIGHT_MONITOR: ScreenMonitor = {
   scaleFactor: 1,
 };
 
+/** A taller screen to its right, whose floor is y = 1400. */
+const TALL_RIGHT_MONITOR: ScreenMonitor = {
+  bounds: { x: 1920, y: 0, width: 2560, height: 1440 },
+  workArea: { x: 1920, y: 40, width: 2560, height: 1360 },
+  scaleFactor: 1,
+};
+
 type SlideEndCase = {
   name: string;
   frame: ScreenRect;
@@ -88,6 +95,7 @@ const SETTINGS_RIGHT: ListedWindow = {
   height: 680,
   ownLabel: "settings",
 };
+const TALL_SETTINGS_RIGHT: ListedWindow = { ...SETTINGS_RIGHT, height: 1000 };
 const THREADS: ListedWindow = { x: 700, y: 300, width: 500, height: 680, ownLabel: "threads" };
 const HIGH_SETTINGS: ListedWindow = { x: 900, y: 0, width: 500, height: 600, ownLabel: "settings" };
 const LEFT_COVER: ListedWindow = { x: 500, y: 0, width: 400, height: 1080, ownLabel: null };
@@ -182,6 +190,21 @@ describe("planPush", () => {
         standX: 2214,
         standY: 680,
         endX: 2700,
+        walk: false,
+      },
+    },
+    {
+      name: "appears on the floor of the monitor that holds the window",
+      windows: [TALL_SETTINGS_RIGHT],
+      targets: ["settings"],
+      monitors: [MONITOR, TALL_RIGHT_MONITOR],
+      floorOnly: false,
+      expected: {
+        window: TALL_SETTINGS_RIGHT,
+        side: "left",
+        standX: 2214,
+        standY: 1040,
+        endX: 2800,
         walk: false,
       },
     },
