@@ -8,13 +8,13 @@ import { createSettingsVisit } from "../../features/settings-visit";
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
 import { readCharacterAnchor } from "../../io/window/geometry/footprint";
 import { placeFrameAtScale } from "../../io/window/geometry/tauri-frame-window";
+import { settingsWindowLabel } from "../../io/window/openers/settings-window";
 import type { HitTestController } from "../../io/window/pet/hit-test";
 import { waitRefit } from "../../io/window/pet/page-refit";
 import { attachDock, detachDock, onSettingsStageEnded } from "../../io/window/pet/window-dock";
 import { createLogger } from "../../logger";
 import type { Renderer } from "../../renderer";
 import type { ActiveMood } from "../../settings/mood/mood-store";
-import { windowLabel } from "../../settings/preset/pet-windows";
 import { isTauri, isWindows } from "../../tauri-env";
 import type { wireLocomotion } from "./wire-locomotion";
 
@@ -60,7 +60,7 @@ export function wireSettingsVisit(deps: {
 }): { place(): Place } {
   if (!isTauri()) return { place: () => "desktop" };
   const { boundId, locomotion, register } = deps;
-  const settingsLabel = boundId === null ? "settings" : windowLabel("settings", boundId);
+  const settingsLabel = settingsWindowLabel(boundId);
   const settingsVisit = (deps.createSettingsVisit ?? createSettingsVisit)({
     settingsLabel,
     storage: sessionStorage,

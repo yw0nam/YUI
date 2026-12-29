@@ -1,14 +1,35 @@
 /** Wires the window push: its three rules, the idle tick, the Settings kick trigger and the clip preload. */
 
+import { invoke } from "@tauri-apps/api/core";
 import type { CharacterAvailability } from "../../../ambient/availability/character-availability";
 import type { PlayfulConfig, WalkConfig } from "../../../config/validators/avatar/types";
+import type { WindowRect } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
+import { createIdleTickRunner } from "../../../dispatcher/sources/idle-tick-runner";
 import type { ReadFootprint } from "../../../io/window/geometry/footprint";
+import { screenWindowByLabel } from "../../../io/window/geometry/tauri-frame-window";
+import { settingsWindowLabel } from "../../../io/window/openers/settings-window";
+import { THREADS_WINDOW_LABEL } from "../../../io/window/openers/threads-window";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
+import { createLogger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
 import type { MoodEmotion } from "../../../settings/mood/mood-store";
-import type { WindowPushDeps, WindowPushLast } from "../ambient/window-push/window-push";
+import { createAngryOpen } from "../ambient/window-push/angry-open";
+import { createIdlePush } from "../ambient/window-push/idle-push";
+import {
+  createWindowPush,
+  type WindowPushDeps,
+  type WindowPushLast,
+} from "../ambient/window-push/window-push";
 import type { PlayfulGate } from "../dispatcher/playful-gate";
+
+/** The registered clips a push plays, preloaded before the first one starts. */
+const WINDOW_PUSH_CLIP_IDS = [
+  "window_kick",
+  "window_push_in",
+  "window_push_heave",
+  "window_push_out",
+] as const;
 
 export interface WindowPushWireDeps {
   /** This pet window's bound preset, or null for main. */
@@ -56,10 +77,77 @@ export interface WindowPushWiring {
   dispose(): void;
 }
 
-export function wireWindowPush(_deps: WindowPushWireDeps): WindowPushWiring {
+export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
+  const now = deps.now ?? Date.now;
+  const random = deps.random ?? Math.random;
+  const log = createLogger("wire-window-push");
+  const settingsLabel = settingsWindowLabel(deps.boundId);
+  const targets = [settingsLabel, THREADS_WINDOW_LABEL];
+  const windowPush = createWindowPush({
+    listWindows:
+      deps.listWindows ?? (() => invoke<WindowRect[]>("list_windows", { ownWindows: true })),
+    windowByLabel: deps.windowByLabel ?? screenWindowByLabel,
+    primaryButtonDown: deps.primaryButtonDown ?? (() => invoke<boolean>("primary_button_is_down")),
+    frame: deps.locomotion.frame,
+    footprint: deps.footprint,
+    walk: deps.walk,
+    locomotion: deps.locomotion,
+    peek: deps.peek,
+    gate: deps.gate,
+    hold: deps.hold,
+    walker: deps.locomotion.walker,
+    targets: () => targets,
+    renderer: deps.renderer,
+    hitTest: deps.hitTest,
+    now,
+  });
+  let lastIdleMs = 0;
+  const idlePush = createIdlePush({
+    pushNearby: (clip) => windowPush.pushNearby(clip),
+    idleMs: () => lastIdleMs,
+    canStartMotion: () => deps.availability.canStartMotion(),
+    isFree: () => deps.availability.isFree(),
+    etiquetteAllows: () => deps.gate.etiquetteAllows(),
+    mood: deps.mood,
+    random,
+    getConfig: deps.config,
+    now,
+  });
+  const runner = createIdleTickRunner({
+    listen: deps.listen,
+    log,
+    onTick: (tick) => {
+      lastIdleMs = tick.idleMs;
+      void idlePush.onTick();
+    },
+  });
+  const angryOpen = createAngryOpen({
+    gate: deps.gate,
+    availability: deps.availability,
+    kick: () => windowPush.kickSettings(settingsLabel),
+    renderer: deps.renderer,
+    reducedMotion: deps.reducedMotion,
+  });
+  const offDone = windowPush.onDone((done) => {
+    if (done.cause !== "settings_opened") return;
+    deps.bus.push({
+      source: "os_event_watcher",
+      event_name: "proactive.window_kicked",
+      ts: now(),
+      payload: { reacted: done.reacted },
+    });
+  });
+  void Promise.all(WINDOW_PUSH_CLIP_IDS.map((id) => deps.renderer.preloadMotion(id))).catch((err) =>
+    log.warn("preload_failed", { error: String(err) }),
+  );
+  void runner.start();
   return {
-    async onSettingsOpenedAngry() {},
-    lastPush: () => null,
-    dispose() {},
+    onSettingsOpenedAngry: angryOpen,
+    lastPush: () => windowPush.lastPush(),
+    dispose() {
+      runner.stop();
+      offDone();
+      windowPush.dispose();
+    },
   };
 }
