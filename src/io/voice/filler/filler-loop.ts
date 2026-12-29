@@ -2,8 +2,8 @@
  * Bounded, event-aware TTFT filler scheduler — owns WHAT/WHEN to speak while a turn is thinking.
  *
  * Lifecycle:
- *   start()           — mark active, speak the first phrase (or arm the first repeat), reset
- *                        per-turn state (bags persist across turns for the app's lifetime).
+ *   start(opening)     — mark active, speak the opening tier's first phrase (or arm the first
+ *                        repeat), reset per-turn state (bags persist across turns for the app's lifetime).
  *   onUtteranceDone()  — in phase "filler", arms the next repeat (backed off by gap_growth) or,
  *                        once max_repeats is spent, arms the single long_wait phrase; if a tool
  *                        phrase is waiting, arms the tool-gap timer instead.
@@ -50,8 +50,10 @@ export interface FillerLoopDeps {
   random?: () => number;
 }
 
+export type FillerOpening = "first" | "wake_light" | "wake_deep";
+
 export interface FillerLoop {
-  start(): void;
+  start(opening?: FillerOpening): void;
   onUtteranceDone(): void;
   /** A tool call started running — queues its acknowledgment for after the current utterance + a short pause. */
   onToolRunning(toolId: string): void;
@@ -79,7 +81,11 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
   const rng = deps.random ?? Math.random;
 
   // One bag per tier, living for the app's lifetime — start() resets per-turn state, never these.
-  const firstBag = createShuffleBag(rng);
+  const openingBags: Record<FillerOpening, ShuffleBag> = {
+    first: createShuffleBag(rng),
+    wake_light: createShuffleBag(rng),
+    wake_deep: createShuffleBag(rng),
+  };
   const repeatBag = createShuffleBag(rng);
   const longWaitBag = createShuffleBag(rng);
   const defaultToolBag = createShuffleBag(rng);
@@ -207,7 +213,7 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
   }
 
   return {
-    start() {
+    start(opening: FillerOpening = "first") {
       cancelTimer();
       active = true;
       degraded = false;
@@ -221,8 +227,9 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
       longWaitOnly = false;
       if (paused) return;
       const pool = deps.getPools();
-      if (pool.first.length > 0) {
-        speakIfAllowed(firstBag.draw(pool.first)!);
+      const openingPool = pool[opening];
+      if (openingPool.length > 0) {
+        speakIfAllowed(openingBags[opening].draw(openingPool)!);
       } else if (pool.repeat.length > 0 || pool.long_wait.length > 0) {
         // Even with an empty repeat pool, the self-driving repeat callback (see scheduleRepeat)
         // carries nothing-to-speak cycles forward until long_wait is reached.

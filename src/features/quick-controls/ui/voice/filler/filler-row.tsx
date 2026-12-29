@@ -1,4 +1,4 @@
-/** The thinking-filler row: its switch at rest, and the language segment and fourteen phrase pools when opened. */
+/** The thinking-filler row: its switch at rest, and the language segment and sixteen phrase pools when opened. */
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { FillerLang } from "../../../../../config/validators/filler";
@@ -20,9 +20,11 @@ const LANG_OPTIONS = [
   { value: "ko", label: "한국어" },
 ] as const satisfies readonly { value: FillerLang; label: string }[];
 
-/** The fourteen textareas in the store's pool order, named after their moment. */
+/** The sixteen textareas in the store's pool order, named after their moment. */
 const FIELDS = [
   { key: "first", cls: "first" },
+  { key: "wake_light", cls: "wake-light" },
+  { key: "wake_deep", cls: "wake-deep" },
   { key: "repeat", cls: "repeat" },
   { key: "long_wait", cls: "long-wait" },
   { key: "timeout", cls: "timeout" },
@@ -103,6 +105,8 @@ export function FillerRow({
     const value = (key: PoolField["key"]): string => refs.current[key]?.value ?? "";
     settings.setCustomPool(settings.current().language, {
       first: parseLines(value("first")),
+      wake_light: parseLines(value("wake_light")),
+      wake_deep: parseLines(value("wake_deep")),
       repeat: parseLines(value("repeat")),
       long_wait: parseLines(value("long_wait")),
       timeout: parseLines(value("timeout")),

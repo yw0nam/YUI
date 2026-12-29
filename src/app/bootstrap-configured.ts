@@ -715,6 +715,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       register,
     });
     stateReader.bindDoze(focusChair.doze);
+    core.bindDozeDepth(focusChair.dozeDepth);
 
     await wireStageGestures({
       stage,

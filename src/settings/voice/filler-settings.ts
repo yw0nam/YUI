@@ -19,6 +19,8 @@ export type FillerStorage = PersistedStorage<FillerSettings>;
 
 export const LIST_TIERS = [
   "first",
+  "wake_light",
+  "wake_deep",
   "repeat",
   "long_wait",
   "timeout",

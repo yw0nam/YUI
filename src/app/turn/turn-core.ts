@@ -145,6 +145,8 @@ export interface TurnCore {
   setSources(sources: DispatcherSources): void;
   setProactiveSource(source: { noteInteraction(ts?: number): void }): void;
   setStrolling(walker: { isStrolling(): boolean }): void;
+  /** Binds the Focus armchair's doze depth, which picks the first filler line's tier. */
+  bindDozeDepth(get: () => "light" | "deep" | null): void;
   /** Binds the window's availability owner, which the tool panels' puzzled reaction asks. */
   setAvailability(availability: { isInTurnReactionFree(): boolean }): void;
   /** Starts the dispatcher on the bus. */
@@ -417,6 +419,7 @@ export async function wireTurnCore(
     setSources: turnWiring.setSources,
     setProactiveSource: turnVoice.setProactiveSource,
     setStrolling: turnVoice.setStrolling,
+    bindDozeDepth: turnVoice.bindDozeDepth,
     setAvailability: turnWiring.setAvailability,
     start: () => dispatcher.start(),
     submitVoice: unifiedVoice.segment,

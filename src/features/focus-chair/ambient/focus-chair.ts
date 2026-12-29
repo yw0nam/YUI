@@ -57,6 +57,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
   let quietSince = 0;
   let releaseGaze: (() => void) | null = null;
   let doze: Doze | null = null;
+  let depth: "light" | "deep" | null = null;
 
   const holdGaze = (held: boolean): void => {
     if (held) {
@@ -90,6 +91,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
       // A Focus started while she stands up finds her awake.
       quietSince = at;
       noteDoze(false, at);
+      depth = null;
       if (asked) {
         holdGaze(false);
         deps.renderer.setArmchair(null);
@@ -116,7 +118,9 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     const reducedMotion = deps.reducedMotion();
     const rest = restAt(at, reducedMotion);
     holdGaze(rest !== "watch");
-    noteDoze(sat && rest !== "watch", at);
+    const sleeping = sat && rest !== "watch";
+    noteDoze(sleeping, at);
+    depth = sleeping ? (rest === "light_doze" ? "light" : "deep") : null;
     deps.renderer.setArmchair({ rest, reducedMotion });
   };
 
@@ -136,6 +140,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     sat = false;
     asked = false;
     doze = null;
+    depth = null;
     failed = event === "failed";
     holdGaze(false);
   });
@@ -145,7 +150,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
 
   return {
     doze: () => doze,
-    dozeDepth: () => null,
+    dozeDepth: () => depth,
     dispose() {
       clearInterval(timer);
       deps.stage.removeEventListener("pointerdown", restartQuiet, true);

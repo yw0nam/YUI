@@ -7,6 +7,8 @@
   "pools": {
     "ja": {
       "first": ["うーん…", "そうだね…"],
+      "wake_light": ["はっ…!", "…ね、寝てないよ。"],
+      "wake_deep": ["んん…", "…ん、起きた。"],
       "repeat": ["ええと…", "ちょっと待ってね…", "なるほど…"],
       "long_wait": ["ちょっと時間かかってるね…もう少し待ってて。"],
       "tool": {
@@ -27,6 +29,8 @@
     },
     "en": {
       "first": ["Let me think...", "Hmm..."],
+      "wake_light": ["Ah...!", "...I wasn't asleep."],
+      "wake_deep": ["Mmm...", "...Mm, I'm up."],
       "repeat": ["Well...", "Just a sec...", "Let me see..."],
       "long_wait": ["This is taking a bit — hang tight."],
       "tool": {
@@ -47,6 +51,8 @@
     },
     "ko": {
       "first": ["음…", "그건…"],
+      "wake_light": ["앗…!", "…아, 안 잤어."],
+      "wake_deep": ["으음…", "…응, 깼어."],
       "repeat": ["글쎄…", "잠깐만…", "어디 보자…"],
       "long_wait": ["좀 오래 걸리네… 조금만 더 기다려 줘."],
       "tool": {

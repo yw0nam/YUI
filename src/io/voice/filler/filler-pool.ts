@@ -19,6 +19,8 @@ import { createEmojiStripper } from "../tts/strip-emoji";
 export function emptyFillerPool(): FillerPool {
   return {
     first: [],
+    wake_light: [],
+    wake_deep: [],
     repeat: [],
     long_wait: [],
     tool: {},
@@ -67,22 +69,7 @@ export function phraseSentences(phrase: string): string[] {
 /** Every sentence the current pools can submit — the cacheable text of this turn. */
 export function fillerSubmissions(pool: FillerPool): Set<string> {
   const submissions = new Set<string>();
-  const phrases = [
-    ...pool.first,
-    ...pool.repeat,
-    ...pool.long_wait,
-    ...pool.timeout,
-    ...pool.unreachable,
-    ...pool.threads_open,
-    ...pool.threads_raise,
-    ...pool.ask_allow,
-    ...pool.ask_choose,
-    ...pool.ask_allow_interject,
-    ...pool.ask_choose_interject,
-    ...pool.resume,
-    ...pool.quit_confirm,
-    ...Object.values(pool.tool).flat(),
-  ];
+  const phrases = [...LIST_TIERS.flatMap((tier) => pool[tier]), ...Object.values(pool.tool).flat()];
   for (const phrase of phrases) {
     for (const sentence of phraseSentences(phrase)) submissions.add(sentence);
   }
