@@ -47,7 +47,7 @@ While it is on, a script runs with your rights. It can read your files, run prog
 
 ## Everyday routines and local help
 
-Her backend agent runs the routine; she is the face of it. Ask her to start a 25- or 50-minute **Focus** with you, and she asks for your Allow in her Ask window before the countdown starts. When it ends, the main character greets you and a short break starts. After the break she asks once about another.
+Her backend agent runs the routine; she is the face of it. Ask her to start a 25- or 50-minute **Focus**: if she agrees, she asks for your Allow in her Ask window before the countdown starts. When it ends, the main character greets you and a short break starts. After the break she asks once about another.
 
 A reminder you asked for reaches you at its time, in a **Focus** or a **Rest** too, and stays in her speech bubble until you press **Got it** or she says something else.
 

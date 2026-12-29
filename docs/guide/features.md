@@ -15,7 +15,7 @@ Everything YUI does, grouped by area. [What she can do](capabilities.md) covers 
 | Camera | Auto-framing, zoom with the wheel, orbit with Shift+drag, and a reset to the front view |
 | Speaking stance | She stands calmly while she speaks and gestures at about half of the sentences that carry no motion |
 | Relations | Her feelings toward you and the other characters, set by hand or by the backend |
-| Requests | She may take, bargain over or turn down any request, and says why in her own words |
+| Requests | She may take or bargain over any request, or turn one down and say why in her own words |
 
 The backend can pick all 10 emotions and the motions each character allows (9 shipped, plus the user's custom motions). Each emotion has a fallback.
 
