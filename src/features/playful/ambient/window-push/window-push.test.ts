@@ -53,6 +53,8 @@ describe("createWindowPush", () => {
     await h.advance(6000);
     expect(h.x("settings")).toBe(1420);
     expect(h.written("settings").at(-1)).toBe(1420);
+    // The cursor is only read while the button is down.
+    expect(h.cursorReads).toEqual([]);
   });
 
   it("calls onDone once, after the clip, with what played", async () => {
@@ -196,7 +198,10 @@ describe("createWindowPush", () => {
 
     // Just before the contact frame (1.2 s) the user has the window.
     await h.advance(1100);
-    if (button) h.setButton(true);
+    if (button) {
+      h.setCursor(1250, 400);
+      h.setButton(true);
+    }
     if (focused === "contact") h.target(label).focused = true;
     if (fullscreen) h.target(label).fullscreen = true;
     await h.advance(900);
@@ -311,6 +316,7 @@ it("a button pressed during the slide stops the writes", async () => {
   expect(written.length).toBeGreaterThan(0);
   expect(at).toBeLessThan(1420);
 
+  h.setCursor(1450, 400);
   h.setButton(true);
   await h.advance(1000);
 
@@ -320,6 +326,24 @@ it("a button pressed during the slide stops the writes", async () => {
   await h.advance(5000);
   expect(h.x("settings")).toBe(at);
   expect(h.done).toHaveLength(1);
+});
+
+it("a press outside the window held from before the contact does not stop the slide", async () => {
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    cursor: { x: 100, y: 100 },
+    button: true,
+  });
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+
+  await h.advance(1200);
+  await h.advance(800);
+
+  expect(h.x("settings")).toBe(1420);
+  expect(h.written("settings").at(-1)).toBe(1420);
+  expect(h.cursorReads.length).toBeGreaterThan(0);
+  expect(h.cursorReads.every((fresh) => fresh)).toBe(true);
 });
 
 it("plays the push in and out with the sweat mark on her floor", async () => {
@@ -563,6 +587,7 @@ it("sets lastPush on an idle push that moved a window and leaves it null after a
   expect(await stopped.push.pushNearby("push")).toBe(true);
   await stopped.flush();
   await stopped.advance(3600);
+  stopped.setCursor(1100, 400);
   stopped.setButton(true);
   await stopped.advance(5000);
   expect(stopped.done).toEqual([]);

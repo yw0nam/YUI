@@ -7,7 +7,7 @@ import type { WindowRect } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import { createIdleTickRunner } from "../../../dispatcher/sources/idle-tick-runner";
 import type { ReadFootprint } from "../../../io/window/geometry/footprint";
-import { screenWindowByLabel } from "../../../io/window/geometry/tauri-frame-window";
+import { screenCursor, screenWindowByLabel } from "../../../io/window/geometry/tauri-frame-window";
 import { settingsWindowLabel } from "../../../io/window/openers/settings-window";
 import { THREADS_WINDOW_LABEL } from "../../../io/window/openers/threads-window";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
@@ -61,6 +61,7 @@ export interface WindowPushWireDeps {
   listWindows?: WindowPushDeps["listWindows"];
   windowByLabel?: WindowPushDeps["windowByLabel"];
   primaryButtonDown?: WindowPushDeps["primaryButtonDown"];
+  cursor?: WindowPushDeps["cursor"];
   listen?: OsEventListen;
 }
 
@@ -88,6 +89,7 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
       deps.listWindows ?? (() => invoke<WindowRect[]>("list_windows", { ownWindows: true })),
     windowByLabel: deps.windowByLabel ?? screenWindowByLabel,
     primaryButtonDown: deps.primaryButtonDown ?? (() => invoke<boolean>("primary_button_is_down")),
+    cursor: deps.cursor ?? screenCursor(),
     frame: deps.locomotion.frame,
     footprint: deps.footprint,
     walk: deps.walk,

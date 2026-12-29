@@ -34,6 +34,8 @@ export function slideWindow(deps: {
   now(): number;
   /** Whether the primary mouse button is down now. */
   buttonDown(): Promise<boolean>;
+  /** The OS cursor in screen points. */
+  cursor: { point(fresh: boolean): Promise<{ x: number; y: number }> };
   /** Aborted with "target_gone" when the target closes before the contact. */
   abort: AbortController;
   onTick(cb: () => void): () => void;
