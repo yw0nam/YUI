@@ -1363,6 +1363,30 @@ it("leaves a foreign window in place when it is in use at the contact, and the c
   expect(h.done).toEqual([]);
 });
 
+it("plays the clip and leaves the foreign window when its app is excluded after the look before the contact", async () => {
+  const h = harness({
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
+    ],
+  });
+  expect(await h.push.pushNearby("push")).toBe(true);
+  await h.flush();
+
+  // The look after the walk chose Notes; the app is excluded during the clip, before the contact.
+  await h.advance(1100);
+  h.setExcludedApps(["Notes"]);
+  await h.advance(9000);
+
+  expect(h.foreign(0).writes).toEqual([]);
+  expect(h.foreign(0).outer.x).toBe(1200);
+  expect(h.played.filter((p) => p.id === "window_push_out")).toHaveLength(1);
+  expect(h.done).toEqual([]);
+});
+
 it("does not stop a slide whose window lags several steps behind, and stops one moved back", async () => {
   const lagging = harness({
     foreign: [
