@@ -430,4 +430,36 @@ describe("createWindowPush", () => {
     await h.advance(2000);
     expect(h.done).toHaveLength(1);
   });
+
+  it("vanishes beside a window she cannot walk to, then returns to her place before onDone", async () => {
+    const h = harness({
+      targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+      // Off the floor: no floor to walk on.
+      pet: { x: 500, y: 600, width: 300, height: 400 },
+    });
+
+    expect(await h.push.kickSettings("settings")).toBe(true);
+    await h.flush();
+
+    // She vanishes and appears beside Settings' left edge, then kicks.
+    expect(h.walkedTo).toEqual([]);
+    expect(h.events).toEqual(["vanish", "appear"]);
+    expect(h.petFrame.x).toBe(714);
+    expect(h.petFrame.y).toBe(600);
+    expect(h.played).toEqual([{ id: "window_kick", mirror: true }]);
+
+    // The kick moves the window; she stays beside it until the clip ends.
+    await h.advance(6900);
+    expect(h.x("settings")).toBe(1420);
+    expect(h.events).toEqual(["vanish", "appear"]);
+    expect(h.done).toEqual([]);
+
+    // The clip ends: she vanishes, appears back in her place, and then onDone fires.
+    await h.advance(100);
+    expect(h.events).toEqual(["vanish", "appear", "vanish", "appear"]);
+    expect(h.petFrame.x).toBe(500);
+    expect(h.petFrame.y).toBe(600);
+    expect(h.isHidden()).toBe(false);
+    expect(h.done).toEqual([{ windowLabel: "settings", clip: "kick", cause: "settings_opened" }]);
+  });
 });
