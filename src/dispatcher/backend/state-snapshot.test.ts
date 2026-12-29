@@ -159,13 +159,14 @@ describe("state-snapshot — Push and Pull parity", () => {
     );
   });
 
-  it("states how many items wait in a Focus, and a Rest's neither", async () => {
+  it("states that a Focus holds her voice and how many items wait, and a Rest's neither", async () => {
     const focus = fixture({
       rest: () => ({
         kind: "focus",
         choice: "focus_25",
         startedAt: NOW - 8 * 60_000,
         endsAt: NOW + 17 * 60_000,
+        voiceOff: true,
       }),
       waiting: () => 3,
     });
