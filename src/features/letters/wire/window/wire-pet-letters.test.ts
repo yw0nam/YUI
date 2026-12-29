@@ -44,7 +44,10 @@ const hoisted = vi.hoisted(() => {
         win.destroyed = true;
         state.windows.delete(label);
       }),
-      once: vi.fn(async () => () => {}),
+      once: vi.fn(async (_event: string, cb: () => void) => {
+        cb();
+        return () => {};
+      }),
       onMoved: vi.fn(async () => () => {}),
       outerPosition: vi.fn(async () => ({ x: win.frame.x, y: win.frame.y })),
       outerSize: vi.fn(async () => ({ width: win.frame.width, height: win.frame.height })),

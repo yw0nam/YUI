@@ -240,19 +240,74 @@ it("sends enter again when the page reports ready again after a reload", async (
   ctrl.dispose();
 });
 
-it("opens again at the last reported height when the page does not report one again", async () => {
+it("opens and enters after a close that came before the window existed", async () => {
+  const b = makeBridge();
+  const rect = vi.fn(async (height: number) => ({
+    x: 532,
+    y: 100,
+    width: 360,
+    height,
+    side: "right" as const,
+  }));
+  const ctrl = createLettersWindowController({ presetId: null, rect, bridge: b.bridge });
+
+  ctrl.open();
+  ctrl.close();
+  ctrl.open();
+  await flush();
+  b.emitOp({ op: "ready" });
+  b.emitOp({ op: "height", px: 300 });
+  await flush();
+
+  expect(lettersWin()?.shown).toBe(true);
+  expect(b.enters).toEqual([{ side: "right" }]);
+  ctrl.dispose();
+});
+
+it("keeps a dragged window where the user left it when she returns from Step aside", async () => {
+  const away = makeAway(false);
+  const { b, ctrl } = await openedFromMark(away);
+  lettersWin().frame.x = 300;
+  lettersWin().frame.y = 150;
+
+  away.set(true);
+  lettersWin().shown = false;
+  away.set(false);
+  await flush();
+
+  expect(lettersWin().frame).toEqual({ x: 300, y: 150, width: 360, height: 300 });
+  expect(lettersWin().shown).toBe(true);
+  expect(ctrl.isOpen()).toBe(true);
+  expect(b.enters.at(-1)).toEqual({ side: "right", resume: true });
+  ctrl.dispose();
+});
+
+it("sends leave and destroys the window after the exit, and an open during the exit keeps it and enters", async () => {
   const { b, ctrl } = await openedFromMark();
+  const win = lettersWin();
 
   ctrl.close();
-  await flush();
+  expect(b.leaves).toHaveLength(1);
   expect(ctrl.isOpen()).toBe(false);
+  await vi.advanceTimersByTimeAsync(100);
+  await flush();
+  expect(win.destroyed).toBe(false);
 
   ctrl.open();
   await flush();
-
-  expect(lettersWin().shown).toBe(true);
-  expect(lettersWin().frame).toEqual({ x: 532, y: 100, width: 360, height: 300 });
+  expect(win.destroyed).toBe(false);
+  expect(ctrl.isOpen()).toBe(true);
   expect(b.enters).toEqual([{ side: "right" }, { side: "right" }]);
+  await vi.advanceTimersByTimeAsync(200);
+  await flush();
+  expect(win.destroyed).toBe(false);
+
+  ctrl.close();
+  expect(b.leaves).toHaveLength(2);
+  await vi.advanceTimersByTimeAsync(140);
+  await flush();
+  expect(win.destroyed).toBe(true);
+  expect(lettersWin()).toBeUndefined();
   ctrl.dispose();
 });
 
