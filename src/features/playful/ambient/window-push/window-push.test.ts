@@ -346,6 +346,25 @@ it("a press outside the window held from before the contact does not stop the sl
   expect(h.cursorReads.every((fresh) => fresh)).toBe(true);
 });
 
+it("a press outside the window during the slide lets it slide on", async () => {
+  const h = harness({ targets: [{ label: "settings", listed: SETTINGS_FRAME }] });
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+
+  await h.advance(1200);
+  await h.advance(STEP_MS);
+  await h.advance(300);
+  const written = h.written("settings");
+  expect(written.length).toBeGreaterThan(0);
+
+  h.setCursor(100, 100);
+  h.setButton(true);
+  await h.advance(800);
+
+  expect(h.x("settings")).toBe(1420);
+  expect(h.written("settings").at(-1)).toBe(1420);
+});
+
 it("plays the push in and out with the sweat mark on her floor", async () => {
   // Threads is listed 8 pt smaller on each side than its outer frame.
   const threads: TargetSpec = {
