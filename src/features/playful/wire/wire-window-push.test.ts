@@ -371,3 +371,34 @@ it("gives a bound character no foreign target", async () => {
   expect(h.target("settings-mio").outer.x).toBe(0);
   expect(h.permissionCalls()).toBe(0);
 });
+
+it.each(["switch", "excluded"] as const)(
+  "ends the run when the foreign target stops being allowed during the walk (%s)",
+  async (how) => {
+    const h = harness({
+      foreign: [
+        {
+          ownerName: "Notes",
+          listed: { x: 1200, y: 300, width: 500, height: 680 },
+          check: "movable",
+        },
+      ],
+    });
+    h.setNow(1_000_000 + 20 * MIN);
+    h.deferWalk();
+    h.emitIdle(10_000);
+    await h.flush();
+    expect(h.played.map((p) => p.id)).toContain("walk");
+
+    // She walks to the window; then the switch goes off or the app is excluded.
+    if (how === "switch") h.setOtherAppsEnabled(false);
+    else h.setExcludedApps(["Notes"]);
+    h.releaseWalk();
+    await h.flush();
+    await h.advance(9000);
+
+    expect(h.played.map((p) => p.id)).toEqual(["walk", "idle"]);
+    expect(h.foreign(0).writes).toEqual([]);
+    expect(h.foreign(0).outer.x).toBe(1200);
+  },
+);
