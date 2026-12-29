@@ -132,8 +132,10 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
               await win.moveTo(x, y);
               return true;
             },
-            isFocused: win.isFocused,
-            isFullscreen: win.isFullscreen,
+            blockedReason: async (idle) => {
+              if (idle && (await win.isFocused())) return "focused";
+              return (await win.isFullscreen()) ? "fullscreen" : null;
+            },
           }
         );
       }),

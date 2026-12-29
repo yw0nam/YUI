@@ -354,13 +354,10 @@ export function createPushScene(opts: PushSceneOpts = {}) {
         state.outer.y = y;
         return true;
       },
-      isFocused: async () => {
+      blockedReason: async (idle) => {
         alive();
-        return state.focused;
-      },
-      isFullscreen: async () => {
-        alive();
-        return state.fullscreen;
+        if (idle && state.focused) return "focused";
+        return state.fullscreen ? "fullscreen" : null;
       },
     };
     return { state, win };

@@ -135,15 +135,13 @@ export function slideWindow(deps: {
       let blocked: string | null;
       let frame: ScreenRect;
       try {
-        const [focused, fullscreen, button, window] = await Promise.all([
-          idle ? target.isFocused() : Promise.resolve(false),
-          target.isFullscreen(),
+        const [blockedBy, button, window] = await Promise.all([
+          target.blockedReason(idle),
           buttonDown(),
           target.frame(),
         ]);
         frame = window;
-        if (focused) blocked = "focused";
-        else if (fullscreen) blocked = "fullscreen";
+        if (blockedBy !== null) blocked = blockedBy;
         else if (button && (await cursorOnWindow(frame))) blocked = "button";
         else blocked = null;
       } catch {
