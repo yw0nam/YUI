@@ -6,13 +6,10 @@
  */
 
 import { onIngressDead } from "../../io/bridge/inbox/ingress-dead";
+import { type NoticeSurfaces, sayNotice } from "./say-notice";
 
 interface IngressDeadNoticeDeps {
-  surfaces: {
-    beginSpeech(): void;
-    pushSpeech(t: string): void;
-    endSpeech(): void;
-  };
+  surfaces: NoticeSurfaces;
   t: (key: string, vars?: Record<string, string | number>) => string;
   /** Injectable inbox subscriber; defaults to the real onIngressDead. */
   onInbox?: (cb: (p: { port: number }) => void) => () => void;
@@ -21,8 +18,6 @@ interface IngressDeadNoticeDeps {
 export function wireIngressDeadNotice(deps: IngressDeadNoticeDeps): () => void {
   const subscribe = deps.onInbox ?? onIngressDead;
   return subscribe((p) => {
-    deps.surfaces.beginSpeech();
-    deps.surfaces.pushSpeech(deps.t("ingress.dead_notice", { port: p.port }));
-    deps.surfaces.endSpeech();
+    sayNotice(deps.surfaces, deps.t("ingress.dead_notice", { port: p.port }));
   });
 }
