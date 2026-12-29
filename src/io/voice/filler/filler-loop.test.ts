@@ -51,6 +51,7 @@ function makeTimers() {
 function pool(overrides: Partial<FillerPool> = {}): FillerPool {
   return {
     first: ["first-a"],
+    sleep_talk: ["sleep-talk-a"],
     wake_light: ["wake-light-a"],
     wake_deep: ["wake-deep-a"],
     repeat: ["repeat-x"],
@@ -465,6 +466,56 @@ describe("createFillerLoop — start()", () => {
 
     expect(deps.spoken).toEqual(["long-wait-a"]);
     expect(deps.timers.hasPending()).toBe(false); // fires exactly once, then nothing follows
+  });
+
+  it("holds through sleep talk, speaks a pending tool after the waking line, and wake(null) lets the repeat come", () => {
+    const deps = makeDeps({
+      getPools: () =>
+        pool({
+          sleep_talk: ["sleep"],
+          wake_light: ["wake"],
+          repeat: ["repeat-x"],
+          tool: { web_search: ["searching"] },
+        }),
+      getTiming: () => ({
+        gapMs: 1000,
+        jitterMs: 0,
+        maxRepeats: 3,
+        gapGrowth: 2,
+        longWaitMs: 1000,
+      }),
+    });
+    const loop = createFillerLoop(deps);
+    loop.start("sleep_talk");
+    loop.onUtteranceDone();
+    loop.onToolRunning("web_search");
+    deps.timers.advance(5000);
+    expect(deps.spoken).toEqual(["sleep"]);
+
+    loop.wake("wake_light");
+    expect(deps.spoken).toEqual(["sleep", "wake"]);
+    loop.onUtteranceDone();
+    deps.timers.advance(700);
+    expect(deps.spoken).toEqual(["sleep", "wake", "searching"]);
+
+    const other = makeDeps({
+      getPools: () => pool({ sleep_talk: ["sleep"], repeat: ["repeat-x"] }),
+      getTiming: () => ({
+        gapMs: 1000,
+        jitterMs: 0,
+        maxRepeats: 3,
+        gapGrowth: 2,
+        longWaitMs: 1000,
+      }),
+    });
+    const second = createFillerLoop(other);
+    second.start("sleep_talk");
+    second.onUtteranceDone();
+    other.timers.advance(5000);
+    expect(other.spoken).toEqual(["sleep"]);
+    second.wake(null);
+    other.timers.advance(1000);
+    expect(other.spoken).toEqual(["sleep", "repeat-x"]);
   });
 
   it("resets per-turn state (repeatsSpoken, spoken tool ids, degraded, pending tool) but not the shuffle bags", () => {

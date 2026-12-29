@@ -378,14 +378,19 @@ describe("wireDispatcher", () => {
     expect(schedule.markSpoken).toHaveBeenCalledExactlyOnceWith(env);
   });
 
-  it("hands the admitted turn to the quoted turn and fans a failure out to both ledgers", () => {
+  it("hands the admitted turn to the quote and its listeners, and fans a failure out to both ledgers", () => {
     const s = setup();
     const turn: Turn = {
       id: 7,
       trigger: { source: "user_input_source", event_name: "user.text_submitted", ts: 0 },
     };
+    const listener = vi.fn();
+    s.handle.onTurnAdmitted(listener);
 
-    expect(s.dispatcherDeps.onTurnAdmitted).toBe(s.quotedTurn.admitted);
+    s.dispatcherDeps.onTurnAdmitted!(turn);
+    expect(s.quotedTurn.admitted).toHaveBeenCalledExactlyOnceWith(turn);
+    expect(listener).toHaveBeenCalledExactlyOnceWith(turn);
+
     s.dispatcherDeps.onTurnFailed!(turn, "network_drop");
 
     expect(s.previousTurn.callFailed).toHaveBeenCalledWith(turn, "network_drop");

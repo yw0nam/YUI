@@ -16,12 +16,18 @@ function setup(over: Partial<ReturnType<typeof freeWorld>> = {}) {
   const stage = new EventTarget();
   const listeners = new Set<(event: ArmchairEvent) => void>();
   const lineStarts = new Set<() => void>();
+  const turnAdmitted = new Set<() => void>();
   let shown: string | null = null;
   let turnSinceDoze: boolean | undefined;
   let sat = false;
+  let dozing: "light_doze" | "deep_doze" | null = null;
   const emit = (event: ArmchairEvent) => {
-    sat = event === "sat";
-    if (!sat) shown = null;
+    if (event === "sat") sat = true;
+    else if (event === "left" || event === "failed") {
+      sat = false;
+      shown = null;
+      dozing = null;
+    }
     for (const listener of listeners) listener(event);
   };
   chair = createFocusChair({
@@ -50,12 +56,28 @@ function setup(over: Partial<ReturnType<typeof freeWorld>> = {}) {
         } else if (!sat && world.seats) {
           emit("sat");
         }
+        if (!presentation) return;
+        if (presentation.rest === "watch") {
+          if (dozing !== null) {
+            dozing = null;
+            emit("awake");
+          }
+        } else if (!presentation.reducedMotion) {
+          dozing = presentation.rest;
+          emit(presentation.rest);
+        }
       },
       onArmchair(listener) {
         listeners.add(listener);
         return () => listeners.delete(listener);
       },
     },
+    onTurnAdmitted(listener) {
+      turnAdmitted.add(listener);
+      return () => turnAdmitted.delete(listener);
+    },
+    talksInSleep: () => world.talksInSleep,
+    sleepTalk: () => world.sleepTalk(),
     pushSit() {
       log.push("sit");
       world.posture = "sitting";
@@ -74,6 +96,9 @@ function setup(over: Partial<ReturnType<typeof freeWorld>> = {}) {
     world,
     log,
     press: () => stage.dispatchEvent(new Event("pointerdown")),
+    admit: () => {
+      for (const listener of turnAdmitted) listener();
+    },
     turnSinceDoze: () => turnSinceDoze,
     emit,
     startLine: () => {
@@ -92,6 +117,8 @@ const freeWorld = () => ({
   reducedMotion: false,
   pinned: false,
   seats: true,
+  talksInSleep: false,
+  sleepTalk: () => Promise.resolve(),
 });
 
 let chair: FocusChair | null = null;
@@ -303,8 +330,70 @@ describe("createFocusChair", () => {
     expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze", "gaze back"]);
   });
 
-  it("tells the doze depth: null while she watches, light after 2 quiet minutes, deep after 5, held as a turn wakes her and null once she is up", () => {
-    const s = setup();
+  it("keeps her dozing for 1.2 s after a 0.5 s turn, then wakes her with turnSinceDoze", () => {
+    const s = setup({ talksInSleep: true });
+    wait(SAT_MS + 2 * MINUTE);
+    expect(chair?.dozeDepth()).toBe("light");
+    s.admit();
+    s.world.conversationFree = false;
+    wait(500);
+    s.world.conversationFree = true;
+    wait(500);
+    expect([s.log, chair?.dozeDepth()]).toEqual([
+      ["watch", "sit", "gaze held", "light_doze"],
+      "light",
+    ]);
+    wait(500);
+    expect([s.log, s.turnSinceDoze()]).toEqual([
+      ["watch", "sit", "gaze held", "light_doze", "gaze back", "watch"],
+      true,
+    ]);
+  });
+
+  it("says one sleep-talk line at a doze event, stays dozing through it, and still wakes after the stir", () => {
+    let talks = 0;
+    const s = setup({
+      talksInSleep: true,
+      sleepTalk: () => {
+        talks += 1;
+        return Promise.resolve();
+      },
+    });
+    wait(SAT_MS + 2 * MINUTE);
+    s.world.conversationFree = false;
+    wait(500);
+    expect([talks, s.log]).toEqual([1, ["watch", "sit", "gaze held", "light_doze"]]);
+    s.admit();
+    wait(100);
+    s.world.conversationFree = true;
+    wait(1000);
+    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze"]);
+    wait(500);
+    expect([s.log, s.turnSinceDoze()]).toEqual([
+      ["watch", "sit", "gaze held", "light_doze", "gaze back", "watch"],
+      true,
+    ]);
+  });
+
+  it("wakes her at the next tick for a reply line that starts inside the stir", () => {
+    const s = setup({ talksInSleep: true });
+    wait(SAT_MS + 2 * MINUTE);
+    s.admit();
+    wait(500);
+    s.startLine();
+    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze"]);
+    wait(250);
+    expect([s.log, s.turnSinceDoze(), chair?.dozeDepth()]).toEqual([
+      ["watch", "sit", "gaze held", "light_doze", "gaze back", "watch"],
+      true,
+      null,
+    ]);
+  });
+
+  it("reports dozeDepth until awake or leaving, and onAwake with what ended", () => {
+    const s = setup({ talksInSleep: true });
+    const heard: Array<"light" | "deep" | null> = [];
+    chair?.onAwake((depth) => heard.push(depth));
     expect(chair?.dozeDepth()).toBeNull();
     wait(SAT_MS);
     expect(chair?.dozeDepth()).toBeNull();
@@ -314,11 +403,17 @@ describe("createFocusChair", () => {
     expect(chair?.dozeDepth()).toBe("light");
     wait(3 * MINUTE);
     expect(chair?.dozeDepth()).toBe("deep");
-    s.world.conversationFree = false;
+    s.admit();
     wait(250);
     expect(chair?.dozeDepth()).toBe("deep");
-    wait(2 * SECOND);
+    wait(SECOND);
     expect(chair?.dozeDepth()).toBeNull();
+    expect(heard).toEqual(["deep"]);
+    wait(2 * MINUTE + 250);
+    expect(chair?.dozeDepth()).toBe("light");
+    s.emit("left");
+    expect(chair?.dozeDepth()).toBeNull();
+    expect(heard).toEqual(["deep", null]);
   });
 
   it("no doze is told before she is in the chair", () => {

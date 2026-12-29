@@ -50,7 +50,7 @@ export interface FillerLoopDeps {
   random?: () => number;
 }
 
-export type FillerOpening = "first" | "wake_light" | "wake_deep";
+export type FillerOpening = "first" | "sleep_talk" | "wake_light" | "wake_deep";
 
 export interface FillerLoop {
   start(opening?: FillerOpening): void;
@@ -83,6 +83,7 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
   // One bag per tier, living for the app's lifetime — start() resets per-turn state, never these.
   const openingBags: Record<FillerOpening, ShuffleBag> = {
     first: createShuffleBag(rng),
+    sleep_talk: createShuffleBag(rng),
     wake_light: createShuffleBag(rng),
     wake_deep: createShuffleBag(rng),
   };

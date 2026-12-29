@@ -58,6 +58,7 @@ const EXPOSED_PATHS = [
   "voice.filler.phrases.quit_confirm",
   "voice.filler.phrases.repeat",
   "voice.filler.phrases.resume",
+  "voice.filler.phrases.sleep_talk",
   "voice.filler.phrases.threads_open",
   "voice.filler.phrases.threads_raise",
   "voice.filler.phrases.timeout",

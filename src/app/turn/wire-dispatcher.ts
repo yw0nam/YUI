@@ -390,5 +390,6 @@ export function wireDispatcher(deps: {
     setSources(next) {
       sources = next;
     },
+    onTurnAdmitted: () => () => {},
   };
 }

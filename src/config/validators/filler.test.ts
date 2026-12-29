@@ -7,6 +7,7 @@ const FILE = "filler.json";
 function basePool(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     first: ["うーん…"],
+    sleep_talk: ["むにゃ…"],
     wake_light: ["はっ…!"],
     wake_deep: ["んん…"],
     repeat: ["ええと…"],
@@ -101,6 +102,7 @@ describe("validateFiller — happy path", () => {
       pools: {
         ja: basePool({
           first: [],
+          sleep_talk: [],
           wake_light: [],
           wake_deep: [],
           repeat: [],
@@ -122,6 +124,7 @@ describe("validateFiller — happy path", () => {
     const out = validateFiller(FILE, raw);
     expect(out.pools.ja).toEqual({
       first: [],
+      sleep_talk: [],
       wake_light: [],
       wake_deep: [],
       repeat: [],
@@ -260,6 +263,7 @@ describe("validateFiller — pools", () => {
   });
 
   it.each([
+    "sleep_talk",
     "wake_light",
     "wake_deep",
     "ask_allow_interject",

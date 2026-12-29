@@ -96,6 +96,7 @@ const collaborators: TurnCoreCollaborators = {
     dispatcher,
     toolPanels: { speechOwed() {} },
     setPeek: () => {},
+    onTurnAdmitted: () => () => {},
   })) as unknown as TurnCoreCollaborators["wireDispatcher"],
   applyAvatarConfig: () => {},
   wirePlayback: () => () => {},

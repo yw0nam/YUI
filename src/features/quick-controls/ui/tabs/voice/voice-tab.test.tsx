@@ -281,12 +281,12 @@ describe("what each kind of row opens or flips", () => {
     expect(details.querySelector(".yui-spk--add")).not.toBeNull();
   });
 
-  it("opens the filler row to its language segment and sixteen phrase pools", () => {
+  it("opens the filler row to its language segment and seventeen phrase pools", () => {
     const { voice } = mount();
 
     const details = openRow(voice, "Fillers while thinking");
     expect(details.querySelector(".yui-filler-lang-seg .yui-seg__btn")).not.toBeNull();
-    expect(details.querySelectorAll("textarea")).toHaveLength(16);
+    expect(details.querySelectorAll("textarea")).toHaveLength(17);
     expect(details.querySelector("textarea")?.getAttribute("placeholder")).toBe(
       "Blank uses the default phrases",
     );

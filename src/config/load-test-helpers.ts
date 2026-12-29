@@ -312,6 +312,7 @@ export function goodFixture(): Record<string, unknown> {
       pools: {
         ja: {
           first: ["うーん…", "そうだね…"],
+          sleep_talk: ["むにゃ…", "むにゃ… むにゃ…"],
           wake_light: ["はっ…!", "…ね、寝てないよ。"],
           wake_deep: ["んん…", "…ん、起きた。"],
           repeat: ["ええと…", "ちょっと待ってね…"],
@@ -330,6 +331,7 @@ export function goodFixture(): Record<string, unknown> {
         },
         en: {
           first: ["Let me think...", "Hmm..."],
+          sleep_talk: ["Mmh...", "Mmnya... mmh..."],
           wake_light: ["Ah...!", "...I wasn't asleep."],
           wake_deep: ["Mmm...", "...Mm, I'm up."],
           repeat: ["Well...", "Just a sec..."],
@@ -348,6 +350,7 @@ export function goodFixture(): Record<string, unknown> {
         },
         ko: {
           first: ["음…", "그건…"],
+          sleep_talk: ["흠냐…", "흠냐… 흠냐…"],
           wake_light: ["앗…!", "…아, 안 잤어."],
           wake_deep: ["으음…", "…응, 깼어."],
           repeat: ["글쎄…", "잠깐만…"],

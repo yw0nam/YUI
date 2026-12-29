@@ -86,6 +86,11 @@ describe("helpText", () => {
         comment: "L(filler.first_label) [char, direct]",
       },
       {
+        path: "voice.filler.phrases.sleep_talk",
+        type: "string[]",
+        comment: "L(filler.sleep_talk_label) [char, direct]",
+      },
+      {
         path: "voice.filler.phrases.wake_light",
         type: "string[]",
         comment: "L(filler.wake_light_label) [char, direct]",

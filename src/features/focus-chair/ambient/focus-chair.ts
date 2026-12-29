@@ -34,6 +34,7 @@ export interface FocusChair {
   doze(): Doze | null;
   /** How deep she dozes, or dozed up to a moment ago; null while she is up or out of the chair. */
   dozeDepth(): "light" | "deep" | null;
+  onAwake(listener: (depth: "light" | "deep" | null) => void): () => void;
   dispose(): void;
 }
 
@@ -152,6 +153,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
     doze: () => doze,
     dozeDepth: () =>
       doze && (doze.wokeAt === null || now() - doze.wokeAt < JUST_WOKE_MS) ? doze.depth : null,
+    onAwake: () => () => {},
     dispose() {
       clearInterval(timer);
       deps.stage.removeEventListener("pointerdown", restartQuiet, true);

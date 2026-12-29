@@ -422,6 +422,7 @@ describe("loadConfig — default fetch reader routes through asset resolver", ()
 function goodFillerPool(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     first: ["うーん…", "そうだね…"],
+    sleep_talk: ["むにゃ…", "むにゃ… むにゃ…"],
     wake_light: ["はっ…!", "…ね、寝てないよ。"],
     wake_deep: ["んん…", "…ん、起きた。"],
     repeat: ["ええと…", "ちょっと待ってね…"],
@@ -536,6 +537,7 @@ describe("loadConfig — filler (accept)", () => {
       pools: {
         en: goodFillerPool({
           first: [],
+          sleep_talk: [],
           wake_light: [],
           wake_deep: [],
           repeat: [],
@@ -557,6 +559,7 @@ describe("loadConfig — filler (accept)", () => {
     const cfg = await loadConfig({ read: readerOf(map) });
     expect(cfg.filler.pools.en).toEqual({
       first: [],
+      sleep_talk: [],
       wake_light: [],
       wake_deep: [],
       repeat: [],

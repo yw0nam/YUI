@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * filler-section.test.tsx — the thinking-filler section of the Voice page: language segment,
- * the sixteen pool textareas, and the store→DOM redraw.
+ * the seventeen pool textareas, and the store→DOM redraw.
  */
 
 import { fireEvent } from "@testing-library/react";
@@ -24,6 +24,7 @@ type FillerSettingsStore = ReturnType<typeof createFillerSettings>;
 
 const TEXTAREAS = [
   "first",
+  "sleep-talk",
   "wake-light",
   "wake-deep",
   "repeat",
@@ -75,6 +76,7 @@ function values(root: HTMLElement): string[] {
 
 const EN_POOL = {
   first: ["Hmm..."],
+  sleep_talk: ["Mmh..."],
   wake_light: ["Ah...!"],
   wake_deep: ["Mmm..."],
   repeat: ["Still thinking..."],
@@ -93,6 +95,7 @@ const EN_POOL = {
 };
 const EN_VALUES = [
   "Hmm...",
+  "Mmh...",
   "Ah...!",
   "Mmm...",
   "Still thinking...",
@@ -172,6 +175,7 @@ describe("the thinking-filler section", () => {
     expect(fs.get().customPools).toEqual({
       ko: {
         first: ["음…", "글쎄…"],
+        sleep_talk: [],
         wake_light: [],
         wake_deep: [],
         repeat: [],
@@ -209,6 +213,7 @@ describe("the thinking-filler section", () => {
   });
 
   it.each([
+    { tier: "sleep_talk", cls: "sleep-talk", label: "Talking in her sleep" },
     { tier: "wake_light", cls: "wake-light", label: "Waking from a nap" },
     { tier: "wake_deep", cls: "wake-deep", label: "Waking from a deep sleep" },
   ] as const)("shows the $tier line and saves edited lines under it", ({ tier, cls, label }) => {

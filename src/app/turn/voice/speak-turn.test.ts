@@ -45,6 +45,7 @@ function createFakes() {
     onSynthFailure: vi.fn(),
     pause: vi.fn(),
     resume: vi.fn(),
+    wake: vi.fn(),
   } satisfies FillerLoop;
   return { speechPlayback, fillerLoop };
 }
