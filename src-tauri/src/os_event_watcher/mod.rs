@@ -105,7 +105,7 @@ pub fn screen_lock_state() -> bool {
 pub fn primary_button_is_down() -> bool {
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     {
-        platform_lbutton_is_down()
+        platform_primary_button_is_down()
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
@@ -216,12 +216,14 @@ mod windows;
 
 #[cfg(target_os = "macos")]
 use macos::{
-    platform_idle_ms, platform_lbutton_is_down, platform_windows, sample_frontmost_and_fullscreen,
+    platform_idle_ms, platform_primary_button_is_down, platform_windows,
+    sample_frontmost_and_fullscreen,
 };
 
 #[cfg(target_os = "windows")]
 use windows::{
-    platform_idle_ms, platform_lbutton_is_down, platform_windows, sample_frontmost_and_fullscreen,
+    platform_idle_ms, platform_primary_button_is_down, platform_windows,
+    sample_frontmost_and_fullscreen,
 };
 
 /// One poll's frontmost user window and full-screen state.

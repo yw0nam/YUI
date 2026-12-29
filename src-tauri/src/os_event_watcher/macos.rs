@@ -248,7 +248,7 @@ unsafe fn make_cfstring(s: &str) -> CFStringRef {
 const CG_EVENT_SOURCE_STATE_COMBINED: i32 = 0;
 const CG_MOUSE_BUTTON_LEFT: u32 = 0;
 
-pub(super) fn platform_lbutton_is_down() -> bool {
+pub(super) fn platform_primary_button_is_down() -> bool {
     unsafe { CGEventSourceButtonState(CG_EVENT_SOURCE_STATE_COMBINED, CG_MOUSE_BUTTON_LEFT) }
 }
 

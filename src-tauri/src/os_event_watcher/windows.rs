@@ -2,7 +2,7 @@
 //! (GetForegroundWindow), window enumeration (EnumWindows) for `list_windows`.
 //!
 //! Implements:
-//!   - left-button state reads for the shared drop-release probe.
+//!   - primary-button state reads for the drop-release probe and the push.
 //!   - `platform_frontmost`: foreground window title + owning process name.
 //!   - `platform_windows`: enumerates on-screen top-level windows for the
 //!     `list_windows` command.
@@ -32,14 +32,16 @@ use windows::Win32::{
     },
     UI::{
         HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI},
-        Input::KeyboardAndMouse::{GetAsyncKeyState, GetLastInputInfo, LASTINPUTINFO, VK_LBUTTON},
+        Input::KeyboardAndMouse::{
+            GetAsyncKeyState, GetLastInputInfo, LASTINPUTINFO, VK_LBUTTON, VK_RBUTTON,
+        },
         Shell::SHQueryUserNotificationState,
         WindowsAndMessaging::{
             CreateWindowExW, DefWindowProcW, DispatchMessageW, EnumWindows, GetClassNameW,
-            GetForegroundWindow, GetMessageW, GetWindowLongW, GetWindowRect, GetWindowTextW,
-            GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, RegisterClassW,
-            TranslateMessage, GWL_EXSTYLE, HWND_MESSAGE, MSG, WINDOW_EX_STYLE, WINDOW_STYLE,
-            WM_WTSSESSION_CHANGE, WNDCLASSW, WS_EX_TOOLWINDOW,
+            GetForegroundWindow, GetMessageW, GetSystemMetrics, GetWindowLongW, GetWindowRect,
+            GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible,
+            RegisterClassW, TranslateMessage, GWL_EXSTYLE, HWND_MESSAGE, MSG, SM_SWAPBUTTON,
+            WINDOW_EX_STYLE, WINDOW_STYLE, WM_WTSSESSION_CHANGE, WNDCLASSW, WS_EX_TOOLWINDOW,
         },
     },
 };
@@ -52,16 +54,22 @@ const SHELL_CLASS_BLOCKLIST: &[&str] = &[
     "Shell_SecondaryTrayWnd",
 ];
 
-// ─── Drop-release probe ───────────────────────────────────────────────────────
+// ─── Primary mouse button state ──────────────────────────────────────────────
 
-/// Returns true when `GetAsyncKeyState(VK_LBUTTON)` reports the button as down
-/// (high-order bit of the returned i16 is set).
-///
-/// Extracted as a pure-ish helper so the state-machine logic is testable without
-/// calling the Win32 FFI in unit tests.
-pub(super) fn platform_lbutton_is_down() -> bool {
-    // SAFETY: GetAsyncKeyState is always safe to call; it does not mutate state.
-    let state = unsafe { GetAsyncKeyState(VK_LBUTTON.0 as i32) };
+/// The `GetAsyncKeyState` virtual-key code for the logical primary mouse button when `swapped`.
+fn primary_button_key(swapped: bool) -> i32 {
+    if swapped {
+        VK_RBUTTON.0 as i32
+    } else {
+        VK_LBUTTON.0 as i32
+    }
+}
+
+/// Whether the logical primary mouse button is down (high-order bit of GetAsyncKeyState's i16).
+pub(super) fn platform_primary_button_is_down() -> bool {
+    // SAFETY: both calls are read-only queries that do not mutate state.
+    let swapped = unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0;
+    let state = unsafe { GetAsyncKeyState(primary_button_key(swapped)) };
     (state as u16 & 0x8000u16) != 0
 }
 
