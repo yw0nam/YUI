@@ -45,6 +45,8 @@ export interface ContextProviders {
   getOverheard?: () => OverheardBlock[];
   /** The waiting Threads, read once per turn. */
   getThreadsWaiting?: () => ClientContext["threads_waiting"];
+  /** The open letters, newest first, read once per turn. */
+  getLetters?: () => ClientContext["letters"];
   /** Whether this app's window names are left out of the context now. */
   hiddenApp?: (app?: string) => boolean;
 }
@@ -639,6 +641,7 @@ export async function buildContext(
   const switches = providers.getToolSwitches?.();
   const overheard = providers.getOverheard?.() ?? [];
   const threadsWaiting = providers.getThreadsWaiting?.();
+  const letters = providers.getLetters?.();
   const openCharacters = core ? openCharactersOf(core.characters) : [];
   const userTurn = triggerKind(env) === "user";
   const attached = userTurn ? threadsAttachedOf(env) : undefined;
@@ -663,6 +666,7 @@ export async function buildContext(
       : {}),
     ...(core?.relations.length ? { relations: core.relations } : {}),
     ...(core?.mood ? { mood: core.mood } : {}),
+    ...(letters?.length ? { letters } : {}),
     ...(core?.together ? { together: core.together } : {}),
     ...(openCharacters.length ? { open_characters: openCharacters } : {}),
     ...(threadsWaiting && threadsWaiting.total > 0 ? { threads_waiting: threadsWaiting } : {}),

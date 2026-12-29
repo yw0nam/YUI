@@ -60,6 +60,16 @@ function renderWordingPhrase(
   return line.startsWith("trigger: ") ? line.slice("trigger: ".length) : line;
 }
 
+const LETTER_PREVIEW_CHARS = 40;
+
+/** A letter's text on one line, cut to its first 40 code points and marked with `…` when cut. */
+export function letterPreview(text: string): string {
+  const chars = [...oneLine(text)];
+  return chars.length > LETTER_PREVIEW_CHARS
+    ? `${chars.slice(0, LETTER_PREVIEW_CHARS).join("")}…`
+    : chars.join("");
+}
+
 const pad = (value: number): string => String(value).padStart(2, "0");
 
 /** `Nmin ago` under an hour, `Nh ago` under a day, else `Nd ago`. */

@@ -887,6 +887,8 @@ export interface ClientContext {
   }[];
   /** This character's Mood in force; absent while the Mood switch is off or the Mood decayed under its floor. */
   mood?: MoodFact;
+  /** The open letters, newest first, read this turn; absent when none is open. */
+  letters?: { text: string; written_at: number; read_at: number | null }[];
   /** The day the character first met the user and the calendar day count; absent until a first meeting. */
   together?: { first_met_on: string; day: number };
   /** The other open presets' names as the tools accept them, read this turn; absent when none. */
