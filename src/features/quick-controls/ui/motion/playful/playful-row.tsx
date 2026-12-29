@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import type { Logger } from "../../../../../logger";
 import { Button } from "../../../../../ui/controls/button/button";
 import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
+import { Toggletip } from "../../../../../ui/controls/toggletip/toggletip";
 import { TroubleLine } from "../../../../../ui/controls/trouble-line/trouble-line";
 import { t } from "../../../../../ui/i18n";
 import { useSnapshot } from "../../../../../ui/use-snapshot/use-snapshot";
@@ -30,6 +31,7 @@ export function PlayfulRow({
   windowMovePermission,
   excludedApps,
   listOpenApps,
+  windows,
   revision,
   log,
 }: PlayfulRowProps) {
@@ -50,6 +52,9 @@ export function PlayfulRow({
       ? t("playful.excluded_none")
       : t("playful.excluded_count", { n: apps.length });
   const pushLabel = t("window_push.label");
+  const pushHelp = windows
+    ? `${t("window_push.help")} ${t("window_push.help_win")}`
+    : t("window_push.help");
   const troubleText = t("window_push.trouble");
 
   const onPushChange = (next: boolean): void => {
@@ -79,7 +84,12 @@ export function PlayfulRow({
       }}
     >
       <SwitchRow
-        label={pushLabel}
+        label={
+          <>
+            {pushLabel}{" "}
+            <Toggletip label={t("settings.about", { title: pushLabel })}>{pushHelp}</Toggletip>
+          </>
+        }
         ariaLabel={pushLabel}
         checked={pushOn}
         className="yui-window-push-switch"
