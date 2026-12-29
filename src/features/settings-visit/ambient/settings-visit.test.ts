@@ -812,6 +812,20 @@ describe("createSettingsVisit", () => {
     expect([reloaded.real.x, reloaded.real.y]).toEqual([1300, 80]);
   });
 
+  it("after a reload on the stage, docks again with an angry Mood", async () => {
+    const storage = fakeStorage();
+    await docked({ storage });
+    const reloaded = harness({ at: { x: 100, y: 80 }, storage, mood: "angry" });
+
+    await reloaded.settingsVisit.onStage(stageSpot);
+
+    expect(reloaded.onAngryStay).not.toHaveBeenCalled();
+    expect(reloaded.locomotion.widen).not.toHaveBeenCalled();
+    expect(reloaded.playMotion).not.toHaveBeenCalled();
+    expect(reloaded.dock.attach).toHaveBeenCalledOnce();
+    expect(reloaded.settingsVisit.placeOf()).toBe("settings_stage");
+  });
+
   it("after a reload, still stays when a drag or agent command kept her at the open", async () => {
     const storage = fakeStorage();
     const h = harness({ storage });
