@@ -125,6 +125,12 @@ extern "C" {
 extern "C" {
     pub(crate) fn CFArrayGetCount(theArray: CFArrayRef) -> CFIndex;
     pub(crate) fn CFArrayGetValueAtIndex(theArray: CFArrayRef, idx: CFIndex) -> CFTypeRef;
+    pub(crate) fn CFArrayCreate(
+        allocator: *const c_void,
+        values: *const *const c_void,
+        numValues: CFIndex,
+        callBacks: *const c_void,
+    ) -> CFArrayRef;
     fn CFDictionaryGetValue(theDict: CFDictionaryRef, key: CFStringRef) -> CFTypeRef;
     pub(crate) fn CFDictionaryCreate(
         allocator: *const c_void,

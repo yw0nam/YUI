@@ -11,8 +11,8 @@ use crate::os_event_watcher::macos::{
     kCFTypeDictionaryValueCallBacks, make_cfstring, AXIsProcessTrusted,
     AXIsProcessTrustedWithOptions, AXUIElementCopyAttributeValue, AXUIElementCreateApplication,
     AXUIElementIsAttributeSettable, AXUIElementSetAttributeValue, AXUIElementSetMessagingTimeout,
-    AXValueCreate, AXValueGetValue, CFArrayGetCount, CFArrayGetValueAtIndex, CFBooleanGetValue,
-    CFDictionaryCreate, CFRelease, CFTypeRef,
+    AXValueCreate, AXValueGetValue, CFArrayCreate, CFArrayGetCount, CFArrayGetValueAtIndex,
+    CFBooleanGetValue, CFDictionaryCreate, CFIndex, CFRelease, CFTypeRef,
 };
 
 const AX_ERROR_SUCCESS: i32 = 0;
@@ -108,6 +108,22 @@ fn find_window<T>(
         return Ok(f(element));
     }
     Err(AxFailure::Missing)
+}
+
+fn boolean_value(_value: CFTypeRef) -> Option<bool> {
+    None
+}
+
+fn string_value(_value: CFTypeRef) -> Option<String> {
+    None
+}
+
+fn array_count(_value: CFTypeRef) -> Option<CFIndex> {
+    None
+}
+
+fn cg_point_value(_value: CFTypeRef) -> Option<CGPoint> {
+    None
 }
 
 /// Copies a string attribute, releasing the copied value.
@@ -332,6 +348,50 @@ int main(void) {
     impl Drop for Helper {
         fn drop(&mut self) {
             self.kill_and_wait();
+        }
+    }
+
+    #[test]
+    fn attribute_reads_refuse_a_value_of_another_type() {
+        unsafe {
+            let string = Owned(make_cfstring("not a boolean"));
+            assert_eq!(string_value(string.0).as_deref(), Some("not a boolean"));
+            assert_eq!(boolean_value(string.0), None);
+            assert_eq!(array_count(string.0), None);
+            assert_eq!(cg_point_value(string.0).map(|p| (p.x, p.y)), None);
+
+            assert_eq!(boolean_value(kCFBooleanTrue), Some(true));
+            assert_eq!(string_value(kCFBooleanTrue), None);
+            assert_eq!(array_count(kCFBooleanTrue), None);
+            assert_eq!(cg_point_value(kCFBooleanTrue).map(|p| (p.x, p.y)), None);
+
+            let items = [kCFBooleanTrue];
+            let array = Owned(CFArrayCreate(
+                std::ptr::null(),
+                items.as_ptr(),
+                items.len() as CFIndex,
+                std::ptr::null(),
+            ));
+            assert_eq!(array_count(array.0), Some(1));
+            assert_eq!(boolean_value(array.0), None);
+            assert_eq!(string_value(array.0), None);
+            assert_eq!(cg_point_value(array.0).map(|p| (p.x, p.y)), None);
+
+            let point = CGPoint::new(12.5, -4.0);
+            let value = Owned(AXValueCreate(
+                AX_VALUE_CG_POINT,
+                &point as *const CGPoint as *const c_void,
+            ));
+            let read = cg_point_value(value.0).expect("a point AXValue reads as a point");
+            assert_eq!((read.x, read.y), (12.5, -4.0));
+            assert_eq!(boolean_value(value.0), None);
+            assert_eq!(string_value(value.0), None);
+            assert_eq!(array_count(value.0), None);
+
+            assert_eq!(boolean_value(std::ptr::null()), None);
+            assert_eq!(string_value(std::ptr::null()), None);
+            assert_eq!(array_count(std::ptr::null()), None);
+            assert_eq!(cg_point_value(std::ptr::null()).map(|p| (p.x, p.y)), None);
         }
     }
 
