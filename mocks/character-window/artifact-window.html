@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="../../src/ui/chips/status-label.css">
 <link rel="stylesheet" href="../../src/ui/avatar/avatar.css">
 <link rel="stylesheet" href="../../src/ui/controls/check-line/check-line.css">
+<link rel="stylesheet" href="../../src/ui/controls/card-window/card-window.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/window/ask-window.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/card/ask-card.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/settings-request/settings-request-card.css">
@@ -2795,14 +2796,14 @@ body {
     const askHost = $("#ask-host");
     askHost.hidden = false;
     askHost.innerHTML = `
-      <section class="yui-ask-window is-entered" lang="${state.lang}" aria-label="${esc(L.askTitle)}">
-        <header class="yui-ask-window__head">
+      <section class="yui-card-window yui-ask-window is-entered" lang="${state.lang}" aria-label="${esc(L.askTitle)}">
+        <header class="yui-card-window__head yui-ask-window__head">
           <div class="mock-face-crop" aria-hidden="true">
             <img src="../../docs/public/shots/pet.png" alt="">
           </div>
-          <div class="yui-ask-window__titles">
-            <div class="yui-ask-window__title-row">
-              <h2 class="yui-ask-window__title" tabindex="-1">${esc(L.askTitle)}</h2>
+          <div class="yui-card-window__titles yui-ask-window__titles">
+            <div class="yui-card-window__title-row yui-ask-window__title-row">
+              <h2 class="yui-card-window__title yui-ask-window__title" tabindex="-1">${esc(L.askTitle)}</h2>
               <button type="button" class="yui-ask-window__later">${esc(L.askLater)}</button>
             </div>
             <div class="yui-ask-window__time-row">

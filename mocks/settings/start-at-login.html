@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="../../src/ui/message/message-plate.css">
 <link rel="stylesheet" href="../../src/ui/avatar/avatar.css">
 <link rel="stylesheet" href="../../src/ui/chips/status-label.css">
+<link rel="stylesheet" href="../../src/ui/controls/card-window/card-window.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/window/ask-window.css">
 <link rel="stylesheet" href="../../src/ui/controls/answer-area/answer-area.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/card/ask-card.css">
@@ -1376,12 +1377,12 @@ h1 {
     const sendDisabled = state.askPick === null ? " disabled" : "";
     return `<div class="mock-ask-host" data-fr-ask-host>
       <span class="mock-ask-host__tag">Ask window (458px wide, 12px beside character window)</span>
-      <section class="yui-ask-window is-entered" role="dialog" aria-label="Yui" data-side="right" data-cloud="ask" data-fr-ask-win>
-        <div class="yui-ask-window__head">
+      <section class="yui-card-window yui-ask-window is-entered" role="dialog" aria-label="Yui" data-side="right" data-cloud="ask" data-fr-ask-win>
+        <div class="yui-card-window__head yui-ask-window__head">
           <span class="yui-uc__dot" style="--yui-uc-size:32px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 40)"></span>
-          <div class="yui-ask-window__titles">
-            <div class="yui-ask-window__title-row">
-              <div class="yui-ask-window__title yui-answer__prompt" data-fr-ask-prompt>${esc(w.q)}</div>
+          <div class="yui-card-window__titles yui-ask-window__titles">
+            <div class="yui-card-window__title-row yui-ask-window__title-row">
+              <div class="yui-card-window__title yui-ask-window__title yui-answer__prompt" data-fr-ask-prompt>${esc(w.q)}</div>
               <button type="button" class="yui-ask-window__later">${T.askLater}</button>
             </div>
           </div>
@@ -1409,12 +1410,12 @@ h1 {
     const errText = OS_COPY[state.os].refusalLine;
     return `<div class="mock-ask-host" data-fr-ask-host>
       <span class="mock-ask-host__tag">Ask window (458px wide, 12px beside character window)</span>
-      <section class="yui-ask-window is-entered" role="dialog" aria-label="Yui" data-side="right" data-cloud="ask" data-fr-ask-win>
-        <div class="yui-ask-window__head">
+      <section class="yui-card-window yui-ask-window is-entered" role="dialog" aria-label="Yui" data-side="right" data-cloud="ask" data-fr-ask-win>
+        <div class="yui-card-window__head yui-ask-window__head">
           <span class="yui-uc__dot" style="--yui-uc-size:32px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 40)"></span>
-          <div class="yui-ask-window__titles">
-            <div class="yui-ask-window__title-row">
-              <div class="yui-ask-window__title yui-answer__prompt" data-fr-ask-prompt>${esc(w.q)}</div>
+          <div class="yui-card-window__titles yui-ask-window__titles">
+            <div class="yui-card-window__title-row yui-ask-window__title-row">
+              <div class="yui-card-window__title yui-ask-window__title yui-answer__prompt" data-fr-ask-prompt>${esc(w.q)}</div>
             </div>
           </div>
         </div>

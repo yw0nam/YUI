@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="../../src/ui/avatar/avatar.css">
 <link rel="stylesheet" href="../../src/ui/controls/button/button.css">
 <link rel="stylesheet" href="../../src/ui/controls/check-line/check-line.css">
+<link rel="stylesheet" href="../../src/ui/controls/card-window/card-window.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/window/ask-window.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/card/ask-card.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/settings-request/settings-request-card.css">
@@ -1008,12 +1009,12 @@ body {
         </section>`
       : bodyHtml;
     return `
-      <section class="yui-ask-window is-entered" id="ask-win" role="dialog" aria-labelledby="ask-title">
-        <div class="yui-ask-window__head">
+      <section class="yui-card-window yui-ask-window is-entered" id="ask-win" role="dialog" aria-labelledby="ask-title">
+        <div class="yui-card-window__head yui-ask-window__head">
           ${faceCropHTML(32)}
-          <div class="yui-ask-window__titles">
-            <div class="yui-ask-window__title-row">
-              <h2 class="yui-ask-window__title yui-settings-card__title" id="ask-title" tabindex="-1">${esc(title)}</h2>
+          <div class="yui-card-window__titles yui-ask-window__titles">
+            <div class="yui-card-window__title-row yui-ask-window__title-row">
+              <h2 class="yui-card-window__title yui-ask-window__title yui-settings-card__title" id="ask-title" tabindex="-1">${esc(title)}</h2>
               ${laterBtn}
             </div>
             ${timeRow}
