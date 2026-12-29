@@ -2,9 +2,6 @@
 
 #[cfg(target_os = "macos")]
 mod macos;
-#[cfg(target_os = "windows")]
-mod windows;
-
 /// A foreign window named by its process and window number.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Target {
@@ -76,11 +73,7 @@ pub(crate) fn check_target(pid: i32, window_number: u32) -> Verdict {
     {
         macos::check(pid, window_number)
     }
-    #[cfg(target_os = "windows")]
-    {
-        windows::check(pid, window_number)
-    }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    #[cfg(not(target_os = "macos"))]
     {
         let _ = (pid, window_number);
         Verdict::Fixed
@@ -96,11 +89,7 @@ pub(crate) fn move_target(pid: i32, window_number: u32, x: f64) -> Result<bool, 
     {
         macos::move_window(pid, window_number, x)
     }
-    #[cfg(target_os = "windows")]
-    {
-        windows::move_window(pid, window_number, x)
-    }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    #[cfg(not(target_os = "macos"))]
     {
         let _ = (window_number, x);
         Err("moving another app's window is unsupported on this platform".into())

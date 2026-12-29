@@ -208,6 +208,24 @@ mod pure_helpers;
 #[cfg(test)]
 pub(crate) use pure_helpers::first_user_window;
 
+/// The window the user has in front, `(pid, window number)` by the platform's own rule.
+pub(crate) fn front_window_identity() -> Option<(i32, u32)> {
+    #[cfg(target_os = "macos")]
+    {
+        macos::front_window_identity()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        None
+    }
+}
+
+/// True when the on-screen window covers its display by the macOS fullscreen rule.
+#[cfg(target_os = "macos")]
+pub(crate) fn window_covers_its_display(window_number: u32) -> bool {
+    macos::window_covers_its_display(window_number)
+}
+
 // ─── Platform-specific OS polling ────────────────────────────────────────────
 
 #[cfg(target_os = "macos")]

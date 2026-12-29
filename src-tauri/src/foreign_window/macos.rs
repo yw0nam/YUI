@@ -1,10 +1,175 @@
 //! macOS: the Accessibility (AXUIElement) check and sideways move of another app's window.
 
-use super::Verdict;
+use std::ffi::{c_char, c_void};
+use std::sync::OnceLock;
 
-#[link(name = "ApplicationServices", kind = "framework")]
-extern "C" {
-    fn AXIsProcessTrusted() -> u8;
+use core_graphics::geometry::CGPoint;
+
+use super::{verdict, Target, Verdict, WindowFacts};
+use crate::os_event_watcher::macos::{
+    cfstring_to_string, kAXTrustedCheckOptionPrompt, kCFBooleanTrue, kCFTypeDictionaryKeyCallBacks,
+    kCFTypeDictionaryValueCallBacks, make_cfstring, AXIsProcessTrusted,
+    AXIsProcessTrustedWithOptions, AXUIElementCopyAttributeValue, AXUIElementCreateApplication,
+    AXUIElementIsAttributeSettable, AXUIElementSetAttributeValue, AXUIElementSetMessagingTimeout,
+    AXValueCreate, AXValueGetValue, CFArrayGetCount, CFArrayGetValueAtIndex, CFBooleanGetValue,
+    CFDictionaryCreate, CFRelease, CFTypeRef,
+};
+
+const AX_ERROR_SUCCESS: i32 = 0;
+const AX_ERROR_CANNOT_COMPLETE: i32 = -25204;
+const AX_MESSAGING_TIMEOUT: f32 = 0.05;
+const AX_VALUE_CG_POINT: u32 = 1;
+
+type GetWindowFn = unsafe extern "C" fn(CFTypeRef, *mut u32) -> i32;
+
+/// `_AXUIElementGetWindow` looked up once with `dlsym`; `None` when this macOS lacks it.
+fn get_window_fn() -> Option<GetWindowFn> {
+    static FN: OnceLock<Option<GetWindowFn>> = OnceLock::new();
+    *FN.get_or_init(|| {
+        extern "C" {
+            fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
+        }
+        // RTLD_DEFAULT on Darwin is (void *)-2.
+        const RTLD_DEFAULT: *mut c_void = -2isize as *mut c_void;
+        let ptr = unsafe { dlsym(RTLD_DEFAULT, c"_AXUIElementGetWindow".as_ptr()) };
+        if ptr.is_null() {
+            log::warn!("ax_get_window_symbol_missing");
+            None
+        } else {
+            Some(unsafe { std::mem::transmute::<*mut c_void, GetWindowFn>(ptr) })
+        }
+    })
+}
+
+/// A held Core Foundation reference released on drop.
+struct Owned(CFTypeRef);
+
+impl Drop for Owned {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            unsafe { CFRelease(self.0) };
+        }
+    }
+}
+
+enum AxFailure {
+    Missing,
+    Busy,
+    Error(i32),
+    Shape,
+}
+
+fn ax_failure(code: i32) -> AxFailure {
+    if code == AX_ERROR_CANNOT_COMPLETE {
+        AxFailure::Busy
+    } else {
+        AxFailure::Error(code)
+    }
+}
+
+/// Finds the AX window with `window_number` for `pid` and runs `f` while the windows array is held.
+/// The app element and the array are released; array members are not retained by this code.
+fn find_window<T>(
+    pid: i32,
+    window_number: u32,
+    f: impl FnOnce(CFTypeRef) -> T,
+) -> Result<T, AxFailure> {
+    let get_window = get_window_fn().ok_or(AxFailure::Missing)?;
+    let app = Owned(unsafe { AXUIElementCreateApplication(pid) });
+    if app.0.is_null() {
+        return Err(AxFailure::Missing);
+    }
+    unsafe { AXUIElementSetMessagingTimeout(app.0, AX_MESSAGING_TIMEOUT) };
+    let windows_attr = Owned(unsafe { make_cfstring("AXWindows") });
+    if windows_attr.0.is_null() {
+        return Err(AxFailure::Missing);
+    }
+    let mut windows_ptr: CFTypeRef = std::ptr::null();
+    let code = unsafe { AXUIElementCopyAttributeValue(app.0, windows_attr.0, &mut windows_ptr) };
+    if code != AX_ERROR_SUCCESS {
+        return Err(ax_failure(code));
+    }
+    if windows_ptr.is_null() {
+        return Err(AxFailure::Missing);
+    }
+    let windows = Owned(windows_ptr);
+    let count = unsafe { CFArrayGetCount(windows.0) };
+    for index in 0..count {
+        let element = unsafe { CFArrayGetValueAtIndex(windows.0, index) };
+        if element.is_null() {
+            continue;
+        }
+        let mut number = 0u32;
+        let code = unsafe { get_window(element, &mut number) };
+        if code != AX_ERROR_SUCCESS || number != window_number {
+            continue;
+        }
+        unsafe { AXUIElementSetMessagingTimeout(element, AX_MESSAGING_TIMEOUT) };
+        return Ok(f(element));
+    }
+    Err(AxFailure::Missing)
+}
+
+/// Copies a string attribute, releasing the copied value.
+fn copy_string_attribute(element: CFTypeRef, name: &str) -> Option<String> {
+    let attr = Owned(unsafe { make_cfstring(name) });
+    if attr.0.is_null() {
+        return None;
+    }
+    let mut value: CFTypeRef = std::ptr::null();
+    let code = unsafe { AXUIElementCopyAttributeValue(element, attr.0, &mut value) };
+    if code != AX_ERROR_SUCCESS || value.is_null() {
+        return None;
+    }
+    let value = Owned(value);
+    unsafe { cfstring_to_string(value.0) }
+}
+
+/// Copies a boolean attribute, releasing the copied value.
+fn copy_boolean_attribute(element: CFTypeRef, name: &str) -> Option<bool> {
+    let attr = Owned(unsafe { make_cfstring(name) });
+    if attr.0.is_null() {
+        return None;
+    }
+    let mut value: CFTypeRef = std::ptr::null();
+    let code = unsafe { AXUIElementCopyAttributeValue(element, attr.0, &mut value) };
+    if code != AX_ERROR_SUCCESS || value.is_null() {
+        return None;
+    }
+    let value = Owned(value);
+    Some(unsafe { CFBooleanGetValue(value.0) } != 0)
+}
+
+fn position_settable(element: CFTypeRef) -> bool {
+    let attr = Owned(unsafe { make_cfstring("AXPosition") });
+    if attr.0.is_null() {
+        return false;
+    }
+    let mut settable: u8 = 0;
+    let code = unsafe { AXUIElementIsAttributeSettable(element, attr.0, &mut settable) };
+    code == AX_ERROR_SUCCESS && settable != 0
+}
+
+fn read_fixed_facts(element: CFTypeRef, window_number: u32, front: Option<Target>) -> WindowFacts {
+    let mut facts = WindowFacts {
+        front,
+        ..Default::default()
+    };
+    match copy_string_attribute(element, "AXSubrole") {
+        Some(subrole) if subrole == "AXStandardWindow" => {}
+        _ => facts.not_standard_window = true,
+    }
+    if copy_boolean_attribute(element, "AXMinimized") != Some(false) {
+        facts.minimized = true;
+    }
+    let ax_fullscreen = copy_boolean_attribute(element, "AXFullScreen").unwrap_or(false);
+    if ax_fullscreen || crate::os_event_watcher::window_covers_its_display(window_number) {
+        facts.fullscreen = true;
+    }
+    if !position_settable(element) {
+        facts.position_not_settable = true;
+    }
+    facts
 }
 
 /// `granted` when this process has the Accessibility permission, `denied` otherwise.
@@ -16,12 +181,108 @@ pub(crate) fn permission() -> &'static str {
     }
 }
 
-pub(crate) fn check(_pid: i32, _window_number: u32) -> Verdict {
-    Verdict::Fixed
+/// Asks macOS for the Accessibility permission, showing its prompt.
+pub(crate) fn request_permission() {
+    let keys = [unsafe { kAXTrustedCheckOptionPrompt }];
+    let values = [unsafe { kCFBooleanTrue }];
+    let options = unsafe {
+        CFDictionaryCreate(
+            std::ptr::null(),
+            keys.as_ptr(),
+            values.as_ptr(),
+            1,
+            &kCFTypeDictionaryKeyCallBacks,
+            &kCFTypeDictionaryValueCallBacks,
+        )
+    };
+    if options.is_null() {
+        return;
+    }
+    unsafe { AXIsProcessTrustedWithOptions(options) };
+    unsafe { CFRelease(options) };
 }
 
-pub(crate) fn move_window(_pid: i32, _window_number: u32, _x: f64) -> Result<bool, String> {
-    Err("not implemented".into())
+/// The verdict for a foreign window from the facts read natively.
+pub(crate) fn check(pid: i32, window_number: u32) -> Verdict {
+    let target = Target { pid, window_number };
+    let front = crate::os_event_watcher::front_window_identity()
+        .map(|(pid, window_number)| Target { pid, window_number });
+    if front == Some(target) {
+        return verdict(
+            target,
+            &WindowFacts {
+                front,
+                ..Default::default()
+            },
+        );
+    }
+    let facts = find_window(pid, window_number, |element| {
+        read_fixed_facts(element, window_number, front)
+    })
+    .unwrap_or(WindowFacts {
+        front,
+        no_element: true,
+        ..Default::default()
+    });
+    verdict(target, &facts)
+}
+
+fn set_x(element: CFTypeRef, x: f64) -> Result<bool, AxFailure> {
+    let position = Owned(unsafe { make_cfstring("AXPosition") });
+    if position.0.is_null() {
+        return Err(AxFailure::Missing);
+    }
+    let mut value_ptr: CFTypeRef = std::ptr::null();
+    let code = unsafe { AXUIElementCopyAttributeValue(element, position.0, &mut value_ptr) };
+    if code != AX_ERROR_SUCCESS {
+        return Err(ax_failure(code));
+    }
+    if value_ptr.is_null() {
+        return Err(AxFailure::Missing);
+    }
+    let value = Owned(value_ptr);
+    let mut point = CGPoint::new(0.0, 0.0);
+    let ok = unsafe {
+        AXValueGetValue(
+            value.0,
+            AX_VALUE_CG_POINT,
+            &mut point as *mut CGPoint as *mut c_void,
+        )
+    };
+    if ok == 0 {
+        return Err(AxFailure::Shape);
+    }
+    let moved = CGPoint::new(x, point.y);
+    let new_value = Owned(unsafe {
+        AXValueCreate(AX_VALUE_CG_POINT, &moved as *const CGPoint as *const c_void)
+    });
+    if new_value.0.is_null() {
+        return Err(AxFailure::Shape);
+    }
+    let code = unsafe { AXUIElementSetAttributeValue(element, position.0, new_value.0) };
+    if code == AX_ERROR_SUCCESS {
+        Ok(true)
+    } else if code == AX_ERROR_CANNOT_COMPLETE {
+        Ok(false)
+    } else {
+        Err(AxFailure::Error(code))
+    }
+}
+
+/// Moves the window's left edge to `x` screen points and keeps its y.
+/// `Ok(false)` when the app is busy; `Err` when refused or gone.
+pub(crate) fn move_window(pid: i32, window_number: u32, x: f64) -> Result<bool, String> {
+    let result = match find_window(pid, window_number, |element| set_x(element, x)) {
+        Ok(inner) => inner,
+        Err(failure) => Err(failure),
+    };
+    match result {
+        Ok(written) => Ok(written),
+        Err(AxFailure::Busy) => Ok(false),
+        Err(AxFailure::Missing) => Err("foreign window not found".into()),
+        Err(AxFailure::Error(code)) => Err(format!("accessibility error {code}")),
+        Err(AxFailure::Shape) => Err("accessibility position is not a point".into()),
+    }
 }
 
 #[cfg(test)]
