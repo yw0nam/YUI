@@ -84,6 +84,8 @@ export interface SettingRow {
   labelKey: string;
   /** True when a null clears the row instead of invalidating it. */
   nullable?: boolean;
+  /** True when a write of the value the row already reads still goes to the store. */
+  writeUnchanged?: boolean;
   read(stores: SettingsStores): unknown;
   /** Applies the value; a row that loads first rejects and leaves the store unchanged. */
   write(stores: SettingsStores, value: unknown): void | Promise<void>;
@@ -142,6 +144,7 @@ export const ROWS: readonly SettingRow[] = [
     scope: "char",
     access: "direct",
     labelKey: "tts_output.label",
+    writeUnchanged: true,
     read: (stores) => voiceOutputOf(stores).get().enabled,
     // A write of true in a held Focus releases the device-wide hold.
     write: (stores, value) => voiceOutputOf(stores).setEnabled(value as boolean),

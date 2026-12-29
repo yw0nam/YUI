@@ -22,6 +22,8 @@ export interface PatchRow {
   access: SettingAccess;
   labelKey: string;
   nullable?: boolean;
+  /** True when a write of the value the row already reads still goes to the store. */
+  writeUnchanged?: boolean;
   /** The row's own acceptance check; a string is the refusal sentence the agent reads. */
   valid(stores: SettingsStores, value: unknown): boolean | string;
   read(stores: SettingsStores): unknown;
@@ -74,7 +76,7 @@ export async function applyPatch(
       direct[path] = `error: unknown ${path}`;
       continue;
     }
-    if (JSON.stringify(row.read(stores)) === JSON.stringify(leaf.value)) {
+    if (!row.writeUnchanged && JSON.stringify(row.read(stores)) === JSON.stringify(leaf.value)) {
       direct[path] = "ok";
       continue;
     }
