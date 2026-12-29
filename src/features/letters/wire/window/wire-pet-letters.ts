@@ -41,6 +41,7 @@ export function wirePetLetters(deps: {
         controller.close();
         break;
       case "open_things":
+        controller.close();
         deps.openThings();
         break;
       case "ready":

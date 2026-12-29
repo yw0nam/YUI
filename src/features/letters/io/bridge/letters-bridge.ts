@@ -77,47 +77,27 @@ export function createLettersBridge(
   opts: { windowKind: WindowKind; owner?: string },
 ): LettersBridge {
   const core = createBridgeCore(transport, opts.windowKind);
-  const enterListeners = new Set<(at: LettersEnter) => void>();
-  const leaveListeners = new Set<() => void>();
   const opListeners = new Set<(op: LettersOp) => void>();
-  let offEnter: (() => void) | null = null;
-  let offLeave: (() => void) | null = null;
   let offOp: (() => void) | null = null;
-
   return {
     emitEnter(target, at) {
       core.emitTo(target, CH_ENTER, at);
     },
     onEnter(cb) {
-      enterListeners.add(cb);
-      offEnter ??= core.on<unknown>(
+      return core.on<unknown>(
         CH_ENTER,
         (raw) => {
           const at = isObject(raw) ? readEnter(raw) : null;
-          if (!at) return;
-          for (const listener of [...enterListeners]) listener(at);
+          if (at) cb(at);
         },
         { own: true },
       );
-      return () => {
-        enterListeners.delete(cb);
-      };
     },
     emitLeave(target) {
       core.emitTo(target, CH_LEAVE, undefined);
     },
     onLeave(cb) {
-      leaveListeners.add(cb);
-      offLeave ??= core.on<unknown>(
-        CH_LEAVE,
-        () => {
-          for (const listener of [...leaveListeners]) listener();
-        },
-        { own: true },
-      );
-      return () => {
-        leaveListeners.delete(cb);
-      };
+      return core.on<unknown>(CH_LEAVE, () => cb(), { own: true });
     },
     emitOp(op) {
       if (opts.owner !== undefined) core.emitTo(opts.owner, CH_OP, op);
@@ -139,14 +119,8 @@ export function createLettersBridge(
     },
     listening: core.listening,
     dispose() {
-      offEnter?.();
-      offLeave?.();
       offOp?.();
-      offEnter = null;
-      offLeave = null;
       offOp = null;
-      enterListeners.clear();
-      leaveListeners.clear();
       opListeners.clear();
       core.dispose();
     },
