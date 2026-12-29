@@ -90,6 +90,7 @@ function harness(
   let suspended = opts.suspended ?? false;
   let hidden = false;
   const calls: string[] = [];
+  const defer = { walk: false };
 
   const played: Array<{ id: string; mirror: boolean }> = [];
   const faces: string[] = [];
@@ -225,14 +226,26 @@ function harness(
   };
 
   const walkedTo: number[] = [];
+  let walkCancels = 0;
+  let finishWalk: ((outcome: "arrived" | "lost") => void) | null = null;
   const walker: WindowPushDeps["walker"] = {
     walkTo: async (toX, onAccepted) => {
       walkedTo.push(toX);
-      petFrame.x = toX;
       onAccepted?.();
+      if (defer.walk) {
+        defer.walk = false;
+        return new Promise<"arrived" | "lost">((resolve) => {
+          finishWalk = resolve;
+        });
+      }
+      petFrame.x = toX;
       return "arrived";
     },
-    cancel: () => {},
+    cancel: () => {
+      walkCancels += 1;
+      finishWalk?.("lost");
+      finishWalk = null;
+    },
   };
 
   const holds: Array<{
@@ -403,6 +416,10 @@ function harness(
     takeOver: (id: string) => {
       playMotion({ id, mirror: false });
     },
+    deferWalk: () => {
+      defer.walk = true;
+    },
+    walkCancels: () => walkCancels,
   };
 }
 
@@ -946,4 +963,27 @@ it("sets lastPush on an idle push that moved a window and leaves it null after a
   await stopped.advance(5000);
   expect(stopped.done).toEqual([]);
   expect(stopped.push.lastPush()).toBeNull();
+});
+
+it("ends the run and cancels the walker when her walk clip is lost to another motion", async () => {
+  const h = harness({ targets: [{ label: "settings", listed: SETTINGS_FRAME }] });
+  h.deferWalk();
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+  expect(h.walkedTo).toEqual([714]);
+  expect(h.hitTestMoves).toEqual([true]);
+
+  // Another motion takes the body while she walks: the walk is lost and the run ends.
+  h.takeOver("happy");
+  await h.flush();
+
+  expect(h.walkCancels()).toBe(1);
+  expect(h.isHeld()).toBe(false);
+  expect(h.hitTestMoves).toEqual([true, false]);
+  expect(h.played).toEqual([{ id: "happy", mirror: false }]);
+  expect(h.faces).toEqual([]);
+  expect(h.marks).toEqual([]);
+  await h.advance(8000);
+  expect(h.done).toEqual([]);
+  expect(h.x("settings")).toBe(1000);
 });
