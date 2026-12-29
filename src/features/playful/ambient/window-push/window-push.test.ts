@@ -1620,6 +1620,10 @@ it.each([
         reacted: { motion: "window_push_out" },
       },
     ]);
-    expect(h.push.lastPush()).toEqual({ window: "Notes", action: "push", since: expect.any(Number) });
+    expect(h.push.lastPush()).toEqual({
+      window: "Notes",
+      action: "push",
+      since: expect.any(Number),
+    });
   }
 });
