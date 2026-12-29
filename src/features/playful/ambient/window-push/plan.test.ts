@@ -142,12 +142,32 @@ const TALL_SETTINGS_RIGHT: ListedWindow = { ...SETTINGS_RIGHT, height: 1000 };
 const THREADS: ListedWindow = { x: 700, y: 300, width: 500, height: 680, ownLabel: "threads" };
 const HIGH_SETTINGS: ListedWindow = { x: 900, y: 0, width: 500, height: 600, ownLabel: "settings" };
 const UPPER_SETTINGS: ListedWindow = {
-  x: 1100,
+  x: 2050,
   y: -800,
   width: 500,
   height: 700,
   ownLabel: "settings",
 };
+/** Settings 1160 × 712 centred on the upper-left screen; its nearer right side hangs over the laptop. */
+const CENTRED_UPPER_SETTINGS: ListedWindow = {
+  x: -662,
+  y: -896,
+  width: 1160,
+  height: 712,
+  ownLabel: "settings",
+};
+/** A window on the upper-right screen whose two sides both hang over the laptop. */
+const OVER_LAPTOP_SETTINGS: ListedWindow = {
+  x: 900,
+  y: -896,
+  width: 500,
+  height: 712,
+  ownLabel: "settings",
+};
+/** Her window hangs 149 pt below her feet on the laptop floor. */
+const HANGING_PET_FRAME: ScreenRect = { x: 500, y: 757, width: 300, height: 509 };
+const LAPTOP_FEET = { x: 650, y: 1117 };
+const LAPTOP_BODY: ScreenRect = { x: 570, y: 817, width: 160, height: 300 };
 const LAPTOP_THREADS: ListedWindow = {
   x: 700,
   y: 300,
@@ -428,11 +448,42 @@ describe("planPush", () => {
       expected: {
         window: UPPER_SETTINGS,
         side: "left",
-        standX: 814,
+        standX: 1764,
         standY: -360,
-        endX: 1520,
+        endX: 2298,
         walk: false,
       },
+    },
+    {
+      name: "appears on the outer side of a window on an upper screen when the nearer side hangs over the laptop",
+      windows: [CENTRED_UPPER_SETTINGS],
+      targets: ["settings"],
+      monitors: [LOWER_SCREEN, UPPER_LEFT_SCREEN, UPPER_RIGHT_SCREEN],
+      feet: LAPTOP_FEET,
+      petFrame: HANGING_PET_FRAME,
+      body: LAPTOP_BODY,
+      floorOnly: false,
+      clip: "kick",
+      expected: {
+        window: CENTRED_UPPER_SETTINGS,
+        side: "left",
+        standX: -948,
+        standY: -360,
+        endX: -282,
+        walk: false,
+      },
+    },
+    {
+      name: "gives no place when both sides of a window on an upper screen hang over the laptop",
+      windows: [OVER_LAPTOP_SETTINGS],
+      targets: ["settings"],
+      monitors: [LOWER_SCREEN, UPPER_LEFT_SCREEN, UPPER_RIGHT_SCREEN],
+      feet: LAPTOP_FEET,
+      petFrame: HANGING_PET_FRAME,
+      body: LAPTOP_BODY,
+      floorOnly: false,
+      clip: "kick",
+      expected: null,
     },
     {
       name: "still walks to a window on her own monitor",

@@ -96,9 +96,10 @@ describe("createWindowPush", () => {
   });
 
   it("kicks the side she was sent to when the other side is walkable from where she appeared", async () => {
-    // Laptop below two screens; Settings 1160 × 712 centred on the left one: she appears on its right.
+    // Laptop below two screens; Settings on the left one clear of the laptop: she appears on its right
+    // in the clear floor segment, from where its left side is walkable too.
     const h = harness({
-      targets: [{ label: "settings", listed: { x: -662, y: -896, width: 1160, height: 712 } }],
+      targets: [{ label: "settings", listed: { x: -800, y: -896, width: 500, height: 712 } }],
       monitors: [LAPTOP_MONITOR, UPPER_LEFT_MONITOR, UPPER_RIGHT_MONITOR],
       pet: { x: 500, y: 757, width: 300, height: 400 },
     });
@@ -111,10 +112,10 @@ describe("createWindowPush", () => {
       "abort-travel",
       "release",
       "vanish",
-      "move 484,-360",
+      "move -314,-360",
       "appear",
     ]);
-    expect([h.petFrame.x, h.petFrame.y]).toEqual([484, -360]);
+    expect([h.petFrame.x, h.petFrame.y]).toEqual([-314, -360]);
 
     await h.advance(7000);
     expect(h.timeline).toEqual([
@@ -122,7 +123,7 @@ describe("createWindowPush", () => {
       "abort-travel",
       "release",
       "vanish",
-      "move 484,-360",
+      "move -314,-360",
       "appear",
       "hold-off",
     ]);

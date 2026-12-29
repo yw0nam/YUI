@@ -4,6 +4,7 @@ import { keepOnScreen } from "../../../../io/window/geometry/keep-on-screen";
 import {
   clampToWorkArea,
   floorPx,
+  floorSegments,
   monitorAtLogical,
   type ScreenMonitor,
 } from "../../../../io/window/geometry/screen-geometry";
@@ -168,6 +169,7 @@ export function planPush<W extends ListedWindow>(args: {
   } = args;
   const offsetX = feet.x - petFrame.x;
   const offsetY = feet.y - petFrame.y;
+  const hang = petFrame.height - offsetY;
   const contactAboveFeet = CONTACT_HEIGHTS[clip] * pxPerMetre;
   const distance = SLIDE_DISTANCE_PT[clip];
   // The floor segment she stands in now; she only walks within it.
@@ -209,6 +211,15 @@ export function planPush<W extends ListedWindow>(args: {
         if (contactY < stripTop(win) || contactY > bottom) continue;
         // The walker's floor segments already keep a walked body box in the work area.
         if (!bodyFits(monitor.workArea, standFeetX, feetY, body, feet)) continue;
+        const segments = floorSegments(
+          monitors,
+          monitor,
+          { left: body.x - petFrame.x, width: body.width },
+          petFrame.width,
+          hang,
+        );
+        // Her window hangs below her feet, so only a place whose hang clears any lower monitor counts.
+        if (!segments.some((s) => standX >= s.left && standX <= s.right)) continue;
       }
       const standY = feetY - offsetY;
       // A foot or palm below the window's own bottom strip reads against that strip, not the air below it.
