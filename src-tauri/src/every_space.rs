@@ -64,6 +64,8 @@ mod tests {
             "ask-mio",
             "artifact",
             "artifact-mio",
+            "letters",
+            "letters-mio",
         ] {
             assert!(joins_every_space(label), "{label} must join every space");
         }
@@ -75,6 +77,7 @@ mod tests {
             "pet-",
             "settings-",
             "artifact-",
+            "letters-",
         ] {
             assert!(
                 !joins_every_space(label),

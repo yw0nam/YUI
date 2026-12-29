@@ -272,6 +272,8 @@ mod tests {
             "character-menu",
             "artifact",
             "artifact-a",
+            "letters",
+            "letters-a",
             "settings",
             "settings-a",
             "threads",
@@ -294,6 +296,8 @@ mod tests {
             "character-menu",
             "artifact",
             "artifact-a",
+            "letters",
+            "letters-a",
         ] {
             assert!(is_companion(label), "{label} is her companion");
         }
@@ -308,6 +312,7 @@ mod tests {
             "petal",
             "pet-",
             "artifact-",
+            "letters-",
         ] {
             assert!(!is_companion(label), "{label} is not her companion");
         }
