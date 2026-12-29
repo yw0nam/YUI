@@ -344,6 +344,41 @@ it("opens again after the window fails to show", async () => {
   ctrl.dispose();
 });
 
+it("enters when she returns from a Step aside that began before the window showed", async () => {
+  const away = makeAway(true);
+  const { b, ctrl } = await openedFromMark(away);
+
+  await vi.advanceTimersByTimeAsync(60_000);
+  away.set(false);
+  await flush();
+
+  expect(b.enters).toEqual([{ side: "right" }]);
+  expect(ctrl.isOpen()).toBe(true);
+  ctrl.dispose();
+});
+
+it("opens again after a page that never reports", async () => {
+  const b = makeBridge();
+  const ctrl = createLettersWindowController({
+    presetId: null,
+    rect: async (height) => ({ x: 532, y: 100, width: 368, height, side: "right" }),
+    rectInPlace: inPlace,
+    bridge: b.bridge,
+  });
+  ctrl.open();
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(lettersWin()).toBeUndefined();
+
+  ctrl.open();
+  await flush();
+  b.emitOp({ op: "ready" });
+  b.emitOp({ op: "height", px: 300 });
+  await flush();
+
+  expect(b.enters).toEqual([{ side: "right" }]);
+  ctrl.dispose();
+});
+
 it("keeps a dragged window where the user left it when she returns from Step aside", async () => {
   const away = makeAway(false);
   const { b, ctrl } = await openedFromMark(away);
