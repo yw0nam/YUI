@@ -194,12 +194,16 @@ _Avoid_: gaze mode, focus
 The Playful reaction in which she turns her eyes, head and neck away for a moment from a cursor near her face or upper body, while her Mood is `angry` or `embarrassed` or her Closeness is `distant`.
 _Avoid_: dodge, flinch, look-around, swat
 
+**Window push**:
+The Playful reaction in which she pushes one of YUI's own windows (Settings or Threads) aside with her hands, or kicks it while her Mood is `angry`. She kicks Settings aside when it opens while she is angry; at idle, from the floor, she pushes or kicks a window.
+_Avoid_: shove, knock, bump, nudge
+
 **Filler**:
 A short client-side utterance from a pool, covering the silence between a firing and the brain's first speech, or announcing a Thread reaction or her Ask window opening. It is stagecraft, not thinking, and never influences what the brain says.
 _Avoid_: thinking, placeholder, stall
 
 **Settings visit**:
-Her travel from her desktop spot onto the Settings stage when the settings window opens, and back home when it closes, with an entry from an Entry set. Its stage peek pin holds no Posture and is not a Perch.
+Her travel from her desktop spot onto the Settings stage when the settings window opens, and back home when it closes, with an entry from an Entry set. Its stage peek pin holds no Posture and is not a Perch. While her Mood is `angry`, a fresh open stays on her desktop and goes to the Window push instead.
 _Avoid_: summon, follow, come-along
 
 **Entry set**:
@@ -417,7 +421,7 @@ Client staging at a tool panel when a call of the held kind fails or runs 10 s: 
 _Avoid_: confused loop, error reaction, thinking loop
 
 **Reaction mark**:
-A small manpu-derived symbol beside her head or cheek when the feeling in her speech changes, when you touch her, during a Look-away, as she dozes and wakes in the armchair, or during the Puzzled reaction (the question mark and light bulb are members).
+A small manpu-derived symbol beside her head or cheek when the feeling in her speech changes, when you touch her, during a Look-away, during a Window push (`anger` on a kick, `sweat` on a push), as she dozes and wakes in the armchair, or during the Puzzled reaction (the question mark and light bulb are members).
 _Avoid_: emote, emoji, sticker, effect
 
 **Mouth tape**:
