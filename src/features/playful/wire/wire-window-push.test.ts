@@ -3,6 +3,8 @@ import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import type { OsEventPayload } from "../../../io/window/tauri-listen";
 import {
   createPushScene,
+  type ForeignTargetSpec,
+  type PushSceneOpts,
   SETTINGS_FRAME,
   type TargetSpec,
   THREADS_FRAME,
@@ -11,8 +13,20 @@ import { wireWindowPush } from "./wire-window-push";
 
 const MIN = 60_000;
 
-function harness(opts: { targets?: TargetSpec[]; boundId?: string | null; cursor?: boolean } = {}) {
-  const scene = createPushScene({ targets: opts.targets });
+function harness(
+  opts: {
+    targets?: TargetSpec[];
+    foreign?: ForeignTargetSpec[];
+    otherApps?: PushSceneOpts["otherApps"];
+    boundId?: string | null;
+    cursor?: boolean;
+  } = {},
+) {
+  const scene = createPushScene({
+    targets: opts.targets,
+    foreign: opts.foreign,
+    otherApps: opts.otherApps,
+  });
   const pushes: BusEnvelope[] = [];
   let tickHandler: ((e: { payload: OsEventPayload }) => void) | undefined;
   const wiring = wireWindowPush({
@@ -45,6 +59,12 @@ function harness(opts: { targets?: TargetSpec[]; boundId?: string | null; cursor
     listWindows: scene.listWindows,
     windowByLabel: scene.windowByLabel,
     primaryButtonDown: scene.primaryButtonDown,
+    otherAppsEnabled: () => scene.otherApps.enabled(),
+    excludedApps: { includes: (app: string) => scene.otherApps.excluded(app) },
+    windowMovePermission: scene.otherApps.permission,
+    foreignWindowCheck: scene.otherApps.check,
+    moveForeignWindow: scene.otherApps.move,
+    windowBounds: scene.otherApps.bounds,
     ...(opts.cursor === false ? {} : { cursor: scene.cursor }),
     listen: async (_event, handler) => {
       tickHandler = handler;
@@ -68,6 +88,13 @@ function harness(opts: { targets?: TargetSpec[]; boundId?: string | null; cursor
     emitIdle,
     setNow: scene.setNow,
     target: scene.target,
+    foreign: scene.foreign,
+    permissionCalls: scene.permissionCalls,
+    setOtherAppsEnabled: scene.setOtherAppsEnabled,
+    setExcludedApps: scene.setExcludedApps,
+    deferWalk: scene.deferWalk,
+    releaseWalk: scene.releaseWalk,
+    lastPush: () => wiring.lastPush(),
   };
 }
 
@@ -147,4 +174,23 @@ it("a bound pet never targets or moves the main window's Settings or Threads", a
   expect(kick.target("settings")!.writes).toEqual([]);
   expect(kick.target("threads")!.writes).toEqual([]);
   expect(kick.target("settings-mio")!.writes.length).toBeGreaterThan(0);
+});
+
+it("pushes a foreign app's window at idle when the switch is on and permission is granted", async () => {
+  const h = harness({
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
+    ],
+  });
+  h.setNow(1_000_000 + 20 * MIN);
+  h.emitIdle(10_000);
+  await h.flush();
+  await h.advance(9000);
+
+  expect(h.foreign(0).outer.x).toBe(1500);
+  expect(h.lastPush()).toEqual({ window: "Notes", action: "push", since: expect.any(Number) });
 });
