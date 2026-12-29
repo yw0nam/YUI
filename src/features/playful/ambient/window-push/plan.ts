@@ -150,6 +150,8 @@ export function planPush<W extends ListedWindow>(args: {
   /** Only a place on her floor inside a walkable segment counts; false also takes places she appears at. */
   floorOnly: boolean;
   clip: WindowPushAction;
+  /** The side to stand on; both sides when absent. */
+  side?: PushSide;
 }): PlanPushResult<W> | null {
   const {
     windows,
@@ -162,7 +164,9 @@ export function planPush<W extends ListedWindow>(args: {
     pxPerMetre,
     floorOnly,
     clip,
+    side: onlySide,
   } = args;
+  const sides: readonly PushSide[] = onlySide === undefined ? ["left", "right"] : [onlySide];
   const offsetX = feet.x - petFrame.x;
   const offsetY = feet.y - petFrame.y;
   const contactAboveFeet = CONTACT_HEIGHTS[clip] * pxPerMetre;
@@ -173,7 +177,7 @@ export function planPush<W extends ListedWindow>(args: {
     const win = windows[i];
     const label = win.ownLabel;
     if (label === null || !targets.includes(label)) continue;
-    for (const side of ["left", "right"] as const) {
+    for (const side of sides) {
       const direction: -1 | 1 = side === "left" ? 1 : -1;
       const edgeX = side === "left" ? win.x : win.x + win.width;
       const standFeetX = edgeX - direction * CONTACT_PLANE_M * pxPerMetre;

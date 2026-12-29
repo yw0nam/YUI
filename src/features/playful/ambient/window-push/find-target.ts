@@ -10,7 +10,7 @@ import {
   type ScreenMonitor,
   type ScreenWindow,
 } from "../../../../io/window/geometry/screen-geometry";
-import { type PlanPushResult, planPush, type WalkableSegment } from "./plan";
+import { type PlanPushResult, type PushSide, planPush, type WalkableSegment } from "./plan";
 
 /** One target window: its real outer frame and whether the user is using it. */
 export interface PushTargetWindow extends Pick<ScreenWindow, "frame" | "moveTo"> {
@@ -54,6 +54,8 @@ interface FindTargetArgs {
   idle: boolean;
   /** The one own label a Settings kick names; absent for an idle push. */
   onlyLabel?: string;
+  /** The side to stand on; both when absent. */
+  side?: PushSide;
 }
 
 /** The nearest standable place beside an allowed target window, or null when none fits. */
@@ -106,6 +108,7 @@ export async function findTarget(
     pxPerMetre,
     floorOnly: args.idle,
     clip: args.clip,
+    side: args.side,
   });
   if (!plan) return null;
   const label = plan.window.ownLabel;
