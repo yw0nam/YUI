@@ -385,7 +385,7 @@ A yui call that fails returns its error text as a value. Only a wrong argument t
 
 #### The window push in the state snapshot
 
-`body.window_push` is `{ window, action, ago_min }`, the last window she moved aside at idle. `window` is `Settings` or `Threads`; `action` is `push` or `kick`. The key is absent once the move is 30 minutes old, and for a kick that gave a turn of its own.
+`body.window_push` is `{ window, action, ago_min }`, the last window she moved aside at idle. `window` is `Settings`, `Threads` or the other app's name; `action` is `push` or `kick`. The key is absent once the move is 30 minutes old, for a kick that gave a turn of its own, and while that app is on the Excluded apps list.
 
 ### Result
 
