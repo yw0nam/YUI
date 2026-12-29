@@ -518,6 +518,9 @@ export function createRenderer(options: RendererOptions): Renderer {
     isPerched() {
       return pins.isPerched();
     },
+    isSeated() {
+      return heldPosture()?.posture === "sitting";
+    },
     setPeekTarget(target, release) {
       const wasPeeking = pins.isPeeking();
       const accepted = pins.setPeekTarget(target, release);
@@ -573,7 +576,6 @@ export function createRenderer(options: RendererOptions): Renderer {
     setToolPanels: toolPanels.setPresentation,
     markToolPanelOutcome: toolPanels.markOutcome,
     showReactionMark: reactionMarks.showCue,
-    hideReactionMark: () => reactionMarks.hide("cue"),
     setReactionMarksEnabled: reactionMarks.setEnabled,
     setReactionMarksHand: reactionMarks.setHand,
     setHeldPill: heldPill.set,

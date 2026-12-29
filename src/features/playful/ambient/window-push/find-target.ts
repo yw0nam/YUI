@@ -27,13 +27,14 @@ export interface PushTargetWindow extends Pick<ScreenWindow, "frame" | "moveTo">
 /** The window, side, standing place and slide end a push was planned for. */
 export type Plan = PlanPushResult<WindowRect>;
 
-/** A plan and the target window handle it was checked against. */
-export interface TargetPlan {
+/** A plan, the target window handle it was checked against, and that window's own label. */
+interface TargetPlan {
   plan: Plan;
   target: PushTargetWindow;
+  label: string;
 }
 
-export interface FindTargetDeps {
+interface FindTargetDeps {
   /** The OS window list front to back, YUI's own windows named. */
   listWindows(): Promise<readonly WindowRect[]>;
   /** A target window by its Tauri label, or null when it is gone. */
@@ -53,7 +54,7 @@ export interface FindTargetDeps {
   pxPerMetre(): number | null;
 }
 
-export interface FindTargetArgs {
+interface FindTargetArgs {
   clip: PushClip;
   /** Idle pushes skip a window the user is using and only take a place on her floor. */
   idle: boolean;
@@ -114,6 +115,7 @@ export async function findTarget(
     clip: args.clip,
   });
   if (!plan) return null;
-  const target = plan.window.ownLabel === null ? undefined : handles.get(plan.window.ownLabel);
-  return target ? { plan, target } : null;
+  const label = plan.window.ownLabel;
+  const target = label === null ? undefined : handles.get(label);
+  return target && label !== null ? { plan, target, label } : null;
 }

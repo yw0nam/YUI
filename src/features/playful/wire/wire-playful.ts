@@ -2,7 +2,7 @@
 
 import type { CharacterAvailability } from "../../../ambient/availability/character-availability";
 import { prefersReducedMotion } from "../../../ambient/liveliness/tier1";
-import type { PlayfulConfig } from "../../../config/validators/avatar/types";
+import type { PlayfulConfig, WalkConfig } from "../../../config/validators/avatar/types";
 import type { FillerConfig } from "../../../config/validators/filler";
 import type {
   Closeness,
@@ -29,6 +29,11 @@ import { createMouthTapeReaction } from "../dispatcher/mouth-tape";
 import { createNotepadReaction } from "../dispatcher/notepad";
 import { createPlayfulGate } from "../dispatcher/playful-gate";
 import { createResistedReaction } from "../dispatcher/resisted-reaction";
+import {
+  type WindowPushStageDeps,
+  type WindowPushWiring,
+  wireWindowPush,
+} from "./wire-window-push";
 
 export interface WirePlayfulDeps {
   bus: Pick<EventBus, "push">;
@@ -57,7 +62,7 @@ export interface WirePlayfulDeps {
   activeMood: { read(nowMs: number): ActiveMood | null };
   /** The user's closeness to this window's character. */
   closeness: () => Closeness;
-  config: { get(): { avatar: { playful: PlayfulConfig }; filler: FillerConfig } };
+  config: { get(): { avatar: { playful: PlayfulConfig; walk: WalkConfig }; filler: FillerConfig } };
   renderer: Pick<
     Renderer,
     | "setHeldPill"
@@ -74,6 +79,16 @@ export interface WirePlayfulDeps {
     | "setGazeAversion"
     | "showFaceIfResting"
     | "showReactionMark"
+    | "onTick"
+    | "playMotion"
+    | "onMotionChange"
+    | "getCurrentMotionTime"
+    | "getMotionDuration"
+    | "getPxPerMetre"
+    | "isPerched"
+    | "isSeated"
+    | "vanish"
+    | "appear"
   >;
   /** Her standing, conversation and body readiness, created after this wiring. */
   availability: () => Pick<
@@ -101,6 +116,8 @@ export interface PlayfulWiring {
   quitTake: QuitTake;
   /** Starts the Look-away on the shared cursor poll and the presses on her stage. */
   watchCursor(cursor: Pick<CursorSource, "subscribe">, stage: EventTarget): void;
+  /** Builds the window push once the stage owns her body; call once. */
+  startWindowPush(stage: WindowPushStageDeps): WindowPushWiring;
   /** The look her next line begins in. */
   bubbleLook(): BubbleLook;
   /** What she holds now: the Quit pill first, else the Notepad. */
@@ -201,6 +218,18 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
     handleResisted: resistedReaction.handleResisted,
     quitTake,
     watchCursor: lookAway.watch,
+    startWindowPush: (stage) =>
+      wireWindowPush({
+        ...stage,
+        bus: deps.bus,
+        gate,
+        renderer: deps.renderer,
+        walk: () => deps.config.get().avatar.walk,
+        mood: () => deps.activeMood.read(now())?.emotion_id ?? null,
+        config: () => deps.config.get().avatar.playful,
+        reducedMotion,
+        now,
+      }),
     bubbleLook: notepad.bubbleLook,
     holding: () => quitTake.holding() ?? notepad.holding(),
     runSuppressed: reactions.runSuppressed,

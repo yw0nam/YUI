@@ -7,6 +7,7 @@ import {
   monitorAtLogical,
   type ScreenMonitor,
 } from "../../../../io/window/geometry/screen-geometry";
+import { staysWholeOnScreen } from "./own-window";
 
 /** Clip that plays the push; kick travels further than push. */
 export type PushClip = "kick" | "push";
@@ -47,11 +48,6 @@ const MIN_TRAVEL_PT = 40;
 
 /** Window-origin x range she can walk to on her floor; a place outside it is taken only by appearing beside the window. */
 export type WalkableSegment = { left: number; right: number };
-
-/** Whether the window stays wholly on its monitor's work area; Settings does, Threads may leave half off. */
-export function staysWholeOnScreen(ownLabel: string): boolean {
-  return ownLabel === "settings" || ownLabel.startsWith("settings-");
-}
 
 /** Where a slide of `distance` ends: moved at most that far towards its centre monitor's work area when `whole` (unmoved without one), else its centre kept on screen. */
 export function slideEnd(args: {

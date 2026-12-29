@@ -6,21 +6,18 @@ import { createLogger } from "../../../../logger";
 const log = createLogger("slide");
 
 /** The slide lasts 700 ms from contact and slows to a stop. */
-export const SLIDE_MS = 700;
+const SLIDE_MS = 700;
 
 /** A frame further than this outside the written span, or off in y, means someone else has the window. */
 const FOREIGN_TOLERANCE_PT = 4;
 
-export type SlideStop = "end" | "button" | "foreign" | "cancelled" | "failed";
-
 export interface SlideResult {
   /** Where the window's x was last written, minus where it started; 0 when nothing was written. */
   moved: number;
-  stop: SlideStop;
 }
 
 /** Ease-out cubic: `x(t) = from + travel * (1 - (1 - t)^3)`. */
-export function slideAt(from: number, travel: number, t: number): number {
+function slideAt(from: number, travel: number, t: number): number {
   const p = Math.min(1, Math.max(0, t));
   return from + travel * (1 - (1 - p) ** 3);
 }
@@ -48,31 +45,31 @@ export function slideWindow(deps: {
     let settled = false;
     let off: (() => void) | null = null;
 
-    const settle = (stop: SlideStop): void => {
+    const settle = (): void => {
       if (settled) return;
       settled = true;
       off?.();
       off = null;
       signal.removeEventListener("abort", onAbort);
-      resolve({ moved: lastX - fromX, stop });
+      resolve({ moved: lastX - fromX });
     };
-    const onAbort = (): void => settle("cancelled");
+    const onAbort = (): void => settle();
 
     const step = async (): Promise<void> => {
       const frame = await window.frame();
       const low = Math.min(prevX, lastX) - FOREIGN_TOLERANCE_PT;
       const high = Math.max(prevX, lastX) + FOREIGN_TOLERANCE_PT;
       if (frame.x < low || frame.x > high || Math.abs(frame.y - fromY) > FOREIGN_TOLERANCE_PT) {
-        return settle("foreign");
+        return settle();
       }
-      if (await buttonDown()) return settle("button");
+      if (await buttonDown()) return settle();
       const t = Math.min(1, Math.max(0, (now() - startedAt) / SLIDE_MS));
       const x = slideAt(fromX, travel, t);
       if (t >= 1) {
         await window.moveTo(x, fromY);
         prevX = lastX;
         lastX = x;
-        return settle("end");
+        return settle();
       }
       if (x === lastX) return;
       await window.moveTo(x, fromY);
@@ -85,7 +82,7 @@ export function slideWindow(deps: {
       inflight = step()
         .catch((err) => {
           log.warn("slide_failed", { error: String(err) });
-          settle("failed");
+          settle();
         })
         .finally(() => {
           inflight = null;
@@ -94,7 +91,7 @@ export function slideWindow(deps: {
 
     signal.addEventListener("abort", onAbort, { once: true });
     if (signal.aborted) {
-      settle("cancelled");
+      settle();
       return;
     }
     void (async () => {
@@ -109,7 +106,7 @@ export function slideWindow(deps: {
         off = onTick(pump);
       } catch (err) {
         log.warn("slide_failed", { error: String(err) });
-        settle("failed");
+        settle();
       }
     })();
   });
