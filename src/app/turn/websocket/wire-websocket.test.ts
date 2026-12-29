@@ -755,6 +755,21 @@ describe("wireWebSocketTransport — tool calls", () => {
     );
   });
 
+  it("shows no status for a client-run call that belongs to no turn", async () => {
+    const run: ClientTool = {
+      ...look,
+      name: "yui_run",
+      localStatus: true,
+      execute: async () => "ok",
+    };
+    wire(turnFeed, [run]);
+    socket.pushToolCall({ ...frame("c1", ""), name: "yui_run", arguments: { code: "return 1" } });
+    await vi.waitFor(() => expect(socket.sendToolResult).toHaveBeenCalled());
+
+    expect(toolStatusSink).not.toHaveBeenCalled();
+    expect(activities).toEqual([]);
+  });
+
   it("a client-run call reports under its turn with its call id", async () => {
     let finish: ((result: string) => void) | undefined;
     const run: ClientTool = {
