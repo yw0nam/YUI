@@ -4,12 +4,12 @@
 use tauri::{Runtime, Window};
 
 fn joins_every_space(label: &str) -> bool {
-    ["pet-", "message-", "ask-", "artifact-"]
+    ["pet-", "message-", "ask-", "artifact-", "letters-"]
         .iter()
         .any(|prefix| label.strip_prefix(prefix).is_some_and(|id| !id.is_empty()))
         || matches!(
             label,
-            "main" | "message" | "unified" | "character-menu" | "ask" | "artifact"
+            "main" | "message" | "unified" | "character-menu" | "ask" | "artifact" | "letters"
         )
 }
 

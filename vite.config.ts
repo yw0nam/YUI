@@ -87,6 +87,7 @@ export default defineConfig(() => ({
         message: resolve(WINDOWS, "message.html"),
         ask: resolve(WINDOWS, "ask.html"),
         artifact: resolve(WINDOWS, "artifact.html"),
+        letters: resolve(WINDOWS, "letters.html"),
         unified: resolve(WINDOWS, "unified.html"),
         devtools: resolve(WINDOWS, "devtools.html"),
         threads: resolve(WINDOWS, "threads.html"),

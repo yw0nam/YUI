@@ -241,6 +241,10 @@ fn is_companion(label: &str) -> bool {
         || label
             .strip_prefix("artifact-")
             .is_some_and(|id| !id.is_empty())
+        || label == "letters"
+        || label
+            .strip_prefix("letters-")
+            .is_some_and(|id| !id.is_empty())
 }
 
 #[cfg(test)]

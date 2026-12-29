@@ -14,6 +14,7 @@ pub fn page_for(caller: &str, label: &str) -> Option<&'static str> {
             "character-menu" => Some("character-menu.html"),
             "threads" => Some("threads.html"),
             "artifact" => Some("artifact.html"),
+            "letters" => Some("letters.html"),
             _ => label
                 .strip_prefix("pet-")
                 .filter(|id| !id.is_empty())
@@ -26,6 +27,7 @@ pub fn page_for(caller: &str, label: &str) -> Option<&'static str> {
         ("message-", "message.html"),
         ("ask-", "ask.html"),
         ("artifact-", "artifact.html"),
+        ("letters-", "letters.html"),
     ]
     .into_iter()
     .find_map(|(prefix, page)| (label.strip_prefix(prefix) == Some(id)).then_some(page))
