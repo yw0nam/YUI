@@ -996,6 +996,7 @@ describe("Character menu channel", () => {
     { type: "action", id: "main#1", action: "settings", value: "voice" },
     { type: "action", id: "main#1", action: "settings" },
     { type: "action", id: "main#1", action: "threads", value: "terminal" },
+    { type: "action", id: "main#1", action: "letters" },
     { type: "action", id: "main#1", action: "turnOff" },
     { type: "action", id: "main#1", action: "take", value: "left" },
     { type: "action", id: "main#1", action: "take", value: "right" },

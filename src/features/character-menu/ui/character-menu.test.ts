@@ -66,6 +66,7 @@ function build(over: Partial<TestState> = {}, opts: { fold?: "none" | "left" | "
     voice: vi.fn(),
     pace: vi.fn(),
     threads: vi.fn(),
+    letters: vi.fn(() => void order.push("letters")),
     unified: vi.fn(),
     reset: vi.fn(),
     turnOff: vi.fn(),
@@ -659,13 +660,14 @@ it("leaves Things to do out while the Unified chat window shows, its focus going
 it.each([
   ["the top level", "things", ["things"]],
   ["More", "settings", ["more", "settings"]],
+  ["More", "letters", ["more", "letters"]],
 ] as const)("runs a closing pick of %s once the window is restored: %s", async (_level, id, path) => {
   const { menu, order } = build();
   await menu.open();
 
   for (const step of path) click(step);
+  await new Promise((resolve) => setTimeout(resolve, 0));
 
-  await vi.waitFor(() => expect(order).toHaveLength(2));
   expect(order).toEqual(["restore", id]);
   expect(menu.isOpen()).toBe(false);
 });

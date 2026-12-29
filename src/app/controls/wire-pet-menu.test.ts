@@ -77,6 +77,20 @@ function wired() {
   const busy = observable(false);
   const unified = observable(false);
   const emitted: Array<{ type: string; id?: string; state?: Record<string, unknown> }> = [];
+  let letterRows: Array<{ read_at: number | null }> = [];
+  const letterListeners = new Set<() => void>();
+  const letters = {
+    open: () => letterRows,
+    subscribe: (cb: () => void) => {
+      letterListeners.add(cb);
+      return () => void letterListeners.delete(cb);
+    },
+    set(rows: Array<{ read_at: number | null }>) {
+      letterRows = rows;
+      for (const cb of letterListeners) cb();
+    },
+  };
+  const openLetters = vi.fn();
   let receive: ((message: never) => void) | null = null;
   const bridge = {
     emitCharacterMenu: (message: { type: string; id?: string; state?: Record<string, unknown> }) =>
@@ -160,7 +174,8 @@ function wired() {
     conversation: { sessionDiagnostics: {} as never, chatHistoryStore: {} as never },
     webSocketClient: undefined,
     threads: null,
-    letters: { open: () => [], subscribe: () => () => {} },
+    letters,
+    openLetters,
     stopTurn: vi.fn(),
     clearLocalAccess: vi.fn(),
     playful: {
@@ -193,6 +208,9 @@ function wired() {
     basePaceSettings,
     busy,
     unified,
+    letters,
+    openLetters,
+    receive: (message: never) => receive?.(message),
     openMenu,
   };
 }
@@ -226,4 +244,17 @@ it("an open Character menu follows a running turn and the Unified chat window fo
   unified.set(true);
 
   expect(things()).toEqual(["ready", "busy", "ready", null]);
+});
+
+it("redraws an open Character menu when the unread letters change and opens the letters on a Letters pick", async () => {
+  const { emitted, letters, openLetters, receive, openMenu } = wired();
+  const id = await openMenu();
+  const lastUnread = () =>
+    emitted.filter((m) => m.type === "state" && m.id === id).at(-1)?.state?.lettersUnread;
+
+  letters.set([{ read_at: null }, { read_at: 1 }]);
+  const unread = lastUnread();
+  receive({ type: "action", id, action: "letters" } as never);
+
+  expect([unread, openLetters.mock.calls.length]).toEqual([1, 1]);
 });
