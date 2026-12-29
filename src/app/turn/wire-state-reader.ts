@@ -37,6 +37,7 @@ export interface StateReaderWiring {
   bindMoving(get: () => boolean): void;
   bindWaiting(get: () => number): void;
   bindDoze(get: StateReaderPorts["doze"]): void;
+  bindWindowPush(get: NonNullable<StateReaderPorts["windowPush"]>): void;
 }
 
 export function wireStateReader(deps: {
@@ -124,5 +125,6 @@ export function wireStateReader(deps: {
     bindDoze(get) {
       doze = get;
     },
+    bindWindowPush(_get) {},
   };
 }
