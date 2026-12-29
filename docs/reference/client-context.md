@@ -118,7 +118,7 @@ Templates use single-pass `{{var}}` interpolation. Exact variable names substitu
 
 Clause variables include their leading separator when present, and expand to empty text when absent: `{{left_clause}}` (`left <app> after <min>min and `), `{{age}}` (` (for <min>min)`), and `{{ends}}` (`; the rest ends at <HH:MM> local` or `; it ends at <HH:MM> local`).
 
-On `dnd_focus`, `{{replies}}` expands to `; the character's replies are written, not spoken` while the Focus holds her voice, to `; the character's replies are spoken` while she speaks in it, and to nothing when her voice cannot speak, and `{{waiting}}` expands to `; <n> items wait in yui.waiting` (`; 1 item waits in yui.waiting` for one).
+On `dnd_focus`, `{{replies}}` expands to `; the character's replies are written, not spoken` while the Focus holds her voice, to `; the character's replies are spoken` while she speaks in it, and to nothing when the Focus leaves her voice on but it cannot speak, and `{{waiting}}` expands to `; <n> items wait in yui.waiting` (`; 1 item waits in yui.waiting` for one).
 
 The `{{app}}` variable names the app, or `the frontmost app` when the platform did not resolve it.
 
@@ -259,8 +259,10 @@ The end clause gives the local wall-clock time the hold ends (`do_not_disturb.en
 
 A Focus alone carries two more facts.
 
-- How the character's replies reach the user (`do_not_disturb.replies`): `written` shows them in the bubble only, `spoken` also says them aloud. The user chooses this for each Focus. The clause is absent when her voice cannot speak, which the `output:` line tells. A reply keeps to its end how it began. The `output:` line keeps describing the voice itself.
+- How the character's replies reach the user (`do_not_disturb.replies`): `written` shows them in the bubble only, `spoken` also says them aloud. The user chooses this for each Focus, and a reply keeps to its end how it began.
 - The number of rows `yui.waiting.list()` returns (`do_not_disturb.waiting`). The clause is absent when nothing waits.
+
+The turn of a [requested reminder](signals-ingress.md#requested-reminders) reads `spoken` in a Focus that holds her voice, because she says it aloud. The replies clause is absent when the Focus leaves her voice on but it cannot speak. The `output:` line tells that, and keeps describing the voice itself.
 
 ### `screenshot source`
 
