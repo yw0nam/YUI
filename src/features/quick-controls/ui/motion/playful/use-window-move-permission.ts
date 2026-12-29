@@ -1,6 +1,6 @@
 /** macOS Accessibility permission for pushing other apps' windows: read on mount, focus and turn-on. */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   WindowMovePermission,
   WindowMovePermissionState,
@@ -15,30 +15,27 @@ export function useWindowMovePermission(permission: WindowMovePermission): {
   const latest = useRef(0);
   const mounted = useRef(true);
 
-  const read = async (): Promise<WindowMovePermissionState | null> => {
+  const read = useCallback(async (): Promise<WindowMovePermissionState | null> => {
     const request = ++latest.current;
     const next = await permission.read();
-    if (!mounted.current) return null;
-    if (request === latest.current) setState(next);
+    if (!mounted.current || request !== latest.current) return null;
+    setState(next);
     return next;
-  };
+  }, [permission]);
 
   useEffect(() => {
     mounted.current = true;
-    const refresh = (): void => {
-      const request = ++latest.current;
-      void permission.read().then((next) => {
-        if (mounted.current && request === latest.current) setState(next);
-      });
+    const onFocus = (): void => {
+      void read();
     };
-    refresh();
-    window.addEventListener("focus", refresh);
+    void read();
+    window.addEventListener("focus", onFocus);
     return () => {
       mounted.current = false;
       latest.current++;
-      window.removeEventListener("focus", refresh);
+      window.removeEventListener("focus", onFocus);
     };
-  }, [permission]);
+  }, [read]);
 
   return { state, read };
 }

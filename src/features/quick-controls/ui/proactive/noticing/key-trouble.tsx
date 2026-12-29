@@ -80,6 +80,9 @@ export function KeyTrouble({ connection, running, remembers, onKey }: KeyTrouble
   }
   if (state === "unreachable") {
     const text = t("noticing.trouble_unreachable", { company });
+    const restProps = remembers
+      ? { rest: t("noticing.rest_unreachable"), restLabel: t("settings.about", { title: text }) }
+      : { rest: undefined, restLabel: undefined };
     return (
       <TroubleLine
         text={text}
@@ -88,19 +91,16 @@ export function KeyTrouble({ connection, running, remembers, onKey }: KeyTrouble
             {t("noticing.check_again")}
           </Button>
         }
-        rest={remembers ? t("noticing.rest_unreachable") : undefined}
-        restLabel={t("settings.about", { title: text })}
+        {...restProps}
       />
     );
   }
   const unchecked = t("noticing.trouble_unchecked");
+  const restText = until.trim();
+  const uncheckedRest = restText
+    ? { rest: restText, restLabel: t("settings.about", { title: unchecked }) }
+    : { rest: undefined, restLabel: undefined };
   return state === "unchecked" && running ? (
-    <TroubleLine
-      danger
-      text={unchecked}
-      fix={toKey("noticing.fix_unchecked")}
-      rest={until.trim() || undefined}
-      restLabel={t("settings.about", { title: unchecked })}
-    />
+    <TroubleLine danger text={unchecked} fix={toKey("noticing.fix_unchecked")} {...uncheckedRest} />
   ) : null;
 }

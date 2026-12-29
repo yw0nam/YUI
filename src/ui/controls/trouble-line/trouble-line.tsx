@@ -7,18 +7,26 @@ import { Toggletip } from "../toggletip/toggletip";
 import "../check-line/check-line.css";
 import "./trouble-line.css";
 
-export interface TroubleLineProps {
+type TroubleLineRest =
+  | {
+      rest: string;
+      /** Accessible name of the `?` button and its popup when `rest` is shown. */
+      restLabel: string;
+    }
+  | {
+      rest?: undefined;
+      restLabel?: undefined;
+    };
+
+export type TroubleLineProps = {
   text: string;
   /** It holds until the user acts; otherwise it passes by itself. */
   danger?: boolean;
   /** The one next step, as a link. */
   fix?: ReactNode;
-  rest?: string;
-  /** Accessible name of the `?` button and its popup when `rest` is shown. */
-  restLabel?: string;
   /** Whether the line itself announces to a screen reader; off where an outer live region does. */
   announce?: boolean;
-}
+} & TroubleLineRest;
 
 export function TroubleLine({
   text,
@@ -41,7 +49,7 @@ export function TroubleLine({
               {rest ? (
                 <>
                   {" "}
-                  <Toggletip label={restLabel ?? text}>{rest}</Toggletip>
+                  <Toggletip label={restLabel}>{rest}</Toggletip>
                 </>
               ) : null}
             </span>
