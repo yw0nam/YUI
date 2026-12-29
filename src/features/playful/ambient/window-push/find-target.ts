@@ -1,4 +1,4 @@
-/** Choosing the window to push and where she stands: reads the windows, drops what M6 forbids and calls planPush. */
+/** Choosing the window to push and where she stands: reads the windows, drops a fullscreen one (and, at idle, one the user is using) and calls planPush. */
 
 import { usableFloorSegments } from "../../../../ambient/locomotion/walk/walker";
 import type { WalkConfig } from "../../../../config/validators/avatar/types";
@@ -26,6 +26,12 @@ export interface PushTargetWindow extends Pick<ScreenWindow, "frame" | "moveTo">
 
 /** The window, side, standing place and slide end a push was planned for. */
 export type Plan = PlanPushResult<WindowRect>;
+
+/** A plan and the target window handle it was checked against. */
+export interface TargetPlan {
+  plan: Plan;
+  target: PushTargetWindow;
+}
 
 export interface FindTargetDeps {
   /** The OS window list front to back, YUI's own windows named. */
@@ -56,7 +62,10 @@ export interface FindTargetArgs {
 }
 
 /** The nearest standable place beside an allowed target window, or null when none fits. */
-export async function findTarget(deps: FindTargetDeps, args: FindTargetArgs): Promise<Plan | null> {
+export async function findTarget(
+  deps: FindTargetDeps,
+  args: FindTargetArgs,
+): Promise<TargetPlan | null> {
   const [windows, monitors, footprint, petFrame] = await Promise.all([
     deps.listWindows(),
     deps.frame.listMonitors(),
@@ -67,6 +76,7 @@ export async function findTarget(deps: FindTargetDeps, args: FindTargetArgs): Pr
   if (!footprint || pxPerMetre === null || !(pxPerMetre > 0)) return null;
   const wanted = args.onlyLabel !== undefined ? [args.onlyLabel] : deps.targets();
   const allowed: string[] = [];
+  const handles = new Map<string, PushTargetWindow>();
   for (const label of wanted) {
     if (!windows.some((w) => w.ownLabel === label)) continue;
     const win = await deps.windowByLabel(label);
@@ -74,6 +84,7 @@ export async function findTarget(deps: FindTargetDeps, args: FindTargetArgs): Pr
     if (await win.isFullscreen()) continue;
     if (args.idle && (await win.isFocused())) continue;
     allowed.push(label);
+    handles.set(label, win);
   }
   if (allowed.length === 0) return null;
   const cfg = deps.walk();
@@ -89,7 +100,7 @@ export async function findTarget(deps: FindTargetDeps, args: FindTargetArgs): Pr
           cfg,
         )
       : [];
-  return planPush({
+  const plan = planPush({
     windows,
     targets: allowed,
     monitors,
@@ -102,4 +113,7 @@ export async function findTarget(deps: FindTargetDeps, args: FindTargetArgs): Pr
     floorOnly: args.idle,
     clip: args.clip,
   });
+  if (!plan) return null;
+  const target = plan.window.ownLabel === null ? undefined : handles.get(plan.window.ownLabel);
+  return target ? { plan, target } : null;
 }
