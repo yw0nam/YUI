@@ -67,14 +67,6 @@ export interface PerchTargets {
 /** A gesture asked for by name rather than inferred from where a drag landed. */
 export type PlacementRequest =
   | { kind: "sit"; app: string }
-  | {
-      kind: "sit";
-      windowNumber: number;
-      /** Her window origin on the seat, in screen points. */
-      at: ScreenPoint;
-      /** Who owns the seat afterwards: a climb keeps "adopt"; a drop or placement is "commit". */
-      origin: "commit" | "adopt";
-    }
   | { kind: "peek"; side: "left" | "right" };
 
 export type PlacementResult =

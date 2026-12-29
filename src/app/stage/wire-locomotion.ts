@@ -16,11 +16,6 @@ import type { Dispatcher } from "../../dispatcher/dispatcher";
 import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
 import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import type {
-  PlacementOptions,
-  PlacementRequest,
-  PlacementResult,
-} from "../../io/window/geometry/perch";
-import type {
   DescentEdge,
   ScreenMonitor,
   ScreenWindow,
@@ -132,10 +127,8 @@ export function wireLocomotion(deps: {
   };
   /** The avatar RPC executor once the stage created it, null until then. */
   getAvatarExecutor(): AvatarExecutor | null;
-  /** The window she is seated on and who owns the seat, or null. */
-  armedSit(): { windowNumber: number; origin: "commit" | "adopt" } | null;
-  /** Places her on a named window through the drop placement. */
-  placeOn(request: PlacementRequest, opts?: PlacementOptions): Promise<PlacementResult>;
+  /** The window she is seated on, or null. */
+  armedSit(): { windowNumber: number } | null;
 } {
   const {
     bus,
@@ -365,6 +358,5 @@ export function wireLocomotion(deps: {
     },
     getAvatarExecutor: () => windowSources.getAvatarExecutor(),
     armedSit: () => windowSources.armedSit(),
-    placeOn: (request, opts) => windowSources.placeOn(request, opts),
   };
 }

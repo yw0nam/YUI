@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import type { DropOptions } from "../../../../ambient/locomotion/fall/faller";
 import { avatarFixture } from "../../../../config/load-test-helpers";
 import type { ScreenRect, WindowRect } from "../../../../contract";
-import { containsSeat } from "../../../../io/window/geometry/perch";
 import type { ScreenMonitor } from "../../../../io/window/geometry/screen-geometry";
 import type { MotionChangeEvent, MotionClaim, Renderer } from "../../../../renderer";
 import {
@@ -137,18 +136,10 @@ function harness(
   let seatClearing = false;
   let hostRect: WindowRect | null = opts.sitHost ? { ...opts.sitHost } : null;
   const extraWindows: WindowRect[] = [];
-  let armedWindow: number | null =
-    opts.sitHost && opts.seat === "window" ? opts.sitHost.windowNumber : null;
-  let hiddenAtSit = false;
-  let sitAttempts = 0;
-  let sitOriginSeen: "commit" | "adopt" | null = null;
-  let pendingPlace:
-    | ((
-        result: WindowPushDeps["locomotion"] extends { placeOn(...a: never[]): Promise<infer R> }
-          ? R
-          : never,
-      ) => void)
-    | null = null;
+  const hiddenAtSit = false;
+  const sitAttempts = 0;
+  const sitOriginSeen: "commit" | "adopt" | null = null;
+  let pendingPlace: ((result: { ok: boolean; reason: string }) => void) | null = null;
   const timeline: string[] = [];
   // Her feet and body box follow her window: standing 150, 360 and 70, 60 inside it; seated higher.
   const footprint = async () => ({
@@ -399,10 +390,7 @@ function harness(
       timeline.push("release");
       // The armchair is cut at once; a window sit's pin clears through the dispatcher pump.
       seated = false;
-      if (opts.seat === "window") {
-        seatClearing = true;
-        armedWindow = null;
-      }
+      if (opts.seat === "window") seatClearing = true;
     },
     drop: async (dropOpts) => {
       calls.push("drop");
@@ -411,45 +399,6 @@ function harness(
       const feet = await footprint();
       petFrame.y += FLOOR_Y - feet.feet.y;
       opts.onDrop?.();
-    },
-    armedSit: () =>
-      armedWindow !== null
-        ? { windowNumber: armedWindow, origin: opts.sitOrigin ?? "commit" }
-        : null,
-    placeOn: async (request, placeOpts) => {
-      sitAttempts += 1;
-      if (request.kind !== "sit" || !("windowNumber" in request)) {
-        return { ok: false, reason: "unsupported" };
-      }
-      const list = await listWindows();
-      const index = list.findIndex((w) => w.windowNumber === request.windowNumber);
-      if (index < 0) return { ok: false, reason: "not_found" };
-      const fp = await footprint();
-      const seatPoint = {
-        x: request.at.x + (fp.seat.x - petFrame.x),
-        y: request.at.y + (fp.seat.y - petFrame.y),
-      };
-      if (list.some((w, i) => i < index && containsSeat(w, seatPoint))) {
-        return { ok: false, reason: "blocked" };
-      }
-      if (placeOpts?.shouldAbort?.()) return { ok: false, reason: "interrupted" };
-      await petWindow.moveTo(request.at.x, request.at.y);
-      if (placeOpts?.shouldAbort?.()) return { ok: false, reason: "interrupted" };
-      if (opts.sitPending) {
-        return new Promise((resolve) => {
-          pendingPlace = resolve;
-        });
-      }
-      if (opts.sitFault === "throw") throw new Error("sit failed");
-      if (opts.sitFault === "false") return { ok: false, reason: "interrupted" };
-      await playMotion({ id: "window_sit", fade_ms: 500 });
-      hiddenAtSit = hidden;
-      sitOriginSeen = request.origin;
-      timeline.push("sit");
-      seated = true;
-      perched = true;
-      armedWindow = request.windowNumber;
-      return { ok: true, kind: "sit" };
     },
     cancel: () => {
       pendingPlace?.({ ok: false, reason: "interrupted" });

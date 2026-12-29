@@ -11,11 +11,6 @@ import type {
   WindowRect,
 } from "../../../../contract";
 import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
-import type {
-  PlacementOptions,
-  PlacementRequest,
-  PlacementResult,
-} from "../../../../io/window/geometry/perch";
 import type { ScreenMonitor, ScreenWindow } from "../../../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../../../logger";
 import type { FaceLease, Renderer } from "../../../../renderer";
@@ -80,10 +75,6 @@ export interface WindowPushDeps {
     release(): void;
     /** Drops her from where she hangs: a plain drop falls; `place` puts her on the floor as at launch. */
     drop(opts?: DropOptions): Promise<void>;
-    /** The window she sits on and who owns the seat, or null. */
-    armedSit(): { windowNumber: number; origin: "commit" | "adopt" } | null;
-    /** Places her on a named window through the drop placement. */
-    placeOn(request: PlacementRequest, opts?: PlacementOptions): Promise<PlacementResult>;
     /** Cancels the loops in flight, as a drag start does. */
     cancel(): void;
   };

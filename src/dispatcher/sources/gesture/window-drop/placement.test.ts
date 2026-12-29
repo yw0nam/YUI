@@ -74,64 +74,7 @@ describe("placement", () => {
       { x: 520, y: 370 },
       200,
       true,
-      "commit",
     );
-  });
-
-  it("sits at the given place on a named window, even when another window of the app is in front", async () => {
-    const front = win({
-      ownerName: "Notes",
-      windowNumber: 8,
-      x: 300,
-      y: 100,
-      width: 200,
-      height: 100,
-    });
-    const target = win({ ownerName: "Notes", windowNumber: 7 });
-    const { deps, moveTo } = makeDeps([front, target]);
-    const placeOn = createPlacement(deps);
-
-    const result = await placeOn({
-      kind: "sit",
-      windowNumber: 7,
-      at: { x: 420, y: 370 },
-      origin: "adopt",
-    });
-
-    expect(moveTo).toHaveBeenCalledWith(420, 370);
-    expect(deps.commitSit).toHaveBeenCalledWith(
-      expect.objectContaining({ windowNumber: 7 }),
-      { x: 420, y: 370 },
-      200,
-      true,
-      "adopt",
-    );
-    expect(result).toEqual({ ok: true, kind: "sit" });
-  });
-
-  it("answers blocked without moving her window when the given place's seat is covered", async () => {
-    const cover = win({
-      ownerName: "Finder",
-      windowNumber: 9,
-      x: 400,
-      y: 350,
-      width: 200,
-      height: 100,
-    });
-    const target = win({ ownerName: "Notes", windowNumber: 7 });
-    const { deps, moveTo } = makeDeps([cover, target]);
-    const placeOn = createPlacement(deps);
-
-    const result = await placeOn({
-      kind: "sit",
-      windowNumber: 7,
-      at: { x: 420, y: 370 },
-      origin: "commit",
-    });
-
-    expect(result).toEqual({ ok: false, reason: "blocked" });
-    expect(moveTo).not.toHaveBeenCalled();
-    expect(deps.commitSit).not.toHaveBeenCalled();
   });
 
   it("reports not_found for a peek when no window is on screen", async () => {
