@@ -72,12 +72,12 @@ describe("createLetterMark", () => {
       second = mustWrite(store, "Robot finger.", 2000);
     });
     act(() => {
-      store.markRead(first.id, 3000);
+      store.markRead(first.id, 1000, 3000);
     });
     expect(within(ui).queryByRole("button", { name: "Open letter, unread" })).not.toBeNull();
 
     act(() => {
-      store.markRead(second.id, 4000);
+      store.markRead(second.id, 2000, 4000);
     });
     expect(within(ui).queryByRole("button", { name: "Open letter, unread" })).toBeNull();
     const anyMatch = INTERACTIVE_OVERLAY_SELECTORS.flatMap((sel) => [...ui.querySelectorAll(sel)]);

@@ -40,7 +40,7 @@ function setup(opts?: { now?: number; markReadOnRead?: boolean }) {
     actions: {
       read(ref) {
         reads.push(ref);
-        if (opts?.markReadOnRead) store.markRead(ref.id, now);
+        if (opts?.markReadOnRead) store.markRead(ref.id, ref.written_at, now);
       },
       throwAway(ref) {
         throws.push(ref);
@@ -99,7 +99,7 @@ describe("createLettersSheet", () => {
     const { store, host, sheet } = setup({ markReadOnRead: true });
     const oldest = mustWrite(store, { text: "Oldest letter." }, 1000);
     const middle = mustWrite(store, { text: "Middle letter." }, 2000);
-    store.markRead(middle.id, 2500);
+    store.markRead(middle.id, 2000, 2500);
     const newest = mustWrite(store, { text: "Newest letter." }, 3000);
 
     act(() => sheet.enter({ side: "left" }));
@@ -173,8 +173,8 @@ describe("createLettersSheet", () => {
     expect(throws).toEqual([{ id: letter.id, written_at: 2000 }]);
   });
 
-  it("past letters open from the list, and with no letter at all the note names the row and asks for Things to do", () => {
-    const { store, host, sheet, openThings } = setup();
+  it("past letters open from the list and count as read, and with no letter at all the note names the row and asks for Things to do", () => {
+    const { store, host, sheet, reads, openThings } = setup();
     const past = mustWrite(store, { text: "Cloud names from last week." }, 1000);
     store.close(past.id, 2000);
 
@@ -190,9 +190,10 @@ describe("createLettersSheet", () => {
     if (rowBtn) fireEvent.click(rowBtn);
     expect(host.textContent).toContain("Cloud names from last week.");
     expect(host.textContent).toContain("Yui");
+    expect(reads).toEqual([{ id: past.id, written_at: 1000 }]);
 
     act(() => {
-      store.throwAway(past.id);
+      store.throwAway(past.id, 1000);
     });
     expect(host.textContent).toContain("No letter yet.");
     expect(host.textContent).toContain("Pick “Free time” in Things to do.");
