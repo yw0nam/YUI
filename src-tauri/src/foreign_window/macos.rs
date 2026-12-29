@@ -316,12 +316,10 @@ fn set_x(element: CFTypeRef, x: f64) -> Result<bool, AxFailure> {
 /// Moves the window's left edge to `x` screen points and keeps its y.
 /// `Ok(false)` when the app is busy; `Err` when refused or gone.
 pub(crate) fn move_window(pid: i32, window_number: u32, x: f64) -> Result<bool, String> {
-    let result = match find_window(pid, window_number, AX_STEP_TIMEOUT, |element| {
+    let result = find_window(pid, window_number, AX_STEP_TIMEOUT, |element| {
         set_x(element, x)
-    }) {
-        Ok(inner) => inner,
-        Err(failure) => Err(failure),
-    };
+    })
+    .and_then(|inner| inner);
     match result {
         Ok(written) => Ok(written),
         Err(AxFailure::Busy) => Ok(false),
