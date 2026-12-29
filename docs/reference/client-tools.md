@@ -549,6 +549,8 @@ A turn's [`threads attached:`](client-context.md#threads-attached) block names t
 - `write` refuses with `error: three letters are open; rewrite or close one`, `error: no open letter has this id`, `error: a letter needs text`, `error: text is longer than 800 characters` or `error: the letter could not be saved`.
 - `close(id)` moves an open letter to the past letters and answers `ok`, `error: no open letter has this id` or `error: the letter could not be saved`.
 
+An argument of another type throws. Letters are kept per character under the storage key `yui.letters` (`yui.<id>.letters` for a bound preset). The newest 500 past letters are kept.
+
 ### yui.activity
 
 `yui.activity` is in every pet window under Tauri while `privacy.noticing.enabled` is on. The switch is read again at each call: off leaves the namespace out of `yui` and `help()`, and a bound call answers `error: the activity record is off`. Pause keeps it, so what was recorded can still be found.
