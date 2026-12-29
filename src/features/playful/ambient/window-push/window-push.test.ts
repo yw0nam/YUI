@@ -947,6 +947,122 @@ it.each<{
   expect(h.done).toHaveLength(1);
 });
 
+it("does not appear before the pose cut is done", async () => {
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    seat: "window",
+    pet: { x: 500, y: 480, width: 300, height: 400 },
+    deferCut: true,
+  });
+  const started = h.push.kickSettings("settings");
+  await h.flush();
+  h.tick(STEP_MS);
+  await h.flush();
+  expect(await started).toBe(true);
+  await h.flush();
+
+  expect(h.timeline).toEqual(["hold", "vanish", "abort-travel", "release", "drop", "move 714,680"]);
+  expect(h.events).toEqual(["vanish"]);
+  expect(h.isHidden()).toBe(true);
+
+  h.releaseCut();
+  await h.flush();
+
+  expect(h.timeline).toEqual([
+    "hold",
+    "vanish",
+    "abort-travel",
+    "release",
+    "drop",
+    "move 714,680",
+    "appear",
+  ]);
+  expect(h.events).toEqual(["vanish", "appear"]);
+  expect(h.isHidden()).toBe(false);
+  expect(h.appearStanding()).toEqual([true]);
+  await h.advance(7000);
+  expect(h.done).toHaveLength(1);
+});
+
+it("a run aborted while the cut is pending in go shows her in the cleanup, not through go", async () => {
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    seat: "window",
+    pet: { x: 500, y: 480, width: 300, height: 400 },
+    deferCut: true,
+  });
+  const started = h.push.kickSettings("settings");
+  await h.flush();
+  h.tick(STEP_MS);
+  await h.flush();
+  expect(await started).toBe(true);
+  await h.flush();
+
+  // The cut is pending, so she is still hidden; a suspension ends the run.
+  h.setSuspended(true);
+  await h.flush();
+  expect(h.events).toEqual(["vanish"]);
+  expect(h.isHidden()).toBe(true);
+
+  h.releaseCut();
+  await h.flush();
+
+  expect(h.timeline).toEqual([
+    "hold",
+    "vanish",
+    "abort-travel",
+    "release",
+    "drop",
+    "move 714,680",
+    "drop",
+    "appear",
+    "hold-off",
+  ]);
+  expect(h.events).toEqual(["vanish", "appear"]);
+  expect(h.isHidden()).toBe(false);
+  expect(h.isHeld()).toBe(false);
+  expect(h.done).toEqual([]);
+});
+
+it("a pose cut that rejects in the cleanup still ends with her visible", async () => {
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    seat: "window",
+    pet: { x: 500, y: 480, width: 300, height: 400 },
+    deferCut: true,
+    rejectCut: true,
+  });
+  h.deferVanish();
+  const started = h.push.kickSettings("settings");
+  await h.flush();
+  h.setSuspended(true);
+  await h.flush();
+  h.releaseVanish();
+  await h.flush();
+
+  // The cleanup is waiting on the cut before showing her.
+  expect(h.events).toEqual(["vanish"]);
+  expect(h.isHidden()).toBe(true);
+
+  h.releaseCut();
+  await h.flush();
+
+  expect(h.timeline).toEqual([
+    "hold",
+    "vanish",
+    "abort-travel",
+    "release",
+    "drop",
+    "appear",
+    "hold-off",
+  ]);
+  expect(h.events).toEqual(["vanish", "appear"]);
+  expect(h.isHidden()).toBe(false);
+  expect(h.isHeld()).toBe(false);
+  expect(h.done).toEqual([]);
+  expect(await started).toBe(false);
+});
+
 it("ends on the floor, visible and free, when the hold suspends during the kick", async () => {
   const h = harness({
     targets: [{ label: "settings", listed: SETTINGS_FRAME }],

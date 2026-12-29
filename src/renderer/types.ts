@@ -277,8 +277,8 @@ export interface Renderer {
   isSeated(): boolean;
   /** Sets or clears the side-peek pin, easing a clear over `release`; false if a perch refuses. */
   setPeekTarget(target: PeekTarget | null, release?: { easeMs: number }): boolean;
-  /** Cuts every pose transition at once — the perch and peek pins, the armchair and the motion crossfade — for a pose changed while her canvas is hidden. */
-  cutPose(): void;
+  /** Cuts every pose transition at once — the perch and peek pins, the armchair, the camera and the motion crossfade — and resolves once a frame of the standing pose is drawn, for a pose changed while her canvas is hidden. */
+  cutPose(): Promise<void>;
   /**
    * Ease the character's root yaw (radians, 0 = camera-facing) to `rad` over `easeMs`.
    * The ambient stroll turns the body toward its travel direction through this.

@@ -194,6 +194,60 @@ describe("createMotionPlayback — cut to baseline", () => {
     expect(started.at(-1)).toEqual(["idle", 0]);
     expect(motion.current()?.id).toBe("idle");
   });
+
+  it("resolves only once the baseline clip is loaded and poses the bones at a zero step", async () => {
+    const IDLE_DEG = 10;
+    const WAVE_DEG = -20;
+    const rotationOf = (deg: number): THREE.Quaternion =>
+      new THREE.Quaternion().setFromAxisAngle(
+        new THREE.Vector3(0, 1, 0),
+        THREE.MathUtils.degToRad(deg),
+      );
+    const clipOf = (path: string, deg: number): THREE.AnimationClip => {
+      const q = rotationOf(deg).toArray();
+      return new THREE.AnimationClip(path, 1, [
+        new THREE.QuaternionKeyframeTrack("head.quaternion", [0, 1], [...q, ...q]),
+      ]);
+    };
+    let holdIdle = false;
+    let releaseIdle: () => void = () => {};
+    const { motion, vrm } = makePlayback(async (path) => {
+      if (path === IDLE_PATH && holdIdle) {
+        await new Promise<void>((resolve) => {
+          releaseIdle = resolve;
+        });
+      }
+      return path === IDLE_PATH ? clipOf(IDLE_PATH, IDLE_DEG) : clipOf(path, WAVE_DEG);
+    });
+    const head = new THREE.Object3D();
+    head.name = "head";
+    vrm.scene.add(head);
+    motion.onVrmLoaded(vrm);
+    await flush();
+    motion.playMotion({ id: "wave" });
+    await flush();
+    motion.step({ dt: 0 });
+    expect(THREE.MathUtils.radToDeg(head.quaternion.angleTo(rotationOf(WAVE_DEG)))).toBeLessThan(
+      0.5,
+    );
+
+    holdIdle = true;
+    const cut = motion.cutToBaseline() as unknown as Promise<void>;
+    let settled = false;
+    void Promise.resolve(cut).then(() => {
+      settled = true;
+    });
+    await flush();
+    expect(settled).toBe(false);
+
+    releaseIdle();
+    await cut;
+    motion.step({ dt: 0 });
+    expect(motion.current()?.id).toBe("idle");
+    expect(THREE.MathUtils.radToDeg(head.quaternion.angleTo(rotationOf(IDLE_DEG)))).toBeLessThan(
+      0.5,
+    );
+  });
 });
 
 describe("createMotionPlayback — per-play mirror", () => {

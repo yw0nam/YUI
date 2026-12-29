@@ -131,6 +131,10 @@ export interface PushSceneOpts {
   seat?: "window" | "armchair";
   /** She starts strolling along a window top: a seat is armed and suspended, and she is off the floor. */
   stroll?: boolean;
+  /** Her next pose cut waits for `releaseCut()` before resolving. */
+  deferCut?: boolean;
+  /** Her next pose cut rejects after it resolves. */
+  rejectCut?: boolean;
 }
 
 export function createPushScene(opts: PushSceneOpts = {}) {
@@ -425,7 +429,13 @@ export function createPushScene(opts: PushSceneOpts = {}) {
       peekActive = false;
     },
   };
-  const deferred = { vanish: false, resolve: null as (() => void) | null };
+  const deferred = {
+    vanish: false,
+    resolve: null as (() => void) | null,
+    cut: opts.deferCut ?? false,
+    cutReject: opts.rejectCut ?? false,
+    cutResolve: null as (() => void) | null,
+  };
 
   const hitTestMoves: boolean[] = [];
   const done: WindowPushDone[] = [];
@@ -523,8 +533,18 @@ export function createPushScene(opts: PushSceneOpts = {}) {
       timeline.push("appear");
       hidden = false;
     },
-    cutPose: () => {
+    cutPose: async () => {
       poseBlendMs = 0;
+      if (deferred.cut) {
+        deferred.cut = false;
+        await new Promise<void>((resolve) => {
+          deferred.cutResolve = resolve;
+        });
+      }
+      if (deferred.cutReject) {
+        deferred.cutReject = false;
+        throw new Error("cut failed");
+      }
     },
     preloadMotion: async (id) => {
       preloaded.push(id);
@@ -636,6 +656,10 @@ export function createPushScene(opts: PushSceneOpts = {}) {
     releaseVanish: () => {
       deferred.resolve?.();
       deferred.resolve = null;
+    },
+    releaseCut: () => {
+      deferred.cutResolve?.();
+      deferred.cutResolve = null;
     },
     takeOver: (id: string) => {
       playMotion({ id, mirror: false });

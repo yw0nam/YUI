@@ -45,6 +45,8 @@ export interface FrameLoop {
   suspend(): void;
   /** Restarts the loop, or waits for the document to be visible when it is hidden. */
   resume(): void;
+  /** Draws the cut frame now: no tick hooks, no clock delta, springs reset, whatever the suspend state. */
+  drawCut(): void;
   /** Time accumulated by frames stepped with a VRM loaded, in ms. */
   elapsedMs(): number;
 }
@@ -80,25 +82,8 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
   let disposed = false;
   let idleThrottleEnabled = true;
 
-  function animate(): void {
-    if (suspended) return;
-    rafId = requestAnimationFrame(animate);
-    // Idle/active frame gate: while only ambient is running, cap to IDLE_FPS so the
-    // frame budget is spared; full refresh is reserved for active animation. Skipped
-    // frames do NOT consume the clock delta — it accumulates into the next rendered
-    // frame so animation speed is unchanged.
-    const active =
-      isActive({
-        participantsConverging: anyConverging(participants),
-        motionActive: motion.isConverging(),
-      }) ||
-      rig.isConverging() ||
-      rootYaw.isConverging();
-    const now = performance.now();
-    if (!shouldRenderFrame(now, lastRenderMs, active, IDLE_FPS, idleThrottleEnabled)) return;
-    lastRenderMs = now;
-
-    const dt = clock.getDelta();
+  /** Steps and draws one frame; `cut` skips tick hooks and resets the springs after the pose lands. */
+  function drawFrame(dt: number, cut: boolean): void {
     // Ease the orbit polar toward its target (free, or perched-clamped) and re-fit.
     // Independent of the VRM — rig.fit no-ops without a model — so the camera settles
     // even between loads. Cheap when already settled (no re-fit).
@@ -109,7 +94,7 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
         elapsed += dt;
         const ctx: TickContext = { vrm: currentVrm, dt, elapsed };
         // Tick hooks run before the mixer — expression changes and anything the mixer must see go here.
-        if (tickHooks.size > 0) {
+        if (!cut && tickHooks.size > 0) {
           for (const fn of tickHooks) {
             try {
               fn(ctx);
@@ -138,6 +123,8 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
         // vrm.update so expressionManager.update()/spring bones see this frame's writes.
         stepParticipants(participants, ctx);
         currentVrm.update(dt);
+        // Reset after the pose reaches the raw bones and their world matrices, before the draw.
+        if (cut) currentVrm.springBoneManager?.reset();
       }
       render();
       drawn += 1;
@@ -147,6 +134,27 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
       // The same holds for a lid, and a clip that starts between frames returns to the weight it finds.
       faceBlink.restore();
     }
+  }
+
+  function animate(): void {
+    if (suspended) return;
+    rafId = requestAnimationFrame(animate);
+    // Idle/active frame gate: while only ambient is running, cap to IDLE_FPS so the
+    // frame budget is spared; full refresh is reserved for active animation. Skipped
+    // frames do NOT consume the clock delta — it accumulates into the next rendered
+    // frame so animation speed is unchanged.
+    const active =
+      isActive({
+        participantsConverging: anyConverging(participants),
+        motionActive: motion.isConverging(),
+      }) ||
+      rig.isConverging() ||
+      rootYaw.isConverging();
+    const now = performance.now();
+    if (!shouldRenderFrame(now, lastRenderMs, active, IDLE_FPS, idleThrottleEnabled)) return;
+    lastRenderMs = now;
+
+    drawFrame(clock.getDelta(), false);
   }
 
   // Pause the rAF loop entirely while the document is hidden/minimized; resume the
@@ -205,6 +213,9 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
       clock.getDelta();
       lastRenderMs = null;
       animate();
+    },
+    drawCut() {
+      drawFrame(0, true);
     },
     elapsedMs: () => elapsed * 1000,
   };
