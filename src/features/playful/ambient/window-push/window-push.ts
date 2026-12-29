@@ -1,5 +1,6 @@
 /** Window push: she kicks or pushes one of YUI's own windows aside. */
 
+import type { DropOptions } from "../../../../ambient/locomotion/fall/faller";
 import type { HoldOptions } from "../../../../ambient/locomotion/hold/holds";
 import { createPostureWait } from "../../../../ambient/locomotion/posture-wait";
 import type { WalkConfig } from "../../../../config/validators/avatar/types";
@@ -77,8 +78,8 @@ export interface WindowPushDeps {
     hold(holder: "window-push", on: boolean, opts?: HoldOptions): void;
     abortTravel(): Promise<void>;
     release(): void;
-    /** Places her window on the floor below where she stands, as at launch: no fall, no event. */
-    drop(opts: { place: true }): Promise<void>;
+    /** Drops her from where she hangs: a plain drop falls; `place` puts her on the floor as at launch. */
+    drop(opts?: DropOptions): Promise<void>;
     /** The window she sits on and who owns the seat, or null. */
     armedSit(): { windowNumber: number; origin: "commit" | "adopt" } | null;
     /** Places her on a named window through the drop placement. */
@@ -249,7 +250,9 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       walker: deps.walker,
       renderer: deps.renderer,
       hitTest: deps.hitTest,
-      dropToFloor: () => deps.locomotion.drop({ place: true }),
+      footprint: deps.footprint,
+      walk: deps.walk,
+      drop: (opts) => deps.locomotion.drop(opts),
       suspended: () => deps.hold.suspended(),
     });
     try {
@@ -380,12 +383,15 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     } finally {
       offGuard?.();
       faceLease?.release();
-      await place.finish(() => taken);
-      offHold?.();
-      if (claimed) {
+      const releaseHold = (): void => {
+        if (!claimed) return;
+        claimed = false;
         deps.hitTest.setMoving(false);
         deps.locomotion.hold("window-push", false);
-      }
+      };
+      await place.finish(() => taken, releaseHold);
+      offHold?.();
+      releaseHold();
       if (logged) {
         const next = reportDone({
           label,

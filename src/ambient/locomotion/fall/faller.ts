@@ -171,6 +171,8 @@ export interface DropOptions {
   landOnSeam?: boolean;
   /** The drop follows the user's own drag release. */
   byUser?: boolean;
+  /** The caller already gave a turn: the touchdown is reported, but no speech cue is offered. */
+  suppressCue?: boolean;
   /**
    * Put her on the floor line where she stands, as at launch: no fall clip, no window top
    * to catch her, no landing report. Nothing fell, so there is nothing to tell the backend.
@@ -242,6 +244,8 @@ interface Fall {
   surface: LandingSurface;
   /** The drop followed the user's own drag release. */
   byUser: boolean;
+  /** No speech cue on touchdown: the caller already gave a turn. */
+  suppressCue: boolean;
   /** Seconds since the last stack read, against the poll cadence. */
   sinceReadS: number;
   /** A stack read is out; the next cadence tick leaves it alone. */
@@ -293,6 +297,7 @@ export function createFaller(deps: FallerDeps): Faller {
     surface: LandingSurface,
     fell: boolean,
     byUser: boolean,
+    suppressCue: boolean,
   ): void {
     log.info("fall_landed", {
       landed_on: surface.kind,
@@ -301,7 +306,7 @@ export function createFaller(deps: FallerDeps): Faller {
       fell,
     });
     deps.onLand({ heightPx, surface, fell });
-    if (!fell) return;
+    if (!fell || suppressCue) return;
     const t = now();
     if (t - lastCueAtMs < deps.getConfig().cue_cooldown_ms) return;
     lastCueAtMs = t;
@@ -384,7 +389,7 @@ export function createFaller(deps: FallerDeps): Faller {
     const heightPx = surface.y - s.startFeetY;
     clear();
     renderer.playMotion({ id: LAND_MOTION_ID });
-    reportLanding(heightPx, surface, true, s.byUser);
+    reportLanding(heightPx, surface, true, s.byUser, s.suppressCue);
     deps.onEnd();
   }
 
@@ -455,7 +460,13 @@ export function createFaller(deps: FallerDeps): Faller {
     if (opts.place || plan.kind === "snap" || reducedMotion()) {
       await win.moveTo(frame.x, plan.toY);
       if (!opts.place && (plan.kind === "fall" || surface.kind === "window")) {
-        reportLanding(plan.heightPx, surface, plan.kind === "fall", opts.byUser ?? false);
+        reportLanding(
+          plan.heightPx,
+          surface,
+          plan.kind === "fall",
+          opts.byUser ?? false,
+          opts.suppressCue ?? false,
+        );
       }
       return "settled";
     }
@@ -476,6 +487,7 @@ export function createFaller(deps: FallerDeps): Faller {
       minStandingTop,
       surface,
       byUser: opts.byUser ?? false,
+      suppressCue: opts.suppressCue ?? false,
       sinceReadS: 0,
       reading: false,
       claim,
