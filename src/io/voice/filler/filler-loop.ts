@@ -2,14 +2,17 @@
  * Bounded, event-aware TTFT filler scheduler — owns WHAT/WHEN to speak while a turn is thinking.
  *
  * Lifecycle:
- *   start()           — mark active, speak the first phrase (or arm the first repeat), reset
- *                        per-turn state (bags persist across turns for the app's lifetime).
+ *   start(opening)     — mark active, speak the opening tier's first phrase (sleep_talk holds the
+ *                        schedule until wake; otherwise arm the first repeat), reset per-turn state
+ *                        (bags persist across turns for the app's lifetime).
  *   onUtteranceDone()  — in phase "filler", arms the next repeat (backed off by gap_growth) or,
  *                        once max_repeats is spent, arms the single long_wait phrase; if a tool
  *                        phrase is waiting, arms the tool-gap timer instead.
  *   onToolRunning(id)  — moves to phase "tool" and remembers the latest id to speak; once nothing
  *                        is still playing, waits TOOL_GAP_MS before speaking it and re-arming long_wait.
  *   onActivity()       — restarts a pending long_wait timer from now (tool_status done/idle, express).
+ *   wake(tier)         — ends the hold a sleep-talk start set, speaks the tier's line when given, and
+ *                        goes on with the schedule.
  *
  * long_wait fires long_wait_ms (un-jittered, config) after the last spoken filler/tool utterance
  * or activity event — once per turn, regardless of which phase armed it.
@@ -50,8 +53,16 @@ export interface FillerLoopDeps {
   random?: () => number;
 }
 
+export type FillerOpening = "first" | "sleep_talk";
+
+export type FillerWakeTier = "wake_light" | "wake_deep";
+
 export interface FillerLoop {
-  start(): void;
+  start(opening?: FillerOpening): void;
+  /** Draws one sleep_talk line, or undefined for an empty pool. */
+  drawSleepTalk(): string | undefined;
+  /** Ends a sleep-talk hold; a tier speaks its line first, then the schedule continues. */
+  wake(tier: FillerWakeTier | null): void;
   onUtteranceDone(): void;
   /** A tool call started running — queues its acknowledgment for after the current utterance + a short pause. */
   onToolRunning(toolId: string): void;
@@ -79,7 +90,14 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
   const rng = deps.random ?? Math.random;
 
   // One bag per tier, living for the app's lifetime — start() resets per-turn state, never these.
-  const firstBag = createShuffleBag(rng);
+  const openingBags: Record<FillerOpening, ShuffleBag> = {
+    first: createShuffleBag(rng),
+    sleep_talk: createShuffleBag(rng),
+  };
+  const wakeBags: Record<FillerWakeTier, ShuffleBag> = {
+    wake_light: createShuffleBag(rng),
+    wake_deep: createShuffleBag(rng),
+  };
   const repeatBag = createShuffleBag(rng);
   const longWaitBag = createShuffleBag(rng);
   const defaultToolBag = createShuffleBag(rng);
@@ -99,6 +117,12 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
   let paused = false;
   // After a resume the turn waits for long_wait alone; a line ending re-arms no repeat.
   let longWaitOnly = false;
+  // A sleep-talk start holds every timer until wake() ends the hold.
+  let holding = false;
+
+  function drawSleepTalk(): string | undefined {
+    return openingBags.sleep_talk.draw(deps.getPools().sleep_talk);
+  }
 
   function toolBagFor(id: string): ShuffleBag {
     let bag = toolBags.get(id);
@@ -133,7 +157,7 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
 
   function scheduleRepeat(): void {
     cancelTimer();
-    if (paused) return;
+    if (paused || holding) return;
     const { gapMs, jitterMs, gapGrowth } = deps.getTiming();
     const delay = jitteredDelay(gapMs * gapGrowth ** repeatsSpoken, jitterMs);
     pendingKind = "repeat";
@@ -152,7 +176,7 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
 
   function scheduleLongWait(): void {
     cancelTimer();
-    if (paused) return;
+    if (paused || holding) return;
     const { longWaitMs } = deps.getTiming();
     pendingKind = "long_wait";
     pendingTimer = setTimer(() => {
@@ -192,7 +216,7 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
   // Waits TOOL_GAP_MS, then speaks whichever tool is still pending (latest wins) and re-arms long_wait.
   function scheduleToolGap(): void {
     cancelTimer();
-    if (paused) return;
+    if (paused || holding) return;
     pendingKind = "tool";
     pendingTimer = setTimer(() => {
       pendingTimer = undefined;
@@ -207,11 +231,12 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
   }
 
   return {
-    start() {
+    start(opening: FillerOpening = "first") {
       cancelTimer();
       active = true;
       degraded = false;
       phase = "filler";
+      holding = opening === "sleep_talk";
       longWaitFired = false;
       repeatsSpoken = 0;
       spokenToolIds = new Set();
@@ -221,8 +246,13 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
       longWaitOnly = false;
       if (paused) return;
       const pool = deps.getPools();
+      if (opening === "sleep_talk") {
+        const phrase = drawSleepTalk();
+        if (phrase !== undefined) speakIfAllowed(phrase);
+        return;
+      }
       if (pool.first.length > 0) {
-        speakIfAllowed(firstBag.draw(pool.first)!);
+        speakIfAllowed(openingBags.first.draw(pool.first)!);
       } else if (pool.repeat.length > 0 || pool.long_wait.length > 0) {
         // Even with an empty repeat pool, the self-driving repeat callback (see scheduleRepeat)
         // carries nothing-to-speak cycles forward until long_wait is reached.
@@ -230,9 +260,27 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
       }
     },
 
+    drawSleepTalk,
+
+    wake(tier) {
+      if (!holding) return;
+      holding = false;
+      if (paused) return;
+      if (tier) {
+        const pool = deps.getPools()[tier];
+        if (pool.length > 0 && speakIfAllowed(wakeBags[tier].draw(pool)!)) {
+          if (longWaitOnly) scheduleLongWait();
+          return;
+        }
+      }
+      if (pendingToolId !== undefined) scheduleToolGap();
+      else if (longWaitOnly) scheduleLongWait();
+      else armNextFillerStep();
+    },
+
     onUtteranceDone() {
       speaking = false;
-      if (!active || longWaitFired) return;
+      if (!active || longWaitFired || holding) return;
       if (pendingToolId !== undefined) {
         scheduleToolGap();
         return;
@@ -285,6 +333,7 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
 
     stop() {
       active = false;
+      holding = false;
       cancelTimer();
     },
   };

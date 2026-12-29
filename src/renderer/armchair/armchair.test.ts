@@ -172,8 +172,8 @@ async function setup(
       await flush();
     }
   }
-  const show = (rest: ArmchairRest | null, reducedMotion = false) =>
-    chairScene.set(rest === null ? null : { rest, reducedMotion });
+  const show = (rest: ArmchairRest | null, reducedMotion = false, turnSinceDoze = false) =>
+    chairScene.set(rest === null ? null : { rest, reducedMotion, turnSinceDoze });
   /** Seats her and lets the scene reach `rest`, then forgets what that played. */
   async function rest(at: ArmchairRest) {
     show("watch");
@@ -271,7 +271,7 @@ describe("createArmchair", () => {
         ["chair_doze_01", 80],
       ],
       ["zzz"],
-      [],
+      ["light_doze"],
     ],
     [
       "light_doze",
@@ -281,7 +281,7 @@ describe("createArmchair", () => {
         ["chair_doze_02", 80],
       ],
       ["zzz"],
-      [],
+      ["deep_doze"],
     ],
     [
       "light_doze",
@@ -291,7 +291,7 @@ describe("createArmchair", () => {
         ["chair_watch", 80],
       ],
       ["exclamation"],
-      [],
+      ["awake"],
     ],
     [
       "deep_doze",
@@ -301,7 +301,7 @@ describe("createArmchair", () => {
         ["chair_watch", 80],
       ],
       [],
-      [],
+      ["awake"],
     ],
     [
       "watch",
@@ -358,6 +358,87 @@ describe("createArmchair", () => {
     await h.run(5);
 
     expect(ids(h.started)).toEqual(played);
+  });
+
+  it.each([
+    ["a turn", true, ["chair_watch", "chair_watch"]],
+    ["a press", false, ["chair_wake_01", "chair_watch"]],
+  ])("woken from the light doze by %s, plays at 2.5 s and after the 5 s clip", async (_by, turn, played) => {
+    const h = await setup({ durations: { chair_wake_01: 5 } });
+    await h.rest("light_doze");
+    h.show("watch");
+    await h.run(1);
+    h.show("watch", false, turn);
+    await h.run(1.5);
+    const midway = h.motion.current()?.id;
+    await h.run(3);
+
+    expect([midway, h.motion.current()?.id]).toEqual(played);
+    expect(ids(h.started)).toEqual(["chair_wake_01", "chair_watch"]);
+  });
+
+  it.each([
+    { depth: "light_doze" as const, clip: "chair_wake_01", awakeS: 0.5 },
+    { depth: "deep_doze" as const, clip: "chair_wake_02", awakeS: 1.1 },
+  ])("reports $depth at its loop, then awake once $clip opens her eyes, before watching", async ({
+    depth,
+    clip,
+    awakeS,
+  }) => {
+    const h = await setup({ durations: { [clip]: awakeS + 1 } });
+    await h.rest(depth === "deep_doze" ? "light_doze" : "watch");
+    h.events.length = 0;
+    h.started.length = 0;
+    h.marks.length = 0;
+    h.show(depth);
+    await h.run(3);
+    const dozeEvents = [...h.events];
+
+    h.events.length = 0;
+    h.started.length = 0;
+    h.show("watch");
+    await h.run(awakeS - 0.2);
+    const early = { events: [...h.events], started: ids(h.started) };
+    await h.run(0.4);
+    const opened = { events: [...h.events], started: ids(h.started) };
+    await h.run(3);
+
+    expect(dozeEvents).toEqual([depth]);
+    expect(early).toEqual({ events: [], started: [clip] });
+    expect(opened).toEqual({ events: ["awake"], started: [clip] });
+    expect(h.events).toEqual(["awake"]);
+    expect(ids(h.started)).toEqual([clip, "chair_watch"]);
+  });
+
+  it.each([
+    { from: "light_doze" as const, events: ["light_doze", "deep_doze", "awake"] },
+    { from: "watch" as const, events: ["deep_doze", "awake"] },
+  ])("emits deep_doze at the deep nod's end, then awake, when watching was asked during it from $from", async ({
+    from,
+    events,
+  }) => {
+    const h = await setup({ durations: { chair_wake_02: 2 } });
+    await h.rest("watch");
+    h.events.length = 0;
+    h.show(from);
+    await h.run(3);
+    h.show("deep_doze");
+    while (h.motion.current()?.id !== "chair_doze_in_02") await h.run(0.1);
+    await h.run(0.2);
+    h.show("watch");
+    await h.run(4);
+
+    expect(h.events).toEqual(events);
+  });
+
+  it("reports awake when reduced motion turns on during a doze", async () => {
+    const h = await setup();
+    await h.rest("light_doze");
+    h.events.length = 0;
+    h.show("watch", true);
+    await h.run(1);
+
+    expect([h.events, ids(h.started)]).toEqual([["awake"], ["chair_watch"]]);
   });
 
   it("marks zzz again every 30 s of a doze", async () => {

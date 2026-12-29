@@ -197,6 +197,9 @@ describe("createQuickControls — thinking filler section", () => {
     // Empty lines stripped; order preserved; every other field's current (empty) value written alongside.
     expect(spy).toHaveBeenCalledWith("ja", {
       first: ["うーん", "そうだね"],
+      sleep_talk: [],
+      wake_light: [],
+      wake_deep: [],
       repeat: ["ええと"],
       long_wait: [],
       timeout: [],
@@ -231,6 +234,9 @@ describe("createQuickControls — thinking filler section", () => {
 
     expect(spy).toHaveBeenCalledWith("ja", {
       first: ["うーん"],
+      sleep_talk: [],
+      wake_light: [],
+      wake_deep: [],
       repeat: ["ええと", "もう少し"],
       long_wait: [],
       timeout: [],
@@ -261,6 +267,9 @@ describe("createQuickControls — thinking filler section", () => {
 
     expect(spy).toHaveBeenCalledWith("ja", {
       first: [],
+      sleep_talk: [],
+      wake_light: [],
+      wake_deep: [],
       repeat: [],
       long_wait: [],
       timeout: [],
@@ -323,7 +332,7 @@ describe("createQuickControls — thinking filler section", () => {
 
   // ── "More phrases" details (long_wait / timeout / unreachable / threads / tool) ─────────
 
-  it("opens the language and all fourteen pools in the row, with no second fold", () => {
+  it("opens the language and all seventeen pools in the row, with no second fold", () => {
     const qc = buildQc({ fillerSettings: makeFillerSettings() });
     act(() => qc.open());
 
@@ -333,6 +342,9 @@ describe("createQuickControls — thinking filler section", () => {
     expect(row.querySelector(".yui-more")).toBeNull();
     for (const cls of [
       ".yui-filler-first-textarea",
+      ".yui-filler-sleep-talk-textarea",
+      ".yui-filler-wake-light-textarea",
+      ".yui-filler-wake-deep-textarea",
       ".yui-filler-repeat-textarea",
       ".yui-filler-long-wait-textarea",
       ".yui-filler-timeout-textarea",
@@ -379,6 +391,9 @@ describe("createQuickControls — thinking filler section", () => {
 
     expect(spy).toHaveBeenCalledWith("ja", {
       first: ["うーん"],
+      sleep_talk: [],
+      wake_light: [],
+      wake_deep: [],
       repeat: ["ええと"],
       long_wait: ["まだかかりそう"],
       timeout: [],
@@ -407,6 +422,9 @@ describe("createQuickControls — thinking filler section", () => {
 
     expect(spy).toHaveBeenCalledWith("ja", {
       first: [],
+      sleep_talk: [],
+      wake_light: [],
+      wake_deep: [],
       repeat: [],
       long_wait: [],
       timeout: [],

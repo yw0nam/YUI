@@ -130,6 +130,7 @@ function setup(
     onVoiceSegment: vi.fn(),
     onUtteranceStart: vi.fn(),
     onUtteranceEnd: vi.fn(),
+    isDozing: () => false,
     isStrolling: () => false,
     isWritten: () => false,
   });

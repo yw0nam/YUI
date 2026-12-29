@@ -19,6 +19,7 @@ import type { ProactivePacer } from "../../dispatcher/core/proactive-pacer";
 import type { Dispatcher } from "../../dispatcher/dispatcher";
 import { createSkillTurns, type SkillTurnSubmit } from "../../dispatcher/sources/skill-turns";
 import type { UserInputSource } from "../../dispatcher/sources/user-input-source";
+import type { Turn } from "../../dispatcher/turn/turn";
 import type { WindowActiveHours } from "../../features/active-hours";
 import type { AskQueue } from "../../features/ask";
 import type { EffectiveHold } from "../../features/step-aside";
@@ -145,6 +146,10 @@ export interface TurnCore {
   setSources(sources: DispatcherSources): void;
   setProactiveSource(source: { noteInteraction(ts?: number): void }): void;
   setStrolling(walker: { isStrolling(): boolean }): void;
+  /** Binds whether the Focus armchair has her dozing, which picks the filler opening. */
+  bindDozing(get: () => boolean): void;
+  /** Calls `listener` with each turn the dispatcher admits. */
+  onTurnAdmitted(listener: (turn: Turn) => void): () => void;
   /** Binds the window's availability owner, which the tool panels' puzzled reaction asks. */
   setAvailability(availability: { isInTurnReactionFree(): boolean }): void;
   /** Starts the dispatcher on the bus. */
@@ -417,6 +422,8 @@ export async function wireTurnCore(
     setSources: turnWiring.setSources,
     setProactiveSource: turnVoice.setProactiveSource,
     setStrolling: turnVoice.setStrolling,
+    bindDozing: turnVoice.bindDozing,
+    onTurnAdmitted: turnWiring.onTurnAdmitted,
     setAvailability: turnWiring.setAvailability,
     start: () => dispatcher.start(),
     submitVoice: unifiedVoice.segment,

@@ -83,6 +83,7 @@ const collaborators: TurnCoreCollaborators = {
       webSocketTurns,
       setProactiveSource: () => {},
       setStrolling: () => {},
+      bindDozing: () => {},
     };
   }) as unknown as WireTurnVoice,
   wireVocabulary: (() => ({
@@ -95,6 +96,7 @@ const collaborators: TurnCoreCollaborators = {
     dispatcher,
     toolPanels: { speechOwed() {} },
     setPeek: () => {},
+    onTurnAdmitted: () => () => {},
   })) as unknown as TurnCoreCollaborators["wireDispatcher"],
   applyAvatarConfig: () => {},
   wirePlayback: () => () => {},

@@ -2,7 +2,11 @@
 import type { FillerPool } from "../../../config/validators/filler";
 import type { TurnFailure } from "../../../dispatcher/backend/backend-caller";
 import type { TurnOutput } from "../../../dispatcher/turn/turn-output";
-import { DEFAULT_TOOL_KEY, type FillerLoop } from "../../../io/voice/filler/filler-loop";
+import {
+  DEFAULT_TOOL_KEY,
+  type FillerLoop,
+  type FillerOpening,
+} from "../../../io/voice/filler/filler-loop";
 import { createShuffleBag } from "../../../io/voice/filler/shuffle-bag";
 import type { SpeechPlayback } from "../../../io/voice/tts/speech-playback";
 import type { FaceLease } from "../../../renderer";
@@ -13,6 +17,7 @@ interface SpeakTurnDeps {
   getPools: () => FillerPool;
   playMotion: (motion: { id: string; loop?: boolean } | null) => void;
   endStateMotion: (id: string) => void;
+  isDozing: () => boolean;
   isStrolling: () => boolean;
   bargeInEnabled: () => boolean;
   onBargeIn?: () => void;
@@ -30,10 +35,14 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
   let waitingTurnId: number | null = null;
   let waitingFace: FaceLease | null = null;
 
+  function openingTier(): FillerOpening {
+    return deps.isDozing() ? "sleep_talk" : "first";
+  }
+
   function hasFiller(): boolean {
     const pool = deps.getPools();
     return (
-      pool.first.length > 0 ||
+      pool[openingTier()].length > 0 ||
       pool.repeat.length > 0 ||
       pool.long_wait.length > 0 ||
       Object.keys(pool.tool).length > 0
@@ -59,7 +68,7 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
     // hold BEFORE the first filler can speak so no filler sentence resets the motion.
     speechPlayback.holdMotion(true);
     if (!deps.isStrolling()) deps.playMotion({ id: "thinking", loop: true });
-    fillerLoop.start();
+    fillerLoop.start(openingTier());
   }
 
   function resumeThinking(): void {
@@ -111,6 +120,18 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
   const timeoutBag = createShuffleBag();
   const unreachableBag = createShuffleBag();
 
+  /** Ends the sleep-talk hold and speaks the waking line for the depth she woke from. */
+  function wake(depth: "light" | "deep" | null): void {
+    fillerLoop.wake(depth === "light" ? "wake_light" : depth === "deep" ? "wake_deep" : null);
+  }
+
+  /** Says one sleep-talk line as an aside; resolves when it ended or was cut. */
+  function sleepTalk(): Promise<unknown> {
+    const phrase = fillerLoop.drawSleepTalk();
+    if (phrase === undefined) return Promise.resolve();
+    return speechPlayback.speakAsideAndWait(phrase);
+  }
+
   function speakFailure(reason: TurnFailure): void {
     const pool = deps.getPools();
     const phrase =
@@ -137,5 +158,5 @@ export function createSpeakTurn(deps: SpeakTurnDeps) {
     if (deps.bargeInEnabled()) bargeIn();
   }
 
-  return { turnOutput, speakFailure, resumeThinking, onSpeechActive, bargeIn };
+  return { turnOutput, speakFailure, resumeThinking, onSpeechActive, bargeIn, wake, sleepTalk };
 }
