@@ -1317,3 +1317,32 @@ it("skips a foreign window that is excluded, has no app name or is in use, and p
   expect(h.foreign(2).outer.x).toBe(750);
   expect(h.foreign(3).outer.x).toBe(1500);
 });
+
+it("leaves a foreign window in place when it is in use at the contact, and the clip plays on", async () => {
+  const h = harness({
+    foreign: [
+      {
+        ownerName: "Google Chrome",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
+    ],
+  });
+  expect(await h.push.pushNearby("push")).toBe(true);
+  await h.flush();
+
+  // Before the push's contact frame the user takes the window.
+  await h.advance(1100);
+  h.foreign(0).check = "in_use";
+  await h.advance(900);
+  expect(h.foreign(0).writes).toEqual([]);
+
+  await h.advance(2000);
+  expect(h.foreign(0).outer.x).toBe(1200);
+  expect(h.foreign(0).writes).toEqual([]);
+
+  // The clip plays to its end; nothing is reported for a window that stayed.
+  await h.advance(5000);
+  expect(h.played.filter((p) => p.id === "window_push_out")).toHaveLength(1);
+  expect(h.done).toEqual([]);
+});
