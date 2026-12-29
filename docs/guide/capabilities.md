@@ -22,6 +22,8 @@ Her backend can also give her a lasting Mood with the `set_mood` tool. It fades 
 
 She speaks her replies aloud in a voice you choose or import, and her mouth, face, and body follow her words. Her agent can rewrite the short lines she says while a reply is pending — and her timeout, connection-lost, Threads, and Ask lines — in her own words.
 
+When a Focus starts, she asks in her speech bubble whether to turn her voice off for it: "Turn voice off during a Focus? Replies still show as text." **Turn voice off** writes her replies as text until the Focus ends. **Keep it on**, or no answer within 60 seconds, leaves her voice on.
+
 ## She speaks first
 
 She can:
