@@ -16,7 +16,7 @@ import {
   ENDPOINT_FIELD_SPECS,
   type EndpointOverrides,
 } from "../../../../../settings/backend/endpoints-settings";
-import type { FlagSettingsStore } from "../../../../../settings/persisted-store";
+import type { VoiceOutput } from "../../../../../settings/voice/output/voice-output";
 import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
 import { t } from "../../../../../ui/i18n";
 import { useFieldForm } from "../../sections/endpoint-fields/endpoint-form";
@@ -35,8 +35,8 @@ export interface VoiceServerDeps {
   endpointsSettings: ReturnType<typeof createEndpointsSettings>;
   /** TTS API key overrides store. Value is secret — no logging. */
   ttsKeySettings: ApiKeySettingsStore;
-  /** TTS on/off; absent keeps the voice step out. */
-  ttsSettings?: FlagSettingsStore;
+  /** Whether her voice is on; absent keeps the voice step out. */
+  voiceOutput?: VoiceOutput;
   speakerSelection: Pick<
     ReturnType<typeof createSpeakerSelection>,
     "list" | "addUserOption" | "pin"

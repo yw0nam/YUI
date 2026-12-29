@@ -11,7 +11,7 @@ import { createFlagSettings } from "../../../../../settings/persisted-store";
 import { createVoiceInputStatus } from "../../../../../ui/chips/voice-input-status";
 import { setLocale } from "../../../../../ui/i18n";
 import { createQuickControls } from "../../quick-controls";
-import { defaultQcArgs } from "../../test-helpers";
+import { defaultQcArgs, makeVoiceOutput } from "../../test-helpers";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -48,7 +48,7 @@ async function openWith(o: {
     ...args,
     voiceStatus,
     endpointsSettings,
-    ttsSettings: createFlagSettings(o.speak ?? true),
+    voiceOutput: makeVoiceOutput(createFlagSettings(o.speak ?? true)),
     getEndpoints: (): EndpointsConfig => ({
       chat_base_url: "http://127.0.0.1:11434/v1",
       stt_base_url: "http://stt.test/v1",

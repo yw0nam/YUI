@@ -8,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EndpointsConfig } from "../../../../../contract";
 import type { ServerCheck } from "../../../../../io/http/server-check";
 import { createEndpointsSettings } from "../../../../../settings/backend/endpoints-settings";
-import { createFlagSettings } from "../../../../../settings/persisted-store";
 import {
   createPresetRegistry,
   type PresetRegistry,
@@ -109,7 +108,6 @@ function build({
     storage: { load: () => ({ silenceMs: 1500, bargeIn: true }), save: () => {} },
   });
   const voiceStatus = createVoiceInputStatus();
-  const ttsSettings = createFlagSettings(true);
   const restSettings = createRestSettings();
   const qc = createQuickControls({
     ...args,
@@ -122,8 +120,7 @@ function build({
     readingsSettings,
     vad,
     voiceStatus,
-    ttsSettings,
-    voiceOutput: makeVoiceOutput(ttsSettings, restSettings),
+    voiceOutput: makeVoiceOutput(undefined, restSettings),
     getDefaultVoices: () => VOICES,
     getEndpoints,
     checkTtsServer,

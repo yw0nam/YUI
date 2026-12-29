@@ -5,7 +5,7 @@ import { TTS_ADAPTERS } from "../../../../../io/voice/tts-providers/tts-adapters
 import type { createSpeakerSelection } from "../../../../../io/voice/voices/speaker-selection";
 import type { ApiKeySettingsStore } from "../../../../../settings/backend/api-key-settings";
 import type { createEndpointsSettings } from "../../../../../settings/backend/endpoints-settings";
-import type { FlagSettingsStore } from "../../../../../settings/persisted-store";
+import type { VoiceOutput } from "../../../../../settings/voice/output/voice-output";
 import { getLocale } from "../../../../../ui/i18n";
 
 /** Returns the default voice's name, or null without the bundled default voices. */
@@ -13,7 +13,7 @@ export function turnOnVoice(
   deps: {
     endpointsSettings: Pick<ReturnType<typeof createEndpointsSettings>, "set">;
     ttsKeySettings: Pick<ApiKeySettingsStore, "setApiKey">;
-    ttsSettings: Pick<FlagSettingsStore, "setEnabled">;
+    voiceOutput: Pick<VoiceOutput, "setEnabled">;
     speakerSelection: Pick<
       ReturnType<typeof createSpeakerSelection>,
       "list" | "addUserOption" | "pin"
@@ -31,7 +31,7 @@ export function turnOnVoice(
     tts_model: TTS_ADAPTERS.fish.defaultModel,
   });
   deps.ttsKeySettings.setApiKey(key);
-  deps.ttsSettings.setEnabled(true);
+  deps.voiceOutput.setEnabled(true);
   const voice = voices[getLocale()];
   if (!deps.speakerSelection.list().some((o) => o.id === voice.id)) {
     deps.speakerSelection.addUserOption({
