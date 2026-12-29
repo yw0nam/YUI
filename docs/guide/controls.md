@@ -70,7 +70,7 @@ Every key, click, and menu that moves her.
 | --- | --- |
 | Tray menu | Step aside or Resume (the first item), Rest (a check that follows the Character menu's Rest), Click-through (a check), Settings…, Terminal, and Quit YUI |
 | Waiting for you chip | Threads that wait for you; tap it to open the Threads window |
-| Status label | The tool she is running; a moon while Do not disturb is on |
+| Status label | The tool she is running; a moon while Do not disturb is on, and a muted speaker while a Focus has her voice off |
 | Signal pill | One per Signal group; tap it for details, the cross dismisses it, and **+N** unfolds the rest |
 | Delegation chip | Lists background work; tap to open it, hold to fold it away |
 
