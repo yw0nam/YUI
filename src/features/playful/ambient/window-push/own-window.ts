@@ -16,9 +16,9 @@ function ownWindowOf(label: string): OwnWindowKind | null {
   return null;
 }
 
-/** Settings stays wholly on its monitor's work area; Threads may leave half off screen. */
-export function staysWholeOnScreen(label: string): boolean {
-  return ownWindowOf(label) === "settings";
+/** Settings stays wholly on its monitor's work area; Threads and foreign windows may leave half off screen. */
+export function staysWholeOnScreen(label: string | null): boolean {
+  return label !== null && ownWindowOf(label) === "settings";
 }
 
 /** The body-fact window name of an own window label, or null outside the push's own windows. */

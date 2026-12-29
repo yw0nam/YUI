@@ -97,7 +97,7 @@ export async function findTarget(
       : [];
   const plan = planPush({
     windows,
-    targets: allowed,
+    canPush: (w) => w.ownLabel !== null && allowed.includes(w.ownLabel),
     monitors,
     body: footprint.box,
     feet: footprint.feet,

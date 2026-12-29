@@ -139,8 +139,8 @@ export interface PlanPushResult<W extends ListedWindow> {
 export function planPush<W extends ListedWindow>(args: {
   /** OS windows front to back. */
   windows: readonly W[];
-  /** Own window labels allowed as targets. */
-  targets: readonly string[];
+  /** The listed windows this push may move; the rest stay listed since they cover others. */
+  canPush: (window: W) => boolean;
   monitors: ScreenMonitor[];
   /** Her body box in screen points where she is now. */
   body: ScreenRect;
@@ -157,7 +157,7 @@ export function planPush<W extends ListedWindow>(args: {
 }): PlanPushResult<W> | null {
   const {
     windows,
-    targets,
+    canPush,
     monitors,
     body,
     feet,
@@ -180,8 +180,7 @@ export function planPush<W extends ListedWindow>(args: {
 
   for (let i = 0; i < windows.length; i++) {
     const win = windows[i];
-    const label = win.ownLabel;
-    if (label === null || !targets.includes(label)) continue;
+    if (!canPush(win)) continue;
     for (const side of ["left", "right"] as const) {
       const direction: -1 | 1 = side === "left" ? 1 : -1;
       const edgeX = side === "left" ? win.x : win.x + win.width;
@@ -225,7 +224,7 @@ export function planPush<W extends ListedWindow>(args: {
       // A foot or palm below the window's own bottom strip reads against that strip, not the air below it.
       const edgeY = Math.min(contactY, stripBottom(win));
       if (edgeCovered(windows, i, side, edgeY)) continue;
-      const whole = staysWholeOnScreen(label);
+      const whole = staysWholeOnScreen(win.ownLabel);
       const endX = slideEnd({ frame: win, direction, distance, monitors, whole });
       if (direction * (endX - win.x) < MIN_TRAVEL_PT) continue;
       const away = Math.hypot(standFeetX - feet.x, feetY - feet.y);

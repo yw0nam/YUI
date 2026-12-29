@@ -559,7 +559,6 @@ describe("planPush", () => {
         window.ownLabel !== null && row.targets.includes(window.ownLabel));
     const result = planPush({
       windows: row.windows,
-      targets: row.targets,
       canPush,
       monitors: row.monitors ?? [MONITOR],
       body: row.body ?? BODY,
@@ -686,7 +685,7 @@ describe("planPush", () => {
     ])("$name", ({ expected, ...row }) => {
       const result = planPush({
         windows: row.windows,
-        targets: ["settings"],
+        canPush: (w) => w.ownLabel === "settings",
         monitors: [MONITOR],
         body: BODY,
         feet: FEET,
@@ -716,7 +715,7 @@ describe("planPush", () => {
     const width = 160;
     const result = planPush({
       windows: [{ x: 2500, y: 200, width: 1160, height: 800, ownLabel: "settings" }],
-      targets: ["settings"],
+      canPush: (w) => w.ownLabel === "settings",
       monitors: [left, right],
       body: { x: feet.x - width / 2, y: feet.y - charHpx, width, height: charHpx },
       feet,
