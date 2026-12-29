@@ -1190,7 +1190,7 @@ it("a screen lock or Step aside ends the run without a tick, leaving her visible
   expect(h.hitTestMoves.at(-1)).toBe(false);
   expect(h.events).toEqual(["vanish", "appear"]);
   expect([h.petFrame.x, h.petFrame.y]).toEqual([714, 680]);
-  expect(h.drops).toEqual([{ suppressCue: true }]);
+  expect(h.drops).toEqual([{ place: true }]);
   expect(h.isHidden()).toBe(false);
   expect(h.played).toEqual([
     { id: "window_kick", mirror: true },
