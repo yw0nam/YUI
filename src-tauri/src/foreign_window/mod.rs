@@ -121,12 +121,7 @@ pub(crate) fn check_target(pid: i32, window_number: u32) -> Verdict {
 }
 
 /// The sideways move for a foreign window, refusing YUI's own process.
-pub(crate) fn move_target(
-    pid: i32,
-    window_number: u32,
-    from_x: f64,
-    x: f64,
-) -> Result<(), String> {
+pub(crate) fn move_target(pid: i32, window_number: u32, from_x: f64, x: f64) -> Result<(), String> {
     if !foreign_pid(pid) {
         return Err("refusing to move a YUI window".into());
     }
@@ -399,9 +394,21 @@ mod tests {
                 false,
                 false,
             ),
-            ("an owned window", true, Some("Chrome_WidgetWin_1"), false, true),
+            (
+                "an owned window",
+                true,
+                Some("Chrome_WidgetWin_1"),
+                false,
+                true,
+            ),
             ("a dialog class", false, Some("#32770"), false, true),
-            ("a topmost window", false, Some("ApplicationFrameWindow"), true, true),
+            (
+                "a topmost window",
+                false,
+                Some("ApplicationFrameWindow"),
+                true,
+                true,
+            ),
             ("no class name", false, None, false, false),
         ];
         for (name, owned, class, topmost, expected) in cases {

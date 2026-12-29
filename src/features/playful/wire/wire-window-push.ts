@@ -75,7 +75,12 @@ export interface WindowPushWireDeps {
   cursor?: WindowPushDeps["cursor"];
   windowMovePermission?: () => Promise<WindowMovePermissionState>;
   foreignWindowCheck?: (pid: number, windowNumber: number) => Promise<ForeignWindowCheck>;
-  moveForeignWindow?: (pid: number, windowNumber: number, fromX: number, x: number) => Promise<void>;
+  moveForeignWindow?: (
+    pid: number,
+    windowNumber: number,
+    fromX: number,
+    x: number,
+  ) => Promise<void>;
   windowBounds?: (windowNumber: number) => Promise<WindowRect | null>;
   listen?: OsEventListen;
 }

@@ -373,7 +373,8 @@ pub(crate) fn window_class(hwnd: HWND) -> Option<String> {
 
 /// True when `hwnd`'s window class matches the shell-chrome blocklist.
 fn is_shell_chrome(hwnd: HWND) -> bool {
-    window_class(hwnd).is_some_and(|class_name| SHELL_CLASS_BLOCKLIST.contains(&class_name.as_str()))
+    window_class(hwnd)
+        .is_some_and(|class_name| SHELL_CLASS_BLOCKLIST.contains(&class_name.as_str()))
 }
 
 /// True when DWM reports `hwnd` as cloaked (suspended UWP ghost window).
