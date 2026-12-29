@@ -82,6 +82,7 @@ export function slideWindow(deps: {
         return settle(null);
       }
       if ((await buttonDown()) && (await cursorOnWindow(frame))) return settle(null);
+      if (settled) return;
       const t = Math.min(1, Math.max(0, (now() - startedAt) / SLIDE_MS));
       const x = slideAt(fromX, travel, t);
       if (t >= 1) {
