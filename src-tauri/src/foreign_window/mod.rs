@@ -1,0 +1,195 @@
+//! Another app's window as a push target: the verdict on it and its sideways move.
+
+/// A foreign window named by its process and window number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Target {
+    pub pid: i32,
+    pub window_number: u32,
+}
+
+/// The check's answer for a foreign window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Verdict {
+    Movable,
+    InUse,
+    Fixed,
+}
+
+/// The facts read about a foreign window before it is chosen for a push.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) struct WindowFacts {
+    /// The window the user has in front, by the platform's own rule.
+    pub front: Option<Target>,
+    /// No accessibility element (macOS) or window (Windows) matches the identity.
+    pub no_element: bool,
+    /// macOS: a subrole other than `AXStandardWindow` (dialog, panel, picture in picture).
+    pub not_standard_window: bool,
+    pub minimized: bool,
+    /// macOS: `AXFullScreen`, or covering its display.
+    pub fullscreen: bool,
+    /// macOS: `kAXPositionAttribute` is not settable.
+    pub position_not_settable: bool,
+    /// Windows: the window's thread does not answer.
+    pub hung: bool,
+    /// Windows: the window is maximised.
+    pub maximized: bool,
+    /// Windows: the app runs at a higher integrity level than YUI, or cannot be asked.
+    pub higher_integrity: bool,
+}
+
+/// The verdict for `target` from the facts read about it.
+pub(crate) fn verdict(_target: Target, _facts: &WindowFacts) -> Verdict {
+    Verdict::Fixed
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::os_event_watcher::{first_user_window, WindowAtPoint};
+
+    fn target(pid: i32, window_number: u32) -> Target {
+        Target {
+            pid,
+            window_number,
+        }
+    }
+
+    fn window(pid: i32, window_number: u32) -> WindowAtPoint {
+        WindowAtPoint {
+            x: 0.0,
+            y: 0.0,
+            width: 100.0,
+            height: 100.0,
+            name: Some("Window".into()),
+            owner_name: Some("App".into()),
+            pid,
+            window_number,
+            own_label: None,
+        }
+    }
+
+    #[test]
+    fn verdict_follows_the_window_in_front_and_each_fixed_reason() {
+        let front = Some(target(20, 101));
+        let under_helper = first_user_window(
+            vec![window(30, 900), window(20, 101), window(20, 102)],
+            |pid| match pid {
+                30 => Some("WindowManager".into()),
+                20 => Some("Safari".into()),
+                _ => None,
+            },
+        )
+        .map(|w| target(w.pid, w.window_number));
+
+        let in_use = WindowFacts {
+            front,
+            ..Default::default()
+        };
+        let cases: [(&str, Target, WindowFacts, Verdict); 12] = [
+            ("in use", target(20, 101), in_use, Verdict::InUse),
+            (
+                "topmost window of the front app under a system helper",
+                target(20, 101),
+                WindowFacts {
+                    front: under_helper,
+                    ..Default::default()
+                },
+                Verdict::InUse,
+            ),
+            (
+                "another window of the same app",
+                target(20, 102),
+                WindowFacts {
+                    front: under_helper,
+                    ..Default::default()
+                },
+                Verdict::Movable,
+            ),
+            ("movable", target(20, 102), in_use, Verdict::Movable),
+            (
+                "no element for the window number",
+                target(20, 102),
+                WindowFacts {
+                    front,
+                    no_element: true,
+                    ..Default::default()
+                },
+                Verdict::Fixed,
+            ),
+            (
+                "subrole other than a standard window",
+                target(20, 102),
+                WindowFacts {
+                    front,
+                    not_standard_window: true,
+                    ..Default::default()
+                },
+                Verdict::Fixed,
+            ),
+            (
+                "minimised",
+                target(20, 102),
+                WindowFacts {
+                    front,
+                    minimized: true,
+                    ..Default::default()
+                },
+                Verdict::Fixed,
+            ),
+            (
+                "fullscreen",
+                target(20, 102),
+                WindowFacts {
+                    front,
+                    fullscreen: true,
+                    ..Default::default()
+                },
+                Verdict::Fixed,
+            ),
+            (
+                "position not settable",
+                target(20, 102),
+                WindowFacts {
+                    front,
+                    position_not_settable: true,
+                    ..Default::default()
+                },
+                Verdict::Fixed,
+            ),
+            (
+                "hung",
+                target(20, 102),
+                WindowFacts {
+                    front,
+                    hung: true,
+                    ..Default::default()
+                },
+                Verdict::Fixed,
+            ),
+            (
+                "maximised",
+                target(20, 102),
+                WindowFacts {
+                    front,
+                    maximized: true,
+                    ..Default::default()
+                },
+                Verdict::Fixed,
+            ),
+            (
+                "higher integrity or cannot be asked",
+                target(20, 102),
+                WindowFacts {
+                    front,
+                    higher_integrity: true,
+                    ..Default::default()
+                },
+                Verdict::Fixed,
+            ),
+        ];
+
+        for (name, target, facts, expected) in cases {
+            assert_eq!(verdict(target, &facts), expected, "{name}");
+        }
+    }
+}

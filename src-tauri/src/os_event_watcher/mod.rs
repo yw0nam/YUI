@@ -205,6 +205,7 @@ pub async fn window_bounds(window_number: u32) -> Option<WindowAtPoint> {
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) mod drop_release;
 mod pure_helpers;
+pub(crate) use pure_helpers::first_user_window;
 
 // ─── Platform-specific OS polling ────────────────────────────────────────────
 
