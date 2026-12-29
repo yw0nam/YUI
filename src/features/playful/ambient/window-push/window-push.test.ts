@@ -89,6 +89,7 @@ function harness(
   let allowed = opts.allowed ?? true;
   let suspended = opts.suspended ?? false;
   let hidden = false;
+  const holdSubs = new Set<() => void>();
   const calls: string[] = [];
   const defer = { walk: false };
 
@@ -163,6 +164,8 @@ function harness(
   };
 
   const tick = (ms: number): void => {
+    // The real app suspends the frame loop at once under a screen lock or Step aside.
+    if (suspended) return;
     clock += ms;
     elapsedS += ms / 1000;
     const ctx = { dt: ms / 1000, elapsed: elapsedS, vrm: null as never };
@@ -300,7 +303,13 @@ function harness(
     locomotion,
     peek,
     gate: { etiquetteAllows: () => allowed },
-    hold: { suspended: () => suspended },
+    hold: {
+      suspended: () => suspended,
+      subscribe: (cb) => {
+        holdSubs.add(cb);
+        return () => holdSubs.delete(cb);
+      },
+    },
     walker,
     targets: () => targets.map((t) => t.state.listed.ownLabel as string),
     renderer: {
@@ -404,7 +413,9 @@ function harness(
       allowed = on;
     },
     setSuspended: (on: boolean) => {
+      if (suspended === on) return;
       suspended = on;
+      for (const cb of [...holdSubs]) cb();
     },
     deferVanish: () => {
       deferred.vanish = true;
@@ -963,6 +974,35 @@ it("sets lastPush on an idle push that moved a window and leaves it null after a
   await stopped.advance(5000);
   expect(stopped.done).toEqual([]);
   expect(stopped.push.lastPush()).toBeNull();
+});
+
+it("a screen lock or Step aside ends the run without a tick, leaving her visible and released", async () => {
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    pet: { x: 500, y: 600, width: 300, height: 400 },
+  });
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+  await h.advance(500);
+  expect(h.events).toEqual(["vanish", "appear"]);
+
+  // The frame loop stops at once on a lock; no tick will come again.
+  h.setSuspended(true);
+  h.tick(STEP_MS);
+  await h.flush();
+
+  expect(h.isHeld()).toBe(false);
+  expect(h.releasedFaces).toEqual(["angry"]);
+  expect(h.hitTestMoves.at(-1)).toBe(false);
+  // She is back in her place and visible, and the clip was let go.
+  expect(h.events).toEqual(["vanish", "appear", "vanish", "appear"]);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([500, 600]);
+  expect(h.isHidden()).toBe(false);
+  expect(h.played).toEqual([
+    { id: "window_kick", mirror: true },
+    { id: "idle", mirror: false },
+  ]);
+  expect(h.done).toEqual([]);
 });
 
 it("ends the run and cancels the walker when her walk clip is lost to another motion", async () => {
