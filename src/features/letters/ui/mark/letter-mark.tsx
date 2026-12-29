@@ -53,22 +53,19 @@ function LetterMarkView({ store, onPress }: LetterMarkViewProps) {
   }, [draw.pos]);
 
   const label = t("letters.mark");
+  const on = draw.shown && draw.pos !== null;
   return (
     <>
-      <div
-        ref={posRef}
-        className={clsx("yui-letter-mark-pos", draw.instant && "is-instant")}
-        data-placed={draw.pos ? "" : undefined}
-      >
+      <div ref={posRef} className={clsx("yui-letter-mark-pos", draw.instant && "is-instant")}>
         <button
           type="button"
-          className={clsx("yui-letter-mark", draw.shown && "is-on")}
+          className={clsx("yui-letter-mark", on && "is-on")}
           aria-label={label}
           title={label}
-          aria-hidden={!draw.shown || undefined}
-          tabIndex={draw.shown ? 0 : -1}
+          aria-hidden={!on || undefined}
+          tabIndex={on ? 0 : -1}
           onClick={() => {
-            if (draw.shown) onPress();
+            if (on) onPress();
           }}
         >
           <Icon name="letter" size={56} />
@@ -175,7 +172,7 @@ export function createLetterMark(mount: HTMLElement, deps: LetterMarkDeps): Lett
       patch.shown = nextShown;
       if (nextShown) {
         currentPos = null;
-        store.set(patch);
+        store.set({ ...patch, pos: null });
         startPoll();
         return;
       }
