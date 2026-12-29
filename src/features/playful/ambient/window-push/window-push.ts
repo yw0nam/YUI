@@ -161,6 +161,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     let away = false;
     /** Why the window stayed at contact, when the user had it. */
     let stillReason: string | null = null;
+    let marked = false;
     try {
       const plan = await findTarget(targetDeps, { clip, idle: cause === "idle", onlyLabel });
       if (signal.aborted || disposed || !plan) {
@@ -177,8 +178,12 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         resolveStarted(false);
         return;
       }
-      log.info("window_push_start", { window: label, clip, cause });
       started = true;
+      deps.locomotion.hold("window-push", true, {
+        endsOnDrag: true,
+        onAbort: (by) => abort.abort(by),
+      });
+      log.info("window_push_start", { window: label, clip, cause });
       resolveStarted(true);
 
       if (plan.walk) {
@@ -230,6 +235,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       faceLease = deps.renderer.showFace({ id: "angry" });
       if (faceLease) reacted.face = "angry";
       deps.renderer.showReactionMark("anger");
+      marked = true;
 
       const contact: {
         work: Promise<void> | null;
@@ -278,6 +284,10 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     } finally {
       faceLease?.release();
       faceLease = null;
+      if (marked) {
+        marked = false;
+        deps.renderer.hideReactionMark();
+      }
       if (away && home !== null && !signal.aborted && !disposed) {
         try {
           await deps.renderer.vanish();
@@ -290,6 +300,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       }
       if (started) {
         deps.hitTest.setMoving(false);
+        deps.locomotion.hold("window-push", false);
         log.info("window_push_end", {
           window: label,
           clip,
