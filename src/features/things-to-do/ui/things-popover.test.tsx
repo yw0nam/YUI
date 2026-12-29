@@ -192,7 +192,7 @@ describe("createThingsPopover", () => {
       ["Focus together", ""],
       ["Morning briefing", "Morning summary with a full list."],
       ["A reminder 5 min before a meeting", "Spoken nudge 5 min before meetings."],
-      ["Do your own thing", "You'll get a letter saying what it is."],
+      ["Free time", "Time for their own interests, with letters to you."],
     ]);
 
     fireEvent.click(within(form).getByRole("menuitem", { name: /Focus together/ }), { detail: 1 });
@@ -204,8 +204,8 @@ describe("createThingsPopover", () => {
     ["Morning briefing", "Set up a morning briefing for me."],
     ["A reminder 5 min before a meeting", "Set up a reminder 5 minutes before each meeting."],
     [
-      "Do your own thing",
-      "Take some time now and then to do your own thing. Pick the times yourself, and write me a letter about what you want to do.",
+      "Free time",
+      "Set up regular free time for yourself. Choose the days and hours, and spend them on what you want to do. Write me a letter about each thing you want to do, and once it is set up, tell me the times in one sentence.",
     ],
   ])("picks %s as a request, closes, and focuses the field", (label, expectedText) => {
     const { form, button, field, picks } = setup("agent");

@@ -1522,10 +1522,10 @@ const en: Record<string, string> = {
   "things.meeting_title": "A reminder 5 min before a meeting",
   "things.meeting_sub": "Spoken nudge 5 min before meetings.",
   "things.meeting_request": "Set up a reminder 5 minutes before each meeting.",
-  "things.own_time_title": "Do your own thing",
-  "things.own_time_sub": "You'll get a letter saying what it is.",
+  "things.own_time_title": "Free time",
+  "things.own_time_sub": "Time for their own interests, with letters to you.",
   "things.own_time_request":
-    "Take some time now and then to do your own thing. Pick the times yourself, and write me a letter about what you want to do.",
+    "Set up regular free time for yourself. Choose the days and hours, and spend them on what you want to do. Write me a letter about each thing you want to do, and once it is set up, tell me the times in one sentence.",
   "things.state_plain": "Using a chat model without tools.",
   "things.need_none": "Connect an agent first",
   "things.need_plain": "Needs an agent with tools",

@@ -1534,10 +1534,10 @@ const ja: Record<string, string> = {
   "things.meeting_title": "会議の5分前にリマインド",
   "things.meeting_sub": "会議の5分前に声でお知らせします。",
   "things.meeting_request": "会議の5分前に知らせるように設定して。",
-  "things.own_time_title": "好きなことしていいよ",
-  "things.own_time_sub": "何をしたいか、手紙で教えてくれます。",
+  "things.own_time_title": "自由時間",
+  "things.own_time_sub": "やりたいことを自分で見つけて、手紙でお知らせします。",
   "things.own_time_request":
-    "たまには自分の好きなことをして過ごしてね。時間は自分で決めていいから、何がしたいか手紙で教えて。",
+    "あなたの自由時間を定期的に取れるように設定して。曜日と時間は自分で決めて、その時間は自分のやりたいことをして。やりたいことは一つずつ私に手紙で書いて、設定できたらいつにしたかを一文で教えて。",
   "things.state_plain": "ツールなしのチャットモデルに接続中です。",
   "things.need_none": "先にエージェントをつないでください",
   "things.need_plain": "ツール付きエージェントが必要",

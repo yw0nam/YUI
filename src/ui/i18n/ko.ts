@@ -1515,10 +1515,10 @@ const ko: Record<string, string> = {
   "things.meeting_title": "회의 5분 전 알림",
   "things.meeting_sub": "회의 5분 전에 목소리로 알려줘요.",
   "things.meeting_request": "회의 5분 전에 알려 주도록 설정해 줘.",
-  "things.own_time_title": "하고 싶은 거 해 봐",
-  "things.own_time_sub": "뭘 하고 싶은지 편지로 알려 줘요.",
+  "things.own_time_title": "자유 시간",
+  "things.own_time_sub": "하고 싶은 일을 직접 찾아서 하고, 편지로 알려줘요.",
   "things.own_time_request":
-    "가끔은 너 하고 싶은 거 하면서 지내. 시간은 네가 알아서 잡고, 뭐 하고 싶은지 편지로 알려 줘.",
+    "네 자유 시간을 정기적으로 갖도록 설정해 줘. 요일과 시간은 네가 정하고, 그 시간에는 네가 하고 싶은 일을 해 줘. 하고 싶은 일은 하나씩 나에게 편지로 쓰고, 설정이 끝나면 언제인지 한 문장으로 알려 줘.",
   "things.state_plain": "도구가 없는 채팅 모델에 연결되어 있어요.",
   "things.need_none": "먼저 에이전트를 연결해 주세요",
   "things.need_plain": "도구가 있는 에이전트 필요",
