@@ -131,8 +131,12 @@ html.yui-letters-page body {
   border-radius: var(--yui-radius-link);
 }
 
-/* When no foot sits beneath the list, follow the card's bottom group corners so the focus ring stays inside. */
-.yui-letters__body:has(~ .yui-letters__foot:empty):focus-visible {
+/* When no foot or Read on button sits below, keep the foot's 14px bottom room and follow the card's bottom group corners. */
+.yui-letters__body:has(+ .yui-letters__on:not(.is-on) + .yui-letters__foot:empty) {
+  padding-bottom: 14px;
+}
+
+.yui-letters__body:has(+ .yui-letters__on:not(.is-on) + .yui-letters__foot:empty):focus-visible {
   border-bottom-right-radius: calc(var(--yui-radius-group) - 1px);
   border-bottom-left-radius: calc(var(--yui-radius-group) - 1px);
 }
@@ -147,7 +151,7 @@ html.yui-letters-page body {
   margin-top: 0.75em;
 }
 
-.yui-letters__sign {
+.yui-letters__body .yui-letters__sign {
   margin-top: 1.15em;
   text-align: right;
   font-weight: 600;
@@ -181,6 +185,11 @@ html.yui-letters-page body {
   align-self: center;
   flex: none;
   margin: 4px 0 0;
+}
+
+/* When no foot sits below (long Past letters list), keep the foot's 14px bottom room under the Read on button. */
+.yui-letters__on:has(+ .yui-letters__foot:empty) {
+  margin-bottom: 14px;
 }
 
 .yui-letters__on.is-on {
