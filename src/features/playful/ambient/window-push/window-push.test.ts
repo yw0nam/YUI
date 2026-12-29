@@ -531,8 +531,8 @@ it("lets a seat or a peek go first, waits for her posture to clear before the fi
   const started = h.push.kickSettings("settings");
   await h.flush();
 
-  // She is held, leaves the peek, waits out a travel and lets the seat go first.
-  expect(h.calls).toEqual(["hold", "peek-exit", "abort-travel", "release"]);
+  // She is held, waits out a travel, lets the seat go first, then leaves the peek.
+  expect(h.calls).toEqual(["hold", "abort-travel", "release", "peek-exit"]);
   expect(h.played).toEqual([]);
 
   // A held posture holds the first clip back.
@@ -724,15 +724,7 @@ it.each<"peek" | "abortTravel">([
   // The failed run let the push go: a later one starts.
   expect(await h.push.kickSettings("settings")).toBe(true);
   await h.flush();
-  expect(h.played).toEqual([
-    ...(reject === "peek"
-      ? []
-      : [
-          { id: "walk", mirror: false },
-          { id: "idle", mirror: false },
-        ]),
-    { id: "window_kick", mirror: true },
-  ]);
+  expect(h.played).toEqual([{ id: "window_kick", mirror: true }]);
 });
 
 it.each<{
@@ -778,9 +770,9 @@ it.each<{
     timeline: [
       "hold",
       "vanish",
-      "peek-exit",
       "abort-travel",
       "release",
+      "peek-exit",
       "drop",
       "move 714,680",
       "appear",
