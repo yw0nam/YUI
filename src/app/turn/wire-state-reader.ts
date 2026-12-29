@@ -37,6 +37,7 @@ export interface StateReaderWiring {
   bindMoving(get: () => boolean): void;
   bindWaiting(get: () => number): void;
   bindDoze(get: StateReaderPorts["doze"]): void;
+  bindWindowPush(get: NonNullable<StateReaderPorts["windowPush"]>): void;
 }
 
 export function wireStateReader(deps: {
@@ -68,6 +69,7 @@ export function wireStateReader(deps: {
   let moving: () => boolean = () => false;
   let waiting: () => number = () => 0;
   let doze: StateReaderPorts["doze"] = () => null;
+  let windowPush: NonNullable<StateReaderPorts["windowPush"]> = () => null;
 
   const ports: StateReaderPorts = {
     body: () => body(),
@@ -76,6 +78,7 @@ export function wireStateReader(deps: {
     mouth: deps.mouth,
     away: deps.away,
     doze: () => doze(),
+    windowPush: () => windowPush(),
     output: () => ({ voice: voice(), bubble: bubbleOutputOf(deps.bubbleMode()) }),
     frontmost: deps.frontmost,
     rest: deps.rest,
@@ -123,6 +126,9 @@ export function wireStateReader(deps: {
     },
     bindDoze(get) {
       doze = get;
+    },
+    bindWindowPush(get) {
+      windowPush = get;
     },
   };
 }

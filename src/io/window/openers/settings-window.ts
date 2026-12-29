@@ -15,6 +15,11 @@ const log = createLogger("settings-window");
 
 const SETTINGS_LABEL = "settings";
 const SETTINGS_URL = "settings.html";
+
+/** The settings window's Tauri label for `boundId`, main's when null. */
+export function settingsWindowLabel(boundId: string | null | undefined): string {
+  return boundId == null ? SETTINGS_LABEL : windowLabel("settings", boundId);
+}
 const SETTINGS_TITLE = "YUI Settings";
 /** The macOS title bar inside the native window's inner size, measured at 32px in the verify bundle. */
 const TITLE_BAR = 32;
@@ -59,7 +64,7 @@ async function openTauriSettingsWindow(
   request: PageRequest | undefined,
   emitSettingsPage: EmitSettingsPage,
 ): Promise<void> {
-  const label = boundId == null ? SETTINGS_LABEL : windowLabel("settings", boundId);
+  const label = settingsWindowLabel(boundId);
   const url = settingsUrl(boundId, request);
   try {
     const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
