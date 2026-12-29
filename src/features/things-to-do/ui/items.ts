@@ -12,7 +12,7 @@ export type ThingsItem =
       kind: "focus";
     }
   | {
-      id: "briefing" | "meeting";
+      id: "briefing" | "meeting" | "own_time";
       glyph: IconName;
       titleKey: string;
       subKey: string;
@@ -42,6 +42,14 @@ export const THINGS_ITEMS: readonly ThingsItem[] = [
     subKey: "things.meeting_sub",
     kind: "request",
     requestKey: "things.meeting_request",
+  },
+  {
+    id: "own_time",
+    glyph: "note",
+    titleKey: "things.own_time_title",
+    subKey: "things.own_time_sub",
+    kind: "request",
+    requestKey: "things.own_time_request",
   },
 ];
 

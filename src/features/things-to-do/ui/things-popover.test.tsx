@@ -316,7 +316,7 @@ describe("createThingsPopover", () => {
 
     const rows = within(form).queryAllByRole("menuitem");
     expect(rows).toHaveLength(4);
-    const [focusRow, briefingRow, meetingRow, ownTimeRow] = rows;
+    const [focusRow, briefingRow, , ownTimeRow] = rows;
     expect(document.activeElement).toBe(focusRow);
 
     if (focusRow) fireEvent.keyDown(focusRow, { key: "ArrowUp" });
