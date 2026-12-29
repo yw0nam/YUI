@@ -1,7 +1,12 @@
 //! Another app's window as a push target: the verdict on it and its sideways move.
 
+use tauri::command;
+
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(target_os = "windows")]
+mod windows;
+
 /// A foreign window named by its process and window number.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Target {
@@ -15,6 +20,16 @@ pub(crate) enum Verdict {
     Movable,
     InUse,
     Fixed,
+}
+
+impl Verdict {
+    fn as_str(self) -> &'static str {
+        match self {
+            Verdict::Movable => "movable",
+            Verdict::InUse => "in_use",
+            Verdict::Fixed => "fixed",
+        }
+    }
 }
 
 /// The facts read about a foreign window before it is chosen for a push.
@@ -73,7 +88,11 @@ pub(crate) fn check_target(pid: i32, window_number: u32) -> Verdict {
     {
         macos::check(pid, window_number)
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
+    {
+        windows::check(pid, window_number)
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
         let _ = (pid, window_number);
         Verdict::Fixed
@@ -89,11 +108,66 @@ pub(crate) fn move_target(pid: i32, window_number: u32, x: f64) -> Result<bool, 
     {
         macos::move_window(pid, window_number, x)
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
+    {
+        windows::move_window(pid, window_number, x)
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
         let _ = (window_number, x);
         Err("moving another app's window is unsupported on this platform".into())
     }
+}
+
+/// The permission to move another app's window: macOS asks, every other platform needs none.
+fn permission() -> &'static str {
+    #[cfg(target_os = "macos")]
+    {
+        macos::permission()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        "not_needed"
+    }
+}
+
+/// Shows the OS permission prompt, where asking is needed.
+fn request_permission() {
+    #[cfg(target_os = "macos")]
+    {
+        macos::request_permission();
+    }
+}
+
+/// The verdict on a foreign window: `movable`, `in_use` or `fixed`.
+#[command]
+pub async fn foreign_window_check(pid: i32, window_number: u32) -> &'static str {
+    tauri::async_runtime::spawn_blocking(move || check_target(pid, window_number))
+        .await
+        .map(Verdict::as_str)
+        .unwrap_or("fixed")
+}
+
+/// Moves a foreign window sideways to `x` screen points; `false` when its app is busy.
+#[command]
+pub async fn move_foreign_window(pid: i32, window_number: u32, x: f64) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || move_target(pid, window_number, x))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// `granted`, `denied` or `not_needed`: the OS permission to move another app's window.
+#[command]
+pub async fn window_move_permission() -> &'static str {
+    tauri::async_runtime::spawn_blocking(permission)
+        .await
+        .unwrap_or("denied")
+}
+
+/// Asks macOS for the Accessibility permission with its system prompt.
+#[command]
+pub async fn request_window_move_permission() {
+    let _ = tauri::async_runtime::spawn_blocking(request_permission).await;
 }
 
 #[cfg(test)]
@@ -102,10 +176,7 @@ mod tests {
     use crate::os_event_watcher::{first_user_window, WindowAtPoint};
 
     fn target(pid: i32, window_number: u32) -> Target {
-        Target {
-            pid,
-            window_number,
-        }
+        Target { pid, window_number }
     }
 
     fn window(pid: i32, window_number: u32) -> WindowAtPoint {

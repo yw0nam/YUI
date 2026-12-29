@@ -272,6 +272,38 @@ pub fn window_bounds(window_number: u32) -> Option<WindowAtPoint> {
     physical_window_to_at_point(&window, process_base_name(pid))
 }
 
+/// `(pid, window number)` of the foreground window, as `GetForegroundWindow` names it.
+pub(crate) fn foreground_window_identity() -> Option<(i32, u32)> {
+    let hwnd = unsafe { GetForegroundWindow() };
+    if hwnd.0.is_null() || is_shell_chrome(hwnd) {
+        return None;
+    }
+    let mut pid: u32 = 0;
+    unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
+    if pid == 0 || pid == std::process::id() {
+        return None;
+    }
+    Some((pid as i32, hwnd.0 as usize as u32))
+}
+
+/// A window's listed logical x and its monitor's scale factor, `None` when gone, hidden or minimised.
+pub(crate) fn listed_x_scale(window_number: u32) -> Option<(f64, f64)> {
+    let hwnd = HWND(hwnd_from_number(window_number) as *mut c_void);
+    if !unsafe { IsWindow(Some(hwnd)) }.as_bool()
+        || !unsafe { IsWindowVisible(hwnd) }.as_bool()
+        || unsafe { IsIconic(hwnd) }.as_bool()
+    {
+        return None;
+    }
+    let rect = extended_frame_bounds(hwnd)?;
+    let dpi = window_monitor_dpi(hwnd);
+    if dpi == 0 {
+        return None;
+    }
+    let scale = dpi as f64 / BASELINE_DPI;
+    Some((rect.left as f64 / scale, scale))
+}
+
 /// True when `hwnd`'s window class matches the shell-chrome blocklist.
 fn is_shell_chrome(hwnd: HWND) -> bool {
     let mut buf = [0u16; 256];

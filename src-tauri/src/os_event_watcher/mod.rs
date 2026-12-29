@@ -214,7 +214,11 @@ pub(crate) fn front_window_identity() -> Option<(i32, u32)> {
     {
         macos::front_window_identity()
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
+    {
+        windows::foreground_window_identity()
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
         None
     }
@@ -224,6 +228,12 @@ pub(crate) fn front_window_identity() -> Option<(i32, u32)> {
 #[cfg(target_os = "macos")]
 pub(crate) fn window_covers_its_display(window_number: u32) -> bool {
     macos::window_covers_its_display(window_number)
+}
+
+/// A window's listed logical x and its monitor's scale factor, on Windows.
+#[cfg(target_os = "windows")]
+pub(crate) fn window_listed_x_scale(window_number: u32) -> Option<(f64, f64)> {
+    windows::listed_x_scale(window_number)
 }
 
 // ─── Platform-specific OS polling ────────────────────────────────────────────

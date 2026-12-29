@@ -16,6 +16,10 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::os_event_watcher::list_windows,
         crate::os_event_watcher::window_bounds,
         crate::os_event_watcher::primary_button_is_down,
+        crate::foreign_window::foreign_window_check,
+        crate::foreign_window::move_foreign_window,
+        crate::foreign_window::window_move_permission,
+        crate::foreign_window::request_window_move_permission,
         #[cfg(desktop)]
         crate::screenshot::list_screen_sources,
         #[cfg(desktop)]
