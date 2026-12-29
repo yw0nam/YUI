@@ -21,5 +21,5 @@ export function letterDate(at: number, now: number): string {
   else if (days < 365) raw = fmt.format(-Math.floor(days / 30), "month");
   else raw = fmt.format(-Math.floor(days / 365), "year");
 
-  return raw ? raw[0]!.toLocaleUpperCase(locale) + raw.slice(1) : raw;
+  return raw.charAt(0).toLocaleUpperCase(locale) + raw.slice(1);
 }
