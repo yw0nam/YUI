@@ -18,8 +18,8 @@ export function useWindowMovePermission(permission: WindowMovePermission): {
   const read = useCallback(async (): Promise<WindowMovePermissionState | null> => {
     const request = ++latest.current;
     const next = await permission.read();
-    if (!mounted.current || request !== latest.current) return null;
-    setState(next);
+    if (!mounted.current) return null;
+    if (request === latest.current) setState(next);
     return next;
   }, [permission]);
 

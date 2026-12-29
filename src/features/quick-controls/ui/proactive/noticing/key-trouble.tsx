@@ -82,7 +82,7 @@ export function KeyTrouble({ connection, running, remembers, onKey }: KeyTrouble
     const text = t("noticing.trouble_unreachable", { company });
     const restProps = remembers
       ? { rest: t("noticing.rest_unreachable"), restLabel: t("settings.about", { title: text }) }
-      : { rest: undefined, restLabel: undefined };
+      : {};
     return (
       <TroubleLine
         text={text}
@@ -99,7 +99,7 @@ export function KeyTrouble({ connection, running, remembers, onKey }: KeyTrouble
   const restText = until.trim();
   const uncheckedRest = restText
     ? { rest: restText, restLabel: t("settings.about", { title: unchecked }) }
-    : { rest: undefined, restLabel: undefined };
+    : {};
   return state === "unchecked" && running ? (
     <TroubleLine danger text={unchecked} fix={toKey("noticing.fix_unchecked")} {...uncheckedRest} />
   ) : null;
