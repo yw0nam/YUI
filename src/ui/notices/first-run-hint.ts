@@ -11,16 +11,14 @@
 import type { SpeechAction } from "../../io/bridge/message/message-remote";
 import type { SettingsTab } from "../../settings/panels/settings-tabs";
 import { formatAccel } from "../input/format-accel";
+import { type NoticeSurfaces, sayNotice } from "./say-notice";
 
 type TranslateFn = (key: string, vars?: Record<string, string | number>) => string;
 
 export interface FirstRunHintDeps {
   seen(): boolean;
   markSeen(): void;
-  surfaces: {
-    beginSpeech(): void;
-    pushSpeech(t: string): void;
-    endSpeech(): void;
+  surfaces: NoticeSurfaces & {
     showSpeechActions(actions: readonly SpeechAction[]): void;
     hideSpeech(): void;
   };
@@ -52,9 +50,7 @@ export function maybeShowFirstRunHint(deps: FirstRunHintDeps): boolean {
     text = deps.t("hint.setup_backend");
   }
 
-  deps.surfaces.beginSpeech();
-  deps.surfaces.pushSpeech(text);
-  deps.surfaces.endSpeech();
+  sayNotice(deps.surfaces, text);
   if (!deps.chatConfigured) {
     deps.surfaces.showSpeechActions([
       {

@@ -8,11 +8,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EndpointsConfig } from "../../../../../contract";
 import type { ServerCheck } from "../../../../../io/http/server-check";
 import { createEndpointsSettings } from "../../../../../settings/backend/endpoints-settings";
-import { createFlagSettings } from "../../../../../settings/persisted-store";
 import {
   createPresetRegistry,
   type PresetRegistry,
 } from "../../../../../settings/preset/preset-registry";
+import { createRestSettings } from "../../../../../settings/rest/rest-settings";
 import { createPushToTalkSettings } from "../../../../../settings/voice/push-to-talk-settings";
 import { createReadingsSettings } from "../../../../../settings/voice/readings-settings";
 import { createVadSettings } from "../../../../../settings/voice/vad-settings";
@@ -21,7 +21,7 @@ import { setLocale, t } from "../../../../../ui/i18n";
 import { createRefusedShortcut } from "../../../../push-to-talk/io/refused-shortcut";
 import { createPushToTalkRow } from "../../../../push-to-talk/ui/shortcut-row";
 import { createQuickControls } from "../../quick-controls";
-import { defaultQcArgs, makeSpeakerSelection } from "../../test-helpers";
+import { defaultQcArgs, makeSpeakerSelection, makeVoiceOutput } from "../../test-helpers";
 
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -108,6 +108,7 @@ function build({
     storage: { load: () => ({ silenceMs: 1500, bargeIn: true }), save: () => {} },
   });
   const voiceStatus = createVoiceInputStatus();
+  const restSettings = createRestSettings();
   const qc = createQuickControls({
     ...args,
     endpointsSettings,
@@ -119,7 +120,7 @@ function build({
     readingsSettings,
     vad,
     voiceStatus,
-    ttsSettings: createFlagSettings(true),
+    voiceOutput: makeVoiceOutput(undefined, restSettings),
     getDefaultVoices: () => VOICES,
     getEndpoints,
     checkTtsServer,
@@ -139,6 +140,7 @@ function build({
     readingsSettings,
     vad,
     voiceStatus,
+    restSettings,
   };
 }
 
@@ -335,6 +337,27 @@ describe("what each kind of row opens or flips", () => {
     expect(advanced.querySelector(".yui-reading .yui-disclosure-row__value")?.textContent).toBe(
       "2 entries",
     );
+  });
+});
+
+describe("her voice held off by a Focus", () => {
+  it("shows the switch off with its line, and a press turns her voice on and drops the line", () => {
+    const { voice, restSettings } = mount();
+    const row = () => {
+      const button = voice.querySelector<HTMLButtonElement>(".yui-tts-switch");
+      return {
+        checked: button?.getAttribute("aria-checked"),
+        line: button?.closest(".yui-row")?.querySelector(".yui-row__sub")?.textContent ?? null,
+      };
+    };
+    act(() => {
+      restSettings.start("focus_25");
+      restSettings.setVoiceOff(true);
+    });
+    expect(row()).toEqual({ checked: "false", line: "Off until this Focus ends" });
+
+    act(() => voice.querySelector<HTMLButtonElement>(".yui-tts-switch")!.click());
+    expect(row()).toEqual({ checked: "true", line: null });
   });
 });
 

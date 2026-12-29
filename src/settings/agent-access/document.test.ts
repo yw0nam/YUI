@@ -89,6 +89,10 @@ describe("readDocument", () => {
 });
 
 describe("applyPatch", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("writes a direct setting and answers ok", async () => {
     const stores = createSettingsStores();
 
@@ -318,6 +322,39 @@ describe("applyPatch", () => {
     });
     await writeRow(ROWS.find((r) => r.path === "privacy.excluded_apps")!, stores, listed);
     expect(stores.excludedAppsSettings.get()).toEqual(listed);
+  });
+
+  it("reads voice.output false in a held Focus, and writing true releases the hold", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 26, 21, 10).getTime());
+    const stores = createSettingsStores();
+    stores.restSettings.start("focus_25");
+    stores.restSettings.setVoiceOff(true);
+
+    const held = (readDocument(stores).voice as { output: boolean }).output;
+    const result = await applyPatch(stores, { voice: { output: true } });
+
+    expect([held, result.direct, stores.restSettings.get()?.voiceOff]).toEqual([
+      false,
+      { "voice.output": "ok" },
+      undefined,
+    ]);
+  });
+
+  it("keeps voice.output false after the Focus when the agent turns it off during a held Focus", async () => {
+    const T0 = new Date(2026, 10, 26, 21, 10).getTime();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(T0);
+    const stores = createSettingsStores();
+    stores.restSettings.start("focus_25");
+    stores.restSettings.setVoiceOff(true);
+
+    const result = await applyPatch(stores, { voice: { output: false } });
+    const held = (readDocument(stores).voice as { output: boolean }).output;
+    vi.setSystemTime(T0 + 25 * 60_000);
+    const after = (readDocument(stores).voice as { output: boolean }).output;
+
+    expect([result.direct, held, after]).toEqual([{ "voice.output": "ok" }, false, false]);
   });
 
   it("answers an empty object at a leaf as invalid", async () => {

@@ -82,7 +82,7 @@ One of six choices a Rest starts: For 1 hour, Until tonight (00:00), Until tomor
 _Avoid_: mode, option, setting
 
 **Focus**:
-A Rest choice of 25 or 50 minutes that the user works through: she keeps her own turns back and writes her replies in the bubble without speaking them, and a Break follows. Focus is not keyboard focus, which is the window or control that takes typed input.
+A Rest choice of 25 or 50 minutes that the user works through: she keeps her own turns back, a Break follows, and while the user has her voice off for it her replies are written in the bubble instead of spoken. Focus is not keyboard focus, which is the window or control that takes typed input.
 _Avoid_: focus mode, pomodoro, session
 
 **Break**:

@@ -173,6 +173,8 @@ const en: Record<string, string> = {
   "capture.action_open_page": "Open Connection",
   "capture.blocked": "Screen recording blocked",
   "capture.action_screen_settings": "Open screen settings",
+  "status.voice_off": "Voice off",
+  "status.voice_turn_on": "Turn on",
   "status.resting_until": "Resting · until {time}",
   "status.resting": "Resting",
   "status.focus_left": "Focus · {n} min left",
@@ -225,6 +227,9 @@ const en: Record<string, string> = {
   "character_menu.minutes_left": "{n} min left",
   "focus.another": "Another {n} min",
   "focus.not_now": "Not now",
+  "focus.voice_question": "Turn voice off during a Focus? Replies still show as text.",
+  "focus.voice_off": "Turn voice off",
+  "focus.voice_keep": "Keep it on",
   "reminder.got_it": "Got it",
   "character_menu.quiet": "Quiet",
   "character_menu.resting_until": "Resting until {time}",
@@ -725,6 +730,7 @@ const en: Record<string, string> = {
 
   // TTS output toggle
   "tts_output.label": "Speak replies aloud",
+  "tts_output.focus_sub": "Off until this Focus ends",
   "voice_server.connected": "connected",
   "stt_server.label": "Speech recognition server",
   "stt_server.none": "None",

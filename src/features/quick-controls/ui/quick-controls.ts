@@ -79,6 +79,7 @@ import type { PresetRegistry } from "../../../settings/preset/preset-registry";
 import type { RelationsStore } from "../../../settings/relations/relations-store";
 import type { UnifiedShown } from "../../../settings/unified/unified-shown";
 import type { createFillerSettings } from "../../../settings/voice/filler-settings";
+import type { VoiceOutput } from "../../../settings/voice/output/voice-output";
 import type { createReadingsSettings } from "../../../settings/voice/readings-settings";
 import type { TtsParamsSettingsStore } from "../../../settings/voice/tts-params/tts-params-settings";
 import type { createVadSettings } from "../../../settings/voice/vad-settings";
@@ -265,8 +266,8 @@ export interface QuickControlsOptions {
   basePaceSettings?: BasePaceSettingsStore;
   /** Pronunciation list store. */
   readingsSettings: ReadingsSettingsStore;
-  /** TTS speech output on/off store. If absent, that toggle row won't render. */
-  ttsSettings?: FlagSettingsStore;
+  /** Whether her voice is on. If absent, that toggle row won't render. */
+  voiceOutput?: VoiceOutput;
   /** One-voice-at-a-time store. If absent, that toggle row won't render. */
   oneVoiceSettings?: FlagSettingsStore;
   /** Cursor gaze (eye contact) on/off store. If absent, that toggle row won't render. */

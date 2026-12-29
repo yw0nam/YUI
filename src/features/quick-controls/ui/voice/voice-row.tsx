@@ -55,7 +55,7 @@ export function VoiceRow({ server, speaker, turnedOn, onTurnedOn, revision }: Vo
     turnedOn !== null && url === TTS_ADAPTERS.fish.defaultUrl ? turnedOn : null;
   const endpoints = getEndpoints?.();
   const noBrain = endpoints != null && !isChatConfigured(endpoints);
-  const hasStep = Boolean(server.ttsSettings && server.getDefaultVoices?.());
+  const hasStep = Boolean(server.voiceOutput && server.getDefaultVoices?.());
 
   return (
     <VoiceRowFrame speakerSelection={speaker.speakerSelection} set={set}>
@@ -67,7 +67,7 @@ export function VoiceRow({ server, speaker, turnedOn, onTurnedOn, revision }: Vo
           <VoiceStep
             endpointsSettings={endpointsSettings}
             ttsKeySettings={server.ttsKeySettings}
-            ttsSettings={server.ttsSettings!}
+            voiceOutput={server.voiceOutput!}
             speakerSelection={server.speakerSelection}
             getDefaultVoices={server.getDefaultVoices ?? (() => undefined)}
             getFetch={async () => server.getFetch?.()}

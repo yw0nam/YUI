@@ -39,6 +39,9 @@ export interface StatusSegmentsInput {
   captureOn: boolean;
   voice: VoiceInputStatusSnapshot;
   tool: { state: ToolMark; label: string } | null;
+  /** Her voice is off while a Focus runs. */
+  voiceOff: boolean;
+  onTurnVoiceOn: () => void;
   restState: RestState | null;
   /** The break after a Focus, drawn in place of a quiet span. */
   focusBreak: Pick<FocusBreak, "endsAt"> | null;
@@ -158,6 +161,7 @@ export function activeSegmentKeys(state: {
   captureOn: boolean;
   voiceVisible: boolean;
   hasTool: boolean;
+  voiceOff: boolean;
   dndOn: boolean;
   passthroughOn: boolean;
   hasFailure: boolean;
@@ -170,6 +174,7 @@ export function activeSegmentKeys(state: {
   if (state.captureOn) keys.add("capture");
   if (state.voiceVisible) keys.add("voice");
   if (state.hasTool) keys.add("tool");
+  if (state.voiceOff) keys.add("voiceOff");
   if (state.dndOn) keys.add("rest");
   if (state.passthroughOn) keys.add("passthrough");
   if (state.hasFailure) keys.add("failure");
@@ -187,6 +192,8 @@ export function buildStatusSegments({
   captureOn,
   voice,
   tool,
+  voiceOff,
+  onTurnVoiceOn,
   restState,
   focusBreak,
   passthroughOn,
@@ -277,6 +284,17 @@ export function buildStatusSegments({
       expanded: expanded === "tool",
       tabIndex: 0,
       toolState: tool.state,
+    });
+  }
+  if (voiceOff) {
+    const label = t("status.voice_off");
+    segments.push({
+      key: "voiceOff",
+      ariaLabel: label,
+      detail: label,
+      expanded: expanded === "voiceOff",
+      tabIndex: 0,
+      action: { label: t("status.voice_turn_on"), onClick: onTurnVoiceOn },
     });
   }
   const restText = focusBreak

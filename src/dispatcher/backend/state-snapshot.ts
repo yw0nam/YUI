@@ -120,16 +120,26 @@ export function localIso(ts: number, timeZone: string): string {
   }
 }
 
+/** How her replies reach the user during a Focus; a voice that cannot speak is the output line's to tell. */
+function repliesOf(rest: RestState, voice: OutputState["voice"]): "written" | "spoken" | undefined {
+  if (rest.kind !== "focus") return undefined;
+  if (rest.voiceOff) return "written";
+  return voice === "on" ? "spoken" : undefined;
+}
+
 /** The context's own projection of what holds her turns. */
 export function doNotDisturbOf(
   rest: RestState,
-  waiting = 0,
+  waiting: number,
+  voice: OutputState["voice"],
 ): NonNullable<ClientContext["do_not_disturb"]> {
+  const replies = repliesOf(rest, voice);
   return {
     kind: rest.kind === "quiet" ? "off_span" : rest.kind,
     ...(rest.startedAt === undefined || rest.kind === "quiet" ? {} : { since: rest.startedAt }),
     ...(rest.endsAt === undefined ? {} : { ends_local: clockOf(rest.endsAt) }),
     ...(waiting > 0 ? { waiting } : {}),
+    ...(replies ? { replies } : {}),
   };
 }
 
@@ -188,6 +198,8 @@ export function createStateReader(ports: StateReaderPorts): StateReader {
     const held = ports.frontmost();
     const frontmost = held && hidden(held.app) ? undefined : held;
     const last = ports.lastTogether();
+    const output = ports.output();
+    const waiting = rest?.kind === "focus" ? (ports.waiting?.() ?? 0) : 0;
     return {
       time: localIso(at, zone),
       timezone: zone,
@@ -217,11 +229,9 @@ export function createStateReader(ports: StateReaderPorts): StateReader {
             }
           : {}),
       },
-      output: ports.output(),
+      output,
       ...(frontmost ? { frontmost } : {}),
-      ...(rest
-        ? { do_not_disturb: doNotDisturbOf(rest, rest.kind === "focus" ? ports.waiting?.() : 0) }
-        : {}),
+      ...(rest ? { do_not_disturb: doNotDisturbOf(rest, waiting, output.voice) } : {}),
       mood: mood
         ? {
             emotion_id: mood.emotion_id,

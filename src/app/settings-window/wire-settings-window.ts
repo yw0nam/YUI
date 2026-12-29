@@ -46,6 +46,7 @@ import { presetIdForWindow } from "../../settings/preset/active-preset";
 import { readBoundPresetId } from "../../settings/preset/bound-preset";
 import type { PresetRegistry } from "../../settings/preset/preset-registry";
 import { createUnifiedShown } from "../../settings/unified/unified-shown";
+import { createVoiceOutput } from "../../settings/voice/output/voice-output";
 import { mergePushToTalk } from "../../settings/voice/push-to-talk-settings";
 import { currentOs, isMacOS, isTauri, isWindows } from "../../tauri-env";
 import { createVoiceInputStatus } from "../../ui/chips/voice-input-status";
@@ -153,7 +154,6 @@ export async function wireSettingsWindow(deps: {
     activeHoursSettings,
     basePaceSettings,
     readingsSettings,
-    ttsSettings,
     agentSettings,
     userNameSettings,
     themeSettings,
@@ -188,6 +188,7 @@ export async function wireSettingsWindow(deps: {
   // Quick Controls' session reset and General tab read the same instances the sync reloads.
   const { sessionDiagnostics, chatHistoryStore, signalHistoryStore } = conversationStores;
   const voiceInputStatus = createVoiceInputStatus();
+  const voiceOutput = createVoiceOutput(settingsStores);
   const sourceProvider = resolveScreenSourceProvider();
 
   // BYO-VRM import (settings window) — no renderer, delegate load/metadata to pet window. Copy file,
@@ -364,7 +365,7 @@ export async function wireSettingsWindow(deps: {
       activeHoursSettings,
       basePaceSettings,
       readingsSettings,
-      ttsSettings,
+      voiceOutput,
       vrmSelection,
       swapVrm,
       importVrm,

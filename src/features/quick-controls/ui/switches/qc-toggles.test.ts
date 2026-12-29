@@ -24,6 +24,7 @@ import {
   defaultQcArgs,
   inMemoryAgentStorage,
   makeSpeakerSelection,
+  makeVoiceOutput,
   makeVrmSelection,
 } from "../test-helpers";
 
@@ -311,7 +312,7 @@ describe("createQuickControls — toggles", () => {
   it("places the one-voice switch in the Character tab, apart from the voice-output switch", () => {
     const qc = buildQc({
       oneVoiceSettings: createFlagSettings(true),
-      ttsSettings: createFlagSettings(true),
+      voiceOutput: makeVoiceOutput(),
     });
     qc.open();
 
@@ -402,7 +403,7 @@ describe("createQuickControls — toggles", () => {
 
   it("clicking the TTS switch toggles ttsSettings.setEnabled", () => {
     const ttsSettings = createFlagSettings(true);
-    const qc = buildQc({ ttsSettings });
+    const qc = buildQc({ voiceOutput: makeVoiceOutput(ttsSettings) });
     qc.open();
 
     const ttsSwitch = qc.el.querySelector<HTMLButtonElement>(".yui-tts-switch")!;
@@ -421,7 +422,7 @@ describe("createQuickControls — toggles", () => {
 
   it("external ttsSettings.setEnabled reflects on the switch while open", () => {
     const ttsSettings = createFlagSettings(true);
-    const qc = buildQc({ ttsSettings });
+    const qc = buildQc({ voiceOutput: makeVoiceOutput(ttsSettings) });
     qc.open();
 
     const ttsSwitch = qc.el.querySelector<HTMLButtonElement>(".yui-tts-switch")!;

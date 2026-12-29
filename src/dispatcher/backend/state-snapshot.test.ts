@@ -159,13 +159,43 @@ describe("state-snapshot — Push and Pull parity", () => {
     );
   });
 
-  it("states how many items wait in a Focus, and a Rest's neither", async () => {
+  it("says nothing of her replies in a Focus that leaves her voice on while it cannot speak, which the output line tells", () => {
+    const rest = () => ({ kind: "focus" as const, choice: "focus_25" as const, startedAt: NOW });
+    const repliesWith = (voice: "on" | "unreachable") =>
+      fixture({ rest, output: () => ({ voice, bubble: "always" }) }).reader.core(NOW).do_not_disturb
+        ?.replies;
+
+    expect([repliesWith("on"), repliesWith("unreachable")]).toEqual(["spoken", undefined]);
+  });
+
+  it("tells a requested reminder's turn that its reply is spoken in a Focus that holds her voice", async () => {
+    const rest = () => ({
+      kind: "focus" as const,
+      choice: "focus_25" as const,
+      startedAt: NOW,
+      voiceOff: true as const,
+    });
+    const repliesOn = async (event_name: string, voice: "on" | "off" = "on") => {
+      const { reader } = fixture({ rest, output: () => ({ voice, bubble: "always" }) });
+      const { clientContext } = await buildContext({ ...ENV, event_name }, { reader });
+      return clientContext.do_not_disturb?.replies;
+    };
+
+    expect([
+      await repliesOn("signals.batch"),
+      await repliesOn("signals.time_sensitive"),
+      await repliesOn("signals.time_sensitive", "off"),
+    ]).toEqual(["written", "spoken", "written"]);
+  });
+
+  it("states that a Focus holds her voice and how many items wait, and a Rest's neither", async () => {
     const focus = fixture({
       rest: () => ({
         kind: "focus",
         choice: "focus_25",
         startedAt: NOW - 8 * 60_000,
         endsAt: NOW + 17 * 60_000,
+        voiceOff: true,
       }),
       waiting: () => 3,
     });

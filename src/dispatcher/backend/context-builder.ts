@@ -10,10 +10,11 @@ import type {
   PreviousTurn,
   SkillTurn,
   StateBody,
+  StateCore,
   StateReader,
   TriggerMeta,
 } from "../../contract";
-import { isAttitude, isControlReactionKind } from "../../contract/types";
+import { isAttitude, isControlReactionKind, isTimeSensitive } from "../../contract/types";
 import type { OverheardBlock } from "../../io/chat/conversation/overheard/overheard-reader";
 import { isGuideKey } from "../../io/guide/guide-docs";
 import { targetLabel } from "../../settings/relations/relation-targets";
@@ -21,6 +22,15 @@ import { ADDRESSED_EVENT, focusBreakPayloadOf, focusPayloadOf, mentionOf } from 
 import type { BusEnvelope } from "../core/event-bus";
 import { resolveTriggerFamily, type Tier2TriggerFamily } from "../core/trigger-family";
 import { localIso, resolveTimezone } from "./state-snapshot";
+
+/** The hold as this turn meets it: a requested reminder is spoken in a Focus that holds her voice. */
+function doNotDisturbOn(env: BusEnvelope, core: StateCore): StateCore["do_not_disturb"] {
+  const held = core.do_not_disturb;
+  if (held?.replies !== "written" || core.output.voice !== "on" || !isTimeSensitive(env)) {
+    return held;
+  }
+  return { ...held, replies: "spoken" };
+}
 
 export interface ContextProviders {
   /** The one StateSnapshot reader; absent only for a caller with no window state wired. */
@@ -655,7 +665,7 @@ export async function buildContext(
   });
   const clientContext = {
     ...(hidden ? hideExcludedWindows(built, hidden) : built),
-    ...(core?.do_not_disturb ? { do_not_disturb: core.do_not_disturb } : {}),
+    ...(core?.do_not_disturb ? { do_not_disturb: doNotDisturbOn(env, core) } : {}),
     ...(core?.output ? { output: core.output } : {}),
     ...(switches?.length ? { tool_switches: switches } : {}),
     ...(overheard.length

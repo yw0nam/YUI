@@ -7,7 +7,6 @@ import { page } from "vitest/browser";
 import type { EndpointsConfig } from "../../../../../contract";
 import { createTextSizeSettings } from "../../../../../settings/appearance/text-size-settings";
 import { createEndpointsSettings } from "../../../../../settings/backend/endpoints-settings";
-import { createFlagSettings } from "../../../../../settings/persisted-store";
 import { createPresetRegistry } from "../../../../../settings/preset/preset-registry";
 import { createPushToTalkSettings } from "../../../../../settings/voice/push-to-talk-settings";
 import { createReadingsSettings } from "../../../../../settings/voice/readings-settings";
@@ -17,7 +16,7 @@ import { type Locale, setLocale } from "../../../../../ui/i18n";
 import { createRefusedShortcut } from "../../../../push-to-talk/io/refused-shortcut";
 import { createPushToTalkRow } from "../../../../push-to-talk/ui/shortcut-row";
 import { createQuickControls } from "../../quick-controls";
-import { defaultQcArgs, makeSpeakerSelection } from "../../test-helpers";
+import { defaultQcArgs, makeSpeakerSelection, makeVoiceOutput } from "../../test-helpers";
 import "../../../../../styles.css";
 import "../../settings-window.css";
 
@@ -90,7 +89,7 @@ function mount(locale: Locale) {
     endpointsSettings,
     sttServerSettings,
     speakerSelection: makeSpeakerSelection(["natsume", "ayase"]),
-    ttsSettings: createFlagSettings(true),
+    voiceOutput: makeVoiceOutput(),
     getDefaultVoices: () => VOICES,
     getEndpoints,
     pushToTalkRow: createPushToTalkRow({

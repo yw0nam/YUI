@@ -880,6 +880,8 @@ export interface ClientContext {
     ends_local?: string;
     /** The rows yui.waiting lists during a Focus; absent when none. */
     waiting?: number;
+    /** During a Focus, whether her replies are spoken or only written in the bubble; absent when the Focus leaves her voice on but it cannot speak. */
+    replies?: "written" | "spoken";
   };
   /** The switchable in-app tools the window declares, in declaration order, switch state read this turn. */
   tool_switches?: { id: string; on: boolean }[];

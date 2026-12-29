@@ -17,13 +17,14 @@ import type { TurnNoticeStore } from "../../ui/chips/turn-notice";
 import type { VoiceInputStatus } from "../../ui/chips/voice-input-status";
 import { t } from "../../ui/i18n";
 import { formatAccel } from "../../ui/input/format-accel";
+import { type NoticeSurfaces, sayNotice } from "../../ui/notices/say-notice";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
 import { wireGlobalShortcuts } from "../stage/wire-summon";
 import type { TurnCore } from "../turn/turn-core";
 
 export function wirePetShortcuts(deps: {
   bound?: boolean;
-  surfaces: Pick<Surfaces, "summonInput" | "beginSpeech" | "pushSpeech" | "endSpeech">;
+  surfaces: Pick<Surfaces, "summonInput"> & NoticeSurfaces;
   bus: EventBus;
   resume: () => Promise<void>;
   peek: { active(): boolean; exit(): Promise<void> };
@@ -53,9 +54,7 @@ export function wirePetShortcuts(deps: {
     summonAccelerator: deps.summonAccelerator,
     isInputBlocked: deps.isInputBlocked,
     onSummonRegisterFailed: (accelerator) => {
-      surfaces.beginSpeech();
-      surfaces.pushSpeech(t("hotkey.register_failed", { accelerator }));
-      surfaces.endSpeech();
+      sayNotice(surfaces, t("hotkey.register_failed", { accelerator }));
     },
     pushToTalk: {
       getEndpoints: deps.getEndpoints,
@@ -80,13 +79,12 @@ export function wirePetShortcuts(deps: {
       },
       onHeld: (held) => deps.core.voice.setPushToTalkHeld(held),
       onRegisterFailed: (accelerator) => {
-        surfaces.beginSpeech();
-        surfaces.pushSpeech(
+        sayNotice(
+          surfaces,
           t("hotkey.push_to_talk_register_failed", {
             accelerator: formatAccel(accelerator, isMacOS()),
           }),
         );
-        surfaces.endSpeech();
       },
       refused: refusedShortcut,
     },

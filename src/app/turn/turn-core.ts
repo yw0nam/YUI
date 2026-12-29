@@ -298,7 +298,8 @@ export async function wireTurnCore(
     checkTtsServer: speaker.checkTtsServer,
     getEndpoints,
     getConfig: () => config.get(),
-    isWritten: (identity) => phase1.activeHours.isFocusOn() && !isTimeSensitive(identity),
+    isWritten: (identity) =>
+      phase1.activeHours.rest()?.voiceOff === true && !isTimeSensitive(identity),
     isHeld: () => deps.hold.held(),
     isSuspended: () => deps.hold.suspended(),
     getSecret: (name) => config.secrets.get(name),

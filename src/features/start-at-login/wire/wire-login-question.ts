@@ -3,18 +3,16 @@
 import type { SpeechAction } from "../../../io/bridge/message/message-remote";
 import type { Os } from "../../../tauri-env";
 import { t } from "../../../ui/i18n";
+import { type NoticeSurfaces, sayNotice } from "../../../ui/notices/say-notice";
 import { createWaitAfterHide } from "../../../ui/notices/wait-after-hide";
 import type { LoginItem } from "../io/login-item";
 
 interface LoginQuestionDeps {
-  surfaces: {
+  surfaces: NoticeSurfaces & {
     /** Calls back true when her own bubble shows something, false when it hides. */
     onShown(cb: (shown: boolean) => void): () => void;
     /** Whether her own bubble is on the screen now, also with a reply or the Backlog reopened, which onShown does not report. */
     isOnScreen(): boolean;
-    beginSpeech(): void;
-    pushSpeech(text: string): void;
-    endSpeech(): void;
     showSpeechActions(actions: readonly SpeechAction[]): void;
     hideSpeech(): void;
   };
@@ -58,9 +56,7 @@ export function wireLoginQuestion(deps: LoginQuestionDeps): {
 
   const say = (key: string, actions: readonly SpeechAction[] = []): void => {
     next = null;
-    surfaces.beginSpeech();
-    surfaces.pushSpeech(t(key));
-    surfaces.endSpeech();
+    sayNotice(surfaces, t(key));
     if (actions.length > 0) surfaces.showSpeechActions(actions);
     wait.spoke();
   };

@@ -13,7 +13,11 @@ import { isChatConfigured } from "../dispatcher/backend/backend-caller";
 import type { BusEnvelope } from "../dispatcher/core/event-bus";
 import type { Guardrails } from "../dispatcher/core/guardrails";
 import type { Dispatcher } from "../dispatcher/dispatcher";
-import { type WindowActiveHours, wireNextBlock } from "../features/active-hours";
+import {
+  type WindowActiveHours,
+  wireFocusVoiceQuestion,
+  wireNextBlock,
+} from "../features/active-hours";
 import { createAddressedProducer } from "../features/addressed";
 import { wireAskPerformance } from "../features/ask";
 import type { CharacterMenuHost } from "../features/character-menu";
@@ -935,6 +939,31 @@ const realFactories: ConfiguredBootstrapFactories = {
         surfaces,
         activeHours: phase1.activeHours,
         restSettings: settings.restSettings,
+        log,
+      }),
+    );
+    register(
+      wireFocusVoiceQuestion({
+        bound: phase1.bound === true,
+        surfaces,
+        activeHours: phase1.activeHours,
+        restSettings: settings.restSettings,
+        voiceAvailable: voice.voiceAvailable,
+        mayAsk: () =>
+          availability.isConversationFree() && !hold.suspended() && !phase1.unifiedShown.get(),
+        onMayAsk: (cb) => {
+          const offs = [
+            dispatcher.subscribePipelineBusy((busy) => {
+              if (!busy) cb();
+            }),
+            voice.onUtteranceEnd(() => cb()),
+            phase1.unifiedShown.subscribe(() => cb()),
+            hold.subscribe(() => cb()),
+          ];
+          return () => {
+            for (const off of offs) off();
+          };
+        },
         log,
       }),
     );
