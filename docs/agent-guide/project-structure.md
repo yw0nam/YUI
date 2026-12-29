@@ -144,10 +144,11 @@ YUI/                                 # The repository: the app, the Rust shell, 
         voices/                        # The speaker catalogue: selection, the voices API, voice import, and the server-derived voice schema store (voice-schema-store.ts)
       stage/                           # What every stage surface shares for pointer gestures
       window/                          # The window and OS seams: capture, geometry, openers, tray label updates, the pet window's gestures, and the shared window helpers
-        capture/                       # Screen enumeration and screenshot capture
+        capture/                       # Screen enumeration and screenshot capture, and the Screen Recording and Accessibility settings openers
         file-drop/                     # A file drag over this window, from the native drag-drop events
         geometry/                      # Screen points, the Tauri geometry adapter, and the monitor and floor math the window movers share
         openers/                       # Openers and placement of the message, settings, devtools, and pet windows, the first two bound to a pet window's preset; create-app-window.ts creates each one through the shell's label policy
+        window-move-permission.ts      # macOS Accessibility for pushing other apps' windows: the permission read and its prompt
         pet/                           # The pet window's own gestures, hit-test, gaze cursor, and peek
           gesture/                     # The three pointer-gesture detectors the stage wires
       bridge/                          # The cross-window bridges: settings, message, delegations, reasoning, WebSocket state, and the inbox seam
@@ -185,6 +186,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         icon/                        # The sticker icons: the typed art, and one icon as JSX or as markup
       controls/                      # Shared React controls, with the text and icon Button; the slider, the checkbox, the number field, the segment, the select, the tabs, the tooltip and the toggletip build on Base UI
         toggletip/                   # The Toggletip: a "?" button and its text
+        trouble-line/                # The TroubleLine: one line of what is wrong, its fix as a link, and a Toggletip with what still works
         disclosure-row/              # The DisclosureRow: a settings row that opens its fields in place
         caution-row/                 # The CautionRow: a folded warning
         tooltip/                     # The Tooltip
@@ -257,7 +259,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       playful/                       # Playful reactions: menu resistance, the Quit take, fourth-wall control reactions, the Mouth tape and the Notepad behind one etiquette and cooldown gate; the Quit take and the Mouth tape ask etiquette alone (no cooldown), and the pet window wires them
         dispatcher/                  # The playful gate, the resisted reaction, the control-reaction observer that pushes ui_control_changed, the Mouth tape's rule and the Notepad's rule
         ambient/                     # The Quit take and the Look-away: her side of each
-          window-push/               # The window push: the Settings kick when it opens while she is angry, and the idle push or kick; its plan, reach, slide and clip chain
+          window-push/               # The window push: the Settings kick when it opens while she is angry, and the idle push or kick of YUI's windows or, when allowed, another app's window (foreign-window.ts, by pid and window number); its plan, reach, slide and clip chain
         wire/                        # The pet window's playful wiring: its gate, its store observers, the window push's idle tick and bus, and the menu picks it serves
         index.ts                     # The slice's entry: the gate, the reactions and the wiring that app/ and the windows import
       noticing/                      # Noticing: the gate that asks the decision model for a speaking reason
@@ -306,7 +308,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           motion/                      # The Movement tab's sections, rendered with React
             bubble/                    # The bubble display row
             gain/                      # Mouth gain
-            playful/                   # The Playful reactions row
+            playful/                   # The Playful reactions row, with the other-apps switch and its Accessibility line
           connection/                  # The character's connection: the one write of its type, address, model and key, the group on the Connection tab, and its fields in Advanced
             setup/                     # The connect card: the three choices and the picked one's path, or the connection in use
             agent/                     # An agent's path: a copied setup prompt and the key the card waits for the socket on
@@ -442,6 +444,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       preset_file/                   # The preset file (.yui): its manifest and validation, the VRM license inspection, and the PNG card export
       activity_record/               # The encrypted activity record: the transition detector, line cipher, keychain key, generation and day files, store and commands
       os_event_watcher/              # The OS polling loop: os_event to the webview, the frontmost and idle sample, and the drop-release probe
+      foreign_window/                # Another app's window as a push target: the native check, the sideways move and the macOS Accessibility permission
       login_item.rs                  # Start at login: reads and sets the login item (SMAppService on macOS, the Run key on Windows)
       step_aside.rs                  # Step aside: the manual and presentation holds, the delayed hide of her windows, and Resume
     tests/                           # The built app's guard mode, run as a real process

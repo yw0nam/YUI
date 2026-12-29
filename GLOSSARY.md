@@ -195,7 +195,7 @@ The Playful reaction in which she turns her eyes, head and neck away for a momen
 _Avoid_: dodge, flinch, look-around, swat
 
 **Window push**:
-The Playful reaction in which she pushes one of YUI's own windows (Settings or Threads) aside with her hands, or kicks it while her Mood is `angry`. She kicks Settings aside when it opens while she is angry; at idle, from the floor, she pushes or kicks a window.
+The Playful reaction in which she pushes one of YUI's own windows (Settings or Threads) aside with her hands, or kicks it while her Mood is `angry`. She kicks Settings aside when it opens while she is angry; at idle, from the floor, she pushes or kicks a window, and with **Push other apps' windows** on it may be another app's window.
 _Avoid_: shove, knock, bump, nudge
 
 **Filler**:
