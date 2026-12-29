@@ -108,6 +108,7 @@ describe("isInstantReplyTurn — playful UI", () => {
   it.each([
     ["proactive.ui_quit_cancelled", true],
     ["proactive.ui_resisted", false],
+    ["proactive.window_kicked", true],
   ] as const)("reads %s as an instant reply: %s", (eventName, instant) => {
     expect(
       isInstantReplyTurn({
