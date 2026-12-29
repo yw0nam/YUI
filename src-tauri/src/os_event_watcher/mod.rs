@@ -209,6 +209,7 @@ mod pure_helpers;
 pub(crate) use pure_helpers::first_user_window;
 
 /// The window the user has in front, `(pid, window number)` by the platform's own rule.
+#[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
 pub(crate) fn front_window_identity() -> Option<(i32, u32)> {
     #[cfg(target_os = "macos")]
     {
