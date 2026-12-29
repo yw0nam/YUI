@@ -10,8 +10,8 @@ export interface ForeignWindowPorts {
   /** Whether the app is on the Excluded apps list, read at the contact. */
   excluded(app: string): boolean;
   check(pid: number, windowNumber: number): Promise<ForeignWindowCheck>;
-  /** True when the move was written, false when the app was busy. Rejects when refused or gone. */
-  move(pid: number, windowNumber: number, x: number): Promise<boolean>;
+  /** Moves the window sideways; rejects when refused or gone. */
+  move(pid: number, windowNumber: number, x: number): Promise<void>;
   bounds(windowNumber: number): Promise<WindowRect | null>;
 }
 

@@ -17,9 +17,7 @@ import { type PlanPushResult, planPush, type WalkableSegment } from "./plan";
 export type ForeignWindowCheck = "movable" | "in_use" | "fixed";
 
 /** One target window: its real outer frame, whether the user is using it, and how it moves. */
-export interface PushTargetWindow extends Pick<ScreenWindow, "frame"> {
-  /** Moves the window; true when written, false when the move was skipped (busy). */
-  moveTo(x: number, y: number): Promise<boolean>;
+export interface PushTargetWindow extends Pick<ScreenWindow, "frame" | "moveTo"> {
   /** Why the window may not move, or null when it may: "focused" (idle only), "fullscreen", or a foreign check's reason. */
   blockedReason(idle: boolean): Promise<string | null>;
 }

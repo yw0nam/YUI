@@ -20,7 +20,7 @@ const AX_ERROR_SUCCESS: i32 = 0;
 const AX_ERROR_CANNOT_COMPLETE: i32 = -25204;
 /// A slide step's messaging timeout: a slow app is skipped as busy (`kAXErrorCannotComplete`).
 const AX_STEP_TIMEOUT: f32 = 0.05;
-/// The check's messaging timeout: a first call to an app took 54 to 87 ms, so 0.05 s marked slow apps fixed.
+/// The check's messaging timeout: a first call to an app takes 54 to 113 ms, so 0.05 s marks slow apps fixed.
 const AX_CHECK_TIMEOUT: f32 = 0.25;
 const AX_VALUE_CG_POINT: u32 = 1;
 
@@ -283,7 +283,7 @@ pub(crate) fn check(pid: i32, window_number: u32) -> Verdict {
     verdict(target, &facts)
 }
 
-fn set_x(element: CFTypeRef, x: f64) -> Result<bool, AxFailure> {
+fn set_x(element: CFTypeRef, x: f64) -> Result<(), AxFailure> {
     let position = Owned(unsafe { make_cfstring("AXPosition") });
     if position.0.is_null() {
         return Err(AxFailure::Missing);
@@ -309,24 +309,21 @@ fn set_x(element: CFTypeRef, x: f64) -> Result<bool, AxFailure> {
     }
     let code = unsafe { AXUIElementSetAttributeValue(element, position.0, new_value.0) };
     if code == AX_ERROR_SUCCESS {
-        Ok(true)
-    } else if code == AX_ERROR_CANNOT_COMPLETE {
-        Ok(false)
+        Ok(())
     } else {
-        Err(AxFailure::Error(code))
+        Err(ax_failure(code))
     }
 }
 
-/// Moves the window's left edge to `x` screen points and keeps its y.
-/// `Ok(false)` when the app is busy; `Err` when refused or gone.
-pub(crate) fn move_window(pid: i32, window_number: u32, x: f64) -> Result<bool, String> {
+/// Moves the window's left edge to `x` screen points and keeps its y; `Err` when refused or gone.
+pub(crate) fn move_window(pid: i32, window_number: u32, x: f64) -> Result<(), String> {
     let result = find_window(pid, window_number, AX_STEP_TIMEOUT, |element| {
         set_x(element, x)
     })
     .and_then(|inner| inner);
     match result {
-        Ok(written) => Ok(written),
-        Err(AxFailure::Busy) => Ok(false),
+        // A busy app skips this step; the next step writes again.
+        Ok(()) | Err(AxFailure::Busy) => Ok(()),
         Err(AxFailure::Missing) => Err("foreign window not found".into()),
         Err(AxFailure::Error(code)) => Err(format!("accessibility error {code}")),
         Err(AxFailure::Shape) => Err("accessibility position is not a point".into()),
@@ -494,9 +491,8 @@ int main(void) {
         for i in 1..=STEPS {
             last_target = start.x + step * i as f64;
             let write_start = Instant::now();
-            let written = move_target(pid, window_number, last_target).expect("step written");
+            move_target(pid, window_number, last_target).expect("step written");
             writes.push(write_start.elapsed());
-            assert!(written, "step {i} accepted");
             let bounds = window_bounds(window_number).expect("bounds after step");
             let lag = ((last_target - bounds.x) / step).round() as i64;
             lags.push(lag.max(0));

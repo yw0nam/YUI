@@ -139,7 +139,7 @@ pub(crate) fn check(pid: i32, window_number: u32) -> Verdict {
 }
 
 /// Moves the window's left edge to `x` in `window_bounds` points and keeps its y.
-pub(crate) fn move_window(pid: i32, window_number: u32, x: f64) -> Result<bool, String> {
+pub(crate) fn move_window(pid: i32, window_number: u32, x: f64) -> Result<(), String> {
     let hwnd = window_handle(window_number);
     if !window_of_pid(pid, hwnd) {
         return Err("foreign window not found".into());
@@ -161,5 +161,5 @@ pub(crate) fn move_window(pid: i32, window_number: u32, x: f64) -> Result<bool, 
         )
     }
     .map_err(|e| e.to_string())?;
-    Ok(true)
+    Ok(())
 }

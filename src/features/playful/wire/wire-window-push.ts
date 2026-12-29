@@ -75,7 +75,7 @@ export interface WindowPushWireDeps {
   cursor?: WindowPushDeps["cursor"];
   windowMovePermission?: () => Promise<WindowMovePermissionState>;
   foreignWindowCheck?: (pid: number, windowNumber: number) => Promise<ForeignWindowCheck>;
-  moveForeignWindow?: (pid: number, windowNumber: number, x: number) => Promise<boolean>;
+  moveForeignWindow?: (pid: number, windowNumber: number, x: number) => Promise<void>;
   windowBounds?: (windowNumber: number) => Promise<WindowRect | null>;
   listen?: OsEventListen;
 }
@@ -113,7 +113,7 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
           move:
             deps.moveForeignWindow ??
             ((pid, windowNumber, x) =>
-              invoke<boolean>("move_foreign_window", { pid, windowNumber, x })),
+              invoke<void>("move_foreign_window", { pid, windowNumber, x })),
           bounds:
             deps.windowBounds ??
             ((windowNumber) => invoke<WindowRect | null>("window_bounds", { windowNumber })),
@@ -129,10 +129,7 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
         return (
           win && {
             frame: win.frame,
-            moveTo: async (x, y) => {
-              await win.moveTo(x, y);
-              return true;
-            },
+            moveTo: win.moveTo,
             blockedReason: async (idle) => {
               if (idle && (await win.isFocused())) return "focused";
               return (await win.isFullscreen()) ? "fullscreen" : null;
