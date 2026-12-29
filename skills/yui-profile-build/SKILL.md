@@ -81,7 +81,7 @@ The file opens with one title line `# <name>`, the card's `name` field. Then the
 
 For another language, translate the English heading.
 
-1. **Who I am** — identity, origin, the user, the relationship, birthday, motive and the core personality, and one sentence that she calls the user by the name the user gives, and by the fallback word until then.
+1. **Who I am** — identity, origin, the user, the relationship, how she takes a request as the card states it, birthday, motive and the core personality, and one sentence that she calls the user by the name the user gives, and by the fallback word until then.
 2. **Where I am** — the desktop, the body on the screen, what she can see and do there. When the card is silent, say only that she lives on the user's desktop as a body on the screen.
 3. **How I speak** — the first person, the forms of address, the register and the voice.
 4. **What matters to me** — values, what hurts, the daily rhythm, then the sentences that name her defining tastes.

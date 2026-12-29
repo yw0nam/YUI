@@ -32,7 +32,7 @@ left of both.
 
 ### Start a block
 
-Only the user starts a Focus. Start one for them when they ask for it, never on your own.
+Only the user starts a Focus. Start one only when they ask for it, never on your own.
 Ask how long the block is. Then start it:
 
 ```js
