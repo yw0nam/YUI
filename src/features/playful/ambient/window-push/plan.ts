@@ -1,6 +1,7 @@
 /** Window push plan: the slide's screen limit and choosing a window, side and standing place. */
 import type { ScreenRect } from "../../../../contract";
 import {
+  floorPx,
   monitorAtLogical,
   type ScreenMonitor,
 } from "../../../../io/window/geometry/screen-geometry";
@@ -108,6 +109,23 @@ function edgeCovered(
   return false;
 }
 
+/** The highest and lowest contact point on a window's edge. */
+const stripTop = (win: ListedWindow): number => win.y + EDGE_STRIP_PT;
+const stripBottom = (win: ListedWindow): number => win.y + win.height - EDGE_STRIP_PT;
+
+/** Where she appears beside `win`: on the floor of its monitor, or higher when the window ends above her reach. */
+function appearPlace(
+  win: ListedWindow,
+  feetX: number,
+  contactAboveFeet: number,
+  monitors: ScreenMonitor[],
+): { contactY: number; feetY: number } | null {
+  const monitor = monitorAtLogical(monitors, feetX, win.y + win.height / 2);
+  if (!monitor) return null;
+  const contactY = Math.min(floorPx(monitor) - contactAboveFeet, stripBottom(win));
+  return contactY < stripTop(win) ? null : { contactY, feetY: contactY + contactAboveFeet };
+}
+
 /** Whether `box` sits wholly inside the work area of some monitor. */
 function insideWorkArea(box: ScreenRect, monitors: readonly ScreenMonitor[]): boolean {
   return monitors.some(
@@ -172,11 +190,8 @@ export function planPush<W extends ListedWindow>(args: {
   const offsetX = feet.x - petFrame.x;
   const offsetY = feet.y - petFrame.y;
   const contactAboveFeet = contactHeights[clip] * pxPerMetre;
-  const floorContactY = feet.y - contactAboveFeet;
   const distance = SLIDE_DISTANCE_PT[clip];
   let best: (PlanPushResult<W> & { away: number }) | null = null;
-  const stripTop = (win: ListedWindow): number => win.y + EDGE_STRIP_PT;
-  const stripBottom = (win: ListedWindow): number => win.y + win.height - EDGE_STRIP_PT;
 
   for (let i = 0; i < windows.length; i++) {
     const win = windows[i];
@@ -186,17 +201,19 @@ export function planPush<W extends ListedWindow>(args: {
       const direction: -1 | 1 = side === "left" ? 1 : -1;
       const edgeX = side === "left" ? win.x : win.x + win.width;
       const standFeetX = edgeX - direction * CONTACT_PLANE_M * pxPerMetre;
-      const contactY = floorOnly
-        ? floorContactY
-        : Math.min(Math.max(floorContactY, stripTop(win)), stripBottom(win));
-      if (contactY < stripTop(win) || contactY > stripBottom(win)) continue;
-      const onHerFloor = contactY === floorContactY;
-      const standFeetY = onHerFloor ? feet.y : contactY + contactAboveFeet;
       const standX = standFeetX - offsetX;
-      const standY = standFeetY - offsetY;
-      const walk = onHerFloor && walkable.some((s) => standX >= s.left && standX <= s.right);
+      const walkContactY = feet.y - contactAboveFeet;
+      const walk =
+        walkContactY >= stripTop(win) &&
+        walkContactY <= stripBottom(win) &&
+        walkable.some((s) => standX >= s.left && standX <= s.right);
       if (floorOnly && !walk) continue;
-      if (edgeCovered(windows, i, side, contactY)) continue;
+      const place = walk
+        ? { contactY: walkContactY, feetY: feet.y }
+        : appearPlace(win, standFeetX, contactAboveFeet, monitors);
+      if (!place) continue;
+      const standY = place.feetY - offsetY;
+      if (edgeCovered(windows, i, side, place.contactY)) continue;
       const whole = staysWholeOnScreen(label);
       const endX = slideEnd({ frame: win, direction, distance, monitors, whole });
       if (direction * (endX - win.x) < MIN_TRAVEL_PT) continue;
@@ -208,7 +225,7 @@ export function planPush<W extends ListedWindow>(args: {
       };
       // A walkable segment already keeps her body box inside the work area.
       if (!walk && !insideWorkArea(atStand, monitors)) continue;
-      const away = Math.hypot(standFeetX - feet.x, standFeetY - feet.y);
+      const away = Math.hypot(standFeetX - feet.x, place.feetY - feet.y);
       if (best === null || (walk && !best.walk) || (walk === best.walk && away < best.away)) {
         best = { window: win, side, standX, standY, endX, walk, away };
       }
