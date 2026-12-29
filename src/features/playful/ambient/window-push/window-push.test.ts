@@ -304,18 +304,26 @@ function harness(
   const walkedTo: number[] = [];
   let walkCancels = 0;
   let finishWalk: ((outcome: "arrived" | "lost") => void) | null = null;
+  let walkClaim: MotionClaim | null = null;
   const walker: WindowPushDeps["walker"] = {
     walkTo: async (toX, onAccepted) => {
       walkedTo.push(toX);
+      // The real walker plays its clip, then releases it to the baseline on arrival or cancel.
+      walkClaim = playMotion({ id: "walk", mirror: false });
       onAccepted?.();
+      const end = (outcome: "arrived" | "lost"): "arrived" | "lost" => {
+        walkClaim?.release();
+        walkClaim = null;
+        if (outcome === "arrived") petFrame.x = toX;
+        return outcome;
+      };
       if (defer.walk) {
         defer.walk = false;
         return new Promise<"arrived" | "lost">((resolve) => {
-          finishWalk = resolve;
+          finishWalk = (outcome) => resolve(end(outcome));
         });
       }
-      petFrame.x = toX;
-      return "arrived";
+      return end("arrived");
     },
     cancel: () => {
       walkCancels += 1;
@@ -533,7 +541,11 @@ describe("createWindowPush", () => {
 
     // She walked to Settings' left edge: 1000 - 0.68 m - her 150 pt feet offset.
     expect(h.walkedTo).toEqual([714]);
-    expect(h.played).toEqual([{ id: "window_kick", mirror: true }]);
+    expect(h.played).toEqual([
+      { id: "walk", mirror: false },
+      { id: "idle", mirror: false },
+      { id: "window_kick", mirror: true },
+    ]);
 
     // The kick's contact is frame 36 at 30 fps: 1.2 s. Before it the window has not moved.
     await h.advance(1200);
@@ -748,37 +760,45 @@ it.each<["drag" | "agent"]>([
   expect(h.done).toEqual([]);
 });
 
-it.each<["lost clip" | "drag" | "agent"]>([
-  ["lost clip"],
-  ["drag"],
-  ["agent"],
-])("an abort after the vanish (%s) leaves her visible: back in her place, or where the mover has her", async (by) => {
-  const mover = by !== "lost clip";
+it("a lost clip after the vanish leaves her visible and back in her place", async () => {
   const h = harness({ targets: [{ label: "settings", listed: HIGH_SETTINGS }] });
-  if (mover) h.deferVanish();
   expect(await h.push.kickSettings("settings")).toBe(true);
   await h.flush();
 
-  if (mover) {
-    expect(h.isHidden()).toBe(true);
-    h.abort(by);
-    // The mover takes her window while she is vanished.
-    h.petFrame.x = 900;
-    h.petFrame.y = 500;
-    h.releaseVanish();
-    await h.flush();
-    expect(h.events).toEqual(["vanish", "appear"]);
-    expect([h.petFrame.x, h.petFrame.y]).toEqual([900, 500]);
-  } else {
-    // She appeared beside the window and is kicking when another motion takes the clip.
-    await h.advance(500);
-    h.takeOver("happy");
-    await h.flush();
-    expect(h.events).toEqual(["vanish", "appear", "vanish", "appear"]);
-    expect([h.petFrame.x, h.petFrame.y]).toEqual([500, 680]);
-    expect(h.releasedFaces).toEqual(["angry"]);
-    expect(h.x("settings")).toBe(1000);
-  }
+  // She appeared beside the window and is kicking when another motion takes the clip.
+  await h.advance(500);
+  h.takeOver("happy");
+  await h.flush();
+
+  expect(h.events).toEqual(["vanish", "appear", "vanish", "appear"]);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([500, 680]);
+  expect(h.releasedFaces).toEqual(["angry"]);
+  expect(h.x("settings")).toBe(1000);
+  expect(h.isHidden()).toBe(false);
+  expect(h.isHeld()).toBe(false);
+  expect(h.hitTestMoves.at(-1)).toBe(false);
+  expect(h.done).toEqual([]);
+});
+
+it.each<"drag" | "agent">([
+  "drag",
+  "agent",
+])("a %s while she is vanished to the window leaves her visible where the mover has her", async (by) => {
+  const h = harness({ targets: [{ label: "settings", listed: HIGH_SETTINGS }] });
+  h.deferVanish();
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+  expect(h.isHidden()).toBe(true);
+
+  // The mover takes her window while she is vanished.
+  h.abort(by);
+  h.petFrame.x = 900;
+  h.petFrame.y = 500;
+  h.releaseVanish();
+  await h.flush();
+
+  expect(h.events).toEqual(["vanish", "appear"]);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([900, 500]);
   expect(h.isHidden()).toBe(false);
   expect(h.isHeld()).toBe(false);
   expect(h.hitTestMoves.at(-1)).toBe(false);
@@ -809,12 +829,7 @@ it("a button pressed during the slide stops the writes", async () => {
   expect(h.done).toHaveLength(1);
 });
 
-it.each<["drag" | "agent", "while vanished" | "about to be moved"]>([
-  ["drag", "while vanished"],
-  ["agent", "while vanished"],
-  ["drag", "about to be moved"],
-  ["agent", "about to be moved"],
-])("a %s while she is %s on her way home leaves her where the mover has her and still reports the kick", async (by, when) => {
+async function armWayHome(): Promise<ReturnType<typeof harness>> {
   const h = harness({ targets: [{ label: "settings", listed: HIGH_SETTINGS }] });
   expect(await h.push.kickSettings("settings")).toBe(true);
   await h.flush();
@@ -824,18 +839,18 @@ it.each<["drag" | "agent", "while vanished" | "about to be moved"]>([
   await h.advance(100);
   expect(h.events).toEqual(["vanish", "appear", "vanish"]);
   expect(h.isHidden()).toBe(true);
+  return h;
+}
 
-  if (when === "while vanished") {
-    h.abort(by);
-    h.petFrame.x = 900;
-    h.petFrame.y = 500;
-    h.releaseVanish();
-  } else {
-    h.releaseVanish();
-    h.abort(by);
-    h.petFrame.x = 900;
-    h.petFrame.y = 500;
-  }
+it.each<"drag" | "agent">([
+  "drag",
+  "agent",
+])("a %s while she is vanished on her way home leaves her where the mover has her", async (by) => {
+  const h = await armWayHome();
+  h.abort(by);
+  h.petFrame.x = 900;
+  h.petFrame.y = 500;
+  h.releaseVanish();
   await h.flush();
 
   // She is not moved back: the mover has her, visible; the kick is reported once.
@@ -853,7 +868,32 @@ it.each<["drag" | "agent", "while vanished" | "about to be moved"]>([
   ]);
 });
 
-it("plays the push in and out with the sweat mark on her floor, and an idle kick keeps the angry face and mark", async () => {
+it.each<"drag" | "agent">([
+  "drag",
+  "agent",
+])("a %s about to move her on her way home leaves her where the mover has her", async (by) => {
+  const h = await armWayHome();
+  h.releaseVanish();
+  h.abort(by);
+  h.petFrame.x = 900;
+  h.petFrame.y = 500;
+  await h.flush();
+
+  expect(h.events).toEqual(["vanish", "appear", "vanish", "appear"]);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([900, 500]);
+  expect(h.isHidden()).toBe(false);
+  expect(h.isHeld()).toBe(false);
+  expect(h.done).toEqual([
+    {
+      windowLabel: "settings",
+      clip: "kick",
+      cause: "settings_opened",
+      reacted: { face: "angry", motion: "window_kick" },
+    },
+  ]);
+});
+
+it("plays the push in and out with the sweat mark on her floor", async () => {
   // Threads is listed 8 pt smaller on each side than its outer frame.
   const threads: TargetSpec = {
     label: "threads",
@@ -866,7 +906,11 @@ it("plays the push in and out with the sweat mark on her floor, and an idle kick
 
   // She walked to the free side; the push starts with the in clip.
   expect(push.walkedTo).toEqual([622]);
-  expect(push.played).toEqual([{ id: "window_push_in", mirror: true }]);
+  expect(push.played).toEqual([
+    { id: "walk", mirror: false },
+    { id: "idle", mirror: false },
+    { id: "window_push_in", mirror: true },
+  ]);
   expect(push.faces).toEqual([]);
   expect(push.marks).toEqual([]);
 
@@ -874,6 +918,8 @@ it("plays the push in and out with the sweat mark on her floor, and an idle kick
   // (0.633 s) starts a 300 pt slide from the outer frame.
   await push.advance(3600);
   expect(push.played).toEqual([
+    { id: "walk", mirror: false },
+    { id: "idle", mirror: false },
     { id: "window_push_in", mirror: true },
     { id: "window_push_out", mirror: true },
   ]);
@@ -894,8 +940,9 @@ it("plays the push in and out with the sweat mark on her floor, and an idle kick
   expect(push.done).toEqual([
     { windowLabel: "threads", clip: "push", cause: "idle", reacted: { motion: "window_push_out" } },
   ]);
+});
 
-  // An idle push takes a place on her floor only: off the floor, nothing plays.
+it("an idle push takes a place on her floor only", async () => {
   const offFloor = harness({
     targets: [{ label: "threads", listed: { x: 900, y: 300, width: 500, height: 680 } }],
     pet: { x: 500, y: 600, width: 300, height: 400 },
@@ -904,14 +951,19 @@ it("plays the push in and out with the sweat mark on her floor, and an idle kick
   await offFloor.flush();
   expect(offFloor.played).toEqual([]);
   expect(offFloor.events).toEqual([]);
+});
 
-  // An idle kick keeps its angry face and mark.
+it("an idle kick keeps its angry face and mark", async () => {
   const kick = harness({
     targets: [{ label: "threads", listed: { x: 900, y: 300, width: 500, height: 680 } }],
   });
   expect(await kick.push.pushNearby("kick")).toBe(true);
   await kick.flush();
-  expect(kick.played).toEqual([{ id: "window_kick", mirror: true }]);
+  expect(kick.played).toEqual([
+    { id: "walk", mirror: false },
+    { id: "idle", mirror: false },
+    { id: "window_kick", mirror: true },
+  ]);
   expect(kick.faces).toEqual(["angry"]);
   expect(kick.marks).toEqual(["anger"]);
 });
@@ -922,13 +974,24 @@ it("adds one heave between the push clips for a window wider than 900 pt, with n
   });
   expect(await h.push.pushNearby("push")).toBe(true);
   await h.flush();
-  expect(h.played).toEqual([{ id: "window_push_in", mirror: true }]);
+  expect(h.played).toEqual([
+    { id: "walk", mirror: false },
+    { id: "idle", mirror: false },
+    { id: "window_push_in", mirror: true },
+  ]);
 
   // The in clip ends at 3.0 s; the heave plays once between the brace and the shove.
   await h.advance(3000);
-  expect(h.played.map((p) => p.id)).toEqual(["window_push_in", "window_push_heave"]);
+  expect(h.played.map((p) => p.id)).toEqual([
+    "walk",
+    "idle",
+    "window_push_in",
+    "window_push_heave",
+  ]);
   await h.advance(3600);
   expect(h.played).toEqual([
+    { id: "walk", mirror: false },
+    { id: "idle", mirror: false },
     { id: "window_push_in", mirror: true },
     { id: "window_push_heave", mirror: true },
     { id: "window_push_out", mirror: true },
@@ -943,7 +1006,9 @@ it("adds one heave between the push clips for a window wider than 900 pt, with n
 
   // The out clip ends at 11.6 s and the push is reported once.
   await h.advance(4000);
-  expect(h.played.slice(0, 3).map((p) => p.id)).toEqual([
+  expect(h.played.slice(0, 5).map((p) => p.id)).toEqual([
+    "walk",
+    "idle",
     "window_push_in",
     "window_push_heave",
     "window_push_out",
@@ -976,7 +1041,11 @@ it("lets a seat or a peek go first, waits for her posture to clear before the fi
   h.tick(STEP_MS);
   await h.flush();
   expect(await started).toBe(true);
-  expect(h.played).toEqual([{ id: "window_kick", mirror: true }]);
+  expect(h.played).toEqual([
+    { id: "walk", mirror: false },
+    { id: "idle", mirror: false },
+    { id: "window_kick", mirror: true },
+  ]);
 
   // With no plan nothing touches her: no hold and no release.
   const none = harness({ targets: [], peekActive: true, perched: true });
@@ -1005,6 +1074,8 @@ it.each<{ name: string; allowed?: boolean; suspended?: boolean }>([
   expect(h.hitTestMoves.at(-1)).toBe(false);
   // The clip stops and the window stays where it was; nothing is reported.
   expect(h.played).toEqual([
+    { id: "walk", mirror: false },
+    { id: "idle", mirror: false },
     { id: "window_kick", mirror: true },
     { id: "idle", mirror: false },
   ]);
@@ -1092,7 +1163,10 @@ it("ends the run and cancels the walker when her walk clip is lost to another mo
   expect(h.walkCancels()).toBe(1);
   expect(h.isHeld()).toBe(false);
   expect(h.hitTestMoves).toEqual([true, false]);
-  expect(h.played).toEqual([{ id: "happy", mirror: false }]);
+  expect(h.played).toEqual([
+    { id: "walk", mirror: false },
+    { id: "happy", mirror: false },
+  ]);
   expect(h.faces).toEqual([]);
   expect(h.marks).toEqual([]);
   await h.advance(8000);
@@ -1124,7 +1198,11 @@ it.each<"peek" | "abortTravel">([
   // The failed run let the push go: a later one starts.
   expect(await h.push.kickSettings("settings")).toBe(true);
   await h.flush();
-  expect(h.played).toEqual([{ id: "window_kick", mirror: true }]);
+  expect(h.played).toEqual([
+    { id: "walk", mirror: false },
+    { id: "idle", mirror: false },
+    { id: "window_kick", mirror: true },
+  ]);
 });
 
 it.each<["gate" | "lost_clip"]>([
@@ -1181,7 +1259,11 @@ it.each<"window" | "armchair">([
   expect(h.drops).toEqual([{ place: true }]);
   expect(h.walkedTo).toEqual([714]);
   expect(h.events).toEqual([]);
-  expect(h.played).toEqual([{ id: "window_kick", mirror: true }]);
+  expect(h.played).toEqual([
+    { id: "walk", mirror: false },
+    { id: "idle", mirror: false },
+    { id: "window_kick", mirror: true },
+  ]);
 
   await h.advance(1910);
   expect(h.x("settings")).toBe(1420);
@@ -1231,7 +1313,12 @@ it.each([
 
   expect(h.played).toEqual([
     { id: "stretch", mirror: false },
-    { id: "idle", mirror: false },
+    ...(route === "walked"
+      ? [
+          { id: "walk", mirror: false },
+          { id: "idle", mirror: false },
+        ]
+      : [{ id: "idle", mirror: false }]),
     { id: "window_kick", mirror: true },
   ]);
   await h.advance(2000);
@@ -1258,6 +1345,8 @@ it("a target that closes before contact ends the run at once without kicking the
   expect(h.x("settings")).toBe(1000);
   expect(h.written("settings")).toEqual([]);
   expect(h.played).toEqual([
+    { id: "walk", mirror: false },
+    { id: "idle", mirror: false },
     { id: "window_kick", mirror: true },
     { id: "idle", mirror: false },
   ]);
@@ -1293,6 +1382,8 @@ it("dispose in the middle of a run ends it released and reports nothing", async 
   expect(h.releasedFaces).toEqual(["angry"]);
   expect(h.hitTestMoves.at(-1)).toBe(false);
   expect(h.played).toEqual([
+    { id: "walk", mirror: false },
+    { id: "idle", mirror: false },
     { id: "window_kick", mirror: true },
     { id: "idle", mirror: false },
   ]);
