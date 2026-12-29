@@ -425,4 +425,51 @@ describe("createQuickControls — Movement tab", () => {
     expect(windowMovePermission.request).toHaveBeenCalledTimes(asks);
     expect(document.activeElement).toBe(sw);
   });
+
+  it("shows the trouble line and Needs attention while denied, and clears both after focus sees permission", async () => {
+    let state: "denied" | "granted" = "denied";
+    const windowMovePermission = {
+      read: vi.fn(async () => state),
+      request: vi.fn(async () => {}),
+      openSettings: vi.fn(),
+    };
+    const { panel } = buildMovement({ windows: false, windowMovePermission });
+    const row = disclosureByLabel(panel, "Playful reactions");
+    expect(row).toBeDefined();
+    if (!row) return;
+    fireEvent.click(summaryOf(row)!);
+
+    const sw = switchByLabel(row, "Push other apps' windows");
+    fireEvent.click(sw!);
+    await settle();
+
+    expect(disclosureValue(row)).toBe("Needs attention");
+    expect(normalize(row.querySelector('[role="alert"]')?.textContent)).toBe(
+      "Not allowed by macOS",
+    );
+    const help = row.querySelector<HTMLButtonElement>('[aria-label="About Not allowed by macOS"]');
+    expect(help).not.toBeNull();
+    if (help) {
+      fireEvent.click(help);
+      await settle();
+      expect(normalize(document.querySelector(".yui-toggletip__text")?.textContent)).toBe(
+        "Turn YUI on under Accessibility. If it is already on, remove it from the list and add it again.",
+      );
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+      await settle();
+    }
+
+    // Focusing while still denied re-reads without asking again.
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    expect(disclosureValue(row)).toBe("Needs attention");
+    expect(windowMovePermission.request).toHaveBeenCalledTimes(1);
+
+    state = "granted";
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    expect(disclosureValue(row)).toBe("None");
+    expect(row.querySelector('[role="alert"]')).toBeNull();
+    expect(sw?.getAttribute("aria-checked")).toBe("true");
+  });
 });
