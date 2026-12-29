@@ -964,6 +964,7 @@ describe("Character menu channel", () => {
     { type: "state", id: "main#1", state: MENU_STATE },
     { type: "state", id: "main#1", state: { ...MENU_STATE, things: "busy" } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, things: null } },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, lettersUnread: 2 } },
     { type: "close", id: "main#1" },
     { type: "shown", id: "main#1" },
     {
@@ -1195,6 +1196,7 @@ describe("Character menu channel", () => {
     { type: "state", id: "main#1", state: { ...MENU_STATE, rest: true } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, clickThrough: "yes" } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, things: true } },
+    { type: "state", id: "main#1", state: { ...MENU_STATE, lettersUnread: -1 } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, hold: null } },
     { type: "state", id: "main#1", state: { ...MENU_STATE, hold: { phase: "carry" } } },
     {
