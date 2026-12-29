@@ -1,5 +1,6 @@
 /** Window push plan: the slide's screen limit and choosing a window, side and standing place. */
 import type { ScreenRect } from "../../../../contract";
+import { keepOnScreen } from "../../../../io/window/geometry/keep-on-screen";
 import {
   clampToWorkArea,
   floorPx,
@@ -84,21 +85,12 @@ export function slideEnd(args: {
     ).x;
     return Math.min(Math.max(clamped, Math.min(frame.x, wanted)), Math.max(frame.x, wanted));
   }
-  const centreX = wanted + frame.width / 2;
-  if (monitorAtLogical(monitors, centreX, centreY)) return wanted;
-  // Clamp the centre into the nearest monitor bounds at that height.
-  let limit = wanted;
-  let leastShift = Number.POSITIVE_INFINITY;
-  for (const { bounds } of monitors) {
-    if (centreY < bounds.y || centreY >= bounds.y + bounds.height) continue;
-    const clamped = Math.min(Math.max(centreX, bounds.x), bounds.x + bounds.width);
-    const shift = Math.abs(clamped - centreX);
-    if (shift < leastShift) {
-      leastShift = shift;
-      limit = clamped - frame.width / 2;
-    }
-  }
-  return limit;
+  const pushed = keepOnScreen(
+    monitors,
+    { x: wanted, y: frame.y },
+    { width: frame.width, height: frame.height },
+  );
+  return pushed ? pushed.x : wanted;
 }
 
 /** Whether a window in front of `targetIndex` covers the strip inside the target's edge at `contactY`. */
