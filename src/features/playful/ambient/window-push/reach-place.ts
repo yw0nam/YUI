@@ -8,6 +8,9 @@ import type { Plan } from "./find-target";
 
 const log = createLogger("reach-place");
 
+const WALK_MOTION = "walk";
+const IDLE_MOTION = "idle";
+
 export type ReachOutcome = "arrived" | "lost" | "unreachable";
 
 export interface ReachPlaceDeps {
@@ -17,13 +20,13 @@ export interface ReachPlaceDeps {
     walkTo(toX: number, onAccepted?: () => void): Promise<"arrived" | "lost">;
     cancel(): void;
   };
-  renderer: Pick<Renderer, "vanish" | "appear">;
+  renderer: Pick<Renderer, "vanish" | "appear" | "onMotionChange">;
   hitTest: { setMoving(moving: boolean): void };
 }
 
 export interface ReachPlace {
   /** Walks, or vanishes and appears, at the plan's standing place; `canVanish` allows the vanish route. */
-  go(plan: Plan, canVanish: boolean, signal: AbortSignal): Promise<ReachOutcome>;
+  go(plan: Plan, canVanish: boolean, abort: AbortController): Promise<ReachOutcome>;
   /** Takes her back where she stood before a vanish, unless a drag or an agent move has her; leaves her visible either way. */
   back(signal: AbortSignal): Promise<void>;
 }
@@ -41,9 +44,17 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
   /** Her canvas is faded out by a vanish no appear has undone yet. */
   let hidden = false;
 
-  async function walkTo(standX: number, signal: AbortSignal): Promise<"arrived" | "lost"> {
+  async function walkTo(standX: number, abort: AbortController): Promise<"arrived" | "lost"> {
+    const { signal } = abort;
     if (signal.aborted) return "lost";
     const cancel = (): void => deps.walker.cancel();
+    // A motion other than the walk clip or the baseline it returns to took the body.
+    const offMotion = deps.renderer.onMotionChange((event) => {
+      if (signal.aborted || event.type !== "started") return;
+      const id = event.motion.id;
+      if (id === WALK_MOTION || id === IDLE_MOTION) return;
+      abort.abort("lost_clip");
+    });
     signal.addEventListener("abort", cancel, { once: true });
     try {
       const outcome = await deps.walker.walkTo(standX, () => {
@@ -52,6 +63,7 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
       if (signal.aborted) return "lost";
       return outcome;
     } finally {
+      offMotion();
       signal.removeEventListener("abort", cancel);
     }
   }
@@ -67,10 +79,11 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
   }
 
   return {
-    async go(plan, canVanish, signal) {
+    async go(plan, canVanish, abort) {
+      const { signal } = abort;
       if (signal.aborted) return "lost";
       if (plan.walk) {
-        const outcome = await walkTo(plan.standX, signal);
+        const outcome = await walkTo(plan.standX, abort);
         return signal.aborted ? "lost" : outcome;
       }
       if (!canVanish) return "unreachable";

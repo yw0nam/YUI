@@ -267,7 +267,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       resolveStarted(true);
 
       // Walk, or vanish for a Settings kick, to the place beside the window.
-      const reached = await place.go(found.plan, cause === "settings_opened", signal);
+      const reached = await place.go(found.plan, cause === "settings_opened", abort);
       if (signal.aborted) return;
       if (reached === "unreachable") {
         abort.abort("unreachable");
