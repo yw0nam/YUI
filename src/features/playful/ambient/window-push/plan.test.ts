@@ -140,6 +140,8 @@ const SETTINGS_RIGHT: ListedWindow = {
 };
 const TALL_SETTINGS_RIGHT: ListedWindow = { ...SETTINGS_RIGHT, height: 1000 };
 const THREADS: ListedWindow = { x: 700, y: 300, width: 500, height: 680, ownLabel: "threads" };
+/** A foreign app window on her floor, nearer to her than THREADS. */
+const FOREIGN: ListedWindow = { x: 14, y: 300, width: 500, height: 680, ownLabel: null };
 const HIGH_SETTINGS: ListedWindow = { x: 900, y: 0, width: 500, height: 600, ownLabel: "settings" };
 const UPPER_SETTINGS: ListedWindow = {
   x: 2050,
@@ -209,6 +211,8 @@ type PlanPushCase = {
   name: string;
   windows: ListedWindow[];
   targets: string[];
+  /** The pushable-window predicate when the case is not about own labels. */
+  canPush?: (window: ListedWindow) => boolean;
   body?: ScreenRect;
   feet?: { x: number; y: number };
   petFrame?: ScreenRect;
@@ -242,6 +246,21 @@ describe("planPush", () => {
         standX: 1014,
         standY: 680,
         endX: 1420,
+        walk: true,
+      },
+    },
+    {
+      name: "takes the nearest of an own and a foreign window",
+      windows: [FOREIGN, THREADS],
+      targets: ["threads"],
+      canPush: () => true,
+      clip: "push",
+      expected: {
+        window: FOREIGN,
+        side: "right",
+        standX: 500,
+        standY: 680,
+        endX: -250,
         walk: true,
       },
     },
@@ -534,9 +553,14 @@ describe("planPush", () => {
       expected: null,
     },
   ])("$name", ({ expected, ...row }) => {
+    const canPush =
+      row.canPush ??
+      ((window: ListedWindow) =>
+        window.ownLabel !== null && row.targets.includes(window.ownLabel));
     const result = planPush({
       windows: row.windows,
       targets: row.targets,
+      canPush,
       monitors: row.monitors ?? [MONITOR],
       body: row.body ?? BODY,
       feet: row.feet ?? FEET,
