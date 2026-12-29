@@ -1,6 +1,11 @@
 import { expect, it } from "vitest";
+import { renderClientContext } from "../../../dispatcher/backend/client-context-text";
+import { buildContext } from "../../../dispatcher/backend/context-builder";
+import { createStateReader } from "../../../dispatcher/backend/state-snapshot";
 import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import type { OsEventPayload } from "../../../io/window/tauri-listen";
+import type { NoticingSettings } from "../../../settings/noticing/noticing-settings";
+import type { WindowPushLast } from "../ambient/window-push/window-push";
 import {
   createPushScene,
   type ForeignTargetSpec,
@@ -94,8 +99,61 @@ function harness(
     setExcludedApps: scene.setExcludedApps,
     deferWalk: scene.deferWalk,
     releaseWalk: scene.releaseWalk,
+    now: scene.now,
     lastPush: () => wiring.lastPush(),
   };
+}
+
+const OFF_NOTICING: NoticingSettings = {
+  enabled: false,
+  paused: false,
+  sendConversation: false,
+  provider: "google",
+  address: { google: "", alibaba: "" },
+  accepted: { google: false, alibaba: false },
+};
+
+/** The rendered body line of a next turn's observation block, with Noticing off. */
+async function bodyLine(lastPush: () => WindowPushLast | null, nowMs: number): Promise<string> {
+  const reader = createStateReader({
+    now: () => nowMs,
+    timezone: () => "UTC",
+    body: () => ({ posture: { state: "standing" }, since: nowMs }),
+    place: () => "desktop",
+    holding: () => null,
+    mouth: () => null,
+    away: () => null,
+    doze: () => null,
+    windowPush: lastPush,
+    output: () => ({ voice: "on", bubble: "always" }),
+    frontmost: () => undefined,
+    rest: () => null,
+    mood: () => null,
+    relations: () => [],
+    together: () => null,
+    lastTogether: () => null,
+    presets: () => [],
+    openIds: () => [],
+    selfId: () => "default",
+    vrm: () => null,
+    position: async () => null,
+    moving: () => false,
+    startedAt: async () => nowMs,
+    screenRecording: async () => "granted",
+    noticing: () => OFF_NOTICING,
+    decisionHealth: () => ({ kind: "ok" }),
+  });
+  const env: BusEnvelope = {
+    seq_id: 1,
+    source: "timer_scheduler",
+    event_name: "time_milestone.first_activity",
+    ts: nowMs,
+    payload: { name: "first_activity", local_time: "12:00" },
+  };
+  const built = await buildContext(env, { reader });
+  return renderClientContext(built.clientContext, nowMs)
+    .split("\n")
+    .find((line) => line.startsWith("body:"))!;
 }
 
 it("wires without a cursor dep outside Tauri", () => {
@@ -247,4 +305,51 @@ it("reads the move permission once per idle push and pushes nothing when it is d
 
   expect(once.foreign(0).outer.x).toBe(1500);
   expect(once.permissionCalls()).toBe(1);
+});
+
+it("skips a foreign window whose app is on the Excluded apps list", async () => {
+  const h = harness({
+    otherApps: { excluded: ["Notes"] },
+    targets: [{ label: "threads", listed: THREADS_FRAME }],
+    foreign: [
+      { ownerName: "Notes", listed: { x: 800, y: 300, width: 500, height: 680 }, check: "movable" },
+    ],
+  });
+  h.setNow(1_000_000 + 20 * MIN);
+  h.emitIdle(10_000);
+  await h.flush();
+  await h.advance(9000);
+
+  expect(h.foreign(0).outer.x).toBe(800);
+  expect(h.target("threads").outer.x).toBe(1200);
+});
+
+it("drops a pushed app from the observation line once it is excluded, with Noticing off", async () => {
+  const h = harness({
+    foreign: [
+      {
+        ownerName: "Google Chrome",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+      },
+    ],
+  });
+  h.setNow(1_000_000 + 20 * MIN);
+  h.emitIdle(10_000);
+  await h.flush();
+  await h.advance(9000);
+
+  const pushed = h.lastPush();
+  expect(pushed).toEqual({
+    window: "Google Chrome",
+    action: "push",
+    since: expect.any(Number),
+  });
+  expect(await bodyLine(h.lastPush, pushed!.since + 12 * MIN)).toContain(
+    ", pushed the Google Chrome window aside 12min ago",
+  );
+
+  h.setExcludedApps(["Google Chrome"]);
+  expect(h.lastPush()).toBeNull();
+  expect(await bodyLine(h.lastPush, h.now())).not.toContain("window aside");
 });
