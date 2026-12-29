@@ -771,3 +771,40 @@ it("plays the push in and out with the sweat mark on her floor, and an idle kick
   expect(kick.faces).toEqual(["angry"]);
   expect(kick.marks).toEqual(["anger"]);
 });
+
+it("adds one heave between the push clips for a window wider than 900 pt, with no idle clip", async () => {
+  const h = harness({
+    targets: [{ label: "threads", listed: { x: 900, y: 300, width: 920, height: 680 } }],
+  });
+  expect(await h.push.pushNearby("push")).toBe(true);
+  await h.flush();
+  expect(h.played).toEqual([{ id: "window_push_in", mirror: true }]);
+
+  // The in clip ends at 3.0 s; the heave plays once between the brace and the shove.
+  await h.advance(3000);
+  expect(h.played.map((p) => p.id)).toEqual(["window_push_in", "window_push_heave"]);
+  await h.advance(3600);
+  expect(h.played).toEqual([
+    { id: "window_push_in", mirror: true },
+    { id: "window_push_heave", mirror: true },
+    { id: "window_push_out", mirror: true },
+  ]);
+
+  // The out clip's contact frame (19) starts the slide at 7.23 s.
+  await h.advance(600);
+  expect(h.written("threads")).toEqual([]);
+  await h.advance(100);
+  await h.advance(700);
+  expect(h.x("threads")).toBe(1200);
+
+  // The out clip ends at 11.6 s and the push is reported once.
+  await h.advance(4000);
+  expect(h.played.slice(0, 3).map((p) => p.id)).toEqual([
+    "window_push_in",
+    "window_push_heave",
+    "window_push_out",
+  ]);
+  expect(h.done).toEqual([
+    { windowLabel: "threads", clip: "push", cause: "idle", reacted: { motion: "window_push_out" } },
+  ]);
+});
