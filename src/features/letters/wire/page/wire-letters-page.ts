@@ -43,8 +43,6 @@ export async function wireLettersPage(deps: {
   const owner = boundId === null ? "main" : windowLabel("pet", boundId);
   const bridge = createLettersBridge(undefined, { windowKind: "letters", owner });
   const settingsBridge = createSettingsBridge(undefined, { windowKind: "letters" });
-  // Reads count only while the sheet is on screen: from enter until leave.
-  let shown = false;
   const sheet = createLettersSheet(deps.app, {
     letters,
     name: () => presetNameFor(registry.get(), boundId),
@@ -52,7 +50,6 @@ export async function wireLettersPage(deps: {
     startDragging: () => void startDragging("letters"),
     actions: {
       read(ref) {
-        if (!shown) return;
         bridge.emitOp({ op: "read", id: ref.id, written_at: ref.written_at });
       },
       throwAway(ref) {
@@ -80,17 +77,10 @@ export async function wireLettersPage(deps: {
   register(() => sheet.dispose());
   register(
     bridge.onEnter((at) => {
-      shown = true;
       sheet.enter({ side: at.side, ...(at.resume ? { resume: true } : {}) });
     }),
   );
-  register(
-    bridge.onLeave(() => {
-      shown = false;
-      sheet.leave();
-    }),
-  );
-  register(letters.subscribe(() => sheet.refresh()));
+  register(bridge.onLeave(() => sheet.leave()));
   register(applyTheme({ store: themeSettings, root: document.documentElement }));
   register(applyTextScale({ store: textSizeSettings, root: document.documentElement }));
   register(

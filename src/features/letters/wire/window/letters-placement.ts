@@ -1,17 +1,18 @@
 /** The Letters window's box beside this pet window, read in screen points. */
 
 import type { ScreenRect } from "../../../../contract";
-import { lettersWindowRect } from "../../../../io/window/geometry/letters-position";
+import { askWindowRect } from "../../../../io/window/geometry/ask-position";
 import {
   listScreenMonitors,
   primaryScreenMonitor,
   screenWindow,
 } from "../../../../io/window/geometry/tauri-frame-window";
 import { nearestWorkArea } from "../../../../io/window/geometry/threads-position";
-import {
-  createTextSizeSettings,
-  localStorageTextSizeStorage,
-} from "../../../../settings/appearance/text-size-settings";
+
+/** The sheet's 320px note and its 24px transparent margin on both sides. */
+const LETTERS_WINDOW_WIDTH = 368;
+/** The work area's 12px inset on each side, which a tall page's window stops at. */
+const INSETS_PX = 24;
 
 export async function lettersRectBesidePet(
   height: number,
@@ -27,6 +28,10 @@ export async function lettersRectBesidePet(
     monitors,
   );
   if (!workArea) throw new Error("no monitor");
-  const textScale = createTextSizeSettings({ storage: localStorageTextSizeStorage() }).get().scale;
-  return lettersWindowRect({ pet, workArea, content: { height }, textScale });
+  return askWindowRect({
+    pet,
+    workArea,
+    content: { height: Math.min(height, workArea.height - INSETS_PX) },
+    width: LETTERS_WINDOW_WIDTH,
+  });
 }
