@@ -1269,3 +1269,30 @@ it("a kick that fails after the claim answers false only once she is let go and 
   expect(h.isHeld()).toBe(false);
   expect(h.done).toEqual([]);
 });
+
+it("leaves out a fixed foreign window and plans for the next, and moves nothing when none is movable", async () => {
+  const h = harness({
+    foreign: [
+      { ownerName: "Google Chrome", listed: { x: 700, y: 300, width: 500, height: 680 }, check: "fixed" },
+      { ownerName: "Notes", listed: { x: 1200, y: 300, width: 500, height: 680 }, check: "movable" },
+    ],
+  });
+  expect(await h.push.pushNearby("push")).toBe(true);
+  await h.flush();
+  await h.advance(3600);
+  await h.advance(50);
+  await h.advance(700);
+
+  expect(h.foreign(0).outer.x).toBe(700);
+  expect(h.foreign(1).outer.x).toBe(1500);
+
+  const none = harness({
+    foreign: [
+      { ownerName: "Google Chrome", listed: { x: 700, y: 300, width: 500, height: 680 }, check: "fixed" },
+    ],
+  });
+  expect(await none.push.pushNearby("push")).toBe(false);
+  await none.flush();
+  expect(none.foreign(0).outer.x).toBe(700);
+  expect(none.played).toEqual([]);
+});
