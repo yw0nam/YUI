@@ -162,6 +162,8 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     /** Why the window stayed at contact, when the user had it. */
     let stillReason: string | null = null;
     let marked = false;
+    /** Her canvas is faded out by a vanish no appear has undone yet. */
+    let hidden = false;
     try {
       const plan = await findTarget(targetDeps, { clip, idle: cause === "idle", onlyLabel });
       if (signal.aborted || disposed || !plan) {
@@ -201,11 +203,13 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         home = await deps.frame.frameWindow().frame();
         if (signal.aborted) return;
         deps.hitTest.setMoving(true);
+        hidden = true;
         await deps.renderer.vanish();
         if (signal.aborted) return;
         await deps.frame.frameWindow().moveTo(plan.standX, plan.standY);
         away = true;
         if (signal.aborted) return;
+        hidden = false;
         await deps.renderer.appear();
         if (signal.aborted) return;
       }
@@ -288,14 +292,27 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         marked = false;
         deps.renderer.hideReactionMark();
       }
-      if (away && home !== null && !signal.aborted && !disposed) {
+      const mover = signal.aborted && (signal.reason === "drag" || signal.reason === "agent");
+      if (away && home !== null && !mover) {
         try {
-          await deps.renderer.vanish();
+          if (!hidden) {
+            hidden = true;
+            await deps.renderer.vanish();
+          }
           await deps.frame.frameWindow().moveTo(home.x, home.y);
-          await deps.renderer.appear();
           away = false;
+          hidden = false;
+          await deps.renderer.appear();
         } catch (err) {
           log.warn("window_push_return_failed", { error: String(err) });
+        }
+      }
+      if (hidden) {
+        hidden = false;
+        try {
+          await deps.renderer.appear();
+        } catch (err) {
+          log.warn("window_push_show_failed", { error: String(err) });
         }
       }
       if (started) {
