@@ -36,6 +36,8 @@ interface ReachPlaceDeps {
   listWindows(): Promise<readonly WindowRect[]>;
   /** Places her on a named window through the drop placement. */
   placeOn(request: PlacementRequest, opts?: PlacementOptions): Promise<PlacementResult>;
+  /** Whether a screen lock, Step aside or presentation holds her away. */
+  suspended(): boolean;
 }
 
 /** Where she sat: the window, who owns the seat, and her window origin and the host's rect then. */
@@ -144,7 +146,7 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
       log.warn("window_push_seat_failed", { error: String(err) });
       return false;
     }
-    if (!host || hasMoved(host, target.rect) || takenByMover()) return false;
+    if (!host || hasMoved(host, target.rect) || takenByMover() || deps.suspended()) return false;
     // A host within the move threshold carries her seat place along with it.
     const at = {
       x: target.at.x + (host.x - target.rect.x),
@@ -155,12 +157,12 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
         hidden = true;
         await deps.renderer.vanish();
       }
-      if (takenByMover()) return false;
+      if (takenByMover() || deps.suspended()) return false;
       // The sit moves her window before it can fail, so she is away from home from here.
       away = true;
       const placed = await deps.placeOn(
         { kind: "sit", windowNumber: target.windowNumber, at, origin: target.origin },
-        { shouldAbort: takenByMover },
+        { shouldAbort: () => takenByMover() || deps.suspended() },
       );
       if (!placed.ok) return false;
       away = false;
@@ -221,7 +223,8 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
         return;
       }
       if (seat !== null) {
-        const sat = await returnToSeat(takenByMover);
+        // A suspended renderer gives the sitter no frames, so she goes to the floor at once.
+        const sat = deps.suspended() ? false : await returnToSeat(takenByMover);
         seat = null;
         if (sat) return;
         if (takenByMover()) {

@@ -212,6 +212,7 @@ function harness(opts: { targets?: TargetSpec[]; boundId?: string | null } = {})
     drop: async () => {},
     armedSit: () => null,
     placeOn: async () => ({ ok: false, reason: "unsupported" }),
+    cancel: () => {},
     frame: { frameWindow: () => petWindow, listMonitors: async () => [MONITOR] },
     walker,
   };

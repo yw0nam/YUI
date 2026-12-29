@@ -84,6 +84,8 @@ export interface WindowPushDeps {
     armedSit(): { windowNumber: number; origin: "commit" | "adopt" } | null;
     /** Places her on a named window through the drop placement. */
     placeOn(request: PlacementRequest, opts?: PlacementOptions): Promise<PlacementResult>;
+    /** Cancels the loops in flight, as a drag start does. */
+    cancel(): void;
   };
   /** Leaves the side-peek she may hold. */
   peek: { active(): boolean; exit(): Promise<void> };
@@ -253,6 +255,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       armedSit: () => deps.locomotion.armedSit(),
       listWindows: deps.listWindows,
       placeOn: (request, opts) => deps.locomotion.placeOn(request, opts),
+      suspended: () => deps.hold.suspended(),
     });
     try {
       // A first look only answers whether there is a target with room: her seated offsets are stale.
@@ -277,7 +280,10 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         if (!deps.gate.etiquetteAllows()) abort.abort("gate");
       });
       offHold = deps.hold.subscribe(() => {
-        if (!signal.aborted && deps.hold.suspended()) abort.abort("suspended");
+        if (!deps.hold.suspended()) return;
+        // A suspension ends the run at once; cancel also drops a sit in flight.
+        deps.locomotion.cancel();
+        if (!signal.aborted) abort.abort("suspended");
       });
       if (deps.hold.suspended()) abort.abort("suspended");
       // She vanishes first, then a seat or a peek lets her go and the first clip waits for it.
@@ -385,9 +391,9 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       }
     } finally {
       offGuard?.();
-      offHold?.();
       faceLease?.release();
       await place.back(() => takenBy !== null);
+      offHold?.();
       if (claimed) {
         deps.hitTest.setMoving(false);
         deps.locomotion.hold("window-push", false);
