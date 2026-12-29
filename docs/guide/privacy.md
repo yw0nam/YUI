@@ -52,7 +52,7 @@ Through that permission YUI does not read other windows' text or titles.
 
 The window list that finds the window does read each window's title, but the push keeps titles out of the turn and the log.
 
-Turning the switch off stops the checks and the pushes at once. A push made before that still names its app in the next turns, for up to 30 minutes. Putting an app under **Excluded apps** stops its windows from being pushed and keeps its name out of the turns.
+Turning the switch off stops the checks and the pushes; a window already sliding finishes its slide of under a second. A push made before that still names its app in the next turns, for up to 30 minutes. Putting an app under **Excluded apps** stops its windows from being pushed and keeps its name out of the turns.
 
 ## Remembers what I'm doing
 
