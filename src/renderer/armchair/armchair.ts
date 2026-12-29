@@ -140,16 +140,18 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     emit("awake");
   }
 
+  function enterDoze(rest: "light_doze" | "deep_doze"): void {
+    if (reducedMotion) return;
+    sleeping = true;
+    marks.showCue("zzz");
+    emit(rest);
+  }
+
   function enterLoop(rest: ArmchairRest, fadeMs: number): void {
     at = rest;
     dozeS = 0;
-    if (rest === "watch") {
-      wakeUp();
-    } else if (!reducedMotion) {
-      sleeping = true;
-      marks.showCue("zzz");
-      emit(rest);
-    }
+    if (rest === "watch") wakeUp();
+    else enterDoze(rest);
     motion.playMotion({ id: REST_LOOP[rest], fade_ms: fadeMs });
   }
 
@@ -289,6 +291,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
       if (event.reason !== "finished" || event.id !== running.clip) return;
       at = running.arrives;
       running = null;
+      if (at === "deep_doze" && wanted?.rest !== "deep_doze") enterDoze("deep_doze");
       advance(true);
     } else if (event.motion.id !== running.clip) {
       // Another clip took the body, so the one-shot never ends: she counts as arrived.
