@@ -2,16 +2,15 @@
 
 import { randRange } from "../../../../ambient/liveliness/cues";
 import type { PlayfulConfig } from "../../../../config/validators/avatar/types";
+import type { WindowPushAction } from "../../../../contract";
 import { createLogger } from "../../../../logger";
 import type { MoodEmotion } from "../../../../settings/mood/mood-store";
 
 const log = createLogger("idle-push");
 
-export type WindowPushClip = "push" | "kick";
-
 export interface IdlePushDeps {
   /** Pushes or kicks a nearby window aside; true once she has started. */
-  pushNearby(clip: WindowPushClip): Promise<boolean>;
+  pushNearby(clip: WindowPushAction): Promise<boolean>;
   /** The user's idle time (ms) from the latest os_idle_tick. */
   idleMs(): number;
   canStartMotion(): boolean;
@@ -34,7 +33,7 @@ export interface IdlePush {
 /** Delay after a push that found no window before listing windows again. */
 const RETRY_MS = 60_000;
 
-const CLIP_BY_MOOD: Record<MoodEmotion, WindowPushClip | null> = {
+const CLIP_BY_MOOD: Record<MoodEmotion, WindowPushAction | null> = {
   happy: "push",
   relaxed: "push",
   angry: "kick",

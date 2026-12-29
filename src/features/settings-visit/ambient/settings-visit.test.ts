@@ -748,16 +748,14 @@ describe("createSettingsVisit", () => {
     expect(h.dock.detach).toHaveBeenCalledOnce();
   });
 
-  it.each([
-    ["happy", 0, { id: "excited" }],
-  ])("visits the stage with a %s Mood at roll %s and plays %o", async (mood, roll, expected) => {
-    const h = harness({ mood, roll });
+  it("visits the stage with a happy Mood at roll 0 and plays its entry clip", async () => {
+    const h = harness({ mood: "happy", roll: 0 });
 
     await h.finish(h.settingsVisit.onStage(stageSpot));
 
     expect(h.locomotion.widen).toHaveBeenCalled();
     expect(h.dock.attach).toHaveBeenCalledOnce();
-    expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }], [expected]]);
+    expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }], [{ id: "excited" }]]);
   });
 
   it("stays on the desktop with an angry Mood and hands over once", async () => {

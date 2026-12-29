@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
+import type { WindowPushAction } from "../../../../contract";
 import type { MoodEmotion } from "../../../../settings/mood/mood-store";
-import { createIdlePush, type WindowPushClip } from "./idle-push";
+import { createIdlePush } from "./idle-push";
 
 const MIN = 60_000;
 
@@ -20,7 +21,7 @@ function setup(
     isFree: opts.isFree ?? true,
     etiquetteAllows: opts.etiquetteAllows ?? true,
     started: true,
-    pushes: [] as WindowPushClip[],
+    pushes: [] as WindowPushAction[],
   };
   const idlePush = createIdlePush({
     pushNearby: async (clip) => {
@@ -55,7 +56,7 @@ it("pushes only once the user has been idle for 10 s", async () => {
   expect(state.pushes).toEqual(["push"]);
 });
 
-it.each<[MoodEmotion | "neutral", WindowPushClip | "nothing"]>([
+it.each<[MoodEmotion | "neutral", WindowPushAction | "nothing"]>([
   ["neutral", "push"],
   ["happy", "push"],
   ["relaxed", "push"],
