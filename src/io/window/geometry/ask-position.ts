@@ -9,17 +9,18 @@ export const ASK_WINDOW_WIDTH = 458;
 /** The gap from the pet window, and the box's inset from the work area's edges. */
 const ASK_GAP_PX = 12;
 
-/** 12px beside `pet` on its roomier side, top to her top, `content.height` tall, clamped 12px inside the work area; `side` is the side of her it sits on. */
+/** `width` wide, 12px beside `pet` on its roomier side, top to her top, `content.height` tall, clamped 12px inside the work area; `side` is the side of her it sits on. */
 export function askWindowRect({
   pet,
   workArea,
   content,
+  width,
 }: {
   pet: Pick<ScreenRect, "x" | "y" | "width">;
   workArea: ScreenRect;
   content: { height: number };
+  width: number;
 }): ScreenRect & { side: "left" | "right" } {
-  const width = ASK_WINDOW_WIDTH;
   const { height } = content;
   const side = roomierSide({ left: pet.x, right: pet.x + pet.width }, workArea);
   const x = side === "right" ? pet.x + pet.width + ASK_GAP_PX : pet.x - ASK_GAP_PX - width;

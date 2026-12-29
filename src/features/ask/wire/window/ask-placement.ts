@@ -1,7 +1,7 @@
 /** The Ask window's box beside this pet window, read from the native window and monitors in screen points. */
 
 import type { ScreenRect } from "../../../../contract";
-import { askWindowRect } from "../../../../io/window/geometry/ask-position";
+import { ASK_WINDOW_WIDTH, askWindowRect } from "../../../../io/window/geometry/ask-position";
 import {
   listScreenMonitors,
   primaryScreenMonitor,
@@ -30,5 +30,6 @@ export async function askRectBesidePet(
     pet,
     workArea,
     content: { height: Math.min(height, workArea.height - INSETS_PX) },
+    width: ASK_WINDOW_WIDTH,
   });
 }

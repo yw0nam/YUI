@@ -17,5 +17,7 @@ it.each([
     { x: 612, y: 688, width: 458, height: 300, side: "right" },
   ],
 ])("%s", (_, pet, expected) => {
-  expect(askWindowRect({ pet, workArea: WORK_AREA, content: { height: 300 } })).toEqual(expected);
+  expect(askWindowRect({ pet, workArea: WORK_AREA, content: { height: 300 }, width: 458 })).toEqual(
+    expected,
+  );
 });
