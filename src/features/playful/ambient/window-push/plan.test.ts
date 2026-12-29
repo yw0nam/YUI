@@ -81,6 +81,13 @@ describe("slideEnd", () => {
 });
 
 const SETTINGS: ListedWindow = { x: 1300, y: 300, width: 500, height: 680, ownLabel: "settings" };
+const SETTINGS_RIGHT: ListedWindow = {
+  x: 2500,
+  y: 300,
+  width: 500,
+  height: 680,
+  ownLabel: "settings",
+};
 const THREADS: ListedWindow = { x: 700, y: 300, width: 500, height: 680, ownLabel: "threads" };
 const HIGH_SETTINGS: ListedWindow = { x: 900, y: 0, width: 500, height: 600, ownLabel: "settings" };
 const LEFT_COVER: ListedWindow = { x: 500, y: 0, width: 400, height: 1080, ownLabel: null };
@@ -100,6 +107,8 @@ type PlanPushCase = {
   body?: ScreenRect;
   feet?: { x: number; y: number };
   petFrame?: ScreenRect;
+  monitors?: ScreenMonitor[];
+  walkable?: WalkableSegment[];
   floorOnly?: boolean;
   clip?: PushClip;
   expected: {
@@ -108,6 +117,7 @@ type PlanPushCase = {
     standX: number;
     standY: number;
     endX: number;
+    walk: boolean;
   } | null;
 };
 
@@ -121,14 +131,28 @@ describe("planPush", () => {
       petFrame: { x: 1550, y: 680, width: 300, height: 400 },
       body: { x: 1620, y: 740, width: 160, height: 300 },
       clip: "push",
-      expected: { window: SETTINGS, side: "left", standX: 1014, standY: 680, endX: 1420 },
+      expected: {
+        window: SETTINGS,
+        side: "left",
+        standX: 1014,
+        standY: 680,
+        endX: 1420,
+        walk: true,
+      },
     },
     {
       name: "skips a covered edge",
       windows: [LEFT_COVER, THREADS],
       targets: ["threads"],
       clip: "kick",
-      expected: { window: THREADS, side: "right", standX: 1186, standY: 680, endX: 280 },
+      expected: {
+        window: THREADS,
+        side: "right",
+        standX: 1186,
+        standY: 680,
+        endX: 280,
+        walk: true,
+      },
     },
     {
       name: "skips a window above her reach when floorOnly",
@@ -136,7 +160,61 @@ describe("planPush", () => {
       targets: ["settings", "threads"],
       floorOnly: true,
       clip: "push",
-      expected: { window: THREADS, side: "left", standX: 414, standY: 680, endX: 1000 },
+      expected: {
+        window: THREADS,
+        side: "left",
+        standX: 414,
+        standY: 680,
+        endX: 1000,
+        walk: true,
+      },
+    },
+    {
+      name: "appears beside a Settings window on the right-hand monitor",
+      windows: [SETTINGS_RIGHT],
+      targets: ["settings"],
+      monitors: [MONITOR, RIGHT_MONITOR],
+      floorOnly: false,
+      clip: "push",
+      expected: {
+        window: SETTINGS_RIGHT,
+        side: "left",
+        standX: 2214,
+        standY: 680,
+        endX: 2700,
+        walk: false,
+      },
+    },
+    {
+      name: "prefers a farther walkable side over a nearer one she cannot walk to",
+      windows: [THREADS],
+      targets: ["threads"],
+      walkable: [{ left: 900, right: 1620 }],
+      floorOnly: false,
+      clip: "push",
+      expected: {
+        window: THREADS,
+        side: "right",
+        standX: 1186,
+        standY: 680,
+        endX: 400,
+        walk: true,
+      },
+    },
+    {
+      name: "moves standY so the contact sits 24 pt inside the bottom edge",
+      windows: [HIGH_SETTINGS],
+      targets: ["settings"],
+      floorOnly: false,
+      clip: "push",
+      expected: {
+        window: HIGH_SETTINGS,
+        side: "left",
+        standX: 614,
+        standY: 432,
+        endX: 1200,
+        walk: false,
+      },
     },
     {
       name: "none fits gives null",
@@ -150,11 +228,11 @@ describe("planPush", () => {
     const result = planPush({
       windows: row.windows,
       targets: row.targets,
-      monitors: [MONITOR],
+      monitors: row.monitors ?? [MONITOR],
       body: row.body ?? BODY,
       feet: row.feet ?? FEET,
       petFrame: row.petFrame ?? PET_FRAME,
-      walkable: WALKABLE,
+      walkable: row.walkable ?? WALKABLE,
       pxPerMetre: 200,
       contactHeights: CONTACT_HEIGHTS,
       floorOnly: row.floorOnly ?? true,
