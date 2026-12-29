@@ -380,7 +380,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         deps.hitTest.setMoving(false);
         deps.locomotion.hold("window-push", false);
       };
-      await place.finish(() => taken, releaseHold);
+      if (claimed) await place.finish(() => taken, releaseHold);
       offHold?.();
       releaseHold();
       if (logged) {
