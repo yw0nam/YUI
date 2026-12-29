@@ -142,7 +142,7 @@ const HIGH_THIN_SETTINGS: ListedWindow = {
 const LEFT_COVER: ListedWindow = { x: 500, y: 0, width: 400, height: 1080, ownLabel: null };
 const FULL_COVER: ListedWindow = { x: 0, y: 0, width: 1920, height: 1080, ownLabel: null };
 
-/** Her feet on the floor, 150 pt right of her window's origin and 360 pt above its top. */
+/** Her feet on the floor, 150 pt right of her window's origin and 360 pt below its top. */
 const PET_FRAME: ScreenRect = { x: 500, y: 680, width: 300, height: 400 };
 const FEET = { x: 650, y: 1040 };
 const BODY: ScreenRect = { x: 570, y: 740, width: 160, height: 300 };

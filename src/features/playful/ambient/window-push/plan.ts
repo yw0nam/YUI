@@ -53,11 +53,7 @@ export function staysWholeOnScreen(ownLabel: string): boolean {
   return ownLabel === "settings" || ownLabel.startsWith("settings-");
 }
 
-/**
- * Where the window ends after sliding `distance` in `direction`: the whole frame stays inside
- * the work area of the monitor holding its centre, or else its centre stays inside the bounds
- * of a monitor at its centre height (a monitor beside it receives it, up to half off screen).
- */
+/** Where a slide of `distance` ends: moved at most that far towards its centre monitor's work area when `whole` (unmoved without one), else its centre kept on screen. */
 export function slideEnd(args: {
   frame: Pick<ScreenRect, "x" | "y" | "width" | "height">;
   /** 1 slides right, -1 slides left. */
@@ -111,11 +107,11 @@ function edgeCovered(
   return false;
 }
 
-/** The highest and lowest contact point on a window's edge. */
+/** The top and bottom y of the contact range on a window's edge. */
 const stripTop = (win: ListedWindow): number => win.y + EDGE_STRIP_PT;
 const stripBottom = (win: ListedWindow): number => win.y + win.height - EDGE_STRIP_PT;
 
-/** Where she appears beside `win`: on the floor of its monitor, or higher when the window ends above her reach. */
+/** Where she appears beside `win`: on the floor of the monitor at her standing x and the window's centre height, lifted to the window's bottom strip when it is above her reach. */
 function appearPlace(
   win: ListedWindow,
   feetX: number,
@@ -151,11 +147,7 @@ export interface PlanPushResult<W extends ListedWindow> {
   walk: boolean;
 }
 
-/**
- * The nearest place she can stand to reach a target window's visible edge at the contact
- * height, and where the slide takes that window: null when no target fits. A walkable place
- * wins over every place she would appear at; inside each group the nearest place wins.
- */
+/** The nearest place she can stand to reach a target window's visible edge, and where the slide takes it: a walkable place beats any place she appears at, then the nearest; null when no target fits. */
 export function planPush<W extends ListedWindow>(args: {
   /** OS windows front to back. */
   windows: readonly W[];
@@ -225,7 +217,7 @@ export function planPush<W extends ListedWindow>(args: {
         width: body.width,
         height: body.height,
       };
-      // A walkable segment already keeps her body box inside the work area.
+      // The walker's floor segments already keep her body box in the work area.
       if (!walk && !insideWorkArea(atStand, monitors)) continue;
       const away = Math.hypot(standFeetX - feet.x, place.feetY - feet.y);
       if (best === null || (walk && !best.walk) || (walk === best.walk && away < best.away)) {
