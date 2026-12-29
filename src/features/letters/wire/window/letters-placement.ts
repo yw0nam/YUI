@@ -2,6 +2,7 @@
 
 import type { ScreenRect } from "../../../../contract";
 import { askWindowRect } from "../../../../io/window/geometry/ask-position";
+import { clampFrameInPlace } from "../../../../io/window/geometry/screen-geometry";
 import {
   listScreenMonitors,
   primaryScreenMonitor,
@@ -38,5 +39,11 @@ export async function lettersRectBesidePet(
 
 /** Keeps a dragged window's frame in the work area of the screen it is on, at the height it asks for. */
 export async function lettersRectInPlace(frame: ScreenRect, height: number): Promise<ScreenRect> {
-  return { ...frame, height };
+  const [list, primary] = await Promise.all([listScreenMonitors(), primaryScreenMonitor()]);
+  const monitors = list.length ? list : primary ? [primary] : [];
+  const workArea = nearestWorkArea(
+    { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 },
+    monitors,
+  );
+  return clampFrameInPlace({ frame, height, workArea, inset: 12 });
 }
