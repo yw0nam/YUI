@@ -13,7 +13,7 @@ export async function listOpenApps(deps: {
     const seen = new Set<string>();
     const apps: string[] = [];
     for (const w of windows) {
-      if (w.threadsWindow) continue;
+      if (w.ownLabel) continue;
       const name = w.ownerName?.trim();
       if (!name) continue;
       const key = name.toLowerCase();

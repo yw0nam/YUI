@@ -1,27 +1,10 @@
-//! The Threads window at the native level: its window number, and an order-front that takes no focus.
+//! The Threads window at the native level: its label and an order-front that takes no focus.
 
 use tauri::{AppHandle, Runtime};
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use tauri::{Manager, WebviewWindow};
 
 pub(crate) const LABEL: &str = "threads";
-
-/// The Threads window's native window number, `None` when it does not exist or has none yet.
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-pub(crate) fn window_number<R: Runtime>(app: &AppHandle<R>) -> Option<u32> {
-    let window = app.get_webview_window(LABEL)?;
-    #[cfg(target_os = "macos")]
-    {
-        with_ns_window(&window, |ns| Ok(ns.windowNumber()))
-            .ok()
-            .filter(|n| *n > 0)
-            .map(|n| n as u32)
-    }
-    #[cfg(target_os = "windows")]
-    {
-        window.hwnd().ok().map(|hwnd| hwnd.0 as usize as u32)
-    }
-}
 
 /// Orders the Threads window to the front without making it key or activating YUI.
 ///

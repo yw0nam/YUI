@@ -33,6 +33,11 @@ fn child_label(parent: &str) -> Option<String> {
         .map(|id| format!("pet-{id}"))
 }
 
+/// Whether `label` names a Settings window: `settings` or `settings-<id>` with an id.
+pub(crate) fn is_settings(label: &str) -> bool {
+    child_label(label).is_some()
+}
+
 #[cfg(target_os = "macos")]
 mod macos {
     use std::cell::RefCell;
@@ -285,6 +290,20 @@ mod tests {
         }
         for label in ["main", "message-mio", "settings-"] {
             assert_eq!(child_label(label), None);
+        }
+    }
+
+    #[test]
+    fn is_settings_matches_settings_window_labels_only() {
+        for (label, expected) in [
+            ("settings", true),
+            ("settings-ab12", true),
+            ("main", false),
+            ("pet-ab12", false),
+            ("threads", false),
+            ("settings-", false),
+        ] {
+            assert_eq!(is_settings(label), expected, "{label}");
         }
     }
 }

@@ -6,9 +6,12 @@
 //! Also owns `set_frame_logical`, which applies a window's global logical top-left and
 //! outer size in one OS call — on macOS a single `setFrame:display:`, so a window
 //! straddling two displays with different backing scale changes scale once, not twice —
-//! and `window_frame_logical`, which reads a window's frames back in one native read.
+//! `window_frame_logical`, which reads a window's frames back in one native read, and
+//! `window_number`, a window's native window number by label.
 
 use serde::Serialize;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+use tauri::{AppHandle, Runtime};
 
 /// A window frame in screen points: global logical top-left, y down, and size.
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
@@ -24,6 +27,24 @@ pub struct LogicalRect {
 pub struct WindowFrames {
     pub outer: LogicalRect,
     pub content: LogicalRect,
+}
+
+/// The native window number of the window labelled `label`, `None` when it does not exist or has none yet.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+pub(crate) fn window_number<R: Runtime>(app: &AppHandle<R>, label: &str) -> Option<u32> {
+    use tauri::Manager;
+    let window = app.get_webview_window(label)?;
+    #[cfg(target_os = "macos")]
+    {
+        crate::threads_window::with_ns_window(&window, |ns| Ok(ns.windowNumber()))
+            .ok()
+            .filter(|n| *n > 0)
+            .map(|n| n as u32)
+    }
+    #[cfg(target_os = "windows")]
+    {
+        window.hwnd().ok().map(|hwnd| hwnd.0 as usize as u32)
+    }
 }
 
 #[cfg(target_os = "macos")]
