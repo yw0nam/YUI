@@ -701,25 +701,33 @@ describe("noticing source — health and logging", () => {
     id: "long",
     applies: "You work without a break.",
     skips: "",
+    readiness: "high",
+  };
+  const AGAIN: SpeakingReason = {
+    ...STUCK,
+    id: "again",
+    applies: "You look for a page again.",
+    skips: "",
   };
 
   it.each([
     [
-      "the higher of two rows under their bars",
-      [STUCK, LONG],
+      "the row nearest its own bar, not the highest answer",
+      [STUCK, LONG, AGAIN],
       [
         [STUCK, 0.4],
-        [LONG, 0.7],
+        [LONG, 0.55],
+        [AGAIN, 0.6],
       ],
       0,
-      { asked: 3, top_reason: "long", top_probability: 0.7 },
+      { asked: 4, closest_reason: "long", closest_probability: 0.55 },
     ],
     [
       "the skips answer of a row above its bar",
       [STUCK],
       [[STUCK, 0.9]],
       0.8,
-      { asked: 2, top_reason: "stuck", top_probability: 0.9, top_skips: 0.8 },
+      { asked: 2, closest_reason: "stuck", closest_probability: 0.9, closest_skips: 0.8 },
     ],
     ["no row without an applies answer", [STUCK], [], 0, { asked: 2 }],
   ] as const)("names %s when none is picked", async (_name, entries, picks, skips, fields) => {
