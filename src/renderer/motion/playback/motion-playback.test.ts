@@ -195,6 +195,19 @@ describe("createMotionPlayback — cut to baseline", () => {
     expect(motion.current()?.id).toBe("idle");
   });
 
+  it("leaves a motion that took her body playing when cut to the baseline", async () => {
+    const { motion, vrm } = makePlayback();
+    motion.onVrmLoaded(vrm);
+    await flush();
+    motion.playMotion({ id: "nod" });
+    await flush();
+    expect(motion.current()?.id).toBe("nod");
+
+    await motion.cutToBaseline();
+
+    expect(motion.current()?.id).toBe("nod");
+  });
+
   it("resolves only once the baseline clip is loaded and poses the bones at a zero step", async () => {
     const IDLE_DEG = 10;
     const WAVE_DEG = -20;
@@ -209,14 +222,10 @@ describe("createMotionPlayback — cut to baseline", () => {
         new THREE.QuaternionKeyframeTrack("head.quaternion", [0, 1], [...q, ...q]),
       ]);
     };
-    let holdIdle = false;
+    let idleGate: Promise<void> = Promise.resolve();
     let releaseIdle: () => void = () => {};
     const { motion, vrm } = makePlayback(async (path) => {
-      if (path === IDLE_PATH && holdIdle) {
-        await new Promise<void>((resolve) => {
-          releaseIdle = resolve;
-        });
-      }
+      if (path === IDLE_PATH) await idleGate;
       return path === IDLE_PATH ? clipOf(IDLE_PATH, IDLE_DEG) : clipOf(path, WAVE_DEG);
     });
     const head = new THREE.Object3D();
@@ -231,7 +240,13 @@ describe("createMotionPlayback — cut to baseline", () => {
       0.5,
     );
 
-    holdIdle = true;
+    idleGate = new Promise<void>((resolve) => {
+      releaseIdle = resolve;
+    });
+    motion.playMotion(null);
+    await flush();
+    expect(motion.current()?.id).toBe("idle");
+
     const cut = motion.cutToBaseline() as unknown as Promise<void>;
     let settled = false;
     void Promise.resolve(cut).then(() => {
