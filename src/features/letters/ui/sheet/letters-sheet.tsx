@@ -27,7 +27,7 @@ export interface LettersSheetDeps {
 }
 
 export interface LettersSheet {
-  enter(at: { side: "left" | "right"; from: "mark" | "menu"; resume?: boolean }): void;
+  enter(at: { side: "left" | "right"; resume?: boolean }): void;
   leave(): void;
   refresh(): void;
   dispose(): void;
@@ -59,7 +59,6 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
     confirm: false,
     shown: false,
     side: "left",
-    from: "mark",
     name: deps.name(),
     now: now(),
     locale: getLocale(),
@@ -265,7 +264,7 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
   });
 
   return {
-    enter({ side, from, resume }) {
+    enter({ side, resume }) {
       if (disposed) return;
       const open = deps.letters.open();
       const past = deps.letters.past();
@@ -274,7 +273,7 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
 
       if (resume) {
         const reconciled = reconcile(state, open, past);
-        store.set({ ...reconciled, shown: true, side, from });
+        store.set({ ...reconciled, shown: true, side });
       } else {
         confirmTarget = null;
         const picked = pickHome(open);
@@ -287,7 +286,6 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
           confirm: false,
           shown: true,
           side,
-          from,
           name: deps.name(),
           now: now(),
           swapKey: state.shown && changed ? state.swapKey + 1 : state.swapKey,

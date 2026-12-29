@@ -73,7 +73,7 @@ describe("createLettersSheet", () => {
 
     expect(reads).toEqual([]);
 
-    act(() => sheet.enter({ side: "left", from: "mark" }));
+    act(() => sheet.enter({ side: "left" }));
     expect(reads).toEqual([{ id: newer.id, written_at: 2000 }]);
     expect(reads.some((r) => r.id === older.id)).toBe(false);
 
@@ -102,7 +102,7 @@ describe("createLettersSheet", () => {
     store.markRead(middle.id, 2500);
     const newest = mustWrite(store, { text: "Newest letter." }, 3000);
 
-    act(() => sheet.enter({ side: "left", from: "mark" }));
+    act(() => sheet.enter({ side: "left" }));
 
     expect(host.textContent).toContain(newest.text);
     const newerBtn = within(host).queryByRole("button", { name: "Newer letter" });
@@ -138,7 +138,7 @@ describe("createLettersSheet", () => {
     const { store, host, sheet, throws } = setup();
     const letter = mustWrite(store, { text: "Walk in the rain." }, 1000);
 
-    act(() => sheet.enter({ side: "left", from: "menu" }));
+    act(() => sheet.enter({ side: "left" }));
 
     const askBtn = within(host).queryByRole("button", { name: "Throw away" });
     expect(askBtn).not.toBeNull();
@@ -178,7 +178,7 @@ describe("createLettersSheet", () => {
     const past = mustWrite(store, { text: "Cloud names from last week." }, 1000);
     store.close(past.id, 2000);
 
-    act(() => sheet.enter({ side: "left", from: "menu" }));
+    act(() => sheet.enter({ side: "left" }));
 
     expect(host.textContent).toContain("No new letter.");
     const pastBtn = within(host).queryByRole("button", { name: "Past letters" });
@@ -206,7 +206,7 @@ describe("createLettersSheet", () => {
   it("shows and reads a letter that arrives while the sheet shows the empty or no-new-letter note", () => {
     const { store, host, sheet, reads } = setup();
 
-    act(() => sheet.enter({ side: "left", from: "menu" }));
+    act(() => sheet.enter({ side: "left" }));
     expect(host.textContent).toContain("No letter yet.");
     expect(reads).toEqual([]);
 

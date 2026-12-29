@@ -38,7 +38,6 @@ export interface LettersSheetDraw {
   confirm: boolean;
   shown: boolean;
   side: "left" | "right";
-  from: "mark" | "menu";
   name: string;
   now: number;
   locale: Locale;
@@ -83,8 +82,7 @@ function currentTextScale(doc: Document): number {
 
 export function LettersSheetView({ store, actions }: LettersSheetViewProps) {
   const draw = useSyncExternalStore(store.subscribe, store.get);
-  const { open, past, mode, selectedId, confirm, shown, side, from, name, now, locale, swapKey } =
-    draw;
+  const { open, past, mode, selectedId, confirm, shown, side, name, now, locale, swapKey } = draw;
 
   const shellRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -223,7 +221,6 @@ export function LettersSheetView({ store, actions }: LettersSheetViewProps) {
         aria-label={t("letters.title")}
         lang={locale}
         data-side={side}
-        data-from={from}
       >
         <div ref={boxRef} className="yui-letters__box">
           <div className="yui-letters__head" onPointerDown={handleHeadPointerDown}>
