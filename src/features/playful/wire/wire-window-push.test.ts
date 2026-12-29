@@ -108,11 +108,14 @@ function harness(opts: { targets?: TargetSpec[]; boundId?: string | null } = {})
     return claim;
   };
   const stepPlayback = (dt: number): void => {
-    current.time += dt;
+    // Rounded like the mixer's playhead, so 10 ms steps land on the clip's end tick.
+    current.time = Math.round((current.time + dt) * 1e6) / 1e6;
     if (!current.oneshot || current.time < current.duration) return;
     const finished = current.id;
     activeClaim = null;
     emit({ type: "ended", id: finished, reason: "finished" });
+    // A listener that started the next clip took the body; the baseline is skipped.
+    if (current.id !== finished) return;
     current = startClip("idle");
     emit({ type: "started", motion: motionOf("idle") });
   };
@@ -186,7 +189,6 @@ function harness(opts: { targets?: TargetSpec[]; boundId?: string | null } = {})
       return () => motionListeners.delete(cb);
     },
     getCurrentMotionTime: () => current.time,
-    getMotionDuration: (id) => DURATIONS[id] ?? null,
     getPxPerMetre: () => PX_PER_METRE,
     isPerched: () => false,
     isSeated: () => false,

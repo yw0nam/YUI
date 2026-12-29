@@ -104,7 +104,6 @@ export interface WindowPushDeps {
     | "playMotion"
     | "onMotionChange"
     | "getCurrentMotionTime"
-    | "getMotionDuration"
     | "getPxPerMetre"
     | "isPerched"
     | "isSeated"

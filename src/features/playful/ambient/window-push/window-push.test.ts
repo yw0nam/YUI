@@ -235,11 +235,14 @@ function harness(
 
   /** The mixer step after the hooks: a oneshot that reaches its end returns to the baseline. */
   const stepPlayback = (dt: number): void => {
-    current.time += dt;
+    // Rounded like the mixer's playhead, so 10 ms steps land on the clip's end tick.
+    current.time = Math.round((current.time + dt) * 1e6) / 1e6;
     if (!current.oneshot || current.time < current.duration) return;
     const finished = current.id;
     activeClaim = null;
     emit({ type: "ended", id: finished, reason: "finished" });
+    // A listener that started the next clip took the body; the baseline is skipped.
+    if (current.id !== finished) return;
     current = startClip("idle");
     played.push({ id: "idle", mirror: false });
     emit({ type: "started", motion: motionOf("idle") });
@@ -507,7 +510,6 @@ function harness(
         return () => motionListeners.delete(cb);
       },
       getCurrentMotionTime: () => current.time,
-      getMotionDuration: (id) => DURATIONS[id] ?? null,
       getPxPerMetre: () => PX_PER_METRE,
       isPerched: () => perched,
       isSeated: () => seated || perched,
@@ -1569,7 +1571,7 @@ it("returns to her seat on the window she left, seated while hidden, before onDo
   expect(h.isSeated()).toBe(true);
   expect(h.isHidden()).toBe(false);
   expect(h.x("settings")).toBe(1420);
-  expect(h.played.map((p) => p.id)).toEqual(["window_kick", "window_sit"]);
+  expect(h.played.map((p) => p.id)).toEqual(["window_kick", "idle", "window_sit"]);
   expect(h.done).toHaveLength(1);
 });
 
