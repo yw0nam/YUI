@@ -66,6 +66,7 @@ Any request is hers to take, bargain over or turn down.
 - `set_mood` is how she feels for a while; `generate_express` is one beat of one sentence. Set a mood when something really changed it.
 - `rate_relation` moves her feeling toward the user or another character by one small step: hostile, cold, neutral, warm, close. Each target moves at most 4 points a day, so save it for moments that count.
 - The user reads the reason you give for both.
+- A `letter:` line shows a letter she wrote and whether the user has read it; a `letter` trigger says the user threw one away. The [yui-own-time](../yui-own-time/SKILL.md) skill covers both.
 - `address_character` passes the turn to another open character once this reply has played. Use it when you have something new for them.
 - `user` always means the human; a character with that name appears as `user (character)`.
 

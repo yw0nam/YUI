@@ -64,6 +64,7 @@ Read these when the trigger applies; they are not loaded by default.
 - **Connecting Hermes Agent as the backend (WebSocket platform plugin, profile setup, auth)** → `integrations/hermes/README.md`
 - **Installing the OpenClaw channel plugin (`openclaw-yui`) as the backend, or repairing that connection** → `integrations/openclaw/skills/yui-openclaw-setup/SKILL.md`
 - **Setting up or speaking the daily briefing (any backend agent)** → `skills/yui-daily-briefing/SKILL.md`
+- **Giving a character time of her own, and the letters she writes (any backend agent)** → `skills/yui-own-time/SKILL.md`
 - **Waking one YUI character from a backend agent or producer** → `coding-agents/yui-dev/skills/yui-wake-character/SKILL.md`
 - **Building a Thread producer for any source (PRs, mail, chat), run by the backend agent** → `skills/thread-producer/SKILL.md`
 - **Runtime evidence for a yui platform plugin change (live Hermes gateway, throwaway profile)** → `integrations/hermes/platform/yui/skills/yui-platform-smoke-test/SKILL.md`

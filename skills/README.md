@@ -12,6 +12,7 @@ Skills belong to the brain, not to the app. Install one in the agent you connect
 | [thread-producer](thread-producer/SKILL.md) | Post outside conversations — pull requests, mail, chat threads — to YUI's Threads, and act on them when the user asks. |
 | [yui-control](yui-control/SKILL.md) | Use YUI through the `yui_run` tool: settings, state, info, look, Threads, the activity record while it is on, terminals, plugins, guides, and the file and command consent rules. |
 | [yui-routine](yui-routine/SKILL.md) | Run a co-working Focus and standing check-ins, set a reminder before each meeting, keep daily goals and dated reflections in the agent's own memory, and carry them between the desk and the user's phone. |
+| [yui-own-time](yui-own-time/SKILL.md) | Take regular time for the character's own interests: keep up to three wants in the agent's memory, follow one a little at a time, and write the user a letter about each. |
 
 Skills for a coding agent that extends YUI, such as building a plugin, ship in the `yui-dev` plugin ([Coding agents](../coding-agents/README.md)). For the plugin guide, see [Write a plugin](../docs/guide/write-a-plugin.md).
 
