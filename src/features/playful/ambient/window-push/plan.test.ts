@@ -62,7 +62,16 @@ describe("slideEnd", () => {
       distance: 420,
       monitors: [MONITOR],
       whole: false,
-      expected: 1720,
+      expected: 1718,
+    },
+    {
+      name: "keeps its centre on the screen width when its centre height is below every monitor",
+      frame: { x: 1500, y: 800, width: 500, height: 680 },
+      direction: 1,
+      distance: 420,
+      monitors: [MONITOR],
+      whole: false,
+      expected: 1668,
     },
     {
       name: "cut whole",
