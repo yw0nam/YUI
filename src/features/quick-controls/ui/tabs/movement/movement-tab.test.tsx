@@ -472,4 +472,32 @@ describe("createQuickControls — Movement tab", () => {
     expect(row.querySelector('[role="alert"]')).toBeNull();
     expect(sw?.getAttribute("aria-checked")).toBe("true");
   });
+
+  it("opens System Settings when the trouble line link is clicked", async () => {
+    const windowMovePermission = {
+      read: vi.fn(async () => "denied" as const),
+      request: vi.fn(async () => {}),
+      openSettings: vi.fn(),
+    };
+    const { panel } = buildMovement({
+      windows: false,
+      windowPushOtherAppsSettings: createFlagSettings(true),
+      windowMovePermission,
+    });
+    const row = disclosureByLabel(panel, "Playful reactions");
+    expect(row).toBeDefined();
+    if (!row) return;
+    fireEvent.click(summaryOf(row)!);
+    await settle();
+
+    const link = [...row.querySelectorAll<HTMLButtonElement>("button")].find(
+      (b) => normalize(b.textContent) === "Open System Settings",
+    );
+    expect(link).toBeDefined();
+    if (!link) return;
+
+    fireEvent.click(link);
+    expect(windowMovePermission.openSettings).toHaveBeenCalledTimes(1);
+    expect(windowMovePermission.request).not.toHaveBeenCalled();
+  });
 });
