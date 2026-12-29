@@ -3,12 +3,7 @@
 import type { HoldOptions } from "../../../../ambient/locomotion/hold/holds";
 import { createPostureWait } from "../../../../ambient/locomotion/posture-wait";
 import type { WalkConfig } from "../../../../config/validators/avatar/types";
-import type {
-  EmotionId,
-  WindowPushAction,
-  WindowPushWindow,
-  WindowRect,
-} from "../../../../contract";
+import type { EmotionId, WindowPushAction, WindowRect } from "../../../../contract";
 import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
 import type { ScreenMonitor, ScreenWindow } from "../../../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../../../logger";
@@ -62,7 +57,7 @@ export interface WindowPushDone {
 }
 
 export interface WindowPushLast {
-  window: WindowPushWindow;
+  window: string;
   action: WindowPushAction;
   since: number;
 }
