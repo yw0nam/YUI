@@ -81,7 +81,7 @@ export async function wireLettersPage(deps: {
   register(
     bridge.onEnter((at) => {
       shown = true;
-      sheet.enter({ side: at.side, from: at.from, ...(at.resume ? { resume: true } : {}) });
+      sheet.enter({ side: at.side, ...(at.resume ? { resume: true } : {}) });
     }),
   );
   register(

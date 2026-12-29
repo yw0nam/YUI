@@ -22,7 +22,7 @@ export interface LettersSheetDeps {
 }
 
 export interface LettersSheet {
-  enter(at: { side: "left" | "right"; from: "mark" | "menu"; resume?: boolean }): void;
+  enter(at: { side: "left" | "right"; resume?: boolean }): void;
   leave(): void;
   refresh(): void;
   dispose(): void;

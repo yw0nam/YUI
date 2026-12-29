@@ -11,12 +11,10 @@ const CH_LEAVE = "yui://letters-leave";
 const CH_OP = "yui://letters-op";
 
 export type LettersSide = "left" | "right";
-export type LettersFrom = "mark" | "menu";
 
 /** Pet → page: the sheet is on screen and may show what it has; `resume` returns it to the letter it showed. */
 export interface LettersEnter {
   side: LettersSide;
-  from: LettersFrom;
   resume?: boolean;
 }
 
@@ -46,10 +44,10 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 const isTime = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
 function readEnter(raw: Record<string, unknown>): LettersEnter | null {
-  const { side, from, resume } = raw;
-  if ((side !== "left" && side !== "right") || (from !== "mark" && from !== "menu")) return null;
+  const { side, resume } = raw;
+  if (side !== "left" && side !== "right") return null;
   if (resume !== undefined && typeof resume !== "boolean") return null;
-  return resume ? { side, from, resume: true } : { side, from };
+  return resume ? { side, resume: true } : { side };
 }
 
 function readOp(op: Record<string, unknown>): LettersOp | null {

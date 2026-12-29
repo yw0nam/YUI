@@ -13,7 +13,7 @@ export function wirePetLetters(deps: {
   openThings(): void;
   away?: { get(): boolean; subscribe(cb: (hidden: boolean) => void): () => void };
 }): {
-  open(from: "mark" | "menu"): void;
+  open(): void;
   side(): "left" | "right";
   isOpen(): boolean;
   dispose(): void;
@@ -49,7 +49,7 @@ export function wirePetLetters(deps: {
     }
   });
   return {
-    open: (from) => controller.open(from),
+    open: () => controller.open(),
     side: controller.side,
     isOpen: controller.isOpen,
     dispose() {
