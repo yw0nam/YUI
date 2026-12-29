@@ -1296,3 +1296,24 @@ it("leaves out a fixed foreign window and plans for the next, and moves nothing 
   expect(none.foreign(0).outer.x).toBe(700);
   expect(none.played).toEqual([]);
 });
+
+it("skips a foreign window that is excluded, has no app name or is in use, and pushes the next", async () => {
+  const h = harness({
+    otherApps: { excluded: ["Slack"] },
+    foreign: [
+      { ownerName: null, listed: { x: 500, y: 300, width: 300, height: 680 }, check: "movable" },
+      { ownerName: "Slack", listed: { x: 700, y: 300, width: 300, height: 680 }, check: "movable" },
+      { ownerName: "Safari", listed: { x: 750, y: 300, width: 400, height: 680 }, check: "in_use" },
+      { ownerName: "Notes", listed: { x: 1200, y: 300, width: 500, height: 680 }, check: "movable" },
+    ],
+  });
+  expect(await h.push.pushNearby("push")).toBe(true);
+  await h.flush();
+  await h.advance(3700);
+  await h.advance(700);
+
+  expect(h.foreign(0).outer.x).toBe(500);
+  expect(h.foreign(1).outer.x).toBe(700);
+  expect(h.foreign(2).outer.x).toBe(750);
+  expect(h.foreign(3).outer.x).toBe(1500);
+});
