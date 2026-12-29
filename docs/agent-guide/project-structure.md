@@ -188,6 +188,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         toggletip/                   # The Toggletip: a "?" button and its text
         disclosure-row/              # The DisclosureRow: a settings row that opens its fields in place
         caution-row/                 # The CautionRow: a folded warning
+        card-window/                 # Shared opaque Cloud-puff card chrome, tinted head, standing icon, meta line and pager for the Ask and Letters windows
         tooltip/                     # The Tooltip
         tabs/                        # The Tabs control and the rail tab stylesheet of the Devtools window
         slider/                      # The Slider

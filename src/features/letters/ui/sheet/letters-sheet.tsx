@@ -1,5 +1,6 @@
-/** The letter sheet facade: mounts the folded-paper sheet, tracks open/past reading and emits read, throw and close actions. */
+/** The Letters window's sheet facade: mounts the card view, tracks open/past reading and emits read, throw and close actions. */
 
+import "../../../../ui/controls/card-window/card-window.css";
 import "./letters-sheet.css";
 import type { Letter, LettersStore } from "../../../../settings/letters/letters-store";
 import { getLocale, subscribe as subscribeLocale } from "../../../../ui/i18n";
@@ -19,6 +20,7 @@ export interface LetterRef {
 
 interface LettersSheetDeps {
   letters: Pick<LettersStore, "open" | "past" | "subscribe">;
+  face?: HTMLElement;
   name(): string;
   now(): number;
   startDragging(): void;
@@ -188,6 +190,7 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
     container,
     <LettersSheetView
       store={store}
+      face={deps.face}
       actions={{
         onPage(delta) {
           const state = store.get();

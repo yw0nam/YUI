@@ -1716,8 +1716,6 @@ const en: Record<string, string> = {
   "letters.new": "New letter",
   "letters.mark": "Open letter, unread",
   "letters.arrived": "A letter from {name} has come.",
-  "letters.newer": "Newer",
-  "letters.older": "Older",
   "letters.newer_aria": "Newer letter",
   "letters.older_aria": "Older letter",
   "letters.newer_unread": "Newer letter, unread",

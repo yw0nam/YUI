@@ -1,4 +1,4 @@
-/* The letter sheet: a folded note in its own frameless transparent window beside her. Tokens in ../../../../ui/tokens.css. */
+/* The Letters window's card: blush-tinted head, plain paragraphs, signature and foot on the shared card-window chrome (../../../../ui/controls/card-window/card-window.css). Tokens in ../../../../ui/tokens.css. */
 
 html.yui-letters-page,
 html.yui-letters-page body {
@@ -7,7 +7,7 @@ html.yui-letters-page body {
   background: transparent;
 }
 
-/* Transparent margin around the 320px sheet for its -0.6deg tilt and Cloud shadow. */
+/* Transparent margin around the 380px card for its Cloud shadow and standing letter icon. */
 .yui-letters-shell {
   display: flex;
   flex-direction: column;
@@ -20,18 +20,14 @@ html.yui-letters-page body {
 }
 
 .yui-letters {
-  position: relative;
-  width: 320px;
-  color: var(--yui-paper-ink);
-  --yui-text-dim: var(--yui-paper-ink);
-  font-family: var(--yui-font);
+  width: 380px;
+  max-height: calc(100vh - 48px);
   font-size: 16px;
   line-height: normal;
-  rotate: -0.6deg;
   opacity: 0;
   visibility: hidden;
-  transform: scale(0.9);
-  transform-origin: 0% 50%;
+  transform: scale(0.94);
+  transform-origin: 0% 40%;
   transition:
     opacity var(--yui-dur-fast) var(--yui-ease),
     transform var(--yui-dur-fast) var(--yui-ease),
@@ -39,7 +35,7 @@ html.yui-letters-page body {
 }
 
 .yui-letters[data-side="left"] {
-  transform-origin: 100% 50%;
+  transform-origin: 100% 40%;
 }
 
 .yui-letters.is-open {
@@ -52,114 +48,76 @@ html.yui-letters-page body {
     visibility 0s;
 }
 
-.yui-letters:lang(ko) {
-  word-break: keep-all;
+.yui-letters.is-capped {
+  max-height: min(500px, calc(100vh - 48px));
 }
 
 .yui-letters__box {
   position: relative;
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  box-sizing: border-box;
-  max-height: calc(100vh - 48px);
-  isolation: isolate;
-  padding: 12px 12px 10px 20px;
-  filter: var(--yui-cloud-shadow);
+  min-height: 0;
 }
 
-.yui-letters.is-capped .yui-letters__box {
-  max-height: min(500px, calc(100vh - 48px));
-}
-
-/* Folded-corner paper ground with hairline edge. */
-.yui-letters__box::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--yui-paper);
-  border-radius: 6px;
-  clip-path: polygon(0 0, calc(100% - 30px) 0, 100% 30px, 100% 100%, 0 100%);
-  box-shadow: inset 0 0 0 1px var(--yui-paper-edge);
-}
-
-/* Dog-eared top-right fold triangle. */
-.yui-letters__box::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 30px;
-  height: 30px;
-  background: color-mix(in oklab, var(--yui-paper), var(--yui-paper-hole) 70%);
-  border-radius: 0 0 0 6px;
-  clip-path: polygon(0 0, 100% 100%, 0 100%);
-}
-
-/* The head drags the window; right padding clears the 30px folded corner. */
 .yui-letters__head {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  padding: 0 26px 6px 4px;
-  border-bottom: 1px solid var(--yui-paper-margin);
-  cursor: grab;
+  --yui-card-tint: color-mix(
+    in oklab,
+    var(--yui-icon-blush) var(--yui-card-tint-mix),
+    var(--yui-cloud-puff)
+  );
   user-select: none;
   -webkit-user-select: none;
 }
 
-.yui-letters__head:active {
-  cursor: grabbing;
+.yui-letters__back {
+  flex: none;
+  margin: -3px 0 0 -6px;
 }
 
-.yui-letters__title {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--yui-fs-speech);
-  font-weight: 600;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
+.yui-letters__close {
+  flex: none;
+  margin: -4px 0 0;
 }
 
-.yui-letters .yui-btn {
-  color: var(--yui-paper-ink);
+/* Holds the pager buttons' 28px height so switching between paged and unpaged views moves nothing. */
+.yui-letters__meta {
+  min-height: 28px;
 }
 
-.yui-letters .yui-btn svg {
-  width: 16px;
-  height: 16px;
+/* Sits inside the 28px round icon button, clear of its focus ring. */
+.yui-letters__arrow.is-dot::after {
+  top: 2px;
+  right: 2px;
 }
 
-.yui-letters .yui-btn[data-variant="danger"] {
-  color: var(--yui-danger);
-  background: var(--yui-scrim-strong);
+/* An end stays focusable (aria-disabled) so keyboard focus is never dropped. */
+.yui-letters__arrow[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
 }
 
-/* Throw away stays quieter than everything else on the sheet, at the far side from Past letters. */
-.yui-letters .yui-letters__toss {
-  margin-right: auto;
-  font-weight: 400;
-  font-size: var(--yui-fs-caption);
+.yui-letters__arrow[aria-disabled="true"]:hover,
+.yui-letters__arrow[aria-disabled="true"]:active {
+  background: transparent;
+  color: var(--yui-text-dim);
+  transform: none;
 }
 
-/* Ruled at the line pitch; scrolls when longer than the cap. */
+/* Plain prose on the opaque card ground; scrolls when longer than the cap. */
 .yui-letters__body {
+  position: relative;
   flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  margin: 8px 0;
-  padding: 0 8px 0 4px;
+  margin: 0;
+  padding: 14px 17px 6px;
+  color: var(--yui-text);
   font-size: var(--yui-fs-speech);
-  line-height: 1.75em;
-  background: repeating-linear-gradient(
-    transparent 0 calc(1.75em - 1px),
-    var(--yui-paper-rule) calc(1.75em - 1px) 1.75em
-  );
-  background-attachment: local;
+  line-height: 1.65;
   scrollbar-width: thin;
-  scrollbar-color: var(--yui-paper-edge) transparent;
+  scrollbar-color: var(--yui-edge-strong) transparent;
 }
 
 .yui-letters__body.is-more {
@@ -169,8 +127,14 @@ html.yui-letters-page body {
 
 .yui-letters__body:focus-visible {
   outline: 2px solid var(--yui-accent);
-  outline-offset: 2px;
+  outline-offset: -2px;
   border-radius: var(--yui-radius-link);
+}
+
+/* When no foot sits beneath the list, follow the card's bottom group corners so the focus ring stays inside. */
+.yui-letters__body:has(~ .yui-letters__foot:empty):focus-visible {
+  border-bottom-right-radius: calc(var(--yui-radius-group) - 1px);
+  border-bottom-left-radius: calc(var(--yui-radius-group) - 1px);
 }
 
 .yui-letters__body p {
@@ -180,26 +144,27 @@ html.yui-letters-page body {
 }
 
 .yui-letters__body p + p:not(.yui-letters__sign) {
-  text-indent: 1em;
+  margin-top: 0.75em;
 }
 
-.yui-letters__body .yui-letters__sign {
-  margin-top: 1.75em;
+.yui-letters__sign {
+  margin-top: 1.15em;
   text-align: right;
   font-weight: 600;
+  color: var(--yui-text);
 }
 
 .yui-letters__body.is-plain {
-  background: none;
+  font-size: var(--yui-fs-body);
   line-height: 1.6;
 }
 
 .yui-letters__body.is-plain p + p {
-  text-indent: 0;
-  margin-top: 0.6em;
+  margin-top: 0.55em;
+  color: var(--yui-text-dim);
 }
 
-/* 140ms opacity fade of the words only when paging or switching views, so the sheet never jumps. */
+/* 140ms opacity fade of the words only when paging or switching views, so the card never jumps. */
 .yui-letters__content.is-swap {
   animation: yui-letters-fade var(--yui-dur-fast) var(--yui-ease);
 }
@@ -215,7 +180,7 @@ html.yui-letters-page body {
   display: none;
   align-self: center;
   flex: none;
-  margin: -6px 0 2px;
+  margin: 4px 0 0;
 }
 
 .yui-letters__on.is-on {
@@ -227,8 +192,8 @@ html.yui-letters-page body {
   pointer-events: none;
 }
 
-.yui-letters .yui-letters__on .yui-btn {
-  border-color: var(--yui-paper-edge);
+.yui-letters__on .yui-btn {
+  border-color: var(--yui-edge-strong);
   min-height: 1.5rem;
   width: 3.5rem;
   padding: 0;
@@ -240,7 +205,8 @@ html.yui-letters-page body {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px;
+  gap: 6px;
+  padding: 8px 17px 14px;
 }
 
 .yui-letters__foot:empty {
@@ -251,40 +217,10 @@ html.yui-letters-page body {
   justify-content: flex-start;
 }
 
-.yui-letters__pager {
-  display: flex;
-  flex: 1 0 100%;
-  align-items: center;
-  justify-content: space-between;
-  font-size: var(--yui-fs-sub);
-  font-variant-numeric: tabular-nums;
-}
-
-.yui-letters__arrow {
-  position: relative;
-}
-
-.yui-letters__arrow.is-new::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 6px;
-  height: 6px;
-  border-radius: var(--yui-radius-pill);
-  background: var(--yui-accent);
-}
-
-/* An end stays focusable (aria-disabled) so keyboard focus is never dropped. */
-.yui-letters .yui-letters__arrow[aria-disabled="true"] {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.yui-letters .yui-letters__arrow[aria-disabled="true"]:hover,
-.yui-letters .yui-letters__arrow[aria-disabled="true"]:active {
-  background: transparent;
-  transform: none;
+/* Throw away stays quieter than Past letters, at the opposite end of the foot. */
+.yui-letters__toss {
+  margin-right: auto;
+  font-weight: 500;
 }
 
 .yui-letters__past {
@@ -295,19 +231,21 @@ html.yui-letters-page body {
 }
 
 .yui-letters__past li + li {
-  border-top: 1px solid var(--yui-paper-rule);
+  border-top: 1px solid var(--yui-edge);
 }
 
 .yui-letters__past-btn {
   display: block;
   width: 100%;
-  padding: 8px 4px;
+  padding: 9px 6px;
   border: 0;
+  border-radius: var(--yui-radius-control);
   background: none;
-  color: inherit;
+  color: var(--yui-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background-color var(--yui-dur-fast) var(--yui-ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -332,6 +270,8 @@ html.yui-letters-page body {
 
 .yui-letters__past-when {
   display: block;
+  margin-top: 2px;
+  color: var(--yui-text-dim);
   font-size: var(--yui-fs-caption);
 }
 

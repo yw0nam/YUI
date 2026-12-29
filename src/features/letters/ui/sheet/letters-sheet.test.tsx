@@ -21,7 +21,7 @@ function mustWrite(
   return res;
 }
 
-function setup(opts?: { now?: number; markReadOnRead?: boolean }) {
+function setup(opts?: { now?: number; markReadOnRead?: boolean; face?: HTMLElement }) {
   const now = opts?.now ?? 10_000_000;
   const store = createLettersStore();
   const host = document.createElement("div");
@@ -34,6 +34,7 @@ function setup(opts?: { now?: number; markReadOnRead?: boolean }) {
 
   const sheet = createLettersSheet(host, {
     letters: store,
+    face: opts?.face,
     name: () => "Yui",
     now: () => now,
     startDragging: () => {},
@@ -263,5 +264,16 @@ describe("createLettersSheet", () => {
       mustWrite(store, { id: open.id, text: "Open want, rewritten." }, 3000);
     });
     expect(document.activeElement).toBe(closeBtn);
+  });
+
+  it("mounts her face element in the card head when provided", () => {
+    const face = document.createElement("span");
+    face.dataset.testid = "letter-face";
+    const { host, sheet } = setup({ face });
+
+    act(() => sheet.enter({ side: "left" }));
+    const head = host.querySelector(".yui-letters__head");
+    expect(head?.contains(face)).toBe(true);
+    expect(head?.textContent).toContain("Yui");
   });
 });

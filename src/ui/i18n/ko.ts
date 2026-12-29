@@ -1702,8 +1702,6 @@ const ko: Record<string, string> = {
   "letters.new": "새 편지",
   "letters.mark": "편지 열기, 아직 안 읽음",
   "letters.arrived": "{name}에게서 편지가 왔어요.",
-  "letters.newer": "최근",
-  "letters.older": "예전",
   "letters.newer_aria": "더 최근 편지",
   "letters.older_aria": "더 예전 편지",
   "letters.newer_unread": "더 최근 편지, 아직 안 읽음",

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <title>Her letters (#2867)</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- #2867: her own time, and the letters that tell the user what she wants to do. A folded note, an
-     envelope beside her, Letters under More. Links the app's real stylesheets by relative path and
-     reuses an AvatarSample_A render from ./focus-together-assets/; the sitting still is one frame of
-     ./seated-panels-assets/hip.webp with its tool panels wiped, embedded here. Open
-     straight from disk. Every letter is synthetic.
+<!-- #2867: her own time, and the letters that tell the user what she wants to do. A 380px card window
+     on the shared card-window chrome, an envelope mark beside her, Letters under More. Links the app's
+     real stylesheets by relative path and reuses an AvatarSample_A render from ./focus-together-assets/;
+     the sitting still is one frame of ./seated-panels-assets/hip.webp with its tool panels wiped,
+     embedded here. Open straight from disk. Every letter is synthetic.
      Envelope placement: the envelope hangs at waist height beside her inside her own window, on the
-     side the letter sheet opens (the side with room, or the side that shows while she peeks), so it
+     side the letter card opens (the side with room, or the side that shows while she peeks), so it
      goes wherever she sits, peeks or walks. -->
 <link rel="stylesheet" href="../../src/ui/tokens.css">
 <link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
@@ -19,9 +19,13 @@
 <link rel="stylesheet" href="../../src/ui/chips/status-label.css">
 <link rel="stylesheet" href="../../src/ui/chips/floating-chip/floating-chip.css">
 <link rel="stylesheet" href="../../src/ui/glyph/icon/icon.css">
+<link rel="stylesheet" href="../../src/ui/avatar/avatar.css">
 <link rel="stylesheet" href="../../src/ui/controls/button/button.css">
+<link rel="stylesheet" href="../../src/ui/controls/card-window/card-window.css">
 <link rel="stylesheet" href="../../src/features/character-menu/ui/character-menu.css">
 <link rel="stylesheet" href="../../src/features/things-to-do/ui/things-popover.css">
+<link rel="stylesheet" href="../../src/features/letters/ui/sheet/letters-sheet.css">
+<link rel="stylesheet" href="../../src/features/letters/ui/mark/letter-mark.css">
 <style>
 @font-face {
   font-family: "Pretendard JP Variable";
@@ -75,81 +79,24 @@ body { color: var(--yui-text); font: 13px/1.5 var(--yui-font); padding: 0 20px; 
 .m-seg { display: flex; flex-wrap: wrap; gap: 4px; }
 .m-ctl p { margin: 4px 0 0; color: var(--yui-text-dim); font-size: 12px; }
 
-/* ── Envelope beside her ──
-   Arrival is rare (a new letter) and states "something is here" without a line or sound:
-   320ms rise and fade on --yui-ease, once, no loop. Leaving after it is read: 140ms. Reduced motion: fade only. */
-.env {
-  position: absolute; z-index: 3; display: grid; place-items: center; box-sizing: border-box; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto;
-  opacity: 0; visibility: hidden; transform: translateY(10px) scale(0.92);
-  transition: opacity var(--yui-dur-fast) var(--yui-ease), transform var(--yui-dur-fast) var(--yui-ease), visibility 0s linear var(--yui-dur-fast), top var(--yui-dur) var(--yui-ease);
+/* Mock positioning for the real .yui-letters card inside the 900x760 desk stage. */
+.m-sheet-pos {
+  position: absolute;
+  z-index: 4;
 }
-.env.is-on { opacity: 1; visibility: visible; transform: none; transition: opacity 320ms var(--yui-ease), transform 320ms var(--yui-ease), visibility 0s, top var(--yui-dur) var(--yui-ease); }
-.env:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: 2px; border-radius: var(--yui-radius-row); }
-/* The sticker itself, held in the air at her waist. Its left edge and height follow her pose. */
-.env { left: 66px; top: 272px; width: 56px; height: 56px; }
-.env svg { width: 56px; height: 56px; rotate: -8deg; filter: drop-shadow(0 4px 8px oklch(0.2 0.04 3 / 0.34)); }
-@media (hover: hover) and (pointer: fine) { .env.is-on:hover { transform: scale(1.05); } }
-.env.is-on:active { transform: scale(0.95); }
 
-/* ── Letter sheet: a folded note in its own small window 12px beside her ──
-   Opens out of the envelope (from the menu, out of the More pill's side): 200ms fade and scale from 0.9
-   on --yui-ease, with its origin at that point, so it reads as unfolding from there. Closes back the same
-   way in 140ms. Reduced motion: fade only. */
-.sheet {
-  position: absolute; width: 320px; z-index: 4; color: var(--yui-paper-ink); --yui-text-dim: var(--yui-paper-ink); font-size: 16px; line-height: normal; rotate: -0.6deg;
-  opacity: 0; visibility: hidden; transform: scale(0.9);
-  transition: opacity var(--yui-dur-fast) var(--yui-ease), transform var(--yui-dur-fast) var(--yui-ease), visibility 0s linear var(--yui-dur-fast);
+.m-sheet-pos .yui-letters {
+  max-height: var(--sheet-max, 500px);
 }
-.sheet.is-open { opacity: 1; visibility: visible; transform: none; transition: opacity var(--yui-dur) var(--yui-ease), transform var(--yui-dur) var(--yui-ease), visibility 0s; }
-.sheet:lang(ko) { word-break: keep-all; }
-.sheet__box { position: relative; display: flex; flex-direction: column; box-sizing: border-box; max-height: var(--sheet-max, 500px); isolation: isolate; padding: 12px 12px 10px 20px; filter: var(--yui-cloud-shadow); }
-.sheet__box::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--yui-paper); border-radius: 6px; clip-path: polygon(0 0, calc(100% - 30px) 0, 100% 30px, 100% 100%, 0 100%); box-shadow: inset 0 0 0 1px var(--yui-paper-edge); }
-.sheet__box::after { content: ""; position: absolute; top: 0; right: 0; width: 30px; height: 30px; background: color-mix(in oklab, var(--yui-paper), var(--yui-paper-hole) 70%); border-radius: 0 0 0 6px; clip-path: polygon(0 0, 100% 100%, 0 100%); }
-.sheet__head { display: flex; flex: none; align-items: center; gap: 6px; padding: 0 26px 6px 4px; border-bottom: 1px solid var(--yui-paper-margin); }
-.sheet__title { flex: 1; min-width: 0; font-size: var(--yui-fs-speech); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
-.sheet .yui-btn { color: var(--yui-paper-ink); }
-.sheet .yui-btn svg { width: 16px; height: 16px; }
-.sheet .yui-btn[data-variant="danger"] { color: var(--yui-danger); background: var(--yui-scrim-strong); }
-/* Throw away stays quieter than everything else on the sheet, at the far side from Past letters. */
-.sheet .yui-btn[data-act="ask"] { margin-right: auto; font-weight: 400; font-size: var(--yui-fs-caption); }
-/* Paging and Past letters: 140ms crossfade of the words only, so the sheet never jumps. Ruled at the line pitch. */
-.sheet__body { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 8px 0; padding: 0 8px 0 4px; font-size: var(--yui-fs-speech); line-height: 1.75em;
-  background: repeating-linear-gradient(transparent 0 calc(1.75em - 1px), var(--yui-paper-rule) calc(1.75em - 1px) 1.75em); background-attachment: local; }
-.sheet__body.is-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 48px), transparent); mask-image: linear-gradient(#000 calc(100% - 48px), transparent); }
-.sheet__body.is-swap { animation: fade var(--yui-dur-fast) var(--yui-ease); }
-@keyframes fade { from { opacity: 0; } }
-.sheet__body:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: 2px; border-radius: var(--yui-radius-link); }
-.sheet__body p { margin: 0; text-wrap: pretty; }
-.sheet__body p + p:not(.sheet__sign) { text-indent: 1em; }
-.sheet__body .sheet__sign { margin-top: 1.75em; text-align: right; font-weight: 600; }
-/* A cut letter says it goes on: the words fade and a down arrow stands under them; a press reads on. */
-.sheet__on { display: none; align-self: center; flex: none; margin: -6px 0 2px; }
-.sheet__on.is-on { display: block; }
-.sheet .sheet__on .yui-btn { border-color: var(--yui-paper-edge); min-height: 1.5rem; width: 3.5rem; padding: 0; }
-.sheet__foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; }
-.sheet__foot:empty { display: none; }
-.sheet__foot.is-asking { justify-content: flex-start; }
-.sheet__pager { display: flex; flex: 1 0 100%; align-items: center; justify-content: space-between; font-size: var(--yui-fs-sub); font-variant-numeric: tabular-nums; }
-.arrow { position: relative; }
-.arrow.is-new::after { content: ""; position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--yui-accent); }
-.arrow:disabled { opacity: 0.35; cursor: default; }
-.past { list-style: none; margin: 0; padding: 0; line-height: 1.5; }
-.past li + li { border-top: 1px solid var(--yui-paper-rule); }
-.past button { display: block; width: 100%; padding: 8px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.past button:hover { background: var(--yui-hover); }
-.past button:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: -2px; }
-.past .first { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: var(--yui-fs-body); font-weight: 600; }
-.past .when { display: block; font-size: var(--yui-fs-caption); }
-.sheet__body.is-plain { background: none; line-height: 1.6; }
-.sheet__body.is-plain p + p { text-indent: 0; margin-top: 0.6em; }
 
 .m-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--yui-accent); flex: none; }
 .m-menu { font-size: 16px; line-height: normal; }
 .m-menu .yui-cmenu { z-index: 5; }
 
 /* Reduced motion: every surface keeps its duration and only fades. */
-@media (prefers-reduced-motion: reduce) { .env, .env.is-on, .env.is-on:hover, .sheet, .sheet.is-open { transform: none; } .m-win.is-walking { animation: none; } }
-.is-still .env, .is-still .env.is-on, .is-still .env.is-on:hover, .is-still .sheet, .is-still .sheet.is-open, .is-still .yui-things-pop { transform: none; }
+@media (prefers-reduced-motion: reduce) { .m-win.is-walking { animation: none; } }
+.is-still .yui-letter-mark-pos { transition: none; }
+.is-still .yui-letter-mark, .is-still .yui-letter-mark.is-on, .is-still .yui-letter-mark.is-on:hover, .is-still .yui-letters, .is-still .yui-letters.is-open, .is-still .yui-things-pop { transform: none; }
 .is-still .yui-bubble { transition-property: opacity !important; }
 </style>
 </head>
@@ -177,7 +124,7 @@ body { color: var(--yui-text); font: 13px/1.5 var(--yui-font); padding: 0 20px; 
                 <div class="yui-bubble__box" id="box"><div class="yui-bubble__scroll"><span class="yui-bubble__text" id="line"></span></div><span class="yui-bubble__speech-action" id="actions" hidden></span></div>
               </div></div></div>
             </div>
-            <button type="button" class="env" id="env"></button>
+            <div class="yui-letter-mark-pos" id="envPos"><button type="button" class="yui-letter-mark" id="env"></button></div>
             <form class="yui-input" id="composer" onsubmit="return false">
               <div class="yui-things-pop" id="things"></div>
               <div class="yui-input__row">
@@ -189,14 +136,16 @@ body { color: var(--yui-text); font: 13px/1.5 var(--yui-font); padding: 0 20px; 
         </div>
         <div class="m-other" id="over" style="z-index:2"></div>
         <div class="m-menu" id="menu"></div>
-        <section class="sheet" id="sheet" role="dialog">
-          <div class="sheet__box" id="sheetBox">
-            <div class="sheet__head" id="head"></div>
-            <div class="sheet__body" id="body" tabindex="0"></div>
-            <div class="sheet__on" id="on"></div>
-            <div class="sheet__foot" id="foot"></div>
-          </div>
-        </section>
+        <div class="m-sheet-pos" id="sheetPos">
+          <section class="yui-card-window yui-letters" id="sheet" role="dialog">
+            <div class="yui-letters__box" id="sheetBox">
+              <div class="yui-card-window__head yui-letters__head" id="head"></div>
+              <section class="yui-letters__body" id="body" tabindex="0"><div class="yui-letters__content" id="content"></div></section>
+              <div class="yui-letters__on" id="on"></div>
+              <div class="yui-letters__foot" id="foot"></div>
+            </div>
+          </section>
+        </div>
       </div>
       <div class="m-bar">
         <button type="button" class="m-btn" id="prev">Previous</button>
@@ -328,18 +277,19 @@ function drawHer() {
   g.drawImage(im, 0, 0, 480, h, 0, 0, 480, h);
 }
 
-/* Where she is: her window's desk position, the side the sheet opens, and the envelope's spot in her window. */
+/* Where she is: her window's desk position, the side the card opens, and the envelope's spot in her window. */
 const POSES = {
-  stand: { x: 390, side: "left", env: [66, 272] },
-  perch: { x: 390, side: "left", env: [54, 310] },
-  peek: { x: 390, side: "left", env: [30, 272] },
-  walk: { x: 390, side: "left", env: [66, 272] },
+  stand: { x: 430, side: "left", env: [66, 272] },
+  perch: { x: 430, side: "left", env: [54, 310] },
+  peek: { x: 430, side: "left", env: [30, 272] },
+  walk: { x: 430, side: "left", env: [66, 272] },
   mirror: { x: 40, side: "right", env: [278, 272] },
 };
 const pose = () => POSES[U.pose];
 const WIN_Y = 130, DESK_H = 760;
 let noticed = false, from = "envelope", hurtTimer = 0;
 
+const faceHtml = () => '<span class="yui-uc__avatar" style="--yui-uc-size:16px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 12)" aria-hidden="true"><img class="is-cropped" src="focus-together-assets/stand.webp" style="--yui-crop-size:0.045;--yui-crop-x:0.058;--yui-crop-y:0.032" alt=""></span>';
 const btn = (cls, act, inner, attrs = "") => `<button type="button" class="${cls}" data-act="${act}" ${attrs}>${inner}</button>`;
 const yb = (act, label, variant = "quiet", attrs = "") => btn("yui-btn", act, label, `data-variant="${variant}" data-size="sm" ${attrs}`);
 const ib = (act, path, label, extra = "", attrs = "") => btn(`yui-btn ${extra}`, act, line(path), `data-variant="quiet" data-size="sm" data-icon-only aria-label="${label}" title="${label}" ${attrs}`);
@@ -357,62 +307,65 @@ const openIds = () => [...Array(U.count).keys()].filter((i) => !U.tossed.include
 
 /* Out of the envelope; from the menu, out of the side the More pill stood on. */
 function placeSheet() {
-  const sheet = $("sheet"), box = $("sheetBox"), p = pose();
-  sheet.style.setProperty("--sheet-max", `${S.size === "140" ? DESK_H - 32 : 500}px`);
-  const left = p.side === "left" ? p.x - 12 - 320 : p.x + 412;
-  const top = Math.max(16, Math.min(WIN_Y + 66, DESK_H - 16 - box.offsetHeight));
-  sheet.style.left = `${left}px`;
-  sheet.style.top = `${top}px`;
-  const env = [p.x + p.env[0] + 28, WIN_Y + (parseFloat($("env").style.top) || p.env[1]) + 28];
+  const pos = $("sheetPos"), sheet = $("sheet"), p = pose();
+  pos.style.setProperty("--sheet-max", `${S.size === "140" ? DESK_H - 36 : 500}px`);
+  const left = p.side === "left" ? p.x - 12 - 380 : p.x + 412;
+  const top = Math.max(24, Math.min(WIN_Y + 66, DESK_H - 24 - sheet.offsetHeight));
+  pos.style.left = `${left}px`;
+  pos.style.top = `${top}px`;
+  sheet.dataset.side = p.side;
+  const env = [p.x + p.env[0] + 28, WIN_Y + p.env[1] + 28];
   const more = [p.x + 44, WIN_Y + 104 + 2 * 54 + 23];
   const [x, y] = from === "menu" ? more : env;
-  sheet.style.transformOrigin = `${x > left + 160 ? "100%" : "0%"} ${y - top}px`;
+  sheet.style.transformOrigin = `${x > left + 190 ? "100%" : "0%"} ${y - top}px`;
 }
 
 function renderSheet(swap) {
   const t = L[S.lang], sheet = $("sheet");
   sheet.lang = S.lang;
   sheet.setAttribute("aria-label", t.letters);
+  sheet.classList.toggle("is-capped", S.size === "100");
   if (!U.sheet) { sheet.classList.remove("is-open"); return; }   // keep the words while it closes
-  const close = ib("close", CROSS, t.close);
-  const title = (main) => `<div class="sheet__title">${main}</div>`;
+  const close = ib("close", CROSS, t.close, "yui-letters__close");
+  const titleEl = (main) => `<div class="yui-card-window__title">${main}</div>`;
   const toPast = () => (pastLeft() ? yb("past", t.past) : "");
-  const toss = () => (U.confirm ? yb("toss", t.tossAsk, "danger") + yb("keep", t.cancel) : yb("ask", t.toss));
-  let head, body, foot = "", plain = false;
+  const toss = () => (U.confirm ? yb("toss", t.tossAsk, "danger") + yb("keep", t.cancel) : btn("yui-btn yui-letters__toss", "ask", t.toss, 'data-variant="quiet" data-size="sm"'));
+  let titleRow, pager = "", body, foot = "", plain = false;
   if (U.sheet === "open") {
     const l = t.open3[U.letter], ids = openIds(), pos = ids.indexOf(U.letter);
-    const newAt = (d) => (U.unread.some((u) => d * (u - U.letter) > 0) ? "is-new" : "");
-    const arrow = (d, path, label, off) => btn(`yui-btn arrow ${newAt(d)}`, `page${d > 0 ? "+" : "-"}`, d < 0 ? line(path) + label : label + line(path), `data-variant="quiet" data-size="sm" ${off ? "disabled" : ""}`);
-    head = title(l.when) + close;
-    body = paras(l.text) + `<p class="sheet__sign">${t.name}</p>`;
-    // Index 0 is the newest, so the left arrow is Newer and the right one Older.
-    foot = (ids.length > 1 ? `<div class="sheet__pager">${arrow(-1, CHEV_L, t.newer, pos === 0)}<span>${pos + 1}/${ids.length}</span>${arrow(1, CHEV_R, t.older, pos === ids.length - 1)}</div>` : "")
-      + toss() + (U.confirm ? "" : toPast());
+    const newAt = (d) => (U.unread.some((u) => d * (u - U.letter) > 0) ? "is-dot" : "");
+    const arrow = (d, path, label, off) => ib(`page${d > 0 ? "+" : "-"}`, path, label, `yui-card-window__arrow yui-letters__arrow ${newAt(d)}`, off ? 'aria-disabled="true"' : "");
+    titleRow = titleEl(l.when) + close;
+    if (ids.length > 1) {
+      pager = `<div class="yui-card-window__pager"><span class="yui-card-window__count" aria-live="polite">${pos + 1}/${ids.length}</span>${arrow(-1, CHEV_L, t.newer, pos === 0)}${arrow(1, CHEV_R, t.older, pos === ids.length - 1)}</div>`;
+    }
+    body = paras(l.text) + `<p class="yui-letters__sign">${t.name}</p>`;
+    foot = toss() + (U.confirm ? "" : toPast());
   } else if (U.sheet === "past") {
     plain = true;
-    head = ib("home", CHEV_L, t.back) + title(t.past) + close;
-    body = `<ul class="past">${t.pastList.map((l, i) => U.deleted.includes(i) ? "" : `<li>${btn("", "p" + i, `<span class="first">${l.text.join(" ")}</span><span class="when">${l.when}</span>`)}</li>`).join("")}</ul>`;
+    titleRow = ib("home", CHEV_L, t.back, "yui-letters__back") + titleEl(t.past) + close;
+    body = `<ul class="yui-letters__past">${t.pastList.map((l, i) => U.deleted.includes(i) ? "" : `<li>${btn("yui-letters__past-btn", "p" + i, `<span class="yui-letters__past-first">${l.text.join(" ")}</span><span class="yui-letters__past-when">${l.when}</span>`)}</li>`).join("")}</ul>`;
   } else if (U.sheet === "pastone") {
     const l = t.pastList[U.p];
-    head = ib("past", CHEV_L, t.back) + title(l.when) + close;
-    body = paras(l.text) + `<p class="sheet__sign">${t.name}</p>`;
+    titleRow = ib("past", CHEV_L, t.back, "yui-letters__back") + titleEl(l.when) + close;
+    body = paras(l.text) + `<p class="yui-letters__sign">${t.name}</p>`;
     foot = toss();
   } else {
     plain = true;
-    head = title(t.letters) + close;
+    titleRow = titleEl(t.letters) + close;
     if (pastLeft()) { body = `<p>${t.nonew}</p>`; foot = toPast(); }
     else if (U.ownTime) body = `<p>${t.ownTime}</p><p>${t.noneTitle}</p>`;
     else { body = `<p>${t.noneTitle}</p><p>${t.noneText}</p>`; foot = yb("things", t.openThings, "soft"); }
   }
-  $("head").innerHTML = head;
-  $("body").innerHTML = body;
+  $("head").innerHTML = `<span class="yui-card-window__kind">${icon("letter", 60)}</span><div class="yui-card-window__titles"><div class="yui-card-window__title-row">${titleRow}</div><div class="yui-card-window__meta yui-letters__meta"><span class="yui-card-window__face">${faceHtml()}</span><span class="yui-card-window__name">${t.name}</span>${pager}</div></div>`;
+  $("content").innerHTML = body;
   $("foot").innerHTML = foot;
   $("foot").classList.toggle("is-asking", U.confirm);
   $("on").innerHTML = ib("readon", '<path d="M6.5 9.5 12 15l5.5-5.5"/>', t.readOn);
-  const b = $("body");
+  const b = $("body"), c = $("content");
   b.classList.toggle("is-plain", plain);
   b.scrollTop = 0;
-  if (swap) { b.classList.remove("is-swap"); void b.offsetWidth; b.classList.add("is-swap"); }
+  if (swap) { c.classList.remove("is-swap"); void c.offsetWidth; c.classList.add("is-swap"); }
   fade(true);
   placeSheet();
   sheet.classList.add("is-open");
@@ -420,11 +373,11 @@ function renderSheet(swap) {
 /* The arrow's row is measured with the arrow out of the way, so showing it never hides the need for it. */
 function fade(measure) {
   const b = $("body"), on = $("on");
-  if (measure === true) on.classList.remove("is-on");
+  if (measure === true) on.classList.remove("is-on", "is-at-end");
   if (measure === true) on.classList.toggle("is-on", b.scrollHeight - b.clientHeight > 2);
   const more = b.scrollHeight - b.scrollTop - b.clientHeight > 2;
   b.classList.toggle("is-more", more);
-  on.style.visibility = more ? "" : "hidden";
+  on.classList.toggle("is-at-end", !more);
 }
 $("body").addEventListener("scroll", fade);
 
@@ -468,9 +421,9 @@ function renderThings() {
 
 /* The envelope stays 8px above the bubble's puffs when the bubble rises to meet it. */
 function place() {
-  const env = $("env"), b = $("bubble"), [x, y] = pose().env;
-  env.style.left = `${x}px`;
-  env.style.top = `${b.classList.contains("is-visible") ? Math.min(y, b.offsetTop - 34 - 8 - 56) : y}px`;
+  const pos = $("envPos"), b = $("bubble"), [x, y] = pose().env;
+  const top = b.classList.contains("is-visible") ? Math.min(y, b.offsetTop - 34 - 8 - 56) : y;
+  pos.style.transform = `translate3d(${x}px, ${top}px, 0)`;
 }
 
 function render(swap) {

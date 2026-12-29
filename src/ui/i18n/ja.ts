@@ -1726,8 +1726,6 @@ const ja: Record<string, string> = {
   "letters.new": "新しい手紙",
   "letters.mark": "手紙を開く、未読",
   "letters.arrived": "{name}から手紙が届きました。",
-  "letters.newer": "新しい",
-  "letters.older": "古い",
   "letters.newer_aria": "新しいほうの手紙",
   "letters.older_aria": "古いほうの手紙",
   "letters.newer_unread": "新しいほうの手紙、未読",

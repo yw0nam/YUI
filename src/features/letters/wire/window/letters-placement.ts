@@ -9,8 +9,8 @@ import {
 } from "../../../../io/window/geometry/tauri-frame-window";
 import { nearestWorkArea } from "../../../../io/window/geometry/threads-position";
 
-/** The sheet's 320px note and its 24px transparent margin on both sides. */
-const LETTERS_WINDOW_WIDTH = 368;
+/** The sheet's 380px card and its 24px transparent margin on both sides. */
+const LETTERS_WINDOW_WIDTH = 428;
 /** The gap kept between a dragged window and the work area's edge. */
 const INSET_PX = 12;
 

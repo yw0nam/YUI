@@ -19,10 +19,11 @@ import {
   createLettersStore,
   localStorageLetters,
 } from "../../../../settings/letters/letters-store";
-import { presetNameFor } from "../../../../settings/preset/active-preset";
+import { presetEntryFor, presetNameFor } from "../../../../settings/preset/active-preset";
 import { readBoundPresetId } from "../../../../settings/preset/bound-preset";
 import { windowLabel } from "../../../../settings/preset/pet-windows";
 import { createPresetRegistry } from "../../../../settings/preset/preset-registry";
+import { avatarEl } from "../../../../ui/avatar/avatar";
 import { reloadFromStorage as reloadLocale } from "../../../../ui/i18n";
 import { applyTextScale } from "../../../../ui/theme/apply-text-scale";
 import { applyTheme } from "../../../../ui/theme/apply-theme";
@@ -45,6 +46,7 @@ export async function wireLettersPage(deps: {
   const settingsBridge = createSettingsBridge(undefined, { windowKind: "letters" });
   const sheet = createLettersSheet(deps.app, {
     letters,
+    face: avatarEl(presetEntryFor(registry.get(), boundId), 16),
     name: () => presetNameFor(registry.get(), boundId),
     now: Date.now,
     startDragging: () => void startDragging("letters"),

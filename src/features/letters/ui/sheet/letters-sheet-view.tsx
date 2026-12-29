@@ -1,4 +1,4 @@
-/** The letter sheet view: folded note, ruled paragraphs, pager, past list, empty notes and inline throw-away confirm. */
+/** The Letters window's card view: blush-tinted head with her face and pager, plain paragraphs, signature, past list, empty notes and inline throw-away confirm. */
 
 import clsx from "clsx";
 import {
@@ -19,11 +19,13 @@ import {
   ICON_ATTRS,
   SMALL_CROSS_PATHS,
 } from "../../../../ui/glyph/glyph-markup";
+import { Icon } from "../../../../ui/glyph/icon/icon";
 import { type Locale, t } from "../../../../ui/i18n";
 import type { DrawStore } from "../../../../ui/react-root/draw-store";
+import { RefMount } from "../../../../ui/ref-mount/ref-mount";
 import { letterDate } from "./letter-date";
 
-/** Sheet height cap at 100 % text; larger text sizes expand to the window's work area. */
+/** Card height cap at 100 % text; larger text sizes expand to the window's work area. */
 const SHEET_CAP_PX = 500;
 /** Margin left visible when the down arrow steps through a long letter. */
 const READ_ON_OVERLAP_PX = 56;
@@ -62,6 +64,7 @@ interface LettersSheetViewActions {
 
 interface LettersSheetViewProps {
   store: DrawStore<LettersSheetDraw>;
+  face?: HTMLElement;
   actions: LettersSheetViewActions;
 }
 
@@ -82,7 +85,7 @@ function currentTextScale(doc: Document): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
 }
 
-export function LettersSheetView({ store, actions }: LettersSheetViewProps) {
+export function LettersSheetView({ store, face, actions }: LettersSheetViewProps) {
   const draw = useSyncExternalStore(store.subscribe, store.get);
   const {
     open,
@@ -100,7 +103,7 @@ export function LettersSheetView({ store, actions }: LettersSheetViewProps) {
   } = draw;
 
   const shellRef = useRef<HTMLDivElement>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
   const bodyRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const arrowWrapRef = useRef<HTMLDivElement>(null);
@@ -131,18 +134,18 @@ export function LettersSheetView({ store, actions }: LettersSheetViewProps) {
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
   }, [swapKey]);
 
-  // Measure sheet height and clipping on content, mode, locale or box resize.
+  // Measure card height and clipping on content, mode, locale or card resize.
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-measure whenever rendered content or layout inputs change.
   useLayoutEffect(() => {
     const shell = shellRef.current;
-    const box = boxRef.current;
+    const card = cardRef.current;
     const body = bodyRef.current;
     const content = contentRef.current;
     const arrow = arrowWrapRef.current;
-    if (!shell || !box || !body || !content || !arrow) return;
+    if (!shell || !card || !body || !content || !arrow) return;
 
     function measure(): void {
-      if (!shell || !box || !body || !arrow) return;
+      if (!shell || !card || !body || !arrow) return;
       const scale = currentTextScale(shell.ownerDocument);
       const isCapped = scale <= 1;
       setCapped(isCapped);
@@ -158,7 +161,7 @@ export function LettersSheetView({ store, actions }: LettersSheetViewProps) {
         (Number.parseFloat(shellStyle.paddingTop) || 0) +
         (Number.parseFloat(shellStyle.paddingBottom) || 0);
       const cut = Math.max(0, body.scrollHeight - body.clientHeight);
-      const naturalBox = box.offsetHeight + cut - (canScroll ? 0 : arrow.offsetHeight);
+      const naturalBox = card.offsetHeight + cut - (canScroll ? 0 : arrow.offsetHeight);
       if (naturalBox <= 0) return;
 
       const targetBox = isCapped ? Math.min(naturalBox, SHEET_CAP_PX) : naturalBox;
@@ -172,7 +175,7 @@ export function LettersSheetView({ store, actions }: LettersSheetViewProps) {
     measure();
     if (typeof ResizeObserver !== "function") return;
     const ro = new ResizeObserver(measure);
-    ro.observe(box);
+    ro.observe(card);
     ro.observe(content);
     return () => ro.disconnect();
   }, [open, past, mode, selectedId, confirm, locale, swapKey]);
@@ -247,37 +250,113 @@ export function LettersSheetView({ store, actions }: LettersSheetViewProps) {
   return (
     <div ref={shellRef} className="yui-letters-shell">
       <section
-        className={clsx("yui-letters", shown && "is-open", capped && "is-capped")}
+        ref={cardRef}
+        className={clsx(
+          "yui-card-window",
+          "yui-letters",
+          shown && "is-open",
+          capped && "is-capped",
+        )}
         role="dialog"
         aria-label={t("letters.title")}
         lang={locale}
         data-side={side}
       >
-        <div ref={boxRef} className="yui-letters__box">
-          <div className="yui-letters__head" onPointerDown={handleHeadPointerDown}>
-            {showBack && (
-              <Button
-                variant="quiet"
-                size="sm"
-                iconOnly
-                aria-label={t("letters.back")}
-                title={t("letters.back")}
-                onClick={mode === "pastone" ? actions.onShowPast : actions.onBackFromPast}
-              >
-                <Glyph attrs={ICON_ATTRS} paths={CHEVRON_LEFT_PATHS} />
-              </Button>
-            )}
-            <div className="yui-letters__title">{title}</div>
-            <Button
-              variant="quiet"
-              size="sm"
-              iconOnly
-              aria-label={t("letters.close")}
-              title={t("letters.close")}
-              onClick={actions.onClose}
-            >
-              <Glyph attrs={ICON_ATTRS} paths={SMALL_CROSS_PATHS} />
-            </Button>
+        <div className="yui-letters__box">
+          <div
+            className="yui-card-window__head yui-letters__head"
+            onPointerDown={handleHeadPointerDown}
+          >
+            <span className="yui-card-window__kind">
+              <Icon name="letter" size={60} />
+            </span>
+            <div className="yui-card-window__titles">
+              <div className="yui-card-window__title-row">
+                {showBack && (
+                  <Button
+                    variant="quiet"
+                    size="sm"
+                    iconOnly
+                    className="yui-letters__back"
+                    aria-label={t("letters.back")}
+                    title={t("letters.back")}
+                    onClick={mode === "pastone" ? actions.onShowPast : actions.onBackFromPast}
+                  >
+                    <Glyph attrs={ICON_ATTRS} paths={CHEVRON_LEFT_PATHS} />
+                  </Button>
+                )}
+                <div className="yui-card-window__title">{title}</div>
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  iconOnly
+                  className="yui-letters__close"
+                  aria-label={t("letters.close")}
+                  title={t("letters.close")}
+                  onClick={actions.onClose}
+                >
+                  <Glyph attrs={ICON_ATTRS} paths={SMALL_CROSS_PATHS} />
+                </Button>
+              </div>
+              <div className="yui-card-window__meta yui-letters__meta">
+                {face && (
+                  <RefMount
+                    className="yui-card-window__face"
+                    mount={(host) => {
+                      host.append(face);
+                      return () => face.remove();
+                    }}
+                    deps={[face]}
+                  />
+                )}
+                <span className="yui-card-window__name" title={name}>
+                  {name}
+                </span>
+                {mode === "open" && shownOpen && open.length > 1 && (
+                  <div className="yui-card-window__pager">
+                    <span className="yui-card-window__count" aria-live="polite">
+                      {`${openIndex + 1}/${open.length}`}
+                    </span>
+                    <Button
+                      variant="quiet"
+                      size="sm"
+                      iconOnly
+                      className={clsx(
+                        "yui-card-window__arrow",
+                        "yui-letters__arrow",
+                        hasNewerUnread && "is-dot",
+                      )}
+                      aria-disabled={atNewest || undefined}
+                      aria-label={t(hasNewerUnread ? "letters.newer_unread" : "letters.newer_aria")}
+                      title={t(hasNewerUnread ? "letters.newer_unread" : "letters.newer_aria")}
+                      onClick={() => {
+                        if (!atNewest) actions.onPage(-1);
+                      }}
+                    >
+                      <Glyph attrs={BOLD_ICON_ATTRS} paths={CHEVRON_LEFT_PATHS} />
+                    </Button>
+                    <Button
+                      variant="quiet"
+                      size="sm"
+                      iconOnly
+                      className={clsx(
+                        "yui-card-window__arrow",
+                        "yui-letters__arrow",
+                        hasOlderUnread && "is-dot",
+                      )}
+                      aria-disabled={atOldest || undefined}
+                      aria-label={t(hasOlderUnread ? "letters.older_unread" : "letters.older_aria")}
+                      title={t(hasOlderUnread ? "letters.older_unread" : "letters.older_aria")}
+                      onClick={() => {
+                        if (!atOldest) actions.onPage(1);
+                      }}
+                    >
+                      <Glyph attrs={BOLD_ICON_ATTRS} paths={CHEVRON_PATHS} />
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
 
           <section
@@ -369,37 +448,6 @@ export function LettersSheetView({ store, actions }: LettersSheetViewProps) {
           <div className={clsx("yui-letters__foot", confirm && "is-asking")}>
             {mode === "open" && shownOpen && (
               <>
-                {open.length > 1 && (
-                  <div className="yui-letters__pager">
-                    <Button
-                      variant="quiet"
-                      size="sm"
-                      className={clsx("yui-letters__arrow", hasNewerUnread && "is-new")}
-                      aria-disabled={atNewest || undefined}
-                      aria-label={t(hasNewerUnread ? "letters.newer_unread" : "letters.newer_aria")}
-                      onClick={() => {
-                        if (!atNewest) actions.onPage(-1);
-                      }}
-                    >
-                      <Glyph attrs={BOLD_ICON_ATTRS} paths={CHEVRON_LEFT_PATHS} />
-                      <span>{t("letters.newer")}</span>
-                    </Button>
-                    <span>{`${openIndex + 1}/${open.length}`}</span>
-                    <Button
-                      variant="quiet"
-                      size="sm"
-                      className={clsx("yui-letters__arrow", hasOlderUnread && "is-new")}
-                      aria-disabled={atOldest || undefined}
-                      aria-label={t(hasOlderUnread ? "letters.older_unread" : "letters.older_aria")}
-                      onClick={() => {
-                        if (!atOldest) actions.onPage(1);
-                      }}
-                    >
-                      <span>{t("letters.older")}</span>
-                      <Glyph attrs={BOLD_ICON_ATTRS} paths={CHEVRON_PATHS} />
-                    </Button>
-                  </div>
-                )}
                 {throwControls}
                 {showPastButton && (
                   <Button variant="quiet" size="sm" onClick={actions.onShowPast}>

@@ -5,7 +5,7 @@ It shows the cards waiting for the user's answer: her Asks, Settings requests, P
 
 ## Card
 
-The card is opaque: Cloud puff with a Hairline edge and group corners. Its shadow is the Cloud shadow, which ends inside the 24px margin; Float reaches past it and would be cut at the window's edge.
+The card shares its plate, head box, tint mix, standing icon, meta line and pager with the Letters window through `src/ui/controls/card-window/card-window.css`. It is opaque: Cloud puff with a Hairline edge and group corners. Its shadow is the Cloud shadow, which ends inside the 24px margin; Float reaches past it and would be cut at the window's edge.
 
 The head carries the kind of the card. Its icon and title name the kind, and the tint repeats it (`ask-kind.ts`).
 
