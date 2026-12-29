@@ -619,7 +619,7 @@ A frameless, zero-privilege read-only window (`features/artifacts/ui/window/arti
 
 ### Letters
 
-A folded paper sheet (`features/letters/ui/sheet/letters-sheet.css`) 12px beside her pet window on its roomier side, 320px wide inside a 24px transparent margin and capped at 500px at 100% text, paired with the 56px Letter mark (`features/letters/ui/mark/letter-mark.css`) at waist height beside her while an open letter is unread. Open and past letters read on ruled paper with inline two-press Throw away; unread arrows and the mark carry accessible unread names.
+A folded paper sheet (`features/letters/ui/sheet/letters-sheet.css`) 12px beside her pet window on its roomier side, 320px wide inside a 24px transparent margin and capped at 500px at 100% text, paired with the 56px Letter mark (`features/letters/ui/mark/letter-mark.css`) at waist height beside her while an open letter is unread.
 
 - **Spec:** [`docs/agent-guide/design/letters.md`](docs/agent-guide/design/letters.md)
 - **Surface:** `src/features/letters/ui`

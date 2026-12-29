@@ -25,7 +25,7 @@ html.yui-letters-page body {
   color: var(--yui-paper-ink);
   --yui-text-dim: var(--yui-paper-ink);
   font-family: var(--yui-font);
-  font-size: 16px;
+  font-size: var(--yui-fs-body);
   line-height: normal;
   rotate: -0.6deg;
   opacity: 0;
@@ -78,7 +78,7 @@ html.yui-letters-page body {
   inset: 0;
   z-index: -1;
   background: var(--yui-paper);
-  border-radius: 6px;
+  border-radius: var(--yui-radius-link);
   clip-path: polygon(0 0, calc(100% - 30px) 0, 100% 30px, 100% 100%, 0 100%);
   box-shadow: inset 0 0 0 1px var(--yui-paper-edge);
 }
@@ -92,7 +92,7 @@ html.yui-letters-page body {
   width: 30px;
   height: 30px;
   background: color-mix(in oklab, var(--yui-paper), var(--yui-paper-hole) 70%);
-  border-radius: 0 0 0 6px;
+  border-radius: 0 0 0 var(--yui-radius-link);
   clip-path: polygon(0 0, 100% 100%, 0 100%);
 }
 

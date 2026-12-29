@@ -63,7 +63,7 @@
   width: 56px;
   height: 56px;
   rotate: -8deg;
-  filter: drop-shadow(0 4px 8px oklch(0.2 0.04 3 / 0.34));
+  filter: var(--yui-cloud-shadow);
 }
 
 @media (hover: hover) and (pointer: fine) {
