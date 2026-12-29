@@ -4,11 +4,21 @@ import { createIdlePush, type WindowPushClip } from "./idle-push";
 
 const MIN = 60_000;
 
-function setup(opts: { mood?: MoodEmotion | null } = {}) {
+function setup(
+  opts: {
+    mood?: MoodEmotion | null;
+    canStartMotion?: boolean;
+    isFree?: boolean;
+    etiquetteAllows?: boolean;
+  } = {},
+) {
   const state = {
     now: 0,
     idleMs: 10_000,
     mood: (opts.mood ?? null) as MoodEmotion | null,
+    canStartMotion: opts.canStartMotion ?? true,
+    isFree: opts.isFree ?? true,
+    etiquetteAllows: opts.etiquetteAllows ?? true,
     started: true,
     pushes: [] as WindowPushClip[],
   };
@@ -18,9 +28,9 @@ function setup(opts: { mood?: MoodEmotion | null } = {}) {
       return state.started;
     },
     idleMs: () => state.idleMs,
-    canStartMotion: () => true,
-    isFree: () => true,
-    etiquetteAllows: () => true,
+    canStartMotion: () => state.canStartMotion,
+    isFree: () => state.isFree,
+    etiquetteAllows: () => state.etiquetteAllows,
     mood: () => state.mood,
     random: () => 0,
     getConfig: () => ({
@@ -45,24 +55,38 @@ it("pushes only once the user has been idle for 10 s", async () => {
   expect(state.pushes).toEqual(["push"]);
 });
 
-it("pushes in a calm Mood, kicks in an angry one, and does nothing in a glum one", async () => {
-  const rows: Array<[MoodEmotion | null, WindowPushClip | null]> = [
-    [null, "push"],
-    ["happy", "push"],
-    ["relaxed", "push"],
-    ["angry", "kick"],
-    ["sad", null],
-    ["sleepy", null],
-    ["embarrassed", null],
-  ];
-  for (const [mood, expected] of rows) {
-    const { state, idlePush } = setup({ mood });
-    state.now = 20 * MIN;
+it.each<[MoodEmotion | "neutral", WindowPushClip | "nothing"]>([
+  ["neutral", "push"],
+  ["happy", "push"],
+  ["relaxed", "push"],
+  ["angry", "kick"],
+  ["sad", "nothing"],
+  ["sleepy", "nothing"],
+  ["embarrassed", "nothing"],
+])("with a %s Mood, the idle push picks %s", async (mood, expected) => {
+  const { state, idlePush } = setup({ mood: mood === "neutral" ? null : mood });
+  state.now = 20 * MIN;
 
-    await idlePush.onTick();
+  await idlePush.onTick();
 
-    expect(state.pushes, String(mood)).toEqual(expected === null ? [] : [expected]);
-  }
+  expect(state.pushes).toEqual(expected === "nothing" ? [] : [expected]);
+});
+
+it.each([
+  ["canStartMotion", { canStartMotion: false }],
+  ["isFree", { isFree: false }],
+  ["etiquetteAllows", { etiquetteAllows: false }],
+] as const)("holds the push back when %s says no, and tries again on the next tick", async (gate, block) => {
+  const { state, idlePush } = setup(block);
+  state.now = 20 * MIN;
+
+  await idlePush.onTick();
+  expect(state.pushes).toEqual([]);
+
+  state[gate] = true;
+  state.now += 5_000;
+  await idlePush.onTick();
+  expect(state.pushes).toEqual(["push"]);
 });
 
 it("draws a new wait after a push that started, and retries one that found no window after 60 s", async () => {
