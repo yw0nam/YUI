@@ -15,7 +15,7 @@ import type { createHeldReason, HeldReason } from "./held-reason";
 import type { ReasonAsk, ReasonRows } from "./moment-slots";
 import type { MomentKind, WindowNow } from "./moments";
 import type { RepeatGuard } from "./no-repeat";
-import { askableRows, pickAnswer } from "./reason-pick";
+import { askableRows, closestAnswer, pickAnswer } from "./reason-pick";
 import { buildReasonQuestions } from "./reason-questions";
 
 type Earlier = NonNullable<HeldReason["earlier"]>;
@@ -143,6 +143,7 @@ export function createReasonDisposition(deps: {
         moment: ask.moment,
         reason: picked?.row.id ?? "none",
         probability: picked?.probability ?? 0,
+        ...(picked ? {} : closestAnswer(outcome.data.rows, outcome.answer.probabilities)),
         tokens: outcome.answer.inputTokens,
         ms: outcome.ms,
         asked: outcome.asked,
