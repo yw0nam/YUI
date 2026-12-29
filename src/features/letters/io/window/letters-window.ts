@@ -21,6 +21,8 @@ const log = createLogger("letters-window");
 
 /** The page's exit (`--yui-dur-fast`) before the window is destroyed. */
 const EXIT_MS = 140;
+/** The sheet's tallest report at 100% text, so the hidden page is measured without being cut. */
+const BOOT_HEIGHT_PX = 548;
 
 export interface LettersWindowController {
   open(): void;
@@ -115,7 +117,7 @@ export function createLettersWindowController(deps: {
       const existing = await windowOf(label);
       if (existing) await destroyAndWait(existing, label);
       if (phase !== "opening" || win) return;
-      const at = await deps.rect(1);
+      const at = await deps.rect(BOOT_HEIGHT_PX);
       if (phase !== "opening" || win) return;
       side = at.side;
       created = await createAppWindow(label, {
@@ -140,8 +142,7 @@ export function createLettersWindowController(deps: {
         return;
       }
       win = created;
-      ready = false;
-      height = null;
+      present();
     } catch (error) {
       if (created) await destroyAndWait(created, label).catch(() => {});
       if (phase === "opening") {
@@ -195,7 +196,7 @@ export function createLettersWindowController(deps: {
   const offOp = deps.bridge.onOp((op) => {
     switch (op.op) {
       case "ready":
-        if (!win) return;
+        if (phase === "closed") return;
         if (ready) {
           if (phase === "open" && !awayHidden) deps.bridge.emitEnter(label, { side });
           return;
@@ -204,7 +205,7 @@ export function createLettersWindowController(deps: {
         present();
         break;
       case "height":
-        if (!win || op.px <= 0) return;
+        if (phase === "closed") return;
         height = op.px;
         if (phase === "open" && !awayHidden) resizeForHeight();
         else present();
