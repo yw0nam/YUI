@@ -88,6 +88,7 @@ export interface WirePlayfulDeps {
     | "isSeated"
     | "vanish"
     | "appear"
+    | "cutPose"
   >;
   /** Her standing, conversation and body readiness, created after this wiring. */
   availability: () => Pick<

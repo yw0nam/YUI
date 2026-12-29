@@ -19,7 +19,7 @@ interface ReachPlaceDeps {
     walkTo(toX: number, onAccepted?: () => void): Promise<"arrived" | "lost">;
     cancel(): void;
   };
-  renderer: Pick<Renderer, "vanish" | "appear" | "onMotionChange">;
+  renderer: Pick<Renderer, "vanish" | "appear" | "onMotionChange" | "cutPose">;
   hitTest: { setMoving(moving: boolean): void };
   /** Places her window on the floor below where she stands, as at launch: no fall, no event. */
   drop(opts: { place: true }): Promise<void>;
@@ -106,6 +106,8 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
       }
       await deps.frame.frameWindow().moveTo(plan.standX, plan.standY);
       if (signal.aborted) return "lost";
+      // She is hidden, so the pose her release left blending is cut to standing before she shows.
+      deps.renderer.cutPose();
       hidden = false;
       await deps.renderer.appear();
       if (signal.aborted) return "lost";
@@ -120,6 +122,7 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
       if (hidden) {
         // She vanished and the run ended before she appeared: put her on the floor below, then show her.
         await placeOnFloor();
+        deps.renderer.cutPose();
         await show();
       }
     },

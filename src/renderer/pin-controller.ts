@@ -288,6 +288,12 @@ export function createPinController(deps: {
     perchOffsetY() {
       return perchOffsetY;
     },
-    cut() {},
+    cut() {
+      perchTargetYpx = null;
+      perchFade = null;
+      perchConverging = false;
+      perchOffsetY = 0;
+      resetPeek();
+    },
   };
 }

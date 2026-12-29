@@ -449,7 +449,11 @@ export function createMotionPlayback(deps: {
     },
     releaseKept: () => kept.release(() => playMotion(null)),
     endStateMotion,
-    cutToBaseline() {},
+    /** Cuts any crossfade to the baseline at once: no fade, even from a return already in flight. */
+    cutToBaseline() {
+      if (!controller) return;
+      playMotion({ id: controller.baseline(), fade_ms: 0 });
+    },
     current() {
       return controller?.current() ?? null;
     },
