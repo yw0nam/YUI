@@ -102,7 +102,7 @@ pub(crate) fn check_target(pid: i32, window_number: u32) -> Verdict {
 }
 
 /// The sideways move for a foreign window, refusing YUI's own process.
-pub(crate) fn move_target(pid: i32, window_number: u32, x: f64) -> Result<bool, String> {
+pub(crate) fn move_target(pid: i32, window_number: u32, x: f64) -> Result<(), String> {
     if !foreign_pid(pid) {
         return Err("refusing to move a YUI window".into());
     }
@@ -150,9 +150,9 @@ pub async fn foreign_window_check(pid: i32, window_number: u32) -> &'static str 
         .unwrap_or("fixed")
 }
 
-/// Moves a foreign window sideways to `x` screen points; `false` when its app is busy.
+/// Moves a foreign window sideways to `x` screen points; a busy app's skipped step is still `Ok(())`.
 #[command]
-pub async fn move_foreign_window(pid: i32, window_number: u32, x: f64) -> Result<bool, String> {
+pub async fn move_foreign_window(pid: i32, window_number: u32, x: f64) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || move_target(pid, window_number, x))
         .await
         .map_err(|e| e.to_string())?
