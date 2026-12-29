@@ -31,6 +31,15 @@ export interface IdlePush {
   onTick(): Promise<void>;
 }
 
+const CLIP_BY_MOOD: Record<MoodEmotion, WindowPushClip | null> = {
+  happy: "push",
+  relaxed: "push",
+  angry: "kick",
+  sad: null,
+  sleepy: null,
+  embarrassed: null,
+};
+
 export function createIdlePush(deps: IdlePushDeps): IdlePush {
   const now = deps.now ?? Date.now;
   const waitMs = (): number => {
@@ -45,9 +54,12 @@ export function createIdlePush(deps: IdlePushDeps): IdlePush {
       if (running || now() < nextAt) return;
       if (deps.idleMs() < deps.getConfig().window_push_idle_ms) return;
       if (!deps.canStartMotion() || !deps.isFree() || !deps.etiquetteAllows()) return;
+      const mood = deps.mood();
+      const clip = mood === null ? "push" : CLIP_BY_MOOD[mood];
+      if (clip === null) return;
       running = true;
       try {
-        await deps.pushNearby("push");
+        await deps.pushNearby(clip);
       } catch (err) {
         log.warn("push_failed", { error: String(err) });
       } finally {
