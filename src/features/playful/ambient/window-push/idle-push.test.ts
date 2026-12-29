@@ -65,7 +65,7 @@ it("pushes in a calm Mood, kicks in an angry one, and does nothing in a glum one
   }
 });
 
-it("draws a new wait after a push that started, and stays due after one that found no window", async () => {
+it("draws a new wait after a push that started, and retries one that found no window after 60 s", async () => {
   const { state, idlePush } = setup();
 
   state.now = 20 * MIN - 1;
@@ -83,10 +83,14 @@ it("draws a new wait after a push that started, and stays due after one that fou
   await idlePush.onTick();
   expect(state.pushes).toEqual(["push", "push"]);
 
-  // A push that found no window leaves the wait due: the next tick tries again.
+  // A push that found no window is retried after 60 s, not on the next 5 s tick.
   state.started = false;
   state.now = 60 * MIN;
   await idlePush.onTick();
+  state.now = 60 * MIN + 59_999;
+  await idlePush.onTick();
+  expect(state.pushes).toEqual(["push", "push", "push"]);
+  state.now = 60 * MIN + 60_000;
   await idlePush.onTick();
   expect(state.pushes).toEqual(["push", "push", "push", "push"]);
 });
