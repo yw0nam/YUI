@@ -37,7 +37,7 @@ body { color: var(--yui-text); font-family: var(--yui-font); font-size: 13px; li
 .m-win .yui-ui { --yui-bubble-max-h: max(144px, var(--yui-bubble-three-lines)); }
 .m-menu { position: absolute; left: 288px; top: 84px; }
 .m-menu .yui-cmenu__col { position: static; width: max-content; }
-.m-menu[hidden], .m-set[hidden] { display: none; }
+.m-menu[hidden], .m-set[hidden], #muteSeg[hidden] { display: none; }
 .m-menu .is-next { outline: 2px dashed var(--yui-accent); outline-offset: 3px; }
 
 /* An excerpt of Settings > Voice, at the settings window's own row width. */
@@ -84,7 +84,7 @@ body { color: var(--yui-text); font-family: var(--yui-font); font-size: 13px; li
         <div class="m-win" id="win">
           <canvas id="her" width="564" height="780" role="img" aria-label="The character"></canvas>
           <div class="yui-ui">
-            <div class="yui-status" id="status" role="status"><span class="yui-status__seg" id="statusSeg"><button class="yui-status__btn yui-status__dnd" type="button" id="statusBtn"></button><span class="yui-status__detail" id="statusDetail"><span class="yui-status__label" id="statusText"></span><button class="yui-status__action" type="button" id="statusEnd">End now</button></span></span></div>
+            <div class="yui-status" id="status" role="status"><span class="yui-status__seg" id="muteSeg" hidden><button class="yui-status__btn" type="button" id="muteBtn"></button></span><span class="yui-status__seg" id="statusSeg"><button class="yui-status__btn yui-status__dnd" type="button" id="statusBtn"></button><span class="yui-status__detail" id="statusDetail"><span class="yui-status__label" id="statusText"></span><button class="yui-status__action" type="button" id="statusEnd">End now</button></span></span></div>
             <div class="yui-bubble" id="bubble" data-look="cloud">
               <div class="yui-bubble__clearance"><div class="yui-bubble__float"><div class="yui-bubble__frame">
                 <div class="yui-plate" id="plate" data-state="responding"><span class="yui-plate__face" aria-hidden="true" style="width:20px;height:20px;border-radius:50%;background:oklch(0.8 0.09 20)">&#8203;</span><span class="yui-plate__name">Yui</span><span class="yui-plate__dot" aria-hidden="true"></span></div>
@@ -118,6 +118,7 @@ const G = {
   moon: '<path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/>',
   cup: '<path d="M5 9.5h11v5a4.5 4.5 0 0 1-4.5 4.5h-2A4.5 4.5 0 0 1 5 14.5z"/><path d="M16 11h1.5a2.2 2.2 0 0 1 0 4.4H16"/><path d="M8.5 6.5c0-1 .8-1 .8-2M12 6.5c0-1 .8-1 .8-2"/>',
   focus: '<circle cx="12" cy="13" r="7"/><path d="M12 13V9.5M10 3.5h4"/>',
+  mute: '<path d="M4.5 9.5v5h3l4.5 4v-13l-4.5 4z"/><path d="m16 10 4 4M20 10l-4 4"/>',
   back: '<path d="m14.5 6-6 6 6 6"/>', play: '<path d="M8 5.5v13l10-6.5z"/>',
   end: '<circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6"/>',
   rest: '<path d="M18.5 14.2A7 7 0 0 1 9.8 5.5a7 7 0 1 0 8.7 8.7z"/>',
@@ -136,13 +137,13 @@ const VIEW = [
 const S = { where: "bubble", often: "once", after: "back", lang: "en", theme: "dawn", size: "1", motion: matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduced" : "full" };
 const WORDS = {
   en: { back: "Back", rows: ["For 1 hour", "Until tonight", "Until tomorrow morning", "Until I turn it off"], f25: "Focus 25 min", f50: "Focus 50 min",
-    ask: "Turn my voice off while you focus?", askMenu: "Turn her voice off for this Focus?", note: "She writes her replies instead.", off: "Turn voice off", on: "Keep it on",
-    left: (n) => `Focus · ${n} min left`, leftOff: (n) => `Focus, voice off · ${n} min left`, brk: "Break · 5 min left", end: "End now",
+    ask: "Turn voice off during a Focus? Replies still show as text.", askMenu: "Turn voice off during a Focus?", note: "Replies still show as text.", saved: "Voice stays off in every Focus. Change it in Settings › Voice.", offIcon: "Voice off", off: "Turn voice off", on: "Keep it on",
+    left: (n) => `Focus · ${n} min left`, brk: "Break · 5 min left", end: "End now",
     where: "Settings › Voice", group: "Yui's voice", speak: "Speak replies aloud", sub: "Off until this Focus ends", during: "During a Focus", dOff: "Off", dOn: "On", dAsk: "Ask",
     user: "What time is it in Berlin?", reply: "It is 6:20 in the morning there.", done: "That was 25 minutes. Mina moved tomorrow's call to 3 pm.", agent: "Start a 25 minute focus for me.", agentReply: "Done, it runs until 3:25." },
   ko: { back: "뒤로", rows: ["1시간", "오늘 밤까지", "내일 아침까지", "끌 때까지"], f25: "집중 25분", f50: "집중 50분",
-    ask: "집중하는 동안 제 목소리를 끌까요?", askMenu: "이번 집중 동안 목소리를 끌까요?", note: "대답은 글로만 보여요.", off: "목소리 끄기", on: "켜 두기",
-    left: (n) => `집중 · ${n}분 남음`, leftOff: (n) => `집중, 목소리 꺼짐 · ${n}분 남음`, brk: "휴식 · 5분 남음", end: "지금 끝내기",
+    ask: "집중하는 동안 목소리를 끌까요? 대답은 글로 보여요.", askMenu: "집중하는 동안 목소리를 끌까요?", note: "대답은 글로 보여요.", saved: "집중할 때마다 목소리를 꺼 둘게요. 설정 › 목소리에서 바꿀 수 있어요.", offIcon: "목소리 꺼짐", off: "목소리 끄기", on: "켜 두기",
+    left: (n) => `집중 · ${n}분 남음`, brk: "휴식 · 5분 남음", end: "지금 끝내기",
     where: "설정 › 목소리", group: "유이의 목소리", speak: "소리 내어 대답하기", sub: "이번 집중이 끝날 때까지 꺼져 있어요", during: "집중하는 동안", dOff: "끄기", dOn: "켜기", dAsk: "물어보기",
     user: "베를린은 지금 몇 시야?", reply: "거기는 아침 6시 20분이에요.", done: "25분 지났어요. 미나 님이 내일 통화를 3시로 옮겼어요.", agent: "25분 집중 시작해 줘.", agentReply: "시작했어요. 3시 25분까지예요." },
 };
@@ -174,26 +175,26 @@ const FRAMES = [
   { t: "Pick a Focus", sees: "The Rest list, as today.", does: "Picks Focus 25 min.",
     beats: () => [{ ...B.stand, ui: { menu: restMenu() } }] },
   { t: "She asks about her voice", sees: () => S.where === "bubble" ? "The Focus starts at once. She sits down and asks in writing, with two buttons under the line." : "The Rest list turns into the question, in the same place. The Focus starts with the answer.",
-    does: "Picks one.", note: () => S.where === "bubble" ? "The same bubble asks for every way a Focus starts: the menu, Things to do, Another 25 min, and the agent." : "A Focus started from Things to do, Another 25 min or the agent opens no menu, so those still need the bubble (frame 10).",
+    does: "Picks one.", note: () => S.where === "bubble" ? "The same bubble asks for every way a Focus starts: the menu, Things to do, Another 25 min, and the agent." : "A Focus started from Things to do, Another 25 min or the agent opens no menu, so those still need the bubble (frame 10). Back starts nothing.",
     beats: () => S.where === "bubble" ? [{ ...B.stand, ms: 400, ui: { status: ["moon", W().left(25), true] } }, { ...B.sit }, { ...B.watch, ui: { line: W().ask, actions: answers() } }] : [{ ...B.stand, ui: { menu: askMenu() } }] },
-  { t: "Voice off", sees: "The question leaves. The label above her says that the voice is off.", does: "Starts working.",
-    beats: () => [{ ...(S.where === "menu" ? B.sit : B.watch), ms: 900, ui: { status: ["moon", W().leftOff(25), true] } }, { ...B.watch }] },
-  { t: "A reply in the Focus", sees: "The reply is written and not spoken, as today. The label says why.", does: "Reads it.", note: "A reminder the user asked for is still spoken, as today.",
-    beats: () => [{ ...B.watch, ms: 900, ui: { status: ["moon", W().leftOff(18), true], quote: W().user } }, { ...B.watch, ui: { line: W().reply } }] },
-  { t: "Settings during the Focus", sees: () => `The voice switch is off${S.after === "back" ? ", and its line says until when" : ""}.${S.often === "once" ? " The row under it holds the remembered answer." : ""}`, does: "Leaves it, or turns it on and hears her again at once.",
-    beats: () => [{ ...B.watch, ui: { status: ["moon", W().leftOff(14)], set: settingsBox(false, S.after === "back" ? W().sub : "") } }] },
+  { t: "Voice off", sees: () => `A muted speaker joins the moon above her and stays while the voice is off.${S.often === "once" ? " One line says that the answer is kept, and where to change it." : ""}`, does: "Starts working.",
+    beats: () => [{ ...(S.where === "menu" ? B.sit : B.watch), ms: 900, ui: { mute: true, status: ["moon", W().left(25), true] } }, { ...B.watch, ms: 6000, ui: { line: S.often === "once" ? W().saved : null } }, { ...B.watch, ui: { line: null } }] },
+  { t: "A reply in the Focus", sees: "The reply is written and not spoken, as today. The muted speaker says why.", does: "Reads it.", note: "A reminder the user asked for is still spoken, as today.",
+    beats: () => [{ ...B.watch, ms: 900, ui: { mute: true, status: ["moon", W().left(18), true], quote: W().user } }, { ...B.watch, ui: { line: W().reply } }] },
+  { t: "Settings during the Focus", sees: () => `The voice switch is off${S.after === "back" ? ", and its line says until when" : ""}.${S.often === "once" ? " The row under it holds the remembered answer." : ""}`, does: "Leaves it, or turns it on and hears her again at once, for this Focus only.",
+    beats: () => [{ ...B.watch, ui: { mute: true, status: ["moon", W().left(14)], set: settingsBox(false, S.after === "back" ? W().sub : "") } }] },
   { t: "The Focus ends", sees: () => S.after === "back" ? "She stands up and speaks again. The switch in Settings is back on." : "She stands up and writes her line. The voice stays off until the user turns it on in Settings.", does: () => S.after === "back" ? "Takes the break." : "Has to remember to turn the voice back on.",
-    beats: () => [{ ...B.watch, ms: 500 }, { ...B.rise, ui: { status: ["cup", W().brk, true] } }, { ...B.stretch }, { ...(S.after === "back" ? B.standtalk : B.stand), ui: { line: W().done, speaking: S.after === "back" } }] },
+    beats: () => [{ ...B.watch, ms: 500 }, { ...B.rise, ui: { mute: S.after === "stay", status: ["cup", W().brk, true] } }, { ...B.stretch }, { ...(S.after === "back" ? B.standtalk : B.stand), ui: { line: W().done, speaking: S.after === "back" } }] },
   { t: "Voice kept on", gap: true, sees: "The question leaves and the label stays as today. Replies in this Focus are spoken.", does: "Keeps working and listens.", note: "Her own turns stay held back, so she speaks only when spoken to.",
     beats: () => [{ ...B.watch, ms: 900, ui: { status: ["moon", W().left(25), true] } }, { ...B.watch, ms: 900, ui: { quote: W().user } }, { ...B.talk, ms: 3600, ui: { line: W().reply, speaking: true } }, { ...B.watch, ui: { speaking: false } }] },
   { t: "No answer", sees: "The question leaves by itself after 60 seconds. The voice stays on, because nobody turned it off.", does: "Nothing.", note: "The preview waits 5 seconds instead of 60. She asks again at the next Focus.",
     beats: () => [{ ...B.watch, ms: 5000, ui: { status: ["moon", W().left(25)], line: W().ask, actions: answers() } }, { ...B.watch, ui: { line: null, actions: null, status: ["moon", W().left(24)] } }] },
-  { t: "The next Focus", sees: () => S.often === "once" ? "No question. The remembered answer applies, and the label says that the voice is off." : "She asks again, every time.", does: () => S.often === "once" ? "Starts working. Settings changes the answer." : "Picks one again.",
-    beats: () => S.often === "once" ? [{ ...B.stand, ms: 400, ui: { status: ["moon", W().leftOff(25), true] } }, { ...B.sit }, { ...B.watch }] : [{ ...B.stand, ms: 400, ui: { status: ["moon", W().left(25), true] } }, { ...B.sit }, { ...B.watch, ui: { line: W().ask, actions: answers() } }] },
+  { t: "The next Focus", sees: () => S.often === "once" ? "No question. The kept answer applies, and the muted speaker shows from the start." : "She asks again, every time.", does: () => S.often === "once" ? "Starts working. Settings changes the answer." : "Picks one again.",
+    beats: () => S.often === "once" ? [{ ...B.stand, ms: 400, ui: { mute: true, status: ["moon", W().left(25), true] } }, { ...B.sit }, { ...B.watch }] : [{ ...B.stand, ms: 400, ui: { status: ["moon", W().left(25), true] } }, { ...B.sit }, { ...B.watch, ui: { line: W().ask, actions: answers() } }] },
   { t: "The agent starts the Focus", sees: "Her reply comes first, then the question in the bubble.", does: "Picks one.",
     beats: () => [{ ...B.stand, ms: 1200, ui: { quote: W().agent } }, { ...B.standtalk, ms: 3600, ui: { line: W().agentReply, speaking: true, status: ["moon", W().left(25), true] } }, { ...B.sit, ui: { quote: null, line: null, speaking: false } }, { ...B.watch, ui: { line: W().ask, actions: answers() } }] },
-  { t: "Her voice is already off", sees: "No question: the switch in Settings is off, or no voice server answers, so there is nothing to turn off.", does: "Starts working.",
-    beats: () => [{ ...B.stand, ms: 400, ui: { status: ["moon", W().left(25), true] } }, { ...B.sit }, { ...B.watch }] },
+  { t: "Her voice is already off", sees: "No question: the switch in Settings is off, so there is nothing to turn off. The muted speaker shows here too.", note: "A voice server that does not answer keeps its own notice, as today, and she does not ask.", does: "Starts working.",
+    beats: () => [{ ...B.stand, ms: 400, ui: { mute: true, status: ["moon", W().left(25), true] } }, { ...B.sit }, { ...B.watch }] },
 ];
 
 let at = 0, beat = 0, beats = [], t0 = 0, typed = 0, ui = {}, prev = null, playing = false, hover = false;
@@ -215,6 +216,7 @@ function paint() {
   $("status").classList.toggle("is-visible", !!text);
   $("statusSeg").classList.toggle("is-open", !!text && shown); $("statusDetail").hidden = !shown; $("statusEnd").hidden = !hover;
   if (icon) { $("statusBtn").innerHTML = svg(G[icon]); $("statusText").textContent = text; $("statusBtn").setAttribute("aria-label", text); }
+  $("muteSeg").hidden = !(ui.mute && text); $("muteBtn").innerHTML = svg(G.mute); $("muteBtn").setAttribute("aria-label", W().offIcon);
   $("menu").hidden = !ui.menu; if (ui.menu && $("menuCol").innerHTML !== ui.menu && $("menu").dataset.of !== ui.menu) { $("menuCol").innerHTML = ui.menu; $("menu").dataset.of = ui.menu; }
   $("set").hidden = !ui.set; if (ui.set && $("set").dataset.of !== ui.set) { $("set").innerHTML = ui.set; $("set").dataset.of = ui.set; }
   const talk = ui.line || ui.quote; $("bubble").classList.toggle("is-visible", !!talk); $("bubble").hidden = !talk && !$("bubble").classList.contains("is-visible");
