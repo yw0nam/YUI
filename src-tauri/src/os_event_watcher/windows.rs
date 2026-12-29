@@ -20,7 +20,7 @@ use windows::Win32::{
     Graphics::{
         Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS},
         Gdi::{
-            GetMonitorInfoW, MonitorFromWindow, HMONITOR, MONITOR_DEFAULTTONEAREST, MONITORINFO,
+            GetMonitorInfoW, MonitorFromWindow, HMONITOR, MONITORINFO, MONITOR_DEFAULTTONEAREST,
         },
     },
     System::{
@@ -43,8 +43,8 @@ use windows::Win32::{
             GetClassNameW, GetForegroundWindow, GetMessageW, GetSystemMetrics, GetWindowLongW,
             GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow,
             IsWindowVisible, RegisterClassW, TranslateMessage, GA_ROOTOWNER, GWL_EXSTYLE,
-            HWND_MESSAGE, MSG, SM_SWAPBUTTON, WINDOW_EX_STYLE, WINDOW_STYLE,
-            WM_WTSSESSION_CHANGE, WNDCLASSW, WS_EX_TOOLWINDOW,
+            HWND_MESSAGE, MSG, SM_SWAPBUTTON, WINDOW_EX_STYLE, WINDOW_STYLE, WM_WTSSESSION_CHANGE,
+            WNDCLASSW, WS_EX_TOOLWINDOW,
         },
     },
 };

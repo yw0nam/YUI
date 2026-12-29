@@ -11,8 +11,8 @@ use crate::os_event_watcher::macos::{
     kCFTypeDictionaryValueCallBacks, make_cfstring, AXIsProcessTrusted,
     AXIsProcessTrustedWithOptions, AXUIElementCopyAttributeValue, AXUIElementCreateApplication,
     AXUIElementIsAttributeSettable, AXUIElementSetAttributeValue, AXUIElementSetMessagingTimeout,
-    AXValueCreate, AXValueGetTypeID, AXValueGetValue, CFArrayGetCount, CFArrayGetValueAtIndex,
-    CFArrayGetTypeID, CFBooleanGetTypeID, CFBooleanGetValue, CFDictionaryCreate, CFGetTypeID,
+    AXValueCreate, AXValueGetTypeID, AXValueGetValue, CFArrayGetCount, CFArrayGetTypeID,
+    CFArrayGetValueAtIndex, CFBooleanGetTypeID, CFBooleanGetValue, CFDictionaryCreate, CFGetTypeID,
     CFIndex, CFRelease, CFStringGetTypeID, CFTypeRef,
 };
 
@@ -148,7 +148,11 @@ fn cg_point_value(value: CFTypeRef) -> Option<CGPoint> {
     typed(value, unsafe { AXValueGetTypeID() }, |v| {
         let mut point = CGPoint::new(0.0, 0.0);
         let ok = unsafe {
-            AXValueGetValue(v, AX_VALUE_CG_POINT, &mut point as *mut CGPoint as *mut c_void)
+            AXValueGetValue(
+                v,
+                AX_VALUE_CG_POINT,
+                &mut point as *mut CGPoint as *mut c_void,
+            )
         };
         (ok != 0).then_some(point)
     })
