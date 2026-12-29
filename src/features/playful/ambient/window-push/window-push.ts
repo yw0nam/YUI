@@ -122,6 +122,13 @@ const POSTURE_WAIT_MS = 1000;
 /** After she arrives beside the window, a fresh plan further than this gives up. */
 const PLACE_TOLERANCE_PT = 24;
 
+/** The body-fact window name of an own window label, or null outside the push's own windows. */
+function pushWindowOf(label: string): WindowPushWindow | null {
+  if (label === "threads") return "Threads";
+  if (label === "settings" || label.startsWith("settings-")) return "Settings";
+  return null;
+}
+
 /** The reason an aborted signal carries in the end log. */
 function reasonOf(signal: AbortSignal): string {
   return typeof signal.reason === "string" ? signal.reason : "cancelled";
@@ -185,6 +192,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
   let disposed = false;
   /** The one run's abort controller, null between runs. */
   let active: AbortController | null = null;
+  let lastPushValue: WindowPushLast | null = null;
   const doneListeners = new Set<(done: WindowPushDone) => void>();
   const targetDeps = {
     listWindows: deps.listWindows,
@@ -362,6 +370,10 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         });
       }
       if (started && moved !== 0 && !disposed) {
+        if (cause === "idle") {
+          const named = pushWindowOf(label as string);
+          if (named) lastPushValue = { window: named, action: clip, since: now() };
+        }
         const done: WindowPushDone = {
           windowLabel: label as string,
           clip,
@@ -398,7 +410,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         doneListeners.delete(cb);
       };
     },
-    lastPush: () => null,
+    lastPush: () => lastPushValue,
     dispose() {
       if (disposed) return;
       disposed = true;
