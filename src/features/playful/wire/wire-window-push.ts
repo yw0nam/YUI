@@ -63,9 +63,9 @@ export interface WindowPushWireDeps {
   config: () => Pick<PlayfulConfig, "window_push_idle_ms" | "window_push_wait_min">;
   reducedMotion: () => boolean;
   /** The device-wide other-apps switch, read at each look. */
-  otherAppsEnabled?: () => boolean;
+  otherAppsEnabled: () => boolean;
   /** The device-wide Excluded apps list, read at each look and in lastPush. */
-  excludedApps?: Pick<ExcludedAppsSettings, "includes">;
+  excludedApps: Pick<ExcludedAppsSettings, "includes">;
   /** A draw in [0, 1) for the idle wait; defaults to Math.random. */
   random?: () => number;
   now?: () => number;
@@ -103,8 +103,8 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
   const otherApps: OtherAppsDeps | undefined =
     deps.boundId === null
       ? {
-          enabled: () => deps.otherAppsEnabled?.() ?? false,
-          excluded: (app) => deps.excludedApps?.includes(app) ?? false,
+          enabled: () => deps.otherAppsEnabled(),
+          excluded: (app) => deps.excludedApps.includes(app),
           permission: deps.windowMovePermission ?? (() => createWindowMovePermission().read()),
           check:
             deps.foreignWindowCheck ??
@@ -200,7 +200,7 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
     onSettingsOpenedAngry: angryOpen,
     lastPush: () => {
       const last = windowPush.lastPush();
-      return last && deps.excludedApps?.includes(last.window) ? null : last;
+      return last && deps.excludedApps.includes(last.window) ? null : last;
     },
     dispose() {
       runner.stop();
