@@ -1,6 +1,5 @@
 /** Window push: she kicks or pushes one of YUI's own windows aside. */
 
-import type { DropOptions } from "../../../../ambient/locomotion/fall/faller";
 import type { HoldOptions } from "../../../../ambient/locomotion/hold/holds";
 import { createPostureWait } from "../../../../ambient/locomotion/posture-wait";
 import type { WalkConfig } from "../../../../config/validators/avatar/types";
@@ -73,8 +72,8 @@ export interface WindowPushDeps {
     hold(holder: "window-push", on: boolean, opts?: HoldOptions): void;
     abortTravel(): Promise<void>;
     release(): void;
-    /** Drops her from where she hangs: a plain drop falls; `place` puts her on the floor as at launch. */
-    drop(opts?: DropOptions): Promise<void>;
+    /** Places her window on the floor below where she stands, as at launch: no fall, no event. */
+    drop(opts: { place: true }): Promise<void>;
   };
   /** Leaves the side-peek she may hold. */
   peek: { active(): boolean; exit(): Promise<void> };
@@ -239,10 +238,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       walker: deps.walker,
       renderer: deps.renderer,
       hitTest: deps.hitTest,
-      footprint: deps.footprint,
-      walk: deps.walk,
       drop: (opts) => deps.locomotion.drop(opts),
-      suspended: () => deps.hold.suspended(),
     });
     try {
       // A first look only answers whether there is a target with room: her seated offsets are stale.
@@ -370,15 +366,12 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     } finally {
       offGuard?.();
       faceLease?.release();
-      const releaseHold = (): void => {
-        if (!claimed) return;
-        claimed = false;
+      if (claimed) await place.finish(() => taken);
+      offHold?.();
+      if (claimed) {
         deps.hitTest.setMoving(false);
         deps.locomotion.hold("window-push", false);
-      };
-      if (claimed) await place.finish(() => taken, releaseHold);
-      offHold?.();
-      releaseHold();
+      }
       if (logged) {
         const next = reportDone({
           label,

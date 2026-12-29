@@ -1,6 +1,5 @@
 /** test-helpers.ts — the window push's fake renderer, motion playback, window port and locomotion, shared by its tests. */
 
-import type { DropOptions } from "../../../../ambient/locomotion/fall/faller";
 import { avatarFixture } from "../../../../config/load-test-helpers";
 import type { ScreenRect, WindowRect } from "../../../../contract";
 import type { ScreenMonitor } from "../../../../io/window/geometry/screen-geometry";
@@ -89,7 +88,14 @@ export interface TargetSpec {
 export const SETTINGS_FRAME: ScreenRect = { x: 1000, y: 300, width: 500, height: 680 };
 export const THREADS_FRAME: ScreenRect = { x: 900, y: 300, width: 500, height: 680 };
 /** A Settings window high above her reach: she can only vanish beside it. */
-export const HIGH_SETTINGS: ScreenRect = { x: 1000, y: 0, width: 500, height: 300 };
+/** A second screen directly to the right of MONITOR. */
+export const RIGHT_MONITOR: ScreenMonitor = {
+  bounds: { x: 2400, y: 0, width: 1280, height: 1080 },
+  workArea: { x: 2400, y: 40, width: 1280, height: 1000 },
+  scaleFactor: 1,
+};
+/** A Settings window on RIGHT_MONITOR, out of her walk. */
+export const FAR_SETTINGS: ScreenRect = { x: 2700, y: 300, width: 500, height: 680 };
 export const FLOOR_Y = MONITOR.workArea.y + MONITOR.workArea.height;
 
 type StartedMotion = Extract<MotionChangeEvent, { type: "started" }>["motion"];
@@ -352,7 +358,7 @@ export function createPushScene(opts: PushSceneOpts = {}) {
     opts?: { endsOnDrag?: boolean; onAbort?: (by: "agent" | "drag") => void };
   }> = [];
   let held = false;
-  const drops: DropOptions[] = [];
+  const drops: Array<{ place: true }> = [];
   const locomotion: WindowPushDeps["locomotion"] = {
     hold: (holder, on, opts) => {
       held = on;
@@ -378,7 +384,7 @@ export function createPushScene(opts: PushSceneOpts = {}) {
     drop: async (dropOpts) => {
       calls.push("drop");
       timeline.push("drop");
-      drops.push(dropOpts ?? {});
+      drops.push(dropOpts);
       const feet = await footprint();
       petFrame.y += FLOOR_Y - feet.feet.y;
     },
