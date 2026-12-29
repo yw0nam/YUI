@@ -30,6 +30,7 @@ interface StoredLetters {
 export type LettersStorage = PersistedStorage<StoredLetters>;
 
 type WriteRefusal = "full" | "unknown" | "too_long" | "empty" | "not_saved";
+type CloseResult = "ok" | "unknown" | "not_saved";
 
 function isTimeOrNull(v: unknown): boolean {
   return v === null || typeof v === "number";
@@ -54,13 +55,17 @@ function parse(raw: unknown): StoredLetters | null {
   return Array.isArray(letters) ? { letters: letters.filter(isLetter) } : null;
 }
 
+const sameRecord = (a: StoredLetters, b: StoredLetters): boolean =>
+  JSON.stringify(a) === JSON.stringify(b);
+
 /** One character's open and past letters. */
 export function createLettersStore(opts?: { storage?: LettersStorage }) {
+  const storage = opts?.storage;
   const core = createPersistedStore<StoredLetters>({
-    storage: opts?.storage,
+    storage,
     defaults: { letters: [] },
     parse,
-    equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+    equals: sameRecord,
     clone: (v) => ({ letters: v.letters.map((l) => ({ ...l })) }),
   });
 
@@ -74,15 +79,30 @@ export function createLettersStore(opts?: { storage?: LettersStorage }) {
       .filter((l) => l.closed_at !== null)
       .sort((a, b) => (b.closed_at as number) - (a.closed_at as number));
 
-  function replace(id: string, change: Partial<Letter>): void {
-    core.commit({ letters: all().map((l) => (l.id === id ? { ...l, ...change } : l)) });
-  }
-
-  /** True when storage holds the letter; the core keeps a value its storage refused. */
-  function isStored(letter: Letter): boolean {
-    if (!opts?.storage) return true;
-    const stored = parse(opts.storage.load())?.letters.find((l) => l.id === letter.id);
-    return JSON.stringify(stored) === JSON.stringify(letter);
+  /**
+   * Saves `next` and adopts it only when storage reads it back, without storage in memory alone.
+   * `false` when the save failed: the record and subscribers stay as they were.
+   */
+  function persist(next: StoredLetters): boolean {
+    if (sameRecord(core.current(), next)) return true;
+    if (!storage) {
+      core.commit(next);
+      return true;
+    }
+    try {
+      storage.save(next);
+    } catch {
+      return false;
+    }
+    let loaded: StoredLetters | null;
+    try {
+      loaded = parse(storage.load());
+    } catch {
+      return false;
+    }
+    if (!loaded || !sameRecord(loaded, next)) return false;
+    core.reloadFromStorage();
+    return true;
   }
 
   return {
@@ -106,32 +126,40 @@ export function createLettersStore(opts?: { storage?: LettersStorage }) {
         read_at: null,
         closed_at: null,
       };
-      const previous = core.get();
-      core.commit({ letters: [...previous.letters.filter((l) => l.id !== letter.id), letter] });
-      if (isStored(letter)) return letter;
-      core.commit(previous);
-      return "not_saved";
+      const next = { letters: [...all().filter((l) => l.id !== letter.id), letter] };
+      return persist(next) ? letter : "not_saved";
     },
     /** Moves an open letter to past, dropping the oldest past letters over the cap. */
-    close(id: string, now: number): boolean {
-      if (!open().some((l) => l.id === id)) return false;
-      replace(id, { closed_at: now });
-      const dropped = new Set(
-        past()
-          .slice(PAST_MAX)
+    close(id: string, now: number): CloseResult {
+      if (!open().some((l) => l.id === id)) return "unknown";
+      const closed = all().map((l) => (l.id === id ? { ...l, closed_at: now } : l));
+      const kept = new Set(
+        closed
+          .filter((l) => l.closed_at !== null)
+          .sort((a, b) => (b.closed_at as number) - (a.closed_at as number))
+          .slice(0, PAST_MAX)
           .map((l) => l.id),
       );
-      core.commit({ letters: all().filter((l) => !dropped.has(l.id)) });
-      return true;
+      const next = {
+        letters: closed.filter((l) => l.closed_at === null || kept.has(l.id)),
+      };
+      return persist(next) ? "ok" : "not_saved";
     },
-    markRead(id: string, now: number): void {
-      if (all().some((l) => l.id === id && l.read_at === null)) replace(id, { read_at: now });
+    /** Marks the open letter of this version read, keeping its first read time. */
+    markRead(id: string, written_at: number, now: number): void {
+      const target = all().find((l) => l.id === id && l.written_at === written_at);
+      if (!target || target.read_at !== null) return;
+      const next = {
+        letters: all().map((l) => (l.id === id ? { ...l, read_at: now } : l)),
+      };
+      persist(next);
     },
-    throwAway(id: string): Letter | null {
+    /** Removes the letter of this version and answers it, or null when it is gone or the save failed. */
+    throwAway(id: string, written_at: number): Letter | null {
       const letter = all().find((l) => l.id === id);
-      if (!letter) return null;
-      core.commit({ letters: all().filter((l) => l.id !== id) });
-      return letter;
+      if (!letter || letter.written_at !== written_at) return null;
+      const next = { letters: all().filter((l) => l.id !== id) };
+      return persist(next) ? letter : null;
     },
     reloadFromStorage: core.reloadFromStorage,
     subscribe: core.subscribe,

@@ -48,7 +48,9 @@ export function createLettersApi(
 
   const close: YuiMethod = async (_signal, id) => {
     if (typeof id !== "string") throw new TypeError("yui.letters.close: id must be a string");
-    return letters.close(id, Date.now()) ? "ok" : UNKNOWN;
+    const answer = letters.close(id, Date.now());
+    if (answer === "ok") return "ok";
+    return answer === "unknown" ? UNKNOWN : REFUSALS.not_saved;
   };
 
   return { methods: { list, write, close }, declaration: LETTERS_DECLARATION };
