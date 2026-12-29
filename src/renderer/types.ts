@@ -362,6 +362,8 @@ export interface Renderer {
   markToolPanelOutcome(kind: ToolKind, outcome: ToolPanelOutcome): void;
   /** Shows a speech or touch Reaction mark beside her head or cheek, replacing any active mark. */
   showReactionMark(mark: ReactionMarkId): void;
+  /** Hides the cue-owned Reaction mark now. */
+  hideReactionMark(): void;
   /** Turns all Reaction marks on or off (including Puzzled question and bulb). */
   setReactionMarksEnabled(enabled: boolean): void;
   /** Sets the preferred hand side for speech and touch Reaction marks. */

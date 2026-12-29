@@ -1,5 +1,6 @@
 /** Window push: she kicks or pushes one of YUI's own windows aside. */
 
+import type { HoldOptions } from "../../../../ambient/locomotion/hold/holds";
 import type { WalkConfig } from "../../../../config/validators/avatar/types";
 import type {
   EmotionId,
@@ -65,6 +66,10 @@ export interface WindowPushDeps {
   };
   footprint: ReadFootprint;
   walk(): WalkConfig;
+  /** Holds her still while the push runs; a drag or an agent move ends the hold. */
+  locomotion: {
+    hold(holder: "window-push", on: boolean, opts?: HoldOptions): void;
+  };
   walker: {
     walkTo(toX: number, onAccepted?: () => void): Promise<"arrived" | "lost">;
     cancel(): void;
@@ -80,6 +85,7 @@ export interface WindowPushDeps {
     | "getPxPerMetre"
     | "showFace"
     | "showReactionMark"
+    | "hideReactionMark"
     | "vanish"
     | "appear"
   >;

@@ -226,7 +226,19 @@ function harness(
     cancel: () => {},
   };
 
-  const held = false;
+  const holds: Array<{
+    holder: string;
+    on: boolean;
+    opts?: { endsOnDrag?: boolean; onAbort?: (by: "agent" | "drag") => void };
+  }> = [];
+  let held = false;
+  const locomotion: WindowPushDeps["locomotion"] = {
+    hold: (holder, on, opts) => {
+      held = on;
+      holds.push({ holder, on, opts });
+    },
+  };
+  const hiddenMarks: string[] = [];
 
   const hitTestMoves: boolean[] = [];
   const done: WindowPushDone[] = [];
@@ -247,6 +259,7 @@ function harness(
     },
     footprint,
     walk: () => avatarFixture().walk,
+    locomotion,
     walker,
     targets: () => targets.map((t) => t.state.listed.ownLabel as string),
     renderer: {
@@ -273,6 +286,9 @@ function harness(
       },
       showReactionMark: (mark) => {
         marks.push(mark);
+      },
+      hideReactionMark: () => {
+        hiddenMarks.push("cue");
       },
       vanish: async () => {
         events.push("vanish");
@@ -314,6 +330,10 @@ function harness(
     faces,
     releasedFaces,
     marks,
+    hiddenMarks,
+    holds,
+    isHeld: () => held,
+    abort: (by: "agent" | "drag") => holds.findLast((h) => h.on)?.opts?.onAbort?.(by),
     events,
     walkedTo,
     hitTestMoves,
@@ -523,6 +543,41 @@ it.each<["x" | "y"]>([
   await h.advance(5000);
   expect(h.x("settings")).toBe(axis === "x" ? at + 200 : at);
   expect(h.done).toHaveLength(1);
+});
+
+it.each<["drag" | "agent"]>([
+  ["drag"],
+  ["agent"],
+])("a %s ends the push and releases her hold, face, mark and hit test", async (by) => {
+  const h = harness({ targets: [{ label: "settings", listed: SETTINGS_FRAME }] });
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+
+  expect(h.holds).toEqual([
+    {
+      holder: "window-push",
+      on: true,
+      opts: expect.objectContaining({ endsOnDrag: true, onAbort: expect.any(Function) }),
+    },
+  ]);
+  expect(h.faces).toEqual(["angry"]);
+  expect(h.marks).toEqual(["anger"]);
+  expect(h.hitTestMoves.at(-1)).toBe(true);
+
+  await h.advance(500);
+  await h.abort(by);
+  await h.flush();
+
+  expect(h.isHeld()).toBe(false);
+  expect(h.releasedFaces).toEqual(["angry"]);
+  expect(h.hiddenMarks).toEqual(["cue"]);
+  expect(h.hitTestMoves.at(-1)).toBe(false);
+
+  // The window stays where it is and nothing is reported.
+  await h.advance(8000);
+  expect(h.x("settings")).toBe(1000);
+  expect(h.written("settings")).toEqual([]);
+  expect(h.done).toEqual([]);
 });
 
 it("a button pressed during the slide stops the writes", async () => {
