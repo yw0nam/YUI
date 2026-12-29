@@ -133,7 +133,7 @@ export function createEmotionCrossfade(deps: EmotionCrossfadeDeps): EmotionCross
     comp: number;
   } {
     const active = face!;
-    const t = clamp01((now - active.startMs) / Math.max(1, active.durationMs));
+    const t = active.durationMs <= 0 ? 1 : clamp01((now - active.startMs) / active.durationMs);
     const weights: Record<string, number> = {};
     for (const key of new Set([...Object.keys(active.start), ...Object.keys(active.target)])) {
       weights[key] = lerp(active.start[key] ?? 0, active.target[key] ?? 0, t);
@@ -252,8 +252,8 @@ export function createEmotionCrossfade(deps: EmotionCrossfadeDeps): EmotionCross
       face = null;
     },
     isFading() {
-      if (!face) return false;
-      return clamp01((getElapsedMs() - face.startMs) / Math.max(1, face.durationMs)) < 1;
+      if (!face || face.durationMs <= 0) return false;
+      return clamp01((getElapsedMs() - face.startMs) / face.durationMs) < 1;
     },
   };
 }

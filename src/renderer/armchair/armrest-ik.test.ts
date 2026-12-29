@@ -108,13 +108,13 @@ describe("createArmrestIk", () => {
     let before = h.wrist("left");
     const steps: number[] = [];
     for (let frame = 0; frame <= 6; frame++) {
-      h.apply("chair_wake_02", frame, 46);
+      h.apply("chair_wake_02", frame, 112);
       steps.push(h.wrist("left").distanceTo(before));
       before = h.wrist("left");
     }
 
     expect(Math.max(...steps)).toBeLessThan(0.005);
-    expect(missM(before, [0.2761, 0.585267, -0.140133])).toBeLessThan(0.002);
+    expect(missM(before, [0.27608, 0.5839, -0.13692])).toBeLessThan(0.002);
   });
 
   it("keeps a resting wrist on the armrest at frame 0 of the clip that carries on", () => {

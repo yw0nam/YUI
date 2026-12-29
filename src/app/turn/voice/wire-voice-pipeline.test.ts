@@ -97,6 +97,9 @@ function okResponse(): Response {
 function fillerPool(overrides: Partial<FillerPool> = {}): FillerPool {
   return {
     first: [],
+    sleep_talk: [],
+    wake_light: [],
+    wake_deep: [],
     repeat: [],
     long_wait: [],
     tool: {},
@@ -162,6 +165,7 @@ async function drainTimers(cycles: number): Promise<void> {
 }
 
 type SetupOptions = {
+  isDozing?: () => boolean;
   isStrolling?: () => boolean;
   isWritten?: (identity?: UtteranceIdentity) => boolean;
   getActive?: () => SpeakerOption;
@@ -257,6 +261,7 @@ function setup(over: SetupOptions = {}) {
     onUtteranceEnd,
     onBargeIn,
     onSpeechActive,
+    isDozing: over.isDozing ?? (() => false),
     isStrolling: over.isStrolling ?? (() => false),
     isWritten: over.isWritten ?? (() => false),
   });
@@ -736,6 +741,36 @@ describe("wireVoicePipeline", () => {
       await vi.waitFor(() => expect(synthInputs()).toEqual(["first"]));
       expect(state.surfaces.beginSpeech.mock.calls).toEqual([[undefined, { aside: true }]]);
       expect(state.onUtteranceStart).not.toHaveBeenCalled();
+      state.voice.turnOutput.thinkingEnd(1);
+    });
+
+    it.each([
+      { depth: "light" as const, wakeTier: "wake_light", wakeLine: "light waking line" },
+      { depth: "deep" as const, wakeTier: "wake_deep", wakeLine: "deep waking line" },
+    ])("speaks the sleep-talk line while dozing and $wakeTier only after wake", async ({
+      depth,
+      wakeTier,
+      wakeLine,
+    }) => {
+      const state = setup({ isDozing: () => true });
+      state.setFillerConfig({
+        gap_ms: 1_000,
+        gap_jitter_ms: 100,
+        max_repeats: 3,
+        gap_growth: 2,
+        long_wait_ms: 40000,
+        pools: {
+          ja: fillerPool({ sleep_talk: ["sleep talk line"], [wakeTier]: [wakeLine] }),
+        },
+      });
+
+      state.voice.turnOutput.thinkingStart(1);
+      expect(state.voice.turnOutput.hasFiller()).toBe(true);
+      await drainTimers(5);
+      expect(synthInputs()).toEqual(["sleep talk line"]);
+
+      state.voice.wake(depth);
+      await vi.waitFor(() => expect(synthInputs()).toEqual(["sleep talk line", wakeLine]));
       state.voice.turnOutput.thinkingEnd(1);
     });
   });
