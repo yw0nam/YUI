@@ -248,8 +248,9 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       if (signal.aborted || !first) {
         return;
       }
-      // A held seat, window sit or peek: vanish first, so the floor placement is unseen.
-      const held = deps.peek.active() || deps.renderer.isSeated();
+      // A held seat, window sit, peek or a seat suspended for a stroll: vanish first, so the floor placement is unseen.
+      const held =
+        deps.peek.active() || deps.renderer.isSeated() || deps.locomotion.armedSit() !== null;
       claimed = true;
       deps.locomotion.hold("window-push", true, {
         endsOnDrag: true,
