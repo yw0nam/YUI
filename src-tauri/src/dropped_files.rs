@@ -2,6 +2,7 @@
 
 use crate::local_access::store::LocalAccessStore;
 use crate::window_create::is_pet;
+use crate::window_dock::is_settings;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -42,7 +43,7 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
         }
         return;
     }
-    if label != "settings" && !label.starts_with("settings-") {
+    if !is_settings(label) {
         return;
     }
     let Some(files) = window.try_state::<DroppedFiles>() else {

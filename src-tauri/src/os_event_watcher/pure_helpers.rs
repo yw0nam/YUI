@@ -162,7 +162,7 @@ pub(super) fn filter_listed(
                     height: w.height - 2.0 * THREADS_WINDOW_MARGIN,
                     owner_name: Some("YUI".into()),
                     name: Some("Threads".into()),
-                    own_label: Some("threads".into()),
+                    own_label: Some(crate::threads_window::LABEL.into()),
                     ..w
                 })
             } else {
@@ -607,6 +607,7 @@ mod tests {
             vec![
                 numbered(own, 7),
                 numbered(own, 9),
+                numbered(own, 8),
                 numbered(11, 1),
                 numbered(own, 10),
             ]
@@ -630,18 +631,6 @@ mod tests {
                 (10, Some("settings-ab12".to_string())),
             ]
         );
-    }
-
-    #[test]
-    fn listed_drops_a_pet_window_either_way() {
-        let own = 4242;
-        let asked = [(9, "settings".to_string())];
-        let windows = || vec![numbered(own, 7), numbered(own, 8)];
-        for named in [&[][..], &asked[..]] {
-            let listed = filter_listed(windows(), own, Some(7), named);
-            let kept: Vec<u32> = listed.iter().map(|w| w.window_number).collect();
-            assert_eq!(kept, vec![7]);
-        }
     }
 
     #[test]

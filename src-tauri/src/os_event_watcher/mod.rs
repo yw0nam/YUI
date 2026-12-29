@@ -157,7 +157,7 @@ pub fn list_windows(
         Ok(pure_helpers::filter_listed(
             platform_windows(),
             std::process::id() as i32,
-            crate::threads_window::window_number(&app, crate::threads_window::LABEL),
+            crate::window_frame::window_number(&app, crate::threads_window::LABEL),
             &named_own,
         ))
     }
@@ -173,10 +173,10 @@ pub fn list_windows(
 fn settings_window_numbers(app: &AppHandle) -> Vec<(u32, String)> {
     app.webview_windows()
         .into_iter()
-        .filter(|(label, _)| label == "settings" || label.starts_with("settings-"))
+        .filter(|(label, _)| crate::window_dock::is_settings(label))
         .filter(|(_, window)| window.is_visible().unwrap_or(false))
         .filter_map(|(label, _)| {
-            let number = crate::threads_window::window_number(app, &label)?;
+            let number = crate::window_frame::window_number(app, &label)?;
             Some((number, label))
         })
         .collect()
