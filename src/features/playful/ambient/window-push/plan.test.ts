@@ -217,6 +217,22 @@ describe("planPush", () => {
       },
     },
     {
+      name: "walks although her feet are a fraction below the floor",
+      windows: [THREADS],
+      targets: ["threads"],
+      feet: { x: 650, y: 1040.25 },
+      petFrame: { x: 500, y: 680.25, width: 300, height: 400 },
+      body: { x: 570, y: 740.25, width: 160, height: 300 },
+      expected: {
+        window: THREADS,
+        side: "left",
+        standX: 414,
+        standY: 680.25,
+        endX: 1000,
+        walk: true,
+      },
+    },
+    {
       name: "none fits gives null",
       windows: [FULL_COVER, THREADS],
       targets: ["threads"],
