@@ -365,6 +365,29 @@ it("a press outside the window during the slide lets it slide on", async () => {
   expect(h.written("settings").at(-1)).toBe(1420);
 });
 
+it("a button held elsewhere stops the slide once the window moves under the cursor", async () => {
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    cursor: { x: 1600, y: 400 },
+    button: true,
+  });
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+
+  // At contact the window is 1000..1500, so the held button is not on it.
+  await h.advance(1200);
+  await h.advance(800);
+  const stoppedAt = h.x("settings");
+  expect(stoppedAt).toBeGreaterThan(1100);
+  expect(stoppedAt).toBeLessThan(1420);
+  const written = h.written("settings");
+
+  // Once the window slid under the cursor, no more writes come.
+  await h.advance(1000);
+  expect(h.written("settings")).toEqual(written);
+  expect(h.x("settings")).toBe(stoppedAt);
+});
+
 it("plays the push in and out with the sweat mark on her floor", async () => {
   // Threads is listed 8 pt smaller on each side than its outer frame.
   const threads: TargetSpec = {
