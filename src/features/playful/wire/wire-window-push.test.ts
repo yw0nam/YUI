@@ -11,7 +11,7 @@ import { wireWindowPush } from "./wire-window-push";
 
 const MIN = 60_000;
 
-function harness(opts: { targets?: TargetSpec[]; boundId?: string | null } = {}) {
+function harness(opts: { targets?: TargetSpec[]; boundId?: string | null; cursor?: boolean } = {}) {
   const scene = createPushScene({ targets: opts.targets });
   const pushes: BusEnvelope[] = [];
   let tickHandler: ((e: { payload: OsEventPayload }) => void) | undefined;
@@ -45,7 +45,7 @@ function harness(opts: { targets?: TargetSpec[]; boundId?: string | null } = {})
     listWindows: scene.listWindows,
     windowByLabel: scene.windowByLabel,
     primaryButtonDown: scene.primaryButtonDown,
-    cursor: scene.cursor,
+    ...(opts.cursor === false ? {} : { cursor: scene.cursor }),
     listen: async (_event, handler) => {
       tickHandler = handler;
       return () => {};
@@ -70,6 +70,13 @@ function harness(opts: { targets?: TargetSpec[]; boundId?: string | null } = {})
     target: scene.target,
   };
 }
+
+it("wires without a cursor dep outside Tauri", () => {
+  const h = harness({ targets: [], cursor: false });
+
+  expect(h.wiring.lastPush()).toBeNull();
+  h.wiring.dispose();
+});
 
 it("sends one proactive.window_kicked with what played after an angry Settings kick, and none for an idle push", async () => {
   const kick = harness({ targets: [{ label: "settings", listed: SETTINGS_FRAME }] });
