@@ -240,6 +240,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       walker: deps.walker,
       renderer: deps.renderer,
       hitTest: deps.hitTest,
+      dropToFloor: () => deps.locomotion.drop({ place: true }),
     });
     try {
       // A first look only answers whether there is a target with room: her seated offsets are stale.
@@ -248,6 +249,8 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         answerStarted(false);
         return;
       }
+      // A held seat, window sit or peek: vanish first, so the floor placement is unseen.
+      const held = deps.peek.active() || deps.renderer.isSeated();
       claimed = true;
       deps.locomotion.hold("window-push", true, {
         endsOnDrag: true,
@@ -266,7 +269,8 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         if (!signal.aborted && deps.hold.suspended()) abort.abort("suspended");
       });
       if (deps.hold.suspended()) abort.abort("suspended");
-      // A seat or a peek lets her go before the push starts, and the first clip waits for it.
+      // She vanishes first, then a seat or a peek lets her go and the first clip waits for it.
+      if (held) await place.vanishHeld();
       if (deps.peek.active()) await deps.peek.exit();
       await deps.locomotion.abortTravel();
       deps.locomotion.release();
@@ -279,11 +283,13 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         answerStarted(false);
         return;
       }
-      // She stands now: put her on the floor below where she sat, then plan again and travel on it.
-      await deps.locomotion.drop({ place: true });
-      if (signal.aborted) {
-        answerStarted(false);
-        return;
+      // She stands now: place her on the floor below where she sat, then plan again on it.
+      if (held) {
+        await place.placeHome();
+        if (signal.aborted) {
+          answerStarted(false);
+          return;
+        }
       }
       const planned = await findTarget(targetDeps, { clip, idle, onlyLabel });
       if (signal.aborted) return;
