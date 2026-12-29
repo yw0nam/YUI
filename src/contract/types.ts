@@ -324,6 +324,19 @@ export interface DozeFact {
   woke_min_ago: number | null;
 }
 
+/** The YUI windows a window push moves aside. */
+export type WindowPushWindow = "Settings" | "Threads";
+
+/** How she moved the window aside. */
+export type WindowPushAction = "push" | "kick";
+
+/** The last window she moved aside at idle, in whole minutes. */
+export interface WindowPushFact {
+  window: WindowPushWindow;
+  action: WindowPushAction;
+  ago_min: number;
+}
+
 /** The body facts every turn and every Pull reads. */
 export interface StateBody {
   posture: Posture;
@@ -336,6 +349,8 @@ export interface StateBody {
   away: AwayKind;
   /** Absent before her first doze in the armchair and once she leaves it. */
   doze?: DozeFact;
+  /** Absent once it is 30 minutes old, and for a kick that gave a turn of its own. */
+  window_push?: WindowPushFact;
 }
 
 /** The body facts Pull and loopback HTTP add to the core. */
@@ -645,6 +660,7 @@ export interface TriggerMeta {
     | "fell"
     | "menu"
     | "control"
+    | "window"
     | "noticed";
   /** user only: the in-app help button that asked, naming the guide that answers it. */
   guide?: GuideKey;
@@ -687,6 +703,8 @@ export interface TriggerMeta {
   ui_quit_cancelled?: true;
   /** proactive.ui_control_changed — the user changed one of the character's controls. */
   ui_control_changed?: { control: ControlReactionKind; value: string };
+  /** proactive.window_kicked — the user opened the Settings window and the character kicked it aside. */
+  window_kicked?: true;
   /** proactive.head_pat — the hold in whole seconds, at least 1. */
   duration_s?: number;
   /** proactive.dropped — the fall distance in screen points. */
@@ -746,6 +764,7 @@ export type WaitedItem = Pick<
   | "ui_resisted"
   | "ui_quit_cancelled"
   | "ui_control_changed"
+  | "window_kicked"
   | "duration_s"
   | "height_px"
   | "landing"

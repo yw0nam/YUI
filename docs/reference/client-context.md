@@ -306,6 +306,7 @@ body: sitting on the top edge of Notes, holding the Quit pill (for 4min); the po
 body: sitting (for 0min); the pose holds: a cue's emotion_id plays, its motion_id is dropped
 body: sitting in an armchair (for 3min); the pose holds: a cue's emotion_id plays, its motion_id is dropped
 body: sitting in an armchair (for 15min), woke 9min ago from a 4min doze; the pose holds: a cue's emotion_id plays, its motion_id is dropped
+body: standing (for 12min), pushed the Threads window aside 12min ago
 body: standing on the Settings stage (for 1min)
 body: walking (for 0min)
 body: climbing (for 0min)
@@ -352,6 +353,12 @@ She takes it up only while standing with her body free, so `mouth taped` can sho
 The duration is the posture's; the tape has none of its own in the line. An X of tape is on her mouth where the user sees it.
 
 `body_state.away` adds `, stepped aside`, `, in a presentation` or `, screen locked` while that hold keeps her away.
+
+#### Window push
+
+`body_state.window_push` records the last window she pushed or kicked aside at idle: `{ window, action, ago_min }`. `window` is `Settings` or `Threads`. `action` is `push` or `kick`.
+
+The line adds `, pushed the Threads window aside 12min ago` after the duration, with `kicked` for a kick. The fact is absent once it is 30 minutes old, and for a kick that gave a turn of its own.
 
 #### The pose hold
 
@@ -427,7 +434,7 @@ previous turn: the reply to user message failed before speaking (3min ago)
 
 The line names the reply by its trigger head, not the raw event bus name. A user turn reads `user message`. A milestone reads `milestone <name>`, a screen reaction reads `screen app_switched` or `screen long_session`, and the physical and UI families read `touch`, `moved`, `fell`, `menu`, and `control`.
 
-The other families read `schedule cue`, `proactive cue`, `signals`, `addressed`, `relation`, `focus`, and `noticed`. A turn that the backend starts without a client request uses the literal `backend`. An event no mapping names renders its own `event_name` on one line.
+The other families read `schedule cue`, `proactive cue`, `signals`, `addressed`, `relation`, `focus`, `noticed`, and `window`. A turn that the backend starts without a client request uses the literal `backend`. An event no mapping names renders its own `event_name` on one line.
 
 The duration is minutes since the client recorded the outcome.
 
@@ -633,7 +640,7 @@ The `ClientContext` field is `files_attached?: { kind: "file" | "folder"; path: 
 
 Exactly one headline `trigger: …` line describes what fired the turn. The client chooses its phrase by the turn's family, and `waited:` lines use the same phrase builder. Zero or more follow-up lines add detail.
 
-`trigger.kind` is one of `user`, `schedule`, `proactive`, `signals`, `milestone`, `addressed`, `relation`, `focus`, `touch`, `moved`, `fell`, `menu`, `control`, or `noticed`.
+`trigger.kind` is one of `user`, `schedule`, `proactive`, `signals`, `milestone`, `addressed`, `relation`, `focus`, `touch`, `moved`, `fell`, `menu`, `control`, `window`, or `noticed`.
 
 | `kind` | What fired |
 |---|---|
@@ -645,6 +652,7 @@ Exactly one headline `trigger: …` line describes what fired the turn. The clie
 | `fell` | She fell or the user dropped her: `proactive.dropped` |
 | `menu` | The user resisted a menu item or put the Quit pill back |
 | `control` | The user changed one of the character's controls |
+| `window` | The user opened the Settings window, and the character kicked it aside |
 | `signals` | An external producer POSTed a burst to the `/signals` ingress, or a YUI-hosted MCP server sent one |
 | `milestone` | A once-per-day client clock fact fired on the first present tick of the local day |
 | `addressed` | Another open character's reply called `address_character` naming this character, and its playback ended |
@@ -883,6 +891,18 @@ trigger: control; the user muted the character's voice
 The `ClientContext` field is `trigger.ui_control_changed?: { control, value }`. `control` is one of the five kinds above and `value` is its new value, with the VRM display label for `body_swapped`. A waited item reads `waited: control; the user muted the character's voice (15min ago, at 12:25 local)`.
 
 The bubble's quote slot carries no trigger line of its own; a waited cue riding the same turn can still supply its own line.
+
+#### Window kick
+
+```text
+trigger: window; the user opened the Settings window, and the character kicked it aside
+```
+
+`proactive.window_kicked` fires when the user opens the Settings window while the character's Mood is `angry`, and the character kicks it aside. It is an instant reply, with no thinking filler first; the character's reaction is the backend's judgment.
+
+The `ClientContext` field is `trigger.window_kicked?: true`. `trigger.reacted` carries the face and motion the kick showed. Do-not-disturb drops the trigger; it skips pacing and presence waits.
+
+The bubble's quote slot carries no trigger line of its own.
 
 ### Signals
 

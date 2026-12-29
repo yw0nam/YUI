@@ -25,7 +25,7 @@ One question sorts a new moment: did the user do it or ask for it, or does somet
 
 | Kind | `decidedBy` | Meaning | Families |
 | --- | --- | --- | --- |
-| Always | `"always"` | The user did it or asked for it, or something waits for their answer | `user_turn`, `touch`, `moved`, `fell`, `self_fall_dropped`, `ui_resisted`, `ui_quit_cancelled`, `ui_control_changed`, `addressed`, `schedule_cue`, `first_activity`, `focus_ended`, `focus_break_ended`, `relation_shift`, `signals_urgent`, `signals_thread_reaction` |
+| Always | `"always"` | The user did it or asked for it, or something waits for their answer | `user_turn`, `touch`, `moved`, `fell`, `self_fall_dropped`, `ui_resisted`, `ui_quit_cancelled`, `ui_control_changed`, `window_kicked`, `addressed`, `schedule_cue`, `first_activity`, `focus_ended`, `focus_break_ended`, `relation_shift`, `signals_urgent`, `signals_thread_reaction` |
 | Timing | `"timing"` | Someone or something sent news; the model picks now or later | `signals_timer_batch` |
 | Whether | `"whether"` | The app watched and guessed; the model picks whether at all | `idle_cue`, `screen_app_switched`, `screen_long_session`, `noticed`, `noticed_urgent` |
 
@@ -123,7 +123,7 @@ Physical and UI events are classed by origin. Ambient and system heads stay stab
 
 | Class | Heads |
 |---|---|
-| Origin-classed | `touch cue`, `moved cue`, `fell`, `menu`, `control` |
+| Origin-classed | `touch cue`, `moved cue`, `fell`, `menu`, `control`, `window` |
 | Stable ambient and system | `user message`, `milestone`, `focus ended`, `focus break ended`, `proactive cue`, `schedule cue`, `screen ...`, `signals`, `addressed`, `handed over`, `relation` |
 
 One shared phrase builder renders both lines:
@@ -175,6 +175,8 @@ Strings covered: window title, app name, cue label, signal summary, thread title
 `sitting` and `peeking` are reported the same way on every surface. A sit in the armchair is `sitting` with `seat: "armchair"`, and holds the pose as a window sit does.
 
 Her doze in the chair is a fact of the past by the time a turn reads it, because a turn wakes her. `body:` says `woke <n>min ago from a <n>min doze`. A line in the present tense (`dozing for the last 4min`) made a small model answer the user with `[SILENT]`.
+
+Her last window push is a past-tense fact too: `body:` says `pushed the Threads window aside 12min ago` (`kicked` for a kick), for at most 30 minutes and never for a kick that gave a turn of its own.
 
 | Surface | Report |
 |---|---|

@@ -118,6 +118,9 @@ export type {
   VoiceSchema,
   VoiceSchemaProperty,
   WaitedItem,
+  WindowPushAction,
+  WindowPushFact,
+  WindowPushWindow,
   WindowRect,
 } from "./types";
 

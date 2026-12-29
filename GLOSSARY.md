@@ -139,7 +139,7 @@ _Avoid_: voice tag, caption, emotion text
 The JSON Schema subset in which a TTS provider adapter declares its voice direction; published as `voice_schema` with its `voice_spec_id`.
 
 **Instant reply**:
-Her spoken reaction the moment the user touches or moves her (head pat, drag-held, window-sit, peek, drop, touch), or puts the Quit pill back during a Quit take: she answers at once, with no thinking filler first.
+Her spoken reaction the moment the user touches or moves her (head pat, drag-held, window-sit, peek, drop, touch), puts the Quit pill back during a Quit take, or she kicks the Settings window aside: she answers at once, with no thinking filler first.
 _Avoid_: reflex turn, reflex gesture, reflex cue
 
 **Client context**:
