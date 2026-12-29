@@ -27,7 +27,7 @@ The backend can pick all 10 emotions and the motions each character allows (9 sh
 | Perch and peek | She follows a moved or resized host window. She falls when it closes, when another window covers her seat, when it shrinks past her seat, or when her seat leaves the screen. Peek still ends when its window moves |
 | Locomotion | Walking, window-top jumps, falls that end in a landing, and climbing |
 | Touch | Taps on the head, chest, and hips, plus a head pat, one cue a minute |
-| Playful reactions | She pushes a button away once, hugs **Quit** when you pick it, turns from a cursor, and shoves a window aside now and then; when angry, she kicks Settings aside. The **Movement** switch turns them off, with the mouth tape and paper bubble; **Excluded apps** keeps them out of listed apps |
+| Playful reactions | She pushes a button away once, hugs **Quit** when you pick it, turns her head from a cursor she does not want near, and pushes a window aside now and then, kicking Settings aside when angry. The **Movement** switch turns these off, with the mouth tape and paper bubble; **Excluded apps** keeps them out of listed apps |
 | Tool panels | While tools run, panels circle her and she works on one, standing, seated on a window, or in the armchair |
 | Focus armchair | During a Focus she sits in an armchair, keeps watch, and dozes when it stays quiet |
 | Launch entrance | She climbs up from the bottom of the screen when YUI starts |
