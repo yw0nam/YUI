@@ -57,6 +57,8 @@ export interface WindowPush {
 export interface WindowPushDeps {
   listWindows(): Promise<readonly WindowRect[]>;
   windowByLabel(label: string): Promise<PushTargetWindow | null>;
+  /** Whether the primary mouse button is down now. */
+  primaryButtonDown(): Promise<boolean>;
   frame: {
     frameWindow(): ScreenWindow;
     listMonitors(): Promise<ScreenMonitor[]>;
@@ -151,6 +153,8 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     let home: ScreenRect | null = null;
     /** Her window sits at the place she vanished to and must go back to `home`. */
     let away = false;
+    /** Why the window stayed at contact, when the user had it. */
+    let stillReason: string | null = null;
     try {
       const plan = await findTarget(targetDeps, { clip, idle: cause === "idle", onlyLabel });
       if (signal.aborted || disposed || !plan) {
@@ -221,23 +225,44 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       if (faceLease) reacted.face = "angry";
       deps.renderer.showReactionMark("anger");
 
-      const contact: { slide: Promise<{ moved: number }> | null } = { slide: null };
+      const contact: {
+        work: Promise<void> | null;
+        slide: Promise<{ moved: number }> | null;
+      } = { work: null, slide: null };
+      const atContact = async (): Promise<void> => {
+        if (signal.aborted) return;
+        if (cause === "idle" && (await freshTarget.isFocused())) {
+          stillReason ??= "focused";
+          return;
+        }
+        if (await freshTarget.isFullscreen()) {
+          stillReason ??= "fullscreen";
+          return;
+        }
+        if (await deps.primaryButtonDown()) {
+          stillReason ??= "button";
+          return;
+        }
+        if (signal.aborted) return;
+        contact.slide = slideWindow({
+          window: freshTarget,
+          travel: fresh.endX - fresh.window.x,
+          now,
+          signal,
+          onTick: (cb) => deps.renderer.onTick(cb),
+        });
+      };
       const result = await playClips({
         renderer: deps.renderer,
         clips: [kickClip(fresh)],
         signal,
         onContact: () => {
-          contact.slide = slideWindow({
-            window: freshTarget,
-            travel: fresh.endX - fresh.window.x,
-            now,
-            signal,
-            onTick: (cb) => deps.renderer.onTick(cb),
-          });
+          contact.work = atContact();
         },
       });
       if (result.played !== null) reacted.motion = result.played;
       if (result.end !== "finished" && !signal.aborted) abort.abort("lost_clip");
+      if (contact.work) await contact.work;
       if (contact.slide) moved = (await contact.slide).moved;
     } catch (err) {
       if (!started) resolveStarted(false);
@@ -263,7 +288,9 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
           clip,
           cause,
           moved: Math.round(moved),
-          ...(moved === 0 ? { reason: signal.aborted ? reasonOf(signal) : "still" } : {}),
+          ...(moved === 0
+            ? { reason: signal.aborted ? reasonOf(signal) : (stillReason ?? "still") }
+            : {}),
         });
       }
       if (started && moved !== 0 && !disposed) {
@@ -296,7 +323,7 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
 
   return {
     kickSettings: (label) => start("kick", "settings_opened", label),
-    pushNearby: async () => false,
+    pushNearby: (clip) => start(clip, "idle"),
     onDone(cb) {
       doneListeners.add(cb);
       return () => {
