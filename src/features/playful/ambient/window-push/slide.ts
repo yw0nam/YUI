@@ -89,7 +89,7 @@ export function slideWindow(deps: {
       void target
         .frame()
         .then((frame) => resolve({ moved: travelOf(frame.x), stillReason }))
-        .catch(() => resolve({ moved: 0, stillReason }));
+        .catch(() => resolve({ moved: travelOf(lastReadX), stillReason }));
     };
     const onAbort = (): void => settle(null);
 

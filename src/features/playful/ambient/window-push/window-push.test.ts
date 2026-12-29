@@ -1612,7 +1612,14 @@ it.each([
     expect(h.foreign(0).writes.length).toBe(written);
     expect(h.foreign(0).outer.x).toBe(at);
     await h.advance(5000);
-    expect(h.done).toEqual([]);
-    expect(h.push.lastPush()).toBeNull();
+    expect(h.done).toEqual([
+      {
+        windowLabel: "other_app",
+        clip: "push",
+        cause: "idle",
+        reacted: { motion: "window_push_out" },
+      },
+    ]);
+    expect(h.push.lastPush()).toEqual({ window: "Notes", action: "push", since: expect.any(Number) });
   }
 });
