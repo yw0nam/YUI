@@ -37,6 +37,8 @@ impl Verdict {
 pub(crate) struct WindowFacts {
     /// The window the user has in front, by the platform's own rule.
     pub front: Option<Target>,
+    /// The target is the main or owner window of the window in front (its sheet, dialog or floating child).
+    pub front_parent: bool,
     /// No accessibility element (macOS) or window (Windows) matches the identity.
     pub no_element: bool,
     /// macOS: a subrole other than `AXStandardWindow` (dialog, panel, picture in picture).
@@ -210,8 +212,18 @@ mod tests {
             front,
             ..Default::default()
         };
-        let cases: [(&str, Target, WindowFacts, Verdict); 12] = [
+        let cases: [(&str, Target, WindowFacts, Verdict); 13] = [
             ("in use", target(20, 101), in_use, Verdict::InUse),
+            (
+                "the window under its own dialog is in use",
+                target(20, 102),
+                WindowFacts {
+                    front: Some(target(20, 101)),
+                    front_parent: true,
+                    ..Default::default()
+                },
+                Verdict::InUse,
+            ),
             (
                 "topmost window of the front app under a system helper",
                 target(20, 101),
