@@ -195,11 +195,18 @@ fn position_settable(element: CFTypeRef) -> bool {
     code == AX_ERROR_SUCCESS && settable != 0
 }
 
-fn read_fixed_facts(element: CFTypeRef, window_number: u32, front: Option<Target>) -> WindowFacts {
+fn read_fixed_facts(
+    element: CFTypeRef,
+    pid: i32,
+    window_number: u32,
+    front: Option<Target>,
+) -> WindowFacts {
     let mut facts = WindowFacts {
         front,
         ..Default::default()
     };
+    facts.front_parent = front.is_some_and(|f| f.pid == pid)
+        && copy_boolean_attribute(element, "AXMain") == Some(true);
     match copy_string_attribute(element, "AXSubrole") {
         Some(subrole) if subrole == "AXStandardWindow" => {}
         _ => facts.not_standard_window = true,
@@ -262,7 +269,7 @@ pub(crate) fn check(pid: i32, window_number: u32) -> Verdict {
         );
     }
     let facts = find_window(pid, window_number, AX_CHECK_TIMEOUT, |element| {
-        read_fixed_facts(element, window_number, front)
+        read_fixed_facts(element, pid, window_number, front)
     })
     .unwrap_or(WindowFacts {
         front,

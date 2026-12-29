@@ -58,7 +58,7 @@ pub(crate) struct WindowFacts {
 
 /// The verdict for `target` from the facts read about it.
 pub(crate) fn verdict(target: Target, facts: &WindowFacts) -> Verdict {
-    if facts.front == Some(target) {
+    if facts.front == Some(target) || facts.front_parent {
         return Verdict::InUse;
     }
     let fixed = facts.no_element

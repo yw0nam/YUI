@@ -19,7 +19,7 @@ use windows::Win32::{
 };
 
 use super::{verdict, Target, Verdict, WindowFacts};
-use crate::os_event_watcher::windows::window_handle;
+use crate::os_event_watcher::windows::{foreground_root_owner, window_handle};
 
 /// Whether `hwnd` is a live window owned by `pid`.
 fn window_of_pid(pid: i32, hwnd: HWND) -> bool {
@@ -104,8 +104,9 @@ fn higher_or_unaskable(pid: i32) -> bool {
 /// The verdict for a foreign window from the facts read natively.
 pub(crate) fn check(pid: i32, window_number: u32) -> Verdict {
     let target = Target { pid, window_number };
-    let front = crate::os_event_watcher::front_window_identity()
-        .map(|(pid, window_number)| Target { pid, window_number });
+    let foreground = crate::os_event_watcher::front_window_identity();
+    let front = foreground.map(|(pid, window_number)| Target { pid, window_number });
+    let root_owner = foreground_root_owner();
     if front == Some(target) {
         return verdict(
             target,
@@ -123,6 +124,9 @@ pub(crate) fn check(pid: i32, window_number: u32) -> Verdict {
     if !window_of_pid(pid, hwnd) || !unsafe { IsWindowVisible(hwnd) }.as_bool() {
         facts.no_element = true;
     } else {
+        facts.front_parent = foreground.is_some_and(|(_, foreground_number)| {
+            root_owner == Some(window_number) && foreground_number != window_number
+        });
         facts.minimized = unsafe { IsIconic(hwnd) }.as_bool();
         facts.hung = unsafe { IsHungAppWindow(hwnd) }.as_bool();
         facts.maximized = unsafe { IsZoomed(hwnd) }.as_bool();
