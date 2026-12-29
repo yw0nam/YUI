@@ -22,6 +22,7 @@ export type Tier2TriggerFamily =
   | "ui_resisted"
   | "ui_quit_cancelled"
   | "ui_control_changed"
+  | "letter_thrown_away"
   | "noticed"
   | "noticed_urgent";
 
@@ -223,6 +224,14 @@ export const FAMILY_RULES = {
     waitClass: "now",
     expiry: "none",
   },
+  letter_thrown_away: {
+    decidedBy: "always",
+    paced: false,
+    dnd: "pass",
+    waitsForPresence: false,
+    waitClass: "now",
+    expiry: "none",
+  },
   noticed: {
     decidedBy: "whether",
     paced: true,
@@ -273,6 +282,9 @@ export function resolveTriggerFamily(
     return env.source === "os_event_watcher" ? "signals_thread_reaction" : "signals_timer_batch";
   }
   if (n.startsWith("proactive.")) {
+    if (env.source === "letters_source" && n === "proactive.letter_thrown_away") {
+      return "letter_thrown_away";
+    }
     if (env.source === "os_event_watcher") {
       if (n === "proactive.ui_resisted") return "ui_resisted";
       if (n === "proactive.ui_quit_cancelled") return "ui_quit_cancelled";

@@ -45,6 +45,8 @@ export interface ContextProviders {
   getOverheard?: () => OverheardBlock[];
   /** The waiting Threads, read once per turn. */
   getThreadsWaiting?: () => ClientContext["threads_waiting"];
+  /** The open letters, newest first, read once per turn. */
+  getLetters?: () => ClientContext["letters"];
   /** Whether this app's window names are left out of the context now. */
   hiddenApp?: (app?: string) => boolean;
 }
@@ -120,6 +122,7 @@ interface Projection {
     | "ui_resisted"
     | "ui_quit_cancelled"
     | "ui_control_changed"
+    | "letter_thrown_away"
     | "noticed";
 }
 
@@ -144,6 +147,7 @@ const TRIGGER_PROJECTION = {
   ui_resisted: { kind: "menu", signals: "waited_only", field: "ui_resisted" },
   ui_quit_cancelled: { kind: "menu", signals: "waited_only", field: "ui_quit_cancelled" },
   ui_control_changed: { kind: "control", signals: "waited_only", field: "ui_control_changed" },
+  letter_thrown_away: { kind: "letter", signals: "waited_only", field: "letter_thrown_away" },
   noticed: { kind: "noticed", signals: "waited_only", field: "noticed" },
   noticed_urgent: { kind: "noticed", signals: "waited_only", field: "noticed" },
 } satisfies Record<Tier2TriggerFamily, Projection>;
@@ -314,6 +318,21 @@ function uiControlChangedOf(env: BusEnvelope): TriggerMeta["ui_control_changed"]
   return !isControlReactionKind(control) || value === undefined ? undefined : { control, value };
 }
 
+function letterThrownAwayOf(env: BusEnvelope): TriggerMeta["letter_thrown_away"] | undefined {
+  if (fieldOf(env) !== "letter_thrown_away") return undefined;
+  const { text, written_at, read_at, past } = env.payload ?? {};
+  if (
+    typeof text !== "string" ||
+    typeof written_at !== "number" ||
+    !Number.isFinite(written_at) ||
+    !(read_at === null || (typeof read_at === "number" && Number.isFinite(read_at))) ||
+    typeof past !== "boolean"
+  ) {
+    return undefined;
+  }
+  return { text, written_at, read_at, past };
+}
+
 function durationOf(env: BusEnvelope): number | undefined {
   const duration = env.payload?.duration_s;
   return typeof duration === "number" && Number.isFinite(duration) && duration > 0
@@ -420,6 +439,7 @@ export function waitedItemOf(env: BusEnvelope): WaitedItem {
   const uiResisted = uiResistedOf(env);
   const uiQuitCancelled = uiQuitCancelledOf(env);
   const uiControlChanged = uiControlChangedOf(env);
+  const letterThrownAway = letterThrownAwayOf(env);
   const idleElapsedMin = idleElapsedOf(env);
   const duration = durationOf(env);
   const height = heightOf(env);
@@ -444,6 +464,7 @@ export function waitedItemOf(env: BusEnvelope): WaitedItem {
     ...(uiResisted ? { ui_resisted: uiResisted } : {}),
     ...(uiQuitCancelled ? { ui_quit_cancelled: uiQuitCancelled } : {}),
     ...(uiControlChanged ? { ui_control_changed: uiControlChanged } : {}),
+    ...(letterThrownAway ? { letter_thrown_away: letterThrownAway } : {}),
     ...(idleElapsedMin != null ? { idle_elapsed_min: idleElapsedMin } : {}),
     ...(duration !== undefined ? { duration_s: duration } : {}),
     ...(height !== undefined ? { height_px: height } : {}),
@@ -552,6 +573,7 @@ export function buildClientContext(
   const uiResisted = uiResistedOf(env);
   const uiQuitCancelled = uiQuitCancelledOf(env);
   const uiControlChanged = uiControlChangedOf(env);
+  const letterThrownAway = letterThrownAwayOf(env);
   const duration = durationOf(env);
   const height = heightOf(env);
   const landing = landingOf(env);
@@ -598,6 +620,7 @@ export function buildClientContext(
       ...(uiResisted ? { ui_resisted: uiResisted } : {}),
       ...(uiQuitCancelled ? { ui_quit_cancelled: uiQuitCancelled } : {}),
       ...(uiControlChanged ? { ui_control_changed: uiControlChanged } : {}),
+      ...(letterThrownAway ? { letter_thrown_away: letterThrownAway } : {}),
       ...(duration !== undefined ? { duration_s: duration } : {}),
       ...(height !== undefined ? { height_px: height } : {}),
       ...(landing ? { landing } : {}),
@@ -639,6 +662,7 @@ export async function buildContext(
   const switches = providers.getToolSwitches?.();
   const overheard = providers.getOverheard?.() ?? [];
   const threadsWaiting = providers.getThreadsWaiting?.();
+  const letters = providers.getLetters?.();
   const openCharacters = core ? openCharactersOf(core.characters) : [];
   const userTurn = triggerKind(env) === "user";
   const attached = userTurn ? threadsAttachedOf(env) : undefined;
@@ -663,6 +687,7 @@ export async function buildContext(
       : {}),
     ...(core?.relations.length ? { relations: core.relations } : {}),
     ...(core?.mood ? { mood: core.mood } : {}),
+    ...(letters?.length ? { letters } : {}),
     ...(core?.together ? { together: core.together } : {}),
     ...(openCharacters.length ? { open_characters: openCharacters } : {}),
     ...(threadsWaiting && threadsWaiting.total > 0 ? { threads_waiting: threadsWaiting } : {}),

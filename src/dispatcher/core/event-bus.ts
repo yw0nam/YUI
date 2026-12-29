@@ -25,7 +25,8 @@ export interface BusEnvelope {
     | "addressed_source"
     | "relation_source"
     | "focus_source"
-    | "noticing";
+    | "noticing"
+    | "letters_source";
   /** event_name. ex: "time_milestone.morning". */
   event_name: string;
   /** client epoch ms. */
@@ -89,6 +90,7 @@ const VALID_SOURCES = new Set<BusEnvelope["source"]>([
   "relation_source",
   "focus_source",
   "noticing",
+  "letters_source",
 ]);
 
 interface QueueItem {
