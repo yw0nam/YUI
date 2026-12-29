@@ -9,7 +9,7 @@ import {
   getCurrentWindow,
   type Monitor,
   primaryMonitor,
-  type Window,
+  Window,
 } from "@tauri-apps/api/window";
 import type { ScreenRect } from "../../../contract";
 import { isMacOS, isWindows } from "../../../tauri-env";
@@ -132,8 +132,8 @@ export function screenWindow(win: Window = getCurrentWindow()): TauriScreenWindo
 
 /** The window the OS knows by `label`, in screen points, or null when it is gone. */
 export async function screenWindowByLabel(label: string): Promise<TauriScreenWindow | null> {
-  void label;
-  return null;
+  const win = await Window.getByLabel(label);
+  return win ? screenWindow(win) : null;
 }
 
 export function listScreenMonitors(): Promise<ScreenMonitor[]> {
