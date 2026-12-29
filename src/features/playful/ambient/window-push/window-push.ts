@@ -96,6 +96,7 @@ export interface WindowPushDeps {
     | "getMotionDuration"
     | "getPxPerMetre"
     | "isPerched"
+    | "isSeated"
     | "showFace"
     | "showReactionMark"
     | "vanish"

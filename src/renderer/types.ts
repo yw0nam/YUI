@@ -273,6 +273,8 @@ export interface Renderer {
   setPerchTarget(target: { edgeLocalYpx: number } | null): void;
   /** Current perch active state — used by occlusion poll to detect perch end. */
   isPerched(): boolean;
+  /** Whether a seat or a window sit holds her: the armchair or a perched sit. */
+  isSeated(): boolean;
   /** Sets or clears the side-peek pin, easing a clear over `release`; false if a perch refuses. */
   setPeekTarget(target: PeekTarget | null, release?: { easeMs: number }): boolean;
   /**

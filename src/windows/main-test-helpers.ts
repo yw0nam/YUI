@@ -51,6 +51,7 @@ export const testRenderer = {
   getTapPoints: () => null,
   setPerchTarget() {},
   isPerched: () => false,
+  isSeated: () => false,
   setPeekTarget: () => false,
   setBodyYaw() {},
   getPxPerMetre: () => null,

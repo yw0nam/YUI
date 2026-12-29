@@ -117,6 +117,7 @@ function harness(
   };
   let seated = opts.seat !== undefined;
   let seatClearing = false;
+  const timeline: string[] = [];
   // Her feet and body box follow her window: standing 150, 360 and 70, 60 inside it; seated higher.
   const footprint = async () => ({
     feet: { x: petFrame.x + 150, y: petFrame.y + (seated ? 140 : 360) },
@@ -218,10 +219,9 @@ function harness(
   const tick = (ms: number): void => {
     // The real app suspends the frame loop at once under a screen lock or Step aside.
     if (suspended) return;
-    // A released window sit clears through the dispatcher pump on the next frame.
+    // A released window sit's pin clears through the dispatcher pump on the next frame.
     if (seatClearing) {
       seatClearing = false;
-      seated = false;
       perched = false;
     }
     clock += ms;
@@ -292,11 +292,13 @@ function harness(
     frame: async () => ({ ...petFrame }),
     moveTo: async (x: number, y: number) => {
       petMoves.push([round(x), round(y)]);
+      timeline.push(`move ${round(x)},${round(y)}`);
       petFrame.x = x;
       petFrame.y = y;
     },
     setFrame: async (rect: ScreenRect) => {
       petMoves.push([round(rect.x), round(rect.y)]);
+      timeline.push(`move ${round(rect.x)},${round(rect.y)}`);
       Object.assign(petFrame, rect);
     },
   };
@@ -308,6 +310,7 @@ function harness(
   const walker: WindowPushDeps["walker"] = {
     walkTo: async (toX, onAccepted) => {
       walkedTo.push(toX);
+      timeline.push("walk");
       // The real walker plays its clip, then releases it to the baseline on arrival or cancel.
       walkClaim = playMotion({ id: "walk", mirror: false });
       onAccepted?.();
@@ -344,9 +347,11 @@ function harness(
       held = on;
       holds.push({ holder, on, opts });
       calls.push(on ? "hold" : "hold-off");
+      timeline.push(on ? "hold" : "hold-off");
     },
     abortTravel: async () => {
       calls.push("abort-travel");
+      timeline.push("abort-travel");
       if (rejectNext === "abortTravel") {
         rejectNext = null;
         throw new Error("travel failed");
@@ -354,13 +359,14 @@ function harness(
     },
     release: () => {
       calls.push("release");
-      if (seated) {
-        if (opts.seat === "armchair") seated = false;
-        else seatClearing = true;
-      }
+      timeline.push("release");
+      // The armchair is cut at once; a window sit's pin clears through the dispatcher pump.
+      seated = false;
+      if (opts.seat === "window") seatClearing = true;
     },
     drop: async (opts) => {
       calls.push("drop");
+      timeline.push("drop");
       drops.push(opts);
       const feet = await footprint();
       petFrame.y += FLOOR_Y - feet.feet.y;
@@ -370,6 +376,7 @@ function harness(
     active: () => peekActive,
     exit: async () => {
       calls.push("peek-exit");
+      timeline.push("peek-exit");
       if (rejectNext === "peek") {
         rejectNext = null;
         throw new Error("peek failed");
@@ -425,6 +432,7 @@ function harness(
       getMotionDuration: (id) => DURATIONS[id] ?? null,
       getPxPerMetre: () => PX_PER_METRE,
       isPerched: () => perched,
+      isSeated: () => seated || perched,
       showFace: (signal) => {
         faces.push(signal.id);
         return {
@@ -439,6 +447,7 @@ function harness(
       },
       vanish: async () => {
         events.push("vanish");
+        timeline.push("vanish");
         hidden = true;
         if (deferred.vanish) {
           deferred.vanish = false;
@@ -449,6 +458,7 @@ function harness(
       },
       appear: async () => {
         events.push("appear");
+        timeline.push("appear");
         hidden = false;
       },
     },
@@ -488,6 +498,7 @@ function harness(
     isHeld: () => held,
     abort: (by: "agent" | "drag") => holds.findLast((h) => h.on)?.opts?.onAbort?.(by),
     events,
+    timeline,
     calls,
     drops,
     walkedTo,
@@ -1239,14 +1250,115 @@ it.each<["gate" | "lost_clip"]>([
   expect(h.done).toEqual([]);
 });
 
-it.each<"window" | "armchair">([
-  "window",
-  "armchair",
-])("a %s seat is let go and placed on the floor before the kick is planned to be walked", async (seat) => {
+it.each<{
+  name: string;
+  target: ScreenRect;
+  seat?: "window" | "armchair";
+  peek?: boolean;
+  timeline: string[];
+  finalTimeline: string[];
+  endPet: [number, number];
+}>([
+  {
+    name: "a window seat by a window she cannot walk to",
+    target: HIGH_SETTINGS,
+    seat: "window",
+    timeline: ["hold", "vanish", "abort-travel", "release", "drop", "move 714,108", "appear"],
+    finalTimeline: [
+      "hold",
+      "vanish",
+      "abort-travel",
+      "release",
+      "drop",
+      "move 714,108",
+      "appear",
+      "vanish",
+      "move 500,680",
+      "appear",
+      "hold-off",
+    ],
+    endPet: [500, 680],
+  },
+  {
+    name: "a window seat by a window she can walk to",
+    target: SETTINGS_FRAME,
+    seat: "window",
+    timeline: ["hold", "vanish", "abort-travel", "release", "drop", "appear", "walk"],
+    finalTimeline: [
+      "hold",
+      "vanish",
+      "abort-travel",
+      "release",
+      "drop",
+      "appear",
+      "walk",
+      "hold-off",
+    ],
+    endPet: [714, 680],
+  },
+  {
+    name: "an armchair by a window she cannot walk to",
+    target: HIGH_SETTINGS,
+    seat: "armchair",
+    timeline: ["hold", "vanish", "abort-travel", "release", "drop", "move 714,108", "appear"],
+    finalTimeline: [
+      "hold",
+      "vanish",
+      "abort-travel",
+      "release",
+      "drop",
+      "move 714,108",
+      "appear",
+      "vanish",
+      "move 500,680",
+      "appear",
+      "hold-off",
+    ],
+    endPet: [500, 680],
+  },
+  {
+    name: "a peek by a window she cannot walk to",
+    target: HIGH_SETTINGS,
+    peek: true,
+    timeline: [
+      "hold",
+      "vanish",
+      "peek-exit",
+      "abort-travel",
+      "release",
+      "drop",
+      "move 714,108",
+      "appear",
+    ],
+    finalTimeline: [
+      "hold",
+      "vanish",
+      "peek-exit",
+      "abort-travel",
+      "release",
+      "drop",
+      "move 714,108",
+      "appear",
+      "vanish",
+      "move 500,680",
+      "appear",
+      "hold-off",
+    ],
+    endPet: [500, 680],
+  },
+])("vanishes first for $name, then lets her go, places her on the floor and travels", async ({
+  target,
+  seat,
+  peek,
+  timeline,
+  finalTimeline,
+  endPet,
+}) => {
   const h = harness({
-    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    targets: [{ label: "settings", listed: target }],
+    ...(seat ? { seat } : {}),
+    ...(peek ? { peekActive: true } : {}),
     pet: { x: 500, y: 480, width: 300, height: 400 },
-    seat,
   });
   const started = h.push.kickSettings("settings");
   await h.flush();
@@ -1255,49 +1367,53 @@ it.each<"window" | "armchair">([
   expect(await started).toBe(true);
   await h.flush();
 
-  expect(h.calls).toEqual(["hold", "abort-travel", "release", "drop"]);
+  expect(h.timeline).toEqual(timeline);
+  expect(h.walkedTo).toEqual(seat && target === SETTINGS_FRAME ? [714] : []);
   expect(h.drops).toEqual([{ place: true }]);
-  expect(h.walkedTo).toEqual([714]);
-  expect(h.events).toEqual([]);
-  expect(h.played).toEqual([
-    { id: "walk", mirror: false },
-    { id: "idle", mirror: false },
-    { id: "window_kick", mirror: true },
-  ]);
 
-  await h.advance(1910);
+  await h.advance(7000);
+  expect(h.timeline).toEqual(finalTimeline);
   expect(h.x("settings")).toBe(1420);
-  await h.advance(5200);
-  expect([h.petFrame.x, h.petFrame.y]).toEqual([714, 680]);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual(endPet);
+  expect(h.isHidden()).toBe(false);
   expect(h.done).toHaveLength(1);
 });
 
-it.each<"window" | "armchair">([
-  "window",
-  "armchair",
-])("after a %s seat is released, her way home is the floor below where she sat", async (seat) => {
+it("an abort in the middle of the vanish leaves her visible on the floor", async () => {
   const h = harness({
     targets: [{ label: "settings", listed: HIGH_SETTINGS }],
+    seat: "window",
     pet: { x: 500, y: 480, width: 300, height: 400 },
-    seat,
   });
+  h.deferVanish();
   const started = h.push.kickSettings("settings");
+  let answered: boolean | undefined;
+  void started.then((value) => {
+    answered = value;
+  });
   await h.flush();
-  h.tick(STEP_MS);
+  expect(h.isHidden()).toBe(true);
+
+  // A suspension ends the run while she is vanished and before the floor placement.
+  h.setSuspended(true);
   await h.flush();
-  expect(await started).toBe(true);
+  h.releaseVanish();
   await h.flush();
 
-  expect(h.events).toEqual(["vanish", "appear"]);
-  expect([h.petFrame.x, h.petFrame.y]).toEqual([714, 108]);
-  expect(h.played).toEqual([{ id: "window_kick", mirror: true }]);
-
-  await h.advance(7000);
-  expect(h.events).toEqual(["vanish", "appear", "vanish", "appear"]);
-  expect([h.petFrame.x, h.petFrame.y]).toEqual([500, 680]);
+  expect(answered).toBe(false);
+  expect(h.timeline).toEqual([
+    "hold",
+    "vanish",
+    "abort-travel",
+    "release",
+    "drop",
+    "appear",
+    "hold-off",
+  ]);
   expect(h.isHidden()).toBe(false);
-  expect(h.x("settings")).toBe(1420);
-  expect(h.done).toHaveLength(1);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([500, 680]);
+  expect(h.isHeld()).toBe(false);
+  expect(h.done).toEqual([]);
 });
 
 it.each([

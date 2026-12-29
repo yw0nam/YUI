@@ -518,6 +518,9 @@ export function createRenderer(options: RendererOptions): Renderer {
     isPerched() {
       return pins.isPerched();
     },
+    isSeated() {
+      return heldPosture()?.posture === "sitting";
+    },
     setPeekTarget(target, release) {
       const wasPeeking = pins.isPeeking();
       const accepted = pins.setPeekTarget(target, release);
