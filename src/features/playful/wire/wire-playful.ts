@@ -229,6 +229,7 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
         mood: () => deps.activeMood.read(now())?.emotion_id ?? null,
         config: () => deps.config.get().avatar.playful,
         otherAppsEnabled: () => deps.settings.windowPushOtherAppsSettings.get().enabled,
+        excludedApps: deps.settings.excludedAppsSettings,
         reducedMotion,
         now,
       }),

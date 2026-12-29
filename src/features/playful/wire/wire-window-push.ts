@@ -12,6 +12,7 @@ import { settingsWindowLabel } from "../../../io/window/openers/settings-window"
 import { THREADS_WINDOW_LABEL } from "../../../io/window/openers/threads-window";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import { createLogger } from "../../../logger";
+import type { ExcludedAppsSettings } from "../../../settings/playful/excluded-apps-settings";
 import type { Renderer } from "../../../renderer";
 import type { MoodEmotion } from "../../../settings/mood/mood-store";
 import { createAngryOpen } from "../ambient/window-push/angry-open";
@@ -60,6 +61,8 @@ export interface WindowPushWireDeps {
   reducedMotion: () => boolean;
   /** The device-wide other-apps switch, read at each look. */
   otherAppsEnabled?: () => boolean;
+  /** The device-wide Excluded apps list, read at each look and in lastPush. */
+  excludedApps?: Pick<ExcludedAppsSettings, "includes">;
   /** A draw in [0, 1) for the idle wait; defaults to Math.random. */
   random?: () => number;
   now?: () => number;
@@ -95,7 +98,7 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
   const targets = deps.boundId === null ? [settingsLabel, THREADS_WINDOW_LABEL] : [settingsLabel];
   const otherApps: OtherAppsDeps = {
     enabled: () => deps.otherAppsEnabled?.() ?? false,
-    excluded: () => false,
+    excluded: (app) => deps.excludedApps?.includes(app) ?? false,
     permission:
       deps.windowMovePermission ??
       (() => invoke<WindowMovePermission>("window_move_permission")),
@@ -173,7 +176,10 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
   void runner.start();
   return {
     onSettingsOpenedAngry: angryOpen,
-    lastPush: () => windowPush.lastPush(),
+    lastPush: () => {
+      const last = windowPush.lastPush();
+      return last && deps.excludedApps?.includes(last.window) ? null : last;
+    },
     dispose() {
       runner.stop();
       offDone();
