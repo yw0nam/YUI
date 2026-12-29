@@ -57,9 +57,9 @@ export function slideWindow(deps: {
     let fromX = 0;
     let fromY = 0;
     let startedAt = 0;
-    // The last two written x values bound the frame the OS may still show.
-    let prevX = 0;
-    let lastX = 0;
+    // The span from the last read x to the last written x bounds the frame a lagging window may show.
+    let lastReadX = 0;
+    let lastWrittenX = 0;
     let inflight: Promise<void> | null = null;
     let settled = false;
     let off: (() => void) | null = null;
@@ -70,31 +70,30 @@ export function slideWindow(deps: {
       off?.();
       off = null;
       signal.removeEventListener("abort", onAbort);
-      resolve({ moved: lastX - fromX, stillReason });
+      resolve({ moved: lastWrittenX - fromX, stillReason });
     };
     const onAbort = (): void => settle(null);
 
     const step = async (): Promise<void> => {
       const frame = await target.frame();
-      const low = Math.min(prevX, lastX) - FOREIGN_TOLERANCE_PT;
-      const high = Math.max(prevX, lastX) + FOREIGN_TOLERANCE_PT;
+      const low = Math.min(lastReadX, lastWrittenX) - FOREIGN_TOLERANCE_PT;
+      const high = Math.max(lastReadX, lastWrittenX) + FOREIGN_TOLERANCE_PT;
       if (frame.x < low || frame.x > high || Math.abs(frame.y - fromY) > FOREIGN_TOLERANCE_PT) {
         return settle(null);
       }
+      lastReadX = frame.x;
       if ((await buttonDown()) && (await cursorOnWindow(frame))) return settle(null);
       if (settled) return;
       const t = Math.min(1, Math.max(0, (now() - startedAt) / SLIDE_MS));
       const x = slideAt(fromX, travel, t);
       if (t >= 1) {
         await target.moveTo(x, fromY);
-        prevX = lastX;
-        lastX = x;
+        lastWrittenX = x;
         return settle(null);
       }
-      if (x === lastX) return;
+      if (x === lastWrittenX) return;
       await target.moveTo(x, fromY);
-      prevX = lastX;
-      lastX = x;
+      lastWrittenX = x;
     };
 
     const pump = (): void => {
@@ -135,8 +134,8 @@ export function slideWindow(deps: {
       if (signal.aborted || settled) return settle(null);
       fromX = frame.x;
       fromY = frame.y;
-      prevX = fromX;
-      lastX = fromX;
+      lastReadX = fromX;
+      lastWrittenX = fromX;
       startedAt = now();
       off = onTick(pump);
     };
