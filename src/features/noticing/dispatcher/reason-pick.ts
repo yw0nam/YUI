@@ -70,6 +70,28 @@ function pickFrom(
   return picked;
 }
 
+/** The row whose applies answer is nearest to or furthest above its bar, as `decision` log fields; ties keep list order. */
+export function closestAnswer(
+  rows: readonly SpeakingReason[],
+  probabilities: Readonly<Record<string, number>>,
+): { closest_reason?: string; closest_probability?: number; closest_skips?: number } {
+  let closest: (PickedReason & { overBar: number }) | null = null;
+  for (const row of rows) {
+    const probability = probabilities[appliesQuestionId(row.id)];
+    if (probability === undefined) continue;
+    const overBar = probability - READINESS_BAR[row.readiness];
+    if (closest === null || overBar > closest.overBar) closest = { row, probability, overBar };
+  }
+  if (closest === null) return {};
+  const { row, probability } = closest;
+  const skips = row.skips.trim() === "" ? undefined : probabilities[skipsQuestionId(row.id)];
+  return {
+    closest_reason: row.id,
+    closest_probability: probability,
+    ...(skips === undefined ? {} : { closest_skips: skips }),
+  };
+}
+
 /** An urgent row that counts goes first, then the highest above its bar; ties keep list order. */
 export function pickAnswer(
   rows: readonly SpeakingReason[],
