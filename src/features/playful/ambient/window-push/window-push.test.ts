@@ -1463,3 +1463,46 @@ it("leaves no lastPush when a foreign app swallows the moves", async () => {
   expect(h.done).toEqual([]);
   expect(h.push.lastPush()).toBeNull();
 });
+
+it.each(["walk", "slide"] as const)("ends the run when the foreign target closes during the %s", async (when) => {
+  const h = harness({
+    foreign: [
+      { ownerName: "Notes", listed: { x: 1200, y: 300, width: 500, height: 680 }, check: "movable" },
+      { ownerName: "Safari", listed: { x: 1200, y: 300, width: 400, height: 680 }, check: "movable" },
+    ],
+  });
+  if (when === "walk") {
+    h.deferWalk();
+    expect(await h.push.pushNearby("push")).toBe(true);
+    await h.flush();
+
+    // The window closes while she walks to it; the look after the walk finds no target.
+    h.foreign(0).gone = true;
+    h.releaseWalk();
+    await h.flush();
+    await h.advance(9000);
+
+    expect(h.played.map((p) => p.id)).toEqual(["walk", "idle"]);
+    expect(h.foreign(0).writes).toEqual([]);
+    expect(h.foreign(1).writes).toEqual([]);
+    expect(h.done).toEqual([]);
+    expect(h.isHeld()).toBe(false);
+  } else {
+    expect(await h.push.pushNearby("push")).toBe(true);
+    await h.flush();
+    await h.advance(3700);
+    await h.advance(70);
+    const written = h.foreign(0).writes.length;
+    const at = h.foreign(0).outer.x;
+    expect(written).toBeGreaterThan(0);
+
+    // The window closes during the slide: the read fails and the slide stops there.
+    h.foreign(0).gone = true;
+    await h.advance(800);
+    expect(h.foreign(0).writes.length).toBe(written);
+    expect(h.foreign(0).outer.x).toBe(at);
+    await h.advance(5000);
+    expect(h.done).toEqual([]);
+    expect(h.push.lastPush()).toBeNull();
+  }
+});
