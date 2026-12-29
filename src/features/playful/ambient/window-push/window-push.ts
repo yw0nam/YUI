@@ -96,7 +96,6 @@ export interface WindowPushDeps {
     | "isPerched"
     | "showFace"
     | "showReactionMark"
-    | "hideReactionMark"
     | "vanish"
     | "appear"
   >;
@@ -227,7 +226,6 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
     let moved = 0;
     let faceLease: FaceLease | null = null;
     let stillReason: string | null = null;
-    let marked = false;
     let offGuard: (() => void) | null = null;
     let offHold: (() => void) | null = null;
     /** The mover that grabbed her, apart from the first abort reason the signal keeps. */
@@ -322,12 +320,11 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       const plan = fresh.plan;
       const target = fresh.target;
 
-      // A kick shows her angry face and mark, held until the clip ends.
+      // A kick shows her angry face until the clip ends; its anger mark leaves on its own.
       if (clip === "kick") {
         faceLease = deps.renderer.showFace({ id: "angry" });
         if (faceLease) reacted.face = "angry";
         deps.renderer.showReactionMark("anger");
-        marked = true;
       }
 
       // Play the clips; at the contact frame, slide the window if the user has not got it.
@@ -380,7 +377,6 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         },
         onMark: () => {
           deps.renderer.showReactionMark("sweat");
-          marked = true;
         },
       });
       if (result.played !== null) reacted.motion = result.played;
@@ -399,10 +395,6 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
       offHold = null;
       faceLease?.release();
       faceLease = null;
-      if (marked) {
-        marked = false;
-        deps.renderer.hideReactionMark();
-      }
       await place.back(() => takenBy !== null);
       if (started) {
         deps.hitTest.setMoving(false);

@@ -369,7 +369,6 @@ function harness(
       peekActive = false;
     },
   };
-  const hiddenMarks: string[] = [];
   const deferred = { vanish: false, resolve: null as (() => void) | null };
 
   const hitTestMoves: boolean[] = [];
@@ -430,9 +429,6 @@ function harness(
       showReactionMark: (mark) => {
         marks.push(mark);
       },
-      hideReactionMark: () => {
-        hiddenMarks.push("cue");
-      },
       vanish: async () => {
         events.push("vanish");
         hidden = true;
@@ -480,7 +476,6 @@ function harness(
     faces,
     releasedFaces,
     marks,
-    hiddenMarks,
     holds,
     isHeld: () => held,
     abort: (by: "agent" | "drag") => holds.findLast((h) => h.on)?.opts?.onAbort?.(by),
@@ -744,7 +739,6 @@ it.each<["drag" | "agent"]>([
 
   expect(h.isHeld()).toBe(false);
   expect(h.releasedFaces).toEqual(["angry"]);
-  expect(h.hiddenMarks).toEqual(["cue"]);
   expect(h.hitTestMoves.at(-1)).toBe(false);
 
   // The window stays where it is and nothing is reported.
@@ -783,7 +777,6 @@ it.each<["lost clip" | "drag" | "agent"]>([
     expect(h.events).toEqual(["vanish", "appear", "vanish", "appear"]);
     expect([h.petFrame.x, h.petFrame.y]).toEqual([500, 680]);
     expect(h.releasedFaces).toEqual(["angry"]);
-    expect(h.hiddenMarks).toEqual(["cue"]);
     expect(h.x("settings")).toBe(1000);
   }
   expect(h.isHidden()).toBe(false);
@@ -1009,7 +1002,6 @@ it.each<{ name: string; allowed?: boolean; suspended?: boolean }>([
 
   expect(h.isHeld()).toBe(false);
   expect(h.releasedFaces).toEqual(["angry"]);
-  expect(h.hiddenMarks).toEqual(["cue"]);
   expect(h.hitTestMoves.at(-1)).toBe(false);
   // The clip stops and the window stays where it was; nothing is reported.
   expect(h.played).toEqual([
