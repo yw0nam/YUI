@@ -27,6 +27,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   act(() => {
     for (const m of mounted.splice(0)) m.dispose();
   });
@@ -82,5 +83,37 @@ describe("createLetterMark", () => {
     expect(within(ui).queryByRole("button", { name: "Open letter, unread" })).toBeNull();
     const anyMatch = INTERACTIVE_OVERLAY_SELECTORS.flatMap((sel) => [...ui.querySelectorAll(sel)]);
     expect(anyMatch).toEqual([]);
+  });
+
+  it("stays off and unhit while place returns null, then appears after the next read", () => {
+    vi.useFakeTimers();
+    const store = createLettersStore();
+    mustWrite(store, "Waiting for her model.", 1000);
+    const ui = document.createElement("div");
+    ui.className = "yui-ui";
+    document.body.append(ui);
+
+    let nextPoint: { x: number; y: number } | null = null;
+    const mark = createLetterMark(ui, {
+      letters: store,
+      name: () => "Yui",
+      place: () => nextPoint,
+      onPress: vi.fn(),
+    });
+    mounted.push(mark);
+
+    expect(within(ui).queryByRole("button", { name: "Open letter, unread" })).toBeNull();
+    expect(INTERACTIVE_OVERLAY_SELECTORS.flatMap((sel) => [...ui.querySelectorAll(sel)])).toEqual(
+      [],
+    );
+
+    nextPoint = { x: 94, y: 300 };
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+
+    const btn = within(ui).queryByRole("button", { name: "Open letter, unread" });
+    expect(btn).not.toBeNull();
+    expect(INTERACTIVE_OVERLAY_SELECTORS.some((sel) => btn?.matches(sel))).toBe(true);
   });
 });
