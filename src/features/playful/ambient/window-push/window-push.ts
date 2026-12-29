@@ -101,6 +101,7 @@ export interface WindowPushDeps {
     | "showReactionMark"
     | "vanish"
     | "appear"
+    | "cutPose"
   >;
   hitTest: { setMoving(moving: boolean): void };
   /** Wall clock in ms; defaults to Date.now. */

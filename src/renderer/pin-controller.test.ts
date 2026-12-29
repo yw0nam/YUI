@@ -195,6 +195,27 @@ describe("createPinController — stepping", () => {
     expect(pins.isConverging()).toBe(false);
   });
 
+  it("cuts a perched offset, its release fade and a peek pin at once", () => {
+    const { camera, pins, scene } = createFixture();
+    pins.setPerchTarget({ edgeLocalYpx: 10 });
+    for (let i = 0; i < 20; i += 1) stepPins(pins, camera, scene);
+    expect(scene.position.y).toBeGreaterThan(0);
+
+    pins.setPerchTarget(null, { easeMs: 200 });
+    stepPins(pins, camera, scene, 0.01);
+    expect(pins.perchOffsetY()).not.toBe(0);
+
+    pins.cut();
+    expect([pins.isPerched(), pins.isConverging(), pins.perchOffsetY()]).toEqual([false, false, 0]);
+
+    pins.setPeekTarget({ targetXpx: 90 });
+    for (let i = 0; i < 20; i += 1) stepPins(pins, camera, scene);
+    expect(pins.isPeeking()).toBe(true);
+
+    pins.cut();
+    expect([pins.isPeeking(), scene.position.x, scene.position.z]).toEqual([false, 0, 0]);
+  });
+
   it.each([
     ["with release", { easeMs: 200 }],
     ["without release", undefined],

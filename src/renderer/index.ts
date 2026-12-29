@@ -527,6 +527,11 @@ export function createRenderer(options: RendererOptions): Renderer {
       if (target === null && wasPeeking) motion.playMotion(null);
       return accepted;
     },
+    cutPose() {
+      pins.cut();
+      armchair.cut(true);
+      motion.cutToBaseline();
+    },
     setBodyYaw(rad, easeMs) {
       rootYaw.setTarget(rad, easeMs);
     },

@@ -53,6 +53,7 @@ export const testRenderer = {
   isPerched: () => false,
   isSeated: () => false,
   setPeekTarget: () => false,
+  cutPose() {},
   setBodyYaw() {},
   getPxPerMetre: () => null,
   getMotionDuration: () => null,

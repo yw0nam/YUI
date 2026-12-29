@@ -128,6 +128,7 @@ describe("buildVrmParticipants", () => {
       isPeeking: vi.fn(() => false),
       isConverging: vi.fn(() => false),
       step: vi.fn(),
+      cut: vi.fn(),
       perchOffsetY: vi.fn(() => 0),
     };
     const grounding: VrmParticipant = { step: vi.fn() };

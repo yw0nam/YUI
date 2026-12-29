@@ -56,6 +56,8 @@ export interface MotionPlayback extends VrmParticipant {
   releaseKept(): void;
   /** Ends a state motion: back to baseline (over `fadeMs`, else its own fade) where it plays, else no longer the return target of a clip covering it. */
   endStateMotion(id: string, fadeMs?: number): void;
+  /** Cuts to the baseline at once: no crossfade. */
+  cutToBaseline(): void;
   current(): ResolvedMotion | null;
   /** Clip-local playhead (s) of the committed motion; null when the running action is not its own. */
   currentTime(): number | null;
@@ -447,6 +449,11 @@ export function createMotionPlayback(deps: {
     },
     releaseKept: () => kept.release(() => playMotion(null)),
     endStateMotion,
+    /** Cuts any crossfade to the baseline at once: no fade, even from a return already in flight. */
+    cutToBaseline() {
+      if (!controller) return;
+      playMotion({ id: controller.baseline(), fade_ms: 0 });
+    },
     current() {
       return controller?.current() ?? null;
     },
