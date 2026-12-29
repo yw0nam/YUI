@@ -11,12 +11,14 @@ While a Focus runs, an armchair appears under her and she sits in it. Her body s
 | Tools run | She works on the tool panels (`tool-panels.md`) with the `tool_sit_*` clips, then watches again | From the watching pose; a one-shot in hand plays to its end first |
 | Light doze | `chair_doze_in_01`, then `chair_doze_01` | After 2 min with nothing going on |
 | Deep doze | `chair_doze_in_02`, then `chair_doze_02` | After 5 min in all |
-| Wake | `chair_wake_01` from the light doze, `chair_wake_02` from the deep doze | 5 s, 1.5 s |
+| Wake | `chair_wake_01` from the light doze, `chair_wake_02` from the deep doze | 5 s, 1.5 s. Woken from the light doze by a turn, she goes to the watching pose at 2 s, with a 400 ms fade |
 | Stand up | `chair_stand_up` with a stretch, then the chair fades out | 5.3 s; chair 0.2 s. From the deep doze she wakes first |
+
+In `chair_wake_01` she starts awake, then nods back toward sleep before she watches. A press plays all of it; a turn leaves out the nod, so she does not speak with her eyes shut.
 
 A turn that runs, speech still owed, a line from the backend in her bubble or a press on her wakes her, and the quiet time starts again. A turn that finds her dozing opens its thinking filler with a waking line for that depth; with fillers off she wakes without one. The cursor gaze is off while she dozes.
 
-She sits once all of these have held for 1.5 s: she is standing, her body is free, an ambient clip plays and the launch Entrance is over. A one-shot plays to its end before the next beat; a doze or the watching loop is left at once. A tool call during a one-shot shows the ring at once, and she pulls the panel when the watching loop starts. The longest wait is 8.5 s, when the call comes as she leans into the light doze: 3.5 s to its end, then 5 s to wake.
+She sits once all of these have held for 1.5 s: she is standing, her body is free, an ambient clip plays and the launch Entrance is over. Apart from that nod, a one-shot plays to its end before the next beat; a doze or the watching loop is left at once. A tool call during a one-shot shows the ring at once, and she pulls the panel when the watching loop starts. The longest wait is 6.5 s, when the call comes as she sinks into the deep doze: 5 s to its end, then 1.5 s to wake.
 
 ## Situations
 

@@ -17,6 +17,7 @@ function setup(over: Partial<ReturnType<typeof freeWorld>> = {}) {
   const listeners = new Set<(event: ArmchairEvent) => void>();
   const lineStarts = new Set<() => void>();
   let shown: string | null = null;
+  let turnSinceDoze: boolean | undefined;
   let sat = false;
   const emit = (event: ArmchairEvent) => {
     sat = event === "sat";
@@ -36,6 +37,7 @@ function setup(over: Partial<ReturnType<typeof freeWorld>> = {}) {
     },
     renderer: {
       setArmchair(presentation: ArmchairPresentation | null) {
+        turnSinceDoze = presentation?.turnSinceDoze;
         const next =
           presentation &&
           `${presentation.rest}${presentation.reducedMotion ? " (reduced motion)" : ""}`;
@@ -72,6 +74,7 @@ function setup(over: Partial<ReturnType<typeof freeWorld>> = {}) {
     world,
     log,
     press: () => stage.dispatchEvent(new Event("pointerdown")),
+    turnSinceDoze: () => turnSinceDoze,
     emit,
     startLine: () => {
       for (const listener of lineStarts) listener();
@@ -154,6 +157,23 @@ describe("createFocusChair", () => {
       "gaze back",
       "watch",
     ]);
+  });
+
+  it("tells a wake by a turn, however short, from a wake by a press", () => {
+    const s = setup();
+    wait(SAT_MS + 3 * MINUTE);
+    const told = [s.turnSinceDoze()];
+    s.world.conversationFree = false;
+    wait(SECOND);
+    s.world.conversationFree = true;
+    wait(SECOND);
+    told.push(s.turnSinceDoze());
+    wait(3 * MINUTE);
+    told.push(s.turnSinceDoze());
+    s.press();
+    wait(250);
+    told.push(s.turnSinceDoze());
+    expect(told).toEqual([false, true, false, false]);
   });
 
   it("wakes her for a line of hers, voice or no voice, and counts the quiet from it", () => {
