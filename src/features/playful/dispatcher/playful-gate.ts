@@ -54,6 +54,8 @@ export interface PlayfulGate {
   markControlReaction(control: ControlReactionKind, now?: number): void;
   canLookAway(now?: number): boolean;
   markLookAway(now?: number): void;
+  canKickWindow(now?: number): boolean;
+  markWindowKick(now?: number): void;
   etiquetteAllows(): boolean;
 }
 
@@ -118,6 +120,8 @@ export function createPlayfulGate(deps: PlayfulGateDeps): PlayfulGate {
     canLookAway(at = now()) {
       return evaluatePlayfulGate(gateInput(lookAwayCooldownElapsed(at)));
     },
+    canKickWindow: () => true,
+    markWindowKick: () => {},
     etiquetteAllows: () => evaluatePlayfulGate(gateInput(true)),
   };
 }

@@ -11,6 +11,7 @@ const CONFIG: PlayfulConfig = {
   resist_cooldown_ms: 1_800_000,
   control_reaction_cooldown_ms: 1_800_000,
   look_away_cooldown_ms: 1_800_000,
+  window_kick_cooldown_ms: 1_800_000,
 };
 
 function gateInput(overrides: Partial<PlayfulGateInput> = {}): PlayfulGateInput {
@@ -251,5 +252,33 @@ describe("createPlayfulGate — look-away", () => {
     expect(gate.canLookAway()).toBe(false);
     Object.assign(state, OPEN_STATE);
     expect(gate.canLookAway()).toBe(true);
+  });
+});
+
+describe("createPlayfulGate — window kick", () => {
+  it("allows one window kick per cooldown, apart from resistance, control reactions and look-away", () => {
+    const { state, gate } = setup();
+    state.config = {
+      ...CONFIG,
+      resist_cooldown_ms: 30,
+      control_reaction_cooldown_ms: 20,
+      look_away_cooldown_ms: 10,
+      window_kick_cooldown_ms: 40,
+    };
+
+    expect(gate.canKickWindow(1_000)).toBe(true);
+    gate.markWindowKick(1_000);
+    expect(gate.canKickWindow(1_039)).toBe(false);
+    expect(gate.canKickWindow(1_040)).toBe(true);
+    gate.markResisted("menu-1", "rest", 1_000);
+    gate.markControlReaction("voice_muted", 1_000);
+    gate.markLookAway(1_000);
+    expect(gate.canKickWindow(1_040)).toBe(true);
+    gate.markWindowKick(1_040);
+    expect(gate.canKickWindow(1_079)).toBe(false);
+    expect(gate.canKickWindow(1_080)).toBe(true);
+    expect(gate.canLookAway(1_010)).toBe(true);
+    expect(gate.getResistibleActions("menu-2", 1_030)).toEqual(ALL_ACTIONS);
+    expect(gate.canEmitControlReaction("voice_muted", 1_020)).toBe(true);
   });
 });
