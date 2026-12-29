@@ -1,6 +1,6 @@
 /** rest-settings.test.ts — the stored Rest record: what one window starts or ends, a sibling reads. */
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PersistedStorage } from "../persisted-store";
 import { createRestSettings, type RestRecord } from "./rest-settings";
 
@@ -16,6 +16,10 @@ function sharedStorage(initial: unknown = null): PersistedStorage<RestRecord> {
 
 const T0 = 1_800_000_000_000;
 const MIN = 60_000;
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("createRestSettings", () => {
   it("End now in one window clears Rest in a second window on its reload", () => {
@@ -83,6 +87,32 @@ describe("createRestSettings", () => {
     );
 
     expect(ends).toEqual([undefined, T0 + 60 * MIN, T0 + 60 * MIN, undefined]);
+  });
+
+  it("a voice turned off in one Focus is on again in the next", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(T0);
+    const store = createRestSettings({ storage: sharedStorage() });
+    store.start("focus_25", { now: T0 });
+    store.setVoiceOff(true);
+    const first = store.get(T0)?.voiceOff;
+
+    store.start("focus_50", { now: T0 + 30 * MIN });
+
+    expect([first, store.get(T0 + 30 * MIN)?.voiceOff]).toEqual([true, undefined]);
+  });
+
+  it("setVoiceOff changes nothing in a plain Rest", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(T0);
+    const storage = sharedStorage();
+    const store = createRestSettings({ storage });
+    store.start("hour", { now: T0 });
+    const rest = { choice: "hour", startedAt: T0, endsAt: T0 + 60 * MIN };
+
+    store.setVoiceOff(true);
+
+    expect([store.get(T0), storage.load()]).toEqual([rest, rest]);
   });
 
   it("clearEnded removes a Focus past its break and keeps one another window just started", () => {

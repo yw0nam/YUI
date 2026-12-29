@@ -21,7 +21,10 @@ import { closePetWindows, type Outcome, petWindow } from "./test-helpers";
 
 afterEach(closePetWindows);
 
-it("a user turn in a Focus tells how many items wait and gets a written reply; the one after it carries the item and is spoken", async () => {
+it.each([
+  ["left on", false, ["Reply 1."], null],
+  ["turned off", true, [], "Reply 1."],
+] as const)("a user turn in a Focus with her voice %s tells how many items wait, and its reply is written only when it was turned off; the one after it carries the item and is spoken", async (_voice, off, firstSynthesised, firstShown) => {
   vi.useFakeTimers();
   const startedAt = new Date(2026, 5, 15, 10, 0).getTime();
   vi.setSystemTime(startedAt);
@@ -33,6 +36,7 @@ it("a user turn in a Focus tells how many items wait and gets a written reply; t
     return bubble.classList.contains("is-visible") ? bubble.textContent : null;
   };
   w.rest.start("focus_25");
+  if (off) w.rest.setVoiceOff(true);
   w.signalsSource.offer({
     envelope: {
       source: "n8n",
@@ -59,8 +63,9 @@ it("a user turn in a Focus tells how many items wait and gets a written reply; t
       payload: { text: "hi" },
     },
   ]);
-  expect(shown()).toContain("Reply 1.");
-  expect(w.synthesised).toEqual([]);
+  expect(w.synthesised).toEqual(firstSynthesised);
+  if (firstShown === null) expect(shown()).toBeNull();
+  else expect(shown()).toContain(firstShown);
 
   w.rest.end();
   w.core.submitUser("done", []);
@@ -71,7 +76,7 @@ it("a user turn in a Focus tells how many items wait and gets a written reply; t
     payload: { text: "done", signals: [{ items: [{ ok: true }] }] },
   });
   expect(shown()).toBeNull();
-  expect(w.synthesised).toEqual(["Reply 2."]);
+  expect(w.synthesised).toEqual([...firstSynthesised, "Reply 2."]);
 });
 
 it("a closing turn that lost the connection is sent again during its break, and not after End now", async () => {

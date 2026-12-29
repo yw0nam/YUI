@@ -16,6 +16,8 @@ export interface RestRecord {
   choice?: RestChoice;
   startedAt?: number;
   endsAt?: number;
+  /** The user turned her voice off for this Focus. */
+  voiceOff?: true;
 }
 
 /** A record with a choice that has not ended. */
@@ -81,6 +83,10 @@ export function createRestSettings(opts?: { storage?: PersistedStorage<RestRecor
         startedAt: now,
         ...(endsAt === undefined ? {} : { endsAt }),
       });
+    },
+    /** Turns the running Focus's voice hold on or off; a Rest, an ended Focus or no Rest is unchanged. */
+    setVoiceOff(off: boolean): void {
+      core.update(() => (off ? { voiceOff: true } : {}));
     },
     /** Ends what is stored, also when another window wrote it since; a Focus at least a minute old stays stored as ended now, which starts its break. */
     end(now = Date.now()): void {
