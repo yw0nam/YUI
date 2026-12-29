@@ -214,6 +214,7 @@ function harness(
       events.push("appear");
     },
   };
+  const onAngryStay = vi.fn();
   const settingsVisit = createSettingsVisit({
     settingsLabel: "settings",
     storage: opts.storage ?? fakeStorage(),
@@ -235,6 +236,7 @@ function harness(
     }),
     mood: () => opts.mood ?? "neutral",
     random: () => opts.roll ?? 0,
+    onAngryStay,
   });
   // A hook added during a tick runs on that tick, as in the renderer's frame loop.
   const tick = (ms: number) => {
@@ -300,6 +302,7 @@ function harness(
     setTravelling: (on: boolean) => {
       travelling = on;
     },
+    onAngryStay,
   };
 }
 
@@ -742,8 +745,6 @@ describe("createSettingsVisit", () => {
   });
 
   it.each([
-    ["angry", 0, { id: "sulk" }],
-    ["angry", 0.99, { id: "sulk" }],
     ["happy", 0, { id: "excited" }],
   ])("visits the stage with a %s Mood at roll %s and plays %o", async (mood, roll, expected) => {
     const h = harness({ mood, roll });
@@ -753,6 +754,19 @@ describe("createSettingsVisit", () => {
     expect(h.locomotion.widen).toHaveBeenCalled();
     expect(h.dock.attach).toHaveBeenCalledOnce();
     expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }], [expected]]);
+  });
+
+  it("stays on the desktop with an angry Mood and hands over once", async () => {
+    const h = harness({ mood: "angry" });
+
+    await h.finish(h.settingsVisit.onStage(stageSpot));
+    await h.finish(h.settingsVisit.onStage({ ...stageSpot, x: 200 }));
+
+    expect(h.onAngryStay).toHaveBeenCalledOnce();
+    expect(h.locomotion.widen).not.toHaveBeenCalled();
+    expect(h.dock.attach).not.toHaveBeenCalled();
+    expect(h.playMotion).not.toHaveBeenCalled();
+    expect(h.settingsVisit.placeOf()).toBe("desktop");
   });
 
   it("plays one entry clip of her Mood's set once docked, never the set's last one", async () => {
