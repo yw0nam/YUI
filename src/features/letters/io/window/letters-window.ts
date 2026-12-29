@@ -18,7 +18,7 @@ const EXIT_MS = 140;
 /** The sheet's tallest report at 100% text, so the hidden page is measured without being cut. */
 const BOOT_HEIGHT_PX = 548;
 /** Wait bound for the page to report ready and its height. */
-const PRESENT_TIMEOUT_MS = 5_000;
+const BOOT_TIMEOUT_MS = 5_000;
 
 export interface LettersWindowController {
   open(): void;
@@ -103,9 +103,18 @@ export function createLettersWindowController(deps: {
     });
   }
 
-  function destroyWindow(target: WebviewWindow | null): void {
-    if (!target || !isTauri()) return;
-    queue(() => destroyAndWait(target, label));
+  /** Back to closed: forgets what the page reported and destroys the window. */
+  function reset(): void {
+    clearExit();
+    clearBoot();
+    phase = "closed";
+    resume = false;
+    ready = false;
+    height = null;
+    releaseBeside();
+    const target = win;
+    win = null;
+    if (target && isTauri()) queue(() => destroyAndWait(target, label));
   }
 
   // A window left by this pet window's previous page, such as before a reload, goes first.
@@ -148,18 +157,12 @@ export function createLettersWindowController(deps: {
         return;
       }
       win = created;
-      bootTimer = setTimeout(() => {
-        bootTimer = undefined;
-        if (phase !== "opening" || win !== created) return;
-        log.error("letters_window_boot_timeout", { label });
-        phase = "closed";
-        resume = false;
-        ready = false;
-        height = null;
-        win = null;
-        releaseBeside();
-        destroyWindow(created);
-      }, PRESENT_TIMEOUT_MS);
+      if (!hasReported()) {
+        bootTimer = setTimeout(() => {
+          log.error("letters_window_boot_timeout", { label });
+          reset();
+        }, BOOT_TIMEOUT_MS);
+      }
       present();
     } catch (error) {
       if (created) await destroyAndWait(created, label).catch(() => {});
@@ -170,8 +173,12 @@ export function createLettersWindowController(deps: {
     }
   }
 
+  function hasReported(): boolean {
+    return ready && height !== null;
+  }
+
   function mayPresent(): boolean {
-    if (!win || !ready || height === null || awayHidden) return false;
+    if (!win || !hasReported() || awayHidden) return false;
     if (phase === "closed" || phase === "closing") return false;
     if (phase === "open" && !resume) return false;
     return true;
@@ -193,23 +200,11 @@ export function createLettersWindowController(deps: {
         const resuming = phase === "open";
         phase = "open";
         resume = false;
-        clearBoot();
         beside?.listen();
         deps.bridge.emitEnter(label, resuming ? { side, resume: true } : { side });
       } catch (error) {
         log.error("letters_window_present_failed", { label, error: String(error) });
-        if (win === target) {
-          phase = "closed";
-          resume = false;
-          ready = false;
-          height = null;
-          win = null;
-          releaseBeside();
-          clearBoot();
-          await destroyAndWait(target, label).catch((cause) =>
-            log.warn("letters_window_destroy_failed", { label, error: String(cause) }),
-          );
-        }
+        if (win === target) reset();
       }
     });
   }
@@ -235,11 +230,13 @@ export function createLettersWindowController(deps: {
           return;
         }
         ready = true;
+        if (hasReported()) clearBoot();
         present();
         break;
       case "height":
         if (phase === "closed") return;
         height = op.px;
+        if (hasReported()) clearBoot();
         if (phase === "open" && !awayHidden) resizeForHeight();
         else present();
         break;
@@ -292,15 +289,7 @@ export function createLettersWindowController(deps: {
     },
     close() {
       if (phase === "opening") {
-        clearBoot();
-        phase = "closed";
-        ready = false;
-        height = null;
-        resume = false;
-        releaseBeside();
-        const target = win;
-        win = null;
-        destroyWindow(target);
+        reset();
         return;
       }
       if (phase !== "open") return;
@@ -308,17 +297,7 @@ export function createLettersWindowController(deps: {
       phase = "closing";
       resume = false;
       clearExit();
-      exitTimer = setTimeout(() => {
-        exitTimer = undefined;
-        if (phase !== "closing") return;
-        phase = "closed";
-        const target = win;
-        win = null;
-        ready = false;
-        height = null;
-        releaseBeside();
-        destroyWindow(target);
-      }, EXIT_MS);
+      exitTimer = setTimeout(reset, EXIT_MS);
     },
     isOpen: () => phase === "open" && !awayHidden,
     side: () => side,
@@ -327,16 +306,7 @@ export function createLettersWindowController(deps: {
       disposed = true;
       offAway?.();
       offOp();
-      clearExit();
-      clearBoot();
-      phase = "closed";
-      resume = false;
-      ready = false;
-      height = null;
-      releaseBeside();
-      const target = win;
-      win = null;
-      destroyWindow(target);
+      reset();
     },
   };
 }

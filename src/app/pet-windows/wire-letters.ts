@@ -55,7 +55,6 @@ export function wireLetters(deps: {
         hips: points.hips,
         charHpx: points.charHpx,
         side: edge === "left" || edge === "right" ? edge : sheetSide.get(),
-        window: { width: mount.clientWidth, height: mount.clientHeight },
       });
     },
     onPress: pet.open,
