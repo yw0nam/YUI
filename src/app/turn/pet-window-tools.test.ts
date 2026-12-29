@@ -5,6 +5,7 @@ import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
 import type { ClientTool } from "../../io/chat/tools/client-tools";
 import { stubYuiRunPorts } from "../../io/chat/tools/run/yui-run-test-ports";
 import { noopScreenCapturer } from "../../io/window/capture/screen-source-provider";
+import { createLettersStore } from "../../settings/letters/letters-store";
 import { createMoodStore } from "../../settings/mood/mood-store";
 import { createRelationsStore } from "../../settings/relations/relations-store";
 import { createPetWindowTools } from "./pet-window-tools";
@@ -51,6 +52,7 @@ function build(
     relations: createRelationsStore(),
     relationsEnabled: () => true,
     mood: createMoodStore(),
+    letters: createLettersStore(),
     moodEnabled: () => true,
     targets: () => [],
     recordAddressed: vi.fn(),
@@ -184,6 +186,7 @@ it("declares the local tools in main and bound Tauri windows and runs a write th
       relations: createRelationsStore(),
       relationsEnabled: () => true,
       mood: createMoodStore(),
+      letters: createLettersStore(),
       moodEnabled: () => true,
       targets: () => [],
       recordAddressed: vi.fn(),

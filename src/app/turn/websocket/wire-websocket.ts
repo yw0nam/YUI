@@ -116,7 +116,7 @@ export function wireWebSocketTransport(deps: {
   const toolCalls = createWebSocketToolCalls({
     tools: deps.tools,
     isTurnStopped: (turnId) => deps.webSocketTurns.isCut(turnId),
-    shouldReportStatus: (turnId) => deps.webSocketTurns.admit(turnId) === "play",
+    shouldReportStatus: (turnId) => turnId !== "" && deps.webSocketTurns.admit(turnId) === "play",
     send: (frame) => deps.socket.sendToolResult(frame),
     execute: executeClientTool,
     getMaxTurnBytes: deps.socket.getMaxTurnBytes,

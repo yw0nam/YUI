@@ -5,6 +5,7 @@ import { createGenerateExpressTool } from "../../io/chat/tools/express";
 import { helpText } from "../../io/chat/tools/run/help";
 import { stubYuiRunPorts } from "../../io/chat/tools/run/yui-run-test-ports";
 import { noopScreenCapturer } from "../../io/window/capture/screen-source-provider";
+import { createLettersStore } from "../../settings/letters/letters-store";
 import { createMoodStore } from "../../settings/mood/mood-store";
 import { createRelationsStore } from "../../settings/relations/relations-store";
 import { createPetWindowTools } from "./pet-window-tools";
@@ -26,6 +27,7 @@ function windowTools(bound = false, relationsEnabled = false) {
     relations: createRelationsStore(),
     relationsEnabled: () => relationsEnabled,
     mood: createMoodStore(),
+    letters: createLettersStore(),
     moodEnabled: () => true,
     targets: () => [],
     recordAddressed: vi.fn(),

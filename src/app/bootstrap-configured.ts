@@ -411,6 +411,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       screenCapturer: phase1.screenCapturer,
       relations: phase1.conversation.relationsStore,
       mood: phase1.conversation.moodStore,
+      letters: phase1.conversation.lettersStore,
       targets: relations.targets,
       recordAddressed: addressed.record,
       mcpHost,
