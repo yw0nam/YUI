@@ -31,6 +31,8 @@ export interface Doze {
 export interface FocusChair {
   /** Null before her first doze and once she leaves the chair. */
   doze(): Doze | null;
+  /** Null while she is awake or out of the chair. */
+  dozeDepth(): "light" | "deep" | null;
   dispose(): void;
 }
 
@@ -143,6 +145,7 @@ export function createFocusChair(deps: FocusChairDeps): FocusChair {
 
   return {
     doze: () => doze,
+    dozeDepth: () => null,
     dispose() {
       clearInterval(timer);
       deps.stage.removeEventListener("pointerdown", restartQuiet, true);

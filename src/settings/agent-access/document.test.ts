@@ -62,6 +62,8 @@ const EXPOSED_PATHS = [
   "voice.filler.phrases.threads_raise",
   "voice.filler.phrases.timeout",
   "voice.filler.phrases.unreachable",
+  "voice.filler.phrases.wake_deep",
+  "voice.filler.phrases.wake_light",
   "voice.one_at_a_time",
   "voice.output",
   "voice.readings",

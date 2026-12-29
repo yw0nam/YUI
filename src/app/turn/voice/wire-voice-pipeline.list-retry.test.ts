@@ -124,6 +124,7 @@ async function boot(opts: { filler?: boolean; maxInflight?: number } = {}) {
     onVoiceSegment: vi.fn(),
     onUtteranceStart: vi.fn(),
     onUtteranceEnd: vi.fn(),
+    dozeDepth: () => null,
     isStrolling: () => false,
     isWritten: () => false,
   });

@@ -86,6 +86,16 @@ describe("helpText", () => {
         comment: "L(filler.first_label) [char, direct]",
       },
       {
+        path: "voice.filler.phrases.wake_light",
+        type: "string[]",
+        comment: "L(filler.wake_light_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.phrases.wake_deep",
+        type: "string[]",
+        comment: "L(filler.wake_deep_label) [char, direct]",
+      },
+      {
         path: "voice.filler.phrases.repeat",
         type: "string[]",
         comment: "L(filler.repeat_label) [char, direct]",

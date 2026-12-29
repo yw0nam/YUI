@@ -54,7 +54,11 @@ beforeEach(() => {
 });
 
 function setup(
-  over: { isStrolling?: () => boolean; faces?: ReturnType<typeof createFaceLeases> } = {},
+  over: {
+    isStrolling?: () => boolean;
+    dozeDepth?: () => "light" | "deep" | null;
+    faces?: ReturnType<typeof createFaceLeases>;
+  } = {},
 ) {
   let pools: FillerPool = fillerPool({ first: ["first"], repeat: ["repeat"] });
   let bargeIn = false;
@@ -72,6 +76,7 @@ function setup(
     getPools: () => pools,
     playMotion: renderer.playMotion,
     endStateMotion,
+    dozeDepth: over.dozeDepth ?? (() => null),
     isStrolling: over.isStrolling ?? (() => false),
     bargeInEnabled: () => bargeIn,
     onBargeIn,

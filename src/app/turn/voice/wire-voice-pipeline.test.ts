@@ -97,6 +97,8 @@ function okResponse(): Response {
 function fillerPool(overrides: Partial<FillerPool> = {}): FillerPool {
   return {
     first: [],
+    wake_light: [],
+    wake_deep: [],
     repeat: [],
     long_wait: [],
     tool: {},
@@ -162,6 +164,7 @@ async function drainTimers(cycles: number): Promise<void> {
 }
 
 type SetupOptions = {
+  dozeDepth?: () => "light" | "deep" | null;
   isStrolling?: () => boolean;
   isWritten?: (identity?: UtteranceIdentity) => boolean;
   getActive?: () => SpeakerOption;
@@ -257,6 +260,7 @@ function setup(over: SetupOptions = {}) {
     onUtteranceEnd,
     onBargeIn,
     onSpeechActive,
+    dozeDepth: over.dozeDepth ?? (() => null),
     isStrolling: over.isStrolling ?? (() => false),
     isWritten: over.isWritten ?? (() => false),
   });
@@ -736,6 +740,38 @@ describe("wireVoicePipeline", () => {
       await vi.waitFor(() => expect(synthInputs()).toEqual(["first"]));
       expect(state.surfaces.beginSpeech.mock.calls).toEqual([[undefined, { aside: true }]]);
       expect(state.onUtteranceStart).not.toHaveBeenCalled();
+      state.voice.turnOutput.thinkingEnd(1);
+    });
+
+    it.each([
+      { tier: "first", name: "awake", dozeDepth: null, line: "awake line" },
+      {
+        tier: "wake_light",
+        name: "in the light doze",
+        dozeDepth: "light" as const,
+        line: "light doze line",
+      },
+      {
+        tier: "wake_deep",
+        name: "in the deep doze",
+        dozeDepth: "deep" as const,
+        line: "deep doze line",
+      },
+    ])("speaks a $tier line when $name", async ({ tier, dozeDepth, line }) => {
+      const state = setup({ dozeDepth: () => dozeDepth });
+      state.setFillerConfig({
+        gap_ms: 1_000,
+        gap_jitter_ms: 100,
+        max_repeats: 3,
+        gap_growth: 2,
+        long_wait_ms: 40000,
+        pools: { ja: fillerPool({ [tier]: [line] }) },
+      });
+
+      state.voice.turnOutput.thinkingStart(1);
+
+      expect(state.voice.turnOutput.hasFiller()).toBe(true);
+      await vi.waitFor(() => expect(synthInputs()).toEqual([line]));
       state.voice.turnOutput.thinkingEnd(1);
     });
   });

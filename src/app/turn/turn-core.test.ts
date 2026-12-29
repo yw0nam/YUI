@@ -83,6 +83,7 @@ const collaborators: TurnCoreCollaborators = {
       webSocketTurns,
       setProactiveSource: () => {},
       setStrolling: () => {},
+      bindDozeDepth: () => {},
     };
   }) as unknown as WireTurnVoice,
   wireVocabulary: (() => ({

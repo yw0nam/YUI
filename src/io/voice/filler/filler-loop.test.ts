@@ -51,6 +51,8 @@ function makeTimers() {
 function pool(overrides: Partial<FillerPool> = {}): FillerPool {
   return {
     first: ["first-a"],
+    wake_light: ["wake-light-a"],
+    wake_deep: ["wake-deep-a"],
     repeat: ["repeat-x"],
     long_wait: ["long-wait-a"],
     tool: {},

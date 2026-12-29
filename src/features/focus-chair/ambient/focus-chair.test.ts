@@ -283,6 +283,22 @@ describe("createFocusChair", () => {
     expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze", "gaze back"]);
   });
 
+  it("tells the doze depth: null while she watches, light after 2 quiet minutes, deep after 5, null once a turn wakes her", () => {
+    const s = setup();
+    expect(chair?.dozeDepth()).toBeNull();
+    wait(SAT_MS);
+    expect(chair?.dozeDepth()).toBeNull();
+    wait(2 * MINUTE - 250);
+    expect(chair?.dozeDepth()).toBeNull();
+    wait(250);
+    expect(chair?.dozeDepth()).toBe("light");
+    wait(3 * MINUTE);
+    expect(chair?.dozeDepth()).toBe("deep");
+    s.world.conversationFree = false;
+    wait(250);
+    expect(chair?.dozeDepth()).toBeNull();
+  });
+
   it("no doze is told before she is in the chair", () => {
     setup({ seats: false });
     wait(3 * MINUTE);
