@@ -5,6 +5,10 @@ import type { ForeignWindowCheck, PushTargetWindow } from "./find-target";
 
 /** The native calls a foreign target needs. */
 export interface ForeignWindowPorts {
+  /** Whether the other-apps switch is on, read at the contact. */
+  enabled(): boolean;
+  /** Whether the app is on the Excluded apps list, read at the contact. */
+  excluded(app: string): boolean;
   check(pid: number, windowNumber: number): Promise<ForeignWindowCheck>;
   /** True when the move was written, false when the app was busy. Rejects when refused or gone. */
   move(pid: number, windowNumber: number, x: number): Promise<boolean>;
@@ -15,10 +19,12 @@ export function createForeignWindow(
   ports: ForeignWindowPorts,
   pid: number,
   windowNumber: number,
+  app: string,
 ): PushTargetWindow {
   // isFocused and isFullscreen are asked together at the contact; both share one check call.
   let inflight: Promise<ForeignWindowCheck> | null = null;
   const check = (): Promise<ForeignWindowCheck> => {
+    if (!ports.enabled() || ports.excluded(app)) return Promise.resolve("fixed");
     if (inflight === null) {
       inflight = ports.check(pid, windowNumber).finally(() => {
         inflight = null;

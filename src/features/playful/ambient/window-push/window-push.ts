@@ -238,8 +238,8 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
           foreign: {
             allowed: (app: string) => otherApps.enabled() && !otherApps.excluded(app),
             check: (pid: number, windowNumber: number) => otherApps.check(pid, windowNumber),
-            window: (pid: number, windowNumber: number) =>
-              createForeignWindow(otherApps, pid, windowNumber),
+            window: (pid: number, windowNumber: number, app: string) =>
+              createForeignWindow(otherApps, pid, windowNumber, app),
           },
         }
       : {}),

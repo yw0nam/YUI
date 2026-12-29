@@ -51,7 +51,7 @@ export interface ForeignTargets {
   /** The native check for one chosen foreign window. */
   check(pid: number, windowNumber: number): Promise<ForeignWindowCheck>;
   /** The target port for one foreign window. */
-  window(pid: number, windowNumber: number): PushTargetWindow;
+  window(pid: number, windowNumber: number, app: string): PushTargetWindow;
 }
 
 interface FindTargetDeps {
@@ -185,14 +185,15 @@ export async function findTarget(
         fact: pushWindowOf(win.ownLabel),
       };
     }
-    if (!deps.foreign) return null;
+    const app = appOf(win);
+    if (!deps.foreign || app === null) return null;
     if ((await deps.foreign.check(win.pid, win.windowNumber)) === "movable") {
       return {
         plan,
-        target: deps.foreign.window(win.pid, win.windowNumber),
+        target: deps.foreign.window(win.pid, win.windowNumber, app),
         id: { kind: "foreign", pid: win.pid, windowNumber: win.windowNumber },
         label: "other_app",
-        fact: appOf(win),
+        fact: app,
       };
     }
     rejected.add(foreignKey(win));
