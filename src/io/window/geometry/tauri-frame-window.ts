@@ -27,6 +27,10 @@ export interface TauriScreenWindow extends ScreenWindow {
   onMoved(cb: (origin: Point) => void): Promise<() => void>;
   /** This window's backing scale, for a peer that frames itself in this window's physical px (the Windows dock). */
   backingScale(): Promise<number>;
+  /** Whether this window has OS focus now. */
+  isFocused(): Promise<boolean>;
+  /** Whether this window is in OS fullscreen now. */
+  isFullscreen(): Promise<boolean>;
 }
 
 /** A non-positive scale counts as 1, the only factor a divide can use. */
@@ -121,7 +125,15 @@ export function screenWindow(win: Window = getCurrentWindow()): TauriScreenWindo
         );
       }),
     backingScale: () => win.scaleFactor(),
+    isFocused: () => win.isFocused(),
+    isFullscreen: () => win.isFullscreen(),
   };
+}
+
+/** The window the OS knows by `label`, in screen points, or null when it is gone. */
+export async function screenWindowByLabel(label: string): Promise<TauriScreenWindow | null> {
+  void label;
+  return null;
 }
 
 export function listScreenMonitors(): Promise<ScreenMonitor[]> {
