@@ -251,7 +251,7 @@ describe("planPush", () => {
     },
     {
       name: "takes the nearest of an own and a foreign window",
-      windows: [FOREIGN, THREADS],
+      windows: [THREADS, FOREIGN],
       targets: ["threads"],
       canPush: () => true,
       clip: "push",

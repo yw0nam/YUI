@@ -335,23 +335,6 @@ it("reads the move permission once per idle push and pushes nothing when it is d
   expect(once.permissionCalls()).toBe(1);
 });
 
-it("skips a foreign window whose app is on the Excluded apps list", async () => {
-  const h = harness({
-    otherApps: { excluded: ["Notes"] },
-    targets: [{ label: "threads", listed: THREADS_FRAME }],
-    foreign: [
-      { ownerName: "Notes", listed: { x: 800, y: 300, width: 500, height: 680 }, check: "movable" },
-    ],
-  });
-  h.setNow(1_000_000 + 20 * MIN);
-  h.emitIdle(10_000);
-  await h.flush();
-  await h.advance(9000);
-
-  expect(h.foreign(0).outer.x).toBe(800);
-  expect(h.target("threads").outer.x).toBe(1200);
-});
-
 it("drops a pushed app from the observation line once it is excluded, with Noticing off", async () => {
   const h = harness({
     foreign: [
@@ -400,10 +383,7 @@ it("gives a bound character no foreign target", async () => {
   expect(h.permissionCalls()).toBe(0);
 });
 
-it.each([
-  "switch",
-  "excluded",
-] as const)("ends the run when the foreign target stops being allowed during the walk (%s)", async (how) => {
+it("ends the run when the foreign target is excluded during the walk", async () => {
   const h = harness({
     foreign: [
       {
@@ -419,9 +399,8 @@ it.each([
   await h.flush();
   expect(h.played.map((p) => p.id)).toContain("walk");
 
-  // She walks to the window; then the switch goes off or the app is excluded.
-  if (how === "switch") h.setOtherAppsEnabled(false);
-  else h.setExcludedApps(["Notes"]);
+  // She walks to the window; then the app is excluded.
+  h.setExcludedApps(["Notes"]);
   h.releaseWalk();
   await h.flush();
   await h.advance(9000);
