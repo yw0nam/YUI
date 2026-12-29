@@ -189,12 +189,12 @@ function harness(opts: { targets?: TargetSpec[]; boundId?: string | null } = {})
     getMotionDuration: (id) => DURATIONS[id] ?? null,
     getPxPerMetre: () => PX_PER_METRE,
     isPerched: () => false,
+    isSeated: () => false,
     showFace: (signal) => {
       faces.push(signal.id);
       return { release: () => {}, releaseAfterHold: () => {} };
     },
     showReactionMark: () => {},
-    hideReactionMark: () => {},
     vanish: async () => {},
     appear: async () => {},
     preloadMotion: async (id) => {

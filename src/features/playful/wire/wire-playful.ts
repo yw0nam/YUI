@@ -79,7 +79,6 @@ export interface WirePlayfulDeps {
     | "setGazeAversion"
     | "showFaceIfResting"
     | "showReactionMark"
-    | "hideReactionMark"
     | "onTick"
     | "playMotion"
     | "onMotionChange"
@@ -87,6 +86,7 @@ export interface WirePlayfulDeps {
     | "getMotionDuration"
     | "getPxPerMetre"
     | "isPerched"
+    | "isSeated"
     | "vanish"
     | "appear"
   >;
