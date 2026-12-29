@@ -19,6 +19,7 @@ import {
   createSignalHistoryStore,
   localStorageSignalHistoryStorage,
 } from "../../io/chat/conversation/signal-history-store";
+import { createLettersStore, localStorageLetters } from "../../settings/letters/letters-store";
 import { createMoodStore, localStorageMood } from "../../settings/mood/mood-store";
 import {
   createRelationsStore,
@@ -48,6 +49,9 @@ export function createConversationStores() {
   const moodStore = createMoodStore({ storage: localStorageMood() });
   const togetherStore = createTogetherStore({ storage: localStorageTogether() });
 
+  // This preset's letters to the user.
+  const lettersStore = createLettersStore({ storage: localStorageLetters() });
+
   return {
     contextHistory,
     sessionDiagnostics,
@@ -57,15 +61,17 @@ export function createConversationStores() {
     relationsStore,
     moodStore,
     togetherStore,
+    lettersStore,
   };
 }
 
 export type ConversationStores = ReturnType<typeof createConversationStores>;
 
 /**
- * Every store reloads on a remote change; the transcript, the signal history, the relations, the Mood
- * and the first meeting broadcast their own edits, so the settings window's General tab updates as turns
- * land in the pet window and a relation set in the settings window reaches the pet window.
+ * Every store reloads on a remote change; the transcript, the signal history, the relations, the Mood,
+ * the first meeting and the letters broadcast their own edits, so the settings window's General tab
+ * updates as turns land in the pet window, a relation set in the settings window reaches the pet window,
+ * and the pet window's letters reach the Letters window.
  */
 export function conversationSyncStores(bag: ConversationStores): {
   extraReload: ConversationStores[keyof ConversationStores][];
@@ -75,6 +81,7 @@ export function conversationSyncStores(bag: ConversationStores): {
     | ConversationStores["relationsStore"]
     | ConversationStores["moodStore"]
     | ConversationStores["togetherStore"]
+    | ConversationStores["lettersStore"]
   )[];
 } {
   return {
@@ -85,6 +92,7 @@ export function conversationSyncStores(bag: ConversationStores): {
       bag.relationsStore,
       bag.moodStore,
       bag.togetherStore,
+      bag.lettersStore,
     ],
   };
 }
