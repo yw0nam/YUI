@@ -300,6 +300,31 @@ describe("state-snapshot — Push and Pull parity", () => {
   });
 });
 
+describe("state-snapshot — window push body fact", () => {
+  it("states a push 12 min ago in core and the body line, and drops it after 30 min", async () => {
+    const recent = fixture({
+      windowPush: () => ({ window: "Threads", clip: "push", since: NOW - 12 * 60_000 }),
+    });
+    const stale = fixture({
+      windowPush: () => ({ window: "Threads", clip: "push", since: NOW - 31 * 60_000 }),
+    });
+
+    expect(recent.reader.core(NOW).body.window_push).toEqual({
+      window: "Threads",
+      clip: "push",
+      ago_min: 12,
+    });
+    const fresh = await buildContext(ENV, { reader: recent.reader });
+    expect(renderClientContext(fresh.clientContext, NOW)).toContain(
+      ", pushed the Threads window aside 12min ago",
+    );
+
+    expect(stale.reader.core(NOW).body.window_push).toBeUndefined();
+    const old = await buildContext(ENV, { reader: stale.reader });
+    expect(renderClientContext(old.clientContext, NOW)).not.toContain("window aside");
+  });
+});
+
 describe("state-snapshot — decision_model", () => {
   const NOTICING: NoticingSettings = {
     enabled: true,
