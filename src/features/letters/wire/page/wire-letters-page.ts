@@ -19,7 +19,7 @@ import {
   createLettersStore,
   localStorageLetters,
 } from "../../../../settings/letters/letters-store";
-import { presetEntryFor, presetNameFor } from "../../../../settings/preset/active-preset";
+import { presetEntryFor } from "../../../../settings/preset/active-preset";
 import { readBoundPresetId } from "../../../../settings/preset/bound-preset";
 import { windowLabel } from "../../../../settings/preset/pet-windows";
 import { createPresetRegistry } from "../../../../settings/preset/preset-registry";
@@ -47,7 +47,6 @@ export async function wireLettersPage(deps: {
   const sheet = createLettersSheet(deps.app, {
     letters,
     face: avatarEl(presetEntryFor(registry.get(), boundId), 16),
-    name: () => presetNameFor(registry.get(), boundId),
     now: Date.now,
     startDragging: () => void startDragging("letters"),
     actions: {
@@ -77,11 +76,7 @@ export async function wireLettersPage(deps: {
   register(() => bridge.dispose());
   register(() => settingsBridge.dispose());
   register(() => sheet.dispose());
-  register(
-    bridge.onEnter((at) => {
-      sheet.enter({ side: at.side, ...(at.resume ? { resume: true } : {}) });
-    }),
-  );
+  register(bridge.onEnter((at) => sheet.enter(at)));
   register(bridge.onLeave(() => sheet.leave()));
   register(applyTheme({ store: themeSettings, root: document.documentElement }));
   register(applyTextScale({ store: textSizeSettings, root: document.documentElement }));

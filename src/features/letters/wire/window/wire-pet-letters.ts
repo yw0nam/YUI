@@ -8,6 +8,7 @@ import { lettersRectBesidePet, lettersRectInPlace } from "./letters-placement";
 export function wirePetLetters(deps: {
   presetId: string | null;
   letters: Pick<LettersStore, "markRead" | "throwAway">;
+  name(): string;
   now?: () => number;
   onThrown(letter: Letter): void;
   openThings(): void;
@@ -22,7 +23,10 @@ export function wirePetLetters(deps: {
     presetId: deps.presetId,
     rect: lettersRectBesidePet,
     rectInPlace: lettersRectInPlace,
-    bridge,
+    bridge: {
+      ...bridge,
+      emitEnter: (target, at) => bridge.emitEnter(target, { ...at, name: deps.name() }),
+    },
     ...(deps.away ? { away: deps.away } : {}),
   });
   const now = deps.now ?? (() => Date.now());

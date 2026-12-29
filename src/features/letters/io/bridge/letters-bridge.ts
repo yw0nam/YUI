@@ -12,9 +12,10 @@ const CH_OP = "yui://letters-op";
 
 export type LettersSide = "left" | "right";
 
-/** Pet → page: the sheet is on screen and may show what it has; `resume` returns it to the letter it showed. */
+/** Pet → page: the sheet is on screen and may show what it has, signed with her name; `resume` returns it to the letter it showed. */
 export interface LettersEnter {
   side: LettersSide;
+  name: string;
   resume?: boolean;
 }
 
@@ -44,10 +45,11 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 const isTime = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
 function readEnter(raw: Record<string, unknown>): LettersEnter | null {
-  const { side, resume } = raw;
+  const { side, name, resume } = raw;
   if (side !== "left" && side !== "right") return null;
+  if (typeof name !== "string") return null;
   if (resume !== undefined && typeof resume !== "boolean") return null;
-  return resume ? { side, resume: true } : { side };
+  return resume ? { side, name, resume: true } : { side, name };
 }
 
 function readOp(op: Record<string, unknown>): LettersOp | null {

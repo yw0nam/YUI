@@ -21,7 +21,6 @@ export interface LetterRef {
 interface LettersSheetDeps {
   letters: Pick<LettersStore, "open" | "past" | "subscribe">;
   face?: HTMLElement;
-  name(): string;
   now(): number;
   startDragging(): void;
   actions: {
@@ -34,7 +33,7 @@ interface LettersSheetDeps {
 }
 
 export interface LettersSheet {
-  enter(at: { side: "left" | "right"; resume?: boolean }): void;
+  enter(at: { side: "left" | "right"; name: string; resume?: boolean }): void;
   leave(): void;
   refresh(): void;
   dispose(): void;
@@ -65,7 +64,7 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
     confirm: false,
     shown: false,
     side: "left",
-    name: deps.name(),
+    name: "",
     now: deps.now(),
     locale: getLocale(),
     swapKey: 0,
@@ -148,7 +147,7 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
       swapKey += 1;
     }
 
-    return { open, past, mode, selectedId, confirm, swapKey, name: deps.name(), now: deps.now() };
+    return { open, past, mode, selectedId, confirm, swapKey, now: deps.now() };
   }
 
   function syncFromStore(): void {
@@ -280,7 +279,7 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
   });
 
   return {
-    enter({ side, resume }) {
+    enter({ side, name, resume }) {
       if (disposed) return;
       const open = deps.letters.open();
       const past = deps.letters.past();
@@ -289,7 +288,7 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
 
       if (resume) {
         const reconciled = reconcile(state, open, past);
-        store.set({ ...reconciled, shown: true, side });
+        store.set({ ...reconciled, shown: true, side, name });
       } else {
         confirmTarget = null;
         const picked = pickHome(open);
@@ -302,7 +301,7 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
           confirm: false,
           shown: true,
           side,
-          name: deps.name(),
+          name,
           now: deps.now(),
           swapKey: state.shown && changed ? state.swapKey + 1 : state.swapKey,
         });

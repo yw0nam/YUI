@@ -9,7 +9,7 @@ import { createSerialQueue } from "../../../../io/window/serial-queue";
 import { createLogger } from "../../../../logger";
 import { windowLabel } from "../../../../settings/preset/pet-windows";
 import { isTauri } from "../../../../tauri-env";
-import type { LettersBridge, LettersSide } from "../bridge/letters-bridge";
+import type { LettersBridge, LettersEnter, LettersSide } from "../bridge/letters-bridge";
 
 const log = createLogger("letters-window");
 
@@ -42,7 +42,9 @@ export function createLettersWindowController(deps: {
   presetId: string | null;
   rect(height: number): Promise<ScreenRect & { side: LettersSide }>;
   rectInPlace(frame: ScreenRect, height: number): Promise<ScreenRect>;
-  bridge: Pick<LettersBridge, "emitEnter" | "emitLeave" | "onOp">;
+  bridge: Pick<LettersBridge, "emitLeave" | "onOp"> & {
+    emitEnter(target: string, at: Omit<LettersEnter, "name">): void;
+  };
   away?: { get(): boolean; subscribe(cb: (hidden: boolean) => void): () => void };
 }): LettersWindowController {
   const label = lettersWindowLabel(deps.presetId);

@@ -31,6 +31,7 @@ export function wireLetters(deps: {
   const pet = wirePetLetters({
     presetId: deps.presetId,
     letters,
+    name: deps.name,
     onThrown: (letter) => pushLetterThrown(deps.bus, letter, Date.now()),
     openThings: deps.openThings,
     away: deps.away,
