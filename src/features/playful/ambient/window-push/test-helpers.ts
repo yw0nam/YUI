@@ -98,6 +98,8 @@ export interface ForeignTargetSpec {
   busy?: boolean | number;
   /** The app refuses a move: every call rejects. */
   refuse?: boolean;
+  /** The app accepts a move but its window stays where it was. */
+  swallow?: boolean;
   /** The window closed: omitted from the list and every call rejects. */
   gone?: boolean;
 }
@@ -391,6 +393,7 @@ export function createPushScene(opts: PushSceneOpts = {}) {
       pending: [] as number[],
       busyRemaining: spec.busy === true ? Infinity : typeof spec.busy === "number" ? spec.busy : 0,
       refuse: spec.refuse ?? false,
+      swallow: spec.swallow ?? false,
       gone: spec.gone ?? false,
       writes: [] as Array<[number, number]>,
     };
@@ -438,6 +441,7 @@ export function createPushScene(opts: PushSceneOpts = {}) {
       return false;
     }
     t.state.writes.push([x, t.state.outer.y]);
+    if (t.state.swallow) return true;
     if (t.state.lag <= 0) {
       t.state.outer.x = x;
     } else {

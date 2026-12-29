@@ -1442,3 +1442,24 @@ it("skips a busy foreign move without advancing the written x, and ends the slid
   expect(refused.foreign(0).writes.length).toBe(written);
   expect(refused.foreign(0).outer.x).toBe(at);
 });
+
+it("leaves no lastPush when a foreign app swallows the moves", async () => {
+  const h = harness({
+    foreign: [
+      {
+        ownerName: "Notes",
+        listed: { x: 1200, y: 300, width: 500, height: 680 },
+        check: "movable",
+        swallow: true,
+      },
+    ],
+  });
+  expect(await h.push.pushNearby("push")).toBe(true);
+  await h.flush();
+  await h.advance(9000);
+
+  expect(h.foreign(0).outer.x).toBe(1200);
+  expect(h.played.filter((p) => p.id === "window_push_out")).toHaveLength(1);
+  expect(h.done).toEqual([]);
+  expect(h.push.lastPush()).toBeNull();
+});
