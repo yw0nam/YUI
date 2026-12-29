@@ -96,24 +96,28 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
   const log = createLogger("wire-window-push");
   const settingsLabel = settingsWindowLabel(deps.boundId);
   const targets = deps.boundId === null ? [settingsLabel, THREADS_WINDOW_LABEL] : [settingsLabel];
-  const otherApps: OtherAppsDeps = {
-    enabled: () => deps.otherAppsEnabled?.() ?? false,
-    excluded: (app) => deps.excludedApps?.includes(app) ?? false,
-    permission:
-      deps.windowMovePermission ??
-      (() => invoke<WindowMovePermission>("window_move_permission")),
-    check:
-      deps.foreignWindowCheck ??
-      ((pid, windowNumber) =>
-        invoke<ForeignWindowCheck>("foreign_window_check", { pid, windowNumber })),
-    move:
-      deps.moveForeignWindow ??
-      ((pid, windowNumber, x) =>
-        invoke<boolean>("move_foreign_window", { pid, windowNumber, x })),
-    bounds:
-      deps.windowBounds ??
-      ((windowNumber) => invoke<WindowRect | null>("window_bounds", { windowNumber })),
-  };
+  // Only the main window pushes foreign windows; bound characters keep their Settings window as the only target.
+  const otherApps: OtherAppsDeps | undefined =
+    deps.boundId === null
+      ? {
+          enabled: () => deps.otherAppsEnabled?.() ?? false,
+          excluded: (app) => deps.excludedApps?.includes(app) ?? false,
+          permission:
+            deps.windowMovePermission ??
+            (() => invoke<WindowMovePermission>("window_move_permission")),
+          check:
+            deps.foreignWindowCheck ??
+            ((pid, windowNumber) =>
+              invoke<ForeignWindowCheck>("foreign_window_check", { pid, windowNumber })),
+          move:
+            deps.moveForeignWindow ??
+            ((pid, windowNumber, x) =>
+              invoke<boolean>("move_foreign_window", { pid, windowNumber, x })),
+          bounds:
+            deps.windowBounds ??
+            ((windowNumber) => invoke<WindowRect | null>("window_bounds", { windowNumber })),
+        }
+      : undefined;
   const windowPush = createWindowPush({
     listWindows:
       deps.listWindows ?? (() => invoke<WindowRect[]>("list_windows", { ownWindows: true })),
@@ -129,7 +133,7 @@ export function wireWindowPush(deps: WindowPushWireDeps): WindowPushWiring {
     hold: deps.hold,
     walker: deps.locomotion.walker,
     targets,
-    otherApps,
+    ...(otherApps ? { otherApps } : {}),
     renderer: deps.renderer,
     hitTest: deps.hitTest,
     now,
