@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { emitTo } from "@tauri-apps/api/event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createLettersStore, type Letter } from "../../../../settings/letters/letters-store";
 import { wirePetLetters } from "./wire-pet-letters";
@@ -159,6 +160,7 @@ it("removes a thrown letter and calls onThrown once with it, and neither for an 
   const wire = wirePetLetters({
     presetId: null,
     letters: store,
+    name: () => "Yui",
     now: () => 5000,
     onThrown: (letter) => thrown.push(letter),
     openThings: vi.fn(),
@@ -183,6 +185,7 @@ it("ignores read before enter, marks the letter read once shown, and closes befo
   wire = wirePetLetters({
     presetId: null,
     letters: store,
+    name: () => "Yui",
     now: () => 5000,
     onThrown: vi.fn(),
     openThings: () => {
@@ -208,4 +211,32 @@ it("ignores read before enter, marks the letter read once shown, and closes befo
   deliver({ op: "open_things" });
   expect(openWhileClosed).toEqual([false]);
   expect(wire.isOpen()).toBe(false);
+});
+
+it("sends her name with each enter, as it is at that moment", async () => {
+  let name = "Yui";
+  const wire = wirePetLetters({
+    presetId: null,
+    letters: createLettersStore(),
+    name: () => name,
+    onThrown: vi.fn(),
+    openThings: vi.fn(),
+  });
+  active = wire;
+  const entered = () =>
+    vi
+      .mocked(emitTo)
+      .mock.calls.filter(([, event]) => event === "yui://letters-enter")
+      .map(([, , sent]) => (sent as { payload: { name?: string } }).payload.name);
+
+  wire.open();
+  await settle();
+  deliver({ op: "ready" });
+  deliver({ op: "height", px: 300 });
+  await settle();
+  name = "Haneul";
+  wire.open();
+  await settle();
+
+  expect(entered()).toEqual(["Yui", "Haneul"]);
 });

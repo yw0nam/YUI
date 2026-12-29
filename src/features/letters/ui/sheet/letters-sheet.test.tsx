@@ -35,7 +35,6 @@ function setup(opts?: { now?: number; markReadOnRead?: boolean; face?: HTMLEleme
   const sheet = createLettersSheet(host, {
     letters: store,
     face: opts?.face,
-    name: () => "Yui",
     now: () => now,
     startDragging: () => {},
     actions: {
@@ -74,7 +73,7 @@ describe("createLettersSheet", () => {
 
     expect(reads).toEqual([]);
 
-    act(() => sheet.enter({ side: "left" }));
+    act(() => sheet.enter({ name: "Yui", side: "left" }));
     expect(reads).toEqual([{ id: newer.id, written_at: 2000 }]);
     expect(reads.some((r) => r.id === older.id)).toBe(false);
 
@@ -103,7 +102,7 @@ describe("createLettersSheet", () => {
     store.markRead(middle.id, 2000, 2500);
     const newest = mustWrite(store, { text: "Newest letter." }, 3000);
 
-    act(() => sheet.enter({ side: "left" }));
+    act(() => sheet.enter({ name: "Yui", side: "left" }));
 
     expect(host.textContent).toContain(newest.text);
     const newerBtn = within(host).queryByRole("button", { name: "Newer letter" });
@@ -139,7 +138,7 @@ describe("createLettersSheet", () => {
     const { store, host, sheet, throws } = setup();
     const letter = mustWrite(store, { text: "Walk in the rain." }, 1000);
 
-    act(() => sheet.enter({ side: "left" }));
+    act(() => sheet.enter({ name: "Yui", side: "left" }));
 
     const askBtn = within(host).queryByRole("button", { name: "Throw away" });
     expect(askBtn).not.toBeNull();
@@ -179,7 +178,7 @@ describe("createLettersSheet", () => {
     const past = mustWrite(store, { text: "Cloud names from last week." }, 1000);
     store.close(past.id, 2000);
 
-    act(() => sheet.enter({ side: "left" }));
+    act(() => sheet.enter({ name: "Yui", side: "left" }));
 
     expect(host.textContent).toContain("No new letter.");
     const pastBtn = within(host).queryByRole("button", { name: "Past letters" });
@@ -209,7 +208,7 @@ describe("createLettersSheet", () => {
   it("shows and reads a letter that arrives while the sheet shows the empty or no-new-letter note", () => {
     const { store, host, sheet, reads } = setup();
 
-    act(() => sheet.enter({ side: "left" }));
+    act(() => sheet.enter({ name: "Yui", side: "left" }));
     expect(host.textContent).toContain("No letter yet.");
     expect(reads).toEqual([]);
 
@@ -229,7 +228,7 @@ describe("createLettersSheet", () => {
     const past = mustWrite(store, { text: "Past want." }, 1000);
     store.close(past.id, 1500);
 
-    act(() => sheet.enter({ side: "left" }));
+    act(() => sheet.enter({ name: "Yui", side: "left" }));
     const body = within(host).queryByRole("region", { name: "Letter text" });
     expect(body).not.toBeNull();
 
@@ -271,7 +270,7 @@ describe("createLettersSheet", () => {
     const face = document.createElement("span");
     const { host, sheet } = setup({ face });
 
-    act(() => sheet.enter({ side: "left" }));
+    act(() => sheet.enter({ name: "Yui", side: "left" }));
     const head = host.querySelector(".yui-letters__head");
     expect(head?.contains(face)).toBe(true);
     expect(head?.textContent).toContain("Yui");
