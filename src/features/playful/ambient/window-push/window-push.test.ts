@@ -117,6 +117,8 @@ function harness(
     seat?: "window" | "armchair";
     /** The foreign window she sits on, named by `armedSit()`. */
     sitHost?: WindowRect;
+    /** Who owns the seat she sits on. */
+    sitOrigin?: "commit" | "adopt";
     /** Runs as the floor placement lands. */
     onDrop?: () => void;
     /** How the return to her seat fails after moving her window. */
@@ -134,6 +136,7 @@ function harness(
     opts.sitHost && opts.seat === "window" ? opts.sitHost.windowNumber : null;
   let hiddenAtSit = false;
   let sitAttempts = 0;
+  let sitOriginSeen: "commit" | "adopt" | null = null;
   const timeline: string[] = [];
   // Her feet and body box follow her window: standing 150, 360 and 70, 60 inside it; seated higher.
   const footprint = async () => ({
@@ -394,31 +397,39 @@ function harness(
       petFrame.y += FLOOR_Y - feet.feet.y;
       opts.onDrop?.();
     },
-    armedSit: () => (armedWindow !== null ? { windowNumber: armedWindow } : null),
-    sitOn: async (windowNumber, sitOpts) => {
+    armedSit: () =>
+      armedWindow !== null
+        ? { windowNumber: armedWindow, origin: opts.sitOrigin ?? "commit" }
+        : null,
+    placeOn: async (request, placeOpts) => {
       sitAttempts += 1;
+      if (request.kind !== "sit" || !("windowNumber" in request)) {
+        return { ok: false, reason: "unsupported" };
+      }
       const list = await listWindows();
-      const index = list.findIndex((w) => w.windowNumber === windowNumber);
-      if (index < 0) return false;
-      const host = list[index];
-      const seatPoint = { x: host.x + host.width / 2, y: host.y };
-      if (list.some((w, i) => i < index && containsSeat(w, seatPoint))) return false;
-      if (sitOpts?.shouldAbort?.()) return false;
+      const index = list.findIndex((w) => w.windowNumber === request.windowNumber);
+      if (index < 0) return { ok: false, reason: "not_found" };
       const fp = await footprint();
-      await petWindow.moveTo(
-        petFrame.x + (seatPoint.x - fp.seat.x),
-        petFrame.y + (seatPoint.y - fp.seat.y),
-      );
-      if (sitOpts?.shouldAbort?.()) return false;
+      const seatPoint = {
+        x: request.at.x + (fp.seat.x - petFrame.x),
+        y: request.at.y + (fp.seat.y - petFrame.y),
+      };
+      if (list.some((w, i) => i < index && containsSeat(w, seatPoint))) {
+        return { ok: false, reason: "blocked" };
+      }
+      if (placeOpts?.shouldAbort?.()) return { ok: false, reason: "interrupted" };
+      await petWindow.moveTo(request.at.x, request.at.y);
+      if (placeOpts?.shouldAbort?.()) return { ok: false, reason: "interrupted" };
       if (opts.sitFault === "throw") throw new Error("sit failed");
-      if (opts.sitFault === "false") return false;
+      if (opts.sitFault === "false") return { ok: false, reason: "interrupted" };
       await playMotion({ id: "window_sit", fade_ms: 500 });
       hiddenAtSit = hidden;
+      sitOriginSeen = request.origin;
       timeline.push("sit");
       seated = true;
       perched = true;
-      armedWindow = windowNumber;
-      return true;
+      armedWindow = request.windowNumber;
+      return { ok: true, kind: "sit" };
     },
   };
   const peek: WindowPushDeps["peek"] = {
@@ -604,6 +615,7 @@ function harness(
     },
     hiddenAtSit: () => hiddenAtSit,
     sitAttempts: () => sitAttempts,
+    sitOriginSeen: () => sitOriginSeen,
     isSeated: () => seated || perched,
     deferWalk: () => {
       defer.walk = true;
@@ -1507,7 +1519,8 @@ it("returns to her seat on the window she left, seated while hidden, before onDo
     targets: [{ label: "settings", listed: SETTINGS_FRAME }],
     seat: "window",
     sitHost: MUSIC_WINDOW,
-    pet: { x: 150, y: 350, width: 300, height: 400 },
+    sitOrigin: "adopt",
+    pet: { x: 50, y: 350, width: 300, height: 400 },
   });
   const started = h.push.kickSettings("settings");
   await h.flush();
@@ -1526,14 +1539,15 @@ it("returns to her seat on the window she left, seated while hidden, before onDo
     "move 714,680",
     "appear",
     "vanish",
-    "move 150,350",
+    "move 50,350",
     "sit",
     "appear",
     "hold-off",
   ]);
   expect(h.hiddenAtSit()).toBe(true);
   expect(h.sitAttempts()).toBe(1);
-  expect([h.petFrame.x, h.petFrame.y]).toEqual([150, 350]);
+  expect(h.sitOriginSeen()).toBe("adopt");
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([50, 350]);
   expect(h.isSeated()).toBe(true);
   expect(h.isHidden()).toBe(false);
   expect(h.x("settings")).toBe(1420);
@@ -1587,7 +1601,7 @@ it.each([
     targets: [{ label: "settings", listed: SETTINGS_FRAME }],
     seat: "window",
     sitHost: MUSIC_WINDOW,
-    pet: { x: 150, y: 350, width: 300, height: 400 },
+    pet: { x: 50, y: 350, width: 300, height: 400 },
   });
   const started = h.push.kickSettings("settings");
   await h.flush();
@@ -1601,9 +1615,9 @@ it.each([
   if (fault === "moved") h.moveHost(60, 0);
   if (fault === "blocked") {
     h.addCover({
-      x: 200,
+      x: 150,
       y: 500,
-      width: 400,
+      width: 300,
       height: 300,
       name: "Cover",
       ownerName: "Cover",
@@ -1623,12 +1637,12 @@ it.each([
     "move 714,680",
     "appear",
     "vanish",
-    "move 150,680",
+    "move 50,680",
     "appear",
     "hold-off",
   ]);
   expect(h.sitAttempts()).toBe(fault === "blocked" ? 1 : 0);
-  expect([h.petFrame.x, h.petFrame.y]).toEqual([150, 680]);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([50, 680]);
   expect(h.isSeated()).toBe(false);
   expect(h.isHidden()).toBe(false);
   expect(h.x("settings")).toBe(1420);
@@ -1640,7 +1654,7 @@ it("a drag on the way back wins over her seat", async () => {
     targets: [{ label: "settings", listed: SETTINGS_FRAME }],
     seat: "window",
     sitHost: MUSIC_WINDOW,
-    pet: { x: 150, y: 350, width: 300, height: 400 },
+    pet: { x: 50, y: 350, width: 300, height: 400 },
   });
   const started = h.push.kickSettings("settings");
   await h.flush();
