@@ -34,6 +34,23 @@ const TALL_RIGHT_MONITOR: ScreenMonitor = {
   scaleFactor: 1,
 };
 
+/** The worked three-screen layout: a 1728x1117 lower screen and two 1920x1080 screens above it. */
+const LOWER_SCREEN: ScreenMonitor = {
+  bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+  workArea: { x: 0, y: 0, width: 1728, height: 1117 },
+  scaleFactor: 2,
+};
+const UPPER_LEFT_SCREEN: ScreenMonitor = {
+  bounds: { x: -1042, y: -1080, width: 1920, height: 1080 },
+  workArea: { x: -1042, y: -1080, width: 1920, height: 1080 },
+  scaleFactor: 1,
+};
+const UPPER_RIGHT_SCREEN: ScreenMonitor = {
+  bounds: { x: 878, y: -1080, width: 1920, height: 1080 },
+  workArea: { x: 878, y: -1080, width: 1920, height: 1080 },
+  scaleFactor: 1,
+};
+
 type SlideEndCase = {
   name: string;
   frame: ScreenRect;
@@ -132,6 +149,13 @@ const SETTINGS_RIGHT: ListedWindow = {
 const TALL_SETTINGS_RIGHT: ListedWindow = { ...SETTINGS_RIGHT, height: 1000 };
 const THREADS: ListedWindow = { x: 700, y: 300, width: 500, height: 680, ownLabel: "threads" };
 const HIGH_SETTINGS: ListedWindow = { x: 900, y: 0, width: 500, height: 600, ownLabel: "settings" };
+const LOWER_SETTINGS: ListedWindow = {
+  x: 170,
+  y: 300,
+  width: 1160,
+  height: 700,
+  ownLabel: "settings",
+};
 const HIGH_THIN_SETTINGS: ListedWindow = {
   x: 700,
   y: -90,
@@ -309,6 +333,26 @@ describe("planPush", () => {
       windows: [SQUEEZED_SETTINGS],
       targets: ["settings"],
       expected: null,
+    },
+    {
+      name: "checks her body box against the monitor she appears on, not a stacked one",
+      windows: [LOWER_SETTINGS],
+      targets: ["settings"],
+      monitors: [LOWER_SCREEN, UPPER_LEFT_SCREEN, UPPER_RIGHT_SCREEN],
+      feet: { x: -100, y: 0 },
+      petFrame: { x: -250, y: -360, width: 300, height: 400 },
+      body: { x: -180, y: -300, width: 160, height: 300 },
+      walkable: [],
+      floorOnly: false,
+      clip: "kick",
+      expected: {
+        window: LOWER_SETTINGS,
+        side: "right",
+        standX: 1316,
+        standY: 757,
+        endX: 0,
+        walk: false,
+      },
     },
     {
       name: "none fits gives null",
