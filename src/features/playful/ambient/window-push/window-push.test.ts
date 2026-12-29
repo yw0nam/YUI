@@ -70,10 +70,10 @@ const POLICY: Record<string, "replace" | "ignore"> = {
   idle: "replace",
   walk: "replace",
   window_sit: "replace",
-  window_kick: "ignore",
-  window_push_in: "ignore",
-  window_push_heave: "ignore",
-  window_push_out: "ignore",
+  window_kick: "replace",
+  window_push_in: "replace",
+  window_push_heave: "replace",
+  window_push_out: "replace",
   stretch: "replace",
   idle_10: "replace",
   sulk: "replace",
@@ -1778,7 +1778,7 @@ it.each([
           { id: "walk", mirror: false },
           { id: "idle", mirror: false },
         ]
-      : [{ id: "idle", mirror: false }]),
+      : []),
     { id: "window_kick", mirror: true },
   ]);
   await h.advance(2000);

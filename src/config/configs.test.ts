@@ -315,7 +315,7 @@ describe("configs/motions.json", () => {
       expect(m[id]?.grounded, `${id}.grounded`).toBe(true);
       expect(m[id]?.root_keep_xz, `${id}.root_keep_xz`).toBe(true);
       expect(m[id]?.priority, `${id}.priority`).toBe(65);
-      expect(m[id]?.interrupt_policy, `${id}.interrupt_policy`).toBe("ignore");
+      expect(m[id]?.interrupt_policy, `${id}.interrupt_policy`).toBe("replace");
       expect(m[id]?.kind, `${id}.kind`).toBe(kind);
       expect(m[id]?.loop, `${id}.loop`).toBe(loop);
     }

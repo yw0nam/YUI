@@ -355,8 +355,6 @@ export function createWindowPush(deps: WindowPushDeps): WindowPush {
         }
       }
       if (signal.aborted) return;
-      // Hand the body to the baseline, so a motion that outranks the clip cannot hold it.
-      deps.renderer.playMotion(null);
       const contact: { work: Promise<ContactOutcome> | null } = { work: null };
       const result = await playClips({
         renderer: deps.renderer,
