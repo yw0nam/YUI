@@ -1286,21 +1286,24 @@ it.each<{
     endPet: [500, 680],
   },
   {
-    name: "a window seat by a window she can walk to",
+    name: "a window seat by a window she could walk to",
     target: SETTINGS_FRAME,
     seat: "window",
-    timeline: ["hold", "vanish", "abort-travel", "release", "drop", "appear", "walk"],
+    timeline: ["hold", "vanish", "abort-travel", "release", "drop", "move 714,680", "appear"],
     finalTimeline: [
       "hold",
       "vanish",
       "abort-travel",
       "release",
       "drop",
+      "move 714,680",
       "appear",
-      "walk",
+      "vanish",
+      "move 500,680",
+      "appear",
       "hold-off",
     ],
-    endPet: [714, 680],
+    endPet: [500, 680],
   },
   {
     name: "an armchair by a window she cannot walk to",
@@ -1323,8 +1326,8 @@ it.each<{
     endPet: [500, 680],
   },
   {
-    name: "a peek by a window she cannot walk to",
-    target: HIGH_SETTINGS,
+    name: "a peek by a window she could walk to",
+    target: SETTINGS_FRAME,
     peek: true,
     timeline: [
       "hold",
@@ -1333,7 +1336,7 @@ it.each<{
       "abort-travel",
       "release",
       "drop",
-      "move 714,108",
+      "move 714,680",
       "appear",
     ],
     finalTimeline: [
@@ -1343,7 +1346,7 @@ it.each<{
       "abort-travel",
       "release",
       "drop",
-      "move 714,108",
+      "move 714,680",
       "appear",
       "vanish",
       "move 500,680",
@@ -1374,7 +1377,7 @@ it.each<{
   await h.flush();
 
   expect(h.timeline).toEqual(timeline);
-  expect(h.walkedTo).toEqual(seat && target === SETTINGS_FRAME ? [714] : []);
+  expect(h.walkedTo).toEqual([]);
   expect(h.drops).toEqual([{ place: true }]);
 
   await h.advance(7000);
