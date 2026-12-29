@@ -465,6 +465,28 @@ it("lets a seat or a peek go first, waits for her posture to clear before the fi
   expect(none.hitTestMoves).toEqual([]);
 });
 
+it.each<"kick" | "push">([
+  "kick",
+  "push",
+])("leaves a seated character alone when there is no target with room (%s)", async (clip) => {
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME, fullscreen: true }],
+    seat: "window",
+    pet: { x: 500, y: 480, width: 300, height: 400 },
+  });
+  const started = clip === "kick" ? h.push.kickSettings("settings") : h.push.pushNearby("push");
+  expect(await started).toBe(false);
+  await h.flush();
+
+  expect(h.timeline).toEqual([]);
+  expect(h.drops).toEqual([]);
+  expect(h.events).toEqual([]);
+  expect(h.holds).toEqual([]);
+  expect(h.isHeld()).toBe(false);
+  expect(h.isSeated()).toBe(true);
+  expect([h.petFrame.x, h.petFrame.y]).toEqual([500, 480]);
+});
+
 it.each<{ name: string; allowed?: boolean; suspended?: boolean }>([
   { name: "Playful reactions turn off", allowed: false },
   { name: "Step aside or the screen lock holds her", suspended: true },
