@@ -1,5 +1,10 @@
 //! Another app's window as a push target: the verdict on it and its sideways move.
 
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "windows")]
+mod windows;
+
 /// A foreign window named by its process and window number.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Target {
@@ -54,6 +59,51 @@ pub(crate) fn verdict(target: Target, facts: &WindowFacts) -> Verdict {
         Verdict::Fixed
     } else {
         Verdict::Movable
+    }
+}
+
+/// Whether `pid` belongs to another process, which YUI may read or move.
+fn foreign_pid(pid: i32) -> bool {
+    pid > 0 && pid != std::process::id() as i32
+}
+
+/// The check for a foreign window, refusing YUI's own process.
+pub(crate) fn check_target(pid: i32, window_number: u32) -> Verdict {
+    if !foreign_pid(pid) {
+        return Verdict::Fixed;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        macos::check(pid, window_number)
+    }
+    #[cfg(target_os = "windows")]
+    {
+        windows::check(pid, window_number)
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        let _ = (pid, window_number);
+        Verdict::Fixed
+    }
+}
+
+/// The sideways move for a foreign window, refusing YUI's own process.
+pub(crate) fn move_target(pid: i32, window_number: u32, x: f64) -> Result<bool, String> {
+    if !foreign_pid(pid) {
+        return Err("refusing to move a YUI window".into());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        macos::move_window(pid, window_number, x)
+    }
+    #[cfg(target_os = "windows")]
+    {
+        windows::move_window(pid, window_number, x)
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        let _ = (window_number, x);
+        Err("moving another app's window is unsupported on this platform".into())
     }
 }
 

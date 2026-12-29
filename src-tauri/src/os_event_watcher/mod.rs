@@ -211,7 +211,7 @@ pub(crate) use pure_helpers::first_user_window;
 // ─── Platform-specific OS polling ────────────────────────────────────────────
 
 #[cfg(target_os = "macos")]
-mod macos;
+pub(crate) mod macos;
 
 #[cfg(target_os = "windows")]
 mod windows;
