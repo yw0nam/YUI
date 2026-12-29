@@ -2,17 +2,15 @@
 
 import type { SpeechAction } from "../../../io/bridge/message/message-remote";
 import { t } from "../../../ui/i18n";
+import { type NoticeSurfaces, sayNotice } from "../../../ui/notices/say-notice";
 import { createWaitAfterHide } from "../../../ui/notices/wait-after-hide";
 
 interface ThingsPointerDeps {
-  surfaces: {
+  surfaces: NoticeSurfaces & {
     /** Calls back true when her own bubble shows something, false when it hides. */
     onShown(cb: (shown: boolean) => void): () => void;
     /** Whether her own bubble is on the screen now, also with a reply or the Backlog reopened, which onShown does not report. */
     isOnScreen(): boolean;
-    beginSpeech(): void;
-    pushSpeech(text: string): void;
-    endSpeech(): void;
     showSpeechActions(actions: readonly SpeechAction[]): void;
     hideSpeech(): void;
   };
@@ -42,9 +40,7 @@ export function wireThingsPointer(deps: ThingsPointerDeps): { dispose(): void } 
 
   const show = (): void => {
     deps.markSeen();
-    deps.surfaces.beginSpeech();
-    deps.surfaces.pushSpeech(t("things.pointer", { name: t("things.name") }));
-    deps.surfaces.endSpeech();
+    sayNotice(deps.surfaces, t("things.pointer", { name: t("things.name") }));
     deps.surfaces.showSpeechActions([
       {
         label: t("things.pointer_open"),
