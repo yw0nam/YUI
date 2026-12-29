@@ -148,13 +148,6 @@ const LOWER_SETTINGS: ListedWindow = {
   height: 700,
   ownLabel: "settings",
 };
-const HIGH_THIN_SETTINGS: ListedWindow = {
-  x: 700,
-  y: -90,
-  width: 500,
-  height: 200,
-  ownLabel: "settings",
-};
 const LEFT_COVER: ListedWindow = { x: 500, y: 0, width: 400, height: 1080, ownLabel: null };
 const FULL_COVER: ListedWindow = { x: 0, y: 0, width: 1920, height: 1080, ownLabel: null };
 
@@ -281,21 +274,6 @@ describe("planPush", () => {
       },
     },
     {
-      name: "moves standY so the contact sits 24 pt inside the bottom edge",
-      windows: [HIGH_SETTINGS],
-      targets: ["settings"],
-      floorOnly: false,
-      clip: "push",
-      expected: {
-        window: HIGH_SETTINGS,
-        side: "left",
-        standX: 614,
-        standY: 432,
-        endX: 1200,
-        walk: false,
-      },
-    },
-    {
       name: "walks although her feet are a fraction below the floor",
       windows: [THREADS],
       targets: ["threads"],
@@ -306,15 +284,17 @@ describe("planPush", () => {
         window: THREADS,
         side: "left",
         standX: 414,
-        standY: 680.25,
+        standY: 680,
         endX: 1000,
         walk: true,
       },
     },
     {
       name: "does not appear where her body would leave the work area",
-      windows: [HIGH_THIN_SETTINGS],
+      windows: [LOWER_SETTINGS],
       targets: ["settings"],
+      monitors: [{ ...MONITOR, workArea: { x: 0, y: 40, width: 1200, height: 1000 } }],
+      walkable: [],
       floorOnly: false,
       clip: "push",
       expected: null,
@@ -369,20 +349,111 @@ describe("planPush", () => {
     expect(result).toEqual(expected);
   });
 
-  it("finds a place beside a high window whose size is no whole number", () => {
-    const result = planPush({
-      windows: [{ ...HIGH_SETTINGS, height: 600.4 }],
-      targets: ["settings"],
-      monitors: [MONITOR],
-      body: BODY,
-      feet: FEET,
-      petFrame: PET_FRAME,
-      walkable: WALKABLE,
-      pxPerMetre: 157,
-      floorOnly: false,
-      clip: "push",
+  describe("the kick's reach", () => {
+    // Her foot at the kick's contact height over the 1040 floor: 1040 − 0.96 m × 200 pt/m = 848.
+    // A kick's foot may pass below the window's lower edge by 15 % of her height (BODY.height 300) = 45 pt.
+    const JUST_REACHED: ListedWindow = {
+      x: 700,
+      y: 824,
+      width: 500,
+      height: 100,
+      ownLabel: "settings",
+    };
+    const MISS_FIFTEEN: ListedWindow = {
+      x: 700,
+      y: 300,
+      width: 500,
+      height: 503,
+      ownLabel: "settings",
+    };
+    const MISS_SIXTEEN: ListedWindow = {
+      x: 700,
+      y: 300,
+      width: 500,
+      height: 502,
+      ownLabel: "settings",
+    };
+    /** A window in front over MISS_FIFTEEN's lower strip (779..803) but not over the air below it (848). */
+    const OVER_STRIP: ListedWindow = { x: 0, y: 760, width: 1920, height: 40, ownLabel: null };
+    const place = (window: ListedWindow, walk: boolean) => ({
+      window,
+      side: "left" as const,
+      standX: 414,
+      standY: 680,
+      endX: 1120,
+      walk,
     });
-    expect(result).toMatchObject({ side: "left", walk: false });
+
+    it.each<{
+      name: string;
+      windows: ListedWindow[];
+      clip?: WindowPushAction;
+      walkable?: WalkableSegment[];
+      floorOnly?: boolean;
+      expected: ReturnType<typeof place> | null;
+    }>([
+      {
+        name: "walk: a window whose top strip is just at her foot",
+        windows: [JUST_REACHED],
+        expected: place(JUST_REACHED, true),
+      },
+      {
+        name: "appear: a window whose top strip is just at her foot",
+        windows: [JUST_REACHED],
+        walkable: [],
+        floorOnly: false,
+        expected: place(JUST_REACHED, false),
+      },
+      {
+        name: "walk: the lower edge 45 pt above her foot (15 % of her height)",
+        windows: [MISS_FIFTEEN],
+        expected: place(MISS_FIFTEEN, true),
+      },
+      {
+        name: "appear: the lower edge 45 pt above her foot (15 % of her height)",
+        windows: [MISS_FIFTEEN],
+        walkable: [],
+        floorOnly: false,
+        expected: place(MISS_FIFTEEN, false),
+      },
+      {
+        name: "walk: one point lower is out of reach",
+        windows: [MISS_SIXTEEN],
+        expected: null,
+      },
+      {
+        name: "appear: one point lower is out of reach",
+        windows: [MISS_SIXTEEN],
+        walkable: [],
+        floorOnly: false,
+        expected: null,
+      },
+      {
+        name: "a push at the same small miss is out of reach",
+        windows: [MISS_FIFTEEN],
+        clip: "push",
+        expected: null,
+      },
+      {
+        name: "a window over the lower strip of a small miss covers it",
+        windows: [OVER_STRIP, MISS_FIFTEEN],
+        expected: null,
+      },
+    ])("$name", ({ expected, ...row }) => {
+      const result = planPush({
+        windows: row.windows,
+        targets: ["settings"],
+        monitors: [MONITOR],
+        body: BODY,
+        feet: FEET,
+        petFrame: PET_FRAME,
+        walkable: row.walkable ?? WALKABLE,
+        pxPerMetre: 200,
+        floorOnly: row.floorOnly ?? true,
+        clip: row.clip ?? "kick",
+      });
+      expect(result).toEqual(expected);
+    });
   });
 
   it("finds a place when her body box's bottom rounds a hair below the floor", () => {

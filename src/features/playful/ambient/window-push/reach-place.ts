@@ -1,14 +1,6 @@
 /** Bringing her to the place beside the window, the floor placement under a held seat, and making her visible when a run ends. */
 
-import type { DropOptions } from "../../../../ambient/locomotion/fall/faller";
-import type { WalkConfig } from "../../../../config/validators/avatar/types";
-import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
-import {
-  floorPx,
-  monitorUnderFeet,
-  type ScreenMonitor,
-  type ScreenWindow,
-} from "../../../../io/window/geometry/screen-geometry";
+import type { ScreenWindow } from "../../../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../../../logger";
 import type { Renderer } from "../../../../renderer";
 import type { Plan } from "./find-target";
@@ -21,31 +13,27 @@ const IDLE_MOTION = "idle";
 type ReachOutcome = "arrived" | "lost";
 
 interface ReachPlaceDeps {
-  /** Her window frame, origin moves and the monitors her feet read. */
-  frame: { frameWindow(): ScreenWindow; listMonitors(): Promise<ScreenMonitor[]> };
+  /** Her window frame and origin moves of her window. */
+  frame: { frameWindow(): ScreenWindow };
   walker: {
     walkTo(toX: number, onAccepted?: () => void): Promise<"arrived" | "lost">;
     cancel(): void;
   };
   renderer: Pick<Renderer, "vanish" | "appear" | "onMotionChange">;
   hitTest: { setMoving(moving: boolean): void };
-  footprint: ReadFootprint;
-  walk(): WalkConfig;
-  /** Drops her from where she hangs: a plain drop falls; `place` puts her on the floor as at launch. */
-  drop(opts?: DropOptions): Promise<void>;
-  /** Whether a screen lock, Step aside or presentation holds her away. */
-  suspended(): boolean;
+  /** Places her window on the floor below where she stands, as at launch: no fall, no event. */
+  drop(opts: { place: true }): Promise<void>;
 }
 
 interface ReachPlace {
   /** Vanishes her where a held seat or a peek has her, so letting her go and placing her are unseen. */
   vanishHeld(): Promise<void>;
-  /** Places her on the floor below where she sat. */
-  placeHome(): Promise<void>;
+  /** Places her on the floor below where she sits or stands. */
+  placeOnFloor(): Promise<void>;
   /** Walks, or vanishes and appears, at the plan's standing place. */
   go(plan: Plan, abort: AbortController): Promise<ReachOutcome>;
   /** Makes her visible when a run ends; a hidden one is placed on the floor below first. */
-  finish(takenByMover: () => boolean, releaseHold: () => void): Promise<void>;
+  finish(takenByMover: () => boolean): Promise<void>;
 }
 
 export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
@@ -94,23 +82,6 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
     }
   }
 
-  /** Whether her feet hang above the floor of the monitor under them. */
-  async function aboveFloor(): Promise<boolean> {
-    try {
-      const [footprint, monitors] = await Promise.all([
-        deps.footprint(),
-        deps.frame.listMonitors(),
-      ]);
-      if (!footprint) return false;
-      const tolerancePx = deps.walk().floor_tolerance_px;
-      const monitor = monitorUnderFeet(monitors, footprint.feet, tolerancePx);
-      return monitor !== null && floorPx(monitor) - footprint.feet.y > tolerancePx;
-    } catch (err) {
-      log.warn("window_push_finish_failed", { error: String(err) });
-      return false;
-    }
-  }
-
   return {
     async vanishHeld() {
       deps.hitTest.setMoving(true);
@@ -118,9 +89,7 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
       await deps.renderer.vanish();
     },
 
-    async placeHome() {
-      await placeOnFloor();
-    },
+    placeOnFloor,
 
     async go(plan, abort) {
       const { signal } = abort;
@@ -130,7 +99,6 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
         return signal.aborted ? "lost" : outcome;
       }
       if (!hidden) {
-        if (signal.aborted) return "lost";
         deps.hitTest.setMoving(true);
         hidden = true;
         await deps.renderer.vanish();
@@ -144,7 +112,7 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
       return "arrived";
     },
 
-    async finish(takenByMover, releaseHold) {
+    async finish(takenByMover) {
       if (takenByMover()) {
         await show();
         return;
@@ -153,16 +121,6 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
         // She vanished and the run ended before she appeared: put her on the floor below, then show her.
         await placeOnFloor();
         await show();
-        return;
-      }
-      if (!(await aboveFloor())) return;
-      // A hold cuts a fall, so it is released before the drop; the kick already gave its turn.
-      releaseHold();
-      try {
-        // A suspended renderer gives a fall no frames: she is placed on the floor at once.
-        await deps.drop(deps.suspended() ? { place: true } : { suppressCue: true });
-      } catch (err) {
-        log.warn("window_push_finish_failed", { error: String(err) });
       }
     },
   };

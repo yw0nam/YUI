@@ -83,7 +83,6 @@ export interface WirePlayfulDeps {
     | "playMotion"
     | "onMotionChange"
     | "getCurrentMotionTime"
-    | "getMotionDuration"
     | "getPxPerMetre"
     | "isPerched"
     | "isSeated"
