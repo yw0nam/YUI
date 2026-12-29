@@ -54,6 +54,8 @@ export interface PinController {
   step(camera: THREE.PerspectiveCamera, dt: number): void;
   /** World-Y offset the perch pin wants on vrm.scene; 0 when unperched and no fade runs. */
   perchOffsetY(): number;
+  /** Clears both pins and any fade at once. */
+  cut(): void;
 }
 
 export function createPinController(deps: {
@@ -286,5 +288,6 @@ export function createPinController(deps: {
     perchOffsetY() {
       return perchOffsetY;
     },
+    cut() {},
   };
 }

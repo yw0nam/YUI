@@ -418,6 +418,16 @@ describe("createArmchair", () => {
     expect(h.armchair.heldPosture()).toBeNull();
   });
 
+  it("a cut at once leaves her standing with no fade", async () => {
+    const h = await setup();
+    await h.rest("watch");
+
+    h.armchair.cut(true);
+
+    expect([h.chairSeen(), h.armchair.heldPosture(), h.events]).toEqual([false, null, ["left"]]);
+    expect(h.started.at(-1)).toEqual(["idle", 0]);
+  });
+
   it("a cut under a covering clip leaves no return to the chair", async () => {
     const h = await setup();
     await h.rest("watch");

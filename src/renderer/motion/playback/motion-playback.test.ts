@@ -169,6 +169,33 @@ describe("createMotionPlayback", () => {
   });
 });
 
+describe("createMotionPlayback — cut to baseline", () => {
+  it("hard-cuts a return to the baseline already fading", async () => {
+    const { motion, vrm } = makePlayback(undefined, {
+      ...registry,
+      idle: { ...registry.idle, fade_ms: 500 },
+    });
+    const started: Array<[string, number]> = [];
+    motion.onMotionChange((event) => {
+      if (event.type === "started") started.push([event.motion.id, event.motion.fade_ms]);
+    });
+    motion.onVrmLoaded(vrm);
+    await flush();
+    started.length = 0;
+
+    motion.playMotion({ id: "wave", fade_ms: 500 });
+    await flush();
+    motion.playMotion(null);
+    await flush();
+    expect(motion.current()?.id).toBe("idle");
+    expect(started.at(-1)).toEqual(["idle", 500]);
+
+    motion.cutToBaseline();
+    expect(started.at(-1)).toEqual(["idle", 0]);
+    expect(motion.current()?.id).toBe("idle");
+  });
+});
+
 describe("createMotionPlayback — per-play mirror", () => {
   it("loads and plays the mirrored clip when the play signal asks for it", async () => {
     const { motion, clips, vrm } = makePlayback();

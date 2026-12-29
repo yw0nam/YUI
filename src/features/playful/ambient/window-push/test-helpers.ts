@@ -156,6 +156,11 @@ export function createPushScene(opts: PushSceneOpts = {}) {
   let allowed = opts.allowed ?? true;
   let suspended = opts.suspended ?? false;
   let hidden = false;
+  // Releasing her pose starts a 500 ms sit-to-stand blend; a cut makes her standing at once.
+  const startsPosed = opts.seat !== undefined || opts.peekActive === true || opts.stroll === true;
+  let poseBlendMs = 0;
+  const appearStanding: boolean[] = [];
+  const POSE_FADE_MS = 500;
   const holdSubs = new Set<() => void>();
   const calls: string[] = [];
   let rejectNext = opts.reject ?? null;
@@ -250,6 +255,7 @@ export function createPushScene(opts: PushSceneOpts = {}) {
       seatClearing = false;
       perched = false;
     }
+    if (poseBlendMs > 0) poseBlendMs = Math.max(0, poseBlendMs - ms);
     clock += ms;
     elapsedS += ms / 1000;
     const ctx = { dt: ms / 1000, elapsed: elapsedS, vrm: null as never };
@@ -392,6 +398,7 @@ export function createPushScene(opts: PushSceneOpts = {}) {
       // The armchair is cut at once; a window sit's pin clears through the dispatcher pump.
       seated = false;
       if (opts.seat === "window") seatClearing = true;
+      if (startsPosed) poseBlendMs = POSE_FADE_MS;
     },
     drop: async (dropOpts) => {
       calls.push("drop");
@@ -500,9 +507,13 @@ export function createPushScene(opts: PushSceneOpts = {}) {
       }
     },
     appear: async () => {
+      appearStanding.push(poseBlendMs === 0);
       events.push("appear");
       timeline.push("appear");
       hidden = false;
+    },
+    cutPose: () => {
+      poseBlendMs = 0;
     },
     preloadMotion: async (id) => {
       preloaded.push(id);
@@ -587,6 +598,7 @@ export function createPushScene(opts: PushSceneOpts = {}) {
     advance,
     flush,
     isHidden: () => hidden,
+    appearStanding: () => appearStanding,
     setButton: (down: boolean) => {
       buttonDown = down;
     },

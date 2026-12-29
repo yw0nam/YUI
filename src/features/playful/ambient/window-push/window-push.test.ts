@@ -852,6 +852,33 @@ it("vanishes first when she is strolling along a window top, and lands on the fl
   expect(h.done).toEqual([]);
 });
 
+it.each<{
+  name: string;
+  start: { seat?: "window" | "armchair"; peekActive?: boolean; stroll?: boolean };
+}>([
+  { name: "a window seat", start: { seat: "window" } },
+  { name: "the armchair", start: { seat: "armchair" } },
+  { name: "a peek", start: { peekActive: true } },
+  { name: "a stroll on a window top", start: { stroll: true } },
+])("is standing when she appears again after a start from $name", async ({ start }) => {
+  const h = harness({
+    targets: [{ label: "settings", listed: SETTINGS_FRAME }],
+    pet: { x: 500, y: 480, width: 300, height: 400 },
+    ...start,
+  });
+  const started = h.push.kickSettings("settings");
+  await h.flush();
+  h.tick(STEP_MS);
+  await h.flush();
+  expect(await started).toBe(true);
+  await h.flush();
+  await h.advance(7000);
+
+  expect(h.events).toEqual(["vanish", "appear"]);
+  expect(h.appearStanding()).toEqual([true]);
+  expect(h.done).toHaveLength(1);
+});
+
 it("ends on the floor, visible and free, when the hold suspends during the kick", async () => {
   const h = harness({
     targets: [{ label: "settings", listed: SETTINGS_FRAME }],
