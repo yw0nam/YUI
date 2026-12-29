@@ -1272,3 +1272,40 @@ it("a target that closes before contact ends the run at once without kicking the
   await h.advance(6000);
   expect(h.done).toEqual([]);
 });
+
+it("refuses a start while a run is active and lets the active run finish", async () => {
+  const h = harness({ targets: [{ label: "settings", listed: SETTINGS_FRAME }] });
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+
+  // Another run cannot start while this one is in flight.
+  expect(await h.push.kickSettings("settings")).toBe(false);
+  expect(await h.push.pushNearby("push")).toBe(false);
+
+  await h.advance(2000);
+  expect(h.x("settings")).toBe(1420);
+  await h.advance(5200);
+  expect(h.done).toHaveLength(1);
+});
+
+it("dispose in the middle of a run ends it released and reports nothing", async () => {
+  const h = harness({ targets: [{ label: "settings", listed: SETTINGS_FRAME }] });
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+  await h.advance(500);
+
+  h.push.dispose();
+  await h.flush();
+
+  expect(h.isHeld()).toBe(false);
+  expect(h.releasedFaces).toEqual(["angry"]);
+  expect(h.hitTestMoves.at(-1)).toBe(false);
+  expect(h.played).toEqual([
+    { id: "window_kick", mirror: true },
+    { id: "idle", mirror: false },
+  ]);
+  await h.advance(8000);
+  expect(h.x("settings")).toBe(1000);
+  expect(h.done).toEqual([]);
+  expect(await h.push.kickSettings("settings")).toBe(false);
+});
