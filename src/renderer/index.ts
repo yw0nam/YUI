@@ -527,10 +527,12 @@ export function createRenderer(options: RendererOptions): Renderer {
       if (target === null && wasPeeking) motion.playMotion(null);
       return accepted;
     },
-    cutPose() {
+    async cutPose() {
       pins.cut();
       armchair.cut(true);
-      motion.cutToBaseline();
+      rig.step(Infinity);
+      await motion.cutToBaseline();
+      frameLoop.drawCut();
     },
     setBodyYaw(rad, easeMs) {
       rootYaw.setTarget(rad, easeMs);
