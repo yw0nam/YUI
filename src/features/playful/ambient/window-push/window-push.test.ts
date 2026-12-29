@@ -256,17 +256,32 @@ function harness(
       outer: { ...(spec.outer ?? spec.listed) },
       focused: spec.focused ?? false,
       fullscreen: spec.fullscreen ?? false,
+      /** The window closed: every call rejects. */
+      gone: false,
       writes: [] as Array<[number, number]>,
     };
+    const alive = () => {
+      if (state.gone) throw new Error("window gone");
+    };
     const win: PushTargetWindow = {
-      frame: async () => ({ ...state.outer }),
+      frame: async () => {
+        alive();
+        return { ...state.outer };
+      },
       moveTo: async (x, y) => {
+        alive();
         state.writes.push([x, y]);
         state.outer.x = x;
         state.outer.y = y;
       },
-      isFocused: async () => state.focused,
-      isFullscreen: async () => state.fullscreen,
+      isFocused: async () => {
+        alive();
+        return state.focused;
+      },
+      isFullscreen: async () => {
+        alive();
+        return state.fullscreen;
+      },
     };
     return { state, win };
   });
@@ -1231,4 +1246,29 @@ it.each([
   expect(h.x("settings")).toBe(1420);
   await h.advance(5200);
   expect(h.done).toHaveLength(1);
+});
+
+it("a target that closes before contact ends the run at once without kicking the air", async () => {
+  const h = harness({ targets: [{ label: "settings", listed: SETTINGS_FRAME }] });
+  expect(await h.push.kickSettings("settings")).toBe(true);
+  await h.flush();
+  await h.advance(1100);
+
+  // Settings closes before the contact frame (1.2 s).
+  h.target("settings").gone = true;
+  await h.advance(200);
+  await h.flush();
+
+  // The run ended at contact, not at the end of the clip.
+  expect(h.isHeld()).toBe(false);
+  expect(h.releasedFaces).toEqual(["angry"]);
+  expect(h.hitTestMoves.at(-1)).toBe(false);
+  expect(h.x("settings")).toBe(1000);
+  expect(h.written("settings")).toEqual([]);
+  expect(h.played).toEqual([
+    { id: "window_kick", mirror: true },
+    { id: "idle", mirror: false },
+  ]);
+  await h.advance(6000);
+  expect(h.done).toEqual([]);
 });
