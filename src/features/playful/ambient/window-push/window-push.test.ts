@@ -708,3 +708,66 @@ it.each<["drag" | "agent", "while vanished" | "about to be moved"]>([
     },
   ]);
 });
+
+it("plays the push in and out with the sweat mark on her floor, and an idle kick keeps the angry face and mark", async () => {
+  // Threads is listed 8 pt smaller on each side than its outer frame.
+  const threads: TargetSpec = {
+    label: "threads",
+    listed: { x: 908, y: 300, width: 500, height: 680 },
+    outer: { x: 900, y: 300, width: 516, height: 680 },
+  };
+  const push = harness({ targets: [threads] });
+  expect(await push.push.pushNearby("push")).toBe(true);
+  await push.flush();
+
+  // She walked to the free side; the push starts with the in clip.
+  expect(push.walkedTo).toEqual([622]);
+  expect(push.played).toEqual([{ id: "window_push_in", mirror: true }]);
+  expect(push.faces).toEqual([]);
+  expect(push.marks).toEqual([]);
+
+  // The out clip starts at 3.0 s with no idle clip between them; its contact frame 19
+  // (0.633 s) starts a 300 pt slide from the outer frame.
+  await push.advance(3600);
+  expect(push.played).toEqual([
+    { id: "window_push_in", mirror: true },
+    { id: "window_push_out", mirror: true },
+  ]);
+  expect(push.written("threads")).toEqual([]);
+  await push.advance(50);
+  await push.advance(700);
+  expect(push.x("threads")).toBe(1200);
+  expect(push.marks).toEqual([]);
+
+  // The sweat mark shows at the brow wipe: frame 72, 2.4 s into the out clip.
+  await push.advance(1100);
+  expect(push.marks).toEqual(["sweat"]);
+  expect(push.faces).toEqual([]);
+
+  // The out clip ends at 8.0 s: the window stays and the idle push is reported once.
+  await push.advance(2600);
+  expect(push.x("threads")).toBe(1200);
+  expect(push.done).toEqual([
+    { windowLabel: "threads", clip: "push", cause: "idle", reacted: { motion: "window_push_out" } },
+  ]);
+
+  // An idle push takes a place on her floor only: off the floor, nothing plays.
+  const offFloor = harness({
+    targets: [{ label: "threads", listed: { x: 900, y: 300, width: 500, height: 680 } }],
+    pet: { x: 500, y: 600, width: 300, height: 400 },
+  });
+  expect(await offFloor.push.pushNearby("push")).toBe(false);
+  await offFloor.flush();
+  expect(offFloor.played).toEqual([]);
+  expect(offFloor.events).toEqual([]);
+
+  // An idle kick keeps its angry face and mark.
+  const kick = harness({
+    targets: [{ label: "threads", listed: { x: 900, y: 300, width: 500, height: 680 } }],
+  });
+  expect(await kick.push.pushNearby("kick")).toBe(true);
+  await kick.flush();
+  expect(kick.played).toEqual([{ id: "window_kick", mirror: true }]);
+  expect(kick.faces).toEqual(["angry"]);
+  expect(kick.marks).toEqual(["anger"]);
+});
