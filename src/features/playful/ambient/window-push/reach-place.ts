@@ -159,7 +159,8 @@ export function createReachPlace(deps: ReachPlaceDeps): ReachPlace {
       // A hold cuts a fall, so it is released before the drop; the kick already gave its turn.
       releaseHold();
       try {
-        await deps.drop({ suppressCue: true });
+        // A suspended renderer gives a fall no frames: she is placed on the floor at once.
+        await deps.drop(deps.suspended() ? { place: true } : { suppressCue: true });
       } catch (err) {
         log.warn("window_push_finish_failed", { error: String(err) });
       }
