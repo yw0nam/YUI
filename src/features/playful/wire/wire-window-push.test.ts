@@ -353,3 +353,21 @@ it("drops a pushed app from the observation line once it is excluded, with Notic
   expect(h.lastPush()).toBeNull();
   expect(await bodyLine(h.lastPush, h.now())).not.toContain("window aside");
 });
+
+it("gives a bound character no foreign target", async () => {
+  const h = harness({
+    boundId: "mio",
+    targets: [{ label: "settings-mio", listed: { x: 300, y: 300, width: 400, height: 680 } }],
+    foreign: [
+      { ownerName: "Notes", listed: { x: 100, y: 300, width: 400, height: 680 }, check: "movable" },
+    ],
+  });
+  h.setNow(1_000_000 + 20 * MIN);
+  h.emitIdle(10_000);
+  await h.flush();
+  await h.advance(9000);
+
+  expect(h.foreign(0).outer.x).toBe(100);
+  expect(h.target("settings-mio").outer.x).toBe(0);
+  expect(h.permissionCalls()).toBe(0);
+});
