@@ -18,7 +18,10 @@ use crate::os_event_watcher::macos::{
 
 const AX_ERROR_SUCCESS: i32 = 0;
 const AX_ERROR_CANNOT_COMPLETE: i32 = -25204;
-const AX_MESSAGING_TIMEOUT: f32 = 0.05;
+/// A slide step's messaging timeout: a slow app is skipped as busy (`kAXErrorCannotComplete`).
+const AX_STEP_TIMEOUT: f32 = 0.05;
+/// The check's messaging timeout: a first call to an app took 54 to 87 ms, so 0.05 s marked slow apps fixed.
+const AX_CHECK_TIMEOUT: f32 = 0.25;
 const AX_VALUE_CG_POINT: u32 = 1;
 
 type GetWindowFn = unsafe extern "C" fn(CFTypeRef, *mut u32) -> i32;
@@ -73,6 +76,7 @@ fn ax_failure(code: i32) -> AxFailure {
 fn find_window<T>(
     pid: i32,
     window_number: u32,
+    timeout: f32,
     f: impl FnOnce(CFTypeRef) -> T,
 ) -> Result<T, AxFailure> {
     let get_window = get_window_fn().ok_or(AxFailure::Missing)?;
@@ -80,7 +84,7 @@ fn find_window<T>(
     if app.0.is_null() {
         return Err(AxFailure::Missing);
     }
-    unsafe { AXUIElementSetMessagingTimeout(app.0, AX_MESSAGING_TIMEOUT) };
+    unsafe { AXUIElementSetMessagingTimeout(app.0, timeout) };
     let windows_attr = Owned(unsafe { make_cfstring("AXWindows") });
     if windows_attr.0.is_null() {
         return Err(AxFailure::Missing);
@@ -107,7 +111,7 @@ fn find_window<T>(
         if code != AX_ERROR_SUCCESS || number != window_number {
             continue;
         }
-        unsafe { AXUIElementSetMessagingTimeout(element, AX_MESSAGING_TIMEOUT) };
+        unsafe { AXUIElementSetMessagingTimeout(element, timeout) };
         return Ok(f(element));
     }
     Err(AxFailure::Missing)
@@ -257,7 +261,7 @@ pub(crate) fn check(pid: i32, window_number: u32) -> Verdict {
             },
         );
     }
-    let facts = find_window(pid, window_number, |element| {
+    let facts = find_window(pid, window_number, AX_CHECK_TIMEOUT, |element| {
         read_fixed_facts(element, window_number, front)
     })
     .unwrap_or(WindowFacts {
@@ -305,7 +309,9 @@ fn set_x(element: CFTypeRef, x: f64) -> Result<bool, AxFailure> {
 /// Moves the window's left edge to `x` screen points and keeps its y.
 /// `Ok(false)` when the app is busy; `Err` when refused or gone.
 pub(crate) fn move_window(pid: i32, window_number: u32, x: f64) -> Result<bool, String> {
-    let result = match find_window(pid, window_number, |element| set_x(element, x)) {
+    let result = match find_window(pid, window_number, AX_STEP_TIMEOUT, |element| {
+        set_x(element, x)
+    }) {
         Ok(inner) => inner,
         Err(failure) => Err(failure),
     };
