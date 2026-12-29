@@ -59,6 +59,7 @@ impl Drop for Owned {
 enum AxFailure {
     Missing,
     Busy,
+    Moved,
     Error(i32),
     Shape,
 }
@@ -283,7 +284,7 @@ pub(crate) fn check(pid: i32, window_number: u32) -> Verdict {
     verdict(target, &facts)
 }
 
-fn set_x(element: CFTypeRef, x: f64) -> Result<(), AxFailure> {
+fn set_x(element: CFTypeRef, from_x: f64, x: f64) -> Result<(), AxFailure> {
     let position = Owned(unsafe { make_cfstring("AXPosition") });
     if position.0.is_null() {
         return Err(AxFailure::Missing);
@@ -300,6 +301,9 @@ fn set_x(element: CFTypeRef, x: f64) -> Result<(), AxFailure> {
     let Some(point) = cg_point_value(value.0) else {
         return Err(AxFailure::Shape);
     };
+    if !super::x_in_step(from_x, x, point.x) {
+        return Err(AxFailure::Moved);
+    }
     let moved = CGPoint::new(x, point.y);
     let new_value = Owned(unsafe {
         AXValueCreate(AX_VALUE_CG_POINT, &moved as *const CGPoint as *const c_void)
@@ -315,16 +319,17 @@ fn set_x(element: CFTypeRef, x: f64) -> Result<(), AxFailure> {
     }
 }
 
-/// Moves the window's left edge to `x` screen points and keeps its y; `Err` when refused or gone.
-pub(crate) fn move_window(pid: i32, window_number: u32, x: f64) -> Result<(), String> {
+/// Moves the window's left edge to `x` screen points and keeps its y; `Err` when refused, moved out of the step, or gone.
+pub(crate) fn move_window(pid: i32, window_number: u32, from_x: f64, x: f64) -> Result<(), String> {
     let result = find_window(pid, window_number, AX_STEP_TIMEOUT, |element| {
-        set_x(element, x)
+        set_x(element, from_x, x)
     })
     .and_then(|inner| inner);
     match result {
         // A busy app skips this step; the next step writes again.
         Ok(()) | Err(AxFailure::Busy) => Ok(()),
         Err(AxFailure::Missing) => Err("foreign window not found".into()),
+        Err(AxFailure::Moved) => Err("foreign window moved".into()),
         Err(AxFailure::Error(code)) => Err(format!("accessibility error {code}")),
         Err(AxFailure::Shape) => Err("accessibility position is not a point".into()),
     }
@@ -488,12 +493,14 @@ int main(void) {
         let mut writes = Vec::with_capacity(STEPS);
         let mut lags = Vec::with_capacity(STEPS);
         let mut last_target = start.x;
+        let mut from_x = start.x;
         for i in 1..=STEPS {
             last_target = start.x + step * i as f64;
             let write_start = Instant::now();
-            move_target(pid, window_number, last_target).expect("step written");
+            move_target(pid, window_number, from_x, last_target).expect("step written");
             writes.push(write_start.elapsed());
             let bounds = window_bounds(window_number).expect("bounds after step");
+            from_x = bounds.x;
             let lag = ((last_target - bounds.x) / step).round() as i64;
             lags.push(lag.max(0));
         }

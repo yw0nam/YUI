@@ -139,22 +139,35 @@ pub(crate) fn check(pid: i32, window_number: u32) -> Verdict {
 }
 
 /// Moves the window's left edge to `x` in `window_bounds` points and keeps its y.
-pub(crate) fn move_window(pid: i32, window_number: u32, x: f64) -> Result<(), String> {
+pub(crate) fn move_window(
+    pid: i32,
+    window_number: u32,
+    from_x: f64,
+    x: f64,
+) -> Result<(), String> {
     let hwnd = window_handle(window_number);
     if !window_of_pid(pid, hwnd) {
         return Err("foreign window not found".into());
     }
+    let mut before = RECT::default();
+    unsafe { GetWindowRect(hwnd, &mut before) }.map_err(|e| e.to_string())?;
     let (listed_x, scale) = crate::os_event_watcher::window_listed_x_scale(window_number)
         .ok_or_else(|| "foreign window not found".to_string())?;
-    let mut outer = RECT::default();
-    unsafe { GetWindowRect(hwnd, &mut outer) }.map_err(|e| e.to_string())?;
-    let new_left = outer.left + ((x - listed_x) * scale).round() as i32;
+    let mut after = RECT::default();
+    unsafe { GetWindowRect(hwnd, &mut after) }.map_err(|e| e.to_string())?;
+    if before != after {
+        return Ok(());
+    }
+    if !super::x_in_step(from_x, x, listed_x) {
+        return Err("foreign window moved".into());
+    }
+    let new_left = after.left + ((x - listed_x) * scale).round() as i32;
     unsafe {
         SetWindowPos(
             hwnd,
             None,
             new_left,
-            outer.top,
+            after.top,
             0,
             0,
             SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,

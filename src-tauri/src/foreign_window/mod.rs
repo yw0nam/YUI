@@ -81,8 +81,12 @@ const STEP_X_TOLERANCE_PT: f64 = 4.0;
 
 /// Whether the window's x read now lies between `from_x` and `x` within the step tolerance.
 pub(crate) fn x_in_step(from_x: f64, x: f64, now_x: f64) -> bool {
-    let _ = (from_x, x, now_x);
-    true
+    let (low, high) = if from_x <= x {
+        (from_x, x)
+    } else {
+        (x, from_x)
+    };
+    now_x >= low - STEP_X_TOLERANCE_PT && now_x <= high + STEP_X_TOLERANCE_PT
 }
 
 /// Whether `pid` belongs to another process, which YUI may read or move.
@@ -111,21 +115,26 @@ pub(crate) fn check_target(pid: i32, window_number: u32) -> Verdict {
 }
 
 /// The sideways move for a foreign window, refusing YUI's own process.
-pub(crate) fn move_target(pid: i32, window_number: u32, x: f64) -> Result<(), String> {
+pub(crate) fn move_target(
+    pid: i32,
+    window_number: u32,
+    from_x: f64,
+    x: f64,
+) -> Result<(), String> {
     if !foreign_pid(pid) {
         return Err("refusing to move a YUI window".into());
     }
     #[cfg(target_os = "macos")]
     {
-        macos::move_window(pid, window_number, x)
+        macos::move_window(pid, window_number, from_x, x)
     }
     #[cfg(target_os = "windows")]
     {
-        windows::move_window(pid, window_number, x)
+        windows::move_window(pid, window_number, from_x, x)
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
-        let _ = (window_number, x);
+        let _ = (window_number, from_x, x);
         Err("moving another app's window is unsupported on this platform".into())
     }
 }
@@ -159,10 +168,15 @@ pub async fn foreign_window_check(pid: i32, window_number: u32) -> &'static str 
         .unwrap_or("fixed")
 }
 
-/// Moves a foreign window sideways to `x` screen points; a busy app's skipped step is still `Ok(())`.
+/// Moves a foreign window sideways to `x` screen points from the last read `from_x`; a busy app's skipped step is still `Ok(())`.
 #[command]
-pub async fn move_foreign_window(pid: i32, window_number: u32, x: f64) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || move_target(pid, window_number, x))
+pub async fn move_foreign_window(
+    pid: i32,
+    window_number: u32,
+    from_x: f64,
+    x: f64,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || move_target(pid, window_number, from_x, x))
         .await
         .map_err(|e| e.to_string())?
 }
