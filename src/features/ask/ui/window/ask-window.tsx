@@ -1,5 +1,6 @@
 /** The Ask window's page: the cards waiting for the user's answer, one at a time, in a letter card whose head shows the kind, the title, her name, the time left and the pager. */
 
+import "../../../../ui/controls/card-window/card-window.css";
 import "../../../../ui/controls/check-line/check-line.css";
 import "./ask-window.css";
 import clsx from "clsx";
@@ -163,6 +164,7 @@ export function AskWindow({
     <section
       ref={height.el}
       className={clsx(
+        "yui-card-window",
         "yui-ask-window",
         state.entered && "is-entered",
         state.instant && "is-instant",

@@ -48,6 +48,7 @@ function build(over: Partial<TestState> = {}, opts: { fold?: "none" | "left" | "
     voice: "",
     pace: "normal",
     waiting: 0,
+    lettersUnread: 0,
     attitude: null,
     ...over,
   };
@@ -65,6 +66,7 @@ function build(over: Partial<TestState> = {}, opts: { fold?: "none" | "left" | "
     voice: vi.fn(),
     pace: vi.fn(),
     threads: vi.fn(),
+    letters: vi.fn(() => void order.push("letters")),
     unified: vi.fn(),
     reset: vi.fn(),
     turnOff: vi.fn(),
@@ -116,7 +118,7 @@ function build(over: Partial<TestState> = {}, opts: { fold?: "none" | "left" | "
 
 const TOP = { right: ["Talk", "Things to do", "Listen"], left: ["Rest", "Step aside", "More"] };
 const MORE = {
-  right: ["Threads", "Unified chat", "Terminal", "Reset chat", "Quit"],
+  right: ["Threads", "Letters", "Unified chat", "Terminal", "Reset chat", "Quit"],
   left: ["Back", "Body", "Voice", "Pace", "Click-through", "Settings"],
 };
 const shown = () => ({ right: labels("right"), left: labels("left") });
@@ -313,7 +315,24 @@ it.each([
       (e) => e.dataset.id,
     ),
   ).toEqual(danger);
-  expect(rows("right")[3]).toBe("separator");
+  expect(rows("right")[4]).toBe("separator");
+});
+
+it.each([
+  [0, null, null],
+  [2, "New letter", "2 new"],
+] as const)("More and Letters show their value and dot only while a letter is unread (%i)", async (lettersUnread, moreValue, lettersValue) => {
+  const { menu } = build({ lettersUnread });
+  await menu.open();
+  const shape = (id: string) => [value(id), pill(id)?.querySelector(".yui-cmenu__dot") != null];
+
+  const more = shape("more");
+  click("more");
+
+  expect([more, shape("letters")]).toEqual([
+    [moreValue, moreValue !== null],
+    [lettersValue, lettersValue !== null],
+  ]);
 });
 
 it.each([
@@ -351,7 +370,7 @@ it("moves between More's columns with ← and →, ← from the left one going b
   const left = focused();
   press("ArrowLeft");
 
-  expect([right, left, focused()]).toEqual(["unified", "body", "more"]);
+  expect([right, left, focused()]).toEqual(["letters", "body", "more"]);
 });
 
 const LONG = "A calm voice, low and slow, recorded at dawn";
@@ -609,14 +628,14 @@ it("leaves Things to do out while the Unified chat window shows, its focus going
 it.each([
   ["the top level", "things", ["things"]],
   ["More", "settings", ["more", "settings"]],
+  ["More", "letters", ["more", "letters"]],
 ] as const)("runs a closing pick of %s once the window is restored: %s", async (_level, id, path) => {
   const { menu, order } = build();
   await menu.open();
 
   for (const step of path) click(step);
 
-  await vi.waitFor(() => expect(order).toHaveLength(2));
-  expect(order).toEqual(["restore", id]);
+  await vi.waitFor(() => expect(order).toEqual(["restore", id]));
   expect(menu.isOpen()).toBe(false);
 });
 

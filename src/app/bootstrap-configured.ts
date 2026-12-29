@@ -99,6 +99,7 @@ import { wireMainOnly } from "./controls/wire-main-only";
 import { wirePetMenu } from "./controls/wire-pet-menu";
 import { wirePetShortcuts } from "./controls/wire-pet-shortcuts";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
+import { wireLetters } from "./pet-windows/wire-letters";
 import { wireSideWindows } from "./pet-windows/wire-side-windows";
 import { quickControlsConfigDefaults } from "./settings/config-defaults";
 import { wireMotionCatalog } from "./settings/wire-motion-catalog";
@@ -411,6 +412,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       screenCapturer: phase1.screenCapturer,
       relations: phase1.conversation.relationsStore,
       mood: phase1.conversation.moodStore,
+      letters: phase1.conversation.lettersStore,
       targets: relations.targets,
       recordAddressed: addressed.record,
       mcpHost,
@@ -468,6 +470,10 @@ const realFactories: ConfiguredBootstrapFactories = {
       contextProviders: {
         reader: stateReader.reader,
         getThreadsWaiting: threadsWaitingProvider(phase1.threads),
+        getLetters: () =>
+          phase1.conversation.lettersStore
+            .open()
+            .map(({ text, written_at, read_at }) => ({ text, written_at, read_at })),
         hiddenApp,
       },
       screenCapturer: phase1.screenCapturer,
@@ -595,6 +601,18 @@ const realFactories: ConfiguredBootstrapFactories = {
       inFlight: () => dispatcher.inFlight() !== null,
       noteInteraction: () => proactiveSource.noteInteraction(),
       setMessageAvailability: (value) => surfaces.setThingsAvailability(value),
+    });
+    const lettersWindow = wireLetters({
+      presetId: phase1.bound ? presetIdForWindow() : null,
+      letters: phase1.conversation.lettersStore,
+      bus,
+      renderer,
+      posture: dispatcher.getPosture,
+      mount: surfaces.el,
+      name: phase1.menuHost.name,
+      away,
+      openThings: things.open,
+      register,
     });
     surfaces.onThingsPick(things.run);
     register(() => things.dispose());
@@ -859,6 +877,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       conversation: phase1.conversation,
       webSocketClient: phase1.webSocketClient,
       threads: phase1.threads,
+      letters: phase1.conversation.lettersStore,
+      openLetters: lettersWindow.open,
       stopTurn: () => void stopTurn(),
       clearLocalAccess: () => localAccess.clearCaller(),
       playful,

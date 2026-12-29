@@ -27,6 +27,7 @@ export function wirePetTools(deps: {
   screenCapturer: ToolsDeps["screen"]["capturer"];
   relations: ToolsDeps["relations"];
   mood: ToolsDeps["mood"];
+  letters: ToolsDeps["letters"];
   targets: ToolsDeps["targets"];
   recordAddressed: ToolsDeps["recordAddressed"];
   mcpHost: McpHost;
@@ -53,6 +54,7 @@ export function wirePetTools(deps: {
     relations: deps.relations,
     mood: deps.mood,
     moodEnabled: () => deps.settings.moodSwitch.get().enabled,
+    letters: deps.letters,
     targets: deps.targets,
     recordAddressed: deps.recordAddressed,
     mcpHost: deps.mcpHost,

@@ -1,0 +1,18 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "letters",
+  "description": "Letters window — a frameless companion window beside a pet window that shows the character's letters from the local store, reads the store itself, drags by its head, closes on Escape or native close, listens to its pet window, and destroys itself once its pet window is gone",
+  "windows": [
+    "letters",
+    "letters-*"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:event:allow-emit-to",
+    "core:window:allow-get-all-windows",
+    "core:window:allow-destroy",
+    "core:window:allow-start-dragging",
+    "log:default"
+  ]
+}

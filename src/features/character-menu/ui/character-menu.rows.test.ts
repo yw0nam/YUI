@@ -72,6 +72,7 @@ async function open(first: MenuRows = MENU) {
       voice: nothing,
       pace: nothing,
       threads: nothing,
+      letters: nothing,
       unified: nothing,
       reset: nothing,
       turnOff: nothing,

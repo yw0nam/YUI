@@ -658,6 +658,7 @@ export interface TriggerMeta {
     | "fell"
     | "menu"
     | "control"
+    | "letter"
     | "window"
     | "noticed";
   /** user only: the in-app help button that asked, naming the guide that answers it. */
@@ -701,6 +702,13 @@ export interface TriggerMeta {
   ui_quit_cancelled?: true;
   /** proactive.ui_control_changed — the user changed one of the character's controls. */
   ui_control_changed?: { control: ControlReactionKind; value: string };
+  /** proactive.letter_thrown_away — the user threw away one of the character's letters. */
+  letter_thrown_away?: {
+    text: string;
+    written_at: number;
+    read_at: number | null;
+    past: boolean;
+  };
   /** proactive.window_kicked — the user opened the Settings window and the character kicked it aside. */
   window_kicked?: true;
   /** proactive.head_pat — the hold in whole seconds, at least 1. */
@@ -762,6 +770,7 @@ export type WaitedItem = Pick<
   | "ui_resisted"
   | "ui_quit_cancelled"
   | "ui_control_changed"
+  | "letter_thrown_away"
   | "window_kicked"
   | "duration_s"
   | "height_px"
@@ -904,6 +913,8 @@ export interface ClientContext {
   }[];
   /** This character's Mood in force; absent while the Mood switch is off or the Mood decayed under its floor. */
   mood?: MoodFact;
+  /** The open letters, newest first, read this turn; absent when none is open. */
+  letters?: { text: string; written_at: number; read_at: number | null }[];
   /** The day the character first met the user and the calendar day count; absent until a first meeting. */
   together?: { first_met_on: string; day: number };
   /** The other open presets' names as the tools accept them, read this turn; absent when none. */

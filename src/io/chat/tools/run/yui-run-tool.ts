@@ -25,6 +25,7 @@ export interface YuiRunPorts {
     plugins?: PluginsNamespace;
     look?: YuiNamespace;
     threads?: YuiNamespace;
+    letters?: YuiNamespace;
     waiting?: YuiNamespace;
     activity?: YuiNamespace;
   };
@@ -38,8 +39,9 @@ const HOW =
 
 // Hermes's tool search shows only a description's first sentence, cut at 80 characters, so it names what the window can do.
 const CAN = [
-  ["look", "see the body"],
+  ["look", "body"],
   ["threads", "Threads"],
+  ["letters", "letters"],
   ["activity", "activity"],
   ["terminal", "terminals"],
   ["plugins", "add plugins"],
@@ -47,7 +49,16 @@ const CAN = [
 ] as const;
 
 /** help() prints the namespace blocks in this order. */
-const ORDER = ["guide", "terminal", "plugins", "look", "threads", "waiting", "activity"] as const;
+const ORDER = [
+  "guide",
+  "terminal",
+  "plugins",
+  "look",
+  "threads",
+  "letters",
+  "waiting",
+  "activity",
+] as const;
 
 export function createYuiRunTool(ports: YuiRunPorts): ClientTool {
   const present = () =>

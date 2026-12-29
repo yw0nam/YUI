@@ -36,17 +36,23 @@ function PageTitle({ frame, id, hidden, warned, titleRef }: PageTitleProps) {
           expiresAt={frame.expires_at}
           id={id}
           hidden={hidden}
+          className="yui-card-window__title yui-ask-window__title"
         />
       );
     }
     return (
-      <div id={id} className="yui-ask-window__title" hidden={hidden}>
+      <div id={id} className="yui-card-window__title yui-ask-window__title" hidden={hidden}>
         {frame.ask.title ?? t("ask.multi_title")}
       </div>
     );
   }
   return (
-    <div ref={titleRef} className="yui-ask-window__title" tabIndex={-1} hidden={hidden}>
+    <div
+      ref={titleRef}
+      className="yui-card-window__title yui-ask-window__title"
+      tabIndex={-1}
+      hidden={hidden}
+    >
       {frame.type === "settings_request"
         ? settingsRequestTitle(frame)
         : frame.type === "plugin_request"
@@ -103,12 +109,16 @@ export function AskHead({
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: a press drags the OS window, as her plate does
-    <div className="yui-ask-window__head" data-kind={kind} onMouseDown={onMouseDown}>
-      <span className="yui-ask-window__kind">
+    <div
+      className="yui-card-window__head yui-ask-window__head"
+      data-kind={kind}
+      onMouseDown={onMouseDown}
+    >
+      <span className="yui-card-window__kind">
         {kind && <Icon name={KIND_ICON[kind]} size={60} />}
       </span>
-      <div className="yui-ask-window__titles">
-        <div className="yui-ask-window__title-row">
+      <div className="yui-card-window__titles">
+        <div className="yui-card-window__title-row">
           {frames.map((frame, i) => {
             const key = keyOf(frame);
             return (
@@ -132,10 +142,10 @@ export function AskHead({
             {t("ask_window.later")}
           </Button>
         </div>
-        <div className="yui-ask-window__meta">
+        <div className="yui-card-window__meta">
           {face && (
             <RefMount
-              className="yui-ask-window__face"
+              className="yui-card-window__face"
               mount={(host) => {
                 host.append(face);
                 return () => face.remove();
@@ -144,7 +154,7 @@ export function AskHead({
             />
           )}
           {shown?.type === "ask" && (
-            <span className="yui-ask-window__name" title={name}>
+            <span className="yui-card-window__name" title={name}>
               {name}
             </span>
           )}

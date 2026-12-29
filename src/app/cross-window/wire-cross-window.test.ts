@@ -154,7 +154,7 @@ describe("wireCrossWindowSync", () => {
     for (const spy of reloadSpies) spy.mockRestore();
   });
 
-  it("subscribes the settings broadcast set plus the conversation transcript, signal history, relations, Mood and Together", () => {
+  it("subscribes the settings broadcast set plus the conversation transcript, signal history, relations, Mood, Together and letters", () => {
     const deps = makeDeps();
     const allStores = [
       ...Object.values(deps.stores),
@@ -174,6 +174,7 @@ describe("wireCrossWindowSync", () => {
       deps.conversation.relationsStore,
       deps.conversation.moodStore,
       deps.conversation.togetherStore,
+      deps.conversation.lettersStore,
     ]);
     expect(subscribedStores.size).toBe(expectedStores.size);
     expect(subscribedStores).toEqual(expectedStores);
@@ -295,7 +296,7 @@ describe("wireSettingsWindowSync", () => {
     return { stores, conversation, vrmSelection, speakerSelection, log: noopLog };
   };
 
-  it("subscribes the settings broadcast set plus the conversation transcript, signal history, relations, Mood and Together", () => {
+  it("subscribes the settings broadcast set plus the conversation transcript, signal history, relations, Mood, Together and letters", () => {
     const deps = makeDeps();
     const allStores = [
       ...Object.values(deps.stores),
@@ -316,6 +317,7 @@ describe("wireSettingsWindowSync", () => {
       deps.conversation.relationsStore,
       deps.conversation.moodStore,
       deps.conversation.togetherStore,
+      deps.conversation.lettersStore,
     ]);
     expect(subscribedStores.size).toBe(expectedStores.size);
     expect(subscribedStores).toEqual(expectedStores);
@@ -380,7 +382,7 @@ describe("wireDevtoolsSync", () => {
     return { bag, conversation };
   };
 
-  it("subscribes the settings broadcast set plus the conversation transcript, signal history, relations, Mood and Together", () => {
+  it("subscribes the settings broadcast set plus the conversation transcript, signal history, relations, Mood, Together and letters", () => {
     const { bag, conversation } = makeBags();
     const allStores = [...Object.values(bag), ...Object.values(conversation)] as SyncedStore[];
     const subscribeSpies = allStores.map((store) => vi.spyOn(store, "subscribe"));
@@ -398,6 +400,7 @@ describe("wireDevtoolsSync", () => {
       conversation.relationsStore,
       conversation.moodStore,
       conversation.togetherStore,
+      conversation.lettersStore,
     ]);
     expect(subscribedStores.size).toBe(expectedStores.size);
     expect(subscribedStores).toEqual(expectedStores);

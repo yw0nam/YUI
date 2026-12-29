@@ -33,6 +33,7 @@ const STATE = {
   voice: "",
   pace: "normal" as const,
   waiting: 0,
+  lettersUnread: 0,
   attitude: null,
   resistibleActions: [] as string[],
 };
@@ -93,6 +94,7 @@ function wired() {
     voice: vi.fn(),
     pace: vi.fn<(pace: string) => void>(),
     threads: vi.fn(),
+    letters: vi.fn(),
     unified: vi.fn(),
     reset: vi.fn(),
     turnOff: vi.fn(),
@@ -142,6 +144,7 @@ function wired() {
     },
     subscribeAttitude: () => () => {},
     subscribeThings: () => () => {},
+    subscribeLetters: () => () => {},
     subscribeChoices: (cb: () => void) => {
       choiceListeners.add(cb);
       return () => choiceListeners.delete(cb);

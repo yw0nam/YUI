@@ -27,6 +27,7 @@ import {
   ageOf,
   clockOf,
   eventPhrase,
+  letterPreview,
   localStamp,
   previousTurnHead,
   reactedLine,
@@ -232,6 +233,14 @@ function renderMood(
     lines.push(renderWordingLine("mood_direction", {}, wording));
   }
   return lines;
+}
+
+/** One line per open letter, newest first. */
+function renderLetters(letters: ClientContext["letters"], nowMs: number): string[] {
+  return (letters ?? []).map((letter) => {
+    const read = letter.read_at === null ? "unread" : `read ${ageOf(letter.read_at, nowMs)}`;
+    return `letter: ${quoted(letterPreview(letter.text))} (written ${ageOf(letter.written_at, nowMs)}, ${read})`;
+  });
 }
 
 /** The calendar day count and the first date. */
@@ -460,6 +469,7 @@ export function renderClientContext(
   lines.push(...CORE_LINES.output(clientContext, nowMs, wording));
   lines.push(...CORE_LINES.relations(clientContext, nowMs, wording));
   lines.push(...CORE_LINES.mood(clientContext, nowMs, wording));
+  lines.push(...renderLetters(clientContext.letters, nowMs));
   lines.push(...CORE_LINES.together(clientContext, nowMs, wording));
   lines.push(...CORE_LINES.characters(clientContext, nowMs, wording));
 

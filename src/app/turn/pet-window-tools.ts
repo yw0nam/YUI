@@ -14,6 +14,7 @@ import { createLookScreenTool } from "../../io/chat/tools/look-screen";
 import { createSetMoodTool } from "../../io/chat/tools/mood";
 import { createRateRelationTool } from "../../io/chat/tools/relation";
 import { createActivityApi } from "../../io/chat/tools/run/activity-api";
+import { createLettersApi } from "../../io/chat/tools/run/letters-api";
 import type { RequestPlugin } from "../../io/chat/tools/run/plugin-request-frame";
 import { createWaitingApi, type WaitingItem } from "../../io/chat/tools/run/waiting-api";
 import { createYuiRunTool, type YuiRunWindowPorts } from "../../io/chat/tools/run/yui-run-tool";
@@ -23,6 +24,7 @@ import type { McpHost } from "../../io/mcp-host/mcp-host";
 import type { ThreadsClient } from "../../io/threads/threads-client";
 import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import type { ScreenMonitor } from "../../io/window/geometry/screen-geometry";
+import type { LettersStore } from "../../settings/letters/letters-store";
 import type { MoodStore } from "../../settings/mood/mood-store";
 import type { NoticingSettings } from "../../settings/noticing/noticing-settings";
 import type { PresetEntry } from "../../settings/preset/active-preset";
@@ -52,6 +54,8 @@ export function createPetWindowTools(deps: {
   mood: Pick<MoodStore, "set" | "clear">;
   /** The Mood switch, read when a call runs. */
   moodEnabled: () => boolean;
+  /** This character's letters that yui.letters writes, lists and closes. */
+  letters: Pick<LettersStore, "open" | "past" | "write" | "close">;
   /** The other open presets rate_relation can name. */
   targets: () => PresetEntry[];
   /** Records the reply's recipient for the addressed producer; returns the id recorded earlier, if any. */
@@ -107,6 +111,7 @@ export function createPetWindowTools(deps: {
   const activity = deps.activity;
   const namespaces = {
     guide: createGuideApi(),
+    letters: createLettersApi(deps.letters),
     terminal: createTerminalApi({ invoke }),
     plugins: createPluginsApi({
       host: deps.mcpHost,

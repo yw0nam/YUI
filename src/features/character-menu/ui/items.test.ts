@@ -25,6 +25,7 @@ const state = (over: Partial<MenuState> = {}): MenuState => ({
   voice: "",
   pace: "normal",
   waiting: 2,
+  lettersUnread: 0,
   attitude: null,
   ...over,
 });

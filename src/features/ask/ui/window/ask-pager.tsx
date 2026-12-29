@@ -32,8 +32,8 @@ export function AskPager({ frames, at, onGo }: AskPagerProps) {
     if (focused === next.current && next.current?.disabled) prev.current?.focus();
   }, [at]);
   return (
-    <div className="yui-ask-window__pager" hidden={frames.length < 2}>
-      <span className="yui-ask-window__count" aria-live="polite">
+    <div className="yui-card-window__pager yui-ask-window__pager" hidden={frames.length < 2}>
+      <span className="yui-card-window__count yui-ask-window__count" aria-live="polite">
         {`${at + 1}/${frames.length}`}
       </span>
       {(["prev", "next"] as const).map((dir) => {
@@ -45,7 +45,7 @@ export function AskPager({ frames, at, onGo }: AskPagerProps) {
             variant="quiet"
             size="sm"
             iconOnly
-            className={clsx("yui-ask-window__arrow", low && "is-alert")}
+            className={clsx("yui-card-window__arrow", low && "is-dot is-alert")}
             data-go={dir}
             disabled={dir === "prev" ? at <= 0 : at >= frames.length - 1}
             aria-label={t(low ? `ask_window.${dir}_low` : `ask_window.${dir}`)}

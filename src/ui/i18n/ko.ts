@@ -1529,6 +1529,10 @@ const ko: Record<string, string> = {
   "things.meeting_title": "회의 5분 전 알림",
   "things.meeting_sub": "회의 5분 전에 목소리로 알려줘요.",
   "things.meeting_request": "회의 5분 전에 알려 주도록 설정해 줘.",
+  "things.own_time_title": "자유 시간",
+  "things.own_time_sub": "하고 싶은 일을 직접 찾아서 하고, 편지로 알려줘요.",
+  "things.own_time_request":
+    "네 자유 시간을 정기적으로 갖도록 설정해 줘. 요일과 시간은 네가 정하고, 그 시간에는 네가 하고 싶은 일을 해 줘. 하고 싶은 일은 하나씩 나에게 편지로 쓰고, 설정이 끝나면 언제인지 한 문장으로 알려 줘.",
   "things.state_plain": "도구가 없는 채팅 모델에 연결되어 있어요.",
   "things.need_none": "먼저 에이전트를 연결해 주세요",
   "things.need_plain": "도구가 있는 에이전트 필요",
@@ -1699,6 +1703,29 @@ const ko: Record<string, string> = {
   "noticing.include_app": "이 앱 다시 기억하기",
   "noticing.app_excluded": "제외한 앱: {app}",
   "noticing.app_included": "다시 기억하는 앱: {app}",
+
+  // Letters: the sheet, the mark beside her, and the Character menu entry
+  "letters.title": "편지",
+  "letters.new_count": "새 편지 {n}",
+  "letters.new": "새 편지",
+  "letters.mark": "편지 열기, 아직 안 읽음",
+  "letters.arrived": "{name}에게서 편지가 왔어요.",
+  "letters.newer_aria": "더 최근 편지",
+  "letters.older_aria": "더 예전 편지",
+  "letters.newer_unread": "더 최근 편지, 아직 안 읽음",
+  "letters.older_unread": "더 예전 편지, 아직 안 읽음",
+  "letters.past": "지난 편지",
+  "letters.back": "뒤로",
+  "letters.close": "닫기",
+  "letters.read_on": "이어 읽기",
+  "letters.body": "편지 내용",
+  "letters.throw_away": "버리기",
+  "letters.throw_confirm": "버릴까요?",
+  "letters.throw_cancel": "취소",
+  "letters.none_new": "새 편지는 없어요.",
+  "letters.none": "아직 온 편지가 없어요.",
+  "letters.none_hint": "'{things}'에서 '{row}' 항목을 골라 보세요.",
+  "letters.open_things": "{things} 열기",
 };
 
 export default ko;

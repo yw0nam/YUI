@@ -1548,6 +1548,10 @@ const ja: Record<string, string> = {
   "things.meeting_title": "会議の5分前にリマインド",
   "things.meeting_sub": "会議の5分前に声でお知らせします。",
   "things.meeting_request": "会議の5分前に知らせるように設定して。",
+  "things.own_time_title": "自由時間",
+  "things.own_time_sub": "やりたいことを自分で見つけて、手紙でお知らせします。",
+  "things.own_time_request":
+    "あなたの自由時間を定期的に取れるように設定して。曜日と時間は自分で決めて、その時間は自分のやりたいことをして。やりたいことは一つずつ私に手紙で書いて、設定できたらいつにしたかを一文で教えて。",
   "things.state_plain": "ツールなしのチャットモデルに接続中です。",
   "things.need_none": "先にエージェントをつないでください",
   "things.need_plain": "ツール付きエージェントが必要",
@@ -1723,6 +1727,29 @@ const ja: Record<string, string> = {
   "noticing.include_app": "このアプリをまた覚える",
   "noticing.app_excluded": "除外したアプリ: {app}",
   "noticing.app_included": "また覚えるアプリ: {app}",
+
+  // Letters: the sheet, the mark beside her, and the Character menu entry
+  "letters.title": "手紙",
+  "letters.new_count": "新着 {n}",
+  "letters.new": "新しい手紙",
+  "letters.mark": "手紙を開く、未読",
+  "letters.arrived": "{name}から手紙が届きました。",
+  "letters.newer_aria": "新しいほうの手紙",
+  "letters.older_aria": "古いほうの手紙",
+  "letters.newer_unread": "新しいほうの手紙、未読",
+  "letters.older_unread": "古いほうの手紙、未読",
+  "letters.past": "これまでの手紙",
+  "letters.back": "戻る",
+  "letters.close": "閉じる",
+  "letters.read_on": "続きを読む",
+  "letters.body": "手紙の本文",
+  "letters.throw_away": "捨てる",
+  "letters.throw_confirm": "捨てますか？",
+  "letters.throw_cancel": "キャンセル",
+  "letters.none_new": "新しい手紙はありません。",
+  "letters.none": "手紙はまだ届いていません。",
+  "letters.none_hint": "「{things}」の「{row}」を選んでみてください。",
+  "letters.open_things": "{things}を開く",
 };
 
 export default ja;

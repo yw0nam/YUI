@@ -60,6 +60,16 @@ function renderWordingPhrase(
   return line.startsWith("trigger: ") ? line.slice("trigger: ".length) : line;
 }
 
+const LETTER_PREVIEW_CHARS = 40;
+
+/** A letter's text on one line, cut to its first 40 code points and marked with `…` when cut. */
+export function letterPreview(text: string): string {
+  const chars = [...oneLine(text)];
+  return chars.length > LETTER_PREVIEW_CHARS
+    ? `${chars.slice(0, LETTER_PREVIEW_CHARS).join("")}…`
+    : chars.join("");
+}
+
 const pad = (value: number): string => String(value).padStart(2, "0");
 
 /** `Nmin ago` under an hour, `Nh ago` under a day, else `Nd ago`. */
@@ -296,6 +306,14 @@ function uiControlPhrase(item: TriggerItem): string {
   return `control; ${CONTROL_CLAUSES[changed.control](value)}`;
 }
 
+function letterThrownAwayPhrase(item: TriggerItem, nowMs: number): string {
+  const thrown = item.letter_thrown_away;
+  if (!thrown) return "letter";
+  const noun = thrown.past ? "the character's past letter" : "the character's letter";
+  const read = thrown.read_at === null ? "never read" : "read";
+  return `letter; the user threw away ${noun} ${quoted(letterPreview(thrown.text))} (written ${ageOf(thrown.written_at, nowMs)}, ${read})`;
+}
+
 function windowKickedPhrase(item: TriggerItem): string {
   return item.window_kicked
     ? "window; the user opened the Settings window, and the character kicked it aside"
@@ -325,6 +343,8 @@ function familyOf(item: TriggerItem): Tier2TriggerFamily {
       return item.ui_resisted ? "ui_resisted" : "ui_quit_cancelled";
     case "control":
       return "ui_control_changed";
+    case "letter":
+      return "letter_thrown_away";
     case "window":
       return "window_kicked";
     case "milestone":
@@ -369,6 +389,7 @@ const PHRASES = {
   ui_resisted: uiResistedPhrase,
   ui_quit_cancelled: uiQuitCancelledPhrase,
   ui_control_changed: uiControlPhrase,
+  letter_thrown_away: letterThrownAwayPhrase,
   window_kicked: windowKickedPhrase,
   noticed: noticedPhrase,
   noticed_urgent: noticedPhrase,
@@ -424,6 +445,7 @@ export function previousTurnHead(eventName: string): string {
     return "menu";
   }
   if (eventName === "proactive.ui_control_changed") return "control";
+  if (eventName === "proactive.letter_thrown_away") return "letter";
   if (eventName === "proactive.window_kicked") return "window";
   if (
     eventName === "proactive.head_pat" ||

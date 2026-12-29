@@ -25,18 +25,20 @@ One question sorts a new moment: did the user do it or ask for it, or does somet
 
 | Kind | `decidedBy` | Meaning | Families |
 | --- | --- | --- | --- |
-| Always | `"always"` | The user did it or asked for it, or something waits for their answer | `user_turn`, `touch`, `moved`, `fell`, `self_fall_dropped`, `ui_resisted`, `ui_quit_cancelled`, `ui_control_changed`, `window_kicked`, `addressed`, `schedule_cue`, `first_activity`, `focus_ended`, `focus_break_ended`, `relation_shift`, `signals_urgent`, `signals_thread_reaction` |
+| Always | `"always"` | The user did it or asked for it, or something waits for their answer | `user_turn`, `touch`, `moved`, `fell`, `self_fall_dropped`, `ui_resisted`, `ui_quit_cancelled`, `ui_control_changed`, `window_kicked`, `letter_thrown_away`, `addressed`, `schedule_cue`, `first_activity`, `focus_ended`, `focus_break_ended`, `relation_shift`, `signals_urgent`, `signals_thread_reaction` |
 | Timing | `"timing"` | Someone or something sent news; the model picks now or later | `signals_timer_batch` |
 | Whether | `"whether"` | The app watched and guessed; the model picks whether at all | `idle_cue`, `screen_app_switched`, `screen_long_session`, `noticed`, `noticed_urgent` |
 
 `FAMILY_RULES` in `src/dispatcher/core/trigger-family.ts` carries the required `decidedBy` field for each family. One helper, `decidedByModel(family, takesOver)`, says whether the decision model decides a family now: noticing takes over and the family is not `always`. The idle-cue and screen sources ask it in `src/app/turn/wire-sources.ts`; each source keeps its own way of handing a moment over.
+
+A letter throw arrives on the `letters_source` bus source, which has no debounce window. A touch just before a throw does not drop it, and a throw passes a Focus hold.
 
 ### Event paths
 
 | Path | Use when | Examples |
 | --- | --- | --- |
 | 1. Body-only (no turn) | A mechanical or transient change needs no judgment. | `drag_start`, mid-drag pointer move, attention gaze phases, ambient idle rotation, walk and climb transitions, a window push at idle |
-| 2. Immediate Push turn | A person acted, or the user spoke, and a reply is due now. | User text or speech; completed `touch`, `moved`, `fell`; `menu` and `control` actions; `window`; `addressed`, `handed`, `relation`; `urgent` signals; urgent `noticed`; reminders the user asked for (`interruption_level: "time-sensitive"`) |
+| 2. Immediate Push turn | A person acted, or the user spoke, and a reply is due now. | User text or speech; completed `touch`, `moved`, `fell`; `menu`, `control` and `letter` actions; `window`; `addressed`, `handed`, `relation`; `urgent` signals; urgent `noticed`; reminders the user asked for (`interruption_level: "time-sensitive"`) |
 | 3. Paced or admitted Push turn | An ambient or background trigger can wait for a quiet moment. | `milestone first_activity`, `focus ended`, `focus break ended`, `idle cue`, `schedule cue`, `screen *`, regular `signals`, `noticed` (a speaking reason the decision model picked) |
 | 4. Coalesced into `waited:` or dropped | A candidate arrives during an in-flight turn or hold. | Transient noise drops. Any other candidate becomes a `WaitedItem`, shown as `waited:` on the next admitted turn. |
 
@@ -76,7 +78,7 @@ One per-window reader, `StateSnapshot`, feeds three surfaces: `<observation>`, `
 | `reacted` | Only when a Tier-1 reflex ran. |
 | `output` | Only when constrained below `voice: "on"` with `bubble: "always"`. |
 | `threads` | Every `main` turn with waiting Threads. |
-| `waited`, `mood`, `relation`, `together`, `previous turn`, `overheard`, `do not disturb`, `screenshot source`, `open characters`, `tool switches` | When the fact bears on the decision. |
+| `waited`, `mood`, `relation`, `letter`, `together`, `previous turn`, `overheard`, `do not disturb`, `screenshot source`, `open characters`, `tool switches` | When the fact bears on the decision. |
 
 ### Pull: full state in `yui.state.read()`
 
@@ -124,7 +126,7 @@ Physical and UI events are classed by origin. Ambient and system heads stay stab
 
 | Class | Heads |
 |---|---|
-| Origin-classed | `touch cue`, `moved cue`, `fell`, `menu`, `control`, `window` |
+| Origin-classed | `touch cue`, `moved cue`, `fell`, `menu`, `control`, `window`, `letter` |
 | Stable ambient and system | `user message`, `milestone`, `focus ended`, `focus break ended`, `proactive cue`, `schedule cue`, `screen ...`, `signals`, `addressed`, `handed over`, `relation` |
 
 One shared phrase builder renders both lines:
@@ -156,7 +158,7 @@ Bundled proactive and schedule seeds ship labels only, with `context: ""`.
 
 Pass each string through `oneLine()` (`src/io/chat/one-line.ts`). It collapses whitespace runs and strips `<observation>` and `<client_context>` tags, case-insensitively.
 
-Strings covered: window title, app name, cue label, signal summary, thread title, spoken aside.
+Strings covered: window title, app name, cue label, signal summary, thread title, letter text, spoken aside.
 
 | Input | Output |
 |---|---|
@@ -197,7 +199,7 @@ Prompts cover five situations. Each situation takes any of the answers below.
 | Situation | Triggers | What fits |
 |---|---|---|
 | Someone is talking to her | `user message`, `addressed`, `handed over` | An answer. They are waiting. |
-| The user is handling her | `touch cue`, `moved cue`, `menu`, `control`, `window` | Something short and in the moment. Her body has often answered already, so a look can be enough. |
+| The user is handling her | `touch cue`, `moved cue`, `menu`, `control`, `window`, `letter` | Something short and in the moment. Her body has often answered already, so a look can be enough. |
 | Something arrived | `signals`, `schedule cue`, `focus ended`, `focus break ended`, `milestone` | The useful part, in a sentence or two. Look deeper first when the detail matters. |
 | She has a reason to speak | `noticed` | What the reason asks of her, done first, then one line. |
 | She noticed something | `proactive cue`, `screen`, `fell`, `relation` | Quiet company by default. Speak when you have something worth the interruption. |

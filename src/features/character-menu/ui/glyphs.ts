@@ -37,6 +37,7 @@ export const GLYPHS: Partial<Record<string, MenuGlyph>> = {
   pace1: { icon: "pace1" },
   pace2: { icon: "pace2" },
   threads: { icon: "threads" },
+  letter: { icon: "letter" },
   unified: { icon: "uni" },
   terminal: { icon: "term" },
   reset: { icon: "reset" },

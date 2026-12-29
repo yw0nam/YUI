@@ -44,6 +44,8 @@ export const ICON_ART = {
     '<rect x="3.7" y="13.399999999999999" width="7" height="12" rx="2.8" fill="var(--yui-icon-butter)"/><rect x="12.5" y="9.399999999999999" width="7" height="16" rx="2.8" fill="var(--yui-icon-peach)"/><rect x="21.3" y="5.399999999999999" width="7" height="20" rx="2.8" fill="var(--yui-icon-rose)"/>',
   threads:
     '<rect x="9.2" y="5.2" width="13.6" height="13" rx="2.6" fill="var(--yui-icon-cream)"/><path d="M12.8 9.4h6.4M12.8 13h4" stroke-width="2"/><path d="M5.2 16.4h5.4c.9 0 1.3.6 1.6 1.3.5 1.2 1.7 1.9 3.8 1.9s3.3-.7 3.8-1.9c.3-.7.7-1.3 1.6-1.3h5.4v6.8a3 3 0 0 1-3 3H8.2a3 3 0 0 1-3-3z" fill="var(--yui-icon-lilac)"/>',
+  letter:
+    '<rect x="4.6" y="7.6" width="22.8" height="17.4" rx="3.6" fill="var(--yui-icon-cream)"/><path d="M5.6 10l8.4 7c1.2 1 2.8 1 4 0l8.4-7"/><path d="M16 23c-2.7-1.8-4.1-3.3-4.1-5a2.15 2.15 0 0 1 4.1-1 2.15 2.15 0 0 1 4.1 1c0 1.7-1.4 3.2-4.1 5z" fill="var(--yui-icon-rose)" stroke-width="1.5"/>',
   uni: '<path d="M14 6h9.2a3.4 3.4 0 0 1 3.4 3.4v5.4a3.4 3.4 0 0 1-3.4 3.4h-.4l.5 3.6-4-3.6H14a3.4 3.4 0 0 1-3.4-3.4V9.4A3.4 3.4 0 0 1 14 6z" fill="var(--yui-icon-mint)"/><path d="M8.6 11.6h9a3.4 3.4 0 0 1 3.4 3.4v4.6a3.4 3.4 0 0 1-3.4 3.4H13L9 26.6V23h-.4a3.4 3.4 0 0 1-3.4-3.4V15a3.4 3.4 0 0 1 3.4-3.4z" fill="var(--yui-icon-blush)"/>',
   reset:
     '<path d="M24.4 18.6A8.8 8.8 0 1 1 22 9.6" stroke-width="5.4"/><path d="M24.4 18.6A8.8 8.8 0 1 1 22 9.6" stroke="var(--yui-icon-sky)" stroke-width="2.2"/><path d="M25.8 5.4v7.2h-7.2z" fill="var(--yui-icon-sky)"/>',

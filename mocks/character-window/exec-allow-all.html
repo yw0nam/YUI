@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="../../src/ui/message/message-plate.css">
 <link rel="stylesheet" href="../../src/ui/avatar/avatar.css">
 <link rel="stylesheet" href="../../src/ui/controls/check-line/check-line.css">
+<link rel="stylesheet" href="../../src/ui/controls/card-window/card-window.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/window/ask-window.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/card/ask-card.css">
 <link rel="stylesheet" href="../../src/features/ask/ui/settings-request/settings-request-card.css">
@@ -1521,10 +1522,10 @@ body {
   function askWindowHTML({ id = "ask-win", title, timeText = "", timeLow = false, showLater = true, pager = null, bodyHtml = "", expiredText = null, name = "Yui", mina = false, focusTitle = false }) {
     const t = T();
     const pagerHtml = pager
-      ? `<div class="yui-ask-window__pager">
-          <span class="yui-ask-window__count">${esc(pager)}</span>
-          <button type="button" class="yui-ask-window__arrow" disabled aria-label="Previous request">${PREV_SVG}</button>
-          <button type="button" class="yui-ask-window__arrow" aria-label="Next request">${NEXT_SVG}</button>
+      ? `<div class="yui-card-window__pager yui-ask-window__pager">
+          <span class="yui-card-window__count yui-ask-window__count">${esc(pager)}</span>
+          <button type="button" class="yui-card-window__arrow yui-ask-window__arrow" disabled aria-label="Previous request">${PREV_SVG}</button>
+          <button type="button" class="yui-card-window__arrow yui-ask-window__arrow" aria-label="Next request">${NEXT_SVG}</button>
         </div>`
       : "";
     const timeRow = !expiredText && (timeText || pager)
@@ -1540,12 +1541,12 @@ body {
       ? `<section class="yui-ask-card yui-settings-card" data-kind="exec" aria-label="${esc(t.ariaExec)}"><p class="yui-local-card__result" role="status">${esc(expiredText)}</p></section>`
       : bodyHtml;
     return `
-      <section class="yui-ask-window is-entered" id="${esc(id)}" lang="${esc(state.locale)}" role="dialog" aria-label="${esc(title)}">
-        <div class="yui-ask-window__head">
+      <section class="yui-card-window yui-ask-window is-entered" id="${esc(id)}" lang="${esc(state.locale)}" role="dialog" aria-label="${esc(title)}">
+        <div class="yui-card-window__head yui-ask-window__head">
           ${faceCropHTML(32, mina)}
-          <div class="yui-ask-window__titles">
-            <div class="yui-ask-window__title-row">
-              <h2 class="yui-ask-window__title yui-settings-card__title ${focusTitle ? "mock-initial-focus" : ""}" tabindex="-1">${esc(title)}</h2>
+          <div class="yui-card-window__titles yui-ask-window__titles">
+            <div class="yui-card-window__title-row yui-ask-window__title-row">
+              <h2 class="yui-card-window__title yui-ask-window__title yui-settings-card__title ${focusTitle ? "mock-initial-focus" : ""}" tabindex="-1">${esc(title)}</h2>
               ${laterBtn}
             </div>
             ${timeRow}

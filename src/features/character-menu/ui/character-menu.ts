@@ -41,6 +41,7 @@ export interface MenuActions {
   voice(id: string): Done;
   pace(pace: BasePace): Done;
   threads(tab: "threads" | "terminal"): Done;
+  letters(): Done;
   unified(on: boolean): Done;
   reset(): Done;
   turnOff(): Done;
@@ -318,6 +319,7 @@ export function createCharacterMenu(deps: {
     "body-more": () => actions.settings("character"),
     "voice-more": () => actions.settings("voice"),
     threads: () => actions.threads("threads"),
+    letters: () => actions.letters(),
     terminal: () => actions.threads("terminal"),
   };
 

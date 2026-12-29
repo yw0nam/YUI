@@ -23,7 +23,7 @@ export interface ActivityPort {
 const pad = (value: number): string => String(value).padStart(2, "0");
 
 /** Local wall-clock `YYYY-MM-DD HH:MM`. */
-function localTime(at: number): string {
+export function localTime(at: number): string {
   const date = new Date(at);
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }

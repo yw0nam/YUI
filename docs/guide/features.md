@@ -40,7 +40,7 @@ The backend can pick all 10 emotions and the motions each character allows (9 sh
 | --- | --- |
 | Speech bubble | Streaming markdown at 40 ms per character, with **Backlog**. A long reply turns its pages with her voice, and a code block or a table is shown but not read aloud |
 | Text input | Up to 6 image attachments by paste, drag, or picker |
-| Things to do | A list beside the text input for Focus together, a morning briefing, and a reminder 5 min before a meeting |
+| Things to do | A list beside the text input for Focus together, a morning briefing, a reminder 5 min before a meeting, and Free time for her own interests |
 | Voice input | Voice detection through any OpenAI-compatible STT endpoint, with barge-in, or Push to talk: hold a shortcut in any app while you speak |
 | Voice output | Sentence-by-sentence TTS on Irodori, OpenAI, Fish Audio, Qwen3-TTS, or Style-Bert-VITS2 ([voice direction](tts-emotion/)) |
 | Answering in writing | While her voice cannot speak, she wears tape on her mouth and holds a Notepad, and her reply shows on a paper bubble. **Tape her mouth when muted** on **Movement** turns it off |
@@ -51,6 +51,7 @@ The backend can pick all 10 emotions and the motions each character allows (9 sh
 | Threads | Outside conversations from coding agents, read in the Threads window; the Waiting for you chip marks those that need you, and Attach to chat hands one to her with your next send |
 | Ask window | A WebSocket backend's question in her own window beside her, answered by choice or text; a timed one shows the time left. When one arrives while she talks, she finishes her sentence, points at it, and resumes afterwards |
 | Artifact window | Text, code, a table, or a visual report from her backend, in a window beside her (desktop app) |
+| Letters | What she wants to do in her own time, written to you. An envelope beside her marks a new one; read, page through and throw away letters from there or from **Letters** under **More** in the Character menu (desktop app) |
 
 ## Backend
 

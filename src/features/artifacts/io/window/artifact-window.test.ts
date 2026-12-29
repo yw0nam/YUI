@@ -10,6 +10,7 @@ const hoisted = vi.hoisted(() => {
     tauri: true,
     windows: new Map<string, FakeWin>(),
     failCreate: false,
+    moveFails: 0,
     created: [] as Array<Record<string, unknown>>,
     moveListeners: new Set<() => void>(),
   };
@@ -59,6 +60,10 @@ const hoisted = vi.hoisted(() => {
         return () => {};
       }),
       onMoved: vi.fn(async (cb: () => void) => {
+        if (state.moveFails > 0) {
+          state.moveFails--;
+          throw new Error("listen refused");
+        }
         state.moveListeners.add(cb);
         return () => {
           state.moveListeners.delete(cb);
@@ -183,6 +188,7 @@ describe("createArtifactWindowController", () => {
     hoisted.state.tauri = true;
     hoisted.state.windows.clear();
     hoisted.state.failCreate = false;
+    hoisted.state.moveFails = 0;
     hoisted.state.created.length = 0;
     hoisted.state.moveListeners.clear();
     vi.stubGlobal("__TAURI_INTERNALS__", {});
@@ -762,5 +768,124 @@ describe("createArtifactWindowController", () => {
       expect(artifactWin().frame).toEqual({ x: -200, y: 300, width: 436, height: 576 });
       ctrl.dispose();
     });
+  });
+
+  it("carries the side she moved to when Step aside returns", async () => {
+    const b = makeBridge();
+    const away = makeAway(false);
+    const rect = vi.fn(
+      async (kind: ArtifactKind): Promise<ScreenRect & { side: "left" | "right" }> => rectFor(kind),
+    );
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      name: () => "Haneul",
+      rect,
+      rectInPlace: inPlaceFor,
+      bridge: b.bridge,
+      openUrl: vi.fn(async () => {}),
+      away: away.source,
+    });
+    const shown = ctrl.show({ title: "Day", kind: "markdown", content: "Hi" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "presented", generation: b.sent[0].generation, version: b.sent[0].version });
+    await shown;
+    expect(b.enters).toEqual([{ side: "right" }]);
+
+    rect.mockImplementation(async (kind: ArtifactKind) => ({
+      ...rectFor(kind, { x: 200, y: 100 }),
+      side: "left" as const,
+    }));
+    for (const cb of [...hoisted.state.moveListeners]) cb();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(artifactWin().frame.x).toBe(200);
+
+    artifactWin().frame.x = 300;
+    artifactWin().frame.y = 150;
+    away.set(true);
+    away.set(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(b.enters.at(-1)).toEqual({ side: "left" });
+    ctrl.dispose();
+  });
+
+  it("keeps a dragged window's new height when Step aside starts before the in-place rect arrives", async () => {
+    const b = makeBridge();
+    const away = makeAway(false);
+    const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
+    let release = (): void => {};
+    const rectInPlace = vi.fn(async (kind: ArtifactKind, frame: ScreenRect) => {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return { ...frame, height: kind === "html" ? 576 : 476 };
+    });
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      name: () => "Haneul",
+      rect,
+      rectInPlace,
+      bridge: b.bridge,
+      openUrl: vi.fn(async () => {}),
+      away: away.source,
+    });
+    const first = ctrl.show({ artifact_id: "r", title: "Day", kind: "markdown", content: "Hi" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "presented", generation: b.sent[0].generation, version: b.sent[0].version });
+    await first;
+    artifactWin().frame.x = 300;
+    artifactWin().frame.y = 150;
+
+    const second = ctrl.show({
+      artifact_id: "r",
+      title: "Day",
+      kind: "html",
+      content: "<p>Hi</p>",
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    away.set(true);
+    release();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(artifactWin().frame).toEqual({ x: 300, y: 150, width: 436, height: 576 });
+    const last = b.sent.at(-1)!;
+    b.emitOp({ op: "presented", generation: last.generation, version: last.version });
+    await second;
+    ctrl.dispose();
+  });
+
+  it("tries a failed pet-move subscription again", async () => {
+    hoisted.state.moveFails = 1;
+    const b = makeBridge();
+    const away = makeAway(false);
+    const rect = vi.fn(async (kind: ArtifactKind) => rectFor(kind));
+    const ctrl = createArtifactWindowController({
+      presetId: null,
+      name: () => "Haneul",
+      rect,
+      rectInPlace: inPlaceFor,
+      bridge: b.bridge,
+      openUrl: vi.fn(async () => {}),
+      away: away.source,
+    });
+    const shown = ctrl.show({ artifact_id: "r", title: "Day", kind: "markdown", content: "Hi" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    b.emitOp({ op: "presented", generation: b.sent[0].generation, version: b.sent[0].version });
+    await shown;
+    expect(hoisted.state.moveListeners.size).toBe(0);
+
+    away.set(true);
+    away.set(false);
+    await vi.advanceTimersByTimeAsync(0);
+
+    rect.mockImplementation(async (kind: ArtifactKind) => rectFor(kind, { x: 700, y: 200 }));
+    for (const cb of [...hoisted.state.moveListeners]) cb();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(artifactWin().frame).toEqual({ x: 700, y: 200, width: 436, height: 476 });
+    ctrl.dispose();
   });
 });

@@ -21,6 +21,7 @@ const STATE = {
   voice: "",
   pace: "normal",
   waiting: 0,
+  lettersUnread: 0,
   attitude: null,
 };
 
@@ -191,6 +192,22 @@ it("flips a toggle at once on each press, before the pet sends its state", async
       { type: "action", id: "main#1", action: "listen", value: true },
       { type: "action", id: "main#1", action: "listen", value: false },
     ],
+  ]);
+});
+
+it("sends a Letters pick to the pet after it closes the menu", async () => {
+  const { emits, deliver, shown } = wired();
+  deliver(open(1));
+  await shown(1);
+
+  pill("more")?.click();
+  pill("letters")?.click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  expect(emits()).toEqual([
+    { type: "shown", id: "main#1" },
+    { type: "closed", id: "main#1", refocus: true },
+    { type: "action", id: "main#1", action: "letters" },
   ]);
 });
 

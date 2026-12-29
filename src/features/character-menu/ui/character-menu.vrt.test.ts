@@ -71,6 +71,7 @@ async function openMenu(
       voice: "",
       pace: "normal",
       waiting: 0,
+      lettersUnread: 0,
       attitude: null,
       ...over,
     },
@@ -265,7 +266,7 @@ it("holds no more than seven rows in a column of the top level or More", async (
 
   expect([top, rows()]).toEqual([
     [3, 3],
-    [5, 6],
+    [6, 6],
   ]);
 });
 
@@ -316,15 +317,18 @@ it("bows both columns away from her, around her and on either side", async () =>
   };
   const toRight = [0, 8, 14, 14, 8, 0];
   const toLeft = [0, -8, -14, -14, -8, 0];
+  /** More's right column holds a seventh row, the separator included, which leans 18px in against the first's 10px. */
+  const toRight7 = [...toRight, -8];
+  const toLeft7 = [...toLeft, 8];
 
   expect([
     await bows(MID),
     await bows({ ...MID, x: -60 }),
     await bows({ ...MID, x: 1100 }),
   ]).toEqual([
-    [toRight.slice(0, 3), toLeft.slice(0, 3), toRight, toLeft],
-    [toRight.slice(0, 3), toRight.slice(0, 3), toRight, toRight],
-    [toLeft.slice(0, 3), toLeft.slice(0, 3), toLeft, toLeft],
+    [toRight.slice(0, 3), toLeft.slice(0, 3), toRight7, toLeft],
+    [toRight.slice(0, 3), toRight.slice(0, 3), toRight7, toRight],
+    [toLeft.slice(0, 3), toLeft.slice(0, 3), toLeft7, toLeft],
   ]);
 });
 

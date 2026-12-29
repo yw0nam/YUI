@@ -112,6 +112,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       preset/                        # Presets: keys, active preset, registry, card rename sync, and bound windows
       relations/                     # Each preset's relation toward the user and the other presets
       mood/                          # Each preset's lasting Mood under yui.<id>.mood: its read-time decay, the Mood switch, the switch-aware reader, and the stage foot's reader
+      letters/                       # Each preset's letters under yui.<id>.letters: open and past letters, and the rules on writing, reading, closing and throwing them away
       together/                      # Each preset's first meeting under yui.<id>.together, and the day count from it
       unified/                       # The unified chat window's switch and position
       identity/                      # Who the user is to the character
@@ -189,6 +190,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         trouble-line/                # The TroubleLine: one line of what is wrong, its fix as a link, and a Toggletip with what still works
         disclosure-row/              # The DisclosureRow: a settings row that opens its fields in place
         caution-row/                 # The CautionRow: a folded warning
+        card-window/                 # Shared opaque Cloud-puff card chrome, tinted head, standing icon, meta line and pager for the Ask and Letters windows
         tooltip/                     # The Tooltip
         tabs/                        # The Tabs control and the rail tab stylesheet of the Devtools window
         slider/                      # The Slider
@@ -218,7 +220,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
       addressed/                     # The character-addressed firing source and the speaking half
         dispatcher/                  # The addressed source and its producer
       ask/                           # The Ask window and the cards it shows: her Ask performance, the chip, the page, the card, the bridge, the request adapters and the wiring
-      artifacts/                     # The zero-privilege read-only Artifact window and show_artifact tool: placement, safe Markdown/code/HTML rendering, bridge, controller, reopen chip and page wiring
         index.ts                     # The pet window's and app's entry: the bridge, the window controller, the performance, the request adapters and the pet-side wiring
         ask-window.ts                # The Ask window's entry: its page wiring
         io/                          # The Ask bridge, and the controller that creates, places and closes the window
@@ -236,6 +237,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
           requests/                  # The Ask queue, and the Settings and Plugin request adapters
           page/                      # The Ask window's page wiring: her face, the view linked to its owner pet window, the watch on its owner, theme and language
           window/                    # The pet side: the cards' queue to the chip and her Ask performance, and the window's placement
+      artifacts/                     # The zero-privilege read-only Artifact window and show_artifact tool: placement, safe Markdown/code/HTML rendering, bridge, controller, reopen chip and page wiring
+      letters/                       # Her letters: the Letters window's controller, bridge, page and sheet, the letter mark beside her, and the event of a thrown letter
       character-menu/                # The pill menu a right-click on her opens, drawn in the Character menu window, and the pet side that opens it
         index.ts                     # The pet window's and app's entry: the right-click's wiring and the ports for its picks
         character-menu-window.ts     # The Character menu window's entry: its open sessions, theme and language

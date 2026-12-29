@@ -302,6 +302,22 @@ _Avoid_: canvas panel, sidecar viewer, preview dialog
 The in-memory pill above a pet window's input after the user closes an Artifact window. It reopens the latest artifact locally with no backend call, or clears on dismiss or session reset.
 _Avoid_: recent sheet badge, history pill
 
+**Letter**:
+What a character writes to the user about one thing she wants to do, kept on this computer. An **open letter** belongs to a want she still holds, at most three at once; a **past letter** belongs to one she closed. The user can **throw away** either.
+_Avoid_: note, message, notification
+
+**Letters window**:
+A character's own window beside her pet window that shows one letter at a time and lists her past letters.
+_Avoid_: letter card, inbox, mailbox
+
+**Letter mark**:
+The small envelope drawn at a character's side while one of her open letters is unread. It opens the Letters window.
+_Avoid_: envelope, badge, letter chip
+
+**Own time**:
+The regular time a backend agent sets for a character to follow what she wants to do. The Things to do row that asks for it reads Free time.
+_Avoid_: idle time, hobby mode
+
 **Backend command**:
 A command the backend states in `ready.commands` and runs when the user types `/name` in the text input; WebSocket transport only. Its output is a Command reply, never a Turn.
 _Avoid_: slash command (for the client side), Trigger
@@ -445,7 +461,7 @@ The small rounded strip at the top of the character window whose icons and short
 _Avoid_: status bar, tell bar, status pill
 
 **Things to do**:
-The short list beside the text input that starts one of three things together: Focus together, a morning briefing, or a reminder 5 min before a meeting. Its list stays beside the input; its layout and rules are in `docs/agent-guide/design/things-to-do.md`.
+The short list beside the text input that starts one of four things: Focus together, a morning briefing, a reminder 5 min before a meeting, or Free time, which gives her own time. Its list stays beside the input; its layout and rules are in `docs/agent-guide/design/things-to-do.md`.
 _Avoid_: task list, to-do list, quick actions
 
 **Unified chat window**:
@@ -562,7 +578,7 @@ A tool the client runs itself and declares to the backend: generate_express, bod
 _Avoid_: in-app tool, local tool
 
 **yui API**:
-What a `yui_run` script reaches: settings, state, info, guide, terminal and plugins in every Tauri pet window; look and threads in main. A yui call is one call a script makes into it.
+What a `yui_run` script reaches: settings, state, info, guide, letters, terminal and plugins in every Tauri pet window; look and threads in main. A yui call is one call a script makes into it.
 _Avoid_: SDK, bridge
 
 **Image handle**:

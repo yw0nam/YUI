@@ -1536,6 +1536,10 @@ const en: Record<string, string> = {
   "things.meeting_title": "A reminder 5 min before a meeting",
   "things.meeting_sub": "Spoken nudge 5 min before meetings.",
   "things.meeting_request": "Set up a reminder 5 minutes before each meeting.",
+  "things.own_time_title": "Free time",
+  "things.own_time_sub": "Time for their own interests, with letters to you.",
+  "things.own_time_request":
+    "Set up regular free time for yourself. Choose the days and hours, and spend them on what you want to do. Write me a letter about each thing you want to do, and once it is set up, tell me the times in one sentence.",
   "things.state_plain": "Using a chat model without tools.",
   "things.need_none": "Connect an agent first",
   "things.need_plain": "Needs an agent with tools",
@@ -1713,6 +1717,29 @@ const en: Record<string, string> = {
   "noticing.include_app": "Remember this app again",
   "noticing.app_excluded": "Excluded: {app}",
   "noticing.app_included": "Remembering again: {app}",
+
+  // Letters: the sheet, the mark beside her, and the Character menu entry
+  "letters.title": "Letters",
+  "letters.new_count": "{n} new",
+  "letters.new": "New letter",
+  "letters.mark": "Open letter, unread",
+  "letters.arrived": "A letter from {name} has come.",
+  "letters.newer_aria": "Newer letter",
+  "letters.older_aria": "Older letter",
+  "letters.newer_unread": "Newer letter, unread",
+  "letters.older_unread": "Older letter, unread",
+  "letters.past": "Past letters",
+  "letters.back": "Back",
+  "letters.close": "Close",
+  "letters.read_on": "Read on",
+  "letters.body": "Letter text",
+  "letters.throw_away": "Throw away",
+  "letters.throw_confirm": "Throw it away?",
+  "letters.throw_cancel": "Cancel",
+  "letters.none_new": "No new letter.",
+  "letters.none": "No letter yet.",
+  "letters.none_hint": "Pick “{row}” in {things}.",
+  "letters.open_things": "Open {things}",
 };
 
 export default en;

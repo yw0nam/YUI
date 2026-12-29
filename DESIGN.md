@@ -617,6 +617,13 @@ A frameless, zero-privilege read-only window (`features/artifacts/ui/window/arti
 - **Spec:** [`docs/agent-guide/design/artifact-window.md`](docs/agent-guide/design/artifact-window.md)
 - **Surface:** `src/features/artifacts/ui/window`
 
+### Letters
+
+A card window (`features/letters/ui/sheet/letters-sheet.css`, on the shared card-window chrome in `ui/controls/card-window/card-window.css`) 12px beside her pet window on its roomier side, 380px wide inside a 24px transparent margin and capped at 500px at 100% text, paired with the 56px Letter mark (`features/letters/ui/mark/letter-mark.css`) at waist height beside her while an open letter is unread.
+
+- **Spec:** [`docs/agent-guide/design/letters.md`](docs/agent-guide/design/letters.md)
+- **Surface:** `src/features/letters/ui`
+
 ### Relation icon and relation line
 
 How a character stands toward the user and toward each other character, in the Character tab's How she feels row (`features/quick-controls/ui/body/relations`) and the Character menu's name plate. The relation icon is the heart count, five slots read as a meter: hostile draws one cracked dark heart, cold one pale-blue heart, neutral two pink hearts, warm three pink and a half, and close five glowing pink. A target not rated yet shows five empty outlines at 60%.

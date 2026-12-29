@@ -241,6 +241,10 @@ fn is_companion(label: &str) -> bool {
         || label
             .strip_prefix("artifact-")
             .is_some_and(|id| !id.is_empty())
+        || label == "letters"
+        || label
+            .strip_prefix("letters-")
+            .is_some_and(|id| !id.is_empty())
 }
 
 #[cfg(test)]
@@ -272,6 +276,8 @@ mod tests {
             "character-menu",
             "artifact",
             "artifact-a",
+            "letters",
+            "letters-a",
             "settings",
             "settings-a",
             "threads",
@@ -294,6 +300,8 @@ mod tests {
             "character-menu",
             "artifact",
             "artifact-a",
+            "letters",
+            "letters-a",
         ] {
             assert!(is_companion(label), "{label} is her companion");
         }
@@ -308,6 +316,7 @@ mod tests {
             "petal",
             "pet-",
             "artifact-",
+            "letters-",
         ] {
             assert!(!is_companion(label), "{label} is not her companion");
         }

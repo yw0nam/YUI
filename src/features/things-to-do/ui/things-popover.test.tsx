@@ -182,7 +182,7 @@ describe("createThingsPopover", () => {
       [...form.querySelectorAll<HTMLElement>(".yui-things-pop__row")].map(
         (row) => row.querySelector("[data-icon]")?.getAttribute("data-icon") ?? null,
       );
-    expect(icons()).toEqual(["focus", "sun", "bell"]);
+    expect(icons()).toEqual(["focus", "sun", "bell", "letter"]);
     expect(
       [...form.querySelectorAll<HTMLElement>(".yui-things-pop__row")].map((row) => [
         row.textContent,
@@ -192,6 +192,7 @@ describe("createThingsPopover", () => {
       ["Focus together", ""],
       ["Morning briefing", "Morning summary with a full list."],
       ["A reminder 5 min before a meeting", "Spoken nudge 5 min before meetings."],
+      ["Free time", "Time for their own interests, with letters to you."],
     ]);
 
     fireEvent.click(within(form).getByRole("menuitem", { name: /Focus together/ }), { detail: 1 });
@@ -202,6 +203,10 @@ describe("createThingsPopover", () => {
   it.each([
     ["Morning briefing", "Set up a morning briefing for me."],
     ["A reminder 5 min before a meeting", "Set up a reminder 5 minutes before each meeting."],
+    [
+      "Free time",
+      "Set up regular free time for yourself. Choose the days and hours, and spend them on what you want to do. Write me a letter about each thing you want to do, and once it is set up, tell me the times in one sentence.",
+    ],
   ])("picks %s as a request, closes, and focuses the field", (label, expectedText) => {
     const { form, button, field, picks } = setup("agent");
     fireEvent.click(button, { detail: 1 });
@@ -310,20 +315,20 @@ describe("createThingsPopover", () => {
     fireEvent.click(button, { detail: 0 });
 
     const rows = within(form).queryAllByRole("menuitem");
-    expect(rows).toHaveLength(3);
-    const [focusRow, briefingRow, meetingRow] = rows;
+    expect(rows).toHaveLength(4);
+    const [focusRow, briefingRow, , ownTimeRow] = rows;
     expect(document.activeElement).toBe(focusRow);
 
     if (focusRow) fireEvent.keyDown(focusRow, { key: "ArrowUp" });
-    expect(document.activeElement).toBe(meetingRow);
+    expect(document.activeElement).toBe(ownTimeRow);
 
-    if (meetingRow) fireEvent.keyDown(meetingRow, { key: "ArrowDown" });
+    if (ownTimeRow) fireEvent.keyDown(ownTimeRow, { key: "ArrowDown" });
     expect(document.activeElement).toBe(focusRow);
 
     if (focusRow) fireEvent.keyDown(focusRow, { key: "End" });
-    expect(document.activeElement).toBe(meetingRow);
+    expect(document.activeElement).toBe(ownTimeRow);
 
-    if (meetingRow) fireEvent.keyDown(meetingRow, { key: "Home" });
+    if (ownTimeRow) fireEvent.keyDown(ownTimeRow, { key: "Home" });
     expect(document.activeElement).toBe(focusRow);
 
     if (focusRow) fireEvent.keyDown(focusRow, { key: "ArrowDown" });
