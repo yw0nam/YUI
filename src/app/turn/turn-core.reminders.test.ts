@@ -89,7 +89,14 @@ async function open(display: "recede" | "voice_only" = "recede") {
 type Window = Awaited<ReturnType<typeof open>>;
 
 const HOLDS: [string, (w: Window) => void][] = [
-  ["a Focus", (w) => w.rest.start("focus_25")],
+  [
+    "a Focus",
+    (w) => {
+      w.rest.start("focus_25");
+      w.rest.setVoiceOff(true);
+      w.rest.setVoiceOff(true);
+    },
+  ],
   ["a Rest", (w) => w.rest.start("hour")],
   [
     "an off span",
@@ -144,6 +151,7 @@ it.each([
 ] as const)("while %s in a Focus reminders wait, and on her return they are one line with one Got it", async (_name, kind) => {
   const w = await open();
   w.rest.start("focus_25");
+  w.rest.setVoiceOff(true);
   w.setAway(kind, true);
   w.send("r1", "[TIME_SENSITIVE] Tea is ready.");
   w.send("n1", "Here is the news.");
@@ -200,6 +208,7 @@ it("keeps the newest five reminders that wait", async () => {
 it("the end of a Focus that waited too starts its turn once the reminder is said", async () => {
   const w = await open();
   w.rest.start("focus_25");
+  w.rest.setVoiceOff(true);
   w.setAway("manual", true);
   w.send("r1", REMINDER);
   // The clock jumps near the end, and an edit makes the window read it again.
@@ -222,6 +231,7 @@ it("the end of a Focus that waited too starts its turn once the reminder is said
 it("a marked reply sent sentence by sentence is spoken whole in a Focus", async () => {
   const w = await open();
   w.rest.start("focus_25");
+  w.rest.setVoiceOff(true);
 
   w.frame("speech", "r1", "[TIME_SENSITIVE] It is 3.");
   w.frame("speech", "r1", "Time for the call.");
@@ -238,6 +248,7 @@ it("a marked reply sent sentence by sentence is spoken whole in a Focus", async 
 it("a mark that comes in a dropped turn lets that sentence and the rest of the turn through", async () => {
   const w = await open();
   w.rest.start("focus_25");
+  w.rest.setVoiceOff(true);
 
   w.frame("speech", "r1", "Here is the news.");
   w.frame("speech", "r1", "[TIME_SENSITIVE] It is 3.");
@@ -254,6 +265,7 @@ it("a mark that comes in a dropped turn lets that sentence and the rest of the t
 it("a token sent before the first sentence marks the sentences that follow it", async () => {
   const w = await open();
   w.rest.start("focus_25");
+  w.rest.setVoiceOff(true);
 
   w.frame("speech", "r1", "[TIME_SENSITIVE]");
   w.frame("speech", "r1", "It is 3.");
@@ -270,6 +282,7 @@ it("a token sent before the first sentence marks the sentences that follow it", 
 it("the rest of a reply whose start waited for her is one line with it, spoken in a Focus", async () => {
   const w = await open();
   w.rest.start("focus_25");
+  w.rest.setVoiceOff(true);
   w.setAway("manual", true);
   w.frame("speech", "r1", "[TIME_SENSITIVE] It is 3.");
 

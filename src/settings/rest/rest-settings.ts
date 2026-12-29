@@ -16,6 +16,8 @@ export interface RestRecord {
   choice?: RestChoice;
   startedAt?: number;
   endsAt?: number;
+  /** The user turned her voice off for this Focus. */
+  voiceOff?: true;
 }
 
 /** A record with a choice that has not ended. */
@@ -33,7 +35,9 @@ const isTime = (v: unknown): v is number => typeof v === "number" && Number.isFi
 function parse(v: unknown): RestRecord | null {
   if (!isPlainObject(v)) return null;
   const r = v as Record<string, unknown>;
-  if (r.choice === undefined) return {};
+  const { voiceOff } = r;
+  if (voiceOff !== undefined && voiceOff !== true) return null;
+  if (r.choice === undefined) return voiceOff === undefined ? {} : { voiceOff };
   const { choice, startedAt, endsAt } = r;
   if (!isRestChoice(choice)) return null;
   if ((startedAt !== undefined && !isTime(startedAt)) || (endsAt !== undefined && !isTime(endsAt)))
@@ -42,6 +46,7 @@ function parse(v: unknown): RestRecord | null {
     choice,
     ...(startedAt === undefined ? {} : { startedAt }),
     ...(endsAt === undefined ? {} : { endsAt }),
+    ...(voiceOff === undefined ? {} : { voiceOff }),
   };
 }
 
@@ -61,7 +66,11 @@ export function createRestSettings(opts?: { storage?: PersistedStorage<RestRecor
     storage: opts?.storage,
     defaults: {},
     parse,
-    equals: (a, b) => a.choice === b.choice && a.startedAt === b.startedAt && a.endsAt === b.endsAt,
+    equals: (a, b) =>
+      a.choice === b.choice &&
+      a.startedAt === b.startedAt &&
+      a.endsAt === b.endsAt &&
+      a.voiceOff === b.voiceOff,
   });
 
   /** The running Rest at `now`, or null when off or ended; an ended record stays stored. */
@@ -80,6 +89,18 @@ export function createRestSettings(opts?: { storage?: PersistedStorage<RestRecor
         choice,
         startedAt: now,
         ...(endsAt === undefined ? {} : { endsAt }),
+      });
+    },
+    /** Turns the running Focus's voice hold on or off; a Rest, an ended Focus or no Rest is unchanged. */
+    setVoiceOff(off: boolean): void {
+      core.update((r) => {
+        const now = Date.now();
+        if (r.choice === undefined || !isFocusChoice(r.choice)) return r;
+        if (r.endsAt !== undefined && r.endsAt <= now) return r;
+        if (off) return { ...r, voiceOff: true };
+        const next = { ...r };
+        delete next.voiceOff;
+        return next;
       });
     },
     /** Ends what is stored, also when another window wrote it since; a Focus at least a minute old stays stored as ended now, which starts its break. */
