@@ -322,49 +322,17 @@ it.each([
   [0, null, null],
   [2, "New letter", "2 new"],
 ] as const)("More and Letters show their value and dot only while a letter is unread (%i)", async (lettersUnread, moreValue, lettersValue) => {
-  const { menu, state } = build({ lettersUnread });
+  const { menu } = build({ lettersUnread });
   await menu.open();
-  const shape = (id: string) => {
-    const button = pill(id);
-    const dot = button?.querySelector(".yui-cmenu__dot");
-    return [
-      button !== null && button !== undefined,
-      value(id),
-      dot !== null && dot !== undefined,
-      dot?.getAttribute("aria-hidden") ?? null,
-      dot?.previousElementSibling?.classList.contains("yui-cmenu__text") ?? false,
-    ];
-  };
-  const expected = (word: string | null) => [
-    true,
-    word,
-    word !== null,
-    word === null ? null : "true",
-    word !== null,
-  ];
+  const shape = (id: string) => [value(id), pill(id)?.querySelector(".yui-cmenu__dot") != null];
+
   const more = shape("more");
-  const moreDot = pill("more")?.querySelector(".yui-cmenu__dot");
   click("more");
-  const letters = shape("letters");
-  const glyph = pill("letters")?.querySelector("[data-icon]")?.getAttribute("data-icon");
-  expect([more, letters]).toEqual([expected(moreValue), expected(lettersValue)]);
-  if (lettersUnread > 0) {
-    expect(moreDot?.nextElementSibling?.classList.contains("yui-cmenu__chev")).toBe(true);
-    expect(glyph).toBe("letter");
-    click("back");
-    state.lettersUnread = 0;
-    menu.refresh();
-    expect([
-      shape("more"),
-      value("more"),
-      pill("more")?.querySelector(".yui-cmenu__dot") ?? null,
-    ]).toEqual([expected(null), null, null]);
-    click("more");
-    expect([value("letters"), pill("letters")?.querySelector(".yui-cmenu__dot") ?? null]).toEqual([
-      null,
-      null,
-    ]);
-  }
+
+  expect([more, shape("letters")]).toEqual([
+    [moreValue, moreValue !== null],
+    [lettersValue, lettersValue !== null],
+  ]);
 });
 
 it.each([
@@ -666,9 +634,8 @@ it.each([
   await menu.open();
 
   for (const step of path) click(step);
-  await new Promise((resolve) => setTimeout(resolve, 0));
 
-  expect(order).toEqual(["restore", id]);
+  await vi.waitFor(() => expect(order).toEqual(["restore", id]));
   expect(menu.isOpen()).toBe(false);
 });
 

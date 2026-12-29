@@ -15,11 +15,9 @@ const LETTERS_DECLARATION = `  letters: {
     close(id: string): Promise<string>;
   };`;
 
-const UNKNOWN = "error: no open letter has this id";
-
 const REFUSALS = {
   full: "error: three letters are open; rewrite or close one",
-  unknown: UNKNOWN,
+  unknown: "error: no open letter has this id",
   too_long: "error: text is longer than 800 characters",
   empty: "error: a letter needs text",
   not_saved: "error: the letter could not be saved",
@@ -49,8 +47,7 @@ export function createLettersApi(
   const close: YuiMethod = async (_signal, id) => {
     if (typeof id !== "string") throw new TypeError("yui.letters.close: id must be a string");
     const answer = letters.close(id, Date.now());
-    if (answer === "ok") return "ok";
-    return answer === "unknown" ? UNKNOWN : REFUSALS.not_saved;
+    return answer === "ok" ? "ok" : REFUSALS[answer];
   };
 
   return { methods: { list, write, close }, declaration: LETTERS_DECLARATION };

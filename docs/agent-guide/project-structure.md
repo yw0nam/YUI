@@ -217,8 +217,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
       addressed/                     # The character-addressed firing source and the speaking half
         dispatcher/                  # The addressed source and its producer
       ask/                           # The Ask window and the cards it shows: her Ask performance, the chip, the page, the card, the bridge, the request adapters and the wiring
-      artifacts/                     # The zero-privilege read-only Artifact window and show_artifact tool: placement, safe Markdown/code/HTML rendering, bridge, controller, reopen chip and page wiring
-      letters/                       # Her letters: the Letters window's controller, bridge, page and sheet, the letter mark beside her, and the event of a thrown letter
         index.ts                     # The pet window's and app's entry: the bridge, the window controller, the performance, the request adapters and the pet-side wiring
         ask-window.ts                # The Ask window's entry: its page wiring
         io/                          # The Ask bridge, and the controller that creates, places and closes the window
@@ -236,6 +234,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
           requests/                  # The Ask queue, and the Settings and Plugin request adapters
           page/                      # The Ask window's page wiring: her face, the view linked to its owner pet window, the watch on its owner, theme and language
           window/                    # The pet side: the cards' queue to the chip and her Ask performance, and the window's placement
+      artifacts/                     # The zero-privilege read-only Artifact window and show_artifact tool: placement, safe Markdown/code/HTML rendering, bridge, controller, reopen chip and page wiring
+      letters/                       # Her letters: the Letters window's controller, bridge, page and sheet, the letter mark beside her, and the event of a thrown letter
       character-menu/                # The pill menu a right-click on her opens, drawn in the Character menu window, and the pet side that opens it
         index.ts                     # The pet window's and app's entry: the right-click's wiring and the ports for its picks
         character-menu-window.ts     # The Character menu window's entry: its open sessions, theme and language

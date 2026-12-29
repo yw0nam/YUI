@@ -543,7 +543,7 @@ A turn's [`threads attached:`](client-context.md#threads-attached) block names t
 - `list()` returns one line per open letter, newest first: `id | written YYYY-MM-DD HH:MM | unread | text`, with `read YYYY-MM-DD HH:MM` once read. The last line is `past letters: <count>`.
 - `write({ id?, text })` adds a letter, or rewrites the open letter `id` names, which makes it unread. It answers `ok: <id>`.
 - `write` refuses with `error: three letters are open; rewrite or close one`, `error: no open letter has this id`, `error: a letter needs text`, `error: text is longer than 800 characters` or `error: the letter could not be saved`.
-- `close(id)` moves an open letter to the past letters and answers `ok`, or `error: no open letter has this id`.
+- `close(id)` moves an open letter to the past letters and answers `ok`, `error: no open letter has this id` or `error: the letter could not be saved`.
 
 ### yui.activity
 

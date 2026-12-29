@@ -1716,7 +1716,7 @@ const ko: Record<string, string> = {
   "letters.throw_away": "버리기",
   "letters.throw_confirm": "버릴까요?",
   "letters.throw_cancel": "취소",
-  "letters.none_new": "새 편지가 없어요.",
+  "letters.none_new": "새 편지는 없어요.",
   "letters.none": "아직 온 편지가 없어요.",
   "letters.none_hint": "'{things}'에서 '{row}' 항목을 골라 보세요.",
   "letters.open_things": "{things} 열기",

@@ -91,8 +91,16 @@ describe("createYuiRunTool", () => {
     ],
     [
       "the main window",
-      { guide: ns({}), terminal: ns({}), plugins: plugins(), look: ns({}), threads: ns({}) },
-      "YUI: body, Threads, terminals, add plugins, guides, settings.",
+      {
+        guide: ns({}),
+        terminal: ns({}),
+        plugins: plugins(),
+        look: ns({}),
+        threads: ns({}),
+        letters: ns({}),
+        activity: ns({}),
+      },
+      "YUI: body, Threads, letters, activity, terminals, add plugins, guides, settings.",
     ],
   ])("leads its description in %s with what the window can do", (_window, namespaces, lead) => {
     const description = toolWith(namespaces).definition.function.description;

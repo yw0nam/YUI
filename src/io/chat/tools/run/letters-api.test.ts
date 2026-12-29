@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createLettersStore,
   type LettersStorage,
@@ -9,7 +9,43 @@ import { runNamespace } from "./namespace-test-run";
 const run = (letters: ReturnType<typeof createLettersStore>, code: string) =>
   runNamespace("letters", createLettersApi(letters).methods, code);
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("yui.letters", () => {
+  it("answers the id of a written letter, lists it with its times, and moves it to the past on close", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 29, 9, 5) });
+    const letters = createLettersStore();
+
+    const written = await run(
+      letters,
+      'return [await yui.letters.write({ text: "a walk\\nin the rain" }), await yui.letters.list()]',
+    );
+    const [letter] = letters.open();
+    letters.markRead(letter!.id, letter!.written_at, new Date(2026, 11, 30, 18, 0).getTime());
+    const read = await run(
+      letters,
+      `return [await yui.letters.list(), await yui.letters.close("${letter!.id}"), await yui.letters.list()]`,
+    );
+
+    expect([written, read]).toMatchObject([
+      {
+        result: [
+          `ok: ${letter!.id}`,
+          `${letter!.id} | written 2026-12-29 09:05 | unread | a walk in the rain\npast letters: 0`,
+        ],
+      },
+      {
+        result: [
+          `${letter!.id} | written 2026-12-29 09:05 | read 2026-12-30 18:00 | a walk in the rain\npast letters: 0`,
+          "ok",
+          "past letters: 1",
+        ],
+      },
+    ]);
+  });
+
   it.each([
     [
       "a fourth open letter",
