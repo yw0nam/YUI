@@ -67,9 +67,8 @@ return await yui.settings.read();
 
 ### During a block
 
-Keep each reply to the user's question; the `do not disturb` line says when her replies are written, not spoken
-and short enough to read. The `do not disturb` line says so, and carries how many items
-wait. Do not bring the waiting items up. Open `yui.waiting` only when the user asks what
+Keep each reply to the user's question and short. The `do not disturb` line says when her
+replies are written in the bubble and not spoken, and carries how many items wait. Do not bring the waiting items up. Open `yui.waiting` only when the user asks what
 came in.
 
 ### End a block early
