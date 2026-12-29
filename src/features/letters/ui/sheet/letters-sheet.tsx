@@ -71,8 +71,8 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
   const sentReads = new Map<string, number>();
 
   function emitReadIfShown(state: LettersSheetDraw): void {
-    if (!state.shown || state.mode !== "open" || !state.selectedId) return;
-    const shown = state.open.find((l) => l.id === state.selectedId);
+    if (!state.shown || !state.selectedId) return;
+    const shown = [...state.open, ...state.past].find((l) => l.id === state.selectedId);
     if (!shown || shown.read_at !== null) return;
     if (sentReads.get(shown.id) === shown.written_at) return;
     sentReads.set(shown.id, shown.written_at);
@@ -225,6 +225,7 @@ export function createLettersSheet(host: HTMLElement, deps: LettersSheetDeps): L
             confirm: false,
             swapKey: state.swapKey + 1,
           });
+          emitReadIfShown(store.get());
         },
         onAskThrow() {
           const current = currentShownLetter();

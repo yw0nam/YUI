@@ -136,7 +136,7 @@ export function wireDispatcher(deps: {
   screenCapturer: ScreenCapturer;
   contextProviders: { reader: NonNullable<ContextProviders["reader"]> } & Pick<
     ContextProviders,
-    "getThreadsWaiting" | "hiddenApp"
+    "getThreadsWaiting" | "getLetters" | "hiddenApp"
   >;
   voice: Pick<VoicePipeline, "turnOutput" | "speakFailure">;
   turnLog: TurnLog;
