@@ -3,12 +3,14 @@
 import { useSyncExternalStore } from "react";
 import type { Logger } from "../../../../../logger";
 import { DisclosureRow } from "../../../../../ui/controls/disclosure-row/disclosure-row";
+import { TroubleLine } from "../../../../../ui/controls/trouble-line/trouble-line";
 import { t } from "../../../../../ui/i18n";
 import { useSnapshot } from "../../../../../ui/use-snapshot/use-snapshot";
 import { ExcludedAppsList } from "../../excluded-apps/excluded-apps-list";
 import type { SwitchRowStore } from "../../switches/store-switch-row";
 import { SwitchRow } from "../../switches/switch-row";
 import type { MotionPorts } from "../motion-ports";
+import { useWindowMovePermission } from "./use-window-move-permission";
 
 export interface PlayfulRowProps {
   playfulReactions: SwitchRowStore;
@@ -38,18 +40,22 @@ export function PlayfulRow({
     windowPushOtherApps.subscribe,
     () => windowPushOtherApps.get().enabled,
   );
+  const { state: permission, read: readPermission } = useWindowMovePermission(windowMovePermission);
   const apps = useSnapshot(excludedApps.get, excludedApps.subscribe);
-  const value =
-    apps.length === 0
+  const lacks = permission === "denied";
+  const value = lacks
+    ? t("noticing.sign_trouble")
+    : apps.length === 0
       ? t("playful.excluded_none")
       : t("playful.excluded_count", { n: apps.length });
   const pushLabel = t("window_push.label");
+  const troubleText = t("window_push.trouble");
 
   const onPushChange = (next: boolean): void => {
     windowPushOtherApps.setEnabled(next);
     log.info("window_push_other_apps_toggle", { enabled: next });
     if (!next) return;
-    void windowMovePermission.read().then((state) => {
+    void readPermission().then((state) => {
       if (state === "denied" && windowPushOtherApps.get().enabled) {
         void windowMovePermission.request();
       }
@@ -61,6 +67,7 @@ export function PlayfulRow({
       className="yui-playful-row"
       label={t("playful.label")}
       value={value}
+      tone={lacks ? "danger" : undefined}
       switch={{
         checked: enabled,
         onCheckedChange: (next) => {
@@ -77,6 +84,14 @@ export function PlayfulRow({
         className="yui-window-push-switch"
         onCheckedChange={onPushChange}
       />
+      {lacks ? (
+        <TroubleLine
+          danger
+          text={troubleText}
+          rest={t("window_push.rest")}
+          restLabel={t("settings.about", { title: troubleText })}
+        />
+      ) : null}
       <ExcludedAppsList
         excludedApps={excludedApps}
         listOpenApps={listOpenApps}
