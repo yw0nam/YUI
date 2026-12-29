@@ -351,4 +351,34 @@ describe("planPush", () => {
     });
     expect(result).toMatchObject({ side: "left", walk: false });
   });
+
+  it("finds a place when her body box's bottom rounds a hair below the floor", () => {
+    const left: ScreenMonitor = {
+      bounds: { x: 0, y: 0, width: 1920, height: 1080 },
+      workArea: { x: 0, y: 33, width: 1920, height: 1047 },
+      scaleFactor: 1,
+    };
+    const right: ScreenMonitor = {
+      bounds: { x: 1920, y: 0, width: 1920, height: 1080 },
+      workArea: { x: 1920, y: 33, width: 1920, height: 1047 },
+      scaleFactor: 1,
+    };
+    const feet = { x: 650, y: 1080 };
+    const charHpx = 300.3;
+    const width = 160;
+    const result = planPush({
+      windows: [{ x: 2500, y: 200, width: 1160, height: 800, ownLabel: "settings" }],
+      targets: ["settings"],
+      monitors: [left, right],
+      body: { x: feet.x - width / 2, y: feet.y - charHpx, width, height: charHpx },
+      feet,
+      petFrame: { x: 500, y: 680.1, width: 300, height: 400 },
+      walkable: [{ left: 0, right: 1620 }],
+      pxPerMetre: 200,
+      contactHeights: CONTACT_HEIGHTS,
+      floorOnly: false,
+      clip: "push",
+    });
+    expect(result).toMatchObject({ side: "left", walk: false });
+  });
 });
