@@ -532,6 +532,7 @@ export function createRenderer(options: RendererOptions): Renderer {
       pins.cut();
       armchair.cut(true);
       rig.step(Infinity);
+      rootYaw.setTarget(0, 0);
       await motion.cutToBaseline();
       frameLoop.drawCut();
     },
