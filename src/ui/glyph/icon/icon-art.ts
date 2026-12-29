@@ -88,6 +88,8 @@ export const ICON_ART = {
     '<rect x="6.6" y="7" width="18.8" height="19.4" rx="3.4" fill="var(--yui-icon-butter)"/><rect x="11.8" y="4.8" width="8.4" height="4.8" rx="2.2" fill="var(--yui-icon-cream)"/><path d="M16 20.6c-3.6-2.5-5.3-4.3-5.3-6.3a2.8 2.8 0 0 1 5.3-1.2 2.8 2.8 0 0 1 5.3 1.2c0 2-1.7 3.8-5.3 6.3z" fill="var(--yui-icon-rose)" stroke="none"/><path d="M12.6 23h6.8" stroke-width="2"/>',
   sun: '<path d="M16 4.8v2M16 25.2v2M4.8 16h2M25.2 16h2M8.1 8.1l1.4 1.4M22.5 22.5l1.4 1.4M23.9 8.1l-1.4 1.4M9.5 22.5l-1.4 1.4" stroke="var(--yui-icon-sun)" stroke-width="2.6"/><circle cx="16" cy="16" r="6.2" fill="var(--yui-icon-butter)"/>',
   bell: '<path d="M16 5.6a7 7 0 0 0-7 7c0 5-2.4 6.6-2.4 8.8h18.8c0-2.2-2.4-3.8-2.4-8.8a7 7 0 0 0-7-7z" fill="var(--yui-icon-peach)"/><path d="M12.8 24.2a3.3 3.3 0 0 0 6.4 0" stroke-width="2.2"/>',
+  letter:
+    '<rect x="4.6" y="7.6" width="22.8" height="17.4" rx="3.6" fill="var(--yui-icon-cream)"/><path d="M5.6 10l8.4 7c1.2 1 2.8 1 4 0l8.4-7"/><path d="M16 23c-2.7-1.8-4.1-3.3-4.1-5a2.15 2.15 0 0 1 4.1-1 2.15 2.15 0 0 1 4.1 1c0 1.7-1.4 3.2-4.1 5z" fill="var(--yui-icon-rose)" stroke-width="1.5"/>',
   doc: '<path d="M9.6 5.4h8.8l6.4 6.2v12.2a2.8 2.8 0 0 1-2.8 2.8H9.6a2.8 2.8 0 0 1-2.8-2.8V8.2a2.8 2.8 0 0 1 2.8-2.8z" fill="var(--yui-icon-cream)"/><path d="M18.2 5.6v6.2h6.4z" fill="var(--yui-icon-sky)"/><path d="M11 16.4h9.4M11 21h6.4" stroke-width="2.1"/>',
 } as const satisfies Record<string, string>;
 

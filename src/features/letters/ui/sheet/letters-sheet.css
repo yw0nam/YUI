@@ -1,0 +1,343 @@
+/* The letter sheet: a folded note in its own frameless transparent window beside her. Tokens in ../../../../ui/tokens.css. */
+
+html.yui-letters-page,
+html.yui-letters-page body {
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+/* Transparent margin around the 320px sheet for its -0.6deg tilt and Cloud shadow. */
+.yui-letters-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 100vh;
+  padding: 24px;
+  background: transparent;
+}
+
+.yui-letters {
+  position: relative;
+  width: 320px;
+  color: var(--yui-paper-ink);
+  --yui-text-dim: var(--yui-paper-ink);
+  font-family: var(--yui-font);
+  font-size: 16px;
+  line-height: normal;
+  rotate: -0.6deg;
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.9);
+  transform-origin: 0% 50%;
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s linear var(--yui-dur-fast);
+}
+
+.yui-letters[data-side="left"] {
+  transform-origin: 100% 50%;
+}
+
+.yui-letters.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity var(--yui-dur) var(--yui-ease),
+    transform var(--yui-dur) var(--yui-ease),
+    visibility 0s;
+}
+
+.yui-letters:lang(ko) {
+  word-break: keep-all;
+}
+
+.yui-letters__box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-height: calc(100vh - 48px);
+  isolation: isolate;
+  padding: 12px 12px 10px 20px;
+  filter: var(--yui-cloud-shadow);
+}
+
+.yui-letters.is-capped .yui-letters__box {
+  max-height: min(500px, calc(100vh - 48px));
+}
+
+/* Folded-corner paper ground with hairline edge. */
+.yui-letters__box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--yui-paper);
+  border-radius: 6px;
+  clip-path: polygon(0 0, calc(100% - 30px) 0, 100% 30px, 100% 100%, 0 100%);
+  box-shadow: inset 0 0 0 1px var(--yui-paper-edge);
+}
+
+/* Dog-eared top-right fold triangle. */
+.yui-letters__box::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 30px;
+  height: 30px;
+  background: color-mix(in oklab, var(--yui-paper), var(--yui-paper-hole) 70%);
+  border-radius: 0 0 0 6px;
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+
+/* The head drags the window; right padding clears the 30px folded corner. */
+.yui-letters__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 0 26px 6px 4px;
+  border-bottom: 1px solid var(--yui-paper-margin);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.yui-letters__head:active {
+  cursor: grabbing;
+}
+
+.yui-letters__title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--yui-fs-speech);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.yui-letters .yui-btn {
+  color: var(--yui-paper-ink);
+}
+
+.yui-letters .yui-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.yui-letters .yui-btn[data-variant="danger"] {
+  color: var(--yui-danger);
+  background: var(--yui-scrim-strong);
+}
+
+/* Throw away stays quieter than everything else on the sheet, at the far side from Past letters. */
+.yui-letters .yui-letters__toss {
+  margin-right: auto;
+  font-weight: 400;
+  font-size: var(--yui-fs-caption);
+}
+
+/* Ruled at the line pitch; scrolls when longer than the cap. */
+.yui-letters__body {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 8px 0;
+  padding: 0 8px 0 4px;
+  font-size: var(--yui-fs-speech);
+  line-height: 1.75em;
+  background: repeating-linear-gradient(
+    transparent 0 calc(1.75em - 1px),
+    var(--yui-paper-rule) calc(1.75em - 1px) 1.75em
+  );
+  background-attachment: local;
+  scrollbar-width: thin;
+  scrollbar-color: var(--yui-paper-edge) transparent;
+}
+
+.yui-letters__body.is-more {
+  -webkit-mask-image: linear-gradient(oklch(0 0 0) calc(100% - 48px), transparent);
+  mask-image: linear-gradient(oklch(0 0 0) calc(100% - 48px), transparent);
+}
+
+.yui-letters__body:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: 2px;
+  border-radius: var(--yui-radius-link);
+}
+
+.yui-letters__body p {
+  margin: 0;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+.yui-letters__body p + p:not(.yui-letters__sign) {
+  text-indent: 1em;
+}
+
+.yui-letters__body .yui-letters__sign {
+  margin-top: 1.75em;
+  text-align: right;
+  font-weight: 600;
+}
+
+.yui-letters__body.is-plain {
+  background: none;
+  line-height: 1.6;
+}
+
+.yui-letters__body.is-plain p + p {
+  text-indent: 0;
+  margin-top: 0.6em;
+}
+
+/* 140ms opacity fade of the words only when paging or switching views, so the sheet never jumps. */
+.yui-letters__content.is-swap {
+  animation: yui-letters-fade var(--yui-dur-fast) var(--yui-ease);
+}
+
+@keyframes yui-letters-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Centered down-arrow button under a clipped letter; stays in layout at the bottom so scrolling never jumps. */
+.yui-letters__on {
+  display: none;
+  align-self: center;
+  flex: none;
+  margin: -6px 0 2px;
+}
+
+.yui-letters__on.is-on {
+  display: block;
+}
+
+.yui-letters__on.is-at-end {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.yui-letters .yui-letters__on .yui-btn {
+  border-color: var(--yui-paper-edge);
+  min-height: 1.5rem;
+  width: 3.5rem;
+  padding: 0;
+}
+
+.yui-letters__foot {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.yui-letters__foot:empty {
+  display: none;
+}
+
+.yui-letters__foot.is-asking {
+  justify-content: flex-start;
+}
+
+.yui-letters__pager {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--yui-fs-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.yui-letters__arrow {
+  position: relative;
+}
+
+.yui-letters__arrow.is-new::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-accent);
+}
+
+/* An end stays focusable (aria-disabled) so keyboard focus is never dropped. */
+.yui-letters .yui-letters__arrow[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.yui-letters .yui-letters__arrow[aria-disabled="true"]:hover,
+.yui-letters .yui-letters__arrow[aria-disabled="true"]:active {
+  background: transparent;
+  transform: none;
+}
+
+.yui-letters__past {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  line-height: 1.5;
+}
+
+.yui-letters__past li + li {
+  border-top: 1px solid var(--yui-paper-rule);
+}
+
+.yui-letters__past-btn {
+  display: block;
+  width: 100%;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-letters__past-btn:hover {
+    background: var(--yui-hover);
+  }
+}
+
+.yui-letters__past-btn:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: -2px;
+}
+
+.yui-letters__past-first {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+}
+
+.yui-letters__past-when {
+  display: block;
+  font-size: var(--yui-fs-caption);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-letters,
+  .yui-letters.is-open {
+    transform: none;
+  }
+}

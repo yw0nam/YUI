@@ -1,0 +1,117 @@
+/* The letter mark beside her waist while an open letter is unread. Tokens in ../../../../ui/tokens.css. */
+
+.yui-letter-mark-root {
+  display: contents;
+}
+
+/* Carries the mark's live window coordinates on the compositor so hover and entrance transforms stay separate. */
+.yui-letter-mark-pos {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: 56px;
+  height: 56px;
+  pointer-events: none;
+  transition: transform var(--yui-dur) var(--yui-ease);
+}
+
+.yui-letter-mark-pos.is-instant {
+  transition: none;
+}
+
+.yui-letter-mark-pos:not([data-placed]) {
+  opacity: 0;
+}
+
+/* Rare arrival (a new letter): 320ms rise and fade on --yui-ease, once, no loop. Leaving: 140ms. */
+.yui-letter-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px) scale(0.92);
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s linear var(--yui-dur-fast);
+}
+
+.yui-letter-mark.is-on {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  transition:
+    opacity 320ms var(--yui-ease),
+    transform 320ms var(--yui-ease),
+    visibility 0s;
+}
+
+.yui-letter-mark:focus-visible {
+  outline: 2px solid var(--yui-accent);
+  outline-offset: 2px;
+  border-radius: var(--yui-radius-row);
+}
+
+.yui-letter-mark svg {
+  width: 56px;
+  height: 56px;
+  rotate: -8deg;
+  filter: drop-shadow(0 4px 8px oklch(0.2 0.04 3 / 0.34));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-letter-mark.is-on:hover {
+    transform: scale(1.05);
+  }
+}
+
+.yui-letter-mark.is-on:active {
+  transform: scale(0.95);
+}
+
+/* Steps aside while the Character menu or Things to do is open, taking no hits. */
+.yui-ui[data-menu-open] .yui-letter-mark,
+.yui-ui:has(.yui-things-pop.is-open) .yui-letter-mark {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s linear var(--yui-dur-fast);
+}
+
+.yui-letter-mark__sr-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-letter-mark-pos {
+    transition: none;
+  }
+
+  .yui-letter-mark,
+  .yui-letter-mark.is-on,
+  .yui-letter-mark.is-on:hover,
+  .yui-letter-mark.is-on:active {
+    transform: none;
+  }
+}
