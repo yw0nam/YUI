@@ -6,12 +6,15 @@ import type { ScreenMonitor } from "../../../../io/window/geometry/screen-geomet
 import {
   createPushScene,
   FAR_SETTINGS,
+  LAPTOP_MONITOR,
   MONITOR,
   RIGHT_MONITOR,
   SETTINGS_FRAME,
   STEP_MS,
   type TargetSpec,
   THREADS_FRAME,
+  UPPER_LEFT_MONITOR,
+  UPPER_RIGHT_MONITOR,
 } from "./test-helpers";
 
 const harness = createPushScene;
@@ -90,6 +93,51 @@ describe("createWindowPush", () => {
     ]);
     await h.advance(2000);
     expect(h.done).toHaveLength(1);
+  });
+
+  it("kicks the side she was sent to when the other side is walkable from where she appeared", async () => {
+    // Laptop below two screens; Settings 1160 × 712 centred on the left one: she appears on its right.
+    const h = harness({
+      targets: [{ label: "settings", listed: { x: -662, y: -896, width: 1160, height: 712 } }],
+      monitors: [LAPTOP_MONITOR, UPPER_LEFT_MONITOR, UPPER_RIGHT_MONITOR],
+      pet: { x: 500, y: 757, width: 300, height: 400 },
+    });
+    expect(await h.push.kickSettings("settings")).toBe(true);
+    await h.flush();
+
+    expect(h.walkedTo).toEqual([]);
+    expect(h.timeline).toEqual([
+      "hold",
+      "abort-travel",
+      "release",
+      "vanish",
+      "move 484,-360",
+      "appear",
+    ]);
+    expect([h.petFrame.x, h.petFrame.y]).toEqual([484, -360]);
+
+    await h.advance(7000);
+    expect(h.timeline).toEqual([
+      "hold",
+      "abort-travel",
+      "release",
+      "vanish",
+      "move 484,-360",
+      "appear",
+      "hold-off",
+    ]);
+    const written = h.written("settings");
+    expect(written.length).toBeGreaterThan(0);
+    expect(written.at(-1)).toBe(-1042);
+    expect(h.x("settings")).toBe(-1042);
+    expect(h.done).toEqual([
+      {
+        windowLabel: "settings",
+        clip: "kick",
+        cause: "settings_opened",
+        reacted: { face: "angry", motion: "window_kick" },
+      },
+    ]);
   });
 
   it("kicks a window that hangs a little too high from the floor and stays beside it", async () => {
