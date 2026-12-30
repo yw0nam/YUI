@@ -19,6 +19,7 @@ import type { Renderer } from "../../../renderer";
 import type { ActiveMood } from "../../../settings/mood/mood-store";
 import type { RestState } from "../../../settings/rest/rest-choices";
 import type { SettingsStores } from "../../../settings/settings-stores";
+import { effectiveFillerEmotion } from "../../../settings/voice/filler-emotions";
 import { t } from "../../../ui/i18n";
 import type { BubbleLook } from "../../../ui/message/speech-bubble";
 import type { RoutedSurfaces } from "../../../ui/surfaces/surfaces-router";
@@ -186,6 +187,12 @@ export function wirePlayful(deps: WirePlayfulDeps): PlayfulWiring {
     lines: () =>
       effectiveFillerPool(deps.settings.fillerSettings.get(), deps.config.get().filler)
         .quit_confirm,
+    askingFace: () =>
+      effectiveFillerEmotion(
+        deps.settings.fillerSettings.get().customEmotions,
+        deps.config.get().filler,
+        "quit_confirm",
+      ) ?? null,
     labels: () => ({
       label: t("character_menu.quit"),
       heldLabel: t("character_menu.quit_held"),

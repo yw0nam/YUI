@@ -303,7 +303,7 @@ As shipped, every kind has one. The TTS provider's adapter turns the emotion int
 
 When a filler line's first sound starts, she shows that emotion on her face through every sentence, until the last sentence's sound ends or that sentence is skipped. She asks for the face once per line, only while no other face is held; a refused request gives the line no face.
 
-A line that makes no sound, such as one written only, skipped or failed, asks for no face. `sleep_talk`, `wake_light` and `wake_deep` show no line face, because the Focus armchair owns her face from the doze to the wake. The Quit scene holds a face of its own while she asks.
+A line that makes no sound, such as one written only, skipped or failed, asks for no face. `sleep_talk`, `wake_light` and `wake_deep` show no line face, as the Focus armchair owns her face from doze to wake. The Quit scene shows `quit_confirm`'s emotion from the pill at her chest, before the line sounds; with none, her own face.
 
 Each character may have her own emotion for a kind, stored with her filler settings and written by her agent through `yui_run` at `voice.filler.emotions.<kind>`. It is optional; her value wins over this file, `"none"` means no emotion, and a written `null` returns that kind to this file's value.
 

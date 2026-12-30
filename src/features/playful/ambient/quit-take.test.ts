@@ -35,6 +35,7 @@ interface SetupOptions {
   canClaimBody?: boolean;
   setHeldPill?: (presentation: HeldPillPresentation | null) => boolean;
   lines?: () => string[];
+  askingFace?: QuitTakeDeps["askingFace"];
   preload?: (id: string) => Promise<void>;
   speakAsideAndWait?: (text: string, tier: FillerTier) => Promise<"spoken" | "cut">;
 }
@@ -42,6 +43,7 @@ interface SetupOptions {
 function setup(options: SetupOptions = {}) {
   const faces: string[] = [];
   const faceEvents: string[] = [];
+  const faceLog: string[] = [];
   const presentations: (HeldPillPresentation | null)[] = [];
   const preloaded: string[] = [];
   const spoken: string[] = [];
@@ -85,9 +87,16 @@ function setup(options: SetupOptions = {}) {
       },
       showFace: (emotion: RenderEmotionSignal): FaceLease => {
         faces.push(emotion.id);
+        faceLog.push(`show:${emotion.id}`);
         return {
-          release: () => faceEvents.push(`release:${emotion.id}`),
-          releaseAfterHold: () => faceEvents.push(`releaseAfterHold:${emotion.id}`),
+          release: () => {
+            faceEvents.push(`release:${emotion.id}`);
+            faceLog.push(`release:${emotion.id}`);
+          },
+          releaseAfterHold: () => {
+            faceEvents.push(`releaseAfterHold:${emotion.id}`);
+            faceLog.push(`releaseAfterHold:${emotion.id}`);
+          },
         };
       },
       preloadMotion: (id) => {
@@ -103,6 +112,7 @@ function setup(options: SetupOptions = {}) {
     },
     speech,
     lines: options.lines ?? (() => ["Wait, really?"]),
+    askingFace: options.askingFace ?? (() => "sad"),
     labels: () => ({ label: "Quit", heldLabel: "Quit?" }),
     now: () => 1_000,
   });
@@ -116,6 +126,7 @@ function setup(options: SetupOptions = {}) {
     flags,
     faces,
     faceEvents,
+    faceLog,
     presentations,
     preloaded,
     spoken,
@@ -365,7 +376,7 @@ it.each<[string, () => string[], string[]]>([
 });
 
 it("shows her face for the take, the hold, hover and the return, as one ordered list", async () => {
-  const h = setup();
+  const h = setup({ askingFace: () => "embarrassed" });
 
   await h.take.request("left");
   h.take.hover("slot");
@@ -378,15 +389,34 @@ it("shows her face for the take, the hold, hover and the return, as one ordered 
   h.take.hover("slot");
   h.emit({ beat: "done", rect: null });
 
-  expect(h.faces).toEqual(["surprised", "sad", "surprised", "happy", "sad", "happy"]);
+  expect(h.faces).toEqual([
+    "surprised",
+    "embarrassed",
+    "surprised",
+    "happy",
+    "embarrassed",
+    "happy",
+  ]);
   expect(h.faceEvents).toEqual([
     "release:surprised",
-    "release:sad",
+    "release:embarrassed",
     "release:surprised",
     "release:happy",
-    "release:sad",
+    "release:embarrassed",
     "releaseAfterHold:happy",
   ]);
+});
+
+it("rests on her own face while asking when quit_confirm has no emotion, as one ordered list", async () => {
+  const h = setup({ askingFace: () => null });
+
+  await h.take.request("left");
+  h.emit({ beat: "contact", rect: CONTACT });
+  h.emit({ beat: "at_chest", rect: CHEST });
+  h.take.hover("slot");
+  h.take.hover(null);
+
+  expect(h.faceLog).toEqual(["show:surprised", "release:surprised", "show:happy", "release:happy"]);
 });
 
 it("leaves the hold absent when a take during the return is refused", async () => {
