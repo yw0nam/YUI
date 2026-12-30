@@ -94,7 +94,7 @@ const collaborators: TurnCoreCollaborators = {
   })) as unknown as TurnCoreCollaborators["wireVocabulary"],
   wireDispatcher: (() => ({
     dispatcher,
-    toolPanels: { speechOwed() {} },
+    toolPanels: { speechOwed() {}, isActive: () => false },
     setPeek: () => {},
     onTurnAdmitted: () => () => {},
   })) as unknown as TurnCoreCollaborators["wireDispatcher"],

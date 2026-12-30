@@ -744,6 +744,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       getConfig: () => config.get(),
       fillerSettings: settings.fillerSettings,
       isEntranceRunning: () => entrance?.isRunning() ?? false,
+      isToolsActive: core.isToolsActive,
       register,
     });
     stateReader.bindDoze(focusChair.doze);

@@ -152,6 +152,8 @@ export interface TurnCore {
   onTurnAdmitted(listener: (turn: Turn) => void): () => void;
   /** Binds the window's availability owner, which the tool panels' puzzled reaction asks. */
   setAvailability(availability: { isInTurnReactionFree(): boolean }): void;
+  /** Whether the tool panels are showing, which keeps the Focus armchair from dozing. */
+  isToolsActive(): boolean;
   /** Starts the dispatcher on the bus. */
   start(): void;
   /** Submits a recognized voice segment through the same route as open-mic STT. */
@@ -425,6 +427,7 @@ export async function wireTurnCore(
     bindDozing: turnVoice.bindDozing,
     onTurnAdmitted: turnWiring.onTurnAdmitted,
     setAvailability: turnWiring.setAvailability,
+    isToolsActive: () => turnWiring.toolPanels.isActive(),
     start: () => dispatcher.start(),
     submitVoice: unifiedVoice.segment,
     bargeIn: () => {

@@ -44,7 +44,7 @@ from ..express.gate import Vocabulary
 from ..express.segments import build_segments, place_matched
 from ..speech import speech
 from ..tools import handler, pending, registry
-from ..turns import state
+from ..turns import background, state
 from .frames import MAX_FRAME_BYTES, MAX_TURN_BYTES, encoded, fit_frame, inbound_frame_cap
 from .playback import PlaybackNotices
 from .turn_images import cache_turn_images
@@ -70,6 +70,8 @@ CLOSE_REPLACED = 4409
 
 # A run the gateway starts on its own still names a turn; the client's ids are decimal digits only.
 _TURN_IDS = itertools.count(1)
+# How often the adapter loop looks for background runs that have gone idle.
+BACKGROUND_SWEEP_S = 30.0
 # One tool_call frame write; past it the client counts as gone.
 TOOL_SEND_WAIT_S = 5.0
 # Drive paths only: a UNC candidate would make os.path.isfile open an SMB session on Windows.
@@ -191,6 +193,7 @@ class YuiAdapter(BasePlatformAdapter):
         self._reasoning = reasoning.Coalescer(self._send_reasoning)
         self._speaker = speech.Speaker(self._send_speech, self._as_sent)
         self._sends: set[asyncio.Task] = set()
+        self._sweeper: asyncio.Task | None = None
         self._playback = PlaybackNotices()
         self._asks = Asks()
         self._commands = Commands(
@@ -229,6 +232,7 @@ class YuiAdapter(BasePlatformAdapter):
         reasoning.set_sink(self.push_reasoning)
         speech.set_sink(self.push_speech)
         tool_status.set_sink(self.push_tool_status)
+        tool_status.set_end_sink(self.push_session_end)
         handler.set_sink(self)
         self._runner = web.AppRunner(self.build_app())
         await self._runner.setup()
@@ -248,6 +252,7 @@ class YuiAdapter(BasePlatformAdapter):
             self._set_fatal_error("bind_failed", f"YUI bind failed: {e}", retryable=True)
             return False
         self._mark_connected()
+        self._sweeper = asyncio.create_task(self._sweep_background())
         logger.info("yui: accepting clients on ws://%s:%s%s", self.host, self.port, WS_PATH)
         return True
 
@@ -279,7 +284,14 @@ class YuiAdapter(BasePlatformAdapter):
         reasoning.set_sink(None)
         speech.set_sink(None)
         tool_status.set_sink(None)
+        tool_status.set_end_sink(None)
         handler.set_sink(None)
+        if self._sweeper is not None:
+            self._sweeper.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._sweeper
+            self._sweeper = None
+        background.clear()
         for task in (*self._closings, *self._confirmations, *self._sends):
             task.cancel()
         self._reasoning.close()
@@ -508,6 +520,7 @@ class YuiAdapter(BasePlatformAdapter):
             state.set_connected(chat_id, False)
             self._speaker.stop(chat_id)
             pending.fail(chat_id, pending.DISCONNECTED)
+            background.pop_chat(chat_id)
             # Client turn ids restart at 1 per process, so a mark left here would name a new turn.
             state.forget_joined(chat_id)
             logger.info("yui: client gone chat=%s", chat_id)
@@ -574,6 +587,9 @@ class YuiAdapter(BasePlatformAdapter):
         state.set_muted(chat_id, True)
         # A call the client's stop did not name would hold the chat's one call slot into the new conversation.
         pending.fail(chat_id, pending.TURN_STOPPED)
+        for turn_id in background.pop_chat(chat_id):
+            if state.is_connected(chat_id):
+                await self._send_frame(chat_id, {"type": "turn_end", "turn_id": turn_id})
         logger.info("yui: reset chat=%s", chat_id)
         await self.handle_message(
             MessageEvent(
@@ -812,37 +828,99 @@ class YuiAdapter(BasePlatformAdapter):
     # -- tool status --------------------------------------------------------------------------
 
     def push_tool_status(
-        self, chat_id: str, tool_state: str, tool_name: str, call_id: str | None, kind: str | None
+        self,
+        chat_id: str,
+        tool_state: str,
+        tool_name: str,
+        call_id: str | None,
+        kind: str | None,
+        run_key: tuple[str, str],
     ) -> None:
         """Called from the tool hooks, which run on a hook worker thread, not this loop."""
         loop = self._loop
         if loop is None or not state.is_connected(chat_id):
             return
+        turn = state.turn_id(chat_id)
+        if tool_state == "running":
+            if turn is None:
+                turn = background.start_or_get(run_key, chat_id, _mint_turn_id)
+            else:
+                background.mark_running(run_key)
+        else:
+            finished = background.mark_finished(run_key)
+            if turn is None:
+                turn = finished
+        if turn is None:
+            return
         with contextlib.suppress(RuntimeError):
             loop.call_soon_threadsafe(
-                self._collect_tool_status, chat_id, tool_state, tool_name, call_id, kind
+                self._collect_tool_status, chat_id, tool_state, tool_name, call_id, kind, turn
             )
 
     def _collect_tool_status(
-        self, chat_id: str, tool_state: str, tool_name: str, call_id: str | None, kind: str | None
+        self,
+        chat_id: str,
+        tool_state: str,
+        tool_name: str,
+        call_id: str | None,
+        kind: str | None,
+        turn: str,
     ) -> None:
-        task = asyncio.create_task(self._send_tool_status(chat_id, tool_state, tool_name, call_id, kind))
+        task = asyncio.create_task(
+            self._send_tool_status(chat_id, tool_state, tool_name, call_id, kind, turn)
+        )
         self._sends.add(task)
         task.add_done_callback(self._sends.discard)
 
     async def _send_tool_status(
-        self, chat_id: str, tool_state: str, tool_name: str, call_id: str | None, kind: str | None
+        self,
+        chat_id: str,
+        tool_state: str,
+        tool_name: str,
+        call_id: str | None,
+        kind: str | None,
+        turn: str,
     ) -> None:
-        """A call on a chat that holds no turn is not a YUI turn's; never held, never retried."""
-        turn = state.turn_id(chat_id)
-        if turn is None:
-            return
+        """Sends one tool_status frame under the turn its hook resolved."""
         frame = {"type": "tool_status", "turn_id": turn, "state": tool_state, "tool_id": tool_name}
         if call_id:
             frame["call_id"] = call_id
         if kind:
             frame["kind"] = kind
         await self._send_frame(chat_id, frame)
+
+    def push_session_end(self, run_key: tuple[str, str]) -> None:
+        """Called from the session-end hook on a hook worker thread, not this loop."""
+        loop = self._loop
+        if loop is None:
+            return
+        with contextlib.suppress(RuntimeError):
+            loop.call_soon_threadsafe(self._collect_session_end, run_key)
+
+    def _collect_session_end(self, run_key: tuple[str, str]) -> None:
+        task = asyncio.create_task(self._send_session_end(run_key))
+        self._sends.add(task)
+        task.add_done_callback(self._sends.discard)
+
+    async def _send_session_end(self, run_key: tuple[str, str]) -> None:
+        """A background run's end closes its turn once; an away client is never queued for it."""
+        popped = background.pop(run_key)
+        if popped is None:
+            return
+        chat_id, turn_id = popped
+        if state.is_connected(chat_id):
+            await self._send_frame(chat_id, {"type": "turn_end", "turn_id": turn_id})
+
+    async def _sweep_background(self) -> None:
+        while True:
+            await asyncio.sleep(BACKGROUND_SWEEP_S)
+            await self._sweep_background_once()
+
+    async def _sweep_background_once(self, now: float | None = None) -> None:
+        """Idle background turns close, like a run that ended without saying anything."""
+        for chat_id, turn_id in background.pop_expired(now=now):
+            if state.is_connected(chat_id):
+                await self._send_frame(chat_id, {"type": "turn_end", "turn_id": turn_id})
 
     # -- replies ------------------------------------------------------------------------------
 
@@ -976,11 +1054,11 @@ class YuiAdapter(BasePlatformAdapter):
                 for placement in waiting:
                     state.append_cue(chat_id, placement.cue, placement.sentence)
             state.mark_delivered(chat_id)
-            turn_id = state.turn_id(chat_id)
-            frame = self._render(turn_id, segments, reasoning.live_text(chat_id))
+            client_turn = state.turn_id(chat_id)
+            frame = self._render(client_turn, segments, reasoning.live_text(chat_id))
             await self._send_render(chat_id, frame)
-            # A render with no turn in flight ends the turn it minted; nothing else closes it.
-            if turn_id is None:
+            # A render with no client turn ends the turn it minted; nothing else closes it.
+            if client_turn is None:
                 await self._send_render(chat_id, {"type": "turn_end", "turn_id": frame["turn_id"]})
         return SendResult(success=True, message_id=_message_id())
 

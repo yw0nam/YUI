@@ -103,8 +103,6 @@ export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"
   showTool(toolId: string): void;
   finishTool(failed?: boolean): void;
   hideTool(): void;
-  /** Draws no tool segment while true, keeping its tool state for when it is shown again. */
-  setToolHidden(hidden: boolean): void;
 
   dispose(): void;
 }
@@ -323,7 +321,6 @@ export function createSurfaces({
     showTool: tool.showTool,
     finishTool: tool.finishTool,
     hideTool: tool.hideTool,
-    setToolHidden: (hidden) => tool.setToolHidden?.(hidden),
     summonInput: input.summonInput,
     dismissInput: input.dismissInput,
     isInputOpen: input.isInputOpen,

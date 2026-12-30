@@ -1,17 +1,21 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import entry from "../index.js";
 import {
   CHAT,
+  fixtures,
   gate,
+  KEY,
   MINTED,
   NO_DELEGATIONS,
   READY,
   render,
   SESSION,
   startYui,
+  toolNamed,
   turn,
   turnEnd,
   until,
+  type Client,
   type Frame,
   type Yui,
 } from "../test-support/yui.js";
@@ -33,9 +37,35 @@ function registeredHooks(): Record<string, Handler | undefined> {
   return hooks;
 }
 
+/** Reads frames while advancing fake timers, so a frame a timer sends arrives. */
+async function takeWithClock(client: Client, count: number, advanceMs = 0): Promise<Frame[]> {
+  if (advanceMs > 0) await vi.advanceTimersByTimeAsync(advanceMs);
+  const pending = client.take(count, 30);
+  let done = false;
+  pending.then(
+    () => {
+      done = true;
+    },
+    () => {
+      done = true;
+    },
+  );
+  while (!done) {
+    await new Promise((resolve) => setImmediate(resolve));
+    await vi.advanceTimersByTimeAsync(10);
+  }
+  return pending;
+}
+
 const CHILD = "agent:main:subagent:7c1e";
 const SPAWN = { childSessionKey: CHILD, agentId: "main", label: "Sort the regression test list\nthen stop", runId: "r1", mode: "run" };
 const OTHER = "agent:main:cron:nightly";
+const BACKGROUND = {
+  sessionKey: SESSION,
+  runId: "r-bg",
+  channelId: CHAT,
+  requester: { channel: "yui", accountId: "default" },
+};
 
 let yui: Yui | undefined;
 let second: Yui | undefined;
@@ -43,6 +73,8 @@ afterEach(async () => {
   await yui?.close();
   await second?.close();
   yui = second = undefined;
+  vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 /** A YUI chat with a turn running, and the hooks registered. */
@@ -330,5 +362,337 @@ describe("tool status", () => {
     await client.take(1);
     await call("read_file", SESSION);
     expect(await client.take(1, 200)).toEqual([]);
+  });
+});
+
+describe("background tool status", () => {
+  it("reports a tool call with no client turn under a minted turn id, and ends the run 2 s after the model call completes", async () => {
+    yui = await startYui();
+    const hooks = registeredHooks();
+    const client = await yui.ready();
+    await hooks.before_tool_call?.({ toolName: "exec", params: {}, toolCallId: "c-1" }, BACKGROUND);
+    const [running] = await client.take(1);
+    expect(running).toEqual({
+      type: "tool_status",
+      turn_id: MINTED,
+      state: "running",
+      tool_id: "exec",
+      call_id: "c-1",
+      kind: "terminal",
+    });
+    const turnId = running.turn_id;
+    await hooks.after_tool_call?.(
+      { toolName: "exec", params: {}, toolCallId: "c-1", result: { details: { exitCode: 1 } } },
+      { sessionKey: SESSION, runId: "r-bg" },
+    );
+    expect(await client.take(1)).toEqual([
+      { type: "tool_status", turn_id: turnId, state: "failed", tool_id: "exec", call_id: "c-1", kind: "terminal" },
+    ]);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await hooks.model_call_ended?.({ runId: "r-bg", outcome: "completed" }, { sessionKey: SESSION });
+    await vi.advanceTimersByTimeAsync(1_900);
+    await hooks.before_tool_call?.({ toolName: "read", params: {} }, BACKGROUND);
+    expect(await takeWithClock(client, 1)).toEqual([
+      { type: "tool_status", turn_id: turnId, state: "running", tool_id: "read", kind: "files" },
+    ]);
+    await hooks.after_tool_call?.({ toolName: "read", params: {} }, BACKGROUND);
+    expect(await takeWithClock(client, 1)).toEqual([
+      { type: "tool_status", turn_id: turnId, state: "done", tool_id: "read", kind: "files" },
+    ]);
+    await hooks.model_call_ended?.({ runId: "r-bg", outcome: "completed" }, { sessionKey: SESSION });
+    expect(await takeWithClock(client, 1, 2_000)).toEqual([{ type: "turn_end", turn_id: turnId }]);
+    await yui.close();
+    yui = undefined;
+    vi.useRealTimers();
+  });
+
+  it("ends the run at once when a model call ends on error", async () => {
+    yui = await startYui();
+    const hooks = registeredHooks();
+    const client = await yui.ready();
+    await hooks.before_tool_call?.({ toolName: "read", params: {} }, BACKGROUND);
+    const [running] = await client.take(1);
+    await hooks.after_tool_call?.({ toolName: "read", params: {} }, BACKGROUND);
+    await client.take(1);
+    await hooks.model_call_ended?.({ runId: "r-bg", sessionKey: SESSION, outcome: "error" }, {});
+    expect(await client.take(1)).toEqual([turnEnd(running.turn_id)]);
+  });
+
+  it("cancels the settle timer when the next model call starts", async () => {
+    yui = await startYui();
+    const hooks = registeredHooks();
+    const client = await yui.ready();
+    await hooks.before_tool_call?.({ toolName: "read", params: {} }, BACKGROUND);
+    const [running] = await client.take(1);
+    await hooks.after_tool_call?.({ toolName: "read", params: {} }, BACKGROUND);
+    await client.take(1);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await hooks.model_call_ended?.({ runId: "r-bg", outcome: "completed" }, { sessionKey: SESSION });
+    await vi.advanceTimersByTimeAsync(1_500);
+    await hooks.model_call_started?.({ runId: "r-bg", sessionKey: SESSION }, {});
+    await vi.advanceTimersByTimeAsync(1_000);
+    await hooks.before_tool_call?.({ toolName: "exec", params: {} }, BACKGROUND);
+    expect(await takeWithClock(client, 1)).toEqual([
+      { type: "tool_status", turn_id: running.turn_id, state: "running", tool_id: "exec", kind: "terminal" },
+    ]);
+    await yui.close();
+    yui = undefined;
+    vi.useRealTimers();
+  });
+
+  it("cancels the settle timer when a tool call starts, and holds the run while it is in flight", async () => {
+    yui = await startYui();
+    const hooks = registeredHooks();
+    const client = await yui.ready();
+    await hooks.before_tool_call?.({ toolName: "read", params: {} }, BACKGROUND);
+    const [running] = await client.take(1);
+    await hooks.after_tool_call?.({ toolName: "read", params: {} }, BACKGROUND);
+    await client.take(1);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await hooks.model_call_ended?.({ runId: "r-bg", outcome: "completed" }, { sessionKey: SESSION });
+    await vi.advanceTimersByTimeAsync(1_500);
+    await hooks.before_tool_call?.({ toolName: "exec", params: {} }, BACKGROUND);
+    expect(await takeWithClock(client, 1)).toEqual([
+      { type: "tool_status", turn_id: running.turn_id, state: "running", tool_id: "exec", kind: "terminal" },
+    ]);
+    await hooks.model_call_ended?.({ runId: "r-bg", outcome: "completed" }, { sessionKey: SESSION });
+    await vi.advanceTimersByTimeAsync(2_500);
+    await hooks.after_tool_call?.({ toolName: "exec", params: {} }, BACKGROUND);
+    expect(await takeWithClock(client, 1)).toEqual([
+      { type: "tool_status", turn_id: running.turn_id, state: "done", tool_id: "exec", kind: "terminal" },
+    ]);
+    await hooks.model_call_ended?.({ runId: "r-bg", outcome: "completed" }, { sessionKey: SESSION });
+    expect(await takeWithClock(client, 1, 2_000)).toEqual([turnEnd(running.turn_id)]);
+    await yui.close();
+    yui = undefined;
+    vi.useRealTimers();
+  });
+
+  it("tracks in-flight tools of a background run even while a client turn is open", async () => {
+    const reply = gate();
+    yui = await startYui({ dispatch: () => reply.promise });
+    const hooks = registeredHooks();
+    const client = await yui.ready();
+    // Background tool finishes inside a client turn: markFinished must still drop inFlight to 0.
+    await hooks.before_tool_call?.({ toolName: "read", params: {} }, BACKGROUND);
+    const [running] = await client.take(1);
+    await client.send(turn("1"));
+    await until(() => yui?.dispatched.length === 1);
+    await hooks.after_tool_call?.({ toolName: "read", params: {} }, BACKGROUND);
+    expect(await client.take(1)).toEqual([
+      { type: "tool_status", turn_id: "1", state: "done", tool_id: "read", kind: "files" },
+    ]);
+    // A second background tool starting during the client turn must cancel the settle timer.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await hooks.model_call_ended?.({ runId: "r-bg", outcome: "completed" }, { sessionKey: SESSION });
+    await vi.advanceTimersByTimeAsync(1_000);
+    await hooks.before_tool_call?.({ toolName: "exec", params: {} }, BACKGROUND);
+    expect(await takeWithClock(client, 1)).toEqual([
+      { type: "tool_status", turn_id: "1", state: "running", tool_id: "exec", kind: "terminal" },
+    ]);
+    await hooks.model_call_ended?.({ runId: "r-bg", outcome: "completed" }, { sessionKey: SESSION });
+    expect(await takeWithClock(client, 1, 2_100)).toEqual([]);
+    // Once that tool finishes inside the client turn, the next model completion settles after 2 s.
+    await hooks.after_tool_call?.({ toolName: "exec", params: {} }, BACKGROUND);
+    expect(await takeWithClock(client, 1)).toEqual([
+      { type: "tool_status", turn_id: "1", state: "done", tool_id: "exec", kind: "terminal" },
+    ]);
+    await hooks.model_call_ended?.({ runId: "r-bg", outcome: "completed" }, { sessionKey: SESSION });
+    expect(await takeWithClock(client, 1, 2_000)).toEqual([turnEnd(running.turn_id)]);
+    vi.useRealTimers();
+    reply.open();
+    await yui.close();
+    yui = undefined;
+  });
+
+  it("pairs an after_tool_call that carries only the session key, and drops an orphan without minting", async () => {
+    yui = await startYui();
+    const hooks = registeredHooks();
+    const client = await yui.ready();
+    await hooks.before_tool_call?.({ toolName: "read", params: {} }, BACKGROUND);
+    const [running] = await client.take(1);
+    await hooks.after_tool_call?.({ toolName: "read", params: {} }, { sessionKey: SESSION });
+    expect(await client.take(1)).toEqual([{ type: "tool_status", turn_id: running.turn_id, state: "done", tool_id: "read", kind: "files" }]);
+    await hooks.after_tool_call?.(
+      { toolName: "read", params: {} },
+      { sessionKey: SESSION, runId: "r-orphan", channelId: CHAT, requester: { channel: "yui", accountId: "default" } },
+    );
+    expect(await client.take(1, 200)).toEqual([]);
+  });
+
+  it("closes a tracked run on run_stopped by run id or by session key", async () => {
+    yui = await startYui();
+    const hooks = registeredHooks();
+    const client = await yui.ready();
+    await hooks.before_tool_call?.({ toolName: "read", params: {} }, BACKGROUND);
+    const [first] = await client.take(1);
+    await hooks.run_stopped?.({ source: "client", sessions: [], runIds: ["r-bg"] }, {});
+    expect(await client.take(1)).toEqual([{ type: "turn_end", turn_id: first.turn_id }]);
+    await hooks.before_tool_call?.(
+      { toolName: "read", params: {} },
+      { sessionKey: SESSION, channelId: CHAT, requester: { channel: "yui", accountId: "default" } },
+    );
+    const [second] = await client.take(1);
+    expect(second.turn_id).toEqual(expect.stringMatching(/^openclaw-\d{13}-2$/));
+    await hooks.run_stopped?.({ source: "client", sessions: [{ agentId: "main", sessionKey: SESSION }], runIds: [] }, {});
+    expect(await client.take(1)).toEqual([{ type: "turn_end", turn_id: second.turn_id }]);
+  });
+
+  it("mints no background run from a tool call after the client stopped the turn", async () => {
+    const release = gate();
+    yui = await startYui({ dispatch: () => release.promise });
+    const hooks = registeredHooks();
+    const client = await yui.ready();
+    await client.send(turn("1"));
+    await until(() => yui?.dispatched.length === 1);
+    await client.send({ type: "stop", turn_ids: ["1"] });
+    expect(await client.take(1)).toEqual([{ type: "turn_end", turn_id: "1" }]);
+    const stopped = { ...BACKGROUND, runId: "r-stopped" };
+    await hooks.before_tool_call?.({ toolName: "exec", params: {} }, stopped);
+    expect(await client.take(1, 200)).toEqual([]);
+    release.open();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await hooks.before_tool_call?.({ toolName: "exec", params: {} }, stopped);
+    expect(await client.take(1)).toEqual([{ type: "tool_status", turn_id: MINTED, state: "running", tool_id: "exec", kind: "terminal" }]);
+  });
+
+  it("routes a background tool call to the chat its channel names, and drops a non-YUI one", async () => {
+    yui = await startYui();
+    const hooks = registeredHooks();
+    const client = await yui.ready();
+    const otherChat = "yui-other";
+    const other = await yui.ready({ type: "hello", chat_id: otherChat, key: KEY, accepts: ["error"] });
+    await hooks.before_tool_call?.(
+      { toolName: "read", params: {} },
+      { sessionKey: SESSION, runId: "r-other", channelId: otherChat, requester: { channel: "yui", accountId: "default" } },
+    );
+    expect(await other.take(1)).toEqual([{ type: "tool_status", turn_id: MINTED, state: "running", tool_id: "read", kind: "files" }]);
+    expect(await client.take(1, 200)).toEqual([]);
+    await hooks.after_tool_call?.({ toolName: "read", params: {} }, { sessionKey: SESSION, runId: "r-other" });
+    expect(await other.take(1)).toEqual([
+      { type: "tool_status", turn_id: expect.stringMatching(/^openclaw-\d{13}-1$/), state: "done", tool_id: "read", kind: "files" },
+    ]);
+    await hooks.before_tool_call?.(
+      { toolName: "read", params: {} },
+      { sessionKey: OTHER, runId: "r-tg", channelId: "4242", requester: { channel: "telegram", accountId: "default" } },
+    );
+    expect(await other.take(1, 200)).toEqual([]);
+    other.close();
+    await other.closed;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await hooks.before_tool_call?.(
+      { toolName: "read", params: {} },
+      { sessionKey: OTHER, runId: "r-sole", requester: { channel: "yui", accountId: "default" } },
+    );
+    expect(await client.take(1)).toEqual([
+      { type: "tool_status", turn_id: expect.stringMatching(/^openclaw-\d{13}-2$/), state: "running", tool_id: "read", kind: "files" },
+    ]);
+  });
+});
+
+describe("background runs", () => {
+  it("renders and ends a backend-started reply under the background run's turn id", async () => {
+    yui = await startYui();
+    const hooks = registeredHooks();
+    const client = await yui.ready();
+    await hooks.before_tool_call?.({ toolName: "web_search", params: {} }, BACKGROUND);
+    const [running] = await client.take(1);
+    await yui.sendText("The job finished.", SESSION);
+    expect(await client.take(2)).toEqual([render(running.turn_id, ["The job finished."]), turnEnd(running.turn_id)]);
+    await hooks.model_call_ended?.({ runId: "r-bg", outcome: "error" }, { sessionKey: SESSION });
+    expect(await client.take(1, 200)).toEqual([]);
+  });
+
+  it("ends a chat's background run when the chat resets", async () => {
+    yui = await startYui();
+    const hooks = registeredHooks();
+    const client = await yui.ready();
+    await hooks.before_tool_call?.({ toolName: "read", params: {} }, BACKGROUND);
+    const [running] = await client.take(1);
+    await client.send({ type: "reset" });
+    expect(await client.take(1)).toEqual([turnEnd(running.turn_id)]);
+  });
+
+  it("drops a chat's background runs when its socket is lost", async () => {
+    yui = await startYui();
+    const hooks = registeredHooks();
+    const client = await yui.ready();
+    await hooks.before_tool_call?.({ toolName: "read", params: {} }, BACKGROUND);
+    await client.take(1);
+    client.close();
+    await client.closed;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const back = await yui.connect();
+    await back.take(2);
+    await hooks.after_tool_call?.({ toolName: "read", params: {} }, { sessionKey: SESSION, runId: "r-bg" });
+    expect(await back.take(1, 150)).toEqual([]);
+  });
+
+  it("closes a background run after three idle minutes and clears its timer when the account stops", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const realNow = Date.now.bind(Date);
+    let offset = 0;
+    const now = vi.spyOn(Date, "now").mockImplementation(() => realNow() + offset);
+    yui = await startYui();
+    const hooks = registeredHooks();
+    const client = await yui.ready();
+    await hooks.before_tool_call?.({ toolName: "read", params: {} }, BACKGROUND);
+    const [running] = await client.take(1);
+    await hooks.after_tool_call?.({ toolName: "read", params: {} }, BACKGROUND);
+    await client.take(1);
+    offset = 100_000;
+    vi.advanceTimersByTime(30_000);
+    expect(await client.take(1, 150)).toEqual([]);
+    offset = 180_000;
+    vi.advanceTimersByTime(30_000);
+    expect(await client.take(1)).toEqual([turnEnd(running.turn_id)]);
+    await yui.close();
+    yui = undefined;
+    now.mockRestore();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("keeps a run with a tool in flight past the idle TTL, and closes it after ten idle minutes", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const realNow = Date.now.bind(Date);
+    let offset = 0;
+    const now = vi.spyOn(Date, "now").mockImplementation(() => realNow() + offset);
+    yui = await startYui();
+    const hooks = registeredHooks();
+    const client = await yui.ready();
+    await hooks.before_tool_call?.({ toolName: "exec", params: {} }, BACKGROUND);
+    const [running] = await client.take(1);
+    offset = 180_000;
+    vi.advanceTimersByTime(30_000);
+    expect(await client.take(1, 150)).toEqual([]);
+    offset = 540_000;
+    vi.advanceTimersByTime(30_000);
+    expect(await client.take(1, 150)).toEqual([]);
+    offset = 600_000;
+    vi.advanceTimersByTime(30_000);
+    expect(await client.take(1)).toEqual([turnEnd(running.turn_id)]);
+    await yui.close();
+    yui = undefined;
+    now.mockRestore();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("sends a client tool call of a background run under the background turn id", async () => {
+    yui = await startYui();
+    const hooks = registeredHooks();
+    const client = await yui.ready({ ...fixtures.client.hello, key: KEY });
+    await hooks.before_tool_call?.({ toolName: "read", params: {} }, BACKGROUND);
+    const [running] = await client.take(1);
+    const result = toolNamed("body_action")?.execute("call-1", { action: "stand" });
+    const [call] = await client.take(1);
+    expect(call).toEqual({
+      type: "tool_call",
+      id: expect.any(String),
+      turn_id: running.turn_id,
+      name: "body_action",
+      arguments: { action: "stand" },
+    });
+    await client.send({ type: "tool_result", id: call?.id, turn_id: running.turn_id, result: "ok" });
+    expect(await result).toMatchObject({ content: [{ type: "text", text: "ok" }] });
   });
 });

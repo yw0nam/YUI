@@ -325,6 +325,30 @@ describe("panel state", () => {
     ]);
   });
 
+  it("reports active only while panels show, hidden and ended both count as inactive", () => {
+    const { state } = setup();
+    const seen: boolean[] = [state.isActive()];
+    state.activity(at("running", "web"));
+    seen.push(state.isActive());
+    state.setEnabled(false);
+    seen.push(state.isActive());
+    state.setEnabled(true);
+    state.setPostureAllows(false);
+    seen.push(state.isActive());
+    state.setPostureAllows(true);
+    state.activity(at("done", "web"));
+    state.speechOwed(true);
+    state.turnOver("stream:1");
+    seen.push(state.isActive());
+    state.speechOwed(false);
+    seen.push(state.isActive());
+    state.activity(at("running", "terminal", "tool:terminal", "stream:2"));
+    state.turnOver("stream:2");
+    seen.push(state.isActive());
+
+    expect(seen).toEqual([false, true, false, false, true, false, false]);
+  });
+
   it("turns puzzled on a failed call of the held kind and solved on a later done call of it", () => {
     const { state, presented } = setup();
 

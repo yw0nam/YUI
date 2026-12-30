@@ -103,7 +103,6 @@ function makeLocal(): DraftSurfaces & SideFake {
     settleQuote: record("settleQuote"),
     clearQuote: record("clearQuote"),
     showTool: record("showTool"),
-    setToolHidden: record("setToolHidden"),
     finishTool: record("finishTool"),
     hideTool: record("hideTool"),
     summonInput: record("summonInput"),

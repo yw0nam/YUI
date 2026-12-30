@@ -9,7 +9,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEnv } from "../test-helpers";
 import { createTurnLog } from "./turn";
-import { createWebSocketTurns } from "./websocket-turn";
+import { createWebSocketTurns, type WebSocketToolStatusAdmission } from "./websocket-turn";
 
 describe("createWebSocketTurns", () => {
   it("cut marks every turn outstanding at that moment", () => {
@@ -130,6 +130,67 @@ describe("admit", () => {
     held = false;
     expect(turns.admit("0")).toBe("held");
     expect(turns.admit("1")).toBe("play");
+  });
+});
+
+describe("admitToolStatus", () => {
+  it.each<[string, { suspended: boolean; cut?: boolean }, WebSocketToolStatusAdmission]>([
+    [
+      "plays a held unsolicited turn's tool status while she is present",
+      { suspended: false },
+      "play",
+    ],
+    [
+      "suspends a tool status while she is away or the screen is locked",
+      { suspended: true },
+      "suspended",
+    ],
+    ["cuts a tool status of a stopped turn", { suspended: false, cut: true }, "cut"],
+  ])("%s", (_name, world, expected) => {
+    const turns = createWebSocketTurns({
+      isHeld: () => true,
+      isSuspended: () => world.suspended,
+    });
+    if (world.cut) {
+      turns.opened("A", "user.text_submitted");
+      turns.cut();
+    }
+
+    expect(turns.admitToolStatus(world.cut ? "A" : "hermes-1")).toBe(expected);
+  });
+
+  it("leaves the sticky held decision admit() sampled untouched", () => {
+    let held = true;
+    const turns = createWebSocketTurns({ isHeld: () => held, isSuspended: () => false });
+
+    expect(turns.admit("hermes-1")).toBe("held");
+    expect(turns.admitToolStatus("hermes-1")).toBe("play");
+    held = false;
+    expect(turns.admit("hermes-1")).toBe("held");
+  });
+});
+
+describe("cut — background tool turns", () => {
+  it("spares a tool-only unsolicited turn when a user message cuts, while cutting opened and rendered turns", () => {
+    const turns = createWebSocketTurns();
+    turns.opened("A", "user.text_submitted");
+    turns.rendered("B");
+    turns.toolStatus("bg", "running", "web_search");
+
+    expect(turns.cut({ includeBackgroundTools: false })).toEqual(["A", "B"]);
+
+    expect([turns.isCut("A"), turns.isCut("B"), turns.isCut("bg")]).toEqual([true, true, false]);
+    expect(turns.admitToolStatus("bg")).toBe("play");
+  });
+
+  it("default cut() sweeps a tool-only unsolicited turn with opened and rendered turns", () => {
+    const turns = createWebSocketTurns();
+    turns.opened("A", "user.text_submitted");
+    turns.rendered("B");
+    turns.toolStatus("bg", "running", "web_search");
+
+    expect(turns.cut()).toEqual(["A", "B", "bg"]);
+    expect([turns.isCut("A"), turns.isCut("B"), turns.isCut("bg")]).toEqual([true, true, true]);
   });
 });
 

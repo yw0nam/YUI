@@ -89,6 +89,11 @@ export class Chats {
     return this.chats.get(chatId)?.accepts.has(name) ?? false;
   }
 
+  /** The chats whose client socket is open. */
+  connectedIds(): string[] {
+    return [...this.chats].filter(([, chat]) => chat.socket?.readyState === OPEN).map(([chatId]) => chatId);
+  }
+
   /** Sends the frame now, or holds it for the chat's next `ready` while the chat has no open socket. */
   send(chatId: string, frame: Frame): void {
     const chat = this.chat(chatId);

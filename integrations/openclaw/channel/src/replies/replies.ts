@@ -27,12 +27,22 @@ export class Replies {
     this.chats.send(chatId, { type: "turn_end", turn_id: turnId });
   }
 
-  /** A reply no turn of the client asked for, under an id of its own; returns that id. */
-  started(chatId: string, text: string): string {
+  /** Ends a turn whose client may be away; never held. */
+  endLive(chatId: string, turnId: string): boolean {
+    return this.chats.trySend(chatId, { type: "turn_end", turn_id: turnId });
+  }
+
+  /** An id for a turn no client asked for, unique across restarts because client ids are digits only. */
+  mintTurnId(): string {
     this.minted += 1;
-    const turnId = `openclaw-${this.startedAt}-${this.minted}`;
-    this.chats.send(chatId, renderFrame(turnId, sentenceSegments(text)));
-    this.end(chatId, turnId);
-    return turnId;
+    return `openclaw-${this.startedAt}-${this.minted}`;
+  }
+
+  /** A reply no turn of the client asked for, under `turnId` or an id of its own; returns that id. */
+  started(chatId: string, text: string, turnId?: string): string {
+    const id = turnId ?? this.mintTurnId();
+    this.chats.send(chatId, renderFrame(id, sentenceSegments(text)));
+    this.end(chatId, id);
+    return id;
   }
 }
