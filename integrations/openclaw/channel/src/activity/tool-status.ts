@@ -73,17 +73,21 @@ export function toolStarted(
   ctx: ToolHookContext,
 ): void {
   if (SKIPPED.has(event.toolName)) return;
+  const runKey = ctx.runId ?? ctx.sessionKey;
   const found = locate(ctx.sessionKey);
   if (found?.chat.turnId) {
+    if (runKey) backgroundRun(runKey)?.hub.backgroundRuns.markRunning(runKey);
     found.hub.send(found.chat.chatId, statusFrame(found.chat.turnId, event.toolName, "running", event.toolCallId));
     return;
   }
-  const runKey = ctx.runId ?? ctx.sessionKey;
   if (!runKey) return;
   const target = found
     ? { hub: found.hub, chatId: found.chat.chatId }
     : resolveBackgroundChat(ctx.requester?.accountId, ctx.channelId, ctx.requester?.channel);
-  if (!target || target.hub.hasRunningWork(target.chatId)) return;
+  if (!target || target.hub.hasRunningWork(target.chatId)) {
+    backgroundRun(runKey)?.hub.backgroundRuns.markRunning(runKey);
+    return;
+  }
   const turnId = target.hub.backgroundRuns.startOrGet(runKey, target.chatId, ctx.sessionKey, target.hub.mintTurnId);
   target.hub.send(target.chatId, statusFrame(turnId, event.toolName, "running", event.toolCallId));
 }
@@ -95,12 +99,13 @@ export function toolFinished(
 ): void {
   if (SKIPPED.has(event.toolName)) return;
   const state = toolFailed(event) ? "failed" : "done";
+  const runKey = ctx.runId ?? ctx.sessionKey;
   const found = locate(ctx.sessionKey);
   if (found?.chat.turnId) {
+    if (runKey) backgroundRun(runKey)?.hub.backgroundRuns.markFinished(runKey);
     found.hub.send(found.chat.chatId, statusFrame(found.chat.turnId, event.toolName, state, event.toolCallId));
     return;
   }
-  const runKey = ctx.runId ?? ctx.sessionKey;
   if (!runKey) return;
   const run = backgroundRun(runKey);
   if (!run) return;

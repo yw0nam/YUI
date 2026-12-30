@@ -39,7 +39,8 @@ function registeredHooks(): Record<string, Handler | undefined> {
 
 /** Reads frames while advancing fake timers, so a frame a timer sends arrives. */
 async function takeWithClock(client: Client, count: number, advanceMs = 0): Promise<Frame[]> {
-  const pending = client.take(count, advanceMs + 100);
+  if (advanceMs > 0) await vi.advanceTimersByTimeAsync(advanceMs);
+  const pending = client.take(count, 30);
   let done = false;
   pending.then(
     () => {
@@ -49,8 +50,7 @@ async function takeWithClock(client: Client, count: number, advanceMs = 0): Prom
       done = true;
     },
   );
-  if (advanceMs > 0) await vi.advanceTimersByTimeAsync(advanceMs);
-  for (let i = 0; i < 20 && !done; i++) {
+  while (!done) {
     await new Promise((resolve) => setImmediate(resolve));
     await vi.advanceTimersByTimeAsync(10);
   }
@@ -466,6 +466,43 @@ describe("background tool status", () => {
     await yui.close();
     yui = undefined;
     vi.useRealTimers();
+  });
+
+  it("tracks in-flight tools of a background run even while a client turn is open", async () => {
+    const reply = gate();
+    yui = await startYui({ dispatch: () => reply.promise });
+    const hooks = registeredHooks();
+    const client = await yui.ready();
+    // Background tool finishes inside a client turn: markFinished must still drop inFlight to 0.
+    await hooks.before_tool_call?.({ toolName: "read", params: {} }, BACKGROUND);
+    const [running] = await client.take(1);
+    await client.send(turn("1"));
+    await until(() => yui?.dispatched.length === 1);
+    await hooks.after_tool_call?.({ toolName: "read", params: {} }, BACKGROUND);
+    expect(await client.take(1)).toEqual([
+      { type: "tool_status", turn_id: "1", state: "done", tool_id: "read", kind: "files" },
+    ]);
+    // A second background tool starting during the client turn must cancel the settle timer.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await hooks.model_call_ended?.({ runId: "r-bg", outcome: "completed" }, { sessionKey: SESSION });
+    await vi.advanceTimersByTimeAsync(1_000);
+    await hooks.before_tool_call?.({ toolName: "exec", params: {} }, BACKGROUND);
+    expect(await takeWithClock(client, 1)).toEqual([
+      { type: "tool_status", turn_id: "1", state: "running", tool_id: "exec", kind: "terminal" },
+    ]);
+    await hooks.model_call_ended?.({ runId: "r-bg", outcome: "completed" }, { sessionKey: SESSION });
+    expect(await takeWithClock(client, 1, 2_100)).toEqual([]);
+    // Once that tool finishes inside the client turn, the next model completion settles after 2 s.
+    await hooks.after_tool_call?.({ toolName: "exec", params: {} }, BACKGROUND);
+    expect(await takeWithClock(client, 1)).toEqual([
+      { type: "tool_status", turn_id: "1", state: "done", tool_id: "exec", kind: "terminal" },
+    ]);
+    await hooks.model_call_ended?.({ runId: "r-bg", outcome: "completed" }, { sessionKey: SESSION });
+    expect(await takeWithClock(client, 1, 2_000)).toEqual([turnEnd(running.turn_id)]);
+    vi.useRealTimers();
+    reply.open();
+    await yui.close();
+    yui = undefined;
   });
 
   it("pairs an after_tool_call that carries only the session key, and drops an orphan without minting", async () => {

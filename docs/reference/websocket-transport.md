@@ -502,6 +502,8 @@ A `render` plays after the speech already queued, in the order the frames arrive
 
 The `render`, `speech`, `tool_status`, `reasoning`, and `error` frames still to come for a turn stopped that way are dropped for the newest 200 stopped turns, and its `tool_call` frames are answered `error: turn stopped`. Its `turn_end` does not lift the stop; those rules hold while the id is among those 200.
 
+Actions 1 and 2 spare an unsolicited turn that has only sent `tool_status`, so a user message or barge-in does not stop background tool work; actions 3 and 4 stop it too.
+
 #### Unsolicited turns during a hold
 
 During a hold (Rest, Focus, Quiet, Step aside, presentation mode, or screen lock), the client drops `render`, `speech`, `reasoning`, and `error` for unsolicited turns (ids not among the newest 200 client-opened turns).
