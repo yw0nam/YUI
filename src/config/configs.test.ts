@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { agentTriggerableMotionIds } from "../settings/avatar/motions/motion-catalog";
+import { FILLER_TIERS } from "../settings/voice/filler-emotions";
 import { validateAvatar } from "./validators/avatar";
 import { validateEndpoints } from "./validators/endpoints";
 import { validateGuardrails } from "./validators/guardrails";
@@ -47,6 +48,14 @@ describe("configs/endpoints.json", () => {
 
   it("keeps chat_instructions provider-neutral: no preferred caption language", () => {
     expect(ep.chat_instructions).not.toMatch(/japanese/i);
+  });
+});
+
+describe("configs/filler.json", () => {
+  it("gives every kind of filler line an emotion", () => {
+    expect(Object.keys(read("configs/filler.json").emotions).sort()).toEqual(
+      [...FILLER_TIERS].sort(),
+    );
   });
 });
 
