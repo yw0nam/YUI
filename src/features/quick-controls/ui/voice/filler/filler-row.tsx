@@ -119,10 +119,8 @@ function previewPhrase(
     const customDefault = customPool?.tool?._default;
     const isCustom = (customDefault?.length ?? 0) > 0;
     const text =
-      pool?.tool._default?.[0] ??
+      (pool ? pool.tool._default?.[0] : customDefault?.[0]) ??
       shippedPool?.tool._default?.[0] ??
-      customDefault?.[0] ??
-      Object.values(pool?.tool ?? {})[0]?.[0] ??
       "";
     return { text, isCustom };
   }

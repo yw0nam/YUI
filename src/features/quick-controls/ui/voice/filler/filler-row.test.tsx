@@ -672,10 +672,10 @@ describe("the thinking-filler section", () => {
       wantError: true,
     },
     {
-      name: "spoken with plain shows one-tone note when an emotion is set",
+      name: "spoken with plain shows no-tone note when an emotion is set",
       voiceEnabled: true,
       ended: { result: "spoken", plain: true },
-      wantText: "This voice server reads every line in one tone. Her face still shows the emotion.",
+      wantText: "This voice server has no tone for this emotion. Her face still shows it.",
     },
     {
       name: "spoken with plain shows no note when set to No emotion",
@@ -787,5 +787,33 @@ describe("the thinking-filler section", () => {
     act(() => qc.dispose());
     pages.pop();
     expect(preview.stops).toEqual([{ id: id1 }, { id: id2 }, { id: id3 }]);
+  });
+
+  it("a remounted controller on the same port ignores a late answer for the previous controller's Try", () => {
+    setLocale("en");
+    const fs = seededFiller({ language: "en" });
+    const preview = fakePreviewPort();
+    const first = buildRoot(fs, { fillerPreview: preview.port });
+
+    act(() => within(first.el).getByRole("button", { name: "Try Taking a while" }).click());
+    expect(preview.sent).toHaveLength(1);
+    const firstId = preview.sent[0].id;
+
+    // Simulates a display-language remount: first panel disposes, second mounts on the same port.
+    act(() => first.qc.dispose());
+    pages.pop();
+    const second = buildRoot(fs, { fillerPreview: preview.port });
+    const row = second.el.querySelector<HTMLElement>('[data-kind-row="long_wait"]')!;
+
+    act(() => within(row).getByRole("button", { name: "Try Taking a while" }).click());
+    expect(preview.sent).toHaveLength(2);
+    expect(preview.sent[1].id).not.toBe(firstId);
+
+    preview.emitEnded({ id: firstId, result: "failed" });
+
+    expect(
+      within(row).getByRole("button", { name: "Stop Taking a while" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(within(row).getByRole("status").textContent).toBe("");
   });
 });

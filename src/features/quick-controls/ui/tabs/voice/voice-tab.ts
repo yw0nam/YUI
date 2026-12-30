@@ -106,7 +106,6 @@ export function createVoiceTab(ctx: TabContext): TabController {
       for (const handle of views) handle.current?.entered();
     },
     left: () => {
-      audition.stop();
       fillerPreview.stop();
     },
     close: () => {

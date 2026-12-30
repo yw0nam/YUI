@@ -637,8 +637,7 @@ const ja: Record<string, string> = {
   "filler.note.turn_on_voice": "声をオンにする",
   "filler.note.no_voice": "まだ声が設定されていません。",
   "filler.note.failed": "音声サーバーがこのセリフを読めませんでした。",
-  "filler.note.plain":
-    "この音声サーバーはすべてのセリフを同じ調子で読みます。表情はそのまま出ます。",
+  "filler.note.plain": "この音声サーバーにはこの感情に合う調子がありません。表情はそのまま出ます。",
   "filler.note.busy": "いま会話中です。終わってからもう一度試してください。",
   "filler.note.away": "いま席を外しています。",
 

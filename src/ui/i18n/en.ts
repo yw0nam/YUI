@@ -632,8 +632,7 @@ const en: Record<string, string> = {
   "filler.note.turn_on_voice": "Turn on voice",
   "filler.note.no_voice": "No voice is set up yet.",
   "filler.note.failed": "The voice server could not say this line.",
-  "filler.note.plain":
-    "This voice server reads every line in one tone. Her face still shows the emotion.",
+  "filler.note.plain": "This voice server has no tone for this emotion. Her face still shows it.",
   "filler.note.busy": "She is in a conversation. Try again after.",
   "filler.note.away": "She is away right now.",
 

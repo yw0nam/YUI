@@ -632,7 +632,7 @@ const ko: Record<string, string> = {
   "filler.note.turn_on_voice": "목소리 켜기",
   "filler.note.no_voice": "아직 목소리가 설정되지 않았어요.",
   "filler.note.failed": "음성 서버가 이 대사를 읽지 못했어요.",
-  "filler.note.plain": "이 음성 서버는 모든 대사를 같은 톤으로 읽어요. 표정은 그대로 보여요.",
+  "filler.note.plain": "이 음성 서버에는 이 감정에 맞는 톤이 없어요. 표정은 그대로 보여요.",
   "filler.note.busy": "지금 대화 중이에요. 끝난 뒤에 다시 들어 보세요.",
   "filler.note.away": "지금 자리를 비웠어요.",
 

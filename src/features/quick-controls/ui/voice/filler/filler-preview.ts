@@ -55,7 +55,6 @@ export function createFillerPreviewController(deps: {
   port?: FillerPreviewPort;
   voiceOutput?: Pick<VoiceOutput, "get" | "setEnabled">;
 }): FillerPreviewController {
-  let seq = 0;
   let disposed = false;
   let active: ActiveRequest | null = null;
   let note: FillerPreviewSnapshot["note"] = null;
@@ -116,7 +115,7 @@ export function createFillerPreviewController(deps: {
       stop();
       return;
     }
-    const id = `fp-${++seq}`;
+    const id = crypto.randomUUID();
     const voiceOn = deps.voiceOutput ? deps.voiceOutput.get().enabled : true;
     active = { id, kind, emotion, voiceOn };
     note = null;

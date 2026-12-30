@@ -293,7 +293,9 @@ A Push to talk shortcut set or cleared in the **Push to talk** row on **Voice** 
 - The quit-confirm line sits in the same pools: `quit_confirm` is the line she says while she holds the Quit pill and asks before YUI quits.
 - The doze lines sit there too: `sleep_talk` as she starts a doze in the Focus armchair, and for a message that finds her asleep; then `wake_light` or `wake_deep`, by depth, once her eyes are open.
 
-The **Fillers while thinking** row under **{name}'s voice** on the **Voice** tab edits these lists per language, grouped by situation. Pressing a kind's name opens its phrases; an empty list uses the default from this file. A character's agent can rewrite the same lists, except per-tool lines, through `yui_run` (`voice.filler.phrases.<tier>`, at most 10 lines of 80 characters each).
+**Fillers while thinking** on **Voice** edits these lists per language, grouped by situation. Press a kind's name for its phrases; empty uses the default.
+
+Her agent can rewrite them, except per-tool lines, for her current filler language through `yui_run` (`voice.filler.phrases.<tier>`, up to 10 lines of 80 characters).
 
 ### The emotion of a line
 

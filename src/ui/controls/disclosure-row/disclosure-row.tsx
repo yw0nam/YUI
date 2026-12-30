@@ -14,6 +14,8 @@ export interface DisclosureRowProps extends DisclosureProps {
   tone?: "danger";
   /** The row's own on/off, named by `label`. */
   switch?: Omit<SwitchProps, "label">;
+  /** Fires when the row opens or closes. */
+  onToggle?(open: boolean): void;
 }
 
 export function DisclosureRow({
