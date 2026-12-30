@@ -43,14 +43,21 @@ const TEXTAREAS = [
 ] as const;
 
 function seededFiller(over: Partial<FillerSettings> = {}): FillerSettingsStore {
-  const settings: FillerSettings = {
+  let stored: FillerSettings = {
     enabled: true,
     language: "ja",
     customPools: {},
     customEmotions: {},
     ...over,
   };
-  return createFillerSettings({ storage: { load: () => settings, save: () => {} } });
+  return createFillerSettings({
+    storage: {
+      load: () => stored,
+      save: (s) => {
+        stored = s;
+      },
+    },
+  });
 }
 
 /** The Voice tab as the panel renders it, with the filler store injected. */

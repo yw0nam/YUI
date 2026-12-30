@@ -196,6 +196,61 @@ describe("createFillerSettings — custom emotions", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// two windows on one storage
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe("createFillerSettings — two windows on one storage", () => {
+  type Store = ReturnType<typeof createFillerSettings>;
+
+  it.each<{
+    name: string;
+    first: (store: Store) => void;
+    second: (store: Store) => void;
+    want: {
+      customPools: FillerSettings["customPools"];
+      customEmotions: FillerSettings["customEmotions"];
+    };
+  }>([
+    {
+      name: "the first stores a phrase and the second sets an emotion",
+      first: (store) => store.setCustomPool("ja", pool(["A"])),
+      second: (store) => store.setCustomEmotion("first", "happy"),
+      want: {
+        customPools: { ja: { first: ["A"], repeat: [] } },
+        customEmotions: { first: "happy" },
+      },
+    },
+    {
+      name: "the first sets an emotion and the second stores a phrase",
+      first: (store) => store.setCustomEmotion("first", "happy"),
+      second: (store) => store.setCustomPool("ja", pool(["B"])),
+      want: {
+        customPools: { ja: { first: ["B"], repeat: [] } },
+        customEmotions: { first: "happy" },
+      },
+    },
+    {
+      name: "the first sets an emotion and the second sets another kind's emotion",
+      first: (store) => store.setCustomEmotion("first", "happy"),
+      second: (store) => store.setCustomEmotion("wake_light", "curious"),
+      want: {
+        customPools: {},
+        customEmotions: { first: "happy", wake_light: "curious" },
+      },
+    },
+  ])("keeps both writes when $name", ({ first, second, want }) => {
+    const storage = makeMemStorage();
+    const a = createFillerSettings({ storage });
+    const b = createFillerSettings({ storage });
+
+    first(a);
+    second(b);
+
+    expect(storage.load()).toMatchObject(want);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // setEnabled
 // ─────────────────────────────────────────────────────────────────────────────
 

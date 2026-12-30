@@ -27,8 +27,14 @@ function seededFiller(
   settings: Omit<FillerSettings, "customEmotions"> &
     Partial<Pick<FillerSettings, "customEmotions">>,
 ) {
+  let stored: FillerSettings = { customEmotions: {}, ...settings };
   return createFillerSettings({
-    storage: { load: () => ({ customEmotions: {}, ...settings }), save: () => {} },
+    storage: {
+      load: () => stored,
+      save: (s) => {
+        stored = s;
+      },
+    },
   });
 }
 

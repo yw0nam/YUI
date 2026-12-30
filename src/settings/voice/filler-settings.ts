@@ -206,35 +206,39 @@ export function createFillerSettings(opts?: { storage?: FillerStorage; locale?: 
     current: core.current as () => Readonly<FillerSettings>,
 
     setEnabled(enabled: boolean): void {
-      core.commit({ ...core.current(), enabled });
+      core.update((current) => (current.enabled === enabled ? current : { ...current, enabled }));
     },
 
     setLanguage(language: FillerLang): void {
-      core.commit({ ...core.current(), language });
+      core.update((current) =>
+        current.language === language ? current : { ...current, language },
+      );
     },
 
     setCustomPool(lang: FillerLang, p: Partial<FillerPool>): void {
-      const current = core.current().customPools[lang];
-      // No-op when unchanged — including unset→all-empty (both mean "use config pool").
-      if (current === undefined ? isEmptyPool(p) : poolEqual(current, p)) return;
-      const newPools: Partial<Record<FillerLang, Partial<FillerPool>>> = {
-        ...core.current().customPools,
-        [lang]: copyPool(p),
-      };
-      core.commit({ ...core.current(), customPools: newPools });
+      core.update((current) => {
+        const existing = current.customPools[lang];
+        // No-op when unchanged — including unset→all-empty (both mean "use config pool").
+        if (existing === undefined ? isEmptyPool(p) : poolEqual(existing, p)) return current;
+        return {
+          ...current,
+          customPools: { ...current.customPools, [lang]: copyPool(p) },
+        };
+      });
     },
 
     setCustomEmotion(tier: FillerTier, choice: FillerEmotionChoice | null): void {
-      const current = core.current().customEmotions;
-      if (choice === null) {
-        if (current[tier] === undefined) return;
-        const next: CustomEmotions = { ...current };
-        delete next[tier];
-        core.commit({ ...core.current(), customEmotions: next });
-        return;
-      }
-      if (current[tier] === choice) return;
-      core.commit({ ...core.current(), customEmotions: { ...current, [tier]: choice } });
+      core.update((current) => {
+        const existing = current.customEmotions[tier];
+        if (choice === null) {
+          if (existing === undefined) return current;
+          const next: CustomEmotions = { ...current.customEmotions };
+          delete next[tier];
+          return { ...current, customEmotions: next };
+        }
+        if (existing === choice) return current;
+        return { ...current, customEmotions: { ...current.customEmotions, [tier]: choice } };
+      });
     },
 
     reloadFromStorage: core.reloadFromStorage,
