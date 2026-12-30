@@ -75,8 +75,8 @@ Done when: every action in the reply traces back to the user or to a step of thi
 
 ### 3. Say it
 
-Run `printenv YUI_BRIEFING_LINK` in the shell you run `briefing.py` from. When it prints a
-URL, follow § Speak of `references/delivery/link.md`. When it prints nothing, follow
+Run `echo "$YUI_BRIEFING_LINK"` in the shell you run `briefing.py` from. When it prints a
+URL, follow § Speak of `references/delivery/link.md`. When it prints an empty line, follow
 § Speak of `references/delivery/spoken.md`.
 
 Done when: the Done when of that file's § Speak holds.
