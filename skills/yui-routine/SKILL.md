@@ -136,7 +136,8 @@ for gets through, and only with its mark:
   `[TIME_SENSITIVE] It is three. Time to call the bank.` YUI removes the token before she
   speaks.
 - Nothing may stand before the token, so turn off any header the scheduler adds to a job's
-  output. The adapter's README under `integrations/` names the setting.
+  output. The adapter's README under
+  [`integrations/`](https://github.com/yw0nam/YUI/tree/main/integrations) names the setting.
 - She says it aloud in a Focus too, and the line stays on her bubble until the user presses
   Got it, writes to her, or she says something else.
 - When she is stepped aside or the screen is locked, it waits for the user's return.
