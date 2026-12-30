@@ -74,7 +74,9 @@ function Failure({ frame, onDismiss }: { frame: PluginRequestFrame; onDismiss(id
   const [open, setOpen] = useState(false);
   const [first, ...rest] = (frame.reason ?? "").trim().split("\n");
   return (
-    <div className="yui-plugin-card__failure">
+    <div
+      className={clsx("yui-plugin-card__failure", frame.code && "yui-plugin-card__failure--cause")}
+    >
       {frame.code ? (
         <PluginCause code={frame.code} place="ask" detail={frame.reason ?? ""} />
       ) : (
