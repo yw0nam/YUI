@@ -1,3 +1,7 @@
+---
+description: "Add a text-to-speech provider to YUI by writing one adapter class."
+---
+
 # Add a TTS provider
 
 A TTS provider is one adapter class. YUI ships Irodori, OpenAI, Fish Audio, Qwen3-TTS and Style-Bert-VITS2, each a subclass of `TtsProviderAdapter` in `src/io/voice/tts-providers/`. A new provider follows the same steps and touches the same files.

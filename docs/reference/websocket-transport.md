@@ -1,3 +1,7 @@
+---
+description: "The YUI WebSocket transport contract: frames, reconnect and limits between the client and a backend agent."
+---
+
 # WebSocket transport
 
 `chat_api: "websocket"` keeps one WebSocket open between each pet window and the backend. Both directions of the conversation travel over it: the client sends its turns, and the backend sends finished replies back.

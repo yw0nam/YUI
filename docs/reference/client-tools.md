@@ -1,3 +1,7 @@
+---
+description: "The contract for the tools YUI runs when the backend calls them: arguments, results and transports."
+---
+
 # Client tools
 
 A client tool is a tool YUI runs itself when the backend calls it, and this page is the contract for its built-in tools: arguments, results, the transports that carry each call, and the code that declares and runs it. A backend author reads it to make a call; a client author reads it to add a tool.

@@ -1,3 +1,7 @@
+---
+description: "Every feature of YUI, the VRM desktop companion for your AI agent, grouped by area."
+---
+
 # Features
 
 Everything YUI does, grouped by area. [What she can do](capabilities.md) covers the same in prose.

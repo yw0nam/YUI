@@ -1,3 +1,7 @@
+---
+description: "Add tools and skills to your YUI character with plugins, such as a browser."
+---
+
 # Plugins
 
 Plugins add MCP servers and skills to the backend of every character. The **Plugins** group under **Connection** is desktop-app only, in a build that runs the plugin host.

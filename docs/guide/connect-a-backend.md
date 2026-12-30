@@ -1,3 +1,7 @@
+---
+description: "Connect OpenClaw, Hermes Agent or any OpenAI-compatible model to YUI, so your desktop character has something to think with."
+---
+
 # Connect a backend
 
 Connect an agent that keeps its own memory, or any OpenAI-compatible model.

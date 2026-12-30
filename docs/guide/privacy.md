@@ -1,3 +1,7 @@
+---
+description: "What YUI sends, to whom, and what stays on your computer. YUI has no telemetry, analytics or crash reporting."
+---
+
 # Privacy
 
 YUI has no telemetry, analytics or crash reporting. It does not update itself, and new versions come from the [Releases page](https://github.com/yw0nam/YUI/releases). It has no online service of its own: what you say goes to the services you connect.

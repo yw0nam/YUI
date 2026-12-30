@@ -1,3 +1,7 @@
+---
+description: "What each tab of the YUI settings window does: Talk first, Voice, Character, Movement, Connection and General."
+---
+
 # Settings
 
 The settings window opens from **Settings…** in the tray menu or from **More**, then **Settings**, in her Character menu. It has six tabs beside her stage: **Talk first**, **Voice**, **Character**, **Movement**, **Connection** and **General**.

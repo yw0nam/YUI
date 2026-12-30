@@ -1,3 +1,7 @@
+---
+description: "The logging convention of the YUI code base: namespaces, events, fields and levels."
+---
+
 # YUI Logging Convention
 
 The logging convention covers all TypeScript in `src/` and all Rust in `src-tauri/src/`. Each area has its own table of namespaces, events, fields, and levels.

@@ -1,3 +1,7 @@
+---
+description: "A prompt you paste into Claude Code, Codex, OpenCode or Cursor so that it installs and sets up YUI for you."
+---
+
 # Install with a coding agent
 
 Paste this into any coding agent (Claude Code, Codex, OpenCode, Cursor):

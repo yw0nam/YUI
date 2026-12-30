@@ -1,3 +1,7 @@
+---
+description: "Character cards in YUI: write a persona, import and export cards, and share a character as one .yui file."
+---
+
 # Cards
 
 A card holds her persona: her name, who she is, how she talks, and how a conversation opens.

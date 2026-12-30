@@ -1,3 +1,7 @@
+---
+description: "How noticing works in YUI: the moments, the speaking reasons, the decision model and what is sent."
+---
+
 # Noticing
 
 Noticing lets her speak first when what you are working on meets one of her speaking reasons. It is off by default. The code is in `src/features/noticing/`, with the provider requests in `src/io/decision/`.

@@ -1,3 +1,7 @@
+---
+description: "Every key, click and menu that moves your YUI character."
+---
+
 # Controls
 
 Every key, click, and menu that moves her.

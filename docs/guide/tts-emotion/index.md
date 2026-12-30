@@ -1,3 +1,7 @@
+---
+description: "How each text-to-speech provider in YUI takes voice direction, such as emotion and speaking style."
+---
+
 # Voice direction
 
 > Every TTS provider declares the `voice` object its speech requests take.
