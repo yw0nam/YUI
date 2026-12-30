@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from gateway_stub import STUB_SECRETS
 from support import FakeConfig
 from yui import register
@@ -75,13 +76,23 @@ def test_the_platform_registers_a_cron_home_channel_so_deliver_yui_reaches_her(m
     assert ctx.platform.get("cron_deliver_env_var") == "YUI_HOME_CHANNEL"
 
 
-def test_a_key_on_hermes_secret_route_marks_the_platform_connected(monkeypatch):
+@pytest.mark.parametrize(
+    ("extra", "secrets", "connected"),
+    [
+        ({}, {}, False),
+        ({"key": "inline-key"}, {}, True),
+        ({}, {"YUI_PLATFORM_KEY": "scoped-key"}, True),
+    ],
+)
+def test_a_key_in_the_block_or_on_the_secret_route_marks_the_platform_connected(
+    monkeypatch, extra, secrets, connected
+):
     monkeypatch.setattr(tools, "_ctx", None)
     monkeypatch.setattr(tools, "_declared", "")
+    for name, value in secrets.items():
+        monkeypatch.setitem(STUB_SECRETS, name, value)
     ctx = FakeCtx()
-    register(ctx)
-    is_connected = ctx.platform["is_connected"]
 
-    assert is_connected(FakeConfig()) is False
-    monkeypatch.setitem(STUB_SECRETS, "YUI_PLATFORM_KEY", "scoped-key")
-    assert is_connected(FakeConfig()) is True
+    register(ctx)
+
+    assert ctx.platform["is_connected"](FakeConfig(**extra)) is connected
