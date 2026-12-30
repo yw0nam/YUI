@@ -381,7 +381,6 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
         wav,
         (v) => options.onAmplitude?.(v),
         () => {
-          if (disposed) return;
           played = true;
           onStart?.();
         },

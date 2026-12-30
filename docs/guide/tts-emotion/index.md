@@ -48,9 +48,7 @@ A filler line is client-side speech, not backend speech. Its kind can name an em
 
 The client asks the active provider adapter for that emotion's voice just before speaking the line, and the value passes the same schema check as a backend `voice`.
 
-The line's emotion also shows on her face from its first sound through its last sentence's end or skip; a line that makes no sound asks for no face.
-
-It asks once per line and shows nothing while another face is held. The armchair keeps its own face for `sleep_talk`, `wake_light` and `wake_deep`; the Quit scene's fixed face is held before `quit_confirm` starts.
+The emotion also shows on her face while the line sounds, unless another face is held ([`configuration.md`](../../reference/configuration.md#the-emotion-of-a-line)). The armchair keeps its own face for `sleep_talk`, `wake_light` and `wake_deep`, and the Quit scene holds a face of its own while she asks.
 
 A stored `"none"`, or no value in the character's setting or the config, is no emotion and gives no voice. An emotion the adapter maps to `null`, or one the active model cannot take, gives no voice either, so the line is spoken plain. Each adapter holds its own table, `emotionVoices`, in `src/io/voice/tts-providers/`; Qwen3-TTS has none.
 

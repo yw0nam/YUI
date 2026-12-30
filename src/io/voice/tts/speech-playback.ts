@@ -181,9 +181,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     tier?: FillerTier;
     /** The pipeline index of its last submitted sentence. */
     lastIndex?: number;
-    /** Asked for its face at its first sound, also when the face owner refused. */
-    faceAsked?: boolean;
-    /** The face the line holds until its last sentence ends. */
+    /** Asked once at the first sound: undefined not asked yet; null refused, no emotion or given back. */
     face?: FaceLease | null;
   };
   let open: Utterance | null = null;
@@ -218,13 +216,18 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
 
   function releaseLineFace(utterance: Utterance): void {
     const lease = utterance.face;
+    if (!lease) return;
     utterance.face = null;
-    lease?.release();
+    lease.release();
   }
 
   function releaseLineFaces(): void {
-    if (open) releaseLineFace(open);
     for (const utterance of queued) releaseLineFace(utterance);
+  }
+
+  function askLineFace(tier: FillerTier): FaceLease | null {
+    const emotion = options.asideEmotion?.(tier);
+    return emotion === undefined ? null : renderer.showFaceIfResting({ id: emotion });
   }
 
   function releaseSpeechMotion(): void {
@@ -344,16 +347,13 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     const spoken = aside.push(shown).text + aside.flush().text;
     surfaces.pushSpeech(shown);
     surfaces.endSpeech({ defer: true });
-    const faces: FaceLease[] = [];
+    let lineFace: FaceLease | null | undefined;
     const pending = pipeline.interject(spoken, options.isWritten?.(), tier, () => {
-      const emotion = options.asideEmotion?.(tier);
-      if (emotion === undefined) return;
-      const lease = renderer.showFaceIfResting({ id: emotion });
-      if (lease) faces.push(lease);
+      lineFace = askLineFace(tier);
     });
     reportAudioOwed();
     const result = await pending;
-    for (const lease of faces) lease.release();
+    lineFace?.release();
     renderer.stopMouth();
     reportAudioOwed();
     if (result === "cut") return "cut";
@@ -457,12 +457,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
         if (event.type === "start") {
           if (utterance) {
             utterance.sentenceStartFired = true;
-            if (utterance.tier !== undefined && !utterance.faceAsked) {
-              utterance.faceAsked = true;
-              const emotion = options.asideEmotion?.(utterance.tier);
-              if (emotion !== undefined) {
-                utterance.face = renderer.showFaceIfResting({ id: emotion });
-              }
+            if (utterance.tier !== undefined && utterance.face === undefined) {
+              utterance.face = askLineFace(utterance.tier);
             }
           }
           options.onSentenceStart?.();
@@ -487,7 +483,6 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
           releaseSpeechFace();
         }
         const ended = queued.shift();
-        if (ended) releaseLineFace(ended);
         if (outcome !== undefined) {
           for (const index of sentenceUtterances.keys()) {
             if (index < outcome.boundary) sentenceUtterances.delete(index);
@@ -781,6 +776,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
           return;
         }
         renderer.stopMouth();
+        releaseLineFaces();
         session.state = "held";
         parkedCalls = [];
         session.settleHeld("held");

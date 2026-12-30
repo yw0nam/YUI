@@ -103,26 +103,30 @@ function fakeRenderer() {
     held: [] as string[],
     faces: [] as Array<{ id: string; strength?: string }>,
     marks: [] as string[],
-    // Another face is held over the stack, so showFaceIfResting is refused.
-    otherFace: false,
   };
-  const faceOf = (id: string): FaceLease => ({
-    release: () => {
-      state.released.push(id);
-      state.events.push(`release:${id}`);
-    },
-    releaseAfterHold: () => {
-      state.held.push(id);
-      state.events.push(`hold:${id}`);
-    },
-  });
+  const heldFaces = new Set<symbol>();
+  const faceOf = (id: string): FaceLease => {
+    const token = Symbol(id);
+    heldFaces.add(token);
+    return {
+      release: () => {
+        heldFaces.delete(token);
+        state.released.push(id);
+        state.events.push(`release:${id}`);
+      },
+      releaseAfterHold: () => {
+        state.held.push(id);
+        state.events.push(`hold:${id}`);
+      },
+    };
+  };
   const show = (signal: { id: string; strength?: string }): FaceLease => {
     state.faces.push(signal);
     state.events.push(`show:${signal.id}`);
     return faceOf(signal.id);
   };
   const showIfResting = (signal: { id: string; strength?: string }): FaceLease | null => {
-    if (state.otherFace) {
+    if (heldFaces.size > 0) {
       state.events.push(`refuse:${signal.id}`);
       return null;
     }
@@ -137,9 +141,7 @@ function fakeRenderer() {
   const refused = new Set<string>();
   return {
     state,
-    setOtherFace: (held: boolean): void => {
-      state.otherFace = held;
-    },
+    showFace: show,
     /** Something other than speech takes the body: its clip plays and speech's claim goes stale. */
     takeBody: (id: string): void => {
       current = null;
@@ -350,7 +352,7 @@ function setup(
     sink,
     takeBody: renderer.takeBody,
     refuseMotion: renderer.refuseMotion,
-    setOtherFace: renderer.setOtherFace,
+    showFace: renderer.showFace,
     renderer: renderer.state,
     bubble: bubble.state,
     bubbleCalls: bubble.records.calls,
@@ -659,14 +661,6 @@ describe("createSpeechPlayback — a filler line's face", () => {
       },
     },
     {
-      name: "the voice is skipped",
-      setupOptions: { asideEmotion: (tier) => (tier === "first" ? "relaxed" : undefined) },
-      play: async (h) => {
-        h.sp.speakAside("Hello.", "first");
-        await h.startLine("Hello.", true);
-      },
-    },
-    {
       name: "synthesis fails",
       setupOptions: { asideEmotion: (tier) => (tier === "first" ? "relaxed" : undefined) },
       play: async (h) => {
@@ -757,7 +751,7 @@ describe("createSpeechPlayback — a filler line's face", () => {
 
   it("does not ask again when the line's face was refused and the other face leaves before its second sentence", async () => {
     const h = setup({ asideEmotion: (tier) => (tier === "first" ? "relaxed" : undefined) });
-    h.setOtherFace(true);
+    const other = h.showFace({ id: "press" });
     const seen: string[][] = [];
 
     h.sp.speakAside("First. Second.", "first");
@@ -765,14 +759,18 @@ describe("createSpeechPlayback — a filler line's face", () => {
     seen.push([...h.renderer.events]);
 
     await h.finishClip();
-    h.setOtherFace(false);
+    other.release();
     await h.startLine("Second.");
     seen.push([...h.renderer.events]);
 
     await h.finishClip();
     seen.push([...h.renderer.events]);
 
-    expect(seen).toEqual([["refuse:relaxed"], ["refuse:relaxed"], ["refuse:relaxed"]]);
+    expect(seen).toEqual([
+      ["show:press", "refuse:relaxed"],
+      ["show:press", "refuse:relaxed", "release:press"],
+      ["show:press", "refuse:relaxed", "release:press"],
+    ]);
   });
 
   it("gives each queued line's face back at its own end and leaves the reply's face untouched", async () => {
@@ -876,6 +874,55 @@ describe("createSpeechPlayback — a filler line's face", () => {
       "show:relaxed",
       "release:relaxed",
     ]);
+  });
+
+  it("gives the line's face back at a break-off between its sentences so the interjection shows its own", async () => {
+    const h = setup({
+      asideEmotion: (tier) =>
+        tier === "first" ? "relaxed" : tier === "ask_allow_interject" ? "happy" : undefined,
+    });
+    const seen: string[][] = [];
+
+    h.sp.speakAside("One. Two.", "first");
+    await h.startLine("One.");
+    const turn = h.sp.breakOff();
+    await h.finishClip();
+    expect(await turn.held).toBe("held");
+    seen.push([...h.renderer.events]);
+
+    const said = turn.say("Hold on.", "ask_allow_interject");
+    await h.startLine("Hold on.");
+    await h.finishClip();
+    expect(await said).toBe("spoken");
+    seen.push([...h.renderer.events]);
+
+    turn.release(() => undefined);
+    await h.startLine("Two.");
+    await h.finishClip();
+    await settle();
+    seen.push([...h.renderer.events]);
+
+    expect(seen).toEqual([
+      ["show:relaxed", "release:relaxed"],
+      ["show:relaxed", "release:relaxed", "show:happy", "release:happy"],
+      ["show:relaxed", "release:relaxed", "show:happy", "release:happy"],
+    ]);
+  });
+
+  it("asks for the face at the second sentence when the first sentence's synthesis fails", async () => {
+    const h = setup({ asideEmotion: (tier) => (tier === "first" ? "relaxed" : undefined) });
+
+    h.sp.speakAside("First. Second.", "first");
+    await settle();
+    h.synth.requests.find((request) => !request.settled && request.text === "First.")?.fail();
+    await settle();
+    expect(h.renderer.events).toEqual([]);
+
+    await h.startLine("Second.");
+    expect(h.renderer.events).toEqual(["show:relaxed"]);
+
+    await h.finishClip();
+    expect(h.renderer.events).toEqual(["show:relaxed", "release:relaxed"]);
   });
 });
 

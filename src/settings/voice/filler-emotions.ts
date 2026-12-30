@@ -11,6 +11,13 @@ export type CustomEmotions = Partial<Record<FillerTier, FillerEmotionChoice>>;
 /** Every kind of filler line, in the order the settings list them. */
 export const FILLER_TIERS: readonly FillerTier[] = [...LIST_TIERS, "tool"];
 
+/** The kinds the Focus armchair keeps her face for from the doze to the wake; they show no line face. */
+export const ARMCHAIR_FILLER_TIERS: ReadonlySet<FillerTier> = new Set([
+  "sleep_talk",
+  "wake_light",
+  "wake_deep",
+]);
+
 /** Every emotion a stored override or a card may name, in declaration order. */
 export const FILLER_EMOTION_CHOICES: readonly FillerEmotionChoice[] = [...EMOTION_IDS, "none"];
 

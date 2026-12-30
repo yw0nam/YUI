@@ -1046,7 +1046,7 @@ describe("wireVoicePipeline", () => {
     ]);
   });
 
-  it("speaks a filler line's user emotion in the synth request and on her face, and shows no line face for the doze and wake kinds", async () => {
+  it("speaks a filler line with the character's own emotion in the synth request and on her face, and shows no line face for the doze and wake kinds", async () => {
     const state = setup({
       emotions: { first: "happy", sleep_talk: "sleepy", wake_light: "relaxed", wake_deep: "sad" },
       customEmotions: { first: "sad" },
