@@ -8,6 +8,7 @@ import { createRemoteSurfaces, type RemoteSurfaces } from "../../io/bridge/messa
 import { createStreamBridge } from "../../io/bridge/message/stream-bridge";
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
 import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
+import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import {
   createMessageWindowController,
   listenStepAside,
@@ -50,6 +51,8 @@ export function wireMessageSurfaces(deps: {
   >;
   /** While it shows, chat goes to the unified chat window and the message window hides. */
   shown: UnifiedShown;
+  /** Reads where she stands on screen, in screen points. */
+  footprint?: ReadFootprint;
   register: (fn: () => void) => void;
 }): {
   surfaces: RoutedSurfaces;
@@ -109,7 +112,7 @@ export function wireMessageSurfaces(deps: {
   const disposeMessageWindowMode = wireMessageWindowMode({
     store: deps.messageWindowSettings,
     remote,
-    window: createMessageWindowController(deps.messageWindowSettings, deps.boundId),
+    window: createMessageWindowController(deps.messageWindowSettings, deps.boundId, deps.footprint),
     listenStepAside,
     shown: deps.shown,
     getMode,

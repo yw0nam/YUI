@@ -462,6 +462,19 @@ describe("createSettingsBridge", () => {
     expect(cb.mock.calls).toEqual([[{ chip }], [{ tab: "terminal" }], [{ chip, tab: "threads" }]]);
   });
 
+  it("delivers a Threads open request with a positive-size pet anchor rect", () => {
+    const t = createFakeTransport();
+    const a = createSettingsBridge(t, { windowKind: "pet" });
+    const b = createSettingsBridge(t, { windowKind: "threads" });
+    const cb = vi.fn();
+    b.onThreadsOpen(cb);
+    const pet = { x: 100, y: 50, width: 300, height: 600 };
+
+    a.emitThreadsOpen({ pet });
+
+    expect(cb.mock.calls).toEqual([[{ pet }]]);
+  });
+
   it("delivers a Threads open request that names a Thread, asks for no focus and carries a present id", () => {
     const t = createFakeTransport();
     const a = createSettingsBridge(t, { windowKind: "pet" });
@@ -517,6 +530,11 @@ describe("createSettingsBridge", () => {
     [{ chip: { x: 0, y: 0, width: "1", height: 1 } }],
     [{ chip: null, tab: "terminal" }],
     [{ tab: "shell" }],
+    [{ pet: null }],
+    [{ pet: { x: Number.NaN, y: 0, width: 10, height: 10 } }],
+    [{ pet: { x: 0, y: 0, width: 0, height: 10 } }],
+    [{ pet: { x: 0, y: 0, width: 10, height: -1 } }],
+    [{ pet: { x: 0, y: 0, width: "10", height: 10 } }],
   ])("ignores a Threads open request %j with a field outside the contract", (payload) => {
     const t = createFakeTransport();
     const a = createSettingsBridge(t, { windowKind: "pet" });

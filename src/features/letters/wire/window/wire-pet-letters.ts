@@ -1,5 +1,6 @@
 /** The pet window's side of its Letters window: its bridge, the opening, the user's reads and throws, and the window's lifetime. */
 
+import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
 import type { Letter, LettersStore } from "../../../../settings/letters/letters-store";
 import { createLettersBridge } from "../../io/bridge/letters-bridge";
 import { createLettersWindowController } from "../../io/window/letters-window";
@@ -13,6 +14,7 @@ export function wirePetLetters(deps: {
   onThrown(letter: Letter): void;
   openThings(): void;
   away?: { get(): boolean; subscribe(cb: (hidden: boolean) => void): () => void };
+  footprint?: ReadFootprint;
 }): {
   open(): void;
   isOpen(): boolean;
@@ -21,7 +23,7 @@ export function wirePetLetters(deps: {
   const bridge = createLettersBridge(undefined, { windowKind: "pet" });
   const controller = createLettersWindowController({
     presetId: deps.presetId,
-    rect: lettersRectBesidePet,
+    rect: (height) => lettersRectBesidePet(height, deps.footprint),
     rectInPlace: lettersRectInPlace,
     bridge: {
       ...bridge,

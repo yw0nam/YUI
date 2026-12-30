@@ -9,6 +9,7 @@ import {
 } from "../../features/ask";
 import type { HoldSource } from "../../features/step-aside";
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
+import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import { openHttpsUrl } from "../../io/window/open-https-url";
 import { presetIdForWindow } from "../../settings/preset/active-preset";
 import type { RoutedSurfaces } from "../../ui/surfaces/surfaces-router";
@@ -20,6 +21,7 @@ export function wireSideWindows(deps: {
   away: HoldSource<boolean>;
   onSessionReset: SettingsBridge["onSessionReset"];
   register: (dispose: () => void) => void;
+  footprint?: ReadFootprint;
 }): {
   askWindow: ReturnType<typeof createAskWindowController>;
   asks: ReturnType<typeof wirePetAskWindow>;
@@ -30,7 +32,7 @@ export function wireSideWindows(deps: {
   register(askBridge.dispose);
   const askWindow = createAskWindowController({
     presetId: deps.bound ? presetIdForWindow() : null,
-    rect: askRectBesidePet,
+    rect: (height) => askRectBesidePet(height, deps.footprint),
     bridge: askBridge,
     away: deps.away,
   });
@@ -49,10 +51,11 @@ export function wireSideWindows(deps: {
     openUrl: openHttpsUrl,
     avoid: async () => {
       if (!askWindow.isOpen()) return null;
-      const rect = await askRectBesidePet(1);
+      const rect = await askRectBesidePet(1, deps.footprint);
       return { side: rect.side, rect: { x: rect.x, width: rect.width } };
     },
     away: deps.away,
+    footprint: deps.footprint,
   });
   register(artifactWindow.dispose);
   register(deps.onSessionReset(() => artifactWindow.clearHistory()));

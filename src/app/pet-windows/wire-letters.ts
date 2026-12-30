@@ -10,6 +10,7 @@ import {
   trackSheetSide,
   wirePetLetters,
 } from "../../features/letters";
+import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import { screenWindow } from "../../io/window/geometry/tauri-frame-window";
 import type { Renderer } from "../../renderer/types";
 import type { LettersStore } from "../../settings/letters/letters-store";
@@ -26,6 +27,7 @@ export function wireLetters(deps: {
   away: Parameters<typeof wirePetLetters>[0]["away"];
   openThings(): void;
   register(dispose: () => void): void;
+  footprint?: ReadFootprint;
 }): { open(): void } {
   const { letters, renderer, mount, register } = deps;
   const pet = wirePetLetters({
@@ -35,12 +37,13 @@ export function wireLetters(deps: {
     onThrown: (letter) => pushLetterThrown(deps.bus, letter, Date.now()),
     openThings: deps.openThings,
     away: deps.away,
+    footprint: deps.footprint,
   });
   register(pet.dispose);
 
   const sheetSide = trackSheetSide({
     enabled: isTauri(),
-    read: async () => (await lettersRectBesidePet(1)).side,
+    read: async () => (await lettersRectBesidePet(1, deps.footprint)).side,
     onMoved: (cb) => screenWindow().onMoved(() => cb()),
   });
   register(sheetSide.dispose);

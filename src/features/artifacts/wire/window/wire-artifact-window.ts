@@ -1,6 +1,7 @@
 /** Pet window wiring for the read-only Artifact window, reopen chip, show_artifact tool and its break offer. */
 
 import type { ClientTool } from "../../../../io/chat/tools/client-tools";
+import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
 import { createLogger } from "../../../../logger";
 import { createArtifactBridge } from "../../io/bridge/artifact-bridge";
 import { createShowArtifactTool } from "../../io/show-artifact-tool";
@@ -22,6 +23,7 @@ export function wireArtifactWindow(deps: {
   openUrl(url: string): Promise<void>;
   avoid?: () => ArtifactAvoidTarget | null | Promise<ArtifactAvoidTarget | null>;
   away?: { get(): boolean; subscribe(cb: (hidden: boolean) => void): () => void };
+  footprint?: ReadFootprint;
 }): {
   tool: ClientTool;
   bindOffer(ports: ArtifactOfferPorts): void;
@@ -33,7 +35,7 @@ export function wireArtifactWindow(deps: {
   const controller = createArtifactWindowController({
     presetId: deps.presetId,
     name: deps.name,
-    rect: (kind) => artifactRectBesidePet(kind, deps.avoid),
+    rect: (kind) => artifactRectBesidePet(kind, deps.avoid, deps.footprint),
     rectInPlace: artifactRectInPlace,
     bridge,
     openUrl: deps.openUrl,

@@ -16,6 +16,7 @@ import {
   COMPANION_HANDLE_HEIGHT,
   resolveCompanionPosition,
 } from "../geometry/companion-position";
+import type { ReadFootprint } from "../geometry/footprint";
 import { createSerialQueue } from "../serial-queue";
 import { createAppWindow } from "./create-app-window";
 
@@ -115,6 +116,7 @@ export function listenStepAside(cb: (hidden: boolean) => void): () => void {
 export function createMessageWindowController(
   store: Pick<MessageWindowSettingsStore, "get" | "setMode">,
   boundId?: string | null,
+  footprint?: ReadFootprint,
 ): {
   open(): void;
   hide(): void;
@@ -129,7 +131,7 @@ export function createMessageWindowController(
             isTauri: isTauri(),
             getExisting: () => tauriMessageWindow(boundId),
             create: (position) => createTauriMessageWindow(position, boundId),
-            resolvePosition: () => resolveCompanionPosition(store.get()),
+            resolvePosition: () => resolveCompanionPosition(store.get(), footprint),
           });
         } catch (error) {
           // Speech routed to a window that never opened would vanish with no tell.

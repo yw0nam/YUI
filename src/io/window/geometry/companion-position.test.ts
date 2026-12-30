@@ -4,9 +4,37 @@
  * the monitor holding the candidate point or the pet window.
  */
 
-import { describe, expect, it } from "vitest";
-import { initialCompanionPosition } from "./companion-position";
+import { describe, expect, it, vi } from "vitest";
+import { initialCompanionPosition, resolveCompanionPosition } from "./companion-position";
 import type { ScreenMonitor } from "./screen-geometry";
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: async () => ({
+    outer: { x: 400, y: 300, width: 600, height: 600 },
+    content: { x: 400, y: 300, width: 600, height: 600 },
+  }),
+}));
+
+vi.mock("@tauri-apps/api/window", async (importOriginal) => {
+  const monitor = {
+    name: "one",
+    scaleFactor: 1,
+    position: { x: 0, y: 0 },
+    size: { width: 1440, height: 900 },
+    workArea: { position: { x: 0, y: 25 }, size: { width: 1440, height: 875 } },
+  };
+  return {
+    ...(await importOriginal<typeof import("@tauri-apps/api/window")>()),
+    availableMonitors: async () => [monitor],
+    primaryMonitor: async () => monitor,
+    getCurrentWindow: () => ({
+      label: "main",
+      scaleFactor: async () => 1,
+      outerPosition: async () => ({ x: 400, y: 300 }),
+      outerSize: async () => ({ width: 600, height: 600 }),
+    }),
+  };
+});
 
 /** One 1440×900 monitor in screen points, its work area 25 points below the top. */
 const MONITOR: ScreenMonitor = {
@@ -132,5 +160,20 @@ describe("initialCompanionPosition", () => {
         size: { width: 400, height: 44 },
       }),
     ).toEqual({ x: 2398, y: -600 });
+  });
+});
+
+describe("resolveCompanionPosition", () => {
+  it("opens beside her body box when a footprint is given", async () => {
+    const footprint = async () => ({
+      feet: { x: 500, y: 600 },
+      box: { x: 260, y: 180, width: 400, height: 420 },
+      seat: { x: 500, y: 500 },
+    });
+
+    expect(await resolveCompanionPosition({ screenX: null, screenY: null }, footprint)).toEqual({
+      x: 672,
+      y: 300,
+    });
   });
 });

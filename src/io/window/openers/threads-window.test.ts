@@ -22,6 +22,8 @@ vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
     innerPosition,
     innerSize,
+    outerPosition: innerPosition,
+    outerSize: innerSize,
     scaleFactor: async () => 2,
   }),
 }));
@@ -157,6 +159,52 @@ it("present without a Thread or a chip sends a bare no-focus request", async () 
   await vi.waitFor(() => expect(b.sent).toHaveLength(1));
 
   expect(b.sent[0]).toEqual({ focus: false, present: expect.any(String) });
+});
+
+it("sends the pet anchor from the footprint when one is given", async () => {
+  const b = bridge();
+  const controller = createThreadsWindowController({
+    bridge: b,
+    footprint: async () => ({
+      feet: { x: 110, y: 130 },
+      box: { x: 120, y: 80, width: 300, height: 600 },
+      seat: { x: 110, y: 130 },
+    }),
+  });
+
+  controller.open(CHIP);
+  await vi.waitFor(() => expect(invoke).toHaveBeenCalledTimes(1));
+  b.fire("ready");
+
+  await vi.waitFor(() =>
+    expect(b.sent).toEqual([
+      {
+        chip: { x: 110, y: 70, width: 100, height: 30 },
+        pet: { x: 120, y: 50, width: 300, height: 300 },
+      },
+    ]),
+  );
+});
+
+it("still opens and settles present when the footprint read fails", async () => {
+  const b = bridge();
+  const controller = createThreadsWindowController({
+    bridge: b,
+    footprint: async () => {
+      throw new Error("no renderer");
+    },
+  });
+  b.fire("ready");
+  const result = controller.present();
+  await vi.waitFor(() => expect(b.sent).toHaveLength(1));
+
+  expect(b.sent[0]).toEqual({
+    focus: false,
+    present: expect.any(String),
+    pet: { x: 100, y: 50, width: 400, height: 300 },
+  });
+  b.firePresented(sentId(b));
+  await expect(result).resolves.toBe("presented");
 });
 
 it("a present made before the ready report is sent with its own id once the window is ready", async () => {

@@ -2,6 +2,7 @@
 
 import type { ScreenRect } from "../../../../contract";
 import { besidePetRect } from "../../../../io/window/geometry/beside-pet";
+import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
 import { clampFrameInPlace } from "../../../../io/window/geometry/screen-geometry";
 import {
   listScreenMonitors,
@@ -16,7 +17,9 @@ const INSET_PX = 12;
 
 export const lettersRectBesidePet = (
   height: number,
-): Promise<ScreenRect & { side: "left" | "right" }> => besidePetRect(height, LETTERS_WINDOW_WIDTH);
+  footprint?: ReadFootprint,
+): Promise<ScreenRect & { side: "left" | "right" }> =>
+  besidePetRect(height, LETTERS_WINDOW_WIDTH, footprint);
 
 /** Keeps a dragged window's frame in the work area of the screen it is on, at the height it asks for. */
 export async function lettersRectInPlace(frame: ScreenRect, height: number): Promise<ScreenRect> {

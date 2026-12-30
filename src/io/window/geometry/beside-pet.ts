@@ -1,19 +1,38 @@
 /** The box beside her pet window on its roomier side, in screen points: the one read of the Ask and Letters windows. */
 
 import type { ScreenRect } from "../../../contract";
+import { createLogger } from "../../../logger";
 import { askWindowRect } from "./ask-position";
+import type { ReadFootprint } from "./footprint";
 import { listScreenMonitors, primaryScreenMonitor, screenWindow } from "./tauri-frame-window";
 import { nearestWorkArea } from "./threads-position";
+
+const log = createLogger("beside-pet");
 
 /** The work area's 12px inset on each side, which a tall page's window stops at. */
 const INSETS_PX = 24;
 
+/** Her body box beside the pet window's outer frame: the body's x and width, the window's y and height. */
+export async function petAnchorRect(footprint?: ReadFootprint): Promise<ScreenRect> {
+  const [pet, fp] = await Promise.all([
+    screenWindow().frame(),
+    footprint
+      ? footprint().catch((error) => {
+          log.warn("footprint_read_failed", { error: String(error) });
+          return null;
+        })
+      : Promise.resolve(null),
+  ]);
+  return fp ? { x: fp.box.x, y: pet.y, width: fp.box.width, height: pet.height } : pet;
+}
+
 export async function besidePetRect(
   height: number,
   width: number,
+  footprint?: ReadFootprint,
 ): Promise<ScreenRect & { side: "left" | "right" }> {
   const [pet, list, primary] = await Promise.all([
-    screenWindow().frame(),
+    petAnchorRect(footprint),
     listScreenMonitors(),
     primaryScreenMonitor(),
   ]);
