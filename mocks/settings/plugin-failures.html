@@ -1,0 +1,1717 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plugin failure reasons · #2892</title>
+<!-- Real tokens, controls, settings window, stage, plugins and Ask window stylesheets.
+     Mock-only staging (page chrome, header controls, desktop stand-in, Look A / B / C error-fold rules)
+     lives in the style block below. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../../src/ui/glyph/icon/icon.css">
+<link rel="stylesheet" href="../../src/ui/controls/button/button.css">
+<link rel="stylesheet" href="../../src/ui/controls/row/row.css">
+<link rel="stylesheet" href="../../src/ui/controls/switch/switch.css">
+<link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/disclosure/chevron.css">
+<link rel="stylesheet" href="../../src/ui/controls/disclosure-row/disclosure-row.css">
+<link rel="stylesheet" href="../../src/ui/controls/caution-row/caution-row.css">
+<link rel="stylesheet" href="../../src/ui/controls/toggletip/toggletip.css">
+<link rel="stylesheet" href="../../src/ui/controls/check-line/check-line.css">
+<link rel="stylesheet" href="../../src/ui/controls/card-window/card-window.css">
+<link rel="stylesheet" href="../../src/ui/avatar/avatar.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-window.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/tabs/tabs.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/search/settings-search.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-stage/settings-stage.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/sections/status-line/chat-status.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/plugins/plugins.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/window/ask-window.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/card/ask-card.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/plugin-request/plugin-request-card.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* ── Mock page staging (outside the drawn windows) ── */
+* { box-sizing: border-box; }
+html, body { overflow: auto; }
+html { background: var(--yui-panel-bg); }
+body {
+  margin: 0;
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+}
+
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 64px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+header { display: grid; gap: 6px; }
+h1 {
+  margin: 0;
+  font-size: var(--yui-fs-title);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.lede { margin: 0; color: var(--yui-text-dim); max-width: 86ch; }
+.mute { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); }
+
+/* ── Mock header control bar (kept strictly outside the drawn window) ── */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.bar__group { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.bar__lbl {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+  white-space: nowrap;
+}
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  overflow: hidden;
+  width: fit-content;
+}
+.seg button {
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  padding: 4px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--yui-text-dim);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.seg button + button { border-left: 1px solid var(--yui-edge); }
+.seg button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.seg button:disabled { color: var(--yui-text-mute); opacity: 0.55; cursor: default; }
+.seg button:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: -2px; }
+
+.bar__frames { margin-left: auto; }
+.mock-step {
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: transparent;
+  color: var(--yui-text);
+  cursor: pointer;
+}
+.mock-step:disabled { color: var(--yui-text-mute); cursor: default; opacity: 0.55; }
+.mock-step:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: 2px; }
+.mock-count {
+  min-width: 56px;
+  text-align: center;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.frame-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.frame-pill {
+  font: inherit;
+  font-size: var(--yui-fs-caption);
+  min-width: 28px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.frame-pill[aria-current="step"] {
+  border-color: var(--yui-accent-soft);
+  background: var(--yui-accent-faint);
+  color: var(--yui-accent-ink);
+  font-weight: 600;
+}
+.frame-pill:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: 2px; }
+
+.frame-cap {
+  margin: 2px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.frame-cap b { font-size: var(--yui-fs-head); font-weight: 600; }
+.frame-cap .mute { font-variant-numeric: tabular-nums; }
+.frame-cap__tag {
+  padding: 1px 8px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-soft);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+}
+.note {
+  margin: 0;
+  max-width: 96ch;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.55;
+}
+.note b { color: var(--yui-text); font-weight: 600; }
+
+#frame {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  align-items: flex-start;
+}
+
+.mock-surface-lbl {
+  margin: 0 0 8px;
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ── Settings window frame (real 1160 × 680 or 880 × 640) ── */
+.win {
+  position: relative;
+  display: block;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--yui-edge-strong);
+  box-shadow: var(--yui-float);
+  background: var(--yui-panel-bg);
+}
+
+.mock-stage { position: relative; }
+.mock-stage__spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--yui-stage-spot-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.mock-stage__placeholder {
+  padding: 6px 12px;
+  border: 1px dashed var(--yui-edge-strong);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-scrim);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Desktop stand-in for Ask window beside a 600 × 600 character window placeholder ── */
+.mock-desk {
+  --mock-desk-a: oklch(0.89 0.012 250);
+  --mock-desk-b: oklch(0.82 0.018 245);
+  --mock-win-edge: oklch(0.28 0.015 250 / 0.38);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: linear-gradient(135deg, var(--mock-desk-a), var(--mock-desk-b));
+  max-width: 100%;
+  overflow-x: auto;
+}
+:root[data-theme="hearth"] .mock-desk {
+  --mock-desk-a: oklch(0.23 0.012 260);
+  --mock-desk-b: oklch(0.18 0.015 275);
+  --mock-win-edge: oklch(0.92 0.012 260 / 0.32);
+}
+
+.mock-pet-ph {
+  position: relative;
+  flex: none;
+  width: 600px;
+  height: 600px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--mock-win-edge);
+  background: oklch(0.5 0.01 250 / 0.08);
+  color: var(--yui-text-dim);
+}
+.mock-pet-ph__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-scrim-strong);
+  color: var(--yui-text);
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--yui-float);
+}
+
+/* Real Ask window container: 458px total width with 24px margin on every side (matches html.yui-ask-page #app). */
+.mock-ask-host {
+  flex: none;
+  width: 458px;
+  padding: 24px;
+  border-radius: 12px;
+  outline: 1px dashed var(--mock-win-edge);
+  outline-offset: -1px;
+}
+
+/* Keep the Ask window visible immediately in the mock (no entrance delay). */
+.mock-ask-host .yui-ask-window {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── Proposed error-fold styles (Look A, Look B, Look C) ── */
+/* Shared revealed raw-error block inside Settings error lines and server lines.
+   Uses existing tokens only: --yui-field, --yui-edge, --yui-text-dim, --yui-radius-control. */
+.yui-plg-detail {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: start;
+  margin-top: 0.375rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-field);
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-caption);
+  line-height: 1.45;
+  min-width: 0;
+  width: 100%;
+  animation: yui-check-fade var(--yui-dur-fast) var(--yui-ease) both;
+}
+
+.yui-plg-detail[hidden] {
+  display: none;
+}
+
+.yui-plg-detail__raw {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  font-family: var(--yui-font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  user-select: text;
+}
+
+/* Override plugins.css `.yui-plg-err [data-variant="link"] { margin-left: auto; }` inside detail box and grouped actions. */
+.yui-plg-err .yui-plg-detail [data-variant="link"] {
+  margin-left: 0;
+  padding-left: 0;
+}
+
+/* Keep ko/ja line breaking tidy on error lines */
+.yui-plg-err:lang(ko),
+.yui-plg-sv__detail:lang(ko),
+.yui-plugin-card__failure:lang(ko) {
+  word-break: keep-all;
+}
+.yui-plg-err:lang(ja),
+.yui-plg-sv__detail:lang(ja),
+.yui-plugin-card__failure:lang(ja) {
+  line-break: strict;
+}
+/* Raw technical strings always wrap anywhere regardless of locale word-break */
+.yui-plg-detail__raw,
+.yui-plugin-card__failed {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* ── Look A: fold stands under the sentence inside the error line / server line ── */
+.yui-plg-err--a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.2rem 0.4rem;
+}
+.yui-plg-err--a > .yui-icon {
+  grid-column: 1;
+  grid-row: 1;
+}
+.yui-plg-err--a > .yui-plg-err__text {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+.yui-plg-err--a > [data-variant="link"] {
+  grid-column: 3;
+  grid-row: 1;
+  margin-left: 0;
+  white-space: nowrap;
+}
+.yui-plg-err--a > .yui-plg-fold {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  min-width: 0;
+  margin-top: 0.1rem;
+}
+.yui-plg-fold {
+  margin-top: 0.25rem;
+}
+.yui-plg-fold > summary {
+  padding: 0.125rem 0.25rem 0.125rem 0;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+}
+@media (hover: hover) and (pointer: fine) {
+  .yui-plg-fold > summary:hover {
+    color: var(--yui-text);
+  }
+}
+
+/* ── Look B: "Details" is a link on the same row as Retry; opening it shows the block under the line ── */
+.yui-plg-err--b {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+.yui-plg-err__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.25rem 0.4rem;
+  min-width: 0;
+}
+.yui-plg-err__head > .yui-icon {
+  flex: none;
+}
+.yui-plg-err__head > .yui-plg-err__text {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.yui-plg-err__acts {
+  display: inline-flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.125rem 0.5rem;
+  margin-left: auto;
+}
+.yui-plg-err .yui-plg-err__acts [data-variant="link"] {
+  margin-left: 0;
+}
+.yui-plg-sv__acts {
+  display: inline-flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 0.5rem;
+  margin-left: auto;
+}
+
+/* ── Look C: "Details" is a quiet inline link at the end of the sentence ── */
+.yui-plg-err--c {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+.yui-plg-err--c .yui-plg-err__head {
+  flex-wrap: nowrap;
+}
+.yui-plg-err--c .yui-plg-err__head > [data-variant="link"] {
+  flex: none;
+  margin-left: auto;
+}
+.yui-plg-err .yui-plg-inline-fold[data-variant="link"],
+.yui-plg-inline-fold[data-variant="link"] {
+  display: inline;
+  margin-left: 0.35em;
+  padding: 0 0.125rem;
+  color: var(--yui-text-dim);
+  text-decoration-color: currentColor;
+  font-weight: 500;
+  vertical-align: baseline;
+}
+@media (hover: hover) and (pointer: fine) {
+  .yui-plg-err .yui-plg-inline-fold[data-variant="link"]:hover:not(:disabled),
+  .yui-plg-inline-fold[data-variant="link"]:hover:not(:disabled) {
+    color: var(--yui-text);
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Ask window failed card refinements for known causes */
+.yui-plugin-card__failure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.yui-plugin-card__failure > .yui-plugin-card__failed {
+  width: 100%;
+  margin: 2px 0 4px;
+}
+.yui-plugin-card__failure > .yui-plugin-card__links {
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 2px;
+}
+.yui-plugin-card__failure > .yui-plugin-card__links .yui-btn[data-variant="link"] {
+  padding-left: 0;
+}
+
+/* Keep the Settings error row's right action from being squeezed at 140% text on narrow panels */
+@container (width <= 35rem) {
+  .yui-plg-err--c .yui-plg-err__head {
+    flex-wrap: wrap;
+  }
+  .yui-plg-err--c .yui-plg-err__head > .yui-plg-err__text {
+    flex: 1 1 11rem;
+  }
+}
+
+/* Catalog entry icon alignment on warn */
+.yui-plg-err > .yui-icon,
+.yui-plg-err__head > .yui-icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* Quiet status row above Plugins in Connection tab */
+.mock-conn-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.mock-conn-summary__state {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-plg-detail {
+    animation: none;
+  }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <span class="mute">mocks/settings · #2892</span>
+    <h1>Plugin failure reasons with next step</h1>
+    <p class="lede">Settings › Connection › Plugins (1160 × 680 and 880 × 640) and the Ask window (458 px beside a 600 × 600 character window placeholder). Known failures show one or two short translated sentences with the host's English text behind a Details fold; unknown failures stay unchanged. Compare Look A (fold under the sentence), Look B (Details on the Retry row), and Look C (quiet inline Details at the end of the sentence).</p>
+  </header>
+
+  <div class="bar" role="group" aria-label="Mock controls">
+    <div class="bar__group">
+      <span class="bar__lbl">Look</span>
+      <div class="seg" id="segLook">
+        <button type="button" data-v="a" aria-pressed="true">A · Fold under</button>
+        <button type="button" data-v="b" aria-pressed="false">B · Row link</button>
+        <button type="button" data-v="c" aria-pressed="false">C · Inline</button>
+      </div>
+    </div>
+    <div class="bar__group">
+      <span class="bar__lbl">State</span>
+      <div class="seg" id="segState">
+        <button type="button" data-v="before" aria-pressed="false">Before (today)</button>
+        <button type="button" data-v="after" aria-pressed="true">After</button>
+      </div>
+    </div>
+    <div class="bar__group">
+      <span class="bar__lbl">Fold</span>
+      <div class="seg" id="segFold">
+        <button type="button" data-v="closed" aria-pressed="true">Closed</button>
+        <button type="button" data-v="open" aria-pressed="false">Open</button>
+      </div>
+    </div>
+    <div class="bar__group">
+      <span class="bar__lbl">Theme</span>
+      <div class="seg" id="segTheme">
+        <button type="button" data-v="dawn" aria-pressed="true">Dawn</button>
+        <button type="button" data-v="hearth" aria-pressed="false">Hearth</button>
+      </div>
+    </div>
+    <div class="bar__group">
+      <span class="bar__lbl">Text</span>
+      <div class="seg" id="segScale">
+        <button type="button" data-v="1" aria-pressed="true">100%</button>
+        <button type="button" data-v="1.4" aria-pressed="false">140%</button>
+      </div>
+    </div>
+    <div class="bar__group">
+      <span class="bar__lbl">UI</span>
+      <div class="seg" id="segLang">
+        <button type="button" data-v="en" aria-pressed="true">EN</button>
+        <button type="button" data-v="ko" aria-pressed="false">KO</button>
+        <button type="button" data-v="ja" aria-pressed="false">JA</button>
+      </div>
+    </div>
+    <div class="bar__group">
+      <span class="bar__lbl">Window</span>
+      <div class="seg" id="segSize">
+        <button type="button" data-v="default" aria-pressed="true">1160 × 680</button>
+        <button type="button" data-v="min" aria-pressed="false">880 × 640</button>
+      </div>
+    </div>
+    <div class="bar__group bar__frames">
+      <button class="mock-step" type="button" id="prev">Previous</button>
+      <span class="mock-count" id="count" aria-live="polite">1 / 8</span>
+      <button class="mock-step" type="button" id="next">Next</button>
+    </div>
+  </div>
+
+  <div class="frame-nav" id="frameNav" role="navigation" aria-label="Storyboard frames"></div>
+  <p class="frame-cap" id="frameCap"></p>
+  <div id="frame"></div>
+  <p class="note" id="frameNote"></p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => [...(root || document).querySelectorAll(sel)];
+  const esc = (s) =>
+    String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  // ── Real sticker icons copied from src/ui/glyph/icon/icon-art.ts ──
+  const ICON_ART = {
+    talk: '<path d="M16 6C9.8 6 5.5 9.8 5.5 14.7c0 3 1.7 5.6 4.4 7.1L9 26l5.1-2.6c.6.1 1.3.1 1.9.1 6.2 0 10.5-3.9 10.5-8.8S22.2 6 16 6z" fill="var(--yui-icon-blush)"/><path d="M16 19.6c-3-2.1-4.7-3.8-4.7-5.8a2.5 2.5 0 0 1 4.7-1.2 2.5 2.5 0 0 1 4.7 1.2c0 2-1.7 3.7-4.7 5.8z" fill="var(--yui-icon-rose)" stroke="none"/>',
+    voice: '<path d="M5.5 13h4.3l6.4-5v16l-6.4-5H5.5z" fill="var(--yui-icon-lilac)"/><path d="M20 12.3a5.2 5.2 0 0 1 0 7.4M23.2 9.2a9.6 9.6 0 0 1 0 13.6" stroke="var(--yui-icon-rose)" stroke-width="2.4"/>',
+    char: '<path d="M14.2 14.4C11.4 9.6 5.6 8 5.6 11.4v7.4c0 3.4 5.8 1.9 8.6-1.2zM17.8 14.4c2.8-4.8 8.6-6.4 8.6-3v7.4c0 3.4-5.8 1.9-8.6-1.2z" fill="var(--yui-icon-rose)"/><path d="M14 18.6l-3.2 7 3.4-.8 1.2 1.6 1-7.2zM18 18.6l3.2 7-3.4-.8-1.2 1.6-1-7.2z" fill="var(--yui-icon-blush)"/><rect x="13.1" y="12.4" width="5.8" height="7" rx="2.2" fill="var(--yui-icon-blush)"/>',
+    move: '<path d="M5.8 11.2c1.8 1.4 4.3 1 5.4-1.4l6.3 5.8c2.4 2 5.4 2 7.5 2.8 1.6.6 1.8 2 1.8 3.8H5.8z" fill="var(--yui-icon-mint)"/><path d="M5.4 21.4h21.4v1.8a2.2 2.2 0 0 1-2.2 2.2H7.6a2.2 2.2 0 0 1-2.2-2.2z" fill="var(--yui-icon-cream)"/><path d="M14 13.2l-2 2M16.8 15.6l-2 2" stroke="var(--yui-icon-rose)" stroke-width="2.2"/>',
+    conn: '<path d="M12.4 5.6V11M19.6 5.6V11" stroke-width="2.6"/><path d="M8 11h16v3.6a8 8 0 0 1-16 0z" fill="var(--yui-icon-sky)"/><path d="M16 22.6v4.2" stroke-width="2.6"/><path d="M16 18.8c-1.8-1.3-2.7-2.2-2.7-3.4a1.5 1.5 0 0 1 2.7-.7 1.5 1.5 0 0 1 2.7.7c0 1.2-.9 2.1-2.7 3.4z" fill="var(--yui-icon-rose)" stroke="none"/>',
+    general: '<rect x="5.2" y="6.8" width="21.6" height="8" rx="4" fill="var(--yui-icon-mint)"/><circle cx="22.6" cy="10.8" r="2.7" fill="var(--yui-icon-cream)"/><rect x="5.2" y="17.4" width="21.6" height="8" rx="4" fill="var(--yui-icon-butter)"/><circle cx="9.4" cy="21.4" r="2.7" fill="var(--yui-icon-cream)"/>',
+    warn: '<path d="M14.1 6.7a2.2 2.2 0 0 1 3.8 0l9 15.7a2.2 2.2 0 0 1-1.9 3.3H7a2.2 2.2 0 0 1-1.9-3.3z" fill="var(--yui-icon-ember)"/><path d="M16 12.2v5.8" stroke="var(--yui-icon-cream)" stroke-width="2.8"/><circle cx="16" cy="21.8" r="1.6" fill="var(--yui-icon-cream)" stroke="none"/>',
+    seal: '<path d="M11.2 18.4l-2.2 8 3.8-1.2 2.4 2 .8-5.4.8 5.4 2.4-2 3.8 1.2-2.2-8z" fill="var(--yui-icon-blush)"/><path d="M13.5 6.6A2.7 2.7 0 0 1 18.5 6.6A2.7 2.7 0 0 1 22.4 9.9A2.7 2.7 0 0 1 23.3 14.9A2.7 2.7 0 0 1 20.8 19.3A2.7 2.7 0 0 1 16 21A2.7 2.7 0 0 1 11.2 19.3A2.7 2.7 0 0 1 8.7 14.9A2.7 2.7 0 0 1 9.6 9.9A2.7 2.7 0 0 1 13.5 6.6z" fill="var(--yui-icon-rose)"/><path d="M12.4 13.6l2.6 2.6 4.6-5" stroke="var(--yui-icon-cream)" stroke-width="2.6"/>',
+    people: '<circle cx="21.8" cy="11.8" r="3.4" fill="var(--yui-icon-lilac)"/><path d="M17.4 24.8v-6.6c1.2-.8 2.7-1.2 4.4-1.2 3.3 0 5 2.2 5.2 6 0 1.2-.6 1.8-1.6 1.8z" fill="var(--yui-icon-lilac)"/><circle cx="12.2" cy="11" r="4.2" fill="var(--yui-icon-mint)"/><path d="M4.8 24c.3-4.7 3-7 7.4-7s7.1 2.3 7.4 7c.1 1.2-.5 1.8-1.5 1.8H6.3c-1 0-1.6-.6-1.5-1.8z" fill="var(--yui-icon-mint)"/>',
+    plugin: '<path d="M6.4 11h5.2a3 3 0 1 1 5.6 0h5v5a3 3 0 1 1 0 5.6v4.2H6.4z" fill="var(--yui-icon-mint)"/>',
+  };
+
+  const sticker = (name, size) =>
+    `<svg class="yui-icon" data-icon="${name}" viewBox="0 0 32 32" width="${size}" height="${size}" aria-hidden="true"><g class="yui-icon__outline">${ICON_ART[name]}</g>${ICON_ART[name]}</svg>`;
+
+  const CHEV =
+    '<svg class="yui-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  const BOLD_CHEV =
+    '<svg class="yui-plg-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  const FOLD_CHEV =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  const PLUS_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  const HELP_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.6a2.6 2.6 0 1 1 3.9 2.3c-.8.4-1.3 1-1.3 1.8v.3"/><path d="M12 17v.01"/></svg>';
+
+  const TAB_DEFS = [
+    { id: "talk", icon: "talk" },
+    { id: "voice", icon: "voice" },
+    { id: "character", icon: "char" },
+    { id: "movement", icon: "move" },
+    { id: "connection", icon: "conn" },
+    { id: "general", icon: "general" },
+  ];
+
+  // ── Realistic host texts from the brief ──
+  const RAW = {
+    network:
+      "plugin catalog unavailable: error sending request for url (https://raw.githubusercontent.com/yw0nam/YUI/main/plugins/catalog.json)",
+    checksum: "checksum mismatch: herdr-0.5.0-darwin-arm64.zip",
+    noBuild: "no plugin build for this platform: herdr",
+    timeout: "timed out after 30000 ms",
+    unknownSettings: "invalid manifest: missing field 'servers'",
+    unknownAskFirst:
+      "spawn failed: EACCES permission denied (/Users/yui/.local/share/yui/plugins/weather-notes/run.sh)",
+    unknownAskRest: "exit status 126\nstderr: sh: /Users/yui/.local/share/yui/plugins/weather-notes/run.sh: Permission denied",
+  };
+
+  // ── Exact strings from src/ui/i18n/{en,ko,ja}.ts + given #2892 copy verbatim ──
+  const COPY = {
+    en: {
+      tabs: {
+        talk: "Talk first",
+        voice: "Voice",
+        character: "Character",
+        movement: "Movement",
+        connection: "Connection",
+        general: "General",
+      },
+      tablistLabel: "Settings area",
+      searchPlaceholder: "Search",
+      searchAria: "Search settings",
+      scopeOnly: "Applies to Yui only",
+      scopeEvery: "Applies to every character",
+      headMain: "Main window",
+      connectedAgent: "Connected agent",
+      agentChange: "Change",
+      pluginsTitle: "Plugins",
+      pluginsAbout: "About Plugins",
+      pluginsAddTitle: "Add a plugin: it runs programs on this computer",
+      sourceOfficial: "Official",
+      sourceCommunity: "Community",
+      version: (v) => `v${v}`,
+      install: "Install",
+      addFolder: "Add from folder…",
+      check: "Check for updates",
+      catalogFoot:
+        "Official plugins are reviewed and built in the YUI repository. Community plugins run as their authors published them. A local plugin runs directly from the folder you choose, without checking its contents.",
+      errCatalog: "Could not load the list.",
+      errInstall: "Could not install.",
+      manifestError: "Could not read the plugin's details.",
+      retry: "Retry",
+      svRunning: "Running",
+      svFailed: "Unavailable",
+      svFailedDetail: (reason) => `Failed during initialization: ${reason}`,
+      toolsN: (n) => `Tools: ${n}`,
+      log: "Log",
+      delete: "Delete",
+      // Ask window
+      askTitleAdd: "Yui wants to add a plugin",
+      askFailedTitle: "Couldn't start the plugin",
+      askFailedMore: "Show details",
+      copyError: "Copy error",
+      copied: "Copied",
+      close: "Close",
+      // Given #2892 copy verbatim (checked against en.ts page names: Settings › Connection › Plugins)
+      causeNetwork: "Couldn't get it from the internet. Check your connection and try again.",
+      causeNoBuild: "This plugin has no version for this computer.",
+      causeChecksum:
+        "The downloaded file doesn't match the published one, so it wasn't installed. Try again.",
+      causeTimeoutSettings: "The server didn't start in time. Start it again.",
+      causeTimeoutAsk:
+        "The plugin's server didn't start in time. You can start it again in Settings › Connection › Plugins.",
+      details: "Details",
+      // Mock-only sample descriptions
+      herdrSum: "Watch terminal panes and surface coding-agent threads in YUI.",
+      webFetchSum: "Fetch web pages and return readable text to the backend.",
+      communitySum: "Summarize daily RSS feeds into a morning note.",
+    },
+    ko: {
+      tabs: {
+        talk: "말걸기",
+        voice: "목소리",
+        character: "캐릭터",
+        movement: "움직임",
+        connection: "연결",
+        general: "일반",
+      },
+      tablistLabel: "설정 영역",
+      searchPlaceholder: "검색",
+      searchAria: "설정 검색",
+      scopeOnly: "Yui에만 적용",
+      scopeEvery: "모든 캐릭터에 적용",
+      headMain: "기본 창",
+      connectedAgent: "연결된 에이전트",
+      agentChange: "바꾸기",
+      pluginsTitle: "플러그인",
+      pluginsAbout: "플러그인 도움말",
+      pluginsAddTitle: "플러그인 추가: 이 컴퓨터에서 프로그램이 실행돼요",
+      sourceOfficial: "공식",
+      sourceCommunity: "커뮤니티",
+      version: (v) => `v${v}`,
+      install: "설치",
+      addFolder: "폴더에서 추가…",
+      check: "업데이트 확인",
+      catalogFoot:
+        "공식은 YUI 저장소에서 검토하고 빌드해요. 커뮤니티는 작성자가 올린 그대로예요. 로컬 플러그인은 선택한 폴더 위치에서 바로 실행되며, 내용을 따로 검사하지 않아요.",
+      errCatalog: "목록을 불러오지 못했어요.",
+      errInstall: "설치하지 못했어요.",
+      manifestError: "플러그인 정보를 읽지 못했어요.",
+      retry: "다시 시도",
+      svRunning: "실행 중",
+      svFailed: "사용할 수 없음",
+      svFailedDetail: (reason) => `초기화 단계에서 멈췄어요: ${reason}`,
+      toolsN: (n) => `도구 ${n}개`,
+      log: "로그",
+      delete: "삭제",
+      // Ask window
+      askTitleAdd: "Yui이(가) 플러그인을 추가하려고 해요",
+      askFailedTitle: "플러그인을 시작하지 못했어요",
+      askFailedMore: "자세히 보기",
+      copyError: "오류 복사",
+      copied: "복사했어요",
+      close: "닫기",
+      // Given #2892 copy verbatim (checked against ko.ts page names: 설정 › 연결 › 플러그인)
+      causeNetwork: "인터넷에서 받아오지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
+      causeNoBuild: "이 컴퓨터에서 쓸 수 있는 버전이 없는 플러그인이에요.",
+      causeChecksum: "받은 파일이 공개된 파일과 달라서 설치하지 않았어요. 다시 시도해 주세요.",
+      causeTimeoutSettings: "서버가 제시간에 시작되지 않았어요. 다시 시작해 주세요.",
+      causeTimeoutAsk:
+        "플러그인 서버가 제시간에 시작되지 않았어요. 설정 › 연결 › 플러그인에서 다시 시작할 수 있어요.",
+      details: "자세히",
+      // Mock-only sample descriptions
+      herdrSum: "터미널 창을 살펴보고 코딩 에이전트 스레드를 YUI로 전해 줘요.",
+      webFetchSum: "웹 페이지를 불러와 읽기 쉬운 글로 백엔드에 전달해요.",
+      communitySum: "구독한 RSS 글을 매일 아침 요약해 줘요.",
+    },
+    ja: {
+      tabs: {
+        talk: "話しかけ",
+        voice: "声",
+        character: "キャラクター",
+        movement: "動き",
+        connection: "接続",
+        general: "一般",
+      },
+      tablistLabel: "設定エリア",
+      searchPlaceholder: "検索",
+      searchAria: "設定を検索",
+      scopeOnly: "Yuiのみに適用",
+      scopeEvery: "すべてのキャラクターに適用",
+      headMain: "メインウィンドウ",
+      connectedAgent: "接続中のエージェント",
+      agentChange: "変更",
+      pluginsTitle: "プラグイン",
+      pluginsAbout: "プラグインについて",
+      pluginsAddTitle: "プラグインを追加：このコンピューターでプログラムが動きます",
+      sourceOfficial: "公式",
+      sourceCommunity: "コミュニティ",
+      version: (v) => `v${v}`,
+      install: "インストール",
+      addFolder: "フォルダから追加…",
+      check: "アップデートを確認",
+      catalogFoot:
+        "公式はYUIのリポジトリでレビューしてビルドしています。コミュニティは作者が公開したままです。ローカルプラグインは選んだフォルダからそのまま実行され、中身は検証しません。",
+      errCatalog: "一覧を読み込めませんでした。",
+      errInstall: "インストールできませんでした。",
+      manifestError: "プラグインの情報を読み込めませんでした。",
+      retry: "再試行",
+      svRunning: "実行中",
+      svFailed: "利用できません",
+      svFailedDetail: (reason) => `初期化の段階で止まりました: ${reason}`,
+      toolsN: (n) => `ツール${n}個`,
+      log: "ログ",
+      delete: "削除",
+      // Ask window
+      askTitleAdd: "Yuiがプラグインを追加しようとしています",
+      askFailedTitle: "プラグインを起動できませんでした",
+      askFailedMore: "詳細を見る",
+      copyError: "エラーをコピー",
+      copied: "コピーしました",
+      close: "閉じる",
+      // Given #2892 copy verbatim (checked against ja.ts page names: 設定 › 接続 › プラグイン)
+      causeNetwork: "インターネットから取得できませんでした。接続を確認して、もう一度お試しください。",
+      causeNoBuild: "このコンピューターで使えるバージョンがないプラグインです。",
+      causeChecksum:
+        "ダウンロードしたファイルが公開されているものと違うため、インストールしませんでした。もう一度お試しください。",
+      causeTimeoutSettings: "サーバーが時間内に起動しませんでした。もう一度起動してください。",
+      causeTimeoutAsk:
+        "プラグインのサーバーが時間内に起動しませんでした。設定 › 接続 › プラグインからもう一度起動できます。",
+      details: "詳細",
+      // Mock-only sample descriptions
+      herdrSum: "ターミナルを見守り、コーディングエージェントのスレッドをYUIに届けます。",
+      webFetchSum: "ウェブページを読み込み、読みやすい本文をバックエンドに渡します。",
+      communitySum: "登録したRSSフィードを毎朝まとめて届けます。",
+    },
+  };
+
+  // ── 8 Storyboard Frames ──
+  const FRAMES = [
+    {
+      id: 1,
+      short: "1 · List (network)",
+      surface: "Settings › Connection › Plugins",
+      title: "Catalog list could not load (network)",
+      note:
+        "Error line where the catalog entries stand, with Retry. Before (today) concatenates the translated lead with the raw English reqwest error; After replaces it with the translated cause and next step while folding the host error behind Details.",
+    },
+    {
+      id: 2,
+      short: "2 · Install (network)",
+      surface: "Settings › Connection › Plugins",
+      title: "Install failed (network)",
+      note:
+        "Under the catalog entry's row, with Retry. Tests long unbreakable URL wrapping inside the open Details block at 880 × 640 and 140% text.",
+    },
+    {
+      id: 3,
+      short: "3 · Install (checksum)",
+      surface: "Settings › Connection › Plugins",
+      title: "Install failed (checksum mismatch)",
+      note:
+        "Under the catalog entry's row, with Retry. Explains why the downloaded archive was rejected before offering Retry, while keeping the filename and mismatch string behind Details.",
+    },
+    {
+      id: 4,
+      short: "4 · Install (no build)",
+      surface: "Settings › Connection › Plugins",
+      title: "Install failed (no build for this computer) — no Retry",
+      note:
+        "Retry is omitted because retrying cannot create a build for this platform. Before (today) still offers Retry; After drops Retry so only the sentence and Details remain.",
+    },
+    {
+      id: 5,
+      short: "5 · Community manifest (network)",
+      surface: "Settings › Connection › Plugins",
+      title: "Community entry whose details could not be read (network)",
+      note:
+        "No Install button is shown while the entry's details are unread. Before (today) gives no Retry link either — a dead end if no plugins are installed (Check for updates is hidden). After pairs the network message with a Retry link on the entry line that reloads the list, making 'try again' actionable.",
+    },
+    {
+      id: 6,
+      short: "6 · Server timeout (Settings)",
+      surface: "Settings › Connection › Plugins",
+      title: "Installed plugin's server did not start in time",
+      note:
+        "Inside the open installed-plugin row, on PluginServerLine, with Retry. Compare how Look A keeps Details under the sentence, Look B places Details beside Retry on the server header row, and Look C keeps Details inline at the end of the sentence.",
+    },
+    {
+      id: 7,
+      short: "7 · Server timeout (Ask)",
+      surface: "Ask window (458 px) beside 600 × 600 character window",
+      title: "Ask window's failed plugin card (start timeout)",
+      note:
+        "After shows the translated sentence pointing to Settings › Connection › Plugins, the Details fold holding the raw timeout string, Copy error, and Close.",
+    },
+    {
+      id: 8,
+      short: "8 · Unknown cause",
+      surface: "Settings + Ask window",
+      title: "Unknown cause — today's look, unchanged",
+      note:
+        "Failures with no known cause keep today's exact look in both Settings and the Ask window, regardless of Before/After or Look A/B/C. On the Ask card, multi-line unknown errors still use the existing Show details fold.",
+    },
+  ];
+
+  // ── State (also reads optional query params for inspection) ──
+  const qs = new URLSearchParams(location.search);
+  const pick = (k, allowed, fallback) => {
+    const v = qs.get(k);
+    return v && allowed.includes(v) ? v : fallback;
+  };
+
+  const state = {
+    frame: Math.min(8, Math.max(1, Number(qs.get("frame")) || 1)),
+    look: pick("look", ["a", "b", "c"], "a"),
+    viewState: pick("state", ["before", "after"], "after"),
+    foldOpen: pick("fold", ["closed", "open"], "closed") === "open",
+    theme: pick("theme", ["dawn", "hearth"], "dawn"),
+    scale: pick("scale", ["1", "1.4"], "1"),
+    lang: pick("lang", ["en", "ko", "ja"], "en"),
+    size: pick("size", ["default", "min"], "default"),
+    // Track individual fold open states by id when user clicks directly in the preview
+    folds: {},
+    copiedTimers: new Map(),
+  };
+
+  const S = () => COPY[state.lang];
+
+  function isFoldOpen(id) {
+    return id in state.folds ? state.folds[id] : state.foldOpen;
+  }
+
+  // ── Shared detail box (Settings) ──
+  function detailBoxHTML(id, rawText, open) {
+    const s = S();
+    return `<div class="yui-plg-detail" id="${esc(id)}"${open ? "" : " hidden"}>
+      <span class="yui-plg-detail__raw">${esc(rawText)}</span>
+      <button class="yui-btn js-copy-err" data-variant="link" type="button" data-raw="${esc(rawText)}">${esc(s.copyError)}</button>
+    </div>`;
+  }
+
+  // ── Settings ErrLine: Before vs After (Look A / B / C) ──
+  function errLineHTML({ foldId, beforeLead, afterText, rawText, retryBefore, retryAfter, unknown }) {
+    const s = S();
+    const isBefore = unknown || state.viewState === "before";
+
+    if (isBefore) {
+      const retryBtn = retryBefore
+        ? `<button class="yui-btn js-retry" data-variant="link" type="button">${esc(s.retry)}</button>`
+        : "";
+      return `<p class="yui-plg-err" role="alert">
+        ${sticker("warn", 18)}
+        <span class="yui-plg-err__text">${esc(beforeLead)} ${esc(rawText)}</span>
+        ${retryBtn}
+      </p>`;
+    }
+
+    const open = isFoldOpen(foldId);
+    const panelId = `panel-${foldId}`;
+    const retryBtn = retryAfter
+      ? `<button class="yui-btn js-retry" data-variant="link" type="button">${esc(s.retry)}</button>`
+      : "";
+
+    if (state.look === "a") {
+      return `<div class="yui-plg-err yui-plg-err--a" role="alert">
+        ${sticker("warn", 18)}
+        <span class="yui-plg-err__text">${esc(afterText)}</span>
+        ${retryBtn}
+        <details class="yui-more yui-plg-fold js-details-fold" data-fold-id="${esc(foldId)}"${open ? " open" : ""}>
+          <summary>${CHEV}${esc(s.details)}</summary>
+          ${detailBoxHTML(panelId, rawText, true)}
+        </details>
+      </div>`;
+    }
+
+    if (state.look === "b") {
+      return `<div class="yui-plg-err yui-plg-err--b" role="alert">
+        <div class="yui-plg-err__head">
+          ${sticker("warn", 18)}
+          <span class="yui-plg-err__text">${esc(afterText)}</span>
+          <span class="yui-plg-err__acts">
+            <button class="yui-btn js-fold-btn" data-variant="link" type="button" data-fold-id="${esc(foldId)}" aria-expanded="${open}" aria-controls="${esc(panelId)}">${esc(s.details)}</button>
+            ${retryBtn}
+          </span>
+        </div>
+        ${detailBoxHTML(panelId, rawText, open)}
+      </div>`;
+    }
+
+    // Look C: quiet inline Details link right after the sentence
+    return `<div class="yui-plg-err yui-plg-err--c" role="alert">
+      <div class="yui-plg-err__head">
+        ${sticker("warn", 18)}
+        <span class="yui-plg-err__text">${esc(afterText)}<button class="yui-btn yui-plg-inline-fold js-fold-btn" data-variant="link" type="button" data-fold-id="${esc(foldId)}" aria-expanded="${open}" aria-controls="${esc(panelId)}">${esc(s.details)}</button></span>
+        ${retryBtn}
+      </div>
+      ${detailBoxHTML(panelId, rawText, open)}
+    </div>`;
+  }
+
+  // ── Settings PluginServerLine (Frame 6) ──
+  function failedServerLineHTML({ foldId, rawText }) {
+    const s = S();
+    const isBefore = state.viewState === "before";
+
+    if (isBefore) {
+      return `<div class="yui-plg-sv">
+        <span class="yui-chat-status__dot is-bad" aria-hidden="true"></span>
+        <span class="yui-plg-sv__name">herdr</span>
+        <span class="yui-plg-sv__state"><b>${esc(s.svFailed)}</b></span>
+        <button class="yui-btn js-retry" data-variant="link" type="button">${esc(s.retry)}</button>
+        <span class="yui-plg-sv__detail">${esc(s.svFailedDetail("")).trim()} <q>${esc(rawText)}</q></span>
+      </div>`;
+    }
+
+    const open = isFoldOpen(foldId);
+    const panelId = `panel-${foldId}`;
+
+    if (state.look === "a") {
+      return `<div class="yui-plg-sv">
+        <span class="yui-chat-status__dot is-bad" aria-hidden="true"></span>
+        <span class="yui-plg-sv__name">herdr</span>
+        <span class="yui-plg-sv__state"><b>${esc(s.svFailed)}</b></span>
+        <button class="yui-btn js-retry" data-variant="link" type="button">${esc(s.retry)}</button>
+        <div class="yui-plg-sv__detail">
+          <q>${esc(s.causeTimeoutSettings)}</q>
+          <details class="yui-more yui-plg-fold js-details-fold" data-fold-id="${esc(foldId)}"${open ? " open" : ""}>
+            <summary>${CHEV}${esc(s.details)}</summary>
+            ${detailBoxHTML(panelId, rawText, true)}
+          </details>
+        </div>
+      </div>`;
+    }
+
+    if (state.look === "b") {
+      return `<div class="yui-plg-sv">
+        <span class="yui-chat-status__dot is-bad" aria-hidden="true"></span>
+        <span class="yui-plg-sv__name">herdr</span>
+        <span class="yui-plg-sv__state"><b>${esc(s.svFailed)}</b></span>
+        <span class="yui-plg-sv__acts">
+          <button class="yui-btn js-fold-btn" data-variant="link" type="button" data-fold-id="${esc(foldId)}" aria-expanded="${open}" aria-controls="${esc(panelId)}">${esc(s.details)}</button>
+          <button class="yui-btn js-retry" data-variant="link" type="button">${esc(s.retry)}</button>
+        </span>
+        <div class="yui-plg-sv__detail">
+          <q>${esc(s.causeTimeoutSettings)}</q>
+          ${detailBoxHTML(panelId, rawText, open)}
+        </div>
+      </div>`;
+    }
+
+    // Look C: inline Details right after the sentence in .yui-plg-sv__detail
+    return `<div class="yui-plg-sv">
+      <span class="yui-chat-status__dot is-bad" aria-hidden="true"></span>
+      <span class="yui-plg-sv__name">herdr</span>
+      <span class="yui-plg-sv__state"><b>${esc(s.svFailed)}</b></span>
+      <button class="yui-btn js-retry" data-variant="link" type="button">${esc(s.retry)}</button>
+      <div class="yui-plg-sv__detail">
+        <q>${esc(s.causeTimeoutSettings)}</q><button class="yui-btn yui-plg-inline-fold js-fold-btn" data-variant="link" type="button" data-fold-id="${esc(foldId)}" aria-expanded="${open}" aria-controls="${esc(panelId)}">${esc(s.details)}</button>
+        ${detailBoxHTML(panelId, rawText, open)}
+      </div>
+    </div>`;
+  }
+
+  // ── Catalog entry row helper ──
+  function catalogEntryHTML({ id, source, version, summary, showInstall, errHTML }) {
+    const s = S();
+    const badgeIcon = source === "official" ? "seal" : "people";
+    const badgeText = source === "official" ? s.sourceOfficial : s.sourceCommunity;
+    return `<div>
+      <div class="yui-row">
+        <div class="yui-row__main">
+          <span class="yui-row__label">
+            ${esc(id)}
+            <span class="yui-plg-badge">${sticker(badgeIcon, 18)}${esc(badgeText)}</span>
+            ${version ? `<span class="yui-plg-ver">${esc(s.version(version))}</span>` : ""}
+          </span>
+          ${summary ? `<span class="yui-row__sub"><span class="yui-plg-sum">${esc(summary)}</span></span>` : ""}
+        </div>
+        ${
+          showInstall
+            ? `<div class="yui-plg-side"><button class="yui-btn" data-size="sm" type="button">${esc(s.install)}</button></div>`
+            : ""
+        }
+      </div>
+      ${errHTML || ""}
+    </div>`;
+  }
+
+  // ── Plugins group content per Settings frame ──
+  function pluginsGroupHTML(frameId) {
+    const s = S();
+
+    const installedRunningRow = `<div class="yui-disclosure-row yui-plg-row">
+      <div class="yui-disclosure-row__switch">
+        <button class="yui-switch" type="button" role="switch" aria-checked="true" aria-label="web-fetch"></button>
+      </div>
+      <details>
+        <summary class="yui-disclosure-row__head">
+          <span class="yui-disclosure-row__text">
+            <span class="yui-row__label">web-fetch</span>
+            <span class="yui-disclosure-row__value">${esc(s.sourceOfficial)} · ${esc(s.svRunning)}</span>
+          </span>
+          ${CHEV}
+        </summary>
+        <div class="yui-disclosure-row__body">
+          <div class="yui-plg">
+            <div class="yui-plg-about">
+              <span class="yui-plg-badge">${sticker("seal", 18)}${esc(s.sourceOfficial)}</span>
+              <span class="yui-plg-ver">${esc(s.version("1.2.0"))}</span>
+              <p class="yui-plg-sum">${esc(s.webFetchSum)}</p>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>`;
+
+    if (frameId === 6) {
+      // Frame 6: Installed plugin row open on failed server line (timeout)
+      const failedPluginRow = `<div class="yui-disclosure-row yui-plg-row">
+        <div class="yui-disclosure-row__switch">
+          <button class="yui-switch" type="button" role="switch" aria-checked="true" aria-label="herdr"></button>
+        </div>
+        <details open>
+          <summary class="yui-disclosure-row__head">
+            <span class="yui-disclosure-row__text">
+              <span class="yui-row__label">herdr</span>
+              <span class="yui-disclosure-row__value">${esc(s.sourceOfficial)} · ${esc(s.svFailed)}</span>
+            </span>
+            ${CHEV}
+          </summary>
+          <div class="yui-disclosure-row__body">
+            <div class="yui-plg" data-pid="herdr">
+              <div class="yui-plg-about">
+                <span class="yui-plg-badge">${sticker("seal", 18)}${esc(s.sourceOfficial)}</span>
+                <span class="yui-plg-ver">${esc(s.version("0.5.0"))}</span>
+                <p class="yui-plg-sum">${esc(s.herdrSum)}</p>
+              </div>
+              ${failedServerLineHTML({ foldId: "f6-sv", rawText: RAW.timeout })}
+              <div class="yui-row yui-row--action">
+                <div class="yui-plg-acts">
+                  <button class="yui-btn" data-variant="link" type="button" aria-expanded="false">${BOLD_CHEV}${esc(s.log)}</button>
+                  <button class="yui-btn yui-plg-acts__end" data-variant="quiet" data-size="sm" type="button">${esc(s.delete)}</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>`;
+
+      return `<div class="yui-tabgroup" data-scope="all">
+        <div class="yui-tabgroup__head">
+          <h2 class="yui-tabgroup__title">${esc(s.pluginsTitle)}</h2>
+          <button class="yui-btn yui-toggletip" data-variant="quiet" data-size="sm" data-icon-only="" type="button" aria-label="${esc(s.pluginsAbout)}">${HELP_SVG}</button>
+          <span class="yui-tabgroup__scope">${esc(s.scopeEvery)}</span>
+        </div>
+        <div class="yui-group">${failedPluginRow}</div>
+        <details class="yui-caution-row yui-plg-catalog">
+          <summary class="yui-caution-row__head">
+            ${sticker("warn", 26)}
+            <span class="yui-caution-row__title">${esc(s.pluginsAddTitle)}</span>
+            ${CHEV}
+          </summary>
+          <div class="yui-caution-row__body">
+            <p>${esc(s.catalogFoot)}</p>
+          </div>
+        </details>
+      </div>`;
+    }
+
+    // Frames 1, 2, 3, 4, 5, 8: Catalog CautionRow open
+    let catalogEntries = "";
+    if (frameId === 1) {
+      catalogEntries = `<div>${errLineHTML({
+        foldId: "f1-cat",
+        beforeLead: s.errCatalog,
+        afterText: s.causeNetwork,
+        rawText: RAW.network,
+        retryBefore: true,
+        retryAfter: true,
+        unknown: false,
+      })}</div>`;
+    } else if (frameId === 2) {
+      catalogEntries =
+        catalogEntryHTML({
+          id: "herdr",
+          source: "official",
+          version: "0.5.0",
+          summary: s.herdrSum,
+          showInstall: true,
+          errHTML: errLineHTML({
+            foldId: "f2-inst",
+            beforeLead: s.errInstall,
+            afterText: s.causeNetwork,
+            rawText: RAW.network,
+            retryBefore: true,
+            retryAfter: true,
+            unknown: false,
+          }),
+        }) +
+        catalogEntryHTML({
+          id: "daily-digest",
+          source: "community",
+          version: "0.2.1",
+          summary: s.communitySum,
+          showInstall: true,
+        });
+    } else if (frameId === 3) {
+      catalogEntries =
+        catalogEntryHTML({
+          id: "herdr",
+          source: "official",
+          version: "0.5.0",
+          summary: s.herdrSum,
+          showInstall: true,
+          errHTML: errLineHTML({
+            foldId: "f3-sum",
+            beforeLead: s.errInstall,
+            afterText: s.causeChecksum,
+            rawText: RAW.checksum,
+            retryBefore: true,
+            retryAfter: true,
+            unknown: false,
+          }),
+        }) +
+        catalogEntryHTML({
+          id: "daily-digest",
+          source: "community",
+          version: "0.2.1",
+          summary: s.communitySum,
+          showInstall: true,
+        });
+    } else if (frameId === 4) {
+      catalogEntries =
+        catalogEntryHTML({
+          id: "herdr",
+          source: "official",
+          version: "0.5.0",
+          summary: s.herdrSum,
+          showInstall: true,
+          errHTML: errLineHTML({
+            foldId: "f4-nobuild",
+            beforeLead: s.errInstall,
+            afterText: s.causeNoBuild,
+            rawText: RAW.noBuild,
+            retryBefore: true,
+            retryAfter: false,
+            unknown: false,
+          }),
+        }) +
+        catalogEntryHTML({
+          id: "daily-digest",
+          source: "community",
+          version: "0.2.1",
+          summary: s.communitySum,
+          showInstall: true,
+        });
+    } else if (frameId === 5) {
+      catalogEntries =
+        catalogEntryHTML({
+          id: "daily-digest",
+          source: "community",
+          version: null,
+          summary: null,
+          showInstall: false,
+          errHTML: errLineHTML({
+            foldId: "f5-comm",
+            beforeLead: s.manifestError,
+            afterText: s.causeNetwork,
+            rawText: RAW.network,
+            retryBefore: false,
+            retryAfter: true,
+            unknown: false,
+          }),
+        }) +
+        catalogEntryHTML({
+          id: "herdr",
+          source: "official",
+          version: "0.5.0",
+          summary: s.herdrSum,
+          showInstall: true,
+        });
+    } else if (frameId === 8) {
+      catalogEntries = catalogEntryHTML({
+        id: "herdr",
+        source: "official",
+        version: "0.5.0",
+        summary: s.herdrSum,
+        showInstall: true,
+        errHTML: errLineHTML({
+          foldId: "f8-unk",
+          beforeLead: s.errInstall,
+          afterText: s.errInstall,
+          rawText: RAW.unknownSettings,
+          retryBefore: true,
+          retryAfter: true,
+          unknown: true,
+        }),
+      });
+    }
+
+    return `<div class="yui-tabgroup" data-scope="all">
+      <div class="yui-tabgroup__head">
+        <h2 class="yui-tabgroup__title">${esc(s.pluginsTitle)}</h2>
+        <button class="yui-btn yui-toggletip" data-variant="quiet" data-size="sm" data-icon-only="" type="button" aria-label="${esc(s.pluginsAbout)}">${HELP_SVG}</button>
+        <span class="yui-tabgroup__scope">${esc(s.scopeEvery)}</span>
+      </div>
+      <div class="yui-group">${installedRunningRow}</div>
+      <details class="yui-caution-row yui-plg-catalog" open>
+        <summary class="yui-caution-row__head">
+          ${sticker("warn", 26)}
+          <span class="yui-caution-row__title">${esc(s.pluginsAddTitle)}</span>
+          ${CHEV}
+        </summary>
+        <div class="yui-caution-row__body">
+          ${catalogEntries}
+          <div class="yui-row yui-row--action">
+            <button class="yui-btn" data-size="sm" type="button">${PLUS_SVG}${esc(s.addFolder)}</button>
+            <button class="yui-btn" data-variant="link" type="button">${esc(s.check)}</button>
+          </div>
+          <p>${esc(s.catalogFoot)}</p>
+        </div>
+      </details>
+    </div>`;
+  }
+
+  // ── Settings window shell (1160 × 680 or 880 × 640) ──
+  function settingsWindowHTML(frameId) {
+    const s = S();
+    const g = state.size === "min" ? { w: 880, h: 640 } : { w: 1160, h: 680 };
+    const fits = Math.min(g.h - 80, (g.w - 480) * 1.5);
+    const spotH = Math.round(Math.min(900, Math.max(560, fits)));
+    const spotW = Math.round((spotH * 2) / 3);
+
+    return `<div class="win" id="mockWin" lang="${state.lang}" style="width:${g.w + 2}px;height:${g.h + 2}px">
+      <div style="display:flex;height:100%">
+        <div class="yui-settings-stage mock-stage" style="--yui-stage-spot-w:${spotW}px;--yui-stage-spot-h:${spotH}px">
+          <div class="mock-stage__spot">
+            <span class="mock-stage__placeholder">Yui stage · ${spotW} × ${spotH}</span>
+          </div>
+          <div class="yui-settings-stage__foot">
+            <div class="yui-settings-stage__plate">
+              <span class="yui-uc__dot" style="--yui-uc-size:40px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 14)"></span>
+              <div class="yui-settings-stage__text">
+                <span class="yui-settings-stage__name" title="Yui">Yui</span>
+                <span class="yui-settings-stage__line"><span class="yui-settings-stage__meta">${esc(s.headMain)}</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="yui-settings-panel">
+          <div class="yui-quick" role="dialog" aria-label="Settings" data-text-scale="${state.scale}">
+            <div class="yui-quick__panel">
+              <div class="yui-tabs" role="tablist" aria-label="${esc(s.tablistLabel)}">
+                ${TAB_DEFS.map(
+                  (t) => `<button type="button" role="tab" class="yui-tabs__tab" aria-selected="${t.id === "connection"}" aria-label="${esc(s.tabs[t.id])}">
+                    ${sticker(t.icon, 26)}
+                    <span class="yui-tabs__label">${esc(s.tabs[t.id])}</span>
+                  </button>`,
+                ).join("")}
+              </div>
+              <div class="yui-quick__heading">
+                <h1 class="yui-tabpanel__title">${esc(s.tabs.connection)}</h1>
+                <p class="yui-tabpanel__scope">${esc(s.scopeOnly)}</p>
+                <input class="yui-search__input" type="search" placeholder="${esc(s.searchPlaceholder)}" aria-label="${esc(s.searchAria)}" autocomplete="off" spellcheck="false">
+              </div>
+              <div class="yui-quick__body" id="yuiQuickBody">
+                <div class="yui-tabpanel" role="tabpanel" aria-label="${esc(s.tabs.connection)}">
+                  <div class="yui-tabgroup" data-scope="character">
+                    <div class="yui-group">
+                      <div class="yui-row">
+                        <div class="yui-row__main">
+                          <span class="yui-row__label">
+                            <span class="yui-chat-status__dot is-ok" aria-hidden="true"></span>
+                            Hermes Agent
+                          </span>
+                          <span class="yui-row__sub">${esc(s.connectedAgent)}</span>
+                        </div>
+                        <button class="yui-btn" data-variant="link" type="button">${esc(s.agentChange)}</button>
+                      </div>
+                    </div>
+                  </div>
+                  ${pluginsGroupHTML(frameId)}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // ── Ask window beside a 600 × 600 character window placeholder (Frames 7 and 8) ──
+  function askWindowHTML({ unknown }) {
+    const s = S();
+    const isBefore = unknown || state.viewState === "before";
+    let bodyHTML = "";
+
+    if (unknown) {
+      const foldId = "f8-ask";
+      const open = isFoldOpen(foldId);
+      const fullRaw = `${RAW.unknownAskFirst}\n${RAW.unknownAskRest}`;
+      bodyHTML = `<div class="yui-plugin-card__failure">
+        <p class="yui-plugin-card__failed-title">${esc(s.askFailedTitle)}</p>
+        <pre class="yui-plugin-card__failed" role="alert">${esc(RAW.unknownAskFirst)}</pre>
+        <button class="yui-btn yui-plugin-card__toggle js-fold-btn" data-variant="quiet" data-size="sm" type="button" data-fold-id="${esc(foldId)}" aria-expanded="${open}" aria-controls="panel-${esc(foldId)}">${FOLD_CHEV}${esc(s.askFailedMore)}</button>
+        <pre class="yui-plugin-card__failed" id="panel-${esc(foldId)}"${open ? "" : " hidden"}>${esc(RAW.unknownAskRest)}</pre>
+        <div class="yui-plugin-card__links">
+          <button class="yui-btn js-copy-err" data-variant="link" type="button" data-raw="${esc(fullRaw)}">${esc(s.copyError)}</button>
+          <button class="yui-btn" data-variant="link" type="button">${esc(s.close)}</button>
+        </div>
+      </div>`;
+    } else if (isBefore) {
+      bodyHTML = `<div class="yui-plugin-card__failure">
+        <p class="yui-plugin-card__failed-title">${esc(s.askFailedTitle)}</p>
+        <pre class="yui-plugin-card__failed" role="alert">${esc(RAW.timeout)}</pre>
+        <div class="yui-plugin-card__links">
+          <button class="yui-btn js-copy-err" data-variant="link" type="button" data-raw="${esc(RAW.timeout)}">${esc(s.copyError)}</button>
+          <button class="yui-btn" data-variant="link" type="button">${esc(s.close)}</button>
+        </div>
+      </div>`;
+    } else {
+      const foldId = "f7-ask";
+      const open = isFoldOpen(foldId);
+      const panelId = `panel-${foldId}`;
+
+      if (state.look === "a") {
+        // Look A: FoldToggle under the sentence, opening raw text; Copy error and Close below.
+        bodyHTML = `<div class="yui-plugin-card__failure">
+          <p class="yui-plugin-card__failed-title" role="alert">${esc(s.causeTimeoutAsk)}</p>
+          <button class="yui-btn yui-plugin-card__toggle js-fold-btn" data-variant="quiet" data-size="sm" type="button" data-fold-id="${esc(foldId)}" aria-expanded="${open}" aria-controls="${esc(panelId)}">${FOLD_CHEV}${esc(s.details)}</button>
+          <pre class="yui-plugin-card__failed" id="${esc(panelId)}"${open ? "" : " hidden"}>${esc(RAW.timeout)}</pre>
+          <div class="yui-plugin-card__links">
+            <button class="yui-btn js-copy-err" data-variant="link" type="button" data-raw="${esc(RAW.timeout)}">${esc(s.copyError)}</button>
+            <button class="yui-btn" data-variant="link" type="button">${esc(s.close)}</button>
+          </div>
+        </div>`;
+      } else if (state.look === "b") {
+        // Look B: Details is a link on the same row as Copy error and Close; opening shows the raw block under the row.
+        bodyHTML = `<div class="yui-plugin-card__failure">
+          <p class="yui-plugin-card__failed-title" role="alert">${esc(s.causeTimeoutAsk)}</p>
+          <div class="yui-plugin-card__links">
+            <button class="yui-btn js-fold-btn" data-variant="link" type="button" data-fold-id="${esc(foldId)}" aria-expanded="${open}" aria-controls="${esc(panelId)}">${esc(s.details)}</button>
+            <button class="yui-btn js-copy-err" data-variant="link" type="button" data-raw="${esc(RAW.timeout)}">${esc(s.copyError)}</button>
+            <button class="yui-btn" data-variant="link" type="button">${esc(s.close)}</button>
+          </div>
+          <pre class="yui-plugin-card__failed" id="${esc(panelId)}"${open ? "" : " hidden"}>${esc(RAW.timeout)}</pre>
+        </div>`;
+      } else {
+        // Look C: quiet inline Details link right after the sentence; links row keeps only Copy error and Close.
+        bodyHTML = `<div class="yui-plugin-card__failure">
+          <p class="yui-plugin-card__failed-title" role="alert">${esc(s.causeTimeoutAsk)}<button class="yui-btn yui-plg-inline-fold js-fold-btn" data-variant="link" type="button" data-fold-id="${esc(foldId)}" aria-expanded="${open}" aria-controls="${esc(panelId)}">${esc(s.details)}</button></p>
+          <pre class="yui-plugin-card__failed" id="${esc(panelId)}"${open ? "" : " hidden"}>${esc(RAW.timeout)}</pre>
+          <div class="yui-plugin-card__links">
+            <button class="yui-btn js-copy-err" data-variant="link" type="button" data-raw="${esc(RAW.timeout)}">${esc(s.copyError)}</button>
+            <button class="yui-btn" data-variant="link" type="button">${esc(s.close)}</button>
+          </div>
+        </div>`;
+      }
+    }
+
+    return `<div class="mock-desk" lang="${state.lang}">
+      <div class="mock-pet-ph" aria-label="Character window placeholder, 600 by 600">
+        <span class="mock-pet-ph__badge">
+          <span class="yui-uc__dot" style="--yui-uc-size:24px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 14)"></span>
+          Yui · 600 × 600
+        </span>
+        <span class="mute">Character window placeholder</span>
+      </div>
+      <div class="mock-ask-host" aria-label="Ask window, 458 px wide">
+        <section class="yui-card-window yui-ask-window is-entered" role="dialog" aria-label="Yui" data-side="right">
+          <div class="yui-card-window__head yui-ask-window__head" data-kind="plugin">
+            <span class="yui-card-window__kind">${sticker("plugin", 60)}</span>
+            <div class="yui-card-window__titles">
+              <div class="yui-card-window__title-row">
+                <div class="yui-card-window__title yui-ask-window__title">${esc(s.askTitleAdd)}</div>
+              </div>
+              <div class="yui-card-window__meta">
+                <span class="yui-uc__dot" style="--yui-uc-size:20px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 14)"></span>
+              </div>
+            </div>
+          </div>
+          <div class="yui-ask-window__pages">
+            <div class="yui-ask-window__page">
+              <section class="yui-ask-card yui-settings-card yui-plugin-card is-phase">
+                ${bodyHTML}
+              </section>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>`;
+  }
+
+  // ── Render ──
+  function syncRootAttrs() {
+    if (state.theme === "hearth") document.documentElement.setAttribute("data-theme", "hearth");
+    else document.documentElement.removeAttribute("data-theme");
+    document.documentElement.style.setProperty("--yui-text-scale", state.scale);
+    document.documentElement.setAttribute("lang", state.lang);
+  }
+
+  function syncToolbar() {
+    const syncSeg = (id, val) => {
+      for (const b of $$(`#${id} button`)) {
+        b.setAttribute("aria-pressed", String(b.dataset.v === val));
+      }
+    };
+    syncSeg("segLook", state.look);
+    syncSeg("segState", state.viewState);
+    syncSeg("segFold", state.foldOpen ? "open" : "closed");
+    syncSeg("segTheme", state.theme);
+    syncSeg("segScale", state.scale);
+    syncSeg("segLang", state.lang);
+    syncSeg("segSize", state.size);
+
+    // Disable Fold toggle when in Before on frames 1-7 (no Details fold exists in Before on 1-7)
+    const noFold = state.viewState === "before" && state.frame !== 8;
+    for (const b of $$("#segFold button")) b.disabled = noFold;
+
+    // Disable Window size buttons on Ask-only Frame 7 (Ask keeps its real 458px width)
+    const askOnly = state.frame === 7;
+    for (const b of $$("#segSize button")) b.disabled = askOnly;
+
+    $("#count").textContent = `${state.frame} / ${FRAMES.length}`;
+    $("#prev").disabled = state.frame <= 1;
+    $("#next").disabled = state.frame >= FRAMES.length;
+
+    const nav = $("#frameNav");
+    nav.innerHTML = FRAMES.map(
+      (f) =>
+        `<button type="button" class="frame-pill" data-frame="${f.id}" aria-current="${f.id === state.frame ? "step" : "false"}">${esc(f.short)}</button>`,
+    ).join("");
+  }
+
+  function render() {
+    syncRootAttrs();
+    syncToolbar();
+
+    const meta = FRAMES[state.frame - 1];
+    const lookLabels = { a: "Look A · Fold under", b: "Look B · Row link", c: "Look C · Inline" };
+    const stateTag =
+      state.frame === 8
+        ? "Unchanged (unknown cause)"
+        : state.viewState === "before"
+          ? "Before (today)"
+          : `After · ${lookLabels[state.look]}`;
+
+    $("#frameCap").innerHTML =
+      `<b>Frame ${meta.id}: ${esc(meta.title)}</b>` +
+      `<span class="frame-cap__tag">${esc(stateTag)}</span>` +
+      `<span class="mute">${esc(meta.surface)}</span>`;
+
+    $("#frameNote").textContent = meta.note;
+
+    const host = $("#frame");
+    if (state.frame === 7) {
+      host.innerHTML = askWindowHTML({ unknown: false });
+    } else if (state.frame === 8) {
+      host.innerHTML =
+        `<div><p class="mock-surface-lbl">Settings › Connection › Plugins (unchanged)</p>${settingsWindowHTML(8)}</div>` +
+        `<div><p class="mock-surface-lbl">Ask window · 458 px beside 600 × 600 character window (unchanged)</p>${askWindowHTML({ unknown: true })}</div>`;
+    } else {
+      host.innerHTML = settingsWindowHTML(state.frame);
+    }
+
+    wireInteractions(host);
+    scrollErrorIntoView(host);
+  }
+
+  function scrollErrorIntoView(host) {
+    const body = $("#yuiQuickBody", host);
+    if (!body) return;
+    const focus = $(".yui-plg-err, .yui-plg-sv", body);
+    if (!focus) return;
+    const br = body.getBoundingClientRect();
+    const fr = focus.getBoundingClientRect();
+    if (fr.bottom > br.bottom - 12) {
+      body.scrollTop += fr.bottom - br.bottom + 16;
+    }
+  }
+
+  function wireInteractions(host) {
+    // Native <details> folds (Look A in Settings)
+    for (const det of $$(".js-details-fold", host)) {
+      det.addEventListener("toggle", () => {
+        const id = det.dataset.foldId;
+        state.folds[id] = det.open;
+        if (det.open) scrollErrorIntoView(host);
+      });
+    }
+
+    // Button-toggled folds (Look B, Look C, Ask window)
+    for (const btn of $$(".js-fold-btn", host)) {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.foldId;
+        const next = !isFoldOpen(id);
+        state.folds[id] = next;
+        btn.setAttribute("aria-expanded", String(next));
+        const panel = document.getElementById(btn.getAttribute("aria-controls"));
+        if (panel) panel.hidden = !next;
+        if (next) scrollErrorIntoView(host);
+      });
+    }
+
+    // Copy error -> Copied for 2s (reuses existing app behaviour)
+    for (const btn of $$(".js-copy-err", host)) {
+      btn.addEventListener("click", () => {
+        const raw = btn.dataset.raw || "";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(raw).catch(() => {});
+        }
+        const s = S();
+        btn.textContent = s.copied;
+        const prev = state.copiedTimers.get(btn);
+        if (prev) clearTimeout(prev);
+        state.copiedTimers.set(
+          btn,
+          setTimeout(() => {
+            btn.textContent = S().copyError;
+          }, 2000),
+        );
+      });
+    }
+  }
+
+  // ── Toolbar & keyboard wiring ──
+  function bindSeg(id, onPick) {
+    $(`#${id}`).addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-v]");
+      if (!btn || btn.disabled) return;
+      onPick(btn.dataset.v);
+      render();
+    });
+  }
+
+  bindSeg("segLook", (v) => {
+    state.look = v;
+  });
+  bindSeg("segState", (v) => {
+    state.viewState = v;
+  });
+  bindSeg("segFold", (v) => {
+    state.foldOpen = v === "open";
+    state.folds = {};
+  });
+  bindSeg("segTheme", (v) => {
+    state.theme = v;
+  });
+  bindSeg("segScale", (v) => {
+    state.scale = v;
+  });
+  bindSeg("segLang", (v) => {
+    state.lang = v;
+  });
+  bindSeg("segSize", (v) => {
+    state.size = v;
+  });
+
+  $("#prev").addEventListener("click", () => {
+    if (state.frame > 1) {
+      state.frame -= 1;
+      render();
+    }
+  });
+  $("#next").addEventListener("click", () => {
+    if (state.frame < FRAMES.length) {
+      state.frame += 1;
+      render();
+    }
+  });
+  $("#frameNav").addEventListener("click", (e) => {
+    const pill = e.target.closest("button[data-frame]");
+    if (!pill) return;
+    state.frame = Number(pill.dataset.frame);
+    render();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target && e.target.closest("input, textarea, select")) return;
+    if (e.key === "ArrowLeft" && state.frame > 1) {
+      e.preventDefault();
+      state.frame -= 1;
+      render();
+    } else if (e.key === "ArrowRight" && state.frame < FRAMES.length) {
+      e.preventDefault();
+      state.frame += 1;
+      render();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
