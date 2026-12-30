@@ -17,10 +17,10 @@ class FakeCtx:
         self.platform: dict = {}
         self.tools: list[dict] = []
         self.cli: dict = {}
-        self.skills: list[tuple[str, object]] = []
+        self.skills: list[tuple[str, object, str]] = []
 
-    def register_skill(self, name, path) -> None:
-        self.skills.append((name, path))
+    def register_skill(self, name, path, description="") -> None:
+        self.skills.append((name, path, description))
 
     def register_tool(self, **kwargs) -> None:
         self.tools.append(kwargs)
@@ -38,7 +38,10 @@ class FakeCtx:
 def test_register_registers_the_shared_skills_and_not_the_platform_ones(monkeypatch, tmp_path):
     speaking = tmp_path / "skills" / "yui-speaking" / "SKILL.md"
     speaking.parent.mkdir(parents=True)
-    speaking.write_text("---\nname: yui-speaking\n---\n", encoding="utf-8")
+    speaking.write_text(
+        "---\nname: yui-speaking\ndescription: Read when you answer as a character.\n---\n",
+        encoding="utf-8",
+    )
     installer = tmp_path / "skills" / "yui-platform-install" / "SKILL.md"
     installer.parent.mkdir(parents=True)
     installer.write_text("---\nname: yui-platform-install\n---\n", encoding="utf-8")
@@ -49,7 +52,7 @@ def test_register_registers_the_shared_skills_and_not_the_platform_ones(monkeypa
 
     register(ctx)
 
-    assert ctx.skills == [("yui-speaking", speaking.resolve())]
+    assert ctx.skills == [("yui-speaking", speaking.resolve(), "Read when you answer as a character.")]
 
 
 def test_the_platform_hint_sends_long_independent_work_to_a_background_delegation(monkeypatch):
