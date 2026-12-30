@@ -3,7 +3,7 @@ import { CHANNEL_APPROVAL_NATIVE_RUNTIME_CONTEXT_CAPABILITY } from "openclaw/plu
 import { registerChannelRuntimeContext } from "openclaw/plugin-sdk/channel-runtime-context";
 import type { ChannelGatewayContextV2 } from "openclaw/plugin-sdk/core";
 import { Asks } from "../asks/asks.js";
-import { BACKGROUND_RUN_TTL_MS, BackgroundRuns } from "../activity/background-runs.js";
+import { BackgroundRuns } from "../activity/background-runs.js";
 import { Delegations } from "../activity/delegations.js";
 import { attachActivity } from "../activity/hub.js";
 import { refusal, type YuiAccount } from "../channel/account.js";
@@ -35,16 +35,13 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
   const runtime = ctx.channelRuntime as ChannelRuntime | undefined;
   if (!runtime) throw refuse("yui: the host gave no channel runtime");
   const questions = new QuestionClient(ctx.cfg);
-  const connected = new Set<string>();
   const chats: Chats = new Chats(
     ctx.log,
     (chatId) => {
-      connected.delete(chatId);
       backgroundRuns.popChat(chatId);
       calls.gone(chatId);
     },
     (chatId) => {
-      connected.add(chatId);
       delegations.announce(chatId);
       asks.replay(chatId);
     },
@@ -113,7 +110,7 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
     send,
     delegations,
     backgroundRuns,
-    connectedChats: () => [...connected],
+    connectedIds: () => chats.connectedIds(),
     hasRunningWork: (chatId) => turns.hasRunningWork(chatId),
     mintTurnId: () => replies.mintTurnId(),
     endTurn: (chatId, turnId) => {
@@ -122,11 +119,10 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
   });
   // Closing an idle background run must not hold the process open.
   const sweep = setInterval(() => {
-    for (const run of backgroundRuns.popExpired(Date.now(), BACKGROUND_RUN_TTL_MS)) replies.endLive(run.chatId, run.turnId);
+    for (const run of backgroundRuns.popExpired(Date.now())) replies.endLive(run.chatId, run.turnId);
   }, SWEEP_EVERY_MS);
   sweep.unref?.();
   const stopSweep = () => clearInterval(sweep);
-  ctx.abortSignal.addEventListener("abort", stopSweep, { once: true });
   ctx.log?.info?.(`yui: accepting clients on ws://${host}:${port}/ws`);
   ctx.setStatus({ ...ctx.getStatus(), accountId, running: true, lastError: null });
   await new Promise<void>((resolve) => {
@@ -134,7 +130,6 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
     else ctx.abortSignal.addEventListener("abort", () => resolve(), { once: true });
   });
   stopSweep();
-  ctx.abortSignal.removeEventListener("abort", stopSweep);
   untrack();
   detach();
   backgroundRuns.clear();

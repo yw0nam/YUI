@@ -38,11 +38,11 @@ export class Replies {
     return `openclaw-${this.startedAt}-${this.minted}`;
   }
 
-  /** A reply no turn of the client asked for, under an id of its own; returns that id. */
-  started(chatId: string, text: string): string {
-    const turnId = this.mintTurnId();
-    this.chats.send(chatId, renderFrame(turnId, sentenceSegments(text)));
-    this.end(chatId, turnId);
-    return turnId;
+  /** A reply no turn of the client asked for, under `turnId` or an id of its own; returns that id. */
+  started(chatId: string, text: string, turnId?: string): string {
+    const id = turnId ?? this.mintTurnId();
+    this.chats.send(chatId, renderFrame(id, sentenceSegments(text)));
+    this.end(chatId, id);
+    return id;
   }
 }

@@ -1,6 +1,6 @@
 // The OpenClaw hooks that report a YUI chat's sub-agents and tool calls, and close background runs.
 import type { OpenClawPluginApi } from "openclaw/plugin-sdk/core";
-import { closeDelegation, endBackgroundRuns, locate } from "./hub.js";
+import { closeDelegation, endBackgroundRuns, locate, modelCallEnded, modelCallStarted } from "./hub.js";
 import { SpawnTasks } from "./spawn-tasks.js";
 import { toolFinished, toolStarted } from "./tool-status.js";
 
@@ -28,9 +28,15 @@ export function registerActivity(api: OpenClawPluginApi): void {
     if (event.toolName === SPAWN_TOOL) tasks.settle(event.toolCallId);
     toolFinished(event, ctx);
   });
-  api.on("agent_end", (event, ctx) => {
+  api.on("model_call_started", (event, ctx) => {
     const runId = event.runId ?? ctx.runId;
-    endBackgroundRuns(runId ? [runId] : [], ctx.sessionKey ? [ctx.sessionKey] : []);
+    const sessionKey = event.sessionKey ?? ctx.sessionKey;
+    modelCallStarted(runId ? [runId] : [], sessionKey ? [sessionKey] : []);
+  });
+  api.on("model_call_ended", (event, ctx) => {
+    const runId = event.runId ?? ctx.runId;
+    const sessionKey = event.sessionKey ?? ctx.sessionKey;
+    modelCallEnded(runId ? [runId] : [], sessionKey ? [sessionKey] : [], event.outcome);
   });
   api.on("run_stopped", (event) => {
     endBackgroundRuns(event.runIds, event.sessions.map((session) => session.sessionKey));

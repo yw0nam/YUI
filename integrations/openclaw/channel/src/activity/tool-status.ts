@@ -104,5 +104,6 @@ export function toolFinished(
   if (!runKey) return;
   const run = backgroundRun(runKey);
   if (!run) return;
+  run.hub.backgroundRuns.markFinished(runKey);
   run.hub.send(run.chatId, statusFrame(run.turnId, event.toolName, state, event.toolCallId));
 }

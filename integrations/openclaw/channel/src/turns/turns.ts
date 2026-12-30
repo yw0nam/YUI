@@ -2,7 +2,6 @@
 import type { OpenClawConfig } from "openclaw/plugin-sdk/core";
 import type { Cues } from "../express/cues.js";
 import type { Replies } from "../replies/replies.js";
-import { sentenceSegments } from "../replies/sentences.js";
 import { ReplyStream } from "../replies/stream.js";
 import type { Frame, Segment } from "../transport/frames.js";
 import { type ChannelRuntime, type ChatRoute, chatRoute, dispatchMessage, type ReplyOptions } from "./dispatch.js";
@@ -91,12 +90,7 @@ export class Turns {
       if (chat.open.length) return this.render(chatId, chat, chat.active, text, (rest) => this.deps.cues.send(chatId, rest));
     }
     const backgroundTurnId = this.deps.takeBackgroundTurn?.(chatId, sessionKey);
-    if (backgroundTurnId) {
-      this.deps.replies.render(chatId, backgroundTurnId, sentenceSegments(text));
-      this.deps.replies.end(chatId, backgroundTurnId);
-      return backgroundTurnId;
-    }
-    return this.deps.replies.started(chatId, text);
+    return this.deps.replies.started(chatId, text, backgroundTurnId || undefined);
   }
 
   /** The newest turn the chat has not ended, which the running run's frames go under. */
