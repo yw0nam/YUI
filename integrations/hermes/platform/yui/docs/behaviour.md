@@ -81,6 +81,8 @@
 
 - The plugin logs and never renders the text the gateway writes for itself: the busy acknowledgement when a turn lands mid-run, every status notice, and the warnings the gateway raises during a turn (deferred compression, a failed background task, a stuck run, a failed media send).
 - The same holds for the restart, startup and shutdown pings, which the plugin turns off for this platform.
+- A notice Hermes raises while a turn is open, such as a plugin update or a credit warning, is logged and not rendered.
+- A notice with no turn open is rendered, and so is every notice while a `/login` is running, because its link, its code and its result arrive the same way.
 - What the agent writes before a tool call, its final reply, and its answer to a delegation report all render as usual.
 - The gateway's notice that a turn failed depends on the client.
 - A client whose `hello` lists `error` in `accepts` gets it as an `error` frame carrying its text as one line, and nothing renders it; each open turn of the chat ends with its `turn_end`, `error` frame first.
