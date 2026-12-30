@@ -45,7 +45,7 @@ An image in a reply loads from the site it links to.
 
 Both switches are under **What you allow** and are off by default:
 
-- **Let her look at my screen** lets her take a look when she needs one. Each time she looks, the status label shows it.
+- **Let her look at my screen** lets her take a look when she needs one. Each time she looks, a sign beside her shows it.
 - **Send my screen with every message** attaches a picture to every turn: each message you send, and each time YUI prompts her to speak first.
 
 On macOS, capture also needs the Screen Recording permission.
@@ -56,7 +56,7 @@ On macOS, capture also needs the Screen Recording permission.
 
 Through that permission YUI does not read other windows' text or titles.
 
-To find a window to push, YUI reads a window list that includes titles, but it never puts those titles in a turn or the log.
+To find a window to push, YUI reads a window list that includes titles, but the push never puts them in a turn or the log.
 
 Turning the switch off stops the checks and the pushes; a window already sliding finishes its slide of under a second. A push made before that still names its app in the next turns, for up to 30 minutes. Putting an app under **Excluded apps** stops its windows from being pushed and keeps its name out of the turns.
 

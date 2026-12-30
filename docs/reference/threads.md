@@ -44,7 +44,7 @@ Optional `label` and `entries` treat JSON `null` as absent.
 
 The store appends the entries and stamps each one with `at` in epoch milliseconds. It keeps the newest 50.
 
-The Thread's `entry_count` is how many entries were ever appended to it. It keeps counting past the newest-50 limit, so it shows how many entries are new, which `entries` alone cannot once it is full. A Thread replayed from a line without it reads 0.
+The Thread's `entry_count` is how many entries were ever appended to it. It keeps counting past the newest-50 limit, so its increase tells how many entries are new, even after `entries` is full. A Thread replayed from a line without it reads 0.
 
 ### Response
 

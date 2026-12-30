@@ -37,7 +37,7 @@ The question comes after a line or a notice has left her bubble, and on a new in
 
 - On **Connection**, the connect card shows when nothing is connected. An empty field in **Set it by hand** uses the bundled default.
 - **Reset** clears a section's fields: **Reset the connection** on **Connection**, and **Reset TTS** and **Reset STT** on **Voice**. Reset the connection and Reset TTS also clear their keys. Reset STT keeps the shared STT key.
-- **Detach the bubble and input** is in **Character**, under **{name}'s details**. It is hidden outside the desktop app. While unified chat shows, it is off and locked.
+- **Detach the bubble and input** is in **Character**, under **{name}'s details**. It is hidden outside the desktop app. While the unified chat window shows, it is off and locked.
 - The **Plugins** group under **Connection** appears only in the desktop app, where the MCP host runs.
 - A language change redraws the settings window.
 - With two or more characters, the strip above the tabs picks which one you edit. Up to 4 can be on the desktop, and the main window's character is always on.

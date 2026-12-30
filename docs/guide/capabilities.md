@@ -16,7 +16,7 @@ She answers in a speech bubble or the message window. With two or more character
 
 ## How she feels about you
 
-Each character keeps a Relation toward you and toward every other character. Her backend moves it with the `rate_relation` tool, and you can also set it by hand on **Character**, under **How she feels**. With **Build relations** off, her backend cannot change a Relation and is not told about it. The stored values are kept.
+Each character keeps a Relation toward you and toward every other character. Her backend moves it with the `rate_relation` tool, and you can also set it by hand on **Character**, under **How she feels**. With **Build relations** off, her backend can neither see nor change Relations. The stored values are kept.
 
 Her backend can also give her a lasting Mood with the `set_mood` tool. It fades by itself, shows under her name on the Settings stage, and colours her resting face. The **Show mood** switch, in the **Mood and relations** row on **Character**, turns it off.
 
@@ -59,7 +59,7 @@ Ask her for a morning briefing or a meeting reminder in one sentence. She checks
 
 An item that needs a decision, such as a schedule conflict, becomes a **Thread** you open from the chip.
 
-Ask her to look at your screen, or to read a page you are signed in to in [ego lite](https://github.com/yw0nam/YUI/blob/main/plugins/browser/README.md). The skill tells her to ask you before she sends, submits, or pays anything; YUI itself does not approve single page actions. When a job needs a local app, she proposes a plugin for it and you decide.
+Ask her to look at your screen, or to read a page you are signed in to in [ego lite](https://github.com/yw0nam/YUI/blob/main/plugins/browser/README.md). The skill tells her to ask you before she sends, submits, or pays anything; YUI itself does not check or block single page actions. When a job needs a local app, she proposes a plugin for it and you decide.
 
 The skills behind these routines are in the [skills folder](https://github.com/yw0nam/YUI/blob/main/skills/README.md).
 

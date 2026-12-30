@@ -167,7 +167,7 @@ The login shell YUI starts to read PATH has `YUI_RESOLVING_ENVIRONMENT=1` set, s
 
 | What YUI expects | What happens |
 |---|---|
-| `initialize` and `tools/list` answer within 30 s together | Otherwise it shows **Unavailable** and names the step where it stopped. |
+| `initialize` and `tools/list` answer within 30 s together | Otherwise the server shows **Unavailable** and names the step where it stopped. |
 | A server that ends on its own | It shows **Exited** with **Restart**; the next app start runs it again. |
 | A stop | YUI closes the connection, waits up to 1 s, then kills the server and every process it started. |
 | The app killed without quitting | Every process the server started ends: with the app on Windows, at the next app start on macOS. |

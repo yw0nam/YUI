@@ -895,7 +895,7 @@ The unified chat window runs a Backend command for its one picked recipient thro
 
 - The backend sends exactly one `command_reply` for each `command` while the connection lasts.
 - A text that would exceed the [frame size](#frame-sizes) is cut, ending with `…`.
-- A command may raise an Ask, such as a confirmation. Its `command_reply` then waits until the Ask is answered, or until it ends without an answer. In that case the reply says the command did not run.
+- A command may raise an Ask, such as a confirmation. Its `command_reply` then waits until the Ask is answered. If the Ask ends without an answer, the reply says the command did not run.
 - A command open when the connection drops gets no `command_reply`. The client drops its pending command when the socket leaves `ready`.
 
 ## Logging

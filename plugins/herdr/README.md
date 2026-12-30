@@ -16,7 +16,7 @@ Run Claude Code, Codex or any other agent in [herdr](https://herdr.dev) panes, o
 | | |
 |---|---|
 | **Tells you what finished** | Stopped panes are grouped and reported together, at most once every 240 seconds, with the newest output from each. |
-| **Brings you the approvals** | When an agent asks to run a command or edit a file, her instructions are to ask you first and send back the answer you pick. |
+| **Brings you the approvals** | When an agent asks to run a command or edit a file, she is instructed to ask you first and to send back the answer you pick. |
 | **Drops what you already answered** | Answer at the terminal, and that approval leaves the waiting news and its chip. |
 | **Reads and writes panes** | Ask what an agent is doing, or have her send it a prompt. |
 | **Reaches your other machines** | Every machine saved and enabled in herdr is watched over SSH. |

@@ -10,7 +10,7 @@ A card holds her persona: her name, who she is, how she talks, and how a convers
 
 ## Import, edit, and export
 
-1. **Import…** in the **Character file** row, under **Advanced** on **Character**, reads a [character file](#preset-file) (`.yui`), a JSON card (`chara_card_v2`, `chara_card_v3`, or V1), or a PNG card from a SillyTavern-compatible tool. A Character.AI character needs a converter.
+1. **Import…** in the **Character file** row, under **Advanced** on **Character**, reads a [character file](#character-file) (`.yui`), a JSON card (`chara_card_v2`, `chara_card_v3`, or V1), or a PNG card from a SillyTavern-compatible tool. A Character.AI character needs a converter.
     - The new character takes the card's name, with a number added when that name is taken. It becomes active, with its own card and **Send personality to the agent** on.
     - A PNG card's image becomes the character's photo, framed on its top square. The photo button reframes it, and deleting the character deletes the file.
     - A file drop imports one file and shows the reason when it fails. During an import, a file drop is ignored.
@@ -19,12 +19,14 @@ A card holds her persona: her name, who she is, how she talks, and how a convers
     - **Personality** holds Description, Personality and Scenario. **Advanced** holds **Greetings** and **Example dialogue and instructions**.
     - **Reset to default** returns the character to the default card.
     - With **Send personality to the agent** off, the backend gets only the expression instructions.
-3. **Export…** in the **Character file** row lists what the [character file](#preset-file) carries.
+3. **Export…** in the **Character file** row lists what the [character file](#character-file) carries.
 4. In that panel, **Export card only (PNG)…** writes the card into the character's photo and opens the save dialog for the PNG card, without a list or rights check. It is disabled without a photo.
     - Both exports write the card as `chara_card_v2`, named after the character. Fields that only V3 knows stay under `extensions`, and import keeps them.
     - Filler phrases are kept in `extensions.yui.filler`, so an exported card imports back with them.
 
-## Character file {#preset-file}
+<a id="preset-file"></a>
+
+## Character file
 
 A character file is one `.yui` file holding the card, the photo with its framing, the VRM, and the voice's reference clip. API keys, connection settings, chat history, and relation values never go in.
 

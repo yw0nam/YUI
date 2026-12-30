@@ -140,7 +140,7 @@ The TTS server decides which voice IDs are available (`GET /v1/audio/voices`). Y
 
 Voices live in the server's `voices/` directory. The panel uploads imported reference clips with `POST`/`PUT /v1/audio/voices` and removes them with `DELETE /v1/audio/voices/{voice_id}`.
 
-If the server no longer lists the voice that a local clip was imported under, the voice list refresh uploads that clip again.
+If the server does not list the voice that a local clip was imported under, the voice list refresh uploads that clip again.
 
 ### OpenAI
 

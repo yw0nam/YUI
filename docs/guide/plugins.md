@@ -63,7 +63,7 @@ A Community update clears the approval. The row shows **Allow again…** with a 
 
 ## Hidden names
 
-Only one holder can use a tool or skill name. A built-in comes first, then plugins in the order you turned them on.
+A tool or skill name has only one holder. A built-in wins, then the plugin you turned on first.
 
 A later plugin with a taken name keeps running and hides that name. The **Plugins** group names every hidden name and its holder.
 
