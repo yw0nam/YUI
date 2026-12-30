@@ -295,6 +295,12 @@ A Push to talk shortcut set or cleared in the **Push to talk** row on **Voice** 
 
 The **Fillers while thinking** row under **{name}'s voice** on the **Voice** tab edits these lists per language. An empty list uses the default from this file. A character's agent can rewrite the same lists, except the per-tool lines, for her current filler language through `yui_run` (`voice.filler.phrases.<tier>`, at most 10 lines of 80 characters each).
 
+### The emotion of a line
+
+`emotions` gives a kind of line its emotion, for every language. A key is one of the `pools` lists above, with `tool` for all the per-tool lines. A value is `neutral`, `happy`, `angry`, `sad`, `relaxed`, `surprised`, `thinking`, `curious`, `sleepy` or `embarrassed`.
+
+As shipped, `wake_light` is `surprised`, and `wake_deep` and `sleep_talk` are `sleepy`. The TTS provider's adapter turns the emotion into its own [voice direction](../guide/tts-emotion/index.md); a kind with no entry has none. The two wake entries also pick the face she wakes with.
+
 ## Screen changes
 
 `configs/screen.json` holds the screen-watch timings. The **On app switches and long stretches** row on **Talk first** edits them.

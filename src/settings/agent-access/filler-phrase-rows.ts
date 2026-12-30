@@ -1,6 +1,7 @@
 /** The filler phrase lists a character's agent reads and writes, one row per tier of her current filler language. */
 
-import { createFillerSettings, LIST_TIERS } from "../voice/filler-settings";
+import { LIST_TIERS } from "../../config/validators/filler";
+import { createFillerSettings } from "../voice/filler-settings";
 import type { SettingRow } from "./rows";
 
 // Shipped pools hold at most 3 items (configs/filler.json); 10 leaves room for her own lines.

@@ -5,7 +5,12 @@
  * Priority: stored > defaults (enabled:true, language:the app locale, "ja" without one, customPools:{})
  */
 
-import { FILLER_LANGS, type FillerLang, type FillerPool } from "../../config/validators/filler";
+import {
+  FILLER_LANGS,
+  type FillerLang,
+  type FillerPool,
+  LIST_TIERS,
+} from "../../config/validators/filler";
 import { createPersistedStore, localStorageStore, type PersistedStorage } from "../persisted-store";
 
 export interface FillerSettings {
@@ -16,25 +21,6 @@ export interface FillerSettings {
 }
 
 export type FillerStorage = PersistedStorage<FillerSettings>;
-
-export const LIST_TIERS = [
-  "first",
-  "sleep_talk",
-  "wake_light",
-  "wake_deep",
-  "repeat",
-  "long_wait",
-  "timeout",
-  "unreachable",
-  "threads_open",
-  "threads_raise",
-  "ask_allow",
-  "ask_choose",
-  "ask_allow_interject",
-  "ask_choose_interject",
-  "resume",
-  "quit_confirm",
-] as const;
 
 function isStringArray(v: unknown): v is string[] {
   return Array.isArray(v) && v.every((x) => typeof x === "string");

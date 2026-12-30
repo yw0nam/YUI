@@ -10,8 +10,8 @@
  * filler.json or a settings change takes effect on the next turn.
  */
 
-import type { FillerConfig, FillerPool } from "../../../config/validators/filler";
-import { type FillerSettings, LIST_TIERS } from "../../../settings/voice/filler-settings";
+import { type FillerConfig, type FillerPool, LIST_TIERS } from "../../../config/validators/filler";
+import type { FillerSettings } from "../../../settings/voice/filler-settings";
 import { createSentenceSegmenter } from "../tts/sentence-segmenter";
 import { createEmojiStripper } from "../tts/strip-emoji";
 
