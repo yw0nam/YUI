@@ -53,6 +53,8 @@ function noteText(note: FillerTryNote): string {
       return t("filler.note.busy");
     case "away":
       return t("filler.note.away");
+    case "no_answer":
+      return t("filler.note.no_answer");
   }
 }
 

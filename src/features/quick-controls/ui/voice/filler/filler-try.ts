@@ -5,6 +5,7 @@ import type { EmotionId } from "../../../../../contract";
 import type {
   FillerPreview,
   FillerPreviewEnded,
+  FillerPreviewReceived,
   FillerPreviewStop,
 } from "../../../../../io/bridge/settings-bridge";
 import type { VoiceOutput } from "../../../../../settings/voice/output/voice-output";
@@ -12,8 +13,12 @@ import type { VoiceOutput } from "../../../../../settings/voice/output/voice-out
 export interface FillerTryPort {
   send(request: FillerPreview): void;
   stop(stop: FillerPreviewStop): void;
+  onReceived(cb: (received: FillerPreviewReceived) => void): () => void;
   onEnded(cb: (ended: FillerPreviewEnded) => void): () => void;
 }
+
+/** How long Try waits for her window's receipt before freeing the button. */
+const RECEIPT_TIMEOUT_MS = 2000;
 
 export type FillerTryNote =
   | "voice_off"
@@ -22,7 +27,8 @@ export type FillerTryNote =
   | "failed"
   | "plain"
   | "busy"
-  | "away";
+  | "away"
+  | "no_answer";
 
 export interface FillerTrySnapshot {
   speakingKind: FillerTier | null;
@@ -62,9 +68,16 @@ export function createFillerTry(deps: {
   let disposed = false;
   let active: ActiveRequest | null = null;
   let heldId: string | null = null;
+  let receiptTimer: ReturnType<typeof setTimeout> | null = null;
   let note: FillerTrySnapshot["note"] = null;
   let snapshot: FillerTrySnapshot = { speakingKind: null, note: null };
   const listeners = new Set<() => void>();
+
+  function clearReceiptTimer(): void {
+    if (receiptTimer === null) return;
+    clearTimeout(receiptTimer);
+    receiptTimer = null;
+  }
 
   function publish(): void {
     snapshot = { speakingKind: active?.kind ?? null, note };
@@ -92,8 +105,14 @@ export function createFillerTry(deps: {
     }
   }
 
+  const offReceived = deps.port?.onReceived((received) => {
+    if (disposed || active === null || active.id !== received.id) return;
+    clearReceiptTimer();
+  });
+
   const offEnded = deps.port?.onEnded((ended) => {
     if (disposed || active === null || active.id !== ended.id) return;
+    clearReceiptTimer();
     const req = active;
     active = null;
     heldId = holdsFaceAfterEnd(ended.result) ? req.id : null;
@@ -103,6 +122,7 @@ export function createFillerTry(deps: {
   });
 
   function stop(): void {
+    clearReceiptTimer();
     const id = active?.id ?? heldId;
     if (id === null) return;
     const wasActive = active !== null;
@@ -125,9 +145,20 @@ export function createFillerTry(deps: {
     }
     const id = crypto.randomUUID();
     const voiceOn = deps.voiceOutput ? deps.voiceOutput.get().enabled : true;
+    clearReceiptTimer();
     active = { id, kind, voiceOn };
     heldId = null;
     note = null;
+    if (deps.port) {
+      receiptTimer = setTimeout(() => {
+        receiptTimer = null;
+        if (disposed || active === null || active.id !== id) return;
+        active = null;
+        note = { kind, kindNote: "no_answer" };
+        publish();
+        deps.port?.stop({ id });
+      }, RECEIPT_TIMEOUT_MS);
+    }
     publish();
     deps.port?.send({
       id,
@@ -159,6 +190,7 @@ export function createFillerTry(deps: {
       if (disposed) return;
       stop();
       disposed = true;
+      offReceived?.();
       offEnded?.();
       listeners.clear();
     },

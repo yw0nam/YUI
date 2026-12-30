@@ -369,6 +369,7 @@ export async function wireSettingsWindow(deps: {
       fillerTry: {
         send: bridge.emitFillerPreview,
         stop: bridge.emitFillerPreviewStop,
+        onReceived: bridge.onFillerPreviewReceived,
         onEnded: bridge.onFillerPreviewEnded,
       },
       ttsParamsSettings,

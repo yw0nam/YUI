@@ -635,6 +635,7 @@ const en: Record<string, string> = {
   "filler.note.plain": "This voice server has no tone for this emotion. Her face still shows it.",
   "filler.note.busy": "She is in a conversation. Try again after.",
   "filler.note.away": "She is away right now.",
+  "filler.note.no_answer": "She can't answer right now. Try again in a moment.",
 
   // language picker
   "language.label": "Language",

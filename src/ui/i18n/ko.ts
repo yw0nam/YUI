@@ -635,6 +635,7 @@ const ko: Record<string, string> = {
   "filler.note.plain": "이 음성 서버에는 이 감정에 맞는 톤이 없어요. 표정은 그대로 보여요.",
   "filler.note.busy": "지금 대화 중이에요. 끝난 뒤에 다시 들어 보세요.",
   "filler.note.away": "지금 자리를 비웠어요.",
+  "filler.note.no_answer": "지금은 대답하지 못해요. 잠시 뒤에 다시 눌러 보세요.",
 
   // language picker
   "language.label": "언어",

@@ -12,6 +12,7 @@ import type { FillerConfig } from "../../../../../config/validators/filler";
 import type {
   FillerPreview,
   FillerPreviewEnded,
+  FillerPreviewReceived,
   FillerPreviewStop,
 } from "../../../../../io/bridge/settings-bridge";
 import { createFlagSettings } from "../../../../../settings/persisted-store";
@@ -159,6 +160,7 @@ const SHIPPED_CONFIG: FillerConfig = {
 function fakeTryPort() {
   const sent: FillerPreview[] = [];
   const stops: FillerPreviewStop[] = [];
+  const receivedListeners = new Set<(received: FillerPreviewReceived) => void>();
   const listeners = new Set<(ended: FillerPreviewEnded) => void>();
   const port: FillerTryPort = {
     send: (req) => {
@@ -166,6 +168,12 @@ function fakeTryPort() {
     },
     stop: (s) => {
       stops.push(s);
+    },
+    onReceived: (cb) => {
+      receivedListeners.add(cb);
+      return () => {
+        receivedListeners.delete(cb);
+      };
     },
     onEnded: (cb) => {
       listeners.add(cb);
@@ -178,6 +186,11 @@ function fakeTryPort() {
     port,
     sent,
     stops,
+    emitReceived(received: FillerPreviewReceived): void {
+      act(() => {
+        for (const cb of [...receivedListeners]) cb(received);
+      });
+    },
     emitEnded(ended: FillerPreviewEnded): void {
       act(() => {
         for (const cb of [...listeners]) cb(ended);
@@ -868,5 +881,74 @@ describe("the thinking-filler section", () => {
     });
     expect(onCloseWindow).toHaveBeenCalledTimes(1);
     expect(preview.stops).toEqual([{ id: id1 }, { id: id2 }, { id: id3 }]);
+  });
+
+  it("with no receipt within 2000 ms, Try frees the button, sends one Stop, and shows the no-answer note", () => {
+    vi.useFakeTimers();
+    try {
+      setLocale("en");
+      const fs = seededFiller({ language: "en" });
+      const preview = fakeTryPort();
+      const { el: root } = buildRoot(fs, { fillerTry: preview.port });
+      const row = root.querySelector<HTMLElement>('[data-kind-row="long_wait"]')!;
+
+      act(() => within(row).getByRole("button", { name: "Try Taking a while" }).click());
+      const id1 = preview.sent[0].id;
+
+      act(() => vi.advanceTimersByTime(1999));
+      expect(
+        within(row)
+          .getByRole("button", { name: "Stop Taking a while" })
+          .classList.contains("is-playing"),
+      ).toBe(true);
+      expect(preview.stops).toEqual([]);
+
+      act(() => vi.advanceTimersByTime(1));
+      const tryBtn = within(row).getByRole("button", { name: "Try Taking a while" });
+      expect(tryBtn.classList.contains("is-playing")).toBe(false);
+      expect(preview.stops).toEqual([{ id: id1 }]);
+      const live = within(row).getByRole("status");
+      expect(live.textContent).toBe("She can't answer right now. Try again in a moment.");
+      expect(live.querySelector(".yui-filler-kind__status")?.classList.contains("is-error")).toBe(
+        false,
+      );
+      expect(within(live).queryByRole("button")).toBeNull();
+
+      // Leaving the Voice tab clears the clock before 2000 ms without showing the note or sending a second Stop.
+      act(() => tryBtn.click());
+      const id2 = preview.sent[1].id;
+      act(() => root.querySelector<HTMLButtonElement>("#yui-tab-general")!.click());
+      expect(preview.stops).toEqual([{ id: id1 }, { id: id2 }]);
+      act(() => vi.advanceTimersByTime(3000));
+      expect(preview.stops).toEqual([{ id: id1 }, { id: id2 }]);
+      expect(live.textContent).toBe("");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("after a receipt, 10 s of silence keeps Stop active with no note and no Stop sent", () => {
+    vi.useFakeTimers();
+    try {
+      setLocale("en");
+      const fs = seededFiller({ language: "en" });
+      const preview = fakeTryPort();
+      const { el: root } = buildRoot(fs, { fillerTry: preview.port });
+      const row = root.querySelector<HTMLElement>('[data-kind-row="long_wait"]')!;
+
+      act(() => within(row).getByRole("button", { name: "Try Taking a while" }).click());
+      const id = preview.sent[0].id;
+
+      act(() => vi.advanceTimersByTime(500));
+      preview.emitReceived({ id });
+      act(() => vi.advanceTimersByTime(10_000));
+
+      const stopBtn = within(row).getByRole("button", { name: "Stop Taking a while" });
+      expect(stopBtn.classList.contains("is-playing")).toBe(true);
+      expect(preview.stops).toEqual([]);
+      expect(within(row).getByRole("status").textContent).toBe("");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

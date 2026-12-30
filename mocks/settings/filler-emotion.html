@@ -621,6 +621,7 @@ h1 {
         <button type="button" data-v="plain" aria-pressed="false">One tone</button>
         <button type="button" data-v="busy" aria-pressed="false">Busy</button>
         <button type="button" data-v="away" aria-pressed="false">Away</button>
+        <button type="button" data-v="no_answer" aria-pressed="false">No answer</button>
       </div>
     </div>
     <div class="bar__group">
@@ -884,6 +885,7 @@ h1 {
       voiceFailedNote: "The voice server could not say this line.",
       busyNote: "She is in a conversation. Try again after.",
       awayNote: "She is away right now.",
+      noAnswerNote: "She can't answer right now. Try again in a moment.",
       groups: {
         wait: "While you wait",
         armchair: "In the armchair",
@@ -995,6 +997,7 @@ h1 {
       voiceFailedNote: "음성 서버가 이 대사를 읽지 못했어요.",
       busyNote: "지금 대화 중이에요. 끝난 뒤에 다시 들어 보세요.",
       awayNote: "지금 자리를 비웠어요.",
+      noAnswerNote: "지금은 대답하지 못해요. 잠시 뒤에 다시 눌러 보세요.",
       groups: {
         wait: "기다리는 동안",
         armchair: "안락의자에서",
@@ -1106,6 +1109,7 @@ h1 {
       voiceFailedNote: "音声サーバーがこのセリフを読めませんでした。",
       busyNote: "いま会話中です。終わってからもう一度試してください。",
       awayNote: "いま席を外しています。",
+      noAnswerNote: "いまは答えられません。少しおいてからもう一度試してください。",
       groups: {
         wait: "待つあいだ",
         armchair: "ひじ掛け椅子で",
@@ -1718,6 +1722,9 @@ h1 {
       }
       if (state.notePreview === "away") {
         return `<p class="yui-filler-kind__status" role="status"><span>${esc(s.awayNote)}</span></p>`;
+      }
+      if (state.notePreview === "no_answer") {
+        return `<p class="yui-filler-kind__status" role="status"><span>${esc(s.noAnswerNote)}</span></p>`;
       }
     }
     if (state.failKind === kind) {
@@ -2705,7 +2712,17 @@ h1 {
   const noteParam = q.get("note");
   if (
     noteParam &&
-    ["frame", "voice_off", "no_voice", "unreachable", "failed", "plain", "busy", "away"].includes(
+    [
+      "frame",
+      "voice_off",
+      "no_voice",
+      "unreachable",
+      "failed",
+      "plain",
+      "busy",
+      "away",
+      "no_answer",
+    ].includes(
       noteParam,
     )
   ) {

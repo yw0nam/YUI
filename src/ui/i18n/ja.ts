@@ -640,6 +640,7 @@ const ja: Record<string, string> = {
   "filler.note.plain": "この音声サーバーにはこの感情に合う調子がありません。表情はそのまま出ます。",
   "filler.note.busy": "いま会話中です。終わってからもう一度試してください。",
   "filler.note.away": "いま席を外しています。",
+  "filler.note.no_answer": "いまは答えられません。少しおいてからもう一度試してください。",
 
   // language picker
   "language.label": "言語",
