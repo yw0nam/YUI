@@ -28,6 +28,12 @@ From 0.2 s of `chair_wake_01`, as her eyes open, she shows the emotion in use fo
 
 Leaving the chair, dozing again or another clip reveals the face beneath over 250 ms; reduced motion, a model swap or teardown drops it immediately.
 
+## Tool panels
+
+Active tool panels ([`tool-panels.md`](tool-panels.md)) keep her awake: while they show, the quiet time starts again and she stays watching.
+
+Panels that appear during a doze hold it for a 500 ms notice beat, then wake her silently into the seated tool work, with no stir, sleep-talk or waking line. From the light doze, `chair_wake_01` moves to the watching pose at 2 s as after a turn.
+
 ## Situations
 
 | Situation | What she does |
@@ -39,6 +45,7 @@ Leaving the chair, dozing again or another clip reveals the face beneath over 25
 | She is tapped or patted in the light doze | She wakes with the touch's usual reaction. A touch that has a face shows it in place of the wake face. |
 | She is tapped or patted in the deep doze, or on her way into it | She wakes and shows the wake face only, with no face, motion or mark for the touch, until that touch ends. A touch once her eyes are open gets its usual reaction, and so does a second one while she still nods off. |
 | A reply carries an emotion or a motion | The face plays and the pose holds, as on a window. Its Reaction mark shows. |
+| Tool panels appear while she dozes | She holds the doze for a 500 ms notice beat, then wakes into the seated tool work. |
 | The Focus ends, by timer or End now | She stands up and the chair fades out. A panel in her hand goes back to the ring, and she pulls it again standing. |
 | She leaves the chair while tools run | The tool clip ends with the chair, and she pulls the panel again where panels show. |
 | A new Focus starts while she stands up | She finishes the clip in hand and sits again. |

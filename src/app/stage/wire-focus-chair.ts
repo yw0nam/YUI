@@ -24,6 +24,8 @@ export function wireFocusChair(deps: {
   getConfig: () => { filler: Pick<FillerConfig, "emotions"> };
   fillerSettings: Pick<SettingsStores["fillerSettings"], "get">;
   isEntranceRunning: () => boolean;
+  /** Whether tool panels are showing, which wakes her from the doze. */
+  isToolsActive?: () => boolean;
   register: (teardown: () => void) => void;
 }): Pick<FocusChair, "doze" | "isDozing" | "onAwake" | "pressWokeFromDeep"> {
   const push = (event_name: string): void => {
@@ -44,6 +46,7 @@ export function wireFocusChair(deps: {
     pushLeave: () => push("avatar.armchair_leave"),
     holdGazeDisabled: (holder) => deps.gaze.holdDisabled(holder),
     reducedMotion: prefersReducedMotion,
+    isToolsActive: deps.isToolsActive,
     wakeFaces: () => {
       const config = deps.getConfig().filler;
       const custom = deps.fillerSettings.get().customEmotions;

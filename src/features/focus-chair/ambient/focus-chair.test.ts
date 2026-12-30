@@ -91,6 +91,7 @@ function setup(over: Partial<ReturnType<typeof freeWorld>> = {}) {
       return () => log.push("gaze back");
     },
     reducedMotion: () => world.reducedMotion,
+    isToolsActive: () => world.toolsActive,
     wakeFaces: () => ({ light: "surprised", deep: "sleepy" }),
   });
   return {
@@ -119,6 +120,7 @@ const freeWorld = () => ({
   pinned: false,
   seats: true,
   reportsRest: true,
+  toolsActive: false,
   talksInSleep: false,
   sleepTalk: () => Promise.resolve(),
 });
@@ -152,6 +154,152 @@ describe("createFocusChair", () => {
     expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze"]);
     wait(MINUTE);
     expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze", "deep_doze"]);
+  });
+
+  it("stays awake while tools are active and dozes 2 min after they end", () => {
+    const s = setup({ toolsActive: true });
+    wait(SAT_MS + 5 * MINUTE);
+    expect(s.log).toEqual(["watch", "sit"]);
+    s.world.toolsActive = false;
+    wait(2 * MINUTE - 250);
+    expect(s.log).toEqual(["watch", "sit"]);
+    wait(250);
+    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze"]);
+  });
+
+  it("holds the light doze for a 500 ms notice beat and wakes silently into watching when tools open", async () => {
+    let talks = 0;
+    const s = setup({
+      talksInSleep: true,
+      sleepTalk: () => {
+        talks += 1;
+        return Promise.resolve();
+      },
+    });
+    await waitAsync(SAT_MS + 2 * MINUTE);
+    expect([talks, s.log]).toEqual([1, ["watch", "sit", "gaze held", "light_doze"]]);
+    s.world.toolsActive = true;
+    await waitAsync(250);
+    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze"]);
+    await waitAsync(250);
+    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze"]);
+    await waitAsync(250);
+    expect([s.log, s.turnSinceDoze(), talks, chair?.isDozing()]).toEqual([
+      ["watch", "sit", "gaze held", "light_doze", "gaze back", "watch"],
+      true,
+      1,
+      false,
+    ]);
+  });
+
+  it("keeps the light doze across the deep doze deadline while the notice beat runs", async () => {
+    let talks = 0;
+    const s = setup({
+      talksInSleep: true,
+      sleepTalk: () => {
+        talks += 1;
+        return Promise.resolve();
+      },
+    });
+    await waitAsync(SAT_MS + 2 * MINUTE);
+    await waitAsync(3 * MINUTE - 500);
+    s.world.toolsActive = true;
+    await waitAsync(500);
+    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze"]);
+    await waitAsync(250);
+    expect([s.log, s.turnSinceDoze(), talks]).toEqual([
+      ["watch", "sit", "gaze held", "light_doze", "gaze back", "watch"],
+      true,
+      1,
+    ]);
+  });
+
+  it("wakes from the deep doze after a 500 ms notice beat when tools open", async () => {
+    let talks = 0;
+    const s = setup({
+      talksInSleep: true,
+      sleepTalk: () => {
+        talks += 1;
+        return Promise.resolve();
+      },
+    });
+    await waitAsync(SAT_MS + 5 * MINUTE);
+    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze", "deep_doze"]);
+    const dozeTalks = talks;
+    s.world.toolsActive = true;
+    await waitAsync(250);
+    await waitAsync(250);
+    await waitAsync(250);
+    expect([s.log, s.turnSinceDoze(), talks]).toEqual([
+      ["watch", "sit", "gaze held", "light_doze", "deep_doze", "gaze back", "watch"],
+      true,
+      dozeTalks,
+    ]);
+  });
+
+  it("wakes from a doze the renderer has not reported yet when tools open", async () => {
+    const s = setup({ reportsRest: false });
+    await waitAsync(SAT_MS + 2 * MINUTE);
+    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze"]);
+    s.world.toolsActive = true;
+    await waitAsync(750);
+    expect([s.log, s.turnSinceDoze()]).toEqual([
+      ["watch", "sit", "gaze held", "light_doze", "gaze back", "watch"],
+      true,
+    ]);
+  });
+
+  it("keeps her dozing when tools close inside the notice beat", async () => {
+    const s = setup();
+    await waitAsync(SAT_MS + 2 * MINUTE);
+    s.world.toolsActive = true;
+    await waitAsync(250);
+    s.world.toolsActive = false;
+    await waitAsync(MINUTE);
+    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze"]);
+    expect(chair?.isDozing()).toBe(true);
+  });
+
+  it("says no sleep-talk line for a doze event while tools are active", async () => {
+    let talks = 0;
+    const s = setup({
+      reportsRest: false,
+      talksInSleep: true,
+      sleepTalk: () => {
+        talks += 1;
+        return Promise.resolve();
+      },
+    });
+    await waitAsync(SAT_MS + 2 * MINUTE);
+    s.world.toolsActive = true;
+    s.emit("light_doze");
+    s.emit("deep_doze");
+
+    expect(talks).toBe(0);
+  });
+
+  it("lets a turn wake her normally when it arrives inside the notice beat", async () => {
+    let talks = 0;
+    const s = setup({
+      talksInSleep: true,
+      sleepTalk: () => {
+        talks += 1;
+        return Promise.resolve();
+      },
+    });
+    await waitAsync(SAT_MS + 2 * MINUTE);
+    const dozeTalks = talks;
+    s.world.toolsActive = true;
+    await waitAsync(250);
+    s.admit();
+    await waitAsync(500);
+    expect(s.log).toEqual(["watch", "sit", "gaze held", "light_doze"]);
+    await waitAsync(750);
+    expect([s.log, s.turnSinceDoze(), talks]).toEqual([
+      ["watch", "sit", "gaze held", "light_doze", "gaze back", "watch"],
+      true,
+      dozeTalks,
+    ]);
   });
 
   it("wakes her for a turn and starts the quiet time again when it ends", async () => {

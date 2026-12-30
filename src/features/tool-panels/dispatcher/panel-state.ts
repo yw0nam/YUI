@@ -23,6 +23,8 @@ export interface PanelState {
   setReducedMotion(reducedMotion: boolean): void;
   /** Her dominant hand, which the renderer adopts when the next ring opens. */
   setHand(hand: Hand): void;
+  /** Whether panels are actually showing: enabled, posture allows, and a kind rings. */
+  isActive(): boolean;
   dispose(): void;
 }
 
@@ -208,6 +210,8 @@ export function createPanelState(deps: {
       hand = next;
       present();
     },
+
+    isActive: () => last !== null,
 
     dispose() {
       clearTimers();
