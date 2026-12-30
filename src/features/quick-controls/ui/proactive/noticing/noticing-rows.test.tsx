@@ -24,7 +24,7 @@ import {
 const ADDRESS = "https://ws-example.ap-southeast-1.maas.aliyuncs.com";
 const QUIET = "Quiet for a while";
 const SCREEN = "On app switches and long stretches";
-const LOCK = "Remembering does this now";
+const LOCK = '"Remembers what I\'m doing" handles this';
 const AI = "AI that decides when to speak";
 const TALK = "Send recent chat too";
 const GOOGLE = "Google · Gemini Decision 2";
@@ -148,23 +148,25 @@ describe("Remembers what I'm doing — what is sent", () => {
   it("states the fact in the closed title, with the picked company", async () => {
     const { sees, stores } = await openPanel();
     const row = sees();
-    expect(cautionTitle(row.el)).toBe("App names and window and message titles are sent to Google");
+    expect(cautionTitle(row.el)).toBe(
+      "App names, window titles, and message titles are sent to Google",
+    );
 
     await row.choose(AI, ALIBABA);
     expect(stores.noticingSettings.get().provider).toBe("alibaba");
     expect(cautionTitle(row.el)).toBe(
-      "App names and window and message titles are sent to Alibaba Cloud",
+      "App names, window titles, and message titles are sent to Alibaba Cloud",
     );
-    expect(statement(row.el)).toContain("It says this isn't used for training.");
+    expect(statement(row.el)).toContain("Alibaba Cloud states this isn't used for training.");
   });
 
   it("lists all that a request, the record and the agent hold", async () => {
     const { sees } = await openPanel({ stores: running });
     expect(statement(sees().el)).toEqual([
       "When",
-      "When the window changes, news comes in, you come back, or it's been quiet for a while. Each character on the desktop sends its own.",
+      "When the window changes, news comes in, you come back, or it's been quiet for a while. Each character on the desktop sends her own.",
       "Sent",
-      "- The time, whether you've worked long without a break, whether you've had this window open on many days",
+      "- The time, whether you've worked a long time without a break, and whether you've had this window open on several days",
       "- App names and titles of this window, the last few, and similar ones from before",
       "- Titles of new and unanswered messages, where they came from, and how often in the last 7 days",
       "- Her character card, your name if it's in there, and her reasons to speak",
@@ -173,9 +175,9 @@ describe("Remembers what I'm doing — what is sent", () => {
       "How Google uses it",
       "What you send with a free key may be used to improve its products.",
       "Kept on this computer",
-      "Times, app names, window titles, and when you were away. Encrypted, deleted after 14 days. Of what you type in other apps, only what shows in a window title is stored.",
+      "Times, app names, window titles, and when you were away. Encrypted, deleted after 14 days. Nothing you type in other apps is stored unless it shows in a window title.",
       "Passed to your agent",
-      "What she looks up in this record. When she speaks first, also the app name and title of that window and similar ones.",
+      "What she looks up in this record. When she speaks first, she also gets the app name and title of that window and of similar ones.",
     ]);
   });
 
@@ -189,7 +191,7 @@ describe("Remembers what I'm doing — what is sent", () => {
       "Times, app names, and when you were away. Encrypted, deleted after 14 days. What you type in other apps isn't stored.",
     );
     expect(lines.at(-1)).toBe(
-      "What she looks up in this record. When she speaks first, also that window's app name.",
+      "What she looks up in this record. When she speaks first, she also gets that window's app name.",
     );
 
     await row.click("switch", TALK);
@@ -210,7 +212,7 @@ describe("Remembers what I'm doing — what is sent", () => {
     await row.click("switch", TALK);
     expect(stores.noticingSettings.get().sendConversation).toBe(true);
     expect(cautionTitle(row.el)).toBe(
-      "App names, window and message titles, and recent chat are sent to Google",
+      "App names, window titles, message titles, and recent chat are sent to Google",
     );
     const lines = statement(row.el);
     expect(lines).toContain("- Your last 10 chat messages");
@@ -317,7 +319,7 @@ describe("Remembers what I'm doing — when it fails while she remembers", () =>
       { kind: "refused" },
       "The Google key was refused",
       "Change key",
-      /Make sure you copied the whole key\. Until then she speaks the way she did before you turned this on\. Apps and windows are still remembered\./,
+      /Make sure you copied the whole key\. Until then she speaks the way she did before you turned this on\. Apps and windows are still recorded\./,
       "Needs attention",
     ],
     [
@@ -344,7 +346,7 @@ describe("Remembers what I'm doing — when it fails while she remembers", () =>
       { kind: "unreachable" },
       "Couldn't connect to Google",
       "Check again",
-      /It'll try again later\. Apps and windows are still remembered\./,
+      /It'll try again later\. Apps and windows are still recorded\./,
       "On",
     ],
   ] as const)("says so in one line when %s, with the rest behind its question mark", async (_name, set, health, said, fix, rest, state) => {
@@ -698,7 +700,7 @@ describe("Remembers what I'm doing — the record, the clock and the live region
   it.each<[string, string, (reason: ReasonEditor) => unknown]>([
     [
       "the urgent hint",
-      "Only for urgent things. She stays quiet during Focus and do not disturb.",
+      "Only for urgent things. She stays quiet during Rest and Focus.",
       (reason) => reason.click("radio", "Right away"),
     ],
     [
@@ -708,7 +710,7 @@ describe("Remembers what I'm doing — the record, the clock and the live region
     ],
     [
       "what is still missing",
-      "Add a name and a situation to turn it on",
+      "Add a name and when it applies to turn it on",
       (reason) => reason.type("Name", ""),
     ],
   ])("puts %s of the reason editor in a live region that was already in the page", async (_name, message, bringUp) => {

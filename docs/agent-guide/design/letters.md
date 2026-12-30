@@ -20,7 +20,7 @@ When the text overflows, its bottom 48px fades out and a centred down-arrow butt
 
 With two or more open letters, the pager sits at the right end of the head's meta line from newest to oldest (`1/N` beside quiet small icon-only `‹` `›` buttons). Each end stays focusable as `aria-disabled="true"` at 35% opacity and ignores presses. An arrow leading toward an unread letter wears a 6px Accent dot and says so in its accessible name.
 
-Past letters open on a list with Hairline dividers, two-line clamped previews at the body size (600), and relative times at the caption size in Text dim. With no open letter and some past letters, the card shows "No new letter." and Past letters. With no letter at all, it names the Things to do row and offers a soft Open Things to do button.
+Past letters open on a list with Hairline dividers, two-line clamped previews at the body size (600), and relative times at the caption size in Text dim. With no open letter and some past letters, the card shows "No new letters." and Past letters. With no letter at all, it names the Things to do row and offers a soft Open Things to do button.
 
 Throw away sits quiet (`sm`, weight 500) on the left of the foot, opposite Past letters. Its first press opens inline `Throw it away?` (`danger`, `sm`) beside `Cancel` (`quiet`, `sm`), moving focus to `Cancel` and hiding Past letters. A rewrite or close of the shown letter folds the confirm, and the card advances only once the store drops the letter.
 

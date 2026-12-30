@@ -16,7 +16,7 @@ An agent that speaks the WebSocket contract, such as OpenClaw or Hermes Agent, c
 2. Open the **Connection** tab. With no chat connected, it asks **Who do you want to connect with?**: **OpenClaw**, **Hermes Agent**, or **No agent yet**. Only the option you pick opens.
 3. For OpenClaw or Hermes Agent, choose **Copy prompt** and give it to that agent. The agent sets up its side. Then you restart the agent's gateway, print its key with the command the tab shows, and paste the key into YUI.
 4. For **No agent yet**, the tab links each agent's install guide. It also takes a server you already run: enter the **Server address** and a **Key** if it needs one, then choose **Connect**. That connection uses Chat Completions.
-5. To set every field by hand, open **Advanced** and find the **Set it by hand** group. Pick a **Provider**: OpenClaw, Hermes Agent, or Custom. OpenClaw and Hermes Agent set **Connection type** to WebSocket and fill their address (`http://127.0.0.1:18647` and `http://127.0.0.1:8646`). For Custom, enter the **Address** and the **Model** yourself, and set **Connection type** to Chat Completions.
+5. To set every field by hand, open **Advanced** and find the **Set up manually** group. Pick a **Provider**: OpenClaw, Hermes Agent, or Custom. OpenClaw and Hermes Agent set **Connection type** to WebSocket and fill their address (`http://127.0.0.1:18647` and `http://127.0.0.1:8646`). For Custom, enter the **Address** and the **Model** yourself, and set **Connection type** to Chat Completions.
 6. Enter a **Key** if the provider needs one, close the window, and press `/` to type a message.
 
 The line under a connection says whether that server answers. **Reconnect** checks again.

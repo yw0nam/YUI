@@ -210,8 +210,8 @@ describe("createConnectionSection — connected", () => {
 
       expect(release(s)).toEqual({
         title: "The versions differ",
-        labels: ["Hermes Agent's side is from 9.9.8. This app is 9.9.9."],
-        subs: ["Paste the prompt to your agent to set its side to 9.9.9."],
+        labels: ["Hermes Agent's YUI plugin is 9.9.8. This app is 9.9.9."],
+        subs: ["Paste this prompt into your agent to update the plugin to 9.9.9."],
       });
       expect(s.text(".yui-chat-status__text")).toEqual(["Connected · 127.0.0.1:8646"]);
       s.click("Copy prompt");
@@ -224,7 +224,7 @@ describe("createConnectionSection — connected", () => {
           name: "Copied",
         }).textContent,
       ).toBe("Copied");
-      expect(release(s)?.subs).toEqual(["Paste it to your agent, then answer what it asks."]);
+      expect(release(s)?.subs).toEqual(["Paste this into your agent, then answer what it asks."]);
     });
 
     it("shows the clipboard's refused text beside the row", async () => {
@@ -245,7 +245,7 @@ describe("createConnectionSection — connected", () => {
       const s = setup({ url: HM_URL, api: "websocket", key: "k-1" }, undefined, readyAt("9.9.10"));
 
       expect(release(s)?.subs).toEqual([
-        "Update YUI to 9.9.10, or paste the prompt to set its side to 9.9.9.",
+        "Update YUI to 9.9.10, or paste this prompt into your agent to change the plugin to 9.9.9.",
       ]);
     });
 
@@ -259,8 +259,8 @@ describe("createConnectionSection — connected", () => {
 
       expect(release(s)).toEqual({
         title: "The versions differ",
-        labels: ["The backend's side is from 9.9.8. This app is 9.9.9."],
-        subs: ["Install its side from YUI 9.9.9."],
+        labels: ["The backend's YUI integration is 9.9.8. This app is 9.9.9."],
+        subs: ["Install the YUI 9.9.9 integration on the backend."],
       });
       expect(s.text(".yui-connected__group button")).toEqual(["Change"]);
     });
@@ -291,7 +291,7 @@ describe("createConnectionSection — connected", () => {
 
       expect(release(s)).toBeNull();
       expect(s.text(".yui-connected__done")).toEqual(
-        named === undefined ? [] : ["Hermes Agent's side is on 9.9.9 now."],
+        named === undefined ? [] : ["Hermes Agent's YUI plugin is now 9.9.9."],
       );
     });
 
@@ -304,7 +304,7 @@ describe("createConnectionSection — connected", () => {
       s.port.emit({ kind: "reconnecting", delay_ms: 1000 });
       s.port.emit(readyAt("9.9.9"));
 
-      expect(s.text(".yui-connected__done")).toEqual(["Hermes Agent's side is on 9.9.9 now."]);
+      expect(s.text(".yui-connected__done")).toEqual(["Hermes Agent's YUI plugin is now 9.9.9."]);
       expect(s.text(".yui-chat-status__text")).toEqual(["Connected · 127.0.0.1:8646"]);
       expect(release(s)).toBeNull();
     });

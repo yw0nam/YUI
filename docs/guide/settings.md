@@ -14,9 +14,9 @@ Each row shows its name and its value, and opens in place. Less common settings 
 | --- | --- |
 | Talk first | When she speaks up: **Greetings**, **Quiet for a while**, **On app switches and long stretches**, and **Sit on Threads when they pile up**, with **How often she speaks up** and **Active hours** above them. **Remembers what I'm doing** and **Why {name} speaks up** hold [noticing](../reference/noticing.md). **Advanced** holds the counts and pauses, and **Signals from other programs** with **Workflows** |
 | Voice | **Speak replies aloud**, **Voice**, **Fillers while thinking**, **Listen on the mic** and **Push to talk**. **Advanced** holds the speaking server with its tuning, the listening server, and the pronunciation list ([Voice in and out](voice.md)) |
-| Character | **Name**, **Look**, **Personality** and **How she feels**. Then **Characters with you**: a switch per character, **Add or manage characters**, **Group chat** (**One chat for everyone**, **One voice at a time**) and **Mood and relations** (**Show mood**, **Build relations**). **Advanced** holds **{name}'s details** (the card, **Dominant hand**, **Viewpoint**, **Detach the bubble and input**), **Places by situation** and **Motion files** ([Cards](cards.md)) |
-| Movement | **Follow cursor**, **Sit on windows** (where available), **Fall when let go**, **Hide while presenting** (Windows), **Playful reactions** and **Bubble**. **Push other apps' windows**, inside **Playful reactions**, is off until you turn it on; macOS then asks for Accessibility, and Windows skips apps run as administrator. **Advanced** holds **Expression and motion** and **Don't disturb** |
-| Connection | The connect card, or the connected agent. **What you allow** holds the screen switches and **Files and commands**. **Plugins** lists installed plugins ([Plugins](plugins.md)). **Advanced** holds **Set it by hand** ([Connect a backend](connect-a-backend.md)) |
+| Character | **Name**, **Look**, **Personality** and **How she feels**. Then **Characters with you**: a switch per character, **Add or manage characters**, **Group chat** (**One chat for everyone**, **One voice at a time**) and **Mood and relations** (**Show mood**, **Build relations**). **Advanced** holds **{name}'s details** (the card, **Dominant hand**, **Viewpoint**, **Detach the bubble and input**), **Motions by situation** and **Motion files** ([Cards](cards.md)) |
+| Movement | **Follow cursor**, **Sit on windows** (where available), **Fall when let go**, **Hide while presenting** (Windows), **Let her act up** and **Bubble**. **Push other apps' windows**, inside **Let her act up**, is off until you turn it on; macOS then asks for Accessibility, and Windows skips apps run as administrator. **Advanced** holds **Expression and motion** and **Don't disturb** |
+| Connection | The connect card, or the connected agent. **What you allow** holds the screen switches and **Files and commands**. **Plugins** lists installed plugins ([Plugins](plugins.md)). **Advanced** holds **Set up manually** ([Connect a backend](connect-a-backend.md)) |
 | General | **Theme**, **Text size**, **Language**, **What they call me**, **Start at login**, **Past conversations** (with the context meter and delegated tasks), **New conversation** and **Help**. **Advanced** holds **Developer Tools** |
 
 ## Start at login
@@ -35,7 +35,7 @@ The question comes after a line or a notice has left her bubble, and on a new in
 
 ## Tips
 
-- On **Connection**, the connect card shows when nothing is connected. An empty field in **Set it by hand** uses the bundled default.
+- On **Connection**, the connect card shows when nothing is connected. An empty field in **Set up manually** uses the bundled default.
 - **Reset** clears a section's fields: **Reset the connection** on **Connection**, and **Reset TTS** and **Reset STT** on **Voice**. Reset the connection and Reset TTS also clear their keys. Reset STT keeps the shared STT key.
 - **Detach the bubble and input** is in **Character**, under **{name}'s details**. It is hidden outside the desktop app. While the unified chat window shows, it is off and locked.
 - The **Plugins** group under **Connection** appears only in the desktop app, where the MCP host runs.

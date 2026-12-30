@@ -40,7 +40,7 @@ Every key, click, and menu that moves her.
 | The bubble | A dialogue box, with her name on its edge while another character is open; **Bubble** on **Movement** picks Recede, Keep until dismissed, or Voice only, and × closes it for that reply |
 | Type | Sends a message; the send button turns into stop while she replies |
 | Attach | Images by the paperclip button, paste, or drag-and-drop, up to 6 |
-| **Backlog** | Opens the current session's earlier lines |
+| **History** | Opens the current session's earlier lines |
 | Pop-out | Moves speech and typing to a draggable message window; the dock button returns them |
 | Hover on a long reply | Pauses its auto-hide so you can read it |
 | Reasoning | Folds open at the top of a reply in the message window |

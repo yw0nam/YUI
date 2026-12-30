@@ -70,7 +70,7 @@ describe("Why she speaks up", () => {
       "About to slip up | on",
       "Having a hard time | on",
       "Working too long | on",
-      "Fun to enjoy together | on",
+      "Something to enjoy together | on",
     ]);
 
     await row.click("switch", STUCK);
@@ -114,7 +114,7 @@ describe("Why she speaks up", () => {
   it("lets the user make a reason urgent, and says what that means only then", async () => {
     const { why, open, inside, stores } = await openPanel({ stores: running });
     const reason = inside(open(STUCK, why().el));
-    const hint = "Only for urgent things. She stays quiet during Focus and do not disturb.";
+    const hint = "Only for urgent things. She stays quiet during Rest and Focus.";
 
     await reason.click("button", "Edit");
     expect(reason.text()).not.toContain(hint);
@@ -160,7 +160,7 @@ describe("Why she speaks up", () => {
     const fresh = inside(open("New reason", row.el));
     expect(document.activeElement).toBe(fresh.field("Name"));
     expect(row.toggle("New reason")).toEqual({ on: false, disabled: true });
-    expect(fresh.text()).toContain("Add a name and a situation to turn it on");
+    expect(fresh.text()).toContain("Add a name and when it applies to turn it on");
 
     fresh.type("Name", "Recipes");
     fresh.type("When", "I open a recipe page.");

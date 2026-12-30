@@ -193,7 +193,7 @@ it.each([
       readiness: "normal",
       enabled: true,
     },
-    "話しかける理由（行き詰まっているところ · こうして: タブをもう一度開く · 1月1日まで休む → 休んだほうがいいとき · こうして: 休もうと伝える）",
+    "話しかける理由（行き詰まっているところ · してほしいこと: タブをもう一度開く · 1月1日まで休む → 休んだほうがいいとき · してほしいこと: 休もうと伝える）",
   ],
 ])("names what she does and when she rests on the change line in %s", (locale, from, to, line) => {
   setLocale(locale as "en" | "ko" | "ja");

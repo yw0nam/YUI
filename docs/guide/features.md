@@ -32,7 +32,7 @@ The backend can pick all 10 emotions and the motions each character allows (9 sh
 | Perch and peek | She follows a moved or resized host window. She falls when it closes, when another window covers her seat, when it shrinks past her seat, or when her seat leaves the screen. Peek still ends when its window moves |
 | Locomotion | Walking, window-top jumps, falls that end in a landing, and climbing |
 | Touch | Taps on the head, chest, and hips, plus a head pat. Together they send her backend at most one touch cue a minute |
-| Playful reactions | She pushes a button away once, hugs **Quit** when you pick it, turns her head from an unwanted cursor, and sometimes pushes a window aside, kicking Settings when angry. **Push other apps' windows** adds other apps. **Playful reactions** on **Movement** turns all of this off, along with mouth tape and paper bubble; **Excluded apps** keeps it out of listed apps |
+| Playful reactions | She pushes a button away once, hugs **Quit** when you pick it, turns from an unwanted cursor, and sometimes pushes a window aside, kicking Settings when angry. **Push other apps' windows** adds other apps. **Let her act up** on **Movement** turns all of this off, along with mouth tape and paper bubble; **Excluded apps** keeps it out of listed apps |
 | Tool panels | While tools run, panels circle her and she works on one, standing, seated on a window, or in the armchair |
 | Focus armchair | During a Focus she sits in an armchair, keeps watch, and dozes when it stays quiet. She talks in her sleep, and a message wakes her |
 | Launch entrance | She climbs up from the bottom of the screen when YUI starts |
@@ -42,7 +42,7 @@ The backend can pick all 10 emotions and the motions each character allows (9 sh
 
 | Feature | What it does |
 | --- | --- |
-| Speech bubble | Streaming markdown at 40 ms per character, with **Backlog**. A long reply turns its pages with her voice, and a code block or a table is shown but not read aloud |
+| Speech bubble | Streaming markdown at 40 ms per character, with **History**. A long reply turns its pages with her voice, and a code block or a table is shown but not read aloud |
 | Text input | Up to 6 image attachments by paste, drag, or picker |
 | Things to do | A list beside the text input for Focus together, a morning briefing, a reminder 5 min before a meeting, and Free time for her own interests |
 | Voice input | Voice detection through any OpenAI-compatible STT endpoint, with barge-in, or Push to talk: hold a shortcut in any app while you speak |

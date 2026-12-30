@@ -11,7 +11,7 @@ Speech out and speech in are two separate services. Both are optional.
 ## Speak
 
 1. On **Voice**, turn on **Speak replies aloud** under **{name}'s voice**.
-2. Open **Advanced**, then the **Voice server** row under **Speaking server**. Pick a **Provider**: Irodori, OpenAI, Fish Audio, Qwen3-TTS, or Style-Bert-VITS2. Enter the **TTS API key** if the service needs one. The line under the row says whether the TTS server answers. **Reconnect** checks again.
+2. Open **Advanced**, then the **Voice server** row under **Speech synthesis**. Pick a **Provider**: Irodori, OpenAI, Fish Audio, Qwen3-TTS, or Style-Bert-VITS2. Enter the **TTS API key** if the service needs one. The line under the row says whether the TTS server answers. **Reconnect** checks again.
 3. Open the **Voice** row under **{name}'s voice** and pick a voice from its list. **Preview** plays a sample for a voice with a reference clip.
 
 ### Voice during a Focus
@@ -33,10 +33,10 @@ The **Voice server** section works before a chat server is connected. Until a vo
 
 ### Use an OpenAI-compatible TTS server
 
-1. On **Voice**, open **Advanced**, then the **Voice server** row under **Speaking server**, and pick **OpenAI** as the **Provider**.
+1. On **Voice**, open **Advanced**, then the **Voice server** row under **Speech synthesis**, and pick **OpenAI** as the **Provider**.
 2. Set the speech synthesis server URL, for example `http://127.0.0.1:12393`, without `/v1`. Set the **TTS model** your server expects, such as `qwen3-tts`.
 3. Under the **Voice** row's list, paste a voice ID such as `ono_anna` into the **Paste a voice id** field and press **Enter** to save and select it. A custom URL starts with an empty list, and YUI keeps each URL's list and the character's pick for it.
-4. A pasted ID's row has a delete button that removes it from the list, without sending a request. An ID that another provider's or server's list holds is refused with "A voice of another provider or server already uses this id".
+4. A pasted ID's row has a delete button that removes it from the list, without sending a request. An ID that another provider's or server's list holds is refused with "Another provider or server already uses this voice ID".
 
 ### Add a Qwen3-TTS reference voice
 
@@ -83,7 +83,7 @@ When the server answers with an error, the bubble shows **Couldn't speak this re
 
 ![Settings window, Voice tab with the listening rows](/shots/settings-listening.webp)
 
-1. On **Voice**, open **Advanced**, then the **Speech recognition server** row under **Listening server**, and enter the **Speech recognition (STT) server URL**. Any OpenAI-compatible transcription server works. The line under the field says whether the STT server answers. **Reconnect** checks again.
+1. On **Voice**, open **Advanced**, then the **Speech recognition server** row under **Speech recognition**, and enter the **Speech recognition (STT) server URL**. Any OpenAI-compatible transcription server works. The line under the field says whether the STT server answers. **Reconnect** checks again.
 2. In the main character's settings, under **When I speak**, turn on **Listen on the mic**, and enter the **STT API key** in the same **Speech recognition server** row if the server needs one.
 3. Speak. When you stop, the audio goes to STT and arrives as your message.
 

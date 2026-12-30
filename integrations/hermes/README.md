@@ -8,7 +8,7 @@ The shortest path is the app's **Connection** tab: pick **Hermes Agent** and cho
 
 Restart the gateway: send `/restart` in the same chat, or run `hermes -p <profile> gateway restart` in a terminal. Then run `hermes yui key` where Hermes runs (the tab shows it) and paste the key into the tab. YUI connects once the gateway accepts the connection.
 
-To set it by hand instead, set `"chat_api": "websocket"` in `configs/endpoints.json`, or open **Settings › Connection › Advanced › Set it by hand** and pick **Hermes Agent** as the **Provider**.
+To set it by hand instead, set `"chat_api": "websocket"` in `configs/endpoints.json`, or open **Settings › Connection › Advanced › Set up manually** and pick **Hermes Agent** as the **Provider**.
 
 `chat_base_url` is the plugin's WebSocket base: the client opens `<chat_base_url>/ws` and identifies itself with the key and a per-installation `chat_id`. The frames, the reconnect schedule and the size limits are in [docs/reference/websocket-transport.md](../../docs/reference/websocket-transport.md).
 

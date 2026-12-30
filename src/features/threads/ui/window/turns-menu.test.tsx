@@ -80,7 +80,7 @@ it("explains the one level its name leaves open, and nothing more while External
 
   expect([...pop()!.children].map((el) => el.textContent)).toEqual([
     "Tell the main character about Threads",
-    "OffWhen it needs herWhen a Thread starts waiting for you or fails.Every message",
+    "OffWhen it needs you or failsWhen a Thread starts waiting for you or fails.Every message",
   ]);
 });
 

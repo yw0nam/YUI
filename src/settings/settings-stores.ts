@@ -300,7 +300,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale; now?: () => nu
   const contextWordingSettings = createContextWordingSettings({
     storage: localStorageContextWordingStorage(),
   });
-  // Device-wide Playful reactions switch (menu resistance and control reactions). Default ON.
+  // Device-wide Let her act up switch (menu resistance and control reactions). Default ON.
   const playfulReactionsSettings = createFlagSettings(true, {
     storage: localStorageStore("yui.playful-reactions"),
   });

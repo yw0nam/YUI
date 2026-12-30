@@ -441,7 +441,7 @@ it("draws the rail from the list's rows, and a rail click selects like a row", (
   const counts = [...document.querySelectorAll(".yui-threads-rail__count")];
   expect(counts.map((el) => el.textContent)).toEqual(["1", "2"]);
 
-  click(filter("rail", /in all$/));
+  click(filter("rail", /total$/));
   expect(ids(".yui-threads-rail [data-id]")).toEqual(["t1", "t2"]);
   const dots = [...document.querySelectorAll(".yui-threads-rail [data-id]")].map(
     (el) => el.querySelector(".yui-threads-rail__dot") !== null,
