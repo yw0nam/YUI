@@ -334,9 +334,7 @@ describe("createQuickControls — Movement tab", () => {
       return text;
     };
 
-    expect(await openHelp("When alone")).toContain(
-      "may say something when you change a setting",
-    );
+    expect(await openHelp("When alone")).toContain("may say something when you change a setting");
     expect(await openHelp("When alone")).toContain(
       "Ordinary fullscreen apps and games keep her on screen.",
     );
