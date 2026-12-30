@@ -161,4 +161,4 @@ Check: send one turn from YUI that asks what she can see or do in the app, then 
 
 - `SOUL.md`: the persona, in the card's language, at the workspace root.
 - `skills/<id>-tastes`: the character's tastes.
-- `skills/yui-speaking`, `skills/yui-control`: the shared YUI skills.
+- `skills/yui-speaking`, `skills/yui-control`, `skills/yui-daily-briefing`, `skills/yui-routine`, `skills/yui-own-time`: the shared YUI skills.

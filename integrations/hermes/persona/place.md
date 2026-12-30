@@ -40,11 +40,11 @@ cp -r <YUI checkout>/skills/thread-producer "<profile dir>/skills/"
 Check: `ls "<profile dir>/skills"` prints `yui-speaking`, `yui-control`, `<id>-tastes`, `yui-daily-briefing`, `yui-routine` and `yui-own-time`, beside any skills the Hermes profile already holds. `thread-producer` appears once its copy runs.
 
 ```bash
-hermes skills list -p <profile>
+hermes skills list -p <id>
 python3 "<profile dir>/skills/yui-daily-briefing/scripts/briefing.py" --help
 ```
 
-The first lists both skills as `enabled`. The second prints the briefing script's usage and exits 0. It needs Python 3 (CI runs 3.13), and `--help` needs no spool.
+The first lists every skill copied above as `enabled`. The second prints the briefing script's usage and exits 0. It needs Python 3 (CI runs 3.13), and `--help` needs no spool.
 
 ## 4. Install the yui platform
 
@@ -87,4 +87,4 @@ A Hermes profile with no stored session adds a first-contact note to its first m
 
 - `SOUL.md`: the persona, in the card's language.
 - `skills/<id>-tastes`: the character's tastes.
-- `skills/yui-speaking`, `skills/yui-control`: the shared YUI skills.
+- `skills/yui-speaking`, `skills/yui-control`, `skills/yui-daily-briefing`, `skills/yui-routine`, `skills/yui-own-time`: the shared YUI skills.
