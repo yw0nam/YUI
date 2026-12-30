@@ -13,13 +13,13 @@ A plugin gives YUI's characters something new to do: a tool her brain can call, 
 
 Install the official `browser` plugin from [YUI's plugin list](../docs/guide/plugins.md) and turn it on. Then she searches the web, opens pages in ego lite, and tells you what she found. ego lite is the only supported browser, and it must be installed and run once first.
 
-While the plugin is on, a script runs with your rights and can read your files, run programs, and reach every site signed in on ego lite's YUI profile.
+While the plugin is on, a script runs with your permissions and can read your files, run programs, and reach every site signed in on ego lite's YUI profile.
 
 ## She watches your coding agents
 
 Install [herdr](https://herdr.dev) and start it once. Install the official `herdr` plugin from [YUI's plugin list](../docs/guide/plugins.md) and turn it on. Then she hears when an agent finishes or waits on a question, here and on every enabled herdr machine, and can read and answer it.
 
-While the plugin is on, the backend can type into your coding-agent sessions on every watched machine with your rights: submit prompts and send key presses.
+While the plugin is on, the backend can type into your coding-agent sessions on every watched machine with your permissions: submit prompts and send key presses.
 
 ## Make your own
 

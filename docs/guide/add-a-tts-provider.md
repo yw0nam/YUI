@@ -27,7 +27,7 @@ Create `src/io/voice/tts-providers/<provider>-adapter.ts` with one class that ex
 - `defaultModel`, the model the picker fills in;
 - `buildRequest(input, voice, parts)`, which returns a `SpeechRequest` with a `path` under the base URL, optional `headers` and an optional JSON `body`. Style-Bert-VITS2 puts query parameters on the path.
 
-The base class makes the HTTP call. It adds `Content-Type` for JSON bodies and `Authorization` when an API key is set, applies the 30 second deadline in `TTS_SYNTH_TIMEOUT_MS`, reads the audio, and gates the voice. `buildRequest` receives the sentence, the accepted voice or `undefined`, and `{ model, voice, params }`.
+The base class makes the HTTP call. It adds `Content-Type` for JSON bodies and `Authorization` when an API key is set, applies the 30-second deadline in `TTS_SYNTH_TIMEOUT_MS`, reads the audio, and checks the cue's voice direction against the active voice schema. `buildRequest` receives the sentence, that voice if it passes or `undefined`, and `{ model, voice, params }`.
 
 ```ts
 /** Vox: the /v1/speech endpoint and its built-in voices. */
@@ -88,7 +88,7 @@ Optional members:
 
 `src/app/settings/wire-avatar.ts` reads `upsertVoice` to show or hide import, `takesPastedVoiceId(baseUrl)` to show or hide paste, and `canReuploadVoice` (`keepsVoiceId` without `requiresConsentId`) to show or hide re-upload.
 
-## 6. Enter the adapter
+## 6. Register the adapter
 
 Add the instance to `TTS_ADAPTERS` in `src/io/voice/tts-providers/tts-adapters.ts`. The table is typed `Record<TtsProviderName, TtsProviderAdapter>`, so `pnpm typecheck:test` fails until the entry exists.
 

@@ -789,7 +789,7 @@ describe("unified Backend commands", () => {
     expect(routed).toEqual([]);
     if (busy)
       expect(document.querySelector(".yui-uc__dock .yui-input__error")?.textContent).toBe(
-        "Perlica is replying. Try again when they finish.",
+        "Perlica is replying. Try again when she finishes.",
       );
   });
   it("keeps a typed leading @name command as text", () => {

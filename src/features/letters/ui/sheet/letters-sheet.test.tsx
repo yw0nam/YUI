@@ -180,7 +180,7 @@ describe("createLettersSheet", () => {
 
     act(() => sheet.enter({ name: "Yui", side: "left" }));
 
-    expect(host.textContent).toContain("No new letter.");
+    expect(host.textContent).toContain("No new letters.");
     const pastBtn = within(host).queryByRole("button", { name: "Past letters" });
     expect(pastBtn).not.toBeNull();
     if (pastBtn) fireEvent.click(pastBtn);
@@ -196,7 +196,7 @@ describe("createLettersSheet", () => {
     act(() => {
       store.throwAway(past.id, 1000);
     });
-    expect(host.textContent).toContain("No letter yet.");
+    expect(host.textContent).toContain("No letters yet.");
     expect(host.textContent).toContain("Pick “Free time” in Things to do.");
 
     const openBtn = within(host).queryByRole("button", { name: "Open Things to do" });
@@ -209,7 +209,7 @@ describe("createLettersSheet", () => {
     const { store, host, sheet, reads } = setup();
 
     act(() => sheet.enter({ name: "Yui", side: "left" }));
-    expect(host.textContent).toContain("No letter yet.");
+    expect(host.textContent).toContain("No letters yet.");
     expect(reads).toEqual([]);
 
     let arrived!: Letter;
@@ -218,7 +218,7 @@ describe("createLettersSheet", () => {
     });
 
     expect(host.textContent).toContain("Just found a quiet trail.");
-    expect(host.textContent).not.toContain("No letter yet.");
+    expect(host.textContent).not.toContain("No letters yet.");
     expect(reads).toEqual([{ id: arrived.id, written_at: 5000 }]);
   });
 

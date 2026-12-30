@@ -278,6 +278,16 @@ it("leaves ↑ and ↓ on a focused Waiting / All radio to the filter, not to th
   expect($(".yui-threads-pane__head h2").textContent).toBe("t1");
 });
 
+it("collapses the wide list on Control+B on Windows", () => {
+  vi.spyOn(navigator, "platform", "get").mockReturnValue("Win32");
+  const { panel } = build();
+  widen(800);
+
+  key({ key: "b", code: "KeyB", ctrlKey: true });
+
+  expect(panel().dataset.collapsed).toBe("true");
+});
+
 it("keeps the medium layout's list overlay open through a pointer pick in the kind popup, and applies the kind", async () => {
   const { update, $, panel } = build();
   update(snapshot(1, [thread("t1", "codex", 2), thread("t2", "slack", 1)]));
@@ -441,7 +451,7 @@ it("draws the rail from the list's rows, and a rail click selects like a row", (
   const counts = [...document.querySelectorAll(".yui-threads-rail__count")];
   expect(counts.map((el) => el.textContent)).toEqual(["1", "2"]);
 
-  click(filter("rail", /in all$/));
+  click(filter("rail", /total$/));
   expect(ids(".yui-threads-rail [data-id]")).toEqual(["t1", "t2"]);
   const dots = [...document.querySelectorAll(".yui-threads-rail [data-id]")].map(
     (el) => el.querySelector(".yui-threads-rail__dot") !== null,

@@ -4,7 +4,7 @@ description: "Write a backend for YUI: a walk through the WebSocket contract for
 
 # Write a backend
 
-A backend is the agent that writes the words a character speaks. This page walks an agent author through the WebSocket contract. Each section summarises one part of the [WebSocket transport reference](../reference/websocket-transport.md) and links the section it summarises. The reference is the contract, and this page only summarises it.
+A backend is the agent that writes the words a character speaks. This page walks an agent author through the WebSocket contract. Each section summarises one part of the [WebSocket transport reference](../reference/websocket-transport.md) and links to that section. The reference is the contract.
 
 Two shipped integrations are worked examples. Each one serves the WebSocket contract for one agent:
 
@@ -69,7 +69,7 @@ A `speech` frame carries one finished sentence while the reply is still being wr
 
 Keep three speaking invariants. Treat `client_context` as the bare `<observation>` block with no header line. Continue from a `reacted:` line, which reports what the body already showed. Send the bare `[SILENT]` token when the turn stays quiet, as the entire reply ([Client context](../reference/client-context.md)).
 
-Whether a character speaks is the backend's judgment. Once a character has the turn, no client-side gate decides whether it speaks. YUI renders whatever text arrives ([Speech and silence](../reference/client-context.md#speech-and-silence)).
+Whether a character speaks is the backend's judgment. Once a character has the turn, no client-side gate decides whether she speaks. YUI renders whatever text arrives ([Speech and silence](../reference/client-context.md#speech-and-silence)).
 
 ## 5. Stop, errors and reconnect
 
@@ -114,7 +114,7 @@ A `tool_status` carries an optional `call_id`, unique within the turn, so an ove
 This test points one character at your backend. It needs your backend running with its WebSocket open.
 
 1. Start the backend. For a shipped integration, follow [the Hermes Agent README](https://github.com/yw0nam/YUI/blob/main/integrations/hermes/README.md) or [the OpenClaw README](https://github.com/yw0nam/YUI/blob/main/integrations/openclaw/README.md).
-2. In YUI, right-click the character, choose **More**, then **Settings**, open **Connection**, then **Advanced**, and find **Set it by hand** ([Connect a backend](connect-a-backend.md#setup)).
+2. In YUI, right-click the character, choose **More**, then **Settings**, open **Connection**, then **Advanced**, and find **Set up manually** ([Connect a backend](connect-a-backend.md#setup)).
 3. Set **Connection type** to WebSocket. OpenClaw and Hermes Agent fill it for you. In **Address**, enter the backend's base URL, for example `http://127.0.0.1:8646`. YUI derives the `ws://` or `wss://` address and the `/ws` path from it ([Connection](../reference/websocket-transport.md#connection), [Which protocol](connect-a-backend.md#which-protocol)).
 4. Enter the key your backend issues in **Key**. It travels in `hello` ([`hello`](../reference/websocket-transport.md#hello-client-%E2%86%92-backend)).
 5. Close the window and press `/`. Type one message and send it.

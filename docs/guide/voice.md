@@ -11,14 +11,14 @@ Speech out and speech in are two separate services. Both are optional.
 ## Speak
 
 1. On **Voice**, turn on **Speak replies aloud** under **{name}'s voice**.
-2. Open **Advanced**, then the **Voice server** row under **Speaking server**. Pick a **Provider**: Irodori, OpenAI, Fish Audio, Qwen3-TTS, or Style-Bert-VITS2. Enter the **TTS API key** if the service needs one. The line under the row says whether the TTS server answers. **Reconnect** checks again.
+2. Open **Advanced**, then the **Voice server** row under **Speech synthesis**. Pick a **Provider**: Irodori, OpenAI, Fish Audio, Qwen3-TTS, or Style-Bert-VITS2. Enter the **TTS API key** if the service needs one. The line under the row says whether the TTS server answers. **Reconnect** checks again.
 3. Open the **Voice** row under **{name}'s voice** and pick a voice from its list. **Preview** plays a sample for a voice with a reference clip.
 
 ### Voice during a Focus
 
 When a Focus starts, she asks in her speech bubble whether to turn her voice off for it. **Turn voice off** writes her replies as text until the Focus ends, and **Keep it on** leaves her voice on. She asks at each Focus, unless her voice cannot speak then. A reminder you asked for is still spoken.
 
-While a Focus holds her voice off, **Speak replies aloud** on **Voice** shows off with the line "Off until this Focus ends". Turning it on lets her speak again during that Focus. The status label shows a muted speaker with **Turn on** while the Focus runs.
+While a Focus keeps her voice off, **Speak replies aloud** on **Voice** appears turned off with the note "Off until this Focus ends". Turning it on lets her speak again during that Focus. The status label shows a muted speaker with **Turn on** while the Focus runs.
 
 ### Voice server
 
@@ -33,10 +33,10 @@ The **Voice server** section works before a chat server is connected. Until a vo
 
 ### Use an OpenAI-compatible TTS server
 
-1. On **Voice**, open **Advanced**, then the **Voice server** row under **Speaking server**, and pick **OpenAI** as the **Provider**.
+1. On **Voice**, open **Advanced**, then the **Voice server** row under **Speech synthesis**, and pick **OpenAI** as the **Provider**.
 2. Set the speech synthesis server URL, for example `http://127.0.0.1:12393`, without `/v1`. Set the **TTS model** your server expects, such as `qwen3-tts`.
 3. Under the **Voice** row's list, paste a voice ID such as `ono_anna` into the **Paste a voice id** field and press **Enter** to save and select it. A custom URL starts with an empty list, and YUI keeps each URL's list and the character's pick for it.
-4. A pasted ID's row has a delete button that removes it from the list, without sending a request. An ID that another provider's or server's list holds is refused with "A voice of another provider or server already uses this id".
+4. A pasted ID's row has a delete button that removes it from the list, without sending a request. An ID that another provider's or server's list holds is refused with "Another provider or server already uses this voice ID".
 
 ### Add a Qwen3-TTS reference voice
 
@@ -71,7 +71,7 @@ A reply that fails while the unified chat window is open shows none either, beca
 
 When the voice server does not answer at all, the bubble shows **Voice server not connected · Reconnect** under that reply, once until the server answers again.
 
-If no other status failure is showing, the status label also shows a Danger icon with **Reconnect** until the server answers, a new turn starts, or 60 s pass.
+If no other status error is showing, the status label also shows an error icon with **Reconnect** until the server answers, a new turn starts, or 60 s pass.
 
 In **Voice only** mode, any reply that fails to speak or plays no audio reveals its bubble automatically so the text is never lost.
 
@@ -83,7 +83,7 @@ When the server answers with an error, the bubble shows **Couldn't speak this re
 
 ![Settings window, Voice tab with the listening rows](/shots/settings-listening.webp)
 
-1. On **Voice**, open **Advanced**, then the **Speech recognition server** row under **Listening server**, and enter the **Speech recognition (STT) server URL**. Any OpenAI-compatible transcription server works. The line under the field says whether the STT server answers. **Reconnect** checks again.
+1. On **Voice**, open **Advanced**, then the **Speech recognition server** row under **Speech recognition**, and enter the **Speech recognition (STT) server URL**. Any OpenAI-compatible transcription server works. The line under the field says whether the STT server answers. **Reconnect** checks again.
 2. In the main character's settings, under **When I speak**, turn on **Listen on the mic**, and enter the **STT API key** in the same **Speech recognition server** row if the server needs one.
 3. Speak. When you stop, the audio goes to STT and arrives as your message.
 
@@ -98,7 +98,7 @@ Hold a shortcut while you speak and let go to send, from any app. Use it with **
 3. Hold the shortcut, speak, and let go.
 
 - Holding it stops her when she is talking.
-- A hold under 200 ms sends nothing. A hold of 60 seconds sends by itself.
+- A hold under 200 ms sends nothing. Holding for 60 seconds sends automatically.
 - Shortcuts that other apps need, such as copy and paste, are refused. On Windows, so are the Windows key and F12.
 - To turn it off, clear the shortcut with its cross.
 - When the system refuses the shortcut, the row says so. Pick another one.
@@ -117,7 +117,7 @@ Hold a shortcut while you speak and let go to send, from any app. Use it with **
 ## Tips
 
 - Irodori serves Japanese only, so ask your backend to answer in Japanese.
-- At `https://api.openai.com`, OpenAI lists its 13 built-in voices. Import is off for the OpenAI provider; a pasted voice ID can be deleted.
+- At `https://api.openai.com`, OpenAI lists its 13 built-in voices. Import is disabled for the OpenAI provider; a pasted voice ID can be deleted.
 - A voice from Fish Audio's public library works when you paste its voice id or page URL under the list.
 
 ## Go deeper

@@ -124,9 +124,9 @@ Templates use single-pass `{{var}}` interpolation. Exact variable names substitu
 
 Clause variables include their leading separator when present, and expand to empty text when absent: `{{left_clause}}` (`left <app> after <min>min and `), `{{age}}` (` (for <min>min)`), and `{{ends}}` (`; the rest ends at <HH:MM> local` or `; it ends at <HH:MM> local`).
 
-On `dnd_focus`, `{{replies}}` expands to `; the character's replies are written, not spoken` while the Focus holds her voice, to `; the character's replies are spoken` while she speaks in it, and to nothing when the Focus leaves her voice on but it cannot speak.
+On `dnd_focus`, `{{replies}}` expands to `; the character's replies are written, not spoken` while the Focus keeps her voice off, and to `; the character's replies are spoken` while she speaks during the Focus. It expands to nothing when the Focus leaves her voice on but her voice cannot speak.
 
-A [requested reminder](signals-ingress.md#requested-reminders) takes the spoken clause in a Focus that holds her voice, while her voice can speak.
+A [requested reminder](signals-ingress.md#requested-reminders) takes the spoken clause in a Focus that keeps her voice off, while her voice can speak.
 
 On `dnd_focus`, `{{waiting}}` expands to `; <n> items wait in yui.waiting` (`; 1 item waits in yui.waiting` for one).
 
@@ -183,7 +183,7 @@ A line is omitted outright when its underlying field is absent. For example, the
 
 Any field value that could contain whitespace runs, a newline, or the block's own tags is sanitized before it is embedded. Such values include an app name, a window title, a cue label, and a signal payload string.
 
-Whitespace runs collapse to one space, and the string is trimmed. Any `<observation>`, `</observation>`, `<client_context>`, or `</client_context>` sequence inside it is stripped outright, again until none is left, so a tag that the removal of another rebuilds is stripped too.
+Whitespace runs collapse to one space, and the string is trimmed. Any `<observation>`, `</observation>`, `<client_context>`, or `</client_context>` sequence inside it is removed, and removal repeats until none is left, so a tag formed by removing another is removed too.
 
 A signal item is sanitized as its whole serialized JSON line: JSON escaping turns a newline inside a value into `\n`, and the collapse and trim apply to that line, not to each value.
 
@@ -273,7 +273,7 @@ A Focus alone carries two more facts.
 - How the character's replies reach the user (`do_not_disturb.replies`): `written` shows them in the bubble only, `spoken` also says them aloud. The user chooses this for each Focus, and a reply keeps to its end how it began.
 - The number of rows `yui.waiting.list()` returns (`do_not_disturb.waiting`). The clause is absent when nothing waits.
 
-The turn of a [requested reminder](signals-ingress.md#requested-reminders) reads `spoken` in a Focus that holds her voice, while her voice can speak, because she says it aloud. The replies clause is absent when the Focus leaves her voice on but it cannot speak. The `output:` line tells that, and keeps describing the voice itself.
+The turn of a [requested reminder](signals-ingress.md#requested-reminders) reads `spoken` in a Focus that keeps her voice off, while her voice can speak, because she says it aloud. The replies clause is absent when the Focus leaves her voice on but her voice cannot speak. The `output:` line tells that, and keeps describing the voice itself.
 
 ### `screenshot source`
 
@@ -359,7 +359,7 @@ She takes it up only while standing with her body free, so `mouth taped` can sho
 `body_state.mouth` is `taped`, and the line adds `, mouth taped` after the duration, while all of these hold:
 
 - her voice is `off` or `unreachable`;
-- Playful reactions is on and not paused (Rest, Focus, an Active hours `off` span, Step aside, a presentation, a fullscreen app, an excluded app in front, or reduced motion pauses it);
+- **Let her act up** is on and not paused (Rest, Focus, an Active hours `off` span, Step aside, a presentation, a fullscreen app, an excluded app in front, or reduced motion pauses it);
 - the Mouth tape switch (`yui.mouth-tape`, default on) is on;
 - her model has a mouth (an `aa` expression).
 
@@ -470,7 +470,7 @@ previous turn: the reply to user message was cut off mid-speech (0min ago), alre
 1. `already spoken`: the last 50 characters of the sentences whose playback had started.
 2. `never spoken`: the first 50 characters of what remains. These are the sentences still queued and any text that had not closed a sentence.
 
-Both are plain slices of the reply. Nothing marks where they were cut. `never spoken` starts after the last sentence whose playback began. So a sentence whose synthesis failed belongs to it only when playback never reached past it. One the listener heard past appears in neither part.
+Both are plain slices of the reply. Nothing marks where they were cut. `never spoken` starts after the last sentence whose playback began. So a sentence whose synthesis failed belongs to it only while no later sentence has started playing. Once one has, the failed sentence appears in neither part.
 
 A part that is empty is left out. A record with neither part renders the plain line.
 
@@ -1135,7 +1135,7 @@ generate_express({
 |---|---|
 | `emotion_id` | facial expression |
 | `strength` | optional modifier of `emotion_id`: `low` 0.45, `medium` 0.75, `high` 1.0 of the face's full weight; omitted means `high`; ignored without an `emotion_id` in the same cue; a value outside the scale shows the face at full weight |
-| `motion_id` | body motion: one of the character's agent-selectable motions, its custom motions included, minus those switched off under Settings › Character › Advanced › Places by situation |
+| `motion_id` | body motion: one of the character's agent-selectable motions, its custom motions included, minus those switched off under Settings › Character › Advanced › Motions by situation |
 | `voice` | voice direction, in the shape the active TTS provider declares |
 
 While `body:` is `sitting` or `peeking`, the client drops `motion_id` and keeps the pose. `emotion_id` and `voice` still apply.
@@ -1156,7 +1156,12 @@ The voice direction travels beside the spoken text to the TTS provider, which re
 
 A voice schema is one object with `properties`, `required` and `additionalProperties: false`. A property is a string, with an optional `maxLength` and `enum`, or an array of enum strings, with an optional `maxItems`. Every property carries a `description`.
 
-A backend reads a published `voice_schema` only when it is of that subset: an object whose `properties` is an object, whose `required` is a list of strings, and whose every property is `type: "string"` or `type: "array"` with an `items.enum` list, and whose optional `maxLength` and `maxItems` are whole numbers and whose `enum` lists hold only strings.
+A backend reads a published `voice_schema` only when it is of that subset:
+
+- it is an object, its `properties` is an object, and its `required` is a list of strings;
+- every property is `type: "string"`, or `type: "array"` with an `items.enum` list;
+- every `maxLength` and `maxItems`, where present, is a whole number;
+- every `enum` list holds only strings.
 
 A `voice` is valid when all of these hold. Otherwise the client drops the whole `voice`:
 

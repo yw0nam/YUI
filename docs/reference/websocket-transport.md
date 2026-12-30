@@ -290,7 +290,12 @@ Discovery sends a frame only when the stored schema changes. An endpoint change 
 
 `voice_schema` is the voice schema of the active TTS provider and model: an object with `properties`, `required` and `additionalProperties: false`. Each property is a string with an optional `maxLength` and `enum`, or an array of enum strings with an optional `maxItems`, and each carries a `description`. The schema declares the shape of a cue's voice direction ([client-context.md](client-context.md#voice-schema)).
 
-A backend reads a published `voice_schema` only when it is of that subset: an object whose `properties` is an object, whose `required` is a list of strings, and whose every property is `type: "string"` or `type: "array"` with an `items.enum` list, and whose optional `maxLength` and `maxItems` are whole numbers and whose `enum` lists hold only strings.
+A backend reads a published `voice_schema` only when it is of that subset:
+
+- it is an object, its `properties` is an object, and its `required` is a list of strings;
+- every property is `type: "string"`, or `type: "array"` with an `items.enum` list;
+- every `maxLength` and `maxItems`, where present, is a whole number;
+- every `enum` list holds only strings.
 
 Anything else, or a `voice_spec_id` that is not a string, leaves the chat with no voice schema: the tool offers no `voice` and every `voice` is dropped.
 
@@ -474,7 +479,7 @@ Its line stays on the speech bubble until one of these ends it. The conversation
 
 A marked `render` may carry the `turn_id` of a turn the client opened. It plays as a line of its own, even when that turn was stopped. Any other stopped turn stays stopped.
 
-While she is stepped aside, in presentation mode, or behind the screen lock, a marked turn waits in memory. The newest five are kept, and they play as one line on her return. `reset` and a lost connection keep them; quitting YUI loses them.
+While she has stepped aside, is in presentation mode, or is behind the screen lock, a marked turn waits in memory. The newest five are kept, and they play as one line on her return. `reset` and a lost connection keep them; quitting YUI loses them.
 
 A marked `speech` frame under a turn the client opened is part of that turn's reply, and plays while she is away.
 
@@ -890,7 +895,7 @@ The unified chat window runs a Backend command for its one picked recipient thro
 
 - The backend sends exactly one `command_reply` for each `command` while the connection lasts.
 - A text that would exceed the [frame size](#frame-sizes) is cut, ending with `…`.
-- A command may raise an Ask, such as a confirmation. Its `command_reply` then waits for that Ask's answer, or for its end, when the reply says the command did not run.
+- A command may raise an Ask, such as a confirmation. Its `command_reply` then waits until the Ask is answered. If the Ask ends without an answer, the reply says the command did not run.
 - A command open when the connection drops gets no `command_reply`. The client drops its pending command when the socket leaves `ready`.
 
 ## Logging

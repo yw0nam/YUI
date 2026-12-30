@@ -880,6 +880,44 @@ async def test_a_gateway_warning_is_not_rendered(client, adapter):
     assert (await recv(ws))["segments"] == [{"cues": [], "speech": "Done."}]
 
 
+async def deliver_platform_notice(adapter, content):
+    """What GatewayRunner._deliver_platform_notice does: private when the config asks and it succeeds."""
+    extra = getattr(adapter.config, "extra", None)
+    if isinstance(extra, dict) and extra.get("notice_delivery") == "private":
+        result = await adapter.send_private_notice(CHAT, "yui", content, metadata={})
+        if getattr(result, "success", False):
+            return
+    await adapter.send(CHAT, content, metadata={})
+
+
+async def test_a_notice_during_a_turn_is_not_rendered(client, adapter):
+    ws = await ready(client)
+    await adapter.on_processing_start(user_turn(adapter, "1789365854947"))
+    await deliver_platform_notice(adapter, "✓ Plugins updated automatically: yui")
+    await adapter.send(CHAT, "Done.", metadata={"notify": True})
+    assert (await recv(ws))["segments"] == [{"cues": [], "speech": "Done."}]
+
+
+async def test_a_notice_outside_a_turn_is_rendered(client, adapter):
+    ws = await ready(client)
+    await deliver_platform_notice(adapter, "https://example.invalid/login")
+    assert (await recv(ws))["segments"] == [{"cues": [], "speech": "https://example.invalid/login"}]
+
+
+async def test_a_sign_in_result_that_lands_during_a_turn_is_rendered(client, adapter):
+    ws = await ready(client)
+    await adapter.on_processing_start(user_turn(adapter, "1789365854947"))
+    adapter.gateway_runner = SimpleNamespace(
+        _login_attempts={"single": SimpleNamespace(source=SimpleNamespace(chat_id=CHAT))}
+    )
+    await deliver_platform_notice(adapter, "You're signed in.")
+    try:
+        frame = await recv(ws)
+    except TimeoutError:
+        pytest.fail("the sign-in result was not rendered")
+    assert frame["segments"] == [{"cues": [], "speech": "You're signed in."}]
+
+
 def test_the_gateway_says_nothing_to_this_platform_when_it_restarts():
     """The home-channel ping and the restart and shutdown notices share this one gate."""
     config = FakeConfig(key=KEY)

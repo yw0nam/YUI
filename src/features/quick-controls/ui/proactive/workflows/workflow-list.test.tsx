@@ -86,7 +86,7 @@ describe("WorkflowList — the row's open list", () => {
     expect(el.querySelectorAll(".yui-wf")).toHaveLength(2);
     expect(el.querySelector(".yui-wf__name")?.textContent).toBe("Morning digest");
     expect(el.querySelector(".yui-wf__fire")?.getAttribute("aria-label")).toBe(
-      "Fire Morning digest",
+      "Run Morning digest",
     );
     expect(el.querySelector(".yui-wf__delete")?.getAttribute("aria-label")).toBe(
       "Delete Morning digest",

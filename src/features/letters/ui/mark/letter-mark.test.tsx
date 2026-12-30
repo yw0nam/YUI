@@ -63,7 +63,7 @@ describe("createLetterMark", () => {
     const btn = within(ui).queryByRole("button", { name: "Open letter, unread" });
     expect(btn).not.toBeNull();
     expect(INTERACTIVE_OVERLAY_SELECTORS.some((sel) => btn?.matches(sel))).toBe(true);
-    expect(status?.textContent).toBe("A letter from Yui has come.");
+    expect(status?.textContent).toBe("A letter from Yui arrived.");
 
     if (btn) fireEvent.click(btn);
     expect(onPress).toHaveBeenCalledTimes(1);

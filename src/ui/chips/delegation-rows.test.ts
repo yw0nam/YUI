@@ -80,7 +80,7 @@ describe("formatDelegationTime — one row's right-side text", () => {
 
   it("reads unknown with an ago stamp when the outcome is unverifiable", () => {
     expect(formatDelegationTime({ ...done("d-1", 4 * 60_000), status: "unknown" }, NOW)).toBe(
-      "Outcome unverified · 4m ago",
+      "Result unknown · 4m ago",
     );
   });
 

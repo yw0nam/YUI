@@ -64,7 +64,7 @@ describe("t() — lookup and interpolation", () => {
     const { t, setLocale } = await import("./i18n");
     setLocale("ko");
     expect(t("character_menu.resisted_status", { name: "하늘", label: "종료" })).toBe(
-      "하늘이 종료 버튼을 장난스럽게 밀어냈습니다. 한 번 더 실행하면 바로 적용됩니다.",
+      "하늘이 종료 버튼을 밀어냈어요. 한 번 더 누르면 바로 실행돼요.",
     );
   });
 });

@@ -1,4 +1,4 @@
-/** Mouth tape: its switch row, dimmed while Playful reactions is off and still editable. */
+/** Mouth tape: its switch row, dimmed while Let her act up is off and still editable. */
 
 import { clsx } from "clsx";
 import type { Logger } from "../../../../logger";

@@ -1,0 +1,55 @@
+name: Install Hermes
+description: Installs Hermes Agent and exposes its paths
+
+inputs:
+  tag:
+    description: Hermes release tag to install; empty installs the latest release
+    required: false
+    default: ""
+
+outputs:
+  root:
+    description: Path to the Hermes checkout
+    value: ${{ steps.install.outputs.root }}
+  python:
+    description: Path to the Hermes virtualenv Python
+    value: ${{ steps.install.outputs.python }}
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v5
+
+    - name: Pick the Hermes tag
+      id: pick
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        INPUT_TAG: ${{ inputs.tag }}
+      run: |
+        set -euo pipefail
+        tag="$INPUT_TAG"
+        if [ -z "$tag" ]; then
+          tag=$(gh api repos/NousResearch/hermes-agent/releases/latest --jq .tag_name)
+        fi
+        if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::unexpected Hermes tag: $tag"
+          exit 1
+        fi
+        echo "tag=$tag" >> "$GITHUB_OUTPUT"
+        echo "Hermes $tag"
+
+    - name: Install Hermes
+      id: install
+      shell: bash
+      env:
+        TAG: ${{ steps.pick.outputs.tag }}
+      run: |
+        set -euo pipefail
+        root="$RUNNER_TEMP/hermes-agent"
+        git clone --depth 1 --branch "$TAG" https://github.com/NousResearch/hermes-agent "$root"
+        echo "Hermes commit $(git -C "$root" rev-parse HEAD)"
+        cd "$root"
+        uv sync --locked --python 3.14 --no-install-project --no-default-groups
+        echo "root=$root" >> "$GITHUB_OUTPUT"
+        echo "python=$root/.venv/bin/python" >> "$GITHUB_OUTPUT"

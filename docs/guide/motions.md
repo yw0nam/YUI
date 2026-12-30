@@ -59,7 +59,7 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 | `calm` | oneshot | no | — | PET_POSE/PET_POSE_3 | 5.0s |
 | `talk` | oneshot | no | Co-speech gesture: at about half of the spoken sentences with no motion cue, and none under reduced motion, the client plays a random clip from this pool over `calm` while she stands free and no other motion plays. Priority 50, `broker_publish: false`. | Authored (YUI) | — |
 | `peek` | state | yes (cycle) | Held while side-perched. The clip mirrors on its configured side. `crossfade_loop: true`: the clip clamps on its last frame and crossfades back to frame 0 (`fade_ms: 700`) each loop, hiding the wrap seam. `broker_publish: false`. | PET_HIDING/PET_HIDE | 14.0s |
-| `thinking` | state | yes | Looping thinking clip, played by the client as a TTFT latency affordance (see [Thinking](#thinking)). `pingpong: true` (single variant), priority 50. `broker_publish: false`. Purchased asset at `public/purchased_motions/thinking.vrma`; falls back to `thinking_free` (`idle_04`) when absent. | もいらんど thinking | — |
+| `thinking` | state | yes | Looping thinking clip, played by the client while it waits for her reply (see [Thinking](#thinking)). `pingpong: true` (single variant), priority 50. `broker_publish: false`. Purchased asset at `public/purchased_motions/thinking.vrma`; falls back to `thinking_free` (`idle_04`) when absent. | もいらんど thinking | — |
 | `thinking_free` | state | yes | Free stand-in for `thinking` when the purchased clip is absent: the `idle_04` clip under the same policy. `pingpong: true` (single variant), priority 50. `broker_publish: false`. | UPDATE_2/PET_IDLE_UPDATE2_03 | 11.4s |
 | `sulk` | oneshot | no | — | necocoya EmoteSet_Free_v130 / `06_suneru` | 4.2s |
 | `hi_01` | oneshot | no | — | necocoya EmoteSet_Free_v130 / `01_tefuri1` | 5.5s |
@@ -208,7 +208,7 @@ A drag drop keeps the window where the user left it. A voluntary exit releases t
 
 ### Thinking
 
-`thinking` is a client-played TTFT latency affordance. It loops from the start of a backend turn until the response speech begins.
+`thinking` is a clip the client plays to cover the wait for a reply. It loops from the start of a backend turn until the response speech begins.
 
 The clip plays forward↔reverse continuously (`pingpong: true`, single variant), seam-free at the turnaround, until interrupted. Its priority is 50, above `idle` and below the `window_sit` perch and the reactive emotes.
 
@@ -346,7 +346,7 @@ The same dataset supplies `talk_01` and `talk_02` as modified clips, under [CC B
 
 [Mixamo](https://www.mixamo.com/) supplies eight clips, royalty-free under the Mixamo terms.
 
-They are converted to `.vrma` through the Mate-Engine `YuiExport.YuiVrmaExport` pipeline (30 FPS) with a with-skin (bind-pose) source avatar. `jump`, the fall pair and the climb set are exported from the "Maria WProp J J Ong" character.
+They are converted to `.vrma` through the Mate-Engine `YuiExport.YuiVrmaExport` pipeline (30 FPS) with a skinned (bind-pose) source avatar. `jump`, the fall pair and the climb set are exported from the "Maria WProp J J Ong" character.
 
 | id | Mixamo clip |
 |---|---|
@@ -365,7 +365,7 @@ They are converted to `.vrma` through the Mate-Engine `YuiExport.YuiVrmaExport` 
 
 A `false` entry stays renderable locally but is kept out of the agent-facing motion vocabulary on every transport, as are all `reactive` and `ambient` entries: the declared tool's `motion_id` enum and the WebSocket `vocabulary` frames. The agent therefore never selects it.
 
-The agent-selectable set is `happy, laugh, embarrassed, sheepish, dance, sulk, startled, flustered, shy`, plus every custom motion. Each character can switch any of them out under **Settings › Character › Advanced › Places by situation › In conversation**; the vocabulary is re-sent when a switch, a custom motion's name or the list changes.
+The agent-selectable set is `happy, laugh, embarrassed, sheepish, dance, sulk, startled, flustered, shy`, plus every custom motion. Each character can switch any of them out under **Settings › Character › Advanced › Motions by situation › In conversation**; the vocabulary is re-sent when a switch, a custom motion's name or the list changes.
 
 | motion | why it is out of the vocabulary |
 |---|---|
@@ -374,7 +374,7 @@ The agent-selectable set is `happy, laugh, embarrassed, sheepish, dance, sulk, s
 | `head_pat`, `head_pat_closer`, `head_pat_distant` | `kind: reactive` pat loops |
 | `body_tap`, `body_tap_closer`, `body_tap_distant` | `broker_publish: false`, the chest and hips tap clips; `embarrassed` stays agent-selectable |
 | `peek`, `window_sit` | `broker_publish: false`, client-held perch states |
-| `thinking`, `thinking_free` | `broker_publish: false`, client-played TTFT affordance |
+| `thinking`, `thinking_free` | `broker_publish: false`, client-played while waiting for a reply |
 | `talk` | `broker_publish: false`, the client's co-speech gesture over `calm` |
 | `calm` | `broker_publish: false`, the Settings visit's entry clip |
 | `walk` | `kind: reactive` + `broker_publish: false`, the client-scheduled ambient stroll |
@@ -395,13 +395,13 @@ The agent-selectable set is `happy, laugh, embarrassed, sheepish, dance, sulk, s
 
 ### Motions on Character
 
-**Settings › Character › Advanced › Places by situation** sets every motion choice for the character the settings window edits. Each character keeps its own choices in `yui.motion_settings`; a new character made from another copies them. `configs/motions.json` is never written.
+**Settings › Character › Advanced › Motions by situation** sets every motion choice for the character the settings window edits. Each character keeps its own choices in `yui.motion_settings`; a new character made from another copies them. `configs/motions.json` is never written.
 
 - **A place with one clip** (a head pat at one closeness, a pickup, a settings visit clip) plays its default clip or a custom motion the user picks with Change. The custom clip keeps the place's playback policy: its loop, priority, grounding and root locks.
 - **A place whose clips rotate** (`idle` per closeness, and every entry with `variants`) lists its built-in clips and the custom motions added to it, each with an on/off switch. The rotation picks only from the switched-on clips. With every clip off, the place plays the entry's own `vrma_path`. An idle clip switched off while it plays gives way at once.
 - **A motion the agent may pick** carries a switch that keeps it in or out of the [agent vocabulary](#agent-vocabulary). It is a vocabulary filter, not a render gate: a cue naming a switched-off motion still plays.
 
-Play beside any clip makes her play it once on the Settings stage and then return to what she was doing. Play is off while she has stepped aside or her window is closed.
+Play beside any clip makes her play it once on the Settings stage and then return to what she was doing. Play is disabled while she has stepped aside or her window is closed.
 
 ### Closeness
 
@@ -463,6 +463,6 @@ The agent sees only that name, so name a clip for what it shows (`greeting`, `pe
 
 The list of custom motions is shared by every character (`yui.user_motions`). Where each character uses them is that character's own choice. Custom motions stay out of `.yui` character files, because clip licences usually forbid redistribution.
 
-Deleting a custom motion deletes its file. A custom motion whose file is gone from `motions/` shows **File missing**, with Play off. In both cases a place with one clip plays its default clip again and a rotation skips the clip. A deleted motion leaves the agent vocabulary; a cue naming a motion whose file is gone recovers to `idle`.
+Deleting a custom motion deletes its file. A custom motion whose file is gone from `motions/` shows **File missing**, with Play disabled. In both cases a place with one clip plays its default clip again and a rotation skips the clip. A deleted motion leaves the agent vocabulary; a cue naming a motion whose file is gone recovers to `idle`.
 
 From a source checkout, a clip can ship as a built-in motion: see [Add a motion](add-a-motion.md).

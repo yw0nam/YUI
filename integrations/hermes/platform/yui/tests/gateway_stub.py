@@ -230,6 +230,8 @@ async def cache_image_from_bytes_async(data: bytes, ext: str = ".jpg") -> str:
 class BasePlatformAdapter:
     """Records dispatched events instead of running the gateway pipeline."""
 
+    gateway_runner = None
+
     def __init__(self, config=None, platform=None, **_kwargs) -> None:
         self.config = config
         self.platform = platform
@@ -513,12 +515,28 @@ def install_stubs() -> None:
     agent.__path__ = []
     i18n = types.ModuleType("agent.i18n")
     i18n.t = lambda key: key
+    skill_utils = types.ModuleType("agent.skill_utils")
+
+    def parse_frontmatter(text):
+        frontmatter = {}
+        lines = text.splitlines()
+        if lines and lines[0].strip() == "---":
+            for line in lines[1:]:
+                if line.strip() == "---":
+                    break
+                key, sep, value = line.partition(":")
+                if sep:
+                    frontmatter[key.strip()] = value.strip()
+        return frontmatter, text
+
+    skill_utils.parse_frontmatter = parse_frontmatter
     sys.modules.update(
         {
             "tools.clarify_gateway": clarify,
             "tools.clarify_tool": clarify_tool,
             "agent": agent,
             "agent.i18n": i18n,
+            "agent.skill_utils": skill_utils,
             "gateway": gateway,
             "gateway.config": config,
             "gateway.platforms": platforms,

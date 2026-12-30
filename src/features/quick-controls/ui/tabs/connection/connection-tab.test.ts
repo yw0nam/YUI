@@ -247,7 +247,7 @@ describe("the Connection tab", () => {
 
     expect(rowsInView(panel).slice(3, 5)).toEqual([
       "broken Official · Unavailable | on",
-      "changed Official · Needs your OK again | off",
+      "changed Official · Needs your approval again | off",
     ]);
   });
 

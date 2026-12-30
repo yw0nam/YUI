@@ -50,7 +50,7 @@ it("shows a notice naming the preset, with an Open Connection action, when ready
   current.emit(ready("0.8.1"));
 
   expect(current.notice.get()).toMatchObject({
-    message: "Hermes Agent is on another release",
+    message: "Hermes Agent's YUI plugin is a different version",
     action: { label: "Open Connection" },
   });
   current.notice.get()?.action?.onClick();
@@ -64,7 +64,9 @@ it("names the backend by its role when no preset names the address", () => {
     base_url: "http://other.example:9000",
   } as WebSocketClientState);
 
-  expect(current.notice.get()?.message).toBe("The backend is on another release");
+  expect(current.notice.get()?.message).toBe(
+    "The backend's YUI integration is a different version",
+  );
 });
 
 it.each([["0.8.2"], [undefined]])("shows nothing when ready names %s", (named) => {
@@ -77,7 +79,7 @@ it.each([["0.8.2"], [undefined]])("shows nothing when ready names %s", (named) =
 it("shows the notice once: a later differing ready after the notice cleared shows nothing", () => {
   current = setup();
   current.emit(ready("0.8.1"));
-  expect(current.notice.get()?.message).toBe("Hermes Agent is on another release");
+  expect(current.notice.get()?.message).toBe("Hermes Agent's YUI plugin is a different version");
   current.notice.clear();
   current.emit(ready("0.8.1"));
 
@@ -88,7 +90,7 @@ it("takes the notice down when a later ready names the app's release", () => {
   current = setup();
   current.emit(ready("0.8.1"));
   current.emit({ kind: "reconnecting", delay_ms: 1000 });
-  expect(current.notice.get()?.message).toBe("Hermes Agent is on another release");
+  expect(current.notice.get()?.message).toBe("Hermes Agent's YUI plugin is a different version");
   current.emit(ready("0.8.2"));
 
   expect(current.notice.get()).toBeNull();

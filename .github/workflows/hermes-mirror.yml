@@ -1,0 +1,84 @@
+name: Hermes mirror
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/hermes/platform/yui/**"
+      - "skills/**"
+      - "LICENSE"
+      - "scripts/hermes-mirror*.sh"
+      - ".github/actions/install-hermes/**"
+      - ".github/workflows/hermes-mirror.yml"
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hermes-mirror-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    # A dispatch from another branch publishes nothing.
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    outputs:
+      tree: ${{ steps.tree.outputs.tree }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # A tag run uses its tag; every other run uses main's current head.
+          ref: ${{ github.ref_type == 'tag' && github.ref || 'main' }}
+
+      - name: Install Hermes
+        id: hermes
+        uses: ./.github/actions/install-hermes
+
+      - name: Build and scan the published plugin tree
+        id: tree
+        env:
+          HERMES_HOME: ${{ runner.temp }}/hermes-home
+          HERMES_ROOT: ${{ steps.hermes.outputs.root }}
+          PYTHON: ${{ steps.hermes.outputs.python }}
+        run: |
+          set -euo pipefail
+          tree=$(bash scripts/hermes-mirror.sh HEAD "$RUNNER_TEMP/yui-hermes")
+          "$PYTHON" -I integrations/hermes/platform/yui/scripts/scan_plugin.py "$HERMES_ROOT" "$RUNNER_TEMP/yui-hermes"
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: scan
+    runs-on: ubuntu-latest
+    environment: yui-hermes
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_type == 'tag' && github.ref || 'main' }}
+
+      - name: Build the published plugin tree
+        env:
+          SCANNED_TREE: ${{ needs.scan.outputs.tree }}
+        run: |
+          set -euo pipefail
+          tree=$(bash scripts/hermes-mirror.sh HEAD "$RUNNER_TEMP/yui-hermes")
+          if [ "$tree" != "$SCANNED_TREE" ]; then
+            echo "::error::main moved since the scan; the run of the newer commit publishes it"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          repository: yw0nam/yui-hermes
+          path: mirror
+          ssh-key: ${{ secrets.YUI_HERMES_DEPLOY_KEY }}
+          fetch-depth: 0
+
+      - name: Publish the published plugin tree
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          set -euo pipefail
+          bash scripts/hermes-mirror-publish.sh "$RUNNER_TEMP/yui-hermes" mirror "$(git rev-parse HEAD)" "$(git log -1 --format=%s)" "$TAG"

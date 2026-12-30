@@ -67,7 +67,7 @@ describe("createBacklog", () => {
       ["Perlica", "Hello!"],
     ]);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(toggle.textContent).toBe("Hide backlog");
+    expect(toggle.textContent).toBe("Hide history");
   });
 
   it("draws its lines with no title of its own, naming the list instead", () => {
@@ -75,7 +75,7 @@ describe("createBacklog", () => {
     act(() => toggle.click());
 
     expect(panel.textContent).toBe("YouHi");
-    expect(panel.querySelector("ol")!.getAttribute("aria-label")).toBe("Backlog");
+    expect(panel.querySelector("ol")!.getAttribute("aria-label")).toBe("History");
   });
 
   it("renders each line's markdown, links keeping their address", () => {

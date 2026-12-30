@@ -98,7 +98,7 @@ afterEach(() => setLocale("en"));
 it.each([
   ["en", "Not sent. The backend is not connected."],
   ["ja", "送信されませんでした。バックエンドに接続されていません。"],
-  ["ko", "전송되지 않았습니다. 백엔드가 연결되어 있지 않습니다."],
+  ["ko", "전송하지 못했어요. 백엔드가 연결되어 있지 않아요."],
 ] as const)("shows a settled reply when sending fails: %s", (locale, text) => {
   setLocale(locale);
   const w = setup();

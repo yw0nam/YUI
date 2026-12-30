@@ -221,7 +221,7 @@ A marked group goes out whatever its `delivery`. A Focus, a Rest, an Active hour
 It waits in its own buffer in these cases:
 
 - A call is in flight or speech plays. It leaves when the pipeline is idle.
-- She is stepped aside, a presentation runs, or the screen is locked. It leaves on her return.
+- She has stepped aside, a presentation runs, or the screen is locked. It leaves on her return.
 - The client could not start the turn. The next OS idle tick tries again.
 
 All marked groups that wait go out as one `signals.time_sensitive` turn, and no other group or waiting line rides it. No drain takes them.
@@ -356,7 +356,9 @@ The client never writes the `note`, and it renders the note on the `relation:` l
 
 A `PUT` body that is not an object, has a key that is neither `user` nor an existing preset id, or breaks any range receives HTTP 400 and leaves the store unchanged; a valid body answers 200 with the stored body.
 
-A key for the window's own preset id is accepted, stored, and never rendered, and any other method receives 405.
+A key for the window's own preset id is accepted, stored, and never rendered.
+
+A method other than `GET` or `PUT` receives 405.
 
 The window renders the relation on its next turn, and its preset row shows it at once.
 

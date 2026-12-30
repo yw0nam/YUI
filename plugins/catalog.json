@@ -4,7 +4,7 @@
     {
       "id": "browser",
       "version": "0.1.1",
-      "summary": "Lets each character run JavaScript in its own ego lite browser task space and see screenshots.",
+      "summary": "Lets each character run JavaScript in her own ego lite browser task space and see screenshots.",
       "assets": {
         "darwin-arm64": {
           "url": "https://github.com/yw0nam/YUI/releases/download/plugin-browser-v0.1.1/browser-0.1.1-darwin-arm64.zip",

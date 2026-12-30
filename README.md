@@ -26,7 +26,7 @@ You need a Mac with Apple Silicon or a Windows x64 PC, and an agent or a model s
 | | Download from the [Releases page](https://github.com/yw0nam/YUI/releases/latest) | First launch |
 | --- | --- | --- |
 | **macOS** 11 or later, with Safari 16 or later | `.dmg` | System Settings → Privacy & Security → **Open Anyway**, once |
-| **Windows** x64 | `-setup.exe` or `.msi` | Allow the warning, once |
+| **Windows** x64 | `-setup.exe` or `.msi` | Allow the app when Windows warns you, once |
 
 Then connect your agent:
 
@@ -35,7 +35,7 @@ Then connect your agent:
 3. When the agent asks, restart its gateway, run the command the tab shows, and paste the key it prints.
 4. Press `Cmd/Ctrl+Shift+Y` from anywhere (or `/` while her window has focus) and say hello.
 
-No agent yet? **No agent yet** links each agent's install guide. It also takes the address and key of any OpenAI-compatible server or API, which is the lighter start.
+No agent yet? The **No agent yet** choice links each agent's install guide. It also takes the address and key of any OpenAI-compatible server or API, which is the simpler way to start.
 
 You can also [install with a coding agent or build from source](docs/guide/installation.md).
 
@@ -91,7 +91,7 @@ The [feature list](docs/guide/features.md) has every item, and [What's new](docs
 
 YUI has no telemetry, analytics or crash reporting, and it does not update itself. What you say goes to the agent or server you connect, and speech goes to the voice servers you set.
 
-She sees your screen only when you allow it. Two features that send more, **Send my screen with every message** and **Remembers what I'm doing**, are off until you turn them on. API keys are stored on your computer in plain text.
+She sees your screen only when you allow it. Two features that share more of what you do on your computer, **Send my screen with every message** and **Remembers what I'm doing**, are off until you turn them on. API keys are stored on your computer in plain text.
 
 [Privacy](docs/guide/privacy.md) lists what is sent, to whom, and what stays on your computer.
 

@@ -20,7 +20,7 @@ STT and the request chat mode use the **OpenAI-compatible HTTP API**, and TTS fo
 
 **Control signals** arrive as exact `generate_express` tool calls in the Chat Completions stream. The client declares the tool, runs it locally, and answers it. Arguments are flat: `{ emotion_id?, strength?, motion_id?, voice? }`. The tool schema carries the renderable emotion and motion vocabulary, and the active provider's voice schema as `voice`; a provider that declares none leaves the property out. Speech arrives separately as streamed text content; function calls are captured during streaming. The cue contract lives in [`client-context.md`](../reference/client-context.md).
 
-On Hermes, expression cues arrive on the WebSocket transport only; Chat Completions carries none, because the Hermes API server does not pass a request's tools to its model.
+On Hermes, Express cues arrive on the WebSocket transport only; Chat Completions carries none, because the Hermes API server does not pass a request's tools to its model.
 
 ## What differs by wire
 

@@ -40,7 +40,7 @@ The meaning of `chat_base_url` depends on the mode:
 - `chat_completions` mode: the API root, including `/v1`. The client appends `/chat/completions`.
 - `websocket` mode: the WebSocket base, without `/v1`. The client opens `<chat_base_url>/ws`.
 
-In the **Set it by hand** group under **Advanced** on **Connection**, a provider preset (OpenClaw, Hermes Agent, or Custom) sets the endpoint. The agent presets fill in:
+In the **Set up manually** group under **Advanced** on **Connection**, a provider preset (OpenClaw, Hermes Agent, or Custom) sets the endpoint. The agent presets fill in:
 
 - `chat_base_url`, their socket address: OpenClaw `http://127.0.0.1:18647`, Hermes Agent `http://127.0.0.1:8646`.
 - The protocol `websocket`.
@@ -49,7 +49,7 @@ Who keeps the conversation: the client on Chat Completions, the backend on WebSo
 
 ### Chat Completions
 
-Any tool-calling OpenAI-compatible `/v1/chat/completions` endpoint drives expression on its own. Under **Advanced** on **Connection**, **Set it by hand** takes its URL and model; the same keys can be set in `configs/endpoints.json`.
+Any tool-calling OpenAI-compatible `/v1/chat/completions` endpoint drives expression on its own. Under **Advanced** on **Connection**, **Set up manually** takes its URL and model; the same keys can be set in `configs/endpoints.json`.
 
 The client declares `generate_express` with the emotion, motion and voice vocabulary baked into the tool schema, runs the call locally, returns the result, and keeps the transcript client-side, trimmed to `chat_model_context_window`.
 
@@ -140,12 +140,12 @@ The TTS server decides which voice IDs are available (`GET /v1/audio/voices`). Y
 
 Voices live in the server's `voices/` directory. The panel uploads imported reference clips with `POST`/`PUT /v1/audio/voices` and removes them with `DELETE /v1/audio/voices/{voice_id}`.
 
-When the server lists no voice that a local clip was imported under, the voice list refresh uploads that clip again.
+If the server does not list the voice that a local clip was imported under, the voice list refresh uploads that clip again.
 
 ### OpenAI
 
 1. Create a key at [https://platform.openai.com/api-keys](https://platform.openai.com/api-keys).
-2. On **Voice**, open **Advanced**, then the **Voice server** row under **Speaking server**, and pick **OpenAI** as the **Provider**. The server URL becomes `https://api.openai.com` and the model `gpt-4o-mini-tts`.
+2. On **Voice**, open **Advanced**, then the **Voice server** row under **Speech synthesis**, and pick **OpenAI** as the **Provider**. The server URL becomes `https://api.openai.com` and the model `gpt-4o-mini-tts`.
 3. Paste the key into the **TTS API key** field.
 
 At `https://api.openai.com`, the voice section lists OpenAI's 13 built-in voices: `alloy`, `ash`, `ballad`, `coral`, `echo`, `fable`, `nova`, `onyx`, `sage`, `shimmer`, `verse`, `marin`, `cedar`.
@@ -175,7 +175,7 @@ On **Voice**, drop a clip or choose **Add from file**. The registration sends th
 Fish Audio is a hosted service. To set it up:
 
 1. Sign in at [https://fish.audio/](https://fish.audio/) and create an API key.
-2. On **Voice**, open **Advanced**, then the **Voice server** row under **Speaking server**, and pick **Fish Audio** as the **Provider**. The server URL becomes `https://api.fish.audio` and the model `s2.1-pro-free`.
+2. On **Voice**, open **Advanced**, then the **Voice server** row under **Speech synthesis**, and pick **Fish Audio** as the **Provider**. The server URL becomes `https://api.fish.audio` and the model `s2.1-pro-free`.
 3. Paste the key into the **TTS API key** field.
 
 The model field takes a [Fish model id](https://docs.fish.audio/developer-guide/models-pricing/models-overview), such as `s3-pro-free`. Fish serves and bills an unknown id as `s3-pro`. The free models accept only the default **Speed**. On `s3-pro`, **Variation** and **Top P** have no effect.
@@ -200,13 +200,13 @@ Serve any OpenAI-compatible transcription server at the configured URL, then set
 
 YUI sends audio to `<stt_base_url>/audio/transcriptions`.
 
-If the server requires auth, set `VITE_YUI_STT_KEY` in `.env.local` for a dev run. In any build, set the **STT API key** under **Listening server** on **Voice** instead. YUI sends the key as `Authorization: Bearer`.
+If the server requires auth, set `VITE_YUI_STT_KEY` in `.env.local` for a dev run. In any build, set the **STT API key** under **Speech recognition** on **Voice** instead. YUI sends the key as `Authorization: Bearer`.
 
-A hosted API such as Groq also needs a model. You can set it as `stt_model` here (for example `"stt_model": "whisper-large-v3-turbo"`) or in the **STT model** field under **Listening server** on **Voice**, which overrides the file. To fix the spoken language, set `stt_language` the same way.
+A hosted API such as Groq also needs a model. You can set it as `stt_model` here (for example `"stt_model": "whisper-large-v3-turbo"`) or in the **STT model** field under **Speech recognition** on **Voice**, which overrides the file. To fix the spoken language, set `stt_language` the same way.
 
-The **STT language** field under **Listening server** on **Voice** suggests Auto, English, and Japanese and takes any other ISO-639-1 code.
+The **STT language** field under **Speech recognition** on **Voice** suggests Auto, English, and Japanese and takes any other ISO-639-1 code.
 
-The address, model, and language entered under **Listening server** on **Voice** are one setting for every character, stored as `yui.stt-server`. A character created from another does not copy them; it reads the same ones.
+The address, model, and language entered under **Speech recognition** on **Voice** are one setting for every character, stored as `yui.stt-server`. A character created from another does not copy them; it reads the same ones.
 
 ## Keys
 
@@ -215,7 +215,7 @@ The address, model, and language entered under **Listening server** on **Voice**
 | Variable | Service | Where the panel field sits |
 | --- | --- | --- |
 | `VITE_YUI_CHAT_KEY` | Chat | **Connection**, **Advanced**, **Key** |
-| `VITE_YUI_STT_KEY` | STT | **Voice**, **Listening server**, **STT API key** |
+| `VITE_YUI_STT_KEY` | STT | **Voice**, **Speech recognition**, **STT API key** |
 | `VITE_YUI_TTS_KEY` | TTS | **Voice**, **TTS API key** |
 
 The key set in the panel wins. The environment value is the fallback, used when the panel field is empty. YUI sends each key as `Authorization: Bearer`.
@@ -245,7 +245,7 @@ Then set `vrm_url` to `/vrms/<file>.vrm` and add a matching `available` entry.
 `stage` in `configs/avatar.json` tunes her travel onto the settings stage and her entry there.
 
 - She is picked up and held still for `pickup_hold_ms`, then carried in `carry_ms`, plus up to `carry_extra_ms` by distance, all of it at `carry_full_pt` logical points. A longer move vanishes and appears.
-- While her Mood is `angry`, a fresh open keeps her on the desktop instead of visiting the stage; she kicks the Settings window aside when she can, else plays `sulk` there when standing, free and reduced motion is off.
+- While her Mood is `angry`, a fresh open keeps her on the desktop instead of visiting the stage; she kicks the Settings window aside when she can. Otherwise she plays `sulk` on the desktop, if she is standing and free and reduced motion is off.
 - `entry_sets` names each Entry set's `emotions` and entry `clips`. `plain` is required and takes any emotion no entry set lists.
 - `edge_entries` pins an entry clip's hips `inset` × her height beyond her window's right edge. An optional `play_ms` returns her to idle at that play time, and the pin eases back over `edge_release_ms`.
 
