@@ -1020,11 +1020,30 @@ describe("createTtsPipeline — dispose()", () => {
 
 /** A gate whose acquire stays pending until grant() resolves the oldest call. */
 function stubGate() {
-  const grants: Array<() => void> = [];
-  const acquire = vi.fn((_signal: AbortSignal) => new Promise<void>((r) => grants.push(r)));
+  const waiting: Array<() => void> = [];
+  const acquire = vi.fn(
+    (signal: AbortSignal) =>
+      new Promise<void>((resolve) => {
+        if (signal.aborted) {
+          resolve();
+          return;
+        }
+        const onAbort = () => {
+          const at = waiting.indexOf(grant);
+          if (at >= 0) waiting.splice(at, 1);
+          resolve();
+        };
+        const grant = () => {
+          signal.removeEventListener("abort", onAbort);
+          resolve();
+        };
+        signal.addEventListener("abort", onAbort, { once: true });
+        waiting.push(grant);
+      }),
+  );
   const release = vi.fn();
   const gate: VoiceGate = { acquire, release };
-  return { gate, acquire, release, grant: () => grants.shift()?.() };
+  return { gate, acquire, release, grant: () => waiting.shift()?.() };
 }
 
 describe("createTtsPipeline — one voice gate", () => {
@@ -2008,13 +2027,18 @@ describe("createTtsPipeline — skip(indices)", () => {
 
         h.pipe.skip([0]);
         await tick();
-        expect(h.events).toEqual(["synth:Skip.", "synth:Next."]);
+        expect(h.events).toEqual([
+          "synth:Skip.",
+          "synth:Next.",
+          "skip:0",
+          "boundary:1:false:false",
+        ]);
+        expect(h.gate!.acquire).toHaveBeenCalledTimes(2);
 
         h.gate!.grant();
         await tick();
         h.finish();
         await tick();
-        expect(h.gate!.release).toHaveBeenCalledTimes(1);
       },
     },
   ])("skips a sentence $name, and the next line is said whole", async ({

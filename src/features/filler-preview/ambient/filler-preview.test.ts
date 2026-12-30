@@ -1,6 +1,6 @@
 /** Tests for the settings Try preview: what she says, why nothing sounded, and how a stop or a new try ends it. */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { EmotionId, OutputState } from "../../../contract";
 import type { FaceLease } from "../../../renderer";
 import { createFillerPreview } from "./filler-preview";
@@ -33,6 +33,7 @@ function setup(
     text: string;
     opts: { voice?: Record<string, unknown>; face?: EmotionId; written?: boolean } | undefined;
     done: ReturnType<typeof deferred<LineResult>>;
+    left: ReturnType<typeof deferred<void>>;
   }> = [];
   const reconnects: Array<ReturnType<typeof deferred<boolean>>> = [];
   const away = over.away ?? false;
@@ -49,13 +50,15 @@ function setup(
         const written = opts?.written === true;
         events.push(written ? `say:${text}:written` : `say:${text}`);
         const done = deferred<LineResult>();
+        const left = deferred<void>();
         if (written) done.resolve("silent");
-        lines.push({ text, opts, done });
+        lines.push({ text, opts, done, left });
         return {
           done: done.promise,
           cancel() {
             events.push(`cancel:${text}`);
             done.resolve("cut");
+            return left.promise;
           },
         };
       },
@@ -117,12 +120,18 @@ function setup(
 }
 
 describe("createFillerPreview", () => {
-  it("ends the line a new request interrupts and answers cut", async () => {
+  it("ends the line a new request interrupts and waits for it to leave before speaking", async () => {
     const h = setup({ voices: { happy: { style: "warm" } } });
     h.preview.request({ id: "a", text: "First.", emotion: "happy", voiceOn: true });
     expect(h.events).toEqual(["say:First."]);
 
+    h.setFree(false);
     h.preview.request({ id: "b", text: "Second.", emotion: "happy", voiceOn: true });
+    expect(h.events).toEqual(["say:First.", "cancel:First.", "end:a:cut"]);
+
+    h.setFree(true);
+    h.lines[0].left.resolve();
+    await settle();
     h.lines[1].done.resolve("played");
     await settle();
 
@@ -258,5 +267,30 @@ describe("createFillerPreview", () => {
     await settle();
 
     expect(h.events).toEqual(["say:Line.", "end:a:spoken:plain"]);
+  });
+
+  it("answers failed when the server is reachable but the line could not be said", async () => {
+    const h = setup();
+    h.preview.request({ id: "a", text: "Line.", emotion: "happy", voiceOn: true });
+    h.lines[0].done.resolve("failed");
+    await settle();
+
+    expect(h.events).toEqual(["say:Line.", "show:happy", "hold:happy", "end:a:failed"]);
+  });
+
+  it("waits at most 1000 ms for a missing voice setting, then speaks written only and answers off", async () => {
+    vi.useFakeTimers();
+    try {
+      const h = setup({ voiceEnabled: false });
+      h.preview.request({ id: "a", text: "Line.", emotion: "happy", voiceOn: true });
+      await vi.advanceTimersByTimeAsync(999);
+      expect(h.events).toEqual([]);
+
+      await vi.advanceTimersByTimeAsync(1);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(h.events).toEqual(["say:Line.:written", "show:happy", "hold:happy", "end:a:off"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

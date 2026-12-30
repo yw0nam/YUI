@@ -148,7 +148,8 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
   let holdWait: (() => void) | null = null;
   let holdResolve: ((result: "held" | "cut") => void) | null = null;
   let holdPromise: Promise<"held" | "cut"> | null = null;
-  let playing = false;
+  // The controller of the sentence's wait for the voice gate, aborted when that sentence is skipped.
+  let gateAbort: AbortController | null = null;
   let playingIndex: number | null = null;
   let interjecting = 0;
   // Interjected lines play one after another, each outside the sentence queue.
@@ -253,34 +254,27 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
         fireBoundaries(false);
         if (disposed) break;
         if (gate && !held) {
-          await gate.acquire(abort.signal);
+          const controller = new AbortController();
+          gateAbort = controller;
+          await gate.acquire(AbortSignal.any([abort.signal, controller.signal]));
+          if (gateAbort === controller) gateAbort = null;
           if (disposed) break;
-          held = true;
+          if (controller.signal.aborted) gate.release();
+          else held = true;
         }
         // A hold that landed while the gate was opening waits before this sentence starts.
         if (holdFlag) {
           await park();
           if (disposed) break;
         }
+        if (failed.has(nextToPlay)) continue;
         const idx = nextToPlay;
-        if (failed.has(idx)) {
-          // Skipped while waiting for the gate or a hold: the clip made is dropped here.
-          results.delete(idx);
-          failed.delete(idx);
-          const skipped = entries.get(idx);
-          options.onCuePlay?.(cues.get(idx) ?? null, false, skipped?.tracked === true, idx);
-          cues.delete(idx);
-          if (!disposed) options.onSentencePlayback?.({ sentence: idx, type: "skip" });
-          nextToPlay++;
-          continue;
-        }
         results.delete(idx);
         nextToPlay++;
         const entry = entries.get(idx);
         if (entry) entry.played = true;
         options.onCuePlay?.(cues.get(idx) ?? null, true, entry?.tracked === true, idx);
         cues.delete(idx);
-        playing = true;
         playingIndex = idx;
         try {
           log.debug("playback", { index: idx, state: "start" });
@@ -301,7 +295,6 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
           if (entry) entry.failed = true;
           log.error("playback", { index: idx, error: String(err) });
         } finally {
-          playing = false;
           playingIndex = null;
         }
         // A clip the sink never started made no sound to end; a cut clip reports nothing.
@@ -438,7 +431,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
 
   return {
     hasOutstandingWork() {
-      return !disposed && (submitted > nextToPlay || playing || interjecting > 0);
+      return !disposed && (submitted > nextToPlay || playingIndex !== null || interjecting > 0);
     },
 
     hasQueuedSpeech() {
@@ -493,7 +486,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
       // Nothing left to play and no boundary to fire: the idle path below has nothing, so the gate goes back here.
       if (
         held &&
-        !playing &&
+        playingIndex === null &&
         interjecting === 0 &&
         submitted <= nextToPlay &&
         pendingCompletions.length === 0
@@ -512,6 +505,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
         ),
       );
       if (targets.size === 0) return;
+      if (targets.has(nextToPlay)) gateAbort?.abort();
       for (let i = pending.length - 1; i >= 0; i--) {
         if (targets.has(pending[i].index)) pending.splice(i, 1);
       }
@@ -590,6 +584,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
       resume?.();
       for (const cancel of interjectCancels) cancel();
       interjectCancels.clear();
+      gateAbort = null;
       abort.abort();
       if (held) gate?.release();
       sink.stop();

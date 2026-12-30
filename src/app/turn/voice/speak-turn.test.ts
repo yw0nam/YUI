@@ -20,7 +20,7 @@ function createFakes() {
     speakAsideAndWait: vi.fn(),
     sayLine: vi.fn<SpeechPlayback["sayLine"]>(() => ({
       done: Promise.resolve("silent"),
-      cancel: () => {},
+      cancel: async () => {},
     })),
     setCue: vi.fn(),
     silentCue: vi.fn(),

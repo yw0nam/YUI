@@ -59,9 +59,19 @@ function fakeSynth() {
 
 /** Speakers: a clip plays until the test finishes it; stop() cuts it. */
 function fakeSink(
-  options: { durationMs?: number; starts?: boolean; rejectsAfterStart?: boolean } = {},
+  options: {
+    durationMs?: number;
+    starts?: boolean;
+    rejectsAfterStart?: boolean;
+    stopDelays?: boolean;
+  } = {},
 ) {
-  const { durationMs = 1000, starts = true, rejectsAfterStart = false } = options;
+  const {
+    durationMs = 1000,
+    starts = true,
+    rejectsAfterStart = false,
+    stopDelays = false,
+  } = options;
   let clip: { onAmplitude?: (mouthOpen: number) => void; done: () => void } | null = null;
   const state = { stops: 0, plays: 0 };
   function finish(): void {
@@ -82,7 +92,7 @@ function fakeSink(
     },
     stop: () => {
       state.stops++;
-      finish();
+      if (!stopDelays) finish();
     },
   };
   return {
@@ -267,6 +277,7 @@ function setup(
     durationMs?: number;
     starts?: boolean;
     rejectsAfterStart?: boolean;
+    stopDelays?: boolean;
     isWritten?: SpeechPlaybackOptions["isWritten"];
     onSpeaking?: (speaking: boolean) => void;
     canGesture?: () => boolean;
@@ -278,6 +289,7 @@ function setup(
     durationMs: opts.durationMs,
     starts: opts.starts,
     rejectsAfterStart: opts.rejectsAfterStart,
+    stopDelays: opts.stopDelays,
   });
   const renderer = fakeRenderer();
   const bubble = fakeBubble();
@@ -3034,7 +3046,7 @@ describe("createSpeechPlayback — sayLine", () => {
     {
       name: "played",
       run: async (h) => {
-        const line = h.sp.sayLine("Hello.", {});
+        const line = h.sp.sayLine("Hello.", {})!;
         await h.startClip();
         await h.finishClip();
         const result = await line.done;
@@ -3047,7 +3059,7 @@ describe("createSpeechPlayback — sayLine", () => {
     {
       name: "silent",
       run: async (h) => {
-        const line = h.sp.sayLine("Hello.", {});
+        const line = h.sp.sayLine("Hello.", {})!;
         await h.startClip(true);
         return line.done;
       },
@@ -3055,7 +3067,7 @@ describe("createSpeechPlayback — sayLine", () => {
     {
       name: "failed",
       run: async (h) => {
-        const line = h.sp.sayLine("Hello.", {});
+        const line = h.sp.sayLine("Hello.", {})!;
         await h.startClip(false, true);
         return line.done;
       },
@@ -3063,7 +3075,7 @@ describe("createSpeechPlayback — sayLine", () => {
     {
       name: "cut",
       run: async (h) => {
-        const line = h.sp.sayLine("Hello.", {});
+        const line = h.sp.sayLine("Hello.", {})!;
         await h.startClip();
         h.sp.interrupt();
         return line.done;
@@ -3075,9 +3087,56 @@ describe("createSpeechPlayback — sayLine", () => {
     expect(h.synth.texts()).toEqual(["Hello."]);
   });
 
+  it("returns null and touches nothing while another line is open", async () => {
+    const h = setup({ maxInflight: 4 });
+    h.sp.onSpeechDelta("Partial", ID);
+    const pushes = h.pushes.length;
+    const calls = h.bubbleCalls.length;
+
+    const line = h.sp.sayLine("Hello.", { face: "happy" });
+
+    expect(line).toBeNull();
+    expect(h.synth.texts()).toEqual([]);
+    expect(h.pushes.length).toBe(pushes);
+    expect(h.bubbleCalls.length).toBe(calls);
+    h.sp.onSpeechEnd();
+    await settle();
+    expect(h.synth.texts()).toEqual(["Partial"]);
+  });
+
+  it("cancel returns a promise that settles when the line leaves the pipeline, while done is cut at once", async () => {
+    const h = setup({ stopDelays: true });
+    const line = h.sp.sayLine("Line.", { face: "happy" })!;
+    await h.startLine("Line.");
+    let left = false;
+
+    const cancelled = line.cancel();
+    expect(h.renderer.events).toEqual(["show:happy", "release:happy"]);
+    expect(cancelled).toBeInstanceOf(Promise);
+    void cancelled.then(() => {
+      left = true;
+    });
+    expect(await line.done).toBe("cut");
+    await settle();
+    expect(left).toBe(false);
+
+    await h.finishClip();
+    await cancelled;
+    expect(left).toBe(true);
+  });
+
+  it.each(["abort", "dispose"] as const)("done settles cut on %s", async (method) => {
+    const h = setup();
+    const line = h.sp.sayLine("Hello.", {})!;
+    await h.startClip();
+    h.sp[method]();
+    expect(await line.done).toBe("cut");
+    expect(h.synth.texts()).toEqual(["Hello."]);
+  });
+
   it("settles a written line silent without synthesizing or playing it", async () => {
     const h = setup();
-    const line = h.sp.sayLine("Hello.", { written: true });
+    const line = h.sp.sayLine("Hello.", { written: true })!;
     expect(h.bubbleCalls[0]).toBe("begin:aside:written");
     await settle();
 
@@ -3088,7 +3147,7 @@ describe("createSpeechPlayback — sayLine", () => {
 
   it("settles at its own playback end while a reply queued behind it still plays", async () => {
     const h = setup({ maxInflight: 4 });
-    const line = h.sp.sayLine("Line one. Line two.", {});
+    const line = h.sp.sayLine("Line one. Line two.", {})!;
     let settled = false;
     void line.done.then(() => {
       settled = true;
@@ -3122,7 +3181,7 @@ describe("createSpeechPlayback — sayLine", () => {
       isWritten: () => true,
       asideEmotion: () => "happy",
     });
-    const line = h.sp.sayLine("Hello.", { voice: VOICE, face: "curious" });
+    const line = h.sp.sayLine("Hello.", { voice: VOICE, face: "curious" })!;
     expect(h.bubbleCalls[0]).toBe("begin:aside");
     await settle();
     expect(h.synth.requests.map((request) => [request.text, request.opts])).toEqual([
@@ -3139,7 +3198,7 @@ describe("createSpeechPlayback — sayLine", () => {
 
   it("cancel gives the face back and the reply behind it keeps its own face and words", async () => {
     const h = setup({ maxInflight: 4 });
-    const line = h.sp.sayLine("Line.", { face: "happy" });
+    const line = h.sp.sayLine("Line.", { face: "happy" })!;
     h.sp.setCue({ emotion_id: "curious" });
     h.sp.onSpeech("Reply.", ID);
 
@@ -3148,9 +3207,9 @@ describe("createSpeechPlayback — sayLine", () => {
     expect(h.renderer.events).toEqual(["show:happy"]);
 
     line.cancel();
+    expect(h.renderer.events).toEqual(["show:happy", "release:happy"]);
     line.cancel();
     expect(await line.done).toBe("cut");
-    expect(h.renderer.events).toEqual(["show:happy", "release:happy"]);
     expect(h.sink.state.stops).toBe(1);
 
     h.synth.requests.find((request) => request.text === "Reply.")?.answer(false);

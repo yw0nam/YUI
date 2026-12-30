@@ -26,7 +26,7 @@ export interface FillerPreviewDeps {
   onEnded(ended: FillerPreviewEnded): void;
 }
 
-type Line = ReturnType<SpeechPlayback["sayLine"]>;
+type Line = NonNullable<ReturnType<SpeechPlayback["sayLine"]>>;
 type Result = FillerPreviewEnded["result"];
 
 interface Token {
@@ -43,6 +43,8 @@ export function createFillerPreview(deps: FillerPreviewDeps): {
 } {
   let disposed = false;
   let current: Token | null = null;
+  // The running line's cancel promise: a new request waits for the line to leave the pipeline first.
+  let lastCancel: Promise<void> | null = null;
   // The face a silent or failed Try left for its hold, so stop can give it back early.
   let heldFace: { id: string; lease: FaceLease } | null = null;
 
@@ -68,7 +70,7 @@ export function createFillerPreview(deps: FillerPreviewDeps): {
     if (token !== null && (id === undefined || token.id === id)) {
       const line = token.line;
       token.line = undefined;
-      line?.cancel();
+      if (line !== undefined) lastCancel = line.cancel();
       endToken(token, "cut");
     }
     releaseHeldFace(id);
@@ -124,6 +126,10 @@ export function createFillerPreview(deps: FillerPreviewDeps): {
     if (request.voiceOn && !deps.voiceOutput.get().enabled) {
       await waitForVoiceSetting(token);
     }
+    if (lastCancel !== null) {
+      await lastCancel;
+      if (!live()) return;
+    }
     if (blocked()) return;
     const voiceOff = !deps.voiceOutput.get().enabled;
     const voice =
@@ -134,6 +140,10 @@ export function createFillerPreview(deps: FillerPreviewDeps): {
       face: request.emotion ?? undefined,
       ...(voiceOff ? { written: true } : {}),
     });
+    if (line === null) {
+      endToken(token, "busy");
+      return;
+    }
     token.line = line;
     const outcome = await line.done;
     if (!live()) return;
