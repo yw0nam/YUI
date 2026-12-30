@@ -486,7 +486,6 @@ mod tests {
             Catalog,
             Install,
         }
-        type Config = Box<dyn Fn() -> catalog::Config>;
         fn catalog_at(catalog_url: String) -> catalog::Config {
             catalog::Config {
                 catalog_url,
@@ -504,125 +503,125 @@ mod tests {
                 .to_string(),
             );
         }
-        fn with_server(files: impl FnOnce(&TestServer)) -> catalog::Config {
-            let server = TestServer::start();
-            files(&server);
-            server.config()
-        }
-        fn official_asset(url: &str) -> catalog::Config {
-            with_server(|server| serve_official(server, url))
-        }
         let refused = {
             let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
             format!("http://{}", listener.local_addr().unwrap())
         };
         let cut_short = cut_short_server(b"truncated");
-        let rows: Vec<(&str, Call, Option<ErrorCode>, Config)> = vec![
+        let mut servers = Vec::new();
+        let mut server_config = |setup: &dyn Fn(&TestServer)| {
+            let server = TestServer::start();
+            setup(&server);
+            let config = server.config();
+            servers.push(server);
+            config
+        };
+        let rows: Vec<(&str, Call, Option<ErrorCode>, &str, catalog::Config)> = vec![
             (
                 "refused connection in the catalog fetch",
                 Call::Catalog,
                 Some(ErrorCode::NetworkError),
-                {
-                    let url = refused.clone();
-                    Box::new(move || catalog_at(format!("{url}/catalog.json")))
-                },
+                "plugin catalog unavailable: ",
+                catalog_at(format!("{refused}/catalog.json")),
             ),
             (
                 "refused connection in the download",
                 Call::Install,
                 Some(ErrorCode::NetworkError),
-                {
-                    let url = refused.clone();
-                    Box::new(move || official_asset(&format!("{url}/yui-test-0.1.0.zip")))
-                },
+                "plugin download failed: ",
+                server_config(&|server| {
+                    serve_official(server, &format!("{refused}/yui-test-0.1.0.zip"));
+                }),
             ),
             (
                 "cut-short body in the catalog fetch",
                 Call::Catalog,
                 Some(ErrorCode::NetworkError),
-                {
-                    let url = cut_short.clone();
-                    Box::new(move || catalog_at(format!("{url}/catalog.json")))
-                },
+                "plugin catalog unavailable: ",
+                catalog_at(format!("{cut_short}/catalog.json")),
             ),
             (
                 "cut-short body in the download",
                 Call::Install,
                 Some(ErrorCode::NetworkError),
-                {
-                    let url = cut_short.clone();
-                    Box::new(move || official_asset(&format!("{url}/yui-test-0.1.0.zip")))
-                },
+                "plugin download failed: ",
+                server_config(&|server| {
+                    serve_official(server, &format!("{cut_short}/yui-test-0.1.0.zip"));
+                }),
             ),
             (
                 "HTTP 404 in the catalog fetch",
                 Call::Catalog,
                 None,
-                Box::new(|| with_server(|_| {})),
+                "plugin catalog unavailable: ",
+                server_config(&|_| {}),
             ),
             (
                 "HTTP 404 in the download",
                 Call::Install,
                 None,
-                Box::new(|| {
-                    with_server(|server| {
-                        let url = format!("{}/missing.zip", server.url);
-                        serve_official(server, &url);
-                    })
+                "plugin download failed: ",
+                server_config(&|server| {
+                    let url = format!("{}/missing.zip", server.url);
+                    serve_official(server, &url);
                 }),
             ),
             (
                 "unreadable catalog in the catalog fetch",
                 Call::Catalog,
                 None,
-                Box::new(|| with_server(|server| server.put("/catalog.json", "not json"))),
+                "plugin catalog unavailable: ",
+                server_config(&|server| server.put("/catalog.json", "not json")),
             ),
             (
                 "unreadable catalog in the install",
                 Call::Install,
                 None,
-                Box::new(|| with_server(|server| server.put("/catalog.json", "not json"))),
+                "plugin catalog unavailable: ",
+                server_config(&|server| server.put("/catalog.json", "not json")),
             ),
             (
                 "invalid asset URL in the install",
                 Call::Install,
                 None,
-                Box::new(|| official_asset("not a url")),
+                "plugin download failed: ",
+                server_config(&|server| serve_official(server, "not a url")),
             ),
             (
                 "missing checksum in the install",
                 Call::Install,
                 None,
-                Box::new(|| {
-                    with_server(|server| {
-                        server.put(
-                            "/catalog.json",
-                            json!({"schema": 1, "official": [], "community": [{"id": "yui-test",
-                                "repo": "owner/yui-test", "platforms": ["test-platform"]}]})
-                            .to_string(),
-                        );
-                        server.put(
-                            "/owner/yui-test/HEAD/.claude-plugin/plugin.json",
-                            json!({"name": "yui-test", "version": "0.1.0"}).to_string(),
-                        );
-                        server.put(
-                            "/owner/yui-test/releases/download/v0.1.0/checksums.txt",
-                            "unrelated\n",
-                        );
-                    })
+                "checksum missing: ",
+                server_config(&|server| {
+                    server.put(
+                        "/catalog.json",
+                        json!({"schema": 1, "official": [], "community": [{"id": "yui-test",
+                            "repo": "owner/yui-test", "platforms": ["test-platform"]}]})
+                        .to_string(),
+                    );
+                    server.put(
+                        "/owner/yui-test/HEAD/.claude-plugin/plugin.json",
+                        json!({"name": "yui-test", "version": "0.1.0"}).to_string(),
+                    );
+                    server.put(
+                        "/owner/yui-test/releases/download/v0.1.0/checksums.txt",
+                        "unrelated\n",
+                    );
                 }),
             ),
         ];
-        for (name, call, expected, setup) in rows {
+        for (name, call, expected, prefix, config) in rows {
             let app_data = temp_dir();
-            let (host, _) = host_with(&app_data, setup());
+            let (host, _) = host_with(&app_data, config);
             let result = match call {
                 Call::Catalog => host.catalog().await.map(|_| ()),
                 Call::Install => host.install("yui-test").await,
             };
             let error = result.expect_err(name);
             assert_eq!(error.code, expected, "{name}: {error:?}");
+            assert!(error.message.starts_with(prefix), "{name}: {error:?}");
         }
+        drop(servers);
     }
 
     #[tokio::test]

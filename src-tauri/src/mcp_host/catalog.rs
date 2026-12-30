@@ -247,7 +247,7 @@ async fn fetch(client: &reqwest::Client, config: &Config) -> Result<Catalog, Hos
     parse(&bytes).map_err(HostError::from)
 }
 
-/// A request that got no HTTP status is a connection or transfer failure.
+/// An HTTP status, a bad URL or a redirect is not a connection problem; the rest is network_error.
 fn network_code(e: &reqwest::Error) -> Option<ErrorCode> {
     if e.is_status() || e.is_builder() || e.is_redirect() {
         None
