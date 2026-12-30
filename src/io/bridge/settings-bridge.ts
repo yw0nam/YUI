@@ -6,7 +6,8 @@
  */
 
 import type { HitTestKnobs } from "../../config/validators/avatar/types";
-import type { AttachedThread, GuideKey, ScreenRect, SkillCall } from "../../contract";
+import { EMOTION_IDS } from "../../config/validators/emotion-registry";
+import type { AttachedThread, EmotionId, GuideKey, ScreenRect, SkillCall } from "../../contract";
 import {
   type Attitude,
   isAttitude,
@@ -44,6 +45,27 @@ interface VoiceStateSnapshot {
 export interface MotionPreview {
   id: string;
   clip: string;
+}
+
+/** A Try press: one filler line to say on this preset's pet with its voice, face and switch state. */
+export interface FillerPreview {
+  id: string;
+  text: string;
+  emotion: EmotionId | null;
+  voiceOn: boolean;
+  reconnect?: true;
+}
+
+/** A Stop press: the line asked for by `id` ends. */
+export interface FillerPreviewStop {
+  id: string;
+}
+
+/** What became of one Try press. `plain` marks a line said with no direction for its emotion. */
+export interface FillerPreviewEnded {
+  id: string;
+  result: "spoken" | "off" | "unreachable" | "failed" | "busy" | "away" | "cut";
+  plain?: true;
 }
 
 /** A Help-section press: the guide asked for and the request text in the pressing window's language. */
@@ -284,6 +306,14 @@ const isOptional = (v: unknown, test: (v: unknown) => boolean): boolean =>
   v === undefined || test(v);
 const isBool = (v: unknown): v is boolean => typeof v === "boolean";
 const isNonEmptyString = (v: unknown): v is string => isString(v) && v !== "";
+const isFillerPreviewResult = (v: unknown): v is FillerPreviewEnded["result"] =>
+  v === "spoken" ||
+  v === "off" ||
+  v === "unreachable" ||
+  v === "failed" ||
+  v === "busy" ||
+  v === "away" ||
+  v === "cut";
 const isThreadsTab = (v: unknown): v is ThreadsTab => v === "threads" || v === "terminal";
 const isFiniteNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isNonNegative = (v: unknown): v is number => isFiniteNumber(v) && v >= 0;
@@ -790,6 +820,48 @@ export const channels = {
     read: (v: unknown, deliver: (preview: MotionPreview) => void) => {
       const { id, clip } = (v ?? {}) as { id?: unknown; clip?: unknown };
       if (isNonEmptyString(id) && isNonEmptyString(clip)) deliver({ id, clip });
+    },
+  },
+  /** The settings window's Try press: a line to say on this preset's pet, filtered by preset id. */
+  FillerPreview: {
+    name: "yui://filler-preview",
+    scope: "preset",
+    read(v: unknown, deliver: (preview: FillerPreview) => void) {
+      const { id, text, emotion, voiceOn, reconnect } = (v ?? {}) as Record<string, unknown>;
+      if (!isNonEmptyString(id) || !isString(text) || !isBool(voiceOn)) return;
+      if (
+        emotion !== null &&
+        (typeof emotion !== "string" || !EMOTION_IDS.has(emotion as EmotionId))
+      )
+        return;
+      if (reconnect !== undefined && reconnect !== true) return;
+      deliver({
+        id,
+        text,
+        emotion: emotion as EmotionId | null,
+        voiceOn,
+        ...(reconnect === true ? { reconnect: true as const } : {}),
+      });
+    },
+  },
+  /** The settings window's Stop press for one Try id, filtered by preset id. */
+  FillerPreviewStop: {
+    name: "yui://filler-preview-stop",
+    scope: "preset",
+    read(v: unknown, deliver: (stop: FillerPreviewStop) => void) {
+      const { id } = (v ?? {}) as { id?: unknown };
+      if (isNonEmptyString(id)) deliver({ id });
+    },
+  },
+  /** The pet window's one answer to a Try press, filtered by preset id. */
+  FillerPreviewEnded: {
+    name: "yui://filler-preview-ended",
+    scope: "preset",
+    read(v: unknown, deliver: (ended: FillerPreviewEnded) => void) {
+      const { id, result, plain } = (v ?? {}) as Record<string, unknown>;
+      if (!isNonEmptyString(id) || !isFillerPreviewResult(result)) return;
+      if (plain !== undefined && plain !== true) return;
+      deliver({ id, result, ...(plain === true ? { plain: true as const } : {}) });
     },
   },
   /** The user relation slider sends both ends of each crossing, including its final value on release. */

@@ -22,6 +22,7 @@ import { createAddressedProducer } from "../features/addressed";
 import { wireAskPerformance } from "../features/ask";
 import type { CharacterMenuHost } from "../features/character-menu";
 import type { Entrance } from "../features/entrance";
+import { wireFillerPreview } from "../features/filler-preview";
 import {
   createDropCue,
   createPetLocalAccessClient,
@@ -181,6 +182,12 @@ interface Phase1Handles extends TurnCorePhase1 {
   onSettingsStage: SettingsBridge["onSettingsStage"];
   /** Subscribes to the settings window's Relations slider previews for this preset. */
   onRelationPreview: SettingsBridge["onRelationPreview"];
+  /** Subscribes to the settings window's Try presses for this preset. */
+  onFillerPreview: SettingsBridge["onFillerPreview"];
+  /** Subscribes to the settings window's Stop presses for this preset. */
+  onFillerPreviewStop: SettingsBridge["onFillerPreviewStop"];
+  /** Answers one Try press to the settings window of this preset. */
+  emitFillerPreviewEnded: SettingsBridge["emitFillerPreviewEnded"];
   /** Asks every settings window to send its stage spot again. */
   emitSettingsStageAsk: SettingsBridge["emitSettingsStageAsk"];
   /** Main's side of the push-to-talk refusal channel. */
@@ -750,6 +757,22 @@ const realFactories: ConfiguredBootstrapFactories = {
     stateReader.bindDoze(focusChair.doze);
     core.bindDozing(focusChair.isDozing);
     focusChair.onAwake(voice.wake);
+    register(
+      wireFillerPreview({
+        boundId: phase1.menuHost.boundId,
+        bridge: {
+          onFillerPreview: phase1.onFillerPreview,
+          onFillerPreviewStop: phase1.onFillerPreviewStop,
+          emitFillerPreviewEnded: phase1.emitFillerPreviewEnded,
+        },
+        speech: voice.speechPlayback,
+        voice,
+        ttsSettings: settings.ttsSettings,
+        isAway: hold.away,
+        availability,
+        renderer,
+      }).dispose,
+    );
 
     await wireStageGestures({
       stage,

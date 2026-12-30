@@ -253,6 +253,10 @@ YUI/                                 # The repository: the app, the Rust shell, 
       entrance/                      # Launch entrance: holds competing loops, clips under the floor seam, climbs up from the bottom edge, and lands cleanly on the floor
         index.ts                     # The pet window's and app's entry: the entrance runner and the bottom-edge variant
         ambient/                     # Launch gating, holds/abort LIFO teardown, and the bottom-edge canvas/clip/pop sequence
+      filler-preview/                # The settings Try line in her window: its voice and face, the waits before it, and one answer per Try
+        index.ts                     # The slice entry: the Try controller and its bridge wiring
+        ambient/                     # The Try controller: request, stop, dispose; reconnect and voice-switch waits; the silent face hold
+        wire/                        # The bridge wiring: Try and Stop in, answers out, and end when Settings closes or the window tears down
       focus-chair/                   # The armchair scene of a Focus: when she sits, dozes, wakes and stands
         ambient/                     # The 250 ms rule over the Focus, her readiness and presses on her
         index.ts                     # The slice's entry: the rule app/ wires
