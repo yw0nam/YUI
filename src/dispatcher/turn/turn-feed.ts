@@ -47,6 +47,8 @@ export interface TurnFeed {
   reasoning(owner: Owner, delta: string): void;
   /** The owner's reply landed: closes its cycle. `full` replaces the streamed text when given. */
   replied(owner: Owner, full?: string): void;
+  /** The owner's reasoning has nothing to sit under: interrupts its live cycle, leaving its tool slot alone. */
+  abandonReasoning(owner: Owner): void;
   /** The owner's turn is over however it ended: its running tool goes idle, its live cycle dies. */
   ended(owner: Owner): void;
   /** A source's connection or wiring went away: `ended` for every slot one of its owners holds. */
@@ -113,6 +115,10 @@ export function createTurnFeed(deps: {
       if (cycleOwner !== null && cycleOwner !== owner) return;
       cycleOwner = null;
       deps.reasoning.finish(full);
+    },
+
+    abandonReasoning(owner) {
+      endCycle(owner);
     },
 
     ended(owner) {

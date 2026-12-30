@@ -113,6 +113,28 @@ describe("turnFeed — reasoning cycle", () => {
   });
 });
 
+describe("turnFeed — abandonReasoning", () => {
+  it("interrupts the owner's live cycle and leaves its running tool panel alone", () => {
+    feed.toolStatus("websocket:turn:7", "running", "read_file");
+    feed.reasoning("websocket:turn:7", "Thinking");
+
+    feed.abandonReasoning("websocket:turn:7");
+
+    expect(store.get()).toEqual({ text: "", live: false });
+    expect(sink).toHaveBeenLastCalledWith({ state: "running", tool_id: "read_file" });
+    expect(sink).not.toHaveBeenCalledWith({ state: "idle" });
+  });
+
+  it("ignores another owner's live cycle", () => {
+    feed.reasoning("stream:1", "S");
+
+    feed.abandonReasoning("websocket:turn:7");
+
+    expect(store.get()).toEqual({ text: "S", live: true });
+    expect(turnsOver).toEqual([]);
+  });
+});
+
 describe("turnFeed — sourceLost", () => {
   it("ends the slots a lost source's owners hold and leaves another source's cycle alone", () => {
     feed.reasoning("websocket:turn:8", "p");

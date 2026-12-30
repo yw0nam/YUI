@@ -37,6 +37,9 @@ function addTurnId<V = string>(store: Set<string> | Map<string, V>, id: string, 
 /** Whether a frame or local-status tool call of a turn plays, is dropped, or waits for her return. */
 export type WebSocketTurnAdmission = "play" | "cut" | "held" | "waits";
 
+/** What becomes of a tool_status frame or local-status call: a hold never drops it, only a cut or her absence. */
+export type WebSocketToolStatusAdmission = "play" | "cut" | "suspended";
+
 /** Hooks a wait on a turn runs as its frames arrive. */
 export interface TurnEndHooks {
   /** The turn's first render was accepted — the thinking bridge comes down here. */
@@ -65,6 +68,8 @@ export interface WebSocketTurns {
   isCut(turnId: string): boolean;
   /** What becomes of a frame or local-status tool call; a time-sensitive one is never held, nor cut under an opened turn. */
   admit(turnId: string, timeSensitive?: boolean): WebSocketTurnAdmission;
+  /** What becomes of a tool_status frame or local-status call; a hold leaves it playing and leaves admit()'s sample alone. */
+  admitToolStatus(turnId: string): WebSocketToolStatusAdmission;
   /** Clears every sticky unsolicited hold decision on session reset, disconnect, or disposal. */
   clearHeld(): void;
   /** How many stopped ids the client remembers, for the line that reports a frame dropped on one. */
@@ -178,6 +183,10 @@ export function createWebSocketTurns(
       if (timeSensitive || existing === "waits") admission = passing;
       addTurnId(sampled, turnId, admission);
       return admission;
+    },
+    admitToolStatus(turnId) {
+      if (stopped.has(turnId)) return "cut";
+      return deps.isSuspended?.() ? "suspended" : "play";
     },
     clearHeld() {
       sampled.clear();

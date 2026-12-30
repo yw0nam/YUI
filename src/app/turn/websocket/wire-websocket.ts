@@ -100,6 +100,28 @@ export function wireWebSocketTransport(deps: {
     return false;
   }
 
+  /** Whether a tool_status frame of this turn plays; one of a cut or suspended turn is logged and dropped. */
+  function admitToolStatusFrame(
+    event: string,
+    turnId: string,
+    extra?: Record<string, unknown>,
+  ): boolean {
+    const admission = deps.webSocketTurns.admitToolStatus(turnId);
+    if (admission === "play") return true;
+    deps.log.debug(
+      event,
+      admission === "cut"
+        ? {
+            turn_id: turnId,
+            ...extra,
+            dropped: "cut_turn",
+            stopped_count: deps.webSocketTurns.cutCount(),
+          }
+        : { turn_id: turnId, ...extra, dropped: "suspended" },
+    );
+    return false;
+  }
+
   const renderTurn = createRenderTurn({
     turnOutput: deps.turnOutput,
     webSocketTurns: deps.webSocketTurns,
@@ -116,7 +138,8 @@ export function wireWebSocketTransport(deps: {
   const toolCalls = createWebSocketToolCalls({
     tools: deps.tools,
     isTurnStopped: (turnId) => deps.webSocketTurns.isCut(turnId),
-    shouldReportStatus: (turnId) => turnId !== "" && deps.webSocketTurns.admit(turnId) === "play",
+    shouldReportStatus: (turnId) =>
+      turnId !== "" && deps.webSocketTurns.admitToolStatus(turnId) === "play",
     send: (frame) => deps.socket.sendToolResult(frame),
     execute: executeClientTool,
     getMaxTurnBytes: deps.socket.getMaxTurnBytes,
@@ -135,11 +158,13 @@ export function wireWebSocketTransport(deps: {
     deps.socket.onToolCall((frame) => toolCalls.handle(frame)),
     deps.socket.onRender((frame) => {
       // A dropped frame puts no reply in the message window, so its reasoning has nothing to sit
-      // under: the cycle it was writing is abandoned, an earlier finished text is left alone.
+      // under: the cycle it was writing is abandoned, an earlier finished text is left alone, and
+      // a held turn's running tool stays up until its turn ends.
       const outcome = renderTurn.render(frame);
       if (outcome === "replied")
         deps.turnFeed.replied(`websocket:turn:${frame.turn_id}`, frame.reasoning);
-      else if (outcome === "dropped") deps.turnFeed.ended(`websocket:turn:${frame.turn_id}`);
+      else if (outcome === "dropped")
+        deps.turnFeed.abandonReasoning(`websocket:turn:${frame.turn_id}`);
     }),
     deps.hold.subscribe(() => {
       if (!deps.hold.suspended()) renderTurn.releaseWaiting();
@@ -154,8 +179,9 @@ export function wireWebSocketTransport(deps: {
       deps.turnFeed.ended(`websocket:turn:${frame.turn_id}`);
     }),
     deps.socket.onToolStatus((frame) => {
-      // A cut or held turn's frames never play, so the chip never lights for one.
-      if (!admitFrame("websocket.tool_status", frame.turn_id, { tool_id: frame.tool_id })) return;
+      // A cut or suspended turn's frames never play, so the chip never lights for one.
+      if (!admitToolStatusFrame("websocket.tool_status", frame.turn_id, { tool_id: frame.tool_id }))
+        return;
       // Latest wins: the chip is a single slot. A tool the client runs and shows itself keeps the
       // chip on that run; its frame still counts for the turn's frame wait.
       const tool = deps.tools.get(frame.tool_id);
