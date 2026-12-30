@@ -9,8 +9,8 @@ const WAKE_FACES: Record<
   WakeFaceKind,
   { signal: RenderEmotionSignal; holdS: number; revealMs: number }
 > = {
-  // The hold ends where her eyes droop again in `chair_wake_01`.
-  startled: { signal: { id: "surprised" }, holdS: 1.5, revealMs: 400 },
+  // Starts at 0.2 s of `chair_wake_01`; the hold ends at 2 s, where a wake by a turn moves her to the watching pose.
+  startled: { signal: { id: "surprised" }, holdS: 1.8, revealMs: 400 },
   drowsy: {
     signal: { id: "sleepy", variant: 0, transition_ms: 0 },
     holdS: 3.5,

@@ -59,6 +59,8 @@ const ZZZ_EVERY_S = 30;
 const FADE_S = 0.2;
 /** Where `chair_wake_01` has her startled awake; her eyes droop from here on. */
 const LIGHT_WAKE_NOD_S = 2;
+/** Where `chair_wake_01`'s startled face starts, in seconds of the clip. */
+const WAKE_LIGHT_STARTLED_S = 0.2;
 /** Where `chair_wake_01`'s blink track opens her eyes, in seconds of the clip. */
 const WAKE_LIGHT_AWAKE_S = 0.5;
 /** Where `chair_wake_02`'s blink track opens her eyes, in seconds of the clip. */
@@ -95,7 +97,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
   let dozeS = 0;
   /** She is in a doze loop and has not yet been reported awake. */
   let sleeping = false;
-  /** `chair_wake_01` was asked for and has not yet opened her eyes; also true when no doze loop came before it. */
+  /** Set whenever the light wake clip is asked for, a wake during the first nod included, until its startled face shows. */
   let startling = false;
   /** The last clip and time that posed her in the chair, which the armrest correction follows. */
   let posed: { clip: string; timeS: number; durationS: number } | null = null;
@@ -276,7 +278,7 @@ export function createArmchair(deps: ArmchairDeps): ArmchairParticipant {
     if (
       startling &&
       motion.current()?.id === CHAIR_CLIP.wakeLight &&
-      (motion.currentTime() ?? 0) >= WAKE_LIGHT_AWAKE_S
+      (motion.currentTime() ?? 0) >= WAKE_LIGHT_STARTLED_S
     ) {
       startling = false;
       wakeFace.hold("startled");
