@@ -12,7 +12,7 @@ hint and the readiness probes, beside `plugin.yaml` and the uv project files.
 | Path | Holds |
 |---|---|
 | `src/transport/` | `adapter.py`, the WebSocket server and the gateway hooks; `frames.py`, the frame size cap and the trimming that fits a frame under it; `playback.py`, the one-line notices a client's failed `playback` frame starts; `turn_images.py`, a turn's image data URLs decoded into gateway media-cache files |
-| `src/setup/` | `setup.py`, `hermes yui setup`, `hermes yui key` and the `hermes gateway setup` entry: the platform's config and its key; `skills.py`, registering the shared skills under `skills/` |
+| `src/setup/` | `setup.py`, `hermes yui setup`, `hermes yui key` and the `hermes gateway setup` entry: the platform's config and its key; `skills.py`, registering every skill under `skills/` except the `yui-platform-*` ones |
 | `src/commands/` | The built-in Backend command list, gateway dispatch, output collection, and confirmation lifetime |
 | `src/turns/` | The per-chat turn state and the session lookup that finds its chat |
 | `src/express/` | The client vocabulary and its voice-schema intake, the `generate_express` tool, the cue gate, and cue placement on sentences |
@@ -35,6 +35,8 @@ hint and the readiness probes, beside `plugin.yaml` and the uv project files.
 - It registers `generate_express`, forwards any tools the connected client declares under the `yui`
   toolset, and hooks on the agent's answer stream, tool calls, delegations and token usage. What
   they see goes to the connected YUI client as frames.
+- It registers the skills in its `skills/` folder, except the `yui-platform-*` ones. The agent lists
+  them as `yui:<name>`.
 - It keeps no file of its own. On a client's first connection, when the platform has no home
   channel, it records that chat as the home channel in the profile's `config.yaml`, through
   Hermes's `persist_home_channel`. A turn's image attachments are handed to Hermes's image cache,

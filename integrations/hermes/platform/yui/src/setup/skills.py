@@ -1,4 +1,4 @@
-"""Registers the plugin's shared skills with the Hermes gateway."""
+"""Registers the skills in the plugin's folder with the Hermes gateway."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ _PLATFORM_PREFIX = "yui-platform-"
 
 
 def register_skills(ctx, root: Path) -> None:
-    """Registers each shared skill under root/skills in name order, skipping the installer's skills."""
+    """Registers root/skills/* in name order; yui-platform-* is for whoever installs or tests the plugin."""
     skills = sorted((root / "skills").glob("*/SKILL.md"), key=lambda path: path.parent.name)
     for path in skills:
         name = path.parent.name
