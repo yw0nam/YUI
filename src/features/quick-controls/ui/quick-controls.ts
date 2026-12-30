@@ -14,6 +14,7 @@ import "./quick-controls.css";
 import "./tabs/tabs.css";
 import "../../../ui/controls/controls.css";
 import type { AvatarOption } from "../../../config/validators/avatar/types";
+import type { FillerConfig } from "../../../config/validators/filler";
 import type { PersonaConfig } from "../../../config/validators/persona/types";
 import { type EndpointsConfig, type GuideKey, isWebSocketApi } from "../../../contract";
 import type { RelationPreview } from "../../../contract/types";
@@ -109,6 +110,7 @@ import type { TabContext, TabController } from "./tabs/tab-controller";
 import { eachTab } from "./tabs/tab-controller";
 import { createTalkTab } from "./tabs/talk/talk-tab";
 import { createVoiceTab } from "./tabs/voice/voice-tab";
+import type { FillerPreviewPort } from "./voice/filler/filler-preview";
 
 type ScreenshotSettingsStore = ReturnType<typeof createScreenshotSettings>;
 type AgentNotifySettingsStore = ReturnType<typeof createAgentNotifySettings>;
@@ -263,6 +265,10 @@ export interface QuickControlsOptions {
   signalHistory?: Pick<SignalHistoryStore, "current" | "subscribe">;
   /** Thinking filler settings store. Gates the filler section and the card export's filler pools. */
   fillerSettings: FillerSettingsStore;
+  /** Bundled filler config for shipped phrases and emotions (undefined if not loaded). */
+  getFillerConfig?: () => FillerConfig | undefined;
+  /** Sends filler Try and Stop to her pet window and listens for its answer. */
+  fillerPreview?: FillerPreviewPort;
   /** Each character's TTS parameter values, edited in the Voice tuning section. */
   ttsParamsSettings: TtsParamsSettingsStore;
   /** Per-character active hours store. With it, the Talk first tab renders the Active hours editor. */
@@ -442,6 +448,7 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
 
   // An import reloads the window; what it could not bring is said on the Character tab.
   const initialTab: SettingsTab = hasImportNotice() ? "character" : initialTabOf(openOnConnection);
+  let activeTab: SettingsTab = initialTab;
 
   // ── The panel's one root: preset strip · six tabs · every tab's panel · the tooltip ──
   const root = mountReactRoot(
@@ -461,7 +468,13 @@ export function createQuickControls(options: QuickControlsOptions): QuickControl
         getPersona,
       },
       handle: tabs,
-      onSelect: (id) => controllers[id].entered?.(),
+      onSelect: (id) => {
+        if (id !== activeTab) {
+          controllers[activeTab].left?.();
+          activeTab = id;
+        }
+        controllers[id].entered?.();
+      },
       tooltip,
       dropHost,
       search,

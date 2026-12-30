@@ -4,6 +4,8 @@
 import { act } from "react";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { page } from "vitest/browser";
+import fillerJson from "../../../../../../configs/filler.json";
+import type { FillerConfig } from "../../../../../config/validators/filler";
 import type { EndpointsConfig } from "../../../../../contract";
 import { createTextSizeSettings } from "../../../../../settings/appearance/text-size-settings";
 import { createEndpointsSettings } from "../../../../../settings/backend/endpoints-settings";
@@ -91,6 +93,7 @@ function mount(locale: Locale) {
     speakerSelection: makeSpeakerSelection(["natsume", "ayase"]),
     voiceOutput: makeVoiceOutput(),
     getDefaultVoices: () => VOICES,
+    getFillerConfig: () => fillerJson as FillerConfig,
     getEndpoints,
     pushToTalkRow: createPushToTalkRow({
       store: pushToTalkSettings,
@@ -124,6 +127,7 @@ function cutLabels(root: HTMLElement): string[] {
     ".yui-row__label",
     ".yui-disclosure-row__value",
     ".yui-push-to-talk__trigger",
+    ".yui-filler-kind__select",
   ];
   return [...root.querySelectorAll<HTMLElement>(selectors.join(","))]
     .filter((el) => !el.closest("[hidden]") && el.getClientRects().length > 0)
@@ -138,7 +142,7 @@ function overflowing(root: HTMLElement): string[] {
     root.querySelector<HTMLElement>(".yui-quick__body"),
     panel,
     ...panel.querySelectorAll<HTMLElement>(
-      ".yui-tabgroup, .yui-group, .yui-disclosure-row, .yui-row, .yui-svc",
+      ".yui-tabgroup, .yui-group, .yui-disclosure-row, .yui-row, .yui-svc, .yui-filler__lang-note, .yui-filler-kind",
     ),
   ].filter((el): el is HTMLElement => el !== null && el.getClientRects().length > 0);
   return boxes
@@ -161,12 +165,18 @@ it.each([
 
   // Open the main voice row, the filler row and Advanced: their rows and fields keep their labels.
   for (const summary of mounted.el.querySelectorAll<HTMLElement>(
-    "#yui-panel-voice details.yui-disclosure-row__head, #yui-panel-voice details.yui-tabadvanced__fold > summary",
+    "#yui-panel-voice .yui-disclosure-row > details > summary.yui-disclosure-row__head, #yui-panel-voice details.yui-tabadvanced__fold > summary",
   )) {
     act(() => {
       summary.click();
     });
   }
+  const fillerDetails = mounted.el.querySelector<HTMLDetailsElement>(".yui-filler > details")!;
+  expect(fillerDetails.open).toBe(true);
+  // Open one filler kind row too so the phrase textarea and its controls are covered.
+  act(() => {
+    mounted.el.querySelector<HTMLButtonElement>(".yui-filler-kind__toggle")!.click();
+  });
   expect(cutLabels(mounted.el)).toEqual([]);
   expect(overflowing(mounted.el)).toEqual([]);
 });

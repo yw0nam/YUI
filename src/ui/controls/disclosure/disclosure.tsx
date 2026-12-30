@@ -9,12 +9,18 @@ export interface DisclosureProps {
   /** Classes beside the control's own. */
   className?: string;
   ref?: Ref<HTMLDetailsElement>;
+  /** Fires when the details opens or closes. */
+  onToggle?(open: boolean): void;
   children: ReactNode;
 }
 
-export function Disclosure({ label, className, ref, children }: DisclosureProps) {
+export function Disclosure({ label, className, ref, onToggle, children }: DisclosureProps) {
   return (
-    <details ref={ref} className={className ? `yui-more ${className}` : "yui-more"}>
+    <details
+      ref={ref}
+      className={className ? `yui-more ${className}` : "yui-more"}
+      onToggle={onToggle ? (e) => onToggle(e.currentTarget.open) : undefined}
+    >
       <summary>
         <Chevron />
         {label}

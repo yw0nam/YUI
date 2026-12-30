@@ -293,7 +293,7 @@ A Push to talk shortcut set or cleared in the **Push to talk** row on **Voice** 
 - The quit-confirm line sits in the same pools: `quit_confirm` is the line she says while she holds the Quit pill and asks before YUI quits.
 - The doze lines sit there too: `sleep_talk` as she starts a doze in the Focus armchair, and for a message that finds her asleep; then `wake_light` or `wake_deep`, by depth, once her eyes are open.
 
-The **Fillers while thinking** row under **{name}'s voice** on the **Voice** tab edits these lists per language. An empty list uses the default from this file. A character's agent can rewrite the same lists, except the per-tool lines, for her current filler language through `yui_run` (`voice.filler.phrases.<tier>`, at most 10 lines of 80 characters each).
+The **Fillers while thinking** row under **{name}'s voice** on the **Voice** tab edits these lists per language, grouped by situation. Pressing a kind's name opens its phrases; an empty list uses the default from this file. A character's agent can rewrite the same lists, except per-tool lines, through `yui_run` (`voice.filler.phrases.<tier>`, at most 10 lines of 80 characters each).
 
 ### The emotion of a line
 
@@ -305,9 +305,11 @@ When a filler line's first sound starts, she shows that emotion on her face thro
 
 A line that makes no sound, such as one written only, skipped or failed, asks for no face. `sleep_talk`, `wake_light` and `wake_deep` show no line face, as the Focus armchair owns her face from doze to wake. The Quit scene shows `quit_confirm`'s emotion from the pill at her chest, before the line sounds; with none, her own face.
 
-Each character may have her own emotion for a kind, stored with her filler settings and written by her agent through `yui_run` at `voice.filler.emotions.<kind>`. It is optional; her value wins over this file, `"none"` means no emotion, and a written `null` returns that kind to this file's value.
+### Editing and trying emotions
 
-The emotion holds for every filler language, and an exported card carries it in `extensions.yui.filler.emotions`.
+Each character may have her own emotion for a kind, picked in **Fillers while thinking** or written by her agent through `yui_run` at `voice.filler.emotions.<kind>`. Her value wins over this file, `"none"` (**No emotion**) means no emotion, and picking the shipped value or writing `null` clears it. **Reset emotions** clears all stored emotions while keeping custom phrases.
+
+**Try** beside each kind says its first phrase in her window with that emotion's voice and face, also while fillers are off, and reads **Stop** until it ends. The emotion holds for every filler language, and an exported card carries it in `extensions.yui.filler.emotions`.
 
 ## Screen changes
 

@@ -4,6 +4,7 @@ import { Select as BaseSelect } from "@base-ui/react/select";
 import {
   type ComponentProps,
   type ReactNode,
+  type Ref,
   useId,
   useLayoutEffect,
   useRef,
@@ -35,6 +36,8 @@ export interface SelectProps<V extends string> {
   container?: ComponentProps<typeof BaseSelect.Portal>["container"];
   /** A tip on the trigger itself. */
   tip?: string;
+  /** Ref to the trigger button. */
+  ref?: Ref<HTMLButtonElement>;
 }
 
 export function Select<V extends string>({
@@ -48,10 +51,17 @@ export function Select<V extends string>({
   valueLabel,
   container,
   tip,
+  ref,
 }: SelectProps<V>) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const baseId = useId();
+
+  const setTriggerRef = (node: HTMLButtonElement | null): void => {
+    trigger.current = node;
+    if (typeof ref === "function") ref(node);
+    else if (ref) ref.current = node;
+  };
 
   // The popup sits outside the trigger's view, so a render that hides that view closes it.
   useLayoutEffect(() => {
@@ -71,7 +81,7 @@ export function Select<V extends string>({
       disabled={disabled}
     >
       <BaseSelect.Trigger
-        ref={trigger}
+        ref={setTriggerRef}
         id={id}
         className={className ? `yui-select ${className}` : "yui-select"}
         aria-label={ariaLabel}

@@ -23,5 +23,6 @@ export function quickControlsConfigDefaults(config: Pick<ConfigStore, "get">) {
     getDefaultVoices: () => read((c) => c.endpoints.tts_default_voices, undefined),
     getDefaultChatApi: () => read((c) => c.endpoints.chat_api, undefined),
     getPushToTalkDefault: () => read((c) => c.hotkeys.push_to_talk, ""),
+    getFillerConfig: () => read((c) => c.filler, undefined),
   };
 }

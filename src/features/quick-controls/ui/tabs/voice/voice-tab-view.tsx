@@ -1,6 +1,7 @@
 /** The Voice tab's view: her voice rows, the listening rows, and the Advanced fold. */
 
 import { type ReactNode, type Ref, useState } from "react";
+import type { FillerConfig } from "../../../../../config/validators/filler";
 import type { createFillerSettings } from "../../../../../settings/voice/filler-settings";
 import type { createReadingsSettings } from "../../../../../settings/voice/readings-settings";
 import type { TtsParamsSettingsStore } from "../../../../../settings/voice/tts-params/tts-params-settings";
@@ -10,6 +11,7 @@ import type { SttRowDeps, SttRowHandle } from "../../listening/stt-server/stt-ro
 import { NO_ANSWER } from "../../sections/server-line/server-line";
 import { ServerTrouble } from "../../sections/server-line/server-trouble";
 import { StoreSwitchRow, type SwitchRowStore } from "../../switches/store-switch-row";
+import type { FillerPreviewController } from "../../voice/filler/filler-preview";
 import { FillerRow } from "../../voice/filler/filler-row";
 import { VoiceOutputRow } from "../../voice/output/voice-output-row";
 import type { VoiceServerDeps, VoiceServerHandle } from "../../voice/server/voice-server-row";
@@ -28,6 +30,8 @@ export interface VoiceTabViewProps {
   serverHandle: Ref<VoiceServerHandle>;
   speaker: Omit<SpeakerSectionProps, "revision">;
   fillerSettings: ReturnType<typeof createFillerSettings>;
+  getFillerConfig?: () => FillerConfig | undefined;
+  fillerPreview: FillerPreviewController;
   ttsParamsSettings: TtsParamsSettingsStore;
   stt: SttRowDeps;
   sttHandle: Ref<SttRowHandle>;
@@ -45,6 +49,8 @@ export function VoiceTabView({
   serverHandle,
   speaker,
   fillerSettings,
+  getFillerConfig,
+  fillerPreview,
   ttsParamsSettings,
   stt,
   sttHandle,
@@ -82,7 +88,12 @@ export function VoiceTabView({
             onTurnedOn={setTurnedOn}
             revision={revision}
           />
-          <FillerRow settings={fillerSettings} revision={revision} />
+          <FillerRow
+            settings={fillerSettings}
+            getFillerConfig={getFillerConfig}
+            preview={fillerPreview}
+            revision={revision}
+          />
         </div>
       </TabGroup>
       <TabGroup scope="all" title={t("voice.group_listen")}>

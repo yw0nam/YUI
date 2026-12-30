@@ -4,16 +4,25 @@
  * the seventeen pool textareas, and the store→DOM redraw.
  */
 
-import { fireEvent } from "@testing-library/react";
+import { fireEvent, within } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FillerConfig } from "../../../../../config/validators/filler";
+import type {
+  FillerPreview,
+  FillerPreviewEnded,
+  FillerPreviewStop,
+} from "../../../../../io/bridge/settings-bridge";
+import { createFlagSettings } from "../../../../../settings/persisted-store";
+import { createRestSettings } from "../../../../../settings/rest/rest-settings";
 import {
   createFillerSettings,
   type FillerSettings,
 } from "../../../../../settings/voice/filler-settings";
 import { setLocale } from "../../../../../ui/i18n";
-import { createQuickControls } from "../../quick-controls";
-import { defaultQcArgs } from "../../test-helpers";
+import { createQuickControls, type QuickControlsOptions } from "../../quick-controls";
+import { defaultQcArgs, makeVoiceOutput, pickOption } from "../../test-helpers";
+import type { FillerPreviewPort } from "./filler-preview";
 
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -60,10 +69,131 @@ function seededFiller(over: Partial<FillerSettings> = {}): FillerSettingsStore {
   });
 }
 
+const SHIPPED_CONFIG: FillerConfig = {
+  gap_ms: 7000,
+  gap_jitter_ms: 1500,
+  max_repeats: 3,
+  gap_growth: 2,
+  long_wait_ms: 40000,
+  emotions: {
+    first: "thinking",
+    sleep_talk: "sleepy",
+    wake_light: "surprised",
+    wake_deep: "sleepy",
+    repeat: "thinking",
+    long_wait: "embarrassed",
+    tool: "curious",
+    timeout: "sad",
+    unreachable: "sad",
+    threads_open: "happy",
+    threads_raise: "happy",
+    ask_allow: "curious",
+    ask_choose: "curious",
+    ask_allow_interject: "surprised",
+    ask_choose_interject: "surprised",
+    resume: "happy",
+    quit_confirm: "sad",
+  },
+  pools: {
+    en: {
+      first: ["Let me think..."],
+      sleep_talk: ["Mmh..."],
+      wake_light: ["Ah... I wasn't asleep...!"],
+      wake_deep: ["Mmm... I'm up."],
+      repeat: ["Well..."],
+      long_wait: ["This is taking a bit. Hang tight."],
+      tool: { _default: ["Let me check on that..."], terminal: ["Running that."] },
+      timeout: ["Sorry, I gave up waiting."],
+      unreachable: ["I can't connect right now."],
+      threads_open: ["Let me open Threads."],
+      threads_raise: ["Bringing Threads forward."],
+      ask_allow: ["Can you allow this one?"],
+      ask_choose: ["Which one do you want?"],
+      ask_allow_interject: ["Hold on, allow this first?"],
+      ask_choose_interject: ["Oh, hang on, pick one?"],
+      resume: ["Now where was I..."],
+      quit_confirm: ["You're leaving already?"],
+    },
+    ja: {
+      first: ["うーん…"],
+      sleep_talk: ["むにゃ…"],
+      wake_light: ["あ…寝てないよ…!"],
+      wake_deep: ["んん…起きた。"],
+      repeat: ["ええと…"],
+      long_wait: ["ちょっと時間かかってるね…"],
+      tool: { _default: ["ちょっと調べてみるね…"], terminal: ["ターミナル動かすね。"] },
+      timeout: ["ごめん、諦めちゃった。"],
+      unreachable: ["今つながらないみたい。"],
+      threads_open: ["スレッド開くね。"],
+      threads_raise: ["手前に出すね。"],
+      ask_allow: ["これ、許可してくれる?"],
+      ask_choose: ["どれにする?"],
+      ask_allow_interject: ["あ、これ許可してくれる?"],
+      ask_choose_interject: ["あ、どれにする?"],
+      resume: ["えっと、続きなんだけど。"],
+      quit_confirm: ["もう行っちゃうの?"],
+    },
+    ko: {
+      first: ["음…"],
+      sleep_talk: ["흠냐…"],
+      wake_light: ["아… 안 잤어…!"],
+      wake_deep: ["으응… 깼어."],
+      repeat: ["글쎄…"],
+      long_wait: ["좀 오래 걸리네…"],
+      tool: { _default: ["잠깐 찾아볼게…"], terminal: ["터미널 돌려볼게."] },
+      timeout: ["미안, 포기했어."],
+      unreachable: ["지금 연결이 안 돼."],
+      threads_open: ["스레드 창 열어 볼게."],
+      threads_raise: ["앞으로 가져올게."],
+      ask_allow: ["이거 허락해 줄래?"],
+      ask_choose: ["골라 줄래?"],
+      ask_allow_interject: ["잠깐, 이거부터 허락해 줄래?"],
+      ask_choose_interject: ["잠깐, 이거 골라 줄래?"],
+      resume: ["하던 말 마저 할게."],
+      quit_confirm: ["벌써 가려고?"],
+    },
+  },
+};
+
+function fakePreviewPort() {
+  const sent: FillerPreview[] = [];
+  const stops: FillerPreviewStop[] = [];
+  const listeners = new Set<(ended: FillerPreviewEnded) => void>();
+  const port: FillerPreviewPort = {
+    send: (req) => {
+      sent.push(req);
+    },
+    stop: (s) => {
+      stops.push(s);
+    },
+    onEnded: (cb) => {
+      listeners.add(cb);
+      return () => {
+        listeners.delete(cb);
+      };
+    },
+  };
+  return {
+    port,
+    sent,
+    stops,
+    emitEnded(ended: FillerPreviewEnded): void {
+      act(() => {
+        for (const cb of [...listeners]) cb(ended);
+      });
+    },
+  };
+}
+
 /** The Voice tab as the panel renders it, with the filler store injected. */
-function buildRoot(fillerSettings: FillerSettingsStore) {
+function buildRoot(fillerSettings: FillerSettingsStore, extra: Partial<QuickControlsOptions> = {}) {
   const mount = document.body.appendChild(document.createElement("div"));
-  const qc = createQuickControls({ ...defaultQcArgs(mount), fillerSettings });
+  const qc = createQuickControls({
+    ...defaultQcArgs(mount),
+    fillerSettings,
+    getFillerConfig: () => SHIPPED_CONFIG,
+    ...extra,
+  });
   act(() => qc.open({ page: "voice" }));
   pages.push(qc);
   return {
@@ -306,5 +436,356 @@ describe("the thinking-filler section", () => {
     ]);
     expect(langButtons(root).map((b) => b.tabIndex)).toEqual([-1, 0, -1]);
     expect(values(root)).toEqual(EN_VALUES);
+  });
+
+  it("picking an emotion stores it, picking the shipped value clears it, and Reset clears all while keeping phrases and focusing the first Select", async () => {
+    setLocale("en");
+    const fs = seededFiller({
+      language: "en",
+      customPools: { en: { long_wait: ["Still working on it..."] } },
+    });
+    const { el: root } = buildRoot(fs);
+    const filler = root.querySelector<HTMLElement>(".yui-filler")!;
+
+    const longWaitSelect = within(filler).getByRole("combobox", {
+      name: "Emotion for Taking a while",
+    });
+    const firstSelect = within(filler).getByRole("combobox", {
+      name: "Emotion for When waiting starts",
+    });
+    expect(longWaitSelect.textContent).toBe("Embarrassed");
+    expect(within(filler).queryByRole("button", { name: "Reset emotions" })).toBeNull();
+
+    await pickOption(longWaitSelect, "Sad");
+
+    expect(fs.get().customEmotions).toEqual({ long_wait: "sad" });
+    expect(longWaitSelect.textContent).toBe("Sad");
+    expect(within(filler).getByRole("button", { name: "Reset emotions" })).not.toBeNull();
+
+    await pickOption(longWaitSelect, "Embarrassed");
+
+    expect(fs.get().customEmotions).toEqual({});
+    expect(within(filler).queryByRole("button", { name: "Reset emotions" })).toBeNull();
+
+    // Pick No emotion and Neutral (verify both store properly), then Reset clears all and focuses the first Select.
+    await pickOption(longWaitSelect, "No emotionNo voice direction or face");
+    await pickOption(firstSelect, "NeutralEven tone, neutral face");
+    expect(fs.get().customEmotions).toEqual({ long_wait: "none", first: "neutral" });
+    expect(longWaitSelect.textContent).toBe("No emotion");
+    expect(firstSelect.textContent).toBe("Neutral");
+
+    act(() => {
+      within(filler).getByRole("button", { name: "Reset emotions" }).click();
+    });
+
+    expect(fs.get().customEmotions).toEqual({});
+    expect(fs.get().customPools.en?.long_wait).toEqual(["Still working on it..."]);
+    expect(within(filler).queryByRole("button", { name: "Reset emotions" })).toBeNull();
+    expect(document.activeElement).toBe(firstSelect);
+  });
+
+  it("a language switch keeps every kind's emotion while updating the shown phrases", async () => {
+    setLocale("en");
+    const fs = seededFiller({
+      language: "en",
+      customEmotions: { long_wait: "sad" },
+    });
+    const { el: root } = buildRoot(fs);
+    const filler = root.querySelector<HTMLElement>(".yui-filler")!;
+
+    expect(
+      filler.querySelector('[data-kind-row="long_wait"] .yui-filler-kind__preview')?.textContent,
+    ).toBe("This is taking a bit. Hang tight.");
+    expect(
+      filler.querySelector('[data-kind-row="tool"] .yui-filler-kind__preview')?.textContent,
+    ).toBe("Let me check on that...");
+
+    act(() => langButtons(root)[2].click());
+
+    expect(fs.get().language).toBe("ko");
+    expect(fs.get().customEmotions).toEqual({ long_wait: "sad" });
+    expect(
+      within(filler).getByRole("combobox", { name: "Emotion for Taking a while" }).textContent,
+    ).toBe("Sad");
+    expect(
+      filler.querySelector('[data-kind-row="long_wait"] .yui-filler-kind__preview')?.textContent,
+    ).toBe("좀 오래 걸리네…");
+  });
+
+  it("Try sends the shown phrase and emotion, reads Stop, Stop frees at once, and an old id answer changes nothing", () => {
+    setLocale("en");
+    const fs = seededFiller({
+      enabled: false,
+      language: "en",
+      customPools: {
+        en: {
+          long_wait: ["Still working on it..."],
+          first: [],
+          tool: { _default: ["Checking the tool..."], terminal: ["Running terminal."] },
+        },
+      },
+      customEmotions: { first: "none" },
+    });
+    const preview = fakePreviewPort();
+    const voiceOutput = makeVoiceOutput();
+    const { el: root } = buildRoot(fs, { fillerPreview: preview.port, voiceOutput });
+    const filler = root.querySelector<HTMLElement>(".yui-filler")!;
+
+    // Custom phrase + shipped emotion, even with fillers switched off.
+    const tryLongWait = within(filler).getByRole("button", { name: "Try Taking a while" });
+    act(() => tryLongWait.click());
+
+    expect(preview.sent).toEqual([
+      {
+        id: expect.any(String),
+        text: "Still working on it...",
+        emotion: "embarrassed",
+        voiceOn: true,
+      },
+    ]);
+    const firstId = preview.sent[0].id;
+    const stopLongWait = within(filler).getByRole("button", { name: "Stop Taking a while" });
+    expect(stopLongWait.getAttribute("aria-pressed")).toBe("true");
+    expect(stopLongWait.textContent).toBe("Stop");
+
+    // Try another kind (emptied phrases fall back to shipped; No emotion sends null).
+    const tryFirst = within(filler).getByRole("button", { name: "Try When waiting starts" });
+    act(() => tryFirst.click());
+
+    expect(preview.sent).toHaveLength(2);
+    const secondId = preview.sent[1].id;
+    expect(secondId).not.toBe(firstId);
+    expect(preview.sent[1]).toEqual({
+      id: secondId,
+      text: "Let me think...",
+      emotion: null,
+      voiceOn: true,
+    });
+    expect(
+      within(filler)
+        .getByRole("button", { name: "Try Taking a while" })
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
+    expect(
+      within(filler)
+        .getByRole("button", { name: "Stop When waiting starts" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+
+    // Answer for the old id changes nothing.
+    preview.emitEnded({ id: firstId, result: "failed" });
+    expect(
+      within(filler)
+        .getByRole("button", { name: "Stop When waiting starts" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(filler.querySelector('[data-kind-row="long_wait"] [role="status"]')?.textContent).toBe(
+      "",
+    );
+
+    // Pressing Stop frees the button at once and sends Stop; late answer is dropped.
+    act(() => within(filler).getByRole("button", { name: "Stop When waiting starts" }).click());
+    expect(preview.stops).toEqual([{ id: secondId }]);
+    expect(
+      within(filler)
+        .getByRole("button", { name: "Try When waiting starts" })
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
+    preview.emitEnded({ id: secondId, result: "failed" });
+    expect(filler.querySelector('[data-kind-row="first"] [role="status"]')?.textContent).toBe("");
+
+    // Tool sends its first _default line.
+    act(() => within(filler).getByRole("button", { name: "Try Using a tool" }).click());
+    expect(preview.sent[2]).toEqual({
+      id: expect.any(String),
+      text: "Checking the tool...",
+      emotion: "curious",
+      voiceOn: true,
+    });
+  });
+
+  it.each<{
+    name: string;
+    voiceEnabled: boolean;
+    focusHold?: boolean;
+    emotion?: "none";
+    ended: Omit<FillerPreviewEnded, "id">;
+    wantText: string;
+    wantError?: boolean;
+    wantAction?: string;
+    checkAction?: (ctx: {
+      voiceOutput: ReturnType<typeof makeVoiceOutput>;
+      sent: FillerPreview[];
+    }) => void;
+  }>([
+    {
+      name: "voice switch off shows Turn on voice, which turns voice on and tries again",
+      voiceEnabled: false,
+      ended: { result: "off" },
+      wantText: "Voice is off. Showing her face and words with no sound.",
+      wantAction: "Turn on voice",
+      checkAction: ({ voiceOutput, sent }) => {
+        expect(voiceOutput.get().enabled).toBe(true);
+        expect(sent).toHaveLength(2);
+        expect(sent[1].voiceOn).toBe(true);
+        expect(sent[1].id).not.toBe(sent[0].id);
+      },
+    },
+    {
+      name: "Focus holding voice off shows Turn on voice, which ends the hold and tries again",
+      voiceEnabled: true,
+      focusHold: true,
+      ended: { result: "off" },
+      wantText: "Voice is off. Showing her face and words with no sound.",
+      wantAction: "Turn on voice",
+      checkAction: ({ voiceOutput, sent }) => {
+        expect(voiceOutput.get().enabled).toBe(true);
+        expect(voiceOutput.isHeldByFocus()).toBe(false);
+        expect(sent).toHaveLength(2);
+        expect(sent[1].voiceOn).toBe(true);
+      },
+    },
+    {
+      name: "off with switch on says no voice is set up yet",
+      voiceEnabled: true,
+      ended: { result: "off" },
+      wantText: "No voice is set up yet.",
+    },
+    {
+      name: "unreachable shows error with Reconnect, which sends a reconnect request",
+      voiceEnabled: true,
+      ended: { result: "unreachable" },
+      wantText: "Voice server not connected",
+      wantError: true,
+      wantAction: "Reconnect",
+      checkAction: ({ sent }) => {
+        expect(sent).toHaveLength(2);
+        expect(sent[1].reconnect).toBe(true);
+        expect(sent[1].id).not.toBe(sent[0].id);
+      },
+    },
+    {
+      name: "failed shows server error without an action",
+      voiceEnabled: true,
+      ended: { result: "failed" },
+      wantText: "The voice server could not say this line.",
+      wantError: true,
+    },
+    {
+      name: "spoken with plain shows one-tone note when an emotion is set",
+      voiceEnabled: true,
+      ended: { result: "spoken", plain: true },
+      wantText: "This voice server reads every line in one tone. Her face still shows the emotion.",
+    },
+    {
+      name: "spoken with plain shows no note when set to No emotion",
+      voiceEnabled: true,
+      emotion: "none",
+      ended: { result: "spoken", plain: true },
+      wantText: "",
+    },
+    {
+      name: "busy says she is in a conversation",
+      voiceEnabled: true,
+      ended: { result: "busy" },
+      wantText: "She is in a conversation. Try again after.",
+    },
+    {
+      name: "away says she is away right now",
+      voiceEnabled: true,
+      ended: { result: "away" },
+      wantText: "She is away right now.",
+    },
+  ])("Try note: $name", ({
+    voiceEnabled,
+    focusHold,
+    emotion,
+    ended,
+    wantText,
+    wantError,
+    wantAction,
+    checkAction,
+  }) => {
+    setLocale("en");
+    const fs = seededFiller({
+      language: "en",
+      ...(emotion ? { customEmotions: { long_wait: emotion } } : {}),
+    });
+    const ttsSettings = createFlagSettings(voiceEnabled);
+    const restSettings = createRestSettings();
+    if (focusHold) {
+      restSettings.start("focus_25");
+      restSettings.setVoiceOff(true);
+    }
+    const voiceOutput = makeVoiceOutput(ttsSettings, restSettings);
+    const preview = fakePreviewPort();
+    const { el: root } = buildRoot(fs, { fillerPreview: preview.port, voiceOutput });
+    const row = root.querySelector<HTMLElement>('[data-kind-row="long_wait"]')!;
+
+    act(() => within(row).getByRole("button", { name: "Try Taking a while" }).click());
+    expect(preview.sent).toHaveLength(1);
+    preview.emitEnded({ id: preview.sent[0].id, ...ended });
+
+    const live = within(row).getByRole("status");
+    if (wantText === "") {
+      expect(live.textContent).toBe("");
+    } else {
+      expect(live.textContent).toContain(wantText);
+      const p = live.querySelector<HTMLElement>(".yui-filler-kind__status")!;
+      expect(p.classList.contains("is-error")).toBe(Boolean(wantError));
+    }
+    if (wantAction) {
+      const btn = within(live).getByRole("button", { name: wantAction });
+      act(() => btn.click());
+      expect(live.textContent).toBe("");
+      checkAction?.({ voiceOutput, sent: preview.sent });
+    } else {
+      expect(within(live).queryByRole("button")).toBeNull();
+    }
+  });
+
+  it("leaving the Voice page, closing the fold, and dispose each send Stop", () => {
+    setLocale("en");
+    const fs = seededFiller({ language: "en" });
+    const preview = fakePreviewPort();
+    const { el: root, qc } = buildRoot(fs, { fillerPreview: preview.port });
+    const filler = root.querySelector<HTMLElement>(".yui-filler")!;
+    const details = filler.querySelector<HTMLDetailsElement>("details")!;
+    act(() => {
+      details.open = true;
+    });
+
+    // 1. Leaving the Voice page sends Stop.
+    act(() => within(filler).getByRole("button", { name: "Try Taking a while" }).click());
+    expect(preview.sent).toHaveLength(1);
+    const id1 = preview.sent[0].id;
+    act(() => {
+      root.querySelector<HTMLButtonElement>("#yui-tab-general")!.click();
+    });
+    expect(preview.stops).toEqual([{ id: id1 }]);
+
+    // Return to Voice tab, start Try again.
+    act(() => {
+      root.querySelector<HTMLButtonElement>("#yui-tab-voice")!.click();
+    });
+    act(() => within(filler).getByRole("button", { name: "Try Taking a while" }).click());
+    const id2 = preview.sent[1].id;
+
+    // 2. Closing the filler disclosure fold sends Stop.
+    act(() => {
+      details.open = false;
+      fireEvent(details, new Event("toggle"));
+    });
+    expect(preview.stops).toEqual([{ id: id1 }, { id: id2 }]);
+
+    // 3. Disposing the panel (e.g. display language remount) sends Stop.
+    act(() => {
+      details.open = true;
+    });
+    act(() => within(filler).getByRole("button", { name: "Try Taking a while" }).click());
+    const id3 = preview.sent[2].id;
+    act(() => qc.dispose());
+    pages.pop();
+    expect(preview.stops).toEqual([{ id: id1 }, { id: id2 }, { id: id3 }]);
   });
 });
