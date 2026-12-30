@@ -8,6 +8,9 @@ import artifactHtml from "./artifact-html.md?raw";
 
 const DOCS: Record<GuideKey, string> = { controls, capabilities };
 
+/** The page's frontmatter, which only the docs site reads. */
+const FRONTMATTER = /^---\n[\s\S]*?\n---\n/;
+
 /** A Markdown image line and the blank line after it: the site's pictures, which the backend cannot see. */
 const IMAGE_LINE = /^!\[[^\]]*\]\([^)]*\)\n\n?/gm;
 
@@ -15,9 +18,9 @@ export function isGuideKey(value: unknown): value is GuideKey {
   return typeof value === "string" && Object.hasOwn(DOCS, value);
 }
 
-/** A guide document as the user reads it, without the site's pictures. */
+/** A guide document as the user reads it, without the site's frontmatter and pictures. */
 export function readGuide(key: GuideKey): string {
-  return DOCS[key].replace(IMAGE_LINE, "").trim();
+  return DOCS[key].replace(FRONTMATTER, "").replace(IMAGE_LINE, "").trim();
 }
 
 /** The `guide:` block of the client context: the instruction that names the guide and how to read it. */

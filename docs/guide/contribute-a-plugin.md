@@ -1,3 +1,7 @@
+---
+description: "List your YUI plugin for other users, or add an official one to the repository. Also where to share characters and skills."
+---
+
 # Contribute a plugin
 
 A plugin that works from a folder can be listed, so other users install it from the **Plugins** group on **Connection**. Two routes lead there: a community listing, or an official plugin inside the YUI repository.

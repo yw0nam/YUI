@@ -1,3 +1,7 @@
+---
+description: "The YUI activity record: a local, encrypted list of front windows and idle periods, with its key, retention and deletion."
+---
+
 # Activity Record
 
 The activity record is a local, encrypted list of the window in front and of the idle periods of this computer. It has one switch, `privacy.noticing.enabled`, and it also follows `privacy.noticing.paused` and `privacy.excluded_apps`.

@@ -1,3 +1,7 @@
+---
+description: "Give your desktop character a voice and ears: the text-to-speech and speech-to-text services YUI works with, and how to set each one up."
+---
+
 # Voice in and out
 
 Speech out and speech in are two separate services. Both are optional.

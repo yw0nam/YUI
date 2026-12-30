@@ -1,3 +1,7 @@
+---
+description: "What changed in each YUI release, newest first."
+---
+
 # What's new
 
 Releases are listed newest first, and older releases are on [GitHub Releases](https://github.com/yw0nam/YUI/releases).

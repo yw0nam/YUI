@@ -1,3 +1,7 @@
+---
+description: "Write a backend for YUI: a walk through the WebSocket contract for agent authors."
+---
+
 # Write a backend
 
 A backend is the agent that writes the words a character speaks. This page walks an agent author through the WebSocket contract. Each section summarises one part of the [WebSocket transport reference](../reference/websocket-transport.md) and links the section it summarises. The reference is the contract, and this page only summarises it.

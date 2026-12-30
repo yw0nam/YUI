@@ -1,3 +1,7 @@
+---
+description: "The contract for Threads in YUI: the routes, the store rules and the storage of outside conversations."
+---
+
 # Threads
 
 A Thread is an outside conversation that a producer posts for the user to read. A Thread has an id, source, state, and entries. YUI keeps no answer path: replying to the source is the backend agent's job, through its own integrations.

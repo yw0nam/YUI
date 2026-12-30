@@ -1,3 +1,7 @@
+---
+description: "Install YUI on a Mac with Apple Silicon or a Windows x64 PC from a release build, with a coding agent, or from source."
+---
+
 # Install
 
 Install YUI from a release build, with a coding agent, or from source.

@@ -5,9 +5,9 @@ import { runNamespace } from "../chat/tools/run/namespace-test-run";
 import { createGuideApi, readGuide, renderGuideBlock } from "./guide-docs";
 
 describe("readGuide", () => {
-  it("returns the guide as the user reads it, without the site's pictures", () => {
+  it("returns the guide as the user reads it, without the site's frontmatter and pictures", () => {
     const text = readGuide("controls");
-    expect(text).toContain("# Controls");
+    expect(text.split("\n")[0]).toBe("# Controls");
     expect(text).not.toContain("![");
   });
 });

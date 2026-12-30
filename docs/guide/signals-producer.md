@@ -1,3 +1,7 @@
+---
+description: "Send events from n8n, a cron job or a coding-agent hook to YUI's local HTTP ingress."
+---
+
 # Send signals from a producer
 
 A producer is a program on your machine that posts a signal group to YUI's loopback ingress: an n8n workflow, a cron job, or a coding-agent hook.

@@ -1,3 +1,7 @@
+---
+description: "YUI draws a VRM character on your screen, gives her a voice and moves her. The model or agent you connect writes what she says."
+---
+
 # How YUI works
 
 YUI draws the character on your screen, gives her a voice, and moves her. The model or agent you connect writes what she says.

@@ -1,3 +1,7 @@
+---
+description: "The keys YUI reads from configs/*.json and .env.local, and what the settings window overrides."
+---
+
 # Configuration
 
 YUI reads its settings from `configs/*.json` at boot. A dev run can also read API keys and logging settings from `.env.local`: `VITE_YUI_LOG_LEVEL` for frontend verbosity and `YUI_LOG_TZ` for native log timestamps.

@@ -1,3 +1,7 @@
+---
+description: "Every motion YUI's character can play, its playback policy and its source clip, and how to add your own .vrma clips."
+---
+
 # Motion catalog
 
 This page lists every motion id in [`configs/motions.json`](https://github.com/yw0nam/YUI/blob/main/configs/motions.json): its playback policy, and the source clip it comes from. Keep it in sync with the registry; to add one, follow [Add a motion](add-a-motion.md).

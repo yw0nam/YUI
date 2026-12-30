@@ -1,3 +1,7 @@
+---
+description: "Write a YUI plugin: one folder with a manifest and, optionally, MCP servers and skills."
+---
+
 # Write a plugin
 
 A plugin is one folder holding a manifest plus, optionally, MCP servers and skills. YUI runs each server. The brain reaches its tools with `yui.plugins.call` inside `yui_run`, and its skills with `help("plugin:<name>")`.

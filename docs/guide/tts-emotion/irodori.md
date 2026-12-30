@@ -1,3 +1,7 @@
+---
+description: "The voice direction fields Irodori-TTS v5 takes in YUI."
+---
+
 # Voice direction: Irodori
 
 Irodori-TTS v5 takes three optional voice fields:

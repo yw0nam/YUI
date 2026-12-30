@@ -1,3 +1,7 @@
+---
+description: "The contract for POST /signals, the local HTTP ingress that external producers send events to in YUI."
+---
+
 # Signals ingress
 
 External producers send signal groups to the loopback HTTP ingress with `POST /signals`, and a YUI-hosted MCP server sends them as an MCP notification. This page is the contract for both: the routes, the envelope fields, the two delivery classes, the requested reminder, and the validation that accepts or refuses a request.

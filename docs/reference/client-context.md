@@ -1,3 +1,7 @@
+---
+description: "The context YUI puts in every turn it sends to the backend agent: the observation block and the lines it holds."
+---
+
 # Client context ↔ backend agent
 
 This page describes the context the client puts in every turn: the `<observation>` block, the user item that carries it, and the lines it holds. A backend author or agent reads it to build against YUI and to parse those lines. [client-tools.md](client-tools.md) covers the tools the client declares.

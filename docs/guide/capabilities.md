@@ -1,3 +1,7 @@
+---
+description: "What you can do together with YUI, a VRM character who lives on your desktop."
+---
+
 # What she can do
 
 What you can do together with YUI on your desktop.
