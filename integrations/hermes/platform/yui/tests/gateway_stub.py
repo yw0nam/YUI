@@ -230,6 +230,8 @@ async def cache_image_from_bytes_async(data: bytes, ext: str = ".jpg") -> str:
 class BasePlatformAdapter:
     """Records dispatched events instead of running the gateway pipeline."""
 
+    gateway_runner = None
+
     def __init__(self, config=None, platform=None, **_kwargs) -> None:
         self.config = config
         self.platform = platform
